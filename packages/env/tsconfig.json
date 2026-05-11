@@ -1,0 +1,6 @@
+{
+  "extends": "@updatenight/config/tsconfig.base.json",
+  "compilerOptions": {
+    "strictNullChecks": true
+  }
+}
