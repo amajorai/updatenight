@@ -1,0 +1,25 @@
+{
+  "name": "@updatenight/scraper",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@updatenight/ai": "workspace:*",
+    "@updatenight/db": "workspace:*",
+    "@updatenight/env": "workspace:*",
+    "@updatenight/types": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "^6"
+  }
+}

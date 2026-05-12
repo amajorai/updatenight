@@ -1,0 +1,223 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start/server";
+
+const fetchFoundingCount = createServerFn({ method: "GET" }).handler(
+	async () => {
+		try {
+			const { connectMongo, Subscription } = await import("@updatenight/db");
+			await connectMongo();
+			const count = await Subscription.countDocuments({
+				tier: "lifetime",
+				status: "active",
+			});
+			return { count };
+		} catch {
+			return { count: 0 };
+		}
+	},
+);
+
+export const Route = createFileRoute("/pricing")({
+	loader: () => fetchFoundingCount(),
+	head: () => ({
+		meta: [
+			{ title: "Pricing — Update Night" },
+			{
+				name: "description",
+				content:
+					"Free public catalog. Pro plan from S$99/yr for unlimited semantic search and personal library.",
+			},
+		],
+	}),
+	component: PricingPage,
+});
+
+const TIERS = [
+	{
+		name: "Free",
+		price: "S$0",
+		period: "",
+		description: "Browse the full catalog. No account needed.",
+		features: [
+			"Full catalog browse",
+			"News timeline",
+			"3 semantic searches per day",
+			"5 library saves",
+		],
+		cta: "Start free",
+		ctaHref: "/login",
+		accent: false,
+	},
+	{
+		name: "Pro",
+		price: "S$99",
+		period: "/yr",
+		subtext: "S$0.27/day",
+		description: "Unlimited search and library. Stack your tools.",
+		features: [
+			"Everything in Free",
+			"Unlimited semantic search",
+			"Unlimited library saves",
+			"Full comparisons (when V2 ships)",
+			"Stack alerts (V2)",
+			"Curated For You (V2)",
+		],
+		cta: "Get Pro",
+		ctaHref: "/login",
+		accent: true,
+	},
+	{
+		name: "Studio",
+		price: "S$299",
+		period: "/yr",
+		subtext: "S$0.97/day",
+		description: "Pro plus API access and advanced filters.",
+		features: [
+			"Everything in Pro",
+			"API access",
+			"Advanced filters and exports",
+			"Priority semantic search",
+			"Early access to new directories",
+		],
+		cta: "Get Studio",
+		ctaHref: "/login",
+		accent: false,
+	},
+] as const;
+
+function PricingPage() {
+	const { count } = Route.useLoaderData();
+	const remaining = 500 - count;
+
+	return (
+		<div className="container mx-auto max-w-5xl px-4 py-12">
+			<div className="mb-12 text-center">
+				<h1 className="mb-3 font-semibold text-3xl text-white">
+					Simple pricing
+				</h1>
+				<p className="text-sm text-white/60">Billed yearly. Cancel any time.</p>
+			</div>
+
+			{/* Founding Lifetime banner */}
+			{remaining > 0 && (
+				<div className="mb-10 rounded-md bg-[#F5C518]/8 p-6 text-center">
+					<div className="mb-1 font-semibold text-[#F5C518] text-sm">
+						Founding Lifetime — S$149 one-time
+					</div>
+					<p className="mb-3 text-sm text-white/60">
+						Permanent Pro access. Founding badge. Only{" "}
+						<span className="text-white tabular-nums">{remaining}</span> of{" "}
+						<span className="tabular-nums">500</span> spots left.
+					</p>
+					<Link
+						className="inline-flex items-center rounded bg-[#F5C518] px-5 py-2 font-semibold text-black text-sm transition-colors hover:bg-[#F5C518]/90"
+						to="/login"
+					>
+						Claim lifetime access
+					</Link>
+				</div>
+			)}
+
+			{/* Tier cards */}
+			<div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+				{TIERS.map((tier) => (
+					<div
+						className={`rounded-md p-6 ${tier.accent ? "bg-[#F5C518]/8 ring-1 ring-[#F5C518]/30" : "bg-white/5"}`}
+						key={tier.name}
+					>
+						<div className="mb-4">
+							<h2 className="mb-1 font-semibold text-base text-white">
+								{tier.name}
+							</h2>
+							<div className="flex items-baseline gap-1">
+								<span className="font-bold text-2xl text-white tabular-nums">
+									{tier.price}
+								</span>
+								{tier.period && (
+									<span className="text-sm text-white/50">{tier.period}</span>
+								)}
+							</div>
+							{"subtext" in tier && tier.subtext && (
+								<div className="mt-0.5 text-white/40 text-xs tabular-nums">
+									{tier.subtext}
+								</div>
+							)}
+							<p className="mt-2 text-white/50 text-xs">{tier.description}</p>
+						</div>
+						<ul className="mb-6 space-y-1.5">
+							{tier.features.map((f) => (
+								<li
+									className="flex items-start gap-2 text-white/70 text-xs"
+									key={f}
+								>
+									<span className="mt-0.5 text-[#F5C518]">✓</span>
+									{f}
+								</li>
+							))}
+						</ul>
+						<Link
+							className={`block w-full rounded py-2 text-center font-semibold text-sm transition-colors ${tier.accent ? "bg-[#F5C518] text-black hover:bg-[#F5C518]/90" : "bg-white/8 text-white hover:bg-white/15"}`}
+							to={tier.ctaHref as "/login"}
+						>
+							{tier.cta}
+						</Link>
+					</div>
+				))}
+			</div>
+
+			{/* Project Pack */}
+			<div className="mb-10 flex flex-col items-start justify-between gap-4 rounded-md bg-white/5 p-5 sm:flex-row sm:items-center">
+				<div>
+					<h3 className="mb-0.5 font-semibold text-sm text-white">
+						Project Pack — S$19 one-time
+					</h3>
+					<p className="text-white/50 text-xs">
+						30 days of Pro. No auto-renew. Good for project sprints.
+					</p>
+				</div>
+				<Link
+					className="shrink-0 rounded bg-white/10 px-4 py-2 font-semibold text-white text-xs transition-colors hover:bg-white/20"
+					to="/login"
+				>
+					Buy now
+				</Link>
+			</div>
+
+			{/* FAQ */}
+			<section>
+				<h2 className="mb-4 font-semibold text-base text-white">
+					Common questions
+				</h2>
+				<div className="space-y-4">
+					{[
+						{
+							q: "Why no monthly billing?",
+							a: "Yearly billing keeps the price low and covers server costs predictably. Polar handles billing and you can cancel any time.",
+						},
+						{
+							q: "What is the refund policy?",
+							a: "Full refund within 7 days, no questions asked. Email hello@updatenight.com.",
+						},
+						{
+							q: "Will the catalog ever go behind a paywall?",
+							a: "No. The catalog and news timeline are always free and public. The paywall is on the experience layer: search beyond 3/day, unlimited saves, and future features.",
+						},
+						{
+							q: "Can I cancel any time?",
+							a: "Yes. Cancel from your account page. Access continues until the end of the billing period.",
+						},
+						{
+							q: "Do I need an account to browse?",
+							a: "No. The catalog is fully public. You need an account only to save entries, use semantic search beyond 3/day, or access Pro features.",
+						},
+					].map(({ q, a }) => (
+						<div className="rounded-md bg-white/5 p-4" key={q}>
+							<h3 className="mb-1 font-medium text-sm text-white">{q}</h3>
+							<p className="text-sm text-white/60 leading-relaxed">{a}</p>
+						</div>
+					))}
+				</div>
+			</section>
+		</div>
+	);
+}

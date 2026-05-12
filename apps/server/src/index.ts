@@ -1,66 +1,72 @@
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 import { google } from "@ai-sdk/google";
+import { trackServer } from "@updatenight/analytics";
+import { app as apiApp } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
 import { env } from "@updatenight/env/server";
-import { streamText, convertToModelMessages, wrapLanguageModel } from "ai";
+import { convertToModelMessages, streamText, wrapLanguageModel } from "ai";
 import { initLogger } from "evlog";
 import { createAILogger, createEvlogIntegration } from "evlog/ai";
-import { createAuthMiddleware, type BetterAuthInstance } from "evlog/better-auth";
-import { evlog, type EvlogVariables } from "evlog/hono";
+import {
+	type BetterAuthInstance,
+	createAuthMiddleware,
+} from "evlog/better-auth";
+import { type EvlogVariables, evlog } from "evlog/hono";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 
 initLogger({
-  env: { service: "updatenight-server" },
+	env: { service: "updatenight-server" },
 });
+
+trackServer("server.start", { env: process.env.NODE_ENV });
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
-  exclude: ["/api/auth/**"],
-  maskEmail: true,
+	exclude: ["/api/auth/**"],
+	maskEmail: true,
 });
 
-const app = new Hono<EvlogVariables>();
+const server = new Hono<EvlogVariables>();
 
-app.use(evlog());
-app.use("*", async (c, next) => {
-  await identifyUser(c.get("log"), c.req.raw.headers, c.req.path);
-  await next();
+server.use(evlog());
+server.use("*", async (c, next) => {
+	await identifyUser(c.get("log"), c.req.raw.headers, c.req.path);
+	await next();
 });
 
-app.use(
-  "/*",
-  cors({
-    origin: env.CORS_ORIGIN,
-    allowMethods: ["GET", "POST", "OPTIONS"],
-    allowHeaders: ["Content-Type", "Authorization"],
-    credentials: true,
-  }),
+server.use(
+	"/*",
+	cors({
+		origin: env.CORS_ORIGIN,
+		allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+		allowHeaders: ["Content-Type", "Authorization"],
+		credentials: true,
+	})
 );
 
-app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+// Mount the API package routes
+server.route("/api", apiApp);
 
-app.post("/ai", async (c) => {
-  const body = await c.req.json();
-  const uiMessages = body.messages || [];
-  const ai = createAILogger(c.get("log"));
-  const model = wrapLanguageModel({
-    model: google("gemini-2.5-flash"),
-    middleware: devToolsMiddleware(),
-  });
-  const result = streamText({
-    model: ai.wrap(model),
-    messages: await convertToModelMessages(uiMessages),
-    experimental_telemetry: {
-      isEnabled: true,
-      integrations: [createEvlogIntegration(ai)],
-    },
-  });
+server.post("/ai", async (c) => {
+	const body = await c.req.json();
+	const uiMessages = body.messages || [];
+	const ai = createAILogger(c.get("log"));
+	const model = wrapLanguageModel({
+		model: google("gemini-2.5-flash"),
+		middleware: devToolsMiddleware(),
+	});
+	const result = streamText({
+		model: ai.wrap(model),
+		messages: await convertToModelMessages(uiMessages),
+		experimental_telemetry: {
+			isEnabled: true,
+			integrations: [createEvlogIntegration(ai)],
+		},
+	});
 
-  return result.toUIMessageStreamResponse();
+	return result.toUIMessageStreamResponse();
 });
 
-app.get("/", (c) => {
-  return c.text("OK");
-});
+server.get("/health", (c) => c.text("OK"));
 
-export default app;
+export default server;

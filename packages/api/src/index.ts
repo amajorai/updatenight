@@ -1,0 +1,38 @@
+import { auth } from "@updatenight/auth";
+import { env } from "@updatenight/env/server";
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { sessionMiddleware } from "./middleware/auth.ts";
+import { admin } from "./routes/admin.ts";
+import { billing } from "./routes/billing.ts";
+import { cron } from "./routes/cron.ts";
+import { entries } from "./routes/entries.ts";
+import { ingest } from "./routes/ingest.ts";
+import { library } from "./routes/library.ts";
+import { news } from "./routes/news.ts";
+import { search } from "./routes/search.ts";
+import { seo } from "./routes/seo.ts";
+import { waitlist } from "./routes/waitlist.ts";
+
+const app = new Hono();
+
+app.use("*", cors({ origin: env.CORS_ORIGIN, credentials: true }));
+app.use("*", sessionMiddleware);
+
+app.on(["POST", "GET"], "/api/auth/**", (c) => auth.handler(c.req.raw));
+
+app.get("/health", (c) => c.json({ ok: true }));
+
+app.route("/entries", entries);
+app.route("/news", news);
+app.route("/library", library);
+app.route("/search", search);
+app.route("/admin", admin);
+app.route("/billing", billing);
+app.route("/ingest", ingest);
+app.route("/cron", cron);
+app.route("/waitlist", waitlist);
+app.route("/", seo);
+
+export { app };
+export type AppType = typeof app;

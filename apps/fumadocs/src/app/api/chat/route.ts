@@ -1,5 +1,11 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { convertToModelMessages, stepCountIs, streamText, tool, type UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  stepCountIs,
+  streamText,
+  tool,
+  type UIMessage,
+} from "ai";
 import { Document, type DocumentData } from "flexsearch";
 import { z } from "zod";
 
@@ -77,7 +83,9 @@ export async function POST(req: Request, ctx: RouteContext<"/api/chat">) {
   const reqJson = await req.json();
 
   const result = streamText({
-    model: openrouter.chat(process.env.OPENROUTER_MODEL ?? "anthropic/claude-3.5-sonnet"),
+    model: openrouter.chat(
+      process.env.OPENROUTER_MODEL ?? "anthropic/claude-3.5-sonnet",
+    ),
     stopWhen: stepCountIs(5),
     tools: {
       search: searchTool,
@@ -110,6 +118,10 @@ const searchTool = tool({
   }),
   async execute({ query, limit }) {
     const search = await searchServer;
-    return await search.searchAsync(query, { limit, merge: true, enrich: true });
+    return await search.searchAsync(query, {
+      limit,
+      merge: true,
+      enrich: true,
+    });
   },
 });

@@ -1,0 +1,28 @@
+{
+  "name": "@updatenight/email",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.tsx"
+    },
+    "./*": {
+      "default": "./src/*.tsx"
+    }
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@updatenight/env": "workspace:*",
+    "@updatenight/types": "workspace:*",
+    "@react-email/components": "^0.0.36",
+    "react": "^19.2.3",
+    "resend": "^4.5.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.10",
+    "typescript": "^6"
+  }
+}

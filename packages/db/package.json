@@ -12,11 +12,15 @@
   "scripts": {},
   "dependencies": {
     "@updatenight/env": "workspace:*",
+    "@updatenight/types": "workspace:*",
     "dotenv": "catalog:",
+    "mongodb": "^6.16.0",
     "mongoose": "^8.14.0",
+    "pg": "^8.16.0",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@types/pg": "^8.11.10",
     "@updatenight/config": "workspace:*",
     "typescript": "^6"
   }

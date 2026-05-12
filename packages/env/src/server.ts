@@ -3,15 +3,33 @@ import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
 
 export const env = createEnv({
-  server: {
-    DATABASE_URL: z.string().min(1),
-    BETTER_AUTH_SECRET: z.string().min(32),
-    BETTER_AUTH_URL: z.url(),
-    POLAR_ACCESS_TOKEN: z.string().min(1),
-    POLAR_SUCCESS_URL: z.url(),
-    CORS_ORIGIN: z.url(),
-    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-  },
-  runtimeEnv: process.env,
-  emptyStringAsUndefined: true,
+	server: {
+		DATABASE_URL: z.string().min(1),
+		POSTGRES_URL: z.string().min(1),
+		BETTER_AUTH_SECRET: z.string().min(32),
+		BETTER_AUTH_URL: z.url(),
+		POLAR_ACCESS_TOKEN: z.string().min(1),
+		POLAR_SUCCESS_URL: z.url(),
+		POLAR_WEBHOOK_SECRET: z.string().min(1),
+		CORS_ORIGIN: z.url(),
+		NODE_ENV: z
+			.enum(["development", "production", "test"])
+			.default("development"),
+		RESEND_KEY: z.string().min(1),
+		GITHUB_TOKEN: z.string().min(1),
+		DISCORD_BOT_TOKEN: z.string().optional(),
+		DISCORD_CHANNELS: z.string().optional(),
+		TG_RELAY_URL: z.string().url().optional(),
+		TG_RELAY_TOKEN: z.string().optional(),
+		R2_ACCOUNT_ID: z.string().optional(),
+		R2_ACCESS_KEY_ID: z.string().optional(),
+		R2_SECRET_ACCESS_KEY: z.string().optional(),
+		R2_BUCKET: z.string().optional(),
+		ANTHROPIC_KEY: z.string().min(1),
+		OPENAI_KEY: z.string().optional(),
+		EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),
+		POSTHOG_KEY: z.string().optional(),
+	},
+	runtimeEnv: process.env,
+	emptyStringAsUndefined: true,
 });

@@ -1,0 +1,80 @@
+import { zValidator } from "@hono/zod-validator";
+import { Hono } from "hono";
+import { z } from "zod";
+import { requireRoleMiddleware } from "../middleware/auth.ts";
+
+const ingest = new Hono();
+
+ingest.use("*", requireRoleMiddleware("admin"));
+
+ingest.post(
+	"/bulk",
+	zValidator(
+		"json",
+		z.object({
+			text: z.string().min(1),
+			kindOverride: z.enum(["tool", "skill", "mcp"]).optional(),
+			sectionOverride: z.enum(["news", "catalog"]).optional(),
+		})
+	),
+	async (c) => {
+		const { RawSource, ScrapeJob } = await import("@updatenight/db");
+		const body = c.req.valid("json");
+
+		const urlRegex = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
+		const urls = [...new Set(body.text.match(urlRegex) ?? [])];
+
+		const job = await ScrapeJob.create({
+			status: "queued",
+			sourceKind: "text-paste",
+			inputSize: urls.length,
+			extractedCount: 0,
+			errors: [],
+		});
+
+		for (const url of urls) {
+			await RawSource.create({
+				kind: "text-paste",
+				ref: job._id.toString(),
+				url,
+				processed: false,
+			});
+		}
+
+		return c.json({ jobId: job._id, urlCount: urls.length });
+	}
+);
+
+ingest.post(
+	"/url",
+	zValidator(
+		"json",
+		z.object({
+			url: z.string().url(),
+			kindOverride: z.enum(["tool", "skill", "mcp"]).optional(),
+		})
+	),
+	async (c) => {
+		const { RawSource, ScrapeJob } = await import("@updatenight/db");
+		const body = c.req.valid("json");
+
+		const job = await ScrapeJob.create({
+			status: "queued",
+			sourceKind: "url",
+			inputSize: 1,
+			extractedCount: 0,
+			errors: [],
+		});
+
+		await RawSource.create({
+			kind: "url",
+			ref: job._id.toString(),
+			url: body.url,
+			processed: false,
+		});
+
+		return c.json({ jobId: job._id, url: body.url });
+	}
+);
+
+export { ingest };

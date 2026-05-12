@@ -1,13 +1,15 @@
 {
   "extends": "@updatenight/config/tsconfig.base.json",
   "compilerOptions": {
-    "composite": true,
-    "outDir": "dist",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "lib": ["ESNext"],
+    "strictNullChecks": true,
+    "noUncheckedIndexedAccess": false,
     "paths": {
       "@/*": ["./src/*"]
-    },
-    "jsx": "react-jsx",
-    "jsxImportSource": "hono/jsx",
-    "strictNullChecks": true
-  }
+    }
+  },
+  "include": ["src"]
 }

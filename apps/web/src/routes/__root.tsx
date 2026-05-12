@@ -1,4 +1,9 @@
-import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
+import {
+	createRootRouteWithContext,
+	HeadContent,
+	Outlet,
+	Scripts,
+} from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { createMiddleware } from "@tanstack/react-start";
 import { Toaster } from "@updatenight/ui/components/sonner";
@@ -8,52 +13,90 @@ import Header from "../components/header";
 
 import appCss from "../index.css?url";
 
-export interface RouterAppContext {}
+export type RouterAppContext = Record<never, never>;
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({
-  server: {
-    middleware: [createMiddleware().server(evlogErrorHandler)],
-  },
+	server: {
+		middleware: [createMiddleware().server(evlogErrorHandler)],
+	},
 
-  head: () => ({
-    meta: [
-      {
-        charSet: "utf-8",
-      },
-      {
-        name: "viewport",
-        content: "width=device-width, initial-scale=1",
-      },
-      {
-        title: "My App",
-      },
-    ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-    ],
-  }),
+	head: () => ({
+		meta: [
+			{ charSet: "utf-8" },
+			{ name: "viewport", content: "width=device-width, initial-scale=1" },
+			{ title: "Update Night — AI dev tool catalog" },
+			{
+				name: "description",
+				content:
+					"Find, remember, and rediscover AI dev tools. A searchable catalog of tools, agent frameworks, libraries, SDKs, skills, and MCP servers.",
+			},
+		],
+		links: [{ rel: "stylesheet", href: appCss }],
+	}),
 
-  component: RootDocument,
+	component: RootDocument,
 });
 
+function Footer() {
+	return (
+		<footer className="mt-16 border-white/8 border-t py-8">
+			<div className="container mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 text-white/40 text-xs sm:flex-row sm:items-center">
+				<span className="font-semibold text-[#F5C518]">Update Night</span>
+				<nav className="flex flex-wrap gap-4">
+					<a
+						className="transition-colors hover:text-white/70"
+						href="https://updatenight.com/newsletter?ref=updatenight"
+						rel="noopener noreferrer"
+					>
+						Newsletter
+					</a>
+					<a
+						className="transition-colors hover:text-white/70"
+						href="https://discord.gg/updatenight?ref=updatenight"
+						rel="noopener noreferrer"
+					>
+						Discord
+					</a>
+					<a
+						className="transition-colors hover:text-white/70"
+						href="https://t.me/updatenight?ref=updatenight"
+						rel="noopener noreferrer"
+					>
+						Telegram
+					</a>
+					<a className="transition-colors hover:text-white/70" href="/pricing">
+						Pricing
+					</a>
+					<a className="transition-colors hover:text-white/70" href="/news">
+						News
+					</a>
+				</nav>
+				<span className="tabular-nums">
+					&copy; {new Date().getFullYear()} Update Night
+				</span>
+			</div>
+		</footer>
+	);
+}
+
 function RootDocument() {
-  return (
-    <html lang="en" className="dark">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <div className="grid h-svh grid-rows-[auto_1fr]">
-          <Header />
-          <Outlet />
-        </div>
-        <Toaster richColors />
-        <TanStackRouterDevtools position="bottom-left" />
-        <Scripts />
-      </body>
-    </html>
-  );
+	return (
+		<html className="dark" lang="en">
+			<head>
+				<HeadContent />
+			</head>
+			<body className="bg-[#0a0a0a] text-white antialiased">
+				<div className="flex min-h-svh flex-col">
+					<Header />
+					<main className="flex-1">
+						<Outlet />
+					</main>
+					<Footer />
+				</div>
+				<Toaster richColors />
+				<TanStackRouterDevtools position="bottom-left" />
+				<Scripts />
+			</body>
+		</html>
+	);
 }

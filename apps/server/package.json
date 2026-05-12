@@ -12,6 +12,8 @@
   "dependencies": {
     "@ai-sdk/devtools": "^0.0.2",
     "@ai-sdk/google": "^3.0.1",
+    "@updatenight/analytics": "workspace:*",
+    "@updatenight/api": "workspace:*",
     "@updatenight/auth": "workspace:*",
     "@updatenight/db": "workspace:*",
     "@updatenight/env": "workspace:*",

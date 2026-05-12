@@ -1,10 +1,46 @@
 import { env } from "@updatenight/env/server";
+import { MongoClient } from "mongodb";
 import mongoose from "mongoose";
 
-await mongoose.connect(env.DATABASE_URL).catch((error) => {
-  console.log("Error connecting to database:", error);
-});
+let mongoClientInstance: MongoClient | null = null;
 
-const client = mongoose.connection.getClient().db("myDB");
+export function getMongoClient(): MongoClient {
+	if (!mongoClientInstance) {
+		mongoClientInstance = new MongoClient(env.DATABASE_URL);
+	}
+	return mongoClientInstance;
+}
 
-export { client };
+export const client = getMongoClient();
+
+let connectPromise: Promise<typeof mongoose> | null = null;
+
+export function connectMongo(): Promise<typeof mongoose> {
+	if (!connectPromise) {
+		connectPromise = mongoose.connect(env.DATABASE_URL).catch((error) => {
+			connectPromise = null;
+			throw error;
+		});
+	}
+	return connectPromise;
+}
+
+export { AuditLog } from "./models/audit-log.model.ts";
+
+export { Account, Session, User, Verification } from "./models/auth.model.ts";
+export { Candidate } from "./models/candidate.model.ts";
+export { Entry } from "./models/entry.model.ts";
+export { News } from "./models/news.model.ts";
+export { RawSource } from "./models/raw-source.model.ts";
+export { Save } from "./models/save.model.ts";
+export { ScrapeJob } from "./models/scrape-job.model.ts";
+export { SearchQuota } from "./models/search-quota.model.ts";
+export { Sponsorship } from "./models/sponsorship.model.ts";
+export { Subscription } from "./models/subscription.model.ts";
+export { Waitlist } from "./models/waitlist.model.ts";
+export {
+	bootstrapPg,
+	connectPg,
+	searchByVector,
+	upsertEmbedding,
+} from "./pg.ts";

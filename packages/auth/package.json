@@ -15,7 +15,9 @@
     "@polar-sh/better-auth": "catalog:",
     "@polar-sh/sdk": "^0.42.2",
     "@updatenight/db": "workspace:*",
+    "@updatenight/email": "workspace:*",
     "@updatenight/env": "workspace:*",
+    "@updatenight/types": "workspace:*",
     "better-auth": "catalog:",
     "dotenv": "catalog:",
     "zod": "catalog:"

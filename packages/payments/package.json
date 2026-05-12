@@ -1,0 +1,24 @@
+{
+  "name": "@updatenight/payments",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@updatenight/db": "workspace:*",
+    "@updatenight/env": "workspace:*",
+    "@updatenight/types": "workspace:*",
+    "@polar-sh/sdk": "^0.38.1"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "^6"
+  }
+}
