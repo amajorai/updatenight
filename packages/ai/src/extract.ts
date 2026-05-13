@@ -3,6 +3,7 @@ import { env } from "@updatenight/env/server";
 import type { EntryDraft } from "@updatenight/types";
 import { generateObject } from "ai";
 import { z } from "zod";
+import { capturePageImages } from "./images.ts";
 
 const EntryDraftSchema = z.object({
 	kind: z.enum(["tool", "skill", "mcp"]),
@@ -35,26 +36,32 @@ Rules:
 - Always return categories from controlled vocab when possible
 - confidence: 0-1 float, your certainty about the extraction quality`;
 
+const EXTRACT_CONCURRENCY = 3;
+
 export async function extractEntryFromUrl(url: string): Promise<EntryDraft> {
 	const google = createGoogleGenerativeAI({
 		apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
 	});
 
+	let rawHtml = "";
 	let pageContent = "";
 	try {
 		const res = await fetch(url);
-		pageContent = await res.text();
-		pageContent = pageContent.replace(/<[^>]+>/g, " ").slice(0, 8000);
+		rawHtml = await res.text();
+		pageContent = rawHtml.replace(/<[^>]+>/g, " ").slice(0, 8000);
 	} catch {
 		pageContent = `URL: ${url}`;
 	}
 
-	const { object } = await generateObject({
-		model: google("gemini-3.1-flash-lite"),
-		system: EXTRACT_SYSTEM,
-		prompt: `Extract a catalog entry from this page.\n\nURL: ${url}\n\nContent:\n${pageContent}`,
-		schema: EntryDraftSchema,
-	});
+	const [{ object }, images] = await Promise.all([
+		generateObject({
+			model: google("gemini-3.1-flash-lite"),
+			system: EXTRACT_SYSTEM,
+			prompt: `Extract a catalog entry from this page.\n\nURL: ${url}\n\nContent:\n${pageContent}`,
+			schema: EntryDraftSchema,
+		}),
+		capturePageImages(url, rawHtml).catch(() => ({})),
+	]);
 
 	const slug = object.name
 		.toLowerCase()
@@ -66,7 +73,8 @@ export async function extractEntryFromUrl(url: string): Promise<EntryDraft> {
 		source: { kind: "manual" },
 		sponsored: false,
 		featured: false,
-		screenshots: [],
+		ogImage: images.ogImage,
+		screenshots: images.screenshot ? [images.screenshot] : [],
 	} as EntryDraft;
 }
 
@@ -75,12 +83,16 @@ export async function extractEntriesFromText(
 ): Promise<EntryDraft[]> {
 	const urlRegex = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
 	const urls = [...new Set(text.match(urlRegex) ?? [])];
-	const results = await Promise.allSettled(
-		urls.map((url) => extractEntryFromUrl(url))
-	);
-	return results
-		.filter(
-			(r): r is PromiseFulfilledResult<EntryDraft> => r.status === "fulfilled"
-		)
-		.map((r) => r.value);
+
+	const results: EntryDraft[] = [];
+	for (let i = 0; i < urls.length; i += EXTRACT_CONCURRENCY) {
+		const batch = urls.slice(i, i + EXTRACT_CONCURRENCY);
+		const settled = await Promise.allSettled(batch.map(extractEntryFromUrl));
+		for (const r of settled) {
+			if (r.status === "fulfilled") {
+				results.push(r.value);
+			}
+		}
+	}
+	return results;
 }

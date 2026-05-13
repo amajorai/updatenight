@@ -42,11 +42,11 @@ function ScrapeInbox() {
 	return (
 		<div>
 			<div className="mb-6 flex items-center justify-between">
-				<h1 className="font-semibold text-white text-xl">Scrape inbox</h1>
+				<h1 className="font-medium text-foreground text-xl">Scrape inbox</h1>
 				<div className="flex gap-2">
 					{(["pending", "approved", "rejected"] as const).map((s) => (
 						<button
-							className={`rounded px-3 py-1.5 text-xs transition-colors ${tab === s ? "bg-[#F5C518] font-semibold text-black" : "bg-white/8 text-white/60 hover:text-white"}`}
+							className={`rounded px-3 py-1.5 text-xs transition-colors ${tab === s ? "bg-[#F5C518] font-medium text-black" : "bg-foreground/8 text-foreground/60 hover:text-foreground"}`}
 							key={s}
 							onClick={() => setTab(s)}
 							type="button"
@@ -59,21 +59,21 @@ function ScrapeInbox() {
 
 			<div className="space-y-2">
 				{candidates.map((c) => (
-					<div className="rounded-md bg-white/5 p-4" key={c._id}>
+					<div className="rounded-md bg-foreground/5 p-4" key={c._id}>
 						<div className="flex items-start justify-between gap-3">
 							<div className="min-w-0 flex-1">
 								<div className="mb-1 flex items-center gap-2">
-									<span className="text-white/40 text-xs uppercase">
+									<span className="text-foreground/40 text-xs uppercase">
 										{c.kind}
 									</span>
-									<span className="text-white/30 text-xs tabular-nums">
+									<span className="text-foreground/30 text-xs tabular-nums">
 										{Math.round(c.confidence * 100)}%
 									</span>
 								</div>
-								<h3 className="mb-0.5 font-medium text-sm text-white">
+								<h3 className="mb-0.5 font-medium text-sm text-foreground">
 									{c.name}
 								</h3>
-								<p className="line-clamp-2 text-white/60 text-xs">
+								<p className="line-clamp-2 text-foreground/60 text-xs">
 									{c.tagline}
 								</p>
 								<a
@@ -117,7 +117,7 @@ function ScrapeInbox() {
 					</div>
 				))}
 				{candidates.length === 0 && (
-					<div className="py-8 text-center text-sm text-white/40">
+					<div className="py-8 text-center text-sm text-foreground/40">
 						No candidates in this tab.
 					</div>
 				)}

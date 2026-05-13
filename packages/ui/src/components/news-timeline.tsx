@@ -27,10 +27,10 @@ export function NewsTimeline({ groups, className }: NewsTimelineProps) {
 		<div className={cn("space-y-8", className)}>
 			{groups.map((group) => (
 				<section key={group.isoDate}>
-					<h2 className="mb-3 font-semibold text-white/40 text-xs uppercase tracking-wider">
+					<h2 className="mb-3 font-medium text-foreground/40 text-xs uppercase tracking-wider">
 						{group.dateLabel}
 					</h2>
-					<div className="divide-y divide-white/8">
+					<div className="divide-y divide-border">
 						{group.items.map((item) => (
 							<NewsCard item={item} key={item._id} />
 						))}

@@ -74,13 +74,15 @@ function LibraryPage() {
 	if (!authenticated) {
 		return (
 			<div className="container mx-auto max-w-2xl px-4 py-16 text-center">
-				<h1 className="mb-3 font-semibold text-2xl text-white">Your library</h1>
-				<p className="mb-6 text-sm text-white/60">
+				<h1 className="mb-3 font-medium text-2xl text-foreground">
+					Your library
+				</h1>
+				<p className="mb-6 text-sm text-foreground/60">
 					Sign in to save tools, skills, and MCP servers to your personal
 					library.
 				</p>
 				<Link
-					className="inline-flex items-center rounded bg-[#F5C518] px-5 py-2.5 font-semibold text-black text-sm transition-colors hover:bg-[#F5C518]/90"
+					className="inline-flex items-center rounded bg-[#F5C518] px-5 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90"
 					to="/login"
 				>
 					Sign in
@@ -92,15 +94,15 @@ function LibraryPage() {
 	return (
 		<div className="container mx-auto max-w-4xl px-4 py-8">
 			<div className="mb-6">
-				<h1 className="mb-1 font-semibold text-2xl text-white">Library</h1>
-				<p className="text-sm text-white/50">
+				<h1 className="mb-1 font-medium text-2xl text-foreground">Library</h1>
+				<p className="text-sm text-foreground/50">
 					Your saved tools, skills, and MCP servers.
 				</p>
 			</div>
 
 			{saves.length === 0 ? (
 				<div className="py-16 text-center">
-					<p className="mb-4 text-sm text-white/40">Nothing saved yet.</p>
+					<p className="mb-4 text-sm text-foreground/40">Nothing saved yet.</p>
 					<Link className="text-[#F5C518] text-sm hover:underline" to="/tools">
 						Browse the catalog
 					</Link>
@@ -108,22 +110,22 @@ function LibraryPage() {
 			) : (
 				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 					{saves.map((save) => (
-						<div className="rounded-md bg-white/5 p-4" key={save._id}>
+						<div className="rounded-md bg-foreground/5 p-4" key={save._id}>
 							<Link
-								className="mb-1 block font-medium text-sm text-white transition-colors hover:text-[#F5C518]"
+								className="mb-1 block font-medium text-sm text-foreground transition-colors hover:text-[#F5C518]"
 								params={{ slug: save.entry.slug }}
 								to={`/${save.entry.kind}s/$slug` as "/tools/$slug"}
 							>
 								{save.entry.name}
 							</Link>
-							<p className="mb-2 line-clamp-2 text-white/50 text-xs">
+							<p className="mb-2 line-clamp-2 text-foreground/50 text-xs">
 								{save.entry.tagline}
 							</p>
 							{save.tags.length > 0 && (
 								<div className="flex flex-wrap gap-1">
 									{save.tags.map((tag) => (
 										<span
-											className="rounded bg-white/10 px-1.5 py-0.5 text-white/60 text-xs"
+											className="rounded bg-foreground/10 px-1.5 py-0.5 text-foreground/60 text-xs"
 											key={tag}
 										>
 											{tag}
@@ -132,7 +134,7 @@ function LibraryPage() {
 								</div>
 							)}
 							{save.note && (
-								<p className="mt-2 line-clamp-2 text-white/40 text-xs italic">
+								<p className="mt-2 line-clamp-2 text-foreground/40 text-xs italic">
 									{save.note}
 								</p>
 							)}

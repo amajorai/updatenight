@@ -37,8 +37,10 @@ function BulkIngest() {
 
 	return (
 		<div className="max-w-2xl">
-			<h1 className="mb-2 font-semibold text-white text-xl">Bulk text paste</h1>
-			<p className="mb-6 text-sm text-white/50">
+			<h1 className="mb-2 font-medium text-foreground text-xl">
+				Bulk text paste
+			</h1>
+			<p className="mb-6 text-sm text-foreground/50">
 				Paste text with URLs. The agent extracts each URL and creates candidates
 				for review.
 			</p>
@@ -53,14 +55,14 @@ function BulkIngest() {
 
 			<form className="space-y-4" onSubmit={handleSubmit}>
 				<textarea
-					className="w-full resize-y rounded-md bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-[#F5C518]/60"
+					className="w-full resize-y rounded-md bg-foreground/5 px-4 py-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:ring-1 focus:ring-[#F5C518]/60"
 					onChange={(e) => setText(e.target.value)}
 					placeholder="Paste text with URLs here..."
 					rows={12}
 					value={text}
 				/>
 				<button
-					className="rounded bg-[#F5C518] px-5 py-2.5 font-semibold text-black text-sm transition-colors hover:bg-[#F5C518]/90 disabled:opacity-50"
+					className="rounded bg-[#F5C518] px-5 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90 disabled:opacity-50"
 					disabled={running || !text.trim()}
 					type="submit"
 				>

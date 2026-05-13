@@ -34,7 +34,7 @@ function Section({
 }) {
 	return (
 		<div className="mb-10">
-			<h2 className="mb-4 font-semibold text-white/40 text-xs uppercase tracking-wider">
+			<h2 className="mb-4 font-medium text-foreground/40 text-xs uppercase tracking-wider">
 				{title}
 			</h2>
 			<div className="flex flex-wrap gap-3">{children}</div>
@@ -49,7 +49,7 @@ function noop() {
 function DevUI() {
 	return (
 		<div className="container mx-auto max-w-4xl px-4 py-8">
-			<h1 className="mb-8 font-semibold text-2xl text-white">
+			<h1 className="mb-8 font-medium text-2xl text-foreground">
 				UI Component Library
 			</h1>
 
@@ -80,7 +80,7 @@ function DevUI() {
 			</Section>
 
 			<div className="mb-10">
-				<h2 className="mb-4 font-semibold text-white/40 text-xs uppercase tracking-wider">
+				<h2 className="mb-4 font-medium text-foreground/40 text-xs uppercase tracking-wider">
 					Entry card
 				</h2>
 				<Grid cols={3}>
@@ -99,7 +99,7 @@ function DevUI() {
 			</div>
 
 			<div className="mb-10">
-				<h2 className="mb-4 font-semibold text-white/40 text-xs uppercase tracking-wider">
+				<h2 className="mb-4 font-medium text-foreground/40 text-xs uppercase tracking-wider">
 					Upgrade card
 				</h2>
 				<UpgradeCard matchCount={47} onUpgrade={noop} resetTime="00:00" />

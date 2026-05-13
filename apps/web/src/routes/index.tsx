@@ -116,14 +116,14 @@ function appendRef(url: string): string {
 function MiniEntryCard({ entry }: { entry: EntryPreview }) {
 	return (
 		<Link
-			className="group block rounded-md bg-white/5 p-3 transition-colors hover:bg-white/8"
+			className="group block rounded-md bg-foreground/5 p-3 transition-colors hover:bg-foreground/8"
 			params={{ slug: entry.slug }}
 			to={`/${entry.kind}s/$slug` as "/tools/$slug"}
 		>
-			<div className="mb-1 truncate font-medium text-sm text-white transition-colors group-hover:text-[#F5C518]">
+			<div className="mb-1 truncate font-medium text-sm text-foreground transition-colors group-hover:text-[#F5C518]">
 				{entry.name}
 			</div>
-			<div className="line-clamp-2 text-white/50 text-xs leading-relaxed">
+			<div className="line-clamp-2 text-foreground/50 text-xs leading-relaxed">
 				{entry.tagline}
 			</div>
 		</Link>
@@ -145,7 +145,7 @@ function CatalogRail({
 	return (
 		<section className="mb-12">
 			<div className="mb-4 flex items-center justify-between">
-				<h2 className="font-semibold text-base text-white">{title}</h2>
+				<h2 className="font-medium text-base text-foreground">{title}</h2>
 				<Link
 					className="text-[#F5C518] text-xs hover:underline"
 					to={href as "/tools"}
@@ -172,22 +172,22 @@ function HomePage() {
 				<div className="mb-6 inline-block rounded bg-[#F5C518]/10 px-3 py-1 font-medium text-[#F5C518] text-xs">
 					The AI dev tool catalog
 				</div>
-				<h1 className="mb-4 font-semibold text-4xl text-white leading-tight sm:text-5xl">
+				<h1 className="mb-4 font-medium text-4xl text-foreground leading-tight sm:text-5xl">
 					Find it. Remember it. Build with it.
 				</h1>
-				<p className="mb-8 text-base text-white/60 leading-relaxed">
+				<p className="mb-8 text-base text-foreground/60 leading-relaxed">
 					A searchable catalog of AI dev tools, agent frameworks, SDKs, skills,
 					and MCP servers. Free to browse. No account needed.
 				</p>
 				<div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
 					<Link
-						className="inline-flex items-center gap-2 rounded bg-[#F5C518] px-5 py-2.5 font-semibold text-black text-sm transition-colors hover:bg-[#F5C518]/90"
+						className="inline-flex items-center gap-2 rounded bg-[#F5C518] px-5 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90"
 						to="/tools"
 					>
 						Browse the catalog
 					</Link>
 					<a
-						className="inline-flex items-center gap-2 rounded bg-white/8 px-5 py-2.5 text-sm text-white transition-colors hover:bg-white/15"
+						className="inline-flex items-center gap-2 rounded bg-foreground/8 px-5 py-2.5 text-sm text-foreground transition-colors hover:bg-foreground/15"
 						href="https://updatenight.com/newsletter?ref=updatenight"
 						rel="noopener noreferrer"
 						target="_blank"
@@ -201,7 +201,9 @@ function HomePage() {
 			{news.length > 0 && (
 				<section className="mb-12">
 					<div className="mb-3 flex items-center justify-between">
-						<h2 className="font-semibold text-base text-white">Latest news</h2>
+						<h2 className="font-medium text-base text-foreground">
+							Latest news
+						</h2>
 						<Link className="text-[#F5C518] text-xs hover:underline" to="/news">
 							All news
 						</Link>
@@ -209,16 +211,16 @@ function HomePage() {
 					<div className="space-y-2">
 						{news.map((item) => (
 							<a
-								className="group block rounded-md bg-white/5 px-4 py-3 transition-colors hover:bg-white/8"
+								className="group block rounded-md bg-foreground/5 px-4 py-3 transition-colors hover:bg-foreground/8"
 								href={appendRef(item.sourceUrl)}
 								key={item._id}
 								rel="noopener noreferrer"
 								target="_blank"
 							>
-								<span className="text-sm text-white transition-colors group-hover:text-[#F5C518]">
+								<span className="text-sm text-foreground transition-colors group-hover:text-[#F5C518]">
 									{item.title}
 								</span>
-								<span className="ml-2 text-white/40 text-xs">
+								<span className="ml-2 text-foreground/40 text-xs">
 									{item.sourceName}
 								</span>
 							</a>
@@ -233,11 +235,11 @@ function HomePage() {
 			<CatalogRail entries={mcp} href="/mcp" title="MCP Servers" />
 
 			{/* Newsletter CTA */}
-			<section className="mt-12 rounded-md bg-white/5 p-8 text-center">
-				<h2 className="mb-2 font-semibold text-white text-xl">
+			<section className="mt-12 rounded-md bg-foreground/5 p-8 text-center">
+				<h2 className="mb-2 font-medium text-foreground text-xl">
 					Weekly digest, no noise
 				</h2>
-				<p className="mb-6 text-sm text-white/60">
+				<p className="mb-6 text-sm text-foreground/60">
 					What matters in AI dev tools, every week. Plain English.
 				</p>
 				<form
@@ -254,14 +256,14 @@ function HomePage() {
 					}}
 				>
 					<input
-						className="w-full flex-1 rounded bg-white/8 px-4 py-2.5 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-1 focus:ring-[#F5C518]/60"
+						className="w-full flex-1 rounded bg-foreground/8 px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-[#F5C518]/60"
 						name="email"
 						placeholder="your@email.com"
 						required
 						type="email"
 					/>
 					<button
-						className="w-full rounded bg-[#F5C518] px-4 py-2.5 font-semibold text-black text-sm transition-colors hover:bg-[#F5C518]/90 sm:w-auto"
+						className="w-full rounded bg-[#F5C518] px-4 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90 sm:w-auto"
 						type="submit"
 					>
 						Subscribe
@@ -271,9 +273,9 @@ function HomePage() {
 
 			{/* Pricing strip */}
 			<section className="mt-12 text-center">
-				<p className="mb-2 text-sm text-white/50">
+				<p className="mb-2 text-sm text-foreground/50">
 					Unlimited semantic search, personal library, and more from{" "}
-					<span className="text-white tabular-nums">S$0.27/day</span>.
+					<span className="text-foreground tabular-nums">S$0.27/day</span>.
 				</p>
 				<Link className="text-[#F5C518] text-sm hover:underline" to="/pricing">
 					See all plans

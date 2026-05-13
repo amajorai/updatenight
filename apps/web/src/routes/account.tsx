@@ -42,7 +42,7 @@ function AccountPage() {
 					Sign in to manage your account.
 				</p>
 				<Link
-					className="inline-flex rounded bg-[#F5C518] px-5 py-2.5 font-semibold text-black text-sm transition-colors hover:bg-[#F5C518]/90"
+					className="inline-flex rounded bg-[#F5C518] px-5 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90"
 					to="/login"
 				>
 					Sign in
@@ -53,10 +53,10 @@ function AccountPage() {
 
 	return (
 		<div className="container mx-auto max-w-2xl px-4 py-8">
-			<h1 className="mb-8 font-semibold text-2xl text-foreground">Account</h1>
+			<h1 className="mb-8 font-medium text-2xl text-foreground">Account</h1>
 
 			<section className="mb-4 rounded-md bg-foreground/5 p-5">
-				<h2 className="mb-3 font-semibold text-sm text-foreground/40 text-xs uppercase tracking-wider">
+				<h2 className="mb-3 font-medium text-sm text-foreground/40 text-xs uppercase tracking-wider">
 					Profile
 				</h2>
 				<div className="text-sm text-foreground">
@@ -66,7 +66,7 @@ function AccountPage() {
 			</section>
 
 			<section className="mb-4 rounded-md bg-foreground/5 p-5">
-				<h2 className="mb-3 font-semibold text-foreground/40 text-xs uppercase tracking-wider">
+				<h2 className="mb-3 font-medium text-foreground/40 text-xs uppercase tracking-wider">
 					Plan
 				</h2>
 				<div className="flex items-center justify-between">
@@ -82,7 +82,7 @@ function AccountPage() {
 					</div>
 					{user.tier === "free" && (
 						<Link
-							className="rounded bg-[#F5C518] px-3 py-1.5 font-semibold text-black text-xs transition-colors hover:bg-[#F5C518]/90"
+							className="rounded bg-[#F5C518] px-3 py-1.5 font-medium text-black text-xs transition-colors hover:bg-[#F5C518]/90"
 							to="/pricing"
 						>
 							Upgrade
@@ -92,7 +92,7 @@ function AccountPage() {
 			</section>
 
 			<section className="rounded-md bg-foreground/5 p-5">
-				<h2 className="mb-3 font-semibold text-foreground/40 text-xs uppercase tracking-wider">
+				<h2 className="mb-3 font-medium text-foreground/40 text-xs uppercase tracking-wider">
 					Actions
 				</h2>
 				<div className="space-y-2">

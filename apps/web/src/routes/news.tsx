@@ -90,27 +90,27 @@ function NewsPage() {
 	return (
 		<div className="container mx-auto max-w-2xl px-4 py-8">
 			<div className="mb-8">
-				<h1 className="mb-1 font-semibold text-2xl text-white">News</h1>
-				<p className="text-sm text-white/50">
+				<h1 className="mb-1 font-medium text-2xl text-foreground">News</h1>
+				<p className="text-sm text-foreground/50">
 					What is worth knowing in AI dev right now.
 				</p>
 			</div>
 
 			{groups.length === 0 ? (
-				<div className="py-16 text-center text-sm text-white/40">
+				<div className="py-16 text-center text-sm text-foreground/40">
 					No news yet. Check back soon.
 				</div>
 			) : (
 				<div className="space-y-10">
 					{groups.map((group) => (
 						<section key={group.isoDate}>
-							<h2 className="mb-4 font-semibold text-white/40 text-xs uppercase tracking-wider">
+							<h2 className="mb-4 font-medium text-foreground/40 text-xs uppercase tracking-wider">
 								{group.dateLabel}
 							</h2>
 							<div className="space-y-0">
 								{group.items.map((item, i) => (
 									<div
-										className={`py-4 ${i < group.items.length - 1 ? "border-white/8 border-b" : ""}`}
+										className={`py-4 ${i < group.items.length - 1 ? "border-border border-b" : ""}`}
 										key={item._id}
 									>
 										<a
@@ -119,14 +119,14 @@ function NewsPage() {
 											rel="noopener noreferrer"
 											target="_blank"
 										>
-											<h3 className="font-medium text-sm text-white leading-snug transition-colors group-hover:text-[#F5C518]">
+											<h3 className="font-medium text-sm text-foreground leading-snug transition-colors group-hover:text-[#F5C518]">
 												{item.title}
 											</h3>
 										</a>
-										<p className="mb-2 text-white/60 text-xs leading-relaxed">
+										<p className="mb-2 text-foreground/60 text-xs leading-relaxed">
 											{item.summary}
 										</p>
-										<div className="flex items-center gap-2 text-white/35 text-xs">
+										<div className="flex items-center gap-2 text-foreground/35 text-xs">
 											<span>{item.sourceName}</span>
 											<span>·</span>
 											<time className="tabular-nums" dateTime={item.postedAt}>

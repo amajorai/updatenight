@@ -1,2 +1,40 @@
 @import "@updatenight/ui/globals.css";
 @source "../node_modules/streamdown/dist/*.js";
+
+@font-face {
+	font-family: "Geist";
+	src: url("../node_modules/geist/dist/fonts/geist-sans/Geist-Light.woff2")
+		format("woff2");
+	font-weight: 300;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Geist";
+	src: url("../node_modules/geist/dist/fonts/geist-sans/Geist-Regular.woff2")
+		format("woff2");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Geist";
+	src: url("../node_modules/geist/dist/fonts/geist-sans/Geist-Medium.woff2")
+		format("woff2");
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+
+@layer base {
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-family: "Geist", sans-serif;
+	}
+}

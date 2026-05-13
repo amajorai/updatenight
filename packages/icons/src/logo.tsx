@@ -41,7 +41,7 @@ export function LogoWordmark({
 }) {
 	return (
 		<span
-			className={`inline-flex items-center gap-2 font-semibold text-white ${className ?? ""}`}
+			className={`inline-flex items-center gap-2 font-medium text-foreground ${className ?? ""}`}
 			style={{ fontSize: height * 0.7 }}
 		>
 			<Logo size={height} />

@@ -7,7 +7,7 @@ interface EntryCardSkeletonProps {
 
 export function EntryCardSkeleton({ className }: EntryCardSkeletonProps) {
 	return (
-		<div className={cn("rounded-md bg-white/5 p-4", className)}>
+		<div className={cn("rounded-md bg-foreground/5 p-4", className)}>
 			<div className="mb-2 flex items-start justify-between gap-2">
 				<Skeleton className="h-4 w-32" />
 				<Skeleton className="h-4 w-16" />

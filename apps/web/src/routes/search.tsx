@@ -122,13 +122,13 @@ function renderResults({
 	}
 	if (query) {
 		return (
-			<div className="py-16 text-center text-sm text-white/40">
+			<div className="py-16 text-center text-sm text-foreground/40">
 				No results for &quot;{query}&quot;. Try different keywords.
 			</div>
 		);
 	}
 	return (
-		<div className="py-16 text-center text-sm text-white/40">
+		<div className="py-16 text-center text-sm text-foreground/40">
 			Enter a search term above.
 		</div>
 	);
@@ -147,9 +147,9 @@ function SearchPage() {
 			<div className="mb-8 max-w-xl">
 				<SearchBox className="mb-4" onSearch={handleSearch} />
 				{query && (
-					<p className="text-white/40 text-xs">
+					<p className="text-foreground/40 text-xs">
 						{items.length} result{items.length === 1 ? "" : "s"} for{" "}
-						<span className="text-white/70">&quot;{query}&quot;</span>
+						<span className="text-foreground/70">&quot;{query}&quot;</span>
 					</p>
 				)}
 			</div>

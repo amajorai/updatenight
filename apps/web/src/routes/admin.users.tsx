@@ -27,24 +27,24 @@ function AdminUsers() {
 
 	return (
 		<div>
-			<h1 className="mb-6 font-semibold text-white text-xl">Users</h1>
+			<h1 className="mb-6 font-medium text-foreground text-xl">Users</h1>
 			<div className="space-y-1">
 				{users.map((user) => (
 					<div
-						className="flex items-center gap-3 rounded bg-white/5 px-4 py-3"
+						className="flex items-center gap-3 rounded bg-foreground/5 px-4 py-3"
 						key={user._id}
 					>
-						<span className="text-sm text-white">{user.email}</span>
+						<span className="text-sm text-foreground">{user.email}</span>
 						{user.name && (
-							<span className="text-white/40 text-xs">{user.name}</span>
+							<span className="text-foreground/40 text-xs">{user.name}</span>
 						)}
-						<span className="ml-auto text-white/30 text-xs tabular-nums">
+						<span className="ml-auto text-foreground/30 text-xs tabular-nums">
 							{new Date(user.createdAt).toLocaleDateString("en-SG")}
 						</span>
 					</div>
 				))}
 				{users.length === 0 && (
-					<div className="py-8 text-center text-sm text-white/40">
+					<div className="py-8 text-center text-sm text-foreground/40">
 						No users yet.
 					</div>
 				)}

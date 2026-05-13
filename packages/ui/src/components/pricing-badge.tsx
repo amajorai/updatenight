@@ -13,9 +13,9 @@ const labels: Record<PricingTier, string> = {
 const styles: Record<PricingTier, string> = {
 	free: "bg-emerald-500/15 text-emerald-400",
 	freemium: "bg-blue-500/15 text-blue-400",
-	paid: "bg-white/10 text-white/60",
+	paid: "bg-foreground/10 text-foreground/60",
 	"open-source": "bg-[#F5C518]/15 text-[#F5C518]",
-	unknown: "bg-white/5 text-white/40",
+	unknown: "bg-foreground/5 text-foreground/40",
 };
 
 interface PricingBadgeProps {

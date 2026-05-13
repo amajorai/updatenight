@@ -36,7 +36,7 @@ export const Route = createFileRoute("/admin/entries")({
 
 function statusClass(status: string) {
 	if (status === "published") return "bg-emerald-500/15 text-emerald-400";
-	if (status === "draft") return "bg-white/10 text-white/50";
+	if (status === "draft") return "bg-foreground/10 text-foreground/50";
 	return "bg-red-500/15 text-red-400";
 }
 
@@ -50,11 +50,11 @@ function AdminEntries() {
 	return (
 		<div>
 			<div className="mb-6 flex items-center justify-between">
-				<h1 className="font-semibold text-white text-xl">Entries</h1>
+				<h1 className="font-medium text-foreground text-xl">Entries</h1>
 				<div className="flex gap-2">
 					{["all", "draft", "published", "archived"].map((s) => (
 						<button
-							className={`rounded px-3 py-1.5 text-xs transition-colors ${filter === s ? "bg-[#F5C518] font-semibold text-black" : "bg-white/8 text-white/60 hover:text-white"}`}
+							className={`rounded px-3 py-1.5 text-xs transition-colors ${filter === s ? "bg-[#F5C518] font-medium text-black" : "bg-foreground/8 text-foreground/60 hover:text-foreground"}`}
 							key={s}
 							onClick={() => setFilter(s)}
 							type="button"
@@ -68,16 +68,16 @@ function AdminEntries() {
 			<div className="space-y-1">
 				{filtered.map((entry) => (
 					<div
-						className="flex items-center gap-3 rounded bg-white/5 px-4 py-3 transition-colors hover:bg-white/8"
+						className="flex items-center gap-3 rounded bg-foreground/5 px-4 py-3 transition-colors hover:bg-foreground/8"
 						key={entry._id}
 					>
-						<span className="w-12 shrink-0 text-white/40 text-xs">
+						<span className="w-12 shrink-0 text-foreground/40 text-xs">
 							{entry.kind}
 						</span>
-						<span className="flex-1 truncate text-sm text-white">
+						<span className="flex-1 truncate text-sm text-foreground">
 							{entry.name}
 						</span>
-						<span className="hidden truncate font-mono text-white/40 text-xs sm:block">
+						<span className="hidden truncate font-mono text-foreground/40 text-xs sm:block">
 							{entry.slug}
 						</span>
 						<span
@@ -88,7 +88,7 @@ function AdminEntries() {
 					</div>
 				))}
 				{filtered.length === 0 && (
-					<div className="py-8 text-center text-sm text-white/40">
+					<div className="py-8 text-center text-sm text-foreground/40">
 						No entries.
 					</div>
 				)}

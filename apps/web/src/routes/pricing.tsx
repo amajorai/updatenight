@@ -92,25 +92,27 @@ function PricingPage() {
 	return (
 		<div className="container mx-auto max-w-5xl px-4 py-12">
 			<div className="mb-12 text-center">
-				<h1 className="mb-3 font-semibold text-3xl text-white">
+				<h1 className="mb-3 font-medium text-3xl text-foreground">
 					Simple pricing
 				</h1>
-				<p className="text-sm text-white/60">Billed yearly. Cancel any time.</p>
+				<p className="text-sm text-foreground/60">
+					Billed yearly. Cancel any time.
+				</p>
 			</div>
 
 			{/* Founding Lifetime banner */}
 			{remaining > 0 && (
 				<div className="mb-10 rounded-md bg-[#F5C518]/8 p-6 text-center">
-					<div className="mb-1 font-semibold text-[#F5C518] text-sm">
+					<div className="mb-1 font-medium text-[#F5C518] text-sm">
 						Founding Lifetime — S$149 one-time
 					</div>
-					<p className="mb-3 text-sm text-white/60">
+					<p className="mb-3 text-sm text-foreground/60">
 						Permanent Pro access. Founding badge. Only{" "}
-						<span className="text-white tabular-nums">{remaining}</span> of{" "}
+						<span className="text-foreground tabular-nums">{remaining}</span> of{" "}
 						<span className="tabular-nums">500</span> spots left.
 					</p>
 					<Link
-						className="inline-flex items-center rounded bg-[#F5C518] px-5 py-2 font-semibold text-black text-sm transition-colors hover:bg-[#F5C518]/90"
+						className="inline-flex items-center rounded bg-[#F5C518] px-5 py-2 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90"
 						to="/login"
 					>
 						Claim lifetime access
@@ -122,32 +124,36 @@ function PricingPage() {
 			<div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
 				{TIERS.map((tier) => (
 					<div
-						className={`rounded-md p-6 ${tier.accent ? "bg-[#F5C518]/8 ring-1 ring-[#F5C518]/30" : "bg-white/5"}`}
+						className={`rounded-md p-6 ${tier.accent ? "bg-[#F5C518]/8 ring-1 ring-[#F5C518]/30" : "bg-foreground/5"}`}
 						key={tier.name}
 					>
 						<div className="mb-4">
-							<h2 className="mb-1 font-semibold text-base text-white">
+							<h2 className="mb-1 font-medium text-base text-foreground">
 								{tier.name}
 							</h2>
 							<div className="flex items-baseline gap-1">
-								<span className="font-bold text-2xl text-white tabular-nums">
+								<span className="font-medium text-2xl text-foreground tabular-nums">
 									{tier.price}
 								</span>
 								{tier.period && (
-									<span className="text-sm text-white/50">{tier.period}</span>
+									<span className="text-sm text-foreground/50">
+										{tier.period}
+									</span>
 								)}
 							</div>
 							{"subtext" in tier && tier.subtext && (
-								<div className="mt-0.5 text-white/40 text-xs tabular-nums">
+								<div className="mt-0.5 text-foreground/40 text-xs tabular-nums">
 									{tier.subtext}
 								</div>
 							)}
-							<p className="mt-2 text-white/50 text-xs">{tier.description}</p>
+							<p className="mt-2 text-foreground/50 text-xs">
+								{tier.description}
+							</p>
 						</div>
 						<ul className="mb-6 space-y-1.5">
 							{tier.features.map((f) => (
 								<li
-									className="flex items-start gap-2 text-white/70 text-xs"
+									className="flex items-start gap-2 text-foreground/70 text-xs"
 									key={f}
 								>
 									<span className="mt-0.5 text-[#F5C518]">✓</span>
@@ -156,7 +162,7 @@ function PricingPage() {
 							))}
 						</ul>
 						<Link
-							className={`block w-full rounded py-2 text-center font-semibold text-sm transition-colors ${tier.accent ? "bg-[#F5C518] text-black hover:bg-[#F5C518]/90" : "bg-white/8 text-white hover:bg-white/15"}`}
+							className={`block w-full rounded py-2 text-center font-medium text-sm transition-colors ${tier.accent ? "bg-[#F5C518] text-black hover:bg-[#F5C518]/90" : "bg-foreground/8 text-foreground hover:bg-foreground/15"}`}
 							to={tier.ctaHref as "/login"}
 						>
 							{tier.cta}
@@ -166,17 +172,17 @@ function PricingPage() {
 			</div>
 
 			{/* Project Pack */}
-			<div className="mb-10 flex flex-col items-start justify-between gap-4 rounded-md bg-white/5 p-5 sm:flex-row sm:items-center">
+			<div className="mb-10 flex flex-col items-start justify-between gap-4 rounded-md bg-foreground/5 p-5 sm:flex-row sm:items-center">
 				<div>
-					<h3 className="mb-0.5 font-semibold text-sm text-white">
+					<h3 className="mb-0.5 font-medium text-sm text-foreground">
 						Project Pack — S$19 one-time
 					</h3>
-					<p className="text-white/50 text-xs">
+					<p className="text-foreground/50 text-xs">
 						30 days of Pro. No auto-renew. Good for project sprints.
 					</p>
 				</div>
 				<Link
-					className="shrink-0 rounded bg-white/10 px-4 py-2 font-semibold text-white text-xs transition-colors hover:bg-white/20"
+					className="shrink-0 rounded bg-foreground/10 px-4 py-2 font-medium text-foreground text-xs transition-colors hover:bg-foreground/20"
 					to="/login"
 				>
 					Buy now
@@ -185,7 +191,7 @@ function PricingPage() {
 
 			{/* FAQ */}
 			<section>
-				<h2 className="mb-4 font-semibold text-base text-white">
+				<h2 className="mb-4 font-medium text-base text-foreground">
 					Common questions
 				</h2>
 				<div className="space-y-4">
@@ -211,9 +217,9 @@ function PricingPage() {
 							a: "No. The catalog is fully public. You need an account only to save entries, use semantic search beyond 3/day, or access Pro features.",
 						},
 					].map(({ q, a }) => (
-						<div className="rounded-md bg-white/5 p-4" key={q}>
-							<h3 className="mb-1 font-medium text-sm text-white">{q}</h3>
-							<p className="text-sm text-white/60 leading-relaxed">{a}</p>
+						<div className="rounded-md bg-foreground/5 p-4" key={q}>
+							<h3 className="mb-1 font-medium text-sm text-foreground">{q}</h3>
+							<p className="text-sm text-foreground/60 leading-relaxed">{a}</p>
 						</div>
 					))}
 				</div>

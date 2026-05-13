@@ -88,7 +88,7 @@ export const Route = createFileRoute("/skills/$slug")({
 	}),
 	component: EntryDetailPage,
 	notFoundComponent: () => (
-		<div className="container mx-auto max-w-4xl px-4 py-16 text-sm text-white/50">
+		<div className="container mx-auto max-w-4xl px-4 py-16 text-sm text-foreground/50">
 			Skill not found.
 		</div>
 	),
@@ -102,10 +102,10 @@ function EntryDetailPage() {
 			<div className="mb-8">
 				<div className="mb-3 flex items-start gap-4">
 					<div className="flex-1">
-						<h1 className="mb-2 font-semibold text-3xl text-white">
+						<h1 className="mb-2 font-medium text-3xl text-foreground">
 							{entry.name}
 						</h1>
-						<p className="text-base text-white/60 leading-relaxed">
+						<p className="text-base text-foreground/60 leading-relaxed">
 							{entry.tagline}
 						</p>
 					</div>
@@ -121,7 +121,7 @@ function EntryDetailPage() {
 					</a>
 					{entry.repoUrl && (
 						<a
-							className="inline-flex items-center gap-1.5 rounded bg-white/8 px-4 py-2 text-sm text-white/60 transition-colors hover:bg-white/15 hover:text-white"
+							className="inline-flex items-center gap-1.5 rounded bg-foreground/8 px-4 py-2 text-sm text-foreground/60 transition-colors hover:bg-foreground/15 hover:text-foreground"
 							href={appendRef(entry.repoUrl)}
 							rel="noopener noreferrer"
 							target="_blank"
@@ -131,7 +131,7 @@ function EntryDetailPage() {
 					)}
 					{entry.docsUrl && (
 						<a
-							className="inline-flex items-center gap-1.5 rounded bg-white/8 px-4 py-2 text-sm text-white/60 transition-colors hover:bg-white/15 hover:text-white"
+							className="inline-flex items-center gap-1.5 rounded bg-foreground/8 px-4 py-2 text-sm text-foreground/60 transition-colors hover:bg-foreground/15 hover:text-foreground"
 							href={appendRef(entry.docsUrl)}
 							rel="noopener noreferrer"
 							target="_blank"
@@ -144,10 +144,10 @@ function EntryDetailPage() {
 
 			{entry.installSnippet && (
 				<div className="mb-6">
-					<h2 className="mb-2 font-semibold text-white/40 text-xs uppercase tracking-wider">
+					<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
 						Install
 					</h2>
-					<pre className="overflow-x-auto rounded-md bg-white/5 px-4 py-3 font-mono text-sm text-white/80">
+					<pre className="overflow-x-auto rounded-md bg-foreground/5 px-4 py-3 font-mono text-sm text-foreground/80">
 						<code>{entry.installSnippet}</code>
 					</pre>
 				</div>
@@ -155,10 +155,10 @@ function EntryDetailPage() {
 
 			{entry.description && (
 				<div className="mb-6">
-					<h2 className="mb-2 font-semibold text-white/40 text-xs uppercase tracking-wider">
+					<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
 						About
 					</h2>
-					<p className="whitespace-pre-wrap text-sm text-white/70 leading-relaxed">
+					<p className="whitespace-pre-wrap text-sm text-foreground/70 leading-relaxed">
 						{entry.description}
 					</p>
 				</div>
@@ -166,13 +166,13 @@ function EntryDetailPage() {
 
 			{entry.categories.length > 0 && (
 				<div className="mb-4">
-					<h2 className="mb-2 font-semibold text-white/40 text-xs uppercase tracking-wider">
+					<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
 						Categories
 					</h2>
 					<div className="flex flex-wrap gap-1.5">
 						{entry.categories.map((cat) => (
 							<span
-								className="inline-flex items-center rounded bg-white/10 px-2 py-0.5 text-white/70 text-xs"
+								className="inline-flex items-center rounded bg-foreground/10 px-2 py-0.5 text-foreground/70 text-xs"
 								key={cat}
 							>
 								{cat}
@@ -185,13 +185,15 @@ function EntryDetailPage() {
 			{(entry.discountCode || entry.pricingNotes) && (
 				<div className="mt-6 rounded-md bg-[#F5C518]/8 p-4">
 					{entry.pricingNotes && (
-						<p className="mb-2 text-sm text-white/70">{entry.pricingNotes}</p>
+						<p className="mb-2 text-sm text-foreground/70">
+							{entry.pricingNotes}
+						</p>
 					)}
 					{entry.discountCode && (
 						<p className="font-mono text-[#F5C518] text-sm">
 							Code: <strong>{entry.discountCode}</strong>
 							{entry.discountValue && (
-								<span className="ml-2 text-white/50">
+								<span className="ml-2 text-foreground/50">
 									({entry.discountValue})
 								</span>
 							)}

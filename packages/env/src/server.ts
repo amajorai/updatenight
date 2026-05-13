@@ -26,6 +26,7 @@ export const env = createEnv({
 		R2_ACCESS_KEY_ID: z.string().optional(),
 		R2_SECRET_ACCESS_KEY: z.string().optional(),
 		R2_BUCKET: z.string().optional(),
+		R2_PUBLIC_URL: z.string().url().optional(),
 		GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
 		EMBEDDING_MODEL: z.string().default("text-embedding-004"),
 		POSTHOG_KEY: z.string().optional(),

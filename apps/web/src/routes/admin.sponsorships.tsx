@@ -31,27 +31,29 @@ function AdminSponsorships() {
 
 	return (
 		<div>
-			<h1 className="mb-6 font-semibold text-white text-xl">Sponsorships</h1>
+			<h1 className="mb-6 font-medium text-foreground text-xl">Sponsorships</h1>
 			<div className="space-y-2">
 				{items.map((s) => {
 					const isActive =
 						new Date(s.endsAt) > now && new Date(s.startsAt) <= now;
 					return (
 						<div
-							className="flex items-center gap-3 rounded-md bg-white/5 px-4 py-3"
+							className="flex items-center gap-3 rounded-md bg-foreground/5 px-4 py-3"
 							key={s._id}
 						>
 							<span
 								className={`shrink-0 rounded px-2 py-0.5 text-xs ${
 									isActive
 										? "bg-emerald-500/15 text-emerald-400"
-										: "bg-white/10 text-white/40"
+										: "bg-foreground/10 text-foreground/40"
 								}`}
 							>
 								{isActive ? "active" : "inactive"}
 							</span>
-							<span className="font-mono text-white/40 text-xs">{s.slot}</span>
-							<span className="ml-auto text-white/30 text-xs tabular-nums">
+							<span className="font-mono text-foreground/40 text-xs">
+								{s.slot}
+							</span>
+							<span className="ml-auto text-foreground/30 text-xs tabular-nums">
 								{new Date(s.startsAt).toLocaleDateString()} —{" "}
 								{new Date(s.endsAt).toLocaleDateString()}
 							</span>
@@ -59,7 +61,7 @@ function AdminSponsorships() {
 					);
 				})}
 				{items.length === 0 && (
-					<div className="py-8 text-center text-sm text-white/40">
+					<div className="py-8 text-center text-sm text-foreground/40">
 						No sponsorships.
 					</div>
 				)}

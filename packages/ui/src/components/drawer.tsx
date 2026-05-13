@@ -24,16 +24,16 @@ export function Drawer({
 				<Dialog.Backdrop className="fixed inset-0 z-40 bg-black/60" />
 				<Dialog.Popup
 					className={cn(
-						"fixed top-0 right-0 z-50 h-full w-full max-w-md overflow-y-auto bg-[#111] p-6",
+						"fixed top-0 right-0 z-50 h-full w-full max-w-md overflow-y-auto bg-popover p-6",
 						className
 					)}
 				>
 					{title && (
 						<div className="mb-6 flex items-center justify-between">
-							<Dialog.Title className="font-semibold text-base text-white">
+							<Dialog.Title className="font-medium text-base text-foreground">
 								{title}
 							</Dialog.Title>
-							<Dialog.Close className="text-sm text-white/40 transition-colors hover:text-white">
+							<Dialog.Close className="text-foreground/40 text-sm transition-colors hover:text-foreground">
 								Close
 							</Dialog.Close>
 						</div>

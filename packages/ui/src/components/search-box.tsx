@@ -35,7 +35,7 @@ export function SearchBox({
 			onSubmit={handleSubmit}
 		>
 			<input
-				className="w-full rounded-md bg-white/8 px-4 py-2.5 text-sm text-white transition-all placeholder:text-white/40 focus:outline-none focus:ring-1 focus:ring-[#F5C518]/60"
+				className="w-full rounded-md bg-foreground/8 px-4 py-2.5 text-foreground text-sm transition-all placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-[#F5C518]/60"
 				onChange={(e) => setQuery(e.target.value)}
 				placeholder={placeholder}
 				type="search"

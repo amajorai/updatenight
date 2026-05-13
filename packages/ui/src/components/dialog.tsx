@@ -27,16 +27,16 @@ export function Dialog({
 				<DialogPrimitive.Backdrop className="fixed inset-0 z-40 bg-black/60" />
 				<DialogPrimitive.Popup
 					className={cn(
-						"fixed top-1/2 left-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-md bg-[#111] p-6",
+						"fixed top-1/2 left-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-md bg-popover p-6",
 						className
 					)}
 				>
 					{title && (
 						<div className="mb-4 flex items-center justify-between">
-							<DialogPrimitive.Title className="font-semibold text-base text-white">
+							<DialogPrimitive.Title className="font-medium text-base text-foreground">
 								{title}
 							</DialogPrimitive.Title>
-							<DialogPrimitive.Close className="text-sm text-white/40 transition-colors hover:text-white">
+							<DialogPrimitive.Close className="text-foreground/40 text-sm transition-colors hover:text-foreground">
 								Close
 							</DialogPrimitive.Close>
 						</div>

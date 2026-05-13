@@ -3,7 +3,7 @@ import { google } from "@ai-sdk/google";
 import { trackServer } from "@updatenight/analytics";
 import { app as apiApp } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
-import { connectMongo } from "@updatenight/db";
+import { bootstrapPg, connectMongo } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
 import { convertToModelMessages, streamText, wrapLanguageModel } from "ai";
 import { initLogger } from "evlog";
@@ -23,6 +23,7 @@ initLogger({
 trackServer("server.start", { env: process.env.NODE_ENV });
 
 connectMongo().catch(console.error);
+bootstrapPg().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],
