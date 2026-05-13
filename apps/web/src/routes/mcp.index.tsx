@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { EntryCard } from "@updatenight/ui/components/entry-card";
 import { Grid } from "@updatenight/ui/components/grid";
+import { PageHeader } from "@/components/page-header";
 
 const fetchEntries = createServerFn({ method: "GET" })
 	.inputValidator(
@@ -73,14 +74,11 @@ function McpPage() {
 
 	return (
 		<div className="container mx-auto max-w-6xl px-4 py-8">
-			<div className="mb-6">
-				<h1 className="mb-1 font-medium text-2xl text-foreground">
-					MCP Servers
-				</h1>
-				<p className="font-medium text-2xl text-foreground/40">
-					Model Context Protocol servers for AI agents.
-				</p>
-			</div>
+			<PageHeader
+				className="mb-6"
+				subtitle="Model Context Protocol servers for AI agents."
+				title="MCP Servers"
+			/>
 			{items.length === 0 ? (
 				<div className="py-16 text-center text-sm text-foreground/40">
 					No MCP servers yet. Check back soon.

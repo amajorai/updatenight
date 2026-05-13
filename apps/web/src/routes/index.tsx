@@ -137,10 +137,10 @@ function HeroCarousel({ items }: { items: EntryPreview[] }) {
 					<div className="mb-1 inline-block rounded bg-[#F5C518]/10 px-2 py-0.5 text-[#F5C518] text-xs">
 						The AI dev tool catalog
 					</div>
-					<h1 className="mt-2 font-medium text-3xl text-foreground">
+					<h1 className="mt-2 font-semibold text-3xl tracking-tight text-foreground">
 						Find it. Remember it. Build with it.
 					</h1>
-					<p className="mt-1 font-medium text-3xl text-foreground/40">
+					<p className="mt-1 text-sm text-foreground/50">
 						AI tools, agent frameworks, SDKs, skills, and MCP servers.
 					</p>
 				</div>
@@ -339,8 +339,8 @@ function HomePage() {
 
 			{/* Newsletter CTA */}
 			<section className="mt-4 rounded-xl bg-foreground/5 p-8 text-center">
-				<h2 className="mb-2 font-medium text-xl">Weekly digest, no noise</h2>
-				<p className="mb-6 font-medium text-xl text-foreground/40">
+				<h2 className="mb-1 font-semibold text-xl tracking-tight">Weekly digest, no noise</h2>
+				<p className="mb-6 text-sm text-foreground/50">
 					What matters in AI dev tools, every week. Plain English.
 				</p>
 				<form

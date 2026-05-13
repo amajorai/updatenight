@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { EntryCard } from "@updatenight/ui/components/entry-card";
 import { Grid } from "@updatenight/ui/components/grid";
+import { PageHeader } from "@/components/page-header";
 
 const fetchEntries = createServerFn({ method: "GET" })
 	.inputValidator(
@@ -74,12 +75,11 @@ function ToolsPage() {
 
 	return (
 		<div className="container mx-auto max-w-6xl px-4 py-8">
-			<div className="mb-6">
-				<h1 className="mb-1 font-medium text-2xl text-foreground">AI Tools</h1>
-				<p className="font-medium text-2xl text-foreground/40">
-					Agent frameworks, SDKs, APIs, and libraries.
-				</p>
-			</div>
+			<PageHeader
+				className="mb-6"
+				subtitle="Agent frameworks, SDKs, APIs, and libraries."
+				title="AI Tools"
+			/>
 			{items.length === 0 ? (
 				<div className="py-16 text-center text-sm text-foreground/40">
 					No tools yet. Check back soon.

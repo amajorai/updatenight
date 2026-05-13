@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { useState } from "react";
 
 const fetchFoundingCount = createServerFn({ method: "GET" }).handler(
 	async () => {
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/pricing")({
 			{
 				name: "description",
 				content:
-					"Free public catalog. Pro plan from S$99/yr for unlimited semantic search and personal library.",
+					"Free public catalog. Pro plan from S$9/mo or S$99/yr for unlimited semantic search and personal library.",
 			},
 		],
 	}),
@@ -35,7 +36,8 @@ export const Route = createFileRoute("/pricing")({
 const TIERS = [
 	{
 		name: "Free",
-		price: "S$0",
+		monthly: { price: "S$0", subtext: null },
+		yearly: { price: "S$0", subtext: null },
 		period: "",
 		description: "Browse the full catalog. No account needed.",
 		features: [
@@ -50,9 +52,9 @@ const TIERS = [
 	},
 	{
 		name: "Pro",
-		price: "S$99",
-		period: "/yr",
-		subtext: "S$0.27/day",
+		monthly: { price: "S$11", subtext: "S$0.36/day" },
+		yearly: { price: "S$99", subtext: "S$0.27/day — save 25%" },
+		period: "/mo",
 		description: "Unlimited search and library. Stack your tools.",
 		features: [
 			"Everything in Free",
@@ -68,9 +70,9 @@ const TIERS = [
 	},
 	{
 		name: "Studio",
-		price: "S$299",
-		period: "/yr",
-		subtext: "S$0.97/day",
+		monthly: { price: "S$33", subtext: "S$1.09/day" },
+		yearly: { price: "S$299", subtext: "S$0.82/day — save 24%" },
+		period: "/mo",
 		description: "Pro plus API access and advanced filters.",
 		features: [
 			"Everything in Pro",
@@ -88,6 +90,7 @@ const TIERS = [
 function PricingPage() {
 	const { count } = Route.useLoaderData();
 	const remaining = 500 - count;
+	const [billing, setBilling] = useState<"monthly" | "yearly">("yearly");
 
 	return (
 		<div className="container mx-auto max-w-5xl px-4 py-12">
@@ -95,9 +98,28 @@ function PricingPage() {
 				<h1 className="mb-3 font-medium text-3xl text-foreground">
 					Simple pricing
 				</h1>
-				<p className="font-medium text-3xl text-foreground/40">
-					Billed yearly. Cancel any time.
+				<p className="mb-6 font-medium text-3xl text-foreground/40">
+					Cancel any time.
 				</p>
+				<div className="inline-flex items-center rounded-md bg-foreground/8 p-1">
+					<button
+						className={`rounded px-4 py-1.5 font-medium text-sm transition-colors ${billing === "monthly" ? "bg-background text-foreground shadow-sm" : "text-foreground/50 hover:text-foreground/80"}`}
+						onClick={() => setBilling("monthly")}
+						type="button"
+					>
+						Monthly
+					</button>
+					<button
+						className={`rounded px-4 py-1.5 font-medium text-sm transition-colors ${billing === "yearly" ? "bg-background text-foreground shadow-sm" : "text-foreground/50 hover:text-foreground/80"}`}
+						onClick={() => setBilling("yearly")}
+						type="button"
+					>
+						Yearly
+						<span className="ml-1.5 rounded bg-[#F5C518]/20 px-1.5 py-0.5 text-[#F5C518] text-xs">
+							save ~25%
+						</span>
+					</button>
+				</div>
 			</div>
 
 			{/* Founding Lifetime banner */}
@@ -122,53 +144,64 @@ function PricingPage() {
 
 			{/* Tier cards */}
 			<div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-				{TIERS.map((tier) => (
-					<div
-						className={`rounded-md p-6 ${tier.accent ? "bg-[#F5C518]/8 ring-1 ring-[#F5C518]/30" : "bg-foreground/5"}`}
-						key={tier.name}
-					>
-						<div className="mb-4">
-							<h2 className="mb-1 font-medium text-base text-foreground">
-								{tier.name}
-							</h2>
-							<div className="flex items-baseline gap-1">
-								<span className="font-medium text-2xl text-foreground tabular-nums">
-									{tier.price}
-								</span>
-								{tier.period && (
-									<span className="text-sm text-foreground/50">
-										{tier.period}
-									</span>
-								)}
-							</div>
-							{"subtext" in tier && tier.subtext && (
-								<div className="mt-0.5 text-foreground/40 text-xs tabular-nums">
-									{tier.subtext}
-								</div>
-							)}
-							<p className="mt-2 text-foreground/50 text-xs">
-								{tier.description}
-							</p>
-						</div>
-						<ul className="mb-6 space-y-1.5">
-							{tier.features.map((f) => (
-								<li
-									className="flex items-start gap-2 text-foreground/70 text-xs"
-									key={f}
-								>
-									<span className="mt-0.5 text-[#F5C518]">✓</span>
-									{f}
-								</li>
-							))}
-						</ul>
-						<Link
-							className={`block w-full rounded py-2 text-center font-medium text-sm transition-colors ${tier.accent ? "bg-[#F5C518] text-black hover:bg-[#F5C518]/90" : "bg-foreground/8 text-foreground hover:bg-foreground/15"}`}
-							to={tier.ctaHref as "/login"}
+				{TIERS.map((tier) => {
+					const priceData =
+						billing === "monthly" ? tier.monthly : tier.yearly;
+					const periodLabel =
+						tier.name === "Free"
+							? ""
+							: billing === "monthly"
+								? "/mo"
+								: "/yr";
+
+					return (
+						<div
+							className={`rounded-md p-6 ${tier.accent ? "bg-[#F5C518]/8 ring-1 ring-[#F5C518]/30" : "bg-foreground/5"}`}
+							key={tier.name}
 						>
-							{tier.cta}
-						</Link>
-					</div>
-				))}
+							<div className="mb-4">
+								<h2 className="mb-1 font-medium text-base text-foreground">
+									{tier.name}
+								</h2>
+								<div className="flex items-baseline gap-1">
+									<span className="font-medium text-2xl text-foreground tabular-nums">
+										{priceData.price}
+									</span>
+									{periodLabel && (
+										<span className="text-sm text-foreground/50">
+											{periodLabel}
+										</span>
+									)}
+								</div>
+								{priceData.subtext && (
+									<div className="mt-0.5 text-foreground/40 text-xs tabular-nums">
+										{priceData.subtext}
+									</div>
+								)}
+								<p className="mt-2 text-foreground/50 text-xs">
+									{tier.description}
+								</p>
+							</div>
+							<ul className="mb-6 space-y-1.5">
+								{tier.features.map((f) => (
+									<li
+										className="flex items-start gap-2 text-foreground/70 text-xs"
+										key={f}
+									>
+										<span className="mt-0.5 text-[#F5C518]">✓</span>
+										{f}
+									</li>
+								))}
+							</ul>
+							<Link
+								className={`block w-full rounded py-2 text-center font-medium text-sm transition-colors ${tier.accent ? "bg-[#F5C518] text-black hover:bg-[#F5C518]/90" : "bg-foreground/8 text-foreground hover:bg-foreground/15"}`}
+								to={tier.ctaHref as "/login"}
+							>
+								{tier.cta}
+							</Link>
+						</div>
+					);
+				})}
 			</div>
 
 			{/* Project Pack */}
@@ -197,8 +230,8 @@ function PricingPage() {
 				<div className="space-y-4">
 					{[
 						{
-							q: "Why no monthly billing?",
-							a: "Yearly billing keeps the price low and covers server costs predictably. Polar handles billing and you can cancel any time.",
+							q: "Monthly vs yearly — what's the difference?",
+							a: "Same features either way. Yearly saves ~25% and covers server costs more predictably. Monthly is flexible with no long-term commitment.",
 						},
 						{
 							q: "What is the refund policy?",

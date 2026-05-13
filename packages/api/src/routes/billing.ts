@@ -35,12 +35,13 @@ billing.use("*", requireUserMiddleware());
 
 billing.post("/checkout", async (c) => {
 	const user = c.get("user") as { id: string };
-	const body = (await c.req.json()) as { tier: string };
+	const body = (await c.req.json()) as { tier: string; period?: string };
 	try {
 		const { createCheckout } = await import("@updatenight/payments");
 		const result = await createCheckout(
 			user.id,
-			body.tier as import("@updatenight/types").Tier
+			body.tier as import("@updatenight/types").Tier,
+			(body.period ?? "yearly") as "monthly" | "yearly"
 		);
 		return c.json(result);
 	} catch (err) {

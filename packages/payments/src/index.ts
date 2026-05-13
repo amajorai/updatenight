@@ -16,14 +16,21 @@ const PRODUCT_IDS: Partial<Record<Tier, string>> = {
 	lifetime: process.env.POLAR_PRODUCT_LIFETIME ?? "",
 };
 
+const PRODUCT_IDS_MONTHLY: Partial<Record<Tier, string>> = {
+	pro: process.env.POLAR_PRODUCT_PRO_MONTHLY ?? "",
+	studio: process.env.POLAR_PRODUCT_STUDIO_MONTHLY ?? "",
+};
+
 export async function createCheckout(
 	userId: string,
-	tier: Tier
+	tier: Tier,
+	period: "monthly" | "yearly" = "yearly"
 ): Promise<{ url: string }> {
 	const polar = getClient();
-	const productId = PRODUCT_IDS[tier];
+	const productId =
+		period === "monthly" ? PRODUCT_IDS_MONTHLY[tier] : PRODUCT_IDS[tier];
 	if (!productId) {
-		throw new Error(`No product ID for tier: ${tier}`);
+		throw new Error(`No product ID for tier: ${tier} (${period})`);
 	}
 
 	const checkout = await polar.checkouts.create({

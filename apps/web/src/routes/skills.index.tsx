@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { EntryCard } from "@updatenight/ui/components/entry-card";
 import { Grid } from "@updatenight/ui/components/grid";
+import { PageHeader } from "@/components/page-header";
 
 const fetchEntries = createServerFn({ method: "GET" })
 	.inputValidator(
@@ -73,14 +74,11 @@ function SkillsPage() {
 
 	return (
 		<div className="container mx-auto max-w-6xl px-4 py-8">
-			<div className="mb-6">
-				<h1 className="mb-1 font-medium text-2xl text-foreground">
-					Agent Skills
-				</h1>
-				<p className="font-medium text-2xl text-foreground/40">
-					Reusable AI agent skills and prompt packages.
-				</p>
-			</div>
+			<PageHeader
+				className="mb-6"
+				subtitle="Reusable AI agent skills and prompt packages."
+				title="Agent Skills"
+			/>
 			{items.length === 0 ? (
 				<div className="py-16 text-center text-sm text-foreground/40">
 					No skills yet. Check back soon.

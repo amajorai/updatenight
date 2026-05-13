@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PageHeader } from "@/components/page-header";
 import { createServerFn } from "@tanstack/react-start";
 
 const fetchNews = createServerFn({ method: "GET" })
@@ -86,12 +87,11 @@ function NewsPage() {
 
 	return (
 		<div className="container mx-auto max-w-2xl px-4 py-8">
-			<div className="mb-8">
-				<h1 className="mb-1 font-medium text-2xl text-foreground">News Archive</h1>
-				<p className="font-medium text-2xl text-foreground/40">
-					Everything shared so far, in reverse chronological order.
-				</p>
-			</div>
+			<PageHeader
+				className="mb-8"
+				subtitle="Everything shared so far, in reverse chronological order."
+				title="News Archive"
+			/>
 
 			{groups.length === 0 ? (
 				<div className="py-16 text-center text-sm text-foreground/40">

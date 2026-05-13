@@ -18,13 +18,13 @@ function Avatar({ name, image }: { name?: string | null; image?: string | null }
 		return (
 			<img
 				alt={name ?? "User"}
-				className="h-7 w-7 rounded-full object-cover ring-2 ring-border"
+				className="h-7 w-7 rounded-full object-cover"
 				src={image}
 			/>
 		);
 	}
 	return (
-		<div className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-semibold ring-2 ring-border">
+		<div className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-semibold">
 			{initial}
 		</div>
 	);

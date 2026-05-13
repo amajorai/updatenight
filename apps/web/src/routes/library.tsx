@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageHeader } from "@/components/page-header";
 import { createServerFn } from "@tanstack/react-start";
 
 import { authMiddleware } from "@/middleware/auth";
@@ -95,12 +96,11 @@ function LibraryPage() {
 
 	return (
 		<div className="container mx-auto max-w-4xl px-4 py-8">
-			<div className="mb-6">
-				<h1 className="mb-1 font-medium text-2xl text-foreground">Library</h1>
-				<p className="font-medium text-2xl text-foreground/40">
-					Your saved tools, skills, and MCP servers.
-				</p>
-			</div>
+			<PageHeader
+				className="mb-6"
+				subtitle="Your saved tools, skills, and MCP servers."
+				title="Library"
+			/>
 
 			{saves.length === 0 ? (
 				<div className="py-16 text-center">

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { buttonVariants } from "@updatenight/ui/components/button";
 import { createServerFn } from "@tanstack/react-start";
 
 import { authMiddleware } from "@/middleware/auth";
@@ -77,7 +78,7 @@ function ProfileAvatar({
 		);
 	}
 	return (
-		<span className="text-2xl font-bold text-[#F5C518]">{initial}</span>
+		<span className="text-2xl font-semibold text-foreground">{initial}</span>
 	);
 }
 
@@ -105,13 +106,13 @@ function ProfilePage() {
 				<div className="relative px-4">
 					<div className="flex items-end justify-between">
 						{/* Avatar — overlaps banner */}
-						<div className="-mt-14 flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-background bg-[#1a1a1a] sm:-mt-16 sm:h-24 sm:w-24">
+						<div className="-mt-14 flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted sm:-mt-16 sm:h-24 sm:w-24">
 							<ProfileAvatar image={profile.image} name={profile.name} />
 						</div>
 						{/* Edit profile button */}
 						<div className="mt-3">
 							<Link
-								className="rounded-full border border-foreground/20 px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/8"
+								className={buttonVariants({ variant: "default", size: "sm" })}
 								to="/account"
 							>
 								Edit profile
@@ -131,7 +132,7 @@ function ProfilePage() {
 								</span>
 							)}
 						</div>
-						<p className="text-xl font-extrabold leading-tight text-foreground/40">@{handle}</p>
+						<p className="text-sm text-foreground/40">@{handle}</p>
 					</div>
 
 					{/* Stats row */}
