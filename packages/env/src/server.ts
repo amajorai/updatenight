@@ -9,8 +9,9 @@ export const env = createEnv({
 		BETTER_AUTH_SECRET: z.string().min(32),
 		BETTER_AUTH_URL: z.url(),
 		POLAR_ACCESS_TOKEN: z.string().min(1),
+		POLAR_SANDBOX: z.enum(["true", "false"]).optional(),
 		POLAR_SUCCESS_URL: z.url(),
-		POLAR_WEBHOOK_SECRET: z.string().min(1),
+		POLAR_WEBHOOK_SECRET: z.string().min(1).optional(),
 		CORS_ORIGIN: z.url(),
 		NODE_ENV: z
 			.enum(["development", "production", "test"])
@@ -25,9 +26,8 @@ export const env = createEnv({
 		R2_ACCESS_KEY_ID: z.string().optional(),
 		R2_SECRET_ACCESS_KEY: z.string().optional(),
 		R2_BUCKET: z.string().optional(),
-		ANTHROPIC_KEY: z.string().min(1),
-		OPENAI_KEY: z.string().optional(),
-		EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),
+		GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
+		EMBEDDING_MODEL: z.string().default("text-embedding-004"),
 		POSTHOG_KEY: z.string().optional(),
 	},
 	runtimeEnv: process.env,

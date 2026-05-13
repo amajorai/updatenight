@@ -1,4 +1,4 @@
-import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { env } from "@updatenight/env/server";
 import type { Entry } from "@updatenight/types";
 import { generateText } from "ai";
@@ -16,9 +16,10 @@ export async function chat(
 	messages: Message[],
 	opts: ChatOptions = {}
 ): Promise<string> {
-	const anthropic = createAnthropic({ apiKey: env.ANTHROPIC_KEY });
-	// biome-ignore lint/suspicious/noExplicitAny: @ai-sdk/anthropic@1 returns LanguageModelV1, cast until upgrade
-	const model = anthropic("claude-sonnet-4-5") as any;
+	const google = createGoogleGenerativeAI({
+		apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
+	});
+	const model = google("gemini-3.1-flash-lite");
 	const { text } = await generateText({
 		model,
 		system:

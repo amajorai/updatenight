@@ -25,6 +25,14 @@ const candidateSchema = new Schema(
 	{ timestamps: true }
 );
 
+candidateSchema.index(
+	{ homepageUrl: 1, status: 1 },
+	{
+		unique: true,
+		partialFilterExpression: { status: { $in: ["pending", "approved"] } },
+	}
+);
+
 const Candidate =
 	mongoose.models.Candidate ?? mongoose.model("Candidate", candidateSchema);
 

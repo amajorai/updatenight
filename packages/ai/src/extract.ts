@@ -1,4 +1,4 @@
-import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { env } from "@updatenight/env/server";
 import type { EntryDraft } from "@updatenight/types";
 import { generateObject } from "ai";
@@ -36,7 +36,9 @@ Rules:
 - confidence: 0-1 float, your certainty about the extraction quality`;
 
 export async function extractEntryFromUrl(url: string): Promise<EntryDraft> {
-	const anthropic = createAnthropic({ apiKey: env.ANTHROPIC_KEY });
+	const google = createGoogleGenerativeAI({
+		apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
+	});
 
 	let pageContent = "";
 	try {
@@ -47,10 +49,8 @@ export async function extractEntryFromUrl(url: string): Promise<EntryDraft> {
 		pageContent = `URL: ${url}`;
 	}
 
-	// biome-ignore lint/suspicious/noExplicitAny: @ai-sdk/anthropic@1 returns LanguageModelV1, cast until upgrade
-	const extractModel = anthropic("claude-sonnet-4-5") as any;
 	const { object } = await generateObject({
-		model: extractModel,
+		model: google("gemini-3.1-flash-lite"),
 		system: EXTRACT_SYSTEM,
 		prompt: `Extract a catalog entry from this page.\n\nURL: ${url}\n\nContent:\n${pageContent}`,
 		schema: EntryDraftSchema,

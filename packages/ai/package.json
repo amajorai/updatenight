@@ -16,8 +16,7 @@
     "@updatenight/env": "workspace:*",
     "@updatenight/types": "workspace:*",
     "ai": "catalog:",
-    "@ai-sdk/anthropic": "^1.0.0",
-    "@ai-sdk/openai": "^1.0.0",
+    "@ai-sdk/google": "^3.0.1",
     "zod": "catalog:"
   },
   "devDependencies": {

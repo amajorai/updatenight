@@ -32,16 +32,30 @@ ingest.post(
 			errors: [],
 		});
 
+		let added = 0;
 		for (const url of urls) {
-			await RawSource.create({
-				kind: "text-paste",
-				ref: job._id.toString(),
-				url,
-				processed: false,
-			});
+			const result = await RawSource.findOneAndUpdate(
+				{ kind: "text-paste", url },
+				{
+					$setOnInsert: {
+						kind: "text-paste",
+						ref: job._id.toString(),
+						url,
+						processed: false,
+					},
+				},
+				{ upsert: true, includeResultMetadata: true }
+			);
+			if (result?.lastErrorObject?.updatedExisting === false) {
+				added++;
+			}
 		}
 
-		return c.json({ jobId: job._id, urlCount: urls.length });
+		return c.json({
+			jobId: job._id,
+			urlCount: added,
+			skipped: urls.length - added,
+		});
 	}
 );
 

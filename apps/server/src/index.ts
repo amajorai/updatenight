@@ -3,6 +3,7 @@ import { google } from "@ai-sdk/google";
 import { trackServer } from "@updatenight/analytics";
 import { app as apiApp } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
+import { connectMongo } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
 import { convertToModelMessages, streamText, wrapLanguageModel } from "ai";
 import { initLogger } from "evlog";
@@ -20,6 +21,8 @@ initLogger({
 });
 
 trackServer("server.start", { env: process.env.NODE_ENV });
+
+connectMongo().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],
@@ -52,7 +55,7 @@ server.post("/ai", async (c) => {
 	const uiMessages = body.messages || [];
 	const ai = createAILogger(c.get("log"));
 	const model = wrapLanguageModel({
-		model: google("gemini-2.5-flash"),
+		model: google("gemini-3.1-flash-lite"),
 		middleware: devToolsMiddleware(),
 	});
 	const result = streamText({

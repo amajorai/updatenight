@@ -52,7 +52,18 @@ admin.post(
 		const { Entry, AuditLog } = await import("@updatenight/db");
 		const user = c.get("user") as { id: string };
 		const body = c.req.valid("json");
-		const entry = await Entry.create({ ...body, source: { kind: "manual" } });
+		let entry: Awaited<ReturnType<typeof Entry.create>>;
+		try {
+			entry = await Entry.create({ ...body, source: { kind: "manual" } });
+		} catch (err: unknown) {
+			if ((err as { code?: number })?.code === 11_000) {
+				return c.json(
+					{ error: "An entry with this kind and slug already exists" },
+					409
+				);
+			}
+			throw err;
+		}
 		await AuditLog.create({
 			actorId: user.id,
 			action: "entry.create",
@@ -157,15 +168,27 @@ admin.post("/candidates/:id/approve", async (c) => {
 	if (!candidate) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	const entry = await Entry.create({
-		kind: candidate.kind,
-		name: candidate.name,
-		tagline: candidate.tagline,
-		homepageUrl: candidate.homepageUrl,
-		status: "draft",
-		source: { kind: "manual" },
-		slug: candidate.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-	});
+	const slug = candidate.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+	let entry: Awaited<ReturnType<typeof Entry.create>> | null = null;
+	try {
+		entry = await Entry.create({
+			kind: candidate.kind,
+			name: candidate.name,
+			tagline: candidate.tagline,
+			homepageUrl: candidate.homepageUrl,
+			status: "draft",
+			source: { kind: "manual" },
+			slug,
+		});
+	} catch (err: unknown) {
+		if ((err as { code?: number })?.code === 11_000) {
+			return c.json(
+				{ error: "An entry with this kind and slug already exists" },
+				409
+			);
+		}
+		throw err;
+	}
 	candidate.status = "approved";
 	await candidate.save();
 	await AuditLog.create({

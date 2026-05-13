@@ -15,7 +15,7 @@ const scrapeJobSchema = new Schema(
 		errors: { type: [String], default: [] },
 		completedAt: { type: Date },
 	},
-	{ timestamps: true }
+	{ timestamps: true, suppressReservedKeysWarning: true }
 );
 
 const ScrapeJob =

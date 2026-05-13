@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start/server";
+import { createServerFn } from "@tanstack/react-start";
 
 const fetchSponsorships = createServerFn({ method: "GET" }).handler(
 	async () => {

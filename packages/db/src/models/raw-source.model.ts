@@ -18,6 +18,8 @@ const rawSourceSchema = new Schema(
 	{ timestamps: true }
 );
 
+rawSourceSchema.index({ kind: 1, url: 1 }, { unique: true, sparse: true });
+
 const RawSource =
 	mongoose.models.RawSource ?? mongoose.model("RawSource", rawSourceSchema);
 

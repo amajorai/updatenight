@@ -31,15 +31,20 @@ cron.post("/github-stars", async (c) => {
 		});
 		let created = 0;
 		for (const c2 of candidates) {
-			const exists = await RawSource.findOne({ kind: "github", url: c2.url });
-			if (!exists) {
-				await RawSource.create({
-					kind: "github",
-					ref: job._id.toString(),
-					url: c2.url,
-					rawText: c2.rawText,
-					processed: false,
-				});
+			const result = await RawSource.findOneAndUpdate(
+				{ kind: "github", url: c2.url },
+				{
+					$setOnInsert: {
+						kind: "github",
+						ref: job._id.toString(),
+						url: c2.url,
+						rawText: c2.rawText,
+						processed: false,
+					},
+				},
+				{ upsert: true, includeResultMetadata: true }
+			);
+			if (result?.lastErrorObject?.updatedExisting === false) {
 				created++;
 			}
 		}

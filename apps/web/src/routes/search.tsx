@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start/server";
+import { createServerFn } from "@tanstack/react-start";
 import { EntryCard } from "@updatenight/ui/components/entry-card";
 import { Grid } from "@updatenight/ui/components/grid";
 import { SearchBox } from "@updatenight/ui/components/search-box";
@@ -19,7 +19,7 @@ type SearchEntry = {
 };
 
 const doSearch = createServerFn({ method: "GET" })
-	.validator((data: { q: string; kind?: string }) => data)
+	.inputValidator((data: { q: string; kind?: string }) => data)
 	.handler(async ({ data }) => {
 		if (!data.q.trim()) {
 			return { items: [] as SearchEntry[], blurred: false, query: "" };

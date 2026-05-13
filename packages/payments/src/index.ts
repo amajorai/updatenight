@@ -3,7 +3,11 @@ import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
 
 function getClient(): Polar {
-	return new Polar({ accessToken: env.POLAR_ACCESS_TOKEN });
+	const sandbox = env.POLAR_SANDBOX === "true";
+	return new Polar({
+		accessToken: env.POLAR_ACCESS_TOKEN,
+		server: sandbox ? "sandbox" : "production",
+	});
 }
 
 const PRODUCT_IDS: Partial<Record<Tier, string>> = {

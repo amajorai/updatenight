@@ -34,18 +34,22 @@ export async function ingestTelegramPosts(days = 7): Promise<number> {
 	for (const post of posts) {
 		const urls = [...new Set(post.text.match(urlRegex) ?? [])];
 		for (const url of urls) {
-			const exists = await RawSource.findOne({ kind: "telegram", url });
-			if (exists) {
-				continue;
+			const result = await RawSource.findOneAndUpdate(
+				{ kind: "telegram", url },
+				{
+					$setOnInsert: {
+						kind: "telegram",
+						ref: post.id,
+						url,
+						rawText: post.text,
+						processed: false,
+					},
+				},
+				{ upsert: true, includeResultMetadata: true }
+			);
+			if (result.lastErrorObject?.updatedExisting === false) {
+				count++;
 			}
-			await RawSource.create({
-				kind: "telegram",
-				ref: post.id,
-				url,
-				rawText: post.text,
-				processed: false,
-			});
-			count++;
 		}
 	}
 	return count;

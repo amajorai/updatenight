@@ -25,17 +25,19 @@ export async function processDiscordMessage(
 	await connectMongo();
 
 	for (const url of urls) {
-		const exists = await RawSource.findOne({ kind: "discord", url });
-		if (exists) {
-			continue;
-		}
-		await RawSource.create({
-			kind: "discord",
-			ref: message.id,
-			url,
-			rawText: message.content,
-			processed: false,
-		});
+		await RawSource.findOneAndUpdate(
+			{ kind: "discord", url },
+			{
+				$setOnInsert: {
+					kind: "discord",
+					ref: message.id,
+					url,
+					rawText: message.content,
+					processed: false,
+				},
+			},
+			{ upsert: true }
+		);
 	}
 }
 

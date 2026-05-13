@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start/server";
+import { createServerFn } from "@tanstack/react-start";
 import { EntryCard } from "@updatenight/ui/components/entry-card";
 import { Grid } from "@updatenight/ui/components/grid";
 
 const fetchEntries = createServerFn({ method: "GET" })
-	.validator(
+	.inputValidator(
 		(data: {
 			kind: "tool" | "skill" | "mcp";
 			category?: string;

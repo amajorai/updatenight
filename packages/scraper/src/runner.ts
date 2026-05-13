@@ -40,17 +40,28 @@ export async function runJob(jobId: string): Promise<void> {
 				const { extractEntryFromUrl } = await import("@updatenight/ai");
 				if (source.url) {
 					const draft = await extractEntryFromUrl(source.url);
-					await Candidate.create({
-						jobId,
-						name: draft.name,
-						tagline: draft.tagline,
-						homepageUrl: draft.homepageUrl,
-						kind: draft.kind,
-						confidence: draft.confidence ?? 0.5,
-						rawData: draft,
-						status: "pending",
-					});
-					extracted++;
+					const result = await Candidate.findOneAndUpdate(
+						{
+							homepageUrl: draft.homepageUrl,
+							status: { $in: ["pending", "approved"] },
+						},
+						{
+							$setOnInsert: {
+								jobId,
+								name: draft.name,
+								tagline: draft.tagline,
+								homepageUrl: draft.homepageUrl,
+								kind: draft.kind,
+								confidence: draft.confidence ?? 0.5,
+								rawData: draft,
+								status: "pending",
+							},
+						},
+						{ upsert: true, includeResultMetadata: true }
+					);
+					if (result?.lastErrorObject?.updatedExisting === false) {
+						extracted++;
+					}
 				}
 				source.processed = true;
 				await source.save();

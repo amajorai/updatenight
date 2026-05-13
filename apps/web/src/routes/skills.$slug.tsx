@@ -1,8 +1,10 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start/server";
+import { createServerFn } from "@tanstack/react-start";
 
 const fetchEntry = createServerFn({ method: "GET" })
-	.validator((data: { kind: "tool" | "skill" | "mcp"; slug: string }) => data)
+	.inputValidator(
+		(data: { kind: "tool" | "skill" | "mcp"; slug: string }) => data,
+	)
 	.handler(async ({ data }) => {
 		const { connectMongo, Entry } = await import("@updatenight/db");
 		await connectMongo();

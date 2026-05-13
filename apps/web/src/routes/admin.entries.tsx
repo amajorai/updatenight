@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start/server";
+import { createServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
 const fetchAdminEntries = createServerFn({ method: "GET" })
-	.validator((data: { status?: string }) => data)
+	.inputValidator((data: { status?: string }) => data)
 	.handler(async ({ data }) => {
 		try {
 			const { connectMongo, Entry } = await import("@updatenight/db");

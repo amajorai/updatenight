@@ -5,11 +5,9 @@ const {
 } = require("react-native-reanimated/metro-config");
 
 /** @type {import('expo/metro-config').MetroConfig} */
-const config = getDefaultConfig(import.meta.dirname);
+const config = getDefaultConfig(__dirname);
 
-const uniwindConfig = withUniwindConfig(wrapWithReanimatedMetroConfig(config), {
+module.exports = withUniwindConfig(wrapWithReanimatedMetroConfig(config), {
 	cssEntryFile: "./global.css",
 	dtsFile: "./uniwind-types.d.ts",
 });
-
-module.exports = uniwindConfig;
