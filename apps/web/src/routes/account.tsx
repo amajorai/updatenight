@@ -1,13 +1,25 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 
-const fetchAccountData = createServerFn({ method: "GET" }).handler(() => {
-	// In a real implementation, read session from headers
-	// Simplified: return null for unauthenticated
-	return {
-		user: null as null | { email: string; name?: string; tier: string },
-	};
-});
+import { authMiddleware } from "@/middleware/auth";
+
+const fetchAccountData = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.handler(async ({ context }) => {
+		const session = context.session;
+		if (!session) {
+			return {
+				user: null as null | { email: string; name?: string; tier: string },
+			};
+		}
+		return {
+			user: {
+				email: session.user.email,
+				name: session.user.name,
+				tier: "free",
+			} as { email: string; name?: string; tier: string },
+		};
+	});
 
 export const Route = createFileRoute("/account")({
 	loader: () => fetchAccountData(),

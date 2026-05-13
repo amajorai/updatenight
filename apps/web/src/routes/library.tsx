@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 
+import { authMiddleware } from "@/middleware/auth";
+
 type SavedEntry = {
 	_id: string;
 	note?: string;
@@ -15,22 +17,48 @@ type SavedEntry = {
 	};
 };
 
-const fetchLibrary = createServerFn({ method: "GET" }).handler(async () => {
-	try {
-		const { connectMongo } = await import("@updatenight/db");
-
-		await connectMongo();
-
-		// Session checking requires wiring request headers in production.
-		// Returns unauthenticated state until auth context is threaded through.
-		return {
-			saves: [] as SavedEntry[],
-			authenticated: false,
-		};
-	} catch {
-		return { saves: [] as SavedEntry[], authenticated: false };
-	}
-});
+const fetchLibrary = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.handler(async ({ context }) => {
+		if (!context.session) {
+			return { saves: [] as SavedEntry[], authenticated: false };
+		}
+		try {
+			const { connectMongo, Save } = await import("@updatenight/db");
+			await connectMongo();
+			const saves = await Save.find({ userId: context.session.user.id })
+				.populate("entryId")
+				.sort({ createdAt: -1 })
+				.lean();
+			return {
+				saves: saves.map((s) => {
+					const entry = s.entryId as {
+						_id: { toString(): string };
+						kind: string;
+						slug: string;
+						name: string;
+						tagline: string;
+					};
+					return {
+						_id: s._id.toString(),
+						note: s.note,
+						tags: s.tags,
+						createdAt: s.createdAt.toISOString(),
+						entry: {
+							_id: entry._id.toString(),
+							kind: entry.kind,
+							slug: entry.slug,
+							name: entry.name,
+							tagline: entry.tagline,
+						},
+					};
+				}) as SavedEntry[],
+				authenticated: true,
+			};
+		} catch {
+			return { saves: [] as SavedEntry[], authenticated: true };
+		}
+	});
 
 export const Route = createFileRoute("/library")({
 	loader: () => fetchLibrary(),
