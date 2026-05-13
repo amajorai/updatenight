@@ -11,7 +11,7 @@ export function initOtel(options?: {
 	token?: string;
 	dataset?: string;
 }): void {
-	const token = options?.token ?? process.env.AXIOM_TOKEN;
+	const token = options?.token ?? process.env.AXIOM_API_KEY;
 	const dataset = options?.dataset ?? process.env.AXIOM_DATASET;
 
 	if (!(token && dataset)) {

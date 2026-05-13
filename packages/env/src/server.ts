@@ -30,7 +30,7 @@ export const env = createEnv({
 		GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
 		EMBEDDING_MODEL: z.string().default("text-embedding-004"),
 		POSTHOG_KEY: z.string().optional(),
-		AXIOM_TOKEN: z.string().optional(),
+		AXIOM_API_KEY: z.string().optional(),
 		AXIOM_DATASET: z.string().optional(),
 	},
 	runtimeEnv: process.env,

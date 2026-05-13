@@ -8,18 +8,34 @@ import { env } from "@updatenight/env/server";
 import { convertToModelMessages, streamText, wrapLanguageModel } from "ai";
 import { initLogger } from "evlog";
 import { createAILogger, createEvlogIntegration } from "evlog/ai";
+import { createAxiomDrain } from "evlog/axiom";
 import {
 	type BetterAuthInstance,
 	createAuthMiddleware,
 } from "evlog/better-auth";
 import { type EvlogVariables, evlog } from "evlog/hono";
+import { createDrainPipeline } from "evlog/pipeline";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 
 initOtel({ serviceName: "updatenight-server" });
 
+const axiomDrain =
+	env.AXIOM_API_KEY && env.AXIOM_DATASET
+		? createDrainPipeline({
+				batch: { size: 50, intervalMs: 5000 },
+				retry: { maxAttempts: 3 },
+			})(
+				createAxiomDrain({
+					apiKey: env.AXIOM_API_KEY,
+					dataset: env.AXIOM_DATASET,
+				})
+			)
+		: undefined;
+
 initLogger({
 	env: { service: "updatenight-server" },
+	...(axiomDrain && { drain: axiomDrain }),
 });
 
 trackServer("server.start", { env: process.env.NODE_ENV });
