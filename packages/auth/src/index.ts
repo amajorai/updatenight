@@ -10,6 +10,14 @@ import { polarClient } from "./lib/payments";
 export function createAuth() {
 	return betterAuth({
 		database: mongodbAdapter(client.db()),
+		user: {
+			additionalFields: {
+				role: {
+					type: "string",
+					defaultValue: "user",
+				},
+			},
+		},
 		trustedOrigins: [
 			env.CORS_ORIGIN,
 			"updatenight://",
