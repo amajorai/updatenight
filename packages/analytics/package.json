@@ -12,12 +12,19 @@
     },
     "./client": {
       "default": "./src/client.ts"
+    },
+    "./otel": {
+      "default": "./src/otel.ts"
     }
   },
   "scripts": {
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@opentelemetry/api": "^1.9.0",
+    "@opentelemetry/sdk-node": "^0.218.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.76.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.218.0",
     "@updatenight/env": "workspace:*",
     "posthog-node": "^4.16.2",
     "posthog-js": "^1.246.0"

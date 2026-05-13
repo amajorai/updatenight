@@ -1,6 +1,6 @@
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 import { google } from "@ai-sdk/google";
-import { trackServer } from "@updatenight/analytics";
+import { initOtel, trackServer } from "@updatenight/analytics";
 import { app as apiApp } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
 import { bootstrapPg, connectMongo } from "@updatenight/db";
@@ -15,6 +15,8 @@ import {
 import { type EvlogVariables, evlog } from "evlog/hono";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+
+initOtel({ serviceName: "updatenight-server" });
 
 initLogger({
 	env: { service: "updatenight-server" },
