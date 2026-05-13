@@ -95,7 +95,7 @@ function PricingPage() {
 				<h1 className="mb-3 font-medium text-3xl text-foreground">
 					Simple pricing
 				</h1>
-				<p className="text-sm text-foreground/60">
+				<p className="font-medium text-3xl text-foreground/40">
 					Billed yearly. Cancel any time.
 				</p>
 			</div>

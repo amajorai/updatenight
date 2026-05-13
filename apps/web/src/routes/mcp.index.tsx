@@ -24,7 +24,7 @@ const fetchEntries = createServerFn({ method: "GET" })
 		const limit = 24;
 		const page = data.page ?? 1;
 		const skip = (page - 1) * limit;
-		const [rawItems, total] = await Promise.all([
+		const [leanItems, total] = await Promise.all([
 			Entry.find(filter)
 				.sort({ publishedAt: -1 })
 				.skip(skip)
@@ -32,6 +32,8 @@ const fetchEntries = createServerFn({ method: "GET" })
 				.lean(),
 			Entry.countDocuments(filter),
 		]);
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		const rawItems = leanItems as any[];
 		const items = rawItems.map((e) => ({
 			_id: e._id.toString(),
 			kind: e.kind as "tool" | "skill" | "mcp",
@@ -75,7 +77,7 @@ function McpPage() {
 				<h1 className="mb-1 font-medium text-2xl text-foreground">
 					MCP Servers
 				</h1>
-				<p className="text-sm text-foreground/50">
+				<p className="font-medium text-2xl text-foreground/40">
 					Model Context Protocol servers for AI agents.
 				</p>
 			</div>

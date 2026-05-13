@@ -8,7 +8,7 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
-import { LogOut, Settings, Shield } from "lucide-react";
+import { BookMarked, LogOut, Settings, Shield, User } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 
@@ -72,6 +72,20 @@ export default function UserMenu() {
 					</p>
 				</div>
 				<DropdownMenuSeparator />
+				<DropdownMenuItem
+					className="cursor-pointer gap-2 rounded-md"
+					onClick={() => navigate({ to: "/profile" })}
+				>
+					<User className="size-3.5 text-muted-foreground" />
+					Profile
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					className="cursor-pointer gap-2 rounded-md"
+					onClick={() => navigate({ to: "/library" })}
+				>
+					<BookMarked className="size-3.5 text-muted-foreground" />
+					Library
+				</DropdownMenuItem>
 				<DropdownMenuItem
 					className="cursor-pointer gap-2 rounded-md"
 					onClick={() => navigate({ to: "/account" })}

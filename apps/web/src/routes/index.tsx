@@ -8,7 +8,7 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 	try {
 		const { connectMongo, Entry, News } = await import("@updatenight/db");
 		await connectMongo();
-		const [latestTools, latestSkills, latestMcp, latestNews] =
+		const [rawTools, rawSkills, rawMcp, rawNews] =
 			await Promise.all([
 				Entry.find({ kind: "tool", status: "published" })
 					.sort({ publishedAt: -1 })
@@ -27,6 +27,8 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 					.limit(6)
 					.lean(),
 			]);
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		const [latestTools, latestSkills, latestMcp, latestNews] = [rawTools as any[], rawSkills as any[], rawMcp as any[], rawNews as any[]];
 		return {
 			tools: latestTools.map((e) => ({
 				_id: e._id.toString(),
@@ -138,7 +140,7 @@ function HeroCarousel({ items }: { items: EntryPreview[] }) {
 					<h1 className="mt-2 font-medium text-3xl text-foreground">
 						Find it. Remember it. Build with it.
 					</h1>
-					<p className="mt-1 text-sm text-foreground/60">
+					<p className="mt-1 font-medium text-3xl text-foreground/40">
 						AI tools, agent frameworks, SDKs, skills, and MCP servers.
 					</p>
 				</div>
@@ -338,7 +340,7 @@ function HomePage() {
 			{/* Newsletter CTA */}
 			<section className="mt-4 rounded-xl bg-foreground/5 p-8 text-center">
 				<h2 className="mb-2 font-medium text-xl">Weekly digest, no noise</h2>
-				<p className="mb-6 text-sm text-foreground/60">
+				<p className="mb-6 font-medium text-xl text-foreground/40">
 					What matters in AI dev tools, every week. Plain English.
 				</p>
 				<form

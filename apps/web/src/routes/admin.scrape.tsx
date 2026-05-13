@@ -1,43 +1,76 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
-const fetchCandidates = createServerFn({ method: "GET" })
-	.inputValidator((data: { status?: string }) => data)
+const fetchCandidates = createServerFn({ method: "GET" }).handler(async () => {
+	const { connectMongo, Candidate } = await import("@updatenight/db");
+	await connectMongo();
+	const rawCandidates = await Candidate.find({})
+		.sort({ createdAt: -1 })
+		.limit(100)
+		.lean();
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+	return (rawCandidates as any[]).map((c) => ({
+		_id: c._id.toString(),
+		name: c.name,
+		tagline: c.tagline,
+		homepageUrl: c.homepageUrl,
+		kind: c.kind,
+		confidence: c.confidence,
+		status: c.status,
+		createdAt: c.createdAt.toISOString(),
+	}));
+});
+
+const approveCandidate = createServerFn({ method: "POST" })
+	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
+		const { connectMongo, Candidate, Entry } = await import("@updatenight/db");
+		await connectMongo();
+		const candidate = await Candidate.findById(data.id);
+		if (!candidate) throw new Error("Not found");
+		const slug = candidate.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 		try {
-			const { connectMongo, Candidate } = await import("@updatenight/db");
-			await connectMongo();
-			const status = data.status ?? "pending";
-			const candidates = await Candidate.find({ status })
-				.sort({ createdAt: -1 })
-				.limit(50)
-				.lean();
-			return candidates.map((c) => ({
-				_id: c._id.toString(),
-				name: c.name,
-				tagline: c.tagline,
-				homepageUrl: c.homepageUrl,
-				kind: c.kind,
-				confidence: c.confidence,
-				status: c.status,
-				createdAt: c.createdAt.toISOString(),
-			}));
-		} catch {
-			return [];
+			await Entry.create({
+				kind: candidate.kind,
+				name: candidate.name,
+				tagline: candidate.tagline,
+				homepageUrl: candidate.homepageUrl,
+				status: "draft",
+				source: { kind: "manual" },
+				slug,
+			});
+		} catch (err: unknown) {
+			if ((err as { code?: number })?.code !== 11000) throw err;
+			// duplicate slug — still approve the candidate
 		}
+		candidate.status = "approved";
+		await candidate.save();
+		return { ok: true };
+	});
+
+const rejectCandidate = createServerFn({ method: "POST" })
+	.inputValidator((data: { id: string }) => data)
+	.handler(async ({ data }) => {
+		const { connectMongo, Candidate } = await import("@updatenight/db");
+		await connectMongo();
+		await Candidate.findByIdAndUpdate(data.id, { status: "rejected" });
+		return { ok: true };
 	});
 
 export const Route = createFileRoute("/admin/scrape")({
-	loader: () => fetchCandidates({ data: { status: "pending" } }),
+	loader: () => fetchCandidates(),
 	component: ScrapeInbox,
 });
 
 function ScrapeInbox() {
-	const candidates = Route.useLoaderData();
+	const allCandidates = Route.useLoaderData();
+	const router = useRouter();
 	const [tab, setTab] = useState<"pending" | "approved" | "rejected">(
 		"pending",
 	);
+
+	const candidates = allCandidates.filter((c) => c.status === tab);
 
 	return (
 		<div>
@@ -90,10 +123,8 @@ function ScrapeInbox() {
 									<button
 										className="rounded bg-emerald-500/15 px-3 py-1.5 text-emerald-400 text-xs transition-colors hover:bg-emerald-500/25"
 										onClick={async () => {
-											await fetch(`/api/admin/candidates/${c._id}/approve`, {
-												method: "POST",
-											});
-											window.location.reload();
+											await approveCandidate({ data: { id: c._id } });
+											await router.invalidate();
 										}}
 										type="button"
 									>
@@ -102,10 +133,8 @@ function ScrapeInbox() {
 									<button
 										className="rounded bg-red-500/15 px-3 py-1.5 text-red-400 text-xs transition-colors hover:bg-red-500/25"
 										onClick={async () => {
-											await fetch(`/api/admin/candidates/${c._id}/reject`, {
-												method: "POST",
-											});
-											window.location.reload();
+											await rejectCandidate({ data: { id: c._id } });
+											await router.invalidate();
 										}}
 										type="button"
 									>

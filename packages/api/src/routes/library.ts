@@ -73,4 +73,27 @@ library.delete("/saves/:id", async (c) => {
 	return c.json({ ok: true });
 });
 
+library.get("/saves/check", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { Save } = await import("@updatenight/db");
+	const entryId = c.req.query("entryId");
+	const rawSave = await Save.findOne({ userId: user.id, entryId }).lean();
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+	const save = rawSave as any;
+	if (!save) {
+		return c.json({ saved: false });
+	}
+	return c.json({ saved: true, saveId: save._id.toString() });
+});
+
+library.delete("/saves/by-entry/:entryId", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { Save } = await import("@updatenight/db");
+	await Save.findOneAndDelete({
+		userId: user.id,
+		entryId: c.req.param("entryId"),
+	});
+	return c.json({ ok: true });
+});
+
 export { library };

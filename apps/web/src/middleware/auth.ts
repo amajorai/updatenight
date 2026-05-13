@@ -4,14 +4,15 @@ import { authClient } from "@/lib/auth-client";
 
 export const authMiddleware = createMiddleware().server(
 	async ({ next, request }) => {
-		const session = await authClient.getSession({
-			fetchOptions: {
-				headers: request.headers,
-				throw: true,
-			},
-		});
-		return next({
-			context: { session },
-		});
+		let session = null;
+		try {
+			const result = await authClient.getSession({
+				fetchOptions: { headers: request.headers },
+			});
+			session = result?.data ?? null;
+		} catch {
+			// unauthenticated or auth server unavailable — treat as no session
+		}
+		return next({ context: { session } });
 	},
 );

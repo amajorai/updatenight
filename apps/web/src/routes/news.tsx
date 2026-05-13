@@ -7,10 +7,12 @@ const fetchNews = createServerFn({ method: "GET" })
 		try {
 			const { connectMongo, News } = await import("@updatenight/db");
 			await connectMongo();
-			const items = await News.find({ status: "published" })
+			const rawItems = await News.find({ status: "published" })
 				.sort({ postedAt: -1 })
 				.limit(500)
 				.lean();
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			const items = rawItems as any[];
 
 			const groups: Record<
 				string,
@@ -86,7 +88,7 @@ function NewsPage() {
 		<div className="container mx-auto max-w-2xl px-4 py-8">
 			<div className="mb-8">
 				<h1 className="mb-1 font-medium text-2xl text-foreground">News Archive</h1>
-				<p className="text-sm text-foreground/50">
+				<p className="font-medium text-2xl text-foreground/40">
 					Everything shared so far, in reverse chronological order.
 				</p>
 			</div>

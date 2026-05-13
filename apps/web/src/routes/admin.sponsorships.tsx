@@ -6,8 +6,9 @@ const fetchSponsorships = createServerFn({ method: "GET" }).handler(
 		try {
 			const { connectMongo, Sponsorship } = await import("@updatenight/db");
 			await connectMongo();
-			const items = await Sponsorship.find({}).sort({ endsAt: 1 }).lean();
-			return items.map((s) => ({
+			const rawItems = await Sponsorship.find({}).sort({ endsAt: 1 }).lean();
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			return (rawItems as any[]).map((s) => ({
 				_id: s._id.toString(),
 				entryId: s.entryId.toString(),
 				slot: s.slot,

@@ -52,7 +52,8 @@ admin.post(
 		const { Entry, AuditLog } = await import("@updatenight/db");
 		const user = c.get("user") as { id: string };
 		const body = c.req.valid("json");
-		let entry: Awaited<ReturnType<typeof Entry.create>>;
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose create type
+		let entry: any;
 		try {
 			entry = await Entry.create({ ...body, source: { kind: "manual" } });
 		} catch (err: unknown) {
@@ -94,10 +95,14 @@ admin.patch("/entries/:id", async (c) => {
 admin.delete("/entries/:id", async (c) => {
 	const { Entry, AuditLog } = await import("@updatenight/db");
 	const user = c.get("user") as { id: string };
-	await Entry.findByIdAndDelete(c.req.param("id"));
+	await Entry.findByIdAndUpdate(
+		c.req.param("id"),
+		{ status: "archived" },
+		{ new: true }
+	);
 	await AuditLog.create({
 		actorId: user.id,
-		action: "entry.delete",
+		action: "entry.archive",
 		targetId: c.req.param("id"),
 	});
 	return c.json({ ok: true });
@@ -169,7 +174,8 @@ admin.post("/candidates/:id/approve", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 	const slug = candidate.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-	let entry: Awaited<ReturnType<typeof Entry.create>> | null = null;
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose create type
+	let entry: any = null;
 	try {
 		entry = await Entry.create({
 			kind: candidate.kind,
@@ -218,6 +224,15 @@ admin.post("/candidates/:id/reject", async (c) => {
 		targetId: candidate._id.toString(),
 	});
 	return c.json(candidate);
+});
+
+admin.get("/jobs/:id", async (c) => {
+	const { ScrapeJob } = await import("@updatenight/db");
+	const job = await ScrapeJob.findById(c.req.param("id")).lean();
+	if (!job) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json(job);
 });
 
 admin.get("/users", async (c) => {

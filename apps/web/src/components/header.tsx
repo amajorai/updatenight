@@ -53,6 +53,14 @@ export default function Header() {
 							{label}
 						</Link>
 					))}
+					{session && (
+						<Link
+							className="rounded-full px-3 py-1 font-medium text-foreground/30 text-sm transition-colors hover:bg-foreground/5 hover:text-foreground"
+							to="/library"
+						>
+							Library
+						</Link>
+					)}
 				</nav>
 				<div className="ml-auto flex items-center gap-2">
 					{!session && (

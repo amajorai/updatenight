@@ -1,9 +1,13 @@
 import { expo } from "@better-auth/expo";
+
+type Role = "user" | "editor" | "admin";
+
 import { checkout, polar, portal } from "@polar-sh/better-auth";
 import { client } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { username } from "better-auth/plugins";
 
 import { polarClient } from "./lib/payments";
 
@@ -59,6 +63,7 @@ export function createAuth() {
 			},
 		},
 		plugins: [
+			username(),
 			polar({
 				client: polarClient,
 				createCustomerOnSignUp: true,

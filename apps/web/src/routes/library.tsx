@@ -26,10 +26,12 @@ const fetchLibrary = createServerFn({ method: "GET" })
 		try {
 			const { connectMongo, Save } = await import("@updatenight/db");
 			await connectMongo();
-			const saves = await Save.find({ userId: context.session.user.id })
+			const rawSaves = await Save.find({ userId: context.session.user.id })
 				.populate("entryId")
 				.sort({ createdAt: -1 })
 				.lean();
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			const saves = rawSaves as any[];
 			return {
 				saves: saves.map((s) => {
 					const entry = s.entryId as {
@@ -95,7 +97,7 @@ function LibraryPage() {
 		<div className="container mx-auto max-w-4xl px-4 py-8">
 			<div className="mb-6">
 				<h1 className="mb-1 font-medium text-2xl text-foreground">Library</h1>
-				<p className="text-sm text-foreground/50">
+				<p className="font-medium text-2xl text-foreground/40">
 					Your saved tools, skills, and MCP servers.
 				</p>
 			</div>

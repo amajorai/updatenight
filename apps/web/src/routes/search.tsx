@@ -37,10 +37,12 @@ const doSearch = createServerFn({ method: "GET" })
 				filter.kind = data.kind;
 			}
 
-			const rawItems = await Entry.find(filter)
+			const leanItems = await Entry.find(filter)
 				.sort({ score: { $meta: "textScore" } })
 				.limit(24)
 				.lean();
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			const rawItems = leanItems as any[];
 
 			const items: SearchEntry[] = rawItems.map((e) => ({
 				_id: e._id.toString(),

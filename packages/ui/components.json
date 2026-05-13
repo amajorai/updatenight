@@ -1,6 +1,6 @@
 {
   "$schema": "https://ui.shadcn.com/schema.json",
-  "style": "base-lyra",
+  "style": "base-luma",
   "rsc": false,
   "tsx": true,
   "tailwind": {
@@ -10,15 +10,16 @@
     "cssVariables": true,
     "prefix": ""
   },
-  "iconLibrary": "lucide",
+  "iconLibrary": "tabler",
+  "rtl": false,
   "aliases": {
     "components": "@updatenight/ui/components",
     "utils": "@updatenight/ui/lib/utils",
-    "hooks": "@updatenight/ui/hooks",
+    "ui": "@updatenight/ui/components",
     "lib": "@updatenight/ui/lib",
-    "ui": "@updatenight/ui/components"
+    "hooks": "@updatenight/ui/hooks"
   },
-  "menuColor": "default",
+  "menuColor": "default-translucent",
   "menuAccent": "subtle",
   "registries": {}
 }

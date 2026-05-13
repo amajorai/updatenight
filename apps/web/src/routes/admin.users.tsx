@@ -5,8 +5,9 @@ const fetchAdminUsers = createServerFn({ method: "GET" }).handler(async () => {
 	try {
 		const { connectMongo, User } = await import("@updatenight/db");
 		await connectMongo();
-		const users = await User.find({}).sort({ createdAt: -1 }).limit(100).lean();
-		return users.map((u) => ({
+		const rawUsers = await User.find({}).sort({ createdAt: -1 }).limit(100).lean();
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		return (rawUsers as any[]).map((u) => ({
 			_id: u._id.toString(),
 			email: u.email,
 			name: u.name,

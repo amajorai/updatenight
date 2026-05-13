@@ -51,9 +51,17 @@ ingest.post(
 			}
 		}
 
+		const jobId = job._id.toString();
+		import("@updatenight/scraper")
+			.then(({ runJob }) => runJob(jobId))
+			.catch((_err) => {
+				// background job — errors tracked in ScrapeJob.errors
+			});
+
 		return c.json({
 			jobId: job._id,
-			urlCount: added,
+			urlCount: urls.length,
+			newCount: added,
 			skipped: urls.length - added,
 		});
 	}
