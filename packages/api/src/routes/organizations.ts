@@ -1,0 +1,171 @@
+import { zValidator } from "@hono/zod-validator";
+import { client } from "@updatenight/db";
+import { Hono } from "hono";
+import { z } from "zod";
+import { requireUserMiddleware } from "../middleware/auth.ts";
+import type { AppEnv } from "../types.ts";
+
+const organizations = new Hono<AppEnv>();
+
+organizations.use("*", requireUserMiddleware());
+
+// Verify the authenticated user is a member (any role) of the given org.
+// better-auth stores org members in the `member` collection via the MongoDB adapter.
+async function assertOrgMember(
+	userId: string,
+	organizationId: string
+): Promise<{ role: string } | null> {
+	const db = client.db();
+	const member = await db
+		.collection("member")
+		.findOne({ organizationId, userId });
+	return member ? { role: member.role as string } : null;
+}
+
+// ─── Team library ────────────────────────────────────────────────────────────
+// GET /organizations/:orgId/library
+organizations.get("/:orgId/library", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { orgId } = c.req.param();
+
+	const member = await assertOrgMember(user.id, orgId);
+	if (!member) {
+		return c.json({ error: "Forbidden" }, 403);
+	}
+
+	const { Save } = await import("@updatenight/db");
+	const saves = await Save.find({ organizationId: orgId })
+		.sort({ createdAt: -1 })
+		.populate("entryId")
+		.lean();
+	return c.json(saves);
+});
+
+// POST /organizations/:orgId/library
+organizations.post(
+	"/:orgId/library",
+	zValidator(
+		"json",
+		z.object({
+			entryId: z.string().min(1),
+			tags: z.array(z.string()).default([]),
+			note: z.string().max(4096).optional(),
+		})
+	),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		const { orgId } = c.req.param();
+
+		const member = await assertOrgMember(user.id, orgId);
+		if (!member) {
+			return c.json({ error: "Forbidden" }, 403);
+		}
+
+		const { Save } = await import("@updatenight/db");
+		const body = c.req.valid("json");
+
+		const existing = await Save.findOne({
+			organizationId: orgId,
+			entryId: body.entryId,
+		});
+		if (existing) {
+			return c.json({ error: "Already in team library" }, 409);
+		}
+
+		const save = await Save.create({
+			userId: user.id,
+			organizationId: orgId,
+			...body,
+		});
+		return c.json(save, 201);
+	}
+);
+
+// PATCH /organizations/:orgId/library/:saveId
+organizations.patch(
+	"/:orgId/library/:saveId",
+	zValidator(
+		"json",
+		z.object({
+			tags: z.array(z.string()).optional(),
+			note: z.string().max(4096).optional(),
+		})
+	),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		const { orgId, saveId } = c.req.param();
+
+		const member = await assertOrgMember(user.id, orgId);
+		if (!member) {
+			return c.json({ error: "Forbidden" }, 403);
+		}
+
+		const { Save } = await import("@updatenight/db");
+
+		// Only the member who added it (or org admins/owners) can edit
+		const query =
+			member.role === "member"
+				? { _id: saveId, organizationId: orgId, userId: user.id }
+				: { _id: saveId, organizationId: orgId };
+
+		const save = await Save.findOneAndUpdate(query, c.req.valid("json"), {
+			new: true,
+		});
+		if (!save) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		return c.json(save);
+	}
+);
+
+// DELETE /organizations/:orgId/library/:saveId
+organizations.delete("/:orgId/library/:saveId", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { orgId, saveId } = c.req.param();
+
+	const member = await assertOrgMember(user.id, orgId);
+	if (!member) {
+		return c.json({ error: "Forbidden" }, 403);
+	}
+
+	const { Save } = await import("@updatenight/db");
+
+	// Members can only remove saves they added; admins/owners can remove any
+	const query =
+		member.role === "member"
+			? { _id: saveId, organizationId: orgId, userId: user.id }
+			: { _id: saveId, organizationId: orgId };
+
+	const deleted = await Save.findOneAndDelete(query);
+	if (!deleted) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json({ ok: true });
+});
+
+// GET /organizations/:orgId/library/check?entryId=
+organizations.get("/:orgId/library/check", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { orgId } = c.req.param();
+	const entryId = c.req.query("entryId");
+
+	const member = await assertOrgMember(user.id, orgId);
+	if (!member) {
+		return c.json({ error: "Forbidden" }, 403);
+	}
+
+	const { Save } = await import("@updatenight/db");
+	const save = await Save.findOne({ organizationId: orgId, entryId })
+		.select("_id")
+		.lean();
+
+	if (!save) {
+		return c.json({ saved: false });
+	}
+	return c.json({
+		saved: true,
+		saveId: (save._id as { toString(): string }).toString(),
+	});
+});
+
+export { organizations };

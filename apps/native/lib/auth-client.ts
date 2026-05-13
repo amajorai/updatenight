@@ -1,6 +1,7 @@
 import { expoClient } from "@better-auth/expo/client";
 import { env } from "@updatenight/env/native";
 import { createAuthClient } from "better-auth/react";
+import { organizationClient } from "better-auth/client/plugins";
 import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
 
@@ -12,5 +13,6 @@ export const authClient = createAuthClient({
 			storagePrefix: Constants.expoConfig?.scheme as string,
 			storage: SecureStore,
 		}),
+		organizationClient(),
 	],
 });

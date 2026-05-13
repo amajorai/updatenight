@@ -3,11 +3,11 @@ import { expo } from "@better-auth/expo";
 type Role = "user" | "editor" | "admin";
 
 import { checkout, polar, portal } from "@polar-sh/better-auth";
-import { client } from "@updatenight/db";
+import { client, Subscription } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { username } from "better-auth/plugins";
+import { organization, username } from "better-auth/plugins";
 
 import { polarClient } from "./lib/payments";
 
@@ -64,6 +64,35 @@ export function createAuth() {
 		},
 		plugins: [
 			username(),
+			organization({
+				teams: {
+					enabled: true,
+				},
+				// Only users on the team tier (or lifetime) can create orgs
+				allowUserToCreateOrganization: async (user) => {
+					const sub = await Subscription.findOne({ userId: user.id }).lean();
+					return sub?.tier === "team" || sub?.tier === "lifetime";
+				},
+				// Up to 20 members per org on the team plan
+				membershipLimit: 20,
+				// 7-day invitation expiry
+				invitationExpiresIn: 60 * 60 * 24 * 7,
+				sendInvitationEmail: async ({
+					email,
+					inviter,
+					organization: org,
+					role,
+					invitationUrl,
+				}) => {
+					const { resend } = await import("@updatenight/email/client");
+					await resend.emails.send({
+						from: "Update Night <hello@updatenight.com>",
+						to: email,
+						subject: `${inviter.user.name} invited you to ${org.name} on Update Night`,
+						html: `<p>${inviter.user.name} has invited you to join <strong>${org.name}</strong> as ${role}.</p><p><a href="${invitationUrl}">Accept invitation</a></p>`,
+					});
+				},
+			}),
 			polar({
 				client: polarClient,
 				createCustomerOnSignUp: true,
@@ -75,6 +104,10 @@ export function createAuth() {
 							{
 								productId: process.env.POLAR_PRODUCT_STUDIO ?? "",
 								slug: "studio",
+							},
+							{
+								productId: process.env.POLAR_PRODUCT_TEAM ?? "",
+								slug: "team",
 							},
 							{
 								productId: process.env.POLAR_PRODUCT_LIFETIME ?? "",
