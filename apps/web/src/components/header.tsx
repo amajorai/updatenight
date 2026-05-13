@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { LogoWordmark } from "@updatenight/icons";
 import { Button } from "@updatenight/ui/components/button";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -13,6 +12,7 @@ function ThemeToggle() {
 	return (
 		<Button
 			aria-label="Toggle theme"
+			className="rounded-full"
 			size="icon"
 			variant="ghost"
 			onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
@@ -23,36 +23,41 @@ function ThemeToggle() {
 	);
 }
 
+const navLinks = [
+	{ to: "/tools", label: "Tools" },
+	{ to: "/skills", label: "Skills" },
+	{ to: "/mcp", label: "MCP" },
+	{ to: "/news", label: "News" },
+] as const;
+
 export default function Header() {
 	const { data: session } = authClient.useSession();
 
 	return (
-		<header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur-sm">
-			<div className="container mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+		<header className="sticky top-0 z-30 bg-muted/90 backdrop-blur-sm dark:bg-background/90">
+			<div className="relative flex h-14 w-full items-center px-6">
 				<Link className="flex items-center" to="/">
-					<LogoWordmark height={20} />
+					<img
+						alt="Update Night"
+						className="h-4 w-auto dark:invert-0 invert"
+						src="/logo.svg"
+					/>
 				</Link>
-				<nav className="hidden items-center gap-6 text-muted-foreground text-sm sm:flex">
-					<Link className="transition-colors hover:text-foreground" to="/tools">
-						Tools
-					</Link>
-					<Link
-						className="transition-colors hover:text-foreground"
-						to="/skills"
-					>
-						Skills
-					</Link>
-					<Link className="transition-colors hover:text-foreground" to="/mcp">
-						MCP
-					</Link>
-					<Link className="transition-colors hover:text-foreground" to="/news">
-						News
-					</Link>
+				<nav className="absolute inset-y-0 left-1/2 hidden -translate-x-1/2 items-center gap-1 sm:flex">
+					{navLinks.map(({ to, label }) => (
+						<Link
+							className="rounded-full px-3 py-1 font-medium text-foreground/30 text-sm transition-colors hover:bg-foreground/5 hover:text-foreground"
+							key={to}
+							to={to}
+						>
+							{label}
+						</Link>
+					))}
 				</nav>
-				<div className="flex items-center gap-3">
+				<div className="ml-auto flex items-center gap-2">
 					{!session && (
 						<Link
-							className="rounded bg-[#F5C518] px-3 py-1.5 font-medium text-black text-xs transition-colors hover:bg-[#F5C518]/90"
+							className="rounded-full bg-[#F5C518] px-3 py-1 font-medium text-black text-xs transition-colors hover:bg-[#F5C518]/90"
 							to="/pricing"
 						>
 							Get Pro

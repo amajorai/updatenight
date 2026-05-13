@@ -36,5 +36,6 @@
 	h5,
 	h6 {
 		font-family: "Geist", sans-serif;
+		letter-spacing: -0.03em;
 	}
 }

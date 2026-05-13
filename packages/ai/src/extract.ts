@@ -60,7 +60,9 @@ export async function extractEntryFromUrl(url: string): Promise<EntryDraft> {
 			prompt: `Extract a catalog entry from this page.\n\nURL: ${url}\n\nContent:\n${pageContent}`,
 			schema: EntryDraftSchema,
 		}),
-		capturePageImages(url, rawHtml).catch(() => ({})),
+		capturePageImages(url, rawHtml).catch(
+			(): { ogImage?: string; screenshot?: string } => ({})
+		),
 	]);
 
 	const slug = object.name

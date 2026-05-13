@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
+
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 	try {
@@ -21,7 +24,7 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 					.lean(),
 				News.find({ status: "published" })
 					.sort({ postedAt: -1 })
-					.limit(5)
+					.limit(6)
 					.lean(),
 			]);
 		return {
@@ -113,24 +116,130 @@ function appendRef(url: string): string {
 	}
 }
 
-function MiniEntryCard({ entry }: { entry: EntryPreview }) {
+function HeroCarousel({ items }: { items: EntryPreview[] }) {
+	const [current, setCurrent] = useState(0);
+
+	useEffect(() => {
+		if (items.length <= 1) return;
+		const t = setInterval(
+			() => setCurrent((i) => (i + 1) % items.length),
+			5000,
+		);
+		return () => clearInterval(t);
+	}, [items.length]);
+
+	if (!items.length) {
+		return (
+			<div className="mb-8 flex aspect-[3/1] items-end overflow-hidden rounded-xl bg-gradient-to-br from-[#F5C518]/10 to-foreground/5 p-6">
+				<div>
+					<div className="mb-1 inline-block rounded bg-[#F5C518]/10 px-2 py-0.5 text-[#F5C518] text-xs">
+						The AI dev tool catalog
+					</div>
+					<h1 className="mt-2 font-medium text-3xl text-foreground">
+						Find it. Remember it. Build with it.
+					</h1>
+					<p className="mt-1 text-sm text-foreground/60">
+						AI tools, agent frameworks, SDKs, skills, and MCP servers.
+					</p>
+				</div>
+			</div>
+		);
+	}
+
+	const item = items[current];
+
+	return (
+		<div className="relative mb-8 aspect-[3/1] overflow-hidden rounded-xl bg-foreground/5">
+			<Link params={{ slug: item.slug }} to={`/${item.kind}s/$slug` as "/tools/$slug"}>
+				{item.ogImage ? (
+					<img
+						alt={item.name}
+						className="absolute inset-0 h-full w-full object-cover"
+						src={item.ogImage}
+					/>
+				) : (
+					<div className="absolute inset-0 bg-gradient-to-br from-[#F5C518]/15 to-foreground/5" />
+				)}
+				<div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+				<div className="absolute bottom-0 left-0 p-6">
+					<span className="inline-block rounded bg-[#F5C518] px-2 py-0.5 font-medium text-black text-xs capitalize">
+						{item.kind}
+					</span>
+					<h2 className="mt-2 font-medium text-2xl text-white">{item.name}</h2>
+					<p className="mt-1 max-w-md text-sm text-white/70 line-clamp-1">
+						{item.tagline}
+					</p>
+				</div>
+			</Link>
+			{items.length > 1 && (
+				<>
+					<button
+						aria-label="Previous slide"
+						className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-1.5 text-white transition-colors hover:bg-black/60"
+						onClick={() =>
+							setCurrent((i) => (i - 1 + items.length) % items.length)
+						}
+					>
+						<ChevronLeft className="h-4 w-4" />
+					</button>
+					<button
+						aria-label="Next slide"
+						className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-1.5 text-white transition-colors hover:bg-black/60"
+						onClick={() => setCurrent((i) => (i + 1) % items.length)}
+					>
+						<ChevronRight className="h-4 w-4" />
+					</button>
+					<div className="absolute bottom-4 right-5 flex gap-1.5">
+						{items.map((_, i) => (
+							<button
+								aria-label={`Go to slide ${i + 1}`}
+								className={`rounded-full transition-all ${
+									i === current
+										? "w-4 bg-[#F5C518]"
+										: "w-1.5 bg-white/40 hover:bg-white/60"
+								} h-1.5`}
+								key={i}
+								onClick={() => setCurrent(i)}
+							/>
+						))}
+					</div>
+				</>
+			)}
+		</div>
+	);
+}
+
+function EntryCard({ entry }: { entry: EntryPreview }) {
 	return (
 		<Link
-			className="group block rounded-md bg-foreground/5 p-3 transition-colors hover:bg-foreground/8"
+			className="group w-44 flex-shrink-0"
 			params={{ slug: entry.slug }}
 			to={`/${entry.kind}s/$slug` as "/tools/$slug"}
 		>
-			<div className="mb-1 truncate font-medium text-sm text-foreground transition-colors group-hover:text-[#F5C518]">
+			<div className="mb-2 aspect-video overflow-hidden rounded-lg bg-foreground/5">
+				{entry.ogImage ? (
+					<img
+						alt={entry.name}
+						className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+						src={entry.ogImage}
+					/>
+				) : (
+					<div className="flex h-full w-full items-center justify-center font-bold text-3xl text-foreground/10">
+						{entry.name[0]}
+					</div>
+				)}
+			</div>
+			<div className="truncate font-medium text-sm text-foreground transition-colors group-hover:text-[#F5C518]">
 				{entry.name}
 			</div>
-			<div className="line-clamp-2 text-foreground/50 text-xs leading-relaxed">
+			<div className="mt-0.5 line-clamp-1 text-foreground/50 text-xs">
 				{entry.tagline}
 			</div>
 		</Link>
 	);
 }
 
-function CatalogRail({
+function CategoryRow({
 	title,
 	entries,
 	href,
@@ -139,23 +248,24 @@ function CatalogRail({
 	entries: EntryPreview[];
 	href: string;
 }) {
-	if (entries.length === 0) {
-		return null;
-	}
+	if (!entries.length) return null;
 	return (
-		<section className="mb-12">
+		<section className="mb-10">
 			<div className="mb-4 flex items-center justify-between">
 				<h2 className="font-medium text-base text-foreground">{title}</h2>
 				<Link
 					className="text-[#F5C518] text-xs hover:underline"
 					to={href as "/tools"}
 				>
-					View all
+					View all →
 				</Link>
 			</div>
-			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-				{entries.slice(0, 8).map((entry) => (
-					<MiniEntryCard entry={entry} key={entry._id} />
+			<div
+				className="flex gap-4 overflow-x-auto pb-3"
+				style={{ scrollbarWidth: "none" }}
+			>
+				{entries.map((e) => (
+					<EntryCard entry={e} key={e._id} />
 				))}
 			</div>
 		</section>
@@ -165,85 +275,74 @@ function CatalogRail({
 function HomePage() {
 	const { tools, skills, mcp, news } = Route.useLoaderData();
 
-	return (
-		<div className="container mx-auto max-w-6xl px-4 py-12">
-			{/* Hero */}
-			<section className="mx-auto mb-16 max-w-2xl text-center">
-				<div className="mb-6 inline-block rounded bg-[#F5C518]/10 px-3 py-1 font-medium text-[#F5C518] text-xs">
-					The AI dev tool catalog
-				</div>
-				<h1 className="mb-4 font-medium text-4xl text-foreground leading-tight sm:text-5xl">
-					Find it. Remember it. Build with it.
-				</h1>
-				<p className="mb-8 text-base text-foreground/60 leading-relaxed">
-					A searchable catalog of AI dev tools, agent frameworks, SDKs, skills,
-					and MCP servers. Free to browse. No account needed.
-				</p>
-				<div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-					<Link
-						className="inline-flex items-center gap-2 rounded bg-[#F5C518] px-5 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90"
-						to="/tools"
-					>
-						Browse the catalog
-					</Link>
-					<a
-						className="inline-flex items-center gap-2 rounded bg-foreground/8 px-5 py-2.5 text-sm text-foreground transition-colors hover:bg-foreground/15"
-						href="https://updatenight.com/newsletter?ref=updatenight"
-						rel="noopener noreferrer"
-						target="_blank"
-					>
-						Subscribe to newsletter
-					</a>
-				</div>
-			</section>
+	const allEntries = [...tools, ...skills, ...mcp];
+	const featured = allEntries.filter((e) => e.featured && e.ogImage).slice(0, 6);
+	const carouselItems =
+		featured.length > 0
+			? featured
+			: allEntries.filter((e) => e.ogImage).slice(0, 5);
 
-			{/* News strip */}
+	return (
+		<div className="container mx-auto max-w-6xl px-4 py-8">
+			<HeroCarousel items={carouselItems} />
+
+			{/* Recent news */}
 			{news.length > 0 && (
-				<section className="mb-12">
-					<div className="mb-3 flex items-center justify-between">
+				<section className="mb-10">
+					<div className="mb-4 flex items-center justify-between">
 						<h2 className="font-medium text-base text-foreground">
-							Latest news
+							Recent News
 						</h2>
-						<Link className="text-[#F5C518] text-xs hover:underline" to="/news">
-							All news
+						<Link
+							className="text-[#F5C518] text-xs hover:underline"
+							to="/news"
+						>
+							All news →
 						</Link>
 					</div>
-					<div className="space-y-2">
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						{news.map((item) => (
 							<a
-								className="group block rounded-md bg-foreground/5 px-4 py-3 transition-colors hover:bg-foreground/8"
+								className="group rounded-lg border border-border/50 bg-foreground/3 p-4 transition-colors hover:border-[#F5C518]/30 hover:bg-foreground/6"
 								href={appendRef(item.sourceUrl)}
 								key={item._id}
 								rel="noopener noreferrer"
 								target="_blank"
 							>
-								<span className="text-sm text-foreground transition-colors group-hover:text-[#F5C518]">
+								<h3 className="mb-1.5 font-medium text-sm text-foreground leading-snug transition-colors group-hover:text-[#F5C518] line-clamp-2">
 									{item.title}
-								</span>
-								<span className="ml-2 text-foreground/40 text-xs">
-									{item.sourceName}
-								</span>
+								</h3>
+								<p className="mb-3 text-foreground/55 text-xs leading-relaxed line-clamp-2">
+									{item.summary}
+								</p>
+								<div className="flex items-center gap-2 text-foreground/35 text-xs">
+									<span>{item.sourceName}</span>
+									<span>·</span>
+									<time dateTime={item.postedAt}>
+										{new Date(item.postedAt).toLocaleDateString("en-SG", {
+											month: "short",
+											day: "numeric",
+										})}
+									</time>
+								</div>
 							</a>
 						))}
 					</div>
 				</section>
 			)}
 
-			{/* Catalog rails */}
-			<CatalogRail entries={tools} href="/tools" title="AI Tools" />
-			<CatalogRail entries={skills} href="/skills" title="Agent Skills" />
-			<CatalogRail entries={mcp} href="/mcp" title="MCP Servers" />
+			<CategoryRow entries={tools} href="/tools" title="AI Tools" />
+			<CategoryRow entries={skills} href="/skills" title="Agent Skills" />
+			<CategoryRow entries={mcp} href="/mcp" title="MCP Servers" />
 
 			{/* Newsletter CTA */}
-			<section className="mt-12 rounded-md bg-foreground/5 p-8 text-center">
-				<h2 className="mb-2 font-medium text-foreground text-xl">
-					Weekly digest, no noise
-				</h2>
+			<section className="mt-4 rounded-xl bg-foreground/5 p-8 text-center">
+				<h2 className="mb-2 font-medium text-xl">Weekly digest, no noise</h2>
 				<p className="mb-6 text-sm text-foreground/60">
 					What matters in AI dev tools, every week. Plain English.
 				</p>
 				<form
-					className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 sm:flex-row"
+					className="mx-auto flex max-w-sm flex-col items-center gap-2 sm:flex-row"
 					onSubmit={(e) => {
 						e.preventDefault();
 						const fd = new FormData(e.currentTarget);
@@ -256,14 +355,14 @@ function HomePage() {
 					}}
 				>
 					<input
-						className="w-full flex-1 rounded bg-foreground/8 px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-[#F5C518]/60"
+						className="w-full flex-1 rounded-lg bg-foreground/8 px-4 py-2.5 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-[#F5C518]/60"
 						name="email"
 						placeholder="your@email.com"
 						required
 						type="email"
 					/>
 					<button
-						className="w-full rounded bg-[#F5C518] px-4 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90 sm:w-auto"
+						className="w-full rounded-lg bg-[#F5C518] px-4 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90 sm:w-auto"
 						type="submit"
 					>
 						Subscribe
@@ -271,13 +370,15 @@ function HomePage() {
 				</form>
 			</section>
 
-			{/* Pricing strip */}
-			<section className="mt-12 text-center">
+			<section className="mt-8 text-center">
 				<p className="mb-2 text-sm text-foreground/50">
 					Unlimited semantic search, personal library, and more from{" "}
-					<span className="text-foreground tabular-nums">S$0.27/day</span>.
+					<span className="tabular-nums text-foreground">S$0.27/day</span>.
 				</p>
-				<Link className="text-[#F5C518] text-sm hover:underline" to="/pricing">
+				<Link
+					className="text-[#F5C518] text-sm hover:underline"
+					to="/pricing"
+				>
 					See all plans
 				</Link>
 			</section>

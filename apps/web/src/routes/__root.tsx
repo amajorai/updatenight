@@ -3,6 +3,7 @@ import {
 	HeadContent,
 	Outlet,
 	Scripts,
+	useRouterState,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { createMiddleware } from "@tanstack/react-start";
@@ -32,7 +33,22 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 					"Find, remember, and rediscover AI dev tools. A searchable catalog of tools, agent frameworks, libraries, SDKs, skills, and MCP servers.",
 			},
 		],
-		links: [{ rel: "stylesheet", href: appCss }],
+		links: [
+			{
+				rel: "preconnect",
+				href: "https://fonts.googleapis.com",
+			},
+			{
+				rel: "preconnect",
+				href: "https://fonts.gstatic.com",
+				crossOrigin: "anonymous",
+			},
+			{
+				rel: "stylesheet",
+				href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
+			},
+			{ rel: "stylesheet", href: appCss },
+		],
 	}),
 
 	component: RootDocument,
@@ -40,10 +56,9 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 
 function Footer() {
 	return (
-		<footer className="mt-16 border-t py-8">
-			<div className="container mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 text-muted-foreground text-xs sm:flex-row sm:items-center">
-				<span className="font-medium text-[#F5C518]">Update Night</span>
-				<nav className="flex flex-wrap gap-4">
+		<footer className="w-full">
+			<div className="container mx-auto flex max-w-6xl items-center justify-between px-4">
+				<nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-muted-foreground/60">
 					<a
 						className="transition-colors hover:text-foreground"
 						href="https://updatenight.com/newsletter?ref=updatenight"
@@ -75,11 +90,43 @@ function Footer() {
 						News
 					</a>
 				</nav>
-				<span className="tabular-nums">
+				<span className="text-[11px] text-muted-foreground/40 tabular-nums">
 					&copy; {new Date().getFullYear()} Update Night
 				</span>
 			</div>
 		</footer>
+	);
+}
+
+function PageLayout() {
+	const { location } = useRouterState();
+	const isAdmin = location.pathname.startsWith("/admin");
+
+	if (isAdmin) {
+		return (
+			<div className="flex min-h-svh flex-col">
+				<Header />
+				<div className="flex flex-1 px-2 pb-2">
+					<Outlet />
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<div className="flex h-svh flex-col">
+			<Header />
+			<div className="flex flex-1 flex-col overflow-hidden px-2">
+				<div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-foreground/[0.06] bg-background dark:bg-foreground/[0.02]">
+					<main className="flex-1 overflow-y-auto">
+						<Outlet />
+					</main>
+				</div>
+				<div className="flex shrink-0 items-center py-5">
+					<Footer />
+				</div>
+			</div>
+		</div>
 	);
 }
 
@@ -89,19 +136,13 @@ function RootDocument() {
 			<head>
 				<HeadContent />
 			</head>
-			<body className="bg-background text-foreground antialiased">
+			<body className="bg-muted text-foreground antialiased dark:bg-background">
 				<ThemeProvider
 					attribute="class"
 					defaultTheme="dark"
 					disableTransitionOnChange
 				>
-					<div className="flex min-h-svh flex-col">
-						<Header />
-						<main className="flex-1">
-							<Outlet />
-						</main>
-						<Footer />
-					</div>
+					<PageLayout />
 					<Toaster richColors />
 					<TanStackRouterDevtools position="bottom-left" />
 				</ThemeProvider>

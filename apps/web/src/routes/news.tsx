@@ -3,18 +3,13 @@ import { createServerFn } from "@tanstack/react-start";
 
 const fetchNews = createServerFn({ method: "GET" })
 	.inputValidator((data: { days?: number; page?: number }) => data)
-	.handler(async ({ data }) => {
+	.handler(async ({ data: _data }) => {
 		try {
 			const { connectMongo, News } = await import("@updatenight/db");
 			await connectMongo();
-			const days = data.days ?? 30;
-			const since = new Date(Date.now() - days * 86_400_000);
-			const items = await News.find({
-				status: "published",
-				postedAt: { $gte: since },
-			})
+			const items = await News.find({ status: "published" })
 				.sort({ postedAt: -1 })
-				.limit(100)
+				.limit(500)
 				.lean();
 
 			const groups: Record<
@@ -61,13 +56,13 @@ const fetchNews = createServerFn({ method: "GET" })
 	});
 
 export const Route = createFileRoute("/news")({
-	loader: () => fetchNews({ data: { days: 30 } }),
+	loader: () => fetchNews({ data: {} }),
 	head: () => ({
 		meta: [
-			{ title: "News — Update Night" },
+			{ title: "News Archive — Update Night" },
 			{
 				name: "description",
-				content: "What is worth knowing in AI right now. Updated daily.",
+				content: "Everything shared so far — a full archive of AI dev news.",
 			},
 		],
 	}),
@@ -90,9 +85,9 @@ function NewsPage() {
 	return (
 		<div className="container mx-auto max-w-2xl px-4 py-8">
 			<div className="mb-8">
-				<h1 className="mb-1 font-medium text-2xl text-foreground">News</h1>
+				<h1 className="mb-1 font-medium text-2xl text-foreground">News Archive</h1>
 				<p className="text-sm text-foreground/50">
-					What is worth knowing in AI dev right now.
+					Everything shared so far, in reverse chronological order.
 				</p>
 			</div>
 
