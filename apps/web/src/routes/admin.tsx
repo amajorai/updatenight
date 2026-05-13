@@ -1,11 +1,16 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 
-const checkAdmin = createServerFn({ method: "GET" }).handler(() => {
-	// TODO: wire actual session check with request headers
-	// For now, return false (unauthenticated)
-	return { isAdmin: false };
-});
+import { authMiddleware } from "@/middleware/auth";
+
+const checkAdmin = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.handler(async ({ context }) => {
+		const session = context.session;
+		if (!session) return { isAdmin: false };
+		const role = (session.user as { role?: string }).role ?? "user";
+		return { isAdmin: role === "admin" || role === "editor" };
+	});
 
 export const Route = createFileRoute("/admin")({
 	loader: () => checkAdmin(),
