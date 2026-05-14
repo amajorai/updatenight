@@ -1,5 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { cn } from "../lib/utils";
+import { Button } from "./button";
+import { Input } from "./input";
 
 interface SearchBoxProps {
 	className?: string;
@@ -34,20 +36,23 @@ export function SearchBox({
 			className={cn("relative flex items-center", className)}
 			onSubmit={handleSubmit}
 		>
-			<input
-				className="w-full rounded-md bg-foreground/8 px-4 py-2.5 text-foreground text-sm transition-all placeholder:text-foreground/40 focus:outline-none focus:ring-1 focus:ring-[#F5C518]/60"
+			<Input
+				className="rounded-md bg-foreground/8 pr-24"
+				inputSize="lg"
 				onChange={(e) => setQuery(e.target.value)}
 				placeholder={placeholder}
 				type="search"
 				value={query}
 			/>
-			<button
-				className="absolute right-2 rounded bg-[#F5C518] px-3 py-1 font-medium text-black text-xs transition-opacity disabled:opacity-40"
+			<Button
+				className="absolute right-1.5 rounded-sm"
 				disabled={loading || !query.trim()}
+				size="sm"
 				type="submit"
+				variant="default"
 			>
 				{loading ? "..." : getSearchLabel(query)}
-			</button>
+			</Button>
 		</form>
 	);
 }

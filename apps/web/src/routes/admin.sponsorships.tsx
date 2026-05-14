@@ -1,8 +1,36 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { Badge } from "@updatenight/ui/components/badge";
+import { Button } from "@updatenight/ui/components/button";
+import {
+	Card,
+	CardAction,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@updatenight/ui/components/card";
+import { useState } from "react";
+
+const PAGE_SIZE = 20;
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+interface SponsorshipRow {
+	_id: string;
+	entryId: string;
+	slot: string;
+	startsAt: string;
+	endsAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Server functions
+// ---------------------------------------------------------------------------
 
 const fetchSponsorships = createServerFn({ method: "GET" }).handler(
-	async () => {
+	async (): Promise<SponsorshipRow[]> => {
 		try {
 			const { connectMongo, Sponsorship } = await import("@updatenight/db");
 			await connectMongo();
@@ -11,9 +39,9 @@ const fetchSponsorships = createServerFn({ method: "GET" }).handler(
 			return (rawItems as any[]).map((s) => ({
 				_id: s._id.toString(),
 				entryId: s.entryId.toString(),
-				slot: s.slot,
-				startsAt: s.startsAt.toISOString(),
-				endsAt: s.endsAt.toISOString(),
+				slot: s.slot as string,
+				startsAt: (s.startsAt as Date).toISOString(),
+				endsAt: (s.endsAt as Date).toISOString(),
 			}));
 		} catch {
 			return [];
@@ -21,44 +49,67 @@ const fetchSponsorships = createServerFn({ method: "GET" }).handler(
 	},
 );
 
+// ---------------------------------------------------------------------------
+// Route
+// ---------------------------------------------------------------------------
+
 export const Route = createFileRoute("/admin/sponsorships")({
 	loader: () => fetchSponsorships(),
 	component: AdminSponsorships,
 });
 
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+
 function AdminSponsorships() {
 	const items = Route.useLoaderData();
+	const [page, setPage] = useState(1);
+
 	const now = new Date();
+	const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+	const safePage = Math.min(page, totalPages);
+	const paginated = items.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
 	return (
-		<div>
-			<h1 className="mb-6 font-medium text-foreground text-xl">Sponsorships</h1>
-			<div className="space-y-2">
-				{items.map((s) => {
+		<div className="max-w-3xl">
+			{/* Header */}
+			<div className="mb-6 flex items-center justify-between">
+				<h1 className="font-medium text-foreground text-xl">Sponsorships</h1>
+				<span className="text-foreground/40 text-sm">{items.length} total</span>
+			</div>
+
+			{/* Sponsorship list */}
+			<div className="space-y-3">
+				{paginated.map((s) => {
 					const isActive =
 						new Date(s.endsAt) > now && new Date(s.startsAt) <= now;
 					return (
-						<div
-							className="flex items-center gap-3 rounded-md bg-foreground/5 px-4 py-3"
+						<Card
 							key={s._id}
+							size="sm"
+							className="ring-0 shadow-none bg-foreground/[0.03]"
 						>
-							<span
-								className={`shrink-0 rounded px-2 py-0.5 text-xs ${
-									isActive
-										? "bg-emerald-500/15 text-emerald-400"
-										: "bg-foreground/10 text-foreground/40"
-								}`}
-							>
-								{isActive ? "active" : "inactive"}
-							</span>
-							<span className="font-mono text-foreground/40 text-xs">
-								{s.slot}
-							</span>
-							<span className="ml-auto text-foreground/30 text-xs tabular-nums">
-								{new Date(s.startsAt).toLocaleDateString()} —{" "}
-								{new Date(s.endsAt).toLocaleDateString()}
-							</span>
-						</div>
+							<CardHeader>
+								<CardTitle className="font-mono text-sm">{s.slot}</CardTitle>
+								<CardDescription className="text-xs">
+									{new Date(s.startsAt).toLocaleDateString()} —{" "}
+									{new Date(s.endsAt).toLocaleDateString()}
+								</CardDescription>
+								<CardAction>
+									<Badge
+										className={
+											isActive
+												? "border-transparent bg-emerald-500/15 text-emerald-400"
+												: "border-transparent bg-foreground/10 text-foreground/50"
+										}
+										variant="outline"
+									>
+										{isActive ? "active" : "inactive"}
+									</Badge>
+								</CardAction>
+							</CardHeader>
+						</Card>
 					);
 				})}
 				{items.length === 0 && (
@@ -67,6 +118,49 @@ function AdminSponsorships() {
 					</div>
 				)}
 			</div>
+
+			{/* Pagination */}
+			{totalPages > 1 && (
+				<div className="mt-4 flex items-center justify-between">
+					<span className="text-foreground/40 text-xs">
+						Page {safePage} of {totalPages} · {items.length} total
+					</span>
+					<div className="flex items-center gap-1">
+						<Button
+							disabled={safePage === 1}
+							onClick={() => setPage(1)}
+							size="sm"
+							variant="ghost"
+						>
+							«
+						</Button>
+						<Button
+							disabled={safePage === 1}
+							onClick={() => setPage((p) => p - 1)}
+							size="sm"
+							variant="ghost"
+						>
+							‹ Prev
+						</Button>
+						<Button
+							disabled={safePage === totalPages}
+							onClick={() => setPage((p) => p + 1)}
+							size="sm"
+							variant="ghost"
+						>
+							Next ›
+						</Button>
+						<Button
+							disabled={safePage === totalPages}
+							onClick={() => setPage(totalPages)}
+							size="sm"
+							variant="ghost"
+						>
+							»
+						</Button>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }

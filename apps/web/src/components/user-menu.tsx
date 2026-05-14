@@ -8,37 +8,181 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
-import { BookMarked, LogOut, Settings, Shield, User } from "lucide-react";
+import {
+	BookMarked,
+	LogOut,
+	Monitor,
+	Moon,
+	Settings,
+	Shield,
+	Sparkles,
+	Sun,
+	User,
+} from "lucide-react";
+import { useTheme } from "next-themes";
 
 import { authClient } from "@/lib/auth-client";
+import { getDiceBearUrl } from "@/lib/avatar";
 
-function Avatar({ name, image }: { name?: string | null; image?: string | null }) {
-	const initial = name?.[0]?.toUpperCase() ?? "?";
-	if (image) {
-		return (
-			<img
-				alt={name ?? "User"}
-				className="h-7 w-7 rounded-full object-cover"
-				src={image}
-			/>
-		);
-	}
+function Avatar({
+	name,
+	image,
+	className = "h-7 w-7",
+}: {
+	name?: string | null;
+	image?: string | null;
+	className?: string;
+}) {
+	const src = image ?? getDiceBearUrl(name ?? "user");
 	return (
-		<div className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-			{initial}
+		<img
+			alt={name ?? "User"}
+			className={`${className} rounded-full object-cover`}
+			src={src}
+		/>
+	);
+}
+
+const themeOptions = [
+	{ value: "light", label: "Light", icon: Sun },
+	{ value: "dark", label: "Dark", icon: Moon },
+	{ value: "system", label: "System", icon: Monitor },
+] as const;
+
+function ThemeSection() {
+	const { theme, setTheme } = useTheme();
+
+	return (
+		<div className="px-2 py-1.5">
+			<p className="mb-2 text-muted-foreground text-xs">Theme</p>
+			<div className="grid grid-cols-3 gap-1">
+				{themeOptions.map(({ value, label, icon: Icon }) => (
+					<button
+						className={`flex flex-col items-center gap-1 rounded-lg py-1.5 text-xs transition-colors ${
+							theme === value
+								? "bg-foreground/10 text-foreground"
+								: "text-muted-foreground hover:bg-foreground/5"
+						}`}
+						key={value}
+						type="button"
+						onClick={() => setTheme(value)}
+					>
+						<Icon className="h-3.5 w-3.5" />
+						{label}
+					</button>
+				))}
+			</div>
 		</div>
 	);
 }
 
-export default function UserMenu() {
+function DropdownContent({
+	session,
+	isAdmin,
+	onSignOut,
+}: {
+	session: { user: { name?: string | null; email?: string | null; image?: string | null } };
+	isAdmin: boolean;
+	onSignOut: () => void;
+}) {
+	const navigate = useNavigate();
+
+	return (
+		<DropdownMenuContent align="end" className="w-56 p-1.5">
+			<DropdownMenuItem
+				className="cursor-pointer gap-2.5 py-2"
+				onClick={() => navigate({ to: "/profile" })}
+			>
+				<Avatar className="h-7 w-7 shrink-0" image={session.user.image} name={session.user.name} />
+				<div className="min-w-0">
+					<p className="truncate font-medium text-sm leading-none">
+						{session.user.name}
+					</p>
+					<p className="mt-1 truncate text-muted-foreground text-xs leading-none">
+						{session.user.email}
+					</p>
+				</div>
+			</DropdownMenuItem>
+			<DropdownMenuSeparator />
+			<DropdownMenuItem
+				className="cursor-pointer gap-2"
+				onClick={() => navigate({ to: "/pricing" })}
+			>
+				<Sparkles className="size-3.5" />
+				Get Pro
+			</DropdownMenuItem>
+			<DropdownMenuSeparator />
+			<DropdownMenuItem
+				className="cursor-pointer gap-2"
+				onClick={() => navigate({ to: "/library" })}
+			>
+				<BookMarked className="size-3.5 text-muted-foreground" />
+				Library
+			</DropdownMenuItem>
+			<DropdownMenuItem
+				className="cursor-pointer gap-2"
+				onClick={() => navigate({ to: "/account" })}
+			>
+				<Settings className="size-3.5 text-muted-foreground" />
+				Account Settings
+			</DropdownMenuItem>
+			{isAdmin && (
+				<DropdownMenuItem
+					className="cursor-pointer gap-2"
+					onClick={() => navigate({ to: "/admin" })}
+				>
+					<Shield className="size-3.5 text-muted-foreground" />
+					Admin Panel
+				</DropdownMenuItem>
+			)}
+			<DropdownMenuSeparator />
+			<ThemeSection />
+			<DropdownMenuSeparator />
+			<DropdownMenuItem
+				className="cursor-pointer gap-2"
+				variant="destructive"
+				onClick={onSignOut}
+			>
+				<LogOut className="size-3.5" />
+				Sign Out
+			</DropdownMenuItem>
+		</DropdownMenuContent>
+	);
+}
+
+export default function UserMenu({ variant = "default" }: { variant?: "default" | "nav" }) {
 	const navigate = useNavigate();
 	const { data: session, isPending } = authClient.useSession();
 
+	const handleSignOut = () => {
+		authClient.signOut({
+			fetchOptions: {
+				onSuccess: () => navigate({ to: "/" }),
+			},
+		});
+	};
+
 	if (isPending) {
-		return <Skeleton className="h-7 w-7 rounded-full" />;
+		return variant === "nav" ? (
+			<div className="flex flex-1 items-center justify-center py-4">
+				<Skeleton className="h-5 w-5 rounded-full" />
+			</div>
+		) : (
+			<Skeleton className="h-7 w-7 rounded-full" />
+		);
 	}
 
 	if (!session) {
+		if (variant === "nav") {
+			return (
+				<Link
+					className="flex flex-1 items-center justify-center py-4 text-foreground/40 transition-colors hover:text-foreground"
+					to="/login"
+				>
+					<User className="h-5 w-5" />
+				</Link>
+			);
+		}
 		return (
 			<Link to="/login">
 				<Button size="sm">Sign In</Button>
@@ -49,69 +193,31 @@ export default function UserMenu() {
 	const role = (session.user as { role?: string }).role ?? "user";
 	const isAdmin = role === "admin" || role === "editor";
 
-	const handleSignOut = () => {
-		authClient.signOut({
-			fetchOptions: {
-				onSuccess: () => navigate({ to: "/" }),
-			},
-		});
-	};
+	if (variant === "nav") {
+		return (
+			<DropdownMenu>
+				<DropdownMenuTrigger className="flex flex-1 items-center justify-center py-4 text-foreground/40 outline-none transition-colors hover:text-foreground">
+					<Avatar className="h-5 w-5" image={session.user.image} name={session.user.name} />
+				</DropdownMenuTrigger>
+				<DropdownContent
+					isAdmin={isAdmin}
+					session={session}
+					onSignOut={handleSignOut}
+				/>
+			</DropdownMenu>
+		);
+	}
 
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger className="cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring">
 				<Avatar image={session.user.image} name={session.user.name} />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-56 p-1.5">
-				<div className="px-2 py-2">
-					<p className="truncate font-medium text-sm leading-none">
-						{session.user.name}
-					</p>
-					<p className="mt-1 truncate text-muted-foreground text-xs leading-none">
-						{session.user.email}
-					</p>
-				</div>
-				<DropdownMenuSeparator />
-				<DropdownMenuItem
-					className="cursor-pointer gap-2 rounded-md"
-					onClick={() => navigate({ to: "/profile" })}
-				>
-					<User className="size-3.5 text-muted-foreground" />
-					Profile
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					className="cursor-pointer gap-2 rounded-md"
-					onClick={() => navigate({ to: "/library" })}
-				>
-					<BookMarked className="size-3.5 text-muted-foreground" />
-					Library
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					className="cursor-pointer gap-2 rounded-md"
-					onClick={() => navigate({ to: "/account" })}
-				>
-					<Settings className="size-3.5 text-muted-foreground" />
-					Account Settings
-				</DropdownMenuItem>
-				{isAdmin && (
-					<DropdownMenuItem
-						className="cursor-pointer gap-2 rounded-md"
-						onClick={() => navigate({ to: "/admin" })}
-					>
-						<Shield className="size-3.5 text-muted-foreground" />
-						Admin Panel
-					</DropdownMenuItem>
-				)}
-				<DropdownMenuSeparator />
-				<DropdownMenuItem
-					className="cursor-pointer gap-2 rounded-md"
-					variant="destructive"
-					onClick={handleSignOut}
-				>
-					<LogOut className="size-3.5" />
-					Sign Out
-				</DropdownMenuItem>
-			</DropdownMenuContent>
+			<DropdownContent
+				isAdmin={isAdmin}
+				session={session}
+				onSignOut={handleSignOut}
+			/>
 		</DropdownMenu>
 	);
 }

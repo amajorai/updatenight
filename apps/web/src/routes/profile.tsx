@@ -1,6 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { createServerFn } from "@tanstack/react-start";
+import { getDiceBearUrl } from "@/lib/avatar";
 
 import { authMiddleware } from "@/middleware/auth";
 
@@ -67,18 +68,13 @@ function ProfileAvatar({
 	name?: string | null;
 	image?: string | null;
 }) {
-	const initial = name?.[0]?.toUpperCase() ?? "?";
-	if (image) {
-		return (
-			<img
-				alt={name ?? "User"}
-				className="h-full w-full object-cover"
-				src={image}
-			/>
-		);
-	}
+	const src = image ?? getDiceBearUrl(name ?? "user");
 	return (
-		<span className="text-2xl font-semibold text-foreground">{initial}</span>
+		<img
+			alt={name ?? "User"}
+			className="h-full w-full object-cover"
+			src={src}
+		/>
 	);
 }
 

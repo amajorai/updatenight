@@ -14,6 +14,7 @@ const rawSourceSchema = new Schema(
 		rawText: { type: String },
 		rawPayload: { type: Schema.Types.Mixed },
 		processed: { type: Boolean, default: false },
+		sourceDate: { type: Date },
 	},
 	{ timestamps: true }
 );

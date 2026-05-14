@@ -5,6 +5,7 @@ interface DiscordMessage {
 	channel_id: string;
 	content: string;
 	id: string;
+	timestamp: string;
 }
 
 const urlRegex = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
@@ -24,6 +25,7 @@ export async function processDiscordMessage(
 	const { connectMongo, RawSource } = await import("@updatenight/db");
 	await connectMongo();
 
+	const sourceDate = new Date(message.timestamp);
 	for (const url of urls) {
 		await RawSource.findOneAndUpdate(
 			{ kind: "discord", url },
@@ -34,6 +36,7 @@ export async function processDiscordMessage(
 					url,
 					rawText: message.content,
 					processed: false,
+					sourceDate,
 				},
 			},
 			{ upsert: true }

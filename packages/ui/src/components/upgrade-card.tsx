@@ -1,4 +1,5 @@
 import { cn } from "../lib/utils";
+import { Button } from "./button";
 
 interface UpgradeCardProps {
 	className?: string;
@@ -31,13 +32,9 @@ export function UpgradeCard({
 			</p>
 			<div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
 				{onUpgrade && (
-					<button
-						className="rounded bg-[#F5C518] px-4 py-2 font-medium text-black text-xs transition-colors hover:bg-[#F5C518]/90"
-						onClick={onUpgrade}
-						type="button"
-					>
+					<Button onClick={onUpgrade} size="sm" type="button" variant="default">
 						Get Pro
-					</button>
+					</Button>
 				)}
 				{resetTime && (
 					<span className="text-foreground/40 text-xs">

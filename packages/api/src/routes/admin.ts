@@ -108,6 +108,30 @@ admin.delete("/entries/:id", async (c) => {
 	return c.json({ ok: true });
 });
 
+admin.delete("/entries/:id/hard", async (c) => {
+	const { Entry, Save, Sponsorship, News, AuditLog } = await import(
+		"@updatenight/db"
+	);
+	const user = c.get("user") as { id: string };
+	const id = c.req.param("id");
+	const entry = await Entry.findById(id);
+	if (!entry) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	await Promise.all([
+		Entry.findByIdAndDelete(id),
+		Save.deleteMany({ entryId: id }),
+		Sponsorship.deleteMany({ entryId: id }),
+		News.updateMany({ entries: id }, { $pull: { entries: id } }),
+	]);
+	await AuditLog.create({
+		actorId: user.id,
+		action: "entry.delete",
+		targetId: id,
+	});
+	return c.json({ ok: true });
+});
+
 admin.get("/news", async (c) => {
 	const { News } = await import("@updatenight/db");
 	const news = await News.find({}).sort({ createdAt: -1 }).limit(100).lean();
@@ -174,17 +198,20 @@ admin.post("/candidates/:id/approve", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 	const slug = candidate.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+	// biome-ignore lint/suspicious/noExplicitAny: rawData is untyped mixed
+	const raw = (candidate.rawData as any) ?? {};
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose create type
 	let entry: any = null;
 	try {
 		entry = await Entry.create({
+			...raw,
 			kind: candidate.kind,
 			name: candidate.name,
+			slug,
 			tagline: candidate.tagline,
 			homepageUrl: candidate.homepageUrl,
 			status: "draft",
-			source: { kind: "manual" },
-			slug,
+			source: { kind: raw.source?.kind ?? "manual" },
 		});
 	} catch (err: unknown) {
 		if ((err as { code?: number })?.code === 11_000) {
@@ -233,6 +260,109 @@ admin.get("/jobs/:id", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 	return c.json(job);
+});
+
+admin.get("/scrape/status", async (c) => {
+	const { Entry, News, Candidate, RawSource, ScrapeJob } = await import(
+		"@updatenight/db"
+	);
+
+	const [rawSourceStats, candidateStats, entryStats, newsStats, recentJobs] =
+		await Promise.all([
+			RawSource.aggregate([
+				{
+					$group: {
+						_id: { kind: "$kind", processed: "$processed" },
+						count: { $sum: 1 },
+					},
+				},
+			]),
+			Candidate.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+			Entry.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+			News.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+			ScrapeJob.find({}).sort({ createdAt: -1 }).limit(10).lean(),
+		]);
+
+	const byKind: Record<string, { processed: number; unprocessed: number }> = {};
+	for (const row of rawSourceStats) {
+		const kind = row._id.kind as string;
+		if (!byKind[kind]) {
+			byKind[kind] = { processed: 0, unprocessed: 0 };
+		}
+		if (row._id.processed) {
+			byKind[kind].processed += row.count;
+		} else {
+			byKind[kind].unprocessed += row.count;
+		}
+	}
+
+	return c.json({
+		rawSources: byKind,
+		candidates: Object.fromEntries(
+			candidateStats.map((r: { _id: string; count: number }) => [
+				r._id,
+				r.count,
+			])
+		),
+		entries: Object.fromEntries(
+			entryStats.map((r: { _id: string; count: number }) => [r._id, r.count])
+		),
+		news: Object.fromEntries(
+			newsStats.map((r: { _id: string; count: number }) => [r._id, r.count])
+		),
+		recentJobs,
+	});
+});
+
+admin.post("/scrape/github-test", async (c) => {
+	try {
+		const { discoverGitHubStars } = await import("@updatenight/scraper");
+		const { connectMongo, RawSource, ScrapeJob, Candidate } = await import(
+			"@updatenight/db"
+		);
+		await connectMongo();
+
+		const candidates = await discoverGitHubStars(1);
+		if (candidates.length === 0) {
+			return c.json({ error: "No GitHub stars found" }, 404);
+		}
+		const pick = candidates[0];
+
+		const job = await ScrapeJob.create({
+			status: "queued",
+			sourceKind: "github",
+			inputSize: 1,
+			extractedCount: 0,
+			errors: [],
+		});
+
+		await RawSource.findOneAndUpdate(
+			{ kind: "github", url: pick.url },
+			{
+				$setOnInsert: {
+					kind: "github",
+					ref: job._id.toString(),
+					url: pick.url,
+					rawText: pick.rawText,
+					processed: false,
+				},
+			},
+			{ upsert: true }
+		);
+
+		const { runJob } = await import("@updatenight/scraper");
+		await runJob(job._id.toString());
+
+		const updatedJob = await ScrapeJob.findById(job._id).lean();
+		const candidate = await Candidate.findOne({ jobId: job._id }).lean();
+
+		return c.json({ jobId: job._id, job: updatedJob, candidate });
+	} catch (err) {
+		return c.json(
+			{ error: err instanceof Error ? err.message : String(err) },
+			500
+		);
+	}
 });
 
 admin.get("/users", async (c) => {

@@ -1,6 +1,11 @@
 export type { ChatCitation } from "./chat.ts";
 export { chat, chatWithCatalog } from "./chat.ts";
 export { embed, embedBatch } from "./embed.ts";
-export { extractEntriesFromText, extractEntryFromUrl } from "./extract.ts";
+export type { CatalogDraft, ClassifiedDraft, NewsDraft } from "./extract.ts";
+export {
+	classifyAndExtractUrl,
+	extractEntriesFromText,
+	extractEntryFromUrl,
+} from "./extract.ts";
 export type { SemanticSearchOptions, SemanticSearchResult } from "./search.ts";
 export { semanticSearch } from "./search.ts";

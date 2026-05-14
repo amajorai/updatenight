@@ -21,6 +21,7 @@ const candidateSchema = new Schema(
 			default: "pending",
 		},
 		rejectionReason: { type: String },
+		sourceDate: { type: Date },
 	},
 	{ timestamps: true }
 );

@@ -1,4 +1,5 @@
 import { cn } from "../lib/utils";
+import { Badge } from "./badge";
 
 type PricingTier = "free" | "freemium" | "paid" | "open-source" | "unknown";
 
@@ -25,14 +26,8 @@ interface PricingBadgeProps {
 
 export function PricingBadge({ pricing, className }: PricingBadgeProps) {
 	return (
-		<span
-			className={cn(
-				"inline-flex items-center rounded px-2 py-0.5 font-medium text-xs",
-				styles[pricing],
-				className
-			)}
-		>
+		<Badge className={cn("rounded", styles[pricing], className)}>
 			{labels[pricing]}
-		</span>
+		</Badge>
 	);
 }

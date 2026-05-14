@@ -9,6 +9,7 @@ const inputVariants = cva(
 		variants: {
 			inputSize: {
 				default: "h-9 py-1 text-base file:h-7 file:text-sm",
+				lg: "h-11 py-1.5 text-base file:h-8 file:text-sm",
 				xl: "h-14 py-2 text-base file:h-10 file:text-base",
 			},
 		},

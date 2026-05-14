@@ -123,6 +123,10 @@ export async function capturePageImages(
 			const uploaded = await uploadToR2(buf, key, "image/jpeg");
 			if (uploaded) {
 				result.screenshot = uploaded;
+			} else {
+				// R2 not configured — store as data URL so the image isn't lost
+				const b64 = Buffer.from(buf).toString("base64");
+				result.screenshot = `data:image/jpeg;base64,${b64}`;
 			}
 		} finally {
 			await browser.close();

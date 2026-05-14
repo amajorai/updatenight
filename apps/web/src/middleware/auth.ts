@@ -13,6 +13,6 @@ export const authMiddleware = createMiddleware().server(
 		} catch {
 			// unauthenticated or auth server unavailable — treat as no session
 		}
-		return next({ context: { session } });
+		return next({ context: { session, headers: request.headers } });
 	},
 );

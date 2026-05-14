@@ -33,6 +33,7 @@ export async function ingestTelegramPosts(days = 7): Promise<number> {
 	let count = 0;
 	for (const post of posts) {
 		const urls = [...new Set(post.text.match(urlRegex) ?? [])];
+		const sourceDate = new Date(post.date);
 		for (const url of urls) {
 			const result = await RawSource.findOneAndUpdate(
 				{ kind: "telegram", url },
@@ -43,6 +44,7 @@ export async function ingestTelegramPosts(days = 7): Promise<number> {
 						url,
 						rawText: post.text,
 						processed: false,
+						sourceDate,
 					},
 				},
 				{ upsert: true, includeResultMetadata: true }

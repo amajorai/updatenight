@@ -12,6 +12,36 @@ export interface SkillOutput {
 	urlCount?: number;
 }
 
+export async function previewOneGithubStar(): Promise<{
+	sourceUrl: string;
+	name: string;
+	kind: string;
+	confidence: number;
+	tagline: string;
+	homepageUrl: string;
+	pricing: string;
+}> {
+	const { discoverGitHubStars } = await import("../adapters/github.ts");
+	const { extractEntryFromUrl } = await import("@updatenight/ai");
+
+	const stars = await discoverGitHubStars(1);
+	if (stars.length === 0) {
+		throw new Error("No GitHub stars found");
+	}
+	const pick = stars[0];
+
+	const { data: draft } = await extractEntryFromUrl(pick.url, pick.rawText);
+	return {
+		sourceUrl: pick.url,
+		name: draft.name,
+		kind: draft.kind,
+		confidence: draft.confidence ?? 0,
+		tagline: draft.tagline,
+		homepageUrl: draft.homepageUrl,
+		pricing: draft.pricing,
+	};
+}
+
 export async function runGithubStarsSkill(): Promise<SkillOutput> {
 	const { discoverGitHubStars } = await import("../adapters/github.ts");
 	const { enqueue } = await import("../runner.ts");
@@ -25,7 +55,7 @@ export async function runSingleUrlSkill(input: {
 	kind?: "tool" | "skill" | "mcp";
 }): Promise<SkillOutput> {
 	const { extractEntryFromUrl } = await import("@updatenight/ai");
-	const entry = await extractEntryFromUrl(input.url);
+	const { data: entry } = await extractEntryFromUrl(input.url);
 	if (input.kind) {
 		entry.kind = input.kind;
 	}

@@ -3,7 +3,6 @@ import {
 	HeadContent,
 	Outlet,
 	Scripts,
-	useRouterState,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { createMiddleware } from "@tanstack/react-start";
@@ -12,6 +11,7 @@ import { Toaster as SileoToaster } from "sileo";
 import { evlogErrorHandler } from "evlog/nitro/v3";
 import { ThemeProvider } from "next-themes";
 
+import BottomNav from "../components/bottom-nav";
 import Header from "../components/header";
 
 import appCss from "../index.css?url";
@@ -100,32 +100,19 @@ function Footer() {
 }
 
 function PageLayout() {
-	const { location } = useRouterState();
-	const isAdmin = location.pathname.startsWith("/admin");
-
-	if (isAdmin) {
-		return (
-			<div className="flex min-h-svh flex-col">
-				<Header />
-				<div className="flex flex-1 px-2 pb-2">
-					<Outlet />
-				</div>
-			</div>
-		);
-	}
-
 	return (
 		<div className="flex h-svh flex-col">
 			<Header />
-			<div className="flex flex-1 flex-col overflow-hidden px-2">
+			<div className="flex flex-1 flex-col overflow-hidden gap-2 px-2">
 				<div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-foreground/[0.06] bg-background dark:bg-foreground/[0.02]">
-					<main className="flex-1 overflow-y-auto">
+					<main className="flex-1 overflow-y-auto w-full">
 						<Outlet />
 					</main>
 				</div>
-				<div className="flex shrink-0 items-center py-5">
+				<div className="hidden sm:flex shrink-0 items-center py-3">
 					<Footer />
 				</div>
+				<BottomNav />
 			</div>
 		</div>
 	);
@@ -145,7 +132,7 @@ function RootDocument() {
 				>
 					<PageLayout />
 					<Toaster />
-					<SileoToaster position="top-center" />
+					<SileoToaster position="top-center" theme="system" />
 					<TanStackRouterDevtools position="bottom-left" />
 				</ThemeProvider>
 				<Scripts />

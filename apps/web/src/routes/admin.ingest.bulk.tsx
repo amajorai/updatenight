@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { Button } from "@updatenight/ui/components/button";
+import { Textarea } from "@updatenight/ui/components/textarea";
 import { useEffect, useState } from "react";
 
 const submitBulkIngest = createServerFn({ method: "POST" })
@@ -170,8 +172,8 @@ function BulkIngest() {
 			)}
 
 			<form className="space-y-4" onSubmit={handleSubmit}>
-				<textarea
-					className="w-full resize-y rounded-md bg-foreground/5 px-4 py-3 text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:ring-1 focus:ring-[#F5C518]/60"
+				<Textarea
+					className="resize-y"
 					onChange={(e) => setText(e.target.value)}
 					placeholder="Paste text with URLs here..."
 					rows={12}
@@ -196,15 +198,14 @@ function BulkIngest() {
 					</div>
 				)}
 
-				<button
-					className="rounded bg-[#F5C518] px-5 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90 disabled:opacity-50"
+				<Button
 					disabled={running || urls.length === 0}
 					type="submit"
 				>
 					{running
 						? "Submitting…"
 						: `Run agent${urls.length > 0 ? ` (${urls.length} URLs)` : ""}`}
-				</button>
+				</Button>
 			</form>
 		</div>
 	);

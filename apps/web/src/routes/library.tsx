@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { createServerFn } from "@tanstack/react-start";
 
 import { authMiddleware } from "@/middleware/auth";
+import { buttonVariants } from "@updatenight/ui/components/button";
 
 type SavedEntry = {
 	_id: string;
@@ -85,7 +86,7 @@ function LibraryPage() {
 					library.
 				</p>
 				<Link
-					className="inline-flex items-center rounded bg-[#F5C518] px-5 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90"
+					className={buttonVariants({ variant: "default" })}
 					to="/login"
 				>
 					Sign in

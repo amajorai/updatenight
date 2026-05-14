@@ -1,8 +1,24 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { sileo } from "sileo";
 
-import { authClient } from "@/lib/auth-client";
+import { getDiceBearUrl } from "@/lib/avatar";
+import { env } from "@updatenight/env/web";
+import { Button, buttonVariants } from "@updatenight/ui/components/button";
+import {
+	Card,
+	CardContent,
+	CardHeader,
+	CardTitle,
+} from "@updatenight/ui/components/card";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@updatenight/ui/components/dropdown-menu";
+import { Input } from "@updatenight/ui/components/input";
 
 import { authMiddleware } from "@/middleware/auth";
 
@@ -16,6 +32,7 @@ const fetchAccountData = createServerFn({ method: "GET" })
 					email: string;
 					name?: string;
 					username?: string;
+					image?: string | null;
 					tier: string;
 				},
 			};
@@ -25,8 +42,9 @@ const fetchAccountData = createServerFn({ method: "GET" })
 				email: session.user.email,
 				name: session.user.name,
 				username: (session.user as { username?: string }).username ?? "",
+				image: (session.user as { image?: string | null }).image ?? null,
 				tier: "free",
-			} as { email: string; name?: string; username?: string; tier: string },
+			} as { email: string; name?: string; username?: string; image?: string | null; tier: string },
 		};
 	});
 
@@ -35,11 +53,10 @@ const updateProfile = createServerFn({ method: "POST" })
 	.inputValidator((data: { name: string; username: string }) => data)
 	.handler(async ({ data, context }) => {
 		if (!context.session) throw new Error("Unauthorized");
-		const { connectMongo, User } = await import("@updatenight/db");
-		await connectMongo();
-		await User.findByIdAndUpdate(context.session.user.id, {
-			name: data.name,
-			username: data.username,
+		const { auth } = await import("@updatenight/auth");
+		await auth.api.updateUser({
+			body: { name: data.name, username: data.username },
+			headers: context.headers,
 		});
 		return { ok: true };
 	});
@@ -54,22 +71,87 @@ export const Route = createFileRoute("/account")({
 
 function AccountPage() {
 	const { user } = Route.useLoaderData();
-	const navigate = useNavigate();
+	const router = useRouter();
 	const [editing, setEditing] = useState(false);
 	const [nameValue, setNameValue] = useState(user?.name ?? "");
 	const [usernameValue, setUsernameValue] = useState(user?.username ?? "");
 	const [saving, setSaving] = useState(false);
+	const [avatarUploading, setAvatarUploading] = useState(false);
+	const [localImage, setLocalImage] = useState<string | null | undefined>(user?.image);
+	const fileInputRef = useRef<HTMLInputElement>(null);
+
+	async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+		const file = e.target.files?.[0];
+		if (!file) return;
+		setAvatarUploading(true);
+		try {
+			const formData = new FormData();
+			formData.append("avatar", file);
+			const res = await fetch(`${env.VITE_SERVER_URL}/api/profile/avatar`, {
+				method: "POST",
+				credentials: "include",
+				body: formData,
+			});
+			if (!res.ok) {
+				let msg = "Upload failed";
+				try {
+					const body = await res.json() as { error?: string };
+					msg = body.error ?? msg;
+				} catch {}
+				sileo.error({ title: "Upload failed", description: msg });
+				return;
+			}
+			const data = await res.json() as { image?: string };
+			setLocalImage(data.image ?? null);
+			sileo.success({ title: "Avatar updated" });
+			await router.invalidate();
+		} catch (err) {
+			sileo.error({
+				title: "Upload failed",
+				description: err instanceof Error ? err.message : "Network error",
+			});
+		} finally {
+			setAvatarUploading(false);
+			if (fileInputRef.current) fileInputRef.current.value = "";
+		}
+	}
+
+	async function handleAvatarRemove() {
+		setAvatarUploading(true);
+		try {
+			const res = await fetch(`${env.VITE_SERVER_URL}/api/profile/avatar`, {
+				method: "DELETE",
+				credentials: "include",
+			});
+			if (!res.ok) {
+				let msg = "Remove failed";
+				try {
+					const body = await res.json() as { error?: string };
+					msg = body.error ?? msg;
+				} catch {}
+				sileo.error({ title: "Remove failed", description: msg });
+				return;
+			}
+			setLocalImage(null);
+			sileo.success({ title: "Avatar removed" });
+			await router.invalidate();
+		} catch (err) {
+			sileo.error({
+				title: "Remove failed",
+				description: err instanceof Error ? err.message : "Network error",
+			});
+		} finally {
+			setAvatarUploading(false);
+		}
+	}
 
 	if (!user) {
 		return (
 			<div className="container mx-auto max-w-2xl px-4 py-16 text-center">
-				<p className="mb-4 text-sm text-foreground/60">
+				<p className="mb-4 text-sm text-muted-foreground">
 					Sign in to manage your account.
 				</p>
-				<Link
-					className="inline-flex rounded bg-[#F5C518] px-5 py-2.5 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90"
-					to="/login"
-				>
+				<Link className={buttonVariants()} to="/login">
 					Sign in
 				</Link>
 			</div>
@@ -77,146 +159,165 @@ function AccountPage() {
 	}
 
 	return (
-		<div className="container mx-auto max-w-2xl px-4 py-8">
-			<h1 className="mb-8 font-medium text-2xl text-foreground">Account</h1>
+		<div className="container mx-auto max-w-2xl space-y-4 px-4 py-8">
+			<h1 className="mb-6 font-semibold text-2xl text-foreground">Account</h1>
 
-			<section className="mb-4 rounded-md bg-foreground/5 p-5">
-				<h2 className="mb-3 font-medium text-foreground/40 text-xs uppercase tracking-wider">
-					Profile
-				</h2>
-				{editing ? (
-					<form
-						onSubmit={async (e) => {
-							e.preventDefault();
-							setSaving(true);
-							try {
-								await updateProfile({
-									data: { name: nameValue, username: usernameValue },
-								});
-								setEditing(false);
-							} finally {
-								setSaving(false);
-							}
-						}}
-					>
-						<div className="space-y-3">
-							<div>
-								<label className="mb-1 block text-foreground/50 text-xs" htmlFor="account-name">
-									Name
-								</label>
-								<input
-									className="w-full rounded bg-foreground/8 px-3 py-1.5 text-sm text-foreground border border-foreground/15 focus:outline-none focus:border-[#F5C518]/50"
-									id="account-name"
-									onChange={(e) => setNameValue(e.target.value)}
-									type="text"
-									value={nameValue}
-								/>
-							</div>
-							<div>
-								<label className="mb-1 block text-foreground/50 text-xs" htmlFor="account-username">
-									Username
-								</label>
-								<div className="relative">
-									<span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-foreground/40 text-sm">
-										@
-									</span>
-									<input
-										className="w-full rounded bg-foreground/8 py-1.5 pr-3 pl-7 text-sm text-foreground border border-foreground/15 focus:outline-none focus:border-[#F5C518]/50"
-										id="account-username"
-										onChange={(e) =>
-											setUsernameValue(e.target.value.toLowerCase())
-										}
-										type="text"
-										value={usernameValue}
+			{/* Profile + Avatar merged */}
+			<Card size="sm">
+				<CardHeader>
+					<CardTitle>Profile</CardTitle>
+				</CardHeader>
+				<CardContent>
+					<div className="flex items-start gap-4">
+						{/* Avatar with dropdown */}
+						<DropdownMenu>
+							<DropdownMenuTrigger
+								className="shrink-0 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								disabled={avatarUploading}
+							>
+								<div className="relative h-14 w-14 overflow-hidden rounded-full">
+									<img
+										alt={user.name ?? "Avatar"}
+										className="h-full w-full object-cover"
+										src={localImage ?? getDiceBearUrl(user.name ?? user.email)}
 									/>
+									{avatarUploading && (
+										<div className="absolute inset-0 flex items-center justify-center bg-black/40">
+											<span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+										</div>
+									)}
 								</div>
-							</div>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="start">
+								<DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+									Change avatar
+								</DropdownMenuItem>
+								{localImage && (
+									<DropdownMenuItem
+										className="text-destructive focus:text-destructive"
+										onClick={handleAvatarRemove}
+									>
+										Remove avatar
+									</DropdownMenuItem>
+								)}
+							</DropdownMenuContent>
+						</DropdownMenu>
+
+						{/* Profile fields */}
+						<div className="flex-1">
+							{editing ? (
+								<form
+									onSubmit={async (e) => {
+										e.preventDefault();
+										setSaving(true);
+										try {
+											await updateProfile({
+												data: { name: nameValue, username: usernameValue },
+											});
+											setEditing(false);
+										} finally {
+											setSaving(false);
+										}
+									}}
+								>
+									<div className="space-y-3">
+										<Input
+											id="account-name"
+											inputSize="xl"
+											onChange={(e) => setNameValue(e.target.value)}
+											placeholder="Name"
+											type="text"
+											value={nameValue}
+										/>
+										<div className="relative">
+											<span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted-foreground text-sm">
+												@
+											</span>
+											<Input
+												className="pl-8"
+												id="account-username"
+												inputSize="xl"
+												onChange={(e) =>
+													setUsernameValue(e.target.value.toLowerCase())
+												}
+												placeholder="username"
+												type="text"
+												value={usernameValue}
+											/>
+										</div>
+									</div>
+									<div className="mt-4 flex gap-2">
+										<Button disabled={saving} size="sm" type="submit">
+											Save
+										</Button>
+										<Button
+											size="sm"
+											type="button"
+											variant="ghost"
+											onClick={() => setEditing(false)}
+										>
+											Cancel
+										</Button>
+									</div>
+								</form>
+							) : (
+								<div className="flex items-start justify-between">
+									<div className="space-y-0.5">
+										<p className="text-sm font-medium text-foreground">
+											{user.name ?? "No name set"}
+										</p>
+										{user.username && (
+											<p className="text-muted-foreground text-xs">
+												@{user.username}
+											</p>
+										)}
+										<p className="text-muted-foreground text-xs">{user.email}</p>
+									</div>
+									<Button
+										size="sm"
+										variant="outline"
+										onClick={() => setEditing(true)}
+									>
+										Edit
+									</Button>
+								</div>
+							)}
 						</div>
-						<div className="mt-3 flex gap-2">
-							<button
-								className="rounded bg-[#F5C518] px-3 py-1 font-medium text-black text-xs"
-								disabled={saving}
-								type="submit"
-							>
-								Save
-							</button>
-							<button
-								className="rounded bg-foreground/8 px-3 py-1 text-foreground/60 text-xs"
-								onClick={() => setEditing(false)}
-								type="button"
-							>
-								Cancel
-							</button>
-						</div>
-					</form>
-				) : (
+					</div>
+
+					<input
+						accept="image/jpeg,image/png,image/webp,image/gif"
+						className="hidden"
+						onChange={handleAvatarChange}
+						ref={fileInputRef}
+						type="file"
+					/>
+				</CardContent>
+			</Card>
+
+			{/* Plan */}
+			<Card size="sm">
+				<CardHeader>
+					<CardTitle>Plan</CardTitle>
+				</CardHeader>
+				<CardContent>
 					<div className="flex items-center justify-between">
 						<div>
-							<div className="text-sm text-foreground">
-								{user.name ?? "No name set"}
-							</div>
-							{user.username && (
-								<div className="text-foreground/50 text-xs">@{user.username}</div>
+							<p className="text-sm text-foreground capitalize">{user.tier}</p>
+							{user.tier === "free" && (
+								<p className="mt-0.5 text-muted-foreground text-xs">
+									3 searches/day · 5 library saves
+								</p>
 							)}
-							<div className="text-foreground/40 text-xs">{user.email}</div>
 						</div>
-						<button
-							className="rounded bg-foreground/8 px-3 py-1.5 text-foreground/60 text-xs hover:text-foreground"
-							onClick={() => setEditing(true)}
-							type="button"
-						>
-							Edit
-						</button>
-					</div>
-				)}
-			</section>
-
-			<section className="mb-4 rounded-md bg-foreground/5 p-5">
-				<h2 className="mb-3 font-medium text-foreground/40 text-xs uppercase tracking-wider">
-					Plan
-				</h2>
-				<div className="flex items-center justify-between">
-					<div>
-						<span className="text-sm text-foreground capitalize">
-							{user.tier}
-						</span>
 						{user.tier === "free" && (
-							<p className="mt-0.5 text-foreground/40 text-xs">
-								3 searches/day, 5 library saves
-							</p>
+							<Link className={buttonVariants({ size: "sm" })} to="/pricing">
+								Upgrade
+							</Link>
 						)}
 					</div>
-					{user.tier === "free" && (
-						<Link
-							className="rounded bg-[#F5C518] px-3 py-1.5 font-medium text-black text-xs transition-colors hover:bg-[#F5C518]/90"
-							to="/pricing"
-						>
-							Upgrade
-						</Link>
-					)}
-				</div>
-			</section>
-
-			<section className="rounded-md bg-foreground/5 p-5">
-				<h2 className="mb-3 font-medium text-foreground/40 text-xs uppercase tracking-wider">
-					Actions
-				</h2>
-				<div className="space-y-2">
-					<button
-						className="block w-full py-1 text-left text-sm text-foreground/60 transition-colors hover:text-foreground"
-						onClick={() => {
-							authClient.signOut({
-								fetchOptions: {
-									onSuccess: () => navigate({ to: "/" }),
-								},
-							});
-						}}
-						type="button"
-					>
-						Sign out
-					</button>
-				</div>
-			</section>
+				</CardContent>
+			</Card>
 		</div>
 	);
 }

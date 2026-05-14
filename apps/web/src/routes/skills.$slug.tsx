@@ -3,6 +3,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
 import { authMiddleware } from "@/middleware/auth";
+import { buttonVariants } from "@updatenight/ui/components/button";
+import { SaveButton } from "@updatenight/ui/components/save-button";
+import { cn } from "@updatenight/ui/lib/utils";
 
 const fetchEntry = createServerFn({ method: "GET" })
 	.inputValidator(
@@ -40,6 +43,7 @@ const fetchEntry = createServerFn({ method: "GET" })
 			discountValue: entry.discountValue,
 			screenshots: entry.screenshots,
 			ogImage: entry.ogImage,
+			body: entry.body ?? null,
 			sponsored: entry.sponsored,
 			featured: entry.featured,
 			publishedAt: entry.publishedAt?.toISOString(),
@@ -200,26 +204,19 @@ function EntryDetailPage() {
 				</div>
 				<div className="mt-4 flex flex-wrap gap-3">
 					<a
-						className="inline-flex items-center gap-1.5 rounded bg-[#F5C518] px-4 py-2 font-medium text-black text-sm transition-colors hover:bg-[#F5C518]/90"
+						className={cn(buttonVariants({ variant: "default", size: "sm" }), "rounded")}
 						href={appendRef(entry.homepageUrl)}
 						rel="noopener noreferrer"
 						target="_blank"
 					>
 						Visit site
 					</a>
-					<button
-						aria-label={saved ? "Remove from library" : "Save to library"}
-						className={`inline-flex items-center gap-1.5 rounded px-4 py-2 font-medium text-sm transition-colors ${
-							saved
-								? "bg-[#F5C518]/15 text-[#F5C518] hover:bg-[#F5C518]/25"
-								: "bg-foreground/8 text-foreground/60 hover:bg-foreground/15 hover:text-foreground"
-						} ${saving ? "cursor-wait opacity-50" : ""}`}
-						disabled={saving}
-						onClick={handleToggleSave}
-						type="button"
-					>
-						{saved ? "Saved" : "Save"}
-					</button>
+					<SaveButton
+						className="rounded"
+						loading={saving}
+						onToggle={handleToggleSave}
+						saved={saved}
+					/>
 					{entry.repoUrl && (
 						<a
 							className="inline-flex items-center gap-1.5 rounded bg-foreground/8 px-4 py-2 text-sm text-foreground/60 transition-colors hover:bg-foreground/15 hover:text-foreground"
@@ -243,6 +240,29 @@ function EntryDetailPage() {
 				</div>
 			</div>
 
+			{(entry.ogImage || (entry.screenshots && entry.screenshots.length > 0)) && (
+				<div className="mb-8 space-y-3">
+					{entry.ogImage && (
+						<div className="overflow-hidden rounded-lg">
+							<img
+								alt={entry.name}
+								className="w-full object-cover"
+								src={entry.ogImage}
+							/>
+						</div>
+					)}
+					{entry.screenshots && entry.screenshots.length > 0 && (
+						<div className="overflow-hidden rounded-lg">
+							<img
+								alt={`${entry.name} screenshot`}
+								className="w-full object-cover"
+								src={entry.screenshots[0]}
+							/>
+						</div>
+					)}
+				</div>
+			)}
+
 			{entry.installSnippet && (
 				<div className="mb-6">
 					<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
@@ -262,6 +282,66 @@ function EntryDetailPage() {
 					<p className="whitespace-pre-wrap text-sm text-foreground/70 leading-relaxed">
 						{entry.description}
 					</p>
+				</div>
+			)}
+
+			{entry.body && (
+				<div className="mb-6 space-y-5">
+					{entry.body.overview && (
+						<div>
+							<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+								Overview
+							</h2>
+							<p className="text-sm text-foreground/70 leading-relaxed">
+								{entry.body.overview}
+							</p>
+						</div>
+					)}
+					{entry.body.useCases && (
+						<div>
+							<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+								Use Cases
+							</h2>
+							<p className="text-sm text-foreground/70 leading-relaxed">
+								{entry.body.useCases}
+							</p>
+						</div>
+					)}
+					{entry.body.keyFeatures && entry.body.keyFeatures.length > 0 && (
+						<div>
+							<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+								Key Features
+							</h2>
+							<ul className="space-y-1">
+								{entry.body.keyFeatures.map((f: string) => (
+									<li className="flex gap-2 text-sm text-foreground/70" key={f}>
+										<span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5C518]" />
+										{f}
+									</li>
+								))}
+							</ul>
+						</div>
+					)}
+					{entry.body.limitations && (
+						<div>
+							<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+								Limitations
+							</h2>
+							<p className="text-sm text-foreground/70 leading-relaxed">
+								{entry.body.limitations}
+							</p>
+						</div>
+					)}
+					{entry.body.gettingStarted && (
+						<div>
+							<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+								Getting Started
+							</h2>
+							<p className="text-sm text-foreground/70 leading-relaxed">
+								{entry.body.gettingStarted}
+							</p>
+						</div>
+					)}
 				</div>
 			)}
 

@@ -7,7 +7,7 @@ import { client, Subscription } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { organization, username } from "better-auth/plugins";
+import { admin, organization, username } from "better-auth/plugins";
 
 import { polarClient } from "./lib/payments";
 
@@ -63,6 +63,10 @@ export function createAuth() {
 			},
 		},
 		plugins: [
+			admin({
+				adminRoles: ["admin"],
+				defaultRole: "user",
+			}),
 			username(),
 			organization({
 				teams: {
@@ -70,6 +74,10 @@ export function createAuth() {
 				},
 				// Only users on the team tier (or lifetime) can create orgs
 				allowUserToCreateOrganization: async (user) => {
+					const role = (user as { role?: string }).role;
+					if (role === "admin" || role === "editor") {
+						return true;
+					}
 					const sub = await Subscription.findOne({ userId: user.id }).lean();
 					return sub?.tier === "team" || sub?.tier === "lifetime";
 				},

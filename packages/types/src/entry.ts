@@ -9,10 +9,19 @@ export type PricingTier =
 
 export type EntryStatus = "draft" | "published" | "archived";
 
+export interface EntryBody {
+	gettingStarted: string;
+	keyFeatures: string[];
+	limitations: string;
+	overview: string;
+	useCases: string;
+}
+
 export type EntrySourceKind = "github" | "discord" | "text-paste" | "manual";
 
 export interface Entry {
 	_id: string;
+	body?: EntryBody;
 	categories: string[];
 	createdAt: Date;
 	description: string;

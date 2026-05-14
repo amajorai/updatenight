@@ -1,7 +1,5 @@
 import { auth } from "@updatenight/auth";
-import { env } from "@updatenight/env/server";
 import { Hono } from "hono";
-import { cors } from "hono/cors";
 import { sessionMiddleware } from "./middleware/auth.ts";
 import { admin } from "./routes/admin.ts";
 import { billing } from "./routes/billing.ts";
@@ -18,7 +16,6 @@ import { waitlist } from "./routes/waitlist.ts";
 
 const app = new Hono();
 
-app.use("*", cors({ origin: env.CORS_ORIGIN, credentials: true }));
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {
 		await next();

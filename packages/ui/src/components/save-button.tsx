@@ -1,4 +1,5 @@
 import { cn } from "../lib/utils";
+import { Button } from "./button";
 
 interface SaveButtonProps {
 	className?: string;
@@ -14,21 +15,23 @@ export function SaveButton({
 	className,
 }: SaveButtonProps) {
 	return (
-		<button
+		<Button
 			aria-label={saved ? "Remove from library" : "Save to library"}
 			className={cn(
-				"inline-flex items-center gap-1.5 rounded px-3 py-1.5 font-medium text-xs transition-colors",
+				"rounded",
 				saved
 					? "bg-[#F5C518]/15 text-[#F5C518] hover:bg-[#F5C518]/25"
 					: "bg-foreground/8 text-foreground/60 hover:bg-foreground/15 hover:text-foreground",
-				loading && "cursor-wait opacity-50",
+				loading && "cursor-wait",
 				className
 			)}
 			disabled={loading}
 			onClick={onToggle}
+			size="xs"
 			type="button"
+			variant="ghost"
 		>
 			<span>{saved ? "Saved" : "Save"}</span>
-		</button>
+		</Button>
 	);
 }

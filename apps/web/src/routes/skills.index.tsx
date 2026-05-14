@@ -1,62 +1,68 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { EntryCard } from "@updatenight/ui/components/entry-card";
-import { Grid } from "@updatenight/ui/components/grid";
+import { DiscoveryView } from "@/components/discovery";
+import type { DiscoveryData, DiscoveryEntry } from "@/components/discovery";
 import { PageHeader } from "@/components/page-header";
 
-const fetchEntries = createServerFn({ method: "GET" })
-	.inputValidator(
-		(data: {
-			kind: "tool" | "skill" | "mcp";
-			category?: string;
-			page?: number;
-		}) => data,
-	)
-	.handler(async ({ data }) => {
+const fetchSkillsDiscovery = createServerFn({ method: "GET" }).handler(
+	async () => {
 		const { connectMongo, Entry } = await import("@updatenight/db");
 		await connectMongo();
-		const filter: Record<string, unknown> = {
-			kind: data.kind,
-			status: "published",
-		};
-		if (data.category) {
-			filter.categories = data.category;
-		}
-		const limit = 24;
-		const page = data.page ?? 1;
-		const skip = (page - 1) * limit;
-		const [leanItems, total] = await Promise.all([
-			Entry.find(filter)
+
+		const [rawAll, rawFeatured] = await Promise.all([
+			Entry.find({ kind: "skill", status: "published" })
 				.sort({ publishedAt: -1 })
-				.skip(skip)
-				.limit(limit)
+				.limit(200)
 				.lean(),
-			Entry.countDocuments(filter),
+			Entry.find({ kind: "skill", status: "published", featured: true })
+				.sort({ publishedAt: -1 })
+				.limit(8)
+				.lean(),
 		]);
+
 		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const rawItems = leanItems as any[];
-		const items = rawItems.map((e) => ({
+		const mapItem = (e: any): DiscoveryEntry => ({
 			_id: e._id.toString(),
-			kind: e.kind as "tool" | "skill" | "mcp",
+			kind: "skill",
 			slug: e.slug,
 			name: e.name,
 			tagline: e.tagline,
-			pricing: e.pricing as
-				| "free"
-				| "freemium"
-				| "paid"
-				| "open-source"
-				| "unknown",
+			pricing: e.pricing,
 			categories: e.categories,
 			ogImage: e.ogImage,
 			sponsored: e.sponsored,
 			featured: e.featured,
-		}));
-		return { items, total, page, limit, pages: Math.ceil(total / limit) };
-	});
+		});
+
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		const allItems = (rawAll as any[]).map(mapItem);
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		const featuredItems = (rawFeatured as any[]).map(mapItem);
+
+		const catMap = new Map<string, DiscoveryEntry[]>();
+		for (const item of allItems) {
+			for (const cat of item.categories) {
+				if (!catMap.has(cat)) catMap.set(cat, []);
+				const arr = catMap.get(cat)!;
+				if (arr.length < 12) arr.push(item);
+			}
+		}
+
+		const categories = [...catMap.entries()]
+			.sort((a, b) => b[1].length - a[1].length)
+			.slice(0, 8)
+			.map(([name, items]) => ({ name, items }));
+
+		return {
+			newItems: allItems.slice(0, 16),
+			featuredItems,
+			categories,
+		} satisfies DiscoveryData;
+	},
+);
 
 export const Route = createFileRoute("/skills/")({
-	loader: () => fetchEntries({ data: { kind: "skill" } }),
+	loader: () => fetchSkillsDiscovery(),
 	head: () => ({
 		meta: [
 			{ title: "Agent Skills — Update Night" },
@@ -70,26 +76,19 @@ export const Route = createFileRoute("/skills/")({
 });
 
 function SkillsPage() {
-	const { items } = Route.useLoaderData();
+	const data = Route.useLoaderData();
 
 	return (
 		<div className="container mx-auto max-w-6xl px-4 py-8">
 			<PageHeader
-				className="mb-6"
+				className="mb-8"
 				subtitle="Reusable AI agent skills and prompt packages."
 				title="Agent Skills"
 			/>
-			{items.length === 0 ? (
-				<div className="py-16 text-center text-sm text-foreground/40">
-					No skills yet. Check back soon.
-				</div>
-			) : (
-				<Grid cols={3}>
-					{items.map((entry) => (
-						<EntryCard entry={entry} key={entry._id} />
-					))}
-				</Grid>
-			)}
+			<DiscoveryView
+				data={data}
+				emptyMessage="No skills yet. Check back soon."
+			/>
 		</div>
 	);
 }

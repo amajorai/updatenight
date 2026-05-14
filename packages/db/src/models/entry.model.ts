@@ -29,6 +29,13 @@ const entrySchema = new Schema(
 		discountValue: { type: String },
 		screenshots: { type: [String], default: [] },
 		ogImage: { type: String },
+		body: {
+			overview: { type: String },
+			useCases: { type: String },
+			keyFeatures: { type: [String], default: [] },
+			limitations: { type: String },
+			gettingStarted: { type: String },
+		},
 		sponsored: { type: Boolean, default: false },
 		sponsoredUntil: { type: Date },
 		featured: { type: Boolean, default: false },
