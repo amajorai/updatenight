@@ -12,6 +12,8 @@
   },
   "iconLibrary": "tabler",
   "rtl": false,
+  "menuColor": "default-translucent",
+  "menuAccent": "subtle",
   "aliases": {
     "components": "@updatenight/ui/components",
     "utils": "@updatenight/ui/lib/utils",
@@ -19,7 +21,7 @@
     "lib": "@updatenight/ui/lib",
     "hooks": "@updatenight/ui/hooks"
   },
-  "menuColor": "default-translucent",
-  "menuAccent": "subtle",
-  "registries": {}
+  "registries": {
+    "@diceui": "https://diceui.com/r/{name}.json"
+  }
 }

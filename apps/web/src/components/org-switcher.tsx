@@ -16,7 +16,8 @@ import {
 } from "@updatenight/ui/components/dropdown-menu";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
-import { Check, ChevronDown, Plus } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Check, ChevronDown, Plus, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
@@ -140,6 +141,7 @@ export default function OrgSwitcher() {
 	const { data: activeOrg } = authClient.useActiveOrganization();
 	const [orgs, setOrgs] = useState<Organization[]>([]);
 	const [createOpen, setCreateOpen] = useState(false);
+	const navigate = useNavigate();
 
 	const loadOrgs = () => {
 		if (!session) return;
@@ -208,6 +210,20 @@ export default function OrgSwitcher() {
 										)}
 									</DropdownMenuItem>
 								))}
+							</DropdownMenuGroup>
+						</>
+					)}
+					{activeOrg && (
+						<>
+							<DropdownMenuSeparator />
+							<DropdownMenuGroup>
+								<DropdownMenuItem
+									className="cursor-pointer gap-2 rounded-lg"
+									onClick={() => navigate({ to: "/org/$slug", params: { slug: activeOrg.slug } })}
+								>
+									<Settings className="h-3.5 w-3.5 text-muted-foreground" />
+									Organization Settings
+								</DropdownMenuItem>
 							</DropdownMenuGroup>
 						</>
 					)}

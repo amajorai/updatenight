@@ -11,7 +11,7 @@ const entrySchema = new Schema(
 		},
 		slug: { type: String, required: true },
 		name: { type: String, required: true },
-		tagline: { type: String, required: true },
+		tagline: { type: String, default: "" },
 		description: { type: String, default: "" },
 		homepageUrl: { type: String, required: true },
 		repoUrl: { type: String },
@@ -52,6 +52,7 @@ const entrySchema = new Schema(
 			ref: { type: String },
 		},
 		publishedAt: { type: Date },
+		aiProcessed: { type: Boolean, default: false },
 	},
 	{ timestamps: true }
 );

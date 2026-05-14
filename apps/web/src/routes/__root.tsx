@@ -6,7 +6,10 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { createMiddleware } from "@tanstack/react-start";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/query-client";
 import { Toaster } from "@updatenight/ui/components/sonner";
+import { TooltipProvider } from "@updatenight/ui/components/tooltip";
 import { Toaster as SileoToaster } from "sileo";
 import { evlogErrorHandler } from "evlog/nitro/v3";
 import { ThemeProvider } from "next-themes";
@@ -125,16 +128,20 @@ function RootDocument() {
 				<HeadContent />
 			</head>
 			<body className="bg-muted text-foreground antialiased dark:bg-background">
-				<ThemeProvider
-					attribute="class"
-					defaultTheme="dark"
-					disableTransitionOnChange
-				>
-					<PageLayout />
-					<Toaster />
-					<SileoToaster position="top-center" theme="system" />
-					<TanStackRouterDevtools position="bottom-left" />
-				</ThemeProvider>
+				<QueryClientProvider client={queryClient}>
+					<ThemeProvider
+						attribute="class"
+						defaultTheme="dark"
+						disableTransitionOnChange
+					>
+						<TooltipProvider>
+							<PageLayout />
+							<Toaster />
+							<SileoToaster position="top-center" theme="system" />
+							<TanStackRouterDevtools position="bottom-left" />
+						</TooltipProvider>
+					</ThemeProvider>
+				</QueryClientProvider>
 				<Scripts />
 			</body>
 		</html>

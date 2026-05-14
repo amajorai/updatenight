@@ -1,6 +1,6 @@
 import { searchByVector } from "@updatenight/db";
 import type { EntryKind } from "@updatenight/types";
-import { embed } from "./embed.ts";
+import { embedWithCache } from "./embed.ts";
 
 export interface SemanticSearchResult {
 	entryId: string;
@@ -17,6 +17,6 @@ export async function semanticSearch(
 	query: string,
 	opts: SemanticSearchOptions = {}
 ): Promise<SemanticSearchResult[]> {
-	const vec = await embed(query);
+	const vec = await embedWithCache(query);
 	return searchByVector({ vec, kind: opts.kind, limit: opts.limit ?? 24 });
 }

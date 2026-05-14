@@ -1,6 +1,11 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "@updatenight/ui/lib/utils";
-import type * as React from "react";
+import {
+	cloneElement,
+	type HTMLAttributes,
+	type ReactElement,
+	type ReactNode,
+} from "react";
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
 	return <PopoverPrimitive.Root data-slot="popover" {...props} />;
@@ -77,8 +82,23 @@ function PopoverDescription({
 	);
 }
 
+function PopoverAnchor({
+	render,
+	children,
+	...props
+}: {
+	render?: ReactElement;
+	children?: ReactNode;
+} & HTMLAttributes<HTMLElement>) {
+	if (render) {
+		return cloneElement(render, props as Record<string, unknown>, children);
+	}
+	return <span {...props}>{children}</span>;
+}
+
 export {
 	Popover,
+	PopoverAnchor,
 	PopoverContent,
 	PopoverDescription,
 	PopoverHeader,

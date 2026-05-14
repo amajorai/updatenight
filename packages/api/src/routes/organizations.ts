@@ -1,9 +1,17 @@
+import {
+	DeleteObjectCommand,
+	PutObjectCommand,
+	S3Client,
+} from "@aws-sdk/client-s3";
 import { zValidator } from "@hono/zod-validator";
 import { client } from "@updatenight/db";
 import { Hono } from "hono";
 import { z } from "zod";
 import { requireUserMiddleware } from "../middleware/auth.ts";
 import type { AppEnv } from "../types.ts";
+
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
 const organizations = new Hono<AppEnv>();
 
@@ -166,6 +174,161 @@ organizations.get("/:orgId/library/check", async (c) => {
 		saved: true,
 		saveId: (save._id as { toString(): string }).toString(),
 	});
+});
+
+// POST /organizations/:orgId/logo — upload org logo
+organizations.post("/:orgId/logo", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { orgId } = c.req.param();
+
+	const member = await assertOrgMember(user.id, orgId);
+	if (!member || (member.role !== "owner" && member.role !== "admin")) {
+		return c.json({ error: "Forbidden" }, 403);
+	}
+
+	const { env } = await import("@updatenight/env/server");
+
+	if (
+		!(
+			env.R2_ACCOUNT_ID &&
+			env.R2_ACCESS_KEY_ID &&
+			env.R2_SECRET_ACCESS_KEY &&
+			env.R2_BUCKET &&
+			env.R2_PUBLIC_URL
+		)
+	) {
+		return c.json({ error: "Storage not configured" }, 503);
+	}
+
+	const formData = await c.req.formData();
+	const file = formData.get("logo");
+
+	if (!(file instanceof File)) {
+		return c.json({ error: "No file provided" }, 400);
+	}
+	if (!ALLOWED_TYPES.includes(file.type)) {
+		return c.json(
+			{ error: "Invalid file type. Use JPEG, PNG, WebP, or GIF" },
+			400
+		);
+	}
+	if (file.size > MAX_SIZE) {
+		return c.json({ error: "File too large. Max 5MB" }, 400);
+	}
+
+	const existingOrg = await client
+		.db()
+		.collection("organization")
+		.findOne({ id: orgId });
+
+	const ext = file.type.split("/")[1].replace("jpeg", "jpg");
+	const key = `org-logos/${orgId}/${crypto.randomUUID()}.${ext}`;
+
+	const s3 = new S3Client({
+		region: "auto",
+		endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+		credentials: {
+			accessKeyId: env.R2_ACCESS_KEY_ID,
+			secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+		},
+	});
+
+	const bytes = await file.arrayBuffer();
+	try {
+		await s3.send(
+			new PutObjectCommand({
+				Bucket: env.R2_BUCKET,
+				Key: key,
+				Body: new Uint8Array(bytes),
+				ContentType: file.type,
+			})
+		);
+	} catch (err) {
+		const msg = err instanceof Error ? err.message : "Storage error";
+		return c.json({ error: msg }, 502);
+	}
+
+	// Delete old R2 logo if it was stored in R2
+	if (
+		existingOrg &&
+		(existingOrg as { logo?: string }).logo?.startsWith(env.R2_PUBLIC_URL)
+	) {
+		const oldUrl = (existingOrg as { logo?: string }).logo as string;
+		const oldKey = oldUrl.replace(`${env.R2_PUBLIC_URL}/`, "");
+		try {
+			await s3.send(
+				new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: oldKey })
+			);
+		} catch {
+			// non-fatal
+		}
+	}
+
+	const imageUrl = `${env.R2_PUBLIC_URL}/${key}`;
+
+	const { auth } = await import("@updatenight/auth");
+	await auth.api.updateOrganization({
+		body: { organizationId: orgId, data: { logo: imageUrl } },
+		headers: c.req.raw.headers,
+	});
+
+	return c.json({ logo: imageUrl });
+});
+
+// DELETE /organizations/:orgId/logo — remove org logo
+organizations.delete("/:orgId/logo", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { orgId } = c.req.param();
+
+	const member = await assertOrgMember(user.id, orgId);
+	if (!member || (member.role !== "owner" && member.role !== "admin")) {
+		return c.json({ error: "Forbidden" }, 403);
+	}
+
+	const { env } = await import("@updatenight/env/server");
+
+	const existingOrg = await client
+		.db()
+		.collection("organization")
+		.findOne({ id: orgId });
+
+	const currentLogo = (existingOrg as { logo?: string } | null)?.logo;
+
+	// Only delete from R2 if the logo is hosted there
+	if (
+		currentLogo &&
+		env.R2_PUBLIC_URL &&
+		currentLogo.startsWith(env.R2_PUBLIC_URL) &&
+		env.R2_ACCOUNT_ID &&
+		env.R2_ACCESS_KEY_ID &&
+		env.R2_SECRET_ACCESS_KEY &&
+		env.R2_BUCKET
+	) {
+		const key = currentLogo.replace(`${env.R2_PUBLIC_URL}/`, "");
+		const s3 = new S3Client({
+			region: "auto",
+			endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+			credentials: {
+				accessKeyId: env.R2_ACCESS_KEY_ID,
+				secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+			},
+		});
+		try {
+			await s3.send(
+				new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: key })
+			);
+		} catch {
+			// non-fatal
+		}
+	}
+
+	const { auth } = await import("@updatenight/auth");
+	await auth.api.updateOrganization({
+		body: { organizationId: orgId, data: { logo: null } },
+		headers: c.req.raw.headers,
+	});
+
+	return c.json({ ok: true });
 });
 
 export { organizations };

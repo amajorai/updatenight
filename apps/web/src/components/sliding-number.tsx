@@ -10,14 +10,14 @@ import useMeasure from "react-use-measure";
 
 const TRANSITION = {
 	type: "spring" as const,
-	stiffness: 280,
-	damping: 18,
-	mass: 0.3,
+	stiffness: 120,
+	damping: 20,
+	mass: 0.8,
 };
 
 function Digit({ value, place }: { value: number; place: number }) {
 	const valueRoundedToPlace = Math.floor(value / place) % 10;
-	const initial = motionValue(valueRoundedToPlace);
+	const initial = motionValue(0);
 	const animatedValue = useSpring(initial, TRANSITION);
 
 	useEffect(() => {

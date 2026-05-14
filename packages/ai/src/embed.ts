@@ -24,3 +24,24 @@ export async function embedBatch(texts: string[]): Promise<number[][]> {
 	});
 	return embeddings;
 }
+
+export async function embedWithCache(text: string): Promise<number[]> {
+	const model = env.EMBEDDING_MODEL;
+	const normalized = text.toLowerCase().trim().replace(/\s+/g, " ");
+	const cacheKey = `${normalized}:${model}`;
+
+	const { getCachedQueryEmbedding, setCachedQueryEmbedding } = await import(
+		"@updatenight/db"
+	);
+
+	const cached = await getCachedQueryEmbedding(cacheKey).catch(() => null);
+	if (cached) {
+		return cached;
+	}
+
+	const vec = await embed(text);
+	await setCachedQueryEmbedding(cacheKey, normalized, vec, model).catch(() => {
+		// cache write failure is non-fatal
+	});
+	return vec;
+}

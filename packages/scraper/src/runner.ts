@@ -1,6 +1,8 @@
 import type { ScrapeSourceKind } from "@updatenight/types";
 
 const BATCH_SIZE = 3;
+const WWW_RE = /^www\./;
+const HOMEPAGE_RE = /^Homepage:\s*(.+)$/m;
 
 export async function enqueue(
 	sourceKind: ScrapeSourceKind,
@@ -54,20 +56,91 @@ export async function claimAndRun(
 	return jobId;
 }
 
+function hostnameFromUrl(url: string): string {
+	try {
+		return new URL(url).hostname.replace(WWW_RE, "");
+	} catch {
+		return url;
+	}
+}
+
+function slugify(text: string): string {
+	return text
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
+}
+
+function urlHash(url: string): string {
+	let h = 5381;
+	for (let i = 0; i < url.length; i++) {
+		h = (h * 33 + url.charCodeAt(i)) % 2_147_483_647;
+	}
+	return h.toString(36).slice(0, 6);
+}
+
+function buildEntryFields(source: {
+	url: string;
+	kind: string;
+	rawText?: string;
+}): {
+	name: string;
+	tagline: string;
+	homepageUrl: string;
+	repoUrl?: string;
+	kind: "tool" | "skill" | "mcp";
+} {
+	const { url, rawText = "" } = source;
+
+	if (source.kind === "github" && rawText) {
+		const firstLine = rawText.split("\n")[0] ?? "";
+		const colonIdx = firstLine.indexOf(": ");
+		const fullName = colonIdx >= 0 ? firstLine.slice(0, colonIdx) : firstLine;
+		const description =
+			colonIdx >= 0 ? firstLine.slice(colonIdx + 2).trim() : "";
+		const projectName = fullName.includes("/")
+			? (fullName.split("/")[1] ?? fullName)
+			: fullName;
+		const homepageMatch = HOMEPAGE_RE.exec(rawText);
+		const homepage = homepageMatch?.[1]?.trim();
+
+		return {
+			name: projectName || hostnameFromUrl(url),
+			tagline: description,
+			homepageUrl: homepage || url,
+			repoUrl: url,
+			kind: "tool",
+		};
+	}
+
+	return {
+		name: hostnameFromUrl(url),
+		tagline: "",
+		homepageUrl: url,
+		kind: "tool",
+	};
+}
+
 async function processSource(
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose document
 	source: any,
-	jobId: string
+	_jobId: string
 ): Promise<{ extracted: number; error?: string }> {
 	if (!source.url) {
 		return { extracted: 0 };
 	}
 
-	const { Entry, Candidate, News } = await import("@updatenight/db");
-	const { classifyAndExtractUrl } = await import("@updatenight/ai");
+	const { Entry } = await import("@updatenight/db");
 
-	// Skip URLs already promoted to Entry
-	const existing = await Entry.findOne({ homepageUrl: source.url }).lean();
+	const fields = buildEntryFields(source);
+
+	const existing = await Entry.findOne({
+		$or: [
+			{ homepageUrl: fields.homepageUrl },
+			...(fields.repoUrl ? [{ repoUrl: fields.repoUrl }] : []),
+		],
+	}).lean();
+
 	if (existing) {
 		source.processed = true;
 		await source.save();
@@ -75,54 +148,38 @@ async function processSource(
 	}
 
 	try {
-		const result = await classifyAndExtractUrl(
-			source.url,
-			source.kind,
-			source.rawText ?? undefined
-		);
+		const baseSlug =
+			slugify(fields.name) ||
+			slugify(hostnameFromUrl(fields.homepageUrl)) ||
+			"entry";
 
-		if (result.contentType === "news") {
-			const { data } = result;
-			await News.findOneAndUpdate(
-				{ sourceUrl: data.sourceUrl ?? source.url },
-				{
-					$setOnInsert: {
-						title: data.title,
-						summary: data.summary,
-						sourceUrl: data.sourceUrl ?? source.url,
-						sourceName: data.sourceName,
-						postedAt: source.sourceDate ?? new Date(),
-						ingestedAt: new Date(),
-						topics: data.topics ?? [],
-						status: "draft",
-						source: { kind: source.kind, ref: source.ref },
-						_aiUsage: result.usage ?? null,
-					},
-				},
-				{ upsert: true }
-			);
-		} else {
-			const { data: draft } = result;
-			await Candidate.findOneAndUpdate(
-				{
-					homepageUrl: draft.homepageUrl,
-					status: { $in: ["pending", "approved"] },
-				},
-				{
-					$setOnInsert: {
-						jobId,
-						name: draft.name,
-						tagline: draft.tagline,
-						homepageUrl: draft.homepageUrl,
-						kind: draft.kind,
-						confidence: draft.confidence ?? 0.5,
-						rawData: { ...draft, _aiUsage: result.usage ?? null },
-						status: "pending",
-						sourceDate: source.sourceDate,
-					},
-				},
-				{ upsert: true, includeResultMetadata: true }
-			);
+		const entryData = {
+			kind: fields.kind,
+			name: fields.name,
+			tagline: fields.tagline,
+			description: "",
+			homepageUrl: fields.homepageUrl,
+			repoUrl: fields.repoUrl,
+			categories: [],
+			tags: [],
+			pricing: "unknown" as const,
+			status: "published" as const,
+			aiProcessed: false,
+			source: { kind: source.kind, ref: source.ref },
+			publishedAt: new Date(),
+		};
+
+		try {
+			await Entry.create({ ...entryData, slug: baseSlug });
+		} catch (err: unknown) {
+			if ((err as { code?: number })?.code === 11_000) {
+				await Entry.create({
+					...entryData,
+					slug: `${baseSlug}-${urlHash(fields.homepageUrl)}`,
+				});
+			} else {
+				throw err;
+			}
 		}
 
 		source.processed = true;

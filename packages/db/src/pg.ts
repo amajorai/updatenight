@@ -18,8 +18,8 @@ export async function bootstrapPg(): Promise<void> {
       CREATE TABLE IF NOT EXISTS entry_embeddings (
         entry_id TEXT PRIMARY KEY,
         kind TEXT NOT NULL,
-        description_vec vector(1536),
-        install_vec vector(1536),
+        description_vec vector(768),
+        install_vec vector(768),
         model TEXT,
         updated_at TIMESTAMPTZ DEFAULT NOW()
       )
@@ -28,6 +28,17 @@ export async function bootstrapPg(): Promise<void> {
       CREATE INDEX IF NOT EXISTS entry_embeddings_description_vec_idx
         ON entry_embeddings USING ivfflat (description_vec vector_cosine_ops)
         WITH (lists = 100)
+    `);
+		await client.query(`
+      CREATE TABLE IF NOT EXISTS query_embedding_cache (
+        cache_key TEXT PRIMARY KEY,
+        query TEXT NOT NULL,
+        embedding vector(768),
+        model TEXT NOT NULL,
+        hit_count INT DEFAULT 0,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        last_used_at TIMESTAMPTZ DEFAULT NOW()
+      )
     `);
 	} finally {
 		client.release();
@@ -58,6 +69,37 @@ export async function upsertEmbedding(params: {
 			installVec ? JSON.stringify(installVec) : null,
 			model,
 		]
+	);
+}
+
+export async function getCachedQueryEmbedding(
+	cacheKey: string
+): Promise<number[] | null> {
+	const result = await connectPg().query(
+		`UPDATE query_embedding_cache
+     SET hit_count = hit_count + 1, last_used_at = NOW()
+     WHERE cache_key = $1
+     RETURNING embedding`,
+		[cacheKey]
+	);
+	if (result.rows.length === 0) {
+		return null;
+	}
+	const raw = result.rows[0].embedding as string;
+	return JSON.parse(raw) as number[];
+}
+
+export async function setCachedQueryEmbedding(
+	cacheKey: string,
+	query: string,
+	vec: number[],
+	model: string
+): Promise<void> {
+	await connectPg().query(
+		`INSERT INTO query_embedding_cache (cache_key, query, embedding, model)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (cache_key) DO NOTHING`,
+		[cacheKey, query, JSON.stringify(vec), model]
 	);
 }
 

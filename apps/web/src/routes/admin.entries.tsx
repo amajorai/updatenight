@@ -1,29 +1,30 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
-import { Badge } from "@updatenight/ui/components/badge";
+import type { ColumnDef } from "@tanstack/react-table";
+import { ArchiveIcon, BotIcon, CheckCircleIcon, EditIcon, TrashIcon } from "lucide-react";
+import * as React from "react";
+import { DataGrid } from "@/components/data-grid/data-grid";
+import { getDataGridSelectColumn } from "@/components/data-grid/data-grid-select-column";
+import { DataGridFilterMenu } from "@/components/data-grid/data-grid-filter-menu";
+import { DataGridSortMenu } from "@/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@/components/data-grid/data-grid-view-menu";
+import { useDataGrid } from "@/hooks/use-data-grid";
 import { Button } from "@updatenight/ui/components/button";
-import { ToggleGroup, ToggleGroupItem } from "@updatenight/ui/components/toggle-group";
-import {
-	Card,
-	CardAction,
-	CardContent,
-	CardFooter,
-	CardHeader,
-	CardTitle,
-	CardDescription,
-} from "@updatenight/ui/components/card";
 import {
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
 } from "@updatenight/ui/components/dialog";
+import {
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+} from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
-import { useState } from "react";
-
-const PAGE_SIZE = 20;
+import { toast } from "sonner";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -67,6 +68,7 @@ interface EntryRow {
 	pricing: string;
 	featured: boolean;
 	status: string;
+	aiProcessed: boolean;
 	ogImage?: string;
 	screenshots?: string[];
 	body?: {
@@ -126,7 +128,7 @@ const fetchAdminEntries = createServerFn({ method: "GET" })
 			const filter = data.status ? { status: data.status } : {};
 			const rawEntries = await Entry.find(filter)
 				.sort({ createdAt: -1 })
-				.limit(200)
+				.limit(500)
 				.lean();
 			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 			return (rawEntries as any[]).map((e) => ({
@@ -144,6 +146,7 @@ const fetchAdminEntries = createServerFn({ method: "GET" })
 				tags: e.tags ?? [],
 				pricing: e.pricing ?? "unknown",
 				featured: e.featured ?? false,
+				aiProcessed: e.aiProcessed ?? false,
 				ogImage: e.ogImage,
 				screenshots: (e.screenshots ?? []) as string[],
 				body: e.body ?? null,
@@ -194,8 +197,7 @@ const createEntry = createServerFn({ method: "POST" })
 			});
 			return { ok: true, id: entry._id.toString() };
 		} catch (err) {
-			const message =
-				err instanceof Error ? err.message : "Unknown error creating entry";
+			const message = err instanceof Error ? err.message : "Unknown error creating entry";
 			return { ok: false, error: message };
 		}
 	});
@@ -245,12 +247,10 @@ const updateEntry = createServerFn({ method: "POST" })
 					gettingStarted: rest.bodyGettingStarted?.trim() || undefined,
 				};
 			}
-
 			await Entry.findByIdAndUpdate(id, { $set: patch });
 			return { ok: true };
 		} catch (err) {
-			const message =
-				err instanceof Error ? err.message : "Unknown error updating entry";
+			const message = err instanceof Error ? err.message : "Unknown error updating entry";
 			return { ok: false, error: message };
 		}
 	});
@@ -264,8 +264,7 @@ const archiveEntry = createServerFn({ method: "POST" })
 			await Entry.findByIdAndUpdate(data.id, { $set: { status: "archived" } });
 			return { ok: true };
 		} catch (err) {
-			const message =
-				err instanceof Error ? err.message : "Unknown error archiving entry";
+			const message = err instanceof Error ? err.message : "Unknown error archiving entry";
 			return { ok: false, error: message };
 		}
 	});
@@ -281,8 +280,7 @@ const publishEntry = createServerFn({ method: "POST" })
 			});
 			return { ok: true };
 		} catch (err) {
-			const message =
-				err instanceof Error ? err.message : "Unknown error publishing entry";
+			const message = err instanceof Error ? err.message : "Unknown error publishing entry";
 			return { ok: false, error: message };
 		}
 	});
@@ -339,8 +337,7 @@ const hardDeleteEntry = createServerFn({ method: "POST" })
 			]);
 			return { ok: true };
 		} catch (err) {
-			const message =
-				err instanceof Error ? err.message : "Unknown error deleting entry";
+			const message = err instanceof Error ? err.message : "Unknown error deleting entry";
 			return { ok: false, error: message };
 		}
 	});
@@ -369,12 +366,34 @@ const bulkHardDeleteEntries = createServerFn({ method: "POST" })
 		}
 	});
 
+const processEntryFn = createServerFn({ method: "POST" })
+	.inputValidator((data: { id: string }) => data)
+	.handler(async ({ data }) => {
+		try {
+			const { processEntryById } = await import("@updatenight/ai");
+			return processEntryById(data.id);
+		} catch (err) {
+			return { ok: false, error: err instanceof Error ? err.message : "Process failed" };
+		}
+	});
+
+const bulkProcessEntriesFn = createServerFn({ method: "POST" })
+	.inputValidator((data: { ids: string[] }) => data)
+	.handler(async ({ data }) => {
+		try {
+			const { processEntryById } = await import("@updatenight/ai");
+			await Promise.allSettled(data.ids.map((id) => processEntryById(id)));
+			return { ok: true };
+		} catch (err) {
+			return { ok: false, error: err instanceof Error ? err.message : "Bulk process failed" };
+		}
+	});
+
 // ---------------------------------------------------------------------------
 // Route
 // ---------------------------------------------------------------------------
 
 export const Route = createFileRoute("/admin/entries")({
-	loader: () => fetchAdminEntries({ data: {} }),
 	component: AdminEntries,
 });
 
@@ -399,8 +418,8 @@ function EntryForm({
 	error,
 	saving,
 }: EntryFormProps) {
-	const [form, setForm] = useState<EntryInput>(initial);
-	const [autoSlug, setAutoSlug] = useState(!initial.slug);
+	const [form, setForm] = React.useState<EntryInput>(initial);
+	const [autoSlug, setAutoSlug] = React.useState(!initial.slug);
 
 	function set<K extends keyof EntryInput>(key: K, value: EntryInput[K]) {
 		setForm((prev) => ({ ...prev, [key]: value }));
@@ -572,84 +591,204 @@ function EntryForm({
 }
 
 // ---------------------------------------------------------------------------
+// Columns
+// ---------------------------------------------------------------------------
+
+const ENTRY_COLUMNS: ColumnDef<EntryRow>[] = [
+	getDataGridSelectColumn<EntryRow>(),
+	{
+		accessorKey: "name",
+		header: "Name",
+		size: 200,
+		meta: { cell: { variant: "short-text" } },
+	},
+	{
+		accessorKey: "kind",
+		header: "Kind",
+		size: 90,
+		meta: {
+			cell: {
+				variant: "select",
+				options: [
+					{ value: "tool", label: "Tool" },
+					{ value: "skill", label: "Skill" },
+					{ value: "mcp", label: "MCP" },
+				],
+			},
+		},
+	},
+	{
+		accessorKey: "status",
+		header: "Status",
+		size: 110,
+		meta: {
+			cell: {
+				variant: "select",
+				options: [
+					{ value: "draft", label: "Draft" },
+					{ value: "published", label: "Published" },
+					{ value: "archived", label: "Archived" },
+				],
+			},
+		},
+	},
+	{
+		accessorKey: "pricing",
+		header: "Pricing",
+		size: 120,
+		meta: {
+			cell: {
+				variant: "select",
+				options: [
+					{ value: "free", label: "Free" },
+					{ value: "freemium", label: "Freemium" },
+					{ value: "paid", label: "Paid" },
+					{ value: "open-source", label: "Open-source" },
+					{ value: "unknown", label: "Unknown" },
+				],
+			},
+		},
+	},
+	{
+		accessorKey: "featured",
+		header: "Featured",
+		size: 90,
+		meta: { cell: { variant: "checkbox" } },
+	},
+	{
+		accessorKey: "aiProcessed",
+		header: "AI",
+		size: 70,
+		cell: ({ getValue }) => {
+			const v = getValue() as boolean;
+			return (
+				<span className={`px-2 text-xs font-medium ${v ? "text-emerald-500" : "text-amber-500"}`}>
+					{v ? "✓" : "–"}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "tagline",
+		header: "Tagline",
+		size: 280,
+		meta: { cell: { variant: "short-text" } },
+	},
+	{
+		accessorKey: "slug",
+		header: "Slug",
+		size: 160,
+		cell: ({ getValue }) => (
+			<span className="px-2 font-mono text-xs text-muted-foreground">{getValue() as string}</span>
+		),
+	},
+	{
+		accessorKey: "createdAt",
+		header: "Created",
+		size: 110,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-xs text-muted-foreground">
+				{new Date(getValue() as string).toLocaleDateString()}
+			</span>
+		),
+	},
+];
+
+// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
+function entryToFormValues(entry: EntryRow): EntryInput {
+	return {
+		kind: entry.kind as EntryInput["kind"],
+		name: entry.name,
+		slug: entry.slug,
+		tagline: entry.tagline,
+		description: entry.description,
+		homepageUrl: entry.homepageUrl,
+		repoUrl: entry.repoUrl,
+		docsUrl: entry.docsUrl,
+		installSnippet: entry.installSnippet,
+		categories: entry.categories.join(", "),
+		tags: entry.tags.join(", "),
+		pricing: entry.pricing as EntryInput["pricing"],
+		featured: entry.featured,
+		status: entry.status as EntryInput["status"],
+		bodyOverview: entry.body?.overview ?? "",
+		bodyUseCases: entry.body?.useCases ?? "",
+		bodyKeyFeatures: (entry.body?.keyFeatures ?? []).join("\n"),
+		bodyLimitations: entry.body?.limitations ?? "",
+		bodyGettingStarted: entry.body?.gettingStarted ?? "",
+	};
+}
+
+const ENTRIES_QUERY_KEY = ["admin", "entries"] as const;
+
 function AdminEntries() {
-	const entries = Route.useLoaderData();
-	const router = useRouter();
+	const queryClient = useQueryClient();
+	const { data = [] } = useQuery({
+		queryKey: ENTRIES_QUERY_KEY,
+		queryFn: () => fetchAdminEntries({ data: {} }),
+	});
 
-	const [filter, setFilter] = useState<string>("all");
-	const [page, setPage] = useState(1);
-	const [selected, setSelected] = useState<Set<string>>(new Set());
-	const [createOpen, setCreateOpen] = useState(false);
-	const [editEntry, setEditEntry] = useState<EntryRow | null>(null);
-	const [saving, setSaving] = useState(false);
-	const [formError, setFormError] = useState<string | null>(null);
-	const [archivingId, setArchivingId] = useState<string | null>(null);
-	const [publishingId, setPublishingId] = useState<string | null>(null);
-	const [deletingId, setDeletingId] = useState<string | null>(null);
-	const [bulkBusy, setBulkBusy] = useState(false);
+	const [createOpen, setCreateOpen] = React.useState(false);
+	const [editEntry, setEditEntry] = React.useState<EntryRow | null>(null);
+	const [saving, setSaving] = React.useState(false);
+	const [formError, setFormError] = React.useState<string | null>(null);
+	const [bulkBusy, setBulkBusy] = React.useState(false);
 
-	const filtered = filter === "all" ? entries : entries.filter((e) => e.status === filter);
-	const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-	const safePage = Math.min(page, totalPages);
-	const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-
-	const pageIds = paginated.map((e) => e._id);
-	const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
-	const someSelected = selected.size > 0;
-
-	function changeFilter(f: string) {
-		setFilter(f);
-		setPage(1);
-		setSelected(new Set());
+	function invalidate() {
+		queryClient.invalidateQueries({ queryKey: ENTRIES_QUERY_KEY });
 	}
 
-	function toggleAll() {
-		if (allPageSelected) {
-			setSelected((prev) => {
-				const next = new Set(prev);
-				for (const id of pageIds) next.delete(id);
-				return next;
-			});
-		} else {
-			setSelected((prev) => new Set([...prev, ...pageIds]));
-		}
+	function patchCache(updater: (prev: EntryRow[]) => EntryRow[]) {
+		queryClient.setQueryData<EntryRow[]>(ENTRIES_QUERY_KEY, (prev) =>
+			updater(prev ?? []),
+		);
 	}
 
-	function toggleOne(id: string) {
-		setSelected((prev) => {
-			const next = new Set(prev);
-			if (next.has(id)) next.delete(id);
-			else next.add(id);
-			return next;
-		});
-	}
+	const grid = useDataGrid<EntryRow>({
+		data,
+		columns: ENTRY_COLUMNS,
+		rowHeight: "short",
+		enableSearch: true,
+		getRowId: (row) => row._id,
+		onDataChange: async (newData) => {
+			const orig = queryClient.getQueryData<EntryRow[]>(ENTRIES_QUERY_KEY) ?? [];
+			const tasks: Promise<unknown>[] = [];
+			for (const row of newData) {
+				const origRow = orig.find((r) => r._id === row._id);
+				if (!origRow) continue;
+				const patch: Record<string, unknown> = {};
+				if (row.name !== origRow.name) patch.name = row.name;
+				if (row.tagline !== origRow.tagline) patch.tagline = row.tagline;
+				if (row.status !== origRow.status) patch.status = row.status;
+				if (row.kind !== origRow.kind) patch.kind = row.kind;
+				if (row.pricing !== origRow.pricing) patch.pricing = row.pricing;
+				if (row.featured !== origRow.featured) patch.featured = row.featured;
+				if (Object.keys(patch).length > 0) {
+					tasks.push(updateEntry({ data: { id: row._id, ...patch } as { id: string } & Partial<EntryInput> }));
+				}
+			}
+			// Optimistic: update cache immediately so grid stays in sync
+			queryClient.setQueryData(ENTRIES_QUERY_KEY, newData);
+			if (tasks.length > 0) {
+				await Promise.all(tasks);
+				invalidate();
+				toast.success("Saved");
+			}
+		},
+		onRowsDelete: async (rows) => {
+			const ids = rows.map((r) => r._id);
+			patchCache((prev) => prev.filter((r) => !ids.includes(r._id)));
+			await bulkHardDeleteEntries({ data: { ids } });
+			invalidate();
+			toast.success(`Deleted ${ids.length} entr${ids.length === 1 ? "y" : "ies"}`);
+		},
+	});
 
-	function entryToFormValues(entry: EntryRow): EntryInput {
-		return {
-			kind: entry.kind as EntryInput["kind"],
-			name: entry.name,
-			slug: entry.slug,
-			tagline: entry.tagline,
-			description: entry.description,
-			homepageUrl: entry.homepageUrl,
-			repoUrl: entry.repoUrl,
-			docsUrl: entry.docsUrl,
-			installSnippet: entry.installSnippet,
-			categories: entry.categories.join(", "),
-			tags: entry.tags.join(", "),
-			pricing: entry.pricing as EntryInput["pricing"],
-			featured: entry.featured,
-			status: entry.status as EntryInput["status"],
-			bodyOverview: entry.body?.overview ?? "",
-			bodyUseCases: entry.body?.useCases ?? "",
-			bodyKeyFeatures: (entry.body?.keyFeatures ?? []).join("\n"),
-			bodyLimitations: entry.body?.limitations ?? "",
-			bodyGettingStarted: entry.body?.gettingStarted ?? "",
-		};
-	}
+	const selectedRows = grid.table.getSelectedRowModel().rows;
+	const selectedIds = selectedRows.map((r) => r.original._id);
 
 	async function handleCreate(values: EntryInput) {
 		setSaving(true);
@@ -661,7 +800,7 @@ function AdminEntries() {
 				return;
 			}
 			setCreateOpen(false);
-			await router.invalidate();
+			invalidate();
 		} finally {
 			setSaving(false);
 		}
@@ -677,99 +816,158 @@ function AdminEntries() {
 				return;
 			}
 			setEditEntry(null);
-			await router.invalidate();
+			invalidate();
 		} finally {
 			setSaving(false);
 		}
 	}
 
-	async function handleArchive(id: string) {
-		setArchivingId(id);
-		try {
-			await archiveEntry({ data: { id } });
-			await router.invalidate();
-		} finally {
-			setArchivingId(null);
-		}
-	}
-
 	async function handlePublish(id: string) {
-		setPublishingId(id);
-		try {
-			await publishEntry({ data: { id } });
-			await router.invalidate();
-		} finally {
-			setPublishingId(null);
-		}
+		patchCache((prev) => prev.map((r) => r._id === id ? { ...r, status: "published" } : r));
+		await publishEntry({ data: { id } });
+		invalidate();
+		toast.success("Published");
 	}
 
-	async function handleHardDelete(id: string, name: string) {
-		if (
-			!window.confirm(
-				`Permanently delete "${name}"?\n\nThis will also remove all library saves and sponsorships for this entry. This cannot be undone.`,
-			)
-		) {
-			return;
-		}
-		setDeletingId(id);
-		try {
-			await hardDeleteEntry({ data: { id } });
-			await router.invalidate();
-		} finally {
-			setDeletingId(null);
-		}
+	async function handleArchive(id: string) {
+		patchCache((prev) => prev.map((r) => r._id === id ? { ...r, status: "archived" } : r));
+		await archiveEntry({ data: { id } });
+		invalidate();
+		toast.success("Archived");
 	}
 
-	async function handleBulkAction(action: "publish" | "archive" | "hardDelete") {
-		if (action === "hardDelete") {
-			if (
-				!window.confirm(
-					`Permanently delete ${selected.size} entr${selected.size === 1 ? "y" : "ies"}?\n\nAll library saves and sponsorships for these entries will also be removed. This cannot be undone.`,
-				)
-			) {
-				return;
-			}
+	async function handleProcess(id: string) {
+		await processEntryFn({ data: { id } });
+		patchCache((prev) => prev.map((r) => r._id === id ? { ...r, aiProcessed: true } : r));
+		invalidate();
+		toast.success("Processed");
+	}
+
+	async function handleBulkAction(action: "publish" | "archive" | "process" | "delete") {
+		if (!selectedIds.length) return;
+		if (action === "delete") {
+			if (!window.confirm(`Permanently delete ${selectedIds.length} entr${selectedIds.length === 1 ? "y" : "ies"}?`)) return;
 		}
-		const ids = [...selected];
 		setBulkBusy(true);
 		try {
 			if (action === "publish") {
-				await bulkPublishEntries({ data: { ids } });
+				patchCache((prev) => prev.map((r) => selectedIds.includes(r._id) ? { ...r, status: "published" } : r));
+				await bulkPublishEntries({ data: { ids: selectedIds } });
+				toast.success(`Published ${selectedIds.length}`);
 			} else if (action === "archive") {
-				await bulkArchiveEntries({ data: { ids } });
+				patchCache((prev) => prev.map((r) => selectedIds.includes(r._id) ? { ...r, status: "archived" } : r));
+				await bulkArchiveEntries({ data: { ids: selectedIds } });
+				toast.success(`Archived ${selectedIds.length}`);
+			} else if (action === "process") {
+				await bulkProcessEntriesFn({ data: { ids: selectedIds } });
+				patchCache((prev) => prev.map((r) => selectedIds.includes(r._id) ? { ...r, aiProcessed: true } : r));
+				toast.success(`Processed ${selectedIds.length}`);
 			} else {
-				await bulkHardDeleteEntries({ data: { ids } });
+				patchCache((prev) => prev.filter((r) => !selectedIds.includes(r._id)));
+				await bulkHardDeleteEntries({ data: { ids: selectedIds } });
+				toast.success(`Deleted ${selectedIds.length}`);
 			}
-			setSelected(new Set());
-			await router.invalidate();
+			grid.table.resetRowSelection();
+			invalidate();
 		} finally {
 			setBulkBusy(false);
 		}
 	}
 
+	const contextMenuExtraItems = React.useCallback(
+		(rowIndex: number | null) => {
+			if (rowIndex === null) return null;
+			const row = data[rowIndex];
+			if (!row) return null;
+			return (
+				<>
+					<DropdownMenuItem onSelect={() => { setFormError(null); setEditEntry(row); }}>
+						<EditIcon className="mr-2 size-3.5" />
+						Edit full form
+					</DropdownMenuItem>
+					<DropdownMenuItem
+						disabled={row.status === "published"}
+						onSelect={() => handlePublish(row._id)}
+					>
+						<CheckCircleIcon className="mr-2 size-3.5" />
+						Publish
+					</DropdownMenuItem>
+					<DropdownMenuItem
+						disabled={row.status === "archived"}
+						onSelect={() => handleArchive(row._id)}
+					>
+						<ArchiveIcon className="mr-2 size-3.5" />
+						Archive
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => handleProcess(row._id)}>
+						<BotIcon className="mr-2 size-3.5" />
+						Process AI
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+					<DropdownMenuItem
+						variant="destructive"
+						onSelect={async () => {
+							if (!window.confirm(`Permanently delete "${row.name}"?`)) return;
+							patchCache((prev) => prev.filter((r) => r._id !== row._id));
+							await hardDeleteEntry({ data: { id: row._id } });
+							invalidate();
+							toast.success("Deleted");
+						}}
+					>
+						<TrashIcon className="mr-2 size-3.5" />
+						Delete
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+				</>
+			);
+		},
+		[data],
+	);
+
 	return (
-		<div className={`max-w-3xl${someSelected ? " pb-20" : ""}`}>
+		<div className="flex flex-col gap-4 p-4">
 			{/* Header */}
-			<div className="mb-6 flex items-center justify-between">
+			<div className="flex items-center justify-between">
 				<h1 className="font-medium text-foreground text-xl">Entries</h1>
-				<div className="flex items-center gap-2">
-					<ToggleGroup
-						onValueChange={(values) => changeFilter(values[0] ?? "all")}
-						value={[filter]}
-					>
-						{["all", "draft", "published", "archived"].map((s) => (
-							<ToggleGroupItem key={s} value={s} size="sm">{s}</ToggleGroupItem>
-						))}
-					</ToggleGroup>
-					<Button
-						onClick={() => { setFormError(null); setCreateOpen(true); }}
-						size="sm"
-						type="button"
-					>
-						+ New entry
-					</Button>
-				</div>
+				<Button
+					onClick={() => { setFormError(null); setCreateOpen(true); }}
+					size="sm"
+					type="button"
+				>
+					+ New entry
+				</Button>
 			</div>
+
+			{/* Toolbar */}
+			<div className="flex items-center gap-2">
+				<DataGridFilterMenu table={grid.table} />
+				<DataGridSortMenu table={grid.table} />
+				<DataGridViewMenu table={grid.table} />
+				{selectedIds.length > 0 && (
+					<div className="ml-auto flex items-center gap-2">
+						<span className="text-muted-foreground text-sm">{selectedIds.length} selected</span>
+						<Button disabled={bulkBusy} onClick={() => handleBulkAction("process")} size="sm" variant="outline">
+							Process AI
+						</Button>
+						<Button disabled={bulkBusy} onClick={() => handleBulkAction("publish")} size="sm">
+							Publish
+						</Button>
+						<Button disabled={bulkBusy} onClick={() => handleBulkAction("archive")} size="sm" variant="outline">
+							Archive
+						</Button>
+						<Button disabled={bulkBusy} onClick={() => handleBulkAction("delete")} size="sm" variant="destructive">
+							Delete
+						</Button>
+					</div>
+				)}
+			</div>
+
+			{/* Grid */}
+			<DataGrid
+				{...grid}
+				height={600}
+				contextMenuExtraItems={contextMenuExtraItems}
+			/>
 
 			{/* Create dialog */}
 			<Dialog
@@ -810,177 +1008,6 @@ function AdminEntries() {
 					)}
 				</DialogContent>
 			</Dialog>
-
-			{/* Select-all row + count */}
-			{filtered.length > 0 && (
-				<div className="mb-2 flex items-center gap-3 px-1">
-					<input
-						aria-label="Select all on this page"
-						checked={allPageSelected}
-						className="h-3.5 w-3.5 shrink-0 accent-primary"
-						onChange={toggleAll}
-						type="checkbox"
-					/>
-					<span className="text-foreground/40 text-xs">
-						{filtered.length} entr{filtered.length === 1 ? "y" : "ies"}
-						{someSelected && ` · ${selected.size} selected`}
-					</span>
-				</div>
-			)}
-
-			{/* Fixed bulk toolbar */}
-			{someSelected && (
-				<div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
-					<div className="flex items-center gap-3 rounded-full border border-foreground/10 bg-background px-4 py-2 shadow-lg">
-						<span className="font-medium text-foreground text-sm">{selected.size} selected</span>
-						<Button onClick={() => setSelected(new Set())} size="sm" type="button" variant="ghost">
-							Deselect all
-						</Button>
-						<div className="flex gap-2">
-							<Button disabled={bulkBusy} onClick={() => handleBulkAction("publish")} size="sm" type="button">
-								{bulkBusy ? "…" : "Publish"}
-							</Button>
-							<Button disabled={bulkBusy} onClick={() => handleBulkAction("archive")} size="sm" type="button" variant="outline">
-								{bulkBusy ? "…" : "Archive"}
-							</Button>
-							<Button disabled={bulkBusy} onClick={() => handleBulkAction("hardDelete")} size="sm" type="button" variant="destructive">
-								{bulkBusy ? "…" : "Delete"}
-							</Button>
-						</div>
-					</div>
-				</div>
-			)}
-
-			{/* Entry list */}
-			<div className="space-y-3">
-				{paginated.map((entry) => (
-					<Card key={entry._id} size="sm" className="ring-0 shadow-none bg-foreground/[0.03] overflow-hidden">
-						{(entry.ogImage || (entry.screenshots && entry.screenshots.length > 0)) && (
-							<div className="relative overflow-hidden rounded-t-md aspect-video group/img">
-								<img
-									alt={entry.name}
-									className={`absolute inset-0 h-full w-full object-cover${entry.ogImage && entry.screenshots?.[0] ? " transition-opacity duration-300 group-hover/img:opacity-0" : ""}`}
-									src={entry.ogImage ?? entry.screenshots?.[0]}
-								/>
-								{entry.ogImage && entry.screenshots?.[0] && (
-									<img
-										alt={`${entry.name} screenshot`}
-										className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover/img:opacity-100"
-										src={entry.screenshots[0]}
-									/>
-								)}
-							</div>
-						)}
-						<CardHeader>
-							<CardTitle className="flex items-center gap-2 text-sm">
-								<input
-									aria-label={`Select ${entry.name}`}
-									checked={selected.has(entry._id)}
-									className="h-3.5 w-3.5 shrink-0 accent-primary"
-									onChange={() => toggleOne(entry._id)}
-									type="checkbox"
-								/>
-								{entry.name}
-								{entry.featured && <span className="text-[#F5C518] text-xs">★</span>}
-							</CardTitle>
-							<CardDescription className="font-mono text-xs pl-[22px]">
-								{entry.slug}
-							</CardDescription>
-							<CardAction>
-								<div className="flex items-center gap-1.5">
-									<Badge variant="outline" className="text-xs capitalize">{entry.kind}</Badge>
-									<Badge
-										className={
-											entry.status === "published"
-												? "border-transparent bg-emerald-500/15 text-emerald-400"
-												: entry.status === "archived"
-													? "border-transparent bg-foreground/10 text-foreground/50"
-													: undefined
-										}
-										variant="outline"
-									>
-										{entry.status}
-									</Badge>
-								</div>
-							</CardAction>
-						</CardHeader>
-						{(entry.tagline || entry.pricing !== "unknown" || entry.categories.length > 0) && (
-							<CardContent className="space-y-2">
-								{entry.tagline && (
-									<p className="text-foreground/60 text-xs leading-relaxed">{entry.tagline}</p>
-								)}
-								<div className="flex flex-wrap gap-1">
-									{entry.pricing !== "unknown" && (
-										<Badge variant="secondary" className="text-xs">{entry.pricing}</Badge>
-									)}
-									{entry.categories.map((c) => (
-										<Badge key={c} variant="outline" className="text-xs text-foreground/50">{c}</Badge>
-									))}
-								</div>
-							</CardContent>
-						)}
-						<CardFooter className="gap-2 border-t border-foreground/5 pt-3">
-							<Button
-								onClick={() => { setFormError(null); setEditEntry(entry); }}
-								size="sm"
-								type="button"
-								variant="ghost"
-							>
-								Edit
-							</Button>
-							{entry.status === "draft" && (
-								<Button
-									disabled={publishingId === entry._id}
-									onClick={() => handlePublish(entry._id)}
-									size="sm"
-									type="button"
-								>
-									{publishingId === entry._id ? "…" : "Publish"}
-								</Button>
-							)}
-							{entry.status !== "archived" && (
-								<Button
-									disabled={archivingId === entry._id}
-									onClick={() => handleArchive(entry._id)}
-									size="sm"
-									type="button"
-									variant="destructive"
-								>
-									{archivingId === entry._id ? "…" : "Archive"}
-								</Button>
-							)}
-							<Button
-								className="ml-auto"
-								disabled={deletingId === entry._id}
-								onClick={() => handleHardDelete(entry._id, entry.name)}
-								size="sm"
-								type="button"
-								variant="destructive"
-							>
-								{deletingId === entry._id ? "…" : "Delete"}
-							</Button>
-						</CardFooter>
-					</Card>
-				))}
-				{filtered.length === 0 && (
-					<div className="py-8 text-center text-sm text-foreground/40">No entries.</div>
-				)}
-			</div>
-
-			{/* Pagination */}
-			{totalPages > 1 && (
-				<div className="mt-4 flex items-center justify-between">
-					<span className="text-foreground/40 text-xs">
-						Page {safePage} of {totalPages} · {filtered.length} total
-					</span>
-					<div className="flex items-center gap-1">
-						<Button disabled={safePage === 1} onClick={() => setPage(1)} size="sm" variant="ghost">«</Button>
-						<Button disabled={safePage === 1} onClick={() => setPage((p) => p - 1)} size="sm" variant="ghost">‹ Prev</Button>
-						<Button disabled={safePage === totalPages} onClick={() => setPage((p) => p + 1)} size="sm" variant="ghost">Next ›</Button>
-						<Button disabled={safePage === totalPages} onClick={() => setPage(totalPages)} size="sm" variant="ghost">»</Button>
-					</div>
-				</div>
-			)}
 		</div>
 	);
 }

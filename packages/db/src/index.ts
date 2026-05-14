@@ -26,10 +26,10 @@ export function connectMongo(): Promise<typeof mongoose> {
 }
 
 export { AuditLog } from "./models/audit-log.model.ts";
-
 export { Account, Session, User, Verification } from "./models/auth.model.ts";
 export { Candidate } from "./models/candidate.model.ts";
 export { Entry } from "./models/entry.model.ts";
+export { ExtractionCache } from "./models/extraction-cache.model.ts";
 export { News } from "./models/news.model.ts";
 export { RawSource } from "./models/raw-source.model.ts";
 export { Save } from "./models/save.model.ts";
@@ -41,6 +41,8 @@ export { Waitlist } from "./models/waitlist.model.ts";
 export {
 	bootstrapPg,
 	connectPg,
+	getCachedQueryEmbedding,
 	searchByVector,
+	setCachedQueryEmbedding,
 	upsertEmbedding,
 } from "./pg.ts";

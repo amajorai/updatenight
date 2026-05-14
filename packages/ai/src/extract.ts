@@ -331,11 +331,60 @@ async function captureImages(
 	);
 }
 
+const EXTRACTION_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+async function getExtractionCache(key: string): Promise<unknown | null> {
+	try {
+		const { connectMongo, ExtractionCache } = await import("@updatenight/db");
+		await connectMongo();
+		const hit = await ExtractionCache.findOne({ url: key }).lean();
+		if (!hit) {
+			return null;
+		}
+		return (hit as unknown as { result: unknown }).result;
+	} catch {
+		return null;
+	}
+}
+
+async function setExtractionCache(
+	key: string,
+	modelId: string,
+	result: unknown
+): Promise<void> {
+	try {
+		const { connectMongo, ExtractionCache } = await import("@updatenight/db");
+		await connectMongo();
+		await ExtractionCache.findOneAndUpdate(
+			{ url: key },
+			{
+				url: key,
+				modelId,
+				result,
+				expiresAt: new Date(Date.now() + EXTRACTION_CACHE_TTL_MS),
+			},
+			{ upsert: true }
+		);
+	} catch {
+		// cache write failure is non-fatal
+	}
+}
+
 export async function extractEntryFromUrl(
 	url: string,
-	hint?: string
+	hint?: string,
+	forceRefresh = false
 ): Promise<{ data: EntryDraft; usage: AiUsage }> {
 	const MODEL_ID = "gemini-3.1-flash-lite";
+
+	if (!forceRefresh) {
+		const cacheKey = `extract:${url}:${MODEL_ID}`;
+		const cached = await getExtractionCache(cacheKey);
+		if (cached) {
+			return cached as { data: EntryDraft; usage: AiUsage };
+		}
+	}
+
 	const { rawHtml, pageContent } = await fetchPageContent(url);
 	const hintSection = hint ? `\n\nSource hint: ${hint}` : "";
 
@@ -361,7 +410,7 @@ export async function extractEntryFromUrl(
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "");
-	return {
+	const result = {
 		data: {
 			...object,
 			slug,
@@ -373,24 +422,77 @@ export async function extractEntryFromUrl(
 			body: object.body,
 		} as EntryDraft,
 		usage: {
-			promptTokens: usage.promptTokens,
-			completionTokens: usage.completionTokens,
+			promptTokens: usage.inputTokens ?? 0,
+			completionTokens: usage.outputTokens ?? 0,
 			model: MODEL_ID,
 		},
 	};
+	await setExtractionCache(`extract:${url}:${MODEL_ID}`, MODEL_ID, result);
+	return result;
+}
+
+async function buildCatalogResult(
+	object: z.infer<typeof ClassifiedResultSchema>,
+	url: string,
+	rawHtml: string,
+	aiUsage: AiUsage
+): Promise<ClassifiedDraft> {
+	const name = object.name ?? url;
+	const slug = name
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
+	const homepageUrl = object.homepageUrl ?? url;
+	const images = await captureImages(homepageUrl, url, rawHtml);
+	const entry = {
+		kind: object.kind ?? "tool",
+		name,
+		slug,
+		tagline: object.tagline ?? "",
+		description: object.description ?? "",
+		homepageUrl,
+		repoUrl: object.repoUrl,
+		docsUrl: object.docsUrl,
+		installSnippet: object.installSnippet,
+		categories: object.categories ?? [],
+		tags: object.tags ?? [],
+		pricing: object.pricing ?? "unknown",
+		pricingNotes: object.pricingNotes,
+		body: object.body,
+		confidence: object.confidence,
+		source: { kind: "manual" as const },
+		sponsored: false,
+		featured: false,
+		ogImage: images.ogImage,
+		screenshots: images.screenshot ? [images.screenshot] : [],
+	} as EntryDraft;
+	return { contentType: "catalog", data: entry, usage: aiUsage };
 }
 
 export async function classifyAndExtractUrl(
 	url: string,
 	sourceKind: "github" | "discord" | "telegram" | "url" | "text-paste",
-	hint?: string
+	hint?: string,
+	forceRefresh = false
 ): Promise<ClassifiedDraft> {
 	const MODEL_ID = "gemini-3.1-flash-lite";
 
 	// GitHub stars are always catalog tools — skip classification
 	if (sourceKind === "github") {
-		const { data: entry, usage } = await extractEntryFromUrl(url, hint);
+		const { data: entry, usage } = await extractEntryFromUrl(
+			url,
+			hint,
+			forceRefresh
+		);
 		return { contentType: "catalog", data: entry, usage };
+	}
+
+	if (!forceRefresh) {
+		const cacheKey = `classify:${url}:${MODEL_ID}`;
+		const cached = await getExtractionCache(cacheKey);
+		if (cached) {
+			return cached as ClassifiedDraft;
+		}
 	}
 
 	const { rawHtml, pageContent } = await fetchPageContent(url);
@@ -411,47 +513,27 @@ export async function classifyAndExtractUrl(
 	);
 
 	const aiUsage: AiUsage = {
-		promptTokens: usage.promptTokens,
-		completionTokens: usage.completionTokens,
+		promptTokens: usage.inputTokens ?? 0,
+		completionTokens: usage.outputTokens ?? 0,
 		model: MODEL_ID,
 	};
 
 	if (object.contentType === "catalog") {
-		const name = object.name ?? url;
-		const slug = name
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-|-$/g, "");
-		const homepageUrl = object.homepageUrl ?? url;
-
-		const images = await captureImages(homepageUrl, url, rawHtml);
-
-		const entry = {
-			kind: object.kind ?? "tool",
-			name,
-			slug,
-			tagline: object.tagline ?? "",
-			description: object.description ?? "",
-			homepageUrl,
-			repoUrl: object.repoUrl,
-			docsUrl: object.docsUrl,
-			installSnippet: object.installSnippet,
-			categories: object.categories ?? [],
-			tags: object.tags ?? [],
-			pricing: object.pricing ?? "unknown",
-			pricingNotes: object.pricingNotes,
-			body: object.body,
-			confidence: object.confidence,
-			source: { kind: "manual" as const },
-			sponsored: false,
-			featured: false,
-			ogImage: images.ogImage,
-			screenshots: images.screenshot ? [images.screenshot] : [],
-		} as EntryDraft;
-		return { contentType: "catalog", data: entry, usage: aiUsage };
+		const catalogResult = await buildCatalogResult(
+			object,
+			url,
+			rawHtml,
+			aiUsage
+		);
+		await setExtractionCache(
+			`classify:${url}:${MODEL_ID}`,
+			MODEL_ID,
+			catalogResult
+		);
+		return catalogResult;
 	}
 
-	return {
+	const newsResult: ClassifiedDraft = {
 		contentType: "news",
 		data: {
 			title: object.title ?? url,
@@ -463,6 +545,56 @@ export async function classifyAndExtractUrl(
 		},
 		usage: aiUsage,
 	};
+	await setExtractionCache(`classify:${url}:${MODEL_ID}`, MODEL_ID, newsResult);
+	return newsResult;
+}
+
+export async function processEntryById(
+	entryId: string
+): Promise<{ ok: boolean; error?: string }> {
+	const { connectMongo, Entry } = await import("@updatenight/db");
+	await connectMongo();
+
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+	const entry = (await Entry.findById(entryId).lean()) as any;
+	if (!entry) {
+		return { ok: false, error: "Entry not found" };
+	}
+
+	try {
+		const { data } = await extractEntryFromUrl(entry.homepageUrl);
+
+		await Entry.findByIdAndUpdate(entryId, {
+			$set: {
+				name: data.name || entry.name,
+				tagline: data.tagline || entry.tagline,
+				description: data.description || entry.description,
+				homepageUrl: data.homepageUrl || entry.homepageUrl,
+				repoUrl: data.repoUrl || entry.repoUrl,
+				docsUrl: data.docsUrl || entry.docsUrl,
+				installSnippet: data.installSnippet || entry.installSnippet,
+				categories: data.categories?.length
+					? data.categories
+					: entry.categories,
+				tags: data.tags?.length ? data.tags : entry.tags,
+				pricing: data.pricing === "unknown" ? entry.pricing : data.pricing,
+				pricingNotes: data.pricingNotes || entry.pricingNotes,
+				body: data.body ?? entry.body,
+				ogImage: data.ogImage || entry.ogImage,
+				screenshots: data.screenshots?.length
+					? data.screenshots
+					: entry.screenshots,
+				aiProcessed: true,
+			},
+		});
+
+		return { ok: true };
+	} catch (err) {
+		return {
+			ok: false,
+			error: err instanceof Error ? err.message : String(err),
+		};
+	}
 }
 
 export async function extractEntriesFromText(

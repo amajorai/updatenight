@@ -31,6 +31,7 @@ import { Route as McpIndexRouteImport } from './routes/mcp.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as ToolsSlugRouteImport } from './routes/tools.$slug'
 import { Route as SkillsSlugRouteImport } from './routes/skills.$slug'
+import { Route as OrgSlugRouteImport } from './routes/org.$slug'
 import { Route as McpSlugRouteImport } from './routes/mcp.$slug'
 import { Route as DevUiRouteImport } from './routes/dev.ui'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
@@ -150,6 +151,11 @@ const SkillsSlugRoute = SkillsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => SkillsRoute,
 } as any)
+const OrgSlugRoute = OrgSlugRouteImport.update({
+  id: '/org/$slug',
+  path: '/org/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const McpSlugRoute = McpSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/dev/ui': typeof DevUiRoute
   '/mcp/$slug': typeof McpSlugRoute
+  '/org/$slug': typeof OrgSlugRoute
   '/skills/$slug': typeof SkillsSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/admin/': typeof AdminIndexRoute
@@ -243,6 +250,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/dev/ui': typeof DevUiRoute
   '/mcp/$slug': typeof McpSlugRoute
+  '/org/$slug': typeof OrgSlugRoute
   '/skills/$slug': typeof SkillsSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/admin': typeof AdminIndexRoute
@@ -276,6 +284,7 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/dev/ui': typeof DevUiRoute
   '/mcp/$slug': typeof McpSlugRoute
+  '/org/$slug': typeof OrgSlugRoute
   '/skills/$slug': typeof SkillsSlugRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/admin/': typeof AdminIndexRoute
@@ -310,6 +319,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/dev/ui'
     | '/mcp/$slug'
+    | '/org/$slug'
     | '/skills/$slug'
     | '/tools/$slug'
     | '/admin/'
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/dev/ui'
     | '/mcp/$slug'
+    | '/org/$slug'
     | '/skills/$slug'
     | '/tools/$slug'
     | '/admin'
@@ -370,6 +381,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/dev/ui'
     | '/mcp/$slug'
+    | '/org/$slug'
     | '/skills/$slug'
     | '/tools/$slug'
     | '/admin/'
@@ -397,6 +409,7 @@ export interface RootRouteChildren {
   SuccessRoute: typeof SuccessRoute
   ToolsRoute: typeof ToolsRouteWithChildren
   DevUiRoute: typeof DevUiRoute
+  OrgSlugRoute: typeof OrgSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -555,6 +568,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SkillsSlugRouteImport
       parentRoute: typeof SkillsRoute
     }
+    '/org/$slug': {
+      id: '/org/$slug'
+      path: '/org/$slug'
+      fullPath: '/org/$slug'
+      preLoaderRoute: typeof OrgSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mcp/$slug': {
       id: '/mcp/$slug'
       path: '/$slug'
@@ -691,6 +711,7 @@ const rootRouteChildren: RootRouteChildren = {
   SuccessRoute: SuccessRoute,
   ToolsRoute: ToolsRouteWithChildren,
   DevUiRoute: DevUiRoute,
+  OrgSlugRoute: OrgSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

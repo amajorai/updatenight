@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import type { EntryKind, PricingTier } from "@updatenight/types";
+import { Badge } from "@updatenight/ui/components/badge";
 
 export type DiscoveryEntry = {
 	_id: string;
@@ -73,32 +74,32 @@ export function DiscoveryRow({
 	items,
 	href,
 	badge,
-	badgeVariant = "yellow",
+	badgeVariant = "brand",
 }: {
 	title: string;
 	items: DiscoveryEntry[];
 	href?: string;
 	badge?: string;
-	badgeVariant?: "yellow" | "new" | "category";
+	badgeVariant?: "brand" | "new" | "category";
 }) {
 	if (!items.length) return null;
 
-	const badgeClass =
-		badgeVariant === "yellow"
-			? "bg-[#F5C518] text-black"
-			: badgeVariant === "new"
-				? "bg-emerald-500 text-white"
-				: "bg-foreground/10 text-foreground/70";
+	const badgeVariantMap = {
+		brand: "brand",
+		new: "secondary",
+		category: "outline",
+	} as const;
 
 	return (
 		<section className="mb-10">
 			<div className="mb-4 flex items-center gap-2.5">
 				{badge && (
-					<span
-						className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${badgeClass}`}
+					<Badge
+						className="rounded text-[10px] uppercase tracking-wide"
+						variant={badgeVariantMap[badgeVariant]}
 					>
 						{badge}
-					</span>
+					</Badge>
 				)}
 				<h2 className="font-semibold text-base text-foreground">{title}</h2>
 				{href && (
@@ -144,7 +145,7 @@ export function DiscoveryView({
 			{featuredItems.length > 0 && (
 				<DiscoveryRow
 					badge="Featured"
-					badgeVariant="yellow"
+					badgeVariant="brand"
 					items={featuredItems}
 					title="Editor's Picks"
 				/>
