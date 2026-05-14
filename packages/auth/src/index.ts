@@ -7,7 +7,13 @@ import { client, Subscription } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { admin, organization, username } from "better-auth/plugins";
+import {
+	admin,
+	bearer,
+	deviceAuthorization,
+	organization,
+	username,
+} from "better-auth/plugins";
 
 import { polarClient } from "./lib/payments";
 
@@ -19,6 +25,65 @@ export function createAuth() {
 				role: {
 					type: "string",
 					defaultValue: "user",
+				},
+				personalOrgId: {
+					type: "string",
+					defaultValue: "",
+					required: false,
+				},
+			},
+		},
+		databaseHooks: {
+			user: {
+				create: {
+					after: async (user) => {
+						const db = client.db();
+						const orgId = crypto.randomUUID();
+						const now = new Date();
+						const displayName =
+							user.name ?? (user.email as string).split("@")[0];
+						const slug = `personal-${user.id.slice(0, 8).toLowerCase()}`;
+
+						await db.collection("organization").insertOne({
+							id: orgId,
+							name: displayName,
+							slug,
+							isPersonal: true,
+							searchWindowStart: "",
+							searchWindowUsed: 0,
+							searchWeekUsed: 0,
+							searchWeekReset: "",
+							chatWindowStart: "",
+							chatWindowUsed: 0,
+							chatWeekUsed: 0,
+							chatWeekReset: "",
+							createdAt: now,
+							updatedAt: now,
+						});
+
+						await db.collection("member").insertOne({
+							id: crypto.randomUUID(),
+							userId: user.id,
+							organizationId: orgId,
+							role: "owner",
+							createdAt: now,
+							updatedAt: now,
+						});
+
+						await db
+							.collection("user")
+							.updateOne({ _id: user.id }, { $set: { personalOrgId: orgId } });
+
+						try {
+							const { sendWelcome } = await import("@updatenight/email");
+							await sendWelcome({
+								email: user.email as string,
+								name: user.name ?? (user.email as string).split("@")[0],
+							});
+						} catch {
+							// failing email must not break signup
+						}
+					},
 				},
 			},
 		},
@@ -69,16 +134,69 @@ export function createAuth() {
 			}),
 			username(),
 			organization({
+				schema: {
+					organization: {
+						additionalFields: {
+							isPersonal: {
+								type: "boolean",
+								defaultValue: false,
+								required: false,
+							},
+							searchWindowStart: {
+								type: "string",
+								defaultValue: "",
+								required: false,
+							},
+							searchWindowUsed: {
+								type: "number",
+								defaultValue: 0,
+								required: false,
+							},
+							searchWeekUsed: {
+								type: "number",
+								defaultValue: 0,
+								required: false,
+							},
+							searchWeekReset: {
+								type: "string",
+								defaultValue: "",
+								required: false,
+							},
+							chatWindowStart: {
+								type: "string",
+								defaultValue: "",
+								required: false,
+							},
+							chatWindowUsed: {
+								type: "number",
+								defaultValue: 0,
+								required: false,
+							},
+							chatWeekUsed: {
+								type: "number",
+								defaultValue: 0,
+								required: false,
+							},
+							chatWeekReset: {
+								type: "string",
+								defaultValue: "",
+								required: false,
+							},
+						},
+					},
+				},
 				teams: {
 					enabled: true,
 				},
-				// Only users on the team tier (or lifetime) can create orgs
+				// Only users on the team tier (or lifetime) can create orgs manually
 				allowUserToCreateOrganization: async (user) => {
 					const role = (user as { role?: string }).role;
 					if (role === "admin" || role === "editor") {
 						return true;
 					}
-					const sub = await Subscription.findOne({ userId: user.id }).lean();
+					const sub = (await Subscription.findOne({
+						userId: user.id,
+					}).lean()) as { tier?: string } | null;
 					return sub?.tier === "team" || sub?.tier === "lifetime";
 				},
 				// Up to 20 members per org on the team plan
@@ -129,6 +247,10 @@ export function createAuth() {
 				],
 			}),
 			expo(),
+			bearer(),
+			deviceAuthorization({
+				verificationUri: `${env.CORS_ORIGIN}/device`,
+			}),
 		],
 	});
 }

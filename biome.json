@@ -28,6 +28,8 @@
       "!**/convex/_generated",
       "!apps/fumadocs",
       "!apps/extension",
+      "!apps/cli",
+      "!.claude",
       "!**/*.css"
     ]
   },

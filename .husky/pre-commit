@@ -1,5 +1,5 @@
-# ultracite
 #!/bin/sh
+# ultracite
 # Exit on any error
 set -e
 
@@ -26,4 +26,4 @@ if [ $FORMAT_EXIT_CODE -ne 0 ]; then
   exit $FORMAT_EXIT_CODE
 fi
 
-echo "✨ Files formatted by Ultracite"
+echo "Files formatted by Ultracite"

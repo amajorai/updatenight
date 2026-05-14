@@ -50,3 +50,9 @@ coverage
 tmp
 temp
 .gstack/
+
+# Rust CLI build artifacts
+apps/cli/target/
+
+# Skill repo (has its own git at amajorai/updatenight-skill)
+apps/skill/

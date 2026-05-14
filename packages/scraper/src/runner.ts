@@ -3,6 +3,7 @@ import type { ScrapeSourceKind } from "@updatenight/types";
 const BATCH_SIZE = 3;
 const WWW_RE = /^www\./;
 const HOMEPAGE_RE = /^Homepage:\s*(.+)$/m;
+const GITHUB_REPO_RE = /^https?:\/\/github\.com\/([^/]+)\/([^/?#]+)/;
 
 export async function enqueue(
 	sourceKind: ScrapeSourceKind,
@@ -121,6 +122,58 @@ function buildEntryFields(source: {
 	};
 }
 
+async function captureAndSaveImages(
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose model
+	Entry: any,
+	fields: ReturnType<typeof buildEntryFields>,
+	// biome-ignore lint/suspicious/noExplicitAny: scrape source
+	source: any
+): Promise<void> {
+	const { capturePageImages } = await import("@updatenight/ai");
+	const isGithubSource = source.kind === "github";
+	const isGithubHomepage = GITHUB_REPO_RE.test(fields.homepageUrl);
+	let ogImage: string | undefined;
+	let screenshot: string | undefined;
+
+	if (isGithubSource && isGithubHomepage) {
+		const repoUrl = fields.repoUrl ?? fields.homepageUrl;
+		const ghMatch = GITHUB_REPO_RE.exec(repoUrl);
+		if (ghMatch) {
+			const githubOg = `https://opengraph.githubassets.com/1/${ghMatch[1]}/${ghMatch[2]}`;
+			ogImage = githubOg;
+			screenshot = githubOg;
+		}
+	} else {
+		const html = await fetch(fields.homepageUrl, {
+			signal: AbortSignal.timeout(12_000),
+		})
+			.then((r) => r.text())
+			.catch(() => "");
+		const images = await capturePageImages(fields.homepageUrl, html).catch(
+			() => ({})
+		);
+		ogImage = images.ogImage;
+		screenshot = images.screenshot;
+	}
+
+	if (ogImage || screenshot) {
+		await Entry.findOneAndUpdate(
+			{
+				$or: [
+					{ homepageUrl: fields.homepageUrl },
+					...(fields.repoUrl ? [{ repoUrl: fields.repoUrl }] : []),
+				],
+			},
+			{
+				$set: {
+					...(ogImage ? { ogImage } : {}),
+					...(screenshot ? { screenshots: [screenshot] } : {}),
+				},
+			}
+		);
+	}
+}
+
 async function processSource(
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose document
 	source: any,
@@ -131,7 +184,6 @@ async function processSource(
 	}
 
 	const { Entry } = await import("@updatenight/db");
-
 	const fields = buildEntryFields(source);
 
 	const existing = await Entry.findOne({
@@ -163,10 +215,9 @@ async function processSource(
 			categories: [],
 			tags: [],
 			pricing: "unknown" as const,
-			status: "published" as const,
+			status: "draft" as const,
 			aiProcessed: false,
 			source: { kind: source.kind, ref: source.ref },
-			publishedAt: new Date(),
 		};
 
 		try {
@@ -182,6 +233,12 @@ async function processSource(
 			}
 		}
 
+		try {
+			await captureAndSaveImages(Entry, fields, source);
+		} catch {
+			// image capture is non-fatal
+		}
+
 		source.processed = true;
 		await source.save();
 		return { extracted: 1 };
@@ -191,6 +248,69 @@ async function processSource(
 			error: err instanceof Error ? err.message : String(err),
 		};
 	}
+}
+
+export interface RunOneResult {
+	errors: string[];
+	jobId: string;
+	status: string;
+	url: string;
+}
+
+/**
+ * Picks one unprocessed RawSource of `kind`, creates a job, and runs it synchronously.
+ * Retries up to `maxTries` times, skipping sources that produce no extraction and no errors
+ * (e.g. entries that already exist via dedup).
+ */
+export async function runOneJob(
+	kind: ScrapeSourceKind,
+	maxTries = 10
+): Promise<RunOneResult> {
+	const { ScrapeJob, RawSource } = await import("@updatenight/db");
+	const skipped: string[] = [];
+
+	for (let i = 0; i < maxTries; i++) {
+		const query =
+			skipped.length > 0
+				? { kind, processed: false, _id: { $nin: skipped } }
+				: { kind, processed: false };
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean
+		const source = (await RawSource.findOne(query).lean()) as any;
+
+		if (!source) {
+			throw new Error(`No more unprocessed ${kind} sources (tried ${i})`);
+		}
+
+		const job = await ScrapeJob.create({
+			status: "queued",
+			sourceKind: kind,
+			inputSize: 1,
+			extractedCount: 0,
+			errors: [],
+		});
+		const jobId = job._id.toString();
+
+		await RawSource.updateOne({ _id: source._id }, { $set: { ref: jobId } });
+		await runJob(jobId);
+
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean
+		const updatedJob = (await ScrapeJob.findById(jobId).lean()) as any;
+		const hasErrors = (updatedJob?.errors?.length ?? 0) > 0;
+		const extracted = (updatedJob?.extractedCount ?? 0) > 0;
+
+		if (extracted || hasErrors) {
+			return {
+				jobId,
+				status: updatedJob?.status ?? "unknown",
+				errors: updatedJob?.errors ?? [],
+				url: source.url ?? "",
+			};
+		}
+
+		skipped.push(String(source._id));
+	}
+
+	throw new Error(`Could not import from first ${maxTries} ${kind} sources`);
 }
 
 export async function runJob(jobId: string): Promise<void> {
