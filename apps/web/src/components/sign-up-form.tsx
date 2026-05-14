@@ -1,20 +1,16 @@
 import { useForm } from "@tanstack/react-form";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
-import { Label } from "@updatenight/ui/components/label";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
 
 import Loader from "./loader";
+import { PageHeader } from "./page-header";
 
-export default function SignUpForm({
-	onSwitchToSignIn,
-}: {
-	onSwitchToSignIn: () => void;
-}) {
+export default function SignUpForm() {
 	const navigate = useNavigate({
 		from: "/",
 	});
@@ -38,10 +34,10 @@ export default function SignUpForm({
 				{
 					onSuccess: () => {
 						navigate({ to: "/dashboard" });
-						toast.success("Sign up successful");
+						sileo.success({ title: "Sign up successful" });
 					},
 					onError: (error) => {
-						toast.error(error.error.message || error.error.statusText);
+						sileo.error({ title: error.error.message || error.error.statusText });
 					},
 				},
 			);
@@ -68,134 +64,147 @@ export default function SignUpForm({
 	}
 
 	return (
-		<div className="mx-auto mt-10 w-full max-w-md p-6">
-			<h1 className="mb-6 text-center font-medium text-3xl">Create Account</h1>
+		<div className="flex h-full items-center justify-center">
+			<div className="w-full max-w-md p-6">
+				<div className="mb-6">
+					<PageHeader title="Create Account" subtitle="Join Update Night" />
+				</div>
 
-			<form
-				className="space-y-4"
-				onSubmit={(e) => {
-					e.preventDefault();
-					e.stopPropagation();
-					form.handleSubmit();
-				}}
-			>
-				<form.Field name="name">
-					{(field) => (
-						<div className="space-y-2">
-							<Label htmlFor={field.name}>Name</Label>
-							<Input
-								id={field.name}
-								name={field.name}
-								onBlur={field.handleBlur}
-								onChange={(e) => field.handleChange(e.target.value)}
-								value={field.state.value}
-							/>
-							{field.state.meta.errors.map((error) => (
-								<p className="text-red-500 text-xs" key={error?.message}>
-									{error?.message}
-								</p>
-							))}
-						</div>
-					)}
-				</form.Field>
-
-				<form.Field name="username">
-					{(field) => (
-						<div className="space-y-2">
-							<Label htmlFor={field.name}>Username</Label>
-							<div className="relative">
-								<span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-foreground/40 text-sm">
-									@
-								</span>
+				<form
+					className="space-y-3"
+					onSubmit={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						form.handleSubmit();
+					}}
+				>
+					<form.Field name="name">
+						{(field) => (
+							<div className="space-y-1">
 								<Input
-									className="pl-7"
+									autoComplete="name"
 									id={field.name}
+									inputSize="xl"
 									name={field.name}
 									onBlur={field.handleBlur}
-									onChange={(e) =>
-										field.handleChange(e.target.value.toLowerCase())
-									}
-									placeholder="yourhandle"
+									onChange={(e) => field.handleChange(e.target.value)}
+									placeholder="Full name"
 									value={field.state.value}
 								/>
+								{field.state.meta.errors.map((error) => (
+									<p className="text-red-500 text-xs" key={error?.message}>
+										{error?.message}
+									</p>
+								))}
 							</div>
-							{field.state.meta.errors.map((error) => (
-								<p className="text-red-500 text-xs" key={error?.message}>
-									{error?.message}
-								</p>
-							))}
-						</div>
-					)}
-				</form.Field>
+						)}
+					</form.Field>
 
-				<form.Field name="email">
-					{(field) => (
-						<div className="space-y-2">
-							<Label htmlFor={field.name}>Email</Label>
-							<Input
-								id={field.name}
-								name={field.name}
-								onBlur={field.handleBlur}
-								onChange={(e) => field.handleChange(e.target.value)}
-								type="email"
-								value={field.state.value}
-							/>
-							{field.state.meta.errors.map((error) => (
-								<p className="text-red-500 text-xs" key={error?.message}>
-									{error?.message}
-								</p>
-							))}
-						</div>
-					)}
-				</form.Field>
+					<form.Field name="username">
+						{(field) => (
+							<div className="space-y-1">
+								<div className="relative">
+									<span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-foreground/40 text-sm">
+										@
+									</span>
+									<Input
+										autoComplete="username"
+										className="pl-7"
+										id={field.name}
+										inputSize="xl"
+										name={field.name}
+										onBlur={field.handleBlur}
+										onChange={(e) =>
+											field.handleChange(e.target.value.toLowerCase())
+										}
+										placeholder="yourhandle"
+										type="text"
+										value={field.state.value}
+									/>
+								</div>
+								{field.state.meta.errors.map((error) => (
+									<p className="text-red-500 text-xs" key={error?.message}>
+										{error?.message}
+									</p>
+								))}
+							</div>
+						)}
+					</form.Field>
 
-				<form.Field name="password">
-					{(field) => (
-						<div className="space-y-2">
-							<Label htmlFor={field.name}>Password</Label>
-							<Input
-								id={field.name}
-								name={field.name}
-								onBlur={field.handleBlur}
-								onChange={(e) => field.handleChange(e.target.value)}
-								type="password"
-								value={field.state.value}
-							/>
-							{field.state.meta.errors.map((error) => (
-								<p className="text-red-500 text-xs" key={error?.message}>
-									{error?.message}
-								</p>
-							))}
-						</div>
-					)}
-				</form.Field>
+					<form.Field name="email">
+						{(field) => (
+							<div className="space-y-1">
+								<Input
+									autoComplete="email"
+									id={field.name}
+									inputSize="xl"
+									name={field.name}
+									onBlur={field.handleBlur}
+									onChange={(e) => field.handleChange(e.target.value)}
+									placeholder="Email"
+									type="email"
+									value={field.state.value}
+								/>
+								{field.state.meta.errors.map((error) => (
+									<p className="text-red-500 text-xs" key={error?.message}>
+										{error?.message}
+									</p>
+								))}
+							</div>
+						)}
+					</form.Field>
 
-				<form.Subscribe
-					selector={(state) => ({
-						canSubmit: state.canSubmit,
-						isSubmitting: state.isSubmitting,
-					})}
-				>
-					{({ canSubmit, isSubmitting }) => (
-						<Button
-							className="w-full"
-							disabled={!canSubmit || isSubmitting}
-							type="submit"
-						>
-							{isSubmitting ? "Submitting..." : "Sign Up"}
-						</Button>
-					)}
-				</form.Subscribe>
-			</form>
+					<form.Field name="password">
+						{(field) => (
+							<div className="space-y-1">
+								<Input
+									autoComplete="new-password"
+									id={field.name}
+									inputSize="xl"
+									name={field.name}
+									onBlur={field.handleBlur}
+									onChange={(e) => field.handleChange(e.target.value)}
+									placeholder="Password"
+									type="password"
+									value={field.state.value}
+								/>
+								{field.state.meta.errors.map((error) => (
+									<p className="text-red-500 text-xs" key={error?.message}>
+										{error?.message}
+									</p>
+								))}
+							</div>
+						)}
+					</form.Field>
 
-			<div className="mt-4 text-center">
-				<Button
-					className="text-indigo-600 hover:text-indigo-800"
-					onClick={onSwitchToSignIn}
-					variant="link"
-				>
-					Already have an account? Sign In
-				</Button>
+					<form.Subscribe
+						selector={(state) => ({
+							canSubmit: state.canSubmit,
+							isSubmitting: state.isSubmitting,
+						})}
+					>
+						{({ canSubmit, isSubmitting }) => (
+							<Button
+								className="w-full"
+								disabled={!canSubmit || isSubmitting}
+								size="xl"
+								type="submit"
+							>
+								{isSubmitting ? "Creating account..." : "Create Account"}
+							</Button>
+						)}
+					</form.Subscribe>
+				</form>
+
+				<div className="mt-4 text-center text-sm">
+					<span className="text-muted-foreground">Already have an account? </span>
+					<Link
+						className="text-primary underline-offset-4 hover:underline"
+						to="/login"
+					>
+						Sign in
+					</Link>
+				</div>
 			</div>
 		</div>
 	);

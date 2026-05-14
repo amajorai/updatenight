@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as SuccessRouteImport } from './routes/success'
 import { Route as SkillsRouteImport } from './routes/skills'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -51,6 +52,11 @@ const SuccessRoute = SuccessRouteImport.update({
 const SkillsRoute = SkillsRouteImport.update({
   id: '/skills',
   path: '/skills',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -192,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
+  '/signup': typeof SignupRoute
   '/skills': typeof SkillsRouteWithChildren
   '/success': typeof SuccessRoute
   '/tools': typeof ToolsRouteWithChildren
@@ -221,6 +228,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
+  '/signup': typeof SignupRoute
   '/success': typeof SuccessRoute
   '/admin/entries': typeof AdminEntriesRoute
   '/admin/news': typeof AdminNewsRoute
@@ -250,6 +258,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
+  '/signup': typeof SignupRoute
   '/skills': typeof SkillsRouteWithChildren
   '/success': typeof SuccessRoute
   '/tools': typeof ToolsRouteWithChildren
@@ -282,6 +291,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/profile'
     | '/search'
+    | '/signup'
     | '/skills'
     | '/success'
     | '/tools'
@@ -311,6 +321,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/profile'
     | '/search'
+    | '/signup'
     | '/success'
     | '/admin/entries'
     | '/admin/news'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/profile'
     | '/search'
+    | '/signup'
     | '/skills'
     | '/success'
     | '/tools'
@@ -370,6 +382,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   ProfileRoute: typeof ProfileRoute
   SearchRoute: typeof SearchRoute
+  SignupRoute: typeof SignupRoute
   SkillsRoute: typeof SkillsRouteWithChildren
   SuccessRoute: typeof SuccessRoute
   ToolsRoute: typeof ToolsRouteWithChildren
@@ -397,6 +410,13 @@ declare module '@tanstack/react-router' {
       path: '/skills'
       fullPath: '/skills'
       preLoaderRoute: typeof SkillsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -647,6 +667,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   ProfileRoute: ProfileRoute,
   SearchRoute: SearchRoute,
+  SignupRoute: SignupRoute,
   SkillsRoute: SkillsRouteWithChildren,
   SuccessRoute: SuccessRoute,
   ToolsRoute: ToolsRouteWithChildren,

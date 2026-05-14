@@ -9,11 +9,11 @@ export function PageHeader({
 }) {
 	return (
 		<div className={className}>
-			<h1 className="font-medium text-2xl tracking-tight text-foreground">
+			<h1 className="font-medium text-lg tracking-tight text-foreground">
 				{title}
 			</h1>
 			{subtitle && (
-				<p className="font-medium text-2xl tracking-tight text-foreground/40">{subtitle}</p>
+				<p className="font-medium text-lg tracking-tight text-foreground/40">{subtitle}</p>
 			)}
 		</div>
 	);

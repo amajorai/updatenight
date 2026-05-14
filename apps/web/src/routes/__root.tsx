@@ -8,6 +8,7 @@ import {
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { createMiddleware } from "@tanstack/react-start";
 import { Toaster } from "@updatenight/ui/components/sonner";
+import { Toaster as SileoToaster } from "sileo";
 import { evlogErrorHandler } from "evlog/nitro/v3";
 import { ThemeProvider } from "next-themes";
 
@@ -143,7 +144,8 @@ function RootDocument() {
 					disableTransitionOnChange
 				>
 					<PageLayout />
-					<Toaster richColors />
+					<Toaster />
+					<SileoToaster position="top-center" />
 					<TanStackRouterDevtools position="bottom-left" />
 				</ThemeProvider>
 				<Scripts />

@@ -19,9 +19,15 @@ import { waitlist } from "./routes/waitlist.ts";
 const app = new Hono();
 
 app.use("*", cors({ origin: env.CORS_ORIGIN, credentials: true }));
-app.use("*", sessionMiddleware);
+app.use("*", async (c, next) => {
+	if (c.req.path.startsWith("/auth/")) {
+		await next();
+		return;
+	}
+	await sessionMiddleware(c, next);
+});
 
-app.on(["POST", "GET"], "/auth/**", (c) => auth.handler(c.req.raw));
+app.on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw));
 
 app.get("/health", (c) => c.json({ ok: true }));
 

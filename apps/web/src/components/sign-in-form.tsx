@@ -1,20 +1,16 @@
 import { useForm } from "@tanstack/react-form";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
-import { Label } from "@updatenight/ui/components/label";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
 
 import Loader from "./loader";
+import { PageHeader } from "./page-header";
 
-export default function SignInForm({
-	onSwitchToSignUp,
-}: {
-	onSwitchToSignUp: () => void;
-}) {
+export default function SignInForm() {
 	const navigate = useNavigate({
 		from: "/",
 	});
@@ -33,13 +29,11 @@ export default function SignInForm({
 				},
 				{
 					onSuccess: () => {
-						navigate({
-							to: "/dashboard",
-						});
-						toast.success("Sign in successful");
+						navigate({ to: "/dashboard" });
+						sileo.success({ title: "Sign in successful" });
 					},
 					onError: (error) => {
-						toast.error(error.error.message || error.error.statusText);
+						sileo.error({ title: error.error.message || error.error.statusText });
 					},
 				},
 			);
@@ -57,89 +51,94 @@ export default function SignInForm({
 	}
 
 	return (
-		<div className="mx-auto mt-10 w-full max-w-md p-6">
-			<h1 className="mb-6 text-center font-medium text-3xl">Welcome Back</h1>
+		<div className="flex h-full items-center justify-center">
+			<div className="w-full max-w-md p-6">
+				<div className="mb-6">
+					<PageHeader title="Welcome Back" subtitle="Sign in to your account" />
+				</div>
 
-			<form
-				className="space-y-4"
-				onSubmit={(e) => {
-					e.preventDefault();
-					e.stopPropagation();
-					form.handleSubmit();
-				}}
-			>
-				<div>
+				<form
+					className="space-y-3"
+					onSubmit={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						form.handleSubmit();
+					}}
+				>
 					<form.Field name="email">
 						{(field) => (
-							<div className="space-y-2">
-								<Label htmlFor={field.name}>Email</Label>
+							<div className="space-y-1">
 								<Input
+									autoComplete="email"
 									id={field.name}
+									inputSize="xl"
 									name={field.name}
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
+									placeholder="Email"
 									type="email"
 									value={field.state.value}
 								/>
 								{field.state.meta.errors.map((error) => (
-									<p className="text-red-500" key={error?.message}>
+									<p className="text-red-500 text-xs" key={error?.message}>
 										{error?.message}
 									</p>
 								))}
 							</div>
 						)}
 					</form.Field>
-				</div>
 
-				<div>
 					<form.Field name="password">
 						{(field) => (
-							<div className="space-y-2">
-								<Label htmlFor={field.name}>Password</Label>
+							<div className="space-y-1">
 								<Input
+									autoComplete="current-password"
 									id={field.name}
+									inputSize="xl"
 									name={field.name}
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
+									placeholder="Password"
 									type="password"
 									value={field.state.value}
 								/>
 								{field.state.meta.errors.map((error) => (
-									<p className="text-red-500" key={error?.message}>
+									<p className="text-red-500 text-xs" key={error?.message}>
 										{error?.message}
 									</p>
 								))}
 							</div>
 						)}
 					</form.Field>
+
+					<form.Subscribe
+						selector={(state) => ({
+							canSubmit: state.canSubmit,
+							isSubmitting: state.isSubmitting,
+						})}
+					>
+						{({ canSubmit, isSubmitting }) => (
+							<Button
+								className="w-full"
+								disabled={!canSubmit || isSubmitting}
+								size="xl"
+								type="submit"
+							>
+								{isSubmitting ? "Signing in..." : "Sign In"}
+							</Button>
+						)}
+					</form.Subscribe>
+				</form>
+
+				<div className="mt-4 text-center text-sm">
+					<span className="text-muted-foreground">Need an account? </span>
+					<Link
+						className="text-primary underline-offset-4 hover:underline"
+						to="/signup"
+					>
+						Create account
+					</Link>
 				</div>
-
-				<form.Subscribe
-					selector={(state) => ({
-						canSubmit: state.canSubmit,
-						isSubmitting: state.isSubmitting,
-					})}
-				>
-					{({ canSubmit, isSubmitting }) => (
-						<Button
-							className="w-full"
-							disabled={!canSubmit || isSubmitting}
-							type="submit"
-						>
-							{isSubmitting ? "Submitting..." : "Sign In"}
-						</Button>
-					)}
-				</form.Subscribe>
-			</form>
-
-			<div className="mt-4 text-center">
-				<Button
-					className="text-indigo-600 hover:text-indigo-800"
-					onClick={onSwitchToSignUp}
-					variant="link"
-				>
-					Need an account? Sign Up
-				</Button>
 			</div>
 		</div>
 	);

@@ -56,6 +56,14 @@ export default function Header() {
 					{session && (
 						<Link
 							className="rounded-full px-3 py-1 font-medium text-foreground/30 text-sm transition-colors hover:bg-foreground/5 hover:text-foreground"
+							to="/dashboard"
+						>
+							Dashboard
+						</Link>
+					)}
+					{session && (
+						<Link
+							className="rounded-full px-3 py-1 font-medium text-foreground/30 text-sm transition-colors hover:bg-foreground/5 hover:text-foreground"
 							to="/library"
 						>
 							Library

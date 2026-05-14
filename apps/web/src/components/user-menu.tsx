@@ -41,7 +41,7 @@ export default function UserMenu() {
 	if (!session) {
 		return (
 			<Link to="/login">
-				<Button size="sm" variant="outline">Sign In</Button>
+				<Button size="sm">Sign In</Button>
 			</Link>
 		);
 	}
