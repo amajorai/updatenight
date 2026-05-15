@@ -4,7 +4,15 @@ import {
 	Outlet,
 	Scripts,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
+import React from "react";
+
+const TanStackRouterDevtools = import.meta.env.DEV
+	? React.lazy(() =>
+			import("@tanstack/react-router-devtools").then((m) => ({
+				default: m.TanStackRouterDevtools,
+			})),
+		)
+	: () => null;
 import { createMiddleware } from "@tanstack/react-start";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
@@ -59,6 +67,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function Footer() {
+	const docsUrl = (import.meta as any).env.VITE_DOCS_URL as string | undefined;
 	return (
 		<footer className="w-full">
 			<div className="container mx-auto flex max-w-6xl items-center justify-between px-4">
@@ -93,6 +102,40 @@ function Footer() {
 					<a className="transition-colors hover:text-foreground" href="/news">
 						News
 					</a>
+					<a
+						className="transition-colors hover:text-foreground"
+						href="https://github.com/amajorai/updatenight-cli"
+						rel="noopener noreferrer"
+						target="_blank"
+					>
+						CLI
+					</a>
+					<a
+						className="transition-colors hover:text-foreground"
+						href="https://github.com/amajorai/updatenight-mcp"
+						rel="noopener noreferrer"
+						target="_blank"
+					>
+						MCP
+					</a>
+					<a
+						className="transition-colors hover:text-foreground"
+						href="https://github.com/amajorai/updatenight-skill"
+						rel="noopener noreferrer"
+						target="_blank"
+					>
+						Skill
+					</a>
+					{docsUrl && (
+						<a
+							className="transition-colors hover:text-foreground"
+							href={docsUrl}
+							rel="noopener noreferrer"
+							target="_blank"
+						>
+							Docs
+						</a>
+					)}
 				</nav>
 				<span className="text-[11px] text-muted-foreground/40 tabular-nums">
 					&copy; {new Date().getFullYear()} Update Night
