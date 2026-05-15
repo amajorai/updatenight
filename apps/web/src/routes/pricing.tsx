@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -16,6 +16,18 @@ import {
 	CardTitle,
 } from "@updatenight/ui/components/card";
 import { Progress } from "@updatenight/ui/components/progress";
+import type { Tier } from "@updatenight/types";
+
+const createCheckoutFn = createServerFn({ method: "POST" })
+	.inputValidator((data: { tier: Tier; period: "monthly" | "yearly" }) => data)
+	.middleware([authMiddleware])
+	.handler(async ({ data, context }) => {
+		if (!context.session) {
+			throw new Error("Not authenticated");
+		}
+		const { createCheckout } = await import("@updatenight/payments");
+		return createCheckout(context.session.user.id, data.tier, data.period);
+	});
 
 const fetchPricingData = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
@@ -67,7 +79,8 @@ const TIERS = [
 		features: [
 			"Full catalog browse",
 			"News timeline",
-			"3 semantic searches per day",
+			"3 searches/day",
+			"5 AI chats/day",
 			"5 library saves",
 		],
 		cta: "Start free",
@@ -78,14 +91,14 @@ const TIERS = [
 		name: "Pro",
 		monthly: { price: 11, subtext: "$0.36/day" },
 		yearly: { price: 99, subtext: "$0.27/day · save 25%" },
-		description: "Unlimited search and library. Stack your tools.",
+		description: "More search. More AI. Stack your tools.",
 		features: [
 			"Everything in Free",
-			"Unlimited semantic search",
+			"100 searches/day — 33× more",
+			"50 AI chats/day — 10× more",
 			"Unlimited library saves",
 			"Full comparisons (when V2 ships)",
 			"Stack alerts (V2)",
-			"Curated For You (V2)",
 		],
 		cta: "Get Pro",
 		ctaHref: "/login",
@@ -98,9 +111,10 @@ const TIERS = [
 		description: "Pro plus API access and advanced filters.",
 		features: [
 			"Everything in Pro",
+			"500 searches/day — 5× Pro",
+			"200 AI chats/day — 4× Pro",
 			"API access",
 			"Advanced filters and exports",
-			"Priority semantic search",
 			"Early access to new directories",
 		],
 		cta: "Get Studio",
@@ -125,6 +139,18 @@ function PricingPage() {
 	const { count, userTier } = Route.useLoaderData();
 	const remaining = 500 - count;
 	const [billing, setBilling] = useState<"monthly" | "yearly">("yearly");
+	const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+
+	async function handleCheckout(tier: Tier, period: "monthly" | "yearly") {
+		const key = `${tier}-${period}`;
+		setCheckoutLoading(key);
+		try {
+			const { url } = await createCheckoutFn({ data: { tier, period } });
+			window.location.href = url;
+		} catch {
+			setCheckoutLoading(null);
+		}
+	}
 
 	return (
 		<div className="container mx-auto max-w-5xl px-4 py-12">
@@ -165,7 +191,7 @@ function PricingPage() {
 				<Card className="mb-8 text-center">
 					<CardHeader>
 						<CardTitle>Founding Lifetime</CardTitle>
-						<CardDescription>$149 one-time · Permanent Pro access · Founding badge</CardDescription>
+						<CardDescription>$149 one-time · Pro-level limits (100 searches/day · 50 AI chats/day) · Founding badge</CardDescription>
 					</CardHeader>
 					<CardContent>
 						<p className="mb-3 text-sm text-muted-foreground">
@@ -177,9 +203,20 @@ function PricingPage() {
 							className="mb-4"
 							value={Math.max(1, ((500 - remaining) / 500) * 100)}
 						/>
-						<Link className={buttonVariants()} to="/login">
-							Claim lifetime access
-						</Link>
+						{userTier ? (
+							<button
+								className={buttonVariants()}
+								disabled={checkoutLoading === "lifetime-yearly"}
+								onClick={() => handleCheckout("lifetime", "yearly")}
+								type="button"
+							>
+								{checkoutLoading === "lifetime-yearly" ? "Redirecting…" : "Claim lifetime access"}
+							</button>
+						) : (
+							<a className={buttonVariants()} href="/login?redirect=/pricing">
+								Claim lifetime access
+							</a>
+						)}
 					</CardContent>
 				</Card>
 			)}
@@ -245,17 +282,36 @@ function PricingPage() {
 									>
 										{cta.label}
 									</button>
+								) : userTier && tier.name !== "Free" ? (
+									(() => {
+										const tierKey = TIER_KEY[tier.name] as Tier;
+										const loadingKey = `${tierKey}-${billing}`;
+										return (
+											<button
+												className={buttonVariants({
+													variant: tier.accent ? "default" : "outline",
+													size: "sm",
+													className: "w-full justify-center",
+												})}
+												disabled={checkoutLoading === loadingKey}
+												onClick={() => handleCheckout(tierKey, billing)}
+												type="button"
+											>
+												{checkoutLoading === loadingKey ? "Redirecting…" : cta.label}
+											</button>
+										);
+									})()
 								) : (
-									<Link
+									<a
 										className={buttonVariants({
 											variant: tier.accent ? "default" : "outline",
 											size: "sm",
 											className: "w-full justify-center",
 										})}
-										to={tier.ctaHref as "/login"}
+										href={tier.name === "Free" ? "/login" : "/login?redirect=/pricing"}
 									>
 										{cta.label}
-									</Link>
+									</a>
 								)}
 							</CardFooter>
 						</Card>
@@ -270,12 +326,12 @@ function PricingPage() {
 						<p className="mb-1 font-medium text-sm text-foreground">Project Pack</p>
 						<p className="text-muted-foreground text-xs">$19 one-time · 30 days of Pro · No auto-renew · Good for project sprints.</p>
 					</div>
-					<Link
+					<a
 						className={buttonVariants({ size: "sm" })}
-						to="/login"
+						href="/login?redirect=/pricing"
 					>
 						Buy now
-					</Link>
+					</a>
 				</CardContent>
 			</Card>
 
@@ -296,7 +352,7 @@ function PricingPage() {
 						},
 						{
 							q: "Will the catalog ever go behind a paywall?",
-							a: "No. The catalog and news timeline are always free and public. The paywall is on the experience layer: search beyond 3/day, unlimited saves, and future features.",
+							a: "No. The catalog and news timeline are always free and public. The paywall is on the experience layer: search beyond 3/day, AI chats beyond 5/day, unlimited saves, and future features.",
 						},
 						{
 							q: "Can I cancel any time?",
