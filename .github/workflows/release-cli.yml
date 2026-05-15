@@ -49,15 +49,11 @@ jobs:
         with:
           workspaces: apps/cli
 
-      - name: Ensure toolchain active
-        shell: bash
-        run: rustup default stable && cargo --version
-
       - name: Build
         shell: bash
         run: |
           cd apps/cli
-          cargo build --release --target ${{ matrix.target }}
+          rustup run stable cargo build --release --target ${{ matrix.target }}
 
       - name: Package (Unix)
         if: matrix.archive == 'tar.gz'
