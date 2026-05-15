@@ -1,5 +1,7 @@
 # Update Night CLI
 
+[![Release CLI](https://github.com/amajorai/updatenight/actions/workflows/release-cli.yml/badge.svg)](https://github.com/amajorai/updatenight/actions/workflows/release-cli.yml)
+
 Terminal UI for browsing the Update Night catalog of AI dev tools, agent frameworks, MCP servers, and AI news.
 
 ## Install

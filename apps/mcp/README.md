@@ -1,5 +1,7 @@
 # Update Night MCP
 
+[![Release MCP](https://github.com/amajorai/updatenight/actions/workflows/release-mcp.yml/badge.svg)](https://github.com/amajorai/updatenight/actions/workflows/release-mcp.yml)
+
 MCP server for the Update Night catalog. Gives AI assistants tools to search and explore AI dev tools, agent frameworks, skills, and MCP servers.
 
 ## Install
