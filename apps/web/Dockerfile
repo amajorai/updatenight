@@ -1,11 +1,7 @@
 FROM oven/bun:1.2 AS builder
 WORKDIR /app
-COPY package.json bun.lock ./
-COPY apps/web/package.json ./apps/web/
-COPY apps/server/package.json ./apps/server/
-COPY packages/ ./packages/
-RUN bun install --frozen-lockfile
 COPY . .
+RUN bun install --frozen-lockfile
 ARG VITE_SERVER_URL
 ENV VITE_SERVER_URL=$VITE_SERVER_URL
 RUN cd apps/web && bun run build

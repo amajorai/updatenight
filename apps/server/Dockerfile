@@ -1,11 +1,7 @@
 FROM oven/bun:1.2 AS builder
 WORKDIR /app
-COPY package.json bun.lock ./
-COPY apps/server/package.json ./apps/server/
-COPY apps/web/package.json ./apps/web/
-COPY packages/ ./packages/
-RUN bun install --frozen-lockfile
 COPY . .
+RUN bun install --frozen-lockfile
 RUN cd apps/server && bun run build
 
 FROM oven/bun:1.2-slim AS runner
