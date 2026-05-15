@@ -7,6 +7,9 @@
     ".": {
       "default": "./src/index.tsx"
     },
+    "./client": {
+      "default": "./src/client.ts"
+    },
     "./*": {
       "default": "./src/*.tsx"
     }
