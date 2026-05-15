@@ -252,6 +252,7 @@ export function createAuth() {
 			bearer(),
 			deviceAuthorization({
 				verificationUri: `${env.CORS_ORIGIN}/device`,
+				schema: undefined,
 			}),
 		],
 	});

@@ -1,7 +1,7 @@
 FROM oven/bun:1.2 AS builder
 WORKDIR /app
 COPY . .
-RUN bun install
+RUN bun install --frozen-lockfile
 RUN cd apps/server && bun run build
 
 FROM oven/bun:1.2-slim AS runner
