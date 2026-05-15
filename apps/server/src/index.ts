@@ -41,7 +41,18 @@ server.use("*", async (c, next) => {
 server.use(
 	"/*",
 	cors({
-		origin: env.CORS_ORIGIN,
+		origin: (origin) => {
+			if (!origin || origin === env.CORS_ORIGIN) {
+				return origin || env.CORS_ORIGIN;
+			}
+			if (
+				origin.startsWith("chrome-extension://") ||
+				origin.startsWith("moz-extension://")
+			) {
+				return origin;
+			}
+			return env.CORS_ORIGIN;
+		},
 		allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 		allowHeaders: ["Content-Type", "Authorization"],
 		credentials: true,

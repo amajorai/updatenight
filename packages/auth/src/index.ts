@@ -90,6 +90,8 @@ export function createAuth() {
 		trustedOrigins: [
 			env.CORS_ORIGIN,
 			"updatenight://",
+			"chrome-extension://",
+			"moz-extension://",
 			...(env.NODE_ENV === "development"
 				? [
 						"exp://",
