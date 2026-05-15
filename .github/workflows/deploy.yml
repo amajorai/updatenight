@@ -1,0 +1,35 @@
+name: Deploy to Dokploy
+
+on:
+  push:
+    branches: [master]
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-server:
+    name: Deploy apps/server
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to Dokploy
+        run: |
+          npx @dokploy/cli application deploy \
+            --applicationId febyAd3d33xmUYZhQq4Ng
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_AUTH_TOKEN: ${{ secrets.DOKPLOY_AUTH_TOKEN }}
+
+  deploy-web:
+    name: Deploy apps/web
+    runs-on: ubuntu-latest
+    needs: deploy-server
+    steps:
+      - name: Deploy to Dokploy
+        run: |
+          npx @dokploy/cli application deploy \
+            --applicationId kmHMzMsY9y4t_oXcfp88L
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_AUTH_TOKEN: ${{ secrets.DOKPLOY_AUTH_TOKEN }}
