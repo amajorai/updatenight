@@ -20,10 +20,9 @@ jobs:
             ext: ''
             archive: tar.gz
           - target: aarch64-unknown-linux-gnu
-            os: ubuntu-22.04
+            os: ubuntu-24.04-arm
             ext: ''
             archive: tar.gz
-            cross: true
           - target: x86_64-apple-darwin
             os: macos-13
             ext: ''
@@ -50,25 +49,11 @@ jobs:
         with:
           workspaces: apps/cli
 
-      - name: Install cross
-        if: matrix.cross
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cross
-
       - name: Build
-        if: '!matrix.cross'
         shell: bash
         run: |
           cd apps/cli
           cargo build --release --target ${{ matrix.target }}
-
-      - name: Build (cross)
-        if: matrix.cross
-        shell: bash
-        run: |
-          cd apps/cli
-          cross build --release --target ${{ matrix.target }}
 
       - name: Package (Unix)
         if: matrix.archive == 'tar.gz'
