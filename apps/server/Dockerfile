@@ -24,7 +24,7 @@ COPY --from=builder /app/packages/payments/package.json ./packages/payments/
 COPY --from=builder /app/packages/scraper/package.json ./packages/scraper/
 COPY --from=builder /app/packages/types/package.json ./packages/types/
 COPY --from=builder /app/packages/ui/package.json ./packages/ui/
-RUN bun install --production --frozen-lockfile
+RUN bun install --production
 COPY --from=builder /app/apps/server/dist ./dist
 EXPOSE 3000
 ENV NODE_ENV=production
