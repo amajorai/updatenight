@@ -16,7 +16,7 @@ jobs:
       - name: Deploy to Dokploy
         run: |
           npx @dokploy/cli application deploy \
-            --applicationId febyAd3d33xmUYZhQq4Ng
+            --applicationId LJSx9pfrSquskEFsKjBKd
         env:
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_AUTH_TOKEN: ${{ secrets.DOKPLOY_AUTH_TOKEN }}
@@ -29,7 +29,7 @@ jobs:
       - name: Deploy to Dokploy
         run: |
           npx @dokploy/cli application deploy \
-            --applicationId kmHMzMsY9y4t_oXcfp88L
+            --applicationId h_9e26mkhd_CLGLG_DJ9y
         env:
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_AUTH_TOKEN: ${{ secrets.DOKPLOY_AUTH_TOKEN }}
