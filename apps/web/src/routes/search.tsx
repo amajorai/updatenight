@@ -1,11 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { getWebRequest } from "@tanstack/react-start/server";
 import { Button } from "@updatenight/ui/components/button";
 import { EntryCard } from "@updatenight/ui/components/entry-card";
 import { Grid } from "@updatenight/ui/components/grid";
 import { Input } from "@updatenight/ui/components/input";
 import { UpgradeCard } from "@updatenight/ui/components/upgrade-card";
+import { authMiddleware } from "@/middleware/auth";
 import { useState } from "react";
 
 type SearchEntry = {
@@ -40,14 +40,14 @@ type ApiSearchResponse =
 	| { items: ApiSearchItem[]; total: number; query: string; blurred: boolean };
 
 const doSearch = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
 	.inputValidator((data: { q: string; kind?: string }) => data)
-	.handler(async ({ data }) => {
+	.handler(async ({ data, context }) => {
 		if (!data.q.trim()) {
 			return { items: [] as SearchEntry[], blurred: false, query: "" };
 		}
 		try {
-			const request = getWebRequest();
-			const cookieHeader = request?.headers.get("cookie") ?? "";
+			const cookieHeader = context.headers.get("cookie") ?? "";
 
 			const body: Record<string, unknown> = { q: data.q };
 			if (data.kind) {
