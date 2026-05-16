@@ -1,5 +1,9 @@
 FROM oven/bun:1.2 AS builder
 WORKDIR /app
+ARG VITE_SERVER_URL
+ARG VITE_DOCS_URL
+ENV VITE_SERVER_URL=$VITE_SERVER_URL
+ENV VITE_DOCS_URL=$VITE_DOCS_URL
 COPY . .
 RUN bun install --frozen-lockfile
 RUN cd apps/web && bun run build
