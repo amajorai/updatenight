@@ -1,0 +1,122 @@
+---
+title: News
+description: Fetch recent curated AI developer news from the Update Night API, with topics and summaries.
+---
+
+The News API returns curated AI developer news aggregated and summarized by Update Night. Each item includes a summary, source, URL, and topic tags.
+
+This endpoint is available without authentication.
+
+---
+
+## List News
+
+```
+GET /api/news
+```
+
+### Query Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `days` | number | `7` | How many days back to fetch news from |
+| `limit` | number | — | Maximum number of items to return |
+
+### Response
+
+```json
+{
+  "items": [
+    {
+      "_id": "abc123",
+      "title": "Anthropic releases Claude 4 with extended context",
+      "summary": "Anthropic has released Claude 4, featuring a 1M token context window and improved reasoning capabilities...",
+      "source": "The Verge",
+      "url": "https://theverge.com/...",
+      "publishedAt": "2026-05-14T09:00:00.000Z",
+      "topics": ["anthropic", "claude", "llm", "context-window"]
+    }
+  ]
+}
+```
+
+### Response Schema
+
+```typescript
+{
+  items: {
+    _id: string
+    title: string
+    summary: string
+    source: string
+    url: string
+    publishedAt: string   // ISO 8601
+    topics: string[]
+  }[]
+}
+```
+
+### Field Notes
+
+- **`summary`** — AI-generated summary of the article
+- **`source`** — Publication or outlet name
+- **`topics`** — Tag array for categorization and filtering. Common values: `llm`, `agent`, `mcp`, `rag`, `open-source`, `funding`, `research`
+
+---
+
+## Examples
+
+<Tabs items={["curl", "JavaScript", "Python"]}>
+  <Tab value="curl">
+    ```bash
+    # Last 7 days of news (default)
+    curl "https://server.updatenight.com/api/news"
+
+    # Last 3 days, max 20 items
+    curl "https://server.updatenight.com/api/news?days=3&limit=20"
+
+    # Last 24 hours
+    curl "https://server.updatenight.com/api/news?days=1"
+    ```
+  </Tab>
+  <Tab value="JavaScript">
+    ```ts
+    // Last 7 days
+    const res = await fetch("https://server.updatenight.com/api/news");
+    const { items } = await res.json();
+
+    for (const item of items) {
+      console.log(`[${item.source}] ${item.title}`);
+      console.log(item.summary);
+      console.log(item.url);
+      console.log("Topics:", item.topics.join(", "));
+    }
+    ```
+  </Tab>
+  <Tab value="Python">
+    ```python
+    import httpx
+
+    res = httpx.get(
+      "https://server.updatenight.com/api/news",
+      params={"days": 3, "limit": 20},
+    )
+    items = res.json()["items"]
+
+    for item in items:
+      print(f"[{item['source']}] {item['title']}")
+      print(item["summary"])
+      print(item["url"])
+      print("Topics:", ", ".join(item["topics"]))
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Usage Notes
+
+- News is updated continuously as new items are ingested and summarized.
+- The `days` parameter is inclusive — `days=1` returns items from the last 24 hours.
+- Items are sorted by `publishedAt` descending (newest first).
+- No authentication is required. This endpoint is fully public.

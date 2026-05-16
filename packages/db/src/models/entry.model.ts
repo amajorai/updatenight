@@ -53,12 +53,15 @@ const entrySchema = new Schema(
 		},
 		publishedAt: { type: Date },
 		aiProcessed: { type: Boolean, default: false },
+		viewCount: { type: Number, default: 0 },
+		uniqueViewCount: { type: Number, default: 0 },
 	},
 	{ timestamps: true }
 );
 
 entrySchema.index({ kind: 1, slug: 1 }, { unique: true });
 entrySchema.index({ kind: 1, status: 1, publishedAt: -1 });
+entrySchema.index({ viewCount: -1 });
 entrySchema.index({ categories: 1 });
 entrySchema.index({ tags: 1 });
 entrySchema.index({

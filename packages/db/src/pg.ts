@@ -15,19 +15,20 @@ export async function bootstrapPg(): Promise<void> {
 	try {
 		await client.query("CREATE EXTENSION IF NOT EXISTS vector");
 		await client.query(`
-      CREATE TABLE IF NOT EXISTS entry_embeddings (
-        entry_id TEXT PRIMARY KEY,
+      CREATE TABLE IF NOT EXISTS entry_chunks (
+        entry_id TEXT NOT NULL,
+        chunk_index INT NOT NULL,
         kind TEXT NOT NULL,
-        description_vec vector(768),
-        install_vec vector(768),
-        model TEXT,
-        updated_at TIMESTAMPTZ DEFAULT NOW()
+        chunk_vec vector(768) NOT NULL,
+        model TEXT NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT NOW(),
+        PRIMARY KEY (entry_id, chunk_index)
       )
     `);
 		await client.query(`
-      CREATE INDEX IF NOT EXISTS entry_embeddings_description_vec_idx
-        ON entry_embeddings USING ivfflat (description_vec vector_cosine_ops)
-        WITH (lists = 100)
+      CREATE INDEX IF NOT EXISTS entry_chunks_vec_idx
+        ON entry_chunks USING ivfflat (chunk_vec vector_cosine_ops)
+        WITH (lists = 50)
     `);
 		await client.query(`
       CREATE TABLE IF NOT EXISTS query_embedding_cache (
@@ -45,6 +46,36 @@ export async function bootstrapPg(): Promise<void> {
 	}
 }
 
+export async function upsertChunks(params: {
+	entryId: string;
+	kind: string;
+	vecs: number[][];
+	model: string;
+}): Promise<void> {
+	const { entryId, kind, vecs, model } = params;
+	const client = await connectPg().connect();
+	try {
+		await client.query("BEGIN");
+		await client.query("DELETE FROM entry_chunks WHERE entry_id = $1", [
+			entryId,
+		]);
+		for (let i = 0; i < vecs.length; i++) {
+			await client.query(
+				`INSERT INTO entry_chunks (entry_id, chunk_index, kind, chunk_vec, model)
+         VALUES ($1, $2, $3, $4, $5)`,
+				[entryId, i, kind, JSON.stringify(vecs[i]), model]
+			);
+		}
+		await client.query("COMMIT");
+	} catch (err) {
+		await client.query("ROLLBACK");
+		throw err;
+	} finally {
+		client.release();
+	}
+}
+
+/** @deprecated Use upsertChunks instead */
 export async function upsertEmbedding(params: {
 	entryId: string;
 	kind: string;
@@ -52,24 +83,14 @@ export async function upsertEmbedding(params: {
 	installVec?: number[];
 	model: string;
 }): Promise<void> {
-	const { entryId, kind, descriptionVec, installVec, model } = params;
-	await connectPg().query(
-		`INSERT INTO entry_embeddings (entry_id, kind, description_vec, install_vec, model, updated_at)
-     VALUES ($1, $2, $3, $4, $5, NOW())
-     ON CONFLICT (entry_id) DO UPDATE SET
-       kind = EXCLUDED.kind,
-       description_vec = EXCLUDED.description_vec,
-       install_vec = EXCLUDED.install_vec,
-       model = EXCLUDED.model,
-       updated_at = NOW()`,
-		[
-			entryId,
-			kind,
-			JSON.stringify(descriptionVec),
-			installVec ? JSON.stringify(installVec) : null,
-			model,
-		]
-	);
+	await upsertChunks({
+		entryId: params.entryId,
+		kind: params.kind,
+		vecs: params.installVec
+			? [params.descriptionVec, params.installVec]
+			: [params.descriptionVec],
+		model: params.model,
+	});
 }
 
 export async function getCachedQueryEmbedding(
@@ -109,19 +130,36 @@ export async function searchByVector(params: {
 	limit?: number;
 }): Promise<Array<{ entryId: string; kind: string; score: number }>> {
 	const { vec, kind, limit = 24 } = params;
-	const query = kind
-		? `SELECT entry_id, kind, 1 - (description_vec <=> $1::vector) AS score
-       FROM entry_embeddings WHERE kind = $2
-       ORDER BY description_vec <=> $1::vector
-       LIMIT $3`
-		: `SELECT entry_id, kind, 1 - (description_vec <=> $1::vector) AS score
-       FROM entry_embeddings
-       ORDER BY description_vec <=> $1::vector
-       LIMIT $2`;
-	const params2 = kind
-		? [JSON.stringify(vec), kind, limit]
-		: [JSON.stringify(vec), limit];
-	const result = await connectPg().query(query, params2);
+	// Fetch top K chunks via the IVFFlat index, then aggregate best score per entry
+	const overFetch = limit * 5;
+	const sql = kind
+		? `WITH top_chunks AS (
+         SELECT entry_id, kind, 1 - (chunk_vec <=> $1::vector) AS score
+         FROM entry_chunks
+         WHERE kind = $2
+         ORDER BY chunk_vec <=> $1::vector
+         LIMIT $3
+       )
+       SELECT entry_id, kind, MAX(score) AS score
+       FROM top_chunks
+       GROUP BY entry_id, kind
+       ORDER BY score DESC
+       LIMIT $4`
+		: `WITH top_chunks AS (
+         SELECT entry_id, kind, 1 - (chunk_vec <=> $1::vector) AS score
+         FROM entry_chunks
+         ORDER BY chunk_vec <=> $1::vector
+         LIMIT $2
+       )
+       SELECT entry_id, kind, MAX(score) AS score
+       FROM top_chunks
+       GROUP BY entry_id, kind
+       ORDER BY score DESC
+       LIMIT $3`;
+	const queryParams = kind
+		? [JSON.stringify(vec), kind, overFetch, limit]
+		: [JSON.stringify(vec), overFetch, limit];
+	const result = await connectPg().query(sql, queryParams);
 	return result.rows.map((row) => ({
 		entryId: row.entry_id,
 		kind: row.kind,

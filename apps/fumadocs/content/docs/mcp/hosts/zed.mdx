@@ -1,0 +1,82 @@
+---
+title: Zed
+description: Add the Update Night MCP server to the Zed editor.
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing.
+</Callout>
+
+<Callout type="warn">
+Zed uses `"context_servers"` instead of `"mcpServers"`. The config structure is different from most other MCP hosts.
+</Callout>
+
+## Config File Location
+
+<Tabs items={["macOS", "Linux", "Windows", "Project"]}>
+  <Tab value="macOS">
+    ```
+    ~/.zed/settings.json
+    ```
+  </Tab>
+  <Tab value="Linux">
+    ```
+    ~/.config/zed/settings.json
+    ```
+  </Tab>
+  <Tab value="Windows">
+    ```
+    %APPDATA%\Zed\settings.json
+    ```
+  </Tab>
+  <Tab value="Project">
+    ```
+    .zed/settings.json
+    ```
+
+    Place this file at the project root and commit it to share the config with your team.
+  </Tab>
+</Tabs>
+
+## Configuration
+
+Add the `updatenight` server to the `context_servers` object in your settings file:
+
+```json
+{
+  "context_servers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (macOS/Linux) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+If you already have other settings in the file, merge carefully:
+
+```json
+{
+  "theme": "One Dark",
+  "context_servers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+## Apply the Config
+
+Zed picks up changes to `settings.json` automatically. On first run, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate.
+
+## Verify
+
+Open the AI assistant panel in Zed and ask:
+
+> "List observability tools from the Update Night catalog"

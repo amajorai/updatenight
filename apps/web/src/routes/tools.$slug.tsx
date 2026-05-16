@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { trackView } from "@/lib/track-view";
 
 import { PageHeader } from "@/components/page-header";
 
@@ -173,6 +174,10 @@ function EntryDetailPage() {
 	const [saved, setSaved] = useState(initialSaved);
 	const [saveId, setSaveId] = useState<string | null>(initialSaveId);
 	const [saving, setSaving] = useState(false);
+
+	useEffect(() => {
+		trackView({ data: { entryId: entry._id } });
+	}, [entry._id]);
 
 	const handleToggleSave = async () => {
 		setSaving(true);

@@ -24,18 +24,8 @@ export async function getTier(userId: string): Promise<Tier> {
 	return sub.tier;
 }
 
-export async function canSearch(userId: string): Promise<boolean> {
-	const tier = await getTier(userId);
-	if (tier !== "free") {
-		return true;
-	}
-	const { SearchQuota } = await import("@updatenight/db");
-	const dateUtc = new Date().toISOString().slice(0, 10);
-	const quota = (await SearchQuota.findOne({
-		userOrSession: userId,
-		dateUtc,
-	}).lean()) as { count: number } | null;
-	return (quota?.count ?? 0) < QUOTAS.freeSearchPerDay;
+export function canSearch(_userId: string): boolean {
+	return true;
 }
 
 export async function canSave(

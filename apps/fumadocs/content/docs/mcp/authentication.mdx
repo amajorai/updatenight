@@ -1,0 +1,79 @@
+---
+title: Authentication
+description: How the Update Night MCP server authenticates using the OAuth 2.0 device authorization flow.
+---
+
+The Update Night MCP server uses the [OAuth 2.0 Device Authorization Grant](https://datatracker.ietf.org/doc/html/rfc8628) (RFC 8628). This is a one-time setup — once authenticated, the server starts immediately on every subsequent run.
+
+## First Run
+
+On the very first launch, the server has no stored token and starts the device authorization flow automatically.
+
+<Steps>
+  <Step>
+    The server prints a verification URL and user code to stderr:
+
+    ```
+    Update Night MCP - Authentication required
+    Visit: https://updatenight.com/device?user_code=ABCD-1234
+    Code:  ABCD-1234
+    ```
+  </Step>
+  <Step>
+    Your default browser opens automatically to the verification URL. If it doesn't open, copy the URL from the terminal and open it manually.
+  </Step>
+  <Step>
+    Log in to your Update Night account at [updatenight.com/device](https://updatenight.com/device) and approve the device request.
+  </Step>
+  <Step>
+    The server prints `Authorized.` and begins normal operation. Your AI host will now have access to the tools.
+  </Step>
+</Steps>
+
+<Callout type="info">
+The browser opens automatically while the server waits in the background. You do not need to restart anything after approving — the server detects the approval and continues on its own.
+</Callout>
+
+## Token Storage
+
+After a successful login, the access token is saved locally so future runs skip authentication entirely.
+
+| Platform | Token location |
+|----------|---------------|
+| Linux / macOS | `~/.config/updatenight/mcp-config.json` |
+| Windows | `%APPDATA%\updatenight\mcp-config.json` |
+
+The config file is plain JSON:
+
+```json
+{
+  "access_token": "..."
+}
+```
+
+## Re-authenticating
+
+To force a fresh login (e.g. to switch accounts or if your token is revoked), delete the config file and restart your AI host:
+
+<Tabs items={["macOS / Linux", "Windows"]}>
+  <Tab value="macOS / Linux">
+    ```sh
+    rm ~/.config/updatenight/mcp-config.json
+    ```
+  </Tab>
+  <Tab value="Windows">
+    ```powershell
+    Remove-Item "$env:APPDATA\updatenight\mcp-config.json"
+    ```
+  </Tab>
+</Tabs>
+
+The next time the MCP server starts, it will initiate the device authorization flow again.
+
+## Troubleshooting
+
+**The browser didn't open.** Copy the URL printed to stderr and open it manually in your browser.
+
+**The server is stuck waiting.** Make sure you approved the request in the browser. If approval is taking too long (5+ minutes), delete the config file and restart to get a fresh device code.
+
+**"Auth error" in the logs.** Your token may have been revoked. Delete the config file and re-authenticate.

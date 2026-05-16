@@ -1,0 +1,62 @@
+---
+title: Update Night MCP Server
+description: Give your AI assistant direct access to the Update Night catalog of AI dev tools, agent frameworks, MCP servers, skills, and news.
+---
+
+The Update Night MCP Server is a [Model Context Protocol](https://modelcontextprotocol.io) server that connects AI coding assistants to the Update Night catalog. Once installed, your AI can search for tools, look up detailed entries, browse by category, and fetch the latest AI dev news — all without leaving the chat.
+
+The server is a single self-contained Rust binary (`updatenight-mcp`) that communicates over stdio. Authentication uses a one-time device authorization flow, so you only log in once.
+
+## Tools
+
+The server exposes four tools to your AI assistant:
+
+| Tool | What it does |
+|------|-------------|
+| `search` | Full-text search across the entire catalog |
+| `get_entry` | Fetch a single entry by kind and slug |
+| `list_by_category` | Browse entries in a specific category |
+| `list_news` | Fetch recent AI dev news |
+
+## Supported Hosts
+
+The server works with any MCP-compatible AI assistant:
+
+<Cards>
+  <Card title="Claude Desktop" href="/docs/mcp/hosts/claude-desktop" />
+  <Card title="Claude Code" href="/docs/mcp/hosts/claude-code" />
+  <Card title="Cursor" href="/docs/mcp/hosts/cursor" />
+  <Card title="Windsurf" href="/docs/mcp/hosts/windsurf" />
+  <Card title="VS Code Copilot" href="/docs/mcp/hosts/vscode" />
+  <Card title="Cline" href="/docs/mcp/hosts/cline" />
+  <Card title="Continue.dev" href="/docs/mcp/hosts/continue" />
+  <Card title="Zed" href="/docs/mcp/hosts/zed" />
+  <Card title="Amazon Q" href="/docs/mcp/hosts/amazon-q" />
+  <Card title="Gemini CLI" href="/docs/mcp/hosts/gemini-cli" />
+  <Card title="OpenAI Codex" href="/docs/mcp/hosts/openai-codex" />
+  <Card title="Raycast" href="/docs/mcp/hosts/raycast" />
+</Cards>
+
+## Quick Install
+
+The fastest way to install is with `cargo-binstall`, which downloads a pre-built binary:
+
+```sh
+cargo binstall updatenight-mcp
+```
+
+Then find the binary path to use in your host configuration:
+
+```sh
+which updatenight-mcp        # Linux/macOS
+where updatenight-mcp        # Windows
+```
+
+## Next Steps
+
+<Cards>
+  <Card title="Installation" href="/docs/mcp/installation" description="All install methods: cargo-binstall, binary download, or build from source" />
+  <Card title="Tools Reference" href="/docs/mcp/tools" description="Full parameter reference for all four tools" />
+  <Card title="Authentication" href="/docs/mcp/authentication" description="How the device authorization flow works" />
+  <Card title="Configuration" href="/docs/mcp/configuration" description="Environment variables and advanced options" />
+</Cards>

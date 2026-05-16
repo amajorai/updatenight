@@ -1,0 +1,47 @@
+---
+title: Library
+description: How to save entries to your library, manage saves across organizations, and understand save limits by tier.
+---
+
+The library is your personal (and team's) collection of bookmarked catalog entries. Save tools, skills, and MCP servers you're actively using or want to revisit.
+
+## Saving an entry
+
+On the web app, click the **bookmark icon** on any entry card or entry detail page. The icon fills to indicate the entry is saved. Click it again to remove the save.
+
+Saved entries appear in your **Library** tab. The library is scoped to your currently active organization — switching orgs shows that org's library.
+
+## Save limits by tier
+
+| Tier | Max saves |
+|------|-----------|
+| Free | 5 entries |
+| Pro | Unlimited |
+| Studio | Unlimited |
+| Team | Unlimited |
+| Lifetime | Unlimited |
+
+<Callout type="warn">
+  If you're on the Free tier and have reached 5 saves, you must unsave an entry before you can save another. Upgrading to any paid tier immediately removes the limit.
+</Callout>
+
+## Library per organization
+
+Every organization has its own library. If you're a member of multiple organizations, each has an independent set of saves.
+
+- **Personal org** — created automatically when you sign up. Your default library if you're not in a team.
+- **Team orgs** — shared library visible to all org members. Any member can save or unsave entries.
+
+This means if you save an entry in your personal org, your team org doesn't automatically have it — you'd need to save it in the team org as well.
+
+## Accessing your library via the API
+
+The library is accessible via the REST API for programmatic workflows. Authenticate with your access token and call the library endpoints to list or manage saves.
+
+See the [API Reference](/docs/api) for endpoint details.
+
+## Use-cases for the library
+
+- **Bookmark tools before evaluating** — save candidates for a new project, then compare them in detail
+- **Team approved list** — in a team org, use the library as a curated list of tools the team uses or endorses
+- **Tracking what you've installed** — keep a record of MCP servers and skills you've added to your environment

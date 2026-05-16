@@ -1,0 +1,63 @@
+---
+title: Update Night Skill
+description: A Claude Code skill (and universal AI agent skill) for searching the Update Night catalog of AI developer tools, MCP servers, agent frameworks, and news.
+---
+
+The Update Night Skill gives your AI coding assistant direct access to the Update Night catalog. Ask it to find tools, browse categories, get the latest AI dev news, or look up specific products — all without leaving your editor.
+
+```
+find me an agent framework that works with TypeScript
+```
+
+## What It Does
+
+The skill connects your AI agent to the Update Night API and can:
+
+- **Search the catalog** — semantic and text search across thousands of AI developer tools, skills, and MCP servers
+- **Browse by category** — filter entries by kind (`tool`, `skill`, `mcp`) and category (agent-framework, vector-db, llm, etc.)
+- **Fetch AI dev news** — surface curated news from the last 7 days with topics and summaries
+- **Look up specific entries** — get full details, install snippets, pricing, and homepage links for any tool
+
+## Supported Agents
+
+The skill works with any AI coding assistant that supports the skill convention:
+
+| Agent | Supported |
+|-------|-----------|
+| Claude Code | Yes |
+| Cursor | Yes |
+| OpenAI Codex | Yes |
+| Windsurf | Yes |
+| Gemini CLI | Yes |
+| GitHub Copilot | Yes |
+| Cline | Yes |
+
+## Quick Install (Claude Code)
+
+```bash
+/add-skill amajorai/updatenight-skill
+```
+
+That's it. The skill is immediately available in your Claude Code session.
+
+## Example Trigger Phrases
+
+Once installed, trigger the skill naturally in conversation:
+
+- `"find me an AI tool for X"`
+- `"what MCP servers are available for databases?"`
+- `"show me the latest AI dev tool news"`
+- `"how do I install the Browserbase MCP?"`
+- `"find me a vector database for production use"`
+- `"what are the best RAG tools available?"`
+
+<Callout type="info">
+  Semantic search (conceptual matching beyond keywords) requires an Update Night account. Text search works without authentication.
+</Callout>
+
+## Navigate the Docs
+
+<Cards>
+  <Card title="Installation" description="Install the skill for Claude Code, Cursor, Codex, Windsurf, and more" href="/docs/skill/installation" />
+  <Card title="Usage" description="Example prompts, authentication, and configuration" href="/docs/skill/usage" />
+</Cards>

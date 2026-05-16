@@ -1,0 +1,50 @@
+---
+title: Claude Code
+description: Add the Update Night MCP server to Claude Code using the CLI.
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing.
+</Callout>
+
+## Add the Server
+
+Claude Code has a built-in CLI command for managing MCP servers. Run this in your terminal:
+
+```bash
+claude mcp add updatenight /usr/local/bin/updatenight-mcp
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (macOS/Linux) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+This adds the server to your user-level configuration, making it available in all Claude Code sessions.
+
+## Team Sharing (Project Scope)
+
+To share the MCP server configuration with your entire team, use the `--scope project` flag. This writes the config to `.mcp.json` at the project root, which you can commit to your repository.
+
+```bash
+claude mcp add --scope project updatenight /usr/local/bin/updatenight-mcp
+```
+
+<Callout type="info">
+Each team member still needs the `updatenight-mcp` binary installed locally at the same path, or they need to update `.mcp.json` with their own binary path after pulling.
+</Callout>
+
+## Verify
+
+List your configured MCP servers to confirm:
+
+```bash
+claude mcp list
+```
+
+You should see `updatenight` in the output. On the first run, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate.
+
+## Remove the Server
+
+```bash
+claude mcp remove updatenight
+```

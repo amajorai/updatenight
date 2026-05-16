@@ -204,14 +204,13 @@ function PricingPage() {
 							value={Math.max(1, ((500 - remaining) / 500) * 100)}
 						/>
 						{userTier ? (
-							<button
-								className={buttonVariants()}
+							<Button
 								disabled={checkoutLoading === "lifetime-yearly"}
 								onClick={() => handleCheckout("lifetime", "yearly")}
 								type="button"
 							>
 								{checkoutLoading === "lifetime-yearly" ? "Redirecting…" : "Claim lifetime access"}
-							</button>
+							</Button>
 						) : (
 							<a className={buttonVariants()} href="/login?redirect=/pricing">
 								Claim lifetime access
@@ -271,34 +270,30 @@ function PricingPage() {
 							</CardContent>
 							<CardFooter>
 								{cta.disabled ? (
-									<button
-										className={buttonVariants({
-											variant: "secondary",
-											size: "sm",
-											className: "w-full justify-center cursor-default",
-										})}
+									<Button
+										variant="secondary"
+										size="sm"
+										className="w-full justify-center cursor-default"
 										disabled
 										type="button"
 									>
 										{cta.label}
-									</button>
+									</Button>
 								) : userTier && tier.name !== "Free" ? (
 									(() => {
 										const tierKey = TIER_KEY[tier.name] as Tier;
 										const loadingKey = `${tierKey}-${billing}`;
 										return (
-											<button
-												className={buttonVariants({
-													variant: tier.accent ? "default" : "outline",
-													size: "sm",
-													className: "w-full justify-center",
-												})}
+											<Button
+												variant={tier.accent ? "default" : "outline"}
+												size="sm"
+												className="w-full justify-center"
 												disabled={checkoutLoading === loadingKey}
 												onClick={() => handleCheckout(tierKey, billing)}
 												type="button"
 											>
 												{checkoutLoading === loadingKey ? "Redirecting…" : cta.label}
-											</button>
+											</Button>
 										);
 									})()
 								) : (

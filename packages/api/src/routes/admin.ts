@@ -70,6 +70,14 @@ admin.post(
 			action: "entry.create",
 			targetId: entry._id.toString(),
 		});
+		if (entry.status === "published") {
+			const { embedEntry } = await import("@updatenight/ai");
+			embedEntry({ _id: entry._id.toString(), ...entry.toObject() }).catch(
+				() => {
+					/* non-fatal */
+				}
+			);
+		}
 		return c.json(entry, 201);
 	}
 );
@@ -89,6 +97,12 @@ admin.patch("/entries/:id", async (c) => {
 		action: "entry.update",
 		targetId: entry._id.toString(),
 	});
+	if (entry.status === "published") {
+		const { embedEntry } = await import("@updatenight/ai");
+		embedEntry({ _id: entry._id.toString(), ...entry.toObject() }).catch(() => {
+			/* non-fatal */
+		});
+	}
 	return c.json(entry);
 });
 

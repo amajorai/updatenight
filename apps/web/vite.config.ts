@@ -10,5 +10,17 @@ export default defineConfig({
 	resolve: {
 		tsconfigPaths: true,
 	},
-	plugins: [tailwindcss(), tanstackStart(), viteReact()],
+	optimizeDeps: {
+		exclude: ["@updatenight/ai"],
+	},
+	plugins: [
+		tailwindcss(),
+		tanstackStart({
+			router: {
+				routesDirectory: "routes",
+				generatedRouteTree: "routeTree.gen.ts",
+			},
+		}),
+		viteReact(),
+	],
 });

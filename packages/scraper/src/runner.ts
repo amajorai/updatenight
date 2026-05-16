@@ -122,6 +122,34 @@ function buildEntryFields(source: {
 	};
 }
 
+async function fetchAndCaptureImages(
+	url: string,
+	capturePageImages: (
+		url: string,
+		html: string
+	) => Promise<{ ogImage?: string; screenshot?: string }>,
+	githubOg: string | undefined
+): Promise<{ ogImage?: string; screenshot?: string }> {
+	const html = await fetch(url, {
+		signal: AbortSignal.timeout(12_000),
+		headers: {
+			"User-Agent":
+				"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+			Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+			"Accept-Language": "en-US,en;q=0.9",
+		},
+	})
+		.then((r) => r.text())
+		.catch(() => "");
+	const images = await capturePageImages(url, html).catch(
+		(): { ogImage?: string; screenshot?: string } => ({})
+	);
+	return {
+		ogImage: images.ogImage ?? githubOg,
+		screenshot: images.screenshot ?? githubOg,
+	};
+}
+
 async function captureAndSaveImages(
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose model
 	Entry: any,
@@ -132,25 +160,27 @@ async function captureAndSaveImages(
 	const { capturePageImages } = await import("@updatenight/ai");
 	const isGithubSource = source.kind === "github";
 	const isGithubHomepage = GITHUB_REPO_RE.test(fields.homepageUrl);
+
+	// Build GitHub OG URL if a repoUrl is available
+	const ghRepoUrl =
+		fields.repoUrl ?? (isGithubHomepage ? fields.homepageUrl : undefined);
+	const ghMatch = ghRepoUrl ? GITHUB_REPO_RE.exec(ghRepoUrl) : null;
+	const githubOg = ghMatch
+		? `https://opengraph.githubassets.com/1/${ghMatch[1]}/${ghMatch[2]}`
+		: undefined;
+
 	let ogImage: string | undefined;
 	let screenshot: string | undefined;
 
 	if (isGithubSource && isGithubHomepage) {
-		const repoUrl = fields.repoUrl ?? fields.homepageUrl;
-		const ghMatch = GITHUB_REPO_RE.exec(repoUrl);
-		if (ghMatch) {
-			const githubOg = `https://opengraph.githubassets.com/1/${ghMatch[1]}/${ghMatch[2]}`;
-			ogImage = githubOg;
-			screenshot = githubOg;
-		}
+		// GitHub repo with no external homepage → use social preview directly
+		ogImage = githubOg;
+		screenshot = githubOg;
 	} else {
-		const html = await fetch(fields.homepageUrl, {
-			signal: AbortSignal.timeout(12_000),
-		})
-			.then((r) => r.text())
-			.catch(() => "");
-		const images = await capturePageImages(fields.homepageUrl, html).catch(
-			() => ({})
+		const images = await fetchAndCaptureImages(
+			fields.homepageUrl,
+			capturePageImages,
+			githubOg
 		);
 		ogImage = images.ogImage;
 		screenshot = images.screenshot;
@@ -359,4 +389,97 @@ export async function runJob(jobId: string): Promise<void> {
 		];
 		await job.save();
 	}
+}
+
+async function processBackfillEntry(
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean document
+	entry: any,
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose model
+	Entry: any,
+	capturePageImages: (
+		url: string,
+		html: string
+	) => Promise<{ ogImage?: string; screenshot?: string }>
+): Promise<boolean> {
+	const homepageUrl = entry.homepageUrl as string;
+	const repoUrl = entry.repoUrl as string | undefined;
+	const sourceKind = (entry.source?.kind as string) ?? "text-paste";
+	const existingOg = entry.ogImage as string | undefined;
+	const existingShot = (entry.screenshots as string[] | undefined)?.[0];
+
+	const ghRepo =
+		repoUrl ?? (GITHUB_REPO_RE.test(homepageUrl) ? homepageUrl : undefined);
+	const ghMatch = ghRepo ? GITHUB_REPO_RE.exec(ghRepo) : null;
+	const githubOg = ghMatch
+		? `https://opengraph.githubassets.com/1/${ghMatch[1]}/${ghMatch[2]}`
+		: undefined;
+
+	let ogImage = existingOg;
+	let screenshot = existingShot;
+
+	if (sourceKind === "github" && GITHUB_REPO_RE.test(homepageUrl)) {
+		ogImage ??= githubOg;
+		screenshot ??= githubOg;
+	} else if (!(ogImage && screenshot)) {
+		const images = await fetchAndCaptureImages(
+			homepageUrl,
+			capturePageImages,
+			githubOg
+		);
+		ogImage ??= images.ogImage;
+		screenshot ??= images.screenshot;
+	}
+
+	const oChanged = ogImage && ogImage !== existingOg;
+	const sChanged = screenshot && screenshot !== existingShot;
+
+	if (oChanged || sChanged) {
+		await Entry.findByIdAndUpdate(entry._id, {
+			$set: {
+				...(oChanged ? { ogImage } : {}),
+				...(sChanged ? { screenshots: [screenshot] } : {}),
+			},
+		});
+		return true;
+	}
+	return false;
+}
+
+export async function backfillImages(
+	limit = 10
+): Promise<{ processed: number; updated: number; errors: number }> {
+	const { Entry } = await import("@updatenight/db");
+	const { capturePageImages } = await import("@updatenight/ai");
+
+	const entryQuery = Entry.find({
+		$or: [
+			{ ogImage: { $exists: false } },
+			{ ogImage: null },
+			{ ogImage: "" },
+			{ "screenshots.0": { $exists: false } },
+		],
+		status: { $ne: "archived" },
+	}).limit(limit);
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean
+	const entries = (await entryQuery.lean()) as any[];
+
+	let updated = 0;
+	let errors = 0;
+
+	for (const entry of entries) {
+		try {
+			const didUpdate = await processBackfillEntry(
+				entry,
+				Entry,
+				capturePageImages
+			);
+			if (didUpdate) {
+				updated++;
+			}
+		} catch {
+			errors++;
+		}
+	}
+
+	return { processed: entries.length, updated, errors };
 }

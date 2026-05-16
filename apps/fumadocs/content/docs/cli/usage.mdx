@@ -1,0 +1,119 @@
+---
+title: Usage
+description: Full reference for un commands, TUI tabs, and keyboard shortcuts.
+---
+
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `un` | Open the TUI browser |
+| `un login` | Authenticate via device authorization flow |
+| `un logout` | Remove stored credentials |
+| `un --help` | Show help and version |
+| `un --version` | Print the installed version |
+
+## The TUI
+
+Running `un` (with no subcommand) opens the terminal UI. The interface has three tabs at the top — **Search**, **News**, and **Browse** — and a status bar at the bottom showing your auth status and available keybindings.
+
+### Search Tab
+
+Type to search the Update Night catalog. Results appear as you type (with a short debounce).
+
+- **Unauthenticated** — full-text search over entry names and descriptions
+- **Authenticated** — semantic vector search; finds conceptually related entries even without exact keyword matches
+
+Each result shows the entry name, pricing, tagline, and primary category. Press `Enter` on a result to open a detail popup with the full description, install snippet, pricing, and homepage URL.
+
+### News Tab
+
+Shows curated AI developer news from the last 7 days. Each item displays:
+
+- Title (bold)
+- Publication date
+- Topic tags (e.g. `LLMs`, `agents`, `MCP`)
+
+Press `Enter` on a news item to open a detail popup with the summary, source name, topics, and a link to the original article. Press `o` in the popup to open the article in your browser.
+
+### Browse Tab
+
+Browse catalog entries by **kind** and **category**.
+
+- **Kinds** — Tools, Skills, MCPs (cycle with `Left`/`Right` or `h`/`l`)
+- **Categories** — cycle with `[` and `]`
+
+The current kind and category are displayed in the Browse header. Results update automatically when you change either filter.
+
+#### Available Categories
+
+Agent Frameworks, TypeScript, Python, LLMs, Embeddings, Vector DBs, RAG, MCP Servers, CLIs, SDKs, UI, Testing, Observability, Deployment, Search, Code Gen, Data, Voice, Multimodal, Fine-Tuning, Other
+
+## Keybindings
+
+### Global
+
+| Key | Action |
+|-----|--------|
+| `Tab` | Switch to next tab (Search → News → Browse → Search) |
+| `Shift+Tab` | Switch to previous tab |
+| `1` | Jump to Search tab |
+| `2` | Jump to News tab |
+| `3` | Jump to Browse tab |
+| `q` | Quit (when no popup is open) |
+| `Ctrl+C` | Quit |
+
+### Navigation
+
+| Key | Action |
+|-----|--------|
+| `Down` / `j` | Move selection down |
+| `Up` / `k` | Move selection up |
+| `Enter` | Open detail popup for selected item |
+
+<Callout type="info">
+  `j`/`k` vim-style navigation works on the News and Browse tabs. On the Search tab, all character keys are captured as search input.
+</Callout>
+
+### Detail Popup
+
+| Key | Action |
+|-----|--------|
+| `o` | Open the entry's URL or article link in your browser |
+| `Esc` | Close the detail popup |
+
+### Browse Tab
+
+| Key | Action |
+|-----|--------|
+| `Left` / `h` | Cycle to previous kind (Tools → Skills → MCPs) |
+| `Right` / `l` | Cycle to next kind |
+| `[` | Cycle to previous category |
+| `]` | Cycle to next category |
+
+## Status Bar
+
+The bottom status bar shows:
+
+- **Auth status** — `● authed` (green) when logged in, `○ not logged in · run 'un login'` (gray) when not
+- **Help hint** — quick reminder of the most common keybindings
+
+## Detail Popup
+
+Pressing `Enter` on any list item opens a centered popup covering 80% of the terminal. For catalog entries, the popup shows:
+
+- Name and tagline
+- Full description
+- Install snippet (if available)
+- Pricing
+- Homepage URL
+
+For news items:
+
+- Title and publication date
+- Source name
+- Summary
+- Topics
+- Source URL
+
+Press `Esc` to close, or `o` to open the URL in your default browser.

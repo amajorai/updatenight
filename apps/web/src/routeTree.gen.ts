@@ -20,6 +20,7 @@ import { Route as NewsRouteImport } from './routes/news'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LibraryRouteImport } from './routes/library'
+import { Route as DeviceRouteImport } from './routes/device'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AiRouteImport } from './routes/ai'
 import { Route as AdvertiseRouteImport } from './routes/advertise'
@@ -29,21 +30,20 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as SkillsIndexRouteImport } from './routes/skills.index'
 import { Route as McpIndexRouteImport } from './routes/mcp.index'
+import { Route as DeviceIndexRouteImport } from './routes/device.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as ToolsSlugRouteImport } from './routes/tools.$slug'
 import { Route as SponsorshipsOnboardRouteImport } from './routes/sponsorships.onboard'
 import { Route as SkillsSlugRouteImport } from './routes/skills.$slug'
 import { Route as OrgSlugRouteImport } from './routes/org.$slug'
 import { Route as McpSlugRouteImport } from './routes/mcp.$slug'
+import { Route as DeviceApproveRouteImport } from './routes/device.approve'
 import { Route as DevUiRouteImport } from './routes/dev.ui'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminSponsorshipsRouteImport } from './routes/admin.sponsorships'
 import { Route as AdminScrapeRouteImport } from './routes/admin.scrape'
 import { Route as AdminNewsRouteImport } from './routes/admin.news'
 import { Route as AdminEntriesRouteImport } from './routes/admin.entries'
-import { Route as DeviceRouteImport } from './routes/device'
-import { Route as DeviceApproveRouteImport } from './routes/device.approve'
-import { Route as DeviceIndexRouteImport } from './routes/device.index'
 
 const ToolsRoute = ToolsRouteImport.update({
   id: '/tools',
@@ -100,6 +100,11 @@ const LibraryRoute = LibraryRouteImport.update({
   path: '/library',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DeviceRoute = DeviceRouteImport.update({
+  id: '/device',
+  path: '/device',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -145,6 +150,11 @@ const McpIndexRoute = McpIndexRouteImport.update({
   path: '/',
   getParentRoute: () => McpRoute,
 } as any)
+const DeviceIndexRoute = DeviceIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DeviceRoute,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -174,6 +184,11 @@ const McpSlugRoute = McpSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => McpRoute,
+} as any)
+const DeviceApproveRoute = DeviceApproveRouteImport.update({
+  id: '/approve',
+  path: '/approve',
+  getParentRoute: () => DeviceRoute,
 } as any)
 const DevUiRoute = DevUiRouteImport.update({
   id: '/dev/ui',
@@ -205,32 +220,15 @@ const AdminEntriesRoute = AdminEntriesRouteImport.update({
   path: '/entries',
   getParentRoute: () => AdminRoute,
 } as any)
-const DeviceRoute = DeviceRouteImport.update({
-  id: '/device',
-  path: '/device',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DeviceApproveRoute = DeviceApproveRouteImport.update({
-  id: '/approve',
-  path: '/approve',
-  getParentRoute: () => DeviceRoute,
-} as any)
-const DeviceIndexRoute = DeviceIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => DeviceRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
-  '/device': typeof DeviceRouteWithChildren
-  '/device/approve': typeof DeviceApproveRoute
-  '/device/': typeof DeviceIndexRoute
   '/advertise': typeof AdvertiseRoute
   '/ai': typeof AiRoute
   '/dashboard': typeof DashboardRoute
+  '/device': typeof DeviceRouteWithChildren
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRouteWithChildren
@@ -248,12 +246,14 @@ export interface FileRoutesByFullPath {
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
   '/dev/ui': typeof DevUiRoute
+  '/device/approve': typeof DeviceApproveRoute
   '/mcp/$slug': typeof McpSlugRoute
   '/org/$slug': typeof OrgSlugRoute
   '/skills/$slug': typeof SkillsSlugRoute
   '/sponsorships/onboard': typeof SponsorshipsOnboardRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/device/': typeof DeviceIndexRoute
   '/mcp/': typeof McpIndexRoute
   '/skills/': typeof SkillsIndexRoute
   '/tools/': typeof ToolsIndexRoute
@@ -261,8 +261,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
-  '/device/approve': typeof DeviceApproveRoute
-  '/device': typeof DeviceIndexRoute
   '/advertise': typeof AdvertiseRoute
   '/ai': typeof AiRoute
   '/dashboard': typeof DashboardRoute
@@ -280,12 +278,14 @@ export interface FileRoutesByTo {
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
   '/dev/ui': typeof DevUiRoute
+  '/device/approve': typeof DeviceApproveRoute
   '/mcp/$slug': typeof McpSlugRoute
   '/org/$slug': typeof OrgSlugRoute
   '/skills/$slug': typeof SkillsSlugRoute
   '/sponsorships/onboard': typeof SponsorshipsOnboardRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/admin': typeof AdminIndexRoute
+  '/device': typeof DeviceIndexRoute
   '/mcp': typeof McpIndexRoute
   '/skills': typeof SkillsIndexRoute
   '/tools': typeof ToolsIndexRoute
@@ -295,12 +295,10 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
-  '/device': typeof DeviceRouteWithChildren
-  '/device/approve': typeof DeviceApproveRoute
-  '/device/': typeof DeviceIndexRoute
   '/advertise': typeof AdvertiseRoute
   '/ai': typeof AiRoute
   '/dashboard': typeof DashboardRoute
+  '/device': typeof DeviceRouteWithChildren
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRouteWithChildren
@@ -318,12 +316,14 @@ export interface FileRoutesById {
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
   '/dev/ui': typeof DevUiRoute
+  '/device/approve': typeof DeviceApproveRoute
   '/mcp/$slug': typeof McpSlugRoute
   '/org/$slug': typeof OrgSlugRoute
   '/skills/$slug': typeof SkillsSlugRoute
   '/sponsorships/onboard': typeof SponsorshipsOnboardRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/device/': typeof DeviceIndexRoute
   '/mcp/': typeof McpIndexRoute
   '/skills/': typeof SkillsIndexRoute
   '/tools/': typeof ToolsIndexRoute
@@ -334,12 +334,10 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
-    | '/device'
-    | '/device/approve'
-    | '/device/'
     | '/advertise'
     | '/ai'
     | '/dashboard'
+    | '/device'
     | '/library'
     | '/login'
     | '/mcp'
@@ -357,12 +355,14 @@ export interface FileRouteTypes {
     | '/admin/sponsorships'
     | '/admin/users'
     | '/dev/ui'
+    | '/device/approve'
     | '/mcp/$slug'
     | '/org/$slug'
     | '/skills/$slug'
     | '/sponsorships/onboard'
     | '/tools/$slug'
     | '/admin/'
+    | '/device/'
     | '/mcp/'
     | '/skills/'
     | '/tools/'
@@ -370,8 +370,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/account'
-    | '/device/approve'
-    | '/device'
     | '/advertise'
     | '/ai'
     | '/dashboard'
@@ -389,12 +387,14 @@ export interface FileRouteTypes {
     | '/admin/sponsorships'
     | '/admin/users'
     | '/dev/ui'
+    | '/device/approve'
     | '/mcp/$slug'
     | '/org/$slug'
     | '/skills/$slug'
     | '/sponsorships/onboard'
     | '/tools/$slug'
     | '/admin'
+    | '/device'
     | '/mcp'
     | '/skills'
     | '/tools'
@@ -403,12 +403,10 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
-    | '/device'
-    | '/device/approve'
-    | '/device/'
     | '/advertise'
     | '/ai'
     | '/dashboard'
+    | '/device'
     | '/library'
     | '/login'
     | '/mcp'
@@ -426,12 +424,14 @@ export interface FileRouteTypes {
     | '/admin/sponsorships'
     | '/admin/users'
     | '/dev/ui'
+    | '/device/approve'
     | '/mcp/$slug'
     | '/org/$slug'
     | '/skills/$slug'
     | '/sponsorships/onboard'
     | '/tools/$slug'
     | '/admin/'
+    | '/device/'
     | '/mcp/'
     | '/skills/'
     | '/tools/'
@@ -441,10 +441,10 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRouteWithChildren
-  DeviceRoute: typeof DeviceRouteWithChildren
   AdvertiseRoute: typeof AdvertiseRoute
   AiRoute: typeof AiRoute
   DashboardRoute: typeof DashboardRoute
+  DeviceRoute: typeof DeviceRouteWithChildren
   LibraryRoute: typeof LibraryRoute
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRouteWithChildren
@@ -463,27 +463,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/device': {
-      id: '/device'
-      path: '/device'
-      fullPath: '/device'
-      preLoaderRoute: typeof DeviceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/device/approve': {
-      id: '/device/approve'
-      path: '/approve'
-      fullPath: '/device/approve'
-      preLoaderRoute: typeof DeviceApproveRouteImport
-      parentRoute: typeof DeviceRoute
-    }
-    '/device/': {
-      id: '/device/'
-      path: '/'
-      fullPath: '/device/'
-      preLoaderRoute: typeof DeviceIndexRouteImport
-      parentRoute: typeof DeviceRoute
-    }
     '/tools': {
       id: '/tools'
       path: '/tools'
@@ -561,6 +540,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/device': {
+      id: '/device'
+      path: '/device'
+      fullPath: '/device'
+      preLoaderRoute: typeof DeviceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
@@ -624,6 +610,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof McpIndexRouteImport
       parentRoute: typeof McpRoute
     }
+    '/device/': {
+      id: '/device/'
+      path: '/'
+      fullPath: '/device/'
+      preLoaderRoute: typeof DeviceIndexRouteImport
+      parentRoute: typeof DeviceRoute
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -665,6 +658,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/mcp/$slug'
       preLoaderRoute: typeof McpSlugRouteImport
       parentRoute: typeof McpRoute
+    }
+    '/device/approve': {
+      id: '/device/approve'
+      path: '/approve'
+      fullPath: '/device/approve'
+      preLoaderRoute: typeof DeviceApproveRouteImport
+      parentRoute: typeof DeviceRoute
     }
     '/dev/ui': {
       id: '/dev/ui'
@@ -711,18 +711,6 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface DeviceRouteChildren {
-  DeviceApproveRoute: typeof DeviceApproveRoute
-  DeviceIndexRoute: typeof DeviceIndexRoute
-}
-
-const DeviceRouteChildren: DeviceRouteChildren = {
-  DeviceApproveRoute: DeviceApproveRoute,
-  DeviceIndexRoute: DeviceIndexRoute,
-}
-
-const DeviceRouteWithChildren = DeviceRoute._addFileChildren(DeviceRouteChildren)
-
 interface AdminRouteChildren {
   AdminEntriesRoute: typeof AdminEntriesRoute
   AdminNewsRoute: typeof AdminNewsRoute
@@ -742,6 +730,19 @@ const AdminRouteChildren: AdminRouteChildren = {
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface DeviceRouteChildren {
+  DeviceApproveRoute: typeof DeviceApproveRoute
+  DeviceIndexRoute: typeof DeviceIndexRoute
+}
+
+const DeviceRouteChildren: DeviceRouteChildren = {
+  DeviceApproveRoute: DeviceApproveRoute,
+  DeviceIndexRoute: DeviceIndexRoute,
+}
+
+const DeviceRouteWithChildren =
+  DeviceRoute._addFileChildren(DeviceRouteChildren)
 
 interface McpRouteChildren {
   McpSlugRoute: typeof McpSlugRoute
@@ -784,10 +785,10 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   AdminRoute: AdminRouteWithChildren,
-  DeviceRoute: DeviceRouteWithChildren,
   AdvertiseRoute: AdvertiseRoute,
   AiRoute: AiRoute,
   DashboardRoute: DashboardRoute,
+  DeviceRoute: DeviceRouteWithChildren,
   LibraryRoute: LibraryRoute,
   LoginRoute: LoginRoute,
   McpRoute: McpRouteWithChildren,

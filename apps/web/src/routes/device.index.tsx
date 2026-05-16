@@ -1,6 +1,9 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { Button } from "@updatenight/ui/components/button";
+import { Input } from "@updatenight/ui/components/input";
 import { useState } from "react";
 import { z } from "zod";
+import { PageHeader } from "@/components/page-header";
 import { authClient } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/device/")({
@@ -46,33 +49,33 @@ function DevicePage() {
 	}
 
 	return (
-		<div className="flex min-h-screen items-center justify-center p-4">
-			<div className="w-full max-w-sm space-y-6">
-				<div className="space-y-2 text-center">
-					<h1 className="text-2xl font-bold">Device Authorization</h1>
-					<p className="text-muted-foreground text-sm">
-						Enter the code shown in your terminal to authorize the Update Night
-						CLI.
-					</p>
+		<div className="flex h-full items-center justify-center">
+			<div className="w-full max-w-md p-6">
+				<div className="mb-6">
+					<PageHeader title="Device Authorization" subtitle="Enter the code shown in your terminal" />
 				</div>
-				<form onSubmit={handleSubmit} className="space-y-4">
-					<input
-						type="text"
-						value={code}
-						onChange={(e) => setCode(e.target.value)}
-						placeholder="ABCD-1234"
-						maxLength={12}
-						className="border-input bg-background w-full rounded-md border px-3 py-2 text-center font-mono text-lg tracking-widest uppercase"
-						required
-					/>
-					{error && <p className="text-destructive text-sm">{error}</p>}
-					<button
+				<form onSubmit={handleSubmit} className="space-y-3">
+					<div className="space-y-1">
+						<Input
+							type="text"
+							value={code}
+							onChange={(e) => setCode(e.target.value)}
+							placeholder="ABCD-1234"
+							maxLength={12}
+							inputSize="xl"
+							className="text-center font-mono tracking-widest uppercase"
+							required
+						/>
+						{error && <p className="text-red-500 text-xs">{error}</p>}
+					</div>
+					<Button
 						type="submit"
 						disabled={loading || !code.trim()}
-						className="bg-primary text-primary-foreground hover:bg-primary/90 w-full rounded-md px-4 py-2 font-medium disabled:opacity-50"
+						size="xl"
+						className="w-full"
 					>
 						{loading ? "Verifying..." : "Continue"}
-					</button>
+					</Button>
 				</form>
 			</div>
 		</div>

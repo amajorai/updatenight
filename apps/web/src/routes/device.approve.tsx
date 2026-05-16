@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { Button } from "@updatenight/ui/components/button";
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { PageHeader } from "@/components/page-header";
 import { authClient } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/device/approve")({
@@ -43,33 +45,34 @@ function DeviceApprovePage() {
 	}
 
 	return (
-		<div className="flex min-h-screen items-center justify-center p-4">
-			<div className="w-full max-w-sm space-y-6">
-				<div className="space-y-2 text-center">
-					<h1 className="text-2xl font-bold">Authorize Device</h1>
-					<p className="text-muted-foreground text-sm">
-						A device is requesting access to your Update Night account as{" "}
-						<strong>{session.data.user.email}</strong>.
-					</p>
-					<p className="font-mono text-lg font-bold tracking-widest">{user_code}</p>
+		<div className="flex h-full items-center justify-center">
+			<div className="w-full max-w-md p-6">
+				<div className="mb-6">
+					<PageHeader title="Authorize Device" subtitle={`Signed in as ${session.data.user.email}`} />
+				</div>
+				<div className="mb-6">
+					<p className="font-mono text-lg font-bold tracking-widest text-center">{user_code}</p>
 				</div>
 				<div className="flex gap-3">
-					<button
+					<Button
 						type="button"
 						onClick={handleDeny}
 						disabled={processing}
-						className="border-input bg-background hover:bg-accent flex-1 rounded-md border px-4 py-2 font-medium disabled:opacity-50"
+						size="xl"
+						variant="outline"
+						className="flex-1"
 					>
 						Deny
-					</button>
-					<button
+					</Button>
+					<Button
 						type="button"
 						onClick={handleApprove}
 						disabled={processing}
-						className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1 rounded-md px-4 py-2 font-medium disabled:opacity-50"
+						size="xl"
+						className="flex-1"
 					>
 						{processing ? "Authorizing..." : "Approve"}
-					</button>
+					</Button>
 				</div>
 			</div>
 		</div>

@@ -113,18 +113,52 @@ export async function capturePageImages(
 
 	try {
 		const { chromium } = await import("playwright");
-		const browser = await chromium.launch({ headless: true });
+		const browser = await chromium.launch({
+			headless: true,
+			args: [
+				"--no-sandbox",
+				"--disable-setuid-sandbox",
+				"--disable-blink-features=AutomationControlled",
+				"--disable-infobars",
+			],
+		});
 		try {
-			const page = await browser.newPage();
-			await page.setViewportSize({ width: 1280, height: 720 });
-			await page.goto(url, { timeout: 15_000, waitUntil: "domcontentloaded" });
+			const context = await browser.newContext({
+				userAgent:
+					"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+				locale: "en-US",
+				viewport: { width: 1280, height: 720 },
+				extraHTTPHeaders: {
+					"Accept-Language": "en-US,en;q=0.9",
+					Accept:
+						"text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+				},
+			});
+			await context.addInitScript(() => {
+				Object.defineProperty(navigator, "webdriver", { get: () => undefined });
+			});
+			const page = await context.newPage();
+			try {
+				await page.goto(url, {
+					timeout: 20_000,
+					waitUntil: "domcontentloaded",
+				});
+			} catch {
+				// timeout ok — try screenshot anyway
+			}
+			// Wait for JS-rendered content to settle
+			await page
+				.waitForLoadState("networkidle", { timeout: 5000 })
+				.catch(() => {
+					// networkidle timeout is non-fatal — screenshot proceeds anyway
+				});
 			const buf = await page.screenshot({ type: "jpeg", quality: 85 });
+			await context.close();
 			const key = `screenshots/${urlToKey(url)}.jpg`;
 			const uploaded = await uploadToR2(buf, key, "image/jpeg");
 			if (uploaded) {
 				result.screenshot = uploaded;
 			} else {
-				// R2 not configured — store as data URL so the image isn't lost
 				const b64 = Buffer.from(buf).toString("base64");
 				result.screenshot = `data:image/jpeg;base64,${b64}`;
 			}

@@ -65,10 +65,11 @@ export const Route = createFileRoute("/skills/")({
 	loader: () => fetchSkillsDiscovery(),
 	head: () => ({
 		meta: [
-			{ title: "Agent Skills — Update Night" },
+			{ title: "Agent Skills Directory — Update Night" },
 			{
 				name: "description",
-				content: "Browse AI agent skills packaged for reuse.",
+				content:
+					"The agent skills directory. Reusable prompt packages and agent components.",
 			},
 		],
 	}),
@@ -82,7 +83,7 @@ function SkillsPage() {
 		<div className="container mx-auto max-w-6xl px-4 py-8">
 			<PageHeader
 				className="mb-8"
-				subtitle="Reusable AI agent skills and prompt packages."
+				subtitle="The directory of agent skills and reusable prompt packages."
 				title="Agent Skills"
 			/>
 			<DiscoveryView

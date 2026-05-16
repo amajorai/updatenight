@@ -1,0 +1,126 @@
+---
+title: Tools Reference
+description: Full parameter reference for all four MCP tools exposed by the Update Night MCP server.
+---
+
+The Update Night MCP server exposes four tools. Your AI assistant calls these automatically when you ask about AI tools, frameworks, or news — you don't need to invoke them manually.
+
+## search
+
+Search the Update Night catalog by query string. Returns matching entries with names, taglines, pricing, and install snippets.
+
+### Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `q` | string | Yes | The search query text |
+| `kind` | string | No | Filter by entry type: `tool`, `skill`, or `mcp` |
+| `limit` | number | No | Maximum number of results to return (default: 10) |
+
+### Example Prompts
+
+Ask your AI assistant things like:
+
+- "Find me vector database tools"
+- "Search for TypeScript agent frameworks"
+- "What MCP servers are available for browser automation?"
+- "Find open-source LLM inference tools"
+
+### Example Response
+
+The tool returns an array of catalog entries, each containing the entry name, tagline, pricing tier, supported platforms, and an install snippet where available.
+
+---
+
+## get_entry
+
+Fetch a single catalog entry by its kind and slug. Returns full details including the long description, pricing, install snippet, homepage URL, and metadata.
+
+### Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `kind` | string | Yes | Entry type: `tool`, `skill`, or `mcp` |
+| `slug` | string | Yes | URL-safe identifier for the entry |
+
+### Example Prompts
+
+- "Tell me more about the Browserbase MCP server"
+- "What are the details for LangChain?"
+- "How much does Cursor cost?"
+
+### Example Call
+
+```json
+{
+  "kind": "mcp",
+  "slug": "browserbase"
+}
+```
+
+<Callout type="info">
+Slugs are URL-safe lowercase identifiers, typically derived from the tool's name. If you don't know the slug, use `search` first to find it.
+</Callout>
+
+---
+
+## list_by_category
+
+List catalog entries in a specific category, sorted by publish date. Useful for browsing a particular space (e.g. all RAG tools, all agent frameworks).
+
+### Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `kind` | string | Yes | Entry type: `tool`, `skill`, or `mcp` |
+| `category` | string | Yes | Category slug (see list below) |
+| `limit` | number | No | Maximum results to return (default: 12) |
+
+### Available Categories
+
+| Category Slug | Description |
+|---------------|-------------|
+| `agent-framework` | Agent orchestration frameworks |
+| `typescript` | TypeScript-first libraries and tools |
+| `python` | Python libraries and SDKs |
+| `llm` | Large language model providers and wrappers |
+| `embedding` | Text embedding models and APIs |
+| `vector-db` | Vector databases and similarity search |
+| `rag` | Retrieval-augmented generation tools |
+| `mcp-server` | Model Context Protocol servers |
+| `cli` | Command-line tools |
+| `sdk` | Software development kits |
+| `ui` | UI components and chat interfaces |
+| `testing` | Testing and evaluation frameworks |
+| `observability` | Logging, tracing, and monitoring |
+| `deployment` | Hosting and deployment platforms |
+| `fine-tuning` | Fine-tuning tools and services |
+| `data` | Data processing and pipelines |
+| `multimodal` | Vision, audio, and multimodal tools |
+| `voice` | Voice and speech tools |
+| `code-gen` | Code generation tools |
+| `search` | Search APIs and engines |
+
+### Example Prompts
+
+- "List all RAG tools in the catalog"
+- "What agent frameworks are available?"
+- "Show me observability tools for AI apps"
+
+---
+
+## list_news
+
+Fetch recent news from the Update Night news timeline. Returns article titles, summaries, sources, and timestamps.
+
+### Parameters
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `days` | number | No | Number of days back to fetch (default: 7) |
+
+### Example Prompts
+
+- "What's new in AI dev tools this week?"
+- "Summarize the last 3 days of AI news"
+- "What happened in the MCP ecosystem recently?"

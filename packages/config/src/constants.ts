@@ -15,6 +15,64 @@ export const QUOTAS = {
 	searchDefaultLimit: 24,
 } as const;
 
+// Usage limits per tier.
+// Free: daily (24h) window. Paid: rolling 5-hour window + weekly cap.
+// Lifetime gets pro-level limits (founding deal).
+// Cost weights: 1 search = 1 unit, 1 chat = 10 units (reflects ~10× cost difference).
+export const TIER_QUOTAS = {
+	free: {
+		searchWindow: 3,
+		searchWindowHours: 24,
+		searchWeekly: 10,
+		chatWindow: 5,
+		chatWindowHours: 24,
+		chatWeekly: 20,
+		// cost weights for aggregated UI bar
+		searchCostWeight: 1,
+		chatCostWeight: 10,
+	},
+	pro: {
+		searchWindow: 30,
+		searchWindowHours: 5,
+		searchWeekly: 500,
+		chatWindow: 20,
+		chatWindowHours: 5,
+		chatWeekly: 200,
+		searchCostWeight: 1,
+		chatCostWeight: 10,
+	},
+	lifetime: {
+		searchWindow: 30,
+		searchWindowHours: 5,
+		searchWeekly: 500,
+		chatWindow: 20,
+		chatWindowHours: 5,
+		chatWeekly: 200,
+		searchCostWeight: 1,
+		chatCostWeight: 10,
+	},
+	studio: {
+		searchWindow: 150,
+		searchWindowHours: 5,
+		searchWeekly: 2500,
+		chatWindow: 80,
+		chatWindowHours: 5,
+		chatWeekly: 1000,
+		searchCostWeight: 1,
+		chatCostWeight: 10,
+	},
+	team: {
+		searchWindow: 300,
+		searchWindowHours: 5,
+		searchWeekly: 5000,
+		chatWindow: 150,
+		chatWindowHours: 5,
+		chatWeekly: 2500,
+		searchCostWeight: 1,
+		chatCostWeight: 10,
+	},
+} as const;
+
 export const RETENTION = {
 	searchQuotaTtlDays: 7,
 	sessionDays: 30,
@@ -56,3 +114,28 @@ export const FLAGS = {
 	enableDiscordBot: false,
 	enableTelegramRelay: false,
 } as const;
+
+export const SPONSORSHIP_TIERS = {
+	starter: { slot: "starter", maxSlots: 5, monthlyPrice: 149, recurring: true },
+	newsletter: {
+		slot: "newsletter",
+		maxSlots: 3,
+		monthlyPrice: 349,
+		recurring: true,
+	},
+	platinum: {
+		slot: "platinum",
+		maxSlots: 1,
+		monthlyPrice: 749,
+		recurring: true,
+	},
+	spotlight: {
+		slot: "spotlight",
+		maxSlots: null,
+		price: 299,
+		recurring: false,
+		durationDays: 30,
+	},
+} as const;
+
+export type SponsorshipSlot = keyof typeof SPONSORSHIP_TIERS;

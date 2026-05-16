@@ -1,9 +1,6 @@
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { Link } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { Drawer } from "expo-router/drawer";
 import { useThemeColor } from "heroui-native";
-import { useCallback } from "react";
-import { Pressable, Text } from "react-native";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -11,10 +8,9 @@ function DrawerLayout() {
 	const themeColorForeground = useThemeColor("foreground");
 	const themeColorBackground = useThemeColor("background");
 
-	const renderThemeToggle = useCallback(() => <ThemeToggle />, []);
-
 	return (
 		<Drawer
+			initialRouteName="(tabs)"
 			screenOptions={{
 				headerTintColor: themeColorForeground,
 				headerStyle: { backgroundColor: themeColorBackground },
@@ -22,69 +18,30 @@ function DrawerLayout() {
 					fontWeight: "600",
 					color: themeColorForeground,
 				},
-				headerRight: renderThemeToggle,
+				headerRight: () => <ThemeToggle />,
 				drawerStyle: { backgroundColor: themeColorBackground },
+				drawerActiveTintColor: themeColorForeground,
+				drawerInactiveTintColor: themeColorForeground,
 			}}
 		>
 			<Drawer.Screen
-				name="index"
-				options={{
-					headerTitle: "Home",
-					drawerLabel: ({ color, focused }) => (
-						<Text style={{ color: focused ? color : themeColorForeground }}>
-							Home
-						</Text>
-					),
-					drawerIcon: ({ size, color, focused }) => (
-						<Ionicons
-							color={focused ? color : themeColorForeground}
-							name="home-outline"
-							size={size}
-						/>
-					),
-				}}
-			/>
-			<Drawer.Screen
 				name="(tabs)"
 				options={{
-					headerTitle: "Tabs",
-					drawerLabel: ({ color, focused }) => (
-						<Text style={{ color: focused ? color : themeColorForeground }}>
-							Tabs
-						</Text>
-					),
-					drawerIcon: ({ size, color, focused }) => (
-						<MaterialIcons
-							color={focused ? color : themeColorForeground}
-							name="border-bottom"
-							size={size}
-						/>
-					),
-					headerRight: () => (
-						<Link asChild href="/modal">
-							<Pressable className="mr-4">
-								<Ionicons
-									color={themeColorForeground}
-									name="add-outline"
-									size={24}
-								/>
-							</Pressable>
-						</Link>
+					headerShown: false,
+					drawerLabel: "Discover",
+					drawerIcon: ({ size, color }) => (
+						<Ionicons color={color} name="compass-outline" size={size} />
 					),
 				}}
 			/>
 			<Drawer.Screen
 				name="ai"
 				options={{
-					headerTitle: "AI",
-					drawerLabel: ({ color, focused }) => (
-						<Text style={{ color: focused ? color : themeColorForeground }}>
-							AI
-						</Text>
-					),
-					drawerIcon: ({ size, color, focused }) => (
+					headerTitle: "AI Chat",
+					drawerLabel: "AI Chat",
+					drawerIcon: ({ size, color }) => (
 						<Ionicons
-							color={focused ? color : themeColorForeground}
+							color={color}
 							name="chatbubble-ellipses-outline"
 							size={size}
 						/>

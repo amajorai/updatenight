@@ -1,0 +1,150 @@
+---
+title: Local Development
+description: Run the Update Night stack locally — copy env files, start services, and iterate with the dev loop.
+---
+
+## 1. Copy Environment Files
+
+```sh
+cp apps/server/.env.example apps/server/.env
+cp apps/web/.env.example apps/web/.env
+```
+
+Then open `apps/server/.env` and fill in the required values. See [Environment Variables](/docs/self-hosting/environment) for the full reference. At minimum you need:
+
+- `DATABASE_URL` — MongoDB connection string
+- `POSTGRES_URL` — PostgreSQL + pgvector connection string
+- `BETTER_AUTH_SECRET` — generate with `openssl rand -hex 32`
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` — or Google OAuth equivalents
+- `GOOGLE_GENERATIVE_AI_API_KEY` — for AI extraction and embeddings
+- `CRON_SECRET` — any random string
+
+## 2. Start All Services
+
+```sh
+bun run dev
+```
+
+This runs the Turborepo dev pipeline, which starts:
+
+- API server at `http://localhost:3000`
+- Web app at `http://localhost:3001`
+
+Services start in parallel. The web app will hot-reload on file changes; the API server restarts automatically via Bun's `--watch` flag.
+
+## 3. Individual Services
+
+If you want to start services independently (e.g. to avoid running the full stack when working on just the API):
+
+```sh
+# API server only (port 3000)
+bun run dev:server
+
+# Web app only (port 3001)
+bun run dev:web
+
+# React Native / Expo (Expo Go or dev client)
+bun run dev:native
+```
+
+<Callout type="info">
+  The web app dev server will work without the API server running, but all API calls will fail. You need both services for full functionality.
+</Callout>
+
+## 4. Verify the Setup
+
+Open [http://localhost:3001](http://localhost:3001) in your browser. You should see the Update Night web app. Try signing in via GitHub or Google OAuth.
+
+Check the API is running:
+
+```sh
+curl http://localhost:3000/api/health
+```
+
+Expected response:
+
+```json
+{ "status": "ok" }
+```
+
+## Building
+
+To build all packages and apps for production:
+
+```sh
+bun run build
+```
+
+Turborepo caches build outputs. Subsequent builds only rebuild packages that changed.
+
+To build a specific app:
+
+```sh
+# Build the web app
+bun run --cwd apps/web build
+
+# Build the API server (if applicable)
+bun run --cwd apps/server build
+```
+
+## Linting and Formatting
+
+This project uses **Ultracite** (a Biome-based preset) for linting and formatting.
+
+```sh
+# Check for lint and format issues
+bun x ultracite check
+
+# Auto-fix all fixable issues
+bun x ultracite fix
+```
+
+Run `bun x ultracite fix` before committing to ensure compliance with the project's code standards.
+
+<Callout>
+  The project's CLAUDE.md enforces Ultracite standards. When editing code with AI assistants, remind them to run `bun x ultracite fix` before finalizing changes.
+</Callout>
+
+## Turborepo
+
+The monorepo uses [Turborepo](https://turbo.build) for task orchestration. Tasks are defined in `turbo.json` at the root.
+
+```sh
+# Run a specific Turbo task across all packages
+bun turbo build
+bun turbo lint
+bun turbo typecheck
+
+# Run a task only in a specific package
+bun turbo build --filter=@updatenight/server
+bun turbo build --filter=apps/web
+```
+
+Turbo caches task outputs in `.turbo/`. Delete this directory if you need a clean build:
+
+```sh
+rm -rf .turbo
+```
+
+## Adding Database Seed Data
+
+The admin UI at `http://localhost:3001/admin` provides a UI for ingesting entries. You can also use the scraper commands to pull from live sources:
+
+```sh
+# Preview a GitHub star before ingesting
+bun run --cwd apps/server preview:github <repo-url>
+```
+
+## Running the CLI Against a Local Server
+
+If you have the CLI (`un`) installed, point it at your local server by setting `UPDATENIGHT_API_URL`:
+
+```sh
+UPDATENIGHT_API_URL=http://localhost:3000 un
+```
+
+Or configure it in `~/.config/updatenight/config.toml`:
+
+```toml
+api_url = "http://localhost:3000"
+```

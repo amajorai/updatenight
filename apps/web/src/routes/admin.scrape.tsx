@@ -1,15 +1,7 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import type { ColumnDef } from "@tanstack/react-table";
-import { RefreshCwIcon, TrashIcon } from "lucide-react";
 import * as React from "react";
-import { DataGrid } from "@/components/data-grid/data-grid";
-import { getDataGridSelectColumn } from "@/components/data-grid/data-grid-select-column";
-import { DataGridFilterMenu } from "@/components/data-grid/data-grid-filter-menu";
-import { DataGridSortMenu } from "@/components/data-grid/data-grid-sort-menu";
-import { DataGridViewMenu } from "@/components/data-grid/data-grid-view-menu";
-import { useDataGrid } from "@/hooks/use-data-grid";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
@@ -19,31 +11,15 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@updatenight/ui/components/card";
-import {
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-} from "@updatenight/ui/components/dropdown-menu";
-import { toast } from "sonner";
+import { Textarea } from "@updatenight/ui/components/textarea";
+import { sileo } from "sileo";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-interface RawSourceRow {
-	_id: string;
-	kind: string;
-	url: string;
-	processed: boolean;
-	createdAt: string;
-}
-
-type ScrapeStatus = Awaited<ReturnType<typeof fetchScrapeStatus>>;
 type TriggerResult = { jobId: string; total?: number; newUrls?: number };
-type ImportResult = {
-	jobId: string;
-	status: string;
-	errors: string[];
-	url: string;
-	entry?: { name: string; homepageUrl: string } | null;
-};
+type BatchImportResult = { imported: number; skipped: number; errors: string[] };
+
+const IMPORT_PRESETS = [1, 10, 50, 100, 200] as const;
 
 // ─── Server functions ────────────────────────────────────────────────────────
 
@@ -97,46 +73,48 @@ const fetchScrapeStatus = createServerFn({ method: "GET" }).handler(async () => 
 	};
 });
 
-const importOneGithubStar = createServerFn({ method: "POST" }).handler(async () => {
-	const { connectMongo, RawSource, ScrapeJob, Entry } = await import("@updatenight/db");
-	const { discoverGitHubStars, runJob } = await import("@updatenight/scraper");
-	await connectMongo();
+const importGithubStars = createServerFn({ method: "POST" })
+	.inputValidator((data: { count: number }) => data)
+	.handler(async ({ data }) => {
+		const { connectMongo, RawSource, ScrapeJob, Entry } = await import("@updatenight/db");
+		const { discoverGitHubStars, runJob } = await import("@updatenight/scraper");
+		await connectMongo();
 
-	const stars = await discoverGitHubStars(100);
-	let pick: (typeof stars)[0] | null = null;
-	for (const star of stars) {
-		const alreadyProcessed = await RawSource.findOne({ kind: "github", url: star.url, processed: true }).lean();
-		if (alreadyProcessed) continue;
-		const alreadyEntry = await Entry.findOne({ $or: [{ repoUrl: star.url }, { homepageUrl: star.url }] }).lean();
-		if (alreadyEntry) continue;
-		pick = star;
-		break;
-	}
-	if (!pick) throw new Error("All recent 100 stars already imported");
+		const fetchSize = Math.max(data.count * 3, 100);
+		const stars = await discoverGitHubStars(fetchSize);
 
-	const job = await ScrapeJob.create({ status: "queued", sourceKind: "github", inputSize: 1, extractedCount: 0, errors: [] });
-	const jobId = job._id.toString();
+		let imported = 0;
+		let skipped = 0;
+		const errors: string[] = [];
+		let lastEntry: { name: string; homepageUrl: string } | null = null;
+		let lastUrl = "";
 
-	await RawSource.findOneAndUpdate(
-		{ kind: "github", url: pick.url },
-		{ $set: { ref: jobId, processed: false }, $setOnInsert: { kind: "github", url: pick.url, rawText: pick.rawText } },
-		{ upsert: true }
-	);
+		for (const star of stars) {
+			if (imported >= data.count) break;
+			const alreadyProcessed = await RawSource.findOne({ kind: "github", url: star.url, processed: true }).lean();
+			if (alreadyProcessed) { skipped++; continue; }
+			const alreadyEntry = await Entry.findOne({ $or: [{ repoUrl: star.url }, { homepageUrl: star.url }] }).lean();
+			if (alreadyEntry) { skipped++; continue; }
 
-	await runJob(jobId);
+			const job = await ScrapeJob.create({ status: "queued", sourceKind: "github", inputSize: 1, extractedCount: 0, errors: [] });
+			const jobId = job._id.toString();
+			await RawSource.findOneAndUpdate(
+				{ kind: "github", url: star.url },
+				{ $set: { ref: jobId, processed: false }, $setOnInsert: { kind: "github", url: star.url, rawText: star.rawText } },
+				{ upsert: true }
+			);
+			await runJob(jobId);
+			const updatedJob = await ScrapeJob.findById(jobId).lean() as { errors?: string[] } | null;
+			if (updatedJob?.errors?.length) errors.push(...updatedJob.errors);
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean
+			const entry = await Entry.findOne({ $or: [{ repoUrl: star.url }, { homepageUrl: star.url }] }).lean() as any;
+			if (entry) lastEntry = { name: entry.name, homepageUrl: entry.homepageUrl };
+			lastUrl = star.url;
+			imported++;
+		}
 
-	const updatedJob = await ScrapeJob.findById(jobId).lean();
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean
-	const entry = await Entry.findOne({ $or: [{ repoUrl: pick.url }, { homepageUrl: pick.url }] }).lean() as any;
-
-	return {
-		jobId,
-		status: (updatedJob as { status?: string })?.status ?? "unknown",
-		errors: (updatedJob as { errors?: string[] })?.errors ?? [],
-		url: pick.url,
-		entry: entry ? { name: entry.name, homepageUrl: entry.homepageUrl } : null,
-	};
-});
+		return { imported, skipped, errors, lastUrl, lastEntry };
+	});
 
 const triggerGithubScrape = createServerFn({ method: "POST" }).handler(async () => {
 	const { connectMongo, RawSource, ScrapeJob } = await import("@updatenight/db");
@@ -170,67 +148,59 @@ const triggerGithubScrape = createServerFn({ method: "POST" }).handler(async () 
 	return { jobId, total: candidates.length, newUrls: created };
 });
 
-async function importOneSource(
-	kind: "discord" | "telegram",
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose models
-	models: { RawSource: any; ScrapeJob: any; Entry: any },
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose models
-	runJob: any
-) {
-	const { RawSource, ScrapeJob, Entry } = models;
-	const skipped: string[] = [];
-	const MAX_TRIES = 10;
+const importDiscord = createServerFn({ method: "POST" })
+	.inputValidator((data: { count: number }) => data)
+	.handler(async ({ data }) => {
+		const { connectMongo, Entry } = await import("@updatenight/db");
+		const { ingestAllDiscordChannels, runOneJob } = await import("@updatenight/scraper");
+		await connectMongo();
+		await ingestAllDiscordChannels();
 
-	for (let i = 0; i < MAX_TRIES; i++) {
-		const source = await RawSource.findOne({
-			kind,
-			processed: false,
-			...(skipped.length > 0 ? { _id: { $nin: skipped } } : {}),
-		}).lean();
-		if (!source) throw new Error(`No more unprocessed ${kind} URLs (tried ${i})`);
+		let imported = 0;
+		const errors: string[] = [];
+		let lastEntry: { name: string; homepageUrl: string } | null = null;
+		let lastUrl = "";
 
-		const job = await ScrapeJob.create({ status: "queued", sourceKind: kind, inputSize: 1, extractedCount: 0, errors: [] });
-		const jobId = job._id.toString();
-
-		await RawSource.updateOne({ _id: source._id }, { $set: { ref: jobId } });
-		await runJob(jobId);
-
-		const updatedJob = await ScrapeJob.findById(jobId).lean();
-		// biome-ignore lint/suspicious/noExplicitAny: lean type
-		const entry = await Entry.findOne({ homepageUrl: (source as any).url }).lean() as any;
-		const hasErrors = (updatedJob as { errors?: string[] })?.errors?.length;
-
-		if (entry || hasErrors) {
-			return {
-				jobId,
-				status: (updatedJob as { status?: string })?.status ?? "unknown",
-				errors: (updatedJob as { errors?: string[] })?.errors ?? [],
-				url: (source as { url?: string }).url ?? "",
-				entry: entry ? { name: entry.name, homepageUrl: entry.homepageUrl } : null,
-			};
+		for (let i = 0; i < data.count; i++) {
+			const result = await runOneJob("discord");
+			if (!result.url) break;
+			if (result.errors.length) errors.push(...result.errors);
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			const entry = await Entry.findOne({ homepageUrl: result.url }).lean() as any;
+			if (entry) lastEntry = { name: entry.name as string, homepageUrl: entry.homepageUrl as string };
+			lastUrl = result.url;
+			imported++;
 		}
 
-		skipped.push(source._id.toString());
-	}
+		return { imported, skipped: 0, errors, lastUrl, lastEntry };
+	});
 
-	throw new Error(`Could not import from first ${MAX_TRIES} ${kind} URLs`);
-}
+const importTelegram = createServerFn({ method: "POST" })
+	.inputValidator((data: { count: number }) => data)
+	.handler(async ({ data }) => {
+		const { connectMongo, Entry } = await import("@updatenight/db");
+		const { ingestTelegramPosts, runOneJob } = await import("@updatenight/scraper");
+		await connectMongo();
+		await ingestTelegramPosts(7);
 
-const importOneDiscord = createServerFn({ method: "POST" }).handler(async () => {
-	const { connectMongo, RawSource, ScrapeJob, Entry } = await import("@updatenight/db");
-	const { ingestAllDiscordChannels, runJob } = await import("@updatenight/scraper");
-	await connectMongo();
-	await ingestAllDiscordChannels();
-	return importOneSource("discord", { RawSource, ScrapeJob, Entry }, runJob);
-});
+		let imported = 0;
+		const errors: string[] = [];
+		let lastEntry: { name: string; homepageUrl: string } | null = null;
+		let lastUrl = "";
 
-const importOneTelegram = createServerFn({ method: "POST" }).handler(async () => {
-	const { connectMongo, RawSource, ScrapeJob, Entry } = await import("@updatenight/db");
-	const { ingestTelegramPosts, runJob } = await import("@updatenight/scraper");
-	await connectMongo();
-	await ingestTelegramPosts(7);
-	return importOneSource("telegram", { RawSource, ScrapeJob, Entry }, runJob);
-});
+		for (let i = 0; i < data.count; i++) {
+			const result = await runOneJob("telegram");
+			if (!result.url) break;
+			if (result.errors.length) errors.push(...result.errors);
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			const entry = await Entry.findOne({ homepageUrl: result.url }).lean() as any;
+			if (entry) lastEntry = { name: entry.name as string, homepageUrl: entry.homepageUrl as string };
+			lastUrl = result.url;
+			imported++;
+		}
+
+		return { imported, skipped: 0, errors, lastUrl, lastEntry };
+	});
 
 const triggerDiscordScrape = createServerFn({ method: "POST" }).handler(async () => {
 	const { connectMongo } = await import("@updatenight/db");
@@ -250,42 +220,31 @@ const triggerTelegramScrape = createServerFn({ method: "POST" }).handler(async (
 	return { jobId };
 });
 
-const fetchRawSources = createServerFn({ method: "GET" })
-	.inputValidator((data: { kind?: string; processed?: string }) => data)
-	.handler(async ({ data }) => {
-		const { connectMongo, RawSource } = await import("@updatenight/db");
-		await connectMongo();
-		const filter: Record<string, unknown> = {};
-		if (data.kind && data.kind !== "all") filter.kind = data.kind;
-		if (data.processed && data.processed !== "all") filter.processed = data.processed === "true";
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const rawSources = await (RawSource.find(filter).sort({ createdAt: -1 }).limit(500).lean() as Promise<any[]>);
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		return rawSources.map((s: any): RawSourceRow => ({
-			_id: s._id.toString(),
-			kind: s.kind as string,
-			url: s.url as string,
-			processed: s.processed as boolean,
-			createdAt: s.createdAt?.toISOString() ?? "",
-		}));
-	});
 
-const deleteRawSource = createServerFn({ method: "POST" })
-	.inputValidator((data: { id: string }) => data)
-	.handler(async ({ data }) => {
-		const { connectMongo, RawSource } = await import("@updatenight/db");
-		await connectMongo();
-		await RawSource.findByIdAndDelete(data.id);
-		return { ok: true };
-	});
+const fetchImageBackfillStats = createServerFn({ method: "GET" }).handler(async () => {
+	const { connectMongo, Entry } = await import("@updatenight/db");
+	await connectMongo();
+	const [total, missingOg, missingShot] = await Promise.all([
+		Entry.countDocuments({ status: { $ne: "archived" } }),
+		Entry.countDocuments({
+			status: { $ne: "archived" },
+			$or: [{ ogImage: { $exists: false } }, { ogImage: null }, { ogImage: "" }],
+		}),
+		Entry.countDocuments({
+			status: { $ne: "archived" },
+			"screenshots.0": { $exists: false },
+		}),
+	]);
+	return { total, missingOg, missingShot };
+});
 
-const resetRawSource = createServerFn({ method: "POST" })
-	.inputValidator((data: { id: string }) => data)
+const runImageBackfill = createServerFn({ method: "POST" })
+	.inputValidator((data: { limit: number }) => data)
 	.handler(async ({ data }) => {
-		const { connectMongo, RawSource } = await import("@updatenight/db");
+		const { connectMongo } = await import("@updatenight/db");
+		const { backfillImages } = await import("@updatenight/scraper");
 		await connectMongo();
-		await RawSource.findByIdAndUpdate(data.id, { $set: { processed: false } });
-		return { ok: true };
+		return backfillImages(data.limit);
 	});
 
 const purgeRawSources = createServerFn({ method: "POST" })
@@ -300,19 +259,61 @@ const purgeRawSources = createServerFn({ method: "POST" })
 		return { ok: true, deleted: result.deletedCount };
 	});
 
-const bulkDeleteRawSources = createServerFn({ method: "POST" })
-	.inputValidator((data: { ids: string[] }) => data)
+
+const submitTextPaste = createServerFn({ method: "POST" })
+	.inputValidator((data: { text: string }) => data)
 	.handler(async ({ data }) => {
-		const { connectMongo, RawSource } = await import("@updatenight/db");
+		const { connectMongo, RawSource, ScrapeJob } = await import("@updatenight/db");
 		await connectMongo();
-		await RawSource.deleteMany({ _id: { $in: data.ids } });
-		return { ok: true };
+
+		const urlRegex = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
+		const urls = [...new Set(data.text.match(urlRegex) ?? [])];
+
+		const job = await ScrapeJob.create({
+			status: "queued",
+			sourceKind: "text-paste",
+			inputSize: urls.length,
+			extractedCount: 0,
+			errors: [],
+		});
+
+		let added = 0;
+		for (const url of urls) {
+			const result = await RawSource.findOneAndUpdate(
+				{ kind: "text-paste", url },
+				{ $setOnInsert: { kind: "text-paste", ref: job._id.toString(), url, processed: false } },
+				{ upsert: true, includeResultMetadata: true },
+			);
+			if (result?.lastErrorObject?.updatedExisting === false) added++;
+		}
+
+		const jobId = job._id.toString();
+		import("@updatenight/scraper")
+			.then(({ runJob }) => runJob(jobId))
+			// biome-ignore lint/suspicious/noEmptyBlockStatements: fire-and-forget
+			.catch((_e) => {});
+
+		return { jobId, urlCount: urls.length, newCount: added };
+	});
+
+const getTextPasteJobStatus = createServerFn({ method: "GET" })
+	.inputValidator((data: { jobId: string }) => data)
+	.handler(async ({ data }) => {
+		const { connectMongo, ScrapeJob } = await import("@updatenight/db");
+		await connectMongo();
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		const job = await ScrapeJob.findById(data.jobId).lean() as any;
+		if (!job) return null;
+		return {
+			status: job.status as "queued" | "running" | "done" | "failed",
+			extractedCount: job.extractedCount as number,
+			errors: job.errors as string[],
+		};
 	});
 
 // ─── Route ───────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/scrape")({
-	loader: () => fetchScrapeStatus(),
 	component: ScrapeAdmin,
 });
 
@@ -325,265 +326,290 @@ function jobStatusVariant(status: string) {
 	return "outline" as const;
 }
 
-function ImportOneResult({ result, error }: { result: ImportResult | null; error: string | null }) {
-	if (!result && !error) return null;
-	const failed = !!error || result?.status === "failed";
+function ImportCountSelect({ value, onChange, disabled }: { value: number; onChange: (n: number) => void; disabled: boolean }) {
 	return (
-		<div className={`mt-3 rounded-md border p-3 text-xs ${failed ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-border bg-muted"}`}>
+		<div className="flex items-center gap-0.5">
+			{IMPORT_PRESETS.map((n) => (
+				<button
+					key={n}
+					type="button"
+					disabled={disabled}
+					onClick={() => onChange(n)}
+					className={`h-7 min-w-[28px] rounded px-1.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+						value === n
+							? "bg-foreground/10 text-foreground"
+							: "text-foreground/40 hover:bg-foreground/5 hover:text-foreground/70"
+					}`}
+				>
+					{n}
+				</button>
+			))}
+		</div>
+	);
+}
+
+function BatchImportFeedback({ result, error }: { result: BatchImportResult | null; error: string | null }) {
+	if (!result && !error) return null;
+	const failed = !!error;
+	return (
+		<div className={`rounded-md border p-2 text-xs ${failed ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-border bg-muted text-muted-foreground"}`}>
 			{error && <p>{error}</p>}
 			{result && (
-				<div className="space-y-1">
-					<p className="truncate font-mono text-muted-foreground">{result.url}</p>
-					{result.entry && (
-						<p className="font-medium text-foreground">{result.entry.name} &mdash; {result.entry.homepageUrl}</p>
-					)}
-					{!result.entry && result.errors.length === 0 && (
-						<p className="text-muted-foreground">Skipped (already exists or no output)</p>
-					)}
-					{result.errors.map((e, i) => <p className="text-destructive" key={i}>{e}</p>)}
-				</div>
+				<span>
+					{result.imported} imported
+					{result.skipped > 0 && `, ${result.skipped} skipped`}
+					{result.errors.length > 0 && <span className="text-destructive"> · {result.errors.length} error{result.errors.length > 1 ? "s" : ""}</span>}
+				</span>
 			)}
 		</div>
 	);
 }
 
-// ─── RawSources columns ───────────────────────────────────────────────────────
+// ─── PurgeSection ─────────────────────────────────────────────────────────────
 
-const RAW_SOURCE_COLUMNS: ColumnDef<RawSourceRow>[] = [
-	getDataGridSelectColumn<RawSourceRow>(),
-	{
-		accessorKey: "kind",
-		header: "Kind",
-		size: 100,
-		meta: {
-			cell: {
-				variant: "select",
-				options: [
-					{ value: "github", label: "GitHub" },
-					{ value: "discord", label: "Discord" },
-					{ value: "telegram", label: "Telegram" },
-					{ value: "text-paste", label: "Text paste" },
-				],
-			},
-		},
-	},
-	{
-		accessorKey: "processed",
-		header: "Processed",
-		size: 100,
-		cell: ({ getValue }) => {
-			const v = getValue() as boolean;
-			return (
-				<span className={`px-2 text-xs font-medium ${v ? "text-emerald-500" : "text-amber-500"}`}>
-					{v ? "done" : "pending"}
-				</span>
-			);
-		},
-	},
-	{
-		accessorKey: "url",
-		header: "URL",
-		size: 480,
-		cell: ({ getValue }) => (
-			<span className="px-2 font-mono text-xs text-muted-foreground truncate block">
-				{getValue() as string}
-			</span>
-		),
-	},
-	{
-		accessorKey: "createdAt",
-		header: "Created",
-		size: 110,
-		cell: ({ getValue }) => (
-			<span className="px-2 text-xs text-muted-foreground">
-				{new Date(getValue() as string).toLocaleDateString()}
-			</span>
-		),
-	},
-];
+const PURGE_KINDS = ["github", "discord", "telegram", "text-paste"] as const;
 
-// ─── RawSourcesGrid ───────────────────────────────────────────────────────────
+function PurgeSection() {
+	const [purging, setPurging] = React.useState<string | null>(null);
 
-const RAW_SOURCES_KEY = ["admin", "raw-sources"] as const;
-
-function RawSourcesGrid() {
-	const queryClient = useQueryClient();
-	const [enabled, setEnabled] = React.useState(false);
-
-	const { data = [], isFetching } = useQuery({
-		queryKey: RAW_SOURCES_KEY,
-		queryFn: () => fetchRawSources({ data: {} }),
-		enabled,
-	});
-
-	const loaded = enabled;
-	const loading = isFetching;
-
-	function load() {
-		if (enabled) {
-			queryClient.invalidateQueries({ queryKey: RAW_SOURCES_KEY });
-		} else {
-			setEnabled(true);
+	async function purge(kind: string, processed: string, label: string) {
+		if (!window.confirm(`Purge ${label}?`)) return;
+		setPurging(`${kind}-${processed}`);
+		try {
+			const result = await purgeRawSources({ data: { kind, processed } });
+			sileo.success({ title: `Purged ${result.deleted} sources` });
+		} catch {
+			sileo.error({ title: "Purge failed" });
+		} finally {
+			setPurging(null);
 		}
 	}
 
-	function invalidate() {
-		queryClient.invalidateQueries({ queryKey: RAW_SOURCES_KEY });
-	}
-
-	function patchCache(updater: (prev: RawSourceRow[]) => RawSourceRow[]) {
-		queryClient.setQueryData<RawSourceRow[]>(RAW_SOURCES_KEY, (prev) => updater(prev ?? []));
-	}
-
-	const grid = useDataGrid<RawSourceRow>({
-		data,
-		columns: RAW_SOURCE_COLUMNS,
-		rowHeight: "short",
-		enableSearch: true,
-		getRowId: (row) => row._id,
-		onRowsDelete: async (rows) => {
-			const ids = rows.map((r) => r._id);
-			patchCache((prev) => prev.filter((r) => !ids.includes(r._id)));
-			await bulkDeleteRawSources({ data: { ids } });
-			invalidate();
-			toast.success(`Deleted ${ids.length}`);
-		},
-	});
-
-	const selectedRows = grid.table.getSelectedRowModel().rows;
-	const selectedIds = selectedRows.map((r) => r.original._id);
-
-	const contextMenuExtraItems = React.useCallback(
-		(rowIndex: number | null) => {
-			if (rowIndex === null) return null;
-			const row = data[rowIndex];
-			if (!row) return null;
-			return (
-				<>
-					{row.processed && (
-						<DropdownMenuItem
-							onSelect={async () => {
-								patchCache((prev) => prev.map((r) => r._id === row._id ? { ...r, processed: false } : r));
-								await resetRawSource({ data: { id: row._id } });
-								invalidate();
-								toast.success("Reset to unprocessed");
-							}}
-						>
-							<RefreshCwIcon className="mr-2 size-3.5" />
-							Reset
-						</DropdownMenuItem>
-					)}
-					<DropdownMenuSeparator />
-					<DropdownMenuItem
-						variant="destructive"
-						onSelect={async () => {
-							patchCache((prev) => prev.filter((r) => r._id !== row._id));
-							await deleteRawSource({ data: { id: row._id } });
-							invalidate();
-							toast.success("Deleted");
-						}}
-					>
-						<TrashIcon className="mr-2 size-3.5" />
-						Delete
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-				</>
-			);
-		},
-		[data],
-	);
-
 	return (
 		<section>
-			<div className="mb-4 flex items-center gap-3">
-				<h2 className="font-medium text-foreground text-sm">Raw sources</h2>
-				<span className="text-muted-foreground text-xs">Dedup table — processed URLs won&apos;t be re-scraped</span>
-				<Button disabled={loading} onClick={load} size="sm" variant="outline">
-					{loading ? "Loading…" : loaded ? "Refresh" : "Load"}
-				</Button>
-				{loaded && data.length > 0 && (
+			<h2 className="mb-4 font-medium text-foreground text-sm">Raw sources</h2>
+			<p className="mb-3 text-muted-foreground text-xs">Dedup table — processed URLs won&apos;t be re-scraped. Use these buttons to purge entries.</p>
+			<div className="flex flex-wrap gap-2">
+				{PURGE_KINDS.map((kind) => (
 					<Button
-						className="ml-auto border-destructive/40 text-destructive hover:bg-destructive/10"
+						key={kind}
+						className="border-destructive/40 text-destructive hover:bg-destructive/10"
+						disabled={purging !== null}
+						onClick={() => purge(kind, "true", `processed ${kind} sources`)}
 						size="sm"
 						variant="outline"
-						onClick={async () => {
-							if (!window.confirm(`Purge all ${data.length} raw sources?`)) return;
-							await purgeRawSources({ data: { kind: "all", processed: "all" } });
-							queryClient.setQueryData(RAW_SOURCES_KEY, []);
-							invalidate();
-							toast.success("Purged");
-						}}
 					>
-						Purge all
+						{purging === `${kind}-true` ? "Purging…" : `Purge processed ${kind}`}
 					</Button>
-				)}
+				))}
+				<Button
+					className="border-destructive/40 text-destructive hover:bg-destructive/10"
+					disabled={purging !== null}
+					onClick={() => purge("all", "all", "ALL raw sources")}
+					size="sm"
+					variant="outline"
+				>
+					{purging === "all-all" ? "Purging…" : "Purge all"}
+				</Button>
 			</div>
-
-			{loaded && (
-				<>
-					<div className="mb-3 flex items-center gap-2">
-						<DataGridFilterMenu table={grid.table} />
-						<DataGridSortMenu table={grid.table} />
-						<DataGridViewMenu table={grid.table} />
-						<span className="ml-auto text-xs text-muted-foreground">{data.length} sources</span>
-						{selectedIds.length > 0 && (
-							<Button
-								size="sm"
-								variant="destructive"
-								onClick={async () => {
-									if (!window.confirm(`Delete ${selectedIds.length} sources?`)) return;
-									patchCache((prev) => prev.filter((r) => !selectedIds.includes(r._id)));
-									await bulkDeleteRawSources({ data: { ids: selectedIds } });
-									grid.table.resetRowSelection();
-									invalidate();
-									toast.success(`Deleted ${selectedIds.length}`);
-								}}
-							>
-								Delete selected ({selectedIds.length})
-							</Button>
-						)}
-					</div>
-					<DataGrid
-						{...grid}
-						height={500}
-						contextMenuExtraItems={contextMenuExtraItems}
-					/>
-				</>
-			)}
 		</section>
 	);
 }
 
+// ─── TextPasteSection ─────────────────────────────────────────────────────────
+
+const URL_DETECT_RE = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
+
+type PasteJobStatus = {
+	status: "queued" | "running" | "done" | "failed";
+	extractedCount?: number;
+	errors?: string[];
+};
+
+const TextPasteSection = React.memo(function TextPasteSection() {
+	const [text, setText] = React.useState("");
+	const [submitting, setSubmitting] = React.useState(false);
+	const [jobId, setJobId] = React.useState<string | null>(null);
+	const [jobStatus, setJobStatus] = React.useState<PasteJobStatus | null>(null);
+
+	const detectedUrls = [...new Set(text.match(URL_DETECT_RE) ?? [])];
+
+	React.useEffect(() => {
+		if (!jobId) return;
+		const id = setInterval(async () => {
+			try {
+				const s = await getTextPasteJobStatus({ data: { jobId } });
+				if (!s) return;
+				setJobStatus(s);
+				if (s.status === "done" || s.status === "failed") clearInterval(id);
+			} catch {
+				// ignore transient poll errors
+			}
+		}, 2000);
+		return () => clearInterval(id);
+	}, [jobId]);
+
+	async function handleSubmit(e: React.FormEvent) {
+		e.preventDefault();
+		if (!text.trim()) return;
+		setSubmitting(true);
+		setJobId(null);
+		setJobStatus(null);
+		try {
+			const r = await submitTextPaste({ data: { text } });
+			setJobId(r.jobId);
+			setJobStatus({ status: "queued" });
+			setText("");
+		} catch (err) {
+			sileo.error({ title: err instanceof Error ? err.message : "Submit failed" });
+		} finally {
+			setSubmitting(false);
+		}
+	}
+
+	return (
+		<section>
+			<h2 className="mb-4 font-medium text-foreground text-sm">Text paste</h2>
+			<form className="space-y-3" onSubmit={handleSubmit}>
+				<Textarea
+					className="resize-y font-mono text-xs"
+					onChange={(e) => setText(e.target.value)}
+					placeholder="Paste any text containing URLs — each URL is extracted and queued."
+					rows={6}
+					value={text}
+				/>
+				{detectedUrls.length > 0 && (
+					<p className="text-muted-foreground text-xs">
+						{detectedUrls.length} URL{detectedUrls.length !== 1 ? "s" : ""} detected
+					</p>
+				)}
+				{jobStatus && (
+					<div className={`rounded-md border p-3 text-xs ${
+						jobStatus.status === "failed"
+							? "border-destructive/30 bg-destructive/10 text-destructive"
+							: jobStatus.status === "done"
+								? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+								: "border-border bg-muted text-muted-foreground"
+					}`}>
+						{jobStatus.status === "queued" && "Queued — processing in background…"}
+						{jobStatus.status === "running" && "Running…"}
+						{jobStatus.status === "done" && `Done. ${jobStatus.extractedCount ?? 0} new entries extracted.`}
+						{jobStatus.status === "failed" && `Failed. ${(jobStatus.errors ?? []).join(", ")}`}
+					</div>
+				)}
+				<Button disabled={submitting || detectedUrls.length === 0} size="sm" type="submit">
+					{submitting
+						? "Submitting…"
+						: `Queue${detectedUrls.length > 0 ? ` ${detectedUrls.length} URL${detectedUrls.length !== 1 ? "s" : ""}` : ""}`}
+				</Button>
+			</form>
+		</section>
+	);
+});
+
+// ─── ImageBackfillSection ─────────────────────────────────────────────────────
+
+const BACKFILL_PRESETS = [5, 10, 25, 50] as const;
+
+const ImageBackfillSection = React.memo(function ImageBackfillSection() {
+	const { data: stats, refetch: refetchStats } = useQuery({
+		queryKey: ["admin", "image-backfill-stats"],
+		queryFn: () => fetchImageBackfillStats(),
+	});
+
+	const [limit, setLimit] = React.useState(10);
+	const [running, setRunning] = React.useState(false);
+	const [result, setResult] = React.useState<{ processed: number; updated: number; errors: number } | null>(null);
+
+	async function run() {
+		setRunning(true);
+		setResult(null);
+		try {
+			const r = await runImageBackfill({ data: { limit } });
+			setResult(r);
+			await refetchStats();
+		} catch (err) {
+			sileo.error({ title: err instanceof Error ? err.message : "Backfill failed" });
+		} finally {
+			setRunning(false);
+		}
+	}
+
+	return (
+		<section>
+			<h2 className="mb-4 font-medium text-foreground text-sm">Image backfill</h2>
+			{stats && (
+				<p className="mb-3 text-muted-foreground text-xs">
+					{stats.total} entries · <span className="text-yellow-500">{stats.missingOg} missing OG</span> · <span className="text-yellow-500">{stats.missingShot} missing screenshot</span>
+				</p>
+			)}
+			<p className="mb-3 text-muted-foreground text-xs">
+				Retries image capture for entries missing OG images or screenshots. GitHub repos fall back to social preview if site screenshot fails.
+			</p>
+			<div className="flex items-center gap-2">
+				<div className="flex items-center gap-0.5">
+					{BACKFILL_PRESETS.map((n) => (
+						<button
+							key={n}
+							type="button"
+							disabled={running}
+							onClick={() => setLimit(n)}
+							className={`h-7 min-w-[28px] rounded px-1.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+								limit === n
+									? "bg-foreground/10 text-foreground"
+									: "text-foreground/40 hover:bg-foreground/5 hover:text-foreground/70"
+							}`}
+						>
+							{n}
+						</button>
+					))}
+				</div>
+				<Button disabled={running} onClick={run} size="sm" variant="outline">
+					{running ? "Running…" : "Backfill"}
+				</Button>
+			</div>
+			{result && (
+				<div className="mt-2 rounded-md border border-border bg-muted p-2 text-muted-foreground text-xs">
+					{result.processed} checked · <span className="text-emerald-400">{result.updated} updated</span>
+					{result.errors > 0 && <span className="text-destructive"> · {result.errors} errors</span>}
+				</div>
+			)}
+		</section>
+	);
+});
+
 // ─── ScrapeAdmin ─────────────────────────────────────────────────────────────
 
+const SCRAPE_STATUS_KEY = ["admin", "scrape-status"] as const;
+
 function ScrapeAdmin() {
-	const initialStatus = Route.useLoaderData();
+	const queryClient = useQueryClient();
 
-	const [scrapeStatus, setScrapeStatus] = React.useState<ScrapeStatus>(initialStatus);
-	const [loadingStatus, setLoadingStatus] = React.useState(false);
+	const { data: scrapeStatus, isFetching: loadingStatus, refetch } = useQuery({
+		queryKey: SCRAPE_STATUS_KEY,
+		queryFn: () => fetchScrapeStatus(),
+	});
 
-	const [importResult, setImportResult] = React.useState<ImportResult | null>(null);
-	const [importError, setImportError] = React.useState<string | null>(null);
+	const [githubCount, setGithubCount] = React.useState(1);
+	const [githubResult, setGithubResult] = React.useState<BatchImportResult | null>(null);
+	const [githubError, setGithubError] = React.useState<string | null>(null);
 	const [importing, setImporting] = React.useState(false);
 
-	const [discordImportResult, setDiscordImportResult] = React.useState<ImportResult | null>(null);
-	const [discordImportError, setDiscordImportError] = React.useState<string | null>(null);
+	const [discordCount, setDiscordCount] = React.useState(1);
+	const [discordResult, setDiscordResult] = React.useState<BatchImportResult | null>(null);
+	const [discordError, setDiscordError] = React.useState<string | null>(null);
 	const [importingDiscord, setImportingDiscord] = React.useState(false);
 
-	const [telegramImportResult, setTelegramImportResult] = React.useState<ImportResult | null>(null);
-	const [telegramImportError, setTelegramImportError] = React.useState<string | null>(null);
+	const [telegramCount, setTelegramCount] = React.useState(1);
+	const [telegramResult, setTelegramResult] = React.useState<BatchImportResult | null>(null);
+	const [telegramError, setTelegramError] = React.useState<string | null>(null);
 	const [importingTelegram, setImportingTelegram] = React.useState(false);
 
 	const [triggering, setTriggering] = React.useState<string | null>(null);
 	const [triggerResult, setTriggerResult] = React.useState<(TriggerResult & { kind: string }) | null>(null);
 
 	async function loadStatus() {
-		setLoadingStatus(true);
-		try {
-			setScrapeStatus(await fetchScrapeStatus());
-		} finally {
-			setLoadingStatus(false);
-		}
+		await refetch();
 	}
 
 	async function runTrigger(kind: string, fn: () => Promise<TriggerResult>) {
@@ -592,7 +618,7 @@ function ScrapeAdmin() {
 		try {
 			const r = await fn();
 			setTriggerResult({ ...r, kind });
-			await loadStatus();
+			await queryClient.invalidateQueries({ queryKey: SCRAPE_STATUS_KEY });
 		} catch {
 			setTriggerResult({ jobId: "", kind });
 		} finally {
@@ -613,19 +639,20 @@ function ScrapeAdmin() {
 								Imports starred repos directly as entries. Process AI separately.
 							</CardDescription>
 						</CardHeader>
-						<CardFooter className="flex-col items-start gap-0">
-							<div className="flex gap-2">
+						<CardFooter className="flex-col items-start gap-2">
+							<div className="flex items-center gap-2">
+								<ImportCountSelect disabled={importing || triggering !== null} onChange={setGithubCount} value={githubCount} />
 								<Button
 									disabled={importing || triggering !== null}
 									onClick={async () => {
 										setImporting(true);
-										setImportResult(null);
-										setImportError(null);
+										setGithubResult(null);
+										setGithubError(null);
 										try {
-											const r = await importOneGithubStar();
-											setImportResult(r);
+											const r = await importGithubStars({ data: { count: githubCount } });
+											setGithubResult(r);
 										} catch (err) {
-											setImportError(String(err));
+											setGithubError(String(err));
 										} finally {
 											setImporting(false);
 										}
@@ -633,7 +660,7 @@ function ScrapeAdmin() {
 									size="sm"
 									variant="outline"
 								>
-									{importing ? "Importing…" : "Import 1"}
+									{importing ? "Importing…" : "Import"}
 								</Button>
 								<Button
 									disabled={triggering !== null}
@@ -643,7 +670,7 @@ function ScrapeAdmin() {
 									{triggering === "github" ? "Running…" : "Scrape all"}
 								</Button>
 							</div>
-							<ImportOneResult error={importError} result={importResult} />
+							<BatchImportFeedback error={githubError} result={githubResult} />
 						</CardFooter>
 					</Card>
 
@@ -654,19 +681,20 @@ function ScrapeAdmin() {
 								Pulls URLs from configured channels. Imports as entries for later processing.
 							</CardDescription>
 						</CardHeader>
-						<CardFooter className="flex-col items-start gap-0">
-							<div className="flex gap-2">
+						<CardFooter className="flex-col items-start gap-2">
+							<div className="flex items-center gap-2">
+								<ImportCountSelect disabled={importingDiscord || triggering !== null} onChange={setDiscordCount} value={discordCount} />
 								<Button
 									disabled={importingDiscord || triggering !== null}
 									onClick={async () => {
 										setImportingDiscord(true);
-										setDiscordImportResult(null);
-										setDiscordImportError(null);
+										setDiscordResult(null);
+										setDiscordError(null);
 										try {
-											const r = await importOneDiscord();
-											setDiscordImportResult(r);
+											const r = await importDiscord({ data: { count: discordCount } });
+											setDiscordResult(r);
 										} catch (err) {
-											setDiscordImportError(String(err));
+											setDiscordError(String(err));
 										} finally {
 											setImportingDiscord(false);
 										}
@@ -674,7 +702,7 @@ function ScrapeAdmin() {
 									size="sm"
 									variant="outline"
 								>
-									{importingDiscord ? "Importing…" : "Import 1"}
+									{importingDiscord ? "Importing…" : "Import"}
 								</Button>
 								<Button
 									disabled={triggering !== null}
@@ -684,7 +712,7 @@ function ScrapeAdmin() {
 									{triggering === "discord" ? "Running…" : "Scrape all"}
 								</Button>
 							</div>
-							<ImportOneResult error={discordImportError} result={discordImportResult} />
+							<BatchImportFeedback error={discordError} result={discordResult} />
 						</CardFooter>
 					</Card>
 
@@ -695,19 +723,20 @@ function ScrapeAdmin() {
 								Fetches last 7 days from the relay. Imports as entries for later processing.
 							</CardDescription>
 						</CardHeader>
-						<CardFooter className="flex-col items-start gap-0">
-							<div className="flex gap-2">
+						<CardFooter className="flex-col items-start gap-2">
+							<div className="flex items-center gap-2">
+								<ImportCountSelect disabled={importingTelegram || triggering !== null} onChange={setTelegramCount} value={telegramCount} />
 								<Button
 									disabled={importingTelegram || triggering !== null}
 									onClick={async () => {
 										setImportingTelegram(true);
-										setTelegramImportResult(null);
-										setTelegramImportError(null);
+										setTelegramResult(null);
+										setTelegramError(null);
 										try {
-											const r = await importOneTelegram();
-											setTelegramImportResult(r);
+											const r = await importTelegram({ data: { count: telegramCount } });
+											setTelegramResult(r);
 										} catch (err) {
-											setTelegramImportError(String(err));
+											setTelegramError(String(err));
 										} finally {
 											setImportingTelegram(false);
 										}
@@ -715,7 +744,7 @@ function ScrapeAdmin() {
 									size="sm"
 									variant="outline"
 								>
-									{importingTelegram ? "Importing…" : "Import 1"}
+									{importingTelegram ? "Importing…" : "Import"}
 								</Button>
 								<Button
 									disabled={triggering !== null}
@@ -725,7 +754,7 @@ function ScrapeAdmin() {
 									{triggering === "telegram" ? "Running…" : "Scrape all"}
 								</Button>
 							</div>
-							<ImportOneResult error={telegramImportError} result={telegramImportResult} />
+							<BatchImportFeedback error={telegramError} result={telegramResult} />
 						</CardFooter>
 					</Card>
 				</div>
@@ -748,63 +777,72 @@ function ScrapeAdmin() {
 						{loadingStatus ? "Loading…" : "Refresh"}
 					</Button>
 				</div>
-				<Card size="sm" className="bg-foreground/[0.03] shadow-none ring-0">
-					<CardHeader>
-						<div className="grid grid-cols-2 gap-6 text-xs sm:grid-cols-3">
-							<div>
-								<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">Raw sources</p>
-								{Object.keys(scrapeStatus.rawSources).length === 0 && <p className="text-muted-foreground">none</p>}
-								{Object.entries(scrapeStatus.rawSources).map(([kind, counts]) => (
-									<div className="mb-1" key={kind}>
-										<span className="text-foreground">{kind}</span>
-										<div className="ml-2 text-muted-foreground">
-											<span className="text-emerald-500">{counts.processed} done</span>
-											{" / "}
-											<span className="text-yellow-500">{counts.unprocessed} pending</span>
+				{!scrapeStatus ? (
+					<p className="text-muted-foreground text-xs">{loadingStatus ? "Loading…" : "—"}</p>
+				) : (
+					<Card size="sm" className="bg-foreground/[0.03] shadow-none ring-0">
+						<CardHeader>
+							<div className="grid grid-cols-2 gap-6 text-xs sm:grid-cols-3">
+								<div>
+									<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">Raw sources</p>
+									{Object.keys(scrapeStatus.rawSources).length === 0 && <p className="text-muted-foreground">none</p>}
+									{Object.entries(scrapeStatus.rawSources).map(([kind, counts]) => (
+										<div className="mb-1" key={kind}>
+											<span className="text-foreground">{kind}</span>
+											<div className="ml-2 text-muted-foreground">
+												<span className="text-emerald-500">{counts.processed} done</span>
+												{" / "}
+												<span className="text-yellow-500">{counts.unprocessed} pending</span>
+											</div>
 										</div>
-									</div>
-								))}
+									))}
+								</div>
+								<div>
+									<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">Entries</p>
+									{Object.keys(scrapeStatus.entries).length === 0 && <p className="text-muted-foreground">none</p>}
+									{Object.entries(scrapeStatus.entries).map(([s, n]) => (
+										<p key={s}><span className="text-muted-foreground">{s}:</span> {n}</p>
+									))}
+								</div>
+								<div>
+									<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">News</p>
+									{Object.keys(scrapeStatus.news).length === 0 && <p className="text-muted-foreground">none</p>}
+									{Object.entries(scrapeStatus.news).map(([s, n]) => (
+										<p key={s}><span className="text-muted-foreground">{s}:</span> {n}</p>
+									))}
+								</div>
 							</div>
-							<div>
-								<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">Entries</p>
-								{Object.keys(scrapeStatus.entries).length === 0 && <p className="text-muted-foreground">none</p>}
-								{Object.entries(scrapeStatus.entries).map(([s, n]) => (
-									<p key={s}><span className="text-muted-foreground">{s}:</span> {n}</p>
-								))}
-							</div>
-							<div>
-								<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">News</p>
-								{Object.keys(scrapeStatus.news).length === 0 && <p className="text-muted-foreground">none</p>}
-								{Object.entries(scrapeStatus.news).map(([s, n]) => (
-									<p key={s}><span className="text-muted-foreground">{s}:</span> {n}</p>
-								))}
-							</div>
-						</div>
-					</CardHeader>
-					{scrapeStatus.recentJobs.length > 0 && (
-						<CardFooter className="flex-col items-start gap-2">
-							<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">Recent jobs</p>
-							<div className="w-full space-y-1.5">
-								{scrapeStatus.recentJobs.map((j) => (
-									<div className="flex items-center gap-2 text-xs" key={j.id}>
-										<Badge variant={jobStatusVariant(j.status)}>{j.status}</Badge>
-										<span className="text-muted-foreground">{j.sourceKind}</span>
-										<span>{j.extractedCount}/{j.inputSize} extracted</span>
-										{j.errors.length > 0 && (
-											<span className="text-destructive" title={j.errors[0]}>
-												{j.errors.length} error{j.errors.length > 1 ? "s" : ""}
-											</span>
-										)}
-									</div>
-								))}
-							</div>
-						</CardFooter>
-					)}
-				</Card>
+						</CardHeader>
+						{scrapeStatus.recentJobs.length > 0 && (
+							<CardFooter className="flex-col items-start gap-2">
+								<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">Recent jobs</p>
+								<div className="w-full space-y-1.5">
+									{scrapeStatus.recentJobs.map((j) => (
+										<div className="flex items-center gap-2 text-xs" key={j.id}>
+											<Badge variant={jobStatusVariant(j.status)}>{j.status}</Badge>
+											<span className="text-muted-foreground">{j.sourceKind}</span>
+											<span>{j.extractedCount}/{j.inputSize} extracted</span>
+											{j.errors.length > 0 && (
+												<span className="text-destructive" title={j.errors[0]}>
+													{j.errors.length} error{j.errors.length > 1 ? "s" : ""}
+												</span>
+											)}
+										</div>
+									))}
+								</div>
+							</CardFooter>
+						)}
+					</Card>
+				)}
 			</section>
 
-			{/* Raw sources grid */}
-			<RawSourcesGrid />
+			{/* Text paste */}
+			<TextPasteSection />
+
+			{/* Image backfill */}
+			<ImageBackfillSection />
+
+			<PurgeSection />
 		</div>
 	);
 }

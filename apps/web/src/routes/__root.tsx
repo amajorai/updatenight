@@ -38,11 +38,11 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 		meta: [
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
-			{ title: "Update Night — AI dev tool catalog" },
+			{ title: "Update Night — AI development directory" },
 			{
 				name: "description",
 				content:
-					"Find, remember, and rediscover AI dev tools. A searchable catalog of tools, agent frameworks, libraries, SDKs, skills, and MCP servers.",
+					"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
 			},
 		],
 		links: [

@@ -1,0 +1,13 @@
+{
+  "title": "Update Night",
+  "pages": [
+    "index",
+    "getting-started",
+    "user-guide",
+    "cli",
+    "mcp",
+    "skill",
+    "api",
+    "self-hosting"
+  ]
+}

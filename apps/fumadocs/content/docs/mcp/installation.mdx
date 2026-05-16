@@ -1,0 +1,142 @@
+---
+title: Installation
+description: Install the updatenight-mcp binary on macOS, Linux, or Windows using cargo-binstall, a pre-built binary, or building from source.
+---
+
+The Update Night MCP server is a single binary called `updatenight-mcp`. Choose the install method that works best for you.
+
+<Callout type="info">
+After installing, run `which updatenight-mcp` (Linux/macOS) or `where updatenight-mcp` (Windows) to get the full binary path. You will need this path when configuring your AI host.
+</Callout>
+
+## Method 1 — cargo-binstall (Recommended)
+
+`cargo-binstall` downloads and installs a pre-built binary automatically. It is the fastest option if you already have Rust installed.
+
+<Steps>
+  <Step>
+    Install `cargo-binstall` if you don't have it:
+
+    ```sh
+    cargo install cargo-binstall
+    ```
+  </Step>
+  <Step>
+    Install `updatenight-mcp`:
+
+    ```sh
+    cargo binstall updatenight-mcp
+    ```
+  </Step>
+  <Step>
+    Verify the install:
+
+    ```sh
+    updatenight-mcp --version
+    ```
+  </Step>
+</Steps>
+
+## Method 2 — Download Binary from GitHub Releases
+
+Download a pre-built binary directly from [GitHub Releases](https://github.com/amajorai/updatenight/releases?q=mcp-v).
+
+### Available Binaries
+
+| Platform | File |
+|----------|------|
+| macOS Apple Silicon | `updatenight-mcp-aarch64-apple-darwin.tar.gz` |
+| macOS Intel | `updatenight-mcp-x86_64-apple-darwin.tar.gz` |
+| Linux x86_64 | `updatenight-mcp-x86_64-unknown-linux-gnu.tar.gz` |
+| Linux ARM64 | `updatenight-mcp-aarch64-unknown-linux-gnu.tar.gz` |
+| Windows x86_64 | `updatenight-mcp-x86_64-pc-windows-msvc.zip` |
+
+<Tabs items={["macOS / Linux", "Windows"]}>
+  <Tab value="macOS / Linux">
+    Replace `<target>` with the appropriate identifier for your platform (e.g. `aarch64-apple-darwin`):
+
+    ```sh
+    curl -fsSL https://github.com/amajorai/updatenight/releases/latest/download/updatenight-mcp-<target>.tar.gz \
+      | tar xz -C /tmp
+    sudo mv /tmp/updatenight-mcp /usr/local/bin/updatenight-mcp
+    ```
+
+    Make the binary executable if needed:
+
+    ```sh
+    chmod +x /usr/local/bin/updatenight-mcp
+    ```
+
+    On macOS, you may need to remove the quarantine attribute after downloading:
+
+    ```sh
+    xattr -d com.apple.quarantine /usr/local/bin/updatenight-mcp
+    ```
+  </Tab>
+  <Tab value="Windows">
+    Run the following in PowerShell as Administrator:
+
+    ```powershell
+    $target = "x86_64-pc-windows-msvc"
+    $url = "https://github.com/amajorai/updatenight/releases/latest/download/updatenight-mcp-$target.zip"
+    Invoke-WebRequest $url -OutFile "$env:TEMP\updatenight-mcp.zip"
+    Expand-Archive "$env:TEMP\updatenight-mcp.zip" -DestinationPath "$env:TEMP\updatenight-mcp-bin"
+    Move-Item "$env:TEMP\updatenight-mcp-bin\updatenight-mcp.exe" "C:\Windows\System32\updatenight-mcp.exe"
+    ```
+  </Tab>
+</Tabs>
+
+## Method 3 — Build from Source
+
+Build the binary yourself using the Rust toolchain. Requires [Rust](https://rustup.rs) 1.75 or later.
+
+<Steps>
+  <Step>
+    Clone the repository:
+
+    ```sh
+    git clone https://github.com/amajorai/updatenight
+    cd updatenight/apps/mcp
+    ```
+  </Step>
+  <Step>
+    Build in release mode:
+
+    ```sh
+    cargo build --release
+    ```
+  </Step>
+  <Step>
+    Move the binary to your PATH:
+
+    <Tabs items={["macOS / Linux", "Windows"]}>
+      <Tab value="macOS / Linux">
+        ```sh
+        sudo mv target/release/updatenight-mcp /usr/local/bin/updatenight-mcp
+        ```
+      </Tab>
+      <Tab value="Windows">
+        ```powershell
+        Move-Item target\release\updatenight-mcp.exe "C:\Windows\System32\updatenight-mcp.exe"
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+## Find the Binary Path
+
+After installing with any method, look up the full binary path — you will need it when configuring your AI host:
+
+```sh
+which updatenight-mcp        # Linux/macOS
+where updatenight-mcp        # Windows
+```
+
+Example output:
+
+```
+/usr/local/bin/updatenight-mcp
+```
+
+Use this exact path in your host's MCP server configuration. See the [host configuration guides](/docs/mcp/hosts/claude-desktop) for next steps.

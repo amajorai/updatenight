@@ -27,6 +27,29 @@ const newsSchema = new Schema(
 			},
 			ref: { type: String },
 		},
+		whyItMatters: { type: String },
+		impact: { type: String },
+		sentiment: {
+			type: String,
+			enum: ["positive", "neutral", "negative", "controversial"],
+		},
+		category: {
+			type: String,
+			enum: [
+				"launch",
+				"research",
+				"acquisition",
+				"update",
+				"deprecation",
+				"funding",
+				"community",
+				"other",
+			],
+		},
+		keyTakeaways: { type: [String], default: [] },
+		tweetableInsight: { type: String },
+		relatedTech: { type: [String], default: [] },
+		aiProcessed: { type: Boolean, default: false },
 	},
 	{ timestamps: true }
 );

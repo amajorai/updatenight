@@ -1,0 +1,64 @@
+---
+title: Amazon Q Developer
+description: Add the Update Night MCP server to Amazon Q Developer CLI.
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing.
+</Callout>
+
+## Config File Location
+
+Amazon Q supports both global and project-level MCP configs:
+
+| Scope | File |
+|-------|------|
+| Global (all projects) | `~/.aws/amazonq/mcp.json` |
+| Project (committed to repo) | `.amazonq/mcp.json` |
+
+Use the project-level file to share the config with your team. Use the global file for personal tools you want available everywhere.
+
+## Configuration
+
+Add the `updatenight` server to the `mcpServers` object. Create the file if it doesn't exist.
+
+```json
+{
+  "mcpServers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (macOS/Linux) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+If you already have other servers configured, add `updatenight` alongside them:
+
+```json
+{
+  "mcpServers": {
+    "existing-server": {
+      "command": "/path/to/existing-server"
+    },
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+## Apply the Config
+
+Restart the Amazon Q Developer CLI session after saving the config file.
+
+On first run, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate.
+
+## Verify
+
+Test the integration in the Amazon Q chat:
+
+> "Search the Update Night catalog for deployment tools"

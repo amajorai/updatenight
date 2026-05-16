@@ -1,0 +1,75 @@
+---
+title: Claude Desktop
+description: Add the Update Night MCP server to Claude Desktop on macOS, Windows, or Linux.
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing.
+</Callout>
+
+## Config File Location
+
+<Tabs items={["macOS", "Windows", "Linux"]}>
+  <Tab value="macOS">
+    ```
+    ~/Library/Application Support/Claude/claude_desktop_config.json
+    ```
+  </Tab>
+  <Tab value="Windows">
+    ```
+    %APPDATA%\Claude\claude_desktop_config.json
+    ```
+  </Tab>
+  <Tab value="Linux">
+    ```
+    ~/.config/claude-desktop/claude_desktop_config.json
+    ```
+  </Tab>
+</Tabs>
+
+## Configuration
+
+Open the config file and add the `updatenight` server to `mcpServers`. Create the file if it doesn't exist.
+
+```json
+{
+  "mcpServers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (macOS/Linux) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+If you already have other MCP servers configured, add `updatenight` alongside them:
+
+```json
+{
+  "mcpServers": {
+    "existing-server": {
+      "command": "/path/to/existing-server"
+    },
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+## Apply the Config
+
+**Quit and relaunch Claude Desktop** after saving the config file. Claude does not hot-reload MCP server configurations.
+
+After relaunch, you should see the Update Night tools listed in the MCP tools panel. On first run, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate.
+
+## Verify
+
+Once authenticated, test the integration by asking Claude:
+
+> "Search the Update Night catalog for agent frameworks"
+
+Claude should respond with results from the catalog.

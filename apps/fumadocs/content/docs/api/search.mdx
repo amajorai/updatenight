@@ -1,0 +1,164 @@
+---
+title: Search
+description: Semantic vector similarity search across the Update Night catalog. Finds conceptually related tools, not just keyword matches.
+---
+
+The Search API uses vector embeddings to find catalog entries that are semantically related to your query — even when the exact words don't match. This is the same search that powers the `un` CLI and the Update Night Skill.
+
+<Callout type="warning">
+  Semantic search requires authentication. Unauthenticated requests return `401 Unauthorized`. Use [Bearer token or session authentication](/docs/api/authentication).
+</Callout>
+
+---
+
+## Semantic Search
+
+```
+POST /api/search
+```
+
+### Request Body
+
+```json
+{
+  "q": "TypeScript agent framework with tool calling",
+  "kind": "tool",
+  "limit": 10
+}
+```
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `q` | string | Yes | Natural language search query |
+| `kind` | string | No | Filter by `tool`, `skill`, or `mcp` |
+| `limit` | number | No | Max results to return (default `10`, max `50`) |
+
+### Response
+
+```json
+{
+  "results": [...],
+  "quota": {
+    "used": 4,
+    "limit": 30,
+    "resetAt": "2026-05-15T18:00:00.000Z"
+  }
+}
+```
+
+`results` is an array of entry objects (same schema as the [Entries API](/docs/api/entries#entry-schema)).
+
+`quota` reflects your current usage within the rolling window.
+
+---
+
+## Rate Limits
+
+Search quotas are enforced per user account on a rolling window basis.
+
+| Plan | Per window | Per week |
+|------|------------|----------|
+| Free | 3 / 24 hours | 10 |
+| Pro | 30 / 5 hours | 500 |
+| Studio | 150 / 5 hours | 2,500 |
+| Team | 300 / 5 hours | 5,000 |
+
+<Callout type="warning">
+  When your quota is exceeded, the API returns `429 Too Many Requests`. Check `resetAt` to know when you can search again.
+</Callout>
+
+### Quota Exceeded Response
+
+```
+HTTP 429 Too Many Requests
+```
+
+```json
+{
+  "error": "quota_exceeded",
+  "resetAt": "2026-05-15T18:00:00.000Z"
+}
+```
+
+---
+
+## Examples
+
+<Tabs items={["curl", "JavaScript", "Python"]}>
+  <Tab value="curl">
+    ```bash
+    curl -X POST https://server.updatenight.com/api/search \
+      -H "Authorization: Bearer <your_token>" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "q": "TypeScript agent framework with tool calling",
+        "kind": "tool",
+        "limit": 10
+      }'
+    ```
+  </Tab>
+  <Tab value="JavaScript">
+    ```ts
+    const res = await fetch("https://server.updatenight.com/api/search", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.UPDATENIGHT_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        q: "TypeScript agent framework with tool calling",
+        kind: "tool",
+        limit: 10,
+      }),
+    });
+
+    if (res.status === 429) {
+      const { error, resetAt } = await res.json();
+      console.error(`Quota exceeded. Resets at ${resetAt}`);
+    } else {
+      const { results, quota } = await res.json();
+      console.log(`Found ${results.length} results (${quota.used}/${quota.limit} used)`);
+    }
+    ```
+  </Tab>
+  <Tab value="Python">
+    ```python
+    import os
+    import httpx
+
+    token = os.environ["UPDATENIGHT_API_KEY"]
+
+    res = httpx.post(
+      "https://server.updatenight.com/api/search",
+      headers={"Authorization": f"Bearer {token}"},
+      json={
+        "q": "TypeScript agent framework with tool calling",
+        "kind": "tool",
+        "limit": 10,
+      },
+    )
+
+    if res.status_code == 429:
+      data = res.json()
+      print(f"Quota exceeded. Resets at {data['resetAt']}")
+    else:
+      data = res.json()
+      results = data["results"]
+      quota = data["quota"]
+      print(f"Found {len(results)} results ({quota['used']}/{quota['limit']} used)")
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Differences from Text Search
+
+| Feature | Text search (`GET /api/entries?q=`) | Semantic search (`POST /api/search`) |
+|---------|-------------------------------------|--------------------------------------|
+| Authentication | Not required | Required |
+| Match type | Keyword / exact | Conceptual / vector similarity |
+| Example: `"LLM orchestration"` | Matches the literal phrase | Matches LangChain, LlamaIndex, etc. |
+| Rate limited | No | Yes |
+
+Use text search for exact lookups. Use semantic search when you want conceptually related results.

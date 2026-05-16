@@ -1,0 +1,105 @@
+---
+title: Configuration
+description: Environment variables and config file reference for the Update Night CLI.
+---
+
+`un` is designed to work with zero configuration. For most users, the only file it writes is the auth token saved after `un login`. Advanced users can override the API endpoint via an environment variable.
+
+## Environment Variables
+
+### `UPDATENIGHT_API_URL`
+
+Overrides the API host that `un` connects to. Useful for pointing the CLI at a local development server or a self-hosted instance.
+
+| Value | Description |
+|-------|-------------|
+| _(not set)_ | Uses the default: `https://server.updatenight.com` |
+| `http://localhost:3000` | Local development server |
+| Any URL | Custom API host |
+
+**Example — local development:**
+
+<Tabs items={["Linux / macOS", "Windows (PowerShell)", "Windows (cmd)"]}>
+  <Tab value="Linux / macOS">
+    ```sh
+    UPDATENIGHT_API_URL=http://localhost:3000 un
+    ```
+
+    Or export it for the session:
+
+    ```sh
+    export UPDATENIGHT_API_URL=http://localhost:3000
+    un
+    ```
+  </Tab>
+  <Tab value="Windows (PowerShell)">
+    ```powershell
+    $env:UPDATENIGHT_API_URL = "http://localhost:3000"
+    un
+    ```
+  </Tab>
+  <Tab value="Windows (cmd)">
+    ```cmd
+    set UPDATENIGHT_API_URL=http://localhost:3000
+    un
+    ```
+  </Tab>
+</Tabs>
+
+<Callout type="warn">
+  Setting `UPDATENIGHT_API_URL` to a non-default value means authentication tokens from `un login` may not be valid for that server. Use a separate token or skip authentication when pointing at a local dev instance.
+</Callout>
+
+## Config File
+
+The config file stores the Bearer token written by `un login` and cleared by `un logout`. It is a plain JSON file.
+
+### Location
+
+<Tabs items={["Linux / macOS", "Windows"]}>
+  <Tab value="Linux / macOS">
+    ```
+    ~/.config/updatenight/config.json
+    ```
+
+    This follows the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/). The directory is created automatically on first login.
+  </Tab>
+  <Tab value="Windows">
+    ```
+    %APPDATA%\updatenight\config.json
+    ```
+
+    `%APPDATA%` typically resolves to `C:\Users\<username>\AppData\Roaming`. The directory is created automatically on first login.
+  </Tab>
+</Tabs>
+
+### Structure
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `token` | `string \| null` | Bearer token from the device authorization flow. `null` when logged out. |
+
+<Callout type="info">
+  You can manually delete the config file or set `"token": null` to log out without running `un logout`. The CLI creates the file fresh on the next `un login`.
+</Callout>
+
+### Viewing the Config File
+
+<Tabs items={["Linux / macOS", "Windows (PowerShell)"]}>
+  <Tab value="Linux / macOS">
+    ```sh
+    cat ~/.config/updatenight/config.json
+    ```
+  </Tab>
+  <Tab value="Windows (PowerShell)">
+    ```powershell
+    Get-Content "$env:APPDATA\updatenight\config.json"
+    ```
+  </Tab>
+</Tabs>

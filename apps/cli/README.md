@@ -1,6 +1,6 @@
 # Update Night CLI
 
-[![Release CLI](https://github.com/amajorai/updatenight/actions/workflows/release-cli.yml/badge.svg)](https://github.com/amajorai/updatenight/actions/workflows/release-cli.yml)
+[![Release](https://github.com/amajorai/updatenight-cli/actions/workflows/release.yml/badge.svg)](https://github.com/amajorai/updatenight-cli/actions/workflows/release.yml)
 
 Terminal UI for browsing the Update Night catalog of AI dev tools, agent frameworks, MCP servers, and AI news.
 
@@ -16,7 +16,7 @@ Installs the pre-built binary for your platform. Get `cargo-binstall` from [carg
 
 ### Option 2 — Download binary
 
-Go to [Releases](https://github.com/amajorai/updatenight/releases?q=cli-v) and grab the archive for your platform:
+Go to [Releases](https://github.com/amajorai/updatenight-cli/releases) and grab the archive for your platform:
 
 | Platform | File |
 |----------|------|
@@ -30,7 +30,7 @@ Go to [Releases](https://github.com/amajorai/updatenight/releases?q=cli-v) and g
 
 ```sh
 # Replace <target> with your platform (e.g. aarch64-apple-darwin)
-curl -fsSL https://github.com/amajorai/updatenight/releases/latest/download/un-<target>.tar.gz \
+curl -fsSL https://github.com/amajorai/updatenight-cli/releases/latest/download/un-<target>.tar.gz \
   | tar xz -C /tmp
 sudo mv /tmp/un /usr/local/bin/un
 ```
@@ -40,7 +40,7 @@ sudo mv /tmp/un /usr/local/bin/un
 ```powershell
 # Run as Administrator
 $target = "x86_64-pc-windows-msvc"
-$url = "https://github.com/amajorai/updatenight/releases/latest/download/un-$target.zip"
+$url = "https://github.com/amajorai/updatenight-cli/releases/latest/download/un-$target.zip"
 Invoke-WebRequest $url -OutFile "$env:TEMP\un.zip"
 Expand-Archive "$env:TEMP\un.zip" -DestinationPath "$env:TEMP\un-bin"
 Move-Item "$env:TEMP\un-bin\un.exe" "C:\Windows\System32\un.exe"
@@ -49,14 +49,14 @@ Move-Item "$env:TEMP\un-bin\un.exe" "C:\Windows\System32\un.exe"
 ### Option 3 — Build from source
 
 ```sh
-cargo install --git https://github.com/amajorai/updatenight --bin un
+cargo install --git https://github.com/amajorai/updatenight-cli --bin un
 ```
 
 Or clone and build:
 
 ```sh
-git clone https://github.com/amajorai/updatenight
-cd updatenight/apps/cli
+git clone https://github.com/amajorai/updatenight-cli
+cd updatenight-cli
 cargo build --release
 # binary at target/release/un (or un.exe on Windows)
 sudo mv target/release/un /usr/local/bin/un
@@ -118,5 +118,5 @@ Set `UPDATENIGHT_API_URL` to point at a different API host. Defaults to `https:/
 
 ## Related
 
-- [Update Night MCP](https://github.com/amajorai/updatenight/tree/master/apps/mcp) — MCP server for AI assistants to search the catalog
+- [Update Night MCP](https://github.com/amajorai/updatenight-mcp) — MCP server for AI assistants to search the catalog
 - [Update Night Skill](https://github.com/amajorai/updatenight-skill) — Claude Code skill for browsing the catalog from any AI agent

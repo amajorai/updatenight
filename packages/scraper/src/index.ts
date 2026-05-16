@@ -6,5 +6,12 @@ export {
 } from "./adapters/discord.ts";
 export { discoverGitHubStars } from "./adapters/github.ts";
 export { ingestTelegramPosts } from "./adapters/telegram.ts";
-export { claimAndRun, enqueue, runJob } from "./runner.ts";
+export type { RunOneResult } from "./runner.ts";
+export {
+	backfillImages,
+	claimAndRun,
+	enqueue,
+	runJob,
+	runOneJob,
+} from "./runner.ts";
 export * from "./skills/index.ts";

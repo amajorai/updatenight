@@ -1,0 +1,154 @@
+---
+title: Authentication
+description: How authentication works across the Update Night web app, CLI, and MCP server — including the Device Authorization Flow for headless clients.
+---
+
+Update Night uses a single account across all access methods. The same credentials work for the web app, the CLI (`un`), the MCP server, and direct API calls.
+
+## Web and API authentication
+
+On the web app and REST API, you can authenticate with:
+
+- **Email + password** — standard username/password with email verification
+- **GitHub OAuth** — one-click sign-in via GitHub
+- **Google OAuth** — one-click sign-in via Google
+
+API clients authenticate by including a `Bearer` token in the `Authorization` header:
+
+```http
+Authorization: Bearer <your-access-token>
+```
+
+You can retrieve your access token from the web app's account settings page.
+
+## Device Authorization Flow
+
+The CLI and MCP server are headless clients — they run in your terminal or as a background process with no browser window. They authenticate using the **OAuth 2.0 Device Authorization Grant** ([RFC 8628](https://www.rfc-editor.org/rfc/rfc8628)).
+
+This flow lets a device with limited UI (a terminal, a server) get authorization by asking the user to complete authentication on a separate device (typically their phone or laptop browser).
+
+### How it works
+
+<Steps>
+  <Step>
+    **Client requests a device code**
+
+    The CLI or MCP server sends a POST request to the Update Night authorization endpoint:
+
+    ```
+    POST https://server.updatenight.com/api/auth/device/code
+    { "client_id": "updatenight-cli" }
+    ```
+
+    The server responds with a short-lived `device_code`, a human-readable `user_code`, and a `verification_uri`.
+  </Step>
+  <Step>
+    **User is shown the verification URL and code**
+
+    The client prints something like:
+
+    ```
+    Update Night - Authentication required
+    Visit: https://updatenight.com/device?user_code=ABCD-1234
+    Code:  ABCD-1234
+    ```
+
+    The client also attempts to open the URL in your default browser automatically.
+  </Step>
+  <Step>
+    **User authorizes on the web**
+
+    You open the URL (or it opens automatically), log in to your Update Night account (or create one), and approve the device. The page confirms authorization.
+  </Step>
+  <Step>
+    **Client polls for the token**
+
+    While you're completing step 3, the client polls:
+
+    ```
+    POST https://server.updatenight.com/api/auth/device/token
+    {
+      "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+      "device_code": "<device_code>",
+      "client_id": "updatenight-cli"
+    }
+    ```
+
+    The server responds with `authorization_pending` until you approve. Once approved, it returns an `access_token`.
+  </Step>
+  <Step>
+    **Token is saved locally**
+
+    The client saves the token to disk and prints `Authorized.` All subsequent runs load the saved token and skip the flow entirely.
+  </Step>
+</Steps>
+
+<Callout>
+  The device code expires after a few minutes. If you see an `expired_token` error, just run `un login` (CLI) or delete the config file and restart the MCP server to trigger the flow again.
+</Callout>
+
+## Token storage locations
+
+Tokens are stored as JSON files on disk. The exact location depends on your platform and which client stored it.
+
+<Tabs items={["Linux / macOS", "Windows"]}>
+  <Tab value="Linux / macOS">
+    | Client | Path |
+    |--------|------|
+    | CLI (`un`) | `~/.config/updatenight/config.json` |
+    | MCP server | `~/.config/updatenight/mcp-config.json` |
+  </Tab>
+  <Tab value="Windows">
+    | Client | Path |
+    |--------|------|
+    | CLI (`un`) | `%APPDATA%\updatenight\config.json` |
+    | MCP server | `%APPDATA%\updatenight\mcp-config.json` |
+
+    `%APPDATA%` typically resolves to `C:\Users\<username>\AppData\Roaming\`.
+  </Tab>
+</Tabs>
+
+The config file contains a single field:
+
+```json
+{
+  "access_token": "eyJ..."
+}
+```
+
+### Revoking access
+
+To log out of the CLI:
+
+```sh
+un logout
+```
+
+This deletes the stored token. You can also manually delete the config file, or revoke the token from your account settings on the web app.
+
+For the MCP server, delete `~/.config/updatenight/mcp-config.json` (or the Windows equivalent). The next time the server runs, it will start a new Device Authorization Flow.
+
+## Environment variable override
+
+Both the CLI and MCP server respect the `UPDATENIGHT_API_URL` environment variable to point at a different API host. This is useful for local development or self-hosted deployments:
+
+```sh
+UPDATENIGHT_API_URL=http://localhost:3000 un
+```
+
+Or in your MCP host config:
+
+```json
+{
+  "mcpServers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp",
+      "env": {
+        "UPDATENIGHT_API_URL": "http://localhost:3000"
+      }
+    }
+  }
+}
+```
+
+The default is `https://server.updatenight.com`.

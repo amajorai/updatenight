@@ -1,0 +1,17 @@
+{
+  "title": "Host Configurations",
+  "pages": [
+    "claude-desktop",
+    "claude-code",
+    "cursor",
+    "windsurf",
+    "vscode",
+    "cline",
+    "continue",
+    "zed",
+    "amazon-q",
+    "gemini-cli",
+    "openai-codex",
+    "raycast"
+  ]
+}

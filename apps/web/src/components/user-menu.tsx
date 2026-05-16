@@ -8,8 +8,11 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
+import { env } from "@updatenight/env/web";
 import {
 	BookMarked,
+	BotMessageSquare,
+	Cable,
 	LogOut,
 	Monitor,
 	Moon,
@@ -17,6 +20,7 @@ import {
 	Shield,
 	Sparkles,
 	Sun,
+	TerminalSquare,
 	User,
 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -133,6 +137,37 @@ function DropdownContent({
 				>
 					<Shield className="size-3.5 text-muted-foreground" />
 					Admin Panel
+				</DropdownMenuItem>
+			)}
+			<DropdownMenuSeparator />
+			<DropdownMenuItem
+				className="cursor-pointer gap-2"
+				onClick={() => window.open("https://github.com/amajorai/updatenight-cli", "_blank", "noopener,noreferrer")}
+			>
+				<TerminalSquare className="size-3.5 text-muted-foreground" />
+				CLI
+			</DropdownMenuItem>
+			<DropdownMenuItem
+				className="cursor-pointer gap-2"
+				onClick={() => window.open("https://github.com/amajorai/updatenight-mcp", "_blank", "noopener,noreferrer")}
+			>
+				<Cable className="size-3.5 text-muted-foreground" />
+				MCP Server
+			</DropdownMenuItem>
+			<DropdownMenuItem
+				className="cursor-pointer gap-2"
+				onClick={() => window.open("https://github.com/amajorai/updatenight-skill", "_blank", "noopener,noreferrer")}
+			>
+				<BotMessageSquare className="size-3.5 text-muted-foreground" />
+				Skill
+			</DropdownMenuItem>
+			{env.VITE_DOCS_URL && (
+				<DropdownMenuItem
+					className="cursor-pointer gap-2"
+					onClick={() => window.open(env.VITE_DOCS_URL!, "_blank", "noopener,noreferrer")}
+				>
+					<BookMarked className="size-3.5 text-muted-foreground" />
+					Docs
 				</DropdownMenuItem>
 			)}
 			<DropdownMenuSeparator />

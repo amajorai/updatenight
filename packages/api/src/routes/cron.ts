@@ -89,4 +89,56 @@ cron.post("/discord", async (c) => {
 	}
 });
 
+cron.post("/embed-backfill", async (c) => {
+	try {
+		const { connectMongo, Entry, connectPg } = await import("@updatenight/db");
+		const { embedEntry } = await import("@updatenight/ai");
+		await connectMongo();
+		await connectPg();
+
+		// Find published entries that have no chunks yet
+		const pg = connectPg();
+		const embeddedRes = await pg.query(
+			"SELECT DISTINCT entry_id FROM entry_chunks"
+		);
+		const embeddedIds = new Set(
+			embeddedRes.rows.map((r: { entry_id: string }) => r.entry_id)
+		);
+
+		const entries = await Entry.find({ status: "published" })
+			.select("_id kind name tagline description installSnippet body")
+			.lean();
+
+		const missing = entries.filter(
+			(e) => !embeddedIds.has((e._id as { toString(): string }).toString())
+		);
+
+		let embedded = 0;
+		let failed = 0;
+		for (const entry of missing) {
+			try {
+				await embedEntry({
+					_id: (entry._id as { toString(): string }).toString(),
+					kind: entry.kind as string,
+					name: entry.name as string,
+					tagline: entry.tagline as string | undefined,
+					description: entry.description as string | undefined,
+					installSnippet: entry.installSnippet as string | undefined,
+					body: entry.body as Parameters<typeof embedEntry>[0]["body"],
+				});
+				embedded++;
+			} catch {
+				failed++;
+			}
+		}
+
+		return c.json({ total: missing.length, embedded, failed });
+	} catch (err) {
+		return c.json(
+			{ error: err instanceof Error ? err.message : String(err) },
+			500
+		);
+	}
+});
+
 export { cron };

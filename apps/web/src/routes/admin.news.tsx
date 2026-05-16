@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import type { ColumnDef } from "@tanstack/react-table";
-import { CheckCircleIcon, ArchiveIcon, EditIcon, TrashIcon } from "lucide-react";
+import { CheckCircleIcon, ArchiveIcon, EditIcon, TrashIcon, BotIcon } from "lucide-react";
 import * as React from "react";
 import { DataGrid } from "@/components/data-grid/data-grid";
 import { getDataGridSelectColumn } from "@/components/data-grid/data-grid-select-column";
@@ -24,7 +24,7 @@ import {
 import { Input } from "@updatenight/ui/components/input";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { NativeSelect, NativeSelectOption } from "@updatenight/ui/components/native-select";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -39,6 +39,7 @@ interface NewsRow {
 	postedAt: string;
 	topics: string[];
 	status: string;
+	aiProcessed: boolean;
 	sourceKind?: string;
 	createdAt: string;
 }
@@ -86,6 +87,7 @@ const fetchAdminNews = createServerFn({ method: "GET" })
 				postedAt: n.postedAt ? new Date(n.postedAt).toISOString() : "",
 				topics: n.topics ?? [],
 				status: n.status ?? "draft",
+				aiProcessed: n.aiProcessed ?? false,
 				sourceKind: n.source?.kind,
 				createdAt: n.createdAt ? new Date(n.createdAt).toISOString() : "",
 			}));
@@ -201,6 +203,29 @@ const bulkPublishNews = createServerFn({ method: "POST" })
 			return { ok: true };
 		} catch (err) {
 			return { ok: false, error: err instanceof Error ? err.message : "Failed" };
+		}
+	});
+
+const processNewsFn = createServerFn({ method: "POST" })
+	.inputValidator((data: { id: string }) => data)
+	.handler(async ({ data }) => {
+		try {
+			const { processNewsById } = await import("@updatenight/ai");
+			return processNewsById(data.id);
+		} catch (err) {
+			return { ok: false, error: err instanceof Error ? err.message : "Process failed" };
+		}
+	});
+
+const bulkProcessNewsFn = createServerFn({ method: "POST" })
+	.inputValidator((data: { ids: string[] }) => data)
+	.handler(async ({ data }) => {
+		try {
+			const { processNewsById } = await import("@updatenight/ai");
+			await Promise.allSettled(data.ids.map((id) => processNewsById(id)));
+			return { ok: true };
+		} catch (err) {
+			return { ok: false, error: err instanceof Error ? err.message : "Process failed" };
 		}
 	});
 
@@ -352,6 +377,19 @@ const NEWS_COLUMNS: ColumnDef<NewsRow>[] = [
 			<span className="px-2 text-xs text-muted-foreground">{(getValue() as string) ?? "manual"}</span>
 		),
 	},
+	{
+		accessorKey: "aiProcessed",
+		header: "AI",
+		size: 80,
+		cell: ({ getValue }) => {
+			const processed = getValue() as boolean;
+			return (
+				<span className={`px-2 text-xs ${processed ? "text-green-500" : "text-amber-500"}`}>
+					{processed ? "done" : "pending"}
+				</span>
+			);
+		},
+	},
 ];
 
 // ---------------------------------------------------------------------------
@@ -390,6 +428,7 @@ function AdminNews() {
 	const [saving, setSaving] = React.useState(false);
 	const [formError, setFormError] = React.useState<string | null>(null);
 	const [bulkBusy, setBulkBusy] = React.useState(false);
+	const [processingId, setProcessingId] = React.useState<string | null>(null);
 
 	const grid = useDataGrid<NewsRow>({
 		data,
@@ -414,16 +453,16 @@ function AdminNews() {
 			queryClient.setQueryData(NEWS_QUERY_KEY, newData);
 			if (tasks.length > 0) {
 				await Promise.all(tasks);
-				toast.success("Saved");
+				sileo.success({ title: "Saved" });
 				invalidate();
 			}
 		},
 		onRowsDelete: async (rows) => {
 			const ids = rows.map((r) => r._id);
 			patchCache((prev) => prev.filter((r) => !ids.includes(r._id)));
-			await bulkDeleteNews({ data: { ids } });
-			invalidate();
-			toast.success(`Deleted ${ids.length}`);
+			const result = await bulkDeleteNews({ data: { ids } });
+			if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Failed" }); return; }
+			sileo.success({ title: `Deleted ${ids.length}` });
 		},
 	});
 
@@ -437,7 +476,7 @@ function AdminNews() {
 			const result = await createNews({ data: values });
 			if (!result.ok) { setFormError(result.error ?? "Failed"); return; }
 			setCreateOpen(false);
-			toast.success("Created");
+			sileo.success({ title: "Created" });
 			invalidate();
 		} finally {
 			setSaving(false);
@@ -451,10 +490,39 @@ function AdminNews() {
 			const result = await updateNews({ data: { id, ...values } });
 			if (!result.ok) { setFormError(result.error ?? "Failed"); return; }
 			setEditItem(null);
-			toast.success("Updated");
+			sileo.success({ title: "Updated" });
 			invalidate();
 		} finally {
 			setSaving(false);
+		}
+	}
+
+	async function handleProcess(id: string) {
+		setProcessingId(id);
+		try {
+			const result = await processNewsFn({ data: { id } });
+			if (!result.ok) { sileo.error({ title: result.error ?? "Process failed" }); return; }
+			patchCache((prev) => prev.map((r) => r._id === id ? { ...r, aiProcessed: true } : r));
+			sileo.success({ title: "AI processed" });
+		} finally {
+			setProcessingId(null);
+		}
+	}
+
+	async function handleBulkProcess() {
+		if (!selectedIds.length) return;
+		setBulkBusy(true);
+		try {
+			const result = await bulkProcessNewsFn({ data: { ids: selectedIds } });
+			if (!result.ok) { sileo.error({ title: result.error ?? "Failed" }); return; }
+			patchCache((prev) => prev.map((r) => selectedIds.includes(r._id) ? { ...r, aiProcessed: true } : r));
+			grid.table.resetRowSelection();
+			sileo.success({ title: `Processed ${selectedIds.length}` });
+		} catch (err) {
+			invalidate();
+			sileo.error({ title: err instanceof Error ? err.message : "An unexpected error occurred" });
+		} finally {
+			setBulkBusy(false);
 		}
 	}
 
@@ -463,10 +531,13 @@ function AdminNews() {
 		setBulkBusy(true);
 		try {
 			patchCache((prev) => prev.map((r) => selectedIds.includes(r._id) ? { ...r, status: "published" } : r));
-			await bulkPublishNews({ data: { ids: selectedIds } });
-			invalidate();
+			const result = await bulkPublishNews({ data: { ids: selectedIds } });
+			if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Failed" }); return; }
 			grid.table.resetRowSelection();
-			toast.success(`Published ${selectedIds.length}`);
+			sileo.success({ title: `Published ${selectedIds.length}` });
+		} catch (err) {
+			invalidate();
+			sileo.error({ title: err instanceof Error ? err.message : "An unexpected error occurred" });
 		} finally {
 			setBulkBusy(false);
 		}
@@ -478,10 +549,13 @@ function AdminNews() {
 		setBulkBusy(true);
 		try {
 			patchCache((prev) => prev.filter((r) => !selectedIds.includes(r._id)));
-			await bulkDeleteNews({ data: { ids: selectedIds } });
-			invalidate();
+			const result = await bulkDeleteNews({ data: { ids: selectedIds } });
+			if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Failed" }); return; }
 			grid.table.resetRowSelection();
-			toast.success(`Deleted ${selectedIds.length}`);
+			sileo.success({ title: `Deleted ${selectedIds.length}` });
+		} catch (err) {
+			invalidate();
+			sileo.error({ title: err instanceof Error ? err.message : "An unexpected error occurred" });
 		} finally {
 			setBulkBusy(false);
 		}
@@ -490,7 +564,7 @@ function AdminNews() {
 	const contextMenuExtraItems = React.useCallback(
 		(rowIndex: number | null) => {
 			if (rowIndex === null) return null;
-			const row = data[rowIndex];
+			const row = grid.table.getRowModel().rows[rowIndex]?.original;
 			if (!row) return null;
 			return (
 				<>
@@ -498,13 +572,17 @@ function AdminNews() {
 						<EditIcon className="mr-2 size-3.5" />
 						Edit
 					</DropdownMenuItem>
+					<DropdownMenuItem disabled={processingId === row._id} onSelect={() => handleProcess(row._id)}>
+						<BotIcon className="mr-2 size-3.5" />
+						{processingId === row._id ? "Processing…" : "Process AI"}
+					</DropdownMenuItem>
 					{row.status === "draft" ? (
 						<DropdownMenuItem
 							onSelect={async () => {
 								patchCache((prev) => prev.map((r) => r._id === row._id ? { ...r, status: "published" } : r));
-								await publishNews({ data: { id: row._id } });
-								invalidate();
-								toast.success("Published");
+								const result = await publishNews({ data: { id: row._id } });
+								if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Failed" }); return; }
+								sileo.success({ title: "Published" });
 							}}
 						>
 							<CheckCircleIcon className="mr-2 size-3.5" />
@@ -514,9 +592,9 @@ function AdminNews() {
 						<DropdownMenuItem
 							onSelect={async () => {
 								patchCache((prev) => prev.map((r) => r._id === row._id ? { ...r, status: "draft" } : r));
-								await unpublishNews({ data: { id: row._id } });
-								invalidate();
-								toast.success("Unpublished");
+								const result = await unpublishNews({ data: { id: row._id } });
+								if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Failed" }); return; }
+								sileo.success({ title: "Unpublished" });
 							}}
 						>
 							<ArchiveIcon className="mr-2 size-3.5" />
@@ -529,9 +607,9 @@ function AdminNews() {
 						onSelect={async () => {
 							if (!window.confirm(`Delete "${row.title}"?`)) return;
 							patchCache((prev) => prev.filter((r) => r._id !== row._id));
-							await deleteNews({ data: { id: row._id } });
-							invalidate();
-							toast.success("Deleted");
+							const result = await deleteNews({ data: { id: row._id } });
+							if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Failed" }); return; }
+							sileo.success({ title: "Deleted" });
 						}}
 					>
 						<TrashIcon className="mr-2 size-3.5" />
@@ -541,7 +619,7 @@ function AdminNews() {
 				</>
 			);
 		},
-		[data],
+		[grid.table],
 	);
 
 	return (
@@ -558,8 +636,11 @@ function AdminNews() {
 				<DataGridSortMenu table={grid.table} />
 				<DataGridViewMenu table={grid.table} />
 				{selectedIds.length > 0 && (
-					<div className="ml-auto flex items-center gap-2">
+					<div className="ml-auto flex items-center gap-2" data-grid-action-bar>
 						<span className="text-muted-foreground text-sm">{selectedIds.length} selected</span>
+						<Button disabled={bulkBusy} onClick={handleBulkProcess} size="sm" variant="outline">
+							Process AI
+						</Button>
 						<Button disabled={bulkBusy} onClick={handleBulkPublish} size="sm">
 							Publish
 						</Button>

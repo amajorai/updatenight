@@ -1,0 +1,58 @@
+---
+title: Getting Started
+description: Introduction to Update Night — what it is, who it's for, and how to get access.
+---
+
+Update Night is a curated catalog of AI developer tools. It exists because the AI tooling landscape moves fast: new agent frameworks, MCP servers, Claude Code skills, and SDKs ship constantly, and staying current is a full-time job.
+
+Instead of monitoring GitHub trending, Hacker News, and every AI newsletter individually, Update Night aggregates, curates, and summarizes what's worth knowing — and makes it searchable.
+
+## What's in the catalog
+
+The catalog has three entry kinds:
+
+- **Tool** — SDKs, CLIs, frameworks, libraries, and platforms. Anything a developer installs or uses to build AI-powered software. Organized by category: agent frameworks, vector databases, RAG pipelines, embedding models, observability tools, and more.
+- **Skill** — Claude Code skills (slash commands like `/mcp-search`, `/debug-agent`). These extend AI assistants with domain-specific behaviors and are typically distributed as npm packages or config snippets.
+- **MCP** — Model Context Protocol servers that give AI assistants new tools, resources, and context. Compatible with Claude Desktop, Cursor, Windsurf, VS Code Copilot, and other MCP-capable hosts.
+
+The catalog also includes a **news timeline** — curated AI dev news items with summaries, key takeaways, sentiment analysis, and links to sources.
+
+## Who this is for
+
+- **AI application developers** building on top of LLMs, agent frameworks, or MCP
+- **Power users of AI coding assistants** who want to discover and install capabilities for their tools
+- **Teams** that want a shared library of approved/bookmarked tools
+- **Technical founders and PMs** who need to track what's shipping in the AI tooling space
+
+## The three ecosystem components
+
+<Cards>
+  <Card
+    title="CLI (un)"
+    href="/docs/cli"
+    description="A Rust terminal UI. Browse, search, and view entries without leaving your terminal. Authenticated users get semantic search."
+  />
+  <Card
+    title="MCP Server"
+    href="/docs/mcp"
+    description="A Rust MCP server. Add it to Claude Desktop, Cursor, or any MCP host so your AI assistant can search the catalog directly."
+  />
+  <Card
+    title="REST API"
+    href="/docs/api"
+    description="A JSON API at server.updatenight.com. Use it to build integrations, automate catalog lookups, or fetch news programmatically."
+  />
+</Cards>
+
+All three authenticate with the same account. Quotas are shared across access methods — a search via the MCP server counts against the same quota as a search via the web app.
+
+## Plans
+
+The free tier gives you 3 searches per day and up to 5 saved entries, using text (keyword) search. Paid tiers unlock semantic/vector search, higher quotas, and unlimited saves. See [Pricing](/docs/user-guide/pricing) for the full breakdown.
+
+## Next steps
+
+<Cards>
+  <Card title="Quickstart" href="/docs/getting-started/quickstart" description="Get up and running in 5 minutes" />
+  <Card title="Authentication" href="/docs/getting-started/authentication" description="How sign-in works across web, CLI, and MCP" />
+</Cards>

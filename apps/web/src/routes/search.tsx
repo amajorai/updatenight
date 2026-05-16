@@ -1,9 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { getWebRequest } from "@tanstack/react-start/server";
+import { Button } from "@updatenight/ui/components/button";
 import { EntryCard } from "@updatenight/ui/components/entry-card";
 import { Grid } from "@updatenight/ui/components/grid";
-import { SearchBox } from "@updatenight/ui/components/search-box";
+import { Input } from "@updatenight/ui/components/input";
 import { UpgradeCard } from "@updatenight/ui/components/upgrade-card";
+import { useState } from "react";
 
 type SearchEntry = {
 	_id: string;
@@ -18,6 +21,24 @@ type SearchEntry = {
 	featured: boolean;
 };
 
+type ApiSearchItem = {
+	entryId: string;
+	score: number;
+	kind: string;
+	slug: string;
+	name: string;
+	tagline: string;
+	categories: string[];
+	tags?: string[];
+	pricing: string;
+	ogImage?: string;
+	status: string;
+};
+
+type ApiSearchResponse =
+	| { blurred: true; count: number }
+	| { items: ApiSearchItem[]; total: number; query: string; blurred: boolean };
+
 const doSearch = createServerFn({ method: "GET" })
 	.inputValidator((data: { q: string; kind?: string }) => data)
 	.handler(async ({ data }) => {
@@ -25,27 +46,45 @@ const doSearch = createServerFn({ method: "GET" })
 			return { items: [] as SearchEntry[], blurred: false, query: "" };
 		}
 		try {
-			const { connectMongo, Entry } = await import("@updatenight/db");
-			await connectMongo();
+			const request = getWebRequest();
+			const cookieHeader = request?.headers.get("cookie") ?? "";
 
-			// Lexical fallback — semantic search requires @updatenight/ai wired separately.
-			const filter: Record<string, unknown> = {
-				status: "published",
-				$text: { $search: data.q },
-			};
+			const body: Record<string, unknown> = { q: data.q };
 			if (data.kind) {
-				filter.kind = data.kind;
+				body.kind = data.kind;
 			}
 
-			const leanItems = await Entry.find(filter)
-				.sort({ score: { $meta: "textScore" } })
-				.limit(24)
-				.lean();
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			const rawItems = leanItems as any[];
+			const res = await fetch(
+				`${process.env.VITE_SERVER_URL ?? ""}/api/search`,
+				{
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						...(cookieHeader ? { cookie: cookieHeader } : {}),
+					},
+					body: JSON.stringify(body),
+				},
+			);
 
-			const items: SearchEntry[] = rawItems.map((e) => ({
-				_id: e._id.toString(),
+			if (!res.ok) {
+				return { items: [] as SearchEntry[], blurred: false, query: data.q };
+			}
+
+			const json = (await res.json()) as ApiSearchResponse;
+
+			if ("blurred" in json && json.blurred) {
+				return { items: [] as SearchEntry[], blurred: true, query: data.q };
+			}
+
+			const full = json as {
+				items: ApiSearchItem[];
+				total: number;
+				query: string;
+				blurred: boolean;
+			};
+
+			const items: SearchEntry[] = full.items.map((e) => ({
+				_id: e.entryId,
 				kind: e.kind as "tool" | "skill" | "mcp",
 				slug: e.slug,
 				name: e.name,
@@ -58,8 +97,8 @@ const doSearch = createServerFn({ method: "GET" })
 					| "unknown",
 				categories: e.categories,
 				ogImage: e.ogImage,
-				sponsored: e.sponsored,
-				featured: e.featured,
+				sponsored: false,
+				featured: false,
 			}));
 
 			return { items, blurred: false, query: data.q };
@@ -71,11 +110,12 @@ const doSearch = createServerFn({ method: "GET" })
 export const Route = createFileRoute("/search")({
 	validateSearch: (s: Record<string, unknown>) => ({
 		q: (s.q as string) ?? "",
+		kind: (s.kind as string) ?? undefined,
 	}),
-	loaderDeps: ({ search }) => ({ q: search.q }),
+	loaderDeps: ({ search }) => ({ q: search.q, kind: search.kind }),
 	loader: ({ deps }) =>
 		deps.q
-			? doSearch({ data: { q: deps.q } })
+			? doSearch({ data: { q: deps.q, kind: deps.kind } })
 			: Promise.resolve({
 					items: [] as SearchEntry[],
 					blurred: false,
@@ -139,22 +179,35 @@ function renderResults({
 function SearchPage() {
 	const { items, blurred, query } = Route.useLoaderData();
 	const navigate = useNavigate();
+	const [input, setInput] = useState(query);
 
-	function handleSearch(q: string) {
-		navigate({ to: "/search", search: { q } });
+	function handleSubmit(e: React.FormEvent) {
+		e.preventDefault();
+		if (!input.trim()) return;
+		navigate({ to: "/search", search: { q: input.trim() } });
 	}
 
 	return (
 		<div className="container mx-auto max-w-6xl px-4 py-8">
-			<div className="mb-8 max-w-xl">
-				<SearchBox className="mb-4" onSearch={handleSearch} />
-				{query && (
-					<p className="text-foreground/40 text-xs">
-						{items.length} result{items.length === 1 ? "" : "s"} for{" "}
-						<span className="text-foreground/70">&quot;{query}&quot;</span>
-					</p>
-				)}
-			</div>
+			<form className="mb-2 flex gap-2" onSubmit={handleSubmit}>
+				<Input
+					className="flex-1"
+					inputSize="lg"
+					onChange={(e) => setInput(e.target.value)}
+					placeholder="Search tools, skills, MCP servers..."
+					type="search"
+					value={input}
+				/>
+				<Button disabled={!input.trim()} size="lg" type="submit">
+					Search
+				</Button>
+			</form>
+			{query && (
+				<p className="mb-8 text-foreground/40 text-xs">
+					{items.length} result{items.length === 1 ? "" : "s"} for{" "}
+					<span className="text-foreground/70">&quot;{query}&quot;</span>
+				</p>
+			)}
 
 			{renderResults({
 				blurred,

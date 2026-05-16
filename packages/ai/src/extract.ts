@@ -564,26 +564,138 @@ export async function processEntryById(
 	try {
 		const { data } = await extractEntryFromUrl(entry.homepageUrl);
 
-		await Entry.findByIdAndUpdate(entryId, {
+		const merged = {
+			name: data.name || entry.name,
+			tagline: data.tagline || entry.tagline,
+			description: data.description || entry.description,
+			homepageUrl: data.homepageUrl || entry.homepageUrl,
+			repoUrl: data.repoUrl || entry.repoUrl,
+			docsUrl: data.docsUrl || entry.docsUrl,
+			installSnippet: data.installSnippet || entry.installSnippet,
+			categories: data.categories?.length ? data.categories : entry.categories,
+			tags: data.tags?.length ? data.tags : entry.tags,
+			pricing: data.pricing === "unknown" ? entry.pricing : data.pricing,
+			pricingNotes: data.pricingNotes || entry.pricingNotes,
+			body: data.body ?? entry.body,
+			ogImage: data.ogImage || entry.ogImage,
+			screenshots: data.screenshots?.length
+				? data.screenshots
+				: entry.screenshots,
+			aiProcessed: true,
+		};
+
+		await Entry.findByIdAndUpdate(entryId, { $set: merged });
+
+		const { embedEntry } = await import("./embed.ts");
+		await embedEntry({
+			_id: entryId,
+			kind: entry.kind,
+			...merged,
+		}).catch(() => {
+			// embedding failure is non-fatal — entry is still usable
+		});
+
+		return { ok: true };
+	} catch (err) {
+		return {
+			ok: false,
+			error: err instanceof Error ? err.message : String(err),
+		};
+	}
+}
+
+const NEWS_PROCESS_SYSTEM = `You are an analyst for the Update Night newsletter, which covers AI tools and developer news for a technical audience.
+
+Given a news article, extract structured metadata that helps readers quickly understand what happened and what it means.
+
+Rules:
+- title: clean, factual title — no clickbait, no em dashes
+- summary: 2-3 sentences covering who/what/when — factual, no hype
+- whyItMatters: 1-2 sentences on why this is significant specifically for AI builders, developers, or the open-source ecosystem
+- impact: 1-2 sentences on concrete changes — pricing, API behavior, workflows, ecosystem shifts
+- sentiment: "positive" (good news for devs), "negative" (bad news, deprecations, restrictions), "controversial" (mixed reactions), "neutral" (purely informational)
+- category: pick the best fit: "launch" (new product/feature), "research" (paper/model release), "acquisition" (M&A), "update" (version/feature update), "deprecation" (sunset/removal), "funding" (investment round), "community" (open-source, governance), "other"
+- keyTakeaways: 2-4 bullet strings, each starting with a verb, max 15 words each — what should the reader remember
+- tweetableInsight: one punchy sentence (max 220 chars) capturing the most shareable insight — no hashtags
+- relatedTech: list of specific tools, models, frameworks, or companies mentioned (e.g. ["Claude", "LangChain", "Anthropic"])`;
+
+const NewsDraftProcessSchema = z.object({
+	title: z.string(),
+	summary: z.string(),
+	whyItMatters: z.string(),
+	impact: z.string(),
+	sentiment: z.enum(["positive", "neutral", "negative", "controversial"]),
+	category: z.enum([
+		"launch",
+		"research",
+		"acquisition",
+		"update",
+		"deprecation",
+		"funding",
+		"community",
+		"other",
+	]),
+	keyTakeaways: z.array(z.string()),
+	tweetableInsight: z.string(),
+	relatedTech: z.array(z.string()),
+});
+
+export async function processNewsById(
+	newsId: string
+): Promise<{ ok: boolean; error?: string }> {
+	const { connectMongo, News } = await import("@updatenight/db");
+	await connectMongo();
+
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+	const newsItem = (await News.findById(newsId).lean()) as any;
+	if (!newsItem) {
+		return { ok: false, error: "News item not found" };
+	}
+
+	try {
+		const MODEL_ID = "gemini-3.1-flash-lite";
+
+		// Fetch full article content for richer analysis
+		const { pageContent } = await fetchPageContent(newsItem.sourceUrl);
+
+		const context = [
+			`Title: ${newsItem.title}`,
+			`Source: ${newsItem.sourceName}`,
+			`Summary: ${newsItem.summary}`,
+			pageContent ? `\nArticle content:\n${pageContent}` : "",
+		]
+			.filter(Boolean)
+			.join("\n");
+
+		const { object } = await withRetry(
+			() =>
+				withTimeout(
+					generateObject({
+						model: google()(MODEL_ID),
+						system: NEWS_PROCESS_SYSTEM,
+						prompt: `Analyze this news item for the Update Night AI newsletter.\n\nURL: ${newsItem.sourceUrl}\n\n${context}`,
+						schema: NewsDraftProcessSchema,
+					}),
+					EXTRACT_TIMEOUT_MS,
+					`processNews ${newsItem.sourceUrl}`
+				),
+			newsItem.sourceUrl
+		);
+
+		await News.findByIdAndUpdate(newsId, {
 			$set: {
-				name: data.name || entry.name,
-				tagline: data.tagline || entry.tagline,
-				description: data.description || entry.description,
-				homepageUrl: data.homepageUrl || entry.homepageUrl,
-				repoUrl: data.repoUrl || entry.repoUrl,
-				docsUrl: data.docsUrl || entry.docsUrl,
-				installSnippet: data.installSnippet || entry.installSnippet,
-				categories: data.categories?.length
-					? data.categories
-					: entry.categories,
-				tags: data.tags?.length ? data.tags : entry.tags,
-				pricing: data.pricing === "unknown" ? entry.pricing : data.pricing,
-				pricingNotes: data.pricingNotes || entry.pricingNotes,
-				body: data.body ?? entry.body,
-				ogImage: data.ogImage || entry.ogImage,
-				screenshots: data.screenshots?.length
-					? data.screenshots
-					: entry.screenshots,
+				title: object.title || newsItem.title,
+				summary: object.summary || newsItem.summary,
+				whyItMatters: object.whyItMatters,
+				impact: object.impact,
+				sentiment: object.sentiment,
+				category: object.category,
+				keyTakeaways: object.keyTakeaways,
+				tweetableInsight: object.tweetableInsight,
+				relatedTech: object.relatedTech,
+				topics: object.relatedTech.length
+					? object.relatedTech
+					: newsItem.topics,
 				aiProcessed: true,
 			},
 		});

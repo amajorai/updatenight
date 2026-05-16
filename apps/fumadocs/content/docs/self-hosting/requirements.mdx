@@ -1,0 +1,134 @@
+---
+title: Requirements
+description: System requirements, runtime dependencies, and how to clone and install the Update Night monorepo.
+---
+
+## System Requirements
+
+| Requirement | Minimum Version | Notes |
+|-------------|----------------|-------|
+| **Bun** | v1.3.10+ | Primary runtime and package manager |
+| **Node.js** | v20+ | Required by some tooling (Turbo, Vite) |
+| **Rust + Cargo** | stable | Required to build the CLI and MCP binaries |
+| **Git** | any recent | For cloning the repo |
+
+### Installing Bun
+
+```sh
+curl -fsSL https://bun.sh/install | bash
+```
+
+On Windows (PowerShell):
+
+```powershell
+powershell -c "irm bun.sh/install.ps1 | iex"
+```
+
+Verify:
+
+```sh
+bun --version
+```
+
+### Installing Rust
+
+Install via [rustup](https://rustup.rs):
+
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+On Windows, download and run the rustup installer from [rustup.rs](https://rustup.rs). Rust is only required if you want to build the CLI (`un`) or MCP server (`updatenight-mcp`) from source. Pre-built binaries are available for both.
+
+## Database Requirements
+
+### MongoDB
+
+The catalog, user accounts, news entries, and session data are stored in MongoDB.
+
+- **MongoDB Atlas free tier** (512 MB M0 cluster) is sufficient for development and small deployments.
+- The connection string format is `mongodb+srv://user:password@cluster.mongodb.net/updatenight`.
+- Enable the **Atlas Search** index if you want full-text search fallback (optional — the primary search path uses pgvector).
+
+### PostgreSQL with pgvector
+
+Semantic search relies on vector embeddings stored in PostgreSQL with the [pgvector](https://github.com/pgvector/pgvector) extension.
+
+- [Neon](https://neon.tech) and [Supabase](https://supabase.com) both offer free PostgreSQL instances with pgvector pre-installed.
+- The connection string format is `postgresql://user:password@host:5432/db`.
+- The application creates the `vector` extension and HNSW index automatically on first run.
+
+<Callout type="info">
+  pgvector must be installed on your PostgreSQL instance. Both Neon and Supabase enable it by default on all plans. If you're running your own PostgreSQL, follow the [pgvector installation guide](https://github.com/pgvector/pgvector#installation).
+</Callout>
+
+## External Accounts
+
+You will need accounts with the following services. Set them up before filling in environment variables.
+
+<Steps>
+  <Step>
+    **MongoDB Atlas** — [cloud.mongodb.com](https://cloud.mongodb.com)
+
+    Create a free M0 cluster. Under **Database Access**, create a database user. Under **Network Access**, allow connections from your IP (or `0.0.0.0/0` for development). Copy the connection string.
+  </Step>
+  <Step>
+    **PostgreSQL (Neon or Supabase)**
+
+    Create a project at [neon.tech](https://neon.tech) or [supabase.com](https://supabase.com). Copy the connection string from the dashboard. Both enable pgvector by default.
+  </Step>
+  <Step>
+    **GitHub OAuth App** — [github.com/settings/developers](https://github.com/settings/developers)
+
+    Create a new OAuth App. Set the callback URL to `http://localhost:3000/api/auth/callback/github` for local development. Copy the Client ID and Client Secret.
+  </Step>
+  <Step>
+    **Google Cloud Console** — [console.cloud.google.com](https://console.cloud.google.com)
+
+    Create a project. Enable the **Generative Language API** (for Gemini) and **OAuth 2.0 credentials** (for Google Sign-In). Set the redirect URI to `http://localhost:3000/api/auth/callback/google`. Copy Client ID, Client Secret, and API key.
+  </Step>
+  <Step>
+    **Polar** — [polar.sh](https://polar.sh)
+
+    Create an organization. Generate an API token under **Settings → API Tokens**. Set up a webhook pointing to `{SERVER_URL}/api/webhooks/polar`. Products can be created later.
+  </Step>
+  <Step>
+    **Resend** — [resend.com](https://resend.com)
+
+    Add and verify your sending domain. Generate an API key from the dashboard.
+  </Step>
+  <Step>
+    **Cloudflare R2** — [dash.cloudflare.com](https://dash.cloudflare.com)
+
+    Create a bucket. Under **R2 → Manage R2 API Tokens**, create a token with Object Read and Write permissions. Enable public access on the bucket and note the public URL.
+  </Step>
+  <Step>
+    **PostHog** — [posthog.com](https://posthog.com)
+
+    Create a project and copy the project API key from **Project Settings → Project API Key**.
+  </Step>
+</Steps>
+
+## Clone and Install
+
+```sh
+git clone https://github.com/amajorai/updatenight
+cd updatenight
+bun install
+```
+
+`bun install` installs all workspace dependencies in a single pass. The monorepo uses Bun workspaces, so there is no need to run `install` in individual packages.
+
+<Callout type="info">
+  The Rust CLI and MCP binaries are not built by `bun install`. Build them separately with `cargo build --release` inside `apps/cli` or `apps/mcp` if you need them locally.
+</Callout>
+
+## Verify the Setup
+
+After installing, confirm the workspace is wired up correctly:
+
+```sh
+bun run build
+```
+
+This runs the Turborepo build pipeline across all packages. If it completes without errors, your environment is ready for development.

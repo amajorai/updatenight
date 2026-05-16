@@ -63,10 +63,11 @@ export const Route = createFileRoute("/mcp/")({
 	loader: () => fetchMcpDiscovery(),
 	head: () => ({
 		meta: [
-			{ title: "MCP Servers — Update Night" },
+			{ title: "MCP Servers Directory — Update Night" },
 			{
 				name: "description",
-				content: "Model Context Protocol servers for AI agents.",
+				content:
+					"The MCP server directory. Model Context Protocol integrations for AI agents.",
 			},
 		],
 	}),
@@ -80,7 +81,7 @@ function McpPage() {
 		<div className="container mx-auto max-w-6xl px-4 py-8">
 			<PageHeader
 				className="mb-8"
-				subtitle="Model Context Protocol servers for AI agents."
+				subtitle="The directory of MCP servers and protocol integrations."
 				title="MCP Servers"
 			/>
 			<DiscoveryView

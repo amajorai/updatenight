@@ -1,0 +1,69 @@
+---
+title: Cline
+description: Add the Update Night MCP server to the Cline VS Code extension.
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing.
+</Callout>
+
+## Configuration
+
+Cline manages MCP servers through its own settings UI inside VS Code.
+
+<Steps>
+  <Step>
+    Open the Cline panel in the VS Code sidebar.
+  </Step>
+  <Step>
+    Click the **MCP Servers** icon at the top of the panel.
+  </Step>
+  <Step>
+    Select the **Configure** tab, then click **"Configure MCP Servers"**. This opens Cline's `cline_mcp_settings.json` file.
+  </Step>
+  <Step>
+    Add the `updatenight` server to the `mcpServers` object:
+
+    ```json
+    {
+      "mcpServers": {
+        "updatenight": {
+          "command": "/usr/local/bin/updatenight-mcp"
+        }
+      }
+    }
+    ```
+  </Step>
+  <Step>
+    Save the file. Cline reloads MCP servers automatically.
+  </Step>
+</Steps>
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (macOS/Linux) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+If you already have other servers configured, add `updatenight` alongside them:
+
+```json
+{
+  "mcpServers": {
+    "existing-server": {
+      "command": "/path/to/existing-server"
+    },
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+## Apply the Config
+
+Cline reloads server configs automatically after you save the file. On first run, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate.
+
+## Verify
+
+Test the integration by asking Cline:
+
+> "Search the Update Night catalog for Python agent frameworks"

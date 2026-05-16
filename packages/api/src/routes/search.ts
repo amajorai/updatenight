@@ -1,7 +1,11 @@
 import { zValidator } from "@hono/zod-validator";
-import { QUOTAS } from "@updatenight/config";
 import { Hono } from "hono";
 import { z } from "zod";
+import {
+	checkAndConsumeQuota,
+	getOrCreatePersonalOrg,
+	getUserTier,
+} from "../lib/quota.ts";
 import type { AppEnv } from "../types.ts";
 
 const search = new Hono<AppEnv>();
@@ -17,16 +21,21 @@ search.post(
 		})
 	),
 	async (c) => {
-		const user = c.get("user") as { id: string } | null;
-		const sessionId = c.req.header("x-session-id") ?? "anon";
-		const userOrSession = user?.id ?? sessionId;
+		const user = c.get("user") as {
+			id: string;
+			name?: string | null;
+			email: string;
+		} | null;
 
-		const { SearchQuota } = await import("@updatenight/db");
-		const dateUtc = new Date().toISOString().slice(0, 10);
-		const quota = await SearchQuota.findOne({ userOrSession, dateUtc });
-		const count = quota?.count ?? 0;
+		if (!user) {
+			return c.json({ blurred: true, count: 0 }, 200);
+		}
 
-		if (count >= QUOTAS.freeSearchPerDay) {
+		const tier = await getUserTier(user.id);
+		const orgId = await getOrCreatePersonalOrg(user.id, user.name, user.email);
+		const allowed = await checkAndConsumeQuota(orgId, tier, "search");
+
+		if (!allowed) {
 			return c.json({ blurred: true, count: 0 }, 200);
 		}
 
@@ -38,17 +47,10 @@ search.post(
 		]);
 		await connectMongo();
 
-		const [searchResults] = await Promise.all([
-			semanticSearch(body.q, { kind: body.kind, limit: body.limit }),
-			SearchQuota.findOneAndUpdate(
-				{ userOrSession, dateUtc },
-				{
-					$inc: { count: 1 },
-					$setOnInsert: { expiresAt: new Date(Date.now() + 7 * 86_400_000) },
-				},
-				{ upsert: true }
-			),
-		]);
+		const searchResults = await semanticSearch(body.q, {
+			kind: body.kind,
+			limit: body.limit,
+		});
 
 		if (searchResults.length === 0) {
 			return c.json({ items: [], total: 0, query: body.q, blurred: false });

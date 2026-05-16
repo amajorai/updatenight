@@ -6,6 +6,7 @@ import { sileo } from "sileo";
 import { getDiceBearUrl } from "@/lib/avatar";
 import { env } from "@updatenight/env/web";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
+import { PageHeader } from "@/components/page-header";
 import {
 	Card,
 	CardContent,
@@ -19,6 +20,7 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
+import { Progress } from "@updatenight/ui/components/progress";
 
 import { authMiddleware } from "@/middleware/auth";
 
@@ -35,16 +37,101 @@ const fetchAccountData = createServerFn({ method: "GET" })
 					image?: string | null;
 					tier: string;
 				},
+				usage: null as null | {
+					searchWindowUsed: number;
+					searchWindowLimit: number;
+					searchWindowHours: number;
+					searchWindowResetAt: string | null;
+					chatWindowUsed: number;
+					chatWindowLimit: number;
+					chatWindowHours: number;
+					chatWindowResetAt: string | null;
+					searchCostWeight: number;
+					chatCostWeight: number;
+				},
 			};
 		}
+
+		const [{ connectMongo, Subscription, client }, { TIER_QUOTAS }] =
+			await Promise.all([
+				import("@updatenight/db"),
+				import("@updatenight/config"),
+			]);
+		await connectMongo();
+
+		const userId = session.user.id;
+		const sub = (await Subscription.findOne({ userId }).lean()) as {
+			tier?: string;
+			status?: string;
+		} | null;
+		const tier = sub?.status === "active" ? (sub.tier ?? "free") : "free";
+
+		const db = client.db();
+
+		const userDoc = await db
+			.collection("user")
+			.findOne({ _id: userId });
+		const personalOrgId = userDoc?.personalOrgId as string | undefined;
+		const orgDoc = personalOrgId
+			? await db.collection("organization").findOne({ id: personalOrgId })
+			: null;
+
+		const limits =
+			TIER_QUOTAS[tier as keyof typeof TIER_QUOTAS] ?? TIER_QUOTAS.free;
+		const now = Date.now();
+
+		const searchWindowMs = limits.searchWindowHours * 3_600_000;
+		const rawSearchStart = orgDoc?.searchWindowStart as string | undefined;
+		const searchWindowStart = rawSearchStart ? new Date(rawSearchStart) : null;
+		const searchExpired =
+			!searchWindowStart || now - searchWindowStart.getTime() >= searchWindowMs;
+		const searchWindowUsed = searchExpired
+			? 0
+			: ((orgDoc?.searchWindowUsed as number) ?? 0);
+		const searchWindowResetAt = searchExpired
+			? null
+			: new Date(searchWindowStart.getTime() + searchWindowMs).toISOString();
+
+		const chatWindowMs = limits.chatWindowHours * 3_600_000;
+		const rawChatStart = orgDoc?.chatWindowStart as string | undefined;
+		const chatWindowStart = rawChatStart ? new Date(rawChatStart) : null;
+		const chatExpired =
+			!chatWindowStart || now - chatWindowStart.getTime() >= chatWindowMs;
+		const chatWindowUsed = chatExpired
+			? 0
+			: ((orgDoc?.chatWindowUsed as number) ?? 0);
+		const chatWindowResetAt = chatExpired
+			? null
+			: new Date(chatWindowStart.getTime() + chatWindowMs).toISOString();
+
+		const usage = {
+			searchWindowUsed,
+			searchWindowLimit: limits.searchWindow,
+			searchWindowHours: limits.searchWindowHours,
+			searchWindowResetAt,
+			chatWindowUsed,
+			chatWindowLimit: limits.chatWindow,
+			chatWindowHours: limits.chatWindowHours,
+			chatWindowResetAt,
+			searchCostWeight: limits.searchCostWeight,
+			chatCostWeight: limits.chatCostWeight,
+		};
+
 		return {
 			user: {
 				email: session.user.email,
 				name: session.user.name,
 				username: (session.user as { username?: string }).username ?? "",
 				image: (session.user as { image?: string | null }).image ?? null,
-				tier: "free",
-			} as { email: string; name?: string; username?: string; image?: string | null; tier: string },
+				tier,
+			} as {
+				email: string;
+				name?: string;
+				username?: string;
+				image?: string | null;
+				tier: string;
+			},
+			usage,
 		};
 	});
 
@@ -69,15 +156,49 @@ export const Route = createFileRoute("/account")({
 	component: AccountPage,
 });
 
+function usagePercent(
+	searchUsed: number,
+	searchLimit: number,
+	chatUsed: number,
+	chatLimit: number,
+	searchWeight: number,
+	chatWeight: number
+): number {
+	const totalUsed = searchUsed * searchWeight + chatUsed * chatWeight;
+	const totalLimit = searchLimit * searchWeight + chatLimit * chatWeight;
+	if (totalLimit === 0) return 0;
+	return Math.min(100, Math.round((totalUsed / totalLimit) * 100));
+}
+
+function usageLabel(pct: number): string {
+	if (pct === 0) return "No usage";
+	if (pct < 30) return "Light usage";
+	if (pct < 60) return "Moderate usage";
+	if (pct < 90) return "Heavy usage";
+	return "Near limit";
+}
+
+function formatResetIn(resetAt: string | null, windowHours: number): string {
+	if (!resetAt) return `Resets after ${windowHours}h of first use`;
+	const ms = new Date(resetAt).getTime() - Date.now();
+	if (ms <= 0) return "Resetting…";
+	const h = Math.floor(ms / 3_600_000);
+	const m = Math.floor((ms % 3_600_000) / 60_000);
+	if (h > 0) return `Resets in ${h}h ${m}m`;
+	return `Resets in ${m}m`;
+}
+
 function AccountPage() {
-	const { user } = Route.useLoaderData();
+	const { user, usage } = Route.useLoaderData();
 	const router = useRouter();
 	const [editing, setEditing] = useState(false);
 	const [nameValue, setNameValue] = useState(user?.name ?? "");
 	const [usernameValue, setUsernameValue] = useState(user?.username ?? "");
 	const [saving, setSaving] = useState(false);
 	const [avatarUploading, setAvatarUploading] = useState(false);
-	const [localImage, setLocalImage] = useState<string | null | undefined>(user?.image);
+	const [localImage, setLocalImage] = useState<string | null | undefined>(
+		user?.image
+	);
 	const fileInputRef = useRef<HTMLInputElement>(null);
 
 	async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -95,13 +216,13 @@ function AccountPage() {
 			if (!res.ok) {
 				let msg = "Upload failed";
 				try {
-					const body = await res.json() as { error?: string };
+					const body = (await res.json()) as { error?: string };
 					msg = body.error ?? msg;
 				} catch {}
 				sileo.error({ title: "Upload failed", description: msg });
 				return;
 			}
-			const data = await res.json() as { image?: string };
+			const data = (await res.json()) as { image?: string };
 			setLocalImage(data.image ?? null);
 			sileo.success({ title: "Avatar updated" });
 			await router.invalidate();
@@ -126,7 +247,7 @@ function AccountPage() {
 			if (!res.ok) {
 				let msg = "Remove failed";
 				try {
-					const body = await res.json() as { error?: string };
+					const body = (await res.json()) as { error?: string };
 					msg = body.error ?? msg;
 				} catch {}
 				sileo.error({ title: "Remove failed", description: msg });
@@ -158,9 +279,29 @@ function AccountPage() {
 		);
 	}
 
+	const pct = usage
+		? usagePercent(
+				usage.searchWindowUsed,
+				usage.searchWindowLimit,
+				usage.chatWindowUsed,
+				usage.chatWindowLimit,
+				usage.searchCostWeight,
+				usage.chatCostWeight
+			)
+		: 0;
+
+	const resetLabel = usage
+		? formatResetIn(
+				usage.searchWindowResetAt ?? usage.chatWindowResetAt,
+				usage.searchWindowHours
+			)
+		: "";
+
 	return (
 		<div className="container mx-auto max-w-2xl space-y-4 px-4 py-8">
-			<h1 className="mb-6 font-semibold text-2xl text-foreground">Account</h1>
+			<div className="mb-6">
+				<PageHeader title="Account" />
+			</div>
 
 			{/* Profile + Avatar merged */}
 			<Card size="sm">
@@ -300,13 +441,13 @@ function AccountPage() {
 				<CardHeader>
 					<CardTitle>Plan</CardTitle>
 				</CardHeader>
-				<CardContent>
+				<CardContent className="space-y-4">
 					<div className="flex items-center justify-between">
 						<div>
 							<p className="text-sm text-foreground capitalize">{user.tier}</p>
 							{user.tier === "free" && (
 								<p className="mt-0.5 text-muted-foreground text-xs">
-									3 searches/day · 5 library saves
+									3 searches/day · 5 chats/day
 								</p>
 							)}
 						</div>
@@ -316,6 +457,28 @@ function AccountPage() {
 							</Link>
 						)}
 					</div>
+
+					{usage && (
+						<div className="space-y-1.5">
+							<div className="flex items-center justify-between">
+								<p className="text-xs text-muted-foreground">Usage</p>
+								<p className="text-xs text-muted-foreground">{usageLabel(pct)}</p>
+							</div>
+							<Progress
+								className={
+									pct >= 90
+										? "[&>div]:bg-destructive"
+										: pct >= 60
+											? "[&>div]:bg-yellow-500"
+											: undefined
+								}
+								value={pct}
+							/>
+							<p className="text-xs text-muted-foreground/60">
+								{resetLabel} · searches + AI chats
+							</p>
+						</div>
+					)}
 				</CardContent>
 			</Card>
 		</div>

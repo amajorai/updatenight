@@ -1,0 +1,121 @@
+---
+title: Skill Usage
+description: Example prompts, authentication setup, and configuration options for the Update Night Skill.
+---
+
+Once installed, the Update Night Skill activates automatically when your AI agent detects a relevant query. No special invocation syntax is required — just ask naturally.
+
+## Example Prompts
+
+### Finding tools
+
+```
+find me an agent framework that works with TypeScript
+```
+
+```
+what are the best RAG tools available?
+```
+
+```
+find me a vector database for production use
+```
+
+```
+show me open-source alternatives to OpenAI Assistants
+```
+
+### MCP servers
+
+```
+what MCP servers are available for databases?
+```
+
+```
+how do I install the Browserbase MCP?
+```
+
+```
+find me an MCP server for file system access
+```
+
+### News
+
+```
+show me the latest AI dev tool news
+```
+
+```
+what happened in AI tooling this week?
+```
+
+### Specific lookups
+
+```
+tell me about LangGraph
+```
+
+```
+what's the pricing for Weaviate?
+```
+
+```
+how do I get started with CrewAI?
+```
+
+## Authentication
+
+The skill calls the Update Night API. Most search features require an authenticated account.
+
+<Callout type="info">
+  Unauthenticated users can use text search. Semantic search (conceptual matching) requires signing in.
+</Callout>
+
+### Sign up
+
+Visit [updatenight.com](https://updatenight.com) to create a free account.
+
+### Authenticate via CLI
+
+If you have the `un` CLI installed, log in once and the skill picks up the credentials automatically:
+
+```bash
+un login
+```
+
+This runs the device authorization flow — your browser opens, you approve the request, and the token is saved locally.
+
+### Authenticate via environment variable
+
+Alternatively, set the `UPDATENIGHT_API_KEY` environment variable with your API token:
+
+```bash
+export UPDATENIGHT_API_KEY=your_token_here
+```
+
+## Configuration
+
+### Override the API endpoint
+
+By default the skill connects to `https://server.updatenight.com`. Set `UPDATENIGHT_API_URL` to use a different endpoint:
+
+```bash
+export UPDATENIGHT_API_URL=https://your-custom-endpoint.example.com
+```
+
+This is useful for self-hosted deployments or local development.
+
+## Search Quotas
+
+Semantic search is rate-limited per plan:
+
+| Plan | Per 5 hours | Per week |
+|------|-------------|----------|
+| Free | 3 / 24h | 10 |
+| Pro | 30 | 500 |
+| Studio | 150 | 2,500 |
+| Team | 300 | 5,000 |
+
+<Callout type="warning">
+  When the quota is exceeded the skill falls back to text search automatically. Upgrade your plan at [updatenight.com](https://updatenight.com) for higher limits.
+</Callout>

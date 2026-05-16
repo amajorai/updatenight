@@ -34,9 +34,9 @@ export { News } from "./models/news.model.ts";
 export { RawSource } from "./models/raw-source.model.ts";
 export { Save } from "./models/save.model.ts";
 export { ScrapeJob } from "./models/scrape-job.model.ts";
-export { SearchQuota } from "./models/search-quota.model.ts";
 export { Sponsorship } from "./models/sponsorship.model.ts";
 export { Subscription } from "./models/subscription.model.ts";
+export { View } from "./models/view.model.ts";
 export { Waitlist } from "./models/waitlist.model.ts";
 export {
 	bootstrapPg,
@@ -44,5 +44,6 @@ export {
 	getCachedQueryEmbedding,
 	searchByVector,
 	setCachedQueryEmbedding,
+	upsertChunks,
 	upsertEmbedding,
 } from "./pg.ts";

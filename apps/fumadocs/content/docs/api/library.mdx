@@ -1,0 +1,214 @@
+---
+title: Library
+description: Save and manage catalog entries in your personal Update Night library. Requires authentication.
+---
+
+The Library API lets users save catalog entries for quick access later. Saved entries are scoped to the authenticated user or organization.
+
+<Callout type="warning">
+  All Library endpoints require authentication. Include a Bearer token or ensure a valid session cookie is present.
+</Callout>
+
+---
+
+## Get Saved Entries
+
+```
+GET /api/library
+```
+
+Returns all entries saved by the current user or organization.
+
+### Response
+
+```json
+{
+  "entries": [
+    {
+      "_id": "abc123",
+      "name": "LangGraph",
+      "slug": "langgraph",
+      "kind": "tool",
+      "tagline": "Build stateful, multi-actor LLM applications",
+      ...
+    }
+  ]
+}
+```
+
+### Examples
+
+<Tabs items={["curl", "JavaScript", "Python"]}>
+  <Tab value="curl">
+    ```bash
+    curl "https://server.updatenight.com/api/library" \
+      -H "Authorization: Bearer <your_token>"
+    ```
+  </Tab>
+  <Tab value="JavaScript">
+    ```ts
+    const res = await fetch("https://server.updatenight.com/api/library", {
+      headers: {
+        Authorization: `Bearer ${process.env.UPDATENIGHT_API_KEY}`,
+      },
+    });
+    const { entries } = await res.json();
+    ```
+  </Tab>
+  <Tab value="Python">
+    ```python
+    import os
+    import httpx
+
+    token = os.environ["UPDATENIGHT_API_KEY"]
+    res = httpx.get(
+      "https://server.updatenight.com/api/library",
+      headers={"Authorization": f"Bearer {token}"},
+    )
+    entries = res.json()["entries"]
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Save an Entry
+
+```
+POST /api/library
+```
+
+Adds an entry to the current user's library.
+
+### Request Body
+
+```json
+{
+  "entryId": "abc123"
+}
+```
+
+### Response
+
+```json
+{
+  "success": true
+}
+```
+
+### Examples
+
+<Tabs items={["curl", "JavaScript", "Python"]}>
+  <Tab value="curl">
+    ```bash
+    curl -X POST "https://server.updatenight.com/api/library" \
+      -H "Authorization: Bearer <your_token>" \
+      -H "Content-Type: application/json" \
+      -d '{"entryId": "abc123"}'
+    ```
+  </Tab>
+  <Tab value="JavaScript">
+    ```ts
+    const res = await fetch("https://server.updatenight.com/api/library", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.UPDATENIGHT_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ entryId: "abc123" }),
+    });
+    const { success } = await res.json();
+    ```
+  </Tab>
+  <Tab value="Python">
+    ```python
+    import os
+    import httpx
+
+    token = os.environ["UPDATENIGHT_API_KEY"]
+    res = httpx.post(
+      "https://server.updatenight.com/api/library",
+      headers={"Authorization": f"Bearer {token}"},
+      json={"entryId": "abc123"},
+    )
+    data = res.json()
+    ```
+  </Tab>
+</Tabs>
+
+<Callout type="warning">
+  Free tier accounts can save up to **5 entries**. Attempting to save beyond this limit returns a `403 Forbidden` error with `"error": "save_limit_exceeded"`. Upgrade your plan at [updatenight.com](https://updatenight.com) to save more.
+</Callout>
+
+---
+
+## Remove a Saved Entry
+
+```
+DELETE /api/library/:entryId
+```
+
+Removes an entry from the current user's library.
+
+### Path Parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| `entryId` | The `_id` of the entry to remove |
+
+### Response
+
+```json
+{
+  "success": true
+}
+```
+
+### Examples
+
+<Tabs items={["curl", "JavaScript", "Python"]}>
+  <Tab value="curl">
+    ```bash
+    curl -X DELETE "https://server.updatenight.com/api/library/abc123" \
+      -H "Authorization: Bearer <your_token>"
+    ```
+  </Tab>
+  <Tab value="JavaScript">
+    ```ts
+    const res = await fetch(
+      "https://server.updatenight.com/api/library/abc123",
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${process.env.UPDATENIGHT_API_KEY}`,
+        },
+      }
+    );
+    const { success } = await res.json();
+    ```
+  </Tab>
+  <Tab value="Python">
+    ```python
+    import os
+    import httpx
+
+    token = os.environ["UPDATENIGHT_API_KEY"]
+    res = httpx.delete(
+      "https://server.updatenight.com/api/library/abc123",
+      headers={"Authorization": f"Bearer {token}"},
+    )
+    data = res.json()
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Plan Limits
+
+| Plan | Max saved entries |
+|------|------------------|
+| Free | 5 |
+| Pro | Unlimited |
+| Studio | Unlimited |
+| Team | Unlimited |

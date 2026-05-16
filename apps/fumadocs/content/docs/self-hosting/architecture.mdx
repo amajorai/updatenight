@@ -1,0 +1,199 @@
+---
+title: Architecture
+description: Monorepo layout, data flow, package dependency graph, and key subsystem design for the Update Night stack.
+---
+
+## Monorepo Layout
+
+The repository is a [Turborepo](https://turbo.build) monorepo managed with Bun workspaces. All source lives in two top-level directories:
+
+```
+updatenight/
+├── apps/           # Deployable applications
+│   ├── server/     # Hono API server (Node/Bun)
+│   ├── web/        # React 19 + TanStack Router SPA
+│   ├── cli/        # Rust TUI (un)
+│   ├── mcp/        # Rust MCP server (updatenight-mcp)
+│   ├── fumadocs/   # Next.js documentation site
+│   ├── native/     # React Native / Expo app
+│   ├── extension/  # Browser extension
+│   └── skill/      # Claude Code skill package
+│
+└── packages/       # Shared TypeScript packages
+    ├── api/        # Hono route definitions
+    ├── auth/       # Better-Auth configuration
+    ├── db/         # MongoDB + PostgreSQL models
+    ├── ai/         # Extraction, embeddings, chat
+    ├── scraper/    # GitHub, Discord, Telegram adapters
+    ├── billing/    # Polar integration
+    ├── email/      # Resend email templates
+    ├── analytics/  # PostHog wrapper
+    ├── env/        # Type-safe environment schema (t3-env)
+    ├── types/      # Shared TypeScript types
+    ├── ui/         # shadcn/ui component library
+    └── config/     # Constants, pricing config
+```
+
+## Applications
+
+### `apps/server` — Hono API Server
+
+The backend is a [Hono](https://hono.dev) application running on Bun. It exposes:
+
+- **`/api/auth/*`** — Better-Auth authentication endpoints (OAuth callbacks, session management, device auth)
+- **`/api/entries/*`** — Catalog CRUD (create, read, update, delete entries)
+- **`/api/search`** — Semantic + text search endpoint
+- **`/api/news`** — News timeline endpoint
+- **`/api/library`** — User library (saves and bookmarks)
+- **`/api/admin/*`** — Admin operations (scrape, ingest, manage entries)
+- **`/api/webhooks/polar`** — Polar billing webhook handler
+- **`/api/cron`** — Scheduled job endpoint (scraping, cleanup)
+- **`/api/chat`** — AI chat endpoint (streaming)
+
+Route logic lives in `packages/api` and is mounted into the server.
+
+### `apps/web` — React SPA
+
+Built with React 19, [TanStack Router](https://tanstack.com/router), and Vite. Key routes:
+
+- `/` — Homepage with featured entries and news
+- `/search` — Search interface (text + semantic)
+- `/browse` — Category browsing
+- `/library` — Saved entries
+- `/admin/*` — Admin UI (entries, news, scraping, users)
+- `/pricing` — Pricing page
+- `/account` — Account settings
+
+### `apps/cli` — Rust TUI (`un`)
+
+A terminal UI built with [Ratatui](https://ratatui.rs). Three tabs: **Search**, **News**, **Browse**. Communicates with the API server over HTTPS. Uses the device authorization flow (RFC 8628) for authentication.
+
+### `apps/mcp` — Rust MCP Server (`updatenight-mcp`)
+
+A [Model Context Protocol](https://modelcontextprotocol.io) server in Rust. Communicates over stdio. Exposes four tools: `search`, `get_entry`, `list_by_category`, `list_news`. Also uses device authorization for auth, storing tokens in the system keychain.
+
+### `apps/fumadocs` — Documentation Site
+
+This site. Built with [Fumadocs](https://fumadocs.vercel.app) on Next.js 15 App Router.
+
+## Shared Packages
+
+### `packages/api`
+
+Hono route factories that define the API surface. The `apps/server` application imports and mounts these. The route definitions in this package also export typed RPC clients used by the web app (`hono/client`).
+
+### `packages/auth`
+
+Better-Auth configuration. Defines the auth providers (GitHub, Google), session schema, and MongoDB adapter. Exports the `auth` instance used by both the server (for endpoints) and the web app (for client-side session hooks).
+
+### `packages/db`
+
+Database layer with two sub-systems:
+
+- **MongoDB** — Mongoose models for `Entry`, `News`, `User`, `Session`, `Library`, `Sponsorship`
+- **PostgreSQL/pgvector** — Drizzle ORM schema for the `embeddings` table with HNSW index
+
+The vector index is configured as:
+
+```sql
+CREATE INDEX ON embeddings USING hnsw (embedding vector_cosine_ops)
+WITH (m = 16, ef_construction = 64);
+```
+
+Embeddings are 768-dimensional float vectors produced by `text-embedding-004`.
+
+### `packages/ai`
+
+Three capabilities:
+
+- **Extraction** — Takes raw text (GitHub README, Discord message, etc.) and calls Google Gemini to extract structured catalog entry fields (name, description, category, install command, pricing)
+- **Embeddings** — Calls the `text-embedding-004` model to generate 768-dim vectors for entries and search queries
+- **Chat** — Streaming AI chat using `gemini-2.5-flash-lite` with access to catalog search as a tool
+
+### `packages/scraper`
+
+Source adapters that feed the ingestion pipeline:
+
+- **GitHub** — Fetches repository metadata and stars via the GitHub REST API
+- **Discord** — Reads messages from configured channels via a Discord bot
+- **Telegram** — Forwards messages from a Telegram bot via a relay worker
+
+Each adapter returns raw content that is passed to `packages/ai` for extraction.
+
+### `packages/billing`
+
+Polar SDK wrapper. Handles checkout session creation, webhook event processing, subscription status mapping, and product catalog queries.
+
+### `packages/config`
+
+Shared constants including the pricing tier definitions:
+
+```typescript
+export const PLANS = {
+  free:     { searchesPerDay: 3,   savedEntries: 5    },
+  pro:      { searchesPerDay: 100, savedEntries: 1000 },
+  studio:   { searchesPerDay: 500, savedEntries: null }, // unlimited
+  lifetime: { searchesPerDay: 500, savedEntries: null },
+}
+```
+
+## Data Flow
+
+### Entry Ingestion
+
+```
+Source (GitHub / Discord / Telegram)
+    │
+    ▼
+packages/scraper  (raw text / metadata)
+    │
+    ▼
+packages/ai/extract  (Gemini → structured fields)
+    │
+    ▼
+packages/db  (save to MongoDB)
+    │
+    ▼
+packages/ai/embeddings  (text-embedding-004 → 768-dim vector)
+    │
+    ▼
+packages/db  (save vector to PostgreSQL/pgvector)
+```
+
+### Search Request
+
+```
+Client (web / CLI / MCP)
+    │
+    ▼ POST /api/search
+packages/api/routes/search
+    │
+    ├─ text search → MongoDB $text index
+    │
+    └─ semantic search → pgvector cosine similarity
+           (requires Pro/Studio plan)
+    │
+    ▼
+Merged + ranked results → JSON response
+```
+
+### Authentication
+
+Better-Auth handles all authentication. The session store is MongoDB (Better-Auth's official MongoDB adapter). The device authorization flow (used by CLI and MCP) follows RFC 8628:
+
+1. Client requests a device code from `/api/auth/device/code`
+2. User visits the verification URL in their browser and approves
+3. Client polls `/api/auth/device/token` until the code is exchanged for an access token
+4. Token is stored in the OS keychain (CLI) or in memory (MCP)
+
+## Key Design Decisions
+
+**Bun as runtime** — Used for its speed in development (`bun run dev` starts in ~300ms) and its native TypeScript execution. The API server uses Bun's built-in HTTP server via Hono's Bun adapter.
+
+**Hono for the API** — Chosen for its tiny footprint, first-class TypeScript RPC (used to generate typed clients for the web app), and adapter support across Bun, Node, Cloudflare Workers, and Deno.
+
+**MongoDB for the catalog** — Flexible schema allows catalog entries to have heterogeneous fields without migrations. Atlas Search provides fallback full-text search.
+
+**pgvector for semantic search** — Colocates vector similarity queries with structured SQL filters. HNSW index provides sub-millisecond approximate nearest neighbor search at catalog scale.
+
+**Rust for CLI and MCP** — Single static binaries with no runtime dependency. Cross-compiled for macOS, Linux, and Windows via GitHub Actions. Distributed via `cargo-binstall` with prebuilt artifacts.

@@ -1,0 +1,68 @@
+---
+title: Windsurf
+description: Add the Update Night MCP server to Windsurf (formerly Codeium).
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing.
+</Callout>
+
+## Config File Location
+
+<Tabs items={["macOS / Linux", "Windows"]}>
+  <Tab value="macOS / Linux">
+    ```
+    ~/.codeium/windsurf/mcp_config.json
+    ```
+  </Tab>
+  <Tab value="Windows">
+    ```
+    %USERPROFILE%\.codeium\windsurf\mcp_config.json
+    ```
+  </Tab>
+</Tabs>
+
+## Configuration
+
+Add the `updatenight` server to the `mcpServers` object. Create the file if it doesn't exist.
+
+```json
+{
+  "mcpServers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (macOS/Linux) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+If you already have other servers configured, add `updatenight` alongside them:
+
+```json
+{
+  "mcpServers": {
+    "existing-server": {
+      "command": "/path/to/existing-server"
+    },
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+## Apply the Config
+
+Reload the Windsurf window after saving the config (`Ctrl+Shift+P` → "Reload Window"), or restart Windsurf entirely.
+
+On first run, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate.
+
+## Verify
+
+Test the integration by asking Cascade:
+
+> "What MCP servers are available for browser automation?"

@@ -1,0 +1,179 @@
+---
+title: Entries
+description: List and retrieve catalog entries — AI developer tools, skills, and MCP servers — from the Update Night API.
+---
+
+The Entries API provides access to the full Update Night catalog. Each entry represents an AI developer tool, skill, or MCP server.
+
+---
+
+## List Entries
+
+```
+GET /api/entries
+```
+
+Returns a paginated list of catalog entries. Supports text search and filtering.
+
+### Query Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `q` | string | — | Text search query |
+| `kind` | string | — | Filter by `tool`, `skill`, or `mcp` |
+| `category` | string | — | Filter by category slug (e.g. `agent-framework`, `vector-db`) |
+| `pricing` | string | — | Filter by pricing type: `free`, `freemium`, `paid`, `open-source` |
+| `status` | string | `published` | Entry status (`published` or `draft`) |
+| `limit` | number | `24` | Results per page |
+| `page` | number | `1` | Page number |
+
+### Response
+
+```json
+{
+  "entries": [...],
+  "total": 342,
+  "page": 1
+}
+```
+
+### Examples
+
+<Tabs items={["curl", "JavaScript", "Python"]}>
+  <Tab value="curl">
+    ```bash
+    # All published entries
+    curl "https://server.updatenight.com/api/entries"
+
+    # Search for agent frameworks
+    curl "https://server.updatenight.com/api/entries?q=agent+framework&kind=tool"
+
+    # Browse MCP servers in the database category
+    curl "https://server.updatenight.com/api/entries?kind=mcp&category=database"
+
+    # Free tools, page 2
+    curl "https://server.updatenight.com/api/entries?pricing=free&page=2&limit=10"
+    ```
+  </Tab>
+  <Tab value="JavaScript">
+    ```ts
+    const params = new URLSearchParams({
+      q: "agent framework",
+      kind: "tool",
+      limit: "10",
+    });
+
+    const res = await fetch(
+      `https://server.updatenight.com/api/entries?${params}`
+    );
+    const { entries, total } = await res.json();
+    ```
+  </Tab>
+  <Tab value="Python">
+    ```python
+    import httpx
+
+    res = httpx.get(
+      "https://server.updatenight.com/api/entries",
+      params={"q": "agent framework", "kind": "tool", "limit": 10},
+    )
+    data = res.json()
+    entries = data["entries"]
+    total = data["total"]
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Get Single Entry
+
+```
+GET /api/entries/:kind/:slug
+```
+
+Returns full details for a single catalog entry.
+
+### Path Parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| `kind` | Entry type: `tool`, `skill`, or `mcp` |
+| `slug` | URL-safe identifier (e.g. `langgraph`, `browserbase-mcp`) |
+
+### Response
+
+Returns the full entry object (see schema below).
+
+### Examples
+
+<Tabs items={["curl", "JavaScript", "Python"]}>
+  <Tab value="curl">
+    ```bash
+    curl "https://server.updatenight.com/api/entries/tool/langgraph"
+    curl "https://server.updatenight.com/api/entries/mcp/browserbase-mcp"
+    ```
+  </Tab>
+  <Tab value="JavaScript">
+    ```ts
+    const res = await fetch(
+      "https://server.updatenight.com/api/entries/tool/langgraph"
+    );
+    const entry = await res.json();
+    ```
+  </Tab>
+  <Tab value="Python">
+    ```python
+    import httpx
+
+    res = httpx.get("https://server.updatenight.com/api/entries/tool/langgraph")
+    entry = res.json()
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Entry Schema
+
+```typescript
+{
+  _id: string
+  name: string
+  slug: string
+  kind: "tool" | "skill" | "mcp"
+  tagline: string
+  description: string
+  category: string
+  pricing: "free" | "freemium" | "paid" | "open-source"
+  homepage: string
+  installSnippet?: string
+  status: "published" | "draft"
+  publishedAt: string   // ISO 8601
+  updatedAt: string     // ISO 8601
+}
+```
+
+### Field Notes
+
+- **`kind`** — `tool` (standalone product), `skill` (agent skill/plugin), `mcp` (Model Context Protocol server)
+- **`category`** — Slug of the category. Common values: `agent-framework`, `llm`, `vector-db`, `rag`, `observability`, `code-gen`, `data-pipeline`, `browser-automation`
+- **`pricing`** — Billing model at the time of cataloging
+- **`installSnippet`** — Shell command or config snippet for installing/adding the entry, when available
+
+---
+
+## Category Slugs
+
+| Slug | Description |
+|------|-------------|
+| `agent-framework` | Multi-agent orchestration and agent loop frameworks |
+| `llm` | Language model providers and APIs |
+| `vector-db` | Vector databases and embedding stores |
+| `rag` | Retrieval-augmented generation toolkits |
+| `observability` | Tracing, monitoring, and eval for AI systems |
+| `code-gen` | AI-powered code generation tools |
+| `browser-automation` | Web browser control and scraping |
+| `data-pipeline` | Data ingestion and ETL for AI |
+| `memory` | Long-term memory systems for agents |
+| `deployment` | Model serving and inference infrastructure |

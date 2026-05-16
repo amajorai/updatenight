@@ -33,7 +33,7 @@ import {
 } from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -372,18 +372,24 @@ function AdminUsers() {
 			queryClient.setQueryData(USERS_QUERY_KEY, newData);
 			if (tasks.length > 0) {
 				await Promise.all(tasks);
-				toast.success("Saved");
+				sileo.success({ title: "Saved" });
 				invalidate();
 			}
 		},
 		onRowsDelete: async (rows) => {
 			const ids = rows.map((r) => r.id);
 			patchCache((prev) => prev.filter((r) => !ids.includes(r.id)));
+			let failed = false;
 			for (const row of rows) {
-				await removeUserFn({ data: { userId: row.id } });
+				const result = await removeUserFn({ data: { userId: row.id } });
+				if (!result.ok) { failed = true; break; }
 			}
-			invalidate();
-			toast.success(`Deleted ${rows.length} user${rows.length === 1 ? "" : "s"}`);
+			if (failed) {
+				invalidate();
+				sileo.error({ title: "Failed to delete one or more users" });
+				return;
+			}
+			sileo.success({ title: `Deleted ${rows.length} user${rows.length === 1 ? "" : "s"}` });
 		},
 	});
 
@@ -393,55 +399,72 @@ function AdminUsers() {
 
 	async function handleBan() {
 		if (!banTarget) return;
+		const target = banTarget;
+		patchCache((prev) => prev.map((u) => u.id === target.id ? { ...u, banned: true, banReason: banReason || null } : u));
+		setBanTarget(null);
+		setBanReason("");
+		setBanDays("");
 		try {
-			await banUserFn({
+			const result = await banUserFn({
 				data: {
-					userId: banTarget.id,
+					userId: target.id,
 					reason: banReason || undefined,
 					expiresInDays: banDays ? Number(banDays) : undefined,
 				},
 			});
-			patchCache((prev) => prev.map((u) => u.id === banTarget.id ? { ...u, banned: true, banReason: banReason || null } : u));
-			setBanTarget(null);
-			setBanReason("");
-			setBanDays("");
-			invalidate();
-			toast.success("User banned");
+			if (!result.ok) {
+				invalidate();
+				sileo.error({ title: "Failed to ban user" });
+				return;
+			}
+			sileo.success({ title: "User banned" });
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : "Failed to ban user");
+			invalidate();
+			sileo.error({ title: e instanceof Error ? e.message : "Failed to ban user" });
 		}
 	}
 
 	async function handleUnban(userId: string) {
+		patchCache((prev) => prev.map((u) => u.id === userId ? { ...u, banned: false, banReason: null } : u));
 		try {
-			await unbanUserFn({ data: { userId } });
-			patchCache((prev) => prev.map((u) => u.id === userId ? { ...u, banned: false, banReason: null } : u));
-			invalidate();
-			toast.success("User unbanned");
+			const result = await unbanUserFn({ data: { userId } });
+			if (!result.ok) {
+				invalidate();
+				sileo.error({ title: "Failed to unban user" });
+				return;
+			}
+			sileo.success({ title: "User unbanned" });
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : "Failed to unban user");
+			invalidate();
+			sileo.error({ title: e instanceof Error ? e.message : "Failed to unban user" });
 		}
 	}
 
 	async function handleRevokeAll(userId: string) {
 		try {
 			await revokeAllSessionsFn({ data: { userId } });
-			toast.success("All sessions revoked");
+			sileo.success({ title: "All sessions revoked" });
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : "Failed to revoke sessions");
+			sileo.error({ title: e instanceof Error ? e.message : "Failed to revoke sessions" });
 		}
 	}
 
 	async function handleDelete() {
 		if (!deleteTarget) return;
+		const target = deleteTarget;
+		patchCache((prev) => prev.filter((u) => u.id !== target.id));
+		setDeleteTarget(null);
 		try {
-			await removeUserFn({ data: { userId: deleteTarget.id } });
-			patchCache((prev) => prev.filter((u) => u.id !== deleteTarget.id));
-			setDeleteTarget(null);
-			invalidate();
-			toast.success("User deleted");
+			const result = await removeUserFn({ data: { userId: target.id } });
+			if (!result.ok) {
+				invalidate();
+				sileo.error({ title: "Failed to delete user" });
+				return;
+			}
+			sileo.success({ title: "User deleted" });
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : "Failed to delete user");
+			invalidate();
+			sileo.error({ title: e instanceof Error ? e.message : "Failed to delete user" });
 		}
 	}
 
@@ -451,9 +474,9 @@ function AdminUsers() {
 			setCreateOpen(false);
 			setCreateForm({ email: "", password: "", name: "", role: "user" });
 			queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
-			toast.success("User created");
+			sileo.success({ title: "User created" });
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : "Failed to create user");
+			sileo.error({ title: e instanceof Error ? e.message : "Failed to create user" });
 		}
 	}
 
@@ -465,7 +488,7 @@ function AdminUsers() {
 			const result = await listSessionsFn({ data: { userId: user.id } });
 			setSessions(result);
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : "Failed to load sessions");
+			sileo.error({ title: e instanceof Error ? e.message : "Failed to load sessions" });
 		} finally {
 			setSessionsLoading(false);
 		}
@@ -475,9 +498,9 @@ function AdminUsers() {
 		try {
 			await revokeSessionFn({ data: { sessionToken: token } });
 			setSessions((prev) => prev.filter((s) => s.token !== token));
-			toast.success("Session revoked");
+			sileo.success({ title: "Session revoked" });
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : "Failed to revoke session");
+			sileo.error({ title: e instanceof Error ? e.message : "Failed to revoke session" });
 		}
 	}
 
@@ -486,7 +509,7 @@ function AdminUsers() {
 			await authClient.admin.impersonateUser({ userId });
 			router.invalidate();
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : "Failed to impersonate");
+			sileo.error({ title: e instanceof Error ? e.message : "Failed to impersonate" });
 		}
 	}
 
@@ -495,14 +518,14 @@ function AdminUsers() {
 			await authClient.admin.stopImpersonating();
 			router.invalidate();
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : "Failed to stop impersonating");
+			sileo.error({ title: e instanceof Error ? e.message : "Failed to stop impersonating" });
 		}
 	}
 
 	const contextMenuExtraItems = React.useCallback(
 		(rowIndex: number | null) => {
 			if (rowIndex === null) return null;
-			const row = data[rowIndex];
+			const row = grid.table.getRowModel().rows[rowIndex]?.original;
 			if (!row) return null;
 			return (
 				<>
@@ -517,10 +540,19 @@ function AdminUsers() {
 									key={r}
 									disabled={row.role === r}
 									onSelect={async () => {
-										await setRole({ data: { userId: row.id, role: r } });
 										patchCache((prev) => prev.map((u) => u.id === row.id ? { ...u, role: r } : u));
-										invalidate();
-										toast.success(`Role set to ${r}`);
+										try {
+											const result = await setRole({ data: { userId: row.id, role: r } });
+											if (!result.ok) {
+												invalidate();
+												sileo.error({ title: "Failed to set role" });
+												return;
+											}
+											sileo.success({ title: `Role set to ${r}` });
+										} catch (e) {
+											invalidate();
+											sileo.error({ title: e instanceof Error ? e.message : "Failed to set role" });
+										}
 									}}
 								>
 									{r}
@@ -561,7 +593,7 @@ function AdminUsers() {
 				</>
 			);
 		},
-		[data],
+		[grid.table],
 	);
 
 	return (

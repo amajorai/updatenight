@@ -2,14 +2,17 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { useThemeColor } from "heroui-native";
 
+import { ThemeToggle } from "@/components/theme-toggle";
+
 export default function TabLayout() {
 	const themeColorForeground = useThemeColor("foreground");
 	const themeColorBackground = useThemeColor("background");
+	const themeColorBorder = useThemeColor("border");
+	const themeColorAccent = useThemeColor("accent");
 
 	return (
 		<Tabs
 			screenOptions={{
-				headerShown: false,
 				headerStyle: {
 					backgroundColor: themeColorBackground,
 				},
@@ -18,26 +21,48 @@ export default function TabLayout() {
 					color: themeColorForeground,
 					fontWeight: "600",
 				},
+				headerRight: () => <ThemeToggle />,
 				tabBarStyle: {
 					backgroundColor: themeColorBackground,
+					borderTopColor: themeColorBorder,
 				},
+				tabBarActiveTintColor: themeColorAccent,
+				tabBarInactiveTintColor: themeColorForeground,
 			}}
 		>
 			<Tabs.Screen
 				name="index"
 				options={{
-					title: "Home",
-					tabBarIcon: ({ color, size }: { color: string; size: number }) => (
-						<Ionicons color={color} name="home" size={size} />
+					title: "Feed",
+					tabBarIcon: ({ color, size }) => (
+						<Ionicons color={color} name="newspaper-outline" size={size} />
 					),
 				}}
 			/>
 			<Tabs.Screen
-				name="two"
+				name="explore"
 				options={{
 					title: "Explore",
-					tabBarIcon: ({ color, size }: { color: string; size: number }) => (
-						<Ionicons color={color} name="compass" size={size} />
+					tabBarIcon: ({ color, size }) => (
+						<Ionicons color={color} name="grid-outline" size={size} />
+					),
+				}}
+			/>
+			<Tabs.Screen
+				name="search"
+				options={{
+					title: "Search",
+					tabBarIcon: ({ color, size }) => (
+						<Ionicons color={color} name="search-outline" size={size} />
+					),
+				}}
+			/>
+			<Tabs.Screen
+				name="profile"
+				options={{
+					title: "Profile",
+					tabBarIcon: ({ color, size }) => (
+						<Ionicons color={color} name="person-outline" size={size} />
 					),
 				}}
 			/>

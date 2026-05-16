@@ -1,0 +1,133 @@
+---
+title: Skill Installation
+description: Install the Update Night Skill for Claude Code, Cursor, OpenAI Codex, Windsurf, Gemini CLI, GitHub Copilot, and Cline.
+---
+
+The Update Night Skill is a single directory cloned into your agent's skills folder. Install it globally (available in every project) or at the project level (available only in that workspace).
+
+## Claude Code
+
+### One-command install
+
+```bash
+/add-skill amajorai/updatenight-skill
+```
+
+### Manual — Global
+
+```bash
+git clone https://github.com/amajorai/updatenight-skill ~/.claude/skills/updatenight
+```
+
+### Manual — Project level
+
+```bash
+git clone https://github.com/amajorai/updatenight-skill .claude/skills/updatenight
+```
+
+---
+
+## agentskill.sh CLI (Universal)
+
+[agentskill.sh](https://agentskill.sh) is a cross-agent skill manager. Use it to install Update Night skills into any supported agent with a single command.
+
+<Steps>
+  <Step>
+    Set up the agentskill.sh CLI:
+
+    ```bash
+    npx @agentskill.sh/cli@latest setup
+    ```
+  </Step>
+  <Step>
+    Install the Update Night Skill:
+
+    ```bash
+    /learn @amajorai/updatenight-skill
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Cursor
+
+### Global
+
+```bash
+git clone https://github.com/amajorai/updatenight-skill ~/.cursor/skills/updatenight
+```
+
+### Project level
+
+```bash
+git clone https://github.com/amajorai/updatenight-skill .cursor/skills/updatenight
+```
+
+---
+
+## OpenAI Codex
+
+### Global
+
+```bash
+git clone https://github.com/amajorai/updatenight-skill ~/.agents/skills/updatenight
+```
+
+### Project level
+
+```bash
+git clone https://github.com/amajorai/updatenight-skill .agents/skills/updatenight
+```
+
+---
+
+## Windsurf
+
+```bash
+git clone https://github.com/amajorai/updatenight-skill ~/.windsurf/skills/updatenight
+```
+
+---
+
+## Gemini CLI
+
+```bash
+git clone https://github.com/amajorai/updatenight-skill ~/.gemini/skills/updatenight
+```
+
+---
+
+## GitHub Copilot
+
+GitHub Copilot skills are scoped to the project repository:
+
+```bash
+git clone https://github.com/amajorai/updatenight-skill .github/copilot/skills/updatenight
+```
+
+---
+
+## Cline
+
+```bash
+git clone https://github.com/amajorai/updatenight-skill ~/.cline/skills/updatenight
+```
+
+---
+
+## Skill Directory Reference
+
+| Agent | Global path | Project path |
+|-------|-------------|--------------|
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| Cursor | `~/.cursor/skills/` | `.cursor/skills/` |
+| OpenAI Codex | `~/.agents/skills/` | `.agents/skills/` |
+| Windsurf | `~/.windsurf/skills/` | — |
+| Gemini CLI | `~/.gemini/skills/` | — |
+| Cline | `~/.cline/skills/` | — |
+| GitHub Copilot | — | `.github/copilot/skills/` |
+
+<Callout type="info">
+  Project-level installs take effect only in that workspace. Global installs are available in every project for that agent.
+</Callout>

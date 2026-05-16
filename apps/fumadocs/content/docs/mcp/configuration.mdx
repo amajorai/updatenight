@@ -1,0 +1,61 @@
+---
+title: Configuration
+description: Environment variables and advanced configuration options for the Update Night MCP server.
+---
+
+The Update Night MCP server is configured through environment variables. All variables are optional — the server works out of the box with sensible defaults.
+
+## Environment Variables
+
+### `UPDATENIGHT_API_URL`
+
+Override the API host. Defaults to `https://server.updatenight.com`.
+
+This is useful for:
+- Pointing at a local development server
+- Using a self-hosted instance
+- Routing through a proxy
+
+```sh
+UPDATENIGHT_API_URL=http://localhost:3000 updatenight-mcp
+```
+
+## Setting Variables in Your Host Config
+
+The recommended way to pass environment variables is through your AI host's MCP server configuration, using the `env` key. This ensures the variable is always set when the server runs, regardless of your shell environment.
+
+```json
+{
+  "mcpServers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp",
+      "env": {
+        "UPDATENIGHT_API_URL": "http://localhost:3000"
+      }
+    }
+  }
+}
+```
+
+<Callout type="info">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (Linux/macOS) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+## Using a .env File
+
+You can also place a `.env` file in the working directory from which your AI host launches the MCP server. The server loads it automatically at startup using `dotenvy`.
+
+```sh
+# .env
+UPDATENIGHT_API_URL=http://localhost:3000
+```
+
+<Callout type="warn">
+The `.env` approach depends on the working directory your host uses when spawning the server process. Prefer the `env` key in your host config for reliability.
+</Callout>
+
+## Default Values
+
+| Variable | Default |
+|----------|---------|
+| `UPDATENIGHT_API_URL` | `https://server.updatenight.com` |

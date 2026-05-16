@@ -29,6 +29,7 @@
       "!apps/fumadocs",
       "!apps/extension",
       "!apps/cli",
+      "!apps/mcp/src/ui",
       "!.claude",
       "!**/*.css"
     ]

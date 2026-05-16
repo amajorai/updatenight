@@ -1,0 +1,89 @@
+---
+title: Browse
+description: How to browse the Update Night catalog — entry kinds, categories, pricing filters, and navigation.
+---
+
+The catalog can be browsed by entry kind, category, pricing model, and text search. Browsing doesn't consume search quota — only the search endpoint counts against your limit.
+
+## Entry kinds
+
+Every catalog entry has one of three kinds:
+
+| Kind | Description |
+|------|-------------|
+| **Tool** | SDKs, frameworks, CLIs, platforms, and libraries for building AI-powered software |
+| **Skill** | Claude Code skills — slash commands that extend AI coding assistants with domain-specific behaviors |
+| **MCP** | Model Context Protocol servers — plugins that give AI assistants new tools, resources, and data sources |
+
+The kind is displayed as a badge on each entry card. You can filter the catalog to show only one kind at a time.
+
+## Categories
+
+Entries are tagged with one or more categories. Current category list:
+
+| Category | Description |
+|----------|-------------|
+| `agent-framework` | Libraries for building autonomous AI agents |
+| `typescript` | TypeScript-first tooling |
+| `python` | Python-first tooling |
+| `llm` | Large language model APIs, wrappers, and inference |
+| `embedding` | Text embedding models and APIs |
+| `vector-db` | Vector databases and ANN search engines |
+| `rag` | Retrieval-augmented generation pipelines |
+| `mcp-server` | Tools categorized as MCP server implementations |
+| `cli` | Command-line interfaces and terminal tools |
+| `sdk` | Software development kits |
+| `ui` | UI components and chat interfaces for AI apps |
+| `testing` | Testing frameworks and evaluation tools for AI |
+| `observability` | Logging, tracing, and monitoring for AI systems |
+| `deployment` | Serving, hosting, and deployment infrastructure |
+| `fine-tuning` | Fine-tuning pipelines and platforms |
+| `data` | Data pipelines, labeling, and dataset management |
+| `multimodal` | Tools for vision, audio, and multi-modal models |
+| `voice` | Voice synthesis, recognition, and conversational AI |
+| `code-gen` | Code generation and AI-assisted programming tools |
+| `search` | Search APIs, semantic search engines, and retrieval |
+
+An entry can belong to multiple categories. For example, a TypeScript agent framework would be tagged with both `typescript` and `agent-framework`.
+
+## Entry detail pages
+
+Each entry has a detail page with:
+
+- **Name and tagline** — short description of what it does
+- **Full description** — more detailed explanation, use-cases, and context
+- **Pricing** — free, freemium, open-source, paid, etc.
+- **Install snippet** — the command(s) to install or add the tool
+- **Links** — homepage, GitHub repository, documentation, and more
+- **Categories** — all category tags
+- **Related entries** — other catalog entries referenced in the description or news items
+
+## Browsing via the CLI
+
+The Browse tab in the `un` TUI lets you navigate the catalog by kind and category without using search quota.
+
+```
+un       # open TUI, press 3 to go to Browse tab
+```
+
+- **Left/Right arrows** (or `h`/`l`) — cycle through kinds: Tools → Skills → MCPs
+- **`[` / `]`** — cycle through categories
+
+## Browsing via the MCP server
+
+Use `list_by_category` to browse programmatically:
+
+```
+Tool: list_by_category
+Params: { "kind": "tool", "category": "agent-framework", "limit": 12 }
+```
+
+Results are sorted by publish date (newest first). The default limit is 12; maximum is not enforced by the client but the server applies a cap.
+
+## Text search while browsing
+
+The web catalog includes a text search bar that filters the current view. This uses the same search quota as the main search. On the free tier, this counts against your 3 searches per day.
+
+<Callout>
+  Browsing the catalog (scrolling, opening entry pages, using category filters) does not consume search quota. Only submitting a search query counts against your limit.
+</Callout>

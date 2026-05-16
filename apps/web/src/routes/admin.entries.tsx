@@ -24,7 +24,7 @@ import {
 import { Input } from "@updatenight/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -278,6 +278,9 @@ const publishEntry = createServerFn({ method: "POST" })
 			await Entry.findByIdAndUpdate(data.id, {
 				$set: { status: "published", publishedAt: new Date() },
 			});
+			const { processEntryById } = await import("@updatenight/ai");
+			// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget
+			processEntryById(data.id).catch(() => {});
 			return { ok: true };
 		} catch (err) {
 			const message = err instanceof Error ? err.message : "Unknown error publishing entry";
@@ -295,6 +298,11 @@ const bulkPublishEntries = createServerFn({ method: "POST" })
 				{ _id: { $in: data.ids } },
 				{ $set: { status: "published", publishedAt: new Date() } },
 			);
+			const { processEntryById } = await import("@updatenight/ai");
+			for (const id of data.ids) {
+				// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget
+				processEntryById(id).catch(() => {});
+			}
 			return { ok: true };
 		} catch (err) {
 			const message = err instanceof Error ? err.message : "Bulk publish failed";
@@ -775,15 +783,15 @@ function AdminEntries() {
 			if (tasks.length > 0) {
 				await Promise.all(tasks);
 				invalidate();
-				toast.success("Saved");
+				sileo.success({ title: "Saved" });
 			}
 		},
 		onRowsDelete: async (rows) => {
 			const ids = rows.map((r) => r._id);
 			patchCache((prev) => prev.filter((r) => !ids.includes(r._id)));
-			await bulkHardDeleteEntries({ data: { ids } });
-			invalidate();
-			toast.success(`Deleted ${ids.length} entr${ids.length === 1 ? "y" : "ies"}`);
+			const result = await bulkHardDeleteEntries({ data: { ids } });
+			if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Delete failed" }); return; }
+			sileo.success({ title: `Deleted ${ids.length} entr${ids.length === 1 ? "y" : "ies"}` });
 		},
 	});
 
@@ -824,23 +832,37 @@ function AdminEntries() {
 
 	async function handlePublish(id: string) {
 		patchCache((prev) => prev.map((r) => r._id === id ? { ...r, status: "published" } : r));
-		await publishEntry({ data: { id } });
-		invalidate();
-		toast.success("Published");
+		try {
+			const result = await publishEntry({ data: { id } });
+			if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Publish failed" }); return; }
+			sileo.success({ title: "Published" });
+		} catch (err) {
+			invalidate();
+			sileo.error({ title: err instanceof Error ? err.message : "An unexpected error occurred" });
+		}
 	}
 
 	async function handleArchive(id: string) {
 		patchCache((prev) => prev.map((r) => r._id === id ? { ...r, status: "archived" } : r));
-		await archiveEntry({ data: { id } });
-		invalidate();
-		toast.success("Archived");
+		try {
+			const result = await archiveEntry({ data: { id } });
+			if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Archive failed" }); return; }
+			sileo.success({ title: "Archived" });
+		} catch (err) {
+			invalidate();
+			sileo.error({ title: err instanceof Error ? err.message : "An unexpected error occurred" });
+		}
 	}
 
 	async function handleProcess(id: string) {
-		await processEntryFn({ data: { id } });
-		patchCache((prev) => prev.map((r) => r._id === id ? { ...r, aiProcessed: true } : r));
-		invalidate();
-		toast.success("Processed");
+		try {
+			const result = await processEntryFn({ data: { id } });
+			if (!result.ok) { sileo.error({ title: result.error ?? "Process failed" }); return; }
+			patchCache((prev) => prev.map((r) => r._id === id ? { ...r, aiProcessed: true } : r));
+			sileo.success({ title: "Processed" });
+		} catch (err) {
+			sileo.error({ title: err instanceof Error ? err.message : "An unexpected error occurred" });
+		}
 	}
 
 	async function handleBulkAction(action: "publish" | "archive" | "process" | "delete") {
@@ -852,23 +874,29 @@ function AdminEntries() {
 		try {
 			if (action === "publish") {
 				patchCache((prev) => prev.map((r) => selectedIds.includes(r._id) ? { ...r, status: "published" } : r));
-				await bulkPublishEntries({ data: { ids: selectedIds } });
-				toast.success(`Published ${selectedIds.length}`);
+				const r = await bulkPublishEntries({ data: { ids: selectedIds } });
+				if (!r.ok) { invalidate(); sileo.error({ title: r.error ?? "Failed" }); return; }
+				sileo.success({ title: `Published ${selectedIds.length}` });
 			} else if (action === "archive") {
 				patchCache((prev) => prev.map((r) => selectedIds.includes(r._id) ? { ...r, status: "archived" } : r));
-				await bulkArchiveEntries({ data: { ids: selectedIds } });
-				toast.success(`Archived ${selectedIds.length}`);
+				const r = await bulkArchiveEntries({ data: { ids: selectedIds } });
+				if (!r.ok) { invalidate(); sileo.error({ title: r.error ?? "Failed" }); return; }
+				sileo.success({ title: `Archived ${selectedIds.length}` });
 			} else if (action === "process") {
-				await bulkProcessEntriesFn({ data: { ids: selectedIds } });
+				const r = await bulkProcessEntriesFn({ data: { ids: selectedIds } });
+				if (!r.ok) { sileo.error({ title: r.error ?? "Failed" }); return; }
 				patchCache((prev) => prev.map((r) => selectedIds.includes(r._id) ? { ...r, aiProcessed: true } : r));
-				toast.success(`Processed ${selectedIds.length}`);
+				sileo.success({ title: `Processed ${selectedIds.length}` });
 			} else {
 				patchCache((prev) => prev.filter((r) => !selectedIds.includes(r._id)));
-				await bulkHardDeleteEntries({ data: { ids: selectedIds } });
-				toast.success(`Deleted ${selectedIds.length}`);
+				const r = await bulkHardDeleteEntries({ data: { ids: selectedIds } });
+				if (!r.ok) { invalidate(); sileo.error({ title: r.error ?? "Failed" }); return; }
+				sileo.success({ title: `Deleted ${selectedIds.length}` });
 			}
 			grid.table.resetRowSelection();
+		} catch (err) {
 			invalidate();
+			sileo.error({ title: err instanceof Error ? err.message : "An unexpected error occurred" });
 		} finally {
 			setBulkBusy(false);
 		}
@@ -877,7 +905,7 @@ function AdminEntries() {
 	const contextMenuExtraItems = React.useCallback(
 		(rowIndex: number | null) => {
 			if (rowIndex === null) return null;
-			const row = data[rowIndex];
+			const row = grid.table.getRowModel().rows[rowIndex]?.original;
 			if (!row) return null;
 			return (
 				<>
@@ -909,9 +937,9 @@ function AdminEntries() {
 						onSelect={async () => {
 							if (!window.confirm(`Permanently delete "${row.name}"?`)) return;
 							patchCache((prev) => prev.filter((r) => r._id !== row._id));
-							await hardDeleteEntry({ data: { id: row._id } });
-							invalidate();
-							toast.success("Deleted");
+							const result = await hardDeleteEntry({ data: { id: row._id } });
+							if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Delete failed" }); return; }
+							sileo.success({ title: "Deleted" });
 						}}
 					>
 						<TrashIcon className="mr-2 size-3.5" />
@@ -921,7 +949,7 @@ function AdminEntries() {
 				</>
 			);
 		},
-		[data],
+		[grid.table],
 	);
 
 	return (
@@ -944,7 +972,7 @@ function AdminEntries() {
 				<DataGridSortMenu table={grid.table} />
 				<DataGridViewMenu table={grid.table} />
 				{selectedIds.length > 0 && (
-					<div className="ml-auto flex items-center gap-2">
+					<div className="ml-auto flex items-center gap-2" data-grid-action-bar>
 						<span className="text-muted-foreground text-sm">{selectedIds.length} selected</span>
 						<Button disabled={bulkBusy} onClick={() => handleBulkAction("process")} size="sm" variant="outline">
 							Process AI

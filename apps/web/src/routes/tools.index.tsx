@@ -65,11 +65,11 @@ export const Route = createFileRoute("/tools/")({
 	loader: () => fetchToolsDiscovery(),
 	head: () => ({
 		meta: [
-			{ title: "AI Tools — Update Night" },
+			{ title: "AI Tools Directory — Update Night" },
 			{
 				name: "description",
 				content:
-					"Browse the Update Night catalog of AI tools, agent frameworks, SDKs, and libraries.",
+					"The AI tools directory. Browse frameworks, SDKs, libraries, and APIs for developers.",
 			},
 		],
 	}),
@@ -83,7 +83,7 @@ function ToolsPage() {
 		<div className="container mx-auto max-w-6xl px-4 py-8">
 			<PageHeader
 				className="mb-8"
-				subtitle="Agent frameworks, SDKs, APIs, and libraries."
+				subtitle="The directory of AI tools for developers."
 				title="AI Tools"
 			/>
 			<DiscoveryView data={data} emptyMessage="No tools yet. Check back soon." />

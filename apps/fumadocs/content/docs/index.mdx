@@ -1,13 +1,42 @@
 ---
-title: Hello World
-description: Your first document
+title: Update Night Docs
+description: Documentation for Update Night — the curated catalog of AI developer tools, agent frameworks, MCP servers, skills, and AI dev news.
 ---
 
-Welcome to the docs! You can start writing documents in `/content/docs`.
+Update Night is a curated catalog of AI developer tools. It tracks agent frameworks, MCP servers, Claude Code skills, SDKs, CLIs, and AI dev news — so you don't have to monitor every GitHub repo and Hacker News thread to stay current.
 
-## What is Next?
+The catalog is browsable on the web, searchable via semantic search (on paid tiers), and accessible programmatically through a REST API, an MCP server, and a terminal UI.
+
+## What's in the catalog
+
+- **Tools** — SDKs, frameworks, CLIs, and libraries for building AI-powered software
+- **Skills** — Claude Code skills (slash commands) that extend AI assistants with domain-specific capabilities
+- **MCP Servers** — Model Context Protocol servers that give AI assistants new tools and data sources
+- **Agent Frameworks** — libraries and platforms for building autonomous AI agents
+- **News** — curated AI dev news with summaries, key takeaways, and links to sources
+
+<Callout>
+  The web app is at [updatenight.com](https://updatenight.com). Sign up for free to get search access and save entries to your library.
+</Callout>
+
+## Ecosystem components
+
+Update Night ships four ways to access the catalog:
+
+| Component | What it is | Install |
+|-----------|-----------|---------|
+| **Web app** | Browse, search, save | [updatenight.com](https://updatenight.com) |
+| **CLI (`un`)** | Terminal UI for browsing and searching | `cargo binstall un` |
+| **MCP server** | Tools for AI assistants (Claude, Cursor, etc.) | `cargo binstall updatenight-mcp` |
+| **REST API** | Programmatic access for your own integrations | `https://server.updatenight.com` |
+
+## Navigation
 
 <Cards>
-  <Card title="Learn more about Next.js" href="https://nextjs.org/docs" />
-  <Card title="Learn more about Fumadocs" href="https://fumadocs.dev" />
+  <Card title="Getting Started" href="/docs/getting-started" description="What Update Night is and how to get access" />
+  <Card title="Quickstart" href="/docs/getting-started/quickstart" description="Up and running in 5 minutes via web, CLI, or MCP" />
+  <Card title="CLI Reference" href="/docs/cli" description="The un terminal UI — install, keybindings, authentication" />
+  <Card title="MCP Server" href="/docs/mcp" description="Give AI assistants tools to search the Update Night catalog" />
+  <Card title="API Reference" href="/docs/api" description="REST API for programmatic catalog access" />
+  <Card title="Pricing" href="/docs/user-guide/pricing" description="Free, Pro, Studio, Team, and Lifetime plans" />
 </Cards>

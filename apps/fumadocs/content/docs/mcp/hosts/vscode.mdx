@@ -1,0 +1,82 @@
+---
+title: VS Code GitHub Copilot
+description: Add the Update Night MCP server to VS Code for use with GitHub Copilot in Agent mode.
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing.
+</Callout>
+
+<Callout type="warn">
+MCP tools in VS Code are only available when using **Agent mode** in Copilot Chat. Standard Copilot completions and Ask/Edit modes do not have access to MCP servers.
+</Callout>
+
+## Config File Location
+
+VS Code uses a `.vscode/mcp.json` file at the project root. Commit this file to share the MCP server config with your team.
+
+```
+.vscode/mcp.json
+```
+
+<Callout type="info">
+VS Code uses `"servers"` (not `"mcpServers"`) and requires a `"type"` field set to `"stdio"` for stdio-based servers. This differs from most other MCP hosts.
+</Callout>
+
+## Configuration
+
+Create or edit `.vscode/mcp.json` in your project root:
+
+```json
+{
+  "servers": {
+    "updatenight": {
+      "type": "stdio",
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (macOS/Linux) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+If you already have other servers configured, add `updatenight` alongside them:
+
+```json
+{
+  "servers": {
+    "existing-server": {
+      "type": "stdio",
+      "command": "/path/to/existing-server"
+    },
+    "updatenight": {
+      "type": "stdio",
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+## Apply the Config
+
+VS Code picks up the config automatically when you open the folder. If the server doesn't appear, reload the window with `Ctrl+Shift+P` → "Developer: Reload Window".
+
+On first run, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate.
+
+## Using the Tools
+
+<Steps>
+  <Step>
+    Open Copilot Chat (`Ctrl+Alt+I` or `Cmd+Alt+I`).
+  </Step>
+  <Step>
+    Switch to **Agent mode** using the mode selector in the chat panel.
+  </Step>
+  <Step>
+    The Update Night tools are now available. Ask Copilot:
+
+    > "Find me vector database tools in the Update Night catalog"
+  </Step>
+</Steps>

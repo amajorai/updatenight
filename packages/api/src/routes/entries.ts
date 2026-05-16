@@ -64,4 +64,27 @@ entries.get("/:kind/:slug", async (c) => {
 	return c.json(entry);
 });
 
+entries.post(
+	"/lookup",
+	zValidator("json", z.object({ urls: z.array(z.string()).max(30) })),
+	async (c) => {
+		const { urls } = c.req.valid("json");
+		const { Entry } = await import("@updatenight/db");
+		const items = await Entry.find(
+			{ homepageUrl: { $in: urls }, status: "published" },
+			{
+				_id: 1,
+				kind: 1,
+				slug: 1,
+				name: 1,
+				tagline: 1,
+				categories: 1,
+				homepageUrl: 1,
+				ogImage: 1,
+			}
+		).lean();
+		return c.json({ items });
+	}
+);
+
 export { entries };

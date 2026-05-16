@@ -1,0 +1,70 @@
+---
+title: Raycast
+description: Add the Update Night MCP server to Raycast on macOS.
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing. Raycast MCP support requires macOS.
+</Callout>
+
+## Method 1 — Raycast UI
+
+<Steps>
+  <Step>
+    Open Raycast (`⌘ Space` → Raycast).
+  </Step>
+  <Step>
+    Search for and open **"Manage MCP Servers"**.
+  </Step>
+  <Step>
+    Press `⌘N` to add a new server.
+  </Step>
+  <Step>
+    Fill in the server details:
+    - **Name:** `updatenight`
+    - **Command:** `/usr/local/bin/updatenight-mcp`
+  </Step>
+  <Step>
+    Save. The server will appear in the list.
+  </Step>
+</Steps>
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` in your terminal to find it.
+</Callout>
+
+## Method 2 — Edit Config Directly
+
+You can also edit the Raycast MCP config file directly:
+
+```
+~/Library/Application Support/com.raycast.macos/extensions/EvanZhouDev.mcp/mcp.json
+```
+
+Add the `updatenight` server to the `mcpServers` object:
+
+```json
+{
+  "mcpServers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary.
+</Callout>
+
+After saving, reload the Raycast MCP extension or restart Raycast.
+
+## First Run
+
+On first use, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate with your Update Night account.
+
+## Verify
+
+Open Raycast AI and ask:
+
+> "What MCP servers are listed in Update Night?"

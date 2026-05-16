@@ -1,24 +1,11 @@
 {
   "name": "mcp",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "type": "module",
   "scripts": {
-    "dev": "bun --env-file=../server/.env run --watch src/index.ts",
-    "start": "bun --env-file=../server/.env run src/index.ts",
-    "build": "bun build src/index.ts --outfile dist/index.mjs",
-    "check-types": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.13.0",
-    "@updatenight/db": "workspace:*",
-    "@updatenight/env": "workspace:*",
-    "@updatenight/types": "workspace:*",
-    "dotenv": "catalog:",
-    "zod": "catalog:"
-  },
-  "devDependencies": {
-    "@types/bun": "catalog:",
-    "typescript": "^6"
+    "build:ui": "cd ui && bun install --frozen-lockfile && bun run build",
+    "build": "bun run build:ui && cargo build --release",
+    "dev": "cargo run",
+    "start": "cargo run --release"
   }
 }

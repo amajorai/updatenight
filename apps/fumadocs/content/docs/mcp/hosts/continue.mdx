@@ -1,0 +1,70 @@
+---
+title: Continue.dev
+description: Add the Update Night MCP server to the Continue.dev VS Code and JetBrains extension.
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing.
+</Callout>
+
+## Method 1 — YAML Config
+
+Edit Continue's main config file to add the server.
+
+**Config file location:**
+
+<Tabs items={["macOS / Linux", "Windows"]}>
+  <Tab value="macOS / Linux">
+    ```
+    ~/.continue/config.yaml
+    ```
+  </Tab>
+  <Tab value="Windows">
+    ```
+    %USERPROFILE%\.continue\config.yaml
+    ```
+  </Tab>
+</Tabs>
+
+Add the `mcpServers` section:
+
+```yaml
+mcpServers:
+  - name: Update Night
+    command: /usr/local/bin/updatenight-mcp
+    type: stdio
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (macOS/Linux) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+## Method 2 — Per-Server JSON File
+
+Alternatively, drop a JSON file at `.continue/mcpServers/updatenight.json` in your project root. This is useful for committing the config to your repository.
+
+```json
+{
+  "mcpServers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary.
+</Callout>
+
+## Apply the Config
+
+Reload the Continue extension after saving (`Ctrl+Shift+P` → "Developer: Reload Window" in VS Code, or restart your JetBrains IDE).
+
+On first run, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate.
+
+## Verify
+
+Test the integration in the Continue chat panel:
+
+> "What are the latest AI dev tools for embeddings?"

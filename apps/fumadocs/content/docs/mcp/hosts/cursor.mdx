@@ -1,0 +1,64 @@
+---
+title: Cursor
+description: Add the Update Night MCP server to Cursor for project-level or global use.
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing.
+</Callout>
+
+## Config File Location
+
+Cursor supports both project-level and global MCP configs:
+
+| Scope | File |
+|-------|------|
+| Project (committed to repo) | `.cursor/mcp.json` |
+| Global (all projects) | `~/.cursor/mcp.json` |
+
+Use the project-level file to share the config with your team. Use the global file for personal tools you want in every project.
+
+## Configuration
+
+Add the `updatenight` server to the `mcpServers` object. Create the file if it doesn't exist.
+
+```json
+{
+  "mcpServers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (macOS/Linux) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+If you already have other servers configured, add `updatenight` alongside them:
+
+```json
+{
+  "mcpServers": {
+    "existing-server": {
+      "command": "/path/to/existing-server"
+    },
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp"
+    }
+  }
+}
+```
+
+## Apply the Config
+
+**Quit and reopen Cursor** after saving the config file. Cursor does not hot-reload MCP configurations.
+
+After relaunch, the Update Night tools will be available in the Cursor AI chat. On first run, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate.
+
+## Verify
+
+Test the integration by asking Cursor's AI:
+
+> "Search the Update Night catalog for RAG tools"

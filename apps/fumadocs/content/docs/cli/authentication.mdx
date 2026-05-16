@@ -1,0 +1,102 @@
+---
+title: Authentication
+description: Sign in to Update Night from the CLI using the device authorization flow to unlock semantic search.
+---
+
+Authentication is optional but unlocks **semantic search** — the ability to find tools by meaning rather than just text matching. Unauthenticated users can still browse and use text-based search.
+
+## Logging In
+
+`un` uses the OAuth 2.0 Device Authorization Grant flow. You authenticate in a browser and the CLI receives a token automatically — no passwords are typed into the terminal.
+
+<Steps>
+  <Step>
+    Run the login command:
+
+    ```sh
+    un login
+    ```
+  </Step>
+  <Step>
+    The CLI prints a short code and opens your browser automatically:
+
+    ```
+      Your code:    ABCD-1234
+      Authorize at: https://updatenight.com/device
+
+    Opening browser...
+    ```
+
+    If the browser does not open, navigate to [https://updatenight.com/device](https://updatenight.com/device) manually.
+  </Step>
+  <Step>
+    Enter the displayed code on the web page when prompted.
+  </Step>
+  <Step>
+    Sign in or sign up on the web page, then approve the device.
+  </Step>
+  <Step>
+    The CLI detects approval automatically and confirms:
+
+    ```
+    Authorized! Run `un` to open the catalog.
+    ```
+  </Step>
+</Steps>
+
+<Callout type="info">
+  The device code expires after a few minutes. If it times out, run `un login` again to get a fresh code.
+</Callout>
+
+## Where the Token is Stored
+
+The CLI stores the Bearer token in a JSON config file on disk.
+
+<Tabs items={["Linux / macOS", "Windows"]}>
+  <Tab value="Linux / macOS">
+    ```
+    ~/.config/updatenight/config.json
+    ```
+  </Tab>
+  <Tab value="Windows">
+    ```
+    %APPDATA%\updatenight\config.json
+    ```
+  </Tab>
+</Tabs>
+
+The file has a simple structure:
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+<Callout type="warn">
+  Treat this file like a password. Anyone with read access to it can make authenticated requests on your behalf. The directory is created with your user's default permissions.
+</Callout>
+
+## Logging Out
+
+Remove stored credentials with:
+
+```sh
+un logout
+```
+
+This sets the `token` field to `null` in the config file and prints `Logged out.` The file itself is kept so other settings (if added in the future) are preserved.
+
+## What Authentication Unlocks
+
+| Feature | Unauthenticated | Authenticated |
+|---------|----------------|---------------|
+| TUI browser | Yes | Yes |
+| News tab | Yes | Yes |
+| Browse tab | Yes | Yes |
+| Text search | Yes | Yes |
+| Semantic search | No | Yes |
+
+Semantic search understands the meaning of your query. For example, searching "tool for streaming LLM output to the terminal" will surface relevant results even if those exact words do not appear in an entry's name or description.
+
+When authenticated, the Search tab title in the TUI shows `(semantic)`. When not logged in, it shows `(text · run 'un login' for semantic)`.

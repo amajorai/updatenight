@@ -1,0 +1,59 @@
+---
+title: OpenAI Codex CLI
+description: Add the Update Night MCP server to the OpenAI Codex CLI using TOML configuration.
+---
+
+<Callout type="info">
+Make sure you have [installed the binary](/docs/mcp/installation) and noted its full path before continuing.
+</Callout>
+
+<Callout type="warn">
+OpenAI Codex uses **TOML** for its config file, not JSON. The syntax is different from most other MCP hosts.
+</Callout>
+
+## Config File Location
+
+| Scope | File |
+|-------|------|
+| Global (all projects) | `~/.codex/config.toml` |
+| Project (committed to repo) | `.codex/config.toml` |
+
+Use the project-level file to share the config with your team. Use the global file for personal tools you want available everywhere.
+
+## Configuration
+
+Add the `updatenight` server to your TOML config. Create the file if it doesn't exist.
+
+```toml
+[mcp_servers.updatenight]
+command = "/usr/local/bin/updatenight-mcp"
+args = []
+```
+
+<Callout type="warn">
+Replace `/usr/local/bin/updatenight-mcp` with the actual path to your binary. Run `which updatenight-mcp` (macOS/Linux) or `where updatenight-mcp` (Windows) to find it.
+</Callout>
+
+If you already have other servers configured, add `updatenight` as an additional section:
+
+```toml
+[mcp_servers.existing-server]
+command = "/path/to/existing-server"
+args = []
+
+[mcp_servers.updatenight]
+command = "/usr/local/bin/updatenight-mcp"
+args = []
+```
+
+## Apply the Config
+
+Restart the Codex CLI after saving the config file.
+
+On first run, the [device authorization flow](/docs/mcp/authentication) will open your browser to authenticate.
+
+## Verify
+
+Test the integration:
+
+> "Search the Update Night catalog for code generation tools"

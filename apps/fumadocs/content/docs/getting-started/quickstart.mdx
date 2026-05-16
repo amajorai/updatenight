@@ -1,0 +1,222 @@
+---
+title: Quickstart
+description: Get up and running with Update Night in under 5 minutes — web app, CLI, or MCP server.
+---
+
+Pick your preferred access method. All three share the same account and quota.
+
+<Tabs items={["Web App", "CLI", "MCP Server"]}>
+  <Tab value="Web App">
+
+## Web App
+
+The fastest way to start. No installation required.
+
+<Steps>
+  <Step>
+    **Go to [updatenight.com](https://updatenight.com)**
+
+    The catalog is publicly browsable without an account. You can scroll entries and read details freely.
+  </Step>
+  <Step>
+    **Sign up for a free account**
+
+    Click **Sign Up** in the top-right corner. You can register with email + password, or continue with GitHub or Google.
+
+    Free accounts get 3 searches per 24 hours and can save up to 5 entries.
+  </Step>
+  <Step>
+    **Search the catalog**
+
+    Use the search bar to find tools by name, description, or use-case. Free tier uses text/keyword search. Upgrade to Pro or higher for semantic vector search.
+  </Step>
+  <Step>
+    **Save entries to your library**
+
+    Click the bookmark icon on any entry to save it. Saved entries appear in your Library tab. Free tier: up to 5 saves. Paid tiers: unlimited.
+  </Step>
+</Steps>
+
+  </Tab>
+  <Tab value="CLI">
+
+## CLI (`un`)
+
+A Rust terminal UI. Browse the catalog, search, and read news without leaving your terminal.
+
+<Steps>
+  <Step>
+    **Install the binary**
+
+    The fastest method is `cargo-binstall` (no compilation required):
+
+    ```sh
+    cargo binstall un
+    ```
+
+    If you don't have `cargo-binstall`:
+
+    ```sh
+    cargo install cargo-binstall
+    cargo binstall un
+    ```
+
+    Alternatively, download a pre-built binary from [GitHub Releases](https://github.com/amajorai/updatenight/releases?q=cli-v):
+
+    | Platform | File |
+    |----------|------|
+    | macOS Apple Silicon | `un-aarch64-apple-darwin.tar.gz` |
+    | macOS Intel | `un-x86_64-apple-darwin.tar.gz` |
+    | Linux x86_64 | `un-x86_64-unknown-linux-gnu.tar.gz` |
+    | Linux ARM64 | `un-aarch64-unknown-linux-gnu.tar.gz` |
+    | Windows x86_64 | `un-x86_64-pc-windows-msvc.zip` |
+  </Step>
+  <Step>
+    **Authenticate**
+
+    ```sh
+    un login
+    ```
+
+    This starts a [Device Authorization Flow](/docs/getting-started/authentication#device-authorization-flow). The CLI prints a URL and user code, and opens your browser. Log in or create an account on the web page, then approve the device. The token is saved locally and you won't need to log in again.
+
+    <Callout>
+      You can use the CLI without logging in for basic text search. Login is required for semantic search and to sync with your library.
+    </Callout>
+  </Step>
+  <Step>
+    **Open the TUI**
+
+    ```sh
+    un
+    ```
+
+    The TUI has three tabs:
+
+    - **Search** — type to search the catalog. Results update as you type.
+    - **News** — recent AI dev news from the last 7 days.
+    - **Browse** — browse by kind (Tools, Skills, MCPs) and category.
+
+    **Key bindings:**
+
+    | Key | Action |
+    |-----|--------|
+    | `Tab` / `Shift+Tab` | Switch tabs |
+    | `1` / `2` / `3` | Jump to Search / News / Browse |
+    | `↓` / `j` | Move down |
+    | `↑` / `k` | Move up |
+    | `Enter` | Open detail popup |
+    | `o` | Open entry URL in browser |
+    | `Esc` | Close popup |
+    | `←` / `→` or `h` / `l` | Change kind (Browse tab) |
+    | `[` / `]` | Change category (Browse tab) |
+    | `q` / `Ctrl+C` | Quit |
+  </Step>
+</Steps>
+
+  </Tab>
+  <Tab value="MCP Server">
+
+## MCP Server
+
+Gives your AI assistant (Claude, Cursor, Windsurf, etc.) four tools to search and explore the Update Night catalog.
+
+<Steps>
+  <Step>
+    **Install the binary**
+
+    ```sh
+    cargo binstall updatenight-mcp
+    ```
+
+    Or download from [GitHub Releases](https://github.com/amajorai/updatenight/releases?q=mcp-v). See the [MCP docs](/docs/mcp) for platform-specific binary download instructions.
+  </Step>
+  <Step>
+    **Add to your AI host**
+
+    <Tabs items={["Claude Desktop", "Claude Code", "Cursor", "VS Code"]}>
+      <Tab value="Claude Desktop">
+        Edit the config file:
+        - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+        - **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+        - **Linux:** `~/.config/claude-desktop/claude_desktop_config.json`
+
+        ```json
+        {
+          "mcpServers": {
+            "updatenight": {
+              "command": "/usr/local/bin/updatenight-mcp"
+            }
+          }
+        }
+        ```
+
+        Quit and relaunch Claude Desktop.
+      </Tab>
+      <Tab value="Claude Code">
+        ```bash
+        claude mcp add updatenight /usr/local/bin/updatenight-mcp
+        ```
+
+        To add at project scope (committed to `.mcp.json`):
+
+        ```bash
+        claude mcp add --scope project updatenight /usr/local/bin/updatenight-mcp
+        ```
+      </Tab>
+      <Tab value="Cursor">
+        Edit `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project):
+
+        ```json
+        {
+          "mcpServers": {
+            "updatenight": {
+              "command": "/usr/local/bin/updatenight-mcp"
+            }
+          }
+        }
+        ```
+
+        Quit and reopen Cursor.
+      </Tab>
+      <Tab value="VS Code">
+        Edit `.vscode/mcp.json` in your project root:
+
+        ```json
+        {
+          "servers": {
+            "updatenight": {
+              "type": "stdio",
+              "command": "/usr/local/bin/updatenight-mcp"
+            }
+          }
+        }
+        ```
+
+        Note: VS Code uses `servers` (not `mcpServers`) and requires `"type": "stdio"`. MCP tools are only available in Agent mode in Copilot Chat.
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step>
+    **Authenticate on first run**
+
+    The first time your AI host invokes an Update Night tool, the MCP server starts a [Device Authorization Flow](/docs/getting-started/authentication#device-authorization-flow). It prints a URL and user code to stderr (visible in your host's MCP logs) and opens your browser. Approve the device on the web, and the token is saved to `~/.config/updatenight/mcp-config.json` (or `%APPDATA%\updatenight\mcp-config.json` on Windows).
+
+    Subsequent runs start immediately with the saved token.
+  </Step>
+  <Step>
+    **Use the tools in your AI assistant**
+
+    Once installed, your assistant has four new tools:
+
+    - **`search`** — search the catalog by query string, optionally filtering by kind (`tool`, `skill`, `mcp`)
+    - **`get_entry`** — fetch full details for a specific entry by kind + slug
+    - **`list_by_category`** — list entries by kind and category (e.g. `agent-framework`, `rag`, `vector-db`)
+    - **`list_news`** — fetch recent news items (accepts a `days` parameter, default 7)
+
+    Try asking: *"Search Update Night for RAG frameworks"* or *"What are the newest MCP servers in the catalog?"*
+  </Step>
+</Steps>
+
+  </Tab>
+</Tabs>

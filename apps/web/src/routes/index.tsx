@@ -11,41 +11,10 @@ import { Input } from "@updatenight/ui/components/input";
 
 const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 	try {
-		const { connectMongo, Entry, News } = await import("@updatenight/db");
+		const { connectMongo, Entry, View, News } = await import("@updatenight/db");
 		await connectMongo();
 
 		const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-
-		const [rawTools, rawSkills, rawMcp, rawNews, rawNew, rawFeatured] =
-			await Promise.all([
-				Entry.find({ kind: "tool", status: "published" })
-					.sort({ publishedAt: -1 })
-					.limit(16)
-					.lean(),
-				Entry.find({ kind: "skill", status: "published" })
-					.sort({ publishedAt: -1 })
-					.limit(16)
-					.lean(),
-				Entry.find({ kind: "mcp", status: "published" })
-					.sort({ publishedAt: -1 })
-					.limit(16)
-					.lean(),
-				News.find({ status: "published" })
-					.sort({ postedAt: -1 })
-					.limit(6)
-					.lean(),
-				Entry.find({
-					status: "published",
-					publishedAt: { $gte: sevenDaysAgo },
-				})
-					.sort({ publishedAt: -1 })
-					.limit(16)
-					.lean(),
-				Entry.find({ status: "published", featured: true })
-					.sort({ publishedAt: -1 })
-					.limit(8)
-					.lean(),
-			]);
 
 		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 		const mapEntry = (e: any): DiscoveryEntry => ({
@@ -61,6 +30,96 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 			featured: e.featured,
 		});
 
+		// Top categories across all types
+		const catAgg = await Entry.aggregate([
+			{ $match: { status: "published" } },
+			{ $unwind: "$categories" },
+			{ $group: { _id: "$categories", count: { $sum: 1 } } },
+			{ $sort: { count: -1 } },
+			{ $limit: 6 },
+		]);
+
+		const [
+			rawTools,
+			rawSkills,
+			rawMcp,
+			rawNews,
+			rawNew,
+			rawFeatured,
+			trendingAgg,
+			...rawCatItems
+		] = await Promise.all([
+			Entry.find({ kind: "tool", status: "published" })
+				.sort({ publishedAt: -1 })
+				.limit(16)
+				.lean(),
+			Entry.find({ kind: "skill", status: "published" })
+				.sort({ publishedAt: -1 })
+				.limit(16)
+				.lean(),
+			Entry.find({ kind: "mcp", status: "published" })
+				.sort({ publishedAt: -1 })
+				.limit(16)
+				.lean(),
+			News.find({ status: "published" })
+				.sort({ postedAt: -1 })
+				.limit(6)
+				.lean(),
+			Entry.find({
+				status: "published",
+				publishedAt: { $gte: sevenDaysAgo },
+			})
+				.sort({ publishedAt: -1 })
+				.limit(16)
+				.lean(),
+			Entry.find({ status: "published", featured: true })
+				.sort({ publishedAt: -1 })
+				.limit(8)
+				.lean(),
+			// Trending: top viewed this week
+			View.aggregate([
+				{ $match: { createdAt: { $gte: sevenDaysAgo } } },
+				{ $group: { _id: "$entryId", count: { $sum: 1 } } },
+				{ $sort: { count: -1 } },
+				{ $limit: 16 },
+			]),
+			// Per-category entry fetches
+			...catAgg.map((cat: { _id: string }) =>
+				Entry.find({ status: "published", categories: cat._id })
+					.sort({ publishedAt: -1 })
+					.limit(16)
+					.lean(),
+			),
+		]);
+
+		// Resolve trending entries
+		let trending: DiscoveryEntry[] = [];
+		if (trendingAgg.length > 0) {
+			const trendingIds = trendingAgg.map((t: { _id: unknown }) => t._id);
+			const rawTrending = await Entry.find({
+				_id: { $in: trendingIds },
+				status: "published",
+			}).lean();
+			const idMap = new Map(
+				// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+				(rawTrending as any[]).map((e) => [e._id.toString(), e]),
+			);
+			trending = trendingIds
+				// biome-ignore lint/suspicious/noExplicitAny: objectId
+				.map((id: any) => idMap.get(id.toString()))
+				.filter(Boolean)
+				// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+				.map((e: any) => mapEntry(e));
+		} else {
+			// Fallback: sort by viewCount desc
+			const rawTrending = await Entry.find({ status: "published" })
+				.sort({ viewCount: -1 })
+				.limit(16)
+				.lean();
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			trending = (rawTrending as any[]).map(mapEntry);
+		}
+
 		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 		const mapNews = (n: any) => ({
 			_id: n._id.toString(),
@@ -70,6 +129,14 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 			sourceName: n.sourceName,
 			postedAt: n.postedAt.toISOString(),
 		});
+
+		const categories = catAgg.map(
+			(cat: { _id: string }, i: number) => ({
+				name: cat._id,
+				// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+				items: (rawCatItems[i] as any[]).map(mapEntry),
+			}),
+		);
 
 		return {
 			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
@@ -84,6 +151,8 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 			newThisWeek: (rawNew as any[]).map(mapEntry),
 			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 			featured: (rawFeatured as any[]).map(mapEntry),
+			trending,
+			categories,
 		};
 	} catch {
 		return {
@@ -93,6 +162,8 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 			news: [],
 			newThisWeek: [],
 			featured: [],
+			trending: [],
+			categories: [],
 		};
 	}
 });
@@ -101,11 +172,11 @@ export const Route = createFileRoute("/")({
 	loader: () => fetchHomeData(),
 	head: () => ({
 		meta: [
-			{ title: "Update Night — AI dev tool catalog" },
+			{ title: "Update Night — AI dev tool directory" },
 			{
 				name: "description",
 				content:
-					"The calmest way to find, remember, and rediscover AI dev tools. A searchable catalog of tools, agent frameworks, SDKs, skills, and MCP servers.",
+					"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
 			},
 		],
 	}),
@@ -148,13 +219,13 @@ function HeroCarousel({ items }: { items: DiscoveryEntry[] }) {
 			<div className="mb-10 flex aspect-[3/1] items-end overflow-hidden rounded-xl bg-gradient-to-br from-[#F5C518]/10 to-foreground/5 p-6">
 				<div>
 					<div className="mb-1 inline-block rounded bg-[#F5C518]/10 px-2 py-0.5 text-[#F5C518] text-xs">
-						The AI dev tool catalog
+						The AI development directory
 					</div>
 					<h1 className="mt-2 font-semibold text-3xl tracking-tight text-foreground">
-						Find it. Remember it. Build with it.
+						Find it. Save it. Build with it.
 					</h1>
 					<p className="mt-1 text-sm text-foreground/50">
-						AI tools, agent frameworks, SDKs, skills, and MCP servers.
+						Tools, agent skills, and MCP servers — all in one place.
 					</p>
 				</div>
 			</div>
@@ -272,7 +343,7 @@ function NewsSection({ news }: { news: NewsItem[] }) {
 }
 
 function HomePage() {
-	const { tools, skills, mcp, news, newThisWeek, featured } =
+	const { tools, skills, mcp, news, newThisWeek, featured, trending, categories } =
 		Route.useLoaderData();
 
 	const allEntries = [...tools, ...skills, ...mcp];
@@ -285,6 +356,16 @@ function HomePage() {
 		<div className="container mx-auto max-w-6xl px-4 py-8">
 			<HeroCarousel items={heroItems} />
 
+			{/* Trending This Week */}
+			{trending.length > 0 && (
+				<DiscoveryRow
+					badge="Trending"
+					badgeVariant="brand"
+					items={trending}
+					title="Trending This Week"
+				/>
+			)}
+
 			{/* New This Week — cross-type highlight */}
 			{newThisWeek.length > 0 && (
 				<DiscoveryRow
@@ -295,9 +376,31 @@ function HomePage() {
 				/>
 			)}
 
+			{/* Editor's Picks */}
+			{featured.length > 0 && (
+				<DiscoveryRow
+					badge="Picks"
+					badgeVariant="brand"
+					items={featured}
+					title="Editor's Picks"
+				/>
+			)}
+
+			{/* Category rows — cross-type */}
+			{categories.map((cat) => (
+				cat.items.length > 0 && (
+					<DiscoveryRow
+						badgeVariant="category"
+						items={cat.items}
+						key={cat.name}
+						title={cat.name}
+					/>
+				)
+			))}
+
 			<NewsSection news={news} />
 
-			{/* Per-type discovery rows */}
+			{/* Per-type rows */}
 			<DiscoveryRow
 				badge="Tools"
 				href="/tools"
@@ -323,7 +426,7 @@ function HomePage() {
 					Weekly digest, no noise
 				</h2>
 				<p className="mb-6 text-sm text-foreground/50">
-					What matters in AI dev tools, every week. Plain English.
+					What matters in AI development, every week. Plain English.
 				</p>
 				<form
 					className="mx-auto flex max-w-sm flex-col items-center gap-2 sm:flex-row"

@@ -1,0 +1,58 @@
+---
+title: API Reference
+description: REST API for the Update Night catalog of AI developer tools, MCP servers, agent frameworks, and curated news. Built with Hono.
+---
+
+The Update Night API is a REST API that powers the catalog, CLI, MCP server, and skill. You can use it directly to build integrations, dashboards, or custom tooling on top of the Update Night dataset.
+
+## Base URL
+
+```
+https://server.updatenight.com
+```
+
+All routes are prefixed with `/api`.
+
+## Overview
+
+- **Protocol**: HTTPS only
+- **Format**: JSON request and response bodies
+- **Authentication**: Bearer token (programmatic) or session cookie (web)
+- **Framework**: [Hono](https://hono.dev)
+
+<Callout type="info">
+  Several endpoints work without authentication (entries list, news). Semantic search and library management require a valid token.
+</Callout>
+
+## Endpoints
+
+<Cards>
+  <Card title="Authentication" description="Bearer token via device auth flow, session cookies, and unauthenticated access" href="/docs/api/authentication" />
+  <Card title="Entries" description="List and retrieve catalog entries — tools, skills, and MCP servers" href="/docs/api/entries" />
+  <Card title="Search" description="Semantic vector similarity search across the catalog" href="/docs/api/search" />
+  <Card title="News" description="Recent curated AI developer news with topics and summaries" href="/docs/api/news" />
+  <Card title="Library" description="Save and manage entries in your personal library" href="/docs/api/library" />
+  <Card title="Webhooks" description="Billing event webhooks powered by Polar" href="/docs/api/webhooks" />
+</Cards>
+
+## Error Format
+
+All error responses follow this shape:
+
+```json
+{
+  "error": "error_code",
+  "message": "Human-readable description"
+}
+```
+
+Common HTTP status codes:
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Bad request — missing or invalid parameters |
+| `401` | Unauthorized — missing or invalid credentials |
+| `403` | Forbidden — authenticated but not permitted |
+| `404` | Not found |
+| `429` | Rate limit or quota exceeded |
+| `500` | Internal server error |

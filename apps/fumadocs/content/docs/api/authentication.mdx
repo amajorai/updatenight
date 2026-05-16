@@ -1,0 +1,150 @@
+---
+title: Authentication
+description: How to authenticate with the Update Night API — session cookies for web users, Bearer tokens via device authorization flow for CLI and programmatic access.
+---
+
+The Update Night API supports two authentication methods depending on the use case.
+
+## Session Authentication (Web)
+
+Web clients authenticate via cookie-based sessions managed by [Better-Auth](https://better-auth.com). Users sign in with:
+
+- **GitHub OAuth**
+- **Google OAuth**
+- **Email and password**
+
+The session cookie is set automatically after sign-in at [updatenight.com](https://updatenight.com) and is sent with every subsequent request from the browser.
+
+---
+
+## Bearer Token Authentication (CLI / Programmatic)
+
+CLI tools and programmatic integrations use the **Device Authorization Flow** ([RFC 8628](https://datatracker.ietf.org/doc/html/rfc8628)). This flow lets a device obtain an access token without the user entering credentials in the terminal.
+
+<Steps>
+  <Step>
+    **Request a device code**
+
+    ```bash
+    curl -X POST https://server.updatenight.com/api/auth/device/code \
+      -H "Content-Type: application/json" \
+      -d '{"client_id": "updatenight-cli"}'
+    ```
+
+    Response:
+
+    ```json
+    {
+      "device_code": "GmRhmhcxhwAzkoEqiMEg_DnyEIvmamNpM...",
+      "user_code": "ABCD-1234",
+      "verification_uri": "https://updatenight.com/device",
+      "expires_in": 300,
+      "interval": 5
+    }
+    ```
+  </Step>
+  <Step>
+    **Display the user code to the user**
+
+    Show the `user_code` and ask the user to visit `verification_uri` and enter the code. The `un` CLI does this automatically and opens the browser.
+  </Step>
+  <Step>
+    **Poll for the access token**
+
+    Poll every `interval` seconds using the `device_code`:
+
+    ```bash
+    curl -X POST https://server.updatenight.com/api/auth/device/token \
+      -H "Content-Type: application/json" \
+      -d '{
+        "device_code": "GmRhmhcxhwAzkoEqiMEg_DnyEIvmamNpM...",
+        "grant_type": "urn:ietf:params:oauth:grant-type:device_code"
+      }'
+    ```
+
+    While waiting for approval, the response is:
+
+    ```json
+    { "error": "authorization_pending" }
+    ```
+
+    After the user approves at [updatenight.com/device](https://updatenight.com/device):
+
+    ```json
+    {
+      "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "token_type": "Bearer",
+      "expires_in": 2592000
+    }
+    ```
+  </Step>
+  <Step>
+    **Use the token**
+
+    Include the token in all subsequent API requests:
+
+    ```bash
+    curl https://server.updatenight.com/api/entries \
+      -H "Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+    ```
+  </Step>
+</Steps>
+
+<Callout type="warning">
+  Device codes expire after 5 minutes (`expires_in: 300`). If the user does not approve in time, restart the flow.
+</Callout>
+
+---
+
+## Unauthenticated Access
+
+Some endpoints are available without authentication:
+
+| Endpoint | Unauthenticated |
+|----------|----------------|
+| `GET /api/entries` | Yes — text search only |
+| `GET /api/entries/:kind/:slug` | Yes |
+| `GET /api/news` | Yes |
+| `POST /api/search` | No — requires Bearer token |
+| `GET /api/library` | No |
+| `POST /api/library` | No |
+
+<Callout type="info">
+  Semantic search is only available to authenticated users. Unauthenticated requests to `/api/search` return `401 Unauthorized`.
+</Callout>
+
+---
+
+## Quick Reference
+
+<Tabs items={["curl", "JavaScript", "Python"]}>
+  <Tab value="curl">
+    ```bash
+    # Authenticated request
+    curl https://server.updatenight.com/api/entries \
+      -H "Authorization: Bearer <your_token>"
+    ```
+  </Tab>
+  <Tab value="JavaScript">
+    ```ts
+    const res = await fetch("https://server.updatenight.com/api/entries", {
+      headers: {
+        Authorization: `Bearer ${process.env.UPDATENIGHT_API_KEY}`,
+      },
+    });
+    const data = await res.json();
+    ```
+  </Tab>
+  <Tab value="Python">
+    ```python
+    import os
+    import httpx
+
+    token = os.environ["UPDATENIGHT_API_KEY"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    res = httpx.get("https://server.updatenight.com/api/entries", headers=headers)
+    data = res.json()
+    ```
+  </Tab>
+</Tabs>

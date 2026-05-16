@@ -1,0 +1,48 @@
+---
+title: Update Night CLI
+description: A Rust-based terminal UI for browsing the Update Night catalog of AI dev tools, agent frameworks, MCP servers, skills, and AI news — right from your terminal.
+---
+
+`un` is a fast, keyboard-driven terminal UI (TUI) built in Rust. It lets you search and browse the Update Night catalog without leaving your terminal — no browser required.
+
+```sh
+un
+```
+
+## Features
+
+- **3 tabs** — Search, News, and Browse, each purpose-built for discovery
+- **Semantic search** when authenticated — finds conceptually related tools, not just keyword matches
+- **AI dev news** — last 7 days of curated AI developer news with topics and summaries
+- **Browse by kind and category** — filter Tools, Skills, and MCP Servers across 20+ categories
+- **Detail popups** — view descriptions, install snippets, pricing, and URLs inline
+- **Open in browser** — press `o` to open any entry's URL directly from the TUI
+- **Device auth** — sign in via browser without entering passwords in the terminal
+- **Offline-friendly** — text search works without authentication
+
+## Quick Install
+
+The fastest way to install `un` is with [cargo-binstall](https://github.com/cargo-bins/cargo-binstall):
+
+```sh
+cargo binstall un
+```
+
+Then launch the TUI:
+
+```sh
+un
+```
+
+<Callout type="info">
+  Run `un login` after installing to unlock semantic search. Unauthenticated users get text-only search.
+</Callout>
+
+## Navigate the Docs
+
+<Cards>
+  <Card title="Installation" description="Install via cargo-binstall, prebuilt binary, or build from source" href="/docs/cli/installation" />
+  <Card title="Authentication" description="Sign in with device authorization flow to enable semantic search" href="/docs/cli/authentication" />
+  <Card title="Usage" description="Commands, TUI tabs, and full keybinding reference" href="/docs/cli/usage" />
+  <Card title="Configuration" description="Environment variables and config file reference" href="/docs/cli/configuration" />
+</Cards>
