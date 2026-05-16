@@ -1,50 +1,37 @@
 diff --git a/dist/esm/schema.js b/dist/esm/schema.js
-index b90ad504c0311c51089372a98a09144334789439..76ec1bc62c2b674699a0d0ecfb2008f448776473 100644
+index b90ad50..0f8a19b 100644
 --- a/dist/esm/schema.js
 +++ b/dist/esm/schema.js
-@@ -24,11 +24,7 @@ var importProtectionOptionsSchema = z.object({
- 		"warn",
- 		"off"
- 	]).optional(),
--	onViolation: z.function().args(z.any()).returns(z.union([
--		z.boolean(),
--		z.void(),
--		z.promise(z.union([z.boolean(), z.void()]))
--	])).optional(),
-+	onViolation: z.any().optional(),
- 	include: z.array(patternSchema).optional(),
- 	exclude: z.array(patternSchema).optional(),
- 	client: importProtectionEnvRulesSchema.optional(),
-@@ -98,10 +94,7 @@ var pagePrerenderOptionsSchema = z.object({
- 	crawlLinks: z.boolean().optional(),
- 	retryCount: z.number().optional(),
- 	retryDelay: z.number().optional(),
--	onSuccess: z.function().args(z.object({
--		page: pageBaseSchema,
--		html: z.string()
--	})).returns(z.any()).optional(),
-+	onSuccess: z.any().optional(),
- 	headers: z.record(z.string(), z.string()).optional()
- });
- var spaSchema = z.object({
-@@ -136,10 +129,7 @@ var tanstackStartOptionsObjectSchema = z.object({
- 	}).optional().default({}),
- 	serverFns: z.object({
- 		base: z.string().optional().default("/_serverFn"),
--		generateFunctionId: z.function().args(z.object({
--			filename: z.string(),
--			functionName: z.string()
--		})).returns(z.string().optional()).optional()
-+		generateFunctionId: z.any().optional()
- 	}).optional().default({}),
- 	pages: z.array(pageSchema).optional().default([]),
- 	sitemap: z.object({
-@@ -150,7 +140,7 @@ var tanstackStartOptionsObjectSchema = z.object({
- 	prerender: z.object({
- 		enabled: z.boolean().optional(),
- 		concurrency: z.number().optional(),
--		filter: z.function().args(pageSchema).returns(z.any()).optional(),
-+		filter: z.any().optional(),
- 		failOnError: z.boolean().optional(),
- 		autoStaticPathsDiscovery: z.boolean().optional(),
- 		maxRedirects: z.number().min(0).optional()
+@@ -2,10 +2,6 @@ import path from "node:path";
+ import { z } from "zod";
+ import { configSchema, getConfig } from "@tanstack/router-plugin";
+ //#region src/schema.ts
+-var tsrConfig = configSchema.omit({
+-	autoCodeSplitting: true,
+-	target: true
+-}).partial();
+ var patternSchema = z.union([z.string(), z.instanceof(RegExp)]);
+ var importProtectionBehaviorSchema = z.enum(["error", "mock"]);
+ var importProtectionEnvRulesSchema = z.object({
+@@ -122,7 +118,7 @@ var tanstackStartOptionsObjectSchema = z.object({
+ 	router: z.object({
+ 		entry: z.string().optional(),
+ 		basepath: z.string().optional()
+-	}).and(tsrConfig.optional().default({})).optional().default({}),
++	}).passthrough().optional().default({}),
+ 	client: z.object({
+ 		entry: z.string().optional(),
+ 		base: z.string().optional().default("/_build")
+diff --git a/package.json b/package.json
+index 5dfe9bb..1f00812 100644
+--- a/package.json
++++ b/package.json
+@@ -85,7 +85,7 @@
+     "ufo": "^1.5.4",
+     "vitefu": "^1.1.1",
+     "xmlbuilder2": "^4.0.3",
+-    "zod": "^3.24.2",
++    "zod": "3.24.4",
+     "@tanstack/router-core": "1.169.2",
+     "@tanstack/router-generator": "1.166.42",
+     "@tanstack/router-plugin": "1.167.35",
