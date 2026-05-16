@@ -26,6 +26,8 @@ COPY --from=builder /app/packages/types/package.json ./packages/types/
 COPY --from=builder /app/packages/ui/package.json ./packages/ui/
 RUN bun install --production --ignore-scripts
 COPY --from=builder /app/apps/server/dist ./dist
+RUN chown -R bun:bun /app
+USER bun
 EXPOSE 3000
 ENV NODE_ENV=production
 CMD ["bun", "run", "dist/index.mjs"]

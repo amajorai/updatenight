@@ -51,6 +51,10 @@ tmp
 temp
 .gstack/
 
+# Deployment docs with secrets — keep local only
+DEPLOYMENT.md
+SETUP.md
+
 # Rust CLI build artifacts
 apps/cli/target/
 
