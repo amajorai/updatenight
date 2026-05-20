@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@updatenight/ui/components/button";
+import { AlignCenter, ChevronLeft, ChevronRight, Columns2, GalleryHorizontal, LayoutGrid, List } from "lucide-react";
 import type { EntryKind, PricingTier } from "@updatenight/types";
 import { Badge } from "@updatenight/ui/components/badge";
 import { SavePopover } from "@/components/save-popover";
@@ -30,6 +31,8 @@ export type DiscoveryData = {
 	newItems: DiscoveryEntry[];
 	featuredItems: DiscoveryEntry[];
 	categories: DiscoveryCategory[];
+	filteredCategory?: string;
+	filteredItems?: DiscoveryEntry[];
 };
 
 function EntryBadges({ entry }: { entry: DiscoveryEntry }) {
@@ -101,7 +104,7 @@ export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: n
 						<EntryBadges entry={entry} />
 					</Link>
 					<div className="absolute right-2 bottom-2">
-						<SavePopover entryId={entry._id} />
+						<SavePopover entryId={entry._id} ogImage={entry.ogImage} />
 					</div>
 				</div>
 			</div>
@@ -165,7 +168,7 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 						<EntryBadges entry={entry} />
 					</Link>
 					<div className="absolute right-2 bottom-2">
-						<SavePopover entryId={entry._id} />
+						<SavePopover entryId={entry._id} ogImage={entry.ogImage} />
 					</div>
 				</div>
 			</div>
@@ -379,7 +382,7 @@ export function DiscoveryRow({
 		<div className="mb-4 flex items-center gap-2.5">
 			{badge && (
 				<Badge
-					className="rounded text-[10px] uppercase tracking-wide"
+					className="rounded border border-white/20 bg-white/10 text-[10px] uppercase tracking-wide backdrop-blur-md"
 					variant={badgeVariantMap[badgeVariant]}
 				>
 					{badge}
@@ -445,14 +448,15 @@ export function DiscoveryRow({
 		<section className="group/row relative mb-10">
 			{header}
 			<div className="relative">
-				<button
+				<Button
 					aria-label="Scroll left"
-					className="absolute -left-4 top-1/2 z-10 -translate-y-1/2 rounded-full border border-border bg-background/90 p-1.5 opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100 hover:bg-background"
+					variant="outline"
+					size="icon-sm"
+					className="absolute -left-4 top-1/2 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100"
 					onClick={() => scroll("left")}
-					type="button"
 				>
 					<ChevronLeft className="h-4 w-4 text-foreground" />
-				</button>
+				</Button>
 				<div
 					ref={scrollRef}
 					className="flex gap-4 overflow-x-auto pb-3"
@@ -471,14 +475,15 @@ export function DiscoveryRow({
 						<DiscoveryCard entry={e} key={`a${i}`} rank={ranked ? i + 1 : undefined} />
 					))}
 				</div>
-				<button
+				<Button
 					aria-label="Scroll right"
-					className="absolute -right-4 top-1/2 z-10 -translate-y-1/2 rounded-full border border-border bg-background/90 p-1.5 opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100 hover:bg-background"
+					variant="outline"
+					size="icon-sm"
+					className="absolute -right-4 top-1/2 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100"
 					onClick={() => scroll("right")}
-					type="button"
 				>
 					<ChevronRight className="h-4 w-4 text-foreground" />
-				</button>
+				</Button>
 			</div>
 		</section>
 	);
@@ -527,5 +532,69 @@ export function DiscoveryView({
 				/>
 			))}
 		</>
+	);
+}
+
+export const VIEW_MODE_ICONS: Record<ViewMode, JSX.Element> = {
+	carousel: <GalleryHorizontal className="h-4 w-4" />,
+	grid: <LayoutGrid className="h-4 w-4" />,
+	list: <List className="h-4 w-4" />,
+	masonry: <Columns2 className="h-4 w-4" />,
+};
+
+export const VIEW_MODE_LABELS: Record<ViewMode, string> = {
+	carousel: "Carousel",
+	grid: "Grid",
+	list: "List",
+	masonry: "Masonry",
+};
+
+export function ViewModeToggle({
+	mode,
+	onChange,
+	centered,
+	onCenteredToggle,
+}: {
+	mode: ViewMode;
+	onChange: (m: ViewMode) => void;
+	centered: boolean;
+	onCenteredToggle: () => void;
+}) {
+	const modes: ViewMode[] = ["carousel", "grid", "list", "masonry"];
+	return (
+		<div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 flex items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 shadow-lg backdrop-blur-md sm:bottom-16">
+			{modes.map((m) => (
+				<Button
+					aria-label={VIEW_MODE_LABELS[m]}
+					variant="ghost"
+					size="icon-sm"
+					className={`rounded-full ${
+						mode === m
+							? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background"
+							: "text-foreground/50"
+					}`}
+					key={m}
+					onClick={() => onChange(m)}
+					title={VIEW_MODE_LABELS[m]}
+				>
+					{VIEW_MODE_ICONS[m]}
+				</Button>
+			))}
+			<div className="mx-1 h-4 w-px bg-border/60" />
+			<Button
+				aria-label="Toggle centered layout"
+				variant="ghost"
+				size="icon-sm"
+				className={`rounded-full ${
+					centered
+						? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background"
+						: "text-foreground/50"
+				}`}
+				onClick={onCenteredToggle}
+				title="Centered layout"
+			>
+				<AlignCenter className="h-4 w-4" />
+			</Button>
+		</div>
 	);
 }

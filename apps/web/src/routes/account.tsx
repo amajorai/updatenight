@@ -426,7 +426,7 @@ function AccountPage() {
 						</div>
 					</div>
 
-					<input
+					<Input
 						accept="image/jpeg,image/png,image/webp,image/gif"
 						className="hidden"
 						onChange={handleAvatarChange}
@@ -469,7 +469,7 @@ function AccountPage() {
 									pct >= 90
 										? "[&>div]:bg-destructive"
 										: pct >= 60
-											? "[&>div]:bg-yellow-500"
+											? "[&>div]:bg-muted-foreground"
 											: undefined
 								}
 								value={pct}

@@ -34,7 +34,7 @@ export function EntryCard({ entry, className, href }: EntryCardProps) {
 		<a
 			className={cn(
 				"group block overflow-hidden rounded-md bg-foreground/5 transition-colors hover:bg-foreground/8",
-				entry.sponsored && "ring-1 ring-[#F5C518]/40",
+				entry.sponsored && "ring-1 ring-primary/40",
 				className
 			)}
 			href={cardHref}
@@ -85,7 +85,7 @@ export function EntryCard({ entry, className, href }: EntryCardProps) {
 			</div>
 			<div className="p-4">
 				<div className="mb-2 flex items-start justify-between gap-2">
-					<span className="font-medium text-foreground text-sm leading-tight transition-colors group-hover:text-[#F5C518]">
+					<span className="font-medium text-foreground text-sm leading-tight transition-colors group-hover:text-foreground/70">
 						{entry.name}
 					</span>
 					<PricingBadge pricing={entry.pricing} />

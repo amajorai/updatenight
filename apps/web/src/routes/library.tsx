@@ -5,10 +5,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
 import { authMiddleware } from "@/middleware/auth";
-import { buttonVariants } from "@updatenight/ui/components/button";
+import { Button, buttonVariants } from "@updatenight/ui/components/button";
+import { Input } from "@updatenight/ui/components/input";
 import { deleteCollection, createCollection } from "@/lib/save-actions";
-import { IconFolder, IconFolderPlus, IconX } from "@tabler/icons-react";
+import { IconFolder, IconFolderPlus, IconSparkles, IconX } from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
+import { DiscoveryRow, ViewModeToggle } from "@/components/discovery";
+import type { DiscoveryEntry, ViewMode } from "@/components/discovery";
+import { PreviewProvider } from "@/components/entry-preview-dialog";
 
 type SavedEntry = {
 	_id: string;
@@ -22,6 +26,11 @@ type SavedEntry = {
 		slug: string;
 		name: string;
 		tagline: string;
+		ogImage?: string;
+		pricing: string;
+		categories: string[];
+		sponsored: boolean;
+		featured: boolean;
 	};
 };
 
@@ -35,24 +44,30 @@ const fetchLibrary = createServerFn({ method: "GET" })
 				saves: [] as SavedEntry[],
 				collections: [] as CollectionItem[],
 				authenticated: false,
+				isPro: false,
 			};
 		}
 		try {
-			const { connectMongo, Save, Collection } = await import("@updatenight/db");
+			const { connectMongo, Save, Collection, Subscription } = await import("@updatenight/db");
 			await connectMongo();
-			const [rawSaves, rawCollections] = await Promise.all([
-				Save.find({ userId: context.session.user.id })
+			const userId = context.session.user.id;
+			const [rawSaves, rawCollections, sub] = await Promise.all([
+				Save.find({ userId })
 					.populate("entryId")
 					.sort({ createdAt: -1 })
 					.lean(),
-				Collection.find({ userId: context.session.user.id })
+				Collection.find({ userId })
 					.sort({ createdAt: -1 })
 					.lean(),
+				Subscription.findOne({ userId }).lean(),
 			]);
 			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 			const saves = rawSaves as any[];
 			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 			const collections = rawCollections as any[];
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			const subDoc = sub as any;
+			const isPro = subDoc?.status === "active" && subDoc?.tier !== "free";
 			return {
 				saves: saves.map((s) => {
 					const entry = s.entryId as {
@@ -61,6 +76,11 @@ const fetchLibrary = createServerFn({ method: "GET" })
 						slug: string;
 						name: string;
 						tagline: string;
+						ogImage?: string;
+						pricing: string;
+						categories: string[];
+						sponsored: boolean;
+						featured: boolean;
 					};
 					return {
 						_id: s._id.toString(),
@@ -74,6 +94,11 @@ const fetchLibrary = createServerFn({ method: "GET" })
 							slug: entry.slug,
 							name: entry.name,
 							tagline: entry.tagline,
+							ogImage: entry.ogImage,
+							pricing: entry.pricing ?? "free",
+							categories: entry.categories ?? [],
+							sponsored: entry.sponsored ?? false,
+							featured: entry.featured ?? false,
 						},
 					};
 				}) as SavedEntry[],
@@ -82,12 +107,14 @@ const fetchLibrary = createServerFn({ method: "GET" })
 					name: c.name as string,
 				})) as CollectionItem[],
 				authenticated: true,
+				isPro,
 			};
 		} catch {
 			return {
 				saves: [] as SavedEntry[],
 				collections: [] as CollectionItem[],
 				authenticated: true,
+				isPro: false,
 			};
 		}
 	});
@@ -100,13 +127,50 @@ export const Route = createFileRoute("/library")({
 	component: LibraryPage,
 });
 
+function toDiscoveryEntry(save: SavedEntry): DiscoveryEntry {
+	return {
+		_id: save.entry._id,
+		kind: save.entry.kind as DiscoveryEntry["kind"],
+		slug: save.entry.slug,
+		name: save.entry.name,
+		tagline: save.entry.tagline,
+		ogImage: save.entry.ogImage,
+		pricing: save.entry.pricing as DiscoveryEntry["pricing"],
+		categories: save.entry.categories,
+		sponsored: save.entry.sponsored,
+		featured: save.entry.featured,
+	};
+}
+
 function LibraryPage() {
-	const { saves, collections: initialCollections, authenticated } = Route.useLoaderData();
+	const { saves, collections: initialCollections, authenticated, isPro } = Route.useLoaderData();
 	const [collections, setCollections] = useState<CollectionItem[]>(initialCollections);
 	const [activeCollection, setActiveCollection] = useState<string | null>(null);
 	const [newFolderMode, setNewFolderMode] = useState(false);
 	const [newFolderName, setNewFolderName] = useState("");
 	const [creating, setCreating] = useState(false);
+
+	const [viewMode, setViewMode] = useState<ViewMode>(() => {
+		if (typeof window === "undefined") return "grid";
+		return (localStorage.getItem("libraryViewMode") as ViewMode) ?? "grid";
+	});
+
+	const [centered, setCentered] = useState(() => {
+		if (typeof window === "undefined") return true;
+		const stored = localStorage.getItem("libraryCentered");
+		return stored === null ? true : stored === "true";
+	});
+
+	const handleViewMode = (m: ViewMode) => {
+		setViewMode(m);
+		localStorage.setItem("libraryViewMode", m);
+	};
+
+	const handleCenteredToggle = () => {
+		const next = !centered;
+		setCentered(next);
+		localStorage.setItem("libraryCentered", String(next));
+	};
 
 	if (!authenticated) {
 		return (
@@ -128,8 +192,9 @@ function LibraryPage() {
 		);
 	}
 
-	const filteredSaves =
-		activeCollection === null
+	const filteredSaves = !isPro
+		? saves
+		: activeCollection === null
 			? saves
 			: activeCollection === "__unsorted__"
 				? saves.filter((s) => s.collectionIds.length === 0)
@@ -155,205 +220,182 @@ function LibraryPage() {
 	};
 
 	const unsortedCount = saves.filter((s) => s.collectionIds.length === 0).length;
+	const discoveryItems = filteredSaves.map(toDiscoveryEntry);
 
 	return (
-		<div className="container mx-auto max-w-4xl px-4 py-8">
-			<PageHeader
-				className="mb-6"
-				subtitle="Your saved tools, skills, and MCP servers."
-				title="Library"
-			/>
+		<PreviewProvider>
+			<div className={`px-4 pb-8 ${centered ? "mx-auto max-w-6xl" : "w-full"}`}>
+				<PageHeader
+					className="mb-6 pt-8"
+					subtitle="Your saved tools, skills, and MCP servers."
+					title="Library"
+				/>
 
-			{/* Collection filter tabs */}
-			<div className="mb-6 flex flex-wrap items-center gap-1.5">
-				<button
-					className={cn(
-						"flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition-colors",
-						activeCollection === null
-							? "bg-foreground text-background"
-							: "bg-foreground/8 text-foreground/60 hover:bg-foreground/12 hover:text-foreground",
-					)}
-					onClick={() => setActiveCollection(null)}
-					type="button"
-				>
-					All
-					<span className="opacity-60">{saves.length}</span>
-				</button>
+				{/* Collection filter tabs — pro only */}
+				{isPro ? (
+					<div className="mb-6 flex flex-wrap items-center gap-1.5">
+						<Button
+							variant="ghost"
+							className={cn(
+								"gap-1.5 rounded-full px-3 py-1 text-xs h-auto",
+								activeCollection === null
+									? "bg-foreground text-background hover:bg-foreground hover:text-background"
+									: "bg-foreground/8 text-foreground/60 hover:bg-foreground/12 hover:text-foreground",
+							)}
+							onClick={() => setActiveCollection(null)}
+						>
+							All
+							<span className="opacity-60">{saves.length}</span>
+						</Button>
 
-				{collections.map((col) => {
-					const count = saves.filter((s) => s.collectionIds.includes(col._id)).length;
-					return (
-						<div className="group/col relative" key={col._id}>
-							<button
+						{collections.map((col) => {
+							const count = saves.filter((s) => s.collectionIds.includes(col._id)).length;
+							return (
+								<div className="group/col relative" key={col._id}>
+									<Button
+										variant="ghost"
+										className={cn(
+											"gap-1.5 rounded-full px-3 py-1 text-xs h-auto pr-7",
+											activeCollection === col._id
+												? "bg-foreground text-background hover:bg-foreground hover:text-background"
+												: "bg-foreground/8 text-foreground/60 hover:bg-foreground/12 hover:text-foreground",
+										)}
+										onClick={() =>
+											setActiveCollection(activeCollection === col._id ? null : col._id)
+										}
+									>
+										<IconFolder className="size-3 shrink-0" />
+										{col.name}
+										<span className="opacity-60">{count}</span>
+									</Button>
+									<Button
+										aria-label={`Delete ${col.name}`}
+										variant="ghost"
+										size="icon-xs"
+										className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 transition-opacity text-foreground/30 hover:text-red-400 group-hover/col:opacity-100"
+										onClick={() => handleDeleteCollection(col._id)}
+									>
+										<IconX className="size-3" />
+									</Button>
+								</div>
+							);
+						})}
+
+						{unsortedCount > 0 && (
+							<Button
+								variant="ghost"
 								className={cn(
-									"flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition-colors pr-7",
-									activeCollection === col._id
-										? "bg-foreground text-background"
+									"gap-1.5 rounded-full px-3 py-1 text-xs h-auto",
+									activeCollection === "__unsorted__"
+										? "bg-foreground text-background hover:bg-foreground hover:text-background"
 										: "bg-foreground/8 text-foreground/60 hover:bg-foreground/12 hover:text-foreground",
 								)}
 								onClick={() =>
-									setActiveCollection(activeCollection === col._id ? null : col._id)
+									setActiveCollection(
+										activeCollection === "__unsorted__" ? null : "__unsorted__",
+									)
 								}
-								type="button"
 							>
-								<IconFolder className="size-3 shrink-0" />
-								{col.name}
-								<span className="opacity-60">{count}</span>
-							</button>
-							<button
-								aria-label={`Delete ${col.name}`}
-								className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-foreground/30 opacity-0 transition-opacity hover:text-red-400 group-hover/col:opacity-100"
-								onClick={() => handleDeleteCollection(col._id)}
-								type="button"
-							>
-								<IconX className="size-3" />
-							</button>
-						</div>
-					);
-				})}
-
-				{unsortedCount > 0 && (
-					<button
-						className={cn(
-							"flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition-colors",
-							activeCollection === "__unsorted__"
-								? "bg-foreground text-background"
-								: "bg-foreground/8 text-foreground/60 hover:bg-foreground/12 hover:text-foreground",
+								Unsorted
+								<span className="opacity-60">{unsortedCount}</span>
+							</Button>
 						)}
-						onClick={() =>
-							setActiveCollection(
-								activeCollection === "__unsorted__" ? null : "__unsorted__",
-							)
-						}
-						type="button"
-					>
-						Unsorted
-						<span className="opacity-60">{unsortedCount}</span>
-					</button>
-				)}
 
-				{newFolderMode ? (
-					<div className="flex items-center gap-1">
-						<input
-							autoFocus
-							className="rounded-full border border-foreground/20 bg-foreground/5 px-3 py-1 text-xs text-foreground outline-none placeholder:text-foreground/30 focus:border-foreground/40"
-							disabled={creating}
-							maxLength={100}
-							onChange={(e) => setNewFolderName(e.target.value)}
-							onKeyDown={(e) => {
-								if (e.key === "Enter") handleCreateFolder();
-								if (e.key === "Escape") {
-									setNewFolderMode(false);
-									setNewFolderName("");
-								}
-							}}
-							placeholder="Folder name"
-							value={newFolderName}
-						/>
-						<button
-							className="rounded p-1 text-foreground/50 hover:text-foreground/80 disabled:opacity-40"
-							disabled={creating || !newFolderName.trim()}
-							onClick={handleCreateFolder}
-							type="button"
-						>
-							<IconFolderPlus className="size-3.5" />
-						</button>
-						<button
-							className="rounded p-1 text-foreground/50 hover:text-foreground/80"
-							onClick={() => {
-								setNewFolderMode(false);
-								setNewFolderName("");
-							}}
-							type="button"
-						>
-							<IconX className="size-3.5" />
-						</button>
+						{newFolderMode ? (
+							<div className="flex items-center gap-1">
+								<Input
+									autoFocus
+									className="h-7 rounded-full border border-foreground/20 bg-foreground/5 px-3 text-xs placeholder:text-foreground/30 focus-visible:border-foreground/40"
+									disabled={creating}
+									maxLength={100}
+									onChange={(e) => setNewFolderName(e.target.value)}
+									onKeyDown={(e) => {
+										if (e.key === "Enter") handleCreateFolder();
+										if (e.key === "Escape") {
+											setNewFolderMode(false);
+											setNewFolderName("");
+										}
+									}}
+									placeholder="Folder name"
+									value={newFolderName}
+								/>
+								<Button
+									variant="ghost"
+									size="icon-xs"
+									className="text-foreground/50 hover:text-foreground/80"
+									disabled={creating || !newFolderName.trim()}
+									onClick={handleCreateFolder}
+								>
+									<IconFolderPlus className="size-3.5" />
+								</Button>
+								<Button
+									variant="ghost"
+									size="icon-xs"
+									className="text-foreground/50 hover:text-foreground/80"
+									onClick={() => {
+										setNewFolderMode(false);
+										setNewFolderName("");
+									}}
+								>
+									<IconX className="size-3.5" />
+								</Button>
+							</div>
+						) : (
+							<Button
+								variant="ghost"
+								className="gap-1 rounded-full px-3 py-1 text-foreground/40 text-xs h-auto hover:bg-foreground/8 hover:text-foreground/60"
+								onClick={() => setNewFolderMode(true)}
+							>
+								<IconFolderPlus className="size-3" />
+								New folder
+							</Button>
+						)}
 					</div>
 				) : (
-					<button
-						className="flex items-center gap-1 rounded-full px-3 py-1 text-foreground/40 text-xs transition-colors hover:bg-foreground/8 hover:text-foreground/60"
-						onClick={() => setNewFolderMode(true)}
-						type="button"
-					>
-						<IconFolderPlus className="size-3" />
-						New folder
-					</button>
+					<div className="mb-6 flex items-center justify-between rounded-lg border border-border bg-muted/50 px-4 py-3">
+						<div className="flex items-center gap-2.5">
+							<IconSparkles className="size-4 shrink-0 text-primary" />
+							<p className="text-foreground/70 text-sm">
+								Organise your library into folders with a Pro plan.
+							</p>
+						</div>
+						<Link
+							className={cn(buttonVariants({ variant: "default", size: "sm" }), "shrink-0")}
+							to="/pricing"
+						>
+							Upgrade
+						</Link>
+					</div>
+				)}
+
+				<ViewModeToggle
+					centered={centered}
+					mode={viewMode}
+					onChange={handleViewMode}
+					onCenteredToggle={handleCenteredToggle}
+				/>
+
+				{discoveryItems.length === 0 ? (
+					<div className="py-16 text-center">
+						<p className="mb-4 text-sm text-foreground/40">
+							{activeCollection !== null
+								? "No saves in this folder."
+								: "Nothing saved yet."}
+						</p>
+						{activeCollection === null && (
+							<Link className="text-primary text-sm hover:underline" to="/tools">
+								Browse the catalog
+							</Link>
+						)}
+					</div>
+				) : (
+					<DiscoveryRow
+						items={discoveryItems}
+						title="Saved"
+						viewMode={viewMode}
+					/>
 				)}
 			</div>
-
-			{filteredSaves.length === 0 ? (
-				<div className="py-16 text-center">
-					<p className="mb-4 text-sm text-foreground/40">
-						{activeCollection !== null
-							? "No saves in this folder."
-							: "Nothing saved yet."}
-					</p>
-					{activeCollection === null && (
-						<Link className="text-[#F5C518] text-sm hover:underline" to="/tools">
-							Browse the catalog
-						</Link>
-					)}
-				</div>
-			) : (
-				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					{filteredSaves.map((save) => (
-						<div className="group/save relative rounded-md bg-foreground/5 p-4" key={save._id}>
-							<div className="absolute right-2 top-2 opacity-0 transition-opacity group-hover/save:opacity-100">
-								<SavePopover
-									entryId={save.entry._id}
-									initialCollectionIds={save.collectionIds}
-									initialSaveId={save._id}
-									initialSaved
-								/>
-							</div>
-							<Link
-								className="mb-1 block font-medium text-sm text-foreground transition-colors hover:text-[#F5C518]"
-								params={{ slug: save.entry.slug }}
-								to={`/${save.entry.kind}s/$slug` as "/tools/$slug"}
-							>
-								{save.entry.name}
-							</Link>
-							<p className="mb-2 line-clamp-2 text-foreground/50 text-xs">
-								{save.entry.tagline}
-							</p>
-							{save.collectionIds.length > 0 && (
-								<div className="mb-2 flex flex-wrap gap-1">
-									{save.collectionIds.map((colId) => {
-										const col = collections.find((c) => c._id === colId);
-										if (!col) return null;
-										return (
-											<span
-												className="flex items-center gap-0.5 rounded bg-foreground/8 px-1.5 py-0.5 text-foreground/50 text-[10px]"
-												key={colId}
-											>
-												<IconFolder className="size-2.5" />
-												{col.name}
-											</span>
-										);
-									})}
-								</div>
-							)}
-							{save.tags.length > 0 && (
-								<div className="flex flex-wrap gap-1">
-									{save.tags.map((tag) => (
-										<span
-											className="rounded bg-foreground/10 px-1.5 py-0.5 text-foreground/60 text-xs"
-											key={tag}
-										>
-											{tag}
-										</span>
-									))}
-								</div>
-							)}
-							{save.note && (
-								<p className="mt-2 line-clamp-2 text-foreground/40 text-xs italic">
-									{save.note}
-								</p>
-							)}
-						</div>
-					))}
-				</div>
-			)}
-		</div>
+		</PreviewProvider>
 	);
 }

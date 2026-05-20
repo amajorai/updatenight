@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@updatenight/ui/components/button";
+import { Label } from "@updatenight/ui/components/label";
 import { PageHeader } from "@/components/page-header";
 import {
 	Card,
@@ -136,12 +137,12 @@ function OnboardPage() {
 				<CardContent className="pt-6">
 					<form className="space-y-4" onSubmit={handleSubmit}>
 						<div className="space-y-1.5">
-							<label
+							<Label
 								className="font-medium text-foreground text-sm"
 								htmlFor="companyName"
 							>
 								Company Name <span className="text-destructive">*</span>
-							</label>
+							</Label>
 							<Input
 								id="companyName"
 								name="companyName"
@@ -153,12 +154,12 @@ function OnboardPage() {
 						</div>
 
 						<div className="space-y-1.5">
-							<label
+							<Label
 								className="font-medium text-foreground text-sm"
 								htmlFor="websiteUrl"
 							>
 								Website URL <span className="text-destructive">*</span>
-							</label>
+							</Label>
 							<Input
 								id="websiteUrl"
 								name="websiteUrl"
@@ -171,12 +172,12 @@ function OnboardPage() {
 						</div>
 
 						<div className="space-y-1.5">
-							<label
+							<Label
 								className="font-medium text-foreground text-sm"
 								htmlFor="logoUrl"
 							>
 								Logo URL
-							</label>
+							</Label>
 							<Input
 								id="logoUrl"
 								name="logoUrl"
@@ -188,12 +189,12 @@ function OnboardPage() {
 						</div>
 
 						<div className="space-y-1.5">
-							<label
+							<Label
 								className="font-medium text-foreground text-sm"
 								htmlFor="ctaText"
 							>
 								CTA Button Text
-							</label>
+							</Label>
 							<Input
 								id="ctaText"
 								name="ctaText"
@@ -204,12 +205,12 @@ function OnboardPage() {
 						</div>
 
 						<div className="space-y-1.5">
-							<label
+							<Label
 								className="font-medium text-foreground text-sm"
 								htmlFor="ctaUrl"
 							>
 								CTA URL
-							</label>
+							</Label>
 							<Input
 								id="ctaUrl"
 								name="ctaUrl"
@@ -221,12 +222,12 @@ function OnboardPage() {
 						</div>
 
 						<div className="space-y-1.5">
-							<label
+							<Label
 								className="font-medium text-foreground text-sm"
 								htmlFor="adCopy"
 							>
 								Ad Copy
-							</label>
+							</Label>
 							<Textarea
 								id="adCopy"
 								maxLength={150}

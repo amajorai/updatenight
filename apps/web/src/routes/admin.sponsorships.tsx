@@ -87,7 +87,7 @@ function slotBadgeClass(slot: string) {
 		case "newsletter":
 			return "border-transparent bg-purple-500/15 text-purple-400";
 		case "platinum":
-			return "border-transparent bg-yellow-500/15 text-yellow-400";
+			return "border-transparent bg-foreground/10 text-foreground/70";
 		case "spotlight":
 			return "border-transparent bg-emerald-500/15 text-emerald-400";
 		default:
@@ -100,7 +100,7 @@ function statusBadgeClass(status: string) {
 		case "active":
 			return "border-transparent bg-emerald-500/15 text-emerald-400";
 		case "pending":
-			return "border-transparent bg-yellow-500/15 text-yellow-400";
+			return "border-transparent bg-muted text-muted-foreground";
 		case "canceled":
 		case "expired":
 			return "border-transparent bg-foreground/10 text-foreground/40";
@@ -154,7 +154,7 @@ function AdminSponsorships() {
 					[
 						{ key: "starter", label: "Starter", cls: "bg-blue-500/15 text-blue-400" },
 						{ key: "newsletter", label: "Newsletter", cls: "bg-purple-500/15 text-purple-400" },
-						{ key: "platinum", label: "Platinum", cls: "bg-yellow-500/15 text-yellow-400" },
+						{ key: "platinum", label: "Platinum", cls: "bg-foreground/10 text-foreground/70" },
 						{ key: "spotlight", label: "Spotlight", cls: "bg-emerald-500/15 text-emerald-400" },
 					] as const
 				).map(({ key, label, cls }) => (

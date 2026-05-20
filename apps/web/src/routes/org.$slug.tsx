@@ -77,7 +77,7 @@ function OrgAvatar({ name, logo, size = "md" }: { name: string; logo?: string | 
 
 function RoleBadge({ role }: { role: string }) {
 	const styles: Record<string, string> = {
-		owner: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+		owner: "bg-primary/10 text-primary",
 		admin: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
 		member: "bg-foreground/5 text-muted-foreground",
 	};
@@ -240,7 +240,7 @@ function GeneralTab({
 							<p className="text-muted-foreground text-xs">/{org.slug}</p>
 						</div>
 					</div>
-					<input
+					<Input
 						accept="image/jpeg,image/png,image/webp,image/gif"
 						className="hidden"
 						onChange={handleLogoChange}

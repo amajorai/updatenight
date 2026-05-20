@@ -16,6 +16,7 @@ import {
 } from "@updatenight/ui/components/dropdown-menu";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
+import { Label } from "@updatenight/ui/components/label";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, ChevronDown, Plus, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -102,9 +103,9 @@ function CreateOrgDialog({
 				</DialogHeader>
 				<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
 					<div className="flex flex-col gap-1.5">
-						<label className="text-sm font-medium" htmlFor="org-name">
+						<Label className="text-sm font-medium" htmlFor="org-name">
 							Name
-						</label>
+						</Label>
 						<Input
 							id="org-name"
 							placeholder="Acme Inc."

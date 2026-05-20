@@ -11,6 +11,7 @@ import { DataGridSortMenu } from "@/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/components/data-grid/data-grid-view-menu";
 import { useDataGrid } from "@/hooks/use-data-grid";
 import { Button } from "@updatenight/ui/components/button";
+import { Label } from "@updatenight/ui/components/label";
 import {
 	Dialog,
 	DialogContent,
@@ -270,30 +271,30 @@ function NewsForm({ initial, submitLabel, onSubmit, onCancel, error, saving }: N
 				<div className="rounded bg-red-500/10 px-3 py-2 text-red-400 text-sm">{error}</div>
 			)}
 			<div className="flex flex-col gap-1">
-				<label className="text-foreground/50 text-xs" htmlFor="n-title">Title <span className="text-red-400">*</span></label>
+				<Label className="text-foreground/50 text-xs font-normal" htmlFor="n-title">Title <span className="text-red-400">*</span></Label>
 				<Input id="n-title" onChange={(e) => set("title", e.target.value)} required value={form.title} />
 			</div>
 			<div className="flex flex-col gap-1">
-				<label className="text-foreground/50 text-xs" htmlFor="n-summary">Summary <span className="text-red-400">*</span></label>
+				<Label className="text-foreground/50 text-xs font-normal" htmlFor="n-summary">Summary <span className="text-red-400">*</span></Label>
 				<Textarea className="resize-y" id="n-summary" onChange={(e) => set("summary", e.target.value)} required rows={3} value={form.summary} />
 			</div>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="n-sourceUrl">Source URL <span className="text-red-400">*</span></label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="n-sourceUrl">Source URL <span className="text-red-400">*</span></Label>
 					<Input id="n-sourceUrl" onChange={(e) => set("sourceUrl", e.target.value)} required type="url" value={form.sourceUrl} />
 				</div>
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="n-sourceName">Source name <span className="text-red-400">*</span></label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="n-sourceName">Source name <span className="text-red-400">*</span></Label>
 					<Input id="n-sourceName" onChange={(e) => set("sourceName", e.target.value)} required value={form.sourceName} />
 				</div>
 			</div>
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="n-postedAt">Posted at <span className="text-red-400">*</span></label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="n-postedAt">Posted at <span className="text-red-400">*</span></Label>
 					<Input id="n-postedAt" onChange={(e) => set("postedAt", e.target.value)} required type="date" value={form.postedAt.slice(0, 10)} />
 				</div>
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="n-status">Status</label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="n-status">Status</Label>
 					<NativeSelect id="n-status" onChange={(e) => set("status", e.target.value as NewsInput["status"])} value={form.status}>
 						<NativeSelectOption value="draft">draft</NativeSelectOption>
 						<NativeSelectOption value="published">published</NativeSelectOption>
@@ -301,9 +302,9 @@ function NewsForm({ initial, submitLabel, onSubmit, onCancel, error, saving }: N
 				</div>
 			</div>
 			<div className="flex flex-col gap-1">
-				<label className="text-foreground/50 text-xs" htmlFor="n-topics">
+				<Label className="text-foreground/50 text-xs font-normal" htmlFor="n-topics">
 					Topics <span className="text-foreground/30">(comma-separated)</span>
-				</label>
+				</Label>
 				<Input id="n-topics" onChange={(e) => set("topics", e.target.value)} placeholder="ai, tools, releases" value={form.topics} />
 			</div>
 			<div className="flex gap-2 pt-1">
@@ -384,7 +385,7 @@ const NEWS_COLUMNS: ColumnDef<NewsRow>[] = [
 		cell: ({ getValue }) => {
 			const processed = getValue() as boolean;
 			return (
-				<span className={`px-2 text-xs ${processed ? "text-green-500" : "text-amber-500"}`}>
+				<span className={`px-2 text-xs ${processed ? "text-green-500" : "text-muted-foreground"}`}>
 					{processed ? "done" : "pending"}
 				</span>
 			);

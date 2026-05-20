@@ -15,7 +15,7 @@ const styles: Record<PricingTier, string> = {
 	free: "bg-emerald-500/15 text-emerald-400",
 	freemium: "bg-blue-500/15 text-blue-400",
 	paid: "bg-foreground/10 text-foreground/60",
-	"open-source": "bg-[#F5C518]/15 text-[#F5C518]",
+	"open-source": "bg-foreground/8 text-foreground/60",
 	unknown: "bg-foreground/5 text-foreground/40",
 };
 

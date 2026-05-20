@@ -11,8 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@updatenight/ui/components/dialog";
+import { Label } from "@updatenight/ui/components/label";
+import { RadioGroup, RadioGroupItem } from "@updatenight/ui/components/radio-group";
 import { useAsRef } from "@/hooks/use-as-ref";
-import { cn } from "@updatenight/ui/lib/utils";
 import type { PasteDialogState } from "@/types/data-grid";
 
 interface DataGridPasteDialogProps<TData> {
@@ -60,7 +61,7 @@ function PasteDialogImpl({
     onCellsPaste,
   });
 
-  const expandRadioRef = React.useRef<HTMLInputElement | null>(null);
+  const expandValueRef = React.useRef<string>("expand");
 
   const onOpenChange = React.useCallback(
     (open: boolean) => {
@@ -74,7 +75,7 @@ function PasteDialogImpl({
   }, [propsRef]);
 
   const onContinue = React.useCallback(() => {
-    propsRef.current.onCellsPaste?.(expandRadioRef.current?.checked ?? false);
+    propsRef.current.onCellsPaste?.(expandValueRef.current === "expand");
   }, [propsRef]);
 
   return (
@@ -88,37 +89,36 @@ function PasteDialogImpl({
             your clipboard.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-3 py-1">
-          <label className="flex cursor-pointer items-start gap-3">
-            <RadioItem
-              ref={expandRadioRef}
-              name="expand-option"
-              value="expand"
-              defaultChecked
-            />
-            <div className="flex flex-col gap-1">
+        <RadioGroup
+          defaultValue="expand"
+          onValueChange={(value) => { expandValueRef.current = value; }}
+          className="flex flex-col gap-3 py-1"
+        >
+          <div className="flex cursor-pointer items-start gap-3">
+            <RadioGroupItem value="expand" id="paste-expand" className="mt-0.5" />
+            <Label htmlFor="paste-expand" className="flex flex-col gap-1 cursor-pointer font-normal">
               <span className="font-medium text-sm leading-none">
                 Create new rows
               </span>
-              <span className="text-muted-foreground text-sm">
+              <span className="text-muted-foreground text-sm font-normal">
                 Add {pasteDialog.rowsNeeded} new row
                 {pasteDialog.rowsNeeded !== 1 ? "s" : ""} to the table and paste
                 all data
               </span>
-            </div>
-          </label>
-          <label className="flex cursor-pointer items-start gap-3">
-            <RadioItem name="expand-option" value="no-expand" />
-            <div className="flex flex-col gap-1">
+            </Label>
+          </div>
+          <div className="flex cursor-pointer items-start gap-3">
+            <RadioGroupItem value="no-expand" id="paste-no-expand" className="mt-0.5" />
+            <Label htmlFor="paste-no-expand" className="flex flex-col gap-1 cursor-pointer font-normal">
               <span className="font-medium text-sm leading-none">
                 Keep current rows
               </span>
-              <span className="text-muted-foreground text-sm">
+              <span className="text-muted-foreground text-sm font-normal">
                 Paste only what fits in the existing rows
               </span>
-            </div>
-          </label>
-        </div>
+            </Label>
+          </div>
+        </RadioGroup>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>
             Cancel
@@ -127,22 +127,5 @@ function PasteDialogImpl({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function RadioItem({ className, ...props }: React.ComponentProps<"input">) {
-  return (
-    <input
-      type="radio"
-      className={cn(
-        "relative size-4 shrink-0 appearance-none rounded-full border border-input bg-background shadow-xs outline-none transition-[color,box-shadow]",
-        "text-primary focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        "checked:before:absolute checked:before:start-1/2 checked:before:top-1/2 checked:before:size-2 checked:before:-translate-x-1/2 checked:before:-translate-y-1/2 checked:before:rounded-full checked:before:bg-primary checked:before:content-['']",
-        "dark:bg-input/30",
-        className,
-      )}
-      {...props}
-    />
   );
 }

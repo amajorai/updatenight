@@ -19,6 +19,15 @@ library.get("/", async (c) => {
 	return c.json(saves);
 });
 
+async function getUserIsPro(userId: string): Promise<boolean> {
+	const { Subscription } = await import("@updatenight/db");
+	const sub = (await Subscription.findOne({ userId }).lean()) as {
+		tier?: string;
+		status?: string;
+	} | null;
+	return sub?.status === "active" && sub?.tier !== "free";
+}
+
 // Collections CRUD
 library.get("/collections", async (c) => {
 	const user = c.get("user") as { id: string };
@@ -34,6 +43,10 @@ library.post(
 	zValidator("json", z.object({ name: z.string().min(1).max(100) })),
 	async (c) => {
 		const user = c.get("user") as { id: string };
+		const isPro = await getUserIsPro(user.id);
+		if (!isPro) {
+			return c.json({ error: "Folders are a Pro feature", upgrade: true }, 402);
+		}
 		const { Collection } = await import("@updatenight/db");
 		const { name } = c.req.valid("json");
 		const col = await Collection.create({ userId: user.id, name: name.trim() });
@@ -91,10 +104,18 @@ library.patch(
 	),
 	async (c) => {
 		const user = c.get("user") as { id: string };
+		const body = c.req.valid("json");
+		// Strip collectionIds for free users — data is preserved, just not writable
+		if (body.collectionIds !== undefined) {
+			const isPro = await getUserIsPro(user.id);
+			if (!isPro) {
+				(body as Partial<typeof body>).collectionIds = undefined;
+			}
+		}
 		const { Save } = await import("@updatenight/db");
 		const save = await Save.findOneAndUpdate(
 			{ _id: c.req.param("id"), userId: user.id },
-			c.req.valid("json"),
+			body,
 			{ new: true }
 		);
 		if (!save) {

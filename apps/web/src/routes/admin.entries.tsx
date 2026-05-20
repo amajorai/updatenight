@@ -11,6 +11,8 @@ import { DataGridSortMenu } from "@/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/components/data-grid/data-grid-view-menu";
 import { useDataGrid } from "@/hooks/use-data-grid";
 import { Button } from "@updatenight/ui/components/button";
+import { Checkbox } from "@updatenight/ui/components/checkbox";
+import { Label } from "@updatenight/ui/components/label";
 import {
 	Dialog,
 	DialogContent,
@@ -448,7 +450,7 @@ function EntryForm({
 
 			<div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="f-kind">Kind</label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-kind">Kind</Label>
 					<NativeSelect className="w-full" id="f-kind" onChange={(e) => set("kind", e.target.value as EntryInput["kind"])} value={form.kind}>
 						<NativeSelectOption value="tool">tool</NativeSelectOption>
 						<NativeSelectOption value="skill">skill</NativeSelectOption>
@@ -456,7 +458,7 @@ function EntryForm({
 					</NativeSelect>
 				</div>
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="f-status">Status</label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-status">Status</Label>
 					<NativeSelect className="w-full" id="f-status" onChange={(e) => set("status", e.target.value as EntryInput["status"])} value={form.status}>
 						<NativeSelectOption value="draft">draft</NativeSelectOption>
 						<NativeSelectOption value="published">published</NativeSelectOption>
@@ -464,7 +466,7 @@ function EntryForm({
 					</NativeSelect>
 				</div>
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="f-pricing">Pricing</label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-pricing">Pricing</Label>
 					<NativeSelect className="w-full" id="f-pricing" onChange={(e) => set("pricing", e.target.value as EntryInput["pricing"])} value={form.pricing}>
 						<NativeSelectOption value="free">free</NativeSelectOption>
 						<NativeSelectOption value="freemium">freemium</NativeSelectOption>
@@ -477,7 +479,7 @@ function EntryForm({
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="f-name">Name <span className="text-red-400">*</span></label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-name">Name <span className="text-red-400">*</span></Label>
 					<Input
 						id="f-name"
 						onChange={(e) => {
@@ -491,7 +493,7 @@ function EntryForm({
 					/>
 				</div>
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="f-slug">Slug <span className="text-red-400">*</span></label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-slug">Slug <span className="text-red-400">*</span></Label>
 					<Input
 						id="f-slug"
 						onChange={(e) => { setAutoSlug(false); set("slug", e.target.value); }}
@@ -503,59 +505,57 @@ function EntryForm({
 			</div>
 
 			<div className="flex flex-col gap-1">
-				<label className="text-foreground/50 text-xs" htmlFor="f-tagline">Tagline <span className="text-red-400">*</span></label>
+				<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-tagline">Tagline <span className="text-red-400">*</span></Label>
 				<Input id="f-tagline" onChange={(e) => set("tagline", e.target.value)} required type="text" value={form.tagline} />
 			</div>
 
 			<div className="flex flex-col gap-1">
-				<label className="text-foreground/50 text-xs" htmlFor="f-description">Description</label>
+				<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-description">Description</Label>
 				<Textarea className="resize-y" id="f-description" onChange={(e) => set("description", e.target.value)} rows={3} value={form.description} />
 			</div>
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="f-homepageUrl">Homepage URL <span className="text-red-400">*</span></label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-homepageUrl">Homepage URL <span className="text-red-400">*</span></Label>
 					<Input id="f-homepageUrl" onChange={(e) => set("homepageUrl", e.target.value)} required type="url" value={form.homepageUrl} />
 				</div>
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="f-repoUrl">Repo URL</label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-repoUrl">Repo URL</Label>
 					<Input id="f-repoUrl" onChange={(e) => set("repoUrl", e.target.value)} type="url" value={form.repoUrl} />
 				</div>
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="f-docsUrl">Docs URL</label>
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-docsUrl">Docs URL</Label>
 					<Input id="f-docsUrl" onChange={(e) => set("docsUrl", e.target.value)} type="url" value={form.docsUrl} />
 				</div>
 			</div>
 
 			<div className="flex flex-col gap-1">
-				<label className="text-foreground/50 text-xs" htmlFor="f-installSnippet">Install snippet</label>
+				<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-installSnippet">Install snippet</Label>
 				<Textarea className="resize-y font-mono" id="f-installSnippet" onChange={(e) => set("installSnippet", e.target.value)} rows={2} value={form.installSnippet} />
 			</div>
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="f-categories">
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-categories">
 						Categories <span className="text-foreground/30">(comma-separated)</span>
-					</label>
+					</Label>
 					<Input id="f-categories" onChange={(e) => set("categories", e.target.value)} placeholder="ai, productivity, dev-tools" type="text" value={form.categories} />
 				</div>
 				<div className="flex flex-col gap-1">
-					<label className="text-foreground/50 text-xs" htmlFor="f-tags">
+					<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-tags">
 						Tags <span className="text-foreground/30">(comma-separated)</span>
-					</label>
+					</Label>
 					<Input id="f-tags" onChange={(e) => set("tags", e.target.value)} placeholder="open-source, cli" type="text" value={form.tags} />
 				</div>
 			</div>
 
 			<div className="flex items-center gap-2">
-				<input
+				<Checkbox
 					checked={form.featured}
-					className="h-3.5 w-3.5 accent-[#F5C518]"
 					id="f-featured"
-					onChange={(e) => set("featured", e.target.checked)}
-					type="checkbox"
+					onCheckedChange={(checked) => set("featured", Boolean(checked))}
 				/>
-				<label className="cursor-pointer text-sm text-foreground/70" htmlFor="f-featured">Featured</label>
+				<Label className="cursor-pointer text-sm text-foreground/70 font-normal" htmlFor="f-featured">Featured</Label>
 			</div>
 
 			<details className="group rounded border border-foreground/10">
@@ -564,25 +564,25 @@ function EntryForm({
 				</summary>
 				<div className="space-y-4 border-t border-foreground/10 p-3">
 					<div className="flex flex-col gap-1">
-						<label className="text-foreground/50 text-xs" htmlFor="f-bodyOverview">Overview</label>
+						<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-bodyOverview">Overview</Label>
 						<Textarea className="resize-y" id="f-bodyOverview" onChange={(e) => set("bodyOverview", e.target.value)} placeholder="3-5 sentence factual explanation of the tool..." rows={3} value={form.bodyOverview} />
 					</div>
 					<div className="flex flex-col gap-1">
-						<label className="text-foreground/50 text-xs" htmlFor="f-bodyUseCases">Use Cases</label>
+						<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-bodyUseCases">Use Cases</Label>
 						<Textarea className="resize-y" id="f-bodyUseCases" onChange={(e) => set("bodyUseCases", e.target.value)} placeholder="Who uses it and when..." rows={2} value={form.bodyUseCases} />
 					</div>
 					<div className="flex flex-col gap-1">
-						<label className="text-foreground/50 text-xs" htmlFor="f-bodyKeyFeatures">
+						<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-bodyKeyFeatures">
 							Key Features <span className="text-foreground/30">(one per line)</span>
-						</label>
+						</Label>
 						<Textarea className="resize-y" id="f-bodyKeyFeatures" onChange={(e) => set("bodyKeyFeatures", e.target.value)} placeholder={"Supports streaming responses\nBuilt-in retry logic\nOpenAI-compatible API"} rows={4} value={form.bodyKeyFeatures} />
 					</div>
 					<div className="flex flex-col gap-1">
-						<label className="text-foreground/50 text-xs" htmlFor="f-bodyLimitations">Limitations</label>
+						<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-bodyLimitations">Limitations</Label>
 						<Textarea className="resize-y" id="f-bodyLimitations" onChange={(e) => set("bodyLimitations", e.target.value)} placeholder="Known constraints or gotchas..." rows={2} value={form.bodyLimitations} />
 					</div>
 					<div className="flex flex-col gap-1">
-						<label className="text-foreground/50 text-xs" htmlFor="f-bodyGettingStarted">Getting Started</label>
+						<Label className="text-foreground/50 text-xs font-normal" htmlFor="f-bodyGettingStarted">Getting Started</Label>
 						<Textarea className="resize-y" id="f-bodyGettingStarted" onChange={(e) => set("bodyGettingStarted", e.target.value)} placeholder="First steps beyond installation..." rows={2} value={form.bodyGettingStarted} />
 					</div>
 				</div>
@@ -670,7 +670,7 @@ const ENTRY_COLUMNS: ColumnDef<EntryRow>[] = [
 		cell: ({ getValue }) => {
 			const v = getValue() as boolean;
 			return (
-				<span className={`px-2 text-xs font-medium ${v ? "text-emerald-500" : "text-amber-500"}`}>
+				<span className={`px-2 text-xs font-medium ${v ? "text-emerald-500" : "text-muted-foreground"}`}>
 					{v ? "✓" : "–"}
 				</span>
 			);

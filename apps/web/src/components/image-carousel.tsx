@@ -6,6 +6,7 @@ import {
 	CarouselPrevious,
 	type CarouselApi,
 } from "@updatenight/ui/components/carousel";
+import { Button } from "@updatenight/ui/components/button";
 import { useEffect, useState } from "react";
 
 interface ImageCarouselProps {
@@ -43,7 +44,7 @@ export function ImageCarousel({ images, name }: ImageCarouselProps) {
 	}
 
 	return (
-		<div>
+		<div className="group/carousel">
 			<Carousel setApi={setApi}>
 				<CarouselContent>
 					{images.map((src, i) => (
@@ -58,16 +59,17 @@ export function ImageCarousel({ images, name }: ImageCarouselProps) {
 						</CarouselItem>
 					))}
 				</CarouselContent>
-				<CarouselPrevious className="-left-4 top-1/2" />
-				<CarouselNext className="-right-4 top-1/2" />
+				<CarouselPrevious className="-left-4 top-1/2 opacity-0 transition-opacity group-hover/carousel:opacity-100 disabled:!opacity-0" />
+				<CarouselNext className="-right-4 top-1/2 opacity-0 transition-opacity group-hover/carousel:opacity-100 disabled:!opacity-0" />
 			</Carousel>
 			<div className="mt-3 flex justify-center gap-1.5">
 				{images.map((_, i) => (
-					<button
-						className={`h-1.5 rounded-full transition-all ${i === current ? "w-4 bg-foreground/60" : "w-1.5 bg-foreground/20"}`}
+					<Button
+						aria-label={`Go to image ${i + 1}`}
+						variant="ghost"
+						className={`h-1.5 rounded-full transition-all p-0 min-w-0 ${i === current ? "w-4 bg-foreground/60 hover:bg-foreground/60" : "w-1.5 bg-foreground/20 hover:bg-foreground/40"}`}
 						key={`dot-${i}`}
 						onClick={() => api?.scrollTo(i)}
-						type="button"
 					/>
 				))}
 			</div>

@@ -5,6 +5,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
+import { Button } from "@updatenight/ui/components/button";
 import { MessageSquareIcon, SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -119,22 +120,25 @@ export default function Header() {
 									Library
 								</Link>
 							)}
+							<Link className={navLinkClass} to="/advertise">
+								Advertise
+							</Link>
 						</>
 				)}
 			</nav>
 			<div className="ml-auto flex items-center gap-2">
 				<div className="hidden sm:flex items-center gap-1">
-					<button
+					<Button
 						aria-label="Search"
-						className="flex items-center gap-2 rounded-full px-2 py-1.5 text-foreground/30 transition-colors hover:bg-foreground/5 hover:text-foreground/70"
+						variant="ghost"
+						className="gap-2 rounded-full px-2 py-1.5 text-foreground/30 hover:text-foreground/70 h-auto"
 						onClick={() => setSearchOpen(true)}
-						type="button"
 					>
 						<SearchIcon className="h-4 w-4" />
 						<kbd className="hidden items-center gap-0.5 rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px] text-foreground/40 lg:flex">
 							<span>⌘</span>K
 						</kbd>
-					</button>
+					</Button>
 					<Link
 						aria-label="Chat"
 						className="rounded-full p-2 text-foreground/30 transition-colors hover:bg-foreground/5 hover:text-foreground/70 aria-[current=page]:text-foreground/90"

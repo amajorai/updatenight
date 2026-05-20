@@ -330,19 +330,20 @@ function ImportCountSelect({ value, onChange, disabled }: { value: number; onCha
 	return (
 		<div className="flex items-center gap-0.5">
 			{IMPORT_PRESETS.map((n) => (
-				<button
+				<Button
 					key={n}
-					type="button"
+					variant="ghost"
+					size="xs"
 					disabled={disabled}
 					onClick={() => onChange(n)}
-					className={`h-7 min-w-[28px] rounded px-1.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+					className={`min-w-[28px] rounded-sm ${
 						value === n
-							? "bg-foreground/10 text-foreground"
-							: "text-foreground/40 hover:bg-foreground/5 hover:text-foreground/70"
+							? "bg-foreground/10 text-foreground hover:bg-foreground/10 hover:text-foreground"
+							: "text-foreground/40"
 					}`}
 				>
 					{n}
-				</button>
+				</Button>
 			))}
 		</div>
 	);
@@ -540,7 +541,7 @@ const ImageBackfillSection = React.memo(function ImageBackfillSection() {
 			<h2 className="mb-4 font-medium text-foreground text-sm">Image backfill</h2>
 			{stats && (
 				<p className="mb-3 text-muted-foreground text-xs">
-					{stats.total} entries · <span className="text-yellow-500">{stats.missingOg} missing OG</span> · <span className="text-yellow-500">{stats.missingShot} missing screenshot</span>
+					{stats.total} entries · <span className="text-muted-foreground">{stats.missingOg} missing OG</span> · <span className="text-muted-foreground">{stats.missingShot} missing screenshot</span>
 				</p>
 			)}
 			<p className="mb-3 text-muted-foreground text-xs">
@@ -549,19 +550,20 @@ const ImageBackfillSection = React.memo(function ImageBackfillSection() {
 			<div className="flex items-center gap-2">
 				<div className="flex items-center gap-0.5">
 					{BACKFILL_PRESETS.map((n) => (
-						<button
+						<Button
 							key={n}
-							type="button"
+							variant="ghost"
+							size="xs"
 							disabled={running}
 							onClick={() => setLimit(n)}
-							className={`h-7 min-w-[28px] rounded px-1.5 text-xs font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+							className={`min-w-[28px] rounded-sm ${
 								limit === n
-									? "bg-foreground/10 text-foreground"
-									: "text-foreground/40 hover:bg-foreground/5 hover:text-foreground/70"
+									? "bg-foreground/10 text-foreground hover:bg-foreground/10 hover:text-foreground"
+									: "text-foreground/40"
 							}`}
 						>
 							{n}
-						</button>
+						</Button>
 					))}
 				</div>
 				<Button disabled={running} onClick={run} size="sm" variant="outline">
@@ -792,7 +794,7 @@ function ScrapeAdmin() {
 											<div className="ml-2 text-muted-foreground">
 												<span className="text-emerald-500">{counts.processed} done</span>
 												{" / "}
-												<span className="text-yellow-500">{counts.unprocessed} pending</span>
+												<span className="text-muted-foreground">{counts.unprocessed} pending</span>
 											</div>
 										</div>
 									))}

@@ -116,7 +116,7 @@ function NewsPage() {
 											rel="noopener noreferrer"
 											target="_blank"
 										>
-											<h3 className="font-medium text-sm text-foreground leading-snug transition-colors group-hover:text-[#F5C518]">
+											<h3 className="font-medium text-sm text-foreground leading-snug transition-colors group-hover:text-foreground/70">
 												{item.title}
 											</h3>
 										</a>

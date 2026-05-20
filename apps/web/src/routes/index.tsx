@@ -3,11 +3,11 @@ import { authClient } from "@/lib/auth-client";
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { AlignCenter, ChevronLeft, ChevronRight, Columns2, GalleryHorizontal, LayoutGrid, List } from "lucide-react";
-import { DiscoveryRow } from "@/components/discovery";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { DiscoveryRow, ViewModeToggle } from "@/components/discovery";
 import type { DiscoveryEntry, ViewMode } from "@/components/discovery";
 import { PreviewProvider } from "@/components/entry-preview-dialog";
-import { Button } from "@updatenight/ui/components/button";
+import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 
 const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
@@ -261,13 +261,13 @@ function HeroSlide({ onInputFocus, onInputBlur, toolCount, skillCount, mcpCount,
 			{!session && (
 				<div className="mt-5 flex items-center gap-3">
 					<Link
-						className="rounded-lg bg-foreground px-5 py-2 text-background text-sm font-medium transition-opacity hover:opacity-80"
+						className={buttonVariants({ variant: "default" })}
 						to="/signup"
 					>
 						Get Access
 					</Link>
 					<Link
-						className="px-5 py-2 text-foreground/60 text-sm font-medium transition-colors hover:text-foreground"
+						className={buttonVariants({ variant: "ghost" })}
 						to="/login"
 					>
 						Sign In
@@ -318,6 +318,7 @@ function HeroCarousel({ items, centered, toolCount, skillCount, mcpCount, newsCo
 	const total = TOTAL_SLIDES_WITH_HERO(items.length);
 	const [current, setCurrent] = useState(0);
 	const [paused, setPaused] = useState(false);
+	const currentOgImage = current > 0 ? items[current - 1]?.ogImage : undefined;
 
 	useEffect(() => {
 		if (paused) return;
@@ -334,27 +335,51 @@ function HeroCarousel({ items, centered, toolCount, skillCount, mcpCount, newsCo
 		return (
 			<Link params={{ slug: item.slug }} to={`/${item.kind}s/$slug` as "/tools/$slug"} className="absolute inset-0">
 				{item.ogImage ? (
-					<img
-						alt={item.name}
-						className="absolute inset-0 h-full w-full object-cover"
-						src={item.ogImage}
-					/>
+					<>
+						{/* Ambient color layer: blurred copy bleeds image colors into the background */}
+						<img
+							alt=""
+							aria-hidden
+							className="pointer-events-none absolute -inset-16 h-[calc(100%+8rem)] w-[calc(100%+8rem)] object-cover blur-3xl saturate-[400%] opacity-70 mix-blend-color"
+							src={item.ogImage}
+						/>
+						{/* Main image — right side, faded at all edges */}
+						<img
+							alt={item.name}
+							className="absolute right-0 top-0 h-full w-[78%] object-cover object-center"
+							src={item.ogImage}
+							style={{
+								maskImage: [
+									"linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.2) 8%, rgba(0,0,0,0.6) 18%, black 30%, black 62%, rgba(0,0,0,0.6) 76%, rgba(0,0,0,0.2) 88%, transparent 100%)",
+									"linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 5%, rgba(0,0,0,0.85) 10%, black 16%)",
+								].join(", "),
+								maskComposite: "intersect",
+								WebkitMaskImage: [
+									"linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.2) 8%, rgba(0,0,0,0.6) 18%, black 30%, black 62%, rgba(0,0,0,0.6) 76%, rgba(0,0,0,0.2) 88%, transparent 100%)",
+									"linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 5%, rgba(0,0,0,0.85) 10%, black 16%)",
+								].join(", "),
+								WebkitMaskComposite: "destination-in",
+							}}
+						/>
+					</>
 				) : (
 					<div className="absolute inset-0 bg-gradient-to-br from-foreground/15 to-foreground/5" />
 				)}
-				<div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-				<div className="absolute bottom-0 left-0 p-6 sm:p-8">
-					<h2 className="font-semibold text-3xl text-white sm:text-4xl">
+				{/* Left vignette so text stays readable */}
+				<div className="absolute inset-0" style={{ background: "linear-gradient(to right, var(--color-background) 18%, transparent 48%)" }} />
+				{/* Text — left side */}
+				<div className="absolute inset-y-0 left-0 flex w-1/2 flex-col justify-end p-6 pb-8 sm:p-10 sm:pb-10">
+					<h2 className="font-semibold text-3xl text-foreground sm:text-4xl">
 						{item.name}
 					</h2>
-					<p className="mt-2 max-w-lg text-base text-white/70 line-clamp-2">
+					<p className="mt-2 max-w-xs text-sm text-foreground/60 line-clamp-2">
 						{item.tagline}
 					</p>
 					{item.categories?.length > 0 && (
-						<div className="mt-2 flex flex-wrap gap-1.5">
+						<div className="mt-3 flex flex-wrap gap-1.5">
 							{item.categories.slice(0, 3).map((cat) => (
 								<span
-									className="rounded-full bg-white/20 px-2.5 py-0.5 text-white/90 text-xs backdrop-blur-sm"
+									className="rounded-full bg-foreground/10 px-2.5 py-0.5 text-foreground/70 text-xs"
 									key={cat}
 								>
 									{cat}
@@ -368,39 +393,67 @@ function HeroCarousel({ items, centered, toolCount, skillCount, mcpCount, newsCo
 	};
 
 	return (
-		<div className={`group relative mb-10 aspect-[2.5/1] overflow-hidden ${centered ? "mt-4 rounded-xl" : "-mx-4"}`}>
-			{renderSlide()}
+		<div className={`group relative mb-10 aspect-[2.5/1] rounded-xl overflow-hidden p-[3px] transition-colors ${current > 0 ? "hover:bg-foreground/10" : ""} ${centered ? "mt-4" : "-mx-4"}`}>
+			{currentOgImage && (
+				<img
+					alt=""
+					aria-hidden
+					className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover:opacity-100"
+					src={currentOgImage}
+				/>
+			)}
+			<div className="relative h-full w-full overflow-hidden rounded-[9px]">
+				{renderSlide()}
+			</div>
 			{total > 1 && (
 				<>
-					<button
+					<Button
 						aria-label="Previous slide"
-						className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-1.5 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/60"
+						variant="ghost"
+						size="icon-sm"
+						className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/60 hover:text-white"
 						onClick={() =>
 							setCurrent((i) => (i - 1 + total) % total)
 						}
 					>
 						<ChevronLeft className="h-4 w-4" />
-					</button>
-					<button
+					</Button>
+					<Button
 						aria-label="Next slide"
-						className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-1.5 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/60"
+						variant="ghost"
+						size="icon-sm"
+						className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/60 hover:text-white"
 						onClick={() => setCurrent((i) => (i + 1) % total)}
 					>
 						<ChevronRight className="h-4 w-4" />
-					</button>
-					<div className="absolute bottom-4 right-5 flex gap-1.5">
-						{Array.from({ length: total }).map((_, i) => (
-							<button
-								aria-label={`Go to slide ${i + 1}`}
-								className={`rounded-full transition-all ${
-									i === current
-										? "w-4 bg-white"
-										: "w-1.5 bg-white/40 hover:bg-white/60"
-								} h-1.5`}
-								key={i}
-								onClick={() => setCurrent(i)}
-							/>
-						))}
+					</Button>
+					<div className="absolute bottom-4 right-5 flex items-center gap-1.5">
+						{Array.from({ length: total }).map((_, i) =>
+							i === current ? (
+								<button
+									aria-label={`Go to slide ${i + 1}`}
+									className="relative h-1.5 w-4 overflow-hidden rounded-full bg-white/30"
+									key={i}
+									onClick={() => setCurrent(i)}
+								>
+									<div
+										key={current}
+										className="absolute inset-y-0 left-0 rounded-full bg-white"
+										style={{
+											animation: "carousel-fill 8s linear forwards",
+											animationPlayState: paused ? "paused" : "running",
+										}}
+									/>
+								</button>
+							) : (
+								<button
+									aria-label={`Go to slide ${i + 1}`}
+									className="h-1.5 w-1.5 rounded-full bg-white/40 transition-colors hover:bg-white/60"
+									key={i}
+									onClick={() => setCurrent(i)}
+								/>
+							)
+						)}
 					</div>
 				</>
 			)}
@@ -450,68 +503,6 @@ function NewsSection({ news }: { news: NewsItem[] }) {
 				))}
 			</div>
 		</section>
-	);
-}
-
-const VIEW_MODE_ICONS: Record<ViewMode, JSX.Element> = {
-	carousel: <GalleryHorizontal className="h-4 w-4" />,
-	grid: <LayoutGrid className="h-4 w-4" />,
-	list: <List className="h-4 w-4" />,
-	masonry: <Columns2 className="h-4 w-4" />,
-};
-
-const VIEW_MODE_LABELS: Record<ViewMode, string> = {
-	carousel: "Carousel",
-	grid: "Grid",
-	list: "List",
-	masonry: "Masonry",
-};
-
-function ViewModeToggle({
-	mode,
-	onChange,
-	centered,
-	onCenteredToggle,
-}: {
-	mode: ViewMode;
-	onChange: (m: ViewMode) => void;
-	centered: boolean;
-	onCenteredToggle: () => void;
-}) {
-	const modes: ViewMode[] = ["carousel", "grid", "list", "masonry"];
-	return (
-		<div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 flex items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 shadow-lg backdrop-blur-md sm:bottom-16">
-			{modes.map((m) => (
-				<button
-					aria-label={VIEW_MODE_LABELS[m]}
-					className={`flex items-center rounded-full px-3 py-2 text-xs font-medium transition-all ${
-						mode === m
-							? "bg-foreground text-background shadow-sm"
-							: "text-foreground/50 hover:text-foreground"
-					}`}
-					key={m}
-					onClick={() => onChange(m)}
-					title={VIEW_MODE_LABELS[m]}
-					type="button"
-				>
-					{VIEW_MODE_ICONS[m]}
-				</button>
-			))}
-			<div className="mx-1 h-4 w-px bg-border/60" />
-			<button
-				aria-label="Toggle centered layout"
-				className={`flex items-center rounded-full px-3 py-2 text-xs font-medium transition-all ${
-					centered
-						? "bg-foreground text-background shadow-sm"
-						: "text-foreground/50 hover:text-foreground"
-				}`}
-				onClick={onCenteredToggle}
-				title="Centered layout"
-				type="button"
-			>
-				<AlignCenter className="h-4 w-4" />
-			</button>
-		</div>
 	);
 }
 

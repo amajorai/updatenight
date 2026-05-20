@@ -118,9 +118,18 @@
 	--font-heading: var(--font-heading);
 }
 
+@keyframes carousel-fill {
+	from { width: 0% }
+	to { width: 100% }
+}
+
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
+	}
+	img {
+		-webkit-user-drag: none;
+		user-drag: none;
 	}
 	body {
 		@apply font-sans bg-background text-foreground;

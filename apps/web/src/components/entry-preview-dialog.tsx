@@ -47,7 +47,7 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
 		<PreviewContext.Provider value={openPreview}>
 			{children}
 			<Dialog onOpenChange={(o) => setOpen(o)} open={open}>
-				<DialogContent className="max-h-[88vh] max-w-2xl overflow-y-auto p-0">
+				<DialogContent className="max-h-[88vh] sm:max-w-3xl overflow-y-auto p-0">
 					{base && (
 						<EntryDetailContent
 							entry={full ?? base}

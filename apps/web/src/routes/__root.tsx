@@ -4,7 +4,7 @@ import {
 	Outlet,
 	Scripts,
 } from "@tanstack/react-router";
-import React from "react";
+import React, { useEffect } from "react";
 
 const TanStackRouterDevtools = import.meta.env.DEV
 	? React.lazy(() =>
@@ -103,10 +103,21 @@ function Footer() {
 }
 
 function PageLayout() {
+	useEffect(() => {
+		const prevent = (e: DragEvent) => {
+			if (e.target instanceof HTMLImageElement) {
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		};
+		document.addEventListener("dragstart", prevent, true);
+		return () => document.removeEventListener("dragstart", prevent, true);
+	}, []);
+
 	return (
 		<div className="flex h-svh flex-col">
 			<Header />
-			<div className="flex flex-1 flex-col overflow-hidden gap-2 px-2">
+			<div className="flex flex-1 flex-col overflow-hidden px-2">
 				<div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-foreground/[0.06] bg-background dark:bg-foreground/[0.02]">
 					<main className="flex-1 overflow-y-auto w-full">
 						<Outlet />

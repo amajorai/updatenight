@@ -37,44 +37,36 @@ export function EntryDetailContent({
 	return (
 		<div className="px-6 py-6">
 			<div className="mb-6">
-				<div className="flex items-start justify-between gap-4">
-					<div className="min-w-0">
-						<h2 className="font-semibold text-xl text-foreground leading-tight">
-							{entry.name}
-						</h2>
-						<p className="mt-1 text-sm text-foreground/60">{entry.tagline}</p>
-					</div>
-					{isDialog && (
-						<Link
-							className="flex flex-shrink-0 items-center gap-1 text-foreground/40 text-xs hover:text-foreground"
-							params={{ slug: entry.slug }}
-							to={`/${entry.kind}s/$slug` as "/tools/$slug"}
-						>
-							<ExternalLink className="h-3.5 w-3.5" />
-							Full page
-						</Link>
-					)}
+				<div className="min-w-0">
+					<h2 className="font-semibold text-xl text-foreground leading-tight">
+						{entry.name}
+					</h2>
+					<p className="mt-1 text-sm text-foreground/60">{entry.tagline}</p>
 				</div>
 
 				{full.homepageUrl && (
 					<div className="mt-4 flex flex-wrap items-center gap-2">
 						<a
-							className={cn(
-								buttonVariants({ variant: "default", size: "sm" }),
-								"rounded",
-							)}
+							className={cn(buttonVariants({ variant: "default", size: "sm" }))}
 							href={appendRef(full.homepageUrl)}
 							rel="noopener noreferrer"
 							target="_blank"
 						>
 							Visit site
 						</a>
+						{isDialog && (
+							<Link
+								className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}
+								params={{ slug: entry.slug }}
+								to={`/${entry.kind}s/$slug` as "/tools/$slug"}
+							>
+								<ExternalLink className="h-3.5 w-3.5" />
+								Full page
+							</Link>
+						)}
 						{full.repoUrl && (
 							<a
-								className={cn(
-									buttonVariants({ variant: "secondary", size: "sm" }),
-									"rounded",
-								)}
+								className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}
 								href={appendRef(full.repoUrl)}
 								rel="noopener noreferrer"
 								target="_blank"
@@ -85,10 +77,7 @@ export function EntryDetailContent({
 						)}
 						{full.docsUrl && (
 							<a
-								className={cn(
-									buttonVariants({ variant: "secondary", size: "sm" }),
-									"rounded",
-								)}
+								className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}
 								href={appendRef(full.docsUrl)}
 								rel="noopener noreferrer"
 								target="_blank"
@@ -96,7 +85,22 @@ export function EntryDetailContent({
 								Docs
 							</a>
 						)}
-						<SavePopover entryId={entry._id} />
+						<SavePopover alwaysVisible entryId={entry._id} />
+					</div>
+				)}
+
+				{entry.categories.length > 0 && (
+					<div className="mt-3 flex flex-wrap gap-1.5">
+						{entry.categories.map((cat) => (
+							<Link
+								className="inline-flex items-center rounded-full bg-foreground/10 px-2.5 py-0.5 text-foreground/70 text-xs hover:bg-foreground/20 hover:text-foreground transition-colors"
+								key={cat}
+								search={{ category: cat }}
+								to={`/${entry.kind}s/` as "/tools/"}
+							>
+								{cat}
+							</Link>
+						))}
 					</div>
 				)}
 			</div>
@@ -133,6 +137,7 @@ export function EntryDetailContent({
 					</p>
 				</div>
 			)}
+
 
 			{!loading && full.body && (
 				<div className="mb-5 space-y-4">
@@ -193,22 +198,6 @@ export function EntryDetailContent({
 				</div>
 			)}
 
-			{!loading && entry.categories.length > 0 && (
-				<div className="mb-4">
-					<h3 className="mb-2 font-medium text-sm text-foreground">Categories</h3>
-					<div className="flex flex-wrap gap-1.5">
-						{entry.categories.map((cat) => (
-							<span
-								className="inline-flex items-center rounded bg-foreground/10 px-2 py-0.5 text-foreground/70 text-xs"
-								key={cat}
-							>
-								{cat}
-							</span>
-						))}
-					</div>
-				</div>
-			)}
-
 			{!loading && (full.discountCode || full.pricingNotes) && (
 				<div className="mt-5 rounded-md bg-foreground/5 p-4">
 					{full.pricingNotes && (
@@ -226,6 +215,7 @@ export function EntryDetailContent({
 					)}
 				</div>
 			)}
+
 		</div>
 	);
 }

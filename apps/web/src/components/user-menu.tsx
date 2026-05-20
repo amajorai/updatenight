@@ -61,19 +61,19 @@ function ThemeSection() {
 			<p className="mb-2 text-muted-foreground text-xs">Theme</p>
 			<div className="grid grid-cols-3 gap-1">
 				{themeOptions.map(({ value, label, icon: Icon }) => (
-					<button
-						className={`flex flex-col items-center gap-1 rounded-lg py-1.5 text-xs transition-colors ${
+					<Button
+						variant="ghost"
+						className={`flex flex-col items-center gap-1 rounded-lg py-1.5 text-xs h-auto w-full ${
 							theme === value
-								? "bg-foreground/10 text-foreground"
+								? "bg-foreground/10 text-foreground hover:bg-foreground/10 hover:text-foreground"
 								: "text-muted-foreground hover:bg-foreground/5"
 						}`}
 						key={value}
-						type="button"
 						onClick={() => setTheme(value)}
 					>
 						<Icon className="h-3.5 w-3.5" />
 						{label}
-					</button>
+					</Button>
 				))}
 			</div>
 		</div>

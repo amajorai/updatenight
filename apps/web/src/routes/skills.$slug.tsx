@@ -1,4 +1,4 @@
-import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
+import { Link, createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { useEffect } from "react";
 import { trackView } from "@/lib/track-view";
@@ -8,7 +8,7 @@ import { SavePopover } from "@/components/save-popover";
 import { fetchSaveStatus } from "@/lib/save-actions";
 
 import { IconBrandGithub, IconChevronLeft } from "@tabler/icons-react";
-import { buttonVariants } from "@updatenight/ui/components/button";
+import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 
 const fetchEntry = createServerFn({ method: "GET" })
@@ -124,14 +124,14 @@ function EntryDetailPage() {
 
 	return (
 		<div className="container mx-auto max-w-4xl px-4 py-8">
-			<button
-				className="mb-6 flex items-center gap-1 text-sm text-foreground/50 hover:text-foreground transition-colors"
+			<Button
+				variant="ghost"
+				className="mb-6 gap-1 px-0 text-foreground/50 hover:text-foreground hover:bg-transparent"
 				onClick={() => router.history.back()}
-				type="button"
 			>
 				<IconChevronLeft className="size-4" />
 				Back
-			</button>
+			</Button>
 			<div className="mb-8">
 				<div className="mb-3 flex items-start gap-4">
 					<div className="flex-1">
@@ -145,7 +145,7 @@ function EntryDetailPage() {
 				</div>
 				<div className="mt-4 flex flex-wrap items-center gap-3">
 					<a
-						className={cn(buttonVariants({ variant: "default", size: "sm" }), "rounded")}
+						className={cn(buttonVariants({ variant: "default", size: "sm" }))}
 						href={appendRef(entry.homepageUrl)}
 						rel="noopener noreferrer"
 						target="_blank"
@@ -154,7 +154,7 @@ function EntryDetailPage() {
 					</a>
 					{entry.repoUrl && (
 						<a
-							className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "rounded")}
+							className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}
 							href={appendRef(entry.repoUrl)}
 							rel="noopener noreferrer"
 							target="_blank"
@@ -165,7 +165,7 @@ function EntryDetailPage() {
 					)}
 					{entry.docsUrl && (
 						<a
-							className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "rounded")}
+							className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}
 							href={appendRef(entry.docsUrl)}
 							rel="noopener noreferrer"
 							target="_blank"
@@ -174,6 +174,7 @@ function EntryDetailPage() {
 						</a>
 					)}
 					<SavePopover
+						alwaysVisible
 						entryId={entry._id}
 						initialCollectionIds={collectionIds}
 						initialSaveId={saveId}
@@ -181,6 +182,20 @@ function EntryDetailPage() {
 						size="md"
 					/>
 				</div>
+				{entry.categories.length > 0 && (
+					<div className="mt-3 flex flex-wrap gap-1.5">
+						{entry.categories.map((cat: string) => (
+							<Link
+								className="inline-flex items-center rounded-full bg-foreground/10 px-2.5 py-0.5 text-foreground/70 text-xs hover:bg-foreground/20 hover:text-foreground transition-colors"
+								key={cat}
+								search={{ category: cat }}
+								to="/skills/"
+							>
+								{cat}
+							</Link>
+						))}
+					</div>
+				)}
 			</div>
 
 			{images.length > 0 && (
@@ -210,6 +225,7 @@ function EntryDetailPage() {
 					</p>
 				</div>
 			)}
+
 
 			{entry.body && (
 				<div className="mb-6 space-y-5">
@@ -241,7 +257,7 @@ function EntryDetailPage() {
 							<ul className="space-y-1">
 								{entry.body.keyFeatures.map((f: string) => (
 									<li className="flex gap-2 text-base text-foreground/70" key={f}>
-										<span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5C518]" />
+										<span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/50" />
 										{f}
 									</li>
 								))}
@@ -271,33 +287,15 @@ function EntryDetailPage() {
 				</div>
 			)}
 
-			{entry.categories.length > 0 && (
-				<div className="mb-4">
-					<h2 className="mb-2 font-medium text-base text-foreground">
-						Categories
-					</h2>
-					<div className="flex flex-wrap gap-1.5">
-						{entry.categories.map((cat: string) => (
-							<span
-								className="inline-flex items-center rounded bg-foreground/10 px-2 py-0.5 text-foreground/70 text-xs"
-								key={cat}
-							>
-								{cat}
-							</span>
-						))}
-					</div>
-				</div>
-			)}
-
 			{(entry.discountCode || entry.pricingNotes) && (
-				<div className="mt-6 rounded-md bg-[#F5C518]/8 p-4">
+				<div className="mt-6 rounded-md bg-muted p-4">
 					{entry.pricingNotes && (
 						<p className="mb-2 text-base text-foreground/70">
 							{entry.pricingNotes}
 						</p>
 					)}
 					{entry.discountCode && (
-						<p className="font-mono text-[#F5C518] text-sm">
+						<p className="font-mono text-foreground text-sm">
 							Code: <strong>{entry.discountCode}</strong>
 							{entry.discountValue && (
 								<span className="ml-2 text-foreground/50">

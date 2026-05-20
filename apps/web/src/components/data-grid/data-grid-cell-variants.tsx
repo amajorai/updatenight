@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { DataGridCellWrapper } from "@/components/data-grid/data-grid-cell-wrapper";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
+import { Input } from "@updatenight/ui/components/input";
 import { Calendar } from "@updatenight/ui/components/calendar";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
@@ -497,14 +498,14 @@ export function NumberCell<TData>({
       onKeyDown={onWrapperKeyDown}
     >
       {isEditing ? (
-        <input
+        <Input
           type="number"
           ref={inputRef}
           value={value}
           min={min}
           max={max}
           step={step}
-          className="w-full border-none bg-transparent p-0 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="h-auto w-full rounded-none border-none bg-transparent p-0 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           onBlur={onBlur}
           onChange={onChange}
         />
@@ -1193,8 +1194,9 @@ export function MultiSelectCell<TData>({
                       className="gap-1 px-1.5 py-px"
                     >
                       {label}
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        className="h-3 w-3 p-0 rounded-sm"
                         onClick={(event) => removeValue(value, event)}
                         onPointerDown={(event) => {
                           event.preventDefault();
@@ -1202,7 +1204,7 @@ export function MultiSelectCell<TData>({
                         }}
                       >
                         <X className="size-3" />
-                      </button>
+                      </Button>
                     </Badge>
                   );
                 })}
@@ -1981,7 +1983,7 @@ export function FileCell<TData>({
                       : "Select files to upload"}
                 </p>
               </div>
-              <input
+              <Input
                 type="file"
                 aria-labelledby={labelId}
                 aria-describedby={descriptionId}

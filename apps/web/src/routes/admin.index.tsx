@@ -99,7 +99,7 @@ function statusDot(status: string) {
 	if (status === "failed")
 		return "inline-block h-1.5 w-1.5 rounded-full bg-red-400";
 	if (status === "running")
-		return "inline-block h-1.5 w-1.5 rounded-full bg-[#F5C518]";
+		return "inline-block h-1.5 w-1.5 rounded-full bg-blue-400";
 	return "inline-block h-1.5 w-1.5 rounded-full bg-muted-foreground/30";
 }
 

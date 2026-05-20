@@ -300,7 +300,7 @@ function RouteComponent() {
 							Save tools, skills, and MCP servers to see recommendations based on your interests.
 						</p>
 						<Link
-							className="text-[#F5C518] text-xs hover:underline"
+							className="text-primary text-xs hover:underline"
 							to="/tools"
 						>
 							Browse the catalog

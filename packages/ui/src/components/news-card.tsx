@@ -39,7 +39,7 @@ export function NewsCard({ item, className }: NewsCardProps) {
 				rel="noopener noreferrer"
 				target="_blank"
 			>
-				<h3 className="mb-1 font-medium text-foreground text-sm leading-snug transition-colors group-hover:text-[#F5C518]">
+				<h3 className="mb-1 font-medium text-foreground text-sm leading-snug transition-colors group-hover:text-foreground/70">
 					{item.title}
 				</h3>
 			</a>

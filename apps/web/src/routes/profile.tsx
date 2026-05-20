@@ -92,8 +92,8 @@ function ProfilePage() {
 		<div className="min-h-screen bg-background">
 			{/* Banner — full width, detached from top with padding, rounded */}
 			<div className="px-4 pt-6 sm:px-6">
-				<div className="relative h-72 w-full overflow-hidden rounded-2xl bg-[#F5C518]/10 sm:h-80">
-					<div className="absolute inset-0 bg-gradient-to-br from-[#F5C518]/20 via-[#F5C518]/5 to-transparent" />
+				<div className="relative h-72 w-full overflow-hidden rounded-2xl bg-muted sm:h-80">
+					<div className="absolute inset-0 bg-gradient-to-br from-foreground/8 via-foreground/3 to-transparent" />
 				</div>
 			</div>
 
@@ -123,7 +123,7 @@ function ProfilePage() {
 								{profile.name ?? "No name set"}
 							</h1>
 							{profile.role !== "user" && (
-								<span className="rounded-full bg-[#F5C518]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#F5C518]">
+								<span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
 									{profile.role}
 								</span>
 							)}
@@ -146,7 +146,7 @@ function ProfilePage() {
 				<div className="mt-4 flex border-b border-foreground/10 px-4">
 					<div className="relative flex-1 pb-3 text-center text-[15px] font-semibold text-foreground">
 						Library
-						<span className="absolute inset-x-0 bottom-0 mx-auto h-1 w-16 rounded-full bg-[#F5C518]" />
+						<span className="absolute inset-x-0 bottom-0 mx-auto h-1 w-16 rounded-full bg-primary" />
 					</div>
 				</div>
 
@@ -158,7 +158,7 @@ function ProfilePage() {
 								Nothing saved yet.
 							</p>
 							<Link
-								className="rounded-full border border-[#F5C518]/50 px-5 py-2 text-sm font-semibold text-[#F5C518] transition-colors hover:bg-[#F5C518]/10"
+								className="rounded-full border border-border px-5 py-2 text-sm font-semibold text-foreground/70 transition-colors hover:bg-foreground/5"
 								to="/tools"
 							>
 								Browse the catalog
@@ -174,12 +174,12 @@ function ProfilePage() {
 									to={`/${save.kind}s/$slug` as "/tools/$slug"}
 								>
 									{/* Kind icon placeholder */}
-									<div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F5C518]/10 text-[10px] font-bold uppercase tracking-wider text-[#F5C518]">
+									<div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold uppercase tracking-wider text-foreground/50">
 										{(KIND_LABEL[save.kind] ?? save.kind).slice(0, 3)}
 									</div>
 									<div className="min-w-0 flex-1">
 										<div className="flex items-center gap-2">
-											<span className="text-[15px] font-semibold text-foreground transition-colors group-hover:text-[#F5C518]">
+											<span className="text-[15px] font-semibold text-foreground transition-colors group-hover:text-foreground/70">
 												{save.name}
 											</span>
 											<span className="rounded bg-foreground/8 px-1.5 py-0.5 text-[10px] uppercase text-foreground/40">
@@ -195,7 +195,7 @@ function ProfilePage() {
 							{profile.saveCount > 6 && (
 								<div className="pt-4 text-center">
 									<Link
-										className="text-[#F5C518] text-sm hover:underline"
+										className="text-primary text-sm hover:underline"
 										to="/library"
 									>
 										View all {profile.saveCount} saved →

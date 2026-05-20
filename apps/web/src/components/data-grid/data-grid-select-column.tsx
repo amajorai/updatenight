@@ -7,6 +7,7 @@ import type {
 } from "@tanstack/react-table";
 import * as React from "react";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
+import { Label } from "@updatenight/ui/components/label";
 import { cn } from "@updatenight/ui/lib/utils";
 
 type HitboxSize = "default" | "sm" | "lg";
@@ -34,10 +35,10 @@ function DataGridSelectHitbox({
       )}
     >
       {children}
-      <label
+      <Label
         htmlFor={htmlFor}
         className={cn(
-          "absolute inset-0 cursor-pointer",
+          "absolute inset-0 cursor-pointer font-normal",
           debug && "border border-red-500 border-dashed bg-red-500/20",
         )}
       />
