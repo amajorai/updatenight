@@ -6,7 +6,8 @@ import { Grid } from "@updatenight/ui/components/grid";
 import { Input } from "@updatenight/ui/components/input";
 import { UpgradeCard } from "@updatenight/ui/components/upgrade-card";
 import { authMiddleware } from "@/middleware/auth";
-import { useState } from "react";
+import { parseAsString, useQueryState } from "nuqs";
+import { useEffect, useState } from "react";
 
 type SearchEntry = {
 	_id: string;
@@ -110,7 +111,7 @@ const doSearch = createServerFn({ method: "GET" })
 export const Route = createFileRoute("/search")({
 	validateSearch: (s: Record<string, unknown>) => ({
 		q: (s.q as string) ?? "",
-		kind: (s.kind as string) ?? undefined,
+		kind: s.kind as string | undefined,
 	}),
 	loaderDeps: ({ search }) => ({ q: search.q, kind: search.kind }),
 	loader: ({ deps }) =>
@@ -179,12 +180,17 @@ function renderResults({
 function SearchPage() {
 	const { items, blurred, query } = Route.useLoaderData();
 	const navigate = useNavigate();
+	const [urlQ] = useQueryState("q", parseAsString.withDefault(""));
 	const [input, setInput] = useState(query);
+
+	useEffect(() => {
+		setInput(urlQ);
+	}, [urlQ]);
 
 	function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		if (!input.trim()) return;
-		navigate({ to: "/search", search: { q: input.trim() } });
+		navigate({ to: "/search", search: { q: input.trim(), kind: undefined } });
 	}
 
 	return (

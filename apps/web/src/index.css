@@ -13,6 +13,12 @@
 @layer base {
 	body {
 		font-family: "Geist", sans-serif;
+		user-select: none;
+	}
+
+	img {
+		-webkit-user-drag: none;
+		user-drag: none;
 	}
 
 	h1,

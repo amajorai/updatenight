@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { authClient } from "@/lib/auth-client";
@@ -19,19 +19,20 @@ function DevicePage() {
 	const [loading, setLoading] = useState(false);
 	const session = authClient.useSession();
 
+	useEffect(() => {
+		if (!session.isPending && !session.data?.user && initialCode) {
+			navigate({
+				to: "/login",
+				search: { redirect: `/device?user_code=${encodeURIComponent(initialCode.trim().replace(/-/g, "").toUpperCase())}` },
+			});
+		}
+	}, [session.isPending, session.data, initialCode, navigate]);
+
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		setError(null);
 
 		const formatted = code.trim().replace(/-/g, "").toUpperCase();
-
-		if (!session.data?.user) {
-			navigate({
-				to: "/login",
-				search: { redirect: `/device?user_code=${encodeURIComponent(formatted)}` } as never,
-			});
-			return;
-		}
 
 		setLoading(true);
 		try {

@@ -83,6 +83,27 @@ export function createAuth() {
 						} catch {
 							// failing email must not break signup
 						}
+
+						try {
+							const { result } = await polarClient.customers.list({
+								email: user.email as string,
+							});
+							const existing = result.items[0];
+							if (!existing) {
+								await polarClient.customers.create({
+									email: user.email as string,
+									name: user.name ?? undefined,
+									externalId: user.id,
+								});
+							} else if (!existing.externalId) {
+								await polarClient.customers.update({
+									id: existing.id,
+									customerUpdate: { externalId: user.id },
+								});
+							}
+						} catch {
+							// failing Polar customer creation must not break signup
+						}
 					},
 				},
 			},
@@ -124,8 +145,8 @@ export function createAuth() {
 		baseURL: env.BETTER_AUTH_URL,
 		advanced: {
 			defaultCookieAttributes: {
-				sameSite: "none",
-				secure: true,
+				sameSite: env.NODE_ENV === "production" ? "none" : "lax",
+				secure: env.NODE_ENV === "production",
 				httpOnly: true,
 			},
 		},
@@ -223,7 +244,6 @@ export function createAuth() {
 			}),
 			polar({
 				client: polarClient,
-				createCustomerOnSignUp: true,
 				enableCustomerPortal: true,
 				use: [
 					checkout({

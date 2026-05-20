@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { DiscoveryView } from "@/components/discovery";
 import type { DiscoveryData, DiscoveryEntry } from "@/components/discovery";
+import { PreviewProvider } from "@/components/entry-preview-dialog";
 import { PageHeader } from "@/components/page-header";
 
 const fetchToolsDiscovery = createServerFn({ method: "GET" }).handler(
@@ -80,13 +81,15 @@ function ToolsPage() {
 	const data = Route.useLoaderData();
 
 	return (
-		<div className="container mx-auto max-w-6xl px-4 py-8">
-			<PageHeader
-				className="mb-8"
-				subtitle="The directory of AI tools for developers."
-				title="AI Tools"
-			/>
-			<DiscoveryView data={data} emptyMessage="No tools yet. Check back soon." />
-		</div>
+		<PreviewProvider>
+			<div className="container mx-auto max-w-6xl px-4 py-8">
+				<PageHeader
+					className="mb-8"
+					subtitle="The directory of AI tools for developers."
+					title="AI Tools"
+				/>
+				<DiscoveryView data={data} emptyMessage="No tools yet. Check back soon." />
+			</div>
+		</PreviewProvider>
 	);
 }

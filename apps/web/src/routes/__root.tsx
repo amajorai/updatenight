@@ -21,6 +21,7 @@ import { TooltipProvider } from "@updatenight/ui/components/tooltip";
 import { Toaster as SileoToaster } from "sileo";
 import { evlogErrorHandler } from "evlog/nitro/v3";
 import { ThemeProvider } from "next-themes";
+import { NuqsAdapter } from "nuqs/adapters/react";
 
 import BottomNav from "../components/bottom-nav";
 import Header from "../components/header";
@@ -67,7 +68,6 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function Footer() {
-	const docsUrl = (import.meta as any).env.VITE_DOCS_URL as string | undefined;
 	return (
 		<footer className="w-full">
 			<div className="container mx-auto flex max-w-6xl items-center justify-between px-4">
@@ -93,49 +93,6 @@ function Footer() {
 					>
 						Telegram
 					</a>
-					<a
-						className="transition-colors hover:text-foreground"
-						href="/pricing"
-					>
-						Pricing
-					</a>
-					<a className="transition-colors hover:text-foreground" href="/news">
-						News
-					</a>
-					<a
-						className="transition-colors hover:text-foreground"
-						href="https://github.com/amajorai/updatenight-cli"
-						rel="noopener noreferrer"
-						target="_blank"
-					>
-						CLI
-					</a>
-					<a
-						className="transition-colors hover:text-foreground"
-						href="https://github.com/amajorai/updatenight-mcp"
-						rel="noopener noreferrer"
-						target="_blank"
-					>
-						MCP
-					</a>
-					<a
-						className="transition-colors hover:text-foreground"
-						href="https://github.com/amajorai/updatenight-skill"
-						rel="noopener noreferrer"
-						target="_blank"
-					>
-						Skill
-					</a>
-					{docsUrl && (
-						<a
-							className="transition-colors hover:text-foreground"
-							href={docsUrl}
-							rel="noopener noreferrer"
-							target="_blank"
-						>
-							Docs
-						</a>
-					)}
 				</nav>
 				<span className="text-[11px] text-muted-foreground/40 tabular-nums">
 					&copy; {new Date().getFullYear()} Update Night
@@ -171,20 +128,22 @@ function RootDocument() {
 				<HeadContent />
 			</head>
 			<body className="bg-muted text-foreground antialiased dark:bg-background">
-				<QueryClientProvider client={queryClient}>
-					<ThemeProvider
-						attribute="class"
-						defaultTheme="dark"
-						disableTransitionOnChange
-					>
-						<TooltipProvider>
-							<PageLayout />
-							<Toaster />
-							<SileoToaster position="top-center" theme="system" />
-							<TanStackRouterDevtools position="bottom-left" />
-						</TooltipProvider>
-					</ThemeProvider>
-				</QueryClientProvider>
+				<NuqsAdapter>
+					<QueryClientProvider client={queryClient}>
+						<ThemeProvider
+							attribute="class"
+							defaultTheme="dark"
+							disableTransitionOnChange
+						>
+							<TooltipProvider>
+								<PageLayout />
+								<Toaster />
+								<SileoToaster position="top-center" theme="system" />
+								<TanStackRouterDevtools position="bottom-left" />
+							</TooltipProvider>
+						</ThemeProvider>
+					</QueryClientProvider>
+				</NuqsAdapter>
 				<Scripts />
 			</body>
 		</html>

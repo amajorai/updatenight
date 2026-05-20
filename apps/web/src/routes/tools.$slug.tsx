@@ -1,13 +1,15 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { trackView } from "@/lib/track-view";
 
+import { ImageCarousel } from "@/components/image-carousel";
 import { PageHeader } from "@/components/page-header";
+import { SavePopover } from "@/components/save-popover";
+import { fetchSaveStatus } from "@/lib/save-actions";
 
-import { authMiddleware } from "@/middleware/auth";
+import { IconBrandGithub, IconChevronLeft } from "@tabler/icons-react";
 import { buttonVariants } from "@updatenight/ui/components/button";
-import { SaveButton } from "@updatenight/ui/components/save-button";
 import { cn } from "@updatenight/ui/lib/utils";
 
 const fetchEntry = createServerFn({ method: "GET" })
@@ -53,63 +55,6 @@ const fetchEntry = createServerFn({ method: "GET" })
 		};
 	});
 
-const fetchSaveStatus = createServerFn({ method: "GET" })
-	.middleware([authMiddleware])
-	.inputValidator((data: { entryId: string }) => data)
-	.handler(async ({ data, context }) => {
-		if (!context.session) return { saved: false, saveId: null };
-		const { connectMongo, Save } = await import("@updatenight/db");
-		await connectMongo();
-		const rawSave = await Save.findOne({
-			userId: context.session.user.id,
-			entryId: data.entryId,
-		}).lean();
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const save = rawSave as any;
-		return { saved: !!save, saveId: save?._id?.toString() ?? null };
-	});
-
-const toggleSave = createServerFn({ method: "POST" })
-	.middleware([authMiddleware])
-	.inputValidator(
-		(data: {
-			entryId: string;
-			action: "save" | "unsave";
-			saveId?: string;
-		}) => data,
-	)
-	.handler(async ({ data, context }) => {
-		if (!context.session) return { saved: false, saveId: null };
-		const { connectMongo, Save } = await import("@updatenight/db");
-		await connectMongo();
-		if (data.action === "save") {
-			try {
-				const save = await Save.create({
-					userId: context.session.user.id,
-					entryId: data.entryId,
-				});
-				return { saved: true, saveId: save._id.toString() };
-			} catch {
-				const rawExisting = await Save.findOne({
-					userId: context.session.user.id,
-					entryId: data.entryId,
-				}).lean();
-				// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-				const existing = rawExisting as any;
-				return { saved: true, saveId: existing?._id?.toString() ?? null };
-			}
-		} else {
-			if (data.saveId) {
-				await Save.findByIdAndDelete(data.saveId);
-			} else {
-				await Save.findOneAndDelete({
-					userId: context.session.user.id,
-					entryId: data.entryId,
-				});
-			}
-			return { saved: false, saveId: null };
-		}
-	});
 
 function appendRef(url: string): string {
 	try {
@@ -129,8 +74,8 @@ export const Route = createFileRoute("/tools/$slug")({
 		if (!entry) {
 			throw notFound();
 		}
-		const saveStatus = await fetchSaveStatus({ data: { entryId: entry._id } });
-		return { entry, ...saveStatus };
+		const { saved, saveId, collectionIds } = await fetchSaveStatus({ data: { entryId: entry._id } });
+		return { entry, saved, saveId, collectionIds };
 	},
 	head: ({ loaderData }) => ({
 		meta: loaderData
@@ -166,41 +111,31 @@ export const Route = createFileRoute("/tools/$slug")({
 });
 
 function EntryDetailPage() {
-	const {
-		entry,
-		saved: initialSaved,
-		saveId: initialSaveId,
-	} = Route.useLoaderData();
-	const [saved, setSaved] = useState(initialSaved);
-	const [saveId, setSaveId] = useState<string | null>(initialSaveId);
-	const [saving, setSaving] = useState(false);
+	const { entry, saved, saveId, collectionIds } = Route.useLoaderData();
+	const router = useRouter();
 
 	useEffect(() => {
 		trackView({ data: { entryId: entry._id } });
 	}, [entry._id]);
 
-	const handleToggleSave = async () => {
-		setSaving(true);
-		try {
-			const result = await toggleSave({
-				data: {
-					entryId: entry._id,
-					action: saved ? "unsave" : "save",
-					saveId: saveId ?? undefined,
-				},
-			});
-			setSaved(result.saved);
-			setSaveId(result.saveId);
-		} finally {
-			setSaving(false);
-		}
-	};
+	const images = [
+		...(entry.ogImage ? [entry.ogImage] : []),
+		...(entry.screenshots ?? []),
+	];
 
 	return (
 		<div className="container mx-auto max-w-4xl px-4 py-8">
+			<button
+				className="mb-6 flex items-center gap-1 text-sm text-foreground/50 hover:text-foreground transition-colors"
+				onClick={() => router.history.back()}
+				type="button"
+			>
+				<IconChevronLeft className="size-4" />
+				Back
+			</button>
 			<div className="mb-8">
 				<PageHeader title={entry.name} subtitle={entry.tagline} className="mb-3" />
-				<div className="mt-4 flex flex-wrap gap-3">
+				<div className="mt-4 flex flex-wrap items-center gap-3">
 					<a
 						className={cn(buttonVariants({ variant: "default", size: "sm" }), "rounded")}
 						href={appendRef(entry.homepageUrl)}
@@ -209,25 +144,20 @@ function EntryDetailPage() {
 					>
 						Visit site
 					</a>
-					<SaveButton
-						className="rounded"
-						loading={saving}
-						onToggle={handleToggleSave}
-						saved={saved}
-					/>
 					{entry.repoUrl && (
 						<a
-							className="inline-flex items-center gap-1.5 rounded bg-foreground/8 px-4 py-2 text-sm text-foreground/60 transition-colors hover:bg-foreground/15 hover:text-foreground"
+							className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "rounded")}
 							href={appendRef(entry.repoUrl)}
 							rel="noopener noreferrer"
 							target="_blank"
 						>
+							<IconBrandGithub className="size-4" />
 							GitHub
 						</a>
 					)}
 					{entry.docsUrl && (
 						<a
-							className="inline-flex items-center gap-1.5 rounded bg-foreground/8 px-4 py-2 text-sm text-foreground/60 transition-colors hover:bg-foreground/15 hover:text-foreground"
+							className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "rounded")}
 							href={appendRef(entry.docsUrl)}
 							rel="noopener noreferrer"
 							target="_blank"
@@ -235,35 +165,25 @@ function EntryDetailPage() {
 							Docs
 						</a>
 					)}
+					<SavePopover
+						entryId={entry._id}
+						initialCollectionIds={collectionIds}
+						initialSaveId={saveId}
+						initialSaved={saved}
+						size="md"
+					/>
 				</div>
 			</div>
 
-			{(entry.ogImage || (entry.screenshots && entry.screenshots.length > 0)) && (
-				<div className="mb-8 space-y-3">
-					{entry.ogImage && (
-						<div className="overflow-hidden rounded-lg">
-							<img
-								alt={entry.name}
-								className="w-full object-cover"
-								src={entry.ogImage}
-							/>
-						</div>
-					)}
-					{entry.screenshots && entry.screenshots.length > 0 && (
-						<div className="overflow-hidden rounded-lg">
-							<img
-								alt={`${entry.name} screenshot`}
-								className="w-full object-cover"
-								src={entry.screenshots[0]}
-							/>
-						</div>
-					)}
+			{images.length > 0 && (
+				<div className="mb-8 px-6">
+					<ImageCarousel images={images} name={entry.name} />
 				</div>
 			)}
 
 			{entry.installSnippet && (
 				<div className="mb-6">
-					<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+					<h2 className="mb-2 font-medium text-base text-foreground">
 						Install
 					</h2>
 					<pre className="overflow-x-auto rounded-md bg-foreground/5 px-4 py-3 font-mono text-sm text-foreground/80">
@@ -274,10 +194,10 @@ function EntryDetailPage() {
 
 			{entry.description && (
 				<div className="mb-6">
-					<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+					<h2 className="mb-2 font-medium text-base text-foreground">
 						About
 					</h2>
-					<p className="whitespace-pre-wrap text-sm text-foreground/70 leading-relaxed">
+					<p className="whitespace-pre-wrap text-base text-foreground/70 leading-relaxed">
 						{entry.description}
 					</p>
 				</div>
@@ -287,33 +207,33 @@ function EntryDetailPage() {
 				<div className="mb-6 space-y-5">
 					{entry.body.overview && (
 						<div>
-							<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+							<h2 className="mb-2 font-medium text-base text-foreground">
 								Overview
 							</h2>
-							<p className="text-sm text-foreground/70 leading-relaxed">
+							<p className="text-base text-foreground/70 leading-relaxed">
 								{entry.body.overview}
 							</p>
 						</div>
 					)}
 					{entry.body.useCases && (
 						<div>
-							<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+							<h2 className="mb-2 font-medium text-base text-foreground">
 								Use Cases
 							</h2>
-							<p className="text-sm text-foreground/70 leading-relaxed">
+							<p className="text-base text-foreground/70 leading-relaxed">
 								{entry.body.useCases}
 							</p>
 						</div>
 					)}
 					{entry.body.keyFeatures && entry.body.keyFeatures.length > 0 && (
 						<div>
-							<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+							<h2 className="mb-2 font-medium text-base text-foreground">
 								Key Features
 							</h2>
-							<ul className="space-y-1">
+							<ul className="mx-auto max-w-lg space-y-1">
 								{entry.body.keyFeatures.map((f: string) => (
-									<li className="flex gap-2 text-sm text-foreground/70" key={f}>
-										<span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5C518]" />
+									<li className="flex gap-2 text-base text-foreground/70" key={f}>
+										<span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F5C518]" />
 										{f}
 									</li>
 								))}
@@ -322,20 +242,20 @@ function EntryDetailPage() {
 					)}
 					{entry.body.limitations && (
 						<div>
-							<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+							<h2 className="mb-2 font-medium text-base text-foreground">
 								Limitations
 							</h2>
-							<p className="text-sm text-foreground/70 leading-relaxed">
+							<p className="text-base text-foreground/70 leading-relaxed">
 								{entry.body.limitations}
 							</p>
 						</div>
 					)}
 					{entry.body.gettingStarted && (
 						<div>
-							<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+							<h2 className="mb-2 font-medium text-base text-foreground">
 								Getting Started
 							</h2>
-							<p className="text-sm text-foreground/70 leading-relaxed">
+							<p className="text-base text-foreground/70 leading-relaxed">
 								{entry.body.gettingStarted}
 							</p>
 						</div>
@@ -345,7 +265,7 @@ function EntryDetailPage() {
 
 			{entry.categories.length > 0 && (
 				<div className="mb-4">
-					<h2 className="mb-2 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+					<h2 className="mb-2 font-medium text-base text-foreground">
 						Categories
 					</h2>
 					<div className="flex flex-wrap gap-1.5">
@@ -364,7 +284,7 @@ function EntryDetailPage() {
 			{(entry.discountCode || entry.pricingNotes) && (
 				<div className="mt-6 rounded-md bg-[#F5C518]/8 p-4">
 					{entry.pricingNotes && (
-						<p className="mb-2 text-sm text-foreground/70">
+						<p className="mb-2 text-base text-foreground/70">
 							{entry.pricingNotes}
 						</p>
 					)}

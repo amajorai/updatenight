@@ -5,11 +5,12 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
-import { env } from "@updatenight/env/web";
 import { MessageSquareIcon, SearchIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import OrgSwitcher from "./org-switcher";
+import { SearchDialog } from "./search-dialog";
 import UserMenu from "./user-menu";
 
 const adminLinks = [
@@ -27,11 +28,6 @@ const directoryLinks = [
 	{ label: "MCP", to: "/mcp" },
 ] as const;
 
-const connectLinks = [
-	{ label: "CLI", href: "https://github.com/amajorai/updatenight-cli" },
-	{ label: "MCP Server", href: "https://github.com/amajorai/updatenight-mcp" },
-	{ label: "Skill", href: "https://github.com/amajorai/updatenight-skill" },
-] as const;
 
 const navLinkClass =
 	"rounded-full px-3 py-1 font-medium text-foreground/30 text-sm transition-colors hover:bg-foreground/5 hover:text-foreground/70 aria-[current=page]:text-foreground/90";
@@ -54,35 +50,27 @@ function DirectoryMenu() {
 	);
 }
 
-function ConnectMenu() {
-	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger className={navLinkClass}>
-				Connect
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-40">
-				{connectLinks.map(({ label, href }) => (
-					<DropdownMenuItem
-						key={href}
-						className="cursor-pointer"
-						onClick={() => window.open(href, "_blank", "noopener,noreferrer")}
-					>
-						{label}
-					</DropdownMenuItem>
-				))}
-			</DropdownMenuContent>
-		</DropdownMenu>
-	);
-}
-
-const docsUrl = env.VITE_DOCS_URL;
 
 export default function Header() {
 	const { data: session } = authClient.useSession();
 	const { location } = useRouterState();
 	const isAdmin = location.pathname.startsWith("/admin");
+	const [searchOpen, setSearchOpen] = useState(false);
+
+	useEffect(() => {
+		function onKeyDown(e: KeyboardEvent) {
+			if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+				e.preventDefault();
+				setSearchOpen((prev) => !prev);
+			}
+		}
+		document.addEventListener("keydown", onKeyDown);
+		return () => document.removeEventListener("keydown", onKeyDown);
+	}, []);
 
 	return (
+		<>
+		<SearchDialog onOpenChange={setSearchOpen} open={searchOpen} />
 		<header className="sticky top-0 z-30 bg-muted/90 backdrop-blur-sm dark:bg-background/90">
 			<div className="relative flex h-14 w-full items-center px-6">
 				<Link className="flex items-center" to="/">
@@ -131,29 +119,22 @@ export default function Header() {
 									Library
 								</Link>
 							)}
-							<ConnectMenu />
-							{docsUrl && (
-								<a
-									className={navLinkClass}
-									href={docsUrl}
-									rel="noopener noreferrer"
-									target="_blank"
-								>
-									Docs
-								</a>
-							)}
 						</>
 				)}
 			</nav>
 			<div className="ml-auto flex items-center gap-2">
 				<div className="hidden sm:flex items-center gap-1">
-					<Link
+					<button
 						aria-label="Search"
-						className="rounded-full p-2 text-foreground/30 transition-colors hover:bg-foreground/5 hover:text-foreground/70 aria-[current=page]:text-foreground/90"
-						to="/search"
+						className="flex items-center gap-2 rounded-full px-2 py-1.5 text-foreground/30 transition-colors hover:bg-foreground/5 hover:text-foreground/70"
+						onClick={() => setSearchOpen(true)}
+						type="button"
 					>
 						<SearchIcon className="h-4 w-4" />
-					</Link>
+						<kbd className="hidden items-center gap-0.5 rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px] text-foreground/40 lg:flex">
+							<span>⌘</span>K
+						</kbd>
+					</button>
 					<Link
 						aria-label="Chat"
 						className="rounded-full p-2 text-foreground/30 transition-colors hover:bg-foreground/5 hover:text-foreground/70 aria-[current=page]:text-foreground/90"
@@ -166,5 +147,6 @@ export default function Header() {
 			</div>
 			</div>
 		</header>
+		</>
 	);
 }

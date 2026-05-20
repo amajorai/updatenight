@@ -330,6 +330,12 @@ function PricingPage() {
 				</CardContent>
 			</Card>
 
+			{/* Value callout */}
+			<p className="mb-8 text-center text-sm text-muted-foreground">
+				Unlimited semantic search, personal library, and more from{" "}
+				<span className="tabular-nums text-foreground">S$0.27/day</span>.
+			</p>
+
 			{/* FAQ */}
 			<section>
 				<h2 className="mb-4 font-medium text-base text-foreground">

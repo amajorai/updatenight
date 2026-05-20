@@ -1,3 +1,4 @@
+import { IconHeart, IconHeartFilled } from "@tabler/icons-react";
 import { cn } from "../lib/utils";
 import { Button } from "./button";
 
@@ -20,18 +21,22 @@ export function SaveButton({
 			className={cn(
 				"rounded",
 				saved
-					? "bg-[#F5C518]/15 text-[#F5C518] hover:bg-[#F5C518]/25"
-					: "bg-foreground/8 text-foreground/60 hover:bg-foreground/15 hover:text-foreground",
+					? "text-red-500 hover:text-red-600"
+					: "text-foreground/40 hover:text-red-500",
 				loading && "cursor-wait",
 				className
 			)}
 			disabled={loading}
 			onClick={onToggle}
-			size="xs"
+			size="icon-sm"
 			type="button"
 			variant="ghost"
 		>
-			<span>{saved ? "Saved" : "Save"}</span>
+			{saved ? (
+				<IconHeartFilled className="size-4" />
+			) : (
+				<IconHeart className="size-4" />
+			)}
 		</Button>
 	);
 }

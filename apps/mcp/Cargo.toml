@@ -19,6 +19,9 @@ pkg-fmt = "zip"
 name = "updatenight-mcp"
 path = "src/main.rs"
 
+[build-dependencies]
+embed-manifest = "1"
+
 [dependencies]
 rmcp = { version = "0.16.0", features = ["server", "transport-io"] }
 tokio = { version = "1", features = ["full"] }

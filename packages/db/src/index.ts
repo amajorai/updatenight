@@ -28,6 +28,7 @@ export function connectMongo(): Promise<typeof mongoose> {
 export { AuditLog } from "./models/audit-log.model.ts";
 export { Account, Session, User, Verification } from "./models/auth.model.ts";
 export { Candidate } from "./models/candidate.model.ts";
+export { Collection } from "./models/collection.model.ts";
 export { Entry } from "./models/entry.model.ts";
 export { ExtractionCache } from "./models/extraction-cache.model.ts";
 export { News } from "./models/news.model.ts";

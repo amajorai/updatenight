@@ -1,7 +1,12 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { EntryKind, PricingTier } from "@updatenight/types";
 import { Badge } from "@updatenight/ui/components/badge";
+import { SavePopover } from "@/components/save-popover";
+import { usePreview } from "@/components/entry-preview-dialog";
+
+export type ViewMode = "carousel" | "grid" | "list" | "masonry";
 
 export type DiscoveryEntry = {
 	_id: string;
@@ -27,45 +32,213 @@ export type DiscoveryData = {
 	categories: DiscoveryCategory[];
 };
 
-export function DiscoveryCard({ entry }: { entry: DiscoveryEntry }) {
+function EntryBadges({ entry }: { entry: DiscoveryEntry }) {
+	if (entry.sponsored) {
+		return (
+			<div className="absolute left-2 top-2 rounded bg-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground/70 ring-1 ring-foreground/20">
+				Sponsored
+			</div>
+		);
+	}
+	if (entry.featured) {
+		return (
+			<div className="absolute left-2 top-2 rounded bg-foreground px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-background">
+				Pick
+			</div>
+		);
+	}
+	return null;
+}
+
+// Carousel card — fixed width, used in horizontal scroll rows
+export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: number }) {
+	const openPreview = usePreview();
+	const handleClick = openPreview
+		? (e: React.MouseEvent) => { e.preventDefault(); openPreview(entry); }
+		: undefined;
+	const [imgError, setImgError] = useState(false);
+
 	return (
-		<Link
-			className="group w-48 flex-shrink-0"
-			params={{ slug: entry.slug }}
-			to={`/${entry.kind}s/$slug` as "/tools/$slug"}
-		>
-			<div className="relative mb-2.5 aspect-video overflow-hidden rounded-lg bg-foreground/5">
-				{entry.ogImage ? (
+		<div className="group/card relative w-96 flex-shrink-0">
+			{rank !== undefined && (
+				<div
+					className="pointer-events-none absolute bottom-10 -left-1 z-10 select-none font-black text-8xl leading-none text-foreground"
+					style={{ WebkitTextStroke: "2px currentColor", color: "transparent" }}
+				>
+					{rank}
+				</div>
+			)}
+			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
+				{entry.ogImage && !imgError && (
+					<img
+						alt=""
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover/card:opacity-100"
+						src={entry.ogImage}
+					/>
+				)}
+				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
+					<Link
+						className="block h-full w-full"
+						onClick={handleClick}
+						params={{ slug: entry.slug }}
+						to={`/${entry.kind}s/$slug` as "/tools/$slug"}
+					>
+						{entry.ogImage && !imgError ? (
+							<img
+								alt={entry.name}
+								className="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
+								height={216}
+								onError={() => setImgError(true)}
+								src={entry.ogImage}
+								width={384}
+							/>
+						) : (
+							<div className="flex h-full w-full items-center justify-center px-4 font-bold text-2xl text-foreground/20 text-center leading-tight">
+								{entry.name}
+							</div>
+						)}
+						<EntryBadges entry={entry} />
+					</Link>
+					<div className="absolute right-2 bottom-2">
+						<SavePopover entryId={entry._id} />
+					</div>
+				</div>
+			</div>
+			<Link
+				className="block"
+				onClick={handleClick}
+				params={{ slug: entry.slug }}
+				to={`/${entry.kind}s/$slug` as "/tools/$slug"}
+			>
+				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
+					{entry.name}
+				</div>
+				<div className="mt-1 line-clamp-2 text-foreground/50 text-sm leading-relaxed">
+					{entry.tagline}
+				</div>
+			</Link>
+		</div>
+	);
+}
+
+// Grid card — fills cell, used in grid and masonry layouts
+function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
+	const openPreview = usePreview();
+	const handleClick = openPreview
+		? (e: React.MouseEvent) => { e.preventDefault(); openPreview(entry); }
+		: undefined;
+	const [imgError, setImgError] = useState(false);
+
+	return (
+		<div className="group/card">
+			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
+				{entry.ogImage && !imgError && (
+					<img
+						alt=""
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover/card:opacity-100"
+						src={entry.ogImage}
+					/>
+				)}
+				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
+					<Link
+						className="block h-full w-full"
+						onClick={handleClick}
+						params={{ slug: entry.slug }}
+						to={`/${entry.kind}s/$slug` as "/tools/$slug"}
+					>
+						{entry.ogImage && !imgError ? (
+							<img
+								alt={entry.name}
+								className="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
+								height={180}
+								onError={() => setImgError(true)}
+								src={entry.ogImage}
+								width={320}
+							/>
+						) : (
+							<div className="flex h-full w-full items-center justify-center px-4 font-bold text-2xl text-foreground/20 text-center leading-tight">
+								{entry.name}
+							</div>
+						)}
+						<EntryBadges entry={entry} />
+					</Link>
+					<div className="absolute right-2 bottom-2">
+						<SavePopover entryId={entry._id} />
+					</div>
+				</div>
+			</div>
+			<Link
+				className="block"
+				onClick={handleClick}
+				params={{ slug: entry.slug }}
+				to={`/${entry.kind}s/$slug` as "/tools/$slug"}
+			>
+				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
+					{entry.name}
+				</div>
+				<div className={`mt-1 text-foreground/50 text-sm leading-relaxed ${tall ? "line-clamp-4" : "line-clamp-2"}`}>
+					{entry.tagline}
+				</div>
+			</Link>
+		</div>
+	);
+}
+
+// List item — compact horizontal row
+function ListItem({ entry }: { entry: DiscoveryEntry }) {
+	const openPreview = usePreview();
+	const handleClick = openPreview
+		? (e: React.MouseEvent) => { e.preventDefault(); openPreview(entry); }
+		: undefined;
+	const [imgError, setImgError] = useState(false);
+
+	return (
+		<div className="group/card flex items-center gap-4 py-3">
+			<Link
+				className="relative h-14 w-24 flex-shrink-0 overflow-hidden rounded bg-foreground/5"
+				onClick={handleClick}
+				params={{ slug: entry.slug }}
+				to={`/${entry.kind}s/$slug` as "/tools/$slug"}
+			>
+				{entry.ogImage && !imgError ? (
 					<img
 						alt={entry.name}
-						className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-						height={108}
+						className="h-full w-full object-cover"
+						height={56}
+						onError={() => setImgError(true)}
 						src={entry.ogImage}
-						width={192}
+						width={96}
 					/>
 				) : (
-					<div className="flex h-full w-full items-center justify-center font-bold text-4xl text-foreground/10">
-						{entry.name[0]}
+					<div className="flex h-full w-full items-center justify-center px-1 font-bold text-[10px] text-foreground/20 text-center leading-tight">
+						{entry.name}
 					</div>
 				)}
-				{entry.sponsored && (
-					<div className="absolute left-2 top-2 rounded bg-[#F5C518]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#F5C518] ring-1 ring-[#F5C518]/30">
-						Sponsored
-					</div>
-				)}
-				{!entry.sponsored && entry.featured && (
-					<div className="absolute left-2 top-2 rounded bg-[#F5C518] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-black">
-						Pick
-					</div>
-				)}
+			</Link>
+			<Link
+				className="min-w-0 flex-1"
+				onClick={handleClick}
+				params={{ slug: entry.slug }}
+				to={`/${entry.kind}s/$slug` as "/tools/$slug"}
+			>
+				<div className="truncate font-semibold text-sm text-foreground transition-colors group-hover/card:text-foreground/70">
+					{entry.name}
+				</div>
+				<div className="mt-0.5 line-clamp-2 text-foreground/50 text-xs leading-relaxed">
+					{entry.tagline}
+				</div>
+			</Link>
+			<div className="flex flex-shrink-0 items-center gap-2">
+				<Badge className="rounded text-[10px] capitalize" variant="outline">
+					{entry.kind}
+				</Badge>
+				<div>
+					<SavePopover entryId={entry._id} />
+				</div>
 			</div>
-			<div className="truncate font-medium text-sm text-foreground transition-colors group-hover:text-[#F5C518]">
-				{entry.name}
-			</div>
-			<div className="mt-0.5 line-clamp-1 text-foreground/50 text-xs">
-				{entry.tagline}
-			</div>
-		</Link>
+		</div>
 	);
 }
 
@@ -75,14 +248,126 @@ export function DiscoveryRow({
 	href,
 	badge,
 	badgeVariant = "brand",
+	viewMode = "carousel",
+	ranked = false,
 }: {
 	title: string;
 	items: DiscoveryEntry[];
 	href?: string;
 	badge?: string;
 	badgeVariant?: "brand" | "new" | "category";
+	viewMode?: ViewMode;
+	ranked?: boolean;
 }) {
+	const scrollRef = useRef<HTMLDivElement>(null);
+	const dragging = useRef(false);
+	const dragStartX = useRef(0);
+	const dragScrollLeft = useRef(0);
+	const itemWidth = useRef(0);
+	const adjusting = useRef(false);
+	const rafId = useRef(0);
+
+	const CLONES = 5;
+	const GAP = 16;
+	const cloneCount = Math.min(CLONES, items.length);
+
+	useEffect(() => {
+		if (viewMode !== "carousel" || !items.length) return;
+		const el = scrollRef.current;
+		if (!el) return;
+		requestAnimationFrame(() => {
+			const first = el.firstElementChild as HTMLElement | null;
+			if (!first) return;
+			itemWidth.current = first.getBoundingClientRect().width + GAP;
+			el.scrollLeft = cloneCount * itemWidth.current;
+		});
+	}, [viewMode, items.length, cloneCount]);
+
 	if (!items.length) return null;
+
+	const clonesBefore = items.slice(-cloneCount);
+	const clonesAfter = items.slice(0, cloneCount);
+
+	const onInfiniteScroll = () => {
+		if (adjusting.current) return;
+		const el = scrollRef.current;
+		const iw = itemWidth.current;
+		if (!el || !iw) return;
+		const cloneWidth = cloneCount * iw;
+		const realWidth = items.length * iw;
+		if (el.scrollLeft < cloneWidth) {
+			adjusting.current = true;
+			el.scrollLeft += realWidth;
+			requestAnimationFrame(() => { adjusting.current = false; });
+		} else if (el.scrollLeft >= cloneWidth + realWidth) {
+			adjusting.current = true;
+			el.scrollLeft -= realWidth;
+			requestAnimationFrame(() => { adjusting.current = false; });
+		}
+	};
+
+	const animateTo = (el: HTMLDivElement, target: number) => {
+		cancelAnimationFrame(rafId.current);
+		const start = el.scrollLeft;
+		const diff = target - start;
+		const duration = 320;
+		const startTime = performance.now();
+		const step = (now: number) => {
+			const t = Math.min((now - startTime) / duration, 1);
+			const ease = 1 - (1 - t) ** 3;
+			el.scrollLeft = start + diff * ease;
+			if (t < 1) rafId.current = requestAnimationFrame(step);
+		};
+		rafId.current = requestAnimationFrame(step);
+	};
+
+	const scroll = (dir: "left" | "right") => {
+		const el = scrollRef.current;
+		const iw = itemWidth.current;
+		if (!el || !iw) return;
+		const cloneWidth = cloneCount * iw;
+		const realWidth = items.length * iw;
+		let target = el.scrollLeft + (dir === "left" ? -700 : 700);
+		if (target < cloneWidth) target += realWidth;
+		else if (target >= cloneWidth + realWidth) target -= realWidth;
+		animateTo(el, target);
+	};
+
+	const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+		const el = scrollRef.current;
+		if (!el) return;
+		cancelAnimationFrame(rafId.current);
+		dragging.current = false;
+		dragStartX.current = e.clientX;
+		dragScrollLeft.current = el.scrollLeft;
+		el.style.cursor = "grabbing";
+		el.style.userSelect = "none";
+
+		const onMouseMove = (ev: MouseEvent) => {
+			const dx = ev.clientX - dragStartX.current;
+			if (Math.abs(dx) > 4) {
+				dragging.current = true;
+				el.scrollLeft = dragScrollLeft.current - dx;
+			}
+		};
+
+		const onMouseUp = () => {
+			el.style.cursor = "grab";
+			el.style.userSelect = "";
+			document.removeEventListener("mousemove", onMouseMove);
+			document.removeEventListener("mouseup", onMouseUp);
+		};
+
+		document.addEventListener("mousemove", onMouseMove);
+		document.addEventListener("mouseup", onMouseUp);
+	};
+
+	const onClickCapture = (e: React.MouseEvent) => {
+		if (dragging.current) {
+			e.preventDefault();
+			e.stopPropagation();
+		}
+	};
 
 	const badgeVariantMap = {
 		brand: "brand",
@@ -90,34 +375,110 @@ export function DiscoveryRow({
 		category: "outline",
 	} as const;
 
+	const header = (
+		<div className="mb-4 flex items-center gap-2.5">
+			{badge && (
+				<Badge
+					className="rounded text-[10px] uppercase tracking-wide"
+					variant={badgeVariantMap[badgeVariant]}
+				>
+					{badge}
+				</Badge>
+			)}
+			<h2 className="font-semibold text-base text-foreground">{title}</h2>
+			{href && (
+				<Link
+					className="ml-auto flex items-center gap-0.5 text-foreground/50 text-xs hover:text-foreground hover:underline"
+					to={href as "/tools"}
+				>
+					View all <ChevronRight className="h-3 w-3" />
+				</Link>
+			)}
+		</div>
+	);
+
+	if (viewMode === "grid") {
+		return (
+			<section className="mb-10">
+				{header}
+				<div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+					{items.map((e) => (
+						<GridCard entry={e} key={e._id} />
+					))}
+				</div>
+			</section>
+		);
+	}
+
+	if (viewMode === "list") {
+		return (
+			<section className="mb-10">
+				<div className="mx-auto max-w-2xl">
+					{header}
+					<div className="divide-y divide-border/30">
+						{items.map((e) => (
+							<ListItem entry={e} key={e._id} />
+						))}
+					</div>
+				</div>
+			</section>
+		);
+	}
+
+	if (viewMode === "masonry") {
+		return (
+			<section className="mb-10">
+				{header}
+				<div className="columns-2 gap-5 sm:columns-3 md:columns-4">
+					{items.map((e) => (
+						<div className="mb-5 break-inside-avoid" key={e._id}>
+							<GridCard entry={e} tall />
+						</div>
+					))}
+				</div>
+			</section>
+		);
+	}
+
+	// carousel (default)
 	return (
-		<section className="mb-10">
-			<div className="mb-4 flex items-center gap-2.5">
-				{badge && (
-					<Badge
-						className="rounded text-[10px] uppercase tracking-wide"
-						variant={badgeVariantMap[badgeVariant]}
-					>
-						{badge}
-					</Badge>
-				)}
-				<h2 className="font-semibold text-base text-foreground">{title}</h2>
-				{href && (
-					<Link
-						className="ml-auto flex items-center gap-0.5 text-[#F5C518] text-xs hover:underline"
-						to={href as "/tools"}
-					>
-						View all <ChevronRight className="h-3 w-3" />
-					</Link>
-				)}
-			</div>
-			<div
-				className="flex gap-4 overflow-x-auto pb-3"
-				style={{ scrollbarWidth: "none" }}
-			>
-				{items.map((e) => (
-					<DiscoveryCard entry={e} key={e._id} />
-				))}
+		<section className="group/row relative mb-10">
+			{header}
+			<div className="relative">
+				<button
+					aria-label="Scroll left"
+					className="absolute -left-4 top-1/2 z-10 -translate-y-1/2 rounded-full border border-border bg-background/90 p-1.5 opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100 hover:bg-background"
+					onClick={() => scroll("left")}
+					type="button"
+				>
+					<ChevronLeft className="h-4 w-4 text-foreground" />
+				</button>
+				<div
+					ref={scrollRef}
+					className="flex gap-4 overflow-x-auto pb-3"
+					onClickCapture={onClickCapture}
+					onMouseDown={onMouseDown}
+					onScroll={onInfiniteScroll}
+					style={{ scrollbarWidth: "none", cursor: "grab" }}
+				>
+					{clonesBefore.map((e, i) => (
+						<DiscoveryCard entry={e} key={`b${i}`} rank={ranked ? items.length - cloneCount + i + 1 : undefined} />
+					))}
+					{items.map((e, i) => (
+						<DiscoveryCard entry={e} key={e._id} rank={ranked ? i + 1 : undefined} />
+					))}
+					{clonesAfter.map((e, i) => (
+						<DiscoveryCard entry={e} key={`a${i}`} rank={ranked ? i + 1 : undefined} />
+					))}
+				</div>
+				<button
+					aria-label="Scroll right"
+					className="absolute -right-4 top-1/2 z-10 -translate-y-1/2 rounded-full border border-border bg-background/90 p-1.5 opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100 hover:bg-background"
+					onClick={() => scroll("right")}
+					type="button"
+				>
+					<ChevronRight className="h-4 w-4 text-foreground" />
+				</button>
 			</div>
 		</section>
 	);
@@ -126,9 +487,11 @@ export function DiscoveryRow({
 export function DiscoveryView({
 	data,
 	emptyMessage,
+	viewMode = "carousel",
 }: {
 	data: DiscoveryData;
 	emptyMessage: string;
+	viewMode?: ViewMode;
 }) {
 	const { newItems, featuredItems, categories } = data;
 
@@ -144,17 +507,15 @@ export function DiscoveryView({
 		<>
 			{featuredItems.length > 0 && (
 				<DiscoveryRow
-					badge="Featured"
-					badgeVariant="brand"
 					items={featuredItems}
 					title="Editor's Picks"
+					viewMode={viewMode}
 				/>
 			)}
 			<DiscoveryRow
-				badge="New"
-				badgeVariant="new"
 				items={newItems}
 				title="Latest Additions"
+				viewMode={viewMode}
 			/>
 			{categories.map((cat) => (
 				<DiscoveryRow
@@ -162,6 +523,7 @@ export function DiscoveryView({
 					items={cat.items}
 					key={cat.name}
 					title={cat.name}
+					viewMode={viewMode}
 				/>
 			))}
 		</>

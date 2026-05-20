@@ -1,4 +1,5 @@
 import type { Entry } from "@updatenight/types";
+import { useState } from "react";
 import { cn } from "../lib/utils";
 import { PricingBadge } from "./pricing-badge";
 import { Tag } from "./tag";
@@ -27,6 +28,7 @@ export function EntryCard({ entry, className, href }: EntryCardProps) {
 	const baseImg = entry.ogImage ?? entry.screenshots?.[0];
 	const hoverImg =
 		entry.ogImage && entry.screenshots?.[0] ? entry.screenshots[0] : undefined;
+	const [imgError, setImgError] = useState(false);
 
 	return (
 		<a
@@ -37,30 +39,50 @@ export function EntryCard({ entry, className, href }: EntryCardProps) {
 			)}
 			href={cardHref}
 		>
-			{baseImg && (
-				<div className="relative aspect-video w-full overflow-hidden bg-foreground/5">
+			<div className="relative aspect-video w-full overflow-hidden rounded-t-md p-[3px] transition-colors group-hover:bg-foreground/10">
+				{baseImg && !imgError && (
 					<img
-						alt={entry.name}
-						className={cn(
-							"absolute inset-0 h-full w-full object-cover",
-							hoverImg &&
-								"transition-opacity duration-300 group-hover:opacity-0"
-						)}
+						alt=""
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-t-md object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover:opacity-100"
 						height={180}
 						src={baseImg}
 						width={320}
 					/>
-					{hoverImg && (
-						<img
-							alt={`${entry.name} screenshot`}
-							className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-							height={180}
-							src={hoverImg}
-							width={320}
-						/>
+				)}
+				<div className="relative h-full w-full overflow-hidden rounded-[5px] bg-foreground/5">
+					{baseImg && !imgError ? (
+						<>
+							{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load error handler, not a user interaction */}
+							<img
+								alt={entry.name}
+								className={cn(
+									"absolute inset-0 h-full w-full object-cover",
+									hoverImg &&
+										"transition-opacity duration-300 group-hover:opacity-0"
+								)}
+								height={180}
+								onError={() => setImgError(true)}
+								src={baseImg}
+								width={320}
+							/>
+							{hoverImg && (
+								<img
+									alt={`${entry.name} screenshot`}
+									className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+									height={180}
+									src={hoverImg}
+									width={320}
+								/>
+							)}
+						</>
+					) : (
+						<div className="flex h-full w-full items-center justify-center px-4 text-center font-bold text-2xl text-foreground/20 leading-tight">
+							{entry.name}
+						</div>
 					)}
 				</div>
-			)}
+			</div>
 			<div className="p-4">
 				<div className="mb-2 flex items-start justify-between gap-2">
 					<span className="font-medium text-foreground text-sm leading-tight transition-colors group-hover:text-[#F5C518]">

@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
+import { authClient } from "@/lib/auth-client";
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AlignCenter, ChevronLeft, ChevronRight, Columns2, GalleryHorizontal, LayoutGrid, List } from "lucide-react";
 import { DiscoveryRow } from "@/components/discovery";
-import type { DiscoveryEntry } from "@/components/discovery";
-import { Badge } from "@updatenight/ui/components/badge";
+import type { DiscoveryEntry, ViewMode } from "@/components/discovery";
+import { PreviewProvider } from "@/components/entry-preview-dialog";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 
@@ -47,6 +48,10 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 			rawNew,
 			rawFeatured,
 			trendingAgg,
+			toolCount,
+			skillCount,
+			mcpCount,
+			newsCount,
 			...rawCatItems
 		] = await Promise.all([
 			Entry.find({ kind: "tool", status: "published" })
@@ -83,6 +88,10 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 				{ $sort: { count: -1 } },
 				{ $limit: 16 },
 			]),
+			Entry.countDocuments({ kind: "tool", status: "published" }),
+			Entry.countDocuments({ kind: "skill", status: "published" }),
+			Entry.countDocuments({ kind: "mcp", status: "published" }),
+			News.countDocuments({ status: "published" }),
 			// Per-category entry fetches
 			...catAgg.map((cat: { _id: string }) =>
 				Entry.find({ status: "published", categories: cat._id })
@@ -153,6 +162,10 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 			featured: (rawFeatured as any[]).map(mapEntry),
 			trending,
 			categories,
+			toolCount: toolCount as number,
+			skillCount: skillCount as number,
+			mcpCount: mcpCount as number,
+			newsCount: newsCount as number,
 		};
 	} catch {
 		return {
@@ -164,6 +177,10 @@ const fetchHomeData = createServerFn({ method: "GET" }).handler(async () => {
 			featured: [],
 			trending: [],
 			categories: [],
+			toolCount: 0,
+			skillCount: 0,
+			mcpCount: 0,
+			newsCount: 0,
 		};
 	}
 });
@@ -202,41 +219,120 @@ function appendRef(url: string): string {
 	}
 }
 
-function HeroCarousel({ items }: { items: DiscoveryEntry[] }) {
-	const [current, setCurrent] = useState(0);
+const TOTAL_SLIDES_WITH_HERO = (itemCount: number) => itemCount + 1;
 
-	useEffect(() => {
-		if (items.length <= 1) return;
-		const t = setInterval(
-			() => setCurrent((i) => (i + 1) % items.length),
-			5000,
-		);
-		return () => clearInterval(t);
-	}, [items.length]);
+type HeroSlideProps = {
+	onInputFocus: () => void;
+	onInputBlur: () => void;
+	toolCount: number;
+	skillCount: number;
+	mcpCount: number;
+	newsCount: number;
+};
 
-	if (!items.length) {
-		return (
-			<div className="mb-10 flex aspect-[3/1] items-end overflow-hidden rounded-xl bg-gradient-to-br from-[#F5C518]/10 to-foreground/5 p-6">
-				<div>
-					<div className="mb-1 inline-block rounded bg-[#F5C518]/10 px-2 py-0.5 text-[#F5C518] text-xs">
-						The AI development directory
-					</div>
-					<h1 className="mt-2 font-semibold text-3xl tracking-tight text-foreground">
-						Find it. Save it. Build with it.
-					</h1>
-					<p className="mt-1 text-sm text-foreground/50">
-						Tools, agent skills, and MCP servers — all in one place.
-					</p>
-				</div>
-			</div>
-		);
-	}
+function HeroSlide({ onInputFocus, onInputBlur, toolCount, skillCount, mcpCount, newsCount }: HeroSlideProps) {
+	const { data: session } = authClient.useSession();
 
-	const item = items[current];
+	const stats = [
+		{ count: toolCount, label: "tools" },
+		{ count: skillCount, label: "skills" },
+		{ count: mcpCount, label: "MCPs" },
+		{ count: newsCount, label: "news" },
+	].filter((s) => s.count > 0);
 
 	return (
-		<div className="relative mb-10 aspect-[2.5/1] overflow-hidden rounded-xl bg-foreground/5">
-			<Link params={{ slug: item.slug }} to={`/${item.kind}s/$slug` as "/tools/$slug"}>
+		<div className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-10 text-center [background:radial-gradient(125%_125%_at_50%_0%,transparent_40%,var(--color-blue-600),var(--color-white)_100%)]">
+			<h1 className="font-medium text-2xl tracking-tight text-foreground sm:text-4xl">
+				The missing directory for builders.
+			</h1>
+			<p className="mt-2 max-w-md text-sm text-foreground/55 sm:text-base mx-auto">
+				Discover the best tools, agent skills, and MCP servers, all in one place. Curated by humans.
+			</p>
+			{stats.length > 0 && (
+				<div className="mt-3 flex items-center gap-2 text-xs text-foreground/35">
+					{stats.map((s, i) => (
+						<Fragment key={s.label}>
+							{i > 0 && <span aria-hidden="true">·</span>}
+							<span>{s.count.toLocaleString()} {s.label}</span>
+						</Fragment>
+					))}
+				</div>
+			)}
+			{!session && (
+				<div className="mt-5 flex items-center gap-3">
+					<Link
+						className="rounded-lg bg-foreground px-5 py-2 text-background text-sm font-medium transition-opacity hover:opacity-80"
+						to="/signup"
+					>
+						Get Access
+					</Link>
+					<Link
+						className="px-5 py-2 text-foreground/60 text-sm font-medium transition-colors hover:text-foreground"
+						to="/login"
+					>
+						Sign In
+					</Link>
+				</div>
+			)}
+			<form
+				className="mt-5 mx-auto flex w-full max-w-sm flex-col items-center gap-2 sm:flex-row"
+				onSubmit={(e) => {
+					e.preventDefault();
+					const fd = new FormData(e.currentTarget);
+					const email = fd.get("email") as string;
+					fetch("/api/waitlist", {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({ email }),
+					});
+				}}
+			>
+				<Input
+					className="flex-1 rounded-lg focus-visible:ring-foreground/20"
+					name="email"
+					onBlur={onInputBlur}
+					onFocus={onInputFocus}
+					placeholder="your@email.com"
+					required
+					type="email"
+				/>
+				<Button className="w-full rounded-lg sm:w-auto" type="submit" variant="default">
+					Subscribe
+				</Button>
+			</form>
+			<p className="mt-2 text-foreground/40 text-xs">Weekly digest, no noise.</p>
+		</div>
+	);
+}
+
+type HeroCarouselProps = {
+	items: DiscoveryEntry[];
+	centered?: boolean;
+	toolCount: number;
+	skillCount: number;
+	mcpCount: number;
+	newsCount: number;
+};
+
+function HeroCarousel({ items, centered, toolCount, skillCount, mcpCount, newsCount }: HeroCarouselProps) {
+	const total = TOTAL_SLIDES_WITH_HERO(items.length);
+	const [current, setCurrent] = useState(0);
+	const [paused, setPaused] = useState(false);
+
+	useEffect(() => {
+		if (paused) return;
+		const t = setInterval(
+			() => setCurrent((i) => (i + 1) % total),
+			8000,
+		);
+		return () => clearInterval(t);
+	}, [total, paused]);
+
+	const renderSlide = () => {
+		if (current === 0) return <HeroSlide mcpCount={mcpCount} newsCount={newsCount} onInputBlur={() => setPaused(false)} onInputFocus={() => setPaused(true)} skillCount={skillCount} toolCount={toolCount} />;
+		const item = items[current - 1];
+		return (
+			<Link params={{ slug: item.slug }} to={`/${item.kind}s/$slug` as "/tools/$slug"} className="absolute inset-0">
 				{item.ogImage ? (
 					<img
 						alt={item.name}
@@ -244,46 +340,61 @@ function HeroCarousel({ items }: { items: DiscoveryEntry[] }) {
 						src={item.ogImage}
 					/>
 				) : (
-					<div className="absolute inset-0 bg-gradient-to-br from-[#F5C518]/15 to-foreground/5" />
+					<div className="absolute inset-0 bg-gradient-to-br from-foreground/15 to-foreground/5" />
 				)}
 				<div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
 				<div className="absolute bottom-0 left-0 p-6 sm:p-8">
-					<Badge className="rounded bg-[#F5C518] capitalize text-black">
-						{item.kind}
-					</Badge>
-					<h2 className="mt-2 font-semibold text-2xl text-white sm:text-3xl">
+					<h2 className="font-semibold text-3xl text-white sm:text-4xl">
 						{item.name}
 					</h2>
-					<p className="mt-1.5 max-w-lg text-sm text-white/70 line-clamp-2">
+					<p className="mt-2 max-w-lg text-base text-white/70 line-clamp-2">
 						{item.tagline}
 					</p>
+					{item.categories?.length > 0 && (
+						<div className="mt-2 flex flex-wrap gap-1.5">
+							{item.categories.slice(0, 3).map((cat) => (
+								<span
+									className="rounded-full bg-white/20 px-2.5 py-0.5 text-white/90 text-xs backdrop-blur-sm"
+									key={cat}
+								>
+									{cat}
+								</span>
+							))}
+						</div>
+					)}
 				</div>
 			</Link>
-			{items.length > 1 && (
+		);
+	};
+
+	return (
+		<div className={`group relative mb-10 aspect-[2.5/1] overflow-hidden ${centered ? "mt-4 rounded-xl" : "-mx-4"}`}>
+			{renderSlide()}
+			{total > 1 && (
 				<>
 					<button
 						aria-label="Previous slide"
-						className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-1.5 text-white transition-colors hover:bg-black/60"
+						className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-1.5 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/60"
 						onClick={() =>
-							setCurrent((i) => (i - 1 + items.length) % items.length)
+							setCurrent((i) => (i - 1 + total) % total)
 						}
 					>
 						<ChevronLeft className="h-4 w-4" />
 					</button>
 					<button
 						aria-label="Next slide"
-						className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-1.5 text-white transition-colors hover:bg-black/60"
-						onClick={() => setCurrent((i) => (i + 1) % items.length)}
+						className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-1.5 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/60"
+						onClick={() => setCurrent((i) => (i + 1) % total)}
 					>
 						<ChevronRight className="h-4 w-4" />
 					</button>
 					<div className="absolute bottom-4 right-5 flex gap-1.5">
-						{items.map((_, i) => (
+						{Array.from({ length: total }).map((_, i) => (
 							<button
 								aria-label={`Go to slide ${i + 1}`}
 								className={`rounded-full transition-all ${
 									i === current
-										? "w-4 bg-[#F5C518]"
+										? "w-4 bg-white"
 										: "w-1.5 bg-white/40 hover:bg-white/60"
 								} h-1.5`}
 								key={i}
@@ -304,7 +415,7 @@ function NewsSection({ news }: { news: NewsItem[] }) {
 			<div className="mb-4 flex items-center justify-between">
 				<h2 className="font-semibold text-base text-foreground">Recent News</h2>
 				<Link
-					className="flex items-center gap-0.5 text-[#F5C518] text-xs hover:underline"
+					className="flex items-center gap-0.5 text-foreground/50 text-xs hover:text-foreground hover:underline"
 					to="/news"
 				>
 					All news <ChevronRight className="h-3 w-3" />
@@ -313,13 +424,13 @@ function NewsSection({ news }: { news: NewsItem[] }) {
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{news.map((item) => (
 					<a
-						className="group rounded-lg border border-border/50 bg-foreground/3 p-4 transition-colors hover:border-[#F5C518]/30 hover:bg-foreground/6"
+						className="group rounded-lg border border-border/50 bg-foreground/3 p-4 transition-colors hover:border-foreground/20 hover:bg-foreground/6"
 						href={appendRef(item.sourceUrl)}
 						key={item._id}
 						rel="noopener noreferrer"
 						target="_blank"
 					>
-						<h3 className="mb-1.5 line-clamp-2 font-medium text-sm text-foreground leading-snug transition-colors group-hover:text-[#F5C518]">
+						<h3 className="mb-1.5 line-clamp-2 font-medium text-sm text-foreground leading-snug transition-colors group-hover:text-foreground/70">
 							{item.title}
 						</h3>
 						<p className="mb-3 line-clamp-2 text-foreground/55 text-xs leading-relaxed">
@@ -342,9 +453,92 @@ function NewsSection({ news }: { news: NewsItem[] }) {
 	);
 }
 
+const VIEW_MODE_ICONS: Record<ViewMode, JSX.Element> = {
+	carousel: <GalleryHorizontal className="h-4 w-4" />,
+	grid: <LayoutGrid className="h-4 w-4" />,
+	list: <List className="h-4 w-4" />,
+	masonry: <Columns2 className="h-4 w-4" />,
+};
+
+const VIEW_MODE_LABELS: Record<ViewMode, string> = {
+	carousel: "Carousel",
+	grid: "Grid",
+	list: "List",
+	masonry: "Masonry",
+};
+
+function ViewModeToggle({
+	mode,
+	onChange,
+	centered,
+	onCenteredToggle,
+}: {
+	mode: ViewMode;
+	onChange: (m: ViewMode) => void;
+	centered: boolean;
+	onCenteredToggle: () => void;
+}) {
+	const modes: ViewMode[] = ["carousel", "grid", "list", "masonry"];
+	return (
+		<div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 flex items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 shadow-lg backdrop-blur-md sm:bottom-16">
+			{modes.map((m) => (
+				<button
+					aria-label={VIEW_MODE_LABELS[m]}
+					className={`flex items-center rounded-full px-3 py-2 text-xs font-medium transition-all ${
+						mode === m
+							? "bg-foreground text-background shadow-sm"
+							: "text-foreground/50 hover:text-foreground"
+					}`}
+					key={m}
+					onClick={() => onChange(m)}
+					title={VIEW_MODE_LABELS[m]}
+					type="button"
+				>
+					{VIEW_MODE_ICONS[m]}
+				</button>
+			))}
+			<div className="mx-1 h-4 w-px bg-border/60" />
+			<button
+				aria-label="Toggle centered layout"
+				className={`flex items-center rounded-full px-3 py-2 text-xs font-medium transition-all ${
+					centered
+						? "bg-foreground text-background shadow-sm"
+						: "text-foreground/50 hover:text-foreground"
+				}`}
+				onClick={onCenteredToggle}
+				title="Centered layout"
+				type="button"
+			>
+				<AlignCenter className="h-4 w-4" />
+			</button>
+		</div>
+	);
+}
+
 function HomePage() {
-	const { tools, skills, mcp, news, newThisWeek, featured, trending, categories } =
+	const { tools, skills, mcp, news, newThisWeek, featured, trending, categories, toolCount, skillCount, mcpCount, newsCount } =
 		Route.useLoaderData();
+
+	const [viewMode, setViewMode] = useState<ViewMode>(() => {
+		if (typeof window === "undefined") return "carousel";
+		return (localStorage.getItem("discoveryViewMode") as ViewMode) ?? "carousel";
+	});
+
+	const [centered, setCentered] = useState(() => {
+		if (typeof window === "undefined") return false;
+		return localStorage.getItem("discoveryCentered") === "true";
+	});
+
+	const handleViewMode = (m: ViewMode) => {
+		setViewMode(m);
+		localStorage.setItem("discoveryViewMode", m);
+	};
+
+	const handleCenteredToggle = () => {
+		const next = !centered;
+		setCentered(next);
+		localStorage.setItem("discoveryCentered", String(next));
+	};
 
 	const allEntries = [...tools, ...skills, ...mcp];
 	const heroItems =
@@ -353,36 +547,42 @@ function HomePage() {
 			: allEntries.filter((e) => e.ogImage).slice(0, 5);
 
 	return (
-		<div className="container mx-auto max-w-6xl px-4 py-8">
-			<HeroCarousel items={heroItems} />
+		<PreviewProvider>
+		<div className={`px-4 pb-8 ${centered ? "mx-auto max-w-6xl" : "w-full"}`}>
+			<HeroCarousel centered={centered} items={heroItems} mcpCount={mcpCount} newsCount={newsCount} skillCount={skillCount} toolCount={toolCount} />
+
+			<ViewModeToggle
+				centered={centered}
+				mode={viewMode}
+				onChange={handleViewMode}
+				onCenteredToggle={handleCenteredToggle}
+			/>
 
 			{/* Trending This Week */}
 			{trending.length > 0 && (
 				<DiscoveryRow
-					badge="Trending"
-					badgeVariant="brand"
 					items={trending}
+					ranked
 					title="Trending This Week"
+					viewMode={viewMode}
 				/>
 			)}
 
 			{/* New This Week — cross-type highlight */}
 			{newThisWeek.length > 0 && (
 				<DiscoveryRow
-					badge="New"
-					badgeVariant="new"
 					items={newThisWeek}
 					title="New This Week"
+					viewMode={viewMode}
 				/>
 			)}
 
 			{/* Editor's Picks */}
 			{featured.length > 0 && (
 				<DiscoveryRow
-					badge="Picks"
-					badgeVariant="brand"
 					items={featured}
 					title="Editor's Picks"
+					viewMode={viewMode}
 				/>
 			)}
 
@@ -390,10 +590,10 @@ function HomePage() {
 			{categories.map((cat) => (
 				cat.items.length > 0 && (
 					<DiscoveryRow
-						badgeVariant="category"
 						items={cat.items}
 						key={cat.name}
 						title={cat.name}
+						viewMode={viewMode}
 					/>
 				)
 			))}
@@ -402,74 +602,26 @@ function HomePage() {
 
 			{/* Per-type rows */}
 			<DiscoveryRow
-				badge="Tools"
 				href="/tools"
 				items={tools}
 				title="AI Tools"
+				viewMode={viewMode}
 			/>
 			<DiscoveryRow
-				badge="Skills"
 				href="/skills"
 				items={skills}
 				title="Agent Skills"
+				viewMode={viewMode}
 			/>
 			<DiscoveryRow
-				badge="MCP"
 				href="/mcp"
 				items={mcp}
 				title="MCP Servers"
+				viewMode={viewMode}
 			/>
 
-			{/* Newsletter CTA */}
-			<section className="mt-4 rounded-xl bg-foreground/5 p-8 text-center">
-				<h2 className="mb-1 font-semibold text-xl tracking-tight">
-					Weekly digest, no noise
-				</h2>
-				<p className="mb-6 text-sm text-foreground/50">
-					What matters in AI development, every week. Plain English.
-				</p>
-				<form
-					className="mx-auto flex max-w-sm flex-col items-center gap-2 sm:flex-row"
-					onSubmit={(e) => {
-						e.preventDefault();
-						const fd = new FormData(e.currentTarget);
-						const email = fd.get("email") as string;
-						fetch("/api/waitlist", {
-							method: "POST",
-							headers: { "Content-Type": "application/json" },
-							body: JSON.stringify({ email }),
-						});
-					}}
-				>
-					<Input
-						className="flex-1 rounded-lg focus-visible:ring-[#F5C518]/40"
-						name="email"
-						placeholder="your@email.com"
-						required
-						type="email"
-					/>
-					<Button
-						className="w-full rounded-lg sm:w-auto"
-						type="submit"
-						variant="default"
-					>
-						Subscribe
-					</Button>
-				</form>
-			</section>
 
-			<section className="mt-8 text-center">
-				<p className="mb-2 text-sm text-foreground/50">
-					Unlimited semantic search, personal library, and more from{" "}
-					<span className="tabular-nums text-foreground">S$0.27/day</span>.
-				</p>
-				<Link
-					className="text-[#F5C518] text-sm hover:underline"
-					to="/pricing"
-				>
-					See all plans
-				</Link>
-			</section>
 		</div>
+		</PreviewProvider>
 	);
 }

@@ -10,6 +10,10 @@ const saveSchema = new Schema(
 		organizationId: { type: String, default: null },
 		tags: { type: [String], default: [] },
 		note: { type: String, maxlength: 4096 },
+		collectionIds: {
+			type: [{ type: Schema.Types.ObjectId, ref: "Collection" }],
+			default: [],
+		},
 	},
 	{ timestamps: true }
 );

@@ -19,6 +19,42 @@ library.get("/", async (c) => {
 	return c.json(saves);
 });
 
+// Collections CRUD
+library.get("/collections", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { Collection } = await import("@updatenight/db");
+	const collections = await Collection.find({ userId: user.id })
+		.sort({ createdAt: -1 })
+		.lean();
+	return c.json(collections);
+});
+
+library.post(
+	"/collections",
+	zValidator("json", z.object({ name: z.string().min(1).max(100) })),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		const { Collection } = await import("@updatenight/db");
+		const { name } = c.req.valid("json");
+		const col = await Collection.create({ userId: user.id, name: name.trim() });
+		return c.json(col, 201);
+	}
+);
+
+library.delete("/collections/:id", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { Collection, Save } = await import("@updatenight/db");
+	await Collection.findOneAndDelete({
+		_id: c.req.param("id"),
+		userId: user.id,
+	});
+	await Save.updateMany(
+		{ userId: user.id },
+		{ $pull: { collectionIds: c.req.param("id") } }
+	);
+	return c.json({ ok: true });
+});
+
 library.post(
 	"/saves",
 	zValidator(
@@ -27,6 +63,7 @@ library.post(
 			entryId: z.string().min(1),
 			tags: z.array(z.string()).default([]),
 			note: z.string().max(4096).optional(),
+			collectionIds: z.array(z.string()).default([]),
 		})
 	),
 	async (c) => {
@@ -49,6 +86,7 @@ library.patch(
 		z.object({
 			tags: z.array(z.string()).optional(),
 			note: z.string().max(4096).optional(),
+			collectionIds: z.array(z.string()).optional(),
 		})
 	),
 	async (c) => {

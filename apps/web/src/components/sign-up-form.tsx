@@ -1,5 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { sileo } from "sileo";
@@ -11,9 +11,8 @@ import Loader from "./loader";
 import { PageHeader } from "./page-header";
 
 export default function SignUpForm() {
-	const navigate = useNavigate({
-		from: "/",
-	});
+	const navigate = useNavigate();
+	const { redirect } = useSearch({ from: "/signup" });
 	const { isPending } = authClient.useSession();
 
 	const form = useForm({
@@ -33,7 +32,8 @@ export default function SignUpForm() {
 				},
 				{
 					onSuccess: () => {
-						navigate({ to: "/dashboard" });
+						const dest = redirect?.startsWith("/") ? redirect : "/dashboard";
+						window.location.href = dest;
 						sileo.success({ title: "Sign up successful" });
 					},
 					onError: (error) => {
@@ -201,6 +201,7 @@ export default function SignUpForm() {
 					<Link
 						className="text-primary underline-offset-4 hover:underline"
 						to="/login"
+						search={{ redirect }}
 					>
 						Sign in
 					</Link>

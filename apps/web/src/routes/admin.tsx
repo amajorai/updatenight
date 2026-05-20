@@ -30,7 +30,7 @@ function AdminLayout() {
 				</p>
 				<Link
 					className={buttonVariants({ variant: "default" })}
-					search={{ next: "/admin" }}
+					search={{ redirect: "/admin" }}
 					to="/login"
 				>
 					Sign in
