@@ -13,6 +13,7 @@ import {
 	IconCircleX as XCircle,
 } from "@tabler/icons-react";
 import type React from "react";
+import { isPartPending } from "../utils/format-tool";
 
 const WORKTREE_PATH_RE = /\.21st\/worktrees\/[^/]+\/[^/]+\/(.+)$/;
 
@@ -80,8 +81,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	"tool-Task": {
 		icon: Sparkles,
 		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
+			const isPending = isPartPending(part);
 			const input = part.input as Record<string, unknown> | undefined;
 			const subagentType = (input?.subagent_type as string) || "Agent";
 			return isPending
@@ -98,8 +98,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	"tool-Agent": {
 		icon: Sparkles,
 		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
+			const isPending = isPartPending(part);
 			const input = part.input as Record<string, unknown> | undefined;
 			const subagentType = (input?.subagent_type as string) || "Agent";
 			return isPending
@@ -125,9 +124,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	"tool-Grep": {
 		icon: Search,
 		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			if (isPending) {
+			if (isPartPending(part)) {
 				return "Grepping";
 			}
 			const output = part.output as Record<string, unknown> | undefined;
@@ -149,9 +146,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	"tool-Glob": {
 		icon: FolderSearch,
 		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			if (isPending) {
+			if (isPartPending(part)) {
 				return "Exploring files";
 			}
 			const output = part.output as Record<string, unknown> | undefined;
@@ -167,11 +162,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	},
 	"tool-Read": {
 		icon: Eye,
-		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			return isPending ? "Reading" : "Read";
-		},
+		title: (part) => (isPartPending(part) ? "Reading" : "Read"),
 		subtitle: (part) => {
 			const input = part.input as Record<string, unknown> | undefined;
 			const filePath = (input?.file_path as string) || "";
@@ -193,9 +184,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 			return filePath.split("/").pop() || "Edit";
 		},
 		subtitle: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			if (isPending) {
+			if (isPartPending(part)) {
 				return "";
 			}
 			const input = part.input as Record<string, unknown> | undefined;
@@ -230,11 +219,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	},
 	"tool-Bash": {
 		icon: Terminal,
-		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			return isPending ? "Running command" : "Ran command";
-		},
+		title: (part) => (isPartPending(part) ? "Running command" : "Ran command"),
 		subtitle: (part) => {
 			const input = part.input as Record<string, unknown> | undefined;
 			const command = (input?.command as string) || "";
@@ -254,11 +239,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	},
 	"tool-WebFetch": {
 		icon: Globe,
-		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			return isPending ? "Fetching" : "Fetched";
-		},
+		title: (part) => (isPartPending(part) ? "Fetching" : "Fetched"),
 		subtitle: (part) => {
 			const input = part.input as Record<string, unknown> | undefined;
 			const url = (input?.url as string) || "";
@@ -272,11 +253,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	},
 	"tool-WebSearch": {
 		icon: Search,
-		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			return isPending ? "Searching web" : "Searched web";
-		},
+		title: (part) => (isPartPending(part) ? "Searching web" : "Searched web"),
 		subtitle: (part) => {
 			const input = part.input as Record<string, unknown> | undefined;
 			const query = (input?.query as string) || "";
@@ -287,8 +264,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	"tool-TodoWrite": {
 		icon: ListTodo,
 		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
+			const isPending = isPartPending(part);
 			const input = part.input as Record<string, unknown> | undefined;
 			const action = (input?.action as string) || "update";
 			if (isPending) {
@@ -309,8 +285,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	"tool-PlanWrite": {
 		icon: Sparkles,
 		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
+			const isPending = isPartPending(part);
 			const input = part.input as Record<string, unknown> | undefined;
 			const action = (input?.action as string) || "create";
 			if (isPending) {
@@ -339,20 +314,13 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	},
 	"tool-ExitPlanMode": {
 		icon: LogOut,
-		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			return isPending ? "Finishing plan" : "Plan complete";
-		},
+		title: (part) => (isPartPending(part) ? "Finishing plan" : "Plan complete"),
 		variant: "simple",
 	},
 	"tool-NotebookEdit": {
 		icon: FileCode2,
-		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			return isPending ? "Editing notebook" : "Edited notebook";
-		},
+		title: (part) =>
+			isPartPending(part) ? "Editing notebook" : "Edited notebook",
 		subtitle: (part) => {
 			const input = part.input as Record<string, unknown> | undefined;
 			const filePath = (input?.file_path as string) || "";
@@ -365,11 +333,8 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	},
 	"tool-BashOutput": {
 		icon: Terminal,
-		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			return isPending ? "Getting output" : "Command output";
-		},
+		title: (part) =>
+			isPartPending(part) ? "Getting output" : "Command output",
 		subtitle: (part) => {
 			const output = part.output;
 			if (typeof output === "string" && output.trim()) {
@@ -393,11 +358,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	},
 	"tool-KillShell": {
 		icon: XCircle,
-		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			return isPending ? "Stopping shell" : "Shell stopped";
-		},
+		title: (part) => (isPartPending(part) ? "Stopping shell" : "Shell stopped"),
 		subtitle: (part) => {
 			const input = part.input as Record<string, unknown> | undefined;
 			const pid = input?.pid;
@@ -407,11 +368,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	},
 	"tool-cloning": {
 		icon: GitBranch,
-		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			return isPending ? "Cloning repo" : "Repo cloned";
-		},
+		title: (part) => (isPartPending(part) ? "Cloning repo" : "Repo cloned"),
 		subtitle: (part) => {
 			const input = part.input as Record<string, unknown> | undefined;
 			return (input?.repo as string) ?? "";
@@ -420,11 +377,7 @@ export const toolRegistry: Record<string, ToolMeta> = {
 	},
 	"tool-Thinking": {
 		icon: Sparkles,
-		title: (part) => {
-			const isPending =
-				part.state !== "output-available" && part.state !== "output-error";
-			return isPending ? "Thinking..." : "Thought";
-		},
+		title: (part) => (isPartPending(part) ? "Thinking..." : "Thought"),
 		variant: "collapsible",
 	},
 };

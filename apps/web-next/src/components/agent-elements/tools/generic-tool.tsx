@@ -41,12 +41,14 @@ export const GenericTool = memo(function GenericTool({
 	title,
 	subtitle,
 	isPending,
+	isError,
 }: GenericToolProps) {
 	const Icon = icon;
+	const displayLabel = isError ? `${title} failed` : title;
 
 	return (
 		<ToolRowBase
-			completeLabel={title}
+			completeLabel={displayLabel}
 			detail={subtitle}
 			icon={
 				Icon ? (

@@ -4,6 +4,7 @@ interface CachedToolState {
 	state: string | undefined;
 }
 
+const MAX_CACHE_SIZE = 500;
 const toolStateCache = new Map<string, CachedToolState>();
 
 function getToolStateSnapshot(part: Record<string, unknown>): CachedToolState {
@@ -22,6 +23,12 @@ function hasToolStateChanged(
 	const current = getToolStateSnapshot(part);
 
 	if (!cached) {
+		if (toolStateCache.size >= MAX_CACHE_SIZE) {
+			const firstKey = toolStateCache.keys().next().value;
+			if (firstKey !== undefined) {
+				toolStateCache.delete(firstKey);
+			}
+		}
 		toolStateCache.set(toolCallId, current);
 		return true;
 	}
@@ -87,6 +94,11 @@ export function areToolPropsEqual(
 		return false;
 	}
 	return true;
+}
+
+/** Returns true when a tool part has not yet produced output */
+export function isPartPending(part: Record<string, unknown>): boolean {
+	return part.state !== "output-available" && part.state !== "output-error";
 }
 
 /** Get tool status from part state */

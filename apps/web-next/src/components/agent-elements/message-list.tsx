@@ -153,13 +153,16 @@ function getTextFromParts(parts: unknown[], joiner: string): string {
 		.join(joiner);
 }
 
-function formatTimestamp(date: Date): string {
-	const now = new Date();
-	const isSameDay =
-		date.getFullYear() === now.getFullYear() &&
-		date.getMonth() === now.getMonth() &&
-		date.getDate() === now.getDate();
-	if (isSameDay) {
+function isSameCalendarDay(a: Date, b: Date): boolean {
+	return (
+		a.getFullYear() === b.getFullYear() &&
+		a.getMonth() === b.getMonth() &&
+		a.getDate() === b.getDate()
+	);
+}
+
+function formatTimestamp(date: Date, now: Date): string {
+	if (isSameCalendarDay(date, now)) {
 		return timeFormatter.format(date);
 	}
 	return dateFormatter.format(date);
@@ -522,6 +525,8 @@ export const MessageList = memo(function MessageList({
 		return cancel;
 	}, [lastUserMessageId, showPlanning, scrollToBottomSettled]);
 
+	const now = new Date();
+
 	return (
 		<div
 			className={cn(
@@ -556,7 +561,7 @@ export const MessageList = memo(function MessageList({
 										const userCopyVisible = activeCopyId === userCopyKey;
 										const userTimestamp =
 											isMounted && userCreatedAt
-												? formatTimestamp(new Date(userCreatedAt))
+												? formatTimestamp(new Date(userCreatedAt), now)
 												: undefined;
 										const showUserToolbar =
 											(showCopyToolbar && Boolean(text)) ||

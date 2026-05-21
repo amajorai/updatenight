@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { type SuggestionItem, Suggestions } from "./input/suggestions";
 import { InputBar } from "./input-bar";
 import { MessageList } from "./message-list";
@@ -33,7 +33,6 @@ export function AgentChat({
 	className,
 	style,
 }: AgentChatProps) {
-	const rootRef = useRef<HTMLDivElement>(null);
 	const [draft, setDraft] = useState("");
 
 	const ResolvedInputBar = slots?.InputBar ?? InputBar;
@@ -101,7 +100,6 @@ export function AgentChat({
 				classNames?.root,
 				className
 			)}
-			ref={rootRef}
 			style={style}
 		>
 			{isCenteredEmptyState ? (
@@ -265,5 +263,3 @@ function findPendingQuestion(
 	}
 	return null;
 }
-
-export const AnAgentChat = AgentChat;
