@@ -1,4 +1,5 @@
 @import "@updatenight/ui/globals.css";
+@import "./components/agent-elements/agent-ui.css";
 @source "../node_modules/streamdown/dist/*.js";
 
 @font-face {

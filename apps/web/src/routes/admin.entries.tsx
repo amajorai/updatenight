@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArchiveIcon, BotIcon, CheckCircleIcon, EditIcon, TrashIcon } from "lucide-react";
+import { ArchiveIcon, BotIcon, CheckCircleIcon, EditIcon, FlagIcon, TrashIcon } from "lucide-react";
 import * as React from "react";
 import { DataGrid } from "@/components/data-grid/data-grid";
 import { getDataGridSelectColumn } from "@/components/data-grid/data-grid-select-column";
@@ -71,6 +71,7 @@ interface EntryRow {
 	featured: boolean;
 	status: string;
 	aiProcessed: boolean;
+	pendingRequests: number;
 	ogImage?: string;
 	screenshots?: string[];
 	body?: {
@@ -82,6 +83,14 @@ interface EntryRow {
 	} | null;
 	createdAt: string;
 	publishedAt: string | undefined;
+}
+
+interface UpdateRequestRow {
+	_id: string;
+	reasons: string[];
+	comment?: string;
+	status: string;
+	createdAt: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -125,13 +134,24 @@ const fetchAdminEntries = createServerFn({ method: "GET" })
 	.inputValidator((data: { status?: string }) => data)
 	.handler(async ({ data }) => {
 		try {
-			const { connectMongo, Entry } = await import("@updatenight/db");
+			const { connectMongo, Entry, UpdateRequest } = await import("@updatenight/db");
 			await connectMongo();
 			const filter = data.status ? { status: data.status } : {};
 			const rawEntries = await Entry.find(filter)
 				.sort({ createdAt: -1 })
 				.limit(500)
 				.lean();
+
+			const entryIds = (rawEntries as any[]).map((e) => e._id);
+			const requestCounts = await UpdateRequest.aggregate([
+				{ $match: { entryId: { $in: entryIds }, status: "pending" } },
+				{ $group: { _id: "$entryId", count: { $sum: 1 } } },
+			]);
+			const countMap: Record<string, number> = {};
+			for (const r of requestCounts) {
+				countMap[r._id.toString()] = r.count;
+			}
+
 			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 			return (rawEntries as any[]).map((e) => ({
 				_id: e._id.toString(),
@@ -149,6 +169,7 @@ const fetchAdminEntries = createServerFn({ method: "GET" })
 				pricing: e.pricing ?? "unknown",
 				featured: e.featured ?? false,
 				aiProcessed: e.aiProcessed ?? false,
+				pendingRequests: countMap[e._id.toString()] ?? 0,
 				ogImage: e.ogImage,
 				screenshots: (e.screenshots ?? []) as string[],
 				body: e.body ?? null,
@@ -396,6 +417,41 @@ const bulkProcessEntriesFn = createServerFn({ method: "POST" })
 			return { ok: true };
 		} catch (err) {
 			return { ok: false, error: err instanceof Error ? err.message : "Bulk process failed" };
+		}
+	});
+
+const fetchEntryUpdateRequests = createServerFn({ method: "GET" })
+	.inputValidator((data: { entryId: string }) => data)
+	.handler(async ({ data }) => {
+		try {
+			const { connectMongo, UpdateRequest } = await import("@updatenight/db");
+			await connectMongo();
+			const requests = await UpdateRequest.find({ entryId: data.entryId })
+				.sort({ createdAt: -1 })
+				.lean();
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			return (requests as any[]).map((r) => ({
+				_id: r._id.toString(),
+				reasons: r.reasons ?? [],
+				comment: r.comment ?? "",
+				status: r.status,
+				createdAt: r.createdAt.toISOString(),
+			})) as UpdateRequestRow[];
+		} catch {
+			return [] as UpdateRequestRow[];
+		}
+	});
+
+const resolveUpdateRequest = createServerFn({ method: "POST" })
+	.inputValidator((data: { id: string; status: "resolved" | "dismissed" }) => data)
+	.handler(async ({ data }) => {
+		try {
+			const { connectMongo, UpdateRequest } = await import("@updatenight/db");
+			await connectMongo();
+			await UpdateRequest.findByIdAndUpdate(data.id, { $set: { status: data.status } });
+			return { ok: true };
+		} catch (err) {
+			return { ok: false, error: err instanceof Error ? err.message : "Failed to update request" };
 		}
 	});
 
@@ -677,6 +733,21 @@ const ENTRY_COLUMNS: ColumnDef<EntryRow>[] = [
 		},
 	},
 	{
+		accessorKey: "pendingRequests",
+		header: "Requests",
+		size: 90,
+		cell: ({ getValue }) => {
+			const count = getValue() as number;
+			if (count === 0) return <span className="px-2 text-xs text-muted-foreground">–</span>;
+			return (
+				<span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-500">
+					<FlagIcon className="size-3" />
+					{count}
+				</span>
+			);
+		},
+	},
+	{
 		accessorKey: "tagline",
 		header: "Tagline",
 		size: 280,
@@ -732,6 +803,87 @@ function entryToFormValues(entry: EntryRow): EntryInput {
 
 const ENTRIES_QUERY_KEY = ["admin", "entries"] as const;
 
+const REASON_LABELS: Record<string, string> = {
+	"outdated-info": "Outdated information",
+	"wrong-pricing": "Wrong pricing",
+	"broken-links": "Broken links",
+	"missing-features": "Missing features",
+	"incorrect-description": "Incorrect description",
+	other: "Other",
+};
+
+interface UpdateRequestsDialogProps {
+	entryId: string;
+	entryName: string;
+	open: boolean;
+	onClose: () => void;
+	onResolved: () => void;
+}
+
+function UpdateRequestsDialog({ entryId, entryName, open, onClose, onResolved }: UpdateRequestsDialogProps) {
+	const { data: requests = [], refetch } = useQuery({
+		queryKey: ["admin", "update-requests", entryId],
+		queryFn: () => fetchEntryUpdateRequests({ data: { entryId } }),
+		enabled: open,
+	});
+
+	async function handleResolve(id: string, status: "resolved" | "dismissed") {
+		await resolveUpdateRequest({ data: { id, status } });
+		refetch();
+		onResolved();
+	}
+
+	return (
+		<Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+			<DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-lg">
+				<DialogHeader>
+					<DialogTitle>Update requests — {entryName}</DialogTitle>
+				</DialogHeader>
+				{requests.length === 0 ? (
+					<p className="py-4 text-center text-sm text-muted-foreground">No update requests for this entry.</p>
+				) : (
+					<div className="space-y-3">
+						{requests.map((req) => (
+							<div key={req._id} className="rounded-md border border-foreground/10 p-3 space-y-2">
+								<div className="flex items-center justify-between gap-2">
+									<span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${req.status === "pending" ? "bg-amber-500/15 text-amber-500" : req.status === "resolved" ? "bg-emerald-500/15 text-emerald-500" : "bg-foreground/10 text-muted-foreground"}`}>
+										{req.status}
+									</span>
+									<span className="text-xs text-muted-foreground">
+										{new Date(req.createdAt).toLocaleDateString()}
+									</span>
+								</div>
+								{req.reasons.length > 0 && (
+									<div className="flex flex-wrap gap-1">
+										{req.reasons.map((r) => (
+											<span key={r} className="rounded bg-foreground/8 px-1.5 py-0.5 text-xs text-foreground/70">
+												{REASON_LABELS[r] ?? r}
+											</span>
+										))}
+									</div>
+								)}
+								{req.comment && (
+									<p className="text-sm text-foreground/70 leading-relaxed">{req.comment}</p>
+								)}
+								{req.status === "pending" && (
+									<div className="flex gap-2 pt-1">
+										<Button onClick={() => handleResolve(req._id, "resolved")} size="sm" variant="outline">
+											Mark resolved
+										</Button>
+										<Button onClick={() => handleResolve(req._id, "dismissed")} size="sm" variant="ghost">
+											Dismiss
+										</Button>
+									</div>
+								)}
+							</div>
+						))}
+					</div>
+				)}
+			</DialogContent>
+		</Dialog>
+	);
+}
+
 function AdminEntries() {
 	const queryClient = useQueryClient();
 	const { data = [] } = useQuery({
@@ -741,6 +893,7 @@ function AdminEntries() {
 
 	const [createOpen, setCreateOpen] = React.useState(false);
 	const [editEntry, setEditEntry] = React.useState<EntryRow | null>(null);
+	const [requestsEntry, setRequestsEntry] = React.useState<EntryRow | null>(null);
 	const [saving, setSaving] = React.useState(false);
 	const [formError, setFormError] = React.useState<string | null>(null);
 	const [bulkBusy, setBulkBusy] = React.useState(false);
@@ -913,6 +1066,15 @@ function AdminEntries() {
 						<EditIcon className="mr-2 size-3.5" />
 						Edit full form
 					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => setRequestsEntry(row)}>
+						<FlagIcon className="mr-2 size-3.5" />
+						Update requests
+						{row.pendingRequests > 0 && (
+							<span className="ml-auto rounded-full bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-500">
+								{row.pendingRequests}
+							</span>
+						)}
+					</DropdownMenuItem>
 					<DropdownMenuItem
 						disabled={row.status === "published"}
 						onSelect={() => handlePublish(row._id)}
@@ -1036,6 +1198,25 @@ function AdminEntries() {
 					)}
 				</DialogContent>
 			</Dialog>
+
+			{/* Update requests dialog */}
+			{requestsEntry && (
+				<UpdateRequestsDialog
+					entryId={requestsEntry._id}
+					entryName={requestsEntry.name}
+					open={requestsEntry !== null}
+					onClose={() => setRequestsEntry(null)}
+					onResolved={() => {
+						patchCache((prev) =>
+							prev.map((r) =>
+								r._id === requestsEntry._id
+									? { ...r, pendingRequests: Math.max(0, r.pendingRequests - 1) }
+									: r,
+							),
+						);
+					}}
+				/>
+			)}
 		</div>
 	);
 }

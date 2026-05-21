@@ -127,9 +127,9 @@ async function fetchAndCaptureImages(
 	capturePageImages: (
 		url: string,
 		html: string
-	) => Promise<{ ogImage?: string; screenshot?: string }>,
+	) => Promise<{ ogImage?: string; screenshots: string[] }>,
 	githubOg: string | undefined
-): Promise<{ ogImage?: string; screenshot?: string }> {
+): Promise<{ ogImage?: string; screenshots: string[] }> {
 	const html = await fetch(url, {
 		signal: AbortSignal.timeout(12_000),
 		headers: {
@@ -142,12 +142,17 @@ async function fetchAndCaptureImages(
 		.then((r) => r.text())
 		.catch(() => "");
 	const images = await capturePageImages(url, html).catch(
-		(): { ogImage?: string; screenshot?: string } => ({})
+		(): { ogImage?: string; screenshots: string[] } => ({ screenshots: [] })
 	);
-	return {
-		ogImage: images.ogImage ?? githubOg,
-		screenshot: images.screenshot ?? githubOg,
-	};
+	let screenshots: string[];
+	if (images.screenshots.length) {
+		screenshots = images.screenshots;
+	} else if (githubOg) {
+		screenshots = [githubOg];
+	} else {
+		screenshots = [];
+	}
+	return { ogImage: images.ogImage ?? githubOg, screenshots };
 }
 
 async function captureAndSaveImages(
@@ -170,12 +175,12 @@ async function captureAndSaveImages(
 		: undefined;
 
 	let ogImage: string | undefined;
-	let screenshot: string | undefined;
+	let screenshots: string[] = [];
 
 	if (isGithubSource && isGithubHomepage) {
 		// GitHub repo with no external homepage → use social preview directly
 		ogImage = githubOg;
-		screenshot = githubOg;
+		screenshots = githubOg ? [githubOg] : [];
 	} else {
 		const images = await fetchAndCaptureImages(
 			fields.homepageUrl,
@@ -183,10 +188,10 @@ async function captureAndSaveImages(
 			githubOg
 		);
 		ogImage = images.ogImage;
-		screenshot = images.screenshot;
+		screenshots = images.screenshots;
 	}
 
-	if (ogImage || screenshot) {
+	if (ogImage || screenshots.length) {
 		await Entry.findOneAndUpdate(
 			{
 				$or: [
@@ -197,7 +202,7 @@ async function captureAndSaveImages(
 			{
 				$set: {
 					...(ogImage ? { ogImage } : {}),
-					...(screenshot ? { screenshots: [screenshot] } : {}),
+					...(screenshots.length ? { screenshots } : {}),
 				},
 			}
 		);
@@ -391,21 +396,54 @@ export async function runJob(jobId: string): Promise<void> {
 	}
 }
 
+type CaptureFn = (
+	url: string,
+	html: string
+) => Promise<{ ogImage?: string; screenshots: string[] }>;
+
+async function resolveBackfillImages(
+	homepageUrl: string,
+	sourceKind: string,
+	existingOg: string | undefined,
+	existingShots: string[],
+	githubOg: string | undefined,
+	captureFn: CaptureFn
+): Promise<{ ogImage?: string; screenshots: string[] }> {
+	let ogImage = existingOg;
+	let screenshots: string[] = [...existingShots];
+
+	if (sourceKind === "github" && GITHUB_REPO_RE.test(homepageUrl)) {
+		ogImage ??= githubOg;
+		if (!screenshots.length && githubOg) {
+			screenshots = [githubOg];
+		}
+		return { ogImage, screenshots };
+	}
+
+	if (ogImage && screenshots.length) {
+		return { ogImage, screenshots };
+	}
+
+	const images = await fetchAndCaptureImages(homepageUrl, captureFn, githubOg);
+	ogImage ??= images.ogImage;
+	if (!screenshots.length) {
+		screenshots = images.screenshots;
+	}
+	return { ogImage, screenshots };
+}
+
 async function processBackfillEntry(
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean document
 	entry: any,
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose model
 	Entry: any,
-	capturePageImages: (
-		url: string,
-		html: string
-	) => Promise<{ ogImage?: string; screenshot?: string }>
+	captureFn: CaptureFn
 ): Promise<boolean> {
 	const homepageUrl = entry.homepageUrl as string;
 	const repoUrl = entry.repoUrl as string | undefined;
 	const sourceKind = (entry.source?.kind as string) ?? "text-paste";
 	const existingOg = entry.ogImage as string | undefined;
-	const existingShot = (entry.screenshots as string[] | undefined)?.[0];
+	const existingShots = (entry.screenshots as string[] | undefined) ?? [];
 
 	const ghRepo =
 		repoUrl ?? (GITHUB_REPO_RE.test(homepageUrl) ? homepageUrl : undefined);
@@ -414,30 +452,26 @@ async function processBackfillEntry(
 		? `https://opengraph.githubassets.com/1/${ghMatch[1]}/${ghMatch[2]}`
 		: undefined;
 
-	let ogImage = existingOg;
-	let screenshot = existingShot;
-
-	if (sourceKind === "github" && GITHUB_REPO_RE.test(homepageUrl)) {
-		ogImage ??= githubOg;
-		screenshot ??= githubOg;
-	} else if (!(ogImage && screenshot)) {
-		const images = await fetchAndCaptureImages(
-			homepageUrl,
-			capturePageImages,
-			githubOg
-		);
-		ogImage ??= images.ogImage;
-		screenshot ??= images.screenshot;
-	}
+	const { ogImage, screenshots } = await resolveBackfillImages(
+		homepageUrl,
+		sourceKind,
+		existingOg,
+		existingShots,
+		githubOg,
+		captureFn
+	);
 
 	const oChanged = ogImage && ogImage !== existingOg;
-	const sChanged = screenshot && screenshot !== existingShot;
+	const sChanged =
+		screenshots.length > 0 &&
+		(screenshots.length !== existingShots.length ||
+			screenshots[0] !== existingShots[0]);
 
 	if (oChanged || sChanged) {
 		await Entry.findByIdAndUpdate(entry._id, {
 			$set: {
 				...(oChanged ? { ogImage } : {}),
-				...(sChanged ? { screenshots: [screenshot] } : {}),
+				...(sChanged ? { screenshots } : {}),
 			},
 		});
 		return true;

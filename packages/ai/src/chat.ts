@@ -1,7 +1,6 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { env } from "@updatenight/env/server";
 import type { Entry } from "@updatenight/types";
 import { generateText } from "ai";
+import { getLanguageModel } from "./model.ts";
 
 interface Message {
 	content: string;
@@ -16,10 +15,7 @@ export async function chat(
 	messages: Message[],
 	opts: ChatOptions = {}
 ): Promise<string> {
-	const google = createGoogleGenerativeAI({
-		apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY,
-	});
-	const model = google("gemini-3.1-flash-lite");
+	const { model } = getLanguageModel();
 	const { text } = await generateText({
 		model,
 		system:

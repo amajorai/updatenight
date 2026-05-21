@@ -31,6 +31,7 @@ import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as SkillsIndexRouteImport } from './routes/skills.index'
 import { Route as McpIndexRouteImport } from './routes/mcp.index'
 import { Route as DeviceIndexRouteImport } from './routes/device.index'
+import { Route as BrandsIndexRouteImport } from './routes/brands.index'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as ToolsSlugRouteImport } from './routes/tools.$slug'
 import { Route as SponsorshipsOnboardRouteImport } from './routes/sponsorships.onboard'
@@ -39,11 +40,14 @@ import { Route as OrgSlugRouteImport } from './routes/org.$slug'
 import { Route as McpSlugRouteImport } from './routes/mcp.$slug'
 import { Route as DeviceApproveRouteImport } from './routes/device.approve'
 import { Route as DevUiRouteImport } from './routes/dev.ui'
+import { Route as BrandsSlugRouteImport } from './routes/brands.$slug'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminSponsorshipsRouteImport } from './routes/admin.sponsorships'
 import { Route as AdminScrapeRouteImport } from './routes/admin.scrape'
+import { Route as AdminRequestsRouteImport } from './routes/admin.requests'
 import { Route as AdminNewsRouteImport } from './routes/admin.news'
 import { Route as AdminEntriesRouteImport } from './routes/admin.entries'
+import { Route as AdminBrandsRouteImport } from './routes/admin.brands'
 
 const ToolsRoute = ToolsRouteImport.update({
   id: '/tools',
@@ -155,6 +159,11 @@ const DeviceIndexRoute = DeviceIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DeviceRoute,
 } as any)
+const BrandsIndexRoute = BrandsIndexRouteImport.update({
+  id: '/brands/',
+  path: '/brands/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -195,6 +204,11 @@ const DevUiRoute = DevUiRouteImport.update({
   path: '/dev/ui',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BrandsSlugRoute = BrandsSlugRouteImport.update({
+  id: '/brands/$slug',
+  path: '/brands/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -210,6 +224,11 @@ const AdminScrapeRoute = AdminScrapeRouteImport.update({
   path: '/scrape',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminRequestsRoute = AdminRequestsRouteImport.update({
+  id: '/requests',
+  path: '/requests',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminNewsRoute = AdminNewsRouteImport.update({
   id: '/news',
   path: '/news',
@@ -218,6 +237,11 @@ const AdminNewsRoute = AdminNewsRouteImport.update({
 const AdminEntriesRoute = AdminEntriesRouteImport.update({
   id: '/entries',
   path: '/entries',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBrandsRoute = AdminBrandsRouteImport.update({
+  id: '/brands',
+  path: '/brands',
   getParentRoute: () => AdminRoute,
 } as any)
 
@@ -240,11 +264,14 @@ export interface FileRoutesByFullPath {
   '/skills': typeof SkillsRouteWithChildren
   '/success': typeof SuccessRoute
   '/tools': typeof ToolsRouteWithChildren
+  '/admin/brands': typeof AdminBrandsRoute
   '/admin/entries': typeof AdminEntriesRoute
   '/admin/news': typeof AdminNewsRoute
+  '/admin/requests': typeof AdminRequestsRoute
   '/admin/scrape': typeof AdminScrapeRoute
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/brands/$slug': typeof BrandsSlugRoute
   '/dev/ui': typeof DevUiRoute
   '/device/approve': typeof DeviceApproveRoute
   '/mcp/$slug': typeof McpSlugRoute
@@ -253,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/sponsorships/onboard': typeof SponsorshipsOnboardRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/brands/': typeof BrandsIndexRoute
   '/device/': typeof DeviceIndexRoute
   '/mcp/': typeof McpIndexRoute
   '/skills/': typeof SkillsIndexRoute
@@ -272,11 +300,14 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/signup': typeof SignupRoute
   '/success': typeof SuccessRoute
+  '/admin/brands': typeof AdminBrandsRoute
   '/admin/entries': typeof AdminEntriesRoute
   '/admin/news': typeof AdminNewsRoute
+  '/admin/requests': typeof AdminRequestsRoute
   '/admin/scrape': typeof AdminScrapeRoute
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/brands/$slug': typeof BrandsSlugRoute
   '/dev/ui': typeof DevUiRoute
   '/device/approve': typeof DeviceApproveRoute
   '/mcp/$slug': typeof McpSlugRoute
@@ -285,6 +316,7 @@ export interface FileRoutesByTo {
   '/sponsorships/onboard': typeof SponsorshipsOnboardRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/admin': typeof AdminIndexRoute
+  '/brands': typeof BrandsIndexRoute
   '/device': typeof DeviceIndexRoute
   '/mcp': typeof McpIndexRoute
   '/skills': typeof SkillsIndexRoute
@@ -310,11 +342,14 @@ export interface FileRoutesById {
   '/skills': typeof SkillsRouteWithChildren
   '/success': typeof SuccessRoute
   '/tools': typeof ToolsRouteWithChildren
+  '/admin/brands': typeof AdminBrandsRoute
   '/admin/entries': typeof AdminEntriesRoute
   '/admin/news': typeof AdminNewsRoute
+  '/admin/requests': typeof AdminRequestsRoute
   '/admin/scrape': typeof AdminScrapeRoute
   '/admin/sponsorships': typeof AdminSponsorshipsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/brands/$slug': typeof BrandsSlugRoute
   '/dev/ui': typeof DevUiRoute
   '/device/approve': typeof DeviceApproveRoute
   '/mcp/$slug': typeof McpSlugRoute
@@ -323,6 +358,7 @@ export interface FileRoutesById {
   '/sponsorships/onboard': typeof SponsorshipsOnboardRoute
   '/tools/$slug': typeof ToolsSlugRoute
   '/admin/': typeof AdminIndexRoute
+  '/brands/': typeof BrandsIndexRoute
   '/device/': typeof DeviceIndexRoute
   '/mcp/': typeof McpIndexRoute
   '/skills/': typeof SkillsIndexRoute
@@ -349,11 +385,14 @@ export interface FileRouteTypes {
     | '/skills'
     | '/success'
     | '/tools'
+    | '/admin/brands'
     | '/admin/entries'
     | '/admin/news'
+    | '/admin/requests'
     | '/admin/scrape'
     | '/admin/sponsorships'
     | '/admin/users'
+    | '/brands/$slug'
     | '/dev/ui'
     | '/device/approve'
     | '/mcp/$slug'
@@ -362,6 +401,7 @@ export interface FileRouteTypes {
     | '/sponsorships/onboard'
     | '/tools/$slug'
     | '/admin/'
+    | '/brands/'
     | '/device/'
     | '/mcp/'
     | '/skills/'
@@ -381,11 +421,14 @@ export interface FileRouteTypes {
     | '/search'
     | '/signup'
     | '/success'
+    | '/admin/brands'
     | '/admin/entries'
     | '/admin/news'
+    | '/admin/requests'
     | '/admin/scrape'
     | '/admin/sponsorships'
     | '/admin/users'
+    | '/brands/$slug'
     | '/dev/ui'
     | '/device/approve'
     | '/mcp/$slug'
@@ -394,6 +437,7 @@ export interface FileRouteTypes {
     | '/sponsorships/onboard'
     | '/tools/$slug'
     | '/admin'
+    | '/brands'
     | '/device'
     | '/mcp'
     | '/skills'
@@ -418,11 +462,14 @@ export interface FileRouteTypes {
     | '/skills'
     | '/success'
     | '/tools'
+    | '/admin/brands'
     | '/admin/entries'
     | '/admin/news'
+    | '/admin/requests'
     | '/admin/scrape'
     | '/admin/sponsorships'
     | '/admin/users'
+    | '/brands/$slug'
     | '/dev/ui'
     | '/device/approve'
     | '/mcp/$slug'
@@ -431,6 +478,7 @@ export interface FileRouteTypes {
     | '/sponsorships/onboard'
     | '/tools/$slug'
     | '/admin/'
+    | '/brands/'
     | '/device/'
     | '/mcp/'
     | '/skills/'
@@ -456,9 +504,11 @@ export interface RootRouteChildren {
   SkillsRoute: typeof SkillsRouteWithChildren
   SuccessRoute: typeof SuccessRoute
   ToolsRoute: typeof ToolsRouteWithChildren
+  BrandsSlugRoute: typeof BrandsSlugRoute
   DevUiRoute: typeof DevUiRoute
   OrgSlugRoute: typeof OrgSlugRoute
   SponsorshipsOnboardRoute: typeof SponsorshipsOnboardRoute
+  BrandsIndexRoute: typeof BrandsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -617,6 +667,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeviceIndexRouteImport
       parentRoute: typeof DeviceRoute
     }
+    '/brands/': {
+      id: '/brands/'
+      path: '/brands'
+      fullPath: '/brands/'
+      preLoaderRoute: typeof BrandsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -673,6 +730,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevUiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/brands/$slug': {
+      id: '/brands/$slug'
+      path: '/brands/$slug'
+      fullPath: '/brands/$slug'
+      preLoaderRoute: typeof BrandsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/users'
@@ -694,6 +758,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminScrapeRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/requests': {
+      id: '/admin/requests'
+      path: '/requests'
+      fullPath: '/admin/requests'
+      preLoaderRoute: typeof AdminRequestsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/news': {
       id: '/admin/news'
       path: '/news'
@@ -708,12 +779,21 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminEntriesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/brands': {
+      id: '/admin/brands'
+      path: '/brands'
+      fullPath: '/admin/brands'
+      preLoaderRoute: typeof AdminBrandsRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
 interface AdminRouteChildren {
+  AdminBrandsRoute: typeof AdminBrandsRoute
   AdminEntriesRoute: typeof AdminEntriesRoute
   AdminNewsRoute: typeof AdminNewsRoute
+  AdminRequestsRoute: typeof AdminRequestsRoute
   AdminScrapeRoute: typeof AdminScrapeRoute
   AdminSponsorshipsRoute: typeof AdminSponsorshipsRoute
   AdminUsersRoute: typeof AdminUsersRoute
@@ -721,8 +801,10 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminBrandsRoute: AdminBrandsRoute,
   AdminEntriesRoute: AdminEntriesRoute,
   AdminNewsRoute: AdminNewsRoute,
+  AdminRequestsRoute: AdminRequestsRoute,
   AdminScrapeRoute: AdminScrapeRoute,
   AdminSponsorshipsRoute: AdminSponsorshipsRoute,
   AdminUsersRoute: AdminUsersRoute,
@@ -800,9 +882,11 @@ const rootRouteChildren: RootRouteChildren = {
   SkillsRoute: SkillsRouteWithChildren,
   SuccessRoute: SuccessRoute,
   ToolsRoute: ToolsRouteWithChildren,
+  BrandsSlugRoute: BrandsSlugRoute,
   DevUiRoute: DevUiRoute,
   OrgSlugRoute: OrgSlugRoute,
   SponsorshipsOnboardRoute: SponsorshipsOnboardRoute,
+  BrandsIndexRoute: BrandsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -189,7 +189,7 @@ export const Route = createFileRoute("/")({
 	loader: () => fetchHomeData(),
 	head: () => ({
 		meta: [
-			{ title: "Update Night — AI dev tool directory" },
+			{ title: "Update Night — AI Tools, Skills & MCP Servers" },
 			{
 				name: "description",
 				content:
@@ -595,7 +595,7 @@ function HomePage() {
 			<DiscoveryRow
 				href="/tools"
 				items={tools}
-				title="AI Tools"
+				title="Tools"
 				viewMode={viewMode}
 			/>
 			<DiscoveryRow

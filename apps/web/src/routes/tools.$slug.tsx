@@ -3,8 +3,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { useEffect } from "react";
 import { trackView } from "@/lib/track-view";
 
+import { EntryMeta } from "@/components/entry-meta";
 import { ImageCarousel } from "@/components/image-carousel";
 import { PageHeader } from "@/components/page-header";
+import { RequestUpdateButton } from "@/components/request-update-button";
 import { SavePopover } from "@/components/save-popover";
 import { fetchSaveStatus } from "@/lib/save-actions";
 
@@ -17,7 +19,7 @@ const fetchEntry = createServerFn({ method: "GET" })
 		(data: { kind: "tool" | "skill" | "mcp"; slug: string }) => data,
 	)
 	.handler(async ({ data }) => {
-		const { connectMongo, Entry } = await import("@updatenight/db");
+		const { connectMongo, Entry, Brand } = await import("@updatenight/db");
 		await connectMongo();
 		const rawEntry = await Entry.findOne({
 			kind: data.kind,
@@ -29,6 +31,16 @@ const fetchEntry = createServerFn({ method: "GET" })
 		}
 		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 		const entry = rawEntry as any;
+
+		let brand: { _id: string; name: string; slug: string; logo?: string } | null = null;
+		if (entry.brandId) {
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			const rawBrand = await Brand.findById(entry.brandId).lean() as any;
+			if (rawBrand) {
+				brand = { _id: rawBrand._id.toString(), name: rawBrand.name, slug: rawBrand.slug, logo: rawBrand.logo };
+			}
+		}
+
 		return {
 			_id: entry._id.toString(),
 			kind: entry.kind,
@@ -44,6 +56,7 @@ const fetchEntry = createServerFn({ method: "GET" })
 			tags: entry.tags,
 			pricing: entry.pricing,
 			pricingNotes: entry.pricingNotes,
+			priceEstimate: entry.priceEstimate,
 			discountCode: entry.discountCode,
 			discountValue: entry.discountValue,
 			screenshots: entry.screenshots,
@@ -52,6 +65,8 @@ const fetchEntry = createServerFn({ method: "GET" })
 			sponsored: entry.sponsored,
 			featured: entry.featured,
 			publishedAt: entry.publishedAt?.toISOString(),
+			updatedAt: entry.updatedAt?.toISOString(),
+			brand,
 		};
 	});
 
@@ -173,6 +188,7 @@ function EntryDetailPage() {
 						initialSaved={saved}
 						size="md"
 					/>
+					<RequestUpdateButton entryId={entry._id} entryName={entry.name} />
 				</div>
 				{entry.categories.length > 0 && (
 					<div className="mt-3 flex flex-wrap gap-1.5">
@@ -188,6 +204,7 @@ function EntryDetailPage() {
 						))}
 					</div>
 				)}
+				<EntryMeta entry={entry} />
 			</div>
 
 			{images.length > 0 && (

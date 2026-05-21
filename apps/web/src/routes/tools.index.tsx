@@ -9,11 +9,20 @@ import { PageHeader } from "@/components/page-header";
 const fetchToolsDiscovery = createServerFn({ method: "GET" })
 	.inputValidator((data: { category?: string }) => data)
 	.handler(async ({ data }) => {
-		const { connectMongo, Entry } = await import("@updatenight/db");
+		const { connectMongo, Entry, Brand } = await import("@updatenight/db");
 		await connectMongo();
 
 		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const mapItem = (e: any): DiscoveryEntry => ({
+		const buildBrandMap = async (entries: any[]) => {
+			const brandIds = [...new Set(entries.map((e) => e.brandId?.toString()).filter(Boolean))];
+			if (!brandIds.length) return new Map();
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			const brands = await Brand.find({ _id: { $in: brandIds } }).lean() as any[];
+			return new Map(brands.map((b) => [b._id.toString(), { name: b.name, slug: b.slug, logo: b.logo }]));
+		};
+
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		const mapItem = (e: any, brandMap: Map<string, { name: string; slug: string; logo?: string }>): DiscoveryEntry => ({
 			_id: e._id.toString(),
 			kind: "tool",
 			slug: e.slug,
@@ -24,6 +33,7 @@ const fetchToolsDiscovery = createServerFn({ method: "GET" })
 			ogImage: e.ogImage,
 			sponsored: e.sponsored,
 			featured: e.featured,
+			brand: e.brandId ? (brandMap.get(e.brandId.toString()) ?? null) : null,
 		});
 
 		if (data.category) {
@@ -34,13 +44,15 @@ const fetchToolsDiscovery = createServerFn({ method: "GET" })
 			})
 				.sort({ publishedAt: -1 })
 				.lean();
+			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+			const brandMap = await buildBrandMap(rawFiltered as any[]);
 			return {
 				newItems: [],
 				featuredItems: [],
 				categories: [],
 				filteredCategory: data.category,
 				// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-				filteredItems: (rawFiltered as any[]).map(mapItem),
+				filteredItems: (rawFiltered as any[]).map((e) => mapItem(e, brandMap)),
 			} satisfies DiscoveryData;
 		}
 
@@ -56,9 +68,11 @@ const fetchToolsDiscovery = createServerFn({ method: "GET" })
 		]);
 
 		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const allItems = (rawAll as any[]).map(mapItem);
+		const brandMap = await buildBrandMap([...rawAll as any[], ...rawFeatured as any[]]);
 		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const featuredItems = (rawFeatured as any[]).map(mapItem);
+		const allItems = (rawAll as any[]).map((e) => mapItem(e, brandMap));
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		const featuredItems = (rawFeatured as any[]).map((e) => mapItem(e, brandMap));
 
 		const catMap = new Map<string, DiscoveryEntry[]>();
 		for (const item of allItems) {
@@ -89,11 +103,11 @@ export const Route = createFileRoute("/tools/")({
 	loader: ({ deps }) => fetchToolsDiscovery({ data: { category: deps.category } }),
 	head: () => ({
 		meta: [
-			{ title: "AI Tools Directory — Update Night" },
+			{ title: "Tools — Update Night" },
 			{
 				name: "description",
 				content:
-					"The AI tools directory. Browse frameworks, SDKs, libraries, and APIs for developers.",
+					"Browse and discover tools for developers: frameworks, SDKs, libraries, and APIs.",
 			},
 		],
 	}),
@@ -109,8 +123,8 @@ function ToolsPage() {
 			<div className="container mx-auto max-w-6xl px-4 py-8">
 				<PageHeader
 					className="mb-8"
-					subtitle="The directory of AI tools for developers."
-					title="AI Tools"
+					subtitle="Browse tools for developers: frameworks, SDKs, libraries, and APIs."
+					title="Tools"
 				/>
 				{category && data.filteredItems ? (
 					<>

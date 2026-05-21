@@ -20,6 +20,7 @@ export type DiscoveryEntry = {
 	ogImage?: string;
 	sponsored: boolean;
 	featured: boolean;
+	brand?: { name: string; slug: string; logo?: string } | null;
 };
 
 export type DiscoveryCategory = {
@@ -117,6 +118,14 @@ export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: n
 				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>
+				{entry.brand && (
+					<div className="mt-0.5 flex items-center gap-1 text-foreground/40 text-xs">
+						{entry.brand.logo && (
+							<img alt="" aria-hidden="true" className="size-3 rounded-full object-cover" src={entry.brand.logo} />
+						)}
+						<span>{entry.brand.name}</span>
+					</div>
+				)}
 				<div className="mt-1 line-clamp-2 text-foreground/50 text-sm leading-relaxed">
 					{entry.tagline}
 				</div>
@@ -181,6 +190,14 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>
+				{entry.brand && (
+					<div className="mt-0.5 flex items-center gap-1 text-foreground/40 text-xs">
+						{entry.brand.logo && (
+							<img alt="" aria-hidden="true" className="size-3 rounded-full object-cover" src={entry.brand.logo} />
+						)}
+						<span>{entry.brand.name}</span>
+					</div>
+				)}
 				<div className={`mt-1 text-foreground/50 text-sm leading-relaxed ${tall ? "line-clamp-4" : "line-clamp-2"}`}>
 					{entry.tagline}
 				</div>

@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import OrgSwitcher from "./org-switcher";
+import { RequestToolDialog } from "./request-tool-dialog";
 import { SearchDialog } from "./search-dialog";
 import UserMenu from "./user-menu";
 
@@ -20,6 +21,7 @@ const adminLinks = [
 	{ label: "News", href: "/admin/news" },
 	{ label: "Scrape", href: "/admin/scrape" },
 	{ label: "Sponsorships", href: "/admin/sponsorships" },
+	{ label: "Requests", href: "/admin/requests" },
 	{ label: "Users", href: "/admin/users" },
 ] as const;
 
@@ -111,18 +113,11 @@ export default function Header() {
 								News
 							</Link>
 							{session && (
-								<Link className={navLinkClass} to="/dashboard">
-									Dashboard
-								</Link>
-							)}
-							{session && (
 								<Link className={navLinkClass} to="/library">
 									Library
 								</Link>
 							)}
-							<Link className={navLinkClass} to="/advertise">
-								Advertise
-							</Link>
+							<RequestToolDialog />
 						</>
 				)}
 			</nav>

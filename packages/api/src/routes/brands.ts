@@ -1,0 +1,219 @@
+import {
+	DeleteObjectCommand,
+	PutObjectCommand,
+	S3Client,
+} from "@aws-sdk/client-s3";
+import { zValidator } from "@hono/zod-validator";
+import { Hono } from "hono";
+import { z } from "zod";
+import {
+	requireRoleMiddleware,
+	requireUserMiddleware,
+} from "../middleware/auth.ts";
+import type { AppEnv } from "../types.ts";
+
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const MAX_SIZE = 2 * 1024 * 1024; // 2MB
+
+const brands = new Hono<AppEnv>();
+
+// GET /brands — list all brands
+brands.get("/", async (c) => {
+	const { connectMongo, Brand } = await import("@updatenight/db");
+	await connectMongo();
+	const all = await Brand.find().sort({ name: 1 }).lean();
+	return c.json(all);
+});
+
+// GET /brands/:slug — brand detail + entry count
+brands.get("/:slug", async (c) => {
+	const { connectMongo, Brand, Entry } = await import("@updatenight/db");
+	await connectMongo();
+	const { slug } = c.req.param();
+	const brand = await Brand.findOne({ slug }).lean();
+	if (!brand) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	const entryCount = await Entry.countDocuments({
+		brandId: (brand as { _id: unknown })._id,
+		status: "published",
+	});
+	return c.json({ ...brand, entryCount });
+});
+
+// GET /brands/:slug/entries — all published entries for a brand
+brands.get("/:slug/entries", async (c) => {
+	const { connectMongo, Brand, Entry } = await import("@updatenight/db");
+	await connectMongo();
+	const { slug } = c.req.param();
+	const brand = await Brand.findOne({ slug }).lean();
+	if (!brand) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	const entries = await Entry.find({
+		brandId: (brand as { _id: unknown })._id,
+		status: "published",
+	})
+		.sort({ publishedAt: -1 })
+		.lean();
+	return c.json(entries);
+});
+
+// All mutating routes require admin
+brands.use("/", requireUserMiddleware(), requireRoleMiddleware("admin"));
+brands.use("/:slug", requireUserMiddleware(), requireRoleMiddleware("admin"));
+brands.use("/:slug/*", requireUserMiddleware(), requireRoleMiddleware("admin"));
+
+// POST /brands — create brand
+brands.post(
+	"/",
+	zValidator(
+		"json",
+		z.object({
+			name: z.string().min(1).max(100),
+			slug: z
+				.string()
+				.min(1)
+				.max(100)
+				.regex(/^[a-z0-9-]+$/),
+			website: z.string().url().optional(),
+			logo: z.string().url().optional(),
+			description: z.string().max(500).optional(),
+			verified: z.boolean().optional(),
+		})
+	),
+	async (c) => {
+		const body = c.req.valid("json");
+		const { connectMongo, Brand } = await import("@updatenight/db");
+		await connectMongo();
+		const existing = await Brand.findOne({ slug: body.slug });
+		if (existing) {
+			return c.json({ error: "Slug already exists" }, 409);
+		}
+		const brand = await Brand.create(body);
+		return c.json(brand, 201);
+	}
+);
+
+// PATCH /brands/:slug — update brand
+brands.patch(
+	"/:slug",
+	zValidator(
+		"json",
+		z.object({
+			name: z.string().min(1).max(100).optional(),
+			website: z.string().url().optional().nullable(),
+			logo: z.string().url().optional().nullable(),
+			description: z.string().max(500).optional().nullable(),
+			verified: z.boolean().optional(),
+		})
+	),
+	async (c) => {
+		const body = c.req.valid("json");
+		const { connectMongo, Brand } = await import("@updatenight/db");
+		await connectMongo();
+		const { slug } = c.req.param();
+		const brand = await Brand.findOneAndUpdate(
+			{ slug },
+			{ $set: body },
+			{ new: true }
+		);
+		if (!brand) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		return c.json(brand);
+	}
+);
+
+// DELETE /brands/:slug — delete brand
+brands.delete("/:slug", async (c) => {
+	const { connectMongo, Brand } = await import("@updatenight/db");
+	await connectMongo();
+	const { slug } = c.req.param();
+	const brand = await Brand.findOneAndDelete({ slug });
+	if (!brand) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json({ ok: true });
+});
+
+// POST /brands/:slug/logo — upload logo to R2
+brands.post("/:slug/logo", async (c) => {
+	const { env } = await import("@updatenight/env/server");
+	if (
+		!(
+			env.R2_ACCOUNT_ID &&
+			env.R2_ACCESS_KEY_ID &&
+			env.R2_SECRET_ACCESS_KEY &&
+			env.R2_BUCKET &&
+			env.R2_PUBLIC_URL
+		)
+	) {
+		return c.json({ error: "Storage not configured" }, 503);
+	}
+
+	const { connectMongo, Brand } = await import("@updatenight/db");
+	await connectMongo();
+	const { slug } = c.req.param();
+	const brand = await Brand.findOne({ slug });
+	if (!brand) {
+		return c.json({ error: "Not found" }, 404);
+	}
+
+	const formData = await c.req.formData();
+	const file = formData.get("logo");
+	if (!(file instanceof File)) {
+		return c.json({ error: "No file provided" }, 400);
+	}
+	if (!ALLOWED_TYPES.includes(file.type)) {
+		return c.json({ error: "Invalid file type" }, 400);
+	}
+	if (file.size > MAX_SIZE) {
+		return c.json({ error: "File too large" }, 400);
+	}
+
+	const ext = file.type.split("/")[1].replace("jpeg", "jpg");
+	const key = `brand-logos/${brand._id}/${crypto.randomUUID()}.${ext}`;
+
+	const s3 = new S3Client({
+		region: "auto",
+		endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+		credentials: {
+			accessKeyId: env.R2_ACCESS_KEY_ID,
+			secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+		},
+	});
+
+	const bytes = await file.arrayBuffer();
+	try {
+		await s3.send(
+			new PutObjectCommand({
+				Bucket: env.R2_BUCKET,
+				Key: key,
+				Body: new Uint8Array(bytes),
+				ContentType: file.type,
+			})
+		);
+	} catch (err) {
+		const msg = err instanceof Error ? err.message : "Upload failed";
+		return c.json({ error: msg }, 502);
+	}
+
+	// Delete old R2 logo if stored there
+	if (brand.logo?.startsWith(env.R2_PUBLIC_URL)) {
+		const oldKey = brand.logo.replace(`${env.R2_PUBLIC_URL}/`, "");
+		try {
+			await s3.send(
+				new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: oldKey })
+			);
+		} catch {
+			// non-fatal
+		}
+	}
+
+	const logoUrl = `${env.R2_PUBLIC_URL}/${key}`;
+	await Brand.findByIdAndUpdate(brand._id, { $set: { logo: logoUrl } });
+	return c.json({ logo: logoUrl });
+});
+
+export { brands };

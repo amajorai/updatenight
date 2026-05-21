@@ -1,3 +1,9 @@
+# Hard Rules
+
+**NEVER change model IDs** (Claude model IDs, Gemini model IDs, or any other AI model identifiers) without explicit permission from the user. These are intentional and must not be "corrected" under any circumstances.
+
+---
+
 # Ultracite Code Standards
 
 This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.

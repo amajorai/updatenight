@@ -65,7 +65,8 @@ export function SavePopover({
 		}
 
 		if (!saved) {
-			// Save first, then open with folder picker
+			// Optimistically fill the heart immediately
+			setSaved(true);
 			setLoading(true);
 			try {
 				const [saveResult, colsResult] = await Promise.all([
@@ -77,6 +78,8 @@ export function SavePopover({
 				setCollectionIds(saveResult.collectionIds);
 				setStatusLoaded(true);
 				setCollections(colsResult.collections);
+			} catch {
+				setSaved(false);
 			} finally {
 				setLoading(false);
 			}
@@ -104,15 +107,19 @@ export function SavePopover({
 
 	const handleUnsave = async (e: React.MouseEvent) => {
 		e.stopPropagation();
-		setLoading(true);
-		await toggleSave({
-			data: { entryId, action: "unsave", saveId: saveId ?? undefined },
-		});
+		const prevSaveId = saveId;
 		setSaved(false);
 		setSaveId(null);
 		setCollectionIds([]);
-		setLoading(false);
 		setOpen(false);
+		try {
+			await toggleSave({
+				data: { entryId, action: "unsave", saveId: prevSaveId ?? undefined },
+			});
+		} catch {
+			setSaved(true);
+			setSaveId(prevSaveId);
+		}
 	};
 
 	const handleToggleCollection = async (colId: string) => {

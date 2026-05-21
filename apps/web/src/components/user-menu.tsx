@@ -14,6 +14,7 @@ import {
 	BotMessageSquare,
 	Cable,
 	LogOut,
+	Megaphone,
 	Monitor,
 	Moon,
 	Settings,
@@ -122,6 +123,13 @@ function DropdownContent({
 			>
 				<BookMarked className="size-3.5 text-muted-foreground" />
 				Library
+			</DropdownMenuItem>
+			<DropdownMenuItem
+				className="cursor-pointer gap-2"
+				onClick={() => navigate({ to: "/advertise" })}
+			>
+				<Megaphone className="size-3.5 text-muted-foreground" />
+				Advertise
 			</DropdownMenuItem>
 			<DropdownMenuItem
 				className="cursor-pointer gap-2"

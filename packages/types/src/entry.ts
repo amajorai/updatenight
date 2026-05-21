@@ -19,9 +19,25 @@ export interface EntryBody {
 
 export type EntrySourceKind = "github" | "discord" | "text-paste" | "manual";
 
+export interface Brand {
+	_id: string;
+	createdAt: Date;
+	description?: string;
+	logo?: string;
+	name: string;
+	orgId?: string;
+	slug: string;
+	updatedAt: Date;
+	verified: boolean;
+	website?: string;
+}
+
 export interface Entry {
 	_id: string;
+	addedBy?: string;
 	body?: EntryBody;
+	brand?: Pick<Brand, "_id" | "name" | "slug" | "logo">;
+	brandId?: string;
 	categories: string[];
 	createdAt: Date;
 	description: string;
@@ -34,6 +50,7 @@ export interface Entry {
 	kind: EntryKind;
 	name: string;
 	ogImage?: string;
+	priceEstimate?: string;
 	pricing: PricingTier;
 	pricingNotes?: string;
 	publishedAt?: Date;

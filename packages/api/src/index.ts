@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { sessionMiddleware } from "./middleware/auth.ts";
 import { admin } from "./routes/admin.ts";
 import { billing } from "./routes/billing.ts";
+import { brands } from "./routes/brands.ts";
 import { chat } from "./routes/chat.ts";
 import { cron } from "./routes/cron.ts";
 import { entries } from "./routes/entries.ts";
@@ -30,6 +31,7 @@ app.on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw));
 
 app.get("/health", (c) => c.json({ ok: true }));
 
+app.route("/brands", brands);
 app.route("/entries", entries);
 app.route("/news", news);
 app.route("/library", library);

@@ -28,6 +28,7 @@ export const env = createEnv({
 		R2_BUCKET: z.string().optional(),
 		R2_PUBLIC_URL: z.string().url().optional(),
 		GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
+		ANTHROPIC_API_KEY: z.string().min(1).optional(),
 		EMBEDDING_MODEL: z.string().default("text-embedding-004"),
 		POSTHOG_KEY: z.string().optional(),
 		POLAR_PRODUCT_SPONSOR_STARTER: z.string().min(1).optional(),

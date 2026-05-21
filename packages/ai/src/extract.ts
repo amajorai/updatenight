@@ -1,12 +1,9 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { env } from "@updatenight/env/server";
 import type { EntryDraft } from "@updatenight/types";
 import { generateObject } from "ai";
 import { z } from "zod";
-import { capturePageImages } from "./images.ts";
-
-const google = () =>
-	createGoogleGenerativeAI({ apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY });
+import { capturePageImages, extractReadmeImages } from "./images.ts";
+import { getLanguageModel } from "./model.ts";
 
 const EntryBodySchema = z.object({
 	overview: z.string(),
@@ -29,8 +26,11 @@ const EntryDraftSchema = z.object({
 	tags: z.array(z.string()),
 	pricing: z.enum(["free", "freemium", "paid", "open-source", "unknown"]),
 	pricingNotes: z.string().optional(),
+	priceEstimate: z.string().optional(),
 	discountCode: z.string().optional(),
 	discountValue: z.string().optional(),
+	brandName: z.string().optional(),
+	brandWebsite: z.string().optional(),
 	body: EntryBodySchema.optional(),
 	needsCategoryReview: z.boolean().optional(),
 	confidence: z.number().min(0).max(1).optional(),
@@ -119,6 +119,9 @@ Rules:
   - keyFeatures: 3-7 specific capabilities as short bullet strings (no hype, concrete facts only)
   - limitations: honest constraints, known gotchas, or what the tool does NOT handle well
   - gettingStarted: the first concrete steps beyond installation — key config, concepts, or a minimal example
+- brandName: the company or organization behind the tool (e.g. "Vercel", "Anthropic"). Use the legal/brand name. Omit if it's a solo open-source project with no company.
+- brandWebsite: the brand's main website domain (e.g. "vercel.com"). Omit if no clear company.
+- priceEstimate: a specific price point if clearly stated (e.g. "$10/mo", "From $29/month", "Free up to 1M tokens/month"). This is distinct from pricingNotes — only set if there's an explicit price.
 - confidence: 0-1 float, your certainty about the extraction quality`;
 
 const CLASSIFY_SYSTEM = `You classify web pages as either "catalog" (a dev tool, library, API, platform, MCP server, or agent skill) or "news" (a blog post, announcement, article, changelog, or tutorial).
@@ -232,7 +235,7 @@ function parseRepoData(data: Record<string, unknown>): string[] {
 async function fetchGitHubContent(
 	owner: string,
 	repo: string
-): Promise<string> {
+): Promise<{ content: string; readmeMarkdown: string }> {
 	const headers = {
 		Accept: "application/vnd.github+json",
 		Authorization: `token ${env.GITHUB_TOKEN}`,
@@ -250,31 +253,32 @@ async function fetchGitHubContent(
 		parts.push(...parseRepoData(data));
 	}
 
+	let readmeMarkdown = "";
 	if (readmeRes.status === "fulfilled" && readmeRes.value.ok) {
 		const data = (await readmeRes.value.json()) as { content?: string };
 		if (data.content) {
-			const readme = Buffer.from(data.content, "base64").toString("utf8");
-			parts.push(`\nREADME:\n${readme.slice(0, 6000)}`);
+			readmeMarkdown = Buffer.from(data.content, "base64").toString("utf8");
+			parts.push(`\nREADME:\n${readmeMarkdown.slice(0, 6000)}`);
 		}
 	}
 
-	return parts.join("\n");
+	return { content: parts.join("\n"), readmeMarkdown };
 }
 
 async function fetchPageContent(
 	url: string
-): Promise<{ rawHtml: string; pageContent: string }> {
+): Promise<{ rawHtml: string; pageContent: string; readmeMarkdown?: string }> {
 	// GitHub repo pages are JS-rendered; use API for rich structured content + README
 	const ghMatch = GITHUB_REPO_RE.exec(url);
 	if (ghMatch) {
 		const [, owner, repo] = ghMatch;
 		try {
-			const pageContent = await withTimeout(
+			const { content: pageContent, readmeMarkdown } = await withTimeout(
 				fetchGitHubContent(owner, repo),
 				20_000,
 				`github-api ${url}`
 			);
-			return { rawHtml: "", pageContent };
+			return { rawHtml: "", pageContent, readmeMarkdown };
 		} catch {
 			return { rawHtml: "", pageContent: `URL: ${url}` };
 		}
@@ -302,32 +306,43 @@ async function fetchHtmlForImages(url: string): Promise<string> {
 async function captureImages(
 	homepageUrl: string,
 	inputUrl: string,
-	inputRawHtml: string
-): Promise<{ ogImage?: string; screenshot?: string }> {
+	inputRawHtml: string,
+	readmeMarkdown?: string
+): Promise<{ ogImage?: string; screenshots: string[] }> {
 	const isGithubInput = GITHUB_REPO_RE.test(inputUrl);
 	const isGithubHomepage = GITHUB_REPO_RE.test(homepageUrl);
 
-	// GitHub repo with no external site: use GitHub social preview as OG and screenshot.
+	// GitHub repo with no external site: use GitHub social preview + README images.
 	// GitHub blocks headless browsers so Playwright always fails — skip it entirely.
 	if (isGithubInput && isGithubHomepage) {
 		const ghMatch = GITHUB_REPO_RE.exec(inputUrl);
 		const githubOg = ghMatch
 			? `https://opengraph.githubassets.com/1/${ghMatch[1]}/${ghMatch[2]}`
 			: undefined;
-		return { ogImage: githubOg, screenshot: githubOg };
+		const readmeImages =
+			readmeMarkdown && ghMatch
+				? await extractReadmeImages(
+						readmeMarkdown,
+						`https://github.com/${ghMatch[1]}/${ghMatch[2]}`
+					)
+				: [];
+		return {
+			ogImage: githubOg,
+			screenshots: [...(githubOg ? [githubOg] : []), ...readmeImages],
+		};
 	}
 
 	// GitHub repo with external homepage: screenshot and OG from the real site
 	if (isGithubInput && !isGithubHomepage) {
 		const html = await fetchHtmlForImages(homepageUrl);
 		return capturePageImages(homepageUrl, html).catch(
-			(): { ogImage?: string; screenshot?: string } => ({})
+			(): { ogImage?: string; screenshots: string[] } => ({ screenshots: [] })
 		);
 	}
 
 	// Non-GitHub: use already-fetched HTML
 	return capturePageImages(inputUrl, inputRawHtml).catch(
-		(): { ogImage?: string; screenshot?: string } => ({})
+		(): { ogImage?: string; screenshots: string[] } => ({ screenshots: [] })
 	);
 }
 
@@ -375,7 +390,7 @@ export async function extractEntryFromUrl(
 	hint?: string,
 	forceRefresh = false
 ): Promise<{ data: EntryDraft; usage: AiUsage }> {
-	const MODEL_ID = "gemini-3.1-flash-lite";
+	const { model, modelId: MODEL_ID } = getLanguageModel();
 
 	if (!forceRefresh) {
 		const cacheKey = `extract:${url}:${MODEL_ID}`;
@@ -385,7 +400,7 @@ export async function extractEntryFromUrl(
 		}
 	}
 
-	const { rawHtml, pageContent } = await fetchPageContent(url);
+	const { rawHtml, pageContent, readmeMarkdown } = await fetchPageContent(url);
 	const hintSection = hint ? `\n\nSource hint: ${hint}` : "";
 
 	// Run AI first so we know the canonical homepageUrl for image capture
@@ -393,7 +408,7 @@ export async function extractEntryFromUrl(
 		() =>
 			withTimeout(
 				generateObject({
-					model: google()(MODEL_ID),
+					model,
 					system: EXTRACT_SYSTEM,
 					prompt: `Extract a catalog entry from this page.\n\nURL: ${url}${hintSection}\n\nContent:\n${pageContent}`,
 					schema: EntryDraftSchema,
@@ -404,7 +419,12 @@ export async function extractEntryFromUrl(
 		url
 	);
 
-	const images = await captureImages(object.homepageUrl ?? url, url, rawHtml);
+	const images = await captureImages(
+		object.homepageUrl ?? url,
+		url,
+		rawHtml,
+		readmeMarkdown
+	);
 
 	const slug = object.name
 		.toLowerCase()
@@ -418,7 +438,7 @@ export async function extractEntryFromUrl(
 			sponsored: false,
 			featured: false,
 			ogImage: images.ogImage,
-			screenshots: images.screenshot ? [images.screenshot] : [],
+			screenshots: images.screenshots,
 			body: object.body,
 		} as EntryDraft,
 		usage: {
@@ -435,7 +455,8 @@ async function buildCatalogResult(
 	object: z.infer<typeof ClassifiedResultSchema>,
 	url: string,
 	rawHtml: string,
-	aiUsage: AiUsage
+	aiUsage: AiUsage,
+	readmeMarkdown?: string
 ): Promise<ClassifiedDraft> {
 	const name = object.name ?? url;
 	const slug = name
@@ -443,7 +464,7 @@ async function buildCatalogResult(
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "");
 	const homepageUrl = object.homepageUrl ?? url;
-	const images = await captureImages(homepageUrl, url, rawHtml);
+	const images = await captureImages(homepageUrl, url, rawHtml, readmeMarkdown);
 	const entry = {
 		kind: object.kind ?? "tool",
 		name,
@@ -464,7 +485,7 @@ async function buildCatalogResult(
 		sponsored: false,
 		featured: false,
 		ogImage: images.ogImage,
-		screenshots: images.screenshot ? [images.screenshot] : [],
+		screenshots: images.screenshots,
 	} as EntryDraft;
 	return { contentType: "catalog", data: entry, usage: aiUsage };
 }
@@ -475,7 +496,7 @@ export async function classifyAndExtractUrl(
 	hint?: string,
 	forceRefresh = false
 ): Promise<ClassifiedDraft> {
-	const MODEL_ID = "gemini-3.1-flash-lite";
+	const { model, modelId: MODEL_ID } = getLanguageModel();
 
 	// GitHub stars are always catalog tools — skip classification
 	if (sourceKind === "github") {
@@ -495,13 +516,13 @@ export async function classifyAndExtractUrl(
 		}
 	}
 
-	const { rawHtml, pageContent } = await fetchPageContent(url);
+	const { rawHtml, pageContent, readmeMarkdown } = await fetchPageContent(url);
 
 	const { object, usage } = await withRetry(
 		() =>
 			withTimeout(
 				generateObject({
-					model: google()(MODEL_ID),
+					model,
 					system: CLASSIFY_SYSTEM,
 					prompt: `Classify and extract this page.\n\nURL: ${url}\n\nContent:\n${pageContent}`,
 					schema: ClassifiedResultSchema,
@@ -523,7 +544,8 @@ export async function classifyAndExtractUrl(
 			object,
 			url,
 			rawHtml,
-			aiUsage
+			aiUsage,
+			readmeMarkdown
 		);
 		await setExtractionCache(
 			`classify:${url}:${MODEL_ID}`,
@@ -549,6 +571,74 @@ export async function classifyAndExtractUrl(
 	return newsResult;
 }
 
+const GITHUB_ORG_RE = /^https?:\/\/github\.com\/([^/]+)/;
+const PROTOCOL_RE = /^https?:\/\//;
+const URL_PATH_RE = /\/.*$/;
+
+export async function resolveBrandLogo(
+	brandWebsite?: string,
+	repoUrl?: string
+): Promise<string | undefined> {
+	// GitHub org avatar takes priority when we have a repo URL
+	if (repoUrl) {
+		const m = GITHUB_ORG_RE.exec(repoUrl);
+		if (m) {
+			return `https://github.com/${m[1]}.png`;
+		}
+	}
+	if (!brandWebsite) {
+		return;
+	}
+
+	// Strip protocol to get domain
+	const domain = brandWebsite.replace(PROTOCOL_RE, "").replace(URL_PATH_RE, "");
+
+	// Try favicon.ico first
+	for (const path of ["/favicon.ico", "/apple-touch-icon.png"]) {
+		try {
+			const res = await fetch(`https://${domain}${path}`, { method: "HEAD" });
+			if (res.ok) {
+				return `https://${domain}${path}`;
+			}
+		} catch {
+			// try next
+		}
+	}
+	return;
+}
+
+interface ExtractedBrandData {
+	brandName?: string;
+	brandWebsite?: string;
+	priceEstimate?: string;
+}
+
+async function resolveBrandId(
+	brandData: ExtractedBrandData,
+	repoUrl?: string
+): Promise<string | undefined> {
+	if (!brandData.brandName) {
+		return;
+	}
+	const { Brand } = await import("@updatenight/db");
+	const brandSlug = brandData.brandName
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
+	const existing = await Brand.findOne({ slug: brandSlug });
+	if (existing) {
+		return existing._id.toString();
+	}
+	const logo = await resolveBrandLogo(brandData.brandWebsite, repoUrl);
+	const created = await Brand.create({
+		name: brandData.brandName,
+		slug: brandSlug,
+		website: brandData.brandWebsite,
+		logo,
+	});
+	return created._id.toString();
+}
+
 export async function processEntryById(
 	entryId: string
 ): Promise<{ ok: boolean; error?: string }> {
@@ -563,6 +653,8 @@ export async function processEntryById(
 
 	try {
 		const { data } = await extractEntryFromUrl(entry.homepageUrl);
+		const rawData = data as typeof data & ExtractedBrandData;
+		const brandId = await resolveBrandId(rawData, data.repoUrl);
 
 		const merged = {
 			name: data.name || entry.name,
@@ -576,11 +668,13 @@ export async function processEntryById(
 			tags: data.tags?.length ? data.tags : entry.tags,
 			pricing: data.pricing === "unknown" ? entry.pricing : data.pricing,
 			pricingNotes: data.pricingNotes || entry.pricingNotes,
+			priceEstimate: rawData.priceEstimate || entry.priceEstimate,
 			body: data.body ?? entry.body,
 			ogImage: data.ogImage || entry.ogImage,
 			screenshots: data.screenshots?.length
 				? data.screenshots
 				: entry.screenshots,
+			...(brandId ? { brandId } : {}),
 			aiProcessed: true,
 		};
 
@@ -592,7 +686,7 @@ export async function processEntryById(
 			kind: entry.kind,
 			...merged,
 		}).catch(() => {
-			// embedding failure is non-fatal — entry is still usable
+			// embedding failure is non-fatal
 		});
 
 		return { ok: true };
@@ -653,7 +747,7 @@ export async function processNewsById(
 	}
 
 	try {
-		const MODEL_ID = "gemini-3.1-flash-lite";
+		const { model } = getLanguageModel();
 
 		// Fetch full article content for richer analysis
 		const { pageContent } = await fetchPageContent(newsItem.sourceUrl);
@@ -671,7 +765,7 @@ export async function processNewsById(
 			() =>
 				withTimeout(
 					generateObject({
-						model: google()(MODEL_ID),
+						model,
 						system: NEWS_PROCESS_SYSTEM,
 						prompt: `Analyze this news item for the Update Night AI newsletter.\n\nURL: ${newsItem.sourceUrl}\n\n${context}`,
 						schema: NewsDraftProcessSchema,

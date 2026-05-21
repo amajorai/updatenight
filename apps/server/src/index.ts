@@ -32,6 +32,18 @@ const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 
 const server = new Hono<EvlogVariables>();
 
+server.onError((err, c) => {
+	console.error(
+		"[server] unhandled error:",
+		err.constructor.name,
+		err.message,
+		err.stack
+	);
+	return c.json({ error: err.constructor.name, message: err.message }, 500);
+});
+
+server.get("/ping", (c) => c.text("pong"));
+
 server.use(evlog());
 server.use("*", async (c, next) => {
 	await identifyUser(c.get("log"), c.req.raw.headers, c.req.path);
@@ -63,23 +75,33 @@ server.use(
 server.route("/api", apiApp);
 
 server.post("/ai", async (c) => {
-	const body = await c.req.json();
-	const uiMessages = body.messages || [];
-	const ai = createAILogger(c.get("log"));
-	const model = wrapLanguageModel({
-		model: google("gemini-3.1-flash-lite"),
-		middleware: devToolsMiddleware(),
-	});
-	const result = streamText({
-		model: ai.wrap(model),
-		messages: await convertToModelMessages(uiMessages),
-		experimental_telemetry: {
-			isEnabled: true,
-			integrations: [createEvlogIntegration(ai)],
-		},
-	});
+	try {
+		const body = await c.req.json();
+		const uiMessages = body.messages || [];
+		const ai = createAILogger(c.get("log"));
+		const baseModel = google("gemini-3.1-flash-lite");
+		const model =
+			process.env.NODE_ENV === "production"
+				? baseModel
+				: wrapLanguageModel({
+						model: baseModel,
+						middleware: devToolsMiddleware(),
+					});
+		const modelMessages = await convertToModelMessages(uiMessages);
+		const result = streamText({
+			model: ai.wrap(model),
+			messages: modelMessages,
+			experimental_telemetry: {
+				isEnabled: true,
+				integrations: [createEvlogIntegration(ai)],
+			},
+		});
 
-	return result.toUIMessageStreamResponse();
+		return result.toUIMessageStreamResponse();
+	} catch (err) {
+		console.error("[/ai] error:", err);
+		return c.json({ error: String(err) }, 500);
+	}
 });
 
 server.get("/health", (c) => c.text("OK"));

@@ -8,6 +8,12 @@ const OG_IMAGE_RE2 =
 const URL_PROTO_RE = /^https?:\/\//;
 const URL_UNSAFE_RE = /[^a-z0-9]/gi;
 
+const README_IMG_RE = /!\[[^\]]*\]\(([^)\s"']+)/g;
+const BADGE_HOST_RE =
+	/shields\.io|badgen\.net|img\.shields\.io|github\.com\/[^/]+\/[^/]+\/(?:workflows|actions\/workflows|badge)/i;
+const JUNK_PATH_RE = /(?:^|\/)(?:logo|icon|avatar|badge|favicon)[^/]*$/i;
+const SVG_EXT_RE = /\.svg(?:[?#].*)?$/i;
+
 function parseOgImage(html: string, pageUrl: string): string | undefined {
 	const match = html.match(OG_IMAGE_RE1) ?? html.match(OG_IMAGE_RE2);
 
@@ -20,6 +26,15 @@ function parseOgImage(html: string, pageUrl: string): string | undefined {
 		return new URL(raw, pageUrl).toString();
 	} catch {
 		return;
+	}
+}
+
+function isJunkImageUrl(url: string): boolean {
+	try {
+		const { pathname } = new URL(url);
+		return SVG_EXT_RE.test(pathname) || JUNK_PATH_RE.test(pathname);
+	} catch {
+		return true;
 	}
 }
 
@@ -90,11 +105,66 @@ function getImageExt(contentType: string): string {
 	return "jpg";
 }
 
+async function fetchAndUploadImage(
+	imgUrl: string,
+	keyPrefix: string
+): Promise<string | null> {
+	try {
+		const res = await fetch(imgUrl, { signal: AbortSignal.timeout(8000) });
+		if (!res.ok) {
+			return null;
+		}
+		const ct = res.headers.get("content-type") ?? "";
+		if (!ct.startsWith("image/")) {
+			return null;
+		}
+		const buf = new Uint8Array(await res.arrayBuffer());
+		const ext = getImageExt(ct);
+		const key = `${keyPrefix}/${urlToKey(imgUrl)}.${ext}`;
+		const uploaded = await uploadToR2(buf, key, ct);
+		return uploaded ?? imgUrl;
+	} catch {
+		return null;
+	}
+}
+
+export async function extractReadmeImages(
+	markdown: string,
+	baseUrl: string
+): Promise<string[]> {
+	const rawUrls: string[] = [];
+	const seen = new Set<string>();
+	for (const match of markdown.matchAll(README_IMG_RE)) {
+		const rawUrl = match[1];
+		if (BADGE_HOST_RE.test(rawUrl)) {
+			continue;
+		}
+		try {
+			const resolved = new URL(rawUrl, baseUrl).toString();
+			if (!(seen.has(resolved) || isJunkImageUrl(resolved))) {
+				seen.add(resolved);
+				rawUrls.push(resolved);
+			}
+		} catch {
+			// skip invalid URLs
+		}
+		if (rawUrls.length >= 5) {
+			break;
+		}
+	}
+	const results = await Promise.all(
+		rawUrls.map((u) => fetchAndUploadImage(u, "content"))
+	);
+	return results.filter((u): u is string => u !== null);
+}
+
 export async function capturePageImages(
 	url: string,
 	html: string
-): Promise<{ ogImage?: string; screenshot?: string }> {
-	const result: { ogImage?: string; screenshot?: string } = {};
+): Promise<{ ogImage?: string; screenshots: string[] }> {
+	const result: { ogImage?: string; screenshots: string[] } = {
+		screenshots: [],
+	};
 
 	const ogUrl = parseOgImage(html, url);
 	if (ogUrl) {
@@ -146,22 +216,68 @@ export async function capturePageImages(
 			} catch {
 				// timeout ok — try screenshot anyway
 			}
-			// Wait for JS-rendered content to settle
 			await page
 				.waitForLoadState("networkidle", { timeout: 5000 })
-				.catch(() => {
-					// networkidle timeout is non-fatal — screenshot proceeds anyway
-				});
+				// biome-ignore lint/suspicious/noEmptyBlockStatements: non-fatal timeout
+				.catch(() => {});
+
+			// Full-page viewport screenshot
 			const buf = await page.screenshot({ type: "jpeg", quality: 85 });
-			await context.close();
 			const key = `screenshots/${urlToKey(url)}.jpg`;
 			const uploaded = await uploadToR2(buf, key, "image/jpeg");
-			if (uploaded) {
-				result.screenshot = uploaded;
-			} else {
-				const b64 = Buffer.from(buf).toString("base64");
-				result.screenshot = `data:image/jpeg;base64,${b64}`;
+			const screenshotUrl =
+				uploaded ??
+				`data:image/jpeg;base64,${Buffer.from(buf).toString("base64")}`;
+			result.screenshots.push(screenshotUrl);
+
+			// Extract content images from the DOM (large images, no logos/badges).
+			// Regex literals must be inline inside evaluate — no module scope access.
+			const domUrls = (await page.evaluate(() => {
+				// biome-ignore lint/performance/useTopLevelRegex: serialized to browser context
+				const junkSrcRe = /logo|icon|avatar|badge|favicon|spinner|placeholder/i;
+				// biome-ignore lint/performance/useTopLevelRegex: serialized to browser context
+				const junkAltRe = /logo|icon|avatar|badge/i;
+				return Array.from(document.querySelectorAll("img"))
+					.filter((img) => {
+						if (
+							!img.complete ||
+							img.naturalWidth < 300 ||
+							img.naturalHeight < 150
+						) {
+							return false;
+						}
+						if (!img.src.startsWith("http")) {
+							return false;
+						}
+						if (junkSrcRe.test(img.src)) {
+							return false;
+						}
+						if (junkAltRe.test(img.alt)) {
+							return false;
+						}
+						return true;
+					})
+					.sort(
+						(a, b) =>
+							b.naturalWidth * b.naturalHeight -
+							a.naturalWidth * a.naturalHeight
+					)
+					.slice(0, 4)
+					.map((img) => img.src);
+			})) as string[];
+
+			const domResults = await Promise.all(
+				domUrls
+					.filter((u) => u !== result.ogImage)
+					.map((u) => fetchAndUploadImage(u, "content"))
+			);
+			for (const u of domResults) {
+				if (u) {
+					result.screenshots.push(u);
+				}
 			}
+
+			await context.close();
 		} finally {
 			await browser.close();
 		}

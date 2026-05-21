@@ -15,6 +15,7 @@ export {
 	processEntryById,
 	processNewsById,
 } from "./extract.ts";
-export { capturePageImages } from "./images.ts";
+export { capturePageImages, extractReadmeImages } from "./images.ts";
+export { getLanguageModel } from "./model.ts";
 export type { SemanticSearchOptions, SemanticSearchResult } from "./search.ts";
 export { semanticSearch } from "./search.ts";
