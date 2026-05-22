@@ -1,5 +1,10 @@
 "use client";
 
+import {
+	Alert,
+	AlertAction,
+	AlertTitle,
+} from "@updatenight/ui/components/alert";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Dialog,
@@ -17,9 +22,12 @@ import {
 	Search,
 	ShieldIcon,
 	TrashIcon,
+	UserIcon,
 	UserXIcon,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { authClient } from "@/src/lib/auth-client";
 import { getDiceBearUrl } from "@/src/lib/avatar";
 import {
 	banUserAction,
@@ -64,6 +72,11 @@ interface SessionRow {
 // ---------------------------------------------------------------------------
 
 export default function AdminUsersPage() {
+	const router = useRouter();
+	const { data: sessionData } = authClient.useSession();
+	// biome-ignore lint/suspicious/noExplicitAny: better-auth session extended type
+	const impersonatedBy = (sessionData?.session as any)?.impersonatedBy;
+
 	const [users, setUsers] = useState<UserRow[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [search, setSearch] = useState("");
@@ -196,8 +209,49 @@ export default function AdminUsersPage() {
 		setSessions((prev) => prev.filter((s) => s.token !== token));
 	}
 
+	async function handleRevokeAllSessions(userId: string) {
+		try {
+			await revokeAllSessionsAction(userId);
+		} catch {
+			// failed silently — could add toast here
+		}
+	}
+
+	async function handleImpersonate(userId: string) {
+		try {
+			await authClient.admin.impersonateUser({ userId });
+			router.refresh();
+		} catch {
+			// failed silently — user remains on page
+		}
+	}
+
+	async function handleStopImpersonating() {
+		try {
+			await authClient.admin.stopImpersonating();
+			router.refresh();
+		} catch {
+			// failed silently
+		}
+	}
+
 	return (
 		<div className="flex flex-col gap-4 p-4">
+			{impersonatedBy && (
+				<Alert variant="default">
+					<AlertTitle>Impersonating a user</AlertTitle>
+					<AlertAction>
+						<Button
+							onClick={handleStopImpersonating}
+							size="sm"
+							variant="outline"
+						>
+							Stop impersonating
+						</Button>
+					</AlertAction>
+				</Alert>
+			)}
+
 			<div className="flex items-center justify-between">
 				<h1 className="font-medium text-foreground text-xl">Users</h1>
 				<Button onClick={() => setCreateOpen(true)} size="sm">
@@ -353,7 +407,7 @@ export default function AdminUsersPage() {
 										)}
 										<Button
 											className="h-7 px-2 text-xs"
-											onClick={() => revokeAllSessionsAction(user.id)}
+											onClick={() => handleRevokeAllSessions(user.id)}
 											size="sm"
 											variant="ghost"
 										>
@@ -368,6 +422,15 @@ export default function AdminUsersPage() {
 										>
 											<MonitorIcon className="mr-1 size-3" />
 											Sessions
+										</Button>
+										<Button
+											className="h-7 px-2 text-xs"
+											onClick={() => handleImpersonate(user.id)}
+											size="sm"
+											variant="ghost"
+										>
+											<UserIcon className="mr-1 size-3" />
+											Impersonate
 										</Button>
 										<Button
 											className="h-7 px-2 text-destructive text-xs hover:text-destructive"
