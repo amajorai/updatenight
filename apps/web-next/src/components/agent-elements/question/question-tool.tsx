@@ -74,10 +74,11 @@ export function QuestionTool({ part }: QuestionToolProps) {
 		}
 	}, [part.input?.questionIndex]);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reset answers on new tool call; intentionally not tracking questionIndex here
 	useEffect(() => {
 		setLocalAnswers({});
 		setLocalIndex(part.input?.questionIndex ?? 1);
-	}, [part.input?.questionIndex]);
+	}, [part.toolCallId]);
 
 	const outputAnswer = part.output?.answer;
 	const answeredCount = Object.keys(localAnswers).length;

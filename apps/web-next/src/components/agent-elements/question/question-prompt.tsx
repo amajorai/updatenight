@@ -79,6 +79,7 @@ export function QuestionPrompt({
 	const isLastQuestion = clampedIndex >= resolvedTotal;
 	const primaryLabel = isLastQuestion ? submitLabel : nextLabel;
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: selectedIds is tracked via stable join string to avoid re-runs on array reference changes
 	useEffect(() => {
 		if (!initialAnswer || initialAnswer.kind === "skip") {
 			setSelectedIds([]);
@@ -104,11 +105,11 @@ export function QuestionPrompt({
 		setTextValue("");
 	}, [
 		activeQuestion?.kind,
+		clampedIndex,
 		customEnabled,
 		initialAnswer?.kind,
 		initialAnswer?.text,
-		initialAnswer.selectedIds,
-		initialAnswer,
+		initialAnswer?.selectedIds?.join("|"),
 	]);
 
 	const canSubmit = useMemo(() => {

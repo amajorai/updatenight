@@ -62,6 +62,7 @@ interface ToolPartBase {
 	state?: string;
 	toolCallId?: string;
 	type: string;
+	[key: string]: unknown;
 }
 
 interface ToolRendererProps {

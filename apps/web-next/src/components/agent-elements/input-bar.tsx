@@ -328,6 +328,7 @@ export const InputBar = memo(function InputBar({
 	const showAttach = Boolean(onAttach);
 	const attachRight = config.attachmentButtonPosition === "right";
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: input change triggers textarea resize via DOM; dep list is intentional
 	useEffect(() => {
 		const el = textareaRef.current;
 		if (!el) {
@@ -338,7 +339,7 @@ export const InputBar = memo(function InputBar({
 		el.style.height = `${nextHeight}px`;
 		el.style.overflowY = el.scrollHeight > 120 ? "auto" : "hidden";
 		el.style.overflowX = "hidden";
-	}, []);
+	}, [input]);
 
 	useEffect(() => {
 		if (!autoFocus) {

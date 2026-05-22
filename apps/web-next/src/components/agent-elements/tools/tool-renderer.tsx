@@ -17,7 +17,7 @@ import { parseMcpToolType, toolRegistry } from "./tool-registry";
 export interface ToolRendererProps {
 	chatStatus?: string;
 	nestedTools?: Record<string, unknown>[];
-	part: Record<string, unknown>;
+	part: Record<string, unknown> & { type: string };
 	toolRenderers?: Record<string, React.ComponentType<CustomToolRendererProps>>;
 }
 

@@ -75,7 +75,7 @@ function getFileFromPart(part: unknown) {
 	if (part.type !== "file") {
 		return null;
 	}
-	const filePart = part as FilePart;
+	const filePart = part as unknown as FilePart;
 	const filename =
 		filePart.filename || filePart.name || filePart.fileName || "Attachment";
 	const isImage = filePart.mimeType?.startsWith("image/") ?? false;
