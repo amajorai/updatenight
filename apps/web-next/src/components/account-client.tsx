@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { sileo } from "sileo";
 
 import { getDiceBearUrl } from "@/src/lib/avatar";
 import { updateProfileAction } from "@/src/lib/profile-actions";
@@ -105,6 +107,7 @@ export function AccountClient({
 	user: UserData;
 	usage: UsageData | null;
 }) {
+	const router = useRouter();
 	const [editing, setEditing] = useState(false);
 	const [nameValue, setNameValue] = useState(user.name ?? "");
 	const [usernameValue, setUsernameValue] = useState(user.username ?? "");
@@ -134,16 +137,18 @@ export function AccountClient({
 			);
 			if (!res.ok) {
 				const msg = await parseErrorMessage(res, "Upload failed");
-				console.error(msg);
+				sileo.error({ title: "Upload failed", description: msg });
 				return;
 			}
 			const data = (await res.json()) as { image?: string };
 			setLocalImage(data.image ?? null);
+			sileo.success({ title: "Avatar updated" });
+			router.refresh();
 		} catch (err) {
-			console.error(
-				"Upload failed",
-				err instanceof Error ? err.message : "Network error"
-			);
+			sileo.error({
+				title: "Upload failed",
+				description: err instanceof Error ? err.message : "Network error",
+			});
 		} finally {
 			setAvatarUploading(false);
 			if (fileInputRef.current) {
@@ -164,15 +169,17 @@ export function AccountClient({
 			);
 			if (!res.ok) {
 				const msg = await parseErrorMessage(res, "Remove failed");
-				console.error(msg);
+				sileo.error({ title: "Remove failed", description: msg });
 				return;
 			}
 			setLocalImage(null);
+			sileo.success({ title: "Avatar removed" });
+			router.refresh();
 		} catch (err) {
-			console.error(
-				"Remove failed",
-				err instanceof Error ? err.message : "Network error"
-			);
+			sileo.error({
+				title: "Remove failed",
+				description: err instanceof Error ? err.message : "Network error",
+			});
 		} finally {
 			setAvatarUploading(false);
 		}

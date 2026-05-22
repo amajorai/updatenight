@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import SignUpForm from "@/src/components/sign-up-form";
 
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function SignUpPage() {
-	return <SignUpForm />;
+	return (
+		<Suspense>
+			<SignUpForm />
+		</Suspense>
+	);
 }

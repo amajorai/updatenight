@@ -178,7 +178,7 @@ function DataGridSelectCell<TData>({
 	);
 
 	const onClick = React.useCallback(
-		(event: React.MouseEvent<HTMLButtonElement>) => {
+		(event: { shiftKey: boolean; preventDefault: () => void }) => {
 			if (event.shiftKey) {
 				event.preventDefault();
 				meta?.onRowSelect?.(row.id, !row.getIsSelected(), true);

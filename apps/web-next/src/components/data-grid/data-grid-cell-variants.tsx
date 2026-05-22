@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
@@ -276,34 +276,33 @@ export function LongTextCell<TData>({
 		[tableMeta, value, initialValue, rowIndex, columnId, readOnly]
 	);
 
-	const onOpenAutoFocus: NonNullable<
-		React.ComponentProps<typeof PopoverContent>["onOpenAutoFocus"]
-	> = React.useCallback((event) => {
-		event.preventDefault();
-		if (textareaRef.current) {
-			textareaRef.current.focus();
-			const length = textareaRef.current.value.length;
-			textareaRef.current.setSelectionRange(length, length);
-
-			// Insert pending character using execCommand so it's part of undo history
-			// Use requestAnimationFrame to ensure focus has fully settled
-			if (pendingCharRef.current) {
-				const char = pendingCharRef.current;
-				pendingCharRef.current = null;
-				requestAnimationFrame(() => {
-					if (
-						textareaRef.current &&
-						document.activeElement === textareaRef.current
-					) {
-						document.execCommand("insertText", false, char);
-						textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
-					}
-				});
-			} else {
-				textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
-			}
+	React.useEffect(() => {
+		if (!isEditing) {
+			return;
 		}
-	}, []);
+		requestAnimationFrame(() => {
+			if (textareaRef.current) {
+				textareaRef.current.focus();
+				const length = textareaRef.current.value.length;
+				textareaRef.current.setSelectionRange(length, length);
+				if (pendingCharRef.current) {
+					const char = pendingCharRef.current;
+					pendingCharRef.current = null;
+					requestAnimationFrame(() => {
+						if (
+							textareaRef.current &&
+							document.activeElement === textareaRef.current
+						) {
+							document.execCommand("insertText", false, char);
+							textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
+						}
+					});
+				} else {
+					textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
+				}
+			}
+		});
+	}, [isEditing]);
 
 	const onWrapperKeyDown = React.useCallback(
 		(event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -392,7 +391,6 @@ export function LongTextCell<TData>({
 				align="start"
 				className="w-[400px] rounded-none p-0"
 				data-grid-cell-editor=""
-				onOpenAutoFocus={onOpenAutoFocus}
 				side="bottom"
 				sideOffset={sideOffset}
 			>
@@ -831,14 +829,14 @@ export function CheckboxCell<TData>({
 	}, []);
 
 	const onCheckboxMouseDown = React.useCallback(
-		(event: React.MouseEvent<HTMLButtonElement>) => {
+		(event: { stopPropagation: () => void }) => {
 			event.stopPropagation();
 		},
 		[]
 	);
 
 	const onCheckboxDoubleClick = React.useCallback(
-		(event: React.MouseEvent<HTMLButtonElement>) => {
+		(event: { stopPropagation: () => void }) => {
 			event.stopPropagation();
 		},
 		[]
@@ -908,8 +906,8 @@ export function SelectCell<TData>({
 	}
 
 	const onValueChange = React.useCallback(
-		(newValue: string) => {
-			if (readOnly) {
+		(newValue: string | null) => {
+			if (readOnly || newValue === null) {
 				return;
 			}
 			setValue(newValue);
@@ -1125,12 +1123,14 @@ export function MultiSelectCell<TData>({
 		[tableMeta, rowIndex, columnId, readOnly]
 	);
 
-	const onOpenAutoFocus: NonNullable<
-		React.ComponentProps<typeof PopoverContent>["onOpenAutoFocus"]
-	> = React.useCallback((event) => {
-		event.preventDefault();
-		inputRef.current?.focus();
-	}, []);
+	React.useEffect(() => {
+		if (!isEditing) {
+			return;
+		}
+		requestAnimationFrame(() => {
+			inputRef.current?.focus();
+		});
+	}, [isEditing]);
 
 	const onWrapperKeyDown = React.useCallback(
 		(event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -1218,7 +1218,6 @@ export function MultiSelectCell<TData>({
 						align="start"
 						className="w-[300px] rounded-none p-0"
 						data-grid-cell-editor=""
-						onOpenAutoFocus={onOpenAutoFocus}
 						sideOffset={sideOffset}
 					>
 						<Command className="**:data-[slot=command-input-wrapper]:h-auto **:data-[slot=command-input-wrapper]:border-none **:data-[slot=command-input-wrapper]:p-0 [&_[data-slot=command-input-wrapper]_svg]:hidden">
@@ -1884,22 +1883,20 @@ export function FileCell<TData>({
 		[tableMeta, rowIndex, columnId, readOnly]
 	);
 
-	const onEscapeKeyDown: NonNullable<
-		React.ComponentProps<typeof PopoverContent>["onEscapeKeyDown"]
-	> = React.useCallback((event) => {
-		// Prevent the escape key from propagating to the data grid's keyboard handler
-		// which would call blurCell() and remove focus from the cell
-		event.stopPropagation();
+	const onKeyDownCapture = React.useCallback((event: React.KeyboardEvent) => {
+		if (event.key === "Escape") {
+			event.stopPropagation();
+		}
 	}, []);
 
-	const onOpenAutoFocus: NonNullable<
-		React.ComponentProps<typeof PopoverContent>["onOpenAutoFocus"]
-	> = React.useCallback((event) => {
-		event.preventDefault();
+	React.useEffect(() => {
+		if (!isEditing) {
+			return;
+		}
 		queueMicrotask(() => {
 			dropzoneRef.current?.focus();
 		});
-	}, []);
+	}, [isEditing]);
 
 	const onWrapperKeyDown = React.useCallback(
 		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: file cell keyboard interaction handler
@@ -2003,8 +2000,7 @@ export function FileCell<TData>({
 						align="start"
 						className="w-[400px] rounded-none p-0"
 						data-grid-cell-editor=""
-						onEscapeKeyDown={onEscapeKeyDown}
-						onOpenAutoFocus={onOpenAutoFocus}
+						onKeyDownCapture={onKeyDownCapture}
 						sideOffset={sideOffset}
 					>
 						<div className="flex flex-col gap-2 p-3">

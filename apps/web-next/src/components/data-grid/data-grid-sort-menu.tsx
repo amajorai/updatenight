@@ -1,7 +1,7 @@
 "use client";
 
 import { useDirection } from "@radix-ui/react-direction";
-import type { ColumnSort, SortDirection, Table } from "@tanstack/react-table";
+import type { ColumnSort, Table } from "@tanstack/react-table";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
@@ -227,13 +227,8 @@ export function DataGridSortMenu<TData>({
 					</div>
 					{sorting.length > 0 && (
 						<SortableContent
-							render={
-								// biome-ignore lint/a11y/useSemanticElements: SortableContent render prop requires div; role="list" is correct ARIA for a sortable sort list
-								<div
-									className="flex max-h-[300px] flex-col gap-2 overflow-y-auto p-1"
-									role="list"
-								/>
-							}
+							className="flex max-h-[300px] flex-col gap-2 overflow-y-auto p-1"
+							role="list"
 						>
 							{sorting.map((sort) => (
 								<DataTableSortItem
@@ -334,16 +329,11 @@ function DataTableSortItem({
 
 	return (
 		<SortableItem
-			render={
-				// biome-ignore lint/a11y/useSemanticElements lint/a11y/noNoninteractiveElementInteractions: SortableItem render prop requires div; role="listitem" with onKeyDown is needed for sortable row keyboard navigation
-				<div
-					className="flex items-center gap-2"
-					id={sortItemId}
-					onKeyDown={onItemKeyDown}
-					role="listitem"
-					tabIndex={-1}
-				/>
-			}
+			className="flex items-center gap-2"
+			id={sortItemId}
+			onKeyDown={onItemKeyDown}
+			role="listitem"
+			tabIndex={-1}
 			value={sort.id}
 		>
 			<Popover onOpenChange={setShowFieldSelector} open={showFieldSelector}>
@@ -387,9 +377,11 @@ function DataTableSortItem({
 			</Popover>
 			<Select
 				onOpenChange={setShowDirectionSelector}
-				onValueChange={(value: SortDirection) =>
-					onSortUpdate(sort.id, { desc: value === "desc" })
-				}
+				onValueChange={(value: string | null) => {
+					if (value !== null) {
+						onSortUpdate(sort.id, { desc: value === "desc" });
+					}
+				}}
 				open={showDirectionSelector}
 				value={sort.desc ? "desc" : "asc"}
 			>
@@ -420,16 +412,14 @@ function DataTableSortItem({
 			>
 				<Trash2 />
 			</Button>
-			<SortableItemHandle
-				render={
-					<Button
-						className="size-8 shrink-0 rounded"
-						size="icon"
-						variant="outline"
-					/>
-				}
-			>
-				<GripVertical />
+			<SortableItemHandle asChild>
+				<Button
+					className="size-8 shrink-0 rounded"
+					size="icon"
+					variant="outline"
+				>
+					<GripVertical />
+				</Button>
 			</SortableItemHandle>
 		</SortableItem>
 	);

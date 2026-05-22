@@ -107,7 +107,8 @@ export function DataGridColumnHeader<TData, TValue>({
 	}, [column]);
 
 	const onTriggerPointerDown = React.useCallback(
-		(event: React.PointerEvent<HTMLButtonElement>) => {
+		// biome-ignore lint/suspicious/noExplicitAny: base-ui wraps PointerEvent with BaseUIEvent shape
+		(event: any) => {
 			onPointerDown?.(event);
 			if (event.defaultPrevented) {
 				return;

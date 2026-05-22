@@ -38,8 +38,8 @@ export default function SignUpForm() {
 				{
 					onSuccess: () => {
 						const dest = redirect?.startsWith("/") ? redirect : "/dashboard";
-						window.location.href = dest;
 						sileo.success({ title: "Sign up successful" });
+						window.location.href = dest;
 					},
 					onError: (error) => {
 						sileo.error({

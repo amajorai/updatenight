@@ -256,13 +256,8 @@ export function DataGridFilterMenu<TData>({
 					</div>
 					{columnFilters.length > 0 && (
 						<SortableContent
-							render={
-								// biome-ignore lint/a11y/useSemanticElements: SortableContent render prop requires div; role="list" is correct ARIA for a sortable filter list
-								<div
-									className="flex max-h-[400px] flex-col gap-2 overflow-y-auto p-1"
-									role="list"
-								/>
-							}
+							className="flex max-h-[400px] flex-col gap-2 overflow-y-auto p-1"
+							role="list"
 						>
 							{columnFilters.map((filter, index) => (
 								<DataGridFilterItem
@@ -382,7 +377,10 @@ function DataGridFilterItem<TData>({
 	);
 
 	const onOperatorChange = React.useCallback(
-		(newOperator: FilterOperator) => {
+		(newOperator: FilterOperator | null) => {
+			if (newOperator === null) {
+				return;
+			}
 			onFilterUpdate(filter.id, {
 				value: {
 					operator: newOperator,
@@ -422,16 +420,11 @@ function DataGridFilterItem<TData>({
 
 	return (
 		<SortableItem
-			render={
-				// biome-ignore lint/a11y/useSemanticElements lint/a11y/noNoninteractiveElementInteractions: SortableItem render prop requires div; role="listitem" with onKeyDown is needed for sortable filter row keyboard navigation
-				<div
-					className="flex items-center gap-2"
-					id={filterItemId}
-					onKeyDown={onItemKeyDown}
-					role="listitem"
-					tabIndex={-1}
-				/>
-			}
+			className="flex items-center gap-2"
+			id={filterItemId}
+			onKeyDown={onItemKeyDown}
+			role="listitem"
+			tabIndex={-1}
 			value={filter.id}
 		>
 			<div className="min-w-[72px] text-center">
@@ -563,12 +556,10 @@ function DataGridFilterItem<TData>({
 			>
 				<Trash2 />
 			</Button>
-			<SortableItemHandle
-				render={
-					<Button className="size-8 rounded" size="icon" variant="outline" />
-				}
-			>
-				<GripVertical />
+			<SortableItemHandle asChild>
+				<Button className="size-8 rounded" size="icon" variant="outline">
+					<GripVertical />
+				</Button>
 			</SortableItemHandle>
 		</SortableItem>
 	);
