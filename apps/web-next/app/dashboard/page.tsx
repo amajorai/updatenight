@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-
+import { getPayment } from "@/src/actions/get-payment";
 import { DashboardClient } from "@/src/components/dashboard-client";
+import type { DiscoveryEntry } from "@/src/components/discovery";
 import { getServerSession } from "@/src/lib/auth-server";
 
 export const metadata: Metadata = {
-	title: "Dashboard",
+	title: "Dashboard — Update Night",
 };
 
 interface NewsItem {
@@ -15,19 +16,6 @@ interface NewsItem {
 	summary: string;
 	title: string;
 	topics: string[];
-}
-
-interface DiscoveryEntry {
-	_id: string;
-	categories: string[];
-	featured: boolean;
-	kind: string;
-	name: string;
-	ogImage?: string;
-	pricing: string;
-	slug: string;
-	sponsored: boolean;
-	tagline: string;
 }
 
 interface CategoryRow {
@@ -223,11 +211,21 @@ export default async function DashboardPage() {
 		return null;
 	}
 
-	const data = await fetchDashboardData(session.user.id);
+	const [data, customerState] = await Promise.all([
+		fetchDashboardData(session.user.id),
+		getPayment(),
+	]);
+
+	const hasProSubscription =
+		(customerState?.activeSubscriptions?.length ?? 0) > 0;
 
 	return (
 		<div className="container mx-auto max-w-5xl px-4">
-			<DashboardClient data={data} session={session} />
+			<DashboardClient
+				data={data}
+				hasProSubscription={hasProSubscription}
+				session={session}
+			/>
 		</div>
 	);
 }
