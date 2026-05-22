@@ -70,9 +70,11 @@ export function createAuth() {
 							updatedAt: now,
 						});
 
-						await db
-							.collection("user")
-							.updateOne({ _id: user.id }, { $set: { personalOrgId: orgId } });
+						await db.collection("user").updateOne(
+							// biome-ignore lint/suspicious/noExplicitAny: MongoDB query, ObjectId type mismatch
+							{ _id: user.id as any },
+							{ $set: { personalOrgId: orgId } }
+						);
 
 						try {
 							const { sendWelcome } = await import("@updatenight/email");
@@ -226,13 +228,15 @@ export function createAuth() {
 				membershipLimit: 20,
 				// 7-day invitation expiry
 				invitationExpiresIn: 60 * 60 * 24 * 7,
-				sendInvitationEmail: async ({
-					email,
-					inviter,
-					organization: org,
-					role,
-					invitationUrl,
-				}) => {
+				// biome-ignore lint/suspicious/noExplicitAny: better-auth org plugin callback type mismatch
+				sendInvitationEmail: async (params: any) => {
+					const {
+						email,
+						inviter,
+						organization: org,
+						role,
+						invitationUrl,
+					} = params;
 					const { resend } = await import("@updatenight/email/client");
 					await resend.emails.send({
 						from: "Update Night <hello@updatenight.com>",

@@ -5,8 +5,11 @@ import { cn } from "@updatenight/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { fetchSaveStatus } from "@/src/actions/save-actions";
 import { EntryDetailClient } from "@/src/components/entry-detail-client";
 import { EntryMeta } from "@/src/components/entry-meta";
+import { ImageCarousel } from "@/src/components/image-carousel";
+import { SavePopover } from "@/src/components/save-popover";
 import { ToolDetailClient } from "@/src/components/tool-detail-client";
 
 // biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
@@ -220,6 +223,8 @@ export default async function ToolPage({
 		notFound();
 	}
 
+	const { saved, saveId, collectionIds } = await fetchSaveStatus(entry._id);
+
 	const images = [
 		...(entry.ogImage ? [entry.ogImage] : []),
 		...(entry.screenshots ?? []),
@@ -230,15 +235,13 @@ export default async function ToolPage({
 			<EntryDetailClient entryId={entry._id} />
 
 			<div className="mb-8">
-				<div className="mb-3 flex items-start gap-4">
-					<div className="flex-1">
-						<h1 className="mb-2 font-medium text-3xl text-foreground">
-							{entry.name}
-						</h1>
-						<p className="font-medium text-3xl text-foreground/40 leading-relaxed">
-							{entry.tagline}
-						</p>
-					</div>
+				<div className="mb-3">
+					<h1 className="font-medium text-foreground text-lg tracking-tight">
+						{entry.name}
+					</h1>
+					<p className="font-medium text-foreground/40 text-lg tracking-tight">
+						{entry.tagline}
+					</p>
 				</div>
 
 				<div className="mt-4 flex flex-wrap items-center gap-3">
@@ -275,6 +278,14 @@ export default async function ToolPage({
 							Docs
 						</a>
 					)}
+					<SavePopover
+						alwaysVisible
+						entryId={entry._id}
+						initialCollectionIds={collectionIds}
+						initialSaved={saved}
+						initialSaveId={saveId}
+						size="md"
+					/>
 					<ToolDetailClient entryId={entry._id} entryName={entry.name} />
 				</div>
 
@@ -297,9 +308,7 @@ export default async function ToolPage({
 
 			{images.length > 0 && (
 				<div className="mb-8 px-6">
-					<p className="text-foreground/50 text-sm">
-						{images.length} image{images.length === 1 ? "" : "s"} available
-					</p>
+					<ImageCarousel images={images} name={entry.name} />
 				</div>
 			)}
 
