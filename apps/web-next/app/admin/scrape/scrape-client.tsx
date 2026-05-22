@@ -393,8 +393,6 @@ const ImageBackfillSection = memo(function ImageBackfillSection() {
 	);
 });
 
-// ─── Source card sub-component to reduce ScrapeClient complexity ──────────────
-
 interface SourceCardProps {
 	count: number;
 	description: string;

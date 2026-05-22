@@ -58,7 +58,7 @@ export async function fetchScrapeStatus() {
 			newsStats.map((r: { _id: string; count: number }) => [r._id, r.count])
 		) as Record<string, number>,
 		recentJobs: (
-			recentJobs as {
+			recentJobs as unknown as {
 				_id: unknown;
 				sourceKind: unknown;
 				status: unknown;
@@ -353,6 +353,8 @@ export async function purgeRawSources(
 	return { ok: true, deleted: result.deletedCount };
 }
 
+const URL_RE = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
+
 export async function submitTextPaste(
 	text: string
 ): Promise<{ jobId: string; urlCount: number; newCount: number }> {
@@ -361,8 +363,7 @@ export async function submitTextPaste(
 	);
 	await connectMongo();
 
-	const urlRegex = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
-	const urls = [...new Set(text.match(urlRegex) ?? [])];
+	const urls = [...new Set(text.match(URL_RE) ?? [])];
 
 	const job = await ScrapeJob.create({
 		status: "queued",
