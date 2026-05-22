@@ -1,3 +1,5 @@
+"use client";
+
 import type { Entry } from "@updatenight/types";
 import { useState } from "react";
 import { cn } from "../lib/utils";
