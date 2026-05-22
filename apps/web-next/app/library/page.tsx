@@ -82,12 +82,23 @@ async function fetchLibraryData(userId: string): Promise<{
 
 export default async function LibraryPage() {
 	const session = await getServerSession();
-	const userId = session?.user.id;
 
-	const { saves, collections, isPro } = await fetchLibraryData(userId);
+	if (!session) {
+		return (
+			<LibraryClient
+				authenticated={false}
+				initialCollections={[]}
+				isPro={false}
+				saves={[]}
+			/>
+		);
+	}
+
+	const { saves, collections, isPro } = await fetchLibraryData(session.user.id);
 
 	return (
 		<LibraryClient
+			authenticated={true}
 			initialCollections={collections}
 			isPro={isPro}
 			saves={saves}

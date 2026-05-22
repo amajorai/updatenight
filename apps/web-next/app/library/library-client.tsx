@@ -11,23 +11,93 @@ import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { useState } from "react";
+import {
+	type DiscoveryEntry,
+	DiscoveryRow,
+	type ViewMode,
+	ViewModeToggle,
+} from "@/src/components/discovery";
 import { PageHeader } from "@/src/components/page-header";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
 import type { CollectionItem, SavedEntry } from "./types";
 
+function toDiscoveryEntry(save: SavedEntry): DiscoveryEntry {
+	return {
+		_id: save.entry._id,
+		kind: save.entry.kind as DiscoveryEntry["kind"],
+		slug: save.entry.slug,
+		name: save.entry.name,
+		tagline: save.entry.tagline,
+		ogImage: save.entry.ogImage,
+		pricing: save.entry.pricing as DiscoveryEntry["pricing"],
+		categories: save.entry.categories,
+		sponsored: save.entry.sponsored,
+		featured: save.entry.featured,
+	};
+}
+
 interface Props {
+	authenticated: boolean;
 	initialCollections: CollectionItem[];
 	isPro: boolean;
 	saves: SavedEntry[];
 }
 
-export function LibraryClient({ saves, initialCollections, isPro }: Props) {
+function LibraryUnauthenticated() {
+	return (
+		<div className="container mx-auto max-w-2xl px-4 py-16 text-center">
+			<h1 className="mb-3 font-medium text-2xl text-foreground">
+				Your library
+			</h1>
+			<p className="mb-6 text-foreground/60 text-sm">
+				Sign in to save tools, skills, and MCP servers to your personal library.
+			</p>
+			<Link className={buttonVariants({ variant: "default" })} href="/login">
+				Sign in
+			</Link>
+		</div>
+	);
+}
+
+interface ContentProps {
+	initialCollections: CollectionItem[];
+	isPro: boolean;
+	saves: SavedEntry[];
+}
+
+function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 	const [collections, setCollections] =
 		useState<CollectionItem[]>(initialCollections);
 	const [activeCollection, setActiveCollection] = useState<string | null>(null);
 	const [newFolderMode, setNewFolderMode] = useState(false);
 	const [newFolderName, setNewFolderName] = useState("");
 	const [creating, setCreating] = useState(false);
+
+	const [viewMode, setViewMode] = useState<ViewMode>(() => {
+		if (typeof window === "undefined") {
+			return "grid";
+		}
+		return (localStorage.getItem("libraryViewMode") as ViewMode) ?? "grid";
+	});
+
+	const [centered, setCentered] = useState(() => {
+		if (typeof window === "undefined") {
+			return true;
+		}
+		const stored = localStorage.getItem("libraryCentered");
+		return stored === null ? true : stored === "true";
+	});
+
+	const handleViewMode = (m: ViewMode) => {
+		setViewMode(m);
+		localStorage.setItem("libraryViewMode", m);
+	};
+
+	const handleCenteredToggle = () => {
+		const next = !centered;
+		setCentered(next);
+		localStorage.setItem("libraryCentered", String(next));
+	};
 
 	let filteredSaves = saves;
 	if (isPro) {
@@ -69,8 +139,10 @@ export function LibraryClient({ saves, initialCollections, isPro }: Props) {
 		(s) => s.collectionIds.length === 0
 	).length;
 
+	const discoveryItems = filteredSaves.map(toDiscoveryEntry);
+
 	return (
-		<div className="mx-auto max-w-6xl px-4 pb-8">
+		<div className={`px-4 pb-8 ${centered ? "mx-auto max-w-6xl" : "w-full"}`}>
 			<PageHeader
 				className="mb-6 pt-8"
 				subtitle="Your saved tools, skills, and MCP servers."
@@ -222,7 +294,14 @@ export function LibraryClient({ saves, initialCollections, isPro }: Props) {
 				</div>
 			)}
 
-			{filteredSaves.length === 0 ? (
+			<ViewModeToggle
+				centered={centered}
+				mode={viewMode}
+				onCenteredToggle={handleCenteredToggle}
+				onChange={handleViewMode}
+			/>
+
+			{discoveryItems.length === 0 ? (
 				<div className="py-16 text-center">
 					<p className="mb-4 text-foreground/40 text-sm">
 						{activeCollection === null
@@ -239,22 +318,30 @@ export function LibraryClient({ saves, initialCollections, isPro }: Props) {
 					)}
 				</div>
 			) : (
-				<ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{filteredSaves.map((save) => (
-						<li
-							className="rounded-xl border border-border bg-card p-4"
-							key={save._id}
-						>
-							<p className="font-medium text-foreground text-sm">
-								{save.entry.name}
-							</p>
-							<p className="mt-1 line-clamp-2 text-foreground/50 text-xs">
-								{save.entry.tagline}
-							</p>
-						</li>
-					))}
-				</ul>
+				<DiscoveryRow
+					items={discoveryItems}
+					title="Saved"
+					viewMode={viewMode}
+				/>
 			)}
 		</div>
+	);
+}
+
+export function LibraryClient({
+	authenticated,
+	saves,
+	initialCollections,
+	isPro,
+}: Props) {
+	if (!authenticated) {
+		return <LibraryUnauthenticated />;
+	}
+	return (
+		<LibraryContent
+			initialCollections={initialCollections}
+			isPro={isPro}
+			saves={saves}
+		/>
 	);
 }
