@@ -1,6 +1,7 @@
 "use client";
 
 import type { EntryKind, PricingTier } from "@updatenight/types";
+import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	AlignCenter,
@@ -15,6 +16,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { usePreview } from "@/src/components/entry-preview-dialog";
+import { SavePopover } from "@/src/components/save-popover";
 
 export type ViewMode = "carousel" | "grid" | "list" | "masonry";
 
@@ -63,13 +66,21 @@ function EntryBadges({ entry }: { entry: DiscoveryEntry }) {
 	return null;
 }
 
-function DiscoveryCard({
+// Carousel card — fixed width, used in horizontal scroll rows
+export function DiscoveryCard({
 	entry,
 	rank,
 }: {
 	entry: DiscoveryEntry;
 	rank?: number;
 }) {
+	const openPreview = usePreview();
+	const handleClick = openPreview
+		? (e: React.MouseEvent) => {
+				e.preventDefault();
+				openPreview(entry);
+			}
+		: undefined;
 	const [imgError, setImgError] = useState(false);
 
 	return (
@@ -83,10 +94,20 @@ function DiscoveryCard({
 				</div>
 			)}
 			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
+				{entry.ogImage && !imgError && (
+					// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative background blur — next/image not suitable
+					<img
+						alt=""
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover/card:opacity-100"
+						src={entry.ogImage}
+					/>
+				)}
 				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
 					<Link
 						className="block h-full w-full"
 						href={`/${entry.kind}s/${entry.slug}`}
+						onClick={handleClick}
 					>
 						{entry.ogImage && !imgError ? (
 							<Image
@@ -104,9 +125,16 @@ function DiscoveryCard({
 						)}
 						<EntryBadges entry={entry} />
 					</Link>
+					<div className="absolute right-2 bottom-2">
+						<SavePopover entryId={entry._id} ogImage={entry.ogImage} />
+					</div>
 				</div>
 			</div>
-			<Link className="block" href={`/${entry.kind}s/${entry.slug}`}>
+			<Link
+				className="block"
+				href={`/${entry.kind}s/${entry.slug}`}
+				onClick={handleClick}
+			>
 				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>
@@ -134,15 +162,32 @@ function DiscoveryCard({
 }
 
 function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
+	const openPreview = usePreview();
+	const handleClick = openPreview
+		? (e: React.MouseEvent) => {
+				e.preventDefault();
+				openPreview(entry);
+			}
+		: undefined;
 	const [imgError, setImgError] = useState(false);
 
 	return (
 		<div className="group/card">
 			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
+				{entry.ogImage && !imgError && (
+					// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative background blur — next/image not suitable
+					<img
+						alt=""
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover/card:opacity-100"
+						src={entry.ogImage}
+					/>
+				)}
 				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
 					<Link
 						className="block h-full w-full"
 						href={`/${entry.kind}s/${entry.slug}`}
+						onClick={handleClick}
 					>
 						{entry.ogImage && !imgError ? (
 							<Image
@@ -160,9 +205,16 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 						)}
 						<EntryBadges entry={entry} />
 					</Link>
+					<div className="absolute right-2 bottom-2">
+						<SavePopover entryId={entry._id} ogImage={entry.ogImage} />
+					</div>
 				</div>
 			</div>
-			<Link className="block" href={`/${entry.kind}s/${entry.slug}`}>
+			<Link
+				className="block"
+				href={`/${entry.kind}s/${entry.slug}`}
+				onClick={handleClick}
+			>
 				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>
@@ -187,6 +239,60 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 					{entry.tagline}
 				</div>
 			</Link>
+		</div>
+	);
+}
+
+function ListItem({ entry }: { entry: DiscoveryEntry }) {
+	const openPreview = usePreview();
+	const handleClick = openPreview
+		? (e: React.MouseEvent) => {
+				e.preventDefault();
+				openPreview(entry);
+			}
+		: undefined;
+	const [imgError, setImgError] = useState(false);
+
+	return (
+		<div className="group/card flex items-center gap-4 py-3">
+			<Link
+				className="relative h-14 w-24 flex-shrink-0 overflow-hidden rounded bg-foreground/5"
+				href={`/${entry.kind}s/${entry.slug}`}
+				onClick={handleClick}
+			>
+				{entry.ogImage && !imgError ? (
+					<Image
+						alt={entry.name}
+						className="h-full w-full object-cover"
+						height={56}
+						onError={() => setImgError(true)}
+						src={entry.ogImage}
+						width={96}
+					/>
+				) : (
+					<div className="flex h-full w-full items-center justify-center px-1 text-center font-bold text-[10px] text-foreground/20 leading-tight">
+						{entry.name}
+					</div>
+				)}
+			</Link>
+			<Link
+				className="min-w-0 flex-1"
+				href={`/${entry.kind}s/${entry.slug}`}
+				onClick={handleClick}
+			>
+				<div className="truncate font-semibold text-foreground text-sm transition-colors group-hover/card:text-foreground/70">
+					{entry.name}
+				</div>
+				<div className="mt-0.5 line-clamp-2 text-foreground/50 text-xs leading-relaxed">
+					{entry.tagline}
+				</div>
+			</Link>
+			<div className="flex flex-shrink-0 items-center gap-2">
+				<Badge className="rounded text-[10px] capitalize" variant="outline">
+					{entry.kind}
+				</Badge>
+				<SavePopover entryId={entry._id} />
+			</div>
 		</div>
 	);
 }
@@ -256,6 +362,7 @@ export function DiscoveryRow({
 	items,
 	href,
 	badge,
+	badgeVariant = "brand",
 	viewMode = "carousel",
 	ranked = false,
 }: {
@@ -402,12 +509,21 @@ export function DiscoveryRow({
 		}
 	};
 
+	const badgeVariantMap = {
+		brand: "brand",
+		new: "secondary",
+		category: "outline",
+	} as const;
+
 	const header = (
 		<div className="mb-4 flex items-center gap-2.5">
 			{badge && (
-				<span className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide backdrop-blur-md">
+				<Badge
+					className="rounded border border-white/20 bg-white/10 text-[10px] uppercase tracking-wide backdrop-blur-md"
+					variant={badgeVariantMap[badgeVariant]}
+				>
 					{badge}
-				</span>
+				</Badge>
 			)}
 			<h2 className="font-semibold text-base text-foreground">{title}</h2>
 			{href && (
@@ -429,6 +545,21 @@ export function DiscoveryRow({
 					{items.map((e) => (
 						<GridCard entry={e} key={e._id} />
 					))}
+				</div>
+			</section>
+		);
+	}
+
+	if (viewMode === "list") {
+		return (
+			<section className="mb-10">
+				<div className="mx-auto max-w-2xl">
+					{header}
+					<div className="divide-y divide-border/30">
+						{items.map((e) => (
+							<ListItem entry={e} key={e._id} />
+						))}
+					</div>
 				</div>
 			</section>
 		);
@@ -534,7 +665,7 @@ export function DiscoveryView({
 	);
 }
 
-export const VIEW_MODE_ICONS: Record<ViewMode, JSX.Element> = {
+export const VIEW_MODE_ICONS: Record<ViewMode, React.ReactElement> = {
 	carousel: <GalleryHorizontal className="h-4 w-4" />,
 	grid: <LayoutGrid className="h-4 w-4" />,
 	list: <List className="h-4 w-4" />,

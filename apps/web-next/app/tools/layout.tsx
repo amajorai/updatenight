@@ -1,7 +1,11 @@
+"use client";
+
+import { PreviewProvider } from "@/src/components/entry-preview-dialog";
+
 export default function ToolsLayout({
 	children,
 }: {
 	children: React.ReactNode;
 }) {
-	return <>{children}</>;
+	return <PreviewProvider>{children}</PreviewProvider>;
 }

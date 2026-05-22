@@ -1,8 +1,10 @@
 "use client";
 
-import Image from "next/image";
+import { NewsCard } from "@updatenight/ui/components/news-card";
 import Link from "next/link";
-
+import type { DiscoveryEntry } from "@/src/components/discovery";
+import { DiscoveryRow } from "@/src/components/discovery";
+import { PreviewProvider } from "@/src/components/entry-preview-dialog";
 import { authClient } from "@/src/lib/auth-client";
 
 interface NewsItem {
@@ -13,19 +15,6 @@ interface NewsItem {
 	summary: string;
 	title: string;
 	topics: string[];
-}
-
-interface DiscoveryEntry {
-	_id: string;
-	categories: string[];
-	featured: boolean;
-	kind: string;
-	name: string;
-	ogImage?: string;
-	pricing: string;
-	slug: string;
-	sponsored: boolean;
-	tagline: string;
 }
 
 interface CategoryRow {
@@ -52,84 +41,13 @@ interface Session {
 	};
 }
 
-function EntryRow({ entry }: { entry: DiscoveryEntry }) {
-	return (
-		<Link
-			className="flex w-64 flex-shrink-0 flex-col"
-			href={`/${entry.kind}s/${entry.slug}`}
-		>
-			{entry.ogImage ? (
-				<Image
-					alt={entry.name}
-					className="mb-2 aspect-video w-full rounded-lg object-cover"
-					height={144}
-					src={entry.ogImage}
-					width={256}
-				/>
-			) : (
-				<div className="mb-2 flex aspect-video w-full items-center justify-center rounded-lg bg-foreground/5 px-4 text-center font-bold text-foreground/20 text-sm">
-					{entry.name}
-				</div>
-			)}
-			<span className="truncate font-semibold text-foreground text-sm">
-				{entry.name}
-			</span>
-			<span className="mt-0.5 line-clamp-2 text-foreground/50 text-xs">
-				{entry.tagline}
-			</span>
-		</Link>
-	);
-}
-
-function DiscoveryRowSection({
-	title,
-	badge,
-	items,
-	href,
-}: {
-	title: string;
-	badge?: string;
-	items: DiscoveryEntry[];
-	href?: string;
-}) {
-	if (items.length === 0) {
-		return null;
-	}
-	return (
-		<section className="mb-10">
-			<div className="mb-4 flex items-center gap-2">
-				{badge && (
-					<span className="rounded bg-foreground/10 px-1.5 py-0.5 font-semibold text-[10px] text-foreground/70 uppercase tracking-wide">
-						{badge}
-					</span>
-				)}
-				<h2 className="font-semibold text-base text-foreground">{title}</h2>
-				{href && (
-					<Link
-						className="ml-auto text-foreground/50 text-xs hover:text-foreground"
-						href={href}
-					>
-						View all
-					</Link>
-				)}
-			</div>
-			<div
-				className="flex gap-4 overflow-x-auto pb-3"
-				style={{ scrollbarWidth: "none" }}
-			>
-				{items.map((entry) => (
-					<EntryRow entry={entry} key={entry._id} />
-				))}
-			</div>
-		</section>
-	);
-}
-
 export function DashboardClient({
 	data,
+	hasProSubscription,
 	session,
 }: {
 	data: DashboardData;
+	hasProSubscription: boolean;
 	session: Session;
 }) {
 	const {
@@ -143,30 +61,46 @@ export function DashboardClient({
 	} = data;
 
 	return (
-		<>
+		<PreviewProvider>
 			<div className="flex items-center justify-between border-foreground/[0.06] border-b py-4">
 				<div>
 					<p className="font-medium text-foreground text-sm">
 						{session.user.name}
 					</p>
+					<p className="text-foreground/40 text-xs">
+						{hasProSubscription ? "Pro plan" : "Free plan"}
+					</p>
 				</div>
-				<button
-					className="rounded-md border border-border px-3 py-1.5 text-sm"
-					onClick={async () => {
-						await authClient.customer.portal();
-					}}
-					type="button"
-				>
-					Manage subscription
-				</button>
+				{hasProSubscription ? (
+					<button
+						className="rounded-md border border-border px-3 py-1.5 text-sm"
+						onClick={async () => {
+							await authClient.customer.portal();
+						}}
+						type="button"
+					>
+						Manage subscription
+					</button>
+				) : (
+					<button
+						className="rounded-md bg-foreground px-3 py-1.5 text-background text-sm"
+						onClick={async () => {
+							await authClient.checkout({ slug: "pro" });
+						}}
+						type="button"
+					>
+						Upgrade to Pro
+					</button>
+				)}
 			</div>
 
 			<div className="py-8">
 				{hasPersonalization ? (
 					<>
 						{categoryRows.map((row) => (
-							<DiscoveryRowSection
+							<DiscoveryRow
 								badge="For You"
+								badgeVariant="brand"
 								items={row.items}
 								key={row.category}
 								title={`Because you're into ${row.category}`}
@@ -174,8 +108,9 @@ export function DashboardClient({
 						))}
 
 						{savedEntries.length > 0 && (
-							<DiscoveryRowSection
+							<DiscoveryRow
 								badge="Saved"
+								badgeVariant="new"
 								href="/library"
 								items={savedEntries}
 								title="Recently saved"
@@ -183,10 +118,7 @@ export function DashboardClient({
 						)}
 
 						{recentlyViewed.length > 0 && (
-							<DiscoveryRowSection
-								items={recentlyViewed}
-								title="Continue exploring"
-							/>
+							<DiscoveryRow items={recentlyViewed} title="Continue exploring" />
 						)}
 					</>
 				) : (
@@ -207,18 +139,24 @@ export function DashboardClient({
 					</div>
 				)}
 
-				<DiscoveryRowSection
-					badge="Trending"
-					items={trending}
-					title="Trending This Week"
-				/>
+				{trending.length > 0 && (
+					<DiscoveryRow
+						badge="Trending"
+						badgeVariant="brand"
+						items={trending}
+						title="Trending This Week"
+					/>
+				)}
 
-				<DiscoveryRowSection
-					badge="New"
-					href="/tools"
-					items={newThisWeek}
-					title="New This Week"
-				/>
+				{newThisWeek.length > 0 && (
+					<DiscoveryRow
+						badge="New"
+						badgeVariant="new"
+						href="/tools"
+						items={newThisWeek}
+						title="New This Week"
+					/>
+				)}
 
 				{news.length > 0 && (
 					<section>
@@ -235,29 +173,15 @@ export function DashboardClient({
 						</div>
 						<div className="divide-y divide-foreground/[0.06]">
 							{news.map((item) => (
-								<article className="py-3" key={item._id}>
-									<a
-										className="group block"
-										href={item.sourceUrl}
-										rel="noopener noreferrer"
-										target="_blank"
-									>
-										<p className="font-medium text-foreground text-sm transition-colors group-hover:text-foreground/70">
-											{item.title}
-										</p>
-										<p className="mt-1 line-clamp-2 text-foreground/50 text-xs">
-											{item.summary}
-										</p>
-										<p className="mt-1 text-foreground/30 text-xs">
-											{item.sourceName}
-										</p>
-									</a>
-								</article>
+								<NewsCard
+									item={{ ...item, postedAt: new Date(item.postedAt) }}
+									key={item._id}
+								/>
 							))}
 						</div>
 					</section>
 				)}
 			</div>
-		</>
+		</PreviewProvider>
 	);
 }
