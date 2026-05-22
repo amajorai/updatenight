@@ -58,7 +58,7 @@ export async function fetchScrapeStatus() {
 			newsStats.map((r: { _id: string; count: number }) => [r._id, r.count])
 		) as Record<string, number>,
 		recentJobs: (
-			recentJobs as {
+			recentJobs as unknown as {
 				_id: unknown;
 				sourceKind: unknown;
 				status: unknown;
