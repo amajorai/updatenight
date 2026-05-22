@@ -45,8 +45,12 @@ function DirectoryMenu() {
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="w-36">
 				{directoryLinks.map(({ label, href }) => (
-					<DropdownMenuItem asChild className="cursor-pointer" key={href}>
-						<Link href={href}>{label}</Link>
+					<DropdownMenuItem
+						className="cursor-pointer"
+						key={href}
+						render={<Link href={href} />}
+					>
+						{label}
 					</DropdownMenuItem>
 				))}
 			</DropdownMenuContent>
