@@ -3,6 +3,7 @@ import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
 
 export const env = createEnv({
+	skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 	server: {
 		DATABASE_URL: z.string().min(1),
 		POSTGRES_URL: z.string().min(1),

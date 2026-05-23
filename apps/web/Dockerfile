@@ -2,6 +2,7 @@ FROM oven/bun:1.2 AS builder
 WORKDIR /app
 ARG NEXT_PUBLIC_SERVER_URL
 ENV NEXT_PUBLIC_SERVER_URL=$NEXT_PUBLIC_SERVER_URL
+ENV SKIP_ENV_VALIDATION=1
 COPY . .
 RUN bun install --frozen-lockfile
 RUN cd apps/web && bun run build
