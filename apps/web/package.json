@@ -1,5 +1,5 @@
 {
-  "name": "@updatenight/web",
+  "name": "web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,6 +19,7 @@
     "@streamdown/code": "^1.1.1",
     "@polar-sh/better-auth": "catalog:",
     "@radix-ui/react-direction": "^1.1.1",
+    "radix-ui": "^1.4.3",
     "@tabler/icons-react": "^3.44.0",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "^5.99.0",

@@ -27,7 +27,7 @@
     "build": "turbo build",
     "check-types": "turbo check-types",
     "dev:native": "turbo -F native dev",
-    "dev:web": "turbo -F @updatenight/web dev",
+    "dev:web": "turbo -F web dev",
     "dev:server": "portless api.updatenight turbo -F server dev",
     "check": "ultracite check",
     "fix": "ultracite fix",

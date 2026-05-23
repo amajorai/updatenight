@@ -134,12 +134,12 @@ function DataGridSelectHeader<TData>({
 	return (
 		<DataGridSelectCheckbox
 			aria-label="Select all"
-			checked={
-				table.getIsAllPageRowsSelected() ||
-				(table.getIsSomePageRowsSelected() && "indeterminate")
-			}
+			checked={table.getIsAllPageRowsSelected()}
 			debug={debug}
 			hitboxSize={hitboxSize}
+			indeterminate={
+				table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()
+			}
 			onCheckedChange={onCheckedChange}
 		/>
 	);
