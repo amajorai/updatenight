@@ -1,18 +1,21 @@
+"use client";
+
 import { useForm } from "@tanstack/react-form";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { sileo } from "sileo";
 import z from "zod";
 
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "@/src/lib/auth-client";
 
 import Loader from "./loader";
 import { PageHeader } from "./page-header";
 
 export default function SignInForm() {
-	const navigate = useNavigate();
-	const { redirect } = useSearch({ from: "/login" });
+	const searchParams = useSearchParams();
+	const redirect = searchParams.get("redirect") ?? undefined;
 	const { isPending } = authClient.useSession();
 
 	const form = useForm({
@@ -29,13 +32,15 @@ export default function SignInForm() {
 				{
 					onSuccess: () => {
 						const dest = redirect?.startsWith("/") ? redirect : "/dashboard";
-						window.location.href = dest;
 						sileo.success({ title: "Sign in successful" });
+						window.location.href = dest;
 					},
 					onError: (error) => {
-						sileo.error({ title: error.error.message || error.error.statusText });
+						sileo.error({
+							title: error.error.message || error.error.statusText,
+						});
 					},
-				},
+				}
 			);
 		},
 		validators: {
@@ -50,11 +55,15 @@ export default function SignInForm() {
 		return <Loader />;
 	}
 
+	const signupHref = redirect
+		? `/signup?redirect=${encodeURIComponent(redirect)}`
+		: "/signup";
+
 	return (
 		<div className="flex h-full items-center justify-center">
 			<div className="w-full max-w-md p-6">
 				<div className="mb-6">
-					<PageHeader title="Welcome Back" subtitle="Sign in to your account" />
+					<PageHeader subtitle="Sign in to your account" title="Welcome Back" />
 				</div>
 
 				<form
@@ -134,8 +143,7 @@ export default function SignInForm() {
 					<span className="text-muted-foreground">Need an account? </span>
 					<Link
 						className="text-primary underline-offset-4 hover:underline"
-						to="/signup"
-						search={{ redirect }}
+						href={signupHref}
 					>
 						Create account
 					</Link>

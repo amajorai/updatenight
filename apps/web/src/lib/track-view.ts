@@ -1,39 +1,41 @@
+"use server";
+
 import { createHash } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
-import { authMiddleware } from "@/middleware/auth";
+import { headers } from "next/headers";
+import { getServerSession } from "@/src/lib/auth-server";
 
-export const trackView = createServerFn({ method: "POST" })
-	.middleware([authMiddleware])
-	.inputValidator((data: { entryId: string }) => data)
-	.handler(async ({ data, context }) => {
-		const { connectMongo, Entry, View } = await import("@updatenight/db");
-		await connectMongo();
+export async function trackView(entryId: string): Promise<void> {
+	const headersList = await headers();
+	const ip =
+		(headersList.get("x-forwarded-for") ?? "").split(",")[0].trim() ||
+		headersList.get("x-real-ip") ||
+		"unknown";
+	const ipHash = createHash("sha256")
+		.update(`${ip}:updatenight`)
+		.digest("hex")
+		.slice(0, 16);
 
-		const ip =
-			(context.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() ||
-			context.headers.get("x-real-ip") ||
-			"unknown";
-		const ipHash = createHash("sha256")
-			.update(`${ip}:updatenight`)
-			.digest("hex")
-			.slice(0, 16);
+	const session = await getServerSession();
+	const userId = session?.user?.id ?? null;
 
-		const userId = context.session?.user?.id ?? null;
-		const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+	const { connectMongo, Entry, View } = await import("@updatenight/db");
+	await connectMongo();
 
-		const dedupFilter = userId
-			? { entryId: data.entryId, userId, createdAt: { $gte: oneHourAgo } }
-			: { entryId: data.entryId, ipHash, createdAt: { $gte: oneHourAgo } };
+	const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
-		const recentView = await View.findOne(dedupFilter).select("_id").lean();
-		const isUnique = !recentView;
+	const dedupFilter = userId
+		? { entryId, userId, createdAt: { $gte: oneHourAgo } }
+		: { entryId, ipHash, createdAt: { $gte: oneHourAgo } };
 
-		await View.create({ entryId: data.entryId, userId, ipHash });
+	const recentView = await View.findOne(dedupFilter).select("_id").lean();
+	const isUnique = !recentView;
 
-		await Entry.findByIdAndUpdate(data.entryId, {
-			$inc: {
-				viewCount: 1,
-				...(isUnique ? { uniqueViewCount: 1 } : {}),
-			},
-		});
+	await View.create({ entryId, userId, ipHash });
+
+	await Entry.findByIdAndUpdate(entryId, {
+		$inc: {
+			viewCount: 1,
+			...(isUnique ? { uniqueViewCount: 1 } : {}),
+		},
 	});
+}

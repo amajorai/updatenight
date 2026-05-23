@@ -1,18 +1,23 @@
+"use client";
+
 import { useForm } from "@tanstack/react-form";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { sileo } from "sileo";
 import z from "zod";
 
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "@/src/lib/auth-client";
 
 import Loader from "./loader";
 import { PageHeader } from "./page-header";
 
+const USERNAME_REGEX = /^[a-z0-9_]+$/;
+
 export default function SignUpForm() {
-	const navigate = useNavigate();
-	const { redirect } = useSearch({ from: "/signup" });
+	const searchParams = useSearchParams();
+	const redirect = searchParams.get("redirect") ?? undefined;
 	const { isPending } = authClient.useSession();
 
 	const form = useForm({
@@ -33,13 +38,15 @@ export default function SignUpForm() {
 				{
 					onSuccess: () => {
 						const dest = redirect?.startsWith("/") ? redirect : "/dashboard";
-						window.location.href = dest;
 						sileo.success({ title: "Sign up successful" });
+						window.location.href = dest;
 					},
 					onError: (error) => {
-						sileo.error({ title: error.error.message || error.error.statusText });
+						sileo.error({
+							title: error.error.message || error.error.statusText,
+						});
 					},
-				},
+				}
 			);
 		},
 		validators: {
@@ -50,8 +57,8 @@ export default function SignUpForm() {
 					.min(3, "Username must be at least 3 characters")
 					.max(30, "Username must be at most 30 characters")
 					.regex(
-						/^[a-z0-9_]+$/,
-						"Only lowercase letters, numbers, and underscores",
+						USERNAME_REGEX,
+						"Only lowercase letters, numbers, and underscores"
 					),
 				email: z.email("Invalid email address"),
 				password: z.string().min(8, "Password must be at least 8 characters"),
@@ -63,11 +70,15 @@ export default function SignUpForm() {
 		return <Loader />;
 	}
 
+	const loginHref = redirect
+		? `/login?redirect=${encodeURIComponent(redirect)}`
+		: "/login";
+
 	return (
 		<div className="flex h-full items-center justify-center">
 			<div className="w-full max-w-md p-6">
 				<div className="mb-6">
-					<PageHeader title="Create Account" subtitle="Join Update Night" />
+					<PageHeader subtitle="Join Update Night" title="Create Account" />
 				</div>
 
 				<form
@@ -197,11 +208,12 @@ export default function SignUpForm() {
 				</form>
 
 				<div className="mt-4 text-center text-sm">
-					<span className="text-muted-foreground">Already have an account? </span>
+					<span className="text-muted-foreground">
+						Already have an account?{" "}
+					</span>
 					<Link
 						className="text-primary underline-offset-4 hover:underline"
-						to="/login"
-						search={{ redirect }}
+						href={loginHref}
 					>
 						Sign in
 					</Link>

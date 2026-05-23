@@ -1,52 +1,64 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { Button } from "@updatenight/ui/components/button";
-import { AlignCenter, ChevronLeft, ChevronRight, Columns2, GalleryHorizontal, LayoutGrid, List } from "lucide-react";
+"use client";
+
 import type { EntryKind, PricingTier } from "@updatenight/types";
 import { Badge } from "@updatenight/ui/components/badge";
-import { SavePopover } from "@/components/save-popover";
-import { usePreview } from "@/components/entry-preview-dialog";
+import { Button } from "@updatenight/ui/components/button";
+import {
+	AlignCenter,
+	ChevronLeft,
+	ChevronRight,
+	Columns2,
+	GalleryHorizontal,
+	LayoutGrid,
+	List,
+} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePreview } from "@/src/components/entry-preview-dialog";
+import { SavePopover } from "@/src/components/save-popover";
 
 export type ViewMode = "carousel" | "grid" | "list" | "masonry";
 
-export type DiscoveryEntry = {
+export interface DiscoveryEntry {
 	_id: string;
-	kind: EntryKind;
-	slug: string;
-	name: string;
-	tagline: string;
-	pricing: PricingTier;
-	categories: string[];
-	ogImage?: string;
-	sponsored: boolean;
-	featured: boolean;
 	brand?: { name: string; slug: string; logo?: string } | null;
-};
-
-export type DiscoveryCategory = {
+	categories: string[];
+	featured: boolean;
+	kind: EntryKind;
 	name: string;
-	items: DiscoveryEntry[];
-};
+	ogImage?: string;
+	pricing: PricingTier;
+	slug: string;
+	sponsored: boolean;
+	tagline: string;
+}
 
-export type DiscoveryData = {
-	newItems: DiscoveryEntry[];
-	featuredItems: DiscoveryEntry[];
+export interface DiscoveryCategory {
+	items: DiscoveryEntry[];
+	name: string;
+}
+
+export interface DiscoveryData {
 	categories: DiscoveryCategory[];
+	featuredItems: DiscoveryEntry[];
 	filteredCategory?: string;
 	filteredItems?: DiscoveryEntry[];
-};
+	newItems: DiscoveryEntry[];
+}
 
 function EntryBadges({ entry }: { entry: DiscoveryEntry }) {
 	if (entry.sponsored) {
 		return (
-			<div className="absolute left-2 top-2 rounded bg-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground/70 ring-1 ring-foreground/20">
+			<div className="absolute top-2 left-2 rounded bg-foreground/10 px-1.5 py-0.5 font-semibold text-[10px] text-foreground/70 ring-1 ring-foreground/20">
 				Sponsored
 			</div>
 		);
 	}
 	if (entry.featured) {
 		return (
-			<div className="absolute left-2 top-2 rounded bg-foreground px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-background">
+			<div className="absolute top-2 left-2 rounded bg-foreground px-1.5 py-0.5 font-bold text-[10px] text-background uppercase tracking-wide">
 				Pick
 			</div>
 		);
@@ -55,10 +67,19 @@ function EntryBadges({ entry }: { entry: DiscoveryEntry }) {
 }
 
 // Carousel card — fixed width, used in horizontal scroll rows
-export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: number }) {
+export function DiscoveryCard({
+	entry,
+	rank,
+}: {
+	entry: DiscoveryEntry;
+	rank?: number;
+}) {
 	const openPreview = usePreview();
 	const handleClick = openPreview
-		? (e: React.MouseEvent) => { e.preventDefault(); openPreview(entry); }
+		? (e: React.MouseEvent) => {
+				e.preventDefault();
+				openPreview(entry);
+			}
 		: undefined;
 	const [imgError, setImgError] = useState(false);
 
@@ -66,7 +87,7 @@ export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: n
 		<div className="group/card relative w-96 flex-shrink-0">
 			{rank !== undefined && (
 				<div
-					className="pointer-events-none absolute bottom-10 -left-1 z-10 select-none font-black text-8xl leading-none text-foreground"
+					className="pointer-events-none absolute bottom-10 -left-1 z-10 select-none font-black text-8xl text-foreground leading-none"
 					style={{ WebkitTextStroke: "2px currentColor", color: "transparent" }}
 				>
 					{rank}
@@ -74,6 +95,7 @@ export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: n
 			)}
 			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
 				{entry.ogImage && !imgError && (
+					// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative background blur — next/image not suitable
 					<img
 						alt=""
 						aria-hidden="true"
@@ -84,12 +106,11 @@ export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: n
 				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
 					<Link
 						className="block h-full w-full"
+						href={`/${entry.kind}s/${entry.slug}`}
 						onClick={handleClick}
-						params={{ slug: entry.slug }}
-						to={`/${entry.kind}s/$slug` as "/tools/$slug"}
 					>
 						{entry.ogImage && !imgError ? (
-							<img
+							<Image
 								alt={entry.name}
 								className="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
 								height={216}
@@ -98,7 +119,7 @@ export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: n
 								width={384}
 							/>
 						) : (
-							<div className="flex h-full w-full items-center justify-center px-4 font-bold text-2xl text-foreground/20 text-center leading-tight">
+							<div className="flex h-full w-full items-center justify-center px-4 text-center font-bold text-2xl text-foreground/20 leading-tight">
 								{entry.name}
 							</div>
 						)}
@@ -111,9 +132,8 @@ export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: n
 			</div>
 			<Link
 				className="block"
+				href={`/${entry.kind}s/${entry.slug}`}
 				onClick={handleClick}
-				params={{ slug: entry.slug }}
-				to={`/${entry.kind}s/$slug` as "/tools/$slug"}
 			>
 				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
@@ -121,7 +141,14 @@ export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: n
 				{entry.brand && (
 					<div className="mt-0.5 flex items-center gap-1 text-foreground/40 text-xs">
 						{entry.brand.logo && (
-							<img alt="" aria-hidden="true" className="size-3 rounded-full object-cover" src={entry.brand.logo} />
+							<Image
+								alt=""
+								aria-hidden="true"
+								className="size-3 rounded-full object-cover"
+								height={12}
+								src={entry.brand.logo}
+								width={12}
+							/>
 						)}
 						<span>{entry.brand.name}</span>
 					</div>
@@ -134,11 +161,13 @@ export function DiscoveryCard({ entry, rank }: { entry: DiscoveryEntry; rank?: n
 	);
 }
 
-// Grid card — fills cell, used in grid and masonry layouts
 function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 	const openPreview = usePreview();
 	const handleClick = openPreview
-		? (e: React.MouseEvent) => { e.preventDefault(); openPreview(entry); }
+		? (e: React.MouseEvent) => {
+				e.preventDefault();
+				openPreview(entry);
+			}
 		: undefined;
 	const [imgError, setImgError] = useState(false);
 
@@ -146,6 +175,7 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 		<div className="group/card">
 			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
 				{entry.ogImage && !imgError && (
+					// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative background blur — next/image not suitable
 					<img
 						alt=""
 						aria-hidden="true"
@@ -156,12 +186,11 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
 					<Link
 						className="block h-full w-full"
+						href={`/${entry.kind}s/${entry.slug}`}
 						onClick={handleClick}
-						params={{ slug: entry.slug }}
-						to={`/${entry.kind}s/$slug` as "/tools/$slug"}
 					>
 						{entry.ogImage && !imgError ? (
-							<img
+							<Image
 								alt={entry.name}
 								className="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
 								height={180}
@@ -170,7 +199,7 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 								width={320}
 							/>
 						) : (
-							<div className="flex h-full w-full items-center justify-center px-4 font-bold text-2xl text-foreground/20 text-center leading-tight">
+							<div className="flex h-full w-full items-center justify-center px-4 text-center font-bold text-2xl text-foreground/20 leading-tight">
 								{entry.name}
 							</div>
 						)}
@@ -183,9 +212,8 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 			</div>
 			<Link
 				className="block"
+				href={`/${entry.kind}s/${entry.slug}`}
 				onClick={handleClick}
-				params={{ slug: entry.slug }}
-				to={`/${entry.kind}s/$slug` as "/tools/$slug"}
 			>
 				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
@@ -193,12 +221,21 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 				{entry.brand && (
 					<div className="mt-0.5 flex items-center gap-1 text-foreground/40 text-xs">
 						{entry.brand.logo && (
-							<img alt="" aria-hidden="true" className="size-3 rounded-full object-cover" src={entry.brand.logo} />
+							<Image
+								alt=""
+								aria-hidden="true"
+								className="size-3 rounded-full object-cover"
+								height={12}
+								src={entry.brand.logo}
+								width={12}
+							/>
 						)}
 						<span>{entry.brand.name}</span>
 					</div>
 				)}
-				<div className={`mt-1 text-foreground/50 text-sm leading-relaxed ${tall ? "line-clamp-4" : "line-clamp-2"}`}>
+				<div
+					className={`mt-1 text-foreground/50 text-sm leading-relaxed ${tall ? "line-clamp-4" : "line-clamp-2"}`}
+				>
 					{entry.tagline}
 				</div>
 			</Link>
@@ -206,11 +243,13 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 	);
 }
 
-// List item — compact horizontal row
 function ListItem({ entry }: { entry: DiscoveryEntry }) {
 	const openPreview = usePreview();
 	const handleClick = openPreview
-		? (e: React.MouseEvent) => { e.preventDefault(); openPreview(entry); }
+		? (e: React.MouseEvent) => {
+				e.preventDefault();
+				openPreview(entry);
+			}
 		: undefined;
 	const [imgError, setImgError] = useState(false);
 
@@ -218,12 +257,11 @@ function ListItem({ entry }: { entry: DiscoveryEntry }) {
 		<div className="group/card flex items-center gap-4 py-3">
 			<Link
 				className="relative h-14 w-24 flex-shrink-0 overflow-hidden rounded bg-foreground/5"
+				href={`/${entry.kind}s/${entry.slug}`}
 				onClick={handleClick}
-				params={{ slug: entry.slug }}
-				to={`/${entry.kind}s/$slug` as "/tools/$slug"}
 			>
 				{entry.ogImage && !imgError ? (
-					<img
+					<Image
 						alt={entry.name}
 						className="h-full w-full object-cover"
 						height={56}
@@ -232,18 +270,17 @@ function ListItem({ entry }: { entry: DiscoveryEntry }) {
 						width={96}
 					/>
 				) : (
-					<div className="flex h-full w-full items-center justify-center px-1 font-bold text-[10px] text-foreground/20 text-center leading-tight">
+					<div className="flex h-full w-full items-center justify-center px-1 text-center font-bold text-[10px] text-foreground/20 leading-tight">
 						{entry.name}
 					</div>
 				)}
 			</Link>
 			<Link
 				className="min-w-0 flex-1"
+				href={`/${entry.kind}s/${entry.slug}`}
 				onClick={handleClick}
-				params={{ slug: entry.slug }}
-				to={`/${entry.kind}s/$slug` as "/tools/$slug"}
 			>
-				<div className="truncate font-semibold text-sm text-foreground transition-colors group-hover/card:text-foreground/70">
+				<div className="truncate font-semibold text-foreground text-sm transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>
 				<div className="mt-0.5 line-clamp-2 text-foreground/50 text-xs leading-relaxed">
@@ -254,11 +291,69 @@ function ListItem({ entry }: { entry: DiscoveryEntry }) {
 				<Badge className="rounded text-[10px] capitalize" variant="outline">
 					{entry.kind}
 				</Badge>
-				<div>
-					<SavePopover entryId={entry._id} />
-				</div>
+				<SavePopover entryId={entry._id} />
 			</div>
 		</div>
+	);
+}
+
+interface CarouselTrackProps {
+	cloneCount: number;
+	clonesAfter: DiscoveryEntry[];
+	clonesBefore: DiscoveryEntry[];
+	items: DiscoveryEntry[];
+	onClickCapture: (e: React.MouseEvent) => void;
+	onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
+	onScroll: () => void;
+	ranked: boolean;
+	scrollRef: React.RefObject<HTMLDivElement | null>;
+}
+
+function CarouselTrack({
+	clonesAfter,
+	clonesBefore,
+	cloneCount,
+	items,
+	onClickCapture,
+	onMouseDown,
+	onScroll,
+	ranked,
+	scrollRef,
+}: CarouselTrackProps) {
+	return (
+		<>
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/noStaticElementInteractions: drag-scroll carousel — keyboard nav via child links */}
+			<div
+				className="flex gap-4 overflow-x-auto pb-3"
+				onClickCapture={onClickCapture}
+				onMouseDown={onMouseDown}
+				onScroll={onScroll}
+				ref={scrollRef}
+				style={{ scrollbarWidth: "none", cursor: "grab" }}
+			>
+				{clonesBefore.map((e, i) => (
+					<DiscoveryCard
+						entry={e}
+						key={`clone-b-${e._id}`}
+						rank={ranked ? items.length - cloneCount + i + 1 : undefined}
+					/>
+				))}
+				{items.map((e, i) => (
+					<DiscoveryCard
+						entry={e}
+						key={e._id}
+						rank={ranked ? i + 1 : undefined}
+					/>
+				))}
+				{clonesAfter.map((e, i) => (
+					<DiscoveryCard
+						entry={e}
+						key={`clone-a-${e._id}`}
+						rank={ranked ? i + 1 : undefined}
+					/>
+				))}
+			</div>
+		</>
 	);
 }
 
@@ -292,37 +387,53 @@ export function DiscoveryRow({
 	const cloneCount = Math.min(CLONES, items.length);
 
 	useEffect(() => {
-		if (viewMode !== "carousel" || !items.length) return;
+		if (viewMode !== "carousel" || !items.length) {
+			return;
+		}
 		const el = scrollRef.current;
-		if (!el) return;
+		if (!el) {
+			return;
+		}
 		requestAnimationFrame(() => {
 			const first = el.firstElementChild as HTMLElement | null;
-			if (!first) return;
+			if (!first) {
+				return;
+			}
 			itemWidth.current = first.getBoundingClientRect().width + GAP;
 			el.scrollLeft = cloneCount * itemWidth.current;
 		});
 	}, [viewMode, items.length, cloneCount]);
 
-	if (!items.length) return null;
+	if (!items.length) {
+		return null;
+	}
 
 	const clonesBefore = items.slice(-cloneCount);
 	const clonesAfter = items.slice(0, cloneCount);
 
 	const onInfiniteScroll = () => {
-		if (adjusting.current) return;
+		if (adjusting.current) {
+			return;
+		}
 		const el = scrollRef.current;
 		const iw = itemWidth.current;
-		if (!el || !iw) return;
+		if (!(el && iw)) {
+			return;
+		}
 		const cloneWidth = cloneCount * iw;
 		const realWidth = items.length * iw;
 		if (el.scrollLeft < cloneWidth) {
 			adjusting.current = true;
 			el.scrollLeft += realWidth;
-			requestAnimationFrame(() => { adjusting.current = false; });
+			requestAnimationFrame(() => {
+				adjusting.current = false;
+			});
 		} else if (el.scrollLeft >= cloneWidth + realWidth) {
 			adjusting.current = true;
 			el.scrollLeft -= realWidth;
-			requestAnimationFrame(() => { adjusting.current = false; });
+			requestAnimationFrame(() => {
+				adjusting.current = false;
+			});
 		}
 	};
 
@@ -336,7 +447,9 @@ export function DiscoveryRow({
 			const t = Math.min((now - startTime) / duration, 1);
 			const ease = 1 - (1 - t) ** 3;
 			el.scrollLeft = start + diff * ease;
-			if (t < 1) rafId.current = requestAnimationFrame(step);
+			if (t < 1) {
+				rafId.current = requestAnimationFrame(step);
+			}
 		};
 		rafId.current = requestAnimationFrame(step);
 	};
@@ -344,18 +457,25 @@ export function DiscoveryRow({
 	const scroll = (dir: "left" | "right") => {
 		const el = scrollRef.current;
 		const iw = itemWidth.current;
-		if (!el || !iw) return;
+		if (!(el && iw)) {
+			return;
+		}
 		const cloneWidth = cloneCount * iw;
 		const realWidth = items.length * iw;
 		let target = el.scrollLeft + (dir === "left" ? -700 : 700);
-		if (target < cloneWidth) target += realWidth;
-		else if (target >= cloneWidth + realWidth) target -= realWidth;
+		if (target < cloneWidth) {
+			target += realWidth;
+		} else if (target >= cloneWidth + realWidth) {
+			target -= realWidth;
+		}
 		animateTo(el, target);
 	};
 
 	const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
 		const el = scrollRef.current;
-		if (!el) return;
+		if (!el) {
+			return;
+		}
 		cancelAnimationFrame(rafId.current);
 		dragging.current = false;
 		dragStartX.current = e.clientX;
@@ -409,7 +529,7 @@ export function DiscoveryRow({
 			{href && (
 				<Link
 					className="ml-auto flex items-center gap-0.5 text-foreground/50 text-xs hover:text-foreground hover:underline"
-					to={href as "/tools"}
+					href={href}
 				>
 					View all <ChevronRight className="h-3 w-3" />
 				</Link>
@@ -467,37 +587,30 @@ export function DiscoveryRow({
 			<div className="relative">
 				<Button
 					aria-label="Scroll left"
-					variant="outline"
-					size="icon-sm"
-					className="absolute -left-4 top-1/2 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100"
+					className="absolute top-1/2 -left-4 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100"
 					onClick={() => scroll("left")}
+					size="icon-sm"
+					variant="outline"
 				>
 					<ChevronLeft className="h-4 w-4 text-foreground" />
 				</Button>
-				<div
-					ref={scrollRef}
-					className="flex gap-4 overflow-x-auto pb-3"
+				<CarouselTrack
+					cloneCount={cloneCount}
+					clonesAfter={clonesAfter}
+					clonesBefore={clonesBefore}
+					items={items}
 					onClickCapture={onClickCapture}
 					onMouseDown={onMouseDown}
 					onScroll={onInfiniteScroll}
-					style={{ scrollbarWidth: "none", cursor: "grab" }}
-				>
-					{clonesBefore.map((e, i) => (
-						<DiscoveryCard entry={e} key={`b${i}`} rank={ranked ? items.length - cloneCount + i + 1 : undefined} />
-					))}
-					{items.map((e, i) => (
-						<DiscoveryCard entry={e} key={e._id} rank={ranked ? i + 1 : undefined} />
-					))}
-					{clonesAfter.map((e, i) => (
-						<DiscoveryCard entry={e} key={`a${i}`} rank={ranked ? i + 1 : undefined} />
-					))}
-				</div>
+					ranked={ranked}
+					scrollRef={scrollRef}
+				/>
 				<Button
 					aria-label="Scroll right"
-					variant="outline"
-					size="icon-sm"
-					className="absolute -right-4 top-1/2 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100"
+					className="absolute top-1/2 -right-4 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100"
 					onClick={() => scroll("right")}
+					size="icon-sm"
+					variant="outline"
 				>
 					<ChevronRight className="h-4 w-4 text-foreground" />
 				</Button>
@@ -519,7 +632,7 @@ export function DiscoveryView({
 
 	if (newItems.length === 0 && featuredItems.length === 0) {
 		return (
-			<div className="py-16 text-center text-sm text-foreground/40">
+			<div className="py-16 text-center text-foreground/40 text-sm">
 				{emptyMessage}
 			</div>
 		);
@@ -552,7 +665,7 @@ export function DiscoveryView({
 	);
 }
 
-export const VIEW_MODE_ICONS: Record<ViewMode, JSX.Element> = {
+export const VIEW_MODE_ICONS: Record<ViewMode, React.ReactElement> = {
 	carousel: <GalleryHorizontal className="h-4 w-4" />,
 	grid: <LayoutGrid className="h-4 w-4" />,
 	list: <List className="h-4 w-4" />,
@@ -579,12 +692,10 @@ export function ViewModeToggle({
 }) {
 	const modes: ViewMode[] = ["carousel", "grid", "list", "masonry"];
 	return (
-		<div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 flex items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 shadow-lg backdrop-blur-md sm:bottom-16">
+		<div className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 shadow-lg backdrop-blur-md sm:bottom-16">
 			{modes.map((m) => (
 				<Button
 					aria-label={VIEW_MODE_LABELS[m]}
-					variant="ghost"
-					size="icon-sm"
 					className={`rounded-full ${
 						mode === m
 							? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background"
@@ -592,7 +703,9 @@ export function ViewModeToggle({
 					}`}
 					key={m}
 					onClick={() => onChange(m)}
+					size="icon-sm"
 					title={VIEW_MODE_LABELS[m]}
+					variant="ghost"
 				>
 					{VIEW_MODE_ICONS[m]}
 				</Button>
@@ -600,15 +713,15 @@ export function ViewModeToggle({
 			<div className="mx-1 h-4 w-px bg-border/60" />
 			<Button
 				aria-label="Toggle centered layout"
-				variant="ghost"
-				size="icon-sm"
 				className={`rounded-full ${
 					centered
 						? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background"
 						: "text-foreground/50"
 				}`}
 				onClick={onCenteredToggle}
+				size="icon-sm"
 				title="Centered layout"
+				variant="ghost"
 			>
 				<AlignCenter className="h-4 w-4" />
 			</Button>

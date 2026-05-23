@@ -1,9 +1,19 @@
 import { polarClient } from "@polar-sh/better-auth";
-import { env } from "@updatenight/env/web";
+import {
+	adminClient,
+	deviceAuthorizationClient,
+	organizationClient,
+	usernameClient,
+} from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
-import { adminClient, deviceAuthorizationClient, organizationClient, usernameClient } from "better-auth/client/plugins";
 
 export const authClient = createAuthClient({
-	baseURL: env.VITE_SERVER_URL,
-	plugins: [polarClient(), usernameClient(), organizationClient(), adminClient(), deviceAuthorizationClient()],
+	baseURL: process.env.NEXT_PUBLIC_SERVER_URL,
+	plugins: [
+		polarClient(),
+		usernameClient(),
+		organizationClient(),
+		adminClient(),
+		deviceAuthorizationClient(),
+	],
 });

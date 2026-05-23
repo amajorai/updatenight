@@ -1,3 +1,6 @@
+"use client";
+
+import { Button } from "@updatenight/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -14,22 +17,21 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
-import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
-import { useNavigate } from "@tanstack/react-router";
 import { Check, ChevronDown, Plus, Settings } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
-import { authClient } from "@/lib/auth-client";
-import { getDiceBearUrl } from "@/lib/avatar";
+import { authClient } from "@/src/lib/auth-client";
+import { getDiceBearUrl } from "@/src/lib/avatar";
 
-type Organization = {
+interface Organization {
 	id: string;
+	logo?: string | null;
 	name: string;
 	slug: string;
-	logo?: string | null;
-};
+}
 
 function toSlug(name: string) {
 	return name
@@ -50,13 +52,9 @@ function OrgAvatar({
 }) {
 	const dim = size === "xs" ? "h-4 w-4" : "h-5 w-5";
 	const src = logo ?? getDiceBearUrl(name);
-	return (
-		<img
-			alt={name}
-			className={`${dim} rounded object-cover`}
-			src={src}
-		/>
-	);
+	// biome-ignore lint/performance/noImgElement: external/dynamic avatar URL
+	// biome-ignore lint/correctness/useImageSize: size controlled via className
+	return <img alt={name} className={`${dim} rounded object-cover`} src={src} />;
 }
 
 function CreateOrgDialog({
@@ -76,7 +74,9 @@ function CreateOrgDialog({
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
-		if (!name.trim() || !slug) return;
+		if (!(name.trim() && slug)) {
+			return;
+		}
 		setLoading(true);
 		setError(null);
 		const { data, error: err } = await authClient.organization.create({
@@ -96,34 +96,34 @@ function CreateOrgDialog({
 	};
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Create Organization</DialogTitle>
 				</DialogHeader>
 				<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
 					<div className="flex flex-col gap-1.5">
-						<Label className="text-sm font-medium" htmlFor="org-name">
+						<Label className="font-medium text-sm" htmlFor="org-name">
 							Name
 						</Label>
 						<Input
 							id="org-name"
+							onChange={(e) => setName(e.target.value)}
 							placeholder="Acme Inc."
 							value={name}
-							onChange={(e) => setName(e.target.value)}
 						/>
 						{slug && (
-							<p className="text-xs text-muted-foreground">
+							<p className="text-muted-foreground text-xs">
 								Slug: <span className="font-mono">{slug}</span>
 							</p>
 						)}
 					</div>
-					{error && <p className="text-xs text-destructive">{error}</p>}
+					{error && <p className="text-destructive text-xs">{error}</p>}
 					<DialogFooter>
 						<Button
+							onClick={() => onOpenChange(false)}
 							type="button"
 							variant="outline"
-							onClick={() => onOpenChange(false)}
 						>
 							Cancel
 						</Button>
@@ -142,20 +142,26 @@ export default function OrgSwitcher() {
 	const { data: activeOrg } = authClient.useActiveOrganization();
 	const [orgs, setOrgs] = useState<Organization[]>([]);
 	const [createOpen, setCreateOpen] = useState(false);
-	const navigate = useNavigate();
+	const router = useRouter();
 
-	const loadOrgs = () => {
-		if (!session) return;
+	const loadOrgs = useCallback(() => {
+		if (!session) {
+			return;
+		}
 		authClient.organization.list().then(({ data }) => {
-			if (data) setOrgs(data as Organization[]);
+			if (data) {
+				setOrgs(data as Organization[]);
+			}
 		});
-	};
+	}, [session]);
 
 	useEffect(() => {
 		loadOrgs();
-	}, [session]);
+	}, [loadOrgs]);
 
-	if (!session) return null;
+	if (!session) {
+		return null;
+	}
 
 	const currentName = activeOrg?.name ?? session.user.name ?? "Personal";
 	const currentLogo = activeOrg?.logo ?? session.user.image;
@@ -172,30 +178,38 @@ export default function OrgSwitcher() {
 	return (
 		<>
 			<DropdownMenu>
-				<DropdownMenuTrigger className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring">
+				<DropdownMenuTrigger className="flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-sm outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring">
 					<OrgAvatar logo={currentLogo} name={currentName} />
 					<span className="max-w-[120px] truncate">{currentName}</span>
 					<ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="start" className="w-52 p-1.5">
 					<DropdownMenuGroup>
-						<DropdownMenuLabel className="px-2 py-1 text-xs text-muted-foreground font-normal">
+						<DropdownMenuLabel className="px-2 py-1 font-normal text-muted-foreground text-xs">
 							Personal Account
 						</DropdownMenuLabel>
 						<DropdownMenuItem
 							className="cursor-pointer gap-2 rounded-lg"
 							onClick={() => handleSelect(null)}
 						>
-							<OrgAvatar logo={session.user.image} name={session.user.name ?? "Personal"} size="xs" />
-							<span className="flex-1 truncate">{session.user.name ?? "Personal"}</span>
-							{!activeOrg && <Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
+							<OrgAvatar
+								logo={session.user.image}
+								name={session.user.name ?? "Personal"}
+								size="xs"
+							/>
+							<span className="flex-1 truncate">
+								{session.user.name ?? "Personal"}
+							</span>
+							{!activeOrg && (
+								<Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+							)}
 						</DropdownMenuItem>
 					</DropdownMenuGroup>
 					{orgs.length > 0 && (
 						<>
 							<DropdownMenuSeparator />
 							<DropdownMenuGroup>
-								<DropdownMenuLabel className="px-2 py-1 text-xs text-muted-foreground font-normal">
+								<DropdownMenuLabel className="px-2 py-1 font-normal text-muted-foreground text-xs">
 									Organizations
 								</DropdownMenuLabel>
 								{orgs.map((org) => (
@@ -220,7 +234,7 @@ export default function OrgSwitcher() {
 							<DropdownMenuGroup>
 								<DropdownMenuItem
 									className="cursor-pointer gap-2 rounded-lg"
-									onClick={() => navigate({ to: "/org/$slug", params: { slug: activeOrg.slug } })}
+									onClick={() => router.push(`/org/${activeOrg.slug}`)}
 								>
 									<Settings className="h-3.5 w-3.5 text-muted-foreground" />
 									Organization Settings
@@ -239,9 +253,9 @@ export default function OrgSwitcher() {
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<CreateOrgDialog
-				open={createOpen}
 				onCreated={handleCreated}
 				onOpenChange={setCreateOpen}
+				open={createOpen}
 			/>
 		</>
 	);

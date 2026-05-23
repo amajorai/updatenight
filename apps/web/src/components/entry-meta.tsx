@@ -1,11 +1,13 @@
-type EntryMetaProps = {
+import Image from "next/image";
+
+interface EntryMetaProps {
 	entry: {
 		brand?: { _id: string; name: string; slug: string; logo?: string } | null;
 		publishedAt?: string;
 		updatedAt?: string;
 		priceEstimate?: string;
 	};
-};
+}
 
 function formatMonthYear(iso: string): string {
 	const d = new Date(iso);
@@ -13,40 +15,45 @@ function formatMonthYear(iso: string): string {
 }
 
 function isSignificantlyDifferent(a: string, b: string): boolean {
-	return Math.abs(new Date(a).getTime() - new Date(b).getTime()) > 30 * 24 * 60 * 60 * 1000;
+	return (
+		Math.abs(new Date(a).getTime() - new Date(b).getTime()) >
+		30 * 24 * 60 * 60 * 1000
+	);
 }
 
 export function EntryMeta({ entry }: EntryMetaProps) {
 	const { brand, publishedAt, updatedAt, priceEstimate } = entry;
-	const hasAny = brand || publishedAt || priceEstimate;
-	if (!hasAny) return null;
+	const hasAny = brand ?? publishedAt ?? priceEstimate;
+	if (!hasAny) {
+		return null;
+	}
 
 	return (
-		<div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground/50">
+		<div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-foreground/50 text-xs">
 			{brand && (
 				<a
-					className="flex items-center gap-1.5 hover:text-foreground transition-colors"
+					className="flex items-center gap-1.5 transition-colors hover:text-foreground"
 					href={`/brands/${brand.slug}`}
 				>
 					{brand.logo && (
-						<img
+						<Image
 							alt={brand.name}
 							className="size-4 rounded-full object-cover"
+							height={16}
 							src={brand.logo}
+							width={16}
 						/>
 					)}
 					<span>{brand.name}</span>
 				</a>
 			)}
-			{publishedAt && (
-				<span>Added {formatMonthYear(publishedAt)}</span>
-			)}
-			{updatedAt && publishedAt && isSignificantlyDifferent(updatedAt, publishedAt) && (
-				<span>Updated {formatMonthYear(updatedAt)}</span>
-			)}
-			{priceEstimate && (
-				<span>{priceEstimate}</span>
-			)}
+			{publishedAt && <span>Added {formatMonthYear(publishedAt)}</span>}
+			{updatedAt &&
+				publishedAt &&
+				isSignificantlyDifferent(updatedAt, publishedAt) && (
+					<span>Updated {formatMonthYear(updatedAt)}</span>
+				)}
+			{priceEstimate && <span>{priceEstimate}</span>}
 		</div>
 	);
 }

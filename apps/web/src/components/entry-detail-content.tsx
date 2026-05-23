@@ -1,13 +1,18 @@
-import { Link } from "@tanstack/react-router";
-import { ExternalLink } from "lucide-react";
+"use client";
+
 import { IconBrandGithub } from "@tabler/icons-react";
-import { ImageCarousel } from "@/components/image-carousel";
-import { SavePopover } from "@/components/save-popover";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
-import type { FullEntry } from "@/lib/fetch-entry-preview";
+import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ImageCarousel } from "@/src/components/image-carousel";
+import { SavePopover } from "@/src/components/save-popover";
+import type { FullEntry } from "@/src/lib/fetch-entry-preview";
 
-type PartialEntry = Pick<FullEntry, "_id" | "kind" | "slug" | "name" | "tagline" | "ogImage" | "categories">;
+type PartialEntry = Pick<
+	FullEntry,
+	"_id" | "kind" | "slug" | "name" | "tagline" | "ogImage" | "categories"
+>;
 
 function appendRef(url: string): string {
 	try {
@@ -19,6 +24,7 @@ function appendRef(url: string): string {
 	}
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: entry detail render
 export function EntryDetailContent({
 	entry,
 	loading = false,
@@ -31,17 +37,17 @@ export function EntryDetailContent({
 	const full = entry as FullEntry;
 	const images = [
 		...(entry.ogImage ? [entry.ogImage] : []),
-		...((full.screenshots ?? [])),
+		...(full.screenshots ?? []),
 	];
 
 	return (
 		<div className="px-6 py-6">
 			<div className="mb-6">
 				<div className="min-w-0">
-					<h2 className="font-semibold text-xl text-foreground leading-tight">
+					<h2 className="font-semibold text-foreground text-xl leading-tight">
 						{entry.name}
 					</h2>
-					<p className="mt-1 text-sm text-foreground/60">{entry.tagline}</p>
+					<p className="mt-1 text-foreground/60 text-sm">{entry.tagline}</p>
 				</div>
 
 				{full.homepageUrl && (
@@ -56,9 +62,10 @@ export function EntryDetailContent({
 						</a>
 						{isDialog && (
 							<Link
-								className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}
-								params={{ slug: entry.slug }}
-								to={`/${entry.kind}s/$slug` as "/tools/$slug"}
+								className={cn(
+									buttonVariants({ variant: "secondary", size: "sm" })
+								)}
+								href={`/${entry.kind}s/${entry.slug}`}
 							>
 								<ExternalLink className="h-3.5 w-3.5" />
 								Full page
@@ -66,7 +73,9 @@ export function EntryDetailContent({
 						)}
 						{full.repoUrl && (
 							<a
-								className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}
+								className={cn(
+									buttonVariants({ variant: "secondary", size: "sm" })
+								)}
 								href={appendRef(full.repoUrl)}
 								rel="noopener noreferrer"
 								target="_blank"
@@ -77,7 +86,9 @@ export function EntryDetailContent({
 						)}
 						{full.docsUrl && (
 							<a
-								className={cn(buttonVariants({ variant: "secondary", size: "sm" }))}
+								className={cn(
+									buttonVariants({ variant: "secondary", size: "sm" })
+								)}
 								href={appendRef(full.docsUrl)}
 								rel="noopener noreferrer"
 								target="_blank"
@@ -93,10 +104,9 @@ export function EntryDetailContent({
 					<div className="mt-3 flex flex-wrap gap-1.5">
 						{entry.categories.map((cat) => (
 							<Link
-								className="inline-flex items-center rounded-full bg-foreground/10 px-2.5 py-0.5 text-foreground/70 text-xs hover:bg-foreground/20 hover:text-foreground transition-colors"
+								className="inline-flex items-center rounded-full bg-foreground/10 px-2.5 py-0.5 text-foreground/70 text-xs transition-colors hover:bg-foreground/20 hover:text-foreground"
+								href={`/${entry.kind}s/?category=${encodeURIComponent(cat)}`}
 								key={cat}
-								search={{ category: cat }}
-								to={`/${entry.kind}s/` as "/tools/"}
 							>
 								{cat}
 							</Link>
@@ -122,8 +132,8 @@ export function EntryDetailContent({
 
 			{!loading && full.installSnippet && (
 				<div className="mb-5">
-					<h3 className="mb-2 font-medium text-sm text-foreground">Install</h3>
-					<pre className="overflow-x-auto rounded-md bg-foreground/5 px-4 py-3 font-mono text-sm text-foreground/80">
+					<h3 className="mb-2 font-medium text-foreground text-sm">Install</h3>
+					<pre className="overflow-x-auto rounded-md bg-foreground/5 px-4 py-3 font-mono text-foreground/80 text-sm">
 						<code>{full.installSnippet}</code>
 					</pre>
 				</div>
@@ -131,43 +141,43 @@ export function EntryDetailContent({
 
 			{!loading && full.description && (
 				<div className="mb-5">
-					<h3 className="mb-2 font-medium text-sm text-foreground">About</h3>
-					<p className="whitespace-pre-wrap text-sm text-foreground/70 leading-relaxed">
+					<h3 className="mb-2 font-medium text-foreground text-sm">About</h3>
+					<p className="whitespace-pre-wrap text-foreground/70 text-sm leading-relaxed">
 						{full.description}
 					</p>
 				</div>
 			)}
 
-
 			{!loading && full.body && (
 				<div className="mb-5 space-y-4">
 					{full.body.overview && (
 						<div>
-							<h3 className="mb-2 font-medium text-sm text-foreground">Overview</h3>
-							<p className="text-sm text-foreground/70 leading-relaxed">
+							<h3 className="mb-2 font-medium text-foreground text-sm">
+								Overview
+							</h3>
+							<p className="text-foreground/70 text-sm leading-relaxed">
 								{full.body.overview}
 							</p>
 						</div>
 					)}
 					{full.body.useCases && (
 						<div>
-							<h3 className="mb-2 font-medium text-sm text-foreground">Use Cases</h3>
-							<p className="text-sm text-foreground/70 leading-relaxed">
+							<h3 className="mb-2 font-medium text-foreground text-sm">
+								Use Cases
+							</h3>
+							<p className="text-foreground/70 text-sm leading-relaxed">
 								{full.body.useCases}
 							</p>
 						</div>
 					)}
 					{full.body.keyFeatures && full.body.keyFeatures.length > 0 && (
 						<div>
-							<h3 className="mb-2 font-medium text-sm text-foreground">
+							<h3 className="mb-2 font-medium text-foreground text-sm">
 								Key Features
 							</h3>
 							<ul className="space-y-1.5">
 								{full.body.keyFeatures.map((f) => (
-									<li
-										className="flex gap-2 text-sm text-foreground/70"
-										key={f}
-									>
+									<li className="flex gap-2 text-foreground/70 text-sm" key={f}>
 										<span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/40" />
 										{f}
 									</li>
@@ -177,20 +187,20 @@ export function EntryDetailContent({
 					)}
 					{full.body.limitations && (
 						<div>
-							<h3 className="mb-2 font-medium text-sm text-foreground">
+							<h3 className="mb-2 font-medium text-foreground text-sm">
 								Limitations
 							</h3>
-							<p className="text-sm text-foreground/70 leading-relaxed">
+							<p className="text-foreground/70 text-sm leading-relaxed">
 								{full.body.limitations}
 							</p>
 						</div>
 					)}
 					{full.body.gettingStarted && (
 						<div>
-							<h3 className="mb-2 font-medium text-sm text-foreground">
+							<h3 className="mb-2 font-medium text-foreground text-sm">
 								Getting Started
 							</h3>
-							<p className="text-sm text-foreground/70 leading-relaxed">
+							<p className="text-foreground/70 text-sm leading-relaxed">
 								{full.body.gettingStarted}
 							</p>
 						</div>
@@ -201,10 +211,12 @@ export function EntryDetailContent({
 			{!loading && (full.discountCode || full.pricingNotes) && (
 				<div className="mt-5 rounded-md bg-foreground/5 p-4">
 					{full.pricingNotes && (
-						<p className="mb-2 text-sm text-foreground/70">{full.pricingNotes}</p>
+						<p className="mb-2 text-foreground/70 text-sm">
+							{full.pricingNotes}
+						</p>
 					)}
 					{full.discountCode && (
-						<p className="font-mono text-sm text-foreground">
+						<p className="font-mono text-foreground text-sm">
 							Code: <strong>{full.discountCode}</strong>
 							{full.discountValue && (
 								<span className="ml-2 text-foreground/50">
@@ -215,7 +227,6 @@ export function EntryDetailContent({
 					)}
 				</div>
 			)}
-
 		</div>
 	);
 }

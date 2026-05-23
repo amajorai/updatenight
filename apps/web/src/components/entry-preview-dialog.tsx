@@ -1,22 +1,21 @@
-import { createContext, useCallback, useContext, useState } from "react";
-import type { ReactNode } from "react";
-import { EntryDetailContent } from "@/components/entry-detail-content";
-import { fetchEntryPreview } from "@/lib/fetch-entry-preview";
-import type { FullEntry } from "@/lib/fetch-entry-preview";
-import {
-	Dialog,
-	DialogContent,
-} from "@updatenight/ui/components/dialog";
+"use client";
 
-export type PreviewEntry = {
+import { Dialog, DialogContent } from "@updatenight/ui/components/dialog";
+import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
+import { EntryDetailContent } from "@/src/components/entry-detail-content";
+import type { FullEntry } from "@/src/lib/fetch-entry-preview";
+import { fetchEntryPreview } from "@/src/lib/fetch-entry-preview";
+
+export interface PreviewEntry {
 	_id: string;
-	kind: string;
-	slug: string;
-	name: string;
-	tagline: string;
-	ogImage?: string;
 	categories: string[];
-};
+	kind: string;
+	name: string;
+	ogImage?: string | null;
+	slug: string;
+	tagline: string;
+}
 
 type PreviewFn = (entry: PreviewEntry) => void;
 
@@ -37,8 +36,10 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
 		setFull(null);
 		setLoading(true);
 		setOpen(true);
-		fetchEntryPreview({ data: { entryId: entry._id } }).then((data) => {
-			if (data) setFull(data);
+		fetchEntryPreview(entry._id).then((data) => {
+			if (data) {
+				setFull(data);
+			}
 			setLoading(false);
 		});
 	}, []);
@@ -47,10 +48,10 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
 		<PreviewContext.Provider value={openPreview}>
 			{children}
 			<Dialog onOpenChange={(o) => setOpen(o)} open={open}>
-				<DialogContent className="max-h-[88vh] sm:max-w-3xl overflow-y-auto p-0">
+				<DialogContent className="max-h-[88vh] overflow-y-auto p-0 sm:max-w-3xl">
 					{base && (
 						<EntryDetailContent
-							entry={full ?? base}
+							entry={full ?? { ...base, ogImage: base.ogImage ?? null }}
 							isDialog
 							loading={loading}
 						/>

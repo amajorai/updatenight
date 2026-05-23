@@ -2,85 +2,100 @@
 
 import { useDirection } from "@radix-ui/react-direction";
 import type { Table } from "@tanstack/react-table";
-import { Check, Settings2 } from "lucide-react";
-import * as React from "react";
 import { Button } from "@updatenight/ui/components/button";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
+	Command,
+	CommandEmpty,
+	CommandGroup,
+	CommandInput,
+	CommandItem,
+	CommandList,
 } from "@updatenight/ui/components/command";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 } from "@updatenight/ui/components/popover";
 import { cn } from "@updatenight/ui/lib/utils";
+import { Check, Settings2 } from "lucide-react";
+// biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
+import * as React from "react";
 
 interface DataGridViewMenuProps<TData>
-  extends React.ComponentProps<typeof PopoverContent> {
-  table: Table<TData>;
-  disabled?: boolean;
+	extends React.ComponentProps<typeof PopoverContent> {
+	disabled?: boolean;
+	table: Table<TData>;
 }
 
 export function DataGridViewMenu<TData>({
-  table,
-  disabled,
-  className,
-  ...props
+	table,
+	disabled,
+	className,
+	...props
 }: DataGridViewMenuProps<TData>) {
-  const dir = useDirection();
+	const dir = useDirection();
 
-  const columns = React.useMemo(
-    () =>
-      table
-        .getAllColumns()
-        .filter(
-          (column) =>
-            typeof column.accessorFn !== "undefined" && column.getCanHide(),
-        ),
-    [table],
-  );
+	const columns = React.useMemo(
+		() =>
+			table
+				.getAllColumns()
+				.filter(
+					(column) =>
+						typeof column.accessorFn !== "undefined" && column.getCanHide()
+				),
+		[table]
+	);
 
-  return (
-    <Popover>
-      <PopoverTrigger render={<Button aria-label="Toggle columns" role="combobox" dir={dir} variant="outline" size="sm" className="ms-auto hidden h-8 font-normal lg:flex" disabled={disabled} />}><Settings2 className="text-muted-foreground" />View
-                  </PopoverTrigger>
-      <PopoverContent
-        dir={dir}
-        className={cn("w-44 p-0", className)}
-        {...props}
-      >
-        <Command>
-          <CommandInput placeholder="Search columns..." />
-          <CommandList>
-            <CommandEmpty>No columns found.</CommandEmpty>
-            <CommandGroup>
-              {columns.map((column) => (
-                <CommandItem
-                  key={column.id}
-                  onSelect={() =>
-                    column.toggleVisibility(!column.getIsVisible())
-                  }
-                >
-                  <span className="truncate">
-                    {column.columnDef.meta?.label ?? column.id}
-                  </span>
-                  <Check
-                    className={cn(
-                      "ms-auto size-4 shrink-0",
-                      column.getIsVisible() ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
+	return (
+		<Popover>
+			<PopoverTrigger
+				render={
+					<Button
+						aria-label="Toggle columns"
+						className="ms-auto hidden h-8 font-normal lg:flex"
+						dir={dir}
+						disabled={disabled}
+						role="combobox"
+						size="sm"
+						variant="outline"
+					/>
+				}
+			>
+				<Settings2 className="text-muted-foreground" />
+				View
+			</PopoverTrigger>
+			<PopoverContent
+				className={cn("w-44 p-0", className)}
+				dir={dir}
+				{...props}
+			>
+				<Command>
+					<CommandInput placeholder="Search columns..." />
+					<CommandList>
+						<CommandEmpty>No columns found.</CommandEmpty>
+						<CommandGroup>
+							{columns.map((column) => (
+								<CommandItem
+									key={column.id}
+									onSelect={() =>
+										column.toggleVisibility(!column.getIsVisible())
+									}
+								>
+									<span className="truncate">
+										{column.columnDef.meta?.label ?? column.id}
+									</span>
+									<Check
+										className={cn(
+											"ms-auto size-4 shrink-0",
+											column.getIsVisible() ? "opacity-100" : "opacity-0"
+										)}
+									/>
+								</CommandItem>
+							))}
+						</CommandGroup>
+					</CommandList>
+				</Command>
+			</PopoverContent>
+		</Popover>
+	);
 }

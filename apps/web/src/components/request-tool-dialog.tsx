@@ -1,7 +1,5 @@
-import {
-	fetchOgPreview,
-	submitToolRequest,
-} from "@/lib/request-tool-actions";
+"use client";
+
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Dialog,
@@ -16,10 +14,15 @@ import { Input } from "@updatenight/ui/components/input";
 import { useEffect, useRef, useState } from "react";
 import { sileo } from "sileo";
 
+import {
+	fetchOgPreview,
+	submitToolRequest,
+} from "@/src/lib/request-tool-actions";
+
 interface OgPreview {
-	ogTitle: string | null;
 	ogDescription: string | null;
 	ogImage: string | null;
+	ogTitle: string | null;
 }
 
 function isValidUrl(value: string): boolean {
@@ -50,7 +53,9 @@ export function RequestToolDialog() {
 	}, [open]);
 
 	useEffect(() => {
-		if (debounceRef.current) clearTimeout(debounceRef.current);
+		if (debounceRef.current) {
+			clearTimeout(debounceRef.current);
+		}
 
 		if (!isValidUrl(url)) {
 			setPreview(null);
@@ -60,7 +65,7 @@ export function RequestToolDialog() {
 		setPreviewing(true);
 		debounceRef.current = setTimeout(async () => {
 			try {
-				const result = await fetchOgPreview({ data: { url } });
+				const result = await fetchOgPreview(url);
 				setPreview(result);
 			} catch {
 				setPreview({ ogTitle: null, ogDescription: null, ogImage: null });
@@ -70,7 +75,9 @@ export function RequestToolDialog() {
 		}, 600);
 
 		return () => {
-			if (debounceRef.current) clearTimeout(debounceRef.current);
+			if (debounceRef.current) {
+				clearTimeout(debounceRef.current);
+			}
 		};
 	}, [url]);
 
@@ -82,15 +89,16 @@ export function RequestToolDialog() {
 		setSubmitting(true);
 		try {
 			await submitToolRequest({
-				data: {
-					url,
-					ogTitle: preview?.ogTitle,
-					ogDescription: preview?.ogDescription,
-					ogImage: preview?.ogImage,
-					note: note.trim() || undefined,
-				},
+				url,
+				ogTitle: preview?.ogTitle,
+				ogDescription: preview?.ogDescription,
+				ogImage: preview?.ogImage,
+				note: note.trim() || undefined,
 			});
-			sileo.success({ title: "Request submitted!", description: "We'll review it soon." });
+			sileo.success({
+				title: "Request submitted!",
+				description: "We'll review it soon.",
+			});
 			setOpen(false);
 		} catch {
 			sileo.error({ title: "Failed to submit. Please try again." });
@@ -107,7 +115,7 @@ export function RequestToolDialog() {
 			<DialogTrigger
 				render={
 					<Button
-						className="rounded-full px-3 py-1 text-foreground/30 hover:text-foreground/70 hover:bg-foreground/5 h-auto font-medium text-sm"
+						className="h-auto rounded-full px-3 py-1 font-medium text-foreground/30 text-sm hover:bg-foreground/5 hover:text-foreground/70"
 						variant="ghost"
 					/>
 				}
@@ -125,7 +133,7 @@ export function RequestToolDialog() {
 				<div className="flex flex-col gap-3">
 					<div className="flex flex-col gap-1.5">
 						<label
-							className="text-sm font-medium text-foreground/70"
+							className="font-medium text-foreground/70 text-sm"
 							htmlFor="request-url"
 						>
 							URL
@@ -141,12 +149,13 @@ export function RequestToolDialog() {
 					</div>
 
 					{previewing && (
-						<div className="h-20 rounded-2xl bg-foreground/[0.03] animate-pulse" />
+						<div className="h-20 animate-pulse rounded-2xl bg-foreground/[0.03]" />
 					)}
 
 					{!previewing && hasPreview && (
 						<div className="flex gap-3 rounded-2xl bg-foreground/[0.03] p-3 ring-1 ring-foreground/5">
 							{preview.ogImage && (
+								// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: dynamic external og:image URL; dimensions set via className
 								<img
 									alt={preview.ogTitle ?? "Preview"}
 									className="h-16 w-28 flex-shrink-0 rounded-xl object-cover"
@@ -155,12 +164,12 @@ export function RequestToolDialog() {
 							)}
 							<div className="flex min-w-0 flex-col gap-1">
 								{preview.ogTitle && (
-									<p className="truncate text-sm font-medium leading-tight">
+									<p className="truncate font-medium text-sm leading-tight">
 										{preview.ogTitle}
 									</p>
 								)}
 								{preview.ogDescription && (
-									<p className="line-clamp-2 text-xs text-foreground/50 leading-snug">
+									<p className="line-clamp-2 text-foreground/50 text-xs leading-snug">
 										{preview.ogDescription}
 									</p>
 								)}
@@ -170,11 +179,11 @@ export function RequestToolDialog() {
 
 					<div className="flex flex-col gap-1.5">
 						<label
-							className="text-sm font-medium text-foreground/70"
+							className="font-medium text-foreground/70 text-sm"
 							htmlFor="request-note"
 						>
 							Note{" "}
-							<span className="text-foreground/30 font-normal">(optional)</span>
+							<span className="font-normal text-foreground/30">(optional)</span>
 						</label>
 						<Input
 							id="request-note"

@@ -1,37 +1,48 @@
-import { Link } from "@tanstack/react-router";
-import { BookMarked, LayoutGrid, MessageCircle, Newspaper } from "lucide-react";
+"use client";
+
+import {
+	BookMarked,
+	LayoutGrid,
+	MessageCircle,
+	Newspaper,
+	User,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ElementType } from "react";
 
+import { authClient } from "@/src/lib/auth-client";
 import UserMenu from "./user-menu";
 
 const leftItems = [
-	{ to: "/tools", label: "Directory", icon: LayoutGrid },
-	{ to: "/news", label: "News", icon: Newspaper },
+	{ href: "/tools", label: "Directory", icon: LayoutGrid },
+	{ href: "/news", label: "News", icon: Newspaper },
 ] as const;
 
 const rightItems = [
-	{ to: "/library", label: "Library", icon: BookMarked },
-	{ to: "/ai", label: "AI Chat", icon: MessageCircle },
+	{ href: "/library", label: "Library", icon: BookMarked },
+	{ href: "/ai", label: "AI Chat", icon: MessageCircle },
 ] as const;
 
 function NavLink({
-	to,
+	href,
 	label,
 	icon: Icon,
 	exact,
 }: {
-	to: string;
+	href: string;
 	label: string;
 	icon: ElementType;
 	exact?: boolean;
 }) {
+	const pathname = usePathname();
+	const isActive = exact ? pathname === href : pathname.startsWith(href);
+
 	return (
 		<Link
-			activeOptions={exact ? { exact: true } : undefined}
-			activeProps={{ className: "text-foreground" }}
 			aria-label={label}
-			className="flex flex-1 items-center justify-center py-4 text-foreground/40 transition-colors"
-			to={to}
+			className={`flex flex-1 items-center justify-center py-4 transition-colors ${isActive ? "text-foreground" : "text-foreground/40"}`}
+			href={href}
 		>
 			<Icon className="h-5 w-5" />
 		</Link>
@@ -39,17 +50,29 @@ function NavLink({
 }
 
 export default function BottomNav() {
+	const { data: session } = authClient.useSession();
+
 	return (
 		<nav
-			className="flex sm:hidden shrink-0 w-full"
+			className="flex w-full shrink-0 sm:hidden"
 			style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
 		>
-			{leftItems.map(({ to, label, icon }) => (
-				<NavLink icon={icon} key={to} label={label} to={to} />
+			{leftItems.map(({ href, label, icon }) => (
+				<NavLink href={href} icon={icon} key={href} label={label} />
 			))}
-			<UserMenu variant="nav" />
-			{rightItems.map(({ to, label, icon }) => (
-				<NavLink icon={icon} key={to} label={label} to={to} />
+			{session ? (
+				<UserMenu variant="nav" />
+			) : (
+				<Link
+					aria-label="Sign in"
+					className="flex flex-1 items-center justify-center py-4 text-foreground/40 transition-colors hover:text-foreground"
+					href="/login"
+				>
+					<User className="h-5 w-5" />
+				</Link>
+			)}
+			{rightItems.map(({ href, label, icon }) => (
+				<NavLink href={href} icon={icon} key={href} label={label} />
 			))}
 		</nav>
 	);

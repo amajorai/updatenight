@@ -1,12 +1,14 @@
+"use client";
+
+import { Button } from "@updatenight/ui/components/button";
 import {
 	Carousel,
+	type CarouselApi,
 	CarouselContent,
 	CarouselItem,
 	CarouselNext,
 	CarouselPrevious,
-	type CarouselApi,
 } from "@updatenight/ui/components/carousel";
-import { Button } from "@updatenight/ui/components/button";
 import { useEffect, useState } from "react";
 
 interface ImageCarouselProps {
@@ -19,13 +21,17 @@ export function ImageCarousel({ images, name }: ImageCarouselProps) {
 	const [current, setCurrent] = useState(0);
 
 	useEffect(() => {
-		if (!api) return;
+		if (!api) {
+			return;
+		}
 		setCurrent(api.selectedScrollSnap());
 		api.on("select", () => setCurrent(api.selectedScrollSnap()));
 	}, [api]);
 
 	useEffect(() => {
-		if (!api || images.length <= 1) return;
+		if (!api || images.length <= 1) {
+			return;
+		}
 		const t = setInterval(() => {
 			const next = (api.selectedScrollSnap() + 1) % images.length;
 			api.scrollTo(next);
@@ -33,11 +39,15 @@ export function ImageCarousel({ images, name }: ImageCarouselProps) {
 		return () => clearInterval(t);
 	}, [api, images.length]);
 
-	if (images.length === 0) return null;
+	if (images.length === 0) {
+		return null;
+	}
 
 	if (images.length === 1) {
 		return (
 			<div className="overflow-hidden rounded-lg">
+				{/* biome-ignore lint/performance/noImgElement: dynamic URL, dimensions unknown */}
+				{/* biome-ignore lint/correctness/useImageSize: dynamic URL, dimensions not known at build time */}
 				<img alt={name} className="w-full object-cover" src={images[0]} />
 			</div>
 		);
@@ -50,6 +60,8 @@ export function ImageCarousel({ images, name }: ImageCarouselProps) {
 					{images.map((src, i) => (
 						<CarouselItem key={src}>
 							<div className="overflow-hidden rounded-lg">
+								{/* biome-ignore lint/performance/noImgElement: dynamic URL, dimensions unknown */}
+								{/* biome-ignore lint/correctness/useImageSize: dynamic URL, dimensions not known at build time */}
 								<img
 									alt={`${name} screenshot ${i + 1}`}
 									className="w-full object-cover"
@@ -59,17 +71,17 @@ export function ImageCarousel({ images, name }: ImageCarouselProps) {
 						</CarouselItem>
 					))}
 				</CarouselContent>
-				<CarouselPrevious className="-left-4 top-1/2 opacity-0 transition-opacity group-hover/carousel:opacity-100 disabled:!opacity-0" />
-				<CarouselNext className="-right-4 top-1/2 opacity-0 transition-opacity group-hover/carousel:opacity-100 disabled:!opacity-0" />
+				<CarouselPrevious className="disabled:!opacity-0 top-1/2 -left-4 opacity-0 transition-opacity group-hover/carousel:opacity-100" />
+				<CarouselNext className="disabled:!opacity-0 top-1/2 -right-4 opacity-0 transition-opacity group-hover/carousel:opacity-100" />
 			</Carousel>
 			<div className="mt-3 flex justify-center gap-1.5">
-				{images.map((_, i) => (
+				{images.map((src, i) => (
 					<Button
 						aria-label={`Go to image ${i + 1}`}
-						variant="ghost"
-						className={`h-1.5 rounded-full transition-all p-0 min-w-0 ${i === current ? "w-4 bg-foreground/60 hover:bg-foreground/60" : "w-1.5 bg-foreground/20 hover:bg-foreground/40"}`}
-						key={`dot-${i}`}
+						className={`h-1.5 min-w-0 rounded-full p-0 transition-all ${i === current ? "w-4 bg-foreground/60 hover:bg-foreground/60" : "w-1.5 bg-foreground/20 hover:bg-foreground/40"}`}
+						key={src}
 						onClick={() => api?.scrollTo(i)}
+						variant="ghost"
 					/>
 				))}
 			</div>
