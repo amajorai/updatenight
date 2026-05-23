@@ -4,6 +4,9 @@ import type { Metadata } from "next";
 import { Toaster as SileoToaster } from "sileo";
 
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
+
 import BottomNav from "@/src/components/bottom-nav";
 import Footer from "@/src/components/footer";
 import Header from "@/src/components/header";
