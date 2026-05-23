@@ -15,11 +15,18 @@ jobs:
     steps:
       - name: Deploy to Dokploy
         run: |
-          npx @dokploy/cli application deploy \
-            --applicationId LJSx9pfrSquskEFsKjBKd
+          curl -sf -X POST \
+            -H "x-api-key: $DOKPLOY_AUTH_TOKEN" \
+            -H "CF-Access-Client-Id: $CF_CLIENT_ID" \
+            -H "CF-Access-Client-Secret: $CF_CLIENT_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{"0":{"json":{"applicationId":"LJSx9pfrSquskEFsKjBKd","titleLog":"GitHub Actions","descriptionLog":"Push to master"}}}' \
+            "$DOKPLOY_URL/api/trpc/application.deploy?batch=1"
         env:
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_AUTH_TOKEN: ${{ secrets.DOKPLOY_AUTH_TOKEN }}
+          CF_CLIENT_ID: ${{ secrets.CF_CLIENT_ID }}
+          CF_CLIENT_SECRET: ${{ secrets.CF_CLIENT_SECRET }}
 
   deploy-web:
     name: Deploy apps/web
@@ -28,8 +35,15 @@ jobs:
     steps:
       - name: Deploy to Dokploy
         run: |
-          npx @dokploy/cli application deploy \
-            --applicationId h_9e26mkhd_CLGLG_DJ9y
+          curl -sf -X POST \
+            -H "x-api-key: $DOKPLOY_AUTH_TOKEN" \
+            -H "CF-Access-Client-Id: $CF_CLIENT_ID" \
+            -H "CF-Access-Client-Secret: $CF_CLIENT_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{"0":{"json":{"applicationId":"h_9e26mkhd_CLGLG_DJ9y","titleLog":"GitHub Actions","descriptionLog":"Push to master"}}}' \
+            "$DOKPLOY_URL/api/trpc/application.deploy?batch=1"
         env:
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_AUTH_TOKEN: ${{ secrets.DOKPLOY_AUTH_TOKEN }}
+          CF_CLIENT_ID: ${{ secrets.CF_CLIENT_ID }}
+          CF_CLIENT_SECRET: ${{ secrets.CF_CLIENT_SECRET }}
