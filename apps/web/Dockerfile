@@ -10,7 +10,6 @@ RUN cd apps/web && bun run build
 FROM oven/bun:1.2-slim AS runner
 WORKDIR /app
 COPY --from=builder /app/package.json ./
-COPY --from=builder /app/bun.lock ./
 COPY --from=builder /app/apps/web/package.json ./apps/web/
 COPY --from=builder /app/packages/ai/package.json ./packages/ai/
 COPY --from=builder /app/packages/analytics/package.json ./packages/analytics/
