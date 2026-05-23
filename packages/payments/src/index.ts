@@ -226,8 +226,9 @@ async function maybeSendFoundingThankYou(userId: string): Promise<void> {
 			.collection("user")
 			.findOne({ id: userId });
 		if (userDoc?.email) {
-			const { sendFoundingThankYou } = await import("@updatenight/email");
-			await sendFoundingThankYou({
+			// biome-ignore lint/suspicious/noExplicitAny: dynamic import of email package
+			const emailPkg = await import("@updatenight/email" as any);
+			await emailPkg.sendFoundingThankYou({
 				email: userDoc.email as string,
 				name: userDoc.name as string | undefined,
 			});

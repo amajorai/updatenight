@@ -1,6 +1,6 @@
 import type { Entry } from "@updatenight/types";
 import { generateText } from "ai";
-import { getLanguageModel } from "./model.ts";
+import { getLanguageModel } from "./model";
 
 interface Message {
 	content: string;
