@@ -1,5 +1,7 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
 	Alert,
 	AlertAction,
@@ -14,6 +16,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@updatenight/ui/components/dialog";
+import {
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+	DropdownMenuSub,
+	DropdownMenuSubContent,
+	DropdownMenuSubTrigger,
+} from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import {
@@ -26,7 +35,14 @@ import {
 	UserXIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { sileo } from "sileo";
+import { DataGrid } from "@/src/components/data-grid/data-grid";
+import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
+import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
+import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
+import { useDataGrid } from "@/src/hooks/use-data-grid";
 import { authClient } from "@/src/lib/auth-client";
 import { getDiceBearUrl } from "@/src/lib/avatar";
 import {
@@ -68,19 +84,100 @@ interface SessionRow {
 }
 
 // ---------------------------------------------------------------------------
+// Columns
+// ---------------------------------------------------------------------------
+
+const USER_COLUMNS: ColumnDef<UserRow>[] = [
+	getDataGridSelectColumn<UserRow>(),
+	{
+		accessorKey: "email",
+		header: "Email",
+		size: 240,
+		cell: ({ row, getValue }) => (
+			<div className="flex items-center gap-2 px-2">
+				{/* biome-ignore lint/performance/noImgElement: admin page with dynamic external URLs */}
+				<img
+					alt={row.original.name || (getValue() as string)}
+					className="h-5 w-5 shrink-0 rounded-full object-cover"
+					height={20}
+					src={
+						row.original.image ??
+						getDiceBearUrl(row.original.name || (getValue() as string))
+					}
+					width={20}
+				/>
+				<span className="truncate text-sm">{getValue() as string}</span>
+			</div>
+		),
+	},
+	{
+		accessorKey: "name",
+		header: "Name",
+		size: 160,
+		meta: { cell: { variant: "short-text" } },
+	},
+	{
+		accessorKey: "role",
+		header: "Role",
+		size: 110,
+		meta: {
+			cell: {
+				variant: "select",
+				options: [
+					{ value: "user", label: "User" },
+					{ value: "editor", label: "Editor" },
+					{ value: "admin", label: "Admin" },
+				],
+			},
+		},
+	},
+	{
+		accessorKey: "banned",
+		header: "Banned",
+		size: 85,
+		cell: ({ getValue }) => {
+			const v = getValue() as boolean;
+			return (
+				<span
+					className={`px-2 font-medium text-xs ${v ? "text-destructive" : "text-muted-foreground"}`}
+				>
+					{v ? "yes" : "no"}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "createdAt",
+		header: "Joined",
+		size: 110,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs">
+				{new Date(getValue() as string).toLocaleDateString()}
+			</span>
+		),
+	},
+];
+
+// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
 export default function AdminUsersPage() {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const { data: sessionData } = authClient.useSession();
 	// biome-ignore lint/suspicious/noExplicitAny: better-auth session extended type
 	const impersonatedBy = (sessionData?.session as any)?.impersonatedBy;
 
-	const [users, setUsers] = useState<UserRow[]>([]);
-	const [loading, setLoading] = useState(false);
 	const [search, setSearch] = useState("");
 	const [committedSearch, setCommittedSearch] = useState("");
+
+	const USERS_QUERY_KEY = ["admin", "users", committedSearch] as const;
+
+	const { data = [], isFetching: loading } = useQuery({
+		queryKey: USERS_QUERY_KEY,
+		queryFn: () => fetchUsersAction(committedSearch || undefined),
+	});
 
 	const [banTarget, setBanTarget] = useState<UserRow | null>(null);
 	const [banReason, setBanReason] = useState("");
@@ -97,28 +194,72 @@ export default function AdminUsersPage() {
 		role: "user",
 	});
 
-	const [openRoleMenu, setOpenRoleMenu] = useState<string | null>(null);
+	function invalidate() {
+		queryClient.invalidateQueries({
+			queryKey: ["admin", "users", committedSearch],
+		});
+	}
 
-	const loadUsers = useCallback(async (s: string) => {
-		setLoading(true);
-		try {
-			const data = await fetchUsersAction(s || undefined);
-			setUsers(data);
-		} finally {
-			setLoading(false);
-		}
-	}, []);
+	function patchCache(updater: (prev: UserRow[]) => UserRow[]) {
+		queryClient.setQueryData<UserRow[]>(USERS_QUERY_KEY, (prev) =>
+			updater(prev ?? [])
+		);
+	}
 
-	useEffect(() => {
-		loadUsers(committedSearch);
-	}, [committedSearch, loadUsers]);
+	const grid = useDataGrid<UserRow>({
+		data,
+		columns: USER_COLUMNS,
+		rowHeight: "short",
+		enableSearch: true,
+		getRowId: (row) => row.id,
+		onDataChange: async (newData) => {
+			const orig = queryClient.getQueryData<UserRow[]>(USERS_QUERY_KEY) ?? [];
+			const tasks: Promise<unknown>[] = [];
+			for (const row of newData) {
+				const origRow = orig.find((r) => r.id === row.id);
+				if (!origRow) {
+					continue;
+				}
+				if (row.role !== origRow.role) {
+					tasks.push(setRoleAction(row.id, row.role));
+				}
+			}
+			queryClient.setQueryData(USERS_QUERY_KEY, newData);
+			if (tasks.length > 0) {
+				await Promise.all(tasks);
+				sileo.success({ title: "Saved" });
+				invalidate();
+			}
+		},
+		onRowsDelete: async (rows) => {
+			const ids = rows.map((r) => r.id);
+			patchCache((prev) => prev.filter((r) => !ids.includes(r.id)));
+			let failed = false;
+			for (const row of rows) {
+				try {
+					await removeUserAction(row.id);
+				} catch {
+					failed = true;
+					break;
+				}
+			}
+			if (failed) {
+				invalidate();
+				sileo.error({ title: "Failed to delete one or more users" });
+				return;
+			}
+			sileo.success({
+				title: `Deleted ${rows.length} user${rows.length === 1 ? "" : "s"}`,
+			});
+		},
+	});
 
 	async function handleBan() {
 		if (!banTarget) {
 			return;
 		}
 		const target = banTarget;
-		setUsers((prev) =>
+		patchCache((prev) =>
 			prev.map((u) =>
 				u.id === target.id
 					? { ...u, banned: true, banReason: banReason || null }
@@ -134,21 +275,40 @@ export default function AdminUsersPage() {
 				banReason || undefined,
 				banDays ? Number(banDays) : undefined
 			);
-		} catch {
-			loadUsers(committedSearch);
+			sileo.success({ title: "User banned" });
+		} catch (e) {
+			invalidate();
+			sileo.error({
+				title: e instanceof Error ? e.message : "Failed to ban user",
+			});
 		}
 	}
 
 	async function handleUnban(userId: string) {
-		setUsers((prev) =>
+		patchCache((prev) =>
 			prev.map((u) =>
 				u.id === userId ? { ...u, banned: false, banReason: null } : u
 			)
 		);
 		try {
 			await unbanUserAction(userId);
-		} catch {
-			loadUsers(committedSearch);
+			sileo.success({ title: "User unbanned" });
+		} catch (e) {
+			invalidate();
+			sileo.error({
+				title: e instanceof Error ? e.message : "Failed to unban user",
+			});
+		}
+	}
+
+	async function handleRevokeAll(userId: string) {
+		try {
+			await revokeAllSessionsAction(userId);
+			sileo.success({ title: "All sessions revoked" });
+		} catch (e) {
+			sileo.error({
+				title: e instanceof Error ? e.message : "Failed to revoke sessions",
+			});
 		}
 	}
 
@@ -157,22 +317,16 @@ export default function AdminUsersPage() {
 			return;
 		}
 		const target = deleteTarget;
-		setUsers((prev) => prev.filter((u) => u.id !== target.id));
+		patchCache((prev) => prev.filter((u) => u.id !== target.id));
 		setDeleteTarget(null);
 		try {
 			await removeUserAction(target.id);
-		} catch {
-			loadUsers(committedSearch);
-		}
-	}
-
-	async function handleSetRole(userId: string, role: string) {
-		setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role } : u)));
-		setOpenRoleMenu(null);
-		try {
-			await setRoleAction(userId, role);
-		} catch {
-			loadUsers(committedSearch);
+			sileo.success({ title: "User deleted" });
+		} catch (e) {
+			invalidate();
+			sileo.error({
+				title: e instanceof Error ? e.message : "Failed to delete user",
+			});
 		}
 	}
 
@@ -186,9 +340,12 @@ export default function AdminUsersPage() {
 			);
 			setCreateOpen(false);
 			setCreateForm({ email: "", password: "", name: "", role: "user" });
-			loadUsers(committedSearch);
-		} catch {
-			// error silently — could add toast here
+			queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+			sileo.success({ title: "User created" });
+		} catch (e) {
+			sileo.error({
+				title: e instanceof Error ? e.message : "Failed to create user",
+			});
 		}
 	}
 
@@ -199,21 +356,24 @@ export default function AdminUsersPage() {
 		try {
 			const result = await listSessionsAction(user.id);
 			setSessions(result);
+		} catch (e) {
+			sileo.error({
+				title: e instanceof Error ? e.message : "Failed to load sessions",
+			});
 		} finally {
 			setSessionsLoading(false);
 		}
 	}
 
 	async function handleRevokeSession(token: string) {
-		await revokeSessionAction(token);
-		setSessions((prev) => prev.filter((s) => s.token !== token));
-	}
-
-	async function handleRevokeAllSessions(userId: string) {
 		try {
-			await revokeAllSessionsAction(userId);
-		} catch {
-			// failed silently — could add toast here
+			await revokeSessionAction(token);
+			setSessions((prev) => prev.filter((s) => s.token !== token));
+			sileo.success({ title: "Session revoked" });
+		} catch (e) {
+			sileo.error({
+				title: e instanceof Error ? e.message : "Failed to revoke session",
+			});
 		}
 	}
 
@@ -221,8 +381,10 @@ export default function AdminUsersPage() {
 		try {
 			await authClient.admin.impersonateUser({ userId });
 			router.refresh();
-		} catch {
-			// failed silently — user remains on page
+		} catch (e) {
+			sileo.error({
+				title: e instanceof Error ? e.message : "Failed to impersonate",
+			});
 		}
 	}
 
@@ -230,10 +392,104 @@ export default function AdminUsersPage() {
 		try {
 			await authClient.admin.stopImpersonating();
 			router.refresh();
-		} catch {
-			// failed silently
+		} catch (e) {
+			sileo.error({
+				title: e instanceof Error ? e.message : "Failed to stop impersonating",
+			});
 		}
 	}
+
+	const contextMenuExtraItems = useCallback(
+		(rowIndex: number | null) => {
+			if (rowIndex === null) {
+				return null;
+			}
+			const row = grid.table.getRowModel().rows[rowIndex]?.original;
+			if (!row) {
+				return null;
+			}
+			return (
+				<>
+					<DropdownMenuSub>
+						<DropdownMenuSubTrigger>
+							<ShieldIcon className="mr-2 size-3.5" />
+							Set role
+						</DropdownMenuSubTrigger>
+						<DropdownMenuSubContent>
+							{(["user", "editor", "admin"] as const).map((r) => (
+								<DropdownMenuItem
+									disabled={row.role === r}
+									key={r}
+									onSelect={async () => {
+										patchCache((prev) =>
+											prev.map((u) => (u.id === row.id ? { ...u, role: r } : u))
+										);
+										try {
+											await setRoleAction(row.id, r);
+											sileo.success({ title: `Role set to ${r}` });
+										} catch (e) {
+											invalidate();
+											sileo.error({
+												title:
+													e instanceof Error ? e.message : "Failed to set role",
+											});
+										}
+									}}
+								>
+									{r}
+									{row.role === r && " ✓"}
+								</DropdownMenuItem>
+							))}
+						</DropdownMenuSubContent>
+					</DropdownMenuSub>
+					{row.banned ? (
+						<DropdownMenuItem onSelect={() => handleUnban(row.id)}>
+							<UserXIcon className="mr-2 size-3.5" />
+							Unban
+						</DropdownMenuItem>
+					) : (
+						<DropdownMenuItem onSelect={() => setBanTarget(row)}>
+							<UserXIcon className="mr-2 size-3.5" />
+							Ban user
+						</DropdownMenuItem>
+					)}
+					<DropdownMenuItem onSelect={() => handleRevokeAll(row.id)}>
+						<KeyRoundIcon className="mr-2 size-3.5" />
+						Revoke all sessions
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => handleOpenSessions(row)}>
+						<MonitorIcon className="mr-2 size-3.5" />
+						View sessions
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => handleImpersonate(row.id)}>
+						<UserIcon className="mr-2 size-3.5" />
+						Impersonate
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+					<DropdownMenuItem
+						onSelect={() => setDeleteTarget(row)}
+						variant="destructive"
+					>
+						<TrashIcon className="mr-2 size-3.5" />
+						Delete user
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+				</>
+			);
+		},
+		// biome-ignore lint/correctness/useExhaustiveDependencies: handlers are stable refs defined in component scope
+		[
+			grid.table,
+			patchCache,
+			invalidate,
+			handleUnban,
+			setBanTarget,
+			handleRevokeAll,
+			handleOpenSessions,
+			handleImpersonate,
+			setDeleteTarget,
+		]
+	);
 
 	return (
 		<div className="flex flex-col gap-4 p-4">
@@ -260,195 +516,42 @@ export default function AdminUsersPage() {
 			</div>
 
 			<div className="flex items-center gap-2">
-				<Input
-					className="w-64"
-					onChange={(e) => setSearch(e.target.value)}
-					onKeyDown={(e) => {
-						if (e.key === "Enter") {
-							setCommittedSearch(search);
-						}
-					}}
-					placeholder="Search by email…"
-					value={search}
-				/>
-				<Button
-					disabled={loading}
-					onClick={() => setCommittedSearch(search)}
-					size="sm"
-					variant="outline"
-				>
-					<Search className="size-4" />
-				</Button>
+				<div className="flex gap-2">
+					<Input
+						className="w-64"
+						onChange={(e) => setSearch(e.target.value)}
+						onKeyDown={(e) => {
+							if (e.key === "Enter") {
+								setCommittedSearch(search);
+							}
+						}}
+						placeholder="Search by email…"
+						value={search}
+					/>
+					<Button
+						disabled={loading}
+						onClick={() => setCommittedSearch(search)}
+						size="sm"
+						variant="outline"
+					>
+						<Search className="size-4" />
+					</Button>
+				</div>
+				<DataGridFilterMenu table={grid.table} />
+				<DataGridSortMenu table={grid.table} />
+				<DataGridViewMenu table={grid.table} />
 				<span className="ml-auto text-muted-foreground text-sm">
-					{users.length} users
+					{data.length} users
 				</span>
 			</div>
 
-			<div className="overflow-x-auto rounded-md border border-foreground/10">
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-foreground/10 border-b text-foreground/50 text-xs">
-							<th className="px-3 py-2 text-left font-medium">User</th>
-							<th className="px-3 py-2 text-left font-medium">Name</th>
-							<th className="px-3 py-2 text-left font-medium">Role</th>
-							<th className="px-3 py-2 text-left font-medium">Banned</th>
-							<th className="px-3 py-2 text-left font-medium">Joined</th>
-							<th className="px-3 py-2 text-left font-medium">Actions</th>
-						</tr>
-					</thead>
-					<tbody>
-						{loading && (
-							<tr>
-								<td
-									className="px-3 py-8 text-center text-foreground/40 text-sm"
-									colSpan={6}
-								>
-									Loading…
-								</td>
-							</tr>
-						)}
-						{!loading && users.length === 0 && (
-							<tr>
-								<td
-									className="px-3 py-8 text-center text-foreground/40 text-sm"
-									colSpan={6}
-								>
-									No users found.
-								</td>
-							</tr>
-						)}
-						{users.map((user) => (
-							<tr
-								className="border-foreground/10 border-b last:border-0 hover:bg-foreground/3"
-								key={user.id}
-							>
-								<td className="px-3 py-2">
-									<div className="flex items-center gap-2">
-										{/* biome-ignore lint/performance/noImgElement: admin page with dynamic external URLs */}
-										<img
-											alt={user.name || user.email}
-											className="h-5 w-5 shrink-0 rounded-full object-cover"
-											height={20}
-											src={
-												user.image ?? getDiceBearUrl(user.name || user.email)
-											}
-											width={20}
-										/>
-										<span className="max-w-[200px] truncate text-sm">
-											{user.email}
-										</span>
-									</div>
-								</td>
-								<td className="px-3 py-2 text-foreground/70">{user.name}</td>
-								<td className="px-3 py-2">
-									<div className="relative">
-										<button
-											className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs transition-colors hover:bg-foreground/10"
-											onClick={() =>
-												setOpenRoleMenu(
-													openRoleMenu === user.id ? null : user.id
-												)
-											}
-											type="button"
-										>
-											<ShieldIcon className="size-3" />
-											{user.role}
-										</button>
-										{openRoleMenu === user.id && (
-											<div className="absolute top-full left-0 z-10 mt-1 rounded-md border border-foreground/10 bg-background shadow-md">
-												{(["user", "editor", "admin"] as const).map((r) => (
-													<button
-														className="flex w-full items-center px-3 py-1.5 text-xs hover:bg-foreground/5 disabled:opacity-50"
-														disabled={user.role === r}
-														key={r}
-														onClick={() => handleSetRole(user.id, r)}
-														type="button"
-													>
-														{r}
-														{user.role === r && " ✓"}
-													</button>
-												))}
-											</div>
-										)}
-									</div>
-								</td>
-								<td className="px-3 py-2">
-									<span
-										className={`font-medium text-xs ${user.banned ? "text-destructive" : "text-muted-foreground"}`}
-									>
-										{user.banned ? "yes" : "no"}
-									</span>
-								</td>
-								<td className="px-3 py-2 text-muted-foreground text-xs">
-									{new Date(user.createdAt).toLocaleDateString()}
-								</td>
-								<td className="px-3 py-2">
-									<div className="flex items-center gap-1">
-										{user.banned ? (
-											<Button
-												className="h-7 px-2 text-xs"
-												onClick={() => handleUnban(user.id)}
-												size="sm"
-												variant="ghost"
-											>
-												<UserXIcon className="mr-1 size-3" />
-												Unban
-											</Button>
-										) : (
-											<Button
-												className="h-7 px-2 text-xs"
-												onClick={() => setBanTarget(user)}
-												size="sm"
-												variant="ghost"
-											>
-												<UserXIcon className="mr-1 size-3" />
-												Ban
-											</Button>
-										)}
-										<Button
-											className="h-7 px-2 text-xs"
-											onClick={() => handleRevokeAllSessions(user.id)}
-											size="sm"
-											variant="ghost"
-										>
-											<KeyRoundIcon className="mr-1 size-3" />
-											Revoke sessions
-										</Button>
-										<Button
-											className="h-7 px-2 text-xs"
-											onClick={() => handleOpenSessions(user)}
-											size="sm"
-											variant="ghost"
-										>
-											<MonitorIcon className="mr-1 size-3" />
-											Sessions
-										</Button>
-										<Button
-											className="h-7 px-2 text-xs"
-											onClick={() => handleImpersonate(user.id)}
-											size="sm"
-											variant="ghost"
-										>
-											<UserIcon className="mr-1 size-3" />
-											Impersonate
-										</Button>
-										<Button
-											className="h-7 px-2 text-destructive text-xs hover:text-destructive"
-											onClick={() => setDeleteTarget(user)}
-											size="sm"
-											variant="ghost"
-										>
-											<TrashIcon className="mr-1 size-3" />
-											Delete
-										</Button>
-									</div>
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				height={600}
+			/>
 
+			{/* Ban dialog */}
 			<Dialog onOpenChange={(o) => !o && setBanTarget(null)} open={!!banTarget}>
 				<DialogContent>
 					<DialogHeader>
@@ -492,6 +595,7 @@ export default function AdminUsersPage() {
 				</DialogContent>
 			</Dialog>
 
+			{/* Delete dialog */}
 			<Dialog
 				onOpenChange={(o) => !o && setDeleteTarget(null)}
 				open={!!deleteTarget}
@@ -515,6 +619,7 @@ export default function AdminUsersPage() {
 				</DialogContent>
 			</Dialog>
 
+			{/* Sessions dialog */}
 			<Dialog
 				onOpenChange={(o) => !o && setSessionsTarget(null)}
 				open={!!sessionsTarget}
@@ -569,6 +674,7 @@ export default function AdminUsersPage() {
 				</DialogContent>
 			</Dialog>
 
+			{/* Create user dialog */}
 			<Dialog onOpenChange={setCreateOpen} open={createOpen}>
 				<DialogContent>
 					<DialogHeader>
@@ -628,15 +734,6 @@ export default function AdminUsersPage() {
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-
-			{openRoleMenu && (
-				<button
-					aria-label="Close menu"
-					className="fixed inset-0 z-0"
-					onClick={() => setOpenRoleMenu(null)}
-					type="button"
-				/>
-			)}
 		</div>
 	);
 }

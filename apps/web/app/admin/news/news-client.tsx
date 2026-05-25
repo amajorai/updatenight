@@ -1,5 +1,12 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Button } from "@updatenight/ui/components/button";
+import {
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+} from "@updatenight/ui/components/dropdown-menu";
 import {
 	ArchiveIcon,
 	BotIcon,
@@ -7,7 +14,14 @@ import {
 	EditIcon,
 	TrashIcon,
 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useCallback, useState } from "react";
+import { sileo } from "sileo";
+import { DataGrid } from "@/src/components/data-grid/data-grid";
+import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
+import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
+import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
+import { useDataGrid } from "@/src/hooks/use-data-grid";
 import type { NewsInput, NewsRow } from "./actions";
 import {
 	bulkDeleteNewsAction,
@@ -25,11 +39,6 @@ import {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-const STATUS_COLOR: Record<string, string> = {
-	draft: "text-yellow-500",
-	published: "text-emerald-500",
-};
 
 const EMPTY_NEWS_FORM: NewsInput = {
 	title: "",
@@ -52,6 +61,90 @@ function newsToFormValues(row: NewsRow): NewsInput {
 		status: row.status as NewsInput["status"],
 	};
 }
+
+const NEWS_QUERY_KEY = ["admin", "news"] as const;
+
+// ---------------------------------------------------------------------------
+// Columns
+// ---------------------------------------------------------------------------
+
+const NEWS_COLUMNS: ColumnDef<NewsRow>[] = [
+	getDataGridSelectColumn<NewsRow>(),
+	{
+		accessorKey: "title",
+		header: "Title",
+		size: 300,
+		meta: { cell: { variant: "short-text" } },
+	},
+	{
+		accessorKey: "status",
+		header: "Status",
+		size: 110,
+		meta: {
+			cell: {
+				variant: "select",
+				options: [
+					{ value: "draft", label: "Draft" },
+					{ value: "published", label: "Published" },
+				],
+			},
+		},
+	},
+	{
+		accessorKey: "sourceName",
+		header: "Source",
+		size: 140,
+		meta: { cell: { variant: "short-text" } },
+	},
+	{
+		accessorKey: "topics",
+		header: "Topics",
+		size: 200,
+		cell: ({ getValue }) => {
+			const topics = getValue() as string[];
+			return (
+				<span className="px-2 text-muted-foreground text-xs">
+					{topics.join(", ")}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "postedAt",
+		header: "Posted",
+		size: 110,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs">
+				{new Date(getValue() as string).toLocaleDateString()}
+			</span>
+		),
+	},
+	{
+		accessorKey: "sourceKind",
+		header: "Kind",
+		size: 90,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs">
+				{(getValue() as string) ?? "manual"}
+			</span>
+		),
+	},
+	{
+		accessorKey: "aiProcessed",
+		header: "AI",
+		size: 80,
+		cell: ({ getValue }) => {
+			const processed = getValue() as boolean;
+			return (
+				<span
+					className={`px-2 text-xs ${processed ? "text-green-500" : "text-muted-foreground"}`}
+				>
+					{processed ? "done" : "pending"}
+				</span>
+			);
+		},
+	},
+];
 
 // ---------------------------------------------------------------------------
 // NewsForm
@@ -229,117 +322,6 @@ function NewsForm({
 }
 
 // ---------------------------------------------------------------------------
-// Row actions dropdown
-// ---------------------------------------------------------------------------
-
-interface RowActionsProps {
-	onDelete: (row: NewsRow) => void;
-	onEdit: (row: NewsRow) => void;
-	onProcess: (id: string) => Promise<void>;
-	onPublish: (id: string) => Promise<void>;
-	onUnpublish: (id: string) => Promise<void>;
-	processingId: string | null;
-	row: NewsRow;
-}
-
-function RowActions({
-	row,
-	processingId,
-	onEdit,
-	onProcess,
-	onPublish,
-	onUnpublish,
-	onDelete,
-}: RowActionsProps) {
-	const [open, setOpen] = useState(false);
-
-	return (
-		<div className="relative">
-			<button
-				className="rounded px-2 py-0.5 text-foreground/40 text-xs hover:text-foreground/70"
-				onClick={() => setOpen((v) => !v)}
-				type="button"
-			>
-				•••
-			</button>
-			{open && (
-				<>
-					<button
-						aria-label="Close menu"
-						className="fixed inset-0 z-10 cursor-default"
-						onClick={() => setOpen(false)}
-						onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-						type="button"
-					/>
-					<div className="absolute right-0 z-20 mt-1 w-44 rounded-md border border-foreground/10 bg-background py-1 shadow-lg">
-						<button
-							className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-foreground/5"
-							onClick={() => {
-								setOpen(false);
-								onEdit(row);
-							}}
-							type="button"
-						>
-							<EditIcon className="size-3.5" />
-							Edit
-						</button>
-						<button
-							className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-foreground/5 disabled:opacity-40"
-							disabled={processingId === row._id}
-							onClick={async () => {
-								setOpen(false);
-								await onProcess(row._id);
-							}}
-							type="button"
-						>
-							<BotIcon className="size-3.5" />
-							{processingId === row._id ? "Processing…" : "Process AI"}
-						</button>
-						{row.status === "draft" ? (
-							<button
-								className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-foreground/5"
-								onClick={async () => {
-									setOpen(false);
-									await onPublish(row._id);
-								}}
-								type="button"
-							>
-								<CheckCircleIcon className="size-3.5" />
-								Publish
-							</button>
-						) : (
-							<button
-								className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-foreground/5"
-								onClick={async () => {
-									setOpen(false);
-									await onUnpublish(row._id);
-								}}
-								type="button"
-							>
-								<ArchiveIcon className="size-3.5" />
-								Unpublish
-							</button>
-						)}
-						<hr className="my-1 border-foreground/10" />
-						<button
-							className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-red-500 text-sm hover:bg-red-500/5"
-							onClick={() => {
-								setOpen(false);
-								onDelete(row);
-							}}
-							type="button"
-						>
-							<TrashIcon className="size-3.5" />
-							Delete
-						</button>
-					</div>
-				</>
-			)}
-		</div>
-	);
-}
-
-// ---------------------------------------------------------------------------
 // Main client component
 // ---------------------------------------------------------------------------
 
@@ -348,54 +330,81 @@ interface NewsClientProps {
 }
 
 export function NewsClient({ initialData }: NewsClientProps) {
-	const [data, setData] = useState<NewsRow[]>(initialData);
-	const [search, setSearch] = useState("");
-	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	const queryClient = useQueryClient();
+
+	const { data = [] } = useQuery({
+		queryKey: NEWS_QUERY_KEY,
+		queryFn: () => fetchAdminNews(),
+		initialData,
+	});
+
 	const [createOpen, setCreateOpen] = useState(false);
 	const [editItem, setEditItem] = useState<NewsRow | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [formError, setFormError] = useState<string | null>(null);
 	const [bulkBusy, setBulkBusy] = useState(false);
 	const [processingId, setProcessingId] = useState<string | null>(null);
-	const [pendingDelete, setPendingDelete] = useState<NewsRow | null>(null);
-	const [pendingBulkDelete, setPendingBulkDelete] = useState(false);
 
-	async function refresh() {
-		const rows = await fetchAdminNews();
-		setData(rows);
+	function invalidate() {
+		queryClient.invalidateQueries({ queryKey: NEWS_QUERY_KEY });
 	}
 
-	function patchData(updater: (prev: NewsRow[]) => NewsRow[]) {
-		setData((prev) => updater(prev));
+	function patchCache(updater: (prev: NewsRow[]) => NewsRow[]) {
+		queryClient.setQueryData<NewsRow[]>(NEWS_QUERY_KEY, (prev) =>
+			updater(prev ?? [])
+		);
 	}
 
-	const filtered = data.filter(
-		(r) =>
-			!search ||
-			r.title.toLowerCase().includes(search.toLowerCase()) ||
-			r.sourceName.toLowerCase().includes(search.toLowerCase()) ||
-			r.topics.some((t) => t.toLowerCase().includes(search.toLowerCase()))
-	);
-
-	function toggleSelect(id: string) {
-		setSelectedIds((prev) => {
-			const next = new Set(prev);
-			if (next.has(id)) {
-				next.delete(id);
-			} else {
-				next.add(id);
+	const grid = useDataGrid<NewsRow>({
+		data,
+		columns: NEWS_COLUMNS,
+		rowHeight: "short",
+		enableSearch: true,
+		getRowId: (row) => row._id,
+		onDataChange: async (newData) => {
+			const orig = queryClient.getQueryData<NewsRow[]>(NEWS_QUERY_KEY) ?? [];
+			const tasks: Promise<unknown>[] = [];
+			for (const row of newData) {
+				const origRow = orig.find((r) => r._id === row._id);
+				if (!origRow) {
+					continue;
+				}
+				const patch: Partial<NewsInput> = {};
+				if (row.title !== origRow.title) {
+					patch.title = row.title;
+				}
+				if (row.status !== origRow.status) {
+					patch.status = row.status as NewsInput["status"];
+				}
+				if (row.sourceName !== origRow.sourceName) {
+					patch.sourceName = row.sourceName;
+				}
+				if (Object.keys(patch).length > 0) {
+					tasks.push(updateNewsAction(row._id, patch));
+				}
 			}
-			return next;
-		});
-	}
+			queryClient.setQueryData(NEWS_QUERY_KEY, newData);
+			if (tasks.length > 0) {
+				await Promise.all(tasks);
+				sileo.success({ title: "Saved" });
+				invalidate();
+			}
+		},
+		onRowsDelete: async (rows) => {
+			const ids = rows.map((r) => r._id);
+			patchCache((prev) => prev.filter((r) => !ids.includes(r._id)));
+			const result = await bulkDeleteNewsAction(ids);
+			if (!result.ok) {
+				invalidate();
+				sileo.error({ title: result.error ?? "Failed" });
+				return;
+			}
+			sileo.success({ title: `Deleted ${ids.length}` });
+		},
+	});
 
-	function toggleSelectAll() {
-		if (selectedIds.size === filtered.length) {
-			setSelectedIds(new Set());
-		} else {
-			setSelectedIds(new Set(filtered.map((r) => r._id)));
-		}
-	}
+	const selectedRows = grid.table.getSelectedRowModel().rows;
+	const selectedIds = selectedRows.map((r) => r.original._id);
 
 	async function handleCreate(values: NewsInput) {
 		setSaving(true);
@@ -407,7 +416,8 @@ export function NewsClient({ initialData }: NewsClientProps) {
 				return;
 			}
 			setCreateOpen(false);
-			await refresh();
+			sileo.success({ title: "Created" });
+			invalidate();
 		} finally {
 			setSaving(false);
 		}
@@ -423,7 +433,8 @@ export function NewsClient({ initialData }: NewsClientProps) {
 				return;
 			}
 			setEditItem(null);
-			await refresh();
+			sileo.success({ title: "Updated" });
+			invalidate();
 		} finally {
 			setSaving(false);
 		}
@@ -432,283 +443,260 @@ export function NewsClient({ initialData }: NewsClientProps) {
 	async function handleProcess(id: string) {
 		setProcessingId(id);
 		try {
-			await processNewsAction(id);
-			patchData((prev) =>
-				prev.map((r) => (r._id === id ? { ...r, aiProcessed: true } : r))
-			);
+			const result = await processNewsAction(id);
+			if (!result.ok) {
+				sileo.error({ title: result.error ?? "Process failed" });
+				return;
+			}
+			sileo.success({ title: "Processing started — refresh to see result" });
+		} catch (err) {
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
 		} finally {
 			setProcessingId(null);
 		}
 	}
 
-	async function handlePublish(id: string) {
-		patchData((prev) =>
-			prev.map((r) => (r._id === id ? { ...r, status: "published" } : r))
-		);
-		const result = await publishNewsAction(id);
-		if (!result.ok) {
-			await refresh();
-		}
-	}
-
-	async function handleUnpublish(id: string) {
-		patchData((prev) =>
-			prev.map((r) => (r._id === id ? { ...r, status: "draft" } : r))
-		);
-		const result = await unpublishNewsAction(id);
-		if (!result.ok) {
-			await refresh();
-		}
-	}
-
-	function handleDelete(row: NewsRow) {
-		setPendingDelete(row);
-	}
-
-	async function confirmDelete() {
-		if (!pendingDelete) {
-			return;
-		}
-		const row = pendingDelete;
-		setPendingDelete(null);
-		patchData((prev) => prev.filter((r) => r._id !== row._id));
-		const result = await deleteNewsAction(row._id);
-		if (!result.ok) {
-			await refresh();
-		}
-	}
-
 	async function handleBulkProcess() {
-		const ids = [...selectedIds];
-		if (!ids.length) {
+		if (!selectedIds.length) {
 			return;
 		}
 		setBulkBusy(true);
 		try {
-			await bulkProcessNewsAction(ids);
-			patchData((prev) =>
-				prev.map((r) =>
-					selectedIds.has(r._id) ? { ...r, aiProcessed: true } : r
-				)
-			);
-			setSelectedIds(new Set());
+			const result = await bulkProcessNewsAction(selectedIds);
+			if (!result.ok) {
+				sileo.error({ title: result.error ?? "Failed" });
+				return;
+			}
+			grid.table.resetRowSelection();
+			sileo.success({
+				title: `Processing ${selectedIds.length} — refresh to see results`,
+			});
+		} catch (err) {
+			invalidate();
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
 		} finally {
 			setBulkBusy(false);
 		}
 	}
 
 	async function handleBulkPublish() {
-		const ids = [...selectedIds];
-		if (!ids.length) {
+		if (!selectedIds.length) {
 			return;
 		}
 		setBulkBusy(true);
 		try {
-			patchData((prev) =>
+			patchCache((prev) =>
 				prev.map((r) =>
-					selectedIds.has(r._id) ? { ...r, status: "published" } : r
+					selectedIds.includes(r._id) ? { ...r, status: "published" } : r
 				)
 			);
-			await bulkPublishNewsAction(ids);
-			setSelectedIds(new Set());
+			const result = await bulkPublishNewsAction(selectedIds);
+			if (!result.ok) {
+				invalidate();
+				sileo.error({ title: result.error ?? "Failed" });
+				return;
+			}
+			grid.table.resetRowSelection();
+			sileo.success({ title: `Published ${selectedIds.length}` });
+		} catch (err) {
+			invalidate();
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
 		} finally {
 			setBulkBusy(false);
 		}
 	}
 
-	function handleBulkDelete() {
-		if (!selectedIds.size) {
+	async function handleBulkDelete() {
+		if (!selectedIds.length) {
 			return;
 		}
-		setPendingBulkDelete(true);
-	}
-
-	async function confirmBulkDelete() {
-		const ids = [...selectedIds];
-		setPendingBulkDelete(false);
+		// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive bulk action
+		const confirmed = window.confirm(
+			`Delete ${selectedIds.length} news item${selectedIds.length === 1 ? "" : "s"}?`
+		);
+		if (!confirmed) {
+			return;
+		}
 		setBulkBusy(true);
 		try {
-			patchData((prev) => prev.filter((r) => !selectedIds.has(r._id)));
-			await bulkDeleteNewsAction(ids);
-			setSelectedIds(new Set());
+			patchCache((prev) => prev.filter((r) => !selectedIds.includes(r._id)));
+			const result = await bulkDeleteNewsAction(selectedIds);
+			if (!result.ok) {
+				invalidate();
+				sileo.error({ title: result.error ?? "Failed" });
+				return;
+			}
+			grid.table.resetRowSelection();
+			sileo.success({ title: `Deleted ${selectedIds.length}` });
+		} catch (err) {
+			invalidate();
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
 		} finally {
 			setBulkBusy(false);
 		}
 	}
+
+	const contextMenuExtraItems = useCallback(
+		(rowIndex: number | null) => {
+			if (rowIndex === null) {
+				return null;
+			}
+			const row = grid.table.getRowModel().rows[rowIndex]?.original;
+			if (!row) {
+				return null;
+			}
+			return (
+				<>
+					<DropdownMenuItem
+						onSelect={() => {
+							setFormError(null);
+							setEditItem(row);
+						}}
+					>
+						<EditIcon className="mr-2 size-3.5" />
+						Edit
+					</DropdownMenuItem>
+					<DropdownMenuItem
+						disabled={processingId === row._id}
+						onSelect={() => handleProcess(row._id)}
+					>
+						<BotIcon className="mr-2 size-3.5" />
+						{processingId === row._id ? "Processing…" : "Process AI"}
+					</DropdownMenuItem>
+					{row.status === "draft" ? (
+						<DropdownMenuItem
+							onSelect={async () => {
+								patchCache((prev) =>
+									prev.map((r) =>
+										r._id === row._id ? { ...r, status: "published" } : r
+									)
+								);
+								const result = await publishNewsAction(row._id);
+								if (!result.ok) {
+									invalidate();
+									sileo.error({ title: result.error ?? "Failed" });
+									return;
+								}
+								sileo.success({ title: "Published" });
+							}}
+						>
+							<CheckCircleIcon className="mr-2 size-3.5" />
+							Publish
+						</DropdownMenuItem>
+					) : (
+						<DropdownMenuItem
+							onSelect={async () => {
+								patchCache((prev) =>
+									prev.map((r) =>
+										r._id === row._id ? { ...r, status: "draft" } : r
+									)
+								);
+								const result = await unpublishNewsAction(row._id);
+								if (!result.ok) {
+									invalidate();
+									sileo.error({ title: result.error ?? "Failed" });
+									return;
+								}
+								sileo.success({ title: "Unpublished" });
+							}}
+						>
+							<ArchiveIcon className="mr-2 size-3.5" />
+							Unpublish
+						</DropdownMenuItem>
+					)}
+					<DropdownMenuSeparator />
+					<DropdownMenuItem
+						onSelect={async () => {
+							// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive row action
+							if (!window.confirm(`Delete "${row.title}"?`)) {
+								return;
+							}
+							patchCache((prev) => prev.filter((r) => r._id !== row._id));
+							const result = await deleteNewsAction(row._id);
+							if (!result.ok) {
+								invalidate();
+								sileo.error({ title: result.error ?? "Failed" });
+								return;
+							}
+							sileo.success({ title: "Deleted" });
+						}}
+						variant="destructive"
+					>
+						<TrashIcon className="mr-2 size-3.5" />
+						Delete
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+				</>
+			);
+		},
+		// biome-ignore lint/correctness/useExhaustiveDependencies: handlers are stable refs defined in component scope
+		[grid.table, processingId, handleProcess, patchCache, invalidate]
+	);
 
 	return (
 		<div className="flex flex-col gap-4 p-4">
-			{/* Header */}
 			<div className="flex items-center justify-between">
 				<h1 className="font-medium text-foreground text-xl">News</h1>
-				<button
-					className="rounded bg-foreground px-3 py-1.5 text-background text-sm"
+				<Button
 					onClick={() => {
 						setFormError(null);
 						setCreateOpen(true);
 					}}
-					type="button"
+					size="sm"
 				>
 					+ New item
-				</button>
+				</Button>
 			</div>
 
-			{/* Toolbar */}
 			<div className="flex items-center gap-2">
-				<input
-					className="rounded border border-foreground/10 bg-background px-2 py-1.5 text-sm placeholder:text-foreground/30 focus:outline-none"
-					onChange={(e) => setSearch(e.target.value)}
-					placeholder="Search news…"
-					type="search"
-					value={search}
-				/>
-				<span className="ml-auto text-foreground/40 text-xs">
-					{filtered.length} items
-				</span>
-				{selectedIds.size > 0 && (
-					<div className="flex items-center gap-2">
+				<DataGridFilterMenu table={grid.table} />
+				<DataGridSortMenu table={grid.table} />
+				<DataGridViewMenu table={grid.table} />
+				{selectedIds.length > 0 && (
+					<div className="ml-auto flex items-center gap-2">
 						<span className="text-muted-foreground text-sm">
-							{selectedIds.size} selected
+							{selectedIds.length} selected
 						</span>
-						<button
-							className="rounded border border-foreground/20 px-2.5 py-1 text-xs disabled:opacity-40"
+						<Button
 							disabled={bulkBusy}
 							onClick={handleBulkProcess}
-							type="button"
+							size="sm"
+							variant="outline"
 						>
 							Process AI
-						</button>
-						<button
-							className="rounded bg-foreground px-2.5 py-1 text-background text-xs disabled:opacity-40"
-							disabled={bulkBusy}
-							onClick={handleBulkPublish}
-							type="button"
-						>
+						</Button>
+						<Button disabled={bulkBusy} onClick={handleBulkPublish} size="sm">
 							Publish
-						</button>
-						<button
-							className="rounded bg-red-500 px-2.5 py-1 text-white text-xs disabled:opacity-40"
+						</Button>
+						<Button
 							disabled={bulkBusy}
 							onClick={handleBulkDelete}
-							type="button"
+							size="sm"
+							variant="destructive"
 						>
 							Delete
-						</button>
+						</Button>
 					</div>
 				)}
 			</div>
 
-			{/* Table */}
-			<div className="overflow-x-auto rounded-md border border-foreground/10">
-				<table className="w-full text-sm">
-					<thead className="border-foreground/10 border-b bg-foreground/5">
-						<tr>
-							<th className="px-3 py-2 text-left">
-								<input
-									checked={
-										selectedIds.size === filtered.length && filtered.length > 0
-									}
-									onChange={toggleSelectAll}
-									type="checkbox"
-								/>
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Title
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Status
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Source
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Topics
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Posted
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Kind
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								AI
-							</th>
-							<th className="px-3 py-2" />
-						</tr>
-					</thead>
-					<tbody>
-						{filtered.map((row) => (
-							<tr
-								className="border-foreground/5 border-b hover:bg-foreground/5"
-								key={row._id}
-							>
-								<td className="px-3 py-2">
-									<input
-										checked={selectedIds.has(row._id)}
-										onChange={() => toggleSelect(row._id)}
-										type="checkbox"
-									/>
-								</td>
-								<td className="max-w-xs px-3 py-2">
-									<div className="line-clamp-2 font-medium">{row.title}</div>
-								</td>
-								<td className="px-3 py-2">
-									<span
-										className={`font-medium text-xs ${STATUS_COLOR[row.status] ?? ""}`}
-									>
-										{row.status}
-									</span>
-								</td>
-								<td className="px-3 py-2 text-foreground/60">
-									{row.sourceName}
-								</td>
-								<td className="px-3 py-2 text-muted-foreground text-xs">
-									{row.topics.join(", ")}
-								</td>
-								<td className="px-3 py-2 text-muted-foreground text-xs">
-									{row.postedAt
-										? new Date(row.postedAt).toLocaleDateString()
-										: "–"}
-								</td>
-								<td className="px-3 py-2 text-muted-foreground text-xs">
-									{row.sourceKind ?? "manual"}
-								</td>
-								<td className="px-3 py-2">
-									<span
-										className={`text-xs ${row.aiProcessed ? "text-emerald-500" : "text-muted-foreground"}`}
-									>
-										{row.aiProcessed ? "done" : "pending"}
-									</span>
-								</td>
-								<td className="px-3 py-2">
-									<RowActions
-										onDelete={handleDelete}
-										onEdit={(r) => {
-											setFormError(null);
-											setEditItem(r);
-										}}
-										onProcess={handleProcess}
-										onPublish={handlePublish}
-										onUnpublish={handleUnpublish}
-										processingId={processingId}
-										row={row}
-									/>
-								</td>
-							</tr>
-						))}
-						{filtered.length === 0 && (
-							<tr>
-								<td
-									className="px-3 py-8 text-center text-foreground/30 text-sm"
-									colSpan={9}
-								>
-									No news items found.
-								</td>
-							</tr>
-						)}
-					</tbody>
-				</table>
-			</div>
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				height={600}
+			/>
 
 			{/* Create dialog */}
 			{createOpen && (
@@ -778,71 +766,6 @@ export function NewsClient({ initialData }: NewsClientProps) {
 							saving={saving}
 							submitLabel="Save changes"
 						/>
-					</div>
-				</div>
-			)}
-
-			{/* Single delete confirm */}
-			{pendingDelete && (
-				<div
-					aria-label="Confirm delete"
-					aria-modal="true"
-					className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-					role="dialog"
-				>
-					<div className="relative w-full max-w-sm rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
-						<p className="mb-4 text-sm">
-							Delete <strong>&ldquo;{pendingDelete.title}&rdquo;</strong>?
-						</p>
-						<div className="flex gap-2">
-							<button
-								className="rounded bg-red-500 px-3 py-1.5 text-sm text-white"
-								onClick={confirmDelete}
-								type="button"
-							>
-								Delete
-							</button>
-							<button
-								className="rounded px-3 py-1.5 text-foreground/60 text-sm hover:text-foreground"
-								onClick={() => setPendingDelete(null)}
-								type="button"
-							>
-								Cancel
-							</button>
-						</div>
-					</div>
-				</div>
-			)}
-
-			{/* Bulk delete confirm */}
-			{pendingBulkDelete && (
-				<div
-					aria-label="Confirm bulk delete"
-					aria-modal="true"
-					className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-					role="dialog"
-				>
-					<div className="relative w-full max-w-sm rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
-						<p className="mb-4 text-sm">
-							Delete <strong>{selectedIds.size}</strong>{" "}
-							{selectedIds.size === 1 ? "news item" : "news items"}?
-						</p>
-						<div className="flex gap-2">
-							<button
-								className="rounded bg-red-500 px-3 py-1.5 text-sm text-white"
-								onClick={confirmBulkDelete}
-								type="button"
-							>
-								Delete
-							</button>
-							<button
-								className="rounded px-3 py-1.5 text-foreground/60 text-sm hover:text-foreground"
-								onClick={() => setPendingBulkDelete(false)}
-								type="button"
-							>
-								Cancel
-							</button>
-						</div>
 					</div>
 				</div>
 			)}

@@ -1,20 +1,18 @@
 "use client";
 
-import { Badge } from "@updatenight/ui/components/badge";
-import { Button } from "@updatenight/ui/components/button";
-import {
-	Card,
-	CardAction,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@updatenight/ui/components/card";
-import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
+import { CheckIcon } from "lucide-react";
+import { useCallback } from "react";
 import { sileo } from "sileo";
+import { DataGrid } from "@/src/components/data-grid/data-grid";
+import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
+import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
+import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
+import { useDataGrid } from "@/src/hooks/use-data-grid";
 import { markToolRequestReviewedAction } from "./actions";
-
-const PAGE_SIZE = 20;
 
 export interface RequestRow {
 	_id: string;
@@ -28,175 +26,163 @@ export interface RequestRow {
 	userId?: string;
 }
 
-function statusBadgeClass(status: string) {
-	if (status === "reviewed") {
-		return "border-transparent bg-emerald-500/15 text-emerald-400";
-	}
-	return "border-transparent bg-muted text-muted-foreground";
-}
+const REQUESTS_QUERY_KEY = ["admin", "requests"] as const;
+
+const REQUESTS_COLUMNS: ColumnDef<RequestRow>[] = [
+	getDataGridSelectColumn<RequestRow>(),
+	{
+		accessorKey: "status",
+		header: "Status",
+		size: 100,
+		meta: {
+			cell: {
+				variant: "select",
+				options: [
+					{ value: "pending", label: "Pending" },
+					{ value: "reviewed", label: "Reviewed" },
+				],
+			},
+		},
+	},
+	{
+		accessorKey: "ogTitle",
+		header: "Title",
+		size: 220,
+		cell: ({ getValue, row }) => (
+			<span className="px-2 text-sm">
+				{(getValue() as string | undefined) ?? row.original.url}
+			</span>
+		),
+	},
+	{
+		accessorKey: "url",
+		header: "URL",
+		size: 260,
+		meta: { cell: { variant: "url" } },
+	},
+	{
+		accessorKey: "note",
+		header: "Note",
+		size: 200,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs">
+				{(getValue() as string | undefined) ?? "—"}
+			</span>
+		),
+	},
+	{
+		accessorKey: "userId",
+		header: "User",
+		size: 110,
+		cell: ({ getValue }) => {
+			const v = getValue() as string | undefined;
+			return (
+				<span className="px-2 font-mono text-muted-foreground text-xs">
+					{v ? v.slice(-8) : "—"}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "createdAt",
+		header: "Submitted",
+		size: 130,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs">
+				{new Date(getValue() as string).toLocaleString()}
+			</span>
+		),
+	},
+];
 
 export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
-	const [items, setItems] = useState(initialItems);
-	const [page, setPage] = useState(1);
+	const queryClient = useQueryClient();
 
-	const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-	const safePage = Math.min(page, totalPages);
-	const paginated = items.slice(
-		(safePage - 1) * PAGE_SIZE,
-		safePage * PAGE_SIZE
-	);
-	const pendingCount = useMemo(
-		() => items.filter((r) => r.status === "pending").length,
-		[items]
-	);
+	const { data = [] } = useQuery({
+		queryKey: REQUESTS_QUERY_KEY,
+		initialData: initialItems,
+		queryFn: async () => initialItems ?? [],
+	});
+
+	function patchCache(updater: (prev: RequestRow[]) => RequestRow[]) {
+		queryClient.setQueryData<RequestRow[]>(REQUESTS_QUERY_KEY, (prev) =>
+			updater(prev ?? [])
+		);
+	}
+
+	const grid = useDataGrid<RequestRow>({
+		data,
+		columns: REQUESTS_COLUMNS,
+		rowHeight: "short",
+		enableSearch: true,
+		getRowId: (row) => row._id,
+	});
 
 	async function handleMarkReviewed(id: string) {
+		patchCache((prev) =>
+			prev.map((r) => (r._id === id ? { ...r, status: "reviewed" } : r))
+		);
 		try {
 			await markToolRequestReviewedAction(id);
-			setItems((prev) =>
-				prev.map((r) => (r._id === id ? { ...r, status: "reviewed" } : r))
-			);
+			sileo.success({ title: "Marked reviewed" });
 		} catch {
+			patchCache((prev) =>
+				prev.map((r) => (r._id === id ? { ...r, status: "pending" } : r))
+			);
 			sileo.error({ title: "Failed to update request." });
 		}
 	}
 
+	const contextMenuExtraItems = useCallback(
+		(rowIndex: number | null) => {
+			if (rowIndex === null) {
+				return null;
+			}
+			const row = grid.table.getRowModel().rows[rowIndex]?.original;
+			if (!row) {
+				return null;
+			}
+			return (
+				<>
+					{row.status === "pending" && (
+						<DropdownMenuItem onSelect={() => handleMarkReviewed(row._id)}>
+							<CheckIcon className="mr-2 size-3.5" />
+							Mark reviewed
+						</DropdownMenuItem>
+					)}
+					<DropdownMenuItem
+						onSelect={() =>
+							window.open(row.url, "_blank", "noopener,noreferrer")
+						}
+					>
+						Open URL
+					</DropdownMenuItem>
+				</>
+			);
+		},
+		// biome-ignore lint/correctness/useExhaustiveDependencies: handlers are stable refs
+		[grid.table, handleMarkReviewed]
+	);
+
 	return (
-		<>
-			<div className="mb-6 flex items-center justify-between">
+		<div className="flex flex-col gap-4 p-4">
+			<div className="flex items-center justify-between">
 				<h1 className="font-medium text-foreground text-xl">Tool Requests</h1>
 				<span className="text-foreground/40 text-sm">
-					{pendingCount} pending · {items.length} total
+					{data.filter((r) => r.status === "pending").length} pending ·{" "}
+					{data.length} total
 				</span>
 			</div>
-
-			<div className="space-y-3">
-				{paginated.map((r) => (
-					<Card
-						className="bg-foreground/[0.03] shadow-none ring-0"
-						key={r._id}
-						size="sm"
-					>
-						<CardHeader>
-							<div className="flex min-w-0 gap-3">
-								{r.ogImage && (
-									<Image
-										alt={r.ogTitle ?? "Preview"}
-										className="h-14 w-24 flex-shrink-0 rounded-xl object-cover"
-										height={56}
-										src={r.ogImage}
-										unoptimized
-										width={96}
-									/>
-								)}
-								<div className="flex min-w-0 flex-col gap-1">
-									<div className="flex flex-wrap items-center gap-2">
-										<Badge
-											className={statusBadgeClass(r.status)}
-											variant="outline"
-										>
-											{r.status}
-										</Badge>
-										{r.ogTitle ? (
-											<CardTitle className="text-sm">{r.ogTitle}</CardTitle>
-										) : (
-											<span className="max-w-xs truncate text-foreground/40 text-sm">
-												{r.url}
-											</span>
-										)}
-									</div>
-									<CardDescription className="flex flex-col gap-0.5 text-xs">
-										<a
-											className="max-w-xs truncate transition-colors hover:text-foreground"
-											href={r.url}
-											rel="noopener noreferrer"
-											target="_blank"
-										>
-											{r.url}
-										</a>
-										{r.ogDescription && (
-											<span className="line-clamp-2 text-foreground/40">
-												{r.ogDescription}
-											</span>
-										)}
-										{r.note && (
-											<span className="text-foreground/60 italic">
-												"{r.note}"
-											</span>
-										)}
-										<span className="mt-0.5 text-foreground/30">
-											{new Date(r.createdAt).toLocaleString()}
-											{r.userId && (
-												<span className="ml-2 font-mono">
-													{r.userId.slice(-8)}
-												</span>
-											)}
-										</span>
-									</CardDescription>
-								</div>
-							</div>
-							{r.status === "pending" && (
-								<CardAction>
-									<Button
-										onClick={() => handleMarkReviewed(r._id)}
-										size="sm"
-										variant="ghost"
-									>
-										Mark reviewed
-									</Button>
-								</CardAction>
-							)}
-						</CardHeader>
-					</Card>
-				))}
-				{items.length === 0 && (
-					<div className="py-8 text-center text-foreground/40 text-sm">
-						No requests yet.
-					</div>
-				)}
+			<div className="flex items-center gap-2">
+				<DataGridFilterMenu table={grid.table} />
+				<DataGridSortMenu table={grid.table} />
+				<DataGridViewMenu table={grid.table} />
 			</div>
-
-			{totalPages > 1 && (
-				<div className="mt-4 flex items-center justify-between">
-					<span className="text-foreground/40 text-xs">
-						Page {safePage} of {totalPages} · {items.length} total
-					</span>
-					<div className="flex items-center gap-1">
-						<Button
-							disabled={safePage === 1}
-							onClick={() => setPage(1)}
-							size="sm"
-							variant="ghost"
-						>
-							«
-						</Button>
-						<Button
-							disabled={safePage === 1}
-							onClick={() => setPage((p) => p - 1)}
-							size="sm"
-							variant="ghost"
-						>
-							‹ Prev
-						</Button>
-						<Button
-							disabled={safePage === totalPages}
-							onClick={() => setPage((p) => p + 1)}
-							size="sm"
-							variant="ghost"
-						>
-							Next ›
-						</Button>
-						<Button
-							disabled={safePage === totalPages}
-							onClick={() => setPage(totalPages)}
-							size="sm"
-							variant="ghost"
-						>
-							»
-						</Button>
-					</div>
-				</div>
-			)}
-		</>
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				height={600}
+			/>
+		</div>
 	);
 }

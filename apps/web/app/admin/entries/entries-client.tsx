@@ -1,5 +1,12 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Button } from "@updatenight/ui/components/button";
+import {
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+} from "@updatenight/ui/components/dropdown-menu";
 import {
 	ArchiveIcon,
 	BotIcon,
@@ -8,7 +15,14 @@ import {
 	FlagIcon,
 	TrashIcon,
 } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { sileo } from "sileo";
+import { DataGrid } from "@/src/components/data-grid/data-grid";
+import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
+import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
+import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
+import { useDataGrid } from "@/src/hooks/use-data-grid";
 import type { EntryInput, EntryRow, UpdateRequestRow } from "./actions";
 import {
 	archiveEntryAction,
@@ -83,21 +97,31 @@ function entryToFormValues(entry: EntryRow): EntryInput {
 	};
 }
 
-function getStatusClass(status: string): string {
-	if (status === "pending") {
-		return "bg-amber-500/15 text-amber-500";
+function buildEntryPatch(
+	row: EntryRow,
+	origRow: EntryRow
+): Partial<EntryInput> {
+	const patch: Partial<EntryInput> = {};
+	if (row.name !== origRow.name) {
+		patch.name = row.name;
 	}
-	if (status === "resolved") {
-		return "bg-emerald-500/15 text-emerald-500";
+	if (row.tagline !== origRow.tagline) {
+		patch.tagline = row.tagline;
 	}
-	return "bg-foreground/10 text-muted-foreground";
+	if (row.status !== origRow.status) {
+		patch.status = row.status as EntryInput["status"];
+	}
+	if (row.kind !== origRow.kind) {
+		patch.kind = row.kind as EntryInput["kind"];
+	}
+	if (row.pricing !== origRow.pricing) {
+		patch.pricing = row.pricing as EntryInput["pricing"];
+	}
+	if (row.featured !== origRow.featured) {
+		patch.featured = row.featured;
+	}
+	return patch;
 }
-
-const STATUS_COLOR: Record<string, string> = {
-	draft: "text-yellow-500",
-	published: "text-emerald-500",
-	archived: "text-foreground/30",
-};
 
 const REASON_LABELS: Record<string, string> = {
 	"outdated-info": "Outdated information",
@@ -107,6 +131,133 @@ const REASON_LABELS: Record<string, string> = {
 	"incorrect-description": "Incorrect description",
 	other: "Other",
 };
+
+const ENTRIES_QUERY_KEY = ["admin", "entries"] as const;
+
+// ---------------------------------------------------------------------------
+// Columns
+// ---------------------------------------------------------------------------
+
+const ENTRY_COLUMNS: ColumnDef<EntryRow>[] = [
+	getDataGridSelectColumn<EntryRow>(),
+	{
+		accessorKey: "name",
+		header: "Name",
+		size: 200,
+		meta: { cell: { variant: "short-text" } },
+	},
+	{
+		accessorKey: "kind",
+		header: "Kind",
+		size: 90,
+		meta: {
+			cell: {
+				variant: "select",
+				options: [
+					{ value: "tool", label: "Tool" },
+					{ value: "skill", label: "Skill" },
+					{ value: "mcp", label: "MCP" },
+				],
+			},
+		},
+	},
+	{
+		accessorKey: "status",
+		header: "Status",
+		size: 110,
+		meta: {
+			cell: {
+				variant: "select",
+				options: [
+					{ value: "draft", label: "Draft" },
+					{ value: "published", label: "Published" },
+					{ value: "archived", label: "Archived" },
+				],
+			},
+		},
+	},
+	{
+		accessorKey: "pricing",
+		header: "Pricing",
+		size: 120,
+		meta: {
+			cell: {
+				variant: "select",
+				options: [
+					{ value: "free", label: "Free" },
+					{ value: "freemium", label: "Freemium" },
+					{ value: "paid", label: "Paid" },
+					{ value: "open-source", label: "Open-source" },
+					{ value: "unknown", label: "Unknown" },
+				],
+			},
+		},
+	},
+	{
+		accessorKey: "featured",
+		header: "Featured",
+		size: 90,
+		meta: { cell: { variant: "checkbox" } },
+	},
+	{
+		accessorKey: "aiProcessed",
+		header: "AI",
+		size: 70,
+		cell: ({ getValue }) => {
+			const v = getValue() as boolean;
+			return (
+				<span
+					className={`px-2 font-medium text-xs ${v ? "text-emerald-500" : "text-muted-foreground"}`}
+				>
+					{v ? "✓" : "–"}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "pendingRequests",
+		header: "Requests",
+		size: 90,
+		cell: ({ getValue }) => {
+			const count = getValue() as number;
+			if (count === 0) {
+				return <span className="px-2 text-muted-foreground text-xs">–</span>;
+			}
+			return (
+				<span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-500 text-xs">
+					<FlagIcon className="size-3" />
+					{count}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "tagline",
+		header: "Tagline",
+		size: 280,
+		meta: { cell: { variant: "short-text" } },
+	},
+	{
+		accessorKey: "slug",
+		header: "Slug",
+		size: 160,
+		cell: ({ getValue }) => (
+			<span className="px-2 font-mono text-muted-foreground text-xs">
+				{getValue() as string}
+			</span>
+		),
+	},
+	{
+		accessorKey: "createdAt",
+		header: "Created",
+		size: 110,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs">
+				{new Date(getValue() as string).toLocaleDateString()}
+			</span>
+		),
+	},
+];
 
 // ---------------------------------------------------------------------------
 // EntryForm
@@ -528,6 +679,16 @@ interface UpdateRequestsDialogProps {
 	open: boolean;
 }
 
+function getStatusClass(status: string): string {
+	if (status === "pending") {
+		return "bg-amber-500/15 text-amber-500";
+	}
+	if (status === "resolved") {
+		return "bg-emerald-500/15 text-emerald-500";
+	}
+	return "bg-foreground/10 text-muted-foreground";
+}
+
 function UpdateRequestsDialog({
 	entryId,
 	entryName,
@@ -647,131 +808,6 @@ function UpdateRequestsDialog({
 }
 
 // ---------------------------------------------------------------------------
-// Row actions dropdown
-// ---------------------------------------------------------------------------
-
-interface RowActionsProps {
-	onArchive: (id: string) => Promise<void>;
-	onDelete: (row: EntryRow) => void;
-	onEdit: (row: EntryRow) => void;
-	onProcess: (id: string) => Promise<void>;
-	onPublish: (id: string) => Promise<void>;
-	onViewRequests: (row: EntryRow) => void;
-	row: EntryRow;
-}
-
-function RowActions({
-	row,
-	onEdit,
-	onViewRequests,
-	onPublish,
-	onArchive,
-	onProcess,
-	onDelete,
-}: RowActionsProps) {
-	const [open, setOpen] = useState(false);
-
-	return (
-		<div className="relative">
-			<button
-				className="rounded px-2 py-0.5 text-foreground/40 text-xs hover:text-foreground/70"
-				onClick={() => setOpen((v) => !v)}
-				type="button"
-			>
-				•••
-			</button>
-			{open && (
-				<>
-					<button
-						aria-label="Close menu"
-						className="fixed inset-0 z-10 cursor-default"
-						onClick={() => setOpen(false)}
-						onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-						type="button"
-					/>
-					<div className="absolute right-0 z-20 mt-1 w-44 rounded-md border border-foreground/10 bg-background py-1 shadow-lg">
-						<button
-							className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-foreground/5"
-							onClick={() => {
-								setOpen(false);
-								onEdit(row);
-							}}
-							type="button"
-						>
-							<EditIcon className="size-3.5" />
-							Edit full form
-						</button>
-						<button
-							className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-foreground/5"
-							onClick={() => {
-								setOpen(false);
-								onViewRequests(row);
-							}}
-							type="button"
-						>
-							<FlagIcon className="size-3.5" />
-							Update requests
-							{row.pendingRequests > 0 && (
-								<span className="ml-auto rounded-full bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-500 text-xs">
-									{row.pendingRequests}
-								</span>
-							)}
-						</button>
-						<button
-							className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-foreground/5 disabled:opacity-40"
-							disabled={row.status === "published"}
-							onClick={async () => {
-								setOpen(false);
-								await onPublish(row._id);
-							}}
-							type="button"
-						>
-							<CheckCircleIcon className="size-3.5" />
-							Publish
-						</button>
-						<button
-							className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-foreground/5 disabled:opacity-40"
-							disabled={row.status === "archived"}
-							onClick={async () => {
-								setOpen(false);
-								await onArchive(row._id);
-							}}
-							type="button"
-						>
-							<ArchiveIcon className="size-3.5" />
-							Archive
-						</button>
-						<button
-							className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-foreground/5"
-							onClick={async () => {
-								setOpen(false);
-								await onProcess(row._id);
-							}}
-							type="button"
-						>
-							<BotIcon className="size-3.5" />
-							Process AI
-						</button>
-						<hr className="my-1 border-foreground/10" />
-						<button
-							className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-red-500 text-sm hover:bg-red-500/5"
-							onClick={() => {
-								setOpen(false);
-								onDelete(row);
-							}}
-							type="button"
-						>
-							<TrashIcon className="size-3.5" />
-							Delete
-						</button>
-					</div>
-				</>
-			)}
-		</div>
-	);
-}
-
-// ---------------------------------------------------------------------------
 // Main client component
 // ---------------------------------------------------------------------------
 
@@ -780,54 +816,75 @@ interface EntriesClientProps {
 }
 
 export function EntriesClient({ initialData }: EntriesClientProps) {
-	const [data, setData] = useState<EntryRow[]>(initialData);
-	const [search, setSearch] = useState("");
-	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	const queryClient = useQueryClient();
+
+	const { data = [] } = useQuery({
+		queryKey: ENTRIES_QUERY_KEY,
+		queryFn: () => fetchAdminEntries(),
+		initialData,
+	});
+
 	const [createOpen, setCreateOpen] = useState(false);
 	const [editEntry, setEditEntry] = useState<EntryRow | null>(null);
 	const [requestsEntry, setRequestsEntry] = useState<EntryRow | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [formError, setFormError] = useState<string | null>(null);
 	const [bulkBusy, setBulkBusy] = useState(false);
-	const [pendingDelete, setPendingDelete] = useState<EntryRow | null>(null);
-	const [pendingBulkDelete, setPendingBulkDelete] = useState(false);
 
-	async function refresh() {
-		const rows = await fetchAdminEntries();
-		setData(rows);
+	function invalidate() {
+		queryClient.invalidateQueries({ queryKey: ENTRIES_QUERY_KEY });
 	}
 
-	function patchData(updater: (prev: EntryRow[]) => EntryRow[]) {
-		setData((prev) => updater(prev));
+	function patchCache(updater: (prev: EntryRow[]) => EntryRow[]) {
+		queryClient.setQueryData<EntryRow[]>(ENTRIES_QUERY_KEY, (prev) =>
+			updater(prev ?? [])
+		);
 	}
 
-	const filtered = data.filter(
-		(r) =>
-			!search ||
-			r.name.toLowerCase().includes(search.toLowerCase()) ||
-			r.slug.toLowerCase().includes(search.toLowerCase()) ||
-			r.tagline.toLowerCase().includes(search.toLowerCase())
-	);
-
-	function toggleSelect(id: string) {
-		setSelectedIds((prev) => {
-			const next = new Set(prev);
-			if (next.has(id)) {
-				next.delete(id);
-			} else {
-				next.add(id);
+	const grid = useDataGrid<EntryRow>({
+		data,
+		columns: ENTRY_COLUMNS,
+		rowHeight: "short",
+		enableSearch: true,
+		getRowId: (row) => row._id,
+		onDataChange: async (newData) => {
+			const orig =
+				queryClient.getQueryData<EntryRow[]>(ENTRIES_QUERY_KEY) ?? [];
+			const tasks: Promise<unknown>[] = [];
+			for (const row of newData) {
+				const origRow = orig.find((r) => r._id === row._id);
+				if (!origRow) {
+					continue;
+				}
+				const patch = buildEntryPatch(row, origRow);
+				if (Object.keys(patch).length > 0) {
+					tasks.push(updateEntryAction(row._id, patch));
+				}
 			}
-			return next;
-		});
-	}
+			queryClient.setQueryData(ENTRIES_QUERY_KEY, newData);
+			if (tasks.length > 0) {
+				await Promise.all(tasks);
+				invalidate();
+				sileo.success({ title: "Saved" });
+			}
+		},
+		onRowsDelete: async (rows) => {
+			const ids = rows.map((r) => r._id);
+			patchCache((prev) => prev.filter((r) => !ids.includes(r._id)));
+			const result = await bulkHardDeleteEntriesAction(ids);
+			if (!result.ok) {
+				invalidate();
+				sileo.error({ title: result.error ?? "Delete failed" });
+				return;
+			}
+			sileo.success({
+				title: `Deleted ${ids.length} entr${ids.length === 1 ? "y" : "ies"}`,
+			});
+		},
+	});
 
-	function toggleSelectAll() {
-		if (selectedIds.size === filtered.length) {
-			setSelectedIds(new Set());
-		} else {
-			setSelectedIds(new Set(filtered.map((r) => r._id)));
-		}
-	}
+	const selectedRows = grid.table.getSelectedRowModel().rows;
+	const selectedIds = selectedRows.map((r) => r.original._id);
 
 	async function handleCreate(values: EntryInput) {
 		setSaving(true);
@@ -839,7 +896,7 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 				return;
 			}
 			setCreateOpen(false);
-			await refresh();
+			invalidate();
 		} finally {
 			setSaving(false);
 		}
@@ -855,317 +912,307 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 				return;
 			}
 			setEditEntry(null);
-			await refresh();
+			invalidate();
 		} finally {
 			setSaving(false);
 		}
 	}
 
 	async function handlePublish(id: string) {
-		patchData((prev) =>
+		patchCache((prev) =>
 			prev.map((r) => (r._id === id ? { ...r, status: "published" } : r))
 		);
-		const result = await publishEntryAction(id);
-		if (!result.ok) {
-			await refresh();
+		try {
+			const result = await publishEntryAction(id);
+			if (!result.ok) {
+				invalidate();
+				sileo.error({ title: result.error ?? "Publish failed" });
+				return;
+			}
+			sileo.success({ title: "Published" });
+		} catch (err) {
+			invalidate();
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
 		}
 	}
 
 	async function handleArchive(id: string) {
-		patchData((prev) =>
+		patchCache((prev) =>
 			prev.map((r) => (r._id === id ? { ...r, status: "archived" } : r))
 		);
-		const result = await archiveEntryAction(id);
-		if (!result.ok) {
-			await refresh();
+		try {
+			const result = await archiveEntryAction(id);
+			if (!result.ok) {
+				invalidate();
+				sileo.error({ title: result.error ?? "Archive failed" });
+				return;
+			}
+			sileo.success({ title: "Archived" });
+		} catch (err) {
+			invalidate();
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
 		}
 	}
 
 	async function handleProcess(id: string) {
-		await processEntryAction(id);
-		patchData((prev) =>
-			prev.map((r) => (r._id === id ? { ...r, aiProcessed: true } : r))
+		try {
+			const result = await processEntryAction(id);
+			if (!result.ok) {
+				sileo.error({ title: result.error ?? "Process failed" });
+				return;
+			}
+			sileo.success({ title: "Processing started — refresh to see result" });
+		} catch (err) {
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
+		}
+	}
+
+	async function doBulkPublish(ids: string[]) {
+		patchCache((prev) =>
+			prev.map((r) => (ids.includes(r._id) ? { ...r, status: "published" } : r))
 		);
-	}
-
-	function handleDelete(row: EntryRow) {
-		setPendingDelete(row);
-	}
-
-	async function confirmDelete() {
-		if (!pendingDelete) {
+		const r = await bulkPublishEntriesAction(ids);
+		if (!r.ok) {
+			invalidate();
+			sileo.error({ title: r.error ?? "Failed" });
 			return;
 		}
-		const row = pendingDelete;
-		setPendingDelete(null);
-		patchData((prev) => prev.filter((r) => r._id !== row._id));
-		const result = await hardDeleteEntryAction(row._id);
-		if (!result.ok) {
-			await refresh();
+		sileo.success({ title: `Published ${ids.length}` });
+	}
+
+	async function doBulkArchive(ids: string[]) {
+		patchCache((prev) =>
+			prev.map((r) => (ids.includes(r._id) ? { ...r, status: "archived" } : r))
+		);
+		const r = await bulkArchiveEntriesAction(ids);
+		if (!r.ok) {
+			invalidate();
+			sileo.error({ title: r.error ?? "Failed" });
+			return;
 		}
+		sileo.success({ title: `Archived ${ids.length}` });
+	}
+
+	async function doBulkProcess(ids: string[]) {
+		const r = await bulkProcessEntriesAction(ids);
+		if (!r.ok) {
+			sileo.error({ title: r.error ?? "Failed" });
+			return;
+		}
+		sileo.success({
+			title: `Processing ${ids.length} — refresh to see results`,
+		});
+	}
+
+	async function doBulkDelete(ids: string[]) {
+		patchCache((prev) => prev.filter((r) => !ids.includes(r._id)));
+		const r = await bulkHardDeleteEntriesAction(ids);
+		if (!r.ok) {
+			invalidate();
+			sileo.error({ title: r.error ?? "Failed" });
+			return;
+		}
+		sileo.success({ title: `Deleted ${ids.length}` });
 	}
 
 	async function handleBulkAction(
 		action: "publish" | "archive" | "process" | "delete"
 	) {
-		const ids = [...selectedIds];
-		if (!ids.length) {
+		if (!selectedIds.length) {
 			return;
 		}
-		if (action === "delete") {
-			setPendingBulkDelete(true);
+		if (
+			action === "delete" &&
+			// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive bulk action
+			!window.confirm(
+				`Permanently delete ${selectedIds.length} entr${selectedIds.length === 1 ? "y" : "ies"}?`
+			)
+		) {
 			return;
 		}
 		setBulkBusy(true);
 		try {
 			if (action === "publish") {
-				patchData((prev) =>
-					prev.map((r) =>
-						selectedIds.has(r._id) ? { ...r, status: "published" } : r
-					)
-				);
-				await bulkPublishEntriesAction(ids);
+				await doBulkPublish(selectedIds);
 			} else if (action === "archive") {
-				patchData((prev) =>
-					prev.map((r) =>
-						selectedIds.has(r._id) ? { ...r, status: "archived" } : r
-					)
-				);
-				await bulkArchiveEntriesAction(ids);
+				await doBulkArchive(selectedIds);
 			} else if (action === "process") {
-				await bulkProcessEntriesAction(ids);
-				patchData((prev) =>
-					prev.map((r) =>
-						selectedIds.has(r._id) ? { ...r, aiProcessed: true } : r
-					)
-				);
+				await doBulkProcess(selectedIds);
 			} else {
-				patchData((prev) => prev.filter((r) => !selectedIds.has(r._id)));
-				await bulkHardDeleteEntriesAction(ids);
+				await doBulkDelete(selectedIds);
 			}
-			setSelectedIds(new Set());
+			grid.table.resetRowSelection();
+		} catch (err) {
+			invalidate();
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
 		} finally {
 			setBulkBusy(false);
 		}
 	}
 
-	async function confirmBulkDelete() {
-		const ids = [...selectedIds];
-		setPendingBulkDelete(false);
-		setBulkBusy(true);
-		try {
-			patchData((prev) => prev.filter((r) => !selectedIds.has(r._id)));
-			await bulkHardDeleteEntriesAction(ids);
-			setSelectedIds(new Set());
-		} finally {
-			setBulkBusy(false);
-		}
-	}
+	const contextMenuExtraItems = useCallback(
+		(rowIndex: number | null) => {
+			if (rowIndex === null) {
+				return null;
+			}
+			const row = grid.table.getRowModel().rows[rowIndex]?.original;
+			if (!row) {
+				return null;
+			}
+			return (
+				<>
+					<DropdownMenuItem
+						onSelect={() => {
+							setFormError(null);
+							setEditEntry(row);
+						}}
+					>
+						<EditIcon className="mr-2 size-3.5" />
+						Edit full form
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => setRequestsEntry(row)}>
+						<FlagIcon className="mr-2 size-3.5" />
+						Update requests
+						{row.pendingRequests > 0 && (
+							<span className="ml-auto rounded-full bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-500 text-xs">
+								{row.pendingRequests}
+							</span>
+						)}
+					</DropdownMenuItem>
+					<DropdownMenuItem
+						disabled={row.status === "published"}
+						onSelect={() => handlePublish(row._id)}
+					>
+						<CheckCircleIcon className="mr-2 size-3.5" />
+						Publish
+					</DropdownMenuItem>
+					<DropdownMenuItem
+						disabled={row.status === "archived"}
+						onSelect={() => handleArchive(row._id)}
+					>
+						<ArchiveIcon className="mr-2 size-3.5" />
+						Archive
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => handleProcess(row._id)}>
+						<BotIcon className="mr-2 size-3.5" />
+						Process AI
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+					<DropdownMenuItem
+						onSelect={async () => {
+							// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive row action
+							if (!window.confirm(`Permanently delete "${row.name}"?`)) {
+								return;
+							}
+							patchCache((prev) => prev.filter((r) => r._id !== row._id));
+							const result = await hardDeleteEntryAction(row._id);
+							if (!result.ok) {
+								invalidate();
+								sileo.error({ title: result.error ?? "Delete failed" });
+								return;
+							}
+							sileo.success({ title: "Deleted" });
+						}}
+						variant="destructive"
+					>
+						<TrashIcon className="mr-2 size-3.5" />
+						Delete
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+				</>
+			);
+		},
+		// biome-ignore lint/correctness/useExhaustiveDependencies: handlers are stable refs defined in component scope
+		[
+			grid.table,
+			handlePublish,
+			handleArchive,
+			handleProcess,
+			patchCache,
+			invalidate,
+		]
+	);
 
 	return (
 		<div className="flex flex-col gap-4 p-4">
 			{/* Header */}
 			<div className="flex items-center justify-between">
 				<h1 className="font-medium text-foreground text-xl">Entries</h1>
-				<button
-					className="rounded bg-foreground px-3 py-1.5 text-background text-sm"
+				<Button
 					onClick={() => {
 						setFormError(null);
 						setCreateOpen(true);
 					}}
+					size="sm"
 					type="button"
 				>
 					+ New entry
-				</button>
+				</Button>
 			</div>
 
 			{/* Toolbar */}
 			<div className="flex items-center gap-2">
-				<input
-					className="rounded border border-foreground/10 bg-background px-2 py-1.5 text-sm placeholder:text-foreground/30 focus:outline-none"
-					onChange={(e) => setSearch(e.target.value)}
-					placeholder="Search entries…"
-					type="search"
-					value={search}
-				/>
-				<span className="ml-auto text-foreground/40 text-xs">
-					{filtered.length} entries
-				</span>
-				{selectedIds.size > 0 && (
-					<div className="flex items-center gap-2">
+				<DataGridFilterMenu table={grid.table} />
+				<DataGridSortMenu table={grid.table} />
+				<DataGridViewMenu table={grid.table} />
+				{selectedIds.length > 0 && (
+					<div className="ml-auto flex items-center gap-2">
 						<span className="text-muted-foreground text-sm">
-							{selectedIds.size} selected
+							{selectedIds.length} selected
 						</span>
-						<button
-							className="rounded border border-foreground/20 px-2.5 py-1 text-xs disabled:opacity-40"
+						<Button
 							disabled={bulkBusy}
 							onClick={() => handleBulkAction("process")}
-							type="button"
+							size="sm"
+							variant="outline"
 						>
 							Process AI
-						</button>
-						<button
-							className="rounded bg-foreground px-2.5 py-1 text-background text-xs disabled:opacity-40"
+						</Button>
+						<Button
 							disabled={bulkBusy}
 							onClick={() => handleBulkAction("publish")}
-							type="button"
+							size="sm"
 						>
 							Publish
-						</button>
-						<button
-							className="rounded border border-foreground/20 px-2.5 py-1 text-xs disabled:opacity-40"
+						</Button>
+						<Button
 							disabled={bulkBusy}
 							onClick={() => handleBulkAction("archive")}
-							type="button"
+							size="sm"
+							variant="outline"
 						>
 							Archive
-						</button>
-						<button
-							className="rounded bg-red-500 px-2.5 py-1 text-white text-xs disabled:opacity-40"
+						</Button>
+						<Button
 							disabled={bulkBusy}
 							onClick={() => handleBulkAction("delete")}
-							type="button"
+							size="sm"
+							variant="destructive"
 						>
 							Delete
-						</button>
+						</Button>
 					</div>
 				)}
 			</div>
 
-			{/* Table */}
-			<div className="overflow-x-auto rounded-md border border-foreground/10">
-				<table className="w-full text-sm">
-					<thead className="border-foreground/10 border-b bg-foreground/5">
-						<tr>
-							<th className="px-3 py-2 text-left">
-								<input
-									checked={
-										selectedIds.size === filtered.length && filtered.length > 0
-									}
-									onChange={toggleSelectAll}
-									type="checkbox"
-								/>
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Name
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Kind
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Status
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Pricing
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Featured
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								AI
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Requests
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Tagline
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Slug
-							</th>
-							<th className="px-3 py-2 text-left font-medium text-foreground/70">
-								Created
-							</th>
-							<th className="px-3 py-2" />
-						</tr>
-					</thead>
-					<tbody>
-						{filtered.map((row) => (
-							<tr
-								className="border-foreground/5 border-b hover:bg-foreground/5"
-								key={row._id}
-							>
-								<td className="px-3 py-2">
-									<input
-										checked={selectedIds.has(row._id)}
-										onChange={() => toggleSelect(row._id)}
-										type="checkbox"
-									/>
-								</td>
-								<td className="px-3 py-2">
-									<div className="font-medium">{row.name}</div>
-								</td>
-								<td className="px-3 py-2 text-foreground/60">{row.kind}</td>
-								<td className="px-3 py-2">
-									<span
-										className={`font-medium text-xs ${STATUS_COLOR[row.status] ?? ""}`}
-									>
-										{row.status}
-									</span>
-								</td>
-								<td className="px-3 py-2 text-foreground/60">{row.pricing}</td>
-								<td className="px-3 py-2">
-									<span
-										className={`font-medium text-xs ${row.featured ? "text-emerald-500" : "text-muted-foreground"}`}
-									>
-										{row.featured ? "✓" : "–"}
-									</span>
-								</td>
-								<td className="px-3 py-2">
-									<span
-										className={`font-medium text-xs ${row.aiProcessed ? "text-emerald-500" : "text-muted-foreground"}`}
-									>
-										{row.aiProcessed ? "✓" : "–"}
-									</span>
-								</td>
-								<td className="px-3 py-2">
-									{row.pendingRequests > 0 ? (
-										<span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-500 text-xs">
-											<FlagIcon className="size-3" />
-											{row.pendingRequests}
-										</span>
-									) : (
-										<span className="text-muted-foreground text-xs">–</span>
-									)}
-								</td>
-								<td className="max-w-[200px] px-3 py-2 text-foreground/60 text-xs">
-									{row.tagline}
-								</td>
-								<td className="px-3 py-2 font-mono text-muted-foreground text-xs">
-									{row.slug}
-								</td>
-								<td className="px-3 py-2 text-muted-foreground text-xs">
-									{new Date(row.createdAt).toLocaleDateString()}
-								</td>
-								<td className="px-3 py-2">
-									<RowActions
-										onArchive={handleArchive}
-										onDelete={handleDelete}
-										onEdit={(r) => {
-											setFormError(null);
-											setEditEntry(r);
-										}}
-										onProcess={handleProcess}
-										onPublish={handlePublish}
-										onViewRequests={(r) => setRequestsEntry(r)}
-										row={row}
-									/>
-								</td>
-							</tr>
-						))}
-						{filtered.length === 0 && (
-							<tr>
-								<td
-									className="px-3 py-8 text-center text-foreground/30 text-sm"
-									colSpan={12}
-								>
-									No entries found.
-								</td>
-							</tr>
-						)}
-					</tbody>
-				</table>
-			</div>
+			{/* Grid */}
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				height={600}
+			/>
 
 			{/* Create dialog */}
 			{createOpen && (
@@ -1246,7 +1293,7 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 					entryName={requestsEntry.name}
 					onClose={() => setRequestsEntry(null)}
 					onResolved={() => {
-						patchData((prev) =>
+						patchCache((prev) =>
 							prev.map((r) =>
 								r._id === requestsEntry._id
 									? {
@@ -1259,72 +1306,6 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 					}}
 					open={requestsEntry !== null}
 				/>
-			)}
-
-			{/* Single delete confirm */}
-			{pendingDelete && (
-				<div
-					aria-label="Confirm delete"
-					aria-modal="true"
-					className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-					role="dialog"
-				>
-					<div className="relative w-full max-w-sm rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
-						<p className="mb-4 text-sm">
-							Permanently delete{" "}
-							<strong>&ldquo;{pendingDelete.name}&rdquo;</strong>?
-						</p>
-						<div className="flex gap-2">
-							<button
-								className="rounded bg-red-500 px-3 py-1.5 text-sm text-white"
-								onClick={confirmDelete}
-								type="button"
-							>
-								Delete
-							</button>
-							<button
-								className="rounded px-3 py-1.5 text-foreground/60 text-sm hover:text-foreground"
-								onClick={() => setPendingDelete(null)}
-								type="button"
-							>
-								Cancel
-							</button>
-						</div>
-					</div>
-				</div>
-			)}
-
-			{/* Bulk delete confirm */}
-			{pendingBulkDelete && (
-				<div
-					aria-label="Confirm bulk delete"
-					aria-modal="true"
-					className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-					role="dialog"
-				>
-					<div className="relative w-full max-w-sm rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
-						<p className="mb-4 text-sm">
-							Permanently delete <strong>{selectedIds.size}</strong>{" "}
-							{selectedIds.size === 1 ? "entry" : "entries"}?
-						</p>
-						<div className="flex gap-2">
-							<button
-								className="rounded bg-red-500 px-3 py-1.5 text-sm text-white"
-								onClick={confirmBulkDelete}
-								type="button"
-							>
-								Delete
-							</button>
-							<button
-								className="rounded px-3 py-1.5 text-foreground/60 text-sm hover:text-foreground"
-								onClick={() => setPendingBulkDelete(false)}
-								type="button"
-							>
-								Cancel
-							</button>
-						</div>
-					</div>
-				</div>
 			)}
 		</div>
 	);

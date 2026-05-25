@@ -522,7 +522,7 @@ export function ScrapeClient() {
 	}
 
 	return (
-		<div className="max-w-4xl space-y-8 p-4">
+		<div className="space-y-8 p-4">
 			{/* Scrape triggers */}
 			<section>
 				<h2 className="mb-4 font-medium text-foreground text-sm">

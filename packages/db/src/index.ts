@@ -15,6 +15,9 @@ export const client: MongoClient = new Proxy({} as MongoClient, {
 	get(_target, prop, receiver) {
 		return Reflect.get(getMongoClient(), prop, receiver);
 	},
+	set(_target, prop, value) {
+		return Reflect.set(getMongoClient(), prop, value);
+	},
 });
 
 let connectPromise: Promise<typeof mongoose> | null = null;

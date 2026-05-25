@@ -210,7 +210,9 @@ export async function processNewsAction(
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
 		const { processNewsById } = await import("@updatenight/ai");
-		return processNewsById(id);
+		// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget — LLM call is long-running
+		processNewsById(id).catch(() => {});
+		return { ok: true };
 	} catch (err) {
 		return {
 			ok: false,
@@ -224,7 +226,10 @@ export async function bulkProcessNewsAction(
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
 		const { processNewsById } = await import("@updatenight/ai");
-		await Promise.allSettled(ids.map((id) => processNewsById(id)));
+		for (const id of ids) {
+			// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget
+			processNewsById(id).catch(() => {});
+		}
 		return { ok: true };
 	} catch (err) {
 		return {

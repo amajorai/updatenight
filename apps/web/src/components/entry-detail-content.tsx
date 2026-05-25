@@ -1,11 +1,12 @@
 "use client";
 
-import { IconBrandGithub } from "@tabler/icons-react";
-import { buttonVariants } from "@updatenight/ui/components/button";
+import { IconBrandGithub, IconX } from "@tabler/icons-react";
+import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { ImageCarousel } from "@/src/components/image-carousel";
+import { useModalClose } from "@/src/components/intercepted-modal";
 import { SavePopover } from "@/src/components/save-popover";
 import type { FullEntry } from "@/src/lib/fetch-entry-preview";
 
@@ -35,6 +36,7 @@ export function EntryDetailContent({
 	isDialog?: boolean;
 }) {
 	const full = entry as FullEntry;
+	const onClose = useModalClose();
 	const images = [
 		...(entry.ogImage ? [entry.ogImage] : []),
 		...(full.screenshots ?? []),
@@ -43,11 +45,24 @@ export function EntryDetailContent({
 	return (
 		<div className="px-6 py-6">
 			<div className="mb-6">
-				<div className="min-w-0">
-					<h2 className="font-semibold text-foreground text-xl leading-tight">
-						{entry.name}
-					</h2>
-					<p className="mt-1 text-foreground/60 text-sm">{entry.tagline}</p>
+				<div className="flex items-start justify-between gap-3">
+					<div className="min-w-0">
+						<h2 className="font-semibold text-foreground text-xl leading-tight">
+							{entry.name}
+						</h2>
+						<p className="mt-1 text-foreground/60 text-sm">{entry.tagline}</p>
+					</div>
+					{isDialog && onClose && (
+						<Button
+							aria-label="Close"
+							className="-mt-1 -mr-1 shrink-0 text-foreground/40 hover:text-foreground"
+							onClick={onClose}
+							size="icon-sm"
+							variant="ghost"
+						>
+							<IconX className="size-4" />
+						</Button>
+					)}
 				</div>
 
 				{full.homepageUrl && (

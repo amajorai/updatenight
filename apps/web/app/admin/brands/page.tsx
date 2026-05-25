@@ -298,7 +298,7 @@ export default function AdminBrandsPage() {
 	};
 
 	return (
-		<div className="p-6">
+		<div className="p-4">
 			<div className="mb-6 flex items-center justify-between">
 				<h1 className="font-semibold text-foreground text-xl">Brands</h1>
 				<Button

@@ -422,7 +422,9 @@ export async function processEntryAction(
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
 		const { processEntryById } = await import("@updatenight/ai");
-		return processEntryById(id);
+		// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget — LLM call is long-running
+		processEntryById(id).catch(() => {});
+		return { ok: true };
 	} catch (err) {
 		return {
 			ok: false,
@@ -436,7 +438,10 @@ export async function bulkProcessEntriesAction(
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
 		const { processEntryById } = await import("@updatenight/ai");
-		await Promise.allSettled(ids.map((id) => processEntryById(id)));
+		for (const id of ids) {
+			// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget
+			processEntryById(id).catch(() => {});
+		}
 		return { ok: true };
 	} catch (err) {
 		return {

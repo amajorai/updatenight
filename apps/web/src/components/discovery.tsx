@@ -16,7 +16,6 @@ import Image from "next/image";
 import Link from "next/link";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { usePreview } from "@/src/components/entry-preview-dialog";
 import { SavePopover } from "@/src/components/save-popover";
 
 export type ViewMode = "carousel" | "grid" | "list" | "masonry";
@@ -74,13 +73,6 @@ export function DiscoveryCard({
 	entry: DiscoveryEntry;
 	rank?: number;
 }) {
-	const openPreview = usePreview();
-	const handleClick = openPreview
-		? (e: React.MouseEvent) => {
-				e.preventDefault();
-				openPreview(entry);
-			}
-		: undefined;
 	const [imgError, setImgError] = useState(false);
 
 	return (
@@ -107,7 +99,6 @@ export function DiscoveryCard({
 					<Link
 						className="block h-full w-full"
 						href={`/${entry.kind}s/${entry.slug}`}
-						onClick={handleClick}
 					>
 						{entry.ogImage && !imgError ? (
 							<Image
@@ -130,11 +121,7 @@ export function DiscoveryCard({
 					</div>
 				</div>
 			</div>
-			<Link
-				className="block"
-				href={`/${entry.kind}s/${entry.slug}`}
-				onClick={handleClick}
-			>
+			<Link className="block" href={`/${entry.kind}s/${entry.slug}`}>
 				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>
@@ -162,13 +149,6 @@ export function DiscoveryCard({
 }
 
 function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
-	const openPreview = usePreview();
-	const handleClick = openPreview
-		? (e: React.MouseEvent) => {
-				e.preventDefault();
-				openPreview(entry);
-			}
-		: undefined;
 	const [imgError, setImgError] = useState(false);
 
 	return (
@@ -187,7 +167,6 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 					<Link
 						className="block h-full w-full"
 						href={`/${entry.kind}s/${entry.slug}`}
-						onClick={handleClick}
 					>
 						{entry.ogImage && !imgError ? (
 							<Image
@@ -210,11 +189,7 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 					</div>
 				</div>
 			</div>
-			<Link
-				className="block"
-				href={`/${entry.kind}s/${entry.slug}`}
-				onClick={handleClick}
-			>
+			<Link className="block" href={`/${entry.kind}s/${entry.slug}`}>
 				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>
@@ -244,13 +219,6 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 }
 
 function ListItem({ entry }: { entry: DiscoveryEntry }) {
-	const openPreview = usePreview();
-	const handleClick = openPreview
-		? (e: React.MouseEvent) => {
-				e.preventDefault();
-				openPreview(entry);
-			}
-		: undefined;
 	const [imgError, setImgError] = useState(false);
 
 	return (
@@ -258,7 +226,6 @@ function ListItem({ entry }: { entry: DiscoveryEntry }) {
 			<Link
 				className="relative h-14 w-24 flex-shrink-0 overflow-hidden rounded bg-foreground/5"
 				href={`/${entry.kind}s/${entry.slug}`}
-				onClick={handleClick}
 			>
 				{entry.ogImage && !imgError ? (
 					<Image
@@ -275,11 +242,7 @@ function ListItem({ entry }: { entry: DiscoveryEntry }) {
 					</div>
 				)}
 			</Link>
-			<Link
-				className="min-w-0 flex-1"
-				href={`/${entry.kind}s/${entry.slug}`}
-				onClick={handleClick}
-			>
+			<Link className="min-w-0 flex-1" href={`/${entry.kind}s/${entry.slug}`}>
 				<div className="truncate font-semibold text-foreground text-sm transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>

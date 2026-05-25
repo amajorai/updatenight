@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import type { DiscoveryEntry, ViewMode } from "@/src/components/discovery";
 import { DiscoveryRow, ViewModeToggle } from "@/src/components/discovery";
-import { PreviewProvider } from "@/src/components/entry-preview-dialog";
 
 interface Props {
 	entries: DiscoveryEntry[];
@@ -87,9 +86,5 @@ function ProfileLibraryContent({ entries, saveCount }: Props) {
 }
 
 export function ProfileLibrary({ entries, saveCount }: Props) {
-	return (
-		<PreviewProvider>
-			<ProfileLibraryContent entries={entries} saveCount={saveCount} />
-		</PreviewProvider>
-	);
+	return <ProfileLibraryContent entries={entries} saveCount={saveCount} />;
 }

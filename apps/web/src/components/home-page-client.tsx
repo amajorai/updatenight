@@ -7,7 +7,6 @@ import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import type { DiscoveryEntry, ViewMode } from "@/src/components/discovery";
 import { DiscoveryRow, ViewModeToggle } from "@/src/components/discovery";
-import { PreviewProvider } from "@/src/components/entry-preview-dialog";
 import { authClient } from "@/src/lib/auth-client";
 
 interface NewsItem {
@@ -422,82 +421,80 @@ export default function HomePageClient({
 			: allEntries.filter((e) => e.ogImage).slice(0, 5);
 
 	return (
-		<PreviewProvider>
-			<div className={`px-4 pb-8 ${centered ? "mx-auto max-w-6xl" : "w-full"}`}>
-				<HeroCarousel
-					centered={centered}
-					items={heroItems}
-					mcpCount={mcpCount}
-					newsCount={newsCount}
-					skillCount={skillCount}
-					toolCount={toolCount}
-				/>
+		<div className={`px-4 pb-8 ${centered ? "mx-auto max-w-6xl" : "w-full"}`}>
+			<HeroCarousel
+				centered={centered}
+				items={heroItems}
+				mcpCount={mcpCount}
+				newsCount={newsCount}
+				skillCount={skillCount}
+				toolCount={toolCount}
+			/>
 
-				<ViewModeToggle
-					centered={centered}
-					mode={viewMode}
-					onCenteredToggle={handleCenteredToggle}
-					onChange={handleViewMode}
-				/>
+			<ViewModeToggle
+				centered={centered}
+				mode={viewMode}
+				onCenteredToggle={handleCenteredToggle}
+				onChange={handleViewMode}
+			/>
 
-				{trending.length > 0 && (
-					<DiscoveryRow
-						items={trending}
-						ranked
-						title="Trending This Week"
-						viewMode={viewMode}
-					/>
-				)}
-
-				{newThisWeek.length > 0 && (
-					<DiscoveryRow
-						items={newThisWeek}
-						title="New This Week"
-						viewMode={viewMode}
-					/>
-				)}
-
-				{featured.length > 0 && (
-					<DiscoveryRow
-						items={featured}
-						title="Editor's Picks"
-						viewMode={viewMode}
-					/>
-				)}
-
-				{categories.map(
-					(cat) =>
-						cat.items.length > 0 && (
-							<DiscoveryRow
-								items={cat.items}
-								key={cat.name}
-								title={cat.name}
-								viewMode={viewMode}
-							/>
-						)
-				)}
-
-				<NewsSection news={news} />
-
+			{trending.length > 0 && (
 				<DiscoveryRow
-					href="/tools"
-					items={tools}
-					title="Tools"
+					items={trending}
+					ranked
+					title="Trending This Week"
 					viewMode={viewMode}
 				/>
+			)}
+
+			{newThisWeek.length > 0 && (
 				<DiscoveryRow
-					href="/skills"
-					items={skills}
-					title="Agent Skills"
+					items={newThisWeek}
+					title="New This Week"
 					viewMode={viewMode}
 				/>
+			)}
+
+			{featured.length > 0 && (
 				<DiscoveryRow
-					href="/mcp"
-					items={mcp}
-					title="MCP Servers"
+					items={featured}
+					title="Editor's Picks"
 					viewMode={viewMode}
 				/>
-			</div>
-		</PreviewProvider>
+			)}
+
+			{categories.map(
+				(cat) =>
+					cat.items.length > 0 && (
+						<DiscoveryRow
+							items={cat.items}
+							key={cat.name}
+							title={cat.name}
+							viewMode={viewMode}
+						/>
+					)
+			)}
+
+			<NewsSection news={news} />
+
+			<DiscoveryRow
+				href="/tools"
+				items={tools}
+				title="Tools"
+				viewMode={viewMode}
+			/>
+			<DiscoveryRow
+				href="/skills"
+				items={skills}
+				title="Agent Skills"
+				viewMode={viewMode}
+			/>
+			<DiscoveryRow
+				href="/mcp"
+				items={mcp}
+				title="MCP Servers"
+				viewMode={viewMode}
+			/>
+		</div>
 	);
 }

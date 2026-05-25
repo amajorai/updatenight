@@ -4,7 +4,6 @@ import { NewsCard } from "@updatenight/ui/components/news-card";
 import Link from "next/link";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryRow } from "@/src/components/discovery";
-import { PreviewProvider } from "@/src/components/entry-preview-dialog";
 import { authClient } from "@/src/lib/auth-client";
 
 interface NewsItem {
@@ -61,7 +60,7 @@ export function DashboardClient({
 	} = data;
 
 	return (
-		<PreviewProvider>
+		<>
 			<div className="flex items-center justify-between border-foreground/[0.06] border-b py-4">
 				<div>
 					<p className="font-medium text-foreground text-sm">
@@ -182,6 +181,6 @@ export function DashboardClient({
 					</section>
 				)}
 			</div>
-		</PreviewProvider>
+		</>
 	);
 }

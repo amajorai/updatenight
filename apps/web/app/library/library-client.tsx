@@ -17,7 +17,6 @@ import {
 	type ViewMode,
 	ViewModeToggle,
 } from "@/src/components/discovery";
-import { PreviewProvider } from "@/src/components/entry-preview-dialog";
 import { PageHeader } from "@/src/components/page-header";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
 import type { CollectionItem, SavedEntry } from "./types";
@@ -339,12 +338,10 @@ export function LibraryClient({
 		return <LibraryUnauthenticated />;
 	}
 	return (
-		<PreviewProvider>
-			<LibraryContent
-				initialCollections={initialCollections}
-				isPro={isPro}
-				saves={saves}
-			/>
-		</PreviewProvider>
+		<LibraryContent
+			initialCollections={initialCollections}
+			isPro={isPro}
+			saves={saves}
+		/>
 	);
 }
