@@ -26,6 +26,8 @@ export interface RequestRow {
 	ogDescription?: string;
 	ogImage?: string;
 	ogTitle?: string;
+	orgId?: string;
+	publisherName?: string;
 	status: string;
 	url: string;
 	userId?: string;
@@ -47,6 +49,17 @@ const REQUESTS_COLUMNS: ColumnDef<RequestRow>[] = [
 					{ value: "reviewed", label: "Reviewed" },
 				],
 			},
+		},
+	},
+	{
+		accessorKey: "publisherName",
+		header: "Publisher",
+		size: 140,
+		cell: ({ getValue }) => {
+			const v = getValue() as string | undefined;
+			return (
+				<span className="px-2 text-muted-foreground text-xs">{v ?? "—"}</span>
+			);
 		},
 	},
 	{

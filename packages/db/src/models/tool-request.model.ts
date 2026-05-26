@@ -15,6 +15,7 @@ const toolRequestSchema = new Schema(
 			enum: ["pending", "reviewed"],
 			default: "pending",
 		},
+		orgId: { type: String },
 	},
 	{ timestamps: true }
 );

@@ -41,6 +41,7 @@ export { Collection } from "./models/collection.model.ts";
 export { Entry } from "./models/entry.model.ts";
 export { ExtractionCache } from "./models/extraction-cache.model.ts";
 export { News } from "./models/news.model.ts";
+export { OrgTool } from "./models/org-tool.model.ts";
 export { RawSource } from "./models/raw-source.model.ts";
 export { Save } from "./models/save.model.ts";
 export { ScrapeJob } from "./models/scrape-job.model.ts";

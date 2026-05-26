@@ -1,10 +1,13 @@
 import { IconCheck, IconWorld } from "@tabler/icons-react";
+import { getSession } from "@updatenight/auth";
 import { Brand, connectMongo, Entry } from "@updatenight/db";
 import { EntryCard } from "@updatenight/ui/components/entry-card";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { PublisherDashboard } from "./publisher-dashboard";
 
 const PROTOCOL_RE = /^https?:\/\//;
 
@@ -65,6 +68,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	};
 }
 
+async function checkIsMember(orgId: string): Promise<boolean> {
+	try {
+		const requestHeaders = await headers();
+		const session = await getSession(
+			new Request("http://localhost", { headers: requestHeaders })
+		);
+		if (!session?.user) {
+			return false;
+		}
+		const { auth } = await import("@updatenight/auth");
+		// biome-ignore lint/suspicious/noExplicitAny: better-auth untyped
+		const orgs = (await (auth.api as any).listOrganizations({
+			headers: requestHeaders,
+		})) as { id: string }[];
+		return orgs.some((o) => o.id === orgId);
+	} catch {
+		return false;
+	}
+}
+
 export default async function PublisherPage({ params }: Props) {
 	const { slug } = await params;
 	const data = await fetchPublisher(slug);
@@ -74,6 +97,9 @@ export default async function PublisherPage({ params }: Props) {
 
 	const { publisher, entries } = data;
 	const isClaimed = !!publisher.orgId;
+	const isMember = publisher.orgId
+		? await checkIsMember(publisher.orgId)
+		: false;
 
 	return (
 		<div className="container mx-auto max-w-6xl px-4 py-8">
@@ -150,6 +176,10 @@ export default async function PublisherPage({ params }: Props) {
 						<EntryCard entry={entry} key={entry._id} />
 					))}
 				</div>
+			)}
+
+			{isMember && publisher.orgId && (
+				<PublisherDashboard orgId={publisher.orgId} />
 			)}
 		</div>
 	);
