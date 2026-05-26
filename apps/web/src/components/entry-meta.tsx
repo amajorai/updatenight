@@ -33,7 +33,7 @@ export function EntryMeta({ entry }: EntryMetaProps) {
 			{brand && (
 				<a
 					className="flex items-center gap-1.5 transition-colors hover:text-foreground"
-					href={`/brands/${brand.slug}`}
+					href={`/publishers/${brand.slug}`}
 				>
 					{brand.logo && (
 						<Image

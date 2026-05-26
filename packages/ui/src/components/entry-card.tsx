@@ -6,6 +6,12 @@ import { cn } from "../lib/utils";
 import { PricingBadge } from "./pricing-badge";
 import { Tag } from "./tag";
 
+interface Publisher {
+	logo?: string;
+	name: string;
+	slug: string;
+}
+
 interface EntryCardProps {
 	className?: string;
 	entry: Pick<
@@ -23,9 +29,15 @@ interface EntryCardProps {
 		| "featured"
 	>;
 	href?: string;
+	publisher?: Publisher;
 }
 
-export function EntryCard({ entry, className, href }: EntryCardProps) {
+export function EntryCard({
+	entry,
+	className,
+	href,
+	publisher,
+}: EntryCardProps) {
 	const cardHref = href ?? `/${entry.kind}s/${entry.slug}`;
 	const baseImg = entry.ogImage ?? entry.screenshots?.[0];
 	const hoverImg =
@@ -95,13 +107,37 @@ export function EntryCard({ entry, className, href }: EntryCardProps) {
 				<p className="mb-3 line-clamp-2 text-foreground/60 text-xs leading-relaxed">
 					{entry.tagline}
 				</p>
-				{entry.categories.length > 0 && (
-					<div className="flex flex-wrap gap-1">
-						{entry.categories.slice(0, 3).map((cat) => (
-							<Tag key={cat} label={cat} />
-						))}
-					</div>
-				)}
+				<div className="flex items-center justify-between gap-2">
+					{entry.categories.length > 0 && (
+						<div className="flex flex-wrap gap-1">
+							{entry.categories.slice(0, 3).map((cat) => (
+								<Tag key={cat} label={cat} />
+							))}
+						</div>
+					)}
+					{publisher && (
+						<a
+							className="ml-auto flex shrink-0 items-center gap-1 text-foreground/40 text-xs transition-colors hover:text-foreground/70"
+							href={`/publishers/${publisher.slug}`}
+							onClick={(e) => e.stopPropagation()}
+						>
+							{publisher.logo ? (
+								<img
+									alt={publisher.name}
+									className="size-3.5 rounded-full object-cover"
+									height={14}
+									src={publisher.logo}
+									width={14}
+								/>
+							) : (
+								<span className="flex size-3.5 items-center justify-center rounded-full bg-foreground/10 font-medium text-[9px]">
+									{publisher.name[0]}
+								</span>
+							)}
+							<span>{publisher.name}</span>
+						</a>
+					)}
+				</div>
 			</div>
 		</a>
 	);

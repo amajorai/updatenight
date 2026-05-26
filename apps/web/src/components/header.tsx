@@ -22,6 +22,8 @@ const adminLinks = [
 	{ label: "Dashboard", href: "/admin/" },
 	{ label: "Entries", href: "/admin/entries" },
 	{ label: "News", href: "/admin/news" },
+	{ label: "Publishers", href: "/admin/brands" },
+	{ label: "Claims", href: "/admin/brand-claims" },
 	{ label: "Scrape", href: "/admin/scrape" },
 	{ label: "Sponsorships", href: "/admin/sponsorships" },
 	{ label: "Requests", href: "/admin/requests" },
