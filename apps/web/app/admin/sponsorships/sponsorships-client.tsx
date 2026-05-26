@@ -1,10 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@updatenight/ui/components/badge";
+import { Button } from "@updatenight/ui/components/button";
 import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { sileo } from "sileo";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
@@ -12,6 +13,11 @@ import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-se
 import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
 import { useDataGrid } from "@/src/hooks/use-data-grid";
+import {
+	bulkApproveSponsorshipsAction,
+	bulkCancelSponsorshipsAction,
+	fetchAdminSponsorshipsAction,
+} from "./actions";
 
 export interface SponsorshipRow {
 	_id: string;
@@ -118,12 +124,28 @@ interface SponsorshipsClientProps {
 	items: SponsorshipRow[];
 }
 
+const SPONSORSHIPS_QUERY_KEY = ["admin", "sponsorships"] as const;
+
 export function SponsorshipsList({ items }: SponsorshipsClientProps) {
+	const queryClient = useQueryClient();
+
 	const { data = [] } = useQuery({
-		queryKey: ["admin", "sponsorships"],
-		queryFn: async () => items ?? [],
+		queryKey: SPONSORSHIPS_QUERY_KEY,
+		queryFn: fetchAdminSponsorshipsAction,
 		initialData: items,
 	});
+
+	function patchCache(updater: (prev: SponsorshipRow[]) => SponsorshipRow[]) {
+		queryClient.setQueryData<SponsorshipRow[]>(SPONSORSHIPS_QUERY_KEY, (prev) =>
+			updater(prev ?? [])
+		);
+	}
+
+	function invalidate() {
+		queryClient.invalidateQueries({ queryKey: SPONSORSHIPS_QUERY_KEY });
+	}
+
+	const [bulkBusy, setBulkBusy] = useState(false);
 
 	const counts = data.reduce(
 		(acc, s) => {
@@ -144,6 +166,62 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 		getRowId: (row) => row._id,
 	});
 
+	const selectedRows = grid.table.getSelectedRowModel().rows;
+	const selectedIds = selectedRows.map((r) => r.original._id);
+
+	async function doBulkApprove(ids: string[]) {
+		patchCache((prev) =>
+			prev.map((s) => (ids.includes(s._id) ? { ...s, status: "active" } : s))
+		);
+		const result = await bulkApproveSponsorshipsAction(ids);
+		if (!result.ok) {
+			invalidate();
+			sileo.error({ title: result.error ?? "Failed" });
+			return;
+		}
+		sileo.success({
+			title: `Approved ${ids.length} sponsorship${ids.length === 1 ? "" : "s"}`,
+		});
+	}
+
+	async function doBulkCancel(ids: string[]) {
+		patchCache((prev) =>
+			prev.map((s) => (ids.includes(s._id) ? { ...s, status: "canceled" } : s))
+		);
+		const result = await bulkCancelSponsorshipsAction(ids);
+		if (!result.ok) {
+			invalidate();
+			sileo.error({ title: result.error ?? "Failed" });
+			return;
+		}
+		sileo.success({
+			title: `Canceled ${ids.length} sponsorship${ids.length === 1 ? "" : "s"}`,
+		});
+	}
+
+	async function handleBulkAction(action: "approve" | "cancel") {
+		if (!selectedIds.length) {
+			return;
+		}
+		setBulkBusy(true);
+		try {
+			if (action === "approve") {
+				await doBulkApprove(selectedIds);
+			} else {
+				await doBulkCancel(selectedIds);
+			}
+			grid.table.resetRowSelection();
+		} catch (err) {
+			invalidate();
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
+		} finally {
+			setBulkBusy(false);
+		}
+	}
+
 	const contextMenuExtraItems = useCallback(
 		(rowIndex: number | null) => {
 			if (rowIndex === null) {
@@ -154,16 +232,18 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 				return null;
 			}
 			return (
-				<DropdownMenuItem
-					onSelect={() => {
-						sileo.info({ title: "Contact admin to cancel sponsorship." });
-					}}
-				>
-					Cancel
-				</DropdownMenuItem>
+				<>
+					<DropdownMenuItem onSelect={() => doBulkApprove([row._id])}>
+						Approve
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => doBulkCancel([row._id])}>
+						Cancel
+					</DropdownMenuItem>
+				</>
 			);
 		},
-		[grid.table]
+		// biome-ignore lint/correctness/useExhaustiveDependencies: handlers are stable refs defined in component scope
+		[grid.table, doBulkApprove, doBulkCancel]
 	);
 
 	return (
@@ -212,6 +292,28 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 				<DataGridFilterMenu table={grid.table} />
 				<DataGridSortMenu table={grid.table} />
 				<DataGridViewMenu table={grid.table} />
+				{selectedIds.length > 0 && (
+					<div className="ml-auto flex items-center gap-2" data-grid-action-bar>
+						<span className="text-muted-foreground text-sm">
+							{selectedIds.length} selected
+						</span>
+						<Button
+							disabled={bulkBusy}
+							onClick={() => handleBulkAction("approve")}
+							size="sm"
+						>
+							Approve
+						</Button>
+						<Button
+							disabled={bulkBusy}
+							onClick={() => handleBulkAction("cancel")}
+							size="sm"
+							variant="outline"
+						>
+							Cancel
+						</Button>
+					</div>
+				)}
 			</div>
 
 			<DataGrid

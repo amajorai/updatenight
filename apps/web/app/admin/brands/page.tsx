@@ -1,5 +1,7 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
@@ -10,18 +12,24 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@updatenight/ui/components/dialog";
+import {
+	DropdownMenuItem,
+	DropdownMenuSeparator,
+} from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import { CheckIcon, PencilIcon, TrashIcon, UploadIcon } from "lucide-react";
+import { type FormEvent, useCallback, useRef, useState } from "react";
+import { sileo } from "sileo";
+import { DataGrid } from "@/src/components/data-grid/data-grid";
+import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
+import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
+import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
+import { useDataGrid } from "@/src/hooks/use-data-grid";
 import {
-	type ChangeEvent,
-	type FormEvent,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
-import {
+	bulkDeleteBrandsAction,
+	bulkVerifyBrandsAction,
 	createBrandAction,
 	deleteBrandAction,
 	fetchAdminBrandsAction,
@@ -57,7 +65,6 @@ interface BrandInput {
 
 const RE_NON_SLUG = /[^a-z0-9]+/g;
 const RE_TRIM_DASHES = /^-+|-+$/g;
-const RE_PROTOCOL = /^https?:\/\//;
 
 function slugify(text: string): string {
 	return text
@@ -73,6 +80,87 @@ const EMPTY_FORM: BrandInput = {
 	description: "",
 	verified: false,
 };
+
+// ---------------------------------------------------------------------------
+// Query key
+// ---------------------------------------------------------------------------
+
+const BRANDS_QUERY_KEY = ["admin", "brands"] as const;
+
+// ---------------------------------------------------------------------------
+// Column definitions
+// ---------------------------------------------------------------------------
+
+const BRAND_COLUMNS: ColumnDef<BrandRow>[] = [
+	getDataGridSelectColumn<BrandRow>(),
+	{
+		id: "logo",
+		header: "Logo",
+		size: 52,
+		enableSorting: false,
+		cell: ({ row }) => {
+			const brand = row.original;
+			return brand.logo ? (
+				// biome-ignore lint/performance/noImgElement: admin page with dynamic brand logo URLs
+				<img
+					alt={brand.name}
+					className="ml-2 size-6 rounded object-cover ring-1 ring-foreground/10"
+					height={24}
+					src={brand.logo}
+					width={24}
+				/>
+			) : (
+				<div className="ml-2 flex size-6 items-center justify-center rounded bg-foreground/10 font-medium text-foreground/40 text-xs">
+					{brand.name[0]}
+				</div>
+			);
+		},
+	},
+	{
+		accessorKey: "name",
+		header: "Name",
+		size: 200,
+		meta: { cell: { variant: "short-text" } },
+	},
+	{
+		accessorKey: "slug",
+		header: "Slug",
+		size: 160,
+		cell: ({ getValue }) => (
+			<span className="px-2 font-mono text-muted-foreground text-xs">
+				{getValue() as string}
+			</span>
+		),
+	},
+	{
+		accessorKey: "website",
+		header: "Website",
+		size: 200,
+		meta: { cell: { variant: "url" } },
+	},
+	{
+		accessorKey: "verified",
+		header: "Verified",
+		size: 80,
+		cell: ({ getValue }) => (
+			<span className="px-2">
+				{(getValue() as boolean) ? (
+					<CheckIcon className="size-4 text-primary" />
+				) : null}
+			</span>
+		),
+	},
+	{
+		accessorKey: "entryCount",
+		header: "Entries",
+		size: 80,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-sm">
+				{getValue() as number}
+			</span>
+		),
+	},
+];
 
 // ---------------------------------------------------------------------------
 // BrandForm
@@ -205,30 +293,55 @@ function BrandForm({
 // ---------------------------------------------------------------------------
 
 export default function AdminBrandsPage() {
-	const [brands, setBrands] = useState<BrandRow[]>([]);
-	const [loading, setLoading] = useState(true);
+	const queryClient = useQueryClient();
 	const [creating, setCreating] = useState(false);
 	const [editing, setEditing] = useState<BrandRow | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [uploadingId, setUploadingId] = useState<string | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<BrandRow | null>(null);
+	const [bulkBusy, setBulkBusy] = useState(false);
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const uploadTargetRef = useRef<string | null>(null);
 
-	const reload = useCallback(async () => {
-		setLoading(true);
-		try {
-			const rows = await fetchAdminBrandsAction();
-			setBrands(rows);
-		} finally {
-			setLoading(false);
-		}
-	}, []);
+	const { data = [] } = useQuery({
+		queryKey: BRANDS_QUERY_KEY,
+		queryFn: () => fetchAdminBrandsAction(),
+	});
 
-	useEffect(() => {
-		reload();
-	}, [reload]);
+	function invalidate() {
+		queryClient.invalidateQueries({ queryKey: BRANDS_QUERY_KEY });
+	}
+
+	function patchCache(updater: (prev: BrandRow[]) => BrandRow[]) {
+		queryClient.setQueryData<BrandRow[]>(BRANDS_QUERY_KEY, (prev) =>
+			updater(prev ?? [])
+		);
+	}
+
+	const grid = useDataGrid<BrandRow>({
+		data,
+		columns: BRAND_COLUMNS,
+		rowHeight: "short",
+		enableSearch: true,
+		getRowId: (row) => row._id,
+		onRowsDelete: async (rows) => {
+			const ids = rows.map((r) => r._id);
+			patchCache((prev) => prev.filter((r) => !ids.includes(r._id)));
+			const result = await bulkDeleteBrandsAction(ids);
+			if (!result.ok) {
+				invalidate();
+				sileo.error({ title: result.error ?? "Delete failed" });
+				return;
+			}
+			sileo.success({
+				title: `Deleted ${ids.length} brand${ids.length === 1 ? "" : "s"}`,
+			});
+		},
+	});
+
+	const selectedRows = grid.table.getSelectedRowModel().rows;
+	const selectedIds = selectedRows.map((r) => r.original._id);
 
 	const handleCreate = async (values: BrandInput) => {
 		setSaving(true);
@@ -240,7 +353,7 @@ export default function AdminBrandsPage() {
 			return;
 		}
 		setCreating(false);
-		await reload();
+		invalidate();
 	};
 
 	const handleUpdate = async (values: BrandInput) => {
@@ -256,19 +369,23 @@ export default function AdminBrandsPage() {
 			return;
 		}
 		setEditing(null);
-		await reload();
+		invalidate();
 	};
 
 	const handleDelete = async () => {
 		if (!deleteTarget) {
 			return;
 		}
-		await deleteBrandAction(deleteTarget._id);
+		patchCache((prev) => prev.filter((r) => r._id !== deleteTarget._id));
 		setDeleteTarget(null);
-		await reload();
+		const result = await deleteBrandAction(deleteTarget._id);
+		if (!result.ok) {
+			invalidate();
+			sileo.error({ title: result.error ?? "Delete failed" });
+		}
 	};
 
-	const handleLogoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+	const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const slug = uploadTargetRef.current;
 		if (!(slug && e.target.files?.[0])) {
 			return;
@@ -283,12 +400,12 @@ export default function AdminBrandsPage() {
 			});
 			if (!resp.ok) {
 				const body = await resp.json();
-				setError(body.error ?? "Upload failed");
+				sileo.error({ title: body.error ?? "Upload failed" });
 			}
 		} finally {
 			setUploadingId(null);
 			e.target.value = "";
-			await reload();
+			invalidate();
 		}
 	};
 
@@ -297,10 +414,138 @@ export default function AdminBrandsPage() {
 		fileInputRef.current?.click();
 	};
 
+	async function doBulkDelete(ids: string[]) {
+		patchCache((prev) => prev.filter((r) => !ids.includes(r._id)));
+		const r = await bulkDeleteBrandsAction(ids);
+		if (!r.ok) {
+			invalidate();
+			sileo.error({ title: r.error ?? "Failed" });
+			return;
+		}
+		sileo.success({
+			title: `Deleted ${ids.length} brand${ids.length === 1 ? "" : "s"}`,
+		});
+	}
+
+	async function doBulkVerify(ids: string[]) {
+		patchCache((prev) =>
+			prev.map((r) => (ids.includes(r._id) ? { ...r, verified: true } : r))
+		);
+		const r = await bulkVerifyBrandsAction(ids);
+		if (!r.ok) {
+			invalidate();
+			sileo.error({ title: r.error ?? "Failed" });
+			return;
+		}
+		sileo.success({
+			title: `Verified ${ids.length} brand${ids.length === 1 ? "" : "s"}`,
+		});
+	}
+
+	async function handleBulkAction(action: "delete" | "verify") {
+		if (!selectedIds.length) {
+			return;
+		}
+		if (
+			action === "delete" &&
+			// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive bulk action
+			!window.confirm(
+				`Permanently delete ${selectedIds.length} brand${selectedIds.length === 1 ? "" : "s"}?`
+			)
+		) {
+			return;
+		}
+		setBulkBusy(true);
+		try {
+			if (action === "delete") {
+				await doBulkDelete(selectedIds);
+			} else {
+				await doBulkVerify(selectedIds);
+			}
+			grid.table.resetRowSelection();
+		} catch (err) {
+			invalidate();
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
+		} finally {
+			setBulkBusy(false);
+		}
+	}
+
+	const contextMenuExtraItems = useCallback(
+		(rowIndex: number | null) => {
+			if (rowIndex === null) {
+				return null;
+			}
+			const row = grid.table.getRowModel().rows[rowIndex]?.original;
+			if (!row) {
+				return null;
+			}
+			return (
+				<>
+					<DropdownMenuItem
+						onSelect={() => {
+							setEditing(row);
+							setError(null);
+						}}
+					>
+						<PencilIcon className="mr-2 size-3.5" />
+						Edit
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => triggerLogoUpload(row.slug)}>
+						<UploadIcon className="mr-2 size-3.5" />
+						{uploadingId === row.slug ? "Uploading…" : "Upload logo"}
+					</DropdownMenuItem>
+					{!row.verified && (
+						<DropdownMenuItem
+							onSelect={async () => {
+								patchCache((prev) =>
+									prev.map((r) =>
+										r._id === row._id ? { ...r, verified: true } : r
+									)
+								);
+								const result = await updateBrandAction(row._id, {
+									verified: true,
+								});
+								if (!result.ok) {
+									invalidate();
+									sileo.error({ title: result.error ?? "Failed to verify" });
+								}
+							}}
+						>
+							<CheckIcon className="mr-2 size-3.5" />
+							Verify brand
+						</DropdownMenuItem>
+					)}
+					<DropdownMenuSeparator />
+					<DropdownMenuItem
+						onSelect={() => setDeleteTarget(row)}
+						variant="destructive"
+					>
+						<TrashIcon className="mr-2 size-3.5" />
+						Delete
+					</DropdownMenuItem>
+				</>
+			);
+		},
+		// biome-ignore lint/correctness/useExhaustiveDependencies: handlers are stable refs defined in component scope
+		[grid.table, uploadingId, patchCache, invalidate, triggerLogoUpload]
+	);
+
 	return (
-		<div className="p-4">
-			<div className="mb-6 flex items-center justify-between">
-				<h1 className="font-semibold text-foreground text-xl">Brands</h1>
+		<div className="flex flex-col gap-4 p-4">
+			<input
+				accept="image/jpeg,image/png,image/webp"
+				className="hidden"
+				onChange={handleLogoUpload}
+				ref={fileInputRef}
+				type="file"
+			/>
+
+			<div className="flex items-center justify-between">
+				<h1 className="font-medium text-foreground text-xl">Brands</h1>
 				<Button
 					onClick={() => {
 						setCreating(true);
@@ -313,144 +558,42 @@ export default function AdminBrandsPage() {
 				</Button>
 			</div>
 
-			<input
-				accept="image/jpeg,image/png,image/webp"
-				className="hidden"
-				onChange={handleLogoUpload}
-				ref={fileInputRef}
-				type="file"
-			/>
-
-			<div className="overflow-x-auto rounded-md border border-foreground/10">
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-foreground/10 border-b text-foreground/50 text-xs">
-							<th className="px-3 py-2 text-left font-medium">Logo</th>
-							<th className="px-3 py-2 text-left font-medium">Name</th>
-							<th className="px-3 py-2 text-left font-medium">Slug</th>
-							<th className="px-3 py-2 text-left font-medium">Website</th>
-							<th className="px-3 py-2 text-left font-medium">Verified</th>
-							<th className="px-3 py-2 text-left font-medium">Entries</th>
-							<th className="px-3 py-2 text-left font-medium">Actions</th>
-						</tr>
-					</thead>
-					<tbody>
-						{loading && (
-							<tr>
-								<td
-									className="px-3 py-8 text-center text-foreground/40 text-sm"
-									colSpan={7}
-								>
-									Loading…
-								</td>
-							</tr>
-						)}
-						{!loading && brands.length === 0 && (
-							<tr>
-								<td
-									className="px-3 py-8 text-center text-foreground/40 text-sm"
-									colSpan={7}
-								>
-									No brands yet.
-								</td>
-							</tr>
-						)}
-						{brands.map((brand) => (
-							<tr
-								className="border-foreground/10 border-b last:border-0 hover:bg-foreground/3"
-								key={brand._id}
-							>
-								<td className="px-3 py-2">
-									<button
-										className="group relative"
-										onClick={() => triggerLogoUpload(brand.slug)}
-										title="Upload logo"
-										type="button"
-									>
-										{brand.logo ? (
-											// biome-ignore lint/performance/noImgElement: admin page with dynamic brand logo URLs
-											<img
-												alt={brand.name}
-												className="size-7 rounded object-cover ring-1 ring-foreground/10 transition-opacity group-hover:opacity-60"
-												height={28}
-												src={brand.logo}
-												width={28}
-											/>
-										) : (
-											<div className="flex size-7 items-center justify-center rounded bg-foreground/10 font-medium text-foreground/40 text-xs transition-colors group-hover:bg-foreground/20">
-												{brand.name[0]}
-											</div>
-										)}
-										{uploadingId === brand.slug ? (
-											<div className="absolute inset-0 flex items-center justify-center">
-												<div className="size-3 animate-spin rounded-full border border-foreground/20 border-t-foreground/60" />
-											</div>
-										) : (
-											<UploadIcon className="absolute -right-1 -bottom-1 size-3 rounded-full bg-background text-foreground/50 opacity-0 transition-opacity group-hover:opacity-100" />
-										)}
-									</button>
-								</td>
-								<td className="px-3 py-2 font-medium text-foreground">
-									{brand.name}
-								</td>
-								<td className="px-3 py-2 font-mono text-foreground/50 text-xs">
-									{brand.slug}
-								</td>
-								<td className="px-3 py-2 text-foreground/50">
-									{brand.website ? (
-										<a
-											className="transition-colors hover:text-foreground"
-											href={
-												brand.website.startsWith("http")
-													? brand.website
-													: `https://${brand.website}`
-											}
-											rel="noopener noreferrer"
-											target="_blank"
-										>
-											{brand.website.replace(RE_PROTOCOL, "")}
-										</a>
-									) : (
-										"—"
-									)}
-								</td>
-								<td className="px-3 py-2">
-									{brand.verified && (
-										<CheckIcon className="size-4 text-primary" />
-									)}
-								</td>
-								<td className="px-3 py-2 text-foreground/50">
-									{brand.entryCount}
-								</td>
-								<td className="px-3 py-2">
-									<div className="flex items-center gap-1">
-										<Button
-											className="size-7 p-0"
-											onClick={() => {
-												setEditing(brand);
-												setError(null);
-											}}
-											size="sm"
-											variant="ghost"
-										>
-											<PencilIcon className="size-3.5" />
-										</Button>
-										<Button
-											className="size-7 p-0 text-red-400 hover:bg-red-500/10 hover:text-red-300"
-											onClick={() => setDeleteTarget(brand)}
-											size="sm"
-											variant="ghost"
-										>
-											<TrashIcon className="size-3.5" />
-										</Button>
-									</div>
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
+			<div className="flex items-center gap-2">
+				<DataGridFilterMenu table={grid.table} />
+				<DataGridSortMenu table={grid.table} />
+				<DataGridViewMenu table={grid.table} />
+				{selectedIds.length > 0 && (
+					<div className="ml-auto flex items-center gap-2" data-grid-action-bar>
+						<span className="text-muted-foreground text-sm">
+							{selectedIds.length} selected
+						</span>
+						<Button
+							disabled={bulkBusy}
+							onClick={() => handleBulkAction("verify")}
+							size="sm"
+							variant="outline"
+						>
+							Verify
+						</Button>
+						<Button
+							disabled={bulkBusy}
+							onClick={() => handleBulkAction("delete")}
+							size="sm"
+							variant="destructive"
+						>
+							Delete
+						</Button>
+					</div>
+				)}
 			</div>
 
+			<DataGrid
+				{...grid}
+				contextMenuExtraItems={contextMenuExtraItems}
+				height={600}
+			/>
+
+			{/* Create dialog */}
 			<Dialog
 				onOpenChange={(open) => {
 					if (!open) {
@@ -474,6 +617,7 @@ export default function AdminBrandsPage() {
 				</DialogContent>
 			</Dialog>
 
+			{/* Edit dialog */}
 			<Dialog
 				onOpenChange={(open) => {
 					if (!open) {
@@ -505,6 +649,7 @@ export default function AdminBrandsPage() {
 				</DialogContent>
 			</Dialog>
 
+			{/* Delete dialog */}
 			<Dialog
 				onOpenChange={(open) => {
 					if (!open) {

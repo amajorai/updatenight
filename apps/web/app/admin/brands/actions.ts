@@ -123,3 +123,35 @@ export async function deleteBrandAction(
 		};
 	}
 }
+
+export async function bulkDeleteBrandsAction(
+	ids: string[]
+): Promise<{ ok: boolean; error?: string }> {
+	try {
+		const { connectMongo, Brand } = await import("@updatenight/db");
+		await connectMongo();
+		await Brand.deleteMany({ _id: { $in: ids } });
+		return { ok: true };
+	} catch (err) {
+		return {
+			ok: false,
+			error: err instanceof Error ? err.message : "Bulk delete failed",
+		};
+	}
+}
+
+export async function bulkVerifyBrandsAction(
+	ids: string[]
+): Promise<{ ok: boolean; error?: string }> {
+	try {
+		const { connectMongo, Brand } = await import("@updatenight/db");
+		await connectMongo();
+		await Brand.updateMany({ _id: { $in: ids } }, { $set: { verified: true } });
+		return { ok: true };
+	} catch (err) {
+		return {
+			ok: false,
+			error: err instanceof Error ? err.message : "Bulk verify failed",
+		};
+	}
+}

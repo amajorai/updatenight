@@ -2,9 +2,10 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
+import { Button } from "@updatenight/ui/components/button";
 import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
 import { CheckIcon } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { sileo } from "sileo";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
@@ -12,7 +13,11 @@ import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-se
 import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
 import { useDataGrid } from "@/src/hooks/use-data-grid";
-import { markToolRequestReviewedAction } from "./actions";
+import {
+	bulkDeleteRequestsAction,
+	bulkMarkReviewedAction,
+	markToolRequestReviewedAction,
+} from "./actions";
 
 export interface RequestRow {
 	_id: string;
@@ -110,6 +115,12 @@ export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 		);
 	}
 
+	function invalidate() {
+		queryClient.invalidateQueries({ queryKey: REQUESTS_QUERY_KEY });
+	}
+
+	const [bulkBusy, setBulkBusy] = useState(false);
+
 	const grid = useDataGrid<RequestRow>({
 		data,
 		columns: REQUESTS_COLUMNS,
@@ -117,6 +128,67 @@ export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 		enableSearch: true,
 		getRowId: (row) => row._id,
 	});
+
+	const selectedRows = grid.table.getSelectedRowModel().rows;
+	const selectedIds = selectedRows.map((r) => r.original._id);
+
+	async function doBulkMarkReviewed(ids: string[]) {
+		patchCache((prev) =>
+			prev.map((r) => (ids.includes(r._id) ? { ...r, status: "reviewed" } : r))
+		);
+		const result = await bulkMarkReviewedAction(ids);
+		if (!result.ok) {
+			invalidate();
+			sileo.error({ title: result.error ?? "Failed" });
+			return;
+		}
+		sileo.success({ title: `Marked ${ids.length} reviewed` });
+	}
+
+	async function doBulkDelete(ids: string[]) {
+		patchCache((prev) => prev.filter((r) => !ids.includes(r._id)));
+		const result = await bulkDeleteRequestsAction(ids);
+		if (!result.ok) {
+			invalidate();
+			sileo.error({ title: result.error ?? "Delete failed" });
+			return;
+		}
+		sileo.success({
+			title: `Deleted ${ids.length} request${ids.length === 1 ? "" : "s"}`,
+		});
+	}
+
+	async function handleBulkAction(action: "mark-reviewed" | "delete") {
+		if (!selectedIds.length) {
+			return;
+		}
+		if (
+			action === "delete" &&
+			// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive bulk action
+			!window.confirm(
+				`Permanently delete ${selectedIds.length} request${selectedIds.length === 1 ? "" : "s"}?`
+			)
+		) {
+			return;
+		}
+		setBulkBusy(true);
+		try {
+			if (action === "mark-reviewed") {
+				await doBulkMarkReviewed(selectedIds);
+			} else {
+				await doBulkDelete(selectedIds);
+			}
+			grid.table.resetRowSelection();
+		} catch (err) {
+			invalidate();
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
+		} finally {
+			setBulkBusy(false);
+		}
+	}
 
 	async function handleMarkReviewed(id: string) {
 		patchCache((prev) =>
@@ -177,6 +249,29 @@ export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 				<DataGridFilterMenu table={grid.table} />
 				<DataGridSortMenu table={grid.table} />
 				<DataGridViewMenu table={grid.table} />
+				{selectedIds.length > 0 && (
+					<div className="ml-auto flex items-center gap-2" data-grid-action-bar>
+						<span className="text-muted-foreground text-sm">
+							{selectedIds.length} selected
+						</span>
+						<Button
+							disabled={bulkBusy}
+							onClick={() => handleBulkAction("mark-reviewed")}
+							size="sm"
+							variant="outline"
+						>
+							Mark Reviewed
+						</Button>
+						<Button
+							disabled={bulkBusy}
+							onClick={() => handleBulkAction("delete")}
+							size="sm"
+							variant="destructive"
+						>
+							Delete
+						</Button>
+					</div>
+				)}
 			</div>
 			<DataGrid
 				{...grid}

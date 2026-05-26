@@ -230,3 +230,43 @@ export async function revokeSessionAction(
 	});
 	return { ok: true };
 }
+
+export async function bulkDeleteUsersAction(
+	ids: string[]
+): Promise<{ ok: boolean; error?: string }> {
+	try {
+		const { requestHeaders } = await requireAdminSession();
+		const { auth } = await import("@updatenight/auth");
+		await Promise.all(
+			ids.map((id) =>
+				auth.api.removeUser({ body: { userId: id }, headers: requestHeaders })
+			)
+		);
+		return { ok: true };
+	} catch (err) {
+		return {
+			ok: false,
+			error: err instanceof Error ? err.message : "Bulk delete failed",
+		};
+	}
+}
+
+export async function bulkUnbanUsersAction(
+	ids: string[]
+): Promise<{ ok: boolean; error?: string }> {
+	try {
+		const { requestHeaders } = await requireAdminSession();
+		const { auth } = await import("@updatenight/auth");
+		await Promise.all(
+			ids.map((id) =>
+				auth.api.unbanUser({ body: { userId: id }, headers: requestHeaders })
+			)
+		);
+		return { ok: true };
+	} catch (err) {
+		return {
+			ok: false,
+			error: err instanceof Error ? err.message : "Bulk unban failed",
+		};
+	}
+}

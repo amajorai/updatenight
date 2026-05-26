@@ -47,6 +47,8 @@ import { authClient } from "@/src/lib/auth-client";
 import { getDiceBearUrl } from "@/src/lib/avatar";
 import {
 	banUserAction,
+	bulkDeleteUsersAction,
+	bulkUnbanUsersAction,
 	createUserAction,
 	fetchUsersAction,
 	listSessionsAction,
@@ -186,6 +188,7 @@ export default function AdminUsersPage() {
 	const [sessionsTarget, setSessionsTarget] = useState<UserRow | null>(null);
 	const [sessions, setSessions] = useState<SessionRow[]>([]);
 	const [sessionsLoading, setSessionsLoading] = useState(false);
+	const [bulkBusy, setBulkBusy] = useState(false);
 	const [createOpen, setCreateOpen] = useState(false);
 	const [createForm, setCreateForm] = useState({
 		email: "",
@@ -253,6 +256,71 @@ export default function AdminUsersPage() {
 			});
 		},
 	});
+
+	const selectedRows = grid.table.getSelectedRowModel().rows;
+	const selectedIds = selectedRows.map((r) => r.id);
+
+	async function doBulkDelete(ids: string[]) {
+		patchCache((prev) => prev.filter((r) => !ids.includes(r.id)));
+		const result = await bulkDeleteUsersAction(ids);
+		if (!result.ok) {
+			invalidate();
+			sileo.error({ title: result.error ?? "Delete failed" });
+			return;
+		}
+		sileo.success({
+			title: `Deleted ${ids.length} user${ids.length === 1 ? "" : "s"}`,
+		});
+	}
+
+	async function doBulkUnban(ids: string[]) {
+		patchCache((prev) =>
+			prev.map((u) =>
+				ids.includes(u.id) ? { ...u, banned: false, banReason: null } : u
+			)
+		);
+		const result = await bulkUnbanUsersAction(ids);
+		if (!result.ok) {
+			invalidate();
+			sileo.error({ title: result.error ?? "Unban failed" });
+			return;
+		}
+		sileo.success({
+			title: `Unbanned ${ids.length} user${ids.length === 1 ? "" : "s"}`,
+		});
+	}
+
+	async function handleBulkAction(action: "delete" | "unban") {
+		if (!selectedIds.length) {
+			return;
+		}
+		if (
+			action === "delete" &&
+			// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive bulk action
+			!window.confirm(
+				`Permanently delete ${selectedIds.length} user${selectedIds.length === 1 ? "" : "s"}?`
+			)
+		) {
+			return;
+		}
+		setBulkBusy(true);
+		try {
+			if (action === "delete") {
+				await doBulkDelete(selectedIds);
+			} else {
+				await doBulkUnban(selectedIds);
+			}
+			grid.table.resetRowSelection();
+		} catch (err) {
+			invalidate();
+			sileo.error({
+				title:
+					err instanceof Error ? err.message : "An unexpected error occurred",
+			});
+		} finally {
+			setBulkBusy(false);
+		}
+	}
 
 	async function handleBan() {
 		if (!banTarget) {
@@ -540,9 +608,33 @@ export default function AdminUsersPage() {
 				<DataGridFilterMenu table={grid.table} />
 				<DataGridSortMenu table={grid.table} />
 				<DataGridViewMenu table={grid.table} />
-				<span className="ml-auto text-muted-foreground text-sm">
-					{data.length} users
-				</span>
+				{selectedIds.length > 0 ? (
+					<div className="ml-auto flex items-center gap-2" data-grid-action-bar>
+						<span className="text-muted-foreground text-sm">
+							{selectedIds.length} selected
+						</span>
+						<Button
+							disabled={bulkBusy}
+							onClick={() => handleBulkAction("unban")}
+							size="sm"
+							variant="outline"
+						>
+							Unban
+						</Button>
+						<Button
+							disabled={bulkBusy}
+							onClick={() => handleBulkAction("delete")}
+							size="sm"
+							variant="destructive"
+						>
+							Delete
+						</Button>
+					</div>
+				) : (
+					<span className="ml-auto text-muted-foreground text-sm">
+						{data.length} users
+					</span>
+				)}
 			</div>
 
 			<DataGrid
