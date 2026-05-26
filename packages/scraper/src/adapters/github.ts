@@ -39,6 +39,9 @@ async function fetchStarPage(page: number): Promise<GitHubRepo[]> {
 		}
 	);
 	if (!res.ok) {
+		console.error(
+			`GitHub stars API error: ${res.status} ${res.statusText} (check GITHUB_TOKEN)`
+		);
 		return [];
 	}
 	return res.json() as Promise<GitHubRepo[]>;
