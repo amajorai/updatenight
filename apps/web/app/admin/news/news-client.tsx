@@ -665,7 +665,7 @@ export function NewsClient({ initialData }: NewsClientProps) {
 				<DataGridSortMenu table={grid.table} />
 				<DataGridViewMenu table={grid.table} />
 				{selectedIds.length > 0 && (
-					<div className="ml-auto flex items-center gap-2">
+					<div className="ml-auto flex items-center gap-2" data-grid-action-bar>
 						<span className="text-muted-foreground text-sm">
 							{selectedIds.length} selected
 						</span>
