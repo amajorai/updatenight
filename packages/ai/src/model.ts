@@ -8,6 +8,7 @@ import type { LanguageModel } from "ai";
 
 const CLAUDE_MODEL_ID = "claude-sonnet-4-6";
 const GEMINI_MODEL_ID = "gemini-3.1-flash-lite";
+const OAUTH_EXPIRY_BUFFER_MS = 5 * 60 * 1000;
 
 function getClaudeCodeToken(): string | null {
 	try {
@@ -17,7 +18,10 @@ function getClaudeCodeToken(): string | null {
 		if (!oauth?.accessToken) {
 			return null;
 		}
-		if (oauth.expiresAt && Date.now() > oauth.expiresAt) {
+		if (
+			oauth.expiresAt &&
+			Date.now() + OAUTH_EXPIRY_BUFFER_MS > oauth.expiresAt
+		) {
 			return null;
 		}
 		return oauth.accessToken as string;
@@ -27,9 +31,14 @@ function getClaudeCodeToken(): string | null {
 }
 
 export function getLanguageModel(): { model: LanguageModel; modelId: string } {
-	const claudeToken = env.ANTHROPIC_API_KEY ?? getClaudeCodeToken();
-	if (claudeToken) {
-		const anthropic = createAnthropic({ apiKey: claudeToken });
+	if (env.ANTHROPIC_API_KEY) {
+		const anthropic = createAnthropic({ apiKey: env.ANTHROPIC_API_KEY });
+		return { model: anthropic(CLAUDE_MODEL_ID), modelId: CLAUDE_MODEL_ID };
+	}
+	const oauthToken = getClaudeCodeToken();
+	if (oauthToken) {
+		// OAuth tokens require Bearer auth, not x-api-key
+		const anthropic = createAnthropic({ authToken: oauthToken });
 		return { model: anthropic(CLAUDE_MODEL_ID), modelId: CLAUDE_MODEL_ID };
 	}
 	const google = createGoogleGenerativeAI({
