@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryView } from "@/src/components/discovery";
 import { PageHeader } from "@/src/components/page-header";
+import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
 	title: "Agent Skills — Update Night",
@@ -12,46 +13,38 @@ export const metadata: Metadata = {
 		"Browse and discover agent skills, reusable prompt packages, and agent components.",
 };
 
-type MongoDoc = Record<string, unknown> & {
-	_id: { toString(): string };
-	brandId?: { toString(): string };
-};
-
-type BrandDoc = MongoDoc & { name: string; slug: string; logo?: string };
-
-async function buildBrandMap(entries: MongoDoc[]) {
-	const { Brand } = await import("@updatenight/db");
-	const brandIds = [
-		...new Set(entries.map((e) => e.brandId?.toString()).filter(Boolean)),
-	];
-	if (!brandIds.length) {
-		return new Map<string, { name: string; slug: string; logo?: string }>();
-	}
-	const brands = (await Brand.find({
-		_id: { $in: brandIds },
-	}).lean()) as unknown as BrandDoc[];
-	return new Map(
-		brands.map((b) => [
-			b._id.toString(),
-			{ name: b.name, slug: b.slug, logo: b.logo },
-		])
-	);
+interface ApiEntry {
+	_id: string;
+	brandId?: string;
+	categories: string[];
+	featured: boolean;
+	kind: string;
+	name: string;
+	ogImage?: string;
+	pricing: string;
+	slug: string;
+	sponsored: boolean;
+	tagline: string;
 }
 
-function mapItem(
-	e: MongoDoc & {
-		slug: string;
-		name: string;
-		tagline: string;
-		pricing: string;
-		categories: string[];
-		ogImage?: string;
-		sponsored: boolean;
-		featured: boolean;
-	},
-	brandMap: Map<string, { name: string; slug: string; logo?: string }>
-): DiscoveryEntry {
-	return {
+interface ApiBrand {
+	_id: string;
+	logo?: string;
+	name: string;
+	slug: string;
+}
+
+async function fetchSkillsDiscovery(category?: string): Promise<DiscoveryData> {
+	const [{ items: allEntries }, brands] = await Promise.all([
+		serverFetch<{ items: ApiEntry[] }>("/api/entries?kind=skill&limit=200"),
+		serverFetch<ApiBrand[]>("/api/brands"),
+	]);
+
+	const brandMap = new Map(
+		brands.map((b) => [b._id, { name: b.name, slug: b.slug, logo: b.logo }])
+	);
+
+	const mapItem = (e: ApiEntry): DiscoveryEntry => ({
 		_id: e._id.toString(),
 		kind: "skill",
 		slug: e.slug,
@@ -63,52 +56,24 @@ function mapItem(
 		ogImage: e.ogImage,
 		sponsored: e.sponsored,
 		featured: e.featured,
-		brand: e.brandId ? (brandMap.get(e.brandId.toString()) ?? null) : null,
-	};
-}
-
-async function fetchSkillsDiscovery(category?: string): Promise<DiscoveryData> {
-	const { connectMongo, Entry } = await import("@updatenight/db");
-	await connectMongo();
+		brand: e.brandId ? (brandMap.get(e.brandId) ?? null) : null,
+	});
 
 	if (category) {
-		const rawFiltered = (await Entry.find({
-			kind: "skill",
-			status: "published",
-			categories: category,
-		})
-			.sort({ publishedAt: -1 })
-			.lean()) as MongoDoc[];
-
-		const brandMap = await buildBrandMap(rawFiltered);
+		const filteredItems = allEntries
+			.filter((e) => e.categories.includes(category))
+			.map(mapItem);
 		return {
 			newItems: [],
 			featuredItems: [],
 			categories: [],
 			filteredCategory: category,
-			filteredItems: rawFiltered.map((e) =>
-				// biome-ignore lint/suspicious/noExplicitAny: lean doc cast
-				mapItem(e as any, brandMap)
-			),
+			filteredItems,
 		} satisfies DiscoveryData;
 	}
 
-	const [rawAll, rawFeatured] = await Promise.all([
-		Entry.find({ kind: "skill", status: "published" })
-			.sort({ publishedAt: -1 })
-			.limit(200)
-			.lean() as Promise<MongoDoc[]>,
-		Entry.find({ kind: "skill", status: "published", featured: true })
-			.sort({ publishedAt: -1 })
-			.limit(8)
-			.lean() as Promise<MongoDoc[]>,
-	]);
-
-	const brandMap = await buildBrandMap([...rawAll, ...rawFeatured]);
-	// biome-ignore lint/suspicious/noExplicitAny: lean doc cast
-	const allItems = rawAll.map((e) => mapItem(e as any, brandMap));
-	// biome-ignore lint/suspicious/noExplicitAny: lean doc cast
-	const featuredItems = rawFeatured.map((e) => mapItem(e as any, brandMap));
+	const allItems = allEntries.map(mapItem);
+	const featuredItems = allItems.filter((e) => e.featured).slice(0, 8);
 
 	const catMap = new Map<string, DiscoveryEntry[]>();
 	for (const item of allItems) {

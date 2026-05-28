@@ -14,11 +14,10 @@ interface Org {
 }
 
 interface ClaimFormProps {
-	brandId: string;
 	publisherSlug: string;
 }
 
-export function ClaimForm({ brandId, publisherSlug }: ClaimFormProps) {
+export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 	const router = useRouter();
 	const [orgs, setOrgs] = useState<Org[]>([]);
 	const [selectedOrgId, setSelectedOrgId] = useState("");
@@ -46,7 +45,11 @@ export function ClaimForm({ brandId, publisherSlug }: ClaimFormProps) {
 		}
 		setBusy(true);
 		try {
-			const result = await submitBrandClaimAction(brandId, selectedOrgId, note);
+			const result = await submitBrandClaimAction(
+				publisherSlug,
+				selectedOrgId,
+				note
+			);
 			if (!result.ok) {
 				sileo.error({ title: result.error ?? "Failed to submit claim." });
 				return;

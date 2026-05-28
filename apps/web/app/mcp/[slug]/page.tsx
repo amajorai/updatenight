@@ -7,9 +7,7 @@ import { notFound } from "next/navigation";
 import { EntryDetailClient } from "@/src/components/entry-detail-client";
 import { EntryMeta } from "@/src/components/entry-meta";
 import { ImageCarousel } from "@/src/components/image-carousel";
-
-// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-type MongoLean = any;
+import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
 
 interface EntryBody {
 	gettingStarted?: string;
@@ -17,93 +15,6 @@ interface EntryBody {
 	limitations?: string;
 	overview?: string;
 	useCases?: string;
-}
-
-interface EntryData {
-	_id: string;
-	body?: EntryBody | null;
-	brand?: { _id: string; name: string; slug: string; logo?: string } | null;
-	categories: string[];
-	description?: string;
-	discountCode?: string;
-	discountValue?: string;
-	docsUrl?: string;
-	featured: boolean;
-	homepageUrl: string;
-	installSnippet?: string;
-	kind: string;
-	name: string;
-	ogImage?: string;
-	priceEstimate?: string;
-	pricing: string;
-	pricingNotes?: string;
-	publishedAt?: string;
-	repoUrl?: string;
-	screenshots?: string[];
-	slug: string;
-	sponsored: boolean;
-	tagline: string;
-	tags?: string[];
-	updatedAt?: string;
-}
-
-async function fetchEntry(slug: string): Promise<EntryData | null> {
-	const { connectMongo, Entry, Brand } = await import("@updatenight/db");
-	await connectMongo();
-
-	const rawEntry = await Entry.findOne({
-		kind: "mcp",
-		slug,
-		status: "published",
-	}).lean();
-
-	if (!rawEntry) {
-		return null;
-	}
-
-	const entry = rawEntry as MongoLean;
-
-	let brand: { _id: string; name: string; slug: string; logo?: string } | null =
-		null;
-	if (entry.brandId) {
-		const rawBrand = (await Brand.findById(entry.brandId).lean()) as MongoLean;
-		if (rawBrand) {
-			brand = {
-				_id: rawBrand._id.toString(),
-				name: rawBrand.name,
-				slug: rawBrand.slug,
-				logo: rawBrand.logo,
-			};
-		}
-	}
-
-	return {
-		_id: entry._id.toString(),
-		kind: entry.kind,
-		slug: entry.slug,
-		name: entry.name,
-		tagline: entry.tagline,
-		description: entry.description,
-		homepageUrl: entry.homepageUrl,
-		repoUrl: entry.repoUrl,
-		docsUrl: entry.docsUrl,
-		installSnippet: entry.installSnippet,
-		categories: entry.categories,
-		tags: entry.tags,
-		pricing: entry.pricing,
-		pricingNotes: entry.pricingNotes,
-		priceEstimate: entry.priceEstimate,
-		discountCode: entry.discountCode,
-		discountValue: entry.discountValue,
-		screenshots: entry.screenshots,
-		ogImage: entry.ogImage,
-		body: entry.body ?? null,
-		sponsored: entry.sponsored,
-		featured: entry.featured,
-		publishedAt: entry.publishedAt?.toISOString(),
-		updatedAt: entry.updatedAt?.toISOString(),
-		brand,
-	};
 }
 
 function appendRef(url: string): string {
@@ -122,7 +33,7 @@ export async function generateMetadata({
 	params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
 	const { slug } = await params;
-	const entry = await fetchEntry(slug);
+	const entry = await fetchEntryDetail("mcp", slug);
 	if (!entry) {
 		return {};
 	}
@@ -214,7 +125,7 @@ export default async function McpEntryPage({
 	params: Promise<{ slug: string }>;
 }) {
 	const { slug } = await params;
-	const entry = await fetchEntry(slug);
+	const entry = await fetchEntryDetail("mcp", slug);
 
 	if (!entry) {
 		notFound();

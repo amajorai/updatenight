@@ -1,12 +1,12 @@
 import { IconCheck, IconWorld } from "@tabler/icons-react";
-import { getSession } from "@updatenight/auth";
-import { Brand, connectMongo, Entry } from "@updatenight/db";
 import { EntryCard } from "@updatenight/ui/components/entry-card";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { authClient } from "@/src/lib/auth-client";
+import { serverFetch } from "@/src/lib/server-api";
 import { PublisherDashboard } from "./publisher-dashboard";
 
 const PROTOCOL_RE = /^https?:\/\//;
@@ -15,45 +15,67 @@ interface Props {
 	params: Promise<{ slug: string }>;
 }
 
+interface ApiEntry {
+	_id: string;
+	categories: string[];
+	featured: boolean;
+	kind: "tool" | "skill" | "mcp";
+	name: string;
+	ogImage?: string;
+	pricing: string;
+	screenshots?: string[];
+	slug: string;
+	sponsored: boolean;
+	tagline: string;
+}
+
+interface ApiBrand {
+	_id: string;
+	description?: string;
+	entryCount?: number;
+	logo?: string;
+	name: string;
+	orgId?: string;
+	slug: string;
+	verified: boolean;
+	website?: string;
+}
+
 const fetchPublisher = cache(async function fetchPublisher(slug: string) {
-	await connectMongo();
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-	const rawBrand = (await Brand.findOne({ slug }).lean()) as any;
-	if (!rawBrand) {
+	try {
+		const [brand, entries] = await Promise.all([
+			serverFetch<ApiBrand>(`/api/brands/${slug}`),
+			serverFetch<ApiEntry[]>(`/api/brands/${slug}/entries`),
+		]);
+
+		return {
+			publisher: {
+				_id: brand._id,
+				name: brand.name,
+				slug: brand.slug,
+				logo: brand.logo,
+				website: brand.website,
+				description: brand.description,
+				verified: brand.verified,
+				orgId: brand.orgId,
+			},
+			entries: entries.map((e) => ({
+				_id: e._id,
+				kind: e.kind,
+				slug: e.slug,
+				name: e.name,
+				tagline: e.tagline,
+				pricing: e.pricing,
+				categories: e.categories,
+				ogImage: e.ogImage,
+				screenshots: e.screenshots ?? [],
+				sponsored: e.sponsored,
+				featured: e.featured,
+			})),
+		};
+	} catch {
 		return null;
 	}
-	const entries = await Entry.find({
-		brandId: rawBrand._id,
-		status: "published",
-	})
-		.sort({ publishedAt: -1 })
-		.lean();
-	return {
-		publisher: {
-			_id: rawBrand._id.toString(),
-			name: rawBrand.name as string,
-			slug: rawBrand.slug as string,
-			logo: rawBrand.logo as string | undefined,
-			website: rawBrand.website as string | undefined,
-			description: rawBrand.description as string | undefined,
-			verified: rawBrand.verified as boolean,
-			orgId: rawBrand.orgId as string | undefined,
-		},
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		entries: (entries as any[]).map((e) => ({
-			_id: e._id.toString(),
-			kind: e.kind,
-			slug: e.slug,
-			name: e.name,
-			tagline: e.tagline,
-			pricing: e.pricing,
-			categories: e.categories,
-			ogImage: e.ogImage,
-			screenshots: e.screenshots ?? [],
-			sponsored: e.sponsored,
-			featured: e.featured,
-		})),
-	};
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -71,17 +93,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function checkIsMember(orgId: string): Promise<boolean> {
 	try {
 		const requestHeaders = await headers();
-		const session = await getSession(
-			new Request("http://localhost", { headers: requestHeaders })
-		);
-		if (!session?.user) {
-			return false;
-		}
-		const { auth } = await import("@updatenight/auth");
-		// biome-ignore lint/suspicious/noExplicitAny: better-auth untyped
-		const orgs = (await (auth.api as any).listOrganizations({
-			headers: requestHeaders,
-		})) as { id: string }[];
+		const cookie = requestHeaders.get("cookie") ?? "";
+		// biome-ignore lint/suspicious/noExplicitAny: better-auth client org methods
+		const result = await (authClient.organization as any).list({
+			fetchOptions: { headers: { cookie } },
+		});
+		const orgs = (result?.data ?? []) as { id: string }[];
 		return orgs.some((o) => o.id === orgId);
 	} catch {
 		return false;
@@ -173,7 +190,8 @@ export default async function PublisherPage({ params }: Props) {
 			) : (
 				<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
 					{entries.map((entry) => (
-						<EntryCard entry={entry} key={entry._id} />
+						// biome-ignore lint/suspicious/noExplicitAny: API shape matches EntryCard props
+						<EntryCard entry={entry as any} key={entry._id} />
 					))}
 				</div>
 			)}

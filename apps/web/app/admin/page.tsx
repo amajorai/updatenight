@@ -1,13 +1,4 @@
 import {
-	Brand,
-	Candidate,
-	connectMongo,
-	Entry,
-	News,
-	RawSource,
-	ScrapeJob,
-} from "@updatenight/db";
-import {
 	Card,
 	CardContent,
 	CardHeader,
@@ -15,51 +6,52 @@ import {
 } from "@updatenight/ui/components/card";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
 	title: "Admin Dashboard",
 };
 
 async function fetchDashboard() {
-	await connectMongo();
-
-	const [
-		entryStats,
-		newsStats,
-		candidateStats,
-		rawSourceStats,
-		recentJobs,
-		brandCount,
-	] = await Promise.all([
-		Entry.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-		News.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-		Candidate.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-		RawSource.aggregate([
-			{ $group: { _id: "$processed", count: { $sum: 1 } } },
-		]),
-		ScrapeJob.find({}).sort({ createdAt: -1 }).limit(8).lean(),
-		Brand.countDocuments(),
+	const [status, brands] = await Promise.all([
+		serverFetch<{
+			rawSources: Record<string, { processed: number; unprocessed: number }>;
+			candidates: Record<string, number>;
+			entries: Record<string, number>;
+			news: Record<string, number>;
+			recentJobs: {
+				id: string;
+				status: string;
+				sourceKind: string;
+				extractedCount: number;
+				errors: string[];
+				createdAt: string;
+			}[];
+		}>("/api/admin/scrape/status"),
+		serverFetch<{ _id: string }[]>("/api/brands"),
 	]);
 
-	const toMap = (arr: { _id: string; count: number }[]) =>
-		Object.fromEntries(arr.map((r) => [r._id, r.count]));
+	const rawSourceTotals = Object.values(status.rawSources).reduce(
+		(acc, v) => ({
+			processed: acc.processed + v.processed,
+			unprocessed: acc.unprocessed + v.unprocessed,
+		}),
+		{ processed: 0, unprocessed: 0 }
+	);
 
 	return {
-		entries: toMap(entryStats),
-		news: toMap(newsStats),
-		candidates: toMap(candidateStats),
-		rawSources: {
-			processed: rawSourceStats.find((r) => r._id === true)?.count ?? 0,
-			unprocessed: rawSourceStats.find((r) => r._id === false)?.count ?? 0,
-		},
-		brandCount,
-		recentJobs: recentJobs.map((j) => ({
-			id: (j._id as { toString(): string }).toString(),
-			status: j.status as string,
-			sourceKind: (j.sourceKind as string) ?? "unknown",
-			extractedCount: (j.extractedCount as number) ?? 0,
-			errors: ((j.errors as unknown[]) ?? []).length,
-			createdAt: (j.createdAt as Date).toISOString(),
+		entries: status.entries,
+		news: status.news,
+		candidates: status.candidates,
+		rawSources: rawSourceTotals,
+		brandCount: brands.length,
+		recentJobs: status.recentJobs.map((j) => ({
+			id: j.id,
+			status: j.status,
+			sourceKind: j.sourceKind,
+			extractedCount: j.extractedCount,
+			errors: j.errors.length,
+			createdAt: j.createdAt,
 		})),
 	};
 }

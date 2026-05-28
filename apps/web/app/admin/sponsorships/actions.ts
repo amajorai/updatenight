@@ -1,39 +1,27 @@
 "use server";
 
+import { serverFetch } from "@/src/lib/server-api";
 import type { SponsorshipRow } from "./sponsorships-client";
 
 export async function fetchAdminSponsorshipsAction(): Promise<
 	SponsorshipRow[]
 > {
-	const { connectMongo, Sponsorship } = await import("@updatenight/db");
-	await connectMongo();
-	const rows = (await Sponsorship.find()
-		.sort({ createdAt: -1 })
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		.lean()) as any[];
-	return rows.map((s) => ({
-		_id: s._id.toString(),
-		slot: s.slot ?? "",
-		status: s.status ?? "pending",
-		companyName: s.companyName,
-		websiteUrl: s.websiteUrl,
-		startsAt: s.startsAt?.toISOString(),
-		endsAt: s.endsAt?.toISOString(),
-		polarSubscriptionId: s.polarSubscriptionId,
-		polarOrderId: s.polarOrderId,
-	}));
+	try {
+		return await serverFetch<SponsorshipRow[]>("/api/admin/sponsorships");
+	} catch {
+		return [];
+	}
 }
 
 export async function bulkApproveSponsorshipsAction(
 	ids: string[]
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, Sponsorship } = await import("@updatenight/db");
-		await connectMongo();
-		await Sponsorship.updateMany(
-			{ _id: { $in: ids } },
-			{ $set: { status: "active" } }
-		);
+		await serverFetch("/api/admin/sponsorships/bulk-approve", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ids }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -47,12 +35,11 @@ export async function bulkCancelSponsorshipsAction(
 	ids: string[]
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, Sponsorship } = await import("@updatenight/db");
-		await connectMongo();
-		await Sponsorship.updateMany(
-			{ _id: { $in: ids } },
-			{ $set: { status: "canceled" } }
-		);
+		await serverFetch("/api/admin/sponsorships/bulk-cancel", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ids }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {

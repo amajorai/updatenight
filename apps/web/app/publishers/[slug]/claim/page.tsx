@@ -1,29 +1,38 @@
-import { Brand, connectMongo } from "@updatenight/db";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { serverFetch } from "@/src/lib/server-api";
 import { ClaimForm } from "./claim-form";
 
 interface Props {
 	params: Promise<{ slug: string }>;
 }
 
+interface ApiBrand {
+	_id: string;
+	name: string;
+	orgId?: string;
+	slug: string;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { slug } = await params;
-	await connectMongo();
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-	const brand = (await Brand.findOne({ slug }).lean()) as any;
-	return {
-		title: brand ? `Claim ${brand.name} — Update Night` : "Claim Publisher",
-	};
+	try {
+		const brand = await serverFetch<ApiBrand>(`/api/brands/${slug}`);
+		return {
+			title: `Claim ${brand.name} — Update Night`,
+		};
+	} catch {
+		return { title: "Claim Publisher" };
+	}
 }
 
 export default async function ClaimPublisherPage({ params }: Props) {
 	const { slug } = await params;
-	await connectMongo();
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-	const brand = (await Brand.findOne({ slug }).lean()) as any;
 
-	if (!brand) {
+	let brand: ApiBrand;
+	try {
+		brand = await serverFetch<ApiBrand>(`/api/brands/${slug}`);
+	} catch {
 		notFound();
 	}
 
@@ -49,7 +58,7 @@ export default async function ClaimPublisherPage({ params }: Props) {
 					request.
 				</p>
 			</div>
-			<ClaimForm brandId={brand._id.toString()} publisherSlug={slug} />
+			<ClaimForm publisherSlug={slug} />
 		</div>
 	);
 }

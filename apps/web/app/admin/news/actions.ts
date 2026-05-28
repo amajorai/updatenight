@@ -1,5 +1,7 @@
 "use server";
 
+import { serverFetch } from "@/src/lib/server-api";
+
 export interface NewsRow {
 	_id: string;
 	aiProcessed: boolean;
@@ -26,29 +28,7 @@ export interface NewsInput {
 
 export async function fetchAdminNews(): Promise<NewsRow[]> {
 	try {
-		const { connectMongo, News } = await import("@updatenight/db");
-		await connectMongo();
-		const rawNews = (await News.find({})
-			.sort({ postedAt: -1 })
-			.limit(500)
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			.lean()) as any[];
-		return rawNews.map(
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			(n: any): NewsRow => ({
-				_id: n._id.toString(),
-				title: n.title ?? "",
-				summary: n.summary ?? "",
-				sourceUrl: n.sourceUrl ?? "",
-				sourceName: n.sourceName ?? "",
-				postedAt: n.postedAt ? new Date(n.postedAt).toISOString() : "",
-				topics: n.topics ?? [],
-				status: n.status ?? "draft",
-				aiProcessed: n.aiProcessed ?? false,
-				sourceKind: n.source?.kind,
-				createdAt: n.createdAt ? new Date(n.createdAt).toISOString() : "",
-			})
-		);
+		return await serverFetch<NewsRow[]>("/api/admin/news");
 	} catch {
 		return [];
 	}
@@ -58,21 +38,10 @@ export async function createNewsAction(
 	data: NewsInput
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, News } = await import("@updatenight/db");
-		await connectMongo();
-		await News.create({
-			title: data.title.trim(),
-			summary: data.summary.trim(),
-			sourceUrl: data.sourceUrl.trim(),
-			sourceName: data.sourceName.trim(),
-			postedAt: new Date(data.postedAt),
-			ingestedAt: new Date(),
-			topics: data.topics
-				.split(",")
-				.map((s) => s.trim())
-				.filter(Boolean),
-			status: data.status,
-			source: { kind: "manual" },
+		await serverFetch("/api/admin/news", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(data),
 		});
 		return { ok: true };
 	} catch (err) {
@@ -88,34 +57,11 @@ export async function updateNewsAction(
 	data: Partial<NewsInput>
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, News } = await import("@updatenight/db");
-		await connectMongo();
-		const patch: Record<string, unknown> = {};
-		if (data.title !== undefined) {
-			patch.title = data.title.trim();
-		}
-		if (data.summary !== undefined) {
-			patch.summary = data.summary.trim();
-		}
-		if (data.sourceUrl !== undefined) {
-			patch.sourceUrl = data.sourceUrl.trim();
-		}
-		if (data.sourceName !== undefined) {
-			patch.sourceName = data.sourceName.trim();
-		}
-		if (data.postedAt !== undefined) {
-			patch.postedAt = new Date(data.postedAt);
-		}
-		if (data.topics !== undefined) {
-			patch.topics = data.topics
-				.split(",")
-				.map((s) => s.trim())
-				.filter(Boolean);
-		}
-		if (data.status !== undefined) {
-			patch.status = data.status;
-		}
-		await News.findByIdAndUpdate(id, { $set: patch });
+		await serverFetch(`/api/admin/news/${id}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(data),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -129,9 +75,11 @@ export async function publishNewsAction(
 	id: string
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, News } = await import("@updatenight/db");
-		await connectMongo();
-		await News.findByIdAndUpdate(id, { $set: { status: "published" } });
+		await serverFetch(`/api/admin/news/${id}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ status: "published" }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -145,9 +93,11 @@ export async function unpublishNewsAction(
 	id: string
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, News } = await import("@updatenight/db");
-		await connectMongo();
-		await News.findByIdAndUpdate(id, { $set: { status: "draft" } });
+		await serverFetch(`/api/admin/news/${id}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ status: "draft" }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -161,9 +111,9 @@ export async function deleteNewsAction(
 	id: string
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, News } = await import("@updatenight/db");
-		await connectMongo();
-		await News.findByIdAndDelete(id);
+		await serverFetch(`/api/admin/news/${id}`, {
+			method: "DELETE",
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -177,9 +127,11 @@ export async function bulkDeleteNewsAction(
 	ids: string[]
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, News } = await import("@updatenight/db");
-		await connectMongo();
-		await News.deleteMany({ _id: { $in: ids } });
+		await serverFetch("/api/admin/news/bulk-delete", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ids }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -193,12 +145,11 @@ export async function bulkPublishNewsAction(
 	ids: string[]
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, News } = await import("@updatenight/db");
-		await connectMongo();
-		await News.updateMany(
-			{ _id: { $in: ids } },
-			{ $set: { status: "published" } }
-		);
+		await serverFetch("/api/admin/news/bulk-publish", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ids }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return { ok: false, error: err instanceof Error ? err.message : "Failed" };
@@ -209,9 +160,9 @@ export async function processNewsAction(
 	id: string
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { processNewsById } = await import("@updatenight/ai");
-		// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget — LLM call is long-running
-		processNewsById(id).catch(() => {});
+		await serverFetch(`/api/admin/news/${id}/process`, {
+			method: "POST",
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -225,11 +176,11 @@ export async function bulkProcessNewsAction(
 	ids: string[]
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { processNewsById } = await import("@updatenight/ai");
-		for (const id of ids) {
-			// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget
-			processNewsById(id).catch(() => {});
-		}
+		await serverFetch("/api/admin/news/bulk-process", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ids }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {

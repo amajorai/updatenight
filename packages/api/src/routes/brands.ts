@@ -25,6 +25,18 @@ brands.get("/", async (c) => {
 	return c.json(all);
 });
 
+// GET /brands/by-id/:id — brand lookup by MongoDB _id (used by web RSCs)
+brands.get("/by-id/:id", async (c) => {
+	const { connectMongo, Brand } = await import("@updatenight/db");
+	await connectMongo();
+	const { id } = c.req.param();
+	const brand = await Brand.findById(id).lean();
+	if (!brand) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json(brand);
+});
+
 // GET /brands/:slug — brand detail + entry count
 brands.get("/:slug", async (c) => {
 	const { connectMongo, Brand, Entry } = await import("@updatenight/db");
@@ -57,6 +69,46 @@ brands.get("/:slug/entries", async (c) => {
 		.sort({ publishedAt: -1 })
 		.lean();
 	return c.json(entries);
+});
+
+// POST /brands/:slug/claim — authenticated user submits a brand ownership claim
+brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
+	const user = c.get("user") as { id: string };
+	const { slug } = c.req.param();
+	const body = (await c.req.json().catch(() => ({}))) as {
+		orgId?: string;
+		note?: string;
+	};
+	if (!body.orgId) {
+		return c.json({ error: "orgId is required" }, 400);
+	}
+	const { connectMongo, Brand, BrandClaim } = await import("@updatenight/db");
+	await connectMongo();
+	const brand = await Brand.findOne({ slug });
+	if (!brand) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	if ((brand as { orgId?: string }).orgId) {
+		return c.json({ error: "This publisher has already been claimed." }, 409);
+	}
+	const existing = await BrandClaim.findOne({
+		brandId: brand._id,
+		orgId: body.orgId,
+		status: "pending",
+	});
+	if (existing) {
+		return c.json(
+			{ error: "A pending claim for this publisher already exists." },
+			409
+		);
+	}
+	await BrandClaim.create({
+		brandId: brand._id,
+		orgId: body.orgId,
+		userId: user.id,
+		note: body.note?.trim() || undefined,
+	});
+	return c.json({ ok: true }, 201);
 });
 
 // All mutating routes require admin

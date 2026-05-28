@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import { getServerSession } from "@/src/lib/auth-server";
 import { getDiceBearUrl } from "@/src/lib/avatar";
+import { serverFetch } from "@/src/lib/server-api";
 import { ProfileLibrary } from "./profile-library";
 
 export const metadata: Metadata = {
@@ -23,45 +24,49 @@ interface ProfileData {
 	username: string | null;
 }
 
-async function fetchSaveData(
-	userId: string
-): Promise<Pick<ProfileData, "saveCount" | "recentSaves">> {
-	const { connectMongo, Save } = await import("@updatenight/db");
-	await connectMongo();
-
-	const [saveCount, recentSavesQuery] = await Promise.all([
-		Save.countDocuments({ userId }),
-		Save.find({ userId })
-			.sort({ createdAt: -1 })
-			.limit(6)
-			.populate("entryId")
-			.lean(),
-	]);
-
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean returns unknown shape
-	const recentSaves = recentSavesQuery as any[];
-
-	return {
-		saveCount,
-		recentSaves: recentSaves
-			.filter((s) => s.entryId)
-			.map((s) => {
-				// biome-ignore lint/suspicious/noExplicitAny: mongoose lean returns unknown shape
-				const entry = s.entryId as any;
-				return {
-					_id: entry._id.toString(),
-					kind: entry.kind as DiscoveryEntry["kind"],
-					slug: entry.slug as string,
-					name: entry.name as string,
-					tagline: entry.tagline as string,
-					ogImage: entry.ogImage as string | undefined,
-					pricing: (entry.pricing ?? "free") as DiscoveryEntry["pricing"],
-					categories: (entry.categories ?? []) as string[],
-					sponsored: Boolean(entry.sponsored),
-					featured: Boolean(entry.featured),
-				};
-			}),
+interface ApiSave {
+	_id: string;
+	entryId: {
+		_id: string;
+		kind: "tool" | "skill" | "mcp";
+		slug: string;
+		name: string;
+		tagline: string;
+		ogImage?: string;
+		pricing?: string;
+		categories?: string[];
+		sponsored?: boolean;
+		featured?: boolean;
 	};
+}
+
+async function fetchSaveData(
+	_userId: string
+): Promise<Pick<ProfileData, "saveCount" | "recentSaves">> {
+	try {
+		const saves = await serverFetch<ApiSave[]>("/api/library");
+		const validSaves = saves.filter((s) => s.entryId);
+
+		const recentSaves: DiscoveryEntry[] = validSaves.slice(0, 6).map((s) => ({
+			_id: s.entryId._id,
+			kind: s.entryId.kind,
+			slug: s.entryId.slug,
+			name: s.entryId.name,
+			tagline: s.entryId.tagline,
+			ogImage: s.entryId.ogImage,
+			pricing: (s.entryId.pricing ?? "free") as DiscoveryEntry["pricing"],
+			categories: s.entryId.categories ?? [],
+			sponsored: Boolean(s.entryId.sponsored),
+			featured: Boolean(s.entryId.featured),
+		}));
+
+		return {
+			saveCount: validSaves.length,
+			recentSaves,
+		};
+	} catch {
+		return { saveCount: 0, recentSaves: [] };
+	}
 }
 
 export default async function ProfilePage() {

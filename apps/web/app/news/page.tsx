@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/src/components/page-header";
+import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
 	title: "News Archive — Update Night",
@@ -34,17 +35,13 @@ function appendRef(url: string): string {
 
 async function fetchNewsGroups(): Promise<NewsGroup[]> {
 	try {
-		const { connectMongo, News } = await import("@updatenight/db");
-		await connectMongo();
-		const rawItems = (await News.find({ status: "published" })
-			.sort({ postedAt: -1 })
-			.limit(500)
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			.lean()) as any[];
+		const { items } = await serverFetch<{ items: NewsItem[] }>(
+			"/api/news?limit=200&days=365"
+		);
 
 		const groups: Record<string, NewsGroup> = {};
 
-		for (const item of rawItems) {
+		for (const item of items) {
 			const d = new Date(item.postedAt);
 			const iso = d.toISOString().slice(0, 10);
 			if (!groups[iso]) {
@@ -59,13 +56,13 @@ async function fetchNewsGroups(): Promise<NewsGroup[]> {
 				};
 			}
 			groups[iso].items.push({
-				_id: item._id.toString(),
+				_id: item._id,
 				title: item.title,
 				summary: item.summary,
 				sourceUrl: item.sourceUrl,
 				sourceName: item.sourceName,
-				postedAt: item.postedAt.toISOString(),
-				topics: item.topics,
+				postedAt: item.postedAt,
+				topics: item.topics ?? [],
 			});
 		}
 

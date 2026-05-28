@@ -1,8 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { AppEnv } from "../types.ts";
 
-const entries = new Hono();
+const entries = new Hono<AppEnv>();
 
 entries.get(
 	"/",
@@ -14,7 +15,7 @@ entries.get(
 			pricing: z.string().optional(),
 			q: z.string().optional(),
 			page: z.coerce.number().default(1),
-			limit: z.coerce.number().max(100).default(24),
+			limit: z.coerce.number().max(200).default(24),
 		})
 	),
 	async (c) => {
@@ -84,6 +85,77 @@ entries.post(
 			}
 		).lean();
 		return c.json({ items });
+	}
+);
+
+entries.post("/:kind/:slug/view", async (c) => {
+	const { kind, slug } = c.req.param();
+	const { Entry, View } = await import("@updatenight/db");
+	const entry = (await Entry.findOne({ kind, slug }).select("_id").lean()) as {
+		_id: { toString(): string };
+	} | null;
+	if (!entry) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	const entryId = entry._id.toString();
+
+	const ip =
+		c.req.header("x-forwarded-for")?.split(",")[0].trim() ||
+		c.req.header("x-real-ip") ||
+		"unknown";
+	const { createHash } = await import("node:crypto");
+	const ipHash = createHash("sha256")
+		.update(`${ip}:updatenight`)
+		.digest("hex")
+		.slice(0, 16);
+
+	const user = c.get("user") as { id: string } | null;
+	const userId = user?.id ?? null;
+
+	const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+	const dedupFilter = userId
+		? { entryId, userId, createdAt: { $gte: oneHourAgo } }
+		: { entryId, ipHash, createdAt: { $gte: oneHourAgo } };
+
+	const recentView = await View.findOne(dedupFilter).select("_id").lean();
+	const isUnique = !recentView;
+
+	await View.create({ entryId, userId, ipHash });
+	await Entry.findByIdAndUpdate(entryId, {
+		$inc: {
+			viewCount: 1,
+			...(isUnique ? { uniqueViewCount: 1 } : {}),
+		},
+	});
+
+	return c.json({ ok: true });
+});
+
+entries.post(
+	"/:kind/:slug/update-requests",
+	zValidator(
+		"json",
+		z.object({
+			reasons: z.array(z.string()),
+			comment: z.string().max(2000).optional(),
+		})
+	),
+	async (c) => {
+		const { kind, slug } = c.req.param();
+		const { Entry, UpdateRequest } = await import("@updatenight/db");
+		const entry = (await Entry.findOne({ kind, slug })
+			.select("_id")
+			.lean()) as { _id: { toString(): string } } | null;
+		if (!entry) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		const body = c.req.valid("json");
+		await UpdateRequest.create({
+			entryId: entry._id.toString(),
+			reasons: body.reasons,
+			comment: body.comment?.trim() || undefined,
+		});
+		return c.json({ ok: true }, 201);
 	}
 );
 

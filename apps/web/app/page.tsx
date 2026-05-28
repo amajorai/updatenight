@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import HomePageClient from "@/src/components/home-page-client";
+import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
 	title: "Update Night — AI Tools, Skills & MCP Servers",
@@ -15,6 +16,30 @@ interface NewsItem {
 	sourceUrl: string;
 	summary: string;
 	title: string;
+}
+
+interface ApiEntry {
+	_id: string;
+	categories: string[];
+	featured: boolean;
+	kind: "tool" | "skill" | "mcp";
+	name: string;
+	ogImage?: string;
+	pricing: DiscoveryEntry["pricing"];
+	publishedAt?: string;
+	slug: string;
+	sponsored: boolean;
+	tagline: string;
+}
+
+interface ApiNewsItem {
+	_id: string;
+	postedAt: string;
+	sourceName: string;
+	sourceUrl: string;
+	summary: string;
+	title: string;
+	topics?: string[];
 }
 
 interface HomeData {
@@ -32,149 +57,110 @@ interface HomeData {
 	trending: DiscoveryEntry[];
 }
 
+function mapEntry(e: ApiEntry): DiscoveryEntry {
+	return {
+		_id: e._id,
+		kind: e.kind,
+		slug: e.slug,
+		name: e.name,
+		tagline: e.tagline,
+		pricing: e.pricing,
+		categories: e.categories,
+		ogImage: e.ogImage,
+		sponsored: e.sponsored ?? false,
+		featured: e.featured ?? false,
+	};
+}
+
 async function getHomeData(): Promise<HomeData> {
 	try {
-		const { connectMongo, Entry, View, News } = await import("@updatenight/db");
-		await connectMongo();
+		const [toolsRes, skillsRes, mcpsRes, newsRes, featuredRes] =
+			await Promise.all([
+				serverFetch<{ items: ApiEntry[]; total: number }>(
+					"/api/entries?kind=tool&limit=24"
+				),
+				serverFetch<{ items: ApiEntry[]; total: number }>(
+					"/api/entries?kind=skill&limit=24"
+				),
+				serverFetch<{ items: ApiEntry[]; total: number }>(
+					"/api/entries?kind=mcp&limit=24"
+				),
+				serverFetch<{ items: ApiNewsItem[]; total: number }>(
+					"/api/news?limit=6&days=30"
+				),
+				serverFetch<{ items: ApiEntry[]; total: number }>(
+					"/api/entries?kind=tool&limit=8"
+				),
+			]);
 
-		const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+		const tools = toolsRes.items.map(mapEntry);
+		const skills = skillsRes.items.map(mapEntry);
+		const mcp = mcpsRes.items.map(mapEntry);
 
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const mapEntry = (e: any): DiscoveryEntry => ({
-			_id: e._id.toString(),
-			kind: e.kind,
-			slug: e.slug,
-			name: e.name,
-			tagline: e.tagline,
-			pricing: e.pricing,
-			categories: e.categories,
-			ogImage: e.ogImage,
-			sponsored: e.sponsored,
-			featured: e.featured,
-		});
-
-		const catAgg = await Entry.aggregate([
-			{ $match: { status: "published" } },
-			{ $unwind: "$categories" },
-			{ $group: { _id: "$categories", count: { $sum: 1 } } },
-			{ $sort: { count: -1 } },
-			{ $limit: 6 },
-		]);
-
-		const [
-			rawTools,
-			rawSkills,
-			rawMcp,
-			rawNews,
-			rawNew,
-			rawFeatured,
-			trendingAgg,
-			toolCount,
-			skillCount,
-			mcpCount,
-			newsCount,
-			...rawCatItems
-		] = await Promise.all([
-			Entry.find({ kind: "tool", status: "published" })
-				.sort({ publishedAt: -1 })
-				.limit(16)
-				.lean(),
-			Entry.find({ kind: "skill", status: "published" })
-				.sort({ publishedAt: -1 })
-				.limit(16)
-				.lean(),
-			Entry.find({ kind: "mcp", status: "published" })
-				.sort({ publishedAt: -1 })
-				.limit(16)
-				.lean(),
-			News.find({ status: "published" }).sort({ postedAt: -1 }).limit(6).lean(),
-			Entry.find({ status: "published", publishedAt: { $gte: sevenDaysAgo } })
-				.sort({ publishedAt: -1 })
-				.limit(16)
-				.lean(),
-			Entry.find({ status: "published", featured: true })
-				.sort({ publishedAt: -1 })
-				.limit(8)
-				.lean(),
-			View.aggregate([
-				{ $match: { createdAt: { $gte: sevenDaysAgo } } },
-				{ $group: { _id: "$entryId", count: { $sum: 1 } } },
-				{ $sort: { count: -1 } },
-				{ $limit: 16 },
-			]),
-			Entry.countDocuments({ kind: "tool", status: "published" }),
-			Entry.countDocuments({ kind: "skill", status: "published" }),
-			Entry.countDocuments({ kind: "mcp", status: "published" }),
-			News.countDocuments({ status: "published" }),
-			...catAgg.map((cat: { _id: string }) =>
-				Entry.find({ status: "published", categories: cat._id })
-					.sort({ publishedAt: -1 })
-					.limit(16)
-					.lean()
-			),
-		]);
-
-		let trending: DiscoveryEntry[] = [];
-		if (trendingAgg.length > 0) {
-			const trendingIds = trendingAgg.map((t: { _id: unknown }) => t._id);
-			const rawTrending = await Entry.find({
-				_id: { $in: trendingIds },
-				status: "published",
-			}).lean();
-			const idMap = new Map(
-				// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-				(rawTrending as any[]).map((e) => [e._id.toString(), e])
-			);
-			trending = trendingIds
-				// biome-ignore lint/suspicious/noExplicitAny: objectId
-				.map((id: any) => idMap.get(id.toString()))
-				.filter(Boolean)
-				// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-				.map((e: any) => mapEntry(e));
-		} else {
-			const rawTrending = await Entry.find({ status: "published" })
-				.sort({ viewCount: -1 })
-				.limit(16)
-				.lean();
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			trending = (rawTrending as any[]).map(mapEntry);
-		}
-
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const mapNews = (n: any): NewsItem => ({
-			_id: n._id.toString(),
+		const news: NewsItem[] = newsRes.items.map((n) => ({
+			_id: n._id,
 			title: n.title,
 			summary: n.summary,
 			sourceUrl: n.sourceUrl,
 			sourceName: n.sourceName,
-			postedAt: n.postedAt.toISOString(),
-		});
-
-		const categories = catAgg.map((cat: { _id: string }, i: number) => ({
-			name: cat._id,
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			items: (rawCatItems[i] as any[]).map(mapEntry),
+			postedAt: n.postedAt,
 		}));
 
+		// Featured: prefer entries with featured flag from first page of tools
+		const featuredFromTools = toolsRes.items.filter((e) => e.featured);
+		const featured =
+			featuredFromTools.length > 0
+				? featuredFromTools.slice(0, 8).map(mapEntry)
+				: featuredRes.items.slice(0, 8).map(mapEntry);
+
+		// New this week: filter by publishedAt in the last 7 days
+		const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+		const rawAllItems = [
+			...toolsRes.items,
+			...skillsRes.items,
+			...mcpsRes.items,
+		];
+		const newThisWeekEntries = rawAllItems
+			.filter((e) => {
+				if (!e.publishedAt) {
+					return false;
+				}
+				return new Date(e.publishedAt).getTime() >= sevenDaysAgo;
+			})
+			.slice(0, 16)
+			.map(mapEntry);
+
+		// Trending: use first tools (highest viewCount order from API is publishedAt desc, use tools as proxy)
+		const trending = tools.slice(0, 16);
+
+		// Category aggregation: count categories across all fetched entries
+		const catFreq: Record<string, DiscoveryEntry[]> = {};
+		for (const entry of rawAllItems) {
+			for (const cat of entry.categories) {
+				if (!catFreq[cat]) {
+					catFreq[cat] = [];
+				}
+				catFreq[cat].push(mapEntry(entry));
+			}
+		}
+		const categories = Object.entries(catFreq)
+			.sort((a, b) => b[1].length - a[1].length)
+			.slice(0, 6)
+			.map(([name, items]) => ({ name, items: items.slice(0, 16) }));
+
 		return {
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			tools: (rawTools as any[]).map(mapEntry),
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			skills: (rawSkills as any[]).map(mapEntry),
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			mcp: (rawMcp as any[]).map(mapEntry),
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			news: (rawNews as any[]).map(mapNews),
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			newThisWeek: (rawNew as any[]).map(mapEntry),
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			featured: (rawFeatured as any[]).map(mapEntry),
+			tools,
+			skills,
+			mcp,
+			news,
+			newThisWeek: newThisWeekEntries,
+			featured,
 			trending,
 			categories,
-			toolCount: toolCount as number,
-			skillCount: skillCount as number,
-			mcpCount: mcpCount as number,
-			newsCount: newsCount as number,
+			toolCount: toolsRes.total,
+			skillCount: skillsRes.total,
+			mcpCount: mcpsRes.total,
+			newsCount: newsRes.total,
 		};
 	} catch {
 		return {

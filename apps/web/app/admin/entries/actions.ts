@@ -1,5 +1,7 @@
 "use server";
 
+import { serverFetch } from "@/src/lib/server-api";
+
 export interface EntryInput {
 	bodyGettingStarted: string;
 	bodyKeyFeatures: string;
@@ -61,58 +63,9 @@ export interface UpdateRequestRow {
 	status: string;
 }
 
-function slugify(text: string): string {
-	return text
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-+|-+$/g, "");
-}
-
 export async function fetchAdminEntries(): Promise<EntryRow[]> {
 	try {
-		const { connectMongo, Entry, UpdateRequest } = await import(
-			"@updatenight/db"
-		);
-		await connectMongo();
-		const rawEntries = (await Entry.find({})
-			.sort({ createdAt: -1 })
-			.limit(500)
-			.lean()) as unknown[];
-		const entryIds = rawEntries.map((e) => (e as { _id: unknown })._id);
-		const requestCounts = await UpdateRequest.aggregate([
-			{ $match: { entryId: { $in: entryIds }, status: "pending" } },
-			{ $group: { _id: "$entryId", count: { $sum: 1 } } },
-		]);
-		const countMap: Record<string, number> = {};
-		for (const r of requestCounts) {
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose aggregate type
-			countMap[(r as any)._id.toString()] = (r as any).count;
-		}
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		return rawEntries.map((e: any) => ({
-			_id: e._id.toString(),
-			kind: e.kind,
-			slug: e.slug,
-			name: e.name,
-			tagline: e.tagline ?? "",
-			description: e.description ?? "",
-			homepageUrl: e.homepageUrl ?? "",
-			repoUrl: e.repoUrl ?? "",
-			docsUrl: e.docsUrl ?? "",
-			installSnippet: e.installSnippet ?? "",
-			categories: e.categories ?? [],
-			tags: e.tags ?? [],
-			pricing: e.pricing ?? "unknown",
-			featured: e.featured ?? false,
-			aiProcessed: e.aiProcessed ?? false,
-			pendingRequests: countMap[e._id.toString()] ?? 0,
-			ogImage: e.ogImage,
-			screenshots: (e.screenshots ?? []) as string[],
-			body: e.body ?? null,
-			status: e.status,
-			createdAt: e.createdAt.toISOString(),
-			publishedAt: e.publishedAt?.toISOString(),
-		}));
+		return await serverFetch<EntryRow[]>("/api/admin/entries");
 	} catch {
 		return [];
 	}
@@ -122,51 +75,12 @@ export async function createEntryAction(
 	data: EntryInput
 ): Promise<{ ok: boolean; id?: string; error?: string }> {
 	try {
-		const { connectMongo, Entry } = await import("@updatenight/db");
-		await connectMongo();
-		const slug = data.slug.trim() || slugify(data.name);
-		const entry = await Entry.create({
-			kind: data.kind,
-			name: data.name.trim(),
-			slug,
-			tagline: data.tagline.trim(),
-			description: data.description.trim(),
-			homepageUrl: data.homepageUrl.trim(),
-			repoUrl: data.repoUrl.trim() || undefined,
-			docsUrl: data.docsUrl.trim() || undefined,
-			installSnippet: data.installSnippet.trim() || undefined,
-			categories: data.categories
-				.split(",")
-				.map((s) => s.trim())
-				.filter(Boolean),
-			tags: data.tags
-				.split(",")
-				.map((s) => s.trim())
-				.filter(Boolean),
-			pricing: data.pricing,
-			featured: data.featured,
-			status: data.status,
-			body:
-				data.bodyOverview ||
-				data.bodyUseCases ||
-				data.bodyKeyFeatures ||
-				data.bodyLimitations ||
-				data.bodyGettingStarted
-					? {
-							overview: data.bodyOverview.trim() || undefined,
-							useCases: data.bodyUseCases.trim() || undefined,
-							keyFeatures: data.bodyKeyFeatures
-								? data.bodyKeyFeatures
-										.split("\n")
-										.map((s) => s.trim())
-										.filter(Boolean)
-								: [],
-							limitations: data.bodyLimitations.trim() || undefined,
-							gettingStarted: data.bodyGettingStarted.trim() || undefined,
-						}
-					: undefined,
+		const result = await serverFetch<{ _id: string }>("/api/admin/entries", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(data),
 		});
-		return { ok: true, id: entry._id.toString() };
+		return { ok: true, id: result._id };
 	} catch (err) {
 		return {
 			ok: false,
@@ -176,101 +90,16 @@ export async function createEntryAction(
 	}
 }
 
-function splitComma(value: string): string[] {
-	return value
-		.split(",")
-		.map((s) => s.trim())
-		.filter(Boolean);
-}
-
-function splitLines(value: string): string[] {
-	return value
-		.split("\n")
-		.map((s) => s.trim())
-		.filter(Boolean);
-}
-
-function buildBodyPatch(
-	data: Partial<EntryInput>
-): Record<string, unknown> | null {
-	const hasBody =
-		data.bodyOverview !== undefined ||
-		data.bodyUseCases !== undefined ||
-		data.bodyKeyFeatures !== undefined ||
-		data.bodyLimitations !== undefined ||
-		data.bodyGettingStarted !== undefined;
-	if (!hasBody) {
-		return null;
-	}
-	return {
-		overview: data.bodyOverview?.trim() || undefined,
-		useCases: data.bodyUseCases?.trim() || undefined,
-		keyFeatures: data.bodyKeyFeatures ? splitLines(data.bodyKeyFeatures) : [],
-		limitations: data.bodyLimitations?.trim() || undefined,
-		gettingStarted: data.bodyGettingStarted?.trim() || undefined,
-	};
-}
-
-function buildEntryPatch(data: Partial<EntryInput>): Record<string, unknown> {
-	const patch: Record<string, unknown> = {};
-	if (data.kind !== undefined) {
-		patch.kind = data.kind;
-	}
-	if (data.name !== undefined) {
-		patch.name = data.name.trim();
-	}
-	if (data.slug !== undefined) {
-		patch.slug = data.slug.trim() || slugify(data.name ?? "");
-	}
-	if (data.tagline !== undefined) {
-		patch.tagline = data.tagline.trim();
-	}
-	if (data.description !== undefined) {
-		patch.description = data.description.trim();
-	}
-	if (data.homepageUrl !== undefined) {
-		patch.homepageUrl = data.homepageUrl.trim();
-	}
-	if (data.repoUrl !== undefined) {
-		patch.repoUrl = data.repoUrl.trim() || undefined;
-	}
-	if (data.docsUrl !== undefined) {
-		patch.docsUrl = data.docsUrl.trim() || undefined;
-	}
-	if (data.installSnippet !== undefined) {
-		patch.installSnippet = data.installSnippet.trim() || undefined;
-	}
-	if (data.categories !== undefined) {
-		patch.categories = splitComma(data.categories);
-	}
-	if (data.tags !== undefined) {
-		patch.tags = splitComma(data.tags);
-	}
-	if (data.pricing !== undefined) {
-		patch.pricing = data.pricing;
-	}
-	if (data.featured !== undefined) {
-		patch.featured = data.featured;
-	}
-	if (data.status !== undefined) {
-		patch.status = data.status;
-	}
-	const body = buildBodyPatch(data);
-	if (body) {
-		patch.body = body;
-	}
-	return patch;
-}
-
 export async function updateEntryAction(
 	id: string,
 	data: Partial<EntryInput>
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, Entry } = await import("@updatenight/db");
-		await connectMongo();
-		const patch = buildEntryPatch(data);
-		await Entry.findByIdAndUpdate(id, { $set: patch });
+		await serverFetch(`/api/admin/entries/${id}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(data),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -285,9 +114,9 @@ export async function archiveEntryAction(
 	id: string
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, Entry } = await import("@updatenight/db");
-		await connectMongo();
-		await Entry.findByIdAndUpdate(id, { $set: { status: "archived" } });
+		await serverFetch(`/api/admin/entries/${id}`, {
+			method: "DELETE",
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -302,14 +131,14 @@ export async function publishEntryAction(
 	id: string
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, Entry } = await import("@updatenight/db");
-		await connectMongo();
-		await Entry.findByIdAndUpdate(id, {
-			$set: { status: "published", publishedAt: new Date() },
+		await serverFetch(`/api/admin/entries/${id}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				status: "published",
+				publishedAt: new Date().toISOString(),
+			}),
 		});
-		const { processEntryById } = await import("@updatenight/ai");
-		// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget
-		processEntryById(id).catch(() => {});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -324,17 +153,11 @@ export async function bulkPublishEntriesAction(
 	ids: string[]
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, Entry } = await import("@updatenight/db");
-		await connectMongo();
-		await Entry.updateMany(
-			{ _id: { $in: ids } },
-			{ $set: { status: "published", publishedAt: new Date() } }
-		);
-		const { processEntryById } = await import("@updatenight/ai");
-		for (const id of ids) {
-			// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget
-			processEntryById(id).catch(() => {});
-		}
+		await serverFetch("/api/admin/entries/bulk-publish", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ids }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -348,12 +171,11 @@ export async function bulkArchiveEntriesAction(
 	ids: string[]
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, Entry } = await import("@updatenight/db");
-		await connectMongo();
-		await Entry.updateMany(
-			{ _id: { $in: ids } },
-			{ $set: { status: "archived" } }
-		);
+		await serverFetch("/api/admin/entries/bulk-archive", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ids }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -367,20 +189,9 @@ export async function hardDeleteEntryAction(
 	id: string
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, Entry, Save, Sponsorship, News } = await import(
-			"@updatenight/db"
-		);
-		await connectMongo();
-		const entry = await Entry.findById(id);
-		if (!entry) {
-			return { ok: false, error: "Not found" };
-		}
-		await Promise.all([
-			Entry.findByIdAndDelete(id),
-			Save.deleteMany({ entryId: id }),
-			Sponsorship.deleteMany({ entryId: id }),
-			News.updateMany({ entries: id }, { $pull: { entries: id } }),
-		]);
+		await serverFetch(`/api/admin/entries/${id}/hard`, {
+			method: "DELETE",
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -395,19 +206,11 @@ export async function bulkHardDeleteEntriesAction(
 	ids: string[]
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, Entry, Save, Sponsorship, News } = await import(
-			"@updatenight/db"
-		);
-		await connectMongo();
-		await Promise.all([
-			Entry.deleteMany({ _id: { $in: ids } }),
-			Save.deleteMany({ entryId: { $in: ids } }),
-			Sponsorship.deleteMany({ entryId: { $in: ids } }),
-			News.updateMany(
-				{ entries: { $in: ids } },
-				{ $pull: { entries: { $in: ids } } }
-			),
-		]);
+		await serverFetch("/api/admin/entries/bulk-hard-delete", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ids }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -421,9 +224,8 @@ export async function processEntryAction(
 	id: string
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { processEntryById } = await import("@updatenight/ai");
-		processEntryById(id).catch((err) => {
-			console.error(`processEntryById ${id} failed:`, err);
+		await serverFetch(`/api/admin/entries/${id}/process`, {
+			method: "POST",
 		});
 		return { ok: true };
 	} catch (err) {
@@ -438,12 +240,11 @@ export async function bulkProcessEntriesAction(
 	ids: string[]
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { processEntryById } = await import("@updatenight/ai");
-		for (const id of ids) {
-			processEntryById(id).catch((err) => {
-				console.error(`processEntryById ${id} failed:`, err);
-			});
-		}
+		await serverFetch("/api/admin/entries/bulk-process", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ids }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {
@@ -457,21 +258,8 @@ export async function fetchEntryUpdateRequestsAction(
 	entryId: string
 ): Promise<UpdateRequestRow[]> {
 	try {
-		const { connectMongo, UpdateRequest } = await import("@updatenight/db");
-		await connectMongo();
-		const requests = (await UpdateRequest.find({ entryId })
-			.sort({ createdAt: -1 })
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			.lean()) as any[];
-		return requests.map(
-			// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-			(r: any): UpdateRequestRow => ({
-				_id: r._id.toString(),
-				reasons: r.reasons ?? [],
-				comment: r.comment ?? "",
-				status: r.status,
-				createdAt: r.createdAt.toISOString(),
-			})
+		return await serverFetch<UpdateRequestRow[]>(
+			`/api/admin/entries/${entryId}/update-requests`
 		);
 	} catch {
 		return [];
@@ -483,9 +271,12 @@ export async function resolveUpdateRequestAction(
 	status: "resolved" | "dismissed"
 ): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, UpdateRequest } = await import("@updatenight/db");
-		await connectMongo();
-		await UpdateRequest.findByIdAndUpdate(id, { $set: { status } });
+		// id is the update request ID; backend only uses :reqId, :entryId is unused
+		await serverFetch(`/api/admin/entries/_/update-requests/${id}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ status }),
+		});
 		return { ok: true };
 	} catch (err) {
 		return {

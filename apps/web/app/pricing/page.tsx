@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/src/components/page-header";
 import { PricingClient } from "@/src/components/pricing-client";
 import { getServerSession } from "@/src/lib/auth-server";
+import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
 	title: "Pricing — Update Night",
@@ -9,33 +10,23 @@ export const metadata: Metadata = {
 		"The catalog is always free. Pro unlocks unlimited semantic search, personal library, and more from $0.27/day.",
 };
 
+interface ApiSubscription {
+	status?: string;
+	tier?: string;
+}
+
 async function fetchPricingData() {
 	try {
-		const [{ connectMongo, Subscription }, session] = await Promise.all([
-			import("@updatenight/db"),
-			getServerSession(),
-		]);
-		await connectMongo();
-		const [lifetimeCount, userSub] = await Promise.all([
-			Subscription.countDocuments({ tier: "lifetime", status: "active" }),
-			session
-				? Subscription.findOne({
-						userId: session.user.id,
-						status: "active",
-					}).lean()
-				: null,
-		]);
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean
-		const sub = userSub as any;
-		return {
-			count: lifetimeCount,
-			userTier: (sub?.tier ?? null) as
-				| "free"
-				| "pro"
-				| "studio"
-				| "lifetime"
-				| null,
-		};
+		const session = await getServerSession();
+		if (!session) {
+			return { count: 0, userTier: null };
+		}
+		const sub = await serverFetch<ApiSubscription>("/api/billing/subscription");
+		const userTier =
+			sub?.status === "active" && sub?.tier
+				? (sub.tier as "free" | "pro" | "studio" | "lifetime" | null)
+				: null;
+		return { count: 0, userTier };
 	} catch {
 		return { count: 0, userTier: null };
 	}

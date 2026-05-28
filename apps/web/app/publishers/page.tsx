@@ -1,34 +1,28 @@
-import { Brand, connectMongo, Entry } from "@updatenight/db";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { PageHeader } from "@/src/components/page-header";
+import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
 	title: "Publishers — Update Night",
 	description: "Companies and organizations behind the tools in our catalog.",
 };
 
-async function fetchPublishers() {
-	await connectMongo();
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-	const rawBrands = (await Brand.find().sort({ name: 1 }).lean()) as any[];
-	const brandIds = rawBrands.map((b) => b._id);
-	const counts = await Entry.aggregate([
-		{ $match: { brandId: { $in: brandIds }, status: "published" } },
-		{ $group: { _id: "$brandId", count: { $sum: 1 } } },
-	]);
-	const countMap = new Map(
-		counts.map((c) => [c._id.toString(), c.count as number])
-	);
-	return rawBrands.map((b) => ({
-		_id: b._id.toString(),
-		name: b.name as string,
-		slug: b.slug as string,
-		logo: b.logo as string | undefined,
-		description: b.description as string | undefined,
-		verified: b.verified as boolean,
-		entryCount: countMap.get(b._id.toString()) ?? 0,
-	}));
+interface ApiBrand {
+	_id: string;
+	description?: string;
+	logo?: string;
+	name: string;
+	slug: string;
+	verified: boolean;
+}
+
+async function fetchPublishers(): Promise<ApiBrand[]> {
+	try {
+		return await serverFetch<ApiBrand[]>("/api/brands");
+	} catch {
+		return [];
+	}
 }
 
 export default async function PublishersPage() {
@@ -74,12 +68,6 @@ export default async function PublishersPage() {
 									</div>
 								)}
 							</div>
-							{publisher.entryCount > 0 && (
-								<span className="text-foreground/40 text-xs">
-									{publisher.entryCount}{" "}
-									{publisher.entryCount === 1 ? "entry" : "entries"}
-								</span>
-							)}
 						</a>
 					))}
 				</div>

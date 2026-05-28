@@ -1,4 +1,4 @@
-import { Brand, connectMongo, Entry } from "@updatenight/db";
+import { serverFetch } from "@/src/lib/server-api";
 
 export interface EntryDetail {
 	_id: string;
@@ -34,61 +34,94 @@ export interface EntryDetail {
 	updatedAt?: string;
 }
 
+interface RawEntry {
+	_id: string;
+	body?: EntryDetail["body"];
+	brandId?: string;
+	categories?: string[];
+	description?: string;
+	discountCode?: string;
+	discountValue?: string;
+	docsUrl?: string;
+	featured: boolean;
+	homepageUrl: string;
+	installSnippet?: string;
+	kind: string;
+	name: string;
+	ogImage?: string | null;
+	priceEstimate?: string;
+	pricing: string;
+	pricingNotes?: string;
+	publishedAt?: string;
+	repoUrl?: string;
+	screenshots?: string[];
+	slug: string;
+	sponsored: boolean;
+	tagline: string;
+	tags?: string[];
+	updatedAt?: string;
+}
+
+interface RawBrand {
+	_id: string;
+	logo?: string;
+	name: string;
+	slug: string;
+}
+
 export async function fetchEntryDetail(
 	kind: "tool" | "skill" | "mcp",
 	slug: string
 ): Promise<EntryDetail | null> {
-	await connectMongo();
-
-	const rawEntry = (await Entry.findOne({
-		kind,
-		slug,
-		status: "published",
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-	}).lean()) as any;
-	if (!rawEntry) {
+	let raw: RawEntry;
+	try {
+		raw = await serverFetch<RawEntry>(`/api/entries/${kind}/${slug}`);
+	} catch {
 		return null;
 	}
 
 	let brand: EntryDetail["brand"] = null;
-	if (rawEntry.brandId) {
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const rawBrand = (await Brand.findById(rawEntry.brandId).lean()) as any;
-		if (rawBrand) {
+	if (raw.brandId) {
+		try {
+			const rawBrand = await serverFetch<RawBrand>(
+				`/api/brands/by-id/${raw.brandId}`
+			);
 			brand = {
-				_id: rawBrand._id.toString(),
+				_id: rawBrand._id,
 				name: rawBrand.name,
 				slug: rawBrand.slug,
 				logo: rawBrand.logo,
 			};
+		} catch {
+			// non-fatal — proceed without brand
 		}
 	}
 
 	return {
-		_id: rawEntry._id.toString(),
-		kind: rawEntry.kind,
-		slug: rawEntry.slug,
-		name: rawEntry.name,
-		tagline: rawEntry.tagline,
-		description: rawEntry.description,
-		homepageUrl: rawEntry.homepageUrl,
-		repoUrl: rawEntry.repoUrl,
-		docsUrl: rawEntry.docsUrl,
-		installSnippet: rawEntry.installSnippet,
-		categories: rawEntry.categories ?? [],
-		tags: rawEntry.tags,
-		pricing: rawEntry.pricing,
-		pricingNotes: rawEntry.pricingNotes,
-		priceEstimate: rawEntry.priceEstimate,
-		discountCode: rawEntry.discountCode,
-		discountValue: rawEntry.discountValue,
-		screenshots: rawEntry.screenshots,
-		ogImage: rawEntry.ogImage ?? null,
-		body: rawEntry.body ?? null,
-		sponsored: rawEntry.sponsored,
-		featured: rawEntry.featured,
-		publishedAt: rawEntry.publishedAt?.toISOString(),
-		updatedAt: rawEntry.updatedAt?.toISOString(),
+		_id: raw._id,
+		kind: raw.kind,
+		slug: raw.slug,
+		name: raw.name,
+		tagline: raw.tagline,
+		description: raw.description,
+		homepageUrl: raw.homepageUrl,
+		repoUrl: raw.repoUrl,
+		docsUrl: raw.docsUrl,
+		installSnippet: raw.installSnippet,
+		categories: raw.categories ?? [],
+		tags: raw.tags,
+		pricing: raw.pricing,
+		pricingNotes: raw.pricingNotes,
+		priceEstimate: raw.priceEstimate,
+		discountCode: raw.discountCode,
+		discountValue: raw.discountValue,
+		screenshots: raw.screenshots,
+		ogImage: raw.ogImage ?? null,
+		body: raw.body ?? null,
+		sponsored: raw.sponsored,
+		featured: raw.featured,
+		publishedAt: raw.publishedAt,
+		updatedAt: raw.updatedAt,
 		brand,
 	};
 }

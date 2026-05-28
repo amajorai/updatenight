@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getServerSession } from "@/src/lib/auth-server";
+import { serverFetch } from "@/src/lib/server-api";
 import { LibraryClient } from "./library-client";
 import type { CollectionItem, SavedEntry } from "./types";
 
@@ -8,73 +9,78 @@ export const metadata: Metadata = {
 	title: "Library — Update Night",
 };
 
-async function fetchLibraryData(userId: string): Promise<{
+interface ApiSave {
+	_id: string;
+	collectionIds?: string[];
+	createdAt: string;
+	entryId: {
+		_id: string;
+		kind: string;
+		slug: string;
+		name: string;
+		tagline: string;
+		ogImage?: string;
+		pricing?: string;
+		categories?: string[];
+		sponsored?: boolean;
+		featured?: boolean;
+	};
+	note?: string;
+	tags?: string[];
+}
+
+interface ApiCollection {
+	_id: string;
+	name: string;
+}
+
+interface ApiSubscription {
+	status?: string;
+	tier?: string;
+}
+
+async function fetchLibraryData(): Promise<{
 	saves: SavedEntry[];
 	collections: CollectionItem[];
 	isPro: boolean;
 }> {
 	try {
-		const { connectMongo, Save, Collection, Subscription } = await import(
-			"@updatenight/db"
-		);
-		await connectMongo();
-
 		const [rawSaves, rawCollections, sub] = await Promise.all([
-			Save.find({ userId }).populate("entryId").sort({ createdAt: -1 }).lean(),
-			Collection.find({ userId }).sort({ createdAt: -1 }).lean(),
-			Subscription.findOne({ userId }).lean(),
+			serverFetch<ApiSave[]>("/api/library"),
+			serverFetch<ApiCollection[]>("/api/library/collections"),
+			serverFetch<ApiSubscription>("/api/billing/subscription"),
 		]);
 
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const saves = rawSaves as any[];
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const collections = rawCollections as any[];
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const subDoc = sub as any;
-		const isPro = subDoc?.status === "active" && subDoc?.tier !== "free";
+		const isPro = sub?.status === "active" && sub?.tier !== "free";
 
-		return {
-			saves: saves.map((s) => {
-				const entry = s.entryId as {
-					_id: { toString(): string };
-					kind: string;
-					slug: string;
-					name: string;
-					tagline: string;
-					ogImage?: string;
-					pricing: string;
-					categories: string[];
-					sponsored: boolean;
-					featured: boolean;
-				};
-				return {
-					_id: s._id.toString(),
-					note: s.note,
-					tags: s.tags ?? [],
-					collectionIds: (s.collectionIds ?? []).map(
-						(id: { toString(): string }) => id.toString()
-					) as string[],
-					createdAt: s.createdAt.toISOString(),
-					entry: {
-						_id: entry._id.toString(),
-						kind: entry.kind,
-						slug: entry.slug,
-						name: entry.name,
-						tagline: entry.tagline,
-						ogImage: entry.ogImage,
-						pricing: entry.pricing ?? "free",
-						categories: entry.categories ?? [],
-						sponsored: entry.sponsored ?? false,
-						featured: entry.featured ?? false,
-					},
-				};
-			}) as SavedEntry[],
-			collections: collections.map((c) => ({
-				_id: c._id.toString(),
-				name: c.name as string,
-			})) as CollectionItem[],
-			isPro,
-		};
+		const saves: SavedEntry[] = rawSaves
+			.filter((s) => s.entryId)
+			.map((s) => ({
+				_id: s._id,
+				note: s.note,
+				tags: s.tags ?? [],
+				collectionIds: s.collectionIds ?? [],
+				createdAt: s.createdAt,
+				entry: {
+					_id: s.entryId._id,
+					kind: s.entryId.kind,
+					slug: s.entryId.slug,
+					name: s.entryId.name,
+					tagline: s.entryId.tagline,
+					ogImage: s.entryId.ogImage,
+					pricing: s.entryId.pricing ?? "free",
+					categories: s.entryId.categories ?? [],
+					sponsored: s.entryId.sponsored ?? false,
+					featured: s.entryId.featured ?? false,
+				},
+			}));
+
+		const collections: CollectionItem[] = rawCollections.map((c) => ({
+			_id: c._id,
+			name: c.name,
+		}));
+
+		return { saves, collections, isPro };
 	} catch {
 		return { saves: [], collections: [], isPro: false };
 	}
@@ -94,7 +100,7 @@ export default async function LibraryPage() {
 		);
 	}
 
-	const { saves, collections, isPro } = await fetchLibraryData(session.user.id);
+	const { saves, collections, isPro } = await fetchLibraryData();
 
 	return (
 		<LibraryClient

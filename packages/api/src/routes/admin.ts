@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { auth } from "@updatenight/auth";
 import { Hono } from "hono";
 import { z } from "zod";
 import { requireRoleMiddleware } from "../middleware/auth.ts";
@@ -392,5 +393,801 @@ admin.get("/users", async (c) => {
 		.lean();
 	return c.json(users);
 });
+
+// ---------------------------------------------------------------------------
+// Entry bulk operations
+// ---------------------------------------------------------------------------
+
+admin.post(
+	"/entries/bulk-publish",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { Entry } = await import("@updatenight/db");
+		const { processEntryById } = await import("@updatenight/ai");
+		const { ids } = c.req.valid("json");
+		await Entry.updateMany(
+			{ _id: { $in: ids } },
+			{ status: "published", publishedAt: new Date() }
+		);
+		for (const id of ids) {
+			processEntryById(id).catch(() => {
+				/* fire-and-forget */
+			});
+		}
+		return c.json({ ok: true });
+	}
+);
+
+admin.post(
+	"/entries/bulk-archive",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { Entry } = await import("@updatenight/db");
+		const { ids } = c.req.valid("json");
+		await Entry.updateMany({ _id: { $in: ids } }, { status: "archived" });
+		return c.json({ ok: true });
+	}
+);
+
+admin.post(
+	"/entries/bulk-hard-delete",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { Entry, Save, Sponsorship, News } = await import("@updatenight/db");
+		const { ids } = c.req.valid("json");
+		await Promise.all([
+			Entry.deleteMany({ _id: { $in: ids } }),
+			Save.deleteMany({ entryId: { $in: ids } }),
+			Sponsorship.deleteMany({ entryId: { $in: ids } }),
+			News.updateMany(
+				{ entries: { $in: ids } },
+				{ $pull: { entries: { $in: ids } } }
+			),
+		]);
+		return c.json({ ok: true });
+	}
+);
+
+admin.post(
+	"/entries/bulk-process",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { processEntryById } = await import("@updatenight/ai");
+		const { ids } = c.req.valid("json");
+		for (const id of ids) {
+			processEntryById(id).catch(() => {
+				/* fire-and-forget */
+			});
+		}
+		return c.json({ ok: true });
+	}
+);
+
+admin.post("/entries/:id/process", async (c) => {
+	const { processEntryById } = await import("@updatenight/ai");
+	const id = c.req.param("id");
+	processEntryById(id).catch(() => {
+		/* fire-and-forget */
+	});
+	return c.json({ ok: true });
+});
+
+admin.get("/entries/:id/update-requests", async (c) => {
+	const { UpdateRequest } = await import("@updatenight/db");
+	const id = c.req.param("id");
+	const requests = await UpdateRequest.find({ entryId: id })
+		.sort({ createdAt: -1 })
+		.lean();
+	return c.json(requests);
+});
+
+admin.patch(
+	"/entries/:id/update-requests/:reqId",
+	zValidator("json", z.object({ status: z.enum(["resolved", "dismissed"]) })),
+	async (c) => {
+		const { UpdateRequest } = await import("@updatenight/db");
+		const reqId = c.req.param("reqId");
+		const { status } = c.req.valid("json");
+		const req = await UpdateRequest.findByIdAndUpdate(
+			reqId,
+			{ status },
+			{ new: true }
+		);
+		if (!req) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		return c.json(req);
+	}
+);
+
+// ---------------------------------------------------------------------------
+// News bulk operations
+// ---------------------------------------------------------------------------
+
+admin.post(
+	"/news/bulk-delete",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { News } = await import("@updatenight/db");
+		const { ids } = c.req.valid("json");
+		await News.deleteMany({ _id: { $in: ids } });
+		return c.json({ ok: true });
+	}
+);
+
+admin.post(
+	"/news/bulk-publish",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { News } = await import("@updatenight/db");
+		const { ids } = c.req.valid("json");
+		await News.updateMany({ _id: { $in: ids } }, { status: "published" });
+		return c.json({ ok: true });
+	}
+);
+
+admin.post(
+	"/news/bulk-process",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { processNewsById } = await import("@updatenight/ai");
+		const { ids } = c.req.valid("json");
+		for (const id of ids) {
+			processNewsById(id).catch(() => {
+				/* fire-and-forget */
+			});
+		}
+		return c.json({ ok: true });
+	}
+);
+
+admin.post("/news/:id/process", async (c) => {
+	const { processNewsById } = await import("@updatenight/ai");
+	const id = c.req.param("id");
+	processNewsById(id).catch(() => {
+		/* fire-and-forget */
+	});
+	return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------------------
+// Admin users management
+// ---------------------------------------------------------------------------
+
+admin.post(
+	"/users/bulk-delete",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { AuditLog } = await import("@updatenight/db");
+		const actor = c.get("user") as { id: string };
+		const { ids } = c.req.valid("json");
+		const headers = c.req.raw.headers;
+		await Promise.all(
+			ids.map(async (userId) => {
+				await auth.api.removeUser({ body: { userId }, headers });
+				await AuditLog.create({
+					actorId: actor.id,
+					action: "user.delete",
+					targetId: userId,
+				});
+			})
+		);
+		return c.json({ ok: true });
+	}
+);
+
+admin.post(
+	"/users/bulk-unban",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { AuditLog } = await import("@updatenight/db");
+		const actor = c.get("user") as { id: string };
+		const { ids } = c.req.valid("json");
+		const headers = c.req.raw.headers;
+		await Promise.all(
+			ids.map(async (userId) => {
+				await auth.api.unbanUser({ body: { userId }, headers });
+				await AuditLog.create({
+					actorId: actor.id,
+					action: "user.unban",
+					targetId: userId,
+				});
+			})
+		);
+		return c.json({ ok: true });
+	}
+);
+
+admin.post(
+	"/users",
+	zValidator(
+		"json",
+		z.object({
+			email: z.string().email(),
+			password: z.string().min(8),
+			name: z.string().min(1),
+			role: z.string().default("user"),
+		})
+	),
+	async (c) => {
+		const body = c.req.valid("json");
+		const headers = c.req.raw.headers;
+		// biome-ignore lint/suspicious/noExplicitAny: role string not narrowed to union
+		const result = await (auth.api as any).createUser({ body, headers });
+		return c.json(result, 201);
+	}
+);
+
+admin.patch(
+	"/users/:id/role",
+	zValidator("json", z.object({ role: z.string() })),
+	async (c) => {
+		const { AuditLog } = await import("@updatenight/db");
+		const actor = c.get("user") as { id: string };
+		const userId = c.req.param("id");
+		const { role } = c.req.valid("json");
+		const headers = c.req.raw.headers;
+		// biome-ignore lint/suspicious/noExplicitAny: better-auth admin plugin type
+		const result = await (auth.api as any).setRole({
+			body: { userId, role },
+			headers,
+		});
+		await AuditLog.create({
+			actorId: actor.id,
+			action: "user.setRole",
+			targetId: userId,
+			// biome-ignore lint/suspicious/noExplicitAny: meta is untyped mixed
+			meta: { role } as any,
+		});
+		return c.json(result);
+	}
+);
+
+admin.post(
+	"/users/:id/ban",
+	zValidator(
+		"json",
+		z.object({
+			reason: z.string().optional(),
+			expiresInDays: z.number().optional(),
+		})
+	),
+	async (c) => {
+		const { AuditLog } = await import("@updatenight/db");
+		const actor = c.get("user") as { id: string };
+		const userId = c.req.param("id");
+		const body = c.req.valid("json");
+		const headers = c.req.raw.headers;
+		await auth.api.banUser({
+			body: {
+				userId,
+				banReason: body.reason,
+				banExpiresIn: body.expiresInDays
+					? body.expiresInDays * 86_400
+					: undefined,
+			},
+			headers,
+		});
+		await AuditLog.create({
+			actorId: actor.id,
+			action: "user.ban",
+			targetId: userId,
+		});
+		return c.json({ ok: true });
+	}
+);
+
+admin.post("/users/:id/unban", async (c) => {
+	const { AuditLog } = await import("@updatenight/db");
+	const actor = c.get("user") as { id: string };
+	const userId = c.req.param("id");
+	const headers = c.req.raw.headers;
+	await auth.api.unbanUser({ body: { userId }, headers });
+	await AuditLog.create({
+		actorId: actor.id,
+		action: "user.unban",
+		targetId: userId,
+	});
+	return c.json({ ok: true });
+});
+
+admin.post("/users/:id/revoke-sessions", async (c) => {
+	const { AuditLog } = await import("@updatenight/db");
+	const actor = c.get("user") as { id: string };
+	const userId = c.req.param("id");
+	const headers = c.req.raw.headers;
+	await auth.api.revokeUserSessions({ body: { userId }, headers });
+	await AuditLog.create({
+		actorId: actor.id,
+		action: "user.revokeSessions",
+		targetId: userId,
+	});
+	return c.json({ ok: true });
+});
+
+admin.delete("/users/:id", async (c) => {
+	const { AuditLog } = await import("@updatenight/db");
+	const actor = c.get("user") as { id: string };
+	const userId = c.req.param("id");
+	const headers = c.req.raw.headers;
+	await auth.api.removeUser({ body: { userId }, headers });
+	await AuditLog.create({
+		actorId: actor.id,
+		action: "user.delete",
+		targetId: userId,
+	});
+	return c.json({ ok: true });
+});
+
+admin.get("/users/:id/sessions", async (c) => {
+	const userId = c.req.param("id");
+	const headers = c.req.raw.headers;
+	const result = await auth.api.listUserSessions({ body: { userId }, headers });
+	// biome-ignore lint/suspicious/noExplicitAny: better-auth result type
+	return c.json((result as any)?.sessions ?? []);
+});
+
+admin.delete("/users/:id/sessions/:sessionId", async (c) => {
+	const sessionId = c.req.param("sessionId");
+	const headers = c.req.raw.headers;
+	await auth.api.revokeUserSession({
+		body: { sessionToken: sessionId },
+		headers,
+	});
+	return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------------------
+// Brand claims
+// ---------------------------------------------------------------------------
+
+admin.get("/brand-claims", async (c) => {
+	const { BrandClaim, Brand } = await import("@updatenight/db");
+	const claims = await BrandClaim.find({}).sort({ createdAt: -1 }).lean();
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+	const brandIds = claims.map((cl: any) => cl.brandId);
+	const brands = await Brand.find({ _id: { $in: brandIds } })
+		.select("name slug")
+		.lean();
+	const brandMap = Object.fromEntries(
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		brands.map((b: any) => [b._id.toString(), b])
+	);
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+	const result = claims.map((cl: any) => ({
+		...cl,
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		brand: brandMap[(cl.brandId as any)?.toString()] ?? null,
+	}));
+	return c.json(result);
+});
+
+admin.post("/brand-claims/:id/approve", async (c) => {
+	const { BrandClaim, Brand } = await import("@updatenight/db");
+	const id = c.req.param("id");
+	const claim = await BrandClaim.findById(id);
+	if (!claim) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	await Promise.all([
+		Brand.findByIdAndUpdate(claim.brandId, {
+			orgId: claim.orgId,
+			verified: true,
+		}),
+		BrandClaim.findByIdAndUpdate(id, { status: "approved" }),
+	]);
+	return c.json({ ok: true });
+});
+
+admin.post("/brand-claims/:id/reject", async (c) => {
+	const { BrandClaim } = await import("@updatenight/db");
+	const id = c.req.param("id");
+	const claim = await BrandClaim.findByIdAndUpdate(
+		id,
+		{ status: "rejected" },
+		{ new: true }
+	);
+	if (!claim) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json(claim);
+});
+
+// ---------------------------------------------------------------------------
+// Admin brands
+// ---------------------------------------------------------------------------
+
+admin.post(
+	"/brands/bulk-delete",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { Brand } = await import("@updatenight/db");
+		const { ids } = c.req.valid("json");
+		await Brand.deleteMany({ _id: { $in: ids } });
+		return c.json({ ok: true });
+	}
+);
+
+admin.post(
+	"/brands/bulk-verify",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { Brand } = await import("@updatenight/db");
+		const { ids } = c.req.valid("json");
+		await Brand.updateMany({ _id: { $in: ids } }, { verified: true });
+		return c.json({ ok: true });
+	}
+);
+
+admin.get("/brands", async (c) => {
+	const { Brand, Entry } = await import("@updatenight/db");
+	const brands = await Brand.find({}).sort({ createdAt: -1 }).lean();
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+	const brandIds = brands.map((b: any) => b._id);
+	const counts = await Entry.aggregate([
+		{ $match: { brandId: { $in: brandIds } } },
+		{ $group: { _id: "$brandId", count: { $sum: 1 } } },
+	]);
+	const countMap = Object.fromEntries(
+		// biome-ignore lint/suspicious/noExplicitAny: aggregate result
+		counts.map((r: any) => [r._id?.toString(), r.count])
+	);
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+	const result = brands.map((b: any) => ({
+		...b,
+		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+		entryCount: countMap[(b._id as any)?.toString()] ?? 0,
+	}));
+	return c.json(result);
+});
+
+admin.patch("/brands/:id", async (c) => {
+	const { Brand } = await import("@updatenight/db");
+	const body = await c.req.json();
+	const brand = await Brand.findByIdAndUpdate(c.req.param("id"), body, {
+		new: true,
+	});
+	if (!brand) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json(brand);
+});
+
+admin.delete("/brands/:id", async (c) => {
+	const { Brand } = await import("@updatenight/db");
+	await Brand.findByIdAndDelete(c.req.param("id"));
+	return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------------------
+// Admin sponsorships
+// ---------------------------------------------------------------------------
+
+admin.get("/sponsorships", async (c) => {
+	const { Sponsorship } = await import("@updatenight/db");
+	const sponsorships = await Sponsorship.find({})
+		.sort({ createdAt: -1 })
+		.lean();
+	return c.json(sponsorships);
+});
+
+admin.post(
+	"/sponsorships/bulk-approve",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { Sponsorship } = await import("@updatenight/db");
+		const { ids } = c.req.valid("json");
+		await Sponsorship.updateMany({ _id: { $in: ids } }, { status: "active" });
+		return c.json({ ok: true });
+	}
+);
+
+admin.post(
+	"/sponsorships/bulk-cancel",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { Sponsorship } = await import("@updatenight/db");
+		const { ids } = c.req.valid("json");
+		await Sponsorship.updateMany({ _id: { $in: ids } }, { status: "canceled" });
+		return c.json({ ok: true });
+	}
+);
+
+// ---------------------------------------------------------------------------
+// Scrape operations
+// ---------------------------------------------------------------------------
+
+admin.post(
+	"/scrape/github-import",
+	zValidator("json", z.object({ count: z.number().int().positive() })),
+	async (c) => {
+		const { count } = c.req.valid("json");
+		const { discoverGitHubStars, runJob } = await import(
+			"@updatenight/scraper"
+		);
+		const { connectMongo, RawSource, ScrapeJob, Entry } = await import(
+			"@updatenight/db"
+		);
+		await connectMongo();
+
+		const discovered = await discoverGitHubStars(count * 3);
+		let imported = 0;
+		let skipped = 0;
+		const errors: string[] = [];
+		let lastUrl: string | null = null;
+		let lastEntry: unknown = null;
+
+		for (const pick of discovered) {
+			if (imported >= count) {
+				break;
+			}
+			const existing = await Entry.findOne({ homepageUrl: pick.url }).lean();
+			if (existing) {
+				skipped++;
+				continue;
+			}
+			try {
+				const job = await ScrapeJob.create({
+					status: "queued",
+					sourceKind: "github",
+					inputSize: 1,
+					extractedCount: 0,
+					errors: [],
+				});
+				await RawSource.findOneAndUpdate(
+					{ kind: "github", url: pick.url },
+					{
+						$setOnInsert: {
+							kind: "github",
+							ref: job._id.toString(),
+							url: pick.url,
+							rawText: pick.rawText,
+							processed: false,
+						},
+					},
+					{ upsert: true }
+				);
+				await runJob(job._id.toString());
+				imported++;
+				lastUrl = pick.url;
+				lastEntry = await ScrapeJob.findById(job._id).lean();
+			} catch (err) {
+				errors.push(err instanceof Error ? err.message : String(err));
+			}
+		}
+		return c.json({ imported, skipped, errors, lastUrl, lastEntry });
+	}
+);
+
+admin.post("/scrape/github-trigger", async (c) => {
+	const { discoverGitHubStars, runJob } = await import("@updatenight/scraper");
+	const { connectMongo, RawSource, ScrapeJob } = await import(
+		"@updatenight/db"
+	);
+	await connectMongo();
+
+	const discovered = await discoverGitHubStars();
+	const job = await ScrapeJob.create({
+		status: "queued",
+		sourceKind: "github",
+		inputSize: discovered.length,
+		extractedCount: 0,
+		errors: [],
+	});
+
+	let newUrls = 0;
+	for (const pick of discovered) {
+		const result = await RawSource.findOneAndUpdate(
+			{ kind: "github", url: pick.url },
+			{
+				$setOnInsert: {
+					kind: "github",
+					ref: job._id.toString(),
+					url: pick.url,
+					rawText: pick.rawText,
+					processed: false,
+				},
+			},
+			{ upsert: true, new: false }
+		);
+		if (!result) {
+			newUrls++;
+		}
+	}
+
+	runJob(job._id.toString()).catch(() => {
+		/* fire-and-forget */
+	});
+
+	return c.json({ jobId: job._id, total: discovered.length, newUrls });
+});
+
+admin.post(
+	"/scrape/discord-import",
+	zValidator("json", z.object({ count: z.number().int().positive() })),
+	async (c) => {
+		const { count } = c.req.valid("json");
+		const { ingestAllDiscordChannels, runOneJob } = await import(
+			"@updatenight/scraper"
+		);
+		await ingestAllDiscordChannels();
+		let imported = 0;
+		const skipped = 0;
+		const errors: string[] = [];
+		let lastUrl: string | null = null;
+		let lastEntry: unknown = null;
+
+		for (let i = 0; i < count; i++) {
+			try {
+				const result = await runOneJob("discord");
+				if (!result.url) {
+					break;
+				}
+				if (result.errors.length) {
+					errors.push(...result.errors);
+				}
+				imported++;
+				lastUrl = result.url;
+				// biome-ignore lint/suspicious/noExplicitAny: runner result type
+				lastEntry = (result as any).entry ?? null;
+			} catch (err) {
+				errors.push(err instanceof Error ? err.message : String(err));
+			}
+		}
+		return c.json({ imported, skipped, errors, lastUrl, lastEntry });
+	}
+);
+
+admin.post("/scrape/discord-trigger", async (c) => {
+	const { ingestAllDiscordChannels, claimAndRun } = await import(
+		"@updatenight/scraper"
+	);
+	await ingestAllDiscordChannels();
+	const jobId = await claimAndRun("discord");
+	return c.json({ jobId });
+});
+
+admin.post(
+	"/scrape/telegram-import",
+	zValidator("json", z.object({ count: z.number().int().positive() })),
+	async (c) => {
+		const { count } = c.req.valid("json");
+		const { ingestTelegramPosts, runOneJob } = await import(
+			"@updatenight/scraper"
+		);
+		await ingestTelegramPosts(7);
+		const errors: string[] = [];
+		let imported = 0;
+		let lastUrl: string | null = null;
+		let lastEntry: unknown = null;
+
+		for (let i = 0; i < count; i++) {
+			try {
+				const result = await runOneJob("telegram");
+				if (!result.url) {
+					break;
+				}
+				if (result.errors.length) {
+					errors.push(...result.errors);
+				}
+				imported++;
+				lastUrl = result.url;
+				// biome-ignore lint/suspicious/noExplicitAny: runner result type
+				lastEntry = (result as any).entry ?? null;
+			} catch (err) {
+				errors.push(err instanceof Error ? err.message : String(err));
+			}
+		}
+		return c.json({ imported, errors, lastUrl, lastEntry });
+	}
+);
+
+admin.post("/scrape/telegram-trigger", async (c) => {
+	const { ingestTelegramPosts, claimAndRun } = await import(
+		"@updatenight/scraper"
+	);
+	await ingestTelegramPosts(7);
+	const jobId = await claimAndRun("telegram");
+	return c.json({ jobId });
+});
+
+admin.post(
+	"/scrape/text-paste",
+	zValidator("json", z.object({ text: z.string().min(1) })),
+	async (c) => {
+		const { text } = c.req.valid("json");
+		const { connectMongo, RawSource, ScrapeJob } = await import(
+			"@updatenight/db"
+		);
+		const { runJob } = await import("@updatenight/scraper");
+		await connectMongo();
+
+		const URL_RE = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
+		const urls = Array.from(new Set(text.match(URL_RE) ?? []));
+
+		const job = await ScrapeJob.create({
+			status: "queued",
+			sourceKind: "manual",
+			inputSize: urls.length,
+			extractedCount: 0,
+			errors: [],
+		});
+
+		let newCount = 0;
+		for (const url of urls) {
+			const result = await RawSource.findOneAndUpdate(
+				{ url },
+				{
+					$setOnInsert: {
+						kind: "manual",
+						ref: job._id.toString(),
+						url,
+						rawText: "",
+						processed: false,
+					},
+				},
+				{ upsert: true, new: false }
+			);
+			if (!result) {
+				newCount++;
+			}
+		}
+
+		runJob(job._id.toString()).catch(() => {
+			/* fire-and-forget */
+		});
+
+		return c.json({ jobId: job._id, urlCount: urls.length, newCount });
+	}
+);
+
+admin.get("/scrape/image-backfill/stats", async (c) => {
+	const { Entry } = await import("@updatenight/db");
+	const [total, missingOg, missingShot] = await Promise.all([
+		Entry.countDocuments({}),
+		Entry.countDocuments({ ogImage: { $in: [null, ""] } }),
+		Entry.countDocuments({ "screenshots.0": { $exists: false } }),
+	]);
+	return c.json({ total, missingOg, missingShot });
+});
+
+admin.post(
+	"/scrape/image-backfill",
+	zValidator(
+		"json",
+		z.object({ limit: z.number().int().positive().default(20) })
+	),
+	async (c) => {
+		const { limit } = c.req.valid("json");
+		const { backfillImages } = await import("@updatenight/scraper");
+		const result = await backfillImages(limit);
+		return c.json(result);
+	}
+);
+
+admin.post(
+	"/scrape/raw-sources/purge",
+	zValidator(
+		"json",
+		z.object({
+			kind: z.string().default("all"),
+			processed: z.string().default("all"),
+		})
+	),
+	async (c) => {
+		const { connectMongo, RawSource } = await import("@updatenight/db");
+		await connectMongo();
+		const { kind, processed } = c.req.valid("json");
+		const filter: Record<string, unknown> = {};
+		if (kind !== "all") {
+			filter.kind = kind;
+		}
+		if (processed !== "all") {
+			filter.processed = processed === "true";
+		}
+		const result = await RawSource.deleteMany(filter);
+		return c.json({ ok: true, deleted: result.deletedCount });
+	}
+);
 
 export { admin };

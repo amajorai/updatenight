@@ -10,35 +10,31 @@ import { CheckCircle, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getServerSession } from "@/src/lib/auth-server";
+import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
 	title: "Welcome — Update Night",
 	description: "Your subscription is active. Start exploring the catalog.",
 };
 
+interface ApiSubscription {
+	status?: string;
+	tier?: string;
+}
+
 async function fetchSubscription() {
 	try {
-		const [{ connectMongo, Subscription }, session] = await Promise.all([
-			import("@updatenight/db"),
-			getServerSession(),
-		]);
-		await connectMongo();
-		const userSub = session
-			? await Subscription.findOne({
-					userId: session.user.id,
-					status: "active",
-				}).lean()
-			: null;
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean
-		const sub = userSub as any;
-		return {
-			tier: (sub?.tier ?? null) as
-				| "free"
-				| "pro"
-				| "studio"
-				| "lifetime"
-				| null,
-		};
+		const session = await getServerSession();
+		if (!session) {
+			return { tier: null };
+		}
+		const sub = await serverFetch<ApiSubscription>("/api/billing/subscription");
+		if (sub?.status === "active" && sub?.tier && sub.tier !== "free") {
+			return {
+				tier: sub.tier as "free" | "pro" | "studio" | "lifetime" | null,
+			};
+		}
+		return { tier: null };
 	} catch {
 		return { tier: null };
 	}

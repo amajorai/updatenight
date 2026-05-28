@@ -36,7 +36,7 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
 		setFull(null);
 		setLoading(true);
 		setOpen(true);
-		fetchEntryPreview(entry._id).then((data) => {
+		fetchEntryPreview(entry.kind, entry.slug).then((data) => {
 			if (data) {
 				setFull(data);
 			}

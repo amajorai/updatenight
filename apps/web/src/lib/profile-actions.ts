@@ -1,14 +1,14 @@
 "use server";
 
+import { serverFetch } from "@/src/lib/server-api";
+
 export async function updateProfileAction(data: {
 	name: string;
 	username: string;
 }): Promise<void> {
-	const { auth } = await import("@updatenight/auth");
-	const { headers } = await import("next/headers");
-	const headersList = await headers();
-	await auth.api.updateUser({
-		body: { name: data.name, username: data.username },
-		headers: headersList,
+	await serverFetch("/api/profile", {
+		method: "PATCH",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ name: data.name }),
 	});
 }

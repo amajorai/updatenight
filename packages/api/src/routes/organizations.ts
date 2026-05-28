@@ -331,4 +331,124 @@ organizations.delete("/:orgId/logo", async (c) => {
 	return c.json({ ok: true });
 });
 
+// ─── Org Tools ───────────────────────────────────────────────────────────────
+
+const OG_TITLE_RE = /<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i;
+const TITLE_RE = /<title[^>]*>([^<]+)<\/title>/i;
+const OG_DESC_RE =
+	/<meta[^>]+(?:property="og:description"|name="description")[^>]+content="([^"]+)"/i;
+const OG_IMAGE_RE = /<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i;
+
+// GET /organizations/:orgId/tools — list org tools
+organizations.get("/:orgId/tools", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { orgId } = c.req.param();
+	const member = await assertOrgMember(user.id, orgId);
+	if (!member) {
+		return c.json({ error: "Forbidden" }, 403);
+	}
+	const { OrgTool } = await import("@updatenight/db");
+	const tools = await OrgTool.find({ orgId }).sort({ createdAt: -1 }).lean();
+	return c.json(tools);
+});
+
+// POST /organizations/:orgId/tools — add a tool to org
+organizations.post(
+	"/:orgId/tools",
+	zValidator(
+		"json",
+		z.object({ url: z.string().url(), ownedByOrg: z.boolean().default(false) })
+	),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		const { orgId } = c.req.param();
+		const member = await assertOrgMember(user.id, orgId);
+		if (!member) {
+			return c.json({ error: "Forbidden" }, 403);
+		}
+		const { url, ownedByOrg } = c.req.valid("json");
+		const { OrgTool } = await import("@updatenight/db");
+		const existing = await OrgTool.findOne({ orgId, url });
+		if (existing) {
+			return c.json(
+				{ error: "This URL is already in your private tools." },
+				409
+			);
+		}
+		let name: string | undefined;
+		let tagline: string | undefined;
+		let ogImage: string | undefined;
+		try {
+			const res = await fetch(url, {
+				headers: { "User-Agent": "UpdateNight/1.0" },
+				signal: AbortSignal.timeout(8000),
+			});
+			const html = await res.text();
+			const titleMatch = OG_TITLE_RE.exec(html) ?? TITLE_RE.exec(html);
+			const descMatch = OG_DESC_RE.exec(html);
+			const imgMatch = OG_IMAGE_RE.exec(html);
+			name = titleMatch?.[1]?.trim();
+			tagline = descMatch?.[1]?.trim();
+			ogImage = imgMatch?.[1]?.trim();
+		} catch {
+			// best-effort — proceed without OG data
+		}
+		const tool = await OrgTool.create({
+			orgId,
+			url,
+			name,
+			tagline,
+			ogImage,
+			ownedByOrg,
+		});
+		return c.json(tool, 201);
+	}
+);
+
+// DELETE /organizations/:orgId/tools/:toolId — remove a tool from org
+organizations.delete("/:orgId/tools/:toolId", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { orgId, toolId } = c.req.param();
+	const member = await assertOrgMember(user.id, orgId);
+	if (!member) {
+		return c.json({ error: "Forbidden" }, 403);
+	}
+	const { OrgTool } = await import("@updatenight/db");
+	const deleted = await OrgTool.findOneAndDelete({ _id: toolId, orgId });
+	if (!deleted) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json({ ok: true });
+});
+
+// POST /organizations/:orgId/tools/:toolId/submit — submit tool publicly for review
+organizations.post("/:orgId/tools/:toolId/submit", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { orgId, toolId } = c.req.param();
+	const member = await assertOrgMember(user.id, orgId);
+	if (!member) {
+		return c.json({ error: "Forbidden" }, 403);
+	}
+	const { OrgTool, ToolRequest } = await import("@updatenight/db");
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
+	const tool = (await OrgTool.findOne({ _id: toolId, orgId }).lean()) as any;
+	if (!tool) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	if (tool.submittedPublicly) {
+		return c.json({ error: "Already submitted for public review." }, 409);
+	}
+	await Promise.all([
+		ToolRequest.create({
+			url: tool.url,
+			ogTitle: tool.name,
+			ogImage: tool.ogImage,
+			userId: user.id,
+			orgId,
+		}),
+		OrgTool.findByIdAndUpdate(toolId, { $set: { submittedPublicly: true } }),
+	]);
+	return c.json({ ok: true });
+});
+
 export { organizations };

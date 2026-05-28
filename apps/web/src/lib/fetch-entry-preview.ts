@@ -1,5 +1,3 @@
-"use server";
-
 export interface FullEntry {
 	_id: string;
 	body: {
@@ -28,33 +26,39 @@ export interface FullEntry {
 }
 
 export async function fetchEntryPreview(
-	entryId: string
+	kind: string,
+	slug: string
 ): Promise<FullEntry | null> {
-	const { connectMongo, Entry } = await import("@updatenight/db");
-	await connectMongo();
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean returns unknown-shaped document
-	const raw = (await Entry.findById(entryId).lean()) as any;
-	if (!raw) {
+	try {
+		const res = await fetch(
+			`${process.env.NEXT_PUBLIC_SERVER_URL}/api/entries/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}`,
+			{ credentials: "include" }
+		);
+		if (!res.ok) {
+			return null;
+		}
+		const raw = (await res.json()) as Record<string, unknown>;
+		return {
+			_id: raw._id as string,
+			kind: raw.kind as string,
+			slug: raw.slug as string,
+			name: raw.name as string,
+			tagline: raw.tagline as string,
+			description: (raw.description as string | null | undefined) ?? null,
+			homepageUrl: (raw.homepageUrl as string | null | undefined) ?? null,
+			repoUrl: (raw.repoUrl as string | null | undefined) ?? null,
+			docsUrl: (raw.docsUrl as string | null | undefined) ?? null,
+			installSnippet: (raw.installSnippet as string | null | undefined) ?? null,
+			categories: (raw.categories as string[] | undefined) ?? [],
+			pricing: (raw.pricing as string | null | undefined) ?? null,
+			pricingNotes: (raw.pricingNotes as string | null | undefined) ?? null,
+			discountCode: (raw.discountCode as string | null | undefined) ?? null,
+			discountValue: (raw.discountValue as string | null | undefined) ?? null,
+			screenshots: (raw.screenshots as string[] | undefined) ?? [],
+			ogImage: (raw.ogImage as string | null | undefined) ?? null,
+			body: (raw.body as FullEntry["body"] | null | undefined) ?? null,
+		};
+	} catch {
 		return null;
 	}
-	return {
-		_id: raw._id.toString(),
-		kind: raw.kind,
-		slug: raw.slug,
-		name: raw.name,
-		tagline: raw.tagline,
-		description: raw.description ?? null,
-		homepageUrl: raw.homepageUrl ?? null,
-		repoUrl: raw.repoUrl ?? null,
-		docsUrl: raw.docsUrl ?? null,
-		installSnippet: raw.installSnippet ?? null,
-		categories: raw.categories ?? [],
-		pricing: raw.pricing ?? null,
-		pricingNotes: raw.pricingNotes ?? null,
-		discountCode: raw.discountCode ?? null,
-		discountValue: raw.discountValue ?? null,
-		screenshots: raw.screenshots ?? [],
-		ogImage: raw.ogImage ?? null,
-		body: raw.body ?? null,
-	};
 }

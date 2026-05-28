@@ -1,17 +1,17 @@
 "use server";
 
+import { serverFetch } from "@/src/lib/server-api";
+
 export async function submitUpdateRequest(data: {
 	entryId: string;
 	reasons: string[];
 	comment: string;
 }): Promise<{ ok: boolean; error?: string }> {
 	try {
-		const { connectMongo, UpdateRequest } = await import("@updatenight/db");
-		await connectMongo();
-		await UpdateRequest.create({
-			entryId: data.entryId,
-			reasons: data.reasons,
-			comment: data.comment.trim() || undefined,
+		await serverFetch("/api/update-requests", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(data),
 		});
 		return { ok: true };
 	} catch (err) {

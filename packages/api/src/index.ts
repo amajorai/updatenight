@@ -15,6 +15,7 @@ import { profile } from "./routes/profile.ts";
 import { search } from "./routes/search.ts";
 import { seo } from "./routes/seo.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
+import { toolRequests } from "./routes/tool-requests.ts";
 import { waitlist } from "./routes/waitlist.ts";
 
 const app = new Hono();
@@ -44,6 +45,7 @@ app.route("/billing", billing);
 app.route("/ingest", ingest);
 app.route("/cron", cron);
 app.route("/sponsorships", sponsorships);
+app.route("/tool-requests", toolRequests);
 app.route("/waitlist", waitlist);
 app.route("/", seo);
 

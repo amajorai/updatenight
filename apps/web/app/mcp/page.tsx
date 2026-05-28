@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { PageHeader } from "@/src/components/page-header";
+import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
 	title: "MCP Servers — Update Night",
@@ -31,33 +32,39 @@ interface DiscoveryData {
 	newItems: DiscoveryEntry[];
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-type MongoLean = any;
-
-async function buildBrandMap(entries: MongoLean[]) {
-	const { Brand } = await import("@updatenight/db");
-	const brandIds = [
-		...new Set(entries.map((e) => e.brandId?.toString()).filter(Boolean)),
-	];
-	if (!brandIds.length) {
-		return new Map<string, { name: string; slug: string; logo?: string }>();
-	}
-	const brands = (await Brand.find({
-		_id: { $in: brandIds },
-	}).lean()) as MongoLean[];
-	return new Map<string, { name: string; slug: string; logo?: string }>(
-		brands.map((b) => [
-			b._id.toString(),
-			{ name: b.name, slug: b.slug, logo: b.logo },
-		])
-	);
+interface ApiEntry {
+	_id: string;
+	brandId?: string;
+	categories: string[];
+	featured: boolean;
+	kind: string;
+	name: string;
+	ogImage?: string;
+	pricing: string;
+	slug: string;
+	sponsored: boolean;
+	tagline: string;
 }
 
-function mapItem(
-	e: MongoLean,
-	brandMap: Map<string, { name: string; slug: string; logo?: string }>
-): DiscoveryEntry {
-	return {
+interface ApiBrand {
+	_id: string;
+	logo?: string;
+	name: string;
+	slug: string;
+}
+
+async function fetchMcpDiscovery(category?: string): Promise<DiscoveryData> {
+	const [{ items: allEntries }, brands] = await Promise.all([
+		serverFetch<{ items: ApiEntry[] }>("/api/entries?kind=mcp&limit=200"),
+		serverFetch<ApiBrand[]>("/api/brands"),
+	]);
+
+	const brandMap = new Map<
+		string,
+		{ name: string; slug: string; logo?: string }
+	>(brands.map((b) => [b._id, { name: b.name, slug: b.slug, logo: b.logo }]));
+
+	const mapItem = (e: ApiEntry): DiscoveryEntry => ({
 		_id: e._id.toString(),
 		slug: e.slug,
 		name: e.name,
@@ -67,47 +74,24 @@ function mapItem(
 		ogImage: e.ogImage,
 		sponsored: e.sponsored,
 		featured: e.featured,
-		brand: e.brandId ? (brandMap.get(e.brandId.toString()) ?? null) : null,
-	};
-}
-
-async function fetchMcpDiscovery(category?: string): Promise<DiscoveryData> {
-	const { connectMongo, Entry } = await import("@updatenight/db");
-	await connectMongo();
+		brand: e.brandId ? (brandMap.get(e.brandId) ?? null) : null,
+	});
 
 	if (category) {
-		const rawFiltered = (await Entry.find({
-			kind: "mcp",
-			status: "published",
-			categories: category,
-		})
-			.sort({ publishedAt: -1 })
-			.lean()) as MongoLean[];
-
-		const brandMap = await buildBrandMap(rawFiltered);
+		const filteredItems = allEntries
+			.filter((e) => e.categories.includes(category))
+			.map(mapItem);
 		return {
 			newItems: [],
 			featuredItems: [],
 			categories: [],
 			filteredCategory: category,
-			filteredItems: rawFiltered.map((e) => mapItem(e, brandMap)),
+			filteredItems,
 		};
 	}
 
-	const [rawAll, rawFeatured] = (await Promise.all([
-		Entry.find({ kind: "mcp", status: "published" })
-			.sort({ publishedAt: -1 })
-			.limit(200)
-			.lean(),
-		Entry.find({ kind: "mcp", status: "published", featured: true })
-			.sort({ publishedAt: -1 })
-			.limit(8)
-			.lean(),
-	])) as [MongoLean[], MongoLean[]];
-
-	const brandMap = await buildBrandMap([...rawAll, ...rawFeatured]);
-	const allItems = rawAll.map((e) => mapItem(e, brandMap));
-	const featuredItems = rawFeatured.map((e) => mapItem(e, brandMap));
+	const allItems = allEntries.map(mapItem);
+	const featuredItems = allItems.filter((e) => e.featured).slice(0, 8);
 
 	const catMap = new Map<string, DiscoveryEntry[]>();
 	for (const item of allItems) {
