@@ -29,20 +29,23 @@ function buildRawText(repo: GitHubRepo): string {
 }
 
 async function fetchStarPage(page: number): Promise<GitHubRepo[]> {
+	const headers: Record<string, string> = {
+		Accept: "application/vnd.github+json",
+	};
+	if (env.GITHUB_TOKEN) {
+		headers.Authorization = `token ${env.GITHUB_TOKEN}`;
+	}
+	if (!env.GITHUB_USERNAME) {
+		throw new Error(
+			"GITHUB_USERNAME is not set (required for GitHub stars import)"
+		);
+	}
 	const res = await fetch(
-		`https://api.github.com/user/starred?per_page=100&page=${page}`,
-		{
-			headers: {
-				Authorization: `token ${env.GITHUB_TOKEN}`,
-				Accept: "application/vnd.github+json",
-			},
-		}
+		`https://api.github.com/users/${env.GITHUB_USERNAME}/starred?per_page=100&page=${page}`,
+		{ headers }
 	);
 	if (!res.ok) {
-		console.error(
-			`GitHub stars API error: ${res.status} ${res.statusText} (check GITHUB_TOKEN)`
-		);
-		return [];
+		throw new Error(`GitHub stars API error: ${res.status} ${res.statusText}`);
 	}
 	return res.json() as Promise<GitHubRepo[]>;
 }

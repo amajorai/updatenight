@@ -5,37 +5,55 @@ import { z } from "zod";
 export const env = createEnv({
 	skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 	server: {
+		// Core — required for the app to start
 		DATABASE_URL: z.string().min(1),
-		POSTGRES_URL: z.string().min(1),
 		BETTER_AUTH_SECRET: z.string().min(32),
 		BETTER_AUTH_URL: z.string().url(),
-		POLAR_ACCESS_TOKEN: z.string().min(1),
-		POLAR_SANDBOX: z.enum(["true", "false"]).optional(),
-		POLAR_SUCCESS_URL: z.url(),
-		POLAR_WEBHOOK_SECRET: z.string().min(1).optional(),
-		CORS_ORIGIN: z.string().url(),
 		NODE_ENV: z
 			.enum(["development", "production", "test"])
 			.default("development"),
-		RESEND_KEY: z.string().min(1),
-		GITHUB_TOKEN: z.string().min(1),
+		CORS_ORIGIN: z.string().url().default("http://localhost:3000"),
+
+		// GitHub stars scraping — optional, only needed for admin import feature
+		GITHUB_USERNAME: z.string().optional(),
+		GITHUB_TOKEN: z.string().min(1).optional(),
+
+		// Billing (Polar) — optional, billing flows disabled when absent
+		POLAR_ACCESS_TOKEN: z.string().min(1).optional(),
+		POLAR_SANDBOX: z.enum(["true", "false"]).optional(),
+		POLAR_SUCCESS_URL: z.string().url().optional(),
+		POLAR_WEBHOOK_SECRET: z.string().min(1).optional(),
+		POLAR_PRODUCT_SPONSOR_STARTER: z.string().min(1).optional(),
+		POLAR_PRODUCT_SPONSOR_NEWSLETTER: z.string().min(1).optional(),
+		POLAR_PRODUCT_SPONSOR_PLATINUM: z.string().min(1).optional(),
+		POLAR_PRODUCT_SPONSOR_SPOTLIGHT: z.string().min(1).optional(),
+
+		// Email (Resend) — optional, emails silently skipped when absent
+		RESEND_KEY: z.string().min(1).optional(),
+
+		// AI — optional, falls back to Claude Code OAuth if configured
+		GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
+		ANTHROPIC_API_KEY: z.string().min(1).optional(),
+		EMBEDDING_MODEL: z.string().default("text-embedding-004"),
+
+		// Vector search (Postgres + pgvector) — optional, semantic search disabled when absent
+		POSTGRES_URL: z.string().min(1).optional(),
+
+		// Integrations — all optional
 		DISCORD_BOT_TOKEN: z.string().optional(),
 		DISCORD_CHANNELS: z.string().optional(),
 		TG_RELAY_URL: z.string().url().optional(),
 		TG_RELAY_TOKEN: z.string().optional(),
+
+		// Storage (Cloudflare R2) — optional, image uploads skipped when absent
 		R2_ACCOUNT_ID: z.string().optional(),
 		R2_ACCESS_KEY_ID: z.string().optional(),
 		R2_SECRET_ACCESS_KEY: z.string().optional(),
 		R2_BUCKET: z.string().optional(),
 		R2_PUBLIC_URL: z.string().url().optional(),
-		GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
-		ANTHROPIC_API_KEY: z.string().min(1).optional(),
-		EMBEDDING_MODEL: z.string().default("text-embedding-004"),
+
+		// Observability — optional
 		POSTHOG_KEY: z.string().optional(),
-		POLAR_PRODUCT_SPONSOR_STARTER: z.string().min(1).optional(),
-		POLAR_PRODUCT_SPONSOR_NEWSLETTER: z.string().min(1).optional(),
-		POLAR_PRODUCT_SPONSOR_PLATINUM: z.string().min(1).optional(),
-		POLAR_PRODUCT_SPONSOR_SPOTLIGHT: z.string().min(1).optional(),
 		CRON_SECRET: z.string().min(1).optional(),
 	},
 	runtimeEnv: process.env,
