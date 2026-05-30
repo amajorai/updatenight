@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import type { DiscoveryEntry, ViewMode } from "@/src/components/discovery";
-import { DiscoveryRow, ViewModeToggle } from "@/src/components/discovery";
+import {
+	type DiscoveryEntry,
+	DiscoveryRow,
+	DiscoveryShell,
+} from "@/src/components/discovery";
 
 interface Props {
 	entries: DiscoveryEntry[];
@@ -11,32 +13,6 @@ interface Props {
 }
 
 function ProfileLibraryContent({ entries, saveCount }: Props) {
-	const [viewMode, setViewMode] = useState<ViewMode>(() => {
-		if (typeof window === "undefined") {
-			return "grid";
-		}
-		return (localStorage.getItem("profileViewMode") as ViewMode) ?? "grid";
-	});
-
-	const [centered, setCentered] = useState(() => {
-		if (typeof window === "undefined") {
-			return true;
-		}
-		const stored = localStorage.getItem("profileCentered");
-		return stored === null ? true : stored === "true";
-	});
-
-	const handleViewMode = (m: ViewMode) => {
-		setViewMode(m);
-		localStorage.setItem("profileViewMode", m);
-	};
-
-	const handleCenteredToggle = () => {
-		const next = !centered;
-		setCentered(next);
-		localStorage.setItem("profileCentered", String(next));
-	};
-
 	if (entries.length === 0) {
 		return (
 			<div className="py-16 text-center">
@@ -54,34 +30,28 @@ function ProfileLibraryContent({ entries, saveCount }: Props) {
 	}
 
 	return (
-		<>
-			<ViewModeToggle
-				centered={centered}
-				mode={viewMode}
-				onCenteredToggle={handleCenteredToggle}
-				onChange={handleViewMode}
-			/>
-			<div
-				className={centered ? "mx-auto max-w-6xl px-4 sm:px-6" : "px-4 sm:px-6"}
-			>
-				<DiscoveryRow
-					href="/library"
-					items={entries}
-					title="Recent Saves"
-					viewMode={viewMode}
-				/>
-				{saveCount > 6 && (
-					<div className="pb-4 text-center">
-						<Link
-							className="text-primary text-sm hover:underline"
-							href="/library"
-						>
-							View all {saveCount} saved →
-						</Link>
-					</div>
-				)}
-			</div>
-		</>
+		<DiscoveryShell defaultCentered defaultMode="grid" storageKey="profile">
+			{({ viewMode }) => (
+				<>
+					<DiscoveryRow
+						href="/library"
+						items={entries}
+						title="Recent Saves"
+						viewMode={viewMode}
+					/>
+					{saveCount > 6 && (
+						<div className="pb-4 text-center">
+							<Link
+								className="text-primary text-sm hover:underline"
+								href="/library"
+							>
+								View all {saveCount} saved →
+							</Link>
+						</div>
+					)}
+				</>
+			)}
+		</DiscoveryShell>
 	);
 }
 

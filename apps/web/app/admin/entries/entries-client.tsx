@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@updatenight/ui/components/button";
+import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
@@ -11,8 +12,10 @@ import {
 	ArchiveIcon,
 	BotIcon,
 	CheckCircleIcon,
+	CheckIcon,
 	EditIcon,
 	FlagIcon,
+	Loader2Icon,
 	TrashIcon,
 } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
@@ -201,15 +204,20 @@ const ENTRY_COLUMNS: ColumnDef<EntryRow>[] = [
 	},
 	{
 		accessorKey: "aiProcessed",
-		header: "AI",
+		header: () => "AI",
 		size: 70,
 		cell: ({ getValue }) => {
-			const v = getValue() as boolean;
+			const v = getValue() as boolean | "processing";
+			if (v === "processing") {
+				return (
+					<Loader2Icon className="size-3 animate-spin text-muted-foreground" />
+				);
+			}
 			return (
 				<span
-					className={`px-2 font-medium text-xs ${v ? "text-emerald-500" : "text-muted-foreground"}`}
+					className={`inline-flex font-medium text-xs ${v ? "text-emerald-500" : "text-muted-foreground"}`}
 				>
-					{v ? "✓" : "–"}
+					{v ? <CheckIcon className="size-3.5" /> : "–"}
 				</span>
 			);
 		},
@@ -248,14 +256,126 @@ const ENTRY_COLUMNS: ColumnDef<EntryRow>[] = [
 		),
 	},
 	{
-		accessorKey: "createdAt",
-		header: "Created",
+		accessorKey: "aiModel",
+		header: "Model",
+		size: 160,
+		cell: ({ getValue }) => {
+			const model = getValue() as string | null | undefined;
+			return (
+				<span className="px-2 font-mono text-muted-foreground text-xs">
+					{model || "–"}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "aiProcessedAt",
+		header: "Processed",
 		size: 110,
+		cell: ({ getValue }) => {
+			const value = getValue() as string | null | undefined;
+			return (
+				<span className="px-2 text-muted-foreground text-xs">
+					{value ? new Date(value).toLocaleDateString() : "–"}
+				</span>
+			);
+		},
+	},
+	{
+		id: "brand",
+		header: "Brand",
+		size: 150,
+		accessorFn: (row) =>
+			typeof row.brandId === "object" && row.brandId ? row.brandId.name : "",
 		cell: ({ getValue }) => (
 			<span className="px-2 text-muted-foreground text-xs">
-				{new Date(getValue() as string).toLocaleDateString()}
+				{(getValue() as string) || "–"}
 			</span>
 		),
+	},
+	{
+		id: "source",
+		header: "Source",
+		size: 100,
+		accessorFn: (row) => row.source?.kind ?? "",
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs">
+				{(getValue() as string) || "–"}
+			</span>
+		),
+	},
+	{
+		accessorKey: "viewCount",
+		header: "Views",
+		size: 80,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs tabular-nums">
+				{(getValue() as number) ?? 0}
+			</span>
+		),
+	},
+	{
+		id: "categories",
+		header: "Categories",
+		size: 200,
+		accessorFn: (row) => row.categories?.join(", ") ?? "",
+		cell: ({ getValue }) => (
+			<span className="block truncate px-2 text-muted-foreground text-xs">
+				{(getValue() as string) || "–"}
+			</span>
+		),
+	},
+	{
+		id: "tagCount",
+		header: "Tags",
+		size: 80,
+		accessorFn: (row) => row.tags?.length ?? 0,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs tabular-nums">
+				{(getValue() as number) || "–"}
+			</span>
+		),
+	},
+	{
+		accessorKey: "publishedAt",
+		header: "Published",
+		size: 110,
+		cell: ({ getValue }) => {
+			const value = getValue() as string | undefined;
+			return (
+				<span className="px-2 text-muted-foreground text-xs">
+					{value ? new Date(value).toLocaleDateString() : "–"}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "updatedAt",
+		header: "Updated",
+		size: 110,
+		cell: ({ getValue }) => {
+			const value = getValue() as string | undefined;
+			return (
+				<span className="px-2 text-muted-foreground text-xs">
+					{value ? new Date(value).toLocaleDateString() : "–"}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "sponsored",
+		header: "Sponsored",
+		size: 90,
+		cell: ({ getValue }) => {
+			const value = getValue() as boolean | undefined;
+			return (
+				<span
+					className={`inline-flex px-2 text-xs ${value ? "text-emerald-500" : "text-muted-foreground"}`}
+				>
+					{value ? <CheckIcon className="size-3.5" /> : "–"}
+				</span>
+			);
+		},
 	},
 ];
 
@@ -542,11 +662,10 @@ function EntryForm({
 			</div>
 
 			<div className="flex items-center gap-2">
-				<input
+				<Checkbox
 					checked={form.featured}
 					id="f-featured"
-					onChange={(e) => set("featured", e.target.checked)}
-					type="checkbox"
+					onCheckedChange={(checked) => set("featured", checked === true)}
 				/>
 				<label
 					className="cursor-pointer font-normal text-foreground/70 text-sm"
@@ -961,14 +1080,22 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 	}
 
 	async function handleProcess(id: string) {
+		patchCache((prev) =>
+			prev.map((r) =>
+				r._id === id ? { ...r, aiProcessed: "processing" as const } : r
+			)
+		);
 		try {
 			const result = await processEntryAction(id);
 			if (!result.ok) {
+				invalidate();
 				sileo.error({ title: result.error ?? "Process failed" });
 				return;
 			}
-			sileo.success({ title: "Processing started — refresh to see result" });
+			sileo.success({ title: "Processing…" });
+			setTimeout(() => invalidate(), 55_000);
 		} catch (err) {
+			invalidate();
 			sileo.error({
 				title:
 					err instanceof Error ? err.message : "An unexpected error occurred",
@@ -1003,14 +1130,19 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 	}
 
 	async function doBulkProcess(ids: string[]) {
+		patchCache((prev) =>
+			prev.map((r) =>
+				ids.includes(r._id) ? { ...r, aiProcessed: "processing" as const } : r
+			)
+		);
 		const r = await bulkProcessEntriesAction(ids);
 		if (!r.ok) {
+			invalidate();
 			sileo.error({ title: r.error ?? "Failed" });
 			return;
 		}
-		sileo.success({
-			title: `Processing ${ids.length} — refresh to see results`,
-		});
+		sileo.success({ title: `Processing ${ids.length}…` });
+		setTimeout(() => invalidate(), 55_000);
 	}
 
 	async function doBulkDelete(ids: string[]) {
@@ -1146,7 +1278,7 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 	);
 
 	return (
-		<div className="flex flex-col gap-4 p-4">
+		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
 			{/* Header */}
 			<div className="flex items-center justify-between">
 				<h1 className="font-medium text-foreground text-xl">Entries</h1>
@@ -1208,11 +1340,7 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 			</div>
 
 			{/* Grid */}
-			<DataGrid
-				{...grid}
-				contextMenuExtraItems={contextMenuExtraItems}
-				height={600}
-			/>
+			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 
 			{/* Create dialog */}
 			{createOpen && (

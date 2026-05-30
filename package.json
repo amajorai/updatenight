@@ -43,6 +43,7 @@
     "@types/bun": "catalog:",
     "@updatenight/config": "workspace:*",
     "husky": "latest",
+    "playwright": "^1.60.0",
     "portless": "latest",
     "turbo": "^2.8.12",
     "typescript": "^6",

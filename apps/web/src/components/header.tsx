@@ -18,18 +18,6 @@ import { RequestToolDialog } from "./request-tool-dialog";
 import { SearchDialog } from "./search-dialog";
 import UserMenu from "./user-menu";
 
-const adminLinks = [
-	{ label: "Dashboard", href: "/admin/" },
-	{ label: "Entries", href: "/admin/entries" },
-	{ label: "News", href: "/admin/news" },
-	{ label: "Publishers", href: "/admin/brands" },
-	{ label: "Claims", href: "/admin/brand-claims" },
-	{ label: "Scrape", href: "/admin/scrape" },
-	{ label: "Sponsorships", href: "/admin/sponsorships" },
-	{ label: "Requests", href: "/admin/requests" },
-	{ label: "Users", href: "/admin/users" },
-] as const;
-
 const directoryLinks = [
 	{ label: "Tools", href: "/tools" },
 	{ label: "Skills", href: "/skills" },
@@ -102,38 +90,20 @@ export default function Header() {
 							Admin
 						</span>
 					)}
-					<nav className="absolute inset-y-0 left-1/2 hidden -translate-x-1/2 items-center gap-1 sm:flex">
-						{isAdmin ? (
-							adminLinks.map(({ label, href }) => (
-								<Link
-									aria-current={
-										pathname === href ||
-										(href !== "/admin/" && pathname.startsWith(href))
-											? "page"
-											: undefined
-									}
-									className="rounded-full px-3 py-1 font-medium text-foreground/30 text-sm transition-colors hover:bg-foreground/5 hover:text-foreground/70 aria-[current=page]:bg-foreground/5 aria-[current=page]:text-foreground/90"
-									href={href}
-									key={href}
-								>
-									{label}
+					{!isAdmin && (
+						<nav className="absolute inset-y-0 left-1/2 hidden -translate-x-1/2 items-center gap-1 sm:flex">
+							<DirectoryMenu />
+							<Link className={navLinkClass} href="/news">
+								News
+							</Link>
+							{session && (
+								<Link className={navLinkClass} href="/library">
+									Library
 								</Link>
-							))
-						) : (
-							<>
-								<DirectoryMenu />
-								<Link className={navLinkClass} href="/news">
-									News
-								</Link>
-								{session && (
-									<Link className={navLinkClass} href="/library">
-										Library
-									</Link>
-								)}
-								<RequestToolDialog />
-							</>
-						)}
-					</nav>
+							)}
+							<RequestToolDialog />
+						</nav>
+					)}
 					<div className="ml-auto flex items-center gap-2">
 						<div className="hidden items-center gap-1 sm:flex">
 							<Button

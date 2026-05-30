@@ -103,8 +103,24 @@ export async function generateMetadata({
 		title: `${entry.name} — Update Night`,
 		description: entry.tagline,
 		openGraph: {
+			type: "website",
+			url: `/skills/${entry.slug}`,
 			title: entry.name,
 			description: entry.tagline,
+			images: [
+				{
+					url: `/og/skill/${entry.slug}`,
+					width: 1200,
+					height: 630,
+					alt: entry.name,
+				},
+			],
+		},
+		twitter: {
+			card: "summary_large_image",
+			title: entry.name,
+			description: entry.tagline,
+			images: [`/og/skill/${entry.slug}`],
 		},
 		other: {
 			"application/ld+json": JSON.stringify({
@@ -138,7 +154,7 @@ export default async function SkillPage({
 
 	return (
 		<div className="container mx-auto max-w-4xl px-4 py-8">
-			<EntryDetailClient entryId={entry._id} />
+			<EntryDetailClient kind={entry.kind} slug={entry.slug} />
 
 			<div className="mb-8">
 				<div className="mb-3">

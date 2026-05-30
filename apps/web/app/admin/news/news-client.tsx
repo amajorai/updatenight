@@ -12,6 +12,7 @@ import {
 	BotIcon,
 	CheckCircleIcon,
 	EditIcon,
+	Loader2Icon,
 	TrashIcon,
 } from "lucide-react";
 import { type FormEvent, useCallback, useState } from "react";
@@ -131,15 +132,63 @@ const NEWS_COLUMNS: ColumnDef<NewsRow>[] = [
 	},
 	{
 		accessorKey: "aiProcessed",
-		header: "AI",
+		header: () => "AI",
 		size: 80,
 		cell: ({ getValue }) => {
-			const processed = getValue() as boolean;
+			const v = getValue() as boolean | "processing";
+			if (v === "processing") {
+				return (
+					<Loader2Icon className="size-3 animate-spin text-muted-foreground" />
+				);
+			}
 			return (
 				<span
-					className={`px-2 text-xs ${processed ? "text-green-500" : "text-muted-foreground"}`}
+					className={`text-xs ${v ? "text-green-500" : "text-muted-foreground"}`}
 				>
-					{processed ? "done" : "pending"}
+					{v ? "done" : "pending"}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "sentiment",
+		header: "Sentiment",
+		size: 110,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs">
+				{(getValue() as string) || "–"}
+			</span>
+		),
+	},
+	{
+		accessorKey: "category",
+		header: "Category",
+		size: 110,
+		cell: ({ getValue }) => (
+			<span className="px-2 text-muted-foreground text-xs">
+				{(getValue() as string) || "–"}
+			</span>
+		),
+	},
+	{
+		accessorKey: "aiModel",
+		header: "Model",
+		size: 160,
+		cell: ({ getValue }) => (
+			<span className="px-2 font-mono text-muted-foreground text-xs">
+				{(getValue() as string) || "–"}
+			</span>
+		),
+	},
+	{
+		accessorKey: "aiProcessedAt",
+		header: "Processed",
+		size: 110,
+		cell: ({ getValue }) => {
+			const value = getValue() as string | null | undefined;
+			return (
+				<span className="px-2 text-muted-foreground text-xs">
+					{value ? new Date(value).toLocaleDateString() : "–"}
 				</span>
 			);
 		},
@@ -442,14 +491,22 @@ export function NewsClient({ initialData }: NewsClientProps) {
 
 	async function handleProcess(id: string) {
 		setProcessingId(id);
+		patchCache((prev) =>
+			prev.map((r) =>
+				r._id === id ? { ...r, aiProcessed: "processing" as const } : r
+			)
+		);
 		try {
 			const result = await processNewsAction(id);
 			if (!result.ok) {
+				invalidate();
 				sileo.error({ title: result.error ?? "Process failed" });
 				return;
 			}
-			sileo.success({ title: "Processing started — refresh to see result" });
+			sileo.success({ title: "Processing…" });
+			setTimeout(() => invalidate(), 55_000);
 		} catch (err) {
+			invalidate();
 			sileo.error({
 				title:
 					err instanceof Error ? err.message : "An unexpected error occurred",
@@ -464,16 +521,23 @@ export function NewsClient({ initialData }: NewsClientProps) {
 			return;
 		}
 		setBulkBusy(true);
+		patchCache((prev) =>
+			prev.map((r) =>
+				selectedIds.includes(r._id)
+					? { ...r, aiProcessed: "processing" as const }
+					: r
+			)
+		);
 		try {
 			const result = await bulkProcessNewsAction(selectedIds);
 			if (!result.ok) {
+				invalidate();
 				sileo.error({ title: result.error ?? "Failed" });
 				return;
 			}
 			grid.table.resetRowSelection();
-			sileo.success({
-				title: `Processing ${selectedIds.length} — refresh to see results`,
-			});
+			sileo.success({ title: `Processing ${selectedIds.length}…` });
+			setTimeout(() => invalidate(), 55_000);
 		} catch (err) {
 			invalidate();
 			sileo.error({
@@ -646,7 +710,7 @@ export function NewsClient({ initialData }: NewsClientProps) {
 	);
 
 	return (
-		<div className="flex flex-col gap-4 p-4">
+		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
 			<div className="flex items-center justify-between">
 				<h1 className="font-medium text-foreground text-xl">News</h1>
 				<Button
@@ -692,11 +756,7 @@ export function NewsClient({ initialData }: NewsClientProps) {
 				)}
 			</div>
 
-			<DataGrid
-				{...grid}
-				contextMenuExtraItems={contextMenuExtraItems}
-				height={600}
-			/>
+			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 
 			{/* Create dialog */}
 			{createOpen && (

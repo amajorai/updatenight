@@ -50,6 +50,8 @@ const newsSchema = new Schema(
 		tweetableInsight: { type: String },
 		relatedTech: { type: [String], default: [] },
 		aiProcessed: { type: Boolean, default: false },
+		aiModel: { type: String },
+		aiProcessedAt: { type: Date },
 	},
 	{ timestamps: true }
 );

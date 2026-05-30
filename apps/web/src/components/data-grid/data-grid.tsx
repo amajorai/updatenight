@@ -1,7 +1,6 @@
 "use client";
 
 import { cn } from "@updatenight/ui/lib/utils";
-import { Plus } from "lucide-react";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
 import { DataGridColumnHeader } from "@/src/components/data-grid/data-grid-column-header";
@@ -9,7 +8,6 @@ import { DataGridContextMenu } from "@/src/components/data-grid/data-grid-contex
 import { DataGridPasteDialog } from "@/src/components/data-grid/data-grid-paste-dialog";
 import { DataGridRow } from "@/src/components/data-grid/data-grid-row";
 import { DataGridSearch } from "@/src/components/data-grid/data-grid-search";
-import { useAsRef } from "@/src/hooks/use-as-ref";
 import type { useDataGrid } from "@/src/hooks/use-data-grid";
 import {
 	flexRender,
@@ -25,6 +23,7 @@ interface DataGridProps<TData>
 		Omit<React.ComponentProps<"div">, "contextMenu"> {
 	contextMenuExtraItems?: (rowIndex: number | null) => React.ReactNode;
 	dir?: Direction;
+	fill?: boolean;
 	height?: number;
 	stretchColumns?: boolean;
 }
@@ -53,6 +52,7 @@ export function DataGrid<TData>({
 	pasteDialog,
 	onRowAdd: onRowAddProp,
 	height = 600,
+	fill = false,
 	stretchColumns = false,
 	adjustLayout = false,
 	contextMenuExtraItems,
@@ -64,15 +64,6 @@ export function DataGrid<TData>({
 	const columnVisibility = table.getState().columnVisibility;
 	const columnPinning = table.getState().columnPinning;
 
-	const onRowAddRef = useAsRef(onRowAddProp);
-
-	const onRowAdd = React.useCallback(
-		(event: React.MouseEvent<HTMLDivElement>) => {
-			onRowAddRef.current?.(event);
-		},
-		[onRowAddRef]
-	);
-
 	const onDataGridContextMenu = React.useCallback(
 		(event: React.MouseEvent<HTMLDivElement>) => {
 			event.preventDefault();
@@ -80,26 +71,16 @@ export function DataGrid<TData>({
 		[]
 	);
 
-	const onFooterCellKeyDown = React.useCallback(
-		(event: React.KeyboardEvent<HTMLDivElement>) => {
-			if (!onRowAddRef.current) {
-				return;
-			}
-
-			if (event.key === "Enter" || event.key === " ") {
-				event.preventDefault();
-				onRowAddRef.current();
-			}
-		},
-		[onRowAddRef]
-	);
-
 	return (
 		<div
 			data-slot="grid-wrapper"
 			dir={dir}
 			{...props}
-			className={cn("relative flex w-full flex-col", className)}
+			className={cn(
+				"relative flex w-full flex-col",
+				fill && "min-h-0 flex-1",
+				className
+			)}
 		>
 			{searchState && <DataGridSearch {...searchState} />}
 			<DataGridContextMenu
@@ -113,15 +94,18 @@ export function DataGrid<TData>({
 			<div
 				aria-colcount={columns.length}
 				aria-label="Data grid"
-				aria-rowcount={rows.length + (onRowAddProp ? 1 : 0)}
-				className="relative grid select-none overflow-auto rounded-md border focus:outline-none"
+				aria-rowcount={rows.length}
+				className={cn(
+					"relative grid select-none overflow-auto rounded-md border focus:outline-none",
+					fill && "min-h-0 flex-1 content-start"
+				)}
 				data-slot="grid"
 				onContextMenu={onDataGridContextMenu}
 				ref={dataGridRef}
 				role="grid"
 				style={{
 					...columnSizeVars,
-					maxHeight: `${height}px`,
+					...(fill ? {} : { maxHeight: `${height}px` }),
 				}}
 				tabIndex={0}
 			>
@@ -257,42 +241,6 @@ export function DataGrid<TData>({
 						);
 					})}
 				</div>
-				{!readOnly && onRowAdd && (
-					// biome-ignore lint/a11y/useSemanticElements: virtualized grid footer uses div with role="rowgroup"; <tfoot> incompatible with CSS grid layout
-					<div
-						className="sticky bottom-0 z-10 grid border-t bg-background"
-						data-slot="grid-footer"
-						ref={footerRef}
-						role="rowgroup"
-					>
-						{/* biome-ignore lint/a11y/useSemanticElements: add-row footer uses div with role="row"; <tr> incompatible with CSS grid layout */}
-						<div
-							aria-rowindex={rows.length + 2}
-							className="flex w-full"
-							data-slot="grid-add-row"
-							role="row"
-							tabIndex={-1}
-						>
-							{/* biome-ignore lint/a11y/useSemanticElements: add-row cell uses div with role="gridcell"; <td> incompatible with CSS grid layout */}
-							<div
-								className="relative flex h-9 grow items-center bg-muted/30 transition-colors hover:bg-muted/50 focus:bg-muted/50 focus:outline-none"
-								onClick={onRowAdd}
-								onKeyDown={onFooterCellKeyDown}
-								role="gridcell"
-								style={{
-									width: table.getTotalSize(),
-									minWidth: table.getTotalSize(),
-								}}
-								tabIndex={0}
-							>
-								<div className="sticky start-0 flex items-center gap-2 px-3 text-muted-foreground">
-									<Plus className="size-3.5" />
-									<span className="text-sm">Add row</span>
-								</div>
-							</div>
-						</div>
-					</div>
-				)}
 			</div>
 		</div>
 	);

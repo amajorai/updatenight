@@ -5,17 +5,20 @@ import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	AlignCenter,
+	BadgeCheck,
 	ChevronLeft,
 	ChevronRight,
 	Columns2,
 	GalleryHorizontal,
 	LayoutGrid,
 	List,
+	X,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { PageHeader } from "@/src/components/page-header";
 import { SavePopover } from "@/src/components/save-popover";
 
 export type ViewMode = "carousel" | "grid" | "list" | "masonry";
@@ -25,6 +28,8 @@ export interface DiscoveryEntry {
 	brand?: { name: string; slug: string; logo?: string } | null;
 	categories: string[];
 	featured: boolean;
+	// Overrides the default `/${kind}s/${slug}` link target (e.g. publishers).
+	href?: string;
 	kind: EntryKind;
 	name: string;
 	ogImage?: string;
@@ -32,6 +37,22 @@ export interface DiscoveryEntry {
 	slug: string;
 	sponsored: boolean;
 	tagline: string;
+	// When set, the card renders as a publisher (logo centered, no save/badges).
+	variant?: "publisher";
+	verified?: boolean;
+}
+
+// Route segment per entry kind. MCP detail pages live at `/mcp/...` (singular),
+// unlike tools/skills which are pluralized.
+const KIND_PATH: Record<EntryKind, string> = {
+	tool: "tools",
+	skill: "skills",
+	mcp: "mcp",
+};
+
+// Resolves the link target for a card, allowing publisher cards to override it.
+export function entryHref(entry: DiscoveryEntry): string {
+	return entry.href ?? `/${KIND_PATH[entry.kind]}/${entry.slug}`;
 }
 
 export interface DiscoveryCategory {
@@ -65,6 +86,49 @@ function EntryBadges({ entry }: { entry: DiscoveryEntry }) {
 	return null;
 }
 
+// Centered logo tile + name/description, shared by publisher grid/carousel cards.
+function PublisherCardBody({ entry }: { entry: DiscoveryEntry }) {
+	const href = entryHref(entry);
+
+	return (
+		<>
+			<Link
+				className="relative mb-3 flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-foreground/5 p-6 transition-colors group-hover/card:bg-foreground/10"
+				href={href}
+			>
+				{entry.ogImage ? (
+					<Image
+						alt={entry.name}
+						className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover/card:scale-105"
+						height={120}
+						src={entry.ogImage}
+						width={200}
+					/>
+				) : (
+					<span className="flex size-16 items-center justify-center rounded-2xl bg-foreground/10 font-bold text-3xl text-foreground/30">
+						{entry.name[0]}
+					</span>
+				)}
+			</Link>
+			<Link className="block" href={href}>
+				<div className="flex items-center gap-1">
+					<span className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
+						{entry.name}
+					</span>
+					{entry.verified && (
+						<BadgeCheck className="size-3.5 shrink-0 text-primary" />
+					)}
+				</div>
+				{entry.tagline && (
+					<div className="mt-1 line-clamp-2 text-foreground/50 text-sm leading-relaxed">
+						{entry.tagline}
+					</div>
+				)}
+			</Link>
+		</>
+	);
+}
+
 // Carousel card — fixed width, used in horizontal scroll rows
 export function DiscoveryCard({
 	entry,
@@ -74,6 +138,14 @@ export function DiscoveryCard({
 	rank?: number;
 }) {
 	const [imgError, setImgError] = useState(false);
+
+	if (entry.variant === "publisher") {
+		return (
+			<div className="group/card relative w-96 flex-shrink-0">
+				<PublisherCardBody entry={entry} />
+			</div>
+		);
+	}
 
 	return (
 		<div className="group/card relative w-96 flex-shrink-0">
@@ -96,10 +168,7 @@ export function DiscoveryCard({
 					/>
 				)}
 				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
-					<Link
-						className="block h-full w-full"
-						href={`/${entry.kind}s/${entry.slug}`}
-					>
+					<Link className="block h-full w-full" href={entryHref(entry)}>
 						{entry.ogImage && !imgError ? (
 							<Image
 								alt={entry.name}
@@ -121,7 +190,7 @@ export function DiscoveryCard({
 					</div>
 				</div>
 			</div>
-			<Link className="block" href={`/${entry.kind}s/${entry.slug}`}>
+			<Link className="block" href={entryHref(entry)}>
 				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>
@@ -151,6 +220,14 @@ export function DiscoveryCard({
 function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 	const [imgError, setImgError] = useState(false);
 
+	if (entry.variant === "publisher") {
+		return (
+			<div className="group/card">
+				<PublisherCardBody entry={entry} />
+			</div>
+		);
+	}
+
 	return (
 		<div className="group/card">
 			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
@@ -164,10 +241,7 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 					/>
 				)}
 				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
-					<Link
-						className="block h-full w-full"
-						href={`/${entry.kind}s/${entry.slug}`}
-					>
+					<Link className="block h-full w-full" href={entryHref(entry)}>
 						{entry.ogImage && !imgError ? (
 							<Image
 								alt={entry.name}
@@ -189,7 +263,7 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 					</div>
 				</div>
 			</div>
-			<Link className="block" href={`/${entry.kind}s/${entry.slug}`}>
+			<Link className="block" href={entryHref(entry)}>
 				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>
@@ -221,11 +295,52 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 function ListItem({ entry }: { entry: DiscoveryEntry }) {
 	const [imgError, setImgError] = useState(false);
 
+	if (entry.variant === "publisher") {
+		const href = entryHref(entry);
+		return (
+			<div className="group/card flex items-center gap-4 py-3">
+				<Link
+					className="flex h-14 w-24 flex-shrink-0 items-center justify-center overflow-hidden rounded bg-foreground/5 p-2"
+					href={href}
+				>
+					{entry.ogImage ? (
+						<Image
+							alt={entry.name}
+							className="max-h-full max-w-full object-contain"
+							height={40}
+							src={entry.ogImage}
+							width={80}
+						/>
+					) : (
+						<span className="flex size-8 items-center justify-center rounded-lg bg-foreground/10 font-bold text-foreground/30 text-sm">
+							{entry.name[0]}
+						</span>
+					)}
+				</Link>
+				<Link className="min-w-0 flex-1" href={href}>
+					<div className="flex items-center gap-1">
+						<span className="truncate font-semibold text-foreground text-sm transition-colors group-hover/card:text-foreground/70">
+							{entry.name}
+						</span>
+						{entry.verified && (
+							<BadgeCheck className="size-3.5 shrink-0 text-primary" />
+						)}
+					</div>
+					{entry.tagline && (
+						<div className="mt-0.5 line-clamp-2 text-foreground/50 text-xs leading-relaxed">
+							{entry.tagline}
+						</div>
+					)}
+				</Link>
+			</div>
+		);
+	}
+
 	return (
 		<div className="group/card flex items-center gap-4 py-3">
 			<Link
 				className="relative h-14 w-24 flex-shrink-0 overflow-hidden rounded bg-foreground/5"
-				href={`/${entry.kind}s/${entry.slug}`}
+				href={entryHref(entry)}
 			>
 				{entry.ogImage && !imgError ? (
 					<Image
@@ -242,7 +357,7 @@ function ListItem({ entry }: { entry: DiscoveryEntry }) {
 					</div>
 				)}
 			</Link>
-			<Link className="min-w-0 flex-1" href={`/${entry.kind}s/${entry.slug}`}>
+			<Link className="min-w-0 flex-1" href={entryHref(entry)}>
 				<div className="truncate font-semibold text-foreground text-sm transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
 				</div>
@@ -329,7 +444,7 @@ export function DiscoveryRow({
 	viewMode = "carousel",
 	ranked = false,
 }: {
-	title: string;
+	title?: string;
 	items: DiscoveryEntry[];
 	href?: string;
 	badge?: string;
@@ -478,7 +593,8 @@ export function DiscoveryRow({
 		category: "outline",
 	} as const;
 
-	const header = (
+	const hasHeader = Boolean(title || badge || href);
+	const header = hasHeader ? (
 		<div className="mb-4 flex items-center gap-2.5">
 			{badge && (
 				<Badge
@@ -488,7 +604,9 @@ export function DiscoveryRow({
 					{badge}
 				</Badge>
 			)}
-			<h2 className="font-semibold text-base text-foreground">{title}</h2>
+			{title && (
+				<h2 className="font-semibold text-base text-foreground">{title}</h2>
+			)}
 			{href && (
 				<Link
 					className="ml-auto flex items-center gap-0.5 text-foreground/50 text-xs hover:text-foreground hover:underline"
@@ -498,7 +616,7 @@ export function DiscoveryRow({
 				</Link>
 			)}
 		</div>
-	);
+	) : null;
 
 	if (viewMode === "grid") {
 		return (
@@ -550,7 +668,7 @@ export function DiscoveryRow({
 			<div className="relative">
 				<Button
 					aria-label="Scroll left"
-					className="absolute top-1/2 -left-4 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100"
+					className="absolute top-1/2 -left-4 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity active:-translate-y-1/2! group-hover/row:opacity-100"
 					onClick={() => scroll("left")}
 					size="icon-sm"
 					variant="outline"
@@ -570,7 +688,7 @@ export function DiscoveryRow({
 				/>
 				<Button
 					aria-label="Scroll right"
-					className="absolute top-1/2 -right-4 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100"
+					className="absolute top-1/2 -right-4 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity active:-translate-y-1/2! group-hover/row:opacity-100"
 					onClick={() => scroll("right")}
 					size="icon-sm"
 					variant="outline"
@@ -661,7 +779,7 @@ export function ViewModeToggle({
 					aria-label={VIEW_MODE_LABELS[m]}
 					className={`rounded-full ${
 						mode === m
-							? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background"
+							? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background dark:hover:bg-foreground dark:hover:text-background"
 							: "text-foreground/50"
 					}`}
 					key={m}
@@ -678,7 +796,7 @@ export function ViewModeToggle({
 				aria-label="Toggle centered layout"
 				className={`rounded-full ${
 					centered
-						? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background"
+						? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background dark:hover:bg-foreground dark:hover:text-background"
 						: "text-foreground/50"
 				}`}
 				onClick={onCenteredToggle}
@@ -689,5 +807,127 @@ export function ViewModeToggle({
 				<AlignCenter className="h-4 w-4" />
 			</Button>
 		</div>
+	);
+}
+
+// Owns the shared browse chrome: view-mode + centered-layout state (persisted to
+// localStorage), the floating ViewModeToggle, and the centered container. Every
+// browse surface (home, library, publishers, tools/skills/mcp) renders through
+// this so the toolbar logic lives in exactly one place.
+export function DiscoveryShell({
+	storageKey,
+	defaultMode = "carousel",
+	defaultCentered = false,
+	children,
+}: {
+	storageKey: string;
+	defaultMode?: ViewMode;
+	defaultCentered?: boolean;
+	children: (state: {
+		centered: boolean;
+		viewMode: ViewMode;
+	}) => React.ReactNode;
+}) {
+	// Start from the defaults so the first client render matches the server HTML,
+	// then load persisted preferences after mount. Reading localStorage during
+	// render causes a hydration mismatch that tears down this subtree (and the
+	// toolbar) on the client.
+	const [viewMode, setViewMode] = useState<ViewMode>(defaultMode);
+	const [centered, setCentered] = useState(defaultCentered);
+
+	useEffect(() => {
+		const storedMode = localStorage.getItem(
+			`${storageKey}ViewMode`
+		) as ViewMode | null;
+		if (storedMode) {
+			setViewMode(storedMode);
+		}
+		const storedCentered = localStorage.getItem(`${storageKey}Centered`);
+		if (storedCentered !== null) {
+			setCentered(storedCentered === "true");
+		}
+	}, [storageKey]);
+
+	const handleViewMode = (m: ViewMode) => {
+		setViewMode(m);
+		localStorage.setItem(`${storageKey}ViewMode`, m);
+	};
+
+	const handleCenteredToggle = () => {
+		const next = !centered;
+		setCentered(next);
+		localStorage.setItem(`${storageKey}Centered`, String(next));
+	};
+
+	return (
+		<div className={`px-4 pb-8 ${centered ? "mx-auto max-w-6xl" : "w-full"}`}>
+			<ViewModeToggle
+				centered={centered}
+				mode={viewMode}
+				onCenteredToggle={handleCenteredToggle}
+				onChange={handleViewMode}
+			/>
+			{children({ centered, viewMode })}
+		</div>
+	);
+}
+
+// Single client component behind every catalog listing page (tools/skills/mcp).
+// Handles the page header, the category-filtered view, and the default discovery
+// view, all driven by the shared DiscoveryShell toolbar.
+export function DiscoveryBrowser({
+	data,
+	basePath,
+	itemLabel,
+	emptyMessage,
+	title,
+	subtitle,
+	storageKey = "discovery",
+}: {
+	data: DiscoveryData;
+	basePath: string;
+	itemLabel: string;
+	emptyMessage: string;
+	title: string;
+	subtitle: string;
+	storageKey?: string;
+}) {
+	return (
+		<DiscoveryShell storageKey={storageKey}>
+			{({ viewMode }) => (
+				<>
+					<PageHeader className="mb-6 pt-8" subtitle={subtitle} title={title} />
+					{data.filteredCategory && data.filteredItems ? (
+						<>
+							<div className="mb-6 flex items-center gap-3">
+								<h2 className="font-semibold text-foreground text-lg">
+									{data.filteredCategory}
+								</h2>
+								<Link
+									className="flex items-center gap-1 text-foreground/40 text-xs transition-colors hover:text-foreground"
+									href={basePath}
+								>
+									<X className="size-3" />
+									Clear
+								</Link>
+							</div>
+							{data.filteredItems.length === 0 ? (
+								<p className="text-foreground/40 text-sm">
+									No {itemLabel} found in this category.
+								</p>
+							) : (
+								<DiscoveryRow items={data.filteredItems} viewMode={viewMode} />
+							)}
+						</>
+					) : (
+						<DiscoveryView
+							data={data}
+							emptyMessage={emptyMessage}
+							viewMode={viewMode}
+						/>
+					)}
+				</>
+			)}
+		</DiscoveryShell>
 	);
 }

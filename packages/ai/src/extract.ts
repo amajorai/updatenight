@@ -1,9 +1,8 @@
 import { env } from "@updatenight/env/server";
 import type { EntryDraft } from "@updatenight/types";
-import { generateObject } from "ai";
 import { z } from "zod";
+import { CLAUDE_MODEL_ID, queryObject } from "./claude-query.ts";
 import { capturePageImages, extractReadmeImages } from "./images.ts";
-import { getLanguageModel } from "./model.ts";
 
 const EntryBodySchema = z.object({
 	overview: z.string(),
@@ -390,7 +389,7 @@ export async function extractEntryFromUrl(
 	hint?: string,
 	forceRefresh = false
 ): Promise<{ data: EntryDraft; usage: AiUsage }> {
-	const { model, modelId: MODEL_ID } = getLanguageModel();
+	const MODEL_ID = CLAUDE_MODEL_ID;
 
 	if (!forceRefresh) {
 		const cacheKey = `extract:${url}:${MODEL_ID}`;
@@ -407,14 +406,14 @@ export async function extractEntryFromUrl(
 	const { object, usage } = await withRetry(
 		() =>
 			withTimeout(
-				generateObject({
-					model,
-					system: EXTRACT_SYSTEM,
-					prompt: `Extract a catalog entry from this page.\n\nURL: ${url}${hintSection}\n\nContent:\n${pageContent}`,
-					schema: EntryDraftSchema,
-				}),
+				queryObject(
+					`Extract a catalog entry from this page.\n\nURL: ${url}${hintSection}\n\nContent:\n${pageContent}`,
+					EXTRACT_SYSTEM,
+					EntryDraftSchema,
+					EXTRACT_TIMEOUT_MS
+				),
 				EXTRACT_TIMEOUT_MS,
-				`generateObject ${url}`
+				`queryObject ${url}`
 			),
 		url
 	);
@@ -496,7 +495,7 @@ export async function classifyAndExtractUrl(
 	hint?: string,
 	forceRefresh = false
 ): Promise<ClassifiedDraft> {
-	const { model, modelId: MODEL_ID } = getLanguageModel();
+	const MODEL_ID = CLAUDE_MODEL_ID;
 
 	// GitHub stars are always catalog tools — skip classification
 	if (sourceKind === "github") {
@@ -521,12 +520,12 @@ export async function classifyAndExtractUrl(
 	const { object, usage } = await withRetry(
 		() =>
 			withTimeout(
-				generateObject({
-					model,
-					system: CLASSIFY_SYSTEM,
-					prompt: `Classify and extract this page.\n\nURL: ${url}\n\nContent:\n${pageContent}`,
-					schema: ClassifiedResultSchema,
-				}),
+				queryObject(
+					`Classify and extract this page.\n\nURL: ${url}\n\nContent:\n${pageContent}`,
+					CLASSIFY_SYSTEM,
+					ClassifiedResultSchema,
+					EXTRACT_TIMEOUT_MS
+				),
 				EXTRACT_TIMEOUT_MS,
 				`classifyAndExtract ${url}`
 			),
@@ -676,6 +675,8 @@ export async function processEntryById(
 				: entry.screenshots,
 			...(brandId ? { brandId } : {}),
 			aiProcessed: true,
+			aiModel: CLAUDE_MODEL_ID,
+			aiProcessedAt: new Date(),
 		};
 
 		await Entry.findByIdAndUpdate(entryId, { $set: merged });
@@ -685,16 +686,18 @@ export async function processEntryById(
 			_id: entryId,
 			kind: entry.kind,
 			...merged,
-		}).catch(() => {
-			// embedding failure is non-fatal
+		}).catch((embedErr) => {
+			// embedding failure is non-fatal, but must be visible for diagnosis
+			const msg =
+				embedErr instanceof Error ? embedErr.message : String(embedErr);
+			console.error(`[ai] embedEntry ${entryId} failed:`, msg);
 		});
 
 		return { ok: true };
 	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : String(err),
-		};
+		const error = err instanceof Error ? err.message : String(err);
+		console.error(`[ai] processEntryById ${entryId} failed:`, error);
+		return { ok: false, error };
 	}
 }
 
@@ -747,8 +750,6 @@ export async function processNewsById(
 	}
 
 	try {
-		const { model } = getLanguageModel();
-
 		// Fetch full article content for richer analysis
 		const { pageContent } = await fetchPageContent(newsItem.sourceUrl);
 
@@ -764,12 +765,12 @@ export async function processNewsById(
 		const { object } = await withRetry(
 			() =>
 				withTimeout(
-					generateObject({
-						model,
-						system: NEWS_PROCESS_SYSTEM,
-						prompt: `Analyze this news item for the Update Night AI newsletter.\n\nURL: ${newsItem.sourceUrl}\n\n${context}`,
-						schema: NewsDraftProcessSchema,
-					}),
+					queryObject(
+						`Analyze this news item for the Update Night AI newsletter.\n\nURL: ${newsItem.sourceUrl}\n\n${context}`,
+						NEWS_PROCESS_SYSTEM,
+						NewsDraftProcessSchema,
+						EXTRACT_TIMEOUT_MS
+					),
 					EXTRACT_TIMEOUT_MS,
 					`processNews ${newsItem.sourceUrl}`
 				),
@@ -791,15 +792,16 @@ export async function processNewsById(
 					? object.relatedTech
 					: newsItem.topics,
 				aiProcessed: true,
+				aiModel: CLAUDE_MODEL_ID,
+				aiProcessedAt: new Date(),
 			},
 		});
 
 		return { ok: true };
 	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : String(err),
-		};
+		const error = err instanceof Error ? err.message : String(err);
+		console.error(`[ai] processNewsById ${newsId} failed:`, error);
+		return { ok: false, error };
 	}
 }
 

@@ -54,6 +54,7 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
 							entry={full ?? { ...base, ogImage: base.ogImage ?? null }}
 							isDialog
 							loading={loading}
+							onNavigate={() => setOpen(false)}
 						/>
 					)}
 				</DialogContent>

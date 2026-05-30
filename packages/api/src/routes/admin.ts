@@ -16,6 +16,7 @@ admin.get("/entries", async (c) => {
 	const entries = await Entry.find(filter)
 		.sort({ createdAt: -1 })
 		.limit(100)
+		.populate("brandId", "name slug")
 		.lean();
 	return c.json(entries);
 });
@@ -74,8 +75,13 @@ admin.post(
 		if (entry.status === "published") {
 			const { embedEntry } = await import("@updatenight/ai");
 			embedEntry({ _id: entry._id.toString(), ...entry.toObject() }).catch(
-				() => {
-					/* non-fatal */
+				(embedErr) => {
+					const msg =
+						embedErr instanceof Error ? embedErr.message : String(embedErr);
+					console.error(
+						`[admin] embedEntry ${entry._id.toString()} failed:`,
+						msg
+					);
 				}
 			);
 		}
@@ -100,9 +106,16 @@ admin.patch("/entries/:id", async (c) => {
 	});
 	if (entry.status === "published") {
 		const { embedEntry } = await import("@updatenight/ai");
-		embedEntry({ _id: entry._id.toString(), ...entry.toObject() }).catch(() => {
-			/* non-fatal */
-		});
+		embedEntry({ _id: entry._id.toString(), ...entry.toObject() }).catch(
+			(embedErr) => {
+				const msg =
+					embedErr instanceof Error ? embedErr.message : String(embedErr);
+				console.error(
+					`[admin] embedEntry ${entry._id.toString()} failed:`,
+					msg
+				);
+			}
+		);
 	}
 	return c.json(entry);
 });
@@ -270,7 +283,11 @@ admin.post("/candidates/:id/reject", async (c) => {
 
 admin.get("/jobs/:id", async (c) => {
 	const { ScrapeJob } = await import("@updatenight/db");
-	const job = await ScrapeJob.findById(c.req.param("id")).lean();
+	const id = c.req.param("id");
+	if (!ScrapeJob.base.isValidObjectId(id)) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	const job = await ScrapeJob.findById(id).lean();
 	if (!job) {
 		return c.json({ error: "Not found" }, 404);
 	}
@@ -455,9 +472,15 @@ admin.post(
 		const { processEntryById } = await import("@updatenight/ai");
 		const { ids } = c.req.valid("json");
 		for (const id of ids) {
-			processEntryById(id).catch(() => {
-				/* fire-and-forget */
-			});
+			processEntryById(id)
+				.then((r) => {
+					if (!r.ok) {
+						console.error(`[admin] processEntryById ${id} failed:`, r.error);
+					}
+				})
+				.catch((err) => {
+					console.error(`[admin] processEntryById ${id} threw:`, err);
+				});
 		}
 		return c.json({ ok: true });
 	}
@@ -466,9 +489,15 @@ admin.post(
 admin.post("/entries/:id/process", async (c) => {
 	const { processEntryById } = await import("@updatenight/ai");
 	const id = c.req.param("id");
-	processEntryById(id).catch(() => {
-		/* fire-and-forget */
-	});
+	processEntryById(id)
+		.then((r) => {
+			if (!r.ok) {
+				console.error(`[admin] processEntryById ${id} failed:`, r.error);
+			}
+		})
+		.catch((err) => {
+			console.error(`[admin] processEntryById ${id} threw:`, err);
+		});
 	return c.json({ ok: true });
 });
 
@@ -533,9 +562,15 @@ admin.post(
 		const { processNewsById } = await import("@updatenight/ai");
 		const { ids } = c.req.valid("json");
 		for (const id of ids) {
-			processNewsById(id).catch(() => {
-				/* fire-and-forget */
-			});
+			processNewsById(id)
+				.then((r) => {
+					if (!r.ok) {
+						console.error(`[admin] processNewsById ${id} failed:`, r.error);
+					}
+				})
+				.catch((err) => {
+					console.error(`[admin] processNewsById ${id} threw:`, err);
+				});
 		}
 		return c.json({ ok: true });
 	}
@@ -544,9 +579,15 @@ admin.post(
 admin.post("/news/:id/process", async (c) => {
 	const { processNewsById } = await import("@updatenight/ai");
 	const id = c.req.param("id");
-	processNewsById(id).catch(() => {
-		/* fire-and-forget */
-	});
+	processNewsById(id)
+		.then((r) => {
+			if (!r.ok) {
+				console.error(`[admin] processNewsById ${id} failed:`, r.error);
+			}
+		})
+		.catch((err) => {
+			console.error(`[admin] processNewsById ${id} threw:`, err);
+		});
 	return c.json({ ok: true });
 });
 
@@ -843,8 +884,12 @@ admin.get("/brands", async (c) => {
 
 admin.patch("/brands/:id", async (c) => {
 	const { Brand } = await import("@updatenight/db");
+	const id = c.req.param("id");
+	if (!Brand.base.isValidObjectId(id)) {
+		return c.json({ error: "Not found" }, 404);
+	}
 	const body = await c.req.json();
-	const brand = await Brand.findByIdAndUpdate(c.req.param("id"), body, {
+	const brand = await Brand.findByIdAndUpdate(id, body, {
 		new: true,
 	});
 	if (!brand) {
@@ -855,7 +900,11 @@ admin.patch("/brands/:id", async (c) => {
 
 admin.delete("/brands/:id", async (c) => {
 	const { Brand } = await import("@updatenight/db");
-	await Brand.findByIdAndDelete(c.req.param("id"));
+	const id = c.req.param("id");
+	if (!Brand.base.isValidObjectId(id)) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	await Brand.findByIdAndDelete(id);
 	return c.json({ ok: true });
 });
 
@@ -910,7 +959,18 @@ admin.post(
 		);
 		await connectMongo();
 
-		const discovered = await discoverGitHubStars(count * 3);
+		let discovered: Awaited<ReturnType<typeof discoverGitHubStars>>;
+		try {
+			discovered = await discoverGitHubStars(count * 3);
+		} catch (err) {
+			return c.json({
+				imported: 0,
+				skipped: 0,
+				errors: [err instanceof Error ? err.message : String(err)],
+				lastUrl: null,
+				lastEntry: null,
+			});
+		}
 		let imported = 0;
 		let skipped = 0;
 		const errors: string[] = [];

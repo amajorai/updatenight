@@ -247,7 +247,7 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 	);
 
 	return (
-		<div className="flex flex-col gap-4 p-4">
+		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
 			<div className="flex items-center justify-between">
 				<h1 className="font-medium text-foreground text-xl">Sponsorships</h1>
 				<span className="text-foreground/40 text-sm">{data.length} total</span>
@@ -316,11 +316,7 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 				)}
 			</div>
 
-			<DataGrid
-				{...grid}
-				contextMenuExtraItems={contextMenuExtraItems}
-				height={600}
-			/>
+			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 		</div>
 	);
 }

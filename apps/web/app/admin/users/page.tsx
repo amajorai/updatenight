@@ -26,6 +26,7 @@ import {
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import {
+	CheckIcon,
 	KeyRoundIcon,
 	MonitorIcon,
 	Search,
@@ -69,6 +70,7 @@ interface UserRow {
 	banReason?: string | null;
 	createdAt: string;
 	email: string;
+	emailVerified?: boolean;
 	id: string;
 	image?: string | null;
 	name: string;
@@ -119,6 +121,34 @@ const USER_COLUMNS: ColumnDef<UserRow>[] = [
 		meta: { cell: { variant: "short-text" } },
 	},
 	{
+		accessorKey: "username",
+		header: "Username",
+		size: 140,
+		cell: ({ getValue }) => {
+			const username = getValue() as string | undefined;
+			return (
+				<span className="px-2 text-muted-foreground text-xs">
+					{username ? `@${username}` : "–"}
+				</span>
+			);
+		},
+	},
+	{
+		accessorKey: "emailVerified",
+		header: "Verified",
+		size: 85,
+		cell: ({ getValue }) => {
+			const verified = getValue() as boolean | undefined;
+			return (
+				<span
+					className={`inline-flex px-2 text-xs ${verified ? "text-emerald-500" : "text-muted-foreground"}`}
+				>
+					{verified ? <CheckIcon className="size-3.5" /> : "–"}
+				</span>
+			);
+		},
+	},
+	{
 		accessorKey: "role",
 		header: "Role",
 		size: 110,
@@ -147,6 +177,16 @@ const USER_COLUMNS: ColumnDef<UserRow>[] = [
 				</span>
 			);
 		},
+	},
+	{
+		accessorKey: "banReason",
+		header: "Ban reason",
+		size: 160,
+		cell: ({ getValue }) => (
+			<span className="block truncate px-2 text-muted-foreground text-xs">
+				{(getValue() as string) || "–"}
+			</span>
+		),
 	},
 	{
 		accessorKey: "createdAt",
@@ -560,7 +600,7 @@ export default function AdminUsersPage() {
 	);
 
 	return (
-		<div className="flex flex-col gap-4 p-4">
+		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
 			{impersonatedBy && (
 				<Alert variant="default">
 					<AlertTitle>Impersonating a user</AlertTitle>
@@ -637,11 +677,7 @@ export default function AdminUsersPage() {
 				)}
 			</div>
 
-			<DataGrid
-				{...grid}
-				contextMenuExtraItems={contextMenuExtraItems}
-				height={600}
-			/>
+			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 
 			{/* Ban dialog */}
 			<Dialog onOpenChange={(o) => !o && setBanTarget(null)} open={!!banTarget}>

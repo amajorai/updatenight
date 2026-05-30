@@ -862,7 +862,6 @@ export function CheckboxCell<TData>({
 		>
 			<Checkbox
 				checked={value}
-				className="border-primary"
 				disabled={readOnly}
 				onCheckedChange={onCheckedChange}
 				onClick={onCheckboxClick}

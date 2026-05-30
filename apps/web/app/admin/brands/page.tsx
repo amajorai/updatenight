@@ -160,6 +160,29 @@ const BRAND_COLUMNS: ColumnDef<BrandRow>[] = [
 			</span>
 		),
 	},
+	{
+		accessorKey: "description",
+		header: "Description",
+		size: 280,
+		cell: ({ getValue }) => (
+			<span className="block truncate px-2 text-muted-foreground text-xs">
+				{(getValue() as string) || "–"}
+			</span>
+		),
+	},
+	{
+		accessorKey: "createdAt",
+		header: "Created",
+		size: 110,
+		cell: ({ getValue }) => {
+			const value = getValue() as string | undefined;
+			return (
+				<span className="px-2 text-muted-foreground text-xs">
+					{value ? new Date(value).toLocaleDateString() : "–"}
+				</span>
+			);
+		},
+	},
 ];
 
 // ---------------------------------------------------------------------------
@@ -535,7 +558,7 @@ export default function AdminBrandsPage() {
 	);
 
 	return (
-		<div className="flex flex-col gap-4 p-4">
+		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
 			<input
 				accept="image/jpeg,image/png,image/webp"
 				className="hidden"
@@ -587,11 +610,7 @@ export default function AdminBrandsPage() {
 				)}
 			</div>
 
-			<DataGrid
-				{...grid}
-				contextMenuExtraItems={contextMenuExtraItems}
-				height={600}
-			/>
+			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 
 			{/* Create dialog */}
 			<Dialog

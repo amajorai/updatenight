@@ -56,6 +56,8 @@ const entrySchema = new Schema(
 		addedBy: { type: String },
 		publishedAt: { type: Date },
 		aiProcessed: { type: Boolean, default: false },
+		aiModel: { type: String },
+		aiProcessedAt: { type: Date },
 		viewCount: { type: Number, default: 0 },
 		uniqueViewCount: { type: Number, default: 0 },
 	},

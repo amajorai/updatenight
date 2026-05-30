@@ -1,12 +1,13 @@
 import { IconCheck, IconWorld } from "@tabler/icons-react";
-import { EntryCard } from "@updatenight/ui/components/entry-card";
+import { buttonVariants } from "@updatenight/ui/components/button";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import type { DiscoveryEntry } from "@/src/components/discovery";
 import { authClient } from "@/src/lib/auth-client";
 import { serverFetch } from "@/src/lib/server-api";
+import { BrandEntries } from "./brand-entries";
 import { PublisherDashboard } from "./publisher-dashboard";
 
 const PROTOCOL_RE = /^https?:\/\//;
@@ -59,19 +60,20 @@ const fetchPublisher = cache(async function fetchPublisher(slug: string) {
 				verified: brand.verified,
 				orgId: brand.orgId,
 			},
-			entries: entries.map((e) => ({
-				_id: e._id,
-				kind: e.kind,
-				slug: e.slug,
-				name: e.name,
-				tagline: e.tagline,
-				pricing: e.pricing,
-				categories: e.categories,
-				ogImage: e.ogImage,
-				screenshots: e.screenshots ?? [],
-				sponsored: e.sponsored,
-				featured: e.featured,
-			})),
+			entries: entries.map(
+				(e): DiscoveryEntry => ({
+					_id: e._id,
+					kind: e.kind,
+					slug: e.slug,
+					name: e.name,
+					tagline: e.tagline,
+					pricing: e.pricing as DiscoveryEntry["pricing"],
+					categories: e.categories,
+					ogImage: e.ogImage,
+					sponsored: e.sponsored,
+					featured: e.featured,
+				})
+			),
 		};
 	} catch {
 		return null;
@@ -118,83 +120,121 @@ export default async function PublisherPage({ params }: Props) {
 		? await checkIsMember(publisher.orgId)
 		: false;
 
+	let websiteHref: string | null = null;
+	if (publisher.website) {
+		websiteHref = publisher.website.startsWith("http")
+			? publisher.website
+			: `https://${publisher.website}`;
+	}
+
 	return (
-		<div className="container mx-auto max-w-6xl px-4 py-8">
-			<div className="mb-8 flex items-start justify-between gap-4">
-				<div className="flex items-start gap-4">
-					{publisher.logo ? (
-						<Image
-							alt={publisher.name}
-							className="size-16 rounded-xl object-cover"
-							height={64}
+		<div className="min-h-screen bg-background">
+			{/* Banner */}
+			<div className="px-4 pt-6 sm:px-6">
+				<div className="relative h-52 w-full overflow-hidden rounded-2xl bg-muted sm:h-64">
+					{publisher.logo && (
+						// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative blurred banner from external logo URL
+						<img
+							alt=""
+							aria-hidden="true"
+							className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl saturate-150"
 							src={publisher.logo}
-							width={64}
 						/>
-					) : (
-						<div className="flex size-16 items-center justify-center rounded-xl bg-foreground/10 font-bold text-2xl text-foreground/30">
-							{publisher.name[0]}
-						</div>
 					)}
-					<div className="flex-1">
+					<div className="absolute inset-0 bg-gradient-to-br from-foreground/8 via-foreground/3 to-transparent" />
+				</div>
+			</div>
+
+			<div className="mx-auto max-w-[600px]">
+				<div className="relative px-4">
+					<div className="flex items-end justify-between">
+						<div className="-mt-14 flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-4 ring-background sm:-mt-16 sm:h-24 sm:w-24">
+							{publisher.logo ? (
+								// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: avatar from external logo URL, size set via className
+								<img
+									alt={publisher.name}
+									className="h-full w-full object-cover"
+									src={publisher.logo}
+								/>
+							) : (
+								<span className="font-bold text-3xl text-foreground/30">
+									{publisher.name[0]}
+								</span>
+							)}
+						</div>
+						{!isClaimed && (
+							<div className="mt-3">
+								<a
+									className={buttonVariants({
+										variant: "default",
+										size: "sm",
+									})}
+									href={`/publishers/${publisher.slug}/claim`}
+								>
+									Claim this publisher
+								</a>
+							</div>
+						)}
+					</div>
+
+					<div className="mt-3">
 						<div className="flex items-center gap-2">
-							<h1 className="font-semibold text-2xl text-foreground">
+							<h1 className="font-extrabold text-foreground text-xl leading-tight">
 								{publisher.name}
 							</h1>
 							{publisher.verified && (
-								<span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-primary text-xs">
+								<span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary text-xs">
 									<IconCheck className="size-3" />
 									Verified
 								</span>
 							)}
 						</div>
-						{publisher.description && (
-							<p className="mt-1 text-foreground/60 text-sm">
-								{publisher.description}
-							</p>
-						)}
-						{publisher.website && (
+						<p className="text-foreground/40 text-sm">@{publisher.slug}</p>
+					</div>
+
+					{publisher.description && (
+						<p className="mt-3 text-[15px] text-foreground/80 leading-normal">
+							{publisher.description}
+						</p>
+					)}
+
+					{websiteHref && (
+						<div className="mt-3 flex items-center gap-1.5 text-foreground/45 text-sm">
+							<IconWorld className="size-4" />
 							<a
-								className="mt-2 inline-flex items-center gap-1 text-foreground/50 text-xs transition-colors hover:text-foreground"
-								href={
-									publisher.website.startsWith("http")
-										? publisher.website
-										: `https://${publisher.website}`
-								}
+								className="transition-colors hover:text-primary hover:underline"
+								href={websiteHref}
 								rel="noopener noreferrer"
 								target="_blank"
 							>
-								<IconWorld className="size-3" />
-								{publisher.website.replace(PROTOCOL_RE, "")}
+								{publisher.website?.replace(PROTOCOL_RE, "")}
 							</a>
-						)}
+						</div>
+					)}
+
+					<div className="mt-4 flex gap-5">
+						<div className="flex items-baseline gap-1">
+							<span className="font-bold text-[15px] text-foreground">
+								{entries.length}
+							</span>
+							<span className="text-[13px] text-foreground/45">
+								{entries.length === 1 ? "Entry" : "Entries"}
+							</span>
+						</div>
 					</div>
 				</div>
-				{!isClaimed && (
-					<a
-						className="shrink-0 rounded-md border border-foreground/10 px-3 py-1.5 text-foreground/50 text-sm transition-colors hover:border-foreground/20 hover:text-foreground/80"
-						href={`/publishers/${publisher.slug}/claim`}
-					>
-						Claim this publisher
-					</a>
-				)}
-			</div>
 
-			<div className="mb-4 flex items-center justify-between">
-				<h2 className="font-medium text-foreground/60 text-sm">
-					{entries.length} {entries.length === 1 ? "entry" : "entries"}
-				</h2>
-			</div>
-
-			{entries.length === 0 ? (
-				<p className="text-foreground/40 text-sm">No published entries yet.</p>
-			) : (
-				<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-					{entries.map((entry) => (
-						// biome-ignore lint/suspicious/noExplicitAny: API shape matches EntryCard props
-						<EntryCard entry={entry as any} key={entry._id} />
-					))}
+				<div className="mt-4 flex border-foreground/10 border-b px-4">
+					<div className="relative flex-1 pb-3 text-center font-semibold text-[15px] text-foreground">
+						Entries
+						<span className="absolute inset-x-0 bottom-0 mx-auto h-1 w-16 rounded-full bg-primary" />
+					</div>
 				</div>
-			)}
+			</div>
+
+			<div className="py-4">
+				<BrandEntries entries={entries} />
+			</div>
 
 			{isMember && publisher.orgId && (
 				<PublisherDashboard orgId={publisher.orgId} />

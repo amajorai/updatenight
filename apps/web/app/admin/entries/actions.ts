@@ -26,7 +26,9 @@ export interface EntryInput {
 
 export interface EntryRow {
 	_id: string;
-	aiProcessed: boolean;
+	aiModel?: string | null;
+	aiProcessed: boolean | "processing";
+	aiProcessedAt?: string | null;
 	body?: {
 		overview?: string;
 		useCases?: string;
@@ -34,6 +36,7 @@ export interface EntryRow {
 		limitations?: string;
 		gettingStarted?: string;
 	} | null;
+	brandId?: { _id: string; name: string; slug: string } | string | null;
 	categories: string[];
 	createdAt: string;
 	description: string;
@@ -50,9 +53,13 @@ export interface EntryRow {
 	repoUrl: string;
 	screenshots?: string[];
 	slug: string;
+	source?: { kind?: string; ref?: string } | null;
+	sponsored?: boolean;
 	status: string;
 	tagline: string;
 	tags: string[];
+	updatedAt?: string;
+	viewCount?: number;
 }
 
 export interface UpdateRequestRow {

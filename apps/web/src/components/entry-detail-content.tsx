@@ -3,7 +3,7 @@
 import { IconBrandGithub, IconX } from "@tabler/icons-react";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
-import { ExternalLink } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { useModalClose } from "@/src/components/intercepted-modal";
@@ -14,6 +14,13 @@ type PartialEntry = Pick<
 	FullEntry,
 	"_id" | "kind" | "slug" | "name" | "tagline" | "ogImage" | "categories"
 >;
+
+function formatViews(count: number): string {
+	if (count >= 1000) {
+		return `${(count / 1000).toFixed(count >= 10_000 ? 0 : 1)}k`;
+	}
+	return String(count);
+}
 
 function appendRef(url: string): string {
 	try {
@@ -30,10 +37,12 @@ export function EntryDetailContent({
 	entry,
 	loading = false,
 	isDialog = false,
+	onNavigate,
 }: {
 	entry: FullEntry | PartialEntry;
 	loading?: boolean;
 	isDialog?: boolean;
+	onNavigate?: () => void;
 }) {
 	const full = entry as FullEntry;
 	const onClose = useModalClose();
@@ -75,17 +84,6 @@ export function EntryDetailContent({
 						>
 							Visit site
 						</a>
-						{isDialog && (
-							<Link
-								className={cn(
-									buttonVariants({ variant: "secondary", size: "sm" })
-								)}
-								href={`/${entry.kind}s/${entry.slug}`}
-							>
-								<ExternalLink className="h-3.5 w-3.5" />
-								Full page
-							</Link>
-						)}
 						{full.repoUrl && (
 							<a
 								className={cn(
@@ -127,6 +125,35 @@ export function EntryDetailContent({
 							</Link>
 						))}
 					</div>
+				)}
+
+				{full.brand && (
+					<Link
+						className="mt-3 inline-flex items-center gap-2 text-foreground/60 text-sm transition-colors hover:text-foreground"
+						href={`/publishers/${full.brand.slug}`}
+						onClick={onNavigate}
+					>
+						{full.brand.logo && (
+							<Image
+								alt={full.brand.name}
+								className="size-5 rounded-full object-cover"
+								height={20}
+								src={full.brand.logo}
+								width={20}
+							/>
+						)}
+						<span>{full.brand.name}</span>
+					</Link>
+				)}
+
+				{typeof full.viewCount === "number" && full.viewCount > 0 && (
+					<p className="mt-3 flex flex-wrap gap-x-3 text-foreground/40 text-xs">
+						<span>{formatViews(full.viewCount)} views</span>
+						{typeof full.uniqueViewCount === "number" &&
+							full.uniqueViewCount > 0 && (
+								<span>{formatViews(full.uniqueViewCount)} unique</span>
+							)}
+					</p>
 				)}
 			</div>
 

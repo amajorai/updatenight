@@ -4,7 +4,6 @@ const { Schema, model } = mongoose;
 
 const userSchema = new Schema(
 	{
-		_id: { type: String },
 		name: { type: String, required: true },
 		email: { type: String, required: true, unique: true },
 		emailVerified: { type: Boolean, required: true },

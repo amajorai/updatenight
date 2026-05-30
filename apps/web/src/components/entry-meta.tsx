@@ -6,12 +6,21 @@ interface EntryMetaProps {
 		publishedAt?: string;
 		updatedAt?: string;
 		priceEstimate?: string;
+		uniqueViewCount?: number;
+		viewCount?: number;
 	};
 }
 
 function formatMonthYear(iso: string): string {
 	const d = new Date(iso);
 	return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
+function formatViews(count: number): string {
+	if (count >= 1000) {
+		return `${(count / 1000).toFixed(count >= 10_000 ? 0 : 1)}k`;
+	}
+	return String(count);
 }
 
 function isSignificantlyDifferent(a: string, b: string): boolean {
@@ -22,8 +31,11 @@ function isSignificantlyDifferent(a: string, b: string): boolean {
 }
 
 export function EntryMeta({ entry }: EntryMetaProps) {
-	const { brand, publishedAt, updatedAt, priceEstimate } = entry;
-	const hasAny = brand ?? publishedAt ?? priceEstimate;
+	const { brand, publishedAt, updatedAt, priceEstimate, viewCount } = entry;
+	const { uniqueViewCount } = entry;
+	const hasViews = typeof viewCount === "number" && viewCount > 0;
+	const hasUnique = typeof uniqueViewCount === "number" && uniqueViewCount > 0;
+	const hasAny = brand ?? publishedAt ?? priceEstimate ?? hasViews;
 	if (!hasAny) {
 		return null;
 	}
@@ -54,6 +66,8 @@ export function EntryMeta({ entry }: EntryMetaProps) {
 					<span>Updated {formatMonthYear(updatedAt)}</span>
 				)}
 			{priceEstimate && <span>{priceEstimate}</span>}
+			{hasViews && <span>{formatViews(viewCount)} views</span>}
+			{hasUnique && <span>{formatViews(uniqueViewCount)} unique</span>}
 		</div>
 	);
 }

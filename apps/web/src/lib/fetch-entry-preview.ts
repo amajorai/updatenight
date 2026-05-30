@@ -7,6 +7,7 @@ export interface FullEntry {
 		limitations?: string;
 		gettingStarted?: string;
 	} | null;
+	brand?: { _id: string; logo?: string; name: string; slug: string } | null;
 	categories: string[];
 	description: string | null;
 	discountCode: string | null;
@@ -23,6 +24,34 @@ export interface FullEntry {
 	screenshots: string[];
 	slug: string;
 	tagline: string;
+	uniqueViewCount?: number;
+	viewCount?: number;
+}
+
+async function fetchBrandById(
+	brandId: string | undefined
+): Promise<FullEntry["brand"]> {
+	if (!brandId) {
+		return null;
+	}
+	try {
+		const res = await fetch(
+			`${process.env.NEXT_PUBLIC_SERVER_URL}/api/brands/by-id/${encodeURIComponent(brandId)}`,
+			{ credentials: "include" }
+		);
+		if (!res.ok) {
+			return null;
+		}
+		const rawBrand = (await res.json()) as Record<string, unknown>;
+		return {
+			_id: rawBrand._id as string,
+			name: rawBrand.name as string,
+			slug: rawBrand.slug as string,
+			logo: (rawBrand.logo as string | undefined) ?? undefined,
+		};
+	} catch {
+		return null;
+	}
 }
 
 export async function fetchEntryPreview(
@@ -38,6 +67,8 @@ export async function fetchEntryPreview(
 			return null;
 		}
 		const raw = (await res.json()) as Record<string, unknown>;
+		const brand = await fetchBrandById(raw.brandId as string | undefined);
+
 		return {
 			_id: raw._id as string,
 			kind: raw.kind as string,
@@ -57,6 +88,7 @@ export async function fetchEntryPreview(
 			screenshots: (raw.screenshots as string[] | undefined) ?? [],
 			ogImage: (raw.ogImage as string | null | undefined) ?? null,
 			body: (raw.body as FullEntry["body"] | null | undefined) ?? null,
+			brand,
 		};
 	} catch {
 		return null;

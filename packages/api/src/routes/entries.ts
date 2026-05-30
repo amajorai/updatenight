@@ -112,13 +112,13 @@ entries.post("/:kind/:slug/view", async (c) => {
 	const user = c.get("user") as { id: string } | null;
 	const userId = user?.id ?? null;
 
-	const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
-	const dedupFilter = userId
-		? { entryId, userId, createdAt: { $gte: oneHourAgo } }
-		: { entryId, ipHash, createdAt: { $gte: oneHourAgo } };
+	// Unique = one count per account (when logged in) or per IP, for the
+	// lifetime of the retained view history. Refreshing never inflates it,
+	// unlike viewCount which increments on every hit.
+	const dedupFilter = userId ? { entryId, userId } : { entryId, ipHash };
 
-	const recentView = await View.findOne(dedupFilter).select("_id").lean();
-	const isUnique = !recentView;
+	const priorView = await View.findOne(dedupFilter).select("_id").lean();
+	const isUnique = !priorView;
 
 	await View.create({ entryId, userId, ipHash });
 	await Entry.findByIdAndUpdate(entryId, {

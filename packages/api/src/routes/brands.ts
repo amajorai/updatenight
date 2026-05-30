@@ -116,6 +116,11 @@ brands.use("/", requireUserMiddleware(), requireRoleMiddleware("admin"));
 brands.use("/:slug", requireUserMiddleware(), requireRoleMiddleware("admin"));
 brands.use("/:slug/*", requireUserMiddleware(), requireRoleMiddleware("admin"));
 
+// Treat empty-string optional fields as "not provided" so the admin UI
+// (which always submits every field) can create/update with blank URL inputs.
+const emptyToUndefined = (v: unknown) => (v === "" ? undefined : v);
+const optionalUrl = z.preprocess(emptyToUndefined, z.string().url().optional());
+
 // POST /brands — create brand
 brands.post(
 	"/",
@@ -128,8 +133,8 @@ brands.post(
 				.min(1)
 				.max(100)
 				.regex(/^[a-z0-9-]+$/),
-			website: z.string().url().optional(),
-			logo: z.string().url().optional(),
+			website: optionalUrl,
+			logo: optionalUrl,
 			description: z.string().max(500).optional(),
 			verified: z.boolean().optional(),
 		})
@@ -154,8 +159,14 @@ brands.patch(
 		"json",
 		z.object({
 			name: z.string().min(1).max(100).optional(),
-			website: z.string().url().optional().nullable(),
-			logo: z.string().url().optional().nullable(),
+			website: z.preprocess(
+				emptyToUndefined,
+				z.string().url().optional().nullable()
+			),
+			logo: z.preprocess(
+				emptyToUndefined,
+				z.string().url().optional().nullable()
+			),
 			description: z.string().max(500).optional().nullable(),
 			verified: z.boolean().optional(),
 		})

@@ -3,6 +3,7 @@ import type { ScrapeSourceKind } from "@updatenight/types";
 const BATCH_SIZE = 3;
 const WWW_RE = /^www\./;
 const HOMEPAGE_RE = /^Homepage:\s*(.+)$/m;
+const TOPICS_RE = /^Topics:\s*(.+)$/m;
 const GITHUB_REPO_RE = /^https?:\/\/github\.com\/([^/]+)\/([^/?#]+)/;
 
 export async function enqueue(
@@ -90,6 +91,7 @@ function buildEntryFields(source: {
 	homepageUrl: string;
 	repoUrl?: string;
 	kind: "tool" | "skill" | "mcp";
+	tags: string[];
 } {
 	const { url, rawText = "" } = source;
 
@@ -104,6 +106,13 @@ function buildEntryFields(source: {
 			: fullName;
 		const homepageMatch = HOMEPAGE_RE.exec(rawText);
 		const homepage = homepageMatch?.[1]?.trim();
+		const topicsMatch = TOPICS_RE.exec(rawText);
+		const tags = topicsMatch?.[1]
+			? topicsMatch[1]
+					.split(",")
+					.map((topic) => topic.trim())
+					.filter(Boolean)
+			: [];
 
 		return {
 			name: projectName || hostnameFromUrl(url),
@@ -111,6 +120,7 @@ function buildEntryFields(source: {
 			homepageUrl: homepage || url,
 			repoUrl: url,
 			kind: "tool",
+			tags,
 		};
 	}
 
@@ -119,6 +129,7 @@ function buildEntryFields(source: {
 		tagline: "",
 		homepageUrl: url,
 		kind: "tool",
+		tags: [],
 	};
 }
 
@@ -248,7 +259,7 @@ async function processSource(
 			homepageUrl: fields.homepageUrl,
 			repoUrl: fields.repoUrl,
 			categories: [],
-			tags: [],
+			tags: fields.tags,
 			pricing: "unknown" as const,
 			status: "draft" as const,
 			aiProcessed: false,

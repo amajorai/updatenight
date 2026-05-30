@@ -12,6 +12,7 @@ interface BrandInput {
 
 interface BrandRow {
 	_id: string;
+	createdAt?: string;
 	description?: string;
 	entryCount: number;
 	logo?: string;

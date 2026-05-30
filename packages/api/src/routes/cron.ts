@@ -115,6 +115,7 @@ cron.post("/embed-backfill", async (c) => {
 
 		let embedded = 0;
 		let failed = 0;
+		let lastError: string | null = null;
 		for (const entry of missing) {
 			try {
 				await embedEntry({
@@ -127,12 +128,19 @@ cron.post("/embed-backfill", async (c) => {
 					body: entry.body as Parameters<typeof embedEntry>[0]["body"],
 				});
 				embedded++;
-			} catch {
+			} catch (embedErr) {
 				failed++;
+				const msg =
+					embedErr instanceof Error ? embedErr.message : String(embedErr);
+				lastError = msg;
+				console.error(
+					`[cron] embed-backfill ${(entry._id as { toString(): string }).toString()} failed:`,
+					msg
+				);
 			}
 		}
 
-		return c.json({ total: missing.length, embedded, failed });
+		return c.json({ total: missing.length, embedded, failed, lastError });
 	} catch (err) {
 		return c.json(
 			{ error: err instanceof Error ? err.message : String(err) },

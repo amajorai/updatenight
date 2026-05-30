@@ -4,9 +4,13 @@ import { serverFetch } from "@/src/lib/server-api";
 
 export interface NewsRow {
 	_id: string;
-	aiProcessed: boolean;
+	aiModel?: string | null;
+	aiProcessed: boolean | "processing";
+	aiProcessedAt?: string | null;
+	category?: string | null;
 	createdAt: string;
 	postedAt: string;
+	sentiment?: string | null;
 	sourceKind?: string;
 	sourceName: string;
 	sourceUrl: string;

@@ -31,7 +31,9 @@ export interface EntryDetail {
 	sponsored: boolean;
 	tagline: string;
 	tags?: string[];
+	uniqueViewCount?: number;
 	updatedAt?: string;
+	viewCount?: number;
 }
 
 interface RawEntry {
@@ -59,7 +61,9 @@ interface RawEntry {
 	sponsored: boolean;
 	tagline: string;
 	tags?: string[];
+	uniqueViewCount?: number;
 	updatedAt?: string;
+	viewCount?: number;
 }
 
 interface RawBrand {
@@ -122,6 +126,8 @@ export async function fetchEntryDetail(
 		featured: raw.featured,
 		publishedAt: raw.publishedAt,
 		updatedAt: raw.updatedAt,
+		viewCount: raw.viewCount,
+		uniqueViewCount: raw.uniqueViewCount,
 		brand,
 	};
 }

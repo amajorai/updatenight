@@ -1,6 +1,5 @@
 import type { Entry } from "@updatenight/types";
-import { generateText } from "ai";
-import { getLanguageModel } from "./model";
+import { queryText } from "./claude-query.ts";
 
 interface Message {
 	content: string;
@@ -11,18 +10,19 @@ interface ChatOptions {
 	systemPrompt?: string;
 }
 
+const CHAT_TIMEOUT_MS = 30_000;
+
 export async function chat(
 	messages: Message[],
 	opts: ChatOptions = {}
 ): Promise<string> {
-	const { model } = getLanguageModel();
-	const { text } = await generateText({
-		model,
-		system:
-			opts.systemPrompt ??
-			"You are a helpful assistant for the Update Night AI dev tool catalog.",
-		messages,
-	});
+	const systemPrompt =
+		opts.systemPrompt ??
+		"You are a helpful assistant for the Update Night AI dev tool catalog.";
+	const prompt = messages
+		.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content}`)
+		.join("\n");
+	const { text } = await queryText(prompt, systemPrompt, CHAT_TIMEOUT_MS);
 	return text;
 }
 
