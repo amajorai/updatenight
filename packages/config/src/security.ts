@@ -1,3 +1,15 @@
+const EXTENSION_ORIGIN =
+	/^(?:chrome-extension:\/\/[a-p]{32}|moz-extension:\/\/[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})$/i;
+
+export function configuredExtensionOrigins(
+	value: string | undefined
+): string[] {
+	return (value ?? "")
+		.split(",")
+		.map((origin) => origin.trim())
+		.filter((origin) => EXTENSION_ORIGIN.test(origin));
+}
+
 export function safeRedirect(value: string | undefined): string {
 	if (
 		!value?.startsWith("/") ||

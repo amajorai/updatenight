@@ -9,6 +9,7 @@ function escapeInvitationHtml(value: unknown): string {
 }
 
 import { expo } from "@better-auth/expo";
+import { configuredExtensionOrigins } from "@updatenight/config/security";
 
 type Role = "user" | "editor" | "admin";
 
@@ -123,8 +124,7 @@ export function createAuth() {
 		trustedOrigins: [
 			env.CORS_ORIGIN,
 			"updatenight://",
-			"chrome-extension://",
-			"moz-extension://",
+			...configuredExtensionOrigins(process.env.CORS_EXTENSION_ORIGINS),
 			...(env.NODE_ENV === "development"
 				? [
 						"exp://",

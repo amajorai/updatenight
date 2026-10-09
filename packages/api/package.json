@@ -18,6 +18,9 @@
     },
     "./public-writes": {
       "default": "./src/lib/public-writes.ts"
+    },
+    "./ai-stream-security": {
+      "default": "./src/lib/ai-stream-security.ts"
     }
   },
   "scripts": {
