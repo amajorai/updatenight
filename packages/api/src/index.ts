@@ -1,5 +1,6 @@
 import { auth } from "@updatenight/auth";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { sessionMiddleware } from "./middleware/auth.ts";
 import { admin } from "./routes/admin.ts";
 import { billing } from "./routes/billing.ts";
@@ -17,8 +18,10 @@ import { seo } from "./routes/seo.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
 import { toolRequests } from "./routes/tool-requests.ts";
 import { waitlist } from "./routes/waitlist.ts";
+import type { AppEnv } from "./types.ts";
 
-const app = new Hono();
+const app = new Hono<AppEnv>();
+app.use("*", bodyLimit({ maxSize: 8 * 1024 * 1024 }));
 
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {

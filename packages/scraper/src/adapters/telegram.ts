@@ -7,6 +7,7 @@ interface TelegramPost {
 	text: string;
 }
 
+const TRAILING_SLASH = /\/$/;
 const urlRegex = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
 
 export async function fetchTelegramPosts(days = 7): Promise<TelegramPost[]> {
@@ -16,9 +17,13 @@ export async function fetchTelegramPosts(days = 7): Promise<TelegramPost[]> {
 		throw new Error("TG_RELAY_URL or TG_RELAY_TOKEN not set");
 	}
 
-	const res = await fetch(
-		`${relayUrl}/posts?days=${days}&channel=all&token=${token}`
-	);
+	const url = new URL(`${relayUrl.replace(TRAILING_SLASH, "")}/posts`);
+	url.searchParams.set("days", String(days));
+	url.searchParams.set("channel", "all");
+	const res = await fetch(url, {
+		headers: { Authorization: `Bearer ${token}` },
+		redirect: "error",
+	});
 	if (!res.ok) {
 		throw new Error(`Telegram relay error: ${res.status}`);
 	}

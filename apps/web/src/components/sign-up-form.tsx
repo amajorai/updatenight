@@ -1,6 +1,7 @@
 "use client";
 
 import { useForm } from "@tanstack/react-form";
+import { safeRedirect } from "@updatenight/config/security";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import Link from "next/link";
@@ -37,7 +38,7 @@ export default function SignUpForm() {
 				},
 				{
 					onSuccess: () => {
-						const dest = redirect?.startsWith("/") ? redirect : "/dashboard";
+						const dest = safeRedirect(redirect);
 						sileo.success({ title: "Sign up successful" });
 						window.location.href = dest;
 					},

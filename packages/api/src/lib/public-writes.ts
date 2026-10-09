@@ -1,0 +1,200 @@
+import { createHash } from "node:crypto";
+import {
+	connectMongo,
+	Entry,
+	ToolRequest,
+	UPDATE_REQUEST_REASONS,
+	UpdateRequest,
+	View,
+} from "@updatenight/db";
+import { z } from "zod";
+
+export class PublicWriteLimitError extends Error {}
+export const entryIdSchema = z.string().regex(/^[a-fA-F0-9]{24}$/);
+export const updateRequestInput = z.object({
+	entryId: entryIdSchema,
+	reasons: z.array(z.enum(UPDATE_REQUEST_REASONS)).min(1).max(6),
+	comment: z.string().max(2000).optional(),
+});
+const webUrl = z
+	.string()
+	.max(2048)
+	.url()
+	.refine((value) => ["http:", "https:"].includes(new URL(value).protocol));
+export const toolRequestInput = z.object({
+	url: webUrl,
+	ogTitle: z.string().max(300).nullable().optional(),
+	ogDescription: z.string().max(2000).nullable().optional(),
+	ogImage: webUrl.nullable().optional(),
+	note: z.string().max(1000).optional(),
+});
+const hash = (value: string) =>
+	createHash("sha256").update(value).digest("hex");
+export function publicWriteIdentity(
+	headers: Headers,
+	userId?: string | null
+): string {
+	// Forwarded addresses are only a fairness hint. Global budgets remain effective
+	// even when a caller rotates or forges these headers.
+	return hash(
+		userId
+			? `user:${userId}`
+			: `ip:${(headers.get("x-forwarded-for")?.split(",")[0] ?? headers.get("x-real-ip") ?? "unknown").trim().slice(0, 200)}`
+	);
+}
+let initialization: Promise<unknown> | undefined;
+async function collections() {
+	const mongo = await connectMongo();
+	const db = mongo.connection.getClient().db();
+	const quotas = db.collection<{ _id: string; count: number; expiresAt: Date }>(
+		"public_write_budgets"
+	);
+	initialization ??= Promise.all([
+		quotas.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+		db
+			.collection("public_view_uniqueness")
+			.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+		View.collection.createIndex(
+			{ dedupKey: 1 },
+			{
+				unique: true,
+				partialFilterExpression: { dedupKey: { $type: "string" } },
+			}
+		),
+	]).catch((error) => {
+		initialization = undefined;
+		throw error;
+	});
+	await initialization;
+	return quotas;
+}
+async function reserve(key: string, limit: number, expiresAt: Date) {
+	const quotas = await collections();
+	try {
+		const result = await quotas.updateOne(
+			{ _id: key, count: { $lt: limit } },
+			{ $inc: { count: 1 }, $setOnInsert: { expiresAt } },
+			{ upsert: true }
+		);
+		if (result.modifiedCount || result.upsertedCount) {
+			return;
+		}
+	} catch (error) {
+		if ((error as { code?: number }).code !== 11_000) {
+			throw error;
+		}
+		const retry = await quotas.updateOne(
+			{ _id: key, count: { $lt: limit } },
+			{ $inc: { count: 1 } }
+		);
+		if (retry.modifiedCount) {
+			return;
+		}
+	}
+	throw new PublicWriteLimitError("Too many requests");
+}
+async function admission(kind: "view" | "request", identity: string) {
+	const hour = Math.floor(Date.now() / 3_600_000);
+	const day = Math.floor(hour / 24);
+	await reserve(
+		`${kind}:global:${day}`,
+		kind === "view" ? 10_000 : 500,
+		new Date((day + 2) * 86_400_000)
+	);
+	try {
+		await reserve(
+			`${kind}:identity:${identity}:${hour}`,
+			kind === "view" ? 120 : 10,
+			new Date((hour + 2) * 3_600_000)
+		);
+	} catch (error) {
+		// A rejected identity consumes no shared capacity. The global reservation
+		// still bounds allocations when callers rotate their identities.
+		const quotas = await collections();
+		await quotas.updateOne(
+			{ _id: `${kind}:global:${day}`, count: { $gt: 0 } },
+			{ $inc: { count: -1 } }
+		);
+		throw error;
+	}
+}
+export async function recordPublicView(
+	entryId: string,
+	identity: string,
+	userId?: string | null
+): Promise<boolean> {
+	entryIdSchema.parse(entryId);
+	await collections();
+	if (!(await Entry.exists({ _id: entryId, status: "published" }))) {
+		return false;
+	}
+	const dedupKey = hash(
+		`${entryId.toLowerCase()}:${identity}:${Math.floor(Date.now() / 3_600_000)}`
+	);
+	if (await View.exists({ dedupKey })) {
+		return true;
+	}
+	await admission("view", identity);
+	try {
+		await View.create({
+			entryId,
+			userId: userId ?? null,
+			ipHash: identity,
+			dedupKey,
+		});
+	} catch (error) {
+		if ((error as { code?: number }).code === 11_000) {
+			return true;
+		}
+		throw error;
+	}
+	const mongo = await connectMongo();
+	const uniqueness = await mongo.connection
+		.getClient()
+		.db()
+		.collection<{ _id: string; expiresAt: Date }>("public_view_uniqueness")
+		.updateOne(
+			{ _id: hash(`${entryId.toLowerCase()}:${identity}`) },
+			{ $setOnInsert: { expiresAt: new Date(Date.now() + 7_776_000_000) } },
+			{ upsert: true }
+		);
+	await Entry.updateOne(
+		{ _id: entryId, status: "published" },
+		{
+			$inc: {
+				viewCount: 1,
+				...(uniqueness.upsertedCount ? { uniqueViewCount: 1 } : {}),
+			},
+		}
+	);
+	return true;
+}
+export async function submitPublicUpdate(
+	input: z.input<typeof updateRequestInput>,
+	identity: string
+) {
+	const body = updateRequestInput.parse(input);
+	await collections();
+	if (!(await Entry.exists({ _id: body.entryId, status: "published" }))) {
+		return false;
+	}
+	await admission("request", identity);
+	await UpdateRequest.create({
+		...body,
+		reasons: [...new Set(body.reasons)],
+		comment: body.comment?.trim() || undefined,
+	});
+	return true;
+}
+export async function submitPublicTool(
+	input: z.input<typeof toolRequestInput>,
+	userId: string,
+	orgId?: string
+) {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	const body = toolRequestInput.parse(input);
+	await admission("request", hash(`user:${userId}`));
+	return ToolRequest.create({ ...body, userId, orgId, status: "pending" });
+}

@@ -5,11 +5,12 @@ import * as SecureStore from "expo-secure-store";
 const BASE = env.EXPO_PUBLIC_SERVER_URL;
 const COOKIE_KEY = "updatenight_cookie";
 
-async function getHeaders(): Promise<Record<string, string>> {
+export async function getHeaders(): Promise<Record<string, string>> {
 	const stored = await SecureStore.getItemAsync(COOKIE_KEY);
 	const cookie = getCookie(stored ?? "{}");
 	return {
 		"Content-Type": "application/json",
+		Origin: new URL(BASE).origin,
 		...(cookie ? { Cookie: cookie } : {}),
 	};
 }

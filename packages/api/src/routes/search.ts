@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { trustedMutation } from "@updatenight/config/security";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -21,6 +22,13 @@ search.post(
 		})
 	),
 	async (c) => {
+		if (
+			!trustedMutation(c.req.raw.headers, c.req.url, [
+				process.env.CORS_ORIGIN ?? "",
+			])
+		) {
+			return c.json({ error: "Forbidden origin" }, 403);
+		}
 		const user = c.get("user") as {
 			id: string;
 			name?: string | null;

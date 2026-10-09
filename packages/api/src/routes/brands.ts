@@ -11,6 +11,7 @@ import {
 	requireUserMiddleware,
 } from "../middleware/auth.ts";
 import type { AppEnv } from "../types.ts";
+import { assertOrgMember } from "./organizations.ts";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_SIZE = 2 * 1024 * 1024; // 2MB
@@ -79,8 +80,17 @@ brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
 		orgId?: string;
 		note?: string;
 	};
-	if (!body.orgId) {
+	if (
+		typeof body.orgId !== "string" ||
+		body.orgId.length > 200 ||
+		(body.note !== undefined &&
+			(typeof body.note !== "string" || body.note.length > 2000))
+	) {
 		return c.json({ error: "orgId is required" }, 400);
+	}
+	const member = await assertOrgMember(user.id, body.orgId);
+	if (!(member && ["owner", "admin"].includes(member.role))) {
+		return c.json({ error: "Forbidden" }, 403);
 	}
 	const { connectMongo, Brand, BrandClaim } = await import("@updatenight/db");
 	await connectMongo();

@@ -1,3 +1,4 @@
+import { adminMiddleware } from "@/middleware/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
@@ -69,7 +70,7 @@ const EMPTY_NEWS_FORM: NewsInput = {
 // Server functions
 // ---------------------------------------------------------------------------
 
-const fetchAdminNews = createServerFn({ method: "GET" })
+const fetchAdminNews = createServerFn({ method: "GET" }).middleware([adminMiddleware])
 	.inputValidator((data: { status?: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -97,7 +98,7 @@ const fetchAdminNews = createServerFn({ method: "GET" })
 		}
 	});
 
-const createNews = createServerFn({ method: "POST" })
+const createNews = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: NewsInput) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -120,7 +121,7 @@ const createNews = createServerFn({ method: "POST" })
 		}
 	});
 
-const updateNews = createServerFn({ method: "POST" })
+const updateNews = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string } & Partial<NewsInput>) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -142,7 +143,7 @@ const updateNews = createServerFn({ method: "POST" })
 		}
 	});
 
-const publishNews = createServerFn({ method: "POST" })
+const publishNews = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -155,7 +156,7 @@ const publishNews = createServerFn({ method: "POST" })
 		}
 	});
 
-const unpublishNews = createServerFn({ method: "POST" })
+const unpublishNews = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -168,7 +169,7 @@ const unpublishNews = createServerFn({ method: "POST" })
 		}
 	});
 
-const deleteNews = createServerFn({ method: "POST" })
+const deleteNews = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -181,7 +182,7 @@ const deleteNews = createServerFn({ method: "POST" })
 		}
 	});
 
-const bulkDeleteNews = createServerFn({ method: "POST" })
+const bulkDeleteNews = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { ids: string[] }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -194,7 +195,7 @@ const bulkDeleteNews = createServerFn({ method: "POST" })
 		}
 	});
 
-const bulkPublishNews = createServerFn({ method: "POST" })
+const bulkPublishNews = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { ids: string[] }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -207,7 +208,7 @@ const bulkPublishNews = createServerFn({ method: "POST" })
 		}
 	});
 
-const processNewsFn = createServerFn({ method: "POST" })
+const processNewsFn = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -218,7 +219,7 @@ const processNewsFn = createServerFn({ method: "POST" })
 		}
 	});
 
-const bulkProcessNewsFn = createServerFn({ method: "POST" })
+const bulkProcessNewsFn = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { ids: string[] }) => data)
 	.handler(async ({ data }) => {
 		try {

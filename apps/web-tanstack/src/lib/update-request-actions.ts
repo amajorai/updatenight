@@ -1,23 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
-
+import { publicWriteIdentity, submitPublicUpdate, updateRequestInput } from "@updatenight/api/public-writes";
+import { authMiddleware } from "@/middleware/auth";
 export const submitUpdateRequest = createServerFn({ method: "POST" })
-	.inputValidator(
-		(data: { entryId: string; reasons: string[]; comment: string }) => data,
-	)
-	.handler(async ({ data }) => {
-		try {
-			const { connectMongo, UpdateRequest } = await import("@updatenight/db");
-			await connectMongo();
-			await UpdateRequest.create({
-				entryId: data.entryId,
-				reasons: data.reasons,
-				comment: data.comment.trim() || undefined,
-			});
-			return { ok: true };
-		} catch (err) {
-			return {
-				ok: false,
-				error: err instanceof Error ? err.message : "Failed to submit request",
-			};
-		}
-	});
+  .middleware([authMiddleware])
+  .inputValidator(updateRequestInput)
+  .handler(async ({ data, context }) => {
+    try {
+      const ok = await submitPublicUpdate(data, publicWriteIdentity(context.headers, context.session?.user.id));
+      return ok ? { ok: true } : { ok: false, error: "Not found" };
+    } catch { return { ok: false, error: "Unable to submit request. Please try later." }; }
+  });

@@ -1,3 +1,4 @@
+import { adminMiddleware } from "@/middleware/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import {
@@ -53,7 +54,7 @@ const EMPTY_FORM: BrandInput = { name: "", slug: "", website: "", description: "
 // Server functions
 // ---------------------------------------------------------------------------
 
-const fetchAdminBrands = createServerFn({ method: "GET" }).handler(async () => {
+const fetchAdminBrands = createServerFn({ method: "GET" }).middleware([adminMiddleware]).handler(async () => {
 	const { connectMongo, Brand, Entry } = await import("@updatenight/db");
 	await connectMongo();
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
@@ -76,7 +77,7 @@ const fetchAdminBrands = createServerFn({ method: "GET" }).handler(async () => {
 	})) as BrandRow[];
 });
 
-const createBrand = createServerFn({ method: "POST" })
+const createBrand = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: BrandInput) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -98,7 +99,7 @@ const createBrand = createServerFn({ method: "POST" })
 		}
 	});
 
-const updateBrand = createServerFn({ method: "POST" })
+const updateBrand = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string } & Partial<BrandInput>) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -117,7 +118,7 @@ const updateBrand = createServerFn({ method: "POST" })
 		}
 	});
 
-const deleteBrand = createServerFn({ method: "POST" })
+const deleteBrand = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
 		try {

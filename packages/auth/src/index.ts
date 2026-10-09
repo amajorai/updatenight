@@ -1,3 +1,13 @@
+function escapeInvitationHtml(value: unknown): string {
+	return String(value).replace(
+		/[&<>"']/g,
+		(character) =>
+			({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+				character
+			] ?? character
+	);
+}
+
 import { expo } from "@better-auth/expo";
 
 type Role = "user" | "editor" | "admin";
@@ -242,7 +252,7 @@ export function createAuth() {
 						from: "Update Night <hello@updatenight.com>",
 						to: email,
 						subject: `${inviter.user.name} invited you to ${org.name} on Update Night`,
-						html: `<p>${inviter.user.name} has invited you to join <strong>${org.name}</strong> as ${role}.</p><p><a href="${invitationUrl}">Accept invitation</a></p>`,
+						html: `<p>${escapeInvitationHtml(inviter.user.name)} has invited you to join <strong>${escapeInvitationHtml(org.name)}</strong> as ${escapeInvitationHtml(role)}.</p><p><a href="${escapeInvitationHtml(invitationUrl)}">Accept invitation</a></p>`,
 					});
 				},
 			}),

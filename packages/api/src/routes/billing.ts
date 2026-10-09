@@ -6,28 +6,22 @@ const billing = new Hono<AppEnv>();
 
 // Webhook must be unauthenticated — Polar calls it directly
 billing.post("/webhook", async (c) => {
-	const signature = c.req.header("polar-signature") ?? "";
-	const secret = process.env.POLAR_WEBHOOK_SECRET ?? "";
-
-	const body = await c.req.text();
-
-	try {
-		const crypto = await import("node:crypto");
-		const hmac = crypto.createHmac("sha256", secret);
-		hmac.update(body);
-		const digest = `sha256=${hmac.digest("hex")}`;
-
-		if (signature && secret && signature !== digest) {
-			return c.json({ error: "Invalid signature" }, 400);
-		}
-	} catch {
-		// Skip signature check if crypto fails
+	if (!process.env.POLAR_WEBHOOK_SECRET) {
+		return c.json({ error: "Webhook unavailable" }, 503);
 	}
-
+	if (
+		!["webhook-id", "webhook-timestamp", "webhook-signature"].every((name) =>
+			c.req.header(name)
+		)
+	) {
+		return c.json({ error: "Invalid signature" }, 400);
+	}
 	const { handleWebhook } = await import("@updatenight/payments");
-	await handleWebhook(
-		new Request(c.req.url, { method: "POST", body, headers: c.req.raw.headers })
-	);
+	try {
+		await handleWebhook(c.req.raw);
+	} catch {
+		return c.json({ error: "Webhook rejected" }, 400);
+	}
 	return c.json({ ok: true });
 });
 

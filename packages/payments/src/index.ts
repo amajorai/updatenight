@@ -1,4 +1,5 @@
 import { Polar } from "@polar-sh/sdk";
+import { validateEvent } from "@polar-sh/sdk/webhooks";
 import type { SponsorshipSlot } from "@updatenight/config";
 import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
@@ -239,8 +240,29 @@ async function maybeSendFoundingThankYou(userId: string): Promise<void> {
 }
 
 export async function handleWebhook(req: Request): Promise<void> {
+	const secret = process.env.POLAR_WEBHOOK_SECRET;
+	if (!secret) {
+		throw new Error("Polar webhook secret is not configured");
+	}
+	const raw = await req.text();
+	const event = validateEvent(
+		raw,
+		Object.fromEntries(req.headers.entries()),
+		secret
+	);
+	const incoming = event.data as WebhookData & {
+		customer?: { email?: string; externalId?: string | null };
+		currentPeriodEnd?: Date | null;
+	};
+	const body = {
+		type: event.type,
+		data: {
+			...incoming,
+			customer_external_id: incoming.customer?.externalId ?? undefined,
+			current_period_end: incoming.currentPeriodEnd?.toISOString(),
+		},
+	};
 	const { Subscription } = await import("@updatenight/db");
-	const body = (await req.json()) as { type: string; data: WebhookData };
 	const { type, data } = body;
 
 	const isSponsorshipEvent =

@@ -6,6 +6,18 @@
   "exports": {
     ".": {
       "default": "./src/index.ts"
+    },
+    "./preview": {
+      "default": "./src/lib/preview.ts"
+    },
+    "./quota": {
+      "default": "./src/lib/quota.ts"
+    },
+    "./personal-library": {
+      "default": "./src/lib/personal-library.ts"
+    },
+    "./public-writes": {
+      "default": "./src/lib/public-writes.ts"
     }
   },
   "scripts": {
@@ -22,11 +34,14 @@
     "@updatenight/scraper": "workspace:*",
     "@updatenight/types": "workspace:*",
     "hono": "^4.7.11",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "@updatenight/billing": "workspace:*",
+    "mongoose": "^8.14.0"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
     "@updatenight/config": "workspace:*",
+    "mongodb": "^6.16.0",
     "typescript": "^6"
   }
 }

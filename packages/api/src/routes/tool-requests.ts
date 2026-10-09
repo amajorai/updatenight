@@ -1,6 +1,12 @@
 import { zValidator } from "@hono/zod-validator";
+import { fetchPreview, previewMetadata } from "@updatenight/api/preview";
 import { Hono } from "hono";
 import { z } from "zod";
+import {
+	PublicWriteLimitError,
+	submitPublicTool,
+	toolRequestInput,
+} from "../lib/public-writes.ts";
 import {
 	requireRoleMiddleware,
 	requireUserMiddleware,
@@ -18,17 +24,7 @@ toolRequests.post(
 	async (c) => {
 		const { url } = c.req.valid("json");
 		try {
-			const res = await fetch(url, {
-				headers: {
-					"User-Agent":
-						"Mozilla/5.0 (compatible; UpdateNight/1.0; +https://updatenight.com)",
-				},
-				signal: AbortSignal.timeout(6000),
-			});
-			if (!res.ok) {
-				return c.json({ ogTitle: null, ogDescription: null, ogImage: null });
-			}
-			const html = await res.text();
+			const html = await fetchPreview(url);
 
 			function getMeta(property: string): string | null {
 				const byProperty = html.match(
@@ -81,7 +77,7 @@ toolRequests.post(
 			const ogImage =
 				getMeta("og:image") ?? getMeta("twitter:image:src") ?? null;
 
-			return c.json({ ogTitle, ogDescription, ogImage });
+			return c.json(previewMetadata(url, { ogTitle, ogDescription, ogImage }));
 		} catch {
 			return c.json({ ogTitle: null, ogDescription: null, ogImage: null });
 		}
@@ -92,29 +88,18 @@ toolRequests.post(
 toolRequests.post(
 	"/",
 	requireUserMiddleware(),
-	zValidator(
-		"json",
-		z.object({
-			url: z.string().url(),
-			ogTitle: z.string().optional().nullable(),
-			ogDescription: z.string().optional().nullable(),
-			ogImage: z.string().optional().nullable(),
-			note: z.string().max(1000).optional(),
-		})
-	),
+	zValidator("json", toolRequestInput),
 	async (c) => {
 		const user = c.get("user") as { id: string };
 		const body = c.req.valid("json");
-		const { ToolRequest } = await import("@updatenight/db");
-		await ToolRequest.create({
-			url: body.url,
-			ogTitle: body.ogTitle ?? undefined,
-			ogDescription: body.ogDescription ?? undefined,
-			ogImage: body.ogImage ?? undefined,
-			userId: user.id,
-			note: body.note ?? undefined,
-			status: "pending",
-		});
+		try {
+			await submitPublicTool(body, user.id);
+		} catch (error) {
+			if (error instanceof PublicWriteLimitError) {
+				return c.json({ error: error.message }, 429);
+			}
+			throw error;
+		}
 		return c.json({ ok: true }, 201);
 	}
 );

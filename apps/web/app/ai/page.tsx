@@ -14,6 +14,7 @@ export default function AiPage() {
 	const { messages, sendMessage, status, stop } = useChat({
 		transport: new DefaultChatTransport({
 			api: `${process.env.NEXT_PUBLIC_SERVER_URL}/ai`,
+			credentials: "include",
 		}),
 	});
 

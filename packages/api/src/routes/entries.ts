@@ -1,6 +1,13 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import {
+	PublicWriteLimitError,
+	publicWriteIdentity,
+	recordPublicView,
+	submitPublicUpdate,
+	updateRequestInput,
+} from "../lib/public-writes.ts";
 import type { AppEnv } from "../types.ts";
 
 const entries = new Hono<AppEnv>();
@@ -90,72 +97,55 @@ entries.post(
 
 entries.post("/:kind/:slug/view", async (c) => {
 	const { kind, slug } = c.req.param();
-	const { Entry, View } = await import("@updatenight/db");
-	const entry = (await Entry.findOne({ kind, slug }).select("_id").lean()) as {
-		_id: { toString(): string };
-	} | null;
+	const { Entry } = await import("@updatenight/db");
+	const entry = await Entry.findOne({ kind, slug, status: "published" }).select(
+		"_id"
+	);
 	if (!entry) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	const entryId = entry._id.toString();
-
-	const ip =
-		c.req.header("x-forwarded-for")?.split(",")[0].trim() ||
-		c.req.header("x-real-ip") ||
-		"unknown";
-	const { createHash } = await import("node:crypto");
-	const ipHash = createHash("sha256")
-		.update(`${ip}:updatenight`)
-		.digest("hex")
-		.slice(0, 16);
-
 	const user = c.get("user") as { id: string } | null;
-	const userId = user?.id ?? null;
-
-	// Unique = one count per account (when logged in) or per IP, for the
-	// lifetime of the retained view history. Refreshing never inflates it,
-	// unlike viewCount which increments on every hit.
-	const dedupFilter = userId ? { entryId, userId } : { entryId, ipHash };
-
-	const priorView = await View.findOne(dedupFilter).select("_id").lean();
-	const isUnique = !priorView;
-
-	await View.create({ entryId, userId, ipHash });
-	await Entry.findByIdAndUpdate(entryId, {
-		$inc: {
-			viewCount: 1,
-			...(isUnique ? { uniqueViewCount: 1 } : {}),
-		},
-	});
-
-	return c.json({ ok: true });
+	try {
+		await recordPublicView(
+			String(entry._id),
+			publicWriteIdentity(c.req.raw.headers, user?.id),
+			user?.id
+		);
+		return c.json({ ok: true });
+	} catch (error) {
+		if (error instanceof PublicWriteLimitError) {
+			return c.json({ error: error.message }, 429);
+		}
+		throw error;
+	}
 });
-
 entries.post(
 	"/:kind/:slug/update-requests",
-	zValidator(
-		"json",
-		z.object({
-			reasons: z.array(z.string()),
-			comment: z.string().max(2000).optional(),
-		})
-	),
+	zValidator("json", updateRequestInput.omit({ entryId: true })),
 	async (c) => {
 		const { kind, slug } = c.req.param();
-		const { Entry, UpdateRequest } = await import("@updatenight/db");
-		const entry = (await Entry.findOne({ kind, slug })
-			.select("_id")
-			.lean()) as { _id: { toString(): string } } | null;
+		const { Entry } = await import("@updatenight/db");
+		const entry = await Entry.findOne({
+			kind,
+			slug,
+			status: "published",
+		}).select("_id");
 		if (!entry) {
 			return c.json({ error: "Not found" }, 404);
 		}
-		const body = c.req.valid("json");
-		await UpdateRequest.create({
-			entryId: entry._id.toString(),
-			reasons: body.reasons,
-			comment: body.comment?.trim() || undefined,
-		});
-		return c.json({ ok: true }, 201);
+		const user = c.get("user") as { id: string } | null;
+		try {
+			await submitPublicUpdate(
+				{ ...c.req.valid("json"), entryId: String(entry._id) },
+				publicWriteIdentity(c.req.raw.headers, user?.id)
+			);
+			return c.json({ ok: true }, 201);
+		} catch (error) {
+			if (error instanceof PublicWriteLimitError) {
+				return c.json({ error: error.message }, 429);
+			}
+			throw error;
+		}
 	}
 );
 

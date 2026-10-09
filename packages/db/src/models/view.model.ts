@@ -4,6 +4,7 @@ const { Schema } = mongoose;
 
 const viewSchema = new Schema(
 	{
+		dedupKey: { type: String },
 		entryId: { type: Schema.Types.ObjectId, ref: "Entry", required: true },
 		userId: { type: Schema.Types.ObjectId, ref: "User", default: null },
 		ipHash: { type: String, default: null },

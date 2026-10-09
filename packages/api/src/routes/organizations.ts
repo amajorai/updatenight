@@ -4,9 +4,14 @@ import {
 	S3Client,
 } from "@aws-sdk/client-s3";
 import { zValidator } from "@hono/zod-validator";
+import { fetchPreview, previewMetadata } from "@updatenight/api/preview";
 import { client } from "@updatenight/db";
 import { Hono } from "hono";
 import { z } from "zod";
+import {
+	PublicWriteLimitError,
+	submitPublicTool,
+} from "../lib/public-writes.ts";
 import { requireUserMiddleware } from "../middleware/auth.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -19,7 +24,7 @@ organizations.use("*", requireUserMiddleware());
 
 // Verify the authenticated user is a member (any role) of the given org.
 // better-auth stores org members in the `member` collection via the MongoDB adapter.
-async function assertOrgMember(
+export async function assertOrgMember(
 	userId: string,
 	organizationId: string
 ): Promise<{ role: string } | null> {
@@ -379,11 +384,7 @@ organizations.post(
 		let tagline: string | undefined;
 		let ogImage: string | undefined;
 		try {
-			const res = await fetch(url, {
-				headers: { "User-Agent": "UpdateNight/1.0" },
-				signal: AbortSignal.timeout(8000),
-			});
-			const html = await res.text();
+			const html = await fetchPreview(url);
 			const titleMatch = OG_TITLE_RE.exec(html) ?? TITLE_RE.exec(html);
 			const descMatch = OG_DESC_RE.exec(html);
 			const imgMatch = OG_IMAGE_RE.exec(html);
@@ -429,7 +430,7 @@ organizations.post("/:orgId/tools/:toolId/submit", async (c) => {
 	if (!member) {
 		return c.json({ error: "Forbidden" }, 403);
 	}
-	const { OrgTool, ToolRequest } = await import("@updatenight/db");
+	const { OrgTool } = await import("@updatenight/db");
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
 	const tool = (await OrgTool.findOne({ _id: toolId, orgId }).lean()) as any;
 	if (!tool) {
@@ -438,16 +439,37 @@ organizations.post("/:orgId/tools/:toolId/submit", async (c) => {
 	if (tool.submittedPublicly) {
 		return c.json({ error: "Already submitted for public review." }, 409);
 	}
-	await Promise.all([
-		ToolRequest.create({
-			url: tool.url,
-			ogTitle: tool.name,
-			ogImage: tool.ogImage,
-			userId: user.id,
-			orgId,
-		}),
-		OrgTool.findByIdAndUpdate(toolId, { $set: { submittedPublicly: true } }),
-	]);
+	// Claim once before admitting a public write; concurrent submissions cannot duplicate it.
+	const claimed = await OrgTool.findOneAndUpdate(
+		{ _id: toolId, orgId, submittedPublicly: { $ne: true } },
+		{ $set: { submittedPublicly: true } }
+	);
+	if (!claimed) {
+		return c.json({ error: "Already submitted for public review." }, 409);
+	}
+	try {
+		await submitPublicTool(
+			{
+				url: tool.url,
+				...previewMetadata(tool.url, {
+					ogTitle: tool.name,
+					ogDescription: tool.tagline,
+					ogImage: tool.ogImage,
+				}),
+			},
+			user.id,
+			orgId
+		);
+	} catch (error) {
+		await OrgTool.updateOne(
+			{ _id: toolId, orgId },
+			{ $set: { submittedPublicly: false } }
+		);
+		if (error instanceof PublicWriteLimitError) {
+			return c.json({ error: error.message }, 429);
+		}
+		throw error;
+	}
 	return c.json({ ok: true });
 });
 

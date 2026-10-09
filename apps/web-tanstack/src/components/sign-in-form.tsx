@@ -1,5 +1,6 @@
+import { safeRedirect } from "@updatenight/config/security";
 import { useForm } from "@tanstack/react-form";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { sileo } from "sileo";
@@ -11,7 +12,6 @@ import Loader from "./loader";
 import { PageHeader } from "./page-header";
 
 export default function SignInForm() {
-	const navigate = useNavigate();
 	const { redirect } = useSearch({ from: "/login" });
 	const { isPending } = authClient.useSession();
 
@@ -28,7 +28,7 @@ export default function SignInForm() {
 				},
 				{
 					onSuccess: () => {
-						const dest = redirect?.startsWith("/") ? redirect : "/dashboard";
+						const dest = safeRedirect(redirect);
 						window.location.href = dest;
 						sileo.success({ title: "Sign in successful" });
 					},

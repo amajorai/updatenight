@@ -1,3 +1,5 @@
+import { submitPublicTool, toolRequestInput } from "@updatenight/api/public-writes";
+import { fetchPreview, previewMetadata } from "@updatenight/api/preview";
 import { authMiddleware } from "@/middleware/auth";
 import { createServerFn } from "@tanstack/react-start";
 
@@ -5,15 +7,7 @@ export const fetchOgPreview = createServerFn({ method: "POST" })
 	.inputValidator((data: { url: string }) => data)
 	.handler(async ({ data }) => {
 		try {
-			const res = await fetch(data.url, {
-				headers: {
-					"User-Agent":
-						"Mozilla/5.0 (compatible; UpdateNight/1.0; +https://updatenight.com)",
-				},
-				signal: AbortSignal.timeout(6000),
-			});
-			if (!res.ok) return { ogTitle: null, ogDescription: null, ogImage: null };
-			const html = await res.text();
+			const html = await fetchPreview(data.url);
 
 			function getMeta(property: string): string | null {
 				const byProperty = html.match(
@@ -62,7 +56,7 @@ export const fetchOgPreview = createServerFn({ method: "POST" })
 			const ogImage =
 				getMeta("og:image") ?? getMeta("twitter:image:src") ?? null;
 
-			return { ogTitle, ogDescription, ogImage };
+			return previewMetadata(data.url, { ogTitle, ogDescription, ogImage });
 		} catch {
 			return { ogTitle: null, ogDescription: null, ogImage: null };
 		}
@@ -70,27 +64,11 @@ export const fetchOgPreview = createServerFn({ method: "POST" })
 
 export const submitToolRequest = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
-	.inputValidator(
-		(data: {
-			url: string;
-			ogTitle?: string | null;
-			ogDescription?: string | null;
-			ogImage?: string | null;
-			note?: string;
-		}) => data,
-	)
+	.inputValidator(toolRequestInput)
 	.handler(async ({ data, context }) => {
-		const { connectMongo, ToolRequest } = await import("@updatenight/db");
-		await connectMongo();
-		await ToolRequest.create({
-			url: data.url,
-			ogTitle: data.ogTitle ?? undefined,
-			ogDescription: data.ogDescription ?? undefined,
-			ogImage: data.ogImage ?? undefined,
-			userId: context.session?.user.id ?? undefined,
-			note: data.note ?? undefined,
-			status: "pending",
-		});
+    const userId = context.session?.user.id;
+    if (!userId) throw new Error("Authentication required");
+    await submitPublicTool(data, userId);
 		return { ok: true };
 	});
 

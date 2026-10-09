@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import { TIER_QUOTAS } from "@updatenight/config";
 import { client } from "@updatenight/db";
+import type { Document } from "mongodb";
 
 export type QuotaType = "search" | "chat";
 
@@ -19,7 +21,9 @@ export async function getOrCreatePersonalOrg(
 ): Promise<string> {
 	const db = client.db();
 
-	const user = await db.collection("user").findOne({ _id: userId });
+	const user = await db
+		.collection<Document & { _id: string }>("user")
+		.findOne({ _id: userId });
 	const storedOrgId = user?.personalOrgId as string | undefined;
 	if (storedOrgId) {
 		const exists = await db
@@ -38,45 +42,56 @@ export async function getOrCreatePersonalOrg(
 			.findOne({ id: { $in: orgIds }, isPersonal: true });
 		if (existing) {
 			await db
-				.collection("user")
+				.collection<Document & { _id: string }>("user")
 				.updateOne({ _id: userId }, { $set: { personalOrgId: existing.id } });
 			return existing.id as string;
 		}
 	}
 
-	const orgId = crypto.randomUUID();
+	const orgId = `personal-${createHash("sha256").update(userId).digest("hex")}`;
 	const now = new Date();
 	const displayName = userName ?? userEmail.split("@")[0];
 	const slug = `personal-${userId.slice(0, 8).toLowerCase()}`;
 
-	await db.collection("organization").insertOne({
-		id: orgId,
-		name: displayName,
-		slug,
-		isPersonal: true,
-		searchWindowStart: "",
-		searchWindowUsed: 0,
-		searchWeekUsed: 0,
-		searchWeekReset: "",
-		chatWindowStart: "",
-		chatWindowUsed: 0,
-		chatWeekUsed: 0,
-		chatWeekReset: "",
-		createdAt: now,
-		updatedAt: now,
-	});
-
-	await db.collection("member").insertOne({
-		id: crypto.randomUUID(),
-		userId,
-		organizationId: orgId,
-		role: "owner",
-		createdAt: now,
-		updatedAt: now,
-	});
+	await db.collection<Document & { _id: string }>("organization").updateOne(
+		{ _id: orgId },
+		{
+			$setOnInsert: {
+				id: orgId,
+				name: displayName,
+				slug,
+				isPersonal: true,
+				searchWindowStart: "",
+				searchWindowUsed: 0,
+				searchWeekUsed: 0,
+				searchWeekReset: "",
+				chatWindowStart: "",
+				chatWindowUsed: 0,
+				chatWeekUsed: 0,
+				chatWeekReset: "",
+				createdAt: now,
+				updatedAt: now,
+			},
+		},
+		{ upsert: true }
+	);
+	await db.collection<Document & { _id: string }>("member").updateOne(
+		{ _id: orgId },
+		{
+			$setOnInsert: {
+				id: orgId,
+				userId,
+				organizationId: orgId,
+				role: "owner",
+				createdAt: now,
+				updatedAt: now,
+			},
+		},
+		{ upsert: true }
+	);
 
 	await db
-		.collection("user")
+		.collection<Document & { _id: string }>("user")
 		.updateOne({ _id: userId }, { $set: { personalOrgId: orgId } });
 
 	return orgId;
@@ -121,42 +136,56 @@ export async function checkAndConsumeQuota(
 	const windowMs = windowHours * 3_600_000;
 
 	const db = client.db();
-	const org = await db.collection("organization").findOne({ id: orgId });
-	if (!org) {
-		return false;
-	}
-
-	const rawWindowStart = org[windowStartField] as string | undefined;
-	const windowStart = rawWindowStart ? new Date(rawWindowStart) : null;
-	const windowExpired =
-		!windowStart || now.getTime() - windowStart.getTime() >= windowMs;
-
-	const windowUsed = windowExpired
-		? 0
-		: ((org[windowUsedField] as number) ?? 0);
-	const weekUsed =
-		org[weekResetField] === weekKey ? ((org[weekUsedField] as number) ?? 0) : 0;
-
-	if (windowUsed >= windowLimit || weekUsed >= weekLimit) {
-		return false;
-	}
-
-	const newWindowStart = windowExpired ? now.toISOString() : rawWindowStart;
-
-	await db.collection("organization").updateOne(
-		{ id: orgId },
+	const storedStart = {
+		$convert: {
+			input: `$${windowStartField}`,
+			to: "date",
+			onError: null,
+			onNull: null,
+		},
+	};
+	const expired = {
+		$lte: [
+			{ $ifNull: [storedStart, new Date(0)] },
+			new Date(now.getTime() - windowMs),
+		],
+	};
+	const usedWindow = {
+		$cond: [expired, 0, { $max: [0, { $ifNull: [`$${windowUsedField}`, 0] }] }],
+	};
+	const usedWeek = {
+		$cond: [
+			{ $ne: [`$${weekResetField}`, weekKey] },
+			0,
+			{ $max: [0, { $ifNull: [`$${weekUsedField}`, 0] }] },
+		],
+	};
+	// MongoDB checks both limits and increments the same document atomically.
+	const result = await db.collection("organization").updateOne(
 		{
-			$set: {
-				[windowStartField]: newWindowStart,
-				[windowUsedField]: windowUsed + 1,
-				[weekUsedField]: weekUsed + 1,
-				[weekResetField]: weekKey,
-				updatedAt: now,
+			id: orgId,
+			$expr: {
+				$and: [
+					{ $lt: [usedWindow, windowLimit] },
+					{ $lt: [usedWeek, weekLimit] },
+				],
 			},
-		}
+		},
+		[
+			{
+				$set: {
+					[windowStartField]: {
+						$cond: [expired, now.toISOString(), `$${windowStartField}`],
+					},
+					[windowUsedField]: { $add: [usedWindow, 1] },
+					[weekUsedField]: { $add: [usedWeek, 1] },
+					[weekResetField]: weekKey,
+					updatedAt: now,
+				},
+			},
+		]
 	);
-
-	return true;
+	return result.modifiedCount === 1;
 }
 
 export async function getQuotaUsage(orgId: string, tier: string) {

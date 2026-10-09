@@ -1,3 +1,4 @@
+import { adminMiddleware } from "@/middleware/auth";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import {
@@ -7,7 +8,7 @@ import {
 	CardTitle,
 } from "@updatenight/ui/components/card";
 
-const fetchDashboard = createServerFn({ method: "GET" }).handler(async () => {
+const fetchDashboard = createServerFn({ method: "GET" }).middleware([adminMiddleware]).handler(async () => {
 	const { connectMongo, Entry, News, Candidate, RawSource, ScrapeJob, Brand } =
 		await import("@updatenight/db");
 	await connectMongo();

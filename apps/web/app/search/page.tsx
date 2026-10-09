@@ -58,6 +58,9 @@ async function doSearch(
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",
+					Origin: new URL(
+						process.env.NEXT_PUBLIC_SERVER_URL ?? "http://localhost:3000"
+					).origin,
 					...(cookie ? { cookie } : {}),
 				},
 				body: JSON.stringify(body),

@@ -61,6 +61,7 @@ const doSearch = createServerFn({ method: "GET" })
 					method: "POST",
 					headers: {
 						"Content-Type": "application/json",
+						Origin: new URL(process.env.VITE_SERVER_URL ?? "http://localhost:3000").origin,
 						...(cookieHeader ? { cookie: cookieHeader } : {}),
 					},
 					body: JSON.stringify(body),
