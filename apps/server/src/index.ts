@@ -8,7 +8,10 @@ import {
 	getUserTier,
 } from "@updatenight/api/quota";
 import { auth } from "@updatenight/auth";
-import { trustedMutation } from "@updatenight/config/security";
+import {
+	configuredExtensionOrigins,
+	trustedMutation,
+} from "@updatenight/config/security";
 import { bootstrapPg, connectMongo } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
 import { convertToModelMessages, streamText, wrapLanguageModel } from "ai";
@@ -65,10 +68,9 @@ server.use(
 			if (!origin || origin === env.CORS_ORIGIN) {
 				return origin || env.CORS_ORIGIN;
 			}
-			const extensionOrigins = (process.env.CORS_EXTENSION_ORIGINS ?? "")
-				.split(",")
-				.map((value) => value.trim())
-				.filter(Boolean);
+			const extensionOrigins = configuredExtensionOrigins(
+				process.env.CORS_EXTENSION_ORIGINS
+			);
 			if (extensionOrigins.includes(origin)) {
 				return origin;
 			}
