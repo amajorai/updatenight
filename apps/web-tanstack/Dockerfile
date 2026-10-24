@@ -1,4 +1,4 @@
-FROM oven/bun:1.2 AS builder
+FROM oven/bun:1.4 AS builder
 WORKDIR /app
 ARG VITE_SERVER_URL
 ARG VITE_DOCS_URL
@@ -8,7 +8,7 @@ COPY . .
 RUN bun install --frozen-lockfile
 RUN cd apps/web && bun run build
 
-FROM oven/bun:1.2-slim AS runner
+FROM oven/bun:1.4-slim AS runner
 WORKDIR /app
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/apps/web/package.json ./apps/web/
