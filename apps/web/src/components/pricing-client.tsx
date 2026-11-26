@@ -43,8 +43,8 @@ const TIERS = [
 		description: "More search. More AI. Stack your tools.",
 		features: [
 			"Everything in Free",
-			"100 searches/day — 33× more",
-			"50 AI chats/day — 10× more",
+			"100 searches/day (33x Free)",
+			"50 AI chats/day (10x Free)",
 			"Unlimited library saves",
 			"Full comparisons (when V2 ships)",
 			"Stack alerts (V2)",
@@ -59,8 +59,8 @@ const TIERS = [
 		description: "Pro plus API access and advanced filters.",
 		features: [
 			"Everything in Pro",
-			"500 searches/day — 5× Pro",
-			"200 AI chats/day — 4× Pro",
+			"500 searches/day (5x Pro)",
+			"200 AI chats/day (4x Pro)",
 			"API access",
 			"Advanced filters and exports",
 			"Early access to new directories",

@@ -8,6 +8,7 @@ import { EntryDetailClient } from "@/src/components/entry-detail-client";
 import { EntryMeta } from "@/src/components/entry-meta";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
+import { SITE_URL } from "@/src/lib/site";
 
 function appendRef(url: string): string {
 	try {
@@ -100,7 +101,7 @@ export async function generateMetadata({
 		return {};
 	}
 	return {
-		title: `${entry.name} — Update Night`,
+		title: entry.name,
 		description: entry.tagline,
 		openGraph: {
 			type: "website",
@@ -128,7 +129,7 @@ export async function generateMetadata({
 				"@type": "SoftwareApplication",
 				name: entry.name,
 				description: entry.tagline,
-				url: `https://updatenight.com/skills/${entry.slug}`,
+				url: `${SITE_URL}/skills/${entry.slug}`,
 				applicationCategory: "DeveloperApplication",
 			}),
 		},

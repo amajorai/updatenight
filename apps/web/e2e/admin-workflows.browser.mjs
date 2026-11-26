@@ -5466,7 +5466,7 @@ describe("admin controls", () => {
 			}
 
 			const textPaste = page.getByPlaceholder(
-				"Paste any text containing URLs — each URL is extracted and queued."
+				"Paste any text containing URLs. Each URL is extracted and queued."
 			);
 			await textPaste.fill("Read https://one.example and https://two.example");
 			await page.getByText("2 URLs detected").waitFor();
@@ -5988,9 +5988,7 @@ describe("admin controls", () => {
 				waitUntil: "domcontentloaded",
 			});
 			await page.waitForLoadState("networkidle");
-			await page
-				.getByRole("button", { name: "Saved — manage folders" })
-				.click();
+			await page.getByRole("button", { name: "Saved. Manage folders" }).click();
 			await page.getByRole("button", { name: "Remove from library" }).click();
 			await waitForMockState(
 				"the catalog unsave to persist",
@@ -6552,7 +6550,9 @@ describe("admin controls", () => {
 			await page.getByRole("menuitem", { name: "AI tools directory" }).click();
 			await page.waitForURL(`${webUrl}/directory`);
 			await page
-				.getByRole("heading", { name: "The missing directory for builders." })
+				.getByRole("heading", {
+					name: "Tools, skills, MCP servers and components",
+				})
 				.waitFor();
 			const email = page.getByPlaceholder("your@email.com");
 			await email.fill("subscriber@example.test");

@@ -3,8 +3,9 @@ import { PageHeader } from "@/src/components/page-header";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "News Archive — Update Night",
-	description: "Everything shared so far — a full archive of AI dev news.",
+	title: "News",
+	description:
+		"AI developer news shared by the Update Night community, newest first.",
 };
 
 interface NewsItem {

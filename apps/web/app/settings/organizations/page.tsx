@@ -16,7 +16,7 @@ interface OrganizationSummary {
 }
 
 export const metadata: Metadata = {
-	title: "Organizations — Update Night",
+	title: "Organizations",
 	description: "Create organizations and manage shared workspace settings.",
 };
 

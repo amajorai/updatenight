@@ -87,7 +87,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		return {};
 	}
 	return {
-		title: `${data.publisher.name} — Update Night`,
+		title: data.publisher.name,
 		description: `Tools and projects by ${data.publisher.name}`,
 	};
 }

@@ -235,7 +235,7 @@ export function SavePopover({
 				)}
 			>
 				<PopoverTrigger
-					aria-label={saved ? "Saved — manage folders" : "Save to library"}
+					aria-label={saved ? "Saved. Manage folders" : "Save to library"}
 					className={cn(
 						"inline-flex items-center justify-center rounded-full transition-all",
 						size === "md" ? "size-10" : "size-9",
@@ -396,7 +396,7 @@ export function SavePopover({
 								<IconSparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
 								<p className="text-foreground/60 text-xs leading-relaxed">
 									Organise your saves into folders. Your existing folder data is
-									preserved — just upgrade to access it.
+									preserved. Upgrade to access it.
 								</p>
 							</div>
 							<Link

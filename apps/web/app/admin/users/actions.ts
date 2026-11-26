@@ -114,7 +114,7 @@ export async function listSessionsAction(
 export async function revokeSessionAction(
 	sessionToken: string
 ): Promise<{ ok: boolean }> {
-	// backend only uses :sessionId, :id is unused — pass sessionToken for both
+	// backend only uses :sessionId, :id is unused, so pass sessionToken for both
 	await serverFetch(`/api/admin/users/_/sessions/${sessionToken}`, {
 		method: "DELETE",
 	});

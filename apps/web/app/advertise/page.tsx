@@ -6,7 +6,7 @@ import type { SlotsResponse } from "@/src/types/sponsorship";
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
 
 export const metadata: Metadata = {
-	title: "Advertise — Update Night",
+	title: "Advertise",
 	description:
 		"Reach 10,000+ AI developers. Sponsor Update Night and get in front of builders choosing their next tool.",
 };
@@ -62,7 +62,7 @@ export default async function AdvertisePage() {
 					},
 					{
 						q: "Can I cancel a monthly sponsorship?",
-						a: "Yes — cancel any time from your Polar dashboard. Your slot stays active until the end of the billing period.",
+						a: "Yes. Cancel any time from your Polar dashboard. Your slot stays active until the end of the billing period.",
 					},
 					{
 						q: "What is the Spotlight option?",

@@ -35,7 +35,7 @@ export async function generateMetadata({
 
 	const canonical = `/libraries/${encodeURIComponent(slug)}/${encodeURIComponent(componentSlug)}`;
 	return {
-		title: `${component.name} — Update Night`,
+		title: `${component.name} component`,
 		description: component.tagline,
 		alternates: { canonical },
 		robots: { index: true, follow: true },

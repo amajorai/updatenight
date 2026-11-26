@@ -7,7 +7,7 @@ import { LibraryClient } from "./library-client";
 import type { CollectionItem, SavedEntry } from "./types";
 
 export const metadata: Metadata = {
-	title: "Library — Update Night",
+	title: "Saved",
 };
 
 interface ApiSave {

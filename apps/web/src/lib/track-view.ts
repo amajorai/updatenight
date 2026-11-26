@@ -17,6 +17,6 @@ export async function trackView(kind: string, slug: string): Promise<void> {
 			headers: clientIp ? { "x-forwarded-for": clientIp } : undefined,
 		}
 	).catch(() => {
-		// non-fatal — ignore view tracking errors
+		// non-fatal, ignore view tracking errors
 	});
 }

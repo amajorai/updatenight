@@ -5,7 +5,7 @@ import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "Account — Update Night",
+	title: "Account",
 };
 
 export default async function AccountPage() {

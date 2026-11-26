@@ -4,7 +4,7 @@ import { PageHeader } from "@/src/components/page-header";
 import { fetchComponentLibraries } from "@/src/lib/component-library-data";
 
 export const metadata: Metadata = {
-	title: "Component Libraries — Update Night",
+	title: "Component libraries",
 	description:
 		"Explore component libraries in live, visual galleries. Open each component to preview it, save it, and visit its source.",
 };

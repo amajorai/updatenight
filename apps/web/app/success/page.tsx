@@ -17,7 +17,7 @@ import {
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "Welcome — Update Night",
+	title: "Welcome",
 	description: "Check your purchase status and start exploring the catalog.",
 };
 
@@ -102,7 +102,7 @@ export default async function SuccessPage() {
 							</p>
 							<p className="text-muted-foreground text-sm leading-relaxed">
 								You're one of the first 500 people to back Update Night. Your
-								access never expires — no renewals, no price changes. Thank you
+								access never expires: no renewals, no price changes. Thank you
 								for believing early.
 							</p>
 						</div>

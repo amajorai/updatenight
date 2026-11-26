@@ -88,7 +88,7 @@ const CLAIMS_COLUMNS: ColumnDef<BrandClaimRow>[] = [
 		size: 220,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-muted-foreground text-xs">
-				{(getValue() as string | undefined) ?? "—"}
+				{(getValue() as string | undefined) ?? "None"}
 			</span>
 		),
 	},
@@ -158,7 +158,7 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 										return;
 									}
 									sileo.success({
-										title: "Claim approved — publisher linked.",
+										title: "Claim approved. Publisher linked.",
 									});
 								}}
 							>

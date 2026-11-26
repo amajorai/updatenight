@@ -4,7 +4,7 @@ import { serverFetch } from "@/src/lib/server-api";
 import { PublishersClient } from "./publishers-client";
 
 export const metadata: Metadata = {
-	title: "Publishers — Update Night",
+	title: "Publishers",
 	description: "Companies and organizations behind the tools in our catalog.",
 };
 

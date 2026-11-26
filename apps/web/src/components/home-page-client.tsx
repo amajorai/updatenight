@@ -116,18 +116,18 @@ function HeroSlide({
 	const stats = [
 		{ count: toolCount, label: "tools" },
 		{ count: skillCount, label: "skills" },
-		{ count: mcpCount, label: "MCPs" },
+		{ count: mcpCount, label: "MCP servers" },
 		{ count: newsCount, label: "news" },
 	].filter((stat) => stat.count > 0);
 
 	return (
 		<div className="absolute inset-0 z-[2] flex flex-col items-center justify-center bg-black/40 p-6 text-center text-white sm:p-10">
 			<h1 className="font-medium text-2xl tracking-tight sm:text-4xl">
-				The missing directory for builders.
+				Tools, skills, MCP servers and components
 			</h1>
 			<p className="mx-auto mt-2 max-w-md text-sm text-white/75 sm:text-base">
-				Discover tools, agent skills, MCP servers, and component libraries in
-				one place. Curated by humans.
+				AI tools, agent skills, MCP servers, components and news shared by the
+				Update Night community.
 			</p>
 			{stats.length > 0 && (
 				<div className="mt-3 flex items-center gap-2 text-white/55 text-xs">
@@ -147,10 +147,10 @@ function HeroSlide({
 						className={buttonVariants({ variant: "default" })}
 						href="/signup"
 					>
-						Get Access
+						Sign up
 					</Link>
 					<Link className={buttonVariants({ variant: "ghost" })} href="/login">
-						Sign In
+						Sign in
 					</Link>
 				</div>
 			)}
@@ -176,7 +176,7 @@ function HeroSlide({
 				</Button>
 			</form>
 			{waitlistState === "success" && (
-				<p className="mt-2 text-foreground/65 text-xs" role="status">
+				<p className="mt-2 text-white/70 text-xs" role="status">
 					You're on the list. We'll send the weekly digest.
 				</p>
 			)}
@@ -185,9 +185,7 @@ function HeroSlide({
 					Could not subscribe right now. Please try again.
 				</p>
 			)}
-			<p className="mt-2 text-foreground/40 text-xs">
-				Weekly digest, no noise.
-			</p>
+			<p className="mt-2 text-white/70 text-xs">Weekly digest, no noise.</p>
 		</div>
 	);
 }
@@ -389,8 +387,7 @@ export default function HomePageClient({
 					{trending.length > 0 && (
 						<DiscoveryRow
 							items={trending}
-							ranked
-							title="Trending This Week"
+							title="Recently shared"
 							viewMode={viewMode}
 						/>
 					)}

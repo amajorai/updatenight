@@ -1,7 +1,7 @@
 import { LOGO_DATA_URI } from "./logo";
 
 // Presentational template rendered to an OG image by takumi (see ./route.tsx).
-// Keep styles inline and flex-based — takumi requires explicit display values
+// Keep styles inline and flex-based: takumi requires explicit display values
 // and does not read the app stylesheet. Geist is embedded in @takumi-rs/core,
 // so it matches the site font without loading anything.
 

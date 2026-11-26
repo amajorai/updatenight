@@ -11,12 +11,13 @@ import AdminSidebar from "@/src/components/admin-sidebar";
 import BottomNav from "@/src/components/bottom-nav";
 import Footer from "@/src/components/footer";
 import Header from "@/src/components/header";
+import { SITE_URL } from "@/src/lib/site";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-	metadataBase: new URL("https://updatenight.com"),
+	metadataBase: new URL(SITE_URL),
 	title: {
-		default: "Update Night — AI development directory",
+		default: "Update Night: AI tools, skills, MCP servers and components",
 		template: "%s | Update Night",
 	},
 	description:
@@ -25,14 +26,14 @@ export const metadata: Metadata = {
 		type: "website",
 		siteName: "Update Night",
 		url: "/",
-		title: "Update Night — AI development directory",
+		title: "Update Night: AI tools, skills, MCP servers and components",
 		description:
 			"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
 		images: [{ url: "/og", width: 1200, height: 630, alt: "Update Night" }],
 	},
 	twitter: {
 		card: "summary_large_image",
-		title: "Update Night — AI development directory",
+		title: "Update Night: AI tools, skills, MCP servers and components",
 		description:
 			"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
 		images: ["/og"],

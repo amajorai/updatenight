@@ -212,7 +212,7 @@ function PublisherCardBody({ entry }: { entry: DiscoveryEntry }) {
 	);
 }
 
-// Carousel card — fixed width, used in horizontal scroll rows
+// Carousel card: fixed width, used in horizontal scroll rows
 export function DiscoveryCard({
 	entry,
 	rank,
@@ -506,7 +506,7 @@ function CarouselTrack({
 }: CarouselTrackProps) {
 	return (
 		<>
-			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/noStaticElementInteractions: drag-scroll carousel — keyboard nav via child links */}
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/noStaticElementInteractions: drag-scroll carousel, keyboard nav via child links */}
 			<div
 				className="flex gap-4 overflow-x-auto pb-3"
 				onClickCapture={onClickCapture}

@@ -4,7 +4,7 @@ import { DiscoveryBrowser } from "@/src/components/discovery";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "MCP Servers — Update Night",
+	title: "MCP servers",
 	description:
 		"Browse and discover MCP servers and Model Context Protocol integrations for AI agents.",
 };

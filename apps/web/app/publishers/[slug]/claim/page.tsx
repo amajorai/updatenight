@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	try {
 		const brand = await serverFetch<ApiBrand>(`/api/brands/${slug}`);
 		return {
-			title: `Claim ${brand.name} — Update Night`,
+			title: `Claim ${brand.name}`,
 		};
 	} catch {
 		return { title: "Claim Publisher" };

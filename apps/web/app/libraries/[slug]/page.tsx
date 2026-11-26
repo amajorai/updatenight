@@ -35,7 +35,7 @@ export async function generateMetadata({
 	}
 
 	return {
-		title: `${library.name} components — Update Night`,
+		title: `${library.name} components`,
 		description: library.tagline,
 		alternates: { canonical: `/libraries/${encodeURIComponent(library.slug)}` },
 		openGraph: {

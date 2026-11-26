@@ -58,7 +58,9 @@ const REQUESTS_COLUMNS: ColumnDef<RequestRow>[] = [
 		cell: ({ getValue }) => {
 			const v = getValue() as string | undefined;
 			return (
-				<span className="px-2 text-muted-foreground text-xs">{v ?? "—"}</span>
+				<span className="px-2 text-muted-foreground text-xs">
+					{v ?? "None"}
+				</span>
 			);
 		},
 	},
@@ -84,7 +86,7 @@ const REQUESTS_COLUMNS: ColumnDef<RequestRow>[] = [
 		size: 200,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-muted-foreground text-xs">
-				{(getValue() as string | undefined) ?? "—"}
+				{(getValue() as string | undefined) ?? "None"}
 			</span>
 		),
 	},
@@ -96,7 +98,7 @@ const REQUESTS_COLUMNS: ColumnDef<RequestRow>[] = [
 			const v = getValue() as string | undefined;
 			return (
 				<span className="px-2 font-mono text-muted-foreground text-xs">
-					{v ? v.slice(-8) : "—"}
+					{v ? v.slice(-8) : "None"}
 				</span>
 			);
 		},

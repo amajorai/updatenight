@@ -16,8 +16,8 @@ import { authClient } from "@/src/lib/auth-client";
 import UserMenu from "./user-menu";
 
 const leftItems = [
-	{ href: "/", label: "Explore", icon: Compass },
-	{ href: "/projects", label: "Projects", icon: FolderKanban },
+	{ href: "/", label: "Explore", icon: Compass, exact: true },
+	{ href: "/projects", label: "Projects", icon: FolderKanban, exact: false },
 ] as const;
 
 const rightItems = [
@@ -67,8 +67,14 @@ export default function BottomNav() {
 			className="flex w-full shrink-0 border-border/70 border-t bg-background/95 sm:hidden"
 			style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
 		>
-			{leftItems.map(({ href, label, icon }) => (
-				<NavLink href={href} icon={icon} key={href} label={label} />
+			{leftItems.map(({ href, label, icon, exact }) => (
+				<NavLink
+					exact={exact}
+					href={href}
+					icon={icon}
+					key={href}
+					label={label}
+				/>
 			))}
 			{mounted && session ? (
 				<UserMenu variant="nav" />

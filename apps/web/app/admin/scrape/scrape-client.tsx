@@ -117,7 +117,7 @@ function JobStatusFeedback({ status }: { status: JobStatus | null }) {
 		<div
 			className={`rounded-md border p-2 text-xs ${jobStatusClass(status.status)}`}
 		>
-			{status.status === "queued" && "Queued — processing in background…"}
+			{status.status === "queued" && "Queued. Processing in the background."}
 			{status.status === "running" &&
 				`Running… ${status.extractedCount ?? 0} imported`}
 			{status.status === "done" && (
@@ -201,8 +201,8 @@ function PurgeSection() {
 		<section>
 			<h2 className="mb-4 font-medium text-foreground text-sm">Raw sources</h2>
 			<p className="mb-3 text-muted-foreground text-xs">
-				Dedup table — processed URLs won&apos;t be re-scraped. Use these buttons
-				to purge entries.
+				Dedup table: processed URLs are not scraped again. Use these buttons to
+				purge entries.
 			</p>
 			<div className="flex flex-wrap gap-2">
 				{PURGE_KINDS.map((kind) => (
@@ -295,7 +295,7 @@ const TextPasteSection = memo(function TextPasteSection() {
 				<Textarea
 					className="resize-y font-mono text-xs"
 					onChange={(e) => setText(e.target.value)}
-					placeholder="Paste any text containing URLs — each URL is extracted and queued."
+					placeholder="Paste any text containing URLs. Each URL is extracted and queued."
 					rows={6}
 					value={text}
 				/>
@@ -310,7 +310,7 @@ const TextPasteSection = memo(function TextPasteSection() {
 						className={`rounded-md border p-3 text-xs ${jobStatusClass(jobStatus.status)}`}
 					>
 						{jobStatus.status === "queued" &&
-							"Queued — processing in background…"}
+							"Queued. Processing in the background."}
 						{jobStatus.status === "running" && "Running…"}
 						{jobStatus.status === "done" &&
 							`Done. ${jobStatus.extractedCount ?? 0} new entries extracted.`}
@@ -747,7 +747,7 @@ export function ScrapeClient() {
 							` · ${triggerResult.total} URLs`}
 						{triggerResult.newUrls !== undefined &&
 							` · ${triggerResult.newUrls} new`}
-						{" — processing in background. Hit Refresh to check."}
+						{". Processing in the background. Refresh to check."}
 					</div>
 				)}
 			</section>
@@ -766,7 +766,7 @@ export function ScrapeClient() {
 					</Button>
 				</div>
 				{Object.keys(scrapeStatus.rawSources).length === 0 && !loadingStatus ? (
-					<p className="text-muted-foreground text-xs">—</p>
+					<p className="text-muted-foreground text-xs">None</p>
 				) : (
 					<Card className="bg-foreground/[0.03] shadow-none ring-0" size="sm">
 						<CardHeader>

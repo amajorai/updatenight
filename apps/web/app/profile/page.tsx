@@ -11,7 +11,7 @@ import { serverFetch } from "@/src/lib/server-api";
 import { ProfileLibrary } from "./profile-library";
 
 export const metadata: Metadata = {
-	title: "Profile — Update Night",
+	title: "Profile",
 };
 
 interface ProfileData {

@@ -6,7 +6,7 @@ import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "Pricing — Update Night",
+	title: "Pricing",
 	description:
 		"The catalog is always free. Pro unlocks unlimited semantic search, personal library, and more from $0.27/day.",
 };

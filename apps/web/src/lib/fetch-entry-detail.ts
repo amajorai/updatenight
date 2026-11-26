@@ -97,7 +97,7 @@ export async function fetchEntryDetail(
 				logo: rawBrand.logo,
 			};
 		} catch {
-			// non-fatal — proceed without brand
+			// non-fatal, proceed without brand
 		}
 	}
 

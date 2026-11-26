@@ -4,7 +4,7 @@ import { DiscoveryBrowser } from "@/src/components/discovery";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "Agent Skills — Update Night",
+	title: "Agent skills",
 	description:
 		"Browse and discover agent skills, reusable prompt packages, and agent components.",
 };

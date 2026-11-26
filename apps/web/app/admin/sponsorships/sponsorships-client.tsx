@@ -87,7 +87,9 @@ const SPONSORSHIP_COLUMNS: ColumnDef<SponsorshipRow>[] = [
 		size: 110,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-muted-foreground text-xs">
-				{getValue() ? new Date(getValue() as string).toLocaleDateString() : "—"}
+				{getValue()
+					? new Date(getValue() as string).toLocaleDateString()
+					: "None"}
 			</span>
 		),
 	},
@@ -97,7 +99,9 @@ const SPONSORSHIP_COLUMNS: ColumnDef<SponsorshipRow>[] = [
 		size: 110,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-muted-foreground text-xs">
-				{getValue() ? new Date(getValue() as string).toLocaleDateString() : "—"}
+				{getValue()
+					? new Date(getValue() as string).toLocaleDateString()
+					: "None"}
 			</span>
 		),
 	},
@@ -109,7 +113,7 @@ const SPONSORSHIP_COLUMNS: ColumnDef<SponsorshipRow>[] = [
 			const v = (getValue() as string | undefined) ?? row.original.polarOrderId;
 			return (
 				<span className="px-2 font-mono text-muted-foreground text-xs">
-					{v ? `${v.slice(0, 14)}…` : "—"}
+					{v ? `${v.slice(0, 14)}…` : "None"}
 				</span>
 			);
 		},

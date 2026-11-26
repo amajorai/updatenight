@@ -1034,7 +1034,7 @@ function UpdateRequestsDialog({
 			/>
 			<div className="relative max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
 				<h2 className="mb-4 font-semibold text-lg">
-					Update requests — {entryName}
+					Update requests for {entryName}
 				</h2>
 				{requests.length === 0 ? (
 					<p className="py-4 text-center text-muted-foreground text-sm">

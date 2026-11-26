@@ -9,6 +9,7 @@ import { ImageCarousel } from "@/src/components/image-carousel";
 import { useModalClose } from "@/src/components/intercepted-modal";
 import { SavePopover } from "@/src/components/save-popover";
 import type { FullEntry } from "@/src/lib/fetch-entry-preview";
+import { categoryHref } from "@/src/lib/kind-path";
 
 type PartialEntry = Pick<
 	FullEntry,
@@ -118,7 +119,7 @@ export function EntryDetailContent({
 						{entry.categories.map((cat) => (
 							<Link
 								className="inline-flex items-center rounded-full bg-foreground/10 px-2.5 py-0.5 text-foreground/70 text-xs transition-colors hover:bg-foreground/20 hover:text-foreground"
-								href={`/${entry.kind}s/?category=${encodeURIComponent(cat)}`}
+								href={categoryHref(entry.kind, cat)}
 								key={cat}
 							>
 								{cat}

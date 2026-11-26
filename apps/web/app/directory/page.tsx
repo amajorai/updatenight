@@ -4,7 +4,7 @@ import HomePageClient from "@/src/components/home-page-client";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "Update Night — Tools, Skills, MCP Servers & Components",
+	title: "Tools, skills, MCP servers and components",
 	description:
 		"Discover developer tools, agent skills, MCP servers, and component libraries with live previews.",
 };

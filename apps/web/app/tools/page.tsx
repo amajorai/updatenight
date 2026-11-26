@@ -4,7 +4,7 @@ import { DiscoveryBrowser } from "@/src/components/discovery";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "Tools — Update Night",
+	title: "Tools",
 	description:
 		"Browse and discover tools for developers: frameworks, SDKs, libraries, and APIs.",
 };
