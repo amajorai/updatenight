@@ -15,6 +15,7 @@ const {
 	createPersonalSave,
 	deletePersonalSave,
 	createPersonalCollection,
+	deletePersonalCollection,
 	updatePersonalSave,
 	LibraryLimitError,
 } = await import("./personal-library");
@@ -114,6 +115,127 @@ integration(
 		expect(
 			await deletePersonalSave(userId, { saveId: saves[0]._id.toString() })
 		).not.toBeNull();
+	},
+	60_000
+);
+// The tests below hold on both paths: in a transaction on a replica set, and
+// with single conditional writes on a standalone mongod.
+integration(
+	"concurrent saves of one entry create one save and all answer with it",
+	async () => {
+		const userId = objectId();
+		const entryId = objectId();
+		const results = await Promise.all(
+			Array.from({ length: 20 }, () => createPersonalSave(userId, { entryId }))
+		);
+		expect(new Set(results.map((save) => save._id.toString())).size).toBe(1);
+		expect(await Save.countDocuments({ userId, organizationId: null })).toBe(1);
+	},
+	60_000
+);
+integration(
+	"saves that predate the cap bookkeeping still count toward the free cap under concurrency",
+	async () => {
+		const userId = objectId();
+		// Written the way a paid plan or an older version wrote them.
+		await Save.create(
+			Array.from({ length: 4 }, () => ({
+				userId,
+				entryId: objectId(),
+				organizationId: null,
+			}))
+		);
+		const results = await Promise.allSettled(
+			Array.from({ length: 12 }, () =>
+				createPersonalSave(userId, { entryId: objectId() })
+			)
+		);
+		expect(
+			results.filter((result) => result.status === "fulfilled")
+		).toHaveLength(1);
+		expect(
+			results.filter(
+				(result) =>
+					result.status === "rejected" &&
+					result.reason instanceof LibraryLimitError
+			)
+		).toHaveLength(11);
+		expect(await Save.countDocuments({ userId, organizationId: null })).toBe(5);
+
+		const overCap = objectId();
+		await Save.create(
+			Array.from({ length: 7 }, () => ({
+				userId: overCap,
+				entryId: objectId(),
+				organizationId: null,
+			}))
+		);
+		await expect(
+			createPersonalSave(overCap, { entryId: objectId() })
+		).rejects.toBeInstanceOf(LibraryLimitError);
+		const saves = await Save.find({ userId: overCap, organizationId: null });
+		for (const save of saves.slice(0, 3)) {
+			await deletePersonalSave(overCap, { saveId: save._id.toString() });
+		}
+		const refill = await Promise.allSettled(
+			Array.from({ length: 6 }, () =>
+				createPersonalSave(overCap, { entryId: objectId() })
+			)
+		);
+		expect(
+			refill.filter((result) => result.status === "fulfilled")
+		).toHaveLength(1);
+		expect(
+			await Save.countDocuments({ userId: overCap, organizationId: null })
+		).toBe(5);
+	},
+	60_000
+);
+integration(
+	"a folder deleted while saves are written is left on no save, and stays unusable",
+	async () => {
+		const userId = objectId();
+		await Subscription.create({
+			userId,
+			tier: "pro",
+			status: "active",
+			expiresAt: new Date(Date.now() + 86_400_000),
+		});
+		const folder = await createPersonalCollection(userId, "Short lived");
+		const folderId = folder._id.toString();
+		const kept = await createPersonalSave(userId, {
+			entryId: objectId(),
+			collectionIds: [folderId],
+		});
+		const writes = Array.from({ length: 12 }, () =>
+			createPersonalSave(userId, {
+				entryId: objectId(),
+				collectionIds: [folderId],
+			})
+		);
+		const [deleted] = await Promise.all([
+			deletePersonalCollection(userId, folderId),
+			Promise.allSettled(writes),
+		]);
+		expect(deleted).not.toBeNull();
+		expect(
+			await Save.countDocuments({
+				userId,
+				organizationId: null,
+				collectionIds: folder._id,
+			})
+		).toBe(0);
+		await expect(
+			updatePersonalSave(userId, kept._id.toString(), {
+				collectionIds: [folderId],
+			})
+		).rejects.toBeInstanceOf(LibraryLimitError);
+		// Another user's delete call neither removes a folder nor touches saves.
+		const other = await createPersonalCollection(userId, "Other");
+		expect(
+			await deletePersonalCollection(objectId(), other._id.toString())
+		).toBeNull();
+		expect(await Collection.countDocuments({ _id: other._id })).toBe(1);
 	},
 	60_000
 );

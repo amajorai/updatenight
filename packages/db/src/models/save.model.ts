@@ -14,6 +14,10 @@ const saveSchema = new Schema(
 			type: [{ type: Schema.Types.ObjectId, ref: "Collection" }],
 			default: [],
 		},
+		// Slot of a personal save under the free save cap, 0 to freeSaveMax - 1.
+		// Written only by the personal library on a MongoDB without
+		// transactions, where the unique index below holds the cap.
+		freeSaveSlot: { type: Number, min: 0, select: false },
 	},
 	{ timestamps: true }
 );
@@ -27,6 +31,14 @@ saveSchema.index(
 saveSchema.index(
 	{ organizationId: 1, entryId: 1 },
 	{ unique: true, sparse: true }
+);
+// Free save cap without a transaction: one save per user and slot
+saveSchema.index(
+	{ userId: 1, freeSaveSlot: 1 },
+	{
+		unique: true,
+		partialFilterExpression: { freeSaveSlot: { $exists: true } },
+	}
 );
 saveSchema.index({ userId: 1, createdAt: -1 });
 saveSchema.index({ organizationId: 1, createdAt: -1 });

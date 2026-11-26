@@ -242,4 +242,37 @@ describe("personal Library workflows", () => {
 			{ session: transaction }
 		);
 	});
+
+	it("stays in the transaction on a deployment that has one, whatever a write fails with", async () => {
+		const first = await postJson("/saves", { entryId });
+		expect(first.status).toBe(201);
+		createSave.mockClear();
+
+		const inline = transaction.withTransaction;
+		for (const failure of [
+			Object.assign(new Error("WriteConflict"), { code: 112 }),
+			Object.assign(
+				new Error(
+					"Transaction numbers are only allowed on a replica set member or mongos"
+				),
+				{ code: 20 }
+			),
+		]) {
+			transaction.withTransaction = () => Promise.reject(failure);
+			try {
+				const response = await postJson("/saves", { entryId });
+				expect(response.status).toBe(500);
+			} finally {
+				transaction.withTransaction = inline;
+			}
+		}
+		// No write ran outside the transaction after the failures.
+		expect(createSave).not.toHaveBeenCalled();
+
+		const response = await postJson("/saves", { entryId });
+		expect(response.status).toBe(201);
+		expect(createSave).toHaveBeenCalledWith(expect.any(Array), {
+			session: transaction,
+		});
+	});
 });
