@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { Hono } from "hono";
 import type { AppEnv } from "../types.ts";
 
@@ -143,6 +143,61 @@ describe("semantic search response contract", () => {
 
 		expect(response.status).toBe(400);
 		expect(getUserTier).not.toHaveBeenCalled();
+		expect(semanticSearch).not.toHaveBeenCalled();
+	});
+});
+
+describe("semantic search origin check behind a TLS proxy", () => {
+	const previousApiUrl = process.env.BETTER_AUTH_URL;
+
+	beforeEach(() => {
+		process.env.BETTER_AUTH_URL = "https://api.updatenight.test";
+		semanticSearch.mockResolvedValue([{ entryId: "entry-1", score: 0.91 }]);
+	});
+
+	afterEach(() => {
+		if (previousApiUrl === undefined) {
+			delete process.env.BETTER_AUTH_URL;
+		} else {
+			process.env.BETTER_AUTH_URL = previousApiUrl;
+		}
+	});
+
+	function cookieSearch(origin?: string): Response | Promise<Response> {
+		const headers = new Headers({
+			"Content-Type": "application/json",
+			cookie: "session=x",
+		});
+		if (origin !== undefined) {
+			headers.set("origin", origin);
+		}
+		// Bun reports plain http for the request URL behind the proxy. This is
+		// the shape of the server-side search fetch of the web app.
+		return authenticatedSearchApi().request(
+			"http://api.updatenight.test/api/search",
+			{ method: "POST", headers, body: JSON.stringify({ q: "pixel art" }) }
+		);
+	}
+
+	it("accepts the public https API origin", async () => {
+		const response = await cookieSearch("https://api.updatenight.test");
+		const data = (await response.json()) as { items?: unknown[] };
+
+		expect(response.status).toBe(200);
+		expect(data.items).toHaveLength(1);
+	});
+
+	it("refuses look-alike, opaque and missing origins before any quota work", async () => {
+		for (const origin of [
+			"https://api.updatenight.test.evil.test",
+			"https://evil.test/?https://api.updatenight.test",
+			"null",
+			undefined,
+		]) {
+			const response = await cookieSearch(origin);
+			expect(response.status).toBe(403);
+		}
+		expect(checkAndConsumeQuota).not.toHaveBeenCalled();
 		expect(semanticSearch).not.toHaveBeenCalled();
 	});
 });

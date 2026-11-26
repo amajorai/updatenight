@@ -6,7 +6,7 @@ import {
 	getUserTier,
 } from "@updatenight/api/quota";
 import { auth } from "@updatenight/auth";
-import { trustedMutation } from "@updatenight/config/security";
+import { trustedApiMutation } from "@updatenight/config/security";
 import { env } from "@updatenight/env/server";
 import {
 	convertToModelMessages,
@@ -145,7 +145,13 @@ aiChat.post(
 		onError: (c) => c.json({ error: "Chat body too large" }, 413),
 	}),
 	async (c) => {
-		if (!trustedMutation(c.req.raw.headers, c.req.url, [env.CORS_ORIGIN])) {
+		if (
+			!trustedApiMutation(c.req.raw.headers, c.req.url, {
+				BETTER_AUTH_URL: env.BETTER_AUTH_URL,
+				CORS_EXTENSION_ORIGINS: process.env.CORS_EXTENSION_ORIGINS,
+				CORS_ORIGIN: env.CORS_ORIGIN,
+			})
+		) {
 			return c.json({ error: "Forbidden origin" }, 403);
 		}
 

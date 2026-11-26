@@ -110,3 +110,43 @@ test("AI provider is reached only after authentication, origin, input and quota 
 	expect(await response.text()).toBe("stream");
 	expect(providerCalls).toBe(1);
 });
+
+test("AI chat trusts the public https API origin behind a TLS proxy, and nothing that only looks like it", async () => {
+	signedIn = true;
+	quota = true;
+	// Bun reports plain http for the request URL behind the proxy.
+	function proxied(headers: Record<string, string>) {
+		return server.request("http://server.example/ai", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Cookie: "session=value",
+				...headers,
+			},
+			body: JSON.stringify(valid),
+		});
+	}
+	const before = providerCalls;
+	for (const origin of [
+		"https://server.example.evil.test",
+		"https://evil.test/?https://server.example",
+		"null",
+	]) {
+		expect((await proxied({ Origin: origin })).status).toBe(403);
+	}
+	expect((await proxied({})).status).toBe(403);
+	expect(
+		(
+			await proxied({
+				Origin: "https://evil.test",
+				"X-Forwarded-Host": "evil.test",
+				"X-Forwarded-Proto": "https",
+			})
+		).status
+	).toBe(403);
+	expect(providerCalls).toBe(before);
+
+	const response = await proxied({ Origin: "https://server.example" });
+	expect(response.status).toBe(200);
+	expect(providerCalls).toBe(before + 1);
+});

@@ -190,3 +190,56 @@ describe("catalog chat API route", () => {
 		expect(chatWithCatalog).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe("catalog chat origin check behind a TLS proxy", () => {
+	const previousApiUrl = process.env.BETTER_AUTH_URL;
+
+	beforeEach(() => {
+		process.env.BETTER_AUTH_URL = "https://api.updatenight.test";
+	});
+
+	afterEach(() => {
+		if (previousApiUrl === undefined) {
+			delete process.env.BETTER_AUTH_URL;
+		} else {
+			process.env.BETTER_AUTH_URL = previousApiUrl;
+		}
+	});
+
+	function cookieChat(origin?: string): Response | Promise<Response> {
+		const headers = new Headers({
+			"Content-Type": "application/json",
+			cookie: "session=x",
+		});
+		if (origin !== undefined) {
+			headers.set("origin", origin);
+		}
+		// Bun reports plain http for the request URL behind the proxy.
+		return app.request("http://api.updatenight.test/chat", {
+			method: "POST",
+			headers,
+			body: JSON.stringify({ query: "Find vector databases" }),
+		});
+	}
+
+	it("accepts the public https API origin", async () => {
+		const response = await cookieChat("https://api.updatenight.test");
+
+		expect(response.status).toBe(200);
+		expect(chatWithCatalog).toHaveBeenCalledTimes(1);
+	});
+
+	it("refuses look-alike, opaque and missing origins before any quota work", async () => {
+		for (const origin of [
+			"https://api.updatenight.test.evil.test",
+			"https://evil.test/?https://api.updatenight.test",
+			"null",
+			undefined,
+		]) {
+			const response = await cookieChat(origin);
+			expect(response.status).toBe(403);
+		}
+		expect(checkAndConsumeQuota).not.toHaveBeenCalled();
+		expect(chatWithCatalog).not.toHaveBeenCalled();
+	});
+});

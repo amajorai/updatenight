@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { trustedMutation } from "@updatenight/config/security";
+import { trustedApiMutation } from "@updatenight/config/security";
 import type { Entry } from "@updatenight/types";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -22,11 +22,7 @@ chat.post(
 		})
 	),
 	async (c) => {
-		if (
-			!trustedMutation(c.req.raw.headers, c.req.url, [
-				process.env.CORS_ORIGIN ?? "",
-			])
-		) {
+		if (!trustedApiMutation(c.req.raw.headers, c.req.url, process.env)) {
 			return c.json({ error: "Forbidden origin" }, 403);
 		}
 		const user = c.get("user") as {
