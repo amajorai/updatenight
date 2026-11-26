@@ -44,3 +44,13 @@ export const authMiddleware = createMiddleware().server(
 			},
 		}),
 );
+
+// Same rule as the real middleware: only a session with the admin role passes.
+export const adminMiddleware = createMiddleware()
+	.middleware([authMiddleware])
+	.server(async ({ next, context }) => {
+		if (!context.session || context.session.user?.role !== "admin") {
+			throw new Error("Forbidden");
+		}
+		return next();
+	});

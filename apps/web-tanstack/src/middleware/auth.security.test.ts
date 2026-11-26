@@ -29,3 +29,35 @@ test("all catalog/admin data RPC aliases install the admin middleware before the
     for (const call of calls) expect(call.split(".handler(")[0]).toContain(".middleware([adminMiddleware])");
   }
 });
+test("cancelling a sponsorship forwards the checked origin together with the cookie", async () => {
+  const source = await readFile(new URL("../routes/admin.sponsorships.tsx", import.meta.url), "utf8");
+  const cancel = source.split("const cancelSponsorshipFn = createServerFn({")[1]?.split("// Route")[0] ?? "";
+  expect(cancel.split(".handler(")[0]).toContain(".middleware([adminMiddleware])");
+  // The API refuses a cookie mutation that carries no trusted origin.
+  expect(cancel).toContain('cookie: context.headers.get("cookie") ?? ""');
+  expect(cancel).toContain('origin: context.headers.get("origin") ?? ""');
+  expect(source).not.toContain("authMiddleware");
+});
+test("the e2e stand-in for the middleware keeps the admin gate", async () => {
+  const state = { session: null, users: [{ id: "e2e-admin", role: "admin" }, { id: "e2e-user", role: "user" }] };
+  (globalThis as { __UPDATENIGHT_E2E_STATE__?: unknown }).__UPDATENIGHT_E2E_STATE__ = state;
+  const first = callbacks.length;
+  // A plain module without type declarations, so it is loaded by a computed path.
+  const fixturePath = "../../e2e/auth-middleware-fixture.mjs";
+  const fixture = (await import(fixturePath)) as { adminMiddleware: unknown; authMiddleware: unknown };
+  expect(typeof fixture.authMiddleware).toBe("function");
+  expect(typeof fixture.adminMiddleware).toBe("function");
+  const authenticate = callbacks[first]!; const authorize = callbacks[first + 1]!;
+  let reached = 0;
+  const next = (value?: unknown) => { reached++; return Promise.resolve(value); };
+  const sessionOf = async (cookie?: string) => {
+    const result = await authenticate({ request: new Request("https://site.test/rpc", { headers: cookie ? { cookie } : {} }), next }) as { context: { session: unknown } };
+    return result.context.session;
+  };
+  for (const cookie of [undefined, "un_e2e_session=member", "un_e2e_session=unknown"]) {
+    await expect(authorize({ context: { session: await sessionOf(cookie) }, next })).rejects.toThrow("Forbidden");
+  }
+  reached = 0;
+  await authorize({ context: { session: await sessionOf("un_e2e_session=admin") }, next });
+  expect(reached).toBe(2);
+});
