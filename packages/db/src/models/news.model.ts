@@ -56,6 +56,8 @@ const newsSchema = new Schema(
 	{ timestamps: true }
 );
 
+newsSchema.index({ status: 1, postedAt: -1 });
+
 const News = mongoose.models.News ?? mongoose.model("News", newsSchema);
 
 export { News };
