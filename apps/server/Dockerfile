@@ -1,10 +1,10 @@
-FROM oven/bun:1.4 AS builder
+FROM oven/bun:1.4.4 AS builder
 WORKDIR /app
 COPY . .
 RUN bun install --frozen-lockfile
 RUN cd apps/server && bun run build
 
-FROM oven/bun:1.4-slim AS runner
+FROM oven/bun:1.4.4-slim AS runner
 WORKDIR /app
 # Copy workspace manifests for production-only install (avoids copying 2GB+ node_modules)
 # Note: bun.lock not copied — partial workspace (package.json only) would cause lockfile drift
