@@ -1,12 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface Props {
   onLogin: () => Promise<void>;
+  onCancel: () => Promise<void>;
+  error?: string | null;
 }
 
-export function AuthView({ onLogin }: Props) {
+export function AuthView({ onLogin, onCancel, error }: Props) {
   const [loading, setLoading] = useState(false);
   const [waiting, setWaiting] = useState(false);
+
+  useEffect(() => {
+    if (error) {
+      setWaiting(false);
+      setLoading(false);
+    }
+  }, [error]);
 
   async function handle() {
     setLoading(true);
@@ -32,7 +41,11 @@ export function AuthView({ onLogin }: Props) {
         <button
           type="button"
           className="btn-ghost"
-          onClick={() => setWaiting(false)}
+          onClick={async () => {
+            await onCancel();
+            setWaiting(false);
+            setLoading(false);
+          }}
         >
           Cancel
         </button>
@@ -47,6 +60,7 @@ export function AuthView({ onLogin }: Props) {
         Discover AI tools, skills, and MCPs. Sign in to search, save, and chat
         with the catalog.
       </p>
+      {error && <p role="alert" className="auth-error">{error}</p>}
       <button
         type="button"
         className="auth-btn"

@@ -7,7 +7,7 @@ seo.get("/sitemap.xml", async (c) => {
 	await connectMongo();
 
 	const entries = await Entry.find({ status: "published" })
-		.select("kind slug updatedAt")
+		.select("kind slug updatedAt componentLibrarySlug componentSlug")
 		.lean();
 
 	const base = "https://updatenight.com";
@@ -19,15 +19,43 @@ seo.get("/sitemap.xml", async (c) => {
 			{ loc: `${base}/tools`, priority: "0.9" },
 			{ loc: `${base}/skills`, priority: "0.9" },
 			{ loc: `${base}/mcp`, priority: "0.9" },
+			{ loc: `${base}/libraries`, priority: "0.9" },
 			{ loc: `${base}/news`, priority: "0.8" },
 			{ loc: `${base}/pricing`, priority: "0.7" },
 		];
 
-	const entryUrls = entries.map((e) => ({
-		loc: `${base}/${e.kind}s/${e.slug}`,
-		lastmod: e.updatedAt.toISOString(),
-		priority: "0.6",
-	}));
+	const entryUrls = entries.flatMap((entry) => {
+		let path: string;
+		switch (entry.kind) {
+			case "tool":
+				path = `/tools/${entry.slug}`;
+				break;
+			case "skill":
+				path = `/skills/${entry.slug}`;
+				break;
+			case "mcp":
+				path = `/mcp/${entry.slug}`;
+				break;
+			case "component-library":
+				path = `/libraries/${entry.slug}`;
+				break;
+			case "component":
+				if (!(entry.componentLibrarySlug && entry.componentSlug)) {
+					return [];
+				}
+				path = `/libraries/${entry.componentLibrarySlug}/${entry.componentSlug}`;
+				break;
+			default:
+				return [];
+		}
+		return [
+			{
+				loc: `${base}${path}`,
+				lastmod: entry.updatedAt.toISOString(),
+				priority: entry.kind === "component" ? "0.7" : "0.6",
+			},
+		];
+	});
 
 	const allUrls = [...staticUrls, ...entryUrls];
 

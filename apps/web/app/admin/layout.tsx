@@ -2,6 +2,7 @@ import { buttonVariants } from "@updatenight/ui/components/button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/src/lib/auth-server";
+import { canAccessAdmin } from "./access";
 
 export default async function AdminLayout({
 	children,
@@ -15,9 +16,8 @@ export default async function AdminLayout({
 	}
 
 	const role = session.user.role ?? "user";
-	const isAdmin = role === "admin" || role === "editor";
 
-	if (!isAdmin) {
+	if (!canAccessAdmin(role)) {
 		return (
 			<div className="container mx-auto max-w-2xl px-4 py-16 text-center">
 				<p className="mb-4 text-foreground/60 text-sm">

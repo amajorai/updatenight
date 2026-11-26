@@ -39,6 +39,7 @@ export function OnboardForm() {
 	});
 	const [submitting, setSubmitting] = useState(false);
 	const [done, setDone] = useState(false);
+	const [submitError, setSubmitError] = useState<string | null>(null);
 
 	function handleChange(
 		e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -49,17 +50,23 @@ export function OnboardForm() {
 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
+		setSubmitError(null);
 		if (!token) {
-			toast.error("Invalid or missing onboarding token.");
+			const message = "Invalid or missing onboarding token.";
+			setSubmitError(message);
+			toast.error(message);
 			return;
 		}
 		setSubmitting(true);
 		try {
-			const res = await fetch("/api/sponsorships/onboard", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ token, ...form }),
-			});
+			const res = await fetch(
+				`${process.env.NEXT_PUBLIC_SERVER_URL}/api/sponsorships/onboard`,
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ token, ...form }),
+				}
+			);
 			if (!res.ok) {
 				const err = await res.json().catch(() => ({}));
 				throw new Error(
@@ -68,7 +75,10 @@ export function OnboardForm() {
 			}
 			setDone(true);
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : "Something went wrong");
+			const message =
+				err instanceof Error ? err.message : "Something went wrong";
+			setSubmitError(message);
+			toast.error(message);
 		} finally {
 			setSubmitting(false);
 		}
@@ -223,6 +233,11 @@ export function OnboardForm() {
 								{form.adCopy.length}/150 characters
 							</p>
 						</div>
+						{submitError && (
+							<p className="text-destructive text-sm" role="alert">
+								{submitError}
+							</p>
+						)}
 
 						<Button
 							className="w-full"

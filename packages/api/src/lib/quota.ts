@@ -1,7 +1,42 @@
 import { TIER_QUOTAS } from "@updatenight/config";
 import { client } from "@updatenight/db";
+import {
+	isSubscriptionCurrentlyActive,
+	type SubscriptionAccess,
+} from "./subscription-access.ts";
 
 export type QuotaType = "search" | "chat";
+
+interface AuthUserRecord {
+	_id: string;
+	personalOrgId?: string;
+}
+
+interface AuthMemberRecord {
+	createdAt?: Date;
+	id: string;
+	organizationId: string;
+	role: string;
+	updatedAt?: Date;
+	userId: string;
+}
+
+interface OrganizationRecord {
+	chatWeekReset?: string;
+	chatWeekUsed?: number;
+	chatWindowStart?: string;
+	chatWindowUsed?: number;
+	createdAt?: Date;
+	id: string;
+	isPersonal?: boolean;
+	name?: string;
+	searchWeekReset?: string;
+	searchWeekUsed?: number;
+	searchWindowStart?: string;
+	searchWindowUsed?: number;
+	slug?: string;
+	updatedAt?: Date;
+}
 
 function getWeekKey(): string {
 	const now = new Date();
@@ -18,29 +53,32 @@ export async function getOrCreatePersonalOrg(
 	userEmail: string
 ): Promise<string> {
 	const db = client.db();
+	const users = db.collection<AuthUserRecord>("user");
+	const membersCollection = db.collection<AuthMemberRecord>("member");
+	const organizations = db.collection<OrganizationRecord>("organization");
 
-	const user = await db.collection("user").findOne({ _id: userId });
-	const storedOrgId = user?.personalOrgId as string | undefined;
+	const user = await users.findOne({ _id: userId });
+	const storedOrgId = user?.personalOrgId;
 	if (storedOrgId) {
-		const exists = await db
-			.collection("organization")
-			.findOne({ id: storedOrgId });
+		const exists = await organizations.findOne({ id: storedOrgId });
 		if (exists) {
 			return storedOrgId;
 		}
 	}
 
-	const members = await db.collection("member").find({ userId }).toArray();
+	const members = await membersCollection.find({ userId }).toArray();
 	if (members.length > 0) {
-		const orgIds = members.map((m) => m.organizationId as string);
-		const existing = await db
-			.collection("organization")
-			.findOne({ id: { $in: orgIds }, isPersonal: true });
+		const orgIds = members.map((member) => member.organizationId);
+		const existing = await organizations.findOne({
+			id: { $in: orgIds },
+			isPersonal: true,
+		});
 		if (existing) {
-			await db
-				.collection("user")
-				.updateOne({ _id: userId }, { $set: { personalOrgId: existing.id } });
-			return existing.id as string;
+			await users.updateOne(
+				{ _id: userId },
+				{ $set: { personalOrgId: existing.id } }
+			);
+			return existing.id;
 		}
 	}
 
@@ -49,7 +87,7 @@ export async function getOrCreatePersonalOrg(
 	const displayName = userName ?? userEmail.split("@")[0];
 	const slug = `personal-${userId.slice(0, 8).toLowerCase()}`;
 
-	await db.collection("organization").insertOne({
+	await organizations.insertOne({
 		id: orgId,
 		name: displayName,
 		slug,
@@ -66,7 +104,7 @@ export async function getOrCreatePersonalOrg(
 		updatedAt: now,
 	});
 
-	await db.collection("member").insertOne({
+	await membersCollection.insertOne({
 		id: crypto.randomUUID(),
 		userId,
 		organizationId: orgId,
@@ -75,20 +113,17 @@ export async function getOrCreatePersonalOrg(
 		updatedAt: now,
 	});
 
-	await db
-		.collection("user")
-		.updateOne({ _id: userId }, { $set: { personalOrgId: orgId } });
+	await users.updateOne({ _id: userId }, { $set: { personalOrgId: orgId } });
 
 	return orgId;
 }
 
 export async function getUserTier(userId: string): Promise<string> {
 	const { Subscription } = await import("@updatenight/db");
-	const sub = (await Subscription.findOne({ userId }).lean()) as {
-		tier?: string;
-		status?: string;
-	} | null;
-	if (!sub || sub.status !== "active") {
+	const sub = await Subscription.findOne({
+		userId,
+	}).lean<SubscriptionAccess | null>();
+	if (!(sub && isSubscriptionCurrentlyActive(sub))) {
 		return "free";
 	}
 	return sub.tier ?? "free";

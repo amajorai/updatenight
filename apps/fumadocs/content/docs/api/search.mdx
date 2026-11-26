@@ -1,23 +1,17 @@
 ---
 title: Search
-description: Semantic vector similarity search across the Update Night catalog. Finds conceptually related tools, not just keyword matches.
+description: Semantic search across the catalog, with quota-aware access for signed-in users.
 ---
 
-The Search API uses vector embeddings to find catalog entries that are semantically related to your query — even when the exact words don't match. This is the same search that powers the `un` CLI and the Update Night Skill.
+The Search API uses vector embeddings to find conceptually related catalog entries.
 
-<Callout type="warning">
-  Semantic search requires authentication. Unauthenticated requests return `401 Unauthorized`. Use [Bearer token or session authentication](/docs/api/authentication).
-</Callout>
+## Endpoint
 
----
-
-## Semantic Search
-
-```
+```http
 POST /api/search
 ```
 
-### Request Body
+### Request body
 
 ```json
 {
@@ -29,136 +23,56 @@ POST /api/search
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `q` | string | Yes | Natural language search query |
-| `kind` | string | No | Filter by `tool`, `skill`, or `mcp` |
-| `limit` | number | No | Max results to return (default `10`, max `50`) |
+| `q` | string | Yes | Search text, 1 to 500 characters |
+| `kind` | string | No | Filter by `tool`, `skill`, `mcp`, `component-library`, or `component` |
+| `limit` | number | No | Result count from `1` to `50`, default `24` |
 
-### Response
-
-```json
-{
-  "results": [...],
-  "quota": {
-    "used": 4,
-    "limit": 30,
-    "resetAt": "2026-05-15T18:00:00.000Z"
-  }
-}
-```
-
-`results` is an array of entry objects (same schema as the [Entries API](/docs/api/entries#entry-schema)).
-
-`quota` reflects your current usage within the rolling window.
-
----
-
-## Rate Limits
-
-Search quotas are enforced per user account on a rolling window basis.
-
-| Plan | Per window | Per week |
-|------|------------|----------|
-| Free | 3 / 24 hours | 10 |
-| Pro | 30 / 5 hours | 500 |
-| Studio | 150 / 5 hours | 2,500 |
-| Team | 300 / 5 hours | 5,000 |
-
-<Callout type="warning">
-  When your quota is exceeded, the API returns `429 Too Many Requests`. Check `resetAt` to know when you can search again.
-</Callout>
-
-### Quota Exceeded Response
-
-```
-HTTP 429 Too Many Requests
-```
+### Successful response
 
 ```json
 {
-  "error": "quota_exceeded",
-  "resetAt": "2026-05-15T18:00:00.000Z"
-}
-```
-
----
-
-## Examples
-
-<Tabs items={["curl", "JavaScript", "Python"]}>
-  <Tab value="curl">
-    ```bash
-    curl -X POST https://server.updatenight.com/api/search \
-      -H "Authorization: Bearer <your_token>" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "q": "TypeScript agent framework with tool calling",
-        "kind": "tool",
-        "limit": 10
-      }'
-    ```
-  </Tab>
-  <Tab value="JavaScript">
-    ```ts
-    const res = await fetch("https://server.updatenight.com/api/search", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.UPDATENIGHT_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        q: "TypeScript agent framework with tool calling",
-        kind: "tool",
-        limit: 10,
-      }),
-    });
-
-    if (res.status === 429) {
-      const { error, resetAt } = await res.json();
-      console.error(`Quota exceeded. Resets at ${resetAt}`);
-    } else {
-      const { results, quota } = await res.json();
-      console.log(`Found ${results.length} results (${quota.used}/${quota.limit} used)`);
+  "items": [
+    {
+      "_id": "entry-id",
+      "entryId": "entry-id",
+      "score": 0.91,
+      "kind": "tool",
+      "slug": "example-tool",
+      "name": "Example Tool",
+      "tagline": "A useful tool",
+      "categories": ["Design"],
+      "pricing": "free",
+      "homepageUrl": "https://example.com",
+      "status": "published"
     }
-    ```
-  </Tab>
-  <Tab value="Python">
-    ```python
-    import os
-    import httpx
+  ],
+  "total": 1,
+  "query": "TypeScript agent framework with tool calling",
+  "blurred": false
+}
+```
 
-    token = os.environ["UPDATENIGHT_API_KEY"]
+Each item includes the catalog entry ID and homepage URL used by the CLI and browser extension, plus display fields such as `categories`, `tags`, `screenshots`, and component metadata when present.
 
-    res = httpx.post(
-      "https://server.updatenight.com/api/search",
-      headers={"Authorization": f"Bearer {token}"},
-      json={
-        "q": "TypeScript agent framework with tool calling",
-        "kind": "tool",
-        "limit": 10,
-      },
-    )
+## Authentication and quotas
 
-    if res.status_code == 429:
-      data = res.json()
-      print(f"Quota exceeded. Resets at {data['resetAt']}")
-    else:
-      data = res.json()
-      results = data["results"]
-      quota = data["quota"]
-      print(f"Found {len(results)} results ({quota['used']}/{quota['limit']} used)")
-    ```
-  </Tab>
-</Tabs>
+Anonymous requests and authenticated requests that have exhausted their quota return HTTP `200` with a blurred response. No catalog items are included in that response.
 
----
+```json
+{
+  "blurred": true,
+  "count": 0
+}
+```
 
-## Differences from Text Search
+The `count` is the number of items exposed in the response. It is not the number of hidden matches.
 
-| Feature | Text search (`GET /api/entries?q=`) | Semantic search (`POST /api/search`) |
-|---------|-------------------------------------|--------------------------------------|
-| Authentication | Not required | Required |
-| Match type | Keyword / exact | Conceptual / vector similarity |
-| Example: `"LLM orchestration"` | Matches the literal phrase | Matches LangChain, LlamaIndex, etc. |
-| Rate limited | No | Yes |
+| Plan | Search window | Weekly cap |
+|------|---------------|------------|
+| Free | 3 per 24 hours | 10 |
+| Pro | 30 per 5 hours | 500 |
+| Studio | 150 per 5 hours | 2,500 |
+| Team | 300 per 5 hours | 5,000 |
+| Lifetime | 30 per 5 hours | 500 |
 
-Use text search for exact lookups. Use semantic search when you want conceptually related results.
+Use a session cookie or Bearer token for semantic results. See [Authentication](/docs/api/authentication) for token setup.

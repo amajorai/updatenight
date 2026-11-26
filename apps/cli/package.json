@@ -1,9 +1,41 @@
 {
-  "name": "cli",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "build": "cargo build --release",
-    "dev": "cargo run"
-  }
+	"name": "updatenight-cli",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"bin": {
+		"un": "./src/index.tsx"
+	},
+	"scripts": {
+		"build": "bun build --compile --minify --outfile dist/un src/index.tsx",
+		"check": "ultracite check",
+		"check-types": "tsc --noEmit",
+		"dev": "bun run src/index.tsx",
+		"proof": "bun run scripts/capture-proof.tsx",
+		"verify:install": "bun run build && bun run scripts/install-e2e.ts",
+		"test": "bun run ../../scripts/run-workspace-tests.ts --cli"
+	},
+	"dependencies": {
+		"@opentui/core": "0.4.2",
+		"@opentui/react": "0.4.2",
+		"@updatenight/types": "workspace:*",
+		"react": "^19.2.0",
+		"zod": "catalog:"
+	},
+	"optionalDependencies": {
+		"@opentui/core-darwin-arm64": "0.4.2",
+		"@opentui/core-darwin-x64": "0.4.2",
+		"@opentui/core-linux-arm64": "0.4.2",
+		"@opentui/core-linux-arm64-musl": "0.4.2",
+		"@opentui/core-linux-x64": "0.4.2",
+		"@opentui/core-linux-x64-musl": "0.4.2",
+		"@opentui/core-win32-arm64": "0.4.2",
+		"@opentui/core-win32-x64": "0.4.2"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"@types/react": "^19.2.0",
+		"@updatenight/config": "workspace:*",
+		"typescript": "^6"
+	}
 }

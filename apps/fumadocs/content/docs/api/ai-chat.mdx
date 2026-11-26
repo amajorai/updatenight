@@ -1,0 +1,65 @@
+---
+title: AI chat
+description: Authenticated catalog chat and the streaming endpoint used by the Update Night chat UI.
+---
+
+Update Night exposes a JSON catalog chat endpoint and a streaming endpoint for the web and native chat clients. Both require a signed-in session and consume the account's chat quota.
+
+## Streaming chat
+
+```http
+POST /ai
+Content-Type: application/json
+```
+
+The request uses the AI SDK UI message shape. Send a bounded history of text-only user and assistant messages; do not send system messages, files, or tool calls.
+
+```json
+{
+  "messages": [
+    {
+      "id": "message-1",
+      "role": "user",
+      "parts": [{ "type": "text", "text": "Find a vector database" }]
+    }
+  ]
+}
+```
+
+The server limits a request to 40 messages, 2,000 characters per text part, and 24,000 characters across the conversation. It searches published catalog entries for the latest question and streams a response grounded in those results. Catalog text is treated as untrusted data.
+
+Successful requests return the AI SDK UI message event stream. The chat UI displays the assistant response as it arrives.
+
+## JSON catalog chat
+
+```http
+POST /api/chat
+Content-Type: application/json
+```
+
+This endpoint returns a complete JSON answer and citations rather than a stream. The `query` must contain 1–2,000 characters. `entryIds` is optional; when supplied, only published entries with those IDs are used. Without IDs, the endpoint uses up to 100 recent published entries.
+
+```json
+{
+  "query": "Compare tools for vector search",
+  "entryIds": ["entry-id"]
+}
+```
+
+```json
+{
+  "answer": "Vector Atlas supports vector search. [tool/vector-atlas]",
+  "citations": [
+    { "entryId": "entry-id", "kind": "tool", "slug": "vector-atlas" }
+  ]
+}
+```
+
+## Errors
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Invalid message history or query. |
+| `401` | A signed-in session is required. |
+| `429` | The account's chat quota is exhausted. |
+| `500` | The AI service could not complete the request. |

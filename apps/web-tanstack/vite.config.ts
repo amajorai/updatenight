@@ -7,17 +7,19 @@ export default defineConfig({
 	server: {
 		port: 3001,
 		proxy: {
-			"/ai": {
-				target: `http://localhost:${process.env.PORT ?? 3000}`,
-				changeOrigin: true,
-			},
 			"/api": {
-				target: `http://localhost:${process.env.PORT ?? 3000}`,
+				target: process.env.VITE_SERVER_URL || `http://localhost:${process.env.PORT ?? 3000}`,
 				changeOrigin: true,
 			},
 		},
 	},
 	resolve: {
+		alias: [
+			{
+				find: /^lottie-react$/,
+				replacement: "lottie-react/build/index.es.js",
+			},
+		],
 		tsconfigPaths: true,
 	},
 	optimizeDeps: {

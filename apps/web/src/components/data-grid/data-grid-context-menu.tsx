@@ -239,22 +239,22 @@ function ContextMenuImpl<TData>({
 			<DropdownMenuTrigger style={triggerStyle} />
 			<DropdownMenuContent align="start" className="w-48" data-grid-popover="">
 				{extraItems?.(focusedRowIndex)}
-				<DropdownMenuItem onSelect={onCopy}>
+				<DropdownMenuItem onClick={onCopy}>
 					<CopyIcon />
 					Copy
 				</DropdownMenuItem>
-				<DropdownMenuItem disabled={tableMeta?.readOnly} onSelect={onCut}>
+				<DropdownMenuItem disabled={tableMeta?.readOnly} onClick={onCut}>
 					<ScissorsIcon />
 					Cut
 				</DropdownMenuItem>
-				<DropdownMenuItem disabled={tableMeta?.readOnly} onSelect={onClear}>
+				<DropdownMenuItem disabled={tableMeta?.readOnly} onClick={onClear}>
 					<EraserIcon />
 					Clear
 				</DropdownMenuItem>
 				{onRowsDelete && (
 					<>
 						<DropdownMenuSeparator />
-						<DropdownMenuItem onSelect={onDelete} variant="destructive">
+						<DropdownMenuItem onClick={onDelete} variant="destructive">
 							<Trash2Icon />
 							Delete rows
 						</DropdownMenuItem>

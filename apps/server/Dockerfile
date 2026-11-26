@@ -24,8 +24,11 @@ COPY --from=builder /app/packages/payments/package.json ./packages/payments/
 COPY --from=builder /app/packages/scraper/package.json ./packages/scraper/
 COPY --from=builder /app/packages/types/package.json ./packages/types/
 COPY --from=builder /app/packages/ui/package.json ./packages/ui/
+COPY --from=builder /app/catalog-store ./catalog-store
+COPY --from=builder /app/apps/mcp/src/ui/search.html ./apps/mcp/src/ui/search.html
 RUN bun install --production --ignore-scripts
 COPY --from=builder /app/apps/server/dist ./dist
 EXPOSE 3000
 ENV NODE_ENV=production
+ENV UPDATENIGHT_CATALOG_STORE_DIR=/app/catalog-store
 CMD ["bun", "run", "dist/index.mjs"]

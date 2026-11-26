@@ -1,9 +1,9 @@
 ---
 title: API Reference
-description: REST API for the Update Night catalog of AI developer tools, MCP servers, agent frameworks, and curated news. Built with Hono.
+description: REST API for the Update Night builder network and AI tools directory. Built with Hono.
 ---
 
-The Update Night API is a REST API that powers the catalog, CLI, MCP server, and skill. You can use it directly to build integrations, dashboards, or custom tooling on top of the Update Night dataset.
+The Update Night API powers the builder network, catalog, CLI, MCP server, and skill. Public endpoints let you read projects, profiles, community updates, and events. Authenticated endpoints let members publish work, join events, and use AI chat.
 
 ## Base URL
 
@@ -11,7 +11,7 @@ The Update Night API is a REST API that powers the catalog, CLI, MCP server, and
 https://server.updatenight.com
 ```
 
-All routes are prefixed with `/api`.
+REST routes are prefixed with `/api`. The streaming AI chat endpoint is `POST /ai`.
 
 ## Overview
 
@@ -21,7 +21,7 @@ All routes are prefixed with `/api`.
 - **Framework**: [Hono](https://hono.dev)
 
 <Callout type="info">
-  Several endpoints work without authentication (entries list, news). Semantic search and library management require a valid token.
+  Community discovery endpoints can be read without authentication. Publishing a profile, project, update, or event requires a valid token or session. Semantic search returns blurred results without a session or after the account reaches its quota. Library management requires authentication.
 </Callout>
 
 ## Endpoints
@@ -30,8 +30,11 @@ All routes are prefixed with `/api`.
   <Card title="Authentication" description="Bearer token via device auth flow, session cookies, and unauthenticated access" href="/docs/api/authentication" />
   <Card title="Entries" description="List and retrieve catalog entries — tools, skills, and MCP servers" href="/docs/api/entries" />
   <Card title="Search" description="Semantic vector similarity search across the catalog" href="/docs/api/search" />
+  <Card title="AI chat" description="Authenticated catalog chat and the streaming web chat endpoint" href="/docs/api/ai-chat" />
   <Card title="News" description="Recent curated AI developer news with topics and summaries" href="/docs/api/news" />
   <Card title="Library" description="Save and manage entries in your personal library" href="/docs/api/library" />
+  <Card title="Community" description="Projects, public profiles, feed updates, and events" href="/docs/api/community" />
+  <Card title="Billing" description="Subscriptions, checkout, lifetime availability, and Project Pack" href="/docs/api/billing" />
   <Card title="Webhooks" description="Billing event webhooks powered by Polar" href="/docs/api/webhooks" />
 </Cards>
 

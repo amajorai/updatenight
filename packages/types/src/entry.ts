@@ -1,4 +1,35 @@
-export type EntryKind = "tool" | "skill" | "mcp";
+export const ENTRY_KINDS = ["tool", "skill", "mcp"] as const;
+export const COMPONENT_ENTRY_KINDS = [
+	"component-library",
+	"component",
+] as const;
+export const CATALOG_ENTRY_KINDS = [
+	...ENTRY_KINDS,
+	...COMPONENT_ENTRY_KINDS,
+] as const;
+
+export type EntryKind = (typeof ENTRY_KINDS)[number];
+export type ComponentEntryKind = (typeof COMPONENT_ENTRY_KINDS)[number];
+export type CatalogEntryKind = (typeof CATALOG_ENTRY_KINDS)[number];
+
+export const COMPONENT_DEMO_IDS = [
+	"accordion",
+	"alert",
+	"badge",
+	"button",
+	"card",
+	"input",
+	"progress",
+	"switch",
+	"tabs",
+] as const;
+
+export type ComponentDemoId = (typeof COMPONENT_DEMO_IDS)[number];
+
+export type ComponentPreview =
+	| { demoId: ComponentDemoId; type: "demo" }
+	| { type: "image"; url: string }
+	| { type: "video"; url: string };
 
 export type PricingTier =
 	| "free"
@@ -17,7 +48,13 @@ export interface EntryBody {
 	useCases: string;
 }
 
-export type EntrySourceKind = "github" | "discord" | "text-paste" | "manual";
+export type EntrySourceKind =
+	| "github"
+	| "discord"
+	| "telegram"
+	| "text-paste"
+	| "component-library"
+	| "manual";
 
 export interface Brand {
 	_id: string;
@@ -39,6 +76,9 @@ export interface Entry {
 	brand?: Pick<Brand, "_id" | "name" | "slug" | "logo">;
 	brandId?: string;
 	categories: string[];
+	componentLibrarySlug?: string;
+	componentPreview?: ComponentPreview;
+	componentSlug?: string;
 	createdAt: Date;
 	description: string;
 	discountCode?: string;
@@ -47,9 +87,10 @@ export interface Entry {
 	featured: boolean;
 	homepageUrl: string;
 	installSnippet?: string;
-	kind: EntryKind;
+	kind: CatalogEntryKind;
 	name: string;
 	ogImage?: string;
+	parentLibraryId?: string;
 	priceEstimate?: string;
 	pricing: PricingTier;
 	pricingNotes?: string;
@@ -68,8 +109,9 @@ export interface Entry {
 
 export type EntryDraft = Omit<
 	Entry,
-	"_id" | "createdAt" | "updatedAt" | "publishedAt" | "status"
+	"_id" | "createdAt" | "kind" | "publishedAt" | "status" | "updatedAt"
 > & {
+	kind: EntryKind;
 	status?: EntryStatus;
 	needsCategoryReview?: boolean;
 	confidence?: number;

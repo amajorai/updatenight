@@ -1,89 +1,55 @@
 import { App } from "@modelcontextprotocol/ext-apps";
+import {
+	parseSearchResponse,
+	renderSearchResponse,
+	type SearchResponse,
+} from "./search-render.ts";
 
-interface SearchItem {
-	entryId: string;
-	kind: "tool" | "skill" | "mcp";
-	name: string;
-	pricing: "free" | "paid" | "freemium" | null;
-	score: number;
-	slug: string;
-	tagline: string;
-}
+let currentResponse: SearchResponse | null = null;
+const selectedEntryIds = new Set<string>();
+const container = document.getElementById("container");
 
-interface SearchResponse {
-	blurred: boolean;
-	items: SearchItem[];
-	query: string;
-	total: number;
-}
-
-function escapeHtml(str: string): string {
-	return str
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;");
-}
-
-const KIND_COLORS: Record<string, string> = {
-	tool: "#3b82f6",
-	skill: "#10b981",
-	mcp: "#8b5cf6",
-};
-
-const PRICING_LABELS: Record<string, { label: string; color: string }> = {
-	free: { label: "Free", color: "#10b981" },
-	paid: { label: "Paid", color: "#3b82f6" },
-	freemium: { label: "Freemium", color: "#8b5cf6" },
-};
-
-function badge(text: string, color: string): string {
-	return `<span style="background:${color}22;color:${color};padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">${text}</span>`;
-}
-
-function renderCard(item: SearchItem): string {
-	const color = KIND_COLORS[item.kind] ?? "#6b7280";
-	const pricing = item.pricing ? PRICING_LABELS[item.pricing] : null;
-	const url = `https://updatenight.com/${item.kind}/${item.slug}`;
-
-	return `
-    <a href="${url}" target="_blank" rel="noopener noreferrer" class="card">
-      <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
-        ${badge(item.kind, color)}
-        ${pricing ? `<span style="color:${pricing.color};font-size:12px;font-weight:500">${pricing.label}</span>` : ""}
-      </div>
-      <div style="font-weight:600;font-size:14px;color:#fff;margin-bottom:5px;line-height:1.3">${escapeHtml(item.name)}</div>
-      <div style="font-size:12px;color:#777;line-height:1.5">${escapeHtml(item.tagline ?? "")}</div>
-    </a>
-  `;
+function renderCurrentResponse(): void {
+	if (container && currentResponse) {
+		container.innerHTML = renderSearchResponse(
+			currentResponse,
+			selectedEntryIds
+		);
+	}
 }
 
 function render(data: SearchResponse): void {
-	const el = document.getElementById("container");
-	if (!el) {
-		return;
-	}
-
-	if (data.blurred) {
-		el.innerHTML = `<div class="empty"><div style="font-size:20px;margin-bottom:10px">🔒</div><div>Sign in to search the catalog</div></div>`;
-		return;
-	}
-
-	if (!data.items?.length) {
-		el.innerHTML = `<div class="empty">No results for <strong>"${escapeHtml(data.query ?? "")}"</strong></div>`;
-		return;
-	}
-
-	el.innerHTML = `
-    <div style="color:#555;font-size:12px;margin-bottom:14px">
-      ${data.total} result${data.total === 1 ? "" : "s"} for
-      <span style="color:#aaa">"${escapeHtml(data.query)}"</span>
-    </div>
-    <div class="grid">${data.items.map(renderCard).join("")}</div>
-  `;
+	currentResponse = data;
+	selectedEntryIds.clear();
+	renderCurrentResponse();
 }
 
-// Inject styles
+function renderMessage(message: string): void {
+	if (!container) {
+		return;
+	}
+	const status = document.createElement("div");
+	status.className = "empty";
+	status.setAttribute("role", "status");
+	status.textContent = message;
+	container.replaceChildren(status);
+}
+
+function getEntryUrl(item: SearchResponse["items"][number]): string {
+	if (
+		item.kind === "component" &&
+		item.componentLibrarySlug &&
+		item.componentSlug
+	) {
+		return `https://updatenight.com/libraries/${encodeURIComponent(item.componentLibrarySlug)}/${encodeURIComponent(item.componentSlug)}`;
+	}
+	if (item.kind === "component-library") {
+		return `https://updatenight.com/libraries/${encodeURIComponent(item.slug)}`;
+	}
+	const section = item.kind === "mcp" ? "mcp" : `${item.kind}s`;
+	return `https://updatenight.com/${section}/${encodeURIComponent(item.slug)}`;
+}
+
 const style = document.createElement("style");
 style.textContent = `
   * { box-sizing: border-box; }
@@ -114,36 +80,144 @@ style.textContent = `
     border-color: #333;
     background: #161616;
   }
+  .selection-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .select-button, .send-selection {
+    border: 1px solid #333;
+    border-radius: 6px;
+    background: #171717;
+    color: #ddd;
+    cursor: pointer;
+    padding: 8px 12px;
+  }
+  .select-button[aria-pressed="true"], .send-selection {
+    border-color: #8b5cf6;
+    background: #241744;
+    color: #fff;
+  }
+  .send-selection {
+    margin-top: 10px;
+  }
   .empty {
     text-align: center;
     padding: 48px 24px;
-    color: #555;
+    color: #777;
     font-size: 14px;
   }
 `;
 document.head.appendChild(style);
 
-// Show initial state
-const container = document.getElementById("container");
 if (container) {
 	container.innerHTML = `<div class="empty">Waiting for search results…</div>`;
 }
 
-// Connect to host
 const app = new App({ name: "Update Night Search", version: "1.0.0" });
+
+async function sendSelectedEntries(): Promise<void> {
+	if (!currentResponse) {
+		return;
+	}
+	const selectedEntries = currentResponse.items.filter((item) =>
+		selectedEntryIds.has(item.entryId)
+	);
+	if (selectedEntries.length === 0) {
+		return;
+	}
+	if (!app.getHostCapabilities()?.updateModelContext?.text) {
+		renderMessage(
+			"This MCP client cannot send selected items back to the assistant."
+		);
+		return;
+	}
+
+	const selectionText = selectedEntries
+		.map(
+			(item) =>
+				`- ${item.name} (${item.kind}, ${item.slug}): ${item.tagline} ${getEntryUrl(item)}`
+		)
+		.join("\n");
+
+	try {
+		await app.updateModelContext({
+			content: [
+				{
+					type: "text",
+					text: `The user selected these Update Night entries for the current request:\n${selectionText}`,
+				},
+			],
+		});
+		renderMessage(
+			`Sent ${selectedEntries.length} selected item${selectedEntries.length === 1 ? "" : "s"} to the assistant.`
+		);
+	} catch {
+		renderMessage(
+			"The selected items could not be sent. Try again in your MCP client."
+		);
+	}
+}
+
+container?.addEventListener("click", async (event) => {
+	const target = event.target;
+	if (!(target instanceof Element)) {
+		return;
+	}
+	const button = target.closest<HTMLButtonElement>("button[data-action]");
+	if (!button) {
+		return;
+	}
+
+	if (button.dataset.action === "toggle-selection") {
+		const entryId = button.dataset.entryId;
+		const exists = currentResponse?.items.some(
+			(item) => item.entryId === entryId
+		);
+		if (!(entryId && exists)) {
+			return;
+		}
+		if (selectedEntryIds.has(entryId)) {
+			selectedEntryIds.delete(entryId);
+		} else {
+			selectedEntryIds.add(entryId);
+		}
+		renderCurrentResponse();
+		return;
+	}
+
+	if (button.dataset.action === "send-selection") {
+		await sendSelectedEntries();
+	}
+});
 
 app.ontoolresult = (result) => {
 	const textContent = result.content?.find(
-		(c): c is { type: "text"; text: string } => c.type === "text"
+		(content): content is { type: "text"; text: string } =>
+			content.type === "text"
 	);
 	if (!textContent?.text) {
+		renderMessage("The host returned no search results. Run the search again.");
 		return;
 	}
+
+	let parsed: unknown;
 	try {
-		render(JSON.parse(textContent.text) as SearchResponse);
+		parsed = JSON.parse(textContent.text);
 	} catch {
-		// malformed response
+		renderMessage("Search results could not be read. Run the search again.");
+		return;
 	}
+
+	const response = parseSearchResponse(parsed);
+	if (!response) {
+		renderMessage("Search returned an invalid response. Run the search again.");
+		return;
+	}
+	render(response);
 };
 
-app.connect();
+app.connect().catch(() => {
+	renderMessage("Could not connect the search view to your MCP client.");
+});

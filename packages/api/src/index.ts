@@ -5,6 +5,7 @@ import { admin } from "./routes/admin.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
 import { chat } from "./routes/chat.ts";
+import { community } from "./routes/community.ts";
 import { cron } from "./routes/cron.ts";
 import { entries } from "./routes/entries.ts";
 import { ingest } from "./routes/ingest.ts";
@@ -17,8 +18,9 @@ import { seo } from "./routes/seo.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
 import { toolRequests } from "./routes/tool-requests.ts";
 import { waitlist } from "./routes/waitlist.ts";
+import type { AppEnv } from "./types.ts";
 
-const app = new Hono();
+const app = new Hono<AppEnv>();
 
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {
@@ -40,6 +42,7 @@ app.route("/organizations", organizations);
 app.route("/profile", profile);
 app.route("/search", search);
 app.route("/chat", chat);
+app.route("/community", community);
 app.route("/admin", admin);
 app.route("/billing", billing);
 app.route("/ingest", ingest);

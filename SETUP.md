@@ -101,10 +101,10 @@ Set the output as `BETTER_AUTH_SECRET`.
 
 ### Set the URL
 
-`BETTER_AUTH_URL` must be the full base URL of the API server. In production this is your API domain. Locally it is `http://localhost:3001`.
+`BETTER_AUTH_URL` must be the full base URL of the API server. In production this is your API domain. Locally it is `http://localhost:3000`.
 
 ```
-BETTER_AUTH_URL=http://localhost:3001
+BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=your_32_char_secret
 ```
 
@@ -123,6 +123,8 @@ Used by Better-Auth for sign-in with GitHub.
    ```
 5. Click **Register application**.
 6. Copy the **Client ID** and generate a **Client Secret**.
+
+Better Auth requests the `read:user` and `user:email` scopes so it can create an account even when a GitHub profile keeps its primary email private. Keep the client secret on the API server only.
 
 ```
 GITHUB_CLIENT_ID=your_github_client_id
@@ -332,13 +334,13 @@ POSTHOG_KEY=phc_your_key
 
 ## Local development .env template
 
-Create a `.env` file in the root of the project (or in each app that needs it) and fill in the values from the sections above.
+Create `apps/server/.env` and `apps/web/.env.local`, then fill in the values from the sections above. The GitHub OAuth credentials belong only in `apps/server/.env`.
 
 ```
 # App
 NODE_ENV=development
-CORS_ORIGIN=http://localhost:3000
-BETTER_AUTH_URL=http://localhost:3001
+CORS_ORIGIN=http://localhost:3001
+BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=your_32_char_secret
 
 # Databases
@@ -385,4 +387,10 @@ POSTHOG_KEY=phc_your_key
 
 # Internal
 CRON_SECRET=your_cron_secret
+```
+
+```dotenv
+# apps/web/.env.local
+NEXT_PUBLIC_SERVER_URL=http://localhost:3000
+NEXT_PUBLIC_DOCS_URL=http://localhost:4000
 ```

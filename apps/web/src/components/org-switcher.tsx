@@ -173,6 +173,7 @@ export default function OrgSwitcher() {
 	const handleCreated = async (org: Organization) => {
 		setOrgs((prev) => [...prev, org]);
 		await authClient.organization.setActive({ organizationId: org.id });
+		router.refresh();
 	};
 
 	return (

@@ -1,0 +1,107 @@
+---
+title: Community
+description: REST endpoints for public portfolios, projects, the builder feed, talent search, and events.
+---
+
+Community endpoints are prefixed with /api/community. Public reads do not require authentication. Creating or changing a profile, project, post, comment, reaction, event, or registration requires a bearer token or signed-in web session.
+
+All list endpoints accept page and limit. The default page size is 20 or 24 depending on the endpoint. The maximum limit is 30.
+
+## Feed
+
+### List posts
+
+~~~http
+GET /api/community/feed?sort=recent&page=1&limit=20
+~~~
+
+Use sort=recent for newest posts or sort=trending to rank posts by likes and replies. The response includes the author's public handle and name, post text, tags, reaction counts, and the latest five comments.
+
+### Create a post
+
+Requires authentication and a public profile.
+
+~~~json
+POST /api/community/feed
+{
+  "type": "build-update",
+  "body": "We shipped the first working version today.",
+  "tags": ["indie", "web"],
+  "projectId": "66db00000000000000000000"
+}
+~~~
+
+type is launch, build-update, or discussion. body is limited to 2,000 characters. Tags are limited to eight.
+
+### React and reply
+
+- POST /api/community/feed/:postId/like toggles the signed-in user's like.
+- POST /api/community/feed/:postId/comments adds a reply. The body field is limited to 800 characters.
+
+## Projects
+
+### List projects
+
+~~~http
+GET /api/community/projects?q=planner&type=app&category=Productivity&page=1&limit=24
+~~~
+
+The q, type, and category filters are optional. Project types are app, tool, website, and open-source.
+
+### Read or create a project
+
+- GET /api/community/projects/:projectId returns one public project.
+- POST /api/community/projects creates a published project for the signed-in user's public profile.
+
+Create requests accept title, tagline, description, type, category, tags, coverStyle, demoUrl, and sourceUrl. Link URLs must use http or https and cannot contain embedded credentials.
+
+## Profiles and talent
+
+- GET /api/community/talent?q=typescript&skill=typescript&openToWork=true lists public builder profiles.
+- GET /api/community/people/:handle returns one public profile, its projects, and recent posts.
+- GET /api/community/profile/self returns the signed-in user's profile and projects.
+- PUT /api/community/profile/self creates or updates that user's public profile.
+
+accountType is builder or employer. Handles are 3 to 24 letters, digits, underscores, or hyphens. Profile fields include displayName, handle, headline, bio, location, skills, websiteUrl, openToWork, and isPublic. Email addresses are never included in public profile responses.
+
+Changing isPublic also hides or restores that profile's published projects, posts, and hosted events.
+
+## Events
+
+### List and read events
+
+~~~http
+GET /api/community/events?window=upcoming&type=hackathon&q=mobile&page=1&limit=24
+GET /api/community/events/:eventId
+~~~
+
+window is upcoming, past, or all. Event types are challenge, hackathon, and meetup. Responses include the organizer's public name and handle, participant count, and whether the signed-in viewer has joined.
+
+### Create and join
+
+- POST /api/community/events creates a published event for the signed-in user's public profile.
+- POST /api/community/events/:eventId/join adds the signed-in user.
+- POST /api/community/events/:eventId/leave removes the signed-in user.
+
+Create requests accept title, description, type, startsAt, endsAt, mode, location, prize, registrationUrl, and tags. startsAt must be in the future. endsAt must follow startsAt. In-person events require a location.
+
+### Admin management
+
+The admin event endpoints require an admin or editor role. Admin-created events are published under the Update Night organizer, so they do not depend on an individual builder profile.
+
+~~~http
+GET /api/admin/events
+POST /api/admin/events
+PATCH /api/admin/events/:eventId
+~~~
+
+PATCH accepts the same event fields plus `status: "cancelled"` or `status: "published"`. Cancelling hides an event from public discovery; restoring it makes it visible again. Admin changes are recorded in the audit log.
+
+## Common responses
+
+| Status | Meaning |
+|--------|---------|
+| 400 | Invalid input, event dates, or identifier |
+| 401 | Authentication required |
+| 404 | Project, post, event, or profile not found |
+| 409 | Public profile required, handle taken, or registration closed |

@@ -1,3 +1,4 @@
+import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
 import type { Metadata } from "next";
 
 import { getServerSession } from "@/src/lib/auth-server";
@@ -15,7 +16,7 @@ interface ApiSave {
 	createdAt: string;
 	entryId: {
 		_id: string;
-		kind: string;
+		kind: CatalogEntryKind;
 		slug: string;
 		name: string;
 		tagline: string;
@@ -24,6 +25,10 @@ interface ApiSave {
 		categories?: string[];
 		sponsored?: boolean;
 		featured?: boolean;
+		parentLibraryId?: string;
+		componentLibrarySlug?: string;
+		componentPreview?: ComponentPreview;
+		componentSlug?: string;
 	};
 	note?: string;
 	tags?: string[];
@@ -72,6 +77,10 @@ async function fetchLibraryData(): Promise<{
 					categories: s.entryId.categories ?? [],
 					sponsored: s.entryId.sponsored ?? false,
 					featured: s.entryId.featured ?? false,
+					parentLibraryId: s.entryId.parentLibraryId,
+					componentLibrarySlug: s.entryId.componentLibrarySlug,
+					componentPreview: s.entryId.componentPreview,
+					componentSlug: s.entryId.componentSlug,
 				},
 			}));
 

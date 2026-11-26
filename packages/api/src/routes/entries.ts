@@ -1,6 +1,12 @@
 import { zValidator } from "@hono/zod-validator";
+import { UPDATE_REQUEST_REASONS } from "@updatenight/types";
+import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
+import {
+	buildEntryListFilter,
+	buildEntryListPage,
+} from "../lib/entry-list-query.ts";
 import type { AppEnv } from "../types.ts";
 
 const entries = new Hono<AppEnv>();
@@ -10,47 +16,68 @@ entries.get(
 	zValidator(
 		"query",
 		z.object({
-			kind: z.enum(["tool", "skill", "mcp"]).optional(),
-			category: z.string().optional(),
-			pricing: z.string().optional(),
-			q: z.string().optional(),
-			page: z.coerce.number().default(1),
-			limit: z.coerce.number().max(200).default(24),
+			kind: z.enum(CATALOG_ENTRY_KINDS).optional(),
+			category: z.string().max(500).optional(),
+			componentLibrarySlug: z.string().max(200).optional(),
+			pricing: z.string().max(50).optional(),
+			q: z.string().max(500).optional(),
+			tags: z.string().max(500).optional(),
+			page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+			limit: z.coerce.number().int().min(1).max(200).default(24),
+			offset: z.coerce.number().int().min(0).max(1_000_000).optional(),
 		})
 	),
 	async (c) => {
-		const { kind, category, pricing, q, page, limit } = c.req.valid("query");
+		const params = c.req.valid("query");
+		const { kind } = params;
 		const { Entry } = await import("@updatenight/db");
-		const filter: Record<string, unknown> = { status: "published" };
-		if (kind) {
-			filter.kind = kind;
-		}
-		if (category) {
-			filter.categories = category;
-		}
-		if (pricing) {
-			filter.pricing = pricing;
-		}
-		if (q) {
-			filter.$text = { $search: q };
-		}
-
-		const skip = (page - 1) * limit;
+		const filter = buildEntryListFilter(params);
+		const page = buildEntryListPage(params);
 		const [items, total] = await Promise.all([
 			Entry.find(filter)
 				.sort({ publishedAt: -1 })
-				.skip(skip)
-				.limit(limit)
+				.skip(page.skip)
+				.limit(page.limit)
 				.lean(),
 			Entry.countDocuments(filter),
 		]);
+		if (kind === "component-library") {
+			const componentCounts = await Entry.aggregate([
+				{
+					$match: {
+						kind: "component",
+						status: "published",
+						parentLibraryId: { $in: items.map((item) => item._id) },
+					},
+				},
+				{ $group: { _id: "$parentLibraryId", count: { $sum: 1 } } },
+			]);
+			const countsByLibraryId = new Map(
+				componentCounts.map((item: { _id: unknown; count: number }) => [
+					String(item._id),
+					item.count,
+				])
+			);
+			return c.json({
+				items: items.map((item) => ({
+					...item,
+					componentCount: countsByLibraryId.get(String(item._id)) ?? 0,
+				})),
+				total,
+				page: page.page,
+				limit: page.limit,
+				offset: page.offset,
+				pages: Math.ceil(total / page.limit),
+			});
+		}
 
 		return c.json({
 			items,
 			total,
-			page,
-			limit,
-			pages: Math.ceil(total / limit),
+			page: page.page,
+			limit: page.limit,
+			offset: page.offset,
+			pages: Math.ceil(total / page.limit),
 		});
 	}
 );
@@ -63,6 +90,61 @@ entries.get("/:kind/:slug", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 	return c.json(entry);
+});
+
+entries.get("/:kind/:slug/files", async (c) => {
+	const { kind, slug } = c.req.param();
+	const { Entry, EntryFileBundle } = await import("@updatenight/db");
+	const entry = await Entry.findOne({ kind, slug, status: "published" })
+		.select("_id")
+		.lean();
+	const entryRow = Array.isArray(entry) ? entry[0] : entry;
+	const entryId = entryRow?._id;
+	if (entryId === undefined || entryId === null) {
+		return c.json({ error: "Not found" }, 404);
+	}
+
+	const fileBundle = await EntryFileBundle.findOne({ entryId: String(entryId) })
+		.select("files integrationPlan")
+		.lean();
+	if (!fileBundle || fileBundle.files.length === 0) {
+		return c.json({ error: "No installable files" }, 404);
+	}
+
+	return c.json({
+		files: fileBundle.files,
+		integrationPlan: fileBundle.integrationPlan,
+	});
+});
+
+entries.get("/component/:librarySlug/:componentSlug", async (c) => {
+	const { librarySlug, componentSlug } = c.req.param();
+	const { Entry } = await import("@updatenight/db");
+	const [library] = await Entry.find({
+		kind: "component-library",
+		slug: librarySlug,
+		status: "published",
+	})
+		.select("_id")
+		.limit(1)
+		.lean();
+
+	if (!library) {
+		return c.json({ error: "Not found" }, 404);
+	}
+
+	const [entry] = await Entry.find({
+		kind: "component",
+		parentLibraryId: library._id,
+		componentSlug,
+		status: "published",
+	})
+		.limit(1)
+		.lean();
+	if (!entry) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json({ ...entry, componentLibrarySlug: librarySlug });
 });
 
 entries.post(
@@ -136,14 +218,14 @@ entries.post(
 	zValidator(
 		"json",
 		z.object({
-			reasons: z.array(z.string()),
+			reasons: z.array(z.enum(UPDATE_REQUEST_REASONS)).min(1),
 			comment: z.string().max(2000).optional(),
 		})
 	),
 	async (c) => {
 		const { kind, slug } = c.req.param();
 		const { Entry, UpdateRequest } = await import("@updatenight/db");
-		const entry = (await Entry.findOne({ kind, slug })
+		const entry = (await Entry.findOne({ kind, slug, status: "published" })
 			.select("_id")
 			.lean()) as { _id: { toString(): string } } | null;
 		if (!entry) {

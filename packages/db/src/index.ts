@@ -32,19 +32,31 @@ export function connectMongo(): Promise<typeof mongoose> {
 	return connectPromise;
 }
 
+export type { CatalogStoreSyncResult } from "./catalog-store-sync.ts";
+export { syncCatalogStore } from "./catalog-store-sync.ts";
 export { AuditLog } from "./models/audit-log.model.ts";
 export { Account, Session, User, Verification } from "./models/auth.model.ts";
 export { Brand } from "./models/brand.model.ts";
 export { BrandClaim } from "./models/brand-claim.model.ts";
+export type { BuildEventRecord } from "./models/build-event.model.ts";
+export { BuildEvent } from "./models/build-event.model.ts";
+export type { BuilderProfileRecord } from "./models/builder-profile.model.ts";
+export { BuilderProfile } from "./models/builder-profile.model.ts";
 export { Candidate } from "./models/candidate.model.ts";
 export { Collection } from "./models/collection.model.ts";
+export type { CommunityPostRecord } from "./models/community-post.model.ts";
+export { CommunityPost } from "./models/community-post.model.ts";
 export { Entry } from "./models/entry.model.ts";
+export type { EntryFileBundleRecord } from "./models/entry-file-bundle.model.ts";
+export { EntryFileBundle } from "./models/entry-file-bundle.model.ts";
 export { ExtractionCache } from "./models/extraction-cache.model.ts";
 export { News } from "./models/news.model.ts";
 export { OrgTool } from "./models/org-tool.model.ts";
 export { RawSource } from "./models/raw-source.model.ts";
 export { Save } from "./models/save.model.ts";
 export { ScrapeJob } from "./models/scrape-job.model.ts";
+export type { ShowcaseProjectRecord } from "./models/showcase-project.model.ts";
+export { ShowcaseProject } from "./models/showcase-project.model.ts";
 export { Sponsorship } from "./models/sponsorship.model.ts";
 export { Subscription } from "./models/subscription.model.ts";
 export { ToolRequest } from "./models/tool-request.model.ts";

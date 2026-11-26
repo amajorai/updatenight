@@ -79,7 +79,7 @@ function DropdownMenuItem({
 	inset,
 	variant = "default",
 	...props
-}: MenuPrimitive.Item.Props & {
+}: Omit<MenuPrimitive.Item.Props, "onSelect"> & {
 	inset?: boolean;
 	variant?: "default" | "destructive";
 }) {
@@ -155,7 +155,7 @@ function DropdownMenuCheckboxItem({
 	checked,
 	inset,
 	...props
-}: MenuPrimitive.CheckboxItem.Props & {
+}: Omit<MenuPrimitive.CheckboxItem.Props, "onSelect"> & {
 	inset?: boolean;
 }) {
 	return (
@@ -196,7 +196,7 @@ function DropdownMenuRadioItem({
 	children,
 	inset,
 	...props
-}: MenuPrimitive.RadioItem.Props & {
+}: Omit<MenuPrimitive.RadioItem.Props, "onSelect"> & {
 	inset?: boolean;
 }) {
 	return (

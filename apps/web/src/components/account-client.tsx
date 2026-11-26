@@ -16,7 +16,7 @@ interface UserData {
 	username?: string;
 }
 
-interface UsageData {
+export interface UsageData {
 	chatCostWeight: number;
 	chatWindowHours: number;
 	chatWindowLimit: number;
@@ -265,6 +265,16 @@ export function AccountClient({
 											username: usernameValue,
 										});
 										setEditing(false);
+										router.refresh();
+										sileo.success({ title: "Profile updated" });
+									} catch (err) {
+										sileo.error({
+											title: "Profile update failed",
+											description:
+												err instanceof Error
+													? err.message
+													: "Please try again.",
+										});
 									} finally {
 										setSaving(false);
 									}
@@ -351,7 +361,9 @@ export function AccountClient({
 				<div className="space-y-4">
 					<div className="flex items-center justify-between">
 						<div>
-							<p className="text-foreground text-sm capitalize">{user.tier}</p>
+							<p className="text-foreground text-sm capitalize">
+								{user.tier === "unavailable" ? "Plan unavailable" : user.tier}
+							</p>
 							{user.tier === "free" && (
 								<p className="mt-0.5 text-muted-foreground text-xs">
 									3 searches/day · 5 chats/day

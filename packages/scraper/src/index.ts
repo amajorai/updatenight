@@ -6,6 +6,17 @@ export {
 } from "./adapters/discord.ts";
 export { discoverGitHubStars } from "./adapters/github.ts";
 export { ingestTelegramPosts } from "./adapters/telegram.ts";
+export {
+	assertPublicHttpsUrl,
+	fetchPublicHtml,
+	parseComponentLibraryIndex,
+	runComponentLibraryImport,
+} from "./component-libraries.ts";
+export {
+	runDiscordImport,
+	runGithubImport,
+	runTelegramImport,
+} from "./imports.ts";
 export type { RunOneResult } from "./runner.ts";
 export {
 	backfillImages,

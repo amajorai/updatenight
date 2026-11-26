@@ -1,11 +1,11 @@
 # updatenight
 
-This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, TanStack Start, Hono, and more.
+This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, Next.js, Hono, and more.
 
 ## Features
 
 - **TypeScript** - For type safety and improved developer experience
-- **TanStack Start** - SSR framework with TanStack Router
+- **Next.js** - SSR web app with the App Router
 - **React Native** - Build mobile apps using React
 - **Expo** - Tools for React Native development
 - **TailwindCSS** - Utility-first CSS for rapid UI development
@@ -40,7 +40,7 @@ Then, run the development server:
 bun run dev
 ```
 
-Open [http://localhost:3001](http://localhost:3001) in your browser to see the web application.
+Open [http://localhost:3001](http://localhost:3001) in your browser to see the web application. Configure GitHub OAuth in `apps/server/.env` to enable **Continue with GitHub** on the sign-in and sign-up pages.
 Use the Expo Go app to run the mobile application.
 The API is running at [http://localhost:3000](http://localhost:3000).
 
@@ -80,7 +80,7 @@ If you want to add app-specific blocks instead of shared primitives, run the sha
 ```
 updatenight/
 ├── apps/
-│   ├── web/         # Frontend application (React + TanStack Start)
+│   ├── web/         # Frontend application (Next.js + React)
 │   ├── native/      # Mobile application (React Native, Expo)
 │   └── server/      # Backend API (Hono)
 ├── packages/

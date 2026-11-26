@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page-header";
 import { SavePopover } from "@/components/save-popover";
 import { createServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { authMiddleware } from "@/middleware/auth";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
@@ -35,6 +35,12 @@ type SavedEntry = {
 };
 
 type CollectionItem = { _id: string; name: string };
+
+const VIEW_MODES: readonly ViewMode[] = ["carousel", "grid", "list", "masonry"];
+
+function isViewMode(value: string | null): value is ViewMode {
+	return value !== null && VIEW_MODES.some((mode) => mode === value);
+}
 
 const fetchLibrary = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
@@ -150,16 +156,16 @@ function LibraryPage() {
 	const [newFolderName, setNewFolderName] = useState("");
 	const [creating, setCreating] = useState(false);
 
-	const [viewMode, setViewMode] = useState<ViewMode>(() => {
-		if (typeof window === "undefined") return "grid";
-		return (localStorage.getItem("libraryViewMode") as ViewMode) ?? "grid";
-	});
+	const [viewMode, setViewMode] = useState<ViewMode>("grid");
+	const [centered, setCentered] = useState(true);
 
-	const [centered, setCentered] = useState(() => {
-		if (typeof window === "undefined") return true;
-		const stored = localStorage.getItem("libraryCentered");
-		return stored === null ? true : stored === "true";
-	});
+	useEffect(() => {
+		const storedMode = localStorage.getItem("libraryViewMode");
+		if (isViewMode(storedMode)) setViewMode(storedMode);
+
+		const storedCentered = localStorage.getItem("libraryCentered");
+		if (storedCentered !== null) setCentered(storedCentered === "true");
+	}, []);
 
 	const handleViewMode = (m: ViewMode) => {
 		setViewMode(m);
@@ -251,11 +257,11 @@ function LibraryPage() {
 						{collections.map((col) => {
 							const count = saves.filter((s) => s.collectionIds.includes(col._id)).length;
 							return (
-								<div className="group/col relative" key={col._id}>
+								<div className="group/col flex items-center gap-1" key={col._id}>
 									<Button
 										variant="ghost"
 										className={cn(
-											"gap-1.5 rounded-full px-3 py-1 text-xs h-auto pr-7",
+											"gap-1.5 rounded-full px-3 py-1 text-xs h-auto",
 											activeCollection === col._id
 												? "bg-foreground text-background hover:bg-foreground hover:text-background"
 												: "bg-foreground/8 text-foreground/60 hover:bg-foreground/12 hover:text-foreground",
@@ -272,7 +278,7 @@ function LibraryPage() {
 										aria-label={`Delete ${col.name}`}
 										variant="ghost"
 										size="icon-xs"
-										className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 transition-opacity text-foreground/30 hover:text-red-400 group-hover/col:opacity-100"
+									className="pointer-events-none size-7 shrink-0 p-0 opacity-0 transition-opacity text-foreground/30 hover:text-red-400 group-hover/col:pointer-events-auto group-hover/col:opacity-100"
 										onClick={() => handleDeleteCollection(col._id)}
 									>
 										<IconX className="size-3" />

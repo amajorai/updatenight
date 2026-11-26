@@ -7,7 +7,8 @@ export type ScrapeSourceKind =
 	| "discord"
 	| "text-paste"
 	| "url"
-	| "telegram";
+	| "telegram"
+	| "component-library";
 
 export interface RawCandidate {
 	discoveredAt: Date;

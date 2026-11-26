@@ -230,13 +230,13 @@ export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 			return (
 				<>
 					{row.status === "pending" && (
-						<DropdownMenuItem onSelect={() => handleMarkReviewed(row._id)}>
+						<DropdownMenuItem onClick={() => handleMarkReviewed(row._id)}>
 							<CheckIcon className="mr-2 size-3.5" />
 							Mark reviewed
 						</DropdownMenuItem>
 					)}
 					<DropdownMenuItem
-						onSelect={() =>
+						onClick={() =>
 							window.open(row.url, "_blank", "noopener,noreferrer")
 						}
 					>

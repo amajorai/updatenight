@@ -6,7 +6,14 @@ const rawSourceSchema = new Schema(
 	{
 		kind: {
 			type: String,
-			enum: ["github", "discord", "text-paste", "url", "telegram"],
+			enum: [
+				"github",
+				"discord",
+				"text-paste",
+				"url",
+				"telegram",
+				"component-library",
+			],
 			required: true,
 		},
 		ref: { type: String },

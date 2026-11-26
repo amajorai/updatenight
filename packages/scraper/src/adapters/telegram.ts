@@ -2,9 +2,15 @@ import { env } from "@updatenight/env/server";
 
 interface TelegramPost {
 	channel: string;
-	date: string;
-	id: string;
+	message_id: number;
+	posted_at: string;
 	text: string;
+	urls?: string[];
+}
+
+interface RelayResponse {
+	news?: TelegramPost[];
+	vault?: TelegramPost[];
 }
 
 const urlRegex = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
@@ -22,7 +28,9 @@ export async function fetchTelegramPosts(days = 7): Promise<TelegramPost[]> {
 	if (!res.ok) {
 		throw new Error(`Telegram relay error: ${res.status}`);
 	}
-	return res.json() as Promise<TelegramPost[]>;
+	// The relay groups posts by channel: { range, counts, news: [...], vault: [...] }.
+	const data = (await res.json()) as RelayResponse;
+	return [...(data.news ?? []), ...(data.vault ?? [])];
 }
 
 export async function ingestTelegramPosts(days = 7): Promise<number> {
@@ -32,15 +40,19 @@ export async function ingestTelegramPosts(days = 7): Promise<number> {
 
 	let count = 0;
 	for (const post of posts) {
-		const urls = [...new Set(post.text.match(urlRegex) ?? [])];
-		const sourceDate = new Date(post.date);
+		// Relay pre-extracts urls; fall back to scanning text if absent.
+		const urls =
+			post.urls && post.urls.length > 0
+				? [...new Set(post.urls)]
+				: [...new Set(post.text.match(urlRegex) ?? [])];
+		const sourceDate = new Date(post.posted_at);
 		for (const url of urls) {
 			const result = await RawSource.findOneAndUpdate(
 				{ kind: "telegram", url },
 				{
 					$setOnInsert: {
 						kind: "telegram",
-						ref: post.id,
+						ref: String(post.message_id),
 						url,
 						rawText: post.text,
 						processed: false,

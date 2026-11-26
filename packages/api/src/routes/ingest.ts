@@ -1,7 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
-import { requireRoleMiddleware } from "../middleware/auth.ts";
+import { requireRoleMiddleware } from "../middleware/guards.ts";
 
 const ingest = new Hono();
 

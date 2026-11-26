@@ -1,3 +1,4 @@
+import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { SearchClient } from "./search-client";
@@ -5,12 +6,16 @@ import type { SearchEntry } from "./types";
 
 interface ApiSearchItem {
 	categories: string[];
+	componentLibrarySlug?: string;
+	componentPreview?: ComponentPreview;
+	componentSlug?: string;
 	entryId: string;
-	kind: string;
+	kind: CatalogEntryKind;
 	name: string;
 	ogImage?: string;
 	pricing: string;
 	score: number;
+	screenshots?: string[];
 	slug: string;
 	status: string;
 	tagline: string;
@@ -84,7 +89,7 @@ async function doSearch(
 
 		const items: SearchEntry[] = full.items.map((e) => ({
 			_id: e.entryId,
-			kind: e.kind as "tool" | "skill" | "mcp",
+			kind: e.kind,
 			slug: e.slug,
 			name: e.name,
 			tagline: e.tagline,
@@ -96,9 +101,13 @@ async function doSearch(
 				| "unknown",
 			categories: e.categories,
 			ogImage: e.ogImage,
-			screenshots: [],
+			componentLibrarySlug: e.componentLibrarySlug,
+			componentPreview: e.componentPreview,
+			componentSlug: e.componentSlug,
+			screenshots: e.screenshots ?? [],
 			sponsored: false,
 			featured: false,
+			tags: e.tags ?? [],
 		}));
 
 		return { items, blurred: false, query: q };

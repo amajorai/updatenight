@@ -33,3 +33,7 @@ anyhow = "1"
 dirs = "5"
 dotenvy = "0.15"
 open = "5"
+
+[dev-dependencies]
+rmcp = { version = "0.16.0", features = ["client"] }
+tempfile = "3.27.0"

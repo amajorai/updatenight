@@ -239,6 +239,7 @@ function GeneralTab({
 					<div className="flex items-center gap-4">
 						<DropdownMenu>
 							<DropdownMenuTrigger
+								aria-label="Organization logo actions"
 								className="shrink-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								disabled={!canManage || logoUploading}
 							>
@@ -481,7 +482,10 @@ function MembersTab({
 								<RoleBadge role={member.role} />
 								{(canChangeRole || canRemove) && (
 									<DropdownMenu>
-										<DropdownMenuTrigger className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground">
+										<DropdownMenuTrigger
+											aria-label={`Actions for ${member.user.name}`}
+											className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground"
+										>
 											<MoreHorizontal className="h-4 w-4" />
 										</DropdownMenuTrigger>
 										<DropdownMenuContent align="end">
@@ -603,6 +607,7 @@ function InvitationsTab({
 								value={email}
 							/>
 							<select
+								aria-label="Invitation role"
 								className="rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
 								onChange={(e) => setRole(e.target.value as "admin" | "member")}
 								value={role}

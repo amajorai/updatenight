@@ -213,7 +213,11 @@ export default async function ToolPage({
 						initialSaveId={saveId}
 						size="md"
 					/>
-					<ToolDetailClient entryId={entry._id} entryName={entry.name} />
+					<ToolDetailClient
+						entryKind="tool"
+						entryName={entry.name}
+						entrySlug={entry.slug}
+					/>
 				</div>
 
 				{entry.categories.length > 0 && (

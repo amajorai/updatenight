@@ -4,15 +4,26 @@ import { createAuthClient } from "better-auth/react";
 import { organizationClient } from "better-auth/client/plugins";
 import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
+
+const configuredScheme = Constants.expoConfig?.scheme;
+const scheme = Array.isArray(configuredScheme)
+	? (configuredScheme[0] ?? "updatenight")
+	: (configuredScheme ?? "updatenight");
+const plugins = [
+	...(Platform.OS === "web"
+		? []
+		: [
+				expoClient({
+					scheme,
+					storagePrefix: scheme,
+					storage: SecureStore,
+				}),
+			]),
+	organizationClient(),
+];
 
 export const authClient = createAuthClient({
 	baseURL: env.EXPO_PUBLIC_SERVER_URL,
-	plugins: [
-		expoClient({
-			scheme: Constants.expoConfig?.scheme as string,
-			storagePrefix: Constants.expoConfig?.scheme as string,
-			storage: SecureStore,
-		}),
-		organizationClient(),
-	],
+	plugins,
 });

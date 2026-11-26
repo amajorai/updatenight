@@ -35,6 +35,23 @@ const generateAPIUrl = (relativePath: string) => {
 	return serverUrl.concat(path);
 };
 
+function getChatErrorMessage(error: Error): string {
+	try {
+		const responseBody: unknown = JSON.parse(error.message);
+		if (
+			typeof responseBody === "object" &&
+			responseBody !== null &&
+			"message" in responseBody &&
+			typeof responseBody.message === "string"
+		) {
+			return responseBody.message;
+		}
+	} catch {
+		// Network errors and non-JSON responses already have useful messages.
+	}
+	return error.message;
+}
+
 export default function AIScreen() {
 	const [input, setInput] = useState("");
 	const { messages, error, sendMessage, status } = useChat({
@@ -42,7 +59,7 @@ export default function AIScreen() {
 			fetch: expoFetch as unknown as typeof globalThis.fetch,
 			api: generateAPIUrl("/ai"),
 		}),
-		onError: (error) => console.error(error, "AI Chat Error"),
+		onError: (error) => console.error(getChatErrorMessage(error), "AI Chat Error"),
 	});
 	const scrollViewRef = useRef<ScrollView>(null);
 	const foregroundColor = useThemeColor("foreground");
@@ -67,8 +84,8 @@ export default function AIScreen() {
 				<View className="flex-1 items-center justify-center px-4">
 					<Surface className="rounded-lg p-4" variant="secondary">
 						<FieldError isInvalid>
-							<Text className="mb-1 text-center font-medium text-danger">
-								{error.message}
+						<Text className="mb-1 text-center font-medium text-danger">
+								{getChatErrorMessage(error)}
 							</Text>
 							<Text className="text-center text-muted text-xs">
 								Please check your connection and try again.

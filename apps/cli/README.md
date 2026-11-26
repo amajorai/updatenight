@@ -1,122 +1,83 @@
 # Update Night CLI
 
-[![Release](https://github.com/amajorai/updatenight-cli/actions/workflows/release.yml/badge.svg)](https://github.com/amajorai/updatenight-cli/actions/workflows/release.yml)
+The Bun based `un` CLI browses the Update Night catalog with an OpenTUI terminal interface and scriptable commands.
 
-Terminal UI for browsing the Update Night catalog of AI dev tools, agent frameworks, MCP servers, and AI news.
+## Run from the repository
 
-## Install
+Install the repository dependencies, then start the CLI:
 
-### Option 1 — cargo-binstall (pre-built binary, fastest)
+~~~sh
+bun install
+cd apps/cli
+bun run dev
+~~~
 
-```sh
-cargo binstall un
-```
+To build a local executable:
 
-Installs the pre-built binary for your platform. Get `cargo-binstall` from [cargo-bins/cargo-binstall](https://github.com/cargo-bins/cargo-binstall) if you don't have it.
+~~~sh
+bun run build
+~~~
 
-### Option 2 — Download binary
+To run the compiled CLI against a local fixture API and verify file installation end to end:
 
-Go to [Releases](https://github.com/amajorai/updatenight-cli/releases) and grab the archive for your platform:
+~~~sh
+bun run verify:install
+~~~
 
-| Platform | File |
-|----------|------|
-| macOS Apple Silicon | `un-aarch64-apple-darwin.tar.gz` |
-| macOS Intel | `un-x86_64-apple-darwin.tar.gz` |
-| Linux x86_64 | `un-x86_64-unknown-linux-gnu.tar.gz` |
-| Linux ARM64 | `un-aarch64-unknown-linux-gnu.tar.gz` |
-| Windows x86_64 | `un-x86_64-pc-windows-msvc.zip` |
+## Commands
 
-**macOS / Linux:**
+~~~text
+un                                  # Open the interactive catalog
+un search <query> [options]         # Search catalog entries
+un entry <kind> <slug> [--json]     # Show one entry
+un item-files <kind> <slug>        # Inspect installable source files
+un add <kind> <slug> [options]     # Install catalog files
+un news [options]                  # List recent AI developer news
+un login                           # Sign in through device authorization
+un logout                          # Clear saved credentials
+un catalog <action>                # Author and submit catalog entries
+un --help                          # Show command help
+~~~
 
-```sh
-# Replace <target> with your platform (e.g. aarch64-apple-darwin)
-curl -fsSL https://github.com/amajorai/updatenight-cli/releases/latest/download/un-<target>.tar.gz \
-  | tar xz -C /tmp
-sudo mv /tmp/un /usr/local/bin/un
-```
+Search supports filters, page or offset pagination, and JSON output:
 
-**Windows (PowerShell):**
+~~~sh
+un search "vector database" --kind tool --limit 10 --page 2
+un search button --kind component-library --offset 20 --json
+un search github --type mcp --pricing free --json
+un entry component-library shadcn-ui --json
+un item-files component shadcn-ui-button --json
+un add component shadcn-ui-button --dry-run
+un news --days 3 --limit 10 --json
+~~~
 
-```powershell
-# Run as Administrator
-$target = "x86_64-pc-windows-msvc"
-$url = "https://github.com/amajorai/updatenight-cli/releases/latest/download/un-$target.zip"
-Invoke-WebRequest $url -OutFile "$env:TEMP\un.zip"
-Expand-Archive "$env:TEMP\un.zip" -DestinationPath "$env:TEMP\un-bin"
-Move-Item "$env:TEMP\un-bin\un.exe" "C:\Windows\System32\un.exe"
-```
+Kinds are `tool`, `skill`, `mcp`, `component-library`, and `component`. Use either `--kind` or the compatible `--type` alias. Search limits can be from 1 to 200. `--page` and `--offset` cannot be combined.
 
-### Option 3 — Build from source
+## TUI keys
 
-```sh
-cargo install --git https://github.com/amajorai/updatenight-cli --bin un
-```
+- Tab / Shift+Tab switch between Search, News, and Browse.
+- Arrow keys move through Search results. Arrow keys or j/k move through News and Browse.
+- Enter opens an entry or news detail view.
+- Press `i` in an entry detail to install its file bundle into the current directory.
+- In Browse, Left/Right or h/l changes kind; [ and ] changes category.
+- Esc closes details or clears the search query. Press o in a detail view to open its HTTPS link.
+- Ctrl+C quits. q quits from News and Browse.
 
-Or clone and build:
+## GitHub catalog workflow
 
-```sh
-git clone https://github.com/amajorai/updatenight-cli
-cd updatenight-cli
-cargo build --release
-# binary at target/release/un (or un.exe on Windows)
-sudo mv target/release/un /usr/local/bin/un
-```
+The canonical public catalog source is `catalog-store/manifest.json` in the Update Night repository. Create an entry with `un catalog init`, validate it with `un catalog validate`, and submit it for review with `un catalog publish --draft`. The publish command uses Git and GitHub CLI; add-ons such as installable files are authored in the manifest. See the [catalog authoring guide](../../apps/fumadocs/content/docs/cli/catalog.mdx).
 
-## Updating
+The Search tab uses text search when signed out and semantic search when signed in. Headless `un search` always uses text search so it can be used in scripts.
 
-Re-run whichever install method you used. For `cargo-binstall`:
+## Configuration and authentication
 
-```sh
-cargo binstall un
-```
+Set `UPDATENIGHT_API_URL` to use another API host. The default is `https://server.updatenight.com`. Local HTTP URLs are allowed for localhost; other hosts must use HTTPS.
 
-## Usage
+Run `un login` to authorize in a browser. The token is saved in:
 
-```
-un           # open the TUI
-un login     # authenticate with your Update Night account
-un logout    # remove stored credentials
-un --help    # show help
-```
+- Linux and macOS: `~/.config/updatenight/config.json`
+- Windows: `%APPDATA%/updatenight/config.json`
 
-## Tabs
+On Unix systems, the CLI writes the config file with owner-only permissions. Run `un logout` to clear the saved token.
 
-**Search** -- type to search the catalog. Unauthenticated queries use text search; logged-in users get semantic search.
-
-**News** -- recent AI dev news from the last 7 days with titles, dates, and topics.
-
-**Browse** -- browse entries by kind (Tools, Skills, MCPs) and category. Cycle kinds with left/right arrows, cycle categories with `[` and `]`.
-
-## Keybindings
-
-| Key | Action |
-|-----|--------|
-| Tab / Shift+Tab | Switch tabs forward/back |
-| 1 / 2 / 3 | Jump to Search / News / Browse |
-| Down / j | Move down |
-| Up / k | Move up |
-| Enter | Open detail popup |
-| o | Open URL in browser |
-| Esc | Close detail popup |
-| q / Ctrl+C | Quit |
-| Left/Right or h/l | Change kind (Browse tab) |
-| [ / ] | Change category (Browse tab) |
-
-## Categories
-
-Agent Frameworks, TypeScript, Python, LLMs, Embeddings, Vector DBs, RAG, MCP Servers, CLIs, SDKs, UI, Testing, Observability, Deployment, Search, Code Gen, Data, Voice, Multimodal, Fine-Tuning, Other.
-
-## Authentication
-
-Run `un login` to start a device authorization flow. The CLI opens your browser to the Update Night authorization page and polls for approval. The token is saved to `~/.config/updatenight/config.json` (Linux/macOS) or `%APPDATA%\updatenight\config.json` (Windows).
-
-Authenticated users get semantic search in addition to text search.
-
-## Configuration
-
-Set `UPDATENIGHT_API_URL` to point at a different API host. Defaults to `https://server.updatenight.com`.
-
-## Related
-
-- [Update Night MCP](https://github.com/amajorai/updatenight-mcp) — MCP server for AI assistants to search the catalog
-- [Update Night Skill](https://github.com/amajorai/updatenight-skill) — Claude Code skill for browsing the catalog from any AI agent
+See the [CLI documentation](https://updatenight.com/docs/cli) for installation, command, and configuration details.

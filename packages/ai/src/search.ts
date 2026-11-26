@@ -1,5 +1,5 @@
 import { searchByVector } from "@updatenight/db";
-import type { EntryKind } from "@updatenight/types";
+import type { CatalogEntryKind } from "@updatenight/types";
 import { embedWithCache } from "./embed.ts";
 
 export interface SemanticSearchResult {
@@ -9,7 +9,7 @@ export interface SemanticSearchResult {
 }
 
 export interface SemanticSearchOptions {
-	kind?: EntryKind;
+	kind?: CatalogEntryKind;
 	limit?: number;
 }
 

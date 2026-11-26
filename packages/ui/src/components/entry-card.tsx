@@ -1,6 +1,10 @@
 "use client";
 
 import type { Entry } from "@updatenight/types";
+import {
+	getComponentLibraryHref,
+	getComponentPageHref,
+} from "@updatenight/types/component-library";
 import { useState } from "react";
 import { cn } from "../lib/utils";
 import { PricingBadge } from "./pricing-badge";
@@ -27,6 +31,8 @@ interface EntryCardProps {
 		| "screenshots"
 		| "sponsored"
 		| "featured"
+		| "componentLibrarySlug"
+		| "componentSlug"
 	>;
 	href?: string;
 	publisher?: Publisher;
@@ -38,7 +44,7 @@ export function EntryCard({
 	href,
 	publisher,
 }: EntryCardProps) {
-	const cardHref = href ?? `/${entry.kind}s/${entry.slug}`;
+	const cardHref = href ?? resolveEntryHref(entry);
 	const baseImg = entry.ogImage ?? entry.screenshots?.[0];
 	const hoverImg =
 		entry.ogImage && entry.screenshots?.[0] ? entry.screenshots[0] : undefined;
@@ -141,4 +147,27 @@ export function EntryCard({
 			</div>
 		</a>
 	);
+}
+
+function resolveEntryHref(
+	entry: Pick<Entry, "kind" | "slug" | "componentLibrarySlug" | "componentSlug">
+): string {
+	switch (entry.kind) {
+		case "component-library":
+			return getComponentLibraryHref(entry.slug);
+		case "component":
+			return entry.componentLibrarySlug && entry.componentSlug
+				? getComponentPageHref(entry.componentLibrarySlug, entry.componentSlug)
+				: "/libraries";
+		case "tool":
+			return `/tools/${entry.slug}`;
+		case "skill":
+			return `/skills/${entry.slug}`;
+		case "mcp":
+			return `/mcp/${entry.slug}`;
+		default: {
+			const exhaustiveKind: never = entry.kind;
+			return exhaustiveKind;
+		}
+	}
 }

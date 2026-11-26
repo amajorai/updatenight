@@ -1,142 +1,62 @@
 ---
 title: Installation
-description: Install the Update Night CLI (un) via cargo-binstall, prebuilt binary download, or building from source.
+description: Install the standalone Update Night CLI from GitHub Releases or build it with Bun.
 ---
 
-The `un` CLI is distributed as a single binary for macOS, Linux, and Windows.
+The `un` CLI is a Bun and OpenTUI terminal app. GitHub Releases provide standalone builds for Windows, macOS, and Linux.
 
-## Method 1 — cargo-binstall (Recommended)
+## Download a release
 
-[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) installs prebuilt binaries through Cargo without compiling from source. It is the fastest installation method.
+Choose the asset for your system from the [latest CLI release](https://github.com/amajorai/updatenight/releases/latest):
 
-<Steps>
-  <Step>
-    Install cargo-binstall if you don't have it:
+| Platform | Asset |
+|----------|-------|
+| Linux x64 | `un-linux-x64.tar.gz` |
+| Linux ARM64 | `un-linux-arm64.tar.gz` |
+| macOS Apple silicon | `un-darwin-arm64.tar.gz` |
+| macOS Intel | `un-darwin-x64.tar.gz` |
+| Windows x64 | `un-windows-x64.zip` |
 
-    ```sh
-    cargo install cargo-binstall
-    ```
-  </Step>
-  <Step>
-    Install `un`:
+On Linux or macOS, unpack the matching asset and move `un` into a directory on `PATH`. On Windows, extract `un.exe` into a directory on `PATH`.
 
-    ```sh
-    cargo binstall un
-    ```
-  </Step>
-  <Step>
-    Verify the installation:
+## Build from source
 
-    ```sh
-    un --help
-    ```
-  </Step>
-</Steps>
+- Bun 1.3 or later
+- The Update Night repository
 
-## Method 2 — Download Prebuilt Binary
+## Run from source
 
-Download a prebuilt binary for your platform from [GitHub Releases](https://github.com/amajorai/updatenight/releases?q=cli-v).
+Clone the repository, install workspace dependencies, and start the CLI:
 
-### Available Platforms
-
-| Platform | File |
-|----------|------|
-| macOS Apple Silicon | `un-aarch64-apple-darwin.tar.gz` |
-| macOS Intel | `un-x86_64-apple-darwin.tar.gz` |
-| Linux x86_64 | `un-x86_64-unknown-linux-gnu.tar.gz` |
-| Linux ARM64 | `un-aarch64-unknown-linux-gnu.tar.gz` |
-| Windows x86_64 | `un-x86_64-pc-windows-msvc.zip` |
-
-### macOS / Linux
-
-Replace `<target>` with the appropriate value from the table above (e.g. `aarch64-apple-darwin`):
-
-```sh
-curl -fsSL https://github.com/amajorai/updatenight/releases/latest/download/un-<target>.tar.gz \
-  | tar xz -C /tmp
-sudo mv /tmp/un /usr/local/bin/un
-```
-
-### Windows (PowerShell as Administrator)
-
-```powershell
-$target = "x86_64-pc-windows-msvc"
-$url = "https://github.com/amajorai/updatenight/releases/latest/download/un-$target.zip"
-Invoke-WebRequest $url -OutFile "$env:TEMP\un.zip"
-Expand-Archive "$env:TEMP\un.zip" -DestinationPath "$env:TEMP\un-bin"
-Move-Item "$env:TEMP\un-bin\un.exe" "C:\Windows\System32\un.exe"
-```
-
-<Callout type="info">
-  You can place the binary anywhere on your `PATH`. `C:\Windows\System32` is a common choice on Windows because it is always on the system `PATH`.
-</Callout>
-
-## Method 3 — Build from Source
-
-Building from source requires [Rust](https://rustup.rs) (stable toolchain).
-
-### Clone and build
-
-```sh
+~~~sh
 git clone https://github.com/amajorai/updatenight
-cd updatenight/apps/cli
-cargo build --release
-```
+cd updatenight
+bun install
+cd apps/cli
+bun run dev
+~~~
 
-The compiled binary is at `target/release/un` (or `target/release/un.exe` on Windows).
+From the repository root, the workspace command is also available:
 
-```sh
-# macOS / Linux — move to PATH
-sudo mv target/release/un /usr/local/bin/un
-```
+~~~sh
+bun run --filter updatenight-cli dev
+~~~
 
-### Install via cargo install
+## Build a local executable
 
-Alternatively, use `cargo install` to build and install in one step:
+From `apps/cli`, build a Bun executable:
 
-```sh
-cargo install --git https://github.com/amajorai/updatenight --bin un
-```
+~~~sh
+bun run build
+~~~
 
-This places the binary in `~/.cargo/bin/un`, which is on your `PATH` if you have a standard Rust installation.
+The build script writes the executable to `dist/un`. Keep the executable on your `PATH` to invoke `un` from any directory.
 
-## Verifying the Installation
+## Verify the installation
 
-Run `un --help` to confirm the binary is installed and accessible:
-
-```sh
+~~~sh
 un --help
-```
+un --version
+~~~
 
-You should see output similar to:
-
-```
-Update Night — browse AI dev tools from your terminal
-
-Usage: un [COMMAND]
-
-Commands:
-  login   Authorize this device with your Update Night account
-  logout  Remove stored credentials
-  help    Print this message or the help of the given subcommand(s)
-
-Options:
-  -h, --help     Print help
-  -V, --version  Print version
-```
-
-## Updating
-
-Re-run the installation command for whichever method you used.
-
-For cargo-binstall:
-
-```sh
-cargo binstall un
-```
-
-For `cargo install`:
-
-```sh
-cargo install --git https://github.com/amajorai/updatenight --bin un --force
-```
+Use `un` without a command to open the interactive catalog. See [Usage](/docs/cli/usage) for headless discovery commands.

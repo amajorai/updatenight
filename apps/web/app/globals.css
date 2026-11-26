@@ -1,4 +1,5 @@
 @import "@updatenight/ui/globals.css";
+@import "../src/components/morph-slider.css";
 @source "../../node_modules/streamdown/dist/*.js";
 
 @layer base {

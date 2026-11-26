@@ -569,17 +569,17 @@ function AdminNews() {
 			if (!row) return null;
 			return (
 				<>
-					<DropdownMenuItem onSelect={() => { setFormError(null); setEditItem(row); }}>
+					<DropdownMenuItem onClick={() => { setFormError(null); setEditItem(row); }}>
 						<EditIcon className="mr-2 size-3.5" />
 						Edit
 					</DropdownMenuItem>
-					<DropdownMenuItem disabled={processingId === row._id} onSelect={() => handleProcess(row._id)}>
+					<DropdownMenuItem disabled={processingId === row._id} onClick={() => handleProcess(row._id)}>
 						<BotIcon className="mr-2 size-3.5" />
 						{processingId === row._id ? "Processing…" : "Process AI"}
 					</DropdownMenuItem>
 					{row.status === "draft" ? (
 						<DropdownMenuItem
-							onSelect={async () => {
+							onClick={async () => {
 								patchCache((prev) => prev.map((r) => r._id === row._id ? { ...r, status: "published" } : r));
 								const result = await publishNews({ data: { id: row._id } });
 								if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Failed" }); return; }
@@ -591,7 +591,7 @@ function AdminNews() {
 						</DropdownMenuItem>
 					) : (
 						<DropdownMenuItem
-							onSelect={async () => {
+							onClick={async () => {
 								patchCache((prev) => prev.map((r) => r._id === row._id ? { ...r, status: "draft" } : r));
 								const result = await unpublishNews({ data: { id: row._id } });
 								if (!result.ok) { invalidate(); sileo.error({ title: result.error ?? "Failed" }); return; }
@@ -605,7 +605,7 @@ function AdminNews() {
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
 						variant="destructive"
-						onSelect={async () => {
+						onClick={async () => {
 							if (!window.confirm(`Delete "${row.title}"?`)) return;
 							patchCache((prev) => prev.filter((r) => r._id !== row._id));
 							const result = await deleteNews({ data: { id: row._id } });

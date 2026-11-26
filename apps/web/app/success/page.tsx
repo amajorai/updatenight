@@ -10,11 +10,15 @@ import { CheckCircle, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getServerSession } from "@/src/lib/auth-server";
+import {
+	getPurchaseConfirmation,
+	type PurchaseConfirmation,
+} from "@/src/lib/purchase-confirmation";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
 	title: "Welcome — Update Night",
-	description: "Your subscription is active. Start exploring the catalog.",
+	description: "Check your purchase status and start exploring the catalog.",
 };
 
 interface ApiSubscription {
@@ -22,21 +26,16 @@ interface ApiSubscription {
 	tier?: string;
 }
 
-async function fetchSubscription() {
+async function fetchSubscription(): Promise<PurchaseConfirmation> {
 	try {
 		const session = await getServerSession();
 		if (!session) {
-			return { tier: null };
+			return { status: "pending" };
 		}
 		const sub = await serverFetch<ApiSubscription>("/api/billing/subscription");
-		if (sub?.status === "active" && sub?.tier && sub.tier !== "free") {
-			return {
-				tier: sub.tier as "free" | "pro" | "studio" | "lifetime" | null,
-			};
-		}
-		return { tier: null };
+		return getPurchaseConfirmation(sub);
 	} catch {
-		return { tier: null };
+		return { status: "pending" };
 	}
 }
 
@@ -66,26 +65,31 @@ const NEXT_STEPS = [
 ] as const;
 
 export default async function SuccessPage() {
-	const { tier } = await fetchSubscription();
-	const tierLabel = tier ? (TIER_LABEL[tier] ?? tier) : "Pro";
+	const confirmation = await fetchSubscription();
+	const tier = confirmation.status === "active" ? confirmation.tier : null;
+	const tierLabel = tier ? (TIER_LABEL[tier] ?? tier) : "Pending activation";
 	const isLifetime = tier === "lifetime";
+	let confirmationMessage =
+		"We're confirming your payment. Refresh this page in a moment to check your plan.";
+	if (isLifetime) {
+		confirmationMessage =
+			"Your lifetime access is active. Welcome to the founding cohort.";
+	} else if (tier) {
+		confirmationMessage = `Your ${tierLabel} plan is active and ready to use.`;
+	}
 
 	return (
 		<div className="container mx-auto max-w-lg px-4 py-16">
 			<div className="mb-8 flex flex-col items-center gap-3 text-center">
 				<CheckCircle className="size-12 text-foreground" />
 				<h1 className="font-semibold text-3xl text-foreground tracking-tight">
-					You're in.
+					{tier ? "You're in." : "Payment received."}
 				</h1>
 				<div className="flex items-center gap-2">
 					<Badge variant="secondary">{tierLabel}</Badge>
 					{isLifetime && <Badge variant="outline">Founding Member</Badge>}
 				</div>
-				<p className="text-muted-foreground">
-					{isLifetime
-						? "Your lifetime access is active. Welcome to the founding cohort."
-						: `Your ${tierLabel} plan is active and ready to use.`}
-				</p>
+				<p className="text-muted-foreground">{confirmationMessage}</p>
 			</div>
 
 			{isLifetime && (

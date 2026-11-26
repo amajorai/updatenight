@@ -1,8 +1,28 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
+import { Button } from "@updatenight/ui/components/button";
+import {
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetTitle,
+} from "@updatenight/ui/components/sheet";
 import { DefaultChatTransport } from "ai";
-import { lazy, Suspense } from "react";
+import { Fingerprint, PanelRight, Sparkles } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { AgentActivityPanel } from "@/src/components/agent-activity-panel";
+import type {
+	AgentActivityCompletion,
+	AgentActivityItem,
+} from "@/src/lib/agent-activity";
+import {
+	addAgentActivityItem,
+	completeAgentActivityItem,
+	createAgentActivityItem,
+	getAgentActivityStorageKey,
+	parseAgentActivity,
+} from "@/src/lib/agent-activity";
 
 const AgentChat = lazy(() =>
 	import("@/src/components/agent-elements/agent-chat").then((m) => ({
@@ -10,36 +30,196 @@ const AgentChat = lazy(() =>
 	}))
 );
 
+const agentId = "updatenight-ai";
+const agentActivityStorageKey = getAgentActivityStorageKey(agentId);
+
 export default function AiPage() {
-	const { messages, sendMessage, status, stop } = useChat({
+	const [activity, setActivity] = useState<AgentActivityItem[]>([]);
+	const [storageReady, setStorageReady] = useState(false);
+	const [storageAvailable, setStorageAvailable] = useState(true);
+	const [desktopPanelOpen, setDesktopPanelOpen] = useState(true);
+	const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+	const pendingActivityId = useRef<string | null>(null);
+
+	const settlePendingActivity = (completion: AgentActivityCompletion) => {
+		const id = pendingActivityId.current;
+		if (!id) {
+			return;
+		}
+		pendingActivityId.current = null;
+		setActivity((current) =>
+			completeAgentActivityItem(
+				current,
+				id,
+				new Date().toISOString(),
+				completion
+			)
+		);
+	};
+
+	const { error, messages, sendMessage, status, stop } = useChat({
 		transport: new DefaultChatTransport({
 			api: `${process.env.NEXT_PUBLIC_SERVER_URL}/ai`,
+			credentials: "include",
 		}),
+		onFinish: ({ isAbort, isDisconnect, isError }) => {
+			if (isAbort) {
+				settlePendingActivity({ kind: "failed", reason: "stopped" });
+				return;
+			}
+			if (isDisconnect || isError) {
+				settlePendingActivity({ kind: "failed", reason: "request-failed" });
+				return;
+			}
+			settlePendingActivity({ kind: "completed" });
+		},
+		onError: () => {
+			settlePendingActivity({ kind: "failed", reason: "request-failed" });
+		},
 	});
 
+	useEffect(() => {
+		try {
+			setActivity(
+				parseAgentActivity(window.localStorage.getItem(agentActivityStorageKey))
+			);
+		} catch {
+			setStorageAvailable(false);
+		}
+		setStorageReady(true);
+	}, []);
+
+	useEffect(() => {
+		if (!storageReady) {
+			return;
+		}
+		try {
+			window.localStorage.setItem(
+				agentActivityStorageKey,
+				JSON.stringify(activity)
+			);
+		} catch {
+			setStorageAvailable(false);
+		}
+	}, [activity, storageReady]);
+
+	const handleSend = async (message: { role: "user"; content: string }) => {
+		const id = window.crypto.randomUUID();
+		pendingActivityId.current = id;
+		setActivity((current) =>
+			addAgentActivityItem(
+				current,
+				createAgentActivityItem(id, message.content, new Date().toISOString())
+			)
+		);
+		try {
+			await sendMessage({ text: message.content });
+		} catch {
+			settlePendingActivity({ kind: "failed", reason: "request-failed" });
+		}
+	};
+
+	const clearActivity = () => setActivity([]);
+	const panelProps = {
+		activity,
+		onClear: clearActivity,
+		storageAvailable,
+	};
+
 	return (
-		<Suspense>
-			<AgentChat
-				className="h-full px-4 py-4"
-				emptyStatePosition="center"
-				messages={messages}
-				onSend={(message) => sendMessage({ text: message.content })}
-				onStop={stop}
-				status={status}
-				suggestions={[
-					{ id: "1", label: "What's new today?", value: "What's new today?" },
-					{
-						id: "2",
-						label: "Summarize recent tools",
-						value: "Summarize recent tools",
-					},
-					{
-						id: "3",
-						label: "Show trending MCPs",
-						value: "What are the trending MCP servers?",
-					},
-				]}
-			/>
-		</Suspense>
+		<div className="flex h-full min-h-0 min-w-0">
+			<section className="flex min-h-0 min-w-0 flex-1 flex-col">
+				<header className="flex shrink-0 items-center justify-between gap-4 border-border/60 border-b px-5 py-3">
+					<div className="flex min-w-0 items-center gap-3">
+						<div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-300/10 dark:text-violet-200">
+							<Sparkles aria-hidden="true" className="size-4" />
+						</div>
+						<div className="min-w-0">
+							<h1 className="truncate font-semibold text-sm">AI chat</h1>
+							<p className="truncate text-muted-foreground text-xs">
+								Ask about tools, skills, and MCP servers
+							</p>
+						</div>
+					</div>
+					<div className="flex shrink-0 items-center gap-2">
+						{!desktopPanelOpen && (
+							<Button
+								className="hidden lg:inline-flex"
+								onClick={() => setDesktopPanelOpen(true)}
+								variant="outline"
+							>
+								<PanelRight aria-hidden="true" />
+								Agent details
+							</Button>
+						)}
+						<Button
+							aria-expanded={mobilePanelOpen}
+							aria-haspopup="dialog"
+							className="lg:hidden"
+							onClick={() => setMobilePanelOpen(true)}
+							variant="outline"
+						>
+							<Fingerprint aria-hidden="true" />
+							Agent
+						</Button>
+					</div>
+				</header>
+				<div className="min-h-0 flex-1">
+					<Suspense>
+						<AgentChat
+							className="h-full px-4 py-4"
+							emptyStatePosition="center"
+							error={error}
+							messages={messages}
+							onSend={handleSend}
+							onStop={stop}
+							status={status}
+							suggestions={[
+								{
+									id: "1",
+									label: "What's new today?",
+									value: "What's new today?",
+								},
+								{
+									id: "2",
+									label: "Summarize recent tools",
+									value: "Summarize recent tools",
+								},
+								{
+									id: "3",
+									label: "Show trending MCPs",
+									value: "What are the trending MCP servers?",
+								},
+							]}
+						/>
+					</Suspense>
+				</div>
+			</section>
+
+			{desktopPanelOpen && (
+				<aside className="hidden w-[min(40%,32rem)] min-w-[320px] shrink-0 border-border/60 border-l lg:block">
+					<AgentActivityPanel
+						{...panelProps}
+						onClose={() => setDesktopPanelOpen(false)}
+					/>
+				</aside>
+			)}
+
+			<Sheet onOpenChange={setMobilePanelOpen} open={mobilePanelOpen}>
+				<SheetContent
+					className="w-full max-w-none p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[420px]"
+					showCloseButton={false}
+				>
+					<SheetTitle className="sr-only">Agent details</SheetTitle>
+					<SheetDescription className="sr-only">
+						Activity, access, usage, and data details for Update Night AI.
+					</SheetDescription>
+					<AgentActivityPanel
+						{...panelProps}
+						onClose={() => setMobilePanelOpen(false)}
+					/>
+				</SheetContent>
+			</Sheet>
+		</div>
 	);
 }

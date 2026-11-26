@@ -1,13 +1,16 @@
 "use client";
 
+import { IconBrandGithub } from "@tabler/icons-react";
 import { useForm } from "@tanstack/react-form";
+import { getSafeRedirectPath } from "@updatenight/auth/redirect";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
+import { Separator } from "@updatenight/ui/components/separator";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { sileo } from "sileo";
 import z from "zod";
-
 import { authClient } from "@/src/lib/auth-client";
 
 import Loader from "./loader";
@@ -19,6 +22,54 @@ export default function SignUpForm() {
 	const searchParams = useSearchParams();
 	const redirect = searchParams.get("redirect") ?? undefined;
 	const { isPending } = authClient.useSession();
+	const [isMounted, setIsMounted] = useState(false);
+	const [isGitHubPending, setIsGitHubPending] = useState(false);
+	const isGitHubAttemptActive = useRef(false);
+	const safeRedirect = getSafeRedirectPath(redirect);
+
+	useEffect(() => {
+		setIsMounted(true);
+	}, []);
+
+	const handleGitHubSignIn = async () => {
+		if (isGitHubAttemptActive.current) {
+			return;
+		}
+		isGitHubAttemptActive.current = true;
+		let errorHandled = false;
+		const showGitHubError = (message: string) => {
+			if (errorHandled) {
+				return;
+			}
+			errorHandled = true;
+			isGitHubAttemptActive.current = false;
+			setIsGitHubPending(false);
+			sileo.error({ title: message });
+		};
+		setIsGitHubPending(true);
+		try {
+			await authClient.signIn.social(
+				{
+					callbackURL: `${window.location.origin}${safeRedirect}`,
+					errorCallbackURL: `${window.location.origin}/signup?redirect=${encodeURIComponent(safeRedirect)}`,
+					provider: "github",
+				},
+				{
+					onError: (error) => {
+						showGitHubError(
+							error.error.message || "Unable to continue with GitHub"
+						);
+					},
+				}
+			);
+		} catch (error) {
+			showGitHubError(
+				error instanceof Error
+					? error.message
+					: "Unable to continue with GitHub"
+			);
+		}
+	};
 
 	const form = useForm({
 		defaultValues: {
@@ -37,9 +88,8 @@ export default function SignUpForm() {
 				},
 				{
 					onSuccess: () => {
-						const dest = redirect?.startsWith("/") ? redirect : "/dashboard";
 						sileo.success({ title: "Sign up successful" });
-						window.location.href = dest;
+						window.location.href = safeRedirect;
 					},
 					onError: (error) => {
 						sileo.error({
@@ -66,7 +116,7 @@ export default function SignUpForm() {
 		},
 	});
 
-	if (isPending) {
+	if (!isMounted || isPending) {
 		return <Loader />;
 	}
 
@@ -188,16 +238,11 @@ export default function SignUpForm() {
 						)}
 					</form.Field>
 
-					<form.Subscribe
-						selector={(state) => ({
-							canSubmit: state.canSubmit,
-							isSubmitting: state.isSubmitting,
-						})}
-					>
-						{({ canSubmit, isSubmitting }) => (
+					<form.Subscribe selector={(state) => state.isSubmitting}>
+						{(isSubmitting) => (
 							<Button
 								className="w-full"
-								disabled={!canSubmit || isSubmitting}
+								disabled={isSubmitting}
 								size="xl"
 								type="submit"
 							>
@@ -206,6 +251,25 @@ export default function SignUpForm() {
 						)}
 					</form.Subscribe>
 				</form>
+
+				<div className="my-5 flex items-center gap-3 text-muted-foreground text-xs">
+					<Separator aria-hidden="true" className="flex-1" />
+					<span>OR</span>
+					<Separator aria-hidden="true" className="flex-1" />
+				</div>
+
+				<Button
+					className="w-full"
+					data-testid="github-oauth-button"
+					disabled={isGitHubPending}
+					onClick={handleGitHubSignIn}
+					size="xl"
+					type="button"
+					variant="outline"
+				>
+					<IconBrandGithub aria-hidden="true" className="size-5" />
+					{isGitHubPending ? "Connecting to GitHub..." : "Continue with GitHub"}
+				</Button>
 
 				<div className="mt-4 text-center text-sm">
 					<span className="text-muted-foreground">

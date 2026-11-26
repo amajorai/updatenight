@@ -1,186 +1,93 @@
+import type {
+	BuildEvent,
+	CommunityPost,
+	PageResult,
+	PublicBuilderProfile,
+	ShowcaseProject,
+} from "@updatenight/types";
 import type { Metadata } from "next";
-import type { DiscoveryEntry } from "@/src/components/discovery";
-import HomePageClient from "@/src/components/home-page-client";
+import type { ReactNode } from "react";
+import { FeedClient } from "@/src/components/community/feed-client";
+import { HomeRail } from "@/src/components/community/home-rail";
+import { NetworkLayout } from "@/src/components/network-layout";
+import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "Update Night — AI Tools, Skills & MCP Servers",
+	title: "Explore software and meet the people building it",
 	description:
-		"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
+		"Discover software projects, follow build updates, find talented builders, and join the next challenge.",
 };
 
-interface NewsItem {
-	_id: string;
-	postedAt: string;
-	sourceName: string;
-	sourceUrl: string;
-	summary: string;
-	title: string;
-}
-
-interface ApiEntry {
-	_id: string;
-	categories: string[];
-	featured: boolean;
-	kind: "tool" | "skill" | "mcp";
+interface ToolItem {
 	name: string;
-	ogImage?: string;
-	pricing: DiscoveryEntry["pricing"];
-	publishedAt?: string;
 	slug: string;
-	sponsored: boolean;
 	tagline: string;
 }
 
-interface ApiNewsItem {
-	_id: string;
-	postedAt: string;
-	sourceName: string;
-	sourceUrl: string;
-	summary: string;
-	title: string;
-	topics?: string[];
+function emptyPageResult<T>(): PageResult<T> {
+	return { items: [], limit: 0, page: 1, total: 0 };
 }
 
-interface HomeData {
-	categories: { name: string; items: DiscoveryEntry[] }[];
-	featured: DiscoveryEntry[];
-	mcp: DiscoveryEntry[];
-	mcpCount: number;
-	news: NewsItem[];
-	newsCount: number;
-	newThisWeek: DiscoveryEntry[];
-	skillCount: number;
-	skills: DiscoveryEntry[];
-	toolCount: number;
-	tools: DiscoveryEntry[];
-	trending: DiscoveryEntry[];
-}
-
-function mapEntry(e: ApiEntry): DiscoveryEntry {
-	return {
-		_id: e._id,
-		kind: e.kind,
-		slug: e.slug,
-		name: e.name,
-		tagline: e.tagline,
-		pricing: e.pricing,
-		categories: e.categories,
-		ogImage: e.ogImage,
-		sponsored: e.sponsored ?? false,
-		featured: e.featured ?? false,
-	};
-}
-
-async function getHomeData(): Promise<HomeData> {
+async function fetchPage<T>(path: string): Promise<PageResult<T>> {
 	try {
-		const [toolsRes, skillsRes, mcpsRes, newsRes, featuredRes] =
-			await Promise.all([
-				serverFetch<{ items: ApiEntry[]; total: number }>(
-					"/api/entries?kind=tool&limit=24"
-				),
-				serverFetch<{ items: ApiEntry[]; total: number }>(
-					"/api/entries?kind=skill&limit=24"
-				),
-				serverFetch<{ items: ApiEntry[]; total: number }>(
-					"/api/entries?kind=mcp&limit=24"
-				),
-				serverFetch<{ items: ApiNewsItem[]; total: number }>(
-					"/api/news?limit=6&days=30"
-				),
-				serverFetch<{ items: ApiEntry[]; total: number }>(
-					"/api/entries?kind=tool&limit=8"
-				),
-			]);
-
-		const tools = toolsRes.items.map(mapEntry);
-		const skills = skillsRes.items.map(mapEntry);
-		const mcp = mcpsRes.items.map(mapEntry);
-
-		const news: NewsItem[] = newsRes.items.map((n) => ({
-			_id: n._id,
-			title: n.title,
-			summary: n.summary,
-			sourceUrl: n.sourceUrl,
-			sourceName: n.sourceName,
-			postedAt: n.postedAt,
-		}));
-
-		// Featured: prefer entries with featured flag from first page of tools
-		const featuredFromTools = toolsRes.items.filter((e) => e.featured);
-		const featured =
-			featuredFromTools.length > 0
-				? featuredFromTools.slice(0, 8).map(mapEntry)
-				: featuredRes.items.slice(0, 8).map(mapEntry);
-
-		// New this week: filter by publishedAt in the last 7 days
-		const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-		const rawAllItems = [
-			...toolsRes.items,
-			...skillsRes.items,
-			...mcpsRes.items,
-		];
-		const newThisWeekEntries = rawAllItems
-			.filter((e) => {
-				if (!e.publishedAt) {
-					return false;
-				}
-				return new Date(e.publishedAt).getTime() >= sevenDaysAgo;
-			})
-			.slice(0, 16)
-			.map(mapEntry);
-
-		// Trending: use first tools (highest viewCount order from API is publishedAt desc, use tools as proxy)
-		const trending = tools.slice(0, 16);
-
-		// Category aggregation: count categories across all fetched entries
-		const catFreq: Record<string, DiscoveryEntry[]> = {};
-		for (const entry of rawAllItems) {
-			for (const cat of entry.categories) {
-				if (!catFreq[cat]) {
-					catFreq[cat] = [];
-				}
-				catFreq[cat].push(mapEntry(entry));
-			}
-		}
-		const categories = Object.entries(catFreq)
-			.sort((a, b) => b[1].length - a[1].length)
-			.slice(0, 6)
-			.map(([name, items]) => ({ name, items: items.slice(0, 16) }));
-
-		return {
-			tools,
-			skills,
-			mcp,
-			news,
-			newThisWeek: newThisWeekEntries,
-			featured,
-			trending,
-			categories,
-			toolCount: toolsRes.total,
-			skillCount: skillsRes.total,
-			mcpCount: mcpsRes.total,
-			newsCount: newsRes.total,
-		};
+		return await serverFetch<PageResult<T>>(path);
 	} catch {
-		return {
-			tools: [],
-			skills: [],
-			mcp: [],
-			news: [],
-			newThisWeek: [],
-			featured: [],
-			trending: [],
-			categories: [],
-			toolCount: 0,
-			skillCount: 0,
-			mcpCount: 0,
-			newsCount: 0,
-		};
+		return emptyPageResult<T>();
 	}
 }
 
-export default async function HomePage() {
-	const data = await getHomeData();
-	return <HomePageClient {...data} />;
+async function fetchPortfolio(): Promise<ShowcaseProject[]> {
+	try {
+		const result = await serverFetch<{ projects: ShowcaseProject[] }>(
+			"/api/community/profile/self"
+		);
+		return result.projects;
+	} catch {
+		return [];
+	}
+}
+
+export default async function ExplorePage({
+	searchParams,
+}: {
+	searchParams: Promise<{ sort?: string }>;
+}) {
+	const params = await searchParams;
+	const sort = params.sort === "trending" ? "trending" : "recent";
+	const session = await getServerSession();
+	const [feed, projects, talent, events, tools, portfolio] = await Promise.all([
+		fetchPage<CommunityPost>(`/api/community/feed?sort=${sort}&limit=20`),
+		fetchPage<ShowcaseProject>("/api/community/projects?limit=4"),
+		fetchPage<PublicBuilderProfile>(
+			"/api/community/talent?limit=3&openToWork=true"
+		),
+		fetchPage<BuildEvent>("/api/community/events?limit=3&window=upcoming"),
+		fetchPage<ToolItem>("/api/entries?kind=tool&limit=4"),
+		session ? fetchPortfolio() : Promise.resolve([]),
+	]);
+
+	const hasRightRailContent =
+		events.items.length > 0 ||
+		talent.items.length > 0 ||
+		projects.items.length > 0 ||
+		tools.items.length > 0;
+	const rightRail: ReactNode = hasRightRailContent ? (
+		<HomeRail
+			events={events.items}
+			profiles={talent.items}
+			projects={projects.items}
+			tools={tools.items}
+		/>
+	) : null;
+
+	return (
+		<NetworkLayout active="explore" rightRail={rightRail}>
+			<FeedClient
+				initialPosts={feed.items}
+				initialSort={sort}
+				projects={portfolio}
+			/>
+		</NetworkLayout>
+	);
 }

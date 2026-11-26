@@ -87,7 +87,7 @@ async fn device_auth_flow(client: &Client) -> anyhow::Result<String> {
         if let Some(token) = tr.access_token {
             config::save(&Config {
                 access_token: Some(token.clone()),
-            });
+            })?;
             eprintln!("Authorized.\n");
             return Ok(token);
         }

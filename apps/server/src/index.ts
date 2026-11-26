@@ -1,13 +1,11 @@
-import { devToolsMiddleware } from "@ai-sdk/devtools";
-import { google } from "@ai-sdk/google";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { trackServer } from "@updatenight/analytics";
 import { app as apiApp } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
-import { bootstrapPg, connectMongo } from "@updatenight/db";
+import { bootstrapPg, connectMongo, syncCatalogStore } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
-import { convertToModelMessages, streamText, wrapLanguageModel } from "ai";
 import { initLogger } from "evlog";
-import { createAILogger, createEvlogIntegration } from "evlog/ai";
 import {
 	type BetterAuthInstance,
 	createAuthMiddleware,
@@ -15,6 +13,8 @@ import {
 import { type EvlogVariables, evlog } from "evlog/hono";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { aiChat } from "./ai.ts";
+import { createMcpApplication } from "./mcp.ts";
 
 initLogger({
 	env: { service: "updatenight-server" },
@@ -22,7 +22,18 @@ initLogger({
 
 trackServer("server.start", { env: process.env.NODE_ENV });
 
-connectMongo().catch(console.error);
+const catalogStoreDirectory = resolve(
+	process.env.UPDATENIGHT_CATALOG_STORE_DIR ??
+		fileURLToPath(new URL("../../../catalog-store", import.meta.url))
+);
+const catalogStoreReady = connectMongo()
+	.then(() => syncCatalogStore(catalogStoreDirectory))
+	.then((result) => {
+		console.info("[catalog-store] synchronized", result);
+	})
+	.catch((error: unknown) => {
+		console.error("[catalog-store] synchronization failed", error);
+	});
 bootstrapPg().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
@@ -46,6 +57,7 @@ server.get("/ping", (c) => c.text("pong"));
 
 server.use(evlog());
 server.use("*", async (c, next) => {
+	await catalogStoreReady;
 	await identifyUser(c.get("log"), c.req.raw.headers, c.req.path);
 	await next();
 });
@@ -74,35 +86,30 @@ server.use(
 // Mount the API package routes
 server.route("/api", apiApp);
 
-server.post("/ai", async (c) => {
-	try {
-		const body = await c.req.json();
-		const uiMessages = body.messages || [];
-		const ai = createAILogger(c.get("log"));
-		const baseModel = google("gemini-3.1-flash-lite");
-		const model =
-			process.env.NODE_ENV === "production"
-				? baseModel
-				: wrapLanguageModel({
-						model: baseModel,
-						middleware: devToolsMiddleware(),
-					});
-		const modelMessages = await convertToModelMessages(uiMessages);
-		const result = streamText({
-			model: ai.wrap(model),
-			messages: modelMessages,
-			experimental_telemetry: {
-				isEnabled: true,
-				integrations: [createEvlogIntegration(ai)],
-			},
-		});
-
-		return result.toUIMessageStreamResponse();
-	} catch (err) {
-		console.error("[/ai] error:", err);
-		return c.json({ error: String(err) }, 500);
-	}
+const mcpKnownHosts = [
+	"updatenight.com",
+	"server.updatenight.com",
+	"api.updatenight.com",
+	"localhost",
+	"127.0.0.1",
+	"[::1]",
+] as const;
+const mcpEnvironmentHosts = [
+	new URL(env.BETTER_AUTH_URL).hostname,
+	new URL(env.CORS_ORIGIN).hostname,
+];
+const mcpAllowedHosts = [
+	...new Set([...mcpKnownHosts, ...mcpEnvironmentHosts]),
+];
+const mcpHttp = createMcpApplication({
+	allowedHosts: mcpAllowedHosts,
+	allowedOrigins: mcpAllowedHosts,
+	requestApi: (request) => apiApp.fetch(request),
 });
+server.all("/mcp", (c) => mcpHttp.fetch(c.req.raw));
+server.all("/mcp/", (c) => mcpHttp.fetch(c.req.raw));
+
+server.route("/ai", aiChat);
 
 server.get("/health", (c) => c.text("OK"));
 

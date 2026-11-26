@@ -11,6 +11,7 @@ import {
 } from "@updatenight/ui/components/card";
 import { useState } from "react";
 import { sileo } from "sileo";
+import { authMiddleware } from "@/middleware/auth";
 
 const PAGE_SIZE = 20;
 
@@ -67,6 +68,25 @@ const fetchSponsorships = createServerFn({ method: "GET" }).handler(
 	},
 );
 
+const cancelSponsorshipFn = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
+	.inputValidator((data: { id: string }) => data)
+	.handler(async ({ data, context }) => {
+		const apiUrl = process.env.VITE_SERVER_URL;
+		if (!apiUrl) throw new Error("API server URL is not configured");
+
+		const response = await fetch(new URL("/api/admin/sponsorships/bulk-cancel", apiUrl), {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				cookie: context.headers.get("cookie") ?? "",
+			},
+			body: JSON.stringify({ ids: [data.id] }),
+		});
+		if (!response.ok) throw new Error("Failed to cancel sponsorship");
+		return { ok: true };
+	});
+
 // ---------------------------------------------------------------------------
 // Route
 // ---------------------------------------------------------------------------
@@ -114,13 +134,22 @@ function truncate(str: string | undefined, len = 12): string {
 	return str.length > len ? `${str.slice(0, len)}…` : str;
 }
 
+function formatSponsorDate(value: string): string {
+	return new Intl.DateTimeFormat("en-US", {
+		dateStyle: "medium",
+		timeZone: "UTC",
+	}).format(new Date(value));
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
 function AdminSponsorships() {
-	const items = Route.useLoaderData();
+	const initialItems = Route.useLoaderData();
+	const [items, setItems] = useState(initialItems);
 	const [page, setPage] = useState(1);
+	const [cancelingId, setCancelingId] = useState<string | null>(null);
 
 	const counts: SlotCounts = items.reduce(
 		(acc, s) => {
@@ -138,8 +167,21 @@ function AdminSponsorships() {
 		safePage * PAGE_SIZE,
 	);
 
-	function handleCancel(_id: string) {
-		sileo.info({ title: "Contact admin to cancel sponsorship." });
+	async function handleCancel(id: string) {
+		setCancelingId(id);
+		try {
+			await cancelSponsorshipFn({ data: { id } });
+			setItems((previous) => previous.map((item) =>
+				item._id === id ? { ...item, status: "canceled" } : item,
+			));
+			sileo.success({ title: "Sponsorship canceled" });
+		} catch (error) {
+			sileo.error({
+				title: error instanceof Error ? error.message : "Failed to cancel sponsorship",
+			});
+		} finally {
+			setCancelingId(null);
+		}
 	}
 
 	return (
@@ -209,10 +251,10 @@ function AdminSponsorships() {
 											{s.websiteUrl}
 										</a>
 									)}
-									{s.startsAt && (
-										<span>
-											{new Date(s.startsAt).toLocaleDateString()}
-											{s.endsAt && ` — ${new Date(s.endsAt).toLocaleDateString()}`}
+										{s.startsAt && (
+											<span>
+												{formatSponsorDate(s.startsAt)}
+												{s.endsAt && ` — ${formatSponsorDate(s.endsAt)}`}
 										</span>
 									)}
 									{(s.polarSubscriptionId ?? s.polarOrderId) && (
@@ -222,15 +264,18 @@ function AdminSponsorships() {
 									)}
 								</CardDescription>
 							</div>
-							<CardAction>
-								<Button
-									onClick={() => handleCancel(s._id)}
-									size="sm"
-									variant="ghost"
-								>
-									Cancel
-								</Button>
-							</CardAction>
+							{(s.status === "active" || s.status === "pending") && (
+								<CardAction>
+									<Button
+										disabled={cancelingId === s._id}
+										onClick={() => handleCancel(s._id)}
+										size="sm"
+										variant="ghost"
+									>
+										{cancelingId === s._id ? "Canceling…" : "Cancel"}
+									</Button>
+								</CardAction>
+							)}
 						</CardHeader>
 					</Card>
 				))}

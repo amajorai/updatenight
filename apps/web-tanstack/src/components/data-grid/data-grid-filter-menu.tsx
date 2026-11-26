@@ -151,7 +151,7 @@ export function DataGridFilterMenu<TData>({
   );
 
   const onFiltersReset = React.useCallback(() => {
-    table.setColumnFilters(table.initialState.columnFilters ?? []);
+    table.setColumnFilters([]);
   }, [table]);
 
   React.useEffect(() => {

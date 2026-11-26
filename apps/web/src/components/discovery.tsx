@@ -1,6 +1,14 @@
 "use client";
 
-import type { EntryKind, PricingTier } from "@updatenight/types";
+import type {
+	CatalogEntryKind,
+	ComponentPreview as PreviewDefinition,
+	PricingTier,
+} from "@updatenight/types";
+import {
+	getComponentLibraryHref,
+	getComponentPageHref,
+} from "@updatenight/types";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
@@ -14,23 +22,43 @@ import {
 	List,
 	X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { CartActionButton } from "@/src/components/cart-action-button";
 import { PageHeader } from "@/src/components/page-header";
 import { SavePopover } from "@/src/components/save-popover";
+import type { NewCatalogCartItem } from "@/src/lib/catalog-cart";
+import type { ViewMode } from "@/src/lib/discovery-settings";
+import {
+	loadDiscoveryPreferences,
+	storeDiscoveryPreferences,
+	VIEW_MODES,
+} from "@/src/lib/discovery-settings";
 
-export type ViewMode = "carousel" | "grid" | "list" | "masonry";
+const ComponentPreview = dynamic(
+	() =>
+		import("@/src/components/component-preview").then(
+			(module) => module.ComponentPreview
+		),
+	{ ssr: false }
+);
+
+export type { ViewMode } from "@/src/lib/discovery-settings";
 
 export interface DiscoveryEntry {
 	_id: string;
 	brand?: { name: string; slug: string; logo?: string } | null;
 	categories: string[];
+	componentLibrarySlug?: string;
+	componentPreview?: PreviewDefinition;
+	componentSlug?: string;
 	featured: boolean;
 	// Overrides the default `/${kind}s/${slug}` link target (e.g. publishers).
 	href?: string;
-	kind: EntryKind;
+	kind: CatalogEntryKind;
 	name: string;
 	ogImage?: string;
 	pricing: PricingTier;
@@ -44,15 +72,70 @@ export interface DiscoveryEntry {
 
 // Route segment per entry kind. MCP detail pages live at `/mcp/...` (singular),
 // unlike tools/skills which are pluralized.
-const KIND_PATH: Record<EntryKind, string> = {
+const KIND_PATH: Record<CatalogEntryKind, string> = {
 	tool: "tools",
 	skill: "skills",
 	mcp: "mcp",
+	"component-library": "libraries",
+	component: "libraries",
 };
 
 // Resolves the link target for a card, allowing publisher cards to override it.
 export function entryHref(entry: DiscoveryEntry): string {
+	if (entry.kind === "component-library") {
+		return getComponentLibraryHref(entry.slug);
+	}
+	if (
+		entry.kind === "component" &&
+		entry.componentLibrarySlug &&
+		entry.componentSlug
+	) {
+		return getComponentPageHref(
+			entry.componentLibrarySlug,
+			entry.componentSlug
+		);
+	}
 	return entry.href ?? `/${KIND_PATH[entry.kind]}/${entry.slug}`;
+}
+
+function cartItemForEntry(entry: DiscoveryEntry): NewCatalogCartItem {
+	return {
+		href: entryHref(entry),
+		id: `${entry.kind}:${entry._id}`,
+		kind: entry.kind,
+		name: entry.name,
+		tagline: entry.tagline,
+	};
+}
+
+function isComponentPage(entry: DiscoveryEntry): entry is DiscoveryEntry & {
+	kind: "component";
+	componentLibrarySlug: string;
+	componentSlug: string;
+} {
+	return (
+		entry.kind === "component" &&
+		Boolean(entry.componentLibrarySlug && entry.componentSlug)
+	);
+}
+
+function ComponentCardPreview({
+	entry,
+	className,
+}: {
+	entry: DiscoveryEntry;
+	className?: string;
+}) {
+	return (
+		<ComponentPreview
+			autoPlay={false}
+			className={className}
+			compact
+			fallbackImage={entry.ogImage}
+			name={entry.name}
+			preview={entry.componentPreview}
+		/>
+	);
 }
 
 export interface DiscoveryCategory {
@@ -168,24 +251,32 @@ export function DiscoveryCard({
 					/>
 				)}
 				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
-					<Link className="block h-full w-full" href={entryHref(entry)}>
-						{entry.ogImage && !imgError ? (
-							<Image
-								alt={entry.name}
-								className="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
-								height={216}
-								onError={() => setImgError(true)}
-								src={entry.ogImage}
-								width={384}
-							/>
-						) : (
-							<div className="flex h-full w-full items-center justify-center px-4 text-center font-bold text-2xl text-foreground/20 leading-tight">
-								{entry.name}
-							</div>
-						)}
-						<EntryBadges entry={entry} />
-					</Link>
-					<div className="absolute right-2 bottom-2">
+					{isComponentPage(entry) ? (
+						<div className="relative h-full w-full">
+							<ComponentCardPreview className="h-full w-full" entry={entry} />
+							<EntryBadges entry={entry} />
+						</div>
+					) : (
+						<Link className="block h-full w-full" href={entryHref(entry)}>
+							{entry.ogImage && !imgError ? (
+								<Image
+									alt={entry.name}
+									className="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
+									height={216}
+									onError={() => setImgError(true)}
+									src={entry.ogImage}
+									width={384}
+								/>
+							) : (
+								<div className="flex h-full w-full items-center justify-center px-4 text-center font-bold text-2xl text-foreground/20 leading-tight">
+									{entry.name}
+								</div>
+							)}
+							<EntryBadges entry={entry} />
+						</Link>
+					)}
+					<div className="absolute right-2 bottom-2 flex items-center gap-1">
+						<CartActionButton iconOnly item={cartItemForEntry(entry)} />
 						<SavePopover entryId={entry._id} ogImage={entry.ogImage} />
 					</div>
 				</div>
@@ -241,24 +332,32 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 					/>
 				)}
 				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
-					<Link className="block h-full w-full" href={entryHref(entry)}>
-						{entry.ogImage && !imgError ? (
-							<Image
-								alt={entry.name}
-								className="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
-								height={180}
-								onError={() => setImgError(true)}
-								src={entry.ogImage}
-								width={320}
-							/>
-						) : (
-							<div className="flex h-full w-full items-center justify-center px-4 text-center font-bold text-2xl text-foreground/20 leading-tight">
-								{entry.name}
-							</div>
-						)}
-						<EntryBadges entry={entry} />
-					</Link>
-					<div className="absolute right-2 bottom-2">
+					{isComponentPage(entry) ? (
+						<div className="relative h-full w-full">
+							<ComponentCardPreview className="h-full w-full" entry={entry} />
+							<EntryBadges entry={entry} />
+						</div>
+					) : (
+						<Link className="block h-full w-full" href={entryHref(entry)}>
+							{entry.ogImage && !imgError ? (
+								<Image
+									alt={entry.name}
+									className="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
+									height={180}
+									onError={() => setImgError(true)}
+									src={entry.ogImage}
+									width={320}
+								/>
+							) : (
+								<div className="flex h-full w-full items-center justify-center px-4 text-center font-bold text-2xl text-foreground/20 leading-tight">
+									{entry.name}
+								</div>
+							)}
+							<EntryBadges entry={entry} />
+						</Link>
+					)}
+					<div className="absolute right-2 bottom-2 flex items-center gap-1">
+						<CartActionButton iconOnly item={cartItemForEntry(entry)} />
 						<SavePopover entryId={entry._id} ogImage={entry.ogImage} />
 					</div>
 				</div>
@@ -338,25 +437,31 @@ function ListItem({ entry }: { entry: DiscoveryEntry }) {
 
 	return (
 		<div className="group/card flex items-center gap-4 py-3">
-			<Link
-				className="relative h-14 w-24 flex-shrink-0 overflow-hidden rounded bg-foreground/5"
-				href={entryHref(entry)}
-			>
-				{entry.ogImage && !imgError ? (
-					<Image
-						alt={entry.name}
-						className="h-full w-full object-cover"
-						height={56}
-						onError={() => setImgError(true)}
-						src={entry.ogImage}
-						width={96}
-					/>
-				) : (
-					<div className="flex h-full w-full items-center justify-center px-1 text-center font-bold text-[10px] text-foreground/20 leading-tight">
-						{entry.name}
-					</div>
-				)}
-			</Link>
+			{isComponentPage(entry) ? (
+				<div className="relative h-14 w-24 flex-shrink-0 overflow-hidden rounded bg-foreground/5">
+					<ComponentCardPreview className="h-full w-full" entry={entry} />
+				</div>
+			) : (
+				<Link
+					className="relative h-14 w-24 flex-shrink-0 overflow-hidden rounded bg-foreground/5"
+					href={entryHref(entry)}
+				>
+					{entry.ogImage && !imgError ? (
+						<Image
+							alt={entry.name}
+							className="h-full w-full object-cover"
+							height={56}
+							onError={() => setImgError(true)}
+							src={entry.ogImage}
+							width={96}
+						/>
+					) : (
+						<div className="flex h-full w-full items-center justify-center px-1 text-center font-bold text-[10px] text-foreground/20 leading-tight">
+							{entry.name}
+						</div>
+					)}
+				</Link>
+			)}
 			<Link className="min-w-0 flex-1" href={entryHref(entry)}>
 				<div className="truncate font-semibold text-foreground text-sm transition-colors group-hover/card:text-foreground/70">
 					{entry.name}
@@ -369,6 +474,7 @@ function ListItem({ entry }: { entry: DiscoveryEntry }) {
 				<Badge className="rounded text-[10px] capitalize" variant="outline">
 					{entry.kind}
 				</Badge>
+				<CartActionButton iconOnly item={cartItemForEntry(entry)} />
 				<SavePopover entryId={entry._id} />
 			</div>
 		</div>
@@ -771,12 +877,13 @@ export function ViewModeToggle({
 	centered: boolean;
 	onCenteredToggle: () => void;
 }) {
-	const modes: ViewMode[] = ["carousel", "grid", "list", "masonry"];
+	const modes = VIEW_MODES;
 	return (
 		<div className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 shadow-lg backdrop-blur-md sm:bottom-16">
 			{modes.map((m) => (
 				<Button
 					aria-label={VIEW_MODE_LABELS[m]}
+					aria-pressed={mode === m}
 					className={`rounded-full ${
 						mode === m
 							? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background dark:hover:bg-foreground dark:hover:text-background"
@@ -794,6 +901,7 @@ export function ViewModeToggle({
 			<div className="mx-1 h-4 w-px bg-border/60" />
 			<Button
 				aria-label="Toggle centered layout"
+				aria-pressed={centered}
 				className={`rounded-full ${
 					centered
 						? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background dark:hover:bg-foreground dark:hover:text-background"
@@ -836,27 +944,23 @@ export function DiscoveryShell({
 	const [centered, setCentered] = useState(defaultCentered);
 
 	useEffect(() => {
-		const storedMode = localStorage.getItem(
-			`${storageKey}ViewMode`
-		) as ViewMode | null;
-		if (storedMode) {
-			setViewMode(storedMode);
-		}
-		const storedCentered = localStorage.getItem(`${storageKey}Centered`);
-		if (storedCentered !== null) {
-			setCentered(storedCentered === "true");
-		}
-	}, [storageKey]);
+		const preferences = loadDiscoveryPreferences(storageKey, {
+			centered: defaultCentered,
+			viewMode: defaultMode,
+		});
+		setViewMode(preferences.viewMode);
+		setCentered(preferences.centered);
+	}, [storageKey, defaultMode, defaultCentered]);
 
 	const handleViewMode = (m: ViewMode) => {
 		setViewMode(m);
-		localStorage.setItem(`${storageKey}ViewMode`, m);
+		storeDiscoveryPreferences(storageKey, { centered, viewMode: m });
 	};
 
 	const handleCenteredToggle = () => {
 		const next = !centered;
 		setCentered(next);
-		localStorage.setItem(`${storageKey}Centered`, String(next));
+		storeDiscoveryPreferences(storageKey, { centered: next, viewMode });
 	};
 
 	return (

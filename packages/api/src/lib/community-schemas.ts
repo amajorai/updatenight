@@ -1,0 +1,169 @@
+import {
+	BUILD_COVER_STYLES,
+	BUILD_EVENT_TYPES,
+	BUILD_PROJECT_TYPES,
+	BUILDER_ACCOUNT_TYPES,
+	COMMUNITY_POST_TYPES,
+} from "@updatenight/types";
+import { z } from "zod";
+
+const MAX_TAGS = 8;
+const MAX_SKILLS = 12;
+
+const webUrlSchema = z
+	.string()
+	.trim()
+	.url()
+	.refine((value) => {
+		try {
+			const url = new URL(value);
+			return (
+				(url.protocol === "https:" || url.protocol === "http:") &&
+				url.username.length === 0 &&
+				url.password.length === 0
+			);
+		} catch {
+			return false;
+		}
+	}, "Use a public http or https URL without embedded credentials.");
+
+const handleSchema = z
+	.string()
+	.trim()
+	.toLowerCase()
+	.min(3)
+	.max(24)
+	.regex(/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])$/);
+
+const tagsSchema = z
+	.array(z.string().trim().min(1).max(32))
+	.max(MAX_TAGS)
+	.default([])
+	.transform((tags) => [...new Set(tags.map((tag) => tag.toLowerCase()))]);
+
+export const publicProfileInputSchema = z.object({
+	accountType: z.enum(BUILDER_ACCOUNT_TYPES),
+	bio: z.string().trim().max(600).default(""),
+	displayName: z.string().trim().min(1).max(80),
+	handle: handleSchema,
+	headline: z.string().trim().max(120).default(""),
+	isPublic: z.boolean().default(true),
+	location: z.string().trim().max(80).default(""),
+	openToWork: z.boolean().default(false),
+	skills: z
+		.array(z.string().trim().min(1).max(32))
+		.max(MAX_SKILLS)
+		.default([])
+		.transform((skills) => [
+			...new Set(skills.map((skill) => skill.toLowerCase())),
+		]),
+	websiteUrl: webUrlSchema.optional(),
+});
+
+export const projectInputSchema = z.object({
+	category: z.string().trim().min(1).max(48),
+	description: z.string().trim().min(1).max(2400),
+	demoUrl: webUrlSchema.optional(),
+	tags: tagsSchema,
+	tagline: z.string().trim().min(1).max(180),
+	title: z.string().trim().min(1).max(100),
+	type: z.enum(BUILD_PROJECT_TYPES),
+	coverStyle: z.enum(BUILD_COVER_STYLES).default("violet"),
+	sourceUrl: webUrlSchema.optional(),
+});
+
+export const postInputSchema = z.object({
+	body: z.string().trim().min(1).max(2000),
+	projectId: z
+		.string()
+		.regex(/^[a-f\d]{24}$/i)
+		.optional(),
+	tags: tagsSchema,
+	type: z.enum(COMMUNITY_POST_TYPES),
+});
+
+export const commentInputSchema = z.object({
+	body: z.string().trim().min(1).max(800),
+});
+
+const eventFieldsSchema = z.object({
+	description: z.string().trim().min(1).max(4000),
+	endsAt: z.string().datetime(),
+	location: z.string().trim().max(120).default(""),
+	mode: z.enum(["online", "in-person"]),
+	prize: z.string().trim().max(120).default(""),
+	registrationUrl: webUrlSchema.optional(),
+	startsAt: z.string().datetime(),
+	tags: tagsSchema,
+	title: z.string().trim().min(1).max(120),
+	type: z.enum(BUILD_EVENT_TYPES),
+});
+
+export const eventInputSchema = eventFieldsSchema
+	.refine((event) => new Date(event.endsAt) > new Date(event.startsAt), {
+		message: "End time must be after start time.",
+		path: ["endsAt"],
+	})
+	.refine((event) => event.mode !== "in-person" || event.location.length > 0, {
+		message: "Add a location for in-person events.",
+		path: ["location"],
+	});
+
+const adminEventPatchFieldsSchema = eventFieldsSchema
+	.partial()
+	.extend({
+		registrationUrl: z.union([webUrlSchema, z.literal("")]).optional(),
+		status: z.enum(["published", "cancelled"]).optional(),
+	})
+	.strict();
+
+export const adminEventPatchSchema = z.preprocess((patch) => {
+	if (
+		typeof patch !== "object" ||
+		patch === null ||
+		Array.isArray(patch) ||
+		Object.keys(patch).length > 0
+	) {
+		return patch;
+	}
+	return;
+}, adminEventPatchFieldsSchema);
+
+export const feedQuerySchema = z.object({
+	limit: z.coerce.number().int().min(1).max(30).default(20),
+	page: z.coerce.number().int().min(1).max(500).default(1),
+	sort: z.enum(["recent", "trending"]).default("recent"),
+});
+
+export const projectQuerySchema = z.object({
+	category: z.string().trim().max(48).optional(),
+	limit: z.coerce.number().int().min(1).max(30).default(24),
+	page: z.coerce.number().int().min(1).max(500).default(1),
+	q: z.string().trim().max(100).optional(),
+	type: z.enum(BUILD_PROJECT_TYPES).optional(),
+});
+
+export const talentQuerySchema = z.object({
+	limit: z.coerce.number().int().min(1).max(30).default(24),
+	openToWork: z
+		.enum(["true", "false"])
+		.transform((value) => value === "true")
+		.optional(),
+	page: z.coerce.number().int().min(1).max(500).default(1),
+	q: z.string().trim().max(100).optional(),
+	skill: z.string().trim().max(32).optional(),
+});
+
+export const eventQuerySchema = z.object({
+	limit: z.coerce.number().int().min(1).max(30).default(24),
+	page: z.coerce.number().int().min(1).max(500).default(1),
+	q: z.string().trim().max(100).optional(),
+	type: z.enum(BUILD_EVENT_TYPES).optional(),
+	window: z.enum(["all", "upcoming", "past"]).default("upcoming"),
+});
+
+export type PublicProfileInput = z.infer<typeof publicProfileInputSchema>;
+export type ProjectInput = z.infer<typeof projectInputSchema>;
+export type PostInput = z.infer<typeof postInputSchema>;
+export type EventInput = z.infer<typeof eventInputSchema>;
+export type AdminEventPatch = z.infer<typeof adminEventPatchSchema>;

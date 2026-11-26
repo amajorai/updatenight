@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { useThemeColor } from "heroui-native";
+import { Platform } from "react-native";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -9,6 +10,8 @@ export default function TabLayout() {
 	const themeColorBackground = useThemeColor("background");
 	const themeColorBorder = useThemeColor("border");
 	const themeColorAccent = useThemeColor("accent");
+	const webTabBarSize =
+		Platform.OS === "web" ? { height: 72, paddingBottom: 8 } : {};
 
 	return (
 		<Tabs
@@ -23,6 +26,7 @@ export default function TabLayout() {
 				},
 				headerRight: () => <ThemeToggle />,
 				tabBarStyle: {
+					...webTabBarSize,
 					backgroundColor: themeColorBackground,
 					borderTopColor: themeColorBorder,
 				},

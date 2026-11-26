@@ -1,8 +1,7 @@
 import type React from "react";
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { Uniwind, useUniwind } from "uniwind";
-
-type ThemeName = "light" | "dark";
+import { getNextTheme, type ThemeName } from "@/lib/theme";
 
 interface AppThemeContextType {
 	currentTheme: string;
@@ -32,7 +31,7 @@ export const AppThemeProvider = ({
 	}, []);
 
 	const toggleTheme = useCallback(() => {
-		Uniwind.setTheme(theme === "light" ? "dark" : "light");
+		Uniwind.setTheme(getNextTheme(theme));
 	}, [theme]);
 
 	const value = useMemo(

@@ -624,7 +624,7 @@ export function NewsClient({ initialData }: NewsClientProps) {
 			return (
 				<>
 					<DropdownMenuItem
-						onSelect={() => {
+						onClick={() => {
 							setFormError(null);
 							setEditItem(row);
 						}}
@@ -634,14 +634,14 @@ export function NewsClient({ initialData }: NewsClientProps) {
 					</DropdownMenuItem>
 					<DropdownMenuItem
 						disabled={processingId === row._id}
-						onSelect={() => handleProcess(row._id)}
+						onClick={() => handleProcess(row._id)}
 					>
 						<BotIcon className="mr-2 size-3.5" />
 						{processingId === row._id ? "Processing…" : "Process AI"}
 					</DropdownMenuItem>
 					{row.status === "draft" ? (
 						<DropdownMenuItem
-							onSelect={async () => {
+							onClick={async () => {
 								patchCache((prev) =>
 									prev.map((r) =>
 										r._id === row._id ? { ...r, status: "published" } : r
@@ -661,7 +661,7 @@ export function NewsClient({ initialData }: NewsClientProps) {
 						</DropdownMenuItem>
 					) : (
 						<DropdownMenuItem
-							onSelect={async () => {
+							onClick={async () => {
 								patchCache((prev) =>
 									prev.map((r) =>
 										r._id === row._id ? { ...r, status: "draft" } : r
@@ -682,7 +682,7 @@ export function NewsClient({ initialData }: NewsClientProps) {
 					)}
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
-						onSelect={async () => {
+						onClick={async () => {
 							// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive row action
 							if (!window.confirm(`Delete "${row.title}"?`)) {
 								return;

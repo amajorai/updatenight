@@ -1,23 +1,36 @@
 import { getCookie } from "@better-auth/expo/client";
 import { env } from "@updatenight/env/native";
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
 const BASE = env.EXPO_PUBLIC_SERVER_URL;
 const COOKIE_KEY = "updatenight_cookie";
 
 async function getHeaders(): Promise<Record<string, string>> {
+	const headers: Record<string, string> = {
+		"Content-Type": "application/json",
+	};
+	if (Platform.OS === "web") {
+		return headers;
+	}
 	const stored = await SecureStore.getItemAsync(COOKIE_KEY);
 	const cookie = getCookie(stored ?? "{}");
-	return {
-		"Content-Type": "application/json",
-		...(cookie ? { Cookie: cookie } : {}),
-	};
+	if (cookie) {
+		headers.Cookie = cookie;
+	}
+	return headers;
 }
 
 async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
 	const headers = await getHeaders();
-	const res = await fetch(url, { ...init, headers: { ...headers, ...init?.headers } });
-	if (res.status === 401) {
+	const credentials: RequestCredentials | undefined =
+		Platform.OS === "web" ? "include" : init?.credentials;
+	const res = await fetch(url, {
+		...init,
+		...(credentials ? { credentials } : {}),
+		headers: { ...headers, ...init?.headers },
+	});
+	if (res.status === 401 && Platform.OS !== "web") {
 		await SecureStore.deleteItemAsync(COOKIE_KEY);
 		await SecureStore.deleteItemAsync("updatenight_session_data");
 	}

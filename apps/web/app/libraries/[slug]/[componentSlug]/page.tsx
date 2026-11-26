@@ -1,0 +1,225 @@
+import { buttonVariants } from "@updatenight/ui/components/button";
+import { cn } from "@updatenight/ui/lib/utils";
+import { ArrowLeft, Code2, ExternalLink } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ComponentPreview } from "@/src/components/component-preview";
+import { PageHeader } from "@/src/components/page-header";
+import { SavePopover } from "@/src/components/save-popover";
+import {
+	fetchComponentLibrary,
+	fetchComponentPage,
+} from "@/src/lib/component-library-data";
+
+function appendRef(url: string): string {
+	try {
+		const parsed = new URL(url);
+		parsed.searchParams.set("ref", "updatenight");
+		return parsed.toString();
+	} catch {
+		return url;
+	}
+}
+
+export async function generateMetadata({
+	params,
+}: {
+	params: Promise<{ slug: string; componentSlug: string }>;
+}): Promise<Metadata> {
+	const { slug, componentSlug } = await params;
+	const component = await fetchComponentPage(slug, componentSlug);
+	if (!component) {
+		return {};
+	}
+
+	const canonical = `/libraries/${encodeURIComponent(slug)}/${encodeURIComponent(componentSlug)}`;
+	return {
+		title: `${component.name} — Update Night`,
+		description: component.tagline,
+		alternates: { canonical },
+		robots: { index: true, follow: true },
+		openGraph: {
+			type: "website",
+			title: `${component.name} component preview`,
+			description: component.tagline,
+			url: canonical,
+			images: component.ogImage ? [component.ogImage] : [],
+		},
+	};
+}
+
+export default async function ComponentPage({
+	params,
+}: {
+	params: Promise<{ slug: string; componentSlug: string }>;
+}) {
+	const { slug, componentSlug } = await params;
+	const [library, component] = await Promise.all([
+		fetchComponentLibrary(slug),
+		fetchComponentPage(slug, componentSlug),
+	]);
+
+	if (!(library && component)) {
+		notFound();
+	}
+
+	const fallbackImage = component.ogImage ?? component.screenshots?.[0];
+	const homepageUrl = component.homepageUrl || library.homepageUrl;
+	const repoUrl = component.repoUrl || library.repoUrl;
+	const docsUrl = component.docsUrl || library.docsUrl;
+
+	return (
+		<main className="container mx-auto max-w-6xl px-4 py-8">
+			<Link
+				className={cn(
+					buttonVariants({ variant: "ghost", size: "sm" }),
+					"mb-6 -ml-2 text-muted-foreground"
+				)}
+				href={`/libraries/${encodeURIComponent(library.slug)}`}
+			>
+				<ArrowLeft data-icon="inline-start" />
+				{library.name}
+			</Link>
+
+			<div className="grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.7fr)]">
+				<section>
+					<div className="mb-5 flex items-start justify-between gap-4">
+						<PageHeader
+							className="min-w-0"
+							subtitle={component.tagline}
+							title={component.name}
+						/>
+						<SavePopover
+							alwaysVisible
+							entryId={component._id}
+							ogImage={fallbackImage}
+							size="md"
+						/>
+					</div>
+
+					<div className="overflow-hidden rounded-2xl border border-border bg-muted/30 p-3 sm:p-4">
+						<div className="flex min-h-[360px] items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-background sm:min-h-[460px]">
+							<ComponentPreview
+								detail
+								fallbackImage={fallbackImage}
+								name={component.name}
+								preview={component.componentPreview}
+							/>
+						</div>
+					</div>
+
+					{component.description && (
+						<div className="mt-7 max-w-3xl">
+							<h2 className="mb-2 font-semibold text-base">
+								About this component
+							</h2>
+							<p className="text-muted-foreground text-sm leading-relaxed">
+								{component.description}
+							</p>
+						</div>
+					)}
+					{component.body?.keyFeatures &&
+						component.body.keyFeatures.length > 0 && (
+							<div className="mt-6 max-w-3xl">
+								<h2 className="mb-2 font-semibold text-base">Key details</h2>
+								<ul className="flex flex-col gap-2">
+									{component.body.keyFeatures.map((feature) => (
+										<li
+											className="flex gap-2 text-muted-foreground text-sm"
+											key={feature}
+										>
+											<span
+												aria-hidden="true"
+												className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/70"
+											/>
+											{feature}
+										</li>
+									))}
+								</ul>
+							</div>
+						)}
+				</section>
+
+				<aside className="flex flex-col gap-4 lg:pt-1">
+					<div className="rounded-2xl border border-border bg-card p-5">
+						<h2 className="font-semibold text-sm">Get this component</h2>
+						<p className="mt-1 text-muted-foreground text-xs leading-relaxed">
+							Use the source package or install command from {library.name}.
+						</p>
+						{component.installSnippet && (
+							<pre className="mt-4 overflow-x-auto rounded-lg bg-muted p-3 text-xs leading-relaxed">
+								<code>{component.installSnippet}</code>
+							</pre>
+						)}
+						<div className="mt-4 flex flex-wrap gap-2">
+							{homepageUrl && (
+								<a
+									className={buttonVariants({ variant: "default", size: "sm" })}
+									href={appendRef(homepageUrl)}
+									rel="noopener noreferrer"
+									target="_blank"
+								>
+									<ExternalLink data-icon="inline-start" />
+									Visit library
+								</a>
+							)}
+							{repoUrl && (
+								<a
+									className={buttonVariants({ variant: "outline", size: "sm" })}
+									href={appendRef(repoUrl)}
+									rel="noopener noreferrer"
+									target="_blank"
+								>
+									<Code2 data-icon="inline-start" />
+									Source
+								</a>
+							)}
+							{docsUrl && (
+								<a
+									className={buttonVariants({ variant: "outline", size: "sm" })}
+									href={appendRef(docsUrl)}
+									rel="noopener noreferrer"
+									target="_blank"
+								>
+									<ExternalLink data-icon="inline-start" />
+									Docs
+								</a>
+							)}
+						</div>
+					</div>
+					{component.categories.length > 0 && (
+						<div className="rounded-2xl border border-border bg-card p-5">
+							<h2 className="font-semibold text-sm">Categories</h2>
+							<div className="mt-3 flex flex-wrap gap-2">
+								{component.categories.map((category) => (
+									<span
+										className="rounded-full border border-border px-2.5 py-1 text-muted-foreground text-xs"
+										key={category}
+									>
+										{category}
+									</span>
+								))}
+							</div>
+						</div>
+					)}
+					{component.tags.length > 0 && (
+						<div className="rounded-2xl border border-border bg-card p-5">
+							<h2 className="font-semibold text-sm">Tags</h2>
+							<div className="mt-3 flex flex-wrap gap-2">
+								{component.tags.slice(0, 12).map((tag) => (
+									<span
+										className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground text-xs"
+										key={tag}
+									>
+										{tag}
+									</span>
+								))}
+							</div>
+						</div>
+					)}
+				</aside>
+			</div>
+		</main>
+	);
+}

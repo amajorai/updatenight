@@ -15,6 +15,18 @@ Web clients authenticate via cookie-based sessions managed by [Better-Auth](http
 
 The session cookie is set automatically after sign-in at [updatenight.com](https://updatenight.com) and is sent with every subsequent request from the browser.
 
+### GitHub OAuth callback
+
+The web app's **Continue with GitHub** button calls Better Auth's `signIn.social` client method with `provider: "github"`. Better Auth handles the OAuth state, exchanges the callback code, creates or links the account, sets the session cookie, and redirects back to the requested web path.
+
+When self-hosting, register this callback URL in the GitHub OAuth App:
+
+```
+{BETTER_AUTH_URL}/api/auth/callback/github
+```
+
+The API server must have both `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The client requests the `read:user` and `user:email` scopes.
+
 ---
 
 ## Bearer Token Authentication (CLI / Programmatic)

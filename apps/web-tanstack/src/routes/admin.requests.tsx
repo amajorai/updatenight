@@ -40,6 +40,14 @@ function statusBadgeClass(status: string) {
 	return "border-transparent bg-muted text-muted-foreground";
 }
 
+function formatRequestDate(value: string): string {
+	return new Intl.DateTimeFormat("en-US", {
+		dateStyle: "short",
+		timeStyle: "short",
+		timeZone: "UTC",
+	}).format(new Date(value));
+}
+
 function AdminRequests() {
 	const initialItems = Route.useLoaderData() as RequestRow[];
 	const [items, setItems] = useState(initialItems);
@@ -124,8 +132,8 @@ function AdminRequests() {
 												"{r.note}"
 											</span>
 										)}
-										<span className="text-foreground/30 mt-0.5">
-											{new Date(r.createdAt).toLocaleString()}
+						<span className="text-foreground/30 mt-0.5">
+							{formatRequestDate(r.createdAt)}
 											{r.userId && (
 												<span className="ml-2 font-mono">{r.userId.slice(-8)}</span>
 											)}

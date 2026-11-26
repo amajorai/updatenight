@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { flexRender } from "@tanstack/react-table";
+import { DataGridCellWrapper } from "@/components/data-grid/data-grid-cell-wrapper";
 
 import {
   CheckboxCell,
@@ -59,6 +61,26 @@ function DataGridCellImpl<TData>({
   rowHeight,
 }: DataGridCellProps<TData>) {
   const cellOpts = cell.column.columnDef.meta?.cell;
+  if (!cellOpts?.variant && cell.column.columnDef.cell) {
+		return (
+			<DataGridCellWrapper
+				cell={cell}
+				tableMeta={tableMeta}
+				rowIndex={rowIndex}
+				columnId={columnId}
+				rowHeight={rowHeight}
+				isFocused={isFocused}
+				isEditing={isEditing}
+				isSelected={isSelected}
+				isSearchMatch={isSearchMatch}
+				isActiveSearchMatch={isActiveSearchMatch}
+				readOnly={readOnly}
+			>
+				{flexRender(cell.column.columnDef.cell, cell.getContext())}
+			</DataGridCellWrapper>
+		);
+  }
+
   const variant = cellOpts?.variant ?? "text";
 
   let Comp: React.ComponentType<DataGridCellProps<TData>>;

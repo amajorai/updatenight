@@ -1,0 +1,39 @@
+---
+title: Component libraries
+description: Browse component libraries as nested galleries with individually searchable and saveable component pages.
+---
+
+Update Night treats UI component libraries as folders. The `/libraries` catalog lists the libraries; opening one shows its components together in a visual masonry gallery.
+
+## Component pages
+
+Each component has its own URL:
+
+```
+/libraries/{librarySlug}/{componentSlug}
+```
+
+For example, a Button in shadcn/ui can live at `/libraries/shadcn-ui/button`. The page has its own title and description for search engines, appears in the sitemap, and can be saved to your personal Library. Searching for a component can return its page directly. Search results and saved Library cards show the component preview and link to that page.
+
+## Previews
+
+The gallery shows a preview on the component card, so you can scan a library without opening every item.
+
+- **Live demos** render a registered component example inside Update Night. Current shadcn demos include Accordion, Alert, Badge, Button, Card, Input, Progress, Switch, and Tabs. The Progress demo uses a 4px theme-aware bar with a muted track.
+- **Image and video previews** display component-specific HTTPS media supplied for that page.
+
+Update Night does not execute component code fetched from another website. A library can still link to its source and documentation from the component page.
+
+If the importer cannot find a registered demo or component-specific media, it leaves that component without a preview in the draft. Add a demo or HTTPS image/video preview in **Admin → Entries** before publishing it. Bulk publish rejects component pages that still have no preview.
+
+## Add a library
+
+In the admin Entries form, create and publish a **Component library** entry first. Then create one **Component page** entry per component, select the parent library, choose a live demo or media preview, and publish it. A component page is searchable and saveable as soon as it is published.
+
+### Import a library from its component index
+
+Admins can open **Scrape → Component library**, enter the library name and the URL of its component index, then start an import. The scraper follows direct component links under that index on the same site, up to 100 pages. Optional homepage and repository URLs fill the parent library links.
+
+The import creates a draft library and draft child pages for review in **Admin → Entries**. Imports from shadcn/ui use Update Night's interactive demos for recognized component slugs. Other pages use safe HTTPS image or video metadata from each component page. The scraper does not execute code from the source site or reuse a library-wide cover as every component's preview.
+
+Use this catalog for UI component libraries. Documentation websites and developer guides remain regular tool entries with documentation links.

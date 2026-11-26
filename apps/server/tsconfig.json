@@ -4,7 +4,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "lib": ["ESNext"],
+    "lib": ["ESNext", "DOM"],
     "strictNullChecks": true,
     "noUncheckedIndexedAccess": false,
     "paths": {

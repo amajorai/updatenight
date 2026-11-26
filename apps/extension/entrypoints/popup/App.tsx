@@ -14,13 +14,20 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [user, setUserState] = useState<User | null>(null);
   const [tab, setTab] = useState<ViewTab>("search");
+  const [deviceCode, setDeviceCode] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     checkAuth();
 
-    const onMessage = (msg: { type: string; token?: string }) => {
+    const onMessage = (msg: { type: string; token?: string; message?: string }) => {
       if (msg.type === "AUTH_COMPLETE" && msg.token) {
+        setDeviceCode(null);
+        setAuthError(null);
         setToken(msg.token).then(() => checkAuth());
+      } else if (msg.type === "AUTH_FAILED") {
+        setDeviceCode(null);
+        setAuthError(msg.message ?? "Sign-in could not finish. Try again.");
       }
     };
     browser.runtime.onMessage.addListener(onMessage);
@@ -49,18 +56,41 @@ export default function App() {
   }
 
   async function handleLogin() {
-    const flow = await startDeviceFlow();
-    browser.tabs.create({ url: flow.verificationUriComplete });
-    browser.runtime.sendMessage({
-      type: "START_POLL",
-      deviceCode: flow.deviceCode,
-      interval: flow.interval,
-    });
+    setAuthError(null);
+    try {
+      const flow = await startDeviceFlow();
+      setDeviceCode(flow.deviceCode);
+      await browser.tabs.create({ url: flow.verificationUriComplete });
+      const response = await browser.runtime.sendMessage({
+        type: "START_POLL",
+        deviceCode: flow.deviceCode,
+        interval: flow.interval,
+        expiresIn: flow.expiresIn,
+      });
+      if (!response?.ok) {
+        throw new Error("Could not start the sign-in check.");
+      }
+    } catch (error) {
+      setDeviceCode(null);
+      setAuthError(error instanceof Error ? error.message : "Sign-in could not start.");
+      throw error;
+    }
+  }
+
+  async function handleCancelLogin() {
+    if (deviceCode) {
+      await browser.runtime
+        .sendMessage({ type: "STOP_POLL", deviceCode })
+        .catch(() => undefined);
+    }
+    setDeviceCode(null);
+    setAuthError(null);
   }
 
   async function handleLogout() {
     await clearAuth();
     setUserState(null);
+    setAuthError(null);
   }
 
   if (loading) {
@@ -72,7 +102,7 @@ export default function App() {
   }
 
   if (!user) {
-    return <AuthView onLogin={handleLogin} />;
+    return <AuthView error={authError} onCancel={handleCancelLogin} onLogin={handleLogin} />;
   }
 
   const tabs: ViewTab[] = ["search", "news", "chat", "library"];

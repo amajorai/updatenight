@@ -27,6 +27,7 @@ const adminGroups = [
 	{
 		label: "Community",
 		links: [
+			{ label: "Challenges", href: "/admin/events" },
 			{ label: "Requests", href: "/admin/requests" },
 			{ label: "Users", href: "/admin/users" },
 		],

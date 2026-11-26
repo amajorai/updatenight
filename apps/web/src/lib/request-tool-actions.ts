@@ -32,19 +32,17 @@ export async function submitToolRequest(data: {
 	ogDescription?: string | null;
 	ogImage?: string | null;
 	note?: string;
-}): Promise<{ ok: boolean }> {
-	try {
-		const res = await fetch(
-			`${process.env.NEXT_PUBLIC_SERVER_URL}/api/tool-requests`,
-			{
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				credentials: "include",
-				body: JSON.stringify(data),
-			}
-		);
-		return res.ok ? { ok: true } : { ok: false };
-	} catch {
-		return { ok: false };
+}): Promise<void> {
+	const res = await fetch(
+		`${process.env.NEXT_PUBLIC_SERVER_URL}/api/tool-requests`,
+		{
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			credentials: "include",
+			body: JSON.stringify(data),
+		}
+	);
+	if (!res.ok) {
+		throw new Error("Tool request could not be saved");
 	}
 }

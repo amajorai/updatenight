@@ -5,9 +5,10 @@ import {
 } from "@aws-sdk/client-s3";
 import { zValidator } from "@hono/zod-validator";
 import { client } from "@updatenight/db";
+import { fetchPublicHtml } from "@updatenight/scraper";
 import { Hono } from "hono";
 import { z } from "zod";
-import { requireUserMiddleware } from "../middleware/auth.ts";
+import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -163,8 +164,9 @@ organizations.get("/:orgId/library/check", async (c) => {
 	}
 
 	const { Save } = await import("@updatenight/db");
-	const save = await Save.findOne({ organizationId: orgId, entryId })
+	const [save] = await Save.find({ organizationId: orgId, entryId })
 		.select("_id")
+		.limit(1)
 		.lean();
 
 	if (!save) {
@@ -172,7 +174,7 @@ organizations.get("/:orgId/library/check", async (c) => {
 	}
 	return c.json({
 		saved: true,
-		saveId: (save._id as { toString(): string }).toString(),
+		saveId: String(save._id),
 	});
 });
 
@@ -324,7 +326,7 @@ organizations.delete("/:orgId/logo", async (c) => {
 
 	const { auth } = await import("@updatenight/auth");
 	await auth.api.updateOrganization({
-		body: { organizationId: orgId, data: { logo: null } },
+		body: { organizationId: orgId, data: { logo: "" } },
 		headers: c.req.raw.headers,
 	});
 
@@ -379,11 +381,7 @@ organizations.post(
 		let tagline: string | undefined;
 		let ogImage: string | undefined;
 		try {
-			const res = await fetch(url, {
-				headers: { "User-Agent": "UpdateNight/1.0" },
-				signal: AbortSignal.timeout(8000),
-			});
-			const html = await res.text();
+			const { html } = await fetchPublicHtml(url);
 			const titleMatch = OG_TITLE_RE.exec(html) ?? TITLE_RE.exec(html);
 			const descMatch = OG_DESC_RE.exec(html);
 			const imgMatch = OG_IMAGE_RE.exec(html);

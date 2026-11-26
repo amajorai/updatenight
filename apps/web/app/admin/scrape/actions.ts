@@ -8,12 +8,25 @@ export interface TriggerResult {
 	total?: number;
 }
 
-export interface BatchImportResult {
-	errors: string[];
-	imported: number;
-	lastEntry?: { name: string; homepageUrl: string } | null;
-	lastUrl?: string;
-	skipped: number;
+export interface ImportJob {
+	jobId: string;
+}
+
+export interface ComponentLibraryImportInput {
+	componentsUrl: string;
+	homepageUrl?: string;
+	name: string;
+	repoUrl?: string;
+}
+
+export async function importComponentLibrary(
+	input: ComponentLibraryImportInput
+): Promise<ImportJob> {
+	return await serverFetch<ImportJob>("/api/admin/scrape/component-library", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(input),
+	});
 }
 
 export async function fetchScrapeStatus() {
@@ -33,17 +46,12 @@ export async function fetchScrapeStatus() {
 	}>("/api/admin/scrape/status");
 }
 
-export async function importGithubStars(
-	count: number
-): Promise<BatchImportResult> {
-	return await serverFetch<BatchImportResult>(
-		"/api/admin/scrape/github-import",
-		{
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ count }),
-		}
-	);
+export async function importGithubStars(count: number): Promise<ImportJob> {
+	return await serverFetch<ImportJob>("/api/admin/scrape/github-import", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ count }),
+	});
 }
 
 export async function triggerGithubScrape(): Promise<TriggerResult> {
@@ -52,15 +60,12 @@ export async function triggerGithubScrape(): Promise<TriggerResult> {
 	});
 }
 
-export async function importDiscord(count: number): Promise<BatchImportResult> {
-	return await serverFetch<BatchImportResult>(
-		"/api/admin/scrape/discord-import",
-		{
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ count }),
-		}
-	);
+export async function importDiscord(count: number): Promise<ImportJob> {
+	return await serverFetch<ImportJob>("/api/admin/scrape/discord-import", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ count }),
+	});
 }
 
 export async function triggerDiscordScrape(): Promise<TriggerResult> {
@@ -69,17 +74,12 @@ export async function triggerDiscordScrape(): Promise<TriggerResult> {
 	});
 }
 
-export async function importTelegram(
-	count: number
-): Promise<BatchImportResult> {
-	return await serverFetch<BatchImportResult>(
-		"/api/admin/scrape/telegram-import",
-		{
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ count }),
-		}
-	);
+export async function importTelegram(count: number): Promise<ImportJob> {
+	return await serverFetch<ImportJob>("/api/admin/scrape/telegram-import", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ count }),
+	});
 }
 
 export async function triggerTelegramScrape(): Promise<TriggerResult> {
@@ -141,7 +141,7 @@ export async function submitTextPaste(
 	});
 }
 
-export async function getTextPasteJobStatus(jobId: string): Promise<{
+export async function getJobStatus(jobId: string): Promise<{
 	status: "queued" | "running" | "done" | "failed";
 	extractedCount: number;
 	errors: string[];

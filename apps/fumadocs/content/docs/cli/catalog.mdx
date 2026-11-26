@@ -1,0 +1,71 @@
+---
+title: Catalog authoring
+description: Create, validate, and submit Update Night catalog entries through GitHub.
+---
+
+The Git-tracked source of the public catalog is [`catalog-store/manifest.json`](https://github.com/amajorai/updatenight/blob/master/catalog-store/manifest.json). Changes are reviewed as pull requests. After a merge, the server syncs the manifest into the public catalog while retaining entries managed outside the GitHub catalog store.
+
+## Create an entry
+
+Run this from an Update Night checkout:
+
+~~~sh
+un catalog init tool pixel-editor \
+  --name "Pixel Editor" \
+  --homepage-url https://pixels.example \
+  --repo-url https://github.com/example/pixel-editor \
+  --docs-url https://pixels.example/docs \
+  --pricing open-source \
+  --categories "design,graphics" \
+  --tags "typescript,editor"
+~~~
+
+The command adds the new entry to `catalog-store/manifest.json`. It defaults the tagline to the name and creates a short description; edit the manifest to add a full body, screenshots, install snippet, preview, or installable files.
+
+For a component, create its component-library entry first, then add the component with its parent library:
+
+~~~sh
+un catalog init component pixel-ui-button \
+  --name "Button" \
+  --homepage-url https://example.com/components/button \
+  --component-library pixel-ui \
+  --component-slug button
+~~~
+
+Component install bundles use relative file paths and include source content plus an optional integration plan:
+
+~~~json
+{
+  "installFiles": {
+    "integrationPlan": "Install the peer dependencies before using the component.",
+    "files": [
+      {
+        "path": "src/components/ui/button.tsx",
+        "content": "export function Button() { return <button>Continue</button>; }\n"
+      }
+    ]
+  }
+}
+~~~
+
+## Validate and review
+
+~~~sh
+un catalog validate
+un catalog list
+un catalog status
+un catalog remove tool pixel-editor
+~~~
+
+Validation checks the manifest schema, URL and slug formats, component relationships, install bundle size limits, duplicate paths, and paths that could escape the project when installed. The pull-request workflow runs the same validator and catalog synchronization tests.
+
+## Submit a pull request
+
+Authenticate with GitHub CLI, make sure `origin` points to the Update Night repository or your fork, then run:
+
+~~~sh
+gh auth login
+un catalog publish --draft
+~~~
+
+The CLI validates the manifest, creates a `catalog/update-*` branch, commits only the manifest, pushes it to `origin`, and opens a pull request against the repository's default branch. Preview the commands without GitHub writes first with `un catalog publish --draft --dry-run`.

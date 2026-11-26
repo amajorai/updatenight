@@ -1,15 +1,32 @@
 import { zValidator } from "@hono/zod-validator";
+import { fetchPublicHtml } from "@updatenight/scraper";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
 	requireRoleMiddleware,
 	requireUserMiddleware,
-} from "../middleware/auth.ts";
+} from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
 const toolRequests = new Hono<AppEnv>();
 
 const TITLE_REGEX = /<title[^>]*>([^<]+)<\/title>/i;
+const HTML_ENTITIES: Record<string, string> = {
+	"&amp;": "&",
+	"&apos;": "'",
+	"&#39;": "'",
+	"&gt;": ">",
+	"&lt;": "<",
+	"&quot;": '"',
+};
+const HTML_ENTITY_PATTERN = /&(amp|apos|#39|gt|lt|quot);/gi;
+
+function decodeHtmlEntities(value: string): string {
+	return value.replace(
+		HTML_ENTITY_PATTERN,
+		(entity) => HTML_ENTITIES[entity.toLowerCase()] ?? entity
+	);
+}
 
 // POST /tool-requests/og-preview — public, scrape OG data from URL
 toolRequests.post(
@@ -18,17 +35,7 @@ toolRequests.post(
 	async (c) => {
 		const { url } = c.req.valid("json");
 		try {
-			const res = await fetch(url, {
-				headers: {
-					"User-Agent":
-						"Mozilla/5.0 (compatible; UpdateNight/1.0; +https://updatenight.com)",
-				},
-				signal: AbortSignal.timeout(6000),
-			});
-			if (!res.ok) {
-				return c.json({ ogTitle: null, ogDescription: null, ogImage: null });
-			}
-			const html = await res.text();
+			const { html } = await fetchPublicHtml(url);
 
 			function getMeta(property: string): string | null {
 				const byProperty = html.match(
@@ -81,7 +88,11 @@ toolRequests.post(
 			const ogImage =
 				getMeta("og:image") ?? getMeta("twitter:image:src") ?? null;
 
-			return c.json({ ogTitle, ogDescription, ogImage });
+			return c.json({
+				ogTitle: ogTitle ? decodeHtmlEntities(ogTitle) : null,
+				ogDescription: ogDescription ? decodeHtmlEntities(ogDescription) : null,
+				ogImage: ogImage ? decodeHtmlEntities(ogImage) : null,
+			});
 		} catch {
 			return c.json({ ogTitle: null, ogDescription: null, ogImage: null });
 		}

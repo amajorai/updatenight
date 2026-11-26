@@ -16,8 +16,16 @@ import {
 } from "better-auth/plugins";
 
 import { polarClient } from "./lib/payments";
+import { getConfiguredSocialProviders } from "./social-providers";
 
 export function createAuth() {
+	const socialProviders = getConfiguredSocialProviders({
+		githubClientId: env.GITHUB_CLIENT_ID,
+		githubClientSecret: env.GITHUB_CLIENT_SECRET,
+		googleClientId: env.GOOGLE_CLIENT_ID,
+		googleClientSecret: env.GOOGLE_CLIENT_SECRET,
+	});
+
 	return betterAuth({
 		database: mongodbAdapter(client.db()),
 		user: {
@@ -128,14 +136,7 @@ export function createAuth() {
 			enabled: true,
 		},
 		socialProviders: {
-			github: {
-				clientId: process.env.GITHUB_CLIENT_ID ?? "",
-				clientSecret: process.env.GITHUB_CLIENT_SECRET ?? "",
-			},
-			google: {
-				clientId: process.env.GOOGLE_CLIENT_ID ?? "",
-				clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-			},
+			...socialProviders,
 		},
 		emailVerification: {
 			sendVerificationEmail: async ({ user, url }) => {

@@ -34,6 +34,7 @@ import {
 	parseTsv,
 	scrollCellIntoView,
 } from "@/src/lib/data-grid";
+import { getFilterFn } from "@/src/lib/data-grid-filters";
 import type {
 	CellPosition,
 	CellUpdate,
@@ -2128,6 +2129,7 @@ function useDataGrid<TData>({
 		() => ({
 			// Note: cell is rendered directly in DataGridRow to bypass flexRender's
 			// unstable cell.getContext() (see TanStack Table issue #4794)
+			filterFn: getFilterFn<TData>(),
 			minSize: MIN_COLUMN_SIZE,
 			maxSize: MAX_COLUMN_SIZE,
 		}),

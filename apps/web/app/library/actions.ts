@@ -23,13 +23,19 @@ export async function createCollectionAction(
 
 export async function deleteCollectionAction(
 	collectionId: string
-): Promise<void> {
-	await serverFetch(
-		`/api/library/collections/${encodeURIComponent(collectionId)}`,
-		{
-			method: "DELETE",
-		}
-	).catch(() => {
-		// non-fatal — ignore delete errors
-	});
+): Promise<{ ok: boolean; error?: string }> {
+	try {
+		await serverFetch(
+			`/api/library/collections/${encodeURIComponent(collectionId)}`,
+			{
+				method: "DELETE",
+			}
+		);
+		return { ok: true };
+	} catch (err) {
+		return {
+			ok: false,
+			error: err instanceof Error ? err.message : "Folder deletion failed.",
+		};
+	}
 }

@@ -1,14 +1,14 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { Toaster as SileoToaster } from "sileo";
+import { Toaster as SonnerToaster } from "sonner";
 
 const Toaster = () => {
 	const { resolvedTheme } = useTheme();
 	return (
-		<SileoToaster
+		<SonnerToaster
 			position="bottom-right"
-			theme={(resolvedTheme as "light" | "dark") ?? "dark"}
+			theme={resolvedTheme === "dark" ? "dark" : "light"}
 		/>
 	);
 };

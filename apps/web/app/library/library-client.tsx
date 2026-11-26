@@ -23,7 +23,7 @@ import type { CollectionItem, SavedEntry } from "./types";
 function toDiscoveryEntry(save: SavedEntry): DiscoveryEntry {
 	return {
 		_id: save.entry._id,
-		kind: save.entry.kind as DiscoveryEntry["kind"],
+		kind: save.entry.kind,
 		slug: save.entry.slug,
 		name: save.entry.name,
 		tagline: save.entry.tagline,
@@ -32,6 +32,9 @@ function toDiscoveryEntry(save: SavedEntry): DiscoveryEntry {
 		categories: save.entry.categories,
 		sponsored: save.entry.sponsored,
 		featured: save.entry.featured,
+		componentLibrarySlug: save.entry.componentLibrarySlug,
+		componentPreview: save.entry.componentPreview,
+		componentSlug: save.entry.componentSlug,
 	};
 }
 
@@ -49,7 +52,8 @@ function LibraryUnauthenticated() {
 				Your library
 			</h1>
 			<p className="mb-6 text-foreground/60 text-sm">
-				Sign in to save tools, skills, and MCP servers to your personal library.
+				Sign in to save tools, skills, MCP servers, and component pages to your
+				personal library.
 			</p>
 			<Link className={buttonVariants({ variant: "default" })} href="/login">
 				Sign in
@@ -68,6 +72,10 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 	const [collections, setCollections] =
 		useState<CollectionItem[]>(initialCollections);
 	const [activeCollection, setActiveCollection] = useState<string | null>(null);
+	const [collectionError, setCollectionError] = useState<string | null>(null);
+	const [deletingCollectionId, setDeletingCollectionId] = useState<
+		string | null
+	>(null);
 	const [newFolderMode, setNewFolderMode] = useState(false);
 	const [newFolderName, setNewFolderName] = useState("");
 	const [creating, setCreating] = useState(false);
@@ -101,10 +109,25 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 	};
 
 	const handleDeleteCollection = async (colId: string) => {
-		await deleteCollectionAction(colId);
-		setCollections((prev) => prev.filter((c) => c._id !== colId));
-		if (activeCollection === colId) {
-			setActiveCollection(null);
+		if (deletingCollectionId) {
+			return;
+		}
+		setDeletingCollectionId(colId);
+		setCollectionError(null);
+		try {
+			const result = await deleteCollectionAction(colId);
+			if (!result.ok) {
+				setCollectionError("Could not delete this folder. Try again.");
+				return;
+			}
+			setCollections((prev) => prev.filter((c) => c._id !== colId));
+			if (activeCollection === colId) {
+				setActiveCollection(null);
+			}
+		} catch {
+			setCollectionError("Could not delete this folder. Try again.");
+		} finally {
+			setDeletingCollectionId(null);
 		}
 	};
 
@@ -120,13 +143,14 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 				<>
 					<PageHeader
 						className="mb-6 pt-8"
-						subtitle="Your saved tools, skills, and MCP servers."
+						subtitle="Your saved tools, skills, MCP servers, and component pages."
 						title="Library"
 					/>
 
 					{isPro ? (
 						<div className="mb-6 flex flex-wrap items-center gap-1.5">
 							<Button
+								aria-pressed={activeCollection === null}
 								className={cn(
 									"h-auto gap-1.5 rounded-full px-3 py-1 text-xs",
 									activeCollection === null
@@ -145,10 +169,14 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 									s.collectionIds.includes(col._id)
 								).length;
 								return (
-									<div className="group/col relative" key={col._id}>
+									<div
+										className="inline-flex items-center gap-0.5"
+										key={col._id}
+									>
 										<Button
+											aria-pressed={activeCollection === col._id}
 											className={cn(
-												"h-auto gap-1.5 rounded-full px-3 py-1 pr-7 text-xs",
+												"h-auto gap-1.5 rounded-full px-3 py-1 text-xs",
 												activeCollection === col._id
 													? "bg-foreground text-background hover:bg-foreground hover:text-background"
 													: "bg-foreground/8 text-foreground/60 hover:bg-foreground/12 hover:text-foreground"
@@ -166,7 +194,8 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 										</Button>
 										<Button
 											aria-label={`Delete ${col.name}`}
-											className="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground/30 opacity-0 transition-opacity hover:text-red-400 group-hover/col:opacity-100"
+											className="rounded-full text-foreground/30 hover:text-red-400"
+											disabled={deletingCollectionId !== null}
 											onClick={() => handleDeleteCollection(col._id)}
 											size="icon-xs"
 											variant="ghost"
@@ -176,9 +205,15 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 									</div>
 								);
 							})}
+							{collectionError && (
+								<p className="basis-full text-destructive text-xs" role="alert">
+									{collectionError}
+								</p>
+							)}
 
 							{unsortedCount > 0 && (
 								<Button
+									aria-pressed={activeCollection === "__unsorted__"}
 									className={cn(
 										"h-auto gap-1.5 rounded-full px-3 py-1 text-xs",
 										activeCollection === "__unsorted__"
@@ -220,6 +255,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 										value={newFolderName}
 									/>
 									<Button
+										aria-label="Create folder"
 										className="text-foreground/50 hover:text-foreground/80"
 										disabled={creating || !newFolderName.trim()}
 										onClick={handleCreateFolder}
@@ -229,6 +265,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 										<IconFolderPlus className="size-3.5" />
 									</Button>
 									<Button
+										aria-label="Cancel folder creation"
 										className="text-foreground/50 hover:text-foreground/80"
 										onClick={() => {
 											setNewFolderMode(false);

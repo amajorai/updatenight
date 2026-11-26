@@ -1,0 +1,71 @@
+---
+title: Billing
+description: Subscription status, plan checkout, Project Pack checkout, lifetime availability, and webhook verification.
+---
+
+Billing requests use the API server's Polar integration. Checkout endpoints require an authenticated session. The Polar webhook endpoint is called by Polar.
+
+## Lifetime availability
+
+```http
+GET /api/billing/lifetime
+```
+
+This public endpoint returns the count of active Lifetime plans and the remaining spots out of 500.
+
+```json
+{
+  "count": 123,
+  "limit": 500,
+  "remaining": 377
+}
+```
+
+## Subscription status
+
+```http
+GET /api/billing/subscription
+```
+
+Requires a session or Bearer token. An account without an active paid plan receives `{ "tier": "free", "status": "active" }`. An active record past its `expiresAt` or `currentPeriodEnd` is reported as Free with status `expired`.
+
+## Start a plan checkout
+
+```http
+POST /api/billing/checkout
+```
+
+Requires authentication.
+
+```json
+{
+  "tier": "pro",
+  "period": "monthly"
+}
+```
+
+`tier` accepts `pro`, `studio`, or `lifetime`. `period` accepts `monthly` or `yearly` and defaults to `yearly`. Lifetime access is a one-time purchase and uses the yearly/default period.
+
+The response contains a Polar checkout URL:
+
+```json
+{ "url": "https://checkout.polar.sh/..." }
+```
+
+## Project Pack checkout
+
+```http
+POST /api/billing/project-pack/checkout
+```
+
+Requires authentication and an account without an active paid plan. The endpoint starts the configured one-time product and returns a checkout URL. After Polar confirms payment, the account receives Pro access for 30 days. The web pricing page shows this offer only when `POLAR_PRODUCT_PROJECT_PACK` is configured.
+
+## Polar webhook
+
+```http
+POST /api/billing/webhook
+```
+
+The server requires the Standard Webhooks headers `webhook-id`, `webhook-timestamp`, and `webhook-signature`, plus `POLAR_WEBHOOK_SECRET`. It verifies and parses the raw payload with Polar's TypeScript SDK before handling an event. Missing configuration, invalid signatures, or invalid event payloads return `400`.
+
+Subscription events update plan status. A paid Project Pack order grants a deterministic 30-day Pro entitlement. Configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled`, and `order.paid` to this endpoint.

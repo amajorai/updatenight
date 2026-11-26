@@ -19,6 +19,7 @@ import {
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import type { SaveFailure } from "@/src/actions/save-actions";
 import {
 	createCollection,
 	fetchSaveStatus,
@@ -26,6 +27,7 @@ import {
 	toggleSave,
 	updateSaveCollections,
 } from "@/src/actions/save-actions";
+import { persistCollectionUpdate } from "@/src/lib/collection-updates";
 
 interface CollectionItem {
 	_id: string;
@@ -44,6 +46,7 @@ interface SavePopoverProps {
 	size?: "sm" | "md";
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: Coordinates async save, folder, and popover state; persistence and rollback are covered by separate tests.
 export function SavePopover({
 	entryId,
 	initialSaved,
@@ -63,7 +66,9 @@ export function SavePopover({
 	);
 	const [collections, setCollections] = useState<CollectionItem[]>([]);
 	const [statusLoaded, setStatusLoaded] = useState(initialSaved !== undefined);
+	const [saveError, setSaveError] = useState<SaveFailure | null>(null);
 	const [loading, setLoading] = useState(false);
+	const [collectionUpdating, setCollectionUpdating] = useState(false);
 	const [newFolderMode, setNewFolderMode] = useState(false);
 	const [newFolderName, setNewFolderName] = useState("");
 	const [creatingFolder, setCreatingFolder] = useState(false);
@@ -78,11 +83,13 @@ export function SavePopover({
 	const handleOpenChange = async (next: boolean) => {
 		if (!next) {
 			setOpen(false);
+			setSaveError(null);
 			setNewFolderMode(false);
 			setNewFolderName("");
 			return;
 		}
 
+		setSaveError(null);
 		if (saved) {
 			setOpen(true);
 			const [statusResult, colsResult] = await Promise.all([
@@ -96,11 +103,14 @@ export function SavePopover({
 				setSaveId(statusResult.saveId);
 				setCollectionIds(statusResult.collectionIds);
 				setStatusLoaded(true);
+				if (!statusResult.saved) {
+					setSaveError("sign-in");
+				}
 			}
 			setCollections(colsResult.collections);
 			return;
 		}
-		setSaved(true);
+		setSaveError(null);
 		setLoading(true);
 		try {
 			const [saveResult, colsResult] = await Promise.all([
@@ -110,10 +120,12 @@ export function SavePopover({
 			setSaved(saveResult.saved);
 			setSaveId(saveResult.saveId);
 			setCollectionIds(saveResult.collectionIds);
-			setStatusLoaded(true);
+			setSaveError(saveResult.error ?? null);
+			setStatusLoaded(saveResult.saved);
 			setCollections(colsResult.collections);
 		} catch {
 			setSaved(false);
+			setSaveError("unavailable");
 		} finally {
 			setLoading(false);
 		}
@@ -129,31 +141,56 @@ export function SavePopover({
 		setCollectionIds([]);
 		setOpen(false);
 		try {
-			await toggleSave({
+			const result = await toggleSave({
 				entryId,
 				action: "unsave",
 				saveId: prevSaveId ?? undefined,
 			});
+			if (result.error) {
+				setSaved(true);
+				setSaveId(prevSaveId);
+				setSaveError(result.error);
+				setOpen(true);
+			}
 		} catch {
 			setSaved(true);
 			setSaveId(prevSaveId);
 		}
 	};
 
+	const persistCollectionIds = async (next: string[]) => {
+		if (!(saved && saveId) || collectionUpdating) {
+			return;
+		}
+
+		const previous = collectionIds;
+		setCollectionIds(next);
+		setSaveError(null);
+		setCollectionUpdating(true);
+		const result = await persistCollectionUpdate({
+			previous,
+			next,
+			update: (collectionIds) =>
+				updateSaveCollections({ saveId, collectionIds }),
+		});
+		setCollectionIds(result.collectionIds);
+		setSaveError(result.error ? "unavailable" : null);
+		setCollectionUpdating(false);
+	};
+
 	const handleToggleCollection = async (colId: string) => {
-		if (!(saved && saveId)) {
+		if (!(saved && saveId) || collectionUpdating) {
 			return;
 		}
 		const next = collectionIds.includes(colId)
 			? collectionIds.filter((id) => id !== colId)
 			: [...collectionIds, colId];
-		setCollectionIds(next);
-		await updateSaveCollections({ saveId, collectionIds: next });
+		await persistCollectionIds(next);
 	};
 
 	const handleCreateFolder = async () => {
 		const name = newFolderName.trim();
-		if (!name) {
+		if (!name || creatingFolder || collectionUpdating) {
 			return;
 		}
 		setCreatingFolder(true);
@@ -162,8 +199,7 @@ export function SavePopover({
 			setCollections((prev) => [result.collection as CollectionItem, ...prev]);
 			if (saved && saveId) {
 				const next = [...collectionIds, result.collection._id];
-				setCollectionIds(next);
-				await updateSaveCollections({ saveId, collectionIds: next });
+				await persistCollectionIds(next);
 			}
 		}
 		setNewFolderName("");
@@ -237,16 +273,14 @@ export function SavePopover({
 			>
 				<div className="border-foreground/8 border-b px-3 py-2.5">
 					<p className="font-medium text-foreground text-sm">
-						Saved to library
+						{saved ? "Saved to library" : "Save to your library"}
 					</p>
 					<p className="mt-0.5 text-foreground/50 text-xs">
-						{isPro
-							? "Organise into folders"
-							: "Upgrade to organise into folders"}
+						{getSavePopoverDescription(saved, isPro, saveError)}
 					</p>
 				</div>
 
-				{isPro ? (
+				{saved && isPro && (
 					<>
 						<div className="max-h-52 overflow-y-auto py-1">
 							{collections.length === 0 && !newFolderMode && (
@@ -254,11 +288,21 @@ export function SavePopover({
 									No folders yet
 								</p>
 							)}
+							{saveError === "unavailable" && saved && (
+								<p
+									className="px-3 py-2 text-center text-destructive text-xs"
+									role="alert"
+								>
+									Folder changes could not be saved. Your previous folders were
+									restored.
+								</p>
+							)}
 							{collections.map((col) => {
 								const active = collectionIds.includes(col._id);
 								return (
 									<Button
 										className="flex h-auto w-full items-center justify-start gap-2.5 rounded-none px-3 py-2 text-left text-sm"
+										disabled={collectionUpdating}
 										key={col._id}
 										onClick={() => handleToggleCollection(col._id)}
 										variant="ghost"
@@ -279,7 +323,7 @@ export function SavePopover({
 									<IconFolder className="size-3.5 shrink-0 text-foreground/40" />
 									<Input
 										className="h-7 flex-1 rounded-sm border-0 bg-foreground/8 text-sm placeholder:text-foreground/30 focus-visible:ring-1 focus-visible:ring-ring"
-										disabled={creatingFolder}
+										disabled={creatingFolder || collectionUpdating}
 										maxLength={100}
 										onChange={(e) => setNewFolderName(e.target.value)}
 										onKeyDown={(e) => {
@@ -297,7 +341,11 @@ export function SavePopover({
 									/>
 									<Button
 										className="text-foreground/50 hover:text-foreground/80"
-										disabled={creatingFolder || !newFolderName.trim()}
+										disabled={
+											creatingFolder ||
+											collectionUpdating ||
+											!newFolderName.trim()
+										}
 										onClick={handleCreateFolder}
 										size="icon-xs"
 										variant="ghost"
@@ -340,7 +388,8 @@ export function SavePopover({
 							</Button>
 						</div>
 					</>
-				) : (
+				)}
+				{saved && !isPro && (
 					<>
 						<div className="px-3 py-3">
 							<div className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
@@ -373,7 +422,56 @@ export function SavePopover({
 						</div>
 					</>
 				)}
+				{!saved && (
+					<div className="px-3 py-3">
+						<p className="mb-3 text-foreground/60 text-xs leading-relaxed">
+							{getSaveErrorMessage(saveError)}
+						</p>
+						{saveError !== "unavailable" && (
+							<Link
+								className={cn(
+									buttonVariants({ variant: "default", size: "sm" }),
+									"w-full"
+								)}
+								href={saveError === "limit" ? "/pricing" : "/login"}
+								onClick={() => setOpen(false)}
+							>
+								{saveError === "limit" ? "Upgrade plan" : "Sign in"}
+							</Link>
+						)}
+					</div>
+				)}
 			</PopoverContent>
 		</Popover>
 	);
+}
+
+function getSavePopoverDescription(
+	saved: boolean,
+	isPro: boolean,
+	error: SaveFailure | null
+): string {
+	if (saved) {
+		if (isPro) {
+			return "Organise into folders";
+		}
+		return "Upgrade to organise into folders";
+	}
+	if (error === "limit") {
+		return "Save limit reached";
+	}
+	if (error === "unavailable") {
+		return "Could not save this item";
+	}
+	return "Sign in to keep this item";
+}
+
+function getSaveErrorMessage(error: SaveFailure | null): string {
+	if (error === "limit") {
+		return "Your plan has reached its save limit. Upgrade to save more items.";
+	}
+	if (error === "unavailable") {
+		return "The save request failed. Close this panel and try again.";
+	}
+	return "Sign in to keep components and other entries in your library.";
 }

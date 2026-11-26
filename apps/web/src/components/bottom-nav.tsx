@@ -1,27 +1,28 @@
 "use client";
 
 import {
-	BookMarked,
-	LayoutGrid,
-	MessageCircle,
-	Newspaper,
+	Compass,
+	FlagTriangleRight,
+	FolderKanban,
 	User,
+	UsersRound,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ElementType } from "react";
+import { useEffect, useState } from "react";
 
 import { authClient } from "@/src/lib/auth-client";
 import UserMenu from "./user-menu";
 
 const leftItems = [
-	{ href: "/tools", label: "Directory", icon: LayoutGrid },
-	{ href: "/news", label: "News", icon: Newspaper },
+	{ href: "/", label: "Explore", icon: Compass },
+	{ href: "/projects", label: "Projects", icon: FolderKanban },
 ] as const;
 
 const rightItems = [
-	{ href: "/library", label: "Library", icon: BookMarked },
-	{ href: "/ai", label: "AI Chat", icon: MessageCircle },
+	{ href: "/talent", label: "People", icon: UsersRound },
+	{ href: "/events", label: "Challenges", icon: FlagTriangleRight },
 ] as const;
 
 function NavLink({
@@ -36,39 +37,49 @@ function NavLink({
 	exact?: boolean;
 }) {
 	const pathname = usePathname();
-	const isActive = exact ? pathname === href : pathname.startsWith(href);
+	const isPeoplePage = href === "/talent" && pathname.startsWith("/people/");
+	const isActive =
+		isPeoplePage || (exact ? pathname === href : pathname.startsWith(href));
 
 	return (
 		<Link
 			aria-label={label}
-			className={`flex flex-1 items-center justify-center py-4 transition-colors ${isActive ? "text-foreground" : "text-foreground/40"}`}
+			className={`flex flex-1 flex-col items-center justify-center gap-1 py-2 transition-colors ${isActive ? "text-foreground" : "text-foreground/40"}`}
 			href={href}
 		>
 			<Icon className="h-5 w-5" />
+			<span className="font-medium text-[10px]">{label}</span>
 		</Link>
 	);
 }
 
 export default function BottomNav() {
 	const { data: session } = authClient.useSession();
+	const [mounted, setMounted] = useState(false);
+
+	useEffect(() => {
+		setMounted(true);
+	}, []);
 
 	return (
 		<nav
-			className="flex w-full shrink-0 sm:hidden"
+			aria-label="Mobile navigation"
+			className="flex w-full shrink-0 border-border/70 border-t bg-background/95 sm:hidden"
 			style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
 		>
 			{leftItems.map(({ href, label, icon }) => (
 				<NavLink href={href} icon={icon} key={href} label={label} />
 			))}
-			{session ? (
+			{mounted && session ? (
 				<UserMenu variant="nav" />
 			) : (
 				<Link
 					aria-label="Sign in"
-					className="flex flex-1 items-center justify-center py-4 text-foreground/40 transition-colors hover:text-foreground"
+					className="flex flex-1 flex-col items-center justify-center gap-1 py-2 text-foreground/40 transition-colors hover:text-foreground"
 					href="/login"
 				>
 					<User className="h-5 w-5" />
+					<span className="font-medium text-[10px]">Sign in</span>
 				</Link>
 			)}
 			{rightItems.map(({ href, label, icon }) => (

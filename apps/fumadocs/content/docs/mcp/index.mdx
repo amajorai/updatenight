@@ -3,19 +3,25 @@ title: Update Night MCP Server
 description: Give your AI assistant direct access to the Update Night catalog of AI dev tools, agent frameworks, MCP servers, skills, and news.
 ---
 
-The Update Night MCP Server is a [Model Context Protocol](https://modelcontextprotocol.io) server that connects AI coding assistants to the Update Night catalog. Once installed, your AI can search for tools, look up detailed entries, browse by category, and fetch the latest AI dev news — all without leaving the chat.
+Update Night provides both a hosted HTTP MCP server and a local stdio server. Both connect AI coding assistants to the catalog; the hosted endpoint is the quickest way to start.
 
-The server is a single self-contained Rust binary (`updatenight-mcp`) that communicates over stdio. Authentication uses a one-time device authorization flow, so you only log in once.
+## Hosted server
 
-## Tools
+Connect to `https://server.updatenight.com/mcp` using Streamable HTTP. The public read-only tools do not require a login. MCP clients that support MCP Apps also get selectable search cards, so you can send chosen results back into the current conversation.
 
-The server exposes four tools to your AI assistant:
+## Local stdio server
+
+The `updatenight-mcp` Rust binary communicates over stdio. It includes an embedded search resource and uses one-time device authorization for semantic search.
+
+The local server exposes these tools:
 
 | Tool | What it does |
 |------|-------------|
 | `search` | Full-text search across the entire catalog |
 | `get_entry` | Fetch a single entry by kind and slug |
+| `get_entry_files` | Fetch an entry's installable source files |
 | `list_by_category` | Browse entries in a specific category |
+| `list_categories` | List catalog categories |
 | `list_news` | Fetch recent AI dev news |
 
 ## Supported Hosts
@@ -39,7 +45,13 @@ The server works with any MCP-compatible AI assistant:
 
 ## Quick Install
 
-The fastest way to install is with `cargo-binstall`, which downloads a pre-built binary:
+For a remote connection, configure your MCP client with this URL:
+
+~~~text
+https://server.updatenight.com/mcp
+~~~
+
+For a local stdio connection, install with `cargo-binstall`, which downloads a pre-built binary:
 
 ```sh
 cargo binstall updatenight-mcp
@@ -56,7 +68,7 @@ where updatenight-mcp        # Windows
 
 <Cards>
   <Card title="Installation" href="/docs/mcp/installation" description="All install methods: cargo-binstall, binary download, or build from source" />
-  <Card title="Tools Reference" href="/docs/mcp/tools" description="Full parameter reference for all four tools" />
+  <Card title="Tools Reference" href="/docs/mcp/tools" description="Hosted and local tool parameters, file bundles, and selection UI" />
   <Card title="Authentication" href="/docs/mcp/authentication" description="How the device authorization flow works" />
   <Card title="Configuration" href="/docs/mcp/configuration" description="Environment variables and advanced options" />
 </Cards>

@@ -1,0 +1,210 @@
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import type { Context, Next } from "hono";
+import type { AppEnv } from "../types.ts";
+
+const originalFetch = globalThis.fetch;
+const previewHtml = `
+	<meta property="og:title" content="Org Tool">
+	<meta property="og:description" content="A useful team tool">
+	<meta property="og:image" content="https://cdn.example.test/org-tool.png">
+`;
+let currentUser: AppEnv["Variables"]["user"] = {
+	id: "member-user",
+	email: "member@example.test",
+};
+let membership: { role: string } | null = { role: "member" };
+let duplicateSave: Record<string, unknown> | null = null;
+let updatedSave: Record<string, unknown> | null = null;
+
+const findMembership = mock(() => membership);
+const findSaveByEntry = mock(() => duplicateSave);
+const createSave = mock((save: Record<string, unknown>) => save);
+const findSaveAndUpdate = mock(() => updatedSave);
+const directFetch = Object.assign(
+	mock((..._args: Parameters<typeof fetch>) =>
+		Promise.resolve(new Response(previewHtml, { status: 200 }))
+	),
+	{ preconnect: originalFetch.preconnect }
+);
+const fetchPublicHtml = mock((value: string) => {
+	if (value.includes("private.example.test")) {
+		throw new Error("Only public HTTPS URLs can be fetched");
+	}
+	return { html: previewHtml, url: value };
+});
+const findOrgTool = mock(() => null);
+const createOrgTool = mock((tool: Record<string, unknown>) => tool);
+
+const Save = {
+	create: createSave,
+	findOne: findSaveByEntry,
+	findOneAndUpdate: findSaveAndUpdate,
+};
+
+mock.module("../middleware/guards.ts", () => ({
+	requireUserMiddleware: () => async (context: Context<AppEnv>, next: Next) => {
+		if (!currentUser) {
+			return context.json({ error: "Unauthorized" }, 401);
+		}
+		context.set("user", currentUser);
+		await next();
+	},
+}));
+mock.module("@updatenight/db", () => ({
+	client: {
+		db: () => ({
+			collection: () => ({ findOne: findMembership }),
+		}),
+	},
+	OrgTool: { create: createOrgTool, findOne: findOrgTool },
+	Save,
+}));
+mock.module("@updatenight/scraper", () => ({ fetchPublicHtml }));
+
+const { organizations } = await import("./organizations.ts");
+
+beforeEach(() => {
+	globalThis.fetch = directFetch;
+	currentUser = { id: "member-user", email: "member@example.test" };
+	membership = { role: "member" };
+	duplicateSave = null;
+	updatedSave = { _id: "save-1", note: "Updated" };
+	findMembership.mockClear();
+	findSaveByEntry.mockClear();
+	createSave.mockClear();
+	findSaveAndUpdate.mockClear();
+	directFetch.mockClear();
+	fetchPublicHtml.mockClear();
+	findOrgTool.mockClear();
+	createOrgTool.mockClear();
+});
+
+afterEach(() => {
+	globalThis.fetch = originalFetch;
+	mock.clearAllMocks();
+});
+
+describe("organization library access", () => {
+	it("adds a catalog entry to the signed-in member's team library", async () => {
+		const response = await organizations.request("/org-1/library", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ entryId: "entry-1", tags: ["agents"] }),
+		});
+
+		expect(response.status).toBe(201);
+		expect(findMembership).toHaveBeenCalledWith({
+			organizationId: "org-1",
+			userId: "member-user",
+		});
+		expect(findSaveByEntry).toHaveBeenCalledWith({
+			organizationId: "org-1",
+			entryId: "entry-1",
+		});
+		expect(createSave).toHaveBeenCalledWith({
+			entryId: "entry-1",
+			organizationId: "org-1",
+			tags: ["agents"],
+			userId: "member-user",
+		});
+	});
+
+	it("rejects duplicate entries without inserting another team save", async () => {
+		duplicateSave = { _id: "existing-save" };
+		const response = await organizations.request("/org-1/library", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ entryId: "entry-1" }),
+		});
+
+		expect(response.status).toBe(409);
+		expect(await response.json()).toEqual({ error: "Already in team library" });
+		expect(createSave).not.toHaveBeenCalled();
+	});
+
+	it("denies users who are not members before reading the team library", async () => {
+		membership = null;
+		const response = await organizations.request("/org-1/library", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ entryId: "entry-1" }),
+		});
+
+		expect(response.status).toBe(403);
+		expect(findSaveByEntry).not.toHaveBeenCalled();
+		expect(createSave).not.toHaveBeenCalled();
+	});
+
+	it("limits member edits to saves they added", async () => {
+		updatedSave = null;
+		const response = await organizations.request(
+			"/org-1/library/save-from-another-member",
+			{
+				method: "PATCH",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ note: "Change" }),
+			}
+		);
+
+		expect(response.status).toBe(404);
+		expect(findSaveAndUpdate).toHaveBeenCalledWith(
+			{
+				_id: "save-from-another-member",
+				organizationId: "org-1",
+				userId: "member-user",
+			},
+			{ note: "Change" },
+			{ new: true }
+		);
+	});
+
+	it("lets organization admins edit any save in their organization", async () => {
+		membership = { role: "admin" };
+		const response = await organizations.request("/org-1/library/save-1", {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ note: "Reviewed" }),
+		});
+
+		expect(response.status).toBe(200);
+		expect(findSaveAndUpdate).toHaveBeenCalledWith(
+			{ _id: "save-1", organizationId: "org-1" },
+			{ note: "Reviewed" },
+			{ new: true }
+		);
+	});
+
+	it("creates organization tools using safe public metadata previews", async () => {
+		const response = await organizations.request("/org-1/tools", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ url: "https://tool.example.test" }),
+		});
+
+		expect(response.status).toBe(201);
+		expect(fetchPublicHtml).toHaveBeenCalledWith("https://tool.example.test");
+		expect(createOrgTool).toHaveBeenCalledWith({
+			orgId: "org-1",
+			url: "https://tool.example.test",
+			name: "Org Tool",
+			tagline: "A useful team tool",
+			ogImage: "https://cdn.example.test/org-tool.png",
+			ownedByOrg: false,
+		});
+		expect(directFetch).not.toHaveBeenCalled();
+	});
+
+	it("does not issue a raw network request for private organization tool URLs", async () => {
+		const response = await organizations.request("/org-1/tools", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ url: "https://private.example.test" }),
+		});
+
+		expect(response.status).toBe(201);
+		expect(fetchPublicHtml).toHaveBeenCalledWith(
+			"https://private.example.test"
+		);
+		expect(directFetch).not.toHaveBeenCalled();
+	});
+});

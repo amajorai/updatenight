@@ -56,7 +56,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
 						inputSize="xl"
 						onChange={(e) => setValue(e.target.value)}
 						onKeyDown={handleKeyDown}
-						placeholder="Search tools, skills, MCP servers..."
+						placeholder="Search tools, skills, MCP servers, components..."
 						ref={inputRef}
 						type="search"
 						value={value}

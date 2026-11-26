@@ -1,147 +1,28 @@
 ---
 title: Webhooks
-description: Billing event webhooks powered by Polar. Handle subscription lifecycle and payment events from the Update Night billing system.
+description: Polar webhook verification and the subscription, Project Pack, and sponsorship events handled by Update Night.
 ---
 
-Update Night uses [Polar](https://polar.sh) as its billing provider. Polar sends webhook events to the Update Night server when subscriptions change or payments are processed.
+Update Night receives Polar events at:
 
-This page documents the webhook endpoint for reference. It is an internal server endpoint — you do not need to call it directly unless you are building a self-hosted integration.
-
----
-
-## Endpoint
-
-```
+```http
 POST /api/billing/webhook
 ```
 
-### Security
+## Signature verification
 
-Webhook payloads are verified using an HMAC signature. The server checks the `POLAR_WEBHOOK_SECRET` environment variable against the signature header sent by Polar. Requests with invalid signatures are rejected with `401 Unauthorized`.
+Every request must include the Standard Webhooks headers `webhook-id`, `webhook-timestamp`, and `webhook-signature`. The server verifies the raw body with Polar's TypeScript SDK and `POLAR_WEBHOOK_SECRET`. A missing secret, required header, invalid signature, or invalid event payload returns HTTP `400` without applying billing changes.
 
-<Callout type="warning">
-  Never expose your `POLAR_WEBHOOK_SECRET`. The verification step ensures that only Polar can trigger billing events on your server.
-</Callout>
+Never expose `POLAR_WEBHOOK_SECRET`. See [Environment variables](/docs/self-hosting/environment) for setup.
 
----
+## Events
 
-## Handled Events
+| Event | Effect |
+|-------|--------|
+| `subscription.created` | Stores the active plan and its Polar subscription ID. |
+| `subscription.updated` | Refreshes the plan, status, and billing period end. |
+| `subscription.canceled` | Marks the plan canceled; paid access ends immediately in the API. |
+| `order.paid` with `metadata.type: "project-pack"` | Grants Pro access for 30 days from the paid timestamp. Repeated delivery writes the same expiry. |
+| Sponsorship subscription/order events | Activates or cancels the matching sponsorship and updates its catalog placement. |
 
-### `subscription.created`
-
-Fired when a user successfully starts a new subscription.
-
-**Effect**: The user's plan is upgraded in the database, and their quota limits and feature access are updated accordingly.
-
-```json
-{
-  "type": "subscription.created",
-  "data": {
-    "id": "sub_01abc...",
-    "customer_id": "cus_01def...",
-    "product_id": "prod_01ghi...",
-    "status": "active"
-  }
-}
-```
-
----
-
-### `subscription.updated`
-
-Fired when a subscription is modified — plan upgrade, downgrade, or renewal.
-
-**Effect**: The user's plan tier is updated to match the new `product_id`.
-
-```json
-{
-  "type": "subscription.updated",
-  "data": {
-    "id": "sub_01abc...",
-    "status": "active",
-    "product_id": "prod_01newplan..."
-  }
-}
-```
-
----
-
-### `subscription.canceled`
-
-Fired when a subscription is canceled (either immediately or at period end).
-
-**Effect**: The user's plan is downgraded to Free at the end of their billing period. Access to paid features continues until `current_period_end`.
-
-```json
-{
-  "type": "subscription.canceled",
-  "data": {
-    "id": "sub_01abc...",
-    "status": "canceled",
-    "cancel_at_period_end": true,
-    "current_period_end": "2026-06-15T00:00:00.000Z"
-  }
-}
-```
-
----
-
-### `order.created`
-
-Fired when a one-time purchase order is created (e.g. lifetime access, project pack).
-
-**Effect**: The order is recorded and the user's entitlements are provisioned pending payment confirmation.
-
-```json
-{
-  "type": "order.created",
-  "data": {
-    "id": "ord_01abc...",
-    "customer_id": "cus_01def...",
-    "product_id": "prod_01lifetime...",
-    "amount": 29900,
-    "status": "pending"
-  }
-}
-```
-
----
-
-### `order.paid`
-
-Fired when payment for an order is confirmed.
-
-**Effect**: The user's account is credited with the purchased entitlement (lifetime plan, extra library saves, etc.).
-
-```json
-{
-  "type": "order.paid",
-  "data": {
-    "id": "ord_01abc...",
-    "status": "paid",
-    "paid_at": "2026-05-15T10:30:00.000Z"
-  }
-}
-```
-
----
-
-## Response
-
-The endpoint always returns `200 OK` with an empty body on success. Polar retries delivery if a non-2xx status is received.
-
-```json
-{}
-```
-
----
-
-## Self-Hosting
-
-If you are running a self-hosted Update Night instance, configure your Polar project to point its webhook at your server:
-
-```
-https://your-domain.com/api/billing/webhook
-```
-
-Set the `POLAR_WEBHOOK_SECRET` environment variable to the secret generated in your Polar dashboard under **Webhooks**.
+For local setup, configure Polar to send subscription events and `order.paid` to `/api/billing/webhook`. Project Pack checkout also requires `POLAR_PRODUCT_PROJECT_PACK`.

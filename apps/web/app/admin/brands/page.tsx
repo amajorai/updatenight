@@ -142,13 +142,20 @@ const BRAND_COLUMNS: ColumnDef<BrandRow>[] = [
 		accessorKey: "verified",
 		header: "Verified",
 		size: 80,
-		cell: ({ getValue }) => (
-			<span className="px-2">
-				{(getValue() as boolean) ? (
-					<CheckIcon className="size-4 text-primary" />
-				) : null}
-			</span>
-		),
+		cell: ({ getValue }) => {
+			const verified = getValue() === true;
+			return (
+				<span
+					aria-label={verified ? "Verified" : "Not verified"}
+					className="px-2"
+					role="img"
+				>
+					{verified ? (
+						<CheckIcon aria-hidden="true" className="size-4 text-primary" />
+					) : null}
+				</span>
+			);
+		},
 	},
 	{
 		accessorKey: "entryCount",
@@ -509,7 +516,7 @@ export default function AdminBrandsPage() {
 			return (
 				<>
 					<DropdownMenuItem
-						onSelect={() => {
+						onClick={() => {
 							setEditing(row);
 							setError(null);
 						}}
@@ -517,13 +524,13 @@ export default function AdminBrandsPage() {
 						<PencilIcon className="mr-2 size-3.5" />
 						Edit
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => triggerLogoUpload(row.slug)}>
+					<DropdownMenuItem onClick={() => triggerLogoUpload(row.slug)}>
 						<UploadIcon className="mr-2 size-3.5" />
 						{uploadingId === row.slug ? "Uploading…" : "Upload logo"}
 					</DropdownMenuItem>
 					{!row.verified && (
 						<DropdownMenuItem
-							onSelect={async () => {
+							onClick={async () => {
 								patchCache((prev) =>
 									prev.map((r) =>
 										r._id === row._id ? { ...r, verified: true } : r
@@ -544,7 +551,7 @@ export default function AdminBrandsPage() {
 					)}
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
-						onSelect={() => setDeleteTarget(row)}
+						onClick={() => setDeleteTarget(row)}
 						variant="destructive"
 					>
 						<TrashIcon className="mr-2 size-3.5" />

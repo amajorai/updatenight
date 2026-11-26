@@ -1,13 +1,209 @@
 import { zValidator } from "@hono/zod-validator";
 import { auth } from "@updatenight/auth";
+import type { BuildEventRecord } from "@updatenight/db";
+import {
+	buildComponentEntrySlug,
+	isComponentSlug,
+	isSafeComponentMediaUrl,
+} from "@updatenight/types/component-library";
+import {
+	CATALOG_ENTRY_KINDS,
+	COMPONENT_DEMO_IDS,
+} from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
-import { requireRoleMiddleware } from "../middleware/auth.ts";
+import {
+	adminEventPatchSchema,
+	eventInputSchema,
+} from "../lib/community-schemas.ts";
+import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
 const admin = new Hono<AppEnv>();
 
 admin.use("*", requireRoleMiddleware("admin"));
+
+const componentPreviewSchema = z.discriminatedUnion("type", [
+	z.object({ type: z.literal("demo"), demoId: z.enum(COMPONENT_DEMO_IDS) }),
+	z.object({
+		type: z.literal("image"),
+		url: z
+			.string()
+			.url()
+			.refine(isSafeComponentMediaUrl, "Preview media must use HTTPS"),
+	}),
+	z.object({
+		type: z.literal("video"),
+		url: z
+			.string()
+			.url()
+			.refine(isSafeComponentMediaUrl, "Preview media must use HTTPS"),
+	}),
+]);
+const componentLibraryImportSchema = z.object({
+	componentsUrl: z.string().url().max(2048),
+	homepageUrl: z.string().url().max(2048).optional(),
+	name: z.string().trim().min(1).max(120),
+	repoUrl: z.string().url().max(2048).optional(),
+});
+const externalLinkSchema = z.string().url();
+const entryBodySchema = z.object({
+	gettingStarted: z.string().optional(),
+	keyFeatures: z.array(z.string()).optional(),
+	limitations: z.string().optional(),
+	overview: z.string().optional(),
+	useCases: z.string().optional(),
+});
+
+const entryFieldsSchema = {
+	kind: z.enum(CATALOG_ENTRY_KINDS),
+	slug: z.string().min(1),
+	name: z.string().min(1),
+	tagline: z.string().min(1),
+	description: z.string().default(""),
+	homepageUrl: externalLinkSchema,
+	repoUrl: externalLinkSchema.optional(),
+	docsUrl: externalLinkSchema.optional(),
+	installSnippet: z.string().optional(),
+	categories: z.array(z.string()).default([]),
+	tags: z.array(z.string()).default([]),
+	pricing: z
+		.enum(["free", "freemium", "paid", "open-source", "unknown"])
+		.default("unknown"),
+	pricingNotes: z.string().optional(),
+	discountCode: z.string().optional(),
+	discountValue: z.string().optional(),
+	screenshots: z.array(z.string()).default([]),
+	ogImage: z.string().optional(),
+	body: entryBodySchema.optional(),
+	sponsored: z.boolean().default(false),
+	featured: z.boolean().default(false),
+	status: z.enum(["draft", "published", "archived"]).default("draft"),
+	parentLibraryId: z
+		.string()
+		.regex(/^[a-f\d]{24}$/i)
+		.optional(),
+	componentSlug: z.string().optional(),
+	componentPreview: componentPreviewSchema.optional(),
+} satisfies z.ZodRawShape;
+
+const entryCreateSchema = z
+	.object(entryFieldsSchema)
+	.superRefine((entry, ctx) => {
+		for (const [field, url] of [
+			["homepageUrl", entry.homepageUrl],
+			["repoUrl", entry.repoUrl],
+			["docsUrl", entry.docsUrl],
+		] as const) {
+			if (url && !isHttpLink(url)) {
+				ctx.addIssue({
+					code: "custom",
+					message: "Links must use HTTP or HTTPS",
+					path: [field],
+				});
+			}
+		}
+		if (
+			(entry.kind === "component" || entry.kind === "component-library") &&
+			!isSafeComponentMediaUrl(entry.homepageUrl)
+		) {
+			ctx.addIssue({
+				code: "custom",
+				message: "Component library links must use HTTPS",
+				path: ["homepageUrl"],
+			});
+		}
+		if (entry.kind !== "component") {
+			return;
+		}
+		if (!entry.parentLibraryId) {
+			ctx.addIssue({
+				code: "custom",
+				message: "Choose a component library",
+				path: ["parentLibraryId"],
+			});
+		}
+		if (!(entry.componentSlug && isComponentSlug(entry.componentSlug))) {
+			ctx.addIssue({
+				code: "custom",
+				message: "Use a lowercase, URL-safe component slug",
+				path: ["componentSlug"],
+			});
+		}
+		if (!entry.componentPreview) {
+			ctx.addIssue({
+				code: "custom",
+				message: "Add a live demo or preview media",
+				path: ["componentPreview"],
+			});
+		}
+	});
+
+const entryPatchSchema = z
+	.object({
+		kind: z.enum(CATALOG_ENTRY_KINDS).optional(),
+		slug: z.string().min(1).optional(),
+		name: z.string().min(1).optional(),
+		tagline: z.string().optional(),
+		description: z.string().optional(),
+		homepageUrl: externalLinkSchema.optional(),
+		repoUrl: externalLinkSchema.optional(),
+		docsUrl: externalLinkSchema.optional(),
+		installSnippet: z.string().optional(),
+		categories: z.array(z.string()).optional(),
+		tags: z.array(z.string()).optional(),
+		pricing: z
+			.enum(["free", "freemium", "paid", "open-source", "unknown"])
+			.optional(),
+		pricingNotes: z.string().optional(),
+		discountCode: z.string().optional(),
+		discountValue: z.string().optional(),
+		screenshots: z.array(z.string()).optional(),
+		ogImage: z.string().optional(),
+		body: entryBodySchema.optional(),
+		sponsored: z.boolean().optional(),
+		featured: z.boolean().optional(),
+		status: z.enum(["draft", "published", "archived"]).optional(),
+		parentLibraryId: z
+			.string()
+			.regex(/^[a-f\d]{24}$/i)
+			.optional(),
+		componentSlug: z.string().optional(),
+		componentPreview: componentPreviewSchema.optional(),
+	})
+	.superRefine((entry, ctx) => {
+		for (const [field, url] of [
+			["homepageUrl", entry.homepageUrl],
+			["repoUrl", entry.repoUrl],
+			["docsUrl", entry.docsUrl],
+		] as const) {
+			if (url && !isHttpLink(url)) {
+				ctx.addIssue({
+					code: "custom",
+					message: "Links must use HTTP or HTTPS",
+					path: [field],
+				});
+			}
+		}
+	});
+
+function canChangeEntryKind(currentKind: string, nextKind: string): boolean {
+	const isComponentKind = (kind: string) =>
+		kind === "component" || kind === "component-library";
+	return (
+		currentKind === nextKind ||
+		!(isComponentKind(currentKind) || isComponentKind(nextKind))
+	);
+}
+
+function isHttpLink(value: string): boolean {
+	try {
+		const protocol = new URL(value).protocol;
+		return protocol === "http:" || protocol === "https:";
+	} catch {
+		return false;
+	}
+}
 
 admin.get("/entries", async (c) => {
 	const { Entry } = await import("@updatenight/db");
@@ -21,83 +217,165 @@ admin.get("/entries", async (c) => {
 	return c.json(entries);
 });
 
-admin.post(
-	"/entries",
-	zValidator(
-		"json",
-		z.object({
-			kind: z.enum(["tool", "skill", "mcp"]),
-			slug: z.string().min(1),
-			name: z.string().min(1),
-			tagline: z.string().min(1),
-			description: z.string().default(""),
-			homepageUrl: z.string().url(),
-			repoUrl: z.string().url().optional(),
-			docsUrl: z.string().url().optional(),
-			installSnippet: z.string().optional(),
-			categories: z.array(z.string()).default([]),
-			tags: z.array(z.string()).default([]),
-			pricing: z
-				.enum(["free", "freemium", "paid", "open-source", "unknown"])
-				.default("unknown"),
-			pricingNotes: z.string().optional(),
-			discountCode: z.string().optional(),
-			discountValue: z.string().optional(),
-			screenshots: z.array(z.string()).default([]),
-			ogImage: z.string().optional(),
-			sponsored: z.boolean().default(false),
-			featured: z.boolean().default(false),
-			status: z.enum(["draft", "published", "archived"]).default("draft"),
-		})
-	),
-	async (c) => {
-		const { Entry, AuditLog } = await import("@updatenight/db");
-		const user = c.get("user") as { id: string };
-		const body = c.req.valid("json");
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose create type
-		let entry: any;
-		try {
-			entry = await Entry.create({ ...body, source: { kind: "manual" } });
-		} catch (err: unknown) {
-			if ((err as { code?: number })?.code === 11_000) {
-				return c.json(
-					{ error: "An entry with this kind and slug already exists" },
-					409
-				);
-			}
-			throw err;
-		}
-		await AuditLog.create({
-			actorId: user.id,
-			action: "entry.create",
-			targetId: entry._id.toString(),
-		});
-		if (entry.status === "published") {
-			const { embedEntry } = await import("@updatenight/ai");
-			embedEntry({ _id: entry._id.toString(), ...entry.toObject() }).catch(
-				(embedErr) => {
-					const msg =
-						embedErr instanceof Error ? embedErr.message : String(embedErr);
-					console.error(
-						`[admin] embedEntry ${entry._id.toString()} failed:`,
-						msg
-					);
-				}
-			);
-		}
-		return c.json(entry, 201);
-	}
-);
-
-admin.patch("/entries/:id", async (c) => {
+admin.post("/entries", zValidator("json", entryCreateSchema), async (c) => {
 	const { Entry, AuditLog } = await import("@updatenight/db");
 	const user = c.get("user") as { id: string };
-	const body = await c.req.json();
-	const entry = await Entry.findByIdAndUpdate(c.req.param("id"), body, {
-		new: true,
+	const body = c.req.valid("json");
+	let entryValues: Record<string, unknown> = {
+		...body,
+		source: { kind: "manual" },
+	};
+	if (body.kind === "component") {
+		const [parentLibrary] = await Entry.find({
+			_id: body.parentLibraryId,
+			kind: "component-library",
+		})
+			.select("_id slug status")
+			.limit(1)
+			.lean();
+		if (!(parentLibrary && body.componentSlug)) {
+			return c.json(
+				{ error: "The selected component library was not found" },
+				400
+			);
+		}
+		if (body.status === "published" && parentLibrary.status !== "published") {
+			return c.json(
+				{ error: "Publish the component library before its components" },
+				400
+			);
+		}
+		const parentId = String(parentLibrary._id);
+		entryValues = {
+			...entryValues,
+			slug: buildComponentEntrySlug(parentId, body.componentSlug),
+			parentLibraryId: parentId,
+			componentLibrarySlug: parentLibrary.slug,
+		};
+	}
+	// biome-ignore lint/suspicious/noExplicitAny: mongoose create type
+	let entry: any;
+	try {
+		entry = await Entry.create(entryValues);
+	} catch (err: unknown) {
+		if ((err as { code?: number })?.code === 11_000) {
+			return c.json(
+				{
+					error:
+						body.kind === "component"
+							? "That slug already exists in this library"
+							: "An entry with this kind and slug already exists",
+				},
+				409
+			);
+		}
+		throw err;
+	}
+	await AuditLog.create({
+		actorId: user.id,
+		action: "entry.create",
+		targetId: entry._id.toString(),
 	});
+	if (entry.status === "published") {
+		const { embedEntry } = await import("@updatenight/ai");
+		embedEntry({ _id: entry._id.toString(), ...entry.toObject() }).catch(
+			(embedErr) => {
+				const msg =
+					embedErr instanceof Error ? embedErr.message : String(embedErr);
+				console.error(
+					`[admin] embedEntry ${entry._id.toString()} failed:`,
+					msg
+				);
+			}
+		);
+	}
+	return c.json(entry, 201);
+});
+
+admin.patch("/entries/:id", zValidator("json", entryPatchSchema), async (c) => {
+	const { Entry, AuditLog } = await import("@updatenight/db");
+	const user = c.get("user") as { id: string };
+	const body = c.req.valid("json");
+	const existing = await Entry.findById(c.req.param("id"));
+	if (!existing) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	const nextKind = body.kind ?? existing.kind;
+	if (!canChangeEntryKind(existing.kind, nextKind)) {
+		return c.json(
+			{
+				error:
+					"Create a new entry to change between catalog and component kinds",
+			},
+			400
+		);
+	}
+
+	const patch: Record<string, unknown> = { ...body };
+	if (existing.kind === "component") {
+		const parentLibraryId =
+			body.parentLibraryId ?? existing.parentLibraryId?.toString();
+		const componentSlug = body.componentSlug ?? existing.componentSlug;
+		const componentPreview = body.componentPreview ?? existing.componentPreview;
+		if (
+			!(
+				parentLibraryId &&
+				componentSlug &&
+				isComponentSlug(componentSlug) &&
+				componentPreview
+			)
+		) {
+			return c.json(
+				{ error: "Component pages need a library, URL-safe slug, and preview" },
+				400
+			);
+		}
+		const [parentLibrary] = await Entry.find({
+			_id: parentLibraryId,
+			kind: "component-library",
+		})
+			.select("_id slug status")
+			.limit(1)
+			.lean();
+		if (!parentLibrary) {
+			return c.json(
+				{ error: "The selected component library was not found" },
+				400
+			);
+		}
+		if (
+			(body.status ?? existing.status) === "published" &&
+			parentLibrary.status !== "published"
+		) {
+			return c.json(
+				{ error: "Publish the component library before its components" },
+				400
+			);
+		}
+		const parentId = String(parentLibrary._id);
+		patch.slug = buildComponentEntrySlug(parentId, componentSlug);
+		patch.parentLibraryId = parentId;
+		patch.componentLibrarySlug = parentLibrary.slug;
+		patch.componentSlug = componentSlug;
+	}
+
+	const entry = await Entry.findByIdAndUpdate(
+		c.req.param("id"),
+		{ $set: patch },
+		{ new: true }
+	);
 	if (!entry) {
 		return c.json({ error: "Not found" }, 404);
+	}
+	if (
+		existing.kind === "component-library" &&
+		body.slug &&
+		body.slug !== existing.slug
+	) {
+		await Entry.updateMany(
+			{ kind: "component", parentLibraryId: existing._id },
+			{ $set: { componentLibrarySlug: body.slug } }
+		);
 	}
 	await AuditLog.create({
 		actorId: user.id,
@@ -123,11 +401,20 @@ admin.patch("/entries/:id", async (c) => {
 admin.delete("/entries/:id", async (c) => {
 	const { Entry, AuditLog } = await import("@updatenight/db");
 	const user = c.get("user") as { id: string };
-	await Entry.findByIdAndUpdate(
+	const entry = await Entry.findByIdAndUpdate(
 		c.req.param("id"),
 		{ status: "archived" },
 		{ new: true }
 	);
+	if (!entry) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	if (entry.kind === "component-library") {
+		await Entry.updateMany(
+			{ kind: "component", parentLibraryId: entry._id },
+			{ $set: { status: "archived" } }
+		);
+	}
 	await AuditLog.create({
 		actorId: user.id,
 		action: "entry.archive",
@@ -146,11 +433,22 @@ admin.delete("/entries/:id/hard", async (c) => {
 	if (!entry) {
 		return c.json({ error: "Not found" }, 404);
 	}
+	const childIds =
+		entry.kind === "component-library"
+			? await Entry.find({
+					kind: "component",
+					parentLibraryId: entry._id,
+				}).distinct("_id")
+			: [];
+	const deletedIds = [entry._id, ...childIds];
 	await Promise.all([
-		Entry.findByIdAndDelete(id),
-		Save.deleteMany({ entryId: id }),
-		Sponsorship.deleteMany({ entryId: id }),
-		News.updateMany({ entries: id }, { $pull: { entries: id } }),
+		Entry.deleteMany({ _id: { $in: deletedIds } }),
+		Save.deleteMany({ entryId: { $in: deletedIds } }),
+		Sponsorship.deleteMany({ entryId: { $in: deletedIds } }),
+		News.updateMany(
+			{ entries: { $in: deletedIds } },
+			{ $pull: { entries: { $in: deletedIds } } }
+		),
 	]);
 	await AuditLog.create({
 		actorId: user.id,
@@ -208,6 +506,140 @@ admin.delete("/news/:id", async (c) => {
 	});
 	return c.json({ ok: true });
 });
+
+function adminEventDto(event: BuildEventRecord) {
+	return {
+		description: event.description,
+		endsAt: event.endsAt,
+		id: event._id.toString(),
+		location: event.location,
+		mode: event.mode,
+		organizerHandle: event.organizerHandle,
+		organizerName: event.organizerName,
+		participantCount: event.participantIds.length,
+		prize: event.prize,
+		registrationUrl: event.registrationUrl,
+		startsAt: event.startsAt,
+		status: event.status,
+		tags: event.tags,
+		title: event.title,
+		type: event.type,
+	};
+}
+
+const buildEventIdPattern = /^[a-f\d]{24}$/i;
+
+admin.get("/events", async (c) => {
+	const { BuildEvent } = await import("@updatenight/db");
+	const events = await BuildEvent.find({})
+		.sort({ createdAt: -1 })
+		.lean<BuildEventRecord[]>();
+	return c.json(events.map(adminEventDto));
+});
+
+admin.post("/events", zValidator("json", eventInputSchema), async (c) => {
+	const { AuditLog, BuildEvent } = await import("@updatenight/db");
+	const user = c.get("user") as { id: string };
+	const input = c.req.valid("json");
+	if (new Date(input.startsAt) < new Date()) {
+		return c.json({ error: "Start time must be in the future." }, 400);
+	}
+
+	const event = await BuildEvent.create({
+		...input,
+		organizerId: "updatenight",
+		organizerHandle: "updatenight",
+		organizerName: "Update Night",
+		ownerPublic: true,
+		startsAt: new Date(input.startsAt),
+		endsAt: new Date(input.endsAt),
+		status: "published",
+	});
+	await AuditLog.create({
+		actorId: user.id,
+		action: "event.create",
+		targetId: event._id.toString(),
+		meta: { organizer: "updatenight", type: event.type },
+	});
+	return c.json({ id: event._id.toString() }, 201);
+});
+
+admin.patch(
+	"/events/:eventId",
+	zValidator("json", adminEventPatchSchema),
+	async (c) => {
+		const eventId = c.req.param("eventId");
+		if (!buildEventIdPattern.test(eventId)) {
+			return c.json({ error: "Event not found." }, 404);
+		}
+
+		const { AuditLog, BuildEvent } = await import("@updatenight/db");
+		const user = c.get("user") as { id: string };
+		const current = await BuildEvent.findById(
+			eventId
+		).lean<BuildEventRecord | null>();
+		if (!current) {
+			return c.json({ error: "Event not found." }, 404);
+		}
+
+		const patch = c.req.valid("json");
+		const parsedEvent = eventInputSchema.safeParse({
+			description: patch.description ?? current.description,
+			endsAt: patch.endsAt ?? current.endsAt.toISOString(),
+			location: patch.location ?? current.location,
+			mode: patch.mode ?? current.mode,
+			prize: patch.prize ?? current.prize,
+			registrationUrl:
+				patch.registrationUrl === ""
+					? undefined
+					: (patch.registrationUrl ?? current.registrationUrl),
+			startsAt: patch.startsAt ?? current.startsAt.toISOString(),
+			tags: patch.tags ?? current.tags,
+			title: patch.title ?? current.title,
+			type: patch.type ?? current.type,
+		});
+		if (!parsedEvent.success) {
+			return c.json(
+				{ error: parsedEvent.error.issues[0]?.message ?? "Invalid event." },
+				400
+			);
+		}
+
+		const { registrationUrl, ...eventValues } = parsedEvent.data;
+		const updateValues = {
+			...eventValues,
+			...(patch.registrationUrl === "" ? {} : { registrationUrl }),
+			endsAt: new Date(parsedEvent.data.endsAt),
+			startsAt: new Date(parsedEvent.data.startsAt),
+			status: patch.status ?? current.status,
+		};
+
+		const updateOptions = { new: true, runValidators: true } as const;
+		const updatedEvent =
+			patch.registrationUrl === ""
+				? await BuildEvent.findByIdAndUpdate(
+						eventId,
+						{ $set: updateValues, $unset: { registrationUrl: 1 } },
+						updateOptions
+					).lean<BuildEventRecord | null>()
+				: await BuildEvent.findByIdAndUpdate(
+						eventId,
+						{ $set: updateValues },
+						updateOptions
+					).lean<BuildEventRecord | null>();
+		if (!updatedEvent) {
+			return c.json({ error: "Event not found." }, 404);
+		}
+
+		await AuditLog.create({
+			actorId: user.id,
+			action: "event.update",
+			targetId: updatedEvent._id.toString(),
+			meta: { status: updatedEvent.status, type: updatedEvent.type },
+		});
+		return c.json(adminEventDto(updatedEvent));
+	}
+);
 
 admin.get("/candidates", async (c) => {
 	const { Candidate } = await import("@updatenight/db");
@@ -422,6 +854,45 @@ admin.post(
 		const { Entry } = await import("@updatenight/db");
 		const { processEntryById } = await import("@updatenight/ai");
 		const { ids } = c.req.valid("json");
+		const components = await Entry.find({
+			_id: { $in: ids },
+			kind: "component",
+		})
+			.select("parentLibraryId componentPreview")
+			.lean();
+		const parentIds = [
+			...new Map(
+				components.map((item) => [
+					item.parentLibraryId?.toString(),
+					item.parentLibraryId,
+				])
+			).values(),
+		].filter(Boolean);
+		if (parentIds.length > 0) {
+			const publishedParentCount = await Entry.countDocuments({
+				_id: { $in: parentIds },
+				kind: "component-library",
+				status: "published",
+			});
+			if (publishedParentCount !== parentIds.length) {
+				return c.json(
+					{ error: "Publish each component library before its components" },
+					400
+				);
+			}
+		}
+		const componentsMissingPreview = components.filter(
+			(component) =>
+				!componentPreviewSchema.safeParse(component.componentPreview).success
+		).length;
+		if (componentsMissingPreview > 0) {
+			return c.json(
+				{
+					error: `${componentsMissingPreview} selected component${componentsMissingPreview === 1 ? " needs" : "s need"} a live demo or preview image/video before publishing`,
+				},
+				400
+			);
+		}
 		await Entry.updateMany(
 			{ _id: { $in: ids } },
 			{ status: "published", publishedAt: new Date() }
@@ -442,6 +913,21 @@ admin.post(
 		const { Entry } = await import("@updatenight/db");
 		const { ids } = c.req.valid("json");
 		await Entry.updateMany({ _id: { $in: ids } }, { status: "archived" });
+		const libraries = await Entry.find({
+			_id: { $in: ids },
+			kind: "component-library",
+		})
+			.select("_id")
+			.lean();
+		if (libraries.length > 0) {
+			await Entry.updateMany(
+				{
+					kind: "component",
+					parentLibraryId: { $in: libraries.map((item) => item._id) },
+				},
+				{ $set: { status: "archived" } }
+			);
+		}
 		return c.json({ ok: true });
 	}
 );
@@ -947,75 +1433,112 @@ admin.post(
 // ---------------------------------------------------------------------------
 
 admin.post(
+	"/scrape/component-library",
+	zValidator("json", componentLibraryImportSchema),
+	async (c) => {
+		const input = c.req.valid("json");
+		const { assertPublicHttpsUrl } = await import("@updatenight/scraper");
+		try {
+			await assertPublicHttpsUrl(input.componentsUrl);
+			if (input.homepageUrl) {
+				await assertPublicHttpsUrl(input.homepageUrl);
+			}
+			if (input.repoUrl) {
+				await assertPublicHttpsUrl(input.repoUrl);
+			}
+		} catch (error) {
+			return c.json(
+				{
+					error:
+						error instanceof Error
+							? error.message
+							: "Component library URLs must be public HTTPS URLs",
+				},
+				400
+			);
+		}
+
+		const { connectMongo, RawSource, ScrapeJob } = await import(
+			"@updatenight/db"
+		);
+		await connectMongo();
+		const job = await ScrapeJob.create({
+			status: "queued",
+			sourceKind: "component-library",
+			inputSize: 1,
+			extractedCount: 0,
+			errors: [],
+		});
+		const source = await RawSource.findOneAndUpdate(
+			{ kind: "component-library", url: input.componentsUrl },
+			{
+				$set: {
+					ref: job._id.toString(),
+					rawPayload: {
+						name: input.name,
+						homepageUrl: input.homepageUrl,
+						repoUrl: input.repoUrl,
+					},
+					processed: false,
+				},
+				$setOnInsert: {
+					kind: "component-library",
+					url: input.componentsUrl,
+				},
+			},
+			{ upsert: true, new: true }
+		);
+		if (!source) {
+			throw new Error("Unable to queue component library source");
+		}
+
+		const jobId = job._id.toString();
+		const sourceId = source._id.toString();
+		import("@updatenight/scraper")
+			.then(({ runComponentLibraryImport }) =>
+				runComponentLibraryImport(jobId, sourceId)
+			)
+			.catch(async (error: unknown) => {
+				const failedJob = await ScrapeJob.findById(jobId);
+				if (!failedJob) {
+					return;
+				}
+				failedJob.status = "failed";
+				failedJob.completedAt = new Date();
+				failedJob.errors = [
+					...failedJob.errors,
+					error instanceof Error ? error.message : String(error),
+				];
+				await failedJob.save();
+			});
+
+		return c.json({ jobId });
+	}
+);
+
+admin.post(
 	"/scrape/github-import",
 	zValidator("json", z.object({ count: z.number().int().positive() })),
 	async (c) => {
 		const { count } = c.req.valid("json");
-		const { discoverGitHubStars, runJob } = await import(
-			"@updatenight/scraper"
-		);
-		const { connectMongo, RawSource, ScrapeJob, Entry } = await import(
-			"@updatenight/db"
-		);
+		const { runGithubImport } = await import("@updatenight/scraper");
+		const { connectMongo, ScrapeJob } = await import("@updatenight/db");
 		await connectMongo();
 
-		let discovered: Awaited<ReturnType<typeof discoverGitHubStars>>;
-		try {
-			discovered = await discoverGitHubStars(count * 3);
-		} catch (err) {
-			return c.json({
-				imported: 0,
-				skipped: 0,
-				errors: [err instanceof Error ? err.message : String(err)],
-				lastUrl: null,
-				lastEntry: null,
-			});
-		}
-		let imported = 0;
-		let skipped = 0;
-		const errors: string[] = [];
-		let lastUrl: string | null = null;
-		let lastEntry: unknown = null;
+		const job = await ScrapeJob.create({
+			status: "queued",
+			sourceKind: "github",
+			inputSize: count,
+			extractedCount: 0,
+			errors: [],
+		});
+		const jobId = job._id.toString();
 
-		for (const pick of discovered) {
-			if (imported >= count) {
-				break;
-			}
-			const existing = await Entry.findOne({ homepageUrl: pick.url }).lean();
-			if (existing) {
-				skipped++;
-				continue;
-			}
-			try {
-				const job = await ScrapeJob.create({
-					status: "queued",
-					sourceKind: "github",
-					inputSize: 1,
-					extractedCount: 0,
-					errors: [],
-				});
-				await RawSource.findOneAndUpdate(
-					{ kind: "github", url: pick.url },
-					{
-						$setOnInsert: {
-							kind: "github",
-							ref: job._id.toString(),
-							url: pick.url,
-							rawText: pick.rawText,
-							processed: false,
-						},
-					},
-					{ upsert: true }
-				);
-				await runJob(job._id.toString());
-				imported++;
-				lastUrl = pick.url;
-				lastEntry = await ScrapeJob.findById(job._id).lean();
-			} catch (err) {
-				errors.push(err instanceof Error ? err.message : String(err));
-			}
-		}
-		return c.json({ imported, skipped, errors, lastUrl, lastEntry });
+		runGithubImport(jobId, count).catch(() => {
+			/* fire-and-forget — errors are recorded on the job */
+		});
+
+		return c.json({ jobId });
 	}
 );
 
@@ -1067,34 +1590,24 @@ admin.post(
 	zValidator("json", z.object({ count: z.number().int().positive() })),
 	async (c) => {
 		const { count } = c.req.valid("json");
-		const { ingestAllDiscordChannels, runOneJob } = await import(
-			"@updatenight/scraper"
-		);
-		await ingestAllDiscordChannels();
-		let imported = 0;
-		const skipped = 0;
-		const errors: string[] = [];
-		let lastUrl: string | null = null;
-		let lastEntry: unknown = null;
+		const { runDiscordImport } = await import("@updatenight/scraper");
+		const { connectMongo, ScrapeJob } = await import("@updatenight/db");
+		await connectMongo();
 
-		for (let i = 0; i < count; i++) {
-			try {
-				const result = await runOneJob("discord");
-				if (!result.url) {
-					break;
-				}
-				if (result.errors.length) {
-					errors.push(...result.errors);
-				}
-				imported++;
-				lastUrl = result.url;
-				// biome-ignore lint/suspicious/noExplicitAny: runner result type
-				lastEntry = (result as any).entry ?? null;
-			} catch (err) {
-				errors.push(err instanceof Error ? err.message : String(err));
-			}
-		}
-		return c.json({ imported, skipped, errors, lastUrl, lastEntry });
+		const job = await ScrapeJob.create({
+			status: "queued",
+			sourceKind: "discord",
+			inputSize: count,
+			extractedCount: 0,
+			errors: [],
+		});
+		const jobId = job._id.toString();
+
+		runDiscordImport(jobId, count).catch(() => {
+			/* fire-and-forget — errors are recorded on the job */
+		});
+
+		return c.json({ jobId });
 	}
 );
 
@@ -1112,33 +1625,24 @@ admin.post(
 	zValidator("json", z.object({ count: z.number().int().positive() })),
 	async (c) => {
 		const { count } = c.req.valid("json");
-		const { ingestTelegramPosts, runOneJob } = await import(
-			"@updatenight/scraper"
-		);
-		await ingestTelegramPosts(7);
-		const errors: string[] = [];
-		let imported = 0;
-		let lastUrl: string | null = null;
-		let lastEntry: unknown = null;
+		const { runTelegramImport } = await import("@updatenight/scraper");
+		const { connectMongo, ScrapeJob } = await import("@updatenight/db");
+		await connectMongo();
 
-		for (let i = 0; i < count; i++) {
-			try {
-				const result = await runOneJob("telegram");
-				if (!result.url) {
-					break;
-				}
-				if (result.errors.length) {
-					errors.push(...result.errors);
-				}
-				imported++;
-				lastUrl = result.url;
-				// biome-ignore lint/suspicious/noExplicitAny: runner result type
-				lastEntry = (result as any).entry ?? null;
-			} catch (err) {
-				errors.push(err instanceof Error ? err.message : String(err));
-			}
-		}
-		return c.json({ imported, errors, lastUrl, lastEntry });
+		const job = await ScrapeJob.create({
+			status: "queued",
+			sourceKind: "telegram",
+			inputSize: count,
+			extractedCount: 0,
+			errors: [],
+		});
+		const jobId = job._id.toString();
+
+		runTelegramImport(jobId, count).catch(() => {
+			/* fire-and-forget — errors are recorded on the job */
+		});
+
+		return c.json({ jobId });
 	}
 );
 

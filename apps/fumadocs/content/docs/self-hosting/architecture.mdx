@@ -11,7 +11,7 @@ The repository is a [Turborepo](https://turbo.build) monorepo managed with Bun w
 updatenight/
 ├── apps/           # Deployable applications
 │   ├── server/     # Hono API server (Node/Bun)
-│   ├── web/        # React 19 + TanStack Router SPA
+│   ├── web/        # Next.js 16 + React 19 web app
 │   ├── cli/        # Rust TUI (un)
 │   ├── mcp/        # Rust MCP server (updatenight-mcp)
 │   ├── fumadocs/   # Next.js documentation site
@@ -48,13 +48,14 @@ The backend is a [Hono](https://hono.dev) application running on Bun. It exposes
 - **`/api/admin/*`** — Admin operations (scrape, ingest, manage entries)
 - **`/api/webhooks/polar`** — Polar billing webhook handler
 - **`/api/cron`** — Scheduled job endpoint (scraping, cleanup)
-- **`/api/chat`** — AI chat endpoint (streaming)
+- **`/api/chat`** — JSON catalog chat endpoint
+- **`/ai`** — authenticated, quota-limited streaming chat endpoint used by web and native clients
 
-Route logic lives in `packages/api` and is mounted into the server.
+REST route logic lives in `packages/api` and is mounted into the server. The streaming AI route lives in `apps/server/src/ai.ts`.
 
-### `apps/web` — React SPA
+### `apps/web` — Next.js Web App
 
-Built with React 19, [TanStack Router](https://tanstack.com/router), and Vite. Key routes:
+Built with Next.js 16 and React 19. Key routes:
 
 - `/` — Homepage with featured entries and news
 - `/search` — Search interface (text + semantic)
@@ -74,7 +75,7 @@ A [Model Context Protocol](https://modelcontextprotocol.io) server in Rust. Comm
 
 ### `apps/fumadocs` — Documentation Site
 
-This site. Built with [Fumadocs](https://fumadocs.vercel.app) on Next.js 15 App Router.
+This site. Built with [Fumadocs](https://fumadocs.vercel.app) on Next.js 16 App Router.
 
 ## Shared Packages
 
@@ -84,7 +85,7 @@ Hono route factories that define the API surface. The `apps/server` application 
 
 ### `packages/auth`
 
-Better-Auth configuration. Defines the auth providers (GitHub, Google), session schema, and MongoDB adapter. Exports the `auth` instance used by both the server (for endpoints) and the web app (for client-side session hooks).
+Better-Auth configuration. Defines the optional GitHub and Google providers, session schema, MongoDB adapter, and shared OAuth redirect validation. The server exposes the `auth` instance for Better Auth endpoints; web clients use Better Auth's browser client for session hooks and social sign-in.
 
 ### `packages/db`
 

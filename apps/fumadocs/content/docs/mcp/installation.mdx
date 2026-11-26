@@ -3,7 +3,21 @@ title: Installation
 description: Install the updatenight-mcp binary on macOS, Linux, or Windows using cargo-binstall, a pre-built binary, or building from source.
 ---
 
-The Update Night MCP server is a single binary called `updatenight-mcp`. Choose the install method that works best for you.
+Connect to the hosted MCP server without installing anything, or install the local stdio binary `updatenight-mcp`.
+
+## Hosted HTTP server
+
+Add this Streamable HTTP endpoint in your MCP client's server settings:
+
+~~~text
+https://server.updatenight.com/mcp
+~~~
+
+The hosted read-only catalog tools do not require device login. Follow your host's HTTP MCP setup instructions; see the [supported hosts](/docs/mcp/hosts) pages for examples. Clients that support MCP Apps also show selectable search cards.
+
+## Local stdio server
+
+Choose one of the install methods below to run the local binary. Local stdio uses device authorization for semantic search.
 
 <Callout type="info">
 After installing, run `which updatenight-mcp` (Linux/macOS) or `where updatenight-mcp` (Windows) to get the full binary path. You will need this path when configuring your AI host.

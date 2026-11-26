@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { searchEntries, saveEntry, unsaveByEntryId } from "@/lib/api";
-import { WEB_BASE } from "@/lib/api";
+import { getCatalogEntryUrl } from "@/lib/catalog";
 import type { Entry } from "@/lib/types";
 
 type Kind = "" | "tool" | "skill" | "mcp";
@@ -13,17 +13,21 @@ export function SearchView() {
   const [blurred, setBlurred] = useState(false);
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [searched, setSearched] = useState(false);
+  const [error, setError] = useState(false);
 
   const doSearch = useCallback(async (query: string, k: Kind) => {
     if (!query.trim()) return;
     setLoading(true);
     setSearched(true);
+    setBlurred(false);
+    setError(false);
+    setResults([]);
     try {
       const res = await searchEntries(query, k || undefined);
       setBlurred(res.blurred);
       setResults((res.items ?? []) as Entry[]);
     } catch {
-      setResults([]);
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -47,7 +51,10 @@ export function SearchView() {
   }
 
   function openEntry(entry: Entry) {
-    browser.tabs.create({ url: `${WEB_BASE}/${entry.kind}/${entry.slug}` });
+    const url = getCatalogEntryUrl(entry.kind, entry.slug);
+    if (url) {
+      browser.tabs.create({ url });
+    }
   }
 
   return (
@@ -84,7 +91,15 @@ export function SearchView() {
             Search quota reached. Upgrade to Pro for more searches.
           </div>
         )}
-        {!loading && !blurred && searched && results.length === 0 && (
+        {!loading && error && (
+          <div className="empty-state" role="alert">
+            <div>Search failed. Try again.</div>
+            <button className="btn-ghost" onClick={() => doSearch(q, kind)} type="button">
+              Try again
+            </button>
+          </div>
+        )}
+        {!loading && !error && !blurred && searched && results.length === 0 && (
           <div className="empty-state">
             <div className="empty-icon">🔍</div>
             <div>No results found</div>

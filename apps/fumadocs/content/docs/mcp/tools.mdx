@@ -1,126 +1,76 @@
 ---
 title: Tools Reference
-description: Full parameter reference for all four MCP tools exposed by the Update Night MCP server.
+description: Hosted HTTP and local stdio MCP tool schemas, paging, install files, and user selection.
 ---
 
-The Update Night MCP server exposes four tools. Your AI assistant calls these automatically when you ask about AI tools, frameworks, or news — you don't need to invoke them manually.
+The hosted endpoint at `https://server.updatenight.com/mcp` exposes five public, read-only tools. The local stdio server exposes the same catalog lookup capabilities plus `list_by_category`. Your assistant selects tools based on your request.
+
+## Hosted HTTP tools
+
+| Tool | Purpose |
+|------|---------|
+| `search` | Search catalog entries with optional kind, category, pricing, and component-library filters |
+| `get_entry` | Read a published entry's full details |
+| `get_entry_files` | Read a published entry's installable source files and integration plan |
+| `list_categories` | List the catalog's categories |
+| `list_news` | Read recent published Update Night news |
+
+Search and news results include `total`, `offset`, `limit`, and `nextOffset`. Pass the returned `nextOffset` to continue when it is not `null`. Search accepts `tool`, `skill`, `mcp`, `component-library`, and `component` kinds.
+
+Clients with MCP Apps support show selectable search cards. Select the entries relevant to your task and send them to the assistant. The cards are read-only; installation and other changes remain explicit user actions.
 
 ## search
 
-Search the Update Night catalog by query string. Returns matching entries with names, taglines, pricing, and install snippets.
-
-### Parameters
+Search published entries by text and optional filters.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `q` | string | Yes | The search query text |
-| `kind` | string | No | Filter by entry type: `tool`, `skill`, or `mcp` |
-| `limit` | number | No | Maximum number of results to return (default: 10) |
-
-### Example Prompts
-
-Ask your AI assistant things like:
-
-- "Find me vector database tools"
-- "Search for TypeScript agent frameworks"
-- "What MCP servers are available for browser automation?"
-- "Find open-source LLM inference tools"
-
-### Example Response
-
-The tool returns an array of catalog entries, each containing the entry name, tagline, pricing tier, supported platforms, and an install snippet where available.
-
----
+| `q` | string | No | Search text, up to 500 characters |
+| `kind` | string | No | `tool`, `skill`, `mcp`, `component-library`, or `component` |
+| `category` | string | No | Category slug |
+| `pricing` | string | No | `free`, `freemium`, `paid`, `open-source`, or `unknown` |
+| `componentLibrarySlug` | string | No | Limit component results to one library |
+| `limit` | number | No | Page size from 1 to 200; defaults to 24 |
+| `offset` | number | No | Zero-based result offset; defaults to 0 |
 
 ## get_entry
 
-Fetch a single catalog entry by its kind and slug. Returns full details including the long description, pricing, install snippet, homepage URL, and metadata.
-
-### Parameters
+Fetch one published entry by kind and slug. The response includes its description, pricing, installation snippet, homepage, and available metadata.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `kind` | string | Yes | Entry type: `tool`, `skill`, or `mcp` |
-| `slug` | string | Yes | URL-safe identifier for the entry |
+| `kind` | string | Yes | One of the catalog kinds listed above |
+| `slug` | string | Yes | Lowercase URL-safe entry slug |
 
-### Example Prompts
+## get_entry_files
 
-- "Tell me more about the Browserbase MCP server"
-- "What are the details for LangChain?"
-- "How much does Cursor cost?"
-
-### Example Call
-
-```json
-{
-  "kind": "mcp",
-  "slug": "browserbase"
-}
-```
-
-<Callout type="info">
-Slugs are URL-safe lowercase identifiers, typically derived from the tool's name. If you don't know the slug, use `search` first to find it.
-</Callout>
-
----
-
-## list_by_category
-
-List catalog entries in a specific category, sorted by publish date. Useful for browsing a particular space (e.g. all RAG tools, all agent frameworks).
-
-### Parameters
+Fetch installable file content for an entry that has a source bundle. Not every entry has one.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `kind` | string | Yes | Entry type: `tool`, `skill`, or `mcp` |
-| `category` | string | Yes | Category slug (see list below) |
-| `limit` | number | No | Maximum results to return (default: 12) |
+| `kind` | string | Yes | One of the catalog kinds listed above |
+| `slug` | string | Yes | Lowercase URL-safe entry slug |
 
-### Available Categories
+The result has a `files` array of `{ path, content }` objects and may include an `integrationPlan`. Paths are relative to the project root. Ask the assistant to explain or adapt the files before adding them to a project.
 
-| Category Slug | Description |
-|---------------|-------------|
-| `agent-framework` | Agent orchestration frameworks |
-| `typescript` | TypeScript-first libraries and tools |
-| `python` | Python libraries and SDKs |
-| `llm` | Large language model providers and wrappers |
-| `embedding` | Text embedding models and APIs |
-| `vector-db` | Vector databases and similarity search |
-| `rag` | Retrieval-augmented generation tools |
-| `mcp-server` | Model Context Protocol servers |
-| `cli` | Command-line tools |
-| `sdk` | Software development kits |
-| `ui` | UI components and chat interfaces |
-| `testing` | Testing and evaluation frameworks |
-| `observability` | Logging, tracing, and monitoring |
-| `deployment` | Hosting and deployment platforms |
-| `fine-tuning` | Fine-tuning tools and services |
-| `data` | Data processing and pipelines |
-| `multimodal` | Vision, audio, and multimodal tools |
-| `voice` | Voice and speech tools |
-| `code-gen` | Code generation tools |
-| `search` | Search APIs and engines |
+## list_categories
 
-### Example Prompts
-
-- "List all RAG tools in the catalog"
-- "What agent frameworks are available?"
-- "Show me observability tools for AI apps"
-
----
+Takes no arguments. Returns the category slugs used by catalog entries.
 
 ## list_news
 
-Fetch recent news from the Update Night news timeline. Returns article titles, summaries, sources, and timestamps.
-
-### Parameters
+Fetch published news, newest first.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `days` | number | No | Number of days back to fetch (default: 7) |
+| `days` | number | No | Lookback period from 1 to 365 days; defaults to 7 |
+| `limit` | number | No | Page size from 1 to 200; defaults to 24 |
+| `offset` | number | No | Zero-based result offset; defaults to 0 |
 
-### Example Prompts
+## Local stdio tools
 
-- "What's new in AI dev tools this week?"
-- "Summarize the last 3 days of AI news"
-- "What happened in the MCP ecosystem recently?"
+Install the `updatenight-mcp` binary to use the local stdio server. It exposes `search`, `get_entry`, `get_entry_files`, `list_by_category`, `list_categories`, and `list_news`. Device authorization is used for semantic search; catalog reading remains available with text search.
+
+`list_by_category` accepts a catalog `kind`, a category slug, and a page size. The hosted server supports the same operation through `search` by passing `kind` and `category`.
+
+The available category slugs are `agent-framework`, `typescript`, `python`, `llm`, `embedding`, `vector-db`, `rag`, `mcp-server`, `cli`, `sdk`, `ui`, `testing`, `observability`, `deployment`, `fine-tuning`, `data`, `multimodal`, `voice`, `code-gen`, and `search`.

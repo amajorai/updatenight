@@ -1,42 +1,32 @@
 ---
 title: Update Night Docs
-description: Documentation for Update Night — the curated catalog of AI developer tools, agent frameworks, MCP servers, skills, and AI dev news.
+description: Documentation for the Update Night builder network and its AI tools directory, REST API, MCP server, and CLI.
 ---
 
-Update Night is a curated catalog of AI developer tools. It tracks agent frameworks, MCP servers, Claude Code skills, SDKs, CLIs, and AI dev news — so you don't have to monitor every GitHub repo and Hacker News thread to stay current.
+Update Night is a discovery network for software and apps. Builders can publish project portfolios, share work in progress, find collaborators, and host challenges. Teams can search public profiles and see what people have shipped.
 
-The catalog is browsable on the web, searchable via semantic search (on paid tiers), and accessible programmatically through a REST API, an MCP server, and a terminal UI.
+The AI tools catalog is still part of Update Night. Browse it from the Directory menu or at /directory. The catalog is also available through the REST API, an MCP server, and the terminal UI.
 
-## What's in the catalog
+## What's in Update Night
 
-- **Tools** — SDKs, frameworks, CLIs, and libraries for building AI-powered software
-- **Skills** — Claude Code skills (slash commands) that extend AI assistants with domain-specific capabilities
-- **MCP Servers** — Model Context Protocol servers that give AI assistants new tools and data sources
-- **Agent Frameworks** — libraries and platforms for building autonomous AI agents
-- **News** — curated AI dev news with summaries, key takeaways, and links to sources
+- **Builder network** — project discovery, public portfolios, build updates, and talent search
+- **Challenges and events** — community hosted prompts, hackathons, and meetups
+- **AI tools directory** — tools, SDKs, agent skills, MCP servers, and curated AI development news
+- **CLI (un)** — terminal UI for browsing and searching the catalog
+- **MCP server** — catalog tools for AI assistants such as Claude and Cursor
+- **REST API** — programmatic access to the catalog and community features
 
 <Callout>
-  The web app is at [updatenight.com](https://updatenight.com). Sign up for free to get search access and save entries to your library.
+  The web app is at [updatenight.com](https://updatenight.com). Browse projects and builders without an account. Sign in to publish a profile, add projects, post updates, or join events.
 </Callout>
 
-## Ecosystem components
-
-Update Night ships four ways to access the catalog:
-
-| Component | What it is | Install |
-|-----------|-----------|---------|
-| **Web app** | Browse, search, save | [updatenight.com](https://updatenight.com) |
-| **CLI (`un`)** | Terminal UI for browsing and searching | `cargo binstall un` |
-| **MCP server** | Tools for AI assistants (Claude, Cursor, etc.) | `cargo binstall updatenight-mcp` |
-| **REST API** | Programmatic access for your own integrations | `https://server.updatenight.com` |
-
-## Navigation
+## Explore the docs
 
 <Cards>
-  <Card title="Getting Started" href="/docs/getting-started" description="What Update Night is and how to get access" />
-  <Card title="Quickstart" href="/docs/getting-started/quickstart" description="Up and running in 5 minutes via web, CLI, or MCP" />
-  <Card title="CLI Reference" href="/docs/cli" description="The un terminal UI — install, keybindings, authentication" />
-  <Card title="MCP Server" href="/docs/mcp" description="Give AI assistants tools to search the Update Night catalog" />
-  <Card title="API Reference" href="/docs/api" description="REST API for programmatic catalog access" />
-  <Card title="Pricing" href="/docs/user-guide/pricing" description="Free, Pro, Studio, Team, and Lifetime plans" />
+  <Card title="Builder network" href="/docs/user-guide/discovery" description="Explore the feed, find projects, and follow build updates" />
+  <Card title="Portfolios and talent" href="/docs/user-guide/portfolios-and-talent" description="Publish your work or search for builders" />
+  <Card title="Challenges and events" href="/docs/user-guide/challenges-and-events" description="Host or join community build events" />
+  <Card title="API Reference" href="/docs/api" description="REST endpoints for the directory and builder network" />
+  <Card title="CLI Reference" href="/docs/cli" description="Install and use the Update Night terminal UI" />
+  <Card title="MCP Server" href="/docs/mcp" description="Connect the catalog to AI assistants" />
 </Cards>

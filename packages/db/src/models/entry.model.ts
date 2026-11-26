@@ -1,12 +1,32 @@
+import {
+	CATALOG_ENTRY_KINDS,
+	COMPONENT_DEMO_IDS,
+} from "@updatenight/types/entry";
 import mongoose from "mongoose";
 
 const { Schema } = mongoose;
+
+const componentPreviewSchema = new Schema(
+	{
+		type: {
+			type: String,
+			enum: ["demo", "image", "video"],
+			required: true,
+		},
+		demoId: {
+			type: String,
+			enum: COMPONENT_DEMO_IDS,
+		},
+		url: { type: String },
+	},
+	{ _id: false }
+);
 
 const entrySchema = new Schema(
 	{
 		kind: {
 			type: String,
-			enum: ["tool", "skill", "mcp"],
+			enum: CATALOG_ENTRY_KINDS,
 			required: true,
 		},
 		slug: { type: String, required: true },
@@ -47,11 +67,25 @@ const entrySchema = new Schema(
 		source: {
 			kind: {
 				type: String,
-				enum: ["github", "discord", "text-paste", "manual"],
+				enum: [
+					"github",
+					"discord",
+					"telegram",
+					"text-paste",
+					"component-library",
+					"manual",
+				],
 			},
 			ref: { type: String },
 		},
 		brandId: { type: mongoose.Schema.Types.ObjectId, ref: "Brand" },
+		parentLibraryId: {
+			type: Schema.Types.ObjectId,
+			ref: "Entry",
+		},
+		componentLibrarySlug: { type: String },
+		componentSlug: { type: String },
+		componentPreview: { type: componentPreviewSchema, default: undefined },
 		priceEstimate: { type: String },
 		addedBy: { type: String },
 		publishedAt: { type: Date },
@@ -65,7 +99,15 @@ const entrySchema = new Schema(
 );
 
 entrySchema.index({ kind: 1, slug: 1 }, { unique: true });
+entrySchema.index(
+	{ kind: 1, parentLibraryId: 1, componentSlug: 1 },
+	{
+		unique: true,
+		partialFilterExpression: { kind: "component" },
+	}
+);
 entrySchema.index({ kind: 1, status: 1, publishedAt: -1 });
+entrySchema.index({ kind: 1, componentLibrarySlug: 1, status: 1 });
 entrySchema.index({ viewCount: -1 });
 entrySchema.index({ categories: 1 });
 entrySchema.index({ tags: 1 });
@@ -79,4 +121,7 @@ entrySchema.index({
 
 const Entry = mongoose.models.Entry ?? mongoose.model("Entry", entrySchema);
 
+export type EntryDocument = mongoose.HydratedDocument<
+	mongoose.InferSchemaType<typeof entrySchema>
+>;
 export { Entry };

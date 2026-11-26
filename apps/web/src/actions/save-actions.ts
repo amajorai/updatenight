@@ -1,5 +1,18 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/src/lib/api";
 
+export type SaveFailure = "limit" | "sign-in" | "unavailable";
+
+function classifySaveFailure(error: unknown): SaveFailure {
+	const message = error instanceof Error ? error.message : "";
+	if (message.includes("API error 401")) {
+		return "sign-in";
+	}
+	if (message.includes("API error 402")) {
+		return "limit";
+	}
+	return "unavailable";
+}
+
 export async function fetchSaveStatus(entryId: string): Promise<{
 	saved: boolean;
 	saveId: string | null;
@@ -25,6 +38,7 @@ export async function toggleSave(data: {
 	saved: boolean;
 	saveId: string | null;
 	collectionIds: string[];
+	error?: SaveFailure;
 }> {
 	try {
 		if (data.action === "save") {
@@ -44,8 +58,13 @@ export async function toggleSave(data: {
 		}
 		await apiDelete(`/api/library/saves/${encodeURIComponent(saveId)}`);
 		return { saved: false, saveId: null, collectionIds: [] };
-	} catch {
-		return { saved: false, saveId: null, collectionIds: [] };
+	} catch (error) {
+		return {
+			saved: data.action === "unsave",
+			saveId: data.action === "unsave" ? (data.saveId ?? null) : null,
+			collectionIds: [],
+			error: classifySaveFailure(error),
+		};
 	}
 }
 

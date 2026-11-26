@@ -1,119 +1,108 @@
 ---
 title: Usage
-description: Full reference for un commands, TUI tabs, and keyboard shortcuts.
+description: Headless discovery commands, TUI tabs, and keyboard controls for un.
 ---
 
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| `un` | Open the TUI browser |
-| `un login` | Authenticate via device authorization flow |
-| `un logout` | Remove stored credentials |
-| `un --help` | Show help and version |
-| `un --version` | Print the installed version |
+| `un` | Open the interactive catalog browser |
+| `un search <query> [options]` | Search catalog entries |
+| `un entry <kind> <slug> [--json]` | Show one catalog entry |
+| `un news [options]` | List recent AI developer news |
+| `un item-files <kind> <slug>` | Inspect an entry's installable files |
+| `un add <kind> <slug> [options]` | Install catalog files into a project |
+| `un catalog <action>` | Create, validate, inspect, remove, or publish catalog entries |
+| `un login` | Authorize this device |
+| `un logout` | Clear saved credentials |
+| `un --help` | Show all commands and options |
+| `un --version` | Print the CLI version |
 
-## The TUI
+## Headless search
 
-Running `un` (with no subcommand) opens the terminal UI. The interface has three tabs at the top — **Search**, **News**, and **Browse** — and a status bar at the bottom showing your auth status and available keybindings.
+~~~sh
+un search "vector database" --kind tool --limit 10 --page 2
+un search button --kind component-library --offset 20
+un search github --type mcp --pricing free --json
+~~~
 
-### Search Tab
+Search accepts these options:
 
-Type to search the Update Night catalog. Results appear as you type (with a short debounce).
+| Option | Description |
+|--------|-------------|
+| `--kind`, `--type` | Filter by `tool`, `skill`, `mcp`, `component-library`, or `component` |
+| `--category` | Filter by category slug |
+| `--pricing` | Filter by pricing tier |
+| `--limit` | Results per page, from 1 to 200; defaults to 20 |
+| `--page` | One based page number; defaults to 1 |
+| `--offset` | Zero based result offset; cannot be combined with `--page` |
+| `--json` | Print machine readable JSON, including pagination metadata |
 
-- **Unauthenticated** — full-text search over entry names and descriptions
-- **Authenticated** — semantic vector search; finds conceptually related entries even without exact keyword matches
+The `--type` option is an alias for `--kind`. Search results use text search whether or not the user is signed in.
 
-Each result shows the entry name, pricing, tagline, and primary category. Press `Enter` on a result to open a detail popup with the full description, install snippet, pricing, and homepage URL.
+## Entry details and news
 
-### News Tab
+~~~sh
+un entry mcp github
+un entry component-library shadcn-ui --json
+un item-files component shadcn-ui-button
+un add component shadcn-ui-button --dry-run
+un news --days 7 --limit 30
+un news --days 3 --json
+~~~
 
-Shows curated AI developer news from the last 7 days. Each item displays:
+News defaults to the last 7 days and 30 items per page. Use `--page` and `--limit` to page through results.
 
-- Title (bold)
-- Publication date
-- Topic tags (e.g. `LLMs`, `agents`, `MCP`)
+## Inspect and install files
 
-Press `Enter` on a news item to open a detail popup with the summary, source name, topics, and a link to the original article. Press `o` in the popup to open the article in your browser.
+Some catalog entries include installable source files:
 
-### Browse Tab
+~~~sh
+un item-files component shadcn-ui-button --json
+un add component shadcn-ui-button --cwd .
+un add component shadcn-ui-button --cwd . --dry-run
+~~~
 
-Browse catalog entries by **kind** and **category**.
+`item-files` lists bundle paths and the integration plan; `--json` includes file content. `add` writes safe relative paths under the selected directory, skips identical files, and stops if a different file already exists. Use `--force` to replace existing regular files.
 
-- **Kinds** — Tools, Skills, MCPs (cycle with `Left`/`Right` or `h`/`l`)
-- **Categories** — cycle with `[` and `]`
+## Author and publish catalog entries
 
-The current kind and category are displayed in the Browse header. Results update automatically when you change either filter.
+Catalog authoring uses the repository's GitHub-backed manifest. Create, validate, and submit a change for review:
 
-#### Available Categories
+~~~sh
+un catalog init tool pixel-editor --name "Pixel Editor" --homepage-url https://pixels.example
+un catalog validate
+un catalog status
+un catalog publish --draft --dry-run
+~~~
 
-Agent Frameworks, TypeScript, Python, LLMs, Embeddings, Vector DBs, RAG, MCP Servers, CLIs, SDKs, UI, Testing, Observability, Deployment, Search, Code Gen, Data, Voice, Multimodal, Fine-Tuning, Other
+See [Catalog authoring](/docs/cli/catalog) for component metadata, install-file bundles, and the GitHub pull-request workflow.
 
-## Keybindings
+## TUI tabs
 
-### Global
+Running `un` with no subcommand opens the terminal UI.
+
+- **Search** — type a query. Signed in users get semantic search; signed out users get text search. Use Up and Down to select results.
+- **News** — browse recent news and open a detail view.
+- **Browse** — cycle kinds with Left/Right or h/l, and categories with [ and ].
+
+The Browse tab includes an All categories filter so component libraries and components can be browsed without an AI category.
+
+## Keyboard controls
 
 | Key | Action |
 |-----|--------|
-| `Tab` | Switch to next tab (Search → News → Browse → Search) |
-| `Shift+Tab` | Switch to previous tab |
-| `1` | Jump to Search tab |
-| `2` | Jump to News tab |
-| `3` | Jump to Browse tab |
-| `q` | Quit (when no popup is open) |
-| `Ctrl+C` | Quit |
+| `Tab` / `Shift+Tab` | Move between Search, News, and Browse |
+| `1` / `2` / `3` | Switch tabs outside the Search tab |
+| `Up` / `Down` | Move through Search results |
+| `Up` / `Down` or `j` / `k` | Move through News and Browse results |
+| `Enter` | Open the selected entry or news item |
+| `i` | Install an entry's files from its detail view |
+| `o` | Open the detail URL in the browser |
+| `Esc` | Close details or clear the Search query |
+| `r` | Reload News or Browse |
+| `q` | Quit from News or Browse |
+| `Ctrl+C` | Quit from any tab |
 
-### Navigation
-
-| Key | Action |
-|-----|--------|
-| `Down` / `j` | Move selection down |
-| `Up` / `k` | Move selection up |
-| `Enter` | Open detail popup for selected item |
-
-<Callout type="info">
-  `j`/`k` vim-style navigation works on the News and Browse tabs. On the Search tab, all character keys are captured as search input.
-</Callout>
-
-### Detail Popup
-
-| Key | Action |
-|-----|--------|
-| `o` | Open the entry's URL or article link in your browser |
-| `Esc` | Close the detail popup |
-
-### Browse Tab
-
-| Key | Action |
-|-----|--------|
-| `Left` / `h` | Cycle to previous kind (Tools → Skills → MCPs) |
-| `Right` / `l` | Cycle to next kind |
-| `[` | Cycle to previous category |
-| `]` | Cycle to next category |
-
-## Status Bar
-
-The bottom status bar shows:
-
-- **Auth status** — `● authed` (green) when logged in, `○ not logged in · run 'un login'` (gray) when not
-- **Help hint** — quick reminder of the most common keybindings
-
-## Detail Popup
-
-Pressing `Enter` on any list item opens a centered popup covering 80% of the terminal. For catalog entries, the popup shows:
-
-- Name and tagline
-- Full description
-- Install snippet (if available)
-- Pricing
-- Homepage URL
-
-For news items:
-
-- Title and publication date
-- Source name
-- Summary
-- Topics
-- Source URL
-
-Press `Esc` to close, or `o` to open the URL in your default browser.
+In the Search tab, character keys, including q and digits, are query text. Use Ctrl+C to quit from Search.

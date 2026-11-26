@@ -134,12 +134,10 @@ interface PayloadItemRenderProps {
 	hideIndicator: boolean;
 	index: number;
 	indicator: "line" | "dot" | "dashed";
-	item: RechartsPrimitive.DefaultTooltipContentProps<
+	item: RechartsPrimitive.TooltipPayloadEntry<
 		TooltipValueType,
 		TooltipNameType
-	>["payload"] extends (infer T)[] | undefined
-		? NonNullable<T>
-		: never;
+	>;
 	nameKey: string | undefined;
 	nestLabel: boolean;
 	tooltipLabel: ReactNode;
@@ -237,20 +235,14 @@ function ChartTooltipContent({
 	color,
 	nameKey,
 	labelKey,
-}: ComponentProps<typeof RechartsPrimitive.Tooltip> &
+}: RechartsPrimitive.TooltipContentProps<TooltipValueType, TooltipNameType> &
 	ComponentProps<"div"> & {
 		hideLabel?: boolean;
 		hideIndicator?: boolean;
 		indicator?: "line" | "dot" | "dashed";
 		nameKey?: string;
 		labelKey?: string;
-	} & Omit<
-		RechartsPrimitive.DefaultTooltipContentProps<
-			TooltipValueType,
-			TooltipNameType
-		>,
-		"accessibilityLayer"
-	>) {
+	}) {
 	const { config } = useChart();
 
 	const tooltipLabel = useMemo(() => {

@@ -19,9 +19,6 @@ import {
 import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
-	DropdownMenuSub,
-	DropdownMenuSubContent,
-	DropdownMenuSubTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
@@ -36,7 +33,7 @@ import {
 	UserXIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { sileo } from "sileo";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
@@ -207,14 +204,18 @@ const USER_COLUMNS: ColumnDef<UserRow>[] = [
 export default function AdminUsersPage() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const { data: sessionData } = authClient.useSession();
+	const { data: sessionData, refetch: refetchSession } =
+		authClient.useSession();
 	// biome-ignore lint/suspicious/noExplicitAny: better-auth session extended type
 	const impersonatedBy = (sessionData?.session as any)?.impersonatedBy;
 
 	const [search, setSearch] = useState("");
 	const [committedSearch, setCommittedSearch] = useState("");
 
-	const USERS_QUERY_KEY = ["admin", "users", committedSearch] as const;
+	const USERS_QUERY_KEY = useMemo(
+		() => ["admin", "users", committedSearch] as const,
+		[committedSearch]
+	);
 
 	const { data = [], isFetching: loading } = useQuery({
 		queryKey: USERS_QUERY_KEY,
@@ -237,17 +238,20 @@ export default function AdminUsersPage() {
 		role: "user",
 	});
 
-	function invalidate() {
+	const invalidate = useCallback(() => {
 		queryClient.invalidateQueries({
 			queryKey: ["admin", "users", committedSearch],
 		});
-	}
+	}, [queryClient, committedSearch]);
 
-	function patchCache(updater: (prev: UserRow[]) => UserRow[]) {
-		queryClient.setQueryData<UserRow[]>(USERS_QUERY_KEY, (prev) =>
-			updater(prev ?? [])
-		);
-	}
+	const patchCache = useCallback(
+		(updater: (prev: UserRow[]) => UserRow[]) => {
+			queryClient.setQueryData<UserRow[]>(USERS_QUERY_KEY, (prev) =>
+				updater(prev ?? [])
+			);
+		},
+		[queryClient, USERS_QUERY_KEY]
+	);
 
 	const grid = useDataGrid<UserRow>({
 		data,
@@ -392,24 +396,27 @@ export default function AdminUsersPage() {
 		}
 	}
 
-	async function handleUnban(userId: string) {
-		patchCache((prev) =>
-			prev.map((u) =>
-				u.id === userId ? { ...u, banned: false, banReason: null } : u
-			)
-		);
-		try {
-			await unbanUserAction(userId);
-			sileo.success({ title: "User unbanned" });
-		} catch (e) {
-			invalidate();
-			sileo.error({
-				title: e instanceof Error ? e.message : "Failed to unban user",
-			});
-		}
-	}
+	const handleUnban = useCallback(
+		async (userId: string) => {
+			patchCache((prev) =>
+				prev.map((u) =>
+					u.id === userId ? { ...u, banned: false, banReason: null } : u
+				)
+			);
+			try {
+				await unbanUserAction(userId);
+				sileo.success({ title: "User unbanned" });
+			} catch (e) {
+				invalidate();
+				sileo.error({
+					title: e instanceof Error ? e.message : "Failed to unban user",
+				});
+			}
+		},
+		[patchCache, invalidate]
+	);
 
-	async function handleRevokeAll(userId: string) {
+	const handleRevokeAll = useCallback(async (userId: string) => {
 		try {
 			await revokeAllSessionsAction(userId);
 			sileo.success({ title: "All sessions revoked" });
@@ -418,7 +425,7 @@ export default function AdminUsersPage() {
 				title: e instanceof Error ? e.message : "Failed to revoke sessions",
 			});
 		}
-	}
+	}, []);
 
 	async function handleDelete() {
 		if (!deleteTarget) {
@@ -457,7 +464,7 @@ export default function AdminUsersPage() {
 		}
 	}
 
-	async function handleOpenSessions(user: UserRow) {
+	const handleOpenSessions = useCallback(async (user: UserRow) => {
 		setSessionsTarget(user);
 		setSessionsLoading(true);
 		setSessions([]);
@@ -471,7 +478,7 @@ export default function AdminUsersPage() {
 		} finally {
 			setSessionsLoading(false);
 		}
-	}
+	}, []);
 
 	async function handleRevokeSession(token: string) {
 		try {
@@ -485,20 +492,25 @@ export default function AdminUsersPage() {
 		}
 	}
 
-	async function handleImpersonate(userId: string) {
-		try {
-			await authClient.admin.impersonateUser({ userId });
-			router.refresh();
-		} catch (e) {
-			sileo.error({
-				title: e instanceof Error ? e.message : "Failed to impersonate",
-			});
-		}
-	}
+	const handleImpersonate = useCallback(
+		async (userId: string) => {
+			try {
+				await authClient.admin.impersonateUser({ userId });
+				await refetchSession();
+				router.refresh();
+			} catch (e) {
+				sileo.error({
+					title: e instanceof Error ? e.message : "Failed to impersonate",
+				});
+			}
+		},
+		[refetchSession, router]
+	);
 
 	async function handleStopImpersonating() {
 		try {
 			await authClient.admin.stopImpersonating();
+			await refetchSession();
 			router.refresh();
 		} catch (e) {
 			sileo.error({
@@ -518,64 +530,61 @@ export default function AdminUsersPage() {
 			}
 			return (
 				<>
-					<DropdownMenuSub>
-						<DropdownMenuSubTrigger>
+					{(["user", "editor", "admin"] as const).map((role) => (
+						<DropdownMenuItem
+							disabled={row.role === role}
+							key={role}
+							onClick={async () => {
+								patchCache((prev) =>
+									prev.map((user) =>
+										user.id === row.id ? { ...user, role } : user
+									)
+								);
+								try {
+									await setRoleAction(row.id, role);
+									sileo.success({ title: `Role set to ${role}` });
+								} catch (error) {
+									invalidate();
+									sileo.error({
+										title:
+											error instanceof Error
+												? error.message
+												: "Failed to set role",
+									});
+								}
+							}}
+						>
 							<ShieldIcon className="mr-2 size-3.5" />
-							Set role
-						</DropdownMenuSubTrigger>
-						<DropdownMenuSubContent>
-							{(["user", "editor", "admin"] as const).map((r) => (
-								<DropdownMenuItem
-									disabled={row.role === r}
-									key={r}
-									onSelect={async () => {
-										patchCache((prev) =>
-											prev.map((u) => (u.id === row.id ? { ...u, role: r } : u))
-										);
-										try {
-											await setRoleAction(row.id, r);
-											sileo.success({ title: `Role set to ${r}` });
-										} catch (e) {
-											invalidate();
-											sileo.error({
-												title:
-													e instanceof Error ? e.message : "Failed to set role",
-											});
-										}
-									}}
-								>
-									{r}
-									{row.role === r && " ✓"}
-								</DropdownMenuItem>
-							))}
-						</DropdownMenuSubContent>
-					</DropdownMenuSub>
+							Set role to {role}
+						</DropdownMenuItem>
+					))}
+					<DropdownMenuSeparator />
 					{row.banned ? (
-						<DropdownMenuItem onSelect={() => handleUnban(row.id)}>
+						<DropdownMenuItem onClick={() => handleUnban(row.id)}>
 							<UserXIcon className="mr-2 size-3.5" />
 							Unban
 						</DropdownMenuItem>
 					) : (
-						<DropdownMenuItem onSelect={() => setBanTarget(row)}>
+						<DropdownMenuItem onClick={() => setBanTarget(row)}>
 							<UserXIcon className="mr-2 size-3.5" />
 							Ban user
 						</DropdownMenuItem>
 					)}
-					<DropdownMenuItem onSelect={() => handleRevokeAll(row.id)}>
+					<DropdownMenuItem onClick={() => handleRevokeAll(row.id)}>
 						<KeyRoundIcon className="mr-2 size-3.5" />
 						Revoke all sessions
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => handleOpenSessions(row)}>
+					<DropdownMenuItem onClick={() => handleOpenSessions(row)}>
 						<MonitorIcon className="mr-2 size-3.5" />
 						View sessions
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => handleImpersonate(row.id)}>
+					<DropdownMenuItem onClick={() => handleImpersonate(row.id)}>
 						<UserIcon className="mr-2 size-3.5" />
 						Impersonate
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
-						onSelect={() => setDeleteTarget(row)}
+						onClick={() => setDeleteTarget(row)}
 						variant="destructive"
 					>
 						<TrashIcon className="mr-2 size-3.5" />
@@ -585,17 +594,14 @@ export default function AdminUsersPage() {
 				</>
 			);
 		},
-		// biome-ignore lint/correctness/useExhaustiveDependencies: handlers are stable refs defined in component scope
 		[
 			grid.table,
 			patchCache,
 			invalidate,
 			handleUnban,
-			setBanTarget,
 			handleRevokeAll,
 			handleOpenSessions,
 			handleImpersonate,
-			setDeleteTarget,
 		]
 	);
 
@@ -637,6 +643,7 @@ export default function AdminUsersPage() {
 						value={search}
 					/>
 					<Button
+						aria-label="Search users"
 						disabled={loading}
 						onClick={() => setCommittedSearch(search)}
 						size="sm"

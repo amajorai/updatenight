@@ -1,8 +1,13 @@
+import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
+
 export interface SearchEntry {
 	_id: string;
 	categories: string[];
+	componentLibrarySlug?: string;
+	componentPreview?: ComponentPreview;
+	componentSlug?: string;
 	featured: boolean;
-	kind: "tool" | "skill" | "mcp";
+	kind: CatalogEntryKind;
 	name: string;
 	ogImage?: string;
 	pricing: "free" | "freemium" | "paid" | "open-source" | "unknown";
@@ -10,4 +15,5 @@ export interface SearchEntry {
 	slug: string;
 	sponsored: boolean;
 	tagline: string;
+	tags?: string[];
 }

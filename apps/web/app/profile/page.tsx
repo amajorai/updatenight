@@ -1,3 +1,4 @@
+import type { CatalogEntryKind } from "@updatenight/types";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -28,7 +29,7 @@ interface ApiSave {
 	_id: string;
 	entryId: {
 		_id: string;
-		kind: "tool" | "skill" | "mcp";
+		kind: CatalogEntryKind;
 		slug: string;
 		name: string;
 		tagline: string;
@@ -37,6 +38,8 @@ interface ApiSave {
 		categories?: string[];
 		sponsored?: boolean;
 		featured?: boolean;
+		componentLibrarySlug?: string;
+		componentSlug?: string;
 	};
 }
 
@@ -58,6 +61,8 @@ async function fetchSaveData(
 			categories: s.entryId.categories ?? [],
 			sponsored: Boolean(s.entryId.sponsored),
 			featured: Boolean(s.entryId.featured),
+			componentLibrarySlug: s.entryId.componentLibrarySlug,
+			componentSlug: s.entryId.componentSlug,
 		}));
 
 		return {

@@ -10,6 +10,14 @@ import { authClient } from "@/lib/auth-client";
 import Loader from "./loader";
 import { PageHeader } from "./page-header";
 
+function getValidationMessage(error: unknown): string | undefined {
+	if (typeof error === "string") return error;
+	if (error && typeof error === "object" && "message" in error) {
+		return String(error.message);
+	}
+	return undefined;
+}
+
 export default function SignUpForm() {
 	const navigate = useNavigate();
 	const { redirect } = useSearch({ from: "/signup" });
@@ -42,21 +50,6 @@ export default function SignUpForm() {
 				},
 			);
 		},
-		validators: {
-			onSubmit: z.object({
-				name: z.string().min(2, "Name must be at least 2 characters"),
-				username: z
-					.string()
-					.min(3, "Username must be at least 3 characters")
-					.max(30, "Username must be at most 30 characters")
-					.regex(
-						/^[a-z0-9_]+$/,
-						"Only lowercase letters, numbers, and underscores",
-					),
-				email: z.email("Invalid email address"),
-				password: z.string().min(8, "Password must be at least 8 characters"),
-			}),
-		},
 	});
 
 	if (isPending) {
@@ -78,7 +71,13 @@ export default function SignUpForm() {
 						form.handleSubmit();
 					}}
 				>
-					<form.Field name="name">
+					<form.Field
+						name="name"
+						validators={{
+							onChange: ({ value }) => value.length < 2 ? "Name must be at least 2 characters" : undefined,
+							onSubmit: ({ value }) => value.length < 2 ? "Name must be at least 2 characters" : undefined,
+						}}
+					>
 						{(field) => (
 							<div className="space-y-1">
 								<Input
@@ -91,16 +90,33 @@ export default function SignUpForm() {
 									placeholder="Full name"
 									value={field.state.value}
 								/>
-								{field.state.meta.errors.map((error) => (
-									<p className="text-red-500 text-xs" key={error?.message}>
-										{error?.message}
-									</p>
-								))}
+								{field.state.meta.errors.map((error) => {
+									const message = getValidationMessage(error);
+									return message ? (
+										<p className="text-red-500 text-xs" key={message}>{message}</p>
+									) : null;
+								})}
 							</div>
 						)}
 					</form.Field>
 
-					<form.Field name="username">
+					<form.Field
+						name="username"
+						validators={{
+							onChange: ({ value }) => {
+								if (value.length < 3) return "Username must be at least 3 characters";
+								if (value.length > 30) return "Username must be at most 30 characters";
+								if (!/^[a-z0-9_]+$/.test(value)) return "Only lowercase letters, numbers, and underscores";
+								return undefined;
+							},
+							onSubmit: ({ value }) => {
+								if (value.length < 3) return "Username must be at least 3 characters";
+								if (value.length > 30) return "Username must be at most 30 characters";
+								if (!/^[a-z0-9_]+$/.test(value)) return "Only lowercase letters, numbers, and underscores";
+								return undefined;
+							},
+						}}
+					>
 						{(field) => (
 							<div className="space-y-1">
 								<div className="relative">
@@ -122,16 +138,23 @@ export default function SignUpForm() {
 										value={field.state.value}
 									/>
 								</div>
-								{field.state.meta.errors.map((error) => (
-									<p className="text-red-500 text-xs" key={error?.message}>
-										{error?.message}
-									</p>
-								))}
+								{field.state.meta.errors.map((error) => {
+									const message = getValidationMessage(error);
+									return message ? (
+										<p className="text-red-500 text-xs" key={message}>{message}</p>
+									) : null;
+								})}
 							</div>
 						)}
 					</form.Field>
 
-					<form.Field name="email">
+					<form.Field
+						name="email"
+						validators={{
+							onChange: ({ value }) => z.email().safeParse(value).success ? undefined : "Invalid email address",
+							onSubmit: ({ value }) => z.email().safeParse(value).success ? undefined : "Invalid email address",
+						}}
+					>
 						{(field) => (
 							<div className="space-y-1">
 								<Input
@@ -145,16 +168,23 @@ export default function SignUpForm() {
 									type="email"
 									value={field.state.value}
 								/>
-								{field.state.meta.errors.map((error) => (
-									<p className="text-red-500 text-xs" key={error?.message}>
-										{error?.message}
-									</p>
-								))}
+								{field.state.meta.errors.map((error) => {
+									const message = getValidationMessage(error);
+									return message ? (
+										<p className="text-red-500 text-xs" key={message}>{message}</p>
+									) : null;
+								})}
 							</div>
 						)}
 					</form.Field>
 
-					<form.Field name="password">
+					<form.Field
+						name="password"
+						validators={{
+							onChange: ({ value }) => value.length < 8 ? "Password must be at least 8 characters" : undefined,
+							onSubmit: ({ value }) => value.length < 8 ? "Password must be at least 8 characters" : undefined,
+						}}
+					>
 						{(field) => (
 							<div className="space-y-1">
 								<Input
@@ -168,11 +198,12 @@ export default function SignUpForm() {
 									type="password"
 									value={field.state.value}
 								/>
-								{field.state.meta.errors.map((error) => (
-									<p className="text-red-500 text-xs" key={error?.message}>
-										{error?.message}
-									</p>
-								))}
+								{field.state.meta.errors.map((error) => {
+									const message = getValidationMessage(error);
+									return message ? (
+										<p className="text-red-500 text-xs" key={message}>{message}</p>
+									) : null;
+								})}
 							</div>
 						)}
 					</form.Field>

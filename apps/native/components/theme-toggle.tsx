@@ -13,6 +13,10 @@ export function ThemeToggle() {
 
 	return (
 		<Pressable
+			accessibilityLabel={
+				isLight ? "Switch to dark theme" : "Switch to light theme"
+			}
+			accessibilityRole="button"
 			className="px-2.5"
 			onPress={() => {
 				if (Platform.OS === "ios") {

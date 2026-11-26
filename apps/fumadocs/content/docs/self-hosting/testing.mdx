@@ -1,0 +1,80 @@
+---
+title: Testing and checks
+description: Run the workspace tests, browser flows, type checks, and docs checks.
+---
+
+Run commands from the repository root.
+
+## Full regression suite
+
+```sh
+bun run test:all
+```
+
+The suite runs Bun unit and API tests, Rust MCP tests, CLI TUI and install checks, browser workflows for the Next app, extension, Expo Web app, and TanStack app, then checks Fumadocs types.
+
+Current browser coverage:
+
+- **Next web: 69 workflows.** Admin authorization, events, brand claims, entries and update requests, brands, news, tool requests, sponsorships, users, scrape jobs, publisher tools, and admin grid sorting, filtering, and column visibility. User flows cover sign-in and sign-up validation, account and organization settings, theme selection, sign-out, billing usage and confirmation, profile and dashboard pages, global and mobile navigation, catalogs, component previews, tool requests and retry errors, talent and project discovery, event registration and hosting, community posts, and pricing and sponsorship checkout.
+- **Extension: 8 workflows.** The suite builds the Chrome extension, then checks its new tab and popup search, news, library, and error states.
+- **Expo Web: 9 workflows.** Browser flows cover native app screens and API interactions, including AI response and error recovery, theme changes, and tab navigation.
+- **TanStack web: 21 workflows.** Public search and skill details, login and signup validation, device authorization, account/profile and avatar, library settings, organizations, AI chat, pricing and sponsor onboarding, purchase confirmation, and admin entry, brand, request, sponsorship, user, and scrape actions.
+
+Browser tests use stateful local API fixtures. They check visible results and state changes, and where applicable assert the request payload or saved value. API workflow tests call the Hono admin handlers with in-memory model and storage doubles, checking authorization and the mutations sent to those boundaries. Other API tests cover quotas, billing, search, profiles, community actions, and MCP tools.
+
+## Run one surface
+
+Run the Next browser workflows:
+
+```sh
+bun run test:e2e:web
+```
+
+Select flows by case-insensitive title substrings. Separate multiple values with commas:
+
+```powershell
+$env:WEB_E2E_ONLY = "users,sponsorship"
+bun run test:e2e:web
+```
+
+Run the Rust MCP tests:
+
+```sh
+bun run test:rust
+```
+
+Run the extension browser workflows:
+
+```sh
+bun run --filter extension test:browser
+```
+
+Run the Expo Web or TanStack workflows:
+
+```sh
+bun run --filter native test:e2e
+bun run --filter web-tanstack test:e2e
+```
+
+Run one unit-test file:
+
+```sh
+bun test --isolate packages/api/src/routes/billing.test.ts
+bun run test:cli
+```
+
+Install Node.js 20.14 or newer and Chromium on a fresh machine with `bunx playwright install chromium`. CI uses Node.js 22. Rust checks require Cargo.
+
+## Checks outside the regression suite
+
+```sh
+bun run check
+bun run check-types
+bun run --filter fumadocs types:check
+```
+
+`test:all` includes the Fumadocs type check. The workspace lint and type checks remain separate commands. `check-types` covers the workspace, including native TypeScript, and runs the Next app type generation needed by the workspace.
+
+## Coverage boundaries
+
+The browser suites use fixtures and API workflow tests use model doubles, so they do not prove behavior against a live database or payment provider. GitHub OAuth coverage checks provider error and retry states, not a successful live callback. There is no password-recovery page or action in the web app. Expo Web tests do not exercise iOS or Android device APIs. MCP tests cover the Rust server and tool behavior, but do not verify a separate host application's full install and handshake flow.

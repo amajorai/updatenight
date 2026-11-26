@@ -1,0 +1,87 @@
+import type { CatalogEntryKind } from "@updatenight/types/entry";
+
+export interface EntryListFilters {
+	category?: string;
+	componentLibrarySlug?: string;
+	kind?: CatalogEntryKind;
+	pricing?: string;
+	q?: string;
+	tags?: string;
+}
+
+export interface EntryListPagination {
+	limit: number;
+	offset?: number;
+	page: number;
+}
+
+export interface EntryListPage {
+	limit: number;
+	offset: number;
+	page: number;
+	skip: number;
+}
+
+const splitFilterValues = (value: string): string[] =>
+	value
+		.split(",")
+		.map((part) => part.trim())
+		.filter(Boolean);
+
+export const buildEntryListFilter = (
+	filters: EntryListFilters
+): Record<string, unknown> => {
+	const filter: Record<string, unknown> = { status: "published" };
+
+	if (filters.kind) {
+		filter.kind = filters.kind;
+	}
+
+	if (filters.category) {
+		const categories = splitFilterValues(filters.category);
+		if (categories.length === 1) {
+			filter.categories = categories[0];
+		} else if (categories.length > 1) {
+			filter.categories = { $in: categories };
+		}
+	}
+
+	if (filters.componentLibrarySlug) {
+		filter.componentLibrarySlug = filters.componentLibrarySlug;
+	}
+
+	if (filters.pricing) {
+		filter.pricing = filters.pricing;
+	}
+
+	const query = filters.q?.trim();
+	if (query) {
+		filter.$text = { $search: query };
+	}
+
+	if (filters.tags) {
+		const tags = splitFilterValues(filters.tags);
+		if (tags.length === 1) {
+			filter.tags = tags[0];
+		} else if (tags.length > 1) {
+			filter.tags = { $in: tags };
+		}
+	}
+
+	return filter;
+};
+
+export const buildEntryListPage = ({
+	limit,
+	page,
+	offset,
+}: EntryListPagination): EntryListPage => {
+	const skip = offset ?? (page - 1) * limit;
+
+	return {
+		limit,
+		offset: skip,
+		page: Math.floor(skip / limit) + 1,
+		skip,
+	};
+};

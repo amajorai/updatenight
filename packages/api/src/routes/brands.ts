@@ -9,7 +9,7 @@ import { z } from "zod";
 import {
 	requireRoleMiddleware,
 	requireUserMiddleware,
-} from "../middleware/auth.ts";
+} from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];

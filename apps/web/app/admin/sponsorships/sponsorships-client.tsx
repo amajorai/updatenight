@@ -233,10 +233,10 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 			}
 			return (
 				<>
-					<DropdownMenuItem onSelect={() => doBulkApprove([row._id])}>
+					<DropdownMenuItem onClick={() => doBulkApprove([row._id])}>
 						Approve
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => doBulkCancel([row._id])}>
+					<DropdownMenuItem onClick={() => doBulkCancel([row._id])}>
 						Cancel
 					</DropdownMenuItem>
 				</>

@@ -1,6 +1,13 @@
 "use server";
 
+import type {
+	CatalogEntryKind,
+	ComponentPreview,
+	EntryBody,
+} from "@updatenight/types";
 import { serverFetch } from "@/src/lib/server-api";
+
+const KEY_FEATURE_SEPARATOR = /\r?\n/;
 
 export interface EntryInput {
 	bodyGettingStarted: string;
@@ -9,13 +16,16 @@ export interface EntryInput {
 	bodyOverview: string;
 	bodyUseCases: string;
 	categories: string;
+	componentPreview?: ComponentPreview;
+	componentSlug?: string;
 	description: string;
 	docsUrl: string;
 	featured: boolean;
 	homepageUrl: string;
 	installSnippet: string;
-	kind: "tool" | "skill" | "mcp";
+	kind: CatalogEntryKind;
 	name: string;
+	parentLibraryId?: string;
 	pricing: "free" | "freemium" | "paid" | "open-source" | "unknown";
 	repoUrl: string;
 	slug: string;
@@ -38,6 +48,9 @@ export interface EntryRow {
 	} | null;
 	brandId?: { _id: string; name: string; slug: string } | string | null;
 	categories: string[];
+	componentLibrarySlug?: string;
+	componentPreview?: ComponentPreview;
+	componentSlug?: string;
 	createdAt: string;
 	description: string;
 	docsUrl: string;
@@ -47,6 +60,7 @@ export interface EntryRow {
 	kind: string;
 	name: string;
 	ogImage?: string;
+	parentLibraryId?: string;
 	pendingRequests: number;
 	pricing: string;
 	publishedAt: string | undefined;
@@ -70,6 +84,74 @@ export interface UpdateRequestRow {
 	status: string;
 }
 
+type EntryApiInput = Omit<
+	Partial<EntryInput>,
+	| "bodyGettingStarted"
+	| "bodyKeyFeatures"
+	| "bodyLimitations"
+	| "bodyOverview"
+	| "bodyUseCases"
+	| "categories"
+	| "tags"
+> & {
+	body?: Partial<EntryBody>;
+	categories?: string[];
+	tags?: string[];
+};
+
+function splitCommaSeparatedValues(value: string): string[] {
+	return value
+		.split(",")
+		.map((item) => item.trim())
+		.filter(Boolean);
+}
+
+function toEntryApiInput(input: Partial<EntryInput>): EntryApiInput {
+	const {
+		bodyGettingStarted,
+		bodyKeyFeatures,
+		bodyLimitations,
+		bodyOverview,
+		bodyUseCases,
+		categories,
+		tags,
+		...fields
+	} = input;
+	const result: EntryApiInput = { ...fields };
+
+	if (categories !== undefined) {
+		result.categories = splitCommaSeparatedValues(categories);
+	}
+	if (tags !== undefined) {
+		result.tags = splitCommaSeparatedValues(tags);
+	}
+
+	const body: Partial<EntryBody> = {};
+	if (bodyGettingStarted !== undefined) {
+		body.gettingStarted = bodyGettingStarted;
+	}
+	if (bodyKeyFeatures !== undefined) {
+		body.keyFeatures = bodyKeyFeatures
+			.split(KEY_FEATURE_SEPARATOR)
+			.map((item) => item.trim())
+			.filter(Boolean);
+	}
+	if (bodyLimitations !== undefined) {
+		body.limitations = bodyLimitations;
+	}
+	if (bodyOverview !== undefined) {
+		body.overview = bodyOverview;
+	}
+	if (bodyUseCases !== undefined) {
+		body.useCases = bodyUseCases;
+	}
+	if (Object.keys(body).length > 0) {
+		result.body = body;
+	}
+
+	return result;
+}
+
 export async function fetchAdminEntries(): Promise<EntryRow[]> {
 	try {
 		return await serverFetch<EntryRow[]>("/api/admin/entries");
@@ -85,7 +167,7 @@ export async function createEntryAction(
 		const result = await serverFetch<{ _id: string }>("/api/admin/entries", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(data),
+			body: JSON.stringify(toEntryApiInput(data)),
 		});
 		return { ok: true, id: result._id };
 	} catch (err) {
@@ -105,7 +187,7 @@ export async function updateEntryAction(
 		await serverFetch(`/api/admin/entries/${id}`, {
 			method: "PATCH",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(data),
+			body: JSON.stringify(toEntryApiInput(data)),
 		});
 		return { ok: true };
 	} catch (err) {

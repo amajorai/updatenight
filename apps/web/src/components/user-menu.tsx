@@ -12,6 +12,7 @@ import { Skeleton } from "@updatenight/ui/components/skeleton";
 import {
 	BookMarked,
 	BotMessageSquare,
+	BriefcaseBusiness,
 	Cable,
 	LogOut,
 	Megaphone,
@@ -27,6 +28,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 
 import { authClient } from "@/src/lib/auth-client";
 import { getDiceBearUrl } from "@/src/lib/avatar";
@@ -141,6 +143,13 @@ function DropdownContent({
 			</DropdownMenuItem>
 			<DropdownMenuItem
 				className="cursor-pointer gap-2"
+				onClick={() => router.push("/portfolio")}
+			>
+				<BriefcaseBusiness className="size-3.5 text-muted-foreground" />
+				Builder portfolio
+			</DropdownMenuItem>
+			<DropdownMenuItem
+				className="cursor-pointer gap-2"
 				onClick={() => router.push("/advertise")}
 			>
 				<Megaphone className="size-3.5 text-muted-foreground" />
@@ -233,6 +242,11 @@ export default function UserMenu({
 }) {
 	const router = useRouter();
 	const { data: session, isPending } = authClient.useSession();
+	const [mounted, setMounted] = useState(false);
+
+	useEffect(() => {
+		setMounted(true);
+	}, []);
 
 	const handleSignOut = () => {
 		authClient.signOut({
@@ -242,7 +256,7 @@ export default function UserMenu({
 		});
 	};
 
-	if (isPending) {
+	if (!mounted || isPending) {
 		return variant === "nav" ? (
 			<div className="flex flex-1 items-center justify-center py-4">
 				<Skeleton className="h-5 w-5 rounded-full" />

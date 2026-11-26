@@ -14,6 +14,12 @@ export const env = createEnv({
 			.default("development"),
 		CORS_ORIGIN: z.string().url().default("http://localhost:3000"),
 
+		// OAuth providers — optional; each provider requires both values
+		GITHUB_CLIENT_ID: z.string().min(1).optional(),
+		GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
+		GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+		GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+
 		// GitHub stars scraping — optional, only needed for admin import feature
 		GITHUB_USERNAME: z.string().optional(),
 		GITHUB_TOKEN: z.string().min(1).optional(),
@@ -22,6 +28,7 @@ export const env = createEnv({
 		POLAR_ACCESS_TOKEN: z.string().min(1).optional(),
 		POLAR_SANDBOX: z.enum(["true", "false"]).optional(),
 		POLAR_SUCCESS_URL: z.string().url().optional(),
+		POLAR_PRODUCT_PROJECT_PACK: z.string().min(1).optional(),
 		POLAR_WEBHOOK_SECRET: z.string().min(1).optional(),
 		POLAR_PRODUCT_SPONSOR_STARTER: z.string().min(1).optional(),
 		POLAR_PRODUCT_SPONSOR_NEWSLETTER: z.string().min(1).optional(),

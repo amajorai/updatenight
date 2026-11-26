@@ -1,18 +1,30 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getLibrary, unsaveByEntryId } from "@/lib/api";
-import { WEB_BASE } from "@/lib/api";
+import { getCatalogEntryUrl } from "@/lib/catalog";
 import type { SavedEntry } from "@/lib/types";
+import { LoadError } from "./LoadError";
 
 export function LibraryView() {
   const [saves, setSaves] = useState<SavedEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const loadLibrary = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      setSaves(await getLibrary());
+    } catch {
+      setSaves([]);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    getLibrary()
-      .then((data) => setSaves(data))
-      .catch(() => setSaves([]))
-      .finally(() => setLoading(false));
-  }, []);
+    void loadLibrary();
+  }, [loadLibrary]);
 
   async function handleUnsave(save: SavedEntry) {
     if (!save.entryId) return;
@@ -26,7 +38,10 @@ export function LibraryView() {
   function openEntry(save: SavedEntry) {
     if (!save.entryId) return;
     const { kind, slug } = save.entryId;
-    browser.tabs.create({ url: `${WEB_BASE}/${kind}/${slug}` });
+    const url = getCatalogEntryUrl(kind, slug);
+    if (url) {
+      browser.tabs.create({ url });
+    }
   }
 
   if (loading) {
@@ -35,6 +50,10 @@ export function LibraryView() {
         <div className="spinner" />
       </div>
     );
+  }
+
+  if (error) {
+    return <LoadError message="Library failed to load. Try again." onRetry={() => void loadLibrary()} />;
   }
 
   if (saves.length === 0) {

@@ -1,5 +1,10 @@
 "use client";
 
+import {
+	type CatalogEntryKind,
+	UPDATE_REQUEST_REASONS,
+	type UpdateRequestReason,
+} from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
@@ -12,33 +17,41 @@ import { Label } from "@updatenight/ui/components/label";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { FlagIcon } from "lucide-react";
 import { useState } from "react";
+import { submitUpdateRequest } from "@/src/actions/update-request-actions";
 
-const REASON_OPTIONS: { value: string; label: string }[] = [
-	{ value: "outdated-info", label: "Outdated information" },
-	{ value: "wrong-pricing", label: "Wrong pricing" },
-	{ value: "broken-links", label: "Broken links" },
-	{ value: "missing-features", label: "Missing features or integrations" },
-	{ value: "incorrect-description", label: "Incorrect description" },
-	{ value: "other", label: "Other" },
-];
+const REASON_LABELS = {
+	"outdated-info": "Outdated information",
+	"wrong-pricing": "Wrong pricing",
+	"broken-links": "Broken links",
+	"missing-features": "Missing features or integrations",
+	"incorrect-description": "Incorrect description",
+	other: "Other",
+} satisfies Record<UpdateRequestReason, string>;
+
+const REASON_OPTIONS = UPDATE_REQUEST_REASONS.map((value) => ({
+	value,
+	label: REASON_LABELS[value],
+}));
 
 interface ToolDetailClientProps {
-	entryId: string;
+	entryKind: CatalogEntryKind;
 	entryName: string;
+	entrySlug: string;
 }
 
 export function ToolDetailClient({
-	entryId,
+	entryKind,
+	entrySlug,
 	entryName,
 }: ToolDetailClientProps) {
 	const [open, setOpen] = useState(false);
-	const [reasons, setReasons] = useState<string[]>([]);
+	const [reasons, setReasons] = useState<UpdateRequestReason[]>([]);
 	const [comment, setComment] = useState("");
 	const [submitting, setSubmitting] = useState(false);
 	const [submitted, setSubmitted] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	function toggleReason(value: string) {
+	function toggleReason(value: UpdateRequestReason) {
 		setReasons((prev) =>
 			prev.includes(value) ? prev.filter((r) => r !== value) : [...prev, value]
 		);
@@ -63,12 +76,12 @@ export function ToolDetailClient({
 		setSubmitting(true);
 		setError(null);
 		try {
-			const res = await fetch("/api/update-request", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ entryId, reasons, comment }),
+			const result = await submitUpdateRequest({
+				kind: entryKind,
+				slug: entrySlug,
+				reasons,
+				comment,
 			});
-			const result = await res.json();
 			if (!result.ok) {
 				setError(result.error ?? "Something went wrong. Please try again.");
 				return;

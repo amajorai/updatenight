@@ -1,9 +1,9 @@
 ---
 title: Entries
-description: List and retrieve catalog entries — AI developer tools, skills, and MCP servers — from the Update Night API.
+description: List and retrieve tools, skills, MCP servers, component libraries, and individual components from the Update Night API.
 ---
 
-The Entries API provides access to the full Update Night catalog. Each entry represents an AI developer tool, skill, or MCP server.
+The Entries API provides access to the full Update Night catalog. UI component libraries use a parent entry plus independently searchable component entries.
 
 ---
 
@@ -20,7 +20,8 @@ Returns a paginated list of catalog entries. Supports text search and filtering.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `q` | string | — | Text search query |
-| `kind` | string | — | Filter by `tool`, `skill`, or `mcp` |
+| `kind` | string | — | Filter by `tool`, `skill`, `mcp`, `component-library`, or `component` |
+| `componentLibrarySlug` | string | — | Restrict `kind=component` results to a library slug |
 | `category` | string | — | Filter by category slug (e.g. `agent-framework`, `vector-db`) |
 | `pricing` | string | — | Filter by pricing type: `free`, `freemium`, `paid`, `open-source` |
 | `status` | string | `published` | Entry status (`published` or `draft`) |
@@ -98,7 +99,7 @@ Returns full details for a single catalog entry.
 
 | Parameter | Description |
 |-----------|-------------|
-| `kind` | Entry type: `tool`, `skill`, or `mcp` |
+| `kind` | Entry type: `tool`, `skill`, `mcp`, or `component-library` |
 | `slug` | URL-safe identifier (e.g. `langgraph`, `browserbase-mcp`) |
 
 ### Response
@@ -132,6 +133,16 @@ Returns the full entry object (see schema below).
   </Tab>
 </Tabs>
 
+### Get one component page
+
+Component pages use their library slug and component slug together, so the same component name can appear in multiple libraries.
+
+```
+GET /api/entries/component/:librarySlug/:componentSlug
+```
+
+For example, `GET /api/entries/component/shadcn-ui/button` returns the individually indexed `Button` page in the `shadcn/ui` library.
+
 ---
 
 ## Entry Schema
@@ -141,13 +152,20 @@ Returns the full entry object (see schema below).
   _id: string
   name: string
   slug: string
-  kind: "tool" | "skill" | "mcp"
+  kind: "tool" | "skill" | "mcp" | "component-library" | "component"
   tagline: string
   description: string
   category: string
   pricing: "free" | "freemium" | "paid" | "open-source"
   homepage: string
   installSnippet?: string
+  parentLibraryId?: string
+  componentLibrarySlug?: string
+  componentSlug?: string
+  componentPreview?:
+    | { type: "demo", demoId: string }
+    | { type: "image", url: string }
+    | { type: "video", url: string }
   status: "published" | "draft"
   publishedAt: string   // ISO 8601
   updatedAt: string     // ISO 8601
@@ -156,7 +174,8 @@ Returns the full entry object (see schema below).
 
 ### Field Notes
 
-- **`kind`** — `tool` (standalone product), `skill` (agent skill/plugin), `mcp` (Model Context Protocol server)
+- **`kind`** — `tool`, `skill`, `mcp`, `component-library` (gallery parent), or `component` (one component page)
+- **`componentPreview`** — an allowlisted local demo or an HTTPS image/video URL; remote executable code is not accepted
 - **`category`** — Slug of the category. Common values: `agent-framework`, `llm`, `vector-db`, `rag`, `observability`, `code-gen`, `data-pipeline`, `browser-automation`
 - **`pricing`** — Billing model at the time of cataloging
 - **`installSnippet`** — Shell command or config snippet for installing/adding the entry, when available
@@ -177,3 +196,31 @@ Returns the full entry object (see schema below).
 | `data-pipeline` | Data ingestion and ETL for AI |
 | `memory` | Long-term memory systems for agents |
 | `deployment` | Model serving and inference infrastructure |
+
+---
+
+## Import a Component Library (Admin)
+
+Admins can create a component library and its child component pages from one component-index URL.
+
+```
+POST /api/admin/scrape/component-library
+Content-Type: application/json
+```
+
+```json
+{
+  "name": "shadcn/ui",
+  "componentsUrl": "https://ui.shadcn.com/docs/components",
+  "homepageUrl": "https://ui.shadcn.com",
+  "repoUrl": "https://github.com/shadcn-ui/ui"
+}
+```
+
+`name` and `componentsUrl` are required. `homepageUrl` and `repoUrl` are optional. The endpoint requires an admin session and accepts public HTTPS URLs only. The scraper discovers up to 100 direct child links under the index path on the same site, then creates a draft library and draft component entries. Recognized shadcn pages use Update Night's local live demos; other pages use safe HTTPS image or video metadata when available.
+
+```json
+{ "jobId": "..." }
+```
+
+Check the job with `GET /api/admin/jobs/:jobId`. Review and publish the library and component pages from **Admin → Entries**.

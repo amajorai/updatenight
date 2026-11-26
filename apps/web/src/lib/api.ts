@@ -31,6 +31,14 @@ export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
 	});
 }
 
+export async function apiPut<T>(path: string, body?: unknown): Promise<T> {
+	return await apiFetch<T>(path, {
+		method: "PUT",
+		headers: { "Content-Type": "application/json" },
+		body: body === undefined ? undefined : JSON.stringify(body),
+	});
+}
+
 export async function apiDelete<T = { ok: boolean }>(path: string): Promise<T> {
 	return await apiFetch<T>(path, { method: "DELETE" });
 }

@@ -9,14 +9,16 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@updatenight/ui/components/card";
+import { Input } from "@updatenight/ui/components/input";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { type FormEvent, memo, useEffect, useState } from "react";
 import { sileo } from "sileo";
-import type { BatchImportResult, TriggerResult } from "./actions";
+import type { TriggerResult } from "./actions";
 import {
 	fetchImageBackfillStats,
 	fetchScrapeStatus,
-	getTextPasteJobStatus,
+	getJobStatus,
+	importComponentLibrary,
 	importDiscord,
 	importGithubStars,
 	importTelegram,
@@ -49,7 +51,7 @@ function jobStatusVariant(status: string) {
 	return "outline" as const;
 }
 
-function pasteStatusClass(status: "queued" | "running" | "done" | "failed") {
+function jobStatusClass(status: "queued" | "running" | "done" | "failed") {
 	if (status === "failed") {
 		return "border-destructive/30 bg-destructive/10 text-destructive";
 	}
@@ -57,6 +59,82 @@ function pasteStatusClass(status: "queued" | "running" | "done" | "failed") {
 		return "border-emerald-500/30 bg-emerald-500/10 text-emerald-400";
 	}
 	return "border-border bg-muted text-muted-foreground";
+}
+
+interface JobStatus {
+	errors?: string[];
+	extractedCount?: number;
+	status: "queued" | "running" | "done" | "failed";
+}
+
+// Tracks a background scrape job, polling its status until it finishes.
+function useImportJob() {
+	const [status, setStatus] = useState<JobStatus | null>(null);
+	const [jobId, setJobId] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!jobId) {
+			return;
+		}
+		const id = setInterval(async () => {
+			try {
+				const s = await getJobStatus(jobId);
+				if (!s) {
+					return;
+				}
+				setStatus(s);
+				if (s.status === "done" || s.status === "failed") {
+					clearInterval(id);
+				}
+			} catch {
+				// ignore transient poll errors
+			}
+		}, 2000);
+		return () => clearInterval(id);
+	}, [jobId]);
+
+	const importing = status?.status === "queued" || status?.status === "running";
+
+	function start(id: string) {
+		setStatus({ status: "queued" });
+		setJobId(id);
+	}
+
+	function fail(message: string) {
+		setJobId(null);
+		setStatus({ status: "failed", errors: [message] });
+	}
+
+	return { status, importing, start, fail };
+}
+
+function JobStatusFeedback({ status }: { status: JobStatus | null }) {
+	if (!status) {
+		return null;
+	}
+	const errorCount = status.errors?.length ?? 0;
+	return (
+		<div
+			className={`rounded-md border p-2 text-xs ${jobStatusClass(status.status)}`}
+		>
+			{status.status === "queued" && "Queued — processing in background…"}
+			{status.status === "running" &&
+				`Running… ${status.extractedCount ?? 0} imported`}
+			{status.status === "done" && (
+				<span>
+					Done. {status.extractedCount ?? 0} imported
+					{errorCount > 0 && (
+						<span className="text-destructive">
+							{" "}
+							· {errorCount} error{errorCount === 1 ? "" : "s"}
+						</span>
+					)}
+				</span>
+			)}
+			{status.status === "failed" &&
+				`Failed. ${(status.errors ?? []).join(", ")}`}
+		</div>
+	);
 }
 
 function ImportCountSelect({
@@ -90,46 +168,15 @@ function ImportCountSelect({
 	);
 }
 
-function BatchImportFeedback({
-	result,
-	error,
-}: {
-	result: BatchImportResult | null;
-	error: string | null;
-}) {
-	if (!(result || error)) {
-		return null;
-	}
-	const failed = !!error;
-	return (
-		<div
-			className={`rounded-md border p-2 text-xs ${
-				failed
-					? "border-destructive/30 bg-destructive/10 text-destructive"
-					: "border-border bg-muted text-muted-foreground"
-			}`}
-		>
-			{error && <p>{error}</p>}
-			{result && (
-				<span>
-					{result.imported} imported
-					{result.skipped > 0 && `, ${result.skipped} skipped`}
-					{result.errors.length > 0 && (
-						<span className="text-destructive">
-							{" "}
-							· {result.errors.length} error
-							{result.errors.length > 1 ? "s" : ""}
-						</span>
-					)}
-				</span>
-			)}
-		</div>
-	);
-}
-
 // ─── PurgeSection ─────────────────────────────────────────────────────────────
 
-const PURGE_KINDS = ["github", "discord", "telegram", "text-paste"] as const;
+const PURGE_KINDS = [
+	"github",
+	"discord",
+	"telegram",
+	"text-paste",
+	"component-library",
+] as const;
 
 function PurgeSection() {
 	const [purging, setPurging] = useState<string | null>(null);
@@ -190,17 +237,11 @@ function PurgeSection() {
 
 const URL_DETECT_RE = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
 
-interface PasteJobStatus {
-	errors?: string[];
-	extractedCount?: number;
-	status: "queued" | "running" | "done" | "failed";
-}
-
 const TextPasteSection = memo(function TextPasteSection() {
 	const [text, setText] = useState("");
 	const [submitting, setSubmitting] = useState(false);
 	const [jobId, setJobId] = useState<string | null>(null);
-	const [jobStatus, setJobStatus] = useState<PasteJobStatus | null>(null);
+	const [jobStatus, setJobStatus] = useState<JobStatus | null>(null);
 
 	const detectedUrls = [...new Set(text.match(URL_DETECT_RE) ?? [])];
 
@@ -210,7 +251,7 @@ const TextPasteSection = memo(function TextPasteSection() {
 		}
 		const id = setInterval(async () => {
 			try {
-				const s = await getTextPasteJobStatus(jobId);
+				const s = await getJobStatus(jobId);
 				if (!s) {
 					return;
 				}
@@ -266,7 +307,7 @@ const TextPasteSection = memo(function TextPasteSection() {
 				)}
 				{jobStatus && (
 					<div
-						className={`rounded-md border p-3 text-xs ${pasteStatusClass(jobStatus.status)}`}
+						className={`rounded-md border p-3 text-xs ${jobStatusClass(jobStatus.status)}`}
 					>
 						{jobStatus.status === "queued" &&
 							"Queued — processing in background…"}
@@ -294,6 +335,127 @@ const TextPasteSection = memo(function TextPasteSection() {
 		</section>
 	);
 });
+
+const ComponentLibraryImportSection = memo(
+	function ComponentLibraryImportSection() {
+		const [name, setName] = useState("");
+		const [componentsUrl, setComponentsUrl] = useState("");
+		const [homepageUrl, setHomepageUrl] = useState("");
+		const [repoUrl, setRepoUrl] = useState("");
+		const [submitting, setSubmitting] = useState(false);
+		const job = useImportJob();
+
+		async function handleSubmit(event: FormEvent) {
+			event.preventDefault();
+			if (!(name.trim() && componentsUrl.trim())) {
+				return;
+			}
+			setSubmitting(true);
+			try {
+				const result = await importComponentLibrary({
+					name: name.trim(),
+					componentsUrl: componentsUrl.trim(),
+					...(homepageUrl.trim() ? { homepageUrl: homepageUrl.trim() } : {}),
+					...(repoUrl.trim() ? { repoUrl: repoUrl.trim() } : {}),
+				});
+				job.start(result.jobId);
+			} catch (error) {
+				job.fail(error instanceof Error ? error.message : "Import failed");
+			} finally {
+				setSubmitting(false);
+			}
+		}
+
+		return (
+			<section>
+				<h2 className="mb-2 font-medium text-foreground text-sm">
+					Component library
+				</h2>
+				<p className="mb-4 max-w-2xl text-muted-foreground text-xs">
+					Paste a library name and public HTTPS component index URL. We discover
+					direct component links on the same site, create draft child entries,
+					and attach registered live demos or component-specific safe image and
+					video previews. Pages without a preview stay draft until you add one
+					in Admin → Entries.
+				</p>
+				<form className="max-w-2xl space-y-3" onSubmit={handleSubmit}>
+					<label
+						className="block space-y-1.5 text-muted-foreground text-xs"
+						htmlFor="component-library-name"
+					>
+						<span>Library name</span>
+						<Input
+							id="component-library-name"
+							maxLength={120}
+							onChange={(event) => setName(event.target.value)}
+							placeholder="shadcn/ui"
+							required
+							value={name}
+						/>
+					</label>
+					<label
+						className="block space-y-1.5 text-muted-foreground text-xs"
+						htmlFor="component-library-index-url"
+					>
+						<span>Component index URL</span>
+						<Input
+							id="component-library-index-url"
+							maxLength={2048}
+							onChange={(event) => setComponentsUrl(event.target.value)}
+							placeholder="https://ui.shadcn.com/docs/components"
+							required
+							type="url"
+							value={componentsUrl}
+						/>
+					</label>
+					<div className="grid gap-3 sm:grid-cols-2">
+						<label
+							className="block space-y-1.5 text-muted-foreground text-xs"
+							htmlFor="component-library-homepage-url"
+						>
+							<span>Library homepage (optional)</span>
+							<Input
+								id="component-library-homepage-url"
+								onChange={(event) => setHomepageUrl(event.target.value)}
+								placeholder="https://ui.shadcn.com"
+								type="url"
+								value={homepageUrl}
+							/>
+						</label>
+						<label
+							className="block space-y-1.5 text-muted-foreground text-xs"
+							htmlFor="component-library-repo-url"
+						>
+							<span>Repository (optional)</span>
+							<Input
+								id="component-library-repo-url"
+								onChange={(event) => setRepoUrl(event.target.value)}
+								placeholder="https://github.com/shadcn-ui/ui"
+								type="url"
+								value={repoUrl}
+							/>
+						</label>
+					</div>
+					<div className="flex items-center gap-3">
+						<Button
+							disabled={
+								submitting ||
+								job.importing ||
+								!name.trim() ||
+								!componentsUrl.trim()
+							}
+							size="sm"
+							type="submit"
+						>
+							{submitting || job.importing ? "Importing…" : "Import library"}
+						</Button>
+						{job.status && <JobStatusFeedback status={job.status} />}
+					</div>
+				</form>
+			</section>
+		);
+	}
+);
 
 // ─── ImageBackfillSection ─────────────────────────────────────────────────────
 
@@ -396,13 +558,12 @@ const ImageBackfillSection = memo(function ImageBackfillSection() {
 interface SourceCardProps {
 	count: number;
 	description: string;
-	error: string | null;
 	importing: boolean;
+	jobStatus: JobStatus | null;
 	kind: string;
 	onCountChange: (n: number) => void;
 	onImport: () => Promise<void>;
 	onScrapeAll: () => void;
-	result: BatchImportResult | null;
 	title: string;
 	triggering: string | null;
 }
@@ -414,8 +575,7 @@ function SourceCard({
 	importing,
 	triggering,
 	kind,
-	result,
-	error,
+	jobStatus,
 	onCountChange,
 	onImport,
 	onScrapeAll,
@@ -450,7 +610,7 @@ function SourceCard({
 						{triggering === kind ? "Running…" : "Scrape all"}
 					</Button>
 				</div>
-				<BatchImportFeedback error={error} result={result} />
+				<JobStatusFeedback status={jobStatus} />
 			</CardFooter>
 		</Card>
 	);
@@ -472,24 +632,13 @@ export function ScrapeClient() {
 	const [loadingStatus, setLoadingStatus] = useState(false);
 
 	const [githubCount, setGithubCount] = useState(1);
-	const [githubResult, setGithubResult] = useState<BatchImportResult | null>(
-		null
-	);
-	const [githubError, setGithubError] = useState<string | null>(null);
-	const [importing, setImporting] = useState(false);
+	const github = useImportJob();
 
 	const [discordCount, setDiscordCount] = useState(1);
-	const [discordResult, setDiscordResult] = useState<BatchImportResult | null>(
-		null
-	);
-	const [discordError, setDiscordError] = useState<string | null>(null);
-	const [importingDiscord, setImportingDiscord] = useState(false);
+	const discord = useImportJob();
 
 	const [telegramCount, setTelegramCount] = useState(1);
-	const [telegramResult, setTelegramResult] =
-		useState<BatchImportResult | null>(null);
-	const [telegramError, setTelegramError] = useState<string | null>(null);
-	const [importingTelegram, setImportingTelegram] = useState(false);
+	const telegram = useImportJob();
 
 	const [triggering, setTriggering] = useState<string | null>(null);
 	const [triggerResult, setTriggerResult] = useState<
@@ -532,72 +681,57 @@ export function ScrapeClient() {
 					<SourceCard
 						count={githubCount}
 						description="Imports starred repos directly as entries. Process AI separately."
-						error={githubError}
-						importing={importing}
+						importing={github.importing}
+						jobStatus={github.status}
 						kind="github"
 						onCountChange={setGithubCount}
 						onImport={async () => {
-							setImporting(true);
-							setGithubResult(null);
-							setGithubError(null);
 							try {
-								setGithubResult(await importGithubStars(githubCount));
+								const { jobId } = await importGithubStars(githubCount);
+								github.start(jobId);
 							} catch (err) {
-								setGithubError(String(err));
-							} finally {
-								setImporting(false);
+								github.fail(err instanceof Error ? err.message : String(err));
 							}
 						}}
 						onScrapeAll={() => runTrigger("github", triggerGithubScrape)}
-						result={githubResult}
 						title="GitHub stars"
 						triggering={triggering}
 					/>
 					<SourceCard
 						count={discordCount}
 						description="Pulls URLs from configured channels. Imports as entries for later processing."
-						error={discordError}
-						importing={importingDiscord}
+						importing={discord.importing}
+						jobStatus={discord.status}
 						kind="discord"
 						onCountChange={setDiscordCount}
 						onImport={async () => {
-							setImportingDiscord(true);
-							setDiscordResult(null);
-							setDiscordError(null);
 							try {
-								setDiscordResult(await importDiscord(discordCount));
+								const { jobId } = await importDiscord(discordCount);
+								discord.start(jobId);
 							} catch (err) {
-								setDiscordError(String(err));
-							} finally {
-								setImportingDiscord(false);
+								discord.fail(err instanceof Error ? err.message : String(err));
 							}
 						}}
 						onScrapeAll={() => runTrigger("discord", triggerDiscordScrape)}
-						result={discordResult}
 						title="Discord"
 						triggering={triggering}
 					/>
 					<SourceCard
 						count={telegramCount}
 						description="Fetches last 7 days from the relay. Imports as entries for later processing."
-						error={telegramError}
-						importing={importingTelegram}
+						importing={telegram.importing}
+						jobStatus={telegram.status}
 						kind="telegram"
 						onCountChange={setTelegramCount}
 						onImport={async () => {
-							setImportingTelegram(true);
-							setTelegramResult(null);
-							setTelegramError(null);
 							try {
-								setTelegramResult(await importTelegram(telegramCount));
+								const { jobId } = await importTelegram(telegramCount);
+								telegram.start(jobId);
 							} catch (err) {
-								setTelegramError(String(err));
-							} finally {
-								setImportingTelegram(false);
+								telegram.fail(err instanceof Error ? err.message : String(err));
 							}
 						}}
 						onScrapeAll={() => runTrigger("telegram", triggerTelegramScrape)}
-						result={telegramResult}
 						title="Telegram"
 						triggering={triggering}
 					/>
@@ -720,6 +854,8 @@ export function ScrapeClient() {
 					</Card>
 				)}
 			</section>
+
+			<ComponentLibraryImportSection />
 
 			{/* Text paste */}
 			<TextPasteSection />

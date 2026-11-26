@@ -145,7 +145,7 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 					{row.status === "pending" && (
 						<>
 							<DropdownMenuItem
-								onSelect={async () => {
+								onClick={async () => {
 									patchCache((prev) =>
 										prev.map((c) =>
 											c._id === row._id ? { ...c, status: "approved" } : c
@@ -165,7 +165,7 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 								Approve
 							</DropdownMenuItem>
 							<DropdownMenuItem
-								onSelect={async () => {
+								onClick={async () => {
 									patchCache((prev) =>
 										prev.map((c) =>
 											c._id === row._id ? { ...c, status: "rejected" } : c

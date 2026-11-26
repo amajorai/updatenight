@@ -1,10 +1,12 @@
+import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
+
 export interface SavedEntry {
 	_id: string;
 	collectionIds: string[];
 	createdAt: string;
 	entry: {
 		_id: string;
-		kind: string;
+		kind: CatalogEntryKind;
 		slug: string;
 		name: string;
 		tagline: string;
@@ -13,6 +15,9 @@ export interface SavedEntry {
 		categories: string[];
 		sponsored: boolean;
 		featured: boolean;
+		componentLibrarySlug?: string;
+		componentPreview?: ComponentPreview;
+		componentSlug?: string;
 	};
 	note?: string;
 	tags: string[];

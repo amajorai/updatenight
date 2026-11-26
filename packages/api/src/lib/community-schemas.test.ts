@@ -1,0 +1,99 @@
+import { describe, expect, it } from "bun:test";
+import {
+	adminEventPatchSchema,
+	eventInputSchema,
+	postInputSchema,
+	projectInputSchema,
+	publicProfileInputSchema,
+	talentQuerySchema,
+} from "./community-schemas.ts";
+
+describe("community input schemas", () => {
+	it("normalizes public handles and skills", () => {
+		const result = publicProfileInputSchema.parse({
+			accountType: "builder",
+			displayName: " Ada Lovelace ",
+			handle: " Ada_Lovelace ",
+			skills: ["TypeScript", "typescript", "React"],
+		});
+
+		expect(result.handle).toBe("ada_lovelace");
+		expect(result.displayName).toBe("Ada Lovelace");
+		expect(result.skills).toEqual(["typescript", "react"]);
+	});
+
+	it("rejects project URLs with unsupported protocols or embedded credentials", () => {
+		const base = {
+			category: "Developer tools",
+			description: "A small example project.",
+			tagline: "A tool for building faster.",
+			title: "Build Kit",
+			type: "tool",
+		};
+
+		expect(
+			projectInputSchema.safeParse({ ...base, demoUrl: "javascript:alert(1)" })
+				.success
+		).toBe(false);
+		expect(
+			projectInputSchema.safeParse({
+				...base,
+				demoUrl: "https://user:secret@example.com",
+			}).success
+		).toBe(false);
+	});
+
+	it("rejects posts that exceed the public feed limit", () => {
+		const result = postInputSchema.safeParse({
+			body: "x".repeat(2001),
+			type: "discussion",
+		});
+
+		expect(result.success).toBe(false);
+	});
+
+	it("requires valid timing and a location for in-person events", () => {
+		const event = {
+			description: "Build an app in a weekend.",
+			endsAt: "2026-10-10T16:00:00.000Z",
+			mode: "in-person",
+			startsAt: "2026-10-10T10:00:00.000Z",
+			title: "Weekend hackathon",
+			type: "hackathon",
+		};
+
+		expect(eventInputSchema.safeParse(event).success).toBe(false);
+		expect(
+			eventInputSchema.safeParse({
+				...event,
+				location: "Singapore",
+				startsAt: "2026-10-10T16:00:00.000Z",
+			}).success
+		).toBe(false);
+	});
+
+	it("accepts only reversible event status changes and non-empty admin patches", () => {
+		expect(adminEventPatchSchema.safeParse({}).success).toBe(false);
+		expect(adminEventPatchSchema.safeParse({ status: "draft" }).success).toBe(
+			false
+		);
+		expect(
+			adminEventPatchSchema.safeParse({
+				registrationUrl: "",
+				status: "cancelled",
+			}).success
+		).toBe(true);
+		expect(
+			adminEventPatchSchema.safeParse({ organizerId: "another-user" }).success
+		).toBe(false);
+	});
+
+	it("parses open-to-work filters instead of treating the word false as true", () => {
+		expect(talentQuerySchema.parse({ openToWork: "true" }).openToWork).toBe(
+			true
+		);
+		expect(talentQuerySchema.parse({ openToWork: "false" }).openToWork).toBe(
+			false
+		);
+	});
+});

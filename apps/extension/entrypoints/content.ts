@@ -1,7 +1,13 @@
+import {
+	escapeCatalogText,
+	getCatalogEntryUrl,
+	normalizeCatalogUrl,
+} from "@/lib/catalog";
+
 export default defineContentScript({
   matches: ["<all_urls>"],
   main() {
-    const currentUrl = normalizeUrl(window.location.href);
+    const currentUrl = normalizeCatalogUrl(window.location.href);
 
     // 1. Check if this page is in the catalog
     browser.runtime.sendMessage({ type: "LOOKUP_URL", url: currentUrl }).then(
@@ -26,25 +32,21 @@ interface CatalogEntry {
   homepageUrl: string;
 }
 
-function normalizeUrl(url: string): string {
-  try {
-    const u = new URL(url);
-    return `${u.protocol}//${u.hostname}${u.pathname}`.replace(/\/$/, "");
-  } catch {
-    return url;
-  }
-}
-
 function injectCatalogBadge(entry: CatalogEntry) {
   if (document.getElementById("un-catalog-badge")) return;
+  const entryUrl = getCatalogEntryUrl(entry.kind, entry.slug);
+  if (!entryUrl) return;
 
   const badge = document.createElement("div");
   badge.id = "un-catalog-badge";
+  badge.setAttribute("role", "link");
+  badge.tabIndex = 0;
+  badge.setAttribute("aria-label", `Open ${entry.name} in Update Night`);
   badge.innerHTML = `
     <span style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:#a78bfa;text-transform:uppercase;margin-right:6px;">Update Night</span>
-    <span style="font-size:11px;font-weight:600;color:#fff;">${entry.name}</span>
-    <span style="font-size:11px;color:#a1a1aa;margin-left:6px;">${entry.tagline}</span>
-    <span style="display:inline-block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;background:rgba(124,58,237,0.2);color:#a78bfa;padding:2px 6px;border-radius:3px;margin-left:8px;">${entry.kind}</span>
+    <span style="font-size:11px;font-weight:600;color:#fff;">${escapeCatalogText(entry.name)}</span>
+    <span style="font-size:11px;color:#a1a1aa;margin-left:6px;">${escapeCatalogText(entry.tagline)}</span>
+    <span style="display:inline-block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;background:rgba(124,58,237,0.2);color:#a78bfa;padding:2px 6px;border-radius:3px;margin-left:8px;">${escapeCatalogText(entry.kind)}</span>
   `;
   Object.assign(badge.style, {
     position: "fixed",
@@ -63,7 +65,13 @@ function injectCatalogBadge(entry: CatalogEntry) {
   });
 
   badge.addEventListener("click", () => {
-    window.open(`https://updatenight.com/${entry.kind}/${entry.slug}`, "_blank", "noopener");
+    window.open(entryUrl, "_blank", "noopener,noreferrer");
+  });
+  badge.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      window.open(entryUrl, "_blank", "noopener,noreferrer");
+    }
   });
 
   // Close button
@@ -104,7 +112,7 @@ async function runLinkScan() {
 
   for (const a of anchors) {
     try {
-      const url = normalizeUrl(a.href);
+      const url = normalizeCatalogUrl(a.href);
       if (!url.startsWith("http")) continue;
       if (!urlToAnchors.has(url)) urlToAnchors.set(url, []);
       urlToAnchors.get(url)!.push(a);
@@ -125,7 +133,7 @@ async function runLinkScan() {
     urls: urlsToCheck,
   }).catch(() => ({ items: [] })) as { items: CatalogEntry[] };
 
-  const entryByUrl = new Map((res.items ?? []).map((e) => [normalizeUrl(e.homepageUrl), e]));
+  const entryByUrl = new Map((res.items ?? []).map((e) => [normalizeCatalogUrl(e.homepageUrl), e]));
 
   for (const url of urlsToCheck) {
     tooltipCache.set(url, entryByUrl.get(url) ?? null);
@@ -153,10 +161,10 @@ function attachLinkTooltip(a: HTMLAnchorElement, entry: CatalogEntry) {
     tooltip = document.createElement("div");
     tooltip.innerHTML = `
       <div style="font-size:10px;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px;">
-        Update Night · ${entry.kind}
+        Update Night · ${escapeCatalogText(entry.kind)}
       </div>
-      <div style="font-size:12px;font-weight:600;color:#fff;">${entry.name}</div>
-      <div style="font-size:11px;color:#a1a1aa;margin-top:2px;">${entry.tagline}</div>
+      <div style="font-size:12px;font-weight:600;color:#fff;">${escapeCatalogText(entry.name)}</div>
+      <div style="font-size:11px;color:#a1a1aa;margin-top:2px;">${escapeCatalogText(entry.tagline)}</div>
     `;
     Object.assign(tooltip.style, {
       position: "fixed",

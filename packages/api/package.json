@@ -6,6 +6,9 @@
   "exports": {
     ".": {
       "default": "./src/index.ts"
+    },
+    "./quota": {
+      "default": "./src/lib/quota.ts"
     }
   },
   "scripts": {

@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import type { Entry } from "@updatenight/types";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -46,27 +47,16 @@ chat.post(
 		]);
 		await connectMongo();
 
-		let entries: {
-			_id: string;
-			name: string;
-			tagline: string;
-			kind: string;
-			slug: string;
-		}[] = [];
+		let entries: Pick<Entry, "_id" | "name" | "tagline" | "kind" | "slug">[] =
+			[];
 
 		if (body.entryIds && body.entryIds.length > 0) {
-			const rawEntries = (await Entry.find(
+			const rawEntries = await Entry.find(
 				{ _id: { $in: body.entryIds }, status: "published" },
 				{ _id: 1, name: 1, tagline: 1, kind: 1, slug: 1 }
-			).lean()) as {
-				_id: { toString(): string };
-				name: string;
-				tagline: string;
-				kind: string;
-				slug: string;
-			}[];
+			).lean();
 			entries = rawEntries.map((e) => ({
-				_id: e._id.toString(),
+				_id: String(e._id),
 				name: e.name,
 				tagline: e.tagline,
 				kind: e.kind,
@@ -74,21 +64,15 @@ chat.post(
 			}));
 		} else {
 			// Use recent published entries as catalog context
-			const rawEntries = (await Entry.find(
+			const rawEntries = await Entry.find(
 				{ status: "published" },
 				{ _id: 1, name: 1, tagline: 1, kind: 1, slug: 1 }
 			)
 				.sort({ publishedAt: -1 })
 				.limit(100)
-				.lean()) as {
-				_id: { toString(): string };
-				name: string;
-				tagline: string;
-				kind: string;
-				slug: string;
-			}[];
+				.lean();
 			entries = rawEntries.map((e) => ({
-				_id: e._id.toString(),
+				_id: String(e._id),
 				name: e.name,
 				tagline: e.tagline,
 				kind: e.kind,

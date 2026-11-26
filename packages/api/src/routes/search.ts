@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -16,8 +17,8 @@ search.post(
 		"json",
 		z.object({
 			q: z.string().min(1).max(500),
-			kind: z.enum(["tool", "skill", "mcp"]).optional(),
-			limit: z.coerce.number().max(50).default(24),
+			kind: z.enum(CATALOG_ENTRY_KINDS).optional(),
+			limit: z.coerce.number().min(1).max(50).default(24),
 		})
 	),
 	async (c) => {
@@ -69,6 +70,11 @@ search.post(
 				tags: 1,
 				pricing: 1,
 				ogImage: 1,
+				homepageUrl: 1,
+				screenshots: 1,
+				componentLibrarySlug: 1,
+				componentSlug: 1,
+				componentPreview: 1,
 				status: 1,
 			}
 		).lean()) as Record<string, unknown>[];
@@ -86,6 +92,7 @@ search.post(
 					return null;
 				}
 				return {
+					_id: r.entryId,
 					entryId: r.entryId,
 					score: r.score,
 					kind: entry.kind,
@@ -96,6 +103,11 @@ search.post(
 					tags: entry.tags,
 					pricing: entry.pricing,
 					ogImage: entry.ogImage,
+					homepageUrl: entry.homepageUrl,
+					screenshots: entry.screenshots,
+					componentLibrarySlug: entry.componentLibrarySlug,
+					componentSlug: entry.componentSlug,
+					componentPreview: entry.componentPreview,
 					status: entry.status,
 				};
 			})

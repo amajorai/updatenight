@@ -6,6 +6,15 @@
   "exports": {
     ".": {
       "default": "./src/index.ts"
+    },
+    "./catalog-store": {
+      "default": "./src/catalog-store.ts"
+    },
+    "./component-library": {
+      "default": "./src/component-library.ts"
+    },
+    "./entry": {
+      "default": "./src/entry.ts"
     }
   },
   "scripts": {

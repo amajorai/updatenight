@@ -5,7 +5,8 @@
 	"scripts": {
 		"build": "vite build",
 		"serve": "vite preview",
-		"dev": "bun --env-file=../server/.env vite dev"
+		"dev": "bun --env-file=../server/.env vite dev",
+		"test:e2e": "playwright test --config e2e/playwright.config.mjs"
 	},
 	"dependencies": {
 		"@ai-sdk/react": "catalog:",

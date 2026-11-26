@@ -767,11 +767,18 @@ const ENTRY_COLUMNS: ColumnDef<EntryRow>[] = [
 		size: 110,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-xs text-muted-foreground">
-				{new Date(getValue() as string).toLocaleDateString()}
+				{formatEntryDate(getValue() as string)}
 			</span>
 		),
 	},
 ];
+
+function formatEntryDate(value: string | Date): string {
+	return new Intl.DateTimeFormat("en-US", {
+		dateStyle: "short",
+		timeZone: "UTC",
+	}).format(new Date(value));
+}
 
 // ---------------------------------------------------------------------------
 // Component
@@ -849,9 +856,9 @@ function UpdateRequestsDialog({ entryId, entryName, open, onClose, onResolved }:
 									<span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${req.status === "pending" ? "bg-amber-500/15 text-amber-500" : req.status === "resolved" ? "bg-emerald-500/15 text-emerald-500" : "bg-foreground/10 text-muted-foreground"}`}>
 										{req.status}
 									</span>
-									<span className="text-xs text-muted-foreground">
-										{new Date(req.createdAt).toLocaleDateString()}
-									</span>
+					<span className="text-xs text-muted-foreground">
+						{formatEntryDate(req.createdAt)}
+					</span>
 								</div>
 								{req.reasons.length > 0 && (
 									<div className="flex flex-wrap gap-1">
@@ -1062,11 +1069,11 @@ function AdminEntries() {
 			if (!row) return null;
 			return (
 				<>
-					<DropdownMenuItem onSelect={() => { setFormError(null); setEditEntry(row); }}>
+					<DropdownMenuItem onClick={() => { setFormError(null); setEditEntry(row); }}>
 						<EditIcon className="mr-2 size-3.5" />
 						Edit full form
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => setRequestsEntry(row)}>
+					<DropdownMenuItem onClick={() => setRequestsEntry(row)}>
 						<FlagIcon className="mr-2 size-3.5" />
 						Update requests
 						{row.pendingRequests > 0 && (
@@ -1077,26 +1084,26 @@ function AdminEntries() {
 					</DropdownMenuItem>
 					<DropdownMenuItem
 						disabled={row.status === "published"}
-						onSelect={() => handlePublish(row._id)}
+						onClick={() => handlePublish(row._id)}
 					>
 						<CheckCircleIcon className="mr-2 size-3.5" />
 						Publish
 					</DropdownMenuItem>
 					<DropdownMenuItem
 						disabled={row.status === "archived"}
-						onSelect={() => handleArchive(row._id)}
+						onClick={() => handleArchive(row._id)}
 					>
 						<ArchiveIcon className="mr-2 size-3.5" />
 						Archive
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => handleProcess(row._id)}>
+					<DropdownMenuItem onClick={() => handleProcess(row._id)}>
 						<BotIcon className="mr-2 size-3.5" />
 						Process AI
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
 						variant="destructive"
-						onSelect={async () => {
+						onClick={async () => {
 							if (!window.confirm(`Permanently delete "${row.name}"?`)) return;
 							patchCache((prev) => prev.filter((r) => r._id !== row._id));
 							const result = await hardDeleteEntry({ data: { id: row._id } });

@@ -1,0 +1,92 @@
+name: Release Update Night CLI
+
+on:
+  push:
+    tags:
+      - "cli-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    name: Validate the CLI package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.10
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Run CLI tests, lint, and type check
+        run: bun run test:cli && bun run --filter updatenight-cli check && bun run --filter updatenight-cli check-types
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: bun-linux-x64
+            binary: un
+            asset: un-linux-x64.tar.gz
+          - runner: ubuntu-24.04-arm
+            target: bun-linux-arm64
+            binary: un
+            asset: un-linux-arm64.tar.gz
+          - runner: macos-latest
+            target: bun-darwin-arm64
+            binary: un
+            asset: un-darwin-arm64.tar.gz
+          - runner: macos-15-intel
+            target: bun-darwin-x64
+            binary: un
+            asset: un-darwin-x64.tar.gz
+          - runner: windows-latest
+            target: bun-windows-x64
+            binary: un.exe
+            asset: un-windows-x64.zip
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.10
+      - name: Verify the release tag matches the CLI version
+        shell: bash
+        run: |
+          version=$(node -p "require('./apps/cli/package.json').version")
+          test "$GITHUB_REF_NAME" = "cli-v$version"
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Build standalone executable
+        run: bun build --compile --minify --target=${{ matrix.target }} --outfile=apps/cli/dist/${{ matrix.binary }} apps/cli/src/index.tsx
+      - name: Package Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path apps/cli/dist/${{ matrix.binary }} -DestinationPath apps/cli/dist/${{ matrix.asset }}
+      - name: Package Unix executable
+        if: runner.os != 'Windows'
+        run: tar -czf apps/cli/dist/${{ matrix.asset }} -C apps/cli/dist ${{ matrix.binary }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: apps/cli/dist/${{ matrix.asset }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Create release and attach platform builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release-assets/* --title "Update Night CLI $GITHUB_REF_NAME" --generate-notes

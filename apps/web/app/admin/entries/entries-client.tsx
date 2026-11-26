@@ -2,6 +2,8 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
+import type { ComponentPreview } from "@updatenight/types";
+import { CATALOG_ENTRY_KINDS, COMPONENT_DEMO_IDS } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
@@ -18,7 +20,7 @@ import {
 	Loader2Icon,
 	TrashIcon,
 } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { sileo } from "sileo";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
@@ -77,10 +79,17 @@ const EMPTY_FORM: EntryInput = {
 };
 
 function entryToFormValues(entry: EntryRow): EntryInput {
+	const kind = CATALOG_ENTRY_KINDS.find((value) => value === entry.kind);
+	if (!kind) {
+		throw new Error(`Unsupported entry kind: ${entry.kind}`);
+	}
 	return {
-		kind: entry.kind as EntryInput["kind"],
+		kind,
 		name: entry.name,
-		slug: entry.slug,
+		slug:
+			entry.kind === "component"
+				? (entry.componentSlug ?? entry.slug)
+				: entry.slug,
 		tagline: entry.tagline,
 		description: entry.description,
 		homepageUrl: entry.homepageUrl,
@@ -97,6 +106,9 @@ function entryToFormValues(entry: EntryRow): EntryInput {
 		bodyKeyFeatures: (entry.body?.keyFeatures ?? []).join("\n"),
 		bodyLimitations: entry.body?.limitations ?? "",
 		bodyGettingStarted: entry.body?.gettingStarted ?? "",
+		parentLibraryId: entry.parentLibraryId,
+		componentSlug: entry.componentSlug,
+		componentPreview: entry.componentPreview,
 	};
 }
 
@@ -124,6 +136,26 @@ function buildEntryPatch(
 		patch.featured = row.featured;
 	}
 	return patch;
+}
+
+function makeComponentPreview(type: string): ComponentPreview | undefined {
+	if (type === "demo") {
+		return { type, demoId: COMPONENT_DEMO_IDS[0] };
+	}
+	if (type === "image" || type === "video") {
+		return { type, url: "" };
+	}
+	return;
+}
+
+function getEntrySlugLabel(kind: EntryInput["kind"]): string {
+	if (kind === "component") {
+		return "Component slug";
+	}
+	if (kind === "component-library") {
+		return "Library slug";
+	}
+	return "Slug";
 }
 
 const REASON_LABELS: Record<string, string> = {
@@ -160,6 +192,8 @@ const ENTRY_COLUMNS: ColumnDef<EntryRow>[] = [
 					{ value: "tool", label: "Tool" },
 					{ value: "skill", label: "Skill" },
 					{ value: "mcp", label: "MCP" },
+					{ value: "component-library", label: "Component library" },
+					{ value: "component", label: "Component page" },
 				],
 			},
 		},
@@ -386,6 +420,7 @@ const ENTRY_COLUMNS: ColumnDef<EntryRow>[] = [
 interface EntryFormProps {
 	error: string | null;
 	initial: EntryInput;
+	libraries: EntryRow[];
 	onCancel: () => void;
 	onSubmit: (values: EntryInput) => Promise<void>;
 	saving: boolean;
@@ -395,6 +430,7 @@ interface EntryFormProps {
 function EntryForm({
 	initial,
 	submitLabel,
+	libraries,
 	onSubmit,
 	onCancel,
 	error,
@@ -409,6 +445,10 @@ function EntryForm({
 
 	async function handleSubmit(e: FormEvent) {
 		e.preventDefault();
+		if (form.kind === "component") {
+			await onSubmit({ ...form, componentSlug: form.slug });
+			return;
+		}
 		await onSubmit(form);
 	}
 
@@ -431,12 +471,32 @@ function EntryForm({
 					<select
 						className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
 						id="f-kind"
-						onChange={(e) => set("kind", e.target.value as EntryInput["kind"])}
+						onChange={(e) => {
+							const nextKind = CATALOG_ENTRY_KINDS.find(
+								(kind) => kind === e.target.value
+							);
+							if (!nextKind) {
+								return;
+							}
+							setForm((previous) =>
+								nextKind === "component"
+									? { ...previous, kind: nextKind }
+									: {
+											...previous,
+											kind: nextKind,
+											parentLibraryId: undefined,
+											componentSlug: undefined,
+											componentPreview: undefined,
+										}
+							);
+						}}
 						value={form.kind}
 					>
 						<option value="tool">tool</option>
 						<option value="skill">skill</option>
 						<option value="mcp">mcp</option>
+						<option value="component-library">component library</option>
+						<option value="component">component page</option>
 					</select>
 				</div>
 				<div className="flex flex-col gap-1">
@@ -483,6 +543,128 @@ function EntryForm({
 				</div>
 			</div>
 
+			{form.kind === "component" && (
+				<div className="rounded-lg border border-border bg-muted/20 p-4">
+					<p className="mb-3 font-medium text-sm">Component page</p>
+					<div className="grid gap-4 sm:grid-cols-2">
+						<div className="flex flex-col gap-1">
+							<label
+								className="font-normal text-foreground/50 text-xs"
+								htmlFor="f-parent-library"
+							>
+								Library folder <span className="text-red-400">*</span>
+							</label>
+							<select
+								className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+								id="f-parent-library"
+								onChange={(e) => set("parentLibraryId", e.target.value)}
+								required
+								value={form.parentLibraryId ?? ""}
+							>
+								<option disabled value="">
+									Choose a component library
+								</option>
+								{libraries
+									.filter((library) => library.status !== "archived")
+									.map((library) => (
+										<option key={library._id} value={library._id}>
+											{library.name}
+										</option>
+									))}
+							</select>
+						</div>
+						<div className="flex flex-col gap-1">
+							<label
+								className="font-normal text-foreground/50 text-xs"
+								htmlFor="f-component-preview-type"
+							>
+								Preview type <span className="text-red-400">*</span>
+							</label>
+							<select
+								className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+								id="f-component-preview-type"
+								onChange={(e) =>
+									set("componentPreview", makeComponentPreview(e.target.value))
+								}
+								required
+								value={form.componentPreview?.type ?? ""}
+							>
+								<option disabled value="">
+									Choose a preview
+								</option>
+								<option value="demo">Live shadcn demo</option>
+								<option value="image">Screenshot</option>
+								<option value="video">Video</option>
+							</select>
+						</div>
+						{form.componentPreview?.type === "demo" && (
+							<div className="flex flex-col gap-1 sm:col-span-2">
+								<label
+									className="font-normal text-foreground/50 text-xs"
+									htmlFor="f-component-demo"
+								>
+									Live demo <span className="text-red-400">*</span>
+								</label>
+								<select
+									className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+									id="f-component-demo"
+									onChange={(e) => {
+										const demoId = COMPONENT_DEMO_IDS.find(
+											(value) => value === e.target.value
+										);
+										if (demoId) {
+											set("componentPreview", { type: "demo", demoId });
+										}
+									}}
+									required
+									value={form.componentPreview.demoId}
+								>
+									{COMPONENT_DEMO_IDS.map((demoId) => (
+										<option key={demoId} value={demoId}>
+											{demoId}
+										</option>
+									))}
+								</select>
+							</div>
+						)}
+						{(form.componentPreview?.type === "image" ||
+							form.componentPreview?.type === "video") && (
+							<div className="flex flex-col gap-1 sm:col-span-2">
+								<label
+									className="font-normal text-foreground/50 text-xs"
+									htmlFor="f-component-preview-url"
+								>
+									HTTPS preview URL <span className="text-red-400">*</span>
+								</label>
+								<input
+									className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+									id="f-component-preview-url"
+									onChange={(e) => {
+										const preview = form.componentPreview;
+										if (
+											preview?.type === "image" ||
+											preview?.type === "video"
+										) {
+											set("componentPreview", {
+												...preview,
+												url: e.target.value,
+											});
+										}
+									}}
+									required
+									type="url"
+									value={form.componentPreview.url}
+								/>
+								<p className="text-muted-foreground text-xs">
+									Media stays in the gallery; remote component code is never
+									run.
+								</p>
+							</div>
+						)}
+					</div>
+				</div>
+			)}
+
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
 					<label
@@ -511,7 +693,8 @@ function EntryForm({
 						className="font-normal text-foreground/50 text-xs"
 						htmlFor="f-slug"
 					>
-						Slug <span className="text-red-400">*</span>
+						{getEntrySlugLabel(form.kind)}{" "}
+						<span className="text-red-400">*</span>
 					</label>
 					<input
 						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
@@ -521,6 +704,7 @@ function EntryForm({
 							set("slug", e.target.value);
 						}}
 						placeholder="auto-generated from name"
+						required
 						type="text"
 						value={form.slug}
 					/>
@@ -1194,88 +1378,77 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 		}
 	}
 
-	const contextMenuExtraItems = useCallback(
-		(rowIndex: number | null) => {
-			if (rowIndex === null) {
-				return null;
-			}
-			const row = grid.table.getRowModel().rows[rowIndex]?.original;
-			if (!row) {
-				return null;
-			}
-			return (
-				<>
-					<DropdownMenuItem
-						onSelect={() => {
-							setFormError(null);
-							setEditEntry(row);
-						}}
-					>
-						<EditIcon className="mr-2 size-3.5" />
-						Edit full form
-					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => setRequestsEntry(row)}>
-						<FlagIcon className="mr-2 size-3.5" />
-						Update requests
-						{row.pendingRequests > 0 && (
-							<span className="ml-auto rounded-full bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-500 text-xs">
-								{row.pendingRequests}
-							</span>
-						)}
-					</DropdownMenuItem>
-					<DropdownMenuItem
-						disabled={row.status === "published"}
-						onSelect={() => handlePublish(row._id)}
-					>
-						<CheckCircleIcon className="mr-2 size-3.5" />
-						Publish
-					</DropdownMenuItem>
-					<DropdownMenuItem
-						disabled={row.status === "archived"}
-						onSelect={() => handleArchive(row._id)}
-					>
-						<ArchiveIcon className="mr-2 size-3.5" />
-						Archive
-					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => handleProcess(row._id)}>
-						<BotIcon className="mr-2 size-3.5" />
-						Process AI
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-					<DropdownMenuItem
-						onSelect={async () => {
-							// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive row action
-							if (!window.confirm(`Permanently delete "${row.name}"?`)) {
-								return;
-							}
-							patchCache((prev) => prev.filter((r) => r._id !== row._id));
-							const result = await hardDeleteEntryAction(row._id);
-							if (!result.ok) {
-								invalidate();
-								sileo.error({ title: result.error ?? "Delete failed" });
-								return;
-							}
-							sileo.success({ title: "Deleted" });
-						}}
-						variant="destructive"
-					>
-						<TrashIcon className="mr-2 size-3.5" />
-						Delete
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-				</>
-			);
-		},
-		// biome-ignore lint/correctness/useExhaustiveDependencies: handlers are stable refs defined in component scope
-		[
-			grid.table,
-			handlePublish,
-			handleArchive,
-			handleProcess,
-			patchCache,
-			invalidate,
-		]
-	);
+	const contextMenuExtraItems = (rowIndex: number | null) => {
+		if (rowIndex === null) {
+			return null;
+		}
+		const row = grid.table.getRowModel().rows[rowIndex]?.original;
+		if (!row) {
+			return null;
+		}
+		return (
+			<>
+				<DropdownMenuItem
+					onClick={() => {
+						setFormError(null);
+						setEditEntry(row);
+					}}
+				>
+					<EditIcon className="mr-2 size-3.5" />
+					Edit full form
+				</DropdownMenuItem>
+				<DropdownMenuItem onClick={() => setRequestsEntry(row)}>
+					<FlagIcon className="mr-2 size-3.5" />
+					Update requests
+					{row.pendingRequests > 0 && (
+						<span className="ml-auto rounded-full bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-500 text-xs">
+							{row.pendingRequests}
+						</span>
+					)}
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					disabled={row.status === "published"}
+					onClick={() => handlePublish(row._id)}
+				>
+					<CheckCircleIcon className="mr-2 size-3.5" />
+					Publish
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					disabled={row.status === "archived"}
+					onClick={() => handleArchive(row._id)}
+				>
+					<ArchiveIcon className="mr-2 size-3.5" />
+					Archive
+				</DropdownMenuItem>
+				<DropdownMenuItem onClick={() => handleProcess(row._id)}>
+					<BotIcon className="mr-2 size-3.5" />
+					Process AI
+				</DropdownMenuItem>
+				<DropdownMenuSeparator />
+				<DropdownMenuItem
+					onClick={async () => {
+						// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive row action
+						if (!window.confirm(`Permanently delete "${row.name}"?`)) {
+							return;
+						}
+						patchCache((prev) => prev.filter((r) => r._id !== row._id));
+						const result = await hardDeleteEntryAction(row._id);
+						if (!result.ok) {
+							invalidate();
+							sileo.error({ title: result.error ?? "Delete failed" });
+							return;
+						}
+						sileo.success({ title: "Deleted" });
+					}}
+					variant="destructive"
+				>
+					<TrashIcon className="mr-2 size-3.5" />
+					Delete
+				</DropdownMenuItem>
+				<DropdownMenuSeparator />
+			</>
+		);
+	};
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
@@ -1365,6 +1538,9 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 							error={formError}
 							initial={EMPTY_FORM}
 							key={String(createOpen)}
+							libraries={data.filter(
+								(entry) => entry.kind === "component-library"
+							)}
 							onCancel={() => {
 								setCreateOpen(false);
 								setFormError(null);
@@ -1402,6 +1578,9 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 							error={formError}
 							initial={entryToFormValues(editEntry)}
 							key={editEntry._id}
+							libraries={data.filter(
+								(entry) => entry.kind === "component-library"
+							)}
 							onCancel={() => {
 								setEditEntry(null);
 								setFormError(null);

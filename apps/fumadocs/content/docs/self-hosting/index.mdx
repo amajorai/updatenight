@@ -12,7 +12,7 @@ A self-hosted deployment consists of three services:
 | Service | Default Port | What it does |
 |---------|-------------|--------------|
 | **API server** (`apps/server`) | `3000` | Hono backend — auth, catalog, search, scraping, billing |
-| **Web app** (`apps/web`) | `3001` | React/TanStack frontend for browsing and managing entries |
+| **Web app** (`apps/web`) | `3001` | Next.js frontend for browsing and managing entries |
 | **Docs** (`apps/fumadocs`) | `3002` | This documentation site (optional) |
 
 The CLI (`un`) and MCP server (`updatenight-mcp`) are Rust binaries that communicate with the API server. They work against any deployment — set `UPDATENIGHT_API_URL` to point them at your instance.
@@ -23,7 +23,7 @@ The CLI (`un`) and MCP server (`updatenight-mcp`) are Rust binaries that communi
 |-------|-----------|
 | Runtime | Bun v1.3.10+ |
 | API framework | Hono |
-| Frontend | React 19, TanStack Router, Vite |
+| Frontend | Next.js 16, React 19 |
 | Primary database | MongoDB (Atlas free tier works) |
 | Vector database | PostgreSQL + pgvector |
 | Authentication | Better-Auth |
@@ -94,4 +94,5 @@ Self-hosting requires accounts with several external services. Most have generou
   <Card title="Environment Variables" href="/docs/self-hosting/environment" description="Every environment variable explained with examples" />
   <Card title="Local Development" href="/docs/self-hosting/development" description="Start all services locally and run the dev loop" />
   <Card title="Architecture" href="/docs/self-hosting/architecture" description="Monorepo layout, data flow, and package dependency graph" />
+  <Card title="Testing and checks" href="/docs/self-hosting/testing" description="Run workspace regression tests and documentation checks" />
 </Cards>

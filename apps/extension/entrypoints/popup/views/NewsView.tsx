@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getNews } from "@/lib/api";
 import type { NewsItem } from "@/lib/types";
+import { LoadError } from "./LoadError";
 
 function timeAgo(dateStr: string) {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -14,13 +15,24 @@ function timeAgo(dateStr: string) {
 export function NewsView() {
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const loadNews = useCallback(async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      setItems((await getNews(7)).items);
+    } catch {
+      setItems([]);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    getNews(7)
-      .then((res) => setItems(res.items))
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
-  }, []);
+    void loadNews();
+  }, [loadNews]);
 
   if (loading) {
     return (
@@ -28,6 +40,10 @@ export function NewsView() {
         <div className="spinner" />
       </div>
     );
+  }
+
+  if (error) {
+    return <LoadError message="News failed to load. Try again." onRetry={() => void loadNews()} />;
   }
 
   if (items.length === 0) {

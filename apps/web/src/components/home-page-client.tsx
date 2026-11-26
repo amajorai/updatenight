@@ -2,9 +2,11 @@
 
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { cn } from "@updatenight/ui/lib/utils";
+import { ChevronRight } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Fragment, useEffect, useState } from "react";
+import { type FormEvent, Fragment, useMemo, useState } from "react";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import {
 	DiscoveryRow,
@@ -12,6 +14,10 @@ import {
 	entryHref,
 } from "@/src/components/discovery";
 import { authClient } from "@/src/lib/auth-client";
+
+const MorphSlider = dynamic(() => import("@/src/components/morph-slider"), {
+	ssr: false,
+});
 
 interface NewsItem {
 	_id: string;
@@ -47,12 +53,17 @@ function appendRef(url: string): string {
 	}
 }
 
-const TOTAL_SLIDES_WITH_HERO = (itemCount: number) => itemCount + 1;
+const MORPH_SLIDER_HERO_IMAGE = "/morph-slider-hero.png";
+const MORPH_SLIDER_FALLBACK_IMAGES = [
+	"/morph-slider-fallback-blue.png",
+	"/morph-slider-fallback-violet.png",
+	"/morph-slider-fallback-teal.png",
+	"/morph-slider-fallback-amber.png",
+] as const;
 
-// Average perceived luminance (0-255) above which an OG image counts as "light",
-// so the overlaid text switches to black; darker images use white text.
-const LIGHT_LUMA_THRESHOLD = 145;
-const LUMA_SAMPLE_SIZE = 32;
+function toMorphSliderImage(url: string): string {
+	return `/_next/image?url=${encodeURIComponent(url)}&w=1200&q=75`;
+}
 
 interface HeroSlideProps {
 	mcpCount: number;
@@ -72,30 +83,59 @@ function HeroSlide({
 	newsCount,
 }: HeroSlideProps) {
 	const { data: session } = authClient.useSession();
+	const [waitlistState, setWaitlistState] = useState<
+		"idle" | "submitting" | "success" | "error"
+	>("idle");
+
+	async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const email = new FormData(event.currentTarget).get("email");
+		if (typeof email !== "string") {
+			return;
+		}
+
+		setWaitlistState("submitting");
+		try {
+			const response = await fetch(
+				`${process.env.NEXT_PUBLIC_SERVER_URL}/api/waitlist`,
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ email, source: "directory" }),
+				}
+			);
+			if (!response.ok) {
+				throw new Error("Could not subscribe right now. Please try again.");
+			}
+			setWaitlistState("success");
+		} catch {
+			setWaitlistState("error");
+		}
+	}
 
 	const stats = [
 		{ count: toolCount, label: "tools" },
 		{ count: skillCount, label: "skills" },
 		{ count: mcpCount, label: "MCPs" },
 		{ count: newsCount, label: "news" },
-	].filter((s) => s.count > 0);
+	].filter((stat) => stat.count > 0);
 
 	return (
-		<div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center [background:radial-gradient(125%_125%_at_50%_0%,transparent_40%,var(--color-blue-600),var(--color-white)_100%)] sm:p-10">
-			<h1 className="font-medium text-2xl text-foreground tracking-tight sm:text-4xl">
+		<div className="absolute inset-0 z-[2] flex flex-col items-center justify-center bg-black/40 p-6 text-center text-white sm:p-10">
+			<h1 className="font-medium text-2xl tracking-tight sm:text-4xl">
 				The missing directory for builders.
 			</h1>
-			<p className="mx-auto mt-2 max-w-md text-foreground/55 text-sm sm:text-base">
-				Discover the best tools, agent skills, and MCP servers, all in one
-				place. Curated by humans.
+			<p className="mx-auto mt-2 max-w-md text-sm text-white/75 sm:text-base">
+				Discover tools, agent skills, MCP servers, and component libraries in
+				one place. Curated by humans.
 			</p>
 			{stats.length > 0 && (
-				<div className="mt-3 flex items-center gap-2 text-foreground/35 text-xs">
-					{stats.map((s, i) => (
-						<Fragment key={s.label}>
-							{i > 0 && <span aria-hidden="true">·</span>}
+				<div className="mt-3 flex items-center gap-2 text-white/55 text-xs">
+					{stats.map((stat, index) => (
+						<Fragment key={stat.label}>
+							{index > 0 && <span aria-hidden="true">·</span>}
 							<span>
-								{s.count.toLocaleString()} {s.label}
+								{stat.count.toLocaleString()} {stat.label}
 							</span>
 						</Fragment>
 					))}
@@ -116,16 +156,7 @@ function HeroSlide({
 			)}
 			<form
 				className="mx-auto mt-5 flex w-full max-w-sm flex-col items-center gap-2 sm:flex-row"
-				onSubmit={(e) => {
-					e.preventDefault();
-					const fd = new FormData(e.currentTarget);
-					const email = fd.get("email") as string;
-					fetch("/api/waitlist", {
-						method: "POST",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({ email }),
-					});
-				}}
+				onSubmit={handleWaitlistSubmit}
 			>
 				<Input
 					className="flex-1 rounded-lg focus-visible:ring-foreground/20"
@@ -138,12 +169,22 @@ function HeroSlide({
 				/>
 				<Button
 					className="w-full rounded-lg sm:w-auto"
+					disabled={waitlistState === "submitting"}
 					type="submit"
-					variant="default"
 				>
-					Subscribe
+					{waitlistState === "submitting" ? "Subscribing…" : "Subscribe"}
 				</Button>
 			</form>
+			{waitlistState === "success" && (
+				<p className="mt-2 text-foreground/65 text-xs" role="status">
+					You're on the list. We'll send the weekly digest.
+				</p>
+			)}
+			{waitlistState === "error" && (
+				<p className="mt-2 text-red-400 text-xs" role="alert">
+					Could not subscribe right now. Please try again.
+				</p>
+			)}
 			<p className="mt-2 text-foreground/40 text-xs">
 				Weekly digest, no noise.
 			</p>
@@ -168,221 +209,101 @@ function HeroCarousel({
 	mcpCount,
 	newsCount,
 }: HeroCarouselProps) {
-	const total = TOTAL_SLIDES_WITH_HERO(items.length);
+	const imageEntries = useMemo(() => items.slice(0, 5), [items]);
+	const sliderItems = useMemo(
+		() => [
+			{
+				id: "intro",
+				image: MORPH_SLIDER_HERO_IMAGE,
+				fallbackImage: MORPH_SLIDER_HERO_IMAGE,
+			},
+			...imageEntries.map((item, index) => {
+				const fallbackImage =
+					MORPH_SLIDER_FALLBACK_IMAGES[
+						index % MORPH_SLIDER_FALLBACK_IMAGES.length
+					];
+				return {
+					id: item._id,
+					image: item.ogImage
+						? toMorphSliderImage(item.ogImage)
+						: fallbackImage,
+					fallbackImage,
+					caption: item.name,
+				};
+			}),
+		],
+		[imageEntries]
+	);
 	const [current, setCurrent] = useState(0);
 	const [paused, setPaused] = useState(false);
-	// Maps an OG image URL to whether it is light (true) or dark (false), so the
-	// overlaid text can pick pure black or white for consistent contrast.
-	const [lightMap, setLightMap] = useState<Record<string, boolean>>({});
-	const currentOgImage = current > 0 ? items[current - 1]?.ogImage : undefined;
-
-	useEffect(() => {
-		if (paused) {
-			return;
-		}
-		const t = setInterval(() => setCurrent((i) => (i + 1) % total), 8000);
-		return () => clearInterval(t);
-	}, [total, paused]);
-
-	// Sample each carousel image's brightness once (via the same-origin Next image
-	// optimizer so the canvas is not tainted by cross-origin sources).
-	useEffect(() => {
-		let cancelled = false;
-		const sample = (url: string) => {
-			const img = new Image();
-			img.onload = () => {
-				try {
-					const canvas = document.createElement("canvas");
-					canvas.width = LUMA_SAMPLE_SIZE;
-					canvas.height = LUMA_SAMPLE_SIZE;
-					const ctx = canvas.getContext("2d");
-					if (!ctx) {
-						return;
-					}
-					ctx.drawImage(img, 0, 0, LUMA_SAMPLE_SIZE, LUMA_SAMPLE_SIZE);
-					const { data } = ctx.getImageData(
-						0,
-						0,
-						LUMA_SAMPLE_SIZE,
-						LUMA_SAMPLE_SIZE
-					);
-					let sum = 0;
-					for (let i = 0; i < data.length; i += 4) {
-						sum +=
-							0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
-					}
-					const isLight = sum / (data.length / 4) > LIGHT_LUMA_THRESHOLD;
-					if (!cancelled) {
-						setLightMap((prev) =>
-							url in prev ? prev : { ...prev, [url]: isLight }
-						);
-					}
-				} catch {
-					// Sampling can fail (e.g. decode error); leave unset to default to white.
-				}
-			};
-			img.src = `/_next/image?url=${encodeURIComponent(url)}&w=64&q=75`;
-		};
-		for (const it of items) {
-			if (it.ogImage) {
-				sample(it.ogImage);
-			}
-		}
-		return () => {
-			cancelled = true;
-		};
-	}, [items]);
-
-	const renderSlide = () => {
-		if (current === 0) {
-			return (
-				<HeroSlide
-					mcpCount={mcpCount}
-					newsCount={newsCount}
-					onInputBlur={() => setPaused(false)}
-					onInputFocus={() => setPaused(true)}
-					skillCount={skillCount}
-					toolCount={toolCount}
-				/>
-			);
-		}
-		const item = items[current - 1];
-		// Light image -> black text, dark image -> white text. Defaults to white
-		// until the brightness sample resolves.
-		const isLight = item.ogImage ? Boolean(lightMap[item.ogImage]) : false;
-		return (
-			<Link className="absolute inset-0" href={entryHref(item)}>
-				{item.ogImage ? (
-					<>
-						{/* biome-ignore lint/performance/noImgElement: dynamic OG image URL */}
-						{/* biome-ignore lint/correctness/useImageSize: image-derived fade backdrop */}
-						<img
-							alt=""
-							aria-hidden
-							className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-2xl"
-							src={item.ogImage}
-						/>
-						{/* biome-ignore lint/performance/noImgElement: dynamic OG image URL */}
-						{/* biome-ignore lint/correctness/useImageSize: fills container via CSS */}
-						<img
-							alt={item.name}
-							className="absolute top-0 right-0 h-full w-[78%] object-cover object-center"
-							src={item.ogImage}
-							style={{
-								maskImage: [
-									"linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.2) 8%, rgba(0,0,0,0.6) 18%, black 30%, black 62%, rgba(0,0,0,0.6) 76%, rgba(0,0,0,0.2) 88%, transparent 100%)",
-									"linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 5%, rgba(0,0,0,0.85) 10%, black 16%)",
-								].join(", "),
-								maskComposite: "intersect",
-								WebkitMaskImage: [
-									"linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.2) 8%, rgba(0,0,0,0.6) 18%, black 30%, black 62%, rgba(0,0,0,0.6) 76%, rgba(0,0,0,0.2) 88%, transparent 100%)",
-									"linear-gradient(to right, transparent 0%, rgba(0,0,0,0.4) 5%, rgba(0,0,0,0.85) 10%, black 16%)",
-								].join(", "),
-								WebkitMaskComposite: "destination-in",
-							}}
-						/>
-					</>
-				) : (
-					<div className="absolute inset-0 bg-gradient-to-br from-foreground/15 to-foreground/5" />
-				)}
-				<div className="absolute inset-y-0 left-0 flex w-1/2 flex-col justify-end p-6 pb-8 sm:p-10 sm:pb-10">
-					<h2
-						className={`font-semibold text-3xl sm:text-4xl ${isLight ? "text-black" : "text-white"}`}
-					>
-						{item.name}
-					</h2>
-					<p
-						className={`mt-2 line-clamp-2 max-w-xs text-sm ${isLight ? "text-black/70" : "text-white/85"}`}
-					>
-						{item.tagline}
-					</p>
-					{item.categories?.length > 0 && (
-						<div className="mt-3 flex flex-wrap gap-1.5">
-							{item.categories.slice(0, 3).map((cat) => (
-								<span
-									className={`rounded-full px-2.5 py-0.5 text-xs ${isLight ? "bg-black/10 text-black/80" : "bg-white/20 text-white"}`}
-									key={cat}
-								>
-									{cat}
-								</span>
-							))}
-						</div>
-					)}
-				</div>
-			</Link>
-		);
-	};
+	const currentItem = current > 0 ? imageEntries[current - 1] : undefined;
 
 	return (
 		<div
-			className={`group relative mb-10 aspect-[2.5/1] overflow-hidden rounded-xl p-[3px] transition-colors ${current > 0 ? "hover:bg-foreground/10" : ""} ${centered ? "mt-4" : "-mx-4"}`}
+			className={cn(
+				"group relative mb-10 aspect-[2.5/1] overflow-hidden rounded-xl p-[3px] transition-colors",
+				centered ? "mx-auto mt-4 max-w-6xl" : "-mx-4"
+			)}
 		>
-			{currentOgImage && (
-				// biome-ignore lint/performance/noImgElement: dynamic OG image URL
-				// biome-ignore lint/correctness/useImageSize: decorative hover effect
-				<img
-					alt=""
-					aria-hidden
-					className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover:opacity-100"
-					src={currentOgImage}
+			<div className="relative h-full w-full overflow-hidden rounded-[9px] bg-muted">
+				<MorphSlider
+					aria-label="Featured Update Night entries"
+					autoplay={imageEntries.length > 0 && !paused}
+					autoplayDelay={8}
+					className="h-full w-full"
+					duration={1.05}
+					items={sliderItems}
+					loop
+					onIndexChange={setCurrent}
+					radius={9}
+					showCaptions={false}
+					showControls={imageEntries.length > 0}
+					showIndicators={imageEntries.length > 0}
+					transition="melt"
 				/>
-			)}
-			<div className="relative h-full w-full overflow-hidden rounded-[9px]">
-				{renderSlide()}
-			</div>
-			{total > 1 && (
-				<>
-					<Button
-						aria-label="Previous slide"
-						className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full bg-black/40 text-white opacity-0 transition-opacity hover:bg-black/60 hover:text-white active:-translate-y-1/2! group-hover:opacity-100"
-						onClick={() => setCurrent((i) => (i - 1 + total) % total)}
-						size="icon-sm"
-						variant="ghost"
+				<div
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-black/75 via-black/25 to-transparent"
+				/>
+				{currentItem ? (
+					<Link
+						aria-label={`${currentItem.name}: ${currentItem.tagline}`}
+						className="absolute inset-y-0 left-0 z-[2] flex w-1/2 flex-col justify-end p-6 pb-8 text-white sm:p-10 sm:pb-10"
+						href={entryHref(currentItem)}
 					>
-						<ChevronLeft className="h-4 w-4" />
-					</Button>
-					<Button
-						aria-label="Next slide"
-						className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-black/40 text-white opacity-0 transition-opacity hover:bg-black/60 hover:text-white active:-translate-y-1/2! group-hover:opacity-100"
-						onClick={() => setCurrent((i) => (i + 1) % total)}
-						size="icon-sm"
-						variant="ghost"
-					>
-						<ChevronRight className="h-4 w-4" />
-					</Button>
-					<div className="absolute right-5 bottom-4 flex items-center gap-1.5">
-						{Array.from({ length: total }, (_, i) => `dot-${i}`).map(
-							(dotKey, i) =>
-								i === current ? (
-									<button
-										aria-label={`Go to slide ${i + 1}`}
-										className="relative h-1.5 w-4 overflow-hidden rounded-full bg-white/30"
-										key={dotKey}
-										onClick={() => setCurrent(i)}
-										type="button"
+						<p
+							aria-live="polite"
+							className="font-semibold text-3xl sm:text-4xl"
+						>
+							{currentItem.name}
+						</p>
+						<span className="mt-2 line-clamp-2 max-w-xs text-sm text-white/80">
+							{currentItem.tagline}
+						</span>
+						{currentItem.categories.length > 0 && (
+							<span className="mt-3 flex flex-wrap gap-1.5">
+								{currentItem.categories.slice(0, 3).map((category) => (
+									<span
+										className="rounded-full bg-white/15 px-2.5 py-0.5 text-white/90 text-xs"
+										key={category}
 									>
-										<div
-											className="absolute inset-y-0 left-0 rounded-full bg-white"
-											key={current}
-											style={{
-												animation: "carousel-fill 8s linear forwards",
-												animationPlayState: paused ? "paused" : "running",
-											}}
-										/>
-									</button>
-								) : (
-									<button
-										aria-label={`Go to slide ${i + 1}`}
-										className="h-1.5 w-1.5 rounded-full bg-white/40 transition-colors hover:bg-white/60"
-										key={dotKey}
-										onClick={() => setCurrent(i)}
-										type="button"
-									/>
-								)
+										{category}
+									</span>
+								))}
+							</span>
 						)}
-					</div>
-				</>
-			)}
+					</Link>
+				) : (
+					<HeroSlide
+						mcpCount={mcpCount}
+						newsCount={newsCount}
+						onInputBlur={() => setPaused(false)}
+						onInputFocus={() => setPaused(true)}
+						skillCount={skillCount}
+						toolCount={toolCount}
+					/>
+				)}
+			</div>
 		</div>
 	);
 }
@@ -450,9 +371,7 @@ export default function HomePageClient({
 }: HomePageClientProps) {
 	const allEntries = [...tools, ...skills, ...mcp];
 	const heroItems =
-		featured.filter((e) => e.ogImage).length > 0
-			? featured.filter((e) => e.ogImage).slice(0, 6)
-			: allEntries.filter((e) => e.ogImage).slice(0, 5);
+		featured.length > 0 ? featured.slice(0, 5) : allEntries.slice(0, 5);
 
 	return (
 		<DiscoveryShell storageKey="discovery">

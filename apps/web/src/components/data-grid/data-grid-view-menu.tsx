@@ -20,6 +20,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Settings2 } from "lucide-react";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
+import { getDataGridColumnLabel } from "@/src/lib/data-grid-column-label";
 
 interface DataGridViewMenuProps<TData>
 	extends React.ComponentProps<typeof PopoverContent> {
@@ -82,7 +83,7 @@ export function DataGridViewMenu<TData>({
 									}
 								>
 									<span className="truncate">
-										{column.columnDef.meta?.label ?? column.id}
+										{getDataGridColumnLabel(column)}
 									</span>
 									<Check
 										className={cn(

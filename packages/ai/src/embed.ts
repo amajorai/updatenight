@@ -163,6 +163,8 @@ export async function embedEntry(entry: {
 	tagline?: string;
 	description?: string;
 	installSnippet?: string;
+	componentLibrarySlug?: string;
+	componentSlug?: string;
 	body?: {
 		overview?: string;
 		useCases?: string;
@@ -198,6 +200,12 @@ export async function embedEntry(entry: {
 	}
 	if (entry.installSnippet) {
 		parts.push(entry.installSnippet);
+	}
+	if (entry.componentLibrarySlug) {
+		parts.push(`Component library: ${entry.componentLibrarySlug}`);
+	}
+	if (entry.componentSlug) {
+		parts.push(`Component: ${entry.componentSlug}`);
 	}
 
 	const fullText = parts.join("\n\n");

@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { QUOTAS } from "@updatenight/config";
 import { Hono } from "hono";
 import { z } from "zod";
-import { requireUserMiddleware } from "../middleware/auth.ts";
+import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
 const library = new Hono<AppEnv>();

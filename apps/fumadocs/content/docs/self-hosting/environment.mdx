@@ -7,10 +7,10 @@ Copy the example files and fill in the values before starting any services:
 
 ```sh
 cp apps/server/.env.example apps/server/.env
-cp apps/web/.env.example apps/web/.env
+cp apps/web/.env.example apps/web/.env.local
 ```
 
-The API server (`apps/server`) holds the majority of configuration. The web app (`apps/web`) only needs to know where the server is.
+The API server (`apps/server`) holds the majority of configuration. It also syncs the Git-backed catalog manifest on startup. The web app (`apps/web`) only needs to know where the server is.
 
 <Callout type="warn">
   Never commit `.env` files to version control. They contain secrets. The `.env.example` files are safe to commit — they contain placeholder values only.
@@ -54,7 +54,7 @@ postgresql://username:password@host:5432/database
 
 ### GitHub OAuth
 
-Used for "Sign in with GitHub". Create an OAuth App at [github.com/settings/developers](https://github.com/settings/developers).
+Used for "Sign in with GitHub". Create an OAuth App at [github.com/settings/developers](https://github.com/settings/developers). The web app requests `read:user` and `user:email`.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
@@ -97,9 +97,11 @@ Used for checkout, subscription management, and webhooks. Create an account at [
 | `POLAR_PRODUCT_STUDIO` | Yes | Polar product ID for Studio tier (yearly) |
 | `POLAR_PRODUCT_STUDIO_MONTHLY` | Yes | Polar product ID for Studio tier (monthly) |
 | `POLAR_PRODUCT_LIFETIME` | Yes | Polar product ID for Lifetime access |
-| `POLAR_PRODUCT_SPONSORSHIP_SMALL` | No | Polar product ID for small sponsorship tier |
-| `POLAR_PRODUCT_SPONSORSHIP_MEDIUM` | No | Polar product ID for medium sponsorship tier |
-| `POLAR_PRODUCT_SPONSORSHIP_LARGE` | No | Polar product ID for large sponsorship tier |
+| `POLAR_PRODUCT_PROJECT_PACK` | No | One-time 30-day Pro offer. The Project Pack card is hidden when this product ID is absent. |
+| `POLAR_PRODUCT_SPONSOR_STARTER` | No | Polar product ID for the Starter sponsorship tier |
+| `POLAR_PRODUCT_SPONSOR_NEWSLETTER` | No | Polar product ID for the Newsletter sponsorship tier |
+| `POLAR_PRODUCT_SPONSOR_PLATINUM` | No | Polar product ID for the Platinum sponsorship tier |
+| `POLAR_PRODUCT_SPONSOR_SPOTLIGHT` | No | Polar product ID for the one-time Spotlight sponsorship tier |
 
 <Callout type="info">
   Product IDs are found in your Polar dashboard under **Products**. Each product has a unique UUID. Sponsorship product IDs are only needed if you enable the sponsorship feature.
@@ -107,10 +109,10 @@ Used for checkout, subscription management, and webhooks. Create an account at [
 
 Set up a Polar webhook at:
 ```
-{BETTER_AUTH_URL}/api/webhooks/polar
+{BETTER_AUTH_URL}/api/billing/webhook
 ```
 
-Subscribe to these events: `order.created`, `subscription.created`, `subscription.updated`, `subscription.revoked`.
+Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled`, `order.created`, and `order.paid`.
 
 ### Email (Resend)
 
@@ -170,18 +172,20 @@ PostHog is used for server-side analytics. If omitted, analytics events are sile
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `CRON_SECRET` | Yes | Arbitrary secret string that authorizes calls to the `/api/cron` endpoint |
+| `UPDATENIGHT_CATALOG_STORE_DIR` | No | Directory containing `manifest.json`. Defaults to the repository's `catalog-store` directory; relative paths are resolved from the server process working directory. |
 
 The cron endpoint is called by external schedulers (e.g. Vercel Cron, GitHub Actions). Set this to a long random string and include it in the `Authorization` header of your cron caller.
 
 ---
 
-## Web App (`apps/web/.env`)
+## Web App (`apps/web/.env.local`)
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `VITE_SERVER_URL` | Yes | URL of the API server (e.g. `http://localhost:3000`) |
+| `NEXT_PUBLIC_SERVER_URL` | Yes | URL of the API server (e.g. `http://localhost:3000`) |
+| `NEXT_PUBLIC_DOCS_URL` | No | URL of the Fumadocs site shown in the user menu |
 
-The web app is a Vite SPA. All `VITE_` prefixed variables are embedded into the client bundle at build time — do not put secrets here.
+The web app is a Next.js application. `NEXT_PUBLIC_` variables are embedded into the client bundle at build time — do not put secrets here.
 
 ---
 
@@ -204,8 +208,9 @@ CRON_SECRET=<any random string>
 ```
 
 ```sh
-# apps/web/.env
-VITE_SERVER_URL=http://localhost:3000
+# apps/web/.env.local
+NEXT_PUBLIC_SERVER_URL=http://localhost:3000
+NEXT_PUBLIC_DOCS_URL=http://localhost:4000
 ```
 
 Billing, email, storage, and analytics can be configured later once the core stack is running.

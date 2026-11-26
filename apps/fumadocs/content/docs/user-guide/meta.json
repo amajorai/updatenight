@@ -1,4 +1,17 @@
 {
   "title": "User Guide",
-  "pages": ["index", "search", "browse", "library", "organizations", "pricing"]
+  "pages": [
+    "index",
+    "discovery",
+    "portfolios-and-talent",
+    "challenges-and-events",
+    "search",
+    "ai-agent-activity",
+    "browse",
+    "cart",
+    "components",
+    "library",
+    "organizations",
+    "pricing"
+  ]
 }

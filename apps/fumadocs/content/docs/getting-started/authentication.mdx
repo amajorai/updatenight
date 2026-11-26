@@ -21,6 +21,18 @@ Authorization: Bearer <your-access-token>
 
 You can retrieve your access token from the web app's account settings page.
 
+## Sign in with GitHub
+
+On the web app, choose **Continue with GitHub** on either the sign-in or sign-up page. Better Auth sends you to GitHub, then returns you to the page you were trying to open after the session is created. GitHub sign-in can also create your Update Night account on the first successful login.
+
+For self-hosted deployments, configure `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` on the API server. The OAuth App callback URL is:
+
+```
+{BETTER_AUTH_URL}/api/auth/callback/github
+```
+
+The app requests GitHub's `read:user` and `user:email` scopes so accounts with private primary email addresses can still complete sign-in.
+
 ## Device Authorization Flow
 
 The CLI and MCP server are headless clients — they run in your terminal or as a background process with no browser window. They authenticate using the **OAuth 2.0 Device Authorization Grant** ([RFC 8628](https://www.rfc-editor.org/rfc/rfc8628)).

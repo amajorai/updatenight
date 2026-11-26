@@ -1,21 +1,29 @@
 ---
 title: Browse
-description: How to browse the Update Night catalog — entry kinds, categories, pricing filters, and navigation.
+description: Browse Update Night tools, skills, MCP servers, and visual component-library galleries.
 ---
 
 The catalog can be browsed by entry kind, category, pricing model, and text search. Browsing doesn't consume search quota — only the search endpoint counts against your limit.
 
 ## Entry kinds
 
-Every catalog entry has one of three kinds:
+Catalog entries have one of these kinds:
 
 | Kind | Description |
 |------|-------------|
 | **Tool** | SDKs, frameworks, CLIs, platforms, and libraries for building AI-powered software |
 | **Skill** | Claude Code skills — slash commands that extend AI coding assistants with domain-specific behaviors |
 | **MCP** | Model Context Protocol servers — plugins that give AI assistants new tools, resources, and data sources |
+| **Component library** | A parent page that groups a UI library's individual components into a gallery |
+| **Component** | An individually searchable and saveable component page nested under its library |
 
 The kind is displayed as a badge on each entry card. You can filter the catalog to show only one kind at a time.
+
+## Component-library galleries
+
+Open **Components** from the Directory menu to browse public component libraries. Each library acts like a folder: its page shows a masonry gallery with previews, and each component opens at `/libraries/{librarySlug}/{componentSlug}`. Component pages can be searched and saved to your personal Library just like other catalog entries.
+
+Previews use either an allowlisted live demo rendered by Update Night or an HTTPS image/video supplied for the component. Remote component code is not executed in the gallery. This view is intended for UI component libraries; developer-documentation sites remain regular tool entries with links to their docs.
 
 ## Categories
 
@@ -57,6 +65,10 @@ Each entry has a detail page with:
 - **Links** — homepage, GitHub repository, documentation, and more
 - **Categories** — all category tags
 - **Related entries** — other catalog entries referenced in the description or news items
+
+## Featured carousel
+
+The AI tools directory at /directory starts with the Morph Slider featured carousel. It melts between featured images, advances automatically every eight seconds, and supports pointer dragging, keyboard arrows, previous/next controls, and slide markers. The active marker fills to show the time before the next slide.
 
 ## Browsing via the CLI
 

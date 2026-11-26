@@ -8,8 +8,9 @@ export default function HomePage() {
           Update Night Documentation
         </h1>
         <p className="text-lg text-fd-muted-foreground max-w-2xl mx-auto">
-          Everything you need to use and build with the Update Night AI developer
-          tools catalog — from quick setup to self-hosting your own instance.
+          Everything you need to use and build with the Update Night AI
+          developer tools catalog — from quick setup to self-hosting your own
+          instance.
         </p>
         <div className="mt-8 flex gap-4 justify-center">
           <Link
@@ -71,8 +72,8 @@ export default function HomePage() {
             Claude Code Skill
           </h2>
           <p className="text-sm text-fd-muted-foreground">
-            A Claude Code slash command skill that lets you search and browse the
-            catalog directly inside an agent session.
+            A Claude Code slash command skill that lets you search and browse
+            the catalog directly inside an agent session.
           </p>
           <div className="mt-4 text-sm font-mono bg-fd-muted rounded-md px-3 py-2 text-fd-foreground">
             /updatenight-newsletter
@@ -119,8 +120,7 @@ export default function HomePage() {
             {
               href: "/docs/self-hosting",
               title: "Self-Hosting",
-              description:
-                "Run the full stack on your own infrastructure.",
+              description: "Run the full stack on your own infrastructure.",
             },
           ].map((item) => (
             <Link

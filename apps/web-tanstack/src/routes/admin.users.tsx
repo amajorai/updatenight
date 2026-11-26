@@ -27,9 +27,6 @@ import {
 import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
-	DropdownMenuSub,
-	DropdownMenuSubContent,
-	DropdownMenuSubTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
@@ -304,7 +301,10 @@ const USER_COLUMNS: ColumnDef<UserRow>[] = [
 		size: 110,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-xs text-muted-foreground">
-				{new Date(getValue() as string).toLocaleDateString()}
+				{new Intl.DateTimeFormat("en-US", {
+					dateStyle: "short",
+					timeZone: "UTC",
+				}).format(new Date(getValue() as string))}
 			</span>
 		),
 	},
@@ -326,13 +326,13 @@ function AdminUsers() {
 		queryFn: () => fetchUsers({ data: { search: committedSearch || undefined } }),
 	});
 
-	function invalidate() {
-		queryClient.invalidateQueries({ queryKey: ["admin", "users", committedSearch] });
-	}
+	const invalidate = React.useCallback(() => {
+		return queryClient.invalidateQueries({ queryKey: ["admin", "users", committedSearch] });
+	}, [queryClient, committedSearch]);
 
-	function patchCache(updater: (prev: UserRow[]) => UserRow[]) {
+	const patchCache = React.useCallback((updater: (prev: UserRow[]) => UserRow[]) => {
 		queryClient.setQueryData<UserRow[]>(USERS_QUERY_KEY, (prev) => updater(prev ?? []));
-	}
+	}, [queryClient, committedSearch]);
 
 	// Dialog state
 	const [banTarget, setBanTarget] = React.useState<UserRow | null>(null);
@@ -346,7 +346,7 @@ function AdminUsers() {
 	const [createForm, setCreateForm] = React.useState({ email: "", password: "", name: "", role: "user" });
 
 	// Impersonation
-	const { data: sessionData } = authClient.useSession();
+	const { data: sessionData, refetch: refetchSession } = authClient.useSession();
 	// biome-ignore lint/suspicious/noExplicitAny: better-auth session extended type
 	const impersonatedBy = (sessionData?.session as any)?.impersonatedBy;
 
@@ -394,7 +394,7 @@ function AdminUsers() {
 	});
 
 	function doSearch(q: string) {
-		setCommittedSearch(q);
+		React.startTransition(() => setCommittedSearch(q));
 	}
 
 	async function handleBan() {
@@ -507,6 +507,7 @@ function AdminUsers() {
 	async function handleImpersonate(userId: string) {
 		try {
 			await authClient.admin.impersonateUser({ userId });
+			await refetchSession();
 			router.invalidate();
 		} catch (e) {
 			sileo.error({ title: e instanceof Error ? e.message : "Failed to impersonate" });
@@ -516,6 +517,7 @@ function AdminUsers() {
 	async function handleStopImpersonating() {
 		try {
 			await authClient.admin.stopImpersonating();
+			await refetchSession();
 			router.invalidate();
 		} catch (e) {
 			sileo.error({ title: e instanceof Error ? e.message : "Failed to stop impersonating" });
@@ -529,63 +531,68 @@ function AdminUsers() {
 			if (!row) return null;
 			return (
 				<>
-					<DropdownMenuSub>
-						<DropdownMenuSubTrigger>
+					{(["user", "editor", "admin"] as const).map((role) => (
+						<DropdownMenuItem
+							key={role}
+							disabled={row.role === role}
+							onClick={async () => {
+							patchCache((prev) =>
+								prev.map((user) =>
+									user.id === row.id ? { ...user, role } : user
+								)
+							);
+							try {
+								const result = await setRole({
+									data: { userId: row.id, role },
+								});
+								if (!result.ok) {
+								invalidate();
+									sileo.error({ title: "Failed to set role" });
+									return;
+								}
+								await invalidate();
+								sileo.success({ title: `Role set to ${role}` });
+							} catch (error) {
+								invalidate();
+								sileo.error({
+									title:
+										error instanceof Error
+										? error.message
+										: "Failed to set role",
+								});
+							}
+						}}
+						>
 							<ShieldIcon className="mr-2 size-3.5" />
-							Set role
-						</DropdownMenuSubTrigger>
-						<DropdownMenuSubContent>
-							{(["user", "editor", "admin"] as const).map((r) => (
-								<DropdownMenuItem
-									key={r}
-									disabled={row.role === r}
-									onSelect={async () => {
-										patchCache((prev) => prev.map((u) => u.id === row.id ? { ...u, role: r } : u));
-										try {
-											const result = await setRole({ data: { userId: row.id, role: r } });
-											if (!result.ok) {
-												invalidate();
-												sileo.error({ title: "Failed to set role" });
-												return;
-											}
-											sileo.success({ title: `Role set to ${r}` });
-										} catch (e) {
-											invalidate();
-											sileo.error({ title: e instanceof Error ? e.message : "Failed to set role" });
-										}
-									}}
-								>
-									{r}
-									{row.role === r && " ✓"}
-								</DropdownMenuItem>
-							))}
-						</DropdownMenuSubContent>
-					</DropdownMenuSub>
+							Set role to {role}
+						</DropdownMenuItem>
+					))}
+					<DropdownMenuSeparator />
 					{row.banned ? (
-						<DropdownMenuItem onSelect={() => handleUnban(row.id)}>
+						<DropdownMenuItem onClick={() => handleUnban(row.id)}>
 							<UserXIcon className="mr-2 size-3.5" />
 							Unban
 						</DropdownMenuItem>
 					) : (
-						<DropdownMenuItem onSelect={() => setBanTarget(row)}>
+						<DropdownMenuItem onClick={() => setBanTarget(row)}>
 							<UserXIcon className="mr-2 size-3.5" />
 							Ban user
 						</DropdownMenuItem>
 					)}
-					<DropdownMenuItem onSelect={() => handleRevokeAll(row.id)}>
+					<DropdownMenuItem onClick={() => handleRevokeAll(row.id)}>
 						<KeyRoundIcon className="mr-2 size-3.5" />
 						Revoke all sessions
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => handleOpenSessions(row)}>
+					<DropdownMenuItem onClick={() => handleOpenSessions(row)}>
 						<MonitorIcon className="mr-2 size-3.5" />
 						View sessions
 					</DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => handleImpersonate(row.id)}>
+					<DropdownMenuItem onClick={() => handleImpersonate(row.id)}>
 						<UserIcon className="mr-2 size-3.5" />
 						Impersonate
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
-					<DropdownMenuItem variant="destructive" onSelect={() => setDeleteTarget(row)}>
+					<DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(row)}>
 						<TrashIcon className="mr-2 size-3.5" />
 						Delete user
 					</DropdownMenuItem>
@@ -593,7 +600,7 @@ function AdminUsers() {
 				</>
 			);
 		},
-		[grid.table],
+		[grid.table, patchCache, invalidate, handleUnban, handleRevokeAll, handleOpenSessions, handleImpersonate],
 	);
 
 	return (
@@ -628,7 +635,7 @@ function AdminUsers() {
 						onChange={(e) => setSearch(e.target.value)}
 						onKeyDown={(e) => { if (e.key === "Enter") doSearch(search); }}
 					/>
-					<Button disabled={loading} size="sm" variant="outline" onClick={() => doSearch(search)}>
+					<Button aria-busy={loading} aria-label="Search users" size="sm" variant="outline" onClick={() => doSearch(search)}>
 						<Search className="size-4" />
 					</Button>
 				</div>

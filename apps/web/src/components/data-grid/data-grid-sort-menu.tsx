@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
+import { getDataGridColumnLabel } from "@/src/lib/data-grid-column-label";
 
 const SORT_SHORTCUT_KEY = "s";
 const REMOVE_SORT_SHORTCUTS = new Set(["backspace", "delete"]);
@@ -80,7 +81,7 @@ export function DataGridSortMenu<TData>({
 				continue;
 			}
 
-			const label = column.columnDef.meta?.label ?? column.id;
+			const label = getDataGridColumnLabel(column);
 			labels.set(column.id, label);
 
 			if (!sortingIds.has(column.id)) {

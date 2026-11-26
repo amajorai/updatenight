@@ -15,6 +15,10 @@ import { Progress } from "@updatenight/ui/components/progress";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { SlidingNumber } from "@/src/components/sliding-number";
+import {
+	createProjectPackCheckout,
+	createTierCheckout,
+} from "@/src/lib/pricing-actions";
 
 const TIERS = [
 	{
@@ -123,7 +127,9 @@ function tierCta(
 }
 
 interface PricingClientProps {
-	count: number;
+	count: number | null;
+	isAuthenticated: boolean;
+	projectPackAvailable: boolean;
 	userTier: "free" | "pro" | "studio" | "lifetime" | null;
 }
 
@@ -322,27 +328,88 @@ function LifetimeBanner({
 	);
 }
 
-export function PricingClient({ count, userTier }: PricingClientProps) {
-	const remaining = 500 - count;
+interface ProjectPackActionProps {
+	checkoutLoading: string | null;
+	isAuthenticated: boolean;
+	onCheckout: () => void;
+	userTier: string | null;
+}
+
+function ProjectPackAction({
+	checkoutLoading,
+	isAuthenticated,
+	onCheckout,
+	userTier,
+}: ProjectPackActionProps) {
+	if (!isAuthenticated) {
+		return (
+			<a
+				className={buttonVariants({ size: "sm" })}
+				href="/login?redirect=/pricing"
+			>
+				Sign in to buy
+			</a>
+		);
+	}
+
+	if (userTier && userTier !== "free") {
+		return (
+			<Button disabled size="sm" type="button" variant="outline">
+				Included with your plan
+			</Button>
+		);
+	}
+
+	return (
+		<Button
+			disabled={checkoutLoading === "project-pack"}
+			onClick={onCheckout}
+			size="sm"
+			type="button"
+		>
+			{checkoutLoading === "project-pack" ? "Redirecting…" : "Buy now"}
+		</Button>
+	);
+}
+
+export function PricingClient({
+	count,
+	isAuthenticated,
+	projectPackAvailable,
+	userTier,
+}: PricingClientProps) {
+	const remaining = count === null ? null : Math.max(0, 500 - count);
 	const [billing, setBilling] = useState<"monthly" | "yearly">("yearly");
 	const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+	const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
 	async function handleCheckout(tier: Tier, period: "monthly" | "yearly") {
 		const key = `${tier}-${period}`;
 		setCheckoutLoading(key);
+		setCheckoutError(null);
 		try {
-			const res = await fetch("/api/checkout", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				credentials: "include",
-				body: JSON.stringify({ tier, period }),
-			});
-			if (!res.ok) {
-				throw new Error("Checkout failed");
+			const result = await createTierCheckout(tier, period);
+			if (!result.url) {
+				throw new Error("Checkout response did not include a URL.");
 			}
-			const result = (await res.json()) as { url: string };
 			window.location.href = result.url;
 		} catch {
+			setCheckoutError("Checkout could not start. Please try again.");
+			setCheckoutLoading(null);
+		}
+	}
+
+	async function handleProjectPackCheckout() {
+		setCheckoutLoading("project-pack");
+		setCheckoutError(null);
+		try {
+			const result = await createProjectPackCheckout();
+			if (!result.url) {
+				throw new Error("Checkout response did not include a URL.");
+			}
+			window.location.href = result.url;
+		} catch {
+			setCheckoutError("Checkout could not start. Please try again.");
 			setCheckoutLoading(null);
 		}
 	}
@@ -352,6 +419,7 @@ export function PricingClient({ count, userTier }: PricingClientProps) {
 			<div className="mb-8 flex justify-center">
 				<div className="inline-flex items-center gap-1">
 					<Button
+						aria-pressed={billing === "monthly"}
 						onClick={() => setBilling("monthly")}
 						size="sm"
 						type="button"
@@ -360,6 +428,7 @@ export function PricingClient({ count, userTier }: PricingClientProps) {
 						Monthly
 					</Button>
 					<Button
+						aria-pressed={billing === "yearly"}
 						onClick={() => setBilling("yearly")}
 						size="sm"
 						type="button"
@@ -373,7 +442,13 @@ export function PricingClient({ count, userTier }: PricingClientProps) {
 				</div>
 			</div>
 
-			{remaining > 0 && userTier !== "lifetime" && (
+			{checkoutError && (
+				<p className="mb-4 text-center text-destructive text-sm" role="alert">
+					{checkoutError}
+				</p>
+			)}
+
+			{remaining !== null && remaining > 0 && userTier !== "lifetime" && (
 				<LifetimeBanner
 					checkoutLoading={checkoutLoading}
 					onCheckout={handleCheckout}
@@ -395,25 +470,27 @@ export function PricingClient({ count, userTier }: PricingClientProps) {
 				))}
 			</div>
 
-			<Card className="mb-8">
-				<CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-					<div>
-						<p className="mb-1 font-medium text-foreground text-sm">
-							Project Pack
-						</p>
-						<p className="text-muted-foreground text-xs">
-							$19 one-time · 30 days of Pro · No auto-renew · Good for project
-							sprints.
-						</p>
-					</div>
-					<a
-						className={buttonVariants({ size: "sm" })}
-						href="/login?redirect=/pricing"
-					>
-						Buy now
-					</a>
-				</CardContent>
-			</Card>
+			{projectPackAvailable && (
+				<Card className="mb-8">
+					<CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+						<div>
+							<p className="mb-1 font-medium text-foreground text-sm">
+								Project Pack
+							</p>
+							<p className="text-muted-foreground text-xs">
+								$19 one-time · 30 days of Pro · No auto-renew · Good for project
+								sprints.
+							</p>
+						</div>
+						<ProjectPackAction
+							checkoutLoading={checkoutLoading}
+							isAuthenticated={isAuthenticated}
+							onCheckout={handleProjectPackCheckout}
+							userTier={userTier}
+						/>
+					</CardContent>
+				</Card>
+			)}
 
 			<p className="mb-8 text-center text-muted-foreground text-sm">
 				Unlimited semantic search, personal library, and more from{" "}

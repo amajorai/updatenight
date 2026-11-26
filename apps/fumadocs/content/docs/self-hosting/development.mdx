@@ -7,7 +7,7 @@ description: Run the Update Night stack locally — copy env files, start servic
 
 ```sh
 cp apps/server/.env.example apps/server/.env
-cp apps/web/.env.example apps/web/.env
+cp apps/web/.env.example apps/web/.env.local
 ```
 
 Then open `apps/server/.env` and fill in the required values. See [Environment Variables](/docs/self-hosting/environment) for the full reference. At minimum you need:
@@ -15,7 +15,7 @@ Then open `apps/server/.env` and fill in the required values. See [Environment V
 - `DATABASE_URL` — MongoDB connection string
 - `POSTGRES_URL` — PostgreSQL + pgvector connection string
 - `BETTER_AUTH_SECRET` — generate with `openssl rand -hex 32`
-- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` — or Google OAuth equivalents
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` — if you want to test GitHub OAuth
 - `GOOGLE_GENERATIVE_AI_API_KEY` — for AI extraction and embeddings
 - `CRON_SECRET` — any random string
 
@@ -64,7 +64,7 @@ curl http://localhost:3000/api/health
 Expected response:
 
 ```json
-{ "status": "ok" }
+{ "ok": true }
 ```
 
 ## Building
@@ -102,8 +102,18 @@ bun x ultracite fix
 Run `bun x ultracite fix` before committing to ensure compliance with the project's code standards.
 
 <Callout>
-  The project's CLAUDE.md enforces Ultracite standards. When editing code with AI assistants, remind them to run `bun x ultracite fix` before finalizing changes.
+  The project's AGENTS.md enforces Ultracite standards. When editing code with AI assistants, remind them to run `bun x ultracite fix` before finalizing changes.
 </Callout>
+
+## Authentication tests
+
+Run the focused auth checks after changing OAuth setup or redirect handling:
+
+```sh
+bun run test:auth
+```
+
+These tests cover same-origin callback paths, external redirect rejection, and the rule that a social provider is only registered when both credentials are present.
 
 ## Turborepo
 

@@ -2,7 +2,7 @@ mod auth;
 mod config;
 mod tools;
 
-use rmcp::{ServiceExt, transport::stdio};
+use rmcp::{transport::stdio, ServiceExt};
 use tools::UpdateNightMcp;
 
 #[tokio::main]

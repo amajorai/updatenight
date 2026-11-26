@@ -1,49 +1,114 @@
+import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
-import { requireUserMiddleware } from "../middleware/auth.ts";
+import { z } from "zod";
+import {
+	getOrCreatePersonalOrg,
+	getQuotaUsage,
+	getUserTier,
+} from "../lib/quota.ts";
+import type { SubscriptionAccess } from "../lib/subscription-access.ts";
+import { isSubscriptionCurrentlyActive } from "../lib/subscription-access.ts";
+import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
 const billing = new Hono<AppEnv>();
+const checkoutInputSchema = z
+	.object({
+		tier: z.enum(["pro", "studio", "lifetime"]),
+		period: z.enum(["monthly", "yearly"]).default("yearly"),
+	})
+	.superRefine(({ tier, period }, context) => {
+		if (tier === "lifetime" && period !== "yearly") {
+			context.addIssue({
+				code: "custom",
+				message: "Lifetime access is a one-time purchase.",
+				path: ["period"],
+			});
+		}
+	});
 
 // Webhook must be unauthenticated — Polar calls it directly
 billing.post("/webhook", async (c) => {
-	const signature = c.req.header("polar-signature") ?? "";
 	const secret = process.env.POLAR_WEBHOOK_SECRET ?? "";
-
 	const body = await c.req.text();
-
-	try {
-		const crypto = await import("node:crypto");
-		const hmac = crypto.createHmac("sha256", secret);
-		hmac.update(body);
-		const digest = `sha256=${hmac.digest("hex")}`;
-
-		if (signature && secret && signature !== digest) {
-			return c.json({ error: "Invalid signature" }, 400);
-		}
-	} catch {
-		// Skip signature check if crypto fails
+	if (!secret) {
+		return c.json({ error: "Invalid signature" }, 400);
 	}
 
-	const { handleWebhook } = await import("@updatenight/payments");
+	const { handleWebhook, validatePolarWebhook } = await import(
+		"@updatenight/payments"
+	);
+	try {
+		validatePolarWebhook(
+			body,
+			Object.fromEntries(c.req.raw.headers.entries()),
+			secret
+		);
+	} catch {
+		return c.json({ error: "Invalid signature" }, 400);
+	}
+
 	await handleWebhook(
 		new Request(c.req.url, { method: "POST", body, headers: c.req.raw.headers })
 	);
 	return c.json({ ok: true });
 });
 
+billing.get("/lifetime", async (c) => {
+	const { Subscription } = await import("@updatenight/db");
+	const count = await Subscription.countDocuments({
+		tier: "lifetime",
+		status: "active",
+	});
+	const limit = 500;
+	return c.json({ count, limit, remaining: Math.max(0, limit - count) });
+});
+
 billing.use("*", requireUserMiddleware());
 
-billing.post("/checkout", async (c) => {
+billing.post(
+	"/checkout",
+	zValidator("json", checkoutInputSchema),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		const body = c.req.valid("json");
+		try {
+			const { createCheckout } = await import("@updatenight/payments");
+			const result = await createCheckout(user.id, body.tier, body.period);
+			return c.json(result);
+		} catch (err) {
+			return c.json(
+				{ error: err instanceof Error ? err.message : "Checkout failed" },
+				400
+			);
+		}
+	}
+);
+
+billing.post("/project-pack/checkout", async (c) => {
 	const user = c.get("user") as { id: string };
-	const body = (await c.req.json()) as { tier: string; period?: string };
 	try {
-		const { createCheckout } = await import("@updatenight/payments");
-		const result = await createCheckout(
-			user.id,
-			body.tier as import("@updatenight/types").Tier,
-			(body.period ?? "yearly") as "monthly" | "yearly"
-		);
-		return c.json(result);
+		const { Subscription } = await import("@updatenight/db");
+		const subscription = (await Subscription.findOne({
+			userId: user.id,
+		}).lean()) as {
+			tier?: string;
+			status?: string;
+			expiresAt?: Date | string | null;
+			currentPeriodEnd?: Date | string | null;
+		} | null;
+		if (
+			subscription?.tier !== "free" &&
+			isSubscriptionCurrentlyActive(subscription)
+		) {
+			return c.json(
+				{ error: "Project Pack is only available to free accounts." },
+				409
+			);
+		}
+
+		const { createProjectPackCheckout } = await import("@updatenight/payments");
+		return c.json(await createProjectPackCheckout(user.id));
 	} catch (err) {
 		return c.json(
 			{ error: err instanceof Error ? err.message : "Checkout failed" },
@@ -55,8 +120,28 @@ billing.post("/checkout", async (c) => {
 billing.get("/subscription", async (c) => {
 	const user = c.get("user") as { id: string };
 	const { Subscription } = await import("@updatenight/db");
-	const sub = await Subscription.findOne({ userId: user.id }).lean();
+	const sub = await Subscription.findOne({
+		userId: user.id,
+	}).lean<SubscriptionAccess | null>();
+	if (sub?.status === "active" && !isSubscriptionCurrentlyActive(sub)) {
+		return c.json({ tier: "free", status: "expired" });
+	}
 	return c.json(sub ?? { tier: "free", status: "active" });
+});
+
+billing.get("/usage", async (c) => {
+	const user = c.get("user") as {
+		email: string;
+		id: string;
+		name?: string | null;
+	};
+	const tier = await getUserTier(user.id);
+	const orgId = await getOrCreatePersonalOrg(
+		user.id,
+		user.name ?? null,
+		user.email
+	);
+	return c.json(await getQuotaUsage(orgId, tier));
 });
 
 export { billing };

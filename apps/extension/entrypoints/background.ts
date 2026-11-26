@@ -1,35 +1,60 @@
 import { getToken, setToken } from "@/lib/storage";
+import { API_BASE, pollForToken } from "@/lib/auth";
+import { runDeviceAuthorizationPoll } from "@/lib/device-poll";
 
-const CLIENT_ID = "updatenight-extension";
-const API_BASE = "https://server.updatenight.com";
 const WEB_BASE = "https://updatenight.com";
+const activePolls = new Map<string, AbortController>();
 
-async function pollToken(deviceCode: string, intervalSec: number) {
-  while (true) {
-    await new Promise((r) => setTimeout(r, intervalSec * 1000));
-    try {
-      const res = await fetch(`${API_BASE}/api/auth/device/token`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          grant_type: "urn:ietf:params:oauth:grant-type:device_code",
-          device_code: deviceCode,
-          client_id: CLIENT_ID,
-        }),
-      });
-      const data = await res.json();
-      if (data.access_token) {
-        await setToken(data.access_token);
-        browser.runtime.sendMessage({ type: "AUTH_COMPLETE", token: data.access_token }).catch(() => {});
-        return;
-      }
-      if (data.error === "slow_down") {
-        intervalSec = Math.min(intervalSec + 5, 30);
-      } else if (data.error !== "authorization_pending") {
-        return; // expired or denied
-      }
-    } catch {
-      // network error, retry
+function waitWithAbort(milliseconds: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+
+    const finish = () => {
+      clearTimeout(timeout);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    const timeout = setTimeout(finish, milliseconds);
+    signal.addEventListener("abort", finish, { once: true });
+  });
+}
+
+async function pollToken(deviceCode: string, interval: number, expiresIn: number) {
+  activePolls.get(deviceCode)?.abort();
+  const controller = new AbortController();
+  activePolls.set(deviceCode, controller);
+
+  try {
+    await runDeviceAuthorizationPoll({
+      expiresInSeconds: expiresIn,
+      intervalSeconds: interval,
+      signal: controller.signal,
+      wait: waitWithAbort,
+      poll: (signal) => pollForToken(deviceCode, signal),
+      onAuthorized: async (token) => {
+        await setToken(token);
+        await browser.runtime
+          .sendMessage({ type: "AUTH_COMPLETE", token })
+          .catch(() => undefined);
+      },
+      onFailure: async (reason) => {
+        const message =
+          reason === "denied"
+            ? "Sign-in was denied. Start again to retry."
+            : reason === "expired"
+              ? "The sign-in code expired. Start again to retry."
+              : "Sign-in could not finish. Check your connection and try again.";
+        await browser.runtime
+          .sendMessage({ type: "AUTH_FAILED", message })
+          .catch(() => undefined);
+      },
+    });
+  } finally {
+    if (activePolls.get(deviceCode) === controller) {
+      activePolls.delete(deviceCode);
     }
   }
 }
@@ -132,7 +157,33 @@ export default defineBackground(() => {
   // Message handler
   browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.type === "START_POLL") {
-      pollToken(msg.deviceCode, msg.interval ?? 5);
+      if (
+        typeof msg.deviceCode !== "string" ||
+        typeof msg.expiresIn !== "number" ||
+        !Number.isFinite(msg.expiresIn) ||
+        msg.expiresIn <= 0
+      ) {
+        sendResponse({ ok: false });
+        return false;
+      }
+      void pollToken(msg.deviceCode, Number(msg.interval) || 5, msg.expiresIn).catch(
+        () => {
+          browser.runtime
+            .sendMessage({
+              type: "AUTH_FAILED",
+              message: "Sign-in could not finish. Check your connection and try again.",
+            })
+            .catch(() => undefined);
+        }
+      );
+      sendResponse({ ok: true });
+      return false;
+    }
+
+    if (msg.type === "STOP_POLL") {
+      if (typeof msg.deviceCode === "string") {
+        activePolls.get(msg.deviceCode)?.abort();
+      }
       sendResponse({ ok: true });
       return false;
     }

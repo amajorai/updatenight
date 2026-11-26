@@ -5,9 +5,10 @@ const cron = new Hono();
 // Internal cron routes — secured by a shared secret header
 cron.use("*", async (c, next) => {
 	const secret = c.req.header("x-cron-secret");
+	const configuredSecret = process.env.CRON_SECRET;
 	if (
-		secret !== process.env.CRON_SECRET &&
-		process.env.NODE_ENV !== "development"
+		process.env.NODE_ENV !== "development" &&
+		(!configuredSecret || secret !== configuredSecret)
 	) {
 		return c.json({ error: "Unauthorized" }, 401);
 	}

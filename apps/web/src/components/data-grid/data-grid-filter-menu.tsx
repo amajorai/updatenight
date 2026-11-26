@@ -45,6 +45,7 @@ import {
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
 import { useDebouncedCallback } from "@/src/hooks/use-debounced-callback";
+import { getDataGridColumnLabel } from "@/src/lib/data-grid-column-label";
 import {
 	getDefaultOperator,
 	getOperatorsForVariant,
@@ -94,7 +95,7 @@ export function DataGridFilterMenu<TData>({
 				continue;
 			}
 
-			const label = column.columnDef.meta?.label ?? column.id;
+			const label = getDataGridColumnLabel(column);
 			const variant = column.columnDef.meta?.cell?.variant ?? "short-text";
 
 			labels.set(column.id, label);

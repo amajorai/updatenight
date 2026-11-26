@@ -1,4 +1,5 @@
 import { Polar } from "@polar-sh/sdk";
+import { validateEvent } from "@polar-sh/sdk/webhooks";
 import type { SponsorshipSlot } from "@updatenight/config";
 import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
@@ -29,12 +30,27 @@ const SPONSORSHIP_PRODUCT_IDS: Record<SponsorshipSlot, string> = {
 	spotlight: process.env.POLAR_PRODUCT_SPONSOR_SPOTLIGHT ?? "",
 };
 
+export function validatePolarWebhook(
+	body: string,
+	headers: Record<string, string>,
+	secret: string
+): void {
+	validateEvent(body, headers, secret);
+}
+
 interface WebhookData {
+	created_at?: string;
 	current_period_end?: string;
-	customer?: { email?: string };
+	customer?: { email?: string; external_id?: string };
 	customer_external_id?: string;
 	id?: string;
-	metadata?: { type?: string; slot?: string; onboardToken?: string };
+	metadata?: {
+		type?: string;
+		slot?: string;
+		onboardToken?: string;
+		userId?: string;
+	};
+	paid_at?: string;
 	product?: {
 		metadata?: {
 			tier?: string;
@@ -180,6 +196,23 @@ export async function createCheckout(
 	return { url: checkout.url };
 }
 
+export async function createProjectPackCheckout(
+	userId: string
+): Promise<{ url: string }> {
+	const productId = env.POLAR_PRODUCT_PROJECT_PACK;
+	if (!productId) {
+		throw new Error("No Polar product ID is configured for Project Pack.");
+	}
+
+	const checkout = await getClient().checkouts.create({
+		products: [productId],
+		successUrl: env.POLAR_SUCCESS_URL,
+		externalCustomerId: userId,
+		metadata: { type: "project-pack", userId },
+	});
+	return { url: checkout.url };
+}
+
 export async function createSponsorshipCheckout(
 	slot: SponsorshipSlot,
 	onboardToken: string,
@@ -238,52 +271,115 @@ async function maybeSendFoundingThankYou(userId: string): Promise<void> {
 	}
 }
 
-export async function handleWebhook(req: Request): Promise<void> {
-	const { Subscription } = await import("@updatenight/db");
-	const body = (await req.json()) as { type: string; data: WebhookData };
-	const { type, data } = body;
+function getExternalUserId(data: WebhookData): string | undefined {
+	return (
+		data.customer?.external_id ??
+		data.customer_external_id ??
+		data.metadata?.userId
+	);
+}
 
-	const isSponsorshipEvent =
+function isSponsorshipEvent(data: WebhookData): boolean {
+	return (
 		data.product?.metadata?.type === "sponsorship" ||
 		data.metadata?.type === "sponsorship" ||
-		!!data.metadata?.onboardToken ||
-		!!data.product?.metadata?.onboardToken;
+		Boolean(data.metadata?.onboardToken) ||
+		Boolean(data.product?.metadata?.onboardToken)
+	);
+}
 
-	if (isSponsorshipEvent) {
-		await handleSponsorshipWebhook(type, data);
+function isProjectPackOrder(data: WebhookData): boolean {
+	return (
+		data.metadata?.type === "project-pack" ||
+		data.product?.metadata?.type === "project-pack"
+	);
+}
+
+async function handleProjectPackPaid(
+	data: WebhookData,
+	timestamp: string | undefined
+): Promise<void> {
+	const userId = getExternalUserId(data);
+	const purchaseDate = data.paid_at ?? timestamp ?? data.created_at;
+	const purchaseTime = purchaseDate ? Date.parse(purchaseDate) : Number.NaN;
+	if (!(userId && data.id && Number.isFinite(purchaseTime))) {
 		return;
 	}
 
-	if (type === "subscription.created" || type === "subscription.updated") {
-		const userId = data.customer_external_id;
-		if (!userId) {
-			return;
-		}
-		const tier = (data.product?.metadata?.tier ?? "pro") as Tier;
-		await Subscription.findOneAndUpdate(
-			{ userId },
-			{
-				userId,
-				tier,
-				status: data.status ?? "active",
-				polarId: data.id,
-				currentPeriodEnd: data.current_period_end
-					? new Date(data.current_period_end)
-					: undefined,
-			},
-			{ upsert: true }
-		);
+	const { Subscription } = await import("@updatenight/db");
+	const expiresAt = new Date(purchaseTime + 30 * 24 * 60 * 60 * 1000);
+	await Subscription.findOneAndUpdate(
+		{ userId },
+		{
+			userId,
+			tier: "pro",
+			status: "active",
+			polarId: data.id,
+			currentPeriodEnd: expiresAt,
+			expiresAt,
+		},
+		{ upsert: true }
+	);
+}
 
-		if (tier === "lifetime") {
-			await maybeSendFoundingThankYou(userId);
-		}
+async function handleSubscriptionUpdated(data: WebhookData): Promise<void> {
+	const userId = getExternalUserId(data);
+	if (!userId) {
+		return;
 	}
 
+	const { Subscription } = await import("@updatenight/db");
+	const tier = (data.product?.metadata?.tier ?? "pro") as Tier;
+	await Subscription.findOneAndUpdate(
+		{ userId },
+		{
+			userId,
+			tier,
+			status: data.status ?? "active",
+			polarId: data.id,
+			currentPeriodEnd: data.current_period_end
+				? new Date(data.current_period_end)
+				: undefined,
+			expiresAt: null,
+		},
+		{ upsert: true }
+	);
+
+	if (tier === "lifetime") {
+		await maybeSendFoundingThankYou(userId);
+	}
+}
+
+async function handleSubscriptionCanceled(data: WebhookData): Promise<void> {
+	const userId = getExternalUserId(data);
+	if (!userId) {
+		return;
+	}
+	const { Subscription } = await import("@updatenight/db");
+	await Subscription.findOneAndUpdate({ userId }, { status: "canceled" });
+}
+
+export async function handleWebhook(req: Request): Promise<void> {
+	const body = (await req.json()) as {
+		timestamp?: string;
+		type: string;
+		data: WebhookData;
+	};
+	const { type, data } = body;
+
+	if (isSponsorshipEvent(data)) {
+		await handleSponsorshipWebhook(type, data);
+		return;
+	}
+	if (type === "order.paid" && isProjectPackOrder(data)) {
+		await handleProjectPackPaid(data, body.timestamp);
+		return;
+	}
+	if (type === "subscription.created" || type === "subscription.updated") {
+		await handleSubscriptionUpdated(data);
+		return;
+	}
 	if (type === "subscription.canceled") {
-		const userId = data.customer_external_id;
-		if (!userId) {
-			return;
-		}
-		await Subscription.findOneAndUpdate({ userId }, { status: "canceled" });
+		await handleSubscriptionCanceled(data);
 	}
 }

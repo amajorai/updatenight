@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { getToken } from "@/lib/storage";
 import { searchEntries, getNews } from "@/lib/api";
+import { getCatalogEntryUrl } from "@/lib/catalog";
 import type { Entry, NewsItem } from "@/lib/types";
 
 const WEB_BASE = "https://updatenight.com";
@@ -77,21 +78,26 @@ export default function NewTabApp() {
 
         {results.length > 0 && (
           <div style={styles.resultList}>
-            {results.slice(0, 6).map((e) => (
-              <a
-                key={e._id}
-                href={`${WEB_BASE}/${e.kind}/${e.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={styles.resultItem}
-              >
-                <span style={styles.kindDot}>
-                  {e.kind === "tool" ? "🔧" : e.kind === "skill" ? "⚡" : "🔌"}
-                </span>
-                <span style={styles.resultName}>{e.name}</span>
-                <span style={styles.resultTagline}>{e.tagline}</span>
-              </a>
-            ))}
+            {results.slice(0, 6).map((e) => {
+              const url = getCatalogEntryUrl(e.kind, e.slug);
+              if (!url) return null;
+
+              return (
+                <a
+                  key={e._id}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={styles.resultItem}
+                >
+                  <span style={styles.kindDot}>
+                    {e.kind === "tool" ? "🔧" : e.kind === "skill" ? "⚡" : "🔌"}
+                  </span>
+                  <span style={styles.resultName}>{e.name}</span>
+                  <span style={styles.resultTagline}>{e.tagline}</span>
+                </a>
+              );
+            })}
           </div>
         )}
 
