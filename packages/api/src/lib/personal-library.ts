@@ -1,4 +1,3 @@
-import { getTier } from "@updatenight/billing";
 import { QUOTAS } from "@updatenight/config";
 import type { ClientSession } from "mongoose";
 import { z } from "zod";
@@ -20,10 +19,13 @@ export const personalSaveUpdate = z.object({
 });
 export class LibraryLimitError extends Error {}
 
-async function userTier(userId: string) {
+// The tier resolution of chat and search, so a subscription whose period has
+// ended loses paid library features as well as paid quotas.
+async function userTier(userId: string): Promise<string> {
 	const { connectMongo } = await import("@updatenight/db");
 	await connectMongo();
-	return getTier(userId);
+	const { getUserTier } = await import("./quota.ts");
+	return getUserTier(userId);
 }
 
 // Serialize each user's personal-library mutations within the Mongo transaction.

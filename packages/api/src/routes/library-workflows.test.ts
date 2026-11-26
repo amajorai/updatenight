@@ -12,7 +12,11 @@ const entryId = "a".repeat(24);
 const saveId = "b".repeat(24);
 const collectionId = "c".repeat(24);
 let saveCount = 0;
-let currentSubscription: { status: string; tier: string } | null = null;
+let currentSubscription: {
+	currentPeriodEnd?: Date;
+	status: string;
+	tier: string;
+} | null = null;
 let updatedSave: Record<string, unknown> | null = { _id: saveId };
 
 // Writes run inside a per-user Mongo transaction; this session runs the
@@ -58,6 +62,8 @@ mock.module("../middleware/guards.ts", () => ({
 	},
 }));
 mock.module("@updatenight/db", () => ({
+	// lib/quota.ts imports the raw client; the library tier lookup never uses it.
+	client: {},
 	Collection: {
 		create: createCollection,
 		findOneAndDelete: deleteCollection,
@@ -159,14 +165,34 @@ describe("personal Library workflows", () => {
 		const response = await postJson("/collections", { name: "  Research  " });
 
 		expect(response.status).toBe(201);
-		expect(findSubscription).toHaveBeenCalledWith({
-			userId: "library-user",
-			status: "active",
-		});
+		expect(findSubscription).toHaveBeenCalledWith({ userId: "library-user" });
 		expect(createCollection).toHaveBeenCalledWith({
 			userId: "library-user",
 			name: "Research",
 		});
+	});
+
+	it("treats a subscription whose period has ended as free, like chat and search do", async () => {
+		currentSubscription = {
+			currentPeriodEnd: new Date(Date.now() - 60_000),
+			status: "active",
+			tier: "pro",
+		};
+		const folder = await postJson("/collections", { name: "Research" });
+
+		expect(folder.status).toBe(402);
+		expect(createCollection).not.toHaveBeenCalled();
+
+		saveCount = QUOTAS.freeSaveMax;
+		const save = await postJson("/saves", { entryId });
+
+		expect(save.status).toBe(402);
+		expect(createSave).not.toHaveBeenCalled();
+
+		currentSubscription = { status: "canceled", tier: "pro" };
+		const canceled = await postJson("/collections", { name: "Research" });
+
+		expect(canceled.status).toBe(402);
 	});
 
 	it("keeps collection creation behind the paid plan gate", async () => {
