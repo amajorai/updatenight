@@ -15,6 +15,7 @@ const {
 	recordPublicView,
 	submitPublicUpdate,
 	submitPublicTool,
+	admitCommunityWrite,
 	PublicWriteLimitError,
 } = await import("./public-writes");
 const integration = uri ? test : test.skip;
@@ -152,6 +153,51 @@ integration(
 				)
 				.countDocuments({ _id: { $regex: "^request:identity:" } })
 		).toBe(3);
+	},
+	30_000
+);
+integration(
+	"community writes hold their hourly user budget under concurrency and keep kinds apart",
+	async () => {
+		const settle = async (kind: "post" | "comment", userId: string) => {
+			const results = await Promise.allSettled(
+				Array.from({ length: 45 }, () => admitCommunityWrite(kind, userId))
+			);
+			return {
+				admitted: results.filter((result) => result.status === "fulfilled")
+					.length,
+				limited: results.filter(
+					(result) =>
+						result.status === "rejected" &&
+						result.reason instanceof PublicWriteLimitError
+				).length,
+			};
+		};
+		expect(await settle("post", "community-user")).toEqual({
+			admitted: 10,
+			limited: 35,
+		});
+		expect(await settle("comment", "community-user")).toEqual({
+			admitted: 30,
+			limited: 15,
+		});
+		expect(await settle("post", "another-user")).toEqual({
+			admitted: 10,
+			limited: 35,
+		});
+		const day = Math.floor(Date.now() / 86_400_000);
+		const budgets = mongoose.connection
+			.getClient()
+			.db()
+			.collection<{ _id: string; count: number }>("public_write_budgets");
+		// Refused callers gave their global reservation back.
+		expect(
+			(await budgets.findOne({ _id: `community-post:global:${day}` }))?.count
+		).toBe(20);
+		expect(
+			(await budgets.findOne({ _id: `community-comment:global:${day}` }))?.count
+		).toBe(30);
+		await expect(admitCommunityWrite("post", "")).rejects.toThrow();
 	},
 	30_000
 );

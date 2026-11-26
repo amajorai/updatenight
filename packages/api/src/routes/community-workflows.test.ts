@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { Hono } from "hono";
+import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
 import type { AppEnv } from "../types.ts";
+
+// Creating a post reserves from the community write budget.
+const budgets = fakeBudgetDatabase();
 
 const publicProfile = {
 	handle: "ada-builds",
@@ -20,7 +24,9 @@ mock.module("@updatenight/db", () => ({
 	BuildEvent: { findOneAndUpdate: findAndUpdateEvent },
 	BuilderProfile: { findOne: findProfile },
 	CommunityPost: { create: createPost },
+	connectMongo: budgets.connectMongo,
 	ShowcaseProject: {},
+	View: budgets.View,
 }));
 
 const { community } = await import("./community.ts");
@@ -41,6 +47,7 @@ function authenticatedCommunityApi() {
 
 beforeEach(() => {
 	activeProfile = publicProfile;
+	budgets.reset();
 	findProfile.mockClear();
 	createPost.mockClear();
 	findAndUpdateEvent.mockClear();

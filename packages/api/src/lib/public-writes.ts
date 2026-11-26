@@ -89,18 +89,32 @@ async function reserve(key: string, limit: number, expiresAt: Date) {
 	}
 	throw new PublicWriteLimitError("Too many requests");
 }
-async function admission(kind: "view" | "request", identity: string) {
+// Each kind of write has its own budget: so many per identity per hour, and
+// so many per day across all callers.
+const WRITE_BUDGETS = {
+	view: { perIdentityPerHour: 120, globalPerDay: 10_000 },
+	request: { perIdentityPerHour: 10, globalPerDay: 500 },
+	// Community writes of signed-in users, in line with the request budget.
+	// Replies are short and frequent, so they get a wider one.
+	"community-post": { perIdentityPerHour: 10, globalPerDay: 500 },
+	"community-comment": { perIdentityPerHour: 30, globalPerDay: 2000 },
+	"community-project": { perIdentityPerHour: 10, globalPerDay: 500 },
+	"community-event": { perIdentityPerHour: 10, globalPerDay: 500 },
+} as const;
+type WriteKind = keyof typeof WRITE_BUDGETS;
+async function admission(kind: WriteKind, identity: string) {
+	const budget = WRITE_BUDGETS[kind];
 	const hour = Math.floor(Date.now() / 3_600_000);
 	const day = Math.floor(hour / 24);
 	await reserve(
 		`${kind}:global:${day}`,
-		kind === "view" ? 10_000 : 500,
+		budget.globalPerDay,
 		new Date((day + 2) * 86_400_000)
 	);
 	try {
 		await reserve(
 			`${kind}:identity:${identity}:${hour}`,
-			kind === "view" ? 120 : 10,
+			budget.perIdentityPerHour,
 			new Date((hour + 2) * 3_600_000)
 		);
 	} catch (error) {
@@ -113,6 +127,19 @@ async function admission(kind: "view" | "request", identity: string) {
 		);
 		throw error;
 	}
+}
+export type CommunityWriteKind = "post" | "comment" | "project" | "event";
+// Admits one community write of a signed-in user, or throws
+// PublicWriteLimitError when the user's hourly budget or the global daily
+// budget for that kind of write is used up.
+export async function admitCommunityWrite(
+	kind: CommunityWriteKind,
+	userId: string
+): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission(`community-${kind}`, hash(`user:${userId}`));
 }
 export async function recordPublicView(
 	entryId: string,
