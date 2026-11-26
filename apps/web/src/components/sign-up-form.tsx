@@ -3,6 +3,7 @@
 import { IconBrandGithub } from "@tabler/icons-react";
 import { useForm } from "@tanstack/react-form";
 import { getSafeRedirectPath } from "@updatenight/auth/redirect";
+import { safeRedirect } from "@updatenight/config/security";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { Separator } from "@updatenight/ui/components/separator";
@@ -25,7 +26,9 @@ export default function SignUpForm() {
 	const [isMounted, setIsMounted] = useState(false);
 	const [isGitHubPending, setIsGitHubPending] = useState(false);
 	const isGitHubAttemptActive = useRef(false);
-	const safeRedirect = getSafeRedirectPath(redirect);
+	// Both checks must pass: the shared guard rejects backslashes and control
+	// characters, then the URL parse confirms a same-origin path.
+	const safeRedirectPath = getSafeRedirectPath(safeRedirect(redirect));
 
 	useEffect(() => {
 		setIsMounted(true);
@@ -50,8 +53,8 @@ export default function SignUpForm() {
 		try {
 			await authClient.signIn.social(
 				{
-					callbackURL: `${window.location.origin}${safeRedirect}`,
-					errorCallbackURL: `${window.location.origin}/signup?redirect=${encodeURIComponent(safeRedirect)}`,
+					callbackURL: `${window.location.origin}${safeRedirectPath}`,
+					errorCallbackURL: `${window.location.origin}/signup?redirect=${encodeURIComponent(safeRedirectPath)}`,
 					provider: "github",
 				},
 				{
@@ -89,7 +92,7 @@ export default function SignUpForm() {
 				{
 					onSuccess: () => {
 						sileo.success({ title: "Sign up successful" });
-						window.location.href = safeRedirect;
+						window.location.href = safeRedirectPath;
 					},
 					onError: (error) => {
 						sileo.error({

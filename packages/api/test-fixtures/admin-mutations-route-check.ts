@@ -69,6 +69,13 @@ const state: RouteTestState = {
 	discoveredGithub: [],
 };
 
+/** Rows of the auth library's `member` collection that claim approval reads. */
+const orgMembers: Array<{
+	organizationId: string;
+	role: string;
+	userId: string;
+}> = [];
+
 let idSequence = 100;
 
 function nextId(): string {
@@ -294,14 +301,22 @@ function addSeedRows(): void {
 			brandId: ID_BRAND_ONE,
 			orgId: "org-primary",
 			status: "pending",
+			userId: "claimant-primary",
 		},
 		{
 			_id: "claim-reject",
 			brandId: ID_BRAND_TWO,
 			orgId: "org-secondary",
 			status: "pending",
+			userId: "claimant-secondary",
 		}
 	);
+	orgMembers.length = 0;
+	orgMembers.push({
+		organizationId: "org-primary",
+		role: "owner",
+		userId: "claimant-primary",
+	});
 	state.candidates.push(
 		{
 			_id: "candidate-approve",
@@ -795,12 +810,22 @@ const ingestTelegramPosts = asyncMock((days: number) => {
 const claimAndRun = asyncMock((sourceKind: string) => `claimed-${sourceKind}`);
 const backfillImages = asyncMock((limit: number) => ({ processed: limit }));
 
+const findOrgMember = asyncMock(
+	(filter: { organizationId: string; userId: string }) =>
+		orgMembers.find(
+			(member) =>
+				member.organizationId === filter.organizationId &&
+				member.userId === filter.userId
+		) ?? null
+);
+
 mock.module("@updatenight/auth", () => ({ auth: { api: authApi } }));
 mock.module("@updatenight/db", () => ({
 	AuditLog: { create: createAuditLog },
 	Brand,
 	BrandClaim,
 	Candidate,
+	client: { db: () => ({ collection: () => ({ findOne: findOrgMember }) }) },
 	connectMongo,
 	Entry,
 	News,
@@ -1224,6 +1249,18 @@ describe("admin API mutation workflows", () => {
 		);
 		expect(pendingCandidates.status).toBe(200);
 		expect(await responseDocuments(pendingCandidates)).toHaveLength(2);
+
+		// A claimant who no longer manages the organization cannot be approved.
+		orgMembers[0].role = "member";
+		const stale = await callAdmin(
+			"admin",
+			"/brand-claims/claim-primary/approve"
+		);
+		expect(stale.status).toBe(403);
+		expect(
+			state.brandClaims.find((claim) => claim._id === "claim-primary")?.status
+		).toBe("pending");
+		orgMembers[0].role = "owner";
 
 		const approved = await callAdmin(
 			"admin",

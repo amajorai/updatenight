@@ -78,6 +78,6 @@ Run `un login` to authorize in a browser. The token is saved in:
 - Linux and macOS: `~/.config/updatenight/config.json`
 - Windows: `%APPDATA%/updatenight/config.json`
 
-On Unix systems, the CLI writes the config file with owner-only permissions. Run `un logout` to clear the saved token.
+The CLI keeps the config file and its directory private to your user account: owner-only permissions on Unix, and access for your account alone on Windows. It replaces the file in one step when it saves, and it refuses to read or write through a symbolic link. Run `un logout` to clear the saved token.
 
 See the [CLI documentation](https://updatenight.com/docs/cli) for installation, command, and configuration details.

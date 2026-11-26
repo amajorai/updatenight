@@ -32,6 +32,7 @@ billing.post("/webhook", async (c) => {
 	const secret = process.env.POLAR_WEBHOOK_SECRET ?? "";
 	const body = await c.req.text();
 	if (!secret) {
+		// Fail closed: an unconfigured secret never reaches the payment handler.
 		return c.json({ error: "Invalid signature" }, 400);
 	}
 
@@ -39,6 +40,8 @@ billing.post("/webhook", async (c) => {
 		"@updatenight/payments"
 	);
 	try {
+		// Rejects missing, malformed, tampered and stale Standard Webhooks
+		// headers before any billing or database access.
 		validatePolarWebhook(
 			body,
 			Object.fromEntries(c.req.raw.headers.entries()),
@@ -48,9 +51,18 @@ billing.post("/webhook", async (c) => {
 		return c.json({ error: "Invalid signature" }, 400);
 	}
 
-	await handleWebhook(
-		new Request(c.req.url, { method: "POST", body, headers: c.req.raw.headers })
-	);
+	try {
+		// handleWebhook verifies the raw body again before it writes.
+		await handleWebhook(
+			new Request(c.req.url, {
+				method: "POST",
+				body,
+				headers: c.req.raw.headers,
+			})
+		);
+	} catch {
+		return c.json({ error: "Webhook rejected" }, 400);
+	}
 	return c.json({ ok: true });
 });
 

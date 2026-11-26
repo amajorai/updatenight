@@ -20,12 +20,26 @@ const nativeFetch = Object.assign(
 	),
 	{ preconnect: originalFetch.preconnect }
 );
-const fetchPublicHtml = mock((value: string) => {
+const fetchPreview = mock((value: string) => {
 	if (value.includes("private.example.test")) {
-		throw new Error("Only public HTTPS URLs can be fetched");
+		return Promise.reject(new Error("Preview destination is not public"));
 	}
-	return { html: metadataHtml, url: value };
+	return Promise.resolve(metadataHtml);
 });
+// Stands in for the Mongo budget counters behind public write admission.
+const reserveBudget = mock(async () => ({
+	modifiedCount: 1,
+	upsertedCount: 0,
+}));
+const createIndex = mock(async () => "index");
+const budgetCollection = { createIndex, updateOne: reserveBudget };
+const connectMongo = mock(async () => ({
+	connection: {
+		getClient: () => ({
+			db: () => ({ collection: () => budgetCollection }),
+		}),
+	},
+}));
 const createRequest = mock((value: Record<string, unknown>) => value);
 const updateRequests = mock(
 	(filter: Record<string, unknown>, update: Record<string, unknown>) => ({
@@ -61,14 +75,17 @@ mock.module("../middleware/guards.ts", () => ({
 			await next();
 		},
 }));
-mock.module("@updatenight/scraper", () => ({ fetchPublicHtml }));
+const preview = await import("@updatenight/api/preview");
+mock.module("@updatenight/api/preview", () => ({ ...preview, fetchPreview }));
 mock.module("@updatenight/db", () => ({
+	connectMongo,
 	ToolRequest: {
 		create: createRequest,
 		deleteMany: deleteRequests,
 		find: findRequests,
 		updateMany: updateRequests,
 	},
+	View: { collection: { createIndex } },
 }));
 
 const { toolRequests } = await import("./tool-requests.ts");
@@ -82,7 +99,12 @@ beforeEach(() => {
 		role: currentRole,
 	};
 	nativeFetch.mockClear();
-	fetchPublicHtml.mockClear();
+	fetchPreview.mockClear();
+	reserveBudget.mockClear();
+	reserveBudget.mockImplementation(async () => ({
+		modifiedCount: 1,
+		upsertedCount: 0,
+	}));
 	createRequest.mockClear();
 	updateRequests.mockClear();
 	deleteRequests.mockClear();
@@ -99,7 +121,7 @@ function jsonBody(value: unknown): string {
 }
 
 describe("tool request workflows", () => {
-	it("loads preview metadata only through the bounded public HTTPS fetcher", async () => {
+	it("loads preview metadata only through the bounded public fetcher", async () => {
 		const response = await toolRequests.request("/og-preview", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -112,9 +134,7 @@ describe("tool request workflows", () => {
 			ogDescription: "Useful tools",
 			ogImage: "https://cdn.example.test/preview.png",
 		});
-		expect(fetchPublicHtml).toHaveBeenCalledWith(
-			"https://vectors.example.test"
-		);
+		expect(fetchPreview).toHaveBeenCalledWith("https://vectors.example.test");
 		expect(nativeFetch).not.toHaveBeenCalled();
 	});
 
@@ -131,9 +151,7 @@ describe("tool request workflows", () => {
 			ogDescription: null,
 			ogImage: null,
 		});
-		expect(fetchPublicHtml).toHaveBeenCalledWith(
-			"https://private.example.test"
-		);
+		expect(fetchPreview).toHaveBeenCalledWith("https://private.example.test");
 		expect(nativeFetch).not.toHaveBeenCalled();
 	});
 
@@ -157,6 +175,21 @@ describe("tool request workflows", () => {
 			status: "pending",
 			url: "https://vectors.example.test",
 		});
+	});
+
+	it("answers 429 without inserting once the request budget is spent", async () => {
+		reserveBudget.mockImplementation(async () => ({
+			modifiedCount: 0,
+			upsertedCount: 0,
+		}));
+		const response = await toolRequests.request("/", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: jsonBody({ url: "https://vectors.example.test" }),
+		});
+
+		expect(response.status).toBe(429);
+		expect(createRequest).not.toHaveBeenCalled();
 	});
 
 	it("requires authentication and rejects oversized notes before inserting", async () => {

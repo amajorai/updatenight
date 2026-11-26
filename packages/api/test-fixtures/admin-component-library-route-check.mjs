@@ -37,11 +37,13 @@ const runComponentLibraryImport = mock(async () => undefined);
 const processEntryById = mock(async () => ({ ok: true }));
 const assertPublicHttpsUrl = mock(async (value) => new URL(value));
 
+const signedInAdmin = () => async (context, next) => {
+	context.set("user", { id: "admin-route-test-user" });
+	await next();
+};
 mock.module("../src/middleware/guards.ts", () => ({
-	requireRoleMiddleware: () => async (context, next) => {
-		context.set("user", { id: "admin-route-test-user" });
-		await next();
-	},
+	requireRoleMiddleware: signedInAdmin,
+	requireUserMiddleware: signedInAdmin,
 }));
 mock.module("@updatenight/auth", () => ({ auth: {} }));
 mock.module("@updatenight/db", () => ({

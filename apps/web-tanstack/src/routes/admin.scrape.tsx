@@ -1,3 +1,4 @@
+import { adminMiddleware } from "@/middleware/auth";
 ﻿import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
@@ -23,7 +24,7 @@ const IMPORT_PRESETS = [1, 10, 50, 100, 200] as const;
 
 // ─── Server functions ────────────────────────────────────────────────────────
 
-const fetchScrapeStatus = createServerFn({ method: "GET" }).handler(async () => {
+const fetchScrapeStatus = createServerFn({ method: "GET" }).middleware([adminMiddleware]).handler(async () => {
 	const { connectMongo, Entry, News, RawSource, ScrapeJob } =
 		await import("@updatenight/db");
 	await connectMongo();
@@ -73,7 +74,7 @@ const fetchScrapeStatus = createServerFn({ method: "GET" }).handler(async () => 
 	};
 });
 
-const importGithubStars = createServerFn({ method: "POST" })
+const importGithubStars = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { count: number }) => data)
 	.handler(async ({ data }) => {
 		const { connectMongo, RawSource, ScrapeJob, Entry } = await import("@updatenight/db");
@@ -116,7 +117,7 @@ const importGithubStars = createServerFn({ method: "POST" })
 		return { imported, skipped, errors, lastUrl, lastEntry };
 	});
 
-const triggerGithubScrape = createServerFn({ method: "POST" }).handler(async () => {
+const triggerGithubScrape = createServerFn({ method: "POST" }).middleware([adminMiddleware]).handler(async () => {
 	const { connectMongo, RawSource, ScrapeJob } = await import("@updatenight/db");
 	const { discoverGitHubStars, runJob } = await import("@updatenight/scraper");
 	await connectMongo();
@@ -148,7 +149,7 @@ const triggerGithubScrape = createServerFn({ method: "POST" }).handler(async () 
 	return { jobId, total: candidates.length, newUrls: created };
 });
 
-const importDiscord = createServerFn({ method: "POST" })
+const importDiscord = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { count: number }) => data)
 	.handler(async ({ data }) => {
 		const { connectMongo, Entry } = await import("@updatenight/db");
@@ -175,7 +176,7 @@ const importDiscord = createServerFn({ method: "POST" })
 		return { imported, skipped: 0, errors, lastUrl, lastEntry };
 	});
 
-const importTelegram = createServerFn({ method: "POST" })
+const importTelegram = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { count: number }) => data)
 	.handler(async ({ data }) => {
 		const { connectMongo, Entry } = await import("@updatenight/db");
@@ -202,7 +203,7 @@ const importTelegram = createServerFn({ method: "POST" })
 		return { imported, skipped: 0, errors, lastUrl, lastEntry };
 	});
 
-const triggerDiscordScrape = createServerFn({ method: "POST" }).handler(async () => {
+const triggerDiscordScrape = createServerFn({ method: "POST" }).middleware([adminMiddleware]).handler(async () => {
 	const { connectMongo } = await import("@updatenight/db");
 	const { ingestAllDiscordChannels, claimAndRun } = await import("@updatenight/scraper");
 	await connectMongo();
@@ -211,7 +212,7 @@ const triggerDiscordScrape = createServerFn({ method: "POST" }).handler(async ()
 	return { jobId };
 });
 
-const triggerTelegramScrape = createServerFn({ method: "POST" }).handler(async () => {
+const triggerTelegramScrape = createServerFn({ method: "POST" }).middleware([adminMiddleware]).handler(async () => {
 	const { connectMongo } = await import("@updatenight/db");
 	const { ingestTelegramPosts, claimAndRun } = await import("@updatenight/scraper");
 	await connectMongo();
@@ -221,7 +222,7 @@ const triggerTelegramScrape = createServerFn({ method: "POST" }).handler(async (
 });
 
 
-const fetchImageBackfillStats = createServerFn({ method: "GET" }).handler(async () => {
+const fetchImageBackfillStats = createServerFn({ method: "GET" }).middleware([adminMiddleware]).handler(async () => {
 	const { connectMongo, Entry } = await import("@updatenight/db");
 	await connectMongo();
 	const [total, missingOg, missingShot] = await Promise.all([
@@ -238,7 +239,7 @@ const fetchImageBackfillStats = createServerFn({ method: "GET" }).handler(async 
 	return { total, missingOg, missingShot };
 });
 
-const runImageBackfill = createServerFn({ method: "POST" })
+const runImageBackfill = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { limit: number }) => data)
 	.handler(async ({ data }) => {
 		const { connectMongo } = await import("@updatenight/db");
@@ -247,7 +248,7 @@ const runImageBackfill = createServerFn({ method: "POST" })
 		return backfillImages(data.limit);
 	});
 
-const purgeRawSources = createServerFn({ method: "POST" })
+const purgeRawSources = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { kind: string; processed: string }) => data)
 	.handler(async ({ data }) => {
 		const { connectMongo, RawSource } = await import("@updatenight/db");
@@ -260,7 +261,7 @@ const purgeRawSources = createServerFn({ method: "POST" })
 	});
 
 
-const submitTextPaste = createServerFn({ method: "POST" })
+const submitTextPaste = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { text: string }) => data)
 	.handler(async ({ data }) => {
 		const { connectMongo, RawSource, ScrapeJob } = await import("@updatenight/db");
@@ -296,7 +297,7 @@ const submitTextPaste = createServerFn({ method: "POST" })
 		return { jobId, urlCount: urls.length, newCount: added };
 	});
 
-const getTextPasteJobStatus = createServerFn({ method: "GET" })
+const getTextPasteJobStatus = createServerFn({ method: "GET" }).middleware([adminMiddleware])
 	.inputValidator((data: { jobId: string }) => data)
 	.handler(async ({ data }) => {
 		const { connectMongo, ScrapeJob } = await import("@updatenight/db");

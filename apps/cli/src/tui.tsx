@@ -9,6 +9,8 @@ import type { CatalogApi, Entry, NewsItem } from "./api.ts";
 import { createApiClient } from "./api.ts";
 import { openExternalUrl } from "./auth.ts";
 import { installEntryFiles } from "./install-files.ts";
+import { toDisplayEntry, toDisplayNewsItem } from "./output.ts";
+import { terminalText } from "./security.ts";
 
 const COLORS = {
 	background: "#11131a",
@@ -196,7 +198,7 @@ export function CatalogApp({
 					if (searchSequence.current !== sequence) {
 						return;
 					}
-					setSearchResults(result.items);
+					setSearchResults(result.items.map((item) => toDisplayEntry(item)));
 					setSearchSelection(0);
 				})
 				.catch((error: unknown) => {
@@ -235,7 +237,7 @@ export function CatalogApp({
 			})
 			.then((result) => {
 				if (!controller.signal.aborted) {
-					setNewsItems(result.items);
+					setNewsItems(result.items.map((item) => toDisplayNewsItem(item)));
 					setNewsSelection(0);
 					setStatus(null);
 				}
@@ -277,7 +279,7 @@ export function CatalogApp({
 			})
 			.then((result) => {
 				if (!controller.signal.aborted) {
-					setBrowseResults(result.items);
+					setBrowseResults(result.items.map((item) => toDisplayEntry(item)));
 					setBrowseSelection(0);
 					setStatus(null);
 				}
@@ -446,6 +448,8 @@ export function CatalogApp({
 
 	const currentKind = KINDS.find(({ kind }) => kind === browseKind);
 	const currentCategory = CATEGORIES[browseCategoryIndex] ?? CATEGORIES[0];
+	// Status lines can quote API errors, so they are cleaned before drawing.
+	const visibleStatus = status === null ? null : terminalText(status);
 	return (
 		<box
 			backgroundColor={COLORS.background}
@@ -521,8 +525,8 @@ export function CatalogApp({
 				justifyContent="space-between"
 				paddingX={1}
 			>
-				<text fg={status ? COLORS.error : COLORS.muted}>
-					{status ??
+				<text fg={visibleStatus ? COLORS.error : COLORS.muted}>
+					{visibleStatus ??
 						"Tab/Shift+Tab switch · ↑↓/jk move · Enter details · o open URL · Ctrl+C quit"}
 				</text>
 				<text fg={COLORS.muted}>
@@ -538,7 +542,7 @@ export function CatalogApp({
 				<DetailDialog
 					detail={detail}
 					height={height}
-					status={status}
+					status={visibleStatus}
 					width={width}
 				/>
 			) : null}

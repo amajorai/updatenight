@@ -13,11 +13,10 @@ use rmcp::{
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::auth::api_base;
-
 const SEARCH_UI_HTML: &str = include_str!("ui/search.html");
 const SEARCH_UI_URI: &str = "ui://updatenight/search";
 const NEWS_PAGE_SIZE: u32 = 200;
+const CATEGORY_LIST_MAX: u32 = 100;
 const ENTRY_KINDS: &[&str] = &["tool", "skill", "mcp", "component-library", "component"];
 const CATEGORIES: &[&str] = &[
     "agent-framework",
@@ -46,6 +45,7 @@ const CATEGORIES: &[&str] = &[
 pub struct UpdateNightMcp {
     pub client: reqwest::Client,
     pub token: String,
+    pub base: String,
 }
 
 impl UpdateNightMcp {
@@ -54,7 +54,7 @@ impl UpdateNightMcp {
         path_segments: &[&str],
         query: &[(&str, String)],
     ) -> Result<reqwest::Url, String> {
-        let mut url = reqwest::Url::parse(&api_base())
+        let mut url = reqwest::Url::parse(&self.base)
             .map_err(|error| format!("Invalid Update Night API URL: {error}"))?;
         url.set_path("/");
         {
@@ -308,7 +308,7 @@ impl UpdateNightMcp {
         description = "Get a single published catalog entry by kind and slug. Returns details, pricing, install snippet, and links."
     )]
     async fn get_entry(&self, Parameters(params): Parameters<GetEntryParams>) -> String {
-        if !ENTRY_KINDS.contains(&params.kind.as_str()) || !is_safe_slug(&params.slug) {
+        if !is_entry_reference(&params.kind, &params.slug) {
             return "Error: invalid catalog entry kind or slug".to_string();
         }
         let Ok(url) = self.api_url(&["entries", &params.kind, &params.slug], &[]) else {
@@ -321,7 +321,7 @@ impl UpdateNightMcp {
         description = "Get the installable source files and integration plan for a published catalog entry."
     )]
     async fn get_entry_files(&self, Parameters(params): Parameters<GetEntryFilesParams>) -> String {
-        if !ENTRY_KINDS.contains(&params.kind.as_str()) || !is_safe_slug(&params.slug) {
+        if !is_entry_reference(&params.kind, &params.slug) {
             return "Error: invalid catalog entry kind or slug".to_string();
         }
         let Ok(url) = self.api_url(&["entries", &params.kind, &params.slug, "files"], &[]) else {
@@ -343,7 +343,14 @@ impl UpdateNightMcp {
         let query = [
             ("kind", params.kind),
             ("category", params.category),
-            ("limit", bounded_limit(params.limit, 12)),
+            (
+                "limit",
+                params
+                    .limit
+                    .unwrap_or(12)
+                    .clamp(1, CATEGORY_LIST_MAX)
+                    .to_string(),
+            ),
             ("offset", bounded_offset(params.offset)),
         ];
         let Ok(url) = self.api_url(&["entries"], &query) else {
@@ -373,6 +380,10 @@ impl UpdateNightMcp {
         let response = self.get(url).await;
         paginated_news_response(&response, offset, limit)
     }
+}
+
+fn is_entry_reference(kind: &str, slug: &str) -> bool {
+    ENTRY_KINDS.contains(&kind) && is_safe_slug(slug)
 }
 
 fn is_safe_slug(value: &str) -> bool {
@@ -498,7 +509,6 @@ mod tests {
     use serde_json::{json, Value};
     use std::{
         collections::BTreeMap,
-        ffi::OsString,
         sync::{Arc, Mutex},
     };
     use tokio::{
@@ -756,28 +766,6 @@ mod tests {
             .unwrap_or_else(|error| panic!("tool content was not JSON ({error}): {text:?}"))
     }
 
-    static API_BASE_TEST_LOCK: Mutex<()> = Mutex::new(());
-
-    struct ApiBaseGuard(Option<OsString>);
-
-    impl ApiBaseGuard {
-        fn set(value: &str) -> Self {
-            let previous = std::env::var_os("UPDATENIGHT_API_URL");
-            std::env::set_var("UPDATENIGHT_API_URL", value);
-            Self(previous)
-        }
-    }
-
-    impl Drop for ApiBaseGuard {
-        fn drop(&mut self) {
-            if let Some(value) = self.0.take() {
-                std::env::set_var("UPDATENIGHT_API_URL", value);
-            } else {
-                std::env::remove_var("UPDATENIGHT_API_URL");
-            }
-        }
-    }
-
     fn query_pairs(target: &str) -> BTreeMap<String, String> {
         reqwest::Url::parse(&format!("http://fixture{target}"))
             .expect("fixture target is a URL")
@@ -822,17 +810,15 @@ mod tests {
 
     #[tokio::test]
     async fn advertised_tools_call_the_public_api_and_preserve_failure_contracts() {
-        let _api_base_lock = API_BASE_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let fixture = start_api_fixture(9).await;
-        let _api_base = ApiBaseGuard::set(&fixture.base_url);
+        let base = fixture.base_url.clone();
 
         let (server_transport, client_transport) = tokio::io::duplex(65_536);
         let server_task = tokio::spawn(async move {
             let server = super::UpdateNightMcp {
                 client: reqwest::Client::new(),
                 token: "fixture-token".to_string(),
+                base,
             }
             .serve(server_transport)
             .await
@@ -1061,5 +1047,54 @@ mod tests {
                 ("page".to_string(), "501".to_string()),
             ])
         );
+    }
+}
+
+#[cfg(test)]
+mod security_tests {
+    use super::*;
+
+    fn server(base: &str) -> UpdateNightMcp {
+        UpdateNightMcp {
+            client: reqwest::Client::new(),
+            token: "fixture-token".to_string(),
+            base: base.to_string(),
+        }
+    }
+
+    #[test]
+    fn entry_requests_cannot_escape_the_entry_route() {
+        assert!(is_entry_reference("tool", "ordinary-tool"));
+        assert_eq!(
+            server("https://server.updatenight.com")
+                .api_url(&["entries", "tool", "ordinary-tool"], &[])
+                .unwrap()
+                .as_str(),
+            "https://server.updatenight.com/api/entries/tool/ordinary-tool"
+        );
+        for slug in [
+            "..",
+            "../admin",
+            "%2e%2e",
+            "thing?admin=1",
+            "a/b",
+            "a#b",
+            "",
+        ] {
+            assert!(!is_entry_reference("tool", slug));
+        }
+        assert!(!is_entry_reference("../admin", "ordinary"));
+    }
+
+    #[test]
+    fn requests_use_the_validated_base_and_encode_path_segments() {
+        let url = server("http://127.0.0.1:3000")
+            .api_url(&["entries", "tool", "../admin?x=1#y"], &[])
+            .unwrap();
+        assert_eq!(url.origin().ascii_serialization(), "http://127.0.0.1:3000");
+        assert!(url.path().starts_with("/api/entries/tool/"));
+        assert!(url.query().is_none());
+        assert!(url.fragment().is_none());
+        assert_eq!(url.path_segments().unwrap().count(), 4);
     }
 }

@@ -6,13 +6,18 @@ import { Platform } from "react-native";
 const BASE = env.EXPO_PUBLIC_SERVER_URL;
 const COOKIE_KEY = "updatenight_cookie";
 
-async function getHeaders(): Promise<Record<string, string>> {
+export async function getHeaders(): Promise<Record<string, string>> {
 	const headers: Record<string, string> = {
 		"Content-Type": "application/json",
 	};
 	if (Platform.OS === "web") {
+		// Browsers set Origin themselves and ignore a scripted value. The session
+		// cookie travels through `credentials: "include"` in apiFetch.
 		return headers;
 	}
+	// Native has no browser Origin, and the API rejects cookie requests without a
+	// trusted one, so send the API origin explicitly.
+	headers.Origin = new URL(BASE).origin;
 	const stored = await SecureStore.getItemAsync(COOKIE_KEY);
 	const cookie = getCookie(stored ?? "{}");
 	if (cookie) {

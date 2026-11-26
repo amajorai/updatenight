@@ -1,10 +1,10 @@
-FROM oven/bun:1.2 AS builder
+FROM oven/bun:1.4 AS builder
 WORKDIR /app
 COPY . .
 RUN bun install --frozen-lockfile
 RUN cd apps/server && bun run build
 
-FROM oven/bun:1.2-slim AS runner
+FROM oven/bun:1.4-slim AS runner
 WORKDIR /app
 # Copy workspace manifests for production-only install (avoids copying 2GB+ node_modules)
 # Note: bun.lock not copied — partial workspace (package.json only) would cause lockfile drift
@@ -26,9 +26,12 @@ COPY --from=builder /app/packages/types/package.json ./packages/types/
 COPY --from=builder /app/packages/ui/package.json ./packages/ui/
 COPY --from=builder /app/catalog-store ./catalog-store
 COPY --from=builder /app/apps/mcp/src/ui/search.html ./apps/mcp/src/ui/search.html
-RUN bun install --production --ignore-scripts
+# Hoisted layout: dist/index.mjs resolves deps from /app/node_modules, and Bun 1.3+
+# defaults workspaces to the isolated linker, which nests them under apps/server.
+RUN bun install --production --ignore-scripts --linker hoisted
 COPY --from=builder /app/apps/server/dist ./dist
 EXPOSE 3000
 ENV NODE_ENV=production
 ENV UPDATENIGHT_CATALOG_STORE_DIR=/app/catalog-store
+USER bun
 CMD ["bun", "run", "dist/index.mjs"]

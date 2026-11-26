@@ -18,6 +18,7 @@ function RouteComponent() {
 	const { messages, sendMessage, status, stop } = useChat({
 		transport: new DefaultChatTransport({
 			api: `${env.VITE_SERVER_URL}/ai`,
+			credentials: "include",
 		}),
 	});
 

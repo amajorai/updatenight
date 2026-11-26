@@ -6,6 +6,8 @@ import {
 	getUserTier,
 } from "@updatenight/api/quota";
 import { auth } from "@updatenight/auth";
+import { trustedMutation } from "@updatenight/config/security";
+import { env } from "@updatenight/env/server";
 import {
 	convertToModelMessages,
 	streamText,
@@ -16,13 +18,17 @@ import {
 import { createAILogger, createEvlogIntegration } from "evlog/ai";
 import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import { chatInput, reserveChatStream } from "./ai-security.ts";
 
 const MAX_CHAT_MESSAGES = 40;
 const MAX_CHAT_MESSAGE_CHARACTERS = 2000;
 const MAX_CHAT_HISTORY_CHARACTERS = 24_000;
 const MAX_CATALOG_ENTRIES = 10;
 const MAX_OUTPUT_TOKENS = 800;
+const MAX_CHAT_BODY_BYTES = 128 * 1024;
+const CHAT_STREAM_TIMEOUT_MS = 30_000;
 
 const textPartSchema = z.object({
 	type: z.literal("text"),
@@ -132,68 +138,114 @@ function createSystemPrompt(entries: CatalogContextEntry[]): string {
 	].join("\n\n");
 }
 
-aiChat.post("/", async (c) => {
-	try {
-		const session = await auth.api.getSession({ headers: c.req.raw.headers });
-		const user = session?.user;
-		if (!user) {
-			return c.json({ error: "unauthorized" }, 401);
+aiChat.post(
+	"/",
+	bodyLimit({
+		maxSize: MAX_CHAT_BODY_BYTES,
+		onError: (c) => c.json({ error: "Chat body too large" }, 413),
+	}),
+	async (c) => {
+		if (!trustedMutation(c.req.raw.headers, c.req.url, [env.CORS_ORIGIN])) {
+			return c.json({ error: "Forbidden origin" }, 403);
 		}
 
-		let rawBody: unknown;
+		let release: (() => void) | null = null;
+		let streaming = false;
 		try {
-			rawBody = await c.req.json();
-		} catch {
-			return c.json({ error: "invalid_request" }, 400);
+			const session = await auth.api.getSession({
+				headers: c.req.raw.headers,
+			});
+			const user = session?.user;
+			if (!user) {
+				return c.json({ error: "unauthorized" }, 401);
+			}
+
+			let rawBody: unknown;
+			try {
+				rawBody = await c.req.json();
+			} catch {
+				return c.json({ error: "invalid_request" }, 400);
+			}
+
+			// The shared stream gate bounds the raw history and rejects unknown
+			// keys. The route schema then narrows it to the text-only
+			// conversation this assistant supports.
+			if (!chatInput.safeParse(rawBody).success) {
+				return c.json({ error: "invalid_messages" }, 400);
+			}
+			const parsedBody = chatRequestSchema.safeParse(rawBody);
+			if (!parsedBody.success) {
+				return c.json({ error: "invalid_messages" }, 400);
+			}
+
+			const { messages } = parsedBody.data;
+			const validatedMessages = await validateUIMessages<UIMessage>({
+				messages,
+			});
+
+			release = reserveChatStream(user.id);
+			if (!release) {
+				return c.json({ error: "Chat capacity exhausted" }, 429);
+			}
+			const releaseStream = release;
+
+			const tier = await getUserTier(user.id);
+			const organizationId = await getOrCreatePersonalOrg(
+				user.id,
+				user.name,
+				user.email
+			);
+			const hasQuota = await checkAndConsumeQuota(organizationId, tier, "chat");
+			if (!hasQuota) {
+				return c.json({ error: "quota_exceeded", blurred: true }, 429);
+			}
+
+			const query = latestUserQuery(messages);
+			const catalogEntries = await findCatalogContext(query);
+			const ai = createAILogger(c.get("log"));
+			const baseModel = google("gemini-3.1-flash-lite");
+			const model =
+				process.env.NODE_ENV === "production"
+					? baseModel
+					: wrapLanguageModel({
+							model: baseModel,
+							middleware: devToolsMiddleware(),
+						});
+			const result = streamText({
+				model: ai.wrap(model),
+				system: createSystemPrompt(catalogEntries),
+				messages: await convertToModelMessages(validatedMessages),
+				maxOutputTokens: MAX_OUTPUT_TOKENS,
+				abortSignal: AbortSignal.any([
+					c.req.raw.signal,
+					AbortSignal.timeout(CHAT_STREAM_TIMEOUT_MS),
+				]),
+				onFinish: releaseStream,
+				onError: ({ error }) => {
+					console.error("[/ai] stream error:", error);
+					releaseStream();
+				},
+				onAbort: releaseStream,
+				experimental_telemetry: {
+					isEnabled: true,
+					integrations: [createEvlogIntegration(ai)],
+				},
+			});
+
+			const response = result.toUIMessageStreamResponse({
+				onError: () => "The assistant could not finish this response.",
+			});
+			streaming = true;
+			return response;
+		} catch (error) {
+			console.error("[/ai] error:", error);
+			return c.json({ error: "AI chat is temporarily unavailable." }, 500);
+		} finally {
+			if (!streaming) {
+				release?.();
+			}
 		}
-
-		const parsedBody = chatRequestSchema.safeParse(rawBody);
-		if (!parsedBody.success) {
-			return c.json({ error: "invalid_messages" }, 400);
-		}
-
-		const { messages } = parsedBody.data;
-		const validatedMessages = await validateUIMessages<UIMessage>({ messages });
-		const tier = await getUserTier(user.id);
-		const organizationId = await getOrCreatePersonalOrg(
-			user.id,
-			user.name,
-			user.email
-		);
-		const hasQuota = await checkAndConsumeQuota(organizationId, tier, "chat");
-		if (!hasQuota) {
-			return c.json({ error: "quota_exceeded", blurred: true }, 429);
-		}
-
-		const query = latestUserQuery(messages);
-		const catalogEntries = await findCatalogContext(query);
-		const ai = createAILogger(c.get("log"));
-		const baseModel = google("gemini-3.1-flash-lite");
-		const model =
-			process.env.NODE_ENV === "production"
-				? baseModel
-				: wrapLanguageModel({
-						model: baseModel,
-						middleware: devToolsMiddleware(),
-					});
-		const result = streamText({
-			model: ai.wrap(model),
-			system: createSystemPrompt(catalogEntries),
-			messages: await convertToModelMessages(validatedMessages),
-			maxOutputTokens: MAX_OUTPUT_TOKENS,
-			experimental_telemetry: {
-				isEnabled: true,
-				integrations: [createEvlogIntegration(ai)],
-			},
-		});
-
-		return result.toUIMessageStreamResponse({
-			onError: () => "The assistant could not finish this response.",
-		});
-	} catch (error) {
-		console.error("[/ai] error:", error);
-		return c.json({ error: "AI chat is temporarily unavailable." }, 500);
 	}
-});
+);
 
 export { aiChat };

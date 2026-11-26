@@ -23,6 +23,7 @@ import {
 } from "react-native";
 
 import { Container } from "@/components/container";
+import { getHeaders } from "@/lib/api";
 
 const generateAPIUrl = (relativePath: string) => {
 	const serverUrl = env.EXPO_PUBLIC_SERVER_URL;
@@ -58,6 +59,7 @@ export default function AIScreen() {
 		transport: new DefaultChatTransport({
 			fetch: expoFetch as unknown as typeof globalThis.fetch,
 			api: generateAPIUrl("/ai"),
+			headers: getHeaders,
 		}),
 		onError: (error) => console.error(getChatErrorMessage(error), "AI Chat Error"),
 	});

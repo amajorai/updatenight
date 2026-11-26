@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { authMiddleware } from "@/middleware/auth";
 
 export type FullEntry = {
 	_id: string;
@@ -28,12 +30,17 @@ export type FullEntry = {
 };
 
 export const fetchEntryPreview = createServerFn({ method: "GET" })
-	.inputValidator((data: { entryId: string }) => data)
-	.handler(async ({ data }): Promise<FullEntry | null> => {
+	.middleware([authMiddleware])
+	.inputValidator(z.object({ entryId: z.string().regex(/^[a-f\d]{24}$/i) }))
+	.handler(async ({ data, context }): Promise<FullEntry | null> => {
 		const { connectMongo, Entry } = await import("@updatenight/db");
 		await connectMongo();
 		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		const raw = (await Entry.findById(data.entryId).lean()) as any;
+		const isAdmin = (context.session?.user as { role?: string } | undefined)?.role === "admin";
+		const raw = (await Entry.findOne({
+			_id: data.entryId,
+			...(isAdmin ? {} : { status: "published" }),
+		}).lean()) as any;
 		if (!raw) return null;
 		return {
 			_id: raw._id.toString(),

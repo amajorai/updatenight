@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { DeviceTokenStatus } from "./auth.ts";
 import {
+	getVerificationUrl,
+	openExternalUrl,
 	parseDeviceCodeResponse,
 	parseDeviceTokenResponse,
 	runDevicePoll,
@@ -47,6 +49,68 @@ describe("device authorization responses", () => {
 				expires_in: 0,
 			}),
 		).toThrow("invalid code response");
+	});
+
+	test("removes terminal control characters from a server error", () => {
+		expect(() =>
+			parseDeviceTokenResponse({ error: "bad\u001b[2J\u0007\u009b1mnews" }),
+		).toThrow("Device authorization failed: bad[2J1mnews");
+	});
+});
+
+describe("device authorization links", () => {
+	test("adds the user code as an encoded query value", () => {
+		const url = getVerificationUrl({
+			user_code: "AB CD&x=1",
+			verification_uri: "https://updatenight.com/device",
+		});
+		expect(url.searchParams.get("user_code")).toBe("AB CD&x=1");
+		expect(url.href).toBe(
+			"https://updatenight.com/device?user_code=AB+CD%26x%3D1",
+		);
+		expect(
+			getVerificationUrl({
+				user_code: "ABCD-EFGH",
+				verification_uri: "https://updatenight.com/device",
+				verification_uri_complete:
+					"https://updatenight.com/device?user_code=ABCD-EFGH",
+			}).href,
+		).toBe("https://updatenight.com/device?user_code=ABCD-EFGH");
+		expect(
+			getVerificationUrl({
+				user_code: "ABCD-EFGH",
+				verification_uri: "http://localhost:3000/device",
+			}).hostname,
+		).toBe("localhost");
+	});
+
+	test("rejects verification links that are not safe to open", () => {
+		for (const verificationUri of [
+			"http://updatenight.com/device",
+			"file:///tmp/device",
+			"javascript:alert(1)",
+			"https://user:pass@updatenight.com/device",
+			"https://updatenight.com/device\u001b[2J",
+		]) {
+			expect(() =>
+				getVerificationUrl({
+					user_code: "ABCD-EFGH",
+					verification_uri: verificationUri,
+				}),
+			).toThrow("insecure verification URL");
+		}
+	});
+
+	test("does not start a browser for an unsafe link", () => {
+		expect(() => openExternalUrl("file:///tmp/device")).toThrow(
+			"Only HTTPS links and localhost HTTP links can be opened.",
+		);
+		expect(() => openExternalUrl("https://user:pass@example.com")).toThrow(
+			"cannot contain credentials",
+		);
+		expect(() => openExternalUrl("https://example.com/\n")).toThrow(
+			"cannot contain control characters",
+		);
 	});
 });
 

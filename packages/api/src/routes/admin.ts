@@ -18,6 +18,7 @@ import {
 } from "../lib/community-schemas.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
+import { assertOrgMember } from "./organizations.ts";
 
 const admin = new Hono<AppEnv>();
 
@@ -1296,13 +1297,30 @@ admin.post("/brand-claims/:id/approve", async (c) => {
 	if (!claim) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	await Promise.all([
-		Brand.findByIdAndUpdate(claim.brandId, {
-			orgId: claim.orgId,
-			verified: true,
-		}),
-		BrandClaim.findByIdAndUpdate(id, { status: "approved" }),
-	]);
+	if (claim.status !== "pending") {
+		return c.json({ error: "Claim is not pending" }, 409);
+	}
+	const member = await assertOrgMember(claim.userId, claim.orgId);
+	if (!(member && ["owner", "admin"].includes(member.role))) {
+		return c.json(
+			{ error: "Claimant no longer manages this organization" },
+			403
+		);
+	}
+	// A conditional ownership write prevents historical competing claims from
+	// transferring a publisher that has already been assigned.
+	const brand = await Brand.findOneAndUpdate(
+		{ _id: claim.brandId, orgId: null },
+		{ orgId: claim.orgId, verified: true },
+		{ new: true }
+	);
+	if (!brand) {
+		return c.json({ error: "Publisher is missing or already claimed" }, 409);
+	}
+	await BrandClaim.findOneAndUpdate(
+		{ _id: id, status: "pending" },
+		{ status: "approved" }
+	);
 	return c.json({ ok: true });
 });
 

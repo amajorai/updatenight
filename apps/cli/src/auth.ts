@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Fetcher } from "./api.ts";
 import { resolveApiBase } from "./api.ts";
 import { type Config, configStore } from "./config.ts";
+import { parseBrowserUrl, terminalText } from "./security.ts";
 
 export const CLIENT_ID = "updatenight-cli";
 
@@ -74,7 +75,7 @@ export const parseDeviceTokenResponse = (value: unknown): DeviceTokenStatus => {
 		default:
 			throw new Error(
 				result.data.error
-					? `Device authorization failed: ${result.data.error}`
+					? `Device authorization failed: ${terminalText(result.data.error)}`
 					: "Device authorization returned no token or status.",
 			);
 	}
@@ -158,34 +159,31 @@ const getDeviceCode = async (
 	}
 };
 
-const getVerificationUrl = (deviceCode: DeviceCode): URL => {
-	const url = new URL(
-		deviceCode.verification_uri_complete ?? deviceCode.verification_uri,
-	);
-	if (!deviceCode.verification_uri_complete) {
-		url.searchParams.set("user_code", deviceCode.user_code);
-	}
-	const isLoopback =
-		url.hostname === "localhost" ||
-		url.hostname === "127.0.0.1" ||
-		url.hostname === "[::1]";
-	if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback)) {
+export const getVerificationUrl = (
+	deviceCode: Pick<
+		DeviceCode,
+		"user_code" | "verification_uri" | "verification_uri_complete"
+	>,
+): URL => {
+	let url: URL;
+	try {
+		url = parseBrowserUrl(
+			deviceCode.verification_uri_complete ?? deviceCode.verification_uri,
+		);
+	} catch (error) {
 		throw new Error(
 			"Device authorization returned an insecure verification URL.",
+			{ cause: error },
 		);
+	}
+	if (!deviceCode.verification_uri_complete) {
+		url.searchParams.set("user_code", deviceCode.user_code);
 	}
 	return url;
 };
 
 export const openExternalUrl = (target: string): void => {
-	const url = new URL(target);
-	const isLoopback =
-		url.hostname === "localhost" ||
-		url.hostname === "127.0.0.1" ||
-		url.hostname === "[::1]";
-	if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback)) {
-		throw new Error("Only HTTPS links and localhost HTTP links can be opened.");
-	}
+	const url = parseBrowserUrl(target);
 	const command =
 		process.platform === "win32"
 			? ["explorer.exe", url.href]
@@ -243,8 +241,12 @@ export const deviceLogin = async (
 	const deviceCode = await getDeviceCode(baseUrl, fetcher);
 	const verificationUrl = getVerificationUrl(deviceCode);
 
-	process.stdout.write(`\n  Your code:    ${deviceCode.user_code}\n`);
-	process.stdout.write(`  Authorize at: ${verificationUrl.href}\n`);
+	process.stdout.write(
+		`\n  Your code:    ${terminalText(deviceCode.user_code)}\n`,
+	);
+	process.stdout.write(
+		`  Authorize at: ${terminalText(verificationUrl.href)}\n`,
+	);
 	process.stdout.write("\nOpening browser...\n");
 	try {
 		openExternalUrl(verificationUrl.href);

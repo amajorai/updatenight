@@ -1,9 +1,26 @@
+import { trustedMutation } from "@updatenight/config/security";
 import type { Role } from "@updatenight/types";
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../types.ts";
 
+const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
+// Cookie-authenticated mutations must come from the API origin or the
+// configured web origin, even when an Authorization header is also present.
+function isTrustedRequest(request: Request): boolean {
+	return (
+		SAFE_METHODS.includes(request.method) ||
+		trustedMutation(request.headers, request.url, [
+			process.env.CORS_ORIGIN ?? "",
+		])
+	);
+}
+
 export function requireUserMiddleware() {
 	return createMiddleware<AppEnv>(async (c, next) => {
+		if (!isTrustedRequest(c.req.raw)) {
+			return c.json({ error: "Untrusted origin" }, 403);
+		}
 		const user = c.get("user");
 		if (!user) {
 			return c.json({ error: "Unauthorized" }, 401);
@@ -14,6 +31,9 @@ export function requireUserMiddleware() {
 
 export function requireRoleMiddleware(role: Role) {
 	return createMiddleware<AppEnv>(async (c, next) => {
+		if (!isTrustedRequest(c.req.raw)) {
+			return c.json({ error: "Untrusted origin" }, 403);
+		}
 		const user = c.get("user") as { role?: Role } | null;
 		if (!user) {
 			return c.json({ error: "Unauthorized" }, 401);

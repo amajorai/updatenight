@@ -23,6 +23,11 @@ const findBrand = mock((_filter: Record<string, unknown>) =>
 const countPublishedEntries = mock(async () => 2);
 const findPendingClaim = mock(async () => pendingClaim);
 const createClaim = mock(async (claim: Record<string, unknown>) => claim);
+let currentMembership: { role: string } | null = { role: "owner" };
+const findMember = mock(
+	async (_filter: { organizationId: string; userId: string }) =>
+		currentMembership
+);
 
 mock.module("../middleware/guards.ts", () => ({
 	requireUserMiddleware: () => async (context: Context<AppEnv>, next: Next) => {
@@ -47,6 +52,7 @@ mock.module("@updatenight/db", () => ({
 	Brand: { findOne: findBrand },
 	BrandClaim: { create: createClaim, findOne: findPendingClaim },
 	Entry: { countDocuments: countPublishedEntries },
+	client: { db: () => ({ collection: () => ({ findOne: findMember }) }) },
 	connectMongo,
 }));
 
@@ -60,6 +66,8 @@ beforeEach(() => {
 	};
 	currentBrand = { _id: "brand-1", slug: "vector-atlas", name: "Vector Atlas" };
 	pendingClaim = null;
+	currentMembership = { role: "owner" };
+	findMember.mockClear();
 	connectMongo.mockClear();
 	findBrand.mockClear();
 	countPublishedEntries.mockClear();
@@ -142,6 +150,28 @@ describe("publisher directory workflows", () => {
 			body: JSON.stringify({ orgId: "org-1" }),
 		});
 		expect(claimed.status).toBe(409);
+		expect(createClaim).not.toHaveBeenCalled();
+	});
+
+	it("refuses a claim for an organization the user does not manage", async () => {
+		const claim = () =>
+			brands.request("/vector-atlas/claim", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ orgId: "org-1" }),
+			});
+
+		currentMembership = null;
+		expect((await claim()).status).toBe(403);
+		expect(findMember).toHaveBeenCalledWith({
+			organizationId: "org-1",
+			userId: "publisher-user",
+		});
+
+		currentMembership = { role: "member" };
+		expect((await claim()).status).toBe(403);
+
+		expect(findBrand).not.toHaveBeenCalled();
 		expect(createClaim).not.toHaveBeenCalled();
 	});
 

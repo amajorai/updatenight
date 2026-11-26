@@ -1,3 +1,4 @@
+import { adminMiddleware } from "@/middleware/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { Badge } from "@updatenight/ui/components/badge";
@@ -42,7 +43,7 @@ interface SlotCounts {
 // Server functions
 // ---------------------------------------------------------------------------
 
-const fetchSponsorships = createServerFn({ method: "GET" }).handler(
+const fetchSponsorships = createServerFn({ method: "GET" }).middleware([adminMiddleware]).handler(
 	async (): Promise<SponsorshipRow[]> => {
 		try {
 			const { connectMongo, Sponsorship } = await import("@updatenight/db");

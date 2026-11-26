@@ -7,15 +7,17 @@ interface TestEntry {
 	status: "draft" | "published";
 }
 
+const publishedEntryId = "a".repeat(24);
+const draftEntryId = "b".repeat(24);
 const entries: TestEntry[] = [
 	{
-		_id: { toString: () => "published-entry-id" },
+		_id: { toString: () => publishedEntryId },
 		kind: "tool",
 		slug: "published-tool",
 		status: "published",
 	},
 	{
-		_id: { toString: () => "draft-entry-id" },
+		_id: { toString: () => draftEntryId },
 		kind: "tool",
 		slug: "draft-tool",
 		status: "draft",
@@ -24,25 +26,46 @@ const entries: TestEntry[] = [
 const createdRequests: Record<string, unknown>[] = [];
 const findOne = mock(
 	(query: { kind: string; slug: string; status?: TestEntry["status"] }) => ({
-		select: () => ({
-			lean: async () =>
-				entries.find(
-					(entry) =>
-						entry.kind === query.kind &&
-						entry.slug === query.slug &&
-						(!query.status || entry.status === query.status)
-				) ?? null,
-		}),
+		select: async () =>
+			entries.find(
+				(entry) =>
+					entry.kind === query.kind &&
+					entry.slug === query.slug &&
+					(!query.status || entry.status === query.status)
+			) ?? null,
 	})
+);
+const exists = mock(
+	async (query: { _id: string; status: TestEntry["status"] }) =>
+		entries.some(
+			(entry) =>
+				entry._id.toString() === query._id && entry.status === query.status
+		)
 );
 const create = mock((request: Record<string, unknown>) => {
 	createdRequests.push(request);
 	return request;
 });
+// Stands in for the Mongo budget counters behind public write admission.
+const reserveBudget = mock(async () => ({
+	modifiedCount: 1,
+	upsertedCount: 0,
+}));
+const createIndex = mock(async () => "index");
+const budgetCollection = { createIndex, updateOne: reserveBudget };
+const connectMongo = mock(async () => ({
+	connection: {
+		getClient: () => ({
+			db: () => ({ collection: () => budgetCollection }),
+		}),
+	},
+}));
 
 mock.module("@updatenight/db", () => ({
-	Entry: { findOne },
+	connectMongo,
+	Entry: { exists, findOne },
 	UpdateRequest: { create },
+	View: { collection: { createIndex } },
 }));
 
 const { entries: entriesRoute } = await import("./entries.ts");
@@ -50,7 +73,13 @@ const { entries: entriesRoute } = await import("./entries.ts");
 beforeEach(() => {
 	createdRequests.length = 0;
 	findOne.mockClear();
+	exists.mockClear();
 	create.mockClear();
+	reserveBudget.mockClear();
+	reserveBudget.mockImplementation(async () => ({
+		modifiedCount: 1,
+		upsertedCount: 0,
+	}));
 });
 
 describe("public entry update requests", () => {
@@ -75,7 +104,7 @@ describe("public entry update requests", () => {
 		});
 		expect(createdRequests).toEqual([
 			{
-				entryId: "published-entry-id",
+				entryId: publishedEntryId,
 				reasons: ["broken-links"],
 				comment: "The homepage link is broken.",
 			},
@@ -93,6 +122,24 @@ describe("public entry update requests", () => {
 		);
 
 		expect(response.status).toBe(404);
+		expect(create).not.toHaveBeenCalled();
+	});
+
+	it("answers 429 without storing once the request budget is spent", async () => {
+		reserveBudget.mockImplementation(async () => ({
+			modifiedCount: 0,
+			upsertedCount: 0,
+		}));
+		const response = await entriesRoute.request(
+			"/tool/published-tool/update-requests",
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ reasons: ["outdated-info"] }),
+			}
+		);
+
+		expect(response.status).toBe(429);
 		expect(create).not.toHaveBeenCalled();
 	});
 

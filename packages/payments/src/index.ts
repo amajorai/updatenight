@@ -359,20 +359,23 @@ async function handleSubscriptionCanceled(data: WebhookData): Promise<void> {
 	await Subscription.findOneAndUpdate({ userId }, { status: "canceled" });
 }
 
-export async function handleWebhook(req: Request): Promise<void> {
-	const body = (await req.json()) as {
-		timestamp?: string;
-		type: string;
-		data: WebhookData;
-	};
-	const { type, data } = body;
+/**
+ * Applies a Polar event to billing state. Callers must have verified the
+ * provider signature first; `handleWebhook` is the only request entry point.
+ */
+export async function applyVerifiedPolarEvent(event: {
+	data: WebhookData;
+	timestamp?: string;
+	type: string;
+}): Promise<void> {
+	const { type, data } = event;
 
 	if (isSponsorshipEvent(data)) {
 		await handleSponsorshipWebhook(type, data);
 		return;
 	}
 	if (type === "order.paid" && isProjectPackOrder(data)) {
-		await handleProjectPackPaid(data, body.timestamp);
+		await handleProjectPackPaid(data, event.timestamp);
 		return;
 	}
 	if (type === "subscription.created" || type === "subscription.updated") {
@@ -382,4 +385,46 @@ export async function handleWebhook(req: Request): Promise<void> {
 	if (type === "subscription.canceled") {
 		await handleSubscriptionCanceled(data);
 	}
+}
+
+function readSignedPaidAt(raw: string): string | undefined {
+	const parsed = JSON.parse(raw) as { data?: { paid_at?: unknown } };
+	const paidAt = parsed.data?.paid_at;
+	return typeof paidAt === "string" ? paidAt : undefined;
+}
+
+export async function handleWebhook(req: Request): Promise<void> {
+	const secret = process.env.POLAR_WEBHOOK_SECRET;
+	if (!secret) {
+		throw new Error("Polar webhook secret is not configured");
+	}
+	const raw = await req.text();
+	// Throws before any billing or database access when the raw body is
+	// unsigned, tampered, stale, or not a known Polar event.
+	const event = validateEvent(
+		raw,
+		Object.fromEntries(req.headers.entries()),
+		secret
+	);
+	const incoming = event.data as WebhookData & {
+		createdAt?: Date | null;
+		currentPeriodEnd?: Date | null;
+		customer?: { email?: string; externalId?: string | null };
+	};
+	const externalId = incoming.customer?.externalId ?? undefined;
+	const data: WebhookData = {
+		...incoming,
+		customer: incoming.customer
+			? { email: incoming.customer.email, external_id: externalId }
+			: undefined,
+		customer_external_id: externalId,
+		current_period_end: incoming.currentPeriodEnd?.toISOString(),
+		created_at: incoming.createdAt?.toISOString(),
+		paid_at: readSignedPaidAt(raw),
+	};
+	await applyVerifiedPolarEvent({
+		type: event.type,
+		timestamp: event.timestamp?.toISOString(),
+		data,
+	});
 }

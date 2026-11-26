@@ -1,0 +1,208 @@
+import { lookup } from "node:dns/promises";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
+import { BlockList, isIP } from "node:net";
+
+const forbidden = new BlockList();
+for (const [address, prefix] of [
+	["0.0.0.0", 8],
+	["10.0.0.0", 8],
+	["100.64.0.0", 10],
+	["127.0.0.0", 8],
+	["169.254.0.0", 16],
+	["172.16.0.0", 12],
+	["192.0.0.0", 24],
+	["192.0.2.0", 24],
+	["192.168.0.0", 16],
+	["192.88.99.0", 24],
+	["198.18.0.0", 15],
+	["198.51.100.0", 24],
+	["203.0.113.0", 24],
+	["224.0.0.0", 4],
+	["240.0.0.0", 4],
+] as const) {
+	forbidden.addSubnet(address, prefix, "ipv4");
+}
+const publicV6 = new BlockList();
+publicV6.addSubnet("2000::", 3, "ipv6");
+forbidden.addSubnet("2001::", 23, "ipv6");
+forbidden.addSubnet("2001:db8::", 32, "ipv6");
+forbidden.addSubnet("2002::", 16, "ipv6");
+forbidden.addSubnet("3fff::", 20, "ipv6");
+
+export function publicAddress(address: string): boolean {
+	const family = isIP(address);
+	return family === 4
+		? !forbidden.check(address, "ipv4")
+		: family === 6 &&
+				publicV6.check(address, "ipv6") &&
+				!forbidden.check(address, "ipv6");
+}
+
+async function lookupBeforeDeadline(hostname: string, deadline: number) {
+	let timeout: ReturnType<typeof setTimeout> | undefined;
+	try {
+		return await Promise.race([
+			lookup(hostname, { all: true }),
+			new Promise<never>((_, reject) => {
+				timeout = setTimeout(
+					() => reject(new Error("Preview timeout")),
+					Math.max(0, deadline - Date.now())
+				);
+			}),
+		]);
+	} finally {
+		clearTimeout(timeout);
+	}
+}
+
+export async function fetchPreview(value: string): Promise<string> {
+	if (value.length > 2048) {
+		throw new Error("Preview URL too long");
+	}
+	let url = new URL(value);
+	const deadline = Date.now() + 8000;
+	for (let redirect = 0; redirect <= 3; redirect++) {
+		if (
+			!["http:", "https:"].includes(url.protocol) ||
+			url.username ||
+			url.password
+		) {
+			throw new Error("Invalid preview URL");
+		}
+		const hostname = url.hostname.replace(/^\[|\]$/g, "");
+		const addresses = isIP(hostname)
+			? [{ address: hostname, family: isIP(hostname) }]
+			: await lookupBeforeDeadline(hostname, deadline);
+		if (
+			!addresses.length ||
+			addresses.some((record) => !publicAddress(record.address))
+		) {
+			throw new Error("Preview destination is not public");
+		}
+		const address = addresses[0];
+		if (!address) {
+			throw new Error("Preview destination is not public");
+		}
+		const response = await new Promise<{ html?: string; location?: string }>(
+			(resolvePromise, rejectPromise) => {
+				let timeout: ReturnType<typeof setTimeout>;
+				const resolve = (value: { html?: string; location?: string }) => {
+					clearTimeout(timeout);
+					resolvePromise(value);
+				};
+				const reject = (error: unknown) => {
+					clearTimeout(timeout);
+					rejectPromise(error);
+				};
+				// Pin the validated address while preserving the original TLS server name.
+				const remaining = deadline - Date.now();
+				if (remaining <= 0) {
+					reject(new Error("Preview timeout"));
+					return;
+				}
+				const request = (
+					url.protocol === "https:" ? httpsRequest : httpRequest
+				)(
+					url,
+					{
+						headers: { "User-Agent": "UpdateNight/1.0", Accept: "text/html" },
+						family: address.family,
+						lookup: (_host, _options, callback) =>
+							callback(null, address.address, address.family),
+					},
+					(response) => {
+						const status = response.statusCode ?? 500;
+						if ([301, 302, 303, 307, 308].includes(status)) {
+							const location = response.headers.location;
+							response.destroy();
+							if (location) {
+								resolve({ location });
+							} else {
+								reject(new Error("Invalid preview redirect"));
+							}
+							return;
+						}
+						if (
+							status < 200 ||
+							status >= 300 ||
+							!(response.headers["content-type"] ?? "")
+								.toLowerCase()
+								.startsWith("text/html")
+						) {
+							response.destroy();
+							reject(new Error("Not an HTML preview"));
+							return;
+						}
+						const maxBytes = 256 * 1024;
+						if (Number(response.headers["content-length"] ?? 0) > maxBytes) {
+							response.destroy();
+							reject(new Error("Preview too large"));
+							return;
+						}
+						const chunks: Buffer[] = [];
+						let bytes = 0;
+						response.on("data", (chunk: Buffer) => {
+							bytes += chunk.length;
+							if (bytes > maxBytes) {
+								request.destroy();
+								reject(new Error("Preview too large"));
+								return;
+							}
+							chunks.push(chunk);
+						});
+						response.on("end", () =>
+							resolve({ html: Buffer.concat(chunks).toString("utf8") })
+						);
+						response.on("error", reject);
+					}
+				);
+				timeout = setTimeout(() => {
+					request.destroy();
+					reject(new Error("Preview timeout"));
+				}, remaining);
+				request.on("error", reject);
+				request.end();
+			}
+		);
+		if (response.html !== undefined) {
+			return response.html;
+		}
+		if (!response.location) {
+			throw new Error("Invalid preview redirect");
+		}
+		url = new URL(response.location, url);
+	}
+	throw new Error("Too many preview redirects");
+}
+
+export function previewMetadata(
+	baseUrl: string,
+	values: {
+		ogTitle?: string | null;
+		ogDescription?: string | null;
+		ogImage?: string | null;
+	}
+) {
+	let ogImage: string | null = null;
+	if (values.ogImage && values.ogImage.length <= 2048) {
+		try {
+			const image = new URL(values.ogImage, baseUrl);
+			if (
+				["http:", "https:"].includes(image.protocol) &&
+				!image.username &&
+				!image.password &&
+				image.href.length <= 2048
+			) {
+				ogImage = image.href;
+			}
+		} catch {
+			/* Optional malformed metadata is omitted from a preview. */
+		}
+	}
+	return {
+		ogTitle: values.ogTitle?.trim().slice(0, 300) || null,
+		ogDescription: values.ogDescription?.trim().slice(0, 2000) || null,
+		ogImage,
+	};
+}

@@ -87,6 +87,9 @@ mock.module("@updatenight/api/quota", () => ({
 	getOrCreatePersonalOrg,
 	getUserTier,
 }));
+mock.module("@updatenight/env/server", () => ({
+	env: { CORS_ORIGIN: "https://updatenight.test" },
+}));
 mock.module("@updatenight/ai", () => ({ semanticSearch }));
 mock.module("@updatenight/db", () => ({
 	connectMongo,

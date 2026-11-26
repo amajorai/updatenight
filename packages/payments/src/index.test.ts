@@ -76,24 +76,22 @@ describe("Project Pack payments", () => {
 
 	it("grants a deterministic 30-day Pro entitlement after an order is paid", async () => {
 		const paidAt = "2026-09-25T00:00:00.000Z";
-		const request = new Request("http://localhost/api/billing/webhook", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				type: "order.paid",
-				timestamp: paidAt,
-				data: {
-					created_at: "2026-09-24T00:00:00.000Z",
-					customer: { external_id: "user-1" },
-					id: "order-1",
-					metadata: { type: "project-pack", userId: "user-1" },
-					paid_at: paidAt,
-				},
-			}),
-		});
+		// Signature checks live in handleWebhook; these cases cover how an
+		// already verified event is applied.
+		const event = {
+			type: "order.paid",
+			timestamp: paidAt,
+			data: {
+				created_at: "2026-09-24T00:00:00.000Z",
+				customer: { external_id: "user-1" },
+				id: "order-1",
+				metadata: { type: "project-pack", userId: "user-1" },
+				paid_at: paidAt,
+			},
+		};
 
-		await payments.handleWebhook(request.clone());
-		await payments.handleWebhook(request.clone());
+		await payments.applyVerifiedPolarEvent(event);
+		await payments.applyVerifiedPolarEvent(event);
 
 		const entitlement = {
 			userId: "user-1",
@@ -119,21 +117,15 @@ describe("Project Pack payments", () => {
 	});
 
 	it("uses the external customer ID on Polar subscription events", async () => {
-		await payments.handleWebhook(
-			new Request("http://localhost/api/billing/webhook", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					type: "subscription.created",
-					data: {
-						id: "subscription-1",
-						status: "active",
-						customer: { external_id: "user-2" },
-						product: { metadata: { tier: "studio" } },
-					},
-				}),
-			})
-		);
+		await payments.applyVerifiedPolarEvent({
+			type: "subscription.created",
+			data: {
+				id: "subscription-1",
+				status: "active",
+				customer: { external_id: "user-2" },
+				product: { metadata: { tier: "studio" } },
+			},
+		});
 
 		expect(subscriptionUpdate).toHaveBeenCalledWith(
 			{ userId: "user-2" },
@@ -143,19 +135,13 @@ describe("Project Pack payments", () => {
 	});
 
 	it("does not grant a pack before the order is paid", async () => {
-		await payments.handleWebhook(
-			new Request("http://localhost/api/billing/webhook", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					type: "order.created",
-					data: {
-						id: "order-1",
-						metadata: { type: "project-pack", userId: "user-1" },
-					},
-				}),
-			})
-		);
+		await payments.applyVerifiedPolarEvent({
+			type: "order.created",
+			data: {
+				id: "order-1",
+				metadata: { type: "project-pack", userId: "user-1" },
+			},
+		});
 
 		expect(subscriptionUpdate).not.toHaveBeenCalled();
 	});

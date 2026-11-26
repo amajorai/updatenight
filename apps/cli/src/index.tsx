@@ -18,12 +18,15 @@ import {
 	formatNewsOutput,
 	formatSearchOutput,
 } from "./output.ts";
+import { terminalBlock, terminalJson } from "./security.ts";
 import { CatalogApp } from "./tui.tsx";
 
 const VERSION = "0.1.0";
 
+// Every line printed by a command passes through here, so text that came from
+// the API or from files on disk cannot send control sequences to the terminal.
 const writeLine = (message: string): void => {
-	process.stdout.write(`${message}\n`);
+	process.stdout.write(`${terminalBlock(message)}\n`);
 };
 
 const runTui = async (): Promise<void> => {
@@ -105,7 +108,7 @@ const run = async (): Promise<void> => {
 			});
 			writeLine(
 				command.json
-					? JSON.stringify(bundle, null, 2)
+					? terminalJson(bundle)
 					: [
 							...bundle.files.map(
 								(file) =>
@@ -128,7 +131,7 @@ const run = async (): Promise<void> => {
 			});
 			writeLine(
 				command.json
-					? JSON.stringify(result, null, 2)
+					? terminalJson(result)
 					: [
 							`${command.dryRun ? "Would write" : "Wrote"} ${result.files.filter((file) => file.status === "written").length} file(s) under ${result.directory}.`,
 							...result.files.map((file) => `  ${file.status}: ${file.path}`),
@@ -157,11 +160,7 @@ const run = async (): Promise<void> => {
 			);
 			writeLine(
 				command.json
-					? JSON.stringify(
-							{ valid: true, entryCount: manifest.entries.length },
-							null,
-							2,
-						)
+					? terminalJson({ valid: true, entryCount: manifest.entries.length })
 					: `Catalog manifest is valid (${manifest.entries.length} entries).`,
 			);
 			return;
@@ -173,7 +172,7 @@ const run = async (): Promise<void> => {
 			);
 			writeLine(
 				command.json
-					? JSON.stringify(manifest, null, 2)
+					? terminalJson(manifest)
 					: manifest.entries
 							.map((entry) => `${entry.kind}/${entry.slug}  ${entry.name}`)
 							.join("\n"),
@@ -187,7 +186,7 @@ const run = async (): Promise<void> => {
 			);
 			writeLine(
 				command.json
-					? JSON.stringify(status, null, 2)
+					? terminalJson(status)
 					: [
 							`${status.entryCount} catalog entries`,
 							...Object.entries(status.counts).map(
@@ -239,8 +238,7 @@ const run = async (): Promise<void> => {
 };
 
 run().catch((error: unknown) => {
-	process.stderr.write(
-		`un: ${error instanceof Error ? error.message : String(error)}\n`,
-	);
+	const message = error instanceof Error ? error.message : String(error);
+	process.stderr.write(`un: ${terminalBlock(message)}\n`);
 	process.exitCode = 1;
 });

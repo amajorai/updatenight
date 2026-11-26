@@ -31,8 +31,20 @@ export interface SearchResponse {
 	total: number;
 }
 
+const VALID_SLUG = /^[a-zA-Z0-9_-]{1,200}$/;
+const MAX_RENDERED_ITEMS = 100;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
+}
+
+function hasSafeSlugs(item: SearchItem): boolean {
+	return (
+		VALID_SLUG.test(item.slug) &&
+		(item.componentLibrarySlug === undefined ||
+			VALID_SLUG.test(item.componentLibrarySlug)) &&
+		(item.componentSlug === undefined || VALID_SLUG.test(item.componentSlug))
+	);
 }
 
 function isSearchKind(value: unknown): value is SearchKind {
@@ -89,7 +101,11 @@ export function parseSearchResponse(value: unknown): SearchResponse | null {
 		if (!isSearchItem(item)) {
 			return null;
 		}
-		items.push(item);
+		// A well-formed entry whose slug is not link-safe is left out, so one
+		// odd slug cannot blank the whole result list.
+		if (hasSafeSlugs(item)) {
+			items.push(item);
+		}
 	}
 	if (
 		typeof value.total !== "number" ||
@@ -100,7 +116,7 @@ export function parseSearchResponse(value: unknown): SearchResponse | null {
 	}
 	return {
 		blurred: false,
-		items,
+		items: items.slice(0, MAX_RENDERED_ITEMS),
 		query: value.query,
 		total: value.total,
 	};
@@ -138,7 +154,7 @@ function renderCard(item: SearchItem): string {
 	};
 	const pricing = item.pricing ? pricingLabels[item.pricing] : undefined;
 	const kind = escapeHtml(item.kind);
-	return `<a href="${getEntryUrl(item)}" target="_blank" rel="noopener noreferrer" class="card">
+	return `<a href="${escapeHtml(getEntryUrl(item))}" target="_blank" rel="noopener noreferrer" class="card">
       <div style="color:#a78bfa;font-size:11px;text-transform:uppercase;margin-bottom:8px">${kind}${pricing ? ` · ${escapeHtml(pricing)}` : ""}</div>
       <div style="font-weight:600;font-size:14px;color:#fff;margin-bottom:5px;line-height:1.3">${escapeHtml(item.name)}</div>
       <div style="font-size:12px;color:#777;line-height:1.5">${escapeHtml(item.tagline)}</div>

@@ -1,3 +1,4 @@
+import { adminMiddleware } from "@/middleware/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
@@ -130,7 +131,7 @@ const EMPTY_FORM: EntryInput = {
 // Server functions
 // ---------------------------------------------------------------------------
 
-const fetchAdminEntries = createServerFn({ method: "GET" })
+const fetchAdminEntries = createServerFn({ method: "GET" }).middleware([adminMiddleware])
 	.inputValidator((data: { status?: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -182,7 +183,7 @@ const fetchAdminEntries = createServerFn({ method: "GET" })
 		}
 	});
 
-const createEntry = createServerFn({ method: "POST" })
+const createEntry = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: EntryInput) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -225,7 +226,7 @@ const createEntry = createServerFn({ method: "POST" })
 		}
 	});
 
-const updateEntry = createServerFn({ method: "POST" })
+const updateEntry = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string } & Partial<EntryInput>) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -278,7 +279,7 @@ const updateEntry = createServerFn({ method: "POST" })
 		}
 	});
 
-const archiveEntry = createServerFn({ method: "POST" })
+const archiveEntry = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -292,7 +293,7 @@ const archiveEntry = createServerFn({ method: "POST" })
 		}
 	});
 
-const publishEntry = createServerFn({ method: "POST" })
+const publishEntry = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -311,7 +312,7 @@ const publishEntry = createServerFn({ method: "POST" })
 		}
 	});
 
-const bulkPublishEntries = createServerFn({ method: "POST" })
+const bulkPublishEntries = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { ids: string[] }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -333,7 +334,7 @@ const bulkPublishEntries = createServerFn({ method: "POST" })
 		}
 	});
 
-const bulkArchiveEntries = createServerFn({ method: "POST" })
+const bulkArchiveEntries = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { ids: string[] }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -350,7 +351,7 @@ const bulkArchiveEntries = createServerFn({ method: "POST" })
 		}
 	});
 
-const hardDeleteEntry = createServerFn({ method: "POST" })
+const hardDeleteEntry = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -373,7 +374,7 @@ const hardDeleteEntry = createServerFn({ method: "POST" })
 		}
 	});
 
-const bulkHardDeleteEntries = createServerFn({ method: "POST" })
+const bulkHardDeleteEntries = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { ids: string[] }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -397,7 +398,7 @@ const bulkHardDeleteEntries = createServerFn({ method: "POST" })
 		}
 	});
 
-const processEntryFn = createServerFn({ method: "POST" })
+const processEntryFn = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -408,7 +409,7 @@ const processEntryFn = createServerFn({ method: "POST" })
 		}
 	});
 
-const bulkProcessEntriesFn = createServerFn({ method: "POST" })
+const bulkProcessEntriesFn = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { ids: string[] }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -420,7 +421,7 @@ const bulkProcessEntriesFn = createServerFn({ method: "POST" })
 		}
 	});
 
-const fetchEntryUpdateRequests = createServerFn({ method: "GET" })
+const fetchEntryUpdateRequests = createServerFn({ method: "GET" }).middleware([adminMiddleware])
 	.inputValidator((data: { entryId: string }) => data)
 	.handler(async ({ data }) => {
 		try {
@@ -442,7 +443,7 @@ const fetchEntryUpdateRequests = createServerFn({ method: "GET" })
 		}
 	});
 
-const resolveUpdateRequest = createServerFn({ method: "POST" })
+const resolveUpdateRequest = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string; status: "resolved" | "dismissed" }) => data)
 	.handler(async ({ data }) => {
 		try {

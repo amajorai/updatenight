@@ -26,11 +26,11 @@ const directFetch = Object.assign(
 	),
 	{ preconnect: originalFetch.preconnect }
 );
-const fetchPublicHtml = mock((value: string) => {
+const fetchPreview = mock((value: string) => {
 	if (value.includes("private.example.test")) {
-		throw new Error("Only public HTTPS URLs can be fetched");
+		return Promise.reject(new Error("Preview destination is not public"));
 	}
-	return { html: previewHtml, url: value };
+	return Promise.resolve(previewHtml);
 });
 const findOrgTool = mock(() => null);
 const createOrgTool = mock((tool: Record<string, unknown>) => tool);
@@ -59,7 +59,8 @@ mock.module("@updatenight/db", () => ({
 	OrgTool: { create: createOrgTool, findOne: findOrgTool },
 	Save,
 }));
-mock.module("@updatenight/scraper", () => ({ fetchPublicHtml }));
+const preview = await import("@updatenight/api/preview");
+mock.module("@updatenight/api/preview", () => ({ ...preview, fetchPreview }));
 
 const { organizations } = await import("./organizations.ts");
 
@@ -74,7 +75,7 @@ beforeEach(() => {
 	createSave.mockClear();
 	findSaveAndUpdate.mockClear();
 	directFetch.mockClear();
-	fetchPublicHtml.mockClear();
+	fetchPreview.mockClear();
 	findOrgTool.mockClear();
 	createOrgTool.mockClear();
 });
@@ -182,7 +183,7 @@ describe("organization library access", () => {
 		});
 
 		expect(response.status).toBe(201);
-		expect(fetchPublicHtml).toHaveBeenCalledWith("https://tool.example.test");
+		expect(fetchPreview).toHaveBeenCalledWith("https://tool.example.test");
 		expect(createOrgTool).toHaveBeenCalledWith({
 			orgId: "org-1",
 			url: "https://tool.example.test",
@@ -202,9 +203,7 @@ describe("organization library access", () => {
 		});
 
 		expect(response.status).toBe(201);
-		expect(fetchPublicHtml).toHaveBeenCalledWith(
-			"https://private.example.test"
-		);
+		expect(fetchPreview).toHaveBeenCalledWith("https://private.example.test");
 		expect(directFetch).not.toHaveBeenCalled();
 	});
 });

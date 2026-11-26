@@ -5,10 +5,16 @@ const cron = new Hono();
 // Internal cron routes — secured by a shared secret header
 cron.use("*", async (c, next) => {
 	const secret = c.req.header("x-cron-secret");
-	const configuredSecret = process.env.CRON_SECRET;
+	const expected = process.env.CRON_SECRET;
+	if (!(expected && secret)) {
+		return c.json({ error: "Unauthorized" }, 401);
+	}
+	const { timingSafeEqual } = await import("node:crypto");
+	const actualBytes = Buffer.from(secret);
+	const expectedBytes = Buffer.from(expected);
 	if (
-		process.env.NODE_ENV !== "development" &&
-		(!configuredSecret || secret !== configuredSecret)
+		actualBytes.length !== expectedBytes.length ||
+		!timingSafeEqual(actualBytes, expectedBytes)
 	) {
 		return c.json({ error: "Unauthorized" }, 401);
 	}

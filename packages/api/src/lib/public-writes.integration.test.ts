@@ -1,0 +1,157 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import mongoose from "mongoose";
+
+const uri = process.env.PUBLIC_WRITE_TEST_MONGO_URL;
+process.env.DATABASE_URL = uri
+	? `${uri}public_write_security_${crypto.randomUUID().replaceAll("-", "")}`
+	: "mongodb://127.0.0.1:1/unused";
+process.env.BETTER_AUTH_SECRET ??=
+	"test-only-secret-long-enough-for-public-fixture";
+process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
+const { Entry, View, UpdateRequest, ToolRequest, connectMongo } = await import(
+	"@updatenight/db"
+);
+const {
+	recordPublicView,
+	submitPublicUpdate,
+	submitPublicTool,
+	PublicWriteLimitError,
+} = await import("./public-writes");
+const integration = uri ? test : test.skip;
+beforeAll(async () => {
+	if (uri) {
+		await connectMongo();
+		await Promise.all([Entry.init(), View.init()]);
+	}
+});
+afterAll(async () => {
+	if (uri) {
+		await mongoose.connection.dropDatabase();
+		await mongoose.disconnect();
+	}
+});
+integration(
+	"concurrent refreshes create one view and count, legitimate new viewers work, drafts and missing entries do not write",
+	async () => {
+		const entry = await Entry.create({
+			kind: "tool",
+			slug: "valid",
+			name: "Valid",
+			homepageUrl: "https://example.com",
+			status: "published",
+		});
+		const id = String(entry._id);
+		const results = await Promise.allSettled(
+			Array.from({ length: 30 }, () => recordPublicView(id, "same-viewer"))
+		);
+		expect(
+			results.filter((result) => result.status === "fulfilled")
+		).toHaveLength(30);
+		expect(await View.countDocuments({ entryId: id })).toBe(1);
+		expect((await Entry.findById(id)).viewCount).toBe(1);
+		expect(await recordPublicView(id, "different-viewer")).toBe(true);
+		expect((await Entry.findById(id)).viewCount).toBe(2);
+		await Entry.updateOne({ _id: id }, { $set: { status: "draft" } });
+		expect(await recordPublicView(id, "draft-viewer")).toBe(false);
+		expect(
+			await recordPublicView(
+				new mongoose.Types.ObjectId().toString(),
+				"missing-viewer"
+			)
+		).toBe(false);
+		expect(await View.countDocuments({ entryId: id })).toBe(2);
+	},
+	30_000
+);
+integration(
+	"public submissions enforce an atomic identity budget and bounded fields before writes",
+	async () => {
+		const entry = await Entry.create({
+			kind: "tool",
+			slug: "requests",
+			name: "Requests",
+			homepageUrl: "https://example.com",
+			status: "published",
+		});
+		const body = {
+			entryId: String(entry._id),
+			reasons: ["broken-links" as const],
+			comment: "The docs link is broken",
+		};
+		const results = await Promise.allSettled(
+			Array.from({ length: 40 }, () => submitPublicUpdate(body, "reporter"))
+		);
+		expect(
+			results.filter((result) => result.status === "fulfilled")
+		).toHaveLength(10);
+		expect(
+			results.filter(
+				(result) =>
+					result.status === "rejected" &&
+					result.reason instanceof PublicWriteLimitError
+			)
+		).toHaveLength(30);
+		expect(await UpdateRequest.countDocuments()).toBe(10);
+		const day = Math.floor(Date.now() / 86_400_000);
+		const budget = await mongoose.connection
+			.getClient()
+			.db()
+			.collection<{ _id: string; count: number }>("public_write_budgets")
+			.findOne({ _id: `request:global:${day}` });
+		expect(budget?.count).toBe(10);
+
+		await expect(
+			submitPublicUpdate({ ...body, comment: "x".repeat(2001) }, "new-reporter")
+		).rejects.toThrow();
+		await expect(
+			submitPublicTool(
+				{ url: "https://example.com", ogDescription: "x".repeat(2001) },
+				"user"
+			)
+		).rejects.toThrow();
+		await expect(
+			submitPublicTool({ url: "javascript:alert(1)" }, "user")
+		).rejects.toThrow();
+		await expect(
+			submitPublicTool({ url: "https://example.com" }, "")
+		).rejects.toThrow();
+		await submitPublicTool(
+			{ url: "https://example.com", ogTitle: "A legitimate suggestion" },
+			"user"
+		);
+		expect(await ToolRequest.countDocuments()).toBe(1);
+	},
+	30_000
+);
+integration(
+	"rotating identities cannot bypass the global cap or allocate budget documents after exhaustion",
+	async () => {
+		const db = mongoose.connection.getClient().db();
+		const day = Math.floor(Date.now() / 86_400_000);
+		await db
+			.collection<{ _id: string; count: number; expiresAt: Date }>(
+				"public_write_budgets"
+			)
+			.updateOne(
+				{ _id: `request:global:${day}` },
+				{ $set: { count: 499, expiresAt: new Date(Date.now() + 86_400_000) } }
+			);
+		const results = await Promise.allSettled(
+			Array.from({ length: 30 }, (_, index) =>
+				submitPublicTool({ url: "https://example.com" }, `rotated-${index}`)
+			)
+		);
+		expect(
+			results.filter((result) => result.status === "fulfilled")
+		).toHaveLength(1);
+		expect(await ToolRequest.countDocuments()).toBe(2);
+		expect(
+			await db
+				.collection<{ _id: string; count: number; expiresAt: Date }>(
+					"public_write_budgets"
+				)
+				.countDocuments({ _id: { $regex: "^request:identity:" } })
+		).toBe(3);
+	},
+	30_000
+);

@@ -58,7 +58,7 @@ const fetchLibrary = createServerFn({ method: "GET" })
 			await connectMongo();
 			const userId = context.session.user.id;
 			const [rawSaves, rawCollections, sub] = await Promise.all([
-				Save.find({ userId })
+				Save.find({ userId, organizationId: null })
 					.populate("entryId")
 					.sort({ createdAt: -1 })
 					.lean(),

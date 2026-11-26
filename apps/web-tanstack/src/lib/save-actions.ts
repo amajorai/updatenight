@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/middleware/auth";
+import { createPersonalSave, updatePersonalSave, deletePersonalSave, createPersonalCollection, deletePersonalCollection, LibraryLimitError } from "@updatenight/api/personal-library";
 
 export const fetchSaveStatus = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
@@ -12,6 +13,7 @@ export const fetchSaveStatus = createServerFn({ method: "GET" })
 		const save = (await Save.findOne({
 			userId: context.session.user.id,
 			entryId: data.entryId,
+            organizationId: null,
 		}).lean()) as any;
 		return {
 			saved: !!save,
@@ -32,41 +34,16 @@ export const toggleSave = createServerFn({ method: "POST" })
 	)
 	.handler(async ({ data, context }) => {
 		if (!context.session) return { saved: false, saveId: null, collectionIds: [] as string[] };
-		const { connectMongo, Save } = await import("@updatenight/db");
-		await connectMongo();
-		if (data.action === "save") {
-			try {
-				const save = await Save.create({
-					userId: context.session.user.id,
-					entryId: data.entryId,
-					collectionIds: data.collectionIds ?? [],
-				});
-				return {
-					saved: true,
-					saveId: save._id.toString(),
-					collectionIds: (save.collectionIds ?? []).map((id: { toString(): string }) => id.toString()) as string[],
-				};
-			} catch {
-				// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-				const existing = (await Save.findOne({
-					userId: context.session.user.id,
-					entryId: data.entryId,
-				}).lean()) as any;
-				return {
-					saved: true,
-					saveId: existing?._id?.toString() ?? null,
-					collectionIds: (existing?.collectionIds ?? []).map((id: { toString(): string }) => id.toString()) as string[],
-				};
-			}
-		}
-		if (data.saveId) {
-			await Save.findByIdAndDelete(data.saveId);
-		} else {
-			await Save.findOneAndDelete({
-				userId: context.session.user.id,
-				entryId: data.entryId,
-			});
-		}
+        if (data.action === "save") {
+            try {
+                const save = await createPersonalSave(context.session.user.id, { entryId: data.entryId, collectionIds: data.collectionIds ?? [] });
+                return { saved: true, saveId: save._id.toString(), collectionIds: (save.collectionIds ?? []).map((value: { toString(): string }) => value.toString()) as string[] };
+            } catch (error) {
+                if (error instanceof LibraryLimitError) return { saved: false, saveId: null, collectionIds: [] as string[], error: error.message, upgrade: true };
+                throw error;
+            }
+        }
+        await deletePersonalSave(context.session.user.id, data.saveId ? { saveId: data.saveId } : { entryId: data.entryId });
 		return { saved: false, saveId: null, collectionIds: [] as string[] };
 	});
 
@@ -75,13 +52,10 @@ export const updateSaveCollections = createServerFn({ method: "POST" })
 	.inputValidator((data: { saveId: string; collectionIds: string[] }) => data)
 	.handler(async ({ data, context }) => {
 		if (!context.session) return { ok: false };
-		const { connectMongo, Save } = await import("@updatenight/db");
-		await connectMongo();
-		await Save.findOneAndUpdate(
-			{ _id: data.saveId, userId: context.session.user.id },
-			{ collectionIds: data.collectionIds },
-		);
-		return { ok: true };
+        try {
+            const save = await updatePersonalSave(context.session.user.id, data.saveId, { collectionIds: data.collectionIds });
+            return { ok: Boolean(save) };
+        } catch (error) { if (error instanceof LibraryLimitError) return { ok: false }; throw error; }
 	});
 
 export const listCollections = createServerFn({ method: "GET" })
@@ -106,15 +80,10 @@ export const createCollection = createServerFn({ method: "POST" })
 	.inputValidator((data: { name: string }) => data)
 	.handler(async ({ data, context }) => {
 		if (!context.session) return { collection: null };
-		const { connectMongo, Collection } = await import("@updatenight/db");
-		await connectMongo();
-		const col = await Collection.create({
-			userId: context.session.user.id,
-			name: data.name.trim().slice(0, 100),
-		});
-		return {
-			collection: { _id: col._id.toString(), name: col.name as string },
-		};
+        try {
+            const col = await createPersonalCollection(context.session.user.id, data.name);
+            return { collection: { _id: col._id.toString(), name: col.name as string } };
+        } catch (error) { if (error instanceof LibraryLimitError) return { collection: null }; throw error; }
 	});
 
 export const deleteCollection = createServerFn({ method: "POST" })
@@ -122,15 +91,6 @@ export const deleteCollection = createServerFn({ method: "POST" })
 	.inputValidator((data: { collectionId: string }) => data)
 	.handler(async ({ data, context }) => {
 		if (!context.session) return { ok: false };
-		const { connectMongo, Collection, Save } = await import("@updatenight/db");
-		await connectMongo();
-		await Collection.findOneAndDelete({
-			_id: data.collectionId,
-			userId: context.session.user.id,
-		});
-		await Save.updateMany(
-			{ userId: context.session.user.id },
-			{ $pull: { collectionIds: data.collectionId } },
-		);
+        await deletePersonalCollection(context.session.user.id, data.collectionId);
 		return { ok: true };
 	});

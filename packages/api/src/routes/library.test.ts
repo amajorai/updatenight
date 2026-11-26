@@ -59,7 +59,10 @@ describe("saved component previews", () => {
 		}>;
 
 		expect(response.status).toBe(200);
-		expect(find).toHaveBeenCalledWith({ userId: "user-1" });
+		expect(find).toHaveBeenCalledWith({
+			userId: "user-1",
+			organizationId: null,
+		});
 		expect(sort).toHaveBeenCalledWith({ createdAt: -1 });
 		expect(populate).toHaveBeenCalledWith("entryId");
 		expect(data[0]?.entryId).toMatchObject({

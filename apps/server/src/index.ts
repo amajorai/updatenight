@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { trackServer } from "@updatenight/analytics";
 import { app as apiApp } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
+import { configuredExtensionOrigins } from "@updatenight/config/security";
 import { bootstrapPg, connectMongo, syncCatalogStore } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
 import { initLogger } from "evlog";
@@ -69,10 +70,10 @@ server.use(
 			if (!origin || origin === env.CORS_ORIGIN) {
 				return origin || env.CORS_ORIGIN;
 			}
-			if (
-				origin.startsWith("chrome-extension://") ||
-				origin.startsWith("moz-extension://")
-			) {
+			const extensionOrigins = configuredExtensionOrigins(
+				process.env.CORS_EXTENSION_ORIGINS
+			);
+			if (extensionOrigins.includes(origin)) {
 				return origin;
 			}
 			return env.CORS_ORIGIN;

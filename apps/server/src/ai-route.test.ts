@@ -1,0 +1,112 @@
+import { expect, mock, test } from "bun:test";
+import { Hono } from "hono";
+
+let signedIn = false;
+let quota = true;
+let providerCalls = 0;
+let reservations = 0;
+mock.module("@updatenight/analytics", () => ({ trackServer: () => undefined }));
+mock.module("@updatenight/api", () => ({ app: new Hono() }));
+mock.module("@updatenight/api/quota", () => ({
+	getUserTier: () => Promise.resolve("free"),
+	getOrCreatePersonalOrg: () => Promise.resolve("personal-user"),
+	checkAndConsumeQuota: () => {
+		reservations++;
+		return Promise.resolve(quota);
+	},
+}));
+mock.module("@updatenight/auth", () => ({
+	auth: {
+		api: {
+			getSession: () =>
+				Promise.resolve(
+					signedIn
+						? { user: { id: "user", email: "user@example.com", name: "User" } }
+						: null
+				),
+		},
+	},
+}));
+mock.module("@updatenight/ai", () => ({
+	semanticSearch: () => Promise.resolve([]),
+}));
+mock.module("@updatenight/db", () => ({
+	connectMongo: () => Promise.resolve(),
+	bootstrapPg: () => Promise.resolve(),
+	syncCatalogStore: () => Promise.resolve({}),
+	Entry: { find: () => ({ lean: () => Promise.resolve([]) }) },
+}));
+mock.module("@updatenight/env/server", () => ({
+	env: {
+		BETTER_AUTH_URL: "https://server.example",
+		CORS_ORIGIN: "https://frontend.example",
+	},
+}));
+mock.module("evlog/better-auth", () => ({
+	createAuthMiddleware: () => () => Promise.resolve(),
+}));
+mock.module("evlog/ai", () => ({
+	createAILogger: () => ({ wrap: (model: unknown) => model }),
+	createEvlogIntegration: () => ({}),
+}));
+const actualAi = await import("ai");
+mock.module("ai", () => ({
+	...actualAi,
+	streamText: (options: {
+		maxOutputTokens: number;
+		abortSignal: AbortSignal;
+		onFinish: () => void;
+	}) => {
+		providerCalls++;
+		expect(options.maxOutputTokens).toBe(800);
+		expect(options.abortSignal).toBeInstanceOf(AbortSignal);
+		return {
+			toUIMessageStreamResponse: () => {
+				options.onFinish();
+				return new Response("stream");
+			},
+		};
+	},
+}));
+const { default: server } = await import("./index");
+const valid = {
+	messages: [
+		{ id: "message", role: "user", parts: [{ type: "text", text: "Hello" }] },
+	],
+};
+function request(body: unknown, headers: Record<string, string> = {}) {
+	return server.request("https://server.example/ai", {
+		method: "POST",
+		headers: { "Content-Type": "application/json", ...headers },
+		body: JSON.stringify(body),
+	});
+}
+test("AI provider is reached only after authentication, origin, input and quota gates", async () => {
+	expect((await request(valid)).status).toBe(401);
+	signedIn = true;
+	expect(
+		(
+			await request(valid, {
+				Cookie: "session=value",
+				Origin: "https://attacker.example",
+			})
+		).status
+	).toBe(403);
+	expect((await request({ messages: [] })).status).toBe(400);
+	expect((await request({ oversized: "x".repeat(128 * 1024) })).status).toBe(
+		413
+	);
+	expect(providerCalls).toBe(0);
+	expect(reservations).toBe(0);
+	quota = false;
+	expect((await request(valid)).status).toBe(429);
+	expect(providerCalls).toBe(0);
+	quota = true;
+	const response = await request(valid, {
+		Cookie: "session=value",
+		Origin: "https://frontend.example",
+	});
+	expect(response.status).toBe(200);
+	expect(await response.text()).toBe("stream");
+	expect(providerCalls).toBe(1);
+});

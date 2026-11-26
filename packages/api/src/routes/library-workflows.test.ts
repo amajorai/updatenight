@@ -7,16 +7,42 @@ let currentUser: AppEnv["Variables"]["user"] = {
 	id: "library-user",
 	email: "library@example.test",
 };
+// Personal-library ids must be 24-character hex ObjectIds.
+const entryId = "a".repeat(24);
+const saveId = "b".repeat(24);
+const collectionId = "c".repeat(24);
 let saveCount = 0;
 let currentSubscription: { status: string; tier: string } | null = null;
-let updatedSave: Record<string, unknown> | null = { _id: "save-1" };
+let updatedSave: Record<string, unknown> | null = { _id: saveId };
 
-const countSaves = mock(async () => saveCount);
-const createSave = mock(async (value: Record<string, unknown>) => value);
+// Writes run inside a per-user Mongo transaction; this session runs the
+// callback inline so the tests can assert on the scoped queries.
+const transaction = {
+	endSession: mock(async () => undefined),
+	withTransaction: <T>(operation: () => Promise<T>) => operation(),
+};
+const lockWrites = mock(async () => ({ modifiedCount: 1 }));
+const connectMongo = mock(async () => ({
+	connection: {
+		getClient: () => ({
+			db: () => ({ collection: () => ({ updateOne: lockWrites }) }),
+		}),
+	},
+	startSession: async () => transaction,
+}));
+const countSaves = mock((_filter: Record<string, unknown>) => ({
+	session: async () => saveCount,
+}));
+const findExistingSave = mock((_filter: Record<string, unknown>) => ({
+	session: async () => null,
+}));
+const createSave = mock(
+	async (values: Record<string, unknown>[], _options: unknown) => values
+);
 const findAndUpdateSave = mock(async () => updatedSave);
-const findAndDeleteSave = mock(async () => ({ _id: "save-1" }));
+const findAndDeleteSave = mock(async () => ({ _id: saveId }));
 const createCollection = mock(async (value: Record<string, unknown>) => value);
-const deleteCollection = mock(async () => ({ _id: "collection-1" }));
+const deleteCollection = mock(async () => ({ _id: collectionId }));
 const updateSaves = mock(async () => ({ modifiedCount: 1 }));
 const findSubscription = mock((_filter: Record<string, unknown>) => ({
 	lean: async () => currentSubscription,
@@ -36,9 +62,11 @@ mock.module("@updatenight/db", () => ({
 		create: createCollection,
 		findOneAndDelete: deleteCollection,
 	},
+	connectMongo,
 	Save: {
 		countDocuments: countSaves,
 		create: createSave,
+		findOne: findExistingSave,
 		findOneAndDelete: findAndDeleteSave,
 		findOneAndUpdate: findAndUpdateSave,
 		updateMany: updateSaves,
@@ -52,8 +80,9 @@ beforeEach(() => {
 	currentUser = { id: "library-user", email: "library@example.test" };
 	saveCount = 0;
 	currentSubscription = null;
-	updatedSave = { _id: "save-1" };
+	updatedSave = { _id: saveId };
 	countSaves.mockClear();
+	findExistingSave.mockClear();
 	createSave.mockClear();
 	findAndUpdateSave.mockClear();
 	findAndDeleteSave.mockClear();
@@ -79,25 +108,34 @@ describe("personal Library workflows", () => {
 	it("creates a saved entry for the signed-in user under the free save limit", async () => {
 		saveCount = QUOTAS.freeSaveMax - 1;
 		const response = await postJson("/saves", {
-			entryId: "entry-1",
+			entryId,
 			tags: ["agents"],
 			note: "Useful",
 		});
 
 		expect(response.status).toBe(201);
-		expect(countSaves).toHaveBeenCalledWith({ userId: "library-user" });
-		expect(createSave).toHaveBeenCalledWith({
+		expect(countSaves).toHaveBeenCalledWith({
 			userId: "library-user",
-			entryId: "entry-1",
-			tags: ["agents"],
-			note: "Useful",
-			collectionIds: [],
+			organizationId: null,
 		});
+		expect(createSave).toHaveBeenCalledWith(
+			[
+				{
+					userId: "library-user",
+					entryId,
+					tags: ["agents"],
+					note: "Useful",
+					collectionIds: [],
+					organizationId: null,
+				},
+			],
+			{ session: transaction }
+		);
 	});
 
 	it("blocks another save at the free account limit", async () => {
 		saveCount = QUOTAS.freeSaveMax;
-		const response = await postJson("/saves", { entryId: "entry-next" });
+		const response = await postJson("/saves", { entryId });
 
 		expect(response.status).toBe(402);
 		expect(await response.json()).toEqual({
@@ -109,7 +147,7 @@ describe("personal Library workflows", () => {
 
 	it("requires authentication before reading or changing saved entries", async () => {
 		currentUser = null;
-		const response = await postJson("/saves", { entryId: "entry-1" });
+		const response = await postJson("/saves", { entryId });
 
 		expect(response.status).toBe(401);
 		expect(countSaves).not.toHaveBeenCalled();
@@ -121,7 +159,10 @@ describe("personal Library workflows", () => {
 		const response = await postJson("/collections", { name: "  Research  " });
 
 		expect(response.status).toBe(201);
-		expect(findSubscription).toHaveBeenCalledWith({ userId: "library-user" });
+		expect(findSubscription).toHaveBeenCalledWith({
+			userId: "library-user",
+			status: "active",
+		});
 		expect(createCollection).toHaveBeenCalledWith({
 			userId: "library-user",
 			name: "Research",
@@ -136,43 +177,43 @@ describe("personal Library workflows", () => {
 	});
 
 	it("does not let free users assign saves to paid collections", async () => {
-		const response = await library.request("/saves/save-1", {
+		const response = await library.request(`/saves/${saveId}`, {
 			method: "PATCH",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
 				tags: ["agents"],
-				collectionIds: ["collection-1"],
+				collectionIds: [collectionId],
 			}),
 		});
 
 		expect(response.status).toBe(200);
 		expect(findAndUpdateSave).toHaveBeenCalledWith(
-			{ _id: "save-1", userId: "library-user" },
+			{ _id: saveId, userId: "library-user", organizationId: null },
 			{ tags: ["agents"], collectionIds: undefined },
-			{ new: true }
+			{ new: true, session: transaction }
 		);
 	});
 
 	it("scopes updates and deletes to the signed-in user's own save", async () => {
-		const update = await library.request("/saves/save-1", {
+		const update = await library.request(`/saves/${saveId}`, {
 			method: "PATCH",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ note: "Keep this" }),
 		});
-		const deleted = await library.request("/saves/save-1", {
+		const deleted = await library.request(`/saves/${saveId}`, {
 			method: "DELETE",
 		});
 
 		expect(update.status).toBe(200);
 		expect(deleted.status).toBe(200);
 		expect(findAndUpdateSave).toHaveBeenCalledWith(
-			{ _id: "save-1", userId: "library-user" },
+			{ _id: saveId, userId: "library-user", organizationId: null },
 			{ note: "Keep this" },
-			{ new: true }
+			{ new: true, session: transaction }
 		);
-		expect(findAndDeleteSave).toHaveBeenCalledWith({
-			_id: "save-1",
-			userId: "library-user",
-		});
+		expect(findAndDeleteSave).toHaveBeenCalledWith(
+			{ _id: saveId, userId: "library-user", organizationId: null },
+			{ session: transaction }
+		);
 	});
 });
