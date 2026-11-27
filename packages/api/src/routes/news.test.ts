@@ -215,11 +215,15 @@ describe("keyword search in the news", () => {
 
 	it("keeps the days filter when it is given with a query", async () => {
 		textTotal = 1;
-		const requestTime = Date.now();
+		const before = Date.now();
 		await news.request("/?q=release&days=3");
+		const after = Date.now();
 		const since = (findCalls[0]?.filter.postedAt as { $gte: Date }).$gte;
 
-		expect(since.getTime()).toBeLessThanOrEqual(requestTime - 3 * 86_400_000);
+		// The route reads the clock during the request, so the cutoff lies
+		// between 3 days before the request started and 3 days before it ended
+		expect(since.getTime()).toBeGreaterThanOrEqual(before - 3 * 86_400_000);
+		expect(since.getTime()).toBeLessThanOrEqual(after - 3 * 86_400_000);
 		expect(findCalls[0]?.filter.status).toBe("published");
 	});
 
