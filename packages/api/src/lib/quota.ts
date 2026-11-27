@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
-import { TIER_QUOTAS } from "@updatenight/config";
-import { client } from "@updatenight/db";
+import { getTier } from "@updatenight/billing";
 import {
-	isSubscriptionCurrentlyActive,
-	type SubscriptionAccess,
-} from "./subscription-access.ts";
+	QUOTA_WINDOW_HOURS,
+	type TierQuota,
+	tierQuota,
+} from "@updatenight/config";
+import { client } from "@updatenight/db";
 
 export type QuotaType = "search" | "chat";
 
@@ -41,13 +42,25 @@ interface OrganizationRecord {
 	updatedAt?: Date;
 }
 
-function getWeekKey(): string {
-	const now = new Date();
-	const jan1 = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
-	const dayOfYear =
-		Math.ceil((now.getTime() - jan1.getTime()) / 86_400_000) + 1;
-	const weekNum = Math.ceil(dayOfYear / 7);
-	return `${now.getUTCFullYear()}-W${weekNum.toString().padStart(2, "0")}`;
+const DAY_MS = 86_400_000;
+const WINDOW_MS = QUOTA_WINDOW_HOURS * 3_600_000;
+
+// Weeks are counted in blocks of seven UTC days from the start of the year;
+// the first block is one day short and the last ends with the year. The key
+// is stored next to the counter, so its form must not change.
+export function weekWindow(now: Date): { endsAt: Date; key: string } {
+	const year = now.getUTCFullYear();
+	const jan1 = Date.UTC(year, 0, 1);
+	const dayIndex = Math.floor((now.getTime() - jan1) / DAY_MS);
+	const weekNum = Math.ceil((dayIndex + 2) / 7);
+	const endsAt = Math.min(
+		jan1 + (weekNum * 7 - 1) * DAY_MS,
+		Date.UTC(year + 1, 0, 1)
+	);
+	return {
+		endsAt: new Date(endsAt),
+		key: `${year}-W${weekNum.toString().padStart(2, "0")}`,
+	};
 }
 
 export async function getOrCreatePersonalOrg(
@@ -134,47 +147,116 @@ export async function getOrCreatePersonalOrg(
 	return orgId;
 }
 
-export async function getUserTier(userId: string): Promise<string> {
-	const { Subscription } = await import("@updatenight/db");
-	const sub = await Subscription.findOne({
-		userId,
-	}).lean<SubscriptionAccess | null>();
-	if (!(sub && isSubscriptionCurrentlyActive(sub))) {
-		return "free";
-	}
-	return sub.tier ?? "free";
+/**
+ * The plan of a user right now. This is the billing package's resolution, so
+ * search, chat, the library and billing all agree, and an ended period or an
+ * expired pack is the free plan.
+ */
+export function getUserTier(userId: string): Promise<string> {
+	return getTier(userId);
 }
 
-export async function checkAndConsumeQuota(
+interface QuotaFields {
+	weekReset: string;
+	weekUsed: string;
+	windowStart: string;
+	windowUsed: string;
+}
+
+const QUOTA_FIELDS: Record<QuotaType, QuotaFields> = {
+	search: {
+		windowStart: "searchWindowStart",
+		windowUsed: "searchWindowUsed",
+		weekUsed: "searchWeekUsed",
+		weekReset: "searchWeekReset",
+	},
+	chat: {
+		windowStart: "chatWindowStart",
+		windowUsed: "chatWindowUsed",
+		weekUsed: "chatWeekUsed",
+		weekReset: "chatWeekReset",
+	},
+};
+
+// The daily and the weekly limit of one kind of use. null means that limit
+// does not apply to the plan.
+function limitsFor(
+	limits: TierQuota,
+	type: QuotaType
+): { perDay: number | null; perWeek: number | null } {
+	return type === "search"
+		? { perDay: limits.searchPerDay, perWeek: null }
+		: { perDay: limits.chatPerDay, perWeek: limits.chatPerWeek };
+}
+
+function validLimit(value: number | null): value is number {
+	return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+export type QuotaDecision =
+	| { allowed: true }
+	| {
+			allowed: false;
+			reason: "daily_limit" | "weekly_limit";
+			retryAfterSeconds: number;
+	  };
+
+function secondsUntil(time: number, now: number): number {
+	return Math.max(1, Math.ceil((time - now) / 1000));
+}
+
+// Why a refused request was refused and when it is worth trying again. This
+// is read after the atomic check and is only used for the wording of the
+// answer.
+async function refusal(
+	orgId: string,
+	fields: QuotaFields,
+	perWeek: number | null,
+	now: Date
+): Promise<QuotaDecision> {
+	const org = await client.db().collection("organization").findOne({
+		id: orgId,
+	});
+	const week = weekWindow(now);
+	const weekUsed =
+		org?.[fields.weekReset] === week.key
+			? Number(org?.[fields.weekUsed] ?? 0)
+			: 0;
+	if (validLimit(perWeek) && weekUsed >= perWeek) {
+		return {
+			allowed: false,
+			reason: "weekly_limit",
+			retryAfterSeconds: secondsUntil(week.endsAt.getTime(), now.getTime()),
+		};
+	}
+	const start = Date.parse(String(org?.[fields.windowStart] ?? ""));
+	const resetsAt = Number.isFinite(start)
+		? start + WINDOW_MS
+		: now.getTime() + WINDOW_MS;
+	return {
+		allowed: false,
+		reason: "daily_limit",
+		retryAfterSeconds: secondsUntil(resetsAt, now.getTime()),
+	};
+}
+
+/**
+ * Checks the daily and the weekly limit of a plan and counts one use, in one
+ * atomic write. A plan name that is not known gets the free limits.
+ */
+export async function consumeQuota(
 	orgId: string,
 	tier: string,
 	type: QuotaType
-): Promise<boolean> {
-	const limits =
-		TIER_QUOTAS[tier as keyof typeof TIER_QUOTAS] ?? TIER_QUOTAS.free;
-
-	const windowLimit =
-		type === "search" ? limits.searchWindow : limits.chatWindow;
-	const windowHours =
-		type === "search" ? limits.searchWindowHours : limits.chatWindowHours;
-	const weekLimit = type === "search" ? limits.searchWeekly : limits.chatWeekly;
-
-	const windowStartField =
-		type === "search" ? "searchWindowStart" : "chatWindowStart";
-	const windowUsedField =
-		type === "search" ? "searchWindowUsed" : "chatWindowUsed";
-	const weekUsedField = type === "search" ? "searchWeekUsed" : "chatWeekUsed";
-	const weekResetField =
-		type === "search" ? "searchWeekReset" : "chatWeekReset";
-
-	const weekKey = getWeekKey();
+): Promise<QuotaDecision> {
+	const { perDay, perWeek } = limitsFor(tierQuota(tier), type);
+	const fields = QUOTA_FIELDS[type];
 	const now = new Date();
-	const windowMs = windowHours * 3_600_000;
+	const week = weekWindow(now);
 
-	const db = client.db();
 	const storedStart = {
 		$convert: {
-			input: `$${windowStartField}`,
+			input: `$${fields.windowStart}`,
 			to: "date",
 			onError: null,
 			onNull: null,
@@ -183,89 +265,126 @@ export async function checkAndConsumeQuota(
 	const expired = {
 		$lte: [
 			{ $ifNull: [storedStart, new Date(0)] },
-			new Date(now.getTime() - windowMs),
+			new Date(now.getTime() - WINDOW_MS),
 		],
 	};
 	const usedWindow = {
-		$cond: [expired, 0, { $max: [0, { $ifNull: [`$${windowUsedField}`, 0] }] }],
+		$cond: [
+			expired,
+			0,
+			{ $max: [0, { $ifNull: [`$${fields.windowUsed}`, 0] }] },
+		],
 	};
 	const usedWeek = {
 		$cond: [
-			{ $ne: [`$${weekResetField}`, weekKey] },
+			{ $ne: [`$${fields.weekReset}`, week.key] },
 			0,
-			{ $max: [0, { $ifNull: [`$${weekUsedField}`, 0] }] },
+			{ $max: [0, { $ifNull: [`$${fields.weekUsed}`, 0] }] },
 		],
 	};
-	// MongoDB checks both limits and increments the same document atomically.
-	const result = await db.collection("organization").updateOne(
-		{
-			id: orgId,
-			$expr: {
-				$and: [
-					{ $lt: [usedWindow, windowLimit] },
-					{ $lt: [usedWeek, weekLimit] },
-				],
-			},
-		},
-		[
+	const conditions: unknown[] = [];
+	if (validLimit(perDay)) {
+		conditions.push({ $lt: [usedWindow, perDay] });
+	}
+	if (validLimit(perWeek)) {
+		conditions.push({ $lt: [usedWeek, perWeek] });
+	}
+	if (conditions.length === 0) {
+		// A plan without any readable limit is a broken setting, not an
+		// unlimited plan.
+		return {
+			allowed: false,
+			reason: "daily_limit",
+			retryAfterSeconds: QUOTA_WINDOW_HOURS * 3600,
+		};
+	}
+	// MongoDB checks the limits and increments the same document atomically.
+	// Both counters are kept for every plan, also where one has no limit.
+	const result = await client
+		.db()
+		.collection("organization")
+		.updateOne({ id: orgId, $expr: { $and: conditions } }, [
 			{
 				$set: {
-					[windowStartField]: {
-						$cond: [expired, now.toISOString(), `$${windowStartField}`],
+					[fields.windowStart]: {
+						$cond: [expired, now.toISOString(), `$${fields.windowStart}`],
 					},
-					[windowUsedField]: { $add: [usedWindow, 1] },
-					[weekUsedField]: { $add: [usedWeek, 1] },
-					[weekResetField]: weekKey,
+					[fields.windowUsed]: { $add: [usedWindow, 1] },
+					[fields.weekUsed]: { $add: [usedWeek, 1] },
+					[fields.weekReset]: week.key,
 					updatedAt: now,
 				},
 			},
-		]
-	);
-	return result.modifiedCount === 1;
+		]);
+	if (result.modifiedCount === 1) {
+		return { allowed: true };
+	}
+	return refusal(orgId, fields, perWeek, now);
 }
 
+export async function checkAndConsumeQuota(
+	orgId: string,
+	tier: string,
+	type: QuotaType
+): Promise<boolean> {
+	return (await consumeQuota(orgId, tier, type)).allowed;
+}
+
+function usageOf(
+	org: Record<string, unknown> | null,
+	fields: QuotaFields,
+	now: Date
+) {
+	const start = Date.parse(String(org?.[fields.windowStart] ?? ""));
+	const windowExpired =
+		!Number.isFinite(start) || now.getTime() - start >= WINDOW_MS;
+	const week = weekWindow(now);
+	return {
+		windowUsed: windowExpired
+			? 0
+			: Math.max(0, Number(org?.[fields.windowUsed] ?? 0)),
+		windowResetAt: windowExpired
+			? null
+			: new Date(start + WINDOW_MS).toISOString(),
+		weekUsed:
+			org?.[fields.weekReset] === week.key
+				? Math.max(0, Number(org?.[fields.weekUsed] ?? 0))
+				: 0,
+		weekResetAt: week.endsAt.toISOString(),
+	};
+}
+
+/**
+ * What an account has used and what its plan allows. The `*Window*` fields
+ * are the ones older clients read: for chat on a plan without a daily limit
+ * they carry the weekly numbers, so a usage bar still shows the limit that
+ * applies. The `chatDay*` and `chatWeek*` fields say exactly which is which.
+ */
 export async function getQuotaUsage(orgId: string, tier: string) {
-	const limits =
-		TIER_QUOTAS[tier as keyof typeof TIER_QUOTAS] ?? TIER_QUOTAS.free;
-
-	const db = client.db();
-	const org = await db.collection("organization").findOne({ id: orgId });
-
-	const now = Date.now();
-
-	const searchWindowMs = limits.searchWindowHours * 3_600_000;
-	const rawSearchStart = org?.searchWindowStart as string | undefined;
-	const searchWindowStart = rawSearchStart ? new Date(rawSearchStart) : null;
-	const searchWindowExpired =
-		!searchWindowStart || now - searchWindowStart.getTime() >= searchWindowMs;
-	const searchWindowUsed = searchWindowExpired
-		? 0
-		: ((org?.searchWindowUsed as number) ?? 0);
-	const searchWindowResetAt = searchWindowExpired
-		? null
-		: new Date(searchWindowStart.getTime() + searchWindowMs).toISOString();
-
-	const chatWindowMs = limits.chatWindowHours * 3_600_000;
-	const rawChatStart = org?.chatWindowStart as string | undefined;
-	const chatWindowStart = rawChatStart ? new Date(rawChatStart) : null;
-	const chatWindowExpired =
-		!chatWindowStart || now - chatWindowStart.getTime() >= chatWindowMs;
-	const chatWindowUsed = chatWindowExpired
-		? 0
-		: ((org?.chatWindowUsed as number) ?? 0);
-	const chatWindowResetAt = chatWindowExpired
-		? null
-		: new Date(chatWindowStart.getTime() + chatWindowMs).toISOString();
+	const limits = tierQuota(tier);
+	const org = await client.db().collection("organization").findOne({
+		id: orgId,
+	});
+	const now = new Date();
+	const search = usageOf(org, QUOTA_FIELDS.search, now);
+	const chat = usageOf(org, QUOTA_FIELDS.chat, now);
+	const chatDaily = limits.chatPerDay !== null;
 
 	return {
-		searchWindowUsed,
-		searchWindowLimit: limits.searchWindow,
-		searchWindowHours: limits.searchWindowHours,
-		searchWindowResetAt,
-		chatWindowUsed,
-		chatWindowLimit: limits.chatWindow,
-		chatWindowHours: limits.chatWindowHours,
-		chatWindowResetAt,
+		searchWindowUsed: search.windowUsed,
+		searchWindowLimit: limits.searchPerDay,
+		searchWindowHours: QUOTA_WINDOW_HOURS,
+		searchWindowResetAt: search.windowResetAt,
+		chatWindowUsed: chatDaily ? chat.windowUsed : chat.weekUsed,
+		chatWindowLimit: limits.chatPerDay ?? limits.chatPerWeek,
+		chatWindowHours: chatDaily ? QUOTA_WINDOW_HOURS : 7 * 24,
+		chatWindowResetAt: chatDaily ? chat.windowResetAt : chat.weekResetAt,
+		chatDayUsed: chat.windowUsed,
+		chatDayLimit: limits.chatPerDay,
+		chatDayResetAt: chat.windowResetAt,
+		chatWeekUsed: chat.weekUsed,
+		chatWeekLimit: limits.chatPerWeek,
+		chatWeekResetAt: chat.weekResetAt,
 		searchCostWeight: limits.searchCostWeight,
 		chatCostWeight: limits.chatCostWeight,
 	};

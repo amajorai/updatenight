@@ -10,6 +10,10 @@ function escapeInvitationHtml(value: unknown): string {
 
 import { expo } from "@better-auth/expo";
 import { configuredExtensionOrigins } from "@updatenight/config/security";
+import {
+	type SubscriptionAccess,
+	tierOfSubscription,
+} from "@updatenight/config/subscription";
 
 type Role = "user" | "editor" | "admin";
 
@@ -232,8 +236,11 @@ export function createAuth() {
 					}
 					const sub = (await Subscription.findOne({
 						userId: user.id,
-					}).lean()) as { tier?: string } | null;
-					return sub?.tier === "team" || sub?.tier === "lifetime";
+					}).lean()) as SubscriptionAccess | null;
+					// The plan as it is right now: an ended, canceled or unknown
+					// plan is free and cannot create organizations.
+					const tier = tierOfSubscription(sub);
+					return tier === "team" || tier === "lifetime";
 				},
 				// Up to 20 members per org on the team plan
 				membershipLimit: 20,
