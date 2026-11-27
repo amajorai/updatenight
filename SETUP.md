@@ -174,7 +174,7 @@ Used for subscription billing and one-time purchases.
 | Category sponsor (optional) | $199 per month | `POLAR_PRODUCT_SPONSOR_STARTER` |
 | Homepage sponsor (optional) | $499 per month | `POLAR_PRODUCT_SPONSOR_PLATINUM` |
 
-The buyer pays the price of the Polar product. The site shows the prices from `TIER_PRICES` and `SPONSORSHIP_TIERS` in `packages/config/src/constants.ts`, so keep the two equal.
+The buyer pays the price of the Polar product. The site shows the prices from `TIER_PRICES` and `SPONSORSHIP_TIERS` in `packages/config/src/constants.ts`, so keep the two equal. The code holds the amounts as plain numbers without a currency; the currency is the one of your Polar products.
 
 Only Pro and Lifetime are sold as plans. The server sells at most 500 Lifetime plans, 5 category sponsor places per kind of entry and 1 homepage sponsor place. Studio, Team and the Project Pack are no longer sold and have no checkout. Set `POLAR_PRODUCT_STUDIO`, `POLAR_PRODUCT_STUDIO_MONTHLY` or `POLAR_PRODUCT_TEAM` only on an installation that still has such subscribers, so their renewals keep the plan.
 
