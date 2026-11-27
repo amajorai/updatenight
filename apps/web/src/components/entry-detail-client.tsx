@@ -1,7 +1,7 @@
 "use client";
 
-import { IconChevronLeft } from "@tabler/icons-react";
 import { Button } from "@updatenight/ui/components/button";
+import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { trackView } from "@/src/lib/track-view";
@@ -24,7 +24,7 @@ export function EntryDetailClient({ kind, slug }: EntryDetailClientProps) {
 			onClick={() => router.back()}
 			variant="ghost"
 		>
-			<IconChevronLeft className="size-4" />
+			<ChevronLeft className="size-4" />
 			Back
 		</Button>
 	);

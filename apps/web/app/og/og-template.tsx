@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/src/lib/site";
 import { LOGO_DATA_URI } from "./logo";
 
 // Presentational template rendered to an OG image by takumi (see ./route.tsx).
@@ -9,10 +10,12 @@ const KIND_LABELS: Record<string, string> = {
 	tool: "Tool",
 	skill: "Agent Skill",
 	mcp: "MCP Server",
+	"component-library": "Component library",
+	component: "Component",
 };
 
 const SITE_NAME = "Update Night";
-const SITE_HOST = "updatenight.com";
+const SITE_HOST = new URL(SITE_URL).host;
 
 export function OgTemplate({
 	title,

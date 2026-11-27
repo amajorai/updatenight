@@ -1,10 +1,13 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
+import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
+import { Label } from "@updatenight/ui/components/label";
 import { useEffect, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
+import { useConfirm } from "@/src/components/confirm-dialog";
 import {
 	addOrgToolAction,
 	deleteOrgToolAction,
@@ -34,6 +37,7 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 	const [url, setUrl] = useState("");
 	const [ownedByOrg, setOwnedByOrg] = useState(false);
 	const [adding, setAdding] = useState(false);
+	const { confirm, dialog: confirmDialog } = useConfirm();
 
 	async function loadTools() {
 		setLoading(true);
@@ -41,7 +45,7 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 			const result = await fetchOrgToolsAction(orgId);
 			setTools(result);
 		} catch {
-			sileo.error({ title: "Failed to load tools." });
+			toast.error("Failed to load tools.");
 		} finally {
 			setLoading(false);
 		}
@@ -62,43 +66,52 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 		try {
 			const result = await addOrgToolAction(orgId, url.trim(), ownedByOrg);
 			if (!result.ok) {
-				sileo.error({ title: result.error ?? "Failed to add tool." });
+				toast.error(result.error ?? "Failed to add tool.");
 				return;
 			}
 			setUrl("");
-			sileo.success({ title: "Tool added." });
+			toast.success("Tool added.");
 			await loadTools();
 		} finally {
 			setAdding(false);
 		}
 	}
 
-	async function handleDelete(toolId: string) {
-		// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive action
-		if (!window.confirm("Remove this tool from your private list?")) {
+	async function handleDelete(tool: OrgToolRow) {
+		const toolId = tool._id;
+		const confirmed = await confirm({
+			title: `Remove ${tool.name ?? tool.url}?`,
+			description:
+				"It is removed from your organization's private list. You can add the URL again later.",
+			actionLabel: "Remove tool",
+			destructive: true,
+		});
+		if (!confirmed) {
 			return;
 		}
 		const result = await deleteOrgToolAction(orgId, toolId);
 		if (!result.ok) {
-			sileo.error({ title: result.error ?? "Failed to delete." });
+			toast.error(result.error ?? "Failed to delete.");
 			return;
 		}
 		setTools((prev) => prev.filter((t) => t._id !== toolId));
-		sileo.success({ title: "Tool removed." });
+		toast.success("Tool removed.");
 	}
 
-	async function handleSubmitPublicly(toolId: string) {
-		if (
-			// biome-ignore lint/suspicious/noAlert: inline confirmation for submit action
-			!window.confirm(
-				"Submit this tool for public review? It'll appear in the admin requests queue."
-			)
-		) {
+	async function handleSubmitPublicly(tool: OrgToolRow) {
+		const toolId = tool._id;
+		const confirmed = await confirm({
+			title: `Submit ${tool.name ?? tool.url} for public review?`,
+			description:
+				"An admin reviews it before it appears in the public catalog.",
+			actionLabel: "Submit for review",
+		});
+		if (!confirmed) {
 			return;
 		}
 		const result = await submitOrgToolPubliclyAction(orgId, toolId);
 		if (!result.ok) {
-			sileo.error({ title: result.error ?? "Failed to submit." });
+			toast.error(result.error ?? "Failed to submit.");
 			return;
 		}
 		setTools((prev) =>
@@ -106,11 +119,12 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 				t._id === toolId ? { ...t, submittedPublicly: true } : t
 			)
 		);
-		sileo.success({ title: "Submitted for public review." });
+		toast.success("Submitted for public review.");
 	}
 
 	return (
 		<div className="mt-12 border-foreground/10 border-t pt-8">
+			{confirmDialog}
 			<h2 className="mb-1 font-semibold text-foreground text-lg">
 				Private Tools
 			</h2>
@@ -121,12 +135,7 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 
 			<form className="mb-6 flex items-end gap-2" onSubmit={handleAdd}>
 				<div className="flex-1 space-y-1.5">
-					<label
-						className="font-medium text-foreground text-sm"
-						htmlFor="tool-url"
-					>
-						Add a tool URL
-					</label>
+					<Label htmlFor="tool-url">Add a tool URL</Label>
 					<Input
 						disabled={adding}
 						id="tool-url"
@@ -137,15 +146,19 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 					/>
 				</div>
 				<div className="flex items-center gap-2 pb-0.5">
-					<label className="flex items-center gap-1.5 text-foreground/60 text-sm">
-						<input
+					<div className="flex items-center gap-1.5">
+						<Checkbox
 							checked={ownedByOrg}
-							className="rounded"
-							onChange={(e) => setOwnedByOrg(e.target.checked)}
-							type="checkbox"
+							id="tool-owned-by-org"
+							onCheckedChange={(checked) => setOwnedByOrg(checked === true)}
 						/>
-						We made this
-					</label>
+						<Label
+							className="font-normal text-muted-foreground"
+							htmlFor="tool-owned-by-org"
+						>
+							We made this
+						</Label>
+					</div>
 					<Button disabled={adding || !url.trim()} size="sm" type="submit">
 						Add
 					</Button>
@@ -218,7 +231,7 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 									</span>
 								) : (
 									<Button
-										onClick={() => handleSubmitPublicly(tool._id)}
+										onClick={() => handleSubmitPublicly(tool)}
 										size="sm"
 										variant="outline"
 									>
@@ -226,7 +239,7 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 									</Button>
 								)}
 								<Button
-									onClick={() => handleDelete(tool._id)}
+									onClick={() => handleDelete(tool)}
 									size="sm"
 									variant="ghost"
 								>

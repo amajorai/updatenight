@@ -12,7 +12,8 @@ import {
 import { Input } from "@updatenight/ui/components/input";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { type FormEvent, memo, useEffect, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
+import { useConfirm } from "@/src/components/confirm-dialog";
 import type { TriggerResult } from "./actions";
 import {
 	fetchImageBackfillStats,
@@ -180,18 +181,25 @@ const PURGE_KINDS = [
 
 function PurgeSection() {
 	const [purging, setPurging] = useState<string | null>(null);
+	const { confirm, dialog: confirmDialog } = useConfirm();
 
 	async function purge(kind: string, processed: string, label: string) {
-		// biome-ignore lint/suspicious/noAlert: admin-only tool
-		if (!window.confirm(`Purge ${label}?`)) {
+		const confirmed = await confirm({
+			title: `Purge ${label}?`,
+			description:
+				"These raw sources are deleted permanently. Purged URLs can be scraped again.",
+			actionLabel: "Purge",
+			destructive: true,
+		});
+		if (!confirmed) {
 			return;
 		}
 		setPurging(`${kind}-${processed}`);
 		try {
 			const result = await purgeRawSources(kind, processed);
-			sileo.success({ title: `Purged ${result.deleted} sources` });
+			toast.success(`Purged ${result.deleted} sources`);
 		} catch {
-			sileo.error({ title: "Purge failed" });
+			toast.error("Purge failed");
 		} finally {
 			setPurging(null);
 		}
@@ -199,6 +207,7 @@ function PurgeSection() {
 
 	return (
 		<section>
+			{confirmDialog}
 			<h2 className="mb-4 font-medium text-foreground text-sm">Raw sources</h2>
 			<p className="mb-3 text-muted-foreground text-xs">
 				Dedup table: processed URLs are not scraped again. Use these buttons to
@@ -280,9 +289,7 @@ const TextPasteSection = memo(function TextPasteSection() {
 			setJobStatus({ status: "queued" });
 			setText("");
 		} catch (err) {
-			sileo.error({
-				title: err instanceof Error ? err.message : "Submit failed",
-			});
+			toast.error(err instanceof Error ? err.message : "Submit failed");
 		} finally {
 			setSubmitting(false);
 		}
@@ -490,9 +497,7 @@ const ImageBackfillSection = memo(function ImageBackfillSection() {
 			const s = await fetchImageBackfillStats();
 			setStats(s);
 		} catch (err) {
-			sileo.error({
-				title: err instanceof Error ? err.message : "Backfill failed",
-			});
+			toast.error(err instanceof Error ? err.message : "Backfill failed");
 		} finally {
 			setRunning(false);
 		}

@@ -1,6 +1,7 @@
 import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { NO_INDEX } from "@/src/lib/site";
 import { SearchClient } from "./search-client";
 import type { SearchEntry } from "./types";
 
@@ -40,6 +41,7 @@ export async function generateMetadata({
 	const { q } = await searchParams;
 	return {
 		title: q ? `Search: ${q}` : "Search",
+		robots: NO_INDEX,
 	};
 }
 

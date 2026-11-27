@@ -1,9 +1,9 @@
-import { IconCheck, IconWorld } from "@tabler/icons-react";
 import { buttonVariants } from "@updatenight/ui/components/button";
+import { Check, Globe } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
@@ -113,6 +113,11 @@ async function checkIsMember(orgId: string): Promise<boolean> {
 	}
 }
 
+async function MemberDashboard({ orgId }: { orgId: string }) {
+	const isMember = await checkIsMember(orgId);
+	return isMember ? <PublisherDashboard orgId={orgId} /> : null;
+}
+
 export default async function PublisherPage({ params }: Props) {
 	const { slug } = await params;
 	const data = await fetchPublisher(slug);
@@ -122,9 +127,6 @@ export default async function PublisherPage({ params }: Props) {
 
 	const { publisher, entries } = data;
 	const isClaimed = !!publisher.orgId;
-	const isMember = publisher.orgId
-		? await checkIsMember(publisher.orgId)
-		: false;
 
 	let websiteHref: string | null = null;
 	if (publisher.website) {
@@ -190,7 +192,7 @@ export default async function PublisherPage({ params }: Props) {
 							</h1>
 							{publisher.verified && (
 								<span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary text-xs">
-									<IconCheck className="size-3" />
+									<Check className="size-3" />
 									Verified
 								</span>
 							)}
@@ -206,7 +208,7 @@ export default async function PublisherPage({ params }: Props) {
 
 					{websiteHref && (
 						<div className="mt-3 flex items-center gap-1.5 text-foreground/45 text-sm">
-							<IconWorld className="size-4" />
+							<Globe className="size-4" />
 							<a
 								className="transition-colors hover:text-primary hover:underline"
 								href={websiteHref}
@@ -242,8 +244,12 @@ export default async function PublisherPage({ params }: Props) {
 				<BrandEntries entries={entries} />
 			</div>
 
-			{isMember && publisher.orgId && (
-				<PublisherDashboard orgId={publisher.orgId} />
+			{publisher.orgId && (
+				// The member check is a second request; it streams in after the
+				// page so a missing publisher still answers with a real 404.
+				<Suspense fallback={null}>
+					<MemberDashboard orgId={publisher.orgId} />
+				</Suspense>
 			)}
 		</div>
 	);

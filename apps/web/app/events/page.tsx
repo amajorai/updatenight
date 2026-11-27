@@ -1,4 +1,5 @@
 import type { BuildEvent, PageResult } from "@updatenight/types";
+import { buttonVariants } from "@updatenight/ui/components/button";
 import { CalendarDays, FlagTriangleRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,8 +8,10 @@ import { EventCard } from "@/src/components/community/event-card";
 import { EventComposer } from "@/src/components/community/event-composer";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { serverFetch } from "@/src/lib/server-api";
+import { NO_INDEX } from "@/src/lib/site";
 
 export const metadata: Metadata = {
+	robots: NO_INDEX,
 	title: "Challenges and events",
 	description:
 		"Join software build challenges, hackathons, and events hosted by the community.",
@@ -123,10 +126,7 @@ export default async function EventsPage({
 						{params.type && (
 							<input name="type" type="hidden" value={params.type} />
 						)}
-						<button
-							className="h-10 rounded-xl bg-foreground px-4 font-semibold text-background text-xs"
-							type="submit"
-						>
+						<button className={buttonVariants({ size: "lg" })} type="submit">
 							Search
 						</button>
 					</form>

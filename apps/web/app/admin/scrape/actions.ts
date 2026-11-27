@@ -29,21 +29,31 @@ export async function importComponentLibrary(
 	});
 }
 
+interface ScrapeJobRecord {
+	_id: string;
+	createdAt?: string;
+	errors: string[];
+	extractedCount: number;
+	inputSize: number;
+	sourceKind: string;
+	status: string;
+}
+
 export async function fetchScrapeStatus() {
-	return await serverFetch<{
+	const status = await serverFetch<{
 		rawSources: Record<string, { processed: number; unprocessed: number }>;
 		entries: Record<string, number>;
 		news: Record<string, number>;
-		recentJobs: {
-			id: string;
-			sourceKind: string;
-			status: string;
-			inputSize: number;
-			extractedCount: number;
-			errors: string[];
-			createdAt?: string;
-		}[];
+		recentJobs?: ScrapeJobRecord[];
 	}>("/api/admin/scrape/status");
+	// The API sends lean Mongo documents, so the job id arrives as _id.
+	return {
+		...status,
+		recentJobs: (status.recentJobs ?? []).map(({ _id, ...job }) => ({
+			...job,
+			id: String(_id),
+		})),
+	};
 }
 
 export async function importGithubStars(count: number): Promise<ImportJob> {

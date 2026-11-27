@@ -1,4 +1,9 @@
 import type { PageResult, ShowcaseProject } from "@updatenight/types";
+import { buttonVariants } from "@updatenight/ui/components/button";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
 import { ArrowUpRight, FolderKanban, Search, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -6,8 +11,10 @@ import { EmptyState } from "@/src/components/community/empty-state";
 import { ProjectCard } from "@/src/components/community/project-card";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { serverFetch } from "@/src/lib/server-api";
+import { NO_INDEX } from "@/src/lib/site";
 
 export const metadata: Metadata = {
+	robots: NO_INDEX,
 	title: "Projects",
 	description:
 		"Discover apps, developer tools, websites, and open-source work made by builders.",
@@ -136,25 +143,25 @@ export default async function ProjectsPage({
 						<label className="sr-only" htmlFor="project-type-filter">
 							Filter by project type
 						</label>
-						<select
-							className="h-11 rounded-xl border border-border bg-card px-3 text-foreground/65 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						<NativeSelect
 							defaultValue={params.type ?? ""}
 							id="project-type-filter"
 							name="type"
 						>
-							<option value="">Every type</option>
-							<option value="app">Apps</option>
-							<option value="tool">Developer tools</option>
-							<option value="website">Websites</option>
-							<option value="open-source">Open source</option>
-						</select>
+							<NativeSelectOption value="">Every type</NativeSelectOption>
+							<NativeSelectOption value="app">Apps</NativeSelectOption>
+							<NativeSelectOption value="tool">
+								Developer tools
+							</NativeSelectOption>
+							<NativeSelectOption value="website">Websites</NativeSelectOption>
+							<NativeSelectOption value="open-source">
+								Open source
+							</NativeSelectOption>
+						</NativeSelect>
 						{params.category && (
 							<input name="category" type="hidden" value={params.category} />
 						)}
-						<button
-							className="h-11 rounded-xl bg-foreground px-5 font-semibold text-background text-xs hover:opacity-80"
-							type="submit"
-						>
+						<button className={buttonVariants({ size: "lg" })} type="submit">
 							Search
 						</button>
 					</form>

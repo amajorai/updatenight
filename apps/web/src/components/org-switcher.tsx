@@ -22,10 +22,11 @@ import {
 } from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
+import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { Check, ChevronDown, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { authClient } from "@/src/lib/auth-client";
 import { getDiceBearUrl } from "@/src/lib/avatar";
@@ -257,10 +258,30 @@ export function OrgSubmenu() {
 	);
 }
 
+const subscribeNothing = () => () => undefined;
+
+/**
+ * False during the server render and hydration, true afterwards. The client
+ * session store can already hold a session while hydrating (the header loaded
+ * it), but the server render never has one, so the trigger waits for this.
+ */
+function useHydrated() {
+	return useSyncExternalStore(
+		subscribeNothing,
+		() => true,
+		() => false
+	);
+}
+
 export default function OrgSwitcher() {
 	const { activeOrg, orgs, session, setOrgs } = useOrganizations();
 	const [createOpen, setCreateOpen] = useState(false);
 	const router = useRouter();
+	const hydrated = useHydrated();
+
+	if (!hydrated) {
+		return <Skeleton className="h-7 w-32 rounded-md" />;
+	}
 
 	if (!session) {
 		return null;

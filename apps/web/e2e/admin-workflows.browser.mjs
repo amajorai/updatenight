@@ -76,8 +76,8 @@ const PUBLISHER_CARD_NAME = /Example Publisher/;
 const COMPONENT_LIBRARY_LINK_NAME = /Regression UI Library/;
 const USAGE_RESET_DESCRIPTION =
 	/Resets after 24h of first use\s*·\s*searches \+ AI chats/;
-const DELETE_ENTRY_CONFIRMATION = "Permanently delete 1 entry";
-const DELETE_BRAND_CONFIRMATION = "Permanently delete 1 brand";
+const DELETE_ENTRY_CONFIRMATION = "Delete 1 entry?";
+const DELETE_BRAND_CONFIRMATION = "Delete 1 publisher?";
 const UPDATE_REQUEST_MENU_NAME = "Update requests 2";
 const UPDATE_REQUEST_SUCCESS_TEXT =
 	"Thanks! We've received your request for Example tool and will review it soon.";
@@ -2729,8 +2729,8 @@ async function waitForText(page, text) {
 	}
 }
 
-async function dismissSileoNotifications(page) {
-	const notifications = page.locator("[data-sileo-toast]");
+async function dismissToastNotifications(page) {
+	const notifications = page.locator("[data-sonner-toast]");
 	while ((await notifications.count()) > 0) {
 		const notification = notifications.first();
 		const bounds = await notification.boundingBox();
@@ -2745,6 +2745,22 @@ async function dismissSileoNotifications(page) {
 		await page.mouse.up();
 		await notification.waitFor({ state: "detached" });
 	}
+}
+
+/**
+ * Answers the AlertDialog of useConfirm (src/components/confirm-dialog.tsx).
+ * Call it after the click that opens the dialog. The confirming action is the
+ * last footer button, Cancel the first.
+ */
+async function answerConfirmDialog(page, { accept, text }) {
+	const dialog = page.getByRole("alertdialog");
+	await dialog.waitFor();
+	if (text !== undefined) {
+		assert.equal((await dialog.innerText()).includes(text), true);
+	}
+	const buttons = dialog.locator("[data-slot='alert-dialog-footer'] button");
+	await (accept ? buttons.last() : buttons.first()).click();
+	await dialog.waitFor({ state: "hidden" });
 }
 
 async function waitForMockState(description, predicate) {
@@ -3231,7 +3247,7 @@ describe("admin controls", () => {
 			);
 			assert.equal(finalEvent?.status, "published");
 			assert.equal(finalEvent?.type, "hackathon");
-			await dismissSileoNotifications(page);
+			await dismissToastNotifications(page);
 			await page.screenshot({
 				fullPage: true,
 				path: resolve(
@@ -4322,27 +4338,21 @@ describe("admin controls", () => {
 				.getByRole("checkbox", { name: "Select row" })
 				.locator("xpath=../label")
 				.click();
-			page.once("dialog", async (dialog) => {
-				assert.equal(
-					dialog.message().includes(DELETE_ENTRY_CONFIRMATION),
-					true
-				);
-				await dialog.dismiss();
-			});
 			await page.getByRole("button", { name: "Delete", exact: true }).click();
+			await answerConfirmDialog(page, {
+				accept: false,
+				text: DELETE_ENTRY_CONFIRMATION,
+			});
 			assert.equal(
 				state.entries.some((entry) => entry.name === "Bulk regression tool"),
 				true
 			);
 
-			page.once("dialog", async (dialog) => {
-				assert.equal(
-					dialog.message().includes(DELETE_ENTRY_CONFIRMATION),
-					true
-				);
-				await dialog.accept();
-			});
 			await page.getByRole("button", { name: "Delete", exact: true }).click();
+			await answerConfirmDialog(page, {
+				accept: true,
+				text: DELETE_ENTRY_CONFIRMATION,
+			});
 			await waitForMockState(
 				"the selected entry deletion to persist",
 				() =>
@@ -4511,8 +4521,8 @@ describe("admin controls", () => {
 			await page
 				.getByText("Updated regression news item")
 				.click({ button: "right" });
-			page.once("dialog", (dialog) => dialog.accept());
 			await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+			await answerConfirmDialog(page, { accept: true });
 			await page.getByText("Updated regression news item").waitFor({
 				state: "hidden",
 			});
@@ -4557,8 +4567,8 @@ describe("admin controls", () => {
 		);
 
 		await selectFirstDataRow(page);
-		page.once("dialog", (dialog) => dialog.accept());
 		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await answerConfirmDialog(page, { accept: true });
 		await waitForMockState(
 			"the selected news item to be deleted",
 			() => state.news.length === 0
@@ -4927,27 +4937,21 @@ describe("admin controls", () => {
 				.last()
 				.locator("xpath=../label")
 				.click();
-			page.once("dialog", async (dialog) => {
-				assert.equal(
-					dialog.message().includes(DELETE_BRAND_CONFIRMATION),
-					true
-				);
-				await dialog.dismiss();
-			});
 			await page.getByRole("button", { name: "Delete", exact: true }).click();
+			await answerConfirmDialog(page, {
+				accept: false,
+				text: DELETE_BRAND_CONFIRMATION,
+			});
 			assert.equal(
 				state.brands.some((brand) => brand._id === "brand-2"),
 				true
 			);
 
-			page.once("dialog", async (dialog) => {
-				assert.equal(
-					dialog.message().includes(DELETE_BRAND_CONFIRMATION),
-					true
-				);
-				await dialog.accept();
-			});
 			await page.getByRole("button", { name: "Delete", exact: true }).click();
+			await answerConfirmDialog(page, {
+				accept: true,
+				text: DELETE_BRAND_CONFIRMATION,
+			});
 			await waitForMockState(
 				"the selected publisher deletion to persist",
 				() => !state.brands.some((brand) => brand._id === "brand-2")
@@ -5009,8 +5013,8 @@ describe("admin controls", () => {
 		);
 
 		await selectFirstDataRow(page);
-		page.once("dialog", (dialog) => dialog.accept());
 		await page.getByRole("button", { name: "Delete", exact: true }).click();
+		await answerConfirmDialog(page, { accept: true });
 		await waitForMockState(
 			"the selected request to be deleted",
 			() => state.toolRequests.length === 0
@@ -5179,14 +5183,11 @@ describe("admin controls", () => {
 
 		await selectAllDataRows(page);
 		await page.getByText("2 selected", { exact: true }).waitFor();
-		page.once("dialog", async (dialog) => {
-			assert.equal(dialog.message(), "Permanently delete 2 users?");
-			await dialog.accept();
-		});
 		await page
 			.locator("[data-grid-action-bar]")
 			.getByRole("button", { name: "Delete", exact: true })
 			.click();
+		await answerConfirmDialog(page, { accept: true, text: "Delete 2 users?" });
 		await waitForMockState(
 			"both selected users to be deleted",
 			() => state.users.length === 0
@@ -5529,10 +5530,10 @@ describe("admin controls", () => {
 			assert.deepEqual(state.lastPayload, { limit: 25 });
 			await backfill.getByText("25 checked").waitFor();
 
-			page.once("dialog", (dialog) => dialog.accept());
 			await page
 				.getByRole("button", { name: "Purge processed github" })
 				.click();
+			await answerConfirmDialog(page, { accept: true });
 			await waitForMockState("the source purge request to reach the API", () =>
 				state.apiCalls.includes("POST /api/admin/scrape/raw-sources/purge")
 			);
@@ -7088,7 +7089,7 @@ describe("admin controls", () => {
 			await page.getByPlaceholder("Password").fill("valid-password-123");
 			await page.getByRole("button", { name: "Create Account" }).click();
 			const duplicateAccountNotice = page
-				.locator("[data-sileo-toast]")
+				.locator("[data-sonner-toast]")
 				.filter({ hasText: "Email is already registered" });
 			await duplicateAccountNotice.waitFor();
 			assert.equal(await duplicateAccountNotice.count(), 1);

@@ -24,6 +24,10 @@ import {
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
+import {
 	Tabs,
 	TabsContent,
 	TabsList,
@@ -34,7 +38,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
 import Loader from "@/src/components/loader";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
@@ -137,14 +141,11 @@ function GeneralTab({
 		});
 		setNameSaving(false);
 		if (error) {
-			sileo.error({
-				title: "Failed to update name",
-				description: error.message,
-			});
+			toast.error("Failed to update name", { description: error.message });
 			return;
 		}
 		onOrgUpdated({ name: name.trim() });
-		sileo.success({ title: "Organization name updated" });
+		toast.success("Organization name updated");
 	}
 
 	async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -168,8 +169,7 @@ function GeneralTab({
 				const body = (await res.json().catch(() => ({}))) as {
 					error?: string;
 				};
-				sileo.error({
-					title: "Upload failed",
+				toast.error("Upload failed", {
 					description: body.error ?? "Unknown error",
 				});
 				return;
@@ -177,10 +177,9 @@ function GeneralTab({
 			const data = (await res.json()) as { logo?: string };
 			setLocalLogo(data.logo ?? null);
 			onOrgUpdated({ logo: data.logo ?? null });
-			sileo.success({ title: "Logo updated" });
+			toast.success("Logo updated");
 		} catch (err) {
-			sileo.error({
-				title: "Upload failed",
+			toast.error("Upload failed", {
 				description: err instanceof Error ? err.message : "Network error",
 			});
 		} finally {
@@ -202,14 +201,14 @@ function GeneralTab({
 				}
 			);
 			if (!res.ok) {
-				sileo.error({ title: "Remove failed" });
+				toast.error("Remove failed");
 				return;
 			}
 			setLocalLogo(null);
 			onOrgUpdated({ logo: null });
-			sileo.success({ title: "Logo removed" });
+			toast.success("Logo removed");
 		} catch {
-			sileo.error({ title: "Remove failed" });
+			toast.error("Remove failed");
 		} finally {
 			setLogoUploading(false);
 		}
@@ -225,10 +224,10 @@ function GeneralTab({
 		});
 		setDeleting(false);
 		if (error) {
-			sileo.error({ title: "Failed to delete", description: error.message });
+			toast.error("Failed to delete", { description: error.message });
 			return;
 		}
-		sileo.success({ title: "Organization deleted" });
+		toast.success("Organization deleted");
 		await authClient.organization.setActive({ organizationId: null });
 		router.push("/");
 	}
@@ -405,16 +404,13 @@ function MembersTab({
 			role,
 		});
 		if (error) {
-			sileo.error({
-				title: "Failed to update role",
-				description: error.message,
-			});
+			toast.error("Failed to update role", { description: error.message });
 			return;
 		}
 		onOrgUpdated({
 			members: org.members.map((m) => (m.id === memberId ? { ...m, role } : m)),
 		});
-		sileo.success({ title: "Role updated" });
+		toast.success("Role updated");
 	}
 
 	async function handleRemove(member: OrgMember) {
@@ -428,10 +424,7 @@ function MembersTab({
 
 		const { error } = await action;
 		if (error) {
-			sileo.error({
-				title: "Failed to remove member",
-				description: error.message,
-			});
+			toast.error("Failed to remove member", { description: error.message });
 			return;
 		}
 
@@ -442,7 +435,7 @@ function MembersTab({
 		}
 
 		onOrgUpdated({ members: org.members.filter((m) => m.id !== member.id) });
-		sileo.success({ title: "Member removed" });
+		toast.success("Member removed");
 	}
 
 	return (
@@ -567,14 +560,14 @@ function InvitationsTab({
 		});
 		setInviting(false);
 		if (error) {
-			sileo.error({ title: "Failed to invite", description: error.message });
+			toast.error("Failed to invite", { description: error.message });
 			return;
 		}
 		setEmail("");
 		onOrgUpdated({
 			invitations: [...org.invitations, data as OrgInvitation],
 		});
-		sileo.success({ title: `Invite sent to ${email.trim()}` });
+		toast.success(`Invite sent to ${email.trim()}`);
 	}
 
 	async function handleCancel(invitationId: string) {
@@ -582,16 +575,13 @@ function InvitationsTab({
 			invitationId,
 		});
 		if (error) {
-			sileo.error({
-				title: "Failed to cancel invite",
-				description: error.message,
-			});
+			toast.error("Failed to cancel invite", { description: error.message });
 			return;
 		}
 		onOrgUpdated({
 			invitations: org.invitations.filter((i) => i.id !== invitationId),
 		});
-		sileo.success({ title: "Invitation cancelled" });
+		toast.success("Invitation cancelled");
 	}
 
 	return (
@@ -610,15 +600,14 @@ function InvitationsTab({
 								type="email"
 								value={email}
 							/>
-							<select
+							<NativeSelect
 								aria-label="Invitation role"
-								className="rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
 								onChange={(e) => setRole(e.target.value as "admin" | "member")}
 								value={role}
 							>
-								<option value="member">Member</option>
-								<option value="admin">Admin</option>
-							</select>
+								<NativeSelectOption value="member">Member</NativeSelectOption>
+								<NativeSelectOption value="admin">Admin</NativeSelectOption>
+							</NativeSelect>
 							<Button
 								disabled={!email.trim() || inviting}
 								size="sm"

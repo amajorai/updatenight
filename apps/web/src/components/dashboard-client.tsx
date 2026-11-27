@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@updatenight/ui/components/button";
 import { NewsCard } from "@updatenight/ui/components/news-card";
 import Link from "next/link";
 import type { DiscoveryEntry } from "@/src/components/discovery";
@@ -71,25 +72,26 @@ export function DashboardClient({
 					</p>
 				</div>
 				{hasProSubscription ? (
-					<button
-						className="rounded-md border border-border px-3 py-1.5 text-sm"
+					<Button
 						onClick={async () => {
 							await authClient.customer.portal();
 						}}
+						size="sm"
 						type="button"
+						variant="outline"
 					>
 						Manage subscription
-					</button>
+					</Button>
 				) : (
-					<button
-						className="rounded-md bg-foreground px-3 py-1.5 text-background text-sm"
+					<Button
 						onClick={async () => {
 							await authClient.checkout({ slug: "pro" });
 						}}
+						size="sm"
 						type="button"
 					>
 						Upgrade to Pro
-					</button>
+					</Button>
 				)}
 			</div>
 

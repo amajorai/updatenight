@@ -6,7 +6,8 @@ import { Button } from "@updatenight/ui/components/button";
 import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
 import { CheckIcon } from "lucide-react";
 import { useCallback, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
+import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
@@ -118,6 +119,7 @@ const REQUESTS_COLUMNS: ColumnDef<RequestRow>[] = [
 
 export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 	const queryClient = useQueryClient();
+	const { confirm, dialog: confirmDialog } = useConfirm();
 
 	const { data = [] } = useQuery({
 		queryKey: REQUESTS_QUERY_KEY,
@@ -155,10 +157,10 @@ export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 		const result = await bulkMarkReviewedAction(ids);
 		if (!result.ok) {
 			invalidate();
-			sileo.error({ title: result.error ?? "Failed" });
+			toast.error(result.error ?? "Failed");
 			return;
 		}
-		sileo.success({ title: `Marked ${ids.length} reviewed` });
+		toast.success(`Marked ${ids.length} reviewed`);
 	}
 
 	async function doBulkDelete(ids: string[]) {
@@ -166,12 +168,12 @@ export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 		const result = await bulkDeleteRequestsAction(ids);
 		if (!result.ok) {
 			invalidate();
-			sileo.error({ title: result.error ?? "Delete failed" });
+			toast.error(result.error ?? "Delete failed");
 			return;
 		}
-		sileo.success({
-			title: `Deleted ${ids.length} request${ids.length === 1 ? "" : "s"}`,
-		});
+		toast.success(
+			`Deleted ${ids.length} request${ids.length === 1 ? "" : "s"}`
+		);
 	}
 
 	async function handleBulkAction(action: "mark-reviewed" | "delete") {
@@ -180,10 +182,13 @@ export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 		}
 		if (
 			action === "delete" &&
-			// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive bulk action
-			!window.confirm(
-				`Permanently delete ${selectedIds.length} request${selectedIds.length === 1 ? "" : "s"}?`
-			)
+			!(await confirm({
+				title: `Delete ${selectedIds.length} tool request${selectedIds.length === 1 ? "" : "s"}?`,
+				description:
+					"The selected tool requests are deleted permanently. This cannot be undone.",
+				actionLabel: "Delete",
+				destructive: true,
+			}))
 		) {
 			return;
 		}
@@ -197,10 +202,9 @@ export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 			grid.table.resetRowSelection();
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		} finally {
 			setBulkBusy(false);
 		}
@@ -212,12 +216,12 @@ export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 		);
 		try {
 			await markToolRequestReviewedAction(id);
-			sileo.success({ title: "Marked reviewed" });
+			toast.success("Marked reviewed");
 		} catch {
 			patchCache((prev) =>
 				prev.map((r) => (r._id === id ? { ...r, status: "pending" } : r))
 			);
-			sileo.error({ title: "Failed to update request." });
+			toast.error("Failed to update request.");
 		}
 	}
 
@@ -254,6 +258,7 @@ export function RequestsList({ initialItems }: { initialItems: RequestRow[] }) {
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+			{confirmDialog}
 			<div className="flex items-center justify-between">
 				<PageHeader title="Tool requests" />
 				<span className="text-foreground/40 text-sm">

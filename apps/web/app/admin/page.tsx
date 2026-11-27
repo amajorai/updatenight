@@ -21,7 +21,7 @@ async function fetchDashboard() {
 			entries: Record<string, number>;
 			news: Record<string, number>;
 			recentJobs: {
-				id: string;
+				_id: string;
 				status: string;
 				sourceKind: string;
 				extractedCount: number;
@@ -46,8 +46,9 @@ async function fetchDashboard() {
 		candidates: status.candidates,
 		rawSources: rawSourceTotals,
 		brandCount: brands.length,
+		// The API sends lean Mongo documents, so the job id arrives as _id.
 		recentJobs: status.recentJobs.map((j) => ({
-			id: j.id,
+			id: String(j._id),
 			status: j.status,
 			sourceKind: j.sourceKind,
 			extractedCount: j.extractedCount,

@@ -1,4 +1,4 @@
-import { IconBrandGithub } from "@tabler/icons-react";
+import { GithubMark } from "@updatenight/icons/github";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 import type { Metadata } from "next";
@@ -7,8 +7,10 @@ import { notFound } from "next/navigation";
 import { EntryDetailClient } from "@/src/components/entry-detail-client";
 import { EntryMeta } from "@/src/components/entry-meta";
 import { ImageCarousel } from "@/src/components/image-carousel";
+import { JsonLd } from "@/src/components/json-ld";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
-import { NOT_FOUND_METADATA, SITE_URL } from "@/src/lib/site";
+import { catalogEntryJsonLd } from "@/src/lib/json-ld";
+import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 function appendRef(url: string): string {
 	try {
@@ -103,6 +105,7 @@ export async function generateMetadata({
 	return {
 		title: entry.name,
 		description: entry.tagline,
+		alternates: { canonical: `/skills/${entry.slug}` },
 		openGraph: {
 			type: "website",
 			url: `/skills/${entry.slug}`,
@@ -122,16 +125,6 @@ export async function generateMetadata({
 			title: entry.name,
 			description: entry.tagline,
 			images: [`/og/skill/${entry.slug}`],
-		},
-		other: {
-			"application/ld+json": JSON.stringify({
-				"@context": "https://schema.org",
-				"@type": "SoftwareApplication",
-				name: entry.name,
-				description: entry.tagline,
-				url: `${SITE_URL}/skills/${entry.slug}`,
-				applicationCategory: "DeveloperApplication",
-			}),
 		},
 	};
 }
@@ -156,6 +149,7 @@ export default async function SkillPage({
 	return (
 		<div className="container mx-auto max-w-4xl px-4 py-8">
 			<EntryDetailClient kind={entry.kind} slug={entry.slug} />
+			<JsonLd data={catalogEntryJsonLd({ ...entry, kind: "skill" })} />
 
 			<div className="mb-8">
 				<div className="mb-3">
@@ -184,7 +178,7 @@ export default async function SkillPage({
 							rel="noopener noreferrer"
 							target="_blank"
 						>
-							<IconBrandGithub className="size-4" />
+							<GithubMark className="size-4" />
 							GitHub
 						</a>
 					)}

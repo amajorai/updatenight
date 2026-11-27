@@ -12,7 +12,7 @@ import {
 } from "@updatenight/ui/components/dialog";
 import { Input } from "@updatenight/ui/components/input";
 import { useEffect, useRef, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
 
 import {
 	fetchOgPreview,
@@ -89,7 +89,7 @@ export function RequestToolDialog({
 
 	async function handleSubmit() {
 		if (!isValidUrl(url)) {
-			sileo.error({ title: "Please enter a valid URL." });
+			toast.error("Please enter a valid URL.");
 			return;
 		}
 		setSubmitting(true);
@@ -101,13 +101,12 @@ export function RequestToolDialog({
 				ogImage: preview?.ogImage,
 				note: note.trim() || undefined,
 			});
-			sileo.success({
-				title: "Request submitted!",
+			toast.success("Request submitted!", {
 				description: "We'll review it soon.",
 			});
 			setOpen(false);
 		} catch {
-			sileo.error({ title: "Failed to submit. Please try again." });
+			toast.error("Failed to submit. Please try again.");
 		} finally {
 			setSubmitting(false);
 		}

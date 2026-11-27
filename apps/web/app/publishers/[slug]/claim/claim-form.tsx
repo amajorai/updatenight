@@ -1,9 +1,14 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
+import { Textarea } from "@updatenight/ui/components/textarea";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
 import { authClient } from "@/src/lib/auth-client";
 import { submitBrandClaimAction } from "./actions";
 
@@ -51,12 +56,10 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 				note
 			);
 			if (!result.ok) {
-				sileo.error({ title: result.error ?? "Failed to submit claim." });
+				toast.error(result.error ?? "Failed to submit claim.");
 				return;
 			}
-			sileo.success({
-				title: "Claim submitted! We'll review it and get back to you.",
-			});
+			toast.success("Claim submitted! We'll review it and get back to you.");
 			router.push(`/publishers/${publisherSlug}`);
 		} finally {
 			setBusy(false);
@@ -87,19 +90,19 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 					</p>
 				)}
 				{!orgsLoading && orgs.length > 0 && (
-					<select
-						className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+					<NativeSelect
+						className="w-full"
 						disabled={busy}
 						id="org-select"
 						onChange={(e) => setSelectedOrgId(e.target.value)}
 						value={selectedOrgId}
 					>
 						{orgs.map((org) => (
-							<option key={org.id} value={org.id}>
+							<NativeSelectOption key={org.id} value={org.id}>
 								{org.name}
-							</option>
+							</NativeSelectOption>
 						))}
-					</select>
+					</NativeSelect>
 				)}
 			</div>
 
@@ -111,8 +114,8 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 					Note{" "}
 					<span className="font-normal text-foreground/40">(optional)</span>
 				</label>
-				<textarea
-					className="flex min-h-[80px] w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm"
+				<Textarea
+					className="min-h-20"
 					disabled={busy}
 					id="claim-note"
 					onChange={(e) => setNote(e.target.value)}

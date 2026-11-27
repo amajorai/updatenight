@@ -20,7 +20,8 @@ import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import { CheckIcon, PencilIcon, TrashIcon, UploadIcon } from "lucide-react";
 import { type FormEvent, useCallback, useRef, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
+import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
@@ -332,6 +333,7 @@ export default function AdminBrandsPage() {
 	const [uploadingId, setUploadingId] = useState<string | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<BrandRow | null>(null);
 	const [bulkBusy, setBulkBusy] = useState(false);
+	const { confirm, dialog: confirmDialog } = useConfirm();
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const uploadTargetRef = useRef<string | null>(null);
 
@@ -362,12 +364,12 @@ export default function AdminBrandsPage() {
 			const result = await bulkDeleteBrandsAction(ids);
 			if (!result.ok) {
 				invalidate();
-				sileo.error({ title: result.error ?? "Delete failed" });
+				toast.error(result.error ?? "Delete failed");
 				return;
 			}
-			sileo.success({
-				title: `Deleted ${ids.length} brand${ids.length === 1 ? "" : "s"}`,
-			});
+			toast.success(
+				`Deleted ${ids.length} brand${ids.length === 1 ? "" : "s"}`
+			);
 		},
 	});
 
@@ -412,7 +414,7 @@ export default function AdminBrandsPage() {
 		const result = await deleteBrandAction(deleteTarget._id);
 		if (!result.ok) {
 			invalidate();
-			sileo.error({ title: result.error ?? "Delete failed" });
+			toast.error(result.error ?? "Delete failed");
 		}
 	};
 
@@ -431,7 +433,7 @@ export default function AdminBrandsPage() {
 			});
 			if (!resp.ok) {
 				const body = await resp.json();
-				sileo.error({ title: body.error ?? "Upload failed" });
+				toast.error(body.error ?? "Upload failed");
 			}
 		} finally {
 			setUploadingId(null);
@@ -450,12 +452,10 @@ export default function AdminBrandsPage() {
 		const r = await bulkDeleteBrandsAction(ids);
 		if (!r.ok) {
 			invalidate();
-			sileo.error({ title: r.error ?? "Failed" });
+			toast.error(r.error ?? "Failed");
 			return;
 		}
-		sileo.success({
-			title: `Deleted ${ids.length} brand${ids.length === 1 ? "" : "s"}`,
-		});
+		toast.success(`Deleted ${ids.length} brand${ids.length === 1 ? "" : "s"}`);
 	}
 
 	async function doBulkVerify(ids: string[]) {
@@ -465,12 +465,10 @@ export default function AdminBrandsPage() {
 		const r = await bulkVerifyBrandsAction(ids);
 		if (!r.ok) {
 			invalidate();
-			sileo.error({ title: r.error ?? "Failed" });
+			toast.error(r.error ?? "Failed");
 			return;
 		}
-		sileo.success({
-			title: `Verified ${ids.length} brand${ids.length === 1 ? "" : "s"}`,
-		});
+		toast.success(`Verified ${ids.length} brand${ids.length === 1 ? "" : "s"}`);
 	}
 
 	async function handleBulkAction(action: "delete" | "verify") {
@@ -479,10 +477,13 @@ export default function AdminBrandsPage() {
 		}
 		if (
 			action === "delete" &&
-			// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive bulk action
-			!window.confirm(
-				`Permanently delete ${selectedIds.length} brand${selectedIds.length === 1 ? "" : "s"}?`
-			)
+			!(await confirm({
+				title: `Delete ${selectedIds.length} publisher${selectedIds.length === 1 ? "" : "s"}?`,
+				description:
+					"The selected publishers are deleted permanently. This cannot be undone.",
+				actionLabel: "Delete",
+				destructive: true,
+			}))
 		) {
 			return;
 		}
@@ -496,10 +497,9 @@ export default function AdminBrandsPage() {
 			grid.table.resetRowSelection();
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		} finally {
 			setBulkBusy(false);
 		}
@@ -542,7 +542,7 @@ export default function AdminBrandsPage() {
 								});
 								if (!result.ok) {
 									invalidate();
-									sileo.error({ title: result.error ?? "Failed to verify" });
+									toast.error(result.error ?? "Failed to verify");
 								}
 							}}
 						>
@@ -567,6 +567,7 @@ export default function AdminBrandsPage() {
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+			{confirmDialog}
 			<input
 				accept="image/jpeg,image/png,image/webp"
 				className="hidden"

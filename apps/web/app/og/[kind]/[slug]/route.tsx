@@ -1,36 +1,39 @@
-import { ImageResponse } from "@takumi-rs/image-response";
 import { notFound } from "next/navigation";
-import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
-import { OgTemplate } from "../../og-template";
+import { fetchOgEntry, renderOgImage } from "../../og-image";
 
 // Native takumi core can only run on the Node.js runtime.
 export const runtime = "nodejs";
 // Re-render at most once a day so edited entries eventually refresh their card.
 export const revalidate = 86_400;
 
-const SIZE = { width: 1200, height: 630 } as const;
-const KINDS = new Set(["tool", "skill", "mcp"]);
+/** URL kind segment to the API kind. `library` is a component library. */
+const KINDS: Record<string, string> = {
+	tool: "tool",
+	skill: "skill",
+	mcp: "mcp",
+	library: "component-library",
+};
 
 export async function GET(
 	_req: Request,
 	{ params }: { params: Promise<{ kind: string; slug: string }> }
 ) {
 	const { kind, slug } = await params;
-	if (!KINDS.has(kind)) {
+	const apiKind = KINDS[kind];
+	if (!apiKind) {
 		notFound();
 	}
 
-	const entry = await fetchEntryDetail(kind as "tool" | "skill" | "mcp", slug);
+	const entry = await fetchOgEntry(
+		`/api/entries/${apiKind}/${encodeURIComponent(slug)}`
+	);
 	if (!entry) {
 		notFound();
 	}
 
-	return new ImageResponse(
-		<OgTemplate
-			kind={entry.kind}
-			subtitle={entry.tagline}
-			title={entry.name}
-		/>,
-		{ ...SIZE, format: "webp" }
-	);
+	return renderOgImage({
+		kind: apiKind,
+		subtitle: entry.tagline,
+		title: entry.name,
+	});
 }

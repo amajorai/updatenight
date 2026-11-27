@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ComponentPreview } from "@/src/components/component-preview";
+import { JsonLd } from "@/src/components/json-ld";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
@@ -12,6 +13,7 @@ import {
 	fetchComponentLibrary,
 	fetchComponentPage,
 } from "@/src/lib/component-library-data";
+import { breadcrumbJsonLd, entryJsonLd } from "@/src/lib/json-ld";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 function appendRef(url: string): string {
@@ -36,6 +38,7 @@ export async function generateMetadata({
 	}
 
 	const canonical = `/libraries/${encodeURIComponent(slug)}/${encodeURIComponent(componentSlug)}`;
+	const image = `/og/component/${encodeURIComponent(slug)}/${encodeURIComponent(componentSlug)}`;
 	return {
 		title: `${component.name} component`,
 		description: component.tagline,
@@ -46,7 +49,13 @@ export async function generateMetadata({
 			title: `${component.name} component preview`,
 			description: component.tagline,
 			url: canonical,
-			images: component.ogImage ? [component.ogImage] : [],
+			images: [{ url: image, width: 1200, height: 630, alt: component.name }],
+		},
+		twitter: {
+			card: "summary_large_image",
+			title: `${component.name} component preview`,
+			description: component.tagline,
+			images: [image],
 		},
 	};
 }
@@ -70,9 +79,29 @@ export default async function ComponentPage({
 	const homepageUrl = component.homepageUrl || library.homepageUrl;
 	const repoUrl = component.repoUrl || library.repoUrl;
 	const docsUrl = component.docsUrl || library.docsUrl;
+	const libraryPath = `/libraries/${encodeURIComponent(library.slug)}`;
+	const path = `${libraryPath}/${encodeURIComponent(componentSlug)}`;
 
 	return (
 		<PageShell>
+			<JsonLd
+				data={[
+					entryJsonLd({
+						type: "SoftwareSourceCode",
+						name: component.name,
+						description: component.tagline,
+						path,
+						image: `/og/component/${encodeURIComponent(library.slug)}/${encodeURIComponent(componentSlug)}`,
+						codeRepository: repoUrl,
+					}),
+					breadcrumbJsonLd([
+						{ name: "Home", path: "/" },
+						{ name: "Components", path: "/libraries" },
+						{ name: library.name, path: libraryPath },
+						{ name: component.name, path },
+					]),
+				]}
+			/>
 			<Link
 				className={cn(
 					buttonVariants({ variant: "ghost", size: "sm" }),

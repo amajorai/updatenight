@@ -23,6 +23,10 @@ import {
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
+import {
 	CheckIcon,
 	KeyRoundIcon,
 	MonitorIcon,
@@ -34,7 +38,8 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
+import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
@@ -205,6 +210,7 @@ const USER_COLUMNS: ColumnDef<UserRow>[] = [
 export default function AdminUsersPage() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
+	const { confirm, dialog: confirmDialog } = useConfirm();
 	const { data: sessionData, refetch: refetchSession } =
 		authClient.useSession();
 	// biome-ignore lint/suspicious/noExplicitAny: better-auth session extended type
@@ -275,7 +281,7 @@ export default function AdminUsersPage() {
 			queryClient.setQueryData(USERS_QUERY_KEY, newData);
 			if (tasks.length > 0) {
 				await Promise.all(tasks);
-				sileo.success({ title: "Saved" });
+				toast.success("Saved");
 				invalidate();
 			}
 		},
@@ -293,12 +299,12 @@ export default function AdminUsersPage() {
 			}
 			if (failed) {
 				invalidate();
-				sileo.error({ title: "Failed to delete one or more users" });
+				toast.error("Failed to delete one or more users");
 				return;
 			}
-			sileo.success({
-				title: `Deleted ${rows.length} user${rows.length === 1 ? "" : "s"}`,
-			});
+			toast.success(
+				`Deleted ${rows.length} user${rows.length === 1 ? "" : "s"}`
+			);
 		},
 	});
 
@@ -310,12 +316,10 @@ export default function AdminUsersPage() {
 		const result = await bulkDeleteUsersAction(ids);
 		if (!result.ok) {
 			invalidate();
-			sileo.error({ title: result.error ?? "Delete failed" });
+			toast.error(result.error ?? "Delete failed");
 			return;
 		}
-		sileo.success({
-			title: `Deleted ${ids.length} user${ids.length === 1 ? "" : "s"}`,
-		});
+		toast.success(`Deleted ${ids.length} user${ids.length === 1 ? "" : "s"}`);
 	}
 
 	async function doBulkUnban(ids: string[]) {
@@ -327,12 +331,10 @@ export default function AdminUsersPage() {
 		const result = await bulkUnbanUsersAction(ids);
 		if (!result.ok) {
 			invalidate();
-			sileo.error({ title: result.error ?? "Unban failed" });
+			toast.error(result.error ?? "Unban failed");
 			return;
 		}
-		sileo.success({
-			title: `Unbanned ${ids.length} user${ids.length === 1 ? "" : "s"}`,
-		});
+		toast.success(`Unbanned ${ids.length} user${ids.length === 1 ? "" : "s"}`);
 	}
 
 	async function handleBulkAction(action: "delete" | "unban") {
@@ -341,10 +343,13 @@ export default function AdminUsersPage() {
 		}
 		if (
 			action === "delete" &&
-			// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive bulk action
-			!window.confirm(
-				`Permanently delete ${selectedIds.length} user${selectedIds.length === 1 ? "" : "s"}?`
-			)
+			!(await confirm({
+				title: `Delete ${selectedIds.length} user${selectedIds.length === 1 ? "" : "s"}?`,
+				description:
+					"The selected accounts and their sessions are deleted permanently. This cannot be undone.",
+				actionLabel: "Delete",
+				destructive: true,
+			}))
 		) {
 			return;
 		}
@@ -358,10 +363,9 @@ export default function AdminUsersPage() {
 			grid.table.resetRowSelection();
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		} finally {
 			setBulkBusy(false);
 		}
@@ -388,12 +392,10 @@ export default function AdminUsersPage() {
 				banReason || undefined,
 				banDays ? Number(banDays) : undefined
 			);
-			sileo.success({ title: "User banned" });
+			toast.success("User banned");
 		} catch (e) {
 			invalidate();
-			sileo.error({
-				title: e instanceof Error ? e.message : "Failed to ban user",
-			});
+			toast.error(e instanceof Error ? e.message : "Failed to ban user");
 		}
 	}
 
@@ -406,12 +408,10 @@ export default function AdminUsersPage() {
 			);
 			try {
 				await unbanUserAction(userId);
-				sileo.success({ title: "User unbanned" });
+				toast.success("User unbanned");
 			} catch (e) {
 				invalidate();
-				sileo.error({
-					title: e instanceof Error ? e.message : "Failed to unban user",
-				});
+				toast.error(e instanceof Error ? e.message : "Failed to unban user");
 			}
 		},
 		[patchCache, invalidate]
@@ -420,11 +420,9 @@ export default function AdminUsersPage() {
 	const handleRevokeAll = useCallback(async (userId: string) => {
 		try {
 			await revokeAllSessionsAction(userId);
-			sileo.success({ title: "All sessions revoked" });
+			toast.success("All sessions revoked");
 		} catch (e) {
-			sileo.error({
-				title: e instanceof Error ? e.message : "Failed to revoke sessions",
-			});
+			toast.error(e instanceof Error ? e.message : "Failed to revoke sessions");
 		}
 	}, []);
 
@@ -437,12 +435,10 @@ export default function AdminUsersPage() {
 		setDeleteTarget(null);
 		try {
 			await removeUserAction(target.id);
-			sileo.success({ title: "User deleted" });
+			toast.success("User deleted");
 		} catch (e) {
 			invalidate();
-			sileo.error({
-				title: e instanceof Error ? e.message : "Failed to delete user",
-			});
+			toast.error(e instanceof Error ? e.message : "Failed to delete user");
 		}
 	}
 
@@ -457,11 +453,9 @@ export default function AdminUsersPage() {
 			setCreateOpen(false);
 			setCreateForm({ email: "", password: "", name: "", role: "user" });
 			queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
-			sileo.success({ title: "User created" });
+			toast.success("User created");
 		} catch (e) {
-			sileo.error({
-				title: e instanceof Error ? e.message : "Failed to create user",
-			});
+			toast.error(e instanceof Error ? e.message : "Failed to create user");
 		}
 	}
 
@@ -473,9 +467,7 @@ export default function AdminUsersPage() {
 			const result = await listSessionsAction(user.id);
 			setSessions(result);
 		} catch (e) {
-			sileo.error({
-				title: e instanceof Error ? e.message : "Failed to load sessions",
-			});
+			toast.error(e instanceof Error ? e.message : "Failed to load sessions");
 		} finally {
 			setSessionsLoading(false);
 		}
@@ -485,11 +477,9 @@ export default function AdminUsersPage() {
 		try {
 			await revokeSessionAction(token);
 			setSessions((prev) => prev.filter((s) => s.token !== token));
-			sileo.success({ title: "Session revoked" });
+			toast.success("Session revoked");
 		} catch (e) {
-			sileo.error({
-				title: e instanceof Error ? e.message : "Failed to revoke session",
-			});
+			toast.error(e instanceof Error ? e.message : "Failed to revoke session");
 		}
 	}
 
@@ -500,9 +490,7 @@ export default function AdminUsersPage() {
 				await refetchSession();
 				router.refresh();
 			} catch (e) {
-				sileo.error({
-					title: e instanceof Error ? e.message : "Failed to impersonate",
-				});
+				toast.error(e instanceof Error ? e.message : "Failed to impersonate");
 			}
 		},
 		[refetchSession, router]
@@ -514,9 +502,9 @@ export default function AdminUsersPage() {
 			await refetchSession();
 			router.refresh();
 		} catch (e) {
-			sileo.error({
-				title: e instanceof Error ? e.message : "Failed to stop impersonating",
-			});
+			toast.error(
+				e instanceof Error ? e.message : "Failed to stop impersonating"
+			);
 		}
 	}
 
@@ -543,15 +531,14 @@ export default function AdminUsersPage() {
 								);
 								try {
 									await setRoleAction(row.id, role);
-									sileo.success({ title: `Role set to ${role}` });
+									toast.success(`Role set to ${role}`);
 								} catch (error) {
 									invalidate();
-									sileo.error({
-										title:
-											error instanceof Error
-												? error.message
-												: "Failed to set role",
-									});
+									toast.error(
+										error instanceof Error
+											? error.message
+											: "Failed to set role"
+									);
 								}
 							}}
 						>
@@ -608,6 +595,7 @@ export default function AdminUsersPage() {
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+			{confirmDialog}
 			{impersonatedBy && (
 				<Alert variant="default">
 					<AlertTitle>Impersonating a user</AlertTitle>
@@ -843,17 +831,18 @@ export default function AdminUsersPage() {
 							type="password"
 							value={createForm.password}
 						/>
-						<select
-							className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+						<NativeSelect
+							aria-label="Role"
+							className="w-full"
 							onChange={(e) =>
 								setCreateForm((f) => ({ ...f, role: e.target.value }))
 							}
 							value={createForm.role}
 						>
-							<option value="user">user</option>
-							<option value="editor">editor</option>
-							<option value="admin">admin</option>
-						</select>
+							<NativeSelectOption value="user">user</NativeSelectOption>
+							<NativeSelectOption value="editor">editor</NativeSelectOption>
+							<NativeSelectOption value="admin">admin</NativeSelectOption>
+						</NativeSelect>
 					</div>
 					<DialogFooter>
 						<Button onClick={() => setCreateOpen(false)} variant="outline">

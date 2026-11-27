@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getServerSession } from "@/src/lib/auth-server";
+import { NO_INDEX } from "@/src/lib/site";
+
+export const metadata: Metadata = { robots: NO_INDEX };
 
 export default async function DashboardLayout({
 	children,

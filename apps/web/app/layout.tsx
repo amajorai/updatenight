@@ -1,7 +1,6 @@
 import { Toaster } from "@updatenight/ui/components/sonner";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata } from "next";
-import { Toaster as SileoToaster } from "sileo";
 
 import "./globals.css";
 
@@ -83,7 +82,6 @@ export default function RootLayout({
 					</div>
 					{modal}
 					<Toaster />
-					<SileoToaster position="top-center" theme="system" />
 				</Providers>
 			</body>
 		</html>

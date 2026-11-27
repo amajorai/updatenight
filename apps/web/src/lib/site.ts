@@ -14,3 +14,6 @@ export const NOT_FOUND_METADATA: Metadata = {
 	title: "Page not found",
 	robots: { index: false },
 };
+
+/** Robots rule for private pages and the community pages, which are not launched. */
+export const NO_INDEX: Metadata["robots"] = { index: false, follow: false };
