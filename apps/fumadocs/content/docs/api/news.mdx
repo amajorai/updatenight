@@ -19,8 +19,20 @@ GET /api/news
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `days` | number | `7` | How many days back to fetch news from |
-| `limit` | number | — | Maximum number of items to return |
+| `days` | number | `7` | How many days back to fetch news from. With `q` and no `days` the whole archive is searched |
+| `limit` | number | `50` | Maximum number of items to return, a whole number from `1` to `200` |
+| `page` | number | `1` | Page of results, a whole number from `1` on |
+| `q` | string | none | Keyword search in title, topics and summary, up to 500 characters |
+
+### Search
+
+With `q` the answer holds the published news that match the words, best match first, and two more fields: `"query"` and `"mode": "keyword"`. When no word matches, news whose title starts with the query are returned. A query of only common words or symbols gives an empty list. The search needs no API key on the server and no account.
+
+A search is limited to 120 per minute per caller, shared with keyword search of the catalog. Above that the answer is `429` with a `Retry-After` header and `{ "error": "...", "reason": "rate_limit", "retryAfterSeconds": 30 }`. The list without `q` is not limited this way.
+
+```bash
+curl "https://server.updatenight.com/api/news?q=open%20source%20model&limit=10"
+```
 
 ### Response
 

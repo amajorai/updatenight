@@ -1,9 +1,18 @@
 ---
 title: Search
-description: Semantic search across the catalog, open to visitors under a limit and to accounts under the limit of their plan.
+description: Search across the catalog by keyword, or by meaning on a server with an embedding provider. Open to visitors and accounts.
 ---
 
-The Search API uses vector embeddings to find conceptually related catalog entries.
+The Search API finds published catalog entries. It always answers: by keyword from a text index, or by meaning from vector embeddings on a server that has an embedding provider.
+
+## Two modes
+
+| `mode` | When | Cost |
+|--------|------|------|
+| `keyword` | The server has no embedding provider or no vector store, the store holds no vectors, or a call to the provider failed. | Free. Charged to no plan and no visitor limit. One limit of 120 searches per minute per caller. |
+| `semantic` | The server has an embedding provider and embedded entries. | Counted against the limits below. |
+
+The request and the answer are the same in both modes, and the answer says which mode was used. Keyword mode ranks by where the words are found (name first, then tags, categories, tagline, description). When no word is found, entries whose name starts with the query are returned. A query of only common words or symbols, such as `the` or `.*`, gives an empty list, not an error.
 
 ## Endpoint
 
@@ -48,15 +57,16 @@ POST /api/search
   ],
   "total": 1,
   "query": "TypeScript agent framework with tool calling",
+  "mode": "semantic",
   "blurred": false
 }
 ```
 
-Each item includes the catalog entry ID and homepage URL used by the CLI and browser extension, plus display fields such as `categories`, `tags`, `screenshots`, and component metadata when present.
+Each item includes the catalog entry ID and homepage URL used by the CLI and browser extension, plus display fields such as `categories`, `tags`, `screenshots`, and component metadata when present. `score` is a cosine similarity (at most 1) in semantic mode and a text score in keyword mode (0 for a name match); compare scores only within one answer.
 
 ## Who can search, and how much
 
-No account is needed. A request with a session cookie or Bearer token is counted against the plan of that account; a request without one is counted against the network address it comes from.
+No account is needed. In semantic mode a request with a session cookie or Bearer token is counted against the plan of that account; a request without one is counted against the network address it comes from. Keyword mode is not counted against these limits.
 
 | Who | Limit |
 |-----|-------|
@@ -88,6 +98,7 @@ A limited request gets HTTP `429`, a `Retry-After` header and this body. It neve
 | `anonymous_limit` | A visitor used the 60 searches of this hour from this address. |
 | `global_budget` | The shared daily budget of visitors is used up. Signing in helps. |
 | `daily_limit` | The account used the searches of its plan for this 24 hour window. |
+| `rate_limit` | Keyword mode: more than 120 searches in this minute from this account or address. |
 
 Successful answers always carry `"blurred": false`. The field is kept for older clients.
 
@@ -97,9 +108,10 @@ Successful answers always carry `"blurred": false`. The field is kept for older 
 |--------|------|---------|
 | `400` | validation error | `q` is missing or too long, or `kind` or `limit` is not valid. |
 | `403` | `{ "error": "Forbidden origin" }` | A browser request from an origin that is not allowed. |
-| `503` | `{ "error": "...", "reason": "semantic_search_unavailable" }` | This server has no embedding provider or no vector store. Nothing is counted. Use keyword search with `GET /api/entries?q=`. |
 
-`GET /api/capabilities` tells a client up front whether semantic search and AI chat are on:
+The endpoint does not answer `503` on a server without an embedding provider. It answers by keyword.
+
+`GET /api/capabilities` tells a client up front whether AI chat is on and whether search answers by meaning. `semanticSearch` is `false` when search answers by keyword only:
 
 ```json
 { "chat": true, "semanticSearch": true }

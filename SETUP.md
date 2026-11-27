@@ -19,11 +19,24 @@ Used for storing entries, users, and application data.
 DATABASE_URL=mongodb+srv://user:pass@cluster.mongodb.net/updatenight
 ```
 
+### Search needs nothing else
+
+Search works with MongoDB alone, with no API key and no PostgreSQL. `POST /api/search` and `GET /api/news?q=` answer by keyword from two text indexes (entries: name, tags, categories, tagline, description; news: title, topics, summary). The server creates them on a new database at its first start. Keyword search is free, for visitors and accounts, and is limited only to 120 searches per minute per caller.
+
+A database that already has a text index with other weights keeps it: MongoDB allows one text index per collection and the server never drops one. Search works on it with the old ranking. Bring it in line once after a deploy that changes the weights, at a quiet time (while an index is rebuilt, a few seconds, search answers from the name match alone):
+
+```bash
+# Dry run: prints what would change and changes nothing
+DATABASE_URL=... bun packages/db/scripts/sync-text-indexes.ts
+# Apply: drops and rebuilds an index only when its weights differ
+DATABASE_URL=... bun packages/db/scripts/sync-text-indexes.ts --apply
+```
+
 ---
 
 ## 2. PostgreSQL + pgvector (POSTGRES_URL)
 
-Used for vector similarity search over entry embeddings. Self-hosted on Fly.io in the `sin` region.
+Optional. Only semantic search uses it (vector similarity over entry embeddings), together with the key of section 8. Without it search answers by keyword from MongoDB. Self-hosted on Fly.io in the `sin` region.
 
 ### Create the machine
 
@@ -241,7 +254,9 @@ RESEND_KEY=re_your_key
 
 Optional. One key pays for AI chat (`POST /ai`) and for the embeddings of semantic search (`text-embedding-004`, 768 dimensions, stored in the pgvector table).
 
-Without the key both are off: `POST /ai`, `POST /api/chat` and `POST /api/search` answer `503`, nothing is counted, and `GET /api/capabilities` reports them as off. Semantic search also needs `POSTGRES_URL`. Browsing and keyword search work without the key.
+Without the key AI chat is off: `POST /ai` and `POST /api/chat` answer `503` and nothing is counted. Search is not off. `POST /api/search` then answers by keyword from the MongoDB text index (see section 1), with `"mode": "keyword"` in the answer, and `GET /api/capabilities` reports `chat` and `semanticSearch` as `false`. Browsing works without the key too.
+
+What the key adds to search: with the key, `POSTGRES_URL` and embedded entries in the pgvector table, `POST /api/search` answers by meaning (`"mode": "semantic"`), so a query also finds entries that say the same in other words. When one of the three is missing, or a call to the provider fails, the same request is answered by keyword.
 
 AI chat is the one feature with a cost per use, so it is the metered one: a free account has 5 chats per week, Pro and Lifetime have 60 per 24 hours and 300 per week. Semantic search is open to visitors (60 per hour per network address) and to accounts (300 per 24 hours on the free plan, 2,000 on Pro and Lifetime). The numbers are in `packages/config/src/constants.ts`.
 
@@ -358,7 +373,7 @@ CORS_ORIGIN=http://localhost:3001
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=your_32_char_secret
 
-# Databases
+# Databases (POSTGRES_URL is optional: only semantic search uses it)
 DATABASE_URL=mongodb+srv://user:pass@cluster.mongodb.net/updatenight
 POSTGRES_URL=postgresql://user:pass@localhost:5432/updatenight
 
@@ -384,7 +399,7 @@ POLAR_PRODUCT_SPONSOR_PLATINUM=your_product_id
 # Email
 RESEND_KEY=re_your_key
 
-# AI (optional: without the key AI chat and semantic search are off)
+# AI (optional: without the key AI chat is off and search answers by keyword)
 GOOGLE_GENERATIVE_AI_API_KEY=your_key
 EMBEDDING_MODEL=text-embedding-004
 

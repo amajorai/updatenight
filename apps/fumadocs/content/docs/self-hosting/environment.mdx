@@ -133,10 +133,10 @@ Used for transactional email (magic links, notifications). Create an account at 
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `GOOGLE_GENERATIVE_AI_API_KEY` | No | Google Gemini API key for AI chat and for the embeddings of semantic search. Without it both are switched off: their routes answer `503`, nothing is counted, and `GET /api/capabilities` reports them as off. Browsing and keyword search do not need it. |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | No | Google Gemini API key for AI chat and for the embeddings of semantic search. Without it AI chat is switched off (its routes answer `503`, nothing is counted) and `POST /api/search` answers by keyword from the MongoDB text index instead of by meaning. `GET /api/capabilities` reports both as off. Browsing and keyword search do not need it. |
 | `EMBEDDING_MODEL` | No | Embedding model name. Defaults to `text-embedding-004` (768 dimensions) |
 
-The Gemini API key is obtained from [Google AI Studio](https://aistudio.google.com) or Google Cloud Console under **Generative Language API**. AI chat is the one feature with a cost per use, which is why it is the metered one. Semantic search also needs `POSTGRES_URL`.
+The Gemini API key is obtained from [Google AI Studio](https://aistudio.google.com) or Google Cloud Console under **Generative Language API**. AI chat is the one feature with a cost per use, which is why it is the metered one. Semantic search also needs `POSTGRES_URL` and embedded entries; without them search answers by keyword.
 
 Entry extraction and the JSON chat endpoint `POST /api/chat` run on Claude subscription logins of the machine that runs them (`CLAUDE_ACCOUNT_DIRS`, `CLAUDE_ACCOUNTS_ROOT`, `CLAUDE_CODE_OAUTH_TOKEN` or the default login), never on an API key. A server without such a login answers `503` on `POST /api/chat`.
 
