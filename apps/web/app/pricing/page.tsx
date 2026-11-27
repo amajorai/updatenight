@@ -2,6 +2,7 @@ import { env } from "@updatenight/env/server";
 import type { Metadata } from "next";
 import { PageHeader } from "@/src/components/page-header";
 import { PricingClient } from "@/src/components/pricing-client";
+import { SeasonalDealBanner } from "@/src/components/seasonal-deal-banner";
 import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -64,6 +65,7 @@ export default async function PricingPage() {
 					title="Start free. Upgrade when it clicks."
 				/>
 			</div>
+			<SeasonalDealBanner audience="members" />
 			<PricingClient
 				count={count}
 				isAuthenticated={isAuthenticated}

@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@updatenight/ui/components/card";
 import type { Metadata } from "next";
 import { AdvertiseClient } from "@/src/components/advertise-client";
+import { SeasonalDealBanner } from "@/src/components/seasonal-deal-banner";
 import type { SlotsResponse } from "@/src/types/sponsorship";
 
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
@@ -45,6 +46,7 @@ export default async function AdvertisePage() {
 				</p>
 			</div>
 
+			<SeasonalDealBanner audience="sponsors" />
 			<AdvertiseClient serverUrl={SERVER_URL} slots={slots} />
 
 			<div className="mt-8 space-y-3">
