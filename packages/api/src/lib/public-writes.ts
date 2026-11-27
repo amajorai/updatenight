@@ -101,6 +101,8 @@ const WRITE_BUDGETS = {
 	"community-comment": { perIdentityPerHour: 30, globalPerDay: 2000 },
 	"community-project": { perIdentityPerHour: 10, globalPerDay: 500 },
 	"community-event": { perIdentityPerHour: 10, globalPerDay: 500 },
+	// Each one creates a checkout session at the payment provider.
+	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
 } as const;
 type WriteKind = keyof typeof WRITE_BUDGETS;
 async function admission(kind: WriteKind, identity: string) {
@@ -185,6 +187,15 @@ export async function reserveAnonymousEmbedding(): Promise<void> {
 		}
 		throw error;
 	}
+}
+// Admits one fast-track checkout of a signed-in user, or throws
+// PublicWriteLimitError when the hourly budget of that user or the daily
+// budget of all users is used up.
+export async function admitFastTrackCheckout(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("fast-track-checkout", hash(`user:${userId}`));
 }
 export type CommunityWriteKind = "post" | "comment" | "project" | "event";
 // Admits one community write of a signed-in user, or throws

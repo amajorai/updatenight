@@ -16,9 +16,17 @@ const toolRequestSchema = new Schema(
 			default: "pending",
 		},
 		orgId: { type: String },
+		// Set only by the billing webhook after the fast-track fee is paid.
+		priority: { type: Boolean, default: false },
+		priorityPaidAt: { type: Date },
+		priorityOrderId: { type: String },
 	},
 	{ timestamps: true }
 );
+
+// The review queue: paid fast-track requests that still wait come first.
+toolRequestSchema.index({ status: 1, priority: -1, priorityPaidAt: 1 });
+toolRequestSchema.index({ userId: 1, createdAt: -1 });
 
 const ToolRequest =
 	mongoose.models.ToolRequest ??
