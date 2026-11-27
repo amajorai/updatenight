@@ -1,14 +1,39 @@
 import type { PipelineCounts } from "@updatenight/types";
 import type { PipelineDeps } from "./deps.ts";
 import { MAX_ATTEMPTS } from "./deps.ts";
+import { GITHUB_STARS_CHANNEL, type ShareKind } from "./shares.ts";
 
-export const BULK_KINDS = ["discord", "telegram"] as const;
+export const BULK_KINDS = [
+	"discord",
+	"telegram",
+	"github",
+] as const satisfies readonly ShareKind[];
 
-/** RawSource filter for rows the bulk pipeline owns. */
-export const BULK_FILTER = {
-	kind: { $in: [...BULK_KINDS] },
-	mergedInto: { $exists: false },
-};
+/**
+ * RawSource filter for rows of `kinds` the bulk pipeline owns. A github row
+ * belongs to it only when it came from the stars source: older github rows
+ * of the one-at-a-time import are left alone.
+ */
+export function bulkRowFilter(kinds: readonly ShareKind[] = BULK_KINDS) {
+	const chat = kinds.filter((kind) => kind !== "github");
+	const clauses: object[] = [];
+	if (chat.length > 0) {
+		clauses.push({ kind: { $in: chat } });
+	}
+	if (kinds.includes("github")) {
+		clauses.push({
+			kind: "github",
+			"rawPayload.channelName": GITHUB_STARS_CHANNEL,
+		});
+	}
+	return {
+		$or: clauses.length > 0 ? clauses : [{ kind: { $in: [] } }],
+		mergedInto: { $exists: false },
+	};
+}
+
+/** RawSource filter for every row the bulk pipeline owns. */
+export const BULK_FILTER = bulkRowFilter();
 
 export const WAITING_TRIAGE = {
 	...BULK_FILTER,

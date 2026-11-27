@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { extractSystemPrompt } from "./extract-rules.ts";
+import { parseStarredItems } from "./github-stars-source.ts";
 import {
 	buildNewsPrompt,
 	hasReadableContext,
@@ -11,7 +13,11 @@ import {
 	looksParked,
 	readPageMeta,
 } from "./page-text.ts";
-import { buildTriagePrompt, parseTriageAnswer } from "./triage-rules.ts";
+import {
+	buildTriagePrompt,
+	parseTriageAnswer,
+	TRIAGE_SYSTEM,
+} from "./triage-rules.ts";
 
 describe("triage answers", () => {
 	const ids = ["1", "2", "3", "4"];
@@ -91,6 +97,45 @@ describe("triage answers", () => {
 		expect(prompt).toContain('"shared": "2025-03-01"');
 		expect(prompt.match(/<\/items>/g)).toHaveLength(1);
 		expect(prompt).toContain('"channel": "tools"');
+	});
+
+	test("a GitHub star reads as a star and is held to the same bar", () => {
+		const [item] = parseStarredItems([
+			{
+				starred_at: "2020-06-01T00:00:00Z",
+				repo: {
+					full_name: "someone/minecraft-mod",
+					html_url: "https://github.com/someone/minecraft-mod",
+					description: "A Minecraft mod",
+					topics: ["minecraft", "forge"],
+					language: "Java",
+					stargazers_count: 12,
+				},
+			},
+		]).messages;
+		if (!item) {
+			throw new Error("no star parsed");
+		}
+		const prompt = buildTriagePrompt(
+			[
+				{
+					id: "1",
+					url: "https://github.com/someone/minecraft-mod",
+					channel: item.channelName,
+					date: item.date,
+					text: item.text,
+					embeds: item.embeds,
+				},
+			],
+			new Date("2026-11-27T00:00:00Z")
+		);
+		expect(prompt).toContain('"channel": "github-stars"');
+		expect(prompt).toContain("Starred on GitHub by the curator");
+		expect(prompt).toContain('"shared": "2020-06-01"');
+		expect(TRIAGE_SYSTEM).toContain('channel "github-stars"');
+		expect(TRIAGE_SYSTEM).toContain("Game mods");
+		expect(TRIAGE_SYSTEM).toContain("Hold them to the same bar");
+		expect(extractSystemPrompt()).toContain('"github-stars"');
 	});
 });
 

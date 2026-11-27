@@ -1,4 +1,5 @@
 import type { ScrapeSourceKind } from "@updatenight/types";
+import { GITHUB_STARS_CHANNEL } from "./bulk/shares.ts";
 
 const BATCH_SIZE = 3;
 const WWW_RE = /^www\./;
@@ -197,8 +198,12 @@ async function processSource(
 	if (!source.url) {
 		return { extracted: 0 };
 	}
-	if (source.kind === "discord" || source.kind === "telegram") {
-		// Discord and Telegram links go through the bulk pipeline
+	if (
+		source.kind === "discord" ||
+		source.kind === "telegram" ||
+		source.rawPayload?.channelName === GITHUB_STARS_CHANNEL
+	) {
+		// Discord, Telegram and GitHub stars rows go through the bulk pipeline
 		// (packages/scraper/src/bulk), which classifies before it writes.
 		return { extracted: 0 };
 	}

@@ -19,9 +19,15 @@ export {
 } from "./deps.ts";
 export { runExtract } from "./extract.ts";
 export {
+	fetchStarredItems,
+	isValidGithubLogin,
+	parseStarredItems,
+} from "./github-stars-source.ts";
+export {
 	type IngestOptions,
 	type IngestResult,
 	ingestMessages,
+	loadGithubStarMessages,
 	runIngest,
 } from "./ingest.ts";
 export { pipelineCounts } from "./job.ts";
@@ -36,6 +42,10 @@ export {
 	runPipeline,
 	runPipelineForJob,
 } from "./pipeline.ts";
-export { collectShares, type SourceMessage } from "./shares.ts";
+export {
+	collectShares,
+	GITHUB_STARS_CHANNEL,
+	type SourceMessage,
+} from "./shares.ts";
 export { parseTelegramExport } from "./telegram-source.ts";
 export { runTriage, type StageOptions, type StageResult } from "./triage.ts";

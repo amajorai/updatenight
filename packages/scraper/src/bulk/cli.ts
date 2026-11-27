@@ -1,7 +1,7 @@
 /**
  * Bulk scraper command line. Run from the repo root:
  *
- *   bun run bulk ingest   [--source discord|telegram|all] [--file result.json] [--channel news|vault]
+ *   bun run bulk ingest   [--source discord|telegram|github|all] [--file result.json] [--channel news|vault] [--user <github login>]
  *   bun run bulk triage   [--limit N] [--concurrency N]
  *   bun run bulk extract  [--limit N] [--concurrency N]
  *   bun run bulk news     [--limit N] [--concurrency N]
@@ -9,12 +9,16 @@
  *   bun run bulk all      [--limit N] [--concurrency N]
  *   bun run bulk status
  *
+ * --source github reads the public stars of --user (default GITHUB_USERNAME).
+ * "all" reads them too when a user is set, and skips them otherwise.
+ *
  * Every stage can be stopped and run again: finished items are not redone
  * and nothing is duplicated. Exit code 2 means every Claude subscription
  * account is at its limit; the message says when to run again.
  */
 import { loadPipelineDeps, StageLimitError } from "./deps.ts";
 import { runExtract } from "./extract.ts";
+import { isValidGithubLogin } from "./github-stars-source.ts";
 import { type IngestSource, runIngest } from "./ingest.ts";
 import { pipelineCounts } from "./job.ts";
 import { runNews } from "./news.ts";
@@ -41,6 +45,7 @@ export interface CliArgs {
 	file?: string;
 	limit?: number;
 	source: IngestSource;
+	user?: string;
 }
 
 function positiveInt(flag: string, value: string | undefined): number {
@@ -49,6 +54,42 @@ function positiveInt(flag: string, value: string | undefined): number {
 		throw new Error(`${flag} needs a positive whole number`);
 	}
 	return parsed;
+}
+
+const SOURCES: readonly IngestSource[] = [
+	"discord",
+	"telegram",
+	"github",
+	"all",
+];
+
+function ingestSource(value: string | undefined): IngestSource {
+	const source = SOURCES.find((candidate) => candidate === value);
+	if (!source) {
+		throw new Error("--source must be discord, telegram, github or all");
+	}
+	return source;
+}
+
+function githubLogin(value: string | undefined): string {
+	if (!(value && isValidGithubLogin(value))) {
+		throw new Error("--user needs a valid GitHub login");
+	}
+	return value;
+}
+
+/** Flags that only make sense with one source. */
+function checkSourceFlags(args: CliArgs): void {
+	if (args.file && args.source !== "telegram") {
+		throw new Error(
+			"--file reads a Telegram export: use it with --source telegram"
+		);
+	}
+	if (args.user && args.source !== "github" && args.source !== "all") {
+		throw new Error(
+			"--user names whose GitHub stars to read: use it with --source github or all"
+		);
+	}
 }
 
 export function parseCliArgs(argv: readonly string[]): CliArgs {
@@ -74,10 +115,7 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 				i++;
 				break;
 			case "--source":
-				if (value !== "discord" && value !== "telegram" && value !== "all") {
-					throw new Error("--source must be discord, telegram or all");
-				}
-				args.source = value;
+				args.source = ingestSource(value);
 				i++;
 				break;
 			case "--file":
@@ -94,6 +132,10 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 				args.channel = value;
 				i++;
 				break;
+			case "--user":
+				args.user = githubLogin(value);
+				i++;
+				break;
 			case "--dry-run":
 				args.dryRun = true;
 				break;
@@ -101,11 +143,7 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 				throw new Error(`Unknown option ${flag}`);
 		}
 	}
-	if (args.file && args.source !== "telegram") {
-		throw new Error(
-			"--file reads a Telegram export: use it with --source telegram"
-		);
-	}
+	checkSourceFlags(args);
 	return args;
 }
 
@@ -133,6 +171,7 @@ async function main(argv: readonly string[]): Promise<number> {
 					source: args.source,
 					file: args.file,
 					channel: args.channel,
+					user: args.user,
 				})),
 			});
 			break;

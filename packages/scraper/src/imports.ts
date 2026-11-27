@@ -1,13 +1,14 @@
-import { discoverGitHubStars } from "./adapters/github.ts";
+import type { PipelineDeps } from "./bulk/deps.ts";
 import { loadPipelineDeps } from "./bulk/deps.ts";
 import {
+	type IngestResult,
 	ingestMessages,
 	loadDiscordMessages,
+	loadGithubStarMessages,
 	loadTelegramMessages,
 } from "./bulk/ingest.ts";
 import { runPipelineForJob } from "./bulk/pipeline.ts";
 import type { ShareKind } from "./bulk/shares.ts";
-import { runJob } from "./runner.ts";
 
 function message(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
@@ -47,10 +48,27 @@ async function runImport(
 	}
 }
 
+/** Ingests the full history of one source (free, idempotent). */
+async function ingestKind(
+	deps: PipelineDeps,
+	kind: ShareKind
+): Promise<IngestResult> {
+	if (kind === "github") {
+		const stars = await loadGithubStarMessages(deps.log);
+		return await ingestMessages(deps, stars.messages, {
+			skippedArchived: stars.archived,
+		});
+	}
+	const messages =
+		kind === "discord"
+			? await loadDiscordMessages(deps.log)
+			: await loadTelegramMessages({});
+	return await ingestMessages(deps, messages);
+}
+
 /**
- * Admin import for Discord or Telegram: ingest the full history (free,
- * idempotent), then take up to `count` items through triage, extract and
- * news.
+ * Admin import for Discord, Telegram or the GitHub stars: ingest the full
+ * history, then take up to `count` items through triage, extract and news.
  */
 function runChatImport(
 	kind: ShareKind,
@@ -60,13 +78,16 @@ function runChatImport(
 	return runImport(jobId, async () => {
 		const deps = await loadPipelineDeps();
 		await deps.connect();
-		const messages =
-			kind === "discord"
-				? await loadDiscordMessages(deps.log)
-				: await loadTelegramMessages({});
-		await ingestMessages(deps, messages);
+		await ingestKind(deps, kind);
 		await runPipelineForJob(jobId, { kinds: [kind], limit: count }, deps);
 	});
+}
+
+/** Stores the curator's GitHub stars (GITHUB_USERNAME) as bulk rows. No AI. */
+export async function ingestGithubStars(): Promise<IngestResult> {
+	const deps = await loadPipelineDeps();
+	await deps.connect();
+	return await ingestKind(deps, "github");
 }
 
 export function runDiscordImport(jobId: string, count: number): Promise<void> {
@@ -78,48 +99,5 @@ export function runTelegramImport(jobId: string, count: number): Promise<void> {
 }
 
 export function runGithubImport(jobId: string, count: number): Promise<void> {
-	return runImport(jobId, async (job) => {
-		const { ScrapeJob, RawSource, Entry } = await import("@updatenight/db");
-		const discovered = await discoverGitHubStars(count * 3);
-		let imported = 0;
-
-		for (const pick of discovered) {
-			if (imported >= count) {
-				break;
-			}
-			const existing = await Entry.findOne({ homepageUrl: pick.url }).lean();
-			if (existing) {
-				continue;
-			}
-			try {
-				const childJob = await ScrapeJob.create({
-					status: "queued",
-					sourceKind: "github",
-					inputSize: 1,
-					extractedCount: 0,
-					errors: [],
-				});
-				await RawSource.findOneAndUpdate(
-					{ kind: "github", url: pick.url },
-					{
-						$setOnInsert: {
-							kind: "github",
-							ref: childJob._id.toString(),
-							url: pick.url,
-							rawText: pick.rawText,
-							processed: false,
-						},
-					},
-					{ upsert: true }
-				);
-				await runJob(childJob._id.toString());
-				imported++;
-				job.extractedCount = imported;
-				await job.save();
-			} catch (err) {
-				job.errors = [...job.errors, message(err)];
-				await job.save();
-			}
-		}
-	});
+	return runChatImport("github", jobId, count);
 }

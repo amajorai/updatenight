@@ -3,6 +3,7 @@ export type NewsStatus = "draft" | "published";
 export type NewsSourceKind =
 	| "discord"
 	| "telegram"
+	| "github"
 	| "text-paste"
 	| "manual"
 	| "agent";

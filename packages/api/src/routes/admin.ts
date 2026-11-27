@@ -1572,46 +1572,12 @@ admin.post(
 );
 
 admin.post("/scrape/github-trigger", async (c) => {
-	const { discoverGitHubStars, runJob } = await import("@updatenight/scraper");
-	const { connectMongo, RawSource, ScrapeJob } = await import(
-		"@updatenight/db"
+	const { ingestGithubStars, claimAndRun } = await import(
+		"@updatenight/scraper"
 	);
-	await connectMongo();
-
-	const discovered = await discoverGitHubStars();
-	const job = await ScrapeJob.create({
-		status: "queued",
-		sourceKind: "github",
-		inputSize: discovered.length,
-		extractedCount: 0,
-		errors: [],
-	});
-
-	let newUrls = 0;
-	for (const pick of discovered) {
-		const result = await RawSource.findOneAndUpdate(
-			{ kind: "github", url: pick.url },
-			{
-				$setOnInsert: {
-					kind: "github",
-					ref: job._id.toString(),
-					url: pick.url,
-					rawText: pick.rawText,
-					processed: false,
-				},
-			},
-			{ upsert: true, new: false }
-		);
-		if (!result) {
-			newUrls++;
-		}
-	}
-
-	runJob(job._id.toString()).catch(() => {
-		/* fire-and-forget */
-	});
-
-	return c.json({ jobId: job._id, total: discovered.length, newUrls });
+	const result = await ingestGithubStars();
+	const jobId = await claimAndRun("github");
+	return c.json({ jobId, total: result.messages, newUrls: result.inserted });
 });
 
 admin.post(
