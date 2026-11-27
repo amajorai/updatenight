@@ -1,69 +1,61 @@
 ---
 title: Search
-description: How search works in Update Night — text vs. semantic search, quota windows, and limits by plan tier.
+description: How search works in Update Night, keyword and semantic search, and the limits by plan.
 ---
 
-Update Night's search lets you find tools, skills, and MCP servers by name, description, category, or use-case. The quality of search results and how many searches you can perform per day depends on your plan tier.
+Update Night's search lets you find tools, skills, and MCP servers by name, description, category, or use-case. Keyword search is free and has no limit. Semantic search is free too, within generous limits.
 
-## Text search vs. semantic search
+## Keyword search and semantic search
 
-**Text search** is available on all tiers including Free. It performs keyword matching against entry names, taglines, and descriptions. Good for finding things you already know the name of.
+**Keyword search** matches your words against entry names, taglines, and descriptions. It works without an account and is not counted. Good for finding things you already know the name of.
 
-**Semantic search** is available on Pro, Studio, Team, and Lifetime tiers. It uses vector embeddings (Google's `text-embedding-004`, 768 dimensions) to find entries by meaning — not just exact keywords. This is more useful for exploratory queries like *"tools for structured output from LLMs"* or *"agent frameworks with human-in-the-loop support"*.
+**Semantic search** uses vector embeddings (Google's `text-embedding-004`, 768 dimensions) to find entries by meaning, not just exact keywords. This is more useful for exploratory queries like *"tools for structured output from LLMs"* or *"agent frameworks with human-in-the-loop support"*.
 
 <Callout>
-  Semantic search requires a signed-in account on a paid tier. Free accounts always use text search, even when logged in.
+  Semantic search works without an account, up to 60 searches per hour from one network address. Sign in for a higher limit of your own.
 </Callout>
 
-## Quota system
+## Limits
 
-Searches are rate-limited by a sliding window (rolling period) and a weekly cap. The window resets based on your oldest search within the window, not at a fixed time of day.
+### Semantic search
 
-**Free tier** uses a 24-hour window. **Paid tiers** use a 5-hour rolling window, which means limits reset more frequently throughout the day.
+| Who | Limit |
+|------|-------|
+| No account | 60 per hour from one network address |
+| Free | 300 per 24 hours |
+| Pro | 2,000 per 24 hours |
+| Lifetime | 2,000 per 24 hours |
 
-### Search quotas
+There is no weekly search limit. A 24 hour window starts with your first search and ends 24 hours later.
 
-| Tier | Window | Window size | Weekly cap |
-|------|--------|-------------|------------|
-| Free | 3 searches | 24 hours | 10 |
-| Pro | 30 searches | 5 hours | 500 |
-| Studio | 150 searches | 5 hours | 2,500 |
-| Team | 300 searches | 5 hours | 5,000 |
-| Lifetime | 30 searches | 5 hours | 500 |
+Visitors without an account also share one daily budget for new semantic searches. When it is used up, semantic search asks visitors to sign in or to come back later. Keyword search keeps working, and so do searches that were asked before and are still in the cache.
 
-### Chat quotas
+### AI chat
 
-Conversational chat with the catalog (AI-assisted search/Q&A) has separate quotas. Chat is significantly more expensive than search — each chat interaction costs 10× the units of a regular search.
+Chat with the catalog is the one metered feature, because every answer costs money to produce. It needs an account.
 
-| Tier | Window | Window size | Weekly cap |
-|------|--------|-------------|------------|
-| Free | 5 chats | 24 hours | 20 |
-| Pro | 20 chats | 5 hours | 200 |
-| Studio | 80 chats | 5 hours | 1,000 |
-| Team | 150 chats | 5 hours | 2,500 |
-| Lifetime | 20 chats | 5 hours | 200 |
+| Plan | Per 24 hours | Per week |
+|------|--------------|----------|
+| Free | No daily limit | 5 |
+| Pro | 60 | 300 |
+| Lifetime | 60 | 300 |
 
-### Cost weights
+Studio and Team are no longer sold. Their subscribers keep higher limits, listed on the [Pricing](/docs/user-guide/pricing) page.
 
-The quota UI shows a combined usage bar that aggregates search and chat consumption:
-
-- **1 search = 1 unit**
-- **1 chat = 10 units**
-
-This reflects the approximate compute cost difference between a vector search and a full LLM-assisted chat interaction.
+AI chat is only offered when it is switched on for the service. When it is off, no chat is counted.
 
 ## Search via the CLI
 
-The CLI's Search tab uses the same quota as the web app. Authenticated CLI users get semantic search if their tier supports it. Unauthenticated CLI users get text search with no quota tracking (unauthenticated searches are also limited server-side).
+The CLI's Search tab uses the same account and the same limits as the web app.
 
 ```sh
 un        # open TUI, navigate to Search tab
-un login  # authenticate to unlock semantic search
+un login  # sign in to search under the limits of your account
 ```
 
 ## Search via the MCP server
 
-The MCP server's `search` tool calls the same `/api/search` endpoint. Each tool invocation by your AI assistant counts against your quota.
+The MCP server's `search` tool calls the same `/api/search` endpoint. Each tool invocation by your AI assistant counts as one semantic search.
 
 ```
 Tool: search
@@ -71,10 +63,6 @@ Params: { "q": "RAG frameworks with streaming support", "kind": "tool", "limit":
 ```
 
 Filter by `kind` to narrow results:
-- `tool` — SDKs, frameworks, CLIs
-- `skill` — Claude Code skills
-- `mcp` — MCP servers
-
-## Search result caching
-
-Search results are cached server-side for **60 seconds**. Identical queries within this window return the cached result and do not consume additional quota.
+- `tool` for SDKs, frameworks, CLIs
+- `skill` for Claude Code skills
+- `mcp` for MCP servers

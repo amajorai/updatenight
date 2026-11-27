@@ -136,8 +136,8 @@ Adds an entry to the current user's library.
   </Tab>
 </Tabs>
 
-<Callout type="warning">
-  Free tier accounts can save up to **5 entries**. Attempting to save beyond this limit returns a `403 Forbidden` error with `"error": "save_limit_exceeded"`. Upgrade your plan at [updatenight.com](https://updatenight.com) to save more.
+<Callout>
+  There is no limit on saved entries, on any plan. The only plan limit of the library is the number of folders, see [Plan limits](#plan-limits).
 </Callout>
 
 ---
@@ -204,11 +204,21 @@ Removes an entry from the current user's library.
 
 ---
 
-## Plan Limits
+## Plan limits
 
-| Plan | Max saved entries |
-|------|------------------|
-| Free | 5 |
-| Pro | Unlimited |
-| Studio | Unlimited |
-| Team | Unlimited |
+| Plan | Saved entries | Folders |
+|------|---------------|---------|
+| Free | Unlimited | 3 |
+| Pro | Unlimited | Unlimited |
+| Lifetime | Unlimited | Unlimited |
+| Studio and Team (no longer sold) | Unlimited | Unlimited |
+
+Folders are created with `POST /api/library/collections`. A free account that already has 3 folders gets HTTP `402` with this body.
+
+```json
+{ "error": "Folder limit reached", "upgrade": true }
+```
+
+Folders made on a paid plan are kept when the plan ends. Such an account can add a folder again once it has fewer than 3. The number is exported by `@updatenight/config` as `QUOTAS.freeFolderMax`.
+
+Saving into a folder (`POST /api/library/saves` with `collectionIds`) works on every plan. A folder that does not belong to the caller is refused with HTTP `403` and `{ "error": "Collection not found" }`.

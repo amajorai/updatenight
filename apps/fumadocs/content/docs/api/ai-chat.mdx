@@ -3,7 +3,31 @@ title: AI chat
 description: Authenticated catalog chat and the streaming endpoint used by the Update Night chat UI.
 ---
 
-Update Night exposes a JSON catalog chat endpoint and a streaming endpoint for the web and native chat clients. Both require a signed-in session and consume the account's chat quota.
+Update Night exposes a streaming chat endpoint for the web and native chat clients, and an older JSON catalog chat endpoint. Both require a signed-in session and consume the account's chat quota.
+
+AI chat is the one metered feature. It is off as a whole on a server without a chat provider key: both endpoints then answer `503` to every caller, signed in or not, and no chat is counted. Ask `GET /api/capabilities` to know up front.
+
+```http
+GET /api/capabilities
+```
+
+```json
+{ "chat": true, "semanticSearch": true }
+```
+
+The endpoint is public, needs no session and may be cached for five minutes. It returns the two booleans and nothing else.
+
+## Chat limits
+
+| Plan | Per 24 hours | Per week |
+|------|--------------|----------|
+| Free | No daily limit | 5 |
+| Pro | 60 | 300 |
+| Lifetime | 60 | 300 |
+| Studio (no longer sold) | 200 | 1,000 |
+| Team (no longer sold) | 400 | 2,500 |
+
+The numbers are exported by `@updatenight/config` as `TIER_QUOTAS`. `GET /api/billing/usage` returns what the account has used.
 
 ## Streaming chat
 
@@ -37,7 +61,9 @@ POST /api/chat
 Content-Type: application/json
 ```
 
-This endpoint returns a complete JSON answer and citations rather than a stream. The `query` must contain 1–2,000 characters. `entryIds` is optional; when supplied, only published entries with those IDs are used. Without IDs, the endpoint uses up to 100 recent published entries.
+This endpoint returns a complete JSON answer and citations rather than a stream. It answers on a Claude subscription login of the machine it runs on, which the hosted service does not have, so there it answers `503`. New clients should use the streaming endpoint.
+
+The `query` must contain 1 to 2,000 characters. `entryIds` is optional; when supplied, only published entries with those IDs are used. Without IDs, the endpoint uses up to 100 recent published entries.
 
 ```json
 {
@@ -61,5 +87,19 @@ This endpoint returns a complete JSON answer and citations rather than a stream.
 |--------|---------|
 | `400` | Invalid message history or query. |
 | `401` | A signed-in session is required. |
-| `429` | The account's chat quota is exhausted. |
+| `403` | A browser request from an origin that is not allowed. |
+| `413` | The body of a streaming request is larger than 128 KB. |
+| `429` | The account's chat quota is exhausted (`{ "error": "quota_exceeded", "blurred": true }`), or too many streams are open at once (`{ "error": "Chat capacity exhausted" }`). The body carries no wait time; `GET /api/billing/usage` has the reset times. |
 | `500` | The AI service could not complete the request. |
+| `503` | AI chat is off on this server. Nothing is counted. |
+
+The `503` body is the same on both endpoints:
+
+```json
+{
+  "error": "AI chat is not available on this server.",
+  "reason": "chat_unavailable"
+}
+```
+
+`POST /api/chat` also answers it when the server has no Claude login or every login rests at its limit.

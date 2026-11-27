@@ -1,6 +1,6 @@
 ---
 title: Billing
-description: Subscription status, plan checkout, Project Pack checkout, lifetime availability, and webhook verification.
+description: Subscription status, usage, plan checkout, lifetime availability, the seasonal deal, fast-track review, sponsorship checkout, and webhook verification.
 ---
 
 Billing requests use the API server's Polar integration. Checkout endpoints require an authenticated session. The Polar webhook endpoint is called by Polar.
@@ -11,7 +11,7 @@ Billing requests use the API server's Polar integration. Checkout endpoints requ
 GET /api/billing/lifetime
 ```
 
-This public endpoint returns the count of active Lifetime plans and the remaining spots out of 500.
+This public endpoint returns the count of active Lifetime plans and the remaining spots out of 500. The server also refuses a Lifetime checkout once no spot is left.
 
 ```json
 {
@@ -54,6 +54,31 @@ GET /api/billing/subscription
 
 Requires a session or Bearer token. An account without an active paid plan receives `{ "tier": "free", "status": "active" }`. An active record past its `expiresAt` or `currentPeriodEnd` is reported as Free with status `expired`.
 
+## Usage
+
+```http
+GET /api/billing/usage
+```
+
+Requires authentication. Returns what the account has used and what its plan allows.
+
+```json
+{
+  "searchWindowUsed": 12,
+  "searchWindowLimit": 300,
+  "searchWindowHours": 24,
+  "searchWindowResetAt": "2026-11-28T09:00:00.000Z",
+  "chatDayUsed": 0,
+  "chatDayLimit": null,
+  "chatDayResetAt": null,
+  "chatWeekUsed": 2,
+  "chatWeekLimit": 5,
+  "chatWeekResetAt": "2026-12-02T00:00:00.000Z"
+}
+```
+
+`chatDayLimit` is `null` on a plan without a daily chat limit (Free). The older fields `chatWindowUsed`, `chatWindowLimit`, `chatWindowHours` and `chatWindowResetAt` are still returned; on a plan without a daily chat limit they carry the weekly numbers.
+
 ## Start a plan checkout
 
 ```http
@@ -69,7 +94,7 @@ Requires authentication.
 }
 ```
 
-`tier` accepts `pro`, `studio`, or `lifetime`. `period` accepts `monthly` or `yearly` and defaults to `yearly`. Lifetime access is a one-time purchase and uses the yearly/default period.
+`tier` accepts `pro` or `lifetime` and nothing else. `period` accepts `monthly` or `yearly` and defaults to `yearly`. Lifetime is a one-time purchase: send it without a `period` (`monthly` is refused). Prices and product ids are set on the server and cannot be sent by a client. Pro costs $9 per month or $99 per year, Lifetime $149 once.
 
 The response contains a Polar checkout URL:
 
@@ -77,13 +102,64 @@ The response contains a Polar checkout URL:
 { "url": "https://checkout.polar.sh/..." }
 ```
 
-## Project Pack checkout
+| Status | Body | Meaning |
+|--------|------|---------|
+| `400` | `{ "error": "..." }` | Any other `tier` or `period`. Studio, Team and the Project Pack are no longer sold. |
+| `401` | `{ "error": "..." }` | No session. |
+| `409` | `{ "error": "Founding Lifetime is sold out.", "reason": "sold_out" }` | All 500 Lifetime spots are taken. |
+| `503` | `{ "error": "Checkout is not configured for this plan.", "reason": "not_configured" }` | The server has no product or no Polar token for this plan. |
+
+`POST /api/billing/project-pack/checkout` was removed and answers `404`. A Project Pack that was already paid keeps its 30 days.
+
+## Fast-track review
 
 ```http
-POST /api/billing/project-pack/checkout
+POST /api/tool-requests/:id/fast-track
 ```
 
-Requires authentication and an account without an active paid plan. The endpoint starts the configured one-time product and returns a checkout URL. After Polar confirms payment, the account receives Pro access for 30 days. The web pricing page shows this offer only when `POLAR_PRODUCT_PROJECT_PACK` is configured.
+Requires authentication. Only the account that submitted the tool request can start it, and only while the request is still waiting for review. The body is not read. The fee is $19 once and no discount applies. After Polar confirms the payment, the request is reviewed ahead of the normal queue.
+
+```json
+{ "url": "https://checkout.polar.sh/..." }
+```
+
+| Status | Body | Meaning |
+|--------|------|---------|
+| `401` | `{ "error": "..." }` | No session. |
+| `403` | `{ "error": "..." }` | A browser request from an origin that is not allowed. |
+| `404` | `{ "error": "Tool request not found" }` | No such request, or it belongs to another account. |
+| `409` | `{ "error": "...", "reason": "already_fast_tracked" }` or `"already_reviewed"` | Already paid, or already reviewed. |
+| `429` | `{ "error": "..." }` | Too many checkouts started. |
+| `502` | `{ "error": "Checkout failed" }` | Polar did not start the checkout. |
+| `503` | `{ "error": "Fast-track review is not available yet.", "reason": "not_configured" }` | The server has no fast-track product. |
+
+`POST /api/tool-requests` answers `{ "ok": true, "id": "..." }`, and `GET /api/tool-requests/mine` lists the caller's own requests with `priority` and `priorityPaidAt`.
+
+## Sponsorship checkout
+
+```http
+GET /api/sponsorships/slots
+POST /api/sponsorships/checkout
+```
+
+`GET /api/sponsorships/slots` is public and returns, per placement, its `name`, whether it is `hidden`, whether it is sold per kind (`perKind`), and how many places are taken. For the category placement, `byKind` gives the count for each kind of entry.
+
+`POST /api/sponsorships/checkout` takes the placement and, for a placement that is sold per kind, the kind of entry:
+
+```json
+{ "slot": "starter", "kind": "tool" }
+```
+
+| `slot` | Placement | Price | Places |
+|--------|-----------|-------|--------|
+| `spotlight` | Featured listing | $99 once, 30 days | No limit |
+| `starter` | Category sponsor | $199 per month | 5 per kind, `kind` is required |
+| `platinum` | Homepage sponsor | $499 per month | 1 |
+| `newsletter` | Newsletter sponsor | Not sold | Answers `400` |
+
+The answer is `{ "url": "..." }`. Errors: `400` for an unknown or unsold placement or a missing `kind`, `409` when no place is free, `429` when too many checkouts were started, `502` `{ "error": "Checkout failed" }` when Polar did not start the checkout, and `503` `{ "error": "Checkout is not configured for this placement.", "reason": "not_configured" }`.
+
+`GET /api/entries?kind=tool` returns the running category sponsors of that kind in a separate `sponsored` array on the first page. Each has `sponsored: true` and `sponsorLabel: "Sponsored"`. The organic `items` and their order are not changed by it.
 
 ## Polar webhook
 
@@ -93,4 +169,4 @@ POST /api/billing/webhook
 
 The server requires the Standard Webhooks headers `webhook-id`, `webhook-timestamp`, and `webhook-signature`, plus `POLAR_WEBHOOK_SECRET`. It verifies and parses the raw payload with Polar's TypeScript SDK before handling an event. Missing configuration, invalid signatures, or invalid event payloads return `400`.
 
-Subscription events update plan status. A paid Project Pack order grants a deterministic 30-day Pro entitlement. Configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled`, and `order.paid` to this endpoint.
+Subscription events update plan status. A paid order grants Lifetime, marks a tool request as fast-track, starts a one-time sponsorship, or honours a Project Pack that was sold earlier. Configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled`, and `order.paid` to this endpoint. See [Webhooks](/docs/api/webhooks).

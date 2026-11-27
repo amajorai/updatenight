@@ -105,17 +105,16 @@ export UPDATENIGHT_API_URL=https://your-custom-endpoint.example.com
 
 This is useful for self-hosted deployments or local development.
 
-## Search Quotas
+## Search limits
 
-Semantic search is rate-limited per plan:
+Semantic search has a limit per plan. There is no weekly limit.
 
-| Plan | Per 5 hours | Per week |
-|------|-------------|----------|
-| Free | 3 / 24h | 10 |
-| Pro | 30 | 500 |
-| Studio | 150 | 2,500 |
-| Team | 300 | 5,000 |
+| Who | Limit |
+|-----|-------|
+| No account | 60 per hour per network address |
+| Free | 300 per 24 hours |
+| Pro and Lifetime | 2,000 per 24 hours |
 
 <Callout type="warning">
-  When the quota is exceeded the skill falls back to text search automatically. Upgrade your plan at [updatenight.com](https://updatenight.com) for higher limits.
+  When the limit is reached the skill falls back to text search automatically. Text search is never counted.
 </Callout>

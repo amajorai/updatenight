@@ -1,6 +1,6 @@
 ---
 title: Webhooks
-description: Polar webhook verification and the subscription, Project Pack, and sponsorship events handled by Update Night.
+description: Polar webhook verification and the subscription, Lifetime, fast-track, and sponsorship events handled by Update Night.
 ---
 
 Update Night receives Polar events at:
@@ -19,10 +19,14 @@ Never expose `POLAR_WEBHOOK_SECRET`. See [Environment variables](/docs/self-host
 
 | Event | Effect |
 |-------|--------|
-| `subscription.created` | Stores the active plan and its Polar subscription ID. |
+| `subscription.created` | Stores the active plan and its Polar subscription ID. The plan comes from the product ID configured on the server. |
 | `subscription.updated` | Refreshes the plan, status, and billing period end. |
 | `subscription.canceled` | Marks the plan canceled; paid access ends immediately in the API. |
-| `order.paid` with `metadata.type: "project-pack"` | Grants Pro access for 30 days from the paid timestamp. Repeated delivery writes the same expiry. |
-| Sponsorship subscription/order events | Activates or cancels the matching sponsorship and updates its catalog placement. |
+| `order.paid` for the Lifetime product | Grants Lifetime. Repeated delivery writes the same plan. |
+| `order.paid` for the fast-track product | Marks the tool request of the buyer as fast-track, once. |
+| `order.paid` with `metadata.type: "project-pack"` | Honours a Project Pack that was sold earlier: Pro access for 30 days from the paid timestamp. The pack can no longer be bought. |
+| Sponsorship events | A placement starts on a subscription reported as active or on a paid order of the product of that placement, and sets the sponsor dates of its entry. It ends when the subscription ends or its date has passed. A sponsor who cancels for the end of the paid period keeps the placement until then. |
 
-For local setup, configure Polar to send subscription events and `order.paid` to `/api/billing/webhook`. Project Pack checkout also requires `POLAR_PRODUCT_PROJECT_PACK`.
+An event of an older purchase never cancels or downgrades a newer plan, and an event for a product the server does not know never starts a plan.
+
+For local setup, configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled` and `order.paid` to `/api/billing/webhook`.

@@ -162,21 +162,27 @@ Used for subscription billing and one-time purchases.
 ### Create products
 
 1. Create an account at [polar.sh](https://polar.sh) and create an organization.
-2. Create the following products with the listed prices and metadata:
+2. Create the following products with the listed prices:
 
-| Product | Price | Metadata |
+| Product | Price | Environment variable |
 |---|---|---|
-| Pro | $99 SGD / year | `{ "tier": "pro" }` |
-| Studio | $299 SGD / year | `{ "tier": "studio" }` |
-| Team | $15 SGD / seat / month | `{ "tier": "team" }` |
-| Lifetime | $149 SGD one-time | `{ "tier": "lifetime" }` |
-| Project Pack | $19 SGD one-time | `{ "tier": "project_pack" }` |
+| Pro, yearly | $99 per year | `POLAR_PRODUCT_PRO` |
+| Pro, monthly | $9 per month | `POLAR_PRODUCT_PRO_MONTHLY` |
+| Lifetime | $149 one-time | `POLAR_PRODUCT_LIFETIME` |
+| Fast-track review (optional) | $19 one-time | `POLAR_PRODUCT_FAST_TRACK` |
+| Featured listing (optional) | $99 one-time, runs 30 days | `POLAR_PRODUCT_SPONSOR_SPOTLIGHT` |
+| Category sponsor (optional) | $199 per month | `POLAR_PRODUCT_SPONSOR_STARTER` |
+| Homepage sponsor (optional) | $499 per month | `POLAR_PRODUCT_SPONSOR_PLATINUM` |
 
-Set the metadata on each product under the product settings. The billing webhook handler reads `tier` from product metadata to assign the correct access level.
+The buyer pays the price of the Polar product. The site shows the prices from `TIER_PRICES` and `SPONSORSHIP_TIERS` in `packages/config/src/constants.ts`, so keep the two equal.
+
+Only Pro and Lifetime are sold as plans. The server sells at most 500 Lifetime plans, 5 category sponsor places per kind of entry and 1 homepage sponsor place. Studio, Team and the Project Pack are no longer sold and have no checkout. Set `POLAR_PRODUCT_STUDIO`, `POLAR_PRODUCT_STUDIO_MONTHLY` or `POLAR_PRODUCT_TEAM` only on an installation that still has such subscribers, so their renewals keep the plan.
+
+The billing webhook takes the plan from the product ID that is set in these variables. The `tier` in a product's metadata (for example `{ "tier": "pro" }`) is read only for a product whose ID is not set here.
 
 ### Get the access token
 
-Go to your Polar organization settings and create an access token with full permissions.
+Go to your Polar organization settings and create an access token with full permissions. The Black Friday and Cyber Monday codes (`BF30`, `CM30`) need the scopes `discounts:read` and `discounts:write`. Without them checkout still works, at list price.
 
 ### Set product IDs
 
@@ -184,9 +190,15 @@ Copy the product IDs from each product's settings page:
 
 ```
 POLAR_PRODUCT_PRO=your_product_id
-POLAR_PRODUCT_STUDIO=your_product_id
+POLAR_PRODUCT_PRO_MONTHLY=your_product_id
 POLAR_PRODUCT_LIFETIME=your_product_id
+POLAR_PRODUCT_FAST_TRACK=your_product_id
+POLAR_PRODUCT_SPONSOR_SPOTLIGHT=your_product_id
+POLAR_PRODUCT_SPONSOR_STARTER=your_product_id
+POLAR_PRODUCT_SPONSOR_PLATINUM=your_product_id
 ```
+
+A checkout whose product ID is missing answers `503` and sells nothing.
 
 ### Configure the webhook
 
@@ -195,7 +207,7 @@ POLAR_PRODUCT_LIFETIME=your_product_id
    ```
    {API_URL}/api/billing/webhook
    ```
-3. Subscribe to: `subscription.created`, `subscription.updated`, `subscription.canceled`.
+3. Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled` and `order.paid`. Lifetime, the fast-track review and the featured listing are one-time products and start on `order.paid`.
 4. Copy the webhook secret.
 
 ```
@@ -203,6 +215,10 @@ POLAR_ACCESS_TOKEN=your_polar_token
 POLAR_SUCCESS_URL=http://localhost:3000/success
 POLAR_WEBHOOK_SECRET=your_webhook_secret
 ```
+
+### Close ended sponsorships
+
+Sponsor placements end on their own date. Call `POST {API_URL}/api/cron/sponsorships-expire` once a day with the header `x-cron-secret` set to `CRON_SECRET`, so ended placements are closed and their entries are no longer marked.
 
 ---
 
@@ -221,30 +237,29 @@ RESEND_KEY=re_your_key
 
 ---
 
-## 8. Anthropic (ANTHROPIC_KEY)
+## 8. Google Gemini (GOOGLE_GENERATIVE_AI_API_KEY)
 
-Used for entry extraction (`extractEntryFromUrl`) and the chat endpoint. The model is `claude-sonnet-4-5`.
+Optional. One key pays for AI chat (`POST /ai`) and for the embeddings of semantic search (`text-embedding-004`, 768 dimensions, stored in the pgvector table).
 
-1. Go to [console.anthropic.com](https://console.anthropic.com).
-2. Navigate to **API Keys** and create a new key.
+Without the key both are off: `POST /ai`, `POST /api/chat` and `POST /api/search` answer `503`, nothing is counted, and `GET /api/capabilities` reports them as off. Semantic search also needs `POSTGRES_URL`. Browsing and keyword search work without the key.
+
+AI chat is the one feature with a cost per use, so it is the metered one: a free account has 5 chats per week, Pro and Lifetime have 60 per 24 hours and 300 per week. Semantic search is open to visitors (60 per hour per network address) and to accounts (300 per 24 hours on the free plan, 2,000 on Pro and Lifetime). The numbers are in `packages/config/src/constants.ts`.
+
+1. Go to [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey).
+2. Create a new key.
 
 ```
-ANTHROPIC_KEY=sk-ant-your_key
+GOOGLE_GENERATIVE_AI_API_KEY=your_key
+EMBEDDING_MODEL=text-embedding-004
 ```
 
 ---
 
-## 9. OpenAI (OPENAI_KEY)
+## 9. Claude subscription logins (entry extraction)
 
-Used for generating embeddings with `text-embedding-3-small` (1536 dimensions). Embeddings are stored in the pgvector table and used for semantic search.
+Entry extraction (`extractEntryFromUrl`) and the JSON chat endpoint `POST /api/chat` run through the Claude Agent SDK on a Claude subscription login of the machine that runs them. They never run on an API key, and a call that would be billed to an API key is refused.
 
-1. Go to [platform.openai.com](https://platform.openai.com).
-2. Navigate to **API Keys** and create a new key.
-
-```
-OPENAI_KEY=sk-your_key
-EMBEDDING_MODEL=text-embedding-3-small
-```
+The login is found in this order: the config folders in `CLAUDE_ACCOUNT_DIRS` or under `CLAUDE_ACCOUNTS_ROOT`, a subscription token in `CLAUDE_CODE_OAUTH_TOKEN`, then the default login of the machine. A server without a login answers `503` on `POST /api/chat`; the streaming chat `POST /ai` does not need one.
 
 ---
 
@@ -358,16 +373,20 @@ POLAR_ACCESS_TOKEN=your_polar_token
 POLAR_SUCCESS_URL=http://localhost:3000/success
 POLAR_WEBHOOK_SECRET=your_webhook_secret
 POLAR_PRODUCT_PRO=your_product_id
-POLAR_PRODUCT_STUDIO=your_product_id
+POLAR_PRODUCT_PRO_MONTHLY=your_product_id
 POLAR_PRODUCT_LIFETIME=your_product_id
+# Optional products: fast-track review and sponsor placements
+POLAR_PRODUCT_FAST_TRACK=your_product_id
+POLAR_PRODUCT_SPONSOR_SPOTLIGHT=your_product_id
+POLAR_PRODUCT_SPONSOR_STARTER=your_product_id
+POLAR_PRODUCT_SPONSOR_PLATINUM=your_product_id
 
 # Email
 RESEND_KEY=re_your_key
 
-# AI
-ANTHROPIC_KEY=sk-ant-your_key
-OPENAI_KEY=sk-your_key
-EMBEDDING_MODEL=text-embedding-3-small
+# AI (optional: without the key AI chat and semantic search are off)
+GOOGLE_GENERATIVE_AI_API_KEY=your_key
+EMBEDDING_MODEL=text-embedding-004
 
 # Scraper
 GITHUB_TOKEN=ghp_your_token
