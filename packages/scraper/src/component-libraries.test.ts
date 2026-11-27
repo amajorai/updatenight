@@ -1,9 +1,10 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, test } from "bun:test";
 import {
 	assertPublicHttpsUrl,
 	type ComponentPageMetadata,
 	chooseComponentPreview,
 	parseComponentLibraryIndex,
+	pinnedLookup,
 } from "./component-libraries.ts";
 
 describe("component library scrape helpers", () => {
@@ -75,4 +76,15 @@ describe("component library scrape helpers", () => {
 		});
 		expect(chooseComponentPreview("upload", {}, false)).toBeUndefined();
 	});
+});
+
+test("the pinned lookup answers both the single and the list form", () => {
+	const address = { address: "93.184.215.14", family: 4 };
+	const lookup = pinnedLookup(address);
+	const single: unknown[] = [];
+	lookup("example.com", {}, (...args) => single.push(...args));
+	expect(single).toEqual([null, "93.184.215.14", 4]);
+	const list: unknown[] = [];
+	lookup("example.com", { all: true }, (...args) => list.push(...args));
+	expect(list).toEqual([null, [address]]);
 });
