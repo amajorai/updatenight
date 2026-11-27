@@ -1,16 +1,50 @@
 import { zValidator } from "@hono/zod-validator";
 import { trustedApiMutation } from "@updatenight/config/security";
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
+import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
-	checkAndConsumeQuota,
+	SEMANTIC_SEARCH_UNAVAILABLE,
+	semanticSearchAvailable,
+} from "../lib/capabilities.ts";
+import {
+	admitAnonymousSearch,
+	publicWriteIdentity,
+	reserveAnonymousEmbedding,
+	SearchLimitError,
+} from "../lib/public-writes.ts";
+import {
+	consumeQuota,
 	getOrCreatePersonalOrg,
 	getUserTier,
 } from "../lib/quota.ts";
 import type { AppEnv } from "../types.ts";
 
 const search = new Hono<AppEnv>();
+
+type LimitReason = "anonymous_limit" | "daily_limit" | "global_budget";
+
+const LIMIT_MESSAGES: Record<LimitReason, string> = {
+	anonymous_limit:
+		"Search limit for visitors reached. Sign in for a higher limit or try again later.",
+	daily_limit: "Daily search limit of your plan reached.",
+	global_budget:
+		"Search for visitors is busy right now. Sign in or try again later.",
+};
+
+// The one answer of a limited search: 429 with a reason a client can act on.
+function limited(
+	c: Context<AppEnv>,
+	reason: LimitReason,
+	retryAfterSeconds: number
+) {
+	c.header("Retry-After", String(retryAfterSeconds));
+	return c.json(
+		{ error: LIMIT_MESSAGES[reason], reason, retryAfterSeconds },
+		429
+	);
+}
 
 search.post(
 	"/",
@@ -26,22 +60,41 @@ search.post(
 		if (!trustedApiMutation(c.req.raw.headers, c.req.url, process.env)) {
 			return c.json({ error: "Forbidden origin" }, 403);
 		}
+		// Without an embedding provider nothing is charged and nothing runs.
+		if (!semanticSearchAvailable()) {
+			return c.json(SEMANTIC_SEARCH_UNAVAILABLE, 503);
+		}
 		const user = c.get("user") as {
 			id: string;
 			name?: string | null;
 			email: string;
 		} | null;
 
-		if (!user) {
-			return c.json({ blurred: true, count: 0 }, 200);
-		}
-
-		const tier = await getUserTier(user.id);
-		const orgId = await getOrCreatePersonalOrg(user.id, user.name, user.email);
-		const allowed = await checkAndConsumeQuota(orgId, tier, "search");
-
-		if (!allowed) {
-			return c.json({ blurred: true, count: 0 }, 200);
+		if (user) {
+			// Signed in: the limit of the account's plan.
+			const tier = await getUserTier(user.id);
+			const orgId = await getOrCreatePersonalOrg(
+				user.id,
+				user.name,
+				user.email
+			);
+			const decision = await consumeQuota(orgId, tier, "search");
+			if (!decision.allowed) {
+				return limited(c, "daily_limit", decision.retryAfterSeconds);
+			}
+		} else {
+			// Visitor: a limit per address. The address comes from the same
+			// helper as the other public writes.
+			try {
+				await admitAnonymousSearch(
+					publicWriteIdentity(c.req.raw.headers, null)
+				);
+			} catch (error) {
+				if (error instanceof SearchLimitError) {
+					return limited(c, error.reason, error.retryAfterSeconds);
+				}
+				throw error;
+			}
 		}
 
 		const body = c.req.valid("json");
@@ -52,10 +105,22 @@ search.post(
 		]);
 		await connectMongo();
 
-		const searchResults = await semanticSearch(body.q, {
-			kind: body.kind,
-			limit: body.limit,
-		});
+		let searchResults: Awaited<ReturnType<typeof semanticSearch>>;
+		try {
+			searchResults = await semanticSearch(body.q, {
+				kind: body.kind,
+				limit: body.limit,
+				// Visitors share one daily budget of provider calls. It is
+				// charged only when the query is not in the cache, right
+				// before the call. Accounts are bounded by their own limit.
+				beforeUncachedEmbedding: user ? undefined : reserveAnonymousEmbedding,
+			});
+		} catch (error) {
+			if (error instanceof SearchLimitError) {
+				return limited(c, error.reason, error.retryAfterSeconds);
+			}
+			throw error;
+		}
 
 		if (searchResults.length === 0) {
 			return c.json({ items: [], total: 0, query: body.q, blurred: false });
@@ -63,7 +128,8 @@ search.post(
 
 		const entryIds = searchResults.map((r) => r.entryId);
 		const entries = (await Entry.find(
-			{ _id: { $in: entryIds } },
+			// Only published entries are ever returned, to visitors and accounts.
+			{ _id: { $in: entryIds }, status: "published" },
 			{
 				_id: 1,
 				kind: 1,

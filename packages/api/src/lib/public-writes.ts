@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { ANON_QUOTAS } from "@updatenight/config";
 import { UPDATE_REQUEST_REASONS } from "@updatenight/types";
 import { z } from "zod";
 
@@ -125,6 +126,63 @@ async function admission(kind: WriteKind, identity: string) {
 			{ _id: `${kind}:global:${day}`, count: { $gt: 0 } },
 			{ $inc: { count: -1 } }
 		);
+		throw error;
+	}
+}
+export type SearchLimitReason = "anonymous_limit" | "global_budget";
+// Thrown when a visitor without an account may not search right now. It
+// carries what the 429 answer of the search route says.
+export class SearchLimitError extends PublicWriteLimitError {
+	readonly reason: SearchLimitReason;
+	readonly retryAfterSeconds: number;
+	constructor(reason: SearchLimitReason, retryAfterSeconds: number) {
+		super("Too many requests");
+		this.reason = reason;
+		this.retryAfterSeconds = retryAfterSeconds;
+	}
+}
+const secondsUntil = (time: number) =>
+	Math.max(1, Math.ceil((time - Date.now()) / 1000));
+// Admits one semantic search of a visitor without an account: so many per
+// address per hour. The identity is the one of the other public writes
+// (publicWriteIdentity), nothing here reads a header.
+export async function admitAnonymousSearch(identity: string): Promise<void> {
+	const hour = Math.floor(Date.now() / 3_600_000);
+	try {
+		await reserve(
+			`search:identity:${identity}:${hour}`,
+			ANON_QUOTAS.searchPerHourPerIp,
+			new Date((hour + 2) * 3_600_000)
+		);
+	} catch (error) {
+		if (error instanceof PublicWriteLimitError) {
+			throw new SearchLimitError(
+				"anonymous_limit",
+				secondsUntil((hour + 1) * 3_600_000)
+			);
+		}
+		throw error;
+	}
+}
+// Takes one query embedding from the shared daily budget of all visitors
+// without an account. Callers reserve here only for a query that is not in
+// the cache, right before the provider call, so cached queries cost nothing
+// and the budget bounds what rotating addresses can spend.
+export async function reserveAnonymousEmbedding(): Promise<void> {
+	const day = Math.floor(Date.now() / 86_400_000);
+	try {
+		await reserve(
+			`search:global:${day}`,
+			ANON_QUOTAS.uncachedEmbeddingsPerDay,
+			new Date((day + 2) * 86_400_000)
+		);
+	} catch (error) {
+		if (error instanceof PublicWriteLimitError) {
+			throw new SearchLimitError(
+				"global_budget",
+				secondsUntil((day + 1) * 86_400_000)
+			);
+		}
 		throw error;
 	}
 }

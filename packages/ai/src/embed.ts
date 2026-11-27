@@ -135,7 +135,25 @@ export async function embedBatch(texts: string[]): Promise<number[][]> {
 	return embeddings;
 }
 
-export async function embedWithCache(text: string): Promise<number[]> {
+export interface CachedEmbedding {
+	/** True when the vector came from the cache and no provider was called. */
+	cacheHit: boolean;
+	embedding: number[];
+}
+
+export interface EmbedWithCacheOptions {
+	/**
+	 * Runs before the embedding provider is called and never on a cache hit.
+	 * A caller that budgets provider calls reserves one here; when this throws,
+	 * the provider is not called and the error reaches the caller.
+	 */
+	beforeProviderCall?: () => Promise<void> | void;
+}
+
+export async function embedWithCache(
+	text: string,
+	options: EmbedWithCacheOptions = {}
+): Promise<CachedEmbedding> {
 	const model = env.EMBEDDING_MODEL;
 	const normalized = text.toLowerCase().trim().replace(/\s+/g, " ");
 	const cacheKey = `${normalized}:${model}`;
@@ -146,14 +164,15 @@ export async function embedWithCache(text: string): Promise<number[]> {
 
 	const cached = await getCachedQueryEmbedding(cacheKey).catch(() => null);
 	if (cached) {
-		return cached;
+		return { embedding: cached, cacheHit: true };
 	}
 
+	await options.beforeProviderCall?.();
 	const vec = await embed(text);
 	await setCachedQueryEmbedding(cacheKey, normalized, vec, model).catch(() => {
 		// cache write failure is non-fatal
 	});
-	return vec;
+	return { embedding: vec, cacheHit: false };
 }
 
 export async function embedEntry(entry: {

@@ -13,6 +13,7 @@ export {
 	queryObject,
 	queryText,
 } from "./claude-query.ts";
+export type { CachedEmbedding, EmbedWithCacheOptions } from "./embed.ts";
 export {
 	chunkText,
 	embed,

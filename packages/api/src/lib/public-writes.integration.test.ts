@@ -16,7 +16,10 @@ const {
 	submitPublicUpdate,
 	submitPublicTool,
 	admitCommunityWrite,
+	admitAnonymousSearch,
+	reserveAnonymousEmbedding,
 	PublicWriteLimitError,
+	SearchLimitError,
 } = await import("./public-writes");
 const integration = uri ? test : test.skip;
 beforeAll(async () => {
@@ -200,4 +203,59 @@ integration(
 		await expect(admitCommunityWrite("post", "")).rejects.toThrow();
 	},
 	30_000
+);
+integration(
+	"anonymous search is held to the hourly limit per address and to the shared daily embedding budget under concurrency",
+	async () => {
+		const results = await Promise.allSettled(
+			Array.from({ length: 100 }, () => admitAnonymousSearch("one-address"))
+		);
+		expect(
+			results.filter((result) => result.status === "fulfilled")
+		).toHaveLength(60);
+		const refused = results.filter(
+			(result): result is PromiseRejectedResult => result.status === "rejected"
+		);
+		expect(refused).toHaveLength(40);
+		for (const result of refused) {
+			expect(result.reason).toBeInstanceOf(SearchLimitError);
+			expect(result.reason.reason).toBe("anonymous_limit");
+			expect(result.reason.retryAfterSeconds).toBeGreaterThan(0);
+			expect(result.reason.retryAfterSeconds).toBeLessThanOrEqual(3600);
+		}
+		await admitAnonymousSearch("another-address");
+
+		const db = mongoose.connection.getClient().db();
+		const day = Math.floor(Date.now() / 86_400_000);
+		const budgets = db.collection<{
+			_id: string;
+			count: number;
+			expiresAt: Date;
+		}>("public_write_budgets");
+		await budgets.updateOne(
+			{ _id: `search:global:${day}` },
+			{
+				$set: { count: 19_990, expiresAt: new Date(Date.now() + 86_400_000) },
+			},
+			{ upsert: true }
+		);
+		const embeddings = await Promise.allSettled(
+			Array.from({ length: 40 }, () => reserveAnonymousEmbedding())
+		);
+		expect(
+			embeddings.filter((result) => result.status === "fulfilled")
+		).toHaveLength(10);
+		const overBudget = embeddings.filter(
+			(result): result is PromiseRejectedResult => result.status === "rejected"
+		);
+		expect(overBudget).toHaveLength(30);
+		for (const result of overBudget) {
+			expect(result.reason).toBeInstanceOf(SearchLimitError);
+			expect(result.reason.reason).toBe("global_budget");
+		}
+		expect(
+			(await budgets.findOne({ _id: `search:global:${day}` }))?.count
+		).toBe(20_000);
+	},
+	60_000
 );

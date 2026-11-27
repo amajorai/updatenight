@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import { ANON_QUOTAS } from "@updatenight/config";
 import { Hono } from "hono";
+import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
 import type { AppEnv } from "../types.ts";
 
 const entry = {
@@ -23,20 +25,45 @@ const componentEntry = {
 	componentPreview: { type: "demo", demoId: "button" },
 };
 let resultEntries: Record<string, unknown>[] = [entry];
-const semanticSearch = mock(async () => [{ entryId: "entry-1", score: 0.91 }]);
+// Whether the query's embedding is in the cache. The stand-in follows the
+// contract of the real search: the hook runs only for an uncached query,
+// before any provider call.
+let embeddingCached = false;
+const providerCall = mock(() => undefined);
+const semanticSearch = mock(
+	async (
+		_query: string,
+		options: { beforeUncachedEmbedding?: () => Promise<void> | void }
+	) => {
+		if (!embeddingCached) {
+			await options.beforeUncachedEmbedding?.();
+			providerCall();
+		}
+		return [{ entryId: "entry-1", score: 0.91 }];
+	}
+);
 const getUserTier = mock(async () => "pro");
 const getOrCreatePersonalOrg = mock(async () => "org-1");
-const checkAndConsumeQuota = mock(async () => true);
-const connectMongo = mock(async () => undefined);
-const find = mock(() => ({ lean: async () => resultEntries }));
+type Decision =
+	| { allowed: true }
+	| { allowed: false; reason: string; retryAfterSeconds: number };
+const consumeQuota = mock(async (): Promise<Decision> => ({ allowed: true }));
+const find = mock((_filter: Record<string, unknown>) => ({
+	lean: async () => resultEntries,
+}));
+const budgets = fakeBudgetDatabase();
 
 mock.module("../lib/quota.ts", () => ({
-	checkAndConsumeQuota,
+	consumeQuota,
 	getOrCreatePersonalOrg,
 	getUserTier,
 }));
 mock.module("@updatenight/ai", () => ({ semanticSearch }));
-mock.module("@updatenight/db", () => ({ connectMongo, Entry: { find } }));
+mock.module("@updatenight/db", () => ({
+	connectMongo: budgets.connectMongo,
+	Entry: { find },
+	View: budgets.View,
+}));
 
 const { search } = await import("./search.ts");
 
@@ -54,14 +81,53 @@ function authenticatedSearchApi() {
 	return app;
 }
 
+function visitorSearch(address = "203.0.113.7", q = "pixel art") {
+	return search.request("/", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+			"x-forwarded-for": address,
+		},
+		body: JSON.stringify({ q }),
+	});
+}
+
+interface LimitBody {
+	error: string;
+	reason: string;
+	retryAfterSeconds: number;
+}
+
+const providerSettings = {
+	key: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
+	postgres: process.env.POSTGRES_URL,
+};
+
+function restore(name: string, value: string | undefined) {
+	if (value === undefined) {
+		delete process.env[name];
+	} else {
+		process.env[name] = value;
+	}
+}
+
 beforeEach(() => {
+	process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-embedding-key";
+	process.env.POSTGRES_URL = "postgres://vectors.test/db";
 	resultEntries = [entry];
+	embeddingCached = false;
+	budgets.reset();
+	providerCall.mockClear();
 	semanticSearch.mockClear();
 	getUserTier.mockClear();
 	getOrCreatePersonalOrg.mockClear();
-	checkAndConsumeQuota.mockClear();
-	connectMongo.mockClear();
+	consumeQuota.mockClear();
 	find.mockClear();
+});
+
+afterEach(() => {
+	restore("GOOGLE_GENERATIVE_AI_API_KEY", providerSettings.key);
+	restore("POSTGRES_URL", providerSettings.postgres);
 });
 
 describe("semantic search response contract", () => {
@@ -84,12 +150,15 @@ describe("semantic search response contract", () => {
 		expect(semanticSearch).toHaveBeenCalledWith("pixel art", {
 			kind: undefined,
 			limit: 10,
+			beforeUncachedEmbedding: undefined,
 		});
 	});
 
 	it("returns preview metadata and nested slugs for component results", async () => {
 		resultEntries = [componentEntry];
-		semanticSearch.mockResolvedValue([{ entryId: "component-1", score: 0.91 }]);
+		semanticSearch.mockResolvedValueOnce([
+			{ entryId: "component-1", score: 0.91 },
+		]);
 		const response = await authenticatedSearchApi().request("/api/search", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -108,30 +177,13 @@ describe("semantic search response contract", () => {
 		});
 	});
 
-	it("blocks anonymous searches before quota or search work runs", async () => {
-		const response = await search.request("/", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ q: "pixel art" }),
+	it("only ever loads published entries", async () => {
+		await visitorSearch();
+
+		expect(find.mock.calls[0]?.[0]).toEqual({
+			_id: { $in: ["entry-1"] },
+			status: "published",
 		});
-
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({ blurred: true, count: 0 });
-		expect(semanticSearch).not.toHaveBeenCalled();
-		expect(checkAndConsumeQuota).not.toHaveBeenCalled();
-	});
-
-	it("blocks exhausted accounts before running semantic search", async () => {
-		checkAndConsumeQuota.mockResolvedValueOnce(false);
-		const response = await authenticatedSearchApi().request("/api/search", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ q: "pixel art" }),
-		});
-
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({ blurred: true, count: 0 });
-		expect(semanticSearch).not.toHaveBeenCalled();
 	});
 
 	it("rejects a result limit outside the supported range", async () => {
@@ -147,20 +199,217 @@ describe("semantic search response contract", () => {
 	});
 });
 
+describe("semantic search for visitors without an account", () => {
+	it("serves a visitor without sign-in and without touching account quota", async () => {
+		const response = await visitorSearch();
+		const data = (await response.json()) as {
+			blurred: boolean;
+			items: Record<string, unknown>[];
+		};
+
+		expect(response.status).toBe(200);
+		expect(data.items).toHaveLength(1);
+		expect(data.blurred).toBe(false);
+		expect(consumeQuota).not.toHaveBeenCalled();
+		expect(getUserTier).not.toHaveBeenCalled();
+	});
+
+	it("stops one address at the hourly limit with a 429 and a reason", async () => {
+		embeddingCached = true;
+		for (let i = 0; i < ANON_QUOTAS.searchPerHourPerIp; i++) {
+			expect((await visitorSearch()).status).toBe(200);
+		}
+		semanticSearch.mockClear();
+
+		const response = await visitorSearch();
+		const body = (await response.json()) as LimitBody;
+
+		expect(response.status).toBe(429);
+		expect(body.reason).toBe("anonymous_limit");
+		expect(typeof body.error).toBe("string");
+		expect(body.retryAfterSeconds).toBeGreaterThan(0);
+		expect(body.retryAfterSeconds).toBeLessThanOrEqual(3600);
+		expect(response.headers.get("Retry-After")).toBe(
+			String(body.retryAfterSeconds)
+		);
+		expect("blurred" in body).toBe(false);
+		expect(semanticSearch).not.toHaveBeenCalled();
+		// Another address is not affected.
+		expect((await visitorSearch("198.51.100.20")).status).toBe(200);
+	});
+
+	it("holds racing requests of one address to the hourly limit", async () => {
+		embeddingCached = true;
+		const responses = await Promise.all(
+			Array.from({ length: ANON_QUOTAS.searchPerHourPerIp + 25 }, () =>
+				visitorSearch()
+			)
+		);
+
+		expect(responses.filter((r) => r.status === 200)).toHaveLength(
+			ANON_QUOTAS.searchPerHourPerIp
+		);
+		expect(responses.filter((r) => r.status === 429)).toHaveLength(25);
+	});
+
+	it("charges the shared budget for an uncached query only", async () => {
+		await visitorSearch("203.0.113.1", "first query");
+		expect(budgets.globalCount("search")).toBe(1);
+
+		embeddingCached = true;
+		await visitorSearch("203.0.113.1", "first query");
+		await visitorSearch("203.0.113.2", "first query");
+		expect(budgets.globalCount("search")).toBe(1);
+
+		embeddingCached = false;
+		await visitorSearch("203.0.113.3", "second query");
+		expect(budgets.globalCount("search")).toBe(2);
+		expect(providerCall).toHaveBeenCalledTimes(2);
+	});
+
+	it("stops uncached queries when the shared budget is used up, whatever the address", async () => {
+		budgets.setGlobalCount("search", ANON_QUOTAS.uncachedEmbeddingsPerDay);
+
+		const response = await visitorSearch("203.0.113.50", "never seen");
+		const body = (await response.json()) as LimitBody;
+
+		expect(response.status).toBe(429);
+		expect(body.reason).toBe("global_budget");
+		expect(body.retryAfterSeconds).toBeGreaterThan(0);
+		expect(body.retryAfterSeconds).toBeLessThanOrEqual(86_400);
+		expect(response.headers.get("Retry-After")).toBe(
+			String(body.retryAfterSeconds)
+		);
+		expect(providerCall).not.toHaveBeenCalled();
+		expect(find).not.toHaveBeenCalled();
+		expect(budgets.globalCount("search")).toBe(
+			ANON_QUOTAS.uncachedEmbeddingsPerDay
+		);
+	});
+
+	it("still serves cached queries when the shared budget is used up", async () => {
+		budgets.setGlobalCount("search", ANON_QUOTAS.uncachedEmbeddingsPerDay);
+		embeddingCached = true;
+
+		expect((await visitorSearch()).status).toBe(200);
+	});
+
+	it("does not let a client pick its own limits", async () => {
+		embeddingCached = true;
+		const response = await search.request("/", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				"x-forwarded-for": "203.0.113.9",
+			},
+			body: JSON.stringify({ q: "pixel art", tier: "pro", priority: true }),
+		});
+
+		expect(response.status).toBe(200);
+		expect(consumeQuota).not.toHaveBeenCalled();
+		expect(
+			budgets.counts.get(
+				[...budgets.counts.keys()].find((key) =>
+					key.startsWith("search:identity:")
+				) ?? ""
+			)
+		).toBe(1);
+	});
+});
+
+describe("semantic search for accounts", () => {
+	it("checks the plan limit and never the visitor budgets", async () => {
+		const response = await authenticatedSearchApi().request("/api/search", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ q: "pixel art" }),
+		});
+
+		expect(response.status).toBe(200);
+		expect(consumeQuota).toHaveBeenCalledWith("org-1", "pro", "search");
+		expect(budgets.counts.size).toBe(0);
+	});
+
+	it("answers 429 with the daily limit reason when the plan limit is reached", async () => {
+		consumeQuota.mockResolvedValueOnce({
+			allowed: false,
+			reason: "daily_limit",
+			retryAfterSeconds: 1234,
+		});
+		const response = await authenticatedSearchApi().request("/api/search", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ q: "pixel art" }),
+		});
+		const body = (await response.json()) as LimitBody;
+
+		expect(response.status).toBe(429);
+		expect(body).toEqual({
+			error: "Daily search limit of your plan reached.",
+			reason: "daily_limit",
+			retryAfterSeconds: 1234,
+		});
+		expect(response.headers.get("Retry-After")).toBe("1234");
+		expect(semanticSearch).not.toHaveBeenCalled();
+	});
+
+	it("is not stopped by a used up visitor budget", async () => {
+		budgets.setGlobalCount("search", ANON_QUOTAS.uncachedEmbeddingsPerDay);
+		const response = await authenticatedSearchApi().request("/api/search", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ q: "never seen" }),
+		});
+
+		expect(response.status).toBe(200);
+		expect(providerCall).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("semantic search without an embedding provider", () => {
+	it("answers 503 and charges nothing, for visitors and for accounts", async () => {
+		for (const missing of ["GOOGLE_GENERATIVE_AI_API_KEY", "POSTGRES_URL"]) {
+			process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-embedding-key";
+			process.env.POSTGRES_URL = "postgres://vectors.test/db";
+			delete process.env[missing];
+
+			const visitor = await visitorSearch();
+			const account = await authenticatedSearchApi().request("/api/search", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ q: "pixel art" }),
+			});
+
+			for (const response of [visitor, account]) {
+				expect(response.status).toBe(503);
+				const body = (await response.json()) as Record<string, unknown>;
+				expect(body.reason).toBe("semantic_search_unavailable");
+				expect(typeof body.error).toBe("string");
+				expect(JSON.stringify(body)).not.toContain("GOOGLE");
+				expect(JSON.stringify(body)).not.toContain("POSTGRES");
+			}
+		}
+		expect(consumeQuota).not.toHaveBeenCalled();
+		expect(budgets.counts.size).toBe(0);
+		expect(semanticSearch).not.toHaveBeenCalled();
+	});
+
+	it("treats a blank key as missing", async () => {
+		process.env.GOOGLE_GENERATIVE_AI_API_KEY = "   ";
+
+		expect((await visitorSearch()).status).toBe(503);
+	});
+});
+
 describe("semantic search origin check behind a TLS proxy", () => {
 	const previousApiUrl = process.env.BETTER_AUTH_URL;
 
 	beforeEach(() => {
 		process.env.BETTER_AUTH_URL = "https://api.updatenight.test";
-		semanticSearch.mockResolvedValue([{ entryId: "entry-1", score: 0.91 }]);
 	});
 
 	afterEach(() => {
-		if (previousApiUrl === undefined) {
-			delete process.env.BETTER_AUTH_URL;
-		} else {
-			process.env.BETTER_AUTH_URL = previousApiUrl;
-		}
+		restore("BETTER_AUTH_URL", previousApiUrl);
 	});
 
 	function cookieSearch(origin?: string): Response | Promise<Response> {
@@ -197,7 +446,22 @@ describe("semantic search origin check behind a TLS proxy", () => {
 			const response = await cookieSearch(origin);
 			expect(response.status).toBe(403);
 		}
-		expect(checkAndConsumeQuota).not.toHaveBeenCalled();
+		expect(consumeQuota).not.toHaveBeenCalled();
 		expect(semanticSearch).not.toHaveBeenCalled();
+	});
+
+	it("refuses a visitor with a cookie from an untrusted origin before any budget is spent", async () => {
+		const response = await search.request("http://api.updatenight.test/", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				cookie: "anything=1",
+				origin: "https://evil.test",
+			},
+			body: JSON.stringify({ q: "pixel art" }),
+		});
+
+		expect(response.status).toBe(403);
+		expect(budgets.counts.size).toBe(0);
 	});
 });
