@@ -5,6 +5,12 @@ ENV NEXT_PUBLIC_SERVER_URL=$NEXT_PUBLIC_SERVER_URL
 ENV SKIP_ENV_VALIDATION=1
 COPY . .
 RUN bun install --frozen-lockfile
+# The checks that gate a deploy run here, on the host that builds the image: the
+# repository uses no hosted CI runners. A failed check fails the build, and the
+# version that is running stays up. VERIFY=0 skips them for an emergency deploy.
+# `next build` below checks the web types.
+ARG VERIFY=1
+RUN if [ "$VERIFY" = "1" ]; then bun run scripts/verify.ts --image web; fi
 RUN cd apps/web && bun run build
 
 FROM node:22-alpine AS runner

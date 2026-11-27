@@ -2,6 +2,11 @@ FROM oven/bun:1.4.4 AS builder
 WORKDIR /app
 COPY . .
 RUN bun install --frozen-lockfile
+# The checks that gate a deploy run here, on the host that builds the image: the
+# repository uses no hosted CI runners. A failed check fails the build, and the
+# version that is running stays up. VERIFY=0 skips them for an emergency deploy.
+ARG VERIFY=1
+RUN if [ "$VERIFY" = "1" ]; then bun run scripts/verify.ts --image server; fi
 RUN cd apps/server && bun run build
 
 FROM oven/bun:1.4.4-slim AS runner
