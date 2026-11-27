@@ -17,6 +17,7 @@ import {
 	PopoverTrigger,
 } from "@updatenight/ui/components/popover";
 import { cn } from "@updatenight/ui/lib/utils";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { SaveFailure } from "@/src/actions/save-actions";
@@ -247,12 +248,12 @@ export function SavePopover({
 					onClick={(e) => e.stopPropagation()}
 				>
 					{ogImage && !alwaysVisible && (
-						// biome-ignore lint/performance/noImgElement: decorative background blur effect
-						// biome-ignore lint/correctness/useImageSize: decorative blur, dimensions not applicable
-						<img
+						<Image
 							alt=""
 							aria-hidden
-							className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right-bottom opacity-80 blur-sm saturate-[300%]"
+							className="pointer-events-none object-cover object-right-bottom opacity-80 blur-sm saturate-[300%]"
+							fill
+							sizes="40px"
 							src={ogImage}
 						/>
 					)}

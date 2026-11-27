@@ -212,6 +212,31 @@ function PublisherCardBody({ entry }: { entry: DiscoveryEntry }) {
 	);
 }
 
+/**
+ * Blurred glow behind a card on hover. Mounted only after the first hover and
+ * sized like the card image, so it reuses the optimized image already loaded.
+ */
+function HoverBlur({
+	src,
+	width,
+	height,
+}: {
+	src: string;
+	width: number;
+	height: number;
+}) {
+	return (
+		<Image
+			alt=""
+			aria-hidden="true"
+			className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover/card:opacity-100"
+			height={height}
+			src={src}
+			width={width}
+		/>
+	);
+}
+
 // Carousel card — fixed width, used in horizontal scroll rows
 export function DiscoveryCard({
 	entry,
@@ -221,6 +246,7 @@ export function DiscoveryCard({
 	rank?: number;
 }) {
 	const [imgError, setImgError] = useState(false);
+	const [hovered, setHovered] = useState(false);
 
 	if (entry.variant === "publisher") {
 		return (
@@ -231,7 +257,10 @@ export function DiscoveryCard({
 	}
 
 	return (
-		<div className="group/card relative w-96 flex-shrink-0">
+		<div
+			className="group/card relative w-96 flex-shrink-0"
+			onPointerEnter={() => setHovered(true)}
+		>
 			{rank !== undefined && (
 				<div
 					className="pointer-events-none absolute bottom-10 -left-1 z-10 select-none font-black text-8xl text-foreground leading-none"
@@ -241,14 +270,8 @@ export function DiscoveryCard({
 				</div>
 			)}
 			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
-				{entry.ogImage && !imgError && (
-					// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative background blur — next/image not suitable
-					<img
-						alt=""
-						aria-hidden="true"
-						className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover/card:opacity-100"
-						src={entry.ogImage}
-					/>
+				{hovered && entry.ogImage && !imgError && (
+					<HoverBlur height={216} src={entry.ogImage} width={384} />
 				)}
 				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
 					{isComponentPage(entry) ? (
@@ -310,6 +333,7 @@ export function DiscoveryCard({
 
 function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 	const [imgError, setImgError] = useState(false);
+	const [hovered, setHovered] = useState(false);
 
 	if (entry.variant === "publisher") {
 		return (
@@ -320,16 +344,10 @@ function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
 	}
 
 	return (
-		<div className="group/card">
+		<div className="group/card" onPointerEnter={() => setHovered(true)}>
 			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
-				{entry.ogImage && !imgError && (
-					// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative background blur — next/image not suitable
-					<img
-						alt=""
-						aria-hidden="true"
-						className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover/card:opacity-100"
-						src={entry.ogImage}
-					/>
+				{hovered && entry.ogImage && !imgError && (
+					<HoverBlur height={180} src={entry.ogImage} width={320} />
 				)}
 				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
 					{isComponentPage(entry) ? (

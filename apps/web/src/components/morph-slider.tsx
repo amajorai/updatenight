@@ -311,6 +311,7 @@ class MorphEngine {
 	private readonly mesh: Mesh;
 	private readonly textures: Texture[];
 	private readonly sizes: [number, number][];
+	private readonly requested = new Set<number>();
 	private readonly resizeObserver: ResizeObserver;
 	private raf = 0;
 	private readonly boundLoop: (t: number) => void;
@@ -381,31 +382,46 @@ class MorphEngine {
 		this.boundLoop = this.loop.bind(this);
 		this.raf = requestAnimationFrame(this.boundLoop);
 	}
+	/** Loads the current and next slide only; the rest load as the slider moves. */
 	private loadTextures(): void {
-		this.items.forEach((item, index) => {
-			const img = new Image();
-			let triedFallback = false;
-			img.crossOrigin = "anonymous";
-			img.src = item.image;
-			img.onload = () => {
-				const texture = new Texture(this.gl, { generateMipmaps: false });
-				texture.image = img;
-				texture.needsUpdate = true;
-				this.textures[index] = texture;
-				this.sizes[index] = [img.naturalWidth || 1, img.naturalHeight || 1];
-				if (index === this.current) {
-					this.program.uniforms.tCurrent.value = texture;
-					this.program.uniforms.uCurrentSize.value = this.sizes[index];
-				}
-			};
-			img.onerror = () => {
-				if (triedFallback || !item.fallbackImage) {
-					return;
-				}
-				triedFallback = true;
-				img.src = item.fallbackImage;
-			};
-		});
+		this.loadTexture(this.current);
+		this.loadTexture(this.wrap(this.current + 1));
+	}
+	private loadTexture(index: number): void {
+		const item = this.items[index];
+		if (!item || this.requested.has(index)) {
+			return;
+		}
+		this.requested.add(index);
+		const placeholder = this.textures[index];
+		const img = new Image();
+		let triedFallback = false;
+		img.crossOrigin = "anonymous";
+		img.decoding = "async";
+		img.src = item.image;
+		img.onload = () => {
+			const texture = new Texture(this.gl, { generateMipmaps: false });
+			texture.image = img;
+			texture.needsUpdate = true;
+			this.textures[index] = texture;
+			this.sizes[index] = [img.naturalWidth || 1, img.naturalHeight || 1];
+			const { uniforms } = this.program;
+			if (uniforms.tCurrent.value === placeholder) {
+				uniforms.tCurrent.value = texture;
+				uniforms.uCurrentSize.value = this.sizes[index];
+			}
+			if (uniforms.tNext.value === placeholder) {
+				uniforms.tNext.value = texture;
+				uniforms.uNextSize.value = this.sizes[index];
+			}
+		};
+		img.onerror = () => {
+			if (triedFallback || !item.fallbackImage) {
+				return;
+			}
+			triedFallback = true;
+			img.src = item.fallbackImage;
+		};
 	}
 	private resize(): void {
 		const rect = this.container.getBoundingClientRect();
@@ -441,6 +457,7 @@ class MorphEngine {
 	}
 	private prepareNext(dir: number): number {
 		const target = this.wrap(this.current + dir);
+		this.loadTexture(target);
 		this.program.uniforms.tCurrent.value = this.textures[this.current];
 		this.program.uniforms.uCurrentSize.value = this.sizes[this.current];
 		this.program.uniforms.tNext.value = this.textures[target];
@@ -493,6 +510,8 @@ class MorphEngine {
 		this.animating = false;
 		this.tween = null;
 		this.announce(target);
+		this.loadTexture(this.wrap(target + 1));
+		this.loadTexture(this.wrap(target - 1));
 	}
 	next(): void {
 		this.goTo(1);
