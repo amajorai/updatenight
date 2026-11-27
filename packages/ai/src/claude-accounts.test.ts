@@ -9,6 +9,7 @@ import {
 	ClaudeAuthError,
 	ClaudeBillingError,
 	ClaudeLimitError,
+	claudeLoginAvailable,
 	discoverAccountDirs,
 	isAuthMessage,
 	isLimitMessage,
@@ -149,6 +150,85 @@ describe("discoverAccountDirs", () => {
 
 	test("returns nothing when nothing is configured", () => {
 		expect(discoverAccountDirs({})).toEqual([]);
+	});
+});
+
+describe("claudeLoginAvailable", () => {
+	test("finds no login on a server that has none", () => {
+		const empty = mkdtempSync(join(tmpdir(), "un-no-login-"));
+		try {
+			expect(claudeLoginAvailable({ CLAUDE_CONFIG_DIR: empty }, "linux")).toBe(
+				false
+			);
+			expect(
+				claudeLoginAvailable(
+					{
+						CLAUDE_ACCOUNT_DIRS: join(empty, "missing"),
+						CLAUDE_ACCOUNTS_ROOT: empty,
+						CLAUDE_CODE_OAUTH_TOKEN: "  ",
+						CLAUDE_CONFIG_DIR: empty,
+					},
+					"win32"
+				)
+			).toBe(false);
+		} finally {
+			rmSync(empty, { force: true, recursive: true });
+		}
+	});
+
+	test("finds an account folder, a subscription token or the default login", () => {
+		const empty = mkdtempSync(join(tmpdir(), "un-no-login-"));
+		const signedIn = mkdtempSync(join(tmpdir(), "un-login-"));
+		try {
+			writeFileSync(join(signedIn, ".credentials.json"), "{}");
+			expect(
+				claudeLoginAvailable(
+					{ CLAUDE_ACCOUNT_DIRS: signedIn, CLAUDE_CONFIG_DIR: empty },
+					"linux"
+				)
+			).toBe(true);
+			expect(
+				claudeLoginAvailable(
+					{ CLAUDE_CODE_OAUTH_TOKEN: "fixture", CLAUDE_CONFIG_DIR: empty },
+					"linux"
+				)
+			).toBe(true);
+			expect(
+				claudeLoginAvailable({ CLAUDE_CONFIG_DIR: signedIn }, "linux")
+			).toBe(true);
+		} finally {
+			rmSync(signedIn, { force: true, recursive: true });
+			rmSync(empty, { force: true, recursive: true });
+		}
+	});
+
+	test("an API key is never a login", () => {
+		const empty = mkdtempSync(join(tmpdir(), "un-no-login-"));
+		try {
+			expect(
+				claudeLoginAvailable(
+					{
+						ANTHROPIC_API_KEY: "fixture-key",
+						ANTHROPIC_AUTH_TOKEN: "fixture-token",
+						CLAUDE_CONFIG_DIR: empty,
+					},
+					"linux"
+				)
+			).toBe(false);
+		} finally {
+			rmSync(empty, { force: true, recursive: true });
+		}
+	});
+
+	test("leaves the answer to the call on macOS, where no file can tell", () => {
+		const empty = mkdtempSync(join(tmpdir(), "un-no-login-"));
+		try {
+			expect(claudeLoginAvailable({ CLAUDE_CONFIG_DIR: empty }, "darwin")).toBe(
+				true
+			);
+		} finally {
+			rmSync(empty, { force: true, recursive: true });
+		}
 	});
 });
 

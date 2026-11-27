@@ -14,6 +14,7 @@ export {
 	ClaudeLimitError,
 	claudeAccountCount,
 	claudeCapacity,
+	claudeLoginAvailable,
 } from "./claude-accounts.ts";
 
 /** Model for full extraction and analysis. Override with CLAUDE_EXTRACT_MODEL. */

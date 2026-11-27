@@ -9,6 +9,7 @@ export {
 	ClaudeLimitError,
 	claudeAccountCount,
 	claudeCapacity,
+	claudeLoginAvailable,
 	parseJsonAnswer,
 	queryObject,
 	queryText,

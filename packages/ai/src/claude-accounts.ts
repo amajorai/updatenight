@@ -1,4 +1,5 @@
 import { existsSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 
 /**
@@ -177,6 +178,34 @@ export function discoverAccountDirs(
 		dirs.push(dir);
 	}
 	return dirs;
+}
+
+/**
+ * True when a Claude subscription login can be found on this machine. It
+ * looks where `createPool` and `buildClaudeEnv` look, in the same order: a
+ * configured account folder that holds credentials, else a subscription
+ * token, else the credentials file of the default login. A server without
+ * any login (production has none) gives false, so a route can answer "not
+ * available" before it charges a quota or starts a call that cannot succeed.
+ * It only checks that a login is there and reads no credential.
+ *
+ * macOS keeps the default login in the Keychain and not in a file, so there
+ * a missing file says nothing: the answer is true and the call itself
+ * decides.
+ */
+export function claudeLoginAvailable(
+	source: Record<string, string | undefined> = process.env,
+	platform: string = process.platform
+): boolean {
+	if (discoverAccountDirs(source).length > 0) {
+		return true;
+	}
+	if (source.CLAUDE_CODE_OAUTH_TOKEN?.trim()) {
+		return true;
+	}
+	const defaultDir =
+		source.CLAUDE_CONFIG_DIR?.trim() || join(homedir(), ".claude");
+	return hasCredentials(defaultDir) || platform === "darwin";
 }
 
 function createPool(): PoolState {

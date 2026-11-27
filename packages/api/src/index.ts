@@ -6,6 +6,7 @@ import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { admin } from "./routes/admin.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
+import { capabilities } from "./routes/capabilities.ts";
 import { chat } from "./routes/chat.ts";
 import { community } from "./routes/community.ts";
 import { cron } from "./routes/cron.ts";
@@ -24,6 +25,10 @@ import type { AppEnv } from "./types.ts";
 
 const app = new Hono<AppEnv>();
 app.use("*", bodyLimit({ maxSize: 8 * 1024 * 1024 }));
+
+// Public and the same for everybody, so it sits in front of the session
+// lookup.
+app.route("/capabilities", capabilities);
 
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {

@@ -13,6 +13,9 @@
     "./quota": {
       "default": "./src/lib/quota.ts"
     },
+    "./capabilities": {
+      "default": "./src/lib/capabilities.ts"
+    },
     "./personal-library": {
       "default": "./src/lib/personal-library.ts"
     },

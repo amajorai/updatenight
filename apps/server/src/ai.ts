@@ -1,5 +1,6 @@
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 import { google } from "@ai-sdk/google";
+import { CHAT_UNAVAILABLE, chatAvailable } from "@updatenight/api/capabilities";
 import {
 	checkAndConsumeQuota,
 	getOrCreatePersonalOrg,
@@ -153,6 +154,11 @@ aiChat.post(
 			})
 		) {
 			return c.json({ error: "Forbidden origin" }, 403);
+		}
+		// Chat is off without a provider key. Answered before the session, the
+		// stream slot and the quota, so nothing is charged for it.
+		if (!chatAvailable()) {
+			return c.json(CHAT_UNAVAILABLE, 503);
 		}
 
 		let release: (() => void) | null = null;

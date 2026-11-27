@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	mock,
+} from "bun:test";
 import type { Context, Next } from "hono";
 import { Hono } from "hono";
 import type { AppEnv } from "../types.ts";
@@ -20,6 +28,14 @@ let catalogRows: Record<string, unknown>[] = [
 ];
 let sortArgument: Record<string, number> | undefined;
 let limitArgument: number | undefined;
+let loginAvailable = true;
+let loginCapacity = 2;
+let assistantError: Error | null = null;
+
+// The provider key only switches chat on in these tests. Every call that
+// could use it is a mock.
+const PROVIDER_KEY = "GOOGLE_GENERATIVE_AI_API_KEY";
+const previousProviderKey = process.env[PROVIDER_KEY];
 
 const getUserTier = mock((_userId: string) => "free");
 const getOrCreatePersonalOrg = mock(
@@ -28,10 +44,17 @@ const getOrCreatePersonalOrg = mock(
 const checkAndConsumeQuota = mock(
 	(_organizationId: string, _tier: string, _kind: string) => quotaAllowed
 );
-const chatWithCatalog = mock((_query: string, _entries: unknown[]) => ({
-	answer: "Vector Atlas is a catalog option.",
-	citations: [{ entryId: "entry-1", kind: "tool", slug: "vector-atlas" }],
-}));
+const chatWithCatalog = mock((_query: string, _entries: unknown[]) => {
+	if (assistantError) {
+		throw assistantError;
+	}
+	return {
+		answer: "Vector Atlas is a catalog option.",
+		citations: [{ entryId: "entry-1", kind: "tool", slug: "vector-atlas" }],
+	};
+});
+const claudeLoginAvailable = mock(() => loginAvailable);
+const claudeCapacity = mock(() => loginCapacity);
 const connectMongo = mock(() => undefined);
 const entryQuery = {
 	sort(value: Record<string, number>) {
@@ -56,7 +79,11 @@ mock.module("../lib/quota.ts", () => ({
 	getOrCreatePersonalOrg,
 	getUserTier,
 }));
-mock.module("@updatenight/ai", () => ({ chatWithCatalog }));
+mock.module("@updatenight/ai", () => ({
+	chatWithCatalog,
+	claudeCapacity,
+	claudeLoginAvailable,
+}));
 mock.module("@updatenight/db", () => ({
 	connectMongo,
 	Entry: { find: findEntries },
@@ -73,7 +100,29 @@ app.use("*", async (context: Context<AppEnv>, next: Next) => {
 });
 app.route("/chat", chat);
 
+// Like the real session lookup: a visitor reaches the route without a user.
+const openApp = new Hono<AppEnv>();
+openApp.use("*", async (context: Context<AppEnv>, next: Next) => {
+	context.set("user", signedInUser);
+	await next();
+});
+openApp.route("/chat", chat);
+
+afterAll(() => {
+	if (previousProviderKey === undefined) {
+		delete process.env[PROVIDER_KEY];
+	} else {
+		process.env[PROVIDER_KEY] = previousProviderKey;
+	}
+});
+
 beforeEach(() => {
+	process.env[PROVIDER_KEY] = "test-provider-key";
+	loginAvailable = true;
+	loginCapacity = 2;
+	assistantError = null;
+	claudeLoginAvailable.mockClear();
+	claudeCapacity.mockClear();
 	signedInUser = {
 		id: "chat-user",
 		email: "chat@example.test",
@@ -188,6 +237,119 @@ describe("catalog chat API route", () => {
 		expect(sortArgument).toEqual({ publishedAt: -1 });
 		expect(limitArgument).toBe(100);
 		expect(chatWithCatalog).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("catalog chat when chat is off", () => {
+	function openChat(
+		body: unknown = { query: "Find vector databases" }
+	): Response | Promise<Response> {
+		return openApp.request("/chat", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(body),
+		});
+	}
+
+	function expectNothingCharged() {
+		expect(getUserTier).not.toHaveBeenCalled();
+		expect(getOrCreatePersonalOrg).not.toHaveBeenCalled();
+		expect(checkAndConsumeQuota).not.toHaveBeenCalled();
+		expect(connectMongo).not.toHaveBeenCalled();
+		expect(findEntries).not.toHaveBeenCalled();
+		expect(chatWithCatalog).not.toHaveBeenCalled();
+	}
+
+	const unavailable = {
+		error: "AI chat is not available on this server.",
+		reason: "chat_unavailable",
+	};
+
+	it("answers 503 without a provider key and charges no quota", async () => {
+		for (const value of [undefined, "", "   "]) {
+			if (value === undefined) {
+				delete process.env[PROVIDER_KEY];
+			} else {
+				process.env[PROVIDER_KEY] = value;
+			}
+			const response = await openChat();
+
+			expect(response.status).toBe(503);
+			expect(await response.json()).toEqual(unavailable);
+		}
+		expectNothingCharged();
+		expect(claudeLoginAvailable).not.toHaveBeenCalled();
+	});
+
+	it("gives a visitor the same 503 without a provider key, and 401 with one", async () => {
+		signedInUser = null;
+		delete process.env[PROVIDER_KEY];
+		const off = await openChat();
+		expect(off.status).toBe(503);
+		expect(await off.json()).toEqual(unavailable);
+
+		process.env[PROVIDER_KEY] = "test-provider-key";
+		const on = await openChat();
+		expect(on.status).toBe(401);
+		expectNothingCharged();
+	});
+
+	it("answers 503 on a server without a Claude login and charges no quota", async () => {
+		loginAvailable = false;
+		const response = await openChat();
+
+		expect(response.status).toBe(503);
+		expect(await response.json()).toEqual(unavailable);
+		expectNothingCharged();
+	});
+
+	it("answers 503 while every login rests at its limit and charges no quota", async () => {
+		loginCapacity = 0;
+		const response = await openChat();
+
+		expect(response.status).toBe(503);
+		expect(await response.json()).toEqual(unavailable);
+		expectNothingCharged();
+	});
+
+	it("still checks the origin first", async () => {
+		delete process.env[PROVIDER_KEY];
+		const response = await openApp.request("http://api.updatenight.test/chat", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				cookie: "session=x",
+				origin: "https://evil.test",
+			},
+			body: JSON.stringify({ query: "Find vector databases" }),
+		});
+
+		expect(response.status).toBe(403);
+		expectNothingCharged();
+	});
+
+	it("turns a login failure during the call into the same 503, without the provider text", async () => {
+		for (const name of [
+			"ClaudeAuthError",
+			"ClaudeBillingError",
+			"ClaudeLimitError",
+		]) {
+			assistantError = new Error("Not logged in. Run /login in D:/accounts/a");
+			assistantError.name = name;
+			const response = await openChat();
+			const text = await response.text();
+
+			expect(response.status).toBe(503);
+			expect(JSON.parse(text)).toEqual(unavailable);
+			expect(text).not.toContain("accounts");
+		}
+	});
+
+	it("does not hide any other failure of the assistant as 503", async () => {
+		assistantError = new Error("Timeout after 30000ms");
+		const response = await openChat();
+
+		expect(response.status).toBe(500);
 	});
 });
 

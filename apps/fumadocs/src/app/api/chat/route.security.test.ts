@@ -4,6 +4,7 @@ import { expect, mock, test } from "bun:test";
 let signedIn = false;
 let quota = true;
 let providerCalls = 0;
+let quotaChecks = 0;
 let finishImmediately = true;
 const completions: (() => void)[] = [];
 mock.module("@/lib/source", () => ({ source: { getPages: () => [] } }));
@@ -26,8 +27,14 @@ mock.module("@updatenight/auth", () => ({
 mock.module("@updatenight/api/quota", () => ({
   getUserTier: async () => "free",
   getOrCreatePersonalOrg: async () => "docs-org",
-  checkAndConsumeQuota: async () => quota,
+  checkAndConsumeQuota: async () => {
+    quotaChecks++;
+    return quota;
+  },
 }));
+// The provider key only switches the docs chat on in these tests. The model
+// call is a mock.
+process.env.OPENROUTER_API_KEY = "test-provider-key";
 const actualAi = await import("ai");
 mock.module("ai", () => ({
   ...actualAi,
@@ -173,4 +180,44 @@ test("docs follow-ups retain completed bounded search history", async () => {
   } as never;
   expect((await request(history)).status).toBe(400);
   expect(providerCalls).toBe(before + 1);
+});
+
+test("docs assistant answers 503 without a provider key and charges no quota", async () => {
+  signedIn = true;
+  quota = true;
+  const checksBefore = quotaChecks;
+  const callsBefore = providerCalls;
+  try {
+    for (const value of [undefined, "", "   "]) {
+      if (value === undefined) {
+        delete process.env.OPENROUTER_API_KEY;
+      } else {
+        process.env.OPENROUTER_API_KEY = value;
+      }
+      const response = await request();
+      expect(response.status).toBe(503);
+      const text = await response.text();
+      expect(JSON.parse(text)).toEqual({
+        error: "AI chat is not available on this server.",
+        reason: "chat_unavailable",
+      });
+      expect(text).not.toContain("OPENROUTER");
+    }
+    // A foreign origin is still refused first.
+    expect(
+      (
+        await request(valid, {
+          Cookie: "session=test",
+          Origin: "https://attacker.example",
+        })
+      ).status,
+    ).toBe(403);
+    expect(quotaChecks).toBe(checksBefore);
+    expect(providerCalls).toBe(callsBefore);
+  } finally {
+    process.env.OPENROUTER_API_KEY = "test-provider-key";
+  }
+  // With the key back the same request is served and counted once.
+  expect((await request()).status).toBe(200);
+  expect(quotaChecks).toBe(checksBefore + 1);
 });
