@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { SPONSORSHIP_TIERS } from "@updatenight/config";
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -16,6 +17,35 @@ import {
 import type { AppEnv } from "../types.ts";
 
 const entries = new Hono<AppEnv>();
+
+const SPONSORED_LABEL = "Sponsored";
+
+// The category sponsors of a kind that run right now, for the first page of
+// the list of that kind. They are a list of their own: the organic query, its
+// order and its total are not touched, and a sponsored entry keeps its
+// ordinary place in the organic results as well.
+async function categorySponsors(
+	kind: string | undefined,
+	firstPage: boolean
+): Promise<Record<string, unknown>[]> {
+	if (!(kind && firstPage)) {
+		return [];
+	}
+	const { Entry } = await import("@updatenight/db");
+	const rows = (await Entry.find({
+		kind,
+		status: "published",
+		categorySponsorUntil: { $gt: new Date() },
+	})
+		.sort({ categorySponsorUntil: 1, _id: 1 })
+		.limit(SPONSORSHIP_TIERS.starter.maxSlots)
+		.lean()) as Record<string, unknown>[];
+	return rows.map((row) => ({
+		...row,
+		sponsored: true,
+		sponsorLabel: SPONSORED_LABEL,
+	}));
+}
 
 entries.get(
 	"/",
@@ -39,13 +69,14 @@ entries.get(
 		const { Entry } = await import("@updatenight/db");
 		const filter = buildEntryListFilter(params);
 		const page = buildEntryListPage(params);
-		const [items, total] = await Promise.all([
+		const [items, total, sponsored] = await Promise.all([
 			Entry.find(filter)
 				.sort({ publishedAt: -1 })
 				.skip(page.skip)
 				.limit(page.limit)
 				.lean(),
 			Entry.countDocuments(filter),
+			categorySponsors(kind, page.skip === 0),
 		]);
 		if (kind === "component-library") {
 			const componentCounts = await Entry.aggregate([
@@ -69,6 +100,7 @@ entries.get(
 					...item,
 					componentCount: countsByLibraryId.get(String(item._id)) ?? 0,
 				})),
+				sponsored,
 				total,
 				page: page.page,
 				limit: page.limit,
@@ -79,6 +111,7 @@ entries.get(
 
 		return c.json({
 			items,
+			sponsored,
 			total,
 			page: page.page,
 			limit: page.limit,

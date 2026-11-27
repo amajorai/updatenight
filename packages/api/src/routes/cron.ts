@@ -96,6 +96,18 @@ cron.post("/discord", async (c) => {
 	}
 });
 
+// Ends sponsorships whose paid time is over and clears the sponsor fields
+// of their entries. Public lists already go by the end date, so a late run
+// shows nothing that is not paid for.
+cron.post("/sponsorships-expire", async (c) => {
+	const { connectMongo } = await import("@updatenight/db");
+	await connectMongo();
+	const { expireSponsorships } = await import(
+		"@updatenight/payments/sponsored-entries"
+	);
+	return c.json({ ok: true, expired: await expireSponsorships() });
+});
+
 cron.post("/embed-backfill", async (c) => {
 	try {
 		const { connectMongo, Entry, connectPg } = await import("@updatenight/db");

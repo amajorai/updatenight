@@ -12,6 +12,9 @@ const sponsorshipSchema = new Schema(
 			enum: ["starter", "newsletter", "platinum", "spotlight"],
 			required: true,
 		},
+		// The kind of entry a category placement is for. Slots of such a
+		// placement are counted per kind.
+		kind: { type: String },
 		status: {
 			type: String,
 			enum: ["pending", "active", "canceled", "expired"],
@@ -31,6 +34,10 @@ const sponsorshipSchema = new Schema(
 	},
 	{ timestamps: true }
 );
+
+sponsorshipSchema.index({ slot: 1, status: 1, kind: 1, endsAt: 1 });
+sponsorshipSchema.index({ entryId: 1, status: 1 });
+sponsorshipSchema.index({ status: 1, endsAt: 1 });
 
 const Sponsorship =
 	mongoose.models.Sponsorship ??

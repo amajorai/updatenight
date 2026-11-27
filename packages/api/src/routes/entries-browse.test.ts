@@ -26,7 +26,29 @@ const listQuery = {
 		return listItems;
 	},
 };
+// The category sponsors of a kind are read with a query of their own.
+let sponsorItems: Record<string, unknown>[] = [];
+let sponsorFilter: Record<string, unknown> | undefined;
+let sponsorSort: Record<string, number> | undefined;
+let sponsorLimit: number | undefined;
+const sponsorQuery = {
+	sort(value: Record<string, number>) {
+		sponsorSort = value;
+		return sponsorQuery;
+	},
+	limit(value: number) {
+		sponsorLimit = value;
+		return sponsorQuery;
+	},
+	lean() {
+		return sponsorItems;
+	},
+};
 const findEntries = mock((filter: Record<string, unknown>) => {
+	if ("categorySponsorUntil" in filter) {
+		sponsorFilter = filter;
+		return sponsorQuery;
+	}
 	listFilter = filter;
 	return listQuery;
 });
@@ -60,6 +82,10 @@ beforeEach(() => {
 	sortValue = undefined;
 	skipValue = undefined;
 	limitValue = undefined;
+	sponsorItems = [];
+	sponsorFilter = undefined;
+	sponsorSort = undefined;
+	sponsorLimit = undefined;
 	findEntries.mockClear();
 	countEntries.mockClear();
 	findOneEntry.mockClear();
@@ -93,6 +119,90 @@ describe("published catalog browsing", () => {
 			offset: 20,
 			pages: 3,
 		});
+	});
+
+	it("returns the category sponsors of the kind as a list of their own on the first page", async () => {
+		const organic = [
+			{ _id: "entry-1", kind: "tool", slug: "newest", sponsored: false },
+			{ _id: "entry-2", kind: "tool", slug: "paying", sponsored: true },
+			{ _id: "entry-3", kind: "tool", slug: "oldest", sponsored: false },
+		];
+		listItems = organic;
+		sponsorItems = [
+			{ _id: "entry-2", kind: "tool", slug: "paying", sponsored: true },
+			{ _id: "entry-9", kind: "tool", slug: "from-page-four" },
+		];
+
+		const response = await entries.request("/?kind=tool&limit=3");
+		const body = (await response.json()) as {
+			items: Record<string, unknown>[];
+			sponsored: Record<string, unknown>[];
+			total: number;
+		};
+
+		expect(response.status).toBe(200);
+		// The organic list is what it is without sponsors: same query, same
+		// order, same total, and the paying entry keeps its own place in it.
+		expect(body.items).toEqual(organic);
+		expect(body.total).toBe(21);
+		expect(listFilter).toEqual({ status: "published", kind: "tool" });
+		expect(sortValue).toEqual({ publishedAt: -1 });
+		expect(skipValue).toBe(0);
+		expect(limitValue).toBe(3);
+		// Sponsors come apart from it, each one marked.
+		expect(body.sponsored).toEqual([
+			{
+				_id: "entry-2",
+				kind: "tool",
+				slug: "paying",
+				sponsored: true,
+				sponsorLabel: "Sponsored",
+			},
+			{
+				_id: "entry-9",
+				kind: "tool",
+				slug: "from-page-four",
+				sponsored: true,
+				sponsorLabel: "Sponsored",
+			},
+		]);
+		expect(sponsorFilter).toEqual({
+			kind: "tool",
+			status: "published",
+			categorySponsorUntil: { $gt: expect.any(Date) },
+		});
+		expect(sponsorSort).toEqual({ categorySponsorUntil: 1, _id: 1 });
+		expect(sponsorLimit).toBe(5);
+	});
+
+	it("returns no sponsors after the first page or without a kind", async () => {
+		sponsorItems = [{ _id: "entry-2", kind: "tool", slug: "paying" }];
+
+		for (const query of [
+			"/?kind=tool&page=2",
+			"/?kind=tool&offset=24",
+			"/?kind=tool&limit=10&offset=1",
+			"/",
+			"/?q=vector",
+		]) {
+			const response = await entries.request(query);
+			const body = (await response.json()) as { sponsored: unknown[] };
+
+			expect(response.status).toBe(200);
+			expect(body.sponsored).toEqual([]);
+		}
+		expect(sponsorFilter).toBeUndefined();
+	});
+
+	it("takes no sponsor flag from the query string", async () => {
+		const response = await entries.request(
+			"/?kind=tool&sponsored=true&categorySponsorUntil=2099-01-01&sponsorLabel=x"
+		);
+		const body = (await response.json()) as { sponsored: unknown[] };
+
+		expect(response.status).toBe(200);
+		expect(body.sponsored).toEqual([]);
+		expect(listFilter).toEqual({ status: "published", kind: "tool" });
 	});
 
 	it("adds published component counts to component-library cards", async () => {

@@ -6,6 +6,9 @@
   "exports": {
     ".": {
       "default": "./src/index.ts"
+    },
+    "./sponsored-entries": {
+      "default": "./src/sponsored-entries.ts"
     }
   },
   "scripts": {

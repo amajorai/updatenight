@@ -58,6 +58,10 @@ const entrySchema = new Schema(
 		},
 		sponsored: { type: Boolean, default: false },
 		sponsoredUntil: { type: Date },
+		// End of a running category placement. Set and cleared together with
+		// the two fields above from the sponsorships of the entry, never by a
+		// request.
+		categorySponsorUntil: { type: Date },
 		featured: { type: Boolean, default: false },
 		status: {
 			type: String,
@@ -108,6 +112,11 @@ entrySchema.index(
 	}
 );
 entrySchema.index({ kind: 1, status: 1, publishedAt: -1 });
+// The sponsored row of a kind page: only entries with a category placement.
+entrySchema.index(
+	{ kind: 1, categorySponsorUntil: 1 },
+	{ partialFilterExpression: { categorySponsorUntil: { $exists: true } } }
+);
 entrySchema.index({ kind: 1, componentLibrarySlug: 1, status: 1 });
 entrySchema.index({ viewCount: -1 });
 entrySchema.index({ categories: 1 });

@@ -4,6 +4,7 @@ import {
 	isPlanTier,
 	PURCHASABLE_TIERS,
 	type PurchasableTier,
+	SPONSORSHIP_TIERS,
 	type SponsorshipSlot,
 	type SubscriptionAccess,
 	tierOfSubscription,
@@ -11,6 +12,11 @@ import {
 import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
 import { seasonalDiscountIdFor } from "./seasonal-discounts.ts";
+import {
+	isSponsorshipSlot,
+	type StoredSponsorship,
+	syncSponsoredEntry,
+} from "./sponsored-entries.ts";
 
 export {
 	activeSeasonalDeal,
@@ -18,6 +24,10 @@ export {
 	seasonalDealsForYear,
 } from "./seasonal-deals.ts";
 export { getSeasonalOffer, type SeasonalOffer } from "./seasonal-discounts.ts";
+export {
+	expireSponsorships,
+	syncSponsoredEntry,
+} from "./sponsored-entries.ts";
 
 /** A checkout that cannot be started because a setting is missing. */
 export class CheckoutNotConfiguredError extends Error {}
@@ -80,11 +90,12 @@ const PRODUCT_TIER_KEYS: [string, Exclude<Tier, "free">][] = [
 	["POLAR_PRODUCT_LIFETIME", "lifetime"],
 ];
 
-const SPONSORSHIP_PRODUCT_IDS: Record<SponsorshipSlot, string> = {
-	starter: process.env.POLAR_PRODUCT_SPONSOR_STARTER ?? "",
-	newsletter: process.env.POLAR_PRODUCT_SPONSOR_NEWSLETTER ?? "",
-	platinum: process.env.POLAR_PRODUCT_SPONSOR_PLATINUM ?? "",
-	spotlight: process.env.POLAR_PRODUCT_SPONSOR_SPOTLIGHT ?? "",
+// The setting that names the Polar product of each sponsor placement.
+const SPONSORSHIP_PRODUCT_KEYS: Record<SponsorshipSlot, string> = {
+	starter: "POLAR_PRODUCT_SPONSOR_STARTER",
+	newsletter: "POLAR_PRODUCT_SPONSOR_NEWSLETTER",
+	platinum: "POLAR_PRODUCT_SPONSOR_PLATINUM",
+	spotlight: "POLAR_PRODUCT_SPONSOR_SPOTLIGHT",
 };
 
 export function validatePolarWebhook(
@@ -122,108 +133,209 @@ interface WebhookData {
 	status?: string;
 }
 
+type SponsorshipPolarField = "polarOrderId" | "polarSubscriptionId";
+
+// The sponsorship an event is about: the one its checkout was started for
+// (the onboarding token in the checkout metadata), or the one already tied
+// to that Polar subscription or order.
+async function findSponsorship(
+	data: WebhookData,
+	onboardToken: string | undefined,
+	field: SponsorshipPolarField
+): Promise<StoredSponsorship | null> {
+	if (!(onboardToken || data.id)) {
+		return null;
+	}
+	const { Sponsorship } = await import("@updatenight/db");
+	return Sponsorship.findOne(
+		onboardToken ? { onboardToken } : { [field]: data.id }
+	).lean<StoredSponsorship | null>();
+}
+
+// The first time an event ties a sponsorship to a Polar subscription or
+// order, the paid product must be the one this site sells for that placement.
+// Later events of the same Polar object pass, so a sponsor keeps the
+// placement when the product id is replaced for a new price.
+function paidForTheSlot(
+	row: StoredSponsorship,
+	data: WebhookData,
+	field: SponsorshipPolarField
+): boolean {
+	if (row[field] && row[field] === data.id) {
+		return true;
+	}
+	const expected = isSponsorshipSlot(row.slot)
+		? setting(SPONSORSHIP_PRODUCT_KEYS[row.slot])
+		: null;
+	const productId = data.product?.id ?? data.product_id;
+	return !(expected && productId && productId !== expected);
+}
+
+async function endSponsorship(row: StoredSponsorship): Promise<void> {
+	const { Sponsorship } = await import("@updatenight/db");
+	await Sponsorship.updateOne(
+		{ _id: row._id },
+		{ $set: { status: "canceled" } }
+	);
+	await syncSponsoredEntry(row.entryId);
+}
+
+// Subscription states in which nothing is paid for any more.
+const ENDED_SUBSCRIPTION_STATES = new Set([
+	"canceled",
+	"incomplete_expired",
+	"unpaid",
+]);
+
 async function handleSponsorshipSubscription(
 	data: WebhookData,
 	onboardToken: string | undefined,
-	slot: SponsorshipSlot | undefined,
 	buyerEmail: string | undefined
 ): Promise<void> {
-	const { Sponsorship, Entry } = await import("@updatenight/db");
-	const filter = onboardToken
-		? { onboardToken }
-		: { polarSubscriptionId: data.id };
+	const row = await findSponsorship(data, onboardToken, "polarSubscriptionId");
+	if (!(row && data.id)) {
+		return;
+	}
+	// Only a subscription that Polar reports as active is paid for. One that
+	// has ended ends the placement; any other state changes nothing.
+	if (data.status !== "active") {
+		if (
+			ENDED_SUBSCRIPTION_STATES.has(data.status ?? "") &&
+			row.polarSubscriptionId === data.id
+		) {
+			await endSponsorship(row);
+		}
+		return;
+	}
+	if (!paidForTheSlot(row, data, "polarSubscriptionId")) {
+		return;
+	}
 	const update: Record<string, unknown> = {
 		status: "active",
 		polarSubscriptionId: data.id,
-		startsAt: new Date(),
 	};
+	if (!row.startsAt) {
+		update.startsAt = new Date();
+	}
 	if (buyerEmail) {
 		update.buyerEmail = buyerEmail;
 	}
-	if (slot) {
-		update.slot = slot;
+	const paidUntil = Date.parse(data.current_period_end ?? "");
+	if (Number.isFinite(paidUntil)) {
+		update.endsAt = new Date(paidUntil);
 	}
-	if (data.current_period_end) {
-		update.endsAt = new Date(data.current_period_end);
-	}
-	const sponsorship = await Sponsorship.findOneAndUpdate(filter, update, {
-		new: true,
-	});
-	if (sponsorship?.entryId) {
-		await Entry.findByIdAndUpdate(sponsorship.entryId, { sponsored: true });
-	}
+	const { Sponsorship } = await import("@updatenight/db");
+	await Sponsorship.updateOne({ _id: row._id }, { $set: update });
+	await syncSponsoredEntry(row.entryId);
 }
 
 async function handleSponsorshipCanceled(
 	data: WebhookData,
 	onboardToken: string | undefined
 ): Promise<void> {
-	const { Sponsorship, Entry } = await import("@updatenight/db");
-	const filter = onboardToken
-		? { onboardToken }
-		: { polarSubscriptionId: data.id };
-	const sponsorship = await Sponsorship.findOneAndUpdate(
-		filter,
-		{ status: "canceled" },
-		{ new: true }
-	);
-	if (!sponsorship?.entryId) {
+	const row = await findSponsorship(data, onboardToken, "polarSubscriptionId");
+	if (!row) {
 		return;
 	}
-	const otherActive = await Sponsorship.countDocuments({
-		entryId: sponsorship.entryId,
-		status: "active",
-		_id: { $ne: sponsorship._id },
-	});
-	if (otherActive === 0) {
-		await Entry.findByIdAndUpdate(sponsorship.entryId, { sponsored: false });
+	// The event of another subscription never ends this placement.
+	if (row.polarSubscriptionId && row.polarSubscriptionId !== data.id) {
+		return;
 	}
+	// Canceled for the end of the paid period: the sponsor paid until then,
+	// so the placement runs until then and ends by its date.
+	const paidUntil = Date.parse(data.current_period_end ?? "");
+	if (
+		data.status === "active" &&
+		row.status === "active" &&
+		Number.isFinite(paidUntil) &&
+		paidUntil > Date.now()
+	) {
+		const { Sponsorship } = await import("@updatenight/db");
+		await Sponsorship.updateOne(
+			{ _id: row._id },
+			{ $set: { endsAt: new Date(paidUntil) } }
+		);
+		await syncSponsoredEntry(row.entryId);
+		return;
+	}
+	await endSponsorship(row);
 }
 
+// One-time placements (the featured listing) start with a paid order. An
+// order that is only created, pending or refunded starts nothing, and the
+// same order delivered again does not start the days over.
 async function handleSponsorshipOrder(
+	type: string,
 	data: WebhookData,
 	onboardToken: string | undefined,
-	slot: SponsorshipSlot | undefined,
+	slot: string | undefined,
 	buyerEmail: string | undefined
 ): Promise<void> {
-	const { Sponsorship, Entry } = await import("@updatenight/db");
-	const filter = onboardToken ? { onboardToken } : { polarOrderId: data.id };
-	const now = new Date();
-	const endsAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+	if (!(type === "order.paid" && isPaidOrder(data) && data.id)) {
+		return;
+	}
+	const { Sponsorship } = await import("@updatenight/db");
+	let row = await findSponsorship(data, onboardToken, "polarOrderId");
+	if (!row) {
+		// A paid order of a placement that was not started on this site (for
+		// example from the Polar storefront) gets a row an admin can complete.
+		if (onboardToken || !isSponsorshipSlot(slot)) {
+			return;
+		}
+		row = { _id: null, slot };
+	}
+	if (!isSponsorshipSlot(row.slot)) {
+		return;
+	}
+	const tier = SPONSORSHIP_TIERS[row.slot];
+	// Monthly placements are driven by their subscription events alone; the
+	// order of each billing cycle must not rewrite their dates.
+	if (tier.recurring || row.polarOrderId === data.id) {
+		return;
+	}
+	if (!paidForTheSlot(row, data, "polarOrderId")) {
+		return;
+	}
+	const startsAt = new Date();
 	const update: Record<string, unknown> = {
 		status: "active",
 		polarOrderId: data.id,
-		startsAt: now,
-		endsAt,
+		startsAt,
+		endsAt: new Date(startsAt.getTime() + tier.durationDays * 86_400_000),
 	};
 	if (buyerEmail) {
 		update.buyerEmail = buyerEmail;
 	}
-	if (slot) {
-		update.slot = slot;
+	if (row._id === null) {
+		await Sponsorship.updateOne(
+			{ polarOrderId: data.id },
+			{ $setOnInsert: { ...update, slot: row.slot } },
+			{ upsert: true }
+		);
+		return;
 	}
-	const sponsorship = await Sponsorship.findOneAndUpdate(filter, update, {
-		new: true,
-		upsert: !onboardToken,
-	});
-	if (sponsorship?.entryId) {
-		await Entry.findByIdAndUpdate(sponsorship.entryId, { sponsored: true });
-	}
+	await Sponsorship.updateOne({ _id: row._id }, { $set: update });
+	await syncSponsoredEntry(row.entryId);
+}
+
+function metadataText(value: unknown): string | undefined {
+	return typeof value === "string" && value ? value : undefined;
 }
 
 async function handleSponsorshipWebhook(
 	type: string,
 	data: WebhookData
 ): Promise<void> {
-	const onboardToken =
-		data.metadata?.onboardToken ?? data.product?.metadata?.onboardToken;
-	const slot = (data.metadata?.slot ?? data.product?.metadata?.slot) as
-		| SponsorshipSlot
-		| undefined;
+	const onboardToken = metadataText(
+		data.metadata?.onboardToken ?? data.product?.metadata?.onboardToken
+	);
+	const slot = metadataText(
+		data.metadata?.slot ?? data.product?.metadata?.slot
+	);
 	const buyerEmail = data.customer?.email;
 
 	if (type === "subscription.created" || type === "subscription.updated") {
-		await handleSponsorshipSubscription(data, onboardToken, slot, buyerEmail);
+		await handleSponsorshipSubscription(data, onboardToken, buyerEmail);
 		return;
 	}
 	if (type === "subscription.canceled") {
@@ -231,7 +343,7 @@ async function handleSponsorshipWebhook(
 		return;
 	}
 	if (type === "order.created" || type === "order.paid") {
-		await handleSponsorshipOrder(data, onboardToken, slot, buyerEmail);
+		await handleSponsorshipOrder(type, data, onboardToken, slot, buyerEmail);
 	}
 }
 
@@ -302,10 +414,13 @@ export async function createSponsorshipCheckout(
 	onboardToken: string,
 	successUrl: string
 ): Promise<{ url: string }> {
-	const productId = SPONSORSHIP_PRODUCT_IDS[slot];
+	if (!isSponsorshipSlot(slot) || SPONSORSHIP_TIERS[slot].hidden) {
+		throw new CheckoutNotAvailableError("This placement is not for sale.");
+	}
+	const productId = setting(SPONSORSHIP_PRODUCT_KEYS[slot]);
 	if (!productId) {
 		throw new CheckoutNotConfiguredError(
-			`No product ID for sponsorship slot: ${slot}`
+			"Checkout is not configured for this placement."
 		);
 	}
 	const polar = getClient();

@@ -1,30 +1,106 @@
 import { randomUUID } from "node:crypto";
 import type { SponsorshipSlot } from "@updatenight/config";
 import { SPONSORSHIP_TIERS } from "@updatenight/config";
+import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
+import { z } from "zod";
+import {
+	admitSponsorCheckout,
+	entryIdSchema,
+	PublicWriteLimitError,
+	publicWriteIdentity,
+} from "../lib/public-writes.ts";
 import type { AppEnv } from "../types.ts";
 
 const sponsorships = new Hono<AppEnv>();
+
+const SLOTS = Object.keys(SPONSORSHIP_TIERS) as [
+	SponsorshipSlot,
+	...SponsorshipSlot[],
+];
+
+// Only the slot and, for a placement that is sold per kind, the kind are
+// read. The product and the price are decided on the server.
+const checkoutInput = z.object({
+	slot: z.enum(SLOTS),
+	kind: z.enum(CATALOG_ENTRY_KINDS).optional(),
+});
+
+const WEB_PROTOCOLS = new Set(["http:", "https:"]);
+// Links a sponsor gives are shown to visitors, so only web addresses pass.
+const webUrl = z
+	.string()
+	.trim()
+	.max(2048)
+	.url()
+	.refine(
+		(value) => URL.canParse(value) && WEB_PROTOCOLS.has(new URL(value).protocol)
+	);
+
+const onboardInput = z.object({
+	token: z.string().min(1).max(200),
+	companyName: z.string().trim().max(120).optional(),
+	websiteUrl: webUrl.optional(),
+	logoUrl: webUrl.optional(),
+	ctaText: z.string().trim().max(60).optional(),
+	ctaUrl: webUrl.optional(),
+	adCopy: z.string().trim().max(500).optional(),
+	entryId: entryIdSchema.optional(),
+});
+
+// A sponsorship that runs right now: paid and not past its end.
+function running(slot: SponsorshipSlot, now: Date, kind?: string) {
+	return {
+		slot,
+		status: "active",
+		endsAt: { $gt: now },
+		...(kind ? { kind } : {}),
+	};
+}
 
 sponsorships.get("/slots", async (c) => {
 	const { Sponsorship } = await import("@updatenight/db");
 	const now = new Date();
 
 	const results = await Promise.all(
-		(Object.keys(SPONSORSHIP_TIERS) as SponsorshipSlot[]).map(async (slot) => {
+		SLOTS.map(async (slot) => {
 			const tier = SPONSORSHIP_TIERS[slot];
-			const activeCount = await Sponsorship.countDocuments({
-				slot,
-				status: "active",
-				endsAt: { $gt: now },
-			});
 			const maxSlots = tier.maxSlots;
+			const activeCount = await Sponsorship.countDocuments(running(slot, now));
+			const summary = {
+				name: tier.name,
+				hidden: tier.hidden,
+				perKind: tier.perKind,
+				maxSlots,
+				activeCount,
+				available:
+					!tier.hidden && (maxSlots === null || activeCount < maxSlots),
+			};
+			if (!tier.perKind || maxSlots === null) {
+				return [slot, summary] as const;
+			}
+			// Sold per kind of entry: each kind has its own slots.
+			const byKind = Object.fromEntries(
+				await Promise.all(
+					CATALOG_ENTRY_KINDS.map(async (kind) => {
+						const count = await Sponsorship.countDocuments(
+							running(slot, now, kind)
+						);
+						return [
+							kind,
+							{ activeCount: count, available: count < maxSlots },
+						] as const;
+					})
+				)
+			);
 			return [
 				slot,
 				{
-					maxSlots,
-					activeCount,
-					available: maxSlots === null ? true : activeCount < maxSlots,
+					...summary,
+					available:
+						!tier.hidden &&
+						Object.values(byKind).some((entry) => entry.available),
+					byKind,
 				},
 			] as const;
 		})
@@ -34,99 +110,173 @@ sponsorships.get("/slots", async (c) => {
 });
 
 sponsorships.post("/checkout", async (c) => {
-	const body = (await c.req.json()) as { slot: SponsorshipSlot };
-	const { slot } = body;
-
-	if (!(slot && slot in SPONSORSHIP_TIERS)) {
+	const input = checkoutInput.safeParse(await c.req.json().catch(() => null));
+	if (!input.success) {
 		return c.json({ error: "Invalid slot" }, 400);
 	}
-
+	const { slot } = input.data;
 	const tier = SPONSORSHIP_TIERS[slot];
-	const { Sponsorship } = await import("@updatenight/db");
-	const now = new Date();
+	if (tier.hidden) {
+		return c.json({ error: "This placement is not for sale." }, 400);
+	}
+	const kind = tier.perKind ? input.data.kind : undefined;
+	if (tier.perKind && !kind) {
+		return c.json(
+			{ error: "Choose the kind of entry this placement is for." },
+			400
+		);
+	}
 
+	const user = c.get("user") as { id?: string } | null;
+	try {
+		await admitSponsorCheckout(
+			publicWriteIdentity(c.req.raw.headers, user?.id)
+		);
+	} catch (error) {
+		if (error instanceof PublicWriteLimitError) {
+			return c.json({ error: error.message }, 429);
+		}
+		throw error;
+	}
+
+	const { Sponsorship } = await import("@updatenight/db");
 	if (tier.maxSlots !== null) {
-		const activeCount = await Sponsorship.countDocuments({
-			slot,
-			status: "active",
-			endsAt: { $gt: now },
-		});
+		const activeCount = await Sponsorship.countDocuments(
+			running(slot, new Date(), kind)
+		);
 		if (activeCount >= tier.maxSlots) {
 			return c.json({ error: "No slots available for this tier" }, 409);
 		}
 	}
 
 	const onboardToken = randomUUID();
-	await Sponsorship.create({ slot, status: "pending", onboardToken });
+	await Sponsorship.create({
+		slot,
+		status: "pending",
+		onboardToken,
+		...(kind ? { kind } : {}),
+	});
 
 	const corsOrigin = process.env.CORS_ORIGIN ?? "";
 	const successUrl = `${corsOrigin}/sponsorships/onboard?token=${onboardToken}`;
 
+	const {
+		CheckoutNotAvailableError,
+		CheckoutNotConfiguredError,
+		createSponsorshipCheckout,
+	} = await import("@updatenight/payments");
 	try {
-		const { createSponsorshipCheckout } = await import("@updatenight/payments");
-		const result = await createSponsorshipCheckout(
-			slot,
-			onboardToken,
-			successUrl
-		);
-		return c.json(result);
-	} catch (err) {
 		return c.json(
-			{ error: err instanceof Error ? err.message : "Checkout failed" },
-			400
+			await createSponsorshipCheckout(slot, onboardToken, successUrl)
 		);
+	} catch (error) {
+		// No checkout was started, so the row that waited for it goes again.
+		await Sponsorship.deleteOne({ onboardToken, status: "pending" });
+		if (error instanceof CheckoutNotConfiguredError) {
+			return c.json(
+				{
+					error: "Checkout is not configured for this placement.",
+					reason: "not_configured",
+				},
+				503
+			);
+		}
+		if (error instanceof CheckoutNotAvailableError) {
+			return c.json({ error: "This placement is not for sale." }, 400);
+		}
+		return c.json({ error: "Checkout failed" }, 502);
 	}
 });
 
+interface OnboardedSponsorship {
+	entryId?: unknown;
+	kind?: string;
+	slot: SponsorshipSlot;
+	status?: string;
+}
+
+// Checks the entry a sponsor wants to link. Only a published entry can be
+// sponsored, and a placement that is sold for one kind takes an entry of
+// that kind.
+async function entryLink(
+	sponsorship: OnboardedSponsorship,
+	entryId: string
+): Promise<
+	{ error: string; status: 400 | 404 } | { update: Record<string, unknown> }
+> {
+	const { Entry } = await import("@updatenight/db");
+	const entry = (await Entry.findOne({ _id: entryId, status: "published" })
+		.select("kind")
+		.lean()) as { kind?: string } | null;
+	if (!entry) {
+		return { error: "Entry not found", status: 404 };
+	}
+	if (!SPONSORSHIP_TIERS[sponsorship.slot]?.perKind) {
+		return { update: {} };
+	}
+	if (sponsorship.kind && entry.kind !== sponsorship.kind) {
+		return {
+			error: `This placement is for a ${sponsorship.kind} entry.`,
+			status: 400,
+		};
+	}
+	return { update: { kind: entry.kind } };
+}
+
+// The onboarding form of a sponsor. The token from the checkout is the only
+// key, so it changes nothing but the texts, the links and the linked entry
+// of that one sponsorship, and never its status, slot or dates.
 sponsorships.post("/onboard", async (c) => {
-	const body = (await c.req.json()) as {
-		token: string;
-		companyName?: string;
-		websiteUrl?: string;
-		logoUrl?: string;
-		ctaText?: string;
-		ctaUrl?: string;
-		adCopy?: string;
-		entryId?: string;
-	};
-
-	const { token, ...fields } = body;
-
-	if (!token) {
+	const raw = (await c.req.json().catch(() => null)) as {
+		token?: unknown;
+	} | null;
+	if (!raw?.token) {
 		return c.json({ error: "Missing token" }, 400);
 	}
+	const input = onboardInput.safeParse(raw);
+	if (!input.success) {
+		return c.json({ error: "Invalid sponsorship details" }, 400);
+	}
+	const { token, ...fields } = input.data;
 
 	const { Sponsorship } = await import("@updatenight/db");
-	const sponsorship = await Sponsorship.findOne({ onboardToken: token });
+	const sponsorship = (await Sponsorship.findOne({
+		onboardToken: token,
+	})) as OnboardedSponsorship | null;
 
 	if (!sponsorship) {
 		return c.json({ error: "Invalid token" }, 404);
 	}
+	if (sponsorship.status === "canceled" || sponsorship.status === "expired") {
+		return c.json({ error: "This sponsorship has ended." }, 409);
+	}
 
-	const update: Record<string, unknown> = {};
-	if (fields.companyName !== undefined) {
-		update.companyName = fields.companyName;
-	}
-	if (fields.websiteUrl !== undefined) {
-		update.websiteUrl = fields.websiteUrl;
-	}
-	if (fields.logoUrl !== undefined) {
-		update.logoUrl = fields.logoUrl;
-	}
-	if (fields.ctaText !== undefined) {
-		update.ctaText = fields.ctaText;
-	}
-	if (fields.ctaUrl !== undefined) {
-		update.ctaUrl = fields.ctaUrl;
-	}
-	if (fields.adCopy !== undefined) {
-		update.adCopy = fields.adCopy;
-	}
+	const update: Record<string, unknown> = Object.fromEntries(
+		Object.entries(fields).filter(([, value]) => value !== undefined)
+	);
+
 	if (fields.entryId !== undefined) {
-		update.entryId = fields.entryId;
+		const link = await entryLink(sponsorship, fields.entryId);
+		if ("error" in link) {
+			return c.json({ error: link.error }, link.status);
+		}
+		Object.assign(update, link.update);
 	}
 
 	await Sponsorship.findOneAndUpdate({ onboardToken: token }, update);
+
+	if (fields.entryId !== undefined) {
+		// The entry is usually chosen after the payment arrived, so its sponsor
+		// fields are set here, and those of an entry it replaced are cleared.
+		const { syncSponsoredEntry } = await import(
+			"@updatenight/payments/sponsored-entries"
+		);
+		const previous = sponsorship.entryId ? String(sponsorship.entryId) : null;
+		if (previous && previous !== fields.entryId) {
+			await syncSponsoredEntry(previous);
+		}
+		await syncSponsoredEntry(fields.entryId);
+	}
 
 	return c.json({ ok: true });
 });
@@ -139,6 +289,7 @@ sponsorships.get("/active", async (c) => {
 		{ status: "active", endsAt: { $gt: now } },
 		{
 			slot: 1,
+			kind: 1,
 			companyName: 1,
 			websiteUrl: 1,
 			logoUrl: 1,

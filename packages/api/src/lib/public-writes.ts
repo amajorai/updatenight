@@ -14,7 +14,13 @@ const webUrl = z
 	.string()
 	.max(2048)
 	.url()
-	.refine((value) => ["http:", "https:"].includes(new URL(value).protocol));
+	// Every check runs, also on a value that is no URL at all, so this one
+	// must not throw for it.
+	.refine(
+		(value) =>
+			URL.canParse(value) &&
+			["http:", "https:"].includes(new URL(value).protocol)
+	);
 export const toolRequestInput = z.object({
 	url: webUrl,
 	ogTitle: z.string().max(300).nullable().optional(),
@@ -103,6 +109,8 @@ const WRITE_BUDGETS = {
 	"community-event": { perIdentityPerHour: 10, globalPerDay: 500 },
 	// Each one creates a checkout session at the payment provider.
 	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
+	// Open to visitors, and each one stores a waiting sponsorship as well.
+	"sponsor-checkout": { perIdentityPerHour: 10, globalPerDay: 300 },
 } as const;
 type WriteKind = keyof typeof WRITE_BUDGETS;
 async function admission(kind: WriteKind, identity: string) {
@@ -196,6 +204,11 @@ export async function admitFastTrackCheckout(userId: string): Promise<void> {
 		throw new Error("Authentication required");
 	}
 	await admission("fast-track-checkout", hash(`user:${userId}`));
+}
+// Admits one sponsor checkout. The identity is the one of the other public
+// writes (publicWriteIdentity), nothing here reads a header.
+export async function admitSponsorCheckout(identity: string): Promise<void> {
+	await admission("sponsor-checkout", identity);
 }
 export type CommunityWriteKind = "post" | "comment" | "project" | "event";
 // Admits one community write of a signed-in user, or throws

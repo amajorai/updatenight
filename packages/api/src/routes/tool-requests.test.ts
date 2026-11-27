@@ -457,6 +457,19 @@ describe("tool requests of the caller", () => {
 		});
 	});
 
+	it("answers 400, not a server error, for a URL that is not a web address", async () => {
+		for (const url of ["not a url", "javascript:alert(1)", "ftp://x.test/a"]) {
+			const response = await toolRequests.request("/", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: jsonBody({ url }),
+			});
+
+			expect(response.status).toBe(400);
+		}
+		expect(createRequest).not.toHaveBeenCalled();
+	});
+
 	it("lists only the caller's own requests with the fields a client needs", async () => {
 		storedRequests = () => [
 			{ _id: REQUEST_ID, url: "https://vectors.example.test", priority: true },

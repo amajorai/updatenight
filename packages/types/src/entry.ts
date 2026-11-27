@@ -76,6 +76,8 @@ export interface Entry {
 	brand?: Pick<Brand, "_id" | "name" | "slug" | "logo">;
 	brandId?: string;
 	categories: string[];
+	/** End of a running category placement, when the entry has one. */
+	categorySponsorUntil?: Date;
 	componentLibrarySlug?: string;
 	componentPreview?: ComponentPreview;
 	componentSlug?: string;
