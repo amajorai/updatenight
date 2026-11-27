@@ -1,46 +1,22 @@
-import type { ScrapeSourceKind } from "@updatenight/types";
-import { ingestAllDiscordChannels } from "./adapters/discord.ts";
 import { discoverGitHubStars } from "./adapters/github.ts";
-import { ingestTelegramPosts } from "./adapters/telegram.ts";
-import { runJob, runOneJob } from "./runner.ts";
+import { loadPipelineDeps } from "./bulk/deps.ts";
+import {
+	ingestMessages,
+	loadDiscordMessages,
+	loadTelegramMessages,
+} from "./bulk/ingest.ts";
+import { runPipelineForJob } from "./bulk/pipeline.ts";
+import type { ShareKind } from "./bulk/shares.ts";
+import { runJob } from "./runner.ts";
 
-const TELEGRAM_LOOKBACK_DAYS = 7;
-
-/**
- * Drains up to `count` new entries from already-ingested RawSources of `kind`,
- * recording progress on the parent job as it goes. Shared by Discord + Telegram.
- * `runOneJob` throws once no unprocessed sources remain, which ends the drain.
- */
-async function drainQueue(
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose document
-	job: any,
-	kind: ScrapeSourceKind,
-	count: number
-): Promise<void> {
-	let imported = 0;
-	for (let i = 0; i < count; i++) {
-		try {
-			const result = await runOneJob(kind);
-			if (result.errors.length) {
-				job.errors = [...job.errors, ...result.errors];
-			}
-			imported++;
-			job.extractedCount = imported;
-			await job.save();
-		} catch (err) {
-			job.errors = [
-				...job.errors,
-				err instanceof Error ? err.message : String(err),
-			];
-			await job.save();
-			break;
-		}
-	}
+function message(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
 }
 
 /**
- * Loads the parent job, runs `work`, and records terminal status. Any throw is
- * captured onto the job rather than surfaced — these run fire-and-forget.
+ * Marks the parent job running, runs `work`, and records the terminal
+ * status with targeted updates (the stages save progress on the same job).
+ * Any throw is captured onto the job: these run fire-and-forget.
  */
 async function runImport(
 	jobId: string,
@@ -56,31 +32,49 @@ async function runImport(
 	await job.save();
 	try {
 		await work(job);
-		job.status = "done";
-		job.completedAt = new Date();
-		await job.save();
+		await ScrapeJob.updateOne(
+			{ _id: jobId },
+			{ $set: { status: "done", completedAt: new Date() } }
+		);
 	} catch (err) {
-		job.errors = [
-			...job.errors,
-			err instanceof Error ? err.message : String(err),
-		];
-		job.status = "failed";
-		await job.save();
+		await ScrapeJob.updateOne(
+			{ _id: jobId },
+			{
+				$set: { status: "failed", completedAt: new Date() },
+				$push: { errors: message(err) },
+			}
+		);
 	}
 }
 
-export function runDiscordImport(jobId: string, count: number): Promise<void> {
-	return runImport(jobId, async (job) => {
-		await ingestAllDiscordChannels();
-		await drainQueue(job, "discord", count);
+/**
+ * Admin import for Discord or Telegram: ingest the full history (free,
+ * idempotent), then take up to `count` items through triage, extract and
+ * news.
+ */
+function runChatImport(
+	kind: ShareKind,
+	jobId: string,
+	count: number
+): Promise<void> {
+	return runImport(jobId, async () => {
+		const deps = await loadPipelineDeps();
+		await deps.connect();
+		const messages =
+			kind === "discord"
+				? await loadDiscordMessages(deps.log)
+				: await loadTelegramMessages({});
+		await ingestMessages(deps, messages);
+		await runPipelineForJob(jobId, { kinds: [kind], limit: count }, deps);
 	});
 }
 
+export function runDiscordImport(jobId: string, count: number): Promise<void> {
+	return runChatImport("discord", jobId, count);
+}
+
 export function runTelegramImport(jobId: string, count: number): Promise<void> {
-	return runImport(jobId, async (job) => {
-		await ingestTelegramPosts(TELEGRAM_LOOKBACK_DAYS);
-		await drainQueue(job, "telegram", count);
-	});
+	return runChatImport("telegram", jobId, count);
 }
 
 export function runGithubImport(jobId: string, count: number): Promise<void> {
@@ -123,10 +117,7 @@ export function runGithubImport(jobId: string, count: number): Promise<void> {
 				job.extractedCount = imported;
 				await job.save();
 			} catch (err) {
-				job.errors = [
-					...job.errors,
-					err instanceof Error ? err.message : String(err),
-				];
+				job.errors = [...job.errors, message(err)];
 				await job.save();
 			}
 		}

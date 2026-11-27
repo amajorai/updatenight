@@ -13,7 +13,7 @@ import { Input } from "@updatenight/ui/components/input";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { type FormEvent, memo, useEffect, useState } from "react";
 import { sileo } from "sileo";
-import type { TriggerResult } from "./actions";
+import type { PipelineCounts, TriggerResult } from "./actions";
 import {
 	fetchImageBackfillStats,
 	fetchScrapeStatus,
@@ -618,7 +618,21 @@ function SourceCard({
 
 // ─── ScrapeClient ─────────────────────────────────────────────────────────────
 
+const PIPELINE_ROWS: [keyof PipelineCounts, string][] = [
+	["ingested", "links"],
+	["waitingTriage", "waiting to sort"],
+	["catalog", "sorted as catalog"],
+	["news", "sorted as news"],
+	["skipped", "skipped"],
+	["extracted", "entries written"],
+	["newsWritten", "news written"],
+	["waitingExtract", "waiting for entry"],
+	["waitingNews", "waiting for news"],
+	["failed", "failed"],
+];
+
 const SCRAPE_STATUS_INITIAL: ScrapeStatus = {
+	pipeline: null,
 	rawSources: {},
 	entries: {},
 	news: {},
@@ -699,7 +713,7 @@ export function ScrapeClient() {
 					/>
 					<SourceCard
 						count={discordCount}
-						description="Pulls URLs from configured channels. Imports as entries for later processing."
+						description="Reads the full history of the configured channels, then sorts links with Claude into entries and news."
 						importing={discord.importing}
 						jobStatus={discord.status}
 						kind="discord"
@@ -718,7 +732,7 @@ export function ScrapeClient() {
 					/>
 					<SourceCard
 						count={telegramCount}
-						description="Fetches last 7 days from the relay. Imports as entries for later processing."
+						description="Reads everything the relay holds (90 days), then sorts links with Claude into entries and news."
 						importing={telegram.importing}
 						jobStatus={telegram.status}
 						kind="telegram"
@@ -747,7 +761,7 @@ export function ScrapeClient() {
 							` · ${triggerResult.total} URLs`}
 						{triggerResult.newUrls !== undefined &&
 							` · ${triggerResult.newUrls} new`}
-						{" — processing in background. Hit Refresh to check."}
+						{". Processing in the background, hit Refresh to check."}
 					</div>
 				)}
 			</section>
@@ -770,7 +784,7 @@ export function ScrapeClient() {
 				) : (
 					<Card className="bg-foreground/[0.03] shadow-none ring-0" size="sm">
 						<CardHeader>
-							<div className="grid grid-cols-2 gap-6 text-xs sm:grid-cols-3">
+							<div className="grid grid-cols-2 gap-6 text-xs sm:grid-cols-4">
 								<div>
 									<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
 										Raw sources
@@ -793,6 +807,29 @@ export function ScrapeClient() {
 												</div>
 											</div>
 										)
+									)}
+								</div>
+								<div>
+									<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+										Pipeline
+									</p>
+									{scrapeStatus.pipeline ? (
+										PIPELINE_ROWS.map(([key, label]) => (
+											<p key={key}>
+												<span className="text-muted-foreground">{label}</span>{" "}
+												<span
+													className={
+														key === "failed" && scrapeStatus.pipeline?.failed
+															? "text-destructive"
+															: undefined
+													}
+												>
+													{scrapeStatus.pipeline?.[key] ?? 0}
+												</span>
+											</p>
+										))
+									) : (
+										<p className="text-muted-foreground">none</p>
 									)}
 								</div>
 								<div>
