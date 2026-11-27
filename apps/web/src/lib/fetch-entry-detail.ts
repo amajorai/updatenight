@@ -1,3 +1,4 @@
+import { isNotFoundError } from "@/src/lib/api-error";
 import { serverFetch } from "@/src/lib/server-api";
 
 export interface EntryDetail {
@@ -80,8 +81,13 @@ export async function fetchEntryDetail(
 	let raw: RawEntry;
 	try {
 		raw = await serverFetch<RawEntry>(`/api/entries/${kind}/${slug}`);
-	} catch {
-		return null;
+	} catch (error) {
+		// Only a 404 means "no such entry"; an API failure must reach the
+		// route's error state instead of looking like a missing page.
+		if (isNotFoundError(error)) {
+			return null;
+		}
+		throw error;
 	}
 
 	let brand: EntryDetail["brand"] = null;

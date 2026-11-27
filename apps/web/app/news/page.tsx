@@ -1,5 +1,9 @@
+import { EmptyState } from "@updatenight/ui/components/empty";
+import { Newspaper } from "lucide-react";
 import type { Metadata } from "next";
+import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
@@ -7,6 +11,8 @@ export const metadata: Metadata = {
 	description:
 		"AI developer news shared by the Update Night community, newest first.",
 };
+
+const SUBTITLE = "Everything shared so far, newest first.";
 
 interface NewsItem {
 	_id: string;
@@ -34,7 +40,7 @@ function appendRef(url: string): string {
 	}
 }
 
-async function fetchNewsGroups(): Promise<NewsGroup[]> {
+async function fetchNewsGroups(): Promise<NewsGroup[] | null> {
 	try {
 		const { items } = await serverFetch<{ items: NewsItem[] }>(
 			"/api/news?limit=200&days=365"
@@ -69,25 +75,27 @@ async function fetchNewsGroups(): Promise<NewsGroup[]> {
 
 		return Object.values(groups);
 	} catch {
-		return [];
+		// null, not [], so a failed call never looks like "no news yet".
+		return null;
 	}
 }
 
 export default async function NewsPage() {
 	const groups = await fetchNewsGroups();
+	if (!groups) {
+		return <ListingError subtitle={SUBTITLE} title="News" width="narrow" />;
+	}
 
 	return (
-		<div className="container mx-auto max-w-2xl px-4 py-8">
-			<PageHeader
-				className="mb-8"
-				subtitle="Everything shared so far, in reverse chronological order."
-				title="News Archive"
-			/>
+		<PageShell width="narrow">
+			<PageHeader className="mb-8" subtitle={SUBTITLE} title="News" />
 
 			{groups.length === 0 ? (
-				<div className="py-16 text-center text-foreground/40 text-sm">
-					No news yet. Check back soon.
-				</div>
+				<EmptyState
+					description="News shared by the community shows up here, newest first."
+					icon={<Newspaper aria-hidden="true" className="size-5" />}
+					title="No news yet"
+				/>
 			) : (
 				<div className="space-y-10">
 					{groups.map((group) => (
@@ -131,6 +139,6 @@ export default async function NewsPage() {
 					))}
 				</div>
 			)}
-		</div>
+		</PageShell>
 	);
 }

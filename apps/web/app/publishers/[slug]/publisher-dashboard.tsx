@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { useEffect, useState } from "react";
 import { sileo } from "sileo";
@@ -162,9 +163,11 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 				</div>
 			)}
 			{!loading && tools.length === 0 && (
-				<p className="text-foreground/40 text-sm">
-					No private tools yet. Add a URL above.
-				</p>
+				<EmptyState
+					className="py-6"
+					description="Add a URL above."
+					title="No private tools yet"
+				/>
 			)}
 			{!loading && tools.length > 0 && (
 				<div className="space-y-2">

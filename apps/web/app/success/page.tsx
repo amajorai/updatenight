@@ -9,6 +9,8 @@ import {
 import { CheckCircle, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
 import {
 	getPurchaseConfirmation,
@@ -79,17 +81,21 @@ export default async function SuccessPage() {
 	}
 
 	return (
-		<div className="container mx-auto max-w-lg px-4 py-16">
-			<div className="mb-8 flex flex-col items-center gap-3 text-center">
-				<CheckCircle className="size-12 text-foreground" />
-				<h1 className="font-semibold text-3xl text-foreground tracking-tight">
-					{tier ? "You're in." : "Payment received."}
-				</h1>
-				<div className="flex items-center gap-2">
-					<Badge variant="secondary">{tierLabel}</Badge>
-					{isLifetime && <Badge variant="outline">Founding Member</Badge>}
-				</div>
-				<p className="text-muted-foreground">{confirmationMessage}</p>
+		<PageShell width="narrow">
+			<PageHeader
+				className="mb-4"
+				eyebrow={
+					<span className="inline-flex items-center gap-1.5">
+						<CheckCircle aria-hidden="true" className="size-3.5" />
+						Payment confirmed
+					</span>
+				}
+				subtitle={confirmationMessage}
+				title={tier ? "You're in." : "Payment received."}
+			/>
+			<div className="mb-8 flex items-center gap-2">
+				<Badge variant="secondary">{tierLabel}</Badge>
+				{isLifetime && <Badge variant="outline">Founding Member</Badge>}
 			</div>
 
 			{isLifetime && (
@@ -131,6 +137,6 @@ export default async function SuccessPage() {
 					))}
 				</CardContent>
 			</Card>
-		</div>
+		</PageShell>
 	);
 }

@@ -6,11 +6,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ComponentPreview } from "@/src/components/component-preview";
 import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
 import {
 	fetchComponentLibrary,
 	fetchComponentPage,
 } from "@/src/lib/component-library-data";
+import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 function appendRef(url: string): string {
 	try {
@@ -30,7 +32,7 @@ export async function generateMetadata({
 	const { slug, componentSlug } = await params;
 	const component = await fetchComponentPage(slug, componentSlug);
 	if (!component) {
-		return {};
+		return NOT_FOUND_METADATA;
 	}
 
 	const canonical = `/libraries/${encodeURIComponent(slug)}/${encodeURIComponent(componentSlug)}`;
@@ -70,7 +72,7 @@ export default async function ComponentPage({
 	const docsUrl = component.docsUrl || library.docsUrl;
 
 	return (
-		<main className="container mx-auto max-w-6xl px-4 py-8">
+		<PageShell>
 			<Link
 				className={cn(
 					buttonVariants({ variant: "ghost", size: "sm" }),
@@ -220,6 +222,6 @@ export default async function ComponentPage({
 					)}
 				</aside>
 			</div>
-		</main>
+		</PageShell>
 	);
 }

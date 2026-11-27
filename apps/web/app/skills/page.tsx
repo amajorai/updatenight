@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryBrowser } from "@/src/components/discovery";
+import { ListingError } from "@/src/components/listing-error";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
@@ -8,6 +9,10 @@ export const metadata: Metadata = {
 	description:
 		"Browse and discover agent skills, reusable prompt packages, and agent components.",
 };
+
+const TITLE = "Skills";
+const SUBTITLE =
+	"Browse agent skills, reusable prompt packages, and agent components.";
 
 interface ApiEntry {
 	_id: string;
@@ -102,7 +107,10 @@ export default async function SkillsPage({
 	searchParams: Promise<{ category?: string }>;
 }) {
 	const { category } = await searchParams;
-	const data = await fetchSkillsDiscovery(category);
+	const data = await fetchSkillsDiscovery(category).catch(() => null);
+	if (!data) {
+		return <ListingError subtitle={SUBTITLE} title={TITLE} />;
+	}
 
 	return (
 		<DiscoveryBrowser
@@ -110,8 +118,8 @@ export default async function SkillsPage({
 			data={data}
 			emptyMessage="No skills yet. Check back soon."
 			itemLabel="skills"
-			subtitle="Browse agent skills, reusable prompt packages, and agent components."
-			title="Agent Skills"
+			subtitle={SUBTITLE}
+			title={TITLE}
 		/>
 	);
 }

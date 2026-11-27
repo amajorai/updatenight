@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryBrowser } from "@/src/components/discovery";
+import { ListingError } from "@/src/components/listing-error";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
@@ -8,6 +9,10 @@ export const metadata: Metadata = {
 	description:
 		"Browse and discover MCP servers and Model Context Protocol integrations for AI agents.",
 };
+
+const TITLE = "MCP servers";
+const SUBTITLE =
+	"Browse MCP servers and Model Context Protocol integrations for AI agents.";
 
 interface ApiEntry {
 	_id: string;
@@ -102,7 +107,10 @@ export default async function McpPage({
 	searchParams: Promise<{ category?: string }>;
 }) {
 	const { category } = await searchParams;
-	const data = await fetchMcpDiscovery(category);
+	const data = await fetchMcpDiscovery(category).catch(() => null);
+	if (!data) {
+		return <ListingError subtitle={SUBTITLE} title={TITLE} />;
+	}
 
 	return (
 		<DiscoveryBrowser
@@ -110,8 +118,8 @@ export default async function McpPage({
 			data={data}
 			emptyMessage="No MCP servers yet. Check back soon."
 			itemLabel="MCP servers"
-			subtitle="Browse MCP servers and Model Context Protocol integrations for AI agents."
-			title="MCP Servers"
+			subtitle={SUBTITLE}
+			title={TITLE}
 		/>
 	);
 }

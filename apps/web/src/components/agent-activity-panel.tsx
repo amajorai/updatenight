@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import {
 	Tabs,
 	TabsContent,
@@ -221,15 +222,12 @@ export function AgentActivityPanel({
 
 function EmptyActivity() {
 	return (
-		<div className="flex min-h-[240px] flex-1 flex-col items-center justify-center px-4 text-center">
-			<div className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-				<Sparkles aria-hidden="true" className="size-5" />
-			</div>
-			<h3 className="mt-4 font-medium text-sm">No activity yet</h3>
-			<p className="mt-1 max-w-52 text-muted-foreground text-sm leading-relaxed">
-				Requests to this agent will show up here.
-			</p>
-		</div>
+		<EmptyState
+			className="min-h-[240px] flex-1 border-0 bg-transparent"
+			description="Requests to this agent will show up here."
+			icon={<Sparkles aria-hidden="true" className="size-5" />}
+			title="No activity yet"
+		/>
 	);
 }
 

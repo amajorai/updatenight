@@ -1,5 +1,12 @@
+import { buttonVariants } from "@updatenight/ui/components/button";
+import { cn } from "@updatenight/ui/lib/utils";
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
+import { isNotFoundError } from "@/src/lib/api-error";
 import { serverFetch } from "@/src/lib/server-api";
 import { ClaimForm } from "./claim-form";
 
@@ -32,8 +39,11 @@ export default async function ClaimPublisherPage({ params }: Props) {
 	let brand: ApiBrand;
 	try {
 		brand = await serverFetch<ApiBrand>(`/api/brands/${slug}`);
-	} catch {
-		notFound();
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			notFound();
+		}
+		throw error;
 	}
 
 	if (brand.orgId) {
@@ -41,24 +51,25 @@ export default async function ClaimPublisherPage({ params }: Props) {
 	}
 
 	return (
-		<div className="container mx-auto max-w-lg px-4 py-12">
-			<div className="mb-8">
-				<a
-					className="mb-4 inline-block text-foreground/40 text-sm hover:text-foreground/60"
-					href={`/publishers/${slug}`}
-				>
-					← Back to {brand.name}
-				</a>
-				<h1 className="font-semibold text-2xl text-foreground">
-					Claim {brand.name}
-				</h1>
-				<p className="mt-2 text-foreground/50 text-sm">
-					Claiming this publisher page lets your organization manage it, submit
-					tools, and display a verified badge. A team member will review your
-					request.
-				</p>
-			</div>
+		<PageShell width="narrow">
+			<PageHeader
+				breadcrumbs={
+					<Link
+						className={cn(
+							buttonVariants({ size: "sm", variant: "ghost" }),
+							"-ml-2 text-muted-foreground"
+						)}
+						href={`/publishers/${slug}`}
+					>
+						<ArrowLeft data-icon="inline-start" />
+						{brand.name}
+					</Link>
+				}
+				className="mb-8"
+				subtitle="Your organization manages this page, submits tools and gets a verified badge. A team member reviews each request."
+				title={`Claim ${brand.name}`}
+			/>
 			<ClaimForm publisherSlug={slug} />
-		</div>
+		</PageShell>
 	);
 }

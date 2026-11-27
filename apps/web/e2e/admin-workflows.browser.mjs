@@ -3145,7 +3145,7 @@ describe("admin controls", () => {
 				waitUntil: "domcontentloaded",
 			});
 			await editorPage
-				.getByText("Admin access required.", { exact: true })
+				.getByText("Admin access required", { exact: true })
 				.waitFor();
 			await editorPage
 				.getByRole("link", { name: "Sign in", exact: true })
@@ -4426,7 +4426,7 @@ describe("admin controls", () => {
 		async () => {
 			const page = await pageForRole("admin");
 			await page.goto(`${webUrl}/admin/news`, { waitUntil: "load" });
-			await page.getByRole("heading", { name: "News" }).waitFor();
+			await page.getByRole("heading", { exact: true, name: "News" }).waitFor();
 			await page.getByText(seedNews.title).waitFor();
 
 			await page.getByRole("button", { name: "+ New item" }).click();
@@ -4530,7 +4530,7 @@ describe("admin controls", () => {
 	flow("runs the news bulk process, publish, and delete controls", async () => {
 		const page = await pageForRole("admin");
 		await page.goto(`${webUrl}/admin/news`, { waitUntil: "load" });
-		await page.getByRole("heading", { name: "News" }).waitFor();
+		await page.getByRole("heading", { exact: true, name: "News" }).waitFor();
 		await page.getByText(seedNews.title).waitFor();
 		const newsRow = page.getByRole("row").filter({ hasText: seedNews.title });
 
@@ -4581,7 +4581,7 @@ describe("admin controls", () => {
 		];
 		const page = await pageForRole("admin");
 		await page.goto(`${webUrl}/admin/news`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "News" }).waitFor();
+		await page.getByRole("heading", { exact: true, name: "News" }).waitFor();
 		await page.getByText("Zebra product update").waitFor();
 		await page.getByText("Alpha product update").waitFor();
 
@@ -4776,7 +4776,9 @@ describe("admin controls", () => {
 		async () => {
 			const page = await pageForRole("admin");
 			await page.goto(`${webUrl}/admin/brands`, { waitUntil: "load" });
-			await page.getByRole("heading", { name: "Brands" }).waitFor();
+			await page
+				.getByRole("heading", { level: 1, name: "Publishers" })
+				.waitFor();
 			await page.getByText(seedBrand.name, { exact: true }).waitFor();
 
 			await page.getByRole("button", { name: "New brand" }).click();
@@ -5765,7 +5767,7 @@ describe("admin controls", () => {
 			const page = await pageForRole("user");
 			await page.goto(`${webUrl}/library`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
-			await page.getByRole("heading", { name: "Library" }).waitFor();
+			await page.getByRole("heading", { level: 1, name: "Saved" }).waitFor();
 			await page
 				.getByRole("link", { name: "Example tool", exact: true })
 				.waitFor();
@@ -5826,7 +5828,7 @@ describe("admin controls", () => {
 				waitUntil: "domcontentloaded",
 			});
 			await page
-				.getByRole("heading", { name: "Component libraries" })
+				.getByRole("heading", { exact: true, name: "Components" })
 				.waitFor();
 			await page
 				.getByRole("link", { name: COMPONENT_LIBRARY_LINK_NAME })
@@ -6006,7 +6008,7 @@ describe("admin controls", () => {
 			);
 
 			await page.goto(`${webUrl}/library`, { waitUntil: "domcontentloaded" });
-			await page.getByText("Nothing saved yet.", { exact: true }).waitFor();
+			await page.getByText("Nothing saved yet", { exact: true }).waitFor();
 		}
 	);
 
@@ -6122,7 +6124,7 @@ describe("admin controls", () => {
 			await signup.getByPlaceholder("Password").fill("signup-password-123");
 			await signup.getByRole("button", { name: "Create Account" }).click();
 			await signup.waitForURL(`${webUrl}/library`);
-			await signup.getByRole("heading", { name: "Library" }).waitFor();
+			await signup.getByRole("heading", { level: 1, name: "Saved" }).waitFor();
 			await signup
 				.getByRole("link", { name: "Example tool", exact: true })
 				.waitFor();
@@ -6480,7 +6482,7 @@ describe("admin controls", () => {
 			const page = await pageForRole(undefined);
 			await page.goto(`${webUrl}/news`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
-			await page.getByRole("heading", { name: "News Archive" }).waitFor();
+			await page.getByRole("heading", { exact: true, name: "News" }).waitFor();
 			await page
 				.getByText("Public E2E news headline", { exact: true })
 				.waitFor();
@@ -6516,7 +6518,9 @@ describe("admin controls", () => {
 				.getByRole("link", { name: "Skills", exact: true })
 				.click();
 			await page.waitForURL(`${webUrl}/skills`);
-			await page.getByRole("heading", { name: "Agent Skills" }).waitFor();
+			await page
+				.getByRole("heading", { exact: true, name: "Skills" })
+				.waitFor();
 			await page.goto(`${webUrl}/skills/example-skill`, {
 				waitUntil: "domcontentloaded",
 			});
@@ -6531,14 +6535,18 @@ describe("admin controls", () => {
 			);
 			await page.getByRole("button", { name: "Back" }).click();
 			await page.waitForURL(`${webUrl}/skills`);
-			await page.getByRole("heading", { name: "Agent Skills" }).waitFor();
+			await page
+				.getByRole("heading", { exact: true, name: "Skills" })
+				.waitFor();
 
 			await page
 				.getByRole("navigation", { name: "Main navigation" })
 				.getByRole("link", { name: "MCP servers", exact: true })
 				.click();
 			await page.waitForURL(`${webUrl}/mcp`);
-			await page.getByRole("heading", { name: "MCP Servers" }).waitFor();
+			await page
+				.getByRole("heading", { exact: true, name: "MCP servers" })
+				.waitFor();
 			await page.goto(`${webUrl}/mcp/example-mcp`, {
 				waitUntil: "domcontentloaded",
 			});
@@ -6549,7 +6557,9 @@ describe("admin controls", () => {
 				.waitFor();
 			await page.getByRole("button", { name: "Back" }).click();
 			await page.waitForURL(`${webUrl}/mcp`);
-			await page.getByRole("heading", { name: "MCP Servers" }).waitFor();
+			await page
+				.getByRole("heading", { exact: true, name: "MCP servers" })
+				.waitFor();
 		}
 	);
 
@@ -6636,7 +6646,7 @@ describe("admin controls", () => {
 
 			await page.getByRole("button", { name: "Add to cart" }).click();
 			await page.getByRole("link", { name: "Stack, 1 item" }).click();
-			await page.getByRole("heading", { name: "Cart" }).waitFor();
+			await page.getByRole("heading", { exact: true, name: "Stack" }).waitFor();
 			await page
 				.getByRole("link", { name: "Second Search Result" })
 				.first()
@@ -6685,10 +6695,10 @@ describe("admin controls", () => {
 				"Use the existing design system."
 			);
 
-			await page.getByRole("button", { name: "Remove from cart" }).click();
-			await page.getByText("Your cart is empty").waitFor();
+			await page.getByRole("button", { name: "Remove from stack" }).click();
+			await page.getByText("Your stack is empty").waitFor();
 			await page.reload({ waitUntil: "domcontentloaded" });
-			await page.getByText("Your cart is empty").waitFor();
+			await page.getByText("Your stack is empty").waitFor();
 		}
 	);
 

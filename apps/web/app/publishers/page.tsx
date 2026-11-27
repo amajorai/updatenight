@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { DiscoveryEntry } from "@/src/components/discovery";
+import { ListingError } from "@/src/components/listing-error";
 import { serverFetch } from "@/src/lib/server-api";
 import { PublishersClient } from "./publishers-client";
 
@@ -17,11 +18,12 @@ interface ApiBrand {
 	verified: boolean;
 }
 
-async function fetchPublishers(): Promise<ApiBrand[]> {
+async function fetchPublishers(): Promise<ApiBrand[] | null> {
 	try {
 		return await serverFetch<ApiBrand[]>("/api/brands");
 	} catch {
-		return [];
+		// null, not [], so a failed call never looks like an empty list.
+		return null;
 	}
 }
 
@@ -45,6 +47,14 @@ function toDiscoveryEntry(brand: ApiBrand): DiscoveryEntry {
 
 export default async function PublishersPage() {
 	const publishers = await fetchPublishers();
+	if (!publishers) {
+		return (
+			<ListingError
+				subtitle="Companies and organizations behind the tools in our catalog."
+				title="Publishers"
+			/>
+		);
+	}
 
 	return <PublishersClient publishers={publishers.map(toDiscoveryEntry)} />;
 }

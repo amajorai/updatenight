@@ -12,6 +12,7 @@ import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
 import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
+import { PageHeader } from "@/src/components/page-header";
 import { useDataGrid } from "@/src/hooks/use-data-grid";
 import {
 	bulkApproveSponsorshipsAction,
@@ -253,7 +254,7 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
 			<div className="flex items-center justify-between">
-				<h1 className="font-medium text-foreground text-xl">Sponsorships</h1>
+				<PageHeader title="Sponsorships" />
 				<span className="text-foreground/40 text-sm">{data.length} total</span>
 			</div>
 

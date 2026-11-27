@@ -6,6 +6,7 @@ import {
 } from "@updatenight/ui/components/card";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/src/components/page-header";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
@@ -118,12 +119,7 @@ export default async function AdminDashboard() {
 
 	return (
 		<div className="space-y-8">
-			<div>
-				<h1 className="font-semibold text-xl">Overview</h1>
-				<p className="mt-0.5 text-muted-foreground text-sm">
-					Platform snapshot
-				</p>
-			</div>
+			<PageHeader subtitle="Platform snapshot" title="Overview" />
 
 			<section className="space-y-3">
 				<h2 className="font-medium text-muted-foreground text-xs uppercase tracking-wider">

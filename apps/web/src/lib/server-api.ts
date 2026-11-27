@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { ApiError } from "./api-error";
 
 export async function serverFetch<T>(
 	path: string,
@@ -18,7 +19,7 @@ export async function serverFetch<T>(
 		cache: "no-store",
 	});
 	if (!res.ok) {
-		throw new Error(`API error ${res.status}: ${path}`);
+		throw new ApiError(res.status, path);
 	}
 	return res.json() as T;
 }

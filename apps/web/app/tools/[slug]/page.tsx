@@ -11,7 +11,7 @@ import { ImageCarousel } from "@/src/components/image-carousel";
 import { SavePopover } from "@/src/components/save-popover";
 import { ToolDetailClient } from "@/src/components/tool-detail-client";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
-import { SITE_URL } from "@/src/lib/site";
+import { NOT_FOUND_METADATA, SITE_URL } from "@/src/lib/site";
 
 interface EntryBody {
 	gettingStarted?: string;
@@ -101,7 +101,7 @@ export async function generateMetadata({
 	const { slug } = await params;
 	const entry = await fetchEntryDetail("tool", slug);
 	if (!entry) {
-		return {};
+		return NOT_FOUND_METADATA;
 	}
 	return {
 		title: entry.name,

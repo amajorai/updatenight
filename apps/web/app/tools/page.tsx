@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryBrowser } from "@/src/components/discovery";
+import { ListingError } from "@/src/components/listing-error";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
@@ -8,6 +9,10 @@ export const metadata: Metadata = {
 	description:
 		"Browse and discover tools for developers: frameworks, SDKs, libraries, and APIs.",
 };
+
+const TITLE = "Tools";
+const SUBTITLE =
+	"Browse tools for developers: frameworks, SDKs, libraries, and APIs.";
 
 interface ApiEntry {
 	_id: string;
@@ -102,7 +107,10 @@ export default async function ToolsPage({
 	searchParams: Promise<{ category?: string }>;
 }) {
 	const { category } = await searchParams;
-	const data = await fetchToolsDiscovery(category);
+	const data = await fetchToolsDiscovery(category).catch(() => null);
+	if (!data) {
+		return <ListingError subtitle={SUBTITLE} title={TITLE} />;
+	}
 
 	return (
 		<DiscoveryBrowser
@@ -110,8 +118,8 @@ export default async function ToolsPage({
 			data={data}
 			emptyMessage="No tools yet. Check back soon."
 			itemLabel="tools"
-			subtitle="Browse tools for developers: frameworks, SDKs, libraries, and APIs."
-			title="Tools"
+			subtitle={SUBTITLE}
+			title={TITLE}
 		/>
 	);
 }

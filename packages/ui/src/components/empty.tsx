@@ -101,3 +101,46 @@ export {
 	EmptyMedia,
 	EmptyTitle,
 };
+
+/**
+ * The one empty state of the app: optional icon, a title, a short
+ * description and an optional action (pass a link or button).
+ */
+function EmptyState({
+	action,
+	className,
+	description,
+	icon,
+	title,
+}: {
+	action?: React.ReactNode;
+	className?: string;
+	description?: React.ReactNode;
+	icon?: React.ReactNode;
+	title: React.ReactNode;
+}) {
+	return (
+		<Empty
+			className={cn(
+				"flex-none border border-border bg-foreground/[0.015] px-6 py-10",
+				className
+			)}
+		>
+			<EmptyHeader>
+				{icon && (
+					<EmptyMedia
+						className="rounded-2xl bg-foreground/5 text-foreground/60"
+						variant="icon"
+					>
+						{icon}
+					</EmptyMedia>
+				)}
+				<EmptyTitle className="text-base">{title}</EmptyTitle>
+				{description && <EmptyDescription>{description}</EmptyDescription>}
+			</EmptyHeader>
+			{action && <EmptyContent>{action}</EmptyContent>}
+		</Empty>
+	);
+}
+
+export { EmptyState };

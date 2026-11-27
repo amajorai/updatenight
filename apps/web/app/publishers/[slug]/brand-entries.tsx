@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@updatenight/ui/components/empty";
 import {
 	type DiscoveryEntry,
 	DiscoveryRow,
@@ -13,9 +14,10 @@ interface Props {
 export function BrandEntries({ entries }: Props) {
 	if (entries.length === 0) {
 		return (
-			<p className="py-16 text-center text-foreground/40 text-sm">
-				No published entries yet.
-			</p>
+			<EmptyState
+				description="Tools from this publisher appear here once they are published."
+				title="No published entries yet"
+			/>
 		);
 	}
 

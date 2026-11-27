@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@updatenight/ui/components/empty";
 import {
 	type DiscoveryEntry,
 	DiscoveryRow,
@@ -23,9 +24,10 @@ export function PublishersClient({ publishers }: Props) {
 					/>
 
 					{publishers.length === 0 ? (
-						<p className="py-16 text-center text-foreground/40 text-sm">
-							No publishers yet.
-						</p>
+						<EmptyState
+							description="Companies and makers appear here once their tools are in the catalog."
+							title="No publishers yet"
+						/>
 					) : (
 						<DiscoveryRow items={publishers} viewMode={viewMode} />
 					)}

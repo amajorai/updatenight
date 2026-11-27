@@ -1,6 +1,7 @@
 import { env } from "@updatenight/env/server";
 import type { Metadata } from "next";
 import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { PricingClient } from "@/src/components/pricing-client";
 import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
@@ -57,19 +58,18 @@ export default async function PricingPage() {
 		await fetchPricingData();
 
 	return (
-		<div className="container mx-auto max-w-5xl px-4 py-12">
-			<div className="mb-10 text-center">
-				<PageHeader
-					subtitle="The catalog is always free. Pro unlocks everything else."
-					title="Start free. Upgrade when it clicks."
-				/>
-			</div>
+		<PageShell>
+			<PageHeader
+				className="mb-10"
+				subtitle="The catalog is always free. Pro unlocks everything else."
+				title="Start free. Upgrade when it clicks."
+			/>
 			<PricingClient
 				count={count}
 				isAuthenticated={isAuthenticated}
 				projectPackAvailable={projectPackAvailable}
 				userTier={userTier}
 			/>
-		</div>
+		</PageShell>
 	);
 }

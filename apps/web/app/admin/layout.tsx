@@ -1,7 +1,9 @@
 import { buttonVariants } from "@updatenight/ui/components/button";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminMobileNav } from "@/src/components/admin-sidebar";
+import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
 import { canAccessAdmin } from "./access";
 
@@ -20,14 +22,17 @@ export default async function AdminLayout({
 
 	if (!canAccessAdmin(role)) {
 		return (
-			<div className="container mx-auto max-w-2xl px-4 py-16 text-center">
-				<p className="mb-4 text-foreground/60 text-sm">
-					Admin access required.
-				</p>
-				<Link className={buttonVariants({ variant: "default" })} href="/login">
-					Sign in
-				</Link>
-			</div>
+			<PageShell width="narrow">
+				<EmptyState
+					action={
+						<Link className={buttonVariants({ size: "sm" })} href="/login">
+							Sign in with another account
+						</Link>
+					}
+					description="This area is for Update Night admins and moderators."
+					title="Admin access required"
+				/>
+			</PageShell>
 		);
 	}
 

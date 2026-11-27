@@ -5,8 +5,10 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import type { DiscoveryEntry } from "@/src/components/discovery";
+import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
 import { serverFetch } from "@/src/lib/server-api";
+import { NOT_FOUND_METADATA } from "@/src/lib/site";
 import { BrandEntries } from "./brand-entries";
 import { PublisherDashboard } from "./publisher-dashboard";
 
@@ -75,8 +77,12 @@ const fetchPublisher = cache(async function fetchPublisher(slug: string) {
 				})
 			),
 		};
-	} catch {
-		return null;
+	} catch (error) {
+		// Only a 404 is a missing publisher; other failures reach the error state.
+		if (isNotFoundError(error)) {
+			return null;
+		}
+		throw error;
 	}
 });
 
@@ -84,7 +90,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { slug } = await params;
 	const data = await fetchPublisher(slug);
 	if (!data) {
-		return {};
+		return NOT_FOUND_METADATA;
 	}
 	return {
 		title: data.publisher.name,
@@ -145,7 +151,7 @@ export default async function PublisherPage({ params }: Props) {
 				</div>
 			</div>
 
-			<div className="mx-auto max-w-[600px]">
+			<div className="mx-auto max-w-3xl">
 				<div className="relative px-4">
 					<div className="flex items-end justify-between">
 						<div className="-mt-14 flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-4 ring-background sm:-mt-16 sm:h-24 sm:w-24">

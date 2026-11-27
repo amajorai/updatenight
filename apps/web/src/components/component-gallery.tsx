@@ -1,6 +1,7 @@
 import type { ComponentPreview as PreviewDefinition } from "@updatenight/types";
 import { Badge } from "@updatenight/ui/components/badge";
 import { buttonVariants } from "@updatenight/ui/components/button";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import { ArrowUpRight, Boxes, FolderOpen } from "lucide-react";
 import Link from "next/link";
 import { CartActionButton } from "@/src/components/cart-action-button";
@@ -43,17 +44,11 @@ export function ComponentLibraryGrid({
 }) {
 	if (libraries.length === 0) {
 		return (
-			<div className="rounded-2xl border border-border border-dashed px-6 py-16 text-center">
-				<FolderOpen
-					aria-hidden="true"
-					className="mx-auto mb-4 size-8 text-muted-foreground/50"
-				/>
-				<h2 className="font-medium text-lg">No component libraries yet</h2>
-				<p className="mx-auto mt-2 max-w-md text-muted-foreground text-sm">
-					Libraries will appear here with their individual components, previews,
-					and source links.
-				</p>
-			</div>
+			<EmptyState
+				description="Libraries will appear here with their components, previews and source links."
+				icon={<FolderOpen aria-hidden="true" className="size-5" />}
+				title="No component libraries yet"
+			/>
 		);
 	}
 
@@ -210,19 +205,11 @@ export function ComponentMasonryGallery({
 }) {
 	if (components.length === 0) {
 		return (
-			<div className="rounded-2xl border border-border border-dashed px-6 py-16 text-center">
-				<Boxes
-					aria-hidden="true"
-					className="mx-auto mb-4 size-8 text-muted-foreground/50"
-				/>
-				<h2 className="font-medium text-lg">
-					No components in this library yet
-				</h2>
-				<p className="mx-auto mt-2 max-w-md text-muted-foreground text-sm">
-					Add component pages with a live demo or preview media to fill this
-					gallery.
-				</p>
-			</div>
+			<EmptyState
+				description="This library has no component pages with a preview yet."
+				icon={<Boxes aria-hidden="true" className="size-5" />}
+				title="No components in this library yet"
+			/>
 		);
 	}
 
