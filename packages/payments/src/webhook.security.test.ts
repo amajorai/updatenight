@@ -4,6 +4,9 @@ mock.module("@updatenight/env/server", () => ({ env: {} }));
 const writes: unknown[] = [];
 mock.module("@updatenight/db", () => ({
 	Subscription: {
+		// The handler reads the stored plan before it writes; reads are not
+		// counted as billing writes.
+		findOne: () => ({ lean: () => Promise.resolve(null) }),
 		findOneAndUpdate: (...args: unknown[]) => {
 			writes.push(args);
 			return Promise.resolve(null);

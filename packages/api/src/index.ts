@@ -2,6 +2,7 @@ import { auth } from "@updatenight/auth";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { sessionMiddleware } from "./middleware/auth.ts";
+import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { admin } from "./routes/admin.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
@@ -32,6 +33,9 @@ app.use("*", async (c, next) => {
 	await sessionMiddleware(c, next);
 });
 
+// The plugin checkout under /auth takes client-chosen products, discounts and
+// metadata. Only a plan slug that is for sale gets through to it.
+app.use("/auth/*", planCheckoutGuard());
 app.on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw));
 
 app.get("/health", (c) => c.json({ ok: true }));

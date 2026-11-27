@@ -31,6 +31,7 @@ import {
 } from "better-auth/plugins";
 
 import { polarClient } from "./lib/payments";
+import { planCheckoutProducts } from "./plan-products";
 import { getConfiguredSocialProviders } from "./social-providers";
 
 export function createAuth() {
@@ -269,21 +270,9 @@ export function createAuth() {
 				enableCustomerPortal: true,
 				use: [
 					checkout({
-						products: [
-							{ productId: process.env.POLAR_PRODUCT_PRO ?? "", slug: "pro" },
-							{
-								productId: process.env.POLAR_PRODUCT_STUDIO ?? "",
-								slug: "studio",
-							},
-							{
-								productId: process.env.POLAR_PRODUCT_TEAM ?? "",
-								slug: "team",
-							},
-							{
-								productId: process.env.POLAR_PRODUCT_LIFETIME ?? "",
-								slug: "lifetime",
-							},
-						],
+						// Only the plans that are for sale. Studio and Team have no
+						// slug any more; their subscribers keep the portal below.
+						products: planCheckoutProducts(),
 						successUrl: env.POLAR_SUCCESS_URL,
 						authenticatedUsersOnly: true,
 					}),

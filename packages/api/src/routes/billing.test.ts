@@ -34,9 +34,8 @@ const createCheckout = mock(
 		url: "https://checkout.example.test/session-1",
 	})
 );
-const createProjectPackCheckout = mock(async (_userId: string) => ({
-	url: "https://checkout.example.test/project-pack",
-}));
+class CheckoutNotConfiguredError extends Error {}
+class CheckoutNotAvailableError extends Error {}
 let currentSubscription: Record<string, unknown> | null = null;
 const findSubscription = mock(() => ({
 	lean: async () => currentSubscription,
@@ -77,7 +76,8 @@ mock.module("@updatenight/payments", () => ({
 	handleWebhook,
 	createCheckout,
 	getSeasonalOffer,
-	createProjectPackCheckout,
+	CheckoutNotAvailableError,
+	CheckoutNotConfiguredError,
 	validatePolarWebhook,
 }));
 mock.module("@updatenight/db", () => ({
@@ -293,35 +293,138 @@ describe("subscription checkout", () => {
 		expect(createCheckout).not.toHaveBeenCalled();
 	});
 
-	it("starts Project Pack checkout for a free account", async () => {
-		currentSubscription = { tier: "free", status: "active" };
-		createProjectPackCheckout.mockClear();
+	it("sells only Pro and Lifetime: every other plan is refused before Polar", async () => {
+		createCheckout.mockClear();
+		for (const tier of [
+			"studio",
+			"team",
+			"free",
+			"project-pack",
+			"enterprise",
+			"PRO",
+			"",
+		]) {
+			const response = await authenticatedBillingApi.request("/checkout", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ tier, period: "yearly" }),
+			});
+
+			expect(response.status).toBe(400);
+		}
+		expect(createCheckout).not.toHaveBeenCalled();
+	});
+
+	it("has no Project Pack checkout route any more", async () => {
+		createCheckout.mockClear();
 		const response = await authenticatedBillingApi.request(
 			"/project-pack/checkout",
 			{ method: "POST" }
 		);
 
-		expect(response.status).toBe(200);
-		expect(createProjectPackCheckout).toHaveBeenCalledWith("user-1");
+		expect(response.status).toBe(404);
+		expect(createCheckout).not.toHaveBeenCalled();
+	});
+
+	it("needs a signed-in user", async () => {
+		createCheckout.mockClear();
+		const response = await billing.request("/checkout", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ tier: "pro" }),
+		});
+
+		expect(response.status).toBe(401);
+		expect(createCheckout).not.toHaveBeenCalled();
+	});
+
+	it("answers 503 not configured when the product id is missing", async () => {
+		createCheckout.mockClear();
+		createCheckout.mockImplementationOnce(() =>
+			Promise.reject(new CheckoutNotConfiguredError("POLAR_PRODUCT_PRO"))
+		);
+		const response = await authenticatedBillingApi.request("/checkout", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ tier: "pro" }),
+		});
+		const body = (await response.json()) as Record<string, unknown>;
+
+		expect(response.status).toBe(503);
+		expect(body).toEqual({
+			error: "Checkout is not configured for this plan.",
+			reason: "not_configured",
+		});
+		// The answer names no setting.
+		expect(JSON.stringify(body)).not.toContain("POLAR");
+	});
+
+	it("refuses a plan the payment layer does not sell", async () => {
+		createCheckout.mockClear();
+		createCheckout.mockImplementationOnce(() =>
+			Promise.reject(
+				new CheckoutNotAvailableError("This plan is not for sale.")
+			)
+		);
+		const response = await authenticatedBillingApi.request("/checkout", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ tier: "pro" }),
+		});
+
+		expect(response.status).toBe(400);
 		expect(await response.json()).toEqual({
-			url: "https://checkout.example.test/project-pack",
+			error: "This plan is not for sale.",
 		});
 	});
 
-	it("does not sell Project Pack to an account with an active paid plan", async () => {
-		currentSubscription = {
-			tier: "pro",
-			status: "active",
-			expiresAt: new Date(Date.now() + 60_000),
-		};
-		createProjectPackCheckout.mockClear();
-		const response = await authenticatedBillingApi.request(
-			"/project-pack/checkout",
-			{ method: "POST" }
-		);
+	it("stops selling Lifetime once the founding seats are gone", async () => {
+		createCheckout.mockClear();
+		countLifetimeSubscriptions.mockResolvedValueOnce(500);
+		const soldOut = await authenticatedBillingApi.request("/checkout", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ tier: "lifetime" }),
+		});
 
-		expect(response.status).toBe(409);
-		expect(createProjectPackCheckout).not.toHaveBeenCalled();
+		expect(soldOut.status).toBe(409);
+		expect(await soldOut.json()).toEqual({
+			error: "Founding Lifetime is sold out.",
+			reason: "sold_out",
+		});
+		expect(createCheckout).not.toHaveBeenCalled();
+
+		countLifetimeSubscriptions.mockResolvedValueOnce(499);
+		const lastSeat = await authenticatedBillingApi.request("/checkout", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ tier: "lifetime" }),
+		});
+
+		expect(lastSeat.status).toBe(200);
+		expect(createCheckout).toHaveBeenCalledWith("user-1", "lifetime", "yearly");
+	});
+
+	it("never reads a product id, price or tier flag from the request", async () => {
+		createCheckout.mockClear();
+		const response = await authenticatedBillingApi.request("/checkout", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				tier: "pro",
+				period: "monthly",
+				productId: "studio-product",
+				products: ["studio-product"],
+				price: 1,
+				amount: 1,
+				userId: "someone-else",
+				metadata: { type: "project-pack" },
+			}),
+		});
+
+		expect(response.status).toBe(200);
+		expect(createCheckout).toHaveBeenCalledTimes(1);
+		expect(createCheckout).toHaveBeenCalledWith("user-1", "pro", "monthly");
 	});
 });
 
@@ -355,6 +458,17 @@ describe("subscription status", () => {
 			status: "active",
 			expiresAt: expiresAt.toISOString(),
 		});
+	});
+});
+
+describe("subscription status with a plan name that is not known", () => {
+	it("reports the free plan", async () => {
+		currentSubscription = { tier: "enterprise", status: "active" };
+
+		const response = await authenticatedBillingApi.request("/subscription");
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ tier: "free", status: "active" });
 	});
 });
 
