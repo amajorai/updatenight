@@ -17,6 +17,8 @@ const {
 	submitPublicTool,
 	admitCommunityWrite,
 	admitAnonymousSearch,
+	admitKeywordSearch,
+	KEYWORD_SEARCH_PER_MINUTE,
 	reserveAnonymousEmbedding,
 	PublicWriteLimitError,
 	SearchLimitError,
@@ -256,6 +258,59 @@ integration(
 		expect(
 			(await budgets.findOne({ _id: `search:global:${day}` }))?.count
 		).toBe(20_000);
+	},
+	60_000
+);
+integration(
+	"keyword search is held to the limit of the minute per caller under concurrency and charges no other budget",
+	async () => {
+		// The count is kept per minute, so the calls must not cross into the
+		// next one.
+		const msIntoMinute = Date.now() % 60_000;
+		if (msIntoMinute > 45_000) {
+			await new Promise((resolve) =>
+				setTimeout(resolve, 60_500 - msIntoMinute)
+			);
+		}
+		const results = await Promise.allSettled(
+			Array.from({ length: KEYWORD_SEARCH_PER_MINUTE + 40 }, () =>
+				admitKeywordSearch("one-keyword-caller")
+			)
+		);
+		expect(
+			results.filter((result) => result.status === "fulfilled")
+		).toHaveLength(KEYWORD_SEARCH_PER_MINUTE);
+		const refused = results.filter(
+			(result): result is PromiseRejectedResult => result.status === "rejected"
+		);
+		expect(refused).toHaveLength(40);
+		for (const result of refused) {
+			expect(result.reason).toBeInstanceOf(SearchLimitError);
+			expect(result.reason.reason).toBe("rate_limit");
+			expect(result.reason.retryAfterSeconds).toBeGreaterThan(0);
+			expect(result.reason.retryAfterSeconds).toBeLessThanOrEqual(60);
+		}
+		await admitKeywordSearch("another-keyword-caller");
+
+		const budgets = mongoose.connection
+			.getClient()
+			.db()
+			.collection<{ _id: string; count: number; expiresAt: Date }>(
+				"public_write_budgets"
+			);
+		const rows = await budgets
+			.find({ _id: { $regex: "^keyword-search:" } })
+			.toArray();
+		// One counter per caller and minute, none across all callers, and each
+		// one is removed by the expiry index within minutes.
+		expect(rows.map((row) => row.count).sort((a, b) => a - b)).toEqual([
+			1,
+			KEYWORD_SEARCH_PER_MINUTE,
+		]);
+		for (const row of rows) {
+			expect(row._id).toContain(":identity:");
+			expect(row.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(120_000);
+		}
 	},
 	60_000
 );

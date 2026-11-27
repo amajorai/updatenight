@@ -139,9 +139,12 @@ async function admission(kind: WriteKind, identity: string) {
 		throw error;
 	}
 }
-export type SearchLimitReason = "anonymous_limit" | "global_budget";
-// Thrown when a visitor without an account may not search right now. It
-// carries what the 429 answer of the search route says.
+export type SearchLimitReason =
+	| "anonymous_limit"
+	| "global_budget"
+	| "rate_limit";
+// Thrown when a caller may not search right now. It carries what the 429
+// answer of the search route says.
 export class SearchLimitError extends PublicWriteLimitError {
 	readonly reason: SearchLimitReason;
 	readonly retryAfterSeconds: number;
@@ -169,6 +172,32 @@ export async function admitAnonymousSearch(identity: string): Promise<void> {
 			throw new SearchLimitError(
 				"anonymous_limit",
 				secondsUntil((hour + 1) * 3_600_000)
+			);
+		}
+		throw error;
+	}
+}
+// Keyword search calls no provider and is charged to no budget and no plan.
+// This limit only keeps one caller from hammering the database.
+export const KEYWORD_SEARCH_PER_MINUTE = 120;
+// Admits one keyword search: so many per identity per minute. The identity is
+// the one of the other public writes (publicWriteIdentity): the account when
+// signed in, the address otherwise. There is no budget across all callers on
+// purpose: the same query is free on `GET /api/entries?q=`, and a shared cap
+// would let one caller switch search off for everybody.
+export async function admitKeywordSearch(identity: string): Promise<void> {
+	const minute = Math.floor(Date.now() / 60_000);
+	try {
+		await reserve(
+			`keyword-search:identity:${identity}:${minute}`,
+			KEYWORD_SEARCH_PER_MINUTE,
+			new Date((minute + 2) * 60_000)
+		);
+	} catch (error) {
+		if (error instanceof PublicWriteLimitError) {
+			throw new SearchLimitError(
+				"rate_limit",
+				secondsUntil((minute + 1) * 60_000)
 			);
 		}
 		throw error;
