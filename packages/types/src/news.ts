@@ -1,6 +1,11 @@
 export type NewsStatus = "draft" | "published";
 
-export type NewsSourceKind = "telegram" | "text-paste" | "manual" | "agent";
+export type NewsSourceKind =
+	| "discord"
+	| "telegram"
+	| "text-paste"
+	| "manual"
+	| "agent";
 
 export interface NewsItem {
 	_id: string;

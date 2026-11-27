@@ -761,7 +761,18 @@ admin.get("/scrape/status", async (c) => {
 		}
 	}
 
+	// Bulk pipeline counts (ingested, triaged by type, extracted, news,
+	// skipped, failed, waiting). A failure here must not hide the rest.
+	let pipeline: unknown = null;
+	try {
+		const { pipelineCounts } = await import("@updatenight/scraper");
+		pipeline = await pipelineCounts({ Entry, News, RawSource, ScrapeJob });
+	} catch {
+		pipeline = null;
+	}
+
 	return c.json({
+		pipeline,
 		rawSources: byKind,
 		candidates: Object.fromEntries(
 			candidateStats.map((r: { _id: string; count: number }) => [
@@ -1668,7 +1679,8 @@ admin.post("/scrape/telegram-trigger", async (c) => {
 	const { ingestTelegramPosts, claimAndRun } = await import(
 		"@updatenight/scraper"
 	);
-	await ingestTelegramPosts(7);
+	// Everything the relay holds (90 days); ingest is idempotent.
+	await ingestTelegramPosts();
 	const jobId = await claimAndRun("telegram");
 	return c.json({ jobId });
 });

@@ -97,6 +97,8 @@ export interface Entry {
 	publishedAt?: Date;
 	repoUrl?: string;
 	screenshots: string[];
+	/** When the link was first shared on Discord or Telegram. */
+	sharedAt?: Date;
 	slug: string;
 	source: { kind: EntrySourceKind; ref?: string };
 	sponsored: boolean;

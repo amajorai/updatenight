@@ -389,6 +389,28 @@ function findRows(rows: TestDocument[], filter: unknown): TestDocument[] {
 	return rows.filter((document) => matchesFilter(document, filter));
 }
 
+// Conditional writes such as `{ orgId: null }` treat a field that was never
+// set as null, the way MongoDB does.
+function findOneAndUpdateRow(
+	rows: TestDocument[],
+	filter: unknown,
+	update: unknown
+): TestDocument | null {
+	const conditions = isRecord(filter) ? Object.entries(filter) : [];
+	const document = rows.find((row) =>
+		conditions.every(([field, expected]) =>
+			expected === null
+				? valueAtPath(row, field) == null
+				: matchesCondition(valueAtPath(row, field), expected)
+		)
+	);
+	if (!document) {
+		return null;
+	}
+	applyUpdate(document, update);
+	return document;
+}
+
 function updateRows(
 	rows: TestDocument[],
 	filter: unknown,
@@ -530,6 +552,9 @@ const Brand = {
 	find: mock((filter: unknown) =>
 		makeQuery(() => findRows(state.brands, filter))
 	),
+	findOneAndUpdate: asyncMock((filter: unknown, update: unknown) =>
+		findOneAndUpdateRow(state.brands, filter, update)
+	),
 	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
 		const document = findOne(state.brands, id);
 		if (!document) {
@@ -556,6 +581,9 @@ const BrandClaim = {
 		makeQuery(() => findRows(state.brandClaims, filter))
 	),
 	findById: asyncMock((id: string) => findOne(state.brandClaims, id) ?? null),
+	findOneAndUpdate: asyncMock((filter: unknown, update: unknown) =>
+		findOneAndUpdateRow(state.brandClaims, filter, update)
+	),
 	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
 		const document = findOne(state.brandClaims, id);
 		if (!document) {
@@ -808,6 +836,19 @@ const ingestTelegramPosts = asyncMock((days: number) => {
 	scraperCalls.push(`ingestTelegramPosts:${days}`);
 });
 const claimAndRun = asyncMock((sourceKind: string) => `claimed-${sourceKind}`);
+const pipelineCounts = asyncMock(() => ({
+	ingested: 4,
+	triaged: 3,
+	catalog: 1,
+	news: 1,
+	skipped: 1,
+	extracted: 1,
+	newsWritten: 0,
+	failed: 0,
+	waitingTriage: 1,
+	waitingExtract: 0,
+	waitingNews: 1,
+}));
 const backfillImages = asyncMock((limit: number) => ({ processed: limit }));
 
 const findOrgMember = asyncMock(
@@ -848,6 +889,7 @@ mock.module("@updatenight/scraper", () => ({
 	discoverGitHubStars,
 	ingestAllDiscordChannels,
 	ingestTelegramPosts,
+	pipelineCounts,
 	runComponentLibraryImport,
 	runDiscordImport,
 	runGithubImport,
@@ -1637,6 +1679,7 @@ describe("admin API mutation workflows", () => {
 		const scrapeStatus = await callAdmin("admin", "/scrape/status", "GET");
 		expect(scrapeStatus.status).toBe(200);
 		expect(await responseDocument(scrapeStatus)).toMatchObject({
+			pipeline: { ingested: 4, waitingTriage: 1, waitingNews: 1 },
 			rawSources: { github: { processed: 1, unprocessed: 1 } },
 			candidates: { pending: 2 },
 			entries: { draft: 5, published: 2 },
@@ -1816,7 +1859,7 @@ describe("admin API mutation workflows", () => {
 		);
 		expect(telegramTrigger.status).toBe(200);
 		expect(await telegramTrigger.json()).toEqual({ jobId: "claimed-telegram" });
-		expect(ingestTelegramPosts).toHaveBeenCalledWith(7);
+		expect(ingestTelegramPosts).toHaveBeenCalledWith();
 
 		const pasted = await callAdmin("admin", "/scrape/text-paste", "POST", {
 			text: "Visit https://manual.example.test/a and https://manual.example.test/a then https://manual.example.test/b",

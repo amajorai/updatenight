@@ -1,5 +1,11 @@
 import { env } from "@updatenight/env/server";
 import type { EntryDraft } from "@updatenight/types";
+import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
+import {
+	CATALOG_CATEGORY_NAMES,
+	normalizeCategories,
+	normalizeTags,
+} from "@updatenight/types/taxonomy";
 import { z } from "zod";
 import { CLAUDE_MODEL_ID, queryObject } from "./claude-query.ts";
 import { capturePageImages, extractReadmeImages } from "./images.ts";
@@ -13,7 +19,7 @@ const EntryBodySchema = z.object({
 });
 
 const EntryDraftSchema = z.object({
-	kind: z.enum(["tool", "skill", "mcp"]),
+	kind: z.enum(CATALOG_ENTRY_KINDS),
 	name: z.string(),
 	tagline: z.string(),
 	description: z.string(),
@@ -44,12 +50,12 @@ const NewsDraftSchema = z.object({
 	confidence: z.number().min(0).max(1).optional(),
 });
 
-// Flat schema — discriminated unions confuse the model and cause schema mismatches.
+// Flat schema, discriminated unions confuse the model and cause schema mismatches.
 // All fields optional except contentType; we pick the relevant ones after.
 const ClassifiedResultSchema = z.object({
 	contentType: z.enum(["catalog", "news"]),
 	// catalog fields
-	kind: z.enum(["tool", "skill", "mcp"]).optional(),
+	kind: z.enum(CATALOG_ENTRY_KINDS).optional(),
 	name: z.string().optional(),
 	tagline: z.string().optional(),
 	description: z.string().optional(),
@@ -102,25 +108,25 @@ export type ClassifiedDraft =
 const EXTRACT_SYSTEM = `You extract catalog entries from web pages for the Update Night AI dev tool catalog.
 
 Rules:
-- kind: "tool" for libraries/APIs/platforms, "skill" for agent skills, "mcp" for MCP servers
+- kind: "tool" for libraries/APIs/platforms/apps, "skill" for agent skills, "mcp" for MCP servers, "component-library" for UI component libraries and design systems, "component" for a single UI component
 - tagline: 1 sentence, plain English, no em dashes, no hype words (no "AI-powered", "game-changing", "revolutionary")
-- description: 2-4 sentences, calm and factual — synthesize from README and description, do NOT leave empty
-- installSnippet: exact install/usage command from the README (npm install, pip install, cargo add, etc.) — look hard for it
+- description: 2-4 sentences, calm and factual, synthesize from README and description, do NOT leave empty
+- installSnippet: exact install/usage command from the README (npm install, pip install, cargo add, etc.), look hard for it
 - repoUrl: if content is from a GitHub repo, set this to the GitHub URL
 - homepageUrl: prefer the project's own website; fall back to GitHub URL if no separate site
 - docsUrl: set if a separate docs site is mentioned (e.g. docs.example.com)
 - pricing: "open-source" for MIT/Apache/etc repos; "free" if free hosted; "unknown" if unclear
-- categories: always populate from the content (e.g. ["LLM", "RAG", "Code Generation"])
+- categories: 1 to 3 values chosen ONLY from this list: ${CATALOG_CATEGORY_NAMES.join(", ")}
 - tags: populate from topics/keywords in the content
-- body: ALWAYS populate this — it is required whenever there is a README or description. Only omit if the page has fewer than 3 sentences of content about the tool.
+- body: ALWAYS populate this, it is required whenever there is a README or description. Only omit if the page has fewer than 3 sentences of content about the tool.
   - overview: 3-5 sentence factual explanation of what the tool is and how it works internally
-  - useCases: who uses it and when — specific job roles, workflows, or problem scenarios it solves
+  - useCases: who uses it and when, specific job roles, workflows, or problem scenarios it solves
   - keyFeatures: 3-7 specific capabilities as short bullet strings (no hype, concrete facts only)
   - limitations: honest constraints, known gotchas, or what the tool does NOT handle well
-  - gettingStarted: the first concrete steps beyond installation — key config, concepts, or a minimal example
+  - gettingStarted: the first concrete steps beyond installation, key config, concepts, or a minimal example
 - brandName: the company or organization behind the tool (e.g. "Vercel", "Anthropic"). Use the legal/brand name. Omit if it's a solo open-source project with no company.
 - brandWebsite: the brand's main website domain (e.g. "vercel.com"). Omit if no clear company.
-- priceEstimate: a specific price point if clearly stated (e.g. "$10/mo", "From $29/month", "Free up to 1M tokens/month"). This is distinct from pricingNotes — only set if there's an explicit price.
+- priceEstimate: a specific price point if clearly stated (e.g. "$10/mo", "From $29/month", "Free up to 1M tokens/month"). This is distinct from pricingNotes, only set if there's an explicit price.
 - confidence: 0-1 float, your certainty about the extraction quality`;
 
 const CLASSIFY_SYSTEM = `You classify web pages as either "catalog" (a dev tool, library, API, platform, MCP server, or agent skill) or "news" (a blog post, announcement, article, changelog, or tutorial).
@@ -129,19 +135,19 @@ If "catalog": extract the tool as a structured catalog entry.
 If "news": extract the news article metadata.
 
 Rules for catalog entries:
-- kind: "tool" for libraries/APIs/platforms, "skill" for agent skills, "mcp" for MCP servers
+- kind: "tool" for libraries/APIs/platforms/apps, "skill" for agent skills, "mcp" for MCP servers, "component-library" for UI component libraries and design systems, "component" for a single UI component
 - tagline: 1 sentence, plain English, no hype words
-- description: 2-4 sentences, factual — do NOT leave empty
+- description: 2-4 sentences, factual, do NOT leave empty
 - installSnippet: exact install command from the content if present
 - repoUrl: set to GitHub URL if content is from a GitHub repo
 - homepageUrl: project's own site; fall back to GitHub URL if none
 - docsUrl: set if a separate docs site is mentioned
 - pricing: "open-source" for MIT/Apache repos; "unknown" if unclear
-- categories: always populate (e.g. ["LLM", "RAG"])
+- categories: 1 to 3 values chosen ONLY from this list: ${CATALOG_CATEGORY_NAMES.join(", ")}
 - tags: always populate from topics/keywords
-- body: ALWAYS populate this — required when there is meaningful content. Only omit if fewer than 3 sentences exist about the tool.
+- body: ALWAYS populate this, required when there is meaningful content. Only omit if fewer than 3 sentences exist about the tool.
   - overview: 3-5 sentence factual explanation of what the tool is and how it works
-  - useCases: who uses it and when — specific job roles, workflows, or problem scenarios
+  - useCases: who uses it and when, specific job roles, workflows, or problem scenarios
   - keyFeatures: 3-7 specific capabilities as short bullet strings (concrete facts only)
   - limitations: honest constraints or what the tool does NOT handle well
   - gettingStarted: first concrete steps beyond installation
@@ -154,6 +160,21 @@ Rules for news:
 - sourceName: the publication or site name
 - topics: 1-5 topic tags
 - confidence: 0-1 float`;
+
+/**
+ * Categories restricted to the fixed taxonomy; free-text values that do
+ * not map onto it are kept as tags.
+ */
+function taxonomyFields(
+	categories: readonly string[],
+	tags: readonly string[]
+): { categories: string[]; tags: string[] } {
+	const normalized = normalizeCategories(categories);
+	return {
+		categories: normalized.categories,
+		tags: normalizeTags([...tags, ...normalized.unmatched]),
+	};
+}
 
 const EXTRACT_CONCURRENCY = 3;
 const EXTRACT_TIMEOUT_MS = 45_000;
@@ -312,7 +333,7 @@ async function captureImages(
 	const isGithubHomepage = GITHUB_REPO_RE.test(homepageUrl);
 
 	// GitHub repo with no external site: use GitHub social preview + README images.
-	// GitHub blocks headless browsers so Playwright always fails — skip it entirely.
+	// GitHub blocks headless browsers so Playwright always fails, skip it entirely.
 	if (isGithubInput && isGithubHomepage) {
 		const ghMatch = GITHUB_REPO_RE.exec(inputUrl);
 		const githubOg = ghMatch
@@ -395,7 +416,14 @@ export async function extractEntryFromUrl(
 		const cacheKey = `extract:${url}:${MODEL_ID}`;
 		const cached = await getExtractionCache(cacheKey);
 		if (cached) {
-			return cached as { data: EntryDraft; usage: AiUsage };
+			const hit = cached as { data: EntryDraft; usage: AiUsage };
+			return {
+				...hit,
+				data: {
+					...hit.data,
+					...taxonomyFields(hit.data.categories ?? [], hit.data.tags ?? []),
+				},
+			};
 		}
 	}
 
@@ -432,6 +460,7 @@ export async function extractEntryFromUrl(
 	const result = {
 		data: {
 			...object,
+			...taxonomyFields(object.categories, object.tags),
 			slug,
 			source: { kind: "manual" },
 			sponsored: false,
@@ -474,8 +503,7 @@ async function buildCatalogResult(
 		repoUrl: object.repoUrl,
 		docsUrl: object.docsUrl,
 		installSnippet: object.installSnippet,
-		categories: object.categories ?? [],
-		tags: object.tags ?? [],
+		...taxonomyFields(object.categories ?? [], object.tags ?? []),
 		pricing: object.pricing ?? "unknown",
 		pricingNotes: object.pricingNotes,
 		body: object.body,
@@ -497,7 +525,7 @@ export async function classifyAndExtractUrl(
 ): Promise<ClassifiedDraft> {
 	const MODEL_ID = CLAUDE_MODEL_ID;
 
-	// GitHub stars are always catalog tools — skip classification
+	// GitHub stars are always catalog tools, skip classification
 	if (sourceKind === "github") {
 		const { data: entry, usage } = await extractEntryFromUrl(
 			url,
@@ -612,7 +640,7 @@ interface ExtractedBrandData {
 	priceEstimate?: string;
 }
 
-async function resolveBrandId(
+export async function resolveBrandId(
 	brandData: ExtractedBrandData,
 	repoUrl?: string
 ): Promise<string | undefined> {
@@ -706,14 +734,14 @@ const NEWS_PROCESS_SYSTEM = `You are an analyst for the Update Night newsletter,
 Given a news article, extract structured metadata that helps readers quickly understand what happened and what it means.
 
 Rules:
-- title: clean, factual title — no clickbait, no em dashes
-- summary: 2-3 sentences covering who/what/when — factual, no hype
+- title: clean, factual title, no clickbait, no em dashes
+- summary: 2-3 sentences covering who/what/when, factual, no hype
 - whyItMatters: 1-2 sentences on why this is significant specifically for AI builders, developers, or the open-source ecosystem
-- impact: 1-2 sentences on concrete changes — pricing, API behavior, workflows, ecosystem shifts
+- impact: 1-2 sentences on concrete changes, pricing, API behavior, workflows, ecosystem shifts
 - sentiment: "positive" (good news for devs), "negative" (bad news, deprecations, restrictions), "controversial" (mixed reactions), "neutral" (purely informational)
 - category: pick the best fit: "launch" (new product/feature), "research" (paper/model release), "acquisition" (M&A), "update" (version/feature update), "deprecation" (sunset/removal), "funding" (investment round), "community" (open-source, governance), "other"
-- keyTakeaways: 2-4 bullet strings, each starting with a verb, max 15 words each — what should the reader remember
-- tweetableInsight: one punchy sentence (max 220 chars) capturing the most shareable insight — no hashtags
+- keyTakeaways: 2-4 bullet strings, each starting with a verb, max 15 words each, what should the reader remember
+- tweetableInsight: one punchy sentence (max 220 chars) capturing the most shareable insight, no hashtags
 - relatedTech: list of specific tools, models, frameworks, or companies mentioned (e.g. ["Claude", "LangChain", "Anthropic"])`;
 
 const NewsDraftProcessSchema = z.object({

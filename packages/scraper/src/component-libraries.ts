@@ -80,6 +80,26 @@ interface ComponentLibraryScrapeJob {
 	status: "queued" | "running" | "done" | "failed";
 }
 
+/**
+ * A public fetch failure the bulk pipeline can tell apart: an unresolvable
+ * host or HTTP 404/410 means a dead link, other failures do not.
+ */
+export class PublicFetchError extends Error {
+	readonly code: "content-type" | "dns" | "http";
+	readonly status?: number;
+
+	constructor(
+		message: string,
+		code: "content-type" | "dns" | "http",
+		status?: number
+	) {
+		super(message);
+		this.name = "PublicFetchError";
+		this.code = code;
+		this.status = status;
+	}
+}
+
 interface ResolvedPublicUrl {
 	address: LookupAddress;
 	url: URL;
@@ -189,7 +209,10 @@ async function resolvePublicHttpsUrl(
 		try {
 			addresses = await dnsLookup(hostname, { all: true, verbatim: true });
 		} catch {
-			throw new Error("Scrape URL hostname could not be resolved");
+			throw new PublicFetchError(
+				"Scrape URL hostname could not be resolved",
+				"dns"
+			);
 		}
 		if (
 			addresses.length === 0 ||
@@ -205,6 +228,32 @@ async function resolvePublicHttpsUrl(
 		throw new Error("Scrape URL hostname could not be resolved");
 	}
 	return { address, url };
+}
+
+type LookupCallback = (
+	error: NodeJS.ErrnoException | null,
+	address: string | LookupAddress[],
+	family?: number
+) => void;
+
+/**
+ * A socket lookup pinned to the address that passed the public check, so a
+ * second DNS answer cannot point the request somewhere private. Bun asks
+ * with `all: true` and then needs the list form; answering with a bare
+ * address there fails every request with "Invalid IP address".
+ */
+export function pinnedLookup(address: LookupAddress) {
+	return (
+		_host: string,
+		options: { all?: boolean } | undefined,
+		callback: LookupCallback
+	): void => {
+		if (options?.all) {
+			callback(null, [address]);
+			return;
+		}
+		callback(null, address.address, address.family);
+	};
 }
 
 export async function assertPublicHttpsUrl(value: string): Promise<URL> {
@@ -250,8 +299,7 @@ function requestPublicHtml(
 					Accept: "text/html,application/xhtml+xml",
 					"User-Agent": "UpdateNightBot/1.0 (+https://updatenight.com)",
 				},
-				lookup: (_host, _options, callback) =>
-					callback(null, address.address, address.family),
+				lookup: pinnedLookup(address),
 				signal: AbortSignal.timeout(10_000),
 				...(isIP(hostname) ? {} : { servername: hostname }),
 			},
@@ -282,7 +330,11 @@ export async function fetchPublicHtml(value: string): Promise<PublicHtmlPage> {
 
 		if (statusCode < 200 || statusCode >= 300) {
 			response.destroy();
-			throw new Error(`Component page returned HTTP ${statusCode}`);
+			throw new PublicFetchError(
+				`Component page returned HTTP ${statusCode}`,
+				"http",
+				statusCode
+			);
 		}
 		const contentTypeHeader = response.headers["content-type"];
 		const contentTypes: string[] = [];
@@ -297,7 +349,10 @@ export async function fetchPublicHtml(value: string): Promise<PublicHtmlPage> {
 			)
 		) {
 			response.destroy();
-			throw new Error("Component pages must be HTML");
+			throw new PublicFetchError(
+				"Component pages must be HTML",
+				"content-type"
+			);
 		}
 		return { html: await readBoundedBody(response), url: resolved.url.href };
 	}

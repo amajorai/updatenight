@@ -14,6 +14,11 @@ const scrapeJobSchema = new Schema(
 		extractedCount: { type: Number, default: 0 },
 		errors: { type: [String], default: [] },
 		completedAt: { type: Date },
+		// Bulk pipeline: which stage ran, its counts, and when to run again
+		// after every Claude subscription account hit its limit.
+		stage: { type: String },
+		stats: { type: Schema.Types.Mixed },
+		retryAt: { type: Date },
 	},
 	{ timestamps: true, suppressReservedKeysWarning: true }
 );

@@ -29,8 +29,24 @@ export async function importComponentLibrary(
 	});
 }
 
+/** Bulk pipeline counts, see packages/scraper/src/bulk/job.ts. */
+export interface PipelineCounts {
+	catalog: number;
+	extracted: number;
+	failed: number;
+	ingested: number;
+	news: number;
+	newsWritten: number;
+	skipped: number;
+	triaged: number;
+	waitingExtract: number;
+	waitingNews: number;
+	waitingTriage: number;
+}
+
 export async function fetchScrapeStatus() {
 	return await serverFetch<{
+		pipeline?: PipelineCounts | null;
 		rawSources: Record<string, { processed: number; unprocessed: number }>;
 		entries: Record<string, number>;
 		news: Record<string, number>;

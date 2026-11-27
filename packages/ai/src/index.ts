@@ -1,5 +1,18 @@
 export type { ChatCitation } from "./chat.ts";
 export { chat, chatWithCatalog } from "./chat.ts";
+export type { QueryOptions, QueryUsage } from "./claude-query.ts";
+export {
+	CLAUDE_MODEL_ID,
+	CLAUDE_TRIAGE_MODEL_ID,
+	ClaudeAuthError,
+	ClaudeBillingError,
+	ClaudeLimitError,
+	claudeAccountCount,
+	claudeCapacity,
+	parseJsonAnswer,
+	queryObject,
+	queryText,
+} from "./claude-query.ts";
 export {
 	chunkText,
 	embed,
@@ -14,6 +27,7 @@ export {
 	extractEntryFromUrl,
 	processEntryById,
 	processNewsById,
+	resolveBrandId,
 } from "./extract.ts";
 export { capturePageImages, extractReadmeImages } from "./images.ts";
 export type { SemanticSearchOptions, SemanticSearchResult } from "./search.ts";
