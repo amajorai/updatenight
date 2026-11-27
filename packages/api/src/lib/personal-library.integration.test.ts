@@ -33,8 +33,15 @@ afterAll(async () => {
 	}
 });
 const objectId = () => new mongoose.Types.ObjectId().toString();
+const limited = (results: PromiseSettledResult<unknown>[]) =>
+	results.filter(
+		(result) =>
+			result.status === "rejected" && result.reason instanceof LibraryLimitError
+	);
+const fulfilled = (results: PromiseSettledResult<unknown>[]) =>
+	results.filter((result) => result.status === "fulfilled");
 integration(
-	"all concurrent free saves share five slots, duplicate saves are idempotent, and deletion frees capacity",
+	"free saves are not capped, duplicate saves are idempotent, and deletion works",
 	async () => {
 		const userId = objectId();
 		const results = await Promise.allSettled(
@@ -42,81 +49,134 @@ integration(
 				createPersonalSave(userId, { entryId: objectId(), collectionIds: [] })
 			)
 		);
-		expect(
-			results.filter((result) => result.status === "fulfilled")
-		).toHaveLength(5);
-		expect(
-			results.filter(
-				(result) =>
-					result.status === "rejected" &&
-					result.reason instanceof LibraryLimitError
-			)
-		).toHaveLength(25);
+		expect(fulfilled(results)).toHaveLength(30);
 		const saves = await Save.find({ userId, organizationId: null });
-		expect(saves).toHaveLength(5);
+		expect(saves).toHaveLength(30);
 		const duplicate = await createPersonalSave(userId, {
 			entryId: saves[0].entryId.toString(),
 		});
 		expect(duplicate._id.toString()).toBe(saves[0]._id.toString());
 		await deletePersonalSave(userId, { saveId: saves[0]._id.toString() });
-		await createPersonalSave(userId, { entryId: objectId() });
-		expect(await Save.countDocuments({ userId, organizationId: null })).toBe(5);
+		expect(await Save.countDocuments({ userId, organizationId: null })).toBe(
+			29
+		);
 	},
-	60_000
+	120_000
 );
 integration(
-	"paid libraries preserve owned collections, expired plans lose writes but retain existing assignments and deletion",
+	"a free account holds exactly three folders under concurrency, and a delete frees one",
 	async () => {
 		const userId = objectId();
-		const otherUser = objectId();
+		const results = await Promise.allSettled(
+			Array.from({ length: 30 }, (_, index) =>
+				createPersonalCollection(userId, `Folder ${index}`)
+			)
+		);
+		expect(fulfilled(results)).toHaveLength(3);
+		expect(limited(results)).toHaveLength(27);
+		expect(await Collection.countDocuments({ userId })).toBe(3);
+
+		// The slot is bookkeeping: clients do not see it.
+		const created = fulfilled(results)[0] as PromiseFulfilledResult<{
+			toJSON(): Record<string, unknown>;
+		}>;
+		expect("freeFolderSlot" in created.value.toJSON()).toBe(false);
+		const listed = await Collection.find({ userId }).lean();
+		expect(listed.every((folder) => !("freeFolderSlot" in folder))).toBe(true);
+
+		const [first] = await Collection.find({ userId });
+		await deletePersonalCollection(userId, first._id.toString());
+		const refill = await Promise.allSettled(
+			Array.from({ length: 10 }, () =>
+				createPersonalCollection(userId, "Again")
+			)
+		);
+		expect(fulfilled(refill)).toHaveLength(1);
+		expect(await Collection.countDocuments({ userId })).toBe(3);
+
+		// A free user files saves into folders of their own, not of others.
+		const [mine] = await Collection.find({ userId });
+		const saved = await createPersonalSave(userId, {
+			entryId: objectId(),
+			collectionIds: [mine._id.toString()],
+		});
+		expect(saved.collectionIds.map(String)).toEqual([mine._id.toString()]);
+		await expect(
+			createPersonalSave(objectId(), {
+				entryId: objectId(),
+				collectionIds: [mine._id.toString()],
+			})
+		).rejects.toBeInstanceOf(LibraryLimitError);
+	},
+	120_000
+);
+integration(
+	"folders from a paid plan count toward the free limit once the plan has ended",
+	async () => {
+		const userId = objectId();
 		await Subscription.create({
 			userId,
 			tier: "pro",
 			status: "active",
 			expiresAt: new Date(Date.now() + 86_400_000),
 		});
-		const folder = await createPersonalCollection(userId, "Projects");
+		const paid = await Promise.all(
+			Array.from({ length: 5 }, (_, index) =>
+				createPersonalCollection(userId, `Paid ${index}`)
+			)
+		);
+		expect(paid).toHaveLength(5);
 		const saves = await Promise.all(
 			Array.from({ length: 8 }, () =>
 				createPersonalSave(userId, {
 					entryId: objectId(),
-					collectionIds: [folder._id.toString()],
+					collectionIds: [paid[0]._id.toString()],
 				})
 			)
 		);
-		expect(saves).toHaveLength(8);
-		expect(saves[0].collectionIds.map(String)).toEqual([folder._id.toString()]);
-		const free = await createPersonalSave(otherUser, {
-			entryId: objectId(),
-			collectionIds: [folder._id.toString()],
-		});
-		expect(free.collectionIds).toHaveLength(0);
+		expect(saves[0].collectionIds.map(String)).toEqual([
+			paid[0]._id.toString(),
+		]);
+
 		await Subscription.updateOne(
 			{ userId },
 			{ $set: { expiresAt: new Date(0) } }
 		);
+		// Over the limit: no new folder, and the folders there are stay.
 		await expect(
-			createPersonalCollection(userId, "Forbidden")
+			createPersonalCollection(userId, "One more")
 		).rejects.toBeInstanceOf(LibraryLimitError);
-		await expect(
-			createPersonalSave(userId, { entryId: objectId() })
-		).rejects.toBeInstanceOf(LibraryLimitError);
-		const preserved = await updatePersonalSave(
-			userId,
-			saves[0]._id.toString(),
-			{ collectionIds: [] }
+		expect(await Collection.countDocuments({ userId })).toBe(5);
+		// Saving and filing into existing folders still work on the free plan.
+		await createPersonalSave(userId, {
+			entryId: objectId(),
+			collectionIds: [paid[1]._id.toString()],
+		});
+		const cleared = await updatePersonalSave(userId, saves[0]._id.toString(), {
+			collectionIds: [],
+		});
+		expect(cleared.collectionIds).toHaveLength(0);
+
+		// Down to two folders: one more fits, the next does not.
+		for (const folder of paid.slice(0, 3)) {
+			await deletePersonalCollection(userId, folder._id.toString());
+		}
+		const refill = await Promise.allSettled(
+			Array.from({ length: 6 }, () => createPersonalCollection(userId, "New"))
 		);
-		expect(preserved.collectionIds.map(String)).toEqual([
-			folder._id.toString(),
-		]);
+		expect(fulfilled(refill)).toHaveLength(1);
+		expect(limited(refill)).toHaveLength(5);
+		expect(await Collection.countDocuments({ userId })).toBe(3);
+
+		const otherUser = objectId();
 		expect(
-			await deletePersonalSave(otherUser, { saveId: saves[0]._id.toString() })
+			await deletePersonalSave(otherUser, { saveId: saves[1]._id.toString() })
 		).toBeNull();
 		expect(
-			await deletePersonalSave(userId, { saveId: saves[0]._id.toString() })
+			await deletePersonalSave(userId, { saveId: saves[1]._id.toString() })
 		).not.toBeNull();
 	},
-	60_000
+	120_000
 );
 // The tests below hold on both paths: in a transaction on a replica set, and
 // with single conditional writes on a standalone mongod.
@@ -130,64 +190,6 @@ integration(
 		);
 		expect(new Set(results.map((save) => save._id.toString())).size).toBe(1);
 		expect(await Save.countDocuments({ userId, organizationId: null })).toBe(1);
-	},
-	60_000
-);
-integration(
-	"saves that predate the cap bookkeeping still count toward the free cap under concurrency",
-	async () => {
-		const userId = objectId();
-		// Written the way a paid plan or an older version wrote them.
-		await Save.create(
-			Array.from({ length: 4 }, () => ({
-				userId,
-				entryId: objectId(),
-				organizationId: null,
-			}))
-		);
-		const results = await Promise.allSettled(
-			Array.from({ length: 12 }, () =>
-				createPersonalSave(userId, { entryId: objectId() })
-			)
-		);
-		expect(
-			results.filter((result) => result.status === "fulfilled")
-		).toHaveLength(1);
-		expect(
-			results.filter(
-				(result) =>
-					result.status === "rejected" &&
-					result.reason instanceof LibraryLimitError
-			)
-		).toHaveLength(11);
-		expect(await Save.countDocuments({ userId, organizationId: null })).toBe(5);
-
-		const overCap = objectId();
-		await Save.create(
-			Array.from({ length: 7 }, () => ({
-				userId: overCap,
-				entryId: objectId(),
-				organizationId: null,
-			}))
-		);
-		await expect(
-			createPersonalSave(overCap, { entryId: objectId() })
-		).rejects.toBeInstanceOf(LibraryLimitError);
-		const saves = await Save.find({ userId: overCap, organizationId: null });
-		for (const save of saves.slice(0, 3)) {
-			await deletePersonalSave(overCap, { saveId: save._id.toString() });
-		}
-		const refill = await Promise.allSettled(
-			Array.from({ length: 6 }, () =>
-				createPersonalSave(overCap, { entryId: objectId() })
-			)
-		);
-		expect(
-			refill.filter((result) => result.status === "fulfilled")
-		).toHaveLength(1);
-		expect(
-			await Save.countDocuments({ userId: overCap, organizationId: null })
-		).toBe(5);
 	},
 	60_000
 );

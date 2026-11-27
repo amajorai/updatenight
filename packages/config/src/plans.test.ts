@@ -90,6 +90,8 @@ describe("plan limits", () => {
 			uncachedEmbeddingsPerDay: 20_000,
 		});
 		expect(QUOTAS.freeFolderMax).toBe(3);
+		// Saves are not limited on any plan.
+		expect("freeSaveMax" in QUOTAS).toBe(false);
 	});
 });
 

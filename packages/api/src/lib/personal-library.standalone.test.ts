@@ -51,8 +51,7 @@ function duplicate(keyPattern: Record<string, number>) {
 	});
 }
 
-// The unique indexes of the Save model. The slot index only holds once the
-// library has built it, so a write that relies on it too early is counted.
+// The unique index of the Save model: one personal save per user and entry.
 function assertUnique(candidate: Row) {
 	for (const other of saves) {
 		if (other._id === candidate._id || other.userId !== candidate.userId) {
@@ -65,12 +64,26 @@ function assertUnique(candidate: Row) {
 		) {
 			throw duplicate({ userId: 1, entryId: 1 });
 		}
+	}
+}
+
+// The unique slot index of the Collection model. It only holds once the
+// library has built it, so a write that relies on it too early is counted.
+function assertFreeSlot(candidate: Row) {
+	if (candidate.freeFolderSlot === undefined) {
+		return;
+	}
+	if (!slotIndexBuilt) {
+		slotWritesBeforeIndex++;
+		return;
+	}
+	for (const other of folders) {
 		if (
-			slotIndexBuilt &&
-			candidate.freeSaveSlot !== undefined &&
-			other.freeSaveSlot === candidate.freeSaveSlot
+			other._id !== candidate._id &&
+			other.userId === candidate.userId &&
+			other.freeFolderSlot === candidate.freeFolderSlot
 		) {
-			throw duplicate({ userId: 1, freeSaveSlot: 1 });
+			throw duplicate({ userId: 1, freeFolderSlot: 1 });
 		}
 	}
 }
@@ -123,23 +136,10 @@ const lockWrites = mock(async () => ({ modifiedCount: 1 }));
 const createIndex = mock(async (_keys: unknown, _options: unknown) => {
 	await yieldTurn();
 	slotIndexBuilt = true;
-	return "userId_1_freeSaveSlot_1";
+	return "userId_1_freeFolderSlot_1";
 });
 
 const Save = {
-	collection: { createIndex },
-	schema: {
-		indexes: () => [
-			[{ userId: 1, entryId: 1 }, { unique: true }],
-			[
-				{ userId: 1, freeSaveSlot: 1 },
-				{
-					unique: true,
-					partialFilterExpression: { freeSaveSlot: { $exists: true } },
-				},
-			],
-		],
-	},
 	countDocuments: (filter: Record<string, unknown>) =>
 		query(() => saves.filter((row) => matches(row, filter)).length),
 	create: async (documents: Record<string, unknown>[], options?: unknown) => {
@@ -148,9 +148,6 @@ const Save = {
 			throw new Error("A standalone write must not carry a session");
 		}
 		const row = { ...documents[0], _id: newId() } as Row;
-		if (row.freeSaveSlot !== undefined && !slotIndexBuilt) {
-			slotWritesBeforeIndex++;
-		}
 		assertUnique(row);
 		saves.push(row);
 		return [row];
@@ -195,40 +192,53 @@ const Save = {
 		}
 		return { acknowledged: true };
 	},
-	updateOne: async (
-		filter: Record<string, unknown>,
-		update: { $set: Record<string, unknown> }
-	) => {
-		await yieldTurn();
-		const row = saves.find((candidate) => matches(candidate, filter));
-		if (!row) {
-			return { matchedCount: 0 };
-		}
-		if (!slotIndexBuilt) {
-			slotWritesBeforeIndex++;
-		}
-		assertUnique({ ...row, ...update.$set });
-		Object.assign(row, update.$set);
-		return { matchedCount: 1 };
-	},
 };
 
 const Collection = {
+	collection: { createIndex },
+	schema: {
+		indexes: () => [
+			[{ userId: 1, createdAt: -1 }, {}],
+			[
+				{ userId: 1, freeFolderSlot: 1 },
+				{
+					unique: true,
+					partialFilterExpression: { freeFolderSlot: { $exists: true } },
+				},
+			],
+		],
+	},
 	countDocuments: (filter: Record<string, unknown>) =>
 		query(() => folders.filter((row) => matches(row, filter)).length),
 	create: async (document: Record<string, unknown>) => {
 		await yieldTurn();
 		const row = { ...document, _id: newId() } as Row;
+		assertFreeSlot(row);
 		folders.push(row);
 		return row;
 	},
 	find: (filter: Record<string, unknown>) =>
-		query(() => folders.filter((row) => matches(row, filter))),
+		query((limit) =>
+			folders.filter((row) => matches(row, filter)).slice(0, limit)
+		),
 	findOneAndDelete: async (filter: Record<string, unknown>) => {
 		await yieldTurn();
 		const row = folders.find((candidate) => matches(candidate, filter)) ?? null;
 		folders = folders.filter((candidate) => candidate !== row);
 		return row;
+	},
+	updateOne: async (
+		filter: Record<string, unknown>,
+		update: { $set: Record<string, unknown> }
+	) => {
+		await yieldTurn();
+		const row = folders.find((candidate) => matches(candidate, filter));
+		if (!row) {
+			return { matchedCount: 0 };
+		}
+		assertFreeSlot({ ...row, ...update.$set });
+		Object.assign(row, update.$set);
+		return { matchedCount: 1 };
 	},
 };
 
@@ -265,6 +275,8 @@ const {
 const entry = () => newId();
 const personalSaves = (userId: string) =>
 	saves.filter((row) => row.userId === userId);
+const foldersOf = (userId: string) =>
+	folders.filter((row) => row.userId === userId);
 
 function settled(results: PromiseSettledResult<unknown>[]) {
 	return {
@@ -323,31 +335,15 @@ describe("personal library on a MongoDB without transactions", () => {
 		expect(personalSaves("user-a")).toHaveLength(1);
 	});
 
-	it("holds the free save cap when thirty saves race", async () => {
+	it("does not limit the saves of a free account", async () => {
 		const results = await Promise.allSettled(
 			Array.from({ length: 30 }, () =>
-				createPersonalSave("racer", { entryId: entry() })
+				createPersonalSave("collector", { entryId: entry() })
 			)
 		);
 
-		expect(settled(results)).toEqual({
-			fulfilled: QUOTAS.freeSaveMax,
-			limited: 30 - QUOTAS.freeSaveMax,
-		});
-		expect(personalSaves("racer")).toHaveLength(QUOTAS.freeSaveMax);
-		expect(
-			personalSaves("racer")
-				.map((row) => row.freeSaveSlot)
-				.sort()
-		).toEqual([0, 1, 2, 3, 4]);
-		expect(createIndex).toHaveBeenCalledWith(
-			{ userId: 1, freeSaveSlot: 1 },
-			{
-				unique: true,
-				partialFilterExpression: { freeSaveSlot: { $exists: true } },
-			}
-		);
-		expect(slotWritesBeforeIndex).toBe(0);
+		expect(settled(results)).toEqual({ fulfilled: 30, limited: 0 });
+		expect(personalSaves("collector")).toHaveLength(30);
 	});
 
 	it("creates one save when the same entry is saved twenty times at once", async () => {
@@ -367,58 +363,106 @@ describe("personal library on a MongoDB without transactions", () => {
 		}
 	});
 
-	it("counts saves without a slot toward the cap and frees a slot on delete", async () => {
-		for (let index = 0; index < 4; index++) {
-			saves.push({
-				_id: newId(),
-				userId: "downgraded",
-				entryId: entry(),
-				organizationId: null,
-				collectionIds: [],
-			});
+	it("holds the free folder limit when thirty folder requests race", async () => {
+		const results = await Promise.allSettled(
+			Array.from({ length: 30 }, (_, index) =>
+				createPersonalCollection("racer", `Folder ${index}`)
+			)
+		);
+
+		expect(settled(results)).toEqual({
+			fulfilled: QUOTAS.freeFolderMax,
+			limited: 30 - QUOTAS.freeFolderMax,
+		});
+		expect(foldersOf("racer")).toHaveLength(QUOTAS.freeFolderMax);
+		expect(
+			foldersOf("racer")
+				.map((row) => row.freeFolderSlot)
+				.sort()
+		).toEqual([0, 1, 2]);
+		expect(createIndex).toHaveBeenCalledWith(
+			{ userId: 1, freeFolderSlot: 1 },
+			{
+				unique: true,
+				partialFilterExpression: { freeFolderSlot: { $exists: true } },
+			}
+		);
+		expect(slotWritesBeforeIndex).toBe(0);
+		// Another free user has the full limit of their own.
+		await createPersonalCollection("someone-else", "Mine");
+		expect(foldersOf("someone-else")).toHaveLength(1);
+	});
+
+	it("counts folders from a paid plan toward the limit and frees a slot on delete", async () => {
+		for (let index = 0; index < 2; index++) {
+			folders.push({ _id: newId(), userId: "downgraded", name: "Old" });
 		}
 		const results = await Promise.allSettled(
 			Array.from({ length: 10 }, () =>
-				createPersonalSave("downgraded", { entryId: entry() })
+				createPersonalCollection("downgraded", "New")
 			)
 		);
 
 		expect(settled(results)).toEqual({ fulfilled: 1, limited: 9 });
-		expect(personalSaves("downgraded")).toHaveLength(QUOTAS.freeSaveMax);
+		expect(foldersOf("downgraded")).toHaveLength(QUOTAS.freeFolderMax);
 
-		await deletePersonalSave("downgraded", {
-			saveId: personalSaves("downgraded")[0]._id,
-		});
+		await deletePersonalCollection(
+			"downgraded",
+			foldersOf("downgraded")[0]._id
+		);
 		const refill = await Promise.allSettled(
 			Array.from({ length: 10 }, () =>
-				createPersonalSave("downgraded", { entryId: entry() })
+				createPersonalCollection("downgraded", "Again")
 			)
 		);
 
 		expect(settled(refill)).toEqual({ fulfilled: 1, limited: 9 });
-		expect(personalSaves("downgraded")).toHaveLength(QUOTAS.freeSaveMax);
+		expect(foldersOf("downgraded")).toHaveLength(QUOTAS.freeFolderMax);
 	});
 
-	it("refuses a free user who is over the cap from a paid plan", async () => {
+	it("refuses a free user who is over the limit from a paid plan and keeps the folders", async () => {
 		for (let index = 0; index < 8; index++) {
-			saves.push({
-				_id: newId(),
-				userId: "lapsed",
-				entryId: entry(),
-				organizationId: null,
-				collectionIds: [],
-			});
+			folders.push({ _id: newId(), userId: "lapsed", name: "Old" });
 		}
 
 		await expect(
-			createPersonalSave("lapsed", { entryId: entry() })
+			createPersonalCollection("lapsed", "One more")
 		).rejects.toBeInstanceOf(LibraryLimitError);
-		expect(personalSaves("lapsed")).toHaveLength(8);
+		expect(foldersOf("lapsed")).toHaveLength(8);
 	});
 
-	it("leaves paid users uncapped and keeps their folders their own", async () => {
+	it("lets a free user file saves into their own folders only", async () => {
+		const folder = await createPersonalCollection("free-user", "Mine");
+		const foreign = await createPersonalCollection("other-free", "Theirs");
+		const save = await createPersonalSave("free-user", {
+			entryId: entry(),
+			collectionIds: [folder._id],
+		});
+
+		expect(save.collectionIds).toEqual([folder._id]);
+		await expect(
+			createPersonalSave("free-user", {
+				entryId: entry(),
+				collectionIds: [foreign._id],
+			})
+		).rejects.toBeInstanceOf(LibraryLimitError);
+		await expect(
+			updatePersonalSave("free-user", save._id, {
+				collectionIds: [foreign._id],
+			})
+		).rejects.toBeInstanceOf(LibraryLimitError);
+	});
+
+	it("leaves paid users without a folder limit and keeps their folders their own", async () => {
 		paidUsers.add("paid");
 		paidUsers.add("other-paid");
+		for (let index = 0; index < 10; index++) {
+			await createPersonalCollection("paid", `Extra ${index}`);
+		}
+		expect(foldersOf("paid")).toHaveLength(10);
+		expect(
+			foldersOf("paid").every((row) => row.freeFolderSlot === undefined)
+		).toBe(true);
 		const folder = await createPersonalCollection("paid", "Projects");
 		const foreign = await createPersonalCollection("other-paid", "Theirs");
 		const results = await Promise.all(
@@ -432,7 +476,6 @@ describe("personal library on a MongoDB without transactions", () => {
 
 		expect(results).toHaveLength(12);
 		expect(results[0].collectionIds).toEqual([folder._id]);
-		expect(results[0].freeSaveSlot).toBeUndefined();
 		await expect(
 			createPersonalSave("paid", {
 				entryId: entry(),
@@ -493,6 +536,6 @@ describe("personal library on a MongoDB without transactions", () => {
 			collectionIds: [folder._id],
 		});
 		expect(personalSaves("owner")[0].note).toBeUndefined();
-		expect(folders).toHaveLength(1);
+		expect(foldersOf("owner")).toHaveLength(1);
 	});
 });

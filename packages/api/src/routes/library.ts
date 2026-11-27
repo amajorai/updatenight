@@ -47,6 +47,7 @@ library.post(
 		try {
 			return c.json(await createPersonalCollection(user.id, name), 201);
 		} catch (error) {
+			// The folder limit of free accounts (QUOTAS.freeFolderMax).
 			if (error instanceof LibraryLimitError) {
 				return c.json({ error: error.message, upgrade: true }, 402);
 			}
@@ -66,8 +67,10 @@ library.post("/saves", zValidator("json", personalSaveInput), async (c) => {
 	try {
 		return c.json(await createPersonalSave(user.id, c.req.valid("json")), 201);
 	} catch (error) {
+		// Saves are not limited on any plan, so there is nothing to upgrade
+		// for: the one refusal left is a folder that is not the caller's.
 		if (error instanceof LibraryLimitError) {
-			return c.json({ error: error.message, upgrade: true }, 402);
+			return c.json({ error: error.message }, 403);
 		}
 		throw error;
 	}

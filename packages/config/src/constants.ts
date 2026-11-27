@@ -12,7 +12,6 @@ export const TIER_PRICES = {
 export const QUOTAS = {
 	// Folders a free account may hold. Paid plans have no folder limit.
 	freeFolderMax: 3,
-	freeSaveMax: 5,
 	foundingLifetimeCap: 500,
 	// Project Pack is no longer sold. Packs already paid still run this long.
 	projectPackDays: 30,

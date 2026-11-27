@@ -20,7 +20,7 @@ export const personalSaveUpdate = z.object({
 export class LibraryLimitError extends Error {}
 
 // The tier resolution of chat and search, so a subscription whose period has
-// ended loses paid library features as well as paid quotas.
+// ended is held to the free folder limit as well as to the free quotas.
 async function userTier(userId: string): Promise<string> {
 	const { connectMongo } = await import("@updatenight/db");
 	await connectMongo();
@@ -38,7 +38,7 @@ const DUPLICATE_KEY_CODE = 11_000;
 // null until the first library write shows what the deployment supports. The
 // answer is kept for the life of the process.
 let transactionsSupported: boolean | null = null;
-let freeSaveSlotIndex: Promise<unknown> | null = null;
+let freeFolderSlotIndex: Promise<unknown> | null = null;
 
 function transactionsUnsupported(error: unknown): boolean {
 	const { code, message } = (error ?? {}) as {
@@ -108,9 +108,9 @@ async function inTransaction<T>(
 // mongod has none, so there the operation gets a null session and keeps each
 // limit with a single conditional write instead of isolation:
 // - one personal save per entry: the unique index on (userId, entryId)
-// - the free save cap: the unique index on (userId, freeSaveSlot), see
-//   createFreeSaveInSlot
 // - ownership: every update and delete filters on userId in the same write
+// Saves are not limited in number on any plan. The folder limit of free
+// accounts does not need a transaction either, see createFreeFolderInSlot.
 async function mutate<T>(
 	userId: string,
 	operation: (session: ClientSession | null) => Promise<T>
@@ -182,92 +182,75 @@ async function withoutDeletedCollections(
 	return pulled ?? save;
 }
 
-// The cap rests on the unique slot index, so it is built before the first
-// slot is used instead of trusting that the model's automatic build ran.
-async function freeSaveSlotIndexReady(): Promise<void> {
-	const { Save } = await import("@updatenight/db");
-	const index = Save.schema
+// The folder limit rests on the unique slot index, so it is built before the
+// first slot is used instead of trusting that the automatic build ran.
+async function freeFolderSlotIndexReady(): Promise<void> {
+	const { Collection } = await import("@updatenight/db");
+	const index = Collection.schema
 		.indexes()
-		.find(([fields]) => "freeSaveSlot" in fields);
+		.find(([fields]) => "freeFolderSlot" in fields);
 	if (!index) {
-		throw new Error("The Save model has no free save slot index");
+		throw new Error("The Collection model has no free folder slot index");
 	}
-	await Save.collection.createIndex(
+	await Collection.collection.createIndex(
 		index[0] as mongo.IndexSpecification,
 		index[1] as mongo.CreateIndexesOptions
 	);
 }
 
-// Tries each free save slot in turn. A duplicate key on the slot index means
-// another save holds that slot. When every slot is held the cap is reached.
-async function inFreeSaveSlot<T>(
+// Tries each free folder slot in turn. A duplicate key on the slot index
+// means another folder holds that slot. When every slot is held the limit is
+// reached.
+async function inFreeFolderSlot<T>(
 	write: (slot: number) => Promise<T>
 ): Promise<T> {
-	for (let slot = 0; slot < QUOTAS.freeSaveMax; slot++) {
+	for (let slot = 0; slot < QUOTAS.freeFolderMax; slot++) {
 		try {
 			return await write(slot);
 		} catch (error) {
-			if (duplicateKey(error)?.freeSaveSlot === undefined) {
+			if (duplicateKey(error)?.freeFolderSlot === undefined) {
 				throw error;
 			}
 		}
 	}
-	throw new LibraryLimitError("Save limit reached");
+	throw new LibraryLimitError("Folder limit reached");
 }
 
-// The free save cap on a server without transactions. Every personal save of
-// a free user holds one slot from 0 to freeSaveMax - 1, and the unique index
-// on (userId, freeSaveSlot) lets one save hold each slot. Taking the slot and
-// writing the save is a single insert, so concurrent saves cannot pass the
-// cap, and deleting a save frees its slot with no counter to keep in step.
-async function createFreeSaveInSlot(
-	userId: string,
-	document: { entryId: string } & Record<string, unknown>
-) {
-	const { Save } = await import("@updatenight/db");
-	freeSaveSlotIndex ??= freeSaveSlotIndexReady().catch((error: unknown) => {
-		freeSaveSlotIndex = null;
+// The folder limit of free accounts. Every folder of a free user holds one
+// slot from 0 to freeFolderMax - 1, and the unique index on
+// (userId, freeFolderSlot) lets one folder hold each slot. Taking the slot
+// and writing the folder is a single insert, so concurrent requests cannot
+// pass the limit on any MongoDB deployment, and deleting a folder frees its
+// slot with no counter to keep in step.
+async function createFreeFolderInSlot(userId: string, name: string) {
+	const { Collection } = await import("@updatenight/db");
+	freeFolderSlotIndex ??= freeFolderSlotIndexReady().catch((error: unknown) => {
+		freeFolderSlotIndex = null;
 		throw error;
 	});
-	await freeSaveSlotIndex;
-	const personal = { userId, organizationId: null };
-	// Saves made on a paid plan, in a transaction or before slots existed hold
-	// no slot yet. They count toward the cap, so each takes a slot first. If
-	// the slots run out, the user is at or over the cap.
-	const unslotted: { _id: unknown }[] = await Save.find(
-		{ ...personal, freeSaveSlot: { $exists: false } },
+	await freeFolderSlotIndex;
+	// Folders made on a paid plan hold no slot yet. They count toward the
+	// limit, so each takes a slot first. If the slots run out, the user is at
+	// or over the limit and keeps the folders there are.
+	const unslotted: { _id: unknown }[] = await Collection.find(
+		{ userId, freeFolderSlot: { $exists: false } },
 		{ _id: 1 }
 	)
 		.sort({ createdAt: 1 })
-		.limit(QUOTAS.freeSaveMax + 1)
+		.limit(QUOTAS.freeFolderMax + 1)
 		.lean();
-	for (const save of unslotted) {
-		await inFreeSaveSlot((slot) =>
-			Save.updateOne(
-				{ _id: save._id, ...personal, freeSaveSlot: { $exists: false } },
-				{ $set: { freeSaveSlot: slot } },
+	for (const folder of unslotted) {
+		await inFreeFolderSlot((slot) =>
+			Collection.updateOne(
+				{ _id: folder._id, userId, freeFolderSlot: { $exists: false } },
+				{ $set: { freeFolderSlot: slot } },
 				{ timestamps: false }
 			)
 		);
 	}
-	return await inFreeSaveSlot(async (slot) => {
-		try {
-			const [save] = await Save.create([{ ...document, freeSaveSlot: slot }]);
-			return save;
-		} catch (error) {
-			// A duplicate on another index than the slot index can be a lost
-			// race for the same entry: answer with the save that won.
-			const key = duplicateKey(error);
-			const winner =
-				key && key.freeSaveSlot === undefined
-					? await Save.findOne({ ...personal, entryId: document.entryId })
-					: null;
-			if (winner) {
-				return winner;
-			}
-			throw error;
-		}
-	});
+	return await inFreeFolderSlot((slot) =>
+		Collection.create({ userId, name, freeFolderSlot: slot })
+	);
 }
 
 export async function createPersonalSave(
@@ -275,7 +258,6 @@ export async function createPersonalSave(
 	input: z.input<typeof personalSaveInput>
 ) {
 	const body = personalSaveInput.parse(input);
-	const tier = await userTier(userId);
 	return await mutate(userId, async (session) => {
 		const { Save } = await import("@updatenight/db");
 		const personal = { userId, entryId: body.entryId, organizationId: null };
@@ -283,26 +265,8 @@ export async function createPersonalSave(
 		if (existing) {
 			return existing;
 		}
-		if (tier === "free" && !session) {
-			return createFreeSaveInSlot(userId, {
-				userId,
-				...body,
-				collectionIds: [],
-				organizationId: null,
-			});
-		}
-		if (
-			tier === "free" &&
-			(await Save.countDocuments({ userId, organizationId: null }).session(
-				session
-			)) >= QUOTAS.freeSaveMax
-		) {
-			throw new LibraryLimitError("Save limit reached");
-		}
-		const ids =
-			tier === "free"
-				? []
-				: await collectionIds(userId, body.collectionIds, session);
+		// A save can only go into folders of the same user, on every plan.
+		const ids = await collectionIds(userId, body.collectionIds, session);
 		const document = {
 			userId,
 			...body,
@@ -333,19 +297,14 @@ export async function updatePersonalSave(
 	input: z.input<typeof personalSaveUpdate>
 ) {
 	const body = personalSaveUpdate.parse(input);
-	const tier = await userTier(userId);
 	return await mutate(userId, async (session) => {
 		const { Save } = await import("@updatenight/db");
 		if (body.collectionIds !== undefined) {
-			if (tier === "free") {
-				body.collectionIds = undefined;
-			} else {
-				body.collectionIds = await collectionIds(
-					userId,
-					body.collectionIds,
-					session
-				);
-			}
+			body.collectionIds = await collectionIds(
+				userId,
+				body.collectionIds,
+				session
+			);
 		}
 		const save = await Save.findOneAndUpdate(
 			{ _id: id.parse(saveId), userId, organizationId: null },
@@ -377,8 +336,10 @@ export async function deletePersonalSave(
 
 export async function createPersonalCollection(userId: string, name: string) {
 	const normalized = z.string().trim().min(1).max(100).parse(name);
+	// Free accounts hold up to QUOTAS.freeFolderMax folders. Any plan that is
+	// not a running paid plan resolves to free, so it is limited too.
 	if ((await userTier(userId)) === "free") {
-		throw new LibraryLimitError("Folders are a Pro feature");
+		return createFreeFolderInSlot(userId, normalized);
 	}
 	const { connectMongo, Collection } = await import("@updatenight/db");
 	await connectMongo();
