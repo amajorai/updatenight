@@ -16,6 +16,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { aiChat } from "./ai.ts";
 import { createMcpApplication } from "./mcp.ts";
+import { startVectorStore } from "./vector-store.ts";
 
 initLogger({
 	env: { service: "updatenight-server" },
@@ -35,7 +36,7 @@ const catalogStoreReady = connectMongo()
 	.catch((error: unknown) => {
 		console.error("[catalog-store] synchronization failed", error);
 	});
-bootstrapPg().catch(console.error);
+startVectorStore(process.env, bootstrapPg).catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],
