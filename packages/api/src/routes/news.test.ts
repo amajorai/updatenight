@@ -7,6 +7,7 @@ let queryFilter: Record<string, unknown> | undefined;
 let sortValue: Record<string, number> | undefined;
 let skipValue: number | undefined;
 let limitValue: number | undefined;
+let selectValue: string | undefined;
 
 const newsQuery = {
 	sort(value: Record<string, number>) {
@@ -19,6 +20,10 @@ const newsQuery = {
 	},
 	limit(value: number) {
 		limitValue = value;
+		return newsQuery;
+	},
+	select(value: string) {
+		selectValue = value;
 		return newsQuery;
 	},
 	lean() {
@@ -46,6 +51,7 @@ beforeEach(() => {
 	sortValue = undefined;
 	skipValue = undefined;
 	limitValue = undefined;
+	selectValue = undefined;
 	findNews.mockClear();
 	countNews.mockClear();
 });
@@ -83,5 +89,56 @@ describe("public news archive API", () => {
 
 		expect(response.status).toBe(400);
 		expect(findNews).not.toHaveBeenCalled();
+	});
+});
+
+describe("public news list payload and bounds", () => {
+	it("selects only the list fields by default", async () => {
+		const response = await news.request("/");
+
+		expect(response.status).toBe(200);
+		expect(selectValue?.split(" ").sort()).toEqual(
+			[
+				"category",
+				"postedAt",
+				"sentiment",
+				"sourceName",
+				"sourceUrl",
+				"summary",
+				"title",
+				"topics",
+				"whyItMatters",
+			].sort()
+		);
+	});
+
+	it("returns full documents only with fields=full", async () => {
+		const response = await news.request("/?fields=full");
+
+		expect(response.status).toBe(200);
+		expect(selectValue).toBeUndefined();
+	});
+
+	it.each([
+		"days=0",
+		"days=3651",
+		"days=1.5",
+		"page=0",
+		"page=10001",
+		"page=2.5",
+		"limit=0",
+		"fields=everything",
+	])("rejects %s before querying news", async (query) => {
+		const response = await news.request(`/?${query}`);
+
+		expect(response.status).toBe(400);
+		expect(findNews).not.toHaveBeenCalled();
+	});
+
+	it("accepts the largest bounds callers send", async () => {
+		const response = await news.request("/?days=3650&page=10000&limit=200");
+
+		expect(response.status).toBe(200);
+		expect(skipValue).toBe(9999 * 200);
 	});
 });

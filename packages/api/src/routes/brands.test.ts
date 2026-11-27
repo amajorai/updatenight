@@ -21,6 +21,24 @@ const findBrand = mock((_filter: Record<string, unknown>) =>
 	})
 );
 const countPublishedEntries = mock(async () => 2);
+let brandListSelect: string | undefined;
+let brandEntriesSelect: string | undefined;
+let brandEntriesFilter: Record<string, unknown> | undefined;
+const listBrands = mock(() => ({
+	select(value: string) {
+		brandListSelect = value;
+		return { sort: () => ({ lean: async () => [currentBrand] }) };
+	},
+}));
+const findBrandEntries = mock((filter: Record<string, unknown>) => {
+	brandEntriesFilter = filter;
+	return {
+		select(value: string) {
+			brandEntriesSelect = value;
+			return { sort: () => ({ lean: async () => [] }) };
+		},
+	};
+});
 const findPendingClaim = mock(async () => pendingClaim);
 const createClaim = mock(async (claim: Record<string, unknown>) => claim);
 let currentMembership: { role: string } | null = { role: "owner" };
@@ -49,9 +67,9 @@ mock.module("../middleware/guards.ts", () => ({
 		},
 }));
 mock.module("@updatenight/db", () => ({
-	Brand: { findOne: findBrand },
+	Brand: { find: listBrands, findOne: findBrand },
 	BrandClaim: { create: createClaim, findOne: findPendingClaim },
-	Entry: { countDocuments: countPublishedEntries },
+	Entry: { countDocuments: countPublishedEntries, find: findBrandEntries },
 	client: { db: () => ({ collection: () => ({ findOne: findMember }) }) },
 	connectMongo,
 }));
@@ -186,5 +204,32 @@ describe("publisher directory workflows", () => {
 		expect(response.status).toBe(401);
 		expect(findBrand).not.toHaveBeenCalled();
 		expect(createClaim).not.toHaveBeenCalled();
+	});
+});
+
+describe("public brand list payloads", () => {
+	it("lists brands with only the public card fields", async () => {
+		const response = await brands.request("/");
+
+		expect(response.status).toBe(200);
+		expect(brandListSelect?.split(" ").sort()).toEqual([
+			"description",
+			"logo",
+			"name",
+			"slug",
+			"verified",
+		]);
+	});
+
+	it("lists a brand's published entries with the list projection", async () => {
+		const { ENTRY_LIST_FIELDS } = await import("../lib/entry-list-query.ts");
+		const response = await brands.request("/vector-atlas/entries");
+
+		expect(response.status).toBe(200);
+		expect(brandEntriesSelect).toBe(ENTRY_LIST_FIELDS);
+		expect(brandEntriesFilter).toEqual({
+			brandId: "brand-1",
+			status: "published",
+		});
 	});
 });

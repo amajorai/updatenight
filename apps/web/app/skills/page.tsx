@@ -32,7 +32,9 @@ interface ApiBrand {
 
 async function fetchSkillsDiscovery(category?: string): Promise<DiscoveryData> {
 	const [{ items: allEntries }, brands] = await Promise.all([
-		serverFetch<{ items: ApiEntry[] }>("/api/entries?kind=skill&limit=200"),
+		serverFetch<{ items: ApiEntry[] }>(
+			"/api/entries?kind=skill&limit=200&withTotal=false"
+		),
 		serverFetch<ApiBrand[]>("/api/brands"),
 	]);
 

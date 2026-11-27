@@ -22,6 +22,21 @@ export interface EntryListPage {
 	skip: number;
 }
 
+/**
+ * Fields a catalog list response carries by default. Every field here is read
+ * by at least one list caller (web, CLI, native, MCP). Heavy fields such as
+ * `body` and `screenshots` and internal fields need `fields=full`.
+ */
+export const ENTRY_LIST_FIELDS =
+	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage sponsored featured status brandId publishedAt parentLibraryId componentLibrarySlug componentSlug componentPreview";
+
+/** Internal fields the public detail response leaves out. */
+export const ENTRY_DETAIL_EXCLUDED_FIELDS =
+	"-source -addedBy -aiModel -aiProcessed -aiProcessedAt";
+
+/** Brand fields embedded in the public detail response. */
+export const ENTRY_DETAIL_BRAND_FIELDS = "name slug logo";
+
 const splitFilterValues = (value: string): string[] =>
 	value
 		.split(",")

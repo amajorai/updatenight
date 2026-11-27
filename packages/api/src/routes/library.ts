@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
 import {
 	createPersonalCollection,
 	createPersonalSave,
@@ -23,7 +24,7 @@ library.get("/", async (c) => {
 	const { Save } = await import("@updatenight/db");
 	const saves = await Save.find({ userId: user.id, organizationId: null })
 		.sort({ createdAt: -1 })
-		.populate("entryId")
+		.populate({ path: "entryId", select: ENTRY_LIST_FIELDS })
 		.lean();
 	return c.json(saves);
 });
