@@ -23,6 +23,7 @@ interface ApiEntry {
 	name: string;
 	ogImage?: string;
 	pricing: string;
+	sharedAt?: string;
 	slug: string;
 	sponsored: boolean;
 	tagline: string;
@@ -33,6 +34,7 @@ interface ApiBrand {
 	logo?: string;
 	name: string;
 	slug: string;
+	verified?: boolean;
 }
 
 async function fetchToolsDiscovery(category?: string): Promise<DiscoveryData> {
@@ -42,7 +44,15 @@ async function fetchToolsDiscovery(category?: string): Promise<DiscoveryData> {
 	]);
 
 	const brandMap = new Map(
-		brands.map((b) => [b._id, { name: b.name, slug: b.slug, logo: b.logo }])
+		brands.map((b) => [
+			b._id,
+			{
+				name: b.name,
+				slug: b.slug,
+				logo: b.logo,
+				verified: b.verified,
+			},
+		])
 	);
 
 	const mapItem = (e: ApiEntry): DiscoveryEntry => ({
@@ -55,6 +65,7 @@ async function fetchToolsDiscovery(category?: string): Promise<DiscoveryData> {
 		pricing: e.pricing as any,
 		categories: e.categories,
 		ogImage: e.ogImage,
+		sharedAt: e.sharedAt,
 		sponsored: e.sponsored,
 		featured: e.featured,
 		brand: e.brandId ? (brandMap.get(e.brandId) ?? null) : null,

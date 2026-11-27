@@ -207,7 +207,6 @@ export default async function ToolPage({
 						</a>
 					)}
 					<SavePopover
-						alwaysVisible
 						entryId={entry._id}
 						initialCollectionIds={collectionIds}
 						initialSaved={saved}

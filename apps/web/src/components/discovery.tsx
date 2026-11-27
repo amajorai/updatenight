@@ -1,19 +1,10 @@
 "use client";
 
-import type {
-	CatalogEntryKind,
-	ComponentPreview as PreviewDefinition,
-	PricingTier,
-} from "@updatenight/types";
-import {
-	getComponentLibraryHref,
-	getComponentPageHref,
-} from "@updatenight/types";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import {
 	AlignCenter,
-	BadgeCheck,
 	ChevronLeft,
 	ChevronRight,
 	Columns2,
@@ -22,15 +13,12 @@ import {
 	List,
 	X,
 } from "lucide-react";
-import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { CartActionButton } from "@/src/components/cart-action-button";
+import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { PageHeader } from "@/src/components/page-header";
-import { SavePopover } from "@/src/components/save-popover";
-import type { NewCatalogCartItem } from "@/src/lib/catalog-cart";
+import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import type { ViewMode } from "@/src/lib/discovery-settings";
 import {
 	loadDiscoveryPreferences,
@@ -38,105 +26,9 @@ import {
 	VIEW_MODES,
 } from "@/src/lib/discovery-settings";
 
-const ComponentPreview = dynamic(
-	() =>
-		import("@/src/components/component-preview").then(
-			(module) => module.ComponentPreview
-		),
-	{ ssr: false }
-);
-
+export type { DiscoveryEntry } from "@/src/lib/catalog-entry";
+export { entryHref } from "@/src/lib/catalog-entry";
 export type { ViewMode } from "@/src/lib/discovery-settings";
-
-export interface DiscoveryEntry {
-	_id: string;
-	brand?: { name: string; slug: string; logo?: string } | null;
-	categories: string[];
-	componentLibrarySlug?: string;
-	componentPreview?: PreviewDefinition;
-	componentSlug?: string;
-	featured: boolean;
-	// Overrides the default `/${kind}s/${slug}` link target (e.g. publishers).
-	href?: string;
-	kind: CatalogEntryKind;
-	name: string;
-	ogImage?: string;
-	pricing: PricingTier;
-	slug: string;
-	sponsored: boolean;
-	tagline: string;
-	// When set, the card renders as a publisher (logo centered, no save/badges).
-	variant?: "publisher";
-	verified?: boolean;
-}
-
-// Route segment per entry kind. MCP detail pages live at `/mcp/...` (singular),
-// unlike tools/skills which are pluralized.
-const KIND_PATH: Record<CatalogEntryKind, string> = {
-	tool: "tools",
-	skill: "skills",
-	mcp: "mcp",
-	"component-library": "libraries",
-	component: "libraries",
-};
-
-// Resolves the link target for a card, allowing publisher cards to override it.
-export function entryHref(entry: DiscoveryEntry): string {
-	if (entry.kind === "component-library") {
-		return getComponentLibraryHref(entry.slug);
-	}
-	if (
-		entry.kind === "component" &&
-		entry.componentLibrarySlug &&
-		entry.componentSlug
-	) {
-		return getComponentPageHref(
-			entry.componentLibrarySlug,
-			entry.componentSlug
-		);
-	}
-	return entry.href ?? `/${KIND_PATH[entry.kind]}/${entry.slug}`;
-}
-
-function cartItemForEntry(entry: DiscoveryEntry): NewCatalogCartItem {
-	return {
-		href: entryHref(entry),
-		id: `${entry.kind}:${entry._id}`,
-		kind: entry.kind,
-		name: entry.name,
-		tagline: entry.tagline,
-	};
-}
-
-function isComponentPage(entry: DiscoveryEntry): entry is DiscoveryEntry & {
-	kind: "component";
-	componentLibrarySlug: string;
-	componentSlug: string;
-} {
-	return (
-		entry.kind === "component" &&
-		Boolean(entry.componentLibrarySlug && entry.componentSlug)
-	);
-}
-
-function ComponentCardPreview({
-	entry,
-	className,
-}: {
-	entry: DiscoveryEntry;
-	className?: string;
-}) {
-	return (
-		<ComponentPreview
-			autoPlay={false}
-			className={className}
-			compact
-			fallbackImage={entry.ogImage}
-			name={entry.name}
-			preview={entry.componentPreview}
-		/>
-	);
-}
 
 export interface DiscoveryCategory {
 	items: DiscoveryEntry[];
@@ -151,335 +43,8 @@ export interface DiscoveryData {
 	newItems: DiscoveryEntry[];
 }
 
-function EntryBadges({ entry }: { entry: DiscoveryEntry }) {
-	if (entry.sponsored) {
-		return (
-			<div className="absolute top-2 left-2 rounded bg-foreground/10 px-1.5 py-0.5 font-semibold text-[10px] text-foreground/70 ring-1 ring-foreground/20">
-				Sponsored
-			</div>
-		);
-	}
-	if (entry.featured) {
-		return (
-			<div className="absolute top-2 left-2 rounded bg-foreground px-1.5 py-0.5 font-bold text-[10px] text-background uppercase tracking-wide">
-				Pick
-			</div>
-		);
-	}
-	return null;
-}
-
-// Centered logo tile + name/description, shared by publisher grid/carousel cards.
-function PublisherCardBody({ entry }: { entry: DiscoveryEntry }) {
-	const href = entryHref(entry);
-
-	return (
-		<>
-			<Link
-				className="relative mb-3 flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-foreground/5 p-6 transition-colors group-hover/card:bg-foreground/10"
-				href={href}
-			>
-				{entry.ogImage ? (
-					<Image
-						alt={entry.name}
-						className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover/card:scale-105"
-						height={120}
-						src={entry.ogImage}
-						width={200}
-					/>
-				) : (
-					<span className="flex size-16 items-center justify-center rounded-2xl bg-foreground/10 font-bold text-3xl text-foreground/30">
-						{entry.name[0]}
-					</span>
-				)}
-			</Link>
-			<Link className="block" href={href}>
-				<div className="flex items-center gap-1">
-					<span className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
-						{entry.name}
-					</span>
-					{entry.verified && (
-						<BadgeCheck className="size-3.5 shrink-0 text-primary" />
-					)}
-				</div>
-				{entry.tagline && (
-					<div className="mt-1 line-clamp-2 text-foreground/50 text-sm leading-relaxed">
-						{entry.tagline}
-					</div>
-				)}
-			</Link>
-		</>
-	);
-}
-
-// Carousel card: fixed width, used in horizontal scroll rows
-export function DiscoveryCard({
-	entry,
-	rank,
-}: {
-	entry: DiscoveryEntry;
-	rank?: number;
-}) {
-	const [imgError, setImgError] = useState(false);
-
-	if (entry.variant === "publisher") {
-		return (
-			<div className="group/card relative w-96 flex-shrink-0">
-				<PublisherCardBody entry={entry} />
-			</div>
-		);
-	}
-
-	return (
-		<div className="group/card relative w-96 flex-shrink-0">
-			{rank !== undefined && (
-				<div
-					className="pointer-events-none absolute bottom-10 -left-1 z-10 select-none font-black text-8xl text-foreground leading-none"
-					style={{ WebkitTextStroke: "2px currentColor", color: "transparent" }}
-				>
-					{rank}
-				</div>
-			)}
-			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
-				{entry.ogImage && !imgError && (
-					// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative background blur — next/image not suitable
-					<img
-						alt=""
-						aria-hidden="true"
-						className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover/card:opacity-100"
-						src={entry.ogImage}
-					/>
-				)}
-				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
-					{isComponentPage(entry) ? (
-						<div className="relative h-full w-full">
-							<ComponentCardPreview className="h-full w-full" entry={entry} />
-							<EntryBadges entry={entry} />
-						</div>
-					) : (
-						<Link className="block h-full w-full" href={entryHref(entry)}>
-							{entry.ogImage && !imgError ? (
-								<Image
-									alt={entry.name}
-									className="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
-									height={216}
-									onError={() => setImgError(true)}
-									src={entry.ogImage}
-									width={384}
-								/>
-							) : (
-								<div className="flex h-full w-full items-center justify-center px-4 text-center font-bold text-2xl text-foreground/20 leading-tight">
-									{entry.name}
-								</div>
-							)}
-							<EntryBadges entry={entry} />
-						</Link>
-					)}
-					<div className="absolute right-2 bottom-2 flex items-center gap-1">
-						<CartActionButton iconOnly item={cartItemForEntry(entry)} />
-						<SavePopover entryId={entry._id} ogImage={entry.ogImage} />
-					</div>
-				</div>
-			</div>
-			<Link className="block" href={entryHref(entry)}>
-				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
-					{entry.name}
-				</div>
-				{entry.brand && (
-					<div className="mt-0.5 flex items-center gap-1 text-foreground/40 text-xs">
-						{entry.brand.logo && (
-							<Image
-								alt=""
-								aria-hidden="true"
-								className="size-3 rounded-full object-cover"
-								height={12}
-								src={entry.brand.logo}
-								width={12}
-							/>
-						)}
-						<span>{entry.brand.name}</span>
-					</div>
-				)}
-				<div className="mt-1 line-clamp-2 text-foreground/50 text-sm leading-relaxed">
-					{entry.tagline}
-				</div>
-			</Link>
-		</div>
-	);
-}
-
-function GridCard({ entry, tall }: { entry: DiscoveryEntry; tall?: boolean }) {
-	const [imgError, setImgError] = useState(false);
-
-	if (entry.variant === "publisher") {
-		return (
-			<div className="group/card">
-				<PublisherCardBody entry={entry} />
-			</div>
-		);
-	}
-
-	return (
-		<div className="group/card">
-			<div className="relative mb-3 aspect-video overflow-hidden rounded-xl p-[3px] transition-colors group-hover/card:bg-foreground/10">
-				{entry.ogImage && !imgError && (
-					// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative background blur — next/image not suitable
-					<img
-						alt=""
-						aria-hidden="true"
-						className="pointer-events-none absolute inset-0 h-full w-full scale-105 rounded-xl object-cover opacity-0 blur-md saturate-200 transition-opacity duration-500 group-hover/card:opacity-100"
-						src={entry.ogImage}
-					/>
-				)}
-				<div className="relative h-full w-full overflow-hidden rounded-lg bg-foreground/5">
-					{isComponentPage(entry) ? (
-						<div className="relative h-full w-full">
-							<ComponentCardPreview className="h-full w-full" entry={entry} />
-							<EntryBadges entry={entry} />
-						</div>
-					) : (
-						<Link className="block h-full w-full" href={entryHref(entry)}>
-							{entry.ogImage && !imgError ? (
-								<Image
-									alt={entry.name}
-									className="h-full w-full object-cover transition-transform duration-300 group-hover/card:scale-105"
-									height={180}
-									onError={() => setImgError(true)}
-									src={entry.ogImage}
-									width={320}
-								/>
-							) : (
-								<div className="flex h-full w-full items-center justify-center px-4 text-center font-bold text-2xl text-foreground/20 leading-tight">
-									{entry.name}
-								</div>
-							)}
-							<EntryBadges entry={entry} />
-						</Link>
-					)}
-					<div className="absolute right-2 bottom-2 flex items-center gap-1">
-						<CartActionButton iconOnly item={cartItemForEntry(entry)} />
-						<SavePopover entryId={entry._id} ogImage={entry.ogImage} />
-					</div>
-				</div>
-			</div>
-			<Link className="block" href={entryHref(entry)}>
-				<div className="truncate font-semibold text-base text-foreground transition-colors group-hover/card:text-foreground/70">
-					{entry.name}
-				</div>
-				{entry.brand && (
-					<div className="mt-0.5 flex items-center gap-1 text-foreground/40 text-xs">
-						{entry.brand.logo && (
-							<Image
-								alt=""
-								aria-hidden="true"
-								className="size-3 rounded-full object-cover"
-								height={12}
-								src={entry.brand.logo}
-								width={12}
-							/>
-						)}
-						<span>{entry.brand.name}</span>
-					</div>
-				)}
-				<div
-					className={`mt-1 text-foreground/50 text-sm leading-relaxed ${tall ? "line-clamp-4" : "line-clamp-2"}`}
-				>
-					{entry.tagline}
-				</div>
-			</Link>
-		</div>
-	);
-}
-
-function ListItem({ entry }: { entry: DiscoveryEntry }) {
-	const [imgError, setImgError] = useState(false);
-
-	if (entry.variant === "publisher") {
-		const href = entryHref(entry);
-		return (
-			<div className="group/card flex items-center gap-4 py-3">
-				<Link
-					className="flex h-14 w-24 flex-shrink-0 items-center justify-center overflow-hidden rounded bg-foreground/5 p-2"
-					href={href}
-				>
-					{entry.ogImage ? (
-						<Image
-							alt={entry.name}
-							className="max-h-full max-w-full object-contain"
-							height={40}
-							src={entry.ogImage}
-							width={80}
-						/>
-					) : (
-						<span className="flex size-8 items-center justify-center rounded-lg bg-foreground/10 font-bold text-foreground/30 text-sm">
-							{entry.name[0]}
-						</span>
-					)}
-				</Link>
-				<Link className="min-w-0 flex-1" href={href}>
-					<div className="flex items-center gap-1">
-						<span className="truncate font-semibold text-foreground text-sm transition-colors group-hover/card:text-foreground/70">
-							{entry.name}
-						</span>
-						{entry.verified && (
-							<BadgeCheck className="size-3.5 shrink-0 text-primary" />
-						)}
-					</div>
-					{entry.tagline && (
-						<div className="mt-0.5 line-clamp-2 text-foreground/50 text-xs leading-relaxed">
-							{entry.tagline}
-						</div>
-					)}
-				</Link>
-			</div>
-		);
-	}
-
-	return (
-		<div className="group/card flex items-center gap-4 py-3">
-			{isComponentPage(entry) ? (
-				<div className="relative h-14 w-24 flex-shrink-0 overflow-hidden rounded bg-foreground/5">
-					<ComponentCardPreview className="h-full w-full" entry={entry} />
-				</div>
-			) : (
-				<Link
-					className="relative h-14 w-24 flex-shrink-0 overflow-hidden rounded bg-foreground/5"
-					href={entryHref(entry)}
-				>
-					{entry.ogImage && !imgError ? (
-						<Image
-							alt={entry.name}
-							className="h-full w-full object-cover"
-							height={56}
-							onError={() => setImgError(true)}
-							src={entry.ogImage}
-							width={96}
-						/>
-					) : (
-						<div className="flex h-full w-full items-center justify-center px-1 text-center font-bold text-[10px] text-foreground/20 leading-tight">
-							{entry.name}
-						</div>
-					)}
-				</Link>
-			)}
-			<Link className="min-w-0 flex-1" href={entryHref(entry)}>
-				<div className="truncate font-semibold text-foreground text-sm transition-colors group-hover/card:text-foreground/70">
-					{entry.name}
-				</div>
-				<div className="mt-0.5 line-clamp-2 text-foreground/50 text-xs leading-relaxed">
-					{entry.tagline}
-				</div>
-			</Link>
-			<div className="flex flex-shrink-0 items-center gap-2">
-				<Badge className="rounded text-[10px] capitalize" variant="outline">
-					{entry.kind}
-				</Badge>
-				<CartActionButton iconOnly item={cartItemForEntry(entry)} />
-				<SavePopover entryId={entry._id} />
-			</div>
-		</div>
-	);
-}
+// Carousel slot: narrower than a 375px phone, fixed from `sm` up.
+const CAROUSEL_ITEM = "w-[80vw] max-w-80 shrink-0 sm:w-80";
 
 interface CarouselTrackProps {
 	cloneCount: number;
@@ -489,19 +54,16 @@ interface CarouselTrackProps {
 	onClickCapture: (e: React.MouseEvent) => void;
 	onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
 	onScroll: () => void;
-	ranked: boolean;
 	scrollRef: React.RefObject<HTMLDivElement | null>;
 }
 
 function CarouselTrack({
 	clonesAfter,
 	clonesBefore,
-	cloneCount,
 	items,
 	onClickCapture,
 	onMouseDown,
 	onScroll,
-	ranked,
 	scrollRef,
 }: CarouselTrackProps) {
 	return (
@@ -515,26 +77,31 @@ function CarouselTrack({
 				ref={scrollRef}
 				style={{ scrollbarWidth: "none", cursor: "grab" }}
 			>
-				{clonesBefore.map((e, i) => (
-					<DiscoveryCard
-						entry={e}
+				{clonesBefore.map((e) => (
+					// Clones only fill the loop: hidden from assistive tech and tab order.
+					<div
+						aria-hidden="true"
+						className={CAROUSEL_ITEM}
+						inert
 						key={`clone-b-${e._id}`}
-						rank={ranked ? items.length - cloneCount + i + 1 : undefined}
-					/>
+					>
+						<CatalogEntryCard className="h-full" entry={e} />
+					</div>
 				))}
-				{items.map((e, i) => (
-					<DiscoveryCard
-						entry={e}
-						key={e._id}
-						rank={ranked ? i + 1 : undefined}
-					/>
+				{items.map((e) => (
+					<div className={CAROUSEL_ITEM} key={e._id}>
+						<CatalogEntryCard className="h-full" entry={e} />
+					</div>
 				))}
-				{clonesAfter.map((e, i) => (
-					<DiscoveryCard
-						entry={e}
+				{clonesAfter.map((e) => (
+					<div
+						aria-hidden="true"
+						className={CAROUSEL_ITEM}
+						inert
 						key={`clone-a-${e._id}`}
-						rank={ranked ? i + 1 : undefined}
-					/>
+					>
+						<CatalogEntryCard className="h-full" entry={e} />
+					</div>
 				))}
 			</div>
 		</>
@@ -548,7 +115,6 @@ export function DiscoveryRow({
 	badge,
 	badgeVariant = "brand",
 	viewMode = "carousel",
-	ranked = false,
 }: {
 	title?: string;
 	items: DiscoveryEntry[];
@@ -556,7 +122,6 @@ export function DiscoveryRow({
 	badge?: string;
 	badgeVariant?: "brand" | "new" | "category";
 	viewMode?: ViewMode;
-	ranked?: boolean;
 }) {
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const dragging = useRef(false);
@@ -704,7 +269,7 @@ export function DiscoveryRow({
 		<div className="mb-4 flex items-center gap-2.5">
 			{badge && (
 				<Badge
-					className="rounded border border-white/20 bg-white/10 text-[10px] uppercase tracking-wide backdrop-blur-md"
+					className="rounded-full text-xs"
 					variant={badgeVariantMap[badgeVariant]}
 				>
 					{badge}
@@ -715,7 +280,7 @@ export function DiscoveryRow({
 			)}
 			{href && (
 				<Link
-					className="ml-auto flex items-center gap-0.5 text-foreground/50 text-xs hover:text-foreground hover:underline"
+					className="ml-auto flex items-center gap-0.5 text-muted-foreground text-xs hover:text-foreground hover:underline"
 					href={href}
 				>
 					View all <ChevronRight className="h-3 w-3" />
@@ -728,9 +293,9 @@ export function DiscoveryRow({
 		return (
 			<section className="mb-10">
 				{header}
-				<div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+				<div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[480px]:grid-cols-2">
 					{items.map((e) => (
-						<GridCard entry={e} key={e._id} />
+						<CatalogEntryCard entry={e} key={e._id} />
 					))}
 				</div>
 			</section>
@@ -742,9 +307,9 @@ export function DiscoveryRow({
 			<section className="mb-10">
 				<div className="mx-auto max-w-2xl">
 					{header}
-					<div className="divide-y divide-border/30">
+					<div className="flex flex-col gap-2">
 						{items.map((e) => (
-							<ListItem entry={e} key={e._id} />
+							<CatalogEntryCard entry={e} key={e._id} layout="row" />
 						))}
 					</div>
 				</div>
@@ -756,10 +321,10 @@ export function DiscoveryRow({
 		return (
 			<section className="mb-10">
 				{header}
-				<div className="columns-2 gap-5 sm:columns-3 md:columns-4">
+				<div className="columns-1 gap-4 md:columns-3 lg:columns-4 min-[480px]:columns-2">
 					{items.map((e) => (
-						<div className="mb-5 break-inside-avoid" key={e._id}>
-							<GridCard entry={e} tall />
+						<div className="mb-4 break-inside-avoid" key={e._id}>
+							<CatalogEntryCard entry={e} />
 						</div>
 					))}
 				</div>
@@ -789,7 +354,6 @@ export function DiscoveryRow({
 					onClickCapture={onClickCapture}
 					onMouseDown={onMouseDown}
 					onScroll={onInfiniteScroll}
-					ranked={ranked}
 					scrollRef={scrollRef}
 				/>
 				<Button
@@ -818,11 +382,7 @@ export function DiscoveryView({
 	const { newItems, featuredItems, categories } = data;
 
 	if (newItems.length === 0 && featuredItems.length === 0) {
-		return (
-			<div className="py-16 text-center text-foreground/40 text-sm">
-				{emptyMessage}
-			</div>
-		);
+		return <EmptyState title={emptyMessage} />;
 	}
 
 	return (
@@ -1008,7 +568,7 @@ export function DiscoveryBrowser({
 									{data.filteredCategory}
 								</h2>
 								<Link
-									className="flex items-center gap-1 text-foreground/40 text-xs transition-colors hover:text-foreground"
+									className="flex items-center gap-1 text-muted-foreground text-xs transition-colors hover:text-foreground"
 									href={basePath}
 								>
 									<X className="size-3" />
@@ -1016,9 +576,7 @@ export function DiscoveryBrowser({
 								</Link>
 							</div>
 							{data.filteredItems.length === 0 ? (
-								<p className="text-foreground/40 text-sm">
-									No {itemLabel} found in this category.
-								</p>
+								<EmptyState title={`No ${itemLabel} found in this category.`} />
 							) : (
 								<DiscoveryRow items={data.filteredItems} viewMode={viewMode} />
 							)}

@@ -13,27 +13,19 @@ import {
 	DiscoveryShell,
 	entryHref,
 } from "@/src/components/discovery";
+import { NewsItem, type NewsItemData } from "@/src/components/news-item";
 import { authClient } from "@/src/lib/auth-client";
 
 const MorphSlider = dynamic(() => import("@/src/components/morph-slider"), {
 	ssr: false,
 });
 
-interface NewsItem {
-	_id: string;
-	postedAt: string;
-	sourceName: string;
-	sourceUrl: string;
-	summary: string;
-	title: string;
-}
-
 interface HomePageClientProps {
 	categories: { name: string; items: DiscoveryEntry[] }[];
 	featured: DiscoveryEntry[];
 	mcp: DiscoveryEntry[];
 	mcpCount: number;
-	news: NewsItem[];
+	news: NewsItemData[];
 	newsCount: number;
 	newThisWeek: DiscoveryEntry[];
 	skillCount: number;
@@ -41,16 +33,6 @@ interface HomePageClientProps {
 	toolCount: number;
 	tools: DiscoveryEntry[];
 	trending: DiscoveryEntry[];
-}
-
-function appendRef(url: string): string {
-	try {
-		const u = new URL(url);
-		u.searchParams.set("ref", "updatenight");
-		return u.toString();
-	} catch {
-		return url;
-	}
 }
 
 const MORPH_SLIDER_HERO_IMAGE = "/morph-slider-hero.png";
@@ -306,7 +288,7 @@ function HeroCarousel({
 	);
 }
 
-function NewsSection({ news }: { news: NewsItem[] }) {
+function NewsSection({ news }: { news: NewsItemData[] }) {
 	if (!news.length) {
 		return null;
 	}
@@ -315,7 +297,7 @@ function NewsSection({ news }: { news: NewsItem[] }) {
 			<div className="mb-4 flex items-center justify-between">
 				<h2 className="font-semibold text-base text-foreground">Recent News</h2>
 				<Link
-					className="flex items-center gap-0.5 text-foreground/50 text-xs hover:text-foreground hover:underline"
+					className="flex items-center gap-0.5 text-muted-foreground text-xs hover:text-foreground hover:underline"
 					href="/news"
 				>
 					All news <ChevronRight className="h-3 w-3" />
@@ -323,30 +305,7 @@ function NewsSection({ news }: { news: NewsItem[] }) {
 			</div>
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{news.map((item) => (
-					<a
-						className="group rounded-lg border border-border/50 bg-foreground/3 p-4 transition-colors hover:border-foreground/20 hover:bg-foreground/6"
-						href={appendRef(item.sourceUrl)}
-						key={item._id}
-						rel="noopener noreferrer"
-						target="_blank"
-					>
-						<h3 className="mb-1.5 line-clamp-2 font-medium text-foreground text-sm leading-snug transition-colors group-hover:text-foreground/70">
-							{item.title}
-						</h3>
-						<p className="mb-3 line-clamp-2 text-foreground/55 text-xs leading-relaxed">
-							{item.summary}
-						</p>
-						<div className="flex items-center gap-2 text-foreground/35 text-xs">
-							<span>{item.sourceName}</span>
-							<span>·</span>
-							<time dateTime={item.postedAt}>
-								{new Date(item.postedAt).toLocaleDateString("en-SG", {
-									month: "short",
-									day: "numeric",
-								})}
-							</time>
-						</div>
-					</a>
+					<NewsItem item={item} key={item._id} layout="card" />
 				))}
 			</div>
 		</section>

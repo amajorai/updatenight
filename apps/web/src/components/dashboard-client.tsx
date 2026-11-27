@@ -1,9 +1,9 @@
 "use client";
 
-import { NewsCard } from "@updatenight/ui/components/news-card";
 import Link from "next/link";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryRow } from "@/src/components/discovery";
+import { NewsItem as NewsRow } from "@/src/components/news-item";
 import { authClient } from "@/src/lib/auth-client";
 
 interface NewsItem {
@@ -164,18 +164,15 @@ export function DashboardClient({
 								Latest news
 							</h2>
 							<Link
-								className="text-foreground/40 text-xs transition-colors hover:text-foreground"
+								className="text-muted-foreground text-xs transition-colors hover:text-foreground"
 								href="/news"
 							>
 								See all
 							</Link>
 						</div>
-						<div className="divide-y divide-foreground/[0.06]">
+						<div className="-mx-3 flex flex-col gap-1">
 							{news.map((item) => (
-								<NewsCard
-									item={{ ...item, postedAt: new Date(item.postedAt) }}
-									key={item._id}
-								/>
+								<NewsRow item={item} key={item._id} />
 							))}
 						</div>
 					</section>

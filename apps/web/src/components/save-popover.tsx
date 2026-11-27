@@ -35,14 +35,12 @@ interface CollectionItem {
 }
 
 interface SavePopoverProps {
-	alwaysVisible?: boolean;
 	className?: string;
 	entryId: string;
 	initialCollectionIds?: string[];
 	initialSaved?: boolean;
 	initialSaveId?: string | null;
 	isPro?: boolean;
-	ogImage?: string;
 	size?: "sm" | "md";
 }
 
@@ -52,10 +50,8 @@ export function SavePopover({
 	initialSaved,
 	initialSaveId,
 	initialCollectionIds,
-	alwaysVisible = false,
 	className,
 	isPro = false,
-	ogImage,
 	size = "sm",
 }: SavePopoverProps) {
 	const [open, setOpen] = useState(false);
@@ -207,62 +203,31 @@ export function SavePopover({
 		setCreatingFolder(false);
 	};
 
-	const iconSize = size === "md" ? "size-5" : "size-5";
-
-	function getTriggerColorClass() {
-		if (alwaysVisible) {
-			return saved
-				? "text-red-400 hover:text-red-300"
-				: "text-foreground/40 hover:text-red-300";
-		}
-		const bgClass = ogImage
-			? "bg-black/25 hover:bg-black/40"
-			: "bg-black/50 hover:bg-black/70";
-		const colorClass = saved
-			? "text-red-400 hover:text-red-300"
-			: "text-white/80 hover:text-red-300";
-		return cn("relative overflow-hidden backdrop-blur-sm", bgClass, colorClass);
-	}
+	const iconSize = size === "md" ? "size-5" : "size-4";
 
 	return (
 		<Popover onOpenChange={handleOpenChange} open={open}>
-			<div
+			{/* Always visible at rest, so touch and keyboard users can reach Save. */}
+			<PopoverTrigger
+				aria-label={saved ? "Saved. Manage folders" : "Save to library"}
 				className={cn(
-					"transition-opacity duration-200",
-					saved || alwaysVisible
-						? "opacity-100"
-						: "opacity-0 group-hover/card:opacity-100"
+					"inline-flex shrink-0 items-center justify-center rounded-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+					size === "md" ? "size-10" : "size-8",
+					saved
+						? "text-red-600 hover:bg-red-500/10 dark:text-red-400"
+						: "text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
+					loading && "cursor-wait opacity-70",
+					className
 				)}
+				disabled={loading}
+				onClick={(e) => e.stopPropagation()}
 			>
-				<PopoverTrigger
-					aria-label={saved ? "Saved. Manage folders" : "Save to library"}
-					className={cn(
-						"inline-flex items-center justify-center rounded-full transition-all",
-						size === "md" ? "size-10" : "size-9",
-						getTriggerColorClass(),
-						loading && "cursor-wait opacity-70",
-						className
-					)}
-					disabled={loading}
-					onClick={(e) => e.stopPropagation()}
-				>
-					{ogImage && !alwaysVisible && (
-						// biome-ignore lint/performance/noImgElement: decorative background blur effect
-						// biome-ignore lint/correctness/useImageSize: decorative blur, dimensions not applicable
-						<img
-							alt=""
-							aria-hidden
-							className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right-bottom opacity-80 blur-sm saturate-[300%]"
-							src={ogImage}
-						/>
-					)}
-					{saved ? (
-						<IconHeartFilled className={cn(iconSize, "relative")} />
-					) : (
-						<IconHeart className={cn(iconSize, "relative")} />
-					)}
-				</PopoverTrigger>
-			</div>
+				{saved ? (
+					<IconHeartFilled aria-hidden="true" className={iconSize} />
+				) : (
+					<IconHeart aria-hidden="true" className={iconSize} />
+				)}
+			</PopoverTrigger>
 
 			<PopoverContent
 				align="start"

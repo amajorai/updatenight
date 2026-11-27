@@ -2,6 +2,7 @@ import { EmptyState } from "@updatenight/ui/components/empty";
 import { Newspaper } from "lucide-react";
 import type { Metadata } from "next";
 import { ListingError } from "@/src/components/listing-error";
+import { NewsItem } from "@/src/components/news-item";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { serverFetch } from "@/src/lib/server-api";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 const SUBTITLE = "Everything shared so far, newest first.";
 
-interface NewsItem {
+interface ApiNewsItem {
 	_id: string;
 	postedAt: string;
 	sourceName: string;
@@ -27,22 +28,12 @@ interface NewsItem {
 interface NewsGroup {
 	dateLabel: string;
 	isoDate: string;
-	items: NewsItem[];
-}
-
-function appendRef(url: string): string {
-	try {
-		const u = new URL(url);
-		u.searchParams.set("ref", "updatenight");
-		return u.toString();
-	} catch {
-		return url;
-	}
+	items: ApiNewsItem[];
 }
 
 async function fetchNewsGroups(): Promise<NewsGroup[] | null> {
 	try {
-		const { items } = await serverFetch<{ items: NewsItem[] }>(
+		const { items } = await serverFetch<{ items: ApiNewsItem[] }>(
 			"/api/news?limit=200&days=365"
 		);
 
@@ -58,6 +49,7 @@ async function fetchNewsGroups(): Promise<NewsGroup[] | null> {
 						weekday: "long",
 						month: "long",
 						day: "numeric",
+						timeZone: "UTC",
 					}),
 					items: [],
 				};
@@ -100,39 +92,12 @@ export default async function NewsPage() {
 				<div className="space-y-10">
 					{groups.map((group) => (
 						<section key={group.isoDate}>
-							<h2 className="mb-4 font-medium text-foreground/40 text-xs uppercase tracking-wider">
+							<h2 className="mb-2 px-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">
 								{group.dateLabel}
 							</h2>
-							<div className="space-y-0">
-								{group.items.map((item, i) => (
-									<div
-										className={`py-4 ${i < group.items.length - 1 ? "border-border border-b" : ""}`}
-										key={item._id}
-									>
-										<a
-											className="group mb-1 block"
-											href={appendRef(item.sourceUrl)}
-											rel="noopener noreferrer"
-											target="_blank"
-										>
-											<h3 className="font-medium text-foreground text-sm leading-snug transition-colors group-hover:text-foreground/70">
-												{item.title}
-											</h3>
-										</a>
-										<p className="mb-2 text-foreground/60 text-xs leading-relaxed">
-											{item.summary}
-										</p>
-										<div className="flex items-center gap-2 text-foreground/35 text-xs">
-											<span>{item.sourceName}</span>
-											<span>·</span>
-											<time className="tabular-nums" dateTime={item.postedAt}>
-												{new Date(item.postedAt).toLocaleDateString("en-SG", {
-													month: "short",
-													day: "numeric",
-												})}
-											</time>
-										</div>
-									</div>
+							<div className="flex flex-col gap-1">
+								{group.items.map((item) => (
+									<NewsItem item={item} key={item._id} />
 								))}
 							</div>
 						</section>
