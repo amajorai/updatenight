@@ -121,12 +121,23 @@ entrySchema.index({ kind: 1, componentLibrarySlug: 1, status: 1 });
 entrySchema.index({ viewCount: -1 });
 entrySchema.index({ categories: 1 });
 entrySchema.index({ tags: 1 });
-entrySchema.index({
-	name: "text",
-	tagline: "text",
-	description: "text",
-	categories: "text",
-	tags: "text",
+// The text index behind keyword search. A hit in the name counts ten times a
+// hit in the description. MongoDB keeps one text index per collection and
+// does not change the weights of an index that exists, so on an existing
+// database a change here is applied by `scripts/sync-text-indexes.ts`, never
+// by a request.
+export const ENTRY_TEXT_INDEX = {
+	fields: {
+		name: "text",
+		tagline: "text",
+		description: "text",
+		categories: "text",
+		tags: "text",
+	},
+	weights: { name: 10, tags: 5, categories: 4, tagline: 3, description: 1 },
+} as const;
+entrySchema.index(ENTRY_TEXT_INDEX.fields, {
+	weights: ENTRY_TEXT_INDEX.weights,
 });
 
 const Entry = mongoose.models.Entry ?? mongoose.model("Entry", entrySchema);

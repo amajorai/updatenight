@@ -56,6 +56,15 @@ const newsSchema = new Schema(
 	{ timestamps: true }
 );
 
+// The text index behind the keyword search of the news archive
+// (`GET /api/news?q=`). See ENTRY_TEXT_INDEX for how a change reaches an
+// existing database.
+export const NEWS_TEXT_INDEX = {
+	fields: { title: "text", summary: "text", topics: "text" },
+	weights: { title: 10, topics: 5, summary: 1 },
+} as const;
+newsSchema.index(NEWS_TEXT_INDEX.fields, { weights: NEWS_TEXT_INDEX.weights });
+
 const News = mongoose.models.News ?? mongoose.model("News", newsSchema);
 
 export { News };

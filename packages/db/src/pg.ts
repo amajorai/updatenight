@@ -124,6 +124,15 @@ export async function setCachedQueryEmbedding(
 	);
 }
 
+/**
+ * True when the vector store holds at least one entry vector. Without any,
+ * a semantic search can only come back empty.
+ */
+export async function hasEntryVectors(): Promise<boolean> {
+	const result = await connectPg().query("SELECT 1 FROM entry_chunks LIMIT 1");
+	return result.rows.length > 0;
+}
+
 export async function searchByVector(params: {
 	vec: number[];
 	kind?: string;
