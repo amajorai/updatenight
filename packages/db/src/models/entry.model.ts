@@ -89,6 +89,7 @@ const entrySchema = new Schema(
 		priceEstimate: { type: String },
 		addedBy: { type: String },
 		publishedAt: { type: Date },
+		sharedAt: { type: Date },
 		aiProcessed: { type: Boolean, default: false },
 		aiModel: { type: String },
 		aiProcessedAt: { type: Date },

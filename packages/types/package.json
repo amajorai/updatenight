@@ -15,6 +15,9 @@
     },
     "./entry": {
       "default": "./src/entry.ts"
+    },
+    "./taxonomy": {
+      "default": "./src/taxonomy.ts"
     }
   },
   "scripts": {

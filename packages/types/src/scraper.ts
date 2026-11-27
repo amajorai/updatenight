@@ -1,4 +1,4 @@
-import type { EntryKind } from "./entry.ts";
+import type { CatalogEntryKind, EntryKind } from "./entry.ts";
 
 export type ScrapeJobStatus = "queued" | "running" | "done" | "failed";
 
@@ -26,9 +26,39 @@ export interface ScrapeJob {
 	errors: string[];
 	extractedCount: number;
 	inputSize: number;
+	retryAt?: Date;
 	sourceKind: ScrapeSourceKind;
+	stage?: string;
+	/** Bulk pipeline counts per stage, for example stats.triage.triaged. */
+	stats?: Record<string, Record<string, number>>;
 	status: ScrapeJobStatus;
 	updatedAt: Date;
+}
+
+export type TriageType = "catalog" | "news" | "skip";
+
+export interface RawSourceTriage {
+	at?: Date;
+	kind?: CatalogEntryKind;
+	kindCorrection?: string;
+	model?: string;
+	skipReason?: string;
+	type: TriageType;
+}
+
+/** Counts of the bulk pipeline, as shown on the admin Scrape page. */
+export interface PipelineCounts {
+	catalog: number;
+	extracted: number;
+	failed: number;
+	ingested: number;
+	news: number;
+	newsWritten: number;
+	skipped: number;
+	triaged: number;
+	waitingExtract: number;
+	waitingNews: number;
+	waitingTriage: number;
 }
 
 export interface Candidate {
