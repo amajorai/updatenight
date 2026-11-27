@@ -1,6 +1,7 @@
 import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { searchRequestHeaders } from "./request-headers";
 import { SearchClient } from "./search-client";
 import type { SearchEntry } from "./types";
 
@@ -22,9 +23,18 @@ interface ApiSearchItem {
 	tags?: string[];
 }
 
+// The API answers every search with a list, by meaning ("semantic") or by
+// keyword. `blurred` is always false there now; the first shape stays only
+// so that an old server is still read correctly.
 type ApiSearchResponse =
 	| { blurred: true; count: number }
-	| { items: ApiSearchItem[]; total: number; query: string; blurred: boolean };
+	| {
+			items: ApiSearchItem[];
+			total: number;
+			query: string;
+			mode?: "semantic" | "keyword";
+			blurred: boolean;
+	  };
 
 interface SearchResult {
 	blurred: boolean;
@@ -46,7 +56,7 @@ export async function generateMetadata({
 async function doSearch(
 	q: string,
 	kind: string | undefined,
-	cookie: string
+	visitor: Headers
 ): Promise<SearchResult> {
 	if (!q.trim()) {
 		return { items: [], blurred: false, query: "" };
@@ -61,13 +71,10 @@ async function doSearch(
 			`${process.env.NEXT_PUBLIC_SERVER_URL ?? ""}/api/search`,
 			{
 				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					Origin: new URL(
-						process.env.NEXT_PUBLIC_SERVER_URL ?? "http://localhost:3000"
-					).origin,
-					...(cookie ? { cookie } : {}),
-				},
+				headers: searchRequestHeaders(
+					visitor,
+					process.env.NEXT_PUBLIC_SERVER_URL
+				),
 				body: JSON.stringify(body),
 				cache: "no-store",
 			}
@@ -126,10 +133,7 @@ export default async function SearchPage({
 }) {
 	const { q = "", kind } = await searchParams;
 
-	const headersList = await headers();
-	const cookie = headersList.get("cookie") ?? "";
-
-	const { items, blurred, query } = await doSearch(q, kind, cookie);
+	const { items, blurred, query } = await doSearch(q, kind, await headers());
 
 	return (
 		<SearchClient
