@@ -8,6 +8,9 @@ const MINUTE = 60_000;
 // again after a minute.
 const READY_TTL = 10 * MINUTE;
 const NOT_READY_TTL = MINUTE;
+// A store that does not answer in this time counts as not ready, so that a
+// hanging connection holds no search and no capabilities request for long.
+const PROBE_TIMEOUT = 3000;
 const MESSAGE_MAX_LENGTH = 200;
 
 // A word of the user long enough to tell something about the search.
@@ -81,21 +84,38 @@ export const logSearchFailure = createFailureLog();
 
 /**
  * Remembers whether the vector store holds vectors, so a request does not ask
- * the store each time. A failing check counts as "no vectors".
+ * the store each time. A failing check and one that takes too long count as
+ * "no vectors".
  */
 export function createVectorCheck(
 	probe: () => Promise<boolean>,
-	options: { now?: Clock; onFailure?: (error: unknown) => void } = {}
+	options: {
+		now?: Clock;
+		onFailure?: (error: unknown) => void;
+		timeoutMs?: number;
+	} = {}
 ) {
 	const now = options.now ?? Date.now;
+	const timeoutMs = options.timeoutMs ?? PROBE_TIMEOUT;
 	let known: { ready: boolean; until: number } | undefined;
 	let running: Promise<boolean> | undefined;
 	const ask = async (): Promise<boolean> => {
 		let ready = false;
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		try {
-			ready = await probe();
+			ready = await Promise.race([
+				probe(),
+				new Promise<never>((_, reject) => {
+					timer = setTimeout(
+						() => reject(new Error("vector store check timed out")),
+						timeoutMs
+					);
+				}),
+			]);
 		} catch (error) {
 			options.onFailure?.(error);
+		} finally {
+			clearTimeout(timer);
 		}
 		known = { ready, until: now() + (ready ? READY_TTL : NOT_READY_TTL) };
 		return ready;

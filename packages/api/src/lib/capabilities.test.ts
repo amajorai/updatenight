@@ -3,7 +3,6 @@ import {
 	CHAT_UNAVAILABLE,
 	chatAvailable,
 	getCapabilities,
-	SEMANTIC_SEARCH_UNAVAILABLE,
 	semanticSearchAvailable,
 } from "./capabilities.ts";
 
@@ -49,7 +48,6 @@ describe("capabilities of a deployment", () => {
 				POSTGRES_URL: "postgres://user:password@host/db",
 			}),
 			CHAT_UNAVAILABLE,
-			SEMANTIC_SEARCH_UNAVAILABLE,
 		]);
 
 		for (const hidden of [
@@ -63,8 +61,5 @@ describe("capabilities of a deployment", () => {
 			expect(visible).not.toContain(hidden);
 		}
 		expect(CHAT_UNAVAILABLE.reason).toBe("chat_unavailable");
-		expect(SEMANTIC_SEARCH_UNAVAILABLE.reason).toBe(
-			"semantic_search_unavailable"
-		);
 	});
 });

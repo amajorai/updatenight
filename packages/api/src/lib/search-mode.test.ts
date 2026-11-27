@@ -175,6 +175,39 @@ describe("remembering whether the vector store holds vectors", () => {
 		expect(await vectors.check()).toBe(false);
 		expect(onFailure).toHaveBeenCalledWith(failure);
 	});
+
+	it("counts a store that does not answer in time as no vectors", async () => {
+		let time = 0;
+		const onFailure = mock((_error: unknown) => undefined);
+		const probe = mock(() => new Promise<boolean>(() => undefined));
+		const vectors = createVectorCheck(probe, {
+			now: () => time,
+			onFailure,
+			timeoutMs: 20,
+		});
+
+		expect(await vectors.check()).toBe(false);
+		expect(onFailure).toHaveBeenCalledTimes(1);
+		expect((onFailure.mock.calls[0]?.[0] as Error).message).toBe(
+			"vector store check timed out"
+		);
+		// Remembered for a minute: the hanging store is not asked per request.
+		time = MINUTE - 1;
+		expect(await vectors.check()).toBe(false);
+		expect(probe).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not report a store that answers in time", async () => {
+		const onFailure = mock((_error: unknown) => undefined);
+		const vectors = createVectorCheck(() => Promise.resolve(true), {
+			onFailure,
+			timeoutMs: 20,
+		});
+
+		expect(await vectors.check()).toBe(true);
+		await new Promise((resolve) => setTimeout(resolve, 40));
+		expect(onFailure).not.toHaveBeenCalled();
+	});
 });
 
 describe("whether a search can be answered by meaning", () => {

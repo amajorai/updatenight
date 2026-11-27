@@ -1,12 +1,16 @@
 // Which optional features this deployment can serve. A feature that depends
-// on a provider key is off when the key is missing, and its routes answer 503
-// before any quota is charged. Only booleans leave this module: no key, no
-// key name and no provider name.
+// on a provider key is off when the key is missing. Chat then answers 503
+// before any quota is charged; search answers by keyword instead and needs no
+// key. Only booleans leave this module: no key, no key name and no provider
+// name.
 
 export interface Capabilities {
 	/** AI chat (`/ai` and `/api/chat`). */
 	chat: boolean;
-	/** Semantic search (`POST /api/search`). */
+	/**
+	 * Search by meaning on `POST /api/search`. When false the route answers
+	 * by keyword, which works for everybody.
+	 */
 	semanticSearch: boolean;
 }
 
@@ -22,8 +26,9 @@ export function chatAvailable(source: EnvSource = process.env): boolean {
 }
 
 /**
- * True when a query can be embedded and matched: an embedding provider and
- * the vector store are both configured.
+ * True when a query can be embedded and matched as far as the settings go:
+ * an embedding provider and the vector store are both configured. Whether
+ * the store holds vectors is asked in search-mode (`semanticSearchReady`).
  */
 export function semanticSearchAvailable(
 	source: EnvSource = process.env
@@ -43,9 +48,4 @@ export function getCapabilities(source: EnvSource = process.env): Capabilities {
 export const CHAT_UNAVAILABLE = {
 	error: "AI chat is not available on this server.",
 	reason: "chat_unavailable",
-} as const;
-
-export const SEMANTIC_SEARCH_UNAVAILABLE = {
-	error: "Semantic search is not available on this server.",
-	reason: "semantic_search_unavailable",
 } as const;

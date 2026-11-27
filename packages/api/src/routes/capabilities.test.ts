@@ -1,6 +1,20 @@
-import { afterAll, beforeEach, describe, expect, it } from "bun:test";
+import {
+	afterAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	mock,
+	spyOn,
+} from "bun:test";
 import { readFile } from "node:fs/promises";
-import { capabilities } from "./capabilities.ts";
+
+// Whether the vector store holds vectors. The real check asks Postgres.
+const hasEntryVectors = mock(() => Promise.resolve(true));
+mock.module("@updatenight/db", () => ({ hasEntryVectors }));
+
+const { capabilities } = await import("./capabilities.ts");
+const { resetSemanticSearchReady } = await import("../lib/search-mode.ts");
 
 const KEYS = ["GOOGLE_GENERATIVE_AI_API_KEY", "POSTGRES_URL"] as const;
 const original = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
@@ -9,7 +23,15 @@ beforeEach(() => {
 	for (const key of KEYS) {
 		delete process.env[key];
 	}
+	hasEntryVectors.mockClear();
+	hasEntryVectors.mockImplementation(() => Promise.resolve(true));
+	resetSemanticSearchReady();
 });
+
+function configure() {
+	process.env.GOOGLE_GENERATIVE_AI_API_KEY = "provider-key-value";
+	process.env.POSTGRES_URL = "postgresql://user:secret@db.internal/app";
+}
 
 afterAll(() => {
 	for (const key of KEYS) {
@@ -30,6 +52,55 @@ describe("GET /capabilities", () => {
 			chat: false,
 			semanticSearch: false,
 		});
+		// Without a provider the vector store is not even asked.
+		expect(hasEntryVectors).not.toHaveBeenCalled();
+	});
+
+	it("reports semantic search as off when the vector store holds no vectors", async () => {
+		configure();
+		hasEntryVectors.mockImplementation(() => Promise.resolve(false));
+		const response = await capabilities.request("/");
+
+		expect(response.status).toBe(200);
+		// Search answers by keyword only, so that is what clients are told.
+		expect(await response.json()).toEqual({
+			chat: true,
+			semanticSearch: false,
+		});
+	});
+
+	it("reports semantic search as off when the vector store cannot be asked, and leaks nothing", async () => {
+		configure();
+		const errorLog = spyOn(console, "error").mockImplementation(
+			() => undefined
+		);
+		hasEntryVectors.mockImplementation(() =>
+			Promise.reject(new Error("connect ECONNREFUSED db.internal:5432"))
+		);
+		const response = await capabilities.request("/");
+		const text = await response.text();
+		errorLog.mockRestore();
+
+		expect(response.status).toBe(200);
+		expect(JSON.parse(text)).toEqual({ chat: true, semanticSearch: false });
+		expect(text).not.toContain("db.internal");
+		expect(text).not.toContain("ECONNREFUSED");
+	});
+
+	it("asks the vector store once for many requests", async () => {
+		configure();
+		const responses = await Promise.all(
+			Array.from({ length: 20 }, () => capabilities.request("/"))
+		);
+		await capabilities.request("/");
+
+		for (const response of responses) {
+			expect(await response.json()).toEqual({
+				chat: true,
+				semanticSearch: true,
+			});
+		}
+		expect(hasEntryVectors).toHaveBeenCalledTimes(1);
 	});
 
 	it("reports what is on, for anybody, and can be cached", async () => {
