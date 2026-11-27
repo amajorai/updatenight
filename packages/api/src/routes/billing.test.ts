@@ -62,9 +62,21 @@ const accountUsage = {
 const getQuotaUsage = mock(
 	async (_orgId: string, _tier: string) => accountUsage
 );
+const seasonalOffer = {
+	code: "BF30",
+	name: "Black Friday",
+	percentOff: 30,
+	startsAt: "2026-11-26T10:00:00.000Z",
+	endsAt: "2026-11-30T12:00:00.000Z",
+	lastDay: "2026-11-29",
+	lifetime: true,
+	firstMonth: true,
+};
+const getSeasonalOffer = mock((): typeof seasonalOffer | null => null);
 mock.module("@updatenight/payments", () => ({
 	handleWebhook,
 	createCheckout,
+	getSeasonalOffer,
 	createProjectPackCheckout,
 	validatePolarWebhook,
 }));
@@ -188,6 +200,44 @@ describe("public lifetime availability", () => {
 			tier: "lifetime",
 			status: "active",
 		});
+	});
+});
+
+describe("seasonal deal", () => {
+	it("tells signed-out visitors that no deal runs", async () => {
+		getSeasonalOffer.mockImplementationOnce(() => null);
+
+		const response = await billing.request("/deal");
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ deal: null });
+	});
+
+	it("returns the running deal without sign-in and lets it be cached", async () => {
+		getSeasonalOffer.mockImplementationOnce(() => seasonalOffer);
+
+		const response = await billing.request("/deal");
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Cache-Control")).toBe("public, max-age=300");
+		expect(await response.json()).toEqual({ deal: seasonalOffer });
+	});
+
+	it("does not let a buyer pick a discount at checkout", async () => {
+		createCheckout.mockClear();
+
+		const response = await authenticatedBillingApi.request("/checkout", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				tier: "lifetime",
+				discountId: "discount-of-my-choice",
+				code: "FREE100",
+			}),
+		});
+
+		expect(response.status).toBe(200);
+		expect(createCheckout).toHaveBeenCalledWith("user-1", "lifetime", "yearly");
 	});
 });
 

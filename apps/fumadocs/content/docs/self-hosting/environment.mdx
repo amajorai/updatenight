@@ -90,6 +90,7 @@ Used for checkout, subscription management, and webhooks. Create an account at [
 |----------|----------|-------------|
 | `POLAR_ACCESS_TOKEN` | Yes | Polar API token from **Settings → API Tokens** |
 | `POLAR_SANDBOX` | Yes | `true` to use the sandbox environment, `false` for production |
+| `POLAR_ORGANIZATION_ID` | No | Only with a personal access token. Organization tokens do not need it. |
 | `POLAR_WEBHOOK_SECRET` | Yes | Secret from the webhook endpoint in Polar settings |
 | `POLAR_SUCCESS_URL` | Yes | URL to redirect users to after successful checkout |
 | `POLAR_PRODUCT_PRO` | Yes | Polar product ID for Pro tier (yearly) |
@@ -102,6 +103,8 @@ Used for checkout, subscription management, and webhooks. Create an account at [
 | `POLAR_PRODUCT_SPONSOR_NEWSLETTER` | No | Polar product ID for the Newsletter sponsorship tier |
 | `POLAR_PRODUCT_SPONSOR_PLATINUM` | No | Polar product ID for the Platinum sponsorship tier |
 | `POLAR_PRODUCT_SPONSOR_SPOTLIGHT` | No | Polar product ID for the one-time Spotlight sponsorship tier |
+
+The Black Friday and Cyber Monday codes (`BF30`, `CM30`) need the token scopes `discounts:read` and `discounts:write`. The server creates both codes in Polar on first use and moves them to the new dates every year. Without the scopes checkout still works, at list price.
 
 <Callout type="info">
   Product IDs are found in your Polar dashboard under **Products**. Each product has a unique UUID. Sponsorship product IDs are only needed if you enable the sponsorship feature.

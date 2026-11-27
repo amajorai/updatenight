@@ -21,6 +21,31 @@ This public endpoint returns the count of active Lifetime plans and the remainin
 }
 ```
 
+## Seasonal deal
+
+```http
+GET /api/billing/deal
+```
+
+This public endpoint returns the Black Friday or Cyber Monday deal that runs right now, or `null`. It is meant for banners. Checkout applies the discount on the server, so no client sends a code.
+
+```json
+{
+  "deal": {
+    "code": "BF30",
+    "name": "Black Friday",
+    "percentOff": 30,
+    "startsAt": "2026-11-26T10:00:00.000Z",
+    "endsAt": "2026-11-30T12:00:00.000Z",
+    "lastDay": "2026-11-29",
+    "lifetime": true,
+    "firstMonth": true
+  }
+}
+```
+
+`lifetime` and `firstMonth` say which kinds of product the deal covers on this server. The answer may be cached for five minutes.
+
 ## Subscription status
 
 ```http

@@ -27,6 +27,8 @@ export const env = createEnv({
 		// Billing (Polar) — optional, billing flows disabled when absent
 		POLAR_ACCESS_TOKEN: z.string().min(1).optional(),
 		POLAR_SANDBOX: z.enum(["true", "false"]).optional(),
+		// Only needed with a personal access token; organization tokens carry it.
+		POLAR_ORGANIZATION_ID: z.string().min(1).optional(),
 		POLAR_SUCCESS_URL: z.string().url().optional(),
 		POLAR_PRODUCT_PROJECT_PACK: z.string().min(1).optional(),
 		POLAR_WEBHOOK_SECRET: z.string().min(1).optional(),

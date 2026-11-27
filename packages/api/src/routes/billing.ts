@@ -76,6 +76,15 @@ billing.get("/lifetime", async (c) => {
 	return c.json({ count, limit, remaining: Math.max(0, limit - count) });
 });
 
+// Public: the running Black Friday or Cyber Monday deal, for banners. The
+// answer holds only what the pricing page prints; checkout applies the
+// discount on the server from the product, never from this response.
+billing.get("/deal", async (c) => {
+	const { getSeasonalOffer } = await import("@updatenight/payments");
+	c.header("Cache-Control", "public, max-age=300");
+	return c.json({ deal: getSeasonalOffer() });
+});
+
 billing.use("*", requireUserMiddleware());
 
 billing.post(

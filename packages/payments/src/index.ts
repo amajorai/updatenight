@@ -3,6 +3,14 @@ import { validateEvent } from "@polar-sh/sdk/webhooks";
 import type { SponsorshipSlot } from "@updatenight/config";
 import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
+import { seasonalDiscountIdFor } from "./seasonal-discounts.ts";
+
+export {
+	activeSeasonalDeal,
+	type SeasonalDeal,
+	seasonalDealsForYear,
+} from "./seasonal-deals.ts";
+export { getSeasonalOffer, type SeasonalOffer } from "./seasonal-discounts.ts";
 
 function getClient(): Polar {
 	const sandbox = env.POLAR_SANDBOX === "true";
@@ -175,6 +183,33 @@ async function handleSponsorshipWebhook(
 	}
 }
 
+type CheckoutInput = Parameters<Polar["checkouts"]["create"]>[0];
+
+/**
+ * Creates a checkout for one product and applies the running Black Friday or
+ * Cyber Monday discount when the product is part of it. The server picks the
+ * discount from the product; the buyer sends neither a code nor a price.
+ */
+async function createProductCheckout(
+	polar: Polar,
+	productId: string,
+	input: Omit<CheckoutInput, "discountId" | "products">
+): Promise<{ url: string }> {
+	const discountId = await seasonalDiscountIdFor(polar, productId);
+	if (discountId) {
+		try {
+			return await polar.checkouts.create({
+				...input,
+				products: [productId],
+				discountId,
+			});
+		} catch {
+			// A discount that Polar refuses must never block the sale.
+		}
+	}
+	return polar.checkouts.create({ ...input, products: [productId] });
+}
+
 export async function createCheckout(
 	userId: string,
 	tier: Tier,
@@ -187,8 +222,7 @@ export async function createCheckout(
 		throw new Error(`No product ID for tier: ${tier} (${period})`);
 	}
 
-	const checkout = await polar.checkouts.create({
-		products: [productId],
+	const checkout = await createProductCheckout(polar, productId, {
 		successUrl: env.POLAR_SUCCESS_URL,
 		externalCustomerId: userId,
 	});
@@ -224,8 +258,7 @@ export async function createSponsorshipCheckout(
 		throw new Error(`No product ID for sponsorship slot: ${slot}`);
 	}
 
-	const checkout = await polar.checkouts.create({
-		products: [productId],
+	const checkout = await createProductCheckout(polar, productId, {
 		successUrl,
 		metadata: { type: "sponsorship", slot, onboardToken },
 	});
