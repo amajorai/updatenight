@@ -1,0 +1,119 @@
+// Navigation config shared by the header, the mobile bottom nav, the Browse
+// sheet and the footer. The hub (catalog and news) comes first everywhere;
+// the community pages are grouped under one "Community" entry.
+
+// Where the logo and "Home" point. A later run moves the hub home to `/`;
+// change this one line then.
+export const HOME_HREF = "/directory";
+
+export const SAVED_HREF = "/library";
+export const SIGN_IN_HREF = "/login";
+
+export interface NavItem {
+	/** Short description shown in the Browse sheet. */
+	description?: string;
+	href: string;
+	label: string;
+	/** Extra route prefixes that also light this item up. */
+	match?: readonly string[];
+}
+
+export const PRIMARY_NAV: readonly NavItem[] = [
+	{ label: "Tools", href: "/tools", description: "Apps, SDKs and dev tools" },
+	{ label: "Skills", href: "/skills", description: "Agent skills" },
+	{ label: "MCP servers", href: "/mcp", description: "Model Context Protocol" },
+	{
+		label: "Components",
+		href: "/libraries",
+		description: "UI component libraries",
+	},
+	{ label: "News", href: "/news", description: "AI developer news" },
+];
+
+export const PUBLISHERS_NAV: NavItem = {
+	label: "Publishers",
+	href: "/publishers",
+	description: "Companies and makers",
+};
+
+export const COMMUNITY_NAV: readonly NavItem[] = [
+	{ label: "Feed", href: "/" },
+	{ label: "Projects", href: "/projects" },
+	{ label: "People", href: "/talent", match: ["/people"] },
+	{ label: "Challenges", href: "/events" },
+];
+
+export const FOOTER_COLUMNS: readonly {
+	title: string;
+	items: readonly (NavItem & { external?: boolean })[];
+}[] = [
+	{
+		title: "Catalog",
+		items: [...PRIMARY_NAV, PUBLISHERS_NAV, { label: "AI chat", href: "/ai" }],
+	},
+	{
+		title: "Company",
+		items: [
+			{ label: "Pricing", href: "/pricing" },
+			{ label: "Advertise", href: "/advertise" },
+			{
+				label: "Newsletter",
+				href: "https://updatenight.com/newsletter?ref=updatenight",
+				external: true,
+			},
+			{
+				label: "Discord",
+				href: "https://discord.gg/updatenight?ref=updatenight",
+				external: true,
+			},
+			{
+				label: "Telegram",
+				href: "https://t.me/updatenight?ref=updatenight",
+				external: true,
+			},
+		],
+	},
+	{ title: "Community", items: COMMUNITY_NAV },
+];
+
+const QUERY_OR_HASH = /[?#]/;
+
+function matchesPrefix(pathname: string, prefix: string): boolean {
+	if (prefix === "/") {
+		return pathname === "/";
+	}
+	const base = prefix.endsWith("/") ? prefix.slice(0, -1) : prefix;
+	return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+/**
+ * True when `href` (or one of the item's extra prefixes) is the current
+ * section. Prefix matching on whole segments, so `/tools/foo` lights Tools
+ * but `/toolsy` does not; `/` only matches itself.
+ */
+export function isActive(
+	pathname: string | null | undefined,
+	href: string,
+	match: readonly string[] = []
+): boolean {
+	if (!pathname) {
+		return false;
+	}
+	const path = pathname.split(QUERY_OR_HASH)[0] || "/";
+	return [href, ...match].some((prefix) => matchesPrefix(path, prefix));
+}
+
+export function isItemActive(
+	pathname: string | null | undefined,
+	item: NavItem
+): boolean {
+	return isActive(pathname, item.href, item.match);
+}
+
+/** True when any of the given items is the current section. */
+export function isAnyActive(
+	pathname: string | null | undefined,
+	items: readonly NavItem[]
+): boolean {
+	return items.some((item) => isItemActive(pathname, item));
+}

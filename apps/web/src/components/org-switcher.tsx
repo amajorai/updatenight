@@ -15,11 +15,15 @@ import {
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
+	DropdownMenuSub,
+	DropdownMenuSubContent,
+	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import { Check, ChevronDown, Plus, Settings } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -137,12 +141,10 @@ function CreateOrgDialog({
 	);
 }
 
-export default function OrgSwitcher() {
+function useOrganizations() {
 	const { data: session } = authClient.useSession();
 	const { data: activeOrg } = authClient.useActiveOrganization();
 	const [orgs, setOrgs] = useState<Organization[]>([]);
-	const [createOpen, setCreateOpen] = useState(false);
-	const router = useRouter();
 
 	const loadOrgs = useCallback(() => {
 		if (!session) {
@@ -158,6 +160,107 @@ export default function OrgSwitcher() {
 	useEffect(() => {
 		loadOrgs();
 	}, [loadOrgs]);
+
+	return { activeOrg, orgs, session, setOrgs };
+}
+
+/**
+ * Organization switcher as a submenu of the user menu. Creating an
+ * organization happens on /settings/organizations.
+ */
+export function OrgSubmenu() {
+	const { activeOrg, orgs, session } = useOrganizations();
+
+	if (!session) {
+		return null;
+	}
+
+	const currentName = activeOrg?.name ?? session.user.name ?? "Personal";
+	const handleSelect = async (orgId: string | null) => {
+		await authClient.organization.setActive({ organizationId: orgId });
+	};
+
+	return (
+		<DropdownMenuSub>
+			<DropdownMenuSubTrigger className="cursor-pointer gap-2">
+				<OrgAvatar
+					logo={activeOrg?.logo ?? session.user.image}
+					name={currentName}
+					size="xs"
+				/>
+				<span className="flex-1 truncate">{currentName}</span>
+			</DropdownMenuSubTrigger>
+			<DropdownMenuSubContent className="w-52 p-1.5">
+				<DropdownMenuGroup>
+					<DropdownMenuLabel className="px-2 py-1 font-normal text-muted-foreground text-xs">
+						Personal account
+					</DropdownMenuLabel>
+					<DropdownMenuItem
+						className="cursor-pointer gap-2 rounded-lg"
+						onClick={() => handleSelect(null)}
+					>
+						<OrgAvatar
+							logo={session.user.image}
+							name={session.user.name ?? "Personal"}
+							size="xs"
+						/>
+						<span className="flex-1 truncate">
+							{session.user.name ?? "Personal"}
+						</span>
+						{!activeOrg && (
+							<Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+						)}
+					</DropdownMenuItem>
+				</DropdownMenuGroup>
+				{orgs.length > 0 && (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuGroup>
+							<DropdownMenuLabel className="px-2 py-1 font-normal text-muted-foreground text-xs">
+								Organizations
+							</DropdownMenuLabel>
+							{orgs.map((org) => (
+								<DropdownMenuItem
+									className="cursor-pointer gap-2 rounded-lg"
+									key={org.id}
+									onClick={() => handleSelect(org.id)}
+								>
+									<OrgAvatar logo={org.logo} name={org.name} size="xs" />
+									<span className="flex-1 truncate">{org.name}</span>
+									{activeOrg?.id === org.id && (
+										<Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+									)}
+								</DropdownMenuItem>
+							))}
+						</DropdownMenuGroup>
+					</>
+				)}
+				<DropdownMenuSeparator />
+				{activeOrg && (
+					<DropdownMenuItem
+						className="cursor-pointer gap-2 rounded-lg"
+						render={<Link href={`/org/${activeOrg.slug}`} />}
+					>
+						<Settings className="h-3.5 w-3.5 text-muted-foreground" />
+						Organization settings
+					</DropdownMenuItem>
+				)}
+				<DropdownMenuItem
+					className="cursor-pointer gap-2 rounded-lg"
+					render={<Link href="/settings/organizations" />}
+				>
+					<Plus className="h-3.5 w-3.5 text-muted-foreground" />
+					Manage organizations
+				</DropdownMenuItem>
+			</DropdownMenuSubContent>
+		</DropdownMenuSub>
+	);
+}
+
+export default function OrgSwitcher() {
+	const { activeOrg, orgs, session, setOrgs } = useOrganizations();
+	const [createOpen, setCreateOpen] = useState(false);
+	const router = useRouter();
 
 	if (!session) {
 		return null;
