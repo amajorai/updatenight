@@ -1,6 +1,8 @@
 import {
 	CATALOG_ENTRY_KINDS,
 	COMPONENT_DEMO_IDS,
+	COMPONENT_SOURCES,
+	GITHUB_WATCH_STATUSES,
 } from "@updatenight/types/entry";
 import mongoose from "mongoose";
 
@@ -18,6 +20,21 @@ const componentPreviewSchema = new Schema(
 			enum: COMPONENT_DEMO_IDS,
 		},
 		url: { type: String },
+	},
+	{ _id: false }
+);
+
+const githubWatchSchema = new Schema(
+	{
+		owner: { type: String, required: true },
+		repo: { type: String, required: true },
+		headSha: { type: String },
+		defaultBranch: { type: String },
+		checkedAt: { type: Date },
+		// When headSha last changed between two checks.
+		changedAt: { type: Date },
+		status: { type: String, enum: GITHUB_WATCH_STATUSES },
+		error: { type: String },
 	},
 	{ _id: false }
 );
@@ -90,6 +107,16 @@ const entrySchema = new Schema(
 		componentLibrarySlug: { type: String },
 		componentSlug: { type: String },
 		componentPreview: { type: componentPreviewSchema, default: undefined },
+		// Component sync. On a library: the source that found its components
+		// ("none" when no source did) and when it last ran. On a component:
+		// the source it came from. The note says why a library has no
+		// components, or why a component went back to draft.
+		componentSource: { type: String, enum: COMPONENT_SOURCES },
+		componentSyncedAt: { type: Date },
+		componentSyncNote: { type: String },
+		// GitHub watch, for entries with a GitHub repoUrl. Absent on entries
+		// the watch has not checked yet.
+		github: { type: githubWatchSchema, default: undefined },
 		priceEstimate: { type: String },
 		addedBy: { type: String },
 		publishedAt: { type: Date },
@@ -121,6 +148,11 @@ entrySchema.index({ status: 1, publishedAt: -1 });
 entrySchema.index({ status: 1, kind: 1, categories: 1, publishedAt: -1 });
 entrySchema.index({ brandId: 1, status: 1, publishedAt: -1 });
 entrySchema.index({ kind: 1, componentLibrarySlug: 1, status: 1 });
+// The GitHub watch picks the entries checked longest ago.
+entrySchema.index(
+	{ "github.checkedAt": 1 },
+	{ partialFilterExpression: { repoUrl: { $exists: true } } }
+);
 entrySchema.index({ viewCount: -1 });
 entrySchema.index({ categories: 1 });
 entrySchema.index({ tags: 1 });
