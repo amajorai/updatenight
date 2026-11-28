@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { Hono } from "hono";
+import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
 import type { AppEnv } from "../types.ts";
 
 const componentPreview = { type: "demo", demoId: "button" } as const;
@@ -64,7 +65,10 @@ describe("saved component previews", () => {
 			organizationId: null,
 		});
 		expect(sort).toHaveBeenCalledWith({ createdAt: -1 });
-		expect(populate).toHaveBeenCalledWith("entryId");
+		expect(populate).toHaveBeenCalledWith({
+			path: "entryId",
+			select: ENTRY_LIST_FIELDS,
+		});
 		expect(data[0]?.entryId).toMatchObject({
 			kind: "component",
 			componentLibrarySlug: "shadcn-ui",

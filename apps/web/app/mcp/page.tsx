@@ -32,7 +32,9 @@ interface ApiBrand {
 
 async function fetchMcpDiscovery(category?: string): Promise<DiscoveryData> {
 	const [{ items: allEntries }, brands] = await Promise.all([
-		serverFetch<{ items: ApiEntry[] }>("/api/entries?kind=mcp&limit=200"),
+		serverFetch<{ items: ApiEntry[] }>(
+			"/api/entries?kind=mcp&limit=200&withTotal=false"
+		),
 		serverFetch<ApiBrand[]>("/api/brands"),
 	]);
 

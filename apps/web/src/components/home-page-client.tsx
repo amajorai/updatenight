@@ -53,12 +53,12 @@ function appendRef(url: string): string {
 	}
 }
 
-const MORPH_SLIDER_HERO_IMAGE = "/morph-slider-hero.png";
+const MORPH_SLIDER_HERO_IMAGE = "/morph-slider-hero.webp";
 const MORPH_SLIDER_FALLBACK_IMAGES = [
-	"/morph-slider-fallback-blue.png",
-	"/morph-slider-fallback-violet.png",
-	"/morph-slider-fallback-teal.png",
-	"/morph-slider-fallback-amber.png",
+	"/morph-slider-fallback-blue.webp",
+	"/morph-slider-fallback-violet.webp",
+	"/morph-slider-fallback-teal.webp",
+	"/morph-slider-fallback-amber.webp",
 ] as const;
 
 function toMorphSliderImage(url: string): string {

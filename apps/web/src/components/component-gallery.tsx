@@ -2,6 +2,7 @@ import type { ComponentPreview as PreviewDefinition } from "@updatenight/types";
 import { Badge } from "@updatenight/ui/components/badge";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { ArrowUpRight, Boxes, FolderOpen } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { CartActionButton } from "@/src/components/cart-action-button";
 import { ComponentPreview } from "@/src/components/component-preview";
@@ -70,12 +71,12 @@ export function ComponentLibraryGrid({
 					>
 						<div className="relative flex h-36 items-center justify-center overflow-hidden bg-muted/60">
 							{library.ogImage ? (
-								// biome-ignore lint/performance/noImgElement: catalog cover image comes from library metadata
-								// biome-ignore lint/correctness/useImageSize: cover image fills the card
-								<img
+								<Image
 									alt=""
 									aria-hidden="true"
-									className="absolute inset-0 size-full object-cover opacity-55 transition-transform duration-500 group-hover:scale-105"
+									className="object-cover opacity-55 transition-transform duration-500 group-hover:scale-105"
+									fill
+									sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
 									src={library.ogImage}
 								/>
 							) : (

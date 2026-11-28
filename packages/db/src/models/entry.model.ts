@@ -117,6 +117,9 @@ entrySchema.index(
 	{ kind: 1, categorySponsorUntil: 1 },
 	{ partialFilterExpression: { categorySponsorUntil: { $exists: true } } }
 );
+entrySchema.index({ status: 1, publishedAt: -1 });
+entrySchema.index({ status: 1, kind: 1, categories: 1, publishedAt: -1 });
+entrySchema.index({ brandId: 1, status: 1, publishedAt: -1 });
 entrySchema.index({ kind: 1, componentLibrarySlug: 1, status: 1 });
 entrySchema.index({ viewCount: -1 });
 entrySchema.index({ categories: 1 });

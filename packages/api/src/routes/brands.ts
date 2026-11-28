@@ -6,6 +6,7 @@ import {
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
 import {
 	requireRoleMiddleware,
 	requireUserMiddleware,
@@ -18,11 +19,17 @@ const MAX_SIZE = 2 * 1024 * 1024; // 2MB
 
 const brands = new Hono<AppEnv>();
 
+/** Fields the public brand list carries (read by the web listing pages). */
+export const BRAND_LIST_FIELDS = "name slug logo verified description";
+
 // GET /brands — list all brands
 brands.get("/", async (c) => {
 	const { connectMongo, Brand } = await import("@updatenight/db");
 	await connectMongo();
-	const all = await Brand.find().sort({ name: 1 }).lean();
+	const all = await Brand.find()
+		.select(BRAND_LIST_FIELDS)
+		.sort({ name: 1 })
+		.lean();
 	return c.json(all);
 });
 
@@ -67,6 +74,7 @@ brands.get("/:slug/entries", async (c) => {
 		brandId: (brand as { _id: unknown })._id,
 		status: "published",
 	})
+		.select(ENTRY_LIST_FIELDS)
 		.sort({ publishedAt: -1 })
 		.lean();
 	return c.json(entries);

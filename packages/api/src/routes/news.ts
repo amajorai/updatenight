@@ -60,6 +60,10 @@ async function searchNews(q: string, base: Filter, { limit, skip }: Page) {
 	return { items, total: titleTotal };
 }
 
+/** Fields a news list item carries by default; `fields=full` returns all. */
+export const NEWS_LIST_FIELDS =
+	"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters";
+
 news.get(
 	"/",
 	zValidator(
@@ -67,17 +71,18 @@ news.get(
 		z.object({
 			// Without `q` the list covers the last 7 days. With `q` the whole
 			// archive is searched unless `days` is given.
-			days: z.coerce.number().optional(),
+			days: z.coerce.number().int().min(1).max(3650).optional(),
 			// Whole numbers from 1 on: a limit of 0 means "no limit" to MongoDB
 			// and would return every match at once.
-			page: z.coerce.number().int().min(1).default(1),
+			page: z.coerce.number().int().min(1).max(10_000).default(1),
 			limit: z.coerce.number().int().min(1).max(200).default(50),
 			q: z.string().max(500).optional(),
+			fields: z.enum(["list", "full"]).default("list"),
 		})
 	),
 	async (c) => {
 		const query = c.req.valid("query");
-		const { page, limit } = query;
+		const { page, limit, fields } = query;
 		// A blank `q` is no search: the list is returned as without it.
 		const q = query.q?.trim() ? query.q : undefined;
 		const days = query.days ?? (q === undefined ? DEFAULT_DAYS : null);
@@ -113,8 +118,15 @@ news.get(
 			return c.json({ ...found, page, limit, query: q, mode: "keyword" });
 		}
 		const { News } = await import("@updatenight/db");
+		const listQuery = News.find(base)
+			.sort({ postedAt: -1 })
+			.skip(skip)
+			.limit(limit);
+		if (fields === "list") {
+			listQuery.select(NEWS_LIST_FIELDS);
+		}
 		const [items, total] = await Promise.all([
-			News.find(base).sort({ postedAt: -1 }).skip(skip).limit(limit).lean(),
+			listQuery.lean(),
 			News.countDocuments(base),
 		]);
 		return c.json({ items, total, page, limit });

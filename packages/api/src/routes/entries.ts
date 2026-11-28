@@ -6,6 +6,9 @@ import { z } from "zod";
 import {
 	buildEntryListFilter,
 	buildEntryListPage,
+	ENTRY_DETAIL_BRAND_FIELDS,
+	ENTRY_DETAIL_EXCLUDED_FIELDS,
+	ENTRY_LIST_FIELDS,
 } from "../lib/entry-list-query.ts";
 import {
 	PublicWriteLimitError,
@@ -61,6 +64,8 @@ entries.get(
 			page: z.coerce.number().int().min(1).max(1_000_000).default(1),
 			limit: z.coerce.number().int().min(1).max(200).default(24),
 			offset: z.coerce.number().int().min(0).max(1_000_000).optional(),
+			fields: z.enum(["list", "full"]).default("list"),
+			withTotal: z.enum(["true", "false"]).default("true"),
 		})
 	),
 	async (c) => {
@@ -69,15 +74,20 @@ entries.get(
 		const { Entry } = await import("@updatenight/db");
 		const filter = buildEntryListFilter(params);
 		const page = buildEntryListPage(params);
+		const listQuery = Entry.find(filter)
+			.sort({ publishedAt: -1 })
+			.skip(page.skip)
+			.limit(page.limit);
+		if (params.fields === "list") {
+			listQuery.select(ENTRY_LIST_FIELDS);
+		}
 		const [items, total, sponsored] = await Promise.all([
-			Entry.find(filter)
-				.sort({ publishedAt: -1 })
-				.skip(page.skip)
-				.limit(page.limit)
-				.lean(),
-			Entry.countDocuments(filter),
+			listQuery.lean(),
+			params.withTotal === "true" ? Entry.countDocuments(filter) : undefined,
 			categorySponsors(kind, page.skip === 0),
 		]);
+		const pages =
+			total === undefined ? undefined : Math.ceil(total / page.limit);
 		if (kind === "component-library") {
 			const componentCounts = await Entry.aggregate([
 				{
@@ -105,7 +115,7 @@ entries.get(
 				page: page.page,
 				limit: page.limit,
 				offset: page.offset,
-				pages: Math.ceil(total / page.limit),
+				pages,
 			});
 		}
 
@@ -116,19 +126,25 @@ entries.get(
 			page: page.page,
 			limit: page.limit,
 			offset: page.offset,
-			pages: Math.ceil(total / page.limit),
+			pages,
 		});
 	}
 );
 
 entries.get("/:kind/:slug", async (c) => {
 	const { kind, slug } = c.req.param();
-	const { Entry } = await import("@updatenight/db");
-	const entry = await Entry.findOne({ kind, slug, status: "published" }).lean();
+	const { Brand, Entry } = await import("@updatenight/db");
+	const entry = await Entry.findOne({ kind, slug, status: "published" })
+		.select(ENTRY_DETAIL_EXCLUDED_FIELDS)
+		.lean();
 	if (!entry) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	return c.json(entry);
+	const { brandId } = entry as { brandId?: unknown };
+	const brand = brandId
+		? await Brand.findById(brandId).select(ENTRY_DETAIL_BRAND_FIELDS).lean()
+		: null;
+	return c.json({ ...entry, brand: brand ?? null });
 });
 
 entries.get("/:kind/:slug/files", async (c) => {

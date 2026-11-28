@@ -9,8 +9,41 @@ import {
 	CarouselNext,
 	CarouselPrevious,
 } from "@updatenight/ui/components/carousel";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { uniqueImageUrls } from "@/src/lib/image-carousel";
+
+/** Detail pages show the carousel at most 896 px wide. */
+const CAROUSEL_SIZES = "(max-width: 896px) 100vw, 896px";
+
+/**
+ * One carousel image through the optimizer. Some catalog screenshots are SVG
+ * badges that the optimizer refuses; those fall back to the original URL.
+ */
+function SlideImage({
+	alt,
+	first,
+	src,
+}: {
+	alt: string;
+	first: boolean;
+	src: string;
+}) {
+	const [unoptimized, setUnoptimized] = useState(false);
+	return (
+		<Image
+			alt={alt}
+			className="h-auto w-full object-cover"
+			height={720}
+			loading={first ? "eager" : "lazy"}
+			onError={() => setUnoptimized(true)}
+			sizes={CAROUSEL_SIZES}
+			src={src}
+			unoptimized={unoptimized}
+			width={1280}
+		/>
+	);
+}
 
 interface ImageCarouselProps {
 	images: string[];
@@ -48,9 +81,7 @@ export function ImageCarousel({ images, name }: ImageCarouselProps) {
 	if (uniqueImages.length === 1) {
 		return (
 			<div className="overflow-hidden rounded-lg">
-				{/* biome-ignore lint/performance/noImgElement: dynamic URL, dimensions unknown */}
-				{/* biome-ignore lint/correctness/useImageSize: dynamic URL, dimensions not known at build time */}
-				<img alt={name} className="w-full object-cover" src={uniqueImages[0]} />
+				<SlideImage alt={name} first src={uniqueImages[0]} />
 			</div>
 		);
 	}
@@ -62,11 +93,9 @@ export function ImageCarousel({ images, name }: ImageCarouselProps) {
 					{uniqueImages.map((src, i) => (
 						<CarouselItem key={src}>
 							<div className="overflow-hidden rounded-lg">
-								{/* biome-ignore lint/performance/noImgElement: dynamic URL, dimensions unknown */}
-								{/* biome-ignore lint/correctness/useImageSize: dynamic URL, dimensions not known at build time */}
-								<img
+								<SlideImage
 									alt={`${name} screenshot ${i + 1}`}
-									className="w-full object-cover"
+									first={i === 0}
 									src={src}
 								/>
 							</div>

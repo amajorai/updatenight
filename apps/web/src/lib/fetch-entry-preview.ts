@@ -67,7 +67,10 @@ export async function fetchEntryPreview(
 			return null;
 		}
 		const raw = (await res.json()) as Record<string, unknown>;
-		const brand = await fetchBrandById(raw.brandId as string | undefined);
+		// The API embeds the brand; older APIs only send brandId.
+		const brand =
+			(raw.brand as FullEntry["brand"] | undefined) ??
+			(await fetchBrandById(raw.brandId as string | undefined));
 
 		return {
 			_id: raw._id as string,

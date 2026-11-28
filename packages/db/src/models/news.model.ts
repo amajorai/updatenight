@@ -71,6 +71,7 @@ export const NEWS_TEXT_INDEX = {
 	weights: { title: 10, topics: 5, summary: 1 },
 } as const;
 newsSchema.index(NEWS_TEXT_INDEX.fields, { weights: NEWS_TEXT_INDEX.weights });
+newsSchema.index({ status: 1, postedAt: -1 });
 
 const News = mongoose.models.News ?? mongoose.model("News", newsSchema);
 

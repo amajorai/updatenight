@@ -64,7 +64,7 @@ export async function fetchComponentsForLibrary(
 	librarySlug: string
 ): Promise<ComponentRecord[]> {
 	try {
-		const query = `kind=component&componentLibrarySlug=${libraryQuery(librarySlug)}&limit=200`;
+		const query = `kind=component&componentLibrarySlug=${libraryQuery(librarySlug)}&limit=200&fields=full`;
 		const firstPage = await serverFetch<ComponentListResponse>(
 			`/api/entries?${query}`
 		);
