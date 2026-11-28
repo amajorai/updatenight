@@ -16,6 +16,34 @@ const nextConfig: NextConfig = {
 		"@updatenight/analytics",
 		"@updatenight/icons",
 	],
+	// The service worker file must never come from an HTTP cache, or a new
+	// version could not replace a stuck one.
+	headers() {
+		return Promise.resolve([
+			{
+				source: "/sw.js",
+				headers: [
+					{
+						key: "Cache-Control",
+						value: "no-cache, no-store, must-revalidate",
+					},
+					{
+						key: "Content-Type",
+						value: "application/javascript; charset=utf-8",
+					},
+				],
+			},
+			{
+				source: "/site.webmanifest",
+				headers: [
+					{
+						key: "Content-Type",
+						value: "application/manifest+json; charset=utf-8",
+					},
+				],
+			},
+		]);
+	},
 	images: {
 		remotePatterns: [
 			{

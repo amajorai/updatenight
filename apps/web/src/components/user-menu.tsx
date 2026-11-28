@@ -33,6 +33,7 @@ import { useEffect, useState } from "react";
 
 import { authClient } from "@/src/lib/auth-client";
 import { getDiceBearUrl } from "@/src/lib/avatar";
+import { purgeUserData } from "@/src/lib/offline/messages";
 import { OrgSubmenu } from "./org-switcher";
 
 function Avatar({
@@ -240,10 +241,16 @@ export default function UserMenu() {
 		setMounted(true);
 	}, []);
 
-	const handleSignOut = () => {
-		authClient.signOut({
+	const handleSignOut = async () => {
+		// Pages and data kept for offline use belong to this visitor: they are
+		// deleted before the sign-out request and again after it.
+		await purgeUserData();
+		await authClient.signOut({
 			fetchOptions: {
-				onSuccess: () => router.push("/"),
+				onSuccess: async () => {
+					await purgeUserData();
+					router.push("/");
+				},
 			},
 		});
 	};

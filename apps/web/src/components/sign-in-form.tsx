@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import z from "zod";
 import { authClient } from "@/src/lib/auth-client";
+import { purgeUserData } from "@/src/lib/offline/messages";
 
 import Loader from "./loader";
 import { PageHeader } from "./page-header";
@@ -82,8 +83,10 @@ export default function SignInForm() {
 					password: value.password,
 				},
 				{
-					onSuccess: () => {
+					onSuccess: async () => {
 						toast.success("Sign in successful");
+						// What was kept for offline use belongs to the visitor before.
+						await purgeUserData();
 						window.location.href = safeRedirectPath;
 					},
 					onError: (error) => {
