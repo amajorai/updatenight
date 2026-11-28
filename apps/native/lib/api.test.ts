@@ -50,9 +50,11 @@ describe("native API client", () => {
 		expect(fetchMock).toHaveBeenCalledWith(
 			"https://api.example.test/api/entries?kind=tool&q=pixel+art&page=2&limit=20",
 			{
+				// Native has no browser Origin, so the client names the API origin.
 				headers: {
 					"Content-Type": "application/json",
 					Cookie: "updatenight.session_token=session-1",
+					Origin: "https://api.example.test",
 				},
 			}
 		);

@@ -170,7 +170,13 @@ describe("catalog API client", () => {
 				}),
 		});
 		expect(
-			(await empty.semanticSearch({ query: "the", limit: 20 })).items,
+			(
+				await empty.semanticSearch({
+					query: "the",
+					limit: 20,
+					token: "test-token",
+				})
+			).items,
 		).toEqual([]);
 	});
 
