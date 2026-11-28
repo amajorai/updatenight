@@ -124,3 +124,14 @@ Biome's linter will catch most issues automatically. Focus your attention on:
 ---
 
 Most formatting and common issues are automatically fixed by Biome. Run `bun x ultracite fix` before committing to ensure compliance.
+
+---
+
+## Checks and deploys: no hosted CI
+
+This repository is private and GitHub bills its hosted runners, so it has no GitHub Actions workflows. Do not add one, and do not propose a paid CI service or a new server for CI.
+
+- Checks run on the production host, inside the Docker builds of `apps/server` and `apps/web` (`scripts/verify.ts --image server` and `--image web`). A failed check fails the build and the running version stays up.
+- Before a merge to `master`, run `bun run verify` (lint, types, tests). Before a release, run `bun run verify:full`.
+- Request a deploy with `bun run deploy`. See `DEPLOYMENT.md`, section "Deploys and checks (no hosted CI)".
+- `scripts/bun-version-pins.test.ts` fails if a workflow on a GitHub-hosted runner is added.
