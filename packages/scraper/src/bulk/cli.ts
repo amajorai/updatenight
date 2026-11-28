@@ -6,6 +6,7 @@
  *   bun run bulk extract  [--limit N] [--concurrency N]
  *   bun run bulk news     [--limit N] [--concurrency N]
  *   bun run bulk news-images [--limit N] [--concurrency N] [--force] [--dry-run]
+ *   bun run bulk news-related [--limit N] [--dry-run]
  *   bun run bulk normalize-categories [--dry-run]
  *   bun run bulk all      [--limit N] [--concurrency N]
  *   bun run bulk status
@@ -25,6 +26,7 @@ import { pipelineCounts } from "./job.ts";
 import { runNews } from "./news.ts";
 import { loadNewsImageDeps } from "./news-image.ts";
 import { runNewsImages } from "./news-images.ts";
+import { runNewsRelated } from "./news-related.ts";
 import { runNormalizeCategories } from "./normalize-categories.ts";
 import { runPipeline } from "./pipeline.ts";
 import { runTriage } from "./triage.ts";
@@ -35,6 +37,7 @@ const COMMANDS = [
 	"extract",
 	"news",
 	"news-images",
+	"news-related",
 	"normalize-categories",
 	"all",
 	"status",
@@ -201,6 +204,12 @@ async function main(argv: readonly string[]): Promise<number> {
 					dryRun: args.dryRun,
 					force: args.force,
 				})
+			);
+			break;
+		case "news-related":
+			printResult(
+				"news-related",
+				await runNewsRelated(deps, { limit: args.limit, dryRun: args.dryRun })
 			);
 			break;
 		case "normalize-categories":
