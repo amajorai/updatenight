@@ -291,6 +291,7 @@ describe("catalog list payload", () => {
 		"description",
 		"docsUrl",
 		"featured",
+		"github.changedAt",
 		"homepageUrl",
 		"installSnippet",
 		"kind",
@@ -382,6 +383,8 @@ describe("catalog detail payload", () => {
 			"-aiModel",
 			"-aiProcessed",
 			"-aiProcessedAt",
+			"-componentSyncNote",
+			"-github.error",
 			"-source",
 		]);
 		expect(findOneEntry).toHaveBeenCalledWith({
@@ -395,5 +398,92 @@ describe("catalog detail payload", () => {
 		await entries.request("/tool/vector-atlas");
 
 		expect(findBrandById).not.toHaveBeenCalled();
+	});
+
+	it("lists the published components of a library in its detail response", async () => {
+		detailEntry = {
+			_id: "library-1",
+			kind: "component-library",
+			slug: "example-ui",
+		};
+		listItems = [
+			{
+				name: "Button",
+				componentSlug: "button",
+				tagline: "A button.",
+				componentPreview: { type: "image", url: "https://x.dev/b.png" },
+				installSnippet: "npx shadcn@latest add https://x.dev/r/button.json",
+				tags: ["Example UI", "component"],
+			},
+			{ name: "Hero", componentSlug: "hero", tags: ["Example UI", "block"] },
+		];
+		const response = await entries.request("/component-library/example-ui");
+
+		expect(response.status).toBe(200);
+		expect(listFilter).toEqual({
+			kind: "component",
+			parentLibraryId: "library-1",
+			status: "published",
+		});
+		expect(sortValue).toEqual({ name: 1 });
+		expect(limitValue).toBe(400);
+		expect(await response.json()).toEqual({
+			...detailEntry,
+			brand: null,
+			componentCount: 2,
+			components: [
+				{
+					name: "Button",
+					slug: "button",
+					tagline: "A button.",
+					preview: { type: "image", url: "https://x.dev/b.png" },
+					image: null,
+					installSnippet: "npx shadcn@latest add https://x.dev/r/button.json",
+					docsUrl: null,
+					block: false,
+				},
+				{
+					name: "Hero",
+					slug: "hero",
+					tagline: "",
+					preview: null,
+					image: null,
+					installSnippet: null,
+					docsUrl: null,
+					block: true,
+				},
+			],
+		});
+	});
+});
+
+describe("components in lists", () => {
+	it("leaves single components out of a list without a kind unless asked", async () => {
+		await entries.request("/");
+		expect(listFilter).toEqual({
+			status: "published",
+			kind: { $ne: "component" },
+		});
+
+		await entries.request("/?includeComponents=true");
+		expect(listFilter).toEqual({ status: "published" });
+
+		await entries.request("/?kind=component");
+		expect(listFilter).toEqual({ status: "published", kind: "component" });
+	});
+
+	it("accepts library as a short form of componentLibrarySlug", async () => {
+		await entries.request("/?kind=component&library=magic-ui");
+		expect(listFilter).toEqual({
+			status: "published",
+			kind: "component",
+			componentLibrarySlug: "magic-ui",
+		});
+
+		await entries.request("/?library=magic-ui");
+		expect(listFilter).toEqual({
+			status: "published",
+			componentLibrarySlug: "magic-ui",
+		});
 	});
 });

@@ -233,6 +233,10 @@ POLAR_WEBHOOK_SECRET=your_webhook_secret
 
 Sponsor placements end on their own date. Call `POST {API_URL}/api/cron/sponsorships-expire` once a day with the header `x-cron-secret` set to `CRON_SECRET`, so ended placements are closed and their entries are no longer marked.
 
+### Watch GitHub repositories
+
+Set `GITHUB_WATCH_ENABLED=true` to turn the GitHub watch on (it is off by default). Then call `POST {API_URL}/api/cron/github-watch?limit=50` every hour or so with the header `x-cron-secret` set to `CRON_SECRET`. Each call checks at most `limit` entries (200 at most) whose repository was last checked six hours ago or more, reads the head commit from the public git endpoint (no GitHub API quota), and discovers the components of a component library again when its repository has new commits. On the operator machine the same run is `bun run bulk github-watch [--limit N]`.
+
 ---
 
 ## 7. Resend (RESEND_KEY)
