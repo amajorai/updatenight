@@ -27,15 +27,17 @@ export function chatAvailable(source: EnvSource = process.env): boolean {
 
 /**
  * True when a query can be embedded and matched as far as the settings go:
- * an embedding provider and the vector store are both configured. Whether
- * the store holds vectors is asked in search-mode (`semanticSearchReady`).
+ * an embedding provider (the OpenCode key or the Google key) and the vector
+ * store are both configured. Whether the store holds vectors is asked in
+ * search-mode (`semanticSearchReady`).
  */
 export function semanticSearchAvailable(
 	source: EnvSource = process.env
 ): boolean {
-	return (
-		isSet(source.GOOGLE_GENERATIVE_AI_API_KEY) && isSet(source.POSTGRES_URL)
-	);
+	const provider =
+		isSet(source.OPENCODE_API_KEY) ||
+		isSet(source.GOOGLE_GENERATIVE_AI_API_KEY);
+	return provider && isSet(source.POSTGRES_URL);
 }
 
 export function getCapabilities(source: EnvSource = process.env): Capabilities {

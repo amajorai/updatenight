@@ -30,6 +30,22 @@ describe("capabilities of a deployment", () => {
 		).toEqual({ chat: true, semanticSearch: true });
 	});
 
+	it("takes the OpenCode key as the embedding provider, and chat stays off", () => {
+		expect(semanticSearchAvailable({ OPENCODE_API_KEY: "key" })).toBe(false);
+		expect(
+			getCapabilities({
+				OPENCODE_API_KEY: "key",
+				POSTGRES_URL: "postgres://x/y",
+			})
+		).toEqual({ chat: false, semanticSearch: true });
+		expect(
+			getCapabilities({
+				OPENCODE_API_KEY: "  ",
+				POSTGRES_URL: "postgres://x/y",
+			})
+		).toEqual({ chat: false, semanticSearch: false });
+	});
+
 	it("reads an empty or blank setting as missing", () => {
 		for (const blank of ["", " ", "\t\n"]) {
 			expect(

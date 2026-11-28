@@ -69,6 +69,7 @@ export { Waitlist } from "./models/waitlist.model.ts";
 export {
 	bootstrapPg,
 	connectPg,
+	embeddedEntryIds,
 	getCachedQueryEmbedding,
 	hasEntryVectors,
 	searchByVector,

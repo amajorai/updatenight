@@ -14,13 +14,21 @@ export {
 	queryObject,
 	queryText,
 } from "./claude-query.ts";
-export type { CachedEmbedding, EmbedWithCacheOptions } from "./embed.ts";
+export type {
+	CachedEmbedding,
+	EmbeddingProvider,
+	EmbedWithCacheOptions,
+} from "./embed.ts";
 export {
 	chunkText,
+	documentEmbeddingText,
+	EMBEDDING_DIMENSIONS,
 	embed,
 	embedBatch,
+	embeddingProvider,
 	embedEntry,
 	embedWithCache,
+	queryEmbeddingText,
 } from "./embed.ts";
 export type { CatalogDraft, ClassifiedDraft, NewsDraft } from "./extract.ts";
 export {

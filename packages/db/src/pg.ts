@@ -125,27 +125,58 @@ export async function setCachedQueryEmbedding(
 }
 
 /**
- * True when the vector store holds at least one entry vector. Without any,
- * a semantic search can only come back empty.
+ * True when the vector store holds at least one entry vector of the model.
+ * Without any, a semantic search can only come back empty. Vectors of another
+ * model do not count: two models do not share one vector space.
  */
-export async function hasEntryVectors(): Promise<boolean> {
-	const result = await connectPg().query("SELECT 1 FROM entry_chunks LIMIT 1");
+export async function hasEntryVectors(
+	model: string = env.EMBEDDING_MODEL
+): Promise<boolean> {
+	const result = await connectPg().query(
+		"SELECT 1 FROM entry_chunks WHERE model = $1 LIMIT 1",
+		[model]
+	);
 	return result.rows.length > 0;
+}
+
+/** Ids of the entries that have vectors of the model. */
+export async function embeddedEntryIds(
+	model: string = env.EMBEDDING_MODEL
+): Promise<Set<string>> {
+	const result = await connectPg().query(
+		"SELECT DISTINCT entry_id FROM entry_chunks WHERE model = $1",
+		[model]
+	);
+	return new Set(result.rows.map((row: { entry_id: string }) => row.entry_id));
 }
 
 export async function searchByVector(params: {
 	vec: number[];
 	kind?: string;
 	limit?: number;
+	/** Only vectors of this model are compared. Default: the configured one. */
+	model?: string;
 }): Promise<Array<{ entryId: string; kind: string; score: number }>> {
-	const { vec, kind, limit = 24 } = params;
+	const { vec, kind, limit = 24, model = env.EMBEDDING_MODEL } = params;
 	// Fetch top K chunks via the IVFFlat index, then aggregate best score per entry
 	const overFetch = limit * 5;
 	const sql = kind
 		? `WITH top_chunks AS (
          SELECT entry_id, kind, 1 - (chunk_vec <=> $1::vector) AS score
          FROM entry_chunks
-         WHERE kind = $2
+         WHERE model = $2 AND kind = $3
+         ORDER BY chunk_vec <=> $1::vector
+         LIMIT $4
+       )
+       SELECT entry_id, kind, MAX(score) AS score
+       FROM top_chunks
+       GROUP BY entry_id, kind
+       ORDER BY score DESC
+       LIMIT $5`
+		: `WITH top_chunks AS (
+         SELECT entry_id, kind, 1 - (chunk_vec <=> $1::vector) AS score
+         FROM entry_chunks
+         WHERE model = $2
          ORDER BY chunk_vec <=> $1::vector
          LIMIT $3
        )
@@ -153,21 +184,10 @@ export async function searchByVector(params: {
        FROM top_chunks
        GROUP BY entry_id, kind
        ORDER BY score DESC
-       LIMIT $4`
-		: `WITH top_chunks AS (
-         SELECT entry_id, kind, 1 - (chunk_vec <=> $1::vector) AS score
-         FROM entry_chunks
-         ORDER BY chunk_vec <=> $1::vector
-         LIMIT $2
-       )
-       SELECT entry_id, kind, MAX(score) AS score
-       FROM top_chunks
-       GROUP BY entry_id, kind
-       ORDER BY score DESC
-       LIMIT $3`;
+       LIMIT $4`;
 	const queryParams = kind
-		? [JSON.stringify(vec), kind, overFetch, limit]
-		: [JSON.stringify(vec), overFetch, limit];
+		? [JSON.stringify(vec), model, kind, overFetch, limit]
+		: [JSON.stringify(vec), model, overFetch, limit];
 	const result = await connectPg().query(sql, queryParams);
 	return result.rows.map((row) => ({
 		entryId: row.entry_id,

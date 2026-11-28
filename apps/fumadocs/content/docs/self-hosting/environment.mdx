@@ -134,7 +134,9 @@ Used for transactional email (magic links, notifications). Create an account at 
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `GOOGLE_GENERATIVE_AI_API_KEY` | No | Google Gemini API key for AI chat and for the embeddings of semantic search. Without it AI chat is switched off (its routes answer `503`, nothing is counted) and `POST /api/search` answers by keyword from the MongoDB text index instead of by meaning. `GET /api/capabilities` reports both as off. Browsing and keyword search do not need it. |
-| `EMBEDDING_MODEL` | No | Embedding model name. Defaults to `text-embedding-004` (768 dimensions) |
+| `OPENCODE_API_KEY` | No | OpenCode Go key. When set, the embeddings of semantic search are made through OpenCode and not with the Google key. With `POSTGRES_URL` it turns semantic search on by itself. AI chat still needs `GOOGLE_GENERATIVE_AI_API_KEY`. |
+| `OPENCODE_BASE_URL` | No | Base URL of the OpenAI style endpoint used with `OPENCODE_API_KEY`. Defaults to `https://opencode.ai/inference/go/openai/v1` |
+| `EMBEDDING_MODEL` | No | Embedding model name. Defaults to `gemini-embedding-2`. Vectors are stored with 768 dimensions. After a change of the model, run the embed backfill again, because vectors of two models cannot be compared |
 
 The Gemini API key is obtained from [Google AI Studio](https://aistudio.google.com) or Google Cloud Console under **Generative Language API**. AI chat is the one feature with a cost per use, which is why it is the metered one. Semantic search also needs `POSTGRES_URL` and embedded entries; without them search answers by keyword.
 

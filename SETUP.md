@@ -252,7 +252,7 @@ RESEND_KEY=re_your_key
 
 ## 8. Google Gemini (GOOGLE_GENERATIVE_AI_API_KEY)
 
-Optional. One key pays for AI chat (`POST /ai`) and for the embeddings of semantic search (`text-embedding-004`, 768 dimensions, stored in the pgvector table).
+Optional. One key pays for AI chat (`POST /ai`) and for the embeddings of semantic search (`gemini-embedding-2`, 768 dimensions, stored in the pgvector table).
 
 Without the key AI chat is off: `POST /ai` and `POST /api/chat` answer `503` and nothing is counted. Search is not off. `POST /api/search` then answers by keyword from the MongoDB text index (see section 1), with `"mode": "keyword"` in the answer, and `GET /api/capabilities` reports `chat` and `semanticSearch` as `false`. Browsing works without the key too.
 
@@ -265,7 +265,17 @@ AI chat is the one feature with a cost per use, so it is the metered one: a free
 
 ```
 GOOGLE_GENERATIVE_AI_API_KEY=your_key
-EMBEDDING_MODEL=text-embedding-004
+EMBEDDING_MODEL=gemini-embedding-2
+```
+
+### Embeddings through OpenCode Go (OPENCODE_API_KEY)
+
+Optional. With `OPENCODE_API_KEY` set, the embeddings of semantic search are made through the OpenCode Go plan (`https://opencode.ai/inference/go/openai/v1/embeddings`) and the Google key is not used for them. This key alone, with `POSTGRES_URL`, turns semantic search on. AI chat stays off until `GOOGLE_GENERATIVE_AI_API_KEY` is set.
+
+The model stays `EMBEDDING_MODEL` (`gemini-embedding-2`), so vectors made with one key can be compared with vectors made with the other. OpenCode bills embeddings at list price inside the monthly allowance of the plan. When the allowance is used up the request fails and search answers by keyword until it resets.
+
+```
+OPENCODE_API_KEY=your_key
 ```
 
 ---
@@ -401,7 +411,7 @@ RESEND_KEY=re_your_key
 
 # AI (optional: without the key AI chat is off and search answers by keyword)
 GOOGLE_GENERATIVE_AI_API_KEY=your_key
-EMBEDDING_MODEL=text-embedding-004
+EMBEDDING_MODEL=gemini-embedding-2
 
 # Scraper
 GITHUB_TOKEN=ghp_your_token

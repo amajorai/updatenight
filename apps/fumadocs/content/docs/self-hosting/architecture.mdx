@@ -101,14 +101,14 @@ CREATE INDEX ON embeddings USING hnsw (embedding vector_cosine_ops)
 WITH (m = 16, ef_construction = 64);
 ```
 
-Embeddings are 768-dimensional float vectors produced by `text-embedding-004`.
+Embeddings are 768-dimensional float vectors produced by `gemini-embedding-2`.
 
 ### `packages/ai`
 
 Three capabilities:
 
 - **Extraction** — Takes raw text (GitHub README, Discord message, etc.) and calls Google Gemini to extract structured catalog entry fields (name, description, category, install command, pricing)
-- **Embeddings** — Calls the `text-embedding-004` model to generate 768-dim vectors for entries and search queries
+- **Embeddings** — Calls the `gemini-embedding-2` model to generate 768-dim vectors for entries and search queries
 - **Chat** — Streaming AI chat using `gemini-2.5-flash-lite` with access to catalog search as a tool
 
 ### `packages/scraper`
@@ -163,7 +163,7 @@ packages/ai/extract  (Gemini → structured fields)
 packages/db  (save to MongoDB)
     │
     ▼
-packages/ai/embeddings  (text-embedding-004 → 768-dim vector)
+packages/ai/embeddings  (gemini-embedding-2 → 768-dim vector)
     │
     ▼
 packages/db  (save vector to PostgreSQL/pgvector)

@@ -46,7 +46,11 @@ export const env = createEnv({
 		// AI — optional, falls back to Claude Code OAuth if configured
 		GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
 		ANTHROPIC_API_KEY: z.string().min(1).optional(),
-		EMBEDDING_MODEL: z.string().default("text-embedding-004"),
+		EMBEDDING_MODEL: z.string().default("gemini-embedding-2"),
+		// Embeddings through the OpenCode Go plan. When the key is set it is used
+		// for embeddings instead of the Google key. Chat still needs the Google key.
+		OPENCODE_API_KEY: z.string().min(1).optional(),
+		OPENCODE_BASE_URL: z.string().url().optional(),
 
 		// Vector search (Postgres + pgvector) — optional, semantic search disabled when absent
 		POSTGRES_URL: z.string().min(1).optional(),

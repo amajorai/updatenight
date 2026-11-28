@@ -109,7 +109,7 @@ export const RETENTION = {
 } as const;
 
 export const EMBEDDING = {
-	model: "text-embedding-004",
+	model: "gemini-embedding-2",
 	dimensions: 768,
 	ivfflatLists: 100,
 } as const;

@@ -110,19 +110,15 @@ cron.post("/sponsorships-expire", async (c) => {
 
 cron.post("/embed-backfill", async (c) => {
 	try {
-		const { connectMongo, Entry, connectPg } = await import("@updatenight/db");
+		const { connectMongo, Entry, embeddedEntryIds } = await import(
+			"@updatenight/db"
+		);
 		const { embedEntry } = await import("@updatenight/ai");
 		await connectMongo();
-		await connectPg();
 
-		// Find published entries that have no chunks yet
-		const pg = connectPg();
-		const embeddedRes = await pg.query(
-			"SELECT DISTINCT entry_id FROM entry_chunks"
-		);
-		const embeddedIds = new Set(
-			embeddedRes.rows.map((r: { entry_id: string }) => r.entry_id)
-		);
+		// Find published entries that have no chunks of the current embedding
+		// model yet. After a change of EMBEDDING_MODEL that is every entry.
+		const embeddedIds = await embeddedEntryIds();
 
 		const entries = await Entry.find({ status: "published" })
 			.select("_id kind name tagline description installSnippet body")
