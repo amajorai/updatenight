@@ -14,8 +14,10 @@ import { toast } from "sonner";
 import z from "zod";
 import { authClient } from "@/src/lib/auth-client";
 import { purgeUserData } from "@/src/lib/offline/messages";
+import { requireConnection, useOnline } from "@/src/lib/offline/use-online";
 
 import Loader from "./loader";
+import { ConnectionNotice } from "./offline/offline-indicator";
 import { PageHeader } from "./page-header";
 
 export default function SignInForm() {
@@ -24,6 +26,7 @@ export default function SignInForm() {
 	const { isPending } = authClient.useSession();
 	const [isMounted, setIsMounted] = useState(false);
 	const [isGitHubPending, setIsGitHubPending] = useState(false);
+	const online = useOnline();
 	const isGitHubAttemptActive = useRef(false);
 	// Both checks must pass: the shared guard rejects backslashes and control
 	// characters, then the URL parse confirms a same-origin path.
@@ -34,7 +37,7 @@ export default function SignInForm() {
 	}, []);
 
 	const handleGitHubSignIn = async () => {
-		if (isGitHubAttemptActive.current) {
+		if (isGitHubAttemptActive.current || !requireConnection()) {
 			return;
 		}
 		isGitHubAttemptActive.current = true;
@@ -77,6 +80,9 @@ export default function SignInForm() {
 			password: "",
 		},
 		onSubmit: async ({ value }) => {
+			if (!requireConnection()) {
+				return;
+			}
 			await authClient.signIn.email(
 				{
 					email: value.email,
@@ -117,6 +123,8 @@ export default function SignInForm() {
 				<div className="mb-6">
 					<PageHeader subtitle="Sign in to your account" title="Welcome Back" />
 				</div>
+
+				<ConnectionNotice className="mb-3" what="Sign in" />
 
 				<form
 					className="space-y-3"
@@ -181,7 +189,7 @@ export default function SignInForm() {
 						{({ canSubmit, isSubmitting }) => (
 							<Button
 								className="w-full"
-								disabled={!canSubmit || isSubmitting}
+								disabled={!(canSubmit && online) || isSubmitting}
 								size="xl"
 								type="submit"
 							>
@@ -200,7 +208,7 @@ export default function SignInForm() {
 				<Button
 					className="w-full"
 					data-testid="github-oauth-button"
-					disabled={isGitHubPending}
+					disabled={isGitHubPending || !online}
 					onClick={handleGitHubSignIn}
 					size="xl"
 					type="button"

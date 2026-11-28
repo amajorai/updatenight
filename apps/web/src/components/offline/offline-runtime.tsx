@@ -9,13 +9,20 @@ import {
 	sendToWorker,
 	type WarmItem,
 } from "@/src/lib/offline/messages";
+import {
+	BACK_ONLINE_NOTICE,
+	OFFLINE_NOTICE,
+	startOnlineWatch,
+} from "@/src/lib/offline/online";
 import { isOfflinePage } from "@/src/lib/offline/page-policy";
 import {
 	registerServiceWorker,
 	removeOfflineSupport,
 } from "@/src/lib/offline/register";
+import { useOnline } from "@/src/lib/offline/use-online";
 
 const UPDATE_TOAST_ID = "un-update-ready";
+const CONNECTION_TOAST_ID = "un-connection";
 const MAX_WARM_ASSETS = 150;
 const WARM_REPLY_TIMEOUT_MS = 60_000;
 
@@ -123,11 +130,38 @@ function useSessionReport(active: boolean) {
 }
 
 /**
+ * Watches the connection. Says once that the app is offline (the pill in the
+ * header stays while it is) and gives a short note when it is back.
+ */
+function useConnectionNotices() {
+	const online = useOnline();
+	const wasOffline = useRef(false);
+
+	useEffect(() => startOnlineWatch(), []);
+
+	useEffect(() => {
+		if (!online) {
+			wasOffline.current = true;
+			toast(OFFLINE_NOTICE, { duration: 5000, id: CONNECTION_TOAST_ID });
+			return;
+		}
+		if (wasOffline.current) {
+			wasOffline.current = false;
+			toast.success(BACK_ONLINE_NOTICE, {
+				duration: 3000,
+				id: CONNECTION_TOAST_ID,
+			});
+		}
+	}, [online]);
+}
+
+/**
  * Mounted once in app/providers.tsx. `enabled` is false when the kill switch
  * NEXT_PUBLIC_OFFLINE is "0".
  */
 export function OfflineRuntime({ enabled }: { enabled: boolean }) {
 	const active = useServiceWorker(enabled);
 	useSessionReport(active);
+	useConnectionNotices();
 	return null;
 }

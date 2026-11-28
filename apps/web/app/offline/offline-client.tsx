@@ -8,6 +8,7 @@ import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { OFFLINE_PATH } from "@/src/lib/offline/config";
 import { listSavedPages, type SavedPage } from "@/src/lib/offline/saved-pages";
+import { useOnline } from "@/src/lib/offline/use-online";
 
 const SHORTCUTS = [
 	{ href: "/library", icon: BookMarked, label: "Saved" },
@@ -67,25 +68,16 @@ function SavedPageList({ pages }: { pages: SavedPage[] | null }) {
 
 export function OfflineClient() {
 	const [pages, setPages] = useState<SavedPage[] | null>(null);
-	const [online, setOnline] = useState(true);
+	const online = useOnline();
 	/** The page the visitor asked for, when this page stands in for it. */
 	const [requested, setRequested] = useState<string | null>(null);
 
 	useEffect(() => {
 		const { pathname, search } = window.location;
 		setRequested(pathname === OFFLINE_PATH ? null : `${pathname}${search}`);
-		setOnline(navigator.onLine);
-		const goOnline = () => setOnline(true);
-		const goOffline = () => setOnline(false);
-		window.addEventListener("online", goOnline);
-		window.addEventListener("offline", goOffline);
 		listSavedPages()
 			.then(setPages)
 			.catch(() => setPages([]));
-		return () => {
-			window.removeEventListener("online", goOnline);
-			window.removeEventListener("offline", goOffline);
-		};
 	}, []);
 
 	const standsIn = requested !== null;

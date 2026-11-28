@@ -13,6 +13,9 @@ import {
 import { Input } from "@updatenight/ui/components/input";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
+import { connectionMessage } from "@/src/lib/offline/online";
+import { requireConnection, useOnline } from "@/src/lib/offline/use-online";
 
 import {
 	fetchOgPreview,
@@ -47,6 +50,7 @@ export function RequestToolDialog({
 	const [preview, setPreview] = useState<OgPreview | null>(null);
 	const [previewing, setPreviewing] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
+	const online = useOnline();
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	useEffect(() => {
@@ -92,6 +96,9 @@ export function RequestToolDialog({
 			toast.error("Please enter a valid URL.");
 			return;
 		}
+		if (!requireConnection()) {
+			return;
+		}
 		setSubmitting(true);
 		try {
 			await submitToolRequest({
@@ -106,7 +113,7 @@ export function RequestToolDialog({
 			});
 			setOpen(false);
 		} catch {
-			toast.error("Failed to submit. Please try again.");
+			toast.error(connectionMessage("Failed to submit. Please try again."));
 		} finally {
 			setSubmitting(false);
 		}
@@ -198,9 +205,11 @@ export function RequestToolDialog({
 					</div>
 				</div>
 
+				<ConnectionNotice what="Requesting a tool" />
+
 				<DialogFooter showCloseButton>
 					<Button
-						disabled={!isValidUrl(url) || submitting}
+						disabled={!(isValidUrl(url) && online) || submitting}
 						onClick={handleSubmit}
 					>
 						{submitting ? "Submitting…" : "Submit request"}

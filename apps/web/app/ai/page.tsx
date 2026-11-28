@@ -12,6 +12,7 @@ import { DefaultChatTransport } from "ai";
 import { Fingerprint, PanelRight, Sparkles } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AgentActivityPanel } from "@/src/components/agent-activity-panel";
+import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
 import type {
 	AgentActivityCompletion,
 	AgentActivityItem,
@@ -23,6 +24,7 @@ import {
 	getAgentActivityStorageKey,
 	parseAgentActivity,
 } from "@/src/lib/agent-activity";
+import { requireConnection } from "@/src/lib/offline/use-online";
 
 const AgentChat = lazy(() =>
 	import("@/src/components/agent-elements/agent-chat").then((m) => ({
@@ -104,6 +106,9 @@ export default function AiPage() {
 	}, [activity, storageReady]);
 
 	const handleSend = async (message: { role: "user"; content: string }) => {
+		if (!requireConnection()) {
+			return;
+		}
 		const id = window.crypto.randomUUID();
 		pendingActivityId.current = id;
 		setActivity((current) =>
@@ -164,6 +169,7 @@ export default function AiPage() {
 						</Button>
 					</div>
 				</header>
+				<ConnectionNotice className="mx-4 mt-3" what="AI chat" />
 				<div className="min-h-0 flex-1">
 					<Suspense>
 						<AgentChat
