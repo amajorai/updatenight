@@ -1,0 +1,70 @@
+import { describe, expect, it } from "bun:test";
+import {
+	cleanTagline,
+	decideComponentStatus,
+	genericValues,
+	MAX_TAGLINE_LENGTH,
+} from "./rules.ts";
+
+describe("component taglines", () => {
+	it("keeps the first sentence without marketing filler", () => {
+		expect(
+			cleanTagline(
+				"A beautiful, fully customizable accordion built on Radix. It ships with 12 variants."
+			)
+		).toBe("An accordion built on Radix.");
+		expect(cleanTagline("Stunning animated beam \u2014 for your hero.")).toBe(
+			"Animated beam, for your hero."
+		);
+	});
+
+	it("cuts long text at a word boundary within 90 characters", () => {
+		const tagline = cleanTagline(
+			"A card perspective effect where hovering over the card elevates the card elements and tilts the whole card in three dimensions"
+		);
+		expect(tagline.length).toBeLessThanOrEqual(MAX_TAGLINE_LENGTH);
+		expect(tagline.endsWith(" ")).toBe(false);
+		expect(tagline.startsWith("A card perspective effect")).toBe(true);
+	});
+
+	it("is empty without a description", () => {
+		expect(cleanTagline(undefined)).toBe("");
+		expect(cleanTagline("   ")).toBe("");
+	});
+});
+
+describe("component status", () => {
+	it("publishes only with a published library, a name and a description or preview", () => {
+		const base = { libraryPublished: true, name: "Button", hasPreview: false };
+		expect(decideComponentStatus({ ...base, description: "A button." })).toBe(
+			"published"
+		);
+		expect(decideComponentStatus({ ...base, hasPreview: true })).toBe(
+			"published"
+		);
+		expect(decideComponentStatus(base)).toBe("draft");
+		expect(
+			decideComponentStatus({
+				...base,
+				description: "A button.",
+				libraryPublished: false,
+			})
+		).toBe("draft");
+		expect(
+			decideComponentStatus({ ...base, description: "x", name: " " })
+		).toBe("draft");
+	});
+});
+
+describe("generic page values", () => {
+	it("treats a value most pages share as the site default", () => {
+		const generic = genericValues(
+			["site", "site", "site", "own", undefined, "site"],
+			["library text"]
+		);
+		expect(generic.has("site")).toBe(true);
+		expect(generic.has("own")).toBe(false);
+		expect(generic.has("library text")).toBe(true);
+		expect(genericValues(["a", "a"]).size).toBe(0);
+	});
+});

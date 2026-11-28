@@ -1,0 +1,26 @@
+{
+  "sha": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+  "url": "https://api.github.com/repos/acme/ui/git/trees/4b825dc",
+  "tree": [
+    { "path": "README.md", "type": "blob" },
+    { "path": "registry", "type": "tree" },
+    { "path": "registry/new-york/ui/button.tsx", "type": "blob" },
+    { "path": "registry/new-york/ui/DatePicker.tsx", "type": "blob" },
+    { "path": "registry/default/ui/button.tsx", "type": "blob" },
+    { "path": "registry/new-york/ui/button.stories.tsx", "type": "blob" },
+    { "path": "registry/new-york/example/button-demo.tsx", "type": "blob" },
+    { "path": "components/ui/card.tsx", "type": "blob" },
+    { "path": "components/ui/utils.ts", "type": "blob" },
+    { "path": "src/components/ui/sheet.tsx", "type": "blob" },
+    { "path": "src/components/ui/nested/deep.tsx", "type": "blob" },
+    { "path": "packages/react/src/components/tooltip", "type": "tree" },
+    {
+      "path": "packages/react/src/components/tooltip/index.tsx",
+      "type": "blob"
+    },
+    { "path": "packages/react/src/components/Popover.tsx", "type": "blob" },
+    { "path": "packages/react/src/components/index.ts", "type": "blob" },
+    { "path": "apps/docs/components/ui/ignored.tsx", "type": "blob" }
+  ],
+  "truncated": false
+}

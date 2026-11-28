@@ -1,0 +1,27 @@
+[
+  {
+    "name": "accordion",
+    "type": "registry:ui",
+    "dependencies": ["@radix-ui/react-accordion"],
+    "files": [{ "path": "ui/accordion.tsx", "type": "registry:ui" }]
+  },
+  {
+    "name": "alert-dialog",
+    "type": "registry:ui",
+    "files": [{ "path": "ui/alert-dialog.tsx", "type": "registry:ui" }]
+  },
+  {
+    "name": "button",
+    "type": "registry:ui",
+    "files": [{ "path": "ui/button.tsx", "type": "registry:ui" }]
+  },
+  { "name": "accordion-demo", "type": "registry:example", "files": [] },
+  { "name": "use-mobile", "type": "registry:hook", "files": [] },
+  {
+    "name": "dashboard-01",
+    "type": "registry:block",
+    "description": "A dashboard with sidebar, charts and data table.",
+    "files": []
+  },
+  { "name": "utils", "type": "registry:lib", "files": [] }
+]
