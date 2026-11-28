@@ -7,6 +7,7 @@ import { shouldRegister } from "@/src/lib/offline/config";
 import {
 	reportSession,
 	sendToWorker,
+	subscribeWorkerEvents,
 	type WarmItem,
 } from "@/src/lib/offline/messages";
 import {
@@ -14,15 +15,29 @@ import {
 	OFFLINE_NOTICE,
 	startOnlineWatch,
 } from "@/src/lib/offline/online";
+import {
+	describeNotSynced,
+	notifyOutboxChanged,
+	type ReplayReport,
+} from "@/src/lib/offline/outbox";
+import { replayOutbox } from "@/src/lib/offline/outbox-sync";
 import { isOfflinePage } from "@/src/lib/offline/page-policy";
 import {
 	registerServiceWorker,
 	removeOfflineSupport,
 } from "@/src/lib/offline/register";
+import {
+	forgetSavedWarm,
+	warmSavedItemsWhenIdle,
+} from "@/src/lib/offline/saved-warm";
 import { useOnline } from "@/src/lib/offline/use-online";
 
 const UPDATE_TOAST_ID = "un-update-ready";
 const CONNECTION_TOAST_ID = "un-connection";
+const SYNC_TOAST_ID = "un-outbox-synced";
+const NOT_SYNCED_TOAST_ID = "un-outbox-not-synced";
+/** The session report, which may purge, goes first. */
+const SYNC_DELAY_MS = 1500;
 const MAX_WARM_ASSETS = 150;
 const WARM_REPLY_TIMEOUT_MS = 60_000;
 
@@ -156,6 +171,77 @@ function useConnectionNotices() {
 }
 
 /**
+ * Tells the visitor what a replay of the outbox did. Returns the number of
+ * changes that were synced.
+ */
+function showSyncResult(report: ReplayReport | null): number {
+	if (!report) {
+		return 0;
+	}
+	const synced = report.synced.length;
+	if (synced > 0) {
+		toast.success(
+			synced === 1
+				? "Synced 1 change to your saved items"
+				: `Synced ${synced} changes to your saved items`,
+			{ id: SYNC_TOAST_ID }
+		);
+	}
+	const lost = describeNotSynced(report);
+	if (lost) {
+		toast.error(lost, { duration: 12_000, id: NOT_SYNCED_TOAST_ID });
+	}
+	return synced;
+}
+
+/**
+ * For a signed-in visitor with a connection: sends the saves that were made
+ * offline (on load and each time the connection is back), tells what was and
+ * what was not synced, then asks the worker to keep the saved items ready.
+ */
+function useSavedSync(active: boolean) {
+	const { data, error, isPending, isRefetching } = authClient.useSession();
+	const userId = data?.user?.id ?? null;
+	const settled = !(isPending || isRefetching || error);
+	const online = useOnline();
+
+	useEffect(
+		() =>
+			subscribeWorkerEvents((event) => {
+				if (event.type === "un:purged") {
+					forgetSavedWarm();
+					notifyOutboxChanged();
+				}
+			}),
+		[]
+	);
+
+	useEffect(() => {
+		if (!(active && settled && online && userId)) {
+			return;
+		}
+		let cancelled = false;
+		let cancelWarm: () => void = () => undefined;
+		const timer = window.setTimeout(() => {
+			replayOutbox(userId)
+				.then((report) => {
+					// The result is told even when this effect ran again meanwhile.
+					const synced = showSyncResult(report);
+					if (!cancelled) {
+						cancelWarm = warmSavedItemsWhenIdle(synced > 0);
+					}
+				})
+				.catch(() => undefined);
+		}, SYNC_DELAY_MS);
+		return () => {
+			cancelled = true;
+			window.clearTimeout(timer);
+			cancelWarm();
+		};
+	}, [active, settled, online, userId]);
+}
+
+/**
  * Mounted once in app/providers.tsx. `enabled` is false when the kill switch
  * NEXT_PUBLIC_OFFLINE is "0".
  */
@@ -163,5 +249,6 @@ export function OfflineRuntime({ enabled }: { enabled: boolean }) {
 	const active = useServiceWorker(enabled);
 	useSessionReport(active);
 	useConnectionNotices();
+	useSavedSync(active);
 	return null;
 }

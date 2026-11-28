@@ -1,4 +1,4 @@
-import { CACHE_PREFIX, serviceWorkerUrl } from "./config";
+import { CACHE_PREFIX, OUTBOX_DATABASE, serviceWorkerUrl } from "./config";
 
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -15,9 +15,20 @@ export function ownCacheNames(names: readonly string[]): string[] {
 	return names.filter((name) => name.startsWith(CACHE_PREFIX));
 }
 
+/** Without a worker nothing purges the save outbox, so the switch does it. */
+function deleteOutbox(): void {
+	try {
+		if (typeof indexedDB !== "undefined") {
+			indexedDB.deleteDatabase(OUTBOX_DATABASE);
+		}
+	} catch {
+		// No storage: nothing to delete.
+	}
+}
+
 /**
- * The kill switch: unregisters every service worker of this origin and
- * deletes every cache whose name starts with "un-". Never rejects.
+ * The kill switch: unregisters every service worker of this origin, deletes
+ * every cache whose name starts with "un-" and the save outbox. Never rejects.
  */
 export async function removeOfflineSupport(): Promise<void> {
 	try {
@@ -33,6 +44,7 @@ export async function removeOfflineSupport(): Promise<void> {
 				ownCacheNames(names).map((name) => caches.delete(name))
 			);
 		}
+		deleteOutbox();
 	} catch {
 		// Nothing more to do: the next page load tries again.
 	}

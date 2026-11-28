@@ -19,6 +19,7 @@ import {
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import type { SaveFailure } from "@/src/actions/save-actions";
 import {
 	createCollection,
@@ -28,6 +29,16 @@ import {
 	updateSaveCollections,
 } from "@/src/actions/save-actions";
 import { persistCollectionUpdate } from "@/src/lib/collection-updates";
+import { isOfflineNow } from "@/src/lib/offline/online";
+import {
+	type OutboxKind,
+	queueOffline,
+	readPending,
+	subscribeOutbox,
+	WILL_SYNC_NOTICE,
+} from "@/src/lib/offline/outbox";
+import { warmSavedItemsWhenIdle } from "@/src/lib/offline/saved-warm";
+import { useOnline } from "@/src/lib/offline/use-online";
 
 interface CollectionItem {
 	_id: string;
@@ -73,12 +84,128 @@ export function SavePopover({
 	const [newFolderName, setNewFolderName] = useState("");
 	const [creatingFolder, setCreatingFolder] = useState(false);
 	const newFolderInputRef = useRef<HTMLInputElement>(null);
+	// A save or unsave of this entry that waits in the outbox for a connection.
+	const [pendingSync, setPendingSync] = useState<OutboxKind | null>(null);
+	const hadPending = useRef(false);
+	const online = useOnline();
 
 	useEffect(() => {
 		if (newFolderMode) {
 			newFolderInputRef.current?.focus();
 		}
 	}, [newFolderMode]);
+
+	useEffect(() => {
+		let alive = true;
+		const read = async () => {
+			const waiting = await readPending(entryId);
+			if (!alive) {
+				return;
+			}
+			setPendingSync(waiting);
+			if (waiting) {
+				hadPending.current = true;
+				setSaved(waiting === "save");
+				if (waiting === "unsave") {
+					setSaveId(null);
+					setCollectionIds([]);
+				}
+				setStatusLoaded(false);
+				return;
+			}
+			if (hadPending.current && !isOfflineNow()) {
+				// It was sent (or given up on): show what the server holds now.
+				hadPending.current = false;
+				const status = await fetchSaveStatus(entryId);
+				if (alive) {
+					setSaved(status.saved);
+					setSaveId(status.saveId ?? null);
+					setCollectionIds(status.collectionIds ?? []);
+					setStatusLoaded(true);
+				}
+			}
+		};
+		read().catch(() => undefined);
+		const stop = subscribeOutbox(() => {
+			read().catch(() => undefined);
+		});
+		return () => {
+			alive = false;
+			stop();
+		};
+	}, [entryId]);
+
+	/** Keeps a save or unsave for later. False when this device can not keep it. */
+	const saveForLater = async (action: OutboxKind): Promise<boolean> => {
+		const queued = await queueOffline(entryId, action);
+		if (!queued) {
+			setSaveError("offline");
+			return false;
+		}
+		hadPending.current = true;
+		setSaved(action === "save");
+		setSaveId(null);
+		setCollectionIds([]);
+		setStatusLoaded(false);
+		setSaveError(null);
+		if (action === "unsave") {
+			// The panel closes on an unsave, so say it here.
+			toast(WILL_SYNC_NOTICE, { id: `un-will-sync-${entryId}` });
+		}
+		return true;
+	};
+
+	/** Opens the panel of an entry that is saved and loads its folders. */
+	const openSaved = async () => {
+		setOpen(true);
+		const [statusResult, colsResult] = await Promise.all([
+			statusLoaded
+				? Promise.resolve({ saved, saveId, collectionIds })
+				: fetchSaveStatus(entryId),
+			listCollections(),
+		]);
+		if (!statusLoaded) {
+			setSaved(statusResult.saved);
+			setSaveId(statusResult.saveId);
+			setCollectionIds(statusResult.collectionIds);
+			setStatusLoaded(true);
+			if (!statusResult.saved) {
+				setSaveError("sign-in");
+			}
+		}
+		setCollections(colsResult.collections);
+	};
+
+	/** Saves the entry on the server, or keeps the save for later. */
+	const saveNow = async () => {
+		setLoading(true);
+		try {
+			const [saveResult, colsResult] = await Promise.all([
+				toggleSave({ entryId, action: "save", collectionIds: [] }),
+				listCollections(),
+			]);
+			if (saveResult.error === "offline") {
+				// The request found no connection: keep the save for later.
+				await saveForLater("save");
+				return;
+			}
+			setSaved(saveResult.saved);
+			setSaveId(saveResult.saveId);
+			setCollectionIds(saveResult.collectionIds);
+			setSaveError(saveResult.error ?? null);
+			setStatusLoaded(saveResult.saved);
+			setCollections(colsResult.collections);
+			if (saveResult.saved) {
+				// Keep the page of the new save ready for offline.
+				warmSavedItemsWhenIdle(true);
+			}
+		} catch {
+			setSaved(false);
+			setSaveError("unavailable");
+		} finally {
+			setLoading(false);
+		}
+	};
 
 	const handleOpenChange = async (next: boolean) => {
 		if (!next) {
@@ -90,51 +217,31 @@ export function SavePopover({
 		}
 
 		setSaveError(null);
-		if (saved) {
+		if (saved && (pendingSync || isOfflineNow())) {
+			// Folders need a connection: show the short panel, ask the server nothing.
 			setOpen(true);
-			const [statusResult, colsResult] = await Promise.all([
-				statusLoaded
-					? Promise.resolve({ saved, saveId, collectionIds })
-					: fetchSaveStatus(entryId),
-				listCollections(),
-			]);
-			if (!statusLoaded) {
-				setSaved(statusResult.saved);
-				setSaveId(statusResult.saveId);
-				setCollectionIds(statusResult.collectionIds);
-				setStatusLoaded(true);
-				if (!statusResult.saved) {
-					setSaveError("sign-in");
-				}
-			}
-			setCollections(colsResult.collections);
 			return;
 		}
-		setSaveError(null);
-		setLoading(true);
-		try {
-			const [saveResult, colsResult] = await Promise.all([
-				toggleSave({ entryId, action: "save", collectionIds: [] }),
-				listCollections(),
-			]);
-			setSaved(saveResult.saved);
-			setSaveId(saveResult.saveId);
-			setCollectionIds(saveResult.collectionIds);
-			setSaveError(saveResult.error ?? null);
-			setStatusLoaded(saveResult.saved);
-			setCollections(colsResult.collections);
-		} catch {
-			setSaved(false);
-			setSaveError("unavailable");
-		} finally {
-			setLoading(false);
+		if (saved) {
+			await openSaved();
+			return;
 		}
-
+		if (isOfflineNow()) {
+			await saveForLater("save");
+		} else {
+			await saveNow();
+		}
 		setOpen(true);
 	};
 
 	const handleUnsave = async (e: React.MouseEvent) => {
 		e.stopPropagation();
+		if (isOfflineNow()) {
+			if (await saveForLater("unsave")) {
+				setOpen(false);
+			}
+			return;
+		}
 		const prevSaveId = saveId;
 		setSaved(false);
 		setSaveId(null);
@@ -146,6 +253,10 @@ export function SavePopover({
 				action: "unsave",
 				saveId: prevSaveId ?? undefined,
 			});
+			if (result.error === "offline" && (await saveForLater("unsave"))) {
+				// The request found no connection: the unsave waits in the outbox.
+				return;
+			}
 			if (result.error) {
 				setSaved(true);
 				setSaveId(prevSaveId);
@@ -208,6 +319,8 @@ export function SavePopover({
 	};
 
 	const iconSize = size === "md" ? "size-5" : "size-5";
+	// Without a connection, or while a change waits, only the short panel shows.
+	const limited = Boolean(pendingSync) || !online;
 
 	function getTriggerColorClass() {
 		if (alwaysVisible) {
@@ -243,6 +356,7 @@ export function SavePopover({
 						loading && "cursor-wait opacity-70",
 						className
 					)}
+					data-pending-sync={pendingSync ?? undefined}
 					disabled={loading}
 					onClick={(e) => e.stopPropagation()}
 				>
@@ -276,11 +390,40 @@ export function SavePopover({
 						{saved ? "Saved to library" : "Save to your library"}
 					</p>
 					<p className="mt-0.5 text-foreground/50 text-xs">
-						{getSavePopoverDescription(saved, isPro, saveError)}
+						{pendingSync
+							? WILL_SYNC_NOTICE
+							: getSavePopoverDescription(saved, isPro, saveError)}
 					</p>
 				</div>
 
-				{saved && isPro && (
+				{saved && limited && (
+					<>
+						<p
+							className="px-3 py-3 text-foreground/60 text-xs leading-relaxed"
+							data-testid="save-offline-note"
+						>
+							{pendingSync
+								? "Saved on this device. It is added to your library when you're back online."
+								: "You're offline. Folders need a connection."}
+						</p>
+						{saveError === "offline" && (
+							<p className="px-3 pb-2 text-destructive text-xs" role="alert">
+								{getSaveErrorMessage(saveError)}
+							</p>
+						)}
+						<div className="border-foreground/8 border-t px-2 py-1.5">
+							<Button
+								className="flex h-auto w-full items-center justify-start gap-2 rounded px-2 py-1.5 text-left text-red-400 text-xs hover:bg-red-500/10 hover:text-red-500"
+								onClick={handleUnsave}
+								variant="ghost"
+							>
+								<IconX className="size-3.5 shrink-0" />
+								Remove from library
+							</Button>
+						</div>
+					</>
+				)}
+				{saved && isPro && !limited && (
 					<>
 						<div className="max-h-52 overflow-y-auto py-1">
 							{collections.length === 0 && !newFolderMode && (
@@ -389,7 +532,7 @@ export function SavePopover({
 						</div>
 					</>
 				)}
-				{saved && !isPro && (
+				{saved && !(isPro || limited) && (
 					<>
 						<div className="px-3 py-3">
 							<div className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
@@ -427,7 +570,7 @@ export function SavePopover({
 						<p className="mb-3 text-foreground/60 text-xs leading-relaxed">
 							{getSaveErrorMessage(saveError)}
 						</p>
-						{saveError !== "unavailable" && (
+						{!["offline", "unavailable"].includes(saveError ?? "") && (
 							<Link
 								className={cn(
 									buttonVariants({ variant: "default", size: "sm" }),
@@ -460,6 +603,9 @@ function getSavePopoverDescription(
 	if (error === "limit") {
 		return "Save limit reached";
 	}
+	if (error === "offline") {
+		return "You're offline";
+	}
 	if (error === "unavailable") {
 		return "Could not save this item";
 	}
@@ -469,6 +615,9 @@ function getSavePopoverDescription(
 function getSaveErrorMessage(error: SaveFailure | null): string {
 	if (error === "limit") {
 		return "Your plan has reached its save limit. Upgrade to save more items.";
+	}
+	if (error === "offline") {
+		return "This device can not keep the change for later. Sign in once with a connection, then saves made offline are kept and synced.";
 	}
 	if (error === "unavailable") {
 		return "The save request failed. Close this panel and try again.";

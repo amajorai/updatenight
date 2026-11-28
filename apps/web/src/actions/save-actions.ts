@@ -1,8 +1,12 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/src/lib/api";
+import { isOfflineError } from "@/src/lib/api-error";
 
-export type SaveFailure = "limit" | "sign-in" | "unavailable";
+export type SaveFailure = "limit" | "offline" | "sign-in" | "unavailable";
 
 function classifySaveFailure(error: unknown): SaveFailure {
+	if (isOfflineError(error)) {
+		return "offline";
+	}
 	const message = error instanceof Error ? error.message : "";
 	if (message.includes("API error 401")) {
 		return "sign-in";
@@ -52,11 +56,13 @@ export async function toggleSave(data: {
 				collectionIds: (save.collectionIds ?? []) as string[],
 			};
 		}
-		const saveId = data.saveId;
-		if (!saveId) {
-			return { saved: false, saveId: null, collectionIds: [] };
-		}
-		await apiDelete(`/api/library/saves/${encodeURIComponent(saveId)}`);
+		// A save that was made offline and synced later has no id on this page
+		// yet: remove it by its entry.
+		await apiDelete(
+			data.saveId
+				? `/api/library/saves/${encodeURIComponent(data.saveId)}`
+				: `/api/library/saves/by-entry/${encodeURIComponent(data.entryId)}`
+		);
 		return { saved: false, saveId: null, collectionIds: [] };
 	} catch (error) {
 		return {
