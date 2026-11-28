@@ -13,27 +13,19 @@ import {
 	DiscoveryShell,
 	entryHref,
 } from "@/src/components/discovery";
+import { NewsItem, type NewsItemData } from "@/src/components/news-item";
 import { authClient } from "@/src/lib/auth-client";
 
 const MorphSlider = dynamic(() => import("@/src/components/morph-slider"), {
 	ssr: false,
 });
 
-interface NewsItem {
-	_id: string;
-	postedAt: string;
-	sourceName: string;
-	sourceUrl: string;
-	summary: string;
-	title: string;
-}
-
 interface HomePageClientProps {
 	categories: { name: string; items: DiscoveryEntry[] }[];
 	featured: DiscoveryEntry[];
 	mcp: DiscoveryEntry[];
 	mcpCount: number;
-	news: NewsItem[];
+	news: NewsItemData[];
 	newsCount: number;
 	newThisWeek: DiscoveryEntry[];
 	skillCount: number;
@@ -41,16 +33,6 @@ interface HomePageClientProps {
 	toolCount: number;
 	tools: DiscoveryEntry[];
 	trending: DiscoveryEntry[];
-}
-
-function appendRef(url: string): string {
-	try {
-		const u = new URL(url);
-		u.searchParams.set("ref", "updatenight");
-		return u.toString();
-	} catch {
-		return url;
-	}
 }
 
 const MORPH_SLIDER_HERO_IMAGE = "/morph-slider-hero.webp";
@@ -116,18 +98,18 @@ function HeroSlide({
 	const stats = [
 		{ count: toolCount, label: "tools" },
 		{ count: skillCount, label: "skills" },
-		{ count: mcpCount, label: "MCPs" },
+		{ count: mcpCount, label: "MCP servers" },
 		{ count: newsCount, label: "news" },
 	].filter((stat) => stat.count > 0);
 
 	return (
 		<div className="absolute inset-0 z-[2] flex flex-col items-center justify-center bg-black/40 p-6 text-center text-white sm:p-10">
 			<h1 className="font-medium text-2xl tracking-tight sm:text-4xl">
-				The missing directory for builders.
+				Tools, skills, MCP servers and components
 			</h1>
 			<p className="mx-auto mt-2 max-w-md text-sm text-white/75 sm:text-base">
-				Discover tools, agent skills, MCP servers, and component libraries in
-				one place. Curated by humans.
+				AI tools, agent skills, MCP servers, components and news shared by the
+				Update Night community.
 			</p>
 			{stats.length > 0 && (
 				<div className="mt-3 flex items-center gap-2 text-white/55 text-xs">
@@ -147,10 +129,10 @@ function HeroSlide({
 						className={buttonVariants({ variant: "default" })}
 						href="/signup"
 					>
-						Get Access
+						Sign up
 					</Link>
 					<Link className={buttonVariants({ variant: "ghost" })} href="/login">
-						Sign In
+						Sign in
 					</Link>
 				</div>
 			)}
@@ -176,7 +158,7 @@ function HeroSlide({
 				</Button>
 			</form>
 			{waitlistState === "success" && (
-				<p className="mt-2 text-foreground/65 text-xs" role="status">
+				<p className="mt-2 text-white/70 text-xs" role="status">
 					You're on the list. We'll send the weekly digest.
 				</p>
 			)}
@@ -185,9 +167,7 @@ function HeroSlide({
 					Could not subscribe right now. Please try again.
 				</p>
 			)}
-			<p className="mt-2 text-foreground/40 text-xs">
-				Weekly digest, no noise.
-			</p>
+			<p className="mt-2 text-white/70 text-xs">Weekly digest, no noise.</p>
 		</div>
 	);
 }
@@ -308,7 +288,7 @@ function HeroCarousel({
 	);
 }
 
-function NewsSection({ news }: { news: NewsItem[] }) {
+function NewsSection({ news }: { news: NewsItemData[] }) {
 	if (!news.length) {
 		return null;
 	}
@@ -317,7 +297,7 @@ function NewsSection({ news }: { news: NewsItem[] }) {
 			<div className="mb-4 flex items-center justify-between">
 				<h2 className="font-semibold text-base text-foreground">Recent News</h2>
 				<Link
-					className="flex items-center gap-0.5 text-foreground/50 text-xs hover:text-foreground hover:underline"
+					className="flex items-center gap-0.5 text-muted-foreground text-xs hover:text-foreground hover:underline"
 					href="/news"
 				>
 					All news <ChevronRight className="h-3 w-3" />
@@ -325,30 +305,7 @@ function NewsSection({ news }: { news: NewsItem[] }) {
 			</div>
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{news.map((item) => (
-					<a
-						className="group rounded-lg border border-border/50 bg-foreground/3 p-4 transition-colors hover:border-foreground/20 hover:bg-foreground/6"
-						href={appendRef(item.sourceUrl)}
-						key={item._id}
-						rel="noopener noreferrer"
-						target="_blank"
-					>
-						<h3 className="mb-1.5 line-clamp-2 font-medium text-foreground text-sm leading-snug transition-colors group-hover:text-foreground/70">
-							{item.title}
-						</h3>
-						<p className="mb-3 line-clamp-2 text-foreground/55 text-xs leading-relaxed">
-							{item.summary}
-						</p>
-						<div className="flex items-center gap-2 text-foreground/35 text-xs">
-							<span>{item.sourceName}</span>
-							<span>·</span>
-							<time dateTime={item.postedAt}>
-								{new Date(item.postedAt).toLocaleDateString("en-SG", {
-									month: "short",
-									day: "numeric",
-								})}
-							</time>
-						</div>
-					</a>
+					<NewsItem item={item} key={item._id} layout="card" />
 				))}
 			</div>
 		</section>
@@ -389,8 +346,7 @@ export default function HomePageClient({
 					{trending.length > 0 && (
 						<DiscoveryRow
 							items={trending}
-							ranked
-							title="Trending This Week"
+							title="Recently shared"
 							viewMode={viewMode}
 						/>
 					)}

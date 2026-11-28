@@ -1,10 +1,13 @@
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { Card, CardContent } from "@updatenight/ui/components/card";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ErrorState } from "@/src/components/error-state";
 import OrgSwitcher from "@/src/components/org-switcher";
 import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -16,7 +19,7 @@ interface OrganizationSummary {
 }
 
 export const metadata: Metadata = {
-	title: "Organizations — Update Night",
+	title: "Organizations",
 	description: "Create organizations and manage shared workspace settings.",
 };
 
@@ -37,7 +40,7 @@ export default async function OrganizationsPage() {
 	}
 
 	return (
-		<main className="container mx-auto max-w-3xl space-y-6 px-4 py-8">
+		<PageShell className="space-y-6" width="narrow">
 			<PageHeader
 				subtitle="Create a shared workspace or open one you already belong to."
 				title="Organizations"
@@ -64,19 +67,13 @@ export default async function OrganizationsPage() {
 					Your organizations
 				</h2>
 				{loadFailed && (
-					<p className="text-destructive text-sm" role="alert">
-						Could not load organizations. Refresh the page to try again.
-					</p>
+					<ErrorState description="We could not load your organizations. Try again in a moment." />
 				)}
 				{!loadFailed && organizations.length === 0 && (
-					<Card size="sm">
-						<CardContent className="py-8 text-center">
-							<p className="font-medium text-sm">No organizations yet</p>
-							<p className="mt-1 text-muted-foreground text-sm">
-								Create one from the organization menu above.
-							</p>
-						</CardContent>
-					</Card>
+					<EmptyState
+						description="Create one from the organization menu above."
+						title="No organizations yet"
+					/>
 				)}
 				{!loadFailed && organizations.length > 0 && (
 					<div className="space-y-3">
@@ -106,6 +103,6 @@ export default async function OrganizationsPage() {
 					</div>
 				)}
 			</section>
-		</main>
+		</PageShell>
 	);
 }

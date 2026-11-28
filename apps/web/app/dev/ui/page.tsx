@@ -91,6 +91,19 @@ export default function DevUIPage() {
 					/>
 					<EntryCardSkeleton />
 				</Grid>
+				<div className="flex w-full max-w-2xl flex-col gap-2">
+					<EntryCard
+						entry={{ ...MOCK_ENTRY, _id: "mock-3", featured: true }}
+						layout="row"
+						publisher={{ name: "LangChain Inc", verified: true }}
+						sharedAt="2026-11-02T00:00:00.000Z"
+					/>
+					<EntryCard
+						entry={{ ...MOCK_ENTRY, _id: "mock-4", pricing: "freemium" }}
+						layout="compact"
+					/>
+					<EntryCardSkeleton layout="row" />
+				</div>
 			</Section>
 
 			<Section title="Upgrade card">

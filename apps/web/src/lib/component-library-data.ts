@@ -2,6 +2,7 @@ import type {
 	ComponentCardData,
 	ComponentLibraryCardData,
 } from "@/src/components/component-gallery";
+import { isNotFoundError } from "@/src/lib/api-error";
 import { serverFetch } from "@/src/lib/server-api";
 
 export interface ComponentLibraryRecord extends ComponentLibraryCardData {
@@ -38,14 +39,11 @@ function libraryQuery(slug: string): string {
 export async function fetchComponentLibraries(): Promise<
 	ComponentLibraryRecord[]
 > {
-	try {
-		const response = await serverFetch<{ items: ComponentLibraryRecord[] }>(
-			"/api/entries?kind=component-library&limit=200"
-		);
-		return response.items;
-	} catch {
-		return [];
-	}
+	// Failures propagate so the page shows the error state, not an empty list.
+	const response = await serverFetch<{ items: ComponentLibraryRecord[] }>(
+		"/api/entries?kind=component-library&limit=200"
+	);
+	return response.items;
 }
 
 export async function fetchComponentLibrary(
@@ -55,30 +53,29 @@ export async function fetchComponentLibrary(
 		return await serverFetch<ComponentLibraryRecord>(
 			`/api/entries/component-library/${libraryQuery(slug)}`
 		);
-	} catch {
-		return null;
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return null;
+		}
+		throw error;
 	}
 }
 
 export async function fetchComponentsForLibrary(
 	librarySlug: string
 ): Promise<ComponentRecord[]> {
-	try {
-		const query = `kind=component&componentLibrarySlug=${libraryQuery(librarySlug)}&limit=200&fields=full`;
-		const firstPage = await serverFetch<ComponentListResponse>(
-			`/api/entries?${query}`
-		);
-		const laterPages = await Promise.all(
-			Array.from({ length: Math.max(firstPage.pages - 1, 0) }, (_, index) =>
-				serverFetch<ComponentListResponse>(
-					`/api/entries?${query}&page=${index + 2}`
-				)
+	const query = `kind=component&componentLibrarySlug=${libraryQuery(librarySlug)}&limit=200&fields=full`;
+	const firstPage = await serverFetch<ComponentListResponse>(
+		`/api/entries?${query}`
+	);
+	const laterPages = await Promise.all(
+		Array.from({ length: Math.max(firstPage.pages - 1, 0) }, (_, index) =>
+			serverFetch<ComponentListResponse>(
+				`/api/entries?${query}&page=${index + 2}`
 			)
-		);
-		return [firstPage, ...laterPages].flatMap((page) => page.items);
-	} catch {
-		return [];
-	}
+		)
+	);
+	return [firstPage, ...laterPages].flatMap((page) => page.items);
 }
 
 export async function fetchComponentPage(
@@ -90,8 +87,11 @@ export async function fetchComponentPage(
 			`/api/entries/component/${libraryQuery(librarySlug)}/${libraryQuery(componentSlug)}`
 		);
 		return { ...entry, componentLibrarySlug: librarySlug };
-	} catch {
-		return null;
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return null;
+		}
+		throw error;
 	}
 }
 
@@ -106,12 +106,16 @@ export function mapComponentRecord(
 		componentSlug: entry.componentSlug,
 		categories: entry.categories ?? [],
 		description: entry.description ?? "",
+		featured: entry.featured,
 		docsUrl: entry.docsUrl,
 		homepageUrl: entry.homepageUrl,
 		name: entry.name,
 		ogImage: entry.ogImage,
+		pricing: entry.pricing,
 		repoUrl: entry.repoUrl,
 		screenshots: entry.screenshots ?? [],
+		sharedAt: entry.sharedAt,
+		sponsored: entry.sponsored,
 		tagline: entry.tagline,
 		tags: entry.tags ?? [],
 	};

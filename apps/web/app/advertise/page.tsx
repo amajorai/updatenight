@@ -1,15 +1,17 @@
 import { Card, CardContent } from "@updatenight/ui/components/card";
 import type { Metadata } from "next";
 import { AdvertiseClient } from "@/src/components/advertise-client";
+import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { SeasonalDealBanner } from "@/src/components/seasonal-deal-banner";
 import type { SlotsResponse } from "@/src/types/sponsorship";
 
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
 
 export const metadata: Metadata = {
-	title: "Advertise — Update Night",
+	title: "Advertise",
 	description:
-		"Reach 10,000+ AI developers. Sponsor Update Night and get in front of builders choosing their next tool.",
+		"Sponsor Update Night and get in front of builders choosing their next tool.",
 };
 
 async function fetchSlots(): Promise<SlotsResponse> {
@@ -35,16 +37,12 @@ export default async function AdvertisePage() {
 	const slots = await fetchSlots();
 
 	return (
-		<div className="container mx-auto max-w-5xl px-4 py-12">
-			<div className="mb-10 text-center">
-				<h1 className="mb-3 font-semibold text-3xl text-foreground tracking-tight">
-					Reach 10,000+ AI developers
-				</h1>
-				<p className="mx-auto max-w-xl text-base text-muted-foreground">
-					Update Night is the go-to catalog for builders choosing AI tools. Put
-					your product in front of the people who matter.
-				</p>
-			</div>
+		<PageShell>
+			<PageHeader
+				className="mb-10"
+				subtitle="Put your product in front of developers choosing AI tools."
+				title="Advertise on Update Night"
+			/>
 
 			<SeasonalDealBanner audience="sponsors" />
 			<AdvertiseClient serverUrl={SERVER_URL} slots={slots} />
@@ -64,7 +62,7 @@ export default async function AdvertisePage() {
 					},
 					{
 						q: "Can I cancel a monthly sponsorship?",
-						a: "Yes — cancel any time from your Polar dashboard. Your slot stays active until the end of the billing period.",
+						a: "Yes. Cancel any time from your Polar dashboard. Your slot stays active until the end of the billing period.",
 					},
 					{
 						q: "What is the Spotlight option?",
@@ -81,6 +79,6 @@ export default async function AdvertisePage() {
 					</Card>
 				))}
 			</div>
-		</div>
+		</PageShell>
 	);
 }

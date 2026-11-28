@@ -49,7 +49,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
 	const { q } = await searchParams;
 	return {
-		title: q ? `"${q}" — Update Night Search` : "Search — Update Night",
+		title: q ? `Search: ${q}` : "Search",
 	};
 }
 

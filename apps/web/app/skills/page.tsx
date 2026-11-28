@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryBrowser } from "@/src/components/discovery";
+import { ListingError } from "@/src/components/listing-error";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "Agent Skills — Update Night",
+	title: "Agent skills",
 	description:
 		"Browse and discover agent skills, reusable prompt packages, and agent components.",
 };
+
+const TITLE = "Skills";
+const SUBTITLE =
+	"Browse agent skills, reusable prompt packages, and agent components.";
 
 interface ApiEntry {
 	_id: string;
@@ -18,6 +23,7 @@ interface ApiEntry {
 	name: string;
 	ogImage?: string;
 	pricing: string;
+	sharedAt?: string;
 	slug: string;
 	sponsored: boolean;
 	tagline: string;
@@ -28,6 +34,7 @@ interface ApiBrand {
 	logo?: string;
 	name: string;
 	slug: string;
+	verified?: boolean;
 }
 
 async function fetchSkillsDiscovery(category?: string): Promise<DiscoveryData> {
@@ -39,7 +46,15 @@ async function fetchSkillsDiscovery(category?: string): Promise<DiscoveryData> {
 	]);
 
 	const brandMap = new Map(
-		brands.map((b) => [b._id, { name: b.name, slug: b.slug, logo: b.logo }])
+		brands.map((b) => [
+			b._id,
+			{
+				name: b.name,
+				slug: b.slug,
+				logo: b.logo,
+				verified: b.verified,
+			},
+		])
 	);
 
 	const mapItem = (e: ApiEntry): DiscoveryEntry => ({
@@ -52,6 +67,7 @@ async function fetchSkillsDiscovery(category?: string): Promise<DiscoveryData> {
 		pricing: e.pricing as any,
 		categories: e.categories,
 		ogImage: e.ogImage,
+		sharedAt: e.sharedAt,
 		sponsored: e.sponsored,
 		featured: e.featured,
 		brand: e.brandId ? (brandMap.get(e.brandId) ?? null) : null,
@@ -104,7 +120,10 @@ export default async function SkillsPage({
 	searchParams: Promise<{ category?: string }>;
 }) {
 	const { category } = await searchParams;
-	const data = await fetchSkillsDiscovery(category);
+	const data = await fetchSkillsDiscovery(category).catch(() => null);
+	if (!data) {
+		return <ListingError subtitle={SUBTITLE} title={TITLE} />;
+	}
 
 	return (
 		<DiscoveryBrowser
@@ -112,8 +131,8 @@ export default async function SkillsPage({
 			data={data}
 			emptyMessage="No skills yet. Check back soon."
 			itemLabel="skills"
-			subtitle="Browse agent skills, reusable prompt packages, and agent components."
-			title="Agent Skills"
+			subtitle={SUBTITLE}
+			title={TITLE}
 		/>
 	);
 }

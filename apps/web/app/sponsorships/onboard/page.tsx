@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { OnboardForm } from "./onboard-form";
 
 export const metadata: Metadata = {
-	title: "Sponsorship Setup — Update Night",
+	title: "Sponsorship setup",
 };
 
 export default function OnboardPage() {

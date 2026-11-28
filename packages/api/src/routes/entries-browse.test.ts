@@ -300,6 +300,7 @@ describe("catalog list payload", () => {
 		"pricing",
 		"publishedAt",
 		"repoUrl",
+		"sharedAt",
 		"slug",
 		"sponsored",
 		"status",

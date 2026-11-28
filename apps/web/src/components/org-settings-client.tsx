@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@updatenight/ui/components/button";
+import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
 	Card,
 	CardContent,
@@ -21,6 +21,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import {
 	Tabs,
@@ -30,10 +31,13 @@ import {
 } from "@updatenight/ui/components/tabs";
 import { MoreHorizontal, Trash2, UserMinus, UserPlus } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { sileo } from "sileo";
 import Loader from "@/src/components/loader";
+import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { authClient } from "@/src/lib/auth-client";
 import { getDiceBearUrl } from "@/src/lib/avatar";
 
@@ -699,11 +703,17 @@ export function OrgSettingsClient() {
 
 	if (!session) {
 		return (
-			<div className="container mx-auto max-w-2xl px-4 py-16 text-center">
-				<p className="text-muted-foreground text-sm">
-					Sign in to manage organizations.
-				</p>
-			</div>
+			<PageShell width="narrow">
+				<EmptyState
+					action={
+						<Link className={buttonVariants({ size: "sm" })} href="/login">
+							Sign in
+						</Link>
+					}
+					description="Sign in to manage organizations."
+					title="Sign in required"
+				/>
+			</PageShell>
 		);
 	}
 
@@ -713,20 +723,24 @@ export function OrgSettingsClient() {
 
 	if (notFound || !org) {
 		return (
-			<div className="container mx-auto max-w-2xl px-4 py-16 text-center">
-				<p className="text-muted-foreground text-sm">Organization not found.</p>
-			</div>
+			<PageShell width="narrow">
+				<EmptyState
+					description="It may have been deleted, or the link is wrong."
+					title="Organization not found"
+				/>
+			</PageShell>
 		);
 	}
 
 	const currentMember = org.members.find((m) => m.userId === session.user.id);
 	if (!currentMember) {
 		return (
-			<div className="container mx-auto max-w-2xl px-4 py-16 text-center">
-				<p className="text-muted-foreground text-sm">
-					You are not a member of this organization.
-				</p>
-			</div>
+			<PageShell width="narrow">
+				<EmptyState
+					description="Ask an owner of this organization to invite you."
+					title="You are not a member of this organization"
+				/>
+			</PageShell>
 		);
 	}
 
@@ -737,14 +751,17 @@ export function OrgSettingsClient() {
 	}
 
 	return (
-		<div className="container mx-auto max-w-2xl space-y-4 px-4 py-8">
-			<div className="mb-6 flex items-center gap-3">
-				<OrgAvatar logo={org.logo} name={org.name} size="sm" />
-				<div>
-					<h1 className="font-semibold text-2xl">{org.name}</h1>
-					<p className="text-muted-foreground text-sm">Organization Settings</p>
-				</div>
-			</div>
+		<PageShell className="space-y-4" width="narrow">
+			<PageHeader
+				className="mb-6"
+				subtitle="Organization settings"
+				title={
+					<span className="flex items-center gap-3">
+						<OrgAvatar logo={org.logo} name={org.name} size="sm" />
+						{org.name}
+					</span>
+				}
+			/>
 
 			<Tabs defaultValue="general">
 				<TabsList variant="line">
@@ -778,6 +795,6 @@ export function OrgSettingsClient() {
 					/>
 				</TabsContent>
 			</Tabs>
-		</div>
+		</PageShell>
 	);
 }

@@ -34,7 +34,13 @@ function isValidUrl(value: string): boolean {
 	}
 }
 
-export function RequestToolDialog() {
+export function RequestToolDialog({
+	triggerClassName,
+	triggerLabel = "Submit a tool",
+}: {
+	triggerClassName?: string;
+	triggerLabel?: string;
+} = {}) {
 	const [open, setOpen] = useState(false);
 	const [url, setUrl] = useState("");
 	const [note, setNote] = useState("");
@@ -113,14 +119,12 @@ export function RequestToolDialog() {
 	return (
 		<Dialog onOpenChange={setOpen} open={open}>
 			<DialogTrigger
-				render={
-					<Button
-						className="h-auto rounded-full px-3 py-1 font-medium text-foreground/30 text-sm hover:bg-foreground/5 hover:text-foreground/70"
-						variant="ghost"
-					/>
+				className={
+					triggerClassName ??
+					"cursor-pointer rounded-sm text-left outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				}
 			>
-				Request
+				{triggerLabel}
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>

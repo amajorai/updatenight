@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isActive } from "@/src/lib/nav";
 
 const adminGroups = [
 	{
@@ -34,8 +35,11 @@ const adminGroups = [
 	},
 ] as const;
 
-function isActive(pathname: string, href: string): boolean {
-	return pathname === href || (href !== "/admin/" && pathname.startsWith(href));
+function isAdminActive(pathname: string, href: string): boolean {
+	// The dashboard only lights up on itself, not on every admin page.
+	return href === "/admin/"
+		? pathname === "/admin" || pathname === "/admin/"
+		: isActive(pathname, href);
 }
 
 export default function AdminSidebar() {
@@ -56,8 +60,8 @@ export default function AdminSidebar() {
 					)}
 					{group.links.map(({ label, href }) => (
 						<Link
-							aria-current={isActive(pathname, href) ? "page" : undefined}
-							className="rounded-lg px-3 py-1.5 font-medium text-foreground/40 text-sm transition-colors hover:bg-foreground/5 hover:text-foreground/70 aria-[current=page]:bg-foreground/5 aria-[current=page]:text-foreground/90"
+							aria-current={isAdminActive(pathname, href) ? "page" : undefined}
+							className="rounded-lg px-3 py-1.5 font-medium text-foreground/55 text-sm outline-none transition-colors hover:bg-foreground/5 hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-foreground/5 aria-[current=page]:text-foreground"
 							href={href}
 							key={href}
 						>
@@ -67,5 +71,32 @@ export default function AdminSidebar() {
 				</div>
 			))}
 		</aside>
+	);
+}
+
+// Phones: the sidebar is hidden, so admin pages get a horizontal, scrollable
+// tab strip with every admin section instead.
+export function AdminMobileNav() {
+	const pathname = usePathname();
+	const links: { label: string; href: string }[] = adminGroups.flatMap(
+		(group) => [...group.links] as { label: string; href: string }[]
+	);
+
+	return (
+		<nav
+			aria-label="Admin sections"
+			className="-mx-4 mb-4 flex gap-1 overflow-x-auto border-border/60 border-b px-4 pb-2 sm:hidden"
+		>
+			{links.map(({ label, href }) => (
+				<Link
+					aria-current={isAdminActive(pathname, href) ? "page" : undefined}
+					className="shrink-0 rounded-full px-3 py-1.5 font-medium text-foreground/55 text-sm outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-foreground/10 aria-[current=page]:text-foreground"
+					href={href}
+					key={href}
+				>
+					{label}
+				</Link>
+			))}
+		</nav>
 	);
 }

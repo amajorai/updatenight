@@ -10,13 +10,15 @@ export const dynamic = "force-dynamic";
 import AdminSidebar from "@/src/components/admin-sidebar";
 import BottomNav from "@/src/components/bottom-nav";
 import Footer from "@/src/components/footer";
+import { FooterGate } from "@/src/components/footer-gate";
 import Header from "@/src/components/header";
+import { SITE_URL } from "@/src/lib/site";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-	metadataBase: new URL("https://updatenight.com"),
+	metadataBase: new URL(SITE_URL),
 	title: {
-		default: "Update Night — AI development directory",
+		default: "Update Night: AI tools, skills, MCP servers and components",
 		template: "%s | Update Night",
 	},
 	description:
@@ -25,14 +27,14 @@ export const metadata: Metadata = {
 		type: "website",
 		siteName: "Update Night",
 		url: "/",
-		title: "Update Night — AI development directory",
+		title: "Update Night: AI tools, skills, MCP servers and components",
 		description:
 			"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
 		images: [{ url: "/og", width: 1200, height: 630, alt: "Update Night" }],
 	},
 	twitter: {
 		card: "summary_large_image",
-		title: "Update Night — AI development directory",
+		title: "Update Night: AI tools, skills, MCP servers and components",
 		description:
 			"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
 		images: ["/og"],
@@ -64,17 +66,17 @@ export default function RootLayout({
 				<Providers>
 					<div className="flex h-svh flex-col">
 						<Header />
-						<div className="flex flex-1 flex-col overflow-hidden px-2">
+						<div className="flex flex-1 flex-col overflow-hidden px-2 sm:pb-2">
 							<div className="flex min-h-0 flex-1 gap-2">
 								<AdminSidebar />
 								<div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-foreground/[0.06] bg-background dark:bg-foreground/[0.02]">
 									<main className="flex w-full flex-1 flex-col overflow-y-auto">
 										{children}
+										<FooterGate>
+											<Footer />
+										</FooterGate>
 									</main>
 								</div>
-							</div>
-							<div className="hidden shrink-0 items-center py-3 sm:flex">
-								<Footer />
 							</div>
 							<BottomNav />
 						</div>

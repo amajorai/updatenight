@@ -6,7 +6,7 @@ import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "Dashboard — Update Night",
+	title: "Dashboard",
 };
 
 interface NewsItem {

@@ -26,6 +26,7 @@ import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
 import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
+import { PageHeader } from "@/src/components/page-header";
 import { useDataGrid } from "@/src/hooks/use-data-grid";
 import {
 	bulkDeleteBrandsAction,
@@ -575,7 +576,7 @@ export default function AdminBrandsPage() {
 			/>
 
 			<div className="flex items-center justify-between">
-				<h1 className="font-medium text-foreground text-xl">Brands</h1>
+				<PageHeader title="Publishers" />
 				<Button
 					onClick={() => {
 						setCreating(true);

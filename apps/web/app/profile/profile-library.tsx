@@ -1,5 +1,7 @@
 "use client";
 
+import { buttonVariants } from "@updatenight/ui/components/button";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import Link from "next/link";
 import {
 	type DiscoveryEntry,
@@ -15,17 +17,17 @@ interface Props {
 function ProfileLibraryContent({ entries, saveCount }: Props) {
 	if (entries.length === 0) {
 		return (
-			<div className="py-16 text-center">
-				<p className="mb-4 text-[15px] text-foreground/40">
-					Nothing saved yet.
-				</p>
-				<Link
-					className="rounded-full border border-border px-5 py-2 font-semibold text-foreground/70 text-sm transition-colors hover:bg-foreground/5"
-					href="/tools"
-				>
-					Browse the catalog
-				</Link>
-			</div>
+			<EmptyState
+				action={
+					<Link
+						className={buttonVariants({ size: "sm", variant: "secondary" })}
+						href="/tools"
+					>
+						Browse the catalog
+					</Link>
+				}
+				title="Nothing saved yet"
+			/>
 		);
 	}
 

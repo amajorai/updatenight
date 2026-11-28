@@ -1,12 +1,14 @@
 "use client";
 
 import {
+	IconBookmark,
 	IconFolder,
 	IconFolderPlus,
 	IconSparkles,
 	IconX,
 } from "@tabler/icons-react";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
@@ -17,6 +19,7 @@ import {
 	DiscoveryShell,
 } from "@/src/components/discovery";
 import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
 import type { CollectionItem, SavedEntry } from "./types";
 
@@ -47,18 +50,46 @@ interface Props {
 
 function LibraryUnauthenticated() {
 	return (
-		<div className="container mx-auto max-w-2xl px-4 py-16 text-center">
-			<h1 className="mb-3 font-medium text-2xl text-foreground">
-				Your library
-			</h1>
-			<p className="mb-6 text-foreground/60 text-sm">
-				Sign in to save tools, skills, MCP servers, and component pages to your
-				personal library.
-			</p>
-			<Link className={buttonVariants({ variant: "default" })} href="/login">
-				Sign in
-			</Link>
-		</div>
+		<PageShell width="narrow">
+			<PageHeader className="mb-8" title="Saved" />
+			<EmptyState
+				action={
+					<Link className={buttonVariants({ size: "sm" })} href="/login">
+						Sign in
+					</Link>
+				}
+				description="Sign in to save tools, skills, MCP servers and component pages in one place."
+				icon={<IconBookmark aria-hidden="true" className="size-5" />}
+				title="Nothing saved here yet"
+			/>
+		</PageShell>
+	);
+}
+
+function LibraryEmpty({ inFolder }: { inFolder: boolean }) {
+	if (inFolder) {
+		return (
+			<EmptyState
+				description="Move saves into this folder from the save button on any entry."
+				icon={<IconFolder aria-hidden="true" className="size-5" />}
+				title="No saves in this folder"
+			/>
+		);
+	}
+	return (
+		<EmptyState
+			action={
+				<Link
+					className={buttonVariants({ size: "sm", variant: "secondary" })}
+					href="/tools"
+				>
+					Browse the catalog
+				</Link>
+			}
+			description="Save tools, skills and MCP servers with the bookmark button to find them here."
+			icon={<IconBookmark aria-hidden="true" className="size-5" />}
+			title="Nothing saved yet"
+		/>
 	);
 }
 
@@ -144,7 +175,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 					<PageHeader
 						className="mb-6 pt-8"
 						subtitle="Your saved tools, skills, MCP servers, and component pages."
-						title="Library"
+						title="Saved"
 					/>
 
 					{isPro ? (
@@ -309,21 +340,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 					)}
 
 					{discoveryItems.length === 0 ? (
-						<div className="py-16 text-center">
-							<p className="mb-4 text-foreground/40 text-sm">
-								{activeCollection === null
-									? "Nothing saved yet."
-									: "No saves in this folder."}
-							</p>
-							{activeCollection === null && (
-								<Link
-									className="text-primary text-sm hover:underline"
-									href="/tools"
-								>
-									Browse the catalog
-								</Link>
-							)}
-						</div>
+						<LibraryEmpty inFolder={activeCollection !== null} />
 					) : (
 						<DiscoveryRow
 							items={discoveryItems}

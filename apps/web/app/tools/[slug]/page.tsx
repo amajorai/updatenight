@@ -11,6 +11,7 @@ import { ImageCarousel } from "@/src/components/image-carousel";
 import { SavePopover } from "@/src/components/save-popover";
 import { ToolDetailClient } from "@/src/components/tool-detail-client";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
+import { NOT_FOUND_METADATA, SITE_URL } from "@/src/lib/site";
 
 interface EntryBody {
 	gettingStarted?: string;
@@ -100,10 +101,10 @@ export async function generateMetadata({
 	const { slug } = await params;
 	const entry = await fetchEntryDetail("tool", slug);
 	if (!entry) {
-		return {};
+		return NOT_FOUND_METADATA;
 	}
 	return {
-		title: `${entry.name} — Update Night`,
+		title: entry.name,
 		description: entry.tagline,
 		openGraph: {
 			type: "website",
@@ -131,7 +132,7 @@ export async function generateMetadata({
 				"@type": "SoftwareApplication",
 				name: entry.name,
 				description: entry.tagline,
-				url: `https://updatenight.com/tools/${entry.slug}`,
+				url: `${SITE_URL}/tools/${entry.slug}`,
 				applicationCategory: "DeveloperApplication",
 			}),
 		},
@@ -206,7 +207,6 @@ export default async function ToolPage({
 						</a>
 					)}
 					<SavePopover
-						alwaysVisible
 						entryId={entry._id}
 						initialCollectionIds={collectionIds}
 						initialSaved={saved}

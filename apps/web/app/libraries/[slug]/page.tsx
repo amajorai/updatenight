@@ -6,12 +6,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ComponentMasonryGallery } from "@/src/components/component-gallery";
 import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
 import {
 	fetchComponentLibrary,
 	fetchComponentsForLibrary,
 	mapComponentRecord,
 } from "@/src/lib/component-library-data";
+import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 function appendRef(url: string): string {
 	try {
@@ -31,11 +33,11 @@ export async function generateMetadata({
 	const { slug } = await params;
 	const library = await fetchComponentLibrary(slug);
 	if (!library) {
-		return {};
+		return NOT_FOUND_METADATA;
 	}
 
 	return {
-		title: `${library.name} components — Update Night`,
+		title: `${library.name} components`,
 		description: library.tagline,
 		alternates: { canonical: `/libraries/${encodeURIComponent(library.slug)}` },
 		openGraph: {
@@ -68,7 +70,7 @@ export default async function ComponentLibraryPage({
 	);
 
 	return (
-		<main className="container mx-auto max-w-6xl px-4 py-8">
+		<PageShell>
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-3">
 				<Link
 					className={cn(
@@ -92,18 +94,16 @@ export default async function ComponentLibraryPage({
 							Visit library
 						</a>
 					)}
-					<SavePopover alwaysVisible entryId={library._id} size="md" />
+					<SavePopover entryId={library._id} size="md" />
 				</div>
 			</div>
 
 			<section className="mb-8 rounded-2xl border border-border bg-card p-6 sm:p-8">
 				<div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
 					<div className="max-w-3xl">
-						<p className="mb-2 text-muted-foreground text-xs uppercase tracking-[0.18em]">
-							Component library
-						</p>
 						<PageHeader
 							className="mb-3"
+							eyebrow="Component library"
 							subtitle={library.tagline}
 							title={library.name}
 						/>
@@ -159,6 +159,6 @@ export default async function ComponentLibraryPage({
 				)}
 			</div>
 			<ComponentMasonryGallery components={components} />
-		</main>
+		</PageShell>
 	);
 }

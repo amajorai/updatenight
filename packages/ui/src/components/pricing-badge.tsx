@@ -1,23 +1,5 @@
-import { cn } from "../lib/utils";
-import { Badge } from "./badge";
-
-type PricingTier = "free" | "freemium" | "paid" | "open-source" | "unknown";
-
-const labels: Record<PricingTier, string> = {
-	free: "Free",
-	freemium: "Freemium",
-	paid: "Paid",
-	"open-source": "Open source",
-	unknown: "Pricing unclear",
-};
-
-const styles: Record<PricingTier, string> = {
-	free: "bg-emerald-500/15 text-emerald-400",
-	freemium: "bg-blue-500/15 text-blue-400",
-	paid: "bg-foreground/10 text-foreground/60",
-	"open-source": "bg-foreground/8 text-foreground/60",
-	unknown: "bg-foreground/5 text-foreground/40",
-};
+import type { PricingTier } from "@updatenight/types";
+import { EntryBadge } from "./entry-badge";
 
 interface PricingBadgeProps {
 	className?: string;
@@ -26,8 +8,6 @@ interface PricingBadgeProps {
 
 export function PricingBadge({ pricing, className }: PricingBadgeProps) {
 	return (
-		<Badge className={cn("rounded", styles[pricing], className)}>
-			{labels[pricing]}
-		</Badge>
+		<EntryBadge className={className} pricing={pricing} variant="pricing" />
 	);
 }

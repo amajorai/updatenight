@@ -4,7 +4,7 @@ import HomePageClient from "@/src/components/home-page-client";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
-	title: "Update Night — Tools, Skills, MCP Servers & Components",
+	title: "Tools, skills, MCP servers and components",
 	description:
 		"Discover developer tools, agent skills, MCP servers, and component libraries with live previews.",
 };
@@ -27,6 +27,7 @@ interface ApiEntry {
 	ogImage?: string;
 	pricing: DiscoveryEntry["pricing"];
 	publishedAt?: string;
+	sharedAt?: string;
 	slug: string;
 	sponsored: boolean;
 	tagline: string;
@@ -67,6 +68,7 @@ function mapEntry(e: ApiEntry): DiscoveryEntry {
 		pricing: e.pricing,
 		categories: e.categories,
 		ogImage: e.ogImage,
+		sharedAt: e.sharedAt,
 		sponsored: e.sponsored ?? false,
 		featured: e.featured ?? false,
 	};

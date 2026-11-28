@@ -1,9 +1,11 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import { CalendarPlus, Pencil, RotateCcw, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { sileo } from "sileo";
+import { PageHeader } from "@/src/components/page-header";
 import {
 	type AdminEventInput,
 	type AdminEventRow,
@@ -374,7 +376,7 @@ export function AdminEventsClient({
 		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
-					<h1 className="font-medium text-foreground text-xl">Challenges</h1>
+					<PageHeader title="Challenges" />
 					<p className="mt-1 text-muted-foreground text-sm">
 						Create and manage every challenge, hackathon, and meetup published
 						by Update Night.
@@ -400,12 +402,11 @@ export function AdminEventsClient({
 					</span>
 				</div>
 				{events.length === 0 ? (
-					<div className="px-4 py-14 text-center">
-						<p className="font-medium text-sm">No challenges yet</p>
-						<p className="mt-1 text-muted-foreground text-sm">
-							Create the first event and it will appear in public discovery.
-						</p>
-					</div>
+					<EmptyState
+						className="border-0"
+						description="Create the first event and it will appear in public discovery."
+						title="No challenges yet"
+					/>
 				) : (
 					<div className="divide-y divide-foreground/10">
 						{events.map((event) => (

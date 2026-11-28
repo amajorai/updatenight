@@ -27,6 +27,7 @@ import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
 import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
+import { PageHeader } from "@/src/components/page-header";
 import { useDataGrid } from "@/src/hooks/use-data-grid";
 import type { EntryInput, EntryRow, UpdateRequestRow } from "./actions";
 import {
@@ -1034,7 +1035,7 @@ function UpdateRequestsDialog({
 			/>
 			<div className="relative max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
 				<h2 className="mb-4 font-semibold text-lg">
-					Update requests — {entryName}
+					Update requests for {entryName}
 				</h2>
 				{requests.length === 0 ? (
 					<p className="py-4 text-center text-muted-foreground text-sm">
@@ -1454,7 +1455,7 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
 			{/* Header */}
 			<div className="flex items-center justify-between">
-				<h1 className="font-medium text-foreground text-xl">Entries</h1>
+				<PageHeader title="Entries" />
 				<Button
 					onClick={() => {
 						setFormError(null);

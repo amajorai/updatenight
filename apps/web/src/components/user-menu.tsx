@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@updatenight/ui/components/button";
+import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -14,8 +14,10 @@ import {
 	BotMessageSquare,
 	BriefcaseBusiness,
 	Cable,
+	Layers,
 	LogOut,
 	Megaphone,
+	MessageSquare,
 	Monitor,
 	Moon,
 	Settings,
@@ -23,7 +25,6 @@ import {
 	Sparkles,
 	Sun,
 	TerminalSquare,
-	User,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -32,6 +33,7 @@ import { useEffect, useState } from "react";
 
 import { authClient } from "@/src/lib/auth-client";
 import { getDiceBearUrl } from "@/src/lib/avatar";
+import { OrgSubmenu } from "./org-switcher";
 
 function Avatar({
 	name,
@@ -87,6 +89,27 @@ function ThemeSection() {
 	);
 }
 
+const itemClass = "cursor-pointer gap-2";
+const iconClass = "size-3.5 text-muted-foreground";
+
+const externalLinks = [
+	{
+		label: "CLI",
+		href: "https://github.com/amajorai/updatenight-cli",
+		icon: TerminalSquare,
+	},
+	{
+		label: "MCP server",
+		href: "https://github.com/amajorai/updatenight-mcp",
+		icon: Cable,
+	},
+	{
+		label: "Agent skill",
+		href: "https://github.com/amajorai/updatenight-skill",
+		icon: BotMessageSquare,
+	},
+] as const;
+
 function DropdownContent({
 	session,
 	isAdmin,
@@ -102,14 +125,13 @@ function DropdownContent({
 	isAdmin: boolean;
 	onSignOut: () => void;
 }) {
-	const router = useRouter();
 	const docsUrl = process.env.NEXT_PUBLIC_DOCS_URL;
 
 	return (
-		<DropdownMenuContent align="end" className="w-56 p-1.5">
+		<DropdownMenuContent align="end" className="w-60 p-1.5">
 			<DropdownMenuItem
 				className="cursor-pointer gap-2.5 py-2"
-				onClick={() => router.push("/profile")}
+				render={<Link href="/profile" />}
 			>
 				<Avatar
 					className="h-7 w-7 shrink-0"
@@ -125,98 +147,72 @@ function DropdownContent({
 					</p>
 				</div>
 			</DropdownMenuItem>
+			<OrgSubmenu />
 			<DropdownMenuSeparator />
+			<DropdownMenuItem className={itemClass} render={<Link href="/library" />}>
+				<BookMarked className={iconClass} />
+				Saved
+			</DropdownMenuItem>
+			<DropdownMenuItem className={itemClass} render={<Link href="/cart" />}>
+				<Layers className={iconClass} />
+				Stack
+			</DropdownMenuItem>
+			<DropdownMenuItem className={itemClass} render={<Link href="/ai" />}>
+				<MessageSquare className={iconClass} />
+				AI chat
+			</DropdownMenuItem>
 			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => router.push("/pricing")}
+				className={itemClass}
+				render={<Link href="/portfolio" />}
 			>
+				<BriefcaseBusiness className={iconClass} />
+				Builder portfolio
+			</DropdownMenuItem>
+			<DropdownMenuSeparator />
+			<DropdownMenuItem className={itemClass} render={<Link href="/pricing" />}>
 				<Sparkles className="size-3.5" />
 				Get Pro
 			</DropdownMenuItem>
-			<DropdownMenuSeparator />
 			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => router.push("/library")}
+				className={itemClass}
+				render={<Link href="/advertise" />}
 			>
-				<BookMarked className="size-3.5 text-muted-foreground" />
-				Library
-			</DropdownMenuItem>
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => router.push("/portfolio")}
-			>
-				<BriefcaseBusiness className="size-3.5 text-muted-foreground" />
-				Builder portfolio
-			</DropdownMenuItem>
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => router.push("/advertise")}
-			>
-				<Megaphone className="size-3.5 text-muted-foreground" />
+				<Megaphone className={iconClass} />
 				Advertise
 			</DropdownMenuItem>
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => router.push("/account")}
-			>
-				<Settings className="size-3.5 text-muted-foreground" />
-				Account Settings
+			<DropdownMenuItem className={itemClass} render={<Link href="/account" />}>
+				<Settings className={iconClass} />
+				Account settings
 			</DropdownMenuItem>
 			{isAdmin && (
-				<DropdownMenuItem
-					className="cursor-pointer gap-2"
-					onClick={() => router.push("/admin")}
-				>
-					<Shield className="size-3.5 text-muted-foreground" />
-					Admin Panel
+				<DropdownMenuItem className={itemClass} render={<Link href="/admin" />}>
+					<Shield className={iconClass} />
+					Admin
 				</DropdownMenuItem>
 			)}
 			<DropdownMenuSeparator />
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() =>
-					window.open(
-						"https://github.com/amajorai/updatenight-cli",
-						"_blank",
-						"noopener,noreferrer"
-					)
-				}
-			>
-				<TerminalSquare className="size-3.5 text-muted-foreground" />
-				CLI
-			</DropdownMenuItem>
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() =>
-					window.open(
-						"https://github.com/amajorai/updatenight-mcp",
-						"_blank",
-						"noopener,noreferrer"
-					)
-				}
-			>
-				<Cable className="size-3.5 text-muted-foreground" />
-				MCP Server
-			</DropdownMenuItem>
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() =>
-					window.open(
-						"https://github.com/amajorai/updatenight-skill",
-						"_blank",
-						"noopener,noreferrer"
-					)
-				}
-			>
-				<BotMessageSquare className="size-3.5 text-muted-foreground" />
-				Skill
-			</DropdownMenuItem>
+			{externalLinks.map(({ label, href, icon: Icon }) => (
+				<DropdownMenuItem
+					className={itemClass}
+					key={href}
+					render={
+						// biome-ignore lint/a11y/useAnchorContent: content is passed as menu item children
+						<a href={href} rel="noopener noreferrer" target="_blank" />
+					}
+				>
+					<Icon className={iconClass} />
+					{label}
+				</DropdownMenuItem>
+			))}
 			{docsUrl && (
 				<DropdownMenuItem
-					className="cursor-pointer gap-2"
-					onClick={() => window.open(docsUrl, "_blank", "noopener,noreferrer")}
+					className={itemClass}
+					render={
+						// biome-ignore lint/a11y/useAnchorContent: content is passed as menu item children
+						<a href={docsUrl} rel="noopener noreferrer" target="_blank" />
+					}
 				>
-					<BookMarked className="size-3.5 text-muted-foreground" />
+					<BookMarked className={iconClass} />
 					Docs
 				</DropdownMenuItem>
 			)}
@@ -224,22 +220,18 @@ function DropdownContent({
 			<ThemeSection />
 			<DropdownMenuSeparator />
 			<DropdownMenuItem
-				className="cursor-pointer gap-2"
+				className={itemClass}
 				onClick={onSignOut}
 				variant="destructive"
 			>
 				<LogOut className="size-3.5" />
-				Sign Out
+				Sign out
 			</DropdownMenuItem>
 		</DropdownMenuContent>
 	);
 }
 
-export default function UserMenu({
-	variant = "default",
-}: {
-	variant?: "default" | "nav";
-}) {
+export default function UserMenu() {
 	const router = useRouter();
 	const { data: session, isPending } = authClient.useSession();
 	const [mounted, setMounted] = useState(false);
@@ -257,54 +249,19 @@ export default function UserMenu({
 	};
 
 	if (!mounted || isPending) {
-		return variant === "nav" ? (
-			<div className="flex flex-1 items-center justify-center py-4">
-				<Skeleton className="h-5 w-5 rounded-full" />
-			</div>
-		) : (
-			<Skeleton className="h-7 w-7 rounded-full" />
-		);
+		return <Skeleton className="h-7 w-7 rounded-full" />;
 	}
 
 	if (!session) {
-		if (variant === "nav") {
-			return (
-				<Link
-					className="flex flex-1 items-center justify-center py-4 text-foreground/40 transition-colors hover:text-foreground"
-					href="/login"
-				>
-					<User className="h-5 w-5" />
-				</Link>
-			);
-		}
 		return (
-			<Link href="/login">
-				<Button size="sm">Sign In</Button>
+			<Link className={buttonVariants({ size: "sm" })} href="/login">
+				Sign in
 			</Link>
 		);
 	}
 
 	const role = (session.user as { role?: string }).role ?? "user";
 	const isAdmin = role === "admin" || role === "editor";
-
-	if (variant === "nav") {
-		return (
-			<DropdownMenu>
-				<DropdownMenuTrigger className="flex flex-1 items-center justify-center py-4 text-foreground/40 outline-none transition-colors hover:text-foreground">
-					<Avatar
-						className="h-5 w-5"
-						image={session.user.image}
-						name={session.user.name}
-					/>
-				</DropdownMenuTrigger>
-				<DropdownContent
-					isAdmin={isAdmin}
-					onSignOut={handleSignOut}
-					session={session}
-				/>
-			</DropdownMenu>
-		);
-	}
 
 	return (
 		<DropdownMenu>

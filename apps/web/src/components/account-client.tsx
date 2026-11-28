@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { sileo } from "sileo";
 
+import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { getDiceBearUrl } from "@/src/lib/avatar";
 import { updateProfileAction } from "@/src/lib/profile-actions";
 
@@ -203,12 +205,12 @@ export function AccountClient({
 		: "";
 
 	return (
-		<div className="container mx-auto max-w-2xl space-y-4 px-4 py-8">
-			<div className="mb-6">
-				<h1 className="font-medium text-foreground text-lg tracking-tight">
-					Account
-				</h1>
-			</div>
+		<PageShell className="space-y-4" width="narrow">
+			<PageHeader
+				className="mb-6"
+				subtitle="Your profile, plan and usage."
+				title="Account"
+			/>
 
 			<div className="rounded-xl border border-border p-4">
 				<h2 className="mb-4 font-semibold text-foreground text-sm">Profile</h2>
@@ -401,6 +403,6 @@ export function AccountClient({
 					)}
 				</div>
 			</div>
-		</div>
+		</PageShell>
 	);
 }

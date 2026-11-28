@@ -12,6 +12,7 @@ import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
 import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
+import { PageHeader } from "@/src/components/page-header";
 import { useDataGrid } from "@/src/hooks/use-data-grid";
 import {
 	bulkApproveSponsorshipsAction,
@@ -87,7 +88,9 @@ const SPONSORSHIP_COLUMNS: ColumnDef<SponsorshipRow>[] = [
 		size: 110,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-muted-foreground text-xs">
-				{getValue() ? new Date(getValue() as string).toLocaleDateString() : "—"}
+				{getValue()
+					? new Date(getValue() as string).toLocaleDateString()
+					: "None"}
 			</span>
 		),
 	},
@@ -97,7 +100,9 @@ const SPONSORSHIP_COLUMNS: ColumnDef<SponsorshipRow>[] = [
 		size: 110,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-muted-foreground text-xs">
-				{getValue() ? new Date(getValue() as string).toLocaleDateString() : "—"}
+				{getValue()
+					? new Date(getValue() as string).toLocaleDateString()
+					: "None"}
 			</span>
 		),
 	},
@@ -109,7 +114,7 @@ const SPONSORSHIP_COLUMNS: ColumnDef<SponsorshipRow>[] = [
 			const v = (getValue() as string | undefined) ?? row.original.polarOrderId;
 			return (
 				<span className="px-2 font-mono text-muted-foreground text-xs">
-					{v ? `${v.slice(0, 14)}…` : "—"}
+					{v ? `${v.slice(0, 14)}…` : "None"}
 				</span>
 			);
 		},
@@ -249,7 +254,7 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
 			<div className="flex items-center justify-between">
-				<h1 className="font-medium text-foreground text-xl">Sponsorships</h1>
+				<PageHeader title="Sponsorships" />
 				<span className="text-foreground/40 text-sm">{data.length} total</span>
 			</div>
 

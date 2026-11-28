@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@updatenight/ui/components/button";
+import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -9,6 +9,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@updatenight/ui/components/dialog";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import {
 	ArrowUpRight,
@@ -22,6 +23,8 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
+import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import {
 	buildCatalogCartPrompt,
 	type CatalogCartItem,
@@ -97,66 +100,54 @@ export function CatalogCartPage() {
 	}
 
 	return (
-		<div className="container mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-			<div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<p className="mb-2 text-muted-foreground text-xs uppercase tracking-[0.18em]">
-						Directory
-					</p>
-					<h1 className="font-semibold text-3xl tracking-tight">Cart</h1>
-					<p className="mt-2 text-muted-foreground text-sm">
-						Collect tools and components, then make a prompt for your coding
-						agent.
-					</p>
-				</div>
-				{items.length > 0 && (
-					<Button
-						className="text-muted-foreground"
-						onClick={clearCart}
-						size="sm"
-						type="button"
-						variant="ghost"
-					>
-						<Trash2 aria-hidden="true" className="size-3.5" />
-						Clear cart
-					</Button>
-				)}
-			</div>
+		<PageShell>
+			<PageHeader
+				actions={
+					items.length > 0 ? (
+						<Button
+							className="text-muted-foreground"
+							onClick={clearCart}
+							size="sm"
+							type="button"
+							variant="ghost"
+						>
+							<Trash2 aria-hidden="true" className="size-3.5" />
+							Clear stack
+						</Button>
+					) : undefined
+				}
+				className="mb-7"
+				subtitle="Collect tools and components, then make a prompt for your coding agent."
+				title="Stack"
+			/>
 
 			{!hydrated && (
 				<div
 					aria-live="polite"
 					className="rounded-2xl border border-border bg-card/50 px-6 py-12 text-center text-muted-foreground text-sm"
 				>
-					Loading your cart...
+					Loading your stack...
 				</div>
 			)}
 			<div hidden={!hydrated}>
 				{items.length === 0 ? (
-					<div className="rounded-2xl border border-border border-dashed bg-card/50 px-6 py-16 text-center">
-						<div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl border border-border bg-background">
-							<ShoppingCart
-								aria-hidden="true"
-								className="size-5 text-muted-foreground"
-							/>
-						</div>
-						<h2 className="font-semibold text-lg">Your cart is empty</h2>
-						<p className="mx-auto mt-2 max-w-md text-muted-foreground text-sm">
-							Add tools, skills, MCP servers, component libraries, or individual
-							components from the directory.
-						</p>
-						<Button
-							className="mt-5"
-							render={<Link href="/directory" />}
-							size="sm"
-						>
-							<FolderOpen aria-hidden="true" className="size-3.5" />
-							Browse directory
-						</Button>
-					</div>
+					<EmptyState
+						action={
+							<Link
+								className={buttonVariants({ size: "sm" })}
+								href="/directory"
+							>
+								<FolderOpen aria-hidden="true" className="size-3.5" />
+								Browse directory
+							</Link>
+						}
+						description="Add tools, skills, MCP servers, component libraries, or individual components from the directory."
+						icon={<ShoppingCart aria-hidden="true" className="size-5" />}
+						title="Your stack is empty"
+					/>
 				) : (
 					<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
-						<section aria-label="Cart items" className="min-w-0">
+						<section aria-label="Stack items" className="min-w-0">
 							<div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-border/70 border-b px-1 pb-3">
 								<p aria-live="polite" className="text-muted-foreground text-sm">
 									<span className="font-medium text-foreground">
@@ -221,11 +212,11 @@ export function CatalogCartPage() {
 										}
 										type="checkbox"
 									/>
-									Add instructions for the whole cart
+									Add instructions for the whole stack
 								</label>
 								{projectInstructionsEnabled && (
 									<Textarea
-										aria-label="Instructions for the whole cart"
+										aria-label="Instructions for the whole stack"
 										className="mt-3 min-h-24 rounded-xl text-sm"
 										maxLength={MAX_CART_INSTRUCTIONS_LENGTH}
 										onChange={(event) =>
@@ -274,7 +265,7 @@ export function CatalogCartPage() {
 										rel="noopener noreferrer"
 										target="_blank"
 									>
-										How the cart works
+										How the stack works
 										<ArrowUpRight aria-hidden="true" className="size-3" />
 									</a>
 								)}
@@ -289,11 +280,11 @@ export function CatalogCartPage() {
 					<DialogHeader>
 						<DialogTitle>Prompt preview</DialogTitle>
 						<DialogDescription>
-							Only selected cart items appear in this prompt.
+							Only selected stack items appear in this prompt.
 						</DialogDescription>
 					</DialogHeader>
 					<Textarea
-						aria-label="Generated cart prompt"
+						aria-label="Generated stack prompt"
 						className="min-h-72 rounded-xl font-mono text-xs leading-relaxed"
 						readOnly
 						value={prompt}
@@ -306,7 +297,7 @@ export function CatalogCartPage() {
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-		</div>
+		</PageShell>
 	);
 }
 
@@ -383,7 +374,7 @@ function CartItemCard({
 					variant="outline"
 				>
 					<ShoppingCart aria-hidden="true" className="size-3.5" />
-					Remove from cart
+					Remove from stack
 				</Button>
 			</div>
 		</article>

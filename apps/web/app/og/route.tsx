@@ -3,7 +3,7 @@ import { OgTemplate } from "./og-template";
 
 // Native takumi core can only run on the Node.js runtime.
 export const runtime = "nodejs";
-// The default site card never changes — cache it indefinitely.
+// The default site card never changes, so cache it indefinitely.
 export const revalidate = false;
 
 const SIZE = { width: 1200, height: 630 } as const;

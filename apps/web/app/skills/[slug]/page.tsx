@@ -8,6 +8,7 @@ import { EntryDetailClient } from "@/src/components/entry-detail-client";
 import { EntryMeta } from "@/src/components/entry-meta";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
+import { NOT_FOUND_METADATA, SITE_URL } from "@/src/lib/site";
 
 function appendRef(url: string): string {
 	try {
@@ -97,10 +98,10 @@ export async function generateMetadata({
 	const { slug } = await params;
 	const entry = await fetchEntryDetail("skill", slug);
 	if (!entry) {
-		return {};
+		return NOT_FOUND_METADATA;
 	}
 	return {
-		title: `${entry.name} — Update Night`,
+		title: entry.name,
 		description: entry.tagline,
 		openGraph: {
 			type: "website",
@@ -128,7 +129,7 @@ export async function generateMetadata({
 				"@type": "SoftwareApplication",
 				name: entry.name,
 				description: entry.tagline,
-				url: `https://updatenight.com/skills/${entry.slug}`,
+				url: `${SITE_URL}/skills/${entry.slug}`,
 				applicationCategory: "DeveloperApplication",
 			}),
 		},

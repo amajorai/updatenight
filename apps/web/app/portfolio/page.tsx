@@ -2,6 +2,8 @@ import type { BuilderPortfolioResult } from "@updatenight/types";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PortfolioStudio } from "@/src/components/community/portfolio-studio";
+import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -37,24 +39,18 @@ export default async function PortfolioPage() {
 	const defaultName = session.user.name ?? "Builder";
 	const defaultHandle = toHandle(session.user.username ?? defaultName);
 	return (
-		<main className="mx-auto w-full max-w-5xl px-4 pt-7 pb-12 sm:px-6">
-			<div className="mb-6">
-				<p className="font-medium text-[10px] text-foreground/45 uppercase tracking-[0.14em]">
-					Your studio
-				</p>
-				<h1 className="mt-2 font-semibold text-3xl tracking-[-0.04em] sm:text-4xl">
-					A home for what you make.
-				</h1>
-				<p className="mt-2 max-w-2xl text-foreground/55 text-sm leading-relaxed sm:text-[15px]">
-					Build a public profile, publish projects, and give teams a clear way
-					to find your work.
-				</p>
-			</div>
+		<PageShell>
+			<PageHeader
+				className="mb-6"
+				eyebrow="Your studio"
+				subtitle="Build a public profile, publish projects, and give teams a clear way to find your work."
+				title="A home for what you make."
+			/>
 			<PortfolioStudio
 				defaultHandle={initialData.profile?.handle ?? defaultHandle}
 				defaultName={initialData.profile?.displayName ?? defaultName}
 				initialData={initialData}
 			/>
-		</main>
+		</PageShell>
 	);
 }
