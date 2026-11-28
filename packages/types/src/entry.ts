@@ -40,6 +40,21 @@ export type PricingTier =
 
 export type EntryStatus = "draft" | "published" | "archived";
 
+/**
+ * Where the cover of an entry came from: a screenshot of the project's own
+ * website, the site's og:image, a large README image, the GitHub preview
+ * card as the last resort, or `pending` until a screenshot can be taken.
+ */
+export const COVER_SOURCES = [
+	"screenshot",
+	"og",
+	"readme",
+	"github-card",
+	"pending",
+] as const;
+
+export type CoverSource = (typeof COVER_SOURCES)[number];
+
 export interface EntryBody {
 	gettingStarted: string;
 	keyFeatures: string[];
@@ -81,6 +96,9 @@ export interface Entry {
 	componentLibrarySlug?: string;
 	componentPreview?: ComponentPreview;
 	componentSlug?: string;
+	/** When the covers stage last checked the cover. */
+	coverCheckedAt?: Date;
+	coverSource?: CoverSource;
 	createdAt: Date;
 	description: string;
 	discountCode?: string;

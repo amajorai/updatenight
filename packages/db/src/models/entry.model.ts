@@ -1,6 +1,7 @@
 import {
 	CATALOG_ENTRY_KINDS,
 	COMPONENT_DEMO_IDS,
+	COVER_SOURCES,
 } from "@updatenight/types/entry";
 import mongoose from "mongoose";
 
@@ -49,6 +50,10 @@ const entrySchema = new Schema(
 		discountValue: { type: String },
 		screenshots: { type: [String], default: [] },
 		ogImage: { type: String },
+		// Where the cover (ogImage and the first screenshot) came from, and
+		// when the covers stage last checked it. Old documents have neither.
+		coverSource: { type: String, enum: COVER_SOURCES },
+		coverCheckedAt: { type: Date },
 		body: {
 			overview: { type: String },
 			useCases: { type: String },

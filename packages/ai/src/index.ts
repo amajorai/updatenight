@@ -39,6 +39,11 @@ export {
 	processNewsById,
 	resolveBrandId,
 } from "./extract.ts";
-export { capturePageImages, extractReadmeImages } from "./images.ts";
+export {
+	capturePageImages,
+	extractReadmeImages,
+	isR2Configured,
+	uploadToR2,
+} from "./images.ts";
 export type { SemanticSearchOptions, SemanticSearchResult } from "./search.ts";
 export { semanticSearch } from "./search.ts";
