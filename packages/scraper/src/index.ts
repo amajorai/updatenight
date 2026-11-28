@@ -14,6 +14,7 @@ export {
 	runComponentLibraryImport,
 } from "./component-libraries.ts";
 export {
+	ingestGithubStars,
 	runDiscordImport,
 	runGithubImport,
 	runTelegramImport,

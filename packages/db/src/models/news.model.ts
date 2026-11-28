@@ -23,7 +23,14 @@ const newsSchema = new Schema(
 		source: {
 			kind: {
 				type: String,
-				enum: ["discord", "telegram", "text-paste", "manual", "agent"],
+				enum: [
+					"discord",
+					"telegram",
+					"github",
+					"text-paste",
+					"manual",
+					"agent",
+				],
 			},
 			ref: { type: String },
 		},

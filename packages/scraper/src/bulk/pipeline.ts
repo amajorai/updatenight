@@ -4,7 +4,7 @@ import {
 	StageLimitError,
 } from "./deps.ts";
 import { runExtract } from "./extract.ts";
-import { pipelineCounts } from "./job.ts";
+import { bulkRowFilter, pipelineCounts } from "./job.ts";
 import { runNews } from "./news.ts";
 import type { ShareKind } from "./shares.ts";
 import { runTriage, type StageResult } from "./triage.ts";
@@ -98,10 +98,11 @@ export async function runOneJob(kind: ShareKind): Promise<RunOneResult> {
 	});
 	const jobId = String(job._id);
 	const next = await RawSource.findOne({
-		kind,
-		mergedInto: { $exists: false },
+		$and: [
+			bulkRowFilter([kind]),
+			{ $or: [{ triage: { $exists: false } }, { processed: false }] },
+		],
 		failed: { $ne: true },
-		$or: [{ triage: { $exists: false } }, { processed: false }],
 	})
 		.sort({ sourceDate: 1, _id: 1 })
 		.lean();
@@ -141,9 +142,8 @@ export async function claimAndRun(kind: ShareKind): Promise<string> {
 		status: "queued",
 		sourceKind: kind,
 		inputSize: await deps.models.RawSource.countDocuments({
-			kind,
+			...bulkRowFilter([kind]),
 			processed: false,
-			mergedInto: { $exists: false },
 		}),
 		extractedCount: 0,
 		errors: [],

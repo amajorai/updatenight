@@ -4,7 +4,14 @@ import {
 	keepableUrls,
 } from "./canonical-url.ts";
 
-export type ShareKind = "discord" | "telegram";
+export type ShareKind = "discord" | "telegram" | "github";
+
+/**
+ * Channel name of rows that come from the curator's GitHub stars. Older
+ * rows of kind github (the one-at-a-time import) have no rawPayload, so
+ * this name is what keeps the two apart.
+ */
+export const GITHUB_STARS_CHANNEL = "github-stars";
 
 export interface ShareEmbed {
 	description?: string;
@@ -24,6 +31,12 @@ export interface SourceMessage {
 	extraUrls?: string[];
 	id: string;
 	kind: ShareKind;
+	/**
+	 * The one URL this message is about. When set, the text and embeds are
+	 * not scanned for more URLs (a star's homepage must not become a second
+	 * row).
+	 */
+	onlyUrl?: string;
 	text: string;
 }
 
@@ -118,11 +131,17 @@ export function collectShares(messages: readonly SourceMessage[]): UrlShare[] {
 		const embeds = message.embeds
 			.map(cleanEmbed)
 			.filter((embed): embed is ShareEmbed => embed !== null);
-		const urls = keepableUrls([
-			...extractUrlsFromText(message.text),
-			...(message.extraUrls ?? []),
-			...message.embeds.flatMap((embed) => (embed.url ? [embed.url] : [])),
-		]);
+		const urls = keepableUrls(
+			message.onlyUrl
+				? [message.onlyUrl]
+				: [
+						...extractUrlsFromText(message.text),
+						...(message.extraUrls ?? []),
+						...message.embeds.flatMap((embed) =>
+							embed.url ? [embed.url] : []
+						),
+					]
+		);
 		for (const url of urls) {
 			const existing = byUrl.get(`${message.kind} ${url}`);
 			const ownEmbeds = embedsFor(url, embeds).slice(0, MAX_EMBEDS);

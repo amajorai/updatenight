@@ -6,9 +6,19 @@ import {
 	fetchDiscordMessages,
 	parseChannelIds,
 } from "./discord-source.ts";
-import { BULK_KINDS, startStageJob } from "./job.ts";
+import { loadEntryIndex } from "./extract.ts";
+import {
+	fetchStarredItems,
+	filterStarShares,
+	type ParsedStars,
+	parseStarredItems,
+	resolveStarsUser,
+	type StarSkipCounts,
+} from "./github-stars-source.ts";
+import { BULK_KINDS, bulkRowFilter, startStageJob } from "./job.ts";
 import {
 	collectShares,
+	GITHUB_STARS_CHANNEL,
 	mergePayload,
 	type ShareKind,
 	type SharePayload,
@@ -21,7 +31,11 @@ import {
 	type TelegramExport,
 } from "./telegram-source.ts";
 
-export type IngestSource = "discord" | "telegram" | "all";
+/**
+ * "all" reads Discord and Telegram, plus the GitHub stars when a user is
+ * set; a machine without GITHUB_USERNAME still runs the chat sources.
+ */
+export type IngestSource = "discord" | "telegram" | "github" | "all";
 
 export interface IngestOptions {
 	/** Telegram channel name stored with export messages. */
@@ -30,13 +44,17 @@ export interface IngestOptions {
 	file?: string;
 	jobId?: string;
 	source: IngestSource;
+	/** GitHub login whose stars to read; defaults to GITHUB_USERNAME. */
+	user?: string;
 }
 
-export interface IngestResult {
+export interface IngestResult extends StarSkipCounts {
 	inserted: number;
 	legacyFixed: number;
 	legacyMerged: number;
 	messages: number;
+	/** Archived starred repos, left out before they became messages. */
+	skippedArchived: number;
 	unchanged: number;
 	updated: number;
 	urls: number;
@@ -65,6 +83,13 @@ async function upsertShare(
 			url: share.url,
 		}).lean();
 		if (existing) {
+			// A github row of the old one-at-a-time import is not ours to change.
+			if (
+				share.kind === "github" &&
+				existing.rawPayload?.channelName !== GITHUB_STARS_CHANNEL
+			) {
+				return "unchanged";
+			}
 			return await updateShare(deps, existing, share);
 		}
 		try {
@@ -227,10 +252,9 @@ export async function reconcileLegacyRows(
 	deps: PipelineDeps,
 	kinds: readonly ShareKind[]
 ): Promise<{ fixed: number; merged: number }> {
-	const rows: LegacyRow[] = await deps.models.RawSource.find({
-		kind: { $in: [...kinds] },
-		mergedInto: { $exists: false },
-	})
+	const rows: LegacyRow[] = await deps.models.RawSource.find(
+		bulkRowFilter(kinds)
+	)
 		.select({
 			kind: 1,
 			url: 1,
@@ -252,10 +276,75 @@ export async function reconcileLegacyRows(
 	return counts;
 }
 
+async function distinctUrls(
+	deps: PipelineDeps,
+	filter: object,
+	urls: readonly string[]
+): Promise<Set<string>> {
+	const found: string[] = await deps.models.RawSource.distinct("url", {
+		...filter,
+		url: { $in: [...urls] },
+	});
+	return new Set(found);
+}
+
+/**
+ * Leaves out the stars the chat scrape already handled: a live Discord or
+ * Telegram row for the URL, a catalog entry, or a row of the old GitHub
+ * import. Stars that already have a star row pass, so a rerun changes
+ * nothing.
+ */
+async function skipHandledStars(
+	deps: PipelineDeps,
+	shares: readonly UrlShare[]
+): Promise<{ counts: StarSkipCounts; kept: UrlShare[] }> {
+	const stars = shares.filter((share) => share.kind === "github");
+	const others = shares.filter((share) => share.kind !== "github");
+	if (stars.length === 0) {
+		return {
+			counts: { skippedShared: 0, skippedCatalog: 0, skippedLegacy: 0 },
+			kept: others,
+		};
+	}
+	const urls = stars.map((share) => share.url);
+	const [starUrls, chatUrls, legacyUrls, entries] = await Promise.all([
+		distinctUrls(
+			deps,
+			{ kind: "github", "rawPayload.channelName": GITHUB_STARS_CHANNEL },
+			urls
+		),
+		distinctUrls(
+			deps,
+			{
+				kind: { $in: ["discord", "telegram"] },
+				mergedInto: { $exists: false },
+			},
+			urls
+		),
+		distinctUrls(
+			deps,
+			{
+				kind: "github",
+				"rawPayload.channelName": { $ne: GITHUB_STARS_CHANNEL },
+			},
+			urls
+		),
+		loadEntryIndex(deps),
+	]);
+	const filtered = filterStarShares(stars, {
+		starUrls,
+		chatUrls,
+		legacyUrls,
+		entries,
+	});
+	return { counts: filtered.counts, kept: [...others, ...filtered.kept] };
+}
+
 /** Stores the shares in `messages`; the core of ingest, no network. */
 export async function ingestMessages(
 	deps: PipelineDeps,
-	messages: readonly SourceMessage[]
+	messages: readonly SourceMessage[],
+	options: { skippedArchived?: number } = {}
 ): Promise<IngestResult> {
 	const kinds = [...new Set(messages.map((message) => message.kind))];
 	const legacy = await reconcileLegacyRows(
@@ -263,13 +352,16 @@ export async function ingestMessages(
 		kinds.length ? kinds : [...BULK_KINDS]
 	);
 	const shares = collectShares(messages);
-	const counts = await upsertShares(deps, shares);
+	const { counts: skipped, kept } = await skipHandledStars(deps, shares);
+	const counts = await upsertShares(deps, kept);
 	return {
 		messages: messages.length,
 		urls: shares.length,
 		legacyFixed: legacy.fixed,
 		legacyMerged: legacy.merged,
 		...counts,
+		skippedArchived: options.skippedArchived ?? 0,
+		...skipped,
 	};
 }
 
@@ -306,6 +398,30 @@ export async function loadTelegramMessages(
 	return relayPostsToSources(await fetchTelegramPosts());
 }
 
+/** The public stars of `user` (default GITHUB_USERNAME) as source messages. */
+export async function loadGithubStarMessages(
+	log: (line: string) => void,
+	user?: string
+): Promise<ParsedStars> {
+	const { env } = await import("@updatenight/env/server");
+	const login = resolveStarsUser(user, env.GITHUB_USERNAME);
+	const items = await fetchStarredItems(
+		login,
+		{ token: env.GITHUB_TOKEN, fetch: (url, init) => fetch(url, init) },
+		log
+	);
+	return parseStarredItems(items);
+}
+
+/** Whether "all" should read stars: only when a user is given or set. */
+async function starsUserSet(user?: string): Promise<boolean> {
+	if (user) {
+		return true;
+	}
+	const { env } = await import("@updatenight/env/server");
+	return Boolean(env.GITHUB_USERNAME?.trim());
+}
+
 /** Stage 1: fetch the history and store every shared URL. No AI. */
 export async function runIngest(
 	deps: PipelineDeps,
@@ -329,9 +445,20 @@ export async function runIngest(
 			deps.log(`telegram: ${telegram.length} messages`);
 			messages.push(...telegram);
 		}
-		const result = await ingestMessages(deps, messages);
+		let skippedArchived = 0;
+		if (
+			options.source === "github" ||
+			(options.source === "all" && (await starsUserSet(options.user)))
+		) {
+			const stars = await loadGithubStarMessages(deps.log, options.user);
+			skippedArchived = stars.archived;
+			messages.push(...stars.messages);
+		} else if (options.source === "all") {
+			deps.log("github: skipped, no user set (GITHUB_USERNAME or --user)");
+		}
+		const result = await ingestMessages(deps, messages, { skippedArchived });
 		deps.log(
-			`ingest: ${result.messages} messages, ${result.urls} URLs, ${result.inserted} new, ${result.updated} updated, ${result.unchanged} unchanged, legacy ${result.legacyFixed} fixed and ${result.legacyMerged} merged`
+			`ingest: ${result.messages} messages, ${result.urls} URLs, ${result.inserted} new, ${result.updated} updated, ${result.unchanged} unchanged, legacy ${result.legacyFixed} fixed and ${result.legacyMerged} merged; skipped ${result.skippedArchived} archived, ${result.skippedShared} already shared, ${result.skippedCatalog} already in the catalog, ${result.skippedLegacy} from the old GitHub import`
 		);
 		await job.progress({ ...result, upserted: result.inserted });
 		await job.finish();

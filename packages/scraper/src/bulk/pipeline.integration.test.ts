@@ -6,10 +6,11 @@ import { ScrapeJob } from "@updatenight/db/models/scrape-job.model";
 import type { SourceContent } from "./content.ts";
 import { type PipelineDeps, StageLimitError } from "./deps.ts";
 import { runExtract } from "./extract.ts";
+import { parseStarredItems } from "./github-stars-source.ts";
 import { ingestMessages } from "./ingest.ts";
-import { pipelineCounts } from "./job.ts";
+import { pipelineCounts, WAITING_TRIAGE } from "./job.ts";
 import { runNews } from "./news.ts";
-import type { SourceMessage } from "./shares.ts";
+import { GITHUB_STARS_CHANNEL, type SourceMessage } from "./shares.ts";
 import { runTriage } from "./triage.ts";
 
 // The scraper package has no direct mongoose dependency: use the models' own.
@@ -298,5 +299,108 @@ integrationTest(
 		const row = await findRow(RawSource, { url: "https://other.dev" });
 		expect(row?.triage).toBeUndefined();
 		expect(row?.attempts ?? 0).toBe(0);
+	}
+);
+
+integrationTest(
+	"github stars skip what the chat scrape handled, leave old github rows alone and rerun cleanly",
+	async () => {
+		await Entry.create({
+			kind: "tool",
+			slug: "catalogued",
+			name: "Catalogued",
+			homepageUrl: "https://catalogued.dev",
+			repoUrl: "https://github.com/known/catalogued",
+			status: "published",
+			aiProcessed: true,
+			source: { kind: "discord" },
+		});
+		await ingestMessages(deps, [
+			message("m20", "look https://github.com/chat/shared"),
+		]);
+		const legacy = await RawSource.create({
+			kind: "github",
+			url: "https://github.com/old/import",
+			ref: "old-job",
+			rawText: "old/import: from the old import",
+			processed: true,
+		});
+		const stars = parseStarredItems([
+			{
+				starred_at: "2021-03-01T00:00:00Z",
+				repo: {
+					full_name: "fresh/tool",
+					html_url: "https://github.com/fresh/tool",
+					description: "A fresh tool",
+					homepage: "https://fresh.dev",
+				},
+			},
+			{
+				starred_at: "2021-03-02T00:00:00Z",
+				repo: {
+					full_name: "chat/shared",
+					html_url: "https://github.com/chat/shared",
+				},
+			},
+			{
+				starred_at: "2021-03-03T00:00:00Z",
+				repo: {
+					full_name: "Known/Catalogued",
+					html_url: "https://github.com/Known/Catalogued",
+				},
+			},
+			{
+				starred_at: "2021-03-04T00:00:00Z",
+				repo: {
+					full_name: "old/import",
+					html_url: "https://github.com/old/import",
+				},
+			},
+			{
+				starred_at: "2021-03-05T00:00:00Z",
+				repo: {
+					full_name: "dead/repo",
+					html_url: "https://github.com/dead/repo",
+					archived: true,
+				},
+			},
+		]);
+		const first = await ingestMessages(deps, stars.messages, {
+			skippedArchived: stars.archived,
+		});
+		expect(first).toMatchObject({
+			inserted: 1,
+			skippedArchived: 1,
+			skippedShared: 1,
+			skippedCatalog: 1,
+			skippedLegacy: 1,
+		});
+		const row = await findRow(RawSource, {
+			kind: "github",
+			url: "https://github.com/fresh/tool",
+		});
+		expect(row?.rawPayload?.channelName).toBe(GITHUB_STARS_CHANNEL);
+		expect(row?.ref).toBe("star:fresh/tool");
+		expect(row?.sourceDate?.toISOString()).toBe("2021-03-01T00:00:00.000Z");
+		expect(await RawSource.countDocuments({ url: "https://fresh.dev" })).toBe(
+			0
+		);
+
+		const counts = await pipelineCounts(deps.models);
+		const waiting = await RawSource.countDocuments(WAITING_TRIAGE);
+		expect(counts.waitingTriage).toBe(waiting);
+		expect(
+			await RawSource.countDocuments({ ...WAITING_TRIAGE, _id: legacy._id })
+		).toBe(0);
+
+		const again = await ingestMessages(deps, stars.messages, {
+			skippedArchived: stars.archived,
+		});
+		expect(again.inserted).toBe(0);
+		expect(again.updated).toBe(0);
+		const legacyAfter = await findRow(RawSource, { _id: legacy._id });
+		expect(legacyAfter?.processed).toBe(true);
+		expect(legacyAfter?.rawPayload).toBeUndefined();
+		expect(legacyAfter?.triage).toBeUndefined();
 	}
 );

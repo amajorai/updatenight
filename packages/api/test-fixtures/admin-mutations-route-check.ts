@@ -829,6 +829,10 @@ const runJob = asyncMock((jobId: string) => {
 		job.extractedCount = 1;
 	}
 });
+const ingestGithubStars = asyncMock(() => {
+	scraperCalls.push("ingestGithubStars");
+	return { messages: 2, inserted: 1 };
+});
 const ingestAllDiscordChannels = asyncMock(() => {
 	scraperCalls.push("ingestAllDiscordChannels");
 });
@@ -888,6 +892,7 @@ mock.module("@updatenight/scraper", () => ({
 	claimAndRun,
 	discoverGitHubStars,
 	ingestAllDiscordChannels,
+	ingestGithubStars,
 	ingestTelegramPosts,
 	pipelineCounts,
 	runComponentLibraryImport,
@@ -1825,29 +1830,14 @@ describe("admin API mutation workflows", () => {
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(scraperCalls).toContain("runComponentLibraryImport");
 
-		state.rawSources.splice(0);
-		state.rawSources.push({
-			_id: nextId(),
-			kind: "github",
-			url: "https://github.example.test/existing",
-			rawText: "Existing source",
-			processed: false,
-		});
-		state.discoveredGithub.push(
-			{
-				url: "https://github.example.test/existing",
-				rawText: "Duplicate source",
-			},
-			{
-				url: "https://github.example.test/new",
-				rawText: "New source",
-			}
-		);
 		const githubTrigger = await callAdmin("admin", "/scrape/github-trigger");
 		expect(githubTrigger.status).toBe(200);
-		expect(await githubTrigger.json()).toMatchObject({ total: 2, newUrls: 1 });
-		expect(state.rawSources).toHaveLength(2);
-		expect(runJob).toHaveBeenCalled();
+		expect(await githubTrigger.json()).toEqual({
+			jobId: "claimed-github",
+			total: 2,
+			newUrls: 1,
+		});
+		expect(ingestGithubStars).toHaveBeenCalledTimes(1);
 
 		const discordTrigger = await callAdmin("admin", "/scrape/discord-trigger");
 		expect(discordTrigger.status).toBe(200);
