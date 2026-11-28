@@ -32,6 +32,11 @@ const FILE_JUNK_RE =
 const DIRECTORY_JUNK_RE =
 	/(?:^|[^a-z])(?:logo|logos|icon|icons|favicon|favicons|avatar|avatars|sprite|sprites|profile_images)(?:[^a-z]|$)/i;
 const SVG_RE = /\.svg$/i;
+// A card file right at the root of a site, like /og.png or /social-card.jpg.
+const ROOT_CARD_RE =
+	/^\/(?:og|og-image|og_image|ogimage|opengraph|opengraph-image|social|social-card|social-image|share|share-image|card|twitter|twitter-card|twitter-image|meta|meta-image|preview|banner|cover)(?:[-_.][\w-]*)?\.(?:png|jpe?g|webp|gif|avif)$/i;
+const LEADING_WWW_RE = /^www\./;
+const TRAILING_SLASHES_RE = /\/+$/;
 const X_HOST_RE = /^(?:www\.|mobile\.)?(?:x|twitter)\.com$/i;
 const X_STATUS_RE = /^\/(?:[^/]+|i\/web)\/status(?:es)?\/(\d{1,25})(?:\/|$)/;
 const YOUTUBE_HOST_RE = /^(?:www\.|m\.|music\.)?youtube\.com$/i;
@@ -245,6 +250,27 @@ export function looksLikeJunkImage(value: string): boolean {
 	return parts.some((part) => DIRECTORY_JUNK_RE.test(part));
 }
 
+/**
+ * A card file at the root of the story's own site, such as /og.png, given
+ * for a page below the root: the same card for every page of the site.
+ * A story about the site's home page keeps it.
+ */
+export function looksLikeSiteCard(imageUrl: string, pageUrl: string): boolean {
+	try {
+		const image = new URL(imageUrl);
+		const page = new URL(pageUrl);
+		const site = (host: string) =>
+			host.toLowerCase().replace(LEADING_WWW_RE, "");
+		return (
+			site(image.hostname) === site(page.hostname) &&
+			page.pathname.replace(TRAILING_SLASHES_RE, "") !== "" &&
+			ROOT_CARD_RE.test(image.pathname)
+		);
+	} catch {
+		return false;
+	}
+}
+
 export interface ImageSize {
 	height: number;
 	width: number;
@@ -439,14 +465,18 @@ async function candidatesOf(
 
 async function checkCandidate(
 	candidate: ImageCandidate,
-	newsId: string,
+	item: NewsImageInput,
 	deps: NewsImageDeps
 ): Promise<ReadyImage | NewsImageSkip> {
+	const newsId = String(item._id);
 	if (looksLikeJunkImage(candidate.url)) {
 		return "logo";
 	}
 	// The YouTube and x.com pictures belong to one video or post each.
 	if (candidate.source !== "youtube" && candidate.source !== "x-post") {
+		if (looksLikeSiteCard(candidate.url, item.sourceUrl)) {
+			return "site-default";
+		}
 		const others = await deps.countOrigin(candidate.url, newsId);
 		if (others + 1 >= SITE_DEFAULT_STORIES) {
 			await deps.markSiteDefault(candidate.url);
@@ -481,7 +511,6 @@ export async function findNewsImage(
 	deps: NewsImageDeps,
 	{ dryRun = false }: { dryRun?: boolean } = {}
 ): Promise<NewsImageResult> {
-	const newsId = String(item._id);
 	const found = await candidatesOf(
 		planNewsImage(item.sourceUrl),
 		deps,
@@ -492,7 +521,7 @@ export async function findNewsImage(
 	}
 	let firstSkip: { origin: string; reason: NewsImageSkip } | undefined;
 	for (const candidate of found) {
-		const ready = await checkCandidate(candidate, newsId, deps);
+		const ready = await checkCandidate(candidate, item, deps);
 		if (typeof ready === "string") {
 			firstSkip ??= { origin: candidate.url, reason: ready };
 			continue;
@@ -507,7 +536,7 @@ export async function findNewsImage(
 		}
 		const image = await deps.upload(
 			ready.bytes,
-			`news/${newsId}.${ready.ext}`,
+			`news/${String(item._id)}.${ready.ext}`,
 			ready.contentType
 		);
 		if (!image?.startsWith("https://")) {

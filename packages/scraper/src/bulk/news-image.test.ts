@@ -4,6 +4,7 @@ import {
 	findNewsImage,
 	githubCandidates,
 	looksLikeJunkImage,
+	looksLikeSiteCard,
 	type NewsImageDeps,
 	newsImageUpdate,
 	pageImageCandidates,
@@ -204,6 +205,60 @@ describe("which pictures are no story pictures", () => {
 		}
 	});
 
+	it("calls a card at the root of the story's own site a site default below the home page", () => {
+		expect(
+			looksLikeSiteCard(
+				"https://openrouter.ai/og.png",
+				"https://openrouter.ai/announcements/zdr"
+			)
+		).toBe(true);
+		expect(
+			looksLikeSiteCard(
+				"https://www.example.com/social-card.jpg",
+				"https://example.com/blog/post"
+			)
+		).toBe(true);
+		// The home page of a project keeps its card.
+		expect(
+			looksLikeSiteCard(
+				"https://nginx2root.com/og.png",
+				"https://nginx2root.com/"
+			)
+		).toBe(false);
+		// A card per page, or on another host, is a story picture.
+		expect(
+			looksLikeSiteCard(
+				"https://nginx2root.com/assets/og.03b1de4f.jpg",
+				"https://nginx2root.com/post"
+			)
+		).toBe(false);
+		expect(
+			looksLikeSiteCard(
+				"https://claude.com/blog/ship/opengraph-image/og",
+				"https://claude.com/blog/ship"
+			)
+		).toBe(false);
+		expect(
+			looksLikeSiteCard("https://cdn.other.com/og.png", "https://e.com/post")
+		).toBe(false);
+	});
+
+	it("skips a root site card without downloading it", async () => {
+		const { deps, calls } = fakeDeps({
+			html: `<meta property="og:image" content="https://e.com/og.png">`,
+		});
+		const result = await findNewsImage(
+			{ _id: "n1", sourceUrl: "https://e.com/news/launch" },
+			deps
+		);
+		expect(result).toEqual({
+			kind: "skip",
+			origin: "https://e.com/og.png",
+			reason: "site-default",
+		});
+		expect(calls.bytes).toEqual([]);
+	});
+
 	it("rejects narrow, flat, small square and icon sized pictures", () => {
 		expect(sizeProblem({ width: 399, height: 300 })).toBe("too-small");
 		expect(sizeProblem({ width: 1200, height: 150 })).toBe("too-small");
@@ -352,9 +407,11 @@ describe("finding and storing the picture of one story", () => {
 
 	it("calls a picture of 5 or more stories the site default and takes it from the others", async () => {
 		const { deps, calls } = fakeDeps({
-			html: `<meta property="og:image" content="https://e.com/og.png">`,
-			images: { "https://e.com/og.png": await picture(1200, 630) },
-			origins: { "https://e.com/og.png": SITE_DEFAULT_STORIES - 1 },
+			html: `<meta property="og:image" content="https://e.com/img/brand-share.png">`,
+			images: { "https://e.com/img/brand-share.png": await picture(1200, 630) },
+			origins: {
+				"https://e.com/img/brand-share.png": SITE_DEFAULT_STORIES - 1,
+			},
 		});
 		const result = await findNewsImage(
 			{ _id: "n5", sourceUrl: "https://e.com/post" },
@@ -362,10 +419,10 @@ describe("finding and storing the picture of one story", () => {
 		);
 		expect(result).toEqual({
 			kind: "skip",
-			origin: "https://e.com/og.png",
+			origin: "https://e.com/img/brand-share.png",
 			reason: "site-default",
 		});
-		expect(calls.marked).toEqual(["https://e.com/og.png"]);
+		expect(calls.marked).toEqual(["https://e.com/img/brand-share.png"]);
 		expect(calls.bytes).toEqual([]);
 	});
 
