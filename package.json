@@ -28,6 +28,7 @@
     "check-types": "turbo check-types",
     "test": "bun run scripts/run-workspace-tests.ts",
     "test:cli": "bun run scripts/run-workspace-tests.ts --cli",
+    "test:bun": "bun run scripts/run-workspace-tests.ts --no-rust",
     "test:e2e:web": "node --test --test-force-exit apps/web/e2e/admin-workflows.browser.mjs",
     "verify": "bun run scripts/verify.ts",
     "verify:full": "bun run scripts/verify.ts --full",
