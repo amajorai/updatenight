@@ -5,6 +5,7 @@
  *   bun run bulk triage   [--limit N] [--concurrency N]
  *   bun run bulk extract  [--limit N] [--concurrency N]
  *   bun run bulk news     [--limit N] [--concurrency N]
+ *   bun run bulk news-images [--limit N] [--concurrency N] [--force] [--dry-run]
  *   bun run bulk normalize-categories [--dry-run]
  *   bun run bulk all      [--limit N] [--concurrency N]
  *   bun run bulk status
@@ -22,6 +23,8 @@ import { isValidGithubLogin } from "./github-stars-source.ts";
 import { type IngestSource, runIngest } from "./ingest.ts";
 import { pipelineCounts } from "./job.ts";
 import { runNews } from "./news.ts";
+import { loadNewsImageDeps } from "./news-image.ts";
+import { runNewsImages } from "./news-images.ts";
 import { runNormalizeCategories } from "./normalize-categories.ts";
 import { runPipeline } from "./pipeline.ts";
 import { runTriage } from "./triage.ts";
@@ -31,6 +34,7 @@ const COMMANDS = [
 	"triage",
 	"extract",
 	"news",
+	"news-images",
 	"normalize-categories",
 	"all",
 	"status",
@@ -43,6 +47,7 @@ export interface CliArgs {
 	concurrency?: number;
 	dryRun: boolean;
 	file?: string;
+	force: boolean;
 	limit?: number;
 	source: IngestSource;
 	user?: string;
@@ -100,6 +105,7 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 	const args: CliArgs = {
 		command: command as Command,
 		dryRun: false,
+		force: false,
 		source: "all",
 	};
 	for (let i = 0; i < rest.length; i++) {
@@ -138,6 +144,9 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 				break;
 			case "--dry-run":
 				args.dryRun = true;
+				break;
+			case "--force":
+				args.force = true;
 				break;
 			default:
 				throw new Error(`Unknown option ${flag}`);
@@ -183,6 +192,16 @@ async function main(argv: readonly string[]): Promise<number> {
 			break;
 		case "news":
 			printResult("news", await runNews(deps, stage));
+			break;
+		case "news-images":
+			printResult(
+				"news-images",
+				await runNewsImages(deps, await loadNewsImageDeps(), {
+					...stage,
+					dryRun: args.dryRun,
+					force: args.force,
+				})
+			);
 			break;
 		case "normalize-categories":
 			printResult(

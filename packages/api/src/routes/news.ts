@@ -62,7 +62,7 @@ async function searchNews(q: string, base: Filter, { limit, skip }: Page) {
 
 /** Fields a news list item carries by default; `fields=full` returns all. */
 export const NEWS_LIST_FIELDS =
-	"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters";
+	"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters image";
 
 news.get(
 	"/",

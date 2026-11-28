@@ -435,6 +435,7 @@ describe("public news list payload and bounds", () => {
 				"title",
 				"topics",
 				"whyItMatters",
+				"image",
 			].sort()
 		);
 	});

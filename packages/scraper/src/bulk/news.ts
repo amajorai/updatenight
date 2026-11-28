@@ -2,6 +2,7 @@ import { z } from "zod";
 import { canonicalizeUrl } from "./canonical-url.ts";
 import { errorText, type PipelineDeps, StageLimitError } from "./deps.ts";
 import { recordFailure, startStageJob, waitingFor } from "./job.ts";
+import { attachNewsImage } from "./news-images.ts";
 import {
 	buildNewsPrompt,
 	hasReadableContext,
@@ -268,12 +269,14 @@ export async function runNews(
 				continue;
 			}
 			let newsId = index.get(row.url);
+			let created = false;
 			if (newsId) {
 				stats.linked++;
 			} else {
 				newsId = await createNews(deps, row, decision.news, now);
 				index.set(row.url, newsId);
 				stats.written++;
+				created = true;
 			}
 			await RawSource.updateOne(
 				{ _id: row._id },
@@ -282,6 +285,13 @@ export async function runNews(
 					$unset: { lastError: "" },
 				}
 			);
+			if (created && deps.newsImages) {
+				// Never throws: a news item without a picture is still written.
+				await attachNewsImage(deps, deps.newsImages, {
+					_id: newsId,
+					sourceUrl: row.url,
+				});
+			}
 		}
 	};
 
