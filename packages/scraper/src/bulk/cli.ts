@@ -7,7 +7,15 @@
  *   bun run bulk news     [--limit N] [--concurrency N]
  *   bun run bulk normalize-categories [--dry-run]
  *   bun run bulk all      [--limit N] [--concurrency N]
+ *   bun run bulk components    [--limit N] [--library <slug>] [--only-missing]
+ *   bun run bulk components-ai [--limit N] [--concurrency N]
+ *   bun run bulk github-watch  [--limit N]
  *   bun run bulk status
+ *
+ * components finds the components of every component library without AI;
+ * components-ai asks Claude (subscription login only) for the libraries
+ * where that found nothing; github-watch records the head commit of every
+ * entry with a GitHub repository and discovers changed libraries again.
  *
  * --source github reads the public stars of --user (default GITHUB_USERNAME).
  * "all" reads them too when a user is set, and skips them otherwise.
@@ -16,6 +24,11 @@
  * and nothing is duplicated. Exit code 2 means every Claude subscription
  * account is at its limit; the message says when to run again.
  */
+import {
+	runComponentsAi,
+	runComponentsStage,
+	runGithubWatchStage,
+} from "./components.ts";
 import { loadPipelineDeps, StageLimitError } from "./deps.ts";
 import { runExtract } from "./extract.ts";
 import { isValidGithubLogin } from "./github-stars-source.ts";
@@ -33,9 +46,14 @@ const COMMANDS = [
 	"news",
 	"normalize-categories",
 	"all",
+	"components",
+	"components-ai",
+	"github-watch",
 	"status",
 ] as const;
 type Command = (typeof COMMANDS)[number];
+
+const LIBRARY_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export interface CliArgs {
 	channel?: string;
@@ -43,7 +61,9 @@ export interface CliArgs {
 	concurrency?: number;
 	dryRun: boolean;
 	file?: string;
+	library?: string;
 	limit?: number;
+	onlyMissing: boolean;
 	source: IngestSource;
 	user?: string;
 }
@@ -100,6 +120,7 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 	const args: CliArgs = {
 		command: command as Command,
 		dryRun: false,
+		onlyMissing: false,
 		source: "all",
 	};
 	for (let i = 0; i < rest.length; i++) {
@@ -139,6 +160,16 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 			case "--dry-run":
 				args.dryRun = true;
 				break;
+			case "--library":
+				if (!(value && LIBRARY_SLUG_RE.test(value))) {
+					throw new Error("--library needs a library slug");
+				}
+				args.library = value;
+				i++;
+				break;
+			case "--only-missing":
+				args.onlyMissing = true;
+				break;
 			default:
 				throw new Error(`Unknown option ${flag}`);
 		}
@@ -159,10 +190,58 @@ function printResult(label: string, result: Record<string, number>): void {
 	}
 }
 
+/** The component library stages. Returns false for every other command. */
+async function runComponentCommand(
+	args: CliArgs,
+	deps: Awaited<ReturnType<typeof loadPipelineDeps>>
+): Promise<boolean> {
+	switch (args.command) {
+		case "components": {
+			const { discovery, legacy } = await runComponentsStage(deps, {
+				library: args.library,
+				limit: args.limit,
+				onlyMissing: args.onlyMissing,
+			});
+			printResult("components", {
+				libraries: discovery.libraries.length,
+				...discovery.bySource,
+				failed: discovery.errors.length,
+				legacyLinked: legacy.linked.length,
+				legacyNotLinked: legacy.total - legacy.linked.length,
+			});
+			return true;
+		}
+		case "components-ai":
+			printResult(
+				"components-ai",
+				await runComponentsAi(deps, {
+					limit: args.limit,
+					concurrency: args.concurrency,
+				})
+			);
+			return true;
+		case "github-watch": {
+			const { unavailableRepos, ...counts } = await runGithubWatchStage(deps, {
+				limit: args.limit,
+			});
+			printResult("github-watch", counts);
+			for (const repo of unavailableRepos) {
+				console.log(`github-watch: gone or private ${repo}`);
+			}
+			return true;
+		}
+		default:
+			return false;
+	}
+}
+
 async function main(argv: readonly string[]): Promise<number> {
 	const args = parseCliArgs(argv);
 	const deps = await loadPipelineDeps();
 	await deps.connect();
+	if (await runComponentCommand(args, deps)) {
+		return 0;
+	}
 	const stage = { limit: args.limit, concurrency: args.concurrency };
 	switch (args.command) {
 		case "ingest":
