@@ -5,6 +5,7 @@ import {
 	fetchSourceContent,
 	type SourceContent,
 } from "./content.ts";
+import type { CoverServices } from "./covers.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: mongoose models are loaded lazily
 type Model = any;
@@ -40,6 +41,11 @@ export interface PipelineDeps {
 	ai: PipelineAi;
 	assertPublicUrl: (url: string) => Promise<unknown>;
 	connect: () => Promise<unknown>;
+	/**
+	 * Cover rules and R2 uploads (covers stage, new entries of extract).
+	 * Missing where R2 is not configured; extract then keeps a pending cover.
+	 */
+	covers?: CoverServices;
 	fetchContent: (url: string) => Promise<SourceContent>;
 	log: (line: string) => void;
 	models: PipelineModels;
@@ -63,7 +69,18 @@ export async function loadPipelineDeps(
 	const ai = await import("@updatenight/ai");
 	const { env } = await import("@updatenight/env/server");
 	const { assertPublicHttpsUrl } = await import("../component-libraries.ts");
+	const { createCoverServices } = await import("./covers.ts");
 	const contentDeps: ContentDeps = { githubToken: env.GITHUB_TOKEN };
+	const fetchContent = (url: string) => fetchSourceContent(url, contentDeps);
+	const log = (line: string) => console.log(line);
+	const covers = ai.isR2Configured()
+		? createCoverServices({
+				fetchContent,
+				isR2Configured: ai.isR2Configured,
+				uploadToR2: ai.uploadToR2,
+				log,
+			})
+		: undefined;
 	return {
 		connect: db.connectMongo,
 		models: {
@@ -80,10 +97,11 @@ export async function loadPipelineDeps(
 				error instanceof ai.ClaudeLimitError ? error.retryAt : null,
 			requireLogin: () => assertClaudeLogin(),
 		},
-		fetchContent: (url) => fetchSourceContent(url, contentDeps),
+		fetchContent,
+		covers,
 		assertPublicUrl: assertPublicHttpsUrl,
 		resolveBrandId: ai.resolveBrandId,
-		log: (line) => console.log(line),
+		log,
 		now: () => new Date(),
 		...overrides,
 	};

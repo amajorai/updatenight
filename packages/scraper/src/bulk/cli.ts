@@ -6,6 +6,7 @@
  *   bun run bulk extract  [--limit N] [--concurrency N]
  *   bun run bulk news     [--limit N] [--concurrency N]
  *   bun run bulk normalize-categories [--dry-run]
+ *   bun run bulk covers   [--limit N] [--concurrency N] [--only-github-cards] [--force] [--dry-run]
  *   bun run bulk all      [--limit N] [--concurrency N]
  *   bun run bulk status
  *
@@ -16,6 +17,7 @@
  * and nothing is duplicated. Exit code 2 means every Claude subscription
  * account is at its limit; the message says when to run again.
  */
+import { runCovers } from "./covers.ts";
 import { loadPipelineDeps, StageLimitError } from "./deps.ts";
 import { runExtract } from "./extract.ts";
 import { isValidGithubLogin } from "./github-stars-source.ts";
@@ -32,6 +34,7 @@ const COMMANDS = [
 	"extract",
 	"news",
 	"normalize-categories",
+	"covers",
 	"all",
 	"status",
 ] as const;
@@ -43,7 +46,11 @@ export interface CliArgs {
 	concurrency?: number;
 	dryRun: boolean;
 	file?: string;
+	/** covers: check entries again even when checked after their last change. */
+	force?: boolean;
 	limit?: number;
+	/** covers: only entries with a GitHub card, no cover or a pending one. */
+	onlyGithubCards?: boolean;
 	source: IngestSource;
 	user?: string;
 }
@@ -139,6 +146,13 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 			case "--dry-run":
 				args.dryRun = true;
 				break;
+			// covers stage flags
+			case "--only-github-cards":
+				args.onlyGithubCards = true;
+				break;
+			case "--force":
+				args.force = true;
+				break;
 			default:
 				throw new Error(`Unknown option ${flag}`);
 		}
@@ -189,6 +203,21 @@ async function main(argv: readonly string[]): Promise<number> {
 				"normalize-categories",
 				await runNormalizeCategories(deps, { dryRun: args.dryRun })
 			);
+			break;
+		case "covers":
+			try {
+				printResult(
+					"covers",
+					await runCovers(deps, {
+						...stage,
+						dryRun: args.dryRun,
+						force: args.force,
+						onlyGithubCards: args.onlyGithubCards,
+					})
+				);
+			} finally {
+				await deps.covers?.close();
+			}
 			break;
 		case "all": {
 			const result = await runPipeline(deps, stage);

@@ -2,6 +2,8 @@ import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { z } from "zod";
 import { canonicalizeUrl } from "./canonical-url.ts";
 import type { SourceContent } from "./content.ts";
+import { coverNewEntry } from "./covers.ts";
+import { asWebsite } from "./covers-rules.ts";
 import { errorText, type PipelineDeps, StageLimitError } from "./deps.ts";
 import { EntryIndex } from "./entry-index.ts";
 import {
@@ -153,8 +155,19 @@ export async function buildEntryFields(
 		? (canonicalizeUrl(content.github.htmlUrl) ?? undefined)
 		: undefined;
 	const repoUrl = githubUrl ?? (await publicUrl(deps, answer.repoUrl));
+	// The homepage is the project's own website: the model's answer when it
+	// is a real site, else the repo's `homepage` field; the repo stays in
+	// repoUrl. Only without a website does the repo stand in as homepage.
+	const answerHomepage = await publicUrl(deps, answer.homepageUrl);
+	const repoHomepage = asWebsite(content.github?.homepage)
+		? await publicUrl(deps, content.github?.homepage)
+		: undefined;
 	const homepageUrl =
-		(await publicUrl(deps, answer.homepageUrl)) ?? repoUrl ?? row.url;
+		(asWebsite(answerHomepage) ? answerHomepage : undefined) ??
+		repoHomepage ??
+		answerHomepage ??
+		repoUrl ??
+		row.url;
 	const docsUrl = await publicUrl(deps, answer.docsUrl);
 	const { categories, tags } = sortCategoriesAndTags(
 		answer.categories,
@@ -226,9 +239,23 @@ function optionalFields(
 			: undefined,
 		priceEstimate: answer.priceEstimate,
 		body: cleanBody(answer.body),
-		ogImage: content.image,
-		screenshots: content.image ? [content.image] : undefined,
+		...pendingCover(content),
 	};
+}
+
+/**
+ * The cover a new entry starts with: the page's og:image or the GitHub
+ * card, marked pending. The covers rules replace it right after the entry
+ * is written where R2 is configured, and the covers stage does otherwise.
+ */
+function pendingCover(content: SourceContent): Record<string, unknown> {
+	const image = content.image?.startsWith("https://")
+		? content.image
+		: undefined;
+	if (!image) {
+		return {};
+	}
+	return { ogImage: image, screenshots: [image], coverSource: "pending" };
 }
 
 async function createEntry(
@@ -561,6 +588,7 @@ export async function runExtract(
 			`extract: ${String(built.fields.status)} ${String(built.fields.kind)} "${String(built.fields.name)}" [${(built.fields.categories as string[]).join(", ")}] from ${row.url}`
 		);
 		await notifyWritten(deps, entryId, built.fields);
+		await coverNewEntry(deps, entryId);
 	};
 
 	const extractItem = async (row: Row) => {
@@ -624,6 +652,9 @@ export async function runExtract(
 		const retryAt = deps.ai.limitRetryAt(error);
 		await job.fail(error, retryAt ?? undefined);
 		throw retryAt ? new StageLimitError("extract", retryAt) : error;
+	} finally {
+		// The screenshot browser of new covers, when one was started.
+		await deps.covers?.close().catch(() => undefined);
 	}
 	stats.seconds = (Date.now() - started) / 1000;
 	await job.progress(stats);
