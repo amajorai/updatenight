@@ -22,6 +22,33 @@ interface FindCall {
 let findCalls: FindCall[] = [];
 let countFilters: Row[] = [];
 let selectValue: string | undefined;
+// When set, the list counts and the category counts read these rows.
+let dataset: Row[] | undefined;
+let pipelines: Row[][] = [];
+
+function matches(row: Row, filter: Row): boolean {
+	return Object.entries(filter).every(([key, condition]) => {
+		const value = row[key];
+		if (
+			condition &&
+			typeof condition === "object" &&
+			!(condition instanceof Date)
+		) {
+			const operators = condition as { $gte?: Date; $in?: unknown[] };
+			if (operators.$in && !operators.$in.includes(value)) {
+				return false;
+			}
+			if (
+				operators.$gte &&
+				!(value instanceof Date && value >= operators.$gte)
+			) {
+				return false;
+			}
+			return true;
+		}
+		return value === condition;
+	});
+}
 
 const newsQuery = {
 	sort(value: Row) {
@@ -52,6 +79,9 @@ const findNews = mock((filter: Row, projection?: Row) => {
 const countNews = mock((filter: Row) => {
 	queryFilter = filter;
 	countFilters.push(filter);
+	if (dataset) {
+		return dataset.filter((row) => matches(row, filter)).length;
+	}
 	if ("$text" in filter) {
 		return textFailure ? Promise.reject(textFailure) : textTotal;
 	}
@@ -61,9 +91,24 @@ const countNews = mock((filter: Row) => {
 // The counters of the rate limit, kept in memory.
 const budgets = fakeBudgetDatabase();
 
+const aggregateNews = mock((pipeline: Row[]) => {
+	pipelines.push(pipeline);
+	const match = (pipeline[0]?.$match ?? {}) as Row;
+	const counts = new Map<string, number>();
+	for (const row of (dataset ?? []).filter((item) => matches(item, match))) {
+		const name = String(row.category);
+		counts.set(name, (counts.get(name) ?? 0) + 1);
+	}
+	return Promise.resolve(
+		[...counts]
+			.map(([name, count]) => ({ _id: name, count }))
+			.sort((a, b) => b.count - a.count || a._id.localeCompare(b._id))
+	);
+});
+
 mock.module("@updatenight/db", () => ({
 	connectMongo: budgets.connectMongo,
-	News: { countDocuments: countNews, find: findNews },
+	News: { aggregate: aggregateNews, countDocuments: countNews, find: findNews },
 	View: budgets.View,
 }));
 
@@ -101,8 +146,11 @@ beforeEach(() => {
 	countFilters = [];
 	budgets.reset();
 	selectValue = undefined;
+	dataset = undefined;
+	pipelines = [];
 	findNews.mockClear();
 	countNews.mockClear();
+	aggregateNews.mockClear();
 });
 
 describe("public news archive API", () => {
@@ -468,5 +516,154 @@ describe("public news list payload and bounds", () => {
 
 		expect(response.status).toBe(200);
 		expect(skipValue).toBe(9999 * 200);
+	});
+});
+
+describe("news categories", () => {
+	const day = 86_400_000;
+	function rows(): Row[] {
+		const now = Date.now();
+		return [
+			{
+				status: "published",
+				category: "launch",
+				postedAt: new Date(now - day),
+			},
+			{
+				status: "published",
+				category: "launch",
+				postedAt: new Date(now - 2 * day),
+			},
+			{
+				status: "published",
+				category: "launch",
+				postedAt: new Date(now - 40 * day),
+			},
+			{
+				status: "published",
+				category: "research",
+				postedAt: new Date(now - 3 * day),
+			},
+			{
+				status: "published",
+				category: "funding",
+				postedAt: new Date(now - 50 * day),
+			},
+			// Never counted: drafts, and news without a category.
+			{ status: "draft", category: "launch", postedAt: new Date(now - day) },
+			{
+				status: "draft",
+				category: "deprecation",
+				postedAt: new Date(now - day),
+			},
+			{ status: "published", postedAt: new Date(now - day) },
+		];
+	}
+
+	it("filters the list by a category, with paging and the days window", async () => {
+		const response = await news.request(
+			"/?category=research&days=30&page=2&limit=5"
+		);
+
+		expect(response.status).toBe(200);
+		expect(queryFilter?.status).toBe("published");
+		expect(queryFilter?.category).toBe("research");
+		expect(queryFilter?.postedAt).toHaveProperty("$gte");
+		expect(skipValue).toBe(5);
+		expect(limitValue).toBe(5);
+	});
+
+	it("combines the category with a keyword search", async () => {
+		textTotal = 2;
+		await news.request("/?q=release&category=launch");
+
+		expect(findCalls[0]?.filter).toEqual({
+			$text: { $search: "release" },
+			status: "published",
+			category: "launch",
+		});
+	});
+
+	it.each([
+		"bogus",
+		"Launch",
+		"",
+		"launch,research",
+	])("rejects the category %p before querying news", async (value) => {
+		const response = await news.request(
+			`/?category=${encodeURIComponent(value)}`
+		);
+
+		expect(response.status).toBe(400);
+		expect(findNews).not.toHaveBeenCalled();
+		expect(countNews).not.toHaveBeenCalled();
+	});
+
+	it("counts published news per category, most used first, cached like the entry facets", async () => {
+		dataset = rows();
+		const response = await news.request("/categories");
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Cache-Control")).toBe(
+			"public, max-age=300, s-maxage=300"
+		);
+		expect(await response.json()).toEqual({
+			items: [
+				{ name: "launch", count: 3 },
+				{ name: "funding", count: 1 },
+				{ name: "research", count: 1 },
+			],
+		});
+	});
+
+	it("gives counts equal to the totals of the list filtered by each category", async () => {
+		for (const days of [undefined, 30]) {
+			dataset = rows();
+			const window = days ? `?days=${days}` : "";
+			const facets = (await (
+				await news.request(`/categories${window}`)
+			).json()) as { items: { count: number; name: string }[] };
+
+			expect(facets.items.length).toBeGreaterThan(0);
+			for (const { name, count } of facets.items) {
+				const list = (await (
+					await news.request(`/?category=${name}&days=${days ?? 3650}`)
+				).json()) as { total: number };
+				expect(list.total).toBe(count);
+			}
+		}
+	});
+
+	it("uses the same visibility filter as the list", async () => {
+		await news.request("/?days=30");
+		const listFilter = queryFilter as Row;
+		await news.request("/categories?days=30");
+		const match = pipelines[0]?.[0]?.$match as Row;
+
+		expect(match.status).toBe(listFilter.status);
+		expect(match.status).toBe("published");
+		expect(match.category).toEqual({
+			$in: [
+				"launch",
+				"research",
+				"acquisition",
+				"update",
+				"deprecation",
+				"funding",
+				"community",
+				"other",
+			],
+		});
+	});
+
+	it.each([
+		"days=0",
+		"days=3651",
+		"days=1.5",
+	])("rejects %s on the counts", async (query) => {
+		const response = await news.request(`/categories?${query}`);
+
+		expect(response.status).toBe(400);
+		expect(aggregateNews).not.toHaveBeenCalled();
 	});
 });

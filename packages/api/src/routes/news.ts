@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { NEWS_CATEGORIES } from "@updatenight/types/news";
 import { Hono } from "hono";
 import { z } from "zod";
 import { planKeywordSearch, TEXT_SCORE } from "../lib/keyword-search.ts";
@@ -17,6 +18,13 @@ const SEARCH_RATE_LIMITED =
 	"Too many searches in a short time. Try again in a minute.";
 
 type Filter = Record<string, unknown>;
+
+// Only published news are ever returned or counted, by every route here.
+const PUBLISHED: Filter = { status: "published" };
+
+function postedSince(days: number): Filter {
+	return { postedAt: { $gte: new Date(Date.now() - days * 86_400_000) } };
+}
 
 interface Page {
 	limit: number;
@@ -78,19 +86,21 @@ news.get(
 			limit: z.coerce.number().int().min(1).max(200).default(50),
 			q: z.string().max(500).optional(),
 			fields: z.enum(["list", "full"]).default("list"),
+			category: z.enum(NEWS_CATEGORIES).optional(),
 		})
 	),
 	async (c) => {
 		const query = c.req.valid("query");
-		const { page, limit, fields } = query;
+		const { page, limit, fields, category } = query;
 		// A blank `q` is no search: the list is returned as without it.
 		const q = query.q?.trim() ? query.q : undefined;
 		const days = query.days ?? (q === undefined ? DEFAULT_DAYS : null);
 		// Only published news are ever returned, in the list and in the search.
-		const base: Filter = { status: "published" };
-		if (days !== null) {
-			base.postedAt = { $gte: new Date(Date.now() - days * 86_400_000) };
-		}
+		const base: Filter = {
+			...PUBLISHED,
+			...(days === null ? {} : postedSince(days)),
+			...(category ? { category } : {}),
+		};
 		const skip = (page - 1) * limit;
 		if (q !== undefined) {
 			// A search costs more than the list, so it shares the plain limit
@@ -130,6 +140,39 @@ news.get(
 			News.countDocuments(base),
 		]);
 		return c.json({ items, total, page, limit });
+	}
+);
+
+// Published news per category, most used first, for the filter of the news
+// page. Without `days` the whole archive is counted; with it, the same
+// window as `GET /?days=`, so every count equals the total of the list
+// filtered by that category.
+news.get(
+	"/categories",
+	zValidator(
+		"query",
+		z.object({
+			days: z.coerce.number().int().min(1).max(3650).optional(),
+		})
+	),
+	async (c) => {
+		const { days } = c.req.valid("query");
+		const { News } = await import("@updatenight/db");
+		const rows = (await News.aggregate([
+			{
+				$match: {
+					...PUBLISHED,
+					...(days === undefined ? {} : postedSince(days)),
+					category: { $in: [...NEWS_CATEGORIES] },
+				},
+			},
+			{ $group: { _id: "$category", count: { $sum: 1 } } },
+			{ $sort: { count: -1, _id: 1 } },
+		])) as { _id: string; count: number }[];
+		c.header("Cache-Control", "public, max-age=300, s-maxage=300");
+		return c.json({
+			items: rows.map((row) => ({ name: row._id, count: row.count })),
+		});
 	}
 );
 
