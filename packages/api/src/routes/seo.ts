@@ -83,7 +83,7 @@ async function loadSitemapPaths(): Promise<{
 	const [entries, brandIds] = await Promise.all([
 		Entry.find({ status: "published" })
 			.select("kind slug updatedAt componentLibrarySlug componentSlug")
-			.lean(),
+			.lean<SitemapEntryDoc[]>(),
 		Entry.distinct("brandId", { status: "published" }),
 	]);
 	const brands = await Brand.find({ _id: { $in: brandIds } })
@@ -92,7 +92,7 @@ async function loadSitemapPaths(): Promise<{
 
 	return {
 		entries: entries.flatMap((entry) => {
-			const item = entrySitemapPath(entry as SitemapEntryDoc);
+			const item = entrySitemapPath(entry);
 			return item ? [item] : [];
 		}),
 		publishers: brands.map((brand) => ({

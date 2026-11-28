@@ -18,6 +18,15 @@ const findEntries = mock((filter: Record<string, unknown>) => {
 		}),
 	};
 });
+// The sitemap also lists every publisher that has a published entry.
+const distinctEntries = mock(async () => ["brand-1"]);
+const findBrands = mock(() => ({
+	select: () => ({
+		lean: async () => [
+			{ slug: "atlas-labs", updatedAt: new Date("2026-01-02T00:00:00.000Z") },
+		],
+	}),
+}));
 const findNews = mock((filter: Record<string, unknown>) => {
 	newsFilter = filter;
 	const query = {
@@ -43,7 +52,8 @@ const findNews = mock((filter: Record<string, unknown>) => {
 
 mock.module("@updatenight/db", () => ({
 	connectMongo: async () => undefined,
-	Entry: { find: findEntries },
+	Brand: { find: findBrands },
+	Entry: { distinct: distinctEntries, find: findEntries },
 	News: { find: findNews },
 }));
 
@@ -58,7 +68,13 @@ describe("public SEO feeds", () => {
 			"public, max-age=3600, s-maxage=3600"
 		);
 		expect(entryFilter).toEqual({ status: "published" });
-		expect(await response.text()).toContain("/tools/vector-atlas");
+		const xml = await response.text();
+		expect(xml).toContain("/tools/vector-atlas");
+		expect(distinctEntries).toHaveBeenCalledWith("brandId", {
+			status: "published",
+		});
+		expect(findBrands).toHaveBeenCalledWith({ _id: { $in: ["brand-1"] } });
+		expect(xml).toContain("/publishers/atlas-labs");
 	});
 
 	it("serves the news feed from published news with only the feed fields", async () => {
