@@ -1,9 +1,11 @@
 "use client";
 
+import { Button } from "@updatenight/ui/components/button";
+import { Input } from "@updatenight/ui/components/input";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
 
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
@@ -138,16 +140,15 @@ export function AccountClient({
 			);
 			if (!res.ok) {
 				const msg = await parseErrorMessage(res, "Upload failed");
-				sileo.error({ title: "Upload failed", description: msg });
+				toast.error("Upload failed", { description: msg });
 				return;
 			}
 			const data = (await res.json()) as { image?: string };
 			setLocalImage(data.image ?? null);
-			sileo.success({ title: "Avatar updated" });
+			toast.success("Avatar updated");
 			router.refresh();
 		} catch (err) {
-			sileo.error({
-				title: "Upload failed",
+			toast.error("Upload failed", {
 				description: err instanceof Error ? err.message : "Network error",
 			});
 		} finally {
@@ -170,15 +171,14 @@ export function AccountClient({
 			);
 			if (!res.ok) {
 				const msg = await parseErrorMessage(res, "Remove failed");
-				sileo.error({ title: "Remove failed", description: msg });
+				toast.error("Remove failed", { description: msg });
 				return;
 			}
 			setLocalImage(null);
-			sileo.success({ title: "Avatar removed" });
+			toast.success("Avatar removed");
 			router.refresh();
 		} catch (err) {
-			sileo.error({
-				title: "Remove failed",
+			toast.error("Remove failed", {
 				description: err instanceof Error ? err.message : "Network error",
 			});
 		} finally {
@@ -231,26 +231,26 @@ export function AccountClient({
 							)}
 						</div>
 						<div className="mt-2 flex gap-1">
-							<button
-								className="text-foreground/50 text-xs hover:text-foreground"
+							<Button
 								disabled={avatarUploading}
 								onClick={() => fileInputRef.current?.click()}
+								size="xs"
 								type="button"
+								variant="ghost"
 							>
 								Change
-							</button>
+							</Button>
 							{localImage && (
-								<>
-									<span className="text-foreground/30 text-xs">·</span>
-									<button
-										className="text-destructive text-xs hover:text-destructive/80"
-										disabled={avatarUploading}
-										onClick={handleAvatarRemove}
-										type="button"
-									>
-										Remove
-									</button>
-								</>
+								<Button
+									className="text-destructive hover:text-destructive"
+									disabled={avatarUploading}
+									onClick={handleAvatarRemove}
+									size="xs"
+									type="button"
+									variant="ghost"
+								>
+									Remove
+								</Button>
 							)}
 						</div>
 					</div>
@@ -268,10 +268,9 @@ export function AccountClient({
 										});
 										setEditing(false);
 										router.refresh();
-										sileo.success({ title: "Profile updated" });
+										toast.success("Profile updated");
 									} catch (err) {
-										sileo.error({
-											title: "Profile update failed",
+										toast.error("Profile update failed", {
 											description:
 												err instanceof Error
 													? err.message
@@ -283,8 +282,8 @@ export function AccountClient({
 								}}
 							>
 								<div className="space-y-3">
-									<input
-										className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground text-sm"
+									<Input
+										aria-label="Name"
 										id="account-name"
 										onChange={(e) => setNameValue(e.target.value)}
 										placeholder="Name"
@@ -295,8 +294,9 @@ export function AccountClient({
 										<span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground text-sm">
 											@
 										</span>
-										<input
-											className="w-full rounded-md border border-border bg-background py-2 pr-3 pl-7 text-foreground text-sm"
+										<Input
+											aria-label="Username"
+											className="pl-7"
 											id="account-username"
 											onChange={(e) =>
 												setUsernameValue(e.target.value.toLowerCase())
@@ -308,20 +308,17 @@ export function AccountClient({
 									</div>
 								</div>
 								<div className="mt-4 flex gap-2">
-									<button
-										className="rounded-md bg-foreground px-3 py-1.5 text-background text-sm disabled:opacity-50"
-										disabled={saving}
-										type="submit"
-									>
+									<Button disabled={saving} size="sm" type="submit">
 										Save
-									</button>
-									<button
-										className="rounded-md px-3 py-1.5 text-foreground/60 text-sm hover:text-foreground"
+									</Button>
+									<Button
 										onClick={() => setEditing(false)}
+										size="sm"
 										type="button"
+										variant="ghost"
 									>
 										Cancel
-									</button>
+									</Button>
 								</div>
 							</form>
 						) : (
@@ -337,13 +334,14 @@ export function AccountClient({
 									)}
 									<p className="text-muted-foreground text-xs">{user.email}</p>
 								</div>
-								<button
-									className="rounded-md border border-border px-3 py-1.5 text-sm"
+								<Button
 									onClick={() => setEditing(true)}
+									size="sm"
 									type="button"
+									variant="outline"
 								>
 									Edit
-								</button>
+								</Button>
 							</div>
 						)}
 					</div>

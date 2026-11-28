@@ -1,8 +1,9 @@
 "use client";
 
-import { IconBrandGithub, IconX } from "@tabler/icons-react";
+import { GithubMark } from "@updatenight/icons/github";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
+import { X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { ImageCarousel } from "@/src/components/image-carousel";
@@ -70,7 +71,7 @@ export function EntryDetailContent({
 							size="icon-sm"
 							variant="ghost"
 						>
-							<IconX className="size-4" />
+							<X className="size-4" />
 						</Button>
 					)}
 				</div>
@@ -94,7 +95,7 @@ export function EntryDetailContent({
 								rel="noopener noreferrer"
 								target="_blank"
 							>
-								<IconBrandGithub className="size-4" />
+								<GithubMark className="size-4" />
 								GitHub
 							</a>
 						)}

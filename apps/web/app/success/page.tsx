@@ -17,8 +17,10 @@ import {
 	type PurchaseConfirmation,
 } from "@/src/lib/purchase-confirmation";
 import { serverFetch } from "@/src/lib/server-api";
+import { NO_INDEX } from "@/src/lib/site";
 
 export const metadata: Metadata = {
+	robots: NO_INDEX,
 	title: "Welcome",
 	description: "Check your purchase status and start exploring the catalog.",
 };

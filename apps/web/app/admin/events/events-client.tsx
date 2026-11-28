@@ -1,10 +1,22 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+} from "@updatenight/ui/components/dialog";
 import { EmptyState } from "@updatenight/ui/components/empty";
+import { Input } from "@updatenight/ui/components/input";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
+import { Textarea } from "@updatenight/ui/components/textarea";
 import { CalendarPlus, Pencil, RotateCcw, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
 import { PageHeader } from "@/src/components/page-header";
 import {
 	type AdminEventInput,
@@ -138,9 +150,8 @@ function EventEditor({
 					>
 						Title
 					</label>
-					<input
+					<Input
 						autoFocus
-						className="rounded-md border border-input bg-background px-3 py-2 text-sm"
 						id="event-title"
 						maxLength={120}
 						onChange={(event) => set("title", event.target.value)}
@@ -152,18 +163,20 @@ function EventEditor({
 					<label className="text-muted-foreground text-xs" htmlFor="event-type">
 						Type
 					</label>
-					<select
-						className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+					<NativeSelect
+						className="w-full"
 						id="event-type"
 						onChange={(event) =>
 							set("type", event.target.value as AdminEventType)
 						}
 						value={values.type}
 					>
-						<option value="challenge">Build challenge</option>
-						<option value="hackathon">Hackathon</option>
-						<option value="meetup">Meetup</option>
-					</select>
+						<NativeSelectOption value="challenge">
+							Build challenge
+						</NativeSelectOption>
+						<NativeSelectOption value="hackathon">Hackathon</NativeSelectOption>
+						<NativeSelectOption value="meetup">Meetup</NativeSelectOption>
+					</NativeSelect>
 				</div>
 			</div>
 			<div className="flex flex-col gap-1">
@@ -173,8 +186,7 @@ function EventEditor({
 				>
 					Description
 				</label>
-				<textarea
-					className="resize-y rounded-md border border-input bg-background px-3 py-2 text-sm"
+				<Textarea
 					id="event-description"
 					maxLength={4000}
 					onChange={(event) => set("description", event.target.value)}
@@ -191,8 +203,7 @@ function EventEditor({
 					>
 						Starts
 					</label>
-					<input
-						className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+					<Input
 						id="event-starts"
 						onChange={(event) => set("startsAt", event.target.value)}
 						required
@@ -204,8 +215,7 @@ function EventEditor({
 					<label className="text-muted-foreground text-xs" htmlFor="event-ends">
 						Ends
 					</label>
-					<input
-						className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+					<Input
 						id="event-ends"
 						onChange={(event) => set("endsAt", event.target.value)}
 						required
@@ -219,17 +229,17 @@ function EventEditor({
 					<label className="text-muted-foreground text-xs" htmlFor="event-mode">
 						Format
 					</label>
-					<select
-						className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+					<NativeSelect
+						className="w-full"
 						id="event-mode"
 						onChange={(event) =>
 							set("mode", event.target.value as EventFormValues["mode"])
 						}
 						value={values.mode}
 					>
-						<option value="online">Online</option>
-						<option value="in-person">In person</option>
-					</select>
+						<NativeSelectOption value="online">Online</NativeSelectOption>
+						<NativeSelectOption value="in-person">In person</NativeSelectOption>
+					</NativeSelect>
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
@@ -238,8 +248,7 @@ function EventEditor({
 					>
 						Location or platform
 					</label>
-					<input
-						className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+					<Input
 						id="event-location"
 						maxLength={120}
 						onChange={(event) => set("location", event.target.value)}
@@ -256,8 +265,7 @@ function EventEditor({
 					>
 						Prize (optional)
 					</label>
-					<input
-						className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+					<Input
 						id="event-prize"
 						maxLength={120}
 						onChange={(event) => set("prize", event.target.value)}
@@ -271,8 +279,7 @@ function EventEditor({
 					>
 						Registration URL (optional)
 					</label>
-					<input
-						className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+					<Input
 						id="event-registration"
 						onChange={(event) => set("registrationUrl", event.target.value)}
 						type="url"
@@ -284,8 +291,7 @@ function EventEditor({
 				<label className="text-muted-foreground text-xs" htmlFor="event-tags">
 					Topics <span className="text-foreground/30">(comma-separated)</span>
 				</label>
-				<input
-					className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+				<Input
 					id="event-tags"
 					onChange={(event) => set("tags", event.target.value)}
 					placeholder="AI, mobile, open source"
@@ -343,9 +349,7 @@ export function AdminEventsClient({
 			}
 			await refreshEvents();
 			closeEditor();
-			sileo.success({
-				title: editingEvent ? "Event updated" : "Event published",
-			});
+			toast.success(editingEvent ? "Event updated" : "Event published");
 		} finally {
 			setSaving(false);
 		}
@@ -356,16 +360,16 @@ export function AdminEventsClient({
 		const status = event.status === "published" ? "cancelled" : "published";
 		const result = await updateAdminEventAction(event.id, { status });
 		if (!result.ok) {
-			sileo.error({ title: result.error ?? "Could not update event" });
+			toast.error(result.error ?? "Could not update event");
 			setBusyEventId(null);
 			return;
 		}
 		setEvents((current) =>
 			current.map((item) => (item.id === event.id ? { ...item, status } : item))
 		);
-		sileo.success({
-			title: status === "published" ? "Event restored" : "Event cancelled",
-		});
+		toast.success(
+			status === "published" ? "Event restored" : "Event cancelled"
+		);
 		setBusyEventId(null);
 	}
 
@@ -468,41 +472,34 @@ export function AdminEventsClient({
 				)}
 			</div>
 
-			{editorOpen && (
-				<div
-					aria-labelledby="admin-event-dialog-title"
-					aria-modal="true"
-					className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-					role="dialog"
-				>
-					<button
-						aria-label="Close event editor"
-						className="absolute inset-0 cursor-default"
-						onClick={closeEditor}
-						type="button"
-					/>
-					<div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-foreground/10 bg-background p-5 shadow-xl sm:p-6">
-						<h2
-							className="mb-5 font-semibold text-lg"
-							id="admin-event-dialog-title"
-						>
+			<Dialog
+				onOpenChange={(open) => {
+					if (!open) {
+						closeEditor();
+					}
+				}}
+				open={editorOpen}
+			>
+				<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+					<DialogHeader>
+						<DialogTitle>
 							{editingEvent ? "Edit event" : "Create a challenge or event"}
-						</h2>
-						{error && (
-							<p className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm">
-								{error}
-							</p>
-						)}
-						<EventEditor
-							initial={editorInitial}
-							onCancel={closeEditor}
-							onSubmit={submitEvent}
-							saving={saving}
-							submitLabel={editingEvent ? "Save changes" : "Publish event"}
-						/>
-					</div>
-				</div>
-			)}
+						</DialogTitle>
+					</DialogHeader>
+					{error && (
+						<p className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm">
+							{error}
+						</p>
+					)}
+					<EventEditor
+						initial={editorInitial}
+						onCancel={closeEditor}
+						onSubmit={submitEvent}
+						saving={saving}
+						submitLabel={editingEvent ? "Save changes" : "Publish event"}
+					/>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 }

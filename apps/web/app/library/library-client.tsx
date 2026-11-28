@@ -1,16 +1,10 @@
 "use client";
 
-import {
-	IconBookmark,
-	IconFolder,
-	IconFolderPlus,
-	IconSparkles,
-	IconX,
-} from "@tabler/icons-react";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
+import { Bookmark, Folder, FolderPlus, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -59,7 +53,7 @@ function LibraryUnauthenticated() {
 					</Link>
 				}
 				description="Sign in to save tools, skills, MCP servers and component pages in one place."
-				icon={<IconBookmark aria-hidden="true" className="size-5" />}
+				icon={<Bookmark aria-hidden="true" className="size-5" />}
 				title="Nothing saved here yet"
 			/>
 		</PageShell>
@@ -71,7 +65,7 @@ function LibraryEmpty({ inFolder }: { inFolder: boolean }) {
 		return (
 			<EmptyState
 				description="Move saves into this folder from the save button on any entry."
-				icon={<IconFolder aria-hidden="true" className="size-5" />}
+				icon={<Folder aria-hidden="true" className="size-5" />}
 				title="No saves in this folder"
 			/>
 		);
@@ -87,7 +81,7 @@ function LibraryEmpty({ inFolder }: { inFolder: boolean }) {
 				</Link>
 			}
 			description="Save tools, skills and MCP servers with the bookmark button to find them here."
-			icon={<IconBookmark aria-hidden="true" className="size-5" />}
+			icon={<Bookmark aria-hidden="true" className="size-5" />}
 			title="Nothing saved yet"
 		/>
 	);
@@ -219,7 +213,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 											}
 											variant="ghost"
 										>
-											<IconFolder className="size-3 shrink-0" />
+											<Folder className="size-3 shrink-0" />
 											{col.name}
 											<span className="opacity-60">{count}</span>
 										</Button>
@@ -231,7 +225,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 											size="icon-xs"
 											variant="ghost"
 										>
-											<IconX className="size-3" />
+											<X className="size-3" />
 										</Button>
 									</div>
 								);
@@ -293,7 +287,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 										size="icon-xs"
 										variant="ghost"
 									>
-										<IconFolderPlus className="size-3.5" />
+										<FolderPlus className="size-3.5" />
 									</Button>
 									<Button
 										aria-label="Cancel folder creation"
@@ -305,7 +299,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 										size="icon-xs"
 										variant="ghost"
 									>
-										<IconX className="size-3.5" />
+										<X className="size-3.5" />
 									</Button>
 								</div>
 							) : (
@@ -314,7 +308,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 									onClick={() => setNewFolderMode(true)}
 									variant="ghost"
 								>
-									<IconFolderPlus className="size-3" />
+									<FolderPlus className="size-3" />
 									New folder
 								</Button>
 							)}
@@ -322,7 +316,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 					) : (
 						<div className="mb-6 flex items-center justify-between rounded-lg border border-border bg-muted/50 px-4 py-3">
 							<div className="flex items-center gap-2.5">
-								<IconSparkles className="size-4 shrink-0 text-primary" />
+								<Sparkles className="size-4 shrink-0 text-primary" />
 								<p className="text-foreground/70 text-sm">
 									Organise your library into folders with a Pro plan.
 								</p>

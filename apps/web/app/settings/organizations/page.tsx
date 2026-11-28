@@ -10,6 +10,7 @@ import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
+import { NO_INDEX } from "@/src/lib/site";
 
 interface OrganizationSummary {
 	id: string;
@@ -19,6 +20,7 @@ interface OrganizationSummary {
 }
 
 export const metadata: Metadata = {
+	robots: NO_INDEX,
 	title: "Organizations",
 	description: "Create organizations and manage shared workspace settings.",
 };

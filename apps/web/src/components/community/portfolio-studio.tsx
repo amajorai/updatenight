@@ -7,6 +7,12 @@ import type {
 	PublicBuilderProfile,
 } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
+import { Input } from "@updatenight/ui/components/input";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
+import { Textarea } from "@updatenight/ui/components/textarea";
 import { Check, Globe2, Plus, Save, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,11 +22,6 @@ import { toast } from "sonner";
 import { apiPost, apiPut } from "@/src/lib/api";
 import { EmptyState } from "./empty-state";
 import { ProjectCard } from "./project-card";
-
-const fieldClass =
-	"h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-ring";
-const textareaClass =
-	"min-h-24 w-full resize-y rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-ring";
 
 interface ProjectPayload {
 	category: string;
@@ -193,8 +194,7 @@ export function PortfolioStudio({
 							>
 								Display name
 							</label>
-							<input
-								className={fieldClass}
+							<Input
 								defaultValue={profile?.displayName ?? defaultName}
 								id="profile-display-name"
 								maxLength={80}
@@ -230,15 +230,17 @@ export function PortfolioStudio({
 							>
 								I am here as
 							</label>
-							<select
-								className={fieldClass}
+							<NativeSelect
+								className="w-full"
 								defaultValue={profile?.accountType ?? "builder"}
 								id="profile-account-type"
 								name="accountType"
 							>
-								<option value="builder">Builder</option>
-								<option value="employer">Employer or team</option>
-							</select>
+								<NativeSelectOption value="builder">Builder</NativeSelectOption>
+								<NativeSelectOption value="employer">
+									Employer or team
+								</NativeSelectOption>
+							</NativeSelect>
 						</div>
 						<div>
 							<label
@@ -247,8 +249,7 @@ export function PortfolioStudio({
 							>
 								Headline
 							</label>
-							<input
-								className={fieldClass}
+							<Input
 								defaultValue={profile?.headline ?? ""}
 								id="profile-headline"
 								maxLength={120}
@@ -263,8 +264,7 @@ export function PortfolioStudio({
 							>
 								Location
 							</label>
-							<input
-								className={fieldClass}
+							<Input
 								defaultValue={profile?.location ?? ""}
 								id="profile-location"
 								maxLength={80}
@@ -299,8 +299,8 @@ export function PortfolioStudio({
 						>
 							About
 						</label>
-						<textarea
-							className={textareaClass}
+						<Textarea
+							className="min-h-24"
 							defaultValue={profile?.bio ?? ""}
 							id="profile-bio"
 							maxLength={600}
@@ -315,8 +315,7 @@ export function PortfolioStudio({
 						>
 							Skills
 						</label>
-						<input
-							className={fieldClass}
+						<Input
 							defaultValue={profile?.skills.join(", ") ?? ""}
 							id="profile-skills"
 							maxLength={360}
@@ -410,8 +409,7 @@ export function PortfolioStudio({
 							>
 								Project name
 							</label>
-							<input
-								className={fieldClass}
+							<Input
 								id="project-title"
 								maxLength={100}
 								name="title"
@@ -426,12 +424,16 @@ export function PortfolioStudio({
 							>
 								What is it?
 							</label>
-							<select className={fieldClass} id="project-type" name="type">
-								<option value="app">App</option>
-								<option value="tool">Developer tool</option>
-								<option value="website">Website</option>
-								<option value="open-source">Open source project</option>
-							</select>
+							<NativeSelect className="w-full" id="project-type" name="type">
+								<NativeSelectOption value="app">App</NativeSelectOption>
+								<NativeSelectOption value="tool">
+									Developer tool
+								</NativeSelectOption>
+								<NativeSelectOption value="website">Website</NativeSelectOption>
+								<NativeSelectOption value="open-source">
+									Open source project
+								</NativeSelectOption>
+							</NativeSelect>
 						</div>
 						<div className="sm:col-span-2">
 							<label
@@ -440,8 +442,7 @@ export function PortfolioStudio({
 							>
 								One-line description
 							</label>
-							<input
-								className={fieldClass}
+							<Input
 								id="project-tagline"
 								maxLength={180}
 								name="tagline"
@@ -456,8 +457,7 @@ export function PortfolioStudio({
 							>
 								Category
 							</label>
-							<input
-								className={fieldClass}
+							<Input
 								id="project-category"
 								maxLength={48}
 								name="category"
@@ -472,8 +472,7 @@ export function PortfolioStudio({
 							>
 								Tags
 							</label>
-							<input
-								className={fieldClass}
+							<Input
 								id="project-tags"
 								maxLength={260}
 								name="tags"
@@ -487,8 +486,7 @@ export function PortfolioStudio({
 							>
 								Live project link
 							</label>
-							<input
-								className={fieldClass}
+							<Input
 								id="project-demo-url"
 								name="demoUrl"
 								placeholder="https://example.com"
@@ -502,8 +500,7 @@ export function PortfolioStudio({
 							>
 								Source code
 							</label>
-							<input
-								className={fieldClass}
+							<Input
 								id="project-source-url"
 								name="sourceUrl"
 								placeholder="https://github.com/you/project"
@@ -517,8 +514,8 @@ export function PortfolioStudio({
 							>
 								What did you build?
 							</label>
-							<textarea
-								className={textareaClass}
+							<Textarea
+								className="min-h-24"
 								id="project-description"
 								maxLength={2400}
 								name="description"
@@ -533,16 +530,16 @@ export function PortfolioStudio({
 							>
 								Card color
 							</label>
-							<select
-								className={fieldClass}
+							<NativeSelect
+								className="w-full"
 								id="project-cover-style"
 								name="coverStyle"
 							>
-								<option value="violet">Violet</option>
-								<option value="blue">Blue</option>
-								<option value="mint">Mint</option>
-								<option value="orange">Orange</option>
-							</select>
+								<NativeSelectOption value="violet">Violet</NativeSelectOption>
+								<NativeSelectOption value="blue">Blue</NativeSelectOption>
+								<NativeSelectOption value="mint">Mint</NativeSelectOption>
+								<NativeSelectOption value="orange">Orange</NativeSelectOption>
+							</NativeSelect>
 						</div>
 					</div>
 					<div className="flex justify-end">

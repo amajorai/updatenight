@@ -2,6 +2,12 @@
 
 import type { BuildEventType } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
+import { Input } from "@updatenight/ui/components/input";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
+import { Textarea } from "@updatenight/ui/components/textarea";
 import { CalendarPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,11 +16,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { apiPost } from "@/src/lib/api";
 import { authClient } from "@/src/lib/auth-client";
-
-const fieldClass =
-	"h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-ring";
-const textareaClass =
-	"min-h-24 w-full resize-y rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-ring";
 
 interface EventPayload {
 	description: string;
@@ -174,8 +175,7 @@ export function EventComposer({
 								>
 									Event name
 								</label>
-								<input
-									className={fieldClass}
+								<Input
 									id="event-title"
 									maxLength={120}
 									name="title"
@@ -190,11 +190,17 @@ export function EventComposer({
 								>
 									Format
 								</label>
-								<select className={fieldClass} id="event-type" name="type">
-									<option value="challenge">Build challenge</option>
-									<option value="hackathon">Hackathon</option>
-									<option value="meetup">Meetup or event</option>
-								</select>
+								<NativeSelect className="w-full" id="event-type" name="type">
+									<NativeSelectOption value="challenge">
+										Build challenge
+									</NativeSelectOption>
+									<NativeSelectOption value="hackathon">
+										Hackathon
+									</NativeSelectOption>
+									<NativeSelectOption value="meetup">
+										Meetup or event
+									</NativeSelectOption>
+								</NativeSelect>
 							</div>
 							<div>
 								<label
@@ -203,8 +209,7 @@ export function EventComposer({
 								>
 									Starts
 								</label>
-								<input
-									className={fieldClass}
+								<Input
 									id="event-starts-at"
 									name="startsAt"
 									required
@@ -218,8 +223,7 @@ export function EventComposer({
 								>
 									Ends
 								</label>
-								<input
-									className={fieldClass}
+								<Input
 									id="event-ends-at"
 									name="endsAt"
 									required
@@ -233,8 +237,8 @@ export function EventComposer({
 								>
 									Where
 								</label>
-								<select
-									className={fieldClass}
+								<NativeSelect
+									className="w-full"
 									id="event-mode"
 									onChange={(event) =>
 										setMode(
@@ -245,9 +249,11 @@ export function EventComposer({
 									}
 									value={mode}
 								>
-									<option value="online">Online</option>
-									<option value="in-person">In person</option>
-								</select>
+									<NativeSelectOption value="online">Online</NativeSelectOption>
+									<NativeSelectOption value="in-person">
+										In person
+									</NativeSelectOption>
+								</NativeSelect>
 							</div>
 							<div>
 								<label
@@ -258,8 +264,7 @@ export function EventComposer({
 										? "Location details (optional)"
 										: "Location"}
 								</label>
-								<input
-									className={fieldClass}
+								<Input
 									id="event-location"
 									maxLength={120}
 									name="location"
@@ -278,8 +283,7 @@ export function EventComposer({
 								>
 									Prize (optional)
 								</label>
-								<input
-									className={fieldClass}
+								<Input
 									id="event-prize"
 									maxLength={120}
 									name="prize"
@@ -293,8 +297,7 @@ export function EventComposer({
 								>
 									Registration link (optional)
 								</label>
-								<input
-									className={fieldClass}
+								<Input
 									id="event-link"
 									name="registrationUrl"
 									placeholder="https://example.com"
@@ -309,8 +312,8 @@ export function EventComposer({
 							>
 								What will people do?
 							</label>
-							<textarea
-								className={textareaClass}
+							<Textarea
+								className="min-h-24"
 								id="event-description"
 								maxLength={4000}
 								name="description"
@@ -325,8 +328,7 @@ export function EventComposer({
 							>
 								Topics
 							</label>
-							<input
-								className={fieldClass}
+							<Input
 								id="event-tags"
 								maxLength={260}
 								name="tags"

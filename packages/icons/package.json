@@ -9,6 +9,9 @@
     },
     "./lucide": {
       "default": "./src/lucide.ts"
+    },
+    "./github": {
+      "default": "./src/github.tsx"
     }
   },
   "scripts": {

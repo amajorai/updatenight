@@ -6,7 +6,7 @@ import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
 import { useCallback, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
@@ -181,12 +181,12 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 		const result = await bulkApproveSponsorshipsAction(ids);
 		if (!result.ok) {
 			invalidate();
-			sileo.error({ title: result.error ?? "Failed" });
+			toast.error(result.error ?? "Failed");
 			return;
 		}
-		sileo.success({
-			title: `Approved ${ids.length} sponsorship${ids.length === 1 ? "" : "s"}`,
-		});
+		toast.success(
+			`Approved ${ids.length} sponsorship${ids.length === 1 ? "" : "s"}`
+		);
 	}
 
 	async function doBulkCancel(ids: string[]) {
@@ -196,12 +196,12 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 		const result = await bulkCancelSponsorshipsAction(ids);
 		if (!result.ok) {
 			invalidate();
-			sileo.error({ title: result.error ?? "Failed" });
+			toast.error(result.error ?? "Failed");
 			return;
 		}
-		sileo.success({
-			title: `Canceled ${ids.length} sponsorship${ids.length === 1 ? "" : "s"}`,
-		});
+		toast.success(
+			`Canceled ${ids.length} sponsorship${ids.length === 1 ? "" : "s"}`
+		);
 	}
 
 	async function handleBulkAction(action: "approve" | "cancel") {
@@ -218,10 +218,9 @@ export function SponsorshipsList({ items }: SponsorshipsClientProps) {
 			grid.table.resetRowSelection();
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		} finally {
 			setBulkBusy(false);
 		}

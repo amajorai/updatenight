@@ -1,4 +1,5 @@
 import type { PageResult, PublicBuilderProfile } from "@updatenight/types";
+import { buttonVariants } from "@updatenight/ui/components/button";
 import { ArrowUpRight, Search, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -6,8 +7,10 @@ import { EmptyState } from "@/src/components/community/empty-state";
 import { TalentCard } from "@/src/components/community/talent-card";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { serverFetch } from "@/src/lib/server-api";
+import { NO_INDEX } from "@/src/lib/site";
 
 export const metadata: Metadata = {
+	robots: NO_INDEX,
 	title: "Find builders",
 	description:
 		"Discover software builders by skill, experience, and availability.",
@@ -121,10 +124,7 @@ export default async function TalentPage({
 							{params.skill && (
 								<input name="skill" type="hidden" value={params.skill} />
 							)}
-							<button
-								className="h-8 rounded-full bg-foreground px-3.5 font-semibold text-[11px] text-background hover:opacity-80"
-								type="submit"
-							>
+							<button className={buttonVariants({ size: "sm" })} type="submit">
 								Search
 							</button>
 						</div>

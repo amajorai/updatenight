@@ -6,8 +6,10 @@ import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
+import { NO_INDEX } from "@/src/lib/site";
 
 export const metadata: Metadata = {
+	robots: NO_INDEX,
 	title: "Your portfolio",
 	description:
 		"Edit your public builder profile and add projects to your portfolio.",

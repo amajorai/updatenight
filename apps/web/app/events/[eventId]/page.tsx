@@ -12,8 +12,10 @@ import { notFound } from "next/navigation";
 import { EventActions } from "@/src/components/community/event-actions";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { serverFetch } from "@/src/lib/server-api";
+import { NO_INDEX } from "@/src/lib/site";
 
 export const metadata: Metadata = {
+	robots: NO_INDEX,
 	title: "Community event",
 };
 

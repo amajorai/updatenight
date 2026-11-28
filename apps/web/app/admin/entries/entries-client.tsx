@@ -7,9 +7,22 @@ import { CATALOG_ENTRY_KINDS, COMPONENT_DEMO_IDS } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
+	Dialog,
+	DialogContent,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@updatenight/ui/components/dialog";
+import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 } from "@updatenight/ui/components/dropdown-menu";
+import { Input } from "@updatenight/ui/components/input";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
+import { Textarea } from "@updatenight/ui/components/textarea";
 import {
 	ArchiveIcon,
 	BotIcon,
@@ -21,7 +34,8 @@ import {
 	TrashIcon,
 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
+import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
@@ -469,8 +483,8 @@ function EntryForm({
 					>
 						Kind
 					</label>
-					<select
-						className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<NativeSelect
+						className="w-full"
 						id="f-kind"
 						onChange={(e) => {
 							const nextKind = CATALOG_ENTRY_KINDS.find(
@@ -493,12 +507,16 @@ function EntryForm({
 						}}
 						value={form.kind}
 					>
-						<option value="tool">tool</option>
-						<option value="skill">skill</option>
-						<option value="mcp">mcp</option>
-						<option value="component-library">component library</option>
-						<option value="component">component page</option>
-					</select>
+						<NativeSelectOption value="tool">tool</NativeSelectOption>
+						<NativeSelectOption value="skill">skill</NativeSelectOption>
+						<NativeSelectOption value="mcp">mcp</NativeSelectOption>
+						<NativeSelectOption value="component-library">
+							component library
+						</NativeSelectOption>
+						<NativeSelectOption value="component">
+							component page
+						</NativeSelectOption>
+					</NativeSelect>
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
@@ -507,18 +525,18 @@ function EntryForm({
 					>
 						Status
 					</label>
-					<select
-						className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<NativeSelect
+						className="w-full"
 						id="f-status"
 						onChange={(e) =>
 							set("status", e.target.value as EntryInput["status"])
 						}
 						value={form.status}
 					>
-						<option value="draft">draft</option>
-						<option value="published">published</option>
-						<option value="archived">archived</option>
-					</select>
+						<NativeSelectOption value="draft">draft</NativeSelectOption>
+						<NativeSelectOption value="published">published</NativeSelectOption>
+						<NativeSelectOption value="archived">archived</NativeSelectOption>
+					</NativeSelect>
 				</div>
 				<div className="flex flex-col gap-1">
 					<label
@@ -527,20 +545,22 @@ function EntryForm({
 					>
 						Pricing
 					</label>
-					<select
-						className="w-full rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<NativeSelect
+						className="w-full"
 						id="f-pricing"
 						onChange={(e) =>
 							set("pricing", e.target.value as EntryInput["pricing"])
 						}
 						value={form.pricing}
 					>
-						<option value="free">free</option>
-						<option value="freemium">freemium</option>
-						<option value="paid">paid</option>
-						<option value="open-source">open-source</option>
-						<option value="unknown">unknown</option>
-					</select>
+						<NativeSelectOption value="free">free</NativeSelectOption>
+						<NativeSelectOption value="freemium">freemium</NativeSelectOption>
+						<NativeSelectOption value="paid">paid</NativeSelectOption>
+						<NativeSelectOption value="open-source">
+							open-source
+						</NativeSelectOption>
+						<NativeSelectOption value="unknown">unknown</NativeSelectOption>
+					</NativeSelect>
 				</div>
 			</div>
 
@@ -555,24 +575,24 @@ function EntryForm({
 							>
 								Library folder <span className="text-red-400">*</span>
 							</label>
-							<select
-								className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+							<NativeSelect
+								className="w-full"
 								id="f-parent-library"
 								onChange={(e) => set("parentLibraryId", e.target.value)}
 								required
 								value={form.parentLibraryId ?? ""}
 							>
-								<option disabled value="">
+								<NativeSelectOption disabled value="">
 									Choose a component library
-								</option>
+								</NativeSelectOption>
 								{libraries
 									.filter((library) => library.status !== "archived")
 									.map((library) => (
-										<option key={library._id} value={library._id}>
+										<NativeSelectOption key={library._id} value={library._id}>
 											{library.name}
-										</option>
+										</NativeSelectOption>
 									))}
-							</select>
+							</NativeSelect>
 						</div>
 						<div className="flex flex-col gap-1">
 							<label
@@ -581,8 +601,8 @@ function EntryForm({
 							>
 								Preview type <span className="text-red-400">*</span>
 							</label>
-							<select
-								className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+							<NativeSelect
+								className="w-full"
 								id="f-component-preview-type"
 								onChange={(e) =>
 									set("componentPreview", makeComponentPreview(e.target.value))
@@ -590,13 +610,17 @@ function EntryForm({
 								required
 								value={form.componentPreview?.type ?? ""}
 							>
-								<option disabled value="">
+								<NativeSelectOption disabled value="">
 									Choose a preview
-								</option>
-								<option value="demo">Live shadcn demo</option>
-								<option value="image">Screenshot</option>
-								<option value="video">Video</option>
-							</select>
+								</NativeSelectOption>
+								<NativeSelectOption value="demo">
+									Live shadcn demo
+								</NativeSelectOption>
+								<NativeSelectOption value="image">
+									Screenshot
+								</NativeSelectOption>
+								<NativeSelectOption value="video">Video</NativeSelectOption>
+							</NativeSelect>
 						</div>
 						{form.componentPreview?.type === "demo" && (
 							<div className="flex flex-col gap-1 sm:col-span-2">
@@ -606,8 +630,8 @@ function EntryForm({
 								>
 									Live demo <span className="text-red-400">*</span>
 								</label>
-								<select
-									className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+								<NativeSelect
+									className="w-full"
 									id="f-component-demo"
 									onChange={(e) => {
 										const demoId = COMPONENT_DEMO_IDS.find(
@@ -621,11 +645,11 @@ function EntryForm({
 									value={form.componentPreview.demoId}
 								>
 									{COMPONENT_DEMO_IDS.map((demoId) => (
-										<option key={demoId} value={demoId}>
+										<NativeSelectOption key={demoId} value={demoId}>
 											{demoId}
-										</option>
+										</NativeSelectOption>
 									))}
-								</select>
+								</NativeSelect>
 							</div>
 						)}
 						{(form.componentPreview?.type === "image" ||
@@ -637,8 +661,7 @@ function EntryForm({
 								>
 									HTTPS preview URL <span className="text-red-400">*</span>
 								</label>
-								<input
-									className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+								<Input
 									id="f-component-preview-url"
 									onChange={(e) => {
 										const preview = form.componentPreview;
@@ -674,8 +697,7 @@ function EntryForm({
 					>
 						Name <span className="text-red-400">*</span>
 					</label>
-					<input
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<Input
 						id="f-name"
 						onChange={(e) => {
 							const newName = e.target.value;
@@ -697,8 +719,7 @@ function EntryForm({
 						{getEntrySlugLabel(form.kind)}{" "}
 						<span className="text-red-400">*</span>
 					</label>
-					<input
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<Input
 						id="f-slug"
 						onChange={(e) => {
 							setAutoSlug(false);
@@ -719,8 +740,7 @@ function EntryForm({
 				>
 					Tagline <span className="text-red-400">*</span>
 				</label>
-				<input
-					className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+				<Input
 					id="f-tagline"
 					onChange={(e) => set("tagline", e.target.value)}
 					required
@@ -736,8 +756,7 @@ function EntryForm({
 				>
 					Description
 				</label>
-				<textarea
-					className="resize-y rounded border border-input bg-background px-2 py-1.5 text-sm"
+				<Textarea
 					id="f-description"
 					onChange={(e) => set("description", e.target.value)}
 					rows={3}
@@ -753,8 +772,7 @@ function EntryForm({
 					>
 						Homepage URL <span className="text-red-400">*</span>
 					</label>
-					<input
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<Input
 						id="f-homepageUrl"
 						onChange={(e) => set("homepageUrl", e.target.value)}
 						required
@@ -769,8 +787,7 @@ function EntryForm({
 					>
 						Repo URL
 					</label>
-					<input
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<Input
 						id="f-repoUrl"
 						onChange={(e) => set("repoUrl", e.target.value)}
 						type="url"
@@ -784,8 +801,7 @@ function EntryForm({
 					>
 						Docs URL
 					</label>
-					<input
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<Input
 						id="f-docsUrl"
 						onChange={(e) => set("docsUrl", e.target.value)}
 						type="url"
@@ -801,8 +817,8 @@ function EntryForm({
 				>
 					Install snippet
 				</label>
-				<textarea
-					className="resize-y rounded border border-input bg-background px-2 py-1.5 font-mono text-sm"
+				<Textarea
+					className="font-mono"
 					id="f-installSnippet"
 					onChange={(e) => set("installSnippet", e.target.value)}
 					rows={2}
@@ -819,8 +835,7 @@ function EntryForm({
 						Categories{" "}
 						<span className="text-foreground/30">(comma-separated)</span>
 					</label>
-					<input
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<Input
 						id="f-categories"
 						onChange={(e) => set("categories", e.target.value)}
 						placeholder="ai, productivity, dev-tools"
@@ -835,8 +850,7 @@ function EntryForm({
 					>
 						Tags <span className="text-foreground/30">(comma-separated)</span>
 					</label>
-					<input
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<Input
 						id="f-tags"
 						onChange={(e) => set("tags", e.target.value)}
 						placeholder="open-source, cli"
@@ -872,8 +886,7 @@ function EntryForm({
 						>
 							Overview
 						</label>
-						<textarea
-							className="resize-y rounded border border-input bg-background px-2 py-1.5 text-sm"
+						<Textarea
 							id="f-bodyOverview"
 							onChange={(e) => set("bodyOverview", e.target.value)}
 							placeholder="3-5 sentence factual explanation of the tool..."
@@ -888,8 +901,7 @@ function EntryForm({
 						>
 							Use Cases
 						</label>
-						<textarea
-							className="resize-y rounded border border-input bg-background px-2 py-1.5 text-sm"
+						<Textarea
 							id="f-bodyUseCases"
 							onChange={(e) => set("bodyUseCases", e.target.value)}
 							placeholder="Who uses it and when..."
@@ -905,8 +917,7 @@ function EntryForm({
 							Key Features{" "}
 							<span className="text-foreground/30">(one per line)</span>
 						</label>
-						<textarea
-							className="resize-y rounded border border-input bg-background px-2 py-1.5 text-sm"
+						<Textarea
 							id="f-bodyKeyFeatures"
 							onChange={(e) => set("bodyKeyFeatures", e.target.value)}
 							placeholder={
@@ -923,8 +934,7 @@ function EntryForm({
 						>
 							Limitations
 						</label>
-						<textarea
-							className="resize-y rounded border border-input bg-background px-2 py-1.5 text-sm"
+						<Textarea
 							id="f-bodyLimitations"
 							onChange={(e) => set("bodyLimitations", e.target.value)}
 							placeholder="Known constraints or gotchas..."
@@ -939,8 +949,7 @@ function EntryForm({
 						>
 							Getting Started
 						</label>
-						<textarea
-							className="resize-y rounded border border-input bg-background px-2 py-1.5 text-sm"
+						<Textarea
 							id="f-bodyGettingStarted"
 							onChange={(e) => set("bodyGettingStarted", e.target.value)}
 							placeholder="First steps beyond installation..."
@@ -952,20 +961,12 @@ function EntryForm({
 			</details>
 
 			<div className="flex gap-2 pt-1">
-				<button
-					className="rounded bg-foreground px-3 py-1.5 text-background text-sm disabled:opacity-50"
-					disabled={saving}
-					type="submit"
-				>
+				<Button disabled={saving} type="submit">
 					{saving ? "Saving…" : submitLabel}
-				</button>
-				<button
-					className="rounded px-3 py-1.5 text-foreground/60 text-sm hover:text-foreground"
-					onClick={onCancel}
-					type="button"
-				>
+				</Button>
+				<Button onClick={onCancel} type="button" variant="ghost">
 					Cancel
-				</button>
+				</Button>
 			</div>
 		</form>
 	);
@@ -1016,27 +1017,19 @@ function UpdateRequestsDialog({
 		onResolved();
 	}
 
-	if (!open) {
-		return null;
-	}
-
 	return (
-		<div
-			aria-label={`Update requests for ${entryName}`}
-			aria-modal="true"
-			className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-			role="dialog"
+		<Dialog
+			onOpenChange={(next) => {
+				if (!next) {
+					onClose();
+				}
+			}}
+			open={open}
 		>
-			<button
-				aria-label="Close dialog"
-				className="absolute inset-0 cursor-default"
-				onClick={onClose}
-				type="button"
-			/>
-			<div className="relative max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
-				<h2 className="mb-4 font-semibold text-lg">
-					Update requests for {entryName}
-				</h2>
+			<DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-lg">
+				<DialogHeader>
+					<DialogTitle>Update requests for {entryName}</DialogTitle>
+				</DialogHeader>
 				{requests.length === 0 ? (
 					<p className="py-4 text-center text-muted-foreground text-sm">
 						No update requests for this entry.
@@ -1077,37 +1070,35 @@ function UpdateRequestsDialog({
 								)}
 								{req.status === "pending" && (
 									<div className="flex gap-2 pt-1">
-										<button
-											className="rounded border border-foreground/20 px-2.5 py-1 text-xs hover:bg-foreground/5"
+										<Button
 											onClick={() => handleResolve(req._id, "resolved")}
+											size="xs"
 											type="button"
+											variant="outline"
 										>
 											Mark resolved
-										</button>
-										<button
-											className="rounded px-2.5 py-1 text-foreground/60 text-xs hover:text-foreground"
+										</Button>
+										<Button
 											onClick={() => handleResolve(req._id, "dismissed")}
+											size="xs"
 											type="button"
+											variant="ghost"
 										>
 											Dismiss
-										</button>
+										</Button>
 									</div>
 								)}
 							</div>
 						))}
 					</div>
 				)}
-				<div className="mt-4 flex justify-end">
-					<button
-						className="rounded px-3 py-1.5 text-foreground/60 text-sm hover:text-foreground"
-						onClick={onClose}
-						type="button"
-					>
+				<DialogFooter>
+					<Button onClick={onClose} type="button" variant="ghost">
 						Close
-					</button>
-				</div>
-			</div>
-		</div>
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 }
 
@@ -1131,6 +1122,7 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 	const [createOpen, setCreateOpen] = useState(false);
 	const [editEntry, setEditEntry] = useState<EntryRow | null>(null);
 	const [requestsEntry, setRequestsEntry] = useState<EntryRow | null>(null);
+	const { confirm, dialog: confirmDialog } = useConfirm();
 	const [saving, setSaving] = useState(false);
 	const [formError, setFormError] = useState<string | null>(null);
 	const [bulkBusy, setBulkBusy] = useState(false);
@@ -1169,7 +1161,7 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 			if (tasks.length > 0) {
 				await Promise.all(tasks);
 				invalidate();
-				sileo.success({ title: "Saved" });
+				toast.success("Saved");
 			}
 		},
 		onRowsDelete: async (rows) => {
@@ -1178,12 +1170,12 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 			const result = await bulkHardDeleteEntriesAction(ids);
 			if (!result.ok) {
 				invalidate();
-				sileo.error({ title: result.error ?? "Delete failed" });
+				toast.error(result.error ?? "Delete failed");
 				return;
 			}
-			sileo.success({
-				title: `Deleted ${ids.length} entr${ids.length === 1 ? "y" : "ies"}`,
-			});
+			toast.success(
+				`Deleted ${ids.length} entr${ids.length === 1 ? "y" : "ies"}`
+			);
 		},
 	});
 
@@ -1230,16 +1222,15 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 			const result = await publishEntryAction(id);
 			if (!result.ok) {
 				invalidate();
-				sileo.error({ title: result.error ?? "Publish failed" });
+				toast.error(result.error ?? "Publish failed");
 				return;
 			}
-			sileo.success({ title: "Published" });
+			toast.success("Published");
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		}
 	}
 
@@ -1251,16 +1242,15 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 			const result = await archiveEntryAction(id);
 			if (!result.ok) {
 				invalidate();
-				sileo.error({ title: result.error ?? "Archive failed" });
+				toast.error(result.error ?? "Archive failed");
 				return;
 			}
-			sileo.success({ title: "Archived" });
+			toast.success("Archived");
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		}
 	}
 
@@ -1274,17 +1264,16 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 			const result = await processEntryAction(id);
 			if (!result.ok) {
 				invalidate();
-				sileo.error({ title: result.error ?? "Process failed" });
+				toast.error(result.error ?? "Process failed");
 				return;
 			}
-			sileo.success({ title: "Processing…" });
+			toast.success("Processing…");
 			setTimeout(() => invalidate(), 55_000);
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		}
 	}
 
@@ -1295,10 +1284,10 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 		const r = await bulkPublishEntriesAction(ids);
 		if (!r.ok) {
 			invalidate();
-			sileo.error({ title: r.error ?? "Failed" });
+			toast.error(r.error ?? "Failed");
 			return;
 		}
-		sileo.success({ title: `Published ${ids.length}` });
+		toast.success(`Published ${ids.length}`);
 	}
 
 	async function doBulkArchive(ids: string[]) {
@@ -1308,10 +1297,10 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 		const r = await bulkArchiveEntriesAction(ids);
 		if (!r.ok) {
 			invalidate();
-			sileo.error({ title: r.error ?? "Failed" });
+			toast.error(r.error ?? "Failed");
 			return;
 		}
-		sileo.success({ title: `Archived ${ids.length}` });
+		toast.success(`Archived ${ids.length}`);
 	}
 
 	async function doBulkProcess(ids: string[]) {
@@ -1323,10 +1312,10 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 		const r = await bulkProcessEntriesAction(ids);
 		if (!r.ok) {
 			invalidate();
-			sileo.error({ title: r.error ?? "Failed" });
+			toast.error(r.error ?? "Failed");
 			return;
 		}
-		sileo.success({ title: `Processing ${ids.length}…` });
+		toast.success(`Processing ${ids.length}…`);
 		setTimeout(() => invalidate(), 55_000);
 	}
 
@@ -1335,10 +1324,10 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 		const r = await bulkHardDeleteEntriesAction(ids);
 		if (!r.ok) {
 			invalidate();
-			sileo.error({ title: r.error ?? "Failed" });
+			toast.error(r.error ?? "Failed");
 			return;
 		}
-		sileo.success({ title: `Deleted ${ids.length}` });
+		toast.success(`Deleted ${ids.length}`);
 	}
 
 	async function handleBulkAction(
@@ -1349,10 +1338,13 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 		}
 		if (
 			action === "delete" &&
-			// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive bulk action
-			!window.confirm(
-				`Permanently delete ${selectedIds.length} entr${selectedIds.length === 1 ? "y" : "ies"}?`
-			)
+			!(await confirm({
+				title: `Delete ${selectedIds.length} entr${selectedIds.length === 1 ? "y" : "ies"}?`,
+				description:
+					"The selected entries are deleted permanently. This cannot be undone.",
+				actionLabel: "Delete",
+				destructive: true,
+			}))
 		) {
 			return;
 		}
@@ -1370,10 +1362,9 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 			grid.table.resetRowSelection();
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		} finally {
 			setBulkBusy(false);
 		}
@@ -1428,18 +1419,24 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 				<DropdownMenuSeparator />
 				<DropdownMenuItem
 					onClick={async () => {
-						// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive row action
-						if (!window.confirm(`Permanently delete "${row.name}"?`)) {
+						const confirmed = await confirm({
+							title: `Delete "${row.name}"?`,
+							description:
+								"This entry is deleted permanently. This cannot be undone.",
+							actionLabel: "Delete entry",
+							destructive: true,
+						});
+						if (!confirmed) {
 							return;
 						}
 						patchCache((prev) => prev.filter((r) => r._id !== row._id));
 						const result = await hardDeleteEntryAction(row._id);
 						if (!result.ok) {
 							invalidate();
-							sileo.error({ title: result.error ?? "Delete failed" });
+							toast.error(result.error ?? "Delete failed");
 							return;
 						}
-						sileo.success({ title: "Deleted" });
+						toast.success("Deleted");
 					}}
 					variant="destructive"
 				>
@@ -1453,6 +1450,7 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+			{confirmDialog}
 			{/* Header */}
 			<div className="flex items-center justify-between">
 				<PageHeader title="Entries" />
@@ -1517,64 +1515,52 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 
 			{/* Create dialog */}
-			{createOpen && (
-				<div
-					aria-label="New entry"
-					aria-modal="true"
-					className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-					role="dialog"
-				>
-					<button
-						aria-label="Close dialog"
-						className="absolute inset-0 cursor-default"
-						onClick={() => {
+			<Dialog
+				onOpenChange={(open) => {
+					if (!open) {
+						setCreateOpen(false);
+						setFormError(null);
+					}
+				}}
+				open={createOpen}
+			>
+				<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+					<DialogHeader>
+						<DialogTitle>New entry</DialogTitle>
+					</DialogHeader>
+					<EntryForm
+						error={formError}
+						initial={EMPTY_FORM}
+						key={String(createOpen)}
+						libraries={data.filter(
+							(entry) => entry.kind === "component-library"
+						)}
+						onCancel={() => {
 							setCreateOpen(false);
 							setFormError(null);
 						}}
-						type="button"
+						onSubmit={handleCreate}
+						saving={saving}
+						submitLabel="Create entry"
 					/>
-					<div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
-						<h2 className="mb-4 font-semibold text-lg">New entry</h2>
-						<EntryForm
-							error={formError}
-							initial={EMPTY_FORM}
-							key={String(createOpen)}
-							libraries={data.filter(
-								(entry) => entry.kind === "component-library"
-							)}
-							onCancel={() => {
-								setCreateOpen(false);
-								setFormError(null);
-							}}
-							onSubmit={handleCreate}
-							saving={saving}
-							submitLabel="Create entry"
-						/>
-					</div>
-				</div>
-			)}
+				</DialogContent>
+			</Dialog>
 
 			{/* Edit dialog */}
-			{editEntry && (
-				<div
-					aria-label={`Edit entry: ${editEntry.name}`}
-					aria-modal="true"
-					className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-					role="dialog"
-				>
-					<button
-						aria-label="Close dialog"
-						className="absolute inset-0 cursor-default"
-						onClick={() => {
-							setEditEntry(null);
-							setFormError(null);
-						}}
-						type="button"
-					/>
-					<div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
-						<h2 className="mb-4 font-semibold text-lg">
-							Edit: {editEntry.name}
-						</h2>
+			<Dialog
+				onOpenChange={(open) => {
+					if (!open) {
+						setEditEntry(null);
+						setFormError(null);
+					}
+				}}
+				open={editEntry !== null}
+			>
+				{editEntry && (
+					<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+						<DialogHeader>
+							<DialogTitle>Edit entry: {editEntry.name}</DialogTitle>
+						</DialogHeader>
 						<EntryForm
 							error={formError}
 							initial={entryToFormValues(editEntry)}
@@ -1590,9 +1576,9 @@ export function EntriesClient({ initialData }: EntriesClientProps) {
 							saving={saving}
 							submitLabel="Save changes"
 						/>
-					</div>
-				</div>
-			)}
+					</DialogContent>
+				)}
+			</Dialog>
 
 			{/* Update requests dialog */}
 			{requestsEntry && (

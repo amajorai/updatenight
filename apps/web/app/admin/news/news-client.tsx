@@ -4,9 +4,21 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@updatenight/ui/components/button";
 import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+} from "@updatenight/ui/components/dialog";
+import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 } from "@updatenight/ui/components/dropdown-menu";
+import { Input } from "@updatenight/ui/components/input";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
+import { Textarea } from "@updatenight/ui/components/textarea";
 import {
 	ArchiveIcon,
 	BotIcon,
@@ -16,7 +28,8 @@ import {
 	TrashIcon,
 } from "lucide-react";
 import { type FormEvent, useCallback, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
+import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
@@ -242,8 +255,7 @@ function NewsForm({
 				>
 					Title <span className="text-red-400">*</span>
 				</label>
-				<input
-					className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+				<Input
 					id="n-title"
 					onChange={(e) => set("title", e.target.value)}
 					required
@@ -257,8 +269,7 @@ function NewsForm({
 				>
 					Summary <span className="text-red-400">*</span>
 				</label>
-				<textarea
-					className="resize-y rounded border border-input bg-background px-2 py-1.5 text-sm"
+				<Textarea
 					id="n-summary"
 					onChange={(e) => set("summary", e.target.value)}
 					required
@@ -274,8 +285,7 @@ function NewsForm({
 					>
 						Source URL <span className="text-red-400">*</span>
 					</label>
-					<input
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<Input
 						id="n-sourceUrl"
 						onChange={(e) => set("sourceUrl", e.target.value)}
 						required
@@ -290,8 +300,7 @@ function NewsForm({
 					>
 						Source name <span className="text-red-400">*</span>
 					</label>
-					<input
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<Input
 						id="n-sourceName"
 						onChange={(e) => set("sourceName", e.target.value)}
 						required
@@ -307,8 +316,7 @@ function NewsForm({
 					>
 						Posted at <span className="text-red-400">*</span>
 					</label>
-					<input
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<Input
 						id="n-postedAt"
 						onChange={(e) => set("postedAt", e.target.value)}
 						required
@@ -323,17 +331,17 @@ function NewsForm({
 					>
 						Status
 					</label>
-					<select
-						className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+					<NativeSelect
+						className="w-full"
 						id="n-status"
 						onChange={(e) =>
 							set("status", e.target.value as NewsInput["status"])
 						}
 						value={form.status}
 					>
-						<option value="draft">draft</option>
-						<option value="published">published</option>
-					</select>
+						<NativeSelectOption value="draft">draft</NativeSelectOption>
+						<NativeSelectOption value="published">published</NativeSelectOption>
+					</NativeSelect>
 				</div>
 			</div>
 			<div className="flex flex-col gap-1">
@@ -343,8 +351,7 @@ function NewsForm({
 				>
 					Topics <span className="text-foreground/30">(comma-separated)</span>
 				</label>
-				<input
-					className="rounded border border-input bg-background px-2 py-1.5 text-sm"
+				<Input
 					id="n-topics"
 					onChange={(e) => set("topics", e.target.value)}
 					placeholder="ai, tools, releases"
@@ -352,20 +359,12 @@ function NewsForm({
 				/>
 			</div>
 			<div className="flex gap-2 pt-1">
-				<button
-					className="rounded bg-foreground px-3 py-1.5 text-background text-sm disabled:opacity-50"
-					disabled={saving}
-					type="submit"
-				>
+				<Button disabled={saving} type="submit">
 					{saving ? "Saving…" : submitLabel}
-				</button>
-				<button
-					className="rounded px-3 py-1.5 text-foreground/60 text-sm hover:text-foreground"
-					onClick={onCancel}
-					type="button"
-				>
+				</Button>
+				<Button onClick={onCancel} type="button" variant="ghost">
 					Cancel
-				</button>
+				</Button>
 			</div>
 		</form>
 	);
@@ -394,6 +393,7 @@ export function NewsClient({ initialData }: NewsClientProps) {
 	const [formError, setFormError] = useState<string | null>(null);
 	const [bulkBusy, setBulkBusy] = useState(false);
 	const [processingId, setProcessingId] = useState<string | null>(null);
+	const { confirm, dialog: confirmDialog } = useConfirm();
 
 	function invalidate() {
 		queryClient.invalidateQueries({ queryKey: NEWS_QUERY_KEY });
@@ -436,7 +436,7 @@ export function NewsClient({ initialData }: NewsClientProps) {
 			queryClient.setQueryData(NEWS_QUERY_KEY, newData);
 			if (tasks.length > 0) {
 				await Promise.all(tasks);
-				sileo.success({ title: "Saved" });
+				toast.success("Saved");
 				invalidate();
 			}
 		},
@@ -446,10 +446,10 @@ export function NewsClient({ initialData }: NewsClientProps) {
 			const result = await bulkDeleteNewsAction(ids);
 			if (!result.ok) {
 				invalidate();
-				sileo.error({ title: result.error ?? "Failed" });
+				toast.error(result.error ?? "Failed");
 				return;
 			}
-			sileo.success({ title: `Deleted ${ids.length}` });
+			toast.success(`Deleted ${ids.length}`);
 		},
 	});
 
@@ -466,7 +466,7 @@ export function NewsClient({ initialData }: NewsClientProps) {
 				return;
 			}
 			setCreateOpen(false);
-			sileo.success({ title: "Created" });
+			toast.success("Created");
 			invalidate();
 		} finally {
 			setSaving(false);
@@ -483,7 +483,7 @@ export function NewsClient({ initialData }: NewsClientProps) {
 				return;
 			}
 			setEditItem(null);
-			sileo.success({ title: "Updated" });
+			toast.success("Updated");
 			invalidate();
 		} finally {
 			setSaving(false);
@@ -501,17 +501,16 @@ export function NewsClient({ initialData }: NewsClientProps) {
 			const result = await processNewsAction(id);
 			if (!result.ok) {
 				invalidate();
-				sileo.error({ title: result.error ?? "Process failed" });
+				toast.error(result.error ?? "Process failed");
 				return;
 			}
-			sileo.success({ title: "Processing…" });
+			toast.success("Processing…");
 			setTimeout(() => invalidate(), 55_000);
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		} finally {
 			setProcessingId(null);
 		}
@@ -533,18 +532,17 @@ export function NewsClient({ initialData }: NewsClientProps) {
 			const result = await bulkProcessNewsAction(selectedIds);
 			if (!result.ok) {
 				invalidate();
-				sileo.error({ title: result.error ?? "Failed" });
+				toast.error(result.error ?? "Failed");
 				return;
 			}
 			grid.table.resetRowSelection();
-			sileo.success({ title: `Processing ${selectedIds.length}…` });
+			toast.success(`Processing ${selectedIds.length}…`);
 			setTimeout(() => invalidate(), 55_000);
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		} finally {
 			setBulkBusy(false);
 		}
@@ -564,17 +562,16 @@ export function NewsClient({ initialData }: NewsClientProps) {
 			const result = await bulkPublishNewsAction(selectedIds);
 			if (!result.ok) {
 				invalidate();
-				sileo.error({ title: result.error ?? "Failed" });
+				toast.error(result.error ?? "Failed");
 				return;
 			}
 			grid.table.resetRowSelection();
-			sileo.success({ title: `Published ${selectedIds.length}` });
+			toast.success(`Published ${selectedIds.length}`);
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		} finally {
 			setBulkBusy(false);
 		}
@@ -584,10 +581,13 @@ export function NewsClient({ initialData }: NewsClientProps) {
 		if (!selectedIds.length) {
 			return;
 		}
-		// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive bulk action
-		const confirmed = window.confirm(
-			`Delete ${selectedIds.length} news item${selectedIds.length === 1 ? "" : "s"}?`
-		);
+		const confirmed = await confirm({
+			title: `Delete ${selectedIds.length} news item${selectedIds.length === 1 ? "" : "s"}?`,
+			description:
+				"The selected news items are deleted permanently. This cannot be undone.",
+			actionLabel: "Delete",
+			destructive: true,
+		});
 		if (!confirmed) {
 			return;
 		}
@@ -597,17 +597,16 @@ export function NewsClient({ initialData }: NewsClientProps) {
 			const result = await bulkDeleteNewsAction(selectedIds);
 			if (!result.ok) {
 				invalidate();
-				sileo.error({ title: result.error ?? "Failed" });
+				toast.error(result.error ?? "Failed");
 				return;
 			}
 			grid.table.resetRowSelection();
-			sileo.success({ title: `Deleted ${selectedIds.length}` });
+			toast.success(`Deleted ${selectedIds.length}`);
 		} catch (err) {
 			invalidate();
-			sileo.error({
-				title:
-					err instanceof Error ? err.message : "An unexpected error occurred",
-			});
+			toast.error(
+				err instanceof Error ? err.message : "An unexpected error occurred"
+			);
 		} finally {
 			setBulkBusy(false);
 		}
@@ -651,10 +650,10 @@ export function NewsClient({ initialData }: NewsClientProps) {
 								const result = await publishNewsAction(row._id);
 								if (!result.ok) {
 									invalidate();
-									sileo.error({ title: result.error ?? "Failed" });
+									toast.error(result.error ?? "Failed");
 									return;
 								}
-								sileo.success({ title: "Published" });
+								toast.success("Published");
 							}}
 						>
 							<CheckCircleIcon className="mr-2 size-3.5" />
@@ -671,10 +670,10 @@ export function NewsClient({ initialData }: NewsClientProps) {
 								const result = await unpublishNewsAction(row._id);
 								if (!result.ok) {
 									invalidate();
-									sileo.error({ title: result.error ?? "Failed" });
+									toast.error(result.error ?? "Failed");
 									return;
 								}
-								sileo.success({ title: "Unpublished" });
+								toast.success("Unpublished");
 							}}
 						>
 							<ArchiveIcon className="mr-2 size-3.5" />
@@ -684,18 +683,24 @@ export function NewsClient({ initialData }: NewsClientProps) {
 					<DropdownMenuSeparator />
 					<DropdownMenuItem
 						onClick={async () => {
-							// biome-ignore lint/suspicious/noAlert: inline confirmation for destructive row action
-							if (!window.confirm(`Delete "${row.title}"?`)) {
+							const confirmed = await confirm({
+								title: `Delete "${row.title}"?`,
+								description:
+									"This news item is deleted permanently. This cannot be undone.",
+								actionLabel: "Delete news item",
+								destructive: true,
+							});
+							if (!confirmed) {
 								return;
 							}
 							patchCache((prev) => prev.filter((r) => r._id !== row._id));
 							const result = await deleteNewsAction(row._id);
 							if (!result.ok) {
 								invalidate();
-								sileo.error({ title: result.error ?? "Failed" });
+								toast.error(result.error ?? "Failed");
 								return;
 							}
-							sileo.success({ title: "Deleted" });
+							toast.success("Deleted");
 						}}
 						variant="destructive"
 					>
@@ -707,11 +712,12 @@ export function NewsClient({ initialData }: NewsClientProps) {
 			);
 		},
 		// biome-ignore lint/correctness/useExhaustiveDependencies: handlers are stable refs defined in component scope
-		[grid.table, processingId, handleProcess, patchCache, invalidate]
+		[grid.table, processingId, handleProcess, patchCache, invalidate, confirm]
 	);
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+			{confirmDialog}
 			<div className="flex items-center justify-between">
 				<PageHeader title="News" />
 				<Button
@@ -760,61 +766,49 @@ export function NewsClient({ initialData }: NewsClientProps) {
 			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 
 			{/* Create dialog */}
-			{createOpen && (
-				<div
-					aria-label="New news item"
-					aria-modal="true"
-					className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-					role="dialog"
-				>
-					<button
-						aria-label="Close dialog"
-						className="absolute inset-0 cursor-default"
-						onClick={() => {
+			<Dialog
+				onOpenChange={(open) => {
+					if (!open) {
+						setCreateOpen(false);
+						setFormError(null);
+					}
+				}}
+				open={createOpen}
+			>
+				<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+					<DialogHeader>
+						<DialogTitle>New news item</DialogTitle>
+					</DialogHeader>
+					<NewsForm
+						error={formError}
+						initial={EMPTY_NEWS_FORM}
+						key={String(createOpen)}
+						onCancel={() => {
 							setCreateOpen(false);
 							setFormError(null);
 						}}
-						type="button"
+						onSubmit={handleCreate}
+						saving={saving}
+						submitLabel="Create"
 					/>
-					<div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
-						<h2 className="mb-4 font-semibold text-lg">New news item</h2>
-						<NewsForm
-							error={formError}
-							initial={EMPTY_NEWS_FORM}
-							key={String(createOpen)}
-							onCancel={() => {
-								setCreateOpen(false);
-								setFormError(null);
-							}}
-							onSubmit={handleCreate}
-							saving={saving}
-							submitLabel="Create"
-						/>
-					</div>
-				</div>
-			)}
+				</DialogContent>
+			</Dialog>
 
 			{/* Edit dialog */}
-			{editItem && (
-				<div
-					aria-label={`Edit news item: ${editItem.title}`}
-					aria-modal="true"
-					className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-					role="dialog"
-				>
-					<button
-						aria-label="Close dialog"
-						className="absolute inset-0 cursor-default"
-						onClick={() => {
-							setEditItem(null);
-							setFormError(null);
-						}}
-						type="button"
-					/>
-					<div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-foreground/10 bg-background p-6 shadow-xl">
-						<h2 className="mb-4 font-semibold text-lg">
-							Edit: {editItem.title}
-						</h2>
+			<Dialog
+				onOpenChange={(open) => {
+					if (!open) {
+						setEditItem(null);
+						setFormError(null);
+					}
+				}}
+				open={editItem !== null}
+			>
+				{editItem && (
+					<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+						<DialogHeader>
+							<DialogTitle>Edit news item: {editItem.title}</DialogTitle>
+						</DialogHeader>
 						<NewsForm
 							error={formError}
 							initial={newsToFormValues(editItem)}
@@ -827,9 +821,9 @@ export function NewsClient({ initialData }: NewsClientProps) {
 							saving={saving}
 							submitLabel="Save changes"
 						/>
-					</div>
-				</div>
-			)}
+					</DialogContent>
+				)}
+			</Dialog>
 		</div>
 	);
 }

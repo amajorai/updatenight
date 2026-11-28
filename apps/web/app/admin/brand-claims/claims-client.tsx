@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@updatenight/ui/components/badge";
 import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
 import { useCallback } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
 import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
@@ -155,12 +155,10 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 									const result = await approveClaimAction(row._id);
 									if (!result.ok) {
 										invalidate();
-										sileo.error({ title: result.error ?? "Approve failed." });
+										toast.error(result.error ?? "Approve failed.");
 										return;
 									}
-									sileo.success({
-										title: "Claim approved. Publisher linked.",
-									});
+									toast.success("Claim approved. Publisher linked.");
 								}}
 							>
 								Approve
@@ -175,10 +173,10 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 									const result = await rejectClaimAction(row._id);
 									if (!result.ok) {
 										invalidate();
-										sileo.error({ title: result.error ?? "Reject failed." });
+										toast.error(result.error ?? "Reject failed.");
 										return;
 									}
-									sileo.success({ title: "Claim rejected." });
+									toast.success("Claim rejected.");
 								}}
 								variant="destructive"
 							>

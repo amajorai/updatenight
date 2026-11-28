@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ComponentMasonryGallery } from "@/src/components/component-gallery";
+import { JsonLd } from "@/src/components/json-ld";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
@@ -13,6 +14,7 @@ import {
 	fetchComponentsForLibrary,
 	mapComponentRecord,
 } from "@/src/lib/component-library-data";
+import { breadcrumbJsonLd, entryJsonLd } from "@/src/lib/json-ld";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 function appendRef(url: string): string {
@@ -36,6 +38,7 @@ export async function generateMetadata({
 		return NOT_FOUND_METADATA;
 	}
 
+	const image = `/og/library/${encodeURIComponent(library.slug)}`;
 	return {
 		title: `${library.name} components`,
 		description: library.tagline,
@@ -45,7 +48,13 @@ export async function generateMetadata({
 			title: `${library.name} components`,
 			description: library.tagline,
 			url: `/libraries/${encodeURIComponent(library.slug)}`,
-			images: library.ogImage ? [library.ogImage] : [],
+			images: [{ url: image, width: 1200, height: 630, alt: library.name }],
+		},
+		twitter: {
+			card: "summary_large_image",
+			title: `${library.name} components`,
+			description: library.tagline,
+			images: [image],
 		},
 	};
 }
@@ -69,8 +78,27 @@ export default async function ComponentLibraryPage({
 		mapComponentRecord(entry, library.slug)
 	);
 
+	const path = `/libraries/${encodeURIComponent(library.slug)}`;
+
 	return (
 		<PageShell>
+			<JsonLd
+				data={[
+					entryJsonLd({
+						type: "SoftwareSourceCode",
+						name: library.name,
+						description: library.tagline,
+						path,
+						image: `/og/library/${encodeURIComponent(library.slug)}`,
+						codeRepository: library.repoUrl,
+					}),
+					breadcrumbJsonLd([
+						{ name: "Home", path: "/" },
+						{ name: "Components", path: "/libraries" },
+						{ name: library.name, path },
+					]),
+				]}
+			/>
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-3">
 				<Link
 					className={cn(

@@ -1,11 +1,15 @@
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminMobileNav } from "@/src/components/admin-sidebar";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
+import { NO_INDEX } from "@/src/lib/site";
 import { canAccessAdmin } from "./access";
+
+export const metadata: Metadata = { title: "Admin", robots: NO_INDEX };
 
 export default async function AdminLayout({
 	children,

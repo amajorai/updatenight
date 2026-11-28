@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
 		"@updatenight/ui",
 		"@updatenight/env",
 		"@updatenight/analytics",
+		"@updatenight/icons",
 	],
 	images: {
 		remotePatterns: [

@@ -1,16 +1,16 @@
 "use client";
 
-import { IconBrandGithub } from "@tabler/icons-react";
 import { useForm } from "@tanstack/react-form";
 import { getSafeRedirectPath } from "@updatenight/auth/redirect";
 import { safeRedirect } from "@updatenight/config/security";
+import { GithubMark } from "@updatenight/icons/github";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { Separator } from "@updatenight/ui/components/separator";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { sileo } from "sileo";
+import { toast } from "sonner";
 import z from "zod";
 import { authClient } from "@/src/lib/auth-client";
 
@@ -45,7 +45,7 @@ export default function SignInForm() {
 			errorHandled = true;
 			isGitHubAttemptActive.current = false;
 			setIsGitHubPending(false);
-			sileo.error({ title: message });
+			toast.error(message);
 		};
 		setIsGitHubPending(true);
 		try {
@@ -83,13 +83,11 @@ export default function SignInForm() {
 				},
 				{
 					onSuccess: () => {
-						sileo.success({ title: "Sign in successful" });
+						toast.success("Sign in successful");
 						window.location.href = safeRedirectPath;
 					},
 					onError: (error) => {
-						sileo.error({
-							title: error.error.message || error.error.statusText,
-						});
+						toast.error(error.error.message || error.error.statusText);
 					},
 				}
 			);
@@ -205,7 +203,7 @@ export default function SignInForm() {
 					type="button"
 					variant="outline"
 				>
-					<IconBrandGithub aria-hidden="true" className="size-5" />
+					<GithubMark aria-hidden="true" className="size-5" />
 					{isGitHubPending ? "Connecting to GitHub..." : "Continue with GitHub"}
 				</Button>
 
