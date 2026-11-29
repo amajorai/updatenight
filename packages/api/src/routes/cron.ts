@@ -108,6 +108,24 @@ cron.post("/sponsorships-expire", async (c) => {
 	return c.json({ ok: true, expired: await expireSponsorships() });
 });
 
+// The daily deals calendar: opens campaigns at inviteAt, closes them at
+// endsAt and expires deals past their end or their campaign's end. Sends no
+// email. `?dryRun=1` counts what it would change and writes nothing.
+cron.post("/deals-calendar", async (c) => {
+	const { connectMongo } = await import("@updatenight/db");
+	await connectMongo();
+	const { describeDealsCalendar, runDealsCalendar } = await import(
+		"@updatenight/db/deals-calendar-job"
+	);
+	const result = await runDealsCalendar({
+		dryRun: c.req.query("dryRun") === "1",
+	});
+	for (const line of describeDealsCalendar(result)) {
+		console.log(line);
+	}
+	return c.json({ ok: true, ...result });
+});
+
 // Head commits of entries with a GitHub repository, read from the public git
 // endpoint (no GitHub API quota). A component library with new commits gets
 // its components discovered again, without AI. Off unless
