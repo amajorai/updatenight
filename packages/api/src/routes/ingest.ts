@@ -5,6 +5,9 @@ import { requireRoleMiddleware } from "../middleware/guards.ts";
 
 const ingest = new Hono();
 
+const URL_IN_TEXT = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
+const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
+
 ingest.use("*", requireRoleMiddleware("admin"));
 
 ingest.post(
@@ -21,8 +24,15 @@ ingest.post(
 		const { RawSource, ScrapeJob } = await import("@updatenight/db");
 		const body = c.req.valid("json");
 
-		const urlRegex = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
-		const urls = [...new Set(body.text.match(urlRegex) ?? [])];
+		// A link at the end of a sentence or in a list carries the punctuation
+		// after it, which is not part of the address.
+		const urls = [
+			...new Set(
+				(body.text.match(URL_IN_TEXT) ?? []).map((url) =>
+					url.replace(TRAILING_PUNCTUATION, "")
+				)
+			),
+		];
 
 		const job = await ScrapeJob.create({
 			status: "queued",
