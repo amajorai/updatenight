@@ -17,6 +17,24 @@ import type { AppEnv } from "../types.ts";
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
+/**
+ * The storage key of a stored logo of this organization, or null. The logo
+ * field can be set to any URL through the organization API, so only a key
+ * inside the folder of the organization may ever be deleted.
+ */
+function ownLogoKey(
+	logo: string | null | undefined,
+	publicUrl: string,
+	orgId: string
+): string | null {
+	const prefix = `${publicUrl}/`;
+	if (!logo?.startsWith(prefix)) {
+		return null;
+	}
+	const key = logo.slice(prefix.length);
+	return key.startsWith(`org-logos/${orgId}/`) ? key : null;
+}
+
 const organizations = new Hono<AppEnv>();
 
 organizations.use("*", requireUserMiddleware());
@@ -253,17 +271,21 @@ organizations.post("/:orgId/logo", async (c) => {
 			})
 		);
 	} catch (err) {
-		const msg = err instanceof Error ? err.message : "Storage error";
-		return c.json({ error: msg }, 502);
+		// The provider text can name the account or the bucket.
+		console.error(
+			"[organizations] logo upload failed:",
+			err instanceof Error ? err.name : "unknown"
+		);
+		return c.json({ error: "Storage error" }, 502);
 	}
 
-	// Delete old R2 logo if it was stored in R2
-	if (
-		existingOrg &&
-		(existingOrg as { logo?: string }).logo?.startsWith(env.R2_PUBLIC_URL)
-	) {
-		const oldUrl = (existingOrg as { logo?: string }).logo as string;
-		const oldKey = oldUrl.replace(`${env.R2_PUBLIC_URL}/`, "");
+	// Delete the old logo if it is one of this organization's stored files
+	const oldKey = ownLogoKey(
+		(existingOrg as { logo?: string } | null)?.logo,
+		env.R2_PUBLIC_URL,
+		orgId
+	);
+	if (oldKey) {
 		try {
 			await s3.send(
 				new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: oldKey })
@@ -304,17 +326,17 @@ organizations.delete("/:orgId/logo", async (c) => {
 
 	const currentLogo = (existingOrg as { logo?: string } | null)?.logo;
 
-	// Only delete from R2 if the logo is hosted there
+	// Only delete from R2 if the logo is one of this organization's files
+	const key = env.R2_PUBLIC_URL
+		? ownLogoKey(currentLogo, env.R2_PUBLIC_URL, orgId)
+		: null;
 	if (
-		currentLogo &&
-		env.R2_PUBLIC_URL &&
-		currentLogo.startsWith(env.R2_PUBLIC_URL) &&
+		key &&
 		env.R2_ACCOUNT_ID &&
 		env.R2_ACCESS_KEY_ID &&
 		env.R2_SECRET_ACCESS_KEY &&
 		env.R2_BUCKET
 	) {
-		const key = currentLogo.replace(`${env.R2_PUBLIC_URL}/`, "");
 		const s3 = new S3Client({
 			region: "auto",
 			endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
