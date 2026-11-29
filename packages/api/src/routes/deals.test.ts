@@ -1,0 +1,367 @@
+import { beforeEach, describe, expect, it, mock } from "bun:test";
+
+type Row = Record<string, unknown> & { _id: string };
+type Filter = Record<string, unknown>;
+
+// A small evaluator for the filters the deals routes build: equality,
+// $in on scalars and arrays, $gt on dates.
+function matches(row: Row, filter: Filter): boolean {
+	return Object.entries(filter).every(([key, condition]) => {
+		const value = row[key];
+		if (
+			condition &&
+			typeof condition === "object" &&
+			!(condition instanceof Date) &&
+			!Array.isArray(condition)
+		) {
+			const ops = condition as { $gt?: Date; $in?: unknown[] };
+			if (ops.$in) {
+				const values = Array.isArray(value) ? value : [value];
+				if (!values.some((item) => ops.$in?.includes(item))) {
+					return false;
+				}
+			}
+			if (ops.$gt && !(value instanceof Date && value > ops.$gt)) {
+				return false;
+			}
+			return true;
+		}
+		return value === condition;
+	});
+}
+
+// Runs the stages publicDealPipeline builds, in order.
+function runPipeline(rows: Row[], pipeline: Filter[]): Row[] {
+	let out = rows.map((row) => ({ ...row }));
+	for (const stage of pipeline) {
+		if (stage.$match) {
+			out = out.filter((row) => matches(row, stage.$match as Filter));
+		} else if (stage.$addFields) {
+			// featuredRank: $indexOfArray of the tier, unknown tiers last.
+			const { vars, in: choose } = (
+				stage.$addFields as {
+					featuredRank: {
+						$let: {
+							vars: { rank: { $indexOfArray: [string[], string] } };
+							in: { $cond: [unknown, number, string] };
+						};
+					};
+				}
+			).featuredRank.$let;
+			const order = vars.rank.$indexOfArray[0];
+			const fallback = choose.$cond[1];
+			out = out.map((row) => {
+				const rank = order.indexOf(row.featured as string);
+				return { ...row, featuredRank: rank < 0 ? fallback : rank };
+			});
+		} else if (stage.$sort) {
+			const keys = Object.entries(stage.$sort as Record<string, 1 | -1>);
+			out.sort((a, b) => {
+				for (const [key, direction] of keys) {
+					const left = a[key] instanceof Date ? +a[key] : (a[key] ?? 0);
+					const right = b[key] instanceof Date ? +b[key] : (b[key] ?? 0);
+					if (left < right) {
+						return -direction;
+					}
+					if (left > right) {
+						return direction;
+					}
+				}
+				return 0;
+			});
+		} else if (typeof stage.$skip === "number") {
+			out = out.slice(stage.$skip);
+		} else if (typeof stage.$limit === "number") {
+			out = out.slice(0, stage.$limit);
+		} else if (stage.$project) {
+			const fields = Object.keys(stage.$project as Filter);
+			out = out.map((row) => {
+				const projected: Row = { _id: row._id };
+				for (const field of fields) {
+					if (field in row) {
+						projected[field] = row[field];
+					}
+				}
+				return projected;
+			});
+		}
+	}
+	return out;
+}
+
+const NOW = Date.now();
+const DAY = 86_400_000;
+const at = (days: number) => new Date(NOW + days * DAY);
+
+let campaignRows: Row[] = [];
+let dealRows: Row[] = [];
+const dealUpdates: { filter: Filter; update: Filter }[] = [];
+
+function campaignQuery(filter: Filter) {
+	const query = {
+		select: () => query,
+		sort: () => query,
+		lean: () =>
+			Promise.resolve(
+				campaignRows
+					.filter((row) => matches(row, filter))
+					.sort((a, b) => +(a.startsAt as Date) - +(b.startsAt as Date))
+			),
+	};
+	return query;
+}
+
+mock.module("@updatenight/db", () => ({
+	Campaign: {
+		find: campaignQuery,
+		exists: (filter: Filter) =>
+			Promise.resolve(campaignRows.find((row) => matches(row, filter)) ?? null),
+	},
+	Deal: {
+		aggregate: (pipeline: Filter[]) =>
+			Promise.resolve(runPipeline(dealRows, pipeline)),
+		updateOne: (filter: Filter, update: Filter) => {
+			dealUpdates.push({ filter, update });
+			return Promise.resolve({ modifiedCount: 1 });
+		},
+	},
+}));
+
+const { campaigns, deals } = await import("./deals.ts");
+
+const OPEN = "a00000000000000000000001";
+const UPCOMING = "a00000000000000000000002";
+const CLOSED = "a00000000000000000000003";
+const ENDED = "a00000000000000000000004";
+
+function deal(id: string, fields: Partial<Row>): Row {
+	return {
+		_id: id,
+		campaignId: OPEN,
+		merchantName: `Merchant ${id}`,
+		merchantUrl: `https://${id}.example/`,
+		dealUrl: `https://${id}.example/deal`,
+		kind: "software",
+		countries: ["SG"],
+		headline: `Deal ${id}`,
+		startsAt: at(-5),
+		endsAt: at(5),
+		status: "published",
+		featured: "none",
+		source: "scraped",
+		sourcePageUrl: "https://source.example/page",
+		clicks: 7,
+		createdAt: at(-3),
+		publishedAt: at(-3),
+		...fields,
+	};
+}
+
+beforeEach(() => {
+	campaignRows = [
+		{
+			_id: UPCOMING,
+			slug: "bfcm-2027",
+			status: "upcoming",
+			startsAt: at(300),
+			endsAt: at(304),
+		},
+		{
+			_id: OPEN,
+			slug: "12-12-2026",
+			status: "open",
+			startsAt: at(10),
+			endsAt: at(11),
+		},
+		{
+			_id: CLOSED,
+			slug: "closed-by-admin",
+			status: "closed",
+			startsAt: at(1),
+			endsAt: at(20),
+		},
+		{
+			_id: ENDED,
+			slug: "ended-not-yet-closed",
+			status: "open",
+			startsAt: at(-10),
+			endsAt: at(-1),
+		},
+	];
+	dealRows = [];
+	dealUpdates.length = 0;
+});
+
+async function list(query: string) {
+	const response = await deals.request(`/${query}`);
+	return {
+		status: response.status,
+		body: (await response.json()) as {
+			deals: Row[];
+			nextCursor?: string;
+			error?: string;
+		},
+	};
+}
+
+const ids = (rows: Row[]) => rows.map((row) => row._id);
+
+describe("GET /api/campaigns", () => {
+	it("lists open and upcoming campaigns that have not ended, soonest first", async () => {
+		const response = await campaigns.request("/");
+		const body = (await response.json()) as { campaigns: Row[] };
+		expect(response.status).toBe(200);
+		expect(body.campaigns.map((row) => row.slug)).toEqual([
+			"12-12-2026",
+			"bfcm-2027",
+		]);
+	});
+});
+
+describe("GET /api/deals filters", () => {
+	it("returns only published deals that have not ended", async () => {
+		dealRows = [
+			deal("live", {}),
+			deal("draft", { status: "draft" }),
+			deal("expired", { status: "expired" }),
+			deal("past-end", { endsAt: at(-0.01) }),
+		];
+		const { body } = await list("");
+		expect(ids(body.deals)).toEqual(["live"]);
+	});
+
+	it("hides deals of closed campaigns and of campaigns past their end", async () => {
+		dealRows = [
+			deal("open", {}),
+			deal("upcoming", { campaignId: UPCOMING }),
+			deal("closed", { campaignId: CLOSED }),
+			deal("ended", { campaignId: ENDED }),
+		];
+		const { body } = await list("");
+		expect(ids(body.deals).sort()).toEqual(["open", "upcoming"]);
+	});
+
+	it("country=SG returns SG deals and worldwide deals, not other countries", async () => {
+		dealRows = [
+			deal("sg", { countries: ["SG"] }),
+			deal("sg-my", { countries: ["MY", "SG"] }),
+			deal("ww", { countries: ["WW"] }),
+			deal("my", { countries: ["MY"] }),
+		];
+		const { body } = await list("?country=sg");
+		expect(ids(body.deals).sort()).toEqual(["sg", "sg-my", "ww"]);
+	});
+
+	it("country=WW returns only worldwide deals", async () => {
+		dealRows = [
+			deal("sg", { countries: ["SG"] }),
+			deal("ww", { countries: ["WW"] }),
+		];
+		const { body } = await list("?country=WW");
+		expect(ids(body.deals)).toEqual(["ww"]);
+	});
+
+	it("rejects a country that is not two letters", async () => {
+		const { status } = await list("?country=Singapore");
+		expect(status).toBe(400);
+	});
+
+	it("filters by campaign slug, kind and category", async () => {
+		dealRows = [
+			deal("soft-dev", { category: "developer-tools" }),
+			deal("soft-design", { category: "design" }),
+			deal("shop-dev", { kind: "shop", category: "developer-tools" }),
+			deal("bfcm", { campaignId: UPCOMING, category: "developer-tools" }),
+		];
+		const { body } = await list(
+			"?campaign=12-12-2026&kind=software&category=developer-tools"
+		);
+		expect(ids(body.deals)).toEqual(["soft-dev"]);
+	});
+
+	it("answers 404 for an unknown campaign and an empty list for a closed one", async () => {
+		expect((await list("?campaign=nope")).status).toBe(404);
+		dealRows = [deal("closed", { campaignId: CLOSED })];
+		const closed = await list("?campaign=closed-by-admin");
+		expect(closed.status).toBe(200);
+		expect(closed.body.deals).toEqual([]);
+	});
+});
+
+describe("GET /api/deals order, fields and pages", () => {
+	it("puts hero first, then pass, then featured, then the newest", async () => {
+		dealRows = [
+			deal("old", { publishedAt: at(-4) }),
+			deal("featured", { featured: "featured", publishedAt: at(-4) }),
+			deal("new", { publishedAt: at(-1) }),
+			deal("pass", { featured: "pass", publishedAt: at(-4) }),
+			deal("hero", { featured: "hero", publishedAt: at(-4) }),
+		];
+		const { body } = await list("");
+		expect(ids(body.deals)).toEqual(["hero", "pass", "featured", "new", "old"]);
+	});
+
+	it("leaves out source, review and click fields", async () => {
+		dealRows = [
+			deal("one", { code: "SAVE10", entryId: "e00000000000000000000001" }),
+		];
+		const { body } = await list("");
+		const [first] = body.deals;
+		expect(first?.code).toBe("SAVE10");
+		expect(first?.campaignId).toBe(OPEN);
+		expect(first?.entryId).toBe("e00000000000000000000001");
+		for (const field of [
+			"source",
+			"sourcePageUrl",
+			"clicks",
+			"status",
+			"publishedAt",
+		]) {
+			expect(first).not.toHaveProperty(field);
+		}
+	});
+
+	it("pages with a cursor until no deal is left", async () => {
+		dealRows = [1, 2, 3, 4, 5].map((n) =>
+			deal(`d${n}`, { publishedAt: at(-n) })
+		);
+		const first = await list("?limit=2");
+		expect(ids(first.body.deals)).toEqual(["d1", "d2"]);
+		expect(first.body.nextCursor).toBeString();
+		const second = await list(`?limit=2&cursor=${first.body.nextCursor}`);
+		expect(ids(second.body.deals)).toEqual(["d3", "d4"]);
+		const third = await list(`?limit=2&cursor=${second.body.nextCursor}`);
+		expect(ids(third.body.deals)).toEqual(["d5"]);
+		expect(third.body.nextCursor).toBeUndefined();
+	});
+
+	it("rejects a cursor it did not make", async () => {
+		expect((await list("?cursor=not-a-cursor")).status).toBe(400);
+	});
+});
+
+describe("POST /api/deals/:id/click", () => {
+	const id = "d00000000000000000000001";
+	const click = (ip: string) =>
+		deals.request(`/${id}/click`, {
+			method: "POST",
+			headers: { "x-forwarded-for": ip },
+		});
+
+	it("counts a published deal's click once per visitor in the window", async () => {
+		expect((await click("203.0.113.1")).status).toBe(204);
+		expect((await click("203.0.113.1")).status).toBe(204);
+		expect((await click("203.0.113.2")).status).toBe(204);
+		expect(dealUpdates).toHaveLength(2);
+		expect(dealUpdates[0]).toEqual({
+			filter: { _id: id, status: "published" },
+			update: { $inc: { clicks: 1 } },
+		});
+	});
+
+	it("does not take a path that is not a deal id", async () => {
+		const response = await deals.request("/submit/click", { method: "POST" });
+		expect(response.status).toBe(404);
+		expect(dealUpdates).toHaveLength(0);
+	});
+});
