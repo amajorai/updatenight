@@ -233,6 +233,18 @@ POLAR_WEBHOOK_SECRET=your_webhook_secret
 
 Sponsor placements end on their own date. Call `POST {API_URL}/api/cron/sponsorships-expire` once a day with the header `x-cron-secret` set to `CRON_SECRET`, so ended placements are closed and their entries are no longer marked.
 
+### Deals calendar
+
+The deals campaigns move on their own dates. Call `POST {API_URL}/api/cron/deals-calendar` once a day with the header `x-cron-secret` set to `CRON_SECRET`. Each run opens a campaign whose `inviteAt` has come, closes one whose `endsAt` has passed, and expires draft and published deals past their own end date or their campaign's end. It never moves a campaign backwards and sends no email (invites and reminders are the mail sender's job, behind its own flag). Add `?dryRun=1` to see what it would change without writing anything. The answer lists the campaigns it moved and the number of deals it expired, and the server log gets one line per change.
+
+On the production host, a crontab line like this runs it at 00:05 Singapore time (16:05 UTC), with the secret read from a root-only file so it stays out of the crontab and the process list:
+
+```
+5 16 * * * curl -fsS -X POST -H @/etc/updatenight/cron-secret.header https://api.updatenight.com/api/cron/deals-calendar >> /var/log/updatenight-deals-calendar.log 2>&1
+```
+
+where `/etc/updatenight/cron-secret.header` holds the single line `x-cron-secret: <CRON_SECRET>` (mode 600). On the operator machine the same run is `bun run packages/db/src/deals-calendar-job.ts [--dry-run]` with `DATABASE_URL` set.
+
 ### Watch GitHub repositories
 
 Set `GITHUB_WATCH_ENABLED=true` to turn the GitHub watch on (it is off by default). Then call `POST {API_URL}/api/cron/github-watch?limit=50` every hour or so with the header `x-cron-secret` set to `CRON_SECRET`. Each call checks at most `limit` entries (200 at most) whose repository was last checked six hours ago or more, reads the head commit from the public git endpoint (no GitHub API quota), and discovers the components of a component library again when its repository has new commits. On the operator machine the same run is `bun run bulk github-watch [--limit N]`.
