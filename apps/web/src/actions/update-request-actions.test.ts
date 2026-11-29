@@ -28,3 +28,39 @@ it("posts an update request to the entry route with its reasons and comment", as
 		}
 	);
 });
+
+it("keeps the kind and slug inside their path segments", async () => {
+	serverFetch.mockClear();
+	await submitUpdateRequest({
+		kind: "tool",
+		slug: "a/b?c",
+		reasons: ["other"],
+		comment: "",
+	});
+
+	expect(serverFetch.mock.calls[0]?.[0]).toBe(
+		"/api/entries/tool/a%2Fb%3Fc/update-requests"
+	);
+});
+
+it("reports a failed request with its reason, and a generic one for odd failures", async () => {
+	serverFetch.mockRejectedValueOnce(new Error("API error 429"));
+	expect(
+		await submitUpdateRequest({
+			kind: "mcp",
+			slug: "x",
+			reasons: ["other"],
+			comment: "",
+		})
+	).toEqual({ ok: false, error: "API error 429" });
+
+	serverFetch.mockRejectedValueOnce("offline");
+	expect(
+		await submitUpdateRequest({
+			kind: "mcp",
+			slug: "x",
+			reasons: ["other"],
+			comment: "",
+		})
+	).toEqual({ ok: false, error: "Failed to submit request" });
+});

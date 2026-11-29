@@ -3,7 +3,9 @@ import { expect, it, mock } from "bun:test";
 const serverFetch = mock(async (_path: string, _init: RequestInit) => ({}));
 mock.module("@/src/lib/server-api", () => ({ serverFetch }));
 
-const { deleteCollectionAction } = await import("./actions.ts");
+const { createCollectionAction, deleteCollectionAction } = await import(
+	"./actions.ts"
+);
 
 it("deletes only the selected saved collection", async () => {
 	serverFetch.mockClear();
@@ -21,4 +23,29 @@ it("preserves API errors so the library UI can keep the folder visible", async (
 	const result = await deleteCollectionAction("folder-a");
 
 	expect(result).toEqual({ ok: false, error: expect.stringContaining("503") });
+});
+
+it("creates a folder and returns only its id and name", async () => {
+	serverFetch.mockClear();
+	serverFetch.mockResolvedValueOnce({
+		_id: "folder-b",
+		name: "Later",
+		userId: "u1",
+	});
+
+	expect(await createCollectionAction("Later")).toEqual({
+		_id: "folder-b",
+		name: "Later",
+	});
+	expect(serverFetch).toHaveBeenCalledWith("/api/library/collections", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ name: "Later" }),
+	});
+});
+
+it("returns no folder when the API refuses it", async () => {
+	serverFetch.mockRejectedValueOnce(new Error("API error 402"));
+
+	expect(await createCollectionAction("Later")).toBeNull();
 });
