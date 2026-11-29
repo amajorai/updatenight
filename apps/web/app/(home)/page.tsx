@@ -5,19 +5,15 @@ import type {
 	PublicBuilderProfile,
 	ShowcaseProject,
 } from "@updatenight/types";
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { FeedClient } from "@/src/components/community/feed-client";
 import { HomeRail } from "@/src/components/community/home-rail";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { getServerSession } from "@/src/lib/auth-server";
+import { homeMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
-export const metadata: Metadata = {
-	title: "Explore software and meet the people building it",
-	description:
-		"Discover software projects, follow build updates, find talented builders, and join the next challenge.",
-};
+export const generateMetadata = homeMetadata;
 
 interface ToolItem {
 	name: string;

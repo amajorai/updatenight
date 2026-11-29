@@ -1,14 +1,10 @@
-import type { Metadata } from "next";
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryBrowser } from "@/src/components/discovery";
 import { ListingError } from "@/src/components/listing-error";
+import { toolsListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
-export const metadata: Metadata = {
-	title: "Tools",
-	description:
-		"Browse and discover tools for developers: frameworks, SDKs, libraries, and APIs.",
-};
+export const generateMetadata = toolsListMetadata;
 
 const TITLE = "Tools";
 const SUBTITLE =

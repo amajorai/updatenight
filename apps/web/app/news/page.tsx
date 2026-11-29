@@ -1,17 +1,13 @@
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Newspaper } from "lucide-react";
-import type { Metadata } from "next";
 import { ListingError } from "@/src/components/listing-error";
 import { NewsItem } from "@/src/components/news-item";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { newsListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
-export const metadata: Metadata = {
-	title: "News",
-	description:
-		"AI developer news shared by the Update Night community, newest first.",
-};
+export const generateMetadata = newsListMetadata;
 
 const SUBTITLE = "Everything shared so far, newest first.";
 

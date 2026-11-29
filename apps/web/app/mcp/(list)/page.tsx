@@ -1,14 +1,10 @@
-import type { Metadata } from "next";
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryBrowser } from "@/src/components/discovery";
 import { ListingError } from "@/src/components/listing-error";
+import { mcpListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
-export const metadata: Metadata = {
-	title: "MCP servers",
-	description:
-		"Browse and discover MCP servers and Model Context Protocol integrations for AI agents.",
-};
+export const generateMetadata = mcpListMetadata;
 
 const TITLE = "MCP servers";
 const SUBTITLE =
