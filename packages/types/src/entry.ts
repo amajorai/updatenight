@@ -46,8 +46,16 @@ export const COMPONENT_SOURCES = [
 
 export type ComponentSource = (typeof COMPONENT_SOURCES)[number];
 
-/** "unavailable": the repository is gone or private. */
-export const GITHUB_WATCH_STATUSES = ["ok", "unavailable", "error"] as const;
+/**
+ * "unavailable": the repository is gone or private. "invalid": the repoUrl
+ * is not a repository URL (a catalog data problem, no request is made).
+ */
+export const GITHUB_WATCH_STATUSES = [
+	"ok",
+	"unavailable",
+	"error",
+	"invalid",
+] as const;
 
 export type GithubWatchStatus = (typeof GITHUB_WATCH_STATUSES)[number];
 

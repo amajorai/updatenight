@@ -7,7 +7,11 @@ import type { ComponentSource } from "@updatenight/types/entry";
 import type { DiscoverySource, EnrichedComponent } from "./discover.ts";
 import { parseGithubRepoUrl } from "./github-tree.ts";
 import { toComponentSlug } from "./names.ts";
-import { cleanTagline, decideComponentStatus } from "./rules.ts";
+import {
+	cleanTagline,
+	decideComponentStatus,
+	usefulDescription,
+} from "./rules.ts";
 import { siteHost } from "./sitemap.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: mongoose models are passed in
@@ -97,7 +101,10 @@ function scrapedValues(
 	source: SyncInput["source"],
 	now: Date
 ) {
-	const description = component.description?.trim() ?? "";
+	const description = usefulDescription(component.description, component.name, [
+		library.name,
+		library.slug,
+	]);
 	return {
 		name: component.name,
 		tagline: cleanTagline(description),

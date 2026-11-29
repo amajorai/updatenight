@@ -1,7 +1,9 @@
 /**
  * GitHub watch: records the head commit of every entry with a GitHub
  * repoUrl and notices new commits. A changed component library is
- * discovered again; other kinds only get `github.changedAt`.
+ * discovered again; other kinds only get `github.changedAt`. Components
+ * linked to a library carry the library's repoUrl and are not checked on
+ * their own: the library's check covers them.
  */
 import {
 	fetchGithubHead,
@@ -35,17 +37,23 @@ export interface GithubWatchStats {
 	changed: number;
 	checked: number;
 	errors: number;
+	/** Entries whose repoUrl is not a repository URL; no request was made. */
+	invalid: number;
 	librariesResynced: number;
 	reachable: number;
 	unavailable: number;
 	unavailableRepos: string[];
 }
 
-/** Entries due for a check: never checked, or checked six hours ago or more. */
+/**
+ * Entries due for a check: never checked, or checked six hours ago or more.
+ * Components linked to a library are left to the library's check.
+ */
 export function githubWatchFilter(now: Date): Record<string, unknown> {
 	return {
 		repoUrl: { $regex: GITHUB_REPO_URL_RE.source, $options: "i" },
 		status: { $ne: "archived" },
+		parentLibraryId: null,
 		$or: [
 			{ "github.checkedAt": { $exists: false } },
 			{
@@ -66,10 +74,15 @@ function looseRef(repoUrl: string): { owner: string; repo: string } {
 // biome-ignore lint/suspicious/noExplicitAny: lean mongoose rows
 type Row = any;
 
+/** A head check, or "invalid" when the repoUrl could not be parsed. */
+export type GithubWatchResult =
+	| GithubHeadResult
+	| { reason: string; status: "invalid" };
+
 export function githubWatchUpdate(
 	row: Row,
 	ref: { owner: string; repo: string },
-	result: GithubHeadResult,
+	result: GithubWatchResult,
 	now: Date
 ): { changed: boolean; update: Record<string, unknown> } {
 	const previous = row.github ?? {};
@@ -139,6 +152,7 @@ export async function runGithubWatch(
 		changed: 0,
 		checked: 0,
 		errors: 0,
+		invalid: 0,
 		librariesResynced: 0,
 		reachable: 0,
 		unavailable: 0,
@@ -152,9 +166,9 @@ export async function runGithubWatch(
 		async (row) => {
 			const strict = parseGithubRepoUrl(row.repoUrl);
 			const ref = strict ?? looseRef(row.repoUrl);
-			const result: GithubHeadResult = strict
+			const result: GithubWatchResult = strict
 				? await fetchGithubHead(strict, network)
-				: { reason: "not a repository URL", status: "error" };
+				: { reason: "not a repository URL", status: "invalid" };
 			const checkedAt = now();
 			const { changed, update } = githubWatchUpdate(
 				row,
@@ -166,6 +180,10 @@ export async function runGithubWatch(
 			stats.checked++;
 			if (result.status === "ok") {
 				stats.reachable++;
+			} else if (result.status === "invalid") {
+				// A catalog data problem, recorded on the entry and counted, not
+				// logged on every run.
+				stats.invalid++;
 			} else if (result.status === "unavailable") {
 				stats.unavailable++;
 				stats.unavailableRepos.push(

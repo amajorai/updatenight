@@ -21,6 +21,10 @@ function same(a: unknown, b: unknown): boolean {
 }
 
 function matchesCondition(value: unknown, condition: unknown): boolean {
+	// As in MongoDB, { field: null } matches a missing field too.
+	if (condition === null) {
+		return value == null;
+	}
 	if (condition instanceof RegExp) {
 		return typeof value === "string" && condition.test(value);
 	}

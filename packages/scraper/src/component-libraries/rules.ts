@@ -17,6 +17,9 @@ const DOUBLE_SPACE_RE = / {2,}/g;
 const SPACE_BEFORE_PUNCTUATION_RE = / ([,.;:!?])/g;
 const DANGLING_AND_RE = /^(and|,)\s+/i;
 const BROKEN_LIST_RE = /,\s*(and\s+)?(?=[,.]|$)/g;
+const PLACEHOLDER_DESCRIPTION_RE =
+	/^(an?|the)\s+(ui\s+|react\s+|vue\s+|svelte\s+)?(component|block)\.?$/i;
+const TITLE_SEPARATOR_RE = /^\s+[-|:·]\s+(.+)$/;
 
 /** Replaces em and en dashes the way the catalog writes text. */
 export function stripDashes(value: string): string {
@@ -74,6 +77,42 @@ export function cleanTagline(description: string | undefined): string {
 		return "";
 	}
 	return tagline.charAt(0).toUpperCase() + tagline.slice(1);
+}
+
+/**
+ * A description that says something about the component, or "" for a
+ * placeholder ("A ui component.") or a page title used as a description
+ * ("Accordion - shadcn-ng"). Without one a component needs a preview to
+ * be published.
+ */
+export function usefulDescription(
+	description: string | undefined,
+	name: string | undefined,
+	libraryNames: ReadonlyArray<string | undefined> = []
+): string {
+	const text = description?.replace(WHITESPACE_RE, " ").trim() ?? "";
+	if (!text || PLACEHOLDER_DESCRIPTION_RE.test(text)) {
+		return "";
+	}
+	const lowerName = name?.trim().toLowerCase();
+	if (!lowerName) {
+		return text;
+	}
+	const lower = text.toLowerCase().replace(TRAILING_PUNCTUATION_RE, "");
+	if (lower === lowerName) {
+		return "";
+	}
+	// "{name} - {library}" or "{name} | {library}": the page title.
+	const suffix = TITLE_SEPARATOR_RE.exec(
+		lower.startsWith(lowerName) ? lower.slice(lowerName.length) : ""
+	)?.[1];
+	if (
+		suffix &&
+		libraryNames.some((value) => value?.trim().toLowerCase() === suffix)
+	) {
+		return "";
+	}
+	return text;
 }
 
 export interface ComponentStatusInput {

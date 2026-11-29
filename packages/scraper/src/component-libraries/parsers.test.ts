@@ -202,6 +202,18 @@ describe("GitHub tree parsing", () => {
 		expect(
 			parseGithubRepoUrl("https://github.com/acme/ui/tree/main/packages")
 		).toEqual({ owner: "acme", repo: "ui" });
+		expect(
+			parseGithubRepoUrl(
+				"https://github.com/acme/cli, https://github.com/acme/cli.git"
+			)
+		).toEqual({ owner: "acme", repo: "cli" });
+		expect(parseGithubRepoUrl("https://github.com/acme/cli.git, ")).toEqual({
+			owner: "acme",
+			repo: "cli",
+		});
+		expect(
+			parseGithubRepoUrl(`https://github.com/acme/${"x".repeat(101)}`)
+		).toBeUndefined();
 		expect(parseGithubRepoUrl("https://github.com/orgs/acme")).toBeUndefined();
 		expect(parseGithubRepoUrl("https://gitlab.com/acme/ui")).toBeUndefined();
 		expect(parseGithubRepoUrl("http://github.com/acme/ui")).toBeUndefined();

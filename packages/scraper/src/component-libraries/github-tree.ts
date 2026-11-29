@@ -11,6 +11,7 @@ import {
 const GITHUB_REPO_PATH_RE =
 	/^\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})(?:\/.*)?$/;
 const GIT_SUFFIX_RE = /\.git$/;
+const URL_LIST_SEPARATOR_RE = /[\s,]+/;
 const RESERVED_OWNERS = new Set([
 	"about",
 	"apps",
@@ -36,12 +37,15 @@ export interface GithubRepoRef {
 export function parseGithubRepoUrl(
 	value: string | undefined
 ): GithubRepoRef | undefined {
-	if (!value) {
+	// Some catalog rows hold a list ("https://github.com/a/b, https://...");
+	// the first URL is the repository.
+	const first = value?.trim().split(URL_LIST_SEPARATOR_RE)[0];
+	if (!first) {
 		return;
 	}
 	let url: URL;
 	try {
-		url = new URL(value);
+		url = new URL(first);
 	} catch {
 		return;
 	}

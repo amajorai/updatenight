@@ -4,6 +4,7 @@ import {
 	decideComponentStatus,
 	genericValues,
 	MAX_TAGLINE_LENGTH,
+	usefulDescription,
 } from "./rules.ts";
 
 describe("component taglines", () => {
@@ -53,6 +54,30 @@ describe("component status", () => {
 		expect(
 			decideComponentStatus({ ...base, description: "x", name: " " })
 		).toBe("draft");
+	});
+});
+
+describe("useful descriptions", () => {
+	it("drops placeholders and page titles, keeps real text", () => {
+		const libs = ["shadcn-ng", "shadcn-ng-x1"];
+		expect(usefulDescription("A ui component.", "Float")).toBe("");
+		expect(usefulDescription("An UI component", "Float")).toBe("");
+		expect(usefulDescription("Accordion - shadcn-ng", "Accordion", libs)).toBe(
+			""
+		);
+		expect(usefulDescription("Accordion | shadcn-ng", "Accordion", libs)).toBe(
+			""
+		);
+		expect(usefulDescription("Accordion.", "Accordion")).toBe("");
+		expect(
+			usefulDescription(
+				"Biome - One toolchain for your web project",
+				"Biome",
+				libs
+			)
+		).toBe("Biome - One toolchain for your web project");
+		expect(usefulDescription("  A  button. ", "Button")).toBe("A button.");
+		expect(usefulDescription(undefined, "Button")).toBe("");
 	});
 });
 

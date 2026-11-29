@@ -144,6 +144,23 @@ describe("GitHub watch runs", () => {
 			homepageUrl: "https://norepo.dev",
 			repoUrl: "https://gitlab.com/acme/x",
 		},
+		{
+			_id: "part",
+			kind: "component",
+			slug: "acme-ui-button",
+			name: "Button",
+			homepageUrl: "https://ui.acme.dev",
+			repoUrl: "https://github.com/acme/ui",
+			parentLibraryId: "lib",
+		},
+		{
+			_id: "junk",
+			kind: "tool",
+			slug: "junk",
+			name: "Junk",
+			homepageUrl: "https://junk.dev",
+			repoUrl: `https://github.com/acme/${"x".repeat(120)}`,
+		},
 	];
 
 	it("records heads, notices new commits, and discovers changed libraries again", async () => {
@@ -161,7 +178,9 @@ describe("GitHub watch runs", () => {
 		});
 
 		expect(first).toMatchObject({
-			checked: 3,
+			checked: 4,
+			errors: 0,
+			invalid: 1,
 			reachable: 2,
 			unavailable: 1,
 			changed: 0,
@@ -178,6 +197,13 @@ describe("GitHub watch runs", () => {
 			status: "ok",
 		});
 		expect(Entry.docs[3]?.github).toBeUndefined();
+		// The linked component is covered by its library, never checked alone.
+		expect(Entry.docs[4]?.github).toBeUndefined();
+		expect(Entry.docs[5]?.github).toMatchObject({
+			status: "invalid",
+			error: "not a repository URL",
+			checkedAt: t0,
+		});
 
 		// Within six hours nothing is due.
 		const soon = await runGithubWatch(Entry, {
@@ -190,7 +216,7 @@ describe("GitHub watch runs", () => {
 		const t1 = new Date(t0.getTime() + 7 * 60 * 60 * 1000);
 		const second = await runGithubWatch(Entry, {
 			delayMs: 0,
-			limit: 3,
+			limit: 4,
 			network: fakeGit({ "acme/ui": SHA_B, "acme/cli": SHA_A }),
 			now: () => t1,
 			onLibraryChanged: (library) => {
@@ -200,8 +226,9 @@ describe("GitHub watch runs", () => {
 		});
 
 		expect(second).toMatchObject({
-			checked: 3,
+			checked: 4,
 			changed: 1,
+			invalid: 1,
 			librariesResynced: 1,
 			unavailable: 1,
 		});
