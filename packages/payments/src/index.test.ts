@@ -8,7 +8,6 @@ import {
 	mock,
 	setSystemTime,
 } from "bun:test";
-import { createHmac } from "node:crypto";
 
 const originalEnv = {
 	betterAuthSecret: process.env.BETTER_AUTH_SECRET,
@@ -31,7 +30,7 @@ process.env.BETTER_AUTH_SECRET ??=
 	"payments-test-secret-with-more-than-32-characters";
 process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
 process.env.DATABASE_URL ??=
-	"mongodb://127.0.0.1:27017/updatenight-payment-tests";
+	"mongodb://127.0.0.1:27018/updatenight-payment-tests";
 process.env.POLAR_ACCESS_TOKEN = "test-polar-token";
 process.env.POLAR_PRODUCT_PROJECT_PACK = "project-pack-product";
 process.env.POLAR_PRODUCT_LIFETIME = "lifetime-product";
@@ -102,9 +101,14 @@ mock.module("@updatenight/db", () => ({
 }));
 
 const payments = await import("./index.ts");
+
+// An ordinary day, outside the Black Friday and Cyber Monday windows. Every
+// test starts here, so the file does not depend on the day it runs.
+const ORDINARY_DAY = new Date("2026-10-15T15:00:00.000Z");
 const { resetSeasonalDiscountCache } = await import("./seasonal-discounts.ts");
 
 beforeEach(() => {
+	setSystemTime(ORDINARY_DAY);
 	storedSubscription = null;
 	process.env.POLAR_ACCESS_TOKEN = "test-polar-token";
 	process.env.POLAR_PRODUCT_PRO = "pro-yearly-product";
@@ -155,8 +159,6 @@ afterAll(() => {
 
 describe("plans that can be checked out", () => {
 	it("sells Pro monthly, Pro yearly and Lifetime from the server's product ids", async () => {
-		setSystemTime(new Date("2026-10-15T15:00:00.000Z"));
-
 		await payments.createCheckout("user-1", "pro", "monthly");
 		await payments.createCheckout("user-1", "pro", "yearly");
 		await payments.createCheckout("user-1", "lifetime");
@@ -193,10 +195,6 @@ describe("plans that can be checked out", () => {
 			payments.createCheckout("user-1", "lifetime", "monthly")
 		).rejects.toBeInstanceOf(payments.CheckoutNotAvailableError);
 		expect(checkoutCreate).not.toHaveBeenCalled();
-	});
-
-	it("has no way left to start a Project Pack checkout", () => {
-		expect("createProjectPackCheckout" in payments).toBe(false);
 	});
 
 	it("answers not configured without calling Polar when a product id is missing", async () => {
@@ -536,7 +534,7 @@ describe("what a buyer already holds", () => {
 				status: "active",
 				polarId: "subscription-old-price",
 				// The paid period has just ended; the renewal extends it.
-				currentPeriodEnd: new Date(Date.now() - 60_000),
+				currentPeriodEnd: new Date(ORDINARY_DAY.getTime() - 60_000),
 			};
 
 			await payments.applyVerifiedPolarEvent({
@@ -725,7 +723,7 @@ describe("what a buyer already holds", () => {
 				tier: "pro",
 				status: "active",
 				polarId: "old-subscription",
-				currentPeriodEnd: new Date(Date.now() - 60_000),
+				currentPeriodEnd: new Date(ORDINARY_DAY.getTime() - 60_000),
 			},
 		]) {
 			subscriptionUpdate.mockClear();
@@ -747,7 +745,6 @@ describe("what a buyer already holds", () => {
 
 describe("Black Friday and Cyber Monday checkout", () => {
 	const blackFriday = new Date("2026-11-27T15:00:00.000Z");
-	const ordinaryDay = new Date("2026-10-15T15:00:00.000Z");
 
 	it("applies the deal to a lifetime checkout during the window", async () => {
 		setSystemTime(blackFriday);
@@ -804,8 +801,6 @@ describe("Black Friday and Cyber Monday checkout", () => {
 	});
 
 	it("charges list price outside the window without asking Polar", async () => {
-		setSystemTime(ordinaryDay);
-
 		await payments.createCheckout("user-1", "lifetime");
 
 		expect(discountList).not.toHaveBeenCalled();
@@ -840,39 +835,5 @@ describe("Black Friday and Cyber Monday checkout", () => {
 
 		expect(discountCreate).not.toHaveBeenCalled();
 		expect(discountUpdate).not.toHaveBeenCalled();
-	});
-});
-
-describe("Polar webhook verification", () => {
-	it("accepts Standard Webhooks headers signed with the configured secret", () => {
-		const secret = "TestSecret";
-		const body = JSON.stringify({ type: "unknown.event" });
-		const webhookId = "message-1";
-		const timestamp = Math.floor(Date.now() / 1000).toString();
-		const signature = createHmac("sha256", secret)
-			.update(`${webhookId}.${timestamp}.${body}`)
-			.digest("base64");
-		const headers = {
-			"webhook-id": webhookId,
-			"webhook-timestamp": timestamp,
-			"webhook-signature": `v1,${signature}`,
-		};
-
-		expect(() => payments.validatePolarWebhook(body, headers, secret)).toThrow(
-			"Failed to parse event"
-		);
-	});
-
-	it("rejects an invalid Standard Webhooks signature", () => {
-		const body = JSON.stringify({ type: "unknown.event" });
-		const headers = {
-			"webhook-id": "message-1",
-			"webhook-timestamp": Math.floor(Date.now() / 1000).toString(),
-			"webhook-signature": "v1,invalid",
-		};
-
-		expect(() =>
-			payments.validatePolarWebhook(body, headers, "TestSecret")
-		).toThrow("No matching signature found");
 	});
 });

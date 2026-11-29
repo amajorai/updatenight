@@ -1,4 +1,18 @@
-import { afterAll, expect, mock, test } from "bun:test";
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	mock,
+	setSystemTime,
+} from "bun:test";
+import { createHmac } from "node:crypto";
+
+// The signature check of the Polar SDK is real here; only the database is a
+// stub that records writes. The clock is frozen, so "too old" and "too new"
+// are exact.
 
 mock.module("@updatenight/env/server", () => ({ env: {} }));
 const writes: unknown[] = [];
@@ -13,9 +27,14 @@ mock.module("@updatenight/db", () => ({
 		},
 	},
 }));
-const { handleWebhook } = await import("./index");
+const { handleWebhook, validatePolarWebhook } = await import("./index.ts");
+
+const originalSecret = process.env.POLAR_WEBHOOK_SECRET;
 const secret = "polar-raw-secret";
 const date = "2026-10-08T00:00:00.000Z";
+const NOW = new Date("2026-10-08T00:01:00.000Z");
+const nowSeconds = Math.floor(NOW.getTime() / 1000);
+
 const customer = {
 	id: "customer",
 	created_at: date,
@@ -83,71 +102,226 @@ const body = JSON.stringify({
 	timestamp: date,
 	data,
 });
-async function request(
-	raw = body,
-	timestamp = String(Math.floor(Date.now() / 1000)),
-	signed = true
-) {
-	const headers: Record<string, string> = {
-		"content-type": "application/json",
+
+interface Delivery {
+	/** The body that is sent; the signature is always made for `signed`. */
+	sent?: string;
+	signed?: string;
+	signedId?: string;
+	signWith?: string;
+	timestamp?: number;
+	unsigned?: boolean;
+}
+
+function signatureHeaders({
+	signed = body,
+	signedId = "delivery",
+	signWith = secret,
+	timestamp = nowSeconds,
+}: Delivery = {}): Record<string, string> {
+	const signature = createHmac("sha256", signWith)
+		.update(`${signedId}.${timestamp}.${signed}`)
+		.digest("base64");
+	return {
+		"webhook-id": "delivery",
+		"webhook-timestamp": String(timestamp),
+		"webhook-signature": `v1,${signature}`,
 	};
-	if (signed) {
-		const key = await crypto.subtle.importKey(
-			"raw",
-			new TextEncoder().encode(secret),
-			{ name: "HMAC", hash: "SHA-256" },
-			false,
-			["sign"]
-		);
-		const signature = Buffer.from(
-			await crypto.subtle.sign(
-				"HMAC",
-				key,
-				new TextEncoder().encode(`delivery.${timestamp}.${body}`)
-			)
-		).toString("base64");
-		Object.assign(headers, {
-			"webhook-id": "delivery",
-			"webhook-timestamp": timestamp,
-			"webhook-signature": `v1,${signature}`,
-		});
-	}
-	return new Request("https://api.test/webhooks/polar", {
+}
+
+function delivery(options: Delivery = {}) {
+	return new Request("https://api.test/api/billing/webhook", {
 		method: "POST",
-		headers,
-		body: raw,
+		headers: {
+			"content-type": "application/json",
+			...(options.unsigned ? {} : signatureHeaders(options)),
+		},
+		body: options.sent ?? options.signed ?? body,
 	});
 }
-test("webhooks fail closed before billing writes, while signed provider subscriptions retain owner and expiry", async () => {
-	process.env.POLAR_WEBHOOK_SECRET = "";
-	await expect(handleWebhook(await request())).rejects.toThrow("secret");
+
+const proWrite = [
+	{ userId: "owner" },
+	{
+		userId: "owner",
+		tier: "pro",
+		status: "active",
+		polarId: "subscription",
+		currentPeriodEnd: new Date("2026-11-08T00:00:00.000Z"),
+		// A recurring plan clears any earlier Project Pack expiry.
+		expiresAt: null,
+	},
+	{ upsert: true },
+];
+
+beforeEach(() => {
+	setSystemTime(NOW);
 	process.env.POLAR_WEBHOOK_SECRET = secret;
-	await expect(
-		handleWebhook(await request(body, undefined, false))
-	).rejects.toThrow();
-	await expect(handleWebhook(await request(`${body} `))).rejects.toThrow();
-	await expect(
-		handleWebhook(
-			await request(body, String(Math.floor(Date.now() / 1000) - 601))
-		)
-	).rejects.toThrow();
-	expect(writes).toHaveLength(0);
-	await handleWebhook(await request());
-	expect(writes).toHaveLength(1);
-	expect(writes[0]).toEqual([
-		{ userId: "owner" },
-		{
-			userId: "owner",
-			tier: "pro",
-			status: "active",
-			polarId: "subscription",
-			currentPeriodEnd: new Date("2026-11-08T00:00:00.000Z"),
-			// A recurring plan clears any earlier Project Pack expiry.
-			expiresAt: null,
-		},
-		{ upsert: true },
-	]);
+	writes.length = 0;
 });
+
+afterEach(() => {
+	setSystemTime();
+});
+
 afterAll(() => {
-	process.env.POLAR_WEBHOOK_SECRET = undefined;
+	if (originalSecret === undefined) {
+		delete process.env.POLAR_WEBHOOK_SECRET;
+	} else {
+		process.env.POLAR_WEBHOOK_SECRET = originalSecret;
+	}
+});
+
+describe("a Polar webhook request is refused before any billing write", () => {
+	it("when no signing secret is configured, even with a signature", async () => {
+		process.env.POLAR_WEBHOOK_SECRET = "";
+		await expect(handleWebhook(delivery())).rejects.toThrow(
+			"Polar webhook secret is not configured"
+		);
+		await expect(handleWebhook(delivery({ signWith: "" }))).rejects.toThrow(
+			"Polar webhook secret is not configured"
+		);
+
+		delete process.env.POLAR_WEBHOOK_SECRET;
+		await expect(handleWebhook(delivery())).rejects.toThrow(
+			"Polar webhook secret is not configured"
+		);
+
+		expect(writes).toHaveLength(0);
+	});
+
+	it("when it carries no signature", async () => {
+		await expect(handleWebhook(delivery({ unsigned: true }))).rejects.toThrow(
+			"Missing required headers"
+		);
+
+		expect(writes).toHaveLength(0);
+	});
+
+	it("when it was signed with another secret", async () => {
+		await expect(
+			handleWebhook(delivery({ signWith: "another-secret" }))
+		).rejects.toThrow("No matching signature found");
+
+		expect(writes).toHaveLength(0);
+	});
+
+	it("when the body was changed after it was signed", async () => {
+		const otherBuyer = body.replace(
+			'"external_id":"owner"',
+			'"external_id":"thief"'
+		);
+		expect(otherBuyer).not.toBe(body);
+
+		await expect(handleWebhook(delivery({ sent: otherBuyer }))).rejects.toThrow(
+			"No matching signature found"
+		);
+		await expect(handleWebhook(delivery({ sent: `${body} ` }))).rejects.toThrow(
+			"No matching signature found"
+		);
+
+		expect(writes).toHaveLength(0);
+	});
+
+	it("when the signature belongs to another delivery id", async () => {
+		await expect(
+			handleWebhook(delivery({ signedId: "an-earlier-delivery" }))
+		).rejects.toThrow("No matching signature found");
+
+		expect(writes).toHaveLength(0);
+	});
+
+	it("when its timestamp is more than five minutes old or ahead", async () => {
+		// The signature itself is valid for each of these timestamps.
+		for (const timestamp of [nowSeconds - 601, nowSeconds - 301]) {
+			await expect(handleWebhook(delivery({ timestamp }))).rejects.toThrow(
+				"Message timestamp too old"
+			);
+		}
+		await expect(
+			handleWebhook(delivery({ timestamp: nowSeconds + 301 }))
+		).rejects.toThrow("Message timestamp too new");
+
+		expect(writes).toHaveLength(0);
+	});
+
+	it("when it is signed but is not an event Polar sends", async () => {
+		for (const signed of [
+			JSON.stringify({ type: "unknown.event", data }),
+			JSON.stringify({ type: "subscription.updated", data: { id: "x" } }),
+			"not json",
+		]) {
+			await expect(handleWebhook(delivery({ signed }))).rejects.toThrow();
+		}
+
+		expect(writes).toHaveLength(0);
+	});
+});
+
+describe("a signed Polar webhook request", () => {
+	it("gives the plan to the account of the signed customer until the period end", async () => {
+		await handleWebhook(delivery());
+
+		expect(writes).toEqual([proWrite]);
+	});
+
+	it("is still accepted a few minutes after it was signed", async () => {
+		await handleWebhook(delivery({ timestamp: nowSeconds - 240 }));
+
+		expect(writes).toEqual([proWrite]);
+	});
+
+	it("takes the buyer from the signed customer, not from the metadata", async () => {
+		const signed = JSON.stringify({
+			type: "subscription.updated",
+			timestamp: date,
+			data: { ...data, metadata: { userId: "someone-else" } },
+		});
+
+		await handleWebhook(delivery({ signed }));
+
+		expect(writes).toEqual([proWrite]);
+	});
+
+	it("writes the same row when Polar delivers the event again", async () => {
+		await handleWebhook(delivery());
+		await handleWebhook(delivery());
+
+		expect(writes).toEqual([proWrite, proWrite]);
+	});
+});
+
+// The billing route calls this check on the raw body before anything else.
+describe("validatePolarWebhook", () => {
+	it("passes a body that Polar signed with the configured secret", () => {
+		expect(() =>
+			validatePolarWebhook(body, signatureHeaders(), secret)
+		).not.toThrow();
+	});
+
+	it("gets past the signature for a signed body and fails only on the unknown event", () => {
+		const unknown = JSON.stringify({ type: "unknown.event" });
+
+		expect(() =>
+			validatePolarWebhook(
+				unknown,
+				signatureHeaders({ signed: unknown }),
+				secret
+			)
+		).toThrow("Failed to parse event");
+	});
+
+	it("rejects a signature that does not match", () => {
+		const headers = {
+			...signatureHeaders(),
+			"webhook-signature": "v1,invalid",
+		};
+
+		expect(() => validatePolarWebhook(body, headers, secret)).toThrow(
+			"No matching signature found"
+		);
+		expect(() =>
+			validatePolarWebhook(body, signatureHeaders(), "another-secret")
+		).toThrow("No matching signature found");
+	});
 });

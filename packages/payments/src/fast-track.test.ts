@@ -1,4 +1,13 @@
-import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	mock,
+	setSystemTime,
+} from "bun:test";
 
 const KEYS = [
 	"POLAR_ACCESS_TOKEN",
@@ -15,6 +24,7 @@ const original = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
 const secret = "polar-raw-secret";
 const REQUEST_ID = "64b7f0c2a1d3e4f5a6b7c8d9";
 const OTHER_REQUEST_ID = "64b7f0c2a1d3e4f5a6b7c8da";
+// Black Friday 2026: the seasonal deal runs, and the fee still gets none.
 const date = "2026-11-27T10:00:00.000Z";
 
 process.env.SKIP_ENV_VALIDATION = "1";
@@ -56,6 +66,8 @@ mock.module("@updatenight/db", () => ({
 const payments = await import("./index.ts");
 
 beforeEach(() => {
+	// A fixed clock: the signed requests below carry this time.
+	setSystemTime(new Date(date));
 	process.env.POLAR_ACCESS_TOKEN = "test-polar-token";
 	process.env.POLAR_PRODUCT_FAST_TRACK = "fast-track-product";
 	process.env.POLAR_PRODUCT_LIFETIME = "lifetime-product";
@@ -69,6 +81,10 @@ beforeEach(() => {
 	updateRequest.mockClear();
 	requestWrites.length = 0;
 	subscriptionWrites.length = 0;
+});
+
+afterEach(() => {
+	setSystemTime();
 });
 
 afterAll(() => {
