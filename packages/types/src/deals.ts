@@ -79,6 +79,10 @@ export interface Campaign {
 	name: string;
 	/** When reminders go out. Defaults to 7 days before startsAt. */
 	reminderAt: Date;
+	/** Set when the invite sender stopped; no invite goes out while set. */
+	sendingStopAt?: Date;
+	/** Why the invite sender stopped this campaign (bounce or complaint rate). */
+	sendingStopReason?: string;
 	slug: string;
 	startsAt: Date;
 	status: CampaignStatus;

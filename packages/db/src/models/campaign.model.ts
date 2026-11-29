@@ -24,6 +24,10 @@ const campaignSchema = new Schema(
 		// default, set by whoever creates the campaign).
 		inviteAt: { type: Date, required: true },
 		reminderAt: { type: Date, required: true },
+		// Set once by the invite sender when bounces or complaints pass their
+		// limit. Nothing more goes out for this campaign until an admin clears it.
+		sendingStopAt: { type: Date },
+		sendingStopReason: { type: String },
 		// Moved forward by the calendar job, never by a public request.
 		status: {
 			type: String,
