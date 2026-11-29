@@ -1,8 +1,15 @@
 import { zValidator } from "@hono/zod-validator";
-import { categoryFromSlug, LANDING_KINDS } from "@updatenight/types/landings";
+import {
+	ALTERNATIVES_LIMIT,
+	categoryFromSlug,
+	LANDING_KINDS,
+	selectAlternatives,
+} from "@updatenight/types/landings";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
+	ALTERNATIVES_FIELDS,
+	buildAlternativesLanding,
 	buildCategoryLanding,
 	CATEGORY_LANDING_FIELDS,
 	LANDING_SITEMAP_FIELDS,
@@ -65,6 +72,67 @@ landings.get(
 		return c.json(
 			buildCategoryLanding({ kind, category, kindTotal, rows, brands })
 		);
+	}
+);
+
+/** The most rows an alternatives page ranks; far more than it lists. */
+const ALTERNATIVES_SCAN_LIMIT = 2000;
+
+// GET /landings/alternatives?kind=tool&slug=cursor
+landings.get(
+	"/alternatives",
+	zValidator(
+		"query",
+		z.object({
+			kind: z.enum(LANDING_KINDS),
+			slug: z.string().min(1).max(200),
+		})
+	),
+	async (c) => {
+		const { kind, slug } = c.req.valid("query");
+		const { Brand, Entry } = await import("@updatenight/db");
+		const entry = (await Entry.findOne({ kind, slug, status: "published" })
+			.select(ALTERNATIVES_FIELDS)
+			.lean()) as unknown as LandingEntryRow | null;
+		if (!entry) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		const categories = (entry.categories ?? []).filter(
+			(name) => typeof name === "string"
+		);
+		const rows =
+			categories.length > 0
+				? ((await Entry.find({
+						status: "published",
+						kind,
+						categories: { $in: categories },
+						slug: { $ne: slug },
+					})
+						.select(ALTERNATIVES_FIELDS)
+						.sort({ publishedAt: -1, _id: 1 })
+						.limit(ALTERNATIVES_SCAN_LIMIT)
+						.lean()) as unknown as LandingEntryRow[])
+				: [];
+		const shown = selectAlternatives(
+			{ ...entry, kind },
+			rows,
+			ALTERNATIVES_LIMIT
+		);
+		const brandIds = [
+			...new Set(
+				[entry, ...shown].flatMap((row) =>
+					row.brandId ? [String(row.brandId)] : []
+				)
+			),
+		];
+		const brands =
+			brandIds.length > 0
+				? ((await Brand.find({ _id: { $in: brandIds } })
+						.select("name slug")
+						.lean()) as unknown as LandingBrandRow[])
+				: [];
+		c.header("Cache-Control", LANDING_CACHE_CONTROL);
+		return c.json(buildAlternativesLanding({ kind, entry, rows, brands }));
 	}
 );
 

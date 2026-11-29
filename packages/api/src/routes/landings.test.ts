@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, mock } from "bun:test";
 type Row = Record<string, unknown>;
 
 let entryRows: Row[] = [];
+let entryOne: Row | null = null;
 let brandRows: Row[] = [];
 let newsRows: Row[] = [];
 let entryFilters: Row[] = [];
@@ -34,6 +35,10 @@ mock.module("@updatenight/db", () => ({
 			entryFilters.push(filter);
 			return query(() => entryRows);
 		},
+		findOne: (filter: Row) => {
+			entryFilters.push(filter);
+			return query(() => entryOne as unknown as Row[]);
+		},
 	},
 	Brand: {
 		find: (filter: Row) => {
@@ -58,6 +63,7 @@ const { landings, ENTRY_NEWS_LIMIT } = await import("./landings.ts");
 
 beforeEach(() => {
 	entryRows = [];
+	entryOne = null;
 	brandRows = [];
 	newsRows = [];
 	entryFilters = [];
@@ -154,5 +160,56 @@ describe("GET /landings/entry-news/:entryId", () => {
 		const res = await landings.request("/entry-news/not-an-id");
 		expect(res.status).toBe(404);
 		expect(newsFilters).toHaveLength(0);
+	});
+});
+
+describe("GET /landings/alternatives", () => {
+	it("ranks published entries of the kind that share a category", async () => {
+		entryOne = {
+			kind: "tool",
+			slug: "target",
+			name: "Target",
+			categories: ["Security"],
+		};
+		entryRows = ["a", "b"].map((slug) => ({
+			kind: "tool",
+			slug,
+			name: slug,
+			categories: ["Security"],
+		}));
+		const res = await landings.request("/alternatives?kind=tool&slug=target");
+		expect(res.status).toBe(200);
+		expect(entryFilters[0]).toEqual({
+			kind: "tool",
+			slug: "target",
+			status: "published",
+		});
+		expect(entryFilters[1]).toEqual({
+			status: "published",
+			kind: "tool",
+			categories: { $in: ["Security"] },
+			slug: { $ne: "target" },
+		});
+		const body = (await res.json()) as Row;
+		expect(body.count).toBe(2);
+		expect(body.indexable).toBe(false);
+	});
+
+	it("answers 404 for an entry that is not published", async () => {
+		const res = await landings.request("/alternatives?kind=tool&slug=gone");
+		expect(res.status).toBe(404);
+	});
+
+	it("does not query candidates for an entry without categories", async () => {
+		entryOne = {
+			kind: "skill",
+			slug: "lonely",
+			name: "Lonely",
+			categories: [],
+		};
+		const res = await landings.request("/alternatives?kind=skill&slug=lonely");
+		expect(res.status).toBe(200);
+		expect(entryFilters).toHaveLength(1);
+		expect(((await res.json()) as Row).count).toBe(0);
 	});
 });

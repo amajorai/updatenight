@@ -1,4 +1,5 @@
 import {
+	ALTERNATIVES_LIMIT,
 	alternativesPath,
 	categoryFromName,
 	categoryLandingPath,
@@ -8,6 +9,7 @@ import {
 	LANDING_KINDS,
 	type LandingCategory,
 	type LandingKind,
+	selectAlternatives,
 } from "@updatenight/types/landings";
 
 /**
@@ -27,6 +29,10 @@ export const CATEGORY_LANDING_NEWEST = 3;
 export const CATEGORY_LANDING_FIELDS =
 	"kind slug name tagline pricing repoUrl brandId categories tags publishedAt uniqueViewCount";
 
+/** Fields an alternatives page reads of each entry. */
+export const ALTERNATIVES_FIELDS =
+	"kind slug name tagline pricing repoUrl brandId categories tags publishedAt status";
+
 export interface LandingEntryRow {
 	_id?: unknown;
 	brandId?: unknown;
@@ -37,6 +43,7 @@ export interface LandingEntryRow {
 	publishedAt?: Date | string | null;
 	repoUrl?: string | null;
 	slug?: string;
+	status?: string;
 	tagline?: string | null;
 	tags?: string[] | null;
 	uniqueViewCount?: number | null;
@@ -50,11 +57,12 @@ export interface LandingBrandRow {
 
 export interface LandingEntry {
 	categories: string[];
+	hasRepo: boolean;
 	name: string;
 	openSource: boolean;
 	pricing: string;
 	publishedAt: string | null;
-	publisher: { name: string; slug: string } | null;
+	publisher: Publisher;
 	slug: string;
 	tagline: string;
 }
@@ -94,6 +102,47 @@ function compareCounts(a: LandingCount, b: LandingCount): number {
 	return b.count - a.count || a.name.localeCompare(b.name);
 }
 
+type Publisher = { name: string; slug: string } | null;
+
+/** Publisher of a row by its brandId, from the brands loaded with it. */
+export function publisherLookup(
+	brands: LandingBrandRow[]
+): (row: LandingEntryRow) => Publisher {
+	const byId = new Map(
+		brands
+			.filter((brand) => brand.name && brand.slug)
+			.map((brand) => [
+				String(brand._id),
+				{ name: brand.name as string, slug: brand.slug as string },
+			])
+	);
+	return (row) =>
+		row.brandId ? (byId.get(String(row.brandId)) ?? null) : null;
+}
+
+/**
+ * The public card of an entry on a landing page: only fields the entry
+ * really has. Categories outside the taxonomy are left out.
+ */
+export function toLandingEntry(
+	row: LandingEntryRow,
+	publisher: Publisher
+): LandingEntry {
+	return {
+		slug: row.slug as string,
+		name: row.name as string,
+		tagline: row.tagline ?? "",
+		pricing: row.pricing ?? "unknown",
+		openSource: row.pricing === "open-source",
+		hasRepo: typeof row.repoUrl === "string" && row.repoUrl.length > 0,
+		categories: (row.categories ?? []).filter((name) =>
+			Boolean(categoryFromName(name))
+		),
+		publishedAt: isoOf(row.publishedAt),
+		publisher,
+	};
+}
+
 /**
  * Ranked order of a category landing: most unique views first, then newest,
  * then by slug, so two loads of the same data give the same order.
@@ -125,16 +174,7 @@ export function buildCategoryLanding(input: {
 			typeof row.name === "string" &&
 			(row.categories ?? []).includes(input.category.name)
 	);
-	const brands = new Map(
-		input.brands
-			.filter((brand) => brand.name && brand.slug)
-			.map((brand) => [
-				String(brand._id),
-				{ name: brand.name as string, slug: brand.slug as string },
-			])
-	);
-	const publisherOf = (row: LandingEntryRow) =>
-		row.brandId ? (brands.get(String(row.brandId)) ?? null) : null;
+	const publisherOf = publisherLookup(input.brands);
 
 	const publisherCounts = new Map<string, LandingCount>();
 	const relatedCounts = new Map<string, LandingCount>();
@@ -175,18 +215,7 @@ export function buildCategoryLanding(input: {
 
 	const items = rankLandingRows(rows)
 		.slice(0, CATEGORY_LANDING_LIMIT)
-		.map((row) => ({
-			slug: row.slug as string,
-			name: row.name as string,
-			tagline: row.tagline ?? "",
-			pricing: row.pricing ?? "unknown",
-			openSource: row.pricing === "open-source",
-			categories: (row.categories ?? []).filter((name) =>
-				Boolean(categoryFromName(name))
-			),
-			publishedAt: isoOf(row.publishedAt),
-			publisher: publisherOf(row),
-		}));
+		.map((row) => toLandingEntry(row, publisherOf(row)));
 
 	return {
 		kind: input.kind,
@@ -202,6 +231,43 @@ export function buildCategoryLanding(input: {
 		related: [...relatedCounts.values()]
 			.sort(compareCounts)
 			.slice(0, CATEGORY_LANDING_RELATED),
+	};
+}
+
+export interface AlternativesLanding {
+	count: number;
+	entry: LandingEntry;
+	indexable: boolean;
+	items: LandingEntry[];
+	kind: LandingKind;
+}
+
+/**
+ * The alternatives page of an entry from the published rows of its kind that
+ * share a category with it. The rule and the order are the shared ones of
+ * selectAlternatives, so the page and the sitemap always agree.
+ */
+export function buildAlternativesLanding(input: {
+	brands: LandingBrandRow[];
+	entry: LandingEntryRow;
+	kind: LandingKind;
+	rows: LandingEntryRow[];
+}): AlternativesLanding {
+	const publisherOf = publisherLookup(input.brands);
+	const target = { ...input.entry, kind: input.kind };
+	const all = selectAlternatives(
+		target,
+		input.rows.filter((row) => typeof row.name === "string"),
+		Number.POSITIVE_INFINITY
+	);
+	return {
+		kind: input.kind,
+		entry: toLandingEntry(input.entry, publisherOf(input.entry)),
+		count: all.length,
+		indexable: isAlternativesIndexable(all.length),
+		items: all
+			.slice(0, ALTERNATIVES_LIMIT)
+			.map((row) => toLandingEntry(row, publisherOf(row))),
 	};
 }
 

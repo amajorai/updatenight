@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	buildAlternativesLanding,
 	buildCategoryLanding,
 	CATEGORY_LANDING_LIMIT,
 	type LandingEntryRow,
@@ -203,5 +204,56 @@ describe("landing sitemap", () => {
 		expect(paths).not.toContain("/skills/s1/alternatives");
 		expect(paths.some((path) => path.startsWith("/libraries"))).toBe(false);
 		expect([...paths].sort()).toEqual(paths);
+	});
+});
+
+describe("alternatives landing data", () => {
+	const entry = row("target", {
+		brandId: "b1",
+		categories: ["Security", "Backend"],
+		tags: ["auth"],
+		repoUrl: "https://github.com/acme/target",
+	});
+
+	test("same rule and order as the shared selection, publishers attached", () => {
+		const landing = buildAlternativesLanding({
+			kind: "tool",
+			entry,
+			brands: [{ _id: "b1", name: "Acme", slug: "acme" }],
+			rows: [
+				row("one-category", { categories: ["Security"] }),
+				row("two-categories", {
+					brandId: "b1",
+					categories: ["Backend", "Security"],
+				}),
+				row("tag-match", { categories: ["Backend"], tags: ["auth"] }),
+				row("draft", { categories: ["Security"], status: "draft" }),
+				row("other", { categories: ["Design"] }),
+				row("target", { categories: ["Security"] }),
+			],
+		});
+		expect(landing.items.map((item) => item.slug)).toEqual([
+			"two-categories",
+			"tag-match",
+			"one-category",
+		]);
+		expect(landing.count).toBe(3);
+		expect(landing.indexable).toBe(true);
+		expect(landing.entry.publisher).toEqual({ name: "Acme", slug: "acme" });
+		expect(landing.entry.hasRepo).toBe(true);
+		expect(landing.items[0].publisher).toEqual({ name: "Acme", slug: "acme" });
+		expect(landing.items[1].publisher).toBeNull();
+		expect(landing.items[1].hasRepo).toBe(false);
+	});
+
+	test("thin below three alternatives", () => {
+		const landing = buildAlternativesLanding({
+			kind: "tool",
+			entry,
+			brands: [],
+			rows: [row("x", { categories: ["Security"] })],
+		});
+		expect(landing.count).toBe(1);
+		expect(landing.indexable).toBe(false);
 	});
 });
