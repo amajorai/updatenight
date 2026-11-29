@@ -181,6 +181,11 @@ describe("README images", () => {
 		expect(isGoodReadmeImage(imageSize(pngBytes(900, 500)))).toBe(true);
 		expect(isGoodReadmeImage(null)).toBe(false);
 	});
+
+	test("skips wordmark banners wider than 3.5:1", () => {
+		expect(isGoodReadmeImage(imageSize(pngBytes(2505, 503)))).toBe(false);
+		expect(isGoodReadmeImage(imageSize(pngBytes(1280, 400)))).toBe(true);
+	});
 });
 
 describe("image headers", () => {

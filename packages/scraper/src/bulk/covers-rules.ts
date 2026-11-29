@@ -417,9 +417,17 @@ export function isGoodOgImage(url: string, size: ImageSize | null): boolean {
 	return !LOGO_NAME_RE.test(url.split("?")[0] ?? url);
 }
 
-/** Whether a README image is large enough to be a cover. */
+/** Wider than this is a wordmark or banner strip, not a hero or screenshot. */
+export const MAX_README_ASPECT = 3.5;
+
+/** Whether a README image is large enough to be a cover and not a banner strip. */
 export function isGoodReadmeImage(size: ImageSize | null): boolean {
-	return Boolean(size && size.width >= MIN_README_WIDTH && size.height >= 120);
+	return Boolean(
+		size &&
+			size.width >= MIN_README_WIDTH &&
+			size.height >= 120 &&
+			size.width / size.height <= MAX_README_ASPECT
+	);
 }
 
 export interface ShotStats {
