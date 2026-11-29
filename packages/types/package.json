@@ -13,6 +13,9 @@
     "./component-library": {
       "default": "./src/component-library.ts"
     },
+    "./deals": {
+      "default": "./src/deals.ts"
+    },
     "./entry": {
       "default": "./src/entry.ts"
     },
