@@ -1,28 +1,12 @@
 import type { MetadataRoute } from "next";
+import { NEWS_ITEM_PATH } from "@/src/lib/seo/news-sitemap";
+import { buildRobots } from "@/src/lib/seo/robots";
 import { SITE_URL } from "@/src/lib/site";
 
-/** Signed-in, personal and operational areas that search engines skip. */
-export const PRIVATE_PATHS = [
-	"/account",
-	"/admin",
-	"/api/",
-	"/cart",
-	"/dashboard",
-	"/dev",
-	"/device",
-	"/library",
-	"/org",
-	"/portfolio",
-	"/profile",
-	"/search",
-	"/settings",
-	"/success",
-];
-
+/** Rules and PRIVATE_PATHS live in src/lib/seo/robots.ts. */
 export default function robots(): MetadataRoute.Robots {
-	return {
-		rules: { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
-		sitemap: `${SITE_URL}/sitemap.xml`,
-		host: SITE_URL,
-	};
+	return buildRobots({
+		siteUrl: SITE_URL,
+		newsSitemap: NEWS_ITEM_PATH !== null,
+	});
 }
