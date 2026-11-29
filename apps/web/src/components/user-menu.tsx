@@ -14,6 +14,7 @@ import {
 	BotMessageSquare,
 	BriefcaseBusiness,
 	Cable,
+	Gift,
 	Layers,
 	LogOut,
 	Megaphone,
@@ -180,6 +181,13 @@ function DropdownContent({
 			>
 				<Megaphone className={iconClass} />
 				Advertise
+			</DropdownMenuItem>
+			<DropdownMenuItem
+				className={itemClass}
+				render={<Link href="/account/referrals" />}
+			>
+				<Gift className={iconClass} />
+				Invite friends
 			</DropdownMenuItem>
 			<DropdownMenuItem className={itemClass} render={<Link href="/account" />}>
 				<Settings className={iconClass} />
