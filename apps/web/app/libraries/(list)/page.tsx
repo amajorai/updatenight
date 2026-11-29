@@ -3,6 +3,7 @@ import { ComponentLibraryGrid } from "@/src/components/component-gallery";
 import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { ListShare } from "@/src/components/share/list-share";
 import { fetchComponentLibraries } from "@/src/lib/component-library-data";
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default async function ComponentLibrariesPage() {
 		<PageShell>
 			<PageHeader className="mb-8" subtitle={SUBTITLE} title={TITLE} />
 			<ComponentLibraryGrid libraries={libraries} />
+			<ListShare path="/libraries" title="Component libraries" />
 		</PageShell>
 	);
 }

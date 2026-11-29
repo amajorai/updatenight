@@ -5,6 +5,7 @@ import { ListingError } from "@/src/components/listing-error";
 import { NewsItem } from "@/src/components/news-item";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { ListShare } from "@/src/components/share/list-share";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
@@ -104,6 +105,7 @@ export default async function NewsPage() {
 					))}
 				</div>
 			)}
+			<ListShare path="/news" title="AI and developer news" />
 		</PageShell>
 	);
 }
