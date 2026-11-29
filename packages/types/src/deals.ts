@@ -40,7 +40,12 @@ export type DealSource = (typeof DEAL_SOURCES)[number];
  * "hero" are bought per campaign, "pass" is the yearly Deal Pass.
  * Public order: hero, pass, featured, then the rest (newest first).
  */
-export const DEAL_FEATURED_TIERS = ["none", "featured", "hero", "pass"] as const;
+export const DEAL_FEATURED_TIERS = [
+	"none",
+	"featured",
+	"hero",
+	"pass",
+] as const;
 export type DealFeaturedTier = (typeof DEAL_FEATURED_TIERS)[number];
 
 /**
