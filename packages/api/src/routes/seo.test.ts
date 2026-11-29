@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, mock } from "bun:test";
 
 let entryFilter: Record<string, unknown> | undefined;
 let newsFilter: Record<string, unknown> | undefined;
-let newsSelect: string | undefined;
 let profileFilter: Record<string, unknown> | undefined;
 
 interface QueryCalls {
@@ -12,27 +11,36 @@ interface QueryCalls {
 	sort?: Record<string, number>;
 }
 let entryCalls: QueryCalls = {};
+let newsCalls: QueryCalls = {};
+
+interface QueryChain<T> {
+	lean: () => Promise<T[]>;
+	limit: (value: number) => QueryChain<T>;
+	select: (value: string) => QueryChain<T>;
+	skip: (value: number) => QueryChain<T>;
+	sort: (value: Record<string, number>) => QueryChain<T>;
+}
 
 /** A Mongoose query stand-in that records its chain and answers `rows`. */
-function query<T>(rows: T[], calls: QueryCalls) {
-	const chain = {
-		sort(value: Record<string, number>) {
-			calls.sort = value;
-			return chain;
-		},
-		skip(value: number) {
-			calls.skip = value;
-			return chain;
-		},
-		limit(value: number) {
+function query<T>(rows: T[], calls: QueryCalls): QueryChain<T> {
+	const chain: QueryChain<T> = {
+		lean: async () => rows,
+		limit(value) {
 			calls.limit = value;
 			return chain;
 		},
-		select(value: string) {
+		select(value) {
 			calls.select = value;
 			return chain;
 		},
-		lean: async () => rows,
+		skip(value) {
+			calls.skip = value;
+			return chain;
+		},
+		sort(value) {
+			calls.sort = value;
+			return chain;
+		},
 	};
 	return chain;
 }
@@ -77,7 +85,8 @@ const findProfiles = mock((filter: Record<string, unknown>) => {
 const countProfiles = mock(async () => 4);
 const findNews = mock((filter: Record<string, unknown>) => {
 	newsFilter = filter;
-	const chain = query(
+	newsCalls = {};
+	return query(
 		[
 			{
 				_id: "news-1",
@@ -88,15 +97,8 @@ const findNews = mock((filter: Record<string, unknown>) => {
 				title: "Title",
 			},
 		],
-		{}
+		newsCalls
 	);
-	return {
-		...chain,
-		select(value: string) {
-			newsSelect = value;
-			return chain;
-		},
-	};
 });
 
 mock.module("@updatenight/db", () => ({
@@ -150,7 +152,7 @@ describe("public SEO feeds", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("cache-control")).toBe(PUBLIC_CACHE);
 		expect(newsFilter).toEqual({ status: "published" });
-		expect(newsSelect?.split(" ").sort()).toEqual([
+		expect(newsCalls.select?.split(" ").sort()).toEqual([
 			"postedAt",
 			"sourceName",
 			"sourceUrl",
