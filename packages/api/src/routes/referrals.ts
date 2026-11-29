@@ -23,6 +23,7 @@ import {
 import type { AppEnv } from "../types.ts";
 
 const HOUR_MS = 3_600_000;
+const YEAR_MS = 365 * 24 * HOUR_MS;
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 // Rows a referrer's page shows, and rows that are read for its counts.
 const FRIENDS_SHOWN = 50;
@@ -123,6 +124,7 @@ referrals.get("/me", async (c) => {
 	const friends = await Promise.all(
 		rows.slice(0, FRIENDS_SHOWN).map((row) => friendRow(store, row))
 	);
+	const yearAgo = Date.now() - YEAR_MS;
 	c.header("Cache-Control", "no-store");
 	return c.json({
 		code,
@@ -130,6 +132,13 @@ referrals.get("/me", async (c) => {
 		rewardsEnabled: referralRewardsOn(),
 		discountReady: referralDiscountReady(),
 		counts: countByStatus(rows),
+		// Free months of the last 365 days, the window of the yearly cap.
+		earnedThisYear: rows.filter(
+			(row) =>
+				row.status === "rewarded" &&
+				row.rewardedAt !== undefined &&
+				row.rewardedAt.getTime() > yearAgo
+		).length,
 		friends,
 	});
 });

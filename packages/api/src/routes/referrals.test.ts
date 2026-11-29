@@ -269,6 +269,44 @@ describe("GET /referrals/me", () => {
 		}
 	});
 
+	it("counts the free months of the last 365 days only", async () => {
+		const now = Date.now();
+		const rewarded = (id: string, rewardedAt: Date | undefined) => ({
+			id,
+			referrerUserId: REFERRER,
+			referredUserId: `64f0c0ffee0ddba11c0ff${id}`,
+			code: CODE,
+			source: "invite" as const,
+			status: "rewarded" as const,
+			rewardedAt,
+			createdAt: new Date(now - 500 * DAY),
+		});
+		store.referrals.push(
+			rewarded("a01", new Date(now - 10 * DAY)),
+			rewarded("a02", new Date(now - 364 * DAY)),
+			rewarded("a03", new Date(now - 366 * DAY)),
+			rewarded("a04", undefined),
+			{
+				id: "a05",
+				referrerUserId: REFERRER,
+				referredUserId: "64f0c0ffee0ddba11c0ffa05",
+				code: CODE,
+				source: "invite",
+				status: "qualified",
+				qualifiedAt: new Date(now - 2 * DAY),
+				createdAt: new Date(now - 5 * DAY),
+			}
+		);
+		signIn(REFERRER);
+		const body = (await (await app.request("/referrals/me")).json()) as {
+			counts: Record<string, number>;
+			earnedThisYear: number;
+		};
+		expect(body.earnedThisYear).toBe(2);
+		expect(body.counts.rewarded).toBe(4);
+		expect(body.counts.qualified).toBe(1);
+	});
+
 	it("says which parts of the program are switched on", async () => {
 		signIn(REFERRER);
 		const off = (await (await app.request("/referrals/me")).json()) as {
