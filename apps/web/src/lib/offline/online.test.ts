@@ -12,6 +12,7 @@ import {
 	reduceOnline,
 	resetOnlineForTest,
 	subscribeOnline,
+	workerSaysRequestsFail,
 } from "./online";
 
 function run(events: OnlineEvent[], start: OnlineState = INITIAL_ONLINE_STATE) {
@@ -37,13 +38,45 @@ describe("online state", () => {
 		expect(isOnlineState(failing)).toBe(false);
 	});
 
-	test("a request that works ends the offline state", () => {
+	test("a request that works ends the offline state the worker reported", () => {
 		const state = run([
-			{ type: "browser", online: false },
 			{ type: "requests", ok: false },
 			{ type: "requests", ok: true },
 		]);
 		expect(state).toEqual({ browserOnline: true, requestsOk: true });
+	});
+
+	test("an answer the worker saw does not override the browser saying offline", () => {
+		// It may have come from the browser's HTTP cache.
+		const state = run([
+			{ type: "browser", online: false },
+			{ type: "requests", ok: true },
+		]);
+		expect(state).toEqual({ browserOnline: false, requestsOk: true });
+		expect(isOnlineState(state)).toBe(false);
+	});
+
+	test("a real request of the page that worked ends every offline state", () => {
+		const state = run([
+			{ type: "browser", online: false },
+			{ type: "requests", ok: false },
+			{ type: "probe" },
+		]);
+		expect(state).toEqual({ browserOnline: true, requestsOk: true });
+	});
+
+	test("the worker's status answer is read strictly", () => {
+		expect(workerSaysRequestsFail({ networkOk: false })).toBe(true);
+		for (const result of [
+			{ networkOk: true },
+			{},
+			null,
+			undefined,
+			"false",
+			{ networkOk: 0 },
+		]) {
+			expect(workerSaysRequestsFail(result)).toBe(false);
+		}
 	});
 
 	test("a new connection is trusted until a request fails on it", () => {

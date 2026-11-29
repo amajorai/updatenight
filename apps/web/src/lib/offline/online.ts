@@ -6,7 +6,7 @@
  * This file has no React in it, so the API helper can use it too. The hook
  * is in use-online.ts.
  */
-import { subscribeWorkerEvents } from "./messages";
+import { sendToWorker, subscribeWorkerEvents } from "./messages";
 
 /** Shown wherever an action can not run without a connection. */
 export const NEEDS_CONNECTION = "You're offline. This needs a connection.";
@@ -25,6 +25,8 @@ export interface OnlineState {
 
 export type OnlineEvent =
 	| { type: "browser"; online: boolean }
+	/** A request of the page itself reached the server, past every cache. */
+	| { type: "probe" }
 	| { type: "requests"; ok: boolean };
 
 export const INITIAL_ONLINE_STATE: OnlineState = {
@@ -42,10 +44,14 @@ export function reduceOnline(
 			? { browserOnline: true, requestsOk: true }
 			: { browserOnline: false, requestsOk: state.requestsOk };
 	}
-	// A request that worked proves there is a connection.
-	return event.ok
-		? { browserOnline: true, requestsOk: true }
-		: { browserOnline: state.browserOnline, requestsOk: false };
+	if (event.type === "probe") {
+		// The page itself reached the server: that proves there is a connection.
+		return { browserOnline: true, requestsOk: true };
+	}
+	// What the worker saw. An answer that "worked" may have come from the
+	// browser's own HTTP cache, so it never overrides the browser saying
+	// "offline". Only the probe does.
+	return { browserOnline: state.browserOnline, requestsOk: event.ok };
 }
 
 export function isOnlineState(state: OnlineState): boolean {
@@ -93,18 +99,46 @@ export function connectionMessage(fallback: string): string {
 }
 
 /**
- * While the browser says "online" but requests fail, ask the server now and
- * then. HEAD requests are not handled by the worker, so this is a real one.
+ * While one of the signals says "offline", ask the server now and then. HEAD
+ * requests are not handled by the worker and the HTTP cache is switched off,
+ * so an answer is a real one.
  */
 async function probe(): Promise<void> {
-	if (current.requestsOk || !current.browserOnline) {
+	if (isOnlineState(current)) {
 		return;
 	}
 	try {
-		await fetch(PROBE_PATH, { cache: "no-store", method: "HEAD" });
-		dispatch({ type: "requests", ok: true });
+		const response = await fetch(PROBE_PATH, {
+			cache: "no-store",
+			method: "HEAD",
+		});
+		if (response.ok) {
+			dispatch({ type: "probe" });
+		}
 	} catch {
 		// Still no connection.
+	}
+}
+
+/** True when the worker's answer to un:status says that requests fail. */
+export function workerSaysRequestsFail(result: unknown): boolean {
+	return (
+		typeof result === "object" &&
+		result !== null &&
+		(result as { networkOk?: unknown }).networkOk === false
+	);
+}
+
+/**
+ * The worker tells the pages only when its view changes. A page that was
+ * loaded from the cache after requests began to fail would never hear it, so
+ * it asks once on start. The probe follows at once, in case that view is old.
+ */
+async function askWorker(): Promise<void> {
+	const reply = await sendToWorker({ type: "un:status" });
+	if (reply?.ok && workerSaysRequestsFail(reply.result)) {
+		dispatch({ type: "requests", ok: false });
+		await probe();
 	}
 }
 
@@ -123,7 +157,12 @@ export function startOnlineWatch(): () => void {
 			dispatch({ type: "requests", ok: event.ok });
 		}
 	});
+	askWorker().catch(() => undefined);
 	const timer = window.setInterval(() => {
+		if (navigator.onLine === false && current.browserOnline) {
+			// An "offline" event that was missed.
+			goOffline();
+		}
 		probe().catch(() => undefined);
 	}, PROBE_INTERVAL_MS);
 	return () => {

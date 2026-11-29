@@ -1365,9 +1365,176 @@ describe("purge of the user scoped data", () => {
 		await outcome.idle();
 		expect(loaded.caches.urls(loaded.api.CACHE_NAMES.pages)).toEqual([]);
 	});
+
+	// Browser check run 2 found /news payloads in un-pages right after a
+	// sign-in. This is that flow from start to end: what the signed-out visitor
+	// had is gone, a prefetch that was under way is not kept, and a copy under
+	// the same key afterwards is a new one, rendered for the signed-in user.
+	test("sign-in and sign-out: no copy of the visitor before survives, the same key holds a new copy", async () => {
+		let who = "signed-out";
+		let releaseSlow: () => void = () => undefined;
+		const payload = (visitor: string) =>
+			new Response(`0:["rendered for ${visitor}"]`, {
+				headers: {
+					"content-type": "text/x-component",
+					"cache-control": "private, no-store",
+					"x-un-offline": "1",
+				},
+			});
+		const loaded = loadServiceWorker({
+			api: TEST_API_ORIGIN,
+			fetch: (input) => {
+				const target = new URL(typeof input === "string" ? input : input.url);
+				if (target.pathname === "/offline") {
+					return Promise.resolve(pageResponse(html("Offline")));
+				}
+				if (target.pathname === "/api/auth/sign-in/email") {
+					who = "user-a";
+					return Promise.resolve(jsonResponse({ token: "session-token" }));
+				}
+				if (target.pathname === "/api/auth/sign-out") {
+					who = "signed-out";
+					return Promise.resolve(jsonResponse({ success: true }));
+				}
+				if (target.pathname === "/api/library") {
+					return Promise.resolve(jsonResponse({ savedBy: who }));
+				}
+				if (target.searchParams.get("_rsc") === "slow") {
+					// The server rendered it for the visitor at the time of the request.
+					const visitor = who;
+					return new Promise<Response>((resolve) => {
+						releaseSlow = () => resolve(payload(visitor));
+					});
+				}
+				if (target.searchParams.has("_rsc")) {
+					return Promise.resolve(payload(who));
+				}
+				return Promise.resolve(pageResponse(html(`News for ${who}`)));
+			},
+		});
+		const { pages, data } = loaded.api.CACHE_NAMES;
+		const offlineOnly = [`${TEST_ORIGIN}/offline`];
+		const visit = async (
+			path: string,
+			init?: Parameters<typeof fakeRequest>[1]
+		) => {
+			const outcome = loaded.dispatchFetch(fakeRequest(path, init));
+			await outcome.response;
+			await outcome.idle();
+		};
+		const stored = async (name: string, key: string) =>
+			(await loaded.caches.open(name)).match(key);
+		const visitAll = async () => {
+			await visit("/news", { mode: "navigate" });
+			await visit("/news?_rsc=abc", { headers: { rsc: "1" } });
+			await visit(`${TEST_API_ORIGIN}/api/library`);
+		};
+		const expectCopiesOf = async (visitor: string, since: number) => {
+			const copies = [
+				await stored(pages, `${TEST_ORIGIN}/news`),
+				await stored(pages, `${TEST_ORIGIN}/news?_rsc=abc`),
+				await stored(data, `${TEST_API_ORIGIN}/api/library`),
+			];
+			for (const copy of copies) {
+				expect(await copy?.clone().text()).toContain(visitor);
+				expect(
+					Number(copy?.headers.get("x-un-cached-at"))
+				).toBeGreaterThanOrEqual(since);
+			}
+		};
+
+		// A signed-out visitor browses.
+		const start = Date.now();
+		await loaded.dispatchMessage({ type: "un:session", userId: null });
+		await visitAll();
+		await expectCopiesOf("signed-out", start);
+
+		// A prefetch is still under way when the sign-in request passes.
+		const slow = loaded.dispatchFetch(
+			fakeRequest("/news?_rsc=slow", { headers: { rsc: "1" } })
+		);
+		const signIn = loaded.dispatchFetch(
+			fakeRequest(`${TEST_API_ORIGIN}/api/auth/sign-in/email`, {
+				method: "POST",
+			})
+		);
+		await signIn.response;
+		await signIn.idle();
+		expect(loaded.caches.urls(pages)).toEqual(offlineOnly);
+		expect(loaded.caches.urls(data)).toEqual([]);
+		releaseSlow();
+		expect(await (await slow.response)?.text()).toContain("signed-out");
+		await slow.idle();
+		expect(loaded.caches.urls(pages)).toEqual(offlineOnly);
+
+		// The next page reports the new user and loads the same URLs again.
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		const signedInAt = Date.now();
+		await loaded.dispatchMessage({ type: "un:session", userId: "user-a" });
+		expect(loaded.caches.urls(pages)).toEqual(offlineOnly);
+		await visitAll();
+		await expectCopiesOf("user-a", signedInAt);
+
+		// Sign-out: the copies of user-a are gone the same way.
+		const slowAgain = loaded.dispatchFetch(
+			fakeRequest("/news?_rsc=slow", { headers: { rsc: "1" } })
+		);
+		const signOut = loaded.dispatchFetch(
+			fakeRequest(`${TEST_API_ORIGIN}/api/auth/sign-out`, { method: "POST" })
+		);
+		await signOut.response;
+		await signOut.idle();
+		expect(loaded.caches.urls(pages)).toEqual(offlineOnly);
+		expect(loaded.caches.urls(data)).toEqual([]);
+		expect(loaded.deletedDatabases).toContain("un-outbox");
+		releaseSlow();
+		expect(await (await slowAgain.response)?.text()).toContain("user-a");
+		await slowAgain.idle();
+		expect(loaded.caches.urls(pages)).toEqual(offlineOnly);
+		await loaded.dispatchMessage({ type: "un:session", userId: null });
+		expect(loaded.caches.urls(pages)).toEqual(offlineOnly);
+		// The copy of /offline itself was fetched without cookies each time.
+		expect(
+			await (await stored(pages, `${TEST_ORIGIN}/offline`))?.text()
+		).toContain("Offline");
+	});
 });
 
 describe("messages", () => {
+	test("un:status tells a page that was loaded later whether requests fail", async () => {
+		let online = true;
+		const loaded = loadServiceWorker({
+			fetch: () =>
+				online
+					? Promise.resolve(pageResponse(html("Tools")))
+					: Promise.reject(new TypeError("offline")),
+		});
+		const networkOk = async () =>
+			(
+				(await loaded.dispatchMessage({ type: "un:status" })).reply as {
+					result: { networkOk: boolean };
+				}
+			).result.networkOk;
+		const visit = async () => {
+			const outcome = loaded.dispatchFetch(
+				fakeRequest("/tools", { mode: "navigate" })
+			);
+			const text = await (await outcome.response)?.text();
+			await outcome.idle();
+			return text;
+		};
+		expect(await networkOk()).toBe(true);
+		await visit();
+		expect(await networkOk()).toBe(true);
+		online = false;
+		// The stored copy is shown, and the worker knows the network failed.
+		expect(await visit()).toContain("Tools");
+		expect(await networkOk()).toBe(false);
+		online = true;
+		await visit();
+		expect(await networkOk()).toBe(true);
+	});
+
 	test("a message from another origin is ignored", async () => {
 		const loaded = loadServiceWorker();
 		const cache = await loaded.caches.open(loaded.api.CACHE_NAMES.pages);

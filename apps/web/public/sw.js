@@ -1373,7 +1373,13 @@ function handleMessage(data) {
 		return requestWarm(data.items);
 	}
 	if (data.type === "un:status") {
-		return Promise.resolve({ version: VERSION, caches: CURRENT_CACHES });
+		// networkOk: what the last network first request came to. A page that
+		// was loaded after requests began to fail asks for it on start.
+		return Promise.resolve({
+			version: VERSION,
+			caches: CURRENT_CACHES,
+			networkOk: lastNetworkOk,
+		});
 	}
 	return null;
 }
