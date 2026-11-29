@@ -1,8 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import {
+	ADMIN_DEALS_MAX_PAGES,
 	type AdminCampaignRow,
 	type AdminDealRow,
 	adminDealsPath,
+	adminErrorMessage,
 	type CampaignFormValues,
 	campaignToForm,
 	countDealsByCampaign,
@@ -18,6 +20,7 @@ import {
 	filterDeals,
 	formatAdminDate,
 	formatCountries,
+	nextDealsPage,
 	normalizeCountries,
 	optOutContactPatch,
 	parseDealFilters,
@@ -80,7 +83,6 @@ function deal(overrides: Partial<AdminDealRow> = {}): AdminDealRow {
 
 const dealForm: DealFormValues = {
 	affiliateUrl: "",
-	campaignId: "c1",
 	category: "",
 	code: " SAVE30 ",
 	countries: ["sg", "WW"],
@@ -96,6 +98,16 @@ const dealForm: DealFormValues = {
 };
 
 describe("admin API responses", () => {
+	it("names the failure by HTTP status", () => {
+		expect(adminErrorMessage({ status: 409 }, "x")).toContain("already used");
+		expect(adminErrorMessage({ status: 403 }, "x")).toContain("admin account");
+		expect(adminErrorMessage({ status: 500 }, "Could not save.")).toBe(
+			"Could not save."
+		);
+		expect(adminErrorMessage(new Error("boom"), "fallback")).toBe("fallback");
+		expect(adminErrorMessage(null, "fallback")).toBe("fallback");
+	});
+
 	it("accepts a bare array or the list under its key", () => {
 		expect(unwrapList([1, 2], "deals")).toEqual([1, 2]);
 		expect(unwrapList({ deals: [3] }, "deals")).toEqual([3]);
@@ -346,11 +358,26 @@ describe("deal filters", () => {
 		expect(dealFiltersToQuery({})).toBe("");
 	});
 
-	it("sends only status and campaign to the admin API", () => {
+	it("sends only status, campaign and paging to the admin API", () => {
 		expect(adminDealsPath({ campaign: "c1", status: "draft" })).toBe(
-			"/api/admin/deals?status=draft&campaign=c1"
+			"/api/admin/deals?status=draft&campaign=c1&page=1&limit=200"
 		);
-		expect(adminDealsPath({})).toBe("/api/admin/deals");
+		expect(adminDealsPath({}, 3)).toBe("/api/admin/deals?page=3&limit=200");
+	});
+
+	it("pages until the total is reached", () => {
+		expect(nextDealsPage({ deals: [], total: 450 }, 1, 200)).toBe(2);
+		expect(nextDealsPage({ deals: [], total: 450 }, 2, 200)).toBe(3);
+		expect(nextDealsPage({ deals: [], total: 450 }, 3, 50)).toBeNull();
+		expect(nextDealsPage({ deals: [], total: 400 }, 2, 200)).toBeNull();
+	});
+
+	it("stops on a bare array, a missing total or the page cap", () => {
+		expect(nextDealsPage([], 1, 200)).toBeNull();
+		expect(nextDealsPage({ deals: [] }, 1, 200)).toBeNull();
+		expect(
+			nextDealsPage({ total: 1_000_000 }, ADMIN_DEALS_MAX_PAGES, 200)
+		).toBeNull();
 	});
 
 	it("filters by status, source and campaign", () => {
@@ -372,11 +399,11 @@ describe("deal actions", () => {
 	it("builds publish and reject bodies", () => {
 		expect(publishDealPatch()).toEqual({ status: "published" });
 		expect(rejectDealPatch("draft")).toEqual({
-			rejected: true,
+			reject: true,
 			status: "draft",
 		});
 		expect(rejectDealPatch("expired")).toEqual({
-			rejected: true,
+			reject: true,
 			status: "expired",
 		});
 	});
@@ -412,7 +439,6 @@ describe("deal edit form", () => {
 			ok: true,
 			value: {
 				affiliateUrl: "",
-				campaignId: "c1",
 				category: "",
 				code: "SAVE30",
 				countries: ["WW"],
@@ -430,6 +456,7 @@ describe("deal edit form", () => {
 		if (result.ok) {
 			expect("featured" in result.value).toBe(false);
 			expect("source" in result.value).toBe(false);
+			expect("campaignId" in result.value).toBe(false);
 		}
 	});
 
@@ -471,17 +498,15 @@ describe("deal edit form", () => {
 		);
 	});
 
-	it("needs a headline, a campaign and a country", () => {
+	it("needs a headline and a country", () => {
 		const result = validateDealForm({
 			...dealForm,
-			campaignId: "",
 			countries: [],
 			headline: " ",
 		});
 		expect(result.ok).toBe(false);
 		if (!result.ok) {
 			expect(Object.keys(result.errors).sort()).toEqual([
-				"campaignId",
 				"countries",
 				"headline",
 			]);

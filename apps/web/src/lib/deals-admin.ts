@@ -146,6 +146,27 @@ export function unwrapItem<T>(response: unknown, key: string): T | null {
 	return "_id" in response ? (response as T) : null;
 }
 
+/**
+ * A readable message for a failed admin call. serverFetch throws an
+ * ApiError that carries only the HTTP status, so the status picks the text.
+ */
+export function adminErrorMessage(error: unknown, fallback: string): string {
+	const status = (error as { status?: unknown } | null)?.status;
+	switch (status) {
+		case 400:
+			return "The server refused these values. Check the fields and try again.";
+		case 401:
+		case 403:
+			return "Your session cannot do this. Sign in again with an admin account.";
+		case 404:
+			return "Not found. It may have been removed, or the admin route is not live yet.";
+		case 409:
+			return "That slug or deal link is already used in this campaign.";
+		default:
+			return fallback;
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Dates (UTC, so a campaign day means the same day for every admin)
 // ---------------------------------------------------------------------------
@@ -597,18 +618,53 @@ export function dealFiltersToQuery(filters: DealFilters): string {
 	return query ? `?${query}` : "";
 }
 
+/** The largest page GET /api/admin/deals serves. */
+export const ADMIN_DEALS_PAGE_SIZE = 200;
+/** Stop paging after this many pages (10 000 deals), so a bad total cannot loop. */
+export const ADMIN_DEALS_MAX_PAGES = 50;
+
 /**
  * The admin API filters by status and campaign itself (GET
- * /api/admin/deals?status=&campaign=); source and country are filtered
- * here. The campaign filter holds a campaign id.
+ * /api/admin/deals?status=&campaign=&page=&limit=); source and country are
+ * filtered here. The campaign filter holds a campaign id or slug.
  */
 export function adminDealsPath(
-	filters: Pick<DealFilters, "campaign" | "status">
+	filters: Pick<DealFilters, "campaign" | "status">,
+	page = 1
 ): string {
-	return `/api/admin/deals${dealFiltersToQuery({
-		campaign: filters.campaign,
-		status: filters.status,
-	})}`;
+	const params = new URLSearchParams();
+	if (filters.status) {
+		params.set("status", filters.status);
+	}
+	if (filters.campaign) {
+		params.set("campaign", filters.campaign);
+	}
+	params.set("page", String(page));
+	params.set("limit", String(ADMIN_DEALS_PAGE_SIZE));
+	return `/api/admin/deals?${params.toString()}`;
+}
+
+/**
+ * The page to fetch after `page`, or null when the list is complete. The
+ * API answers `{ deals, total, page, limit }`; a bare array or a missing
+ * total means one page only. A short page also ends the list.
+ */
+export function nextDealsPage(
+	response: unknown,
+	page: number,
+	received: number
+): number | null {
+	if (!response || typeof response !== "object" || Array.isArray(response)) {
+		return null;
+	}
+	const total = (response as { total?: unknown }).total;
+	if (typeof total !== "number" || received < ADMIN_DEALS_PAGE_SIZE) {
+		return null;
+	}
+	if (page * ADMIN_DEALS_PAGE_SIZE >= total || page >= ADMIN_DEALS_MAX_PAGES) {
+		return null;
+	}
+	return page + 1;
 }
 
 /**
@@ -655,14 +711,14 @@ export function publishDealPatch(): { status: "published" } {
 
 /**
  * PATCH /api/admin/deals/:id body to reject a deal, back to draft or to
- * expired. `rejected: true` lets the API set rejectedAt, so the scraper
- * does not draft the same deal again.
+ * expired. `reject: true` lets the API set rejectedAt, so the scraper does
+ * not draft the same deal again.
  */
 export function rejectDealPatch(status: DealRejectStatus): {
-	rejected: true;
+	reject: true;
 	status: DealRejectStatus;
 } {
-	return { rejected: true, status };
+	return { reject: true, status };
 }
 
 /** Which of the selected deals a bulk action changes (skips no-ops). */
@@ -679,7 +735,6 @@ export function dealsForBulkAction(
 
 export interface DealFormValues {
 	affiliateUrl: string;
-	campaignId: string;
 	category: string;
 	code: string;
 	countries: string[];
@@ -700,12 +755,12 @@ export type DealField = keyof DealFormValues;
 /**
  * What the edit form sends with PATCH /api/admin/deals/:id. Never featured,
  * sponsorshipId, source, clicks or sourcePageUrl: featured comes from the
- * payment, the rest from the system. An empty optional field is sent as ""
- * so the API can clear it.
+ * payment, the rest from the system. Never campaignId either: the API does
+ * not move a deal to another campaign (its one-deal-per-link rule is per
+ * campaign). An empty optional field is sent as "" so the API can clear it.
  */
 export interface DealEditPatch {
 	affiliateUrl: string;
-	campaignId: string;
 	category: string;
 	code: string;
 	countries: string[];
@@ -723,7 +778,6 @@ export interface DealEditPatch {
 export function dealToForm(deal: AdminDealRow): DealFormValues {
 	return {
 		affiliateUrl: deal.affiliateUrl ?? "",
-		campaignId: deal.campaignId,
 		category: deal.category ?? "",
 		code: deal.code ?? "",
 		countries: [...deal.countries],
@@ -808,9 +862,6 @@ export function validateDealForm(
 ): ValidationResult<DealField, DealEditPatch> {
 	const errors: FieldErrors<DealField> = {};
 	validateDealText(values, errors);
-	if (!values.campaignId.trim()) {
-		errors.campaignId = "Pick a campaign.";
-	}
 	if (!isDealKind(values.kind)) {
 		errors.kind = "Pick a kind.";
 	}
@@ -835,7 +886,6 @@ export function validateDealForm(
 		ok: true,
 		value: {
 			affiliateUrl: values.affiliateUrl.trim(),
-			campaignId: values.campaignId.trim(),
 			category: values.category.trim(),
 			code: values.code.trim(),
 			countries,
