@@ -22,6 +22,7 @@ import {
 export {
 	type GrantResult,
 	grantReferralReward,
+	referralDiscountReady,
 	referralRewardsOn,
 	type SettleResult,
 	settleDueReferrals,

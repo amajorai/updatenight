@@ -57,6 +57,15 @@ referrals.get("/resolve/:code", async (c) => {
 	});
 });
 
+// Public: whether the discount for referred users is set up, so the web app
+// tells an invited visitor about it only when checkout will apply it. A yes
+// or no from the server's settings: no lookup, no id, nothing about a user.
+referrals.get("/offer", async (c) => {
+	const { referralDiscountReady } = await import("@updatenight/payments");
+	c.header("Cache-Control", "no-store");
+	return c.json({ discount: referralDiscountReady() });
+});
+
 referrals.use("*", requireUserMiddleware());
 
 // Reasons a referrer may see. The self-referral reasons stay with the admins.
@@ -102,7 +111,9 @@ referrals.get("/me", async (c) => {
 	const { ensureReferralCode, mongoReferralStore } = await import(
 		"@updatenight/db"
 	);
-	const { referralRewardsOn } = await import("@updatenight/payments");
+	const { referralDiscountReady, referralRewardsOn } = await import(
+		"@updatenight/payments"
+	);
 	const store = mongoReferralStore();
 	const code = await ensureReferralCode(store, user.id);
 	const rows = await store.listReferrals(
@@ -117,8 +128,22 @@ referrals.get("/me", async (c) => {
 		code,
 		cap: REFERRAL_YEARLY_REWARD_CAP,
 		rewardsEnabled: referralRewardsOn(),
+		discountReady: referralDiscountReady(),
 		counts: countByStatus(rows),
 		friends,
+	});
+});
+
+// The signed-in user's own code and nothing else (made on first request), for
+// the `ref` of the share links that user makes. No list is read.
+referrals.get("/code", async (c) => {
+	const user = c.get("user") as { id: string };
+	const { ensureReferralCode, mongoReferralStore } = await import(
+		"@updatenight/db"
+	);
+	c.header("Cache-Control", "no-store");
+	return c.json({
+		code: await ensureReferralCode(mongoReferralStore(), user.id),
 	});
 });
 

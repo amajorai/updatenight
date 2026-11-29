@@ -629,6 +629,23 @@ describe("webhook signature", () => {
 describe("the referred user's discount at checkout", () => {
 	const discountOf = (call = 0) => checkoutCreate.mock.calls[call]?.[0];
 
+	it("counts as set up only when the setting holds an id", () => {
+		expect(payments.referralDiscountReady({})).toBe(false);
+		expect(payments.referralDiscountReady({ REFERRAL_DISCOUNT_ID: "" })).toBe(
+			false
+		);
+		expect(payments.referralDiscountReady({ REFERRAL_DISCOUNT_ID: "  " })).toBe(
+			false
+		);
+		expect(
+			payments.referralDiscountReady({ REFERRAL_DISCOUNT_ID: "discount-1" })
+		).toBe(true);
+		// The reward switch is a different setting.
+		expect(
+			payments.referralDiscountReady({ REFERRAL_REWARDS_ENABLED: "true" })
+		).toBe(false);
+	});
+
 	it("is applied to the first monthly Pro checkout of a referred user", async () => {
 		seedReferral("pending");
 		await payments.createCheckout(FRIEND, "pro", "monthly");

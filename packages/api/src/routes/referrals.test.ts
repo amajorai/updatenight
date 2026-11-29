@@ -58,6 +58,7 @@ mock.module("@updatenight/db", () => ({
 
 type Grant = { ok: false; reason: string } | { ok: true };
 let rewardsOn = false;
+let discountSet = false;
 const grantReferralReward = mock(
 	(_id: string, _options: { byHand?: boolean }): Promise<Grant> => {
 		const result: Grant = rewardsOn
@@ -68,6 +69,7 @@ const grantReferralReward = mock(
 );
 mock.module("@updatenight/payments", () => ({
 	grantReferralReward,
+	referralDiscountReady: () => discountSet,
 	referralRewardsOn: () => rewardsOn,
 }));
 
@@ -124,6 +126,7 @@ beforeEach(() => {
 	currentUser = null;
 	budgetOpen = true;
 	rewardsOn = false;
+	discountSet = false;
 	auditEntries.length = 0;
 	reserveBudget.mockClear();
 	grantReferralReward.mockClear();
@@ -177,6 +180,22 @@ describe("GET /referrals/resolve/:code", () => {
 		expect(keys.some((key) => key.startsWith("referral-visit:identity:"))).toBe(
 			true
 		);
+	});
+});
+
+describe("GET /referrals/offer", () => {
+	it("tells a signed-out visitor whether the discount is set up, and nothing else", async () => {
+		const off = await app.request("/referrals/offer");
+		expect(off.status).toBe(200);
+		expect(off.headers.get("cache-control")).toBe("no-store");
+		expect(await off.json()).toEqual({ discount: false });
+
+		discountSet = true;
+		const on = await app.request("/referrals/offer");
+		expect(await on.json()).toEqual({ discount: true });
+		// No lookup and no budget: the answer comes from the settings alone.
+		expect(reserveBudget).not.toHaveBeenCalled();
+		expect(store.codes).toHaveLength(1);
 	});
 });
 
@@ -250,6 +269,25 @@ describe("GET /referrals/me", () => {
 		}
 	});
 
+	it("says which parts of the program are switched on", async () => {
+		signIn(REFERRER);
+		const off = (await (await app.request("/referrals/me")).json()) as {
+			discountReady: boolean;
+			rewardsEnabled: boolean;
+		};
+		expect(off.discountReady).toBe(false);
+		expect(off.rewardsEnabled).toBe(false);
+
+		discountSet = true;
+		rewardsOn = true;
+		const on = (await (await app.request("/referrals/me")).json()) as {
+			discountReady: boolean;
+			rewardsEnabled: boolean;
+		};
+		expect(on.discountReady).toBe(true);
+		expect(on.rewardsEnabled).toBe(true);
+	});
+
 	it("shows only the caller's own referrals", async () => {
 		store.referrals.push({
 			id: REFERRAL_ID,
@@ -265,6 +303,34 @@ describe("GET /referrals/me", () => {
 			friends: unknown[];
 		};
 		expect(body.friends).toEqual([]);
+	});
+});
+
+describe("GET /referrals/code", () => {
+	it("needs a signed-in user", async () => {
+		const response = await app.request("/referrals/code");
+		expect(response.status).toBe(401);
+		expect(store.codes).toHaveLength(1);
+	});
+
+	it("gives the caller's own code, the same one the dashboard shows", async () => {
+		signIn(REFERRER);
+		const response = await app.request("/referrals/code");
+		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toBe("no-store");
+		expect(await response.json()).toEqual({ code: CODE });
+
+		signIn(FRIEND);
+		const made = (await (await app.request("/referrals/code")).json()) as {
+			code: string;
+		};
+		expect(made.code).toMatch(CODE_SHAPE);
+		expect(made.code).not.toBe(CODE);
+		const dashboard = (await (await app.request("/referrals/me")).json()) as {
+			code: string;
+		};
+		expect(dashboard.code).toBe(made.code);
+		expect(store.codes.filter((row) => row.userId === FRIEND)).toHaveLength(1);
 	});
 });
 

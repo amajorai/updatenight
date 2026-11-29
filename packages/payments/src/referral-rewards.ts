@@ -36,6 +36,16 @@ export function referralRewardsOn(source: EnvSource = process.env): boolean {
 }
 
 /**
+ * True when the discount of referred users is set up, so the site may tell a
+ * visitor about it. Says nothing about which discount it is.
+ */
+export function referralDiscountReady(
+	source: EnvSource = process.env
+): boolean {
+	return Boolean(source[REFERRAL_DISCOUNT_SETTING]?.trim());
+}
+
+/**
  * The discount for the checkout of a referred user, or null. It is given for
  * the first month of Pro only: the monthly Pro plan, a user who was referred
  * by a code, has not paid yet and never had a plan. The id comes from the
