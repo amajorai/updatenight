@@ -445,6 +445,41 @@ describe("sponsorship activation", () => {
 	});
 });
 
+describe("events that belong to no sponsorship of this site", () => {
+	it("change nothing, whatever they say was paid", async () => {
+		const stranger = {
+			type: "sponsorship",
+			slot: "starter",
+			onboardToken: "token-of-nobody",
+		};
+
+		await payments.applyVerifiedPolarEvent(
+			subscriptionEvent("subscription.updated", {}, stranger)
+		);
+		await payments.applyVerifiedPolarEvent(
+			subscriptionEvent(
+				"subscription.canceled",
+				{ status: "canceled" },
+				stranger
+			)
+		);
+		await payments.applyVerifiedPolarEvent(
+			orderEvent("order.paid", {}, { ...stranger, slot: "spotlight" })
+		);
+		// Marked as a sponsorship, with no token and no Polar id to find one by.
+		await payments.applyVerifiedPolarEvent(
+			subscriptionEvent(
+				"subscription.updated",
+				{ id: undefined },
+				{ type: "sponsorship" }
+			)
+		);
+
+		expect(sponsorshipRows).toEqual([sponsorship()]);
+		expect(entryWrites).toHaveLength(0);
+	});
+});
+
 describe("sponsorship end", () => {
 	beforeEach(async () => {
 		await payments.applyVerifiedPolarEvent(
