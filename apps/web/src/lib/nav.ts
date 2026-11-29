@@ -36,6 +36,13 @@ export const PUBLISHERS_NAV: NavItem = {
 	description: "Companies and makers",
 };
 
+/** Seasonal software and shop deals. In the footer next to the catalog. */
+export const DEALS_NAV: NavItem = {
+	label: "Deals",
+	href: "/deals",
+	description: "Software and shop deals",
+};
+
 export const COMMUNITY_NAV: readonly NavItem[] = [
 	{ label: "Feed", href: "/" },
 	{ label: "Projects", href: "/projects" },
@@ -49,7 +56,12 @@ export const FOOTER_COLUMNS: readonly {
 }[] = [
 	{
 		title: "Catalog",
-		items: [...PRIMARY_NAV, PUBLISHERS_NAV, { label: "AI chat", href: "/ai" }],
+		items: [
+			...PRIMARY_NAV,
+			PUBLISHERS_NAV,
+			DEALS_NAV,
+			{ label: "AI chat", href: "/ai" },
+		],
 	},
 	{
 		title: "Company",
