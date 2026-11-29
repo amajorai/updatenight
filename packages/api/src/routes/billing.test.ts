@@ -2,8 +2,9 @@ import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { Hono } from "hono";
 import type { AppEnv } from "../types.ts";
 
-process.env.DATABASE_URL ??=
-	"mongodb://127.0.0.1:27017/updatenight-billing-route-tests";
+// A test database on the test port, never the dev database on 27017.
+process.env.DATABASE_URL =
+	"mongodb://127.0.0.1:27018/updatenight-billing-route-tests";
 process.env.BETTER_AUTH_SECRET ??=
 	"billing-route-test-secret-with-more-than-32-characters";
 process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
