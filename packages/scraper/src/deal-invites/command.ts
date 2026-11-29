@@ -1,16 +1,26 @@
 /**
  * `bun run bulk deal-invites --campaign <slug> --kind invite|reminder
- * [--dry-run] [--out <dir>]`: a dry run against the local database. It
- * writes OutboundEmail rows with status "dry-run" and one JSON file per
- * planned email, and sends nothing. Both routes (Resend for opted-in
- * contacts, cold for the rest) are dry runs; the cold path stays off, so
- * contacts without consent show as skipped.
+ * [--dry-run] [--out <dir>]`.
+ *
+ * Sending is OFF. A run is a dry run against the local database unless
+ * BOTH switches are set (DEALS_EMAIL_ENABLED and
+ * DEALS_EMAIL_TEMPLATE_APPROVED, see send-gate.ts) and --dry-run is not
+ * given. A dry run writes OutboundEmail rows with status "dry-run" and one
+ * JSON file per planned email, and sends nothing.
+ *
+ * With both switches set, opted-in contacts go through Resend. The cold
+ * route (scraped addresses without consent) is a dry run always and its
+ * path stays off, so those contacts show as skipped.
  */
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readDealTokenKeys } from "@updatenight/db/deal-tokens";
 import type { OutboundEmailKind } from "@updatenight/types/deals";
-import { dryRunProviders } from "./provider.ts";
+import { readLinkOrigins, signedInviteLinks } from "./links.ts";
+import { dryRunProviders, type EmailProviders } from "./provider.ts";
+import { DEALS_RESEND_KEY_ENV, sendProviders } from "./resend-provider.ts";
 import { type DealInviteRunResult, runDealInvites } from "./run.ts";
+import { readSendGate, type SendGate } from "./send-gate.ts";
 import { createMongoStore } from "./store.ts";
 import type { InviteLinks } from "./template.ts";
 
@@ -89,6 +99,11 @@ export const DRY_RUN_LINKS: InviteLinks = (contact, campaign) => ({
 
 export interface DealInvitesCommandOptions {
 	campaign: string;
+	/**
+	 * Set when --dry-run was NOT given. The run may then deliver, and only
+	 * when both switches of the send gate are set as well.
+	 */
+	deliver?: true;
 	kind: OutboundEmailKind;
 	out?: string;
 }
@@ -100,13 +115,17 @@ function emailKind(value: string | undefined): OutboundEmailKind {
 	return value;
 }
 
-/** The options after `deal-invites`. --dry-run is accepted: it is the only mode. */
+/**
+ * The options after `deal-invites`. With --dry-run nothing is delivered
+ * whatever the switches say; without it the send gate decides.
+ */
 export function parseDealInviteArgs(
 	argv: readonly string[]
 ): DealInvitesCommandOptions {
 	let campaign: string | undefined;
 	let kind: OutboundEmailKind | undefined;
 	let out: string | undefined;
+	let dryRun = false;
 	for (let i = 0; i < argv.length; i++) {
 		const flag = argv[i];
 		const value = argv[i + 1];
@@ -130,6 +149,7 @@ export function parseDealInviteArgs(
 				i++;
 				break;
 			case "--dry-run":
+				dryRun = true;
 				break;
 			default:
 				throw new Error(`Unknown deal-invites option ${flag}`);
@@ -141,7 +161,9 @@ export function parseDealInviteArgs(
 	if (!kind) {
 		throw new Error("deal-invites needs --kind invite|reminder");
 	}
-	return { campaign, kind, out };
+	return dryRun
+		? { campaign, kind, out }
+		: { campaign, kind, out, deliver: true };
 }
 
 /** Outside the repo, so a dry run leaves no files in the worktree. */
@@ -154,13 +176,19 @@ export function defaultOutDir(
 	return join(base, "updatenight-deal-invites", `${campaign}-${stamp}`);
 }
 
-export function formatRunResult(result: DealInviteRunResult): string[] {
+export function formatRunResult(
+	result: Omit<DealInviteRunResult, "sent"> & { sent?: number },
+	mode: RunMode = "dry run"
+): string[] {
 	const lines: string[] = [];
 	if (result.stopped) {
 		lines.push(`deal-invites: campaign stopped: ${result.stopped}`);
 	}
+	if (mode === "send") {
+		lines.push(`deal-invites (send): delivered ${result.sent ?? 0}`);
+	}
 	lines.push(
-		`deal-invites (dry run): eligible ${result.eligible}, planned ${result.planned} (resend ${result.plannedByRoute.resend}, cold ${result.plannedByRoute.cold}), capped ${result.capped}, withdrawn ${result.withdrawn}, failed ${result.failed}, daily cap ${result.dailyCap}, counted today ${result.sentToday}`
+		`deal-invites (${mode}): eligible ${result.eligible}, planned ${result.planned} (resend ${result.plannedByRoute.resend}, cold ${result.plannedByRoute.cold}), capped ${result.capped}, withdrawn ${result.withdrawn}, failed ${result.failed}, daily cap ${result.dailyCap}, counted today ${result.sentToday}`
 	);
 	const skipped = Object.entries(result.skipped);
 	lines.push(
@@ -171,26 +199,102 @@ export function formatRunResult(result: DealInviteRunResult): string[] {
 	return lines;
 }
 
-/** Runs the dry run against the local database and prints the counts. */
+export type RunMode = "dry run" | "send";
+
+export interface CommandPlan {
+	gate: SendGate;
+	links: InviteLinks;
+	mode: RunMode;
+	/** Lines that say what the run will do and why, without any secret. */
+	notes: string[];
+	providers: EmailProviders;
+}
+
+const DRY_RUN_FLAG_GATE: SendGate = {
+	open: false,
+	approvedVersion: null,
+	closedBy: ["--dry-run was given"],
+};
+
+/**
+ * Decides what a run does before anything is read: a dry run, or a send.
+ * A send needs every one of these, and anything missing is a refusal, never
+ * a quiet fallback to something weaker: no --dry-run, both switches of the
+ * send gate, a signing secret for the links and the Resend key. A dry run
+ * needs the local database on port 27018.
+ */
+export function planDealInvitesCommand(
+	options: DealInvitesCommandOptions,
+	env: Record<string, string | undefined>,
+	out: string
+): CommandPlan {
+	const gate = options.deliver === true ? readSendGate(env) : DRY_RUN_FLAG_GATE;
+	const keys = readDealTokenKeys(env);
+	const signed = keys
+		? signedInviteLinks({ keys, ...readLinkOrigins(env) })
+		: null;
+	if (!gate.open) {
+		if (!isLocalMongoUrl(env.DATABASE_URL ?? "")) {
+			throw new Error(
+				"deal-invites only runs against the local database on port 27018 (DATABASE_URL on localhost:27018)"
+			);
+		}
+		return {
+			mode: "dry run",
+			gate,
+			links: signed ?? DRY_RUN_LINKS,
+			providers: dryRunProviders(out),
+			notes: [
+				`deal-invites: sending is OFF (${gate.closedBy.join("; ")}). Dry run only.`,
+				signed
+					? "deal-invites: links carry signed tokens"
+					: "deal-invites: no signing secret, links carry stand-in tokens",
+			],
+		};
+	}
+	if (!signed) {
+		throw new Error(
+			"deal-invites can not send without DEALS_TOKEN_SECRET: the links would not work"
+		);
+	}
+	return {
+		mode: "send",
+		gate,
+		links: signed,
+		// Reads both switches again before every email.
+		providers: sendProviders({
+			apiKey: env[DEALS_RESEND_KEY_ENV],
+			dir: out,
+			gate: () => readSendGate(env),
+		}),
+		notes: [
+			"deal-invites: sending is ON for opted-in contacts through Resend. The cold route is a dry run.",
+		],
+	};
+}
+
+/**
+ * Runs the invites: a dry run against the local database unless both
+ * switches are set, and prints the counts.
+ */
 export async function runDealInvitesCommand(
 	options: DealInvitesCommandOptions
 ): Promise<void> {
-	const databaseUrl = process.env.DATABASE_URL ?? "";
-	if (!isLocalMongoUrl(databaseUrl)) {
-		throw new Error(
-			"deal-invites only runs against the local database on port 27018 (DATABASE_URL on localhost:27018)"
-		);
+	const now = new Date();
+	const out = options.out ?? defaultOutDir(options.campaign, now);
+	const plan = planDealInvitesCommand(options, process.env, out);
+	for (const note of plan.notes) {
+		console.log(note);
 	}
 	const db = await import("@updatenight/db");
 	await db.connectMongo();
-	const now = new Date();
-	const out = options.out ?? defaultOutDir(options.campaign, now);
 	const result = await runDealInvites({
 		campaignSlug: options.campaign,
 		kind: options.kind,
 		now,
-		links: DRY_RUN_LINKS,
-		providers: dryRunProviders(out),
+		gate: plan.gate,
+		links: plan.links,
+		providers: plan.providers,
 		store: createMongoStore({
 			Campaign: db.Campaign,
 			Deal: db.Deal,
@@ -198,7 +302,7 @@ export async function runDealInvitesCommand(
 			OutboundEmail: db.OutboundEmail,
 		}),
 	});
-	for (const line of formatRunResult(result)) {
+	for (const line of formatRunResult(result, plan.mode)) {
 		console.log(line);
 	}
 	if (result.planned > 0) {

@@ -60,7 +60,10 @@ export function routeFor(contact: InviteContact): ProviderRoute {
 }
 
 /** A message before routing: sendRouted sets the route and the From header. */
-export type RoutableMessage = Omit<OutboundMessage, "from" | "route">;
+export type RoutableMessage = Omit<
+	OutboundMessage,
+	"consent" | "from" | "route"
+>;
 
 /** The settings sendRouted reads: the cold off switch and From per route. */
 export type RouteSettings = Pick<
@@ -128,8 +131,18 @@ export async function sendRouted(
 			"No consent: a scraped contact never goes through Resend"
 		);
 	}
+	// The opt-in travels with a Resend message, read from the stored contact
+	// here. A cold message never carries one, whatever the caller passed.
+	const consent =
+		route === "resend" && contact.consentAt && contact.consentSource
+			? {
+					at: contact.consentAt.toISOString(),
+					source: contact.consentSource,
+				}
+			: undefined;
 	const providerId = await provider.send({
 		...message,
+		consent,
 		from: settings.fromByRoute[route],
 		route,
 	});
