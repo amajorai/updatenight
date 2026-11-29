@@ -1,0 +1,322 @@
+/*
+ * Update Night sharing, badges and referrals, imported from
+ * apps/web/app/globals.css.
+ *
+ * It builds on classes from two other handoffs and does not repeat them:
+ *   news and directory redesign: .un-accent-text, .un-monogram, .un-pricing-dot,
+ *     @keyframes un-accent-drift
+ *   deals: .un-display, .un-deals-sky, .un-deals-title, .un-deals-star,
+ *     .un-deals-glow, .un-perforation, .un-seal, @keyframes un-deals-twinkle
+ */
+
+/* ---------- Share menu ---------- */
+
+/* The summary is the trigger; hide the browser's disclosure triangle. */
+.un-share > summary {
+	list-style: none;
+}
+.un-share > summary::-webkit-details-marker {
+	display: none;
+}
+
+/*
+ * The panel eases in with @starting-style rather than a keyframe animation:
+ * Chrome can hold a keyframe animation inside a just-opened <details> at its
+ * first frame, which leaves the menu invisible. Where @starting-style is not
+ * supported the menu simply appears.
+ */
+.un-share-panel {
+	transform-origin: var(--un-share-origin, top right);
+	transition:
+		opacity 0.18s ease-out,
+		transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@starting-style {
+	.un-share-panel {
+		opacity: 0;
+		transform: translateY(-4px) scale(0.97);
+	}
+}
+
+/* On a phone the panel is a sheet that slides up from the bottom edge. */
+@media (max-width: 639px) {
+	.un-share-panel {
+		transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.25, 1);
+	}
+	@starting-style {
+		.un-share-panel {
+			opacity: 1;
+			transform: translateY(100%);
+		}
+	}
+	.un-share-scrim {
+		transition: opacity 0.2s ease-out;
+	}
+	@starting-style {
+		.un-share-scrim {
+			opacity: 0;
+		}
+	}
+}
+
+/*
+ * A network tile is neutral at rest and takes its own hue on hover or focus,
+ * so the menu is not ten colours at once.
+ */
+.un-share-tile {
+	color: color-mix(in oklab, var(--foreground) 78%, transparent);
+	background: color-mix(in oklab, var(--foreground) 5%, transparent);
+	transition:
+		background-color 0.18s,
+		color 0.18s,
+		transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+a:hover > .un-share-tile,
+a:focus-visible > .un-share-tile,
+button:hover > .un-share-tile {
+	color: oklch(0.42 calc(var(--c, 0.06) * 2.6) var(--h, 0));
+	background: oklch(0.93 var(--c, 0.06) var(--h, 0));
+	transform: translateY(-2px);
+}
+.dark a:hover > .un-share-tile,
+.dark a:focus-visible > .un-share-tile,
+.dark button:hover > .un-share-tile {
+	color: oklch(0.92 calc(var(--c, 0.06) * 1.8) var(--h, 0));
+	background: oklch(0.34 calc(var(--c, 0.06) * 1.5) var(--h, 0));
+}
+
+/* The copied state of a link field: a short accent sweep under the address. */
+.un-copy-sweep {
+	background-image: linear-gradient(
+		90deg in oklch,
+		oklch(0.831 0.139 72) 0%,
+		oklch(0.699 0.226 351.9) 14%,
+		oklch(0.674 0.289 320.6) 29%,
+		oklch(0.649 0.189 276) 43%,
+		oklch(0.878 0.138 202.9) 57%,
+		oklch(0.896 0.184 152.9) 71%,
+		oklch(0.938 0.2 122.8) 86%,
+		oklch(0.831 0.139 72) 100%
+	);
+	background-size: 400% 100%;
+	transform: scaleX(0);
+	transform-origin: 0 50%;
+	transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-copied="true"] .un-copy-sweep {
+	transform: scaleX(1);
+	animation: un-accent-drift 6s linear infinite alternate;
+}
+
+/* ---------- Badge stage ---------- */
+
+/* Where the badge is previewed: a stand-in for someone else's site. */
+.un-badge-stage {
+	background:
+		radial-gradient(circle, oklch(0.5 0 0 / 0.14) 1px, transparent 1.5px) 0 0 /
+		16px 16px,
+		oklch(0.975 0 0);
+	transition: background-color 0.3s;
+}
+.un-badge-stage[data-theme="dark"] {
+	background:
+		radial-gradient(circle, oklch(1 0 0 / 0.1) 1px, transparent 1.5px) 0 0 /
+		16px 16px,
+		oklch(0.16 0.012 270);
+}
+
+/* ---------- Embed card ---------- */
+
+/* The embed is a small ticket: the stub at the bottom links back. */
+.un-embed {
+	--notch: 7px;
+	--stub: 40px;
+	mask:
+		radial-gradient(
+			circle var(--notch) at 0 calc(100% - var(--stub)),
+			transparent 98%,
+			#000
+		)
+		left / 51% 100% no-repeat,
+		radial-gradient(
+			circle var(--notch) at 100% calc(100% - var(--stub)),
+			transparent 98%,
+			#000
+		)
+		right / 51% 100% no-repeat;
+}
+
+/* ---------- Referral: twelve moons ---------- */
+
+/*
+ * One moon per free month, twelve a year. A lit moon is a month earned, a
+ * half moon is a friend in the 14-day wait, a ring is still open. The lit
+ * ones rise one after another when the page opens.
+ */
+.un-moon-lit {
+	fill: oklch(0.96 0.04 90);
+	transform-origin: 50% 50%;
+	transform-box: fill-box;
+	animation: un-moon-rise 0.7s cubic-bezier(0.25, 1.4, 0.4, 1) both;
+	animation-delay: calc(0.25s + var(--i, 0) * 0.14s);
+}
+.un-moon-wait {
+	fill: oklch(0.96 0.04 90 / 0.72);
+	transform-origin: 50% 50%;
+	transform-box: fill-box;
+	animation: un-moon-rise 0.7s cubic-bezier(0.25, 1.4, 0.4, 1) both;
+	animation-delay: calc(0.25s + var(--i, 0) * 0.14s);
+}
+.un-moon-open {
+	fill: oklch(1 0 0 / 0.04);
+	stroke: oklch(1 0 0 / 0.26);
+	stroke-dasharray: 2 3.2;
+}
+.un-moon-next {
+	stroke: oklch(1 0 0 / 0.6);
+	transform-origin: 50% 50%;
+	transform-box: fill-box;
+	animation: un-moon-turn 14s linear infinite;
+}
+
+@keyframes un-moon-rise {
+	from {
+		opacity: 0;
+		transform: translateY(14px) scale(0.6);
+	}
+}
+
+@keyframes un-moon-turn {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* Status colour: one hue each, on the dot and the small moon only. */
+.un-status-dot {
+	background: oklch(0.62 0.17 var(--h));
+}
+.dark .un-status-dot {
+	background: oklch(0.8 0.16 var(--h));
+}
+.un-status-dot[data-status="rejected"] {
+	background: color-mix(in oklab, var(--foreground) 30%, transparent);
+}
+
+/* The slim banner for a visitor who came through a friend's link. */
+.un-invite-banner {
+	background:
+		radial-gradient(
+			40% 160% at 88% 0%,
+			oklch(0.42 0.1 280 / 0.6),
+			transparent 70%
+		),
+		linear-gradient(
+			90deg,
+			oklch(0.15 0.035 268),
+			oklch(0.21 0.06 290) 60%,
+			oklch(0.24 0.08 305)
+		);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.un-moon-lit,
+	.un-moon-wait,
+	.un-moon-next,
+	[data-copied="true"] .un-copy-sweep {
+		animation: none;
+	}
+	.un-share-panel,
+	.un-share-scrim,
+	.un-share-tile,
+	.un-copy-sweep {
+		transition: none;
+	}
+}
+
+/* ---------- Badge preview, embed and referral extras ---------- */
+
+/* The preview badge drops in when a choice changes. */
+.un-badge-drop {
+	animation: un-badge-drop 0.35s cubic-bezier(0.25, 1.4, 0.4, 1) both;
+}
+@keyframes un-badge-drop {
+	from {
+		opacity: 0;
+		transform: translateY(-6px) scale(0.96);
+	}
+}
+
+/*
+ * The referral hero is night in both themes, so its accent text always uses
+ * the bright stops (the light-theme .un-accent-text would be too dark on it).
+ */
+.un-accent-text.un-accent-text-night {
+	--un-accent: linear-gradient(
+		90deg in oklch,
+		oklch(0.831 0.139 72) 0%,
+		oklch(0.699 0.226 351.9) 14%,
+		oklch(0.674 0.289 320.6) 29%,
+		oklch(0.649 0.189 276) 43%,
+		oklch(0.878 0.138 202.9) 57%,
+		oklch(0.896 0.184 152.9) 71%,
+		oklch(0.938 0.2 122.8) 86%,
+		oklch(0.831 0.139 72) 100%
+	);
+}
+
+/* A scatter of stars, drawn with gradients so no image loads. */
+.un-referral-stars {
+	background:
+		radial-gradient(1.2px 1.2px at 12% 18%, oklch(1 0 0 / 0.8), transparent),
+		radial-gradient(1px 1px at 27% 62%, oklch(1 0 0 / 0.5), transparent),
+		radial-gradient(1.4px 1.4px at 44% 12%, oklch(1 0 0 / 0.7), transparent),
+		radial-gradient(1px 1px at 58% 40%, oklch(1 0 0 / 0.45), transparent),
+		radial-gradient(1.3px 1.3px at 71% 22%, oklch(1 0 0 / 0.75), transparent),
+		radial-gradient(1px 1px at 83% 55%, oklch(1 0 0 / 0.5), transparent),
+		radial-gradient(1.5px 1.5px at 92% 14%, oklch(1 0 0 / 0.8), transparent),
+		radial-gradient(1px 1px at 6% 48%, oklch(1 0 0 / 0.4), transparent),
+		radial-gradient(1.2px 1.2px at 36% 34%, oklch(1 0 0 / 0.55), transparent),
+		radial-gradient(1px 1px at 66% 8%, oklch(1 0 0 / 0.6), transparent);
+}
+
+/* A warm horizon under the moons; it drifts like the accent. */
+.un-referral-glow {
+	background: radial-gradient(
+		50% 60% at 50% 100%,
+		oklch(0.75 0.16 60 / 0.55),
+		transparent 70%
+	);
+	animation: un-referral-glow 9s ease-in-out infinite alternate;
+}
+@keyframes un-referral-glow {
+	from {
+		transform: translateX(-12%);
+		opacity: 0.8;
+	}
+	to {
+		transform: translateX(12%);
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.un-badge-drop,
+	.un-referral-glow {
+		animation: none;
+	}
+}
+
+/*
+ * The accent drift of the copy sweep. The news and directory redesign defines
+ * the same keyframes in globals.css; this copy is identical, so whichever
+ * lands first the sweep drifts, and the two never disagree.
+ */
+@keyframes un-accent-drift {
+	from {
+		background-position: 0% 50%;
+	}
+	to {
+		background-position: 100% 50%;
+	}
+}
