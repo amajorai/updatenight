@@ -70,6 +70,10 @@ export interface DealFilters {
 
 export const DEALS_PATH = "/deals";
 export const DEALS_PAGE_SIZE = 24;
+/** The country the page shows when the URL names none. */
+export const DEFAULT_COUNTRY = "SG";
+/** Paid Campaign hero banners per country and campaign. */
+export const HERO_SLOTS_PER_COUNTRY = 3;
 
 const COUNTRY_CODE = /^[A-Za-z]{2}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
@@ -152,10 +156,51 @@ export function dealFiltersQuery(
 	return search.toString();
 }
 
-/** Page URL for the filters. The cursor never goes into a shared URL. */
+/** Path of a campaign page, for example "/deals/12-12-2026". */
+export function campaignPath(slug: string): string {
+	return `${DEALS_PATH}/${encodeURIComponent(slug)}`;
+}
+
+/** Path of one deal's own page. */
+export function dealPath(campaignSlug: string, dealId: string): string {
+	return `${campaignPath(campaignSlug)}/${encodeURIComponent(dealId)}`;
+}
+
+/**
+ * Page URL for the filters. A campaign goes into the path, the default
+ * country is left out, and the cursor never goes into a shared URL.
+ */
 export function dealsHref(filters: DealFilters): string {
-	const query = dealFiltersQuery(filters);
-	return query ? `${DEALS_PATH}?${query}` : DEALS_PATH;
+	const { campaign, ...rest } = filters;
+	const query = dealFiltersQuery({
+		...rest,
+		country: rest.country === DEFAULT_COUNTRY ? undefined : rest.country,
+	});
+	const base = campaign ? campaignPath(campaign) : DEALS_PATH;
+	return query ? `${base}?${query}` : base;
+}
+
+/** The country the page shows: the URL's, else Singapore. */
+export function effectiveCountry(
+	filters: Pick<DealFilters, "country">
+): string {
+	return filters.country ?? DEFAULT_COUNTRY;
+}
+
+const DEAL_ID = /^[a-f0-9]{24}$/;
+
+/** A deal id from a route segment (a Mongo ObjectId), else undefined. */
+export function parseDealId(value: string | undefined): string | undefined {
+	const id = value?.trim().toLowerCase();
+	return id && DEAL_ID.test(id) ? id : undefined;
+}
+
+/** A campaign slug from a route segment, else undefined. */
+export function parseCampaignSlug(
+	value: string | undefined
+): string | undefined {
+	const slug = value?.trim().toLowerCase();
+	return slug && SLUG.test(slug) ? slug : undefined;
 }
 
 /** API path of GET /api/deals for the filters. */
@@ -173,6 +218,24 @@ export function dealsApiPath(
 // Picker order: Singapore, Malaysia, the rest of Southeast Asia, then the
 // United States and the United Kingdom, then every other country by name.
 const PRIORITY_COUNTRIES: readonly string[] = [...SEA_COUNTRIES, "US", "GB"];
+
+/** The quick picks next to Singapore, in the Designer's order. */
+export const QUICK_COUNTRIES: readonly string[] = [
+	"MY",
+	"ID",
+	"PH",
+	"TH",
+	"VN",
+];
+
+/** Shown under "More" even before any deal names them. */
+const DEFAULT_MORE_COUNTRIES: readonly string[] = [
+	"US",
+	"GB",
+	"AU",
+	"IN",
+	"JP",
+];
 
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 
@@ -204,6 +267,34 @@ export function orderCountries(extra: Iterable<string> = []): string[] {
 		countryName(a).localeCompare(countryName(b), "en")
 	);
 	return [...PRIORITY_COUNTRIES, ...sortedOthers];
+}
+
+/**
+ * The "More" menu of the picker: the smaller Southeast Asian markets when a
+ * campaign or deal names them, then the United States and the United
+ * Kingdom, then the other countries by name. Singapore and the quick picks
+ * are not repeated, and the chosen country is always in the list.
+ */
+export function moreCountries(
+	extra: Iterable<string> = [],
+	chosen?: string
+): string[] {
+	const named = new Set<string>();
+	for (const raw of [...extra, ...(chosen ? [chosen] : [])]) {
+		const code = normalizeCountry(raw);
+		if (code) {
+			named.add(code);
+		}
+	}
+	const shown = new Set([DEFAULT_COUNTRY, ...QUICK_COUNTRIES, WORLDWIDE]);
+	const sea: readonly string[] = SEA_COUNTRIES;
+	return orderCountries([...named, ...DEFAULT_MORE_COUNTRIES]).filter(
+		(code) =>
+			!shown.has(code) &&
+			(named.has(code) ||
+				DEFAULT_MORE_COUNTRIES.includes(code) ||
+				!sea.includes(code))
+	);
 }
 
 /**
@@ -346,16 +437,22 @@ export function formatCountdown({ days, hours, minutes }: Countdown): string {
 /**
  * Where the deal link goes: the affiliate link when there is one, else the
  * deal page. Paid or affiliate links are marked sponsored for search engines.
+ * The referrer is kept, so merchants see the visit came from Update Night.
  */
 export function dealOutbound(
 	deal: Pick<DealView, "affiliateUrl" | "dealUrl" | "featured">
 ): { href: string; rel: string } {
-	const href = deal.affiliateUrl || deal.dealUrl;
-	const paid = deal.featured !== "none" || Boolean(deal.affiliateUrl);
-	return {
-		href,
-		rel: paid ? "sponsored noopener noreferrer" : "noopener noreferrer",
-	};
+	const affiliate = httpUrl(deal.affiliateUrl);
+	const href = affiliate ?? httpUrl(deal.dealUrl) ?? "#";
+	const paid = deal.featured !== "none" || Boolean(affiliate);
+	return { href, rel: paid ? "sponsored noopener" : "noopener" };
+}
+
+const HTTP_URL = /^https?:\/\//i;
+
+/** The URL when it is http or https, so a stored link can never run script. */
+function httpUrl(value: string | undefined): string | undefined {
+	return value && HTTP_URL.test(value.trim()) ? value.trim() : undefined;
 }
 
 /** Name and logo of the merchant: the catalog entry's when there is one. */
@@ -412,14 +509,6 @@ export function dealAnchorId(deal: Pick<DealView, "_id">): string {
 	return `deal-${deal._id}`;
 }
 
-/** The share URL of one deal: the page URL with the card's anchor. */
-export function dealShareUrl(
-	pageUrl: string,
-	deal: Pick<DealView, "_id">
-): string {
-	return `${pageUrl.split("#")[0]}#${dealAnchorId(deal)}`;
-}
-
 /**
  * The canonical path of a list: campaign and country only. Kind, category
  * and cursor views point search engines at the campaign and country page.
@@ -428,15 +517,23 @@ export function canonicalDealsPath(filters: DealFilters): string {
 	return dealsHref({ campaign: filters.campaign, country: filters.country });
 }
 
+/** A filtered or later page repeats its canonical page: noindex, follow. */
+export function isRepeatView(filters: DealFilters): boolean {
+	return Boolean(filters.cursor || filters.kind || filters.category);
+}
+
 /** Title and description of the page for a campaign and country. */
 export function dealsPageText(
 	campaign: Pick<CampaignView, "name" | "status"> | undefined,
 	country: string | undefined
 ): { description: string; title: string } {
-	const place = country ? ` in ${countryName(country)}` : "";
+	const place =
+		country === WORLDWIDE
+			? ", worldwide"
+			: ` in ${countryName(country ?? DEFAULT_COUNTRY)}`;
 	if (!campaign) {
 		return {
-			title: country ? `Deals${place}` : "Deals",
+			title: `Deals${place}`,
 			description: `Software and shop deals${place}, listed by the merchants and the Update Night team.`,
 		};
 	}
@@ -452,7 +549,35 @@ export function dealsPageText(
 	};
 }
 
-function offerJsonLd(deal: DealView) {
+const TRAILING_STOP = /[.!?]+$/;
+
+/** Title and description of one deal's own page. */
+export function dealPageText(
+	deal: Pick<
+		DealView,
+		"discountPercent" | "endsAt" | "entry" | "headline" | "merchantName"
+	>,
+	campaign: Pick<CampaignView, "name">
+): { description: string; title: string } {
+	const merchant = dealMerchant(deal);
+	const discount =
+		typeof deal.discountPercent === "number"
+			? `${deal.discountPercent}% off`
+			: undefined;
+	const until = formatDealDate(deal.endsAt);
+	const headline = deal.headline.trim().replace(TRAILING_STOP, "");
+	return {
+		title: discount
+			? `${merchant.name} ${campaign.name} deal: ${discount}`
+			: `${merchant.name} ${campaign.name} deal`,
+		description: until
+			? `${headline}. ${campaign.name} deal from ${merchant.name}, valid until ${until}.`
+			: `${headline}. ${campaign.name} deal from ${merchant.name}.`,
+	};
+}
+
+/** One deal as a schema.org Offer. `url` is its page; the deal link when absent. */
+export function offerJsonLd(deal: DealView, url?: string) {
 	const merchant = dealMerchant(deal);
 	const discount =
 		typeof deal.discountPercent === "number"
@@ -468,7 +593,7 @@ function offerJsonLd(deal: DealView) {
 		"@type": "Offer",
 		name: deal.headline,
 		description: discount ? `${discount}: ${deal.headline}` : deal.headline,
-		url: deal.dealUrl,
+		url: url ?? deal.dealUrl,
 		validFrom: deal.startsAt,
 		validThrough: deal.endsAt,
 		category: deal.category,
@@ -496,10 +621,13 @@ function offerJsonLd(deal: DealView) {
  * description and a PriceSpecification description.
  */
 export function dealsJsonLd({
+	dealUrl,
 	deals,
 	name,
 	url,
 }: {
+	/** Absolute URL of a deal's own page; the deal link when absent. */
+	dealUrl?: (deal: DealView) => string;
 	deals: readonly DealView[];
 	name: string;
 	url: string;
@@ -513,7 +641,7 @@ export function dealsJsonLd({
 		itemListElement: deals.map((deal, index) => ({
 			"@type": "ListItem",
 			position: index + 1,
-			item: offerJsonLd(deal),
+			item: offerJsonLd(deal, dealUrl?.(deal)),
 		})),
 	};
 }
