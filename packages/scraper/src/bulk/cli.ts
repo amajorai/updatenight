@@ -13,12 +13,20 @@
  *   bun run bulk components    [--limit N] [--library <slug>] [--only-missing]
  *   bun run bulk components-ai [--limit N] [--concurrency N]
  *   bun run bulk github-watch  [--limit N]
+ *   bun run bulk deals --campaign <slug> [--limit N] [--concurrency N] [--dry-run] [--no-ai]
+ *   bun run bulk deal-contacts [--limit N] [--concurrency N] [--dry-run]
  *   bun run bulk status
  *
  * components finds the components of every component library without AI;
  * components-ai asks Claude (subscription login only) for the libraries
  * where that found nothing; github-watch records the head commit of every
  * entry with a GitHub repository and discovers changed libraries again.
+ *
+ * deals looks for an active deal of the campaign on the pricing, deals and
+ * blog pages of each catalog publisher and stores it as a scraped draft
+ * (never published); deal-contacts stores the public business address of
+ * each merchant without consent (nothing is ever sent). Both obey
+ * robots.txt and wait a second between requests to one host.
  *
  * --source github reads the public stars of --user (default GITHUB_USERNAME).
  * "all" reads them too when a user is set, and skips them otherwise.
@@ -33,6 +41,8 @@ import {
 	runGithubWatchStage,
 } from "./components.ts";
 import { runCovers } from "./covers.ts";
+import { runDealContacts, runDeals } from "./deals.ts";
+import { loadDealsDeps } from "./deals-deps.ts";
 import { loadPipelineDeps, StageLimitError } from "./deps.ts";
 import { runExtract } from "./extract.ts";
 import { isValidGithubLogin } from "./github-stars-source.ts";
@@ -59,6 +69,8 @@ const COMMANDS = [
 	"components",
 	"components-ai",
 	"github-watch",
+	"deals",
+	"deal-contacts",
 	"status",
 ] as const;
 type Command = (typeof COMMANDS)[number];
@@ -66,6 +78,8 @@ type Command = (typeof COMMANDS)[number];
 const LIBRARY_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export interface CliArgs {
+	/** deals: the campaign slug (--campaign 12-12-2026). */
+	campaign?: string;
 	channel?: string;
 	command: Command;
 	concurrency?: number;
@@ -76,6 +90,8 @@ export interface CliArgs {
 	kinds?: string[];
 	library?: string;
 	limit?: number;
+	/** deals: rules only, without the AI step (--no-ai). */
+	noAi: boolean;
 	/** covers: only entries with a GitHub card, no cover or a pending one. */
 	onlyGithubCards?: boolean;
 	onlyMissing: boolean;
@@ -129,6 +145,13 @@ function coverKinds(value: string | undefined): string[] {
 	return kinds;
 }
 
+function campaignSlug(value: string | undefined): string {
+	if (!(value && LIBRARY_SLUG_RE.test(value))) {
+		throw new Error("--campaign needs a campaign slug, e.g. 12-12-2026");
+	}
+	return value;
+}
+
 /** Flags that only make sense with one source. */
 function checkSourceFlags(args: CliArgs): void {
 	if (args.file && args.source !== "telegram") {
@@ -152,6 +175,7 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 		command: command as Command,
 		dryRun: false,
 		force: false,
+		noAi: false,
 		onlyMissing: false,
 		source: "all",
 	};
@@ -213,11 +237,22 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 				args.kinds = coverKinds(value);
 				i++;
 				break;
+			// deals stage flags
+			case "--campaign":
+				args.campaign = campaignSlug(value);
+				i++;
+				break;
+			case "--no-ai":
+				args.noAi = true;
+				break;
 			default:
 				throw new Error(`Unknown option ${flag}`);
 		}
 	}
 	checkSourceFlags(args);
+	if (args.command === "deals" && !args.campaign) {
+		throw new Error("deals needs --campaign <slug>");
+	}
 	return args;
 }
 
@@ -278,8 +313,41 @@ async function runComponentCommand(
 	}
 }
 
+/** The deals stages. Returns false for every other command. */
+async function runDealsCommand(args: CliArgs): Promise<boolean> {
+	if (args.command === "deals") {
+		const deps = await loadDealsDeps({ ai: !args.noAi, stage: "deals" });
+		printResult(
+			"deals",
+			await runDeals(deps, {
+				campaign: args.campaign ?? "",
+				concurrency: args.concurrency,
+				dryRun: args.dryRun,
+				limit: args.limit,
+			})
+		);
+		return true;
+	}
+	if (args.command === "deal-contacts") {
+		const deps = await loadDealsDeps({ ai: false, stage: "deal-contacts" });
+		printResult(
+			"deal-contacts",
+			await runDealContacts(deps, {
+				concurrency: args.concurrency,
+				dryRun: args.dryRun,
+				limit: args.limit,
+			})
+		);
+		return true;
+	}
+	return false;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
 	const args = parseCliArgs(argv);
+	if (await runDealsCommand(args)) {
+		return 0;
+	}
 	const deps = await loadPipelineDeps();
 	await deps.connect();
 	if (await runComponentCommand(args, deps)) {
