@@ -76,6 +76,15 @@ describe("deals link discovery", () => {
 		});
 	});
 
+	it("does not take an anchor on the home page as the pricing page", () => {
+		const onePage = `<a href="/#pricing">Pricing</a><a href="/#deals">Deals</a>`;
+		expect(discoverDealLinks(onePage, "https://acme.dev/")).toEqual({
+			pricing: undefined,
+			deals: undefined,
+			blog: undefined,
+		});
+	});
+
 	it("keeps to https links on the merchant's own site", () => {
 		expect(isOnSite("https://blog.acme.dev/x", "acme.dev")).toBe(true);
 		expect(isOnSite("http://acme.dev/x", "acme.dev")).toBe(false);

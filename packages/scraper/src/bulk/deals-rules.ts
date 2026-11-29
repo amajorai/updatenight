@@ -374,7 +374,10 @@ function pathSegments(url: string): string[] {
 		.filter(Boolean);
 }
 
-/** The last path segment when the path is at most `depth` deep. */
+/**
+ * The last path segment when the path is one to `depth` segments deep. The
+ * home page itself (a "/#pricing" link) has none.
+ */
 function shallowSegment(url: string, depth: number): string | undefined {
 	const segments = pathSegments(url);
 	return segments.length > 0 && segments.length <= depth
@@ -385,16 +388,16 @@ function shallowSegment(url: string, depth: number): string | undefined {
 function isPricingLink(link: PageLink): boolean {
 	const segment = shallowSegment(link.url, 2);
 	return (
-		(segment !== undefined && PRICING_PATH_RE.test(segment)) ||
-		PRICING_TEXT_RE.test(link.text)
+		segment !== undefined &&
+		(PRICING_PATH_RE.test(segment) || PRICING_TEXT_RE.test(link.text))
 	);
 }
 
 function isDealsLink(link: PageLink): boolean {
 	const segment = shallowSegment(link.url, 2);
 	return (
-		(segment !== undefined && DEALS_PATH_RE.test(segment)) ||
-		(pathSegments(link.url).length <= 2 && DEALS_TEXT_RE.test(link.text))
+		segment !== undefined &&
+		(DEALS_PATH_RE.test(segment) || DEALS_TEXT_RE.test(link.text))
 	);
 }
 
