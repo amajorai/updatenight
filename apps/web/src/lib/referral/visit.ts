@@ -19,13 +19,21 @@ async function writeReferralCookie(
 	response: NextResponse,
 	incoming: ReferralRef | null
 ): Promise<void> {
-	const value = await referralCookieToSet({
-		existing: request.cookies.get(REFERRAL_COOKIE)?.value,
-		incoming,
-		codeExists: (code) => resolveReferralCode(code, request.headers),
-	});
-	if (value) {
-		response.cookies.set(REFERRAL_COOKIE, value, referralCookieOptions());
+	if (!incoming) {
+		return;
+	}
+	try {
+		const value = await referralCookieToSet({
+			existing: request.cookies.get(REFERRAL_COOKIE)?.value,
+			incoming,
+			codeExists: (code) => resolveReferralCode(code, request.headers),
+		});
+		if (value) {
+			response.cookies.set(REFERRAL_COOKIE, value, referralCookieOptions());
+		}
+	} catch {
+		// Attribution is never worth a failed page: the visit goes on without
+		// a cookie.
 	}
 }
 

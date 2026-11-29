@@ -126,6 +126,26 @@ describe("?ref= on a page", () => {
 		expect(lookups).toEqual([]);
 		expect(written).toEqual([]);
 	});
+
+	it("lets the page load when the cookie cannot be read or written", async () => {
+		const broken = visit(`/?ref=${KNOWN}`);
+		Reflect.set(broken.request, "cookies", {
+			get: () => {
+				throw new Error("cookie jar is broken");
+			},
+		});
+		await applyReferralQuery(broken.request, broken.response);
+		expect(broken.written).toEqual([]);
+
+		const readOnly = visit(`/?ref=${KNOWN}`);
+		Reflect.set(readOnly.response, "cookies", {
+			set: () => {
+				throw new Error("headers were sent");
+			},
+		});
+		await applyReferralQuery(readOnly.request, readOnly.response);
+		await applyReferralInvite(readOnly.request, readOnly.response, KNOWN);
+	});
 });
 
 describe("the invite link /r/<code>", () => {
