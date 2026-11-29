@@ -1,6 +1,10 @@
 import { Polar } from "@polar-sh/sdk";
 import { validateEvent } from "@polar-sh/sdk/webhooks";
 import {
+	DEAL_SLOT_TIERS,
+	type DealSlot,
+	dealsCheckoutEnabled,
+	isDealSlot,
 	isPlanTier,
 	PURCHASABLE_TIERS,
 	type PurchasableTier,
@@ -11,6 +15,7 @@ import {
 } from "@updatenight/config";
 import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
+import { applyDealSlotPaid, DEAL_SLOT_EVENT_TYPE } from "./deal-slots.ts";
 import { seasonalDiscountIdFor } from "./seasonal-discounts.ts";
 import {
 	isSponsorshipSlot,
@@ -147,9 +152,13 @@ async function findSponsorship(
 		return null;
 	}
 	const { Sponsorship } = await import("@updatenight/db");
-	return Sponsorship.findOne(
+	const row = await Sponsorship.findOne(
 		onboardToken ? { onboardToken } : { [field]: data.id }
 	).lean<StoredSponsorship | null>();
+	// Only sponsor placements. The row of a paid deal position is moved by
+	// its own handler alone, which checks the paid product; here it would
+	// pass without one.
+	return row && isSponsorshipSlot(row.slot) ? row : null;
 }
 
 // The first time an event ties a sponsorship to a Polar subscription or
@@ -433,6 +442,39 @@ export async function createSponsorshipCheckout(
 	return { url: checkout.url };
 }
 
+/**
+ * Starts the checkout of a paid deal position (featured, hero or Deal
+ * Pass). Refused while DEALS_CHECKOUT_ENABLED is not "true": the prices are
+ * proposals until the owner approves them. The product, and with it the
+ * price, comes from the server's settings for the slot; the caller passes
+ * no price and no deal. Discount codes are not accepted and the seasonal
+ * deals never apply. The key in the metadata ties the paid order to the
+ * waiting row the route stored, which names the deal.
+ */
+export async function createDealSlotCheckout(
+	slot: DealSlot,
+	onboardToken: string,
+	successUrl: string
+): Promise<{ url: string }> {
+	if (!(isDealSlot(slot) && dealsCheckoutEnabled(process.env))) {
+		throw new CheckoutNotAvailableError("This position is not for sale.");
+	}
+	const productId = setting(DEAL_SLOT_TIERS[slot].productEnv);
+	if (!productId) {
+		throw new CheckoutNotConfiguredError(
+			"Checkout is not configured for this position."
+		);
+	}
+	const polar = getClient();
+	const checkout = await polar.checkouts.create({
+		products: [productId],
+		successUrl,
+		allowDiscountCodes: false,
+		metadata: { type: DEAL_SLOT_EVENT_TYPE, slot, onboardToken },
+	});
+	return { url: checkout.url };
+}
+
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
 /** True when the fast-track product is configured, so the fee can be sold. */
@@ -593,6 +635,10 @@ async function handleProjectPackPaid(
 		},
 		{ upsert: true }
 	);
+}
+
+function isDealSlotOrder(data: WebhookData): boolean {
+	return data.metadata?.type === DEAL_SLOT_EVENT_TYPE;
 }
 
 function isFastTrackOrder(data: WebhookData): boolean {
@@ -793,6 +839,21 @@ export async function applyVerifiedPolarEvent(event: {
 }): Promise<void> {
 	const { type, data } = event;
 
+	if (isDealSlotOrder(data)) {
+		// Nothing else may read an order that is marked as a deal slot. The
+		// deal, the slot and the campaign come from the stored row its key
+		// names, never from the event.
+		if (type === "order.paid") {
+			await applyDealSlotPaid({
+				id: data.id,
+				status: data.status,
+				productId: data.product?.id ?? data.product_id,
+				onboardToken: metadataText(data.metadata?.onboardToken),
+				buyerEmail: data.customer?.email,
+			});
+		}
+		return;
+	}
 	if (isSponsorshipEvent(data)) {
 		await handleSponsorshipWebhook(type, data);
 		return;
