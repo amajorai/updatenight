@@ -34,16 +34,23 @@ export function DealShare({
 	url: string;
 	variant?: "icon" | "button";
 }) {
-	const [copied, setCopied] = useState(false);
+	const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
 	const links = shareLinks(url, text);
+	const copied = copy === "copied";
+	let copyLabel = "Copy link";
+	if (copied) {
+		copyLabel = "Link copied";
+	} else if (copy === "failed") {
+		copyLabel = "Copy failed, use the address bar";
+	}
 
 	async function copyLink() {
 		try {
 			await navigator.clipboard.writeText(url);
-			setCopied(true);
-			setTimeout(() => setCopied(false), 2000);
+			setCopy("copied");
+			setTimeout(() => setCopy("idle"), 2000);
 		} catch {
-			window.prompt("Copy this link", url);
+			setCopy("failed");
 		}
 	}
 
@@ -62,12 +69,8 @@ export function DealShare({
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-52">
 				<DropdownMenuItem closeOnClick={false} onClick={copyLink}>
-					{copied ? (
-						<Check aria-hidden="true" />
-					) : (
-						<Link2 aria-hidden="true" />
-					)}
-					{copied ? "Link copied" : "Copy link"}
+					{copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+					{copyLabel}
 				</DropdownMenuItem>
 				{NETWORKS.map((network) => (
 					<DropdownMenuItem

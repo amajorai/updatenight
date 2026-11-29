@@ -84,7 +84,9 @@ function firstValue(value: string | string[] | undefined): string | undefined {
 }
 
 /** Upper-case country code, or undefined when the value is not one. */
-export function normalizeCountry(value: string | undefined): string | undefined {
+export function normalizeCountry(
+	value: string | undefined
+): string | undefined {
 	if (!(value && COUNTRY_CODE.test(value))) {
 		return;
 	}
@@ -93,6 +95,12 @@ export function normalizeCountry(value: string | undefined): string | undefined 
 
 function isDealKind(value: string | undefined): value is DealKind {
 	return (DEAL_KINDS as readonly string[]).includes(value ?? "");
+}
+
+/** The kind for a select value, undefined for "all" or anything unknown. */
+export function toDealKind(value: string | undefined): DealKind | undefined {
+	const kind = value?.trim().toLowerCase();
+	return isDealKind(kind) ? kind : undefined;
 }
 
 /**
@@ -396,5 +404,116 @@ export function shareLinks(
 		linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
 		whatsapp: `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`,
 		telegram: `https://t.me/share/url?url=${u}&text=${t}`,
+	};
+}
+
+/** The HTML id of a deal card, so a shared link can point at one deal. */
+export function dealAnchorId(deal: Pick<DealView, "_id">): string {
+	return `deal-${deal._id}`;
+}
+
+/** The share URL of one deal: the page URL with the card's anchor. */
+export function dealShareUrl(
+	pageUrl: string,
+	deal: Pick<DealView, "_id">
+): string {
+	return `${pageUrl.split("#")[0]}#${dealAnchorId(deal)}`;
+}
+
+/**
+ * The canonical path of a list: campaign and country only. Kind, category
+ * and cursor views point search engines at the campaign and country page.
+ */
+export function canonicalDealsPath(filters: DealFilters): string {
+	return dealsHref({ campaign: filters.campaign, country: filters.country });
+}
+
+/** Title and description of the page for a campaign and country. */
+export function dealsPageText(
+	campaign: Pick<CampaignView, "name" | "status"> | undefined,
+	country: string | undefined
+): { description: string; title: string } {
+	const place = country ? ` in ${countryName(country)}` : "";
+	if (!campaign) {
+		return {
+			title: country ? `Deals${place}` : "Deals",
+			description: `Software and shop deals${place}, listed by the merchants and the Update Night team.`,
+		};
+	}
+	if (campaign.status === "upcoming") {
+		return {
+			title: `${campaign.name} deals${place}`,
+			description: `${campaign.name} deals${place} are coming soon. Merchants can list their deal now.`,
+		};
+	}
+	return {
+		title: `${campaign.name} deals${place}`,
+		description: `${campaign.name} discounts and codes${place}: software and shop deals with their codes, countries and end dates.`,
+	};
+}
+
+function offerJsonLd(deal: DealView) {
+	const merchant = dealMerchant(deal);
+	const discount =
+		typeof deal.discountPercent === "number"
+			? `${deal.discountPercent}% off`
+			: undefined;
+	const regions = deal.countries
+		.map((code) => code.toUpperCase())
+		.filter((code) => code !== WORLDWIDE);
+	const worldwide = deal.countries.some(
+		(code) => code.toUpperCase() === WORLDWIDE
+	);
+	return {
+		"@type": "Offer",
+		name: deal.headline,
+		description: discount ? `${discount}: ${deal.headline}` : deal.headline,
+		url: deal.dealUrl,
+		validFrom: deal.startsAt,
+		validThrough: deal.endsAt,
+		category: deal.category,
+		eligibleRegion:
+			worldwide || regions.length === 0
+				? undefined
+				: regions.map((code) => ({ "@type": "Country", name: code })),
+		priceSpecification: discount
+			? {
+					"@type": "PriceSpecification",
+					description: discount,
+				}
+			: undefined,
+		offeredBy: {
+			"@type": "Organization",
+			name: merchant.name,
+			url: deal.merchantUrl,
+		},
+	};
+}
+
+/**
+ * Structured data of the list: an ItemList of Offer items in page order.
+ * schema.org has no discount percent on Offer, so the percent goes into the
+ * description and a PriceSpecification description.
+ */
+export function dealsJsonLd({
+	deals,
+	name,
+	url,
+}: {
+	deals: readonly DealView[];
+	name: string;
+	url: string;
+}) {
+	return {
+		"@context": "https://schema.org",
+		"@type": "ItemList",
+		name,
+		url,
+		numberOfItems: deals.length,
+		itemListElement: deals.map((deal, index) => ({
+			"@type": "ListItem",
+			position: index + 1,
+			item: offerJsonLd(deal),
+		})),
 	};
 }

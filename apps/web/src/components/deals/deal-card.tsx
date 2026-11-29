@@ -5,6 +5,7 @@ import { DealShare } from "@/src/components/deals/deal-share";
 import {
 	countryName,
 	type DealView,
+	dealAnchorId,
 	dealMerchant,
 	formatDealDate,
 } from "@/src/lib/deals";
@@ -19,7 +20,6 @@ const TIER_LABELS = {
 function MerchantMark({ logo, name }: { logo?: string; name: string }) {
 	if (logo) {
 		return (
-			// biome-ignore lint/performance/noImgElement: logos come from any host at any size; a plain img keeps the card light
 			<img
 				alt=""
 				className="size-10 shrink-0 rounded-lg border border-border bg-background object-contain"
@@ -69,7 +69,10 @@ export function DealCard({
 	const ends = formatDealDate(deal.endsAt);
 
 	return (
-		<article className="group/card relative flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground transition-colors hover:bg-accent">
+		<article
+			className="group/card relative flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground transition-colors hover:bg-accent"
+			id={dealAnchorId(deal)}
+		>
 			<div className="flex items-start gap-3">
 				<MerchantMark logo={merchant.logo} name={merchant.name} />
 				<div className="min-w-0 flex-1">
