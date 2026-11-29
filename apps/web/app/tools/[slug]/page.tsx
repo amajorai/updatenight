@@ -10,6 +10,8 @@ import { EntryMeta } from "@/src/components/entry-meta";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { JsonLd } from "@/src/components/json-ld";
 import { SavePopover } from "@/src/components/save-popover";
+import { ListingShareExtras } from "@/src/components/share/listing-share-extras";
+import { PageShare } from "@/src/components/share/page-share";
 import { ToolDetailClient } from "@/src/components/tool-detail-client";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
 import { catalogEntryJsonLd } from "@/src/lib/json-ld";
@@ -212,6 +214,13 @@ export default async function ToolPage({
 						entryName={entry.name}
 						entrySlug={entry.slug}
 					/>
+					<PageShare
+						count={{ kind: "tool", slug: entry.slug }}
+						kind="tool"
+						path={`/tools/${entry.slug}`}
+						tagline={entry.tagline}
+						title={entry.name}
+					/>
 				</div>
 
 				{entry.categories.length > 0 && (
@@ -278,6 +287,14 @@ export default async function ToolPage({
 					)}
 				</div>
 			)}
+
+			<ListingShareExtras
+				className="mt-10 border-border/60 border-t pt-6"
+				kind="tool"
+				name={entry.name}
+				slug={entry.slug}
+				tagline={entry.tagline}
+			/>
 		</div>
 	);
 }

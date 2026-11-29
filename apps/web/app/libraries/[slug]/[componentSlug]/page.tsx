@@ -9,6 +9,7 @@ import { JsonLd } from "@/src/components/json-ld";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
+import { PageShare } from "@/src/components/share/page-share";
 import {
 	fetchComponentLibrary,
 	fetchComponentPage,
@@ -121,7 +122,15 @@ export default async function ComponentPage({
 							subtitle={component.tagline}
 							title={component.name}
 						/>
-						<SavePopover entryId={component._id} size="md" />
+						<div className="flex shrink-0 items-center gap-2">
+							<SavePopover entryId={component._id} size="md" />
+							<PageShare
+								kind="component"
+								path={path}
+								tagline={component.tagline}
+								title={component.name}
+							/>
+						</div>
 					</div>
 
 					<div className="overflow-hidden rounded-2xl border border-border bg-muted/30 p-3 sm:p-4">

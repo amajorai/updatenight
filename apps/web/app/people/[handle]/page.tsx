@@ -12,6 +12,7 @@ import { notFound } from "next/navigation";
 import { EmptyState } from "@/src/components/community/empty-state";
 import { ProjectCard } from "@/src/components/community/project-card";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { PageShare } from "@/src/components/share/page-share";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
@@ -131,6 +132,12 @@ export default async function PersonPage({
 							<Sparkles className="size-3.5" />
 							{projects.length} {projects.length === 1 ? "project" : "projects"}
 						</span>
+						<PageShare
+							className="ml-auto"
+							kind="person"
+							path={`/people/${encodeURIComponent(profile.handle)}`}
+							title={profile.displayName}
+						/>
 					</div>
 				</div>
 

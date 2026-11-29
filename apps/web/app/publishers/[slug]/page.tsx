@@ -5,6 +5,9 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import type { DiscoveryEntry } from "@/src/components/discovery";
+import { OEmbedLink } from "@/src/components/share/oembed-link";
+import { PageShare } from "@/src/components/share/page-share";
+import { PublisherShare } from "@/src/components/share/publisher-share";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
 import { serverFetch } from "@/src/lib/server-api";
@@ -113,9 +116,20 @@ async function checkIsMember(orgId: string): Promise<boolean> {
 	}
 }
 
-async function MemberDashboard({ orgId }: { orgId: string }) {
+async function MemberDashboard({
+	orgId,
+	share,
+}: {
+	orgId: string;
+	share: Parameters<typeof PublisherShare>[0];
+}) {
 	const isMember = await checkIsMember(orgId);
-	return isMember ? <PublisherDashboard orgId={orgId} /> : null;
+	return isMember ? (
+		<>
+			<PublisherDashboard orgId={orgId} />
+			<PublisherShare {...share} />
+		</>
+	) : null;
 }
 
 export default async function PublisherPage({ params }: Props) {
@@ -220,7 +234,7 @@ export default async function PublisherPage({ params }: Props) {
 						</div>
 					)}
 
-					<div className="mt-4 flex gap-5">
+					<div className="mt-4 flex items-center gap-5">
 						<div className="flex items-baseline gap-1">
 							<span className="font-bold text-[15px] text-foreground">
 								{entries.length}
@@ -229,6 +243,13 @@ export default async function PublisherPage({ params }: Props) {
 								{entries.length === 1 ? "Entry" : "Entries"}
 							</span>
 						</div>
+						<PageShare
+							className="ml-auto"
+							count={{ kind: "publisher", slug: publisher.slug }}
+							kind="publisher"
+							path={`/publishers/${publisher.slug}`}
+							title={publisher.name}
+						/>
 					</div>
 				</div>
 
@@ -243,12 +264,26 @@ export default async function PublisherPage({ params }: Props) {
 			<div className="py-4">
 				<BrandEntries entries={entries} />
 			</div>
+			<OEmbedLink
+				kind="publisher"
+				slug={publisher.slug}
+				title={publisher.name}
+			/>
 
 			{publisher.orgId && (
 				// The member check is a second request; it streams in after the
 				// page so a missing publisher still answers with a real 404.
 				<Suspense fallback={null}>
-					<MemberDashboard orgId={publisher.orgId} />
+					<MemberDashboard
+						orgId={publisher.orgId}
+						share={{
+							description: publisher.description,
+							entries,
+							logo: publisher.logo,
+							name: publisher.name,
+							slug: publisher.slug,
+						}}
+					/>
 				</Suspense>
 			)}
 		</div>
