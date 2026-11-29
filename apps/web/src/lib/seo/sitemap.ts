@@ -161,14 +161,15 @@ export interface SitemapItem {
 
 /**
  * Sitemap items for Next from API paths. A lastmod that is not a real date is
- * dropped rather than sent; paths that do not start with "/" are skipped.
+ * dropped rather than sent; paths that are not strings starting with "/" are
+ * skipped.
  */
 export function toSitemapItems(
 	paths: readonly SitemapPath[],
 	siteUrl: string
 ): SitemapItem[] {
 	return paths.flatMap((item) => {
-		if (!item.path.startsWith("/")) {
+		if (typeof item.path !== "string" || !item.path.startsWith("/")) {
 			return [];
 		}
 		const lastModified =

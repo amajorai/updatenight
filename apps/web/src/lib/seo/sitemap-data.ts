@@ -1,4 +1,5 @@
 import { publicFetch } from "@/src/lib/public-api";
+import { itemsOf, sitemapCountsOf } from "./api-shape";
 import type { RecentNewsItem } from "./news-sitemap";
 import {
 	type ApiSitemapPart,
@@ -13,11 +14,11 @@ export const SEO_REVALIDATE = 3600;
 /** URL counts of each part, or null when the API cannot answer. */
 export async function fetchSitemapCounts(): Promise<SitemapCounts | null> {
 	try {
-		const data = await publicFetch<{ counts: SitemapCounts }>(
-			"/api/sitemap.json?part=index",
-			{ revalidate: SEO_REVALIDATE }
-		);
-		return data.counts;
+		const data = await publicFetch<unknown>("/api/sitemap.json?part=index", {
+			revalidate: SEO_REVALIDATE,
+		});
+		// An older API answers without counts: use the fallback list.
+		return sitemapCountsOf(data);
 	} catch {
 		// API down (also during a build without the API).
 		return null;
@@ -35,11 +36,11 @@ export async function fetchSitemapPart(
 	page: number
 ): Promise<SitemapPath[]> {
 	try {
-		const data = await publicFetch<{ items: SitemapPath[] }>(
+		const data = await publicFetch<unknown>(
 			`/api/sitemap.json?part=${part}&page=${page}`,
 			{ revalidate: SEO_REVALIDATE }
 		);
-		return data.items;
+		return itemsOf<SitemapPath>(data);
 	} catch {
 		// API down: serve an empty file now; the next revalidation fills it.
 		return [];
@@ -49,11 +50,10 @@ export async function fetchSitemapPart(
 /** Published news of the last 48 hours; empty when the API cannot answer. */
 export async function fetchRecentNews(): Promise<RecentNewsItem[]> {
 	try {
-		const data = await publicFetch<{ items: RecentNewsItem[] }>(
-			"/api/sitemap.json?part=news",
-			{ revalidate: SEO_REVALIDATE }
-		);
-		return data.items;
+		const data = await publicFetch<unknown>("/api/sitemap.json?part=news", {
+			revalidate: SEO_REVALIDATE,
+		});
+		return itemsOf<RecentNewsItem>(data);
 	} catch {
 		return [];
 	}

@@ -1,4 +1,5 @@
 import { publicFetch } from "@/src/lib/public-api";
+import { itemsOf } from "./api-shape";
 import { LLMS_FULL_PER_KIND, LLMS_SECTIONS, type LlmsSection } from "./llms";
 import { SEO_REVALIDATE } from "./sitemap-data";
 
@@ -15,11 +16,11 @@ export function loadLlmsSections(): Promise<LlmsSection[]> {
 		LLMS_SECTIONS.map(async (section) => {
 			let items: ApiLlmsEntry[] = [];
 			try {
-				const data = await publicFetch<{ items: ApiLlmsEntry[] }>(
+				const data = await publicFetch<unknown>(
 					`/api/entries?kind=${section.kind}&limit=${LLMS_FULL_PER_KIND}&withTotal=false`,
 					{ revalidate: SEO_REVALIDATE }
 				);
-				items = data.items;
+				items = itemsOf<ApiLlmsEntry>(data);
 			} catch {
 				// API down (also during a build): the section keeps its link.
 			}

@@ -1,5 +1,6 @@
 import { publicFetch } from "@/src/lib/public-api";
 import { SITE_URL } from "@/src/lib/site";
+import { itemsOf } from "./api-shape";
 import {
 	type ApiFeedEntry,
 	type ApiFeedNews,
@@ -14,10 +15,10 @@ import { SEO_REVALIDATE } from "./sitemap-data";
 
 async function fetchItems<T>(path: string): Promise<T[]> {
 	try {
-		const data = await publicFetch<{ items: T[] }>(path, {
+		const data = await publicFetch<unknown>(path, {
 			revalidate: SEO_REVALIDATE,
 		});
-		return data.items;
+		return itemsOf<T>(data);
 	} catch {
 		// API down (also during a build without the API): an empty feed now,
 		// the next revalidation fills it.
