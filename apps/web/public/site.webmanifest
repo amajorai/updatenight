@@ -1,7 +1,30 @@
 {
+  "id": "/",
   "name": "Update Night",
   "short_name": "Update Night",
+  "description": "The AI development directory. Discover, save and track AI tools, agent skills, MCP servers and UI components.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0a0a0a",
+  "background_color": "#0a0a0a",
+  "categories": ["developer", "productivity", "news"],
   "icons": [
+    {
+      "src": "/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/web-app-manifest-192x192.png",
       "sizes": "192x192",
@@ -15,7 +38,42 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#000000",
-  "background_color": "#000000",
-  "display": "standalone"
+  "shortcuts": [
+    {
+      "name": "Tools",
+      "short_name": "Tools",
+      "description": "Browse AI and developer tools",
+      "url": "/tools",
+      "icons": [
+        { "src": "/favicon-96x96.png", "sizes": "96x96", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "News",
+      "short_name": "News",
+      "description": "Read the latest AI and developer news",
+      "url": "/news",
+      "icons": [
+        { "src": "/favicon-96x96.png", "sizes": "96x96", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "Saved",
+      "short_name": "Saved",
+      "description": "Open your saved items",
+      "url": "/library",
+      "icons": [
+        { "src": "/favicon-96x96.png", "sizes": "96x96", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "Search",
+      "short_name": "Search",
+      "description": "Search the catalog",
+      "url": "/search",
+      "icons": [
+        { "src": "/favicon-96x96.png", "sizes": "96x96", "type": "image/png" }
+      ]
+    }
+  ]
 }

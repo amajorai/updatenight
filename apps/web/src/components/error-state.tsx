@@ -2,9 +2,10 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
-import { CloudOff } from "lucide-react";
+import { CloudOff, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { useOnline } from "@/src/lib/offline/use-online";
 
 /**
  * Shown when the API could not be reached. Never looks like an empty catalog:
@@ -22,6 +23,7 @@ export function ErrorState({
 }) {
 	const router = useRouter();
 	const [pending, startTransition] = useTransition();
+	const online = useOnline();
 
 	function retry() {
 		startTransition(() => {
@@ -40,9 +42,19 @@ export function ErrorState({
 						{pending ? "Retrying…" : "Retry"}
 					</Button>
 				}
-				description={description}
-				icon={<CloudOff aria-hidden="true" className="size-5" />}
-				title={title}
+				description={
+					online
+						? description
+						: "This needs a connection. It loads again when you are back online."
+				}
+				icon={
+					online ? (
+						<CloudOff aria-hidden="true" className="size-5" />
+					) : (
+						<WifiOff aria-hidden="true" className="size-5" />
+					)
+				}
+				title={online ? title : "You're offline"}
 			/>
 		</div>
 	);

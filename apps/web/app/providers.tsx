@@ -6,9 +6,17 @@ import { ThemeProvider } from "next-themes";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 import { CatalogCartProvider } from "@/src/components/catalog-cart-provider";
+import { OfflineRuntime } from "@/src/components/offline/offline-runtime";
 import { queryClient } from "@/src/lib/query-client";
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({
+	children,
+	offlineEnabled,
+}: {
+	children: ReactNode;
+	/** False when the kill switch NEXT_PUBLIC_OFFLINE is "0". */
+	offlineEnabled: boolean;
+}) {
 	return (
 		<NuqsAdapter>
 			<QueryClientProvider client={queryClient}>
@@ -19,6 +27,7 @@ export function Providers({ children }: { children: ReactNode }) {
 				>
 					<CatalogCartProvider>
 						<TooltipProvider>{children}</TooltipProvider>
+						<OfflineRuntime enabled={offlineEnabled} />
 					</CatalogCartProvider>
 				</ThemeProvider>
 			</QueryClientProvider>

@@ -14,7 +14,9 @@ import {
 import { Progress } from "@updatenight/ui/components/progress";
 import { Check } from "lucide-react";
 import { useState } from "react";
+import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
 import { SlidingNumber } from "@/src/components/sliding-number";
+import { connectionMessage } from "@/src/lib/offline/online";
 import {
 	createProjectPackCheckout,
 	createTierCheckout,
@@ -394,7 +396,9 @@ export function PricingClient({
 			}
 			window.location.href = result.url;
 		} catch {
-			setCheckoutError("Checkout could not start. Please try again.");
+			setCheckoutError(
+				connectionMessage("Checkout could not start. Please try again.")
+			);
 			setCheckoutLoading(null);
 		}
 	}
@@ -409,7 +413,9 @@ export function PricingClient({
 			}
 			window.location.href = result.url;
 		} catch {
-			setCheckoutError("Checkout could not start. Please try again.");
+			setCheckoutError(
+				connectionMessage("Checkout could not start. Please try again.")
+			);
 			setCheckoutLoading(null);
 		}
 	}
@@ -441,6 +447,8 @@ export function PricingClient({
 					</Button>
 				</div>
 			</div>
+
+			<ConnectionNotice className="mx-auto mb-4 w-fit" what="Checkout" />
 
 			{checkoutError && (
 				<p className="mb-4 text-center text-destructive text-sm" role="alert">

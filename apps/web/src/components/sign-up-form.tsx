@@ -13,8 +13,11 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import z from "zod";
 import { authClient } from "@/src/lib/auth-client";
+import { purgeUserData } from "@/src/lib/offline/messages";
+import { requireConnection, useOnline } from "@/src/lib/offline/use-online";
 
 import Loader from "./loader";
+import { ConnectionNotice } from "./offline/offline-indicator";
 import { PageHeader } from "./page-header";
 
 const USERNAME_REGEX = /^[a-z0-9_]+$/;
@@ -25,6 +28,7 @@ export default function SignUpForm() {
 	const { isPending } = authClient.useSession();
 	const [isMounted, setIsMounted] = useState(false);
 	const [isGitHubPending, setIsGitHubPending] = useState(false);
+	const online = useOnline();
 	const isGitHubAttemptActive = useRef(false);
 	// Both checks must pass: the shared guard rejects backslashes and control
 	// characters, then the URL parse confirms a same-origin path.
@@ -35,7 +39,7 @@ export default function SignUpForm() {
 	}, []);
 
 	const handleGitHubSignIn = async () => {
-		if (isGitHubAttemptActive.current) {
+		if (isGitHubAttemptActive.current || !requireConnection()) {
 			return;
 		}
 		isGitHubAttemptActive.current = true;
@@ -82,6 +86,9 @@ export default function SignUpForm() {
 			password: "",
 		},
 		onSubmit: async ({ value }) => {
+			if (!requireConnection()) {
+				return;
+			}
 			await authClient.signUp.email(
 				{
 					email: value.email,
@@ -90,8 +97,10 @@ export default function SignUpForm() {
 					username: value.username,
 				},
 				{
-					onSuccess: () => {
+					onSuccess: async () => {
 						toast.success("Sign up successful");
+						// What was kept for offline use belongs to the visitor before.
+						await purgeUserData();
 						window.location.href = safeRedirectPath;
 					},
 					onError: (error) => {
@@ -131,6 +140,8 @@ export default function SignUpForm() {
 				<div className="mb-6">
 					<PageHeader subtitle="Join Update Night" title="Create Account" />
 				</div>
+
+				<ConnectionNotice className="mb-3" what="Sign up" />
 
 				<form
 					className="space-y-3"
@@ -243,7 +254,7 @@ export default function SignUpForm() {
 						{(isSubmitting) => (
 							<Button
 								className="w-full"
-								disabled={isSubmitting}
+								disabled={isSubmitting || !online}
 								size="xl"
 								type="submit"
 							>
@@ -262,7 +273,7 @@ export default function SignUpForm() {
 				<Button
 					className="w-full"
 					data-testid="github-oauth-button"
-					disabled={isGitHubPending}
+					disabled={isGitHubPending || !online}
 					onClick={handleGitHubSignIn}
 					size="xl"
 					type="button"

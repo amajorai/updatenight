@@ -1,3 +1,5 @@
+import { NEEDS_CONNECTION } from "./offline/online";
+
 /** An HTTP error answer from the Update Night API. */
 export class ApiError extends Error {
 	readonly status: number;
@@ -7,6 +9,25 @@ export class ApiError extends Error {
 		this.name = "ApiError";
 		this.status = status;
 	}
+}
+
+/**
+ * The request did not reach the API because there is no connection. Its
+ * message is plain English, so a caller that shows `error.message` tells the
+ * visitor what is wrong.
+ */
+export class OfflineError extends Error {
+	readonly path: string;
+
+	constructor(path: string) {
+		super(NEEDS_CONNECTION);
+		this.name = "OfflineError";
+		this.path = path;
+	}
+}
+
+export function isOfflineError(error: unknown): boolean {
+	return error instanceof OfflineError;
 }
 
 /**

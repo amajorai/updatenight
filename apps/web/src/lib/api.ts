@@ -1,10 +1,29 @@
+import { OfflineError } from "./api-error";
+import { isBrowserOffline, isOfflineNow } from "./offline/online";
+
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-	const res = await fetch(`${SERVER_URL}${path}`, {
-		credentials: "include",
-		...init,
-	});
+	const method = (init?.method ?? "GET").toUpperCase();
+	// A change can not be sent without a network. A GET still goes out: the
+	// service worker may have a stored answer for it. Only the browser's own
+	// signal stops a change before it is tried, so a short failure of other
+	// requests never blocks one that would have worked.
+	if (method !== "GET" && isBrowserOffline()) {
+		throw new OfflineError(path);
+	}
+	let res: Response;
+	try {
+		res = await fetch(`${SERVER_URL}${path}`, {
+			credentials: "include",
+			...init,
+		});
+	} catch (error) {
+		if (isOfflineNow()) {
+			throw new OfflineError(path);
+		}
+		throw error;
+	}
 	if (!res.ok) {
 		throw new Error(`API error ${res.status}: ${path}`);
 	}

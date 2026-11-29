@@ -27,6 +27,7 @@ import {
 	SAVED_HREF,
 } from "@/src/lib/nav";
 import { OPEN_SEARCH_EVENT } from "@/src/lib/search-events";
+import { OfflineIndicator } from "./offline/offline-indicator";
 import { SearchDialog } from "./search-dialog";
 import UserMenu from "./user-menu";
 
@@ -213,7 +214,8 @@ export default function Header() {
 							<CommunityMenu pathname={pathname} />
 						</nav>
 					)}
-					<div className="ml-auto flex items-center gap-1">
+					<OfflineIndicator className="ml-2" />
+					<div className="ml-auto flex shrink-0 items-center gap-1">
 						<Button
 							aria-label="Search"
 							className="hidden h-8 gap-2 rounded-full px-2 text-foreground/55 hover:text-foreground sm:inline-flex lg:w-52 lg:justify-start lg:border lg:border-border lg:bg-background/60 lg:px-3"

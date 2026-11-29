@@ -1,6 +1,6 @@
 import { Toaster } from "@updatenight/ui/components/sonner";
 import { GeistSans } from "geist/font/sans";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
 import "./globals.css";
 
@@ -11,6 +11,7 @@ import BottomNav from "@/src/components/bottom-nav";
 import Footer from "@/src/components/footer";
 import { FooterGate } from "@/src/components/footer-gate";
 import Header from "@/src/components/header";
+import { isOfflineSwitchedOff, OFFLINE_SWITCH } from "@/src/lib/offline/config";
 import { SITE_URL } from "@/src/lib/site";
 import { Providers } from "./providers";
 
@@ -52,6 +53,24 @@ export const metadata: Metadata = {
 	},
 };
 
+// The browser bar takes the colour of the page surface in each scheme.
+export const viewport: Viewport = {
+	themeColor: [
+		{ media: "(prefers-color-scheme: light)", color: "#f5f5f5" },
+		{ media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+	],
+};
+
+/**
+ * The kill switch of offline support. It is read by name when the page is
+ * rendered, so setting NEXT_PUBLIC_OFFLINE=0 on the running server is enough;
+ * the value that was set at build time is the fallback.
+ */
+function isOfflineEnabled(): boolean {
+	const value = process.env[OFFLINE_SWITCH] ?? process.env.NEXT_PUBLIC_OFFLINE;
+	return !isOfflineSwitchedOff(value);
+}
+
 export default function RootLayout({
 	children,
 	modal,
@@ -62,7 +81,7 @@ export default function RootLayout({
 	return (
 		<html className={GeistSans.variable} lang="en" suppressHydrationWarning>
 			<body className="bg-muted text-foreground antialiased dark:bg-background">
-				<Providers>
+				<Providers offlineEnabled={isOfflineEnabled()}>
 					<div className="flex h-svh flex-col">
 						<Header />
 						<div className="flex flex-1 flex-col overflow-hidden px-2 sm:pb-2">
