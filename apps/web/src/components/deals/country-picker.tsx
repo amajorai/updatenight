@@ -47,16 +47,16 @@ export function CountryPicker({
 				setOpen(false);
 			}
 		};
-		const escape = (event: KeyboardEvent) => {
+		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key === "Escape") {
 				setOpen(false);
 			}
 		};
 		document.addEventListener("mousedown", close);
-		document.addEventListener("keydown", escape);
+		document.addEventListener("keydown", onKeyDown);
 		return () => {
 			document.removeEventListener("mousedown", close);
-			document.removeEventListener("keydown", escape);
+			document.removeEventListener("keydown", onKeyDown);
 		};
 	}, [open]);
 
@@ -148,7 +148,10 @@ export function CountryPicker({
 						)}
 						<ChevronDown
 							aria-hidden="true"
-							className={cn("size-4 transition-transform", open && "rotate-180")}
+							className={cn(
+								"size-4 transition-transform",
+								open && "rotate-180"
+							)}
 						/>
 					</button>
 					{open && (

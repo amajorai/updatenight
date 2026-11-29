@@ -120,13 +120,28 @@ const FLAGS: Record<FlagCountry, ReactNode> = {
 			<rect fill="#FF9933" height="6.67" width="30" />
 			<rect fill="#fff" height="6.67" width="30" y="6.67" />
 			<rect fill="#138808" height="6.67" width="30" y="13.33" />
-			<circle cx="15" cy="10" fill="none" r="2.4" stroke="#000080" strokeWidth="0.9" />
+			<circle
+				cx="15"
+				cy="10"
+				fill="none"
+				r="2.4"
+				stroke="#000080"
+				strokeWidth="0.9"
+			/>
 		</>
 	),
 };
 
 /** Letters of a country that has no drawn flag, in a flag-sized box. */
-function CodeFlag({ className, code, size }: { className?: string; code: string; size: number }) {
+function CodeFlag({
+	className,
+	code,
+	size,
+}: {
+	className?: string;
+	code: string;
+	size: number;
+}) {
 	return (
 		<span
 			aria-hidden="true"
@@ -176,7 +191,12 @@ export function CountryFlag({
 			)}
 			style={{ height: (size * 2) / 3, width: size }}
 		>
-			<svg className="block size-full" preserveAspectRatio="none" viewBox="0 0 30 20">
+			<svg
+				aria-hidden="true"
+				className="block size-full"
+				preserveAspectRatio="none"
+				viewBox="0 0 30 20"
+			>
 				{FLAGS[code]}
 			</svg>
 		</span>

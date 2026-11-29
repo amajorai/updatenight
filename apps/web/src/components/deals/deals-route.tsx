@@ -104,7 +104,7 @@ export async function dealsRouteMetadata(
 	if (resolved.state === "missing") {
 		return { title: "Campaign not found", robots: { index: false } };
 	}
-	const filters = resolved.state === "ok" ? resolved.filters : {};
+	const filters: Filters = resolved.state === "ok" ? resolved.filters : {};
 	const campaign = resolved.state === "ok" ? resolved.campaign : undefined;
 	const { title, description } = dealsPageText(campaign, filters.country);
 	const canonical = canonicalDealsPath(filters);
@@ -309,7 +309,12 @@ export async function DealsRoute(input: DealsRouteInput) {
 		<div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-16 sm:px-6 sm:pt-6">
 			{page && (
 				<JsonLd
-					data={dealsJsonLd({ dealUrl, deals: grid, name: title, url: pageUrl })}
+					data={dealsJsonLd({
+						dealUrl,
+						deals: grid,
+						name: title,
+						url: pageUrl,
+					})}
 				/>
 			)}
 			<CampaignHero

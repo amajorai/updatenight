@@ -19,9 +19,7 @@ function Discount({ deal }: { deal: DealView }) {
 				</span>
 				<span className="mt-1 flex flex-col text-[22px] leading-[0.9]">
 					<span>%</span>
-					<span className="font-semibold text-[13px] tracking-normal">
-						OFF
-					</span>
+					<span className="font-semibold text-[13px] tracking-normal">OFF</span>
 				</span>
 			</span>
 		);
@@ -62,7 +60,7 @@ function Banner({ deal }: { deal: DealView }) {
 				</span>
 				<ArrowUpRight
 					aria-hidden="true"
-					className="ml-auto size-4 text-white/50 transition-transform group-hover/hero:-translate-y-0.5 group-hover/hero:translate-x-0.5 group-hover/hero:text-white"
+					className="ml-auto size-4 text-white/50 transition-transform group-hover/hero:translate-x-0.5 group-hover/hero:-translate-y-0.5 group-hover/hero:text-white"
 				/>
 			</div>
 			<div className="relative flex items-end justify-between gap-3">

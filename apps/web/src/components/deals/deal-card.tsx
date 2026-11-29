@@ -91,9 +91,7 @@ function DiscountBig({ deal }: { deal: DealView }) {
 				<span className="text-[52px]">{deal.discountPercent}</span>
 				<span className="mt-0.5 flex flex-col text-[19px] leading-[0.9]">
 					<span>%</span>
-					<span className="font-semibold text-[11px] tracking-normal">
-						OFF
-					</span>
+					<span className="font-semibold text-[11px] tracking-normal">OFF</span>
 				</span>
 			</span>
 		);
@@ -107,8 +105,11 @@ function DiscountBig({ deal }: { deal: DealView }) {
 	);
 }
 
+const URL_SCHEME = /^https?:\/\/(www\.)?/;
+const TRAILING_SLASH = /\/$/;
+
 function displayHost(url: string): string {
-	return url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+	return url.replace(URL_SCHEME, "").replace(TRAILING_SLASH, "");
 }
 
 /**

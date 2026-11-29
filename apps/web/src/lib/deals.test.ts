@@ -4,13 +4,13 @@ import {
 	canonicalDealsPath,
 	compareDeals,
 	countdownTo,
+	type DealView,
 	dealMatchesCountry,
 	dealOutbound,
 	dealPageText,
 	dealsApiPath,
 	dealsHref,
 	dealsJsonLd,
-	type DealView,
 	effectiveCountry,
 	formatCountdown,
 	isRepeatView,
@@ -278,9 +278,7 @@ describe("deal links", () => {
 			href: "https://acme.example/deal",
 			rel: "noopener",
 		});
-		expect(dealOutbound(deal({ dealUrl: "data:text/html,x" })).href).toBe(
-			"#"
-		);
+		expect(dealOutbound(deal({ dealUrl: "data:text/html,x" })).href).toBe("#");
 	});
 
 	test("deal ids from the URL must be object ids", () => {
@@ -291,8 +289,13 @@ describe("deal links", () => {
 	});
 
 	test("share links encode the URL and the text", () => {
-		const links = shareLinks("https://app.updatenight.com/deals?country=MY", "12.12 & more");
-		expect(links.x).toContain("url=https%3A%2F%2Fapp.updatenight.com%2Fdeals%3Fcountry%3DMY");
+		const links = shareLinks(
+			"https://app.updatenight.com/deals?country=MY",
+			"12.12 & more"
+		);
+		expect(links.x).toContain(
+			"url=https%3A%2F%2Fapp.updatenight.com%2Fdeals%3Fcountry%3DMY"
+		);
 		expect(links.x).toContain("text=12.12%20%26%20more");
 		expect(links.whatsapp).toBe(
 			"https://wa.me/?text=12.12%20%26%20more%20https%3A%2F%2Fapp.updatenight.com%2Fdeals%3Fcountry%3DMY"
