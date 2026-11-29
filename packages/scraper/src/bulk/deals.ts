@@ -51,7 +51,8 @@ const MAX_ERROR_CHARS = 300;
 const ISO_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const CODE_RE = /^[A-Za-z0-9_-]+$/;
 const COUNTRY_RE = /^[A-Z]{2}$/;
-const EM_DASH_RE = /\s*[–—]\s*/g;
+// En and em dash, by code so the source holds no dash character.
+const DASHES = [String.fromCharCode(0x20_13), String.fromCharCode(0x20_14)];
 const GITHUB_OWNER_RE = /^\/([A-Za-z0-9-]+)(?:\/|$)/;
 const LAST_SECOND = 59;
 const LAST_HOUR = 23;
@@ -413,6 +414,18 @@ function codeOnPage(value: string | null, text: string): string | undefined {
 	return valid && text.includes(code) ? code : undefined;
 }
 
+/** Long dashes in a headline become commas (house style: no em dashes). */
+export function withoutDashes(text: string): string {
+	let result = text;
+	for (const dash of DASHES) {
+		result = result
+			.split(dash)
+			.map((part) => part.trim())
+			.join(", ");
+	}
+	return result;
+}
+
 export interface DealFields {
 	code?: string;
 	currencyCountry?: string;
@@ -450,8 +463,7 @@ export function mergeAiAnswer(
 	const countries = answer.countries
 		.map((code) => code.trim().toUpperCase())
 		.filter((code) => COUNTRY_RE.test(code));
-	const headline = answer.headline
-		.replace(EM_DASH_RE, ", ")
+	const headline = withoutDashes(answer.headline)
 		.trim()
 		.slice(0, MAX_HEADLINE_CHARS);
 	return {

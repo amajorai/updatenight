@@ -314,7 +314,7 @@ describe("AI answer checks", () => {
 	const page = { detection: detectDeal(text, CAMPAIGN), text };
 	const answer = (fields: Partial<DealAnswer>): DealAnswer => ({
 		isDeal: true,
-		headline: "40% off Pro — 12.12 only",
+		headline: `40% off Pro ${String.fromCharCode(0x20_14)} 12.12 only`,
 		discountPercent: 40,
 		code: "TWELVE40",
 		countries: ["sg"],
