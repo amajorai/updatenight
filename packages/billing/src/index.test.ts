@@ -1,4 +1,14 @@
-import { beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	mock,
+	setSystemTime,
+} from "bun:test";
+
+const NOW = new Date("2026-11-27T12:00:00.000Z");
 
 let subscription: Record<string, unknown> | null = null;
 const findOne = mock((_filter: Record<string, unknown>) => ({
@@ -11,8 +21,13 @@ const { assertTier, canCreateFolder, canSave, getTier } = await import(
 );
 
 beforeEach(() => {
+	setSystemTime(NOW);
 	subscription = null;
 	findOne.mockClear();
+});
+
+afterEach(() => {
+	setSystemTime();
 });
 
 describe("plan of a user", () => {
@@ -25,7 +40,7 @@ describe("plan of a user", () => {
 		subscription = {
 			tier: "pro",
 			status: "active",
-			currentPeriodEnd: new Date(Date.now() + 60_000),
+			currentPeriodEnd: new Date(NOW.getTime() + 60_000),
 		};
 
 		expect(await getTier("user-1")).toBe("pro");
@@ -35,15 +50,27 @@ describe("plan of a user", () => {
 		subscription = {
 			tier: "pro",
 			status: "active",
-			currentPeriodEnd: new Date(Date.now() - 1000),
+			currentPeriodEnd: new Date(NOW.getTime() - 1000),
 		};
 		expect(await getTier("user-1")).toBe("free");
 
 		subscription = {
 			tier: "pro",
 			status: "active",
-			expiresAt: new Date(Date.now() - 1000),
+			expiresAt: new Date(NOW.getTime() - 1000),
 		};
+		expect(await getTier("user-1")).toBe("free");
+	});
+
+	it("ends the plan at the exact instant the paid period ends", async () => {
+		subscription = {
+			tier: "pro",
+			status: "active",
+			currentPeriodEnd: new Date(NOW.getTime() + 1),
+		};
+		expect(await getTier("user-1")).toBe("pro");
+
+		subscription = { tier: "pro", status: "active", currentPeriodEnd: NOW };
 		expect(await getTier("user-1")).toBe("free");
 	});
 
@@ -59,12 +86,47 @@ describe("plan of a user", () => {
 		subscription = {
 			tier: "team",
 			status: "active",
-			expiresAt: new Date(Date.now() - 1000),
+			expiresAt: new Date(NOW.getTime() - 1000),
 		};
 
 		await expect(assertTier("user-1", "pro")).rejects.toThrow(
 			"Requires pro tier. Current: free"
 		);
+	});
+});
+
+describe("feature gate by plan", () => {
+	const order = ["free", "pro", "studio", "team", "lifetime"] as const;
+
+	it("lets a plan use what it and every plan below it includes, and nothing above", async () => {
+		for (const [held, tier] of order.entries()) {
+			subscription = tier === "free" ? null : { tier, status: "active" };
+			for (const [needed, minTier] of order.entries()) {
+				const gate = assertTier("user-1", minTier);
+				if (held >= needed) {
+					await expect(gate).resolves.toBeUndefined();
+				} else {
+					await expect(gate).rejects.toThrow(
+						`Requires ${minTier} tier. Current: ${tier}`
+					);
+				}
+			}
+		}
+	});
+
+	it("gives a canceled or unknown plan only what the free plan includes", async () => {
+		for (const stored of [
+			{ tier: "lifetime", status: "canceled" },
+			{ tier: "team", status: "past_due" },
+			{ tier: "enterprise", status: "active" },
+		]) {
+			subscription = stored;
+
+			await expect(assertTier("user-1", "free")).resolves.toBeUndefined();
+			await expect(assertTier("user-1", "pro")).rejects.toThrow(
+				"Requires pro tier. Current: free"
+			);
+		}
 	});
 });
 
@@ -83,5 +145,16 @@ describe("library limits by plan", () => {
 		subscription = { tier: "pro", status: "active" };
 
 		expect(await canCreateFolder("user-1", 500)).toBe(true);
+	});
+
+	it("holds an account to the free folder limit again once its plan has ended", async () => {
+		subscription = {
+			tier: "pro",
+			status: "active",
+			currentPeriodEnd: new Date(NOW.getTime() - 1000),
+		};
+
+		expect(await canCreateFolder("user-1", 2)).toBe(true);
+		expect(await canCreateFolder("user-1", 3)).toBe(false);
 	});
 });
