@@ -58,6 +58,10 @@ entries.get(
 			kind: z.enum(CATALOG_ENTRY_KINDS).optional(),
 			category: z.string().max(500).optional(),
 			componentLibrarySlug: z.string().max(200).optional(),
+			// Short alias of componentLibrarySlug: the components of one library.
+			library: z.string().max(200).optional(),
+			// A list without a kind leaves single components out unless this is true.
+			includeComponents: z.enum(["true", "false"]).default("false"),
 			pricing: z.string().max(50).optional(),
 			q: z.string().max(500).optional(),
 			tags: z.string().max(500).optional(),
@@ -72,7 +76,15 @@ entries.get(
 		const params = c.req.valid("query");
 		const { kind } = params;
 		const { Entry } = await import("@updatenight/db");
-		const filter = buildEntryListFilter(params);
+		const filter = buildEntryListFilter({
+			category: params.category,
+			componentLibrarySlug: params.componentLibrarySlug ?? params.library,
+			hideComponents: params.includeComponents !== "true",
+			kind: params.kind,
+			pricing: params.pricing,
+			q: params.q,
+			tags: params.tags,
+		});
 		const page = buildEntryListPage(params);
 		const listQuery = Entry.find(filter)
 			.sort({ publishedAt: -1 })
@@ -144,8 +156,50 @@ entries.get("/:kind/:slug", async (c) => {
 	const brand = brandId
 		? await Brand.findById(brandId).select(ENTRY_DETAIL_BRAND_FIELDS).lean()
 		: null;
+	if (kind === "component-library") {
+		const components = await publishedLibraryComponents(
+			(entry as { _id: unknown })._id
+		);
+		return c.json({
+			...entry,
+			brand: brand ?? null,
+			componentCount: components.length,
+			components,
+		});
+	}
 	return c.json({ ...entry, brand: brand ?? null });
 });
+
+/** The most components a library detail response lists. */
+const LIBRARY_DETAIL_COMPONENT_LIMIT = 400;
+
+/** Card fields of the published components of one library, by name. */
+async function publishedLibraryComponents(
+	libraryId: unknown
+): Promise<Record<string, unknown>[]> {
+	const { Entry } = await import("@updatenight/db");
+	const rows = (await Entry.find({
+		kind: "component",
+		parentLibraryId: libraryId,
+		status: "published",
+	})
+		.select(
+			"name componentSlug tagline componentPreview ogImage installSnippet docsUrl tags"
+		)
+		.sort({ name: 1 })
+		.limit(LIBRARY_DETAIL_COMPONENT_LIMIT)
+		.lean()) as Record<string, unknown>[];
+	return rows.map((row) => ({
+		name: row.name,
+		slug: row.componentSlug,
+		tagline: row.tagline ?? "",
+		preview: row.componentPreview ?? null,
+		image: row.ogImage ?? null,
+		installSnippet: row.installSnippet ?? null,
+		docsUrl: row.docsUrl ?? null,
+		block: Array.isArray(row.tags) && row.tags.includes("block"),
+	}));
+}
 
 entries.get("/:kind/:slug/files", async (c) => {
 	const { kind, slug } = c.req.param();

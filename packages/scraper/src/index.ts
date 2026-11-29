@@ -7,6 +7,13 @@ export { discoverGitHubStars } from "./adapters/github.ts";
 export { ingestTelegramPosts } from "./adapters/telegram.ts";
 export * from "./bulk/index.ts";
 export {
+	linkLegacyComponents,
+	MAX_GITHUB_WATCH_LIMIT,
+	runComponentDiscovery,
+	runGithubWatch,
+	runGithubWatchJob,
+} from "./component-libraries/index.ts";
+export {
 	assertPublicHttpsUrl,
 	fetchPublicHtml,
 	PublicFetchError,

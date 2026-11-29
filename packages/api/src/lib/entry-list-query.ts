@@ -3,6 +3,11 @@ import type { CatalogEntryKind } from "@updatenight/types/entry";
 export interface EntryListFilters {
 	category?: string;
 	componentLibrarySlug?: string;
+	/**
+	 * Leave single components out of a list that names no kind and no
+	 * library, so their libraries are not buried under them.
+	 */
+	hideComponents?: boolean;
 	kind?: CatalogEntryKind;
 	pricing?: string;
 	q?: string;
@@ -28,11 +33,11 @@ export interface EntryListPage {
  * `body` and `screenshots` and internal fields need `fields=full`.
  */
 export const ENTRY_LIST_FIELDS =
-	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage sponsored featured status brandId publishedAt sharedAt parentLibraryId componentLibrarySlug componentSlug componentPreview";
+	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage sponsored featured status brandId publishedAt sharedAt parentLibraryId componentLibrarySlug componentSlug componentPreview github.changedAt";
 
 /** Internal fields the public detail response leaves out. */
 export const ENTRY_DETAIL_EXCLUDED_FIELDS =
-	"-source -addedBy -aiModel -aiProcessed -aiProcessedAt";
+	"-source -addedBy -aiModel -aiProcessed -aiProcessedAt -componentSyncNote -github.error";
 
 /** Brand fields embedded in the public detail response. */
 export const ENTRY_DETAIL_BRAND_FIELDS = "name slug logo";
@@ -50,6 +55,8 @@ export const buildEntryListFilter = (
 
 	if (filters.kind) {
 		filter.kind = filters.kind;
+	} else if (filters.hideComponents && !filters.componentLibrarySlug) {
+		filter.kind = { $ne: "component" };
 	}
 
 	if (filters.category) {

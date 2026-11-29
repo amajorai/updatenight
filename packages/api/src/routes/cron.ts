@@ -108,6 +108,36 @@ cron.post("/sponsorships-expire", async (c) => {
 	return c.json({ ok: true, expired: await expireSponsorships() });
 });
 
+// Head commits of entries with a GitHub repository, read from the public git
+// endpoint (no GitHub API quota). A component library with new commits gets
+// its components discovered again, without AI. Off unless
+// GITHUB_WATCH_ENABLED is "true". `?limit=` caps the entries per call.
+cron.post("/github-watch", async (c) => {
+	if (process.env.GITHUB_WATCH_ENABLED !== "true") {
+		return c.json({ ok: false, skipped: "GITHUB_WATCH_ENABLED is off" });
+	}
+	const rawLimit = Number(c.req.query("limit") ?? "");
+	try {
+		const { MAX_GITHUB_WATCH_LIMIT, runGithubWatchJob } = await import(
+			"@updatenight/scraper"
+		);
+		const limit =
+			Number.isInteger(rawLimit) && rawLimit > 0
+				? Math.min(rawLimit, MAX_GITHUB_WATCH_LIMIT)
+				: undefined;
+		// The names of gone or private repositories stay out of the answer.
+		const { unavailableRepos: _names, ...stats } = await runGithubWatchJob({
+			limit,
+		});
+		return c.json({ ok: true, ...stats });
+	} catch (err) {
+		return c.json(
+			{ error: err instanceof Error ? err.message : String(err) },
+			500
+		);
+	}
+});
+
 cron.post("/embed-backfill", async (c) => {
 	try {
 		const { connectMongo, Entry, embeddedEntryIds } = await import(
