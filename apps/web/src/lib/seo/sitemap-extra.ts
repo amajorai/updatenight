@@ -4,8 +4,8 @@
  * Paths are site relative and start with "/". lastModified is an ISO date string.
  */
 export interface SitemapExtraEntry {
-	path: string;
 	lastModified?: string;
+	path: string;
 	priority?: number;
 }
 

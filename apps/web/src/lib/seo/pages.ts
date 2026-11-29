@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import {
+	type BuildMetadataInput,
 	buildListMetadata,
 	buildMetadata,
-	type BuildMetadataInput,
 	type ListMetadataInput,
 	type SearchParams,
 	SITE_NAME,

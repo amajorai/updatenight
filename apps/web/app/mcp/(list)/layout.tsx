@@ -2,11 +2,7 @@ import type { ReactNode } from "react";
 import { CatalogListJsonLd } from "@/src/components/seo/list-json-ld";
 
 /** Adds the ItemList structured data of the list without editing its page. */
-export default function McpListLayout({
-	children,
-}: {
-	children: ReactNode;
-}) {
+export default function McpListLayout({ children }: { children: ReactNode }) {
 	return (
 		<>
 			<CatalogListJsonLd kind="mcp" />
