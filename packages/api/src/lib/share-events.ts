@@ -224,7 +224,12 @@ export async function publisherShareCounts(
 		status: "published",
 	})
 		.select("_id kind slug name")
-		.lean()) as { _id: unknown; kind: string; name: string; slug: string }[];
+		.lean()) as unknown as {
+		_id: unknown;
+		kind: string;
+		name: string;
+		slug: string;
+	}[];
 	const byId = new Map(entries.map((entry) => [String(entry._id), entry]));
 	const listed = entryRows
 		.map((row) => {
