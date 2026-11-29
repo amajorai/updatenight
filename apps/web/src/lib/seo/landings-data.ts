@@ -161,16 +161,16 @@ export async function fetchLandingSitemap(): Promise<SitemapExtraEntry[]> {
 			revalidate: 3600,
 		});
 		return itemsOf<Record<string, unknown>>(data).flatMap((item) => {
-			if (typeof item?.path !== "string" || !item.path.startsWith("/")) {
+			const path = item?.path;
+			const lastmod = item?.lastmod;
+			if (typeof path !== "string" || !path.startsWith("/")) {
 				return [];
 			}
 			const priority = Number(item.priority);
 			return [
 				{
-					path: item.path,
-					...(typeof item.lastmod === "string"
-						? { lastModified: item.lastmod }
-						: {}),
+					path,
+					...(typeof lastmod === "string" ? { lastModified: lastmod } : {}),
 					...(Number.isFinite(priority) ? { priority } : {}),
 				},
 			];

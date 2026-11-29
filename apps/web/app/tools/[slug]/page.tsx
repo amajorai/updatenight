@@ -4,15 +4,18 @@ import { cn } from "@updatenight/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { fetchSaveStatus } from "@/src/actions/save-actions";
 import { EntryDetailClient } from "@/src/components/entry-detail-client";
 import { EntryMeta } from "@/src/components/entry-meta";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { JsonLd } from "@/src/components/json-ld";
 import { SavePopover } from "@/src/components/save-popover";
+import { EntryLinks } from "@/src/components/seo/entry-links";
 import { ToolDetailClient } from "@/src/components/tool-detail-client";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
 import { catalogEntryJsonLd } from "@/src/lib/json-ld";
+import { categoryChipHref } from "@/src/lib/seo/landings";
 import { outboundRel } from "@/src/lib/seo/links";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
@@ -220,7 +223,7 @@ export default async function ToolPage({
 						{entry.categories.map((cat) => (
 							<Link
 								className="inline-flex items-center rounded-full bg-foreground/10 px-2.5 py-0.5 text-foreground/70 text-xs transition-colors hover:bg-foreground/20 hover:text-foreground"
-								href={`/tools?category=${encodeURIComponent(cat)}`}
+								href={categoryChipHref("tool", cat)}
 								key={cat}
 							>
 								{cat}
@@ -279,6 +282,10 @@ export default async function ToolPage({
 					)}
 				</div>
 			)}
+
+			<Suspense fallback={null}>
+				<EntryLinks entry={entry} kind="tool" />
+			</Suspense>
 		</div>
 	);
 }
