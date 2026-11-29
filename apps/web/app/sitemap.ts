@@ -6,8 +6,11 @@ import {
 	STATIC_SITEMAP_PATHS,
 	toSitemapItems,
 } from "@/src/lib/seo/sitemap";
-import { fetchSitemapPart, loadSitemapIds } from "@/src/lib/seo/sitemap-data";
-import { SITEMAP_EXTRA } from "@/src/lib/seo/sitemap-extra";
+import {
+	fetchSitemapPart,
+	loadSitemapExtra,
+	loadSitemapIds,
+} from "@/src/lib/seo/sitemap-data";
 import { SITE_URL } from "@/src/lib/site";
 
 // Rebuild each sitemap file at most once an hour.
@@ -31,7 +34,7 @@ async function sitemapPaths(id: string): Promise<SitemapPath[]> {
 		return STATIC_SITEMAP_PATHS;
 	}
 	if (parsed.kind === "extra") {
-		return extraSitemapPaths(SITEMAP_EXTRA, parsed.page);
+		return extraSitemapPaths(await loadSitemapExtra(), parsed.page);
 	}
 	return await fetchSitemapPart(parsed.part, parsed.page);
 }
