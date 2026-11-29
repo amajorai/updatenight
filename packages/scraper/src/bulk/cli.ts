@@ -8,6 +8,7 @@
  *   bun run bulk news-images [--limit N] [--concurrency N] [--force] [--dry-run]
  *   bun run bulk news-related [--limit N] [--dry-run]
  *   bun run bulk normalize-categories [--dry-run]
+ *   bun run bulk covers   [--limit N] [--concurrency N] [--only-github-cards] [--kind a,b] [--force] [--dry-run]
  *   bun run bulk all      [--limit N] [--concurrency N]
  *   bun run bulk components    [--limit N] [--library <slug>] [--only-missing]
  *   bun run bulk components-ai [--limit N] [--concurrency N]
@@ -31,6 +32,7 @@ import {
 	runComponentsStage,
 	runGithubWatchStage,
 } from "./components.ts";
+import { runCovers } from "./covers.ts";
 import { loadPipelineDeps, StageLimitError } from "./deps.ts";
 import { runExtract } from "./extract.ts";
 import { isValidGithubLogin } from "./github-stars-source.ts";
@@ -52,6 +54,7 @@ const COMMANDS = [
 	"news-images",
 	"news-related",
 	"normalize-categories",
+	"covers",
 	"all",
 	"components",
 	"components-ai",
@@ -69,9 +72,13 @@ export interface CliArgs {
 	dryRun: boolean;
 	file?: string;
 	force: boolean;
+	/** covers: only these entry kinds (--kind tool,skill). */
+	kinds?: string[];
 	library?: string;
 	limit?: number;
 	onlyMissing: boolean;
+	/** covers: only entries with a GitHub card, no cover or a pending one. */
+	onlyGithubCards?: boolean;
 	source: IngestSource;
 	user?: string;
 }
@@ -104,6 +111,22 @@ function githubLogin(value: string | undefined): string {
 		throw new Error("--user needs a valid GitHub login");
 	}
 	return value;
+}
+
+const COVER_KIND_RE = /^[a-z][a-z-]*$/;
+
+/** covers: a comma list of entry kinds. */
+function coverKinds(value: string | undefined): string[] {
+	const kinds = (value ?? "")
+		.split(",")
+		.map((kind) => kind.trim())
+		.filter(Boolean);
+	if (kinds.length === 0 || !kinds.every((kind) => COVER_KIND_RE.test(kind))) {
+		throw new Error(
+			"--kind needs a comma list of entry kinds, e.g. tool,skill"
+		);
+	}
+	return kinds;
 }
 
 /** Flags that only make sense with one source. */
@@ -181,6 +204,14 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 				break;
 			case "--only-missing":
 				args.onlyMissing = true;
+				break;
+			// covers stage flags
+			case "--only-github-cards":
+				args.onlyGithubCards = true;
+				break;
+			case "--kind":
+				args.kinds = coverKinds(value);
+				i++;
 				break;
 			default:
 				throw new Error(`Unknown option ${flag}`);
@@ -296,6 +327,22 @@ async function main(argv: readonly string[]): Promise<number> {
 				"normalize-categories",
 				await runNormalizeCategories(deps, { dryRun: args.dryRun })
 			);
+			break;
+		case "covers":
+			try {
+				printResult(
+					"covers",
+					await runCovers(deps, {
+						...stage,
+						dryRun: args.dryRun,
+						force: args.force,
+						kinds: args.kinds,
+						onlyGithubCards: args.onlyGithubCards,
+					})
+				);
+			} finally {
+				await deps.covers?.close();
+			}
 			break;
 		case "all": {
 			const result = await runPipeline(deps, stage);

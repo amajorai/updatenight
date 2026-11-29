@@ -59,6 +59,15 @@ function getS3Client(): S3Client | null {
 	});
 }
 
+/** Whether every R2 setting the upload helper needs is present. */
+export function isR2Configured(): boolean {
+	return Boolean(env.R2_PUBLIC_URL && env.R2_BUCKET && getS3Client());
+}
+
+/**
+ * Uploads one object to the R2 bucket and returns its public URL, or null
+ * when R2 is not configured.
+ */
 export async function uploadToR2(
 	buffer: Uint8Array,
 	key: string,

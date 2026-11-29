@@ -42,6 +42,7 @@ export {
 export {
 	capturePageImages,
 	extractReadmeImages,
+	isR2Configured,
 	uploadToR2,
 } from "./images.ts";
 export type { SemanticSearchOptions, SemanticSearchResult } from "./search.ts";
