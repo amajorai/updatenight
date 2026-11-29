@@ -411,8 +411,16 @@ function responseContentTypes(response: IncomingMessage): string[] {
 	return contentTypes;
 }
 
-export async function fetchPublicHtml(value: string): Promise<PublicHtmlPage> {
-	const { response, url } = await openPublicResponse(value);
+/**
+ * An HTML page through the guarded path. `options` can stop redirects the
+ * caller does not want to follow (the deals stage keeps to one host, so
+ * robots.txt is checked for every host it reads).
+ */
+export async function fetchPublicHtml(
+	value: string,
+	options: PublicRequestOptions = {}
+): Promise<PublicHtmlPage> {
+	const { response, url } = await openPublicResponse(value, options);
 	if (
 		responseContentTypes(response).some(
 			(contentType) => !HTML_CONTENT_TYPE_RE.test(contentType)
