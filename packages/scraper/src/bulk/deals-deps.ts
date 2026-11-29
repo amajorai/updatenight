@@ -33,7 +33,7 @@ export function mongoDealsStore(db: DbModule): DealsStore {
 		async contactMerchantUrls() {
 			const rows = (await db.MerchantContact.find({})
 				.select({ merchantUrl: 1 })
-				.lean()) as Array<{ merchantUrl: string }>;
+				.lean()) as unknown as Array<{ merchantUrl: string }>;
 			return new Set(rows.map((row) => row.merchantUrl));
 		},
 		async dealExists(campaignId, dealUrl) {
@@ -59,12 +59,12 @@ export function mongoDealsStore(db: DbModule): DealsStore {
 				kind: { $ne: "component" },
 			})
 				.select(ENTRY_FIELDS)
-				.lean()) as MerchantEntryRow[];
+				.lean()) as unknown as MerchantEntryRow[];
 			const brands = (await db.Brand.find({
 				website: { $nin: [null, ""] },
 			})
 				.select({ _id: 1, name: 1, website: 1 })
-				.lean()) as MerchantBrandRow[];
+				.lean()) as unknown as MerchantBrandRow[];
 			return { brands, entries };
 		},
 	};
