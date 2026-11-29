@@ -21,6 +21,17 @@ function html(title: string, extra = ""): string {
 	return `<!doctype html><html><head><title>${title}</title>${extra}</head><body>${title}</body></html>`;
 }
 
+/** Waits until the clock has moved past the current millisecond, without a sleep. */
+async function nextMillisecond(): Promise<number> {
+	const start = Date.now();
+	let now = start;
+	while (now === start) {
+		await Promise.resolve();
+		now = Date.now();
+	}
+	return now;
+}
+
 /** A fetch fake that answers from a table of URL to response factory. */
 function tableFetch(table: Record<string, () => Response>): FakeFetch {
 	return (input) => {
@@ -738,11 +749,14 @@ describe("documents: network first", () => {
 
 	test("a slow network gives the stored copy after the time limit", async () => {
 		let slow = false;
+		// The late answer is held until the stored copy has been given, so the
+		// order does not depend on how fast the machine runs.
+		let releaseFresh: () => void = () => undefined;
 		const loaded = loadServiceWorker({
 			fetch: () =>
 				slow
 					? new Promise((resolve) => {
-							setTimeout(() => resolve(pageResponse(html("Fresh"))), 150);
+							releaseFresh = () => resolve(pageResponse(html("Fresh")));
 						})
 					: Promise.resolve(pageResponse(html("Stored"))),
 		});
@@ -755,6 +769,7 @@ describe("documents: network first", () => {
 		);
 		expect(await (await outcome.response)?.text()).toContain("Stored");
 		// The late answer still refreshes the copy.
+		releaseFresh();
 		await outcome.idle();
 		const cache = await loaded.caches.open(loaded.api.CACHE_NAMES.pages);
 		expect(await (await cache.match(`${TEST_ORIGIN}/tools`))?.text()).toContain(
@@ -1191,6 +1206,10 @@ describe("purge of the user scoped data", () => {
 	test("a purge does not wait for a running warm-up, and stops it", async () => {
 		const waiting: ((response: Response) => void)[] = [];
 		let started = 0;
+		let fourStarted: () => void = () => undefined;
+		const allFourStarted = new Promise<void>((resolve) => {
+			fourStarted = resolve;
+		});
 		const loaded = loadServiceWorker({
 			fetch: (input) => {
 				const key = typeof input === "string" ? input : input.url;
@@ -1198,6 +1217,9 @@ describe("purge of the user scoped data", () => {
 					return Promise.reject(new TypeError("offline"));
 				}
 				started += 1;
+				if (started === 4) {
+					fourStarted();
+				}
 				return new Promise<Response>((resolve) => {
 					waiting.push(resolve);
 				});
@@ -1208,8 +1230,9 @@ describe("purge of the user scoped data", () => {
 			url: `${TEST_ORIGIN}/tools/${index}`,
 		}));
 		const warming = loaded.dispatchMessage({ type: "un:warm", items });
-		await new Promise((resolve) => setTimeout(resolve, 20));
-		// Four requests are under way and hang.
+		// Four requests are under way and hang; a fifth can only start when one
+		// of them answers.
+		await allFourStarted;
 		expect(started).toBe(4);
 		const { reply } = await loaded.dispatchMessage({ type: "un:purge-user" });
 		expect(reply).toEqual({ ok: true, result: true });
@@ -1468,8 +1491,8 @@ describe("purge of the user scoped data", () => {
 		expect(loaded.caches.urls(pages)).toEqual(offlineOnly);
 
 		// The next page reports the new user and loads the same URLs again.
-		await new Promise((resolve) => setTimeout(resolve, 5));
-		const signedInAt = Date.now();
+		// The copies below must carry a later time than every copy before.
+		const signedInAt = await nextMillisecond();
 		await loaded.dispatchMessage({ type: "un:session", userId: "user-a" });
 		expect(loaded.caches.urls(pages)).toEqual(offlineOnly);
 		await visitAll();

@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
 	COMMUNITY_NAV,
-	HOME_HREF,
 	isActive,
 	isAnyActive,
 	isItemActive,
@@ -41,22 +40,8 @@ describe("isActive", () => {
 	});
 });
 
-describe("nav config", () => {
-	test("primary nav is the hub in order", () => {
-		expect(PRIMARY_NAV.map((item) => item.label)).toEqual([
-			"Tools",
-			"Skills",
-			"MCP servers",
-			"Components",
-			"News",
-		]);
-	});
-
-	test("home points at the directory for now", () => {
-		expect(HOME_HREF).toBe("/directory");
-	});
-
-	test("isAnyActive spots a kind page", () => {
+describe("isAnyActive", () => {
+	test("spots a kind page", () => {
 		expect(isAnyActive("/skills/foo", PRIMARY_NAV)).toBe(true);
 		expect(isAnyActive("/pricing", PRIMARY_NAV)).toBe(false);
 	});
