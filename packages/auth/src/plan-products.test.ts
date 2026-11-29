@@ -13,33 +13,13 @@ const everyProduct = {
 };
 
 describe("plans the auth checkout plugin sells by slug", () => {
+	// The exact list: Studio, Team, the Project Pack and the fast-track fee
+	// have no slug, whatever product ids are configured for them.
 	it("offers Pro and Lifetime only, even with every product configured", () => {
 		expect(planCheckoutProducts(everyProduct)).toEqual([
 			{ productId: "pro-yearly", slug: "pro" },
 			{ productId: "lifetime", slug: "lifetime" },
 		]);
-	});
-
-	it("has no slug for Studio, Team, the Project Pack or the fast-track fee", () => {
-		const slugs = planCheckoutProducts(everyProduct).map(
-			(product) => product.slug
-		);
-		const ids = planCheckoutProducts(everyProduct).map(
-			(product) => product.productId
-		);
-
-		for (const gone of ["studio", "team", "project-pack", "fast-track"]) {
-			expect(slugs).not.toContain(gone);
-		}
-		for (const id of [
-			"studio-yearly",
-			"studio-monthly",
-			"team",
-			"project-pack",
-			"fast-track",
-		]) {
-			expect(ids).not.toContain(id);
-		}
 	});
 
 	it("leaves out a plan whose product id is missing or blank", () => {
@@ -50,5 +30,11 @@ describe("plans the auth checkout plugin sells by slug", () => {
 				POLAR_PRODUCT_LIFETIME: "lifetime",
 			})
 		).toEqual([{ productId: "lifetime", slug: "lifetime" }]);
+	});
+
+	it("takes the product id without the spaces around it", () => {
+		expect(
+			planCheckoutProducts({ POLAR_PRODUCT_PRO: " pro-yearly\n" })
+		).toEqual([{ productId: "pro-yearly", slug: "pro" }]);
 	});
 });
