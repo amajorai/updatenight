@@ -34,6 +34,21 @@ export function connectMongo(): Promise<typeof mongoose> {
 
 export type { CatalogStoreSyncResult } from "./catalog-store-sync.ts";
 export { syncCatalogStore } from "./catalog-store-sync.ts";
+export type {
+	CreateDealInput,
+	CreateDealOptions,
+	CreateDealResult,
+	DateInput,
+	DealDocumentFields,
+} from "./deals.ts";
+export {
+	buildDealDocument,
+	campaignSchedule,
+	createDeal,
+	DealInputError,
+	initialDealStatus,
+	normalizeDealCountries,
+} from "./deals.ts";
 export { AuditLog } from "./models/audit-log.model.ts";
 export { Account, Session, User, Verification } from "./models/auth.model.ts";
 export { Brand } from "./models/brand.model.ts";
@@ -45,9 +60,9 @@ export { BuilderProfile } from "./models/builder-profile.model.ts";
 export { Campaign } from "./models/campaign.model.ts";
 export { Candidate } from "./models/candidate.model.ts";
 export { Collection } from "./models/collection.model.ts";
-export { Deal } from "./models/deal.model.ts";
 export type { CommunityPostRecord } from "./models/community-post.model.ts";
 export { CommunityPost } from "./models/community-post.model.ts";
+export { Deal } from "./models/deal.model.ts";
 export { ENTRY_TEXT_INDEX, Entry } from "./models/entry.model.ts";
 export type { EntryFileBundleRecord } from "./models/entry-file-bundle.model.ts";
 export { EntryFileBundle } from "./models/entry-file-bundle.model.ts";
