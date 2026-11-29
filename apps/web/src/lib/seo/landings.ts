@@ -291,7 +291,7 @@ export function alternativesFromList(
 	if (!entry) {
 		return null;
 	}
-	const rawTarget = isRecord(detail) ? detail : {};
+	const rawTarget: Record<string, unknown> = isRecord(detail) ? detail : {};
 	const rawRows =
 		isRecord(list) && Array.isArray(list.items)
 			? list.items.filter(isRecord)
