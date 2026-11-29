@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { type DealView, dealOutbound } from "@/src/lib/deals";
 
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
@@ -22,17 +22,22 @@ function recordClick(dealId: string) {
 	}
 }
 
-/** The outbound deal link. Opens the deal in a new tab and counts the click. */
+/**
+ * The outbound deal link. Opens the deal (or its affiliate link) in a new
+ * tab, counts the click, and is marked sponsored when paid or affiliate.
+ */
 export function DealLink({
 	children,
 	className,
 	deal,
 	label,
+	style,
 }: {
 	children: ReactNode;
 	className?: string;
 	deal: Pick<DealView, "_id" | "affiliateUrl" | "dealUrl" | "featured">;
 	label?: string;
+	style?: CSSProperties;
 }) {
 	const { href, rel } = dealOutbound(deal);
 	return (
@@ -42,6 +47,7 @@ export function DealLink({
 			href={href}
 			onClick={() => recordClick(deal._id)}
 			rel={rel}
+			style={style}
 			target="_blank"
 		>
 			{children}

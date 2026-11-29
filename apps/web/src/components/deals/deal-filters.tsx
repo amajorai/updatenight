@@ -1,156 +1,136 @@
-"use client";
-
 import type { DealKind } from "@updatenight/types/deals";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-import { CountryPicker } from "@/src/components/deals/country-picker";
+import { cn } from "@updatenight/ui/lib/utils";
+import Link from "next/link";
 import {
 	type CampaignView,
 	DEAL_KIND_LABELS,
 	dealsHref,
 	type DealFilters as Filters,
-	toDealKind,
 } from "@/src/lib/deals";
+import { CATEGORY_LABELS, categoryLabel } from "./countries";
 
-function categoryLabel(slug: string): string {
-	const words = slug.replaceAll("-", " ");
-	return words.charAt(0).toUpperCase() + words.slice(1);
+function chip(active: boolean) {
+	return cn(
+		"inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+		active
+			? "bg-foreground font-medium text-background"
+			: "bg-foreground/[0.06] text-foreground/70 hover:text-foreground"
+	);
 }
 
+const ROW =
+	"-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0";
+
 /**
- * Campaign, country, kind and category filters. Every change navigates to
- * the matching /deals URL, so the server renders the list and the URL can
- * be shared. A new filter starts again at the first page.
+ * Campaign, kind and category chips. Each chip is a link to the matching
+ * /deals URL, so the server renders the list and the URL can be shared. A
+ * new filter starts again at the first page. The country has its own
+ * picker (CountryPicker).
  */
 export function DealFilters({
+	campaign,
 	campaigns,
 	categories,
-	countries,
 	filters,
 	kinds,
 }: {
+	/** Slug of the campaign shown now. */
+	campaign: string;
 	campaigns: readonly CampaignView[];
+	/** Category slugs seen in the loaded deals. */
 	categories: readonly string[];
-	countries: readonly string[];
 	filters: Filters;
 	kinds: readonly DealKind[];
 }) {
-	const router = useRouter();
-	const [pending, startTransition] = useTransition();
+	const href = (change: Partial<Filters>) =>
+		dealsHref({ ...filters, ...change, cursor: undefined });
 
-	function update(change: Partial<Filters>) {
-		const next: Filters = { ...filters, ...change, cursor: undefined };
-		startTransition(() => {
-			router.push(dealsHref(next), { scroll: false });
-		});
-	}
-
-	const categoryOptions = [
+	// The Designer's fixed categories first, then any other the deals use.
+	const known = Object.keys(CATEGORY_LABELS);
+	const slugs = [
 		...new Set([
-			...categories,
-			...(filters.category ? [filters.category] : []),
+			...known,
+			...[...categories, ...(filters.category ? [filters.category] : [])]
+				.filter((slug) => !known.includes(slug))
+				.sort(),
 		]),
-	].sort();
+	];
 
 	return (
-		<form
-			aria-busy={pending}
-			aria-label="Filter deals"
-			className="flex flex-wrap items-end gap-3"
-			onSubmit={(event) => event.preventDefault()}
-		>
+		<div className="flex flex-col gap-3">
 			{campaigns.length > 1 && (
-				<div className="grid gap-1">
-					<label
-						className="text-muted-foreground text-xs"
-						htmlFor="deals-campaign"
-					>
-						Campaign
-					</label>
-					<NativeSelect
-						id="deals-campaign"
-						onChange={(event) =>
-							update({ campaign: event.target.value || undefined })
-						}
-						size="sm"
-						value={filters.campaign ?? ""}
-					>
-						{campaigns.map((campaign) => (
-							<NativeSelectOption key={campaign._id} value={campaign.slug}>
-								{campaign.name}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
-				</div>
+				<nav aria-label="Campaign" className={ROW}>
+					{campaigns.map((item) => (
+						<Link
+							aria-current={item.slug === campaign ? "page" : undefined}
+							className={chip(item.slug === campaign)}
+							href={dealsHref({
+								campaign: item.slug,
+								country: filters.country,
+							})}
+							key={item._id}
+						>
+							{item.name}
+							{item.status === "upcoming" && (
+								<span
+									className={cn(
+										"text-[12px]",
+										item.slug === campaign
+											? "text-background/60"
+											: "text-foreground/40"
+									)}
+								>
+									Soon
+								</span>
+							)}
+						</Link>
+					))}
+				</nav>
 			)}
-
-			<div className="grid gap-1">
-				<label
-					className="text-muted-foreground text-xs"
-					htmlFor="deals-country"
-				>
-					Country
-				</label>
-				<CountryPicker
-					extraCountries={countries}
-					id="deals-country"
-					onChange={(country) => update({ country })}
-					value={filters.country}
-				/>
-			</div>
-
 			{kinds.length > 1 && (
-				<div className="grid gap-1">
-					<label className="text-muted-foreground text-xs" htmlFor="deals-kind">
-						Kind
-					</label>
-					<NativeSelect
-						id="deals-kind"
-						onChange={(event) =>
-							update({ kind: toDealKind(event.target.value) })
-						}
-						size="sm"
-						value={filters.kind ?? ""}
+				<nav aria-label="Kind" className={ROW}>
+					<Link
+						aria-current={filters.kind ? undefined : "page"}
+						className={chip(!filters.kind)}
+						href={href({ kind: undefined })}
+						scroll={false}
 					>
-						<NativeSelectOption value="">All kinds</NativeSelectOption>
-						{kinds.map((kind) => (
-							<NativeSelectOption key={kind} value={kind}>
-								{DEAL_KIND_LABELS[kind]}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
-				</div>
+						Software and shops
+					</Link>
+					{kinds.map((kind) => (
+						<Link
+							aria-current={filters.kind === kind ? "page" : undefined}
+							className={chip(filters.kind === kind)}
+							href={href({ kind })}
+							key={kind}
+							scroll={false}
+						>
+							{DEAL_KIND_LABELS[kind]}
+						</Link>
+					))}
+				</nav>
 			)}
-
-			{categoryOptions.length > 0 && (
-				<div className="grid gap-1">
-					<label
-						className="text-muted-foreground text-xs"
-						htmlFor="deals-category"
+			<nav aria-label="Categories" className={ROW}>
+				<Link
+					aria-current={filters.category ? undefined : "page"}
+					className={chip(!filters.category)}
+					href={href({ category: undefined })}
+					scroll={false}
+				>
+					All deals
+				</Link>
+				{slugs.map((slug) => (
+					<Link
+						aria-current={filters.category === slug ? "page" : undefined}
+						className={chip(filters.category === slug)}
+						href={href({ category: slug })}
+						key={slug}
+						scroll={false}
 					>
-						Category
-					</label>
-					<NativeSelect
-						id="deals-category"
-						onChange={(event) =>
-							update({ category: event.target.value || undefined })
-						}
-						size="sm"
-						value={filters.category ?? ""}
-					>
-						<NativeSelectOption value="">All categories</NativeSelectOption>
-						{categoryOptions.map((slug) => (
-							<NativeSelectOption key={slug} value={slug}>
-								{categoryLabel(slug)}
-							</NativeSelectOption>
-						))}
-					</NativeSelect>
-				</div>
-			)}
-		</form>
+						{categoryLabel(slug)}
+					</Link>
+				))}
+			</nav>
+		</div>
 	);
 }
