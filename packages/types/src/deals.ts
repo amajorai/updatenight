@@ -59,6 +59,20 @@ export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
 export const CAMPAIGN_INVITE_DAYS_BEFORE = 30;
 export const CAMPAIGN_REMINDER_DAYS_BEFORE = 7;
 
+/**
+ * How a merchant opted in to campaign mail: it submitted a deal, claimed
+ * its listing, bought a deal slot, or ticked "invite me to future sales".
+ * Only a contact with a consent source and time may get mail through
+ * Resend; scraped addresses without one go through the cold provider.
+ */
+export const MERCHANT_CONSENT_SOURCES = [
+	"deal_submitted",
+	"listing_claimed",
+	"slot_purchased",
+	"invite_checkbox",
+] as const;
+export type MerchantConsentSource = (typeof MERCHANT_CONSENT_SOURCES)[number];
+
 export const OUTBOUND_EMAIL_KINDS = ["invite", "reminder"] as const;
 export type OutboundEmailKind = (typeof OUTBOUND_EMAIL_KINDS)[number];
 
@@ -154,6 +168,10 @@ export interface MerchantContact {
 	bounced: boolean;
 	bouncedAt?: Date;
 	complained?: boolean;
+	/** When the merchant opted in to campaign mail; unset for scraped ones. */
+	consentAt?: Date;
+	/** How the merchant opted in; set together with consentAt. */
+	consentSource?: MerchantConsentSource;
 	email: string;
 	/** The public page the address was found on. */
 	emailSource: string;
