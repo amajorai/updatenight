@@ -183,7 +183,10 @@ describe("web page content", () => {
 		answer: (url: string) => Promise<{ html: string; url: string }>
 	): ContentDeps {
 		return {
-			fetch: () => Promise.reject(new Error("no GitHub API here")),
+			fetch: (() =>
+				Promise.reject(
+					new Error("no GitHub API here")
+				)) as unknown as typeof fetch,
 			fetchHtml: answer,
 		};
 	}
