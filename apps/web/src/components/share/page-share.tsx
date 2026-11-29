@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { ShareEvent, ShareEventNetwork } from "@/src/lib/share/events";
 import {
 	buildDirectShareUrl,
@@ -26,6 +26,9 @@ export interface PageShareProps {
 	/** The prefilled post. Defaults to the visitor line for the kind. */
 	text?: string;
 	title: string;
+	/** Replaces the Share button's content, such as "Share your listing". */
+	trigger?: ReactNode;
+	triggerClassName?: string;
 	/** "menu" is the Share button, "bar" the row with the first networks. */
 	variant?: "menu" | "bar";
 }
@@ -45,6 +48,8 @@ export function PageShare({
 	tagline,
 	text,
 	title,
+	trigger,
+	triggerClassName,
 	variant = "menu",
 }: PageShareProps) {
 	const ref = getShareRef();
@@ -98,6 +103,10 @@ export function PageShare({
 	return variant === "bar" ? (
 		<ShareBar {...shared} />
 	) : (
-		<ShareMenu {...shared} />
+		<ShareMenu
+			{...shared}
+			trigger={trigger}
+			triggerClassName={triggerClassName}
+		/>
 	);
 }

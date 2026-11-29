@@ -3,45 +3,13 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { buildBadgeSnippets } from "@/src/lib/share/badge-snippets";
 import {
 	BADGE_SIZES,
 	type BadgeSize,
 	type BadgeTheme,
 	badgeDataUri,
 } from "./badge-svg";
-
-const escapeHtml = (s: string) =>
-	s
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&#39;");
-const escapeMarkdown = (s: string) => s.replace(/([\\[\]()])/g, "\\$1");
-
-/**
- * The copy-paste snippets for a badge. Exported so the API route and the tests
- * use the same text as the panel. `pageUrl` must already carry
- * `?ref=badge-<slug>&utm_source=badge`.
- */
-export function buildBadgeSnippets({
-	name,
-	pageUrl,
-	badgeUrl,
-	size,
-}: {
-	name: string;
-	pageUrl: string;
-	badgeUrl: string;
-	size: BadgeSize;
-}) {
-	const { width, height } = BADGE_SIZES[size];
-	const alt = `${name} on Update Night`;
-	return {
-		html: `<a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener"><img src="${escapeHtml(badgeUrl)}" alt="${escapeHtml(alt)}" width="${width}" height="${height}" /></a>`,
-		markdown: `[![${escapeMarkdown(alt)}](${badgeUrl})](${pageUrl})`,
-	};
-}
 
 function Segmented<T extends string>({
 	label,
