@@ -10,6 +10,7 @@ import { ImageCarousel } from "@/src/components/image-carousel";
 import { JsonLd } from "@/src/components/json-ld";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
 import { catalogEntryJsonLd } from "@/src/lib/json-ld";
+import { outboundRel } from "@/src/lib/seo/links";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 interface EntryBody {
@@ -164,7 +165,7 @@ export default async function McpEntryPage({
 					<a
 						className={cn(buttonVariants({ variant: "default", size: "sm" }))}
 						href={appendRef(entry.homepageUrl)}
-						rel="noopener noreferrer"
+						rel={outboundRel(entry)}
 						target="_blank"
 					>
 						Visit site
@@ -175,7 +176,7 @@ export default async function McpEntryPage({
 								buttonVariants({ variant: "secondary", size: "sm" })
 							)}
 							href={appendRef(entry.repoUrl)}
-							rel="noopener noreferrer"
+							rel={outboundRel(entry)}
 							target="_blank"
 						>
 							<GithubMark className="size-4" />
@@ -188,7 +189,7 @@ export default async function McpEntryPage({
 								buttonVariants({ variant: "secondary", size: "sm" })
 							)}
 							href={appendRef(entry.docsUrl)}
-							rel="noopener noreferrer"
+							rel={outboundRel(entry)}
 							target="_blank"
 						>
 							Docs

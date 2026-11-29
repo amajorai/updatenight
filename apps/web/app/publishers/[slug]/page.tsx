@@ -8,6 +8,7 @@ import type { DiscoveryEntry } from "@/src/components/discovery";
 import { JsonLd } from "@/src/components/json-ld";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
+import { outboundRel } from "@/src/lib/seo/links";
 import { publisherMetadata } from "@/src/lib/seo/pages";
 import { publisherJsonLd } from "@/src/lib/seo/structured-data";
 import { serverFetch } from "@/src/lib/server-api";
@@ -213,7 +214,7 @@ export default async function PublisherPage({ params }: Props) {
 							<a
 								className="transition-colors hover:text-primary hover:underline"
 								href={websiteHref}
-								rel="noopener noreferrer"
+								rel={outboundRel()}
 								target="_blank"
 							>
 								{publisher.website?.replace(PROTOCOL_RE, "")}

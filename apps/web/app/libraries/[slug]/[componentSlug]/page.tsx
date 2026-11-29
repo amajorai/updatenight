@@ -14,6 +14,7 @@ import {
 	fetchComponentPage,
 } from "@/src/lib/component-library-data";
 import { breadcrumbJsonLd, entryJsonLd } from "@/src/lib/json-ld";
+import { outboundRel } from "@/src/lib/seo/links";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 function appendRef(url: string): string {
@@ -183,7 +184,7 @@ export default async function ComponentPage({
 								<a
 									className={buttonVariants({ variant: "default", size: "sm" })}
 									href={appendRef(homepageUrl)}
-									rel="noopener noreferrer"
+									rel={outboundRel()}
 									target="_blank"
 								>
 									<ExternalLink data-icon="inline-start" />
@@ -194,7 +195,7 @@ export default async function ComponentPage({
 								<a
 									className={buttonVariants({ variant: "outline", size: "sm" })}
 									href={appendRef(repoUrl)}
-									rel="noopener noreferrer"
+									rel={outboundRel()}
 									target="_blank"
 								>
 									<Code2 data-icon="inline-start" />
@@ -205,7 +206,7 @@ export default async function ComponentPage({
 								<a
 									className={buttonVariants({ variant: "outline", size: "sm" })}
 									href={appendRef(docsUrl)}
-									rel="noopener noreferrer"
+									rel={outboundRel()}
 									target="_blank"
 								>
 									<ExternalLink data-icon="inline-start" />

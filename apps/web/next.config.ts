@@ -33,6 +33,12 @@ const nextConfig: NextConfig = {
 					},
 				],
 			},
+			// Share cards are for social previews, not image search. Crawlers may
+			// still fetch them (robots.txt leaves /og open for card previews).
+			{
+				source: "/og/:path*",
+				headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+			},
 			{
 				source: "/site.webmanifest",
 				headers: [
