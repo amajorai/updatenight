@@ -59,7 +59,7 @@ function getS3Client(): S3Client | null {
 	});
 }
 
-async function uploadToR2(
+export async function uploadToR2(
 	buffer: Uint8Array,
 	key: string,
 	contentType: string

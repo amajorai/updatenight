@@ -5,6 +5,7 @@ import {
 	fetchSourceContent,
 	type SourceContent,
 } from "./content.ts";
+import type { NewsImageDeps } from "./news-image.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: mongoose models are loaded lazily
 type Model = any;
@@ -43,6 +44,11 @@ export interface PipelineDeps {
 	fetchContent: (url: string) => Promise<SourceContent>;
 	log: (line: string) => void;
 	models: PipelineModels;
+	/**
+	 * Fetch and storage for the picture of a news item. Unset when image
+	 * storage is not configured: the news stage then writes news without one.
+	 */
+	newsImages?: NewsImageDeps;
 	now: () => Date;
 	/**
 	 * Called after an entry is created or upgraded. The seam for search
@@ -64,7 +70,10 @@ export async function loadPipelineDeps(
 	const { env } = await import("@updatenight/env/server");
 	const { assertPublicHttpsUrl } = await import("../component-libraries.ts");
 	const contentDeps: ContentDeps = { githubToken: env.GITHUB_TOKEN };
+	const { loadNewsImageDeps } = await import("./news-image.ts");
+	const newsImages = await loadNewsImageDeps().catch(() => undefined);
 	return {
+		newsImages,
 		connect: db.connectMongo,
 		models: {
 			Entry: db.Entry,
