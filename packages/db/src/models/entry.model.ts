@@ -2,8 +2,8 @@ import {
 	CATALOG_ENTRY_KINDS,
 	COMPONENT_DEMO_IDS,
 	COMPONENT_SOURCES,
-	GITHUB_WATCH_STATUSES,
 	COVER_SOURCES,
+	GITHUB_WATCH_STATUSES,
 } from "@updatenight/types/entry";
 import mongoose from "mongoose";
 

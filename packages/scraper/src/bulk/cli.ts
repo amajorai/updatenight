@@ -76,9 +76,9 @@ export interface CliArgs {
 	kinds?: string[];
 	library?: string;
 	limit?: number;
-	onlyMissing: boolean;
 	/** covers: only entries with a GitHub card, no cover or a pending one. */
 	onlyGithubCards?: boolean;
+	onlyMissing: boolean;
 	source: IngestSource;
 	user?: string;
 }
