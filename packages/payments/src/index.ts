@@ -11,6 +11,7 @@ import {
 } from "@updatenight/config";
 import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
+import { noteReferralOrder, referralDiscountFor } from "./referral-rewards.ts";
 import { seasonalDiscountIdFor } from "./seasonal-discounts.ts";
 import {
 	isSponsorshipSlot,
@@ -18,6 +19,13 @@ import {
 	syncSponsoredEntry,
 } from "./sponsored-entries.ts";
 
+export {
+	type GrantResult,
+	grantReferralReward,
+	referralRewardsOn,
+	type SettleResult,
+	settleDueReferrals,
+} from "./referral-rewards.ts";
 export {
 	activeSeasonalDeal,
 	type SeasonalDeal,
@@ -131,6 +139,8 @@ interface WebhookData {
 	};
 	product_id?: string;
 	status?: string;
+	/** What the buyer paid for an order, in the smallest currency unit. */
+	total_amount?: number;
 }
 
 type SponsorshipPolarField = "polarOrderId" | "polarSubscriptionId";
@@ -357,8 +367,22 @@ type CheckoutInput = Parameters<Polar["checkouts"]["create"]>[0];
 async function createProductCheckout(
 	polar: Polar,
 	productId: string,
-	input: Omit<CheckoutInput, "discountId" | "products">
+	input: Omit<CheckoutInput, "discountId" | "products">,
+	referralDiscountId: string | null = null
 ): Promise<{ url: string }> {
+	// The discount of a referred user comes first. It is picked on the server
+	// from the buyer's referral, never from the request.
+	if (referralDiscountId) {
+		try {
+			return await polar.checkouts.create({
+				...input,
+				products: [productId],
+				discountId: referralDiscountId,
+			});
+		} catch {
+			// A discount that Polar refuses must never block the sale.
+		}
+	}
 	const discountId = await seasonalDiscountIdFor(polar, productId);
 	if (discountId) {
 		try {
@@ -401,10 +425,15 @@ export async function createCheckout(
 	}
 	const polar = getClient();
 
-	const checkout = await createProductCheckout(polar, productId, {
-		successUrl: env.POLAR_SUCCESS_URL,
-		externalCustomerId: userId,
-	});
+	const checkout = await createProductCheckout(
+		polar,
+		productId,
+		{
+			successUrl: env.POLAR_SUCCESS_URL,
+			externalCustomerId: userId,
+		},
+		await referralDiscountFor(userId, tier, period)
+	);
 
 	return { url: checkout.url };
 }
@@ -782,15 +811,58 @@ async function handleLifetimePaid(data: WebhookData): Promise<void> {
 	}
 }
 
+interface VerifiedPolarEvent {
+	data: WebhookData;
+	timestamp?: string;
+	type: string;
+}
+
+// Referral bookkeeping for a paid or refunded plan order. It runs after
+// billing and can never fail it: an error here is logged and the event still
+// counts as handled, so a fault in the referral code cannot stop plan
+// updates. The buyer is the customer the provider names, not checkout
+// metadata.
+async function noteReferralEvent(event: VerifiedPolarEvent): Promise<void> {
+	const { type, data } = event;
+	if (type !== "order.paid" && type !== "order.refunded") {
+		return;
+	}
+	if (isSponsorshipEvent(data) || isFastTrackOrder(data)) {
+		return;
+	}
+	const isPlanOrder = paidTierOfProduct(data) !== null;
+	if (type === "order.paid" && !(isPaidOrder(data) && isPlanOrder)) {
+		return;
+	}
+	try {
+		await noteReferralOrder({
+			type,
+			orderId: data.id,
+			userId: data.customer?.external_id ?? data.customer_external_id,
+			amount: data.total_amount,
+			paidAt: data.paid_at,
+			timestamp: event.timestamp,
+		});
+	} catch (error) {
+		console.error(
+			"[payments] referral step failed:",
+			error instanceof Error ? error.message : "unknown error"
+		);
+	}
+}
+
 /**
  * Applies a Polar event to billing state. Callers must have verified the
  * provider signature first; `handleWebhook` is the only request entry point.
  */
-export async function applyVerifiedPolarEvent(event: {
-	data: WebhookData;
-	timestamp?: string;
-	type: string;
-}): Promise<void> {
+export async function applyVerifiedPolarEvent(
+	event: VerifiedPolarEvent
+): Promise<void> {
+	await applyBillingEvent(event);
+	await noteReferralEvent(event);
+}
+
+async function applyBillingEvent(event: VerifiedPolarEvent): Promise<void> {
 	const { type, data } = event;
 
 	if (isSponsorshipEvent(data)) {
@@ -845,6 +917,7 @@ export async function handleWebhook(req: Request): Promise<void> {
 		currentPeriodEnd?: Date | null;
 		customer?: { email?: string; externalId?: string | null };
 		productId?: string | null;
+		totalAmount?: number | null;
 	};
 	const externalId = incoming.customer?.externalId ?? undefined;
 	const data: WebhookData = {
@@ -857,6 +930,7 @@ export async function handleWebhook(req: Request): Promise<void> {
 		current_period_end: incoming.currentPeriodEnd?.toISOString(),
 		created_at: incoming.createdAt?.toISOString(),
 		paid_at: readSignedPaidAt(raw),
+		total_amount: incoming.totalAmount ?? undefined,
 	};
 	await applyVerifiedPolarEvent({
 		type: event.type,
