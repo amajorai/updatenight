@@ -276,13 +276,23 @@ brands.post("/:slug/logo", async (c) => {
 			})
 		);
 	} catch (err) {
-		const msg = err instanceof Error ? err.message : "Upload failed";
-		return c.json({ error: msg }, 502);
+		// The provider text can name the account or the bucket.
+		console.error(
+			"[brands] logo upload failed:",
+			err instanceof Error ? err.name : "unknown"
+		);
+		return c.json({ error: "Upload failed" }, 502);
 	}
 
-	// Delete old R2 logo if stored there
-	if (brand.logo?.startsWith(env.R2_PUBLIC_URL)) {
-		const oldKey = brand.logo.replace(`${env.R2_PUBLIC_URL}/`, "");
+	// Delete the old logo only when it is a stored brand logo. The logo field
+	// takes any URL, so it must not point the delete at avatars or other
+	// files. Older uploads sit directly in brand-logos/, so the check is the
+	// folder, not the folder of this brand.
+	const prefix = `${env.R2_PUBLIC_URL}/`;
+	const oldKey = brand.logo?.startsWith(prefix)
+		? brand.logo.slice(prefix.length)
+		: null;
+	if (oldKey?.startsWith("brand-logos/")) {
 		try {
 			await s3.send(
 				new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: oldKey })
