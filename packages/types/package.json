@@ -16,6 +16,9 @@
     "./entry": {
       "default": "./src/entry.ts"
     },
+    "./landings": {
+      "default": "./src/landings.ts"
+    },
     "./news": {
       "default": "./src/news.ts"
     },
