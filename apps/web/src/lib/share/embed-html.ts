@@ -38,7 +38,7 @@ const NEWLINES = /\n/g;
 const STYLE = `
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:transparent}
-body{font-family:var(--font-geist-sans),ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{font-family:Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 .c{--notch:7px;--stub:40px;display:flex;flex-direction:column;height:168px;width:100%;max-width:400px;min-width:280px;overflow:hidden;border-radius:18px;text-decoration:none;outline:none;
 mask:radial-gradient(circle var(--notch) at 0 calc(100% - var(--stub)),transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--notch) at 100% calc(100% - var(--stub)),transparent 98%,#000) right/51% 100% no-repeat;
 -webkit-mask:radial-gradient(circle var(--notch) at 0 calc(100% - var(--stub)),transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--notch) at 100% calc(100% - var(--stub)),transparent 98%,#000) right/51% 100% no-repeat}
