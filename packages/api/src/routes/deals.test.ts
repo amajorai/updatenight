@@ -100,6 +100,7 @@ let brandRows: Row[] = [];
 const dealUpdates: { filter: Filter; update: Filter }[] = [];
 const entryReads: Filter[] = [];
 const brandReads: Filter[] = [];
+const dealFindOnes: Filter[] = [];
 
 function idQuery(rows: () => Row[], reads: Filter[]) {
 	return (filter: { _id: { $in: string[] }; status?: string }) => {
@@ -144,6 +145,30 @@ mock.module("@updatenight/db", () => ({
 	Deal: {
 		aggregate: (pipeline: Filter[]) =>
 			Promise.resolve(runPipeline(dealRows, pipeline)),
+		findOne: (filter: Filter) => {
+			dealFindOnes.push(filter);
+			let fields: string[] = [];
+			const query = {
+				select: (select: string) => {
+					fields = select.split(" ");
+					return query;
+				},
+				lean: () => {
+					const row = dealRows.find((item) => matches(item, filter));
+					if (!row) {
+						return Promise.resolve(null);
+					}
+					const projected: Row = { _id: row._id };
+					for (const field of fields) {
+						if (field in row) {
+							projected[field] = row[field];
+						}
+					}
+					return Promise.resolve(projected);
+				},
+			};
+			return query;
+		},
 		updateOne: (filter: Filter, update: Filter) => {
 			dealUpdates.push({ filter, update });
 			return Promise.resolve({ modifiedCount: 1 });
@@ -218,6 +243,7 @@ beforeEach(() => {
 	dealUpdates.length = 0;
 	entryReads.length = 0;
 	brandReads.length = 0;
+	dealFindOnes.length = 0;
 });
 
 async function list(query: string) {
@@ -433,6 +459,104 @@ describe("GET /api/deals order, fields and pages", () => {
 
 	it("rejects a cursor it did not make", async () => {
 		expect((await list("?cursor=not-a-cursor")).status).toBe(400);
+	});
+});
+
+describe("GET /api/deals/:id", () => {
+	const LIVE = "d0000000000000000000000a";
+	const ENTRY = "e00000000000000000000001";
+	const BRAND = "b00000000000000000000001";
+
+	async function one(id: string) {
+		const response = await deals.request(`/${id}`);
+		return {
+			status: response.status,
+			body: (await response.json()) as { deal?: Row; error?: string },
+		};
+	}
+
+	it("returns a published deal with its entry name and logo, no private fields", async () => {
+		entryRows = [
+			{
+				_id: ENTRY,
+				name: "Notes",
+				slug: "notes",
+				kind: "tool",
+				status: "published",
+				brandId: BRAND,
+			},
+		];
+		brandRows = [{ _id: BRAND, logo: "https://cdn.example/notes.png" }];
+		dealRows = [deal(LIVE, { code: "SAVE10", entryId: ENTRY })];
+		const { status, body } = await one(LIVE);
+		expect(status).toBe(200);
+		expect(body.deal?._id).toBe(LIVE);
+		expect(body.deal?.code).toBe("SAVE10");
+		expect(body.deal?.campaignId).toBe(OPEN);
+		expect(body.deal?.entry).toEqual({
+			name: "Notes",
+			slug: "notes",
+			kind: "tool",
+			logo: "https://cdn.example/notes.png",
+		});
+		for (const field of [
+			"source",
+			"sourcePageUrl",
+			"clicks",
+			"status",
+			"publishedAt",
+		]) {
+			expect(body.deal).not.toHaveProperty(field);
+		}
+	});
+
+	it("leaves out a draft entry and reads no entry for a deal without one", async () => {
+		entryRows = [
+			{
+				_id: ENTRY,
+				name: "Hidden",
+				slug: "hidden",
+				kind: "tool",
+				status: "draft",
+			},
+		];
+		dealRows = [
+			deal(LIVE, { entryId: ENTRY }),
+			deal("d0000000000000000000000b", {}),
+		];
+		const withDraft = await one(LIVE);
+		expect(withDraft.body.deal).not.toHaveProperty("entry");
+		expect(withDraft.body.deal?.entryId).toBe(ENTRY);
+		entryReads.length = 0;
+		const plain = await one("d0000000000000000000000b");
+		expect(plain.status).toBe(200);
+		expect(plain.body.deal).not.toHaveProperty("entry");
+		expect(entryReads).toHaveLength(0);
+	});
+
+	it("answers 404 for drafts, expired or ended deals and hidden campaigns", async () => {
+		dealRows = [
+			deal("d00000000000000000000001", { status: "draft" }),
+			deal("d00000000000000000000002", { status: "expired" }),
+			deal("d00000000000000000000003", { endsAt: at(-0.01) }),
+			deal("d00000000000000000000004", { campaignId: CLOSED }),
+			deal("d00000000000000000000005", { campaignId: ENDED }),
+		];
+		for (const row of dealRows) {
+			const { status, body } = await one(row._id);
+			expect(status).toBe(404);
+			expect(body.deal).toBeUndefined();
+		}
+		expect((await one("d0000000000000000000ffff")).status).toBe(404);
+	});
+
+	it("finds an id written in upper case and takes no path that is not an id", async () => {
+		dealRows = [deal(LIVE, {})];
+		expect((await one(LIVE.toUpperCase())).status).toBe(200);
+		expect(dealFindOnes[0]).toMatchObject({ _id: LIVE, status: "published" });
+		dealFindOnes.length = 0;
+		expect((await deals.request("/submit")).status).toBe(404);
+		expect(dealFindOnes).toHaveLength(0);
 	});
 });
 

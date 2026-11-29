@@ -104,6 +104,9 @@ const PUBLIC_FIELDS = [
 	"startsAt",
 ] as const;
 
+/** The public fields as a select string, for reading one deal. */
+export const PUBLIC_DEAL_SELECT = PUBLIC_FIELDS.join(" ");
+
 /**
  * The aggregation for one page: matching deals ranked by featured tier,
  * newest first inside a tier, one more row than the page to tell whether

@@ -12,9 +12,11 @@ import {
 	dealEntryIds,
 	dealPage,
 	decodeDealCursor,
+	PUBLIC_DEAL_SELECT,
 	parseDealCountry,
 	publicDealFilter,
 	publicDealPipeline,
+	toDealPublic,
 	visibleCampaignFilter,
 	withDealEntries,
 } from "../lib/deals-query.ts";
@@ -139,6 +141,33 @@ async function attachEntries(page: DealPublic[]): Promise<DealPublic[]> {
 					.lean()) as DealBrandRow[]);
 	return withDealEntries(page, entries, brands);
 }
+
+// One deal with its catalog entry, by the same rules as the list: published,
+// not past its end, and its campaign open or upcoming and not ended. Any
+// other deal is 404, so the answer says nothing about drafts.
+deals.get("/:id{[a-fA-F0-9]{24}}", async (c) => {
+	const now = new Date();
+	const { Campaign, Deal } = await import("@updatenight/db");
+	const row = (await Deal.findOne({
+		_id: c.req.param("id").toLowerCase(),
+		status: "published",
+		endsAt: { $gt: now },
+	})
+		.select(PUBLIC_DEAL_SELECT)
+		.lean()) as Row | null;
+	const visible =
+		row &&
+		(await Campaign.exists({
+			_id: row.campaignId,
+			...visibleCampaignFilter(now),
+		}));
+	if (!(row && visible)) {
+		return c.json({ error: "Deal not found" }, 404);
+	}
+	const [deal] = await attachEntries([toDealPublic(row)]);
+	c.header("Cache-Control", PUBLIC_CACHE);
+	return c.json({ deal });
+});
 
 const clicks = new ClickLimiter();
 
