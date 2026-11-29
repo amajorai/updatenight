@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { PageHeader } from "@/src/components/page-header";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
@@ -130,37 +130,50 @@ export function DiscoveryRow({
 	const itemWidth = useRef(0);
 	const adjusting = useRef(false);
 	const rafId = useRef(0);
+	// The loop clones mount on the first press, focus, sideways wheel or
+	// sideways scroll on the row, not on hover, so a page of many rows
+	// hydrates and scrolls past them without the clones and without a forced
+	// layout per row.
+	const [looping, setLooping] = useState(false);
+	const startLoop = () => {
+		if (!looping) {
+			setLooping(true);
+		}
+	};
+	const onRowWheel = (e: React.WheelEvent) => {
+		if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+			startLoop();
+		}
+	};
 
 	const CLONES = 5;
 	const GAP = 16;
-	const cloneCount = Math.min(CLONES, items.length);
+	const cloneCount = looping ? Math.min(CLONES, items.length) : 0;
 
-	useEffect(() => {
-		if (viewMode !== "carousel" || !items.length) {
+	// Shift by the clones just added in front, before paint, so the cards in
+	// view stay where they are.
+	useLayoutEffect(() => {
+		if (viewMode !== "carousel" || !cloneCount) {
 			return;
 		}
 		const el = scrollRef.current;
-		if (!el) {
+		const first = el?.firstElementChild as HTMLElement | null | undefined;
+		if (!(el && first)) {
 			return;
 		}
-		requestAnimationFrame(() => {
-			const first = el.firstElementChild as HTMLElement | null;
-			if (!first) {
-				return;
-			}
-			itemWidth.current = first.getBoundingClientRect().width + GAP;
-			el.scrollLeft = cloneCount * itemWidth.current;
-		});
-	}, [viewMode, items.length, cloneCount]);
+		itemWidth.current = first.getBoundingClientRect().width + GAP;
+		el.scrollLeft += cloneCount * itemWidth.current;
+	}, [viewMode, cloneCount]);
 
 	if (!items.length) {
 		return null;
 	}
 
-	const clonesBefore = items.slice(-cloneCount);
+	const clonesBefore = cloneCount ? items.slice(-cloneCount) : [];
 	const clonesAfter = items.slice(0, cloneCount);
 
 	const onInfiniteScroll = () => {
+		startLoop();
 		if (adjusting.current) {
 			return;
 		}
@@ -336,7 +349,13 @@ export function DiscoveryRow({
 	return (
 		<section className="group/row relative mb-10">
 			{header}
-			<div className="relative">
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/noStaticElementInteractions: only mounts the loop clones, the buttons and links inside stay the interactive parts */}
+			<div
+				className="relative"
+				onFocus={startLoop}
+				onPointerDown={startLoop}
+				onWheel={onRowWheel}
+			>
 				<Button
 					aria-label="Scroll left"
 					className="absolute top-1/2 -left-4 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity active:-translate-y-1/2! group-hover/row:opacity-100"
