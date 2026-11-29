@@ -29,7 +29,9 @@ const VIEWPORT = { width: 1280, height: 800 };
 const ANY_URL_RE = /.*/;
 const NAVIGATION_TIMEOUT_MS = 25_000;
 const NETWORK_IDLE_MS = 5000;
-const SETTLE_MS = 1000;
+// Two seconds after network idle: animations: "disabled" stops CSS
+// animations only, and JavaScript hero reveals were caught half drawn at 1 s.
+const SETTLE_MS = 2000;
 const CAPTURE_TIMEOUT_MS = 75_000;
 const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_RESOURCE_BYTES = 15 * 1024 * 1024;
@@ -59,8 +61,14 @@ const DROPPED_REQUEST_HEADERS = new Set([
 	"upgrade",
 ]);
 
-/** Hides common cookie and consent banners while the shot is taken. */
+/** Hides common cookie and consent banners and chat launchers while the shot is taken. */
 export const CONSENT_CSS = `
+#intercom-container, .intercom-lightweight-app, .intercom-launcher,
+#hubspot-messages-iframe-container, #drift-widget-container, #drift-frame-chat,
+#drift-frame-controller, .crisp-client, #crisp-chatbox, #tidio-chat,
+#chat-widget-container, iframe#launcher, iframe#webWidget,
+iframe[title*="chat" i], iframe[title*="messaging" i],
+[id*="chat-widget" i], [class*="chat-widget" i],
 #onetrust-banner-sdk, #onetrust-consent-sdk, .onetrust-pc-dark-filter,
 #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay, #usercentrics-root,
 #truste-consent-track, .truste_box_overlay, #qc-cmp2-container, .fc-consent-root,
