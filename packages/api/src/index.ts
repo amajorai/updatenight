@@ -16,6 +16,7 @@ import { library } from "./routes/library.ts";
 import { news } from "./routes/news.ts";
 import { organizations } from "./routes/organizations.ts";
 import { profile } from "./routes/profile.ts";
+import { adminReferrals, referrals } from "./routes/referrals.ts";
 import { search } from "./routes/search.ts";
 import { seo } from "./routes/seo.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
@@ -54,12 +55,15 @@ app.route("/profile", profile);
 app.route("/search", search);
 app.route("/chat", chat);
 app.route("/community", community);
+// Mounted in front of the admin routes; it carries the same admin guard.
+app.route("/admin/referrals", adminReferrals);
 app.route("/admin", admin);
 app.route("/billing", billing);
 app.route("/ingest", ingest);
 app.route("/cron", cron);
 app.route("/sponsorships", sponsorships);
 app.route("/tool-requests", toolRequests);
+app.route("/referrals", referrals);
 app.route("/waitlist", waitlist);
 app.route("/", seo);
 

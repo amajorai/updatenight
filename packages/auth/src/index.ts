@@ -32,6 +32,7 @@ import {
 
 import { polarClient } from "./lib/payments";
 import { planCheckoutProducts } from "./plan-products";
+import { recordSignupReferral, requestHeadersOf } from "./referral-signup";
 import { getConfiguredSocialProviders } from "./social-providers";
 
 export function createAuth() {
@@ -60,7 +61,7 @@ export function createAuth() {
 		databaseHooks: {
 			user: {
 				create: {
-					after: async (user) => {
+					after: async (user, context) => {
 						const db = client.db();
 						const orgId = crypto.randomUUID();
 						const now = new Date();
@@ -99,6 +100,15 @@ export function createAuth() {
 							{ _id: user.id as any },
 							{ $set: { personalOrgId: orgId } }
 						);
+
+						try {
+							// First touch: the referral cookie of the sign-up request,
+							// when there is one. The cookie only names a code; the
+							// referrer is looked up on the server.
+							await recordSignupReferral(user.id, requestHeadersOf(context));
+						} catch {
+							// failing attribution must not break signup
+						}
 
 						try {
 							const { sendWelcome } = await import("@updatenight/email");

@@ -108,6 +108,16 @@ cron.post("/sponsorships-expire", async (c) => {
 	return c.json({ ok: true, expired: await expireSponsorships() });
 });
 
+// Grants the referral rewards whose 14 day wait is over. While
+// REFERRAL_REWARDS_ENABLED is not "true" this only counts them: nothing is
+// granted and no subscription changes.
+cron.post("/referrals-settle", async (c) => {
+	const { connectMongo } = await import("@updatenight/db");
+	await connectMongo();
+	const { settleDueReferrals } = await import("@updatenight/payments");
+	return c.json({ ok: true, ...(await settleDueReferrals()) });
+});
+
 // Head commits of entries with a GitHub repository, read from the public git
 // endpoint (no GitHub API quota). A component library with new commits gets
 // its components discovered again, without AI. Off unless
