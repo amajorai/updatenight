@@ -81,7 +81,11 @@ export async function fetchEntryDetail(
 ): Promise<EntryDetail | null> {
 	let raw: RawEntry;
 	try {
-		raw = await serverFetch<RawEntry>(`/api/entries/${kind}/${slug}`);
+		// Encoded, so a slug from the URL can not climb to another API route
+		// that would be called with the visitor's cookie.
+		raw = await serverFetch<RawEntry>(
+			`/api/entries/${kind}/${encodeURIComponent(slug)}`
+		);
 	} catch (error) {
 		// Only a 404 means "no such entry"; an API failure must reach the
 		// route's error state instead of looking like a missing page.
@@ -103,7 +107,7 @@ export async function fetchEntryDetail(
 	} else if (raw.brandId) {
 		try {
 			const rawBrand = await serverFetch<RawBrand>(
-				`/api/brands/by-id/${raw.brandId}`
+				`/api/brands/by-id/${encodeURIComponent(raw.brandId)}`
 			);
 			brand = {
 				_id: rawBrand._id,
