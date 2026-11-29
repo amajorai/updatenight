@@ -6,7 +6,7 @@
  *   bun run bulk extract  [--limit N] [--concurrency N]
  *   bun run bulk news     [--limit N] [--concurrency N]
  *   bun run bulk normalize-categories [--dry-run]
- *   bun run bulk covers   [--limit N] [--concurrency N] [--only-github-cards] [--force] [--dry-run]
+ *   bun run bulk covers   [--limit N] [--concurrency N] [--only-github-cards] [--kind a,b] [--force] [--dry-run]
  *   bun run bulk all      [--limit N] [--concurrency N]
  *   bun run bulk status
  *
@@ -48,6 +48,8 @@ export interface CliArgs {
 	file?: string;
 	/** covers: check entries again even when checked after their last change. */
 	force?: boolean;
+	/** covers: only these entry kinds (--kind tool,skill). */
+	kinds?: string[];
 	limit?: number;
 	/** covers: only entries with a GitHub card, no cover or a pending one. */
 	onlyGithubCards?: boolean;
@@ -83,6 +85,22 @@ function githubLogin(value: string | undefined): string {
 		throw new Error("--user needs a valid GitHub login");
 	}
 	return value;
+}
+
+const COVER_KIND_RE = /^[a-z][a-z-]*$/;
+
+/** covers: a comma list of entry kinds. */
+function coverKinds(value: string | undefined): string[] {
+	const kinds = (value ?? "")
+		.split(",")
+		.map((kind) => kind.trim())
+		.filter(Boolean);
+	if (kinds.length === 0 || !kinds.every((kind) => COVER_KIND_RE.test(kind))) {
+		throw new Error(
+			"--kind needs a comma list of entry kinds, e.g. tool,skill"
+		);
+	}
+	return kinds;
 }
 
 /** Flags that only make sense with one source. */
@@ -153,6 +171,10 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 			case "--force":
 				args.force = true;
 				break;
+			case "--kind":
+				args.kinds = coverKinds(value);
+				i++;
+				break;
 			default:
 				throw new Error(`Unknown option ${flag}`);
 		}
@@ -212,6 +234,7 @@ async function main(argv: readonly string[]): Promise<number> {
 						...stage,
 						dryRun: args.dryRun,
 						force: args.force,
+						kinds: args.kinds,
 						onlyGithubCards: args.onlyGithubCards,
 					})
 				);

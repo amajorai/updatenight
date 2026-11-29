@@ -6,6 +6,7 @@
  *
  *   bun run bulk covers [--limit N] [--concurrency N] [--only-github-cards] [--force] [--dry-run]
  */
+import { setTimeout as sleepFor } from "node:timers/promises";
 import type { CoverSource } from "@updatenight/types/entry";
 import {
 	assertPublicHttpsUrl,
@@ -44,6 +45,7 @@ export const DEFAULT_COVER_CONCURRENCY = 3;
 const GITHUB_PATH_RE = /^\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/.*)?$/;
 const README_TRIES = 4;
 const GITHUB_CARD_PREFIX = "^https://opengraph\\.githubassets\\.com/";
+const GITHUB_CARD_RETRY_MS = 2000;
 
 export const R2_MISSING_MESSAGE =
 	"R2 is not configured. The covers stage uploads every image to R2 and never stores a data: URL; set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET and R2_PUBLIC_URL.";
@@ -72,6 +74,7 @@ export interface CoverServices {
 	fetchHtml: (url: string) => Promise<{ html: string; url: string }>;
 	fetchImage: (url: string) => Promise<FetchedImage>;
 	now: () => Date;
+	sleep: (ms: number) => Promise<void>;
 	/** Uploads to R2 and returns the public URL; throws when it cannot. */
 	upload: (
 		bytes: Uint8Array,
@@ -243,8 +246,14 @@ async function githubCardRule(
 	fullName: string
 ): Promise<void> {
 	const [owner, repo] = splitFullName(fullName);
+	const cardUrl = githubSocialPreview(owner, repo);
 	try {
-		const image = await services.fetchImage(githubSocialPreview(owner, repo));
+		// GitHub renders the card on demand; a first request can time out, so
+		// one retry after a short pause.
+		const image = await services.fetchImage(cardUrl).catch(async () => {
+			await services.sleep(GITHUB_CARD_RETRY_MS);
+			return services.fetchImage(cardUrl);
+		});
 		run.candidates.push({
 			source: "github-card",
 			url: await run.store(image.bytes, "-card", image.contentType),
@@ -409,6 +418,9 @@ export function createCoverServices(
 		fetchHtml: fetchPublicHtml,
 		fetchImage: (url) => fetchPublicImage(url),
 		now: () => new Date(),
+		sleep: async (ms) => {
+			await sleepFor(ms);
+		},
 		upload: async (bytes, key, contentType) => {
 			const url = await options.uploadToR2(bytes, key, contentType);
 			if (!url) {
@@ -424,6 +436,8 @@ export interface CoversOptions {
 	dryRun?: boolean;
 	/** Check entries again even when their cover was checked after the last change. */
 	force?: boolean;
+	/** Only entries of these kinds. */
+	kinds?: string[];
 	limit?: number;
 	/** Only entries whose cover is a GitHub card, missing, a data: URL or pending. */
 	onlyGithubCards?: boolean;
@@ -432,6 +446,9 @@ export interface CoversOptions {
 /** The Entry filter of a covers run. */
 export function coversQuery(options: CoversOptions): Record<string, unknown> {
 	const clauses: Record<string, unknown>[] = [{ status: { $ne: "archived" } }];
+	if (options.kinds?.length) {
+		clauses.push({ kind: { $in: options.kinds } });
+	}
 	if (!options.force) {
 		clauses.push({
 			$or: [
@@ -496,17 +513,21 @@ export async function saveCover(
 	outcome: CoverOutcome,
 	checkedAt: Date
 ): Promise<void> {
-	// A pending cover still waits for a screenshot: leave it unchecked so the
-	// next covers run picks it up.
-	const pending = outcome.cover?.coverSource === "pending";
+	// A pending cover still waits for a screenshot, and an entry with no cover
+	// at all may have hit a passing fetch error: leave both unchecked so the
+	// next covers run picks them up.
+	const retry = !outcome.cover || outcome.cover.coverSource === "pending";
 	const set: Record<string, unknown> = {
-		...(pending ? {} : { coverCheckedAt: checkedAt }),
+		...(retry ? {} : { coverCheckedAt: checkedAt }),
 		...outcome.entryFields,
 	};
 	if (outcome.cover) {
 		set.ogImage = outcome.cover.ogImage;
 		set.screenshots = outcome.cover.screenshots;
 		set.coverSource = outcome.cover.coverSource;
+	}
+	if (Object.keys(set).length === 0) {
+		return;
 	}
 	await deps.models.Entry.updateOne(
 		{ _id: entry._id },

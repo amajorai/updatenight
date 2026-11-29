@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { parseCliArgs } from "./cli.ts";
 import type { SourceContent } from "./content.ts";
 import {
 	type CaptureResult,
@@ -11,6 +12,7 @@ import {
 	coversQuery,
 	githubRepoUrl,
 	resolveCover,
+	saveCover,
 } from "./covers.ts";
 import { imageSize } from "./covers-rules.ts";
 import type { PipelineDeps } from "./deps.ts";
@@ -287,6 +289,8 @@ function image(url: string, width: number, height: number): FetchedImage {
 }
 
 interface FakeOptions {
+	/** URLs whose first fetch fails before the fixture is served. */
+	failOnce?: string[];
 	html?: string;
 	images?: Record<string, FetchedImage>;
 	publicUrls?: (url: string) => boolean;
@@ -322,7 +326,11 @@ function fakeServices(options: FakeOptions) {
 		fetchContent: async () => options.repo ?? repoContent(undefined),
 		fetchHtml: async (url) => ({ html: options.html ?? "", url }),
 		fetchImage: (url) => {
+			const firstTry = !fetched.includes(url);
 			fetched.push(url);
+			if (firstTry && options.failOnce?.includes(url)) {
+				return Promise.reject(new Error(`timeout for ${url}`));
+			}
 			const found = options.images?.[url];
 			if (!found) {
 				return Promise.reject(new Error(`no fixture for ${url}`));
@@ -330,6 +338,7 @@ function fakeServices(options: FakeOptions) {
 			return Promise.resolve(found);
 		},
 		now: () => new Date("2026-11-29T00:00:00Z"),
+		sleep: async () => undefined,
 		upload:
 			options.upload ??
 			((_bytes, key) => {
@@ -454,6 +463,76 @@ describe("cover rules end to end with fakes", () => {
 		expect(outcome.entryFields).toEqual({});
 	});
 
+	test("a GitHub card that fails once is fetched again", async () => {
+		const card = "https://opengraph.githubassets.com/1/acme/tool";
+		const fake = fakeServices({
+			repo: repoContent(undefined),
+			failOnce: [card],
+			images: { [card]: image("x", 1200, 600) },
+		});
+		const outcome = await resolveCover(
+			{ kind: "tool", slug: "acme", repoUrl: "https://github.com/acme/tool" },
+			fake.services
+		);
+		expect(fake.fetched).toEqual([card, card]);
+		expect(outcome.cover?.coverSource).toBe("github-card");
+		expect(outcome.failures).toEqual([]);
+	});
+
+	test("an entry with no cover stays unchecked for the next run", async () => {
+		const sets: Record<string, unknown>[] = [];
+		const deps = {
+			models: {
+				Entry: {
+					updateOne: (
+						_filter: unknown,
+						update: { $set: Record<string, unknown> }
+					) => {
+						sets.push(update.$set);
+						return Promise.resolve();
+					},
+				},
+			},
+		} as unknown as PipelineDeps;
+		const checkedAt = new Date("2026-11-29T00:00:00Z");
+		const entry = { kind: "tool", slug: "acme" };
+		await saveCover(
+			deps,
+			entry,
+			{ cover: null, entryFields: {}, failures: [], website: null },
+			checkedAt
+		);
+		await saveCover(
+			deps,
+			entry,
+			{
+				cover: {
+					coverSource: "readme",
+					ogImage: "https://r2.test/a.png",
+					screenshots: ["https://r2.test/a.png"],
+				},
+				entryFields: {},
+				failures: [],
+				website: null,
+			},
+			checkedAt
+		);
+		await saveCover(
+			deps,
+			entry,
+			{
+				cover: null,
+				entryFields: { repoUrl: "https://github.com/acme/tool" },
+				failures: [],
+				website: null,
+			},
+			checkedAt
+		);
+		expect(sets).toHaveLength(2);
+		expect(sets[0]?.coverCheckedAt).toEqual(checkedAt);
+		expect(sets[1]).toEqual({ repoUrl: "https://github.com/acme/tool" });
+	});
+
 	test("without a browser the cover is pending and keeps the best other image", async () => {
 		const fake = fakeServices({
 			shot: null,
@@ -540,6 +619,20 @@ describe("covers stage selection", () => {
 		expect(forced).not.toContain("coverCheckedAt");
 		expect(forced).toContain("opengraph");
 		expect(forced).toContain("pending");
+	});
+
+	test("narrows to the kinds given with --kind", () => {
+		const args = parseCliArgs(["covers", "--kind", "tool,mcp"]);
+		expect(args.kinds).toEqual(["tool", "mcp"]);
+		const query = coversQuery({ kinds: args.kinds }) as {
+			$and: Record<string, unknown>[];
+		};
+		expect(query.$and).toContainEqual({ kind: { $in: ["tool", "mcp"] } });
+		expect(JSON.stringify(coversQuery({}))).not.toContain('"kind"');
+		expect(() => parseCliArgs(["covers", "--kind", ""])).toThrow("--kind");
+		expect(() => parseCliArgs(["covers", "--kind", "$where"])).toThrow(
+			"--kind"
+		);
 	});
 });
 
