@@ -45,6 +45,11 @@ const nextConfig: NextConfig = {
 		]);
 	},
 	images: {
+		// Covers come from other hosts (GitHub share cards above all), and those
+		// hosts answer 429 when the optimizer fetches many at once. Keep each
+		// optimized picture for a week so a cover is fetched once, not on every
+		// cache expiry.
+		minimumCacheTTL: 60 * 60 * 24 * 7,
 		remotePatterns: [
 			{
 				protocol: "https",
