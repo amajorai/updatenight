@@ -10,14 +10,22 @@ import {
 	skipReason,
 } from "./recipients.ts";
 import type { InviteContact } from "./store.ts";
-import { CAMPAIGN_ID, campaign12, contact } from "./test-fixtures.ts";
+import {
+	CAMPAIGN_ID,
+	campaign12,
+	consentedContact,
+	contact,
+} from "./test-fixtures.ts";
 
 function input(
 	contacts: InviteContact[],
 	extra: Partial<SelectionInput> = {}
 ): SelectionInput {
+	// The address rules are tested with the cold path on; the off switch
+	// has its own tests below.
 	return {
 		campaign: campaign12(),
+		coldPathEnabled: true,
 		contacts,
 		kind: "invite",
 		invitedIds: new Set(),
@@ -146,6 +154,45 @@ describe("skipReason", () => {
 				remindedIds: new Set([c._id]),
 			})
 		).toBe("already reminded");
+	});
+});
+
+describe("cold path off switch", () => {
+	it("skips a scraped contact without consent while the cold path is off", () => {
+		const scraped = contact("a.io");
+		expect(reasonOf(scraped, { coldPathEnabled: false })).toBe(
+			"no consent, cold path off"
+		);
+		expect(reasonOf(scraped, { coldPathEnabled: true })).toBeNull();
+	});
+
+	it("needs both the consent time and source", () => {
+		const noTime = contact("a.io", { consentSource: "invite_checkbox" });
+		const noSource = contact("b.io", {
+			consentAt: new Date("2026-11-01T00:00:00.000Z"),
+		});
+		expect(reasonOf(noTime, { coldPathEnabled: false })).toBe(
+			"no consent, cold path off"
+		);
+		expect(reasonOf(noSource, { coldPathEnabled: false })).toBe(
+			"no consent, cold path off"
+		);
+	});
+
+	it("keeps an opted-in contact, and every other rule still comes first", () => {
+		expect(
+			reasonOf(consentedContact("a.io"), { coldPathEnabled: false })
+		).toBeNull();
+		expect(
+			reasonOf(consentedContact("b.io", { optedOut: true }), {
+				coldPathEnabled: false,
+			})
+		).toBe("opted out");
+		expect(
+			reasonOf(contact("c.io", { email: "x@gmail.com" }), {
+				coldPathEnabled: false,
+			})
+		).toBe("free mail domain");
 	});
 });
 

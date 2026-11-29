@@ -4,6 +4,7 @@
  */
 import type { OutboundEmailKind } from "@updatenight/types/deals";
 import { DEFAULT_CONTACT_KIND, FREE_MAIL_DOMAINS } from "./config.ts";
+import { routeFor } from "./route.ts";
 import type {
 	CampaignDealRef,
 	InviteCampaign,
@@ -24,6 +25,7 @@ export const SKIP_REASONS = [
 	"already invited",
 	"already reminded",
 	"not invited yet",
+	"no consent, cold path off",
 ] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
 
@@ -93,6 +95,11 @@ export function listedMerchantKeys(deals: CampaignDealRef[]): Set<string> {
 
 export interface SelectionInput {
 	campaign: InviteCampaign;
+	/**
+	 * The cold route's off switch (config.coldPathEnabled). While false,
+	 * a contact without consent is skipped: it could only go cold.
+	 */
+	coldPathEnabled: boolean;
 	contacts: InviteContact[];
 	/** Contacts with a counted invite of this campaign. */
 	invitedIds: Set<string>;
@@ -118,6 +125,21 @@ function wasInvited(contact: InviteContact, input: SelectionInput): boolean {
 
 /** The first rule a contact fails, or null when it may be mailed. */
 export function skipReason(
+	contact: InviteContact,
+	input: SelectionInput
+): SkipReason | null {
+	const reason = ruleReason(contact, input);
+	if (reason) {
+		return reason;
+	}
+	if (!input.coldPathEnabled && routeFor(contact) === "cold") {
+		return "no consent, cold path off";
+	}
+	return null;
+}
+
+/** The address, source, kind and history rules, before the route. */
+function ruleReason(
 	contact: InviteContact,
 	input: SelectionInput
 ): SkipReason | null {

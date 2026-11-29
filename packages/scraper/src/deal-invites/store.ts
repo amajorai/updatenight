@@ -7,6 +7,7 @@ import type {
 	DealKind,
 	DealSource,
 	DealStatus,
+	MerchantConsentSource,
 	OutboundEmailKind,
 	OutboundEmailStatus,
 } from "@updatenight/types/deals";
@@ -30,6 +31,9 @@ export interface InviteContact {
 	_id: string;
 	bounced?: boolean;
 	complained?: boolean;
+	/** Set with consentSource when the merchant opted in to campaign mail. */
+	consentAt?: Date;
+	consentSource?: MerchantConsentSource;
 	email: string;
 	emailSource?: string;
 	invitedCampaignIds?: string[];
@@ -97,6 +101,11 @@ export interface DealInviteStore {
 		statuses: readonly OutboundEmailStatus[]
 	): Promise<Date | null>;
 	insertEmail(row: NewOutboundEmail): Promise<string>;
+	/**
+	 * The contact as it is now, read again right before its email, so an
+	 * unsubscribe or bounce that came in during the run is honoured.
+	 */
+	reloadContact(contactId: string): Promise<InviteContact | null>;
 	sendStats(campaignId: string): Promise<CampaignSendStats>;
 	/** Sets the stop once; an existing stop and its reason are kept. */
 	stopCampaignSending(
@@ -129,11 +138,28 @@ function asContact(row: Row): InviteContact {
 		optedOut: Boolean(row.optedOut),
 		bounced: Boolean(row.bounced),
 		complained: Boolean(row.complained),
+		consentAt: row.consentAt ?? undefined,
+		consentSource: row.consentSource ?? undefined,
 		lastInvitedAt: row.lastInvitedAt ?? undefined,
 		invitedCampaignIds: (row.invitedCampaignIds ?? []).map(String),
 		kind: row.kind ?? undefined,
 	};
 }
+
+const CONTACT_FIELDS = {
+	merchantUrl: 1,
+	merchantName: 1,
+	email: 1,
+	emailSource: 1,
+	optedOut: 1,
+	bounced: 1,
+	complained: 1,
+	consentAt: 1,
+	consentSource: 1,
+	lastInvitedAt: 1,
+	invitedCampaignIds: 1,
+	kind: 1,
+} as const;
 
 function asCampaign(row: Row): InviteCampaign {
 	return {
@@ -161,21 +187,7 @@ export function createMongoStore(models: DealInviteModels): DealInviteStore {
 			return row ? asCampaign(row) : null;
 		},
 		async candidateContacts() {
-			const rows: Row[] = await MerchantContact.find(
-				{},
-				{
-					merchantUrl: 1,
-					merchantName: 1,
-					email: 1,
-					emailSource: 1,
-					optedOut: 1,
-					bounced: 1,
-					complained: 1,
-					lastInvitedAt: 1,
-					invitedCampaignIds: 1,
-					kind: 1,
-				}
-			).lean();
+			const rows: Row[] = await MerchantContact.find({}, CONTACT_FIELDS).lean();
 			return rows.map(asContact);
 		},
 		async contactIdsEmailed(campaignId, kind, statuses) {
@@ -229,6 +241,13 @@ export function createMongoStore(models: DealInviteModels): DealInviteStore {
 				{ _id: campaignId, sendingStopAt: { $exists: false } },
 				{ $set: { sendingStopAt: at, sendingStopReason: reason } }
 			);
+		},
+		async reloadContact(contactId) {
+			const row = await MerchantContact.findById(
+				contactId,
+				CONTACT_FIELDS
+			).lean();
+			return row ? asContact(row) : null;
 		},
 		async insertEmail(row) {
 			const created = await OutboundEmail.create(row);

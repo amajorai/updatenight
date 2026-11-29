@@ -3,8 +3,11 @@
  * recipients, apply today's cap, and for each planned email write an
  * OutboundEmail row and hand the message to the provider.
  *
- * In this branch every row has status "dry-run" and the provider must be a
- * dry-run one; the run throws for any other before it reads anything.
+ * In this branch every row has status "dry-run" and both providers must be
+ * dry-run ones; the run throws for any other before it reads anything.
+ * Every message goes through sendRouted, which picks Resend only for a
+ * contact that opted in and the cold route for the rest. While the cold
+ * path is off, contacts without consent are skipped.
  */
 import type { OutboundEmailKind } from "@updatenight/types/deals";
 import {
@@ -14,13 +17,18 @@ import {
 	type DealInviteConfig,
 } from "./config.ts";
 import { dailyCap, remainingToday, stopReason, utcDayStart } from "./limits.ts";
-import type { EmailProvider } from "./provider.ts";
+import {
+	type EmailProviders,
+	PROVIDER_ROUTES,
+	type ProviderRoute,
+} from "./provider.ts";
 import {
 	listedMerchantKeys,
 	type SkipReason,
 	selectRecipients,
 } from "./recipients.ts";
-import type { DealInviteStore } from "./store.ts";
+import { routeFor, sendRouted } from "./route.ts";
+import type { DealInviteStore, InviteContact } from "./store.ts";
 import { type InviteLinks, renderDealEmail } from "./template.ts";
 
 export interface DealInviteRunOptions {
@@ -29,7 +37,8 @@ export interface DealInviteRunOptions {
 	kind: OutboundEmailKind;
 	links: InviteLinks;
 	now: Date;
-	provider: EmailProvider;
+	/** One provider per route; both must be dry runs in this build. */
+	providers: EmailProviders;
 	store: DealInviteStore;
 }
 
@@ -44,23 +53,44 @@ export interface DealInviteRunResult {
 	failed: number;
 	/** Rows written (dry-run) by this run. */
 	planned: number;
+	/** Rows written per route: Resend for opted-in contacts, else cold. */
+	plannedByRoute: Record<ProviderRoute, number>;
 	/** Counted emails of today (UTC) before this run, every campaign. */
 	sentToday: number;
 	skipped: Partial<Record<SkipReason, number>>;
 	/** Set when the campaign is stopped (now or before); nothing was planned. */
 	stopped?: string;
+	/**
+	 * Contacts that opted out, bounced or complained (or were deleted)
+	 * between the selection and their email: no row, nothing sent.
+	 */
+	withdrawn: number;
 }
 
 function emptyResult(): DealInviteRunResult {
 	return {
 		eligible: 0,
 		planned: 0,
+		plannedByRoute: { resend: 0, cold: 0 },
 		capped: 0,
 		failed: 0,
 		dailyCap: 0,
 		sentToday: 0,
 		skipped: {},
+		withdrawn: 0,
 	};
+}
+
+/** The contact as it is now, or null when it may no longer be mailed. */
+async function stillMailable(
+	store: DealInviteStore,
+	contactId: string
+): Promise<InviteContact | null> {
+	const fresh = await store.reloadContact(contactId);
+	if (!fresh || fresh.optedOut || fresh.bounced || fresh.complained) {
+		return null;
+	}
+	return fresh;
 }
 
 function errorText(error: unknown): string {
@@ -71,12 +101,14 @@ function errorText(error: unknown): string {
 export async function runDealInvites(
 	options: DealInviteRunOptions
 ): Promise<DealInviteRunResult> {
-	const { store, provider, kind, now, links } = options;
+	const { store, providers, kind, now, links } = options;
 	const config = options.config ?? DEFAULT_DEAL_INVITE_CONFIG;
-	if (provider.dryRun !== true) {
-		throw new Error(
-			"This build has no send path: deal invites only run with the dry-run provider"
-		);
+	for (const route of PROVIDER_ROUTES) {
+		if (providers[route]?.dryRun !== true) {
+			throw new Error(
+				"This build has no send path: deal invites only run with dry-run providers"
+			);
+		}
 	}
 	const campaign = await store.findCampaign(options.campaignSlug);
 	if (!campaign) {
@@ -111,6 +143,7 @@ export async function runDealInvites(
 		invitedIds,
 		remindedIds,
 		listedMerchants: listedMerchantKeys(deals),
+		coldPathEnabled: config.coldPathEnabled,
 	});
 	result.eligible = selection.eligible.length;
 	result.skipped = selection.skipped;
@@ -131,31 +164,46 @@ export async function runDealInvites(
 	result.capped = selection.eligible.length - batch.length;
 
 	for (const contact of batch) {
-		const email = await renderDealEmail(kind, contact, campaign, links);
+		// Read the contact again: an unsubscribe, bounce or complaint that
+		// came in during the run wins over the selection.
+		const fresh = await stillMailable(store, contact._id);
+		if (!fresh) {
+			result.withdrawn++;
+			continue;
+		}
+		const route = routeFor(fresh);
+		const email = await renderDealEmail(kind, fresh, campaign, links);
+		const to = fresh.email.trim();
 		const id = await store.insertEmail({
-			merchantContactId: contact._id,
+			merchantContactId: fresh._id,
 			campaignId: campaign._id,
 			kind,
 			templateVersion: email.templateVersion,
-			to: contact.email.trim(),
+			to,
 			subject: email.subject,
 			status: "dry-run",
-			provider: provider.name,
+			provider: providers[route].name,
 		});
 		result.planned++;
+		result.plannedByRoute[route]++;
 		try {
-			const providerId = await provider.send({
-				outboundEmailId: id,
-				campaignSlug: campaign.slug,
-				kind,
-				from: config.from,
-				to: contact.email.trim(),
-				subject: email.subject,
-				text: email.text,
-				html: email.html,
-				templateVersion: email.templateVersion,
-			});
-			await store.updateEmail(id, { providerId });
+			const sent = await sendRouted(
+				providers,
+				fresh,
+				{
+					outboundEmailId: id,
+					campaignSlug: campaign.slug,
+					kind,
+					to,
+					subject: email.subject,
+					headers: email.headers,
+					text: email.text,
+					html: email.html,
+					templateVersion: email.templateVersion,
+				},
+				config
+			);
+			await store.updateEmail(id, { providerId: sent.providerId });
 		} catch (error) {
 			result.failed++;
 			await store.updateEmail(id, {

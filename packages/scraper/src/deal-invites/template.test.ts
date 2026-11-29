@@ -7,8 +7,16 @@ import {
 	renderSubject,
 	subjectCountry,
 	TEMPLATE_VERSION,
+	whyLine,
 } from "./template.ts";
-import { campaign12, contact, fakeLinks } from "./test-fixtures.ts";
+import {
+	campaign12,
+	consentedContact,
+	contact,
+	fakeLinks,
+} from "./test-fixtures.ts";
+
+const LINE_BREAK_RE = /[\r\n]/;
 
 describe("country words", () => {
 	it("names one, two or many countries", () => {
@@ -54,7 +62,7 @@ describe("renderSubject", () => {
 		expect(subject).toBe(
 			"<ADV> List your 12.12 Bcc: x@y.z deal on Update Night (Singapore and Malaysia)"
 		);
-		expect(subject).not.toMatch(/[\r\n]/);
+		expect(subject).not.toMatch(LINE_BREAK_RE);
 	});
 });
 
@@ -70,6 +78,8 @@ describe("renderDealEmail", () => {
 				`Update Night is running a 12.12 deals page for Singapore and Malaysia, from 12 Dec 2026 to 12 Dec 2026. Listing a deal is free. Add your discount here, it takes two minutes: https://form.test/12-12-2026/${c._id}`,
 				"",
 				"Featured spots at the top of the page are also available from $29.",
+				"",
+				"You get this because this address is listed publicly as the business contact of acme.io.",
 				"",
 				"Update Night, A Major Pte. Ltd., Singapore",
 				`Don't want these? Unsubscribe: https://unsub.test/${c._id}`,
@@ -109,6 +119,26 @@ describe("renderDealEmail", () => {
 		expect(email.text).toContain(SENDER_LINE);
 	});
 
+	it("carries one-click unsubscribe headers on the same unsubscribe link", async () => {
+		const c = contact("acme.io");
+		const email = await renderDealEmail("reminder", c, campaign12(), fakeLinks);
+		expect(email.headers).toEqual({
+			"List-Unsubscribe": `<https://unsub.test/${c._id}>`,
+			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+		});
+		expect(email.subject.startsWith("<ADV> ")).toBe(true);
+	});
+
+	it("says why an opted-in owner gets the email, in text and HTML", async () => {
+		const c = consentedContact("acme.io", { consentSource: "slot_purchased" });
+		const email = await renderDealEmail("invite", c, campaign12(), fakeLinks);
+		const why =
+			"You get this because you bought a featured spot on Update Night.";
+		expect(email.text).toContain(`\n${why}\n`);
+		expect(email.html).toContain(`<p>${why}</p>`);
+		expect(email.text).not.toContain("listed publicly");
+	});
+
 	it("awaits an async links function", async () => {
 		const c = contact("a.io");
 		const email = await renderDealEmail("invite", c, campaign12(), () =>
@@ -119,5 +149,31 @@ describe("renderDealEmail", () => {
 		);
 		expect(email.text).toContain("two minutes: https://f.test\n");
 		expect(email.text).toContain("Unsubscribe: https://u.test\n");
+	});
+});
+
+describe("whyLine", () => {
+	it("names the opt-in for every consent source", () => {
+		expect(whyLine(consentedContact("a.io"))).toBe(
+			"You get this because you submitted a deal on Update Night."
+		);
+		expect(
+			whyLine(consentedContact("a.io", { consentSource: "listing_claimed" }))
+		).toBe("You get this because you claimed your listing on Update Night.");
+		expect(
+			whyLine(consentedContact("a.io", { consentSource: "invite_checkbox" }))
+		).toBe(
+			"You get this because you asked Update Night to invite you to future sales."
+		);
+	});
+
+	it("falls back to the public business address without a full consent", () => {
+		const half = contact("www.acme.io", { consentSource: "deal_submitted" });
+		expect(whyLine(half)).toBe(
+			"You get this because this address is listed publicly as the business contact of acme.io."
+		);
+		expect(whyLine(contact("a.io", { merchantUrl: "not a url" }))).toBe(
+			"You get this because this address is listed publicly as a business contact."
+		);
 	});
 });

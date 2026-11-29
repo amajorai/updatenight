@@ -53,6 +53,18 @@ export function contact(
 	};
 }
 
+/** An owner who opted in by submitting a deal: the Resend route. */
+export function consentedContact(
+	host: string,
+	extra: Partial<InviteContact> = {}
+): InviteContact {
+	return contact(host, {
+		consentAt: new Date("2026-11-01T00:00:00.000Z"),
+		consentSource: "deal_submitted",
+		...extra,
+	});
+}
+
 export const fakeLinks: InviteLinks = (c, camp) => ({
 	formUrl: `https://form.test/${camp.slug}/${c._id}`,
 	unsubscribeUrl: `https://unsub.test/${c._id}`,
@@ -159,6 +171,11 @@ export class MemoryStore implements DealInviteStore {
 		const id = `row${this.emails.length}`;
 		this.emails.push({ ...row, _id: id, createdAt: this.clock });
 		return Promise.resolve(id);
+	}
+
+	reloadContact(contactId: string) {
+		const found = this.contacts.find((c) => c._id === contactId);
+		return Promise.resolve(found ? { ...found } : null);
 	}
 
 	sendStats(campaignId: string) {

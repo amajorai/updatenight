@@ -2,12 +2,14 @@
  * `bun run bulk deal-invites --campaign <slug> --kind invite|reminder
  * [--dry-run] [--out <dir>]`: a dry run against the local database. It
  * writes OutboundEmail rows with status "dry-run" and one JSON file per
- * planned email, and sends nothing.
+ * planned email, and sends nothing. Both routes (Resend for opted-in
+ * contacts, cold for the rest) are dry runs; the cold path stays off, so
+ * contacts without consent show as skipped.
  */
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OutboundEmailKind } from "@updatenight/types/deals";
-import { DryRunProvider } from "./provider.ts";
+import { dryRunProviders } from "./provider.ts";
 import { type DealInviteRunResult, runDealInvites } from "./run.ts";
 import { createMongoStore } from "./store.ts";
 import type { InviteLinks } from "./template.ts";
@@ -120,7 +122,7 @@ export function formatRunResult(result: DealInviteRunResult): string[] {
 		lines.push(`deal-invites: campaign stopped: ${result.stopped}`);
 	}
 	lines.push(
-		`deal-invites (dry run): eligible ${result.eligible}, planned ${result.planned}, capped ${result.capped}, failed ${result.failed}, daily cap ${result.dailyCap}, counted today ${result.sentToday}`
+		`deal-invites (dry run): eligible ${result.eligible}, planned ${result.planned} (resend ${result.plannedByRoute.resend}, cold ${result.plannedByRoute.cold}), capped ${result.capped}, withdrawn ${result.withdrawn}, failed ${result.failed}, daily cap ${result.dailyCap}, counted today ${result.sentToday}`
 	);
 	const skipped = Object.entries(result.skipped);
 	lines.push(
@@ -150,7 +152,7 @@ export async function runDealInvitesCommand(
 		kind: options.kind,
 		now,
 		links: DRY_RUN_LINKS,
-		provider: new DryRunProvider(out),
+		providers: dryRunProviders(out),
 		store: createMongoStore({
 			Campaign: db.Campaign,
 			Deal: db.Deal,

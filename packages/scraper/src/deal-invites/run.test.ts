@@ -1,21 +1,32 @@
 import { describe, expect, it } from "bun:test";
-import { DEFAULT_DEAL_INVITE_CONFIG } from "./config.ts";
+import { DEFAULT_DEAL_INVITE_CONFIG, type DealInviteConfig } from "./config.ts";
 import {
 	DryRunProvider,
+	dryRunProviders,
 	type EmailProvider,
+	type EmailProviders,
 	type FileWriter,
+	type OutboundMessage,
+	type ProviderRoute,
 } from "./provider.ts";
 import { runDealInvites } from "./run.ts";
 import { TEMPLATE_VERSION } from "./template.ts";
 import {
 	CAMPAIGN_ID,
 	campaign12,
+	consentedContact,
 	contact,
 	fakeLinks,
 	MemoryStore,
 } from "./test-fixtures.ts";
 
 const NOW = new Date("2026-11-29T08:30:00.000Z");
+
+/** The cap, stop and history rules are tested with the cold path on. */
+const COLD_ON: DealInviteConfig = {
+	...DEFAULT_DEAL_INVITE_CONFIG,
+	coldPathEnabled: true,
+};
 
 class MemoryFiles implements FileWriter {
 	dirs: string[] = [];
@@ -39,13 +50,13 @@ function setup(contactCount: number) {
 		store.contacts.push(contact(`m${String(i).padStart(3, "0")}.io`));
 	}
 	const files = new MemoryFiles();
-	const provider = new DryRunProvider("/out", files);
+	const provider = dryRunProviders("/out", files);
 	return { store, files, provider };
 }
 
 function run(
 	store: MemoryStore,
-	provider: EmailProvider,
+	providers: EmailProviders,
 	extra: Partial<Parameters<typeof runDealInvites>[0]> = {}
 ) {
 	return runDealInvites({
@@ -53,27 +64,57 @@ function run(
 		kind: "invite",
 		now: NOW,
 		links: fakeLinks,
-		provider,
+		providers,
 		store,
+		config: COLD_ON,
 		...extra,
 	});
 }
 
+/** A dry-run provider that records what it was given. */
+class SpyProvider implements EmailProvider {
+	readonly dryRun = true;
+	readonly name: string;
+	readonly route: ProviderRoute;
+	readonly messages: OutboundMessage[] = [];
+
+	constructor(route: ProviderRoute, name = `spy-${route}`) {
+		this.route = route;
+		this.name = name;
+	}
+
+	send(message: OutboundMessage) {
+		this.messages.push(message);
+		return Promise.resolve(`${this.name}:${message.outboundEmailId}`);
+	}
+}
+
+function spies() {
+	const resend = new SpyProvider("resend");
+	const cold = new SpyProvider("cold");
+	return { resend, cold, providers: { resend, cold } };
+}
+
 describe("runDealInvites", () => {
-	it("refuses any provider that is not a dry run, before reading", async () => {
-		const { store } = setup(1);
-		let sent = 0;
-		const real: EmailProvider = {
-			dryRun: false,
-			name: "real",
-			send: () => {
-				sent++;
-				return Promise.resolve("id");
-			},
-		};
-		await expect(run(store, real)).rejects.toThrow("no send path");
-		expect(sent).toBe(0);
-		expect(store.emails).toHaveLength(0);
+	it("refuses a provider on either route that is not a dry run, before reading", async () => {
+		for (const route of ["resend", "cold"] as const) {
+			const { store, files } = setup(1);
+			let sent = 0;
+			const real: EmailProvider = {
+				dryRun: false,
+				name: "real",
+				route,
+				send: () => {
+					sent++;
+					return Promise.resolve("id");
+				},
+			};
+			const providers = { ...dryRunProviders("/out", files), [route]: real };
+			await expect(run(store, providers)).rejects.toThrow("no send path");
+			expect(sent).toBe(0);
+			expect(store.emails).toHaveLength(0);
+			expect(files.files.size).toBe(0);
+		}
 	});
 
 	it("refuses an unknown or closed campaign", async () => {
@@ -101,24 +142,29 @@ describe("runDealInvites", () => {
 		expect(row).toMatchObject({
 			campaignId: CAMPAIGN_ID,
 			kind: "invite",
-			provider: "dry-run",
+			provider: "dry-run-cold",
 			templateVersion: TEMPLATE_VERSION,
 			to: "hello@m000.io",
 			subject:
 				"<ADV> List your 12.12 deal on Update Night (Singapore and Malaysia)",
-			providerId: "dry-run:row0.json",
+			providerId: "dry-run:cold-row0.json",
 		});
 		expect(files.dirs).toEqual(["/out"]);
 		const written = JSON.parse(
 			[...files.files.entries()].find(([path]) =>
-				path.endsWith("row0.json")
+				path.endsWith("cold-row0.json")
 			)?.[1] ?? "{}"
 		);
 		expect(written).toMatchObject({
 			outboundEmailId: "row0",
-			from: DEFAULT_DEAL_INVITE_CONFIG.from,
+			route: "cold",
+			from: DEFAULT_DEAL_INVITE_CONFIG.fromByRoute.cold,
 			to: "hello@m000.io",
 			campaignSlug: "12-12-2026",
+			headers: {
+				"List-Unsubscribe": `<https://unsub.test/${store.contacts[0]?._id}>`,
+				"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+			},
 		});
 		expect(written.text).toContain("https://form.test/12-12-2026/");
 	});
@@ -252,7 +298,8 @@ describe("runDealInvites", () => {
 		let calls = 0;
 		const flaky: EmailProvider = {
 			dryRun: true,
-			name: "dry-run",
+			name: "dry-run-cold",
+			route: "cold",
 			send: () => {
 				calls++;
 				return calls === 1
@@ -260,7 +307,7 @@ describe("runDealInvites", () => {
 					: Promise.resolve("ok");
 			},
 		};
-		const result = await run(store, flaky);
+		const result = await run(store, { ...spies().providers, cold: flaky });
 		expect(result.planned).toBe(2);
 		expect(result.failed).toBe(1);
 		expect(store.emails[0]).toMatchObject({
@@ -274,22 +321,129 @@ describe("runDealInvites", () => {
 	});
 });
 
+describe("runDealInvites routing", () => {
+	it("with the default config skips scraped contacts and plans opted-in ones through Resend", async () => {
+		const store = new MemoryStore(NOW);
+		store.campaigns.push(campaign12());
+		const owner = consentedContact("owner.io");
+		store.contacts.push(
+			contact("scraped-a.io"),
+			owner,
+			contact("scraped-b.io")
+		);
+		const { resend, cold, providers } = spies();
+		const result = await run(store, providers, {
+			config: DEFAULT_DEAL_INVITE_CONFIG,
+		});
+		expect(DEFAULT_DEAL_INVITE_CONFIG.coldPathEnabled).toBe(false);
+		expect(result.skipped).toEqual({ "no consent, cold path off": 2 });
+		expect(result.plannedByRoute).toEqual({ resend: 1, cold: 0 });
+		expect(cold.messages).toHaveLength(0);
+		expect(resend.messages.map((m) => m.to)).toEqual(["hello@owner.io"]);
+		expect(resend.messages[0]).toMatchObject({
+			route: "resend",
+			from: DEFAULT_DEAL_INVITE_CONFIG.fromByRoute.resend,
+		});
+		expect(store.emails.map((e) => e.provider)).toEqual(["spy-resend"]);
+	});
+
+	it("never hands a scraped contact without consent to Resend", async () => {
+		const store = new MemoryStore(NOW);
+		store.campaigns.push(campaign12());
+		const scraped = [
+			contact("a.io"),
+			// Half a consent is no consent.
+			contact("b.io", { consentSource: "deal_submitted" }),
+			contact("c.io", { consentAt: new Date("2026-11-01T00:00:00.000Z") }),
+			contact("d.io", {
+				consentAt: new Date("invalid"),
+				consentSource: "invite_checkbox",
+			}),
+		];
+		store.contacts.push(...scraped, consentedContact("owner.io"));
+		const { resend, cold, providers } = spies();
+		const result = await run(store, providers);
+		expect(result.failed).toBe(0);
+		expect(resend.messages.map((m) => m.to)).toEqual(["hello@owner.io"]);
+		expect(cold.messages.map((m) => m.to).sort()).toEqual(
+			scraped.map((c) => c.email).sort()
+		);
+		expect(cold.messages.every((m) => m.route === "cold")).toBe(true);
+	});
+
+	it("refuses a Resend provider put in the cold slot, so a scraped contact still cannot reach it", async () => {
+		const store = new MemoryStore(NOW);
+		store.campaigns.push(campaign12());
+		store.contacts.push(contact("a.io"));
+		const resend = new SpyProvider("resend");
+		const result = await run(store, { resend, cold: resend });
+		expect(resend.messages).toHaveLength(0);
+		expect(result.failed).toBe(1);
+		expect(store.emails[0]).toMatchObject({ status: "failed" });
+		expect(store.emails[0]?.error).toContain("serves the resend route");
+	});
+
+	it("honours an unsubscribe that comes in during the run", async () => {
+		const store = new MemoryStore(NOW);
+		store.campaigns.push(campaign12());
+		store.contacts.push(
+			consentedContact("a.io"),
+			consentedContact("b.io"),
+			consentedContact("c.io")
+		);
+		const laterId = store.contacts[1]?._id;
+		const resend = new SpyProvider("resend");
+		const unsubscribing: EmailProvider = {
+			dryRun: true,
+			name: "spy-resend",
+			route: "resend",
+			send: (message) => {
+				// The second merchant clicks unsubscribe while the first
+				// email goes out.
+				const target = store.contacts.find((c) => c._id === laterId);
+				if (target) {
+					target.optedOut = true;
+				}
+				return resend.send(message);
+			},
+		};
+		const result = await run(store, {
+			resend: unsubscribing,
+			cold: new SpyProvider("cold"),
+		});
+		expect(result.eligible).toBe(3);
+		expect(result.withdrawn).toBe(1);
+		expect(result.planned).toBe(2);
+		expect(resend.messages.map((m) => m.to)).toEqual([
+			"hello@a.io",
+			"hello@c.io",
+		]);
+		expect(store.emails.map((e) => e.to)).toEqual(["hello@a.io", "hello@c.io"]);
+	});
+});
+
 describe("DryRunProvider", () => {
-	it("refuses an id that is not safe as a file name", async () => {
+	it("names the file by route and refuses an id that is not safe as a file name", async () => {
 		const files = new MemoryFiles();
-		const provider = new DryRunProvider("/out", files);
+		const provider = new DryRunProvider("/out", "resend", files);
+		expect(provider.name).toBe("dry-run-resend");
+		const message: OutboundMessage = {
+			outboundEmailId: "row7",
+			campaignSlug: "c",
+			kind: "invite",
+			from: "f",
+			to: "t",
+			subject: "<ADV> s",
+			headers: {},
+			route: "resend",
+			text: "t",
+			html: "h",
+			templateVersion: "v",
+		};
+		expect(await provider.send(message)).toBe("dry-run:resend-row7.json");
+		files.files.clear();
 		await expect(
-			provider.send({
-				outboundEmailId: "../escape",
-				campaignSlug: "c",
-				kind: "invite",
-				from: "f",
-				to: "t",
-				subject: "s",
-				text: "t",
-				html: "h",
-				templateVersion: "v",
-			})
+			provider.send({ ...message, outboundEmailId: "../escape" })
 		).rejects.toThrow("Unsafe");
 		expect(files.files.size).toBe(0);
 	});

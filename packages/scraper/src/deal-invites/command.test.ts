@@ -53,15 +53,17 @@ describe("dry-run command output", () => {
 			formatRunResult({
 				eligible: 7,
 				planned: 5,
-				capped: 2,
+				plannedByRoute: { resend: 5, cold: 0 },
+				capped: 1,
+				withdrawn: 1,
 				failed: 0,
 				dailyCap: 50,
-				sentToday: 45,
-				skipped: { "opted out": 3, "free mail domain": 1 },
+				sentToday: 44,
+				skipped: { "opted out": 3, "no consent, cold path off": 1 },
 			})
 		).toEqual([
-			"deal-invites (dry run): eligible 7, planned 5, capped 2, failed 0, daily cap 50, counted today 45",
-			"deal-invites: skipped opted out 3, free mail domain 1",
+			"deal-invites (dry run): eligible 7, planned 5 (resend 5, cold 0), capped 1, withdrawn 1, failed 0, daily cap 50, counted today 44",
+			"deal-invites: skipped opted out 3, no consent, cold path off 1",
 		]);
 	});
 
@@ -69,7 +71,9 @@ describe("dry-run command output", () => {
 		const lines = formatRunResult({
 			eligible: 0,
 			planned: 0,
+			plannedByRoute: { resend: 0, cold: 0 },
 			capped: 0,
+			withdrawn: 0,
 			failed: 0,
 			dailyCap: 0,
 			sentToday: 0,

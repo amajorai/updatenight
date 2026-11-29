@@ -7,22 +7,32 @@
  * The form and unsubscribe links come from an injected InviteLinks
  * function. The signed tokens behind them belong to the send path
  * (deals-owner), so nothing here builds a token.
+ *
+ * Every email carries the one-click unsubscribe headers (List-Unsubscribe
+ * and List-Unsubscribe-Post, RFC 8058) on the same unsubscribe link, and a
+ * line that says why the merchant gets it: its opt-in for Resend mail, or
+ * the public page of its business address for cold mail.
  */
-import { type OutboundEmailKind, WORLDWIDE } from "@updatenight/types/deals";
+import {
+	type MerchantConsentSource,
+	type OutboundEmailKind,
+	WORLDWIDE,
+} from "@updatenight/types/deals";
 import {
 	DEFAULT_CONTACT_KIND,
 	FEATURED_PRICE_BY_KIND,
 	SENDER_LINE,
 } from "./config.ts";
+import { ADV_LABEL, hasConsent, ONE_CLICK_POST } from "./route.ts";
 import type { InviteCampaign, InviteContact } from "./store.ts";
 
 const WWW_RE = /^www\./;
 const WHITESPACE_RE = /\s+/g;
 
-export const TEMPLATE_VERSION = "deal-invite-2026-11-29.1";
+export const TEMPLATE_VERSION = "deal-invite-2026-11-29.2";
 
-/** The Spam Control Act label every subject starts with. */
-export const ADV_PREFIX = "<ADV> ";
+/** The Spam Control Act label every subject starts with, and its space. */
+export const ADV_PREFIX = `${ADV_LABEL} `;
 
 export interface InviteLinkSet {
 	formUrl: string;
@@ -36,6 +46,8 @@ export type InviteLinks = (
 ) => InviteLinkSet | Promise<InviteLinkSet>;
 
 export interface RenderedEmail {
+	/** List-Unsubscribe and List-Unsubscribe-Post (one-click). */
+	headers: Record<string, string>;
 	html: string;
 	subject: string;
 	templateVersion: string;
@@ -118,11 +130,50 @@ export function merchantLabel(contact: InviteContact): string {
 	if (name) {
 		return name;
 	}
+	return merchantHost(contact) ?? "there";
+}
+
+/** Why an opted-in merchant gets campaign mail, per consent source. */
+const CONSENT_REASONS: Record<MerchantConsentSource, string> = {
+	deal_submitted: "You get this because you submitted a deal on Update Night.",
+	listing_claimed:
+		"You get this because you claimed your listing on Update Night.",
+	slot_purchased:
+		"You get this because you bought a featured spot on Update Night.",
+	invite_checkbox:
+		"You get this because you asked Update Night to invite you to future sales.",
+};
+
+function merchantHost(contact: InviteContact): string | null {
 	try {
 		return new URL(contact.merchantUrl).hostname.replace(WWW_RE, "");
 	} catch {
-		return "there";
+		return null;
 	}
+}
+
+/**
+ * The "why you get this" line: the merchant's opt-in when it gave one,
+ * else the public business address the invite went to.
+ */
+export function whyLine(contact: InviteContact): string {
+	if (hasConsent(contact) && contact.consentSource) {
+		return CONSENT_REASONS[contact.consentSource];
+	}
+	const host = merchantHost(contact);
+	return host
+		? `You get this because this address is listed publicly as the business contact of ${host}.`
+		: "You get this because this address is listed publicly as a business contact.";
+}
+
+/** The one-click unsubscribe headers for an unsubscribe link. */
+export function unsubscribeHeaders(
+	unsubscribeUrl: string
+): Record<string, string> {
+	return {
+		"List-Unsubscribe": `<${unsubscribeUrl}>`,
+		"List-Unsubscribe-Post": ONE_CLICK_POST,
+	};
 }
 
 function escapeHtml(value: string): string {
@@ -191,12 +242,15 @@ export async function renderDealEmail(
 ): Promise<RenderedEmail> {
 	const { formUrl, unsubscribeUrl } = await links(contact, campaign);
 	const parts = bodyParts(kind, contact, campaign);
+	const why = whyLine(contact);
 	const text = [
 		parts.greeting,
 		"",
 		`${parts.intro} ${formUrl}`,
 		"",
 		parts.featured,
+		"",
+		why,
 		"",
 		SENDER_LINE,
 		`Don't want these? Unsubscribe: ${unsubscribeUrl}`,
@@ -210,12 +264,14 @@ export async function renderDealEmail(
 		`<p>${escapeHtml(parts.greeting)}</p>`,
 		`<p>${escapeHtml(parts.intro)} <a href="${form}">${form}</a></p>`,
 		`<p>${escapeHtml(parts.featured)}</p>`,
+		`<p>${escapeHtml(why)}</p>`,
 		`<p>${escapeHtml(SENDER_LINE)}<br>Don't want these? Unsubscribe: <a href="${unsubscribe}">${unsubscribe}</a></p>`,
 		"</body></html>",
 		"",
 	].join("\n");
 	return {
 		subject: renderSubject(kind, campaign),
+		headers: unsubscribeHeaders(unsubscribeUrl),
 		text,
 		html,
 		templateVersion: TEMPLATE_VERSION,

@@ -2,20 +2,31 @@
  * Deal invite settings: the ramp-up caps, the bounce and complaint stop,
  * the sender line and the address rules.
  *
- * This branch has no provider that sends. The only provider is the dry-run
- * one that writes files, and runDealInvites refuses any other.
+ * This branch has no provider that sends. Both routes (Resend for opted-in
+ * contacts, cold for scraped ones) use the dry-run provider that writes
+ * files, and runDealInvites refuses any other.
  */
 import type { DealKind, OutboundEmailStatus } from "@updatenight/types/deals";
+import type { ProviderRoute } from "./provider.ts";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface DealInviteConfig {
 	/** Rate of bounced emails above which a campaign stops (0.05 is 5%). */
 	bounceStopRate: number;
+	/**
+	 * The off switch of the cold route (first invites to scraped addresses
+	 * without consent). While it is false those contacts are skipped and
+	 * sendRouted refuses them. Its provider is not chosen yet.
+	 */
+	coldPathEnabled: boolean;
 	/** Rate of complaints above which a campaign stops (0.001 is 0.1%). */
 	complaintStopRate: number;
-	/** The From header. A separate sending subdomain, never the main domain. */
-	from: string;
+	/**
+	 * The From header per route. Resend mail uses a sending subdomain, never
+	 * the main domain; cold mail uses its own domain, never updatenight.com.
+	 */
+	fromByRoute: Record<ProviderRoute, string>;
 	/** The cap after the ramp-up days. */
 	fullDailyCap: number;
 	/** The cap in the first rampDays of a campaign's sending. */
@@ -33,7 +44,12 @@ export const DEFAULT_DEAL_INVITE_CONFIG: DealInviteConfig = {
 	bounceStopRate: 0.05,
 	complaintStopRate: 0.001,
 	stopMinSample: 20,
-	from: "Update Night Deals <deals@deals.updatenight.com>",
+	coldPathEnabled: false,
+	fromByRoute: {
+		resend: "Update Night Deals <deals@deals.updatenight.com>",
+		// Placeholder until the owner picks the cold provider and its domain.
+		cold: "Update Night Deals <deals@cold-domain.invalid>",
+	},
 };
 
 /** The true sender name and address every email carries (Spam Control Act). */
