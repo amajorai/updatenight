@@ -26,6 +26,14 @@ const adminGroups = [
 		],
 	},
 	{
+		label: "Deals",
+		links: [
+			{ label: "Campaigns", href: "/admin/campaigns" },
+			{ label: "Deals", href: "/admin/deals" },
+			{ label: "Merchant contacts", href: "/admin/merchant-contacts" },
+		],
+	},
+	{
 		label: "Community",
 		links: [
 			{ label: "Challenges", href: "/admin/events" },
