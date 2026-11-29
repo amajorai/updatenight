@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { fetchOgEntry, renderOgImage } from "../../og-image";
+import { fetchOgEntry, renderEntryImage } from "../../og-image";
 
 // Native takumi core can only run on the Node.js runtime.
 export const runtime = "nodejs";
@@ -31,9 +31,5 @@ export async function GET(
 		notFound();
 	}
 
-	return renderOgImage({
-		kind: apiKind,
-		subtitle: entry.tagline,
-		title: entry.name,
-	});
+	return renderEntryImage(entry, { kind: apiKind });
 }

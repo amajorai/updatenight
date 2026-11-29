@@ -1,4 +1,4 @@
-import { renderOgImage } from "./og-image";
+import { renderSiteImage } from "./og-image";
 
 // Native takumi core can only run on the Node.js runtime.
 export const runtime = "nodejs";
@@ -6,9 +6,5 @@ export const runtime = "nodejs";
 export const revalidate = false;
 
 export function GET() {
-	return renderOgImage({
-		subtitle:
-			"Discover, save, and track AI tools, agent skills, MCP servers and components.",
-		title: "The AI development directory",
-	});
+	return renderSiteImage({});
 }
