@@ -14,6 +14,11 @@
  *   bun run bulk components-ai [--limit N] [--concurrency N]
  *   bun run bulk github-watch  [--limit N]
  *   bun run bulk status
+ *   bun run bulk deal-invites --campaign <slug> --kind invite|reminder [--dry-run] [--out <dir>]
+ *
+ * deal-invites is a dry run only: it writes OutboundEmail rows with status
+ * "dry-run" and one JSON file per planned email (default in the temp
+ * folder), and sends nothing. It refuses a database that is not local.
  *
  * components finds the components of every component library without AI;
  * components-ai asks Claude (subscription login only) for the libraries
@@ -27,6 +32,10 @@
  * and nothing is duplicated. Exit code 2 means every Claude subscription
  * account is at its limit; the message says when to run again.
  */
+import {
+	parseDealInviteArgs,
+	runDealInvitesCommand,
+} from "../deal-invites/command.ts";
 import {
 	runComponentsAi,
 	runComponentsStage,
@@ -146,7 +155,9 @@ function checkSourceFlags(args: CliArgs): void {
 export function parseCliArgs(argv: readonly string[]): CliArgs {
 	const [command, ...rest] = argv;
 	if (!(command && (COMMANDS as readonly string[]).includes(command))) {
-		throw new Error(`Usage: bun run bulk <${COMMANDS.join("|")}> [options]`);
+		throw new Error(
+			`Usage: bun run bulk <${[...COMMANDS, "deal-invites"].join("|")}> [options]`
+		);
 	}
 	const args: CliArgs = {
 		command: command as Command,
@@ -279,6 +290,11 @@ async function runComponentCommand(
 }
 
 async function main(argv: readonly string[]): Promise<number> {
+	if (argv[0] === "deal-invites") {
+		// Needs only the local database, not the Claude pool or the fetchers.
+		await runDealInvitesCommand(parseDealInviteArgs(argv.slice(1)));
+		return 0;
+	}
 	const args = parseCliArgs(argv);
 	const deps = await loadPipelineDeps();
 	await deps.connect();

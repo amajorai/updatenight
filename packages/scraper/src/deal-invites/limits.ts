@@ -23,8 +23,7 @@ export function dailyCap(
 		return config.rampDailyCap;
 	}
 	const days =
-		(utcDayStart(now).getTime() - utcDayStart(firstEmailAt).getTime()) /
-		DAY_MS;
+		(utcDayStart(now).getTime() - utcDayStart(firstEmailAt).getTime()) / DAY_MS;
 	return days < config.rampDays ? config.rampDailyCap : config.fullDailyCap;
 }
 

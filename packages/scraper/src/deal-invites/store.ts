@@ -74,7 +74,7 @@ export interface CampaignSendStats {
 }
 
 export interface DealInviteStore {
-	/** Contacts not opted out, bounced or complained (the run checks again). */
+	/** Every contact; the run applies the rules and counts each skip. */
 	candidateContacts(): Promise<InviteContact[]>;
 	/** Contacts that have an email of this kind and these statuses. */
 	contactIdsEmailed(
@@ -161,18 +161,29 @@ export function createMongoStore(models: DealInviteModels): DealInviteStore {
 			return row ? asCampaign(row) : null;
 		},
 		async candidateContacts() {
-			const rows: Row[] = await MerchantContact.find({
-				optedOut: { $ne: true },
-				bounced: { $ne: true },
-				complained: { $ne: true },
-			}).lean();
+			const rows: Row[] = await MerchantContact.find(
+				{},
+				{
+					merchantUrl: 1,
+					merchantName: 1,
+					email: 1,
+					emailSource: 1,
+					optedOut: 1,
+					bounced: 1,
+					complained: 1,
+					lastInvitedAt: 1,
+					invitedCampaignIds: 1,
+					kind: 1,
+				}
+			).lean();
 			return rows.map(asContact);
 		},
 		async contactIdsEmailed(campaignId, kind, statuses) {
-			const ids: unknown[] = await OutboundEmail.distinct(
-				"merchantContactId",
-				{ campaignId, kind, status: { $in: statuses } }
-			);
+			const ids: unknown[] = await OutboundEmail.distinct("merchantContactId", {
+				campaignId,
+				kind,
+				status: { $in: statuses },
+			});
 			return new Set(ids.map(String));
 		},
 		async dealsOfCampaign(campaignId) {

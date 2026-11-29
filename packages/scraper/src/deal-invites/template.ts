@@ -16,6 +16,9 @@ import {
 } from "./config.ts";
 import type { InviteCampaign, InviteContact } from "./store.ts";
 
+const WWW_RE = /^www\./;
+const WHITESPACE_RE = /\s+/g;
+
 export const TEMPLATE_VERSION = "deal-invite-2026-11-29.1";
 
 /** The Spam Control Act label every subject starts with. */
@@ -116,7 +119,7 @@ export function merchantLabel(contact: InviteContact): string {
 		return name;
 	}
 	try {
-		return new URL(contact.merchantUrl).hostname.replace(/^www\./, "");
+		return new URL(contact.merchantUrl).hostname.replace(WWW_RE, "");
 	} catch {
 		return "there";
 	}
@@ -133,7 +136,7 @@ function escapeHtml(value: string): string {
 
 /** Subjects are one header line: no line breaks from a campaign name. */
 function oneLine(value: string): string {
-	return value.replace(/\s+/g, " ").trim();
+	return value.replace(WHITESPACE_RE, " ").trim();
 }
 
 export function renderSubject(

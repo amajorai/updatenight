@@ -28,6 +28,7 @@ export const SKIP_REASONS = [
 export type SkipReason = (typeof SKIP_REASONS)[number];
 
 const EMAIL_RE = /^[^\s@<>"',;]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/i;
+const WWW_RE = /^www\./;
 const SECURITY_TXT_RE = /(?:^|\/)security\.txt(?:$|[?#])/i;
 const FREE_MAIL = new Set(FREE_MAIL_DOMAINS);
 
@@ -65,7 +66,7 @@ export function isSecurityTxtSource(source: string): boolean {
 /** The host of a merchant URL without "www.", to match deals to contacts. */
 export function merchantKey(url: string): string {
 	try {
-		return new URL(url.trim()).hostname.toLowerCase().replace(/^www\./, "");
+		return new URL(url.trim()).hostname.toLowerCase().replace(WWW_RE, "");
 	} catch {
 		return url.trim().toLowerCase();
 	}
@@ -108,10 +109,7 @@ export interface Selection {
 	skipped: Partial<Record<SkipReason, number>>;
 }
 
-function wasInvited(
-	contact: InviteContact,
-	input: SelectionInput
-): boolean {
+function wasInvited(contact: InviteContact, input: SelectionInput): boolean {
 	return (
 		input.invitedIds.has(contact._id) ||
 		(contact.invitedCampaignIds ?? []).includes(input.campaign._id)
@@ -132,10 +130,11 @@ export function skipReason(
 	if (contact.complained) {
 		return "complained";
 	}
-	if (!contact.emailSource?.trim()) {
+	const source = contact.emailSource?.trim();
+	if (!source) {
 		return "no email source";
 	}
-	if (isSecurityTxtSource(contact.emailSource)) {
+	if (isSecurityTxtSource(source)) {
 		return "security.txt source";
 	}
 	const domain = emailDomain(contact.email);
@@ -145,9 +144,7 @@ export function skipReason(
 	if (isFreeMailDomain(domain)) {
 		return "free mail domain";
 	}
-	if (
-		!input.campaign.kinds.includes(contact.kind ?? DEFAULT_CONTACT_KIND)
-	) {
+	if (!input.campaign.kinds.includes(contact.kind ?? DEFAULT_CONTACT_KIND)) {
 		return "kind not in campaign";
 	}
 	if (input.listedMerchants.has(merchantKey(contact.merchantUrl))) {
