@@ -103,11 +103,203 @@ async function loadSitemapPaths(): Promise<{
 	};
 }
 
-// JSON form of the sitemap for the web host, which builds its own
-// /sitemap.xml with its own origin.
+/** URLs per sitemap file; the protocol allows 50,000, this leaves room. */
+export const SITEMAP_PAGE_SIZE = 45_000;
+
+/** Parts of the sitemap index that come from the database. */
+export const SITEMAP_PARTS = [
+	"tools",
+	"skills",
+	"mcp",
+	"libraries",
+	"components",
+	"publishers",
+	"people",
+] as const;
+export type SitemapPart = (typeof SITEMAP_PARTS)[number];
+
+type EntryPart = "components" | "libraries" | "mcp" | "skills" | "tools";
+const ENTRY_PARTS: EntryPart[] = [
+	"tools",
+	"skills",
+	"mcp",
+	"libraries",
+	"components",
+];
+
+const PUBLISHED = { status: "published" };
+const NON_EMPTY = { $nin: [null, ""] };
+
+/** Published entries of each entry part, with the fields their URL needs. */
+export const PART_ENTRY_FILTER: Record<EntryPart, Record<string, unknown>> = {
+	tools: { ...PUBLISHED, kind: "tool" },
+	skills: { ...PUBLISHED, kind: "skill" },
+	mcp: { ...PUBLISHED, kind: "mcp" },
+	libraries: { ...PUBLISHED, kind: "component-library" },
+	components: {
+		...PUBLISHED,
+		kind: "component",
+		componentLibrarySlug: NON_EMPTY,
+		componentSlug: NON_EMPTY,
+	},
+};
+
+/** Only profiles their owner made public have a public page. */
+export const PUBLIC_PROFILE_FILTER = { isPublic: true };
+
+/** Google News lists articles of the last two days only. */
+export const NEWS_SITEMAP_WINDOW_MS = 48 * 60 * 60 * 1000;
+/** A Google News sitemap holds at most 1,000 articles. */
+export const NEWS_SITEMAP_LIMIT = 1000;
+
+/** Published news posted inside the news sitemap window before `now`. */
+export function recentNewsFilter(now: Date): Record<string, unknown> {
+	return {
+		...PUBLISHED,
+		postedAt: {
+			$gte: new Date(now.getTime() - NEWS_SITEMAP_WINDOW_MS),
+			$lte: now,
+		},
+	};
+}
+
+export function isSitemapPart(value: string): value is SitemapPart {
+	return (SITEMAP_PARTS as readonly string[]).includes(value);
+}
+
+/** Page number of a part from the query: a whole number from 0, or null. */
+export function parseSitemapPage(value: string | undefined): number | null {
+	if (value === undefined || value === "") {
+		return 0;
+	}
+	const page = Number(value);
+	return Number.isInteger(page) && page >= 0 ? page : null;
+}
+
+function isEntryPart(part: SitemapPart): part is EntryPart {
+	return part in PART_ENTRY_FILTER;
+}
+
+async function publishedBrandFilter() {
+	const { Entry } = await import("@updatenight/db");
+	const brandIds = await Entry.distinct("brandId", PUBLISHED);
+	return { _id: { $in: brandIds } };
+}
+
+/** How many URLs each part has, so the web host knows its sitemap files. */
+async function loadSitemapCounts(): Promise<Record<SitemapPart, number>> {
+	const { connectMongo, Brand, BuilderProfile, Entry } = await import(
+		"@updatenight/db"
+	);
+	await connectMongo();
+	const [tools, skills, mcp, libraries, components] = await Promise.all(
+		ENTRY_PARTS.map((part) => Entry.countDocuments(PART_ENTRY_FILTER[part]))
+	);
+	const publishers = await Brand.countDocuments(await publishedBrandFilter());
+	const people = await BuilderProfile.countDocuments(PUBLIC_PROFILE_FILTER);
+	return { tools, skills, mcp, libraries, components, publishers, people };
+}
+
+/** One page of one part, in a stable order (by id) so pages never overlap. */
+async function loadSitemapPart(
+	part: SitemapPart,
+	page: number
+): Promise<SitemapPath[]> {
+	const { connectMongo, Brand, BuilderProfile, Entry } = await import(
+		"@updatenight/db"
+	);
+	await connectMongo();
+	const skip = page * SITEMAP_PAGE_SIZE;
+	if (isEntryPart(part)) {
+		const entries = await Entry.find(PART_ENTRY_FILTER[part])
+			.sort({ _id: 1 })
+			.skip(skip)
+			.limit(SITEMAP_PAGE_SIZE)
+			.select("kind slug updatedAt componentLibrarySlug componentSlug")
+			.lean<SitemapEntryDoc[]>();
+		return entries.flatMap((entry) => {
+			const item = entrySitemapPath(entry);
+			return item ? [item] : [];
+		});
+	}
+	if (part === "publishers") {
+		const brands = await Brand.find(await publishedBrandFilter())
+			.sort({ _id: 1 })
+			.skip(skip)
+			.limit(SITEMAP_PAGE_SIZE)
+			.select("slug updatedAt")
+			.lean<{ slug: string; updatedAt?: Date }[]>();
+		return brands.map((brand) => ({
+			path: `/publishers/${encodeURIComponent(brand.slug)}`,
+			lastmod: brand.updatedAt?.toISOString(),
+			priority: "0.5",
+		}));
+	}
+	const profiles = await BuilderProfile.find(PUBLIC_PROFILE_FILTER)
+		.sort({ _id: 1 })
+		.skip(skip)
+		.limit(SITEMAP_PAGE_SIZE)
+		.select("handle updatedAt")
+		.lean<{ handle: string; updatedAt?: Date }[]>();
+	return profiles.map((profile) => ({
+		path: `/people/${encodeURIComponent(profile.handle)}`,
+		lastmod: profile.updatedAt?.toISOString(),
+		priority: "0.4",
+	}));
+}
+
+export interface RecentNewsItem {
+	id: string;
+	postedAt: string;
+	title: string;
+}
+
+async function loadRecentNews(now: Date): Promise<RecentNewsItem[]> {
+	const { connectMongo, News } = await import("@updatenight/db");
+	await connectMongo();
+	const items = await News.find(recentNewsFilter(now))
+		.sort({ postedAt: -1 })
+		.limit(NEWS_SITEMAP_LIMIT)
+		.select("title postedAt")
+		.lean<{ _id: unknown; postedAt: Date; title: string }[]>();
+	return items.map((item) => ({
+		id: String(item._id),
+		postedAt: item.postedAt.toISOString(),
+		title: item.title,
+	}));
+}
+
+// JSON form of the sitemap for the web host, which builds its own sitemap
+// files with its own origin. Published content only.
+//   no query: every entry and publisher in one answer (older web hosts)
+//   ?part=index: URL count of each part and the page size
+//   ?part=<part>&page=<n>: one page of a part, SITEMAP_PAGE_SIZE URLs
+//   ?part=news: published news of the last 48 hours (Google News)
 seo.get("/sitemap.json", async (c) => {
-	const { entries, publishers } = await loadSitemapPaths();
-	return c.json({ entries, publishers });
+	const part = c.req.query("part");
+	if (part === undefined) {
+		const { entries, publishers } = await loadSitemapPaths();
+		return c.json({ entries, publishers });
+	}
+	const headers = { "cache-control": SEO_CACHE_CONTROL };
+	if (part === "index") {
+		const counts = await loadSitemapCounts();
+		return c.json({ pageSize: SITEMAP_PAGE_SIZE, counts }, 200, headers);
+	}
+	if (part === "news") {
+		const items = await loadRecentNews(new Date());
+		return c.json({ items }, 200, headers);
+	}
+	const page = parseSitemapPage(c.req.query("page"));
+	if (!isSitemapPart(part) || page === null) {
+		return c.json({ error: "Unknown sitemap part or page." }, 400);
+	}
+	const items = await loadSitemapPart(part, page);
+	return c.json(
+		{ part, page, pageSize: SITEMAP_PAGE_SIZE, items },
+		200,
+		headers
+	);
 });
 
 seo.get("/sitemap.xml", async (c) => {

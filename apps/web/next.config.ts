@@ -44,6 +44,14 @@ const nextConfig: NextConfig = {
 			},
 		]);
 	},
+	// app/sitemap.ts serves the sitemap files (/sitemap/<id>.xml) and the
+	// index that lists them lives at app/sitemap-index.xml, under the usual
+	// address.
+	rewrites() {
+		return Promise.resolve([
+			{ source: "/sitemap.xml", destination: "/sitemap-index.xml" },
+		]);
+	},
 	images: {
 		remotePatterns: [
 			{
