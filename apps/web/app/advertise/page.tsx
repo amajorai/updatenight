@@ -1,18 +1,14 @@
 import { Card, CardContent } from "@updatenight/ui/components/card";
-import type { Metadata } from "next";
 import { AdvertiseClient } from "@/src/components/advertise-client";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { SeasonalDealBanner } from "@/src/components/seasonal-deal-banner";
+import { advertiseMetadata } from "@/src/lib/seo/pages";
 import type { SlotsResponse } from "@/src/types/sponsorship";
 
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
 
-export const metadata: Metadata = {
-	title: "Advertise",
-	description:
-		"Sponsor Update Night and get in front of builders choosing their next tool.",
-};
+export const metadata = advertiseMetadata;
 
 async function fetchSlots(): Promise<SlotsResponse> {
 	try {

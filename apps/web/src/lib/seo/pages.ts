@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import {
 	buildListMetadata,
+	buildMetadata,
+	type BuildMetadataInput,
 	type ListMetadataInput,
 	type SearchParams,
+	SITE_NAME,
 } from "./metadata";
 
 /**
@@ -78,3 +81,68 @@ export const skillsListMetadata = listPageMetadata(LIST_PAGES.skills);
 export const mcpListMetadata = listPageMetadata(LIST_PAGES.mcp);
 export const librariesListMetadata = listPageMetadata(LIST_PAGES.libraries);
 export const newsListMetadata = listPageMetadata(LIST_PAGES.news);
+
+export const publishersListMetadata = listPageMetadata({
+	title: "Publishers",
+	description:
+		"Companies and organizations behind the AI tools, agent skills and MCP servers in the Update Night catalog.",
+	path: "/publishers",
+});
+
+/**
+ * Metadata of a publisher page. A publisher without published entries is a
+ * thin page, so it stays out of the index until it has some.
+ */
+export function publisherMetadata(
+	publisher: { description?: string; name: string; slug: string },
+	entryCount: number
+): Metadata {
+	const description =
+		publisher.description?.trim() ||
+		`Tools, agent skills and MCP servers by ${publisher.name} on ${SITE_NAME}.`;
+	return buildMetadata({
+		title: publisher.name,
+		description,
+		path: `/publishers/${encodeURIComponent(publisher.slug)}`,
+		type: "profile",
+		noindex: entryCount === 0,
+	});
+}
+
+/** Indexable static pages with their own title, description and canonical. */
+export const STATIC_PAGES = {
+	directory: {
+		title: "Tools, skills, MCP servers and components",
+		description:
+			"Discover developer tools, agent skills, MCP servers, and component libraries with live previews.",
+		path: "/directory",
+	},
+	pricing: {
+		title: "Pricing",
+		description:
+			"The catalog is always free. Pro unlocks unlimited semantic search, personal library, and more from $0.27/day.",
+		path: "/pricing",
+	},
+	advertise: {
+		title: "Advertise",
+		description:
+			"Sponsor Update Night and get in front of builders choosing their next tool.",
+		path: "/advertise",
+	},
+} satisfies Record<string, BuildMetadataInput>;
+
+export const directoryMetadata = buildMetadata(STATIC_PAGES.directory);
+export const pricingMetadata = buildMetadata(STATIC_PAGES.pricing);
+export const advertiseMetadata = buildMetadata(STATIC_PAGES.advertise);
+
+/**
+ * Forms, sign in and the chat app: useful to visitors, empty for search
+ * engines. They keep a canonical and a title but are never indexed.
+ */
+export function utilityPageMetadata(
+	title: string,
+	path: string,
+	description?: string
+): Metadata {
+	return buildMetadata({ title, description, path, noindex: true });
+}

@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { isNotFoundError } from "@/src/lib/api-error";
+import { utilityPageMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 import { ClaimForm } from "./claim-form";
 
@@ -25,11 +26,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { slug } = await params;
 	try {
 		const brand = await serverFetch<ApiBrand>(`/api/brands/${slug}`);
-		return {
-			title: `Claim ${brand.name}`,
-		};
+		return utilityPageMetadata(
+			`Claim ${brand.name}`,
+			`/publishers/${encodeURIComponent(slug)}/claim`
+		);
 	} catch {
-		return { title: "Claim Publisher" };
+		return utilityPageMetadata(
+			"Claim Publisher",
+			`/publishers/${encodeURIComponent(slug)}/claim`
+		);
 	}
 }
 

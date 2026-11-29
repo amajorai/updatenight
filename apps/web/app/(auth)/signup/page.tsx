@@ -1,11 +1,9 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import SignUpForm from "@/src/components/sign-up-form";
+import { utilityPageMetadata } from "@/src/lib/seo/pages";
 
-export const metadata: Metadata = {
-	title: "Sign Up",
-};
+export const metadata = utilityPageMetadata("Sign Up", "/signup");
 
 export default function SignUpPage() {
 	return (
