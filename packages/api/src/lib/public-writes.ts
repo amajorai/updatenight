@@ -111,6 +111,9 @@ const WRITE_BUDGETS = {
 	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
 	// Open to visitors, and each one stores a waiting sponsorship as well.
 	"sponsor-checkout": { perIdentityPerHour: 10, globalPerDay: 300 },
+	// Share counts: a share button press, from visitors as well. Generous per
+	// visitor, and the daily cap keeps a script from inflating counts.
+	share: { perIdentityPerHour: 30, globalPerDay: 20_000 },
 } as const;
 type WriteKind = keyof typeof WRITE_BUDGETS;
 async function admission(kind: WriteKind, identity: string) {
@@ -233,6 +236,12 @@ export async function admitFastTrackCheckout(userId: string): Promise<void> {
 		throw new Error("Authentication required");
 	}
 	await admission("fast-track-checkout", hash(`user:${userId}`));
+}
+// Admits one counted share. The identity is the one of the other public
+// writes (publicWriteIdentity), nothing here reads a header. Throws
+// PublicWriteLimitError when the visitor or the whole day is over budget.
+export async function admitShareEvent(identity: string): Promise<void> {
+	await admission("share", identity);
 }
 // Admits one sponsor checkout. The identity is the one of the other public
 // writes (publicWriteIdentity), nothing here reads a header.

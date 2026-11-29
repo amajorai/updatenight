@@ -30,6 +30,8 @@ saveSchema.index(
 );
 saveSchema.index({ userId: 1, createdAt: -1 });
 saveSchema.index({ organizationId: 1, createdAt: -1 });
+// Save counts per entry (badges and embed cards).
+saveSchema.index({ entryId: 1 });
 
 const Save = mongoose.models.Save ?? mongoose.model("Save", saveSchema);
 
