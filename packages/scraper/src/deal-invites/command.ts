@@ -16,6 +16,9 @@ import type { InviteLinks } from "./template.ts";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 const MONGO_URL_HOSTS_RE = /^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)/i;
+// A host name or a bracketed IPv6 address, then an optional port.
+const HOST_PORT_RE = /^(\[[^\]]*\]|[^:[\]]*)(?::(\d*))?$/;
+const MONGO_PLAIN_SCHEME_RE = /^mongodb:\/\//i;
 const CAMPAIGN_SLUG_RE = /^[a-z0-9]+(?:[-.][a-z0-9]+)*$/;
 const STAMP_UNSAFE_RE = /[:.]/g;
 
@@ -34,10 +37,45 @@ export function mongoHosts(url: string): string[] {
 	});
 }
 
-/** True when every host of the URL is this machine. */
+/**
+ * The one port a local run may use. Port 27017 holds the dev data that is
+ * shipped to production, so it is refused like any other port.
+ */
+export const LOCAL_MONGO_PORT = "27018";
+
+/** The host and port pairs of a mongodb:// URL. A missing port is "". */
+export function mongoHostPorts(url: string): { host: string; port: string }[] {
+	const match = MONGO_URL_HOSTS_RE.exec(url.trim());
+	if (!match?.[1]) {
+		return [];
+	}
+	return match[1].split(",").map((entry) => {
+		const hostPort = entry.trim().toLowerCase();
+		const parts = HOST_PORT_RE.exec(hostPort);
+		// Anything that is not host or host:port keeps no port, so it is
+		// refused by the local check.
+		return parts
+			? { host: parts[1] ?? "", port: parts[2] ?? "" }
+			: { host: hostPort, port: "" };
+	});
+}
+
+/**
+ * True when every host of the URL is this machine on port 27018, written
+ * out. A URL without a port means 27017 and is refused, and so is a
+ * mongodb+srv URL, which names no port at all.
+ */
 export function isLocalMongoUrl(url: string): boolean {
-	const hosts = mongoHosts(url);
-	return hosts.length > 0 && hosts.every((host) => LOCAL_HOSTS.has(host));
+	if (!MONGO_PLAIN_SCHEME_RE.test(url.trim())) {
+		return false;
+	}
+	const hosts = mongoHostPorts(url);
+	return (
+		hosts.length > 0 &&
+		hosts.every(
+			({ host, port }) => LOCAL_HOSTS.has(host) && port === LOCAL_MONGO_PORT
+		)
+	);
 }
 
 /**
@@ -140,7 +178,7 @@ export async function runDealInvitesCommand(
 	const databaseUrl = process.env.DATABASE_URL ?? "";
 	if (!isLocalMongoUrl(databaseUrl)) {
 		throw new Error(
-			"deal-invites only runs against a local database (DATABASE_URL on localhost)"
+			"deal-invites only runs against the local database on port 27018 (DATABASE_URL on localhost:27018)"
 		);
 	}
 	const db = await import("@updatenight/db");

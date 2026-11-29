@@ -5,6 +5,8 @@ import {
 	defaultOutDir,
 	formatRunResult,
 	isLocalMongoUrl,
+	LOCAL_MONGO_PORT,
+	mongoHostPorts,
 	mongoHosts,
 	parseDealInviteArgs,
 } from "./command.ts";
@@ -32,6 +34,70 @@ describe("local database guard", () => {
 		).toBe(false);
 		expect(isLocalMongoUrl("mongodb://localhost.example.net/db")).toBe(false);
 		expect(isLocalMongoUrl("")).toBe(false);
+	});
+
+	it("reads the port of every host", () => {
+		expect(mongoHostPorts("mongodb://localhost:27018/updatenight")).toEqual([
+			{ host: "localhost", port: "27018" },
+		]);
+		expect(
+			mongoHostPorts("mongodb://user:p%40ss@127.0.0.1:27018,[::1]:27017/db")
+		).toEqual([
+			{ host: "127.0.0.1", port: "27018" },
+			{ host: "[::1]", port: "27017" },
+		]);
+		expect(mongoHostPorts("mongodb://localhost/db")).toEqual([
+			{ host: "localhost", port: "" },
+		]);
+		expect(mongoHostPorts("mongodb://[::1]/db")).toEqual([
+			{ host: "[::1]", port: "" },
+		]);
+	});
+
+	it("accepts only port 27018 on this machine", () => {
+		expect(LOCAL_MONGO_PORT).toBe("27018");
+		for (const url of [
+			"mongodb://localhost:27018/updatenight",
+			"mongodb://127.0.0.1:27018/updatenight?directConnection=true",
+			"mongodb://[::1]:27018/updatenight",
+			"mongodb://user:secret@localhost:27018/updatenight",
+			"mongodb://localhost:27018,127.0.0.1:27018/updatenight",
+		]) {
+			expect(isLocalMongoUrl(url)).toBe(true);
+		}
+	});
+
+	it("refuses port 27017, a missing port and every other port", () => {
+		for (const url of [
+			// The dev data that is shipped to production lives on 27017.
+			"mongodb://localhost:27017/updatenight",
+			"mongodb://127.0.0.1:27017/updatenight",
+			"mongodb://[::1]:27017/updatenight",
+			// No port means the default port, 27017.
+			"mongodb://localhost/updatenight",
+			"mongodb://localhost",
+			"mongodb://[::1]/updatenight",
+			"mongodb://localhost:/updatenight",
+			// One host on the right port does not carry another one.
+			"mongodb://localhost:27018,localhost:27017/updatenight",
+			"mongodb://localhost:27018,localhost/updatenight",
+			// Near misses of the port.
+			"mongodb://localhost:270180/updatenight",
+			"mongodb://localhost:2701/updatenight",
+			"mongodb://localhost:027018/updatenight",
+			"mongodb://localhost:27019/updatenight",
+			// The right port in the wrong place.
+			"mongodb://localhost:27017/updatenight?port=27018",
+			"mongodb://localhost:27018@localhost:27017/updatenight",
+			"mongodb://localhost:27018@db.example.net:27018/updatenight",
+			"mongodb://db.example.net:27018/updatenight",
+			// An SRV URL names no port: its hosts come from DNS.
+			"mongodb+srv://localhost/updatenight",
+			"mongodb+srv://localhost:27018/updatenight",
+			"postgres://localhost:27018/updatenight",
+		]) {
+			expect(isLocalMongoUrl(url)).toBe(false);
+		}
 	});
 });
 
