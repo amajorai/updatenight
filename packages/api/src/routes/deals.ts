@@ -1,17 +1,22 @@
 import { zValidator } from "@hono/zod-validator";
-import { DEAL_KINDS } from "@updatenight/types/deals";
+import { DEAL_KINDS, type DealPublic } from "@updatenight/types/deals";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
 	ClickLimiter,
+	DEAL_ENTRY_FIELDS,
 	DEALS_PAGE_DEFAULT,
 	DEALS_PAGE_MAX,
+	type DealBrandRow,
+	type DealEntryRow,
+	dealEntryIds,
 	dealPage,
 	decodeDealCursor,
 	parseDealCountry,
 	publicDealFilter,
 	publicDealPipeline,
 	visibleCampaignFilter,
+	withDealEntries,
 } from "../lib/deals-query.ts";
 import { publicWriteIdentity } from "../lib/public-writes.ts";
 import type { AppEnv } from "../types.ts";
@@ -97,8 +102,43 @@ deals.get("/", zValidator("query", listQuery), async (c) => {
 	const rows = (await Deal.aggregate(
 		publicDealPipeline(filter, page) as never[]
 	)) as Row[];
-	return c.json(dealPage(rows, page));
+	const result = dealPage(rows, page);
+	return c.json({ ...result, deals: await attachEntries(result.deals) });
 });
+
+/**
+ * Joins the published catalog entry (name, slug, kind and brand logo) into
+ * each deal that has an entryId: two reads per page at most, none when no
+ * deal on the page has an entry.
+ */
+async function attachEntries(page: DealPublic[]): Promise<DealPublic[]> {
+	const entryIds = dealEntryIds(page);
+	if (entryIds.length === 0) {
+		return page;
+	}
+	const { Brand, Entry } = await import("@updatenight/db");
+	const entries = (await Entry.find({
+		_id: { $in: entryIds },
+		status: "published",
+	})
+		.select(DEAL_ENTRY_FIELDS)
+		.lean()) as unknown as DealEntryRow[];
+	const brandIds = [
+		...new Set(
+			entries
+				.map((entry) => entry.brandId)
+				.filter((id) => id !== undefined && id !== null)
+				.map(String)
+		),
+	];
+	const brands =
+		brandIds.length === 0
+			? []
+			: ((await Brand.find({ _id: { $in: brandIds } })
+					.select("logo")
+					.lean()) as DealBrandRow[]);
+	return withDealEntries(page, entries, brands);
+}
 
 const clicks = new ClickLimiter();
 

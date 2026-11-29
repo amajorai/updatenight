@@ -22,7 +22,14 @@ import type { AppEnv } from "../types.ts";
 const adminDeals = new Hono<AppEnv>();
 // Scoped to its own paths, so mounting it at the admin root guards nothing
 // twice that is not its own.
-for (const path of ["/campaigns", "/campaigns/*", "/deals", "/deals/*"]) {
+for (const path of [
+	"/campaigns",
+	"/campaigns/*",
+	"/deals",
+	"/deals/*",
+	"/merchant-contacts",
+	"/merchant-contacts/*",
+]) {
 	adminDeals.use(path, requireRoleMiddleware("admin"));
 }
 
@@ -434,6 +441,15 @@ export function planDealPatch(
 	return { $set, $unset };
 }
 
+adminDeals.get("/deals/:id{[a-fA-F0-9]{24}}", async (c) => {
+	const { Deal } = await import("@updatenight/db");
+	const deal = (await Deal.findById(c.req.param("id")).lean()) as Row | null;
+	if (!deal) {
+		return c.json({ error: "Deal not found" }, 404);
+	}
+	return c.json({ deal: withStringIds(deal) });
+});
+
 adminDeals.post("/deals", zValidator("json", dealCreate), async (c) => {
 	const body = c.req.valid("json");
 	const { createDeal } = await import("@updatenight/db");
@@ -513,6 +529,105 @@ adminDeals.patch(
 			}
 			throw error;
 		}
+	}
+);
+
+// ---------- Merchant contacts ----------
+
+const contactListQuery = z.object({
+	q: z.string().trim().max(200).optional(),
+	optedOut: z.enum(["true", "false"]).optional(),
+	bounced: z.enum(["true", "false"]).optional(),
+	complained: z.enum(["true", "false"]).optional(),
+	page: z.coerce.number().int().min(1).max(10_000).default(1),
+	limit: z.coerce.number().int().min(1).max(ADMIN_PAGE_MAX).default(50),
+});
+
+/** A contact for the admin list: the three stop flags always present. */
+function contactOut(row: Row): Row {
+	return {
+		...row,
+		_id: String(row._id),
+		optedOut: row.optedOut === true,
+		bounced: row.bounced === true,
+		complained: row.complained === true,
+		invitedCampaignIds: ((row.invitedCampaignIds as unknown[]) ?? []).map(
+			String
+		),
+	};
+}
+
+/** The list filter for merchant contacts; text matches literally. */
+export function merchantContactFilter(
+	query: z.infer<typeof contactListQuery>
+): Record<string, unknown> {
+	const filter: Record<string, unknown> = {};
+	if (query.optedOut) {
+		filter.optedOut = query.optedOut === "true";
+	}
+	if (query.bounced) {
+		filter.bounced = query.bounced === "true";
+	}
+	if (query.complained) {
+		// complained is optional on the model: "false" also matches a contact
+		// that never had the field.
+		filter.complained = query.complained === "true" ? true : { $ne: true };
+	}
+	if (query.q) {
+		const pattern = { $regex: literal(query.q), $options: "i" };
+		filter.$or = [
+			{ merchantName: pattern },
+			{ merchantUrl: pattern },
+			{ email: pattern },
+		];
+	}
+	return filter;
+}
+
+adminDeals.get(
+	"/merchant-contacts",
+	zValidator("query", contactListQuery),
+	async (c) => {
+		const query = c.req.valid("query");
+		const { MerchantContact } = await import("@updatenight/db");
+		const filter = merchantContactFilter(query);
+		const [rows, total] = await Promise.all([
+			MerchantContact.find(filter)
+				.sort({ createdAt: -1, _id: -1 })
+				.skip((query.page - 1) * query.limit)
+				.limit(query.limit)
+				.lean() as Promise<Row[]>,
+			MerchantContact.countDocuments(filter),
+		]);
+		return c.json({
+			contacts: rows.map(contactOut),
+			total,
+			page: query.page,
+			limit: query.limit,
+		});
+	}
+);
+
+// An admin can only opt a contact out (honoured at once, kept forever);
+// opting back in is the merchant's own choice, never an admin's.
+const contactPatch = z.object({ optedOut: z.literal(true) }).strict();
+
+adminDeals.patch(
+	"/merchant-contacts/:id{[a-fA-F0-9]{24}}",
+	zValidator("json", contactPatch),
+	async (c) => {
+		const { MerchantContact } = await import("@updatenight/db");
+		const id = c.req.param("id");
+		// The first opt-out time stays when it is sent again.
+		await MerchantContact.updateOne(
+			{ _id: id, optedOut: { $ne: true } },
+			{ $set: { optedOut: true, optedOutAt: new Date() } }
+		);
+		const contact = (await MerchantContact.findById(id).lean()) as Row | null;
+		if (!contact) {
+			return c.json({ error: "Contact not found" }, 404);
+		}
+		return c.json({ contact: contactOut(contact) });
 	}
 );
 

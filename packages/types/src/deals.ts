@@ -125,6 +125,15 @@ export interface Deal {
 	updatedAt?: Date;
 }
 
+/** The published catalog entry of a deal's merchant, for the deal card. */
+export interface DealEntry {
+	kind: string;
+	/** The brand logo of the entry, when its brand has one. */
+	logo?: string;
+	name: string;
+	slug: string;
+}
+
 /** What GET /api/deals returns per deal: no admin or source fields. */
 export interface DealPublic {
 	_id: string;
@@ -136,6 +145,8 @@ export interface DealPublic {
 	dealUrl: string;
 	discountPercent?: number;
 	endsAt: Date;
+	/** Set when entryId points to a published catalog entry. */
+	entry?: DealEntry;
 	entryId?: string;
 	featured: DealFeaturedTier;
 	headline: string;

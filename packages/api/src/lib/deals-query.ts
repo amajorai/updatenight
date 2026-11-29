@@ -5,6 +5,7 @@
  */
 import {
 	DEAL_COUNTRY_PATTERN,
+	type DealEntry,
 	type DealFeaturedTier,
 	type DealPublic,
 	WORLDWIDE,
@@ -186,6 +187,71 @@ export function dealPage(
 	return rows.length > page.limit
 		? { deals, nextCursor: encodeDealCursor(page.offset + page.limit) }
 		: { deals };
+}
+
+const OBJECT_ID = /^[a-fA-F0-9]{24}$/;
+
+/** The catalog entry ids of a page of deals, each once, valid ids only. */
+export function dealEntryIds(deals: DealPublic[]): string[] {
+	const ids = new Set<string>();
+	for (const deal of deals) {
+		if (deal.entryId && OBJECT_ID.test(deal.entryId)) {
+			ids.add(deal.entryId.toLowerCase());
+		}
+	}
+	return [...ids];
+}
+
+/** The fields read from a catalog entry for a deal card. */
+export const DEAL_ENTRY_FIELDS = "name slug kind brandId";
+
+export interface DealEntryRow {
+	_id: unknown;
+	brandId?: unknown;
+	kind: string;
+	name: string;
+	slug: string;
+}
+
+export interface DealBrandRow {
+	_id: unknown;
+	logo?: string;
+}
+
+/**
+ * The deals with their catalog entry as { name, slug, kind, logo? }. A deal
+ * whose entry is missing (or not among the published entries passed in)
+ * keeps its entryId and gets no entry.
+ */
+export function withDealEntries(
+	deals: DealPublic[],
+	entries: DealEntryRow[],
+	brands: DealBrandRow[]
+): DealPublic[] {
+	const logos = new Map<string, string>();
+	for (const brand of brands) {
+		if (brand.logo) {
+			logos.set(String(brand._id).toLowerCase(), brand.logo);
+		}
+	}
+	const cards = new Map<string, DealEntry>();
+	for (const entry of entries) {
+		const logo = entry.brandId
+			? logos.get(String(entry.brandId).toLowerCase())
+			: undefined;
+		cards.set(String(entry._id).toLowerCase(), {
+			name: entry.name,
+			slug: entry.slug,
+			kind: entry.kind,
+			...(logo ? { logo } : {}),
+		});
+	}
+	return deals.map((deal) => {
+		const entry = deal.entryId
+			? cards.get(deal.entryId.toLowerCase())
+			: undefined;
+		return entry ? { ...deal, entry } : deal;
+	});
 }
 
 /** Counts a click once per visitor and deal in this window. */

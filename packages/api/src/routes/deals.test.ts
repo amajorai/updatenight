@@ -95,7 +95,29 @@ const at = (days: number) => new Date(NOW + days * DAY);
 
 let campaignRows: Row[] = [];
 let dealRows: Row[] = [];
+let entryRows: Row[] = [];
+let brandRows: Row[] = [];
 const dealUpdates: { filter: Filter; update: Filter }[] = [];
+const entryReads: Filter[] = [];
+const brandReads: Filter[] = [];
+
+function idQuery(rows: () => Row[], reads: Filter[]) {
+	return (filter: { _id: { $in: string[] }; status?: string }) => {
+		reads.push(filter);
+		const query = {
+			select: () => query,
+			lean: () =>
+				Promise.resolve(
+					rows().filter(
+						(row) =>
+							filter._id.$in.includes(row._id) &&
+							(filter.status === undefined || row.status === filter.status)
+					)
+				),
+		};
+		return query;
+	};
+}
 
 function campaignQuery(filter: Filter) {
 	const query = {
@@ -112,6 +134,8 @@ function campaignQuery(filter: Filter) {
 }
 
 mock.module("@updatenight/db", () => ({
+	Brand: { find: idQuery(() => brandRows, brandReads) },
+	Entry: { find: idQuery(() => entryRows, entryReads) },
 	Campaign: {
 		find: campaignQuery,
 		exists: (filter: Filter) =>
@@ -189,7 +213,11 @@ beforeEach(() => {
 		},
 	];
 	dealRows = [];
+	entryRows = [];
+	brandRows = [];
 	dealUpdates.length = 0;
+	entryReads.length = 0;
+	brandReads.length = 0;
 });
 
 async function list(query: string) {
@@ -319,6 +347,74 @@ describe("GET /api/deals order, fields and pages", () => {
 		]) {
 			expect(first).not.toHaveProperty(field);
 		}
+	});
+
+	it("joins the published catalog entry and its brand logo", async () => {
+		const withLogo = "e00000000000000000000001";
+		const noBrand = "e00000000000000000000002";
+		const draft = "e00000000000000000000003";
+		const brand = "b00000000000000000000001";
+		entryRows = [
+			{
+				_id: withLogo,
+				name: "Notes",
+				slug: "notes",
+				kind: "tool",
+				status: "published",
+				brandId: brand,
+			},
+			{
+				_id: noBrand,
+				name: "Kit",
+				slug: "kit",
+				kind: "mcp",
+				status: "published",
+			},
+			{
+				_id: draft,
+				name: "Hidden",
+				slug: "hidden",
+				kind: "tool",
+				status: "draft",
+			},
+		];
+		brandRows = [{ _id: brand, logo: "https://cdn.example/notes.png" }];
+		dealRows = [
+			deal("a", { entryId: withLogo, publishedAt: at(-1) }),
+			deal("b", { entryId: noBrand, publishedAt: at(-2) }),
+			deal("c", { entryId: draft, publishedAt: at(-3) }),
+			deal("d", { publishedAt: at(-4) }),
+			deal("e", { entryId: withLogo, publishedAt: at(-5) }),
+		];
+		const { body } = await list("");
+		const byId = Object.fromEntries(body.deals.map((row) => [row._id, row]));
+		expect(byId.a?.entry).toEqual({
+			name: "Notes",
+			slug: "notes",
+			kind: "tool",
+			logo: "https://cdn.example/notes.png",
+		});
+		expect(byId.e?.entry).toEqual(byId.a?.entry);
+		expect(byId.b?.entry).toEqual({ name: "Kit", slug: "kit", kind: "mcp" });
+		// A draft entry is not shown; the deal keeps its entryId only.
+		expect(byId.c).not.toHaveProperty("entry");
+		expect(byId.c?.entryId).toBe(draft);
+		expect(byId.d).not.toHaveProperty("entry");
+		// One entry read for the page, each id once, published only.
+		expect(entryReads).toHaveLength(1);
+		expect(entryReads[0]).toEqual({
+			_id: { $in: [withLogo, noBrand, draft] },
+			status: "published",
+		});
+		expect(brandReads).toHaveLength(1);
+	});
+
+	it("reads no entries when no deal on the page has one", async () => {
+		dealRows = [deal("plain", {})];
+		const { body } = await list("");
+		expect(body.deals[0]).not.toHaveProperty("entry");
+		expect(entryReads).toHaveLength(0);
+		expect(brandReads).toHaveLength(0);
 	});
 
 	it("pages with a cursor until no deal is left", async () => {

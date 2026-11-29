@@ -20,6 +20,10 @@ let lastDealUpdate: Record<string, unknown> | undefined;
 let lastCampaignSet: Record<string, unknown> | undefined;
 let lastDealFilter: Record<string, unknown> | undefined;
 let createDealCalls: unknown[] = [];
+let contacts: Row[] = [];
+let lastContactFilter: Record<string, unknown> | undefined;
+let contactUpdates: { filter: Row; update: { $set: Row } }[] = [];
+const CONTACT_ID = "e00000000000000000000001";
 
 const lean = <T>(value: T) => ({
 	select: () => ({ lean: () => Promise.resolve(value) }),
@@ -67,6 +71,31 @@ mock.module("@updatenight/db", () => ({
 			campaigns.push(row);
 			return Promise.resolve({ toObject: () => row });
 		},
+	},
+	MerchantContact: {
+		find: (filter: Record<string, unknown>) => {
+			lastContactFilter = filter;
+			const chain = {
+				sort: () => chain,
+				skip: () => chain,
+				limit: () => chain,
+				lean: () => Promise.resolve(contacts),
+			};
+			return chain;
+		},
+		countDocuments: () => Promise.resolve(contacts.length),
+		updateOne: (filter: Row, update: { $set: Row }) => {
+			contactUpdates.push({ filter, update });
+			const row = contacts.find(
+				(item) => item._id === String(filter._id) && item.optedOut !== true
+			);
+			if (row) {
+				Object.assign(row, update.$set);
+			}
+			return Promise.resolve({ modifiedCount: row ? 1 : 0 });
+		},
+		findById: (id: string) =>
+			lean(contacts.find((row) => row._id === String(id)) ?? null),
 	},
 	Deal: {
 		find: (filter: Record<string, unknown>) => {
@@ -160,6 +189,19 @@ beforeEach(() => {
 	lastCampaignSet = undefined;
 	lastDealFilter = undefined;
 	createDealCalls = [];
+	contacts = [
+		{
+			_id: CONTACT_ID,
+			merchantUrl: "https://notes.example/",
+			email: "hello@notes.example",
+			emailSource: "https://notes.example/contact",
+			optedOut: false,
+			bounced: false,
+			invitedCampaignIds: [{ toString: () => CAMPAIGN_ID }],
+		},
+	];
+	lastContactFilter = undefined;
+	contactUpdates = [];
 });
 
 describe("admin deals guard", () => {
@@ -170,6 +212,9 @@ describe("admin deals guard", () => {
 		["GET", "/deals"],
 		["POST", "/deals", {}],
 		["PATCH", `/deals/${DEAL_ID}`, { status: "published" }],
+		["GET", `/deals/${DEAL_ID}`],
+		["GET", "/merchant-contacts"],
+		["PATCH", `/merchant-contacts/${CONTACT_ID}`, { optedOut: true }],
 	];
 
 	it("answers 401 to a visitor without a session on every route", async () => {
@@ -186,6 +231,8 @@ describe("admin deals guard", () => {
 		}
 		expect(lastDealUpdate).toBeUndefined();
 		expect(createDealCalls).toHaveLength(0);
+		expect(contactUpdates).toHaveLength(0);
+		expect(contacts[0]?.optedOut).toBe(false);
 	});
 
 	it("refuses a cookie mutation from a foreign origin even for an admin", async () => {
@@ -385,6 +432,119 @@ describe("admin deal review", () => {
 			method: "PATCH",
 			role: "admin",
 			body: { status: "published" },
+		});
+		expect(response.status).toBe(404);
+	});
+});
+
+describe("admin single deal", () => {
+	it("returns one deal with string ids, and 404 for an unknown id", async () => {
+		const response = await call(`/deals/${DEAL_ID}`, { role: "admin" });
+		expect(response.status).toBe(200);
+		const { deal } = (await response.json()) as { deal: Row };
+		expect(deal._id).toBe(DEAL_ID);
+		expect(deal.campaignId).toBe(CAMPAIGN_ID);
+		expect(deal.source).toBe("scraped");
+		expect(
+			(await call("/deals/d00000000000000000000009", { role: "admin" })).status
+		).toBe(404);
+		expect((await call("/deals/not-an-id", { role: "admin" })).status).toBe(
+			404
+		);
+	});
+});
+
+describe("admin merchant contacts", () => {
+	it("lists contacts with filters and literal search, campaign ids as strings", async () => {
+		const response = await call(
+			"/merchant-contacts?optedOut=false&bounced=true&q=a.b",
+			{ role: "admin" }
+		);
+		expect(response.status).toBe(200);
+		expect(lastContactFilter).toMatchObject({
+			optedOut: false,
+			bounced: true,
+		});
+		const or = lastContactFilter?.$or as { email: { $regex: string } }[];
+		expect(or[2]?.email.$regex).toBe("a\\.b");
+		const body = (await response.json()) as {
+			contacts: Row[];
+			total: number;
+		};
+		expect(body.total).toBe(1);
+		expect(body.contacts[0]?.invitedCampaignIds).toEqual([CAMPAIGN_ID]);
+	});
+
+	it("filters complained, where false also matches a contact without the field", async () => {
+		await call("/merchant-contacts?complained=true", { role: "admin" });
+		expect(lastContactFilter).toEqual({ complained: true });
+		await call("/merchant-contacts?complained=false", { role: "admin" });
+		expect(lastContactFilter).toEqual({ complained: { $ne: true } });
+		expect(
+			(await call("/merchant-contacts?complained=yes", { role: "admin" }))
+				.status
+		).toBe(400);
+	});
+
+	it("always returns the opted-out, bounced and complained flags", async () => {
+		contacts = [
+			{
+				_id: CONTACT_ID,
+				merchantUrl: "https://old.example/",
+				email: "hi@old.example",
+				emailSource: "https://old.example/",
+				complained: true,
+			},
+		];
+		const response = await call("/merchant-contacts", { role: "admin" });
+		const { contacts: out } = (await response.json()) as { contacts: Row[] };
+		expect(out[0]).toMatchObject({
+			optedOut: false,
+			bounced: false,
+			complained: true,
+			invitedCampaignIds: [],
+		});
+	});
+
+	it("opts a contact out and stamps the time once", async () => {
+		const patch = () =>
+			call(`/merchant-contacts/${CONTACT_ID}`, {
+				method: "PATCH",
+				role: "admin",
+				body: { optedOut: true },
+			});
+		const first = await patch();
+		expect(first.status).toBe(200);
+		const { contact } = (await first.json()) as { contact: Row };
+		expect(contact.optedOut).toBe(true);
+		const stamped = contacts[0]?.optedOutAt;
+		expect(stamped).toBeInstanceOf(Date);
+		await patch();
+		expect(contacts[0]?.optedOutAt).toBe(stamped);
+	});
+
+	it("accepts nothing but { optedOut: true }: no opt back in, no other field", async () => {
+		const patch = (body: unknown) =>
+			call(`/merchant-contacts/${CONTACT_ID}`, {
+				method: "PATCH",
+				role: "admin",
+				body,
+			});
+		expect((await patch({ optedOut: false })).status).toBe(400);
+		expect((await patch({ optedOut: true, email: "x@y.example" })).status).toBe(
+			400
+		);
+		expect((await patch({ bounced: true })).status).toBe(400);
+		expect((await patch({})).status).toBe(400);
+		expect(contactUpdates).toHaveLength(0);
+		expect(contacts[0]?.optedOut).toBe(false);
+	});
+
+	it("answers 404 for a contact that does not exist", async () => {
+		const response = await call("/merchant-contacts/e00000000000000000000009", {
+			method: "PATCH",
+			role: "admin",
+			body: { optedOut: true },
 		});
 		expect(response.status).toBe(404);
 	});

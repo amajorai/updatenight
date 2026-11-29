@@ -2,12 +2,65 @@ import { describe, expect, it } from "bun:test";
 import {
 	ClickLimiter,
 	countryFilter,
+	dealEntryIds,
 	decodeDealCursor,
 	encodeDealCursor,
 	featuredRank,
 	parseDealCountry,
 	toDealPublic,
+	withDealEntries,
 } from "./deals-query.ts";
+
+describe("deal catalog entries", () => {
+	const base = toDealPublic({
+		_id: "d1",
+		campaignId: "c1",
+		countries: ["SG"],
+		dealUrl: "https://a.example/deal",
+		endsAt: new Date("2026-12-12T16:00:00.000Z"),
+		headline: "10% off",
+		kind: "software",
+		merchantName: "A",
+		merchantUrl: "https://a.example/",
+		startsAt: new Date("2026-12-01T00:00:00.000Z"),
+	});
+
+	it("reads each valid entry id once, whatever its case", () => {
+		const upper = "E00000000000000000000001";
+		expect(
+			dealEntryIds([
+				{ ...base, entryId: upper },
+				{ ...base, entryId: upper.toLowerCase() },
+				{ ...base, entryId: "not-an-id" },
+				base,
+			])
+		).toEqual([upper.toLowerCase()]);
+	});
+
+	it("matches an entry and its brand by id in any case and leaves the rest", () => {
+		const entryId = "e00000000000000000000001";
+		const out = withDealEntries(
+			[{ ...base, entryId: entryId.toUpperCase() }, base],
+			[
+				{
+					_id: entryId,
+					name: "Notes",
+					slug: "notes",
+					kind: "tool",
+					brandId: "B00000000000000000000001",
+				},
+			],
+			[{ _id: "b00000000000000000000001", logo: "https://cdn.example/n.png" }]
+		);
+		expect(out[0]?.entry).toEqual({
+			name: "Notes",
+			slug: "notes",
+			kind: "tool",
+			logo: "https://cdn.example/n.png",
+		});
+		expect(out[1]).toBe(base);
+	});
+});
 
 describe("deal country filter", () => {
 	it("reads two-letter codes in any case and WW, nothing else", () => {
