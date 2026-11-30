@@ -463,10 +463,10 @@ describe("extract stage", () => {
 		const result = await runExtract(fake.deps, { concurrency: 1 });
 
 		expect(result).toMatchObject({ errors: 2, written: 1 });
-		expect(fake.RawSource.byId(nameless)).toMatchObject({ attempts: 1 });
-		expect(String(fake.RawSource.byId(nameless)?.lastError)).toContain(
-			"answer had no product name"
-		);
+		expect(fake.RawSource.byId(nameless)).toMatchObject({
+			attempts: 1,
+			lastError: "extract: answer had no product name",
+		});
 		expect(fake.RawSource.byId(broken)).toMatchObject({
 			attempts: 3,
 			failed: true,
