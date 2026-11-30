@@ -4,6 +4,7 @@ import type {
 	CommunityPostRecord,
 	ShowcaseProjectRecord,
 } from "@updatenight/db";
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { Hono } from "hono";
 import { publicProfileInputSchema } from "../lib/community-schemas.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
@@ -127,12 +128,7 @@ community.put(
 			]);
 			return c.json(publicProfile(profile));
 		} catch (error) {
-			if (
-				typeof error === "object" &&
-				error !== null &&
-				"code" in error &&
-				error.code === 11_000
-			) {
+			if (isDuplicateKeyError(error)) {
 				return c.json({ error: "That handle is already taken." }, 409);
 			}
 			throw error;

@@ -1,5 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import type { CommunityPostRecord } from "@updatenight/db";
+import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import {
 	commentInputSchema,
@@ -7,7 +8,6 @@ import {
 	MAX_COMMENTS_PER_POST,
 	postInputSchema,
 } from "../lib/community-schemas.ts";
-import { isObjectId } from "../lib/object-id.ts";
 import { pageSkip } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";

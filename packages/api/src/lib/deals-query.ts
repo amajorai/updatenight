@@ -3,6 +3,7 @@
  * a database: which deals a visitor sees, in which order, and how a page
  * cursor reads.
  */
+import { isObjectId } from "@updatenight/db/object-id";
 import {
 	DEAL_COUNTRY_PATTERN,
 	type DealEntry,
@@ -192,13 +193,11 @@ export function dealPage(
 		: { deals };
 }
 
-const OBJECT_ID = /^[a-fA-F0-9]{24}$/;
-
 /** The catalog entry ids of a page of deals, each once, valid ids only. */
 export function dealEntryIds(deals: DealPublic[]): string[] {
 	const ids = new Set<string>();
 	for (const deal of deals) {
-		if (deal.entryId && OBJECT_ID.test(deal.entryId)) {
+		if (deal.entryId && isObjectId(deal.entryId)) {
 			ids.add(deal.entryId.toLowerCase());
 		}
 	}

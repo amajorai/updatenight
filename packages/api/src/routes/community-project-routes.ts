@@ -3,6 +3,7 @@ import type {
 	BuilderProfileRecord,
 	ShowcaseProjectRecord,
 } from "@updatenight/db";
+import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import {
 	projectInputSchema,
@@ -10,7 +11,6 @@ import {
 	talentQuerySchema,
 } from "../lib/community-schemas.ts";
 import { anyFieldContains } from "../lib/keyword-search.ts";
-import { isObjectId } from "../lib/object-id.ts";
 import { findPage } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";

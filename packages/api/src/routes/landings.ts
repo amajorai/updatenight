@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { isObjectId } from "@updatenight/db/object-id";
 import {
 	ALTERNATIVES_LIMIT,
 	categoryFromSlug,
@@ -17,7 +18,6 @@ import {
 	type LandingEntryRow,
 	landingSitemapPaths,
 } from "../lib/landings.ts";
-import { isObjectId } from "../lib/object-id.ts";
 import { brandsOfRows } from "../lib/row-brands.ts";
 import type { AppEnv } from "../types.ts";
 

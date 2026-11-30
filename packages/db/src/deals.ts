@@ -17,16 +17,16 @@ import {
 	type DealStatus,
 	WORLDWIDE,
 } from "@updatenight/types/deals";
+import { isDuplicateKeyError } from "./duplicate-key.ts";
 import { Campaign } from "./models/campaign.model.ts";
 import { Deal } from "./models/deal.model.ts";
+import { isObjectId } from "./object-id.ts";
 
 const DAY_MS = 86_400_000;
 const MAX_DISCOUNT_PERCENT = 100;
 const MAX_TEXT_LENGTH = 300;
 const MAX_CODE_LENGTH = 64;
 const MAX_URL_LENGTH = 2048;
-const DUPLICATE_KEY = 11_000;
-const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
 
 /** A deal input that cannot be stored; the message says which field. */
 export class DealInputError extends Error {
@@ -185,7 +185,7 @@ function optionalText(
 }
 
 function objectId(field: string, value: string): string {
-	if (!OBJECT_ID_PATTERN.test(value)) {
+	if (!isObjectId(value)) {
 		throw new DealInputError(field, `${field} is not a valid id`);
 	}
 	return value;
@@ -339,7 +339,7 @@ export async function createDeal(
 			status: deal.status,
 		};
 	} catch (error) {
-		if ((error as { code?: number }).code !== DUPLICATE_KEY) {
+		if (!isDuplicateKeyError(error)) {
 			throw error;
 		}
 		const existing = (await Deal.findOne({

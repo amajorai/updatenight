@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
@@ -20,12 +21,11 @@ waitlist.post(
 		try {
 			await Waitlist.create({ email, source });
 			return c.json({ ok: true });
-		} catch (err: unknown) {
-			const e = err as { code?: number };
-			if (e.code === 11_000) {
+		} catch (error) {
+			if (isDuplicateKeyError(error)) {
 				return c.json({ ok: true });
 			}
-			throw err;
+			throw error;
 		}
 	}
 );

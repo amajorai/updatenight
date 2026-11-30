@@ -1,12 +1,12 @@
 import { zValidator } from "@hono/zod-validator";
 import type { BuildEventRecord } from "@updatenight/db";
+import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import {
 	eventInputSchema,
 	eventQuerySchema,
 } from "../lib/community-schemas.ts";
 import { anyFieldContains } from "../lib/keyword-search.ts";
-import { isObjectId } from "../lib/object-id.ts";
 import { findPage } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
