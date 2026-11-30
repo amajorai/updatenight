@@ -10,6 +10,7 @@
  *
  * Run the campaign seed (deals-seed.ts) first.
  */
+import { runWhenStarted, withMongo } from "./db-script.ts";
 import type { CreateDealInput } from "./deals.ts";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -171,11 +172,7 @@ async function main(): Promise<void> {
 		);
 		process.exit(2);
 	}
-	const { Campaign, connectMongo, createDeal, Deal } = await import(
-		"./index.ts"
-	);
-	const mongo = await connectMongo();
-	try {
+	await withMongo(async ({ Campaign, createDeal, Deal }) => {
 		if (process.argv.includes("--remove")) {
 			const removed = await Deal.deleteMany({
 				merchantUrl: { $regex: SAMPLE_MERCHANT_URL_PATTERN.source },
@@ -205,14 +202,7 @@ async function main(): Promise<void> {
 			}
 		}
 		console.log(`Sample deals: ${created} created, ${existing} already there.`);
-	} finally {
-		await mongo.disconnect();
-	}
-}
-
-if (process.argv[1] === import.meta.filename) {
-	main().catch((error) => {
-		console.error(error);
-		process.exit(1);
 	});
 }
+
+runWhenStarted(import.meta.filename, main);
