@@ -1,7 +1,6 @@
 import { mock } from "bun:test";
-import { Hono } from "hono";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
-import type { AppEnv } from "../types.ts";
+import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
 // Shared stand-ins of the news.*.test.ts files. Each file registers
 // resetNewsFixtures as its beforeEach hook.
@@ -135,12 +134,10 @@ export function searchFrom(address: string, q = "release") {
 }
 
 export function searchAs(userId: string, address: string) {
-	const app = new Hono<AppEnv>();
-	app.use("*", async (c, next) => {
-		c.set("user", { id: userId, email: "builder@example.com" });
-		await next();
-	});
-	app.route("/", news);
+	const app = appWithViewer("/", news, () => ({
+		id: userId,
+		email: "builder@example.com",
+	}));
 	return app.request("/?q=release", {
 		headers: { "x-forwarded-for": address },
 	});

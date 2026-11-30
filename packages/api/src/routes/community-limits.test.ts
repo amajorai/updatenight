@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-import { Hono } from "hono";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
-import type { AppEnv } from "../types.ts";
+import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
 const budgets = fakeBudgetDatabase();
 const POST_ID = "66db00000000000000000000";
@@ -53,16 +52,11 @@ mock.module("@updatenight/db", () => ({
 
 const { community } = await import("./community.ts");
 
-const app = new Hono<AppEnv>();
-app.use("*", async (c, next) => {
-	c.set("user", {
-		id: currentUserId,
-		email: "builder@example.com",
-		name: "Ada",
-	});
-	await next();
-});
-app.route("/community", community);
+const app = appWithViewer("/community", community, () => ({
+	id: currentUserId,
+	email: "builder@example.com",
+	name: "Ada",
+}));
 
 function post(path: string, body: unknown): Response | Promise<Response> {
 	return app.request(`/community${path}`, {

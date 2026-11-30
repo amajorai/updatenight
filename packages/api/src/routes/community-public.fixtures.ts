@@ -1,6 +1,6 @@
 import { mock } from "bun:test";
-import { Hono } from "hono";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
+import { appWithViewer } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
 // Shared stand-ins of the community-public.*.test.ts files: community reads,
@@ -106,12 +106,7 @@ const { community } = await import("./community.ts");
 
 // The signed-in user of the next request; null for a visitor.
 export const session = { viewer: null as AppEnv["Variables"]["user"] };
-const app = new Hono<AppEnv>();
-app.use("*", async (c, next) => {
-	c.set("user", session.viewer);
-	await next();
-});
-app.route("/community", community);
+const app = appWithViewer("/community", community, () => session.viewer);
 
 export const signedIn = {
 	id: "user-1",

@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-import type { Context, Next } from "hono";
+import {
+	fakeStorage,
+	fileForm,
+	STORAGE_PUBLIC_URL as PUBLIC_URL,
+} from "../../test-fixtures/fake-storage.ts";
+import { signedInGuards } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
 // Team library reads and deletes, organization logos and private tools.
 // Storage, the database, the auth API and the public write budget are
 // stubbed, so nothing leaves the process.
 const ORG = "org-1";
-const PUBLIC_URL = "https://cdn.example.test";
 const NEW_LOGO_KEY = /^org-logos\/org-1\/[0-9a-f-]{36}\.png$/;
 
 let currentUser: AppEnv["Variables"]["user"] = null;
@@ -14,31 +18,9 @@ let membership: { role: string } | null = null;
 let storedOrg: { logo?: string } | null = null;
 let memberQueries: Record<string, unknown>[] = [];
 
-const storageEnv: Record<string, string | undefined> = {};
-let storageCalls: { command: string; input: Record<string, unknown> }[] = [];
-let failPut: Error | null = null;
-
-class PutObjectCommand {
-	readonly input: Record<string, unknown>;
-	constructor(input: Record<string, unknown>) {
-		this.input = input;
-	}
-}
-class DeleteObjectCommand {
-	readonly input: Record<string, unknown>;
-	constructor(input: Record<string, unknown>) {
-		this.input = input;
-	}
-}
-class S3Client {
-	send(command: PutObjectCommand | DeleteObjectCommand) {
-		const name = command instanceof PutObjectCommand ? "put" : "delete";
-		storageCalls.push({ command: name, input: command.input });
-		return name === "put" && failPut
-			? Promise.reject(failPut)
-			: Promise.resolve({});
-	}
-}
+const storage = fakeStorage();
+mock.module("@aws-sdk/client-s3", () => storage.s3Module);
+mock.module("@updatenight/env/server", () => ({ env: storage.env }));
 
 const updateOrganization = mock(
 	(_request: { body: { data: { logo: string }; organizationId: string } }) =>
@@ -92,25 +74,13 @@ const submitPublicTool = mock(
 		submitFailure ? Promise.reject(submitFailure) : Promise.resolve()
 );
 
-mock.module("../middleware/guards.ts", () => ({
-	requireUserMiddleware: () => async (context: Context<AppEnv>, next: Next) => {
-		if (!currentUser) {
-			return context.json({ error: "Unauthorized" }, 401);
-		}
-		context.set("user", currentUser);
-		await next();
-	},
-}));
+mock.module("../middleware/guards.ts", () =>
+	signedInGuards(() => currentUser)
+);
 mock.module("../lib/public-writes.ts", () => ({
 	PublicWriteLimitError,
 	submitPublicTool,
 }));
-mock.module("@aws-sdk/client-s3", () => ({
-	DeleteObjectCommand,
-	PutObjectCommand,
-	S3Client,
-}));
-mock.module("@updatenight/env/server", () => ({ env: storageEnv }));
 mock.module("@updatenight/auth", () => ({
 	auth: { api: { updateOrganization } },
 }));
@@ -139,18 +109,7 @@ beforeEach(() => {
 	membership = { role: "member" };
 	storedOrg = null;
 	memberQueries = [];
-	for (const key of Object.keys(storageEnv)) {
-		delete storageEnv[key];
-	}
-	Object.assign(storageEnv, {
-		R2_ACCOUNT_ID: "account",
-		R2_ACCESS_KEY_ID: "access-key",
-		R2_SECRET_ACCESS_KEY: "secret-key",
-		R2_BUCKET: "bucket",
-		R2_PUBLIC_URL: PUBLIC_URL,
-	});
-	storageCalls = [];
-	failPut = null;
+	storage.reset();
 	saves = [];
 	deletedSave = { _id: "save-1" };
 	tools = [];
@@ -177,16 +136,8 @@ function request(method: string, path: string, body?: FormData) {
 	return organizations.request(`/${ORG}${path}`, { method, body });
 }
 
-function logoForm(type = "image/png", size = 16) {
-	const extension = type.split("/")[1]?.replace("jpeg", "jpg");
-	const form = new FormData();
-	// Bun reads the type of an uploaded part from its file name.
-	form.set(
-		"logo",
-		new File([new Uint8Array(size)], `logo.${extension}`, { type })
-	);
-	return form;
-}
+const logoForm = (type?: string, size?: number) =>
+	fileForm("logo", type, size);
 
 describe("organization membership", () => {
 	it("refuses a user who is not a member on every route before any read", async () => {
@@ -208,7 +159,7 @@ describe("organization membership", () => {
 		);
 		expect(Save.find).not.toHaveBeenCalled();
 		expect(OrgTool.find).not.toHaveBeenCalled();
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 	});
 
 	it("requires a signed-in user", async () => {
@@ -270,16 +221,16 @@ describe("organization logo", () => {
 
 		expect(upload.status).toBe(403);
 		expect(removal.status).toBe(403);
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 		expect(updateOrganization).not.toHaveBeenCalled();
 	});
 
 	it("answers 503 without storage and refuses wrong or oversized files", async () => {
 		membership = { role: "owner" };
-		storageEnv.R2_PUBLIC_URL = undefined;
+		storage.env.R2_PUBLIC_URL = undefined;
 		expect((await request("POST", "/logo", logoForm())).status).toBe(503);
 
-		storageEnv.R2_PUBLIC_URL = PUBLIC_URL;
+		storage.env.R2_PUBLIC_URL = PUBLIC_URL;
 		expect((await request("POST", "/logo", new FormData())).status).toBe(400);
 		expect(
 			(await request("POST", "/logo", logoForm("image/svg+xml"))).status
@@ -293,7 +244,7 @@ describe("organization logo", () => {
 				)
 			).status
 		).toBe(400);
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 	});
 
 	it("stores the logo in the folder of the organization and removes its old one", async () => {
@@ -303,13 +254,13 @@ describe("organization logo", () => {
 		const { logo } = (await response.json()) as { logo: string };
 
 		expect(response.status).toBe(200);
-		expect(storageCalls.map((call) => call.command)).toEqual(["put", "delete"]);
-		expect(String(storageCalls[0]?.input.Key)).toMatch(NEW_LOGO_KEY);
-		expect(storageCalls[1]?.input).toEqual({
+		expect(storage.calls.map((call) => call.command)).toEqual(["put", "delete"]);
+		expect(String(storage.calls[0]?.input.Key)).toMatch(NEW_LOGO_KEY);
+		expect(storage.calls[1]?.input).toEqual({
 			Bucket: "bucket",
 			Key: `org-logos/${ORG}/old.png`,
 		});
-		expect(logo).toBe(`${PUBLIC_URL}/${storageCalls[0]?.input.Key}`);
+		expect(logo).toBe(`${PUBLIC_URL}/${storage.calls[0]?.input.Key}`);
 		expect(updateOrganization.mock.calls[0]?.[0].body).toEqual({
 			organizationId: ORG,
 			data: { logo },
@@ -325,19 +276,19 @@ describe("organization logo", () => {
 			"avatars/user-2/photo.png",
 		]) {
 			storedOrg = { logo: `${PUBLIC_URL}/${key}` };
-			storageCalls = [];
+			storage.calls = [];
 			expect((await request("POST", "/logo", logoForm())).status).toBe(200);
-			expect(storageCalls.map((call) => call.command)).toEqual(["put"]);
+			expect(storage.calls.map((call) => call.command)).toEqual(["put"]);
 
-			storageCalls = [];
+			storage.calls = [];
 			expect((await request("DELETE", "/logo")).status).toBe(200);
-			expect(storageCalls).toEqual([]);
+			expect(storage.calls).toEqual([]);
 		}
 	});
 
 	it("answers 502 without the storage error text and keeps the old logo", async () => {
 		membership = { role: "owner" };
-		failPut = new Error("AccessDenied for account 1234");
+		storage.failPut = new Error("AccessDenied for account 1234");
 		const response = await request("POST", "/logo", logoForm());
 		const text = await response.text();
 
@@ -352,7 +303,7 @@ describe("organization logo", () => {
 		const response = await request("DELETE", "/logo");
 
 		expect(await response.json()).toEqual({ ok: true });
-		expect(storageCalls).toEqual([
+		expect(storage.calls).toEqual([
 			{
 				command: "delete",
 				input: { Bucket: "bucket", Key: `org-logos/${ORG}/current.png` },

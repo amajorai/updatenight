@@ -1,7 +1,6 @@
 import { mock, setSystemTime } from "bun:test";
-import { Hono } from "hono";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
-import type { AppEnv } from "../types.ts";
+import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
 // Shared stand-ins of the search route tests. Each search.*.test.ts file
 // registers resetSearchFixtures and restoreSearchFixtures as its hooks.
@@ -117,16 +116,11 @@ export const { KEYWORD_SEARCH_PER_MINUTE } = await import(
 );
 
 export function authenticatedSearchApi(id = "user-1") {
-	const app = new Hono<AppEnv>();
-	app.use("*", async (c, next) => {
-		c.set("user", {
-			id,
-			email: "builder@example.com",
-			name: "Builder",
-		});
-		await next();
-	});
-	app.route("/api/search", search);
+	const app = appWithViewer("/api/search", search, () => ({
+		id,
+		email: "builder@example.com",
+		name: "Builder",
+	}));
 	return app;
 }
 

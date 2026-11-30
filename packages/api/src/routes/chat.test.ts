@@ -7,8 +7,8 @@ import {
 	it,
 	mock,
 } from "bun:test";
-import type { Context, Next } from "hono";
 import { Hono } from "hono";
+import { appWithViewer, requireViewer } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
 let signedInUser: AppEnv["Variables"]["user"] = {
@@ -91,22 +91,11 @@ mock.module("@updatenight/db", () => ({
 
 const { chat } = await import("./chat.ts");
 const app = new Hono<AppEnv>();
-app.use("*", async (context: Context<AppEnv>, next: Next) => {
-	if (!signedInUser) {
-		return context.json({ error: "Unauthorized" }, 401);
-	}
-	context.set("user", signedInUser);
-	await next();
-});
+app.use("*", requireViewer(() => signedInUser));
 app.route("/chat", chat);
 
 // Like the real session lookup: a visitor reaches the route without a user.
-const openApp = new Hono<AppEnv>();
-openApp.use("*", async (context: Context<AppEnv>, next: Next) => {
-	context.set("user", signedInUser);
-	await next();
-});
-openApp.route("/chat", chat);
+const openApp = appWithViewer("/chat", chat, () => signedInUser);
 
 afterAll(() => {
 	if (previousProviderKey === undefined) {

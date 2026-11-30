@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-import { Hono } from "hono";
+import { appWithViewer } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
 // Admin link ingest. The database and the scraper are stubbed, and the real
@@ -43,12 +43,7 @@ mock.module("@updatenight/scraper", () => ({ runJob }));
 const { ingest } = await import("./ingest.ts");
 
 let currentUser: AppEnv["Variables"]["user"] = null;
-const app = new Hono<AppEnv>();
-app.use("*", async (c, next) => {
-	c.set("user", currentUser);
-	await next();
-});
-app.route("/ingest", ingest);
+const app = appWithViewer("/ingest", ingest, () => currentUser);
 
 beforeEach(() => {
 	currentUser = { id: "admin-1", role: "admin" } as AppEnv["Variables"]["user"];

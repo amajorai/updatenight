@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { QUOTAS } from "@updatenight/config";
-import type { Context, Next } from "hono";
+import { signedInGuards } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
 let currentUser: AppEnv["Variables"]["user"] = {
@@ -77,15 +77,9 @@ const findSubscription = mock((_filter: Record<string, unknown>) => ({
 	lean: async () => currentSubscription,
 }));
 
-mock.module("../middleware/guards.ts", () => ({
-	requireUserMiddleware: () => async (context: Context<AppEnv>, next: Next) => {
-		if (!currentUser) {
-			return context.json({ error: "Unauthorized" }, 401);
-		}
-		context.set("user", currentUser);
-		await next();
-	},
-}));
+mock.module("../middleware/guards.ts", () =>
+	signedInGuards(() => currentUser)
+);
 mock.module("@updatenight/db", () => ({
 	// lib/quota.ts imports the raw client; the library tier lookup never uses it.
 	client: {},

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-import { Hono } from "hono";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
-import type { AppEnv } from "../types.ts";
+import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
 // Creating a post reserves from the community write budget.
 const budgets = fakeBudgetDatabase();
@@ -32,16 +31,11 @@ mock.module("@updatenight/db", () => ({
 const { community } = await import("./community.ts");
 
 function authenticatedCommunityApi() {
-	const app = new Hono<AppEnv>();
-	app.use("*", async (c, next) => {
-		c.set("user", {
-			id: "user-1",
-			email: "builder@example.com",
-			name: "Ada",
-		});
-		await next();
-	});
-	app.route("/api/community", community);
+	const app = appWithViewer("/api/community", community, () => ({
+		id: "user-1",
+		email: "builder@example.com",
+		name: "Ada",
+	}));
 	return app;
 }
 

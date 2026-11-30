@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
-import type { Context, Next } from "hono";
+import { roleGuards } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
 let currentUser: AppEnv["Variables"]["user"] = {
@@ -47,25 +47,9 @@ const findMember = mock(
 		currentMembership
 );
 
-mock.module("../middleware/guards.ts", () => ({
-	requireUserMiddleware: () => async (context: Context<AppEnv>, next: Next) => {
-		if (!currentUser) {
-			return context.json({ error: "Unauthorized" }, 401);
-		}
-		context.set("user", currentUser);
-		await next();
-	},
-	requireRoleMiddleware:
-		(role: string) => async (context: Context<AppEnv>, next: Next) => {
-			if (!currentUser) {
-				return context.json({ error: "Unauthorized" }, 401);
-			}
-			if (role === "admin" && currentUser.role !== "admin") {
-				return context.json({ error: "Forbidden" }, 403);
-			}
-			await next();
-		},
-}));
+mock.module("../middleware/guards.ts", () =>
+	roleGuards(() => currentUser)
+);
 mock.module("@updatenight/db", () => ({
 	Brand: { find: listBrands, findOne: findBrand },
 	BrandClaim: { create: createClaim, findOne: findPendingClaim },

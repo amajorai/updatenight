@@ -1,5 +1,5 @@
 import { mock } from "bun:test";
-import type { Context, Next } from "hono";
+import { roleGuards } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
 // Shared stand-ins of tool-requests.test.ts. The test file registers
@@ -96,25 +96,9 @@ export const createFastTrackCheckout = mock(
 	})
 );
 
-mock.module("../middleware/guards.ts", () => ({
-	requireUserMiddleware: () => async (context: Context<AppEnv>, next: Next) => {
-		if (!stubs.currentUser) {
-			return context.json({ error: "Unauthorized" }, 401);
-		}
-		context.set("user", stubs.currentUser);
-		await next();
-	},
-	requireRoleMiddleware:
-		(role: string) => async (context: Context<AppEnv>, next: Next) => {
-			if (!stubs.currentUser) {
-				return context.json({ error: "Unauthorized" }, 401);
-			}
-			if (role === "admin" && stubs.currentRole !== "admin") {
-				return context.json({ error: "Forbidden" }, 403);
-			}
-			await next();
-		},
-}));
+mock.module("../middleware/guards.ts", () =>
+	roleGuards(() => stubs.currentUser, () => stubs.currentRole)
+);
 const preview = await import("@updatenight/api/preview");
 mock.module("@updatenight/api/preview", () => ({ ...preview, fetchPreview }));
 mock.module("@updatenight/payments", () => ({
