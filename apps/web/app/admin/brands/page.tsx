@@ -1,9 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@updatenight/ui/components/button";
-import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
 	Dialog,
 	DialogContent,
@@ -16,15 +14,12 @@ import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 } from "@updatenight/ui/components/dropdown-menu";
-import { Input } from "@updatenight/ui/components/input";
-import { Label } from "@updatenight/ui/components/label";
 import { CheckIcon, PencilIcon, TrashIcon, UploadIcon } from "lucide-react";
-import { type FormEvent, useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
-import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
 import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
 import { PageHeader } from "@/src/components/page-header";
@@ -37,288 +32,14 @@ import {
 	fetchAdminBrandsAction,
 	updateBrandAction,
 } from "./actions";
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface BrandRow {
-	_id: string;
-	description?: string;
-	entryCount: number;
-	logo?: string;
-	name: string;
-	slug: string;
-	verified: boolean;
-	website?: string;
-}
-
-interface BrandInput {
-	description: string;
-	name: string;
-	slug: string;
-	verified: boolean;
-	website: string;
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const RE_NON_SLUG = /[^a-z0-9]+/g;
-const RE_TRIM_DASHES = /^-+|-+$/g;
-
-function slugify(text: string): string {
-	return text
-		.toLowerCase()
-		.replace(RE_NON_SLUG, "-")
-		.replace(RE_TRIM_DASHES, "");
-}
-
-const EMPTY_FORM: BrandInput = {
-	name: "",
-	slug: "",
-	website: "",
-	description: "",
-	verified: false,
-};
-
-// ---------------------------------------------------------------------------
-// Query key
-// ---------------------------------------------------------------------------
-
-const BRANDS_QUERY_KEY = ["admin", "brands"] as const;
-
-// ---------------------------------------------------------------------------
-// Column definitions
-// ---------------------------------------------------------------------------
-
-const BRAND_COLUMNS: ColumnDef<BrandRow>[] = [
-	getDataGridSelectColumn<BrandRow>(),
-	{
-		id: "logo",
-		header: "Logo",
-		size: 52,
-		enableSorting: false,
-		cell: ({ row }) => {
-			const brand = row.original;
-			return brand.logo ? (
-				// biome-ignore lint/performance/noImgElement: admin page with dynamic brand logo URLs
-				<img
-					alt={brand.name}
-					className="ml-2 size-6 rounded object-cover ring-1 ring-foreground/10"
-					height={24}
-					src={brand.logo}
-					width={24}
-				/>
-			) : (
-				<div className="ml-2 flex size-6 items-center justify-center rounded bg-foreground/10 font-medium text-foreground/40 text-xs">
-					{brand.name[0]}
-				</div>
-			);
-		},
-	},
-	{
-		accessorKey: "name",
-		header: "Name",
-		size: 200,
-		meta: { cell: { variant: "short-text" } },
-	},
-	{
-		accessorKey: "slug",
-		header: "Slug",
-		size: 160,
-		cell: ({ getValue }) => (
-			<span className="px-2 font-mono text-muted-foreground text-xs">
-				{getValue() as string}
-			</span>
-		),
-	},
-	{
-		accessorKey: "website",
-		header: "Website",
-		size: 200,
-		meta: { cell: { variant: "url" } },
-	},
-	{
-		accessorKey: "verified",
-		header: "Verified",
-		size: 80,
-		cell: ({ getValue }) => {
-			const verified = getValue() === true;
-			return (
-				<span
-					aria-label={verified ? "Verified" : "Not verified"}
-					className="px-2"
-					role="img"
-				>
-					{verified ? (
-						<CheckIcon aria-hidden="true" className="size-4 text-primary" />
-					) : null}
-				</span>
-			);
-		},
-	},
-	{
-		accessorKey: "entryCount",
-		header: "Entries",
-		size: 80,
-		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-sm">
-				{getValue() as number}
-			</span>
-		),
-	},
-	{
-		accessorKey: "description",
-		header: "Description",
-		size: 280,
-		cell: ({ getValue }) => (
-			<span className="block truncate px-2 text-muted-foreground text-xs">
-				{(getValue() as string) || "–"}
-			</span>
-		),
-	},
-	{
-		accessorKey: "createdAt",
-		header: "Created",
-		size: 110,
-		cell: ({ getValue }) => {
-			const value = getValue() as string | undefined;
-			return (
-				<span className="px-2 text-muted-foreground text-xs">
-					{value ? new Date(value).toLocaleDateString() : "–"}
-				</span>
-			);
-		},
-	},
-];
-
-// ---------------------------------------------------------------------------
-// BrandForm
-// ---------------------------------------------------------------------------
-
-function BrandForm({
-	error,
-	initial,
-	onCancel,
-	onSubmit,
-	saving,
-	submitLabel,
-}: {
-	error: string | null;
-	initial: BrandInput;
-	onCancel: () => void;
-	onSubmit: (values: BrandInput) => Promise<void>;
-	saving: boolean;
-	submitLabel: string;
-}) {
-	const [form, setForm] = useState<BrandInput>(initial);
-	const [autoSlug, setAutoSlug] = useState(!initial.slug);
-
-	function set<K extends keyof BrandInput>(key: K, value: BrandInput[K]) {
-		setForm((prev) => ({ ...prev, [key]: value }));
-	}
-
-	async function handleSubmit(e: FormEvent) {
-		e.preventDefault();
-		await onSubmit(form);
-	}
-
-	return (
-		<form className="space-y-4" onSubmit={handleSubmit}>
-			{error && (
-				<div className="rounded bg-red-500/10 px-3 py-2 text-red-400 text-sm">
-					{error}
-				</div>
-			)}
-			<div className="grid grid-cols-2 gap-4">
-				<div className="flex flex-col gap-1">
-					<Label
-						className="font-normal text-foreground/50 text-xs"
-						htmlFor="b-name"
-					>
-						Name <span className="text-red-400">*</span>
-					</Label>
-					<Input
-						id="b-name"
-						onChange={(e) => {
-							set("name", e.target.value);
-							if (autoSlug) {
-								set("slug", slugify(e.target.value));
-							}
-						}}
-						required
-						value={form.name}
-					/>
-				</div>
-				<div className="flex flex-col gap-1">
-					<Label
-						className="font-normal text-foreground/50 text-xs"
-						htmlFor="b-slug"
-					>
-						Slug
-					</Label>
-					<Input
-						id="b-slug"
-						onChange={(e) => {
-							set("slug", e.target.value);
-							setAutoSlug(false);
-						}}
-						placeholder="auto"
-						value={form.slug}
-					/>
-				</div>
-			</div>
-			<div className="flex flex-col gap-1">
-				<Label
-					className="font-normal text-foreground/50 text-xs"
-					htmlFor="b-website"
-				>
-					Website
-				</Label>
-				<Input
-					id="b-website"
-					onChange={(e) => set("website", e.target.value)}
-					placeholder="vercel.com"
-					type="url"
-					value={form.website}
-				/>
-			</div>
-			<div className="flex flex-col gap-1">
-				<Label
-					className="font-normal text-foreground/50 text-xs"
-					htmlFor="b-desc"
-				>
-					Description
-				</Label>
-				<Input
-					id="b-desc"
-					onChange={(e) => set("description", e.target.value)}
-					value={form.description}
-				/>
-			</div>
-			<div className="flex items-center gap-2">
-				<Checkbox
-					checked={form.verified}
-					id="b-verified"
-					onCheckedChange={(checked) => set("verified", checked === true)}
-				/>
-				<Label className="font-normal" htmlFor="b-verified">
-					Verified brand
-				</Label>
-			</div>
-			<div className="flex justify-end gap-2 pt-2">
-				<Button onClick={onCancel} type="button" variant="ghost">
-					Cancel
-				</Button>
-				<Button disabled={saving} type="submit" variant="default">
-					{saving ? "Saving…" : submitLabel}
-				</Button>
-			</div>
-		</form>
-	);
-}
+import { BrandForm } from "./brand-form";
+import { BRAND_COLUMNS } from "./brands-columns";
+import {
+	BRANDS_QUERY_KEY,
+	type BrandInput,
+	type BrandRow,
+	EMPTY_FORM,
+} from "./brands-shared";
 
 // ---------------------------------------------------------------------------
 // AdminBrandsPage
