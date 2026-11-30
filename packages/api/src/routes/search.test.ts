@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { ANON_QUOTAS } from "@updatenight/config";
+import { expectLimitAnswer } from "../../test-fixtures/limit-answer.ts";
 import {
 	accountSearch,
 	budgets,
@@ -155,16 +156,8 @@ describe("semantic search for visitors without an account", () => {
 		find.mockClear();
 
 		const response = await visitorSearch();
-		const body = (await response.json()) as LimitBody;
+		const body = await expectLimitAnswer(response, "anonymous_limit", 3600);
 
-		expect(response.status).toBe(429);
-		expect(body.reason).toBe("anonymous_limit");
-		expect(typeof body.error).toBe("string");
-		expect(body.retryAfterSeconds).toBeGreaterThan(0);
-		expect(body.retryAfterSeconds).toBeLessThanOrEqual(3600);
-		expect(response.headers.get("Retry-After")).toBe(
-			String(body.retryAfterSeconds)
-		);
 		expect("blurred" in body).toBe(false);
 		expect(semanticSearch).not.toHaveBeenCalled();
 		// A reached semantic limit is not answered by keyword instead.
@@ -206,15 +199,8 @@ describe("semantic search for visitors without an account", () => {
 		budgets.setGlobalCount("search", ANON_QUOTAS.uncachedEmbeddingsPerDay);
 
 		const response = await visitorSearch("203.0.113.50", "never seen");
-		const body = (await response.json()) as LimitBody;
 
-		expect(response.status).toBe(429);
-		expect(body.reason).toBe("global_budget");
-		expect(body.retryAfterSeconds).toBeGreaterThan(0);
-		expect(body.retryAfterSeconds).toBeLessThanOrEqual(86_400);
-		expect(response.headers.get("Retry-After")).toBe(
-			String(body.retryAfterSeconds)
-		);
+		await expectLimitAnswer(response, "global_budget", 86_400);
 		expect(providerCall).not.toHaveBeenCalled();
 		expect(find).not.toHaveBeenCalled();
 		expect(budgets.globalCount("search")).toBe(

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { expectLimitAnswer } from "../../test-fixtures/limit-answer.ts";
 import {
 	budgets,
 	countFilters,
@@ -180,20 +181,8 @@ describe("news search rate limit", () => {
 		countNews.mockClear();
 
 		const response = await searchFrom("203.0.113.7");
-		const body = (await response.json()) as {
-			error: string;
-			reason: string;
-			retryAfterSeconds: number;
-		};
+		const body = await expectLimitAnswer(response, "rate_limit", 60);
 
-		expect(response.status).toBe(429);
-		expect(body.reason).toBe("rate_limit");
-		expect(typeof body.error).toBe("string");
-		expect(body.retryAfterSeconds).toBeGreaterThan(0);
-		expect(body.retryAfterSeconds).toBeLessThanOrEqual(60);
-		expect(response.headers.get("Retry-After")).toBe(
-			String(body.retryAfterSeconds)
-		);
 		expect(Object.keys(body).sort()).toEqual([
 			"error",
 			"reason",

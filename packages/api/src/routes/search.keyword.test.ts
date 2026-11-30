@@ -7,6 +7,7 @@ import {
 	setSystemTime,
 	spyOn,
 } from "bun:test";
+import { expectLimitAnswer } from "../../test-fixtures/limit-answer.ts";
 import {
 	accountSearch,
 	budgets,
@@ -259,17 +260,9 @@ describe("keyword search rate limit", () => {
 		find.mockClear();
 
 		const response = await visitorSearch();
-		const body = (await response.json()) as LimitBody;
 
 		expect(KEYWORD_SEARCH_PER_MINUTE).toBe(120);
-		expect(response.status).toBe(429);
-		expect(body.reason).toBe("rate_limit");
-		expect(typeof body.error).toBe("string");
-		expect(body.retryAfterSeconds).toBeGreaterThan(0);
-		expect(body.retryAfterSeconds).toBeLessThanOrEqual(60);
-		expect(response.headers.get("Retry-After")).toBe(
-			String(body.retryAfterSeconds)
-		);
+		const body = await expectLimitAnswer(response, "rate_limit", 60);
 		expect(Object.keys(body).sort()).toEqual([
 			"error",
 			"reason",
