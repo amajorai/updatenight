@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { flow, pageForRole, webUrl } from "./admin-workflows.fixture.mjs";
 import {
+	submitSearch,
 	waitForMockState,
 	waitForText,
 } from "./admin-workflows.page-helpers.mjs";
@@ -12,6 +13,27 @@ import {
 	seedShowcaseProject,
 } from "./admin-workflows.seeds.mjs";
 import { state } from "./admin-workflows.state.mjs";
+
+// The listing link of a showcase project, named by its exact title.
+function projectLink(page, project) {
+	return page.getByRole("link", { name: project.title, exact: true });
+}
+
+// Waits until the first seeded showcase project is listed and the second one
+// is listed too (secondShown) or gone.
+async function waitForShowcaseProjects(page, { secondShown }) {
+	await projectLink(page, seedShowcaseProject).waitFor();
+	await projectLink(page, seedSecondShowcaseProject).waitFor({
+		state: secondShown ? "visible" : "hidden",
+	});
+}
+
+// Waits until the page URL has `value` in the query parameter `name`.
+async function waitForQuery(page, name, value) {
+	await page.waitForURL(
+		(currentUrl) => new URL(currentUrl.href).searchParams.get(name) === value
+	);
+}
 
 export function registerCommunityFlows() {
 	flow(
@@ -97,23 +119,13 @@ export function registerCommunityFlows() {
 				title: "Regression Portfolio Project",
 				type: "website",
 			});
-			await page
-				.getByRole("link", {
-					name: "Regression Portfolio Project",
-					exact: true,
-				})
-				.waitFor();
+			await projectLink(page, savedProject).waitFor();
 
 			await page.getByRole("link", { name: "View public page" }).click();
 			await page.waitForURL(`${webUrl}/people/regression-builder`);
 			await page.getByRole("heading", { name: "Regression Builder" }).waitFor();
 			await page.getByText("Open to work", { exact: true }).waitFor();
-			await page
-				.getByRole("link", {
-					name: "Regression Portfolio Project",
-					exact: true,
-				})
-				.waitFor();
+			await projectLink(page, savedProject).waitFor();
 		}
 	);
 
@@ -135,52 +147,14 @@ export function registerCommunityFlows() {
 			await page.goto(`${webUrl}/projects`, { waitUntil: "domcontentloaded" });
 			const projectSearchForm = page.locator('form[action="/projects"]');
 			await page.getByRole("heading", { name: "Made by builders." }).waitFor();
-			await page
-				.getByRole("link", {
-					name: seedShowcaseProject.title,
-					exact: true,
-				})
-				.waitFor();
-			await page
-				.getByRole("link", {
-					name: seedSecondShowcaseProject.title,
-					exact: true,
-				})
-				.waitFor();
+			await waitForShowcaseProjects(page, { secondShown: true });
 
 			await page.getByLabel("Filter by project type").selectOption("website");
-			await projectSearchForm
-				.getByRole("button", { name: "Search", exact: true })
-				.click();
-			await page
-				.getByRole("link", {
-					name: seedShowcaseProject.title,
-					exact: true,
-				})
-				.waitFor();
-			await page
-				.getByRole("link", {
-					name: seedSecondShowcaseProject.title,
-					exact: true,
-				})
-				.waitFor({ state: "hidden" });
+			await submitSearch(projectSearchForm);
+			await waitForShowcaseProjects(page, { secondShown: false });
 			await page.getByRole("link", { name: "AI", exact: true }).first().click();
-			await page.waitForURL(
-				(currentUrl) =>
-					new URL(currentUrl.href).searchParams.get("category") === "AI"
-			);
-			await page
-				.getByRole("link", {
-					name: seedShowcaseProject.title,
-					exact: true,
-				})
-				.waitFor();
-			await page
-				.getByRole("link", {
-					name: seedSecondShowcaseProject.title,
-					exact: true,
-				})
-				.waitFor({ state: "hidden" });
+			await waitForQuery(page, "category", "AI");
+			await waitForShowcaseProjects(page, { secondShown: false });
 
 			await page
 				.getByRole("link", {
@@ -210,12 +184,7 @@ export function registerCommunityFlows() {
 			await page
 				.getByRole("heading", { name: seedPublicProfile.displayName })
 				.waitFor();
-			await page
-				.getByRole("link", {
-					name: seedShowcaseProject.title,
-					exact: true,
-				})
-				.waitFor();
+			await projectLink(page, seedShowcaseProject).waitFor();
 			assert.equal(
 				state.apiCalls.includes(
 					`GET /api/community/projects/${seedShowcaseProject.id}`
@@ -236,10 +205,7 @@ export function registerCommunityFlows() {
 		await page.getByText("Design Builder", { exact: true }).waitFor();
 
 		await page.getByRole("link", { name: "AI", exact: true }).click();
-		await page.waitForURL(
-			(currentUrl) =>
-				new URL(currentUrl.href).searchParams.get("skill") === "AI"
-		);
+		await waitForQuery(page, "skill", "AI");
 		await page.getByRole("heading", { name: "AI builders" }).waitFor();
 		await page.getByText("Regression Builder", { exact: true }).waitFor();
 		await page
@@ -247,13 +213,8 @@ export function registerCommunityFlows() {
 			.waitFor({ state: "hidden" });
 
 		await page.getByLabel("Open to work").check();
-		await talentSearchForm
-			.getByRole("button", { name: "Search", exact: true })
-			.click();
-		await page.waitForURL(
-			(currentUrl) =>
-				new URL(currentUrl.href).searchParams.get("openToWork") === "true"
-		);
+		await submitSearch(talentSearchForm);
+		await waitForQuery(page, "openToWork", "true");
 		await page.getByText("Regression Builder", { exact: true }).waitFor();
 		await page
 			.getByRole("article")
@@ -261,13 +222,8 @@ export function registerCommunityFlows() {
 			.getByText("Open to work", { exact: true })
 			.waitFor();
 		await page.getByLabel("Search builders").fill("TypeScript");
-		await talentSearchForm
-			.getByRole("button", { name: "Search", exact: true })
-			.click();
-		await page.waitForURL(
-			(currentUrl) =>
-				new URL(currentUrl.href).searchParams.get("q") === "TypeScript"
-		);
+		await submitSearch(talentSearchForm);
+		await waitForQuery(page, "q", "TypeScript");
 		await page.getByText("Regression Builder", { exact: true }).waitFor();
 		assert.equal(
 			state.apiCalls.some(

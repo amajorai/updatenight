@@ -100,6 +100,12 @@ export async function selectAllDataRows(page) {
 	await checkbox.locator("xpath=../label").click();
 }
 
+// Submits a listing search form (or the element around a search field) with
+// its Search button.
+export async function submitSearch(form) {
+	await form.getByRole("button", { name: "Search", exact: true }).click();
+}
+
 export async function exerciseAdminGridSettings(page, config) {
 	await page.goto(`${webUrl}${config.path}`, { waitUntil: "domcontentloaded" });
 	const grid = page.getByRole("grid", { name: "Data grid" });
