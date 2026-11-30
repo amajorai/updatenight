@@ -1,17 +1,13 @@
-import type { Metadata } from "next";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { PricingClient } from "@/src/components/pricing-client";
 import { SeasonalDealBanner } from "@/src/components/seasonal-deal-banner";
 import { getServerSession } from "@/src/lib/auth-server";
 import { isProjectPackAvailable } from "@/src/lib/pricing-offers";
+import { pricingMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
-export const metadata: Metadata = {
-	title: "Pricing",
-	description:
-		"The catalog is always free. Pro unlocks unlimited semantic search, personal library, and more from $0.27/day.",
-};
+export const metadata = pricingMetadata;
 
 interface ApiSubscription {
 	status?: string;

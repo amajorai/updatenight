@@ -1,14 +1,10 @@
-import type { Metadata } from "next";
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryBrowser } from "@/src/components/discovery";
 import { ListingError } from "@/src/components/listing-error";
+import { skillsListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
-export const metadata: Metadata = {
-	title: "Agent skills",
-	description:
-		"Browse and discover agent skills, reusable prompt packages, and agent components.",
-};
+export const generateMetadata = skillsListMetadata;
 
 const TITLE = "Skills";
 const SUBTITLE =

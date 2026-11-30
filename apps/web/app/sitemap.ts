@@ -1,46 +1,48 @@
 import type { MetadataRoute } from "next";
-import { publicFetch } from "@/src/lib/public-api";
+import {
+	extraSitemapPaths,
+	parseSitemapId,
+	type SitemapPath,
+	STATIC_SITEMAP_PATHS,
+	toSitemapItems,
+} from "@/src/lib/seo/sitemap";
+import {
+	fetchSitemapPart,
+	loadSitemapExtra,
+	loadSitemapIds,
+} from "@/src/lib/seo/sitemap-data";
 import { SITE_URL } from "@/src/lib/site";
 
-// Rebuild the sitemap at most once an hour.
+// Rebuild each sitemap file at most once an hour.
 export const revalidate = 3600;
 
-interface SitemapPath {
-	lastmod?: string;
-	path: string;
-	priority: string;
+/**
+ * One sitemap file per part and page, served at /sitemap/<id>.xml. The index
+ * that lists them is app/sitemap-index.xml (rewritten from /sitemap.xml).
+ */
+export async function generateSitemaps(): Promise<{ id: string }[]> {
+	const ids = await loadSitemapIds();
+	return ids.map((id) => ({ id }));
 }
 
-const STATIC_PATHS: SitemapPath[] = [
-	{ path: "/", priority: "1.0" },
-	{ path: "/tools", priority: "0.9" },
-	{ path: "/skills", priority: "0.9" },
-	{ path: "/mcp", priority: "0.9" },
-	{ path: "/libraries", priority: "0.9" },
-	{ path: "/news", priority: "0.8" },
-	{ path: "/publishers", priority: "0.8" },
-	{ path: "/pricing", priority: "0.7" },
-];
-
-function toSitemapItem(item: SitemapPath): MetadataRoute.Sitemap[number] {
-	return {
-		url: item.path === "/" ? SITE_URL : `${SITE_URL}${item.path}`,
-		lastModified: item.lastmod,
-		priority: Number(item.priority),
-	};
-}
-
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-	let dynamicPaths: SitemapPath[] = [];
-	try {
-		const data = await publicFetch<{
-			entries: SitemapPath[];
-			publishers: SitemapPath[];
-		}>("/api/sitemap.json", { revalidate });
-		dynamicPaths = [...data.entries, ...data.publishers];
-	} catch {
-		// API down (also during a build without the API): serve the static
-		// routes now; the next revalidation adds the entries.
+async function sitemapPaths(id: string): Promise<SitemapPath[]> {
+	const parsed = parseSitemapId(id);
+	if (!parsed) {
+		return [];
 	}
-	return [...STATIC_PATHS, ...dynamicPaths].map(toSitemapItem);
+	if (parsed.kind === "static") {
+		return STATIC_SITEMAP_PATHS;
+	}
+	if (parsed.kind === "extra") {
+		return extraSitemapPaths(await loadSitemapExtra(), parsed.page);
+	}
+	return await fetchSitemapPart(parsed.part, parsed.page);
+}
+
+export default async function sitemap({
+	id,
+}: {
+	id: Promise<string>;
+}): Promise<MetadataRoute.Sitemap> {
+	return toSitemapItems(await sitemapPaths(await id), SITE_URL);
 }

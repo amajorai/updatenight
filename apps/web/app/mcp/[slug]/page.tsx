@@ -4,12 +4,16 @@ import { cn } from "@updatenight/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { EntryDetailClient } from "@/src/components/entry-detail-client";
 import { EntryMeta } from "@/src/components/entry-meta";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { JsonLd } from "@/src/components/json-ld";
+import { EntryLinks } from "@/src/components/seo/entry-links";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
 import { catalogEntryJsonLd } from "@/src/lib/json-ld";
+import { categoryChipHref } from "@/src/lib/seo/landings";
+import { outboundRel } from "@/src/lib/seo/links";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 interface EntryBody {
@@ -164,7 +168,7 @@ export default async function McpEntryPage({
 					<a
 						className={cn(buttonVariants({ variant: "default", size: "sm" }))}
 						href={appendRef(entry.homepageUrl)}
-						rel="noopener noreferrer"
+						rel={outboundRel(entry)}
 						target="_blank"
 					>
 						Visit site
@@ -175,7 +179,7 @@ export default async function McpEntryPage({
 								buttonVariants({ variant: "secondary", size: "sm" })
 							)}
 							href={appendRef(entry.repoUrl)}
-							rel="noopener noreferrer"
+							rel={outboundRel(entry)}
 							target="_blank"
 						>
 							<GithubMark className="size-4" />
@@ -188,7 +192,7 @@ export default async function McpEntryPage({
 								buttonVariants({ variant: "secondary", size: "sm" })
 							)}
 							href={appendRef(entry.docsUrl)}
-							rel="noopener noreferrer"
+							rel={outboundRel(entry)}
 							target="_blank"
 						>
 							Docs
@@ -200,7 +204,7 @@ export default async function McpEntryPage({
 						{entry.categories.map((cat: string) => (
 							<Link
 								className="inline-flex items-center rounded-full bg-foreground/10 px-2.5 py-0.5 text-foreground/70 text-xs transition-colors hover:bg-foreground/20 hover:text-foreground"
-								href={`/mcp?category=${encodeURIComponent(cat)}`}
+								href={categoryChipHref("mcp", cat)}
 								key={cat}
 							>
 								{cat}
@@ -258,6 +262,10 @@ export default async function McpEntryPage({
 					)}
 				</div>
 			)}
+
+			<Suspense fallback={null}>
+				<EntryLinks entry={entry} kind="mcp" />
+			</Suspense>
 		</div>
 	);
 }

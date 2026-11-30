@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import { ListingError } from "@/src/components/listing-error";
+import { publishersListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 import { PublishersClient } from "./publishers-client";
 
-export const metadata: Metadata = {
-	title: "Publishers",
-	description: "Companies and organizations behind the tools in our catalog.",
-};
+export const generateMetadata = publishersListMetadata;
 
 interface ApiBrand {
 	_id: string;

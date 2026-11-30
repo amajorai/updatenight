@@ -41,11 +41,25 @@ export function breadcrumbJsonLd(crumbs: Crumb[]) {
 	};
 }
 
+/**
+ * An Offer only when the pricing tier states the price: free and open source
+ * entries cost 0. Paid, freemium and unknown tiers carry no price, so they
+ * get no offer at all.
+ */
+export function offersFor(pricing: string | null | undefined) {
+	if (pricing === "free" || pricing === "open-source") {
+		return { "@type": "Offer", price: "0", priceCurrency: "USD" } as const;
+	}
+	return;
+}
+
 interface EntryJsonLdInput {
 	codeRepository?: string;
 	description?: string;
 	image?: string;
 	name: string;
+	/** Offer from a pricing tier that states the price, else none. */
+	offers?: ReturnType<typeof offersFor>;
 	path: string;
 	/** schema.org type: SoftwareApplication for tools and MCP servers. */
 	type: "SoftwareApplication" | "SoftwareSourceCode";
@@ -61,14 +75,18 @@ export function entryJsonLd(input: EntryJsonLdInput) {
 		image: input.image ? absoluteUrl(input.image) : undefined,
 	};
 	if (input.type === "SoftwareApplication") {
-		return { ...base, applicationCategory: "DeveloperApplication" };
+		return {
+			...base,
+			applicationCategory: "DeveloperApplication",
+			offers: input.offers,
+		};
 	}
 	return { ...base, codeRepository: input.codeRepository };
 }
 
 const CATALOG_KINDS = {
 	tool: { label: "Tools", path: "/tools", type: "SoftwareApplication" },
-	skill: { label: "Skills", path: "/skills", type: "SoftwareSourceCode" },
+	skill: { label: "Skills", path: "/skills", type: "SoftwareApplication" },
 	mcp: { label: "MCP servers", path: "/mcp", type: "SoftwareApplication" },
 } as const;
 
@@ -76,6 +94,7 @@ const CATALOG_KINDS = {
 export function catalogEntryJsonLd(entry: {
 	kind: keyof typeof CATALOG_KINDS;
 	name: string;
+	pricing?: string;
 	repoUrl?: string;
 	slug: string;
 	tagline?: string;
@@ -90,6 +109,7 @@ export function catalogEntryJsonLd(entry: {
 			path,
 			image: `/og/${entry.kind}/${entry.slug}`,
 			codeRepository: entry.repoUrl,
+			offers: offersFor(entry.pricing),
 		}),
 		breadcrumbJsonLd([
 			{ name: "Home", path: "/" },

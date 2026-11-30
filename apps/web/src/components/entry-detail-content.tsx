@@ -11,6 +11,7 @@ import { useModalClose } from "@/src/components/intercepted-modal";
 import { SavePopover } from "@/src/components/save-popover";
 import type { FullEntry } from "@/src/lib/fetch-entry-preview";
 import { categoryHref } from "@/src/lib/kind-path";
+import { outboundRel } from "@/src/lib/seo/links";
 
 type PartialEntry = Pick<
 	FullEntry,
@@ -81,7 +82,7 @@ export function EntryDetailContent({
 						<a
 							className={cn(buttonVariants({ variant: "default", size: "sm" }))}
 							href={appendRef(full.homepageUrl)}
-							rel="noopener noreferrer"
+							rel={outboundRel()}
 							target="_blank"
 						>
 							Visit site
@@ -92,7 +93,7 @@ export function EntryDetailContent({
 									buttonVariants({ variant: "secondary", size: "sm" })
 								)}
 								href={appendRef(full.repoUrl)}
-								rel="noopener noreferrer"
+								rel={outboundRel()}
 								target="_blank"
 							>
 								<GithubMark className="size-4" />
@@ -105,7 +106,7 @@ export function EntryDetailContent({
 									buttonVariants({ variant: "secondary", size: "sm" })
 								)}
 								href={appendRef(full.docsUrl)}
-								rel="noopener noreferrer"
+								rel={outboundRel()}
 								target="_blank"
 							>
 								Docs

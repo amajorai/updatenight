@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
 import { ComponentLibraryGrid } from "@/src/components/component-gallery";
 import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { fetchComponentLibraries } from "@/src/lib/component-library-data";
+import { librariesListMetadata } from "@/src/lib/seo/pages";
 
-export const metadata: Metadata = {
-	title: "Component libraries",
-	description:
-		"Explore component libraries in live, visual galleries. Open each component to preview it, save it, and visit its source.",
-};
+export const generateMetadata = librariesListMetadata;
 
 const TITLE = "Components";
 const SUBTITLE =

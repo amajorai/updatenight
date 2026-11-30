@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import HomePageClient from "@/src/components/home-page-client";
+import { directoryMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
-export const metadata: Metadata = {
-	title: "Tools, skills, MCP servers and components",
-	description:
-		"Discover developer tools, agent skills, MCP servers, and component libraries with live previews.",
-};
+export const metadata = directoryMetadata;
 
 interface NewsItem {
 	_id: string;

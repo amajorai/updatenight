@@ -15,6 +15,7 @@ import {
 	mapComponentRecord,
 } from "@/src/lib/component-library-data";
 import { breadcrumbJsonLd, entryJsonLd } from "@/src/lib/json-ld";
+import { outboundRel } from "@/src/lib/seo/links";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 function appendRef(url: string): string {
@@ -115,7 +116,7 @@ export default async function ComponentLibraryPage({
 						<a
 							className={buttonVariants({ variant: "outline", size: "sm" })}
 							href={appendRef(library.homepageUrl)}
-							rel="noopener noreferrer"
+							rel={outboundRel()}
 							target="_blank"
 						>
 							<ExternalLink data-icon="inline-start" />
@@ -178,7 +179,7 @@ export default async function ComponentLibraryPage({
 					<a
 						className="inline-flex items-center gap-1.5 text-muted-foreground text-xs hover:text-foreground"
 						href={appendRef(library.repoUrl)}
-						rel="noopener noreferrer"
+						rel={outboundRel()}
 						target="_blank"
 					>
 						<Code2 className="size-3.5" />

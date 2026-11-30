@@ -5,8 +5,12 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import type { DiscoveryEntry } from "@/src/components/discovery";
+import { JsonLd } from "@/src/components/json-ld";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
+import { outboundRel } from "@/src/lib/seo/links";
+import { publisherMetadata } from "@/src/lib/seo/pages";
+import { publisherJsonLd } from "@/src/lib/seo/structured-data";
 import { serverFetch } from "@/src/lib/server-api";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 import { BrandEntries } from "./brand-entries";
@@ -92,10 +96,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	if (!data) {
 		return NOT_FOUND_METADATA;
 	}
-	return {
-		title: data.publisher.name,
-		description: `Tools and projects by ${data.publisher.name}`,
-	};
+	return publisherMetadata(data.publisher, data.entries.length);
 }
 
 async function checkIsMember(orgId: string): Promise<boolean> {
@@ -137,6 +138,7 @@ export default async function PublisherPage({ params }: Props) {
 
 	return (
 		<div className="min-h-screen bg-background">
+			<JsonLd data={publisherJsonLd(publisher)} />
 			{/* Banner */}
 			<div className="px-4 pt-6 sm:px-6">
 				<div className="relative h-52 w-full overflow-hidden rounded-2xl bg-muted sm:h-64">
@@ -212,7 +214,7 @@ export default async function PublisherPage({ params }: Props) {
 							<a
 								className="transition-colors hover:text-primary hover:underline"
 								href={websiteHref}
-								rel="noopener noreferrer"
+								rel={outboundRel()}
 								target="_blank"
 							>
 								{publisher.website?.replace(PROTOCOL_RE, "")}

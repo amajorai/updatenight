@@ -33,6 +33,12 @@ const nextConfig: NextConfig = {
 					},
 				],
 			},
+			// Share cards are for social previews, not image search. Crawlers may
+			// still fetch them (robots.txt leaves /og open for card previews).
+			{
+				source: "/og/:path*",
+				headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+			},
 			{
 				source: "/site.webmanifest",
 				headers: [
@@ -42,6 +48,14 @@ const nextConfig: NextConfig = {
 					},
 				],
 			},
+		]);
+	},
+	// app/sitemap.ts serves the sitemap files (/sitemap/<id>.xml) and the
+	// index that lists them lives at app/sitemap-index.xml, under the usual
+	// address.
+	rewrites() {
+		return Promise.resolve([
+			{ source: "/sitemap.xml", destination: "/sitemap-index.xml" },
 		]);
 	},
 	images: {

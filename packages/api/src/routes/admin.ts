@@ -16,6 +16,10 @@ import {
 	adminEventPatchSchema,
 	eventInputSchema,
 } from "../lib/community-schemas.ts";
+import {
+	notifyEntriesPublished,
+	notifyNewsPublished,
+} from "../lib/indexnow-publish.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { assertOrgMember } from "./organizations.ts";
@@ -278,6 +282,9 @@ admin.post("/entries", zValidator("json", entryCreateSchema), async (c) => {
 		targetId: entry._id.toString(),
 	});
 	if (entry.status === "published") {
+		notifyEntriesPublished([entry._id.toString()]).catch(() => {
+			/* fire-and-forget, off unless INDEXNOW_ENABLED */
+		});
 		const { embedEntry } = await import("@updatenight/ai");
 		embedEntry({ _id: entry._id.toString(), ...entry.toObject() }).catch(
 			(embedErr) => {
@@ -384,6 +391,9 @@ admin.patch("/entries/:id", zValidator("json", entryPatchSchema), async (c) => {
 		targetId: entry._id.toString(),
 	});
 	if (entry.status === "published") {
+		notifyEntriesPublished([entry._id.toString()]).catch(() => {
+			/* fire-and-forget, off unless INDEXNOW_ENABLED */
+		});
 		const { embedEntry } = await import("@updatenight/ai");
 		embedEntry({ _id: entry._id.toString(), ...entry.toObject() }).catch(
 			(embedErr) => {
@@ -493,6 +503,11 @@ admin.patch("/news/:id", async (c) => {
 		action: "news.update",
 		targetId: item._id.toString(),
 	});
+	if (item.status === "published") {
+		notifyNewsPublished().catch(() => {
+			/* fire-and-forget, off unless INDEXNOW_ENABLED */
+		});
+	}
 	return c.json(item);
 });
 
@@ -909,6 +924,9 @@ admin.post(
 			{ _id: { $in: ids } },
 			{ status: "published", publishedAt: new Date() }
 		);
+		notifyEntriesPublished(ids).catch(() => {
+			/* fire-and-forget, off unless INDEXNOW_ENABLED */
+		});
 		for (const id of ids) {
 			processEntryById(id).catch(() => {
 				/* fire-and-forget */
@@ -1049,6 +1067,9 @@ admin.post(
 		const { News } = await import("@updatenight/db");
 		const { ids } = c.req.valid("json");
 		await News.updateMany({ _id: { $in: ids } }, { status: "published" });
+		notifyNewsPublished().catch(() => {
+			/* fire-and-forget, off unless INDEXNOW_ENABLED */
+		});
 		return c.json({ ok: true });
 	}
 );

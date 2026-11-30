@@ -57,6 +57,14 @@ server.onError((err, c) => {
 
 server.get("/ping", (c) => c.text("pong"));
 
+// API answers are data, not pages: search engines keep them out of the
+// index. The public pages, sitemaps and feeds live on the web host. (No
+// robots.txt here: a host name could serve both one day.)
+server.use("/api/*", async (c, next) => {
+	c.header("X-Robots-Tag", "noindex");
+	await next();
+});
+
 server.use(evlog());
 server.use("*", async (c, next) => {
 	await catalogStoreReady;
