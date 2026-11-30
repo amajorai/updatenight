@@ -15,6 +15,24 @@ profile.use("*", requireUserMiddleware());
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
+/**
+ * The storage key of a stored avatar of this user, or null. The image field
+ * can be set to any URL through the account API, so only a key inside the
+ * folder of the user may ever be deleted.
+ */
+function ownAvatarKey(
+	image: string | null | undefined,
+	publicUrl: string,
+	userId: string
+): string | null {
+	const prefix = `${publicUrl}/`;
+	if (!image?.startsWith(prefix)) {
+		return null;
+	}
+	const key = image.slice(prefix.length);
+	return key.startsWith(`avatars/${userId}/`) ? key : null;
+}
+
 profile.patch(
 	"/",
 	zValidator("json", z.object({ name: z.string().min(1).max(100) })),
@@ -94,17 +112,21 @@ profile.post("/avatar", async (c) => {
 			})
 		);
 	} catch (err) {
-		const msg = err instanceof Error ? err.message : "Storage error";
-		return c.json({ error: msg }, 502);
+		// The provider text can name the account or the bucket.
+		console.error(
+			"[profile] avatar upload failed:",
+			err instanceof Error ? err.name : "unknown"
+		);
+		return c.json({ error: "Storage error" }, 502);
 	}
 
-	// Delete old R2 avatar if it was stored in R2
-	if (
-		existingUser &&
-		(existingUser as { image?: string }).image?.startsWith(env.R2_PUBLIC_URL)
-	) {
-		const oldUrl = (existingUser as { image?: string }).image as string;
-		const oldKey = oldUrl.replace(`${env.R2_PUBLIC_URL}/`, "");
+	// Delete the old avatar if it is one of this user's stored files
+	const oldKey = ownAvatarKey(
+		(existingUser as { image?: string } | null)?.image,
+		env.R2_PUBLIC_URL,
+		user.id
+	);
+	if (oldKey) {
 		try {
 			await s3.send(
 				new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: oldKey })
@@ -134,17 +156,17 @@ profile.delete("/avatar", async (c) => {
 	const existingUser = await User.findById(user.id).lean();
 	const currentImage = (existingUser as { image?: string } | null)?.image;
 
-	// Only delete from R2 if the image is hosted there
+	// Only delete from R2 if the image is one of this user's stored files
+	const key = env.R2_PUBLIC_URL
+		? ownAvatarKey(currentImage, env.R2_PUBLIC_URL, user.id)
+		: null;
 	if (
-		currentImage &&
-		env.R2_PUBLIC_URL &&
-		currentImage.startsWith(env.R2_PUBLIC_URL) &&
+		key &&
 		env.R2_ACCOUNT_ID &&
 		env.R2_ACCESS_KEY_ID &&
 		env.R2_SECRET_ACCESS_KEY &&
 		env.R2_BUCKET
 	) {
-		const key = currentImage.replace(`${env.R2_PUBLIC_URL}/`, "");
 		const s3 = new S3Client({
 			region: "auto",
 			endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
