@@ -22,7 +22,7 @@ interface ApiEntry {
 	_id: string;
 	categories: string[];
 	featured: boolean;
-	kind: "tool" | "skill" | "mcp";
+	kind: DiscoveryEntry["kind"];
 	name: string;
 	ogImage?: string;
 	pricing: DiscoveryEntry["pricing"];
@@ -46,11 +46,14 @@ interface ApiNewsItem {
 interface HomeData {
 	categories: { name: string; items: DiscoveryEntry[] }[];
 	featured: DiscoveryEntry[];
+	libraries: DiscoveryEntry[];
+	libraryCount: number;
 	mcp: DiscoveryEntry[];
 	mcpCount: number;
 	news: NewsItem[];
 	newsCount: number;
 	newThisWeek: DiscoveryEntry[];
+	showcase: DiscoveryEntry[];
 	skillCount: number;
 	skills: DiscoveryEntry[];
 	toolCount: number;
@@ -76,7 +79,7 @@ function mapEntry(e: ApiEntry): DiscoveryEntry {
 
 async function getHomeData(): Promise<HomeData> {
 	try {
-		const [toolsRes, skillsRes, mcpsRes, newsRes, featuredRes] =
+		const [toolsRes, skillsRes, mcpsRes, newsRes, librariesRes, showcaseRes] =
 			await Promise.all([
 				serverFetch<{ items: ApiEntry[]; total: number }>(
 					"/api/entries?kind=tool&limit=24"
@@ -91,7 +94,10 @@ async function getHomeData(): Promise<HomeData> {
 					"/api/news?limit=6&days=30"
 				),
 				serverFetch<{ items: ApiEntry[]; total: number }>(
-					"/api/entries?kind=tool&limit=8"
+					"/api/entries?kind=component-library&picture=real&limit=12"
+				),
+				serverFetch<{ items: ApiEntry[]; total: number }>(
+					"/api/entries?kind=tool&picture=real&limit=12&withTotal=false"
 				),
 			]);
 
@@ -110,10 +116,11 @@ async function getHomeData(): Promise<HomeData> {
 
 		// Featured: prefer entries with featured flag from first page of tools
 		const featuredFromTools = toolsRes.items.filter((e) => e.featured);
-		const featured =
-			featuredFromTools.length > 0
-				? featuredFromTools.slice(0, 8).map(mapEntry)
-				: featuredRes.items.slice(0, 8).map(mapEntry);
+		const featured = featuredFromTools.slice(0, 8).map(mapEntry);
+		// Most new entries only have GitHub's text previews, so the gallery
+		// leads with the newest tools and libraries that have real pictures.
+		const libraries = librariesRes.items.map(mapEntry);
+		const showcase = showcaseRes.items.map(mapEntry);
 
 		// New this week: filter by publishedAt in the last 7 days
 		const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -157,6 +164,9 @@ async function getHomeData(): Promise<HomeData> {
 			news,
 			newThisWeek: newThisWeekEntries,
 			featured,
+			libraries,
+			showcase,
+			libraryCount: librariesRes.total,
 			trending,
 			categories,
 			toolCount: toolsRes.total,
@@ -172,6 +182,9 @@ async function getHomeData(): Promise<HomeData> {
 			news: [],
 			newThisWeek: [],
 			featured: [],
+			libraries: [],
+			showcase: [],
+			libraryCount: 0,
 			trending: [],
 			categories: [],
 			toolCount: 0,

@@ -1,33 +1,27 @@
 "use client";
 
-import { Button, buttonVariants } from "@updatenight/ui/components/button";
-import { Input } from "@updatenight/ui/components/input";
+import { githubRepoFromImage } from "@updatenight/ui/components/entry-card-media";
 import { cn } from "@updatenight/ui/lib/utils";
-import { ChevronRight } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
-import { type FormEvent, Fragment, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
+import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import type { DiscoveryEntry } from "@/src/components/discovery";
-import {
-	DiscoveryRow,
-	DiscoveryShell,
-	entryHref,
-} from "@/src/components/discovery";
-import { NewsItem, type NewsItemData } from "@/src/components/news-item";
-import { authClient } from "@/src/lib/auth-client";
-
-const MorphSlider = dynamic(() => import("@/src/components/morph-slider"), {
-	ssr: false,
-});
+import { type HeroShelf, HomeHero } from "@/src/components/home/home-hero";
+import { HomeNewsBoard } from "@/src/components/home/home-news-board";
+import { HomeSpotlight } from "@/src/components/home/home-spotlight";
+import type { NewsItemData } from "@/src/components/news-item";
 
 interface HomePageClientProps {
 	categories: { name: string; items: DiscoveryEntry[] }[];
 	featured: DiscoveryEntry[];
+	libraries: DiscoveryEntry[];
+	libraryCount: number;
 	mcp: DiscoveryEntry[];
 	mcpCount: number;
 	news: NewsItemData[];
 	newsCount: number;
 	newThisWeek: DiscoveryEntry[];
+	showcase: DiscoveryEntry[];
 	skillCount: number;
 	skills: DiscoveryEntry[];
 	toolCount: number;
@@ -35,372 +29,215 @@ interface HomePageClientProps {
 	trending: DiscoveryEntry[];
 }
 
-const MORPH_SLIDER_HERO_IMAGE = "/morph-slider-hero.webp";
-const MORPH_SLIDER_FALLBACK_IMAGES = [
-	"/morph-slider-fallback-blue.webp",
-	"/morph-slider-fallback-violet.webp",
-	"/morph-slider-fallback-teal.webp",
-	"/morph-slider-fallback-amber.webp",
-] as const;
-
-function toMorphSliderImage(url: string): string {
-	return `/_next/image?url=${encodeURIComponent(url)}&w=1200&q=75`;
-}
-
-interface HeroSlideProps {
-	mcpCount: number;
-	newsCount: number;
-	onInputBlur: () => void;
-	onInputFocus: () => void;
-	skillCount: number;
-	toolCount: number;
-}
-
-function HeroSlide({
-	onInputFocus,
-	onInputBlur,
-	toolCount,
-	skillCount,
-	mcpCount,
-	newsCount,
-}: HeroSlideProps) {
-	const { data: session } = authClient.useSession();
-	const [waitlistState, setWaitlistState] = useState<
-		"idle" | "submitting" | "success" | "error"
-	>("idle");
-
-	async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const email = new FormData(event.currentTarget).get("email");
-		if (typeof email !== "string") {
-			return;
-		}
-
-		setWaitlistState("submitting");
-		try {
-			const response = await fetch(
-				`${process.env.NEXT_PUBLIC_SERVER_URL}/api/waitlist`,
-				{
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ email, source: "directory" }),
-				}
-			);
-			if (!response.ok) {
-				throw new Error("Could not subscribe right now. Please try again.");
-			}
-			setWaitlistState("success");
-		} catch {
-			setWaitlistState("error");
-		}
+/** 2 = a real picture, 1 = only a GitHub preview, 0 = nothing. */
+function pictureScore(entry: DiscoveryEntry): number {
+	const src = entry.ogImage ?? entry.screenshots?.[0];
+	if (!src) {
+		return 0;
 	}
-
-	const stats = [
-		{ count: toolCount, label: "tools" },
-		{ count: skillCount, label: "skills" },
-		{ count: mcpCount, label: "MCP servers" },
-		{ count: newsCount, label: "news" },
-	].filter((stat) => stat.count > 0);
-
-	return (
-		<div className="absolute inset-0 z-[2] flex flex-col items-center justify-center bg-black/40 p-6 text-center text-white sm:p-10">
-			<h1 className="font-medium text-2xl tracking-tight sm:text-4xl">
-				Tools, skills, MCP servers and components
-			</h1>
-			<p className="mx-auto mt-2 max-w-md text-sm text-white/75 sm:text-base">
-				AI tools, agent skills, MCP servers, components and news shared by the
-				Update Night community.
-			</p>
-			{stats.length > 0 && (
-				<div className="mt-3 flex items-center gap-2 text-white/55 text-xs">
-					{stats.map((stat, index) => (
-						<Fragment key={stat.label}>
-							{index > 0 && <span aria-hidden="true">·</span>}
-							<span>
-								{stat.count.toLocaleString()} {stat.label}
-							</span>
-						</Fragment>
-					))}
-				</div>
-			)}
-			{!session && (
-				<div className="mt-5 flex items-center gap-3">
-					<Link
-						className={buttonVariants({ variant: "default" })}
-						href="/signup"
-					>
-						Sign up
-					</Link>
-					<Link className={buttonVariants({ variant: "ghost" })} href="/login">
-						Sign in
-					</Link>
-				</div>
-			)}
-			<form
-				className="mx-auto mt-5 flex w-full max-w-sm flex-col items-center gap-2 sm:flex-row"
-				onSubmit={handleWaitlistSubmit}
-			>
-				<Input
-					className="flex-1 rounded-lg focus-visible:ring-foreground/20"
-					name="email"
-					onBlur={onInputBlur}
-					onFocus={onInputFocus}
-					placeholder="your@email.com"
-					required
-					type="email"
-				/>
-				<Button
-					className="w-full rounded-lg sm:w-auto"
-					disabled={waitlistState === "submitting"}
-					type="submit"
-				>
-					{waitlistState === "submitting" ? "Subscribing…" : "Subscribe"}
-				</Button>
-			</form>
-			{waitlistState === "success" && (
-				<p className="mt-2 text-white/70 text-xs" role="status">
-					You're on the list. We'll send the weekly digest.
-				</p>
-			)}
-			{waitlistState === "error" && (
-				<p className="mt-2 text-red-400 text-xs" role="alert">
-					Could not subscribe right now. Please try again.
-				</p>
-			)}
-			<p className="mt-2 text-white/70 text-xs">Weekly digest, no noise.</p>
-		</div>
-	);
+	return githubRepoFromImage(src) ? 1 : 2;
 }
 
-interface HeroCarouselProps {
-	centered?: boolean;
-	items: DiscoveryEntry[];
-	mcpCount: number;
-	newsCount: number;
-	skillCount: number;
-	toolCount: number;
+/** Entries with real pictures first, keeping the original order otherwise. */
+function picturesFirst(items: DiscoveryEntry[]): DiscoveryEntry[] {
+	return items
+		.map((entry, i) => ({ entry, i, score: pictureScore(entry) }))
+		.sort((a, b) => b.score - a.score || a.i - b.i)
+		.map(({ entry }) => entry);
 }
 
-function HeroCarousel({
-	items,
-	centered,
-	toolCount,
-	skillCount,
-	mcpCount,
-	newsCount,
-}: HeroCarouselProps) {
-	const imageEntries = useMemo(() => items.slice(0, 5), [items]);
-	const sliderItems = useMemo(
-		() => [
-			{
-				id: "intro",
-				image: MORPH_SLIDER_HERO_IMAGE,
-				fallbackImage: MORPH_SLIDER_HERO_IMAGE,
-			},
-			...imageEntries.map((item, index) => {
-				const fallbackImage =
-					MORPH_SLIDER_FALLBACK_IMAGES[
-						index % MORPH_SLIDER_FALLBACK_IMAGES.length
-					];
-				return {
-					id: item._id,
-					image: item.ogImage
-						? toMorphSliderImage(item.ogImage)
-						: fallbackImage,
-					fallbackImage,
-					caption: item.name,
-				};
-			}),
-		],
-		[imageEntries]
-	);
-	const [current, setCurrent] = useState(0);
-	const [paused, setPaused] = useState(false);
-	const currentItem = current > 0 ? imageEntries[current - 1] : undefined;
+function uniqueById(items: DiscoveryEntry[]): DiscoveryEntry[] {
+	const seen = new Set<string>();
+	return items.filter((entry) => {
+		if (seen.has(entry._id)) {
+			return false;
+		}
+		seen.add(entry._id);
+		return true;
+	});
+}
 
+function SectionHead({
+	title,
+	href,
+	children,
+}: {
+	title: string;
+	href?: string;
+	children?: ReactNode;
+}) {
 	return (
-		<div
-			className={cn(
-				"group relative mb-10 aspect-[2.5/1] overflow-hidden rounded-xl p-[3px] transition-colors",
-				centered ? "mx-auto mt-4 max-w-6xl" : "-mx-4"
-			)}
-		>
-			<div className="relative h-full w-full overflow-hidden rounded-[9px] bg-muted">
-				<MorphSlider
-					aria-label="Featured Update Night entries"
-					autoplay={imageEntries.length > 0 && !paused}
-					autoplayDelay={8}
-					className="h-full w-full"
-					duration={1.05}
-					items={sliderItems}
-					loop
-					onIndexChange={setCurrent}
-					radius={9}
-					showCaptions={false}
-					showControls={imageEntries.length > 0}
-					showIndicators={imageEntries.length > 0}
-					transition="melt"
-				/>
-				<div
-					aria-hidden="true"
-					className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-black/75 via-black/25 to-transparent"
-				/>
-				{currentItem ? (
+		<div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+			<h2 className="font-medium text-[15px] text-foreground tracking-[-0.01em]">
+				{title}
+			</h2>
+			<div className="flex items-center gap-4">
+				{children}
+				{href && (
 					<Link
-						aria-label={`${currentItem.name}: ${currentItem.tagline}`}
-						className="absolute inset-y-0 left-0 z-[2] flex w-1/2 flex-col justify-end p-6 pb-8 text-white sm:p-10 sm:pb-10"
-						href={entryHref(currentItem)}
+						className="text-[13.5px] text-foreground/50 transition-colors hover:text-foreground"
+						href={href}
 					>
-						<p
-							aria-live="polite"
-							className="font-semibold text-3xl sm:text-4xl"
-						>
-							{currentItem.name}
-						</p>
-						<span className="mt-2 line-clamp-2 max-w-xs text-sm text-white/80">
-							{currentItem.tagline}
-						</span>
-						{currentItem.categories.length > 0 && (
-							<span className="mt-3 flex flex-wrap gap-1.5">
-								{currentItem.categories.slice(0, 3).map((category) => (
-									<span
-										className="rounded-full bg-white/15 px-2.5 py-0.5 text-white/90 text-xs"
-										key={category}
-									>
-										{category}
-									</span>
-								))}
-							</span>
-						)}
+						See all
 					</Link>
-				) : (
-					<HeroSlide
-						mcpCount={mcpCount}
-						newsCount={newsCount}
-						onInputBlur={() => setPaused(false)}
-						onInputFocus={() => setPaused(true)}
-						skillCount={skillCount}
-						toolCount={toolCount}
-					/>
 				)}
 			</div>
 		</div>
 	);
 }
 
-function NewsSection({ news }: { news: NewsItemData[] }) {
-	if (!news.length) {
-		return null;
-	}
+function Gallery({
+	items,
+	scrollOnPhone = false,
+}: {
+	items: DiscoveryEntry[];
+	scrollOnPhone?: boolean;
+}) {
 	return (
-		<section className="mb-10">
-			<div className="mb-4 flex items-center justify-between">
-				<h2 className="font-semibold text-base text-foreground">Recent News</h2>
-				<Link
-					className="flex items-center gap-0.5 text-muted-foreground text-xs hover:text-foreground hover:underline"
-					href="/news"
+		<div
+			className={cn(
+				"gap-x-5 gap-y-9 sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+				scrollOnPhone
+					? "-mx-4 flex snap-x snap-mandatory overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0"
+					: "grid grid-cols-1"
+			)}
+		>
+			{items.map((entry) => (
+				<CatalogEntryCard
+					className={cn(
+						scrollOnPhone && "w-[82%] shrink-0 snap-start sm:w-auto"
+					)}
+					entry={entry}
+					key={entry._id}
+				/>
+			))}
+		</div>
+	);
+}
+
+const FILTERS = [
+	{ id: "all", label: "All" },
+	{ id: "tool", label: "Tools" },
+	{ id: "skill", label: "Agent skills" },
+	{ id: "mcp", label: "MCP servers" },
+] as const;
+
+type FilterId = (typeof FILTERS)[number]["id"];
+
+function RecentlyShared({ pool }: { pool: DiscoveryEntry[] }) {
+	const [filter, setFilter] = useState<FilterId>("all");
+	const shown = useMemo(
+		() =>
+			picturesFirst(
+				filter === "all" ? pool : pool.filter((e) => e.kind === filter)
+			).slice(0, 8),
+		[pool, filter]
+	);
+	const available = FILTERS.filter(
+		(f) => f.id === "all" || pool.some((e) => e.kind === f.id)
+	);
+
+	return (
+		<section className="mb-16">
+			<SectionHead href="/tools" title="Recently shared">
+				<div
+					aria-label="Filter by kind"
+					className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]"
+					role="toolbar"
 				>
-					All news <ChevronRight className="h-3 w-3" />
-				</Link>
-			</div>
-			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-				{news.map((item) => (
-					<NewsItem item={item} key={item._id} layout="card" />
-				))}
-			</div>
+					{available.map((f) => (
+						<button
+							aria-pressed={filter === f.id}
+							className={cn(
+								"h-8 shrink-0 rounded-full px-3.5 text-[13.5px] transition-colors",
+								filter === f.id
+									? "bg-foreground text-background"
+									: "bg-frame text-foreground/70 hover:bg-frame-hover hover:text-foreground"
+							)}
+							key={f.id}
+							onClick={() => setFilter(f.id)}
+							type="button"
+						>
+							{f.label}
+						</button>
+					))}
+				</div>
+			</SectionHead>
+			<Gallery items={shown} />
 		</section>
 	);
 }
 
+/** a0, b0, a1, b1, ... for as long as either list lasts. */
+function interleave<T>(a: T[], b: T[]): T[] {
+	const out: T[] = [];
+	for (let i = 0; i < Math.max(a.length, b.length); i++) {
+		if (a[i]) {
+			out.push(a[i]);
+		}
+		if (b[i]) {
+			out.push(b[i]);
+		}
+	}
+	return out;
+}
+
 export default function HomePageClient({
-	tools,
 	skills,
 	mcp,
 	news,
-	newThisWeek,
-	featured,
+	libraries,
+	showcase,
 	trending,
-	categories,
 	toolCount,
 	skillCount,
 	mcpCount,
-	newsCount,
 }: HomePageClientProps) {
-	const allEntries = [...tools, ...skills, ...mcp];
-	const heroItems =
-		featured.length > 0 ? featured.slice(0, 5) : allEntries.slice(0, 5);
+	// Spotlight and the first galleries only take entries with real pictures.
+	const spotlight = useMemo(
+		() => interleave(showcase.slice(0, 3), libraries.slice(0, 2)),
+		[showcase, libraries]
+	);
+	const pool = useMemo(
+		() => uniqueById([...trending, ...skills.slice(0, 8), ...mcp.slice(0, 8)]),
+		[trending, skills, mcp]
+	);
+	const shelves: HeroShelf[] = [
+		{ label: "Tools", href: "/tools", count: toolCount, sample: showcase[0] },
+		{
+			label: "Agent skills",
+			href: "/skills",
+			count: skillCount,
+			sample: skills[0],
+		},
+		{ label: "MCP servers", href: "/mcp", count: mcpCount, sample: mcp[0] },
+		{
+			label: "Components",
+			href: "/libraries",
+			count: 0,
+			sample: libraries[0],
+		},
+		{ label: "News", href: "/news", count: 0 },
+	];
 
 	return (
-		<DiscoveryShell storageKey="discovery">
-			{({ viewMode, centered }) => (
-				<>
-					<HeroCarousel
-						centered={centered}
-						items={heroItems}
-						mcpCount={mcpCount}
-						newsCount={newsCount}
-						skillCount={skillCount}
-						toolCount={toolCount}
-					/>
-
-					{trending.length > 0 && (
-						<DiscoveryRow
-							items={trending}
-							title="Recently shared"
-							viewMode={viewMode}
-						/>
-					)}
-
-					{newThisWeek.length > 0 && (
-						<DiscoveryRow
-							items={newThisWeek}
-							title="New This Week"
-							viewMode={viewMode}
-						/>
-					)}
-
-					{featured.length > 0 && (
-						<DiscoveryRow
-							items={featured}
-							title="Editor's Picks"
-							viewMode={viewMode}
-						/>
-					)}
-
-					{categories.map(
-						(cat) =>
-							cat.items.length > 0 && (
-								<DiscoveryRow
-									items={cat.items}
-									key={cat.name}
-									title={cat.name}
-									viewMode={viewMode}
-								/>
-							)
-					)}
-
-					<NewsSection news={news} />
-
-					<DiscoveryRow
-						href="/tools"
-						items={tools}
-						title="Tools"
-						viewMode={viewMode}
-					/>
-					<DiscoveryRow
-						href="/skills"
-						items={skills}
-						title="Agent Skills"
-						viewMode={viewMode}
-					/>
-					<DiscoveryRow
-						href="/mcp"
-						items={mcp}
-						title="MCP Servers"
-						viewMode={viewMode}
-					/>
-				</>
+		<div className="mx-auto w-full max-w-[1440px] px-4 pb-20 sm:px-8">
+			<HomeHero shelves={shelves} total={toolCount + skillCount + mcpCount} />
+			<HomeSpotlight items={spotlight} />
+			{showcase.length > 3 && (
+				<section className="mb-16">
+					<SectionHead href="/tools" title="New tools" />
+					<Gallery items={showcase.slice(3, 11)} />
+				</section>
 			)}
-		</DiscoveryShell>
+			{libraries.length > 2 && (
+				<section className="mb-16">
+					<SectionHead href="/libraries" title="Component libraries" />
+					<Gallery items={libraries.slice(2, 10)} />
+				</section>
+			)}
+			<HomeNewsBoard news={news} />
+			<RecentlyShared pool={pool} />
+		</div>
 	);
 }
