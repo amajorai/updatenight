@@ -6,12 +6,12 @@
  *
  *   bun run bulk covers [--limit N] [--concurrency N] [--only-github-cards] [--force] [--dry-run]
  */
-import { setTimeout as sleepFor } from "node:timers/promises";
 import type { CoverSource } from "@updatenight/types/entry";
 import {
 	assertPublicHttpsUrl,
 	fetchPublicHtml,
 } from "../component-libraries.ts";
+import { sleep } from "../sleep.ts";
 import type { SourceContent } from "./content.ts";
 import { type CoverBrowser, launchCoverBrowser } from "./cover-browser.ts";
 import {
@@ -101,9 +101,7 @@ export function createCoverServices(
 		fetchHtml: fetchPublicHtml,
 		fetchImage: (url) => fetchPublicImage(url),
 		now: () => new Date(),
-		sleep: async (ms) => {
-			await sleepFor(ms);
-		},
+		sleep,
 		upload: async (bytes, key, contentType) => {
 			const url = await options.uploadToR2(bytes, key, contentType);
 			if (!url) {

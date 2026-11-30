@@ -3,6 +3,7 @@
  * watch and the API cron route all come through here.
  */
 import { errorText } from "../error-text.ts";
+import { sleep } from "../sleep.ts";
 import {
 	type DiscoveryNetwork,
 	type DiscoveryRunState,
@@ -28,8 +29,6 @@ export interface LibrarySyncResult {
 	source: DiscoverySource | "none";
 	stats: SyncStats;
 }
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Discovers, enriches and writes the components of one library. */
 export async function syncOneLibrary(

@@ -1,12 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
+import { sleep } from "../sleep.ts";
 import { canonicalizeUrl, skipReasonForUrl } from "./canonical-url.ts";
 import type { PipelineDeps } from "./deps.ts";
-import {
-	defaultSleep,
-	fetchDiscordMessages,
-	parseChannelIds,
-} from "./discord-source.ts";
+import { fetchDiscordMessages, parseChannelIds } from "./discord-source.ts";
 import { loadEntryIndex } from "./extract.ts";
 import {
 	fetchStarredItems,
@@ -375,7 +372,7 @@ export async function loadDiscordMessages(
 	}
 	return fetchDiscordMessages(
 		channels,
-		{ token, fetch: (url, init) => fetch(url, init), sleep: defaultSleep },
+		{ token, fetch: (url, init) => fetch(url, init), sleep },
 		log
 	);
 }

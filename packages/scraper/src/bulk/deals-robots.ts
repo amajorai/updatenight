@@ -2,6 +2,7 @@
  * robots.txt rules (RFC 9309) and a per-host request spacing for the deals
  * stage. Pure: the fetch and the clock come from the caller.
  */
+import { sleep } from "../sleep.ts";
 
 export interface RobotsRule {
 	allow: boolean;
@@ -159,9 +160,7 @@ export function createHostThrottle(options: {
 	sleep?: (ms: number) => Promise<void>;
 }): HostThrottle {
 	const now = options.now ?? Date.now;
-	const sleep =
-		options.sleep ??
-		((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+	const wait = options.sleep ?? sleep;
 	const nextSlot = new Map<string, number>();
 	return {
 		async wait(host, intervalMs = options.minIntervalMs) {
@@ -169,7 +168,7 @@ export function createHostThrottle(options: {
 			const slot = Math.max(current, nextSlot.get(host) ?? 0);
 			nextSlot.set(host, slot + Math.max(intervalMs, options.minIntervalMs));
 			if (slot > current) {
-				await sleep(slot - current);
+				await wait(slot - current);
 			}
 		},
 	};
