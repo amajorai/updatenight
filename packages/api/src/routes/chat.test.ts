@@ -11,7 +11,6 @@ import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { Hono } from "hono";
 import {
-	CHAT_QUOTA_EXCEEDED,
 	CHAT_UNAVAILABLE,
 	fakeChatQuota,
 	MISSING_KEY_VALUES,
@@ -135,13 +134,7 @@ describe("catalog chat API route", () => {
 		quota.state.allowed = false;
 		const response = await requestChat({ query: "Find vector databases" });
 
-		expect(response.status).toBe(429);
-		expect(await response.json()).toEqual(CHAT_QUOTA_EXCEEDED);
-		expect(checkAndConsumeQuota).toHaveBeenCalledWith(
-			"personal-org-1",
-			"free",
-			"chat"
-		);
+		await quota.expectRefused(response);
 		expect(findEntries).not.toHaveBeenCalled();
 		expect(chatWithCatalog).not.toHaveBeenCalled();
 	});

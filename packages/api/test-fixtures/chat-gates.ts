@@ -1,4 +1,4 @@
-import { mock } from "bun:test";
+import { expect, mock } from "bun:test";
 import { savedEnv, setEnv } from "@updatenight/config/testing/saved-env";
 
 // The gates every chat route passes before it calls a model: the provider key
@@ -32,7 +32,9 @@ export function providerKey(name = "GOOGLE_GENERATIVE_AI_API_KEY") {
 // A stand-in for the quota module (lib/quota.ts, @updatenight/api/quota):
 // every user is on the free plan in the personal org `orgId`, and the chat
 // quota allows a call while `state.allowed` is true. Register `module` with
-// mock.module and call reset() before each test.
+// mock.module and call reset() before each test. expectChatTaken() checks that
+// the route asked the quota for a chat of the free plan in `orgId`;
+// expectRefused() checks that and the 429 quota answer of a refused route.
 export function fakeChatQuota(orgId = "personal-org-1") {
 	const state = { allowed: true };
 	const module = {
@@ -45,10 +47,22 @@ export function fakeChatQuota(orgId = "personal-org-1") {
 				state.allowed
 		),
 	};
+	const expectChatTaken = () =>
+		expect(module.checkAndConsumeQuota).toHaveBeenCalledWith(
+			orgId,
+			"free",
+			"chat"
+		);
 	return {
 		...module,
 		module,
 		state,
+		expectChatTaken,
+		async expectRefused(response: Response) {
+			expect(response.status).toBe(429);
+			expect(await response.json()).toEqual(CHAT_QUOTA_EXCEEDED);
+			expectChatTaken();
+		},
 		reset() {
 			state.allowed = true;
 			for (const stub of Object.values(module)) {

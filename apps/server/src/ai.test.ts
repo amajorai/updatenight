@@ -8,7 +8,6 @@ import {
 	mock,
 } from "bun:test";
 import {
-	CHAT_QUOTA_EXCEEDED,
 	CHAT_UNAVAILABLE,
 	fakeChatQuota,
 	MISSING_KEY_VALUES,
@@ -215,13 +214,7 @@ describe("AI chat stream route", () => {
 			messages: [userMessage("u1", "Find MCP servers")],
 		});
 
-		expect(response.status).toBe(429);
-		expect(await response.json()).toEqual(CHAT_QUOTA_EXCEEDED);
-		expect(checkAndConsumeQuota).toHaveBeenCalledWith(
-			"personal-org-1",
-			"free",
-			"chat"
-		);
+		await quota.expectRefused(response);
 		expect(semanticSearch).not.toHaveBeenCalled();
 		expect(streamText).not.toHaveBeenCalled();
 	});
@@ -245,11 +238,7 @@ describe("AI chat stream route", () => {
 			"Test Person",
 			"person@example.test"
 		);
-		expect(checkAndConsumeQuota).toHaveBeenCalledWith(
-			"personal-org-1",
-			"free",
-			"chat"
-		);
+		quota.expectChatTaken();
 		expect(semanticSearch).toHaveBeenCalledWith("Find a vector database", {
 			limit: 10,
 		});
