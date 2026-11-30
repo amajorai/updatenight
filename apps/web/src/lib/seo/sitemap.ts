@@ -48,6 +48,7 @@ export const STATIC_SITEMAP_PATHS: SitemapPath[] = [
 	{ path: "/libraries", priority: "0.9" },
 	{ path: "/news", priority: "0.8" },
 	{ path: "/publishers", priority: "0.8" },
+	{ path: "/deals", priority: "0.8" },
 	{ path: "/directory", priority: "0.7" },
 	{ path: "/pricing", priority: "0.7" },
 	{ path: "/advertise", priority: "0.5" },
