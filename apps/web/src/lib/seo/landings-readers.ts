@@ -1,0 +1,336 @@
+/**
+ * Types and readers of the landing pages: every reader takes an API answer of
+ * unknown shape and gives "no data" instead of failing. Re-exported from
+ * landings.ts; import from there.
+ */
+import {
+	categoryFromName,
+	isAlternativesIndexable,
+	isCategoryLandingIndexable,
+	type LandingCategory,
+	type LandingKind,
+	selectAlternatives,
+} from "@updatenight/types/landings";
+
+export interface LandingPublisher {
+	name: string;
+	slug: string;
+}
+
+export interface LandingEntry {
+	categories: string[];
+	hasRepo: boolean;
+	name: string;
+	openSource: boolean;
+	pricing: string;
+	publishedAt: string | null;
+	publisher: LandingPublisher | null;
+	slug: string;
+	tagline: string;
+}
+
+export interface LandingCount extends LandingPublisher {
+	count: number;
+}
+
+export interface CategoryLandingData {
+	category: LandingCategory;
+	count: number;
+	indexable: boolean;
+	items: LandingEntry[];
+	kind: LandingKind;
+	kindTotal: number | null;
+	newest: { name: string; slug: string }[];
+	publishers: LandingCount[];
+	related: LandingCount[];
+}
+
+export interface AlternativesData {
+	count: number;
+	entry: LandingEntry;
+	indexable: boolean;
+	items: LandingEntry[];
+	kind: LandingKind;
+}
+
+export interface EntryNewsItem {
+	postedAt: string | null;
+	sourceName: string;
+	sourceUrl: string;
+	title: string;
+}
+
+const HTTP_URL = /^https?:\/\//;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function text(value: unknown): string {
+	return typeof value === "string" ? value.trim() : "";
+}
+
+function strings(value: unknown): string[] {
+	return Array.isArray(value)
+		? value.filter((item): item is string => typeof item === "string")
+		: [];
+}
+
+function count(value: unknown): number | null {
+	return typeof value === "number" && Number.isInteger(value) && value >= 0
+		? value
+		: null;
+}
+
+function isoDate(value: unknown): string | null {
+	if (typeof value !== "string" && !(value instanceof Date)) {
+		return null;
+	}
+	const time = new Date(value).getTime();
+	return Number.isNaN(time) ? null : new Date(time).toISOString();
+}
+
+function publisherOf(value: unknown): LandingPublisher | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const name = text(value.name);
+	const slug = text(value.slug);
+	return name && slug ? { name, slug } : null;
+}
+
+/**
+ * One entry card from an API row: the landing API shape (publisher,
+ * openSource, hasRepo) or a plain catalog row (brand, pricing, repoUrl).
+ * Null without a slug and a name.
+ */
+export function readLandingEntry(value: unknown): LandingEntry | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const slug = text(value.slug);
+	const name = text(value.name);
+	if (!(slug && name)) {
+		return null;
+	}
+	const pricing = text(value.pricing) || "unknown";
+	return {
+		slug,
+		name,
+		tagline: text(value.tagline),
+		pricing,
+		openSource: value.openSource === true || pricing === "open-source",
+		hasRepo: value.hasRepo === true || text(value.repoUrl).length > 0,
+		categories: strings(value.categories).filter((item) =>
+			Boolean(categoryFromName(item))
+		),
+		publishedAt: isoDate(value.publishedAt),
+		publisher: publisherOf(value.publisher) ?? publisherOf(value.brand),
+	};
+}
+
+function readEntries(value: unknown): LandingEntry[] {
+	if (!Array.isArray(value)) {
+		return [];
+	}
+	return value.flatMap((item) => {
+		const entry = readLandingEntry(item);
+		return entry ? [entry] : [];
+	});
+}
+
+function readCounts(value: unknown): LandingCount[] {
+	if (!Array.isArray(value)) {
+		return [];
+	}
+	return value.flatMap((item) => {
+		const publisher = publisherOf(item);
+		const n = isRecord(item) ? count(item.count) : null;
+		return publisher && n !== null ? [{ ...publisher, count: n }] : [];
+	});
+}
+
+/** A category landing answer of /api/landings/category, or null. */
+export function readCategoryLanding(
+	data: unknown,
+	kind: LandingKind,
+	category: LandingCategory
+): CategoryLandingData | null {
+	if (!isRecord(data)) {
+		return null;
+	}
+	const total = count(data.count);
+	if (total === null || !Array.isArray(data.items)) {
+		return null;
+	}
+	const kindTotal = count(data.kindTotal);
+	return {
+		kind,
+		category,
+		count: total,
+		kindTotal,
+		// Recomputed here, so a page never claims more than the shared rule.
+		indexable: isCategoryLandingIndexable(total, kindTotal),
+		items: readEntries(data.items),
+		newest: readEntries(data.newest).map(({ name, slug }) => ({ name, slug })),
+		publishers: readCounts(data.publishers),
+		related: readCounts(data.related).filter(
+			(item) => item.slug !== category.slug && categoryFromName(item.name)
+		),
+	};
+}
+
+/**
+ * A category landing from the plain catalog list (`/api/entries?category=`),
+ * for an API without the landing route: no publishers and no kind total.
+ */
+export function categoryLandingFromList(
+	data: unknown,
+	kind: LandingKind,
+	category: LandingCategory
+): CategoryLandingData {
+	const raw = isRecord(data) && Array.isArray(data.items) ? data.items : [];
+	const items = readEntries(raw).filter((item) =>
+		item.categories.includes(category.name)
+	);
+	const total = (isRecord(data) ? count(data.total) : null) ?? items.length;
+	const related = new Map<string, LandingCount>();
+	for (const item of items) {
+		for (const name of item.categories) {
+			const other = categoryFromName(name);
+			if (!other || other.slug === category.slug) {
+				continue;
+			}
+			const current = related.get(other.slug) ?? { ...other, count: 0 };
+			current.count += 1;
+			related.set(other.slug, current);
+		}
+	}
+	const newest = items
+		.filter((item) => item.publishedAt)
+		.sort(
+			(a, b) =>
+				String(b.publishedAt).localeCompare(String(a.publishedAt)) ||
+				a.slug.localeCompare(b.slug)
+		)
+		.slice(0, 3)
+		.map(({ name, slug }) => ({ name, slug }));
+	return {
+		kind,
+		category,
+		count: total,
+		kindTotal: null,
+		indexable: isCategoryLandingIndexable(total),
+		items,
+		newest,
+		publishers: [],
+		related: [...related.values()].sort(
+			(a, b) => b.count - a.count || a.name.localeCompare(b.name)
+		),
+	};
+}
+
+/** An alternatives answer of /api/landings/alternatives, or null. */
+export function readAlternatives(
+	data: unknown,
+	kind: LandingKind
+): AlternativesData | null {
+	if (!isRecord(data)) {
+		return null;
+	}
+	const entry = readLandingEntry(data.entry);
+	const total = count(data.count);
+	if (!entry || total === null) {
+		return null;
+	}
+	return {
+		kind,
+		entry,
+		count: total,
+		indexable: isAlternativesIndexable(total),
+		items: readEntries(data.items).filter((item) => item.slug !== entry.slug),
+	};
+}
+
+/**
+ * Alternatives from an entry detail and a catalog list of its categories, for
+ * an API without the landing route. Same shared rule and order.
+ */
+export function alternativesFromList(
+	detail: unknown,
+	list: unknown,
+	kind: LandingKind,
+	limit: number
+): AlternativesData | null {
+	const entry = readLandingEntry(detail);
+	if (!entry) {
+		return null;
+	}
+	const rawTarget: Record<string, unknown> = isRecord(detail) ? detail : {};
+	const rawRows =
+		isRecord(list) && Array.isArray(list.items)
+			? list.items.filter(isRecord)
+			: [];
+	const target = {
+		kind,
+		slug: entry.slug,
+		categories: strings(rawTarget.categories),
+		tags: strings(rawTarget.tags),
+	};
+	const rows = rawRows.map((row) => ({
+		row,
+		kind: text(row.kind) || kind,
+		slug: text(row.slug),
+		status: text(row.status) || null,
+		categories: strings(row.categories),
+		tags: strings(row.tags),
+		publishedAt: isoDate(row.publishedAt),
+	}));
+	const all = selectAlternatives(target, rows, Number.POSITIVE_INFINITY);
+	return {
+		kind,
+		entry,
+		count: all.length,
+		indexable: isAlternativesIndexable(all.length),
+		items: readEntries(all.slice(0, limit).map((item) => item.row)),
+	};
+}
+
+/** The news of /api/landings/entry-news that have a title and an http URL. */
+export function readEntryNews(data: unknown): EntryNewsItem[] {
+	if (!(isRecord(data) && Array.isArray(data.items))) {
+		return [];
+	}
+	return data.items.flatMap((item) => {
+		if (!isRecord(item)) {
+			return [];
+		}
+		const title = text(item.title);
+		const sourceUrl = text(item.sourceUrl);
+		if (!(title && HTTP_URL.test(sourceUrl))) {
+			return [];
+		}
+		return [
+			{
+				title,
+				sourceUrl,
+				sourceName: text(item.sourceName),
+				postedAt: isoDate(item.postedAt),
+			},
+		];
+	});
+}
+
+/** Entry cards of a publisher answer (/api/brands/<slug>/entries), one kind. */
+export function readPublisherEntries(
+	data: unknown,
+	kind: LandingKind,
+	exceptSlug: string
+): LandingEntry[] {
+	if (!Array.isArray(data)) {
+		return [];
+	}
+	return readEntries(
+		data.filter((row) => isRecord(row) && row.kind === kind)
+	).filter((item) => item.slug !== exceptSlug);
+}
