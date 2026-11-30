@@ -305,11 +305,23 @@ export async function requireUser(req: Request) {
 	return session.user;
 }
 
+// The rank of every role this code knows. It is a Map and not an object, so
+// a stored role that is named like an object member ("constructor",
+// "__proto__") has no rank either.
+const ROLE_RANK: ReadonlyMap<unknown, number> = new Map<unknown, number>([
+	["user", 0],
+	["editor", 1],
+	["admin", 2],
+]);
+
 export async function requireRole(req: Request, role: Role) {
 	const user = await requireUser(req);
-	const roleOrder: Record<Role, number> = { user: 0, editor: 1, admin: 2 };
-	const userRole = (user as { role?: Role }).role ?? "user";
-	if (roleOrder[userRole] < roleOrder[role]) {
+	// An account without a stored role counts as a user. A stored role this
+	// code does not know has no rank and is refused, whatever role is asked
+	// for; so is every account when the role asked for has no rank.
+	const held = ROLE_RANK.get((user as { role?: unknown }).role ?? "user");
+	const needed = ROLE_RANK.get(role);
+	if (held === undefined || needed === undefined || held < needed) {
 		throw new Response("Forbidden", { status: 403 });
 	}
 	return user;
