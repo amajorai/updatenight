@@ -27,3 +27,7 @@ if [ $FORMAT_EXIT_CODE -ne 0 ]; then
 fi
 
 echo "Files formatted by Ultracite"
+
+# Every file under 500 lines (files already over it may only shrink, see
+# scripts/file-lines-baseline.json)
+bun scripts/check-file-lines.ts
