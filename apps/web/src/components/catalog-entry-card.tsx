@@ -11,6 +11,7 @@ import {
 	EntryCard,
 	type EntryCardImageProps,
 	type EntryCardLayout,
+	type EntryCardLinkProps,
 	EntryCardPlaceholder,
 } from "@updatenight/ui/components/entry-card";
 import { Check, ExternalLink, Layers, MoreHorizontal } from "lucide-react";
@@ -44,6 +45,28 @@ function CardImage(props: EntryCardImageProps) {
 		return null;
 	}
 	return <Image {...props} onError={() => setFailed(true)} />;
+}
+
+/**
+ * The card's title link. It prefetches on hover, focus or touch instead of on
+ * entering the viewport, so a page of cards does not fetch every entry route.
+ */
+function CardLink(props: EntryCardLinkProps) {
+	const [active, setActive] = useState(false);
+	const activate = () => {
+		if (!active) {
+			setActive(true);
+		}
+	};
+	return (
+		<Link
+			{...props}
+			onFocus={activate}
+			onMouseEnter={activate}
+			onTouchStart={activate}
+			prefetch={active ? null : false}
+		/>
+	);
 }
 
 /** Card media: a resized next/image, or the name tile when there is none. */
@@ -157,7 +180,7 @@ export function CatalogEntryCard({
 				href={href}
 				kindLabel="Publisher"
 				layout={layout}
-				linkComponent={Link}
+				linkComponent={CardLink}
 				media={<EntryMedia entry={entry} fit="contain" sizes={sizes} />}
 				showPricing={false}
 			/>
@@ -192,7 +215,7 @@ export function CatalogEntryCard({
 			href={href}
 			imageComponent={CardImage}
 			layout={layout}
-			linkComponent={Link}
+			linkComponent={CardLink}
 			media={layout === "compact" ? undefined : media}
 			publisher={
 				entry.brand
