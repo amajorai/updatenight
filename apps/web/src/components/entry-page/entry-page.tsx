@@ -1,15 +1,12 @@
-import { GithubMark } from "@updatenight/icons/github";
 import {
-	EntryLogoTile,
 	githubRepoFromImage,
 	RepoTile,
 } from "@updatenight/ui/components/entry-card-media";
-import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { EntryHeader } from "@/src/components/entry-page/entry-header";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
-import { withRef } from "@/src/lib/news";
 
 const KIND_COPY = {
 	tool: { label: "Tools", path: "/tools" },
@@ -106,22 +103,20 @@ function Showcase({ entry }: { entry: EntryDetail }) {
 	];
 	const real = all.filter((src) => !githubRepoFromImage(src));
 	const repo = all.map((src) => githubRepoFromImage(src)).find(Boolean);
-	if (real.length === 0 && !repo) {
-		return null;
+	if (real.length === 0) {
+		// No picture of its own: a low banner in the colours of the avatar, since
+		// the logo and name are already above.
+		return repo ? (
+			<div className="h-40 overflow-hidden rounded-3xl sm:h-56">
+				<RepoTile name={entry.name} repo={repo} />
+			</div>
+		) : null;
 	}
 	return (
 		<div className="rounded-3xl bg-frame p-3 sm:p-8 lg:p-12">
-			{real.length > 0 ? (
-				<div className="overflow-hidden rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]">
-					<ImageCarousel images={real} name={entry.name} />
-				</div>
-			) : (
-				repo && (
-					<div className="aspect-[16/8] overflow-hidden rounded-xl">
-						<RepoTile name={entry.name} repo={repo} />
-					</div>
-				)
-			)}
+			<div className="overflow-hidden rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]">
+				<ImageCarousel images={real} name={entry.name} />
+			</div>
 		</div>
 	);
 }
@@ -141,80 +136,31 @@ export function EntryPage({
 }) {
 	const copy = KIND_COPY[kind];
 	const body = entry.body ?? {};
+	const category = entry.categories[0];
+	const crumbs = [
+		{ href: copy.path, label: copy.label },
+		...(category
+			? [
+					{
+						href: `${copy.path}?category=${encodeURIComponent(category)}`,
+						label: category,
+					},
+				]
+			: []),
+	];
 	return (
 		<div className="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-20 sm:px-8 sm:pt-10">
-			<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/45">
-				<Link className="hover:text-foreground" href={copy.path}>
-					{copy.label}
-				</Link>
-				{entry.categories[0] && (
-					<>
-						<span aria-hidden="true" className="mx-2 text-foreground/25">
-							/
-						</span>
-						<Link
-							className="hover:text-foreground"
-							href={`${copy.path}?category=${encodeURIComponent(entry.categories[0])}`}
-						>
-							{entry.categories[0]}
-						</Link>
-					</>
-				)}
-			</nav>
-
-			<header className="mt-6 mb-8 flex flex-col gap-6 sm:mb-10 lg:flex-row lg:items-end lg:justify-between">
-				<div className="flex min-w-0 items-start gap-5">
-					{(entry.brand?.logo || githubRepoFromImage(entry.ogImage)) && (
-						<EntryLogoTile
-							className="size-16 rounded-[18px] sm:size-[72px]"
-							imageSrc={entry.ogImage ?? undefined}
-							logo={entry.brand?.logo}
-							name={entry.name}
-						/>
-					)}
-					<div className="min-w-0">
-						<h1 className="break-words font-display font-normal text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[64px]">
-							{entry.name}
-						</h1>
-						<p className="mt-3 max-w-xl text-[16px] text-foreground/60 leading-relaxed sm:text-[17px]">
-							{entry.tagline}
-						</p>
-					</div>
-				</div>
-				<div className="flex flex-wrap items-center gap-2">
-					<a
-						className="inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 font-medium text-[14px] text-background transition-opacity hover:opacity-85"
-						href={withRef(entry.homepageUrl)}
-						rel="noopener"
-						target="_blank"
-					>
-						Visit site
-						<ArrowUpRight aria-hidden="true" className="size-4" />
-					</a>
-					{entry.repoUrl && (
-						<a
-							className="inline-flex h-10 items-center gap-2 rounded-full bg-frame px-4 text-[14px] text-foreground transition-colors hover:bg-frame-hover"
-							href={withRef(entry.repoUrl)}
-							rel="noopener"
-							target="_blank"
-						>
-							<GithubMark className="size-4" />
-							GitHub
-						</a>
-					)}
-					{entry.docsUrl && (
-						<a
-							className="inline-flex h-10 items-center rounded-full bg-frame px-4 text-[14px] text-foreground transition-colors hover:bg-frame-hover"
-							href={withRef(entry.docsUrl)}
-							rel="noopener"
-							target="_blank"
-						>
-							Docs
-						</a>
-					)}
-					{actions}
-				</div>
-			</header>
+			<EntryHeader
+				actions={actions}
+				crumbs={crumbs}
+				docsUrl={entry.docsUrl}
+				homepageUrl={entry.homepageUrl}
+				imageSrc={entry.ogImage}
+				logo={entry.brand?.logo}
+				name={entry.name}
+				repoUrl={entry.repoUrl}
+				tagline={entry.tagline}
+			/>
 
 			<Showcase entry={entry} />
 

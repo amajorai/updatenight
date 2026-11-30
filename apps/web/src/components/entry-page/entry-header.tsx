@@ -1,0 +1,122 @@
+import { GithubMark } from "@updatenight/icons/github";
+import {
+	EntryLogoTile,
+	githubRepoFromImage,
+} from "@updatenight/ui/components/entry-card-media";
+import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { withRef } from "@/src/lib/news";
+
+export interface Crumb {
+	href: string;
+	label: string;
+}
+
+const SECONDARY =
+	"inline-flex h-10 items-center gap-2 rounded-full bg-frame px-4 text-[14px] text-foreground outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * The top of a page about one entry (tool, skill, MCP server or component
+ * library): where it sits in the catalog, its logo and name in the display
+ * serif, one line about it, and the links out as pills.
+ */
+export function EntryHeader({
+	actions,
+	crumbs,
+	docsUrl,
+	homepageUrl,
+	imageSrc,
+	logo,
+	name,
+	repoUrl,
+	tagline,
+}: {
+	actions?: ReactNode;
+	crumbs: Crumb[];
+	docsUrl?: string | null;
+	homepageUrl?: string | null;
+	imageSrc?: string | null;
+	logo?: string;
+	name: string;
+	repoUrl?: string | null;
+	tagline?: string;
+}) {
+	const hasLogo = Boolean(logo) || Boolean(githubRepoFromImage(imageSrc));
+	return (
+		<>
+			<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/45">
+				{crumbs.map((crumb, i) => (
+					<span key={crumb.href}>
+						{i > 0 && (
+							<span aria-hidden="true" className="mx-2 text-foreground/25">
+								/
+							</span>
+						)}
+						<Link className="hover:text-foreground" href={crumb.href}>
+							{crumb.label}
+						</Link>
+					</span>
+				))}
+			</nav>
+
+			<header className="mt-6 mb-8 flex flex-col gap-6 sm:mb-10 lg:flex-row lg:items-end lg:justify-between">
+				<div className="flex min-w-0 items-start gap-5">
+					{hasLogo && (
+						<EntryLogoTile
+							className="size-16 rounded-[18px] sm:size-[72px]"
+							imageSrc={imageSrc ?? undefined}
+							logo={logo}
+							name={name}
+						/>
+					)}
+					<div className="min-w-0">
+						<h1 className="break-words font-display font-normal text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[64px]">
+							{name}
+						</h1>
+						{tagline && (
+							<p className="mt-3 max-w-xl text-[16px] text-foreground/60 leading-relaxed sm:text-[17px]">
+								{tagline}
+							</p>
+						)}
+					</div>
+				</div>
+				<div className="flex flex-wrap items-center gap-2">
+					{homepageUrl && (
+						<a
+							className="inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 font-medium text-[14px] text-background outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring"
+							href={withRef(homepageUrl)}
+							rel="noopener"
+							target="_blank"
+						>
+							Visit site
+							<ArrowUpRight aria-hidden="true" className="size-4" />
+						</a>
+					)}
+					{repoUrl && (
+						<a
+							className={SECONDARY}
+							href={withRef(repoUrl)}
+							rel="noopener"
+							target="_blank"
+						>
+							<GithubMark className="size-4" />
+							GitHub
+						</a>
+					)}
+					{docsUrl && (
+						<a
+							className={SECONDARY}
+							href={withRef(docsUrl)}
+							rel="noopener"
+							target="_blank"
+						>
+							Docs
+						</a>
+					)}
+					{actions}
+				</div>
+			</header>
+		</>
+	);
+}
