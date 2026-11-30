@@ -10,9 +10,16 @@
  * generated repository card is left out.
  */
 import type { NewsImageSkip, NewsImageSource } from "@updatenight/types/news";
+import { imageSize as readHeaderSize } from "./covers-rules.ts";
 import { readPageMeta } from "./page-text.ts";
 
 export const NEWS_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+/**
+ * A picture with more pixels than this is refused before it is decoded, so a
+ * small file that declares a huge canvas cannot exhaust memory.
+ */
+export const NEWS_IMAGE_MAX_PIXELS = 40_000_000;
+const PIXEL_LIMIT_RE = /maxPixels/i;
 /** A picture used by this many stories or more is the site's default. */
 export const SITE_DEFAULT_STORIES = 5;
 const MIN_WIDTH = 400;
@@ -281,6 +288,9 @@ export function sizeProblem({
 	width,
 	height,
 }: ImageSize): NewsImageSkip | undefined {
+	if (width * height > NEWS_IMAGE_MAX_PIXELS) {
+		return "too-large";
+	}
 	if (width < MIN_WIDTH || height < MIN_HEIGHT) {
 		return "too-small";
 	}
@@ -304,7 +314,10 @@ interface BunImage {
 	resize: (width: number, height?: number) => BunImage;
 	webp: (options?: { quality?: number }) => BunImage;
 }
-type BunImageConstructor = new (input: Uint8Array) => BunImage;
+type BunImageConstructor = new (
+	input: Uint8Array,
+	options?: { maxPixels?: number }
+) => BunImage;
 
 function bunImage(): BunImageConstructor {
 	const ctor = (globalThis as { Bun?: { Image?: BunImageConstructor } }).Bun
@@ -334,16 +347,23 @@ export interface ReadyImage {
 /**
  * Checks downloaded bytes are a picture of a usable size and turns a very
  * large one into a 1200 px wide webp. Answers a skip reason otherwise.
+ * The pixel count is checked from the header before any full decode: first
+ * by our own header reader, then by Bun.Image's own limit and its metadata.
  */
 export async function prepareImage(
 	bytes: Uint8Array
 ): Promise<ReadyImage | NewsImageSkip> {
+	const declared = readHeaderSize(bytes);
+	if (declared && declared.width * declared.height > NEWS_IMAGE_MAX_PIXELS) {
+		return "too-large";
+	}
 	const ImageCtor = bunImage();
+	const limits = { maxPixels: NEWS_IMAGE_MAX_PIXELS };
 	let meta: { format?: string; height: number; width: number };
 	try {
-		meta = await new ImageCtor(bytes).metadata();
-	} catch {
-		return "not-image";
+		meta = await new ImageCtor(bytes, limits).metadata();
+	} catch (error) {
+		return PIXEL_LIMIT_RE.test(String(error)) ? "too-large" : "not-image";
 	}
 	const format = FORMAT_TYPES[(meta.format ?? "").toLowerCase()];
 	if (!(format && meta.width > 0 && meta.height > 0)) {
@@ -365,7 +385,7 @@ export async function prepareImage(
 		};
 	}
 	try {
-		const converted = await new ImageCtor(bytes)
+		const converted = await new ImageCtor(bytes, limits)
 			.resize(Math.min(CONVERT_WIDTH, meta.width))
 			.webp({ quality: 82 })
 			.bytes();

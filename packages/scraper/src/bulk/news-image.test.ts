@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
+import { crc32, deflateSync } from "node:zlib";
 import {
 	assertImageStorage,
 	findNewsImage,
 	githubCandidates,
 	looksLikeJunkImage,
 	looksLikeSiteCard,
+	NEWS_IMAGE_MAX_PIXELS,
 	type NewsImageDeps,
 	newsImageUpdate,
 	pageImageCandidates,
@@ -37,6 +39,49 @@ const BunImage = (
 
 function picture(width: number, height: number): Promise<Uint8Array> {
 	return new BunImage(ONE_PIXEL_PNG).resize(width, height).png().bytes();
+}
+
+function pngChunk(type: string, data: Uint8Array): Buffer {
+	const out = Buffer.alloc(12 + data.byteLength);
+	out.writeUInt32BE(data.byteLength, 0);
+	out.write(type, 4, "ascii");
+	out.set(data, 8);
+	// zlib's crc32 answers an unsigned 32 bit number already.
+	out.writeUInt32BE(
+		crc32(out.subarray(4, 8 + data.byteLength)),
+		8 + data.byteLength
+	);
+	return out;
+}
+
+/** A valid PNG signature and header with almost no pixel data behind it. */
+function pngHeaderOnly(width: number, height: number): Uint8Array {
+	const header = Buffer.alloc(13);
+	header.writeUInt32BE(width, 0);
+	header.writeUInt32BE(height, 4);
+	header[8] = 8;
+	header[9] = 2;
+	return Buffer.concat([
+		Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+		pngChunk("IHDR", header),
+		pngChunk("IDAT", deflateSync(Buffer.alloc(16))),
+		pngChunk("IEND", new Uint8Array()),
+	]);
+}
+
+/** A JPEG start, a comment and a frame header (SOF0) with no scan data. */
+function jpegHeaderOnly(width: number, height: number): Uint8Array {
+	const frame = Buffer.from([
+		0xff, 0xc0, 0x00, 0x11, 0x08, 0, 0, 0, 0, 0x03, 0x01, 0x22, 0x00, 0x02,
+		0x11, 0x01, 0x03, 0x11, 0x01,
+	]);
+	frame.writeUInt16BE(height, 5);
+	frame.writeUInt16BE(width, 7);
+	return Buffer.concat([
+		Buffer.from([0xff, 0xd8, 0xff, 0xfe, 0x00, 0x04, 0x68, 0x69]),
+		frame,
+		Buffer.from([0xff, 0xd9]),
+	]);
 }
 
 describe("where a story's picture is looked for", () => {
@@ -279,6 +324,35 @@ describe("which pictures are no story pictures", () => {
 		expect(await prepareImage(await picture(300, 200))).toBe("too-small");
 		expect(await prepareImage(new TextEncoder().encode("<html>"))).toBe(
 			"not-image"
+		);
+	});
+
+	it("refuses more than 40 megapixels before any decode", () => {
+		expect(NEWS_IMAGE_MAX_PIXELS).toBe(40_000_000);
+		expect(sizeProblem({ width: 8000, height: 5000 })).toBeUndefined();
+		expect(sizeProblem({ width: 8000, height: 5001 })).toBe("too-large");
+		expect(sizeProblem({ width: 60_000, height: 60_000 })).toBe("too-large");
+	});
+
+	it("refuses a small file whose header declares a huge canvas", async () => {
+		// 8000 x 8000 is under Bun.Image's own default limit, so only our cap
+		// stops it; 60000 x 60000 would be 3.6 gigapixels.
+		for (const [width, height] of [
+			[8000, 8000],
+			[60_000, 60_000],
+			[2000, 30_000],
+		] as const) {
+			const png = pngHeaderOnly(width, height);
+			expect(png.byteLength).toBeLessThan(100);
+			expect(await prepareImage(png)).toBe("too-large");
+		}
+		expect(await prepareImage(jpegHeaderOnly(65_535, 65_535))).toBe(
+			"too-large"
+		);
+		expect(await prepareImage(jpegHeaderOnly(7000, 7000))).toBe("too-large");
+		// The same crafted header at a normal size is read, not refused.
+		expect(typeof (await prepareImage(pngHeaderOnly(1200, 630)))).toBe(
+			"object"
 		);
 	});
 
