@@ -1,3 +1,4 @@
+import { MERCHANT_CONSENT_SOURCES } from "@updatenight/types/deals";
 import mongoose from "mongoose";
 
 const { Schema } = mongoose;
@@ -22,6 +23,11 @@ const merchantContactSchema = new Schema(
 		bounced: { type: Boolean, default: false },
 		bouncedAt: { type: Date },
 		complained: { type: Boolean },
+		// Set when the merchant opts in (deal submitted, listing claimed,
+		// slot bought, invite box ticked). Only contacts with both may get
+		// mail through Resend; scraped ones without them never do.
+		consentAt: { type: Date },
+		consentSource: { type: String, enum: MERCHANT_CONSENT_SOURCES },
 	},
 	{ timestamps: true }
 );
