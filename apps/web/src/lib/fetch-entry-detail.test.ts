@@ -1,16 +1,9 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeServerFetch } from "../testing/fake-server-fetch";
 import { ApiError } from "./api-error";
 
-type Answer = (path: string) => unknown;
-
-let answer: Answer = () => ({});
-const serverFetch = mock((path: string): Promise<unknown> => {
-	const value = answer(path);
-	return value instanceof Error
-		? Promise.reject(value)
-		: Promise.resolve(value);
-});
-mock.module("@/src/lib/server-api", () => ({ serverFetch }));
+const api = fakeServerFetch();
+mock.module("@/src/lib/server-api", () => ({ serverFetch: api.serverFetch }));
 
 const { fetchEntryDetail } = await import("./fetch-entry-detail.ts");
 
@@ -27,18 +20,17 @@ const RAW = {
 };
 
 beforeEach(() => {
-	serverFetch.mockClear();
-	answer = () => ({});
+	api.reset();
 });
 
 describe("entry detail loader", () => {
 	it("reads the entry of the kind and slug and fills the defaults", async () => {
-		answer = () => RAW;
+		api.respond = () => RAW;
 
 		const entry = await fetchEntryDetail("tool", "webwright");
 
-		expect(serverFetch).toHaveBeenCalledTimes(1);
-		expect(serverFetch.mock.calls[0]?.[0]).toBe("/api/entries/tool/webwright");
+		expect(api.serverFetch).toHaveBeenCalledTimes(1);
+		expect(api.calls[0]?.path).toBe("/api/entries/tool/webwright");
 		expect(entry).toMatchObject({
 			_id: "e1",
 			kind: "tool",
@@ -52,7 +44,7 @@ describe("entry detail loader", () => {
 	});
 
 	it("keeps only the public fields of an embedded brand, without a second request", async () => {
-		answer = () => ({
+		api.respond = () => ({
 			...RAW,
 			brand: {
 				_id: "b1",
@@ -72,18 +64,18 @@ describe("entry detail loader", () => {
 			slug: "acme",
 			logo: "/acme.png",
 		});
-		expect(serverFetch).toHaveBeenCalledTimes(1);
+		expect(api.serverFetch).toHaveBeenCalledTimes(1);
 	});
 
 	it("looks the brand up by id when the API only sends the id", async () => {
-		answer = (path) =>
+		api.respond = (path) =>
 			path.startsWith("/api/brands/")
 				? { _id: "b2", name: "Beta", slug: "beta", extra: "dropped" }
 				: { ...RAW, brandId: "b2" };
 
 		const entry = await fetchEntryDetail("mcp", "webwright");
 
-		expect(serverFetch.mock.calls.map((call) => call[0])).toEqual([
+		expect(api.paths()).toEqual([
 			"/api/entries/mcp/webwright",
 			"/api/brands/by-id/b2",
 		]);
@@ -96,7 +88,7 @@ describe("entry detail loader", () => {
 	});
 
 	it("shows the entry without a brand when the brand lookup fails", async () => {
-		answer = (path) =>
+		api.respond = (path) =>
 			path.startsWith("/api/brands/")
 				? new ApiError(500, path)
 				: { ...RAW, brandId: "b2" };
@@ -108,32 +100,32 @@ describe("entry detail loader", () => {
 	});
 
 	it("returns null only for a 404, so the page shows not found", async () => {
-		answer = (path) => new ApiError(404, path);
+		api.respond = (path) => new ApiError(404, path);
 
 		expect(await fetchEntryDetail("tool", "gone")).toBeNull();
 	});
 
 	it("lets every other failure reach the error state of the route", async () => {
-		answer = (path) => new ApiError(503, path);
+		api.respond = (path) => new ApiError(503, path);
 		await expect(fetchEntryDetail("tool", "webwright")).rejects.toThrow(
 			"API error 503"
 		);
 
-		answer = () => new TypeError("fetch failed");
+		api.respond = () => new TypeError("fetch failed");
 		await expect(fetchEntryDetail("tool", "webwright")).rejects.toThrow(
 			"fetch failed"
 		);
 	});
 
 	it("keeps a slug and a brand id inside their own path segment", async () => {
-		answer = (path) =>
+		api.respond = (path) =>
 			path.startsWith("/api/brands/")
 				? new ApiError(404, path)
 				: { ...RAW, brandId: "../users" };
 
 		await fetchEntryDetail("tool", "../../admin/users?x=1");
 
-		expect(serverFetch.mock.calls.map((call) => call[0])).toEqual([
+		expect(api.paths()).toEqual([
 			"/api/entries/tool/..%2F..%2Fadmin%2Fusers%3Fx%3D1",
 			"/api/brands/by-id/..%2Fusers",
 		]);

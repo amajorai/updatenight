@@ -1,14 +1,9 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { fakeServerFetch } from "../testing/fake-server-fetch";
 import { ApiError } from "./api-error";
 
-let answer: (path: string) => unknown = () => ({});
-const serverFetch = mock((path: string): Promise<unknown> => {
-	const value = answer(path);
-	return value instanceof Error
-		? Promise.reject(value)
-		: Promise.resolve(value);
-});
-mock.module("@/src/lib/server-api", () => ({ serverFetch }));
+const api = fakeServerFetch();
+mock.module("@/src/lib/server-api", () => ({ serverFetch: api.serverFetch }));
 
 const {
 	fetchComponentLibraries,
@@ -18,40 +13,37 @@ const {
 	mapComponentRecord,
 } = await import("./component-library-data");
 
-const requested = () => serverFetch.mock.calls.map((call) => call[0]);
-
 beforeEach(() => {
-	serverFetch.mockClear();
-	answer = () => ({});
+	api.reset();
 });
 
 describe("component library loaders", () => {
 	test("the library list passes API failures on, so the page shows its error state", async () => {
-		answer = () => ({ items: [{ slug: "shadcn-ui" }] });
+		api.respond = () => ({ items: [{ slug: "shadcn-ui" }] });
 		expect(await fetchComponentLibraries()).toEqual([
 			{ slug: "shadcn-ui" },
 		] as never);
 
-		answer = (path) => new ApiError(503, path);
+		api.respond = (path) => new ApiError(503, path);
 		await expect(fetchComponentLibraries()).rejects.toThrow("API error 503");
 	});
 
 	test("one library: encoded slug, null only for a 404", async () => {
-		answer = () => ({ slug: "a b" });
+		api.respond = () => ({ slug: "a b" });
 		expect(await fetchComponentLibrary("a b")).toEqual({
 			slug: "a b",
 		} as never);
-		expect(requested()).toEqual(["/api/entries/component-library/a%20b"]);
+		expect(api.paths()).toEqual(["/api/entries/component-library/a%20b"]);
 
-		answer = (path) => new ApiError(404, path);
+		api.respond = (path) => new ApiError(404, path);
 		expect(await fetchComponentLibrary("gone")).toBeNull();
 
-		answer = (path) => new ApiError(500, path);
+		api.respond = (path) => new ApiError(500, path);
 		await expect(fetchComponentLibrary("x")).rejects.toThrow("API error 500");
 	});
 
 	test("components of a library are read from every page, in page order", async () => {
-		answer = (path) => {
+		api.respond = (path) => {
 			const page = new URL(path, "https://api.test").searchParams.get("page");
 			return { items: [{ slug: `item-${page ?? "1"}` }], pages: 3 };
 		};
@@ -63,7 +55,7 @@ describe("component library loaders", () => {
 			"item-2",
 			"item-3",
 		]);
-		expect(requested()).toEqual([
+		expect(api.paths()).toEqual([
 			"/api/entries?kind=component&componentLibrarySlug=ui%2Fx&limit=200&fields=full",
 			"/api/entries?kind=component&componentLibrarySlug=ui%2Fx&limit=200&fields=full&page=2",
 			"/api/entries?kind=component&componentLibrarySlug=ui%2Fx&limit=200&fields=full&page=3",
@@ -71,24 +63,24 @@ describe("component library loaders", () => {
 	});
 
 	test("a single page or an empty answer asks only once", async () => {
-		answer = () => ({ items: [], pages: 0 });
+		api.respond = () => ({ items: [], pages: 0 });
 		expect(await fetchComponentsForLibrary("ui")).toEqual([]);
-		expect(requested()).toHaveLength(1);
+		expect(api.paths()).toHaveLength(1);
 	});
 
 	test("a component page carries the library it was opened from", async () => {
-		answer = () => ({ slug: "button", componentLibrarySlug: "other" });
+		api.respond = () => ({ slug: "button", componentLibrarySlug: "other" });
 
 		expect(await fetchComponentPage("shadcn-ui", "button")).toEqual({
 			slug: "button",
 			componentLibrarySlug: "shadcn-ui",
 		} as never);
-		expect(requested()).toEqual(["/api/entries/component/shadcn-ui/button"]);
+		expect(api.paths()).toEqual(["/api/entries/component/shadcn-ui/button"]);
 
-		answer = (path) => new ApiError(404, path);
+		api.respond = (path) => new ApiError(404, path);
 		expect(await fetchComponentPage("shadcn-ui", "gone")).toBeNull();
 
-		answer = (path) => new ApiError(502, path);
+		api.respond = (path) => new ApiError(502, path);
 		await expect(fetchComponentPage("shadcn-ui", "x")).rejects.toThrow(
 			"API error 502"
 		);

@@ -1,14 +1,8 @@
 import { describe, expect, it, mock } from "bun:test";
+import { fakeServerFetch } from "../../src/testing/fake-server-fetch";
 import type { EntryInput } from "./entries/actions";
 
-interface FetchCall {
-	init?: RequestInit;
-	path: string;
-}
-
-const calls: FetchCall[] = [];
-let responseValue: unknown = {};
-let rejectedError: Error | undefined;
+const api = fakeServerFetch();
 const validEntry = {
 	bodyGettingStarted: "Start here",
 	bodyKeyFeatures: "Features",
@@ -31,15 +25,7 @@ const validEntry = {
 	tags: "ai",
 } satisfies EntryInput;
 
-const serverFetch = mock((path: string, init?: RequestInit) => {
-	calls.push({ path, init });
-	if (rejectedError) {
-		throw rejectedError;
-	}
-	return responseValue;
-});
-
-mock.module("@/src/lib/server-api", () => ({ serverFetch }));
+mock.module("@/src/lib/server-api", () => ({ serverFetch: api.serverFetch }));
 
 const [
 	entries,
@@ -63,25 +49,9 @@ const [
 	import("./scrape/actions.ts"),
 ]);
 
-function resetFetch(response: unknown = {}) {
-	calls.length = 0;
-	responseValue = response;
-	rejectedError = undefined;
-	serverFetch.mockClear();
-}
-
-function requestMethods() {
-	return calls.map(({ path, init }) => [path, init?.method ?? "GET"]);
-}
-
-function requestBody(index: number): unknown {
-	const body = calls[index]?.init?.body;
-	return typeof body === "string" ? JSON.parse(body) : undefined;
-}
-
 describe("admin server actions", () => {
 	it("routes every entry control to its matching endpoint and payload", async () => {
-		resetFetch({ _id: "entry-1" });
+		api.reset(() => ({ _id: "entry-1" }));
 		const entry = {
 			bodyGettingStarted: "start",
 			bodyKeyFeatures: "features",
@@ -103,7 +73,7 @@ describe("admin server actions", () => {
 			tagline: "An example tool",
 			tags: "ai, build",
 		};
-		responseValue = { _id: "entry-1" };
+		api.respond = () => ({ _id: "entry-1" });
 		await entries.fetchAdminEntries();
 		const created = await entries.createEntryAction(entry);
 		await entries.updateEntryAction("entry-1", { name: "Renamed" });
@@ -119,7 +89,7 @@ describe("admin server actions", () => {
 		await entries.resolveUpdateRequestAction("request-1", "dismissed");
 
 		expect(created).toEqual({ ok: true, id: "entry-1" });
-		expect(requestMethods()).toEqual([
+		expect(api.methods()).toEqual([
 			["/api/admin/entries", "GET"],
 			["/api/admin/entries", "POST"],
 			["/api/admin/entries/entry-1", "PATCH"],
@@ -142,7 +112,7 @@ describe("admin server actions", () => {
 			bodyUseCases,
 			...entryFields
 		} = entry;
-		expect(requestBody(1)).toEqual({
+		expect(api.body(1)).toEqual({
 			...entryFields,
 			body: {
 				gettingStarted: bodyGettingStarted,
@@ -154,27 +124,27 @@ describe("admin server actions", () => {
 			categories: ["AI", "Design"],
 			tags: ["ai", "build"],
 		});
-		expect(requestBody(2)).toEqual({ name: "Renamed" });
-		expect(requestBody(4)).toMatchObject({ status: "published" });
-		expect(requestBody(5)).toEqual({ ids: ["entry-1", "entry-2"] });
-		expect(requestBody(12)).toEqual({ status: "dismissed" });
+		expect(api.body(2)).toEqual({ name: "Renamed" });
+		expect(api.body(4)).toMatchObject({ status: "published" });
+		expect(api.body(5)).toEqual({ ids: ["entry-1", "entry-2"] });
+		expect(api.body(12)).toEqual({ status: "dismissed" });
 	});
 
 	it("normalizes partial entry edits without replacing omitted details", async () => {
-		resetFetch();
+		api.reset();
 		await entries.updateEntryAction("entry-1", {
 			bodyKeyFeatures: "Reliable edits\nSaved arrays",
 			categories: "AI, regression",
 		});
 
-		expect(requestBody(0)).toEqual({
+		expect(api.body(0)).toEqual({
 			body: { keyFeatures: ["Reliable edits", "Saved arrays"] },
 			categories: ["AI", "regression"],
 		});
 	});
 
 	it("routes every news control to its matching endpoint and payload", async () => {
-		resetFetch();
+		api.reset();
 		const newsItem = {
 			postedAt: "2030-01-01T00:00:00.000Z",
 			sourceName: "Source",
@@ -195,7 +165,7 @@ describe("admin server actions", () => {
 		await news.processNewsAction("news-1");
 		await news.bulkProcessNewsAction(["news-1", "news-2"]);
 
-		expect(requestMethods()).toEqual([
+		expect(api.methods()).toEqual([
 			["/api/admin/news", "GET"],
 			["/api/admin/news", "POST"],
 			["/api/admin/news/news-1", "PATCH"],
@@ -207,15 +177,15 @@ describe("admin server actions", () => {
 			["/api/admin/news/news-1/process", "POST"],
 			["/api/admin/news/bulk-process", "POST"],
 		]);
-		expect(requestBody(1)).toEqual(newsItem);
-		expect(requestBody(2)).toEqual({ title: "Updated" });
-		expect(requestBody(3)).toEqual({ status: "published" });
-		expect(requestBody(4)).toEqual({ status: "draft" });
-		expect(requestBody(7)).toEqual({ ids: ["news-1", "news-2"] });
+		expect(api.body(1)).toEqual(newsItem);
+		expect(api.body(2)).toEqual({ title: "Updated" });
+		expect(api.body(3)).toEqual({ status: "published" });
+		expect(api.body(4)).toEqual({ status: "draft" });
+		expect(api.body(7)).toEqual({ ids: ["news-1", "news-2"] });
 	});
 
 	it("routes brand create, edit, delete, and bulk actions correctly", async () => {
-		resetFetch();
+		api.reset();
 		const brand = {
 			description: "Tools for teams",
 			name: "Example",
@@ -230,7 +200,7 @@ describe("admin server actions", () => {
 		await brands.bulkDeleteBrandsAction(["brand-1", "brand-2"]);
 		await brands.bulkVerifyBrandsAction(["brand-1", "brand-2"]);
 
-		expect(requestMethods()).toEqual([
+		expect(api.methods()).toEqual([
 			["/api/admin/brands", "GET"],
 			["/api/brands", "POST"],
 			["/api/admin/brands/brand-1", "PATCH"],
@@ -238,17 +208,17 @@ describe("admin server actions", () => {
 			["/api/admin/brands/bulk-delete", "POST"],
 			["/api/admin/brands/bulk-verify", "POST"],
 		]);
-		expect(requestBody(1)).toEqual(brand);
-		expect(requestBody(4)).toEqual({ ids: ["brand-1", "brand-2"] });
+		expect(api.body(1)).toEqual(brand);
+		expect(api.body(4)).toEqual({ ids: ["brand-1", "brand-2"] });
 	});
 
 	it("routes claim approvals, event actions, review requests, and sponsorship batches", async () => {
-		resetFetch();
+		api.reset();
 		await claims.fetchBrandClaimsAction();
 		await claims.approveClaimAction("claim-1");
 		await claims.rejectClaimAction("claim-2");
 		await events.fetchAdminEventsAction();
-		responseValue = { id: "event-1" };
+		api.respond = () => ({ id: "event-1" });
 		await events.createAdminEventAction({
 			description: "A challenge",
 			endsAt: "2030-02-01T18:00:00Z",
@@ -268,7 +238,7 @@ describe("admin server actions", () => {
 		await sponsorships.bulkApproveSponsorshipsAction(["slot-1"]);
 		await sponsorships.bulkCancelSponsorshipsAction(["slot-2", "slot-3"]);
 
-		expect(requestMethods()).toEqual([
+		expect(api.methods()).toEqual([
 			["/api/admin/brand-claims", "GET"],
 			["/api/admin/brand-claims/claim-1/approve", "POST"],
 			["/api/admin/brand-claims/claim-2/reject", "POST"],
@@ -282,17 +252,17 @@ describe("admin server actions", () => {
 			["/api/admin/sponsorships/bulk-approve", "POST"],
 			["/api/admin/sponsorships/bulk-cancel", "POST"],
 		]);
-		expect(requestBody(4)).toMatchObject({
+		expect(api.body(4)).toMatchObject({
 			title: "Build challenge",
 			tags: ["build"],
 		});
-		expect(requestBody(5)).toEqual({ status: "cancelled" });
-		expect(requestBody(7)).toEqual({ ids: ["request-1", "request-2"] });
-		expect(requestBody(11)).toEqual({ ids: ["slot-2", "slot-3"] });
+		expect(api.body(5)).toEqual({ status: "cancelled" });
+		expect(api.body(7)).toEqual({ ids: ["request-1", "request-2"] });
+		expect(api.body(11)).toEqual({ ids: ["slot-2", "slot-3"] });
 	});
 
 	it("routes all user administration and session controls correctly", async () => {
-		resetFetch();
+		api.reset();
 		const user = {
 			email: "builder@example.test",
 			name: "Builder",
@@ -316,7 +286,7 @@ describe("admin server actions", () => {
 		await users.bulkDeleteUsersAction(["user-3", "user-4"]);
 		await users.bulkUnbanUsersAction(["user-5", "user-6"]);
 
-		expect(requestMethods()).toEqual([
+		expect(api.methods()).toEqual([
 			["/api/admin/users?q=a%2Bb%40example.test", "GET"],
 			["/api/admin/users", "POST"],
 			["/api/admin/users/user-1/role", "PATCH"],
@@ -329,14 +299,14 @@ describe("admin server actions", () => {
 			["/api/admin/users/bulk-delete", "POST"],
 			["/api/admin/users/bulk-unban", "POST"],
 		]);
-		expect(requestBody(1)).toEqual(user);
-		expect(requestBody(2)).toEqual({ role: "editor" });
-		expect(requestBody(3)).toEqual({ reason: "spam", expiresInDays: 7 });
-		expect(requestBody(9)).toEqual({ ids: ["user-3", "user-4"] });
+		expect(api.body(1)).toEqual(user);
+		expect(api.body(2)).toEqual({ role: "editor" });
+		expect(api.body(3)).toEqual({ reason: "spam", expiresInDays: 7 });
+		expect(api.body(9)).toEqual({ ids: ["user-3", "user-4"] });
 	});
 
 	it("routes scrape imports, triggers, status, cleanup, text paste, and job polling", async () => {
-		resetFetch();
+		api.reset();
 		const libraryInput = {
 			componentsUrl: "https://ui.example.test/components",
 			name: "Example UI",
@@ -355,7 +325,7 @@ describe("admin server actions", () => {
 		await scrape.submitTextPaste("https://example.test/tool");
 		await scrape.getJobStatus("job-1");
 
-		expect(requestMethods()).toEqual([
+		expect(api.methods()).toEqual([
 			["/api/admin/scrape/component-library", "POST"],
 			["/api/admin/scrape/status", "GET"],
 			["/api/admin/scrape/github-import", "POST"],
@@ -370,16 +340,16 @@ describe("admin server actions", () => {
 			["/api/admin/scrape/text-paste", "POST"],
 			["/api/admin/jobs/job-1", "GET"],
 		]);
-		expect(requestBody(0)).toEqual(libraryInput);
-		expect(requestBody(2)).toEqual({ count: 10 });
-		expect(requestBody(9)).toEqual({ limit: 13 });
-		expect(requestBody(10)).toEqual({ kind: "github", processed: "true" });
-		expect(requestBody(11)).toEqual({ text: "https://example.test/tool" });
+		expect(api.body(0)).toEqual(libraryInput);
+		expect(api.body(2)).toEqual({ count: 10 });
+		expect(api.body(9)).toEqual({ limit: 13 });
+		expect(api.body(10)).toEqual({ kind: "github", processed: "true" });
+		expect(api.body(11)).toEqual({ text: "https://example.test/tool" });
 	});
 
 	it("turns action failures into the user-facing failure results", async () => {
-		resetFetch();
-		rejectedError = new Error("API error 500");
+		api.reset();
+		api.respond = () => new Error("API error 500");
 		expect(await entries.createEntryAction(validEntry)).toEqual({
 			error: "API error 500",
 			ok: false,
