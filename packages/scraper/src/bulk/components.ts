@@ -41,7 +41,7 @@ import {
 import { MAX_COMPONENTS_PER_LIBRARY } from "../component-libraries.ts";
 import { errorText, type PipelineDeps } from "./deps.ts";
 import { decodeEntities, htmlToText } from "./page-text.ts";
-import { runStagePool } from "./stage-pool.ts";
+import { runStagePool } from "./stage-run.ts";
 
 const AI_TIMEOUT_MS = 180_000;
 const AI_DEFAULT_CONCURRENCY = 2;

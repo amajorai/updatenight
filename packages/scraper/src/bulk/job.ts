@@ -184,6 +184,26 @@ export async function startStageJob(
 	};
 }
 
+/** Marks a row as skipped for the reason, done and with no failed attempts. */
+export async function markSkipped(
+	deps: PipelineDeps,
+	row: { _id: unknown },
+	reason: string
+): Promise<void> {
+	await deps.models.RawSource.updateOne(
+		{ _id: row._id },
+		{
+			$set: {
+				"triage.type": "skip",
+				"triage.skipReason": reason,
+				processed: true,
+				attempts: 0,
+			},
+			$unset: { lastError: "" },
+		}
+	);
+}
+
 /** Records one failed attempt on a row; gives up after MAX_ATTEMPTS. */
 export async function recordFailure(
 	deps: PipelineDeps,

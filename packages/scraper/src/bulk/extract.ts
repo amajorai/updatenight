@@ -13,20 +13,24 @@ import {
 	createEntry,
 	linkEntry,
 	markExtracted,
-	markSkipped,
 	moveToNews,
 	notifyWritten,
 	upgradeEntry,
 } from "./extract-writes.ts";
-import { recordFailure, startStageJob, waitingFor } from "./job.ts";
+import {
+	markSkipped,
+	recordFailure,
+	startStageJob,
+	waitingFor,
+} from "./job.ts";
 import type { SharePayload } from "./shares.ts";
-import { runStagePool } from "./stage-pool.ts";
 import {
 	DEFAULT_CONCURRENCY,
-	kindFilter,
+	loadWaitingRows,
+	runStagePool,
 	type StageOptions,
 	type StageResult,
-} from "./triage.ts";
+} from "./stage-run.ts";
 import type { TriageKind } from "./triage-rules.ts";
 
 export {
@@ -74,16 +78,8 @@ export async function runExtract(
 ): Promise<StageResult> {
 	deps.ai.requireLogin();
 	await deps.connect();
-	const { RawSource } = deps.models;
 	const started = Date.now();
-	let query = RawSource.find({
-		...waitingFor("catalog"),
-		...kindFilter(options.kinds),
-	}).sort({ sourceDate: 1, _id: 1 });
-	if (options.limit) {
-		query = query.limit(options.limit);
-	}
-	const rows: Row[] = await query.lean();
+	const rows: Row[] = await loadWaitingRows(deps, waitingFor("catalog"), options);
 	const index = await loadEntryIndex(deps);
 	const stats: StageResult = {
 		items: rows.length,

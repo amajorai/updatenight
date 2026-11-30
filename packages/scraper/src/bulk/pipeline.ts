@@ -7,7 +7,8 @@ import { runExtract } from "./extract.ts";
 import { bulkRowFilter, pipelineCounts } from "./job.ts";
 import { runNews } from "./news.ts";
 import type { ShareKind } from "./shares.ts";
-import { runTriage, type StageResult } from "./triage.ts";
+import type { StageResult } from "./stage-run.ts";
+import { runTriage } from "./triage.ts";
 
 export interface PipelineOptions {
 	concurrency?: number;

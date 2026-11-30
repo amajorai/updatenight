@@ -7,8 +7,14 @@ import {
 	WAITING_TRIAGE,
 } from "./job.ts";
 import { chunk } from "./run-pool.ts";
-import { runTrackedStagePool } from "./stage-pool.ts";
-import type { ShareKind, SharePayload } from "./shares.ts";
+import type { SharePayload } from "./shares.ts";
+import {
+	DEFAULT_CONCURRENCY,
+	loadWaitingRows,
+	runTrackedStagePool,
+	type StageOptions,
+	type StageResult,
+} from "./stage-run.ts";
 import {
 	buildTriagePrompt,
 	parseTriageAnswer,
@@ -16,33 +22,12 @@ import {
 	type TriageInput,
 } from "./triage-rules.ts";
 
-export interface StageOptions {
-	batchSize?: number;
-	concurrency?: number;
-	jobId?: string;
-	kinds?: readonly ShareKind[];
-	limit?: number;
-}
-
-export interface StageResult {
-	calls: number;
-	errors: number;
-	items: number;
-	seconds: number;
-	[key: string]: number;
-}
-
-export const DEFAULT_CONCURRENCY = 8;
 const TRIAGE_BATCH = 12;
 const TRIAGE_TIMEOUT_MS = 180_000;
 const AnswerSchema = z.unknown();
 
 // biome-ignore lint/suspicious/noExplicitAny: lean mongoose rows
 type Row = any;
-
-export function kindFilter(kinds?: readonly ShareKind[]) {
-	return kinds?.length ? { kind: { $in: [...kinds] } } : {};
-}
 
 export function triageInputOf(row: Row, id: string): TriageInput {
 	const payload = (row.rawPayload ?? {}) as Partial<SharePayload>;
@@ -68,16 +53,13 @@ export async function runTriage(
 	await deps.connect();
 	const { RawSource } = deps.models;
 	const started = Date.now();
-	let query = RawSource.find({
-		...WAITING_TRIAGE,
-		...kindFilter(options.kinds),
-	})
-		.sort({ sourceDate: 1, _id: 1 })
-		.select({ url: 1, rawText: 1, rawPayload: 1, sourceDate: 1, attempts: 1 });
-	if (options.limit) {
-		query = query.limit(options.limit);
-	}
-	const rows: Row[] = await query.lean();
+	const rows: Row[] = await loadWaitingRows(deps, WAITING_TRIAGE, options, {
+		url: 1,
+		rawText: 1,
+		rawPayload: 1,
+		sourceDate: 1,
+		attempts: 1,
+	});
 	const stats: StageResult = {
 		items: rows.length,
 		calls: 0,

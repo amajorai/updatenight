@@ -63,25 +63,6 @@ export async function upgradeEntry(
 	}
 }
 
-export async function markSkipped(
-	deps: PipelineDeps,
-	row: Row,
-	reason: string
-): Promise<void> {
-	await deps.models.RawSource.updateOne(
-		{ _id: row._id },
-		{
-			$set: {
-				"triage.type": "skip",
-				"triage.skipReason": reason,
-				processed: true,
-				attempts: 0,
-			},
-			$unset: { lastError: "" },
-		}
-	);
-}
-
 export async function markExtracted(
 	deps: PipelineDeps,
 	row: Row,

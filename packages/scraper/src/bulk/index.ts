@@ -48,4 +48,5 @@ export {
 	type SourceMessage,
 } from "./shares.ts";
 export { parseTelegramExport } from "./telegram-source.ts";
-export { runTriage, type StageOptions, type StageResult } from "./triage.ts";
+export type { StageOptions, StageResult } from "./stage-run.ts";
+export { runTriage } from "./triage.ts";

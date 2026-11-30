@@ -26,8 +26,7 @@ import { chooseWebsite } from "./covers-rules.ts";
 import type { PipelineDeps } from "./deps.ts";
 import { fetchPublicImage } from "./guarded-fetch.ts";
 import { startStageJob } from "./job.ts";
-import { runTrackedStagePool } from "./stage-pool.ts";
-import type { StageResult } from "./triage.ts";
+import { runTrackedStagePool, type StageResult } from "./stage-run.ts";
 
 export {
 	type CoverEntry,

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { canonicalizeUrl } from "./canonical-url.ts";
 import type { PipelineDeps } from "./deps.ts";
 import {
+	markSkipped,
 	recordBatchFailure,
 	recordFailure,
 	startStageJob,
@@ -19,14 +20,14 @@ import {
 	skipsPageFetch,
 } from "./news-rules.ts";
 import { chunk } from "./run-pool.ts";
-import { runTrackedStagePool } from "./stage-pool.ts";
 import type { SharePayload } from "./shares.ts";
 import {
 	DEFAULT_CONCURRENCY,
-	kindFilter,
+	loadWaitingRows,
+	runTrackedStagePool,
 	type StageOptions,
 	type StageResult,
-} from "./triage.ts";
+} from "./stage-run.ts";
 
 const NEWS_BATCH = 5;
 const NEWS_TIMEOUT_MS = 240_000;
@@ -96,21 +97,6 @@ async function createNews(
 	return String(created._id);
 }
 
-async function markSkipped(deps: PipelineDeps, row: Row, reason: string) {
-	await deps.models.RawSource.updateOne(
-		{ _id: row._id },
-		{
-			$set: {
-				"triage.type": "skip",
-				"triage.skipReason": reason,
-				processed: true,
-				attempts: 0,
-			},
-			$unset: { lastError: "" },
-		}
-	);
-}
-
 async function loadNewsIndex(deps: PipelineDeps): Promise<Map<string, string>> {
 	const existing = await deps.models.News.find({})
 		.select({ sourceUrl: 1 })
@@ -137,14 +123,7 @@ export async function runNews(
 	await deps.connect();
 	const { RawSource } = deps.models;
 	const started = Date.now();
-	let query = RawSource.find({
-		...waitingFor("news"),
-		...kindFilter(options.kinds),
-	}).sort({ sourceDate: 1, _id: 1 });
-	if (options.limit) {
-		query = query.limit(options.limit);
-	}
-	const rows: Row[] = await query.lean();
+	const rows: Row[] = await loadWaitingRows(deps, waitingFor("news"), options);
 	const index = await loadNewsIndex(deps);
 	const stats: StageResult = {
 		items: rows.length,

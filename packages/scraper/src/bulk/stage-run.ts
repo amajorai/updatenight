@@ -1,6 +1,56 @@
-import { StageLimitError } from "./deps.ts";
+import { type PipelineDeps, StageLimitError } from "./deps.ts";
 import type { StageJob, StageStats } from "./job.ts";
 import { runPool } from "./run-pool.ts";
+import type { ShareKind } from "./shares.ts";
+
+// The frame every bulk pipeline stage shares: its options and result, the
+// rows it waits for, and the pool that runs its work.
+
+export interface StageOptions {
+	batchSize?: number;
+	concurrency?: number;
+	jobId?: string;
+	kinds?: readonly ShareKind[];
+	limit?: number;
+}
+
+export interface StageResult {
+	calls: number;
+	errors: number;
+	items: number;
+	seconds: number;
+	[key: string]: number;
+}
+
+export const DEFAULT_CONCURRENCY = 8;
+/** RawSource filter for the share kinds a stage run is limited to. */
+export function kindFilter(kinds?: readonly ShareKind[]) {
+	return kinds?.length ? { kind: { $in: [...kinds] } } : {};
+}
+
+/**
+ * The RawSource rows matching `waiting` (and the kinds of the run), oldest
+ * first, at most options.limit, as lean documents.
+ */
+export function loadWaitingRows(
+	deps: PipelineDeps,
+	waiting: object,
+	options: StageOptions,
+	fields?: Record<string, 1>
+	// biome-ignore lint/suspicious/noExplicitAny: lean mongoose rows
+): Promise<any[]> {
+	let query = deps.models.RawSource.find({
+		...waiting,
+		...kindFilter(options.kinds),
+	}).sort({ sourceDate: 1, _id: 1 });
+	if (fields) {
+		query = query.select(fields);
+	}
+	if (options.limit) {
+		query = query.limit(options.limit);
+	}
+	return query.lean();
+}
 
 /** One stage run over a list of items with a bounded number in flight. */
 export interface StagePoolRun<T> {
