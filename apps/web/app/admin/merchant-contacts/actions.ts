@@ -7,6 +7,11 @@ import {
 	unwrapItem,
 	unwrapList,
 } from "@/src/lib/deals-admin";
+import {
+	type ActionResult,
+	runActionWith,
+	sendJson,
+} from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
 
 /**
@@ -36,22 +41,21 @@ export async function fetchMerchantContactsAction(): Promise<{
  */
 export async function optOutMerchantContactAction(
 	id: string
-): Promise<{ contact?: AdminMerchantContactRow; error?: string; ok: boolean }> {
-	try {
-		const response = await serverFetch<unknown>(
-			`/api/admin/merchant-contacts/${encodeURIComponent(id)}`,
-			{
-				method: "PATCH",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(optOutContactPatch()),
-			}
-		);
-		const contact = unwrapItem<AdminMerchantContactRow>(response, "contact");
-		return { ok: true, ...(contact ? { contact } : {}) };
-	} catch (error) {
-		return {
-			ok: false,
-			error: adminErrorMessage(error, "Could not opt out the contact."),
-		};
-	}
+): Promise<ActionResult & { contact?: AdminMerchantContactRow }> {
+	return runActionWith(
+		"Could not opt out the contact.",
+		async () => {
+			const response = await sendJson<unknown>(
+				`/api/admin/merchant-contacts/${encodeURIComponent(id)}`,
+				"PATCH",
+				optOutContactPatch()
+			);
+			const contact = unwrapItem<AdminMerchantContactRow>(
+				response,
+				"contact"
+			);
+			return contact ? { contact } : {};
+		},
+		adminErrorMessage
+	);
 }

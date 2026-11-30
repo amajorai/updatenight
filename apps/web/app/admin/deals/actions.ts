@@ -13,6 +13,11 @@ import {
 	unwrapItem,
 	unwrapList,
 } from "@/src/lib/deals-admin";
+import {
+	type ActionResult,
+	runActionWith,
+	sendJson,
+} from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
 
 type DealPatchBody =
@@ -72,13 +77,10 @@ async function patchDeal(
 	id: string,
 	body: DealPatchBody
 ): Promise<AdminDealRow | null> {
-	const response = await serverFetch<unknown>(
+	const response = await sendJson<unknown>(
 		`/api/admin/deals/${encodeURIComponent(id)}`,
-		{
-			method: "PATCH",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(body),
-		}
+		"PATCH",
+		body
 	);
 	return unwrapItem<AdminDealRow>(response, "deal");
 }
@@ -86,16 +88,15 @@ async function patchDeal(
 export async function updateDealAction(
 	id: string,
 	data: DealEditPatch
-): Promise<{ deal?: AdminDealRow; error?: string; ok: boolean }> {
-	try {
-		const deal = await patchDeal(id, data);
-		return { ok: true, ...(deal ? { deal } : {}) };
-	} catch (error) {
-		return {
-			ok: false,
-			error: adminErrorMessage(error, "Could not save the deal."),
-		};
-	}
+): Promise<ActionResult & { deal?: AdminDealRow }> {
+	return runActionWith(
+		"Could not save the deal.",
+		async () => {
+			const deal = await patchDeal(id, data);
+			return deal ? { deal } : {};
+		},
+		adminErrorMessage
+	);
 }
 
 /**
