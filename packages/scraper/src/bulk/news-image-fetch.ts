@@ -16,6 +16,7 @@ import {
 	PublicFetchError,
 	pinnedLookup,
 } from "../component-libraries.ts";
+import { readCapped } from "./read-capped.ts";
 
 const MAX_REDIRECTS = 4;
 const TIMEOUT_MS = 10_000;
@@ -91,35 +92,6 @@ function requestOnce(
 	});
 }
 
-async function readBounded(
-	response: IncomingMessage,
-	maxBytes: number
-): Promise<Uint8Array> {
-	const declared = Number(response.headers["content-length"]);
-	if (Number.isFinite(declared) && declared > maxBytes) {
-		response.destroy();
-		throw new TooLargeError();
-	}
-	const chunks: Uint8Array[] = [];
-	let total = 0;
-	for await (const chunk of response) {
-		const bytes = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
-		total += bytes.byteLength;
-		if (total > maxBytes) {
-			response.destroy();
-			throw new TooLargeError();
-		}
-		chunks.push(bytes);
-	}
-	const bytes = new Uint8Array(total);
-	let offset = 0;
-	for (const chunk of chunks) {
-		bytes.set(chunk, offset);
-		offset += chunk.byteLength;
-	}
-	return bytes;
-}
-
 function contentTypeOf(response: IncomingMessage): string {
 	const header = response.headers["content-type"];
 	return (Array.isArray(header) ? header[0] : header)?.trim() ?? "";
@@ -156,7 +128,11 @@ export async function fetchPublicBytes(
 			response.destroy();
 			throw new PublicFetchError("Unexpected content type", "content-type");
 		}
-		const bytes = await readBounded(response, options.maxBytes);
+		const bytes = await readCapped(
+			response,
+			options.maxBytes,
+			() => new TooLargeError()
+		);
 		return { bytes, contentType, url: resolved.url.href };
 	}
 	throw new Error("Too many redirects");
