@@ -101,8 +101,11 @@ function EntryMedia({
 	);
 }
 
-/** Secondary card actions. Holds the Stack toggle so it stays off the card face. */
-function CardMenu({ entry }: { entry: DiscoveryEntry }) {
+/**
+ * The menu items. They read the Stack only while the menu is open, so a page
+ * of cards does not re-render every card when the Stack loads or changes.
+ */
+function CardMenuItems({ entry }: { entry: DiscoveryEntry }) {
 	const { addItem, hydrated, items, removeItem } = useCatalogCart();
 	const item = cartItemForEntry(entry);
 	const inStack = items.some((cartItem) => cartItem.id === item.id);
@@ -115,6 +118,29 @@ function CardMenu({ entry }: { entry: DiscoveryEntry }) {
 	}
 
 	return (
+		<>
+			<DropdownMenuItem
+				disabled={!hydrated || (full && !inStack)}
+				onClick={() => (inStack ? removeItem(item.id) : addItem(item))}
+			>
+				{inStack ? <Check aria-hidden="true" /> : <Layers aria-hidden="true" />}
+				{stackLabel}
+			</DropdownMenuItem>
+			<DropdownMenuItem
+				render={
+					<a href={item.href} rel="noopener" target="_blank">
+						<ExternalLink aria-hidden="true" />
+						Open in new tab
+					</a>
+				}
+			/>
+		</>
+	);
+}
+
+/** Secondary card actions. Holds the Stack toggle so it stays off the card face. */
+function CardMenu({ entry }: { entry: DiscoveryEntry }) {
+	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				aria-label={`More actions for ${entry.name}`}
@@ -123,25 +149,7 @@ function CardMenu({ entry }: { entry: DiscoveryEntry }) {
 				<MoreHorizontal aria-hidden="true" className="size-4" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-48">
-				<DropdownMenuItem
-					disabled={!hydrated || (full && !inStack)}
-					onClick={() => (inStack ? removeItem(item.id) : addItem(item))}
-				>
-					{inStack ? (
-						<Check aria-hidden="true" />
-					) : (
-						<Layers aria-hidden="true" />
-					)}
-					{stackLabel}
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					render={
-						<a href={item.href} rel="noopener" target="_blank">
-							<ExternalLink aria-hidden="true" />
-							Open in new tab
-						</a>
-					}
-				/>
+				<CardMenuItems entry={entry} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
