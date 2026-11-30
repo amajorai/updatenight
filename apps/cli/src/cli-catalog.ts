@@ -1,14 +1,13 @@
 import type { CatalogStoreEntry } from "@updatenight/types/catalog-store";
-import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
-import type { CliCommand } from "./cli.ts";
+import type { CliCommand } from "./cli-command.ts";
 import {
 	ensureNoExtraPositionals,
-	isCatalogEntryKind,
 	isPricingTier,
 	type ParsedOptions,
 	parseOptions,
 	PRICING_TIERS,
 	readBooleanOption,
+	readKindAndSlug,
 	readStringOption,
 } from "./cli-options.ts";
 
@@ -48,17 +47,7 @@ export const catalogCommand = (args: readonly string[]): CliCommand => {
 			tags: "value",
 			manifest: "value",
 		});
-		ensureNoExtraPositionals(options, 2);
-		const kindValue = options.positionals[0];
-		const slug = options.positionals[1];
-		if (!kindValue || !isCatalogEntryKind(kindValue)) {
-			throw new Error(
-				`Entry kind must be one of: ${CATALOG_ENTRY_KINDS.join(", ")}.`,
-			);
-		}
-		if (!slug || slug.startsWith("-")) {
-			throw new Error("Entry slug is required.");
-		}
+		const { kind, slug } = readKindAndSlug(options);
 		const name = readStringOption(options, "name");
 		const homepageUrl = readStringOption(options, "homepage-url");
 		if (!name) {
@@ -73,12 +62,12 @@ export const catalogCommand = (args: readonly string[]): CliCommand => {
 		}
 		const componentLibrarySlug = readStringOption(options, "component-library");
 		const componentSlug = readStringOption(options, "component-slug");
-		if (kindValue === "component" && !(componentLibrarySlug && componentSlug)) {
+		if (kind === "component" && !(componentLibrarySlug && componentSlug)) {
 			throw new Error(
 				"Component entries require --component-library and --component-slug.",
 			);
 		}
-		if (kindValue !== "component" && (componentLibrarySlug || componentSlug)) {
+		if (kind !== "component" && (componentLibrarySlug || componentSlug)) {
 			throw new Error(
 				"--component-library and --component-slug are only valid for components.",
 			);
@@ -88,7 +77,7 @@ export const catalogCommand = (args: readonly string[]): CliCommand => {
 			description:
 				readStringOption(options, "description") ?? `${name} catalog entry.`,
 			homepageUrl,
-			kind: kindValue,
+			kind,
 			name,
 			pricing: pricingValue,
 			screenshots: [],
@@ -131,20 +120,10 @@ export const catalogCommand = (args: readonly string[]): CliCommand => {
 
 	if (action === "remove") {
 		const options = parseOptions(actionArgs, manifestOptions);
-		ensureNoExtraPositionals(options, 2);
-		const kindValue = options.positionals[0];
-		const slug = options.positionals[1];
-		if (!kindValue || !isCatalogEntryKind(kindValue)) {
-			throw new Error(
-				`Entry kind must be one of: ${CATALOG_ENTRY_KINDS.join(", ")}.`,
-			);
-		}
-		if (!slug || slug.startsWith("-")) {
-			throw new Error("Entry slug is required.");
-		}
+		const { kind, slug } = readKindAndSlug(options);
 		return {
 			command: "catalog-remove",
-			kind: kindValue,
+			kind,
 			slug,
 			manifestPath: manifestPath(options),
 		};
