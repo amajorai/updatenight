@@ -9,7 +9,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { Browser, BrowserContext, Route } from "playwright";
+import type { Browser, BrowserContext, BrowserType, Route } from "playwright";
 import {
 	isBlankShot,
 	type PageRejectReason,
@@ -421,28 +421,48 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
+ * Chromium switches of the screenshot browser. The route guard answers every
+ * request itself (fulfill or abort), so the browser never needs a socket or a
+ * DNS answer of its own. Link rel=preconnect and dns-prefetch hints, though,
+ * open bare DNS lookups and TCP/TLS connects that `context.route` never sees.
+ * `--dns-prefetch-disable` is Chromium's long documented switch against DNS
+ * prefetching (newer builds may ignore it). The part that holds is the host
+ * resolver rule from Chromium's network switches: every name or address the
+ * browser itself tries to resolve fails with NOT_FOUND, so a preconnect or
+ * prefetch never gets a socket. Requests the route guard fulfills do not
+ * resolve in the browser, so pages still load.
+ */
+export const COVER_BROWSER_ARGS: readonly string[] = [
+	"--disable-blink-features=AutomationControlled",
+	"--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+	"--webrtc-ip-handling-policy=disable_non_proxied_udp",
+	"--disable-features=NetworkPrediction,InterestFeedContentSuggestions,MediaRouter",
+	"--no-pings",
+	"--disable-background-networking",
+	"--disable-sync",
+	"--no-first-run",
+	"--dns-prefetch-disable",
+	"--host-resolver-rules=MAP * ~NOTFOUND",
+];
+
+/** The part of Playwright's `chromium` that the launch uses; tests pass a fake. */
+export type ChromiumLauncher = Pick<BrowserType, "launch">;
+
+/**
  * Launches the locked down Chromium. Throws when Playwright or a browser
  * is not available, so the caller can fall back to the pending cover.
  */
 export async function launchCoverBrowser(
-	guard: RouteGuardOptions = {}
+	guard: RouteGuardOptions = {},
+	launcher?: ChromiumLauncher
 ): Promise<CoverBrowser> {
-	const { chromium } = await import("playwright");
+	const chromium = launcher ?? (await import("playwright")).chromium;
 	const executablePath = findChromium();
 	const launch = () =>
 		chromium.launch({
 			headless: true,
 			...(executablePath ? { executablePath } : {}),
-			args: [
-				"--disable-blink-features=AutomationControlled",
-				"--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
-				"--webrtc-ip-handling-policy=disable_non_proxied_udp",
-				"--disable-features=NetworkPrediction,InterestFeedContentSuggestions,MediaRouter",
-				"--no-pings",
-				"--disable-background-networking",
-				"--disable-sync",
-				"--no-first-run",
-			],
+			args: [...COVER_BROWSER_ARGS],
 		});
 	let browser = await launch();
 	let relaunching: Promise<Browser> | null = null;
