@@ -106,14 +106,16 @@ export function registerAdminTests() {
 	test("admin request review changes the request status and pending count", async ({ page }) => {
 		await addSessionCookie(page, "admin");
 		await page.goto("/admin/requests");
-		await waitForReactHandler(page, page.getByRole("button", { name: "Mark reviewed" }));
 		await expect(page.getByRole("heading", { name: "Tool Requests" })).toBeVisible();
 		await expect(page.getByText("1 pending · 1 total", { exact: true })).toBeVisible();
-		await page.getByRole("button", { name: "Mark reviewed" }).click();
-		await expect(page.getByText("reviewed", { exact: true })).toBeVisible();
+		const requestRow = await openGridRowMenu(page, "Requested Tool");
+		await page.getByRole("menuitem", { name: "Mark reviewed" }).click();
+		await expect(requestRow.getByText("Reviewed", { exact: true })).toBeVisible();
 		await expect.poll(() => e2eState.toolRequests[0]?.status).toBe("reviewed");
 		await expect(page.getByText("0 pending · 1 total", { exact: true })).toBeVisible();
-		await expect(page.getByRole("button", { name: "Mark reviewed" })).toHaveCount(0);
+		await openGridRowMenu(page, "Requested Tool");
+		await expect(page.getByRole("menuitem", { name: "Open URL" })).toBeVisible();
+		await expect(page.getByRole("menuitem", { name: "Mark reviewed" })).toHaveCount(0);
 	});
 
 	test("admin sponsorship cancellation changes the active sponsor to canceled", async ({ page }) => {
