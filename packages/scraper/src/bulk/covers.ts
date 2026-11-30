@@ -259,6 +259,18 @@ function dryRunLine(entry: CoverEntry): string {
 	return `covers (dry run): ${entry.kind}/${entry.slug} site ${website?.url ?? "-"} repo ${repo ?? "-"} cover ${entry.ogImage ?? "-"}`;
 }
 
+/** The Entry fields a cover is resolved from (CoverEntry). */
+const COVER_FIELDS = {
+	kind: 1,
+	slug: 1,
+	homepageUrl: 1,
+	repoUrl: 1,
+	docsUrl: 1,
+	ogImage: 1,
+	screenshots: 1,
+	coverSource: 1,
+} as const;
+
 /**
  * Stage: covers for entries oldest first. Resumable and idempotent: an
  * entry whose cover was checked after its last change is skipped unless
@@ -272,16 +284,7 @@ export async function runCovers(
 	await deps.connect();
 	const started = Date.now();
 	let query = deps.models.Entry.find(coversQuery(options))
-		.select({
-			kind: 1,
-			slug: 1,
-			homepageUrl: 1,
-			repoUrl: 1,
-			docsUrl: 1,
-			ogImage: 1,
-			screenshots: 1,
-			coverSource: 1,
-		})
+		.select(COVER_FIELDS)
 		.sort({ createdAt: 1, _id: 1 });
 	if (options.limit) {
 		query = query.limit(options.limit);
@@ -344,16 +347,7 @@ export async function coverNewEntry(
 	}
 	try {
 		const entry: CoverEntry | null = await deps.models.Entry.findById(entryId)
-			.select({
-				kind: 1,
-				slug: 1,
-				homepageUrl: 1,
-				repoUrl: 1,
-				docsUrl: 1,
-				ogImage: 1,
-				screenshots: 1,
-				coverSource: 1,
-			})
+			.select(COVER_FIELDS)
 			.lean();
 		if (!entry) {
 			return;

@@ -50,49 +50,35 @@ export function waitingFor(type: "catalog" | "news") {
 	};
 }
 
+/** The RawSource filter behind each pipeline count, in display order. */
+function countFilters(): Record<keyof PipelineCounts, object> {
+	return {
+		ingested: BULK_FILTER,
+		triaged: { ...BULK_FILTER, triage: { $exists: true } },
+		catalog: { ...BULK_FILTER, "triage.type": "catalog" },
+		news: { ...BULK_FILTER, "triage.type": "news" },
+		skipped: { ...BULK_FILTER, "triage.type": "skip" },
+		extracted: { ...BULK_FILTER, entryId: { $exists: true } },
+		newsWritten: { ...BULK_FILTER, newsId: { $exists: true } },
+		failed: { ...BULK_FILTER, failed: true },
+		waitingTriage: WAITING_TRIAGE,
+		waitingExtract: waitingFor("catalog"),
+		waitingNews: waitingFor("news"),
+	};
+}
+
 /** Pipeline counts for the console and the admin Scrape page. */
 export async function pipelineCounts(
 	models: PipelineDeps["models"]
 ): Promise<PipelineCounts> {
 	const { RawSource } = models;
-	const [
-		ingested,
-		triaged,
-		catalog,
-		news,
-		skipped,
-		extracted,
-		newsWritten,
-		failed,
-		waitingTriage,
-		waitingExtract,
-		waitingNews,
-	] = await Promise.all([
-		RawSource.countDocuments(BULK_FILTER),
-		RawSource.countDocuments({ ...BULK_FILTER, triage: { $exists: true } }),
-		RawSource.countDocuments({ ...BULK_FILTER, "triage.type": "catalog" }),
-		RawSource.countDocuments({ ...BULK_FILTER, "triage.type": "news" }),
-		RawSource.countDocuments({ ...BULK_FILTER, "triage.type": "skip" }),
-		RawSource.countDocuments({ ...BULK_FILTER, entryId: { $exists: true } }),
-		RawSource.countDocuments({ ...BULK_FILTER, newsId: { $exists: true } }),
-		RawSource.countDocuments({ ...BULK_FILTER, failed: true }),
-		RawSource.countDocuments(WAITING_TRIAGE),
-		RawSource.countDocuments(waitingFor("catalog")),
-		RawSource.countDocuments(waitingFor("news")),
-	]);
-	return {
-		ingested,
-		triaged,
-		catalog,
-		news,
-		skipped,
-		extracted,
-		newsWritten,
-		failed,
-		waitingTriage,
-		waitingExtract,
-		waitingNews,
-	};
+	const counts = await Promise.all(
+		Object.entries(countFilters()).map(
+			async ([name, filter]) =>
+				[name, await RawSource.countDocuments(filter)] as const
+		)
+	);
+	return Object.fromEntries(counts) as PipelineCounts;
 }
 
 export interface StageStats {
