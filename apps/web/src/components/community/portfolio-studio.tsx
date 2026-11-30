@@ -18,6 +18,7 @@ import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { apiPost, apiPut } from "@/src/lib/api";
+import { commaList, formText } from "@/src/lib/form-values";
 import { EmptyState } from "./empty-state";
 import { ProjectFormFields, readProjectForm } from "./portfolio-project-fields";
 import { ProjectCard } from "./project-card";
@@ -52,22 +53,19 @@ export function PortfolioStudio({
 			return;
 		}
 		const formData = new FormData(event.currentTarget);
-		const websiteUrl = String(formData.get("websiteUrl") ?? "").trim();
+		const websiteUrl = formText(formData, "websiteUrl");
 		const rawAccountType = String(formData.get("accountType") ?? "builder");
 		const accountType = rawAccountType === "employer" ? "employer" : "builder";
 		const payload = {
 			accountType,
-			bio: String(formData.get("bio") ?? "").trim(),
-			displayName: String(formData.get("displayName") ?? "").trim(),
-			handle: String(formData.get("handle") ?? "").trim(),
-			headline: String(formData.get("headline") ?? "").trim(),
+			bio: formText(formData, "bio"),
+			displayName: formText(formData, "displayName"),
+			handle: formText(formData, "handle"),
+			headline: formText(formData, "headline"),
 			isPublic: formData.get("isPublic") === "on",
-			location: String(formData.get("location") ?? "").trim(),
+			location: formText(formData, "location"),
 			openToWork: formData.get("openToWork") === "on",
-			skills: String(formData.get("skills") ?? "")
-				.split(",")
-				.map((skill) => skill.trim())
-				.filter(Boolean),
+			skills: commaList(formText(formData, "skills")),
 			websiteUrl: websiteUrl || undefined,
 		};
 

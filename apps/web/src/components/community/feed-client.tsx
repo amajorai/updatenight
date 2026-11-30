@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { apiPost } from "@/src/lib/api";
 import { authClient } from "@/src/lib/auth-client";
+import { commaList } from "@/src/lib/form-values";
 import { EmptyState } from "./empty-state";
 import { FeedPostCard } from "./feed-post-card";
 
@@ -61,10 +62,7 @@ function PostComposer({ projects }: { projects: ShowcaseProject[] }) {
 			await apiPost("/api/community/feed", {
 				body: content,
 				projectId: projectId || undefined,
-				tags: tags
-					.split(",")
-					.map((tag) => tag.trim())
-					.filter(Boolean),
+				tags: commaList(tags),
 				type,
 			});
 			setBody("");

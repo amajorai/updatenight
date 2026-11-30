@@ -7,6 +7,7 @@ import {
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import { commaList, formText } from "@/src/lib/form-values";
 
 interface ProjectPayload {
 	category: string;
@@ -18,10 +19,6 @@ interface ProjectPayload {
 	tags: string[];
 	title: string;
 	type: BuildProjectType;
-}
-
-function formText(formData: FormData, name: string): string {
-	return String(formData.get(name) ?? "").trim();
 }
 
 function parseProjectType(value: string): BuildProjectType {
@@ -45,10 +42,7 @@ export function readProjectForm(formData: FormData): ProjectPayload {
 		description: formText(formData, "description"),
 		demoUrl: formText(formData, "demoUrl") || undefined,
 		sourceUrl: formText(formData, "sourceUrl") || undefined,
-		tags: formText(formData, "tags")
-			.split(",")
-			.map((tag) => tag.trim())
-			.filter(Boolean),
+		tags: commaList(formText(formData, "tags")),
 		tagline: formText(formData, "tagline"),
 		title: formText(formData, "title"),
 		type: parseProjectType(formText(formData, "type")),
