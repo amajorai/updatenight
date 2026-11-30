@@ -1,15 +1,8 @@
 "use client";
 import { type UseChatHelpers, useChat } from "@ai-sdk/react";
 import { Presence } from "@radix-ui/react-presence";
-import { DefaultChatTransport, type Tool, type UIToolInvocation } from "ai";
-import {
-  Loader2,
-  MessageCircleIcon,
-  RefreshCw,
-  SearchIcon,
-  Send,
-  X,
-} from "lucide-react";
+import { DefaultChatTransport } from "ai";
+import { Loader2, MessageCircleIcon, RefreshCw, Send, X } from "lucide-react";
 import {
   type ComponentProps,
   createContext,
@@ -19,14 +12,13 @@ import {
   useEffect,
   useEffectEvent,
   useMemo,
-  useRef,
   useState,
 } from "react";
 
-import type { ChatUIMessage, SearchTool } from "../../app/api/chat/route";
+import type { ChatUIMessage } from "../../app/api/chat/route";
 import { cn } from "../../lib/cn";
-import { Markdown } from "../markdown";
 import { buttonVariants } from "../ui/button";
+import { Input, List, Message } from "./search-parts";
 
 const Context = createContext<{
   open: boolean;
@@ -202,136 +194,6 @@ export function AISearchInput(props: ComponentProps<"form">) {
         </button>
       )}
     </form>
-  );
-}
-
-function List(props: Omit<ComponentProps<"div">, "dir">) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    function callback() {
-      const container = containerRef.current;
-      if (!container) return;
-
-      container.scrollTo({
-        top: container.scrollHeight,
-        behavior: "instant",
-      });
-    }
-
-    const observer = new ResizeObserver(callback);
-    callback();
-
-    const element = containerRef.current?.firstElementChild;
-
-    if (element) {
-      observer.observe(element);
-    }
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  return (
-    <div
-      ref={containerRef}
-      {...props}
-      className={cn(
-        "fd-scroll-container overflow-y-auto min-w-0 flex flex-col",
-        props.className,
-      )}
-    >
-      {props.children}
-    </div>
-  );
-}
-
-function Input(props: ComponentProps<"textarea">) {
-  const ref = useRef<HTMLDivElement>(null);
-  const shared = cn("col-start-1 row-start-1", props.className);
-
-  return (
-    <div className="grid flex-1">
-      <textarea
-        id="nd-ai-input"
-        {...props}
-        className={cn(
-          "resize-none bg-transparent placeholder:text-fd-muted-foreground focus-visible:outline-none",
-          shared,
-        )}
-      />
-      <div ref={ref} className={cn(shared, "break-all invisible")}>
-        {`${props.value?.toString() ?? ""}\n`}
-      </div>
-    </div>
-  );
-}
-
-const roleName: Record<string, string> = {
-  user: "you",
-  assistant: "fumadocs",
-};
-
-function Message({
-  message,
-  ...props
-}: { message: ChatUIMessage } & ComponentProps<"div">) {
-  let markdown = "";
-  const searchCalls: UIToolInvocation<SearchTool>[] = [];
-
-  for (const part of message.parts ?? []) {
-    if (part.type === "text") {
-      markdown += part.text;
-      continue;
-    }
-
-    if (part.type.startsWith("tool-")) {
-      const toolName = part.type.slice("tool-".length);
-      const p = part as UIToolInvocation<Tool>;
-
-      if (toolName !== "search" || !p.toolCallId) continue;
-      searchCalls.push(p);
-    }
-  }
-
-  return (
-    <div onClick={(e) => e.stopPropagation()} {...props}>
-      <p
-        className={cn(
-          "mb-1 text-sm font-medium text-fd-muted-foreground",
-          message.role === "assistant" && "text-fd-primary",
-        )}
-      >
-        {roleName[message.role] ?? "unknown"}
-      </p>
-      <div className="prose text-sm">
-        <Markdown text={markdown} />
-      </div>
-
-      {searchCalls.map((call) => {
-        return (
-          <div
-            key={call.toolCallId}
-            className="flex flex-row gap-2 items-center mt-3 rounded-lg border bg-fd-secondary text-fd-muted-foreground text-xs p-2"
-          >
-            <SearchIcon className="size-4" />
-            {call.state === "output-error" || call.state === "output-denied" ? (
-              <p className="text-fd-error">
-                {call.errorText ?? "Failed to search"}
-              </p>
-            ) : (
-              <p>
-                {!call.output
-                  ? "Searching…"
-                  : `${call.output.length} search results`}
-              </p>
-            )}
-          </div>
-        );
-      })}
-    </div>
   );
 }
 
