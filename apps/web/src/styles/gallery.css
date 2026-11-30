@@ -1,0 +1,72 @@
+/*
+ * Gallery look, taken from the owner's references (Curated Supply, Macfolio,
+ * Toolfolio, Mobbin, Details, Layers): a quiet neutral page, every entry led by
+ * a real picture sitting in a soft frame, and the colour comes from the
+ * pictures, not from the interface.
+ */
+:root {
+	--frame: oklch(0.968 0.003 84);
+	--frame-hover: oklch(0.944 0.004 84);
+	--frame-ink: oklch(0.2 0.005 84);
+}
+
+.dark {
+	--frame: oklch(0.2 0.003 84);
+	--frame-hover: oklch(0.235 0.004 84);
+	--frame-ink: oklch(0.96 0.003 84);
+}
+
+@theme inline {
+	--color-frame: var(--frame);
+	--color-frame-hover: var(--frame-hover);
+	--color-frame-ink: var(--frame-ink);
+	--font-display: var(--font-display-serif), "Times New Roman", serif;
+}
+
+/*
+ * The 2026 accent gradient, stretched to 4x and drifting slowly so a small
+ * element only ever shows a couple of its colours at once.
+ */
+@utility accent-drift {
+	background-image:
+		radial-gradient(
+			120% 95% at 50% 12%,
+			rgba(255, 255, 255, 0.32) 0%,
+			rgba(255, 255, 255, 0.08) 40%,
+			rgba(255, 255, 255, 0) 58%
+		),
+		linear-gradient(
+			90deg in oklch,
+			oklch(0.831 0.139 72) 0%,
+			oklch(0.699 0.226 351.9) 14%,
+			oklch(0.674 0.289 320.6) 29%,
+			oklch(0.649 0.189 276) 43%,
+			oklch(0.878 0.138 202.9) 57%,
+			oklch(0.896 0.184 152.9) 71%,
+			oklch(0.938 0.2 122.8) 86%,
+			oklch(0.831 0.139 72) 100%
+		);
+	background-size:
+		100% 100%,
+		400% 100%;
+	animation: accent-drift 24s linear infinite alternate;
+}
+
+@keyframes accent-drift {
+	from {
+		background-position:
+			0 0,
+			0% 50%;
+	}
+	to {
+		background-position:
+			0 0,
+			100% 50%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.accent-drift {
+		animation: none;
+	}
+}

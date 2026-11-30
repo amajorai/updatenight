@@ -1,8 +1,18 @@
 import { Toaster } from "@updatenight/ui/components/sonner";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
+import { Instrument_Serif } from "next/font/google";
 
 import "./globals.css";
+
+// Display serif for page headlines only; the interface stays in Geist.
+const displaySerif = Instrument_Serif({
+	subsets: ["latin"],
+	weight: "400",
+	style: ["normal", "italic"],
+	variable: "--font-display-serif",
+	display: "swap",
+});
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +66,7 @@ export const metadata: Metadata = {
 // The browser bar takes the colour of the page surface in each scheme.
 export const viewport: Viewport = {
 	themeColor: [
-		{ media: "(prefers-color-scheme: light)", color: "#f5f5f5" },
+		{ media: "(prefers-color-scheme: light)", color: "#ffffff" },
 		{ media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
 	],
 };
@@ -79,15 +89,19 @@ export default function RootLayout({
 	modal: React.ReactNode;
 }) {
 	return (
-		<html className={GeistSans.variable} lang="en" suppressHydrationWarning>
-			<body className="bg-muted text-foreground antialiased dark:bg-background">
+		<html
+			className={`${GeistSans.variable} ${displaySerif.variable}`}
+			lang="en"
+			suppressHydrationWarning
+		>
+			<body className="bg-background text-foreground antialiased">
 				<Providers offlineEnabled={isOfflineEnabled()}>
 					<div className="flex h-svh flex-col">
 						<Header />
-						<div className="flex flex-1 flex-col overflow-hidden px-2 sm:pb-2">
+						<div className="flex flex-1 flex-col overflow-hidden">
 							<div className="flex min-h-0 flex-1 gap-2">
 								<AdminSidebar />
-								<div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-foreground/[0.06] bg-background dark:bg-foreground/[0.02]">
+								<div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
 									<main className="flex w-full flex-1 flex-col overflow-y-auto">
 										{children}
 										<FooterGate>
