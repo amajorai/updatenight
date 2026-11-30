@@ -1,7 +1,13 @@
 import { z } from "zod";
-import { errorText, type PipelineDeps, StageLimitError } from "./deps.ts";
-import { recordFailure, startStageJob, WAITING_TRIAGE } from "./job.ts";
-import { chunk, runPool } from "./run-pool.ts";
+import type { PipelineDeps } from "./deps.ts";
+import {
+	recordBatchFailure,
+	recordFailure,
+	startStageJob,
+	WAITING_TRIAGE,
+} from "./job.ts";
+import { chunk } from "./run-pool.ts";
+import { runTrackedStagePool } from "./stage-pool.ts";
 import type { ShareKind, SharePayload } from "./shares.ts";
 import {
 	buildTriagePrompt,
@@ -130,16 +136,7 @@ export async function runTriage(
 				throw error;
 			}
 			stats.errors++;
-			const message = errorText(error);
-			deps.log(`triage: batch failed: ${message}`);
-			for (const row of batch) {
-				await recordFailure(
-					deps,
-					row._id,
-					row.attempts ?? 0,
-					`triage: ${message}`
-				);
-			}
+			await recordBatchFailure(deps, "triage", batch, error);
 			return;
 		}
 		const decisions = parseTriageAnswer(answer, ids);
@@ -176,21 +173,15 @@ export async function runTriage(
 		);
 	};
 
-	try {
-		await runPool(
-			batches,
-			options.concurrency ?? DEFAULT_CONCURRENCY,
-			triageBatch,
-			(error) => deps.ai.limitRetryAt(error) !== null
-		);
-	} catch (error) {
-		stats.seconds = (Date.now() - started) / 1000;
-		const retryAt = deps.ai.limitRetryAt(error);
-		await job.fail(error, retryAt ?? undefined);
-		throw retryAt ? new StageLimitError("triage", retryAt) : error;
-	}
-	stats.seconds = (Date.now() - started) / 1000;
-	await job.progress(stats);
-	await job.finish();
+	await runTrackedStagePool({
+		stage: "triage",
+		items: batches,
+		concurrency: options.concurrency ?? DEFAULT_CONCURRENCY,
+		work: triageBatch,
+		limitRetryAt: deps.ai.limitRetryAt,
+		job,
+		started,
+		stats,
+	});
 	return stats;
 }

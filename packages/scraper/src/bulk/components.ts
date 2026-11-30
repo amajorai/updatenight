@@ -39,9 +39,9 @@ import {
 	syncLibraryComponents,
 } from "../component-libraries/sync.ts";
 import { MAX_COMPONENTS_PER_LIBRARY } from "../component-libraries.ts";
-import { errorText, type PipelineDeps, StageLimitError } from "./deps.ts";
+import { errorText, type PipelineDeps } from "./deps.ts";
 import { decodeEntities, htmlToText } from "./page-text.ts";
-import { runPool } from "./run-pool.ts";
+import { runStagePool } from "./stage-pool.ts";
 
 const AI_TIMEOUT_MS = 180_000;
 const AI_DEFAULT_CONCURRENCY = 2;
@@ -371,29 +371,25 @@ export async function runComponentsAi(
 		);
 	};
 
-	try {
-		await runPool(
-			libraries,
-			options.concurrency ?? AI_DEFAULT_CONCURRENCY,
-			async (library) => {
-				try {
-					await one(library);
-				} catch (error) {
-					if (deps.ai.limitRetryAt(error)) {
-						throw error;
-					}
-					stats.errors++;
-					deps.log(
-						`components-ai: ${library.slug} failed: ${errorText(error)}`
-					);
+	await runStagePool({
+		stage: "components-ai",
+		items: libraries,
+		concurrency: options.concurrency ?? AI_DEFAULT_CONCURRENCY,
+		work: async (library) => {
+			try {
+				await one(library);
+			} catch (error) {
+				if (deps.ai.limitRetryAt(error)) {
+					throw error;
 				}
-			},
-			(error) => deps.ai.limitRetryAt(error) !== null
-		);
-	} catch (error) {
-		const retryAt = deps.ai.limitRetryAt(error);
-		throw retryAt ? new StageLimitError("components-ai", retryAt) : error;
-	}
+				stats.errors++;
+				deps.log(
+					`components-ai: ${library.slug} failed: ${errorText(error)}`
+				);
+			}
+		},
+		limitRetryAt: deps.ai.limitRetryAt,
+	});
 	stats.seconds = (Date.now() - started) / 1000;
 	return stats;
 }

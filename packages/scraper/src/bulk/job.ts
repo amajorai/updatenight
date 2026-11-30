@@ -1,6 +1,6 @@
 import type { PipelineCounts } from "@updatenight/types";
 import type { PipelineDeps } from "./deps.ts";
-import { MAX_ATTEMPTS } from "./deps.ts";
+import { errorText, MAX_ATTEMPTS } from "./deps.ts";
 import { GITHUB_STARS_CHANNEL, type ShareKind } from "./shares.ts";
 
 export const BULK_KINDS = [
@@ -198,4 +198,26 @@ export async function recordFailure(
 		{ $set: { attempts: next, lastError: error, failed } }
 	);
 	return failed;
+}
+
+/**
+ * Logs a batch the model could not answer and records one failed attempt
+ * on each of its rows, all under the stage name.
+ */
+export async function recordBatchFailure(
+	deps: PipelineDeps,
+	stage: string,
+	rows: readonly { _id: unknown; attempts?: number }[],
+	error: unknown
+): Promise<void> {
+	const message = errorText(error);
+	deps.log(`${stage}: batch failed: ${message}`);
+	for (const row of rows) {
+		await recordFailure(
+			deps,
+			row._id,
+			row.attempts ?? 0,
+			`${stage}: ${message}`
+		);
+	}
 }

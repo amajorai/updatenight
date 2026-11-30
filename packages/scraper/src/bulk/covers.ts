@@ -26,7 +26,7 @@ import { chooseWebsite } from "./covers-rules.ts";
 import type { PipelineDeps } from "./deps.ts";
 import { fetchPublicImage } from "./guarded-fetch.ts";
 import { startStageJob } from "./job.ts";
-import { runPool } from "./run-pool.ts";
+import { runTrackedStagePool } from "./stage-pool.ts";
 import type { StageResult } from "./triage.ts";
 
 export {
@@ -318,21 +318,15 @@ export async function runCovers(
 			await job.progress(stats);
 		}
 	};
-	try {
-		await runPool(
-			rows,
-			options.concurrency ?? DEFAULT_COVER_CONCURRENCY,
-			coverOne,
-			() => false
-		);
-	} catch (error) {
-		stats.seconds = (Date.now() - started) / 1000;
-		await job.fail(error);
-		throw error;
-	}
-	stats.seconds = (Date.now() - started) / 1000;
-	await job.progress(stats);
-	await job.finish();
+	await runTrackedStagePool({
+		stage: "covers",
+		items: rows,
+		concurrency: options.concurrency ?? DEFAULT_COVER_CONCURRENCY,
+		work: coverOne,
+		job,
+		started,
+		stats,
+	});
 	return stats;
 }
 

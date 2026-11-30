@@ -1,6 +1,6 @@
 import type { SourceContent } from "./content.ts";
 import { coverNewEntry } from "./covers.ts";
-import { errorText, type PipelineDeps, StageLimitError } from "./deps.ts";
+import { errorText, type PipelineDeps } from "./deps.ts";
 import { EntryIndex } from "./entry-index.ts";
 import {
 	buildEntryFields,
@@ -19,8 +19,8 @@ import {
 	upgradeEntry,
 } from "./extract-writes.ts";
 import { recordFailure, startStageJob, waitingFor } from "./job.ts";
-import { runPool } from "./run-pool.ts";
 import type { SharePayload } from "./shares.ts";
+import { runStagePool } from "./stage-pool.ts";
 import {
 	DEFAULT_CONCURRENCY,
 	kindFilter,
@@ -294,17 +294,17 @@ export async function runExtract(
 	};
 
 	try {
-		await runPool(
-			rows,
-			options.concurrency ?? DEFAULT_CONCURRENCY,
-			extractOne,
-			(error) => deps.ai.limitRetryAt(error) !== null
-		);
-	} catch (error) {
-		stats.seconds = (Date.now() - started) / 1000;
-		const retryAt = deps.ai.limitRetryAt(error);
-		await job.fail(error, retryAt ?? undefined);
-		throw retryAt ? new StageLimitError("extract", retryAt) : error;
+		await runStagePool({
+			stage: "extract",
+			items: rows,
+			concurrency: options.concurrency ?? DEFAULT_CONCURRENCY,
+			work: extractOne,
+			limitRetryAt: deps.ai.limitRetryAt,
+			onStop: async (error, retryAt) => {
+				stats.seconds = (Date.now() - started) / 1000;
+				await job.fail(error, retryAt ?? undefined);
+			},
+		});
 	} finally {
 		// The screenshot browser of new covers, when one was started.
 		await deps.covers?.close().catch(() => undefined);

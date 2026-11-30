@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { canonicalizeUrl } from "./canonical-url.ts";
-import { errorText, type PipelineDeps, StageLimitError } from "./deps.ts";
-import { recordFailure, startStageJob, waitingFor } from "./job.ts";
+import type { PipelineDeps } from "./deps.ts";
+import {
+	recordBatchFailure,
+	recordFailure,
+	startStageJob,
+	waitingFor,
+} from "./job.ts";
 import { attachNewsImage } from "./news-images.ts";
 import {
 	buildNewsPrompt,
@@ -13,7 +18,8 @@ import {
 	parseNewsAnswer,
 	skipsPageFetch,
 } from "./news-rules.ts";
-import { chunk, runPool } from "./run-pool.ts";
+import { chunk } from "./run-pool.ts";
+import { runTrackedStagePool } from "./stage-pool.ts";
 import type { SharePayload } from "./shares.ts";
 import {
 	DEFAULT_CONCURRENCY,
@@ -212,16 +218,12 @@ export async function runNews(
 				throw error;
 			}
 			stats.errors++;
-			const message = errorText(error);
-			deps.log(`news: batch failed: ${message}`);
-			for (const { row } of readable) {
-				await recordFailure(
-					deps,
-					row._id,
-					row.attempts ?? 0,
-					`news: ${message}`
-				);
-			}
+			await recordBatchFailure(
+				deps,
+				"news",
+				readable.map(({ row }) => row),
+				error
+			);
 			return;
 		}
 		await applyDecisions(readable, parseNewsAnswer(answer, ids));
@@ -303,34 +305,19 @@ export async function runNews(
 				throw error;
 			}
 			stats.errors++;
-			const message = errorText(error);
-			deps.log(`news: batch failed: ${message}`);
-			for (const row of batch) {
-				await recordFailure(
-					deps,
-					row._id,
-					row.attempts ?? 0,
-					`news: ${message}`
-				);
-			}
+			await recordBatchFailure(deps, "news", batch, error);
 		}
 	};
 
-	try {
-		await runPool(
-			batches,
-			options.concurrency ?? DEFAULT_CONCURRENCY,
-			safeBatch,
-			(error) => deps.ai.limitRetryAt(error) !== null
-		);
-	} catch (error) {
-		stats.seconds = (Date.now() - started) / 1000;
-		const retryAt = deps.ai.limitRetryAt(error);
-		await job.fail(error, retryAt ?? undefined);
-		throw retryAt ? new StageLimitError("news", retryAt) : error;
-	}
-	stats.seconds = (Date.now() - started) / 1000;
-	await job.progress(stats);
-	await job.finish();
+	await runTrackedStagePool({
+		stage: "news",
+		items: batches,
+		concurrency: options.concurrency ?? DEFAULT_CONCURRENCY,
+		work: safeBatch,
+		limitRetryAt: deps.ai.limitRetryAt,
+		job,
+		started,
+		stats,
+	});
 	return stats;
 }
