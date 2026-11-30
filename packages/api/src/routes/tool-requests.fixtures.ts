@@ -1,5 +1,7 @@
 import { mock } from "bun:test";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { roleGuards } from "../../test-fixtures/test-app.ts";
+import { fakeWriteBudget } from "../../test-fixtures/write-budget.ts";
 import type { AppEnv } from "../types.ts";
 
 // Shared stand-ins of tool-requests.test.ts. The test file registers
@@ -37,20 +39,7 @@ export const fetchPreview = mock((value: string) => {
 	}
 	return Promise.resolve(metadataHtml);
 });
-// Stands in for the Mongo budget counters behind public write admission.
-export const reserveBudget = mock(async () => ({
-	modifiedCount: 1,
-	upsertedCount: 0,
-}));
-const createIndex = mock(async () => "index");
-const budgetCollection = { createIndex, updateOne: reserveBudget };
-const connectMongo = mock(async () => ({
-	connection: {
-		getClient: () => ({
-			db: () => ({ collection: () => budgetCollection }),
-		}),
-	},
-}));
+export const budget = fakeWriteBudget();
 export const createRequest = mock((value: Record<string, unknown>) => value);
 export const updateRequests = mock(
 	(filter: Record<string, unknown>, update: Record<string, unknown>) => ({
@@ -61,26 +50,11 @@ export const updateRequests = mock(
 const deleteRequests = mock((filter: Record<string, unknown>) => ({
 	filter,
 }));
-export const finds: Record<string, unknown>[] = [];
+export const finds: (QueryLog & { filter: Record<string, unknown> })[] = [];
 export const findRequests = mock((filter: Record<string, unknown>) => {
-	const query: Record<string, unknown> = { filter };
+	const query = { filter };
 	finds.push(query);
-	const chain = {
-		select: (fields: string) => {
-			query.select = fields;
-			return chain;
-		},
-		sort: (order: unknown) => {
-			query.sort = order;
-			return chain;
-		},
-		limit: (count: number) => {
-			query.limit = count;
-			return chain;
-		},
-		lean: async () => stubs.storedRequests(filter),
-	};
-	return chain;
+	return fakeQuery(() => stubs.storedRequests(filter), query);
 });
 export class CheckoutNotConfiguredError extends Error {}
 export class FastTrackRefusedError extends Error {
@@ -108,14 +82,14 @@ mock.module("@updatenight/payments", () => ({
 	fastTrackConfigured: () => stubs.fastTrackIsConfigured,
 }));
 mock.module("@updatenight/db", () => ({
-	connectMongo,
+	connectMongo: budget.connectMongo,
 	ToolRequest: {
 		create: createRequest,
 		deleteMany: deleteRequests,
 		find: findRequests,
 		updateMany: updateRequests,
 	},
-	View: { collection: { createIndex } },
+	View: { collection: { createIndex: budget.createIndex } },
 }));
 
 export const { toolRequests } = await import("./tool-requests.ts");
@@ -130,11 +104,7 @@ export function resetToolRequestFixtures() {
 	};
 	nativeFetch.mockClear();
 	fetchPreview.mockClear();
-	reserveBudget.mockClear();
-	reserveBudget.mockImplementation(async () => ({
-		modifiedCount: 1,
-		upsertedCount: 0,
-	}));
+	budget.reset();
 	createRequest.mockClear();
 	updateRequests.mockClear();
 	deleteRequests.mockClear();

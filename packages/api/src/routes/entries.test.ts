@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeWriteBudget } from "../../test-fixtures/write-budget.ts";
 
 interface TestEntry {
 	_id: { toString(): string };
@@ -46,26 +47,13 @@ const create = mock((request: Record<string, unknown>) => {
 	createdRequests.push(request);
 	return request;
 });
-// Stands in for the Mongo budget counters behind public write admission.
-const reserveBudget = mock(async () => ({
-	modifiedCount: 1,
-	upsertedCount: 0,
-}));
-const createIndex = mock(async () => "index");
-const budgetCollection = { createIndex, updateOne: reserveBudget };
-const connectMongo = mock(async () => ({
-	connection: {
-		getClient: () => ({
-			db: () => ({ collection: () => budgetCollection }),
-		}),
-	},
-}));
+const budget = fakeWriteBudget();
 
 mock.module("@updatenight/db", () => ({
-	connectMongo,
+	connectMongo: budget.connectMongo,
 	Entry: { exists, findOne },
 	UpdateRequest: { create },
-	View: { collection: { createIndex } },
+	View: { collection: { createIndex: budget.createIndex } },
 }));
 
 const { entries: entriesRoute } = await import("./entries.ts");
@@ -75,11 +63,7 @@ beforeEach(() => {
 	findOne.mockClear();
 	exists.mockClear();
 	create.mockClear();
-	reserveBudget.mockClear();
-	reserveBudget.mockImplementation(async () => ({
-		modifiedCount: 1,
-		upsertedCount: 0,
-	}));
+	budget.reset();
 });
 
 describe("public entry update requests", () => {
@@ -126,10 +110,7 @@ describe("public entry update requests", () => {
 	});
 
 	it("answers 429 without storing once the request budget is spent", async () => {
-		reserveBudget.mockImplementation(async () => ({
-			modifiedCount: 0,
-			upsertedCount: 0,
-		}));
+		budget.spend();
 		const response = await entriesRoute.request(
 			"/tool/published-tool/update-requests",
 			{
