@@ -1,5 +1,6 @@
 // Mock auth, organization, profile and organization tool API handlers.
 
+import { drainBody } from "@updatenight/config/e2e/http-fixtures";
 import {
 	ORGANIZATION_LOGO_PATH,
 	ORGANIZATION_TOOL_PATH,
@@ -347,9 +348,7 @@ export async function handleAuthApi(request, response, url) {
 
 export async function handleProfileApi(request, response, url) {
 	if (url.pathname === "/api/profile/avatar" && request.method === "POST") {
-		for await (const _chunk of request) {
-			// Consume the uploaded file before responding.
-		}
+		await drainBody(request);
 		state.profile.image = "https://images.example.test/e2e-avatar.png";
 		sendJson(request, response, { image: state.profile.image });
 		return true;
@@ -432,9 +431,7 @@ export async function handleOrganizationLogoApi(request, response, url) {
 		return true;
 	}
 	if (request.method === "POST") {
-		for await (const _chunk of request) {
-			// Consume the uploaded file before committing the fixture response.
-		}
+		await drainBody(request);
 		organization.logo = `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(organization.name)}`;
 		state.organizationLogoUploads.push(organization.id);
 		sendJson(request, response, { logo: organization.logo });
