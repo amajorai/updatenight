@@ -22,7 +22,7 @@ export async function sendInTurn(times: number, send: Send): Promise<number[]> {
 
 // Sends `times` requests one after the other and expects each to pass.
 export async function expectAllPass(times: number, send: Send) {
-	expect(await sendInTurn(times, send)).toEqual(Array(times).fill(200));
+	expect(await sendInTurn(times, send)).toEqual(new Array(times).fill(200));
 }
 
 // Sends `limit + extra` requests at once and expects exactly `limit` to pass

@@ -15,11 +15,11 @@ import {
 	KEYWORD_SEARCH_PER_MINUTE,
 	news,
 	newsLog,
+	type Row,
 	resetNewsFixtures,
 	searchAs,
 	searchFrom,
 	stubs,
-	type Row,
 } from "./news.fixtures.ts";
 
 beforeEach(resetNewsFixtures);
@@ -41,7 +41,10 @@ describe("keyword search in the news", () => {
 		expect(findCalls[0]?.projection).toEqual({
 			score: { $meta: "textScore" },
 		});
-		expect(newsLog.sort).toEqual({ score: { $meta: "textScore" }, postedAt: -1 });
+		expect(newsLog.sort).toEqual({
+			score: { $meta: "textScore" },
+			postedAt: -1,
+		});
 		expect(newsLog.skip).toBe(5);
 		expect(newsLog.limit).toBe(5);
 		expect(result).toEqual({
@@ -206,7 +209,9 @@ describe("news search rate limit", () => {
 	});
 
 	it("counts an account by itself, not by its address", async () => {
-		await sendInTurn(KEYWORD_SEARCH_PER_MINUTE, () => searchFrom("203.0.113.7"));
+		await sendInTurn(KEYWORD_SEARCH_PER_MINUTE, () =>
+			searchFrom("203.0.113.7")
+		);
 
 		expect((await searchFrom("203.0.113.7")).status).toBe(429);
 		expect((await searchAs("user-1", "203.0.113.7")).status).toBe(200);

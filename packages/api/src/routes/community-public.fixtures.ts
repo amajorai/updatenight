@@ -32,7 +32,10 @@ function model(name: string, methods: string[]) {
 					calls[key] = [...(calls[key] ?? []), args];
 					const result = results[key];
 					if (result instanceof Error) {
-						return fakeQuery(Promise.reject(result) as Promise<unknown>, findLog);
+						return fakeQuery(
+							Promise.reject(result) as Promise<unknown>,
+							findLog
+						);
 					}
 					if (method === "create" || method === "updateMany") {
 						return Promise.resolve(result);

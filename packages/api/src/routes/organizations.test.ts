@@ -41,9 +41,7 @@ const Save = {
 	findOneAndUpdate: findSaveAndUpdate,
 };
 
-mock.module("../middleware/guards.ts", () =>
-	signedInGuards(() => currentUser)
-);
+mock.module("../middleware/guards.ts", () => signedInGuards(() => currentUser));
 mock.module("@updatenight/db", () => ({
 	client: {
 		db: () => ({

@@ -9,9 +9,9 @@ import {
 	newsLog,
 	pipelines,
 	queryFilter,
+	type Row,
 	resetNewsFixtures,
 	stubs,
-	type Row,
 } from "./news.fixtures.ts";
 
 beforeEach(resetNewsFixtures);

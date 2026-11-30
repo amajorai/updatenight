@@ -1,10 +1,13 @@
 import { mock } from "bun:test";
 import { fakeQuery } from "@updatenight/db/testing/fake-query";
 import {
+	applyUpdate,
+	matchesFilter,
+} from "@updatenight/db/testing/memory-mongo";
+import {
 	type AuditEntry,
 	aggregateRawSources,
 	aggregateStatuses,
-	applyUpdate,
 	asRecords,
 	asyncMock,
 	deleteRows,
@@ -14,7 +17,6 @@ import {
 	getUser,
 	isObjectId,
 	isRecord,
-	matchesFilter,
 	nextId,
 	state,
 	type TestDocument,

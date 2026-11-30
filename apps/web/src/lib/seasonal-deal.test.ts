@@ -106,9 +106,7 @@ describe("running deal from the API", () => {
 		answer(() => Response.json({ deal: blackFriday }));
 
 		expect(await fetchSeasonalOffer()).toEqual(blackFriday);
-		expect(calls[0]?.url).toBe(
-			"https://api.example.test/api/billing/deal"
-		);
+		expect(calls[0]?.url).toBe("https://api.example.test/api/billing/deal");
 	});
 
 	it("shows no banner when no deal runs or the answer has none", async () => {

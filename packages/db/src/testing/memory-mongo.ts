@@ -8,6 +8,9 @@
 
 export type Doc = Record<string, unknown>;
 
+// Splits a mongoose select string ("a b  c") into field names.
+const FIELD_SEPARATOR = /\s+/;
+
 export function isRecord(value: unknown): value is Doc {
 	return (
 		typeof value === "object" &&
@@ -162,14 +165,17 @@ function inList(actual: unknown, candidates: unknown): boolean {
 	);
 }
 
-function ranged(actual: unknown, bound: unknown, accept: (n: number) => boolean) {
+function ranged(
+	actual: unknown,
+	bound: unknown,
+	accept: (n: number) => boolean
+) {
 	return anyItem(actual, (value) => {
 		const result = order(value, bound);
 		return result !== undefined && accept(result);
 	});
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one case per operator
 function matchesOperators(actual: unknown, operators: Doc): boolean {
 	return Object.entries(operators).every(([operator, operand]) => {
 		switch (operator) {
@@ -372,7 +378,8 @@ export function pickFields<T extends Doc>(
 	row: T,
 	fields: string | readonly string[]
 ): Doc {
-	const names = typeof fields === "string" ? fields.split(/\s+/) : fields;
+	const names =
+		typeof fields === "string" ? fields.split(FIELD_SEPARATOR) : fields;
 	const picked: Doc = { _id: row._id };
 	for (const field of names) {
 		if (field && field in row) {

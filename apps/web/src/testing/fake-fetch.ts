@@ -43,13 +43,11 @@ export function fakeFetch(options: { serverUrl?: string } = {}) {
 				setEnv(SERVER_URL_ENV, options.serverUrl);
 			}
 			calls.length = 0;
-			const fake = mock(
-				(input: string | URL | Request, init?: RequestInit) => {
-					const url = input instanceof Request ? input.url : String(input);
-					calls.push({ url, init });
-					return Promise.resolve().then(() => respond(url, init));
-				}
-			);
+			const fake = mock((input: string | URL | Request, init?: RequestInit) => {
+				const url = input instanceof Request ? input.url : String(input);
+				calls.push({ url, init });
+				return Promise.resolve().then(() => respond(url, init));
+			});
 			globalThis.fetch = fake as unknown as typeof fetch;
 			return fake;
 		},

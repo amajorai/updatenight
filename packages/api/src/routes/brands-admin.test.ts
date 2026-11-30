@@ -118,8 +118,7 @@ function send(method: string, path: string, body?: unknown) {
 	return app.request(`/brands${path}`, jsonInit(method, body));
 }
 
-const logoForm = (type?: string, size?: number) =>
-	fileForm("logo", type, size);
+const logoForm = (type?: string, size?: number) => fileForm("logo", type, size);
 
 function upload(form: FormData) {
 	return app.request("/brands/acme/logo", { method: "POST", body: form });

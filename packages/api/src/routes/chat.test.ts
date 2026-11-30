@@ -73,7 +73,10 @@ mock.module("@updatenight/db", () => ({
 
 const { chat } = await import("./chat.ts");
 const app = new Hono<AppEnv>();
-app.use("*", requireViewer(() => signedInUser));
+app.use(
+	"*",
+	requireViewer(() => signedInUser)
+);
 app.route("/chat", chat);
 
 // Like the real session lookup: a visitor reaches the route without a user.

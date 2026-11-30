@@ -1,11 +1,4 @@
-import {
-	afterAll,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	mock,
-} from "bun:test";
+import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";

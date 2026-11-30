@@ -6,11 +6,7 @@
  */
 
 import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
-import type {
-	PipelineAi,
-	PipelineDeps,
-	PipelineModels,
-} from "../bulk/deps.ts";
+import type { PipelineAi, PipelineDeps, PipelineModels } from "../bulk/deps.ts";
 
 type Row = Record<string, unknown>;
 
@@ -97,7 +93,10 @@ export function fakePipelineDeps(overrides: DepsOverrides = {}) {
  * `filters` (pass one array to share it between models), the chained
  * arguments of the last query in `query`, and each updateOne in `updates`.
  */
-export function rowsModel(rows: Row[], filters: Row[] = []) {
+export function rowsModel<T extends object = Row>(
+	rows: T[],
+	filters: Row[] = []
+) {
 	const query: QueryLog = {};
 	const updates: Array<{ filter: Row; update: Row }> = [];
 	const model = {

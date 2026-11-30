@@ -71,7 +71,10 @@ export const createFastTrackCheckout = mock(
 );
 
 mock.module("../middleware/guards.ts", () =>
-	roleGuards(() => stubs.currentUser, () => stubs.currentRole)
+	roleGuards(
+		() => stubs.currentUser,
+		() => stubs.currentRole
+	)
 );
 const preview = await import("@updatenight/api/preview");
 mock.module("@updatenight/api/preview", () => ({ ...preview, fetchPreview }));

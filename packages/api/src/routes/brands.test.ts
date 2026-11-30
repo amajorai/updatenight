@@ -47,9 +47,7 @@ const findMember = mock(
 		currentMembership
 );
 
-mock.module("../middleware/guards.ts", () =>
-	roleGuards(() => currentUser)
-);
+mock.module("../middleware/guards.ts", () => roleGuards(() => currentUser));
 mock.module("@updatenight/db", () => ({
 	Brand: { find: listBrands, findOne: findBrand },
 	BrandClaim: { create: createClaim, findOne: findPendingClaim },

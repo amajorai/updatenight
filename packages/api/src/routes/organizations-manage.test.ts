@@ -64,9 +64,7 @@ const submitPublicTool = mock(
 		submitFailure ? Promise.reject(submitFailure) : Promise.resolve()
 );
 
-mock.module("../middleware/guards.ts", () =>
-	signedInGuards(() => currentUser)
-);
+mock.module("../middleware/guards.ts", () => signedInGuards(() => currentUser));
 mock.module("../lib/public-writes.ts", () => ({
 	PublicWriteLimitError,
 	submitPublicTool,
@@ -126,8 +124,7 @@ function request(method: string, path: string, body?: FormData) {
 	return organizations.request(`/${ORG}${path}`, { method, body });
 }
 
-const logoForm = (type?: string, size?: number) =>
-	fileForm("logo", type, size);
+const logoForm = (type?: string, size?: number) => fileForm("logo", type, size);
 
 describe("organization membership", () => {
 	it("refuses a user who is not a member on every route before any read", async () => {
@@ -244,7 +241,10 @@ describe("organization logo", () => {
 		const { logo } = (await response.json()) as { logo: string };
 
 		expect(response.status).toBe(200);
-		const key = storage.expectReplaced(NEW_LOGO_KEY, `org-logos/${ORG}/old.png`);
+		const key = storage.expectReplaced(
+			NEW_LOGO_KEY,
+			`org-logos/${ORG}/old.png`
+		);
 		expect(logo).toBe(`${PUBLIC_URL}/${key}`);
 		expect(updateOrganization.mock.calls[0]?.[0].body).toEqual({
 			organizationId: ORG,

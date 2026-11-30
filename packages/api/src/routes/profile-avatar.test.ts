@@ -33,9 +33,7 @@ const User = {
 };
 
 mock.module("@updatenight/db", () => ({ User }));
-mock.module("../middleware/guards.ts", () =>
-	signedInGuards(() => currentUser)
-);
+mock.module("../middleware/guards.ts", () => signedInGuards(() => currentUser));
 
 const { profile } = await import("./profile.ts");
 
@@ -54,8 +52,7 @@ function upload(file: File | string | null) {
 	return profile.request("/avatar", { method: "POST", body: form });
 }
 
-const image = (type: string, size?: number) =>
-	uploadFile("avatar", type, size);
+const image = (type: string, size?: number) => uploadFile("avatar", type, size);
 
 describe("avatar upload", () => {
 	it("requires a signed-in account", async () => {
@@ -157,7 +154,9 @@ describe("avatar upload", () => {
 	});
 
 	it("answers 502 without the storage error text and changes nothing when the upload fails", async () => {
-		storage.failPut = new Error("AccessDenied for account 1234 on bucket avatars");
+		storage.failPut = new Error(
+			"AccessDenied for account 1234 on bucket avatars"
+		);
 		const response = await upload(image("image/png"));
 		const text = await response.text();
 

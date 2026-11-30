@@ -182,7 +182,9 @@ describe("campaign actions", () => {
 describe("merchant contact actions", () => {
 	it("only ever sends optedOut true", async () => {
 		await contacts.optOutMerchantContactAction("m1");
-		expect(api.methods()).toEqual([["/api/admin/merchant-contacts/m1", "PATCH"]]);
+		expect(api.methods()).toEqual([
+			["/api/admin/merchant-contacts/m1", "PATCH"],
+		]);
 		expect(api.body(0)).toEqual({ optedOut: true });
 	});
 

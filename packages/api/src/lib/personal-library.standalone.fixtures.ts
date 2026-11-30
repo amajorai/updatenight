@@ -131,7 +131,8 @@ const Save = {
 		query(() => saves.find((row) => matchesFilter(row, filter)) ?? null),
 	findOneAndDelete: async (filter: Record<string, unknown>) => {
 		await yieldTurn();
-		const row = saves.find((candidate) => matchesFilter(candidate, filter)) ?? null;
+		const row =
+			saves.find((candidate) => matchesFilter(candidate, filter)) ?? null;
 		saves = saves.filter((candidate) => candidate !== row);
 		return row;
 	},
@@ -152,7 +153,9 @@ const Save = {
 		update: Record<string, unknown>
 	) => {
 		await yieldTurn();
-		for (const row of saves.filter((candidate) => matchesFilter(candidate, filter))) {
+		for (const row of saves.filter((candidate) =>
+			matchesFilter(candidate, filter)
+		)) {
 			applyUpdate(row, update);
 		}
 		return { acknowledged: true };
@@ -188,7 +191,8 @@ const Collection = {
 		),
 	findOneAndDelete: async (filter: Record<string, unknown>) => {
 		await yieldTurn();
-		const row = folders.find((candidate) => matchesFilter(candidate, filter)) ?? null;
+		const row =
+			folders.find((candidate) => matchesFilter(candidate, filter)) ?? null;
 		folders = folders.filter((candidate) => candidate !== row);
 		return row;
 	},

@@ -77,9 +77,7 @@ const findSubscription = mock((_filter: Record<string, unknown>) => ({
 	lean: async () => currentSubscription,
 }));
 
-mock.module("../middleware/guards.ts", () =>
-	signedInGuards(() => currentUser)
-);
+mock.module("../middleware/guards.ts", () => signedInGuards(() => currentUser));
 mock.module("@updatenight/db", () => ({
 	// lib/quota.ts imports the raw client; the library tier lookup never uses it.
 	client: {},

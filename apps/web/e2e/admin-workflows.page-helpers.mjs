@@ -91,7 +91,9 @@ export async function chooseRowAction(
 	{ exactText = false, exactAction = false } = {}
 ) {
 	await page.getByText(text, { exact: exactText }).click({ button: "right" });
-	await page.getByRole("menuitem", { name: action, exact: exactAction }).click();
+	await page
+		.getByRole("menuitem", { name: action, exact: exactAction })
+		.click();
 }
 
 export async function selectFirstDataRow(page) {

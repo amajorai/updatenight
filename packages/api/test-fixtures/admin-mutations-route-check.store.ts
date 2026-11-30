@@ -1,15 +1,12 @@
 import { mock } from "bun:test";
-
 import {
 	applyUpdate,
 	matchesFilter,
 } from "@updatenight/db/testing/memory-mongo";
 
-// Filters and updates follow MongoDB through the shared memory-mongo helper.
-export { applyUpdate, matchesFilter };
-
 // In-memory rows and query helpers shared by the admin mutation route checks
-// (admin-mutations-route-check*.ts).
+// (admin-mutations-route-check*.ts). Filters and updates follow MongoDB through
+// the shared memory-mongo helper.
 
 export type TestDocument = Record<string, unknown>;
 export type TestRole = "admin" | "editor" | undefined;

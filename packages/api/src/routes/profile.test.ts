@@ -15,9 +15,7 @@ let updateLog: QueryLog = {};
 
 const findByIdAndUpdate = mock(() => fakeQuery(() => updatedUser, updateLog));
 
-mock.module("../middleware/guards.ts", () =>
-	signedInGuards(() => currentUser)
-);
+mock.module("../middleware/guards.ts", () => signedInGuards(() => currentUser));
 mock.module("@updatenight/db", () => ({ User: { findByIdAndUpdate } }));
 const { profile } = await import("./profile.ts");
 
