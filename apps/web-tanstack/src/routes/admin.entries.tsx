@@ -1,17 +1,21 @@
 import { adminMiddleware } from "@/middleware/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { AdminEntries } from "@/components/admin/entries/admin-entries";
 import {
+	type EntriesApi,
+	EntriesView,
+} from "@updatenight/ui/components/admin/entries/entries-view";
+import {
+	BASIC_ENTRY_KINDS,
 	type EntryInput,
 	type EntryRow,
 	type UpdateRequestRow,
-	slugify,
-} from "@/components/admin/entries/entries-shared";
+} from "@updatenight/ui/lib/admin/entries";
+import { slugify } from "@updatenight/ui/lib/admin/slugify";
 
 // Server functions stay in this route file (the admin middleware check in
-// src/middleware/auth.security.test.ts reads them here); the page UI lives in
-// src/components/admin/entries.
+// src/middleware/auth.security.test.ts reads them here); the page UI is the
+// shared entries view in packages/ui.
 
 // ---------------------------------------------------------------------------
 // Server functions
@@ -349,3 +353,29 @@ export const resolveUpdateRequest = createServerFn({ method: "POST" }).middlewar
 export const Route = createFileRoute("/admin/entries")({
 	component: AdminEntries,
 });
+
+const entriesApi: EntriesApi = {
+	// processEntryById runs the AI before the server function answers.
+	aiProcessing: "inline",
+	archive: (id) => archiveEntry({ data: { id } }),
+	bulkArchive: (ids) => bulkArchiveEntries({ data: { ids } }),
+	bulkDelete: (ids) => bulkHardDeleteEntries({ data: { ids } }),
+	bulkProcess: (ids) => bulkProcessEntriesFn({ data: { ids } }),
+	bulkPublish: (ids) => bulkPublishEntries({ data: { ids } }),
+	create: (input) => createEntry({ data: input }),
+	fetchAll: () => fetchAdminEntries({ data: {} }),
+	// These server functions store the fields of tools, skills and MCP servers only.
+	kinds: BASIC_ENTRY_KINDS,
+	process: (id) => processEntryFn({ data: { id } }),
+	publish: (id) => publishEntry({ data: { id } }),
+	remove: (id) => hardDeleteEntry({ data: { id } }),
+	update: (id, patch) => updateEntry({ data: { id, ...patch } }),
+	updateRequests: {
+		list: (entryId) => fetchEntryUpdateRequests({ data: { entryId } }),
+		resolve: (id, status) => resolveUpdateRequest({ data: { id, status } }),
+	},
+};
+
+function AdminEntries() {
+	return <EntriesView api={entriesApi} />;
+}

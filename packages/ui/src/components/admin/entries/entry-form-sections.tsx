@@ -7,8 +7,11 @@ import {
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
-import type { EntryInput, EntryRow } from "./actions";
-import { makeComponentPreview } from "./entries-helpers";
+import {
+	type EntryInput,
+	type EntryRow,
+	makeComponentPreview,
+} from "@updatenight/ui/lib/admin/entries";
 
 type SetEntryField = <K extends keyof EntryInput>(
 	key: K,
@@ -18,6 +21,46 @@ type SetEntryField = <K extends keyof EntryInput>(
 interface EntryFormSectionProps {
 	form: EntryInput;
 	set: SetEntryField;
+}
+
+/** A labelled menu of `options`, shown in lower case. */
+export function EntrySelectField<TValue extends string>({
+	id,
+	label,
+	onChange,
+	options,
+	value,
+}: {
+	id: string;
+	label: string;
+	onChange: (value: TValue) => void;
+	options: { label: string; value: TValue }[];
+	value: TValue;
+}) {
+	return (
+		<div className="flex flex-col gap-1">
+			<label className="font-normal text-foreground/50 text-xs" htmlFor={id}>
+				{label}
+			</label>
+			<NativeSelect
+				className="w-full"
+				id={id}
+				onChange={(e) => {
+					const option = options.find((o) => o.value === e.target.value);
+					if (option) {
+						onChange(option.value);
+					}
+				}}
+				value={value}
+			>
+				{options.map((option) => (
+					<NativeSelectOption key={option.value} value={option.value}>
+						{option.label.toLowerCase()}
+					</NativeSelectOption>
+				))}
+			</NativeSelect>
+		</div>
+	);
 }
 
 export function EntryComponentFields({

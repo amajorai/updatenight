@@ -1,6 +1,21 @@
+import { CATALOG_ENTRY_KINDS } from "@updatenight/types";
+import { EntriesView } from "@updatenight/ui/components/admin/entries/entries-view";
 import type { Metadata } from "next";
-import { fetchAdminEntries } from "./actions";
-import { EntriesClient } from "./entries-client";
+import {
+	archiveEntryAction,
+	bulkArchiveEntriesAction,
+	bulkHardDeleteEntriesAction,
+	bulkProcessEntriesAction,
+	bulkPublishEntriesAction,
+	createEntryAction,
+	fetchAdminEntries,
+	fetchEntryUpdateRequestsAction,
+	hardDeleteEntryAction,
+	processEntryAction,
+	publishEntryAction,
+	resolveUpdateRequestAction,
+	updateEntryAction,
+} from "./actions";
 
 export const metadata: Metadata = {
 	title: "Admin - Entries",
@@ -9,5 +24,29 @@ export const metadata: Metadata = {
 export default async function AdminEntriesPage() {
 	const entries = await fetchAdminEntries();
 
-	return <EntriesClient initialData={entries} />;
+	return (
+		<EntriesView
+			api={{
+				// The API queues the AI run and answers at once.
+				aiProcessing: "background",
+				archive: archiveEntryAction,
+				bulkArchive: bulkArchiveEntriesAction,
+				bulkDelete: bulkHardDeleteEntriesAction,
+				bulkProcess: bulkProcessEntriesAction,
+				bulkPublish: bulkPublishEntriesAction,
+				create: createEntryAction,
+				fetchAll: fetchAdminEntries,
+				kinds: CATALOG_ENTRY_KINDS,
+				process: processEntryAction,
+				publish: publishEntryAction,
+				remove: hardDeleteEntryAction,
+				update: updateEntryAction,
+				updateRequests: {
+					list: fetchEntryUpdateRequestsAction,
+					resolve: resolveUpdateRequestAction,
+				},
+			}}
+			initialItems={entries}
+		/>
+	);
 }

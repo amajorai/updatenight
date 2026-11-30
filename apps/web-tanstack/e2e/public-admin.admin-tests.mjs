@@ -37,7 +37,7 @@ export function registerAdminTests() {
 
 		let draftRow = await openGridRowMenu(page, "Admin Fixture Tool");
 		await page.getByRole("menuitem", { name: "Edit full form" }).click();
-		const editDialog = page.getByRole("dialog", { name: /Edit: Admin Fixture Tool/ });
+		const editDialog = page.getByRole("dialog", { name: /Edit entry: Admin Fixture Tool/ });
 		await editDialog.locator("#f-tagline").fill("Edited through the admin form.");
 		await editDialog.getByRole("button", { name: "Save changes" }).click();
 		await expect.poll(() => e2eState.entries.find((entry) => entry._id === "fixture-entry-draft")?.tagline).toBe("Edited through the admin form.");

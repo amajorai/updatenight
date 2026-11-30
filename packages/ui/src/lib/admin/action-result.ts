@@ -4,9 +4,13 @@ export interface AdminActionResult {
 	ok: boolean;
 }
 
-/** "1 user", "3 users". */
-export function countLabel(count: number, noun: string): string {
-	return `${count} ${noun}${count === 1 ? "" : "s"}`;
+/** "1 user", "3 users"; `plural` for nouns that do not just take an s. */
+export function countLabel(
+	count: number,
+	noun: string,
+	plural = `${noun}s`
+): string {
+	return `${count} ${count === 1 ? noun : plural}`;
 }
 
 export function errorMessage(error: unknown, fallback: string): string {

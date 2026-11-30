@@ -77,3 +77,5 @@ export function useAdminRows<TRow>({
 		write,
 	};
 }
+
+export type AdminRows<TRow> = ReturnType<typeof useAdminRows<TRow>>;

@@ -18,7 +18,10 @@ import { Button } from "@updatenight/ui/components/button";
 import { useAdminFormSubmit } from "@updatenight/ui/hooks/admin/use-admin-form-submit";
 import { useAdminGrid } from "@updatenight/ui/hooks/admin/use-admin-grid";
 import { useAdminRows } from "@updatenight/ui/hooks/admin/use-admin-rows";
-import { useAdminTask } from "@updatenight/ui/hooks/admin/use-admin-task";
+import {
+	type AiProcessingMode,
+	useAiProcessing,
+} from "@updatenight/ui/hooks/admin/use-ai-processing";
 import { useBulkRunner } from "@updatenight/ui/hooks/admin/use-bulk-runner";
 import {
 	type AdminActionResult,
@@ -33,13 +36,9 @@ import {
 } from "@updatenight/ui/lib/admin/news";
 import { useState } from "react";
 
-/**
- * The app's reads and writes for news. `aiProcessing` says how the process
- * calls work: "background" starts the AI run and returns (the rows show it
- * running and are refetched later), "inline" returns once the run is done.
- */
+/** The app's reads and writes for news. */
 export interface NewsApi {
-	aiProcessing: "background" | "inline";
+	aiProcessing: AiProcessingMode;
 	bulkDelete: (ids: string[]) => Promise<AdminActionResult>;
 	bulkProcess: (ids: string[]) => Promise<AdminActionResult>;
 	bulkPublish: (ids: string[]) => Promise<AdminActionResult>;
@@ -54,14 +53,6 @@ export interface NewsApi {
 
 const NEWS_QUERY_KEY = ["admin", "news"] as const;
 
-/** How long a background AI run takes before the rows are refetched. */
-const BACKGROUND_PROCESS_MS = 55_000;
-
-function withAiProcessed(ids: string[], aiProcessed: NewsRow["aiProcessed"]) {
-	return (rows: NewsRow[]) =>
-		rows.map((r) => (ids.includes(r._id) ? { ...r, aiProcessed } : r));
-}
-
 export function NewsView({
 	api,
 	initialItems,
@@ -74,13 +65,13 @@ export function NewsView({
 		notify,
 		PageHeader,
 	} = useAdminKit();
-	const runTask = useAdminTask();
 	const news = useAdminRows<NewsRow>({
 		initialData: initialItems,
 		queryFn: api.fetchAll,
 		queryKey: NEWS_QUERY_KEY,
 	});
 	const form = useAdminFormSubmit(news.invalidate);
+	const processRows = useAiProcessing(news, api.aiProcessing);
 	const [createOpen, setCreateOpen] = useState(false);
 	const [editItem, setEditItem] = useState<NewsRow | null>(null);
 	const [processingId, setProcessingId] = useState<string | null>(null);
@@ -121,33 +112,6 @@ export function NewsView({
 		onSettled: () => grid.table.resetRowSelection(),
 	});
 	const selectedIds = selectedRowIds(grid.table);
-
-	/** Runs the AI over `ids`; see NewsApi.aiProcessing. */
-	async function processRows(
-		ids: string[],
-		request: () => Promise<AdminActionResult>,
-		messages: { done: string; failure: string; started: string }
-	) {
-		if (api.aiProcessing === "background") {
-			const ok = await news.write({
-				apply: withAiProcessed(ids, "processing"),
-				failure: messages.failure,
-				request,
-				success: messages.started,
-			});
-			if (ok) {
-				setTimeout(news.invalidate, BACKGROUND_PROCESS_MS);
-			}
-			return;
-		}
-		const ok = await runTask(request, {
-			failure: messages.failure,
-			success: messages.done,
-		});
-		if (ok) {
-			news.patch(withAiProcessed(ids, true));
-		}
-	}
 
 	async function processOne(id: string) {
 		setProcessingId(id);

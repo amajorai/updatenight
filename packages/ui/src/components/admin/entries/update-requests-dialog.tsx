@@ -8,19 +8,21 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@updatenight/ui/components/dialog";
-import { useEffect, useState } from "react";
-import type { UpdateRequestRow } from "./actions";
 import {
-	fetchEntryUpdateRequestsAction,
-	resolveUpdateRequestAction,
-} from "./actions";
-import { REASON_LABELS } from "./entries-helpers";
+	REASON_LABELS,
+	type UpdateRequestResolution,
+	type UpdateRequestRow,
+} from "@updatenight/ui/lib/admin/entries";
+import { useEffect, useState } from "react";
 
-// ---------------------------------------------------------------------------
-// UpdateRequestsDialog
-// ---------------------------------------------------------------------------
+/** The app's reads and writes for the update requests of one entry. */
+export interface UpdateRequestsApi {
+	list: (entryId: string) => Promise<UpdateRequestRow[]>;
+	resolve: (id: string, status: UpdateRequestResolution) => Promise<unknown>;
+}
 
 export interface UpdateRequestsDialogProps {
+	api: UpdateRequestsApi;
 	entryId: string;
 	entryName: string;
 	onClose: () => void;
@@ -28,7 +30,7 @@ export interface UpdateRequestsDialogProps {
 	open: boolean;
 }
 
-export function getStatusClass(status: string): string {
+function getStatusClass(status: string): string {
 	if (status === "pending") {
 		return "bg-amber-500/15 text-amber-500";
 	}
@@ -39,6 +41,7 @@ export function getStatusClass(status: string): string {
 }
 
 export function UpdateRequestsDialog({
+	api,
 	entryId,
 	entryName,
 	open,
@@ -51,12 +54,12 @@ export function UpdateRequestsDialog({
 		if (!open) {
 			return;
 		}
-		fetchEntryUpdateRequestsAction(entryId).then(setRequests);
-	}, [open, entryId]);
+		api.list(entryId).then(setRequests);
+	}, [api, open, entryId]);
 
-	async function handleResolve(id: string, status: "resolved" | "dismissed") {
-		await resolveUpdateRequestAction(id, status);
-		const updated = await fetchEntryUpdateRequestsAction(entryId);
+	async function handleResolve(id: string, status: UpdateRequestResolution) {
+		await api.resolve(id, status);
+		const updated = await api.list(entryId);
 		setRequests(updated);
 		onResolved();
 	}

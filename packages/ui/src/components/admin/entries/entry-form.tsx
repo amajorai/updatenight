@@ -1,26 +1,31 @@
 "use client";
 
-import { CATALOG_ENTRY_KINDS } from "@updatenight/types";
+import type { CatalogEntryKind } from "@updatenight/types";
+import {
+	EntryBodyFields,
+	EntryComponentFields,
+	EntrySelectField,
+} from "@updatenight/ui/components/admin/entries/entry-form-sections";
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import {
+	ENTRY_PRICINGS,
+	ENTRY_STATUSES,
+	type EntryInput,
+	type EntryRow,
+	entryKindOptions,
+	getEntrySlugLabel,
+} from "@updatenight/ui/lib/admin/entries";
+import { slugify } from "@updatenight/ui/lib/admin/slugify";
 import { type FormEvent, useState } from "react";
-import type { EntryInput, EntryRow } from "./actions";
-import { getEntrySlugLabel, slugify } from "./entries-helpers";
-import { EntryBodyFields, EntryComponentFields } from "./entry-form-sections";
-
-// ---------------------------------------------------------------------------
-// EntryForm
-// ---------------------------------------------------------------------------
 
 export interface EntryFormProps {
 	error: string | null;
 	initial: EntryInput;
+	/** The kinds the app can store, offered in the Kind menu. */
+	kinds: readonly CatalogEntryKind[];
 	libraries: EntryRow[];
 	onCancel: () => void;
 	onSubmit: (values: EntryInput) => Promise<void>;
@@ -31,6 +36,7 @@ export interface EntryFormProps {
 export function EntryForm({
 	initial,
 	submitLabel,
+	kinds,
 	libraries,
 	onSubmit,
 	onCancel,
@@ -42,6 +48,21 @@ export function EntryForm({
 
 	function set<K extends keyof EntryInput>(key: K, value: EntryInput[K]) {
 		setForm((prev) => ({ ...prev, [key]: value }));
+	}
+
+	// Only component pages keep the library, component slug and preview.
+	function changeKind(kind: CatalogEntryKind) {
+		setForm((previous) =>
+			kind === "component"
+				? { ...previous, kind }
+				: {
+						...previous,
+						kind,
+						parentLibraryId: undefined,
+						componentSlug: undefined,
+						componentPreview: undefined,
+					}
+		);
 	}
 
 	async function handleSubmit(e: FormEvent) {
@@ -62,92 +83,27 @@ export function EntryForm({
 			)}
 
 			<div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-				<div className="flex flex-col gap-1">
-					<label
-						className="font-normal text-foreground/50 text-xs"
-						htmlFor="f-kind"
-					>
-						Kind
-					</label>
-					<NativeSelect
-						className="w-full"
-						id="f-kind"
-						onChange={(e) => {
-							const nextKind = CATALOG_ENTRY_KINDS.find(
-								(kind) => kind === e.target.value
-							);
-							if (!nextKind) {
-								return;
-							}
-							setForm((previous) =>
-								nextKind === "component"
-									? { ...previous, kind: nextKind }
-									: {
-											...previous,
-											kind: nextKind,
-											parentLibraryId: undefined,
-											componentSlug: undefined,
-											componentPreview: undefined,
-										}
-							);
-						}}
-						value={form.kind}
-					>
-						<NativeSelectOption value="tool">tool</NativeSelectOption>
-						<NativeSelectOption value="skill">skill</NativeSelectOption>
-						<NativeSelectOption value="mcp">mcp</NativeSelectOption>
-						<NativeSelectOption value="component-library">
-							component library
-						</NativeSelectOption>
-						<NativeSelectOption value="component">
-							component page
-						</NativeSelectOption>
-					</NativeSelect>
-				</div>
-				<div className="flex flex-col gap-1">
-					<label
-						className="font-normal text-foreground/50 text-xs"
-						htmlFor="f-status"
-					>
-						Status
-					</label>
-					<NativeSelect
-						className="w-full"
-						id="f-status"
-						onChange={(e) =>
-							set("status", e.target.value as EntryInput["status"])
-						}
-						value={form.status}
-					>
-						<NativeSelectOption value="draft">draft</NativeSelectOption>
-						<NativeSelectOption value="published">published</NativeSelectOption>
-						<NativeSelectOption value="archived">archived</NativeSelectOption>
-					</NativeSelect>
-				</div>
-				<div className="flex flex-col gap-1">
-					<label
-						className="font-normal text-foreground/50 text-xs"
-						htmlFor="f-pricing"
-					>
-						Pricing
-					</label>
-					<NativeSelect
-						className="w-full"
-						id="f-pricing"
-						onChange={(e) =>
-							set("pricing", e.target.value as EntryInput["pricing"])
-						}
-						value={form.pricing}
-					>
-						<NativeSelectOption value="free">free</NativeSelectOption>
-						<NativeSelectOption value="freemium">freemium</NativeSelectOption>
-						<NativeSelectOption value="paid">paid</NativeSelectOption>
-						<NativeSelectOption value="open-source">
-							open-source
-						</NativeSelectOption>
-						<NativeSelectOption value="unknown">unknown</NativeSelectOption>
-					</NativeSelect>
-				</div>
+				<EntrySelectField
+					id="f-kind"
+					label="Kind"
+					onChange={changeKind}
+					options={entryKindOptions(kinds)}
+					value={form.kind}
+				/>
+				<EntrySelectField
+					id="f-status"
+					label="Status"
+					onChange={(status) => set("status", status)}
+					options={ENTRY_STATUSES}
+					value={form.status}
+				/>
+				<EntrySelectField
+					id="f-pricing"
+					label="Pricing"
+					onChange={(pricing) => set("pricing", pricing)}
+					options={ENTRY_PRICINGS}
+					value={form.pricing}
+				/>
 			</div>
 
 			{form.kind === "component" && (

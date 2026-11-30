@@ -6,8 +6,9 @@ import { useState } from "react";
 
 /**
  * Saving state and the error line of an admin create or edit form. `submit`
- * runs the write (see settle); on failure the form shows the error, on
- * success the dialog closes, `success` is toasted and `onSaved` runs.
+ * runs the write (see settle); on failure the form shows the error (or
+ * `failure`), on success the dialog closes, `success` is toasted and
+ * `onSaved` runs.
  */
 export function useAdminFormSubmit(onSaved: () => void) {
 	const { notify } = useAdminKit();
@@ -16,14 +17,18 @@ export function useAdminFormSubmit(onSaved: () => void) {
 
 	async function submit(
 		request: () => Promise<unknown>,
-		{ close, success }: { close: () => void; success?: string }
+		{
+			close,
+			failure = "Failed",
+			success,
+		}: { close: () => void; failure?: string; success?: string }
 	) {
 		setSaving(true);
 		setError(null);
 		try {
-			const result = await settle(request, "Failed");
+			const result = await settle(request, failure);
 			if (!result.ok) {
-				setError(result.error ?? "Failed");
+				setError(result.error ?? failure);
 				return;
 			}
 			close();
