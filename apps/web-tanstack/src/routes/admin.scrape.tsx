@@ -1,11 +1,12 @@
 import { adminMiddleware } from "@/middleware/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { ScrapeAdmin } from "@/components/admin/scrape/scrape-admin";
+import { ScrapeView } from "@updatenight/ui/components/admin/scrape/scrape-view";
+import type { ScrapeApi } from "@updatenight/ui/lib/admin/scrape";
 
 // Server functions stay in this route file (the admin middleware check in
-// src/middleware/auth.security.test.ts reads them here); the page UI lives in
-// src/components/admin/scrape.
+// src/middleware/auth.security.test.ts reads them here); the page UI is the
+// shared scrape view in packages/ui.
 
 // ─── Server functions ────────────────────────────────────────────────────────
 
@@ -300,5 +301,39 @@ export const getTextPasteJobStatus = createServerFn({ method: "GET" }).middlewar
 // ─── Route ───────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/scrape")({
-	component: ScrapeAdmin,
+	component: AdminScrape,
 });
+
+// Imports here run before the server function answers; "Scrape all" for
+// Discord and Telegram reads the relay's last seven days.
+const scrapeApi: ScrapeApi = {
+	backfillImages: (limit) => runImageBackfill({ data: { limit } }),
+	backfillStats: () => fetchImageBackfillStats(),
+	fetchStatus: () => fetchScrapeStatus(),
+	jobStatus: (jobId) => getTextPasteJobStatus({ data: { jobId } }),
+	purge: (kind, processed) => purgeRawSources({ data: { kind, processed } }),
+	statusOnOpen: true,
+	sources: {
+		github: {
+			import: (count) => importGithubStars({ data: { count } }),
+			trigger: () => triggerGithubScrape(),
+		},
+		discord: {
+			description:
+				"Pulls URLs from configured channels. Imports as entries for later processing.",
+			import: (count) => importDiscord({ data: { count } }),
+			trigger: () => triggerDiscordScrape(),
+		},
+		telegram: {
+			description:
+				"Fetches last 7 days from the relay. Imports as entries for later processing.",
+			import: (count) => importTelegram({ data: { count } }),
+			trigger: () => triggerTelegramScrape(),
+		},
+	},
+	submitText: (text) => submitTextPaste({ data: { text } }),
+};
+
+function AdminScrape() {
+	return <ScrapeView api={scrapeApi} />;
+}

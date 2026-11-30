@@ -281,7 +281,7 @@ export function registerAdminTests() {
 	test("admin scrape paste, import, image backfill, and purge produce fixture data changes", async ({ page }) => {
 		await addSessionCookie(page, "admin");
 		await page.goto("/admin/scrape");
-		const paste = page.getByPlaceholder("Paste any text containing URLs — each URL is extracted and queued.");
+		const paste = page.getByPlaceholder("Paste any text containing URLs. Each URL is extracted and queued.");
 		await waitForReactHandler(page, paste);
 		await paste.fill("Try https://example.test/import-one and https://example.test/import-two, then repeat https://example.test/import-one");
 		await expect(page.getByText("2 URLs detected", { exact: true })).toBeVisible();
@@ -291,15 +291,16 @@ export function registerAdminTests() {
 		await expect.poll(() => e2eState.entries.filter((entry) => entry.tagline === "Imported from text-paste")).toHaveLength(2);
 
 		await page.getByRole("button", { name: "Import", exact: true }).first().click();
-		await expect(page.getByText("1 imported", { exact: true })).toBeVisible();
+		await expect(page.getByText("Done. 1 imported", { exact: true })).toBeVisible();
 		await expect.poll(() => e2eState.entries.filter((entry) => entry.tagline === "Imported from github")).toHaveLength(1);
 
 		await page.getByRole("button", { name: "Backfill", exact: true }).click();
 		await expect(page.getByText(/checked ·\s+\d+ updated/)).toBeVisible();
 		await expect(e2eState.entries.filter((entry) => !entry.ogImage)).toHaveLength(0);
 
-		page.once("dialog", (dialog) => dialog.accept());
 		await page.getByRole("button", { name: "Purge all", exact: true }).click();
+		const purgeDialog = page.getByRole("alertdialog", { name: "Purge ALL raw sources?" });
+		await purgeDialog.getByRole("button", { name: "Purge", exact: true }).click();
 		await expect.poll(() => e2eState.rawSources).toHaveLength(0);
 	});
 }
