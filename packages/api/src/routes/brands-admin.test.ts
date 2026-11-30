@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import {
 	fakeStorage,
 	fileForm,
@@ -27,13 +28,6 @@ function record(
 	log[key] = [...(log[key] ?? []), args];
 }
 
-// Awaitable directly, or through lean() like a mongoose query.
-function found<T>(value: T) {
-	return Object.assign(Promise.resolve(value), {
-		lean: () => Promise.resolve(value),
-	});
-}
-
 const Brand = {
 	create: (...args: unknown[]) => {
 		record(brandCalls, "create", args);
@@ -41,7 +35,7 @@ const Brand = {
 	},
 	findById: (...args: unknown[]) => {
 		record(brandCalls, "findById", args);
-		return found(storedBrand);
+		return fakeQuery(storedBrand);
 	},
 	findByIdAndUpdate: (...args: unknown[]) => {
 		record(brandCalls, "findByIdAndUpdate", args);
@@ -49,7 +43,7 @@ const Brand = {
 	},
 	findOne: (...args: unknown[]) => {
 		record(brandCalls, "findOne", args);
-		return found(storedBrand);
+		return fakeQuery(storedBrand);
 	},
 	findOneAndDelete: (...args: unknown[]) => {
 		record(brandCalls, "findOneAndDelete", args);
@@ -70,22 +64,11 @@ const BrandClaim = {
 		return Promise.resolve(pendingClaim);
 	},
 };
-let entryQuery: { filter?: unknown; select?: string; sort?: unknown } = {};
+let entryQuery: QueryLog & { filter?: unknown } = {};
 const Entry = {
 	find: (filter: unknown) => {
 		entryQuery.filter = filter;
-		const chain = {
-			lean: () => Promise.resolve([{ name: "Tool" }]),
-			select: (value: string) => {
-				entryQuery.select = value;
-				return chain;
-			},
-			sort: (value: unknown) => {
-				entryQuery.sort = value;
-				return chain;
-			},
-		};
-		return chain;
+		return fakeQuery([{ name: "Tool" }], entryQuery);
 	},
 };
 

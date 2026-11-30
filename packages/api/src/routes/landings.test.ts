@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 
 type Row = Record<string, unknown>;
 
@@ -10,20 +11,7 @@ let entryFilters: Row[] = [];
 let countFilters: Row[] = [];
 let brandFilters: Row[] = [];
 let newsFilters: Row[] = [];
-let newsLimit: number | undefined;
-
-function query(rows: () => Row[], onLimit?: (value: number) => void) {
-	const chain = {
-		select: () => chain,
-		sort: () => chain,
-		limit: (value: number) => {
-			onLimit?.(value);
-			return chain;
-		},
-		lean: () => Promise.resolve(rows()),
-	};
-	return chain;
-}
+let newsLog: QueryLog = {};
 
 mock.module("@updatenight/db", () => ({
 	Entry: {
@@ -33,28 +21,23 @@ mock.module("@updatenight/db", () => ({
 		},
 		find: (filter: Row) => {
 			entryFilters.push(filter);
-			return query(() => entryRows);
+			return fakeQuery(() => entryRows);
 		},
 		findOne: (filter: Row) => {
 			entryFilters.push(filter);
-			return query(() => entryOne as unknown as Row[]);
+			return fakeQuery(() => entryOne);
 		},
 	},
 	Brand: {
 		find: (filter: Row) => {
 			brandFilters.push(filter);
-			return query(() => brandRows);
+			return fakeQuery(() => brandRows);
 		},
 	},
 	News: {
 		find: (filter: Row) => {
 			newsFilters.push(filter);
-			return query(
-				() => newsRows,
-				(value) => {
-					newsLimit = value;
-				}
-			);
+			return fakeQuery(() => newsRows, newsLog);
 		},
 	},
 }));
@@ -70,7 +53,7 @@ beforeEach(() => {
 	countFilters = [];
 	brandFilters = [];
 	newsFilters = [];
-	newsLimit = undefined;
+	newsLog = {};
 });
 
 describe("GET /landings/category", () => {
@@ -152,7 +135,7 @@ describe("GET /landings/entry-news/:entryId", () => {
 		const res = await landings.request(`/entry-news/${id}`);
 		expect(res.status).toBe(200);
 		expect(newsFilters[0]).toEqual({ status: "published", relatedEntries: id });
-		expect(newsLimit).toBe(ENTRY_NEWS_LIMIT);
+		expect(newsLog.limit).toBe(ENTRY_NEWS_LIMIT);
 		expect(((await res.json()) as { items: Row[] }).items).toEqual(newsRows);
 	});
 

@@ -1,4 +1,5 @@
 import { mock } from "bun:test";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
 import { appWithViewer } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
@@ -12,42 +13,6 @@ export const EVENT_ID = "66db00000000000000000002";
 export const PROJECT_ID = "66db00000000000000000003";
 
 export const budgets = fakeBudgetDatabase();
-
-interface QueryLog {
-	limit?: number;
-	select?: string;
-	skip?: number;
-	sort?: Record<string, number>;
-}
-
-// A mongoose-like query: chainable, awaitable directly or through lean().
-function query<T>(result: T, log: QueryLog = {}) {
-	const chain = {
-		limit: (value: number) => {
-			log.limit = value;
-			return chain;
-		},
-		lean: () => Promise.resolve(result),
-		select: (value: string) => {
-			log.select = value;
-			return chain;
-		},
-		skip: (value: number) => {
-			log.skip = value;
-			return chain;
-		},
-		sort: (value: Record<string, number>) => {
-			log.sort = value;
-			return chain;
-		},
-		// biome-ignore lint/suspicious/noThenProperty: a mongoose query is awaitable
-		then: (
-			resolve: (value: T) => unknown,
-			reject?: (error: unknown) => unknown
-		) => Promise.resolve(result).then(resolve, reject),
-	};
-	return chain;
-}
 
 export function id(value: string) {
 	return { toString: () => value };
@@ -67,7 +32,7 @@ function model(name: string, methods: string[]) {
 					calls[key] = [...(calls[key] ?? []), args];
 					const result = results[key];
 					if (result instanceof Error) {
-						return query(Promise.reject(result) as unknown, findLog);
+						return fakeQuery(Promise.reject(result) as Promise<unknown>, findLog);
 					}
 					if (method === "create" || method === "updateMany") {
 						return Promise.resolve(result);
@@ -78,7 +43,7 @@ function model(name: string, methods: string[]) {
 					if (method === "aggregate") {
 						return Promise.resolve(result ?? []);
 					}
-					return query(result ?? null, findLog);
+					return fakeQuery(result ?? null, findLog);
 				}),
 			];
 		})

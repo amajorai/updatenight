@@ -38,15 +38,6 @@ interface RouteTestState {
 	users: TestDocument[];
 }
 
-interface MockQuery<T> {
-	distinct(field: string): Promise<unknown[]>;
-	lean(): Promise<T>;
-	limit(count?: unknown): MockQuery<T>;
-	populate(path?: unknown, fields?: unknown): MockQuery<T>;
-	select(fields?: unknown): MockQuery<T>;
-	sort(order?: unknown): MockQuery<T>;
-}
-
 const objectIdPattern = /^[a-f\d]{24}$/i;
 export const ID_PRIMARY_ENTRY = "111111111111111111111111";
 export const ID_COMPONENT_LIBRARY = "222222222222222222222222";
@@ -139,19 +130,6 @@ export function asRecords(value: unknown): TestDocument[] {
 		}
 	}
 	return records;
-}
-
-export function makeQuery<T>(read: () => T): MockQuery<T> {
-	const query: MockQuery<T> = {
-		select: () => query,
-		sort: () => query,
-		limit: () => query,
-		populate: () => query,
-		lean: () => Promise.resolve(read()),
-		distinct: (field) =>
-			Promise.resolve(asRecords(read()).map((document) => document[field])),
-	};
-	return query;
 }
 
 export function asyncMock<Args extends unknown[], Result>(

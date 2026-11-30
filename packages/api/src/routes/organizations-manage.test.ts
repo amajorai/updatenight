@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeQuery } from "@updatenight/db/testing/fake-query";
 import {
 	fakeStorage,
 	fileForm,
@@ -30,16 +31,7 @@ const updateOrganization = mock(
 let saves: Record<string, unknown>[] = [];
 let deletedSave: Record<string, unknown> | null = null;
 const Save = {
-	find: mock((_filter: Record<string, unknown>) => {
-		const chain = {
-			lean: () => Promise.resolve(saves),
-			limit: () => chain,
-			populate: () => chain,
-			select: () => chain,
-			sort: () => chain,
-		};
-		return chain;
-	}),
+	find: mock((_filter: Record<string, unknown>) => fakeQuery(() => saves)),
 	findOneAndDelete: mock((_filter: Record<string, unknown>) =>
 		Promise.resolve(deletedSave)
 	),
@@ -50,12 +42,10 @@ let storedTool: Record<string, unknown> | null = null;
 let claimedTool: Record<string, unknown> | null = null;
 let deletedTool: Record<string, unknown> | null = null;
 const OrgTool = {
-	find: mock((_filter: Record<string, unknown>) => ({
-		sort: () => ({ lean: () => Promise.resolve(tools) }),
-	})),
-	findOne: mock((_filter: Record<string, unknown>) => ({
-		lean: () => Promise.resolve(storedTool),
-	})),
+	find: mock((_filter: Record<string, unknown>) => fakeQuery(() => tools)),
+	findOne: mock((_filter: Record<string, unknown>) =>
+		fakeQuery(() => storedTool)
+	),
 	findOneAndDelete: mock((_filter: Record<string, unknown>) =>
 		Promise.resolve(deletedTool)
 	),

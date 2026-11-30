@@ -1,4 +1,5 @@
 import { mock } from "bun:test";
+import { fakeQuery } from "@updatenight/db/testing/fake-query";
 import {
 	matchesFilter,
 	pickFields,
@@ -69,28 +70,17 @@ export const dealFindOnes: Filter[] = [];
 function idQuery(rows: () => Row[], reads: Filter[]) {
 	return (filter: Filter) => {
 		reads.push(filter);
-		const query = {
-			select: () => query,
-			lean: () =>
-				Promise.resolve(rows().filter((row) => matchesFilter(row, filter))),
-		};
-		return query;
+		return fakeQuery(() => rows().filter((row) => matchesFilter(row, filter)));
 	};
 }
 
 function campaignQuery(filter: Filter) {
-	const query = {
-		select: () => query,
-		sort: () => query,
-		lean: () =>
-			Promise.resolve(
-				sortRows(
-					campaignRows.filter((row) => matchesFilter(row, filter)),
-					{ startsAt: 1 }
-				)
-			),
-	};
-	return query;
+	return fakeQuery(() =>
+		sortRows(
+			campaignRows.filter((row) => matchesFilter(row, filter)),
+			{ startsAt: 1 }
+		)
+	);
 }
 
 mock.module("@updatenight/db", () => ({
@@ -108,18 +98,10 @@ mock.module("@updatenight/db", () => ({
 			Promise.resolve(runPipeline(stubs.dealRows, pipeline)),
 		findOne: (filter: Filter) => {
 			dealFindOnes.push(filter);
-			let fields = "";
-			const query = {
-				select: (select: string) => {
-					fields = select;
-					return query;
-				},
-				lean: () => {
-					const row = stubs.dealRows.find((item) => matchesFilter(item, filter));
-					return Promise.resolve(row ? pickFields(row, fields) : null);
-				},
-			};
-			return query;
+			return fakeQuery((log) => {
+				const row = stubs.dealRows.find((item) => matchesFilter(item, filter));
+				return row ? pickFields(row, log.select ?? "") : null;
+			});
 		},
 		updateOne: (filter: Filter, update: Filter) => {
 			dealUpdates.push({ filter, update });

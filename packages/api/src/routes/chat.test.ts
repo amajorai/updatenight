@@ -7,6 +7,7 @@ import {
 	it,
 	mock,
 } from "bun:test";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { Hono } from "hono";
 import { appWithViewer, requireViewer } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
@@ -26,8 +27,7 @@ let catalogRows: Record<string, unknown>[] = [
 		slug: "vector-atlas",
 	},
 ];
-let sortArgument: Record<string, number> | undefined;
-let limitArgument: number | undefined;
+let entryLog: QueryLog = {};
 let loginAvailable = true;
 let loginCapacity = 2;
 let assistantError: Error | null = null;
@@ -56,22 +56,9 @@ const chatWithCatalog = mock((_query: string, _entries: unknown[]) => {
 const claudeLoginAvailable = mock(() => loginAvailable);
 const claudeCapacity = mock(() => loginCapacity);
 const connectMongo = mock(() => undefined);
-const entryQuery = {
-	sort(value: Record<string, number>) {
-		sortArgument = value;
-		return entryQuery;
-	},
-	limit(value: number) {
-		limitArgument = value;
-		return entryQuery;
-	},
-	lean() {
-		return catalogRows;
-	},
-};
 const findEntries = mock(
 	(_filter: Record<string, unknown>, _projection?: Record<string, number>) =>
-		entryQuery
+		fakeQuery(() => catalogRows, entryLog)
 );
 
 mock.module("../lib/quota.ts", () => ({
@@ -127,8 +114,7 @@ beforeEach(() => {
 			slug: "vector-atlas",
 		},
 	];
-	sortArgument = undefined;
-	limitArgument = undefined;
+	entryLog = {};
 	getUserTier.mockClear();
 	getOrCreatePersonalOrg.mockClear();
 	checkAndConsumeQuota.mockClear();
@@ -223,8 +209,8 @@ describe("catalog chat API route", () => {
 			{ status: "published" },
 			{ _id: 1, name: 1, tagline: 1, kind: 1, slug: 1 }
 		);
-		expect(sortArgument).toEqual({ publishedAt: -1 });
-		expect(limitArgument).toBe(100);
+		expect(entryLog.sort).toEqual({ publishedAt: -1 });
+		expect(entryLog.limit).toBe(100);
 		expect(chatWithCatalog).toHaveBeenCalledTimes(1);
 	});
 });

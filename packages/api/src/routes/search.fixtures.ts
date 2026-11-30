@@ -1,4 +1,5 @@
 import { mock, setSystemTime } from "bun:test";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
 import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
@@ -61,37 +62,22 @@ export const consumeQuota = mock(
 	async (): Promise<Decision> => ({ allowed: true })
 );
 
-interface FindCall {
+interface FindCall extends QueryLog {
 	filter: Row;
-	limit?: number;
 	projection?: Row;
-	sort?: Row;
 }
 export const findCalls: FindCall[] = [];
 export const find = mock((filter: Row, projection?: Row) => {
 	const call: FindCall = { filter, projection };
 	findCalls.push(call);
-	const query = {
-		sort(value: Row) {
-			call.sort = value;
-			return query;
-		},
-		limit(value: number) {
-			call.limit = value;
-			return query;
-		},
-		lean() {
-			if ("$text" in filter) {
-				return stubs.textFailure
-					? Promise.reject(stubs.textFailure)
-					: Promise.resolve(stubs.textRows);
-			}
-			return Promise.resolve(
-				"name" in filter ? stubs.prefixRows : stubs.resultEntries
-			);
-		},
-	};
-	return query;
+	return fakeQuery(() => {
+		if ("$text" in filter) {
+			return stubs.textFailure
+				? Promise.reject(stubs.textFailure)
+				: stubs.textRows;
+		}
+		return "name" in filter ? stubs.prefixRows : stubs.resultEntries;
+	}, call);
 });
 export const hasEntryVectors = mock(() => Promise.resolve(true));
 export const budgets = fakeBudgetDatabase();

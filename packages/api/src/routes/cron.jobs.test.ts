@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeQuery } from "@updatenight/db/testing/fake-query";
 
 // The ingest and embedding jobs behind the cron credential. The scraper, the
 // database and the embedder are stubbed: nothing leaves the process.
@@ -61,9 +62,7 @@ let entryQueries: Record<string, unknown>[] = [];
 const Entry = {
 	find: (query: Record<string, unknown>) => {
 		entryQueries.push(query);
-		return {
-			select: () => ({ lean: () => Promise.resolve(publishedEntries) }),
-		};
+		return fakeQuery(() => publishedEntries);
 	},
 };
 let failingEmbeds = new Set<string>();

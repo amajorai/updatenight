@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeQuery } from "./testing/fake-query.ts";
 import { applyUpdate, matchesFilter } from "./testing/memory-mongo.ts";
 
 type Row = Record<string, unknown> & { _id: string };
@@ -11,11 +12,7 @@ let deals: Row[] = [];
 let writes = 0;
 
 function query(rows: () => Row[], filter: Filter) {
-	return {
-		select: () => ({
-			lean: () => Promise.resolve(rows().filter((row) => matchesFilter(row, filter))),
-		}),
-	};
+	return fakeQuery(() => rows().filter((row) => matchesFilter(row, filter)));
 }
 
 function updateMany(rows: () => Row[], filter: Filter, update: { $set: Row }) {

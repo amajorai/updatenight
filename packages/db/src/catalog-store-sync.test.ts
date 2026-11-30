@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fakeQuery } from "./testing/fake-query.ts";
 import {
 	applyUpdate,
 	isRecord,
@@ -23,11 +24,6 @@ interface BundleRow extends Record<string, unknown> {
 	integrationPlan?: string;
 }
 
-interface FakeQuery<T> {
-	lean: () => Promise<T[]>;
-	select: () => FakeQuery<T>;
-}
-
 const entryRows: EntryRow[] = [];
 const bundleRows: BundleRow[] = [];
 let nextId = 0;
@@ -36,14 +32,6 @@ let catalogDirectory = "";
 function newId(): { toString(): string } {
 	const value = `entry-${++nextId}`;
 	return { toString: () => value };
-}
-
-function fakeQuery<T>(read: () => T[]): FakeQuery<T> {
-	const query: FakeQuery<T> = {
-		lean: async () => read(),
-		select: () => query,
-	};
-	return query;
 }
 
 function isIdLike(value: unknown): value is { toString(): string } {

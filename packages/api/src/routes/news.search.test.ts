@@ -6,15 +6,13 @@ import {
 	findCalls,
 	findNews,
 	KEYWORD_SEARCH_PER_MINUTE,
-	limitValue,
 	news,
-	type Row,
+	newsLog,
 	resetNewsFixtures,
 	searchAs,
 	searchFrom,
-	skipValue,
-	sortValue,
 	stubs,
+	type Row,
 } from "./news.fixtures.ts";
 
 beforeEach(resetNewsFixtures);
@@ -36,9 +34,9 @@ describe("keyword search in the news", () => {
 		expect(findCalls[0]?.projection).toEqual({
 			score: { $meta: "textScore" },
 		});
-		expect(sortValue).toEqual({ score: { $meta: "textScore" }, postedAt: -1 });
-		expect(skipValue).toBe(5);
-		expect(limitValue).toBe(5);
+		expect(newsLog.sort).toEqual({ score: { $meta: "textScore" }, postedAt: -1 });
+		expect(newsLog.skip).toBe(5);
+		expect(newsLog.limit).toBe(5);
 		expect(result).toEqual({
 			items: stubs.newsItems,
 			total: 12,
@@ -91,8 +89,8 @@ describe("keyword search in the news", () => {
 			status: "published",
 			title: { $regex: "^GPT\\.\\*\\(", $options: "i" },
 		});
-		expect(sortValue).toEqual({ postedAt: -1 });
-		expect(limitValue).toBe(5);
+		expect(newsLog.sort).toEqual({ postedAt: -1 });
+		expect(newsLog.limit).toBe(5);
 		expect(result.total).toBe(2);
 		expect(result.mode).toBe("keyword");
 	});

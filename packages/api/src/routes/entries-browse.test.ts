@@ -1,81 +1,34 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 
 let listItems: Record<string, unknown>[] = [];
 let detailEntry: Record<string, unknown> | null = null;
 let componentCounts: Array<{ _id: unknown; count: number }> = [];
 let totalCount = 21;
 let listFilter: Record<string, unknown> | undefined;
-let sortValue: Record<string, number> | undefined;
-let skipValue: number | undefined;
-let limitValue: number | undefined;
-let selectValue: string | undefined;
-let detailSelect: string | undefined;
-let brandSelect: string | undefined;
 let detailBrand: Record<string, unknown> | null = null;
 
-const listQuery = {
-	select(value: string) {
-		selectValue = value;
-		return listQuery;
-	},
-	sort(value: Record<string, number>) {
-		sortValue = value;
-		return listQuery;
-	},
-	skip(value: number) {
-		skipValue = value;
-		return listQuery;
-	},
-	limit(value: number) {
-		limitValue = value;
-		return listQuery;
-	},
-	lean() {
-		return listItems;
-	},
-};
+let listLog: QueryLog = {};
+let detailLog: QueryLog = {};
+let brandLog: QueryLog = {};
 // The category sponsors of a kind are read with a query of their own.
 let sponsorItems: Record<string, unknown>[] = [];
 let sponsorFilter: Record<string, unknown> | undefined;
-let sponsorSort: Record<string, number> | undefined;
-let sponsorLimit: number | undefined;
-const sponsorQuery = {
-	sort(value: Record<string, number>) {
-		sponsorSort = value;
-		return sponsorQuery;
-	},
-	limit(value: number) {
-		sponsorLimit = value;
-		return sponsorQuery;
-	},
-	lean() {
-		return sponsorItems;
-	},
-};
+let sponsorLog: QueryLog = {};
 const findEntries = mock((filter: Record<string, unknown>) => {
 	if ("categorySponsorUntil" in filter) {
 		sponsorFilter = filter;
-		return sponsorQuery;
+		return fakeQuery(() => sponsorItems, sponsorLog);
 	}
 	listFilter = filter;
-	return listQuery;
+	return fakeQuery(() => listItems, listLog);
 });
 const countEntries = mock((filter: Record<string, unknown>) => {
 	listFilter = filter;
 	return totalCount;
 });
-const findOneEntry = mock(() => ({
-	select(value: string) {
-		detailSelect = value;
-		return { lean: async () => detailEntry };
-	},
-}));
-const findBrandById = mock(() => ({
-	select(value: string) {
-		brandSelect = value;
-		return { lean: async () => detailBrand };
-	},
-}));
+const findOneEntry = mock(() => fakeQuery(() => detailEntry, detailLog));
+const findBrandById = mock(() => fakeQuery(() => detailBrand, brandLog));
 const aggregateEntries = mock(() => componentCounts);
 
 mock.module("@updatenight/db", () => ({
@@ -99,16 +52,12 @@ beforeEach(() => {
 	componentCounts = [];
 	totalCount = 21;
 	listFilter = undefined;
-	sortValue = undefined;
-	skipValue = undefined;
-	limitValue = undefined;
+	listLog = {};
 	sponsorItems = [];
 	sponsorFilter = undefined;
-	sponsorSort = undefined;
-	sponsorLimit = undefined;
-	selectValue = undefined;
-	detailSelect = undefined;
-	brandSelect = undefined;
+	sponsorLog = {};
+	detailLog = {};
+	brandLog = {};
 	detailBrand = null;
 	findBrandById.mockClear();
 	findEntries.mockClear();
@@ -133,9 +82,9 @@ describe("published catalog browsing", () => {
 			$text: { $search: "button" },
 			tags: { $in: ["forms", "inputs"] },
 		});
-		expect(sortValue).toEqual({ publishedAt: -1 });
-		expect(skipValue).toBe(20);
-		expect(limitValue).toBe(10);
+		expect(listLog.sort).toEqual({ publishedAt: -1 });
+		expect(listLog.skip).toBe(20);
+		expect(listLog.limit).toBe(10);
 		expect(await response.json()).toMatchObject({
 			items: listItems,
 			total: 21,
@@ -171,9 +120,9 @@ describe("published catalog browsing", () => {
 		expect(body.items).toEqual(organic);
 		expect(body.total).toBe(21);
 		expect(listFilter).toEqual({ status: "published", kind: "tool" });
-		expect(sortValue).toEqual({ publishedAt: -1 });
-		expect(skipValue).toBe(0);
-		expect(limitValue).toBe(3);
+		expect(listLog.sort).toEqual({ publishedAt: -1 });
+		expect(listLog.skip).toBe(0);
+		expect(listLog.limit).toBe(3);
 		// Sponsors come apart from it, each one marked.
 		expect(body.sponsored).toEqual([
 			{
@@ -196,8 +145,8 @@ describe("published catalog browsing", () => {
 			status: "published",
 			categorySponsorUntil: { $gt: expect.any(Date) },
 		});
-		expect(sponsorSort).toEqual({ categorySponsorUntil: 1, _id: 1 });
-		expect(sponsorLimit).toBe(5);
+		expect(sponsorLog.sort).toEqual({ categorySponsorUntil: 1, _id: 1 });
+		expect(sponsorLog.limit).toBe(5);
 	});
 
 	it("returns no sponsors after the first page or without a kind", async () => {
@@ -313,9 +262,9 @@ describe("catalog list payload", () => {
 		const response = await entries.request("/?kind=tool&limit=50");
 
 		expect(response.status).toBe(200);
-		expect(selectValue?.split(" ").sort()).toEqual(listFields);
+		expect(listLog.select?.split(" ").sort()).toEqual(listFields);
 		for (const heavy of ["body", "screenshots", "source", "addedBy"]) {
-			expect(selectValue?.split(" ")).not.toContain(heavy);
+			expect(listLog.select?.split(" ")).not.toContain(heavy);
 		}
 	});
 
@@ -323,7 +272,7 @@ describe("catalog list payload", () => {
 		const response = await entries.request("/?kind=component&fields=full");
 
 		expect(response.status).toBe(200);
-		expect(selectValue).toBeUndefined();
+		expect(listLog.select).toBeUndefined();
 		expect(listFilter).toMatchObject({ status: "published" });
 	});
 
@@ -377,8 +326,8 @@ describe("catalog detail payload", () => {
 			brand: detailBrand,
 		});
 		expect(findBrandById).toHaveBeenCalledWith("brand-1");
-		expect(brandSelect).toBe("name slug logo");
-		expect(detailSelect?.split(" ").sort()).toEqual([
+		expect(brandLog.select).toBe("name slug logo");
+		expect(detailLog.select?.split(" ").sort()).toEqual([
 			"-addedBy",
 			"-aiModel",
 			"-aiProcessed",
@@ -425,8 +374,8 @@ describe("catalog detail payload", () => {
 			parentLibraryId: "library-1",
 			status: "published",
 		});
-		expect(sortValue).toEqual({ name: 1 });
-		expect(limitValue).toBe(400);
+		expect(listLog.sort).toEqual({ name: 1 });
+		expect(listLog.limit).toBe(400);
 		expect(await response.json()).toEqual({
 			...detailEntry,
 			brand: null,

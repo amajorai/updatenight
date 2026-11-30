@@ -1,4 +1,5 @@
 import { mock } from "bun:test";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { matchesFilter } from "@updatenight/db/testing/memory-mongo";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
 import { appWithViewer } from "../../test-fixtures/test-app.ts";
@@ -20,9 +21,8 @@ export const stubs = {
 	dataset: undefined as Row[] | undefined,
 };
 export let queryFilter: Row | undefined;
-export let sortValue: Row | undefined;
-export let skipValue: number | undefined;
-export let limitValue: number | undefined;
+// How the last news list query was chained: sort, skip, limit and select.
+export let newsLog: QueryLog = {};
 
 interface FindCall {
 	filter: Row;
@@ -30,34 +30,12 @@ interface FindCall {
 }
 export let findCalls: FindCall[] = [];
 export let countFilters: Row[] = [];
-export let selectValue: string | undefined;
 export let pipelines: Row[][] = [];
 
-const newsQuery = {
-	sort(value: Row) {
-		sortValue = value;
-		return newsQuery;
-	},
-	skip(value: number) {
-		skipValue = value;
-		return newsQuery;
-	},
-	limit(value: number) {
-		limitValue = value;
-		return newsQuery;
-	},
-	select(value: string) {
-		selectValue = value;
-		return newsQuery;
-	},
-	lean() {
-		return stubs.newsItems;
-	},
-};
 export const findNews = mock((filter: Row, projection?: Row) => {
 	queryFilter = filter;
 	findCalls.push({ filter, projection });
-	return newsQuery;
+	return fakeQuery(() => stubs.newsItems, newsLog);
 });
 export const countNews = mock((filter: Row) => {
 	queryFilter = filter;
@@ -123,16 +101,13 @@ export function searchAs(userId: string, address: string) {
 export function resetNewsFixtures() {
 	stubs.newsItems = [{ _id: "news-1", title: "A release" }];
 	queryFilter = undefined;
-	sortValue = undefined;
-	skipValue = undefined;
-	limitValue = undefined;
+	newsLog = {};
 	stubs.textTotal = 0;
 	stubs.titleTotal = 0;
 	stubs.textFailure = undefined;
 	findCalls = [];
 	countFilters = [];
 	budgets.reset();
-	selectValue = undefined;
 	stubs.dataset = undefined;
 	pipelines = [];
 	findNews.mockClear();

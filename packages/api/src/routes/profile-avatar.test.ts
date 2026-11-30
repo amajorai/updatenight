@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeQuery } from "@updatenight/db/testing/fake-query";
 import {
 	fakeStorage,
 	STORAGE_PUBLIC_URL as PUBLIC_URL,
@@ -19,16 +20,11 @@ let storedImage: string | null = null;
 let updates: Record<string, unknown>[] = [];
 
 const User = {
-	findById: (_id: string) => ({
-		lean: () => Promise.resolve({ _id: "avatar-user", image: storedImage }),
-	}),
+	findById: (_id: string) =>
+		fakeQuery(() => ({ _id: "avatar-user", image: storedImage })),
 	findByIdAndUpdate: (_id: string, update: Record<string, unknown>) => {
 		updates.push(update);
-		return {
-			select: () => ({
-				lean: () => Promise.resolve({ _id: "avatar-user", ...update }),
-			}),
-		};
+		return fakeQuery({ _id: "avatar-user", ...update });
 	},
 };
 

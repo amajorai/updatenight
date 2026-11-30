@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeQuery } from "./testing/fake-query.ts";
 
 type Row = Record<string, unknown>;
 
@@ -16,14 +17,6 @@ const campaigns: Row[] = [
 ];
 let deals: Row[] = [];
 let idSequence = 0;
-
-function leanQuery(value: unknown) {
-	const query = {
-		select: () => query,
-		lean: () => Promise.resolve(value),
-	};
-	return query;
-}
 
 const createDealRow = mock((fields: Row) => {
 	const duplicate = deals.some(
@@ -45,7 +38,7 @@ mock.module("./models/deal.model.ts", () => ({
 	Deal: {
 		create: createDealRow,
 		findOne: (filter: Row) =>
-			leanQuery(
+			fakeQuery(
 				deals.find(
 					(row) =>
 						row.campaignId === filter.campaignId &&
@@ -57,7 +50,7 @@ mock.module("./models/deal.model.ts", () => ({
 mock.module("./models/campaign.model.ts", () => ({
 	Campaign: {
 		findById: (id: string) =>
-			leanQuery(campaigns.find((row) => row._id === id) ?? null),
+			fakeQuery(campaigns.find((row) => row._id === id) ?? null),
 	},
 }));
 
