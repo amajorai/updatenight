@@ -12,354 +12,38 @@ import {
 	assertPublicHttpsUrl,
 	fetchPublicHtml,
 } from "../component-libraries.ts";
-import { canonicalizeUrl } from "./canonical-url.ts";
-import {
-	githubRepoOf,
-	githubSocialPreview,
-	type SourceContent,
-} from "./content.ts";
+import type { SourceContent } from "./content.ts";
 import { type CoverBrowser, launchCoverBrowser } from "./cover-browser.ts";
 import {
-	assembleCover,
-	asWebsite,
-	type CoverCandidate,
-	type CoverFields,
-	chooseWebsite,
-	isGithubCard,
-	isGithubUrl,
-	isGoodOgImage,
-	isGoodReadmeImage,
-	pickReadmeImages,
-	readmeRawBase,
-	type WebsiteChoice,
-	websiteFields,
-} from "./covers-rules.ts";
-import { errorText, type PipelineDeps } from "./deps.ts";
-import { type FetchedImage, fetchPublicImage } from "./guarded-fetch.ts";
+	type CoverEntry,
+	type CoverOutcome,
+	type CoverServices,
+	githubRepoUrl,
+	resolveCover,
+	short,
+} from "./covers-resolve.ts";
+import { chooseWebsite } from "./covers-rules.ts";
+import type { PipelineDeps } from "./deps.ts";
+import { fetchPublicImage } from "./guarded-fetch.ts";
 import { startStageJob } from "./job.ts";
-import { readPageMeta } from "./page-text.ts";
 import { runPool } from "./run-pool.ts";
 import type { StageResult } from "./triage.ts";
 
+export {
+	type CoverEntry,
+	type CoverFailure,
+	type CoverOutcome,
+	type CoverRule,
+	type CoverServices,
+	githubRepoUrl,
+	resolveCover,
+} from "./covers-resolve.ts";
+
 export const DEFAULT_COVER_CONCURRENCY = 3;
-const GITHUB_PATH_RE = /^\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/.*)?$/;
-const README_TRIES = 4;
 const GITHUB_CARD_PREFIX = "^https://opengraph\\.githubassets\\.com/";
-const GITHUB_CARD_RETRY_MS = 2000;
 
 export const R2_MISSING_MESSAGE =
 	"R2 is not configured. The covers stage uploads every image to R2 and never stores a data: URL; set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET and R2_PUBLIC_URL.";
-
-/** The entry fields the cover rules read. */
-export interface CoverEntry {
-	_id?: unknown;
-	coverSource?: string;
-	docsUrl?: string;
-	homepageUrl?: string;
-	kind: string;
-	ogImage?: string;
-	repoUrl?: string;
-	screenshots?: string[];
-	slug: string;
-}
-
-export interface CoverServices {
-	/** The screenshot browser, or null where Playwright is not available. */
-	browser: () => Promise<CoverBrowser | null>;
-	/** Whether a URL passes the public URL guard. */
-	checkUrl: (url: string) => Promise<boolean>;
-	close: () => Promise<void>;
-	/** GitHub repo info and README (the bulk content reader). */
-	fetchContent: (url: string) => Promise<SourceContent>;
-	fetchHtml: (url: string) => Promise<{ html: string; url: string }>;
-	fetchImage: (url: string) => Promise<FetchedImage>;
-	now: () => Date;
-	sleep: (ms: number) => Promise<void>;
-	/** Uploads to R2 and returns the public URL; throws when it cannot. */
-	upload: (
-		bytes: Uint8Array,
-		key: string,
-		contentType: string
-	) => Promise<string>;
-}
-
-export type CoverRule = "screenshot" | "page" | "og" | "readme" | "github-card";
-
-export interface CoverFailure {
-	detail?: string;
-	reason: string;
-	rule: CoverRule;
-}
-
-export interface CoverOutcome {
-	cover: CoverFields | null;
-	/** homepageUrl and repoUrl when they change (website found, repo kept). */
-	entryFields: { homepageUrl?: string; repoUrl?: string };
-	failures: CoverFailure[];
-	website: WebsiteChoice | null;
-}
-
-/** The canonical https://github.com/<owner>/<repo> of a GitHub URL. */
-export function githubRepoUrl(value: string | undefined): string | undefined {
-	if (!(value && isGithubUrl(value))) {
-		return;
-	}
-	const match = GITHUB_PATH_RE.exec(new URL(value).pathname);
-	if (!(match?.[1] && match[2])) {
-		return;
-	}
-	const url = `https://github.com/${match[1]}/${match[2]}`;
-	return githubRepoOf(url) ? url : undefined;
-}
-
-function extensionFor(contentType: string): string {
-	const subtype = contentType.split("/")[1]?.split(";")[0] ?? "jpg";
-	return subtype === "jpeg" ? "jpg" : subtype;
-}
-
-function short(error: unknown): string {
-	return errorText(error).split("\n")[0]?.slice(0, 160) ?? "";
-}
-
-function splitFullName(fullName: string): [string, string] {
-	const [owner = "", repo = ""] = fullName.split("/");
-	return [owner, repo];
-}
-
-interface CoverRun {
-	candidates: CoverCandidate[];
-	failures: CoverFailure[];
-	store: (
-		bytes: Uint8Array,
-		suffix: string,
-		contentType: string
-	) => Promise<string>;
-}
-
-async function screenshotRule(
-	run: CoverRun,
-	services: CoverServices,
-	website: WebsiteChoice
-): Promise<{ browserMissing: boolean; ogUrl?: string }> {
-	const browser = await services.browser();
-	if (!browser) {
-		return { browserMissing: true };
-	}
-	const shot = await browser.capture(website.url);
-	if (shot.ok) {
-		run.candidates.push({
-			source: "screenshot",
-			url: await run.store(shot.jpeg, "", "image/jpeg"),
-		});
-	} else {
-		run.failures.push({
-			rule: "screenshot",
-			reason: shot.reason,
-			...(shot.detail ? { detail: shot.detail } : {}),
-		});
-	}
-	return { browserMissing: false, ogUrl: shot.ogImage };
-}
-
-async function pageOgImage(
-	run: CoverRun,
-	services: CoverServices,
-	website: WebsiteChoice
-): Promise<string | undefined> {
-	try {
-		const page = await services.fetchHtml(website.url);
-		return readPageMeta(page.html, page.url).image;
-	} catch (error) {
-		run.failures.push({
-			rule: "page",
-			reason: "unreadable",
-			detail: short(error),
-		});
-		return;
-	}
-}
-
-async function ogRule(
-	run: CoverRun,
-	services: CoverServices,
-	ogUrl: string
-): Promise<void> {
-	if (isGithubCard(ogUrl)) {
-		run.failures.push({ rule: "og", reason: "github-card" });
-		return;
-	}
-	try {
-		const image = await services.fetchImage(ogUrl);
-		if (!isGoodOgImage(ogUrl, image.size)) {
-			run.failures.push({
-				rule: "og",
-				reason: "small-or-logo",
-				detail: `${image.size.width}x${image.size.height}`,
-			});
-			return;
-		}
-		run.candidates.push({
-			source: "og",
-			url: await run.store(image.bytes, "-og", image.contentType),
-		});
-	} catch (error) {
-		run.failures.push({ rule: "og", reason: "fetch", detail: short(error) });
-	}
-}
-
-async function readmeRule(
-	run: CoverRun,
-	services: CoverServices,
-	fullName: string,
-	readme: string
-): Promise<void> {
-	const [owner, repo] = splitFullName(fullName);
-	const picks = pickReadmeImages(
-		readme,
-		readmeRawBase(owner, repo),
-		README_TRIES
-	);
-	if (picks.length === 0) {
-		run.failures.push({ rule: "readme", reason: "no-image" });
-		return;
-	}
-	for (const pick of picks) {
-		try {
-			const image = await services.fetchImage(pick);
-			if (isGoodReadmeImage(image.size)) {
-				run.candidates.push({
-					source: "readme",
-					url: await run.store(image.bytes, "-readme", image.contentType),
-				});
-				return;
-			}
-		} catch {
-			// Try the next image.
-		}
-	}
-	run.failures.push({ rule: "readme", reason: "no-large-image" });
-}
-
-async function githubCardRule(
-	run: CoverRun,
-	services: CoverServices,
-	fullName: string
-): Promise<void> {
-	const [owner, repo] = splitFullName(fullName);
-	const cardUrl = githubSocialPreview(owner, repo);
-	try {
-		// GitHub renders the card on demand; a first request can time out, so
-		// one retry after a short pause.
-		const image = await services.fetchImage(cardUrl).catch(async () => {
-			await services.sleep(GITHUB_CARD_RETRY_MS);
-			return services.fetchImage(cardUrl);
-		});
-		run.candidates.push({
-			source: "github-card",
-			url: await run.store(image.bytes, "-card", image.contentType),
-		});
-	} catch (error) {
-		run.failures.push({
-			rule: "github-card",
-			reason: "fetch",
-			detail: short(error),
-		});
-	}
-}
-
-async function publicWebsite(
-	services: CoverServices,
-	value: string | undefined
-): Promise<string | undefined> {
-	const site = asWebsite(value);
-	if (!site) {
-		return;
-	}
-	return (await services.checkUrl(site)) ? site : undefined;
-}
-
-/**
- * Finds the cover of one entry by the rules and uploads every image it
- * uses. Throws only for problems worth a retry (GitHub unreadable, an R2
- * upload that failed); a rule that finds nothing is a failure in the
- * outcome, and the next rule runs.
- */
-export async function resolveCover(
-	entry: CoverEntry,
-	services: CoverServices
-): Promise<CoverOutcome> {
-	const base = `covers/${entry.kind}/${entry.slug}`;
-	const version = services.now().getTime().toString(36);
-	const run: CoverRun = {
-		candidates: [],
-		failures: [],
-		store: async (bytes, suffix, contentType) => {
-			const url = await services.upload(
-				bytes,
-				`${base}${suffix}.${extensionFor(contentType)}`,
-				contentType
-			);
-			return `${url}?v=${version}`;
-		},
-	};
-
-	const repoUrl =
-		githubRepoUrl(entry.repoUrl) ?? githubRepoUrl(entry.homepageUrl);
-	let repo: SourceContent | undefined;
-	if (repoUrl) {
-		repo = await services.fetchContent(repoUrl);
-		if (repo.state === "unreadable") {
-			throw new Error(`GitHub repo unreadable: ${repo.error ?? "unknown"}`);
-		}
-	}
-	const github = repo?.state === "ok" ? repo.github : undefined;
-	const repoHomepage = await publicWebsite(services, github?.homepage);
-	const homepage = await publicWebsite(services, entry.homepageUrl);
-	const website = chooseWebsite({
-		homepageUrl: homepage,
-		repoHomepage,
-		docsUrl: entry.docsUrl,
-	});
-
-	let browserMissing = false;
-	if (website) {
-		const shot = await screenshotRule(run, services, website);
-		browserMissing = shot.browserMissing;
-		const ogUrl = shot.ogUrl ?? (await pageOgImage(run, services, website));
-		if (ogUrl) {
-			await ogRule(run, services, ogUrl);
-		}
-	}
-	if (github && repo?.readme) {
-		await readmeRule(run, services, github.fullName, repo.readme);
-	}
-	if (run.candidates.length === 0 && github) {
-		await githubCardRule(run, services, github.fullName);
-	}
-
-	const ownKey = `/${base}`;
-	const keep = [entry.ogImage, ...(entry.screenshots ?? [])].filter(
-		(url): url is string =>
-			Boolean(url) &&
-			!isGithubCard(url) &&
-			!url?.startsWith("data:") &&
-			!url?.includes(ownKey)
-	);
-	const githubUrl = github
-		? (canonicalizeUrl(github.htmlUrl) ?? repoUrl)
-		: repoUrl;
-	return {
-		cover: assembleCover(run.candidates, keep, browserMissing),
-		entryFields: websiteFields({
-			githubUrl,
-			homepageUrl: entry.homepageUrl,
-			repoHomepage,
-			repoUrl: entry.repoUrl,
-		}),
-		failures: run.failures,
-		website,
-	};
-}
 
 export interface CoverServiceOptions {
 	fetchContent: (url: string) => Promise<SourceContent>;
