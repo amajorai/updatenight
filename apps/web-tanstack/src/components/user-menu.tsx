@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { env } from "@updatenight/env/web";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	DropdownMenu,
@@ -8,7 +9,7 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
-import { env } from "@updatenight/env/web";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import {
 	BookMarked,
 	BotMessageSquare,
@@ -25,9 +26,7 @@ import {
 	User,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-
 import { authClient } from "@/lib/auth-client";
-import { getDiceBearUrl } from "@/lib/avatar";
 
 function Avatar({
 	name,

@@ -1,11 +1,11 @@
 import type { CatalogEntryKind } from "@updatenight/types";
 import { buttonVariants } from "@updatenight/ui/components/button";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import { getServerSession } from "@/src/lib/auth-server";
-import { getDiceBearUrl } from "@/src/lib/avatar";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 import { ProfileLibrary } from "./profile-library";

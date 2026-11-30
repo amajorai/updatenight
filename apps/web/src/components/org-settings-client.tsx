@@ -2,21 +2,21 @@
 
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
+import Loader from "@updatenight/ui/components/loader";
 import {
 	Tabs,
 	TabsContent,
 	TabsList,
 	TabsTrigger,
 } from "@updatenight/ui/components/tabs";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import Loader from "@/src/components/loader";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { authClient } from "@/src/lib/auth-client";
-import { getDiceBearUrl } from "@/src/lib/avatar";
 import { GeneralTab } from "./org-settings-general-tab";
 import { InvitationsTab, MembersTab } from "./org-settings-members-tab";
 import type { FullOrg } from "./org-settings-types";

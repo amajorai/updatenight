@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { buttonVariants } from "@updatenight/ui/components/button";
 import { createServerFn } from "@tanstack/react-start";
-import { getDiceBearUrl } from "@/lib/avatar";
+import { buttonVariants } from "@updatenight/ui/components/button";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 
 import { authMiddleware } from "@/middleware/auth";
 

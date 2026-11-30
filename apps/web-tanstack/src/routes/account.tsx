@@ -1,12 +1,7 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { useRef, useState } from "react";
-import { sileo } from "sileo";
-
-import { getDiceBearUrl } from "@/lib/avatar";
 import { env } from "@updatenight/env/web";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
-import { PageHeader } from "@/components/page-header";
 import {
 	Card,
 	CardContent,
@@ -21,6 +16,10 @@ import {
 } from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
 import { Progress } from "@updatenight/ui/components/progress";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { useRef, useState } from "react";
+import { sileo } from "sileo";
+import { PageHeader } from "@/components/page-header";
 
 import { authMiddleware } from "@/middleware/auth";
 

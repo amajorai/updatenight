@@ -2,14 +2,13 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
-import { getDiceBearUrl } from "@/src/lib/avatar";
 import { updateProfileAction } from "@/src/lib/profile-actions";
 
 interface UserData {

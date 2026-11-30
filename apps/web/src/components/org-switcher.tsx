@@ -23,13 +23,12 @@ import {
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { Check, ChevronDown, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-
 import { authClient } from "@/src/lib/auth-client";
-import { getDiceBearUrl } from "@/src/lib/avatar";
 
 interface Organization {
 	id: string;

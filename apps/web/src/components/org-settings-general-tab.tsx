@@ -22,13 +22,13 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/src/lib/auth-client";
-import { getDiceBearUrl } from "@/src/lib/avatar";
 import type { FullOrg } from "./org-settings-types";
 
 export function GeneralTab({

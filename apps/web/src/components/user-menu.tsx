@@ -9,6 +9,7 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import {
 	BookMarked,
 	BotMessageSquare,
@@ -31,9 +32,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-
 import { authClient } from "@/src/lib/auth-client";
-import { getDiceBearUrl } from "@/src/lib/avatar";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { OrgSubmenu } from "./org-switcher";
 

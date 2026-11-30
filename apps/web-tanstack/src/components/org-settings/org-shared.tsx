@@ -1,4 +1,4 @@
-import { getDiceBearUrl } from "@/lib/avatar";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 
 export type OrgMember = {
 	id: string;

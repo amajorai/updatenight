@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { env } from "@updatenight/env/web";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Card,
@@ -21,13 +22,11 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { sileo } from "sileo";
-
 import { authClient } from "@/lib/auth-client";
-import { getDiceBearUrl } from "@/lib/avatar";
-import { env } from "@updatenight/env/web";
 import type { FullOrg } from "./org-shared";
 
 export function GeneralTab({

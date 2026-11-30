@@ -19,13 +19,13 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { MoreHorizontal, UserMinus, UserPlus } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/src/lib/auth-client";
-import { getDiceBearUrl } from "@/src/lib/avatar";
 import type { FullOrg, OrgInvitation, OrgMember } from "./org-settings-types";
 
 function RoleBadge({ role }: { role: string }) {

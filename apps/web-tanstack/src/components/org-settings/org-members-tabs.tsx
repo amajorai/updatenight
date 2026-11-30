@@ -14,12 +14,11 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Input } from "@updatenight/ui/components/input";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { MoreHorizontal, UserMinus, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { sileo } from "sileo";
-
 import { authClient } from "@/lib/auth-client";
-import { getDiceBearUrl } from "@/lib/avatar";
 import { type FullOrg, type OrgInvitation, type OrgMember, RoleBadge } from "./org-shared";
 
 export function MembersTab({

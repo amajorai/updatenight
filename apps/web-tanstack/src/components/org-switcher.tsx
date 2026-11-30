@@ -1,3 +1,5 @@
+import { useNavigate } from "@tanstack/react-router";
+import { Button } from "@updatenight/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -14,15 +16,12 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
-import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
-import { useNavigate } from "@tanstack/react-router";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { Check, ChevronDown, Plus, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
-
 import { authClient } from "@/lib/auth-client";
-import { getDiceBearUrl } from "@/lib/avatar";
 
 type Organization = {
 	id: string;
