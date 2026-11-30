@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import {
 	fetchSeasonalOffer,
 	type SeasonalDealAudience,
@@ -13,7 +14,14 @@ export async function SeasonalDealBanner({
 }: {
 	audience: SeasonalDealAudience;
 }) {
-	const copy = seasonalDealCopy(await fetchSeasonalOffer(), audience);
+	// Render on each request, never from a prerendered page, so the server's
+	// clock decides and the banner and its code go away at the deal's end.
+	await connection();
+	const copy = seasonalDealCopy(
+		await fetchSeasonalOffer(),
+		audience,
+		new Date()
+	);
 	if (!copy) {
 		return null;
 	}
@@ -28,7 +36,7 @@ export async function SeasonalDealBanner({
 				<span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs">
 					{copy.code}
 				</span>{" "}
-				is applied at checkout. Ends {copy.lastDay}.
+				is applied at checkout. Ends {copy.endsAt}.
 			</p>
 		</aside>
 	);
