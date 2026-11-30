@@ -3,10 +3,13 @@ import type { UseDataGridSelectionResult } from "@updatenight/ui/hooks/data-grid
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
 import type { DataGridState } from "@updatenight/ui/hooks/data-grid/use-data-grid-store";
 import { parseCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
+import {
+	getClearedCellUpdates,
+	getColumnById,
+} from "@updatenight/ui/lib/data-grid/clipboard";
 import { RANGE_EXTEND_DIRECTIONS } from "@updatenight/ui/lib/data-grid/navigation";
 import { getActiveCellKeys } from "@updatenight/ui/lib/data-grid/selection";
 import type { NavigationDirection } from "@updatenight/ui/lib/data-grid/types";
-import { getEmptyCellValue } from "@updatenight/ui/lib/data-grid/values";
 
 interface DeleteSelectedRowsParams<TData> {
 	currentState: DataGridState;
@@ -72,25 +75,9 @@ function clearSelectedCells<TData>({
 	if (cellsToClear.length > 0) {
 		event.preventDefault();
 
-		const updates: Array<{
-			rowIndex: number;
-			columnId: string;
-			value: unknown;
-		}> = [];
-
-		const currentTable = tableRef.current;
-		const tableColumns = currentTable?.getAllColumns() ?? [];
-		const columnById = new Map(tableColumns.map((c) => [c.id, c]));
-
-		for (const cellKey of cellsToClear) {
-			const { rowIndex, columnId } = parseCellKey(cellKey);
-			const column = columnById.get(columnId);
-			const cellVariant = column?.columnDef?.meta?.cell?.variant;
-			const emptyValue = getEmptyCellValue(cellVariant);
-			updates.push({ rowIndex, columnId, value: emptyValue });
-		}
-
-		onDataUpdate(updates);
+		onDataUpdate(
+			getClearedCellUpdates(cellsToClear, getColumnById(tableRef.current))
+		);
 
 		if (currentState.selectionState.selectedCells.size > 0) {
 			onSelectionClear();

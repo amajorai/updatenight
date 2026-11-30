@@ -123,6 +123,7 @@ function useDataGrid<TData>({
 	});
 	const { onCellsPaste } = useDataGridPaste<TData>({
 		dataGridRef,
+		getRowCount,
 		navigableColumnIds,
 		onDataUpdate,
 		propsRef,
