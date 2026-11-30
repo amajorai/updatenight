@@ -10,6 +10,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CartActionButton } from "@/src/components/cart-action-button";
 import type { ComponentCardData } from "@/src/components/component-gallery";
+import { OfflineSearchResults } from "@/src/components/offline/offline-catalog";
+import { useOnline } from "@/src/lib/offline/use-online";
 import type { SearchEntry } from "./types";
 
 const ComponentCard = dynamic(
@@ -114,19 +116,30 @@ export function SearchClient({
 	initialQuery,
 }: SearchClientProps) {
 	const router = useRouter();
+	const online = useOnline();
 	const [input, setInput] = useState(initialQuery);
+	/** What the copy on this device is searched for while there is no connection. */
+	const [offlineQuery, setOfflineQuery] = useState(initialQuery);
 
 	useEffect(() => {
 		setInput(initialQuery);
+		setOfflineQuery(initialQuery);
 	}, [initialQuery]);
 
 	function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
-		if (!input.trim()) {
+		const query = input.trim();
+		if (!query) {
 			return;
 		}
-		const params = new URLSearchParams({ q: input.trim() });
-		router.push(`/search?${params.toString()}`);
+		const href = `/search?${new URLSearchParams({ q: query }).toString()}`;
+		if (!online) {
+			// No request can be made: answer from the copy on this device.
+			setOfflineQuery(query);
+			window.history.replaceState(null, "", href);
+			return;
+		}
+		router.push(href);
 	}
 
 	return (
@@ -144,19 +157,23 @@ export function SearchClient({
 					Search
 				</Button>
 			</form>
-			{initialQuery && !initialBlurred && (
+			{online && initialQuery && !initialBlurred && (
 				<p className="mb-8 text-foreground/40 text-xs">
 					{initialItems.length} result{initialItems.length === 1 ? "" : "s"} for{" "}
 					<span className="text-foreground/70">&quot;{initialQuery}&quot;</span>
 				</p>
 			)}
 
-			{renderResults({
-				blurred: initialBlurred,
-				items: initialItems,
-				query: initialQuery,
-				onUpgrade: () => router.push("/pricing"),
-			})}
+			{online ? (
+				renderResults({
+					blurred: initialBlurred,
+					items: initialItems,
+					query: initialQuery,
+					onUpgrade: () => router.push("/pricing"),
+				})
+			) : (
+				<OfflineSearchResults className="mt-6" query={offlineQuery} />
+			)}
 		</div>
 	);
 }

@@ -5,6 +5,7 @@ import { sessionMiddleware } from "./middleware/auth.ts";
 import { admin } from "./routes/admin.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
+import { catalog } from "./routes/catalog.ts";
 import { chat } from "./routes/chat.ts";
 import { community } from "./routes/community.ts";
 import { cron } from "./routes/cron.ts";
@@ -37,6 +38,7 @@ app.on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw));
 app.get("/health", (c) => c.json({ ok: true }));
 
 app.route("/brands", brands);
+app.route("/catalog", catalog);
 app.route("/entries", entries);
 app.route("/news", news);
 app.route("/library", library);

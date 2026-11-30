@@ -3,6 +3,8 @@
 import { Input } from "@updatenight/ui/components/input";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useOnline } from "@/src/lib/offline/use-online";
+import { OfflineSearchResults } from "./offline/offline-catalog";
 
 interface SearchDialogProps {
 	onOpenChange: (open: boolean) => void;
@@ -11,6 +13,7 @@ interface SearchDialogProps {
 
 export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
 	const router = useRouter();
+	const online = useOnline();
 	const [value, setValue] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
 
@@ -28,7 +31,13 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
 
 	function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
 		if (e.key === "Enter" && value.trim()) {
-			router.push(`/search?q=${encodeURIComponent(value.trim())}`);
+			const href = `/search?q=${encodeURIComponent(value.trim())}`;
+			if (online) {
+				router.push(href);
+			} else {
+				// A full page load: the worker answers it from what is saved.
+				window.location.assign(href);
+			}
 			onOpenChange(false);
 		}
 		if (e.key === "Escape") {
@@ -61,6 +70,15 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
 						type="search"
 						value={value}
 					/>
+					{!online && value.trim() !== "" && (
+						<OfflineSearchResults
+							className="max-h-[50vh] overflow-y-auto px-2 pt-3 pb-1"
+							limit={6}
+							onNavigate={() => onOpenChange(false)}
+							query={value}
+							withNews={false}
+						/>
+					)}
 				</div>
 			</div>
 		</div>

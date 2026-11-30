@@ -1,4 +1,9 @@
-import { CACHE_PREFIX, OUTBOX_DATABASE, serviceWorkerUrl } from "./config";
+import {
+	CACHE_PREFIX,
+	CATALOG_DATABASE,
+	OUTBOX_DATABASE,
+	serviceWorkerUrl,
+} from "./config";
 
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -15,11 +20,15 @@ export function ownCacheNames(names: readonly string[]): string[] {
 	return names.filter((name) => name.startsWith(CACHE_PREFIX));
 }
 
-/** Without a worker nothing purges the save outbox, so the switch does it. */
-function deleteOutbox(): void {
+/**
+ * Without a worker nothing purges the save outbox, so the switch does it. The
+ * catalog copy goes too: the switch leaves nothing of this app on the device.
+ */
+function deleteDatabases(): void {
 	try {
 		if (typeof indexedDB !== "undefined") {
 			indexedDB.deleteDatabase(OUTBOX_DATABASE);
+			indexedDB.deleteDatabase(CATALOG_DATABASE);
 		}
 	} catch {
 		// No storage: nothing to delete.
@@ -28,7 +37,8 @@ function deleteOutbox(): void {
 
 /**
  * The kill switch: unregisters every service worker of this origin, deletes
- * every cache whose name starts with "un-" and the save outbox. Never rejects.
+ * every cache whose name starts with "un-", the save outbox and the catalog
+ * copy. Never rejects.
  */
 export async function removeOfflineSupport(): Promise<void> {
 	try {
@@ -44,7 +54,7 @@ export async function removeOfflineSupport(): Promise<void> {
 				ownCacheNames(names).map((name) => caches.delete(name))
 			);
 		}
-		deleteOutbox();
+		deleteDatabases();
 	} catch {
 		// Nothing more to do: the next page load tries again.
 	}
