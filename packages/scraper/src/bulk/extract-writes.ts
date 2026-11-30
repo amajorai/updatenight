@@ -1,4 +1,5 @@
-import { errorText, type PipelineDeps } from "./deps.ts";
+import { errorText } from "../error-text.ts";
+import type { PipelineDeps } from "./deps.ts";
 import type { Row } from "./extract-entry.ts";
 import { slugify } from "./extract-rules.ts";
 

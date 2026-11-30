@@ -51,6 +51,7 @@ import {
 	runComponentsStage,
 	runGithubWatchStage,
 } from "./components.ts";
+import { errorMessage } from "../error-text.ts";
 import { runCovers } from "./covers.ts";
 import { runDealContacts, runDeals } from "./deals.ts";
 import { loadDealsDeps } from "./deals-deps.ts";
@@ -452,7 +453,7 @@ if (import.meta.main) {
 				console.error(error.message);
 				process.exit(2);
 			}
-			console.error(error instanceof Error ? error.message : String(error));
+			console.error(errorMessage(error));
 			process.exit(1);
 		});
 }

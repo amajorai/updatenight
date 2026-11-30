@@ -14,6 +14,7 @@
  * Every fetch is the polite guarded fetch of deals-fetch.ts.
  */
 import type { CreateDealInput } from "@updatenight/db";
+import { errorText } from "../error-text.ts";
 import type { DealAnswer, DealsAiRequest } from "./deals-ai.ts";
 import {
 	buildMerchants,
@@ -22,7 +23,7 @@ import {
 	type DealsOptions,
 	type DealsStageDeps,
 	type DealsStore,
-	errorText,
+	MAX_DEAL_ERROR_CHARS,
 	type StoredCampaign,
 } from "./deals-merchants.ts";
 import type { DealCampaign } from "./deals-rules.ts";
@@ -139,7 +140,9 @@ async function askAi(
 		if (deps.limitError(error)) {
 			throw error;
 		}
-		deps.log(`deals: AI step failed, rules only: ${errorText(error)}`);
+		deps.log(
+			`deals: AI step failed, rules only: ${errorText(error, MAX_DEAL_ERROR_CHARS)}`
+		);
 		return;
 	}
 }
@@ -171,7 +174,7 @@ async function saveDeal(
 		return `already there (${result.status}${result.rejected ? ", rejected" : ""})`;
 	} catch (error) {
 		stats.invalid++;
-		return `not stored: ${errorText(error)}`;
+		return `not stored: ${errorText(error, MAX_DEAL_ERROR_CHARS)}`;
 	}
 }
 
@@ -281,7 +284,9 @@ export async function runDeals(
 				throw error;
 			}
 			stats.errors++;
-			deps.log(`deals: ${merchant.host} failed: ${errorText(error)}`);
+			deps.log(
+				`deals: ${merchant.host} failed: ${errorText(error, MAX_DEAL_ERROR_CHARS)}`
+			);
 		}
 	};
 	try {

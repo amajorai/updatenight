@@ -1,4 +1,5 @@
 import { fetchPublicHtml } from "../component-libraries.ts";
+import { errorMessage } from "../error-text.ts";
 import {
 	htmlToText,
 	isDeadLinkError,
@@ -209,7 +210,7 @@ export async function fetchSourceContent(
 				text: "",
 				meta: {},
 				url,
-				error: error instanceof Error ? error.message : String(error),
+				error: errorMessage(error),
 			};
 		}
 	}
@@ -241,7 +242,7 @@ export async function fetchSourceContent(
 			text: "",
 			meta: {},
 			url,
-			error: error instanceof Error ? error.message : String(error),
+			error: errorMessage(error),
 		};
 	}
 }

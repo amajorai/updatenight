@@ -39,7 +39,8 @@ import {
 	syncLibraryComponents,
 } from "../component-libraries/sync.ts";
 import { MAX_COMPONENTS_PER_LIBRARY } from "../component-libraries.ts";
-import { errorText, type PipelineDeps } from "./deps.ts";
+import { errorText } from "../error-text.ts";
+import type { PipelineDeps } from "./deps.ts";
 import { type PageLink, pageLinks } from "./page-links.ts";
 import { htmlToText } from "./page-text.ts";
 import { countStageError, runStagePool } from "./stage-run.ts";

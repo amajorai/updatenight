@@ -2,6 +2,7 @@
  * Runs component discovery over libraries: the bulk command, the GitHub
  * watch and the API cron route all come through here.
  */
+import { errorText } from "../error-text.ts";
 import {
 	type DiscoveryNetwork,
 	type DiscoveryRunState,
@@ -177,12 +178,12 @@ export async function runComponentDiscovery(
 					`components: ${library.slug} ${synced.source} created ${stats.created}, updated ${stats.updated}, merged ${stats.merged}, published ${stats.published}, drafts ${stats.drafts}, missing ${stats.missing}${synced.source === "none" ? ` (${synced.notes.join("; ")})` : ""}`
 				);
 			} catch (error) {
-				const message = error instanceof Error ? error.message : String(error);
+				const message = errorText(error, 300);
 				result.errors.push({
 					library: library.slug,
-					error: message.slice(0, 300),
+					error: message,
 				});
-				log(`components: ${library.slug} failed: ${message.slice(0, 300)}`);
+				log(`components: ${library.slug} failed: ${message}`);
 			}
 		}
 	);

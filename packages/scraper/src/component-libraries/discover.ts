@@ -13,6 +13,7 @@ import {
 	PublicFetchError,
 	parseComponentLibraryIndex,
 } from "../component-libraries.ts";
+import { errorText } from "../error-text.ts";
 import type {
 	DiscoveredComponent,
 	DiscoveryNetwork,
@@ -89,8 +90,7 @@ function errorNote(error: unknown): string {
 	if (error instanceof PublicFetchError && error.code === "http") {
 		return `HTTP ${error.status}`;
 	}
-	const message = error instanceof Error ? error.message : String(error);
-	return message.slice(0, 120);
+	return errorText(error, 120);
 }
 
 function siteOrigins(library: LibraryInput): string[] {

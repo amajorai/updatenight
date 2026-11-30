@@ -1,3 +1,4 @@
+import { errorMessage } from "../error-text.ts";
 import {
 	loadPipelineDeps,
 	type PipelineDeps,
@@ -119,7 +120,7 @@ export async function runOneJob(kind: ShareKind): Promise<RunOneResult> {
 		job.extractedCount = result.extract.written + result.news.written;
 	} catch (error) {
 		job.status = "failed";
-		job.errors = [error instanceof Error ? error.message : String(error)];
+		job.errors = [errorMessage(error)];
 	}
 	job.completedAt = new Date();
 	await job.save();
@@ -163,7 +164,7 @@ export async function claimAndRun(kind: ShareKind): Promise<string> {
 				{
 					$set: { status: "failed", completedAt: new Date() },
 					$push: {
-						errors: error instanceof Error ? error.message : String(error),
+						errors: errorMessage(error),
 					},
 				}
 			);

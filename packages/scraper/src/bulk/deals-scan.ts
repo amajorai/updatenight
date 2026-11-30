@@ -1,9 +1,10 @@
 import type { CreateDealInput } from "@updatenight/db";
+import { errorText } from "../error-text.ts";
 import type { DealAnswer } from "./deals-ai.ts";
 import type { PoliteFetcher } from "./deals-fetch.ts";
 import {
 	type DealMerchant,
-	errorText,
+	MAX_DEAL_ERROR_CHARS,
 	type StoredCampaign,
 } from "./deals-merchants.ts";
 import {
@@ -70,7 +71,7 @@ async function readPage(
 		scan.pages.push(page);
 		return { html: fetched.html, page };
 	} catch (error) {
-		scan.errors.push(`${url}: ${errorText(error)}`);
+		scan.errors.push(`${url}: ${errorText(error, MAX_DEAL_ERROR_CHARS)}`);
 		return;
 	}
 }

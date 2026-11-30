@@ -1,5 +1,6 @@
 import type { NewsImageSkip, NewsImageSource } from "@updatenight/types/news";
-import { errorText, type PipelineDeps } from "./deps.ts";
+import { errorText } from "../error-text.ts";
+import type { PipelineDeps } from "./deps.ts";
 import {
 	findNewsImage,
 	type NewsImageDeps,

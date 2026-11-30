@@ -1,6 +1,7 @@
 import type { PipelineCounts } from "@updatenight/types";
+import { errorMessage, errorText } from "../error-text.ts";
 import type { PipelineDeps } from "./deps.ts";
-import { errorText, MAX_ATTEMPTS } from "./deps.ts";
+import { MAX_ATTEMPTS } from "./deps.ts";
 import { GITHUB_STARS_CHANNEL, type ShareKind } from "./shares.ts";
 
 export const BULK_KINDS = [
@@ -154,10 +155,7 @@ export async function startStageJob(
 		},
 		fail: async (error, retryAt) => {
 			await save(true);
-			job.errors = [
-				...(job.errors ?? []),
-				error instanceof Error ? error.message : String(error),
-			].slice(-50);
+			job.errors = [...(job.errors ?? []), errorMessage(error)].slice(-50);
 			if (retryAt) {
 				job.retryAt = retryAt;
 			}

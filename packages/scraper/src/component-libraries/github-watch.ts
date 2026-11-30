@@ -5,6 +5,7 @@
  * linked to a library carry the library's repoUrl and are not checked on
  * their own: the library's check covers them.
  */
+import { errorMessage } from "../error-text.ts";
 import {
 	fetchGithubHead,
 	type GithubHeadNetwork,
@@ -207,7 +208,7 @@ export async function runGithubWatch(
 				} catch (error) {
 					stats.errors++;
 					log(
-						`github-watch: resync of ${row.slug} failed: ${error instanceof Error ? error.message : String(error)}`
+						`github-watch: resync of ${row.slug} failed: ${errorMessage(error)}`
 					);
 				}
 			}

@@ -1,6 +1,7 @@
 import type { SourceContent } from "./content.ts";
 import { coverNewEntry } from "./covers.ts";
-import { errorText, type PipelineDeps } from "./deps.ts";
+import { errorText } from "../error-text.ts";
+import type { PipelineDeps } from "./deps.ts";
 import { EntryIndex } from "./entry-index.ts";
 import {
 	buildEntryFields,
