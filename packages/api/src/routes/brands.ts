@@ -1,12 +1,14 @@
-import {
-	DeleteObjectCommand,
-	PutObjectCommand,
-	S3Client,
-} from "@aws-sdk/client-s3";
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
 import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
+import {
+	deleteR2ObjectQuietly,
+	newImageKey,
+	openPublicR2Bucket,
+	putR2File,
+	readImageUpload,
+} from "../lib/r2-storage.ts";
 import {
 	requireRoleMiddleware,
 	requireUserMiddleware,
@@ -14,8 +16,11 @@ import {
 import type { AppEnv } from "../types.ts";
 import { assertOrgMember } from "./organizations.ts";
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const MAX_SIZE = 2 * 1024 * 1024; // 2MB
+const LOGO_RULES = {
+	maxBytes: 2 * 1024 * 1024,
+	tooLarge: "File too large",
+	wrongType: "Invalid file type",
+};
 
 const brands = new Hono<AppEnv>();
 
@@ -221,15 +226,8 @@ brands.delete("/:slug", async (c) => {
 // POST /brands/:slug/logo — upload logo to R2
 brands.post("/:slug/logo", async (c) => {
 	const { env } = await import("@updatenight/env/server");
-	if (
-		!(
-			env.R2_ACCOUNT_ID &&
-			env.R2_ACCESS_KEY_ID &&
-			env.R2_SECRET_ACCESS_KEY &&
-			env.R2_BUCKET &&
-			env.R2_PUBLIC_URL
-		)
-	) {
+	const storage = openPublicR2Bucket(env);
+	if (!storage) {
 		return c.json({ error: "Storage not configured" }, 503);
 	}
 
@@ -241,46 +239,19 @@ brands.post("/:slug/logo", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 
-	const formData = await c.req.formData();
-	const file = formData.get("logo");
-	if (!(file instanceof File)) {
-		return c.json({ error: "No file provided" }, 400);
-	}
-	if (!ALLOWED_TYPES.includes(file.type)) {
-		return c.json({ error: "Invalid file type" }, 400);
-	}
-	if (file.size > MAX_SIZE) {
-		return c.json({ error: "File too large" }, 400);
+	const upload = readImageUpload(await c.req.formData(), "logo", LOGO_RULES);
+	if ("error" in upload) {
+		return c.json({ error: upload.error }, 400);
 	}
 
-	const ext = file.type.split("/")[1].replace("jpeg", "jpg");
-	const key = `brand-logos/${brand._id}/${crypto.randomUUID()}.${ext}`;
-
-	const s3 = new S3Client({
-		region: "auto",
-		endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-		credentials: {
-			accessKeyId: env.R2_ACCESS_KEY_ID,
-			secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-		},
-	});
-
-	const bytes = await file.arrayBuffer();
-	try {
-		await s3.send(
-			new PutObjectCommand({
-				Bucket: env.R2_BUCKET,
-				Key: key,
-				Body: new Uint8Array(bytes),
-				ContentType: file.type,
-			})
-		);
-	} catch (err) {
-		// The provider text can name the account or the bucket.
-		console.error(
-			"[brands] logo upload failed:",
-			err instanceof Error ? err.name : "unknown"
-		);
+	const key = newImageKey(`brand-logos/${brand._id}`, upload.file);
+	const stored = await putR2File(
+		storage,
+		key,
+		upload.file,
+		"[brands] logo upload"
+	);
+	if (!stored) {
 		return c.json({ error: "Upload failed" }, 502);
 	}
 
@@ -288,21 +259,15 @@ brands.post("/:slug/logo", async (c) => {
 	// takes any URL, so it must not point the delete at avatars or other
 	// files. Older uploads sit directly in brand-logos/, so the check is the
 	// folder, not the folder of this brand.
-	const prefix = `${env.R2_PUBLIC_URL}/`;
+	const prefix = `${storage.publicUrl}/`;
 	const oldKey = brand.logo?.startsWith(prefix)
 		? brand.logo.slice(prefix.length)
 		: null;
 	if (oldKey?.startsWith("brand-logos/")) {
-		try {
-			await s3.send(
-				new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: oldKey })
-			);
-		} catch {
-			// non-fatal
-		}
+		await deleteR2ObjectQuietly(storage, oldKey);
 	}
 
-	const logoUrl = `${env.R2_PUBLIC_URL}/${key}`;
+	const logoUrl = `${storage.publicUrl}/${key}`;
 	await Brand.findByIdAndUpdate(brand._id, { $set: { logo: logoUrl } });
 	return c.json({ logo: logoUrl });
 });

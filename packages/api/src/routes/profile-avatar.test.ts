@@ -1,52 +1,17 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import type { Context, Next } from "hono";
+import {
+	createFakeR2,
+	FAKE_R2_PUBLIC_URL,
+} from "../../test-fixtures/fake-r2.ts";
 import type { AppEnv } from "../types.ts";
 
 // Avatar upload and removal. Storage, the database and the settings are
 // stubbed, so no request leaves the process.
-const PUBLIC_URL = "https://cdn.example.test";
+const PUBLIC_URL = FAKE_R2_PUBLIC_URL;
 const NEW_AVATAR_KEY = /^avatars\/avatar-user\/[0-9a-f-]{36}\.jpg$/;
-const storageEnv: Record<string, string | undefined> = {};
-
-function configureStorage() {
-	Object.assign(storageEnv, {
-		R2_ACCOUNT_ID: "account",
-		R2_ACCESS_KEY_ID: "access-key",
-		R2_SECRET_ACCESS_KEY: "secret-key",
-		R2_BUCKET: "avatars-bucket",
-		R2_PUBLIC_URL: PUBLIC_URL,
-	});
-}
-
-interface StorageCall {
-	command: string;
-	input: Record<string, unknown>;
-}
-let storageCalls: StorageCall[] = [];
-let failPut: Error | null = null;
-let failDelete: Error | null = null;
-
-class PutObjectCommand {
-	readonly input: Record<string, unknown>;
-	constructor(input: Record<string, unknown>) {
-		this.input = input;
-	}
-}
-class DeleteObjectCommand {
-	readonly input: Record<string, unknown>;
-	constructor(input: Record<string, unknown>) {
-		this.input = input;
-	}
-}
-class S3Client {
-	send(command: PutObjectCommand | DeleteObjectCommand) {
-		const name =
-			command instanceof PutObjectCommand ? "put" : ("delete" as const);
-		storageCalls.push({ command: name, input: command.input });
-		const failure = name === "put" ? failPut : failDelete;
-		return failure ? Promise.reject(failure) : Promise.resolve({});
-	}
-}
+const r2 = createFakeR2();
+const storageCalls = r2.calls;
 
 let currentUser: AppEnv["Variables"]["user"] = null;
 let storedImage: string | null = null;
@@ -66,12 +31,8 @@ const User = {
 	},
 };
 
-mock.module("@aws-sdk/client-s3", () => ({
-	DeleteObjectCommand,
-	PutObjectCommand,
-	S3Client,
-}));
-mock.module("@updatenight/env/server", () => ({ env: storageEnv }));
+mock.module("@aws-sdk/client-s3", () => r2.s3Module);
+mock.module("@updatenight/env/server", () => ({ env: r2.env }));
 mock.module("@updatenight/db", () => ({ User }));
 mock.module("../middleware/guards.ts", () => ({
 	requireUserMiddleware: () => async (context: Context<AppEnv>, next: Next) => {
@@ -86,16 +47,10 @@ mock.module("../middleware/guards.ts", () => ({
 const { profile } = await import("./profile.ts");
 
 beforeEach(() => {
-	for (const key of Object.keys(storageEnv)) {
-		delete storageEnv[key];
-	}
-	configureStorage();
+	r2.reset("avatars-bucket");
 	currentUser = { id: "avatar-user", email: "avatar@example.test" };
 	storedImage = null;
-	storageCalls = [];
 	updates = [];
-	failPut = null;
-	failDelete = null;
 });
 
 function upload(file: File | string | null) {
@@ -134,7 +89,7 @@ describe("avatar upload", () => {
 	});
 
 	it("answers 503 when storage is not configured, before reading the form", async () => {
-		storageEnv.R2_BUCKET = undefined;
+		r2.env.R2_BUCKET = undefined;
 		const response = await upload(image("image/png"));
 
 		expect(response.status).toBe(503);
@@ -211,7 +166,7 @@ describe("avatar upload", () => {
 			"brands/logo.png",
 		]) {
 			storedImage = `${PUBLIC_URL}/${key}`;
-			storageCalls = [];
+			storageCalls.length = 0;
 			const response = await upload(image("image/png"));
 			expect(response.status).toBe(200);
 			expect(storageCalls.map((call) => call.command)).toEqual(["put"]);
@@ -220,7 +175,7 @@ describe("avatar upload", () => {
 
 	it("still saves the new avatar when the old one cannot be removed", async () => {
 		storedImage = `${PUBLIC_URL}/avatars/avatar-user/old.png`;
-		failDelete = new Error("delete refused");
+		r2.failures.delete = new Error("delete refused");
 		const response = await upload(image("image/webp"));
 
 		expect(response.status).toBe(200);
@@ -228,7 +183,7 @@ describe("avatar upload", () => {
 	});
 
 	it("answers 502 without the storage error text and changes nothing when the upload fails", async () => {
-		failPut = new Error("AccessDenied for account 1234 on bucket avatars");
+		r2.failures.put = new Error("AccessDenied for account 1234 on bucket avatars");
 		const response = await upload(image("image/png"));
 		const text = await response.text();
 
@@ -276,7 +231,7 @@ describe("avatar removal", () => {
 
 	it("clears the image without touching storage when storage is not configured", async () => {
 		storedImage = `${PUBLIC_URL}/avatars/avatar-user/current.png`;
-		storageEnv.R2_SECRET_ACCESS_KEY = undefined;
+		r2.env.R2_SECRET_ACCESS_KEY = undefined;
 		const response = await profile.request("/avatar", { method: "DELETE" });
 
 		expect(response.status).toBe(200);
@@ -295,7 +250,7 @@ describe("avatar removal", () => {
 
 	it("still clears the image when storage refuses the delete", async () => {
 		storedImage = `${PUBLIC_URL}/avatars/avatar-user/current.png`;
-		failDelete = new Error("delete refused");
+		r2.failures.delete = new Error("delete refused");
 		const response = await profile.request("/avatar", { method: "DELETE" });
 
 		expect(response.status).toBe(200);

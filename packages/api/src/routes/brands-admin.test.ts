@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { Hono } from "hono";
+import {
+	createFakeR2,
+	FAKE_R2_PUBLIC_URL,
+} from "../../test-fixtures/fake-r2.ts";
 import type { AppEnv } from "../types.ts";
 
 // Publisher lookups, claim edge cases and the admin brand routes, behind the
 // real role guard. Storage, the database and the settings are stubbed.
-const PUBLIC_URL = "https://cdn.example.test";
+const PUBLIC_URL = FAKE_R2_PUBLIC_URL;
 const BRAND_ID = "brand-1";
 const NEW_LOGO_KEY = /^brand-logos\/brand-1\/[0-9a-f-]{36}\.png$/;
 
@@ -85,37 +89,11 @@ const Entry = {
 	},
 };
 
-const storageEnv: Record<string, string | undefined> = {};
-let storageCalls: { command: string; input: Record<string, unknown> }[] = [];
-let failPut: Error | null = null;
-class PutObjectCommand {
-	readonly input: Record<string, unknown>;
-	constructor(input: Record<string, unknown>) {
-		this.input = input;
-	}
-}
-class DeleteObjectCommand {
-	readonly input: Record<string, unknown>;
-	constructor(input: Record<string, unknown>) {
-		this.input = input;
-	}
-}
-class S3Client {
-	send(command: PutObjectCommand | DeleteObjectCommand) {
-		const name = command instanceof PutObjectCommand ? "put" : "delete";
-		storageCalls.push({ command: name, input: command.input });
-		return name === "put" && failPut
-			? Promise.reject(failPut)
-			: Promise.resolve({});
-	}
-}
+const r2 = createFakeR2();
+const storageCalls = r2.calls;
 
-mock.module("@aws-sdk/client-s3", () => ({
-	DeleteObjectCommand,
-	PutObjectCommand,
-	S3Client,
-}));
-mock.module("@updatenight/env/server", () => ({ env: storageEnv }));
+mock.module("@aws-sdk/client-s3", () => r2.s3Module);
+mock.module("@updatenight/env/server", () => ({ env: r2.env }));
 mock.module("@updatenight/db", () => ({
 	Brand,
 	BrandClaim,
@@ -157,18 +135,7 @@ beforeEach(() => {
 	claimCalls = {};
 	pendingClaim = null;
 	entryQuery = {};
-	for (const key of Object.keys(storageEnv)) {
-		delete storageEnv[key];
-	}
-	Object.assign(storageEnv, {
-		R2_ACCOUNT_ID: "account",
-		R2_ACCESS_KEY_ID: "access-key",
-		R2_SECRET_ACCESS_KEY: "secret-key",
-		R2_BUCKET: "bucket",
-		R2_PUBLIC_URL: PUBLIC_URL,
-	});
-	storageCalls = [];
-	failPut = null;
+	r2.reset();
 });
 
 function send(method: string, path: string, body?: unknown) {
@@ -359,10 +326,10 @@ describe("admin brand routes", () => {
 describe("brand logo upload", () => {
 	it("answers 503 without storage and 404 for an unknown brand", async () => {
 		viewer = admin;
-		storageEnv.R2_BUCKET = undefined;
+		r2.env.R2_BUCKET = undefined;
 		expect((await upload(logoForm())).status).toBe(503);
 
-		storageEnv.R2_BUCKET = "bucket";
+		r2.env.R2_BUCKET = "bucket";
 		storedBrand = null;
 		expect((await upload(logoForm())).status).toBe(404);
 		expect(storageCalls).toEqual([]);
@@ -412,7 +379,7 @@ describe("brand logo upload", () => {
 				slug: "acme",
 				logo: `${PUBLIC_URL}/${key}`,
 			};
-			storageCalls = [];
+			storageCalls.length = 0;
 			expect((await upload(logoForm())).status).toBe(200);
 			expect(storageCalls.map((call) => call.command)).toEqual(["put"]);
 		}
@@ -420,7 +387,7 @@ describe("brand logo upload", () => {
 
 	it("answers 502 without the storage error text and keeps the old logo", async () => {
 		viewer = admin;
-		failPut = new Error("AccessDenied for account 1234");
+		r2.failures.put = new Error("AccessDenied for account 1234");
 		const response = await upload(logoForm());
 
 		expect(response.status).toBe(502);

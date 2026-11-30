@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import type { Context, Next } from "hono";
+import {
+	createFakeR2,
+	FAKE_R2_PUBLIC_URL,
+} from "../../test-fixtures/fake-r2.ts";
 import type { AppEnv } from "../types.ts";
 
 // Team library reads and deletes, organization logos and private tools.
 // Storage, the database, the auth API and the public write budget are
 // stubbed, so nothing leaves the process.
 const ORG = "org-1";
-const PUBLIC_URL = "https://cdn.example.test";
+const PUBLIC_URL = FAKE_R2_PUBLIC_URL;
 const NEW_LOGO_KEY = /^org-logos\/org-1\/[0-9a-f-]{36}\.png$/;
 
 let currentUser: AppEnv["Variables"]["user"] = null;
@@ -14,31 +18,8 @@ let membership: { role: string } | null = null;
 let storedOrg: { logo?: string } | null = null;
 let memberQueries: Record<string, unknown>[] = [];
 
-const storageEnv: Record<string, string | undefined> = {};
-let storageCalls: { command: string; input: Record<string, unknown> }[] = [];
-let failPut: Error | null = null;
-
-class PutObjectCommand {
-	readonly input: Record<string, unknown>;
-	constructor(input: Record<string, unknown>) {
-		this.input = input;
-	}
-}
-class DeleteObjectCommand {
-	readonly input: Record<string, unknown>;
-	constructor(input: Record<string, unknown>) {
-		this.input = input;
-	}
-}
-class S3Client {
-	send(command: PutObjectCommand | DeleteObjectCommand) {
-		const name = command instanceof PutObjectCommand ? "put" : "delete";
-		storageCalls.push({ command: name, input: command.input });
-		return name === "put" && failPut
-			? Promise.reject(failPut)
-			: Promise.resolve({});
-	}
-}
+const r2 = createFakeR2();
+const storageCalls = r2.calls;
 
 const updateOrganization = mock(
 	(_request: { body: { data: { logo: string }; organizationId: string } }) =>
@@ -105,12 +86,8 @@ mock.module("../lib/public-writes.ts", () => ({
 	PublicWriteLimitError,
 	submitPublicTool,
 }));
-mock.module("@aws-sdk/client-s3", () => ({
-	DeleteObjectCommand,
-	PutObjectCommand,
-	S3Client,
-}));
-mock.module("@updatenight/env/server", () => ({ env: storageEnv }));
+mock.module("@aws-sdk/client-s3", () => r2.s3Module);
+mock.module("@updatenight/env/server", () => ({ env: r2.env }));
 mock.module("@updatenight/auth", () => ({
 	auth: { api: { updateOrganization } },
 }));
@@ -139,18 +116,7 @@ beforeEach(() => {
 	membership = { role: "member" };
 	storedOrg = null;
 	memberQueries = [];
-	for (const key of Object.keys(storageEnv)) {
-		delete storageEnv[key];
-	}
-	Object.assign(storageEnv, {
-		R2_ACCOUNT_ID: "account",
-		R2_ACCESS_KEY_ID: "access-key",
-		R2_SECRET_ACCESS_KEY: "secret-key",
-		R2_BUCKET: "bucket",
-		R2_PUBLIC_URL: PUBLIC_URL,
-	});
-	storageCalls = [];
-	failPut = null;
+	r2.reset();
 	saves = [];
 	deletedSave = { _id: "save-1" };
 	tools = [];
@@ -276,10 +242,10 @@ describe("organization logo", () => {
 
 	it("answers 503 without storage and refuses wrong or oversized files", async () => {
 		membership = { role: "owner" };
-		storageEnv.R2_PUBLIC_URL = undefined;
+		r2.env.R2_PUBLIC_URL = undefined;
 		expect((await request("POST", "/logo", logoForm())).status).toBe(503);
 
-		storageEnv.R2_PUBLIC_URL = PUBLIC_URL;
+		r2.env.R2_PUBLIC_URL = PUBLIC_URL;
 		expect((await request("POST", "/logo", new FormData())).status).toBe(400);
 		expect(
 			(await request("POST", "/logo", logoForm("image/svg+xml"))).status
@@ -325,11 +291,11 @@ describe("organization logo", () => {
 			"avatars/user-2/photo.png",
 		]) {
 			storedOrg = { logo: `${PUBLIC_URL}/${key}` };
-			storageCalls = [];
+			storageCalls.length = 0;
 			expect((await request("POST", "/logo", logoForm())).status).toBe(200);
 			expect(storageCalls.map((call) => call.command)).toEqual(["put"]);
 
-			storageCalls = [];
+			storageCalls.length = 0;
 			expect((await request("DELETE", "/logo")).status).toBe(200);
 			expect(storageCalls).toEqual([]);
 		}
@@ -337,7 +303,7 @@ describe("organization logo", () => {
 
 	it("answers 502 without the storage error text and keeps the old logo", async () => {
 		membership = { role: "owner" };
-		failPut = new Error("AccessDenied for account 1234");
+		r2.failures.put = new Error("AccessDenied for account 1234");
 		const response = await request("POST", "/logo", logoForm());
 		const text = await response.text();
 
