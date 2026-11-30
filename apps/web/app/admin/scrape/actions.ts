@@ -1,5 +1,6 @@
 "use server";
 
+import { sendJson } from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
 
 export interface TriggerResult {
@@ -22,11 +23,11 @@ export interface ComponentLibraryImportInput {
 export async function importComponentLibrary(
 	input: ComponentLibraryImportInput
 ): Promise<ImportJob> {
-	return await serverFetch<ImportJob>("/api/admin/scrape/component-library", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(input),
-	});
+	return await sendJson<ImportJob>(
+		"/api/admin/scrape/component-library",
+		"POST",
+		input
+	);
 }
 
 /** Bulk pipeline counts, see packages/scraper/src/bulk/job.ts. */
@@ -73,10 +74,8 @@ export async function fetchScrapeStatus() {
 }
 
 export async function importGithubStars(count: number): Promise<ImportJob> {
-	return await serverFetch<ImportJob>("/api/admin/scrape/github-import", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ count }),
+	return await sendJson<ImportJob>("/api/admin/scrape/github-import", "POST", {
+		count,
 	});
 }
 
@@ -87,10 +86,8 @@ export async function triggerGithubScrape(): Promise<TriggerResult> {
 }
 
 export async function importDiscord(count: number): Promise<ImportJob> {
-	return await serverFetch<ImportJob>("/api/admin/scrape/discord-import", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ count }),
+	return await sendJson<ImportJob>("/api/admin/scrape/discord-import", "POST", {
+		count,
 	});
 }
 
@@ -101,11 +98,11 @@ export async function triggerDiscordScrape(): Promise<TriggerResult> {
 }
 
 export async function importTelegram(count: number): Promise<ImportJob> {
-	return await serverFetch<ImportJob>("/api/admin/scrape/telegram-import", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ count }),
-	});
+	return await sendJson<ImportJob>(
+		"/api/admin/scrape/telegram-import",
+		"POST",
+		{ count }
+	);
 }
 
 export async function triggerTelegramScrape(): Promise<TriggerResult> {
@@ -128,43 +125,32 @@ export async function fetchImageBackfillStats() {
 export async function runImageBackfill(
 	limit: number
 ): Promise<{ processed: number; updated: number; errors: number }> {
-	return await serverFetch<{
+	return await sendJson<{
 		processed: number;
 		updated: number;
 		errors: number;
-	}>("/api/admin/scrape/image-backfill", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ limit }),
-	});
+	}>("/api/admin/scrape/image-backfill", "POST", { limit });
 }
 
 export async function purgeRawSources(
 	kind: string,
 	processed: string
 ): Promise<{ ok: boolean; deleted: number }> {
-	return await serverFetch<{ ok: boolean; deleted: number }>(
+	return await sendJson<{ ok: boolean; deleted: number }>(
 		"/api/admin/scrape/raw-sources/purge",
-		{
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ kind, processed }),
-		}
+		"POST",
+		{ kind, processed }
 	);
 }
 
 export async function submitTextPaste(
 	text: string
 ): Promise<{ jobId: string; urlCount: number; newCount: number }> {
-	return await serverFetch<{
+	return await sendJson<{
 		jobId: string;
 		urlCount: number;
 		newCount: number;
-	}>("/api/admin/scrape/text-paste", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ text }),
-	});
+	}>("/api/admin/scrape/text-paste", "POST", { text });
 }
 
 export async function getJobStatus(jobId: string): Promise<{

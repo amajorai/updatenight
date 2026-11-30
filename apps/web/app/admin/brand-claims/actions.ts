@@ -1,5 +1,10 @@
 "use server";
 
+import {
+	type ActionResult,
+	fetchListOrEmpty,
+	runAction,
+} from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
 
 export interface BrandClaimRow {
@@ -15,41 +20,25 @@ export interface BrandClaimRow {
 }
 
 export async function fetchBrandClaimsAction(): Promise<BrandClaimRow[]> {
-	try {
-		return await serverFetch<BrandClaimRow[]>("/api/admin/brand-claims");
-	} catch {
-		return [];
-	}
+	return fetchListOrEmpty<BrandClaimRow>("/api/admin/brand-claims");
 }
 
 export async function approveClaimAction(
 	claimId: string
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(`/api/admin/brand-claims/${claimId}/approve`, {
+): Promise<ActionResult> {
+	return runAction("Approve failed.", () =>
+		serverFetch(`/api/admin/brand-claims/${claimId}/approve`, {
 			method: "POST",
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Approve failed.",
-		};
-	}
+		})
+	);
 }
 
 export async function rejectClaimAction(
 	claimId: string
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(`/api/admin/brand-claims/${claimId}/reject`, {
+): Promise<ActionResult> {
+	return runAction("Reject failed.", () =>
+		serverFetch(`/api/admin/brand-claims/${claimId}/reject`, {
 			method: "POST",
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Reject failed.",
-		};
-	}
+		})
+	);
 }
