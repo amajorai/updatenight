@@ -1,0 +1,222 @@
+import { zValidator } from "@hono/zod-validator";
+import type {
+	BuilderProfileRecord,
+	CommunityPostRecord,
+} from "@updatenight/db";
+import { Hono } from "hono";
+import {
+	commentInputSchema,
+	feedQuerySchema,
+	MAX_COMMENTS_PER_POST,
+	postInputSchema,
+} from "../lib/community-schemas.ts";
+import { requireUserMiddleware } from "../middleware/guards.ts";
+import type { AppEnv } from "../types.ts";
+import {
+	objectIdPattern,
+	overWriteBudget,
+	publicPost,
+	TOO_MANY_WRITES,
+} from "./community-helpers.ts";
+
+// Feed routes: posts, likes and replies. Mounted at "/" by community.ts.
+const community = new Hono<AppEnv>();
+
+community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
+	const { limit, page, sort } = c.req.valid("query");
+	const { CommunityPost } = await import("@updatenight/db");
+	const skip = (page - 1) * limit;
+	const filter = { status: "published", ownerPublic: true };
+	const [posts, total] = await Promise.all([
+		sort === "trending"
+			? CommunityPost.aggregate<CommunityPostRecord>([
+					{ $match: filter },
+					{
+						$addFields: {
+							engagement: {
+								$add: [{ $size: "$likedBy" }, { $size: "$comments" }],
+							},
+						},
+					},
+					{ $sort: { engagement: -1, createdAt: -1 } },
+					{ $skip: skip },
+					{ $limit: limit },
+				])
+			: CommunityPost.find(filter)
+					.sort({ createdAt: -1 })
+					.skip(skip)
+					.limit(limit)
+					.lean<CommunityPostRecord[]>(),
+		CommunityPost.countDocuments(filter),
+	]);
+	const viewer = c.get("user");
+	return c.json({
+		items: posts.map((post) => publicPost(post, viewer?.id)),
+		limit,
+		page,
+		total,
+	});
+});
+
+community.post(
+	"/feed",
+	requireUserMiddleware(),
+	zValidator("json", postInputSchema),
+	async (c) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+
+		const input = c.req.valid("json");
+		const { BuilderProfile, CommunityPost, ShowcaseProject } = await import(
+			"@updatenight/db"
+		);
+		const profile = await BuilderProfile.findOne({
+			userId: user.id,
+			isPublic: true,
+		}).lean<BuilderProfileRecord | null>();
+		if (!profile) {
+			return c.json({ error: "Create a public profile before posting." }, 409);
+		}
+		if (input.projectId) {
+			const project = await ShowcaseProject.findOne({
+				_id: input.projectId,
+				status: "published",
+				ownerPublic: true,
+			}).select("_id");
+			if (!project) {
+				return c.json({ error: "Project not found." }, 404);
+			}
+		}
+		if (await overWriteBudget("post", user.id)) {
+			return c.json(TOO_MANY_WRITES, 429);
+		}
+
+		const post = await CommunityPost.create({
+			authorId: user.id,
+			authorHandle: profile.handle,
+			authorName: profile.displayName,
+			ownerPublic: profile.isPublic,
+			body: input.body,
+			projectId: input.projectId,
+			tags: input.tags,
+			type: input.type,
+		});
+		return c.json({ id: post._id.toString() }, 201);
+	}
+);
+
+community.post("/feed/:postId/like", requireUserMiddleware(), async (c) => {
+	const user = c.get("user");
+	if (!user) {
+		return c.json({ error: "Unauthorized" }, 401);
+	}
+	const postId = c.req.param("postId");
+	if (!objectIdPattern.test(postId)) {
+		return c.json({ error: "Invalid post ID." }, 400);
+	}
+
+	const { CommunityPost } = await import("@updatenight/db");
+	const post = await CommunityPost.findOne({
+		_id: postId,
+		status: "published",
+		ownerPublic: true,
+	})
+		.select("likedBy")
+		.lean<Pick<CommunityPostRecord, "likedBy"> | null>();
+	if (!post) {
+		return c.json({ error: "Post not found." }, 404);
+	}
+
+	const wasLiked = post.likedBy.includes(user.id);
+	const update = wasLiked
+		? { $pull: { likedBy: user.id } }
+		: { $addToSet: { likedBy: user.id } };
+	const updated = await CommunityPost.findByIdAndUpdate(postId, update, {
+		new: true,
+	})
+		.select("likedBy")
+		.lean<Pick<CommunityPostRecord, "likedBy"> | null>();
+	return c.json({
+		liked: !wasLiked,
+		likeCount: updated?.likedBy.length ?? 0,
+	});
+});
+
+community.post(
+	"/feed/:postId/comments",
+	requireUserMiddleware(),
+	zValidator("json", commentInputSchema),
+	async (c) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+		const postId = c.req.param("postId");
+		if (!objectIdPattern.test(postId)) {
+			return c.json({ error: "Invalid post ID." }, 400);
+		}
+
+		const { BuilderProfile, CommunityPost } = await import("@updatenight/db");
+		const profile = await BuilderProfile.findOne({
+			userId: user.id,
+			isPublic: true,
+		}).lean<BuilderProfileRecord | null>();
+		if (!profile) {
+			return c.json({ error: "Create a public profile before replying." }, 409);
+		}
+		if (await overWriteBudget("comment", user.id)) {
+			return c.json(TOO_MANY_WRITES, 429);
+		}
+
+		// The cap is part of the write itself, so racing replies cannot pass it.
+		const openPost = { _id: postId, status: "published", ownerPublic: true };
+		const updated = await CommunityPost.findOneAndUpdate(
+			{
+				...openPost,
+				[`comments.${MAX_COMMENTS_PER_POST - 1}`]: { $exists: false },
+			},
+			{
+				$push: {
+					comments: {
+						authorId: user.id,
+						authorHandle: profile.handle,
+						authorName: profile.displayName,
+						body: c.req.valid("json").body,
+					},
+				},
+			},
+			{ new: true }
+		)
+			.select("comments")
+			.lean<Pick<CommunityPostRecord, "comments"> | null>();
+		if (!updated) {
+			if (await CommunityPost.exists(openPost)) {
+				return c.json({ error: "This post has reached its reply limit." }, 409);
+			}
+			return c.json({ error: "Post not found." }, 404);
+		}
+		const comment = updated.comments.at(-1);
+		if (!comment) {
+			return c.json({ error: "Could not save reply." }, 500);
+		}
+		return c.json(
+			{
+				commentCount: updated.comments.length,
+				comment: {
+					id: comment._id.toString(),
+					author: {
+						handle: comment.authorHandle,
+						name: comment.authorName,
+					},
+					body: comment.body,
+					createdAt: comment.createdAt,
+				},
+			},
+			201
+		);
+	}
+);
+
+export { community as communityFeedRoutes };
