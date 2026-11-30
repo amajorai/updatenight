@@ -5,8 +5,15 @@ import {
 	expect,
 	it,
 	setSystemTime,
-	spyOn,
 } from "bun:test";
+import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
+import {
+	expectAllPass,
+	expectLimitAnswer,
+	expectRaceHeldToLimit,
+	type LimitBody,
+	sendInTurn,
+} from "../../test-fixtures/rate-limits.ts";
 import {
 	accountSearch,
 	budgets,
@@ -18,7 +25,6 @@ import {
 	getUserTier,
 	hasEntryVectors,
 	KEYWORD_SEARCH_PER_MINUTE,
-	type LimitBody,
 	providerCall,
 	resetSearchFixtures,
 	restoreSearchFixtures,
@@ -214,14 +220,12 @@ describe("keyword search without an embedding provider", () => {
 
 	it("answers by name when the text index is being rebuilt", async () => {
 		withoutProvider();
-		const errorLog = spyOn(console, "error").mockImplementation(
-			() => undefined
-		);
 		stubs.textFailure = new Error("text index required for $text query");
 		stubs.prefixRows = [entry];
-		const response = await visitorSearch("203.0.113.7", "pixel");
+		const { result: response } = await withLoggedErrors(() =>
+			visitorSearch("203.0.113.7", "pixel")
+		);
 		const data = (await response.json()) as SearchAnswer;
-		errorLog.mockRestore();
 
 		expect(response.status).toBe(200);
 		expect(data.items).toHaveLength(1);
@@ -253,28 +257,11 @@ describe("keyword search rate limit", () => {
 	});
 
 	it("stops one address at the limit of the minute with a 429 and a reason", async () => {
-		for (let i = 0; i < KEYWORD_SEARCH_PER_MINUTE; i++) {
-			expect((await visitorSearch()).status).toBe(200);
-		}
+		await expectAllPass(KEYWORD_SEARCH_PER_MINUTE, () => visitorSearch());
 		find.mockClear();
 
-		const response = await visitorSearch();
-		const body = (await response.json()) as LimitBody;
-
 		expect(KEYWORD_SEARCH_PER_MINUTE).toBe(120);
-		expect(response.status).toBe(429);
-		expect(body.reason).toBe("rate_limit");
-		expect(typeof body.error).toBe("string");
-		expect(body.retryAfterSeconds).toBeGreaterThan(0);
-		expect(body.retryAfterSeconds).toBeLessThanOrEqual(60);
-		expect(response.headers.get("Retry-After")).toBe(
-			String(body.retryAfterSeconds)
-		);
-		expect(Object.keys(body).sort()).toEqual([
-			"error",
-			"reason",
-			"retryAfterSeconds",
-		]);
+		await expectLimitAnswer(await visitorSearch(), "rate_limit", 60);
 		// A refused request does not reach the entries.
 		expect(find).not.toHaveBeenCalled();
 		// Another address is not affected.
@@ -282,23 +269,14 @@ describe("keyword search rate limit", () => {
 	});
 
 	it("holds racing requests of one address to the limit", async () => {
-		const responses = await Promise.all(
-			Array.from({ length: KEYWORD_SEARCH_PER_MINUTE + 25 }, () =>
-				visitorSearch()
-			)
+		await expectRaceHeldToLimit(KEYWORD_SEARCH_PER_MINUTE, () =>
+			visitorSearch()
 		);
-
-		expect(responses.filter((r) => r.status === 200)).toHaveLength(
-			KEYWORD_SEARCH_PER_MINUTE
-		);
-		expect(responses.filter((r) => r.status === 429)).toHaveLength(25);
 	});
 
 	it("opens again in the next minute", async () => {
 		setSystemTime(new Date("2026-11-27T10:00:05Z"));
-		for (let i = 0; i < KEYWORD_SEARCH_PER_MINUTE; i++) {
-			await visitorSearch();
-		}
+		await sendInTurn(KEYWORD_SEARCH_PER_MINUTE, () => visitorSearch());
 		const refused = await visitorSearch();
 		const body = (await refused.json()) as LimitBody;
 
@@ -311,9 +289,7 @@ describe("keyword search rate limit", () => {
 	});
 
 	it("counts an account by its user, not by the address it comes from", async () => {
-		for (let i = 0; i < KEYWORD_SEARCH_PER_MINUTE; i++) {
-			await accountSearch();
-		}
+		await sendInTurn(KEYWORD_SEARCH_PER_MINUTE, () => accountSearch());
 
 		expect((await accountSearch()).status).toBe(429);
 		// Another account and a visitor are not affected.
@@ -325,9 +301,9 @@ describe("keyword search rate limit", () => {
 	});
 
 	it("counts the stop word and the empty answers too", async () => {
-		for (let i = 0; i < KEYWORD_SEARCH_PER_MINUTE; i++) {
-			await visitorSearch("203.0.113.7", "the");
-		}
+		await sendInTurn(KEYWORD_SEARCH_PER_MINUTE, () =>
+			visitorSearch("203.0.113.7", "the")
+		);
 
 		expect((await visitorSearch("203.0.113.7", "the")).status).toBe(429);
 	});

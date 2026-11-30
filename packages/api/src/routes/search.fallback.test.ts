@@ -5,9 +5,13 @@ import {
 	expect,
 	it,
 	setSystemTime,
-	spyOn,
 } from "bun:test";
 import { ANON_QUOTAS } from "@updatenight/config";
+import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
+import {
+	expectAllPass,
+	type LimitBody,
+} from "../../test-fixtures/rate-limits.ts";
 import {
 	accountSearch,
 	authenticatedSearchApi,
@@ -18,7 +22,6 @@ import {
 	find,
 	findCalls,
 	hasEntryVectors,
-	type LimitBody,
 	resetSearchFixtures,
 	restore,
 	restoreSearchFixtures,
@@ -55,14 +58,10 @@ describe("keyword search when the vector store has no vectors", () => {
 	});
 
 	it("answers by keyword when the vector store cannot be reached", async () => {
-		const errorLog = spyOn(console, "error").mockImplementation(
-			() => undefined
-		);
 		hasEntryVectors.mockImplementation(() =>
 			Promise.reject(new Error("connect ECONNREFUSED"))
 		);
-		const response = await visitorSearch();
-		errorLog.mockRestore();
+		const { result: response } = await withLoggedErrors(() => visitorSearch());
 
 		expect(response.status).toBe(200);
 		expect(((await response.json()) as SearchAnswer).mode).toBe("keyword");
@@ -78,21 +77,16 @@ describe("keyword fallback when the semantic call fails", () => {
 	it("answers by keyword and logs the failure once, without the query", async () => {
 		// Past the minute of any failure an earlier test logged.
 		setSystemTime(new Date(Date.now() + 5 * 60_000));
-		const errorLog = spyOn(console, "error").mockImplementation(
-			() => undefined
-		);
 		semanticSearch.mockImplementation(() =>
 			Promise.reject(
 				new Error('provider rejected the input "my private project idea"')
 			)
 		);
-		const responses = [
+		const { result: responses, lines } = await withLoggedErrors(async () => [
 			await visitorSearch("203.0.113.7", "my private project idea"),
 			await accountSearch({ q: "my private project idea" }),
 			await visitorSearch("203.0.113.8", "my private project idea"),
-		];
-		const lines = errorLog.mock.calls.map((call) => call.join(" "));
-		errorLog.mockRestore();
+		]);
 
 		for (const response of responses) {
 			const data = (await response.json()) as SearchAnswer;
@@ -125,9 +119,7 @@ describe("keyword fallback when the semantic call fails", () => {
 		semanticSearch.mockImplementation(() =>
 			Promise.reject(new Error("provider is down"))
 		);
-		for (let i = 0; i < ANON_QUOTAS.searchPerHourPerIp; i++) {
-			expect((await visitorSearch()).status).toBe(200);
-		}
+		await expectAllPass(ANON_QUOTAS.searchPerHourPerIp, () => visitorSearch());
 		find.mockClear();
 
 		const response = await visitorSearch();

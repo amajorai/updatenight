@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
+import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
 
 const hasEntryVectors = mock(() => Promise.resolve(true));
 mock.module("@updatenight/db", () => ({ hasEntryVectors }));
@@ -239,14 +240,12 @@ describe("whether a search can be answered by meaning", () => {
 	});
 
 	it("is off when the store cannot be asked", async () => {
-		const errorLog = spyOn(console, "error").mockImplementation(
-			() => undefined
-		);
 		hasEntryVectors.mockImplementation(() =>
 			Promise.reject(new Error("relation entry_chunks does not exist"))
 		);
-		const ready = await semanticSearchReady(CONFIGURED);
-		errorLog.mockRestore();
+		const { result: ready } = await withLoggedErrors(() =>
+			semanticSearchReady(CONFIGURED)
+		);
 
 		expect(ready).toBe(false);
 	});

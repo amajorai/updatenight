@@ -133,12 +133,6 @@ export function visitorSearch(
 	});
 }
 
-export interface LimitBody {
-	error: string;
-	reason: string;
-	retryAfterSeconds: number;
-}
-
 export interface SearchAnswer {
 	blurred: boolean;
 	items: Row[];

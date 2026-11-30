@@ -5,9 +5,9 @@ import {
 	expect,
 	it,
 	mock,
-	spyOn,
 } from "bun:test";
 import { readFile } from "node:fs/promises";
+import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
 
 // Whether the vector store holds vectors. The real check asks Postgres.
 const hasEntryVectors = mock(() => Promise.resolve(true));
@@ -71,15 +71,15 @@ describe("GET /capabilities", () => {
 
 	it("reports semantic search as off when the vector store cannot be asked, and leaks nothing", async () => {
 		configure();
-		const errorLog = spyOn(console, "error").mockImplementation(
-			() => undefined
-		);
 		hasEntryVectors.mockImplementation(() =>
 			Promise.reject(new Error("connect ECONNREFUSED db.internal:5432"))
 		);
-		const response = await capabilities.request("/");
-		const text = await response.text();
-		errorLog.mockRestore();
+		const {
+			result: { response, text },
+		} = await withLoggedErrors(async () => {
+			const answer = await capabilities.request("/");
+			return { response: answer, text: await answer.text() };
+		});
 
 		expect(response.status).toBe(200);
 		expect(JSON.parse(text)).toEqual({ chat: true, semanticSearch: false });
