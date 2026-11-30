@@ -6,13 +6,15 @@
 //
 // Import it as "@updatenight/db/testing/fake-query".
 
+import type { SortSpec } from "./memory-mongo.ts";
+
 export interface QueryLog {
 	limit?: number;
 	populate?: unknown;
 	select?: string;
 	session?: unknown;
 	skip?: number;
-	sort?: Record<string, number>;
+	sort?: SortSpec;
 }
 
 export interface FakeQuery<T> extends PromiseLike<T> {
@@ -72,7 +74,7 @@ export function fakeQuery<T>(
 			return chain;
 		},
 		sort: (value) => {
-			log.sort = value as Record<string, number>;
+			log.sort = value as SortSpec;
 			return chain;
 		},
 		// biome-ignore lint/suspicious/noThenProperty: a mongoose query is awaitable

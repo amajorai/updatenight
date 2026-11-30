@@ -50,9 +50,10 @@ export const updateRequests = mock(
 const deleteRequests = mock((filter: Record<string, unknown>) => ({
 	filter,
 }));
-export const finds: (QueryLog & { filter: Record<string, unknown> })[] = [];
+type RecordedFind = QueryLog & { filter: Record<string, unknown> };
+export const finds: RecordedFind[] = [];
 export const findRequests = mock((filter: Record<string, unknown>) => {
-	const query = { filter };
+	const query: RecordedFind = { filter };
 	finds.push(query);
 	return fakeQuery(() => stubs.storedRequests(filter), query);
 });

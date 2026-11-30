@@ -1,4 +1,4 @@
-import type { Context, Next } from "hono";
+import type { Context, Env, Next, Schema } from "hono";
 import { Hono } from "hono";
 import type { AppEnv } from "../src/types.ts";
 
@@ -6,14 +6,17 @@ import type { AppEnv } from "../src/types.ts";
 // that signs in a viewer, the stubbed guards module and JSON request bodies.
 
 export type Viewer = AppEnv["Variables"]["user"];
-type Route = Parameters<Hono<AppEnv>["route"]>[1];
 
 // A Hono app that sets the viewer read from `viewer` on every request and
-// mounts `route` under `path`. The viewer is read per request, so a test can
-// change it between calls.
-export function appWithViewer(
+// mounts `route` (any route app of this package) under `path`. The viewer is
+// read per request, so a test can change it between calls.
+export function appWithViewer<
+	E extends Env,
+	S extends Schema,
+	BasePath extends string,
+>(
 	path: string,
-	route: Route,
+	route: Hono<E, S, BasePath>,
 	viewer: () => Viewer
 ): Hono<AppEnv> {
 	const app = new Hono<AppEnv>();

@@ -8,6 +8,10 @@
 
 export type Doc = Record<string, unknown>;
 
+// A MongoDB sort document: 1 or -1 per field, or { $meta: "textScore" } to
+// order by the relevance of a text search.
+export type SortSpec = Record<string, number | { $meta: string }>;
+
 // Splits a mongoose select string ("a b  c") into field names.
 const FIELD_SEPARATOR = /\s+/;
 
@@ -350,12 +354,17 @@ export function applyUpdate(
 	}
 }
 
-// Rows ordered by a MongoDB sort document; missing values sort first.
-export function sortRows<T extends Doc>(
-	rows: T[],
-	sort: Record<string, 1 | -1 | number>
-): T[] {
-	const keys = Object.entries(sort);
+// Rows ordered by a MongoDB sort document; missing values sort first. A
+// { $meta } key needs the scores of a real text index, so it throws.
+export function sortRows<T extends Doc>(rows: T[], sort: SortSpec): T[] {
+	const keys: [string, number][] = Object.entries(sort).map(
+		([path, direction]) => {
+			if (typeof direction !== "number") {
+				throw new Error(`memory-mongo: cannot sort ${path} by $meta`);
+			}
+			return [path, direction];
+		}
+	);
 	return [...rows].sort((a, b) => {
 		for (const [path, direction] of keys) {
 			const left = valueAtPath(a, path);
