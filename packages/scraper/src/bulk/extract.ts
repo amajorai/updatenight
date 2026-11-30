@@ -1,6 +1,6 @@
+import { errorText } from "../error-text.ts";
 import type { SourceContent } from "./content.ts";
 import { coverNewEntry } from "./covers.ts";
-import { errorText } from "../error-text.ts";
 import type { PipelineDeps } from "./deps.ts";
 import { EntryIndex } from "./entry-index.ts";
 import {
@@ -82,7 +82,11 @@ export async function runExtract(
 	deps.ai.requireLogin();
 	await deps.connect();
 	const started = Date.now();
-	const rows: Row[] = await loadWaitingRows(deps, waitingFor("catalog"), options);
+	const rows: Row[] = await loadWaitingRows(
+		deps,
+		waitingFor("catalog"),
+		options
+	);
 	const index = await loadEntryIndex(deps);
 	const stats: StageResult = {
 		items: rows.length,

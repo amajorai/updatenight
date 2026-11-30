@@ -1,6 +1,6 @@
 import type { ScrapeSourceKind } from "@updatenight/types";
-import { errorMessage } from "./error-text.ts";
 import { GITHUB_STARS_CHANNEL } from "./bulk/shares.ts";
+import { errorMessage } from "./error-text.ts";
 
 const BATCH_SIZE = 3;
 const WWW_RE = /^www\./;

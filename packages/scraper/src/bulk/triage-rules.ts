@@ -133,9 +133,7 @@ function normalizeSkipReason(value: unknown): SkipReasonValue {
 	return "other";
 }
 
-function parseDecision(
-	record: Record<string, unknown>
-): TriageDecision | null {
+function parseDecision(record: Record<string, unknown>): TriageDecision | null {
 	const type = record.type;
 	if (type === "news") {
 		return { type: "news" };

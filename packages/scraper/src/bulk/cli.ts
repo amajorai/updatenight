@@ -46,12 +46,12 @@ import {
 	parseDealInviteArgs,
 	runDealInvitesCommand,
 } from "../deal-invites/command.ts";
+import { errorMessage } from "../error-text.ts";
 import {
 	runComponentsAi,
 	runComponentsStage,
 	runGithubWatchStage,
 } from "./components.ts";
-import { errorMessage } from "../error-text.ts";
 import { runCovers } from "./covers.ts";
 import { runDealContacts, runDeals } from "./deals.ts";
 import { loadDealsDeps } from "./deals-deps.ts";

@@ -251,13 +251,13 @@ describe("row failures", () => {
 			filter: { _id: "row1" },
 			update: { $set: { attempts: 1, lastError: "timeout", failed: false } },
 		});
-		expect(await recordFailure(
+		expect(
+			await recordFailure(
 				deps,
 				{ _id: "row1", attempts: MAX_ATTEMPTS - 1 },
 				"again"
-			)).toBe(
-			true
-		);
+			)
+		).toBe(true);
 		expect(updates[1]?.update).toEqual({
 			$set: { attempts: MAX_ATTEMPTS, lastError: "again", failed: true },
 		});

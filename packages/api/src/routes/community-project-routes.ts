@@ -14,15 +14,9 @@ import { anyFieldContains } from "../lib/keyword-search.ts";
 import { findPage } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
-import {
-	publicProfile,
-	publicProject,
-} from "./community-public-shapes.ts";
-import {
-	overWriteBudget,
-	TOO_MANY_WRITES,
-} from "./community-write-budget.ts";
+import { publicProfile, publicProject } from "./community-public-shapes.ts";
 import { LISTED, publicProfileOf } from "./community-visibility.ts";
+import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 
 // Showcase project and talent directory routes. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();

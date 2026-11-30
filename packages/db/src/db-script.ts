@@ -11,7 +11,9 @@ type Db = typeof import("./index.ts");
  * closes the connection again, also when `work` throws. The package is
  * loaded on demand, so a script module can be imported without it.
  */
-export async function withMongo(work: (db: Db) => Promise<void>): Promise<void> {
+export async function withMongo(
+	work: (db: Db) => Promise<void>
+): Promise<void> {
 	const db = await import("./index.ts");
 	const mongo = await db.connectMongo();
 	try {

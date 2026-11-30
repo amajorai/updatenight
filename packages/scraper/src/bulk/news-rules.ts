@@ -159,9 +159,7 @@ function parseNewsItem(record: Record<string, unknown>): NewsDecision | null {
 			impact: text(record.impact, 600),
 			keyTakeaways: strings(record.keyTakeaways, 4, 200),
 			relatedTech: strings(record.relatedTech, 12, 60),
-			topics: strings(record.topics, 5, 40).map((topic) =>
-				topic.toLowerCase()
-			),
+			topics: strings(record.topics, 5, 40).map((topic) => topic.toLowerCase()),
 		},
 	};
 }

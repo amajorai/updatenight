@@ -11,11 +11,8 @@ import { findPage } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { publicEvent } from "./community-public-shapes.ts";
-import {
-	overWriteBudget,
-	TOO_MANY_WRITES,
-} from "./community-write-budget.ts";
 import { LISTED, publicProfileOf } from "./community-visibility.ts";
+import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 
 // Build event routes. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();

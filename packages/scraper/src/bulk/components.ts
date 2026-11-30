@@ -352,9 +352,7 @@ export async function runComponentsAi(
 				await one(library);
 			} catch (error) {
 				await countStageError(deps, stats, error, async () =>
-					deps.log(
-						`components-ai: ${library.slug} failed: ${errorText(error)}`
-					)
+					deps.log(`components-ai: ${library.slug} failed: ${errorText(error)}`)
 				);
 			}
 		},

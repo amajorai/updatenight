@@ -183,7 +183,9 @@ describe("avatar upload", () => {
 	});
 
 	it("answers 502 without the storage error text and changes nothing when the upload fails", async () => {
-		r2.failures.put = new Error("AccessDenied for account 1234 on bucket avatars");
+		r2.failures.put = new Error(
+			"AccessDenied for account 1234 on bucket avatars"
+		);
 		const response = await upload(image("image/png"));
 		const text = await response.text();
 
