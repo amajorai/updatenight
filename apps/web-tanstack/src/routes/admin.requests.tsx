@@ -4,7 +4,7 @@ import {
 	type ToolRequestsApi,
 	ToolRequestsView,
 } from "@updatenight/ui/components/admin/requests/tool-requests-view";
-import { errorMessage } from "@updatenight/ui/lib/admin/action-result";
+import { runForEachId } from "@updatenight/ui/lib/admin/action-result";
 import {
 	fetchToolRequests,
 	markToolRequestReviewed,
@@ -24,14 +24,8 @@ async function markReviewed(id: string): Promise<void> {
 
 // This app has one server function per request and none to delete requests.
 const requestsApi: ToolRequestsApi = {
-	bulkMarkReviewed: async (ids) => {
-		try {
-			await Promise.all(ids.map(markReviewed));
-			return { ok: true };
-		} catch (error) {
-			return { ok: false, error: errorMessage(error, "Bulk update failed") };
-		}
-	},
+	bulkMarkReviewed: (ids) =>
+		runForEachId(ids, markReviewed, "Bulk update failed"),
 	markReviewed,
 };
 

@@ -129,16 +129,17 @@ export function registerAdminTests() {
 		await page.goto("/admin/sponsorships");
 		await waitForReactHydration(page);
 		await expect(page.getByRole("heading", { name: "Sponsorships" })).toBeVisible();
-		await expect(page.getByText("Fixture Sponsor", { exact: true })).toBeVisible();
-		await expect(page.getByText("active", { exact: true })).toBeVisible();
-		await page.getByRole("button", { name: "Cancel", exact: true }).click();
+		const sponsorRow = gridBodyRows(page).filter({ hasText: "Fixture Sponsor" });
+		await expect(sponsorRow.getByText("Active", { exact: true })).toBeVisible();
+		await openGridRowMenu(page, "Fixture Sponsor");
+		await expect(page.getByRole("menuitem", { name: "Approve" })).toHaveCount(0);
+		await page.getByRole("menuitem", { name: "Cancel", exact: true }).click();
 		await expect.poll(() => e2eState.sponsorshipCancelAttempts).toEqual([
 			{ cookie: "un_e2e_session=admin", payload: { ids: ["sponsorship-1"] } },
 		]);
 		await expect.poll(() => e2eState.sponsorships.find((sponsorship) => sponsorship._id === "sponsorship-1")?.status).toBe("canceled");
 		await expect(e2eState.sponsorshipCancelRequests).toEqual([{ ids: ["sponsorship-1"] }]);
-		await expect(page.getByText("canceled", { exact: true })).toBeVisible();
-		await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+		await expect(sponsorRow.getByText("Canceled", { exact: true })).toBeVisible();
 		const screenshotPath = path.join(
 			path.dirname(fileURLToPath(import.meta.url)),
 			"artifacts",
