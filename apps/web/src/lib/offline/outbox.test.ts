@@ -378,3 +378,59 @@ describe("outbox replay", () => {
 		expect(describeNotSynced(report)).toBeNull();
 	});
 });
+
+describe("outbox report for the visitor", () => {
+	const empty = {
+		expired: [],
+		foreign: 0,
+		rejected: [],
+		synced: [],
+		waiting: 0,
+	};
+
+	test("names a sign-out and a refusal of the server, in the singular for one change", () => {
+		expect(
+			describeNotSynced({
+				...empty,
+				rejected: [{ action: act(1, "a", "save"), status: 401 }],
+			})
+		).toBe(
+			"1 change to your saved items could not be synced: you are signed out."
+		);
+		expect(
+			describeNotSynced({
+				...empty,
+				rejected: [
+					{ action: act(1, "a", "save"), status: 401 },
+					{ action: act(2, "b", "unsave"), status: 422 },
+				],
+			})
+		).toBe(
+			"2 changes to your saved items could not be synced: you are signed out, the server did not accept it."
+		);
+	});
+
+	test("waiting and foreign actions are not reported as lost", () => {
+		expect(describeNotSynced({ ...empty, foreign: 3, waiting: 2 })).toBeNull();
+	});
+
+	test("an outbox that can not be read sends nothing and reports nothing", async () => {
+		let sent = 0;
+		const report = await replayOutboxWith({
+			now: NOW,
+			send: () => {
+				sent += 1;
+				return Promise.resolve<SendResult>({ type: "done" });
+			},
+			store: {
+				add: () => Promise.resolve(),
+				all: () => Promise.reject(new Error("storage error")),
+				remove: () => Promise.resolve(),
+			},
+			userHash: USER,
+		});
+		expect(sent).toBe(0);
+		expect(report).toEqual(empty);
+		expect(describeNotSynced(report)).toBeNull();
+	});
+});
