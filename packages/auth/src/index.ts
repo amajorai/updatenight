@@ -34,6 +34,48 @@ import { polarClient } from "./lib/payments";
 import { planCheckoutProducts } from "./plan-products";
 import { getConfiguredSocialProviders } from "./social-providers";
 
+interface PolarAccount {
+	email: string;
+	emailVerified?: boolean | null;
+	id: string;
+	name?: string | null;
+}
+
+// Ties an account to the Polar customer of its email address. The customer
+// that carries the account id as its external id is the account's customer:
+// the customer portal opens by that id and every plan event names the account
+// by it, and Polar does not let an external id be changed once it is set.
+//
+// The Polar organization is shared with other products, and sign-up with
+// email and password does not verify the address. So a customer that existed
+// before the account is linked only when the account's address is verified:
+// otherwise anybody could type the address of an existing customer and get
+// that customer's orders, invoices and later plans. A customer that already
+// carries an external id is never touched.
+async function syncPolarCustomer(
+	user: PolarAccount,
+	options: { createMissing: boolean }
+): Promise<void> {
+	const { result } = await polarClient.customers.list({ email: user.email });
+	const existing = result.items[0];
+	if (!existing) {
+		if (options.createMissing) {
+			await polarClient.customers.create({
+				email: user.email,
+				name: user.name ?? undefined,
+				externalId: user.id,
+			});
+		}
+		return;
+	}
+	if (!existing.externalId && user.emailVerified === true) {
+		await polarClient.customers.update({
+			id: existing.id,
+			customerUpdate: { externalId: user.id },
+		});
+	}
+}
+
 export function createAuth() {
 	const socialProviders = getConfiguredSocialProviders({
 		githubClientId: env.GITHUB_CLIENT_ID,
@@ -111,24 +153,26 @@ export function createAuth() {
 						}
 
 						try {
-							const { result } = await polarClient.customers.list({
-								email: user.email as string,
-							});
-							const existing = result.items[0];
-							if (!existing) {
-								await polarClient.customers.create({
-									email: user.email as string,
-									name: user.name ?? undefined,
-									externalId: user.id,
-								});
-							} else if (!existing.externalId) {
-								await polarClient.customers.update({
-									id: existing.id,
-									customerUpdate: { externalId: user.id },
-								});
-							}
+							await syncPolarCustomer(user, { createMissing: true });
 						} catch {
 							// failing Polar customer creation must not break signup
+						}
+					},
+				},
+				update: {
+					// The moment an address becomes verified: the link in the
+					// verification email, or a first sign-in with a provider
+					// that vouches for the same address. Both write the user
+					// through this hook. Only then may the account be linked to
+					// a Polar customer that existed before it.
+					after: async (user) => {
+						if (!(user?.emailVerified === true && user.email && user.id)) {
+							return;
+						}
+						try {
+							await syncPolarCustomer(user, { createMissing: false });
+						} catch {
+							// failing Polar must not break email verification or sign-in
 						}
 					},
 				},
@@ -305,11 +349,23 @@ export async function requireUser(req: Request) {
 	return session.user;
 }
 
+// The rank of every role this code knows. It is a Map and not an object, so
+// a stored role that is named like an object member ("constructor",
+// "__proto__") has no rank either.
+const ROLE_RANK: ReadonlyMap<unknown, number> = new Map<unknown, number>([
+	["user", 0],
+	["editor", 1],
+	["admin", 2],
+]);
+
 export async function requireRole(req: Request, role: Role) {
 	const user = await requireUser(req);
-	const roleOrder: Record<Role, number> = { user: 0, editor: 1, admin: 2 };
-	const userRole = (user as { role?: Role }).role ?? "user";
-	if (roleOrder[userRole] < roleOrder[role]) {
+	// An account without a stored role counts as a user. A stored role this
+	// code does not know has no rank and is refused, whatever role is asked
+	// for; so is every account when the role asked for has no rank.
+	const held = ROLE_RANK.get((user as { role?: unknown }).role ?? "user");
+	const needed = ROLE_RANK.get(role);
+	if (held === undefined || needed === undefined || held < needed) {
 		throw new Response("Forbidden", { status: 403 });
 	}
 	return user;
