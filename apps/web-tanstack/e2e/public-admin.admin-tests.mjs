@@ -62,7 +62,8 @@ export function registerAdminTests() {
 		await page.goto("/admin/brands");
 		await waitForReactHandler(page, page.getByRole("button", { name: "New brand" }));
 		await expect(page.getByRole("heading", { name: "Brands" })).toBeVisible();
-		await expect(page.getByText("No brands yet.")).toBeVisible();
+		const rows = gridBodyRows(page);
+		await expect(rows).toHaveCount(0);
 
 		await page.getByRole("button", { name: "New brand" }).click();
 		const createDialog = page.getByRole("dialog", { name: "New Brand" });
@@ -72,7 +73,7 @@ export function registerAdminTests() {
 		await createDialog.getByRole("checkbox", { name: "Verified brand" }).click();
 		await createDialog.getByRole("button", { name: "Create" }).click();
 
-		let brandRow = page.locator("tbody tr").filter({ hasText: "E2E Fixture Brand" });
+		let brandRow = rows.filter({ hasText: "E2E Fixture Brand" });
 		await expect(brandRow).toBeVisible();
 		await expect(brandRow).toContainText("e2e-fixture-brand");
 		await expect.poll(() => e2eState.brands[0]).toMatchObject({
@@ -82,25 +83,29 @@ export function registerAdminTests() {
 			verified: true,
 		});
 
+		await openGridRowMenu(page, "E2E Fixture Brand");
 		const chooserPromise = page.waitForEvent("filechooser");
-		await brandRow.getByTitle("Upload logo").click();
+		await page.getByRole("menuitem", { name: "Upload logo" }).click();
 		const chooser = await chooserPromise;
 		await chooser.setFiles({ name: "brand.png", mimeType: "image/png", buffer: Buffer.from("e2e brand logo") });
 		await expect.poll(() => e2eState.brands[0]?.logo).toBe("https://example.test/brands/e2e-fixture-brand.png");
 		await expect(brandRow.getByRole("img", { name: "E2E Fixture Brand" })).toHaveAttribute("src", "https://example.test/brands/e2e-fixture-brand.png");
 
-		await brandRow.getByRole("button").nth(1).click();
+		await openGridRowMenu(page, "E2E Fixture Brand");
+		await page.getByRole("menuitem", { name: "Edit" }).click();
 		const editDialog = page.getByRole("dialog", { name: "Edit Brand" });
 		await editDialog.locator("#b-name").fill("E2E Updated Brand");
 		await editDialog.getByRole("button", { name: "Save" }).click();
-		brandRow = page.locator("tbody tr").filter({ hasText: "E2E Updated Brand" });
+		brandRow = rows.filter({ hasText: "E2E Updated Brand" });
 		await expect(brandRow).toBeVisible();
 		await expect.poll(() => e2eState.brands[0]?.name).toBe("E2E Updated Brand");
 
-		page.once("dialog", (dialog) => dialog.accept());
-		await brandRow.getByRole("button").nth(2).click();
-		await expect(page.getByText("E2E Updated Brand", { exact: true })).toHaveCount(0);
-		await expect(e2eState.brands).toHaveLength(0);
+		await openGridRowMenu(page, "E2E Updated Brand");
+		await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+		const deleteDialog = page.getByRole("dialog", { name: "Delete brand" });
+		await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
+		await expect(rows).toHaveCount(0);
+		await expect.poll(() => e2eState.brands.length).toBe(0);
 	});
 
 	test("admin request review changes the request status and pending count", async ({ page }) => {

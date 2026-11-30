@@ -4,12 +4,9 @@ import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
+import type { BrandInput } from "@updatenight/ui/lib/admin/brands";
+import { slugify } from "@updatenight/ui/lib/admin/slugify";
 import { type FormEvent, useState } from "react";
-import { type BrandInput, slugify } from "./brands-shared";
-
-// ---------------------------------------------------------------------------
-// BrandForm
-// ---------------------------------------------------------------------------
 
 export function BrandForm({
 	error,

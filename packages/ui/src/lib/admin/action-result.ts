@@ -13,9 +13,18 @@ export function errorMessage(error: unknown, fallback: string): string {
 	return error instanceof Error ? error.message : fallback;
 }
 
+function isRefusal(value: unknown): value is AdminActionResult {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		(value as Partial<AdminActionResult>).ok === false
+	);
+}
+
 /**
  * Runs a one-row write for every id, for apps that have no bulk endpoint, and
- * reports the first failure as an AdminActionResult.
+ * reports the first failure as an AdminActionResult. A write fails by throwing
+ * or by returning an AdminActionResult with ok false.
  */
 export async function runForEachId(
 	ids: string[],
@@ -23,8 +32,10 @@ export async function runForEachId(
 	fallback: string
 ): Promise<AdminActionResult> {
 	try {
-		await Promise.all(ids.map(write));
-		return { ok: true };
+		const refusal = (await Promise.all(ids.map(write))).find(isRefusal);
+		return refusal
+			? { ok: false, error: refusal.error ?? fallback }
+			: { ok: true };
 	} catch (error) {
 		return { ok: false, error: errorMessage(error, fallback) };
 	}

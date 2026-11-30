@@ -1,14 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import type { BrandRow } from "@updatenight/ui/lib/admin/brands";
 import { CheckIcon } from "lucide-react";
-import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
-import type { BrandRow } from "./brands-shared";
 
-// ---------------------------------------------------------------------------
-// Column definitions
-// ---------------------------------------------------------------------------
-
+/** Columns of the brands grid, after the select column. */
 export const BRAND_COLUMNS: ColumnDef<BrandRow>[] = [
-	getDataGridSelectColumn<BrandRow>(),
 	{
 		id: "logo",
 		header: "Logo",
@@ -17,7 +12,6 @@ export const BRAND_COLUMNS: ColumnDef<BrandRow>[] = [
 		cell: ({ row }) => {
 			const brand = row.original;
 			return brand.logo ? (
-				// biome-ignore lint/performance/noImgElement: admin page with dynamic brand logo URLs
 				<img
 					alt={brand.name}
 					className="ml-2 size-6 rounded object-cover ring-1 ring-foreground/10"
