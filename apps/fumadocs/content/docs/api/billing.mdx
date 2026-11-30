@@ -44,7 +44,7 @@ This public endpoint returns the Black Friday or Cyber Monday deal that runs rig
 }
 ```
 
-`lifetime` and `firstMonth` say which kinds of product the deal covers on this server. The answer may be cached for five minutes.
+`lifetime` and `firstMonth` say which kinds of product the deal covers on this server. `endsAt` is the first moment the code no longer works; banners print it and hide the deal from then on. `lastDay` is the last calendar day of the deal; the window stays open until that day has ended everywhere on earth, which is `endsAt`. The answer may be cached for five minutes, and never past `endsAt`.
 
 ## Subscription status
 
