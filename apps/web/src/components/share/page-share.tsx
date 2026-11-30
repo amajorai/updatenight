@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useShareRef } from "@/src/lib/referral/use-share-ref";
 import type { ShareEvent, ShareEventNetwork } from "@/src/lib/share/events";
 import {
 	buildDirectShareUrl,
@@ -8,7 +9,6 @@ import {
 	type SharePageKind,
 } from "@/src/lib/share/links";
 import { recordShare } from "@/src/lib/share/record-share";
-import { getShareRef } from "@/src/lib/share/ref";
 import { SHARE_KIND_LABELS, shareText } from "@/src/lib/share/text";
 import { ShareBar } from "./share-bar";
 import { ShareMenu } from "./share-menu";
@@ -52,7 +52,7 @@ export function PageShare({
 	triggerClassName,
 	variant = "menu",
 }: PageShareProps) {
-	const ref = getShareRef();
+	const ref = useShareRef();
 	const post = text ?? shareText({ kind, name: title, tagline });
 	const target = useMemo(
 		() => ({ path, campaign: kind, ref, text: post, title }),
