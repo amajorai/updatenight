@@ -1,5 +1,6 @@
 import {
 	CATALOG_STORE_LIMITS,
+	type InstallFile,
 	type InstallFileBundle,
 } from "./catalog-store-schema.ts";
 import {
