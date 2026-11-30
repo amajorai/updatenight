@@ -289,7 +289,9 @@ export function DiscoveryRow({
 				</Badge>
 			)}
 			{title && (
-				<h2 className="font-semibold text-base text-foreground">{title}</h2>
+				<h2 className="font-medium text-[15px] text-foreground tracking-[-0.01em]">
+					{title}
+				</h2>
 			)}
 			{href && (
 				<Link
@@ -306,7 +308,7 @@ export function DiscoveryRow({
 		return (
 			<section className="mb-10">
 				{header}
-				<div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[480px]:grid-cols-2">
+				<div className="grid grid-cols-1 gap-x-5 gap-y-9 md:grid-cols-3 xl:grid-cols-4 min-[480px]:grid-cols-2">
 					{items.map((e) => (
 						<CatalogEntryCard entry={e} key={e._id} />
 					))}
@@ -458,7 +460,7 @@ export function ViewModeToggle({
 }) {
 	const modes = VIEW_MODES;
 	return (
-		<div className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 shadow-lg backdrop-blur-md sm:bottom-16">
+		<div className="flex w-fit items-center gap-0.5 rounded-full bg-frame p-1">
 			{modes.map((m) => (
 				<Button
 					aria-label={VIEW_MODE_LABELS[m]}
@@ -543,13 +545,17 @@ export function DiscoveryShell({
 	};
 
 	return (
-		<div className={`px-4 pb-8 ${centered ? "mx-auto max-w-6xl" : "w-full"}`}>
-			<ViewModeToggle
-				centered={centered}
-				mode={viewMode}
-				onCenteredToggle={handleCenteredToggle}
-				onChange={handleViewMode}
-			/>
+		<div
+			className={`mx-auto w-full px-4 pb-16 sm:px-8 ${centered ? "max-w-6xl" : "max-w-[1440px]"}`}
+		>
+			<div className="hidden justify-end pt-5 sm:flex">
+				<ViewModeToggle
+					centered={centered}
+					mode={viewMode}
+					onCenteredToggle={handleCenteredToggle}
+					onChange={handleViewMode}
+				/>
+			</div>
 			{children({ centered, viewMode })}
 		</div>
 	);
@@ -576,10 +582,14 @@ export function DiscoveryBrowser({
 	storageKey?: string;
 }) {
 	return (
-		<DiscoveryShell storageKey={storageKey}>
+		<DiscoveryShell defaultMode="grid" storageKey={storageKey}>
 			{({ viewMode }) => (
 				<>
-					<PageHeader className="mb-6 pt-8" subtitle={subtitle} title={title} />
+					<PageHeader
+						className="mb-10 pt-4"
+						subtitle={subtitle}
+						title={title}
+					/>
 					{data.filteredCategory && data.filteredItems ? (
 						<>
 							<div className="mb-6 flex items-center gap-3">

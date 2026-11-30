@@ -115,11 +115,14 @@ export function ComponentLibraryGrid({
 			{libraries.map((library) => (
 				<CatalogEntryCard
 					badges={
-						<span className="inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-muted px-2 font-medium text-muted-foreground text-xs leading-none">
-							<Boxes aria-hidden="true" className="size-3" />
-							{library.componentCount}{" "}
-							{library.componentCount === 1 ? "component" : "components"}
-						</span>
+						// A library whose components are not loaded yet shows no count.
+						library.componentCount > 0 && (
+							<span className="inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-background/90 px-2.5 font-medium text-[11.5px] text-foreground leading-none shadow-sm backdrop-blur">
+								<Boxes aria-hidden="true" className="size-3" />
+								{library.componentCount.toLocaleString("en-SG")}{" "}
+								{library.componentCount === 1 ? "component" : "components"}
+							</span>
+						)
 					}
 					entry={libraryEntry(library)}
 					headingLevel="h2"
