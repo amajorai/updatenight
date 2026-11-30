@@ -1,15 +1,21 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 
-const ModalCloseContext = createContext<(() => void) | null>(null);
-
-export function useModalClose() {
-	return useContext(ModalCloseContext);
-}
-
-export function InterceptedModal({ children }: { children: React.ReactNode }) {
+/**
+ * The sheet an entry opens in when it is clicked from a list: almost the full
+ * window, sliding up over the dimmed list, so closing it returns to the same
+ * spot. Escape, the backdrop and the close button all go back.
+ */
+export function InterceptedModal({
+	children,
+	label,
+}: {
+	children: ReactNode;
+	label: string;
+}) {
 	const router = useRouter();
 
 	useEffect(() => {
@@ -23,19 +29,33 @@ export function InterceptedModal({ children }: { children: React.ReactNode }) {
 	}, [router]);
 
 	return (
-		<ModalCloseContext.Provider value={() => router.back()}>
-			<div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-				{/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click-to-dismiss */}
-				{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: backdrop click-to-dismiss */}
-				{/* biome-ignore lint/a11y/noStaticElementInteractions: backdrop click-to-dismiss */}
-				<div
-					className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-					onClick={() => router.back()}
-				/>
-				<div className="relative z-10 max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl bg-background shadow-2xl sm:rounded-2xl">
-					{children}
+		<div className="fixed inset-0 z-50 flex items-end justify-center">
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click-to-dismiss */}
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: backdrop click-to-dismiss */}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: backdrop click-to-dismiss */}
+			<div
+				className="fade-in absolute inset-0 animate-in bg-black/50 duration-300"
+				onClick={() => router.back()}
+			/>
+			<div
+				aria-label={label}
+				aria-modal="true"
+				className="fade-in slide-in-from-bottom-8 relative z-10 h-[calc(100svh-1rem)] w-full max-w-[1280px] animate-in overflow-y-auto rounded-t-[28px] bg-background shadow-2xl duration-300 ease-out sm:h-[calc(100svh-2rem)]"
+				role="dialog"
+			>
+				{/* No height of its own, so the page below starts at the top. */}
+				<div className="sticky top-3 z-10 flex h-0 justify-end pr-3 sm:top-4 sm:pr-4">
+					<button
+						aria-label="Close"
+						className="flex size-10 items-center justify-center rounded-full bg-frame text-foreground outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring"
+						onClick={() => router.back()}
+						type="button"
+					>
+						<X aria-hidden="true" className="size-[18px]" />
+					</button>
 				</div>
+				{children}
 			</div>
-		</ModalCloseContext.Provider>
+		</div>
 	);
 }
