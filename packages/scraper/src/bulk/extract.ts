@@ -125,7 +125,7 @@ export async function runExtract(
 		}
 	};
 
-	const askModel = async (
+	const askModel = (
 		row: Row,
 		content: SourceContent,
 		triageKind: TriageKind
