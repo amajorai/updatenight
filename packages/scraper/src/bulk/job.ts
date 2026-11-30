@@ -204,17 +204,22 @@ export async function markSkipped(
 	);
 }
 
+/** A RawSource row as the failure counter sees it. */
+export interface AttemptedRow {
+	_id: unknown;
+	attempts?: number;
+}
+
 /** Records one failed attempt on a row; gives up after MAX_ATTEMPTS. */
 export async function recordFailure(
 	deps: PipelineDeps,
-	id: unknown,
-	attempts: number,
+	row: AttemptedRow,
 	error: string
 ): Promise<boolean> {
-	const next = attempts + 1;
+	const next = (row.attempts ?? 0) + 1;
 	const failed = next >= MAX_ATTEMPTS;
 	await deps.models.RawSource.updateOne(
-		{ _id: id },
+		{ _id: row._id },
 		{ $set: { attempts: next, lastError: error, failed } }
 	);
 	return failed;
@@ -227,17 +232,12 @@ export async function recordFailure(
 export async function recordBatchFailure(
 	deps: PipelineDeps,
 	stage: string,
-	rows: readonly { _id: unknown; attempts?: number }[],
+	rows: readonly AttemptedRow[],
 	error: unknown
 ): Promise<void> {
 	const message = errorText(error);
 	deps.log(`${stage}: batch failed: ${message}`);
 	for (const row of rows) {
-		await recordFailure(
-			deps,
-			row._id,
-			row.attempts ?? 0,
-			`${stage}: ${message}`
-		);
+		await recordFailure(deps, row, `${stage}: ${message}`);
 	}
 }

@@ -1,5 +1,11 @@
+import type { ZodSchema } from "zod";
 import { type PipelineDeps, StageLimitError } from "./deps.ts";
-import type { StageJob, StageStats } from "./job.ts";
+import {
+	type AttemptedRow,
+	recordBatchFailure,
+	type StageJob,
+	type StageStats,
+} from "./job.ts";
 import { runPool } from "./run-pool.ts";
 import type { ShareKind } from "./shares.ts";
 
@@ -50,6 +56,80 @@ export function loadWaitingRows(
 		query = query.limit(options.limit);
 	}
 	return query.lean();
+}
+
+/** One structured Claude call of a stage. */
+export interface StageQuery<T> {
+	model: string;
+	prompt: string;
+	schema: ZodSchema<T>;
+	system: string;
+	timeoutMs: number;
+}
+
+/**
+ * Asks the model for one structured answer, counted in stats.calls, its
+ * time added to stats.callSeconds whether it answers or throws.
+ */
+export async function askStageModel<T>(
+	deps: PipelineDeps,
+	stats: StageResult,
+	query: StageQuery<T>
+): Promise<T> {
+	const callStart = Date.now();
+	stats.calls++;
+	try {
+		const { object } = await deps.ai.queryObject(
+			query.prompt,
+			query.system,
+			query.schema,
+			query.timeoutMs,
+			{ model: query.model }
+		);
+		return object;
+	} finally {
+		stats.callSeconds += (Date.now() - callStart) / 1000;
+	}
+}
+
+/**
+ * askStageModel for a batch of rows. A subscription limit is thrown; any
+ * other error counts in stats.errors, is recorded on every row of the
+ * batch and answers null.
+ */
+export async function askBatchModel<T>(
+	deps: PipelineDeps,
+	stats: StageResult,
+	stage: string,
+	rows: readonly AttemptedRow[],
+	query: StageQuery<T>
+): Promise<{ answer: T } | null> {
+	try {
+		return { answer: await askStageModel(deps, stats, query) };
+	} catch (error) {
+		await countStageError(deps, stats, error, () =>
+			recordBatchFailure(deps, stage, rows, error)
+		);
+		return null;
+	}
+}
+
+/**
+ * The catch of one piece of stage work: a subscription limit is thrown
+ * again so the pool stops; any other error counts in stats.errors and is
+ * recorded by `record`.
+ */
+export async function countStageError(
+	deps: PipelineDeps,
+	stats: { errors: number },
+	error: unknown,
+	record: () => Promise<unknown>
+): Promise<void> {
+	if (deps.ai.limitRetryAt(error)) {
+		throw error;
+	}
+	stats.errors++;
+	await record();
 }
 
 /** One stage run over a list of items with a bounded number in flight. */

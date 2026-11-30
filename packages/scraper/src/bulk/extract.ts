@@ -25,6 +25,8 @@ import {
 } from "./job.ts";
 import type { SharePayload } from "./shares.ts";
 import {
+	askStageModel,
+	countStageError,
 	DEFAULT_CONCURRENCY,
 	loadWaitingRows,
 	runStagePool,
@@ -110,18 +112,11 @@ export async function runExtract(
 		try {
 			await extractItem(row);
 		} catch (error) {
-			if (deps.ai.limitRetryAt(error)) {
-				throw error;
-			}
-			stats.errors++;
-			const message = errorText(error);
-			deps.log(`extract: failed ${row.url}: ${message}`);
-			await recordFailure(
-				deps,
-				row._id,
-				row.attempts ?? 0,
-				`extract: ${message}`
-			);
+			await countStageError(deps, stats, error, () => {
+				const message = errorText(error);
+				deps.log(`extract: failed ${row.url}: ${message}`);
+				return recordFailure(deps, row, `extract: ${message}`);
+			});
 		}
 	};
 
@@ -140,21 +135,13 @@ export async function runExtract(
 			content: content.text,
 			pageUnreadable: content.state !== "ok",
 		});
-		const callStart = Date.now();
-		stats.calls++;
-		try {
-			return (
-				await deps.ai.queryObject(
-					prompt,
-					extractSystemPrompt(),
-					ExtractAnswerSchema,
-					EXTRACT_TIMEOUT_MS,
-					{ model: deps.ai.extractModel }
-				)
-			).object;
-		} finally {
-			stats.callSeconds += (Date.now() - callStart) / 1000;
-		}
+		return askStageModel(deps, stats, {
+			model: deps.ai.extractModel,
+			prompt,
+			schema: ExtractAnswerSchema,
+			system: extractSystemPrompt(),
+			timeoutMs: EXTRACT_TIMEOUT_MS,
+		});
 	};
 
 	// The model saw no product. Trust that only when it read the page: an
@@ -270,8 +257,7 @@ export async function runExtract(
 			stats.errors++;
 			await recordFailure(
 				deps,
-				row._id,
-				row.attempts ?? 0,
+				row,
 				`extract: page unreadable and no shared context (${content.error ?? "unknown"})`
 			);
 			return;

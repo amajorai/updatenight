@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { PipelineDeps } from "./deps.ts";
 import {
-	recordBatchFailure,
 	recordFailure,
 	startStageJob,
 	WAITING_TRIAGE,
@@ -9,6 +8,7 @@ import {
 import { chunk } from "./run-pool.ts";
 import type { SharePayload } from "./shares.ts";
 import {
+	askBatchModel,
 	DEFAULT_CONCURRENCY,
 	loadWaitingRows,
 	runTrackedStagePool,
@@ -86,53 +86,29 @@ export async function runTriage(
 	const batches = chunk(rows, batchSize);
 	deps.log(`triage: ${rows.length} items in ${batches.length} calls`);
 
-	const askTriage = async (prompt: string): Promise<unknown> => {
-		const callStart = Date.now();
-		stats.calls++;
-		try {
-			return (
-				await deps.ai.queryObject(
-					prompt,
-					TRIAGE_SYSTEM,
-					AnswerSchema,
-					TRIAGE_TIMEOUT_MS,
-					{ model: deps.ai.triageModel }
-				)
-			).object;
-		} finally {
-			stats.callSeconds += (Date.now() - callStart) / 1000;
-		}
-	};
-
 	const triageBatch = async (batch: Row[]) => {
 		const ids = batch.map((_row, index) => String(index + 1));
 		const prompt = buildTriagePrompt(
 			batch.map((row, index) => triageInputOf(row, ids[index] ?? "")),
 			deps.now()
 		);
-		let answer: unknown;
-		try {
-			answer = await askTriage(prompt);
-		} catch (error) {
-			if (deps.ai.limitRetryAt(error)) {
-				throw error;
-			}
-			stats.errors++;
-			await recordBatchFailure(deps, "triage", batch, error);
+		const asked = await askBatchModel(deps, stats, "triage", batch, {
+			model: deps.ai.triageModel,
+			prompt,
+			schema: AnswerSchema,
+			system: TRIAGE_SYSTEM,
+			timeoutMs: TRIAGE_TIMEOUT_MS,
+		});
+		if (!asked) {
 			return;
 		}
-		const decisions = parseTriageAnswer(answer, ids);
+		const decisions = parseTriageAnswer(asked.answer, ids);
 		const at = deps.now();
 		for (const [index, row] of batch.entries()) {
 			const decision = decisions.get(ids[index] ?? "");
 			if (!decision) {
 				stats.missing++;
-				await recordFailure(
-					deps,
-					row._id,
-					row.attempts ?? 0,
-					"triage: no answer for this item"
-				);
+				await recordFailure(deps, row, "triage: no answer for this item");
 				continue;
 			}
 			await RawSource.updateOne(

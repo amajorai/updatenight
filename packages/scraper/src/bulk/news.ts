@@ -22,6 +22,8 @@ import {
 import { chunk } from "./run-pool.ts";
 import type { SharePayload } from "./shares.ts";
 import {
+	askBatchModel,
+	countStageError,
 	DEFAULT_CONCURRENCY,
 	loadWaitingRows,
 	runTrackedStagePool,
@@ -189,42 +191,24 @@ export async function runNews(
 			return;
 		}
 		const ids = readable.map(({ input }) => input.id);
-		let answer: unknown;
-		try {
-			answer = await askNews(readable.map(({ input }) => input));
-		} catch (error) {
-			if (deps.ai.limitRetryAt(error)) {
-				throw error;
+		const asked = await askBatchModel(
+			deps,
+			stats,
+			"news",
+			readable.map(({ row }) => row),
+			{
+				model: deps.ai.extractModel,
+				prompt: buildNewsPrompt(readable.map(({ input }) => input)),
+				schema: AnswerSchema,
+				system: NEWS_SYSTEM,
+				timeoutMs: NEWS_TIMEOUT_MS,
 			}
-			stats.errors++;
-			await recordBatchFailure(
-				deps,
-				"news",
-				readable.map(({ row }) => row),
-				error
-			);
+		);
+		if (!asked) {
 			return;
 		}
-		await applyDecisions(readable, parseNewsAnswer(answer, ids));
+		await applyDecisions(readable, parseNewsAnswer(asked.answer, ids));
 		await job.progress(stats);
-	};
-
-	const askNews = async (inputs: NewsInput[]): Promise<unknown> => {
-		const callStart = Date.now();
-		stats.calls++;
-		try {
-			return (
-				await deps.ai.queryObject(
-					buildNewsPrompt(inputs),
-					NEWS_SYSTEM,
-					AnswerSchema,
-					NEWS_TIMEOUT_MS,
-					{ model: deps.ai.extractModel }
-				)
-			).object;
-		} finally {
-			stats.callSeconds += (Date.now() - callStart) / 1000;
-		}
 	};
 
 	const applyDecisions = async (
@@ -236,12 +220,7 @@ export async function runNews(
 			const decision = decisions.get(input.id);
 			if (!decision) {
 				stats.missing++;
-				await recordFailure(
-					deps,
-					row._id,
-					row.attempts ?? 0,
-					"news: no answer for this item"
-				);
+				await recordFailure(deps, row, "news: no answer for this item");
 				continue;
 			}
 			if (decision.kind === "skip") {
@@ -280,11 +259,9 @@ export async function runNews(
 		try {
 			await writeBatch(batch);
 		} catch (error) {
-			if (deps.ai.limitRetryAt(error)) {
-				throw error;
-			}
-			stats.errors++;
-			await recordBatchFailure(deps, "news", batch, error);
+			await countStageError(deps, stats, error, () =>
+				recordBatchFailure(deps, "news", batch, error)
+			);
 		}
 	};
 

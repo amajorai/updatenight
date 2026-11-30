@@ -42,7 +42,7 @@ import { MAX_COMPONENTS_PER_LIBRARY } from "../component-libraries.ts";
 import { errorText, type PipelineDeps } from "./deps.ts";
 import { type PageLink, pageLinks } from "./page-links.ts";
 import { htmlToText } from "./page-text.ts";
-import { runStagePool } from "./stage-run.ts";
+import { countStageError, runStagePool } from "./stage-run.ts";
 
 const AI_TIMEOUT_MS = 180_000;
 const AI_DEFAULT_CONCURRENCY = 2;
@@ -350,12 +350,10 @@ export async function runComponentsAi(
 			try {
 				await one(library);
 			} catch (error) {
-				if (deps.ai.limitRetryAt(error)) {
-					throw error;
-				}
-				stats.errors++;
-				deps.log(
-					`components-ai: ${library.slug} failed: ${errorText(error)}`
+				await countStageError(deps, stats, error, async () =>
+					deps.log(
+						`components-ai: ${library.slug} failed: ${errorText(error)}`
+					)
 				);
 			}
 		},
