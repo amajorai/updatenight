@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectArtwork } from "@/src/components/community/project-card";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { PageShare } from "@/src/components/share/page-share";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
@@ -138,6 +139,13 @@ export default async function ProjectPage({
 									View source
 								</a>
 							)}
+							<PageShare
+								kind="project"
+								path={`/projects/${encodeURIComponent(projectId)}`}
+								tagline={project.tagline}
+								title={project.title}
+								triggerClassName="h-10"
+							/>
 						</div>
 						<div className="mt-7 border-border/60 border-t pt-6">
 							<h2 className="font-semibold text-base">About this project</h2>

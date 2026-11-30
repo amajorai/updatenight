@@ -10,6 +10,8 @@ import { EntryMeta } from "@/src/components/entry-meta";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import { JsonLd } from "@/src/components/json-ld";
 import { EntryLinks } from "@/src/components/seo/entry-links";
+import { ListingShareExtras } from "@/src/components/share/listing-share-extras";
+import { PageShare } from "@/src/components/share/page-share";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
 import { catalogEntryJsonLd } from "@/src/lib/json-ld";
 import { categoryChipHref } from "@/src/lib/seo/landings";
@@ -198,6 +200,13 @@ export default async function SkillPage({
 							Docs
 						</a>
 					)}
+					<PageShare
+						count={{ kind: "skill", slug: entry.slug }}
+						kind="skill"
+						path={`/skills/${entry.slug}`}
+						tagline={entry.tagline}
+						title={entry.name}
+					/>
 				</div>
 				{entry.categories.length > 0 && (
 					<div className="mt-3 flex flex-wrap gap-1.5">
@@ -266,6 +275,13 @@ export default async function SkillPage({
 			<Suspense fallback={null}>
 				<EntryLinks entry={entry} kind="skill" />
 			</Suspense>
+			<ListingShareExtras
+				className="mt-10 border-border/60 border-t pt-6"
+				kind="skill"
+				name={entry.name}
+				slug={entry.slug}
+				tagline={entry.tagline}
+			/>
 		</div>
 	);
 }

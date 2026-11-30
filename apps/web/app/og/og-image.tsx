@@ -1,26 +1,50 @@
-import { ImageResponse } from "@takumi-rs/image-response";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { publicFetch } from "@/src/lib/public-api";
-import { OgTemplate } from "./og-template";
+import { entryFacts, ogLogoHosts } from "./og-facts";
+import { loadOgLogo } from "./og-logo";
+import { renderOg } from "./og-render";
+import { OgEntry, OgSite } from "./og-templates";
 
-export const OG_SIZE = { width: 1200, height: 630 } as const;
+export { OG_SIZE } from "./og-theme";
 
 /** How long a rendered entry card may be served before it is rebuilt. */
 export const OG_REVALIDATE_SECONDS = 86_400;
 
+/** The public fields of one entry that a share image uses. */
+export interface OgEntryData {
+	brand?: { logo?: string; name: string } | null;
+	kind: string;
+	name: string;
+	pricing?: string;
+	tagline?: string;
+}
+
+/** The site card (home and pages without a card of their own), as PNG. */
+export function renderSiteImage(props: { subtitle?: string; title?: string }) {
+	return renderOg(<OgSite {...props} />);
+}
+
 /**
- * Render a share card as PNG: some unfurlers (older Slack, several
- * messengers) do not show WebP.
+ * The card of a tool, skill, MCP server, library or component, as PNG. The
+ * logo is the publisher's, fetched from an allowed host with a short timeout;
+ * without it the card shows the monogram. `maker` overrides the publisher
+ * name (a component shows its library).
  */
-export function renderOgImage(props: {
-	kind?: string;
-	subtitle?: string;
-	title: string;
-}) {
-	return new ImageResponse(<OgTemplate {...props} />, {
-		...OG_SIZE,
-		format: "png",
-	});
+export async function renderEntryImage(
+	entry: OgEntryData,
+	{ kind, maker }: { kind: string; maker?: string }
+) {
+	const logo = await loadOgLogo(entry.brand?.logo, ogLogoHosts());
+	return renderOg(
+		<OgEntry
+			facts={entryFacts(entry)}
+			kind={kind}
+			logo={logo}
+			maker={maker ?? entry.brand?.name}
+			name={entry.name}
+			tagline={entry.tagline}
+		/>
+	);
 }
 
 /**
@@ -30,7 +54,7 @@ export function renderOgImage(props: {
  */
 export async function fetchOgEntry(
 	apiPath: string
-): Promise<{ kind: string; name: string; tagline?: string } | null> {
+): Promise<OgEntryData | null> {
 	try {
 		return await publicFetch(apiPath, { revalidate: OG_REVALIDATE_SECONDS });
 	} catch (error) {

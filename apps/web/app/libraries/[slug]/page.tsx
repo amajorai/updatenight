@@ -9,6 +9,8 @@ import { JsonLd } from "@/src/components/json-ld";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
+import { ListingShareExtras } from "@/src/components/share/listing-share-extras";
+import { PageShare } from "@/src/components/share/page-share";
 import {
 	fetchComponentLibrary,
 	fetchComponentsForLibrary,
@@ -124,6 +126,13 @@ export default async function ComponentLibraryPage({
 						</a>
 					)}
 					<SavePopover entryId={library._id} size="md" />
+					<PageShare
+						count={{ kind: "library", slug: library.slug }}
+						kind="library"
+						path={path}
+						tagline={library.tagline}
+						title={library.name}
+					/>
 				</div>
 			</div>
 
@@ -188,6 +197,13 @@ export default async function ComponentLibraryPage({
 				)}
 			</div>
 			<ComponentMasonryGallery components={components} />
+			<ListingShareExtras
+				className="mt-10 border-border/60 border-t pt-6"
+				kind="library"
+				name={library.name}
+				slug={library.slug}
+				tagline={library.tagline}
+			/>
 		</PageShell>
 	);
 }

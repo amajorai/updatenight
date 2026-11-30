@@ -1,6 +1,7 @@
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryBrowser } from "@/src/components/discovery";
 import { ListingError } from "@/src/components/listing-error";
+import { ListShare } from "@/src/components/share/list-share";
 import { skillsListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -122,13 +123,16 @@ export default async function SkillsPage({
 	}
 
 	return (
-		<DiscoveryBrowser
-			basePath="/skills"
-			data={data}
-			emptyMessage="No skills yet. Check back soon."
-			itemLabel="skills"
-			subtitle={SUBTITLE}
-			title={TITLE}
-		/>
+		<>
+			<DiscoveryBrowser
+				basePath="/skills"
+				data={data}
+				emptyMessage="No skills yet. Check back soon."
+				itemLabel="skills"
+				subtitle={SUBTITLE}
+				title={TITLE}
+			/>
+			<ListShare path="/skills" title={TITLE} />
+		</>
 	);
 }

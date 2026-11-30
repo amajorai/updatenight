@@ -1,6 +1,7 @@
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryBrowser } from "@/src/components/discovery";
 import { ListingError } from "@/src/components/listing-error";
+import { ListShare } from "@/src/components/share/list-share";
 import { toolsListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -122,13 +123,16 @@ export default async function ToolsPage({
 	}
 
 	return (
-		<DiscoveryBrowser
-			basePath="/tools"
-			data={data}
-			emptyMessage="No tools yet. Check back soon."
-			itemLabel="tools"
-			subtitle={SUBTITLE}
-			title={TITLE}
-		/>
+		<>
+			<DiscoveryBrowser
+				basePath="/tools"
+				data={data}
+				emptyMessage="No tools yet. Check back soon."
+				itemLabel="tools"
+				subtitle={SUBTITLE}
+				title={TITLE}
+			/>
+			<ListShare path="/tools" title={TITLE} />
+		</>
 	);
 }

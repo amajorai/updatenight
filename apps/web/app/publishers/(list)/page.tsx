@@ -1,5 +1,6 @@
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import { ListingError } from "@/src/components/listing-error";
+import { ListShare } from "@/src/components/share/list-share";
 import { publishersListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 import { PublishersClient } from "./publishers-client";
@@ -53,5 +54,10 @@ export default async function PublishersPage() {
 		);
 	}
 
-	return <PublishersClient publishers={publishers.map(toDiscoveryEntry)} />;
+	return (
+		<>
+			<PublishersClient publishers={publishers.map(toDiscoveryEntry)} />
+			<ListShare path="/publishers" title="Publishers" />
+		</>
+	);
 }

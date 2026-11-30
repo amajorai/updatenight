@@ -1,6 +1,7 @@
 import type { DiscoveryData, DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryBrowser } from "@/src/components/discovery";
 import { ListingError } from "@/src/components/listing-error";
+import { ListShare } from "@/src/components/share/list-share";
 import { mcpListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -122,13 +123,16 @@ export default async function McpPage({
 	}
 
 	return (
-		<DiscoveryBrowser
-			basePath="/mcp"
-			data={data}
-			emptyMessage="No MCP servers yet. Check back soon."
-			itemLabel="MCP servers"
-			subtitle={SUBTITLE}
-			title={TITLE}
-		/>
+		<>
+			<DiscoveryBrowser
+				basePath="/mcp"
+				data={data}
+				emptyMessage="No MCP servers yet. Check back soon."
+				itemLabel="MCP servers"
+				subtitle={SUBTITLE}
+				title={TITLE}
+			/>
+			<ListShare path="/mcp" title={TITLE} />
+		</>
 	);
 }
