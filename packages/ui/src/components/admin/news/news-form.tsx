@@ -7,12 +7,8 @@ import {
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import type { NewsInput } from "@updatenight/ui/lib/admin/news";
 import { type FormEvent, useState } from "react";
-import type { NewsInput } from "./actions";
-
-// ---------------------------------------------------------------------------
-// NewsForm
-// ---------------------------------------------------------------------------
 
 export interface NewsFormProps {
 	error: string | null;

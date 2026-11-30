@@ -12,6 +12,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 } from "@updatenight/ui/components/dropdown-menu";
+import { useAdminFormSubmit } from "@updatenight/ui/hooks/admin/use-admin-form-submit";
 import { useAdminGrid } from "@updatenight/ui/hooks/admin/use-admin-grid";
 import { useAdminRows } from "@updatenight/ui/hooks/admin/use-admin-rows";
 import { useBrandLogoUpload } from "@updatenight/ui/hooks/admin/use-brand-logo-upload";
@@ -65,8 +66,7 @@ export function BrandsView({
 	});
 	const [creating, setCreating] = useState(false);
 	const [editing, setEditing] = useState<BrandRow | null>(null);
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const form = useAdminFormSubmit(brands.invalidate);
 	const [deleteTarget, setDeleteTarget] = useState<BrandRow | null>(null);
 	const logo = useBrandLogoUpload(brands.invalidate);
 
@@ -98,22 +98,6 @@ export function BrandsView({
 	});
 	const selectedIds = selectedRowIds(grid.table);
 
-	async function save(
-		request: () => Promise<AdminActionResult>,
-		close: () => void
-	) {
-		setSaving(true);
-		setError(null);
-		const result = await request();
-		setSaving(false);
-		if (!result.ok) {
-			setError(result.error ?? "Failed");
-			return;
-		}
-		close();
-		brands.invalidate();
-	}
-
 	async function handleDelete() {
 		if (!deleteTarget) {
 			return;
@@ -128,7 +112,7 @@ export function BrandsView({
 	}
 
 	function openEditor(brand: BrandRow | null) {
-		setError(null);
+		form.setError(null);
 		if (brand) {
 			setEditing(brand);
 		} else {
@@ -220,32 +204,30 @@ export function BrandsView({
 			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 
 			<BrandFormDialog
-				error={error}
+				error={form.error}
 				initial={creating ? EMPTY_BRAND_FORM : null}
 				onClose={() => setCreating(false)}
 				onSubmit={(values) =>
-					save(
-						() => api.create(values),
-						() => setCreating(false)
-					)
+					form.submit(() => api.create(values), {
+						close: () => setCreating(false),
+					})
 				}
-				saving={saving}
+				saving={form.saving}
 				submitLabel="Create"
 				title="New Brand"
 			/>
 			<BrandFormDialog
-				error={error}
+				error={form.error}
 				initial={editing ? brandToInput(editing) : null}
 				onClose={() => setEditing(null)}
 				onSubmit={(values) =>
 					editing
-						? save(
-								() => api.update(editing._id, values),
-								() => setEditing(null)
-							)
+						? form.submit(() => api.update(editing._id, values), {
+								close: () => setEditing(null),
+							})
 						: Promise.resolve()
 				}
-				saving={saving}
+				saving={form.saving}
 				submitLabel="Save"
 				title="Edit Brand"
 			/>

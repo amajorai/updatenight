@@ -1,14 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import type { NewsRow } from "@updatenight/ui/lib/admin/news";
 import { Loader2Icon } from "lucide-react";
-import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
-import type { NewsRow } from "./actions";
 
-// ---------------------------------------------------------------------------
-// Columns
-// ---------------------------------------------------------------------------
-
+/** Columns of the news grid, after the select column. */
 export const NEWS_COLUMNS: ColumnDef<NewsRow>[] = [
-	getDataGridSelectColumn<NewsRow>(),
 	{
 		accessorKey: "title",
 		header: "Title",

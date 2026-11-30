@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminFormDialog } from "@updatenight/ui/components/admin/admin-form-dialog";
 import { BrandForm } from "@updatenight/ui/components/admin/brands/brand-form";
 import { Button } from "@updatenight/ui/components/button";
 import {
@@ -31,30 +32,23 @@ export function BrandFormDialog({
 	title: string;
 }) {
 	return (
-		<Dialog
-			onOpenChange={(open) => {
-				if (!open) {
-					onClose();
-				}
-			}}
+		<AdminFormDialog
+			className="sm:max-w-lg"
+			onClose={onClose}
 			open={initial !== null}
+			title={title}
 		>
-			<DialogContent className="sm:max-w-lg">
-				<DialogHeader>
-					<DialogTitle>{title}</DialogTitle>
-				</DialogHeader>
-				{initial && (
-					<BrandForm
-						error={error}
-						initial={initial}
-						onCancel={onClose}
-						onSubmit={onSubmit}
-						saving={saving}
-						submitLabel={submitLabel}
-					/>
-				)}
-			</DialogContent>
-		</Dialog>
+			{initial && (
+				<BrandForm
+					error={error}
+					initial={initial}
+					onCancel={onClose}
+					onSubmit={onSubmit}
+					saving={saving}
+					submitLabel={submitLabel}
+				/>
+			)}
+		</AdminFormDialog>
 	);
 }
 
