@@ -1,10 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { Check } from "lucide-react";
-import { useState } from "react";
-import { authMiddleware } from "@/middleware/auth";
-import { PageHeader } from "@/components/page-header";
-import { SlidingNumber } from "@/components/sliding-number";
+import type { Tier } from "@updatenight/types";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
@@ -16,7 +12,11 @@ import {
 	CardTitle,
 } from "@updatenight/ui/components/card";
 import { Progress } from "@updatenight/ui/components/progress";
-import type { Tier } from "@updatenight/types";
+import { SlidingNumber } from "@updatenight/ui/components/sliding-number";
+import { Check } from "lucide-react";
+import { useState } from "react";
+import { PageHeader } from "@/components/page-header";
+import { authMiddleware } from "@/middleware/auth";
 
 const createCheckoutFn = createServerFn({ method: "POST" })
 	.inputValidator((data: { tier: Tier; period: "monthly" | "yearly" }) => data)

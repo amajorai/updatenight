@@ -12,11 +12,11 @@ import {
 	CardTitle,
 } from "@updatenight/ui/components/card";
 import { Progress } from "@updatenight/ui/components/progress";
+import { SlidingNumber } from "@updatenight/ui/components/sliding-number";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
 import { PricingFaq } from "@/src/components/pricing-faq";
-import { SlidingNumber } from "@/src/components/sliding-number";
 import { connectionMessage } from "@/src/lib/offline/online";
 import {
 	createProjectPackCheckout,
