@@ -147,6 +147,8 @@ mock.module("better-auth/plugins", () => ({
 }));
 
 const { createAuth, requireRole, requireUser } = await import("./index.ts");
+// The real parser better-auth runs on the body of sign-up and update-user.
+const { parseUserInput } = await import("better-auth/db");
 
 function configure(overrides: Record<string, string | undefined> = {}) {
 	for (const key of Object.keys(env)) {
@@ -428,6 +430,31 @@ describe("who may create an organization", () => {
 		for (const role of ["owner", "ADMIN", "", undefined]) {
 			expect(await mayCreate({ id: "user-1", role })).toBe(false);
 		}
+	});
+});
+
+describe("fields of an account that a request cannot set", () => {
+	const userInput = (data: Row, action: "create" | "update"): Row =>
+		parseUserInput(configure().auth as never, data, action);
+
+	// personalOrgId names the organization whose quota a user spends. When a
+	// user could write it, the user could point the account at somebody
+	// else's organization.
+	it("refuses personalOrgId and role in POST /update-user", () => {
+		for (const field of ["personalOrgId", "role"]) {
+			for (const value of ["someone-elses-org", "admin", { $ne: null }]) {
+				expect(() => userInput({ [field]: value }, "update")).toThrow(
+					`${field} is not allowed to be set`
+				);
+			}
+		}
+		expect(userInput({ personalOrgId: "" }, "update")).toEqual({});
+	});
+
+	it("keeps the defaults at sign-up whatever the request sends", () => {
+		expect(
+			userInput({ personalOrgId: "someone-elses-org", role: "admin" }, "create")
+		).toEqual({ personalOrgId: "", role: "user" });
 	});
 });
 

@@ -87,15 +87,23 @@ export function createAuth() {
 	return betterAuth({
 		database: mongodbAdapter(client.db()),
 		user: {
+			// Neither field may come from a request: POST /update-user and
+			// sign-up take every additional field that is not input false. The
+			// role is already input false through the admin plugin, whose field
+			// wins; it is said here too so that removing the plugin does not
+			// open it. personalOrgId is written by the server only (the create
+			// hook below and the quota code).
 			additionalFields: {
 				role: {
 					type: "string",
 					defaultValue: "user",
+					input: false,
 				},
 				personalOrgId: {
 					type: "string",
 					defaultValue: "",
 					required: false,
+					input: false,
 				},
 			},
 		},
