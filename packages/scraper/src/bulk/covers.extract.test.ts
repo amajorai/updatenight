@@ -1,15 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { fakePipelineDeps } from "../testing/pipeline-deps.ts";
 import { repoContent } from "./covers.fixtures.ts";
-import type { PipelineDeps } from "./deps.ts";
 import { buildEntryFields, ExtractAnswerSchema } from "./extract.ts";
 
 describe("extract keeps the website and the repo apart", () => {
-	const deps = {
-		ai: { extractModel: "fake" },
-		assertPublicUrl: async () => undefined,
-		now: () => new Date("2026-11-29T00:00:00Z"),
-		resolveBrandId: async () => undefined,
-	} as unknown as PipelineDeps;
+	const { deps } = fakePipelineDeps();
 
 	test("a GitHub homepage answer gives way to the repo's website", async () => {
 		const answer = ExtractAnswerSchema.parse({

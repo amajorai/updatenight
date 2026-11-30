@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { PipelineDeps } from "./deps.ts";
+import { fakePipelineDeps, rowsModel } from "../testing/pipeline-deps.ts";
 import {
 	buildRelatedIndex,
 	COMMON_IN_STORIES,
@@ -320,43 +320,15 @@ describe("ranking", () => {
 
 type Row = Record<string, unknown>;
 
+// Entries and stories share one list of filters, in the order of the reads.
 function fakeDeps(entries: RelatedEntry[], stories: Row[]) {
-	const updates: Array<{ filter: Row; update: Row }> = [];
-	const lines: string[] = [];
 	const filters: Row[] = [];
-	const chain = (rows: unknown[]) => {
-		const query = {
-			select: () => query,
-			sort: () => query,
-			limit: () => query,
-			lean: () => Promise.resolve(rows),
-		};
-		return query;
-	};
-	const deps = {
-		connect: () => Promise.resolve(),
-		models: {
-			Entry: {
-				find(filter: Row) {
-					filters.push(filter);
-					return chain(entries);
-				},
-			},
-			News: {
-				find(filter: Row) {
-					filters.push(filter);
-					return chain(stories);
-				},
-				updateOne(filter: Row, update: Row) {
-					updates.push({ filter, update });
-					return Promise.resolve();
-				},
-			},
-		},
-		log: (line: string) => lines.push(line),
-		now: () => new Date("2026-11-29T00:00:00Z"),
-	} as unknown as PipelineDeps;
-	return { deps, updates, lines, filters };
+	const Entry = rowsModel(entries, filters);
+	const News = rowsModel(stories, filters);
+	const { deps, lines } = fakePipelineDeps({
+		models: { Entry: Entry.model, News: News.model },
+	});
+	return { deps, updates: News.updates, lines, filters };
 }
 
 describe("news-related bulk stage", () => {

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { fakeSend } from "../testing/guarded-send.ts";
+import { gifBytes } from "../testing/image-bytes.ts";
 import {
 	fetchPublicImage,
-	type GuardedRequest,
 	type GuardedResponse,
 	MAX_IMAGE_BYTES,
 	type PinnedTarget,
@@ -11,41 +12,12 @@ import {
 // IP literals only: the real guard runs and no DNS lookup is made.
 const PUBLIC_V4 = "93.184.215.14";
 
-function gifBytes(width: number, height: number): Uint8Array {
-	// imageSize wants at least 24 bytes of header.
-	const bytes = new Uint8Array(32);
-	bytes.set(new TextEncoder().encode("GIF89a"));
-	const view = new DataView(bytes.buffer);
-	view.setUint16(6, width, true);
-	view.setUint16(8, height, true);
-	return bytes;
-}
-
 function fixtureResolve(value: string): Promise<PinnedTarget> {
 	const url = new URL(value);
 	return Promise.resolve({
 		url,
 		address: { address: PUBLIC_V4, family: 4 },
 	});
-}
-
-function scriptedSend(answers: Partial<GuardedResponse>[]) {
-	const sent: Array<{ request: GuardedRequest; url: string }> = [];
-	const send = (
-		target: PinnedTarget,
-		request: GuardedRequest
-	): Promise<GuardedResponse> => {
-		sent.push({ url: target.url.href, request });
-		const answer = answers[sent.length - 1] ?? {};
-		return Promise.resolve({
-			status: 200,
-			headers: {},
-			body: new Uint8Array(),
-			url: target.url.href,
-			...answer,
-		});
-	};
-	return { send, sent };
 }
 
 describe("pinned targets", () => {
@@ -84,7 +56,7 @@ describe("pinned targets", () => {
 
 describe("public image fetch", () => {
 	test("asks for an image within the size cap and names it by its real type", async () => {
-		const { send, sent } = scriptedSend([
+		const { send, sent } = fakeSend([
 			{
 				headers: { "content-type": "image/png; charset=binary" },
 				body: gifBytes(640, 360),
@@ -101,7 +73,7 @@ describe("public image fetch", () => {
 	});
 
 	test("resolves a relative redirect against the current hop", async () => {
-		const { send, sent } = scriptedSend([
+		const { send, sent } = fakeSend([
 			{ status: 307, headers: { location: "/img/b.gif" } },
 			{ headers: { "content-type": "image/gif" }, body: gifBytes(800, 400) },
 		]);
@@ -118,7 +90,7 @@ describe("public image fetch", () => {
 
 	test("stops after four redirects", async () => {
 		const hop = { status: 302, headers: { location: "/next" } };
-		const { send, sent } = scriptedSend([hop, hop, hop, hop, hop, hop]);
+		const { send, sent } = fakeSend([hop, hop, hop, hop, hop, hop]);
 		await expect(
 			fetchPublicImage("https://cdn.example.com/a.gif", {
 				resolve: fixtureResolve,
@@ -129,7 +101,7 @@ describe("public image fetch", () => {
 	});
 
 	test("a redirect without a location is an error", async () => {
-		const { send } = scriptedSend([{ status: 301 }]);
+		const { send } = fakeSend([{ status: 301 }]);
 		await expect(
 			fetchPublicImage("https://cdn.example.com/a.gif", {
 				resolve: fixtureResolve,
@@ -152,7 +124,7 @@ describe("public image fetch", () => {
 			],
 		];
 		for (const [answer, message] of cases) {
-			const { send } = scriptedSend([answer]);
+			const { send } = fakeSend([answer]);
 			await expect(
 				fetchPublicImage("https://cdn.example.com/a.gif", {
 					resolve: fixtureResolve,

@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { FakeEntryModel } from "../component-libraries/fake-entry-model.ts";
-import type { PipelineDeps } from "./deps.ts";
+import { FakeEntryModel } from "../testing/fake-entry-model.ts";
+import { FakeScrapeJobModel } from "../testing/fake-scrape-job-model.ts";
+import {
+	fakeAi,
+	fakePipelineDeps,
+	noClaudeLogin,
+} from "../testing/pipeline-deps.ts";
 import { planEntry, runNormalizeCategories } from "./normalize-categories.ts";
 
 describe("planning one entry", () => {
@@ -75,37 +80,16 @@ function fakeDeps(
 	answer: unknown,
 	options: { login?: boolean } = {}
 ) {
-	const prompts: Array<{ prompt: string; system: string }> = [];
-	const logs: string[] = [];
-	const jobSaves: Record<string, unknown>[] = [];
-	const ScrapeJob = {
-		create: (fields: Record<string, unknown>) => {
-			const doc: Record<string, unknown> = { _id: "job1", ...fields };
-			doc.save = () => {
-				jobSaves.push({ status: doc.status, stats: doc.stats });
-				return Promise.resolve(doc);
-			};
-			return Promise.resolve(doc);
-		},
-	};
-	const deps = {
-		ai: {
-			requireLogin: () => {
-				if (options.login === false) {
-					throw new Error("no Claude login");
-				}
-			},
-			triageModel: "fake-triage",
-			queryObject: (prompt: string, system: string) => {
-				prompts.push({ prompt, system });
-				return Promise.resolve({ object: answer, usage: {} });
-			},
-		},
-		connect: () => Promise.resolve(),
-		log: (line: string) => logs.push(line),
+	const { ai, prompts } = fakeAi(
+		answer,
+		options.login === false ? { requireLogin: noClaudeLogin() } : {}
+	);
+	const ScrapeJob = new FakeScrapeJobModel();
+	const { deps, lines } = fakePipelineDeps({
+		ai,
 		models: { Entry, ScrapeJob },
-	} as unknown as PipelineDeps;
-	return { deps, jobSaves, logs, prompts };
+	});
+	return { deps, jobSaves: ScrapeJob.saves, logs: lines, prompts };
 }
 
 function seedEntries() {

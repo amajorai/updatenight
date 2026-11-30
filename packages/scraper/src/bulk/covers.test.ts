@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { fakePipelineDeps } from "../testing/pipeline-deps.ts";
 import type { SourceContent } from "./content.ts";
 import type { CaptureResult, CoverBrowser } from "./cover-browser.ts";
 import { image, repoContent } from "./covers.fixtures.ts";
 import { type CoverServices, resolveCover, saveCover } from "./covers.ts";
-import type { PipelineDeps } from "./deps.ts";
 import type { FetchedImage } from "./guarded-fetch.ts";
 
 interface FakeOptions {
@@ -199,7 +199,7 @@ describe("cover rules end to end with fakes", () => {
 
 	test("an entry with no cover stays unchecked for the next run", async () => {
 		const sets: Record<string, unknown>[] = [];
-		const deps = {
+		const { deps } = fakePipelineDeps({
 			models: {
 				Entry: {
 					updateOne: (
@@ -211,7 +211,7 @@ describe("cover rules end to end with fakes", () => {
 					},
 				},
 			},
-		} as unknown as PipelineDeps;
+		});
 		const checkedAt = new Date("2026-11-29T00:00:00Z");
 		const entry = { kind: "tool", slug: "acme" };
 		await saveCover(

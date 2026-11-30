@@ -3,7 +3,7 @@ import {
 	PublicFetchError,
 	type PublicRequestOptions,
 } from "../component-libraries.ts";
-import { FakeEntryModel } from "./fake-entry-model.ts";
+import { FakeEntryModel } from "../testing/fake-entry-model.ts";
 import { fetchGithubHead } from "./github-refs.ts";
 import { runGithubWatch } from "./github-watch.ts";
 

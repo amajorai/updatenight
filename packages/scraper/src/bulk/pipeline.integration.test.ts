@@ -3,8 +3,9 @@ import { Entry } from "@updatenight/db/models/entry.model";
 import { News } from "@updatenight/db/models/news.model";
 import { RawSource } from "@updatenight/db/models/raw-source.model";
 import { ScrapeJob } from "@updatenight/db/models/scrape-job.model";
+import { fakeAi, fakePipelineDeps } from "../testing/pipeline-deps.ts";
 import type { SourceContent } from "./content.ts";
-import { type PipelineDeps, StageLimitError } from "./deps.ts";
+import { StageLimitError } from "./deps.ts";
 import { runExtract } from "./extract.ts";
 import { parseStarredItems } from "./github-stars-source.ts";
 import { ingestMessages } from "./ingest.ts";
@@ -69,7 +70,7 @@ function fakeAnswer(prompt: string, system: string) {
 			.filter((item) => item.url !== dropNextTriageItem)
 			.map((item) => ({ id: item.id, ...triageAnswers[item.url] }));
 		dropNextTriageItem = null;
-		return { object: { items }, usage: {} };
+		return { items };
 	}
 	if (system.includes("news items")) {
 		const items = promptItems(prompt).map((item) => ({
@@ -81,29 +82,21 @@ function fakeAnswer(prompt: string, system: string) {
 			sentiment: "neutral",
 			topics: ["Sync"],
 		}));
-		return { object: { items }, usage: {} };
+		return { items };
 	}
 	return {
-		object: {
-			verdict: "entry",
-			kind: "tool",
-			name: "Acme",
-			tagline: "Deploy previews for every pull request",
-			description: "Acme builds a preview deployment for each pull request.",
-			homepageUrl: "https://acme.dev",
-			pricing: "freemium",
-			categories: ["devops", "Developer Tools"],
-			tags: ["Preview Deploys"],
-			confidence: 0.9,
-		},
-		usage: {},
+		verdict: "entry",
+		kind: "tool",
+		name: "Acme",
+		tagline: "Deploy previews for every pull request",
+		description: "Acme builds a preview deployment for each pull request.",
+		homepageUrl: "https://acme.dev",
+		pricing: "freemium",
+		categories: ["devops", "Developer Tools"],
+		tags: ["Preview Deploys"],
+		confidence: 0.9,
 	};
 }
-
-const fakeQuery = ((prompt: string, system: string) =>
-	Promise.resolve().then(() =>
-		fakeAnswer(prompt, system)
-	)) as unknown as PipelineDeps["ai"]["queryObject"];
 
 function page(url: string): SourceContent {
 	return {
@@ -114,23 +107,15 @@ function page(url: string): SourceContent {
 	};
 }
 
-const deps: PipelineDeps = {
-	ai: {
-		queryObject: fakeQuery,
-		triageModel: "fake-triage",
-		extractModel: "fake-extract",
+const { deps } = fakePipelineDeps({
+	ai: fakeAi(fakeAnswer, {
 		limitRetryAt: (error) =>
 			error instanceof FakeLimitError ? error.retryAt : null,
-		requireLogin: () => undefined,
-	},
-	assertPublicUrl: async () => undefined,
-	connect: async () => undefined,
+	}).ai,
 	fetchContent: async (url) => page(url),
-	log: () => undefined,
 	models: { Entry, News, RawSource, ScrapeJob },
 	now: () => new Date("2026-11-26T12:00:00Z"),
-	resolveBrandId: async () => undefined,
-};
+});
 
 function message(
 	id: string,
