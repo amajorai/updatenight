@@ -1,8 +1,6 @@
 "use client";
 
 import {
-	IconCheck,
-	IconFolder,
 	IconFolderPlus,
 	IconHeart,
 	IconHeartFilled,
@@ -10,7 +8,6 @@ import {
 	IconX,
 } from "@tabler/icons-react";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
-import { Input } from "@updatenight/ui/components/input";
 import {
 	Popover,
 	PopoverContent,
@@ -28,6 +25,14 @@ import {
 	toggleSave,
 	updateSaveCollections,
 } from "@/src/actions/save-actions";
+import {
+	type CollectionItem,
+	SaveFolderList,
+} from "@/src/components/save-popover-folders";
+import {
+	getSaveErrorMessage,
+	getSavePopoverDescription,
+} from "@/src/components/save-popover-messages";
 import { persistCollectionUpdate } from "@/src/lib/collection-updates";
 import { isOfflineNow } from "@/src/lib/offline/online";
 import {
@@ -39,11 +44,6 @@ import {
 } from "@/src/lib/offline/outbox";
 import { warmSavedItemsWhenIdle } from "@/src/lib/offline/saved-warm";
 import { useOnline } from "@/src/lib/offline/use-online";
-
-interface CollectionItem {
-	_id: string;
-	name: string;
-}
 
 interface SavePopoverProps {
 	className?: string;
@@ -390,90 +390,21 @@ export function SavePopover({
 				)}
 				{saved && isPro && !limited && (
 					<>
-						<div className="max-h-52 overflow-y-auto py-1">
-							{collections.length === 0 && !newFolderMode && (
-								<p className="px-3 py-3 text-center text-foreground/40 text-xs">
-									No folders yet
-								</p>
-							)}
-							{saveError === "unavailable" && saved && (
-								<p
-									className="px-3 py-2 text-center text-destructive text-xs"
-									role="alert"
-								>
-									Folder changes could not be saved. Your previous folders were
-									restored.
-								</p>
-							)}
-							{collections.map((col) => {
-								const active = collectionIds.includes(col._id);
-								return (
-									<Button
-										className="flex h-auto w-full items-center justify-start gap-2.5 rounded-none px-3 py-2 text-left text-sm"
-										disabled={collectionUpdating}
-										key={col._id}
-										onClick={() => handleToggleCollection(col._id)}
-										variant="ghost"
-									>
-										<IconFolder className="size-3.5 shrink-0 text-foreground/50" />
-										<span className="flex-1 truncate text-foreground/80">
-											{col.name}
-										</span>
-										{active && (
-											<IconCheck className="size-3.5 shrink-0 text-primary" />
-										)}
-									</Button>
-								);
-							})}
-
-							{newFolderMode && (
-								<div className="flex items-center gap-1.5 px-2 py-1.5">
-									<IconFolder className="size-3.5 shrink-0 text-foreground/40" />
-									<Input
-										className="h-7 flex-1 rounded-sm border-0 bg-foreground/8 text-sm placeholder:text-foreground/30 focus-visible:ring-1 focus-visible:ring-ring"
-										disabled={creatingFolder || collectionUpdating}
-										maxLength={100}
-										onChange={(e) => setNewFolderName(e.target.value)}
-										onKeyDown={(e) => {
-											if (e.key === "Enter") {
-												handleCreateFolder();
-											}
-											if (e.key === "Escape") {
-												setNewFolderMode(false);
-												setNewFolderName("");
-											}
-										}}
-										placeholder="Folder name"
-										ref={newFolderInputRef}
-										value={newFolderName}
-									/>
-									<Button
-										className="text-foreground/50 hover:text-foreground/80"
-										disabled={
-											creatingFolder ||
-											collectionUpdating ||
-											!newFolderName.trim()
-										}
-										onClick={handleCreateFolder}
-										size="icon-xs"
-										variant="ghost"
-									>
-										<IconCheck className="size-3.5" />
-									</Button>
-									<Button
-										className="text-foreground/50 hover:text-foreground/80"
-										onClick={() => {
-											setNewFolderMode(false);
-											setNewFolderName("");
-										}}
-										size="icon-xs"
-										variant="ghost"
-									>
-										<IconX className="size-3.5" />
-									</Button>
-								</div>
-							)}
-						</div>
+						<SaveFolderList
+							collectionIds={collectionIds}
+							collections={collections}
+							collectionUpdating={collectionUpdating}
+							creatingFolder={creatingFolder}
+							handleCreateFolder={handleCreateFolder}
+							handleToggleCollection={handleToggleCollection}
+							newFolderInputRef={newFolderInputRef}
+							newFolderMode={newFolderMode}
+							newFolderName={newFolderName}
+							saved={saved}
+							saveError={saveError}
+							setNewFolderMode={setNewFolderMode}
+							setNewFolderName={setNewFolderName}
+						/>
 
 						<div className="border-foreground/8 border-t px-2 py-1.5">
 							{!newFolderMode && (
@@ -552,40 +483,4 @@ export function SavePopover({
 			</PopoverContent>
 		</Popover>
 	);
-}
-
-function getSavePopoverDescription(
-	saved: boolean,
-	isPro: boolean,
-	error: SaveFailure | null
-): string {
-	if (saved) {
-		if (isPro) {
-			return "Organise into folders";
-		}
-		return "Upgrade to organise into folders";
-	}
-	if (error === "limit") {
-		return "Save limit reached";
-	}
-	if (error === "offline") {
-		return "You're offline";
-	}
-	if (error === "unavailable") {
-		return "Could not save this item";
-	}
-	return "Sign in to keep this item";
-}
-
-function getSaveErrorMessage(error: SaveFailure | null): string {
-	if (error === "limit") {
-		return "Your plan has reached its save limit. Upgrade to save more items.";
-	}
-	if (error === "offline") {
-		return "This device can not keep the change for later. Sign in once with a connection, then saves made offline are kept and synced.";
-	}
-	if (error === "unavailable") {
-		return "The save request failed. Close this panel and try again.";
-	}
-	return "Sign in to keep components and other entries in your library.";
 }
