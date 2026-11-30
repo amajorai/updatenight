@@ -11,14 +11,16 @@ import {
 	CommandList,
 	CommandSeparator,
 } from "@updatenight/ui/components/command";
+import { CellBadgeList } from "@updatenight/ui/components/data-grid/cells/cell-badge-list";
+import { CellEditorPopover } from "@updatenight/ui/components/data-grid/cells/cell-editor-popover";
 import { DataGridCellWrapper } from "@updatenight/ui/components/data-grid/cells/data-grid-cell-wrapper";
 import {
-	Popover,
-	PopoverAnchor,
-	PopoverContent,
-} from "@updatenight/ui/components/popover";
+	useCellDraft,
+	useCellEditing,
+	useEditingSession,
+	useEditingStart,
+} from "@updatenight/ui/hooks/data-grid/use-cell-editing";
 import { useBadgeOverflow } from "@updatenight/ui/hooks/use-badge-overflow";
-import { getCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
 import { getLineCount } from "@updatenight/ui/lib/data-grid/layout";
 import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -26,29 +28,16 @@ import { Check, X } from "lucide-react";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
 
-export function MultiSelectCell<TData>({
-	cell,
-	tableMeta,
-	rowIndex,
-	columnId,
-	rowHeight,
-	isFocused,
-	isEditing,
-	isSelected,
-	isSearchMatch,
-	isActiveSearchMatch,
-	readOnly,
-}: DataGridCellProps<TData>) {
-	const cellValue = React.useMemo(() => {
-		const value = cell.getValue() as string[];
-		return value ?? [];
-	}, [cell]);
-
-	const cellKey = getCellKey(rowIndex, columnId);
-	const prevCellKeyRef = React.useRef(cellKey);
-
-	const [selectedValues, setSelectedValues] =
-		React.useState<string[]>(cellValue);
+export function MultiSelectCell<TData>(props: DataGridCellProps<TData>) {
+	const { cell, columnId, isEditing, rowHeight, rowIndex } = props;
+	const cellValue = React.useMemo(
+		() => (cell.getValue() as string[]) ?? [],
+		[cell]
+	);
+	const [selectedValues, setSelectedValues] = useCellDraft(
+		cellValue,
+		(source) => source
+	);
 	const [searchValue, setSearchValue] = React.useState("");
 	const containerRef = React.useRef<HTMLDivElement>(null);
 	const inputRef = React.useRef<HTMLInputElement>(null);
@@ -61,132 +50,88 @@ export function MultiSelectCell<TData>({
 		() => new Map(options.map((option) => [option.value, option])),
 		[options]
 	);
-	const sideOffset = -(containerRef.current?.clientHeight ?? 0);
 
-	const prevCellValueRef = React.useRef(cellValue);
-	if (cellValue !== prevCellValueRef.current) {
-		prevCellValueRef.current = cellValue;
-		setSelectedValues(cellValue);
-	}
+	useEditingSession(isEditing, rowIndex, columnId, () => setSearchValue(""));
 
-	if (prevCellKeyRef.current !== cellKey) {
-		prevCellKeyRef.current = cellKey;
-		setSearchValue("");
-	}
+	const { onOpenChange, onWrapperKeyDown, saveValue, stopEditing } =
+		useCellEditing(props, {
+			onCancel: () => {
+				setSelectedValues(cellValue);
+				stopEditing();
+			},
+		});
+
+	/** Applies a change to the selected values, saves it and keeps the search focused. */
+	const updateValues = React.useCallback(
+		(update: (current: string[]) => string[] | null) => {
+			let newValues: string[] | null = null;
+			setSelectedValues((current) => {
+				newValues = update(current);
+				return newValues ?? current;
+			});
+			queueMicrotask(() => {
+				if (newValues !== null) {
+					saveValue(newValues);
+				}
+				inputRef.current?.focus();
+			});
+		},
+		[setSelectedValues, saveValue]
+	);
 
 	const onValueChange = React.useCallback(
 		(value: string) => {
-			if (readOnly) {
+			if (props.readOnly) {
 				return;
 			}
-			let newValues: string[] = [];
-			setSelectedValues((curr) => {
-				newValues = curr.includes(value)
-					? curr.filter((v) => v !== value)
-					: [...curr, value];
-				return newValues;
-			});
-			queueMicrotask(() => {
-				tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: newValues });
-				inputRef.current?.focus();
-			});
+			updateValues((current) =>
+				current.includes(value)
+					? current.filter((v) => v !== value)
+					: [...current, value]
+			);
 			setSearchValue("");
 		},
-		[tableMeta, rowIndex, columnId, readOnly]
+		[props.readOnly, updateValues]
 	);
 
 	const removeValue = React.useCallback(
 		(valueToRemove: string, event?: React.MouseEvent) => {
-			if (readOnly) {
+			if (props.readOnly) {
 				return;
 			}
 			event?.stopPropagation();
 			event?.preventDefault();
-			let newValues: string[] = [];
-			setSelectedValues((curr) => {
-				newValues = curr.filter((v) => v !== valueToRemove);
-				return newValues;
-			});
-			queueMicrotask(() => {
-				tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: newValues });
-				inputRef.current?.focus();
-			});
+			updateValues((current) => current.filter((v) => v !== valueToRemove));
 		},
-		[tableMeta, rowIndex, columnId, readOnly]
+		[props.readOnly, updateValues]
 	);
 
 	const clearAll = React.useCallback(() => {
-		if (readOnly) {
+		if (props.readOnly) {
 			return;
 		}
-		setSelectedValues([]);
-		tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: [] });
-		queueMicrotask(() => inputRef.current?.focus());
-	}, [tableMeta, rowIndex, columnId, readOnly]);
+		updateValues(() => []);
+	}, [props.readOnly, updateValues]);
 
-	const onOpenChange = React.useCallback(
-		(open: boolean) => {
-			if (open && !readOnly) {
-				tableMeta?.onCellEditingStart?.(rowIndex, columnId);
-			} else {
-				setSearchValue("");
-				tableMeta?.onCellEditingStop?.();
-			}
-		},
-		[tableMeta, rowIndex, columnId, readOnly]
-	);
-
-	React.useEffect(() => {
-		if (!isEditing) {
-			return;
-		}
+	useEditingStart(isEditing, () => {
 		requestAnimationFrame(() => {
 			inputRef.current?.focus();
 		});
-	}, [isEditing]);
-
-	const onWrapperKeyDown = React.useCallback(
-		(event: React.KeyboardEvent<HTMLDivElement>) => {
-			if (isEditing && event.key === "Escape") {
-				event.preventDefault();
-				setSelectedValues(cellValue);
-				setSearchValue("");
-				tableMeta?.onCellEditingStop?.();
-			} else if (isFocused && event.key === "Tab") {
-				event.preventDefault();
-				setSearchValue("");
-				tableMeta?.onCellEditingStop?.({
-					direction: event.shiftKey ? "left" : "right",
-				});
-			}
-		},
-		[isEditing, isFocused, cellValue, tableMeta]
-	);
+	});
 
 	const onInputKeyDown = React.useCallback(
 		(event: React.KeyboardEvent<HTMLInputElement>) => {
 			if (event.key === "Backspace" && searchValue === "") {
 				event.preventDefault();
-				let newValues: string[] | null = null;
-				setSelectedValues((curr) => {
-					if (curr.length === 0) {
-						return curr;
-					}
-					newValues = curr.slice(0, -1);
-					return newValues;
-				});
-				queueMicrotask(() => {
-					if (newValues !== null) {
-						tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: newValues });
-					}
-					inputRef.current?.focus();
-				});
+				updateValues((current) =>
+					current.length === 0 ? null : current.slice(0, -1)
+				);
 			}
 			if (event.key === "Escape") {
 				event.stopPropagation();
 			}
 		},
-		[searchValue, tableMeta, rowIndex, columnId]
+		[searchValue, updateValues]
 	);
 
 	const displayLabels = selectedValues
@@ -210,111 +155,98 @@ export function MultiSelectCell<TData>({
 
 	return (
 		<DataGridCellWrapper<TData>
-			cell={cell}
-			columnId={columnId}
-			isActiveSearchMatch={isActiveSearchMatch}
-			isEditing={isEditing}
-			isFocused={isFocused}
-			isSearchMatch={isSearchMatch}
-			isSelected={isSelected}
+			{...props}
 			onKeyDown={onWrapperKeyDown}
-			readOnly={readOnly}
 			ref={containerRef}
-			rowHeight={rowHeight}
-			rowIndex={rowIndex}
-			tableMeta={tableMeta}
 		>
 			{isEditing ? (
-				<Popover onOpenChange={onOpenChange} open={isEditing}>
-					<PopoverAnchor render={<div className="absolute inset-0" />} />
-					<PopoverContent
-						align="start"
-						className="w-[300px] rounded-none p-0"
-						data-grid-cell-editor=""
-						sideOffset={sideOffset}
-					>
-						<Command className="**:data-[slot=command-input-wrapper]:h-auto **:data-[slot=command-input-wrapper]:border-none **:data-[slot=command-input-wrapper]:p-0 [&_[data-slot=command-input-wrapper]_svg]:hidden">
-							<div className="flex min-h-9 flex-wrap items-center gap-1 border-b px-3 py-1.5">
-								{selectedValues.map((value) => {
-									const label = optionByValue.get(value)?.label ?? value;
+				<CellEditorPopover
+					className="w-[300px]"
+					containerRef={containerRef}
+					onOpenChange={onOpenChange}
+					open={isEditing}
+				>
+					<Command className="**:data-[slot=command-input-wrapper]:h-auto **:data-[slot=command-input-wrapper]:border-none **:data-[slot=command-input-wrapper]:p-0 [&_[data-slot=command-input-wrapper]_svg]:hidden">
+						<div className="flex min-h-9 flex-wrap items-center gap-1 border-b px-3 py-1.5">
+							{selectedValues.map((value) => {
+								const label = optionByValue.get(value)?.label ?? value;
+
+								return (
+									<Badge
+										className="gap-1 px-1.5 py-px"
+										key={value}
+										variant="secondary"
+									>
+										{label}
+										<Button
+											className="h-3 w-3 rounded-sm p-0"
+											onClick={(event) => removeValue(value, event)}
+											onPointerDown={(event) => {
+												event.preventDefault();
+												event.stopPropagation();
+											}}
+											variant="ghost"
+										>
+											<X className="size-3" />
+										</Button>
+									</Badge>
+								);
+							})}
+							<CommandInput
+								className="h-auto flex-1 p-0"
+								onKeyDown={onInputKeyDown}
+								onValueChange={setSearchValue}
+								placeholder="Search..."
+								ref={inputRef}
+								value={searchValue}
+							/>
+						</div>
+						<CommandList className="max-h-full">
+							<CommandEmpty>No options found.</CommandEmpty>
+							<CommandGroup className="max-h-[300px] scroll-py-1 overflow-y-auto overflow-x-hidden">
+								{options.map((option) => {
+									const isSelected = selectedValuesSet.has(option.value);
 
 									return (
-										<Badge
-											className="gap-1 px-1.5 py-px"
-											key={value}
-											variant="secondary"
+										<CommandItem
+											key={option.value}
+											onSelect={() => onValueChange(option.value)}
+											value={option.label}
 										>
-											{label}
-											<Button
-												className="h-3 w-3 rounded-sm p-0"
-												onClick={(event) => removeValue(value, event)}
-												onPointerDown={(event) => {
-													event.preventDefault();
-													event.stopPropagation();
-												}}
-												variant="ghost"
+											<div
+												className={cn(
+													"flex size-4 items-center justify-center rounded-sm border border-primary",
+													isSelected
+														? "bg-primary text-primary-foreground"
+														: "opacity-50 [&_svg]:invisible"
+												)}
 											>
-												<X className="size-3" />
-											</Button>
-										</Badge>
+												<Check className="size-3" />
+											</div>
+											<span>{option.label}</span>
+										</CommandItem>
 									);
 								})}
-								<CommandInput
-									className="h-auto flex-1 p-0"
-									onKeyDown={onInputKeyDown}
-									onValueChange={setSearchValue}
-									placeholder="Search..."
-									ref={inputRef}
-									value={searchValue}
-								/>
-							</div>
-							<CommandList className="max-h-full">
-								<CommandEmpty>No options found.</CommandEmpty>
-								<CommandGroup className="max-h-[300px] scroll-py-1 overflow-y-auto overflow-x-hidden">
-									{options.map((option) => {
-										const isSelected = selectedValuesSet.has(option.value);
-
-										return (
-											<CommandItem
-												key={option.value}
-												onSelect={() => onValueChange(option.value)}
-												value={option.label}
-											>
-												<div
-													className={cn(
-														"flex size-4 items-center justify-center rounded-sm border border-primary",
-														isSelected
-															? "bg-primary text-primary-foreground"
-															: "opacity-50 [&_svg]:invisible"
-													)}
-												>
-													<Check className="size-3" />
-												</div>
-												<span>{option.label}</span>
-											</CommandItem>
-										);
-									})}
-								</CommandGroup>
-								{selectedValues.length > 0 && (
-									<>
-										<CommandSeparator />
-										<CommandGroup>
-											<CommandItem
-												className="justify-center text-muted-foreground"
-												onSelect={clearAll}
-											>
-												Clear all
-											</CommandItem>
-										</CommandGroup>
-									</>
-								)}
-							</CommandList>
-						</Command>
-					</PopoverContent>
-				</Popover>
+							</CommandGroup>
+							{selectedValues.length > 0 && (
+								<>
+									<CommandSeparator />
+									<CommandGroup>
+										<CommandItem
+											className="justify-center text-muted-foreground"
+											onSelect={clearAll}
+										>
+											Clear all
+										</CommandItem>
+									</CommandGroup>
+								</>
+							)}
+						</CommandList>
+					</Command>
+				</CellEditorPopover>
 			) : null}
 			{displayLabels.length > 0 ? (
-				<div className="flex flex-wrap items-center gap-1 overflow-hidden">
+				<CellBadgeList hiddenCount={hiddenBadgeCount}>
 					{visibleLabels.map((label, index) => (
 						<Badge
 							className="px-1.5 py-px"
@@ -324,15 +256,7 @@ export function MultiSelectCell<TData>({
 							{label}
 						</Badge>
 					))}
-					{hiddenBadgeCount > 0 && (
-						<Badge
-							className="px-1.5 py-px text-muted-foreground"
-							variant="outline"
-						>
-							+{hiddenBadgeCount}
-						</Badge>
-					)}
-				</div>
+				</CellBadgeList>
 			) : null}
 		</DataGridCellWrapper>
 	);

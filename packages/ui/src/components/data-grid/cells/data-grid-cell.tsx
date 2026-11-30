@@ -84,38 +84,15 @@ export const DataGridCell = React.memo(DataGridCellImpl, (prev, next) => {
 	return true;
 }) as typeof DataGridCellImpl;
 
-function DataGridCellImpl<TData>({
-	cell,
-	tableMeta,
-	rowIndex,
-	columnId,
-	isFocused,
-	isEditing,
-	isSelected,
-	isSearchMatch,
-	isActiveSearchMatch,
-	readOnly,
-	rowHeight,
-}: DataGridCellProps<TData>) {
+function DataGridCellImpl<TData>(props: DataGridCellProps<TData>) {
+	const { cell } = props;
 	const variant = cell.column.columnDef.meta?.cell?.variant;
 
 	// A column without a cell variant renders its own cell content inside the
 	// shared cell shell, so focus, selection and search highlight still apply.
 	if (!variant && cell.column.columnDef.cell) {
 		return (
-			<DataGridCellWrapper
-				cell={cell}
-				columnId={columnId}
-				isActiveSearchMatch={isActiveSearchMatch}
-				isEditing={isEditing}
-				isFocused={isFocused}
-				isSearchMatch={isSearchMatch}
-				isSelected={isSelected}
-				readOnly={readOnly}
-				rowHeight={rowHeight}
-				rowIndex={rowIndex}
-				tableMeta={tableMeta}
-			>
+			<DataGridCellWrapper {...props}>
 				{flexRender(cell.column.columnDef.cell, cell.getContext())}
 			</DataGridCellWrapper>
 		);
@@ -123,19 +100,5 @@ function DataGridCellImpl<TData>({
 
 	const Comp = CELL_COMPONENTS[variant ?? "short-text"] ?? ShortTextCell;
 
-	return (
-		<Comp
-			cell={cell}
-			columnId={columnId}
-			isActiveSearchMatch={isActiveSearchMatch}
-			isEditing={isEditing}
-			isFocused={isFocused}
-			isSearchMatch={isSearchMatch}
-			isSelected={isSelected}
-			readOnly={readOnly}
-			rowHeight={rowHeight}
-			rowIndex={rowIndex}
-			tableMeta={tableMeta}
-		/>
-	);
+	return <Comp {...props} />;
 }

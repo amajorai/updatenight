@@ -7,6 +7,10 @@ import {
 	PopoverAnchor,
 	PopoverContent,
 } from "@updatenight/ui/components/popover";
+import {
+	useCellDraft,
+	useCellEditing,
+} from "@updatenight/ui/hooks/data-grid/use-cell-editing";
 import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
 import {
 	formatDateForDisplay,
@@ -16,90 +20,42 @@ import {
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
 
-export function DateCell<TData>({
-	cell,
-	tableMeta,
-	rowIndex,
-	columnId,
-	rowHeight,
-	isFocused,
-	isEditing,
-	isSelected,
-	isSearchMatch,
-	isActiveSearchMatch,
-	readOnly,
-}: DataGridCellProps<TData>) {
+export function DateCell<TData>(props: DataGridCellProps<TData>) {
+	const { cell, isEditing } = props;
 	const initialValue = cell.getValue() as string;
-	const [value, setValue] = React.useState(initialValue ?? "");
-	const containerRef = React.useRef<HTMLDivElement>(null);
-
-	const prevInitialValueRef = React.useRef(initialValue);
-	if (initialValue !== prevInitialValueRef.current) {
-		prevInitialValueRef.current = initialValue;
-		setValue(initialValue ?? "");
-	}
+	const [value, setValue] = useCellDraft(
+		initialValue,
+		(source) => source ?? ""
+	);
 
 	// Parse date as local time to avoid timezone shifts
 	const selectedDate = value ? (parseLocalDate(value) ?? undefined) : undefined;
 
+	const { onOpenChange, onWrapperKeyDown, saveValue, stopEditing } =
+		useCellEditing(props, {
+			onCancel: () => {
+				setValue(initialValue ?? "");
+				stopEditing();
+			},
+		});
+
 	const onDateSelect = React.useCallback(
 		(date: Date | undefined) => {
-			if (!date || readOnly) {
+			if (!date || props.readOnly) {
 				return;
 			}
 
 			// Format using local date components to avoid timezone issues
 			const formattedDate = formatDateToString(date);
 			setValue(formattedDate);
-			tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: formattedDate });
-			tableMeta?.onCellEditingStop?.();
+			saveValue(formattedDate);
+			stopEditing();
 		},
-		[tableMeta, rowIndex, columnId, readOnly]
-	);
-
-	const onOpenChange = React.useCallback(
-		(open: boolean) => {
-			if (open && !readOnly) {
-				tableMeta?.onCellEditingStart?.(rowIndex, columnId);
-			} else {
-				tableMeta?.onCellEditingStop?.();
-			}
-		},
-		[tableMeta, rowIndex, columnId, readOnly]
-	);
-
-	const onWrapperKeyDown = React.useCallback(
-		(event: React.KeyboardEvent<HTMLDivElement>) => {
-			if (isEditing && event.key === "Escape") {
-				event.preventDefault();
-				setValue(initialValue);
-				tableMeta?.onCellEditingStop?.();
-			} else if (isFocused && event.key === "Tab") {
-				event.preventDefault();
-				tableMeta?.onCellEditingStop?.({
-					direction: event.shiftKey ? "left" : "right",
-				});
-			}
-		},
-		[isEditing, isFocused, initialValue, tableMeta]
+		[props.readOnly, setValue, saveValue, stopEditing]
 	);
 
 	return (
-		<DataGridCellWrapper<TData>
-			cell={cell}
-			columnId={columnId}
-			isActiveSearchMatch={isActiveSearchMatch}
-			isEditing={isEditing}
-			isFocused={isFocused}
-			isSearchMatch={isSearchMatch}
-			isSelected={isSelected}
-			onKeyDown={onWrapperKeyDown}
-			readOnly={readOnly}
-			ref={containerRef}
-			rowHeight={rowHeight}
-			rowIndex={rowIndex}
-			tableMeta={tableMeta}
-		>
+		<DataGridCellWrapper<TData> {...props} onKeyDown={onWrapperKeyDown}>
 			<Popover onOpenChange={onOpenChange} open={isEditing}>
 				<PopoverAnchor render={<span data-slot="grid-cell-content" />}>
 					{formatDateForDisplay(value)}

@@ -2,6 +2,7 @@
 
 import { useComposedRefs } from "@updatenight/ui/lib/compose-refs";
 import { getCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
+import { isPrintableKey } from "@updatenight/ui/lib/data-grid/dom";
 import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
 import { cn } from "@updatenight/ui/lib/utils";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
@@ -11,7 +12,14 @@ interface DataGridCellWrapperProps<TData>
 	extends DataGridCellProps<TData>,
 		React.ComponentProps<"div"> {}
 
+/**
+ * The cell shell every cell variant renders into: registers the cell element,
+ * forwards mouse events to the grid, starts editing on click, F2, Enter, Space
+ * or a typed key, and draws focus, selection and search highlight.
+ */
 export function DataGridCellWrapper<TData>({
+	// The cell is not a DOM attribute; it is taken out so it does not reach the div.
+	cell: _cell,
 	tableMeta,
 	rowIndex,
 	columnId,
@@ -120,7 +128,7 @@ export function DataGridCellWrapper<TData>({
 					return;
 				}
 
-				if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+				if (isPrintableKey(event)) {
 					event.preventDefault();
 					event.stopPropagation();
 					tableMeta?.onCellEditingStart?.(rowIndex, columnId);

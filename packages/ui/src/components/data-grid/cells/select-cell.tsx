@@ -9,26 +9,18 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@updatenight/ui/components/select";
+import {
+	useCellDraft,
+	useCellEditing,
+} from "@updatenight/ui/hooks/data-grid/use-cell-editing";
 import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
 
-export function SelectCell<TData>({
-	cell,
-	tableMeta,
-	rowIndex,
-	columnId,
-	rowHeight,
-	isFocused,
-	isEditing,
-	isSelected,
-	isSearchMatch,
-	isActiveSearchMatch,
-	readOnly,
-}: DataGridCellProps<TData>) {
+export function SelectCell<TData>(props: DataGridCellProps<TData>) {
+	const { cell, isEditing } = props;
 	const initialValue = cell.getValue() as string;
-	const [value, setValue] = React.useState(initialValue);
-	const containerRef = React.useRef<HTMLDivElement>(null);
+	const [value, setValue] = useCellDraft(initialValue, (source) => source);
 	const cellOpts = cell.column.columnDef.meta?.cell;
 	const options = React.useMemo(
 		() => (cellOpts?.variant === "select" ? cellOpts.options : []),
@@ -39,69 +31,30 @@ export function SelectCell<TData>({
 		[options]
 	);
 
-	const prevInitialValueRef = React.useRef(initialValue);
-	if (initialValue !== prevInitialValueRef.current) {
-		prevInitialValueRef.current = initialValue;
-		setValue(initialValue);
-	}
+	const { onOpenChange, onWrapperKeyDown, saveValue, stopEditing } =
+		useCellEditing(props, {
+			onCancel: () => {
+				setValue(initialValue);
+				stopEditing();
+			},
+		});
 
 	const onValueChange = React.useCallback(
 		(newValue: string | null) => {
-			if (readOnly || newValue === null) {
+			if (props.readOnly || newValue === null) {
 				return;
 			}
 			setValue(newValue);
-			tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: newValue });
-			tableMeta?.onCellEditingStop?.();
+			saveValue(newValue);
+			stopEditing();
 		},
-		[tableMeta, rowIndex, columnId, readOnly]
-	);
-
-	const onOpenChange = React.useCallback(
-		(open: boolean) => {
-			if (open && !readOnly) {
-				tableMeta?.onCellEditingStart?.(rowIndex, columnId);
-			} else {
-				tableMeta?.onCellEditingStop?.();
-			}
-		},
-		[tableMeta, rowIndex, columnId, readOnly]
-	);
-
-	const onWrapperKeyDown = React.useCallback(
-		(event: React.KeyboardEvent<HTMLDivElement>) => {
-			if (isEditing && event.key === "Escape") {
-				event.preventDefault();
-				setValue(initialValue);
-				tableMeta?.onCellEditingStop?.();
-			} else if (isFocused && event.key === "Tab") {
-				event.preventDefault();
-				tableMeta?.onCellEditingStop?.({
-					direction: event.shiftKey ? "left" : "right",
-				});
-			}
-		},
-		[isEditing, isFocused, initialValue, tableMeta]
+		[props.readOnly, setValue, saveValue, stopEditing]
 	);
 
 	const displayLabel = optionByValue.get(value)?.label ?? value;
 
 	return (
-		<DataGridCellWrapper<TData>
-			cell={cell}
-			columnId={columnId}
-			isActiveSearchMatch={isActiveSearchMatch}
-			isEditing={isEditing}
-			isFocused={isFocused}
-			isSearchMatch={isSearchMatch}
-			isSelected={isSelected}
-			onKeyDown={onWrapperKeyDown}
-			readOnly={readOnly}
-			ref={containerRef}
-			rowHeight={rowHeight}
-			rowIndex={rowIndex}
-			tableMeta={tableMeta}
-		>
+		<DataGridCellWrapper<TData> {...props} onKeyDown={onWrapperKeyDown}>
 			{isEditing && (
 				<Select
 					onOpenChange={onOpenChange}

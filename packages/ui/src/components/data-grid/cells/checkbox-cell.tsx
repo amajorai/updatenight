@@ -2,31 +2,25 @@
 
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { DataGridCellWrapper } from "@updatenight/ui/components/data-grid/cells/data-grid-cell-wrapper";
+import {
+	useCellDraft,
+	useCellEditing,
+} from "@updatenight/ui/hooks/data-grid/use-cell-editing";
 import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
 // biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
 import * as React from "react";
 
-export function CheckboxCell<TData>({
-	cell,
-	tableMeta,
-	rowIndex,
-	columnId,
-	rowHeight,
-	isFocused,
-	isSelected,
-	isSearchMatch,
-	isActiveSearchMatch,
-	readOnly,
-}: Omit<DataGridCellProps<TData>, "isEditing">) {
-	const initialValue = cell.getValue() as boolean;
-	const [value, setValue] = React.useState(Boolean(initialValue));
-	const containerRef = React.useRef<HTMLDivElement>(null);
+function stopPropagation(event: { stopPropagation: () => void }) {
+	event.stopPropagation();
+}
 
-	const prevInitialValueRef = React.useRef(initialValue);
-	if (initialValue !== prevInitialValueRef.current) {
-		prevInitialValueRef.current = initialValue;
-		setValue(Boolean(initialValue));
-	}
+/** A checkbox cell never enters editing: Space, Enter or a click toggles it. */
+export function CheckboxCell<TData>(
+	props: Omit<DataGridCellProps<TData>, "isEditing">
+) {
+	const { cell, isFocused, readOnly } = props;
+	const [value, setValue] = useCellDraft(cell.getValue() as boolean, Boolean);
+	const { saveValue } = useCellEditing({ ...props, isEditing: false });
 
 	const onCheckedChange = React.useCallback(
 		(checked: boolean) => {
@@ -34,9 +28,9 @@ export function CheckboxCell<TData>({
 				return;
 			}
 			setValue(checked);
-			tableMeta?.onDataUpdate?.({ rowIndex, columnId, value: checked });
+			saveValue(checked);
 		},
-		[tableMeta, rowIndex, columnId, readOnly]
+		[readOnly, setValue, saveValue]
 	);
 
 	const onWrapperKeyDown = React.useCallback(
@@ -49,14 +43,9 @@ export function CheckboxCell<TData>({
 				event.preventDefault();
 				event.stopPropagation();
 				onCheckedChange(!value);
-			} else if (isFocused && event.key === "Tab") {
-				event.preventDefault();
-				tableMeta?.onCellEditingStop?.({
-					direction: event.shiftKey ? "left" : "right",
-				});
 			}
 		},
-		[isFocused, value, onCheckedChange, tableMeta, readOnly]
+		[isFocused, value, onCheckedChange, readOnly]
 	);
 
 	const onWrapperClick = React.useCallback(
@@ -70,49 +59,21 @@ export function CheckboxCell<TData>({
 		[isFocused, value, onCheckedChange, readOnly]
 	);
 
-	const onCheckboxClick = React.useCallback((event: React.MouseEvent) => {
-		event.stopPropagation();
-	}, []);
-
-	const onCheckboxMouseDown = React.useCallback(
-		(event: { stopPropagation: () => void }) => {
-			event.stopPropagation();
-		},
-		[]
-	);
-
-	const onCheckboxDoubleClick = React.useCallback(
-		(event: { stopPropagation: () => void }) => {
-			event.stopPropagation();
-		},
-		[]
-	);
-
 	return (
 		<DataGridCellWrapper<TData>
-			cell={cell}
+			{...props}
 			className="flex size-full justify-center"
-			columnId={columnId}
-			isActiveSearchMatch={isActiveSearchMatch}
 			isEditing={false}
-			isFocused={isFocused}
-			isSearchMatch={isSearchMatch}
-			isSelected={isSelected}
 			onClick={onWrapperClick}
 			onKeyDown={onWrapperKeyDown}
-			readOnly={readOnly}
-			ref={containerRef}
-			rowHeight={rowHeight}
-			rowIndex={rowIndex}
-			tableMeta={tableMeta}
 		>
 			<Checkbox
 				checked={value}
 				disabled={readOnly}
 				onCheckedChange={onCheckedChange}
-				onClick={onCheckboxClick}
-				onDoubleClick={onCheckboxDoubleClick}
-				onMouseDown={onCheckboxMouseDown}
+				onClick={stopPropagation}
+				onDoubleClick={stopPropagation}
+				onMouseDown={stopPropagation}
 			/>
 		</DataGridCellWrapper>
 	);
