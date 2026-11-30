@@ -1,0 +1,355 @@
+import { mock } from "bun:test";
+import {
+	type AuditEntry,
+	aggregateRawSources,
+	aggregateStatuses,
+	applyUpdate,
+	asRecords,
+	asyncMock,
+	deleteRows,
+	findOne,
+	findOneAndUpdateRow,
+	findRows,
+	getUser,
+	isObjectId,
+	isRecord,
+	makeQuery,
+	matchesFilter,
+	nextId,
+	state,
+	type TestDocument,
+	updateRows,
+	withToObject,
+} from "./admin-mutations-route-check.store.ts";
+
+// Stand-ins for the @updatenight/db models and the Better Auth admin API
+// used by the admin mutation route checks.
+
+export const createAuditLog = asyncMock((entry: AuditEntry) => {
+	state.audit.push(entry);
+	return entry;
+});
+
+export const connectMongo = asyncMock(() => undefined);
+
+export const Entry = {
+	base: { isValidObjectId: isObjectId },
+	create: asyncMock((input: TestDocument) => {
+		const document = { ...input, _id: nextId() };
+		state.entries.push(document);
+		return withToObject(document);
+	}),
+	find: mock((filter: unknown) =>
+		makeQuery(() => findRows(state.entries, filter))
+	),
+	findById: asyncMock((id: string) => findOne(state.entries, id) ?? null),
+	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
+		const document = findOne(state.entries, id);
+		if (!document) {
+			return null;
+		}
+		applyUpdate(document, update);
+		return withToObject(document);
+	}),
+	updateMany: asyncMock((filter: unknown, update: unknown) =>
+		updateRows(state.entries, filter, update)
+	),
+	deleteMany: asyncMock((filter: unknown) => deleteRows(state.entries, filter)),
+	countDocuments: asyncMock(
+		(filter: unknown) => findRows(state.entries, filter).length
+	),
+	aggregate: asyncMock((pipeline: unknown) => {
+		const [firstStage] = asRecords(pipeline);
+		const match = isRecord(firstStage) ? firstStage.$match : undefined;
+		const brandFilter = isRecord(match) ? match.brandId : undefined;
+		const brandIds = isRecord(brandFilter) ? brandFilter.$in : undefined;
+		if (Array.isArray(brandIds)) {
+			const counts = new Map<string, number>();
+			for (const entry of state.entries) {
+				if (brandIds.includes(entry.brandId)) {
+					const brandId = String(entry.brandId);
+					counts.set(brandId, (counts.get(brandId) ?? 0) + 1);
+				}
+			}
+			return [...counts].map(([_id, count]) => ({ _id, count }));
+		}
+		return aggregateStatuses(state.entries);
+	}),
+};
+
+export const News = {
+	create: asyncMock((input: TestDocument) => {
+		const document = { ...input, _id: nextId() };
+		state.news.push(document);
+		return document;
+	}),
+	find: mock((filter: unknown) =>
+		makeQuery(() => findRows(state.news, filter))
+	),
+	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
+		const document = findOne(state.news, id);
+		if (!document) {
+			return null;
+		}
+		applyUpdate(document, update);
+		return document;
+	}),
+	updateMany: asyncMock((filter: unknown, update: unknown) =>
+		updateRows(state.news, filter, update)
+	),
+	deleteMany: asyncMock((filter: unknown) => deleteRows(state.news, filter)),
+	findByIdAndDelete: asyncMock((id: string) => {
+		const document = findOne(state.news, id);
+		if (!document) {
+			return null;
+		}
+		deleteRows(state.news, { _id: id });
+		return document;
+	}),
+	aggregate: asyncMock(() => aggregateStatuses(state.news)),
+};
+
+export const Brand = {
+	base: { isValidObjectId: isObjectId },
+	find: mock((filter: unknown) =>
+		makeQuery(() => findRows(state.brands, filter))
+	),
+	findOneAndUpdate: asyncMock((filter: unknown, update: unknown) =>
+		findOneAndUpdateRow(state.brands, filter, update)
+	),
+	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
+		const document = findOne(state.brands, id);
+		if (!document) {
+			return null;
+		}
+		applyUpdate(document, update);
+		return document;
+	}),
+	findByIdAndDelete: asyncMock((id: string) => {
+		const document = findOne(state.brands, id);
+		if (document) {
+			deleteRows(state.brands, { _id: id });
+		}
+		return document ?? null;
+	}),
+	updateMany: asyncMock((filter: unknown, update: unknown) =>
+		updateRows(state.brands, filter, update)
+	),
+	deleteMany: asyncMock((filter: unknown) => deleteRows(state.brands, filter)),
+};
+
+export const BrandClaim = {
+	find: mock((filter: unknown) =>
+		makeQuery(() => findRows(state.brandClaims, filter))
+	),
+	findById: asyncMock((id: string) => findOne(state.brandClaims, id) ?? null),
+	findOneAndUpdate: asyncMock((filter: unknown, update: unknown) =>
+		findOneAndUpdateRow(state.brandClaims, filter, update)
+	),
+	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
+		const document = findOne(state.brandClaims, id);
+		if (!document) {
+			return null;
+		}
+		applyUpdate(document, update);
+		return document;
+	}),
+};
+
+export const Candidate = {
+	find: mock((filter: unknown) =>
+		makeQuery(() => findRows(state.candidates, filter))
+	),
+	findById: asyncMock((id: string) => findOne(state.candidates, id) ?? null),
+	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
+		const document = findOne(state.candidates, id);
+		if (!document) {
+			return null;
+		}
+		applyUpdate(document, update);
+		return document;
+	}),
+	findOne: mock((filter: unknown) =>
+		makeQuery(
+			() => state.candidates.find((item) => matchesFilter(item, filter)) ?? null
+		)
+	),
+	aggregate: asyncMock(() => aggregateStatuses(state.candidates)),
+};
+
+export const Save = {
+	deleteMany: asyncMock((filter: unknown) => deleteRows(state.saves, filter)),
+};
+
+export const Sponsorship = {
+	find: mock((filter: unknown) =>
+		makeQuery(() => findRows(state.sponsorships, filter))
+	),
+	updateMany: asyncMock((filter: unknown, update: unknown) =>
+		updateRows(state.sponsorships, filter, update)
+	),
+	deleteMany: asyncMock((filter: unknown) =>
+		deleteRows(state.sponsorships, filter)
+	),
+};
+
+export const RawSource = {
+	aggregate: asyncMock(() => aggregateRawSources()),
+	findOneAndUpdate: asyncMock(
+		(filter: unknown, update: unknown, options: TestDocument = {}) => {
+			const existing = state.rawSources.find((source) =>
+				matchesFilter(source, filter)
+			);
+			if (existing) {
+				if (isRecord(update) && isRecord(update.$set)) {
+					Object.assign(existing, update.$set);
+				}
+				return existing;
+			}
+			const inserted: TestDocument = {
+				...(isRecord(update) && isRecord(update.$setOnInsert)
+					? update.$setOnInsert
+					: {}),
+				_id: nextId(),
+			};
+			if (isRecord(update) && isRecord(update.$set)) {
+				Object.assign(inserted, update.$set);
+			}
+			state.rawSources.push(inserted);
+			return options.new === false ? null : inserted;
+		}
+	),
+	deleteMany: asyncMock((filter: unknown) =>
+		deleteRows(state.rawSources, filter)
+	),
+};
+
+export const ScrapeJob = {
+	base: { isValidObjectId: isObjectId },
+	create: asyncMock((input: TestDocument) => {
+		const document = { ...input, _id: nextId() };
+		state.jobs.push(document);
+		return document;
+	}),
+	find: mock((filter: unknown) =>
+		makeQuery(() => findRows(state.jobs, filter))
+	),
+	findById: mock((id: string) =>
+		makeQuery(() => findOne(state.jobs, id) ?? null)
+	),
+};
+
+export const UpdateRequest = {
+	find: mock((filter: unknown) =>
+		makeQuery(() => findRows(state.updateRequests, filter))
+	),
+	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
+		const document = findOne(state.updateRequests, id);
+		if (!document) {
+			return null;
+		}
+		applyUpdate(document, update);
+		return document;
+	}),
+};
+
+export const User = {
+	find: mock((filter: unknown) =>
+		makeQuery(() => findRows(state.users, filter))
+	),
+};
+
+export const authOperations: Array<{
+	method: string;
+	body: TestDocument;
+	requestMarker: string | null;
+}> = [];
+
+interface AuthApiInput {
+	body: TestDocument;
+	headers: Headers;
+}
+
+function recordAuthOperation(method: string, input: AuthApiInput): void {
+	authOperations.push({
+		method,
+		body: input.body,
+		requestMarker: input.headers.get("x-route-test"),
+	});
+}
+
+export const authApi = {
+	createUser: asyncMock((input: AuthApiInput) => {
+		recordAuthOperation("createUser", input);
+		const document = { ...input.body, _id: nextId() };
+		state.users.push(document);
+		return { user: document };
+	}),
+	setRole: asyncMock((input: AuthApiInput) => {
+		recordAuthOperation("setRole", input);
+		const userId = String(input.body.userId);
+		const user = getUser(userId);
+		if (user) {
+			user.role = input.body.role;
+		}
+		return { user: user ? { id: userId, role: user.role } : null };
+	}),
+	banUser: asyncMock((input: AuthApiInput) => {
+		recordAuthOperation("banUser", input);
+		const userId = String(input.body.userId);
+		const user = getUser(userId);
+		if (user) {
+			user.banned = true;
+			user.banReason = input.body.banReason;
+			user.banExpiresIn = input.body.banExpiresIn;
+		}
+		return { user };
+	}),
+	unbanUser: asyncMock((input: AuthApiInput) => {
+		recordAuthOperation("unbanUser", input);
+		const userId = String(input.body.userId);
+		const user = getUser(userId);
+		if (user) {
+			user.banned = false;
+			user.banReason = undefined;
+			user.banExpiresIn = undefined;
+		}
+		return { user };
+	}),
+	revokeUserSessions: asyncMock((input: AuthApiInput) => {
+		recordAuthOperation("revokeUserSessions", input);
+		const userId = String(input.body.userId);
+		for (const session of [...state.sessions]) {
+			if (session.userId === userId) {
+				state.sessions.splice(state.sessions.indexOf(session), 1);
+			}
+		}
+		return { ok: true };
+	}),
+	listUserSessions: asyncMock((input: AuthApiInput) => {
+		recordAuthOperation("listUserSessions", input);
+		const userId = String(input.body.userId);
+		return {
+			sessions: state.sessions.filter((session) => session.userId === userId),
+		};
+	}),
+	revokeUserSession: asyncMock((input: AuthApiInput) => {
+		recordAuthOperation("revokeUserSession", input);
+		const token = String(input.body.sessionToken);
+		for (const session of [...state.sessions]) {
+			if (session.token === token) {
+				state.sessions.splice(state.sessions.indexOf(session), 1);
+			}
+		}
+		return { ok: true };
+	}),
+	removeUser: asyncMock((input: AuthApiInput) => {
+		recordAuthOperation("removeUser", input);
+		const userId = String(input.body.userId);
+		const user = getUser(userId);
+		if (user) {
+			state.users.splice(state.users.indexOf(user), 1);
+		}
+		return { ok: true };
+	}),
+};
