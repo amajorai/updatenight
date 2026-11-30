@@ -169,6 +169,14 @@ mock.module("better-auth/plugins", () => ({
 	username: () => ({}),
 }));
 
+// The Polar client of the plugin is made once, when the module is imported.
+// NODE_ENV production with POLAR_SANDBOX true is the mix in which the former
+// rule (NODE_ENV) and the one switch (POLAR_SANDBOX) pick different servers.
+Object.assign(env, {
+	NODE_ENV: "production",
+	POLAR_ACCESS_TOKEN: "test-polar-token",
+	POLAR_SANDBOX: "true",
+});
 const { createAuth, requireRole, requireUser } = await import("./index.ts");
 
 function configure(overrides: Record<string, string | undefined> = {}) {
@@ -872,6 +880,15 @@ describe("plan checkout of the auth server", () => {
 		await client.customers.list({ email: "ada@example.com" });
 
 		expect(listCustomers).toHaveBeenCalledWith({ email: "ada@example.com" });
+	});
+
+	// POLAR_SANDBOX picks the server here and in packages/payments alike, so
+	// the portal, the plugin checkout and the customer link never talk to
+	// another Polar than the billing routes and webhooks.
+	it("picks the Polar server by POLAR_SANDBOX, not by NODE_ENV", () => {
+		expect(polarClientOptions).toEqual([
+			{ accessToken: "test-polar-token", server: "sandbox" },
+		]);
 	});
 });
 

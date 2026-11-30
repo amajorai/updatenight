@@ -1,9 +1,12 @@
 import { Polar } from "@polar-sh/sdk";
+import { polarServer } from "@updatenight/config/polar";
 import { env } from "@updatenight/env/server";
 
+// POLAR_SANDBOX picks the server, as for the billing routes in
+// packages/payments, so both always talk to the same Polar.
 export const polarClient = new Polar({
 	accessToken: env.POLAR_ACCESS_TOKEN,
-	server: env.NODE_ENV === "production" ? "production" : "sandbox",
+	server: polarServer(env),
 });
 
 /**

@@ -83,6 +83,8 @@ const discountUpdate = mock(async (_input: Record<string, unknown>) => ({
 	id: "discount-seasonal",
 }));
 
+// The options each Polar client was made with.
+const polarOptions: Record<string, unknown>[] = [];
 class TestPolar {
 	checkouts = { create: checkoutCreate };
 	discounts = {
@@ -90,6 +92,9 @@ class TestPolar {
 		create: discountCreate,
 		update: discountUpdate,
 	};
+	constructor(options: Record<string, unknown>) {
+		polarOptions.push(options);
+	}
 }
 
 mock.module("@polar-sh/sdk", () => ({ Polar: TestPolar }));
@@ -155,6 +160,54 @@ afterAll(() => {
 	restore("POLAR_PRODUCT_TEAM", originalEnv.polarProductTeam);
 	restore("POLAR_SUCCESS_URL", originalEnv.polarSuccessUrl);
 	restore("SKIP_ENV_VALIDATION", originalEnv.skipValidation);
+});
+
+// POLAR_SANDBOX picks the server for this package and for the Better Auth
+// plugin in packages/auth alike (packages/config/src/polar.ts).
+describe("the Polar server of the billing routes", () => {
+	const saved = {
+		nodeEnv: process.env.NODE_ENV,
+		sandbox: process.env.POLAR_SANDBOX,
+	};
+	const restore = (key: string, value: string | undefined) => {
+		if (value === undefined) {
+			delete process.env[key];
+		} else {
+			process.env[key] = value;
+		}
+	};
+	const serverFor = async (
+		nodeEnv: string | undefined,
+		sandbox: string | undefined
+	) => {
+		restore("NODE_ENV", nodeEnv);
+		restore("POLAR_SANDBOX", sandbox);
+		polarOptions.length = 0;
+		await payments.createCheckout("user-1", "pro", "yearly");
+		return polarOptions.map((options) => options.server);
+	};
+
+	afterEach(() => {
+		restore("NODE_ENV", saved.nodeEnv);
+		restore("POLAR_SANDBOX", saved.sandbox);
+	});
+
+	it("talks to live Polar in production with the settings it has today", async () => {
+		expect(await serverFor("production", "false")).toEqual(["production"]);
+		expect(await serverFor("production", undefined)).toEqual(["production"]);
+	});
+
+	it("follows POLAR_SANDBOX whatever NODE_ENV says", async () => {
+		expect(await serverFor("production", "true")).toEqual(["sandbox"]);
+		expect(await serverFor("development", "true")).toEqual(["sandbox"]);
+		expect(await serverFor("development", "false")).toEqual(["production"]);
+	});
+
+	it("never reaches live Polar outside production without POLAR_SANDBOX", async () => {
+		expect(await serverFor("development", undefined)).toEqual(["sandbox"]);
+		expect(await serverFor("test", undefined)).toEqual(["sandbox"]);
+		expect(await serverFor(undefined, undefined)).toEqual(["sandbox"]);
+	});
 });
 
 describe("plans that can be checked out", () => {

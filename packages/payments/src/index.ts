@@ -9,6 +9,7 @@ import {
 	type SubscriptionAccess,
 	tierOfSubscription,
 } from "@updatenight/config";
+import { polarServer } from "@updatenight/config/polar";
 import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
 import { seasonalDiscountIdFor } from "./seasonal-discounts.ts";
@@ -59,11 +60,9 @@ function getClient(): Polar {
 	if (!accessToken) {
 		throw new CheckoutNotConfiguredError("Payments are not configured.");
 	}
-	const sandbox = env.POLAR_SANDBOX === "true";
-	return new Polar({
-		accessToken,
-		server: sandbox ? "sandbox" : "production",
-	});
+	// POLAR_SANDBOX picks the server, as for the Better Auth plugin in
+	// packages/auth, so both always talk to the same Polar.
+	return new Polar({ accessToken, server: polarServer(env) });
 }
 
 export type BillingPeriod = "monthly" | "yearly";
