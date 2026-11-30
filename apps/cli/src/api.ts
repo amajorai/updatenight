@@ -174,20 +174,34 @@ export const buildEntriesUrl = (
 	} else {
 		url.searchParams.set("offset", String(options.pagination.offset));
 	}
-	if (options.filters.query) {
-		url.searchParams.set("q", options.filters.query);
-	}
-	if (options.filters.kind) {
-		url.searchParams.set("kind", options.filters.kind);
-	}
-	if (options.filters.category) {
-		url.searchParams.set("category", options.filters.category);
-	}
-	if (options.filters.pricing) {
-		url.searchParams.set("pricing", options.filters.pricing);
+	const { category, kind, pricing, query } = options.filters;
+	for (const [name, value] of [
+		["q", query],
+		["kind", kind],
+		["category", category],
+		["pricing", pricing],
+	] as const) {
+		if (value) {
+			url.searchParams.set(name, value);
+		}
 	}
 	return url;
 };
+
+/** The API URL of one entry, or of one of its sub-resources with `suffix`. */
+const entryUrl = (
+	baseUrl: string,
+	request: GetEntryOptions,
+	suffix = "",
+): URL =>
+	new URL(
+		"/api/entries/" +
+			encodeURIComponent(request.kind) +
+			"/" +
+			encodeURIComponent(request.slug) +
+			suffix,
+		baseUrl,
+	);
 
 export const createApiClient = (
 	options: { readonly baseUrl?: string; readonly fetcher?: Fetcher } = {},
@@ -256,29 +270,17 @@ export const createApiClient = (
 	};
 
 	const getEntry = async (request: GetEntryOptions): Promise<Entry> => {
-		const url = new URL(
-			"/api/entries/" +
-				encodeURIComponent(request.kind) +
-				"/" +
-				encodeURIComponent(request.slug),
-			baseUrl,
-		);
-		const response = await requestJson(url, request);
+		const response = await requestJson(entryUrl(baseUrl, request), request);
 		return entrySchema.parse(response);
 	};
 
 	const getEntryFiles = async (
 		request: GetEntryOptions,
 	): Promise<EntryFiles> => {
-		const url = new URL(
-			"/api/entries/" +
-				encodeURIComponent(request.kind) +
-				"/" +
-				encodeURIComponent(request.slug) +
-				"/files",
-			baseUrl,
+		const response = await requestJson(
+			entryUrl(baseUrl, request, "/files"),
+			request,
 		);
-		const response = await requestJson(url, request);
 		return entryFilesSchema.parse(response);
 	};
 
