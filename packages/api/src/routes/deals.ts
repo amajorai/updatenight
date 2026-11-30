@@ -21,6 +21,7 @@ import {
 	withDealEntries,
 } from "../lib/deals-query.ts";
 import { publicWriteIdentity } from "../lib/public-writes.ts";
+import { brandsOfRows } from "../lib/row-brands.ts";
 import type { AppEnv } from "../types.ts";
 
 const deals = new Hono<AppEnv>();
@@ -118,27 +119,14 @@ async function attachEntries(page: DealPublic[]): Promise<DealPublic[]> {
 	if (entryIds.length === 0) {
 		return page;
 	}
-	const { Brand, Entry } = await import("@updatenight/db");
+	const { Entry } = await import("@updatenight/db");
 	const entries = (await Entry.find({
 		_id: { $in: entryIds },
 		status: "published",
 	})
 		.select(DEAL_ENTRY_FIELDS)
 		.lean()) as unknown as DealEntryRow[];
-	const brandIds = [
-		...new Set(
-			entries
-				.map((entry) => entry.brandId)
-				.filter((id) => id !== undefined && id !== null)
-				.map(String)
-		),
-	];
-	const brands =
-		brandIds.length === 0
-			? []
-			: ((await Brand.find({ _id: { $in: brandIds } })
-					.select("logo")
-					.lean()) as DealBrandRow[]);
+	const brands = await brandsOfRows<DealBrandRow>(entries, "logo");
 	return withDealEntries(page, entries, brands);
 }
 
