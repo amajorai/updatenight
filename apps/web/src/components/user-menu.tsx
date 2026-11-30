@@ -30,10 +30,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { authClient } from "@/src/lib/auth-client";
 import { getDiceBearUrl } from "@/src/lib/avatar";
 import { purgeUserData } from "@/src/lib/offline/messages";
+import {
+	SIGN_OUT_FAILED_TOAST_MS,
+	signOutFailedMessage,
+} from "@/src/lib/offline/online";
 import { OrgSubmenu } from "./org-switcher";
 
 function Avatar({
@@ -245,14 +250,28 @@ export default function UserMenu() {
 		// Pages and data kept for offline use belong to this visitor: they are
 		// deleted before the sign-out request and again after it.
 		await purgeUserData();
-		await authClient.signOut({
-			fetchOptions: {
-				onSuccess: async () => {
-					await purgeUserData();
-					router.push("/");
+		const outcome = { signedOut: false };
+		try {
+			await authClient.signOut({
+				fetchOptions: {
+					onSuccess: async () => {
+						outcome.signedOut = true;
+						await purgeUserData();
+						router.push("/");
+					},
 				},
-			},
-		});
+			});
+		} catch {
+			// The request did not reach the server: said below.
+		}
+		if (!outcome.signedOut) {
+			// On a shared device the visitor must know the session is still there,
+			// so the message stays long enough to be read.
+			toast.error(signOutFailedMessage(), {
+				duration: SIGN_OUT_FAILED_TOAST_MS,
+				id: "un-sign-out-failed",
+			});
+		}
 	};
 
 	if (!mounted || isPending) {

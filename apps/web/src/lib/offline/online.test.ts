@@ -11,6 +11,9 @@ import {
 	type OnlineState,
 	reduceOnline,
 	resetOnlineForTest,
+	SIGN_OUT_FAILED_NOTICE,
+	SIGN_OUT_OFFLINE_NOTICE,
+	signOutFailedMessage,
 	subscribeOnline,
 	workerSaysRequestsFail,
 } from "./online";
@@ -121,5 +124,15 @@ describe("online store", () => {
 		expect(connectionMessage("Checkout could not start.")).toBe(
 			NEEDS_CONNECTION
 		);
+	});
+
+	test("a failed sign-out says that the visitor is still signed in", () => {
+		expect(signOutFailedMessage()).toBe(SIGN_OUT_FAILED_NOTICE);
+		dispatchOnlineForTest({ type: "requests", ok: false });
+		expect(signOutFailedMessage()).toBe(SIGN_OUT_OFFLINE_NOTICE);
+		for (const notice of [SIGN_OUT_FAILED_NOTICE, SIGN_OUT_OFFLINE_NOTICE]) {
+			expect(notice).toContain("still signed in");
+		}
+		expect(SIGN_OUT_OFFLINE_NOTICE).toContain("deleted");
 	});
 });
