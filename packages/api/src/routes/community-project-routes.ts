@@ -22,6 +22,7 @@ import {
 	overWriteBudget,
 	TOO_MANY_WRITES,
 } from "./community-write-budget.ts";
+import { LISTED, publicProfileOf } from "./community-visibility.ts";
 
 // Showcase project and talent directory routes. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
@@ -32,10 +33,7 @@ community.get(
 	async (c) => {
 		const { category, limit, page, q, type } = c.req.valid("query");
 		const { ShowcaseProject } = await import("@updatenight/db");
-		const filter: Record<string, unknown> = {
-			status: "published",
-			ownerPublic: true,
-		};
+		const filter: Record<string, unknown> = { ...LISTED };
 		if (category) {
 			filter.category = category;
 		}
@@ -70,11 +68,8 @@ community.post(
 		if (!user) {
 			return c.json({ error: "Unauthorized" }, 401);
 		}
-		const { BuilderProfile, ShowcaseProject } = await import("@updatenight/db");
-		const profile = await BuilderProfile.findOne({
-			userId: user.id,
-			isPublic: true,
-		}).lean<BuilderProfileRecord | null>();
+		const { ShowcaseProject } = await import("@updatenight/db");
+		const profile = await publicProfileOf(user.id);
 		if (!profile) {
 			return c.json(
 				{ error: "Create a public profile before adding work." },
@@ -105,8 +100,7 @@ community.get("/projects/:projectId", async (c) => {
 	const { ShowcaseProject } = await import("@updatenight/db");
 	const project = await ShowcaseProject.findOne({
 		_id: projectId,
-		status: "published",
-		ownerPublic: true,
+		...LISTED,
 	}).lean<ShowcaseProjectRecord | null>();
 	if (!project) {
 		return c.json({ error: "Project not found." }, 404);
@@ -151,8 +145,7 @@ community.get("/talent", zValidator("query", talentQuerySchema), async (c) => {
 		{
 			$match: {
 				ownerId: { $in: userIds },
-				ownerPublic: true,
-				status: "published",
+				...LISTED,
 			},
 		},
 		{ $group: { _id: "$ownerId", count: { $sum: 1 } } },

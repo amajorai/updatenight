@@ -13,6 +13,7 @@ import {
 	publicProfile,
 	publicProject,
 } from "./community-public-shapes.ts";
+import { LISTED } from "./community-visibility.ts";
 
 // Own profile and public people pages. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
@@ -154,16 +155,14 @@ community.get("/people/:handle", async (c) => {
 	const [projects, posts] = await Promise.all([
 		ShowcaseProject.find({
 			ownerId: profile.userId,
-			ownerPublic: true,
-			status: "published",
+			...LISTED,
 		})
 			.sort({ createdAt: -1 })
 			.limit(24)
 			.lean<ShowcaseProjectRecord[]>(),
 		CommunityPost.find({
 			authorId: profile.userId,
-			ownerPublic: true,
-			status: "published",
+			...LISTED,
 		})
 			.sort({ createdAt: -1 })
 			.limit(6)
