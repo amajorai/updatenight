@@ -363,4 +363,3 @@ export function OgNews({
 		</Sky>
 	);
 }
-

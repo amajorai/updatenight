@@ -15,10 +15,16 @@ import {
 } from "@updatenight/ui/components/sheet";
 import {
 	SIDEBAR_WIDTH_MOBILE,
+	useSidebar,
+} from "@updatenight/ui/components/sidebar-context";
+import { cn } from "@updatenight/ui/lib/utils";
+import type { ComponentProps, CSSProperties } from "react";
+
+export {
 	SidebarProvider,
 	useSidebar,
 } from "@updatenight/ui/components/sidebar-context";
-import {
+export {
 	SidebarMenu,
 	SidebarMenuAction,
 	SidebarMenuBadge,
@@ -29,8 +35,6 @@ import {
 	SidebarMenuSubButton,
 	SidebarMenuSubItem,
 } from "@updatenight/ui/components/sidebar-menu";
-import { cn } from "@updatenight/ui/lib/utils";
-import type { ComponentProps, CSSProperties } from "react";
 
 function Sidebar({
 	side = "left",
@@ -343,18 +347,7 @@ export {
 	SidebarHeader,
 	SidebarInput,
 	SidebarInset,
-	SidebarMenu,
-	SidebarMenuAction,
-	SidebarMenuBadge,
-	SidebarMenuButton,
-	SidebarMenuItem,
-	SidebarMenuSkeleton,
-	SidebarMenuSub,
-	SidebarMenuSubButton,
-	SidebarMenuSubItem,
-	SidebarProvider,
 	SidebarRail,
 	SidebarSeparator,
 	SidebarTrigger,
-	useSidebar,
 };
