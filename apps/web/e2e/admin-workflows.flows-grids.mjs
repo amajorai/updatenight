@@ -9,6 +9,7 @@ import {
 import { flow, pageForRole, webUrl } from "./admin-workflows.fixture.mjs";
 import {
 	answerConfirmDialog,
+	chooseRowAction,
 	exerciseAdminGridSettings,
 	selectFirstDataRow,
 	waitForMockState,
@@ -297,10 +298,7 @@ export function registerGridFlows() {
 			await page.getByText("Regression Brand").waitFor();
 			assert.equal(state.brands.length, 2);
 
-			await page
-				.getByText(seedBrand.name, { exact: true })
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Edit" }).click();
+			await chooseRowAction(page, seedBrand.name, "Edit", { exactText: true });
 			const editDialog = page.getByRole("dialog", { name: "Edit Brand" });
 			await editDialog.getByLabel("Name").fill("Renamed Publisher");
 			await editDialog.getByRole("button", { name: "Save" }).click();
@@ -312,10 +310,9 @@ export function registerGridFlows() {
 			);
 			await page.getByText("Renamed Publisher", { exact: true }).waitFor();
 
-			await page
-				.getByText("Renamed Publisher", { exact: true })
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Verify brand" }).click();
+			await chooseRowAction(page, "Renamed Publisher", "Verify brand", {
+				exactText: true,
+			});
 			await waitForMockState(
 				"the brand verification to persist",
 				() =>
@@ -346,10 +343,9 @@ export function registerGridFlows() {
 					});
 				}
 			);
-			await page
-				.getByText("Renamed Publisher", { exact: true })
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Upload logo" }).click();
+			await chooseRowAction(page, "Renamed Publisher", "Upload logo", {
+				exactText: true,
+			});
 			await page.locator('input[type="file"]').setInputFiles({
 				buffer: Buffer.from("iVBORw0KGgo=", "base64"),
 				mimeType: "image/png",
@@ -364,10 +360,10 @@ export function registerGridFlows() {
 				"https://example.test/logo.png"
 			);
 
-			await page
-				.getByText("Regression Brand", { exact: true })
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+			await chooseRowAction(page, "Regression Brand", "Delete", {
+				exactText: true,
+				exactAction: true,
+			});
 			const deleteDialog = page.getByRole("dialog", { name: "Delete brand" });
 			await deleteDialog
 				.getByRole("button", { name: "Delete", exact: true })
