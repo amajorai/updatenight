@@ -148,7 +148,7 @@ mock.module("better-auth/plugins", () => ({
 
 const { createAuth, requireRole, requireUser } = await import("./index.ts");
 // The real parser better-auth runs on the body of sign-up and update-user.
-const { parseUserInput } = await import("better-auth/db");
+const { parseUserInput, toZodSchema } = await import("better-auth/db");
 
 function configure(overrides: Record<string, string | undefined> = {}) {
 	for (const key of Object.keys(env)) {
@@ -449,6 +449,24 @@ describe("fields of an account that a request cannot set", () => {
 			}
 		}
 		expect(userInput({ personalOrgId: "" }, "update")).toEqual({});
+	});
+
+	// /organization/create and /organization/update build their body schema
+	// with toZodSchema(..., isClientSide: true), which drops input false
+	// fields, so an owner cannot reset the quota of the own organization.
+	it("lets no organization request set the quota counters or isPersonal", () => {
+		configure();
+		const fields = (
+			organizationOptions as unknown as {
+				schema: { organization: { additionalFields: Row } };
+			}
+		).schema.organization.additionalFields;
+		expect(Object.keys(fields)).toContain("searchWindowUsed");
+		expect(
+			Object.keys(
+				toZodSchema({ fields: fields as never, isClientSide: true }).shape
+			)
+		).toEqual([]);
 	});
 
 	it("keeps the defaults at sign-up whatever the request sends", () => {

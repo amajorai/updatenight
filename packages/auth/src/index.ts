@@ -229,51 +229,66 @@ export function createAuth() {
 			organization({
 				schema: {
 					organization: {
+						// The quota counters and isPersonal are written by the
+						// server only (quota.ts, the user create hook). Without
+						// input false, /organization/create and
+						// /organization/update would take them from the body, so
+						// an owner could reset the counters of the own
+						// organization.
 						additionalFields: {
 							isPersonal: {
 								type: "boolean",
 								defaultValue: false,
 								required: false,
+								input: false,
 							},
 							searchWindowStart: {
 								type: "string",
 								defaultValue: "",
 								required: false,
+								input: false,
 							},
 							searchWindowUsed: {
 								type: "number",
 								defaultValue: 0,
 								required: false,
+								input: false,
 							},
 							searchWeekUsed: {
 								type: "number",
 								defaultValue: 0,
 								required: false,
+								input: false,
 							},
 							searchWeekReset: {
 								type: "string",
 								defaultValue: "",
 								required: false,
+								input: false,
 							},
 							chatWindowStart: {
 								type: "string",
 								defaultValue: "",
 								required: false,
+								input: false,
 							},
 							chatWindowUsed: {
 								type: "number",
 								defaultValue: 0,
 								required: false,
+								input: false,
 							},
 							chatWeekUsed: {
 								type: "number",
 								defaultValue: 0,
 								required: false,
+								input: false,
 							},
 							chatWeekReset: {
 								type: "string",
 								defaultValue: "",
 								required: false,
+								input: false,
 							},
 						},
 					},
