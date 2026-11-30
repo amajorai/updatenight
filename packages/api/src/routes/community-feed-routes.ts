@@ -10,14 +10,16 @@ import {
 	MAX_COMMENTS_PER_POST,
 	postInputSchema,
 } from "../lib/community-schemas.ts";
+import { isObjectId } from "../lib/object-id.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import {
-	objectIdPattern,
-	overWriteBudget,
 	publicPost,
+} from "./community-public-shapes.ts";
+import {
+	overWriteBudget,
 	TOO_MANY_WRITES,
-} from "./community-helpers.ts";
+} from "./community-write-budget.ts";
 
 // Feed routes: posts, likes and replies. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
@@ -113,7 +115,7 @@ community.post("/feed/:postId/like", requireUserMiddleware(), async (c) => {
 		return c.json({ error: "Unauthorized" }, 401);
 	}
 	const postId = c.req.param("postId");
-	if (!objectIdPattern.test(postId)) {
+	if (!isObjectId(postId)) {
 		return c.json({ error: "Invalid post ID." }, 400);
 	}
 
@@ -154,7 +156,7 @@ community.post(
 			return c.json({ error: "Unauthorized" }, 401);
 		}
 		const postId = c.req.param("postId");
-		if (!objectIdPattern.test(postId)) {
+		if (!isObjectId(postId)) {
 			return c.json({ error: "Invalid post ID." }, 400);
 		}
 

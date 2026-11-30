@@ -9,16 +9,18 @@ import {
 	projectQuerySchema,
 	talentQuerySchema,
 } from "../lib/community-schemas.ts";
+import { escapeRegex } from "../lib/keyword-search.ts";
+import { isObjectId } from "../lib/object-id.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import {
-	escapeRegex,
-	objectIdPattern,
-	overWriteBudget,
 	publicProfile,
 	publicProject,
+} from "./community-public-shapes.ts";
+import {
+	overWriteBudget,
 	TOO_MANY_WRITES,
-} from "./community-helpers.ts";
+} from "./community-write-budget.ts";
 
 // Showcase project and talent directory routes. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
@@ -104,7 +106,7 @@ community.post(
 
 community.get("/projects/:projectId", async (c) => {
 	const projectId = c.req.param("projectId");
-	if (!objectIdPattern.test(projectId)) {
+	if (!isObjectId(projectId)) {
 		return c.json({ error: "Project not found." }, 404);
 	}
 

@@ -5,15 +5,17 @@ import {
 	eventInputSchema,
 	eventQuerySchema,
 } from "../lib/community-schemas.ts";
+import { escapeRegex } from "../lib/keyword-search.ts";
+import { isObjectId } from "../lib/object-id.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import {
-	escapeRegex,
-	objectIdPattern,
-	overWriteBudget,
 	publicEvent,
+} from "./community-public-shapes.ts";
+import {
+	overWriteBudget,
 	TOO_MANY_WRITES,
-} from "./community-helpers.ts";
+} from "./community-write-budget.ts";
 
 // Build event routes. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
@@ -59,7 +61,7 @@ community.get("/events", zValidator("query", eventQuerySchema), async (c) => {
 
 community.get("/events/:eventId", async (c) => {
 	const eventId = c.req.param("eventId");
-	if (!objectIdPattern.test(eventId)) {
+	if (!isObjectId(eventId)) {
 		return c.json({ error: "Event not found." }, 404);
 	}
 
@@ -120,7 +122,7 @@ community.post("/events/:eventId/join", requireUserMiddleware(), async (c) => {
 		return c.json({ error: "Unauthorized" }, 401);
 	}
 	const eventId = c.req.param("eventId");
-	if (!objectIdPattern.test(eventId)) {
+	if (!isObjectId(eventId)) {
 		return c.json({ error: "Event not found." }, 404);
 	}
 
@@ -152,7 +154,7 @@ community.post("/events/:eventId/leave", requireUserMiddleware(), async (c) => {
 		return c.json({ error: "Unauthorized" }, 401);
 	}
 	const eventId = c.req.param("eventId");
-	if (!objectIdPattern.test(eventId)) {
+	if (!isObjectId(eventId)) {
 		return c.json({ error: "Event not found." }, 404);
 	}
 

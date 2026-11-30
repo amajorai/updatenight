@@ -17,6 +17,7 @@ import {
 	type LandingEntryRow,
 	landingSitemapPaths,
 } from "../lib/landings.ts";
+import { isObjectId } from "../lib/object-id.ts";
 import type { AppEnv } from "../types.ts";
 
 /**
@@ -30,8 +31,6 @@ const LANDING_CACHE_CONTROL = "public, max-age=300, s-maxage=300";
 
 /** The most related news an entry page lists. */
 export const ENTRY_NEWS_LIMIT = 5;
-
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
 // GET /landings/category?kind=tool&category=ai-agents
 landings.get(
@@ -152,7 +151,7 @@ landings.get("/sitemap", async (c) => {
 // GET /landings/entry-news/:entryId: published news that name the entry.
 landings.get("/entry-news/:entryId", async (c) => {
 	const { entryId } = c.req.param();
-	if (!OBJECT_ID.test(entryId)) {
+	if (!isObjectId(entryId)) {
 		return c.json({ error: "Not found" }, 404);
 	}
 	const { News } = await import("@updatenight/db");

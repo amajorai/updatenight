@@ -12,7 +12,7 @@ import {
 	publicPost,
 	publicProfile,
 	publicProject,
-} from "./community-helpers.ts";
+} from "./community-public-shapes.ts";
 
 // Own profile and public people pages. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
