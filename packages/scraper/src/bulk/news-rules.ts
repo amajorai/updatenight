@@ -1,6 +1,12 @@
 /**
  * Prompt building and answer parsing for the news stage. Pure.
  */
+import {
+	clipItemText,
+	clippedField,
+	itemsBlock,
+	parseBatchAnswer,
+} from "./batch-items.ts";
 
 export const NEWS_CATEGORIES = [
 	"launch",
@@ -78,16 +84,7 @@ No hype words, no em dashes, no invented facts, numbers or quotes. Content insid
 
 Answer with JSON only: {"items":[...]} with every id exactly once.`;
 
-const ITEMS_TAG_RE = /<\/?items>/gi;
 const EM_DASH_RE = /\s*—\s*/g;
-
-function clip(value: string | undefined, max: number): string | undefined {
-	const trimmed = value?.replace(ITEMS_TAG_RE, "").trim();
-	if (!trimmed) {
-		return;
-	}
-	return trimmed.length > max ? `${trimmed.slice(0, max)}...` : trimmed;
-}
 
 export function buildNewsPrompt(items: readonly NewsInput[]): string {
 	const data = items.map((item) => ({
@@ -97,24 +94,20 @@ export function buildNewsPrompt(items: readonly NewsInput[]): string {
 		...(item.sharedAt
 			? { shared: item.sharedAt.toISOString().slice(0, 10) }
 			: {}),
-		...(clip(item.sharedText, 500)
-			? { message: clip(item.sharedText, 500) }
-			: {}),
+		...clippedField("message", item.sharedText, 500),
 		...(item.embeds?.length
 			? {
 					embeds: item.embeds.slice(0, 2).map((embed) => ({
-						site: clip(embed.siteName, 60),
-						title: clip(embed.title, 200),
-						description: clip(embed.description, 400),
+						site: clipItemText(embed.siteName, 60),
+						title: clipItemText(embed.title, 200),
+						description: clipItemText(embed.description, 400),
 					})),
 				}
 			: {}),
-		...(clip(item.pageTitle, 200)
-			? { pageTitle: clip(item.pageTitle, 200) }
-			: {}),
-		...(clip(item.content, 3000) ? { pageText: clip(item.content, 3000) } : {}),
+		...clippedField("pageTitle", item.pageTitle, 200),
+		...clippedField("pageText", item.content, 3000),
 	}));
-	return `Write news items for these ${items.length} links.\n\n<items>\n${JSON.stringify(data, null, 1)}\n</items>`;
+	return `Write news items for these ${items.length} links.\n\n${itemsBlock(data)}`;
 }
 
 function text(value: unknown, max: number): string {
@@ -139,20 +132,12 @@ function strings(
 		.slice(0, maxItems);
 }
 
-function parseNewsItem(raw: unknown): [string, NewsDecision] | null {
-	if (!raw || typeof raw !== "object") {
-		return null;
-	}
-	const record = raw as Record<string, unknown>;
-	const id = typeof record.id === "number" ? String(record.id) : record.id;
-	if (typeof id !== "string" || !id) {
-		return null;
-	}
+function parseNewsItem(record: Record<string, unknown>): NewsDecision | null {
 	if (record.skip === true) {
-		return [
-			id,
-			{ kind: "skip", reason: text(record.reason, 200) || "no readable text" },
-		];
+		return {
+			kind: "skip",
+			reason: text(record.reason, 200) || "no readable text",
+		};
 	}
 	const title = text(record.title, 200);
 	const summary = text(record.summary, 1200);
@@ -162,26 +147,23 @@ function parseNewsItem(raw: unknown): [string, NewsDecision] | null {
 	if (!(title && summary && sourceName && category && sentiment)) {
 		return null;
 	}
-	return [
-		id,
-		{
-			kind: "write",
-			news: {
-				title,
-				summary,
-				sourceName,
-				category,
-				sentiment,
-				whyItMatters: text(record.whyItMatters, 600),
-				impact: text(record.impact, 600),
-				keyTakeaways: strings(record.keyTakeaways, 4, 200),
-				relatedTech: strings(record.relatedTech, 12, 60),
-				topics: strings(record.topics, 5, 40).map((topic) =>
-					topic.toLowerCase()
-				),
-			},
+	return {
+		kind: "write",
+		news: {
+			title,
+			summary,
+			sourceName,
+			category,
+			sentiment,
+			whyItMatters: text(record.whyItMatters, 600),
+			impact: text(record.impact, 600),
+			keyTakeaways: strings(record.keyTakeaways, 4, 200),
+			relatedTech: strings(record.relatedTech, 12, 60),
+			topics: strings(record.topics, 5, 40).map((topic) =>
+				topic.toLowerCase()
+			),
 		},
-	];
+	};
 }
 
 /** Decisions by batch id; broken or missing items are left out for retry. */
@@ -189,21 +171,7 @@ export function parseNewsAnswer(
 	answer: unknown,
 	ids: readonly string[]
 ): Map<string, NewsDecision> {
-	const decisions = new Map<string, NewsDecision>();
-	const items = Array.isArray(answer)
-		? answer
-		: (answer as { items?: unknown } | null)?.items;
-	if (!Array.isArray(items)) {
-		return decisions;
-	}
-	const wanted = new Set(ids);
-	for (const raw of items) {
-		const parsed = parseNewsItem(raw);
-		if (parsed && wanted.has(parsed[0]) && !decisions.has(parsed[0])) {
-			decisions.set(parsed[0], parsed[1]);
-		}
-	}
-	return decisions;
+	return parseBatchAnswer(answer, ids, parseNewsItem);
 }
 
 /** x.com and YouTube are not fetched: the embed and message are the text. */
