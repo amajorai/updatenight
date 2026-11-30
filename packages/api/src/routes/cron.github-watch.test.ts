@@ -1,4 +1,6 @@
 import { afterAll, beforeEach, expect, mock, test } from "bun:test";
+import { cronPost } from "../../test-fixtures/cron-requests.ts";
+import { savedEnv } from "../../test-fixtures/saved-env.ts";
 
 const runGithubWatchJob = mock(async (_options: { limit?: number }) => ({
 	changed: 1,
@@ -17,8 +19,7 @@ mock.module("@updatenight/scraper", () => ({
 
 const { cron } = await import("./cron.ts");
 
-const originalSecret = process.env.CRON_SECRET;
-const originalSwitch = process.env.GITHUB_WATCH_ENABLED;
+const original = savedEnv("CRON_SECRET", "GITHUB_WATCH_ENABLED");
 const SECRET = "cron-github-watch-fixture";
 
 beforeEach(() => {
@@ -27,24 +28,9 @@ beforeEach(() => {
 	runGithubWatchJob.mockClear();
 });
 
-afterAll(() => {
-	for (const [key, value] of [
-		["CRON_SECRET", originalSecret],
-		["GITHUB_WATCH_ENABLED", originalSwitch],
-	] as const) {
-		if (value === undefined) {
-			delete process.env[key];
-		} else {
-			process.env[key] = value;
-		}
-	}
-});
+afterAll(original.restore);
 
-const call = (path: string, secret?: string) =>
-	cron.request(path, {
-		method: "POST",
-		headers: secret ? { "x-cron-secret": secret } : {},
-	});
+const call = (path: string, secret?: string) => cronPost(cron, path, secret);
 
 test("the GitHub watch route keeps the shared cron credential", async () => {
 	process.env.GITHUB_WATCH_ENABLED = "true";

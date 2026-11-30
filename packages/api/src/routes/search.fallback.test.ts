@@ -8,6 +8,7 @@ import {
 } from "bun:test";
 import { ANON_QUOTAS } from "@updatenight/config";
 import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
+import { savedEnv } from "../../test-fixtures/saved-env.ts";
 import {
 	expectAllPass,
 	type LimitBody,
@@ -23,7 +24,6 @@ import {
 	findCalls,
 	hasEntryVectors,
 	resetSearchFixtures,
-	restore,
 	restoreSearchFixtures,
 	type SearchAnswer,
 	search,
@@ -144,15 +144,13 @@ describe("keyword fallback when the semantic call fails", () => {
 });
 
 describe("search origin check behind a TLS proxy", () => {
-	const previousApiUrl = process.env.BETTER_AUTH_URL;
+	const apiUrl = savedEnv("BETTER_AUTH_URL");
 
 	beforeEach(() => {
 		process.env.BETTER_AUTH_URL = "https://api.updatenight.test";
 	});
 
-	afterEach(() => {
-		restore("BETTER_AUTH_URL", previousApiUrl);
-	});
+	afterEach(apiUrl.restore);
 
 	function cookieSearch(origin?: string): Response | Promise<Response> {
 		const headers = new Headers({

@@ -1,6 +1,7 @@
 import { mock, setSystemTime } from "bun:test";
 import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
+import { savedEnv } from "../../test-fixtures/saved-env.ts";
 import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
 // Shared stand-ins of the search route tests. Each search.*.test.ts file
@@ -141,18 +142,10 @@ export interface SearchAnswer {
 	total: number;
 }
 
-const providerSettings = {
-	key: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-	postgres: process.env.POSTGRES_URL,
-};
-
-export function restore(name: string, value: string | undefined) {
-	if (value === undefined) {
-		delete process.env[name];
-	} else {
-		process.env[name] = value;
-	}
-}
+const providerSettings = savedEnv(
+	"GOOGLE_GENERATIVE_AI_API_KEY",
+	"POSTGRES_URL"
+);
 
 // Keyword mode as production runs it: no embedding provider key.
 export function withoutProvider() {
@@ -185,7 +178,6 @@ export function resetSearchFixtures() {
 }
 
 export function restoreSearchFixtures() {
-	restore("GOOGLE_GENERATIVE_AI_API_KEY", providerSettings.key);
-	restore("POSTGRES_URL", providerSettings.postgres);
+	providerSettings.restore();
 	setSystemTime();
 }

@@ -8,6 +8,7 @@ import {
 } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
+import { savedEnv } from "../../test-fixtures/saved-env.ts";
 
 // Whether the vector store holds vectors. The real check asks Postgres.
 const hasEntryVectors = mock(() => Promise.resolve(true));
@@ -17,7 +18,7 @@ const { capabilities } = await import("./capabilities.ts");
 const { resetSemanticSearchReady } = await import("../lib/search-mode.ts");
 
 const KEYS = ["GOOGLE_GENERATIVE_AI_API_KEY", "POSTGRES_URL"] as const;
-const original = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
+const original = savedEnv(...KEYS);
 
 beforeEach(() => {
 	for (const key of KEYS) {
@@ -33,15 +34,7 @@ function configure() {
 	process.env.POSTGRES_URL = "postgresql://user:secret@db.internal/app";
 }
 
-afterAll(() => {
-	for (const key of KEYS) {
-		if (original[key] === undefined) {
-			delete process.env[key];
-		} else {
-			process.env[key] = original[key];
-		}
-	}
-});
+afterAll(original.restore);
 
 describe("GET /capabilities", () => {
 	it("reports chat and semantic search as off without a provider key", async () => {
