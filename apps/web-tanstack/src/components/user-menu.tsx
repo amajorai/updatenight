@@ -9,76 +9,21 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
-import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { ThemePicker } from "@updatenight/ui/components/theme-picker";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import {
 	BookMarked,
 	BotMessageSquare,
 	Cable,
 	LogOut,
 	Megaphone,
-	Monitor,
-	Moon,
 	Settings,
 	Shield,
 	Sparkles,
-	Sun,
 	TerminalSquare,
 	User,
 } from "lucide-react";
-import { useTheme } from "next-themes";
 import { authClient } from "@/lib/auth-client";
-
-function Avatar({
-	name,
-	image,
-	className = "h-7 w-7",
-}: {
-	name?: string | null;
-	image?: string | null;
-	className?: string;
-}) {
-	const src = image ?? getDiceBearUrl(name ?? "user");
-	return (
-		<img
-			alt={name ?? "User"}
-			className={`${className} rounded-full object-cover`}
-			src={src}
-		/>
-	);
-}
-
-const themeOptions = [
-	{ value: "light", label: "Light", icon: Sun },
-	{ value: "dark", label: "Dark", icon: Moon },
-	{ value: "system", label: "System", icon: Monitor },
-] as const;
-
-function ThemeSection() {
-	const { theme, setTheme } = useTheme();
-
-	return (
-		<div className="px-2 py-1.5">
-			<p className="mb-2 text-muted-foreground text-xs">Theme</p>
-			<div className="grid grid-cols-3 gap-1">
-				{themeOptions.map(({ value, label, icon: Icon }) => (
-					<Button
-						variant="ghost"
-						className={`flex flex-col items-center gap-1 rounded-lg py-1.5 text-xs h-auto w-full ${
-							theme === value
-								? "bg-foreground/10 text-foreground hover:bg-foreground/10 hover:text-foreground"
-								: "text-muted-foreground hover:bg-foreground/5"
-						}`}
-						key={value}
-						onClick={() => setTheme(value)}
-					>
-						<Icon className="h-3.5 w-3.5" />
-						{label}
-					</Button>
-				))}
-			</div>
-		</div>
-	);
-}
 
 function DropdownContent({
 	session,
@@ -97,7 +42,7 @@ function DropdownContent({
 				className="cursor-pointer gap-2.5 py-2"
 				onClick={() => navigate({ to: "/profile" })}
 			>
-				<Avatar className="h-7 w-7 shrink-0" image={session.user.image} name={session.user.name} />
+				<UserAvatar className="h-7 w-7 shrink-0" image={session.user.image} name={session.user.name} />
 				<div className="min-w-0">
 					<p className="truncate font-medium text-sm leading-none">
 						{session.user.name}
@@ -178,7 +123,7 @@ function DropdownContent({
 				</DropdownMenuItem>
 			)}
 			<DropdownMenuSeparator />
-			<ThemeSection />
+			<ThemePicker />
 			<DropdownMenuSeparator />
 			<DropdownMenuItem
 				className="cursor-pointer gap-2"
@@ -239,7 +184,7 @@ export default function UserMenu({ variant = "default" }: { variant?: "default" 
 		return (
 			<DropdownMenu>
 				<DropdownMenuTrigger className="flex flex-1 items-center justify-center py-4 text-foreground/40 outline-none transition-colors hover:text-foreground">
-					<Avatar className="h-5 w-5" image={session.user.image} name={session.user.name} />
+					<UserAvatar className="h-5 w-5" image={session.user.image} name={session.user.name} />
 				</DropdownMenuTrigger>
 				<DropdownContent
 					isAdmin={isAdmin}
@@ -253,7 +198,7 @@ export default function UserMenu({ variant = "default" }: { variant?: "default" 
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger className="cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring">
-				<Avatar image={session.user.image} name={session.user.name} />
+				<UserAvatar image={session.user.image} name={session.user.name} />
 			</DropdownMenuTrigger>
 			<DropdownContent
 				isAdmin={isAdmin}

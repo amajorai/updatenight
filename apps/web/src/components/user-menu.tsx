@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, buttonVariants } from "@updatenight/ui/components/button";
+import { buttonVariants } from "@updatenight/ui/components/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -9,7 +9,8 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
-import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { ThemePicker } from "@updatenight/ui/components/theme-picker";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import {
 	BookMarked,
 	BotMessageSquare,
@@ -20,75 +21,17 @@ import {
 	LogOut,
 	Megaphone,
 	MessageSquare,
-	Monitor,
-	Moon,
 	Settings,
 	Shield,
 	Sparkles,
-	Sun,
 	TerminalSquare,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { authClient } from "@/src/lib/auth-client";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { OrgSubmenu } from "./org-switcher";
-
-function Avatar({
-	name,
-	image,
-	className = "h-7 w-7",
-}: {
-	name?: string | null;
-	image?: string | null;
-	className?: string;
-}) {
-	const src = image ?? getDiceBearUrl(name ?? "user");
-	return (
-		// biome-ignore lint/performance/noImgElement: external/dynamic avatar URL
-		// biome-ignore lint/correctness/useImageSize: size controlled via className prop
-		<img
-			alt={name ?? "User"}
-			className={`${className} rounded-full object-cover`}
-			src={src}
-		/>
-	);
-}
-
-const themeOptions = [
-	{ value: "light", label: "Light", icon: Sun },
-	{ value: "dark", label: "Dark", icon: Moon },
-	{ value: "system", label: "System", icon: Monitor },
-] as const;
-
-function ThemeSection() {
-	const { theme, setTheme } = useTheme();
-
-	return (
-		<div className="px-2 py-1.5">
-			<p className="mb-2 text-muted-foreground text-xs">Theme</p>
-			<div className="grid grid-cols-3 gap-1">
-				{themeOptions.map(({ value, label, icon: Icon }) => (
-					<Button
-						className={`flex h-auto w-full flex-col items-center gap-1 rounded-lg py-1.5 text-xs ${
-							theme === value
-								? "bg-foreground/10 text-foreground hover:bg-foreground/10 hover:text-foreground"
-								: "text-muted-foreground hover:bg-foreground/5"
-						}`}
-						key={value}
-						onClick={() => setTheme(value)}
-						variant="ghost"
-					>
-						<Icon className="h-3.5 w-3.5" />
-						{label}
-					</Button>
-				))}
-			</div>
-		</div>
-	);
-}
 
 const itemClass = "cursor-pointer gap-2";
 const iconClass = "size-3.5 text-muted-foreground";
@@ -134,7 +77,7 @@ function DropdownContent({
 				className="cursor-pointer gap-2.5 py-2"
 				render={<Link href="/profile" />}
 			>
-				<Avatar
+				<UserAvatar
 					className="h-7 w-7 shrink-0"
 					image={session.user.image}
 					name={session.user.name}
@@ -225,7 +168,7 @@ function DropdownContent({
 				</DropdownMenuItem>
 			)}
 			<DropdownMenuSeparator />
-			<ThemeSection />
+			<ThemePicker />
 			<DropdownMenuSeparator />
 			<DropdownMenuItem
 				className={itemClass}
@@ -280,7 +223,7 @@ export default function UserMenu() {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger className="cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring">
-				<Avatar image={session.user.image} name={session.user.name} />
+				<UserAvatar image={session.user.image} name={session.user.name} />
 			</DropdownMenuTrigger>
 			<DropdownContent
 				isAdmin={isAdmin}

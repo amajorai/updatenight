@@ -1,6 +1,6 @@
 import type { CatalogEntryKind } from "@updatenight/types";
 import { buttonVariants } from "@updatenight/ui/components/button";
-import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -95,8 +95,6 @@ export default async function ProfilePage() {
 	};
 
 	const handle = profile.username ?? profile.email.split("@")[0];
-	const avatarSrc = profile.image ?? getDiceBearUrl(profile.name ?? "user");
-
 	return (
 		<div className="min-h-screen bg-background">
 			<div className="px-4 pt-6 sm:px-6">
@@ -109,12 +107,10 @@ export default async function ProfilePage() {
 				<div className="relative px-4">
 					<div className="flex items-end justify-between">
 						<div className="-mt-14 flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted sm:-mt-16 sm:h-24 sm:w-24">
-							{/* biome-ignore lint/performance/noImgElement: external/dynamic avatar URL */}
-							{/* biome-ignore lint/correctness/useImageSize: size controlled via className prop */}
-							<img
-								alt={profile.name ?? "User"}
-								className="h-full w-full object-cover"
-								src={avatarSrc}
+							<UserAvatar
+								className="h-full w-full"
+								image={profile.image}
+								name={profile.name}
 							/>
 						</div>
 						<div className="mt-3">
