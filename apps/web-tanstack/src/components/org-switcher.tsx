@@ -1,12 +1,4 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Button } from "@updatenight/ui/components/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -16,125 +8,14 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
-import { Input } from "@updatenight/ui/components/input";
-import { Label } from "@updatenight/ui/components/label";
-import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { OrgAvatar } from "@updatenight/ui/components/org-avatar";
+import {
+	CreateOrgDialog,
+	type Organization,
+} from "@updatenight/ui/components/org-create-dialog";
 import { Check, ChevronDown, Plus, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
-
-type Organization = {
-	id: string;
-	name: string;
-	slug: string;
-	logo?: string | null;
-};
-
-function toSlug(name: string) {
-	return name
-		.toLowerCase()
-		.trim()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
-}
-
-function OrgAvatar({
-	name,
-	logo,
-	size = "sm",
-}: {
-	name: string;
-	logo?: string | null;
-	size?: "sm" | "xs";
-}) {
-	const dim = size === "xs" ? "h-4 w-4" : "h-5 w-5";
-	const src = logo ?? getDiceBearUrl(name);
-	return (
-		<img
-			alt={name}
-			className={`${dim} rounded object-cover`}
-			src={src}
-		/>
-	);
-}
-
-function CreateOrgDialog({
-	open,
-	onOpenChange,
-	onCreated,
-}: {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
-	onCreated: (org: Organization) => void;
-}) {
-	const [name, setName] = useState("");
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	const slug = toSlug(name);
-
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-		if (!name.trim() || !slug) return;
-		setLoading(true);
-		setError(null);
-		const { data, error: err } = await authClient.organization.create({
-			name: name.trim(),
-			slug,
-		});
-		setLoading(false);
-		if (err) {
-			setError(err.message ?? "Failed to create organization");
-			return;
-		}
-		if (data) {
-			onCreated(data as Organization);
-			onOpenChange(false);
-			setName("");
-		}
-	};
-
-	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Create Organization</DialogTitle>
-				</DialogHeader>
-				<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-					<div className="flex flex-col gap-1.5">
-						<Label className="text-sm font-medium" htmlFor="org-name">
-							Name
-						</Label>
-						<Input
-							id="org-name"
-							placeholder="Acme Inc."
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-						/>
-						{slug && (
-							<p className="text-xs text-muted-foreground">
-								Slug: <span className="font-mono">{slug}</span>
-							</p>
-						)}
-					</div>
-					{error && <p className="text-xs text-destructive">{error}</p>}
-					<DialogFooter>
-						<Button
-							type="button"
-							variant="outline"
-							onClick={() => onOpenChange(false)}
-						>
-							Cancel
-						</Button>
-						<Button disabled={!slug || loading} type="submit">
-							{loading ? "Creating…" : "Create"}
-						</Button>
-					</DialogFooter>
-				</form>
-			</DialogContent>
-		</Dialog>
-	);
-}
 
 export default function OrgSwitcher() {
 	const { data: session } = authClient.useSession();
@@ -238,6 +119,7 @@ export default function OrgSwitcher() {
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<CreateOrgDialog
+				createOrganization={(input) => authClient.organization.create(input)}
 				open={createOpen}
 				onCreated={handleCreated}
 				onOpenChange={setCreateOpen}
