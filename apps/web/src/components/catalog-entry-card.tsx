@@ -13,6 +13,10 @@ import {
 	type EntryCardLayout,
 	EntryCardPlaceholder,
 } from "@updatenight/ui/components/entry-card";
+import {
+	githubRepoFromImage,
+	RepoTile,
+} from "@updatenight/ui/components/entry-card-media";
 import { Check, ExternalLink, Layers, MoreHorizontal } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -61,13 +65,17 @@ function EntryMedia({
 	if (!src || failed) {
 		return <EntryCardPlaceholder name={entry.name} />;
 	}
+	const repo = githubRepoFromImage(src);
+	if (repo) {
+		return <RepoTile name={entry.name} repo={repo} />;
+	}
 	return (
 		<Image
 			alt=""
 			className={
 				fit === "contain"
 					? "size-full object-contain p-6"
-					: "size-full object-cover transition-transform duration-300 group-hover/card:scale-[1.02]"
+					: "size-full object-cover object-top"
 			}
 			height={180}
 			onError={() => setFailed(true)}
