@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	CAROUSEL_SLIDE_SIZE,
 	type CarouselImageProps,
 	ImageCarousel as SharedImageCarousel,
 } from "@updatenight/ui/components/image-carousel";
@@ -20,13 +21,13 @@ function SlideImage({ alt, first, src }: CarouselImageProps) {
 		<Image
 			alt={alt}
 			className="h-auto w-full object-cover"
-			height={720}
+			height={CAROUSEL_SLIDE_SIZE.height}
 			loading={first ? "eager" : "lazy"}
 			onError={() => setUnoptimized(true)}
 			sizes={CAROUSEL_SIZES}
 			src={src}
 			unoptimized={unoptimized}
-			width={1280}
+			width={CAROUSEL_SLIDE_SIZE.width}
 		/>
 	);
 }

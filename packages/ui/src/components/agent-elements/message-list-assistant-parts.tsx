@@ -13,6 +13,7 @@ import {
 	type ToolRendererProps,
 } from "./message-list-utils";
 import type { CustomToolRendererProps } from "./types";
+import { firstSegment } from "./utils/first-segment";
 import { normalizeAssistantToolParts } from "./utils/tool-part-normalizer";
 
 interface NestedToolsData {
@@ -36,7 +37,7 @@ function buildNestedToolsData(
 		if (!part.toolCallId?.includes(":")) {
 			continue;
 		}
-		const parentId = part.toolCallId.split(":")[0];
+		const parentId = firstSegment(part.toolCallId, ":");
 		if (!taskPartIds.has(parentId)) {
 			continue;
 		}

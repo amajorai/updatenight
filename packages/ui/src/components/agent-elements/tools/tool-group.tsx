@@ -77,16 +77,17 @@ function summarizeNestedTools(nestedTools: Record<string, unknown>[]): string {
 		parts.push(formatCount(commandCount, "command"));
 	}
 
-	if (parts.length === 0) {
+	const last = parts.at(-1);
+	if (last === undefined) {
 		return "";
 	}
 	if (parts.length === 1) {
-		return parts[0];
+		return last;
 	}
 	if (parts.length === 2) {
-		return `${parts[0]} and ${parts[1]}`;
+		return `${parts[0]} and ${last}`;
 	}
-	return `${parts.slice(0, -1).join(", ")}, and ${parts.at(-1)}`;
+	return `${parts.slice(0, -1).join(", ")}, and ${last}`;
 }
 
 function getNestedCounts(nestedTools: Record<string, unknown>[]) {
@@ -149,7 +150,6 @@ export const ToolGroup = memo(function ToolGroup({
 		(custom?.startedAt as number | undefined) ??
 		(part.startedAt as number | undefined);
 	const hasNestedTools = nestedTools.length > 0;
-	const _streamKey = (part.toolCallId as string) ?? (part.id as string) ?? "";
 	const output = part.output as Record<string, unknown> | undefined;
 	const outputDuration =
 		output?.totalDurationMs || output?.duration || output?.duration_ms;

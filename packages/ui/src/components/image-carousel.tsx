@@ -12,6 +12,12 @@ import {
 import { uniqueImageUrls } from "@updatenight/ui/lib/image-carousel";
 import { type ComponentType, useEffect, useState } from "react";
 
+/**
+ * The size every slide image declares (16:9). CSS draws it full width with
+ * auto height; the numbers give the browser the aspect ratio before load.
+ */
+export const CAROUSEL_SLIDE_SIZE = { width: 1280, height: 720 } as const;
+
 /** One slide image. `first` is the slide shown on load (load it eagerly). */
 export interface CarouselImageProps {
 	alt: string;
@@ -24,8 +30,10 @@ function PlainCarouselImage({ alt, first, src }: CarouselImageProps) {
 		<img
 			alt={alt}
 			className="h-auto w-full object-cover"
+			height={CAROUSEL_SLIDE_SIZE.height}
 			loading={first ? "eager" : "lazy"}
 			src={src}
+			width={CAROUSEL_SLIDE_SIZE.width}
 		/>
 	);
 }
@@ -70,14 +78,15 @@ export function ImageCarousel({
 		return () => clearInterval(t);
 	}, [api, uniqueImages.length]);
 
-	if (uniqueImages.length === 0) {
+	const [onlyImage] = uniqueImages;
+	if (onlyImage === undefined) {
 		return null;
 	}
 
 	if (uniqueImages.length === 1) {
 		return (
 			<div className="overflow-hidden rounded-lg">
-				<SlideImage alt={name} first src={uniqueImages[0]} />
+				<SlideImage alt={name} first src={onlyImage} />
 			</div>
 		);
 	}

@@ -3,6 +3,7 @@
 import { createCodePlugin } from "@streamdown/code";
 import { cn } from "@updatenight/ui/lib/utils";
 import { type Components, Streamdown } from "streamdown";
+import { firstSegment } from "./utils/first-segment";
 
 const NUMBERED_LIST_BREAK_RE = /^(\d+)\.\s*\n+\s*\n*/gm;
 
@@ -39,7 +40,7 @@ function normalizeCodeFenceLanguages(text: string): string {
 		if (!lang) {
 			return "```";
 		}
-		const normalized = lang.split(WHITESPACE_RE)[0];
+		const normalized = firstSegment(lang, WHITESPACE_RE);
 		return CODE_FENCE_LANGS.has(normalized) ? `\`\`\`${normalized}` : "```text";
 	});
 }

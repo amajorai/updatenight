@@ -177,7 +177,7 @@ function buildQuestionBarProp(
 				: 0;
 			questionTool?.onAnswer?.({
 				toolCallId: pendingQuestion.toolCallId,
-				question: pendingQuestion.questions[idx],
+				question: pendingQuestion.questions[idx] ?? pendingQuestion.question,
 				answer,
 			});
 		},

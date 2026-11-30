@@ -88,7 +88,7 @@ export function SlidingNumber({
 	className,
 }: SlidingNumberProps) {
 	const absValue = Math.abs(value);
-	const [integerPart, decimalPart] = absValue.toString().split(".");
+	const [integerPart = "0", decimalPart] = absValue.toString().split(".");
 	const integerValue = Number.parseInt(integerPart, 10);
 	const paddedInteger =
 		padStart && integerValue < 10 ? `0${integerPart}` : integerPart;

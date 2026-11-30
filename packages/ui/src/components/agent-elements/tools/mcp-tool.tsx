@@ -1,6 +1,7 @@
 import { createCodePlugin } from "@streamdown/code";
 import { memo, useMemo } from "react";
 import { Streamdown } from "streamdown";
+import { firstSegment } from "../utils/first-segment";
 import { areToolPropsEqual, getToolStatus } from "../utils/format-tool";
 import type { McpToolInfo } from "./tool-registry";
 import { ToolRowBase } from "./tool-row-base";
@@ -72,26 +73,22 @@ const COMPLETED_VERBS: Record<string, string> = {
 	Find: "Found",
 };
 
-function getActiveTitle(info: McpToolInfo): string {
-	const words = info.displayName.split(" ");
-	const verb = words[0];
-	const rest = words.slice(1).join(" ");
-	const active = ACTIVE_VERBS[verb];
-	if (active) {
-		return rest ? `${active} ${rest}` : active;
-	}
-	return info.displayName;
-}
-
-function getCompletedTitle(info: McpToolInfo): string {
-	const words = info.displayName.split(" ");
-	const verb = words[0];
-	const rest = words.slice(1).join(" ");
-	const completed = COMPLETED_VERBS[verb];
-	if (!completed) {
+/**
+ * The tool name with its first word swapped for the matching entry in
+ * `verbs` ("Search issues" becomes "Searching issues"), or the name as is
+ * when the first word is not listed.
+ */
+function titleWithVerb(
+	info: McpToolInfo,
+	verbs: Record<string, string>
+): string {
+	const verb = firstSegment(info.displayName, " ");
+	const replacement = verbs[verb];
+	if (!replacement) {
 		return info.displayName;
 	}
-	return rest ? `${completed} ${rest}` : completed;
+	const rest = info.displayName.slice(verb.length + 1);
+	return rest ? `${replacement} ${rest}` : replacement;
 }
 
 function formatMcpArgs(input: Record<string, unknown>): string {
@@ -199,9 +196,9 @@ export const McpTool = memo(function McpTool({
 			return `Preparing ${mcpInfo.displayName}`;
 		}
 		if (isPending) {
-			return getActiveTitle(mcpInfo);
+			return titleWithVerb(mcpInfo, ACTIVE_VERBS);
 		}
-		return getCompletedTitle(mcpInfo);
+		return titleWithVerb(mcpInfo, COMPLETED_VERBS);
 	}, [part.state, isPending, mcpInfo]);
 
 	const subtitle = useMemo(() => {
