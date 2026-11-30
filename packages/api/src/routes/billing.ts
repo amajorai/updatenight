@@ -79,13 +79,34 @@ billing.post("/webhook", async (c) => {
 
 billing.get("/lifetime", async (c) => c.json(await foundingLifetimeSeats()));
 
+const DEAL_CACHE_SECONDS = 300;
+
+/**
+ * How long a deal answer may be cached: five minutes, or less when the deal
+ * ends sooner, so no cache hands out a deal past its end.
+ */
+export function dealCacheSeconds(
+	deal: { endsAt: string } | null,
+	now: number = Date.now()
+): number {
+	if (!deal) {
+		return DEAL_CACHE_SECONDS;
+	}
+	const left = Math.floor((new Date(deal.endsAt).getTime() - now) / 1000);
+	if (Number.isNaN(left)) {
+		return 0;
+	}
+	return Math.min(DEAL_CACHE_SECONDS, Math.max(0, left));
+}
+
 // Public: the running Black Friday or Cyber Monday deal, for banners. The
 // answer holds only what the pricing page prints; checkout applies the
 // discount on the server from the product, never from this response.
 billing.get("/deal", async (c) => {
 	const { getSeasonalOffer } = await import("@updatenight/payments");
-	c.header("Cache-Control", "public, max-age=300");
-	return c.json({ deal: getSeasonalOffer() });
+	const deal = getSeasonalOffer();
+	c.header("Cache-Control", `public, max-age=${dealCacheSeconds(deal)}`);
+	return c.json({ deal });
 });
 
 billing.use("*", requireUserMiddleware());

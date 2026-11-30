@@ -71,6 +71,7 @@ const seasonalOffer = {
 	lifetime: true,
 	firstMonth: true,
 };
+const MAX_AGE = /max-age=(\d+)/;
 const getSeasonalOffer = mock((): typeof seasonalOffer | null => null);
 mock.module("@updatenight/payments", () => ({
 	handleWebhook,
@@ -92,7 +93,7 @@ mock.module("../lib/quota.ts", () => ({
 	getUserTier,
 }));
 
-const { billing } = await import("./billing.ts");
+const { billing, dealCacheSeconds } = await import("./billing.ts");
 const authenticatedBillingApi = new Hono<AppEnv>();
 authenticatedBillingApi.use("*", async (c, next) => {
 	c.set("user", {
@@ -214,13 +215,43 @@ describe("seasonal deal", () => {
 	});
 
 	it("returns the running deal without sign-in and lets it be cached", async () => {
-		getSeasonalOffer.mockImplementationOnce(() => seasonalOffer);
+		const running = {
+			...seasonalOffer,
+			endsAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+		};
+		getSeasonalOffer.mockImplementationOnce(() => running);
 
 		const response = await billing.request("/deal");
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get("Cache-Control")).toBe("public, max-age=300");
-		expect(await response.json()).toEqual({ deal: seasonalOffer });
+		expect(await response.json()).toEqual({ deal: running });
+	});
+
+	it("is not cached past the end of the deal", async () => {
+		const endingSoon = {
+			...seasonalOffer,
+			endsAt: new Date(Date.now() + 90 * 1000).toISOString(),
+		};
+		getSeasonalOffer.mockImplementationOnce(() => endingSoon);
+
+		const response = await billing.request("/deal");
+		const maxAge = Number(
+			response.headers.get("Cache-Control")?.match(MAX_AGE)?.[1]
+		);
+
+		expect(maxAge).toBeGreaterThan(80);
+		expect(maxAge).toBeLessThanOrEqual(90);
+	});
+
+	it("caps the cache time before, at and after the end", () => {
+		const end = Date.parse(seasonalOffer.endsAt);
+		expect(dealCacheSeconds(seasonalOffer, end - 3_600_000)).toBe(300);
+		expect(dealCacheSeconds(seasonalOffer, end - 42_000)).toBe(42);
+		expect(dealCacheSeconds(seasonalOffer, end)).toBe(0);
+		expect(dealCacheSeconds(seasonalOffer, end + 1000)).toBe(0);
+		expect(dealCacheSeconds({ endsAt: "soon" }, end)).toBe(0);
+		expect(dealCacheSeconds(null, end)).toBe(300);
 	});
 
 	it("does not let a buyer pick a discount at checkout", async () => {
