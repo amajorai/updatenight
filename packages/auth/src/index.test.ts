@@ -64,7 +64,10 @@ const getSession = mock(async (_input: { headers: Headers }) => currentSession);
 interface AuthOptions {
 	advanced: { defaultCookieAttributes: Row };
 	databaseHooks: {
-		user: { create: { after: (user: Row) => Promise<void> } };
+		user: {
+			create: { after: (user: Row) => Promise<void> };
+			update: { after: (user: Row | null) => Promise<void> };
+		};
 	};
 	trustedOrigins: string[];
 }
@@ -532,17 +535,180 @@ describe("a new account", () => {
 		});
 	});
 
-	// BUG (reported for Security, see findings/tests-auth.md): sign-up with
-	// email and password does not verify the address, and the account is still
-	// made the owner of an existing Polar customer with that address. The
-	// customer portal and every later purchase of that customer then belong to
-	// whoever typed the address first. Remove `.failing` with the fix.
-	it.failing("does not take over an existing Polar customer while the email is not verified", async () => {
+	// Sign-up with email and password does not verify the address. Such an
+	// account used to be made the owner of an existing Polar customer with that
+	// address, so the customer portal and every later purchase of that customer
+	// belonged to whoever typed the address first (found by tests-auth).
+	it("does not take over an existing Polar customer while the email is not verified", async () => {
 		polarCustomers = [{ id: "customer-1", externalId: null }];
 
 		await created({ ...user, emailVerified: false });
 
 		expect(updateCustomer).not.toHaveBeenCalled();
+	});
+
+	it("leaves an existing Polar customer alone unless the account says exactly that the email is verified", async () => {
+		for (const emailVerified of [undefined, null, false, "true", 1, {}]) {
+			polarCustomers = [{ id: "customer-1", externalId: null }];
+			listCustomers.mockClear();
+
+			await created({ ...user, emailVerified });
+
+			// The customer was looked up, and then neither taken nor doubled.
+			expect(listCustomers).toHaveBeenCalledTimes(1);
+			expect(updateCustomer).not.toHaveBeenCalled();
+			expect(createCustomer).not.toHaveBeenCalled();
+		}
+	});
+
+	it("is still created, with its organization, when its email belongs to an existing Polar customer", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: null }];
+
+		await created({ ...user, emailVerified: false });
+
+		expect(inserted.organization).toHaveLength(1);
+		expect(inserted.member).toHaveLength(1);
+		expect(updated.user).toHaveLength(1);
+		expect(sendWelcome).toHaveBeenCalledTimes(1);
+	});
+
+	it("gets its own Polar customer when none exists, verified or not", async () => {
+		for (const emailVerified of [true, false]) {
+			createCustomer.mockClear();
+
+			await created({ ...user, emailVerified });
+
+			expect(createCustomer).toHaveBeenCalledTimes(1);
+			expect(createCustomer).toHaveBeenCalledWith({
+				email: "ada@example.com",
+				name: "Ada Lovelace",
+				externalId: user.id,
+			});
+			expect(updateCustomer).not.toHaveBeenCalled();
+		}
+	});
+
+	it("never takes a Polar customer of another account, even with a verified email", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: "another-account" }];
+
+		await created({ ...user, emailVerified: true });
+
+		expect(createCustomer).not.toHaveBeenCalled();
+		expect(updateCustomer).not.toHaveBeenCalled();
+	});
+
+	it("is created even when Polar fails while a verified account is linked", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: null }];
+		updateCustomer.mockImplementationOnce(() =>
+			Promise.reject(new Error("Polar is down"))
+		);
+
+		await created({ ...user, emailVerified: true });
+
+		expect(updateCustomer).toHaveBeenCalledTimes(1);
+		expect(inserted.organization).toHaveLength(1);
+		expect(inserted.member).toHaveLength(1);
+	});
+});
+
+describe("an account whose email becomes verified", () => {
+	const user = {
+		id: "AbCdEf0123456789",
+		email: "ada@example.com",
+		name: "Ada Lovelace",
+	};
+	const userUpdated = (account: Row | null) =>
+		configure().auth.databaseHooks.user.update.after(account);
+
+	it("is linked to the Polar customer that existed before it", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: null }];
+
+		await userUpdated({ ...user, emailVerified: true });
+
+		expect(listCustomers).toHaveBeenCalledTimes(1);
+		expect(listCustomers).toHaveBeenCalledWith({ email: "ada@example.com" });
+		expect(updateCustomer).toHaveBeenCalledTimes(1);
+		expect(updateCustomer).toHaveBeenCalledWith({
+			id: "customer-1",
+			customerUpdate: { externalId: user.id },
+		});
+		expect(createCustomer).not.toHaveBeenCalled();
+	});
+
+	it("is not linked by any other change while the email is not verified, and Polar is not even asked", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: null }];
+
+		for (const emailVerified of [undefined, null, false, "true", 1, {}]) {
+			await userUpdated({ ...user, name: "New Name", emailVerified });
+		}
+
+		expect(listCustomers).not.toHaveBeenCalled();
+		expect(updateCustomer).not.toHaveBeenCalled();
+		expect(createCustomer).not.toHaveBeenCalled();
+	});
+
+	it("never takes a Polar customer that already belongs to another account", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: "another-account" }];
+
+		await userUpdated({ ...user, emailVerified: true });
+
+		expect(updateCustomer).not.toHaveBeenCalled();
+		expect(createCustomer).not.toHaveBeenCalled();
+	});
+
+	it("leaves the customer alone that is its own already", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: user.id }];
+
+		await userUpdated({ ...user, emailVerified: true });
+
+		expect(updateCustomer).not.toHaveBeenCalled();
+		expect(createCustomer).not.toHaveBeenCalled();
+	});
+
+	it("creates no Polar customer when none exists", async () => {
+		await userUpdated({ ...user, emailVerified: true });
+
+		expect(listCustomers).toHaveBeenCalledTimes(1);
+		expect(createCustomer).not.toHaveBeenCalled();
+		expect(updateCustomer).not.toHaveBeenCalled();
+	});
+
+	it("stays verified and signed in when Polar fails", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: null }];
+		listCustomers.mockImplementationOnce(() =>
+			Promise.reject(new Error("Polar is down"))
+		);
+		// The hook resolves: a throw here would fail the verification request.
+		expect(await userUpdated({ ...user, emailVerified: true })).toBeUndefined();
+		expect(updateCustomer).not.toHaveBeenCalled();
+
+		updateCustomer.mockImplementationOnce(() =>
+			Promise.reject(new Error("Polar is down"))
+		);
+		expect(await userUpdated({ ...user, emailVerified: true })).toBeUndefined();
+		expect(updateCustomer).toHaveBeenCalledTimes(1);
+	});
+
+	it("ignores an update that matched no account or gives no email or id", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: null }];
+
+		await userUpdated(null);
+		await userUpdated({ id: user.id, emailVerified: true });
+		await userUpdated({ id: user.id, email: "", emailVerified: true });
+		await userUpdated({ email: user.email, emailVerified: true });
+
+		expect(listCustomers).not.toHaveBeenCalled();
+		expect(updateCustomer).not.toHaveBeenCalled();
+	});
+
+	it("writes nothing to the database and sends no email", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: null }];
+
+		await userUpdated({ ...user, emailVerified: true });
+
+		expect(inserted).toEqual({});
+		expect(updated).toEqual({});
+		expect(sendWelcome).not.toHaveBeenCalled();
 	});
 });
 
