@@ -1,0 +1,85 @@
+---
+title: Offline Support
+description: What the web app keeps on a visitor's device so it works without a connection, when that data is deleted, and how to switch it off.
+---
+
+The web app (`apps/web`) registers a service worker, `public/sw.js`, in production builds. A visitor who has opened the site once can open it again without a connection, sees the pages they saw before, their saved items and their Stack, can search the catalog from a copy on the device, and can save and unsave while offline.
+
+The worker is plain JavaScript with no build step. Its rules are pure functions that are tested with `bun test apps/web/src/lib/offline/`.
+
+## What is stored on the device
+
+| Where | What | Limits | Deleted when |
+| --- | --- | --- | --- |
+| Cache `un-static-v1` | Content hashed build files (`/_next/static/`), fonts, icons, the manifest | 600 files, 90 days | A new worker version is activated, or the limits are reached |
+| Cache `un-images-v1` | Images of this origin and `/_next/image` answers | 300 images, 30 days | Same as above |
+| Cache `un-pages-v1` | HTML pages and RSC payloads of the allowed sections, as rendered for the visitor, plus a copy of `/offline` fetched without cookies | 80 pages, 200 pages of saved entries, 300 RSC payloads, 7 days | Every change of who is signed in (see below), a new worker version, the limits |
+| Cache `un-data-v1` | API GET answers of `/api/entries`, `/api/news`, `/api/brands` and `/api/library` | 300 answers, 7 days | Every change of who is signed in, a new worker version, the limits |
+| Cache `un-meta-v1` | One value: the SHA-256 hash of the signed-in user id | 1 entry | Every change of who is signed in |
+| IndexedDB `un-outbox` | Saves and unsaves made offline that wait to be sent, each bound to the hash of the user id | 500 actions, 7 days | Every change of who is signed in, and after each action is sent |
+| IndexedDB `un-catalog` | A compact public copy of the catalog for offline search: name, tagline, kind, slug, categories, tags and pricing of published entries, and title, link, source and date of the last 500 news items | Refreshed at most once a day | Only by the kill switch. It is the same for every visitor and is fetched without cookies, so it survives sign-out |
+| `localStorage` | The Stack (it was there before offline support) and the time of the last warm-up of saved items | | Not deleted by sign-out |
+
+The names carry a version (`v1`). When `VERSION` in `public/sw.js` changes, the new worker deletes every `un-` cache of the older version when it takes over.
+
+## What is never stored
+
+The worker handles GET requests only. These are never stored and never answered from a cache, on any origin:
+
+- `/api/auth/` (sign-in, session, sign-out) and every URL with a query parameter whose name holds `token`, `code` or `state`
+- `/admin`, `/account`, `/settings`, `/dashboard`, `/org`, `/device`, `/success`, `/dev`, `/ai` and the API routes behind them (admin, billing, checkout, chat, keys, organizations, profile, sponsorships, tool requests, waitlist, cron, ingest)
+- an answer whose status is not 200, that is opaque or was redirected
+- an API answer or a public file whose `Cache-Control` holds `no-store` or `private`
+- a request with a `Range` header, and a path with dot segments or double encoding
+
+Next.js sends `Cache-Control: private, no-store` on every page of this app. A page is stored only when `proxy.ts` marked the response with the header `X-UN-Offline: 1`. The list of sections that get the marker is in `src/lib/offline/page-policy.ts`. It fails closed: a path that is not on the list is not stored, and a test pins that the list never overlaps the never-stored list above. To make a new public section available offline, add it to `OFFLINE_PAGE_PREFIXES`. Never add a page that shows account, billing or admin data.
+
+## When a visitor's data is deleted
+
+`un-pages`, `un-data`, the stored hash and the outbox are deleted together:
+
+1. when the page sends the purge message: the sign-out handler does it before and after the sign-out request, the sign-in and sign-up forms after a success
+2. when the page reports a signed-in user (or none) that differs from the one the worker knows
+3. when the worker sees a request to `/api/auth/sign-in`, `/api/auth/sign-up`, `/api/auth/sign-out`, an OAuth callback, or any other auth request that is not a GET. It purges before the request and again after the answer
+
+An answer that was requested before a purge is never stored after it. After each purge the worker fetches a new copy of `/offline` without cookies.
+
+Sign-out on another device does not reach this device at once: the stored pages stay until the app is opened with a connection, sees the changed session and purges.
+
+## Shared devices
+
+Pages kept for offline use can be read by anybody who opens the browser profile, with or without a connection, as long as the visitor has not signed out. That holds for the pages they saw, their Saved list and the pages of their saved entries, for up to 7 days.
+
+- Signing out deletes them: `un-pages`, `un-data`, the stored hash and the outbox are cleared on this device before the sign-out request is sent and again after it. Tell people who use a shared or public computer to sign out when they are done.
+- A sign-out without a connection can not end the session on the server. The offline copies are deleted all the same, and the app says "You're offline, so you are still signed in". The visitor has to sign out again once the connection is back.
+- A session that ends without a sign-out on this device (it ran out, or it was revoked from another device) leaves the copies in place until the app is next opened with a connection.
+- Two things stay after sign-out: the Stack in `localStorage`, which is not tied to an account, and the public catalog copy. Clearing the site data in the browser removes both.
+- Saves and unsaves that were made offline and not sent yet are dropped by a sign-out. They are not sent later under another account.
+
+## Updates
+
+A new worker waits until the visitor agrees. The app shows the toast "A new version is ready" with a Reload button. `next.config.ts` serves `/sw.js` with `Cache-Control: no-cache, no-store, must-revalidate`, so browsers always check for a new file. Keep that header if a proxy or CDN sits in front of the app, and do not cache `/sw.js` there.
+
+## The API route for the catalog copy
+
+`GET /api/catalog/offline-index` (`packages/api/src/routes/catalog.ts`) returns the compact catalog. It reads nothing about the caller, returns published entries and news only, stops at 5,000 entries, 500 news items and 2 million characters, and sends `Cache-Control: public, max-age=3600, stale-while-revalidate=86400`. A CDN may cache it.
+
+## The kill switch
+
+Set this for the web app and restart it:
+
+```sh
+NEXT_PUBLIC_OFFLINE=0
+```
+
+The root layout reads the value when a page is rendered, so a new build is not needed. With the switch set, the next page load in each browser unregisters every service worker of the origin and deletes every cache whose name starts with `un-`, the outbox and the catalog copy. The same cleanup runs in every build that is not a production build, so `next dev` never has a service worker.
+
+A visitor who is offline at that time keeps the stored data until their next load with a connection.
+
+## Requirements and limits
+
+- The service worker needs HTTPS (or `localhost`).
+- The API host is passed to the worker in its registration URL (`/sw.js?api=<origin>`). It must be an `https` origin, or `http` on `localhost`. With any other value no API answer is stored.
+- Saving and unsaving work offline. Folders, sign-in, checkout, chat, forms and admin pages need a connection and say so.
+- A page that was never opened is shown from the catalog copy as a compact card or list. The full page needs a connection.
+- No push messages, no background sync and no log of visited URLs.

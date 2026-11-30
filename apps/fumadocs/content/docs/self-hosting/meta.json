@@ -1,4 +1,4 @@
 {
   "title": "Self-Hosting",
-  "pages": ["index", "requirements", "environment", "development", "architecture", "testing"]
+  "pages": ["index", "requirements", "environment", "development", "architecture", "offline", "testing"]
 }
