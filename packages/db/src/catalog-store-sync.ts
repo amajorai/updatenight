@@ -15,12 +15,12 @@ import {
 	fileBundleEqual,
 	getEntryUpdate,
 	hasEntryDrift,
-	inBatches,
-} from "./catalog-store-sync-helpers.ts";
+} from "./catalog-store-entry-diff.ts";
 import { Entry } from "./models/entry.model.ts";
 import { EntryFileBundle } from "./models/entry-file-bundle.model.ts";
 
 const MANAGED_SOURCE_REF_QUERY = /^catalog-store:/;
+const WRITE_BATCH_SIZE = 100;
 
 export interface CatalogStoreSyncResult {
 	entries: {
@@ -422,4 +422,15 @@ async function syncEntryBatch(
 		}
 	});
 	return { inserted, unchanged, updated };
+}
+
+/** Runs the writes WRITE_BATCH_SIZE at a time. */
+async function inBatches<T>(
+	items: T[],
+	work: (item: T) => Promise<void>
+): Promise<void> {
+	for (let offset = 0; offset < items.length; offset += WRITE_BATCH_SIZE) {
+		const batch = items.slice(offset, offset + WRITE_BATCH_SIZE);
+		await Promise.all(batch.map(work));
+	}
 }
