@@ -1,12 +1,5 @@
 "use client";
 
-import {
-	IconChevronDown,
-	IconChevronUp,
-	IconMessageCircleQuestion,
-	IconX,
-} from "@tabler/icons-react";
-import type { ChatStatus } from "ai";
 import NextImage from "next/image";
 import type React from "react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
@@ -15,253 +8,21 @@ import { FileAttachment } from "./input/file-attachment";
 import { useInputTyping } from "./input/input-typing";
 import { SendButton } from "./input/send-button";
 import { type SuggestionItem, Suggestions } from "./input/suggestions";
-import type {
-	QuestionAnswer,
-	QuestionConfig,
-} from "./question/question-prompt";
-import { QuestionPrompt } from "./question/question-prompt";
+import { InfoBarPanel, QuestionBarPanel } from "./input-bar-panels";
+import type { InputBarProps, InputConfig } from "./input-bar-types";
 import { cn } from "./utils/cn";
 
-interface InputConfig {
-	attachmentButtonPosition: "left" | "right";
-	attachmentPreviewStyle: "thumbnail" | "chip" | "hidden";
-	inputBarPlaceholder: string;
-}
-
-interface InfoBarData {
-	action?: { label: string; onClick: () => void };
-	description?: string;
-	onClose?: () => void;
-	position?: "top" | "bottom";
-	title?: string;
-}
-
-function InfoBarPanel({
-	data,
-	isOpen,
-	position,
-	onClose,
-}: {
-	data: InfoBarData;
-	isOpen: boolean;
-	position: "top" | "bottom";
-	onClose: () => void;
-}) {
-	return (
-		<div
-			className={cn(
-				"flex h-[34px] items-center justify-between gap-3 px-3",
-				"overflow-hidden transition-all duration-150 ease-out",
-				isOpen ? "max-h-[34px] opacity-100" : "max-h-0 opacity-0",
-				position === "top"
-					? "rounded-t-an-input-border-radius"
-					: "rounded-b-an-input-border-radius"
-			)}
-		>
-			<div className="min-w-0 truncate text-an-foreground text-xs">
-				{data.title && <span className="font-medium">{data.title}</span>}
-				{data.description && (
-					<span className="text-an-foreground-muted/80">
-						{data.title ? ` ${data.description}` : data.description}
-					</span>
-				)}
-			</div>
-			<div className="flex shrink-0 items-center gap-1">
-				{data.action && (
-					<button
-						className="h-6 rounded-[4px] bg-an-primary-color px-2 font-medium text-an-send-button-color text-xs transition-[background-color,transform] duration-150 hover:bg-an-primary-color/90 active:scale-[0.98]"
-						onClick={data.action.onClick}
-						type="button"
-					>
-						{data.action.label}
-					</button>
-				)}
-				{data.onClose && (
-					<button
-						aria-label="Close"
-						className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-an-foreground-muted/70 hover:bg-an-background-secondary hover:text-an-foreground"
-						onClick={onClose}
-						type="button"
-					>
-						<IconX className="h-3.5 w-3.5" strokeWidth={2} />
-					</button>
-				)}
-			</div>
-		</div>
-	);
-}
-
-interface QuestionBarPanelProps {
-	activeQuestion: QuestionConfig;
-	allowSkip?: boolean;
-	canGoNext: boolean;
-	canGoPrev: boolean;
-	clampedIndex: number;
-	onDismiss: (id: string) => void;
-	onNext: () => void;
-	onPrev: () => void;
-	onSkip?: () => void;
-	onSubmit: (answer: QuestionAnswer) => void;
-	questionBarId: string;
-	questionSet: QuestionConfig[];
-	rounded: boolean;
-	skipLabel?: string;
-	submitLabel?: string;
-	totalQuestions: number;
-}
-
-function QuestionBarPanel({
-	activeQuestion,
-	canGoNext,
-	canGoPrev,
-	clampedIndex,
-	onDismiss,
-	onNext,
-	onPrev,
-	questionBarId,
-	questionSet,
-	rounded,
-	allowSkip,
-	onSkip,
-	onSubmit,
-	skipLabel,
-	submitLabel,
-	totalQuestions,
-}: QuestionBarPanelProps) {
-	const showNav = totalQuestions > 1;
-	return (
-		<div
-			className={cn(
-				"mx-auto w-full max-w-[calc(100%-24px)] border-border border-x border-t",
-				rounded ? "rounded-t-an-input-border-radius" : null
-			)}
-		>
-			<div className="flex h-7 items-center justify-between border-border border-b px-3 text-an-tool-color-muted text-xs">
-				<div className="inline-flex items-center gap-1.5">
-					<IconMessageCircleQuestion className="h-3.5 w-3.5" />
-					Question
-				</div>
-				{showNav && (
-					<div className="inline-flex items-center gap-1">
-						<button
-							aria-label="Previous question"
-							className="inline-flex size-5 items-center justify-center rounded-[4px] hover:bg-an-background-secondary disabled:opacity-40"
-							disabled={!canGoPrev}
-							onClick={onPrev}
-							type="button"
-						>
-							<IconChevronUp className="h-3.5 w-3.5" />
-						</button>
-						<span>
-							{clampedIndex} of {totalQuestions}
-						</span>
-						<button
-							aria-label="Next question"
-							className="inline-flex size-5 items-center justify-center rounded-[4px] hover:bg-an-background-secondary disabled:opacity-40"
-							disabled={!canGoNext}
-							onClick={onNext}
-							type="button"
-						>
-							<IconChevronDown className="h-3.5 w-3.5" />
-						</button>
-					</div>
-				)}
-			</div>
-			<QuestionPrompt
-				allowSkip={allowSkip}
-				key={`${clampedIndex}-${activeQuestion.title ?? "question"}`}
-				onSkip={() => onSkip?.()}
-				onSubmit={(answer) => {
-					onSubmit(answer);
-					onDismiss(questionBarId);
-				}}
-				questionIndex={clampedIndex}
-				questions={questionSet}
-				skipLabel={skipLabel}
-				submitLabel={submitLabel}
-				totalQuestions={totalQuestions}
-			/>
-		</div>
-	);
-}
+export type {
+	AttachedFile,
+	AttachedImage,
+	InputBarProps,
+} from "./input-bar-types";
 
 const DEFAULT_INPUT_CONFIG: InputConfig = {
 	inputBarPlaceholder: "Send a message...",
 	attachmentButtonPosition: "left",
 	attachmentPreviewStyle: "thumbnail",
 };
-
-export interface AttachedImage {
-	filename: string;
-	id: string;
-	size?: number;
-	url: string;
-}
-
-export interface AttachedFile {
-	filename: string;
-	id: string;
-	size?: number;
-}
-
-export interface InputBarProps {
-	attachedFiles?: AttachedFile[];
-	attachedImages?: AttachedImage[];
-	autoFocus?: boolean;
-	className?: string;
-	disabled?: boolean;
-	enableImagePreview?: boolean;
-	infoBar?: {
-		title?: string;
-		description?: string;
-		onClose?: () => void;
-		position?: "top" | "bottom";
-		action?: {
-			label: string;
-			onClick: () => void;
-		};
-	};
-	isDragOver?: boolean;
-	leftActions?: React.ReactNode;
-	onAttach?: () => void;
-	onChange?: (value: string) => void;
-	onPaste?: (e: React.ClipboardEvent) => void;
-	onRemoveFile?: (id: string) => void;
-	onRemoveImage?: (id: string) => void;
-	onSend: (message: { role: "user"; content: string }) => void;
-	onStop: () => void;
-	placeholder?: string;
-	questionBar?: {
-		id: string;
-		questions: QuestionConfig[];
-		questionIndex?: number;
-		totalQuestions?: number;
-		onPreviousQuestion?: () => void;
-		onNextQuestion?: () => void;
-		submitLabel?: string;
-		skipLabel?: string;
-		allowSkip?: boolean;
-		onSubmit: (answer: QuestionAnswer) => void;
-		onSkip?: () => void;
-	};
-	rightActions?: React.ReactNode;
-	status: ChatStatus;
-	suggestions?:
-		| SuggestionItem[]
-		| {
-				items: SuggestionItem[];
-				className?: string;
-				itemClassName?: string;
-		  };
-	typingAnimation?: {
-		text: string;
-		duration: number;
-		image?: string;
-		isActive: boolean;
-		onComplete: () => void;
-	};
-	value?: string;
-}
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: UI orchestration component with many conditional branches
 export const InputBar = memo(function InputBar({
