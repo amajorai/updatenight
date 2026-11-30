@@ -1,6 +1,7 @@
 import type { UIMessage } from "ai";
 import type React from "react";
 import type { CustomToolRendererProps } from "./types";
+import { isRecord } from "./utils/is-record";
 
 const timeFormatter = new Intl.DateTimeFormat("en-US", {
 	hour: "numeric",
@@ -73,10 +74,6 @@ export function getLastUserMessageId(messages: UIMessage[]) {
 		}
 	}
 	return null;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
 }
 
 export function isTextPart(

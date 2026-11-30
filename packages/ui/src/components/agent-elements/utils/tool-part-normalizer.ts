@@ -1,8 +1,6 @@
-type AnyRecord = Record<string, unknown>;
+import { isRecord } from "./is-record";
 
-function isRecord(value: unknown): value is AnyRecord {
-	return typeof value === "object" && value !== null;
-}
+type AnyRecord = Record<string, unknown>;
 
 function parseStructuredJson(value: unknown): unknown {
 	if (typeof value !== "string") {

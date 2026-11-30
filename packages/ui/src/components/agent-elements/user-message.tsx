@@ -4,24 +4,13 @@ import { memo, useState } from "react";
 import { AgentImage } from "./agent-image";
 import { ImageLightbox } from "./image-lightbox";
 import { FileAttachment } from "./input/file-attachment";
+import { isTextPart } from "./message-list-utils";
+import { isRecord } from "./utils/is-record";
 
 export interface UserMessageProps {
 	className?: string;
 	enableImagePreview?: boolean;
 	message: UIMessage;
-}
-
-type MessagePart = UIMessage["parts"][number];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
-}
-
-function isTextPart(part: MessagePart): part is { type: "text"; text: string } {
-	return (
-		part.type === "text" &&
-		typeof (part as { text?: unknown }).text === "string"
-	);
 }
 
 function getImageUrlFromPart(part: unknown): string | null {
