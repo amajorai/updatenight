@@ -400,5 +400,5 @@ function SortableOverlay(props: SortableOverlayProps) {
 	);
 }
 
-export { Sortable, SortableContent, SortableOverlay, type SortableProps };
 export { SortableItem, SortableItemHandle } from "./sortable-item";
+export { Sortable, SortableContent, SortableOverlay, type SortableProps };
