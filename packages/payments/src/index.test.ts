@@ -170,6 +170,9 @@ describe("plans that can be checked out", () => {
 		]);
 		for (const [input] of checkoutCreate.mock.calls) {
 			expect(input.externalCustomerId).toBe("user-1");
+			// The paying account, so the plan reaches it even when Polar puts
+			// the order on an older customer of the same email.
+			expect(input.metadata).toEqual({ userId: "user-1" });
 		}
 	});
 
@@ -755,6 +758,7 @@ describe("Black Friday and Cyber Monday checkout", () => {
 		expect(checkoutCreate).toHaveBeenCalledWith({
 			discountId: "discount-seasonal",
 			externalCustomerId: "user-1",
+			metadata: { userId: "user-1" },
 			products: ["lifetime-product"],
 			successUrl: "http://localhost:3001/success",
 		});
@@ -769,11 +773,13 @@ describe("Black Friday and Cyber Monday checkout", () => {
 		expect(checkoutCreate).toHaveBeenNthCalledWith(1, {
 			discountId: "discount-seasonal",
 			externalCustomerId: "user-1",
+			metadata: { userId: "user-1" },
 			products: ["pro-monthly-product"],
 			successUrl: "http://localhost:3001/success",
 		});
 		expect(checkoutCreate).toHaveBeenNthCalledWith(2, {
 			externalCustomerId: "user-1",
+			metadata: { userId: "user-1" },
 			products: ["pro-yearly-product"],
 			successUrl: "http://localhost:3001/success",
 		});
@@ -806,6 +812,7 @@ describe("Black Friday and Cyber Monday checkout", () => {
 		expect(discountList).not.toHaveBeenCalled();
 		expect(checkoutCreate).toHaveBeenCalledWith({
 			externalCustomerId: "user-1",
+			metadata: { userId: "user-1" },
 			products: ["lifetime-product"],
 			successUrl: "http://localhost:3001/success",
 		});
@@ -822,6 +829,7 @@ describe("Black Friday and Cyber Monday checkout", () => {
 		expect(checkoutCreate).toHaveBeenCalledTimes(2);
 		expect(checkoutCreate).toHaveBeenLastCalledWith({
 			externalCustomerId: "user-1",
+			metadata: { userId: "user-1" },
 			products: ["lifetime-product"],
 			successUrl: "http://localhost:3001/success",
 		});

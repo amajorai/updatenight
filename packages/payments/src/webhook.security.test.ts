@@ -283,6 +283,25 @@ describe("a signed Polar webhook request", () => {
 		expect(writes).toEqual([proWrite]);
 	});
 
+	it("takes the buyer from the metadata when the signed customer has no external id", async () => {
+		// Polar put the subscription on an older customer of the same email,
+		// which no account is linked to. The checkout metadata names the
+		// account that paid.
+		const signed = JSON.stringify({
+			type: "subscription.updated",
+			timestamp: date,
+			data: {
+				...data,
+				customer: { ...customer, external_id: null },
+				metadata: { userId: "owner" },
+			},
+		});
+
+		await handleWebhook(delivery({ signed }));
+
+		expect(writes).toEqual([proWrite]);
+	});
+
 	it("writes the same row when Polar delivers the event again", async () => {
 		await handleWebhook(delivery());
 		await handleWebhook(delivery());

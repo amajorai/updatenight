@@ -257,6 +257,24 @@ describe("subscription checkout", () => {
 		});
 	});
 
+	it("checks out for the account of the session, never for one the request names", async () => {
+		createCheckout.mockClear();
+		const response = await authenticatedBillingApi.request("/checkout", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				tier: "pro",
+				userId: "someone-else",
+				externalCustomerId: "someone-else",
+				metadata: { userId: "someone-else" },
+			}),
+		});
+
+		expect(response.status).toBe(200);
+		expect(createCheckout).toHaveBeenCalledTimes(1);
+		expect(createCheckout).toHaveBeenCalledWith("user-1", "pro", "yearly");
+	});
+
 	it("defaults an omitted billing period to yearly", async () => {
 		createCheckout.mockClear();
 		const response = await authenticatedBillingApi.request("/checkout", {

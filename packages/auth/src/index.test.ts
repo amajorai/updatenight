@@ -86,13 +86,24 @@ const listCustomers = mock(async (_request: { email: string }) => ({
 }));
 const createCustomer = mock(async (_request: Row) => ({ id: "customer-new" }));
 const updateCustomer = mock(async (_request: Row) => ({ id: "customer-1" }));
+const createCheckout = mock(async (_request: Row, _options?: unknown) => ({
+	url: "https://checkout.example.test/plan",
+}));
+// The options each Polar client was made with.
+const polarClientOptions: Row[] = [];
 class TestPolar {
+	checkouts = { create: createCheckout };
 	customers = {
 		create: createCustomer,
 		list: listCustomers,
 		update: updateCustomer,
 	};
+	constructor(options: Row) {
+		polarClientOptions.push(options);
+	}
 }
+// The client the checkout route of the plugin was given.
+let checkoutClient: TestPolar | undefined;
 
 const sendWelcome = mock(async (_to: Row) => undefined);
 let sentEmail: { html: string; subject: string; to: string } | undefined;
@@ -120,10 +131,22 @@ mock.module("@polar-sh/sdk", () => ({ Polar: TestPolar }));
 mock.module("@polar-sh/better-auth", () => ({
 	checkout: (options: Row) => {
 		checkoutOptions = options;
+		return (client: TestPolar) => {
+			checkoutClient = client;
+			return {};
+		};
+	},
+	// As the plugin does: every route in `use` is given the client.
+	polar: (options: {
+		client: TestPolar;
+		use: ((client: TestPolar) => unknown)[];
+	}) => {
+		for (const route of options.use) {
+			route(options.client);
+		}
 		return {};
 	},
-	polar: () => ({}),
-	portal: () => ({}),
+	portal: () => () => ({}),
 }));
 mock.module("@better-auth/expo", () => ({ expo: () => ({}) }));
 mock.module("better-auth", () => ({
@@ -160,13 +183,17 @@ function configure(overrides: Record<string, string | undefined> = {}) {
 		POLAR_SUCCESS_URL: "https://app.updatenight.test/success",
 		...overrides,
 	});
+	checkoutClient = undefined;
 	createAuth();
-	if (!(authOptions && organizationOptions && checkoutOptions)) {
+	// createAuth sets it through the mock, which TypeScript cannot see.
+	const client = checkoutClient as TestPolar | undefined;
+	if (!(authOptions && organizationOptions && checkoutOptions && client)) {
 		throw new Error("createAuth did not configure the auth server");
 	}
 	return {
 		auth: authOptions,
 		checkout: checkoutOptions,
+		checkoutClient: client,
 		organization: organizationOptions,
 	};
 }
@@ -204,6 +231,7 @@ beforeEach(() => {
 	listCustomers.mockClear();
 	createCustomer.mockClear();
 	updateCustomer.mockClear();
+	createCheckout.mockClear();
 	sendWelcome.mockClear();
 });
 
@@ -779,6 +807,71 @@ describe("plan checkout of the auth server", () => {
 			{ productId: "lifetime-product", slug: "lifetime" },
 		]);
 		expect(checkout.successUrl).toBe("https://app.updatenight.test/success");
+	});
+
+	// The plugin route sends the id of the signed-in account as
+	// externalCustomerId. Polar may still put the order on an older customer
+	// of the same email; the metadata names the account that paid.
+	it("writes the signed-in account into the checkout metadata", async () => {
+		const { checkoutClient: client } = configure();
+
+		const checkout = await client.checkouts.create({
+			externalCustomerId: "user-1",
+			products: ["pro-yearly-product"],
+		});
+
+		expect(checkout.url).toBe("https://checkout.example.test/plan");
+		expect(createCheckout).toHaveBeenCalledTimes(1);
+		expect(createCheckout.mock.calls[0]?.[0]).toEqual({
+			externalCustomerId: "user-1",
+			products: ["pro-yearly-product"],
+			metadata: { userId: "user-1" },
+		});
+	});
+
+	it("drops metadata that came with the request, whatever it names", async () => {
+		const { checkoutClient: client } = configure();
+
+		for (const metadata of [
+			{ userId: "someone-else" },
+			{ type: "fast-track", toolRequestId: "x", userId: "someone-else" },
+			{ type: "sponsorship", slot: "platinum" },
+			{ referenceId: "someone-else" },
+		]) {
+			await client.checkouts.create({
+				externalCustomerId: "user-1",
+				products: ["pro-yearly-product"],
+				metadata,
+			});
+		}
+
+		expect(createCheckout).toHaveBeenCalledTimes(4);
+		for (const [input] of createCheckout.mock.calls) {
+			expect(input.metadata).toEqual({ userId: "user-1" });
+		}
+	});
+
+	it("starts no checkout without a signed-in account", async () => {
+		const { checkoutClient: client } = configure();
+
+		for (const externalCustomerId of [undefined, null, ""]) {
+			await expect(
+				client.checkouts.create({
+					externalCustomerId,
+					products: ["pro-yearly-product"],
+					metadata: { userId: "someone-else" },
+				})
+			).rejects.toThrow("A plan checkout needs a signed-in account.");
+		}
+		expect(createCheckout).not.toHaveBeenCalled();
+	});
+
+	it("leaves every other call of the Polar client as it is", async () => {
+		const { checkoutClient: client } = configure();
+
+		await client.customers.list({ email: "ada@example.com" });
+
+		expect(listCustomers).toHaveBeenCalledWith({ email: "ada@example.com" });
 	});
 });
 
