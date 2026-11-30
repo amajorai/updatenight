@@ -1,8 +1,7 @@
-import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
-import { Button } from "@updatenight/ui/components/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Badge } from "@updatenight/ui/components/badge";
+import { LoopCarousel } from "@updatenight/ui/components/loop-carousel";
+import { ChevronRight } from "lucide-react";
 import { DiscoveryCard, GridCard, ListItem } from "@/components/discovery-cards";
 import type { DiscoveryEntry, ViewMode } from "@/components/discovery-types";
 
@@ -23,115 +22,7 @@ export function DiscoveryRow({
 	viewMode?: ViewMode;
 	ranked?: boolean;
 }) {
-	const scrollRef = useRef<HTMLDivElement>(null);
-	const dragging = useRef(false);
-	const dragStartX = useRef(0);
-	const dragScrollLeft = useRef(0);
-	const itemWidth = useRef(0);
-	const adjusting = useRef(false);
-	const rafId = useRef(0);
-
-	const CLONES = 5;
-	const GAP = 16;
-	const cloneCount = Math.min(CLONES, items.length);
-
-	useEffect(() => {
-		if (viewMode !== "carousel" || !items.length) return;
-		const el = scrollRef.current;
-		if (!el) return;
-		requestAnimationFrame(() => {
-			const first = el.firstElementChild as HTMLElement | null;
-			if (!first) return;
-			itemWidth.current = first.getBoundingClientRect().width + GAP;
-			el.scrollLeft = cloneCount * itemWidth.current;
-		});
-	}, [viewMode, items.length, cloneCount]);
-
 	if (!items.length) return null;
-
-	const clonesBefore = items.slice(-cloneCount);
-	const clonesAfter = items.slice(0, cloneCount);
-
-	const onInfiniteScroll = () => {
-		if (adjusting.current) return;
-		const el = scrollRef.current;
-		const iw = itemWidth.current;
-		if (!el || !iw) return;
-		const cloneWidth = cloneCount * iw;
-		const realWidth = items.length * iw;
-		if (el.scrollLeft < cloneWidth) {
-			adjusting.current = true;
-			el.scrollLeft += realWidth;
-			requestAnimationFrame(() => { adjusting.current = false; });
-		} else if (el.scrollLeft >= cloneWidth + realWidth) {
-			adjusting.current = true;
-			el.scrollLeft -= realWidth;
-			requestAnimationFrame(() => { adjusting.current = false; });
-		}
-	};
-
-	const animateTo = (el: HTMLDivElement, target: number) => {
-		cancelAnimationFrame(rafId.current);
-		const start = el.scrollLeft;
-		const diff = target - start;
-		const duration = 320;
-		const startTime = performance.now();
-		const step = (now: number) => {
-			const t = Math.min((now - startTime) / duration, 1);
-			const ease = 1 - (1 - t) ** 3;
-			el.scrollLeft = start + diff * ease;
-			if (t < 1) rafId.current = requestAnimationFrame(step);
-		};
-		rafId.current = requestAnimationFrame(step);
-	};
-
-	const scroll = (dir: "left" | "right") => {
-		const el = scrollRef.current;
-		const iw = itemWidth.current;
-		if (!el || !iw) return;
-		const cloneWidth = cloneCount * iw;
-		const realWidth = items.length * iw;
-		let target = el.scrollLeft + (dir === "left" ? -700 : 700);
-		if (target < cloneWidth) target += realWidth;
-		else if (target >= cloneWidth + realWidth) target -= realWidth;
-		animateTo(el, target);
-	};
-
-	const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-		const el = scrollRef.current;
-		if (!el) return;
-		cancelAnimationFrame(rafId.current);
-		dragging.current = false;
-		dragStartX.current = e.clientX;
-		dragScrollLeft.current = el.scrollLeft;
-		el.style.cursor = "grabbing";
-		el.style.userSelect = "none";
-
-		const onMouseMove = (ev: MouseEvent) => {
-			const dx = ev.clientX - dragStartX.current;
-			if (Math.abs(dx) > 4) {
-				dragging.current = true;
-				el.scrollLeft = dragScrollLeft.current - dx;
-			}
-		};
-
-		const onMouseUp = () => {
-			el.style.cursor = "grab";
-			el.style.userSelect = "";
-			document.removeEventListener("mousemove", onMouseMove);
-			document.removeEventListener("mouseup", onMouseUp);
-		};
-
-		document.addEventListener("mousemove", onMouseMove);
-		document.addEventListener("mouseup", onMouseUp);
-	};
-
-	const onClickCapture = (e: React.MouseEvent) => {
-		if (dragging.current) {
-			e.preventDefault();
-			e.stopPropagation();
-		}
-	};
 
 	const badgeVariantMap = {
 		brand: "brand",
@@ -208,44 +99,13 @@ export function DiscoveryRow({
 	return (
 		<section className="group/row relative mb-10">
 			{header}
-			<div className="relative">
-				<Button
-					aria-label="Scroll left"
-					variant="outline"
-					size="icon-sm"
-					className="absolute -left-4 top-1/2 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100"
-					onClick={() => scroll("left")}
-				>
-					<ChevronLeft className="h-4 w-4 text-foreground" />
-				</Button>
-				<div
-					ref={scrollRef}
-					className="flex gap-4 overflow-x-auto pb-3"
-					onClickCapture={onClickCapture}
-					onMouseDown={onMouseDown}
-					onScroll={onInfiniteScroll}
-					style={{ scrollbarWidth: "none", cursor: "grab" }}
-				>
-					{clonesBefore.map((e, i) => (
-						<DiscoveryCard entry={e} key={`b${i}`} rank={ranked ? items.length - cloneCount + i + 1 : undefined} />
-					))}
-					{items.map((e, i) => (
-						<DiscoveryCard entry={e} key={e._id} rank={ranked ? i + 1 : undefined} />
-					))}
-					{clonesAfter.map((e, i) => (
-						<DiscoveryCard entry={e} key={`a${i}`} rank={ranked ? i + 1 : undefined} />
-					))}
-				</div>
-				<Button
-					aria-label="Scroll right"
-					variant="outline"
-					size="icon-sm"
-					className="absolute -right-4 top-1/2 z-10 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover/row:opacity-100"
-					onClick={() => scroll("right")}
-				>
-					<ChevronRight className="h-4 w-4 text-foreground" />
-				</Button>
-			</div>
+			<LoopCarousel
+				itemClassName="shrink-0"
+				items={items}
+				renderItem={(e, i) => (
+					<DiscoveryCard entry={e} rank={ranked ? i + 1 : undefined} />
+				)}
+			/>
 		</section>
 	);
 }
