@@ -249,42 +249,14 @@ async function handleUserCollection(request, response, pathname, searchParams) {
 	return true;
 }
 
-function handleAuthImpersonation(request, response, pathname) {
-	if (request.method !== "POST") {
-		return false;
-	}
-	if (pathname === "/api/auth/admin/impersonate-user") {
-		state.impersonatedBy = "e2e-admin-user";
-		const session = {
-			createdAt: "2030-01-01T00:00:00.000Z",
-			expiresAt: "2031-01-01T00:00:00.000Z",
-			id: "impersonated",
-			impersonatedBy: state.impersonatedBy,
-			token: "e2e-impersonated-token",
-			updatedAt: "2030-01-01T00:00:00.000Z",
-			userId: "e2e-user",
-		};
-		sendJson(
-			request,
-			response,
-			{ session, user: mockSession(request)?.user },
-			200,
-			{
-				"Set-Cookie":
-					"better-auth.session_token=e2e-impersonated-token; Path=/; HttpOnly; SameSite=Lax",
-			}
-		);
-		return true;
-	}
-	if (pathname !== "/api/auth/admin/stop-impersonating") {
-		return false;
-	}
-	state.impersonatedBy = undefined;
+// Answers an impersonation switch the way Better Auth does: the new session
+// (identity holds its id and token, and impersonatedBy while impersonating),
+// the current user, and the session cookie set to the new token.
+function sendSwitchedSession(request, response, identity) {
 	const session = {
 		createdAt: "2030-01-01T00:00:00.000Z",
 		expiresAt: "2031-01-01T00:00:00.000Z",
-		id: "e2e-session",
-		token: "e2e-token",
+		...identity,
 		updatedAt: "2030-01-01T00:00:00.000Z",
 		userId: "e2e-user",
 	};
@@ -294,10 +266,32 @@ function handleAuthImpersonation(request, response, pathname) {
 		{ session, user: mockSession(request)?.user },
 		200,
 		{
-			"Set-Cookie":
-				"better-auth.session_token=e2e-token; Path=/; HttpOnly; SameSite=Lax",
+			"Set-Cookie": `better-auth.session_token=${identity.token}; Path=/; HttpOnly; SameSite=Lax`,
 		}
 	);
+}
+
+function handleAuthImpersonation(request, response, pathname) {
+	if (request.method !== "POST") {
+		return false;
+	}
+	if (pathname === "/api/auth/admin/impersonate-user") {
+		state.impersonatedBy = "e2e-admin-user";
+		sendSwitchedSession(request, response, {
+			id: "impersonated",
+			impersonatedBy: state.impersonatedBy,
+			token: "e2e-impersonated-token",
+		});
+		return true;
+	}
+	if (pathname !== "/api/auth/admin/stop-impersonating") {
+		return false;
+	}
+	state.impersonatedBy = undefined;
+	sendSwitchedSession(request, response, {
+		id: "e2e-session",
+		token: "e2e-token",
+	});
 	return true;
 }
 

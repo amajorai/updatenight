@@ -16,6 +16,20 @@ import {
 import { eventInputIsValid } from "./admin-workflows.mock-events.mjs";
 import { state } from "./admin-workflows.state.mjs";
 
+// The gate of community posts and events: a signed-in user with a public
+// profile. Answers 401 or 409 and gives true when the request is refused.
+function refusedWithoutPublicProfile(request, response) {
+	if (!mockSession(request)) {
+		sendJson(request, response, { error: "unauthorized" }, 401);
+		return true;
+	}
+	if (!state.publicProfile) {
+		sendJson(request, response, { error: "Public profile required" }, 409);
+		return true;
+	}
+	return false;
+}
+
 async function handleCommunityEventCollectionApi(request, response, url) {
 	if (url.pathname === "/api/community/events" && request.method === "GET") {
 		const query = url.searchParams.get("q")?.toLowerCase();
@@ -37,12 +51,7 @@ async function handleCommunityEventCollectionApi(request, response, url) {
 		return true;
 	}
 	if (url.pathname === "/api/community/events" && request.method === "POST") {
-		if (!mockSession(request)) {
-			sendJson(request, response, { error: "unauthorized" }, 401);
-			return true;
-		}
-		if (!state.publicProfile) {
-			sendJson(request, response, { error: "Public profile required" }, 409);
+		if (refusedWithoutPublicProfile(request, response)) {
 			return true;
 		}
 		const payload = await readJson(request);
@@ -140,12 +149,7 @@ async function handleCommunityFeedCollectionApi(request, response, url) {
 		return true;
 	}
 	if (url.pathname === "/api/community/feed" && request.method === "POST") {
-		if (!mockSession(request)) {
-			sendJson(request, response, { error: "unauthorized" }, 401);
-			return true;
-		}
-		if (!state.publicProfile) {
-			sendJson(request, response, { error: "Public profile required" }, 409);
+		if (refusedWithoutPublicProfile(request, response)) {
 			return true;
 		}
 		const payload = await readJson(request);
