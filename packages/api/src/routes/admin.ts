@@ -22,6 +22,7 @@ import {
 } from "../lib/indexnow-publish.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
+import { adminDeals } from "./admin-deals.ts";
 import { assertOrgMember } from "./organizations.ts";
 
 const admin = new Hono<AppEnv>();
@@ -1791,5 +1792,8 @@ admin.post(
 		return c.json({ ok: true, deleted: result.deletedCount });
 	}
 );
+
+// Deals campaigns and deals: /campaigns, /deals (behind the guard above).
+admin.route("/", adminDeals);
 
 export { admin };
