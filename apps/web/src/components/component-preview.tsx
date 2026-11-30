@@ -35,7 +35,7 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@updatenight/ui/components/tabs";
-import { Check, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { useId } from "react";
 
 interface ComponentPreviewProps {
@@ -238,9 +238,10 @@ export function ComponentPreview({
 	if (!mediaUrl) {
 		return (
 			<div
-				className={`flex ${sizeClass} items-center justify-center rounded-xl bg-background text-muted-foreground ${className ?? ""}`}
+				className={`flex ${sizeClass} items-center justify-center rounded-xl bg-frame px-5 text-center font-display text-2xl text-frame-ink/75 leading-none ${className ?? ""}`}
 			>
-				<Sparkles aria-hidden="true" className="size-7 opacity-40" />
+				{/* No preview yet: the name stands in for the picture. */}
+				{name}
 			</div>
 		);
 	}
