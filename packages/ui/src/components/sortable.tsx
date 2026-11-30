@@ -53,7 +53,6 @@ import {
 	type SortableRootContextValue,
 	useSortableContext,
 } from "./sortable-context";
-import { SortableItem, SortableItemHandle } from "./sortable-item";
 
 const orientationConfig = {
 	vertical: {
@@ -401,11 +400,5 @@ function SortableOverlay(props: SortableOverlayProps) {
 	);
 }
 
-export {
-	Sortable,
-	SortableContent,
-	SortableItem,
-	SortableItemHandle,
-	SortableOverlay,
-	type SortableProps,
-};
+export { Sortable, SortableContent, SortableOverlay, type SortableProps };
+export { SortableItem, SortableItemHandle } from "./sortable-item";

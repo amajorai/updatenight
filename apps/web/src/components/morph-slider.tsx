@@ -69,7 +69,6 @@ function getMorphStepState(
 	return "pending";
 }
 
-
 export default function MorphSlider({
 	items = DEFAULT_ITEMS,
 	startIndex = 0,
