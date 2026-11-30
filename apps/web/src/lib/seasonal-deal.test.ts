@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
+import { describe, expect, it } from "bun:test";
+import { fakeFetch } from "../testing/fake-fetch";
 import {
 	fetchSeasonalOffer,
 	formatDealEnd,
@@ -6,26 +7,7 @@ import {
 	seasonalDealCopy,
 } from "./seasonal-deal.ts";
 
-const realFetch = globalThis.fetch;
-const previousServerUrl = process.env.NEXT_PUBLIC_SERVER_URL;
-
-afterEach(() => {
-	globalThis.fetch = realFetch;
-	if (previousServerUrl === undefined) {
-		delete process.env.NEXT_PUBLIC_SERVER_URL;
-	} else {
-		process.env.NEXT_PUBLIC_SERVER_URL = previousServerUrl;
-	}
-});
-
-function answer(respond: () => Response) {
-	process.env.NEXT_PUBLIC_SERVER_URL = "https://api.example.test";
-	const fake = mock((_input: string | URL | Request, _init?: RequestInit) =>
-		Promise.resolve().then(respond)
-	);
-	globalThis.fetch = fake as unknown as typeof fetch;
-	return fake;
-}
+const { answer, calls } = fakeFetch({ serverUrl: "https://api.example.test" });
 
 // The 2026 windows as /api/billing/deal returns them.
 const blackFriday: SeasonalOffer = {
@@ -121,10 +103,10 @@ describe("seasonal deal banner copy", () => {
 
 describe("running deal from the API", () => {
 	it("reads the deal of the billing API", async () => {
-		const fake = answer(() => Response.json({ deal: blackFriday }));
+		answer(() => Response.json({ deal: blackFriday }));
 
 		expect(await fetchSeasonalOffer()).toEqual(blackFriday);
-		expect(String(fake.mock.calls[0]?.[0])).toBe(
+		expect(calls[0]?.url).toBe(
 			"https://api.example.test/api/billing/deal"
 		);
 	});

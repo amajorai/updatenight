@@ -1,31 +1,20 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
+import { fakeFetch } from "../../testing/fake-fetch";
 import { fetchLandingSitemap } from "./landings-data";
 import { loadSitemapExtra, loadSitemapIds } from "./sitemap-data";
 
-const realFetch = globalThis.fetch;
-const realServer = process.env.NEXT_PUBLIC_SERVER_URL;
+const { answer } = fakeFetch({ serverUrl: "http://api.test" });
 
 /** Answers by path; any other path gets a 404, like an older API. */
 function stubApi(answers: Record<string, unknown>) {
-	globalThis.fetch = ((input: RequestInfo | URL) => {
-		const url = new URL(String(input));
+	answer((requestUrl) => {
+		const url = new URL(requestUrl);
 		const body = answers[`${url.pathname}${url.search}`];
-		return Promise.resolve(
-			body === undefined
-				? new Response("not found", { status: 404 })
-				: Response.json(body)
-		);
-	}) as typeof fetch;
+		return body === undefined
+			? new Response("not found", { status: 404 })
+			: Response.json(body);
+	});
 }
-
-beforeEach(() => {
-	process.env.NEXT_PUBLIC_SERVER_URL = "http://api.test";
-});
-
-afterEach(() => {
-	globalThis.fetch = realFetch;
-	process.env.NEXT_PUBLIC_SERVER_URL = realServer;
-});
 
 describe("landing pages in the sitemap", () => {
 	test("keeps site paths with their date and priority, drops the rest", async () => {

@@ -1,35 +1,18 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
+import { savedEnv, setEnv } from "@updatenight/config/testing/saved-env";
+import { fakeFetch } from "../testing/fake-fetch";
 import { isOfflineError } from "./api-error";
 import { resetOnlineForTest } from "./offline/online";
 
 const SERVER = "https://api.example.test";
-const previousServerUrl = process.env.NEXT_PUBLIC_SERVER_URL;
-process.env.NEXT_PUBLIC_SERVER_URL = SERVER;
+// The client reads the API host when it is loaded.
+const serverEnv = savedEnv("NEXT_PUBLIC_SERVER_URL");
+setEnv("NEXT_PUBLIC_SERVER_URL", SERVER);
 const { apiDelete, apiGet, apiPatch, apiPost, apiPut } = await import("./api");
-if (previousServerUrl === undefined) {
-	delete process.env.NEXT_PUBLIC_SERVER_URL;
-} else {
-	process.env.NEXT_PUBLIC_SERVER_URL = previousServerUrl;
-}
+serverEnv.restore();
 
-const realFetch = globalThis.fetch;
+const { answer, calls } = fakeFetch();
 const realNavigator = globalThis.navigator;
-
-interface Call {
-	init: RequestInit | undefined;
-	url: string;
-}
-
-let calls: Call[] = [];
-
-function answer(respond: () => Response | Promise<Response>) {
-	const fake = mock((input: string | URL | Request, init?: RequestInit) => {
-		calls.push({ url: String(input), init });
-		return Promise.resolve().then(respond);
-	});
-	globalThis.fetch = fake as unknown as typeof fetch;
-	return fake;
-}
 
 function setBrowserOnline(onLine: boolean) {
 	Object.defineProperty(globalThis, "navigator", {
@@ -39,12 +22,7 @@ function setBrowserOnline(onLine: boolean) {
 	});
 }
 
-beforeEach(() => {
-	calls = [];
-});
-
 afterEach(() => {
-	globalThis.fetch = realFetch;
 	Object.defineProperty(globalThis, "navigator", {
 		value: realNavigator,
 		configurable: true,
