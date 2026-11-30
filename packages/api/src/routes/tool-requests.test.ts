@@ -1,170 +1,24 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
-import type { Context, Next } from "hono";
-import type { AppEnv } from "../types.ts";
-
-const originalFetch = globalThis.fetch;
-const metadataHtml = `
-	<meta content="Vector Search &amp; Tools" property="og:title">
-	<meta property="og:description" content="Useful tools">
-	<meta property="og:image" content="https://cdn.example.test/preview.png">
-`;
-let currentUser: AppEnv["Variables"]["user"] = {
-	id: "request-user",
-	email: "request@example.test",
-	role: "user",
-};
-let currentRole = "user";
-const nativeFetch = Object.assign(
-	mock((..._args: Parameters<typeof fetch>) =>
-		Promise.resolve(new Response(metadataHtml, { status: 200 }))
-	),
-	{ preconnect: originalFetch.preconnect }
-);
-const fetchPreview = mock((value: string) => {
-	if (value.includes("private.example.test")) {
-		return Promise.reject(new Error("Preview destination is not public"));
-	}
-	return Promise.resolve(metadataHtml);
-});
-// Stands in for the Mongo budget counters behind public write admission.
-const reserveBudget = mock(async () => ({
-	modifiedCount: 1,
-	upsertedCount: 0,
-}));
-const createIndex = mock(async () => "index");
-const budgetCollection = { createIndex, updateOne: reserveBudget };
-const connectMongo = mock(async () => ({
-	connection: {
-		getClient: () => ({
-			db: () => ({ collection: () => budgetCollection }),
-		}),
-	},
-}));
-const createRequest = mock((value: Record<string, unknown>) => value);
-const updateRequests = mock(
-	(filter: Record<string, unknown>, update: Record<string, unknown>) => ({
-		filter,
-		update,
-	})
-);
-const deleteRequests = mock((filter: Record<string, unknown>) => ({
-	filter,
-}));
-// Stands in for the stored requests: every find is recorded with its
-// filter, selection, sort and limit, and answers from `storedRequests`.
-let storedRequests: (filter: Record<string, unknown>) => unknown[] = () => [];
-const finds: Record<string, unknown>[] = [];
-const findRequests = mock((filter: Record<string, unknown>) => {
-	const query: Record<string, unknown> = { filter };
-	finds.push(query);
-	const chain = {
-		select: (fields: string) => {
-			query.select = fields;
-			return chain;
-		},
-		sort: (order: unknown) => {
-			query.sort = order;
-			return chain;
-		},
-		limit: (count: number) => {
-			query.limit = count;
-			return chain;
-		},
-		lean: async () => storedRequests(filter),
-	};
-	return chain;
-});
-class CheckoutNotConfiguredError extends Error {}
-class FastTrackRefusedError extends Error {
-	readonly reason: string;
-	constructor(reason: string) {
-		super("Fast-track review cannot be bought for this request.");
-		this.reason = reason;
-	}
-}
-let fastTrackIsConfigured = true;
-const createFastTrackCheckout = mock(
-	async (_userId: string, _toolRequestId: string) => ({
-		url: "https://checkout.example.test/fast-track",
-	})
-);
-
-mock.module("../middleware/guards.ts", () => ({
-	requireUserMiddleware: () => async (context: Context<AppEnv>, next: Next) => {
-		if (!currentUser) {
-			return context.json({ error: "Unauthorized" }, 401);
-		}
-		context.set("user", currentUser);
-		await next();
-	},
-	requireRoleMiddleware:
-		(role: string) => async (context: Context<AppEnv>, next: Next) => {
-			if (!currentUser) {
-				return context.json({ error: "Unauthorized" }, 401);
-			}
-			if (role === "admin" && currentRole !== "admin") {
-				return context.json({ error: "Forbidden" }, 403);
-			}
-			await next();
-		},
-}));
-const preview = await import("@updatenight/api/preview");
-mock.module("@updatenight/api/preview", () => ({ ...preview, fetchPreview }));
-mock.module("@updatenight/payments", () => ({
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import {
 	CheckoutNotConfiguredError,
 	createFastTrackCheckout,
+	createRequest,
 	FastTrackRefusedError,
-	fastTrackConfigured: () => fastTrackIsConfigured,
-}));
-mock.module("@updatenight/db", () => ({
-	connectMongo,
-	ToolRequest: {
-		create: createRequest,
-		deleteMany: deleteRequests,
-		find: findRequests,
-		updateMany: updateRequests,
-	},
-	View: { collection: { createIndex } },
-}));
+	fetchPreview,
+	findRequests,
+	finds,
+	jsonBody,
+	nativeFetch,
+	reserveBudget,
+	resetToolRequestFixtures,
+	restoreToolRequestFixtures,
+	stubs,
+	toolRequests,
+	updateRequests,
+} from "./tool-requests.fixtures.ts";
 
-const { toolRequests } = await import("./tool-requests.ts");
-
-beforeEach(() => {
-	globalThis.fetch = nativeFetch;
-	currentRole = "user";
-	currentUser = {
-		id: "request-user",
-		email: "request@example.test",
-		role: currentRole,
-	};
-	nativeFetch.mockClear();
-	fetchPreview.mockClear();
-	reserveBudget.mockClear();
-	reserveBudget.mockImplementation(async () => ({
-		modifiedCount: 1,
-		upsertedCount: 0,
-	}));
-	createRequest.mockClear();
-	updateRequests.mockClear();
-	deleteRequests.mockClear();
-	findRequests.mockClear();
-	finds.length = 0;
-	storedRequests = () => [];
-	fastTrackIsConfigured = true;
-	createFastTrackCheckout.mockClear();
-	createFastTrackCheckout.mockImplementation(async () => ({
-		url: "https://checkout.example.test/fast-track",
-	}));
-});
-
-afterEach(() => {
-	globalThis.fetch = originalFetch;
-	mock.clearAllMocks();
-});
-
-function jsonBody(value: unknown): string {
-	return JSON.stringify(value);
-}
+beforeEach(resetToolRequestFixtures);
+afterEach(restoreToolRequestFixtures);
 
 describe("tool request workflows", () => {
 	it("loads preview metadata only through the bounded public fetcher", async () => {
@@ -239,7 +93,7 @@ describe("tool request workflows", () => {
 	});
 
 	it("requires authentication and rejects oversized notes before inserting", async () => {
-		currentUser = null;
+		stubs.currentUser = null;
 		const unauthorized = await toolRequests.request("/", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -247,7 +101,7 @@ describe("tool request workflows", () => {
 		});
 		expect(unauthorized.status).toBe(401);
 
-		currentUser = { id: "request-user", email: "request@example.test" };
+		stubs.currentUser = { id: "request-user", email: "request@example.test" };
 		const invalid = await toolRequests.request("/", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -262,7 +116,7 @@ describe("tool request workflows", () => {
 	});
 
 	it("allows only admins to bulk review incoming requests", async () => {
-		currentRole = "user";
+		stubs.currentRole = "user";
 		const denied = await toolRequests.request("/admin/bulk-reviewed", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -271,8 +125,8 @@ describe("tool request workflows", () => {
 		expect(denied.status).toBe(403);
 		expect(updateRequests).not.toHaveBeenCalled();
 
-		currentRole = "admin";
-		currentUser = {
+		stubs.currentRole = "admin";
+		stubs.currentUser = {
 			id: "admin-user",
 			email: "admin@example.test",
 			role: "admin",
@@ -338,7 +192,7 @@ describe("fast-track review checkout", () => {
 	});
 
 	it("needs a signed-in user", async () => {
-		currentUser = null;
+		stubs.currentUser = null;
 		const response = await fastTrack(REQUEST_ID);
 
 		expect(response.status).toBe(401);
@@ -364,7 +218,7 @@ describe("fast-track review checkout", () => {
 	});
 
 	it("answers 503 with a clear message when the product is not configured, before anything else", async () => {
-		fastTrackIsConfigured = false;
+		stubs.fastTrackIsConfigured = false;
 		const response = await fastTrack(REQUEST_ID);
 		const body = (await response.json()) as Record<string, unknown>;
 
@@ -378,7 +232,7 @@ describe("fast-track review checkout", () => {
 		// No rate budget is spent on a feature that is off.
 		expect(reserveBudget).not.toHaveBeenCalled();
 
-		fastTrackIsConfigured = true;
+		stubs.fastTrackIsConfigured = true;
 		createFastTrackCheckout.mockImplementation(() =>
 			Promise.reject(new CheckoutNotConfiguredError("POLAR_ACCESS_TOKEN"))
 		);
@@ -471,7 +325,7 @@ describe("tool requests of the caller", () => {
 	});
 
 	it("lists only the caller's own requests with the fields a client needs", async () => {
-		storedRequests = () => [
+		stubs.storedRequests = () => [
 			{ _id: REQUEST_ID, url: "https://vectors.example.test", priority: true },
 		];
 		const response = await toolRequests.request("/mine");
@@ -489,7 +343,7 @@ describe("tool requests of the caller", () => {
 			},
 		]);
 
-		currentUser = null;
+		stubs.currentUser = null;
 		expect((await toolRequests.request("/mine")).status).toBe(401);
 	});
 });
@@ -503,8 +357,8 @@ describe("admin review queue", () => {
 	});
 
 	it("returns waiting fast-track requests first, then the rest, never mixed", async () => {
-		currentRole = "admin";
-		currentUser = {
+		stubs.currentRole = "admin";
+		stubs.currentUser = {
 			id: "admin-user",
 			email: "admin@example.test",
 			role: "admin",
@@ -518,7 +372,7 @@ describe("admin review queue", () => {
 			{ _id: "reviewed-fast-track", priority: true, status: "reviewed" },
 			{ _id: "oldest", status: "pending", priority: false },
 		];
-		storedRequests = (filter) => ("$nor" in filter ? others : waiting);
+		stubs.storedRequests = (filter) => ("$nor" in filter ? others : waiting);
 
 		const response = await toolRequests.request("/admin");
 

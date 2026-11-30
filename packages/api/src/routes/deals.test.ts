@@ -1,264 +1,25 @@
-import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { beforeEach, describe, expect, it } from "bun:test";
+import {
+	at,
+	brandReads,
+	CLOSED,
+	campaigns,
+	deal,
+	dealFindOnes,
+	deals,
+	dealUpdates,
+	ENDED,
+	entryReads,
+	ids,
+	list,
+	OPEN,
+	type Row,
+	resetDealsFixtures,
+	stubs,
+	UPCOMING,
+} from "./deals.fixtures.ts";
 
-type Row = Record<string, unknown> & { _id: string };
-type Filter = Record<string, unknown>;
-
-// A small evaluator for the filters the deals routes build: equality,
-// $in on scalars and arrays, $gt on dates.
-function matches(row: Row, filter: Filter): boolean {
-	return Object.entries(filter).every(([key, condition]) => {
-		const value = row[key];
-		if (
-			condition &&
-			typeof condition === "object" &&
-			!(condition instanceof Date) &&
-			!Array.isArray(condition)
-		) {
-			const ops = condition as { $gt?: Date; $in?: unknown[] };
-			if (ops.$in) {
-				const values = Array.isArray(value) ? value : [value];
-				if (!values.some((item) => ops.$in?.includes(item))) {
-					return false;
-				}
-			}
-			if (ops.$gt && !(value instanceof Date && value > ops.$gt)) {
-				return false;
-			}
-			return true;
-		}
-		return value === condition;
-	});
-}
-
-// Runs the stages publicDealPipeline builds, in order.
-function runPipeline(rows: Row[], pipeline: Filter[]): Row[] {
-	let out = rows.map((row) => ({ ...row }));
-	for (const stage of pipeline) {
-		if (stage.$match) {
-			out = out.filter((row) => matches(row, stage.$match as Filter));
-		} else if (stage.$addFields) {
-			// featuredRank: $indexOfArray of the tier, unknown tiers last.
-			const { vars, in: choose } = (
-				stage.$addFields as {
-					featuredRank: {
-						$let: {
-							vars: { rank: { $indexOfArray: [string[], string] } };
-							in: { $cond: [unknown, number, string] };
-						};
-					};
-				}
-			).featuredRank.$let;
-			const order = vars.rank.$indexOfArray[0];
-			const fallback = choose.$cond[1];
-			out = out.map((row) => {
-				const rank = order.indexOf(row.featured as string);
-				return { ...row, featuredRank: rank < 0 ? fallback : rank };
-			});
-		} else if (stage.$sort) {
-			const keys = Object.entries(stage.$sort as Record<string, 1 | -1>);
-			out.sort((a, b) => {
-				for (const [key, direction] of keys) {
-					const left = a[key] instanceof Date ? +a[key] : (a[key] ?? 0);
-					const right = b[key] instanceof Date ? +b[key] : (b[key] ?? 0);
-					if (left < right) {
-						return -direction;
-					}
-					if (left > right) {
-						return direction;
-					}
-				}
-				return 0;
-			});
-		} else if (typeof stage.$skip === "number") {
-			out = out.slice(stage.$skip);
-		} else if (typeof stage.$limit === "number") {
-			out = out.slice(0, stage.$limit);
-		} else if (stage.$project) {
-			const fields = Object.keys(stage.$project as Filter);
-			out = out.map((row) => {
-				const projected: Row = { _id: row._id };
-				for (const field of fields) {
-					if (field in row) {
-						projected[field] = row[field];
-					}
-				}
-				return projected;
-			});
-		}
-	}
-	return out;
-}
-
-const NOW = Date.now();
-const DAY = 86_400_000;
-const at = (days: number) => new Date(NOW + days * DAY);
-
-let campaignRows: Row[] = [];
-let dealRows: Row[] = [];
-let entryRows: Row[] = [];
-let brandRows: Row[] = [];
-const dealUpdates: { filter: Filter; update: Filter }[] = [];
-const entryReads: Filter[] = [];
-const brandReads: Filter[] = [];
-const dealFindOnes: Filter[] = [];
-
-function idQuery(rows: () => Row[], reads: Filter[]) {
-	return (filter: { _id: { $in: string[] }; status?: string }) => {
-		reads.push(filter);
-		const query = {
-			select: () => query,
-			lean: () =>
-				Promise.resolve(
-					rows().filter(
-						(row) =>
-							filter._id.$in.includes(row._id) &&
-							(filter.status === undefined || row.status === filter.status)
-					)
-				),
-		};
-		return query;
-	};
-}
-
-function campaignQuery(filter: Filter) {
-	const query = {
-		select: () => query,
-		sort: () => query,
-		lean: () =>
-			Promise.resolve(
-				campaignRows
-					.filter((row) => matches(row, filter))
-					.sort((a, b) => +(a.startsAt as Date) - +(b.startsAt as Date))
-			),
-	};
-	return query;
-}
-
-mock.module("@updatenight/db", () => ({
-	Brand: { find: idQuery(() => brandRows, brandReads) },
-	Entry: { find: idQuery(() => entryRows, entryReads) },
-	Campaign: {
-		find: campaignQuery,
-		exists: (filter: Filter) =>
-			Promise.resolve(campaignRows.find((row) => matches(row, filter)) ?? null),
-	},
-	Deal: {
-		aggregate: (pipeline: Filter[]) =>
-			Promise.resolve(runPipeline(dealRows, pipeline)),
-		findOne: (filter: Filter) => {
-			dealFindOnes.push(filter);
-			let fields: string[] = [];
-			const query = {
-				select: (select: string) => {
-					fields = select.split(" ");
-					return query;
-				},
-				lean: () => {
-					const row = dealRows.find((item) => matches(item, filter));
-					if (!row) {
-						return Promise.resolve(null);
-					}
-					const projected: Row = { _id: row._id };
-					for (const field of fields) {
-						if (field in row) {
-							projected[field] = row[field];
-						}
-					}
-					return Promise.resolve(projected);
-				},
-			};
-			return query;
-		},
-		updateOne: (filter: Filter, update: Filter) => {
-			dealUpdates.push({ filter, update });
-			return Promise.resolve({ modifiedCount: 1 });
-		},
-	},
-}));
-
-const { campaigns, deals } = await import("./deals.ts");
-
-const OPEN = "a00000000000000000000001";
-const UPCOMING = "a00000000000000000000002";
-const CLOSED = "a00000000000000000000003";
-const ENDED = "a00000000000000000000004";
-
-function deal(id: string, fields: Partial<Row>): Row {
-	return {
-		_id: id,
-		campaignId: OPEN,
-		merchantName: `Merchant ${id}`,
-		merchantUrl: `https://${id}.example/`,
-		dealUrl: `https://${id}.example/deal`,
-		kind: "software",
-		countries: ["SG"],
-		headline: `Deal ${id}`,
-		startsAt: at(-5),
-		endsAt: at(5),
-		status: "published",
-		featured: "none",
-		source: "scraped",
-		sourcePageUrl: "https://source.example/page",
-		clicks: 7,
-		createdAt: at(-3),
-		publishedAt: at(-3),
-		...fields,
-	};
-}
-
-beforeEach(() => {
-	campaignRows = [
-		{
-			_id: UPCOMING,
-			slug: "bfcm-2027",
-			status: "upcoming",
-			startsAt: at(300),
-			endsAt: at(304),
-		},
-		{
-			_id: OPEN,
-			slug: "12-12-2026",
-			status: "open",
-			startsAt: at(10),
-			endsAt: at(11),
-		},
-		{
-			_id: CLOSED,
-			slug: "closed-by-admin",
-			status: "closed",
-			startsAt: at(1),
-			endsAt: at(20),
-		},
-		{
-			_id: ENDED,
-			slug: "ended-not-yet-closed",
-			status: "open",
-			startsAt: at(-10),
-			endsAt: at(-1),
-		},
-	];
-	dealRows = [];
-	entryRows = [];
-	brandRows = [];
-	dealUpdates.length = 0;
-	entryReads.length = 0;
-	brandReads.length = 0;
-	dealFindOnes.length = 0;
-});
-
-async function list(query: string) {
-	const response = await deals.request(`/${query}`);
-	return {
-		status: response.status,
-		body: (await response.json()) as {
-			deals: Row[];
-			nextCursor?: string;
-			error?: string;
-		},
-	};
-}
-
-const ids = (rows: Row[]) => rows.map((row) => row._id);
+beforeEach(resetDealsFixtures);
 
 describe("GET /api/campaigns", () => {
 	it("lists open and upcoming campaigns that have not ended, soonest first", async () => {
@@ -274,7 +35,7 @@ describe("GET /api/campaigns", () => {
 
 describe("GET /api/deals filters", () => {
 	it("returns only published deals that have not ended", async () => {
-		dealRows = [
+		stubs.dealRows = [
 			deal("live", {}),
 			deal("draft", { status: "draft" }),
 			deal("expired", { status: "expired" }),
@@ -285,7 +46,7 @@ describe("GET /api/deals filters", () => {
 	});
 
 	it("hides deals of closed campaigns and of campaigns past their end", async () => {
-		dealRows = [
+		stubs.dealRows = [
 			deal("open", {}),
 			deal("upcoming", { campaignId: UPCOMING }),
 			deal("closed", { campaignId: CLOSED }),
@@ -296,7 +57,7 @@ describe("GET /api/deals filters", () => {
 	});
 
 	it("country=SG returns SG deals and worldwide deals, not other countries", async () => {
-		dealRows = [
+		stubs.dealRows = [
 			deal("sg", { countries: ["SG"] }),
 			deal("sg-my", { countries: ["MY", "SG"] }),
 			deal("ww", { countries: ["WW"] }),
@@ -307,7 +68,7 @@ describe("GET /api/deals filters", () => {
 	});
 
 	it("country=WW returns only worldwide deals", async () => {
-		dealRows = [
+		stubs.dealRows = [
 			deal("sg", { countries: ["SG"] }),
 			deal("ww", { countries: ["WW"] }),
 		];
@@ -321,7 +82,7 @@ describe("GET /api/deals filters", () => {
 	});
 
 	it("filters by campaign slug, kind and category", async () => {
-		dealRows = [
+		stubs.dealRows = [
 			deal("soft-dev", { category: "developer-tools" }),
 			deal("soft-design", { category: "design" }),
 			deal("shop-dev", { kind: "shop", category: "developer-tools" }),
@@ -335,7 +96,7 @@ describe("GET /api/deals filters", () => {
 
 	it("answers 404 for an unknown campaign and an empty list for a closed one", async () => {
 		expect((await list("?campaign=nope")).status).toBe(404);
-		dealRows = [deal("closed", { campaignId: CLOSED })];
+		stubs.dealRows = [deal("closed", { campaignId: CLOSED })];
 		const closed = await list("?campaign=closed-by-admin");
 		expect(closed.status).toBe(200);
 		expect(closed.body.deals).toEqual([]);
@@ -344,7 +105,7 @@ describe("GET /api/deals filters", () => {
 
 describe("GET /api/deals order, fields and pages", () => {
 	it("puts hero first, then pass, then featured, then the newest", async () => {
-		dealRows = [
+		stubs.dealRows = [
 			deal("old", { publishedAt: at(-4) }),
 			deal("featured", { featured: "featured", publishedAt: at(-4) }),
 			deal("new", { publishedAt: at(-1) }),
@@ -356,7 +117,7 @@ describe("GET /api/deals order, fields and pages", () => {
 	});
 
 	it("leaves out source, review and click fields", async () => {
-		dealRows = [
+		stubs.dealRows = [
 			deal("one", { code: "SAVE10", entryId: "e00000000000000000000001" }),
 		];
 		const { body } = await list("");
@@ -380,7 +141,7 @@ describe("GET /api/deals order, fields and pages", () => {
 		const noBrand = "e00000000000000000000002";
 		const draft = "e00000000000000000000003";
 		const brand = "b00000000000000000000001";
-		entryRows = [
+		stubs.entryRows = [
 			{
 				_id: withLogo,
 				name: "Notes",
@@ -404,8 +165,8 @@ describe("GET /api/deals order, fields and pages", () => {
 				status: "draft",
 			},
 		];
-		brandRows = [{ _id: brand, logo: "https://cdn.example/notes.png" }];
-		dealRows = [
+		stubs.brandRows = [{ _id: brand, logo: "https://cdn.example/notes.png" }];
+		stubs.dealRows = [
 			deal("a", { entryId: withLogo, publishedAt: at(-1) }),
 			deal("b", { entryId: noBrand, publishedAt: at(-2) }),
 			deal("c", { entryId: draft, publishedAt: at(-3) }),
@@ -436,7 +197,7 @@ describe("GET /api/deals order, fields and pages", () => {
 	});
 
 	it("reads no entries when no deal on the page has one", async () => {
-		dealRows = [deal("plain", {})];
+		stubs.dealRows = [deal("plain", {})];
 		const { body } = await list("");
 		expect(body.deals[0]).not.toHaveProperty("entry");
 		expect(entryReads).toHaveLength(0);
@@ -444,7 +205,7 @@ describe("GET /api/deals order, fields and pages", () => {
 	});
 
 	it("pages with a cursor until no deal is left", async () => {
-		dealRows = [1, 2, 3, 4, 5].map((n) =>
+		stubs.dealRows = [1, 2, 3, 4, 5].map((n) =>
 			deal(`d${n}`, { publishedAt: at(-n) })
 		);
 		const first = await list("?limit=2");
@@ -476,7 +237,7 @@ describe("GET /api/deals/:id", () => {
 	}
 
 	it("returns a published deal with its entry name and logo, no private fields", async () => {
-		entryRows = [
+		stubs.entryRows = [
 			{
 				_id: ENTRY,
 				name: "Notes",
@@ -486,8 +247,8 @@ describe("GET /api/deals/:id", () => {
 				brandId: BRAND,
 			},
 		];
-		brandRows = [{ _id: BRAND, logo: "https://cdn.example/notes.png" }];
-		dealRows = [deal(LIVE, { code: "SAVE10", entryId: ENTRY })];
+		stubs.brandRows = [{ _id: BRAND, logo: "https://cdn.example/notes.png" }];
+		stubs.dealRows = [deal(LIVE, { code: "SAVE10", entryId: ENTRY })];
 		const { status, body } = await one(LIVE);
 		expect(status).toBe(200);
 		expect(body.deal?._id).toBe(LIVE);
@@ -511,7 +272,7 @@ describe("GET /api/deals/:id", () => {
 	});
 
 	it("leaves out a draft entry and reads no entry for a deal without one", async () => {
-		entryRows = [
+		stubs.entryRows = [
 			{
 				_id: ENTRY,
 				name: "Hidden",
@@ -520,7 +281,7 @@ describe("GET /api/deals/:id", () => {
 				status: "draft",
 			},
 		];
-		dealRows = [
+		stubs.dealRows = [
 			deal(LIVE, { entryId: ENTRY }),
 			deal("d0000000000000000000000b", {}),
 		];
@@ -535,14 +296,14 @@ describe("GET /api/deals/:id", () => {
 	});
 
 	it("answers 404 for drafts, expired or ended deals and hidden campaigns", async () => {
-		dealRows = [
+		stubs.dealRows = [
 			deal("d00000000000000000000001", { status: "draft" }),
 			deal("d00000000000000000000002", { status: "expired" }),
 			deal("d00000000000000000000003", { endsAt: at(-0.01) }),
 			deal("d00000000000000000000004", { campaignId: CLOSED }),
 			deal("d00000000000000000000005", { campaignId: ENDED }),
 		];
-		for (const row of dealRows) {
+		for (const row of stubs.dealRows) {
 			const { status, body } = await one(row._id);
 			expect(status).toBe(404);
 			expect(body.deal).toBeUndefined();
@@ -551,7 +312,7 @@ describe("GET /api/deals/:id", () => {
 	});
 
 	it("finds an id written in upper case and takes no path that is not an id", async () => {
-		dealRows = [deal(LIVE, {})];
+		stubs.dealRows = [deal(LIVE, {})];
 		expect((await one(LIVE.toUpperCase())).status).toBe(200);
 		expect(dealFindOnes[0]).toMatchObject({ _id: LIVE, status: "published" });
 		dealFindOnes.length = 0;
