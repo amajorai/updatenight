@@ -9,24 +9,31 @@ import {
 } from "bun:test";
 import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { Hono } from "hono";
+import {
+	CHAT_QUOTA_EXCEEDED,
+	CHAT_UNAVAILABLE,
+	fakeChatQuota,
+	MISSING_KEY_VALUES,
+	providerKey,
+} from "../../test-fixtures/chat-gates.ts";
+import { savedEnv } from "../../test-fixtures/saved-env.ts";
 import { appWithViewer, requireViewer } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
-let signedInUser: AppEnv["Variables"]["user"] = {
+const chatUser = () => ({
 	id: "chat-user",
 	email: "chat@example.test",
 	name: "Chat User",
-};
-let quotaAllowed = true;
-let catalogRows: Record<string, unknown>[] = [
-	{
-		_id: { toString: () => "entry-1" },
-		name: "Vector Atlas",
-		tagline: "A vector database for AI applications.",
-		kind: "tool",
-		slug: "vector-atlas",
-	},
-];
+});
+const vectorAtlas = () => ({
+	_id: { toString: () => "entry-1" },
+	name: "Vector Atlas",
+	tagline: "A vector database for AI applications.",
+	kind: "tool",
+	slug: "vector-atlas",
+});
+let signedInUser: AppEnv["Variables"]["user"] = chatUser();
+let catalogRows: Record<string, unknown>[] = [vectorAtlas()];
 let entryLog: QueryLog = {};
 let loginAvailable = true;
 let loginCapacity = 2;
@@ -34,16 +41,9 @@ let assistantError: Error | null = null;
 
 // The provider key only switches chat on in these tests. Every call that
 // could use it is a mock.
-const PROVIDER_KEY = "GOOGLE_GENERATIVE_AI_API_KEY";
-const previousProviderKey = process.env[PROVIDER_KEY];
-
-const getUserTier = mock((_userId: string) => "free");
-const getOrCreatePersonalOrg = mock(
-	(_userId: string, _name: string | null, _email: string) => "personal-org-1"
-);
-const checkAndConsumeQuota = mock(
-	(_organizationId: string, _tier: string, _kind: string) => quotaAllowed
-);
+const key = providerKey();
+const quota = fakeChatQuota();
+const { checkAndConsumeQuota, getOrCreatePersonalOrg, getUserTier } = quota;
 const chatWithCatalog = mock((_query: string, _entries: unknown[]) => {
 	if (assistantError) {
 		throw assistantError;
@@ -61,11 +61,7 @@ const findEntries = mock(
 		fakeQuery(() => catalogRows, entryLog)
 );
 
-mock.module("../lib/quota.ts", () => ({
-	checkAndConsumeQuota,
-	getOrCreatePersonalOrg,
-	getUserTier,
-}));
+mock.module("../lib/quota.ts", () => quota.module);
 mock.module("@updatenight/ai", () => ({
 	chatWithCatalog,
 	claudeCapacity,
@@ -84,40 +80,19 @@ app.route("/chat", chat);
 // Like the real session lookup: a visitor reaches the route without a user.
 const openApp = appWithViewer("/chat", chat, () => signedInUser);
 
-afterAll(() => {
-	if (previousProviderKey === undefined) {
-		delete process.env[PROVIDER_KEY];
-	} else {
-		process.env[PROVIDER_KEY] = previousProviderKey;
-	}
-});
+afterAll(key.restore);
 
 beforeEach(() => {
-	process.env[PROVIDER_KEY] = "test-provider-key";
+	key.on();
 	loginAvailable = true;
 	loginCapacity = 2;
 	assistantError = null;
 	claudeLoginAvailable.mockClear();
 	claudeCapacity.mockClear();
-	signedInUser = {
-		id: "chat-user",
-		email: "chat@example.test",
-		name: "Chat User",
-	};
-	quotaAllowed = true;
-	catalogRows = [
-		{
-			_id: { toString: () => "entry-1" },
-			name: "Vector Atlas",
-			tagline: "A vector database for AI applications.",
-			kind: "tool",
-			slug: "vector-atlas",
-		},
-	];
+	signedInUser = chatUser();
+	catalogRows = [vectorAtlas()];
 	entryLog = {};
-	getUserTier.mockClear();
-	getOrCreatePersonalOrg.mockClear();
-	checkAndConsumeQuota.mockClear();
+	quota.reset();
 	chatWithCatalog.mockClear();
 	connectMongo.mockClear();
 	findEntries.mockClear();
@@ -157,14 +132,11 @@ describe("catalog chat API route", () => {
 	});
 
 	it("returns the quota response without calling the assistant", async () => {
-		quotaAllowed = false;
+		quota.state.allowed = false;
 		const response = await requestChat({ query: "Find vector databases" });
 
 		expect(response.status).toBe(429);
-		expect(await response.json()).toEqual({
-			error: "quota_exceeded",
-			blurred: true,
-		});
+		expect(await response.json()).toEqual(CHAT_QUOTA_EXCEEDED);
 		expect(checkAndConsumeQuota).toHaveBeenCalledWith(
 			"personal-org-1",
 			"free",
@@ -235,22 +207,13 @@ describe("catalog chat when chat is off", () => {
 		expect(chatWithCatalog).not.toHaveBeenCalled();
 	}
 
-	const unavailable = {
-		error: "AI chat is not available on this server.",
-		reason: "chat_unavailable",
-	};
-
 	it("answers 503 without a provider key and charges no quota", async () => {
-		for (const value of [undefined, "", "   "]) {
-			if (value === undefined) {
-				delete process.env[PROVIDER_KEY];
-			} else {
-				process.env[PROVIDER_KEY] = value;
-			}
+		for (const value of MISSING_KEY_VALUES) {
+			key.set(value);
 			const response = await openChat();
 
 			expect(response.status).toBe(503);
-			expect(await response.json()).toEqual(unavailable);
+			expect(await response.json()).toEqual(CHAT_UNAVAILABLE);
 		}
 		expectNothingCharged();
 		expect(claudeLoginAvailable).not.toHaveBeenCalled();
@@ -258,12 +221,12 @@ describe("catalog chat when chat is off", () => {
 
 	it("gives a visitor the same 503 without a provider key, and 401 with one", async () => {
 		signedInUser = null;
-		delete process.env[PROVIDER_KEY];
+		key.set(undefined);
 		const off = await openChat();
 		expect(off.status).toBe(503);
-		expect(await off.json()).toEqual(unavailable);
+		expect(await off.json()).toEqual(CHAT_UNAVAILABLE);
 
-		process.env[PROVIDER_KEY] = "test-provider-key";
+		key.on();
 		const on = await openChat();
 		expect(on.status).toBe(401);
 		expectNothingCharged();
@@ -274,7 +237,7 @@ describe("catalog chat when chat is off", () => {
 		const response = await openChat();
 
 		expect(response.status).toBe(503);
-		expect(await response.json()).toEqual(unavailable);
+		expect(await response.json()).toEqual(CHAT_UNAVAILABLE);
 		expectNothingCharged();
 	});
 
@@ -283,12 +246,12 @@ describe("catalog chat when chat is off", () => {
 		const response = await openChat();
 
 		expect(response.status).toBe(503);
-		expect(await response.json()).toEqual(unavailable);
+		expect(await response.json()).toEqual(CHAT_UNAVAILABLE);
 		expectNothingCharged();
 	});
 
 	it("still checks the origin first", async () => {
-		delete process.env[PROVIDER_KEY];
+		key.set(undefined);
 		const response = await openApp.request("http://api.updatenight.test/chat", {
 			method: "POST",
 			headers: {
@@ -315,7 +278,7 @@ describe("catalog chat when chat is off", () => {
 			const text = await response.text();
 
 			expect(response.status).toBe(503);
-			expect(JSON.parse(text)).toEqual(unavailable);
+			expect(JSON.parse(text)).toEqual(CHAT_UNAVAILABLE);
 			expect(text).not.toContain("accounts");
 		}
 	});
@@ -329,19 +292,13 @@ describe("catalog chat when chat is off", () => {
 });
 
 describe("catalog chat origin check behind a TLS proxy", () => {
-	const previousApiUrl = process.env.BETTER_AUTH_URL;
+	const apiUrl = savedEnv("BETTER_AUTH_URL");
 
 	beforeEach(() => {
 		process.env.BETTER_AUTH_URL = "https://api.updatenight.test";
 	});
 
-	afterEach(() => {
-		if (previousApiUrl === undefined) {
-			delete process.env.BETTER_AUTH_URL;
-		} else {
-			process.env.BETTER_AUTH_URL = previousApiUrl;
-		}
-	});
+	afterEach(apiUrl.restore);
 
 	function cookieChat(origin?: string): Response | Promise<Response> {
 		const headers = new Headers({

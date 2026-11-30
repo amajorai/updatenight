@@ -7,6 +7,13 @@ import {
 	it,
 	mock,
 } from "bun:test";
+import {
+	CHAT_QUOTA_EXCEEDED,
+	CHAT_UNAVAILABLE,
+	fakeChatQuota,
+	MISSING_KEY_VALUES,
+	providerKey,
+} from "@updatenight/api/test-fixtures/chat-gates";
 import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 
@@ -34,25 +41,17 @@ const sessionValue: Session = {
 };
 
 let currentSession: Session = sessionValue;
-let quotaAllowed = true;
 let searchMatches: typeof catalogResults = catalogResults;
 let databaseRows = catalogRows;
 let streamError: Error | null = null;
 
 // The provider key only switches chat on in these tests. The provider and
 // the model call are mocks.
-const PROVIDER_KEY = "GOOGLE_GENERATIVE_AI_API_KEY";
-const previousProviderKey = process.env[PROVIDER_KEY];
+const key = providerKey();
+const quota = fakeChatQuota();
+const { checkAndConsumeQuota, getOrCreatePersonalOrg, getUserTier } = quota;
 
 const getSession = mock(async (_input: { headers: Headers }) => currentSession);
-const getUserTier = mock(async (_userId: string) => "free");
-const getOrCreatePersonalOrg = mock(
-	async (_userId: string, _name: string | null, _email: string) =>
-		"personal-org-1"
-);
-const checkAndConsumeQuota = mock(
-	async (_organizationId: string, _tier: string, _kind: string) => quotaAllowed
-);
 const semanticSearch = mock(
 	async (_query: string, _options: { limit: number }) => searchMatches
 );
@@ -95,11 +94,7 @@ const streamText = mock((_options: Record<string, unknown>) => {
 mock.module("@updatenight/auth", () => ({
 	auth: { api: { getSession } },
 }));
-mock.module("@updatenight/api/quota", () => ({
-	checkAndConsumeQuota,
-	getOrCreatePersonalOrg,
-	getUserTier,
-}));
+mock.module("@updatenight/api/quota", () => quota.module);
 mock.module("@updatenight/env/server", () => ({
 	env: { CORS_ORIGIN: "https://updatenight.test" },
 }));
@@ -122,25 +117,16 @@ const { aiChat } = await import("./ai.ts");
 const mountedAi = new Hono<EvlogVariables>();
 mountedAi.route("/ai", aiChat);
 
-afterAll(() => {
-	if (previousProviderKey === undefined) {
-		delete process.env[PROVIDER_KEY];
-	} else {
-		process.env[PROVIDER_KEY] = previousProviderKey;
-	}
-});
+afterAll(key.restore);
 
 beforeEach(() => {
-	process.env[PROVIDER_KEY] = "test-provider-key";
+	key.on();
 	currentSession = sessionValue;
-	quotaAllowed = true;
+	quota.reset();
 	searchMatches = catalogResults;
 	databaseRows = catalogRows;
 	streamError = null;
 	getSession.mockClear();
-	getUserTier.mockClear();
-	getOrCreatePersonalOrg.mockClear();
-	checkAndConsumeQuota.mockClear();
 	semanticSearch.mockClear();
 	connectMongo.mockClear();
 	findEntries.mockClear();
@@ -224,16 +210,13 @@ describe("AI chat stream route", () => {
 	});
 
 	it("stops before search and streaming when the signed-in user is out of quota", async () => {
-		quotaAllowed = false;
+		quota.state.allowed = false;
 		const response = await postChat({
 			messages: [userMessage("u1", "Find MCP servers")],
 		});
 
 		expect(response.status).toBe(429);
-		expect(await response.json()).toEqual({
-			error: "quota_exceeded",
-			blurred: true,
-		});
+		expect(await response.json()).toEqual(CHAT_QUOTA_EXCEEDED);
 		expect(checkAndConsumeQuota).toHaveBeenCalledWith(
 			"personal-org-1",
 			"free",
@@ -309,11 +292,6 @@ describe("AI chat stream route", () => {
 });
 
 describe("AI chat stream when chat is off", () => {
-	const unavailable = {
-		error: "AI chat is not available on this server.",
-		reason: "chat_unavailable",
-	};
-
 	function expectNothingCharged() {
 		expect(getUserTier).not.toHaveBeenCalled();
 		expect(getOrCreatePersonalOrg).not.toHaveBeenCalled();
@@ -324,18 +302,14 @@ describe("AI chat stream when chat is off", () => {
 	}
 
 	it("answers 503 without a provider key and charges no quota", async () => {
-		for (const value of [undefined, "", "   "]) {
-			if (value === undefined) {
-				delete process.env[PROVIDER_KEY];
-			} else {
-				process.env[PROVIDER_KEY] = value;
-			}
+		for (const value of MISSING_KEY_VALUES) {
+			key.set(value);
 			const response = await postChat({
 				messages: [userMessage("u1", "Find MCP servers")],
 			});
 
 			expect(response.status).toBe(503);
-			expect(await response.json()).toEqual(unavailable);
+			expect(await response.json()).toEqual(CHAT_UNAVAILABLE);
 		}
 		expectNothingCharged();
 		expect(getSession).not.toHaveBeenCalled();
@@ -343,16 +317,16 @@ describe("AI chat stream when chat is off", () => {
 
 	it("gives a visitor the same 503 without a provider key", async () => {
 		currentSession = null;
-		delete process.env[PROVIDER_KEY];
+		key.set(undefined);
 		const response = await postChat({ messages: [userMessage("u1", "Hello")] });
 
 		expect(response.status).toBe(503);
-		expect(await response.json()).toEqual(unavailable);
+		expect(await response.json()).toEqual(CHAT_UNAVAILABLE);
 		expectNothingCharged();
 	});
 
 	it("still checks the origin first", async () => {
-		delete process.env[PROVIDER_KEY];
+		key.set(undefined);
 		const response = await mountedAi.request("/ai", {
 			method: "POST",
 			headers: {
@@ -368,7 +342,7 @@ describe("AI chat stream when chat is off", () => {
 	});
 
 	it("names no key and no provider in the answer", async () => {
-		delete process.env[PROVIDER_KEY];
+		key.set(undefined);
 		const response = await postChat({ messages: [userMessage("u1", "Hello")] });
 		const text = await response.text();
 

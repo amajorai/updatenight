@@ -1,10 +1,16 @@
 /// <reference types="bun" />
 import { expect, mock, test } from "bun:test";
+import {
+  CHAT_UNAVAILABLE,
+  fakeChatQuota,
+  MISSING_KEY_VALUES,
+  providerKey,
+} from "@updatenight/api/test-fixtures/chat-gates";
 
 let signedIn = false;
-let quota = true;
 let providerCalls = 0;
-let quotaChecks = 0;
+const quota = fakeChatQuota("docs-org");
+const quotaChecks = () => quota.checkAndConsumeQuota.mock.calls.length;
 let finishImmediately = true;
 const completions: (() => void)[] = [];
 mock.module("@/lib/source", () => ({ source: { getPages: () => [] } }));
@@ -24,17 +30,11 @@ mock.module("@updatenight/auth", () => ({
     },
   },
 }));
-mock.module("@updatenight/api/quota", () => ({
-  getUserTier: async () => "free",
-  getOrCreatePersonalOrg: async () => "docs-org",
-  checkAndConsumeQuota: async () => {
-    quotaChecks++;
-    return quota;
-  },
-}));
+mock.module("@updatenight/api/quota", () => quota.module);
 // The provider key only switches the docs chat on in these tests. The model
 // call is a mock.
-process.env.OPENROUTER_API_KEY = "test-provider-key";
+const key = providerKey("OPENROUTER_API_KEY");
+key.on();
 const actualAi = await import("ai");
 mock.module("ai", () => ({
   ...actualAi,
@@ -107,10 +107,10 @@ test("docs assistant gates anonymous, cross-origin, invalid, oversized and exhau
     ).status,
   ).toBe(400);
   expect((await request({ text: "x".repeat(128 * 1024) })).status).toBe(413);
-  quota = false;
+  quota.state.allowed = false;
   expect((await request()).status).toBe(429);
   expect(providerCalls).toBe(0);
-  quota = true;
+  quota.state.allowed = true;
   expect(
     (
       await request(valid, {
@@ -184,23 +184,16 @@ test("docs follow-ups retain completed bounded search history", async () => {
 
 test("docs assistant answers 503 without a provider key and charges no quota", async () => {
   signedIn = true;
-  quota = true;
-  const checksBefore = quotaChecks;
+  quota.state.allowed = true;
+  const checksBefore = quotaChecks();
   const callsBefore = providerCalls;
   try {
-    for (const value of [undefined, "", "   "]) {
-      if (value === undefined) {
-        delete process.env.OPENROUTER_API_KEY;
-      } else {
-        process.env.OPENROUTER_API_KEY = value;
-      }
+    for (const value of MISSING_KEY_VALUES) {
+      key.set(value);
       const response = await request();
       expect(response.status).toBe(503);
       const text = await response.text();
-      expect(JSON.parse(text)).toEqual({
-        error: "AI chat is not available on this server.",
-        reason: "chat_unavailable",
-      });
+      expect(JSON.parse(text)).toEqual(CHAT_UNAVAILABLE);
       expect(text).not.toContain("OPENROUTER");
     }
     // A foreign origin is still refused first.
@@ -212,12 +205,12 @@ test("docs assistant answers 503 without a provider key and charges no quota", a
         })
       ).status,
     ).toBe(403);
-    expect(quotaChecks).toBe(checksBefore);
+    expect(quotaChecks()).toBe(checksBefore);
     expect(providerCalls).toBe(callsBefore);
   } finally {
-    process.env.OPENROUTER_API_KEY = "test-provider-key";
+    key.on();
   }
   // With the key back the same request is served and counted once.
   expect((await request()).status).toBe(200);
-  expect(quotaChecks).toBe(checksBefore + 1);
+  expect(quotaChecks()).toBe(checksBefore + 1);
 });

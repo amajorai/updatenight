@@ -1,20 +1,18 @@
 import { afterAll, expect, mock, test } from "bun:test";
+import {
+	CHAT_UNAVAILABLE,
+	fakeChatQuota,
+	providerKey,
+} from "@updatenight/api/test-fixtures/chat-gates";
 import { Hono } from "hono";
 
 let signedIn = false;
-let quota = true;
 let providerCalls = 0;
-let reservations = 0;
+const quota = fakeChatQuota("personal-user");
+const reservations = () => quota.checkAndConsumeQuota.mock.calls.length;
 mock.module("@updatenight/analytics", () => ({ trackServer: () => undefined }));
 mock.module("@updatenight/api", () => ({ app: new Hono() }));
-mock.module("@updatenight/api/quota", () => ({
-	getUserTier: () => Promise.resolve("free"),
-	getOrCreatePersonalOrg: () => Promise.resolve("personal-user"),
-	checkAndConsumeQuota: () => {
-		reservations++;
-		return Promise.resolve(quota);
-	},
-}));
+mock.module("@updatenight/api/quota", () => quota.module);
 mock.module("@updatenight/auth", () => ({
 	auth: {
 		api: {
@@ -70,16 +68,9 @@ mock.module("ai", () => ({
 }));
 // The provider key only switches chat on in these tests. The model call is
 // a mock.
-const PROVIDER_KEY = "GOOGLE_GENERATIVE_AI_API_KEY";
-const previousProviderKey = process.env[PROVIDER_KEY];
-process.env[PROVIDER_KEY] = "test-provider-key";
-afterAll(() => {
-	if (previousProviderKey === undefined) {
-		delete process.env[PROVIDER_KEY];
-	} else {
-		process.env[PROVIDER_KEY] = previousProviderKey;
-	}
-});
+const key = providerKey();
+key.on();
+afterAll(key.restore);
 const { default: server } = await import("./index");
 const valid = {
 	messages: [
@@ -109,11 +100,11 @@ test("AI provider is reached only after authentication, origin, input and quota 
 		413
 	);
 	expect(providerCalls).toBe(0);
-	expect(reservations).toBe(0);
-	quota = false;
+	expect(reservations()).toBe(0);
+	quota.state.allowed = false;
 	expect((await request(valid)).status).toBe(429);
 	expect(providerCalls).toBe(0);
-	quota = true;
+	quota.state.allowed = true;
 	const response = await request(valid, {
 		Cookie: "session=value",
 		Origin: "https://frontend.example",
@@ -125,7 +116,7 @@ test("AI provider is reached only after authentication, origin, input and quota 
 
 test("AI chat trusts the public https API origin behind a TLS proxy, and nothing that only looks like it", async () => {
 	signedIn = true;
-	quota = true;
+	quota.state.allowed = true;
 	// Bun reports plain http for the request URL behind the proxy.
 	function proxied(headers: Record<string, string>) {
 		return server.request("http://server.example/ai", {
@@ -165,20 +156,17 @@ test("AI chat trusts the public https API origin behind a TLS proxy, and nothing
 
 test("AI chat answers 503 without a provider key, before the session, the quota and the provider", async () => {
 	signedIn = true;
-	quota = true;
-	const reservedBefore = reservations;
+	quota.state.allowed = true;
+	const reservedBefore = reservations();
 	const callsBefore = providerCalls;
-	delete process.env[PROVIDER_KEY];
+	key.set(undefined);
 	try {
 		const response = await request(valid, {
 			Cookie: "session=value",
 			Origin: "https://frontend.example",
 		});
 		expect(response.status).toBe(503);
-		expect(await response.json()).toEqual({
-			error: "AI chat is not available on this server.",
-			reason: "chat_unavailable",
-		});
+		expect(await response.json()).toEqual(CHAT_UNAVAILABLE);
 		// A foreign origin is still refused first.
 		expect(
 			(
@@ -188,10 +176,10 @@ test("AI chat answers 503 without a provider key, before the session, the quota 
 				})
 			).status
 		).toBe(403);
-		expect(reservations).toBe(reservedBefore);
+		expect(reservations()).toBe(reservedBefore);
 		expect(providerCalls).toBe(callsBefore);
 	} finally {
-		process.env[PROVIDER_KEY] = "test-provider-key";
+		key.on();
 	}
 	// With the key back the same request is served again.
 	const served = await request(valid, {
@@ -199,5 +187,5 @@ test("AI chat answers 503 without a provider key, before the session, the quota 
 		Origin: "https://frontend.example",
 	});
 	expect(served.status).toBe(200);
-	expect(reservations).toBe(reservedBefore + 1);
+	expect(reservations()).toBe(reservedBefore + 1);
 });
