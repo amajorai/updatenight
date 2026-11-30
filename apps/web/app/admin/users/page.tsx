@@ -1,54 +1,20 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ColumnDef } from "@tanstack/react-table";
 import {
 	Alert,
 	AlertAction,
 	AlertTitle,
 } from "@updatenight/ui/components/alert";
 import { Button } from "@updatenight/ui/components/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
-import {
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-} from "@updatenight/ui/components/dropdown-menu";
-import { Input } from "@updatenight/ui/components/input";
-import { Label } from "@updatenight/ui/components/label";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
-import {
-	CheckIcon,
-	KeyRoundIcon,
-	MonitorIcon,
-	Search,
-	ShieldIcon,
-	TrashIcon,
-	UserIcon,
-	UserXIcon,
-} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
-import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
-import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
-import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
-import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
 import { PageHeader } from "@/src/components/page-header";
 import { useDataGrid } from "@/src/hooks/use-data-grid";
 import { authClient } from "@/src/lib/auth-client";
-import { getDiceBearUrl } from "@/src/lib/avatar";
 import {
 	banUserAction,
 	bulkDeleteUsersAction,
@@ -62,146 +28,16 @@ import {
 	setRoleAction,
 	unbanUserAction,
 } from "./actions";
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface UserRow {
-	banExpires?: string | null;
-	banned: boolean;
-	banReason?: string | null;
-	createdAt: string;
-	email: string;
-	emailVerified?: boolean;
-	id: string;
-	image?: string | null;
-	name: string;
-	role: string;
-	username?: string;
-}
-
-interface SessionRow {
-	createdAt: string;
-	expiresAt: string;
-	id: string;
-	ipAddress?: string | null;
-	token: string;
-	userAgent?: string | null;
-}
-
-// ---------------------------------------------------------------------------
-// Columns
-// ---------------------------------------------------------------------------
-
-const USER_COLUMNS: ColumnDef<UserRow>[] = [
-	getDataGridSelectColumn<UserRow>(),
-	{
-		accessorKey: "email",
-		header: "Email",
-		size: 240,
-		cell: ({ row, getValue }) => (
-			<div className="flex items-center gap-2 px-2">
-				{/* biome-ignore lint/performance/noImgElement: admin page with dynamic external URLs */}
-				<img
-					alt={row.original.name || (getValue() as string)}
-					className="h-5 w-5 shrink-0 rounded-full object-cover"
-					height={20}
-					src={
-						row.original.image ??
-						getDiceBearUrl(row.original.name || (getValue() as string))
-					}
-					width={20}
-				/>
-				<span className="truncate text-sm">{getValue() as string}</span>
-			</div>
-		),
-	},
-	{
-		accessorKey: "name",
-		header: "Name",
-		size: 160,
-		meta: { cell: { variant: "short-text" } },
-	},
-	{
-		accessorKey: "username",
-		header: "Username",
-		size: 140,
-		cell: ({ getValue }) => {
-			const username = getValue() as string | undefined;
-			return (
-				<span className="px-2 text-muted-foreground text-xs">
-					{username ? `@${username}` : "–"}
-				</span>
-			);
-		},
-	},
-	{
-		accessorKey: "emailVerified",
-		header: "Verified",
-		size: 85,
-		cell: ({ getValue }) => {
-			const verified = getValue() as boolean | undefined;
-			return (
-				<span
-					className={`inline-flex px-2 text-xs ${verified ? "text-emerald-500" : "text-muted-foreground"}`}
-				>
-					{verified ? <CheckIcon className="size-3.5" /> : "–"}
-				</span>
-			);
-		},
-	},
-	{
-		accessorKey: "role",
-		header: "Role",
-		size: 110,
-		meta: {
-			cell: {
-				variant: "select",
-				options: [
-					{ value: "user", label: "User" },
-					{ value: "editor", label: "Editor" },
-					{ value: "admin", label: "Admin" },
-				],
-			},
-		},
-	},
-	{
-		accessorKey: "banned",
-		header: "Banned",
-		size: 85,
-		cell: ({ getValue }) => {
-			const v = getValue() as boolean;
-			return (
-				<span
-					className={`px-2 font-medium text-xs ${v ? "text-destructive" : "text-muted-foreground"}`}
-				>
-					{v ? "yes" : "no"}
-				</span>
-			);
-		},
-	},
-	{
-		accessorKey: "banReason",
-		header: "Ban reason",
-		size: 160,
-		cell: ({ getValue }) => (
-			<span className="block truncate px-2 text-muted-foreground text-xs">
-				{(getValue() as string) || "–"}
-			</span>
-		),
-	},
-	{
-		accessorKey: "createdAt",
-		header: "Joined",
-		size: 110,
-		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
-				{new Date(getValue() as string).toLocaleDateString()}
-			</span>
-		),
-	},
-];
+import { USER_COLUMNS } from "./users-columns";
+import {
+	BanUserDialog,
+	CreateUserDialog,
+	DeleteUserDialog,
+	SessionsDialog,
+} from "./users-dialogs";
+import { UserRowMenuItems } from "./users-row-menu";
+import { UsersToolbar } from "./users-toolbar";
+import type { SessionRow, UserRow } from "./users-types";
 
 // ---------------------------------------------------------------------------
 // Component
@@ -518,68 +354,17 @@ export default function AdminUsersPage() {
 				return null;
 			}
 			return (
-				<>
-					{(["user", "editor", "admin"] as const).map((role) => (
-						<DropdownMenuItem
-							disabled={row.role === role}
-							key={role}
-							onClick={async () => {
-								patchCache((prev) =>
-									prev.map((user) =>
-										user.id === row.id ? { ...user, role } : user
-									)
-								);
-								try {
-									await setRoleAction(row.id, role);
-									toast.success(`Role set to ${role}`);
-								} catch (error) {
-									invalidate();
-									toast.error(
-										error instanceof Error
-											? error.message
-											: "Failed to set role"
-									);
-								}
-							}}
-						>
-							<ShieldIcon className="mr-2 size-3.5" />
-							Set role to {role}
-						</DropdownMenuItem>
-					))}
-					<DropdownMenuSeparator />
-					{row.banned ? (
-						<DropdownMenuItem onClick={() => handleUnban(row.id)}>
-							<UserXIcon className="mr-2 size-3.5" />
-							Unban
-						</DropdownMenuItem>
-					) : (
-						<DropdownMenuItem onClick={() => setBanTarget(row)}>
-							<UserXIcon className="mr-2 size-3.5" />
-							Ban user
-						</DropdownMenuItem>
-					)}
-					<DropdownMenuItem onClick={() => handleRevokeAll(row.id)}>
-						<KeyRoundIcon className="mr-2 size-3.5" />
-						Revoke all sessions
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => handleOpenSessions(row)}>
-						<MonitorIcon className="mr-2 size-3.5" />
-						View sessions
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => handleImpersonate(row.id)}>
-						<UserIcon className="mr-2 size-3.5" />
-						Impersonate
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-					<DropdownMenuItem
-						onClick={() => setDeleteTarget(row)}
-						variant="destructive"
-					>
-						<TrashIcon className="mr-2 size-3.5" />
-						Delete user
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-				</>
+				<UserRowMenuItems
+					handleImpersonate={handleImpersonate}
+					handleOpenSessions={handleOpenSessions}
+					handleRevokeAll={handleRevokeAll}
+					handleUnban={handleUnban}
+					invalidate={invalidate}
+					patchCache={patchCache}
+					row={row}
+					setBanTarget={setBanTarget}
+					setDeleteTarget={setDeleteTarget}
+				/>
 			);
 		},
 		[
@@ -618,247 +403,55 @@ export default function AdminUsersPage() {
 				</Button>
 			</div>
 
-			<div className="flex items-center gap-2">
-				<div className="flex gap-2">
-					<Input
-						className="w-64"
-						onChange={(e) => setSearch(e.target.value)}
-						onKeyDown={(e) => {
-							if (e.key === "Enter") {
-								setCommittedSearch(search);
-							}
-						}}
-						placeholder="Search by email…"
-						value={search}
-					/>
-					<Button
-						aria-label="Search users"
-						disabled={loading}
-						onClick={() => setCommittedSearch(search)}
-						size="sm"
-						variant="outline"
-					>
-						<Search className="size-4" />
-					</Button>
-				</div>
-				<DataGridFilterMenu table={grid.table} />
-				<DataGridSortMenu table={grid.table} />
-				<DataGridViewMenu table={grid.table} />
-				{selectedIds.length > 0 ? (
-					<div className="ml-auto flex items-center gap-2" data-grid-action-bar>
-						<span className="text-muted-foreground text-sm">
-							{selectedIds.length} selected
-						</span>
-						<Button
-							disabled={bulkBusy}
-							onClick={() => handleBulkAction("unban")}
-							size="sm"
-							variant="outline"
-						>
-							Unban
-						</Button>
-						<Button
-							disabled={bulkBusy}
-							onClick={() => handleBulkAction("delete")}
-							size="sm"
-							variant="destructive"
-						>
-							Delete
-						</Button>
-					</div>
-				) : (
-					<span className="ml-auto text-muted-foreground text-sm">
-						{data.length} users
-					</span>
-				)}
-			</div>
+			<UsersToolbar
+				bulkBusy={bulkBusy}
+				data={data}
+				handleBulkAction={handleBulkAction}
+				loading={loading}
+				search={search}
+				selectedIds={selectedIds}
+				setCommittedSearch={setCommittedSearch}
+				setSearch={setSearch}
+				table={grid.table}
+			/>
 
 			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
 
 			{/* Ban dialog */}
-			<Dialog onOpenChange={(o) => !o && setBanTarget(null)} open={!!banTarget}>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>Ban user</DialogTitle>
-						<DialogDescription>
-							{banTarget?.email} will be banned and their sessions revoked.
-						</DialogDescription>
-					</DialogHeader>
-					<div className="space-y-3">
-						<div className="space-y-1">
-							<Label htmlFor="ban-reason">Reason (optional)</Label>
-							<Input
-								id="ban-reason"
-								onChange={(e) => setBanReason(e.target.value)}
-								placeholder="Reason for ban…"
-								value={banReason}
-							/>
-						</div>
-						<div className="space-y-1">
-							<Label htmlFor="ban-days">
-								Expires in days (blank = permanent)
-							</Label>
-							<Input
-								id="ban-days"
-								min="1"
-								onChange={(e) => setBanDays(e.target.value)}
-								placeholder="e.g. 7"
-								type="number"
-								value={banDays}
-							/>
-						</div>
-					</div>
-					<DialogFooter>
-						<Button onClick={() => setBanTarget(null)} variant="outline">
-							Cancel
-						</Button>
-						<Button onClick={handleBan} variant="destructive">
-							Ban user
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<BanUserDialog
+				banDays={banDays}
+				banReason={banReason}
+				banTarget={banTarget}
+				handleBan={handleBan}
+				setBanDays={setBanDays}
+				setBanReason={setBanReason}
+				setBanTarget={setBanTarget}
+			/>
 
 			{/* Delete dialog */}
-			<Dialog
-				onOpenChange={(o) => !o && setDeleteTarget(null)}
-				open={!!deleteTarget}
-			>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>Delete user</DialogTitle>
-						<DialogDescription>
-							Permanently delete <strong>{deleteTarget?.email}</strong>? This
-							cannot be undone.
-						</DialogDescription>
-					</DialogHeader>
-					<DialogFooter>
-						<Button onClick={() => setDeleteTarget(null)} variant="outline">
-							Cancel
-						</Button>
-						<Button onClick={handleDelete} variant="destructive">
-							Delete
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<DeleteUserDialog
+				deleteTarget={deleteTarget}
+				handleDelete={handleDelete}
+				setDeleteTarget={setDeleteTarget}
+			/>
 
 			{/* Sessions dialog */}
-			<Dialog
-				onOpenChange={(o) => !o && setSessionsTarget(null)}
-				open={!!sessionsTarget}
-			>
-				<DialogContent className="max-w-xl">
-					<DialogHeader>
-						<DialogTitle>Sessions</DialogTitle>
-						<DialogDescription>{sessionsTarget?.email}</DialogDescription>
-					</DialogHeader>
-					<div className="max-h-80 space-y-2 overflow-y-auto">
-						{sessionsLoading && (
-							<p className="text-center text-foreground/40 text-sm">Loading…</p>
-						)}
-						{!sessionsLoading && sessions.length === 0 && (
-							<p className="text-center text-foreground/40 text-sm">
-								No active sessions.
-							</p>
-						)}
-						{sessions.map((s) => (
-							<div
-								className="flex items-start justify-between gap-2 rounded-md border p-3 text-sm"
-								key={s.id}
-							>
-								<div className="min-w-0 space-y-0.5">
-									<p className="truncate text-foreground/60 text-xs">
-										{s.userAgent ?? "Unknown client"}
-									</p>
-									<p className="text-foreground/40 text-xs">
-										{s.ipAddress ?? "Unknown IP"} ·{" "}
-										{new Date(s.createdAt).toLocaleString()}
-									</p>
-									<p className="text-foreground/40 text-xs">
-										Expires {new Date(s.expiresAt).toLocaleString()}
-									</p>
-								</div>
-								<Button
-									className="shrink-0"
-									onClick={() => handleRevokeSession(s.token)}
-									size="sm"
-									variant="destructive"
-								>
-									Revoke
-								</Button>
-							</div>
-						))}
-					</div>
-					<DialogFooter>
-						<Button onClick={() => setSessionsTarget(null)} variant="outline">
-							Close
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<SessionsDialog
+				handleRevokeSession={handleRevokeSession}
+				sessions={sessions}
+				sessionsLoading={sessionsLoading}
+				sessionsTarget={sessionsTarget}
+				setSessionsTarget={setSessionsTarget}
+			/>
 
 			{/* Create user dialog */}
-			<Dialog onOpenChange={setCreateOpen} open={createOpen}>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>Create user</DialogTitle>
-						<DialogDescription>
-							Create a new user with email and password.
-						</DialogDescription>
-					</DialogHeader>
-					<div className="space-y-3">
-						<Input
-							onChange={(e) =>
-								setCreateForm((f) => ({ ...f, email: e.target.value }))
-							}
-							placeholder="Email"
-							type="email"
-							value={createForm.email}
-						/>
-						<Input
-							onChange={(e) =>
-								setCreateForm((f) => ({ ...f, name: e.target.value }))
-							}
-							placeholder="Full name"
-							value={createForm.name}
-						/>
-						<Input
-							onChange={(e) =>
-								setCreateForm((f) => ({ ...f, password: e.target.value }))
-							}
-							placeholder="Password"
-							type="password"
-							value={createForm.password}
-						/>
-						<NativeSelect
-							aria-label="Role"
-							className="w-full"
-							onChange={(e) =>
-								setCreateForm((f) => ({ ...f, role: e.target.value }))
-							}
-							value={createForm.role}
-						>
-							<NativeSelectOption value="user">user</NativeSelectOption>
-							<NativeSelectOption value="editor">editor</NativeSelectOption>
-							<NativeSelectOption value="admin">admin</NativeSelectOption>
-						</NativeSelect>
-					</div>
-					<DialogFooter>
-						<Button onClick={() => setCreateOpen(false)} variant="outline">
-							Cancel
-						</Button>
-						<Button
-							disabled={
-								!(createForm.email && createForm.password && createForm.name)
-							}
-							onClick={handleCreateUser}
-						>
-							Create
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			<CreateUserDialog
+				createForm={createForm}
+				createOpen={createOpen}
+				handleCreateUser={handleCreateUser}
+				setCreateForm={setCreateForm}
+				setCreateOpen={setCreateOpen}
+			/>
 		</div>
 	);
 }
