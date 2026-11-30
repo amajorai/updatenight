@@ -10,6 +10,9 @@
     "./*": {
       "default": "./src/*.ts"
     },
+    "./e2e/*": {
+      "default": "./e2e/*.mjs"
+    },
     "./tsconfig.base.json": "./tsconfig.base.json"
   },
   "scripts": {

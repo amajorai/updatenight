@@ -13,6 +13,38 @@ import {
 	waitForReactHydration,
 } from "./public-admin.fixture.mjs";
 
+// Creates a user through the Create user dialog of /admin/users (one more
+// row in the grid of 3), with the role `role` when given.
+async function createUser(page, { email, name, role }) {
+	const createUserButton = page.getByRole("button", { name: "Create user" });
+	await waitForReactHandler(page, createUserButton);
+	await createUserButton.click();
+	const createDialog = page.getByRole("dialog", { name: "Create user" });
+	await createDialog.getByPlaceholder("Email").fill(email);
+	await createDialog.getByPlaceholder("Full name").fill(name);
+	await createDialog.getByPlaceholder("Password").fill("correct-password");
+	if (role) await createDialog.locator("select").selectOption(role);
+	await createDialog.getByRole("button", { name: "Create" }).click();
+	await expect(gridBodyRows(page)).toHaveCount(4);
+	await expect(createDialog).toBeHidden();
+	await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
+}
+
+// Searches /admin/users for `value`, submitting with the keyboard key `key`
+// on the focused search button, and waits for the fixture to get the query.
+async function searchUsers(page, value, key) {
+	const search = page.getByPlaceholder("Search by email…");
+	await waitForReactHandler(page, search);
+	await search.fill(value);
+	const searchButton = page.getByRole("button", { name: "Search users" });
+	await waitForReactHandler(page, searchButton);
+	await expect(searchButton).toBeEnabled({ timeout: 30_000 });
+	await searchButton.focus();
+	await expect(searchButton).toBeFocused();
+	await page.keyboard.press(key);
+	await expect.poll(() => e2eState.userListQueries.at(-1)?.searchValue).toBe(value);
+}
+
 export function registerAdminTests() {
 	test("admin entries create and edit entries, publish a draft, and resolve its update request", async ({ page }) => {
 		await addSessionCookie(page, "admin");
@@ -153,31 +185,15 @@ export function registerAdminTests() {
 		await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
 		await expect(gridBodyRows(page)).toHaveCount(3, { timeout: 30_000 });
 
-		const createUserButton = page.getByRole("button", { name: "Create user" });
-		await waitForReactHandler(page, createUserButton);
-		await createUserButton.click();
-		const createDialog = page.getByRole("dialog", { name: "Create user" });
-		await createDialog.getByPlaceholder("Email").fill("created.admin-user@example.test");
-		await createDialog.getByPlaceholder("Full name").fill("E2E Admin Created User");
-		await createDialog.getByPlaceholder("Password").fill("correct-password");
-		await createDialog.locator("select").selectOption("editor");
-		await createDialog.getByRole("button", { name: "Create" }).click();
-		await expect(gridBodyRows(page)).toHaveCount(4);
-		await expect(createDialog).toBeHidden();
-		await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
+		await createUser(page, {
+			email: "created.admin-user@example.test",
+			name: "E2E Admin Created User",
+			role: "editor",
+		});
 		await expect(gridBodyRows(page).filter({ hasText: "created.admin-user@example.test" })).toBeVisible();
 		await expect.poll(() => e2eState.users.find((user) => user.email === "created.admin-user@example.test")?.role).toBe("editor");
 
-		const search = page.getByPlaceholder("Search by email…");
-		await waitForReactHandler(page, search);
-		await search.fill("member@example.test");
-		const searchButton = page.getByRole("button", { name: "Search users" });
-		await waitForReactHandler(page, searchButton);
-		await expect(searchButton).toBeEnabled({ timeout: 30_000 });
-		await searchButton.focus();
-		await expect(searchButton).toBeFocused();
-		await page.keyboard.press("Enter");
-		await expect.poll(() => e2eState.userListQueries.at(-1)?.searchValue).toBe("member@example.test");
+		await searchUsers(page, "member@example.test", "Enter");
 		const userRow = gridBodyRows(page).filter({ hasText: "E2E Member" });
 		await expect(gridBodyRows(page)).toHaveCount(2);
 		await expect(userRow).toBeVisible();
@@ -216,14 +232,7 @@ export function registerAdminTests() {
 		await expect(sessionsDialog).toBeHidden();
 		await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
 
-		await search.fill("admin@example.test");
-		const adminSearchButton = page.getByRole("button", { name: "Search users" });
-		await waitForReactHandler(page, adminSearchButton);
-		await expect(adminSearchButton).toBeEnabled({ timeout: 30_000 });
-		await adminSearchButton.focus();
-		await expect(adminSearchButton).toBeFocused();
-		await page.keyboard.press("Space");
-		await expect.poll(() => e2eState.userListQueries.at(-1)?.searchValue).toBe("admin@example.test");
+		await searchUsers(page, "admin@example.test", "Space");
 		await expect(gridBodyRows(page)).toHaveCount(1);
 		await expect(gridBodyRows(page).first()).toContainText("admin@example.test");
 	});
@@ -232,28 +241,9 @@ export function registerAdminTests() {
 		await addSessionCookie(page, "admin");
 		await page.goto("/admin/users");
 		await expect(gridBodyRows(page)).toHaveCount(3, { timeout: 30_000 });
-		const createUserButton = page.getByRole("button", { name: "Create user" });
-		await waitForReactHandler(page, createUserButton);
-		await createUserButton.click();
-		const createDialog = page.getByRole("dialog", { name: "Create user" });
-		await createDialog.getByPlaceholder("Email").fill("bulk-delete@example.test");
-		await createDialog.getByPlaceholder("Full name").fill("Bulk Delete Fixture");
-		await createDialog.getByPlaceholder("Password").fill("correct-password");
-		await createDialog.getByRole("button", { name: "Create" }).click();
-		await expect(gridBodyRows(page)).toHaveCount(4);
-		await expect(createDialog).toBeHidden();
-		await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
+		await createUser(page, { email: "bulk-delete@example.test", name: "Bulk Delete Fixture" });
 
-		const search = page.getByPlaceholder("Search by email…");
-		await waitForReactHandler(page, search);
-		await search.fill("bulk-delete@example.test");
-		const searchButton = page.getByRole("button", { name: "Search users" });
-		await waitForReactHandler(page, searchButton);
-		await expect(searchButton).toBeEnabled({ timeout: 30_000 });
-		await searchButton.focus();
-		await expect(searchButton).toBeFocused();
-		await page.keyboard.press("Enter");
-		await expect.poll(() => e2eState.userListQueries.at(-1)?.searchValue).toBe("bulk-delete@example.test");
+		await searchUsers(page, "bulk-delete@example.test", "Enter");
 		const deleteRow = gridBodyRows(page).filter({ hasText: "bulk-delete@example.test" });
 		await expect(gridBodyRows(page)).toHaveCount(1);
 		const deleteCheckbox = deleteRow.getByRole("checkbox");
