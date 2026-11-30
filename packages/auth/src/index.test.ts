@@ -1,0 +1,584 @@
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	mock,
+	setSystemTime,
+} from "bun:test";
+
+// Every module that talks to a database, a mail provider, Polar or a sign-in
+// provider is replaced here, in this one file. `betterAuth` hands back the
+// options it was given, so the rules that live in those options (who may
+// create an organization, what happens when an account is created, the cookie
+// settings) are called directly.
+
+const NOW = new Date("2026-11-27T12:00:00.000Z");
+const HOUR = 60 * 60 * 1000;
+
+const ENV_KEYS = [
+	"CORS_EXTENSION_ORIGINS",
+	"POLAR_PRODUCT_LIFETIME",
+	"POLAR_PRODUCT_PRO",
+	"POLAR_PRODUCT_STUDIO",
+	"POLAR_PRODUCT_TEAM",
+] as const;
+const originalEnv = Object.fromEntries(
+	ENV_KEYS.map((key) => [key, process.env[key]])
+);
+
+type Row = Record<string, unknown>;
+
+const env: Record<string, string | undefined> = {};
+
+// The database of the auth adapter: every write is recorded per collection.
+let inserted: Record<string, Row[]> = {};
+let updated: Record<string, { filter: Row; update: Row }[]> = {};
+const database = {
+	collection: (name: string) => ({
+		insertOne: (document: Row) => {
+			inserted[name] = [...(inserted[name] ?? []), document];
+			return Promise.resolve({ acknowledged: true });
+		},
+		updateOne: (filter: Row, update: Row) => {
+			updated[name] = [...(updated[name] ?? []), { filter, update }];
+			return Promise.resolve({ modifiedCount: 1 });
+		},
+	}),
+};
+
+let storedSubscription: Row | null = null;
+const findSubscription = mock((_filter: Row) => ({
+	lean: async () => storedSubscription,
+}));
+
+interface SessionLike {
+	user?: { id: string; role?: string } | null;
+}
+let currentSession: SessionLike | null = null;
+const getSession = mock(async (_input: { headers: Headers }) => currentSession);
+
+interface AuthOptions {
+	advanced: { defaultCookieAttributes: Row };
+	databaseHooks: {
+		user: { create: { after: (user: Row) => Promise<void> } };
+	};
+	trustedOrigins: string[];
+}
+let authOptions: AuthOptions | undefined;
+
+interface OrganizationOptions {
+	allowUserToCreateOrganization: (user: Row) => Promise<boolean>;
+	sendInvitationEmail: (params: unknown) => Promise<void>;
+}
+let organizationOptions: OrganizationOptions | undefined;
+let checkoutOptions: Row | undefined;
+
+let polarCustomers: Row[] = [];
+const listCustomers = mock(async (_request: { email: string }) => ({
+	result: { items: polarCustomers },
+}));
+const createCustomer = mock(async (_request: Row) => ({ id: "customer-new" }));
+const updateCustomer = mock(async (_request: Row) => ({ id: "customer-1" }));
+class TestPolar {
+	customers = {
+		create: createCustomer,
+		list: listCustomers,
+		update: updateCustomer,
+	};
+}
+
+const sendWelcome = mock(async (_to: Row) => undefined);
+let sentEmail: { html: string; subject: string; to: string } | undefined;
+
+mock.module("@updatenight/db", () => ({
+	client: { db: () => database },
+	Subscription: { findOne: findSubscription },
+}));
+mock.module("@updatenight/env/server", () => ({ env }));
+mock.module("@updatenight/email", () => ({
+	sendMagicLink: async () => undefined,
+	sendWelcome,
+}));
+mock.module("@updatenight/email/client", () => ({
+	resend: {
+		emails: {
+			send: (value: { html: string; subject: string; to: string }) => {
+				sentEmail = value;
+				return Promise.resolve({});
+			},
+		},
+	},
+}));
+mock.module("@polar-sh/sdk", () => ({ Polar: TestPolar }));
+mock.module("@polar-sh/better-auth", () => ({
+	checkout: (options: Row) => {
+		checkoutOptions = options;
+		return {};
+	},
+	polar: () => ({}),
+	portal: () => ({}),
+}));
+mock.module("@better-auth/expo", () => ({ expo: () => ({}) }));
+mock.module("better-auth", () => ({
+	betterAuth: (options: AuthOptions) => {
+		authOptions = options;
+		return { api: { getSession }, options };
+	},
+}));
+mock.module("better-auth/adapters/mongodb", () => ({
+	mongodbAdapter: () => ({}),
+}));
+mock.module("better-auth/plugins", () => ({
+	admin: () => ({}),
+	bearer: () => ({}),
+	deviceAuthorization: () => ({}),
+	organization: (options: OrganizationOptions) => {
+		organizationOptions = options;
+		return {};
+	},
+	username: () => ({}),
+}));
+
+const { createAuth, requireRole, requireUser } = await import("./index.ts");
+
+function configure(overrides: Record<string, string | undefined> = {}) {
+	for (const key of Object.keys(env)) {
+		delete env[key];
+	}
+	Object.assign(env, {
+		BETTER_AUTH_SECRET: "auth-test-secret-with-more-than-32-characters",
+		BETTER_AUTH_URL: "https://api.updatenight.test",
+		CORS_ORIGIN: "https://app.updatenight.test",
+		NODE_ENV: "production",
+		POLAR_SUCCESS_URL: "https://app.updatenight.test/success",
+		...overrides,
+	});
+	createAuth();
+	if (!(authOptions && organizationOptions && checkoutOptions)) {
+		throw new Error("createAuth did not configure the auth server");
+	}
+	return {
+		auth: authOptions,
+		checkout: checkoutOptions,
+		organization: organizationOptions,
+	};
+}
+
+const request = () =>
+	new Request("https://api.updatenight.test/api/library", {
+		headers: { cookie: "session=opaque" },
+	});
+
+// What a guard threw: a Response is the refusal, anything else is a failure.
+async function refusal(guarded: Promise<unknown>): Promise<Response> {
+	const thrown = await guarded.then(
+		() => new Error("the guard let the request through"),
+		(error: unknown) => error
+	);
+	if (!(thrown instanceof Response)) {
+		throw thrown;
+	}
+	return thrown;
+}
+
+beforeEach(() => {
+	setSystemTime(NOW);
+	inserted = {};
+	updated = {};
+	storedSubscription = null;
+	currentSession = null;
+	polarCustomers = [];
+	sentEmail = undefined;
+	for (const key of ENV_KEYS) {
+		delete process.env[key];
+	}
+	findSubscription.mockClear();
+	getSession.mockClear();
+	listCustomers.mockClear();
+	createCustomer.mockClear();
+	updateCustomer.mockClear();
+	sendWelcome.mockClear();
+});
+
+afterEach(() => {
+	setSystemTime();
+});
+
+afterAll(() => {
+	for (const key of ENV_KEYS) {
+		const value = originalEnv[key];
+		if (value === undefined) {
+			delete process.env[key];
+		} else {
+			process.env[key] = value;
+		}
+	}
+});
+
+describe("requireUser", () => {
+	it("refuses a request without a session with 401", async () => {
+		currentSession = null;
+		expect((await refusal(requireUser(request()))).status).toBe(401);
+
+		currentSession = { user: null };
+		expect((await refusal(requireUser(request()))).status).toBe(401);
+	});
+
+	it("returns the user of the session the request's headers belong to", async () => {
+		currentSession = { user: { id: "user-1", role: "user" } };
+		const incoming = request();
+
+		expect(await requireUser(incoming)).toMatchObject({
+			id: "user-1",
+			role: "user",
+		});
+		expect(getSession.mock.calls[0]?.[0].headers.get("cookie")).toBe(
+			"session=opaque"
+		);
+	});
+});
+
+describe("requireRole", () => {
+	it("refuses a request without a session with 401, whatever role is asked", async () => {
+		for (const role of ["user", "editor", "admin"] as const) {
+			expect((await refusal(requireRole(request(), role))).status).toBe(401);
+		}
+	});
+
+	it("orders the roles user, editor, admin and refuses a lower one with 403", async () => {
+		const allowed = {
+			user: ["user", "editor", "admin"],
+			editor: ["editor", "admin"],
+			admin: ["admin"],
+		} as const;
+		for (const needed of ["user", "editor", "admin"] as const) {
+			for (const held of ["user", "editor", "admin"] as const) {
+				currentSession = { user: { id: "user-1", role: held } };
+				const guarded = requireRole(request(), needed);
+				if ((allowed[needed] as readonly string[]).includes(held)) {
+					expect(await guarded).toMatchObject({ id: "user-1", role: held });
+				} else {
+					expect((await refusal(guarded)).status).toBe(403);
+				}
+			}
+		}
+	});
+
+	it("treats an account without a stored role as a user", async () => {
+		currentSession = { user: { id: "user-1" } };
+
+		expect(await requireRole(request(), "user")).toMatchObject({
+			id: "user-1",
+		});
+		expect((await refusal(requireRole(request(), "editor"))).status).toBe(403);
+		expect((await refusal(requireRole(request(), "admin"))).status).toBe(403);
+	});
+
+	// BUG (reported for Security, see findings/tests-auth.md): a stored role
+	// this code does not know passes every check, because its rank is undefined
+	// and `undefined < rank` is false. The same hole was closed in the API
+	// guard (packages/api/src/middleware/guards.ts). Remove `.failing` with the
+	// fix.
+	it.failing("refuses a stored role it does not know", async () => {
+		for (const role of ["owner", "superadmin", "ADMIN", "", "__proto__"]) {
+			currentSession = { user: { id: "user-1", role } };
+			expect((await refusal(requireRole(request(), "admin"))).status).toBe(403);
+		}
+	});
+});
+
+describe("who may create an organization", () => {
+	const mayCreate = (user: Row) =>
+		configure().organization.allowUserToCreateOrganization(user);
+
+	it("lets admins and editors create one without looking at their plan", async () => {
+		expect(await mayCreate({ id: "user-1", role: "admin" })).toBe(true);
+		expect(await mayCreate({ id: "user-1", role: "editor" })).toBe(true);
+		expect(findSubscription).not.toHaveBeenCalled();
+	});
+
+	it("lets a user on a running Team or Lifetime plan create one", async () => {
+		for (const tier of ["team", "lifetime"]) {
+			storedSubscription = {
+				tier,
+				status: "active",
+				currentPeriodEnd:
+					tier === "team" ? new Date(NOW.getTime() + HOUR) : null,
+			};
+
+			expect(await mayCreate({ id: "user-1", role: "user" })).toBe(true);
+		}
+		expect(findSubscription).toHaveBeenCalledWith({ userId: "user-1" });
+	});
+
+	it("refuses every other plan and an account without a subscription", async () => {
+		expect(await mayCreate({ id: "user-1", role: "user" })).toBe(false);
+
+		for (const tier of ["free", "pro", "studio", "enterprise", ""]) {
+			storedSubscription = { tier, status: "active" };
+
+			expect(await mayCreate({ id: "user-1", role: "user" })).toBe(false);
+		}
+	});
+
+	it("refuses a Team plan that has ended, was canceled or is not paid", async () => {
+		for (const subscription of [
+			{
+				tier: "team",
+				status: "active",
+				currentPeriodEnd: new Date(NOW.getTime() - 1),
+			},
+			{ tier: "team", status: "active", currentPeriodEnd: NOW },
+			{
+				tier: "team",
+				status: "active",
+				expiresAt: new Date(NOW.getTime() - 1),
+			},
+			{ tier: "team", status: "canceled" },
+			{ tier: "team", status: "past_due" },
+			{ tier: "team", status: "expired" },
+			{ tier: "team" },
+		]) {
+			storedSubscription = subscription;
+
+			expect(await mayCreate({ id: "user-1", role: "user" })).toBe(false);
+		}
+	});
+
+	it("does not take a role it does not know for a staff role", async () => {
+		for (const role of ["owner", "ADMIN", "", undefined]) {
+			expect(await mayCreate({ id: "user-1", role })).toBe(false);
+		}
+	});
+});
+
+describe("a new account", () => {
+	const user = {
+		id: "AbCdEf0123456789",
+		email: "ada@example.com",
+		name: "Ada Lovelace",
+	};
+	const created = (account: Row = user) =>
+		configure().auth.databaseHooks.user.create.after(account);
+
+	it("gets a personal organization that it owns", async () => {
+		await created();
+
+		expect(inserted.organization).toHaveLength(1);
+		const organization = inserted.organization?.[0] as Row;
+		expect(organization).toMatchObject({
+			name: "Ada Lovelace",
+			slug: "personal-abcdef01",
+			isPersonal: true,
+			searchWindowUsed: 0,
+			searchWeekUsed: 0,
+			chatWindowUsed: 0,
+			chatWeekUsed: 0,
+			createdAt: NOW,
+			updatedAt: NOW,
+		});
+		expect(typeof organization.id).toBe("string");
+		expect(inserted.member).toHaveLength(1);
+		expect(inserted.member?.[0]).toMatchObject({
+			userId: user.id,
+			organizationId: organization.id,
+			role: "owner",
+		});
+		// The account points at its own organization and at no other.
+		expect(updated.user).toEqual([
+			{
+				filter: { _id: user.id },
+				update: { $set: { personalOrgId: organization.id } },
+			},
+		]);
+	});
+
+	it("names the organization after the mailbox when the account has no name", async () => {
+		await created({ id: "user-2-id", email: "grace@example.com" });
+
+		expect(inserted.organization?.[0]).toMatchObject({ name: "grace" });
+		expect(sendWelcome).toHaveBeenCalledWith({
+			email: "grace@example.com",
+			name: "grace",
+		});
+	});
+
+	it("is created even when the welcome email or Polar fails", async () => {
+		sendWelcome.mockImplementationOnce(() =>
+			Promise.reject(new Error("mail provider is down"))
+		);
+		listCustomers.mockImplementationOnce(() =>
+			Promise.reject(new Error("Polar is down"))
+		);
+
+		await created();
+
+		expect(inserted.organization).toHaveLength(1);
+		expect(inserted.member).toHaveLength(1);
+		expect(updated.user).toHaveLength(1);
+		// The failed email did not stop the Polar step from being tried.
+		expect(listCustomers).toHaveBeenCalledTimes(1);
+		expect(createCustomer).not.toHaveBeenCalled();
+	});
+
+	it("gets a Polar customer that carries the account id when none exists for the email", async () => {
+		await created();
+
+		expect(listCustomers).toHaveBeenCalledWith({ email: "ada@example.com" });
+		expect(createCustomer).toHaveBeenCalledTimes(1);
+		expect(createCustomer).toHaveBeenCalledWith({
+			email: "ada@example.com",
+			name: "Ada Lovelace",
+			externalId: user.id,
+		});
+		expect(updateCustomer).not.toHaveBeenCalled();
+	});
+
+	it("never takes a Polar customer that already belongs to another account", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: "another-account" }];
+
+		await created();
+
+		expect(createCustomer).not.toHaveBeenCalled();
+		expect(updateCustomer).not.toHaveBeenCalled();
+	});
+
+	it("is linked to its existing Polar customer once the email is verified", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: null }];
+
+		await created({ ...user, emailVerified: true });
+
+		expect(createCustomer).not.toHaveBeenCalled();
+		expect(updateCustomer).toHaveBeenCalledTimes(1);
+		expect(updateCustomer).toHaveBeenCalledWith({
+			id: "customer-1",
+			customerUpdate: { externalId: user.id },
+		});
+	});
+
+	// BUG (reported for Security, see findings/tests-auth.md): sign-up with
+	// email and password does not verify the address, and the account is still
+	// made the owner of an existing Polar customer with that address. The
+	// customer portal and every later purchase of that customer then belong to
+	// whoever typed the address first. Remove `.failing` with the fix.
+	it.failing("does not take over an existing Polar customer while the email is not verified", async () => {
+		polarCustomers = [{ id: "customer-1", externalId: null }];
+
+		await created({ ...user, emailVerified: false });
+
+		expect(updateCustomer).not.toHaveBeenCalled();
+	});
+});
+
+describe("session cookies and trusted origins", () => {
+	it("sends cookies over TLS only and never to scripts in production", () => {
+		const { auth } = configure({ NODE_ENV: "production" });
+
+		expect(auth.advanced.defaultCookieAttributes).toEqual({
+			httpOnly: true,
+			sameSite: "none",
+			secure: true,
+		});
+	});
+
+	it("keeps cookies away from scripts in development too", () => {
+		const { auth } = configure({ NODE_ENV: "development" });
+
+		expect(auth.advanced.defaultCookieAttributes).toEqual({
+			httpOnly: true,
+			sameSite: "lax",
+			secure: false,
+		});
+	});
+
+	it("trusts only the web origin, the app scheme and configured extensions in production", () => {
+		process.env.CORS_EXTENSION_ORIGINS = [
+			"chrome-extension://abcdefghijklmnopabcdefghijklmnop",
+			"https://evil.example",
+			"chrome-extension://too-short",
+		].join(",");
+
+		const { auth } = configure({ NODE_ENV: "production" });
+
+		expect(auth.trustedOrigins).toEqual([
+			"https://app.updatenight.test",
+			"updatenight://",
+			"chrome-extension://abcdefghijklmnopabcdefghijklmnop",
+		]);
+	});
+
+	it("adds the Expo development origins in development only", () => {
+		const development = configure({ NODE_ENV: "development" }).auth
+			.trustedOrigins;
+		expect(development).toContain("exp://");
+		expect(development).toContain("http://localhost:8081");
+
+		for (const mode of ["production", "test"]) {
+			const origins = configure({ NODE_ENV: mode }).auth.trustedOrigins;
+
+			expect(origins.filter((origin) => origin.startsWith("exp:"))).toEqual([]);
+			expect(origins).not.toContain("http://localhost:8081");
+		}
+	});
+});
+
+describe("plan checkout of the auth server", () => {
+	it("sells only the plans for sale, and only to signed-in users", () => {
+		process.env.POLAR_PRODUCT_PRO = "pro-yearly-product";
+		process.env.POLAR_PRODUCT_LIFETIME = "lifetime-product";
+		process.env.POLAR_PRODUCT_STUDIO = "studio-product";
+		process.env.POLAR_PRODUCT_TEAM = "team-product";
+
+		const { checkout } = configure();
+
+		expect(checkout.authenticatedUsersOnly).toBe(true);
+		expect(checkout.products).toEqual([
+			{ productId: "pro-yearly-product", slug: "pro" },
+			{ productId: "lifetime-product", slug: "lifetime" },
+		]);
+		expect(checkout.successUrl).toBe("https://app.updatenight.test/success");
+	});
+});
+
+describe("organization invitation email", () => {
+	const invite = (params: Row) =>
+		configure().organization.sendInvitationEmail(params);
+
+	it("escapes the inviter, the organization, the role and the link", async () => {
+		await invite({
+			email: "member@example.com",
+			inviter: { user: { name: '<img src=x onerror="alert(1)">' } },
+			organization: { name: "<script>attack</script>" },
+			role: "owner & editor",
+			invitationUrl: 'https://site.test/invite?q=" onclick="alert(1)',
+		});
+
+		expect(sentEmail?.to).toBe("member@example.com");
+		expect(sentEmail?.html).not.toContain("<img");
+		expect(sentEmail?.html).not.toContain("<script>");
+		expect(sentEmail?.html).toContain("&lt;img");
+		expect(sentEmail?.html).toContain("&lt;script&gt;attack&lt;/script&gt;");
+		expect(sentEmail?.html).toContain("owner &amp; editor");
+		expect(sentEmail?.html).toContain("q=&quot; onclick=&quot;alert(1)");
+	});
+
+	it("sends a plain invitation unchanged", async () => {
+		await invite({
+			email: "member@example.com",
+			inviter: { user: { name: "Alice" } },
+			organization: { name: "Workspace" },
+			role: "member",
+			invitationUrl: "https://site.test/invite/123",
+		});
+
+		expect(sentEmail?.html).toBe(
+			'<p>Alice has invited you to join <strong>Workspace</strong> as member.</p><p><a href="https://site.test/invite/123">Accept invitation</a></p>'
+		);
+		expect(sentEmail?.subject).toBe(
+			"Alice invited you to Workspace on Update Night"
+		);
+	});
+});
