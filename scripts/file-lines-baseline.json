@@ -1,9 +1,6 @@
 {
-  "apps/cli/src/cli.ts": 676,
-  "apps/cli/src/tui.tsx": 948,
   "apps/extension/entrypoints/popup/style.css": 529,
   "apps/fumadocs/src/components/ai/search.tsx": 509,
-  "apps/mcp/src/tools.rs": 1100,
   "apps/native/e2e/native-workflows.browser.mjs": 832,
   "apps/web-tanstack/e2e/fixture-server.mjs": 582,
   "apps/web-tanstack/e2e/public-admin.spec.mjs": 751,
