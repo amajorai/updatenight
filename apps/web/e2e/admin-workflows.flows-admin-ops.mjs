@@ -22,6 +22,27 @@ import {
 } from "./admin-workflows.seeds.mjs";
 import { state } from "./admin-workflows.state.mjs";
 
+// The two bulk actions of the sponsorship grid: flow name verb, action bar
+// button, word of the wait message, status and row label after it, and route.
+const BULK_SPONSORSHIP_ACTIONS = [
+	{
+		verb: "approves",
+		button: "Approve",
+		saved: "approvals",
+		status: "active",
+		label: "Active",
+		route: "bulk-approve",
+	},
+	{
+		verb: "cancels",
+		button: "Cancel",
+		saved: "cancellations",
+		status: "canceled",
+		label: "Canceled",
+		route: "bulk-cancel",
+	},
+];
+
 export function registerAdminOperationFlows() {
 	flow("marks a tool request reviewed from its row context menu", async () => {
 		const page = await pageForRole("admin");
@@ -133,77 +154,43 @@ export function registerAdminOperationFlows() {
 		);
 	});
 
-	flow("bulk approves all selected sponsorships", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/sponsorships`, { waitUntil: "load" });
-		await page.getByRole("heading", { name: "Sponsorships" }).waitFor();
-		await page.getByText(seedSponsorship.companyName).waitFor();
-		await page.getByText(seedCancelSponsorship.companyName).waitFor();
+	for (const bulk of BULK_SPONSORSHIP_ACTIONS) {
+		flow(`bulk ${bulk.verb} all selected sponsorships`, async () => {
+			const page = await pageForRole("admin");
+			await page.goto(`${webUrl}/admin/sponsorships`, { waitUntil: "load" });
+			await page.getByRole("heading", { name: "Sponsorships" }).waitFor();
+			await page.getByText(seedSponsorship.companyName).waitFor();
+			await page.getByText(seedCancelSponsorship.companyName).waitFor();
 
-		await selectAllDataRows(page);
-		await page.getByText("2 selected", { exact: true }).waitFor();
-		await page
-			.locator("[data-grid-action-bar]")
-			.getByRole("button", { name: "Approve", exact: true })
-			.click();
-		await waitForMockState("both sponsorship approvals to persist", () =>
-			state.sponsorships.every((item) => item.status === "active")
-		);
-		for (const companyName of [
-			seedSponsorship.companyName,
-			seedCancelSponsorship.companyName,
-		]) {
+			await selectAllDataRows(page);
+			await page.getByText("2 selected", { exact: true }).waitFor();
 			await page
-				.getByRole("row")
-				.filter({ hasText: companyName })
-				.getByText("Active", { exact: true })
-				.waitFor();
-		}
-		assert.deepEqual([...state.lastPayload.ids].sort(), [
-			"sponsorship-1",
-			"sponsorship-2",
-		]);
-		assert.equal(
-			state.apiCalls.includes("POST /api/admin/sponsorships/bulk-approve"),
-			true
-		);
-	});
-
-	flow("bulk cancels all selected sponsorships", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/sponsorships`, { waitUntil: "load" });
-		await page.getByRole("heading", { name: "Sponsorships" }).waitFor();
-		await page.getByText(seedSponsorship.companyName).waitFor();
-		await page.getByText(seedCancelSponsorship.companyName).waitFor();
-
-		await selectAllDataRows(page);
-		await page.getByText("2 selected", { exact: true }).waitFor();
-		await page
-			.locator("[data-grid-action-bar]")
-			.getByRole("button", { name: "Cancel", exact: true })
-			.click();
-		await waitForMockState("both sponsorship cancellations to persist", () =>
-			state.sponsorships.every((item) => item.status === "canceled")
-		);
-		for (const companyName of [
-			seedSponsorship.companyName,
-			seedCancelSponsorship.companyName,
-		]) {
-			await page
-				.getByRole("row")
-				.filter({ hasText: companyName })
-				.getByText("Canceled", { exact: true })
-				.waitFor();
-		}
-		assert.deepEqual([...state.lastPayload.ids].sort(), [
-			"sponsorship-1",
-			"sponsorship-2",
-		]);
-		assert.equal(
-			state.apiCalls.includes("POST /api/admin/sponsorships/bulk-cancel"),
-			true
-		);
-	});
+				.locator("[data-grid-action-bar]")
+				.getByRole("button", { name: bulk.button, exact: true })
+				.click();
+			await waitForMockState(`both sponsorship ${bulk.saved} to persist`, () =>
+				state.sponsorships.every((item) => item.status === bulk.status)
+			);
+			for (const companyName of [
+				seedSponsorship.companyName,
+				seedCancelSponsorship.companyName,
+			]) {
+				await page
+					.getByRole("row")
+					.filter({ hasText: companyName })
+					.getByText(bulk.label, { exact: true })
+					.waitFor();
+			}
+			assert.deepEqual([...state.lastPayload.ids].sort(), [
+				"sponsorship-1",
+				"sponsorship-2",
+			]);
+			assert.equal(
+				state.apiCalls.includes(`POST /api/admin/sponsorships/${bulk.route}`),
+				true
+			);
+		});
+	}
 
 	flow("bulk unbans and deletes the selected users", async () => {
 		state.users = [
