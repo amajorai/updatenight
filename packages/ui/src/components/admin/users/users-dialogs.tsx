@@ -15,8 +15,13 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
+import {
+	type CreateUserInput,
+	type SessionRow,
+	USER_ROLES,
+	type UserRow,
+} from "@updatenight/ui/lib/admin/users";
 import type { Dispatch, SetStateAction } from "react";
-import type { SessionRow, UserRow } from "./users-types";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
@@ -194,18 +199,11 @@ export function SessionsDialog({
 	);
 }
 
-interface CreateUserForm {
-	email: string;
-	name: string;
-	password: string;
-	role: string;
-}
-
 interface CreateUserDialogProps {
-	createForm: CreateUserForm;
+	createForm: CreateUserInput;
 	createOpen: boolean;
 	handleCreateUser: () => Promise<void>;
-	setCreateForm: Setter<CreateUserForm>;
+	setCreateForm: Setter<CreateUserInput>;
 	setCreateOpen: Setter<boolean>;
 }
 
@@ -257,9 +255,11 @@ export function CreateUserDialog({
 						}
 						value={createForm.role}
 					>
-						<NativeSelectOption value="user">user</NativeSelectOption>
-						<NativeSelectOption value="editor">editor</NativeSelectOption>
-						<NativeSelectOption value="admin">admin</NativeSelectOption>
+						{USER_ROLES.map((role) => (
+							<NativeSelectOption key={role} value={role}>
+								{role}
+							</NativeSelectOption>
+						))}
 					</NativeSelect>
 				</div>
 				<DialogFooter>

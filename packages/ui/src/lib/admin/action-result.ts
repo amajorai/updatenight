@@ -22,21 +22,34 @@ function isRefusal(value: unknown): value is AdminActionResult {
 }
 
 /**
+ * Runs a write that fails by throwing or by returning an AdminActionResult
+ * with ok false, and reports either way as an AdminActionResult.
+ */
+export async function settle(
+	request: () => Promise<unknown>,
+	fallback: string
+): Promise<AdminActionResult> {
+	try {
+		const result = await request();
+		return isRefusal(result)
+			? { ok: false, error: result.error ?? fallback }
+			: { ok: true };
+	} catch (error) {
+		return { ok: false, error: errorMessage(error, fallback) };
+	}
+}
+
+/**
  * Runs a one-row write for every id, for apps that have no bulk endpoint, and
- * reports the first failure as an AdminActionResult. A write fails by throwing
- * or by returning an AdminActionResult with ok false.
+ * reports the first failure (see settle) as an AdminActionResult.
  */
 export async function runForEachId(
 	ids: string[],
 	write: (id: string) => Promise<unknown>,
 	fallback: string
 ): Promise<AdminActionResult> {
-	try {
-		const refusal = (await Promise.all(ids.map(write))).find(isRefusal);
-		return refusal
-			? { ok: false, error: refusal.error ?? fallback }
-			: { ok: true };
-	} catch (error) {
-		return { ok: false, error: errorMessage(error, fallback) };
-	}
+	const results = await Promise.all(
+		ids.map((id) => settle(() => write(id), fallback))
+	);
+	return results.find((result) => !result.ok) ?? { ok: true };
 }

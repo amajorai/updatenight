@@ -1,24 +1,23 @@
 "use client";
 
 import { type QueryKey, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useAdminKit } from "@updatenight/ui/components/admin/admin-kit";
-import type { AdminActionResult } from "@updatenight/ui/lib/admin/action-result";
+import {
+	type AdminTaskMessages,
+	useAdminTask,
+} from "@updatenight/ui/hooks/admin/use-admin-task";
 import { useCallback, useMemo } from "react";
 
-export interface OptimisticWrite<TRow> {
+export interface OptimisticWrite<TRow> extends AdminTaskMessages {
 	/** The change shown at once, before the server answers. */
 	apply: (rows: TRow[]) => TRow[];
-	/** Toast when the server refuses without a message of its own. */
-	failure: string;
-	request: () => Promise<AdminActionResult>;
-	/** Toast when the write succeeds; none when left out. */
-	success?: string;
+	/** The server call; it may throw or return `{ ok: false }`. */
+	request: () => Promise<unknown>;
 }
 
 /**
  * The rows of one admin table in the React Query cache: read them, patch them
  * in place, refetch them, and write to the server optimistically (patch
- * first, refetch and toast the error when the server refuses).
+ * first, refetch and toast the error when the write fails).
  * `queryKey` must keep its identity between renders (a constant or useMemo).
  */
 export function useAdminRows<TRow>({
@@ -31,7 +30,7 @@ export function useAdminRows<TRow>({
 	queryKey: QueryKey;
 }) {
 	const queryClient = useQueryClient();
-	const { notify } = useAdminKit();
+	const runTask = useAdminTask();
 	const { data, isFetching } = useQuery({ initialData, queryFn, queryKey });
 
 	const current = useCallback(
@@ -54,23 +53,17 @@ export function useAdminRows<TRow>({
 	const write = useCallback(
 		async ({
 			apply,
-			failure,
 			request,
-			success,
+			...messages
 		}: OptimisticWrite<TRow>): Promise<boolean> => {
 			patch(apply);
-			const result = await request();
-			if (!result.ok) {
+			const ok = await runTask(request, messages);
+			if (!ok) {
 				invalidate();
-				notify.error(result.error ?? failure);
-				return false;
 			}
-			if (success) {
-				notify.success(success);
-			}
-			return true;
+			return ok;
 		},
-		[invalidate, notify, patch]
+		[invalidate, patch, runTask]
 	);
 
 	const rows = useMemo(() => data ?? [], [data]);

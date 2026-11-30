@@ -1,22 +1,16 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { USER_ROLES, type UserRow } from "@updatenight/ui/lib/admin/users";
+import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { CheckIcon } from "lucide-react";
-import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
-import { getDiceBearUrl } from "@/src/lib/avatar";
-import type { UserRow } from "./users-types";
 
-// ---------------------------------------------------------------------------
-// Columns
-// ---------------------------------------------------------------------------
-
+/** Columns of the users grid, after the select column. */
 export const USER_COLUMNS: ColumnDef<UserRow>[] = [
-	getDataGridSelectColumn<UserRow>(),
 	{
 		accessorKey: "email",
 		header: "Email",
 		size: 240,
 		cell: ({ row, getValue }) => (
 			<div className="flex items-center gap-2 px-2">
-				{/* biome-ignore lint/performance/noImgElement: admin page with dynamic external URLs */}
 				<img
 					alt={row.original.name || (getValue() as string)}
 					className="h-5 w-5 shrink-0 rounded-full object-cover"
@@ -72,11 +66,10 @@ export const USER_COLUMNS: ColumnDef<UserRow>[] = [
 		meta: {
 			cell: {
 				variant: "select",
-				options: [
-					{ value: "user", label: "User" },
-					{ value: "editor", label: "Editor" },
-					{ value: "admin", label: "Admin" },
-				],
+				options: USER_ROLES.map((role) => ({
+					value: role,
+					label: `${role.charAt(0).toUpperCase()}${role.slice(1)}`,
+				})),
 			},
 		},
 	},

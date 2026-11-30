@@ -1,7 +1,3 @@
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
 export interface UserRow {
 	banExpires?: string | null;
 	banned: boolean;
@@ -24,3 +20,20 @@ export interface SessionRow {
 	token: string;
 	userAgent?: string | null;
 }
+
+/** The roles an admin can give, in the order the menus list them. */
+export const USER_ROLES = ["user", "editor", "admin"] as const;
+
+export interface CreateUserInput {
+	email: string;
+	name: string;
+	password: string;
+	role: string;
+}
+
+export const EMPTY_CREATE_USER: CreateUserInput = {
+	email: "",
+	password: "",
+	name: "",
+	role: "user",
+};
