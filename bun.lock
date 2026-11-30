@@ -527,6 +527,7 @@
         "@streamdown/code": "^1.1.1",
         "@tabler/icons-react": "^3.44.0",
         "@tanstack/react-form": "catalog:",
+        "@tanstack/react-query": "^5.99.0",
         "@updatenight/types": "workspace:*",
         "ai": "catalog:",
         "class-variance-authority": "^0.7.1",
