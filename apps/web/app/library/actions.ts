@@ -1,5 +1,10 @@
 "use server";
 
+import {
+	type ActionResult,
+	runAction,
+	sendJson,
+} from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
 import type { CollectionItem } from "./types";
 
@@ -7,13 +12,10 @@ export async function createCollectionAction(
 	name: string
 ): Promise<CollectionItem | null> {
 	try {
-		const col = await serverFetch<{ _id: string; name: string }>(
+		const col = await sendJson<{ _id: string; name: string }>(
 			"/api/library/collections",
-			{
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ name }),
-			}
+			"POST",
+			{ name }
 		);
 		return { _id: col._id, name: col.name };
 	} catch {
@@ -23,19 +25,11 @@ export async function createCollectionAction(
 
 export async function deleteCollectionAction(
 	collectionId: string
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(
+): Promise<ActionResult> {
+	return runAction("Folder deletion failed.", () =>
+		serverFetch(
 			`/api/library/collections/${encodeURIComponent(collectionId)}`,
-			{
-				method: "DELETE",
-			}
-		);
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Folder deletion failed.",
-		};
-	}
+			{ method: "DELETE" }
+		)
+	);
 }
