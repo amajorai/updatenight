@@ -117,12 +117,6 @@ export interface AgentChatProps {
 	};
 
 	className?: string;
-	/**
-	 * Image component used for every image in the chat (attachments, user
-	 * message images, lightbox). Defaults to a plain `<img>`; Next.js passes
-	 * one built on `next/image`.
-	 */
-	imageComponent?: AgentImageComponent;
 
 	classNames?: Partial<ChatClassNames>;
 
@@ -137,6 +131,12 @@ export interface AgentChatProps {
 	 */
 	enableImagePreview?: boolean;
 	error?: Error;
+	/**
+	 * Image component used for every image in the chat (attachments, user
+	 * message images, lightbox). Defaults to a plain `<img>`; Next.js passes
+	 * one built on `next/image`.
+	 */
+	imageComponent?: AgentImageComponent;
 
 	/**
 	 * Where the scroll container starts on mount: "bottom" (default) pins to

@@ -8,8 +8,8 @@ import {
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import {
-	type UserMenuItem,
 	UserMenuContent,
+	type UserMenuItem,
 	updateNightToolLinks,
 } from "@updatenight/ui/components/user-menu-content";
 import {
@@ -45,7 +45,11 @@ function menuSections(isAdmin: boolean): UserMenuItem<string>[][] {
 			{ href: "/library", icon: BookMarked, label: "Saved" },
 			{ href: "/cart", icon: Layers, label: "Stack" },
 			{ href: "/ai", icon: MessageSquare, label: "AI chat" },
-			{ href: "/portfolio", icon: BriefcaseBusiness, label: "Builder portfolio" },
+			{
+				href: "/portfolio",
+				icon: BriefcaseBusiness,
+				label: "Builder portfolio",
+			},
 		],
 		account,
 		updateNightToolLinks(process.env.NEXT_PUBLIC_DOCS_URL),

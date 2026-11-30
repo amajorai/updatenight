@@ -26,7 +26,9 @@ export default function SignUpForm() {
 					returnPath={returnPath}
 				/>
 			}
-			header={<PageHeader subtitle="Join Update Night" title="Create Account" />}
+			header={
+				<PageHeader subtitle="Join Update Night" title="Create Account" />
+			}
 			notice={<ConnectionNotice className="mb-3" what="Sign up" />}
 			online={online}
 			onSubmit={(value) => {

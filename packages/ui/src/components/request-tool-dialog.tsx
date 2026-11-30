@@ -204,7 +204,7 @@ export function RequestToolDialog({
 					{!previewing && hasPreview && (
 						<div className="flex gap-3 rounded-2xl bg-foreground/[0.03] p-3 ring-1 ring-foreground/5">
 							{preview.ogImage && (
-								// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: dynamic external og:image URL; dimensions set via className
+								// biome-ignore lint/correctness/useImageSize: dynamic external og:image URL; dimensions set via className
 								<img
 									alt={preview.ogTitle ?? "Preview"}
 									className="h-16 w-28 flex-shrink-0 rounded-xl object-cover"

@@ -1,6 +1,6 @@
 import {
-	EntryMeta as SharedEntryMeta,
 	type EntryMetaEntry,
+	EntryMeta as SharedEntryMeta,
 } from "@updatenight/ui/components/entry-meta";
 import Image from "next/image";
 

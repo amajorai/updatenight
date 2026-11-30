@@ -38,8 +38,22 @@ function isSignificantlyDifferent(a: string, b: string): boolean {
 	return Math.abs(new Date(a).getTime() - new Date(b).getTime()) > 30 * DAY_MS;
 }
 
-function PlainBrandLogo({ alt, ...rest }: BrandLogoProps) {
-	return <img alt={alt} {...rest} />;
+function PlainBrandLogo({
+	alt,
+	className,
+	height,
+	src,
+	width,
+}: BrandLogoProps) {
+	return (
+		<img
+			alt={alt}
+			className={className}
+			height={height}
+			src={src}
+			width={width}
+		/>
+	);
 }
 
 /**

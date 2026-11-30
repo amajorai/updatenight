@@ -15,7 +15,9 @@ export function SearchDialog({
 	return (
 		<SharedSearchDialog
 			onOpenChange={onOpenChange}
-			onSearch={(query) => router.push(`/search?q=${encodeURIComponent(query)}`)}
+			onSearch={(query) =>
+				router.push(`/search?q=${encodeURIComponent(query)}`)
+			}
 			open={open}
 			placeholder="Search tools, skills, MCP servers, components..."
 		/>

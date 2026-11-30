@@ -21,18 +21,30 @@ export interface AgentImageProps {
 
 export type AgentImageComponent = ComponentType<AgentImageProps>;
 
-function PlainAgentImage({ fill, ...props }: AgentImageProps) {
+function PlainAgentImage({
+	alt,
+	className,
+	draggable,
+	fill,
+	height,
+	src,
+	width,
+}: AgentImageProps) {
 	return (
-		// biome-ignore lint/performance/noImgElement: framework neutral default, apps pass their own image component
 		<img
-			{...props}
+			alt={alt}
+			className={className}
 			decoding="async"
+			draggable={draggable}
+			height={height}
 			loading="lazy"
+			src={src}
 			style={
 				fill
 					? { position: "absolute", inset: 0, width: "100%", height: "100%" }
 					: undefined
 			}
+			width={width}
 		/>
 	);
 }
