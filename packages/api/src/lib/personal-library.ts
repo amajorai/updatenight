@@ -1,6 +1,7 @@
 import { QUOTAS } from "@updatenight/config";
 import type { ClientSession, mongo } from "mongoose";
 import { z } from "zod";
+import { connectedDb } from "./connected-db.ts";
 
 const id = z
 	.string()
@@ -22,8 +23,7 @@ export class LibraryLimitError extends Error {}
 // The tier resolution of chat and search, so a subscription whose period has
 // ended is held to the free folder limit as well as to the free quotas.
 async function userTier(userId: string): Promise<string> {
-	const { connectMongo } = await import("@updatenight/db");
-	await connectMongo();
+	await connectedDb();
 	const { getUserTier } = await import("./quota.ts");
 	return getUserTier(userId);
 }
@@ -341,8 +341,7 @@ export async function createPersonalCollection(userId: string, name: string) {
 	if ((await userTier(userId)) === "free") {
 		return createFreeFolderInSlot(userId, normalized);
 	}
-	const { connectMongo, Collection } = await import("@updatenight/db");
-	await connectMongo();
+	const { Collection } = await connectedDb();
 	return Collection.create({ userId, name: normalized });
 }
 

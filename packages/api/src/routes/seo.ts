@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { connectedDb } from "../lib/connected-db.ts";
 
 const seo = new Hono();
 
@@ -77,8 +78,7 @@ async function loadSitemapPaths(): Promise<{
 	entries: SitemapPath[];
 	publishers: SitemapPath[];
 }> {
-	const { connectMongo, Brand, Entry } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand, Entry } = await connectedDb();
 
 	const [entries, brandIds] = await Promise.all([
 		Entry.find({ status: "published" })
@@ -188,10 +188,7 @@ async function publishedBrandFilter() {
 
 /** How many URLs each part has, so the web host knows its sitemap files. */
 async function loadSitemapCounts(): Promise<Record<SitemapPart, number>> {
-	const { connectMongo, Brand, BuilderProfile, Entry } = await import(
-		"@updatenight/db"
-	);
-	await connectMongo();
+	const { Brand, BuilderProfile, Entry } = await connectedDb();
 	const [tools, skills, mcp, libraries, components] = await Promise.all(
 		ENTRY_PARTS.map((part) => Entry.countDocuments(PART_ENTRY_FILTER[part]))
 	);
@@ -205,10 +202,7 @@ async function loadSitemapPart(
 	part: SitemapPart,
 	page: number
 ): Promise<SitemapPath[]> {
-	const { connectMongo, Brand, BuilderProfile, Entry } = await import(
-		"@updatenight/db"
-	);
-	await connectMongo();
+	const { Brand, BuilderProfile, Entry } = await connectedDb();
 	const skip = page * SITEMAP_PAGE_SIZE;
 	if (isEntryPart(part)) {
 		const entries = await Entry.find(PART_ENTRY_FILTER[part])
@@ -255,8 +249,7 @@ export interface RecentNewsItem {
 }
 
 async function loadRecentNews(now: Date): Promise<RecentNewsItem[]> {
-	const { connectMongo, News } = await import("@updatenight/db");
-	await connectMongo();
+	const { News } = await connectedDb();
 	const items = await News.find(recentNewsFilter(now))
 		.sort({ postedAt: -1 })
 		.limit(NEWS_SITEMAP_LIMIT)
@@ -338,8 +331,7 @@ Sitemap: ${siteUrl()}/sitemap.xml
 );
 
 seo.get("/news.xml", async (c) => {
-	const { connectMongo, News } = await import("@updatenight/db");
-	await connectMongo();
+	const { News } = await connectedDb();
 
 	const items = await News.find({ status: "published" })
 		.sort({ postedAt: -1 })

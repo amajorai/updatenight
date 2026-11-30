@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { connectedDb } from "../lib/connected-db.ts";
 import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
 import {
 	deleteR2ObjectQuietly,
@@ -29,8 +30,7 @@ export const BRAND_LIST_FIELDS = "name slug logo verified description";
 
 // GET /brands — list all brands
 brands.get("/", async (c) => {
-	const { connectMongo, Brand } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand } = await connectedDb();
 	const all = await Brand.find()
 		.select(BRAND_LIST_FIELDS)
 		.sort({ name: 1 })
@@ -40,8 +40,7 @@ brands.get("/", async (c) => {
 
 // GET /brands/by-id/:id — brand lookup by MongoDB _id (used by web RSCs)
 brands.get("/by-id/:id", async (c) => {
-	const { connectMongo, Brand } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand } = await connectedDb();
 	const { id } = c.req.param();
 	const brand = await Brand.findById(id).lean();
 	if (!brand) {
@@ -52,8 +51,7 @@ brands.get("/by-id/:id", async (c) => {
 
 // GET /brands/:slug — brand detail + entry count
 brands.get("/:slug", async (c) => {
-	const { connectMongo, Brand, Entry } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand, Entry } = await connectedDb();
 	const { slug } = c.req.param();
 	const brand = await Brand.findOne({ slug }).lean();
 	if (!brand) {
@@ -68,8 +66,7 @@ brands.get("/:slug", async (c) => {
 
 // GET /brands/:slug/entries — all published entries for a brand
 brands.get("/:slug/entries", async (c) => {
-	const { connectMongo, Brand, Entry } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand, Entry } = await connectedDb();
 	const { slug } = c.req.param();
 	const brand = await Brand.findOne({ slug }).lean();
 	if (!brand) {
@@ -105,8 +102,7 @@ brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
 	if (!(member && ["owner", "admin"].includes(member.role))) {
 		return c.json({ error: "Forbidden" }, 403);
 	}
-	const { connectMongo, Brand, BrandClaim } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand, BrandClaim } = await connectedDb();
 	const brand = await Brand.findOne({ slug });
 	if (!brand) {
 		return c.json({ error: "Not found" }, 404);
@@ -164,8 +160,7 @@ brands.post(
 	),
 	async (c) => {
 		const body = c.req.valid("json");
-		const { connectMongo, Brand } = await import("@updatenight/db");
-		await connectMongo();
+		const { Brand } = await connectedDb();
 		const existing = await Brand.findOne({ slug: body.slug });
 		if (existing) {
 			return c.json({ error: "Slug already exists" }, 409);
@@ -196,8 +191,7 @@ brands.patch(
 	),
 	async (c) => {
 		const body = c.req.valid("json");
-		const { connectMongo, Brand } = await import("@updatenight/db");
-		await connectMongo();
+		const { Brand } = await connectedDb();
 		const { slug } = c.req.param();
 		const brand = await Brand.findOneAndUpdate(
 			{ slug },
@@ -213,8 +207,7 @@ brands.patch(
 
 // DELETE /brands/:slug — delete brand
 brands.delete("/:slug", async (c) => {
-	const { connectMongo, Brand } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand } = await connectedDb();
 	const { slug } = c.req.param();
 	const brand = await Brand.findOneAndDelete({ slug });
 	if (!brand) {
@@ -231,8 +224,7 @@ brands.post("/:slug/logo", async (c) => {
 		return c.json({ error: "Storage not configured" }, 503);
 	}
 
-	const { connectMongo, Brand } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand } = await connectedDb();
 	const { slug } = c.req.param();
 	const brand = await Brand.findOne({ slug });
 	if (!brand) {

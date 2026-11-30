@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { connectedDb } from "../lib/connected-db.ts";
 
 const cron = new Hono();
 
@@ -24,10 +25,7 @@ cron.use("*", async (c, next) => {
 cron.post("/github-stars", async (c) => {
 	try {
 		const { discoverGitHubStars } = await import("@updatenight/scraper");
-		const { connectMongo, RawSource, ScrapeJob } = await import(
-			"@updatenight/db"
-		);
-		await connectMongo();
+		const { RawSource, ScrapeJob } = await connectedDb();
 		const candidates = await discoverGitHubStars();
 		const job = await ScrapeJob.create({
 			status: "queued",
@@ -100,8 +98,7 @@ cron.post("/discord", async (c) => {
 // of their entries. Public lists already go by the end date, so a late run
 // shows nothing that is not paid for.
 cron.post("/sponsorships-expire", async (c) => {
-	const { connectMongo } = await import("@updatenight/db");
-	await connectMongo();
+	await connectedDb();
 	const { expireSponsorships } = await import(
 		"@updatenight/payments/sponsored-entries"
 	);
@@ -112,8 +109,7 @@ cron.post("/sponsorships-expire", async (c) => {
 // endsAt and expires deals past their end or their campaign's end. Sends no
 // email. `?dryRun=1` counts what it would change and writes nothing.
 cron.post("/deals-calendar", async (c) => {
-	const { connectMongo } = await import("@updatenight/db");
-	await connectMongo();
+	await connectedDb();
 	const { describeDealsCalendar, runDealsCalendar } = await import(
 		"@updatenight/db/deals-calendar-job"
 	);
@@ -130,8 +126,7 @@ cron.post("/deals-calendar", async (c) => {
 // REFERRAL_REWARDS_ENABLED is not "true" this only counts them: nothing is
 // granted and no subscription changes.
 cron.post("/referrals-settle", async (c) => {
-	const { connectMongo } = await import("@updatenight/db");
-	await connectMongo();
+	await connectedDb();
 	const { settleDueReferrals } = await import("@updatenight/payments");
 	return c.json({ ok: true, ...(await settleDueReferrals()) });
 });

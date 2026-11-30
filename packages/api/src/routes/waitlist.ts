@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { connectedDb } from "../lib/connected-db.ts";
 
 const waitlist = new Hono();
 
@@ -14,8 +15,7 @@ waitlist.post(
 		})
 	),
 	async (c) => {
-		const { connectMongo, Waitlist } = await import("@updatenight/db");
-		await connectMongo();
+		const { Waitlist } = await connectedDb();
 		const { email, source } = c.req.valid("json");
 		try {
 			await Waitlist.create({ email, source });

@@ -4,6 +4,7 @@ import type { Entry } from "@updatenight/types";
 import { Hono } from "hono";
 import { z } from "zod";
 import { CHAT_UNAVAILABLE, chatAvailable } from "../lib/capabilities.ts";
+import { connectedDb } from "../lib/connected-db.ts";
 import {
 	checkAndConsumeQuota,
 	getOrCreatePersonalOrg,
@@ -71,8 +72,7 @@ chat.post(
 
 		const body = c.req.valid("json");
 
-		const { connectMongo, Entry } = await import("@updatenight/db");
-		await connectMongo();
+		const { Entry } = await connectedDb();
 
 		let entries: Pick<Entry, "_id" | "name" | "tagline" | "kind" | "slug">[] =
 			[];
