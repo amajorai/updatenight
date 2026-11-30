@@ -117,12 +117,12 @@ Some endpoints are available without authentication:
 | `GET /api/entries` | Yes — text search only |
 | `GET /api/entries/:kind/:slug` | Yes |
 | `GET /api/news` | Yes |
-| `POST /api/search` | No — requires Bearer token |
+| `POST /api/search` | Yes |
 | `GET /api/library` | No |
 | `POST /api/library` | No |
 
 <Callout type="info">
-  Semantic search is only available to authenticated users. Unauthenticated requests to `/api/search` return `401 Unauthorized`.
+  Search needs no account. Keyword search is free for everybody; semantic search, on a server that has it, is counted per network address for visitors and against the plan for accounts. See [Search](/docs/api/search).
 </Callout>
 
 ---

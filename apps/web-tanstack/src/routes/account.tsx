@@ -52,7 +52,10 @@ const fetchAccountData = createServerFn({ method: "GET" })
 			};
 		}
 
-		const [{ connectMongo, Subscription, client }, { TIER_QUOTAS }] =
+		const [
+			{ connectMongo, Subscription, client },
+			{ QUOTA_WINDOW_HOURS, tierOfSubscription, tierQuota },
+		] =
 			await Promise.all([
 				import("@updatenight/db"),
 				import("@updatenight/config"),
@@ -61,10 +64,13 @@ const fetchAccountData = createServerFn({ method: "GET" })
 
 		const userId = session.user.id;
 		const sub = (await Subscription.findOne({ userId }).lean()) as {
+			currentPeriodEnd?: Date | null;
+			expiresAt?: Date | null;
 			tier?: string;
 			status?: string;
 		} | null;
-		const tier = sub?.status === "active" ? (sub.tier ?? "free") : "free";
+		// The same resolution as the API: an ended or unknown plan is free.
+		const tier = tierOfSubscription(sub);
 
 		const db = client.db();
 
@@ -76,11 +82,10 @@ const fetchAccountData = createServerFn({ method: "GET" })
 			? await db.collection("organization").findOne({ id: personalOrgId })
 			: null;
 
-		const limits =
-			TIER_QUOTAS[tier as keyof typeof TIER_QUOTAS] ?? TIER_QUOTAS.free;
+		const limits = tierQuota(tier);
 		const now = Date.now();
 
-		const searchWindowMs = limits.searchWindowHours * 3_600_000;
+		const searchWindowMs = QUOTA_WINDOW_HOURS * 3_600_000;
 		const rawSearchStart = orgDoc?.searchWindowStart as string | undefined;
 		const searchWindowStart = rawSearchStart ? new Date(rawSearchStart) : null;
 		const searchExpired =
@@ -92,7 +97,7 @@ const fetchAccountData = createServerFn({ method: "GET" })
 			? null
 			: new Date(searchWindowStart.getTime() + searchWindowMs).toISOString();
 
-		const chatWindowMs = limits.chatWindowHours * 3_600_000;
+		const chatWindowMs = QUOTA_WINDOW_HOURS * 3_600_000;
 		const rawChatStart = orgDoc?.chatWindowStart as string | undefined;
 		const chatWindowStart = rawChatStart ? new Date(rawChatStart) : null;
 		const chatExpired =
@@ -106,12 +111,13 @@ const fetchAccountData = createServerFn({ method: "GET" })
 
 		const usage = {
 			searchWindowUsed,
-			searchWindowLimit: limits.searchWindow,
-			searchWindowHours: limits.searchWindowHours,
+			searchWindowLimit: limits.searchPerDay,
+			searchWindowHours: QUOTA_WINDOW_HOURS,
 			searchWindowResetAt,
 			chatWindowUsed,
-			chatWindowLimit: limits.chatWindow,
-			chatWindowHours: limits.chatWindowHours,
+			// Free accounts have a weekly chat trial and no daily limit.
+			chatWindowLimit: limits.chatPerDay ?? limits.chatPerWeek,
+			chatWindowHours: QUOTA_WINDOW_HOURS,
 			chatWindowResetAt,
 			searchCostWeight: limits.searchCostWeight,
 			chatCostWeight: limits.chatCostWeight,

@@ -11,18 +11,43 @@ import {
 	eventInputSchema,
 	eventQuerySchema,
 	feedQuerySchema,
+	MAX_COMMENTS_PER_POST,
 	postInputSchema,
 	projectInputSchema,
 	projectQuerySchema,
 	publicProfileInputSchema,
 	talentQuerySchema,
 } from "../lib/community-schemas.ts";
+import {
+	admitCommunityWrite,
+	type CommunityWriteKind,
+	PublicWriteLimitError,
+} from "../lib/public-writes.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
 const community = new Hono<AppEnv>();
 
 const objectIdPattern = /^[a-f\d]{24}$/i;
+
+// True when the user's hourly budget or the global daily budget for this kind
+// of community write is used up. The create handlers answer 429 then.
+async function overWriteBudget(
+	kind: CommunityWriteKind,
+	userId: string
+): Promise<boolean> {
+	try {
+		await admitCommunityWrite(kind, userId);
+		return false;
+	} catch (error) {
+		if (error instanceof PublicWriteLimitError) {
+			return true;
+		}
+		throw error;
+	}
+}
+
+const TOO_MANY_WRITES = { error: "Too many requests" } as const;
 
 function escapeRegex(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -171,6 +196,9 @@ community.post(
 				return c.json({ error: "Project not found." }, 404);
 			}
 		}
+		if (await overWriteBudget("post", user.id)) {
+			return c.json(TOO_MANY_WRITES, 429);
+		}
 
 		const post = await CommunityPost.create({
 			authorId: user.id,
@@ -245,9 +273,17 @@ community.post(
 		if (!profile) {
 			return c.json({ error: "Create a public profile before replying." }, 409);
 		}
+		if (await overWriteBudget("comment", user.id)) {
+			return c.json(TOO_MANY_WRITES, 429);
+		}
 
+		// The cap is part of the write itself, so racing replies cannot pass it.
+		const openPost = { _id: postId, status: "published", ownerPublic: true };
 		const updated = await CommunityPost.findOneAndUpdate(
-			{ _id: postId, status: "published", ownerPublic: true },
+			{
+				...openPost,
+				[`comments.${MAX_COMMENTS_PER_POST - 1}`]: { $exists: false },
+			},
 			{
 				$push: {
 					comments: {
@@ -263,6 +299,9 @@ community.post(
 			.select("comments")
 			.lean<Pick<CommunityPostRecord, "comments"> | null>();
 		if (!updated) {
+			if (await CommunityPost.exists(openPost)) {
+				return c.json({ error: "This post has reached its reply limit." }, 409);
+			}
 			return c.json({ error: "Post not found." }, 404);
 		}
 		const comment = updated.comments.at(-1);
@@ -350,6 +389,9 @@ community.post(
 				{ error: "Create a public profile before adding work." },
 				409
 			);
+		}
+		if (await overWriteBudget("project", user.id)) {
+			return c.json(TOO_MANY_WRITES, 429);
 		}
 
 		const input = c.req.valid("json");
@@ -680,6 +722,9 @@ community.post(
 		}).lean<BuilderProfileRecord | null>();
 		if (!profile) {
 			return c.json({ error: "Create a public profile before hosting." }, 409);
+		}
+		if (await overWriteBudget("event", user.id)) {
+			return c.json(TOO_MANY_WRITES, 429);
 		}
 
 		const event = await BuildEvent.create({

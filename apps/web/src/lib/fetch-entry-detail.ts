@@ -40,6 +40,7 @@ export interface EntryDetail {
 interface RawEntry {
 	_id: string;
 	body?: EntryDetail["body"];
+	brand?: RawBrand | null;
 	brandId?: string;
 	categories?: string[];
 	description?: string;
@@ -91,7 +92,15 @@ export async function fetchEntryDetail(
 	}
 
 	let brand: EntryDetail["brand"] = null;
-	if (raw.brandId) {
+	if (raw.brand) {
+		// The API embeds the brand, so no second round trip is needed.
+		brand = {
+			_id: raw.brand._id,
+			name: raw.brand.name,
+			slug: raw.brand.slug,
+			logo: raw.brand.logo,
+		};
+	} else if (raw.brandId) {
 		try {
 			const rawBrand = await serverFetch<RawBrand>(
 				`/api/brands/by-id/${raw.brandId}`

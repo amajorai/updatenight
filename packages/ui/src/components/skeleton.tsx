@@ -3,7 +3,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
-			className={cn("animate-pulse rounded-2xl bg-muted", className)}
+			className={cn("animate-pulse rounded-2xl bg-foreground/10", className)}
 			data-slot="skeleton"
 			{...props}
 		/>

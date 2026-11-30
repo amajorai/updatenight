@@ -31,6 +31,45 @@ export type ComponentPreview =
 	| { type: "image"; url: string }
 	| { type: "video"; url: string };
 
+/**
+ * Where the components of a library were found. "none" is a library where
+ * no source found any; "ai" is the operator-only AI fallback.
+ */
+export const COMPONENT_SOURCES = [
+	"registry",
+	"sitemap",
+	"html",
+	"tree",
+	"ai",
+	"none",
+] as const;
+
+export type ComponentSource = (typeof COMPONENT_SOURCES)[number];
+
+/**
+ * "unavailable": the repository is gone or private. "invalid": the repoUrl
+ * is not a repository URL (a catalog data problem, no request is made).
+ */
+export const GITHUB_WATCH_STATUSES = [
+	"ok",
+	"unavailable",
+	"error",
+	"invalid",
+] as const;
+
+export type GithubWatchStatus = (typeof GITHUB_WATCH_STATUSES)[number];
+
+export interface EntryGithubWatch {
+	changedAt?: Date;
+	checkedAt?: Date;
+	defaultBranch?: string;
+	error?: string;
+	headSha?: string;
+	owner: string;
+	repo: string;
+	status?: GithubWatchStatus;
+}
+
 export type PricingTier =
 	| "free"
 	| "freemium"
@@ -39,6 +78,21 @@ export type PricingTier =
 	| "unknown";
 
 export type EntryStatus = "draft" | "published" | "archived";
+
+/**
+ * Where the cover of an entry came from: a screenshot of the project's own
+ * website, the site's og:image, a large README image, the GitHub preview
+ * card as the last resort, or `pending` until a screenshot can be taken.
+ */
+export const COVER_SOURCES = [
+	"screenshot",
+	"og",
+	"readme",
+	"github-card",
+	"pending",
+] as const;
+
+export type CoverSource = (typeof COVER_SOURCES)[number];
 
 export interface EntryBody {
 	gettingStarted: string;
@@ -76,15 +130,30 @@ export interface Entry {
 	brand?: Pick<Brand, "_id" | "name" | "slug" | "logo">;
 	brandId?: string;
 	categories: string[];
+	/** End of a running category placement, when the entry has one. */
+	categorySponsorUntil?: Date;
+	/** Published components of a library, in list and detail responses. */
+	componentCount?: number;
 	componentLibrarySlug?: string;
 	componentPreview?: ComponentPreview;
 	componentSlug?: string;
+	componentSource?: ComponentSource;
+	componentSyncedAt?: Date;
+	componentSyncNote?: string;
+	/** When the covers stage last checked the cover. */
+	coverCheckedAt?: Date;
+	coverSource?: CoverSource;
 	createdAt: Date;
 	description: string;
 	discountCode?: string;
 	discountValue?: string;
 	docsUrl?: string;
 	featured: boolean;
+	/**
+	 * GitHub watch state. List responses carry only `changedAt`, the time
+	 * the repository last got new commits.
+	 */
+	github?: Partial<EntryGithubWatch>;
 	homepageUrl: string;
 	installSnippet?: string;
 	kind: CatalogEntryKind;
@@ -97,6 +166,8 @@ export interface Entry {
 	publishedAt?: Date;
 	repoUrl?: string;
 	screenshots: string[];
+	/** When the link was first shared on Discord or Telegram. */
+	sharedAt?: Date;
 	slug: string;
 	source: { kind: EntrySourceKind; ref?: string };
 	sponsored: boolean;

@@ -837,6 +837,8 @@ EOF
 
 ## Step 18 — GitHub Actions Deploy Pipeline
 
+> GitHub bills hosted runners for a private repository. Update Night itself does not use this step: it requests deploys with `scripts/deploy.sh` and runs its checks inside the Docker builds on the host (see `DEPLOYMENT.md`). Use the workflow below only for a public repository or on a runner you host.
+
 `.github/workflows/deploy.yml`:
 
 ```yaml

@@ -1,0 +1,89 @@
+import { describe, expect, test } from "bun:test";
+import { formatSharedAt } from "@updatenight/ui/components/entry-card";
+import {
+	cartItemForEntry,
+	type DiscoveryEntry,
+	entryHref,
+	isComponentPage,
+} from "./catalog-entry";
+
+const base: DiscoveryEntry = {
+	_id: "abc",
+	categories: [],
+	featured: false,
+	kind: "tool",
+	name: "Webwright",
+	pricing: "free",
+	slug: "webwright",
+	sponsored: false,
+	tagline: "Browser agent",
+};
+
+describe("entryHref", () => {
+	test("links each kind to its detail route", () => {
+		expect(entryHref(base)).toBe("/tools/webwright");
+		expect(entryHref({ ...base, kind: "skill" })).toBe("/skills/webwright");
+		expect(entryHref({ ...base, kind: "mcp" })).toBe("/mcp/webwright");
+		expect(entryHref({ ...base, kind: "component-library" })).toBe(
+			"/libraries/webwright"
+		);
+	});
+
+	test("links a component to its page inside the library", () => {
+		expect(
+			entryHref({
+				...base,
+				kind: "component",
+				componentLibrarySlug: "shadcn-ui",
+				componentSlug: "button",
+			})
+		).toBe("/libraries/shadcn-ui/button");
+	});
+
+	test("prefers an explicit href (publisher cards)", () => {
+		expect(entryHref({ ...base, href: "/publishers/acme" })).toBe(
+			"/publishers/acme"
+		);
+	});
+});
+
+describe("cartItemForEntry", () => {
+	test("builds a Stack item keyed by kind and id", () => {
+		expect(cartItemForEntry(base)).toEqual({
+			href: "/tools/webwright",
+			id: "tool:abc",
+			kind: "tool",
+			name: "Webwright",
+			tagline: "Browser agent",
+		});
+	});
+});
+
+describe("isComponentPage", () => {
+	test("needs both library and component slugs", () => {
+		expect(isComponentPage({ ...base, kind: "component" })).toBe(false);
+		expect(
+			isComponentPage({
+				...base,
+				kind: "component",
+				componentLibrarySlug: "a",
+				componentSlug: "b",
+			})
+		).toBe(true);
+	});
+});
+
+describe("formatSharedAt", () => {
+	test("formats month and year in UTC", () => {
+		expect(formatSharedAt("2026-11-27T10:00:00.000Z")).toBe("Shared Nov 2026");
+		expect(formatSharedAt(new Date("2025-01-01T00:00:00.000Z"))).toBe(
+			"Shared Jan 2025"
+		);
+	});
+
+	test("returns null when the date is missing or invalid", () => {
+		expect(formatSharedAt(undefined)).toBeNull();
+		expect(formatSharedAt(null)).toBeNull();
+		expect(formatSharedAt("not a date")).toBeNull();
+	});
+});

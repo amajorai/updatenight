@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AdvertiseClient } from "@/src/components/advertise-client";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { SeasonalDealBanner } from "@/src/components/seasonal-deal-banner";
 import type { SlotsResponse } from "@/src/types/sponsorship";
 
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
@@ -43,6 +44,7 @@ export default async function AdvertisePage() {
 				title="Advertise on Update Night"
 			/>
 
+			<SeasonalDealBanner audience="sponsors" />
 			<AdvertiseClient serverUrl={SERVER_URL} slots={slots} />
 
 			<div className="mt-8 space-y-3">

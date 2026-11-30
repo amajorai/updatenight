@@ -2,27 +2,33 @@ export type { SourceAdapter } from "./adapter.ts";
 export {
 	ingestAllDiscordChannels,
 	ingestDiscordChannel,
-	processDiscordMessage,
 } from "./adapters/discord.ts";
 export { discoverGitHubStars } from "./adapters/github.ts";
 export { ingestTelegramPosts } from "./adapters/telegram.ts";
+export * from "./bulk/index.ts";
+export {
+	linkLegacyComponents,
+	MAX_GITHUB_WATCH_LIMIT,
+	runComponentDiscovery,
+	runGithubWatch,
+	runGithubWatchJob,
+} from "./component-libraries/index.ts";
 export {
 	assertPublicHttpsUrl,
 	fetchPublicHtml,
+	PublicFetchError,
 	parseComponentLibraryIndex,
 	runComponentLibraryImport,
 } from "./component-libraries.ts";
 export {
+	ingestGithubStars,
 	runDiscordImport,
 	runGithubImport,
 	runTelegramImport,
 } from "./imports.ts";
-export type { RunOneResult } from "./runner.ts";
 export {
 	backfillImages,
-	claimAndRun,
 	enqueue,
 	runJob,
-	runOneJob,
 } from "./runner.ts";
 export * from "./skills/index.ts";

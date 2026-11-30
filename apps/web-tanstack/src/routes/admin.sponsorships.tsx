@@ -12,7 +12,6 @@ import {
 } from "@updatenight/ui/components/card";
 import { useState } from "react";
 import { sileo } from "sileo";
-import { authMiddleware } from "@/middleware/auth";
 
 const PAGE_SIZE = 20;
 
@@ -70,7 +69,7 @@ const fetchSponsorships = createServerFn({ method: "GET" }).middleware([adminMid
 );
 
 const cancelSponsorshipFn = createServerFn({ method: "POST" })
-	.middleware([authMiddleware])
+	.middleware([adminMiddleware])
 	.inputValidator((data: { id: string }) => data)
 	.handler(async ({ data, context }) => {
 		const apiUrl = process.env.VITE_SERVER_URL;
@@ -81,6 +80,9 @@ const cancelSponsorshipFn = createServerFn({ method: "POST" })
 			headers: {
 				"Content-Type": "application/json",
 				cookie: context.headers.get("cookie") ?? "",
+				// The API refuses a cookie mutation without a trusted origin.
+				// The middleware has already checked this origin.
+				origin: context.headers.get("origin") ?? "",
 			},
 			body: JSON.stringify({ ids: [data.id] }),
 		});

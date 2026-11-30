@@ -1,4 +1,4 @@
-import { expect, mock, test } from "bun:test";
+import { afterAll, expect, mock, test } from "bun:test";
 import { Hono } from "hono";
 
 let signedIn = false;
@@ -68,6 +68,18 @@ mock.module("ai", () => ({
 		};
 	},
 }));
+// The provider key only switches chat on in these tests. The model call is
+// a mock.
+const PROVIDER_KEY = "GOOGLE_GENERATIVE_AI_API_KEY";
+const previousProviderKey = process.env[PROVIDER_KEY];
+process.env[PROVIDER_KEY] = "test-provider-key";
+afterAll(() => {
+	if (previousProviderKey === undefined) {
+		delete process.env[PROVIDER_KEY];
+	} else {
+		process.env[PROVIDER_KEY] = previousProviderKey;
+	}
+});
 const { default: server } = await import("./index");
 const valid = {
 	messages: [
@@ -109,4 +121,83 @@ test("AI provider is reached only after authentication, origin, input and quota 
 	expect(response.status).toBe(200);
 	expect(await response.text()).toBe("stream");
 	expect(providerCalls).toBe(1);
+});
+
+test("AI chat trusts the public https API origin behind a TLS proxy, and nothing that only looks like it", async () => {
+	signedIn = true;
+	quota = true;
+	// Bun reports plain http for the request URL behind the proxy.
+	function proxied(headers: Record<string, string>) {
+		return server.request("http://server.example/ai", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Cookie: "session=value",
+				...headers,
+			},
+			body: JSON.stringify(valid),
+		});
+	}
+	const before = providerCalls;
+	for (const origin of [
+		"https://server.example.evil.test",
+		"https://evil.test/?https://server.example",
+		"null",
+	]) {
+		expect((await proxied({ Origin: origin })).status).toBe(403);
+	}
+	expect((await proxied({})).status).toBe(403);
+	expect(
+		(
+			await proxied({
+				Origin: "https://evil.test",
+				"X-Forwarded-Host": "evil.test",
+				"X-Forwarded-Proto": "https",
+			})
+		).status
+	).toBe(403);
+	expect(providerCalls).toBe(before);
+
+	const response = await proxied({ Origin: "https://server.example" });
+	expect(response.status).toBe(200);
+	expect(providerCalls).toBe(before + 1);
+});
+
+test("AI chat answers 503 without a provider key, before the session, the quota and the provider", async () => {
+	signedIn = true;
+	quota = true;
+	const reservedBefore = reservations;
+	const callsBefore = providerCalls;
+	delete process.env[PROVIDER_KEY];
+	try {
+		const response = await request(valid, {
+			Cookie: "session=value",
+			Origin: "https://frontend.example",
+		});
+		expect(response.status).toBe(503);
+		expect(await response.json()).toEqual({
+			error: "AI chat is not available on this server.",
+			reason: "chat_unavailable",
+		});
+		// A foreign origin is still refused first.
+		expect(
+			(
+				await request(valid, {
+					Cookie: "session=value",
+					Origin: "https://attacker.example",
+				})
+			).status
+		).toBe(403);
+		expect(reservations).toBe(reservedBefore);
+		expect(providerCalls).toBe(callsBefore);
+	} finally {
+		process.env[PROVIDER_KEY] = "test-provider-key";
+	}
+	// With the key back the same request is served again.
+	const served = await request(valid, {
+		Cookie: "session=value",
+		Origin: "https://frontend.example",
+	});
+	expect(served.status).toBe(200);
+	expect(reservations).toBe(reservedBefore + 1);
 });

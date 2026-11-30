@@ -96,21 +96,59 @@ cron.post("/discord", async (c) => {
 	}
 });
 
+// Ends sponsorships whose paid time is over and clears the sponsor fields
+// of their entries. Public lists already go by the end date, so a late run
+// shows nothing that is not paid for.
+cron.post("/sponsorships-expire", async (c) => {
+	const { connectMongo } = await import("@updatenight/db");
+	await connectMongo();
+	const { expireSponsorships } = await import(
+		"@updatenight/payments/sponsored-entries"
+	);
+	return c.json({ ok: true, expired: await expireSponsorships() });
+});
+
+// Head commits of entries with a GitHub repository, read from the public git
+// endpoint (no GitHub API quota). A component library with new commits gets
+// its components discovered again, without AI. Off unless
+// GITHUB_WATCH_ENABLED is "true". `?limit=` caps the entries per call.
+cron.post("/github-watch", async (c) => {
+	if (process.env.GITHUB_WATCH_ENABLED !== "true") {
+		return c.json({ ok: false, skipped: "GITHUB_WATCH_ENABLED is off" });
+	}
+	const rawLimit = Number(c.req.query("limit") ?? "");
+	try {
+		const { MAX_GITHUB_WATCH_LIMIT, runGithubWatchJob } = await import(
+			"@updatenight/scraper"
+		);
+		const limit =
+			Number.isInteger(rawLimit) && rawLimit > 0
+				? Math.min(rawLimit, MAX_GITHUB_WATCH_LIMIT)
+				: undefined;
+		// The names of gone or private repositories stay out of the answer.
+		const { unavailableRepos: _names, ...stats } = await runGithubWatchJob({
+			limit,
+		});
+		return c.json({ ok: true, ...stats });
+	} catch (err) {
+		return c.json(
+			{ error: err instanceof Error ? err.message : String(err) },
+			500
+		);
+	}
+});
+
 cron.post("/embed-backfill", async (c) => {
 	try {
-		const { connectMongo, Entry, connectPg } = await import("@updatenight/db");
+		const { connectMongo, Entry, embeddedEntryIds } = await import(
+			"@updatenight/db"
+		);
 		const { embedEntry } = await import("@updatenight/ai");
 		await connectMongo();
-		await connectPg();
 
-		// Find published entries that have no chunks yet
-		const pg = connectPg();
-		const embeddedRes = await pg.query(
-			"SELECT DISTINCT entry_id FROM entry_chunks"
-		);
-		const embeddedIds = new Set(
-			embeddedRes.rows.map((r: { entry_id: string }) => r.entry_id)
-		);
+		// Find published entries that have no chunks of the current embedding
+		// model yet. After a change of EMBEDDING_MODEL that is every entry.
+		const embeddedIds = await embeddedEntryIds();
 
 		const entries = await Entry.find({ status: "published" })
 			.select("_id kind name tagline description installSnippet body")

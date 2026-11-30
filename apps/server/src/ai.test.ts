@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	mock,
+} from "bun:test";
 import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 
@@ -30,6 +38,11 @@ let quotaAllowed = true;
 let searchMatches: typeof catalogResults = catalogResults;
 let databaseRows = catalogRows;
 let streamError: Error | null = null;
+
+// The provider key only switches chat on in these tests. The provider and
+// the model call are mocks.
+const PROVIDER_KEY = "GOOGLE_GENERATIVE_AI_API_KEY";
+const previousProviderKey = process.env[PROVIDER_KEY];
 
 const getSession = mock(async (_input: { headers: Headers }) => currentSession);
 const getUserTier = mock(async (_userId: string) => "free");
@@ -109,7 +122,16 @@ const { aiChat } = await import("./ai.ts");
 const mountedAi = new Hono<EvlogVariables>();
 mountedAi.route("/ai", aiChat);
 
+afterAll(() => {
+	if (previousProviderKey === undefined) {
+		delete process.env[PROVIDER_KEY];
+	} else {
+		process.env[PROVIDER_KEY] = previousProviderKey;
+	}
+});
+
 beforeEach(() => {
+	process.env[PROVIDER_KEY] = "test-provider-key";
 	currentSession = sessionValue;
 	quotaAllowed = true;
 	searchMatches = catalogResults;
@@ -283,5 +305,75 @@ describe("AI chat stream route", () => {
 		expect(await response.json()).toEqual({
 			error: "AI chat is temporarily unavailable.",
 		});
+	});
+});
+
+describe("AI chat stream when chat is off", () => {
+	const unavailable = {
+		error: "AI chat is not available on this server.",
+		reason: "chat_unavailable",
+	};
+
+	function expectNothingCharged() {
+		expect(getUserTier).not.toHaveBeenCalled();
+		expect(getOrCreatePersonalOrg).not.toHaveBeenCalled();
+		expect(checkAndConsumeQuota).not.toHaveBeenCalled();
+		expect(semanticSearch).not.toHaveBeenCalled();
+		expect(google).not.toHaveBeenCalled();
+		expect(streamText).not.toHaveBeenCalled();
+	}
+
+	it("answers 503 without a provider key and charges no quota", async () => {
+		for (const value of [undefined, "", "   "]) {
+			if (value === undefined) {
+				delete process.env[PROVIDER_KEY];
+			} else {
+				process.env[PROVIDER_KEY] = value;
+			}
+			const response = await postChat({
+				messages: [userMessage("u1", "Find MCP servers")],
+			});
+
+			expect(response.status).toBe(503);
+			expect(await response.json()).toEqual(unavailable);
+		}
+		expectNothingCharged();
+		expect(getSession).not.toHaveBeenCalled();
+	});
+
+	it("gives a visitor the same 503 without a provider key", async () => {
+		currentSession = null;
+		delete process.env[PROVIDER_KEY];
+		const response = await postChat({ messages: [userMessage("u1", "Hello")] });
+
+		expect(response.status).toBe(503);
+		expect(await response.json()).toEqual(unavailable);
+		expectNothingCharged();
+	});
+
+	it("still checks the origin first", async () => {
+		delete process.env[PROVIDER_KEY];
+		const response = await mountedAi.request("/ai", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Cookie: "session=value",
+				Origin: "https://attacker.example",
+			},
+			body: JSON.stringify({ messages: [userMessage("u1", "Hello")] }),
+		});
+
+		expect(response.status).toBe(403);
+		expectNothingCharged();
+	});
+
+	it("names no key and no provider in the answer", async () => {
+		delete process.env[PROVIDER_KEY];
+		const response = await postChat({ messages: [userMessage("u1", "Hello")] });
+		const text = await response.text();
+
+		for (const hidden of ["GOOGLE", "API_KEY", "Gemini", "gemini", "google"]) {
+			expect(text).not.toContain(hidden);
+		}
 	});
 });

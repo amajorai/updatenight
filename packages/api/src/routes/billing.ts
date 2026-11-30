@@ -1,20 +1,31 @@
 import { zValidator } from "@hono/zod-validator";
+import { PURCHASABLE_TIERS } from "@updatenight/config";
 import { Hono } from "hono";
 import { z } from "zod";
+import {
+	foundingLifetimeSeats,
+	LIFETIME_SOLD_OUT,
+} from "../lib/lifetime-seats.ts";
 import {
 	getOrCreatePersonalOrg,
 	getQuotaUsage,
 	getUserTier,
 } from "../lib/quota.ts";
 import type { SubscriptionAccess } from "../lib/subscription-access.ts";
-import { isSubscriptionCurrentlyActive } from "../lib/subscription-access.ts";
+import {
+	isSubscriptionCurrentlyActive,
+	tierOfSubscription,
+} from "../lib/subscription-access.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
 const billing = new Hono<AppEnv>();
+// Only the plans that are for sale. Studio, Team and the Project Pack cannot
+// be checked out, and nothing else in the body is read: no product id, no
+// price and no discount.
 const checkoutInputSchema = z
 	.object({
-		tier: z.enum(["pro", "studio", "lifetime"]),
+		tier: z.enum(PURCHASABLE_TIERS),
 		period: z.enum(["monthly", "yearly"]).default("yearly"),
 	})
 	.superRefine(({ tier, period }, context) => {
@@ -66,14 +77,36 @@ billing.post("/webhook", async (c) => {
 	return c.json({ ok: true });
 });
 
-billing.get("/lifetime", async (c) => {
-	const { Subscription } = await import("@updatenight/db");
-	const count = await Subscription.countDocuments({
-		tier: "lifetime",
-		status: "active",
-	});
-	const limit = 500;
-	return c.json({ count, limit, remaining: Math.max(0, limit - count) });
+billing.get("/lifetime", async (c) => c.json(await foundingLifetimeSeats()));
+
+const DEAL_CACHE_SECONDS = 300;
+
+/**
+ * How long a deal answer may be cached: five minutes, or less when the deal
+ * ends sooner, so no cache hands out a deal past its end.
+ */
+export function dealCacheSeconds(
+	deal: { endsAt: string } | null,
+	now: number = Date.now()
+): number {
+	if (!deal) {
+		return DEAL_CACHE_SECONDS;
+	}
+	const left = Math.floor((new Date(deal.endsAt).getTime() - now) / 1000);
+	if (Number.isNaN(left)) {
+		return 0;
+	}
+	return Math.min(DEAL_CACHE_SECONDS, Math.max(0, left));
+}
+
+// Public: the running Black Friday or Cyber Monday deal, for banners. The
+// answer holds only what the pricing page prints; checkout applies the
+// discount on the server from the product, never from this response.
+billing.get("/deal", async (c) => {
+	const { getSeasonalOffer } = await import("@updatenight/payments");
+	const deal = getSeasonalOffer();
+	c.header("Cache-Control", `public, max-age=${dealCacheSeconds(deal)}`);
+	return c.json({ deal });
 });
 
 billing.use("*", requireUserMiddleware());
@@ -84,11 +117,34 @@ billing.post(
 	async (c) => {
 		const user = c.get("user") as { id: string };
 		const body = c.req.valid("json");
+		const {
+			CheckoutNotAvailableError,
+			CheckoutNotConfiguredError,
+			createCheckout,
+		} = await import("@updatenight/payments");
 		try {
-			const { createCheckout } = await import("@updatenight/payments");
+			// The founding seats are counted on the server, not only shown.
+			if (
+				body.tier === "lifetime" &&
+				(await foundingLifetimeSeats()).remaining === 0
+			) {
+				return c.json(LIFETIME_SOLD_OUT, 409);
+			}
 			const result = await createCheckout(user.id, body.tier, body.period);
 			return c.json(result);
 		} catch (err) {
+			if (err instanceof CheckoutNotConfiguredError) {
+				return c.json(
+					{
+						error: "Checkout is not configured for this plan.",
+						reason: "not_configured",
+					},
+					503
+				);
+			}
+			if (err instanceof CheckoutNotAvailableError) {
+				return c.json({ error: err.message }, 400);
+			}
 			return c.json(
 				{ error: err instanceof Error ? err.message : "Checkout failed" },
 				400
@@ -96,38 +152,6 @@ billing.post(
 		}
 	}
 );
-
-billing.post("/project-pack/checkout", async (c) => {
-	const user = c.get("user") as { id: string };
-	try {
-		const { Subscription } = await import("@updatenight/db");
-		const subscription = (await Subscription.findOne({
-			userId: user.id,
-		}).lean()) as {
-			tier?: string;
-			status?: string;
-			expiresAt?: Date | string | null;
-			currentPeriodEnd?: Date | string | null;
-		} | null;
-		if (
-			subscription?.tier !== "free" &&
-			isSubscriptionCurrentlyActive(subscription)
-		) {
-			return c.json(
-				{ error: "Project Pack is only available to free accounts." },
-				409
-			);
-		}
-
-		const { createProjectPackCheckout } = await import("@updatenight/payments");
-		return c.json(await createProjectPackCheckout(user.id));
-	} catch (err) {
-		return c.json(
-			{ error: err instanceof Error ? err.message : "Checkout failed" },
-			400
-		);
-	}
-});
 
 billing.get("/subscription", async (c) => {
 	const user = c.get("user") as { id: string };
@@ -137,6 +161,11 @@ billing.get("/subscription", async (c) => {
 	}).lean<SubscriptionAccess | null>();
 	if (sub?.status === "active" && !isSubscriptionCurrentlyActive(sub)) {
 		return c.json({ tier: "free", status: "expired" });
+	}
+	// A stored plan name this code does not know gives the free plan, and the
+	// answer says so.
+	if (sub?.status === "active" && tierOfSubscription(sub) === "free") {
+		return c.json({ tier: "free", status: "active" });
 	}
 	return c.json(sub ?? { tier: "free", status: "active" });
 });

@@ -101,14 +101,14 @@ CREATE INDEX ON embeddings USING hnsw (embedding vector_cosine_ops)
 WITH (m = 16, ef_construction = 64);
 ```
 
-Embeddings are 768-dimensional float vectors produced by `text-embedding-004`.
+Embeddings are 768-dimensional float vectors produced by `gemini-embedding-2`.
 
 ### `packages/ai`
 
 Three capabilities:
 
 - **Extraction** — Takes raw text (GitHub README, Discord message, etc.) and calls Google Gemini to extract structured catalog entry fields (name, description, category, install command, pricing)
-- **Embeddings** — Calls the `text-embedding-004` model to generate 768-dim vectors for entries and search queries
+- **Embeddings** — Calls the `gemini-embedding-2` model to generate 768-dim vectors for entries and search queries
 - **Chat** — Streaming AI chat using `gemini-2.5-flash-lite` with access to catalog search as a tool
 
 ### `packages/scraper`
@@ -127,16 +127,24 @@ Polar SDK wrapper. Handles checkout session creation, webhook event processing, 
 
 ### `packages/config`
 
-Shared constants including the pricing tier definitions:
+Shared constants including the plan limits and prices. Clients import them from here to show limits and prices:
 
 ```typescript
-export const PLANS = {
-  free:     { searchesPerDay: 3,   savedEntries: 5    },
-  pro:      { searchesPerDay: 100, savedEntries: 1000 },
-  studio:   { searchesPerDay: 500, savedEntries: null }, // unlimited
-  lifetime: { searchesPerDay: 500, savedEntries: null },
+export const TIER_QUOTAS = {
+  free:     { searchPerDay: 300,  chatPerDay: null, chatPerWeek: 5   },
+  pro:      { searchPerDay: 2000, chatPerDay: 60,   chatPerWeek: 300 },
+  lifetime: { searchPerDay: 2000, chatPerDay: 60,   chatPerWeek: 300 },
+  // studio and team stay defined for existing subscribers
 }
+export const ANON_QUOTAS = {
+  searchPerHourPerIp: 60,
+  uncachedEmbeddingsPerDay: 20_000,
+}
+export const QUOTAS = { freeFolderMax: 3 /* ... */ }
+export const PURCHASABLE_TIERS = ["pro", "lifetime"]
 ```
+
+`TIER_PRICES` and `SPONSORSHIP_TIERS` hold the prices, and `tierQuota(tier)` gives the limits of a plan.
 
 ## Data Flow
 
@@ -155,7 +163,7 @@ packages/ai/extract  (Gemini → structured fields)
 packages/db  (save to MongoDB)
     │
     ▼
-packages/ai/embeddings  (text-embedding-004 → 768-dim vector)
+packages/ai/embeddings  (gemini-embedding-2 → 768-dim vector)
     │
     ▼
 packages/db  (save vector to PostgreSQL/pgvector)
@@ -172,7 +180,7 @@ packages/api/routes/search
     ├─ text search → MongoDB $text index
     │
     └─ semantic search → pgvector cosine similarity
-           (requires Pro/Studio plan)
+           (visitors and accounts, within limits)
     │
     ▼
 Merged + ranked results → JSON response

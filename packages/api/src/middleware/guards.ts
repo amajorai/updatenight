@@ -1,18 +1,18 @@
-import { trustedMutation } from "@updatenight/config/security";
+import { trustedApiMutation } from "@updatenight/config/security";
 import type { Role } from "@updatenight/types";
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../types.ts";
 
 const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
 
-// Cookie-authenticated mutations must come from the API origin or the
-// configured web origin, even when an Authorization header is also present.
+// Cookie-authenticated mutations must come from the API origin, the
+// configured web origin or a configured extension origin, even when an
+// Authorization header is also present. The allow list lives in one place,
+// `trustedApiMutation` in the config package.
 function isTrustedRequest(request: Request): boolean {
 	return (
 		SAFE_METHODS.includes(request.method) ||
-		trustedMutation(request.headers, request.url, [
-			process.env.CORS_ORIGIN ?? "",
-		])
+		trustedApiMutation(request.headers, request.url, process.env)
 	);
 }
 

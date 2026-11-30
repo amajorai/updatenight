@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
 import {
 	createPersonalCollection,
 	createPersonalSave,
@@ -23,7 +24,7 @@ library.get("/", async (c) => {
 	const { Save } = await import("@updatenight/db");
 	const saves = await Save.find({ userId: user.id, organizationId: null })
 		.sort({ createdAt: -1 })
-		.populate("entryId")
+		.populate({ path: "entryId", select: ENTRY_LIST_FIELDS })
 		.lean();
 	return c.json(saves);
 });
@@ -47,6 +48,7 @@ library.post(
 		try {
 			return c.json(await createPersonalCollection(user.id, name), 201);
 		} catch (error) {
+			// The folder limit of free accounts (QUOTAS.freeFolderMax).
 			if (error instanceof LibraryLimitError) {
 				return c.json({ error: error.message, upgrade: true }, 402);
 			}
@@ -66,8 +68,10 @@ library.post("/saves", zValidator("json", personalSaveInput), async (c) => {
 	try {
 		return c.json(await createPersonalSave(user.id, c.req.valid("json")), 201);
 	} catch (error) {
+		// Saves are not limited on any plan, so there is nothing to upgrade
+		// for: the one refusal left is a folder that is not the caller's.
 		if (error instanceof LibraryLimitError) {
-			return c.json({ error: error.message, upgrade: true }, 402);
+			return c.json({ error: error.message }, 403);
 		}
 		throw error;
 	}

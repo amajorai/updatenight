@@ -12,7 +12,15 @@ const entryId = "a".repeat(24);
 const saveId = "b".repeat(24);
 const collectionId = "c".repeat(24);
 let saveCount = 0;
-let currentSubscription: { status: string; tier: string } | null = null;
+// Folders the signed-in user owns, as far as the ownership check sees them.
+let ownedFolders = 0;
+// Slots of the free folder limit that are already taken.
+let takenFolderSlots = new Set<number>();
+let currentSubscription: {
+	currentPeriodEnd?: Date;
+	status: string;
+	tier: string;
+} | null = null;
 let updatedSave: Record<string, unknown> | null = { _id: saveId };
 
 // Writes run inside a per-user Mongo transaction; this session runs the
@@ -41,7 +49,28 @@ const createSave = mock(
 );
 const findAndUpdateSave = mock(async () => updatedSave);
 const findAndDeleteSave = mock(async () => ({ _id: saveId }));
-const createCollection = mock(async (value: Record<string, unknown>) => value);
+const createCollection = mock((value: Record<string, unknown>) => {
+	const slot = value.freeFolderSlot as number | undefined;
+	if (slot !== undefined) {
+		if (takenFolderSlots.has(slot)) {
+			return Promise.reject(
+				Object.assign(new Error("E11000 duplicate key error"), {
+					code: 11_000,
+					keyPattern: { userId: 1, freeFolderSlot: 1 },
+				})
+			);
+		}
+		takenFolderSlots.add(slot);
+	}
+	return Promise.resolve(value);
+});
+const countFolders = mock((_filter: Record<string, unknown>) => ({
+	session: async () => ownedFolders,
+}));
+const findUnslottedFolders = mock((_filter: Record<string, unknown>) => ({
+	sort: () => ({ limit: () => ({ lean: async () => [] }) }),
+}));
+const buildFolderIndex = mock(async () => "userId_1_freeFolderSlot_1");
 const deleteCollection = mock(async () => ({ _id: collectionId }));
 const updateSaves = mock(async () => ({ modifiedCount: 1 }));
 const findSubscription = mock((_filter: Record<string, unknown>) => ({
@@ -58,9 +87,25 @@ mock.module("../middleware/guards.ts", () => ({
 	},
 }));
 mock.module("@updatenight/db", () => ({
+	// lib/quota.ts imports the raw client; the library tier lookup never uses it.
+	client: {},
 	Collection: {
+		collection: { createIndex: buildFolderIndex },
+		countDocuments: countFolders,
 		create: createCollection,
+		find: findUnslottedFolders,
 		findOneAndDelete: deleteCollection,
+		schema: {
+			indexes: () => [
+				[
+					{ userId: 1, freeFolderSlot: 1 },
+					{
+						unique: true,
+						partialFilterExpression: { freeFolderSlot: { $exists: true } },
+					},
+				],
+			],
+		},
 	},
 	connectMongo,
 	Save: {
@@ -79,6 +124,8 @@ const { library } = await import("./library.ts");
 beforeEach(() => {
 	currentUser = { id: "library-user", email: "library@example.test" };
 	saveCount = 0;
+	ownedFolders = 0;
+	takenFolderSlots = new Set();
 	currentSubscription = null;
 	updatedSave = { _id: saveId };
 	countSaves.mockClear();
@@ -87,6 +134,7 @@ beforeEach(() => {
 	findAndUpdateSave.mockClear();
 	findAndDeleteSave.mockClear();
 	createCollection.mockClear();
+	countFolders.mockClear();
 	deleteCollection.mockClear();
 	updateSaves.mockClear();
 	findSubscription.mockClear();
@@ -105,8 +153,7 @@ function postJson(path: string, value: unknown): Response | Promise<Response> {
 }
 
 describe("personal Library workflows", () => {
-	it("creates a saved entry for the signed-in user under the free save limit", async () => {
-		saveCount = QUOTAS.freeSaveMax - 1;
+	it("creates a saved entry for the signed-in user", async () => {
 		const response = await postJson("/saves", {
 			entryId,
 			tags: ["agents"],
@@ -114,10 +161,6 @@ describe("personal Library workflows", () => {
 		});
 
 		expect(response.status).toBe(201);
-		expect(countSaves).toHaveBeenCalledWith({
-			userId: "library-user",
-			organizationId: null,
-		});
 		expect(createSave).toHaveBeenCalledWith(
 			[
 				{
@@ -133,16 +176,16 @@ describe("personal Library workflows", () => {
 		);
 	});
 
-	it("blocks another save at the free account limit", async () => {
-		saveCount = QUOTAS.freeSaveMax;
+	it("has no save cap on the free plan", async () => {
+		// However many saves the account holds, the next one is written and
+		// nothing counts them.
+		saveCount = 100_000;
 		const response = await postJson("/saves", { entryId });
 
-		expect(response.status).toBe(402);
-		expect(await response.json()).toEqual({
-			error: "Save limit reached",
-			upgrade: true,
-		});
-		expect(createSave).not.toHaveBeenCalled();
+		expect(response.status).toBe(201);
+		expect(countSaves).not.toHaveBeenCalled();
+		expect(findSubscription).not.toHaveBeenCalled();
+		expect(createSave).toHaveBeenCalledTimes(1);
 	});
 
 	it("requires authentication before reading or changing saved entries", async () => {
@@ -154,29 +197,72 @@ describe("personal Library workflows", () => {
 		expect(createSave).not.toHaveBeenCalled();
 	});
 
-	it("allows paid users to create a named collection", async () => {
+	it("allows paid users to create a named collection without a slot", async () => {
 		currentSubscription = { status: "active", tier: "pro" };
+		takenFolderSlots = new Set([0, 1, 2]);
 		const response = await postJson("/collections", { name: "  Research  " });
 
 		expect(response.status).toBe(201);
-		expect(findSubscription).toHaveBeenCalledWith({
-			userId: "library-user",
-			status: "active",
-		});
+		expect(findSubscription).toHaveBeenCalledWith({ userId: "library-user" });
 		expect(createCollection).toHaveBeenCalledWith({
 			userId: "library-user",
 			name: "Research",
 		});
 	});
 
-	it("keeps collection creation behind the paid plan gate", async () => {
-		const response = await postJson("/collections", { name: "Research" });
+	it("lets a free account create folders up to the limit", async () => {
+		for (let index = 0; index < QUOTAS.freeFolderMax; index++) {
+			const response = await postJson("/collections", { name: "Research" });
+			expect(response.status).toBe(201);
+			const body = (await response.json()) as Record<string, unknown>;
+			expect(body.name).toBe("Research");
+		}
 
-		expect(response.status).toBe(402);
-		expect(createCollection).not.toHaveBeenCalled();
+		expect([...takenFolderSlots].sort()).toEqual([0, 1, 2]);
+		expect(createCollection).toHaveBeenLastCalledWith({
+			userId: "library-user",
+			name: "Research",
+			freeFolderSlot: 2,
+		});
 	});
 
-	it("does not let free users assign saves to paid collections", async () => {
+	it("answers 402 with the upgrade flag at the free folder limit", async () => {
+		takenFolderSlots = new Set([0, 1, 2]);
+		const response = await postJson("/collections", { name: "One more" });
+
+		expect(response.status).toBe(402);
+		expect(await response.json()).toEqual({
+			error: "Folder limit reached",
+			upgrade: true,
+		});
+		expect(takenFolderSlots.size).toBe(QUOTAS.freeFolderMax);
+	});
+
+	it("treats a subscription whose period has ended as free, like chat and search do", async () => {
+		takenFolderSlots = new Set([0, 1, 2]);
+		currentSubscription = {
+			currentPeriodEnd: new Date(Date.now() - 60_000),
+			status: "active",
+			tier: "pro",
+		};
+		const folder = await postJson("/collections", { name: "Research" });
+
+		expect(folder.status).toBe(402);
+
+		currentSubscription = { status: "canceled", tier: "pro" };
+		const canceled = await postJson("/collections", { name: "Research" });
+
+		expect(canceled.status).toBe(402);
+
+		currentSubscription = { status: "active", tier: "enterprise" };
+		const unknown = await postJson("/collections", { name: "Research" });
+
+		expect(unknown.status).toBe(402);
+		expect(takenFolderSlots.size).toBe(QUOTAS.freeFolderMax);
+	});
+
+	it("lets free users file a save into a folder of their own", async () => {
+		ownedFolders = 1;
 		const response = await library.request(`/saves/${saveId}`, {
 			method: "PATCH",
 			headers: { "Content-Type": "application/json" },
@@ -187,11 +273,34 @@ describe("personal Library workflows", () => {
 		});
 
 		expect(response.status).toBe(200);
+		expect(countFolders).toHaveBeenCalledWith({
+			_id: { $in: [collectionId] },
+			userId: "library-user",
+		});
 		expect(findAndUpdateSave).toHaveBeenCalledWith(
 			{ _id: saveId, userId: "library-user", organizationId: null },
-			{ tags: ["agents"], collectionIds: undefined },
+			{ tags: ["agents"], collectionIds: [collectionId] },
 			{ new: true, session: transaction }
 		);
+	});
+
+	it("refuses a folder that is not the caller's, on create and on update", async () => {
+		ownedFolders = 0;
+		const created = await postJson("/saves", {
+			entryId,
+			collectionIds: [collectionId],
+		});
+		const updated = await library.request(`/saves/${saveId}`, {
+			method: "PATCH",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ collectionIds: [collectionId] }),
+		});
+
+		expect(created.status).toBe(403);
+		expect(await created.json()).toEqual({ error: "Collection not found" });
+		expect(updated.status).toBe(403);
+		expect(createSave).not.toHaveBeenCalled();
+		expect(findAndUpdateSave).not.toHaveBeenCalled();
 	});
 
 	it("scopes updates and deletes to the signed-in user's own save", async () => {
@@ -215,5 +324,38 @@ describe("personal Library workflows", () => {
 			{ _id: saveId, userId: "library-user", organizationId: null },
 			{ session: transaction }
 		);
+	});
+
+	it("stays in the transaction on a deployment that has one, whatever a write fails with", async () => {
+		const first = await postJson("/saves", { entryId });
+		expect(first.status).toBe(201);
+		createSave.mockClear();
+
+		const inline = transaction.withTransaction;
+		for (const failure of [
+			Object.assign(new Error("WriteConflict"), { code: 112 }),
+			Object.assign(
+				new Error(
+					"Transaction numbers are only allowed on a replica set member or mongos"
+				),
+				{ code: 20 }
+			),
+		]) {
+			transaction.withTransaction = () => Promise.reject(failure);
+			try {
+				const response = await postJson("/saves", { entryId });
+				expect(response.status).toBe(500);
+			} finally {
+				transaction.withTransaction = inline;
+			}
+		}
+		// No write ran outside the transaction after the failures.
+		expect(createSave).not.toHaveBeenCalled();
+
+		const response = await postJson("/saves", { entryId });
+		expect(response.status).toBe(201);
+		expect(createSave).toHaveBeenCalledWith(expect.any(Array), {
+			session: transaction,
+		});
 	});
 });

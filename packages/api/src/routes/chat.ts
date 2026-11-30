@@ -1,8 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
-import { trustedMutation } from "@updatenight/config/security";
+import { trustedApiMutation } from "@updatenight/config/security";
 import type { Entry } from "@updatenight/types";
 import { Hono } from "hono";
 import { z } from "zod";
+import { CHAT_UNAVAILABLE, chatAvailable } from "../lib/capabilities.ts";
 import {
 	checkAndConsumeQuota,
 	getOrCreatePersonalOrg,
@@ -11,6 +12,16 @@ import {
 import type { AppEnv } from "../types.ts";
 
 const chat = new Hono<AppEnv>();
+
+// Errors of the Claude login pool that mean "nobody can answer right now":
+// no login, a login that is no longer valid, every login at its limit, or a
+// call that would be billed to an API key and is therefore refused. They are
+// matched by name, and the text of the error never leaves the server.
+const NO_LOGIN_ERRORS = new Set([
+	"ClaudeAuthError",
+	"ClaudeBillingError",
+	"ClaudeLimitError",
+]);
 
 chat.post(
 	"/",
@@ -22,12 +33,13 @@ chat.post(
 		})
 	),
 	async (c) => {
-		if (
-			!trustedMutation(c.req.raw.headers, c.req.url, [
-				process.env.CORS_ORIGIN ?? "",
-			])
-		) {
+		if (!trustedApiMutation(c.req.raw.headers, c.req.url, process.env)) {
 			return c.json({ error: "Forbidden origin" }, 403);
+		}
+		// Chat is off as a whole without a provider key. Answered before the
+		// session and before any quota, so a client can hide the feature.
+		if (!chatAvailable()) {
+			return c.json(CHAT_UNAVAILABLE, 503);
 		}
 		const user = c.get("user") as {
 			id: string;
@@ -37,6 +49,16 @@ chat.post(
 
 		if (!user) {
 			return c.json({ error: "Unauthorized" }, 401);
+		}
+
+		// This route answers on a Claude subscription login. A server that
+		// has none (production has none), or whose logins all rest at their
+		// limit, cannot answer, and says so before a chat is taken from the
+		// quota. Clients use the /ai stream instead.
+		const { chatWithCatalog, claudeCapacity, claudeLoginAvailable } =
+			await import("@updatenight/ai");
+		if (!claudeLoginAvailable() || claudeCapacity() === 0) {
+			return c.json(CHAT_UNAVAILABLE, 503);
 		}
 
 		const tier = await getUserTier(user.id);
@@ -49,10 +71,7 @@ chat.post(
 
 		const body = c.req.valid("json");
 
-		const [{ chatWithCatalog }, { connectMongo, Entry }] = await Promise.all([
-			import("@updatenight/ai"),
-			import("@updatenight/db"),
-		]);
+		const { connectMongo, Entry } = await import("@updatenight/db");
 		await connectMongo();
 
 		let entries: Pick<Entry, "_id" | "name" | "tagline" | "kind" | "slug">[] =
@@ -88,9 +107,14 @@ chat.post(
 			}));
 		}
 
-		const result = await chatWithCatalog(body.query, entries);
-
-		return c.json(result);
+		try {
+			return c.json(await chatWithCatalog(body.query, entries));
+		} catch (error) {
+			if (error instanceof Error && NO_LOGIN_ERRORS.has(error.name)) {
+				return c.json(CHAT_UNAVAILABLE, 503);
+			}
+			throw error;
+		}
 	}
 );
 

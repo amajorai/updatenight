@@ -1,3 +1,8 @@
+import {
+	NEWS_CATEGORIES,
+	NEWS_IMAGE_SKIPS,
+	NEWS_IMAGE_SOURCES,
+} from "@updatenight/types/news";
 import mongoose from "mongoose";
 
 const { Schema } = mongoose;
@@ -23,7 +28,14 @@ const newsSchema = new Schema(
 		source: {
 			kind: {
 				type: String,
-				enum: ["telegram", "text-paste", "manual", "agent"],
+				enum: [
+					"discord",
+					"telegram",
+					"github",
+					"text-paste",
+					"manual",
+					"agent",
+				],
 			},
 			ref: { type: String },
 		},
@@ -33,28 +45,36 @@ const newsSchema = new Schema(
 			type: String,
 			enum: ["positive", "neutral", "negative", "controversial"],
 		},
-		category: {
-			type: String,
-			enum: [
-				"launch",
-				"research",
-				"acquisition",
-				"update",
-				"deprecation",
-				"funding",
-				"community",
-				"other",
-			],
-		},
+		category: { type: String, enum: NEWS_CATEGORIES },
 		keyTakeaways: { type: [String], default: [] },
 		tweetableInsight: { type: String },
 		relatedTech: { type: [String], default: [] },
 		aiProcessed: { type: Boolean, default: false },
 		aiModel: { type: String },
 		aiProcessedAt: { type: Date },
+		// The story's picture: an absolute https URL of our own copy in storage.
+		image: { type: String },
+		imageSource: { type: String, enum: NEWS_IMAGE_SOURCES },
+		// When the picture was last looked for, so the image stage can resume,
+		// and why none was kept.
+		imageCheckedAt: { type: Date },
+		imageSkip: { type: String, enum: NEWS_IMAGE_SKIPS },
+		// The address the picture was taken from. A site that gives the same
+		// picture to 5 or more stories gives its default, not a story picture.
+		imageOrigin: { type: String },
 	},
 	{ timestamps: true }
 );
+
+// The text index behind the keyword search of the news archive
+// (`GET /api/news?q=`). See ENTRY_TEXT_INDEX for how a change reaches an
+// existing database.
+export const NEWS_TEXT_INDEX = {
+	fields: { title: "text", summary: "text", topics: "text" },
+	weights: { title: 10, topics: 5, summary: 1 },
+} as const;
+newsSchema.index(NEWS_TEXT_INDEX.fields, { weights: NEWS_TEXT_INDEX.weights });
+newsSchema.index({ status: 1, postedAt: -1 });
 
 const News = mongoose.models.News ?? mongoose.model("News", newsSchema);
 

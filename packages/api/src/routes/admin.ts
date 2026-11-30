@@ -761,7 +761,18 @@ admin.get("/scrape/status", async (c) => {
 		}
 	}
 
+	// Bulk pipeline counts (ingested, triaged by type, extracted, news,
+	// skipped, failed, waiting). A failure here must not hide the rest.
+	let pipeline: unknown = null;
+	try {
+		const { pipelineCounts } = await import("@updatenight/scraper");
+		pipeline = await pipelineCounts({ Entry, News, RawSource, ScrapeJob });
+	} catch {
+		pipeline = null;
+	}
+
 	return c.json({
+		pipeline,
 		rawSources: byKind,
 		candidates: Object.fromEntries(
 			candidateStats.map((r: { _id: string; count: number }) => [
@@ -1416,6 +1427,25 @@ admin.delete("/brands/:id", async (c) => {
 // Admin sponsorships
 // ---------------------------------------------------------------------------
 
+// After an admin changed sponsorships by hand, the sponsor fields of their
+// entries follow from what runs now.
+async function syncSponsoredEntriesOf(ids: string[]): Promise<void> {
+	const { Sponsorship } = await import("@updatenight/db");
+	const { syncSponsoredEntry } = await import(
+		"@updatenight/payments/sponsored-entries"
+	);
+	const rows = (await Sponsorship.find(
+		{ _id: { $in: ids } },
+		{ entryId: 1 }
+	).lean()) as { entryId?: unknown }[];
+	const entryIds = new Set(
+		rows.filter((row) => row.entryId).map((row) => String(row.entryId))
+	);
+	for (const entryId of entryIds) {
+		await syncSponsoredEntry(entryId);
+	}
+}
+
 admin.get("/sponsorships", async (c) => {
 	const { Sponsorship } = await import("@updatenight/db");
 	const sponsorships = await Sponsorship.find({})
@@ -1431,6 +1461,7 @@ admin.post(
 		const { Sponsorship } = await import("@updatenight/db");
 		const { ids } = c.req.valid("json");
 		await Sponsorship.updateMany({ _id: { $in: ids } }, { status: "active" });
+		await syncSponsoredEntriesOf(ids);
 		return c.json({ ok: true });
 	}
 );
@@ -1442,6 +1473,7 @@ admin.post(
 		const { Sponsorship } = await import("@updatenight/db");
 		const { ids } = c.req.valid("json");
 		await Sponsorship.updateMany({ _id: { $in: ids } }, { status: "canceled" });
+		await syncSponsoredEntriesOf(ids);
 		return c.json({ ok: true });
 	}
 );
@@ -1561,46 +1593,12 @@ admin.post(
 );
 
 admin.post("/scrape/github-trigger", async (c) => {
-	const { discoverGitHubStars, runJob } = await import("@updatenight/scraper");
-	const { connectMongo, RawSource, ScrapeJob } = await import(
-		"@updatenight/db"
+	const { ingestGithubStars, claimAndRun } = await import(
+		"@updatenight/scraper"
 	);
-	await connectMongo();
-
-	const discovered = await discoverGitHubStars();
-	const job = await ScrapeJob.create({
-		status: "queued",
-		sourceKind: "github",
-		inputSize: discovered.length,
-		extractedCount: 0,
-		errors: [],
-	});
-
-	let newUrls = 0;
-	for (const pick of discovered) {
-		const result = await RawSource.findOneAndUpdate(
-			{ kind: "github", url: pick.url },
-			{
-				$setOnInsert: {
-					kind: "github",
-					ref: job._id.toString(),
-					url: pick.url,
-					rawText: pick.rawText,
-					processed: false,
-				},
-			},
-			{ upsert: true, new: false }
-		);
-		if (!result) {
-			newUrls++;
-		}
-	}
-
-	runJob(job._id.toString()).catch(() => {
-		/* fire-and-forget */
-	});
-
-	return c.json({ jobId: job._id, total: discovered.length, newUrls });
+	const result = await ingestGithubStars();
+	const jobId = await claimAndRun("github");
+	return c.json({ jobId, total: result.messages, newUrls: result.inserted });
 });
 
 admin.post(
@@ -1668,7 +1666,8 @@ admin.post("/scrape/telegram-trigger", async (c) => {
 	const { ingestTelegramPosts, claimAndRun } = await import(
 		"@updatenight/scraper"
 	);
-	await ingestTelegramPosts(7);
+	// Everything the relay holds (90 days); ingest is idempotent.
+	await ingestTelegramPosts();
 	const jobId = await claimAndRun("telegram");
 	return c.json({ jobId });
 });

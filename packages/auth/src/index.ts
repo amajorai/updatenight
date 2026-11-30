@@ -10,6 +10,10 @@ function escapeInvitationHtml(value: unknown): string {
 
 import { expo } from "@better-auth/expo";
 import { configuredExtensionOrigins } from "@updatenight/config/security";
+import {
+	type SubscriptionAccess,
+	tierOfSubscription,
+} from "@updatenight/config/subscription";
 
 type Role = "user" | "editor" | "admin";
 
@@ -27,6 +31,7 @@ import {
 } from "better-auth/plugins";
 
 import { polarClient } from "./lib/payments";
+import { planCheckoutProducts } from "./plan-products";
 import { getConfiguredSocialProviders } from "./social-providers";
 
 export function createAuth() {
@@ -232,8 +237,11 @@ export function createAuth() {
 					}
 					const sub = (await Subscription.findOne({
 						userId: user.id,
-					}).lean()) as { tier?: string } | null;
-					return sub?.tier === "team" || sub?.tier === "lifetime";
+					}).lean()) as SubscriptionAccess | null;
+					// The plan as it is right now: an ended, canceled or unknown
+					// plan is free and cannot create organizations.
+					const tier = tierOfSubscription(sub);
+					return tier === "team" || tier === "lifetime";
 				},
 				// Up to 20 members per org on the team plan
 				membershipLimit: 20,
@@ -262,21 +270,9 @@ export function createAuth() {
 				enableCustomerPortal: true,
 				use: [
 					checkout({
-						products: [
-							{ productId: process.env.POLAR_PRODUCT_PRO ?? "", slug: "pro" },
-							{
-								productId: process.env.POLAR_PRODUCT_STUDIO ?? "",
-								slug: "studio",
-							},
-							{
-								productId: process.env.POLAR_PRODUCT_TEAM ?? "",
-								slug: "team",
-							},
-							{
-								productId: process.env.POLAR_PRODUCT_LIFETIME ?? "",
-								slug: "lifetime",
-							},
-						],
+						// Only the plans that are for sale. Studio and Team have no
+						// slug any more; their subscribers keep the portal below.
+						products: planCheckoutProducts(),
 						successUrl: env.POLAR_SUCCESS_URL,
 						authenticatedUsersOnly: true,
 					}),

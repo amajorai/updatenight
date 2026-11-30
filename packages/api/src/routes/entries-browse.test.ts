@@ -8,8 +8,16 @@ let listFilter: Record<string, unknown> | undefined;
 let sortValue: Record<string, number> | undefined;
 let skipValue: number | undefined;
 let limitValue: number | undefined;
+let selectValue: string | undefined;
+let detailSelect: string | undefined;
+let brandSelect: string | undefined;
+let detailBrand: Record<string, unknown> | null = null;
 
 const listQuery = {
+	select(value: string) {
+		selectValue = value;
+		return listQuery;
+	},
 	sort(value: Record<string, number>) {
 		sortValue = value;
 		return listQuery;
@@ -26,7 +34,29 @@ const listQuery = {
 		return listItems;
 	},
 };
+// The category sponsors of a kind are read with a query of their own.
+let sponsorItems: Record<string, unknown>[] = [];
+let sponsorFilter: Record<string, unknown> | undefined;
+let sponsorSort: Record<string, number> | undefined;
+let sponsorLimit: number | undefined;
+const sponsorQuery = {
+	sort(value: Record<string, number>) {
+		sponsorSort = value;
+		return sponsorQuery;
+	},
+	limit(value: number) {
+		sponsorLimit = value;
+		return sponsorQuery;
+	},
+	lean() {
+		return sponsorItems;
+	},
+};
 const findEntries = mock((filter: Record<string, unknown>) => {
+	if ("categorySponsorUntil" in filter) {
+		sponsorFilter = filter;
+		return sponsorQuery;
+	}
 	listFilter = filter;
 	return listQuery;
 });
@@ -34,10 +64,22 @@ const countEntries = mock((filter: Record<string, unknown>) => {
 	listFilter = filter;
 	return totalCount;
 });
-const findOneEntry = mock(() => ({ lean: async () => detailEntry }));
+const findOneEntry = mock(() => ({
+	select(value: string) {
+		detailSelect = value;
+		return { lean: async () => detailEntry };
+	},
+}));
+const findBrandById = mock(() => ({
+	select(value: string) {
+		brandSelect = value;
+		return { lean: async () => detailBrand };
+	},
+}));
 const aggregateEntries = mock(() => componentCounts);
 
 mock.module("@updatenight/db", () => ({
+	Brand: { findById: findBrandById },
 	Entry: {
 		aggregate: aggregateEntries,
 		countDocuments: countEntries,
@@ -60,6 +102,15 @@ beforeEach(() => {
 	sortValue = undefined;
 	skipValue = undefined;
 	limitValue = undefined;
+	sponsorItems = [];
+	sponsorFilter = undefined;
+	sponsorSort = undefined;
+	sponsorLimit = undefined;
+	selectValue = undefined;
+	detailSelect = undefined;
+	brandSelect = undefined;
+	detailBrand = null;
+	findBrandById.mockClear();
 	findEntries.mockClear();
 	countEntries.mockClear();
 	findOneEntry.mockClear();
@@ -95,6 +146,90 @@ describe("published catalog browsing", () => {
 		});
 	});
 
+	it("returns the category sponsors of the kind as a list of their own on the first page", async () => {
+		const organic = [
+			{ _id: "entry-1", kind: "tool", slug: "newest", sponsored: false },
+			{ _id: "entry-2", kind: "tool", slug: "paying", sponsored: true },
+			{ _id: "entry-3", kind: "tool", slug: "oldest", sponsored: false },
+		];
+		listItems = organic;
+		sponsorItems = [
+			{ _id: "entry-2", kind: "tool", slug: "paying", sponsored: true },
+			{ _id: "entry-9", kind: "tool", slug: "from-page-four" },
+		];
+
+		const response = await entries.request("/?kind=tool&limit=3");
+		const body = (await response.json()) as {
+			items: Record<string, unknown>[];
+			sponsored: Record<string, unknown>[];
+			total: number;
+		};
+
+		expect(response.status).toBe(200);
+		// The organic list is what it is without sponsors: same query, same
+		// order, same total, and the paying entry keeps its own place in it.
+		expect(body.items).toEqual(organic);
+		expect(body.total).toBe(21);
+		expect(listFilter).toEqual({ status: "published", kind: "tool" });
+		expect(sortValue).toEqual({ publishedAt: -1 });
+		expect(skipValue).toBe(0);
+		expect(limitValue).toBe(3);
+		// Sponsors come apart from it, each one marked.
+		expect(body.sponsored).toEqual([
+			{
+				_id: "entry-2",
+				kind: "tool",
+				slug: "paying",
+				sponsored: true,
+				sponsorLabel: "Sponsored",
+			},
+			{
+				_id: "entry-9",
+				kind: "tool",
+				slug: "from-page-four",
+				sponsored: true,
+				sponsorLabel: "Sponsored",
+			},
+		]);
+		expect(sponsorFilter).toEqual({
+			kind: "tool",
+			status: "published",
+			categorySponsorUntil: { $gt: expect.any(Date) },
+		});
+		expect(sponsorSort).toEqual({ categorySponsorUntil: 1, _id: 1 });
+		expect(sponsorLimit).toBe(5);
+	});
+
+	it("returns no sponsors after the first page or without a kind", async () => {
+		sponsorItems = [{ _id: "entry-2", kind: "tool", slug: "paying" }];
+
+		for (const query of [
+			"/?kind=tool&page=2",
+			"/?kind=tool&offset=24",
+			"/?kind=tool&limit=10&offset=1",
+			"/",
+			"/?q=vector",
+		]) {
+			const response = await entries.request(query);
+			const body = (await response.json()) as { sponsored: unknown[] };
+
+			expect(response.status).toBe(200);
+			expect(body.sponsored).toEqual([]);
+		}
+		expect(sponsorFilter).toBeUndefined();
+	});
+
+	it("takes no sponsor flag from the query string", async () => {
+		const response = await entries.request(
+			"/?kind=tool&sponsored=true&categorySponsorUntil=2099-01-01&sponsorLabel=x"
+		);
+		const body = (await response.json()) as { sponsored: unknown[] };
+
+		expect(response.status).toBe(200);
+		expect(body.sponsored).toEqual([]);
+		expect(listFilter).toEqual({ status: "published", kind: "tool" });
+	});
+
 	it("adds published component counts to component-library cards", async () => {
 		listItems = [
 			{
@@ -126,7 +261,7 @@ describe("published catalog browsing", () => {
 		const response = await entries.request("/tool/vector-atlas");
 
 		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual(detailEntry);
+		expect(await response.json()).toEqual({ ...detailEntry, brand: null });
 		expect(findOneEntry).toHaveBeenCalledWith({
 			kind: "tool",
 			slug: "vector-atlas",
@@ -143,5 +278,212 @@ describe("published catalog browsing", () => {
 
 		expect(response.status).toBe(400);
 		expect(findEntries).not.toHaveBeenCalled();
+	});
+});
+
+describe("catalog list payload", () => {
+	const listFields = [
+		"brandId",
+		"categories",
+		"componentLibrarySlug",
+		"componentPreview",
+		"componentSlug",
+		"description",
+		"docsUrl",
+		"featured",
+		"github.changedAt",
+		"homepageUrl",
+		"installSnippet",
+		"kind",
+		"name",
+		"ogImage",
+		"parentLibraryId",
+		"pricing",
+		"publishedAt",
+		"repoUrl",
+		"sharedAt",
+		"slug",
+		"sponsored",
+		"status",
+		"tagline",
+		"tags",
+	];
+
+	it("selects exactly the list fields by default", async () => {
+		const response = await entries.request("/?kind=tool&limit=50");
+
+		expect(response.status).toBe(200);
+		expect(selectValue?.split(" ").sort()).toEqual(listFields);
+		for (const heavy of ["body", "screenshots", "source", "addedBy"]) {
+			expect(selectValue?.split(" ")).not.toContain(heavy);
+		}
+	});
+
+	it("keeps full documents behind the explicit fields=full opt-in", async () => {
+		const response = await entries.request("/?kind=component&fields=full");
+
+		expect(response.status).toBe(200);
+		expect(selectValue).toBeUndefined();
+		expect(listFilter).toMatchObject({ status: "published" });
+	});
+
+	it("rejects unknown fields and withTotal values", async () => {
+		for (const query of ["fields=all", "withTotal=no"]) {
+			const response = await entries.request(`/?${query}`);
+			expect(response.status).toBe(400);
+		}
+		expect(findEntries).not.toHaveBeenCalled();
+	});
+
+	it("skips the count when withTotal=false", async () => {
+		const response = await entries.request("/?kind=tool&withTotal=false");
+		const body = await response.json();
+
+		expect(response.status).toBe(200);
+		expect(countEntries).not.toHaveBeenCalled();
+		expect(body).not.toHaveProperty("total");
+		expect(body).not.toHaveProperty("pages");
+		expect(body).toMatchObject({ items: listItems, page: 1, limit: 24 });
+	});
+
+	it("always filters list queries to published entries", async () => {
+		for (const query of ["", "fields=full", "withTotal=false", "kind=tool"]) {
+			listFilter = undefined;
+			await entries.request(`/?${query}`);
+			expect(listFilter).toMatchObject({ status: "published" });
+		}
+	});
+});
+
+describe("catalog detail payload", () => {
+	it("embeds the brand and leaves out internal fields", async () => {
+		detailEntry = {
+			_id: "entry-1",
+			brandId: "brand-1",
+			kind: "tool",
+			slug: "vector-atlas",
+		};
+		detailBrand = {
+			_id: "brand-1",
+			logo: "l.png",
+			name: "Atlas",
+			slug: "atlas",
+		};
+		const response = await entries.request("/tool/vector-atlas");
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({
+			...detailEntry,
+			brand: detailBrand,
+		});
+		expect(findBrandById).toHaveBeenCalledWith("brand-1");
+		expect(brandSelect).toBe("name slug logo");
+		expect(detailSelect?.split(" ").sort()).toEqual([
+			"-addedBy",
+			"-aiModel",
+			"-aiProcessed",
+			"-aiProcessedAt",
+			"-componentSyncNote",
+			"-github.error",
+			"-source",
+		]);
+		expect(findOneEntry).toHaveBeenCalledWith({
+			kind: "tool",
+			slug: "vector-atlas",
+			status: "published",
+		});
+	});
+
+	it("does not look up a brand for entries without one", async () => {
+		await entries.request("/tool/vector-atlas");
+
+		expect(findBrandById).not.toHaveBeenCalled();
+	});
+
+	it("lists the published components of a library in its detail response", async () => {
+		detailEntry = {
+			_id: "library-1",
+			kind: "component-library",
+			slug: "example-ui",
+		};
+		listItems = [
+			{
+				name: "Button",
+				componentSlug: "button",
+				tagline: "A button.",
+				componentPreview: { type: "image", url: "https://x.dev/b.png" },
+				installSnippet: "npx shadcn@latest add https://x.dev/r/button.json",
+				tags: ["Example UI", "component"],
+			},
+			{ name: "Hero", componentSlug: "hero", tags: ["Example UI", "block"] },
+		];
+		const response = await entries.request("/component-library/example-ui");
+
+		expect(response.status).toBe(200);
+		expect(listFilter).toEqual({
+			kind: "component",
+			parentLibraryId: "library-1",
+			status: "published",
+		});
+		expect(sortValue).toEqual({ name: 1 });
+		expect(limitValue).toBe(400);
+		expect(await response.json()).toEqual({
+			...detailEntry,
+			brand: null,
+			componentCount: 2,
+			components: [
+				{
+					name: "Button",
+					slug: "button",
+					tagline: "A button.",
+					preview: { type: "image", url: "https://x.dev/b.png" },
+					image: null,
+					installSnippet: "npx shadcn@latest add https://x.dev/r/button.json",
+					docsUrl: null,
+					block: false,
+				},
+				{
+					name: "Hero",
+					slug: "hero",
+					tagline: "",
+					preview: null,
+					image: null,
+					installSnippet: null,
+					docsUrl: null,
+					block: true,
+				},
+			],
+		});
+	});
+});
+
+describe("components in lists", () => {
+	it("leaves single components out of a list without a kind unless asked", async () => {
+		await entries.request("/");
+		expect(listFilter).toEqual({
+			status: "published",
+			kind: { $ne: "component" },
+		});
+
+		await entries.request("/?includeComponents=true");
+		expect(listFilter).toEqual({ status: "published" });
+
+		await entries.request("/?kind=component");
+		expect(listFilter).toEqual({ status: "published", kind: "component" });
+	});
+
+	it("accepts library as a short form of componentLibrarySlug", async () => {
+		await entries.request("/?kind=component&library=magic-ui");
+		expect(listFilter).toEqual({
+			status: "published",
+			kind: "component",
+			componentLibrarySlug: "magic-ui",
+		});
+
+		await entries.request("/?library=magic-ui");
+		expect(listFilter).toEqual({
+			status: "published",
+			componentLibrarySlug: "magic-ui",
+		});
 	});
 });

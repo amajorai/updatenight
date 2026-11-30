@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { ANON_QUOTAS } from "@updatenight/config";
 import { UPDATE_REQUEST_REASONS } from "@updatenight/types";
 import { z } from "zod";
 
@@ -13,7 +14,13 @@ const webUrl = z
 	.string()
 	.max(2048)
 	.url()
-	.refine((value) => ["http:", "https:"].includes(new URL(value).protocol));
+	// Every check runs, also on a value that is no URL at all, so this one
+	// must not throw for it.
+	.refine(
+		(value) =>
+			URL.canParse(value) &&
+			["http:", "https:"].includes(new URL(value).protocol)
+	);
 export const toolRequestInput = z.object({
 	url: webUrl,
 	ogTitle: z.string().max(300).nullable().optional(),
@@ -89,18 +96,36 @@ async function reserve(key: string, limit: number, expiresAt: Date) {
 	}
 	throw new PublicWriteLimitError("Too many requests");
 }
-async function admission(kind: "view" | "request", identity: string) {
+// Each kind of write has its own budget: so many per identity per hour, and
+// so many per day across all callers.
+const WRITE_BUDGETS = {
+	view: { perIdentityPerHour: 120, globalPerDay: 10_000 },
+	request: { perIdentityPerHour: 10, globalPerDay: 500 },
+	// Community writes of signed-in users, in line with the request budget.
+	// Replies are short and frequent, so they get a wider one.
+	"community-post": { perIdentityPerHour: 10, globalPerDay: 500 },
+	"community-comment": { perIdentityPerHour: 30, globalPerDay: 2000 },
+	"community-project": { perIdentityPerHour: 10, globalPerDay: 500 },
+	"community-event": { perIdentityPerHour: 10, globalPerDay: 500 },
+	// Each one creates a checkout session at the payment provider.
+	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
+	// Open to visitors, and each one stores a waiting sponsorship as well.
+	"sponsor-checkout": { perIdentityPerHour: 10, globalPerDay: 300 },
+} as const;
+type WriteKind = keyof typeof WRITE_BUDGETS;
+async function admission(kind: WriteKind, identity: string) {
+	const budget = WRITE_BUDGETS[kind];
 	const hour = Math.floor(Date.now() / 3_600_000);
 	const day = Math.floor(hour / 24);
 	await reserve(
 		`${kind}:global:${day}`,
-		kind === "view" ? 10_000 : 500,
+		budget.globalPerDay,
 		new Date((day + 2) * 86_400_000)
 	);
 	try {
 		await reserve(
 			`${kind}:identity:${identity}:${hour}`,
-			kind === "view" ? 120 : 10,
+			budget.perIdentityPerHour,
 			new Date((hour + 2) * 3_600_000)
 		);
 	} catch (error) {
@@ -113,6 +138,119 @@ async function admission(kind: "view" | "request", identity: string) {
 		);
 		throw error;
 	}
+}
+export type SearchLimitReason =
+	| "anonymous_limit"
+	| "global_budget"
+	| "rate_limit";
+// Thrown when a caller may not search right now. It carries what the 429
+// answer of the search route says.
+export class SearchLimitError extends PublicWriteLimitError {
+	readonly reason: SearchLimitReason;
+	readonly retryAfterSeconds: number;
+	constructor(reason: SearchLimitReason, retryAfterSeconds: number) {
+		super("Too many requests");
+		this.reason = reason;
+		this.retryAfterSeconds = retryAfterSeconds;
+	}
+}
+const secondsUntil = (time: number) =>
+	Math.max(1, Math.ceil((time - Date.now()) / 1000));
+// Admits one semantic search of a visitor without an account: so many per
+// address per hour. The identity is the one of the other public writes
+// (publicWriteIdentity), nothing here reads a header.
+export async function admitAnonymousSearch(identity: string): Promise<void> {
+	const hour = Math.floor(Date.now() / 3_600_000);
+	try {
+		await reserve(
+			`search:identity:${identity}:${hour}`,
+			ANON_QUOTAS.searchPerHourPerIp,
+			new Date((hour + 2) * 3_600_000)
+		);
+	} catch (error) {
+		if (error instanceof PublicWriteLimitError) {
+			throw new SearchLimitError(
+				"anonymous_limit",
+				secondsUntil((hour + 1) * 3_600_000)
+			);
+		}
+		throw error;
+	}
+}
+// Keyword search calls no provider and is charged to no budget and no plan.
+// This limit only keeps one caller from hammering the database.
+export const KEYWORD_SEARCH_PER_MINUTE = 120;
+// Admits one keyword search: so many per identity per minute. The identity is
+// the one of the other public writes (publicWriteIdentity): the account when
+// signed in, the address otherwise. There is no budget across all callers on
+// purpose: the same query is free on `GET /api/entries?q=`, and a shared cap
+// would let one caller switch search off for everybody.
+export async function admitKeywordSearch(identity: string): Promise<void> {
+	const minute = Math.floor(Date.now() / 60_000);
+	try {
+		await reserve(
+			`keyword-search:identity:${identity}:${minute}`,
+			KEYWORD_SEARCH_PER_MINUTE,
+			new Date((minute + 2) * 60_000)
+		);
+	} catch (error) {
+		if (error instanceof PublicWriteLimitError) {
+			throw new SearchLimitError(
+				"rate_limit",
+				secondsUntil((minute + 1) * 60_000)
+			);
+		}
+		throw error;
+	}
+}
+// Takes one query embedding from the shared daily budget of all visitors
+// without an account. Callers reserve here only for a query that is not in
+// the cache, right before the provider call, so cached queries cost nothing
+// and the budget bounds what rotating addresses can spend.
+export async function reserveAnonymousEmbedding(): Promise<void> {
+	const day = Math.floor(Date.now() / 86_400_000);
+	try {
+		await reserve(
+			`search:global:${day}`,
+			ANON_QUOTAS.uncachedEmbeddingsPerDay,
+			new Date((day + 2) * 86_400_000)
+		);
+	} catch (error) {
+		if (error instanceof PublicWriteLimitError) {
+			throw new SearchLimitError(
+				"global_budget",
+				secondsUntil((day + 1) * 86_400_000)
+			);
+		}
+		throw error;
+	}
+}
+// Admits one fast-track checkout of a signed-in user, or throws
+// PublicWriteLimitError when the hourly budget of that user or the daily
+// budget of all users is used up.
+export async function admitFastTrackCheckout(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("fast-track-checkout", hash(`user:${userId}`));
+}
+// Admits one sponsor checkout. The identity is the one of the other public
+// writes (publicWriteIdentity), nothing here reads a header.
+export async function admitSponsorCheckout(identity: string): Promise<void> {
+	await admission("sponsor-checkout", identity);
+}
+export type CommunityWriteKind = "post" | "comment" | "project" | "event";
+// Admits one community write of a signed-in user, or throws
+// PublicWriteLimitError when the user's hourly budget or the global daily
+// budget for that kind of write is used up.
+export async function admitCommunityWrite(
+	kind: CommunityWriteKind,
+	userId: string
+): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission(`community-${kind}`, hash(`user:${userId}`));
 }
 export async function recordPublicView(
 	entryId: string,

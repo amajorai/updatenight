@@ -128,6 +128,58 @@ describe("catalog API client", () => {
 		expect(result.items[0]?.score).toBe(0.91);
 	});
 
+	test("decodes the keyword answer of a server without an embedding key", async () => {
+		const client = createApiClient({
+			baseUrl: "https://catalog.example",
+			fetcher: async () =>
+				Response.json({
+					items: [
+						{
+							...ENTRY,
+							_id: "entry-1",
+							entryId: "entry-1",
+							score: 12.5,
+							status: "published",
+						},
+					],
+					total: 1,
+					query: "pixel",
+					mode: "keyword",
+					blurred: false,
+				}),
+		});
+		const result = await client.semanticSearch({
+			query: "pixel",
+			limit: 20,
+			token: "test-token",
+		});
+		expect(result.items).toHaveLength(1);
+		expect(result.items[0]?.slug).toBe("pixel-editor");
+		expect(result.total).toBe(1);
+		expect(result.mode).toBe("keyword");
+
+		const empty = createApiClient({
+			baseUrl: "https://catalog.example",
+			fetcher: async () =>
+				Response.json({
+					items: [],
+					total: 0,
+					query: "the",
+					mode: "keyword",
+					blurred: false,
+				}),
+		});
+		expect(
+			(
+				await empty.semanticSearch({
+					query: "the",
+					limit: 20,
+					token: "test-token",
+				})
+			).items,
+		).toEqual([]);
+	});
+
 	test("uses the documented API URL and secure default", () => {
 		expect(
 			resolveApiBase({ UPDATENIGHT_API_URL: "https://api.example/" }),

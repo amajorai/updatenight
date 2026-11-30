@@ -121,12 +121,7 @@ export default async function ComponentPage({
 							subtitle={component.tagline}
 							title={component.name}
 						/>
-						<SavePopover
-							alwaysVisible
-							entryId={component._id}
-							ogImage={fallbackImage}
-							size="md"
-						/>
+						<SavePopover entryId={component._id} size="md" />
 					</div>
 
 					<div className="overflow-hidden rounded-2xl border border-border bg-muted/30 p-3 sm:p-4">

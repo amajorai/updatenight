@@ -1,10 +1,14 @@
 import { zValidator } from "@hono/zod-validator";
+import { SPONSORSHIP_TIERS } from "@updatenight/config";
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
 	buildEntryListFilter,
 	buildEntryListPage,
+	ENTRY_DETAIL_BRAND_FIELDS,
+	ENTRY_DETAIL_EXCLUDED_FIELDS,
+	ENTRY_LIST_FIELDS,
 } from "../lib/entry-list-query.ts";
 import {
 	PublicWriteLimitError,
@@ -17,6 +21,35 @@ import type { AppEnv } from "../types.ts";
 
 const entries = new Hono<AppEnv>();
 
+const SPONSORED_LABEL = "Sponsored";
+
+// The category sponsors of a kind that run right now, for the first page of
+// the list of that kind. They are a list of their own: the organic query, its
+// order and its total are not touched, and a sponsored entry keeps its
+// ordinary place in the organic results as well.
+async function categorySponsors(
+	kind: string | undefined,
+	firstPage: boolean
+): Promise<Record<string, unknown>[]> {
+	if (!(kind && firstPage)) {
+		return [];
+	}
+	const { Entry } = await import("@updatenight/db");
+	const rows = (await Entry.find({
+		kind,
+		status: "published",
+		categorySponsorUntil: { $gt: new Date() },
+	})
+		.sort({ categorySponsorUntil: 1, _id: 1 })
+		.limit(SPONSORSHIP_TIERS.starter.maxSlots)
+		.lean()) as Record<string, unknown>[];
+	return rows.map((row) => ({
+		...row,
+		sponsored: true,
+		sponsorLabel: SPONSORED_LABEL,
+	}));
+}
+
 entries.get(
 	"/",
 	zValidator(
@@ -25,28 +58,48 @@ entries.get(
 			kind: z.enum(CATALOG_ENTRY_KINDS).optional(),
 			category: z.string().max(500).optional(),
 			componentLibrarySlug: z.string().max(200).optional(),
+			// Short alias of componentLibrarySlug: the components of one library.
+			library: z.string().max(200).optional(),
+			// A list without a kind leaves single components out unless this is true.
+			includeComponents: z.enum(["true", "false"]).default("false"),
 			pricing: z.string().max(50).optional(),
 			q: z.string().max(500).optional(),
 			tags: z.string().max(500).optional(),
 			page: z.coerce.number().int().min(1).max(1_000_000).default(1),
 			limit: z.coerce.number().int().min(1).max(200).default(24),
 			offset: z.coerce.number().int().min(0).max(1_000_000).optional(),
+			fields: z.enum(["list", "full"]).default("list"),
+			withTotal: z.enum(["true", "false"]).default("true"),
 		})
 	),
 	async (c) => {
 		const params = c.req.valid("query");
 		const { kind } = params;
 		const { Entry } = await import("@updatenight/db");
-		const filter = buildEntryListFilter(params);
+		const filter = buildEntryListFilter({
+			category: params.category,
+			componentLibrarySlug: params.componentLibrarySlug ?? params.library,
+			hideComponents: params.includeComponents !== "true",
+			kind: params.kind,
+			pricing: params.pricing,
+			q: params.q,
+			tags: params.tags,
+		});
 		const page = buildEntryListPage(params);
-		const [items, total] = await Promise.all([
-			Entry.find(filter)
-				.sort({ publishedAt: -1 })
-				.skip(page.skip)
-				.limit(page.limit)
-				.lean(),
-			Entry.countDocuments(filter),
+		const listQuery = Entry.find(filter)
+			.sort({ publishedAt: -1 })
+			.skip(page.skip)
+			.limit(page.limit);
+		if (params.fields === "list") {
+			listQuery.select(ENTRY_LIST_FIELDS);
+		}
+		const [items, total, sponsored] = await Promise.all([
+			listQuery.lean(),
+			params.withTotal === "true" ? Entry.countDocuments(filter) : undefined,
+			categorySponsors(kind, page.skip === 0),
 		]);
+		const pages =
+			total === undefined ? undefined : Math.ceil(total / page.limit);
 		if (kind === "component-library") {
 			const componentCounts = await Entry.aggregate([
 				{
@@ -69,34 +122,84 @@ entries.get(
 					...item,
 					componentCount: countsByLibraryId.get(String(item._id)) ?? 0,
 				})),
+				sponsored,
 				total,
 				page: page.page,
 				limit: page.limit,
 				offset: page.offset,
-				pages: Math.ceil(total / page.limit),
+				pages,
 			});
 		}
 
 		return c.json({
 			items,
+			sponsored,
 			total,
 			page: page.page,
 			limit: page.limit,
 			offset: page.offset,
-			pages: Math.ceil(total / page.limit),
+			pages,
 		});
 	}
 );
 
 entries.get("/:kind/:slug", async (c) => {
 	const { kind, slug } = c.req.param();
-	const { Entry } = await import("@updatenight/db");
-	const entry = await Entry.findOne({ kind, slug, status: "published" }).lean();
+	const { Brand, Entry } = await import("@updatenight/db");
+	const entry = await Entry.findOne({ kind, slug, status: "published" })
+		.select(ENTRY_DETAIL_EXCLUDED_FIELDS)
+		.lean();
 	if (!entry) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	return c.json(entry);
+	const { brandId } = entry as { brandId?: unknown };
+	const brand = brandId
+		? await Brand.findById(brandId).select(ENTRY_DETAIL_BRAND_FIELDS).lean()
+		: null;
+	if (kind === "component-library") {
+		const components = await publishedLibraryComponents(
+			(entry as { _id: unknown })._id
+		);
+		return c.json({
+			...entry,
+			brand: brand ?? null,
+			componentCount: components.length,
+			components,
+		});
+	}
+	return c.json({ ...entry, brand: brand ?? null });
 });
+
+/** The most components a library detail response lists. */
+const LIBRARY_DETAIL_COMPONENT_LIMIT = 400;
+
+/** Card fields of the published components of one library, by name. */
+async function publishedLibraryComponents(
+	libraryId: unknown
+): Promise<Record<string, unknown>[]> {
+	const { Entry } = await import("@updatenight/db");
+	const rows = (await Entry.find({
+		kind: "component",
+		parentLibraryId: libraryId,
+		status: "published",
+	})
+		.select(
+			"name componentSlug tagline componentPreview ogImage installSnippet docsUrl tags"
+		)
+		.sort({ name: 1 })
+		.limit(LIBRARY_DETAIL_COMPONENT_LIMIT)
+		.lean()) as Record<string, unknown>[];
+	return rows.map((row) => ({
+		name: row.name,
+		slug: row.componentSlug,
+		tagline: row.tagline ?? "",
+		preview: row.componentPreview ?? null,
+		image: row.ogImage ?? null,
+		installSnippet: row.installSnippet ?? null,
+		docsUrl: row.docsUrl ?? null,
+		block: Array.isArray(row.tags) && row.tags.includes("block"),
+	}));
+}
 
 entries.get("/:kind/:slug/files", async (c) => {
 	const { kind, slug } = c.req.param();

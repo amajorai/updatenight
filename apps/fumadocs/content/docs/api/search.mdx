@@ -1,9 +1,18 @@
 ---
 title: Search
-description: Semantic search across the catalog, with quota-aware access for signed-in users.
+description: Search across the catalog by keyword, or by meaning on a server with an embedding provider. Open to visitors and accounts.
 ---
 
-The Search API uses vector embeddings to find conceptually related catalog entries.
+The Search API finds published catalog entries. It always answers: by keyword from a text index, or by meaning from vector embeddings on a server that has an embedding provider.
+
+## Two modes
+
+| `mode` | When | Cost |
+|--------|------|------|
+| `keyword` | The server has no embedding provider or no vector store, the store holds no vectors, or a call to the provider failed. | Free. Charged to no plan and no visitor limit. One limit of 120 searches per minute per caller. |
+| `semantic` | The server has an embedding provider and embedded entries. | Counted against the limits below. |
+
+The request and the answer are the same in both modes, and the answer says which mode was used. Keyword mode ranks by where the words are found (name first, then tags, categories, tagline, description). When no word is found, entries whose name starts with the query are returned. A query of only common words or symbols, such as `the` or `.*`, gives an empty list, not an error.
 
 ## Endpoint
 
@@ -48,31 +57,64 @@ POST /api/search
   ],
   "total": 1,
   "query": "TypeScript agent framework with tool calling",
+  "mode": "semantic",
   "blurred": false
 }
 ```
 
-Each item includes the catalog entry ID and homepage URL used by the CLI and browser extension, plus display fields such as `categories`, `tags`, `screenshots`, and component metadata when present.
+Each item includes the catalog entry ID and homepage URL used by the CLI and browser extension, plus display fields such as `categories`, `tags`, `screenshots`, and component metadata when present. `score` is a cosine similarity (at most 1) in semantic mode and a text score in keyword mode (0 for a name match); compare scores only within one answer.
 
-## Authentication and quotas
+## Who can search, and how much
 
-Anonymous requests and authenticated requests that have exhausted their quota return HTTP `200` with a blurred response. No catalog items are included in that response.
+No account is needed. In semantic mode a request with a session cookie or Bearer token is counted against the plan of that account; a request without one is counted against the network address it comes from. Keyword mode is not counted against these limits.
+
+| Who | Limit |
+|-----|-------|
+| No account | 60 per hour per network address |
+| Free | 300 per 24 hours |
+| Pro | 2,000 per 24 hours |
+| Lifetime | 2,000 per 24 hours |
+| Studio (no longer sold) | 5,000 per 24 hours |
+| Team (no longer sold) | 10,000 per 24 hours |
+
+Visitors also share one budget of 20,000 new query embeddings per day. A query whose embedding is already in the cache does not use that budget. Accounts are never stopped by the visitor limits.
+
+The numbers are exported by `@updatenight/config` as `TIER_QUOTAS` and `ANON_QUOTAS`.
+
+## Limit reached
+
+A limited request gets HTTP `429`, a `Retry-After` header and this body. It never gets a `200` with hidden results.
 
 ```json
 {
-  "blurred": true,
-  "count": 0
+  "error": "Search limit for visitors reached. Sign in for a higher limit or try again later.",
+  "reason": "anonymous_limit",
+  "retryAfterSeconds": 1800
 }
 ```
 
-The `count` is the number of items exposed in the response. It is not the number of hidden matches.
+| `reason` | Meaning |
+|----------|---------|
+| `anonymous_limit` | A visitor used the 60 searches of this hour from this address. |
+| `global_budget` | The shared daily budget of visitors is used up. Signing in helps. |
+| `daily_limit` | The account used the searches of its plan for this 24 hour window. |
+| `rate_limit` | Keyword mode: more than 120 searches in this minute from this account or address. |
 
-| Plan | Search window | Weekly cap |
-|------|---------------|------------|
-| Free | 3 per 24 hours | 10 |
-| Pro | 30 per 5 hours | 500 |
-| Studio | 150 per 5 hours | 2,500 |
-| Team | 300 per 5 hours | 5,000 |
-| Lifetime | 30 per 5 hours | 500 |
+Successful answers always carry `"blurred": false`. The field is kept for older clients.
 
-Use a session cookie or Bearer token for semantic results. See [Authentication](/docs/api/authentication) for token setup.
+## Other errors
+
+| Status | Body | Meaning |
+|--------|------|---------|
+| `400` | validation error | `q` is missing or too long, or `kind` or `limit` is not valid. |
+| `403` | `{ "error": "Forbidden origin" }` | A browser request from an origin that is not allowed. |
+
+The endpoint does not answer `503` on a server without an embedding provider. It answers by keyword.
+
+`GET /api/capabilities` tells a client up front whether AI chat is on and whether search answers by meaning. `semanticSearch` is `false` when search answers by keyword only:
+
+```json
+{ "chat": true, "semanticSearch": true }
+```
+
+It is public and may be cached for five minutes. See [Authentication](/docs/api/authentication) for token setup.

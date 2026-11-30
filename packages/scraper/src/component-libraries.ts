@@ -16,7 +16,7 @@ import {
 } from "@updatenight/types/entry";
 import { z } from "zod";
 
-const MAX_COMPONENTS_PER_LIBRARY = 100;
+export const MAX_COMPONENTS_PER_LIBRARY = 400;
 const MAX_HTML_BYTES = 2_000_000;
 const MAX_REDIRECTS = 4;
 const COMPONENT_BATCH_SIZE = 3;
@@ -78,6 +78,30 @@ interface ComponentLibraryScrapeJob {
 	inputSize: number;
 	save: () => Promise<unknown>;
 	status: "queued" | "running" | "done" | "failed";
+}
+
+/**
+ * A public fetch failure the bulk pipeline can tell apart: an unresolvable
+ * host or HTTP 404/410 means a dead link, other failures do not.
+ */
+export class PublicFetchError extends Error {
+	readonly code: "content-type" | "dns" | "http" | "redirect";
+	/** The redirect target, for a redirect the caller chose not to follow. */
+	readonly location?: string;
+	readonly status?: number;
+
+	constructor(
+		message: string,
+		code: "content-type" | "dns" | "http" | "redirect",
+		status?: number,
+		location?: string
+	) {
+		super(message);
+		this.name = "PublicFetchError";
+		this.code = code;
+		this.status = status;
+		this.location = location;
+	}
 }
 
 interface ResolvedPublicUrl {
@@ -189,7 +213,10 @@ async function resolvePublicHttpsUrl(
 		try {
 			addresses = await dnsLookup(hostname, { all: true, verbatim: true });
 		} catch {
-			throw new Error("Scrape URL hostname could not be resolved");
+			throw new PublicFetchError(
+				"Scrape URL hostname could not be resolved",
+				"dns"
+			);
 		}
 		if (
 			addresses.length === 0 ||
@@ -205,6 +232,32 @@ async function resolvePublicHttpsUrl(
 		throw new Error("Scrape URL hostname could not be resolved");
 	}
 	return { address, url };
+}
+
+type LookupCallback = (
+	error: NodeJS.ErrnoException | null,
+	address: string | LookupAddress[],
+	family?: number
+) => void;
+
+/**
+ * A socket lookup pinned to the address that passed the public check, so a
+ * second DNS answer cannot point the request somewhere private. Bun asks
+ * with `all: true` and then needs the list form; answering with a bare
+ * address there fails every request with "Invalid IP address".
+ */
+export function pinnedLookup(address: LookupAddress) {
+	return (
+		_host: string,
+		options: { all?: boolean } | undefined,
+		callback: LookupCallback
+	): void => {
+		if (options?.all) {
+			callback(null, [address]);
+			return;
+		}
+		callback(null, address.address, address.family);
+	};
 }
 
 export async function assertPublicHttpsUrl(value: string): Promise<URL> {
@@ -237,9 +290,13 @@ async function readBoundedBody(response: IncomingMessage): Promise<string> {
 	return new TextDecoder().decode(bytes);
 }
 
+const HTML_ACCEPT = "text/html,application/xhtml+xml";
+
 function requestPublicHtml(
 	url: URL,
-	address: LookupAddress
+	address: LookupAddress,
+	accept: string = HTML_ACCEPT,
+	extraHeaders: Record<string, string> = {}
 ): Promise<IncomingMessage> {
 	return new Promise((resolve, reject) => {
 		const hostname = url.hostname.replace(/^\[|\]$/g, "");
@@ -247,11 +304,11 @@ function requestPublicHtml(
 			url,
 			{
 				headers: {
-					Accept: "text/html,application/xhtml+xml",
+					...extraHeaders,
+					Accept: accept,
 					"User-Agent": "UpdateNightBot/1.0 (+https://updatenight.com)",
 				},
-				lookup: (_host, _options, callback) =>
-					callback(null, address.address, address.family),
+				lookup: pinnedLookup(address),
 				signal: AbortSignal.timeout(10_000),
 				...(isIP(hostname) ? {} : { servername: hostname }),
 			},
@@ -262,10 +319,50 @@ function requestPublicHtml(
 	});
 }
 
-export async function fetchPublicHtml(value: string): Promise<PublicHtmlPage> {
+/** Options of one guarded request that is not a plain HTML page fetch. */
+export interface PublicRequestOptions {
+	accept?: string;
+	/**
+	 * Decides whether a redirect is followed. Returning false stops the
+	 * request with a `redirect` error that carries the target. Default: every
+	 * public HTTPS redirect is followed, as for HTML pages.
+	 */
+	allowRedirect?: (from: URL, to: URL) => boolean;
+	/**
+	 * Extra request headers for one host only, for example a token for
+	 * api.github.com. They are sent only while the request URL is on
+	 * `host`, never after a redirect to another host.
+	 */
+	hostHeaders?: { headers: Record<string, string>; host: string };
+}
+
+export interface PublicResponse {
+	response: IncomingMessage;
+	url: string;
+}
+
+/**
+ * The guarded request path shared by every fetch here: public HTTPS only,
+ * DNS pinned to the checked address, every redirect target checked again,
+ * the same redirect cap. Answers with the open 2xx response; the caller
+ * checks its content type and reads it with a bounded reader.
+ */
+export async function openPublicResponse(
+	value: string,
+	options: PublicRequestOptions = {}
+): Promise<PublicResponse> {
 	let resolved = await resolvePublicHttpsUrl(value);
 	for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount++) {
-		const response = await requestPublicHtml(resolved.url, resolved.address);
+		const extraHeaders =
+			options.hostHeaders && resolved.url.hostname === options.hostHeaders.host
+				? options.hostHeaders.headers
+				: {};
+		const response = await requestPublicHtml(
+			resolved.url,
+			resolved.address,
+			options.accept ?? HTML_ACCEPT,
+			extraHeaders
+		);
 
 		const statusCode = response.statusCode ?? 0;
 		if (statusCode >= 300 && statusCode < 400) {
@@ -274,34 +371,93 @@ export async function fetchPublicHtml(value: string): Promise<PublicHtmlPage> {
 			if (!location || redirectCount === MAX_REDIRECTS) {
 				throw new Error("Scrape URL exceeded the redirect limit");
 			}
-			resolved = await resolvePublicHttpsUrl(
-				new URL(location, resolved.url).href
-			);
+			const target = new URL(location, resolved.url);
+			if (
+				options.allowRedirect &&
+				!options.allowRedirect(resolved.url, target)
+			) {
+				throw new PublicFetchError(
+					`Redirect to ${target.origin}${target.pathname} was not followed`,
+					"redirect",
+					statusCode,
+					target.href
+				);
+			}
+			resolved = await resolvePublicHttpsUrl(target.href);
 			continue;
 		}
 
 		if (statusCode < 200 || statusCode >= 300) {
 			response.destroy();
-			throw new Error(`Component page returned HTTP ${statusCode}`);
+			throw new PublicFetchError(
+				`Component page returned HTTP ${statusCode}`,
+				"http",
+				statusCode
+			);
 		}
-		const contentTypeHeader = response.headers["content-type"];
-		const contentTypes: string[] = [];
-		if (Array.isArray(contentTypeHeader)) {
-			contentTypes.push(...contentTypeHeader);
-		} else if (contentTypeHeader) {
-			contentTypes.push(contentTypeHeader);
-		}
-		if (
-			contentTypes.some(
-				(contentType) => !HTML_CONTENT_TYPE_RE.test(contentType)
-			)
-		) {
-			response.destroy();
-			throw new Error("Component pages must be HTML");
-		}
-		return { html: await readBoundedBody(response), url: resolved.url.href };
+		return { response, url: resolved.url.href };
 	}
 	throw new Error("Scrape URL exceeded the redirect limit");
+}
+
+function responseContentTypes(response: IncomingMessage): string[] {
+	const contentTypeHeader = response.headers["content-type"];
+	const contentTypes: string[] = [];
+	if (Array.isArray(contentTypeHeader)) {
+		contentTypes.push(...contentTypeHeader);
+	} else if (contentTypeHeader) {
+		contentTypes.push(contentTypeHeader);
+	}
+	return contentTypes;
+}
+
+export async function fetchPublicHtml(value: string): Promise<PublicHtmlPage> {
+	const { response, url } = await openPublicResponse(value);
+	if (
+		responseContentTypes(response).some(
+			(contentType) => !HTML_CONTENT_TYPE_RE.test(contentType)
+		)
+	) {
+		response.destroy();
+		throw new PublicFetchError("Component pages must be HTML", "content-type");
+	}
+	return { html: await readBoundedBody(response), url };
+}
+
+export interface PublicTextPage {
+	text: string;
+	url: string;
+}
+
+/**
+ * A JSON or XML document through the same guarded path as HTML pages. The
+ * response must name one of `allowedContentTypes` (media type only, no
+ * parameters), and the body has the same 2 MB cap.
+ */
+export async function fetchPublicText(
+	value: string,
+	allowedContentTypes: readonly string[],
+	options: PublicRequestOptions = {}
+): Promise<PublicTextPage> {
+	const allowed = allowedContentTypes.map((type) => type.toLowerCase());
+	const { response, url } = await openPublicResponse(value, {
+		...options,
+		accept: options.accept ?? allowed.join(","),
+	});
+	const contentTypes = responseContentTypes(response);
+	const accepted =
+		contentTypes.length > 0 &&
+		contentTypes.every((contentType) =>
+			allowed.includes((contentType.split(";")[0] ?? "").trim().toLowerCase())
+		);
+	if (!accepted) {
+		response.destroy();
+		throw new PublicFetchError(
+			`Expected ${allowed.join(" or ")}`,
+			"content-type"
+		);
+	}
+	return { text: await readBoundedBody(response), url };
 }
 
 function decodeHtml(value: string): string {
@@ -366,7 +522,7 @@ function resolveHttpsMedia(
 	}
 }
 
-function extractPageMetadata(
+export function extractPageMetadata(
 	html: string,
 	pageUrl: string
 ): ComponentPageMetadata {
@@ -397,7 +553,7 @@ function extractPageMetadata(
 	};
 }
 
-async function retainPublicMedia(
+export async function retainPublicMedia(
 	metadata: ComponentPageMetadata,
 	assertUrl: ComponentLibraryNetwork["assertPublicHttpsUrl"]
 ): Promise<ComponentPageMetadata> {
@@ -418,7 +574,7 @@ async function retainPublicMedia(
 	return { ...metadata, image, video };
 }
 
-function titleFromSlug(slug: string): string {
+export function titleFromSlug(slug: string): string {
 	return slug
 		.split("-")
 		.map((part) => part.charAt(0).toUpperCase() + part.slice(1))

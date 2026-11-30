@@ -1,4 +1,5 @@
 import type { ScrapeSourceKind } from "@updatenight/types";
+import { GITHUB_STARS_CHANNEL } from "./bulk/shares.ts";
 
 const BATCH_SIZE = 3;
 const WWW_RE = /^www\./;
@@ -25,37 +26,6 @@ export async function enqueue(
 		processed: false,
 	});
 	return job._id.toString();
-}
-
-/**
- * Creates a job, claims all unprocessed RawSources of `sourceKind`, and runs them.
- * Used by Discord and Telegram scrapers after ingestion deposits RawSources.
- */
-export async function claimAndRun(
-	sourceKind: ScrapeSourceKind
-): Promise<string> {
-	const { ScrapeJob, RawSource } = await import("@updatenight/db");
-
-	const job = await ScrapeJob.create({
-		status: "queued",
-		sourceKind,
-		inputSize: 0,
-		extractedCount: 0,
-		errors: [],
-	});
-	const jobId = job._id.toString();
-
-	const updateResult = await RawSource.updateMany(
-		{ kind: sourceKind, processed: false },
-		{ $set: { ref: jobId } }
-	);
-
-	job.inputSize = updateResult.modifiedCount;
-	await job.save();
-
-	// biome-ignore lint/suspicious/noEmptyBlockStatements: intentional fire-and-forget
-	runJob(jobId).catch((_err) => {});
-	return jobId;
 }
 
 function hostnameFromUrl(url: string): string {
@@ -228,6 +198,15 @@ async function processSource(
 	if (!source.url) {
 		return { extracted: 0 };
 	}
+	if (
+		source.kind === "discord" ||
+		source.kind === "telegram" ||
+		source.rawPayload?.channelName === GITHUB_STARS_CHANNEL
+	) {
+		// Discord, Telegram and GitHub stars rows go through the bulk pipeline
+		// (packages/scraper/src/bulk), which classifies before it writes.
+		return { extracted: 0 };
+	}
 
 	const { Entry } = await import("@updatenight/db");
 	const fields = buildEntryFields(source);
@@ -294,69 +273,6 @@ async function processSource(
 			error: err instanceof Error ? err.message : String(err),
 		};
 	}
-}
-
-export interface RunOneResult {
-	errors: string[];
-	jobId: string;
-	status: string;
-	url: string;
-}
-
-/**
- * Picks one unprocessed RawSource of `kind`, creates a job, and runs it synchronously.
- * Retries up to `maxTries` times, skipping sources that produce no extraction and no errors
- * (e.g. entries that already exist via dedup).
- */
-export async function runOneJob(
-	kind: ScrapeSourceKind,
-	maxTries = 10
-): Promise<RunOneResult> {
-	const { ScrapeJob, RawSource } = await import("@updatenight/db");
-	const skipped: string[] = [];
-
-	for (let i = 0; i < maxTries; i++) {
-		const query =
-			skipped.length > 0
-				? { kind, processed: false, _id: { $nin: skipped } }
-				: { kind, processed: false };
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean
-		const source = (await RawSource.findOne(query).lean()) as any;
-
-		if (!source) {
-			throw new Error(`No more unprocessed ${kind} sources (tried ${i})`);
-		}
-
-		const job = await ScrapeJob.create({
-			status: "queued",
-			sourceKind: kind,
-			inputSize: 1,
-			extractedCount: 0,
-			errors: [],
-		});
-		const jobId = job._id.toString();
-
-		await RawSource.updateOne({ _id: source._id }, { $set: { ref: jobId } });
-		await runJob(jobId);
-
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean
-		const updatedJob = (await ScrapeJob.findById(jobId).lean()) as any;
-		const hasErrors = (updatedJob?.errors?.length ?? 0) > 0;
-		const extracted = (updatedJob?.extractedCount ?? 0) > 0;
-
-		if (extracted || hasErrors) {
-			return {
-				jobId,
-				status: updatedJob?.status ?? "unknown",
-				errors: updatedJob?.errors ?? [],
-				url: source.url ?? "",
-			};
-		}
-
-		skipped.push(String(source._id));
-	}
-
-	throw new Error(`Could not import from first ${maxTries} ${kind} sources`);
 }
 
 export async function runJob(jobId: string): Promise<void> {

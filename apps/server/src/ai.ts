@@ -1,12 +1,13 @@
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 import { google } from "@ai-sdk/google";
+import { CHAT_UNAVAILABLE, chatAvailable } from "@updatenight/api/capabilities";
 import {
 	checkAndConsumeQuota,
 	getOrCreatePersonalOrg,
 	getUserTier,
 } from "@updatenight/api/quota";
 import { auth } from "@updatenight/auth";
-import { trustedMutation } from "@updatenight/config/security";
+import { trustedApiMutation } from "@updatenight/config/security";
 import { env } from "@updatenight/env/server";
 import {
 	convertToModelMessages,
@@ -145,8 +146,19 @@ aiChat.post(
 		onError: (c) => c.json({ error: "Chat body too large" }, 413),
 	}),
 	async (c) => {
-		if (!trustedMutation(c.req.raw.headers, c.req.url, [env.CORS_ORIGIN])) {
+		if (
+			!trustedApiMutation(c.req.raw.headers, c.req.url, {
+				BETTER_AUTH_URL: env.BETTER_AUTH_URL,
+				CORS_EXTENSION_ORIGINS: process.env.CORS_EXTENSION_ORIGINS,
+				CORS_ORIGIN: env.CORS_ORIGIN,
+			})
+		) {
 			return c.json({ error: "Forbidden origin" }, 403);
+		}
+		// Chat is off without a provider key. Answered before the session, the
+		// stream slot and the quota, so nothing is charged for it.
+		if (!chatAvailable()) {
+			return c.json(CHAT_UNAVAILABLE, 503);
 		}
 
 		let release: (() => void) | null = null;

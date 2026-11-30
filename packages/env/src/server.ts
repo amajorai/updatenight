@@ -27,8 +27,13 @@ export const env = createEnv({
 		// Billing (Polar) — optional, billing flows disabled when absent
 		POLAR_ACCESS_TOKEN: z.string().min(1).optional(),
 		POLAR_SANDBOX: z.enum(["true", "false"]).optional(),
+		// Only needed with a personal access token; organization tokens carry it.
+		POLAR_ORGANIZATION_ID: z.string().min(1).optional(),
 		POLAR_SUCCESS_URL: z.string().url().optional(),
 		POLAR_PRODUCT_PROJECT_PACK: z.string().min(1).optional(),
+		// One-time fee for a fast-track review of a submitted tool. Without it
+		// the fast-track route answers 503 and nothing is sold.
+		POLAR_PRODUCT_FAST_TRACK: z.string().min(1).optional(),
 		POLAR_WEBHOOK_SECRET: z.string().min(1).optional(),
 		POLAR_PRODUCT_SPONSOR_STARTER: z.string().min(1).optional(),
 		POLAR_PRODUCT_SPONSOR_NEWSLETTER: z.string().min(1).optional(),
@@ -41,7 +46,11 @@ export const env = createEnv({
 		// AI — optional, falls back to Claude Code OAuth if configured
 		GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
 		ANTHROPIC_API_KEY: z.string().min(1).optional(),
-		EMBEDDING_MODEL: z.string().default("text-embedding-004"),
+		EMBEDDING_MODEL: z.string().default("gemini-embedding-2"),
+		// Embeddings through the OpenCode Go plan. When the key is set it is used
+		// for embeddings instead of the Google key. Chat still needs the Google key.
+		OPENCODE_API_KEY: z.string().min(1).optional(),
+		OPENCODE_BASE_URL: z.string().url().optional(),
 
 		// Vector search (Postgres + pgvector) — optional, semantic search disabled when absent
 		POSTGRES_URL: z.string().min(1).optional(),

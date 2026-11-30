@@ -1,0 +1,46 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "aceternity",
+  "homepage": "https://ui.aceternity.com",
+  "items": [
+    {
+      "name": "bento-grid",
+      "type": "registry:ui",
+      "title": "Bento Grid",
+      "description": "A skewed grid layout with title, description and a header component.",
+      "files": [{ "path": "registry/bento-grid.tsx", "type": "registry:ui" }]
+    },
+    {
+      "name": "3d-card",
+      "type": "registry:component",
+      "description": "A card perspective effect, hover over the card to elevate card elements.",
+      "files": [
+        { "path": "registry/3d-card.tsx", "type": "registry:component" }
+      ]
+    },
+    {
+      "name": "hero-section-one",
+      "type": "registry:block",
+      "title": "Hero Section One",
+      "files": [
+        {
+          "path": "registry/blocks/hero-section-one.tsx",
+          "type": "registry:block"
+        }
+      ]
+    },
+    { "name": "utils", "type": "registry:lib", "files": [] },
+    { "name": "use-outside-click", "type": "registry:hook", "files": [] },
+    { "name": "theme-dark", "type": "registry:theme" },
+    { "name": "new-york", "type": "registry:style" },
+    { "name": "bento-grid-demo", "type": "registry:example", "files": [] },
+    { "name": "bento-grid-demo-2", "type": "registry:component", "files": [] },
+    { "name": "internal-helper", "type": "registry:internal" },
+    { "name": "index", "type": "registry:ui" },
+    {
+      "name": "bento-grid",
+      "type": "registry:ui",
+      "title": "Duplicate Bento Grid"
+    }
+  ]
+}

@@ -23,6 +23,7 @@ interface ApiEntry {
 	name: string;
 	ogImage?: string;
 	pricing: string;
+	sharedAt?: string;
 	slug: string;
 	sponsored: boolean;
 	tagline: string;
@@ -33,16 +34,27 @@ interface ApiBrand {
 	logo?: string;
 	name: string;
 	slug: string;
+	verified?: boolean;
 }
 
 async function fetchMcpDiscovery(category?: string): Promise<DiscoveryData> {
 	const [{ items: allEntries }, brands] = await Promise.all([
-		serverFetch<{ items: ApiEntry[] }>("/api/entries?kind=mcp&limit=200"),
+		serverFetch<{ items: ApiEntry[] }>(
+			"/api/entries?kind=mcp&limit=200&withTotal=false"
+		),
 		serverFetch<ApiBrand[]>("/api/brands"),
 	]);
 
 	const brandMap = new Map(
-		brands.map((b) => [b._id, { name: b.name, slug: b.slug, logo: b.logo }])
+		brands.map((b) => [
+			b._id,
+			{
+				name: b.name,
+				slug: b.slug,
+				logo: b.logo,
+				verified: b.verified,
+			},
+		])
 	);
 
 	const mapItem = (e: ApiEntry): DiscoveryEntry => ({
@@ -55,6 +67,7 @@ async function fetchMcpDiscovery(category?: string): Promise<DiscoveryData> {
 		pricing: e.pricing as any,
 		categories: e.categories,
 		ogImage: e.ogImage,
+		sharedAt: e.sharedAt,
 		sponsored: e.sponsored,
 		featured: e.featured,
 		brand: e.brandId ? (brandMap.get(e.brandId) ?? null) : null,

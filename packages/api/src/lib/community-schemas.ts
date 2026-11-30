@@ -9,10 +9,14 @@ import { z } from "zod";
 
 const MAX_TAGS = 8;
 const MAX_SKILLS = 12;
+const MAX_URL_LENGTH = 2048;
+// Replies live inside the post document, so their number is capped.
+export const MAX_COMMENTS_PER_POST = 500;
 
 const webUrlSchema = z
 	.string()
 	.trim()
+	.max(MAX_URL_LENGTH)
 	.url()
 	.refine((value) => {
 		try {

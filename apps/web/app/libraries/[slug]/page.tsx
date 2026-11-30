@@ -122,7 +122,7 @@ export default async function ComponentLibraryPage({
 							Visit library
 						</a>
 					)}
-					<SavePopover alwaysVisible entryId={library._id} size="md" />
+					<SavePopover entryId={library._id} size="md" />
 				</div>
 			</div>
 

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createMcpHonoApp } from "@modelcontextprotocol/hono";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { CATEGORIES } from "@updatenight/config";
@@ -13,10 +13,33 @@ const MAX_OFFSET = 100_000;
 const INTERNAL_API_ORIGIN = "http://updatenight.internal";
 const SEARCH_UI_URI = "ui://updatenight/search";
 const SEARCH_UI_MIME_TYPE = "text/html;profile=mcp-app";
-const SEARCH_UI_HTML = readFileSync(
-	new URL("../../mcp/src/ui/search.html", import.meta.url),
-	"utf8"
-);
+// The page is apps/mcp/src/ui/search.html. The source file and a local build sit
+// two folders below the apps folder (apps/server/src, apps/server/dist). In the
+// server image the bundle is /app/dist/index.mjs, next to the apps folder.
+const SEARCH_UI_LOCATIONS = [
+	"../../mcp/src/ui/search.html",
+	"../apps/mcp/src/ui/search.html",
+] as const;
+
+export function findSearchUiFile(
+	moduleUrl: string,
+	fileExists: (file: URL) => boolean = existsSync
+): URL {
+	const candidates = SEARCH_UI_LOCATIONS.map(
+		(location) => new URL(location, moduleUrl)
+	);
+	const found = candidates.find((candidate) => fileExists(candidate));
+	if (!found) {
+		throw new Error(
+			`MCP search page not found, looked in ${candidates
+				.map((candidate) => candidate.pathname)
+				.join(" and ")}`
+		);
+	}
+	return found;
+}
+
+const SEARCH_UI_HTML = readFileSync(findSearchUiFile(import.meta.url), "utf8");
 const SAFE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const READ_ONLY_TOOL_ANNOTATIONS = {
 	destructiveHint: false,

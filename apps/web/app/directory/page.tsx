@@ -27,6 +27,7 @@ interface ApiEntry {
 	ogImage?: string;
 	pricing: DiscoveryEntry["pricing"];
 	publishedAt?: string;
+	sharedAt?: string;
 	slug: string;
 	sponsored: boolean;
 	tagline: string;
@@ -67,6 +68,7 @@ function mapEntry(e: ApiEntry): DiscoveryEntry {
 		pricing: e.pricing,
 		categories: e.categories,
 		ogImage: e.ogImage,
+		sharedAt: e.sharedAt,
 		sponsored: e.sponsored ?? false,
 		featured: e.featured ?? false,
 	};

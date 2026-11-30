@@ -2,6 +2,9 @@ import { Hono } from "hono";
 
 const seo = new Hono();
 
+/** Sitemap and feed hold only public catalog data, never viewer data. */
+export const SEO_CACHE_CONTROL = "public, max-age=3600, s-maxage=3600";
+
 const TRAILING_SLASHES = /\/+$/;
 
 /**
@@ -80,7 +83,7 @@ async function loadSitemapPaths(): Promise<{
 	const [entries, brandIds] = await Promise.all([
 		Entry.find({ status: "published" })
 			.select("kind slug updatedAt componentLibrarySlug componentSlug")
-			.lean(),
+			.lean<SitemapEntryDoc[]>(),
 		Entry.distinct("brandId", { status: "published" }),
 	]);
 	const brands = await Brand.find({ _id: { $in: brandIds } })
@@ -89,7 +92,7 @@ async function loadSitemapPaths(): Promise<{
 
 	return {
 		entries: entries.flatMap((entry) => {
-			const item = entrySitemapPath(entry as SitemapEntryDoc);
+			const item = entrySitemapPath(entry);
 			return item ? [item] : [];
 		}),
 		publishers: brands.map((brand) => ({
@@ -126,7 +129,10 @@ ${allUrls
 	.join("\n")}
 </urlset>`;
 
-	return c.text(xml, 200, { "content-type": "application/xml; charset=utf-8" });
+	return c.text(xml, 200, {
+		"cache-control": SEO_CACHE_CONTROL,
+		"content-type": "application/xml; charset=utf-8",
+	});
 });
 
 seo.get("/robots.txt", (c) =>
@@ -146,6 +152,7 @@ seo.get("/news.xml", async (c) => {
 	const items = await News.find({ status: "published" })
 		.sort({ postedAt: -1 })
 		.limit(50)
+		.select("title summary sourceUrl sourceName postedAt")
 		.lean();
 
 	const base = siteUrl();
@@ -174,6 +181,7 @@ ${feedEntries}
 </feed>`;
 
 	return c.text(xml, 200, {
+		"cache-control": SEO_CACHE_CONTROL,
 		"content-type": "application/atom+xml; charset=utf-8",
 	});
 });

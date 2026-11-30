@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 
 const repositoryRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const cliOnly = process.argv.includes("--cli");
+// The server build image has no Cargo. The server check passes --no-rust here
+// and runs the Rust tests in a container of their own.
+const skipRust = process.argv.includes("--no-rust");
 const ignoredTestPaths = ["apps/web-tanstack/e2e/**/*.spec.mjs"];
 const args = ["test"];
 
@@ -31,7 +34,7 @@ const bunExitCode = await new Promise<number>((resolve, reject) => {
 	testProcess.once("exit", (code) => resolve(code ?? 1));
 });
 
-if (bunExitCode !== 0 || cliOnly) {
+if (bunExitCode !== 0 || cliOnly || skipRust) {
 	process.exitCode = bunExitCode;
 } else {
 	const rustTests = spawn(

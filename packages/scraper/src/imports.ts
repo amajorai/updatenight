@@ -1,46 +1,23 @@
-import type { ScrapeSourceKind } from "@updatenight/types";
-import { ingestAllDiscordChannels } from "./adapters/discord.ts";
-import { discoverGitHubStars } from "./adapters/github.ts";
-import { ingestTelegramPosts } from "./adapters/telegram.ts";
-import { runJob, runOneJob } from "./runner.ts";
+import type { PipelineDeps } from "./bulk/deps.ts";
+import { loadPipelineDeps } from "./bulk/deps.ts";
+import {
+	type IngestResult,
+	ingestMessages,
+	loadDiscordMessages,
+	loadGithubStarMessages,
+	loadTelegramMessages,
+} from "./bulk/ingest.ts";
+import { runPipelineForJob } from "./bulk/pipeline.ts";
+import type { ShareKind } from "./bulk/shares.ts";
 
-const TELEGRAM_LOOKBACK_DAYS = 7;
-
-/**
- * Drains up to `count` new entries from already-ingested RawSources of `kind`,
- * recording progress on the parent job as it goes. Shared by Discord + Telegram.
- * `runOneJob` throws once no unprocessed sources remain, which ends the drain.
- */
-async function drainQueue(
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose document
-	job: any,
-	kind: ScrapeSourceKind,
-	count: number
-): Promise<void> {
-	let imported = 0;
-	for (let i = 0; i < count; i++) {
-		try {
-			const result = await runOneJob(kind);
-			if (result.errors.length) {
-				job.errors = [...job.errors, ...result.errors];
-			}
-			imported++;
-			job.extractedCount = imported;
-			await job.save();
-		} catch (err) {
-			job.errors = [
-				...job.errors,
-				err instanceof Error ? err.message : String(err),
-			];
-			await job.save();
-			break;
-		}
-	}
+function message(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
 }
 
 /**
- * Loads the parent job, runs `work`, and records terminal status. Any throw is
- * captured onto the job rather than surfaced — these run fire-and-forget.
+ * Marks the parent job running, runs `work`, and records the terminal
+ * status with targeted updates (the stages save progress on the same job).
+ * Any throw is captured onto the job: these run fire-and-forget.
  */
 async function runImport(
 	jobId: string,
@@ -56,79 +33,71 @@ async function runImport(
 	await job.save();
 	try {
 		await work(job);
-		job.status = "done";
-		job.completedAt = new Date();
-		await job.save();
+		await ScrapeJob.updateOne(
+			{ _id: jobId },
+			{ $set: { status: "done", completedAt: new Date() } }
+		);
 	} catch (err) {
-		job.errors = [
-			...job.errors,
-			err instanceof Error ? err.message : String(err),
-		];
-		job.status = "failed";
-		await job.save();
+		await ScrapeJob.updateOne(
+			{ _id: jobId },
+			{
+				$set: { status: "failed", completedAt: new Date() },
+				$push: { errors: message(err) },
+			}
+		);
 	}
 }
 
-export function runDiscordImport(jobId: string, count: number): Promise<void> {
-	return runImport(jobId, async (job) => {
-		await ingestAllDiscordChannels();
-		await drainQueue(job, "discord", count);
+/** Ingests the full history of one source (free, idempotent). */
+async function ingestKind(
+	deps: PipelineDeps,
+	kind: ShareKind
+): Promise<IngestResult> {
+	if (kind === "github") {
+		const stars = await loadGithubStarMessages(deps.log);
+		return await ingestMessages(deps, stars.messages, {
+			skippedArchived: stars.archived,
+		});
+	}
+	const messages =
+		kind === "discord"
+			? await loadDiscordMessages(deps.log)
+			: await loadTelegramMessages({});
+	return await ingestMessages(deps, messages);
+}
+
+/**
+ * Admin import for Discord, Telegram or the GitHub stars: ingest the full
+ * history, then take up to `count` items through triage, extract and news.
+ */
+function runChatImport(
+	kind: ShareKind,
+	jobId: string,
+	count: number
+): Promise<void> {
+	return runImport(jobId, async () => {
+		const deps = await loadPipelineDeps();
+		await deps.connect();
+		await ingestKind(deps, kind);
+		await runPipelineForJob(jobId, { kinds: [kind], limit: count }, deps);
 	});
+}
+
+/** Stores the curator's GitHub stars (GITHUB_USERNAME) as bulk rows. No AI. */
+export async function ingestGithubStars(): Promise<IngestResult> {
+	const deps = await loadPipelineDeps();
+	await deps.connect();
+	return await ingestKind(deps, "github");
+}
+
+export function runDiscordImport(jobId: string, count: number): Promise<void> {
+	return runChatImport("discord", jobId, count);
 }
 
 export function runTelegramImport(jobId: string, count: number): Promise<void> {
-	return runImport(jobId, async (job) => {
-		await ingestTelegramPosts(TELEGRAM_LOOKBACK_DAYS);
-		await drainQueue(job, "telegram", count);
-	});
+	return runChatImport("telegram", jobId, count);
 }
 
 export function runGithubImport(jobId: string, count: number): Promise<void> {
-	return runImport(jobId, async (job) => {
-		const { ScrapeJob, RawSource, Entry } = await import("@updatenight/db");
-		const discovered = await discoverGitHubStars(count * 3);
-		let imported = 0;
-
-		for (const pick of discovered) {
-			if (imported >= count) {
-				break;
-			}
-			const existing = await Entry.findOne({ homepageUrl: pick.url }).lean();
-			if (existing) {
-				continue;
-			}
-			try {
-				const childJob = await ScrapeJob.create({
-					status: "queued",
-					sourceKind: "github",
-					inputSize: 1,
-					extractedCount: 0,
-					errors: [],
-				});
-				await RawSource.findOneAndUpdate(
-					{ kind: "github", url: pick.url },
-					{
-						$setOnInsert: {
-							kind: "github",
-							ref: childJob._id.toString(),
-							url: pick.url,
-							rawText: pick.rawText,
-							processed: false,
-						},
-					},
-					{ upsert: true }
-				);
-				await runJob(childJob._id.toString());
-				imported++;
-				job.extractedCount = imported;
-				await job.save();
-			} catch (err) {
-				job.errors = [
-					...job.errors,
-					err instanceof Error ? err.message : String(err),
-				];
-				await job.save();
-			}
-		}
-	});
+	return runChatImport("github", jobId, count);
 }

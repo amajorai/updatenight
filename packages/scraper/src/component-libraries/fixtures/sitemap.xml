@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://ui.example.com/</loc></url>
+  <url><loc>https://ui.example.com/docs/installation</loc></url>
+  <url><loc>https://ui.example.com/docs/components/button</loc></url>
+  <url><loc>https://ui.example.com/docs/components/date-picker/</loc></url>
+  <url><loc>https://www.ui.example.com/components/button</loc></url>
+  <url><loc>https://ui.example.com/components/marquee</loc></url>
+  <url><loc><![CDATA[https://ui.example.com/ui/spotlight]]></loc></url>
+  <url><loc>https://ui.example.com/docs/components/forms/input</loc></url>
+  <url><loc>https://ui.example.com/docs/components/introduction</loc></url>
+  <url><loc>https://ui.example.com/docs/components/button-demo</loc></url>
+  <url><loc>https://other.example.org/docs/components/card</loc></url>
+  <url><loc>http://ui.example.com/docs/components/insecure</loc></url>
+  <url><loc>https://ui.example.com/blog/components/not-a-component</loc></url>
+</urlset>

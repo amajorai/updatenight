@@ -1,22 +1,19 @@
 import { env } from "@updatenight/env/server";
-
-interface TelegramPost {
-	channel: string;
-	message_id: number;
-	posted_at: string;
-	text: string;
-	urls?: string[];
-}
-
-interface RelayResponse {
-	news?: TelegramPost[];
-	vault?: TelegramPost[];
-}
+import {
+	parseRelayResponse,
+	type TelegramRelayPost,
+} from "../bulk/telegram-source.ts";
 
 const TRAILING_SLASH = /\/$/;
-const urlRegex = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
 
-export async function fetchTelegramPosts(days = 7): Promise<TelegramPost[]> {
+/** The relay keeps at most 90 days; asking for more returns the same. */
+export const TELEGRAM_RELAY_MAX_DAYS = 90;
+const RELAY_LIMIT = 5000;
+
+export async function fetchTelegramPosts(
+	days = TELEGRAM_RELAY_MAX_DAYS,
+	limit = RELAY_LIMIT
+): Promise<TelegramRelayPost[]> {
 	const relayUrl = env.TG_RELAY_URL;
 	const token = env.TG_RELAY_TOKEN;
 	if (!(relayUrl && token)) {
@@ -26,6 +23,7 @@ export async function fetchTelegramPosts(days = 7): Promise<TelegramPost[]> {
 	const url = new URL(`${relayUrl.replace(TRAILING_SLASH, "")}/posts`);
 	url.searchParams.set("days", String(days));
 	url.searchParams.set("channel", "all");
+	url.searchParams.set("limit", String(limit));
 	const res = await fetch(url, {
 		headers: { Authorization: `Bearer ${token}` },
 		redirect: "error",
@@ -34,42 +32,22 @@ export async function fetchTelegramPosts(days = 7): Promise<TelegramPost[]> {
 		throw new Error(`Telegram relay error: ${res.status}`);
 	}
 	// The relay groups posts by channel: { range, counts, news: [...], vault: [...] }.
-	const data = (await res.json()) as RelayResponse;
-	return [...(data.news ?? []), ...(data.vault ?? [])];
+	return parseRelayResponse(await res.json());
 }
 
-export async function ingestTelegramPosts(days = 7): Promise<number> {
+/**
+ * Stores every URL the relay holds as a RawSource (stage 1 of the bulk
+ * pipeline) and returns how many rows are new.
+ */
+export async function ingestTelegramPosts(
+	days = TELEGRAM_RELAY_MAX_DAYS
+): Promise<number> {
+	const { loadPipelineDeps } = await import("../bulk/deps.ts");
+	const { ingestMessages } = await import("../bulk/ingest.ts");
+	const { relayPostsToSources } = await import("../bulk/telegram-source.ts");
+	const deps = await loadPipelineDeps();
+	await deps.connect();
 	const posts = await fetchTelegramPosts(days);
-	const { connectMongo, RawSource } = await import("@updatenight/db");
-	await connectMongo();
-
-	let count = 0;
-	for (const post of posts) {
-		// Relay pre-extracts urls; fall back to scanning text if absent.
-		const urls =
-			post.urls && post.urls.length > 0
-				? [...new Set(post.urls)]
-				: [...new Set(post.text.match(urlRegex) ?? [])];
-		const sourceDate = new Date(post.posted_at);
-		for (const url of urls) {
-			const result = await RawSource.findOneAndUpdate(
-				{ kind: "telegram", url },
-				{
-					$setOnInsert: {
-						kind: "telegram",
-						ref: String(post.message_id),
-						url,
-						rawText: post.text,
-						processed: false,
-						sourceDate,
-					},
-				},
-				{ upsert: true, includeResultMetadata: true }
-			);
-			if (result.lastErrorObject?.updatedExisting === false) {
-				count++;
-			}
-		}
-	}
-	return count;
+	const result = await ingestMessages(deps, relayPostsToSources(posts));
+	return result.inserted;
 }

@@ -15,7 +15,13 @@ const {
 	recordPublicView,
 	submitPublicUpdate,
 	submitPublicTool,
+	admitCommunityWrite,
+	admitAnonymousSearch,
+	admitKeywordSearch,
+	KEYWORD_SEARCH_PER_MINUTE,
+	reserveAnonymousEmbedding,
 	PublicWriteLimitError,
+	SearchLimitError,
 } = await import("./public-writes");
 const integration = uri ? test : test.skip;
 beforeAll(async () => {
@@ -154,4 +160,157 @@ integration(
 		).toBe(3);
 	},
 	30_000
+);
+integration(
+	"community writes hold their hourly user budget under concurrency and keep kinds apart",
+	async () => {
+		const settle = async (kind: "post" | "comment", userId: string) => {
+			const results = await Promise.allSettled(
+				Array.from({ length: 45 }, () => admitCommunityWrite(kind, userId))
+			);
+			return {
+				admitted: results.filter((result) => result.status === "fulfilled")
+					.length,
+				limited: results.filter(
+					(result) =>
+						result.status === "rejected" &&
+						result.reason instanceof PublicWriteLimitError
+				).length,
+			};
+		};
+		expect(await settle("post", "community-user")).toEqual({
+			admitted: 10,
+			limited: 35,
+		});
+		expect(await settle("comment", "community-user")).toEqual({
+			admitted: 30,
+			limited: 15,
+		});
+		expect(await settle("post", "another-user")).toEqual({
+			admitted: 10,
+			limited: 35,
+		});
+		const day = Math.floor(Date.now() / 86_400_000);
+		const budgets = mongoose.connection
+			.getClient()
+			.db()
+			.collection<{ _id: string; count: number }>("public_write_budgets");
+		// Refused callers gave their global reservation back.
+		expect(
+			(await budgets.findOne({ _id: `community-post:global:${day}` }))?.count
+		).toBe(20);
+		expect(
+			(await budgets.findOne({ _id: `community-comment:global:${day}` }))?.count
+		).toBe(30);
+		await expect(admitCommunityWrite("post", "")).rejects.toThrow();
+	},
+	30_000
+);
+integration(
+	"anonymous search is held to the hourly limit per address and to the shared daily embedding budget under concurrency",
+	async () => {
+		const results = await Promise.allSettled(
+			Array.from({ length: 100 }, () => admitAnonymousSearch("one-address"))
+		);
+		expect(
+			results.filter((result) => result.status === "fulfilled")
+		).toHaveLength(60);
+		const refused = results.filter(
+			(result): result is PromiseRejectedResult => result.status === "rejected"
+		);
+		expect(refused).toHaveLength(40);
+		for (const result of refused) {
+			expect(result.reason).toBeInstanceOf(SearchLimitError);
+			expect(result.reason.reason).toBe("anonymous_limit");
+			expect(result.reason.retryAfterSeconds).toBeGreaterThan(0);
+			expect(result.reason.retryAfterSeconds).toBeLessThanOrEqual(3600);
+		}
+		await admitAnonymousSearch("another-address");
+
+		const db = mongoose.connection.getClient().db();
+		const day = Math.floor(Date.now() / 86_400_000);
+		const budgets = db.collection<{
+			_id: string;
+			count: number;
+			expiresAt: Date;
+		}>("public_write_budgets");
+		await budgets.updateOne(
+			{ _id: `search:global:${day}` },
+			{
+				$set: { count: 19_990, expiresAt: new Date(Date.now() + 86_400_000) },
+			},
+			{ upsert: true }
+		);
+		const embeddings = await Promise.allSettled(
+			Array.from({ length: 40 }, () => reserveAnonymousEmbedding())
+		);
+		expect(
+			embeddings.filter((result) => result.status === "fulfilled")
+		).toHaveLength(10);
+		const overBudget = embeddings.filter(
+			(result): result is PromiseRejectedResult => result.status === "rejected"
+		);
+		expect(overBudget).toHaveLength(30);
+		for (const result of overBudget) {
+			expect(result.reason).toBeInstanceOf(SearchLimitError);
+			expect(result.reason.reason).toBe("global_budget");
+		}
+		expect(
+			(await budgets.findOne({ _id: `search:global:${day}` }))?.count
+		).toBe(20_000);
+	},
+	60_000
+);
+integration(
+	"keyword search is held to the limit of the minute per caller under concurrency and charges no other budget",
+	async () => {
+		// The count is kept per minute, so the calls must not cross into the
+		// next one.
+		const msIntoMinute = Date.now() % 60_000;
+		if (msIntoMinute > 45_000) {
+			await new Promise((resolve) =>
+				setTimeout(resolve, 60_500 - msIntoMinute)
+			);
+		}
+		const results = await Promise.allSettled(
+			Array.from({ length: KEYWORD_SEARCH_PER_MINUTE + 40 }, () =>
+				admitKeywordSearch("one-keyword-caller")
+			)
+		);
+		expect(
+			results.filter((result) => result.status === "fulfilled")
+		).toHaveLength(KEYWORD_SEARCH_PER_MINUTE);
+		const refused = results.filter(
+			(result): result is PromiseRejectedResult => result.status === "rejected"
+		);
+		expect(refused).toHaveLength(40);
+		for (const result of refused) {
+			expect(result.reason).toBeInstanceOf(SearchLimitError);
+			expect(result.reason.reason).toBe("rate_limit");
+			expect(result.reason.retryAfterSeconds).toBeGreaterThan(0);
+			expect(result.reason.retryAfterSeconds).toBeLessThanOrEqual(60);
+		}
+		await admitKeywordSearch("another-keyword-caller");
+
+		const budgets = mongoose.connection
+			.getClient()
+			.db()
+			.collection<{ _id: string; count: number; expiresAt: Date }>(
+				"public_write_budgets"
+			);
+		const rows = await budgets
+			.find({ _id: { $regex: "^keyword-search:" } })
+			.toArray();
+		// One counter per caller and minute, none across all callers, and each
+		// one is removed by the expiry index within minutes.
+		expect(rows.map((row) => row.count).sort((a, b) => a - b)).toEqual([
+			1,
+			KEYWORD_SEARCH_PER_MINUTE,
+		]);
+		for (const row of rows) {
+			expect(row._id).toContain(":identity:");
+			expect(row.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(120_000);
+		}
+	},
+	60_000
 );

@@ -158,6 +158,17 @@ export async function POST(req: Request) {
   if (!trustedMutation(req.headers, req.url, [process.env.CORS_ORIGIN ?? ""])) {
     return Response.json({ error: "Forbidden origin" }, { status: 403 });
   }
+  // Without a provider key nothing can answer: say so before the session
+  // and before a chat is taken from the quota.
+  if (!process.env.OPENROUTER_API_KEY?.trim()) {
+    return Response.json(
+      {
+        error: "AI chat is not available on this server.",
+        reason: "chat_unavailable",
+      },
+      { status: 503 },
+    );
+  }
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session?.user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

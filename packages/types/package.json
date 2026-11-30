@@ -15,6 +15,12 @@
     },
     "./entry": {
       "default": "./src/entry.ts"
+    },
+    "./news": {
+      "default": "./src/news.ts"
+    },
+    "./taxonomy": {
+      "default": "./src/taxonomy.ts"
     }
   },
   "scripts": {

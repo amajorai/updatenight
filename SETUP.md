@@ -19,11 +19,24 @@ Used for storing entries, users, and application data.
 DATABASE_URL=mongodb+srv://user:pass@cluster.mongodb.net/updatenight
 ```
 
+### Search needs nothing else
+
+Search works with MongoDB alone, with no API key and no PostgreSQL. `POST /api/search` and `GET /api/news?q=` answer by keyword from two text indexes (entries: name, tags, categories, tagline, description; news: title, topics, summary). The server creates them on a new database at its first start. Keyword search is free, for visitors and accounts, and is limited only to 120 searches per minute per caller.
+
+A database that already has a text index with other weights keeps it: MongoDB allows one text index per collection and the server never drops one. Search works on it with the old ranking. Bring it in line once after a deploy that changes the weights, at a quiet time (while an index is rebuilt, a few seconds, search answers from the name match alone):
+
+```bash
+# Dry run: prints what would change and changes nothing
+DATABASE_URL=... bun packages/db/scripts/sync-text-indexes.ts
+# Apply: drops and rebuilds an index only when its weights differ
+DATABASE_URL=... bun packages/db/scripts/sync-text-indexes.ts --apply
+```
+
 ---
 
 ## 2. PostgreSQL + pgvector (POSTGRES_URL)
 
-Used for vector similarity search over entry embeddings. Self-hosted on Fly.io in the `sin` region.
+Optional. Only semantic search uses it (vector similarity over entry embeddings), together with the key of section 8. Without it search answers by keyword from MongoDB. Self-hosted on Fly.io in the `sin` region.
 
 ### Create the machine
 
@@ -162,21 +175,27 @@ Used for subscription billing and one-time purchases.
 ### Create products
 
 1. Create an account at [polar.sh](https://polar.sh) and create an organization.
-2. Create the following products with the listed prices and metadata:
+2. Create the following products with the listed prices:
 
-| Product | Price | Metadata |
+| Product | Price | Environment variable |
 |---|---|---|
-| Pro | $99 SGD / year | `{ "tier": "pro" }` |
-| Studio | $299 SGD / year | `{ "tier": "studio" }` |
-| Team | $15 SGD / seat / month | `{ "tier": "team" }` |
-| Lifetime | $149 SGD one-time | `{ "tier": "lifetime" }` |
-| Project Pack | $19 SGD one-time | `{ "tier": "project_pack" }` |
+| Pro, yearly | $99 per year | `POLAR_PRODUCT_PRO` |
+| Pro, monthly | $9 per month | `POLAR_PRODUCT_PRO_MONTHLY` |
+| Lifetime | $149 one-time | `POLAR_PRODUCT_LIFETIME` |
+| Fast-track review (optional) | $19 one-time | `POLAR_PRODUCT_FAST_TRACK` |
+| Featured listing (optional) | $99 one-time, runs 30 days | `POLAR_PRODUCT_SPONSOR_SPOTLIGHT` |
+| Category sponsor (optional) | $199 per month | `POLAR_PRODUCT_SPONSOR_STARTER` |
+| Homepage sponsor (optional) | $499 per month | `POLAR_PRODUCT_SPONSOR_PLATINUM` |
 
-Set the metadata on each product under the product settings. The billing webhook handler reads `tier` from product metadata to assign the correct access level.
+The buyer pays the price of the Polar product. The site shows the prices from `TIER_PRICES` and `SPONSORSHIP_TIERS` in `packages/config/src/constants.ts`, so keep the two equal. The code holds the amounts as plain numbers without a currency; the currency is the one of your Polar products.
+
+Only Pro and Lifetime are sold as plans. The server sells at most 500 Lifetime plans, 5 category sponsor places per kind of entry and 1 homepage sponsor place. Studio, Team and the Project Pack are no longer sold and have no checkout. Set `POLAR_PRODUCT_STUDIO`, `POLAR_PRODUCT_STUDIO_MONTHLY` or `POLAR_PRODUCT_TEAM` only on an installation that still has such subscribers, so their renewals keep the plan.
+
+The billing webhook takes the plan from the product ID that is set in these variables. The `tier` in a product's metadata (for example `{ "tier": "pro" }`) is read only for a product whose ID is not set here.
 
 ### Get the access token
 
-Go to your Polar organization settings and create an access token with full permissions.
+Go to your Polar organization settings and create an access token with full permissions. The Black Friday and Cyber Monday codes (`BF30`, `CM30`) need the scopes `discounts:read` and `discounts:write`. Without them checkout still works, at list price.
 
 ### Set product IDs
 
@@ -184,9 +203,15 @@ Copy the product IDs from each product's settings page:
 
 ```
 POLAR_PRODUCT_PRO=your_product_id
-POLAR_PRODUCT_STUDIO=your_product_id
+POLAR_PRODUCT_PRO_MONTHLY=your_product_id
 POLAR_PRODUCT_LIFETIME=your_product_id
+POLAR_PRODUCT_FAST_TRACK=your_product_id
+POLAR_PRODUCT_SPONSOR_SPOTLIGHT=your_product_id
+POLAR_PRODUCT_SPONSOR_STARTER=your_product_id
+POLAR_PRODUCT_SPONSOR_PLATINUM=your_product_id
 ```
+
+A checkout whose product ID is missing answers `503` and sells nothing.
 
 ### Configure the webhook
 
@@ -195,7 +220,7 @@ POLAR_PRODUCT_LIFETIME=your_product_id
    ```
    {API_URL}/api/billing/webhook
    ```
-3. Subscribe to: `subscription.created`, `subscription.updated`, `subscription.canceled`.
+3. Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled` and `order.paid`. Lifetime, the fast-track review and the featured listing are one-time products and start on `order.paid`.
 4. Copy the webhook secret.
 
 ```
@@ -203,6 +228,14 @@ POLAR_ACCESS_TOKEN=your_polar_token
 POLAR_SUCCESS_URL=http://localhost:3000/success
 POLAR_WEBHOOK_SECRET=your_webhook_secret
 ```
+
+### Close ended sponsorships
+
+Sponsor placements end on their own date. Call `POST {API_URL}/api/cron/sponsorships-expire` once a day with the header `x-cron-secret` set to `CRON_SECRET`, so ended placements are closed and their entries are no longer marked.
+
+### Watch GitHub repositories
+
+Set `GITHUB_WATCH_ENABLED=true` to turn the GitHub watch on (it is off by default). Then call `POST {API_URL}/api/cron/github-watch?limit=50` every hour or so with the header `x-cron-secret` set to `CRON_SECRET`. Each call checks at most `limit` entries (200 at most) whose repository was last checked six hours ago or more, reads the head commit from the public git endpoint (no GitHub API quota), and discovers the components of a component library again when its repository has new commits. On the operator machine the same run is `bun run bulk github-watch [--limit N]`.
 
 ---
 
@@ -221,30 +254,41 @@ RESEND_KEY=re_your_key
 
 ---
 
-## 8. Anthropic (ANTHROPIC_KEY)
+## 8. Google Gemini (GOOGLE_GENERATIVE_AI_API_KEY)
 
-Used for entry extraction (`extractEntryFromUrl`) and the chat endpoint. The model is `claude-sonnet-4-5`.
+Optional. One key pays for AI chat (`POST /ai`) and for the embeddings of semantic search (`gemini-embedding-2`, 768 dimensions, stored in the pgvector table).
 
-1. Go to [console.anthropic.com](https://console.anthropic.com).
-2. Navigate to **API Keys** and create a new key.
+Without the key AI chat is off: `POST /ai` and `POST /api/chat` answer `503` and nothing is counted. Search is not off. `POST /api/search` then answers by keyword from the MongoDB text index (see section 1), with `"mode": "keyword"` in the answer, and `GET /api/capabilities` reports `chat` and `semanticSearch` as `false`. Browsing works without the key too.
+
+What the key adds to search: with the key, `POSTGRES_URL` and embedded entries in the pgvector table, `POST /api/search` answers by meaning (`"mode": "semantic"`), so a query also finds entries that say the same in other words. When one of the three is missing, or a call to the provider fails, the same request is answered by keyword.
+
+AI chat is the one feature with a cost per use, so it is the metered one: a free account has 5 chats per week, Pro and Lifetime have 60 per 24 hours and 300 per week. Semantic search is open to visitors (60 per hour per network address) and to accounts (300 per 24 hours on the free plan, 2,000 on Pro and Lifetime). The numbers are in `packages/config/src/constants.ts`.
+
+1. Go to [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey).
+2. Create a new key.
 
 ```
-ANTHROPIC_KEY=sk-ant-your_key
+GOOGLE_GENERATIVE_AI_API_KEY=your_key
+EMBEDDING_MODEL=gemini-embedding-2
+```
+
+### Embeddings through OpenCode Go (OPENCODE_API_KEY)
+
+Optional. With `OPENCODE_API_KEY` set, the embeddings of semantic search are made through the OpenCode Go plan (`https://opencode.ai/inference/go/openai/v1/embeddings`) and the Google key is not used for them. This key alone, with `POSTGRES_URL`, turns semantic search on. AI chat stays off until `GOOGLE_GENERATIVE_AI_API_KEY` is set.
+
+The model stays `EMBEDDING_MODEL` (`gemini-embedding-2`), so vectors made with one key can be compared with vectors made with the other. OpenCode bills embeddings at list price inside the monthly allowance of the plan. When the allowance is used up the request fails and search answers by keyword until it resets.
+
+```
+OPENCODE_API_KEY=your_key
 ```
 
 ---
 
-## 9. OpenAI (OPENAI_KEY)
+## 9. Claude subscription logins (entry extraction)
 
-Used for generating embeddings with `text-embedding-3-small` (1536 dimensions). Embeddings are stored in the pgvector table and used for semantic search.
+Entry extraction (`extractEntryFromUrl`) and the JSON chat endpoint `POST /api/chat` run through the Claude Agent SDK on a Claude subscription login of the machine that runs them. They never run on an API key, and a call that would be billed to an API key is refused.
 
-1. Go to [platform.openai.com](https://platform.openai.com).
-2. Navigate to **API Keys** and create a new key.
-
-```
-OPENAI_KEY=sk-your_key
-EMBEDDING_MODEL=text-embedding-3-small
-```
+The login is found in this order: the config folders in `CLAUDE_ACCOUNT_DIRS` or under `CLAUDE_ACCOUNTS_ROOT`, a subscription token in `CLAUDE_CODE_OAUTH_TOKEN`, then the default login of the machine. A server without a login answers `503` on `POST /api/chat`; the streaming chat `POST /ai` does not need one.
 
 ---
 
@@ -343,7 +387,7 @@ CORS_ORIGIN=http://localhost:3001
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=your_32_char_secret
 
-# Databases
+# Databases (POSTGRES_URL is optional: only semantic search uses it)
 DATABASE_URL=mongodb+srv://user:pass@cluster.mongodb.net/updatenight
 POSTGRES_URL=postgresql://user:pass@localhost:5432/updatenight
 
@@ -358,16 +402,20 @@ POLAR_ACCESS_TOKEN=your_polar_token
 POLAR_SUCCESS_URL=http://localhost:3000/success
 POLAR_WEBHOOK_SECRET=your_webhook_secret
 POLAR_PRODUCT_PRO=your_product_id
-POLAR_PRODUCT_STUDIO=your_product_id
+POLAR_PRODUCT_PRO_MONTHLY=your_product_id
 POLAR_PRODUCT_LIFETIME=your_product_id
+# Optional products: fast-track review and sponsor placements
+POLAR_PRODUCT_FAST_TRACK=your_product_id
+POLAR_PRODUCT_SPONSOR_SPOTLIGHT=your_product_id
+POLAR_PRODUCT_SPONSOR_STARTER=your_product_id
+POLAR_PRODUCT_SPONSOR_PLATINUM=your_product_id
 
 # Email
 RESEND_KEY=re_your_key
 
-# AI
-ANTHROPIC_KEY=sk-ant-your_key
-OPENAI_KEY=sk-your_key
-EMBEDDING_MODEL=text-embedding-3-small
+# AI (optional: without the key AI chat is off and search answers by keyword)
+GOOGLE_GENERATIVE_AI_API_KEY=your_key
+EMBEDDING_MODEL=gemini-embedding-2
 
 # Scraper
 GITHUB_TOKEN=ghp_your_token

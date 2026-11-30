@@ -64,7 +64,7 @@ export async function fetchComponentLibrary(
 export async function fetchComponentsForLibrary(
 	librarySlug: string
 ): Promise<ComponentRecord[]> {
-	const query = `kind=component&componentLibrarySlug=${libraryQuery(librarySlug)}&limit=200`;
+	const query = `kind=component&componentLibrarySlug=${libraryQuery(librarySlug)}&limit=200&fields=full`;
 	const firstPage = await serverFetch<ComponentListResponse>(
 		`/api/entries?${query}`
 	);
@@ -106,12 +106,16 @@ export function mapComponentRecord(
 		componentSlug: entry.componentSlug,
 		categories: entry.categories ?? [],
 		description: entry.description ?? "",
+		featured: entry.featured,
 		docsUrl: entry.docsUrl,
 		homepageUrl: entry.homepageUrl,
 		name: entry.name,
 		ogImage: entry.ogImage,
+		pricing: entry.pricing,
 		repoUrl: entry.repoUrl,
 		screenshots: entry.screenshots ?? [],
+		sharedAt: entry.sharedAt,
+		sponsored: entry.sponsored,
 		tagline: entry.tagline,
 		tags: entry.tags ?? [],
 	};

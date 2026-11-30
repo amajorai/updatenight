@@ -1,142 +1,115 @@
 ---
 title: Pricing
-description: Update Night plans — Free, Pro, Studio, Team, and Lifetime — with full quota details, sponsorship tiers, and billing information.
+description: What is free on Update Night, what Pro and Lifetime add, the limits of each plan, and what makers can buy.
 ---
 
-Update Night has five user-facing plans and a separate set of sponsorship tiers for companies that want to reach the Update Night audience.
+Most of Update Night is free, also without an account. Only AI chat is metered, because it is the one feature that costs money each time it is used. Makers can buy a featured listing, a sponsor placement or a faster review of a submitted tool.
 
-## User plans
+## What is free
 
-### Free
+Without an account:
 
-No credit card required. Good for casual exploration.
+- Browse the whole catalog and the news
+- Keyword search
+- Semantic search, up to 60 searches per hour from one network address
 
-- 3 searches per 24-hour window
-- Weekly cap: 10 searches
-- 5 chat interactions per 24-hour window
-- Weekly cap: 20 chats
-- Save up to 5 entries
-- Text/keyword search only (no semantic search)
-- No team organization creation
+With a free account:
 
-### Pro — $9/month or $99/year
-
-For individual developers who use Update Night regularly.
-
-- 30 searches per 5-hour rolling window
-- Weekly cap: 500 searches
-- 20 chats per 5-hour rolling window
-- Weekly cap: 200 chats
+- 300 semantic searches per 24 hours
+- 5 AI chats per week, as a trial
 - Unlimited saves
-- **Semantic vector search** (finds entries by meaning, not just keywords)
+- Up to 3 folders in your library
 
-The annual plan ($99/year) works out to the same monthly rate but is billed once per year.
+No credit card is needed.
 
-### Studio — $29/month or $299/year
+## Plans
 
-For power users and teams using Update Night as part of their daily workflow.
+### Pro: $9 per month or $99 per year
 
-- 150 searches per 5-hour rolling window
-- Weekly cap: 2,500 searches
-- 80 chats per 5-hour rolling window
-- Weekly cap: 1,000 chats
-- Unlimited saves
-- Semantic vector search
+For people who use the AI chat regularly.
 
-### Team — $15/seat/month
+- 60 AI chats per 24 hours, up to 300 per week
+- 2,000 semantic searches per 24 hours
+- Unlimited saves and unlimited folders
 
-For teams that want shared libraries and org-level access.
+### Lifetime: $149 once
 
-- 300 searches per 5-hour rolling window (per member)
-- Weekly cap: 5,000 searches (per member)
-- 150 chats per 5-hour rolling window (per member)
-- Weekly cap: 2,500 chats (per member)
-- Unlimited saves
-- Semantic vector search
-- **Team organization creation** — share libraries across up to 20 members
-- Billed per seat: each org member consumes one seat at $15/month
+A founding offer, limited to 500 accounts.
 
-<Callout>
-  Team is the only tier that allows creating team organizations. Pro and Studio users can join team orgs if invited, but cannot create them.
-</Callout>
+- The same limits as Pro, with no recurring payment
+- Lifetime accounts can create team organizations
 
-### Lifetime — $149 one-time
+### Plans that are no longer sold
 
-A founding deal for early supporters. Pays for itself in under two years compared to Pro monthly.
+Studio, Team and the Project Pack cannot be bought any more. People who already have one keep it:
 
-- Pro-level limits, forever — 30 searches / 5h, 500/week
-- 20 chats / 5h, 200/week
-- Unlimited saves
-- Semantic vector search
-- No recurring billing
+- **Studio** subscribers keep 5,000 semantic searches per 24 hours, 200 AI chats per 24 hours and 1,000 per week.
+- **Team** subscribers keep 10,000 semantic searches per 24 hours, 400 AI chats per 24 hours and 2,500 per week, and can create team organizations.
+- A **Project Pack** that was already paid gives the Pro limits until its 30 days are over.
 
-<Callout>
-  The Lifetime tier uses Pro-level quotas, not Studio or Team quotas. It does not include team organization creation.
-</Callout>
+## Limits at a glance
 
-### Project Pack — $19 one-time
+| | No account | Free | Pro | Lifetime |
+|---|---|---|---|---|
+| Browsing and keyword search | Free | Free | Free | Free |
+| Semantic search | 60 per hour | 300 per 24 hours | 2,000 per 24 hours | 2,000 per 24 hours |
+| AI chat | Not available | 5 per week | 60 per 24 hours, 300 per week | 60 per 24 hours, 300 per week |
+| Saves | Not available | Unlimited | Unlimited | Unlimited |
+| Folders | Not available | 3 | Unlimited | Unlimited |
+| Price | Free | Free | $9 per month or $99 per year | $149 once |
 
-Project Pack grants Pro-level quotas for 30 days with no automatic renewal. It is available to signed-in Free accounts when the service has configured the Polar product.
+## How the limits are counted
 
-## Quota mechanics
+- A 24 hour window starts with your first search or chat and ends 24 hours later. It is not tied to midnight.
+- The weekly chat limit is counted in fixed weeks of seven days (UTC).
+- When a search limit is reached, the answer of the service says how long to wait. A chat limit ends with its 24 hour window or with the week.
+- When a subscription ends, the account goes back to the free limits. Saves and folders are kept. An account with more than 3 folders keeps them all and can add a new one again once it has fewer than 3.
+- Visitors without an account share one daily budget for new semantic searches. If it is used up, semantic search asks visitors to sign in or to come back later, and keyword search keeps working.
 
-All paid tiers use a **5-hour rolling window**: the window starts at your oldest search within the last 5 hours. This means quotas reset frequently throughout the day, not at a fixed midnight boundary.
-
-The free tier uses a **24-hour window**, resetting based on your oldest search in the last 24 hours.
-
-**Cost weights:**
-- 1 search = 1 unit
-- 1 chat = 10 units
-
-The UI quota bar aggregates both search and chat into a single usage indicator using these weights.
-
-## Quota summary table
-
-| | Free | Pro | Studio | Team | Lifetime |
-|---|---|---|---|---|---|
-| Search window | 3 / 24h | 30 / 5h | 150 / 5h | 300 / 5h | 30 / 5h |
-| Search weekly | 10 | 500 | 2,500 | 5,000 | 500 |
-| Chat window | 5 / 24h | 20 / 5h | 80 / 5h | 150 / 5h | 20 / 5h |
-| Chat weekly | 20 | 200 | 1,000 | 2,500 | 200 |
-| Saves | 5 max | Unlimited | Unlimited | Unlimited | Unlimited |
-| Semantic search | No | Yes | Yes | Yes | Yes |
-| Team orgs | No | No | No | Yes | No |
-| Price | Free | $9/mo | $29/mo | $15/seat/mo | $149 once |
+AI chat is only offered when it is switched on for the service. When it is off, no chat can be started and none is counted.
 
 ---
 
-## Sponsorship tiers
+## For makers
 
-For companies and projects that want to reach Update Night's audience of AI developers. Sponsorship slots appear in the catalog, newsletter, and across the platform.
+### Featured listing: $99 once
 
-### Starter — $149/month (recurring)
+Your entry is highlighted in the catalog for 30 days. One payment, no renewal.
 
-- Up to 5 simultaneous Starter slots available
-- Recurring monthly placement
-- Entry-level catalog placement
+### Category sponsor: $199 per month
 
-### Newsletter — $349/month (recurring)
+Your entry is shown on the first page of its kind (for example tools, skills or MCP servers), marked as sponsored and separate from the ordinary results. There are 5 places per kind.
 
-- Up to 3 simultaneous Newsletter slots available
-- Recurring monthly placement
-- Featured placement in the Update Night newsletter
+### Homepage sponsor: $499 per month
 
-### Platinum — $749/month (recurring)
+One place on the homepage. Only one sponsor holds it at a time.
 
-- Only 1 Platinum slot available at a time
-- Recurring monthly placement
-- Top-tier catalog and newsletter prominence
+### Fast-track review: $19 once
 
-### Spotlight — $299 one-time (30 days)
-
-- No slot limit
-- One-time purchase, runs for 30 days
-- Highlighted spotlight placement in the catalog
+A tool you submitted is reviewed within 48 hours and ahead of the normal queue. The fee pays for the faster review. It does not buy a listing: a submission can still be declined.
 
 <Callout>
-  To inquire about sponsorships or check current slot availability, visit the [Advertise page](https://updatenight.com/advertise) or contact the team directly.
+  To see which places are free, visit the [Advertise page](https://updatenight.com/advertise). A sponsored entry is always marked, and a sponsorship never changes the order of the ordinary results.
 </Callout>
+
+The newsletter sponsorship is not sold at the moment.
+
+## Black Friday and Cyber Monday
+
+Two deals come back every year on their own. The dates follow the calendar, so nothing has to be scheduled.
+
+| Code | Runs | Discount |
+|------|------|----------|
+| `BF30` | Black Friday through the Sunday after | 30% off |
+| `CM30` | Cyber Monday | 30% off |
+
+- **Lifetime** gets 30% off the one-time price.
+- **Monthly plans** (Pro monthly and the monthly sponsorships) get 30% off the first month, then the normal price.
+- **Featured listing** gets 30% off the 30 day listing.
+- The yearly plan and the fast-track review are not part of the deals.
+
+During a deal the code is applied at checkout without typing it, and it also works typed by hand. Black Friday is the day after US Thanksgiving. Each window is open for as long as that day lasts anywhere in the world.
 
 ## Billing
 
-Subscriptions and one-time purchases are processed by Polar. Subscription changes update access through the billing webhook. Project Pack access ends 30 days after payment; Lifetime access does not expire.
+Subscriptions and one-time purchases are processed by Polar. A plan becomes active when Polar confirms the payment. Lifetime access does not expire.

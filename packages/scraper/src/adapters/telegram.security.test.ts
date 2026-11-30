@@ -11,9 +11,9 @@ test("relay authentication stays in the header while days/channel and JSON handl
 	let options: RequestInit | undefined;
 	const posts = [
 		{
-			id: "1",
-			channel: "updates",
-			date: "2026-01-01",
+			channel: "news",
+			message_id: 1,
+			posted_at: "2026-01-01T00:00:00.000Z",
 			text: "https://example.com",
 		},
 	];
@@ -32,6 +32,7 @@ test("relay authentication stays in the header while days/channel and JSON handl
 		const url = new URL(requested);
 		expect(url.searchParams.get("days")).toBe("3");
 		expect(url.searchParams.get("channel")).toBe("all");
+		expect(url.searchParams.get("limit")).toBe("5000");
 		expect(requested).not.toContain(configuration.TG_RELAY_TOKEN);
 		expect(url.searchParams.has("token")).toBe(false);
 		expect(new Headers(options?.headers).get("authorization")).toBe(

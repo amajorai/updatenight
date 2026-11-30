@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { createMcpApplication } from "./mcp.ts";
+import { createMcpApplication, findSearchUiFile } from "./mcp.ts";
 
 const LINE_BREAK_PATTERN = /\r?\n/;
 
@@ -365,5 +365,35 @@ describe("hosted MCP HTTP contract", () => {
 
 		expect(badHostResponse.status).toBe(403);
 		expect(badOriginResponse.status).toBe(403);
+	});
+});
+
+describe("MCP search page location", () => {
+	const imageFiles = new Set(["/app/apps/mcp/src/ui/search.html"]);
+	const repoFiles = new Set(["/repo/apps/mcp/src/ui/search.html"]);
+
+	it("finds the page from the source file and from a local build", () => {
+		for (const moduleUrl of [
+			"file:///repo/apps/server/src/mcp.ts",
+			"file:///repo/apps/server/dist/index.mjs",
+		]) {
+			const found = findSearchUiFile(moduleUrl, (file) =>
+				repoFiles.has(file.pathname)
+			);
+			expect(found.pathname).toBe("/repo/apps/mcp/src/ui/search.html");
+		}
+	});
+
+	it("finds the page from the bundle of the server image", () => {
+		const found = findSearchUiFile("file:///app/dist/index.mjs", (file) =>
+			imageFiles.has(file.pathname)
+		);
+		expect(found.pathname).toBe("/app/apps/mcp/src/ui/search.html");
+	});
+
+	it("names the places it looked in when the page is missing", () => {
+		expect(() =>
+			findSearchUiFile("file:///app/dist/index.mjs", () => false)
+		).toThrow("/app/apps/mcp/src/ui/search.html");
 	});
 });

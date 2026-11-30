@@ -1,4 +1,8 @@
-import { QUOTAS } from "@updatenight/config";
+import {
+	QUOTAS,
+	type SubscriptionAccess,
+	tierOfSubscription,
+} from "@updatenight/config";
 import type { Tier } from "@updatenight/types";
 
 const TIER_ORDER: Record<Tier, number> = {
@@ -9,34 +13,35 @@ const TIER_ORDER: Record<Tier, number> = {
 	lifetime: 4,
 };
 
+/**
+ * The plan of a user right now. Every server-side check of a plan goes
+ * through here: an ended period, an expired pack, a canceled subscription or
+ * an unknown plan name all give the free plan.
+ */
 export async function getTier(userId: string): Promise<Tier> {
 	const { Subscription } = await import("@updatenight/db");
-	const sub = (await Subscription.findOne({
+	const subscription = await Subscription.findOne({
 		userId,
-		status: "active",
-	}).lean()) as { tier: Tier; expiresAt?: Date } | null;
-	if (!sub) {
-		return "free";
-	}
-	if (sub.expiresAt && sub.expiresAt < new Date()) {
-		return "free";
-	}
-	return sub.tier;
+	}).lean<SubscriptionAccess | null>();
+	return tierOfSubscription(subscription);
 }
 
 export function canSearch(_userId: string): boolean {
 	return true;
 }
 
-export async function canSave(
+/** Saves are not limited on any plan. */
+export function canSave(_userId: string, _currentCount: number): boolean {
+	return true;
+}
+
+/** Free accounts hold a limited number of folders, paid plans any number. */
+export async function canCreateFolder(
 	userId: string,
 	currentCount: number
 ): Promise<boolean> {
 	const tier = await getTier(userId);
-	if (tier !== "free") {
-		return true;
-	}
-	return currentCount < QUOTAS.freeSaveMax;
+	return tier !== "free" || currentCount < QUOTAS.freeFolderMax;
 }
 
 export async function assertTier(userId: string, minTier: Tier): Promise<void> {

@@ -2,9 +2,11 @@ import { auth } from "@updatenight/auth";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { sessionMiddleware } from "./middleware/auth.ts";
+import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { admin } from "./routes/admin.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
+import { capabilities } from "./routes/capabilities.ts";
 import { catalog } from "./routes/catalog.ts";
 import { chat } from "./routes/chat.ts";
 import { community } from "./routes/community.ts";
@@ -25,6 +27,10 @@ import type { AppEnv } from "./types.ts";
 const app = new Hono<AppEnv>();
 app.use("*", bodyLimit({ maxSize: 8 * 1024 * 1024 }));
 
+// Public and the same for everybody, so it sits in front of the session
+// lookup.
+app.route("/capabilities", capabilities);
+
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {
 		await next();
@@ -33,6 +39,9 @@ app.use("*", async (c, next) => {
 	await sessionMiddleware(c, next);
 });
 
+// The plugin checkout under /auth takes client-chosen products, discounts and
+// metadata. Only a plan slug that is for sale gets through to it.
+app.use("/auth/*", planCheckoutGuard());
 app.on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw));
 
 app.get("/health", (c) => c.json({ ok: true }));

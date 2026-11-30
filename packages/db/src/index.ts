@@ -46,11 +46,11 @@ export { Candidate } from "./models/candidate.model.ts";
 export { Collection } from "./models/collection.model.ts";
 export type { CommunityPostRecord } from "./models/community-post.model.ts";
 export { CommunityPost } from "./models/community-post.model.ts";
-export { Entry } from "./models/entry.model.ts";
+export { ENTRY_TEXT_INDEX, Entry } from "./models/entry.model.ts";
 export type { EntryFileBundleRecord } from "./models/entry-file-bundle.model.ts";
 export { EntryFileBundle } from "./models/entry-file-bundle.model.ts";
 export { ExtractionCache } from "./models/extraction-cache.model.ts";
-export { News } from "./models/news.model.ts";
+export { NEWS_TEXT_INDEX, News } from "./models/news.model.ts";
 export { OrgTool } from "./models/org-tool.model.ts";
 export { RawSource } from "./models/raw-source.model.ts";
 export { Save } from "./models/save.model.ts";
@@ -69,7 +69,9 @@ export { Waitlist } from "./models/waitlist.model.ts";
 export {
 	bootstrapPg,
 	connectPg,
+	embeddedEntryIds,
 	getCachedQueryEmbedding,
+	hasEntryVectors,
 	searchByVector,
 	setCachedQueryEmbedding,
 	upsertChunks,

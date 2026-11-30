@@ -1,33 +1,101 @@
 import { Polar } from "@polar-sh/sdk";
 import { validateEvent } from "@polar-sh/sdk/webhooks";
-import type { SponsorshipSlot } from "@updatenight/config";
+import {
+	isPlanTier,
+	PURCHASABLE_TIERS,
+	type PurchasableTier,
+	SPONSORSHIP_TIERS,
+	type SponsorshipSlot,
+	type SubscriptionAccess,
+	tierOfSubscription,
+} from "@updatenight/config";
 import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
+import { seasonalDiscountIdFor } from "./seasonal-discounts.ts";
+import {
+	isSponsorshipSlot,
+	type StoredSponsorship,
+	syncSponsoredEntry,
+} from "./sponsored-entries.ts";
 
+export {
+	activeSeasonalDeal,
+	type SeasonalDeal,
+	seasonalDealsForYear,
+} from "./seasonal-deals.ts";
+export { getSeasonalOffer, type SeasonalOffer } from "./seasonal-discounts.ts";
+export {
+	expireSponsorships,
+	syncSponsoredEntry,
+} from "./sponsored-entries.ts";
+
+/** A checkout that cannot be started because a setting is missing. */
+export class CheckoutNotConfiguredError extends Error {}
+/** A checkout for something that is not for sale. */
+export class CheckoutNotAvailableError extends Error {}
+
+export type FastTrackRefusal =
+	| "not_found"
+	| "already_fast_tracked"
+	| "already_reviewed";
+/** A fast-track checkout the caller may not start for that tool request. */
+export class FastTrackRefusedError extends CheckoutNotAvailableError {
+	readonly reason: FastTrackRefusal;
+	constructor(reason: FastTrackRefusal) {
+		super("Fast-track review cannot be bought for this request.");
+		this.reason = reason;
+	}
+}
+
+// A setting from the environment, or null when it is missing or blank.
+function setting(key: string): string | null {
+	const value = process.env[key]?.trim();
+	return value ? value : null;
+}
+
+// Without an access token no request is sent to Polar at all.
 function getClient(): Polar {
+	const accessToken = env.POLAR_ACCESS_TOKEN?.trim();
+	if (!accessToken) {
+		throw new CheckoutNotConfiguredError("Payments are not configured.");
+	}
 	const sandbox = env.POLAR_SANDBOX === "true";
 	return new Polar({
-		accessToken: env.POLAR_ACCESS_TOKEN,
+		accessToken,
 		server: sandbox ? "sandbox" : "production",
 	});
 }
 
-const PRODUCT_IDS: Partial<Record<Tier, string>> = {
-	pro: process.env.POLAR_PRODUCT_PRO ?? "",
-	studio: process.env.POLAR_PRODUCT_STUDIO ?? "",
-	lifetime: process.env.POLAR_PRODUCT_LIFETIME ?? "",
+export type BillingPeriod = "monthly" | "yearly";
+
+// The plans that can be bought and the setting that names each Polar product.
+// A plan or period that is not in this table cannot be checked out, whatever
+// product ids the environment holds. Studio and Team are no longer sold.
+const CHECKOUT_PRODUCT_KEYS: Record<
+	PurchasableTier,
+	Partial<Record<BillingPeriod, string>>
+> = {
+	pro: { monthly: "POLAR_PRODUCT_PRO_MONTHLY", yearly: "POLAR_PRODUCT_PRO" },
+	lifetime: { yearly: "POLAR_PRODUCT_LIFETIME" },
 };
 
-const PRODUCT_IDS_MONTHLY: Partial<Record<Tier, string>> = {
-	pro: process.env.POLAR_PRODUCT_PRO_MONTHLY ?? "",
-	studio: process.env.POLAR_PRODUCT_STUDIO_MONTHLY ?? "",
-};
+// Which plan a configured Polar product gives. Studio and Team stay here so
+// existing subscribers keep their plan when their subscription renews.
+const PRODUCT_TIER_KEYS: [string, Exclude<Tier, "free">][] = [
+	["POLAR_PRODUCT_PRO", "pro"],
+	["POLAR_PRODUCT_PRO_MONTHLY", "pro"],
+	["POLAR_PRODUCT_STUDIO", "studio"],
+	["POLAR_PRODUCT_STUDIO_MONTHLY", "studio"],
+	["POLAR_PRODUCT_TEAM", "team"],
+	["POLAR_PRODUCT_LIFETIME", "lifetime"],
+];
 
-const SPONSORSHIP_PRODUCT_IDS: Record<SponsorshipSlot, string> = {
-	starter: process.env.POLAR_PRODUCT_SPONSOR_STARTER ?? "",
-	newsletter: process.env.POLAR_PRODUCT_SPONSOR_NEWSLETTER ?? "",
-	platinum: process.env.POLAR_PRODUCT_SPONSOR_PLATINUM ?? "",
-	spotlight: process.env.POLAR_PRODUCT_SPONSOR_SPOTLIGHT ?? "",
+// The setting that names the Polar product of each sponsor placement.
+const SPONSORSHIP_PRODUCT_KEYS: Record<SponsorshipSlot, string> = {
+	starter: "POLAR_PRODUCT_SPONSOR_STARTER",
+	newsletter: "POLAR_PRODUCT_SPONSOR_NEWSLETTER",
+	platinum: "POLAR_PRODUCT_SPONSOR_PLATINUM",
+	spotlight: "POLAR_PRODUCT_SPONSOR_SPOTLIGHT",
 };
 
 export function validatePolarWebhook(
@@ -48,10 +116,12 @@ interface WebhookData {
 		type?: string;
 		slot?: string;
 		onboardToken?: string;
+		toolRequestId?: string;
 		userId?: string;
 	};
 	paid_at?: string;
 	product?: {
+		id?: string;
 		metadata?: {
 			tier?: string;
 			type?: string;
@@ -59,111 +129,213 @@ interface WebhookData {
 			onboardToken?: string;
 		};
 	};
+	product_id?: string;
 	status?: string;
 }
+
+type SponsorshipPolarField = "polarOrderId" | "polarSubscriptionId";
+
+// The sponsorship an event is about: the one its checkout was started for
+// (the onboarding token in the checkout metadata), or the one already tied
+// to that Polar subscription or order.
+async function findSponsorship(
+	data: WebhookData,
+	onboardToken: string | undefined,
+	field: SponsorshipPolarField
+): Promise<StoredSponsorship | null> {
+	if (!(onboardToken || data.id)) {
+		return null;
+	}
+	const { Sponsorship } = await import("@updatenight/db");
+	return Sponsorship.findOne(
+		onboardToken ? { onboardToken } : { [field]: data.id }
+	).lean<StoredSponsorship | null>();
+}
+
+// The first time an event ties a sponsorship to a Polar subscription or
+// order, the paid product must be the one this site sells for that placement.
+// Later events of the same Polar object pass, so a sponsor keeps the
+// placement when the product id is replaced for a new price.
+function paidForTheSlot(
+	row: StoredSponsorship,
+	data: WebhookData,
+	field: SponsorshipPolarField
+): boolean {
+	if (row[field] && row[field] === data.id) {
+		return true;
+	}
+	const expected = isSponsorshipSlot(row.slot)
+		? setting(SPONSORSHIP_PRODUCT_KEYS[row.slot])
+		: null;
+	const productId = data.product?.id ?? data.product_id;
+	return !(expected && productId && productId !== expected);
+}
+
+async function endSponsorship(row: StoredSponsorship): Promise<void> {
+	const { Sponsorship } = await import("@updatenight/db");
+	await Sponsorship.updateOne(
+		{ _id: row._id },
+		{ $set: { status: "canceled" } }
+	);
+	await syncSponsoredEntry(row.entryId);
+}
+
+// Subscription states in which nothing is paid for any more.
+const ENDED_SUBSCRIPTION_STATES = new Set([
+	"canceled",
+	"incomplete_expired",
+	"unpaid",
+]);
 
 async function handleSponsorshipSubscription(
 	data: WebhookData,
 	onboardToken: string | undefined,
-	slot: SponsorshipSlot | undefined,
 	buyerEmail: string | undefined
 ): Promise<void> {
-	const { Sponsorship, Entry } = await import("@updatenight/db");
-	const filter = onboardToken
-		? { onboardToken }
-		: { polarSubscriptionId: data.id };
+	const row = await findSponsorship(data, onboardToken, "polarSubscriptionId");
+	if (!(row && data.id)) {
+		return;
+	}
+	// Only a subscription that Polar reports as active is paid for. One that
+	// has ended ends the placement; any other state changes nothing.
+	if (data.status !== "active") {
+		if (
+			ENDED_SUBSCRIPTION_STATES.has(data.status ?? "") &&
+			row.polarSubscriptionId === data.id
+		) {
+			await endSponsorship(row);
+		}
+		return;
+	}
+	if (!paidForTheSlot(row, data, "polarSubscriptionId")) {
+		return;
+	}
 	const update: Record<string, unknown> = {
 		status: "active",
 		polarSubscriptionId: data.id,
-		startsAt: new Date(),
 	};
+	if (!row.startsAt) {
+		update.startsAt = new Date();
+	}
 	if (buyerEmail) {
 		update.buyerEmail = buyerEmail;
 	}
-	if (slot) {
-		update.slot = slot;
+	const paidUntil = Date.parse(data.current_period_end ?? "");
+	if (Number.isFinite(paidUntil)) {
+		update.endsAt = new Date(paidUntil);
 	}
-	if (data.current_period_end) {
-		update.endsAt = new Date(data.current_period_end);
-	}
-	const sponsorship = await Sponsorship.findOneAndUpdate(filter, update, {
-		new: true,
-	});
-	if (sponsorship?.entryId) {
-		await Entry.findByIdAndUpdate(sponsorship.entryId, { sponsored: true });
-	}
+	const { Sponsorship } = await import("@updatenight/db");
+	await Sponsorship.updateOne({ _id: row._id }, { $set: update });
+	await syncSponsoredEntry(row.entryId);
 }
 
 async function handleSponsorshipCanceled(
 	data: WebhookData,
 	onboardToken: string | undefined
 ): Promise<void> {
-	const { Sponsorship, Entry } = await import("@updatenight/db");
-	const filter = onboardToken
-		? { onboardToken }
-		: { polarSubscriptionId: data.id };
-	const sponsorship = await Sponsorship.findOneAndUpdate(
-		filter,
-		{ status: "canceled" },
-		{ new: true }
-	);
-	if (!sponsorship?.entryId) {
+	const row = await findSponsorship(data, onboardToken, "polarSubscriptionId");
+	if (!row) {
 		return;
 	}
-	const otherActive = await Sponsorship.countDocuments({
-		entryId: sponsorship.entryId,
-		status: "active",
-		_id: { $ne: sponsorship._id },
-	});
-	if (otherActive === 0) {
-		await Entry.findByIdAndUpdate(sponsorship.entryId, { sponsored: false });
+	// The event of another subscription never ends this placement.
+	if (row.polarSubscriptionId && row.polarSubscriptionId !== data.id) {
+		return;
 	}
+	// Canceled for the end of the paid period: the sponsor paid until then,
+	// so the placement runs until then and ends by its date.
+	const paidUntil = Date.parse(data.current_period_end ?? "");
+	if (
+		data.status === "active" &&
+		row.status === "active" &&
+		Number.isFinite(paidUntil) &&
+		paidUntil > Date.now()
+	) {
+		const { Sponsorship } = await import("@updatenight/db");
+		await Sponsorship.updateOne(
+			{ _id: row._id },
+			{ $set: { endsAt: new Date(paidUntil) } }
+		);
+		await syncSponsoredEntry(row.entryId);
+		return;
+	}
+	await endSponsorship(row);
 }
 
+// One-time placements (the featured listing) start with a paid order. An
+// order that is only created, pending or refunded starts nothing, and the
+// same order delivered again does not start the days over.
 async function handleSponsorshipOrder(
+	type: string,
 	data: WebhookData,
 	onboardToken: string | undefined,
-	slot: SponsorshipSlot | undefined,
+	slot: string | undefined,
 	buyerEmail: string | undefined
 ): Promise<void> {
-	const { Sponsorship, Entry } = await import("@updatenight/db");
-	const filter = onboardToken ? { onboardToken } : { polarOrderId: data.id };
-	const now = new Date();
-	const endsAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+	if (!(type === "order.paid" && isPaidOrder(data) && data.id)) {
+		return;
+	}
+	const { Sponsorship } = await import("@updatenight/db");
+	let row = await findSponsorship(data, onboardToken, "polarOrderId");
+	if (!row) {
+		// A paid order of a placement that was not started on this site (for
+		// example from the Polar storefront) gets a row an admin can complete.
+		if (onboardToken || !isSponsorshipSlot(slot)) {
+			return;
+		}
+		row = { _id: null, slot };
+	}
+	if (!isSponsorshipSlot(row.slot)) {
+		return;
+	}
+	const tier = SPONSORSHIP_TIERS[row.slot];
+	// Monthly placements are driven by their subscription events alone; the
+	// order of each billing cycle must not rewrite their dates.
+	if (tier.recurring || row.polarOrderId === data.id) {
+		return;
+	}
+	if (!paidForTheSlot(row, data, "polarOrderId")) {
+		return;
+	}
+	const startsAt = new Date();
 	const update: Record<string, unknown> = {
 		status: "active",
 		polarOrderId: data.id,
-		startsAt: now,
-		endsAt,
+		startsAt,
+		endsAt: new Date(startsAt.getTime() + tier.durationDays * 86_400_000),
 	};
 	if (buyerEmail) {
 		update.buyerEmail = buyerEmail;
 	}
-	if (slot) {
-		update.slot = slot;
+	if (row._id === null) {
+		await Sponsorship.updateOne(
+			{ polarOrderId: data.id },
+			{ $setOnInsert: { ...update, slot: row.slot } },
+			{ upsert: true }
+		);
+		return;
 	}
-	const sponsorship = await Sponsorship.findOneAndUpdate(filter, update, {
-		new: true,
-		upsert: !onboardToken,
-	});
-	if (sponsorship?.entryId) {
-		await Entry.findByIdAndUpdate(sponsorship.entryId, { sponsored: true });
-	}
+	await Sponsorship.updateOne({ _id: row._id }, { $set: update });
+	await syncSponsoredEntry(row.entryId);
+}
+
+function metadataText(value: unknown): string | undefined {
+	return typeof value === "string" && value ? value : undefined;
 }
 
 async function handleSponsorshipWebhook(
 	type: string,
 	data: WebhookData
 ): Promise<void> {
-	const onboardToken =
-		data.metadata?.onboardToken ?? data.product?.metadata?.onboardToken;
-	const slot = (data.metadata?.slot ?? data.product?.metadata?.slot) as
-		| SponsorshipSlot
-		| undefined;
+	const onboardToken = metadataText(
+		data.metadata?.onboardToken ?? data.product?.metadata?.onboardToken
+	);
+	const slot = metadataText(
+		data.metadata?.slot ?? data.product?.metadata?.slot
+	);
 	const buyerEmail = data.customer?.email;
 
 	if (type === "subscription.created" || type === "subscription.updated") {
-		await handleSponsorshipSubscription(data, onboardToken, slot, buyerEmail);
+		await handleSponsorshipSubscription(data, onboardToken, buyerEmail);
 		return;
 	}
 	if (type === "subscription.canceled") {
@@ -171,45 +343,69 @@ async function handleSponsorshipWebhook(
 		return;
 	}
 	if (type === "order.created" || type === "order.paid") {
-		await handleSponsorshipOrder(data, onboardToken, slot, buyerEmail);
+		await handleSponsorshipOrder(type, data, onboardToken, slot, buyerEmail);
 	}
 }
 
+type CheckoutInput = Parameters<Polar["checkouts"]["create"]>[0];
+
+/**
+ * Creates a checkout for one product and applies the running Black Friday or
+ * Cyber Monday discount when the product is part of it. The server picks the
+ * discount from the product; the buyer sends neither a code nor a price.
+ */
+async function createProductCheckout(
+	polar: Polar,
+	productId: string,
+	input: Omit<CheckoutInput, "discountId" | "products">
+): Promise<{ url: string }> {
+	const discountId = await seasonalDiscountIdFor(polar, productId);
+	if (discountId) {
+		try {
+			return await polar.checkouts.create({
+				...input,
+				products: [productId],
+				discountId,
+			});
+		} catch {
+			// A discount that Polar refuses must never block the sale.
+		}
+	}
+	return polar.checkouts.create({ ...input, products: [productId] });
+}
+
+/**
+ * Starts the checkout of a plan for a signed-in user. Only the plans in
+ * PURCHASABLE_TIERS can be bought. The product comes from the server's
+ * settings, never from the request.
+ */
 export async function createCheckout(
 	userId: string,
-	tier: Tier,
-	period: "monthly" | "yearly" = "yearly"
+	tier: string,
+	period: BillingPeriod = "yearly"
 ): Promise<{ url: string }> {
+	if (!(PURCHASABLE_TIERS as readonly string[]).includes(tier)) {
+		throw new CheckoutNotAvailableError("This plan is not for sale.");
+	}
+	const productKey = CHECKOUT_PRODUCT_KEYS[tier as PurchasableTier][period];
+	if (!productKey) {
+		throw new CheckoutNotAvailableError(
+			"This plan is not sold with that billing period."
+		);
+	}
+	const productId = setting(productKey);
+	if (!productId) {
+		throw new CheckoutNotConfiguredError(
+			"Checkout is not configured for this plan."
+		);
+	}
 	const polar = getClient();
-	const productId =
-		period === "monthly" ? PRODUCT_IDS_MONTHLY[tier] : PRODUCT_IDS[tier];
-	if (!productId) {
-		throw new Error(`No product ID for tier: ${tier} (${period})`);
-	}
 
-	const checkout = await polar.checkouts.create({
-		products: [productId],
+	const checkout = await createProductCheckout(polar, productId, {
 		successUrl: env.POLAR_SUCCESS_URL,
 		externalCustomerId: userId,
 	});
 
-	return { url: checkout.url };
-}
-
-export async function createProjectPackCheckout(
-	userId: string
-): Promise<{ url: string }> {
-	const productId = env.POLAR_PRODUCT_PROJECT_PACK;
-	if (!productId) {
-		throw new Error("No Polar product ID is configured for Project Pack.");
-	}
-
-	const checkout = await getClient().checkouts.create({
-		products: [productId],
-		successUrl: env.POLAR_SUCCESS_URL,
-		externalCustomerId: userId,
-		metadata: { type: "project-pack", userId },
-	});
 	return { url: checkout.url };
 }
 
@@ -218,18 +414,79 @@ export async function createSponsorshipCheckout(
 	onboardToken: string,
 	successUrl: string
 ): Promise<{ url: string }> {
-	const polar = getClient();
-	const productId = SPONSORSHIP_PRODUCT_IDS[slot];
-	if (!productId) {
-		throw new Error(`No product ID for sponsorship slot: ${slot}`);
+	if (!isSponsorshipSlot(slot) || SPONSORSHIP_TIERS[slot].hidden) {
+		throw new CheckoutNotAvailableError("This placement is not for sale.");
 	}
+	const productId = setting(SPONSORSHIP_PRODUCT_KEYS[slot]);
+	if (!productId) {
+		throw new CheckoutNotConfiguredError(
+			"Checkout is not configured for this placement."
+		);
+	}
+	const polar = getClient();
 
-	const checkout = await polar.checkouts.create({
-		products: [productId],
+	const checkout = await createProductCheckout(polar, productId, {
 		successUrl,
 		metadata: { type: "sponsorship", slot, onboardToken },
 	});
 
+	return { url: checkout.url };
+}
+
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+
+/** True when the fast-track product is configured, so the fee can be sold. */
+export function fastTrackConfigured(): boolean {
+	return (
+		setting("POLAR_PRODUCT_FAST_TRACK") !== null &&
+		Boolean(env.POLAR_ACCESS_TOKEN?.trim())
+	);
+}
+
+/**
+ * Starts the checkout of the fast-track review fee for one tool request.
+ * Only the user who submitted that request can start it, and only while the
+ * request is still waiting and not fast-tracked yet. A request of somebody
+ * else is answered exactly like one that does not exist. The seasonal deals
+ * never apply to this fee and no discount code is accepted.
+ */
+export async function createFastTrackCheckout(
+	userId: string,
+	toolRequestId: string
+): Promise<{ url: string }> {
+	const productId = setting("POLAR_PRODUCT_FAST_TRACK");
+	if (!productId) {
+		throw new CheckoutNotConfiguredError(
+			"Fast-track review is not configured."
+		);
+	}
+	const polar = getClient();
+	if (!(userId && OBJECT_ID.test(toolRequestId))) {
+		throw new FastTrackRefusedError("not_found");
+	}
+	const { ToolRequest } = await import("@updatenight/db");
+	const request = await ToolRequest.findById(toolRequestId).lean<{
+		priority?: boolean;
+		status?: string;
+		userId?: string;
+	} | null>();
+	if (!request?.userId || String(request.userId) !== userId) {
+		throw new FastTrackRefusedError("not_found");
+	}
+	if (request.priority === true) {
+		throw new FastTrackRefusedError("already_fast_tracked");
+	}
+	if (request.status !== "pending") {
+		throw new FastTrackRefusedError("already_reviewed");
+	}
+
+	const checkout = await polar.checkouts.create({
+		products: [productId],
+		successUrl: env.POLAR_SUCCESS_URL,
+		externalCustomerId: userId,
+		allowDiscountCodes: false,
+		metadata: { type: "fast-track", toolRequestId, userId },
+	});
 	return { url: checkout.url };
 }
 
@@ -288,11 +545,21 @@ function isSponsorshipEvent(data: WebhookData): boolean {
 	);
 }
 
+// Project Pack is no longer sold: there is no checkout for it. Orders that
+// were paid before still arrive (and are redelivered) and are honoured.
 function isProjectPackOrder(data: WebhookData): boolean {
-	return (
+	const marked =
 		data.metadata?.type === "project-pack" ||
-		data.product?.metadata?.type === "project-pack"
-	);
+		data.product?.metadata?.type === "project-pack";
+	if (!marked) {
+		return false;
+	}
+	// Where the pack product is configured and the order names its product,
+	// the two must match: metadata on an order of another product is not a
+	// pack.
+	const packProduct = setting("POLAR_PRODUCT_PROJECT_PACK");
+	const productId = data.product?.id ?? data.product_id;
+	return !(packProduct && productId && productId !== packProduct);
 }
 
 async function handleProjectPackPaid(
@@ -303,6 +570,12 @@ async function handleProjectPackPaid(
 	const purchaseDate = data.paid_at ?? timestamp ?? data.created_at;
 	const purchaseTime = purchaseDate ? Date.parse(purchaseDate) : Number.NaN;
 	if (!(userId && data.id && Number.isFinite(purchaseTime))) {
+		return;
+	}
+
+	// A pack order that is delivered late or again must not take away a plan
+	// the user bought since: a Lifetime plan or a running subscription.
+	if (runsFromAnotherPurchase(await storedPlanOf(userId), data.id)) {
 		return;
 	}
 
@@ -322,20 +595,129 @@ async function handleProjectPackPaid(
 	);
 }
 
+function isFastTrackOrder(data: WebhookData): boolean {
+	return data.metadata?.type === "fast-track";
+}
+
+// Marks a tool request as fast-tracked after its fee is paid. Everything must
+// hold: the order says it is paid, it is an order of exactly the configured
+// fast-track product, and it names a request of the buyer. The write changes
+// a request once; the same event delivered again changes nothing.
+async function handleFastTrackPaid(
+	data: WebhookData,
+	timestamp: string | undefined
+): Promise<void> {
+	const fastTrackProduct = setting("POLAR_PRODUCT_FAST_TRACK");
+	const productId = data.product?.id ?? data.product_id;
+	const toolRequestId = data.metadata?.toolRequestId;
+	const userId = getExternalUserId(data);
+	if (
+		!(
+			isPaidOrder(data) &&
+			fastTrackProduct &&
+			productId === fastTrackProduct &&
+			userId &&
+			data.id &&
+			typeof toolRequestId === "string" &&
+			OBJECT_ID.test(toolRequestId)
+		)
+	) {
+		return;
+	}
+	const paidTime = Date.parse(data.paid_at ?? timestamp ?? "");
+	const { ToolRequest } = await import("@updatenight/db");
+	await ToolRequest.updateOne(
+		{ _id: toolRequestId, userId, priority: { $ne: true } },
+		{
+			$set: {
+				priority: true,
+				priorityPaidAt: new Date(
+					Number.isFinite(paidTime) ? paidTime : Date.now()
+				),
+				priorityOrderId: data.id,
+			},
+		}
+	);
+}
+
+// The paid plan a Polar product stands for, or null when the product is not
+// one of this site's plans. A configured product id decides first, then the
+// `tier` in the product's metadata when it names a known paid plan. There is
+// no default: an event for anything else gives no plan.
+function paidTierOfProduct(data: WebhookData): Exclude<Tier, "free"> | null {
+	const productId = data.product?.id ?? data.product_id;
+	if (productId) {
+		for (const [key, tier] of PRODUCT_TIER_KEYS) {
+			if (setting(key) === productId) {
+				return tier;
+			}
+		}
+	}
+	const named = data.product?.metadata?.tier;
+	return isPlanTier(named) && named !== "free" ? named : null;
+}
+
+type StoredPlan = SubscriptionAccess & { polarId?: string };
+
+// The subscription row of a user as it is stored now.
+async function storedPlanOf(userId: string): Promise<StoredPlan | null> {
+	const { Subscription } = await import("@updatenight/db");
+	return Subscription.findOne({ userId }).lean<StoredPlan | null>();
+}
+
+// True when the user holds a running plan that did not come from the Polar
+// object `polarId`. An event of another, older purchase of the same user
+// must not cancel or downgrade what a later purchase gave: a Lifetime plan, a
+// Project Pack or a newer subscription.
+function runsFromAnotherPurchase(
+	stored: StoredPlan | null,
+	polarId: string | undefined
+): boolean {
+	return tierOfSubscription(stored) !== "free" && stored?.polarId !== polarId;
+}
+
+// The plan of a subscription this site already knows, for an event whose
+// product is no longer configured (a renewal after the product ids were
+// replaced). The stored row must come from this same Polar subscription, so
+// an unknown product can keep a plan and can never start one.
+function knownTierOfSubscription(
+	stored: StoredPlan | null,
+	polarId: string | undefined
+): Exclude<Tier, "free"> | null {
+	if (!(polarId && stored?.polarId === polarId)) {
+		return null;
+	}
+	return isPlanTier(stored.tier) && stored.tier !== "free" ? stored.tier : null;
+}
+
 async function handleSubscriptionUpdated(data: WebhookData): Promise<void> {
 	const userId = getExternalUserId(data);
 	if (!userId) {
 		return;
 	}
+	const stored = await storedPlanOf(userId);
+	const tier =
+		paidTierOfProduct(data) ?? knownTierOfSubscription(stored, data.id);
+	if (!tier) {
+		return;
+	}
+	const status = data.status ?? "active";
+	// A Lifetime plan is never replaced by a subscription, and no running plan
+	// is replaced by an event that does not give a running one.
+	if (
+		runsFromAnotherPurchase(stored, data.id) &&
+		(tierOfSubscription(stored) === "lifetime" || status !== "active")
+	) {
+		return;
+	}
 
 	const { Subscription } = await import("@updatenight/db");
-	const tier = (data.product?.metadata?.tier ?? "pro") as Tier;
 	await Subscription.findOneAndUpdate(
 		{ userId },
 		{
 			userId,
 			tier,
-			status: data.status ?? "active",
+			status,
 			polarId: data.id,
 			currentPeriodEnd: data.current_period_end
 				? new Date(data.current_period_end)
@@ -355,8 +737,49 @@ async function handleSubscriptionCanceled(data: WebhookData): Promise<void> {
 	if (!userId) {
 		return;
 	}
+	if (runsFromAnotherPurchase(await storedPlanOf(userId), data.id)) {
+		return;
+	}
 	const { Subscription } = await import("@updatenight/db");
 	await Subscription.findOneAndUpdate({ userId }, { status: "canceled" });
+}
+
+// Lifetime is a one-time product, so Polar reports it as an order and never
+// as a subscription.
+function isLifetimeOrder(data: WebhookData): boolean {
+	return paidTierOfProduct(data) === "lifetime";
+}
+
+// The order itself must say it is paid, whatever the event is called. A
+// pending, refunded or partially refunded order gives nothing.
+function isPaidOrder(data: WebhookData): boolean {
+	return data.status === "paid";
+}
+
+// Grants the Lifetime plan for a paid order of the lifetime product. Applying
+// the same order again writes the same row and sends no second email.
+async function handleLifetimePaid(data: WebhookData): Promise<void> {
+	const userId = getExternalUserId(data);
+	if (!(userId && data.id && isPaidOrder(data))) {
+		return;
+	}
+	const { Subscription } = await import("@updatenight/db");
+	const before = (await Subscription.findOneAndUpdate(
+		{ userId },
+		{
+			userId,
+			tier: "lifetime",
+			status: "active",
+			polarId: data.id,
+			// A plan that was bought before may have left an end date behind.
+			currentPeriodEnd: null,
+			expiresAt: null,
+		},
+		{ upsert: true }
+	)) as { polarId?: string; tier?: string } | null;
+	if (!(before?.tier === "lifetime" && before.polarId === data.id)) {
+		await maybeSendFoundingThankYou(userId);
+	}
 }
 
 /**
@@ -374,8 +797,19 @@ export async function applyVerifiedPolarEvent(event: {
 		await handleSponsorshipWebhook(type, data);
 		return;
 	}
+	if (isFastTrackOrder(data)) {
+		// Nothing else may read an order that is marked as a fast-track fee.
+		if (type === "order.paid") {
+			await handleFastTrackPaid(data, event.timestamp);
+		}
+		return;
+	}
 	if (type === "order.paid" && isProjectPackOrder(data)) {
 		await handleProjectPackPaid(data, event.timestamp);
+		return;
+	}
+	if (type === "order.paid" && isLifetimeOrder(data)) {
+		await handleLifetimePaid(data);
 		return;
 	}
 	if (type === "subscription.created" || type === "subscription.updated") {
@@ -410,6 +844,7 @@ export async function handleWebhook(req: Request): Promise<void> {
 		createdAt?: Date | null;
 		currentPeriodEnd?: Date | null;
 		customer?: { email?: string; externalId?: string | null };
+		productId?: string | null;
 	};
 	const externalId = incoming.customer?.externalId ?? undefined;
 	const data: WebhookData = {
@@ -418,6 +853,7 @@ export async function handleWebhook(req: Request): Promise<void> {
 			? { email: incoming.customer.email, external_id: externalId }
 			: undefined,
 		customer_external_id: externalId,
+		product_id: incoming.productId ?? undefined,
 		current_period_end: incoming.currentPeriodEnd?.toISOString(),
 		created_at: incoming.createdAt?.toISOString(),
 		paid_at: readSignedPaidAt(raw),

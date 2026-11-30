@@ -1,9 +1,10 @@
-import { env } from "@updatenight/env/server";
 import type { Metadata } from "next";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { PricingClient } from "@/src/components/pricing-client";
+import { SeasonalDealBanner } from "@/src/components/seasonal-deal-banner";
 import { getServerSession } from "@/src/lib/auth-server";
+import { isProjectPackAvailable } from "@/src/lib/pricing-offers";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ interface LifetimeAvailability {
 }
 
 async function fetchPricingData() {
-	const projectPackAvailable = Boolean(env.POLAR_PRODUCT_PROJECT_PACK);
+	const projectPackAvailable = isProjectPackAvailable();
 	let isAuthenticated = false;
 	let count: number | null = null;
 	try {
@@ -64,6 +65,7 @@ export default async function PricingPage() {
 				subtitle="The catalog is always free. Pro unlocks everything else."
 				title="Start free. Upgrade when it clicks."
 			/>
+			<SeasonalDealBanner audience="members" />
 			<PricingClient
 				count={count}
 				isAuthenticated={isAuthenticated}

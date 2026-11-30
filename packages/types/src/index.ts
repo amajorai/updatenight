@@ -6,5 +6,7 @@ export * from "./entry.ts";
 export * from "./news.ts";
 export * from "./save.ts";
 export * from "./scraper.ts";
+export * from "./taxonomy.ts";
+export * from "./tool-request.ts";
 export * from "./update-request.ts";
 export * from "./user.ts";

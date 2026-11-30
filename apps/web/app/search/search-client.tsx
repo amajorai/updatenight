@@ -1,49 +1,15 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
-import { EntryCard } from "@updatenight/ui/components/entry-card";
-import { Grid } from "@updatenight/ui/components/grid";
+import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { UpgradeCard } from "@updatenight/ui/components/upgrade-card";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CartActionButton } from "@/src/components/cart-action-button";
-import type { ComponentCardData } from "@/src/components/component-gallery";
+import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { OfflineSearchResults } from "@/src/components/offline/offline-catalog";
 import { useOnline } from "@/src/lib/offline/use-online";
 import type { SearchEntry } from "./types";
-
-const ComponentCard = dynamic(
-	() =>
-		import("@/src/components/component-gallery").then(
-			(module) => module.ComponentCard
-		),
-	{ ssr: false }
-);
-
-function toComponentCardData(
-	entry: SearchEntry
-): ComponentCardData | undefined {
-	if (
-		entry.kind !== "component" ||
-		!(entry.componentLibrarySlug && entry.componentSlug)
-	) {
-		return;
-	}
-	return {
-		_id: entry._id,
-		autoPlayPreview: false,
-		categories: entry.categories,
-		componentLibrarySlug: entry.componentLibrarySlug,
-		componentPreview: entry.componentPreview,
-		componentSlug: entry.componentSlug,
-		name: entry.name,
-		ogImage: entry.ogImage,
-		screenshots: entry.screenshots,
-		tagline: entry.tagline,
-	};
-}
 
 interface SearchClientProps {
 	initialBlurred: boolean;
@@ -67,47 +33,22 @@ function renderResults({
 	}
 	if (items.length > 0) {
 		return (
-			<Grid cols={3}>
-				{items.map((entry) => {
-					const component = toComponentCardData(entry);
-					return component ? (
-						<ComponentCard component={component} key={entry._id} />
-					) : (
-						<div className="relative" key={entry._id}>
-							<EntryCard entry={entry} />
-							<div className="absolute top-2 right-2 z-10">
-								<CartActionButton
-									iconOnly
-									item={{
-										href:
-											entry.kind === "component-library"
-												? `/libraries/${encodeURIComponent(entry.slug)}`
-												: `/${entry.kind === "mcp" ? "mcp" : `${entry.kind}s`}/${encodeURIComponent(entry.slug)}`,
-										id: `${entry.kind}:${entry._id}`,
-										kind: entry.kind,
-										name: entry.name,
-										tagline: entry.tagline,
-									}}
-								/>
-							</div>
-						</div>
-					);
-				})}
-			</Grid>
+			<div className="grid grid-cols-1 gap-4 lg:grid-cols-3 min-[480px]:grid-cols-2">
+				{items.map((entry) => (
+					<CatalogEntryCard entry={entry} key={entry._id} />
+				))}
+			</div>
 		);
 	}
 	if (query) {
 		return (
-			<div className="py-16 text-center text-foreground/40 text-sm">
-				No results for &quot;{query}&quot;. Try different keywords.
-			</div>
+			<EmptyState
+				description="Try different keywords."
+				title={`No results for "${query}"`}
+			/>
 		);
 	}
-	return (
-		<div className="py-16 text-center text-foreground/40 text-sm">
-			Enter a search term above.
-		</div>
-	);
+	return <EmptyState title="Enter a search term above." />;
 }
 
 export function SearchClient({
@@ -158,9 +99,9 @@ export function SearchClient({
 				</Button>
 			</form>
 			{online && initialQuery && !initialBlurred && (
-				<p className="mb-8 text-foreground/40 text-xs">
+				<p className="mb-8 text-muted-foreground text-xs">
 					{initialItems.length} result{initialItems.length === 1 ? "" : "s"} for{" "}
-					<span className="text-foreground/70">&quot;{initialQuery}&quot;</span>
+					<span className="text-foreground">&quot;{initialQuery}&quot;</span>
 				</p>
 			)}
 
