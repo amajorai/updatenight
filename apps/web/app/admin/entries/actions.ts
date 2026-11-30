@@ -160,13 +160,13 @@ function toEntryApiInput(input: Partial<EntryInput>): EntryApiInput {
 }
 
 export async function fetchAdminEntries(): Promise<EntryRow[]> {
-	return fetchListOrEmpty<EntryRow>("/api/admin/entries");
+	return await fetchListOrEmpty<EntryRow>("/api/admin/entries");
 }
 
 export async function createEntryAction(
 	data: EntryInput
 ): Promise<ActionResult & { id?: string }> {
-	return runActionWith("Unknown error creating entry", async () => {
+	return await runActionWith("Unknown error creating entry", async () => {
 		const result = await sendJson<{ _id: string }>(
 			"/api/admin/entries",
 			"POST",
@@ -180,19 +180,19 @@ export async function updateEntryAction(
 	id: string,
 	data: Partial<EntryInput>
 ): Promise<ActionResult> {
-	return runAction("Unknown error updating entry", () =>
+	return await runAction("Unknown error updating entry", () =>
 		sendJson(`/api/admin/entries/${id}`, "PATCH", toEntryApiInput(data))
 	);
 }
 
 export async function archiveEntryAction(id: string): Promise<ActionResult> {
-	return runAction("Unknown error archiving entry", () =>
+	return await runAction("Unknown error archiving entry", () =>
 		serverFetch(`/api/admin/entries/${id}`, { method: "DELETE" })
 	);
 }
 
 export async function publishEntryAction(id: string): Promise<ActionResult> {
-	return runAction("Unknown error publishing entry", () =>
+	return await runAction("Unknown error publishing entry", () =>
 		sendJson(`/api/admin/entries/${id}`, "PATCH", {
 			status: "published",
 			publishedAt: new Date().toISOString(),
@@ -203,7 +203,7 @@ export async function publishEntryAction(id: string): Promise<ActionResult> {
 export async function bulkPublishEntriesAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Bulk publish failed", () =>
+	return await runAction("Bulk publish failed", () =>
 		sendJson("/api/admin/entries/bulk-publish", "POST", { ids })
 	);
 }
@@ -211,13 +211,13 @@ export async function bulkPublishEntriesAction(
 export async function bulkArchiveEntriesAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Bulk archive failed", () =>
+	return await runAction("Bulk archive failed", () =>
 		sendJson("/api/admin/entries/bulk-archive", "POST", { ids })
 	);
 }
 
 export async function hardDeleteEntryAction(id: string): Promise<ActionResult> {
-	return runAction("Unknown error deleting entry", () =>
+	return await runAction("Unknown error deleting entry", () =>
 		serverFetch(`/api/admin/entries/${id}/hard`, { method: "DELETE" })
 	);
 }
@@ -225,13 +225,13 @@ export async function hardDeleteEntryAction(id: string): Promise<ActionResult> {
 export async function bulkHardDeleteEntriesAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Bulk delete failed", () =>
+	return await runAction("Bulk delete failed", () =>
 		sendJson("/api/admin/entries/bulk-hard-delete", "POST", { ids })
 	);
 }
 
 export async function processEntryAction(id: string): Promise<ActionResult> {
-	return runAction("Process failed", () =>
+	return await runAction("Process failed", () =>
 		serverFetch(`/api/admin/entries/${id}/process`, { method: "POST" })
 	);
 }
@@ -239,7 +239,7 @@ export async function processEntryAction(id: string): Promise<ActionResult> {
 export async function bulkProcessEntriesAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Bulk process failed", () =>
+	return await runAction("Bulk process failed", () =>
 		sendJson("/api/admin/entries/bulk-process", "POST", { ids })
 	);
 }
@@ -247,7 +247,7 @@ export async function bulkProcessEntriesAction(
 export async function fetchEntryUpdateRequestsAction(
 	entryId: string
 ): Promise<UpdateRequestRow[]> {
-	return fetchListOrEmpty<UpdateRequestRow>(
+	return await fetchListOrEmpty<UpdateRequestRow>(
 		`/api/admin/entries/${entryId}/update-requests`
 	);
 }
@@ -257,7 +257,7 @@ export async function resolveUpdateRequestAction(
 	status: "resolved" | "dismissed"
 ): Promise<ActionResult> {
 	// id is the update request ID; backend only uses :reqId, :entryId is unused
-	return runAction("Failed to update request", () =>
+	return await runAction("Failed to update request", () =>
 		sendJson(`/api/admin/entries/_/update-requests/${id}`, "PATCH", {
 			status,
 		})

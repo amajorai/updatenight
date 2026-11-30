@@ -42,7 +42,7 @@ export async function fetchMerchantContactsAction(): Promise<{
 export async function optOutMerchantContactAction(
 	id: string
 ): Promise<ActionResult & { contact?: AdminMerchantContactRow }> {
-	return runActionWith(
+	return await runActionWith(
 		"Could not opt out the contact.",
 		async () => {
 			const response = await sendJson<unknown>(
@@ -50,10 +50,7 @@ export async function optOutMerchantContactAction(
 				"PATCH",
 				optOutContactPatch()
 			);
-			const contact = unwrapItem<AdminMerchantContactRow>(
-				response,
-				"contact"
-			);
+			const contact = unwrapItem<AdminMerchantContactRow>(response, "contact");
 			return contact ? { contact } : {};
 		},
 		adminErrorMessage

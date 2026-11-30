@@ -29,13 +29,13 @@ interface BrandRow {
 }
 
 export async function fetchAdminBrandsAction(): Promise<BrandRow[]> {
-	return fetchListOrEmpty<BrandRow>("/api/admin/brands");
+	return await fetchListOrEmpty<BrandRow>("/api/admin/brands");
 }
 
 export async function createBrandAction(
 	data: BrandInput
 ): Promise<ActionResult> {
-	return runAction("Create failed", () =>
+	return await runAction("Create failed", () =>
 		sendJson("/api/brands", "POST", data)
 	);
 }
@@ -44,13 +44,13 @@ export async function updateBrandAction(
 	id: string,
 	data: Partial<BrandInput>
 ): Promise<ActionResult> {
-	return runAction("Update failed", () =>
+	return await runAction("Update failed", () =>
 		sendJson(`/api/admin/brands/${id}`, "PATCH", data)
 	);
 }
 
 export async function deleteBrandAction(id: string): Promise<ActionResult> {
-	return runAction("Delete failed", () =>
+	return await runAction("Delete failed", () =>
 		serverFetch(`/api/admin/brands/${id}`, { method: "DELETE" })
 	);
 }
@@ -58,7 +58,7 @@ export async function deleteBrandAction(id: string): Promise<ActionResult> {
 export async function bulkDeleteBrandsAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Bulk delete failed", () =>
+	return await runAction("Bulk delete failed", () =>
 		sendJson("/api/admin/brands/bulk-delete", "POST", { ids })
 	);
 }
@@ -66,7 +66,7 @@ export async function bulkDeleteBrandsAction(
 export async function bulkVerifyBrandsAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Bulk verify failed", () =>
+	return await runAction("Bulk verify failed", () =>
 		sendJson("/api/admin/brands/bulk-verify", "POST", { ids })
 	);
 }

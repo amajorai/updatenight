@@ -47,13 +47,13 @@ export type AdminEventPatch = Partial<AdminEventInput> & {
 };
 
 export async function fetchAdminEventsAction(): Promise<AdminEventRow[]> {
-	return fetchListOrEmpty<AdminEventRow>("/api/admin/events");
+	return await fetchListOrEmpty<AdminEventRow>("/api/admin/events");
 }
 
 export async function createAdminEventAction(
 	data: AdminEventInput
 ): Promise<ActionResult & { id?: string }> {
-	return runActionWith("Failed to create event.", async () => {
+	return await runActionWith("Failed to create event.", async () => {
 		const event = await sendJson<{ id: string }>(
 			"/api/admin/events",
 			"POST",
@@ -67,7 +67,7 @@ export async function updateAdminEventAction(
 	id: string,
 	data: AdminEventPatch
 ): Promise<ActionResult & { event?: AdminEventRow }> {
-	return runActionWith("Failed to update event.", async () => ({
+	return await runActionWith("Failed to update event.", async () => ({
 		event: await sendJson<AdminEventRow>(
 			`/api/admin/events/${id}`,
 			"PATCH",

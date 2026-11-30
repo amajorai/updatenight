@@ -11,7 +11,7 @@ export async function submitBrandClaimAction(
 	orgId: string,
 	note?: string
 ): Promise<ActionResult> {
-	return runAction("Failed to submit claim.", () =>
+	return await runAction("Failed to submit claim.", () =>
 		sendJson(`/api/brands/${encodeURIComponent(brandSlug)}/claim`, "POST", {
 			orgId,
 			note,

@@ -26,7 +26,7 @@ export async function createCollectionAction(
 export async function deleteCollectionAction(
 	collectionId: string
 ): Promise<ActionResult> {
-	return runAction("Folder deletion failed.", () =>
+	return await runAction("Folder deletion failed.", () =>
 		serverFetch(
 			`/api/library/collections/${encodeURIComponent(collectionId)}`,
 			{ method: "DELETE" }

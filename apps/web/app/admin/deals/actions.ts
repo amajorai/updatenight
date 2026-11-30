@@ -89,7 +89,7 @@ export async function updateDealAction(
 	id: string,
 	data: DealEditPatch
 ): Promise<ActionResult & { deal?: AdminDealRow }> {
-	return runActionWith(
+	return await runActionWith(
 		"Could not save the deal.",
 		async () => {
 			const deal = await patchDeal(id, data);

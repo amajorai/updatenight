@@ -11,13 +11,13 @@ import type { SponsorshipRow } from "./sponsorships-client";
 export async function fetchAdminSponsorshipsAction(): Promise<
 	SponsorshipRow[]
 > {
-	return fetchListOrEmpty<SponsorshipRow>("/api/admin/sponsorships");
+	return await fetchListOrEmpty<SponsorshipRow>("/api/admin/sponsorships");
 }
 
 export async function bulkApproveSponsorshipsAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Bulk approve failed", () =>
+	return await runAction("Bulk approve failed", () =>
 		sendJson("/api/admin/sponsorships/bulk-approve", "POST", { ids })
 	);
 }
@@ -25,7 +25,7 @@ export async function bulkApproveSponsorshipsAction(
 export async function bulkCancelSponsorshipsAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Bulk cancel failed", () =>
+	return await runAction("Bulk cancel failed", () =>
 		sendJson("/api/admin/sponsorships/bulk-cancel", "POST", { ids })
 	);
 }

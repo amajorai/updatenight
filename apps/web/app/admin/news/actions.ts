@@ -37,11 +37,11 @@ export interface NewsInput {
 }
 
 export async function fetchAdminNews(): Promise<NewsRow[]> {
-	return fetchListOrEmpty<NewsRow>("/api/admin/news");
+	return await fetchListOrEmpty<NewsRow>("/api/admin/news");
 }
 
 export async function createNewsAction(data: NewsInput): Promise<ActionResult> {
-	return runAction("Failed to create", () =>
+	return await runAction("Failed to create", () =>
 		sendJson("/api/admin/news", "POST", data)
 	);
 }
@@ -50,25 +50,25 @@ export async function updateNewsAction(
 	id: string,
 	data: Partial<NewsInput>
 ): Promise<ActionResult> {
-	return runAction("Failed to update", () =>
+	return await runAction("Failed to update", () =>
 		sendJson(`/api/admin/news/${id}`, "PATCH", data)
 	);
 }
 
 export async function publishNewsAction(id: string): Promise<ActionResult> {
-	return runAction("Failed to publish", () =>
+	return await runAction("Failed to publish", () =>
 		sendJson(`/api/admin/news/${id}`, "PATCH", { status: "published" })
 	);
 }
 
 export async function unpublishNewsAction(id: string): Promise<ActionResult> {
-	return runAction("Failed to unpublish", () =>
+	return await runAction("Failed to unpublish", () =>
 		sendJson(`/api/admin/news/${id}`, "PATCH", { status: "draft" })
 	);
 }
 
 export async function deleteNewsAction(id: string): Promise<ActionResult> {
-	return runAction("Failed to delete", () =>
+	return await runAction("Failed to delete", () =>
 		serverFetch(`/api/admin/news/${id}`, { method: "DELETE" })
 	);
 }
@@ -76,7 +76,7 @@ export async function deleteNewsAction(id: string): Promise<ActionResult> {
 export async function bulkDeleteNewsAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Failed to delete", () =>
+	return await runAction("Failed to delete", () =>
 		sendJson("/api/admin/news/bulk-delete", "POST", { ids })
 	);
 }
@@ -84,13 +84,13 @@ export async function bulkDeleteNewsAction(
 export async function bulkPublishNewsAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Failed", () =>
+	return await runAction("Failed", () =>
 		sendJson("/api/admin/news/bulk-publish", "POST", { ids })
 	);
 }
 
 export async function processNewsAction(id: string): Promise<ActionResult> {
-	return runAction("Process failed", () =>
+	return await runAction("Process failed", () =>
 		serverFetch(`/api/admin/news/${id}/process`, { method: "POST" })
 	);
 }
@@ -98,7 +98,7 @@ export async function processNewsAction(id: string): Promise<ActionResult> {
 export async function bulkProcessNewsAction(
 	ids: string[]
 ): Promise<ActionResult> {
-	return runAction("Process failed", () =>
+	return await runAction("Process failed", () =>
 		sendJson("/api/admin/news/bulk-process", "POST", { ids })
 	);
 }

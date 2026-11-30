@@ -29,7 +29,7 @@ function orgToolsPath(orgId: string, orgToolId?: string): string {
 export async function fetchOrgToolsAction(
 	orgId: string
 ): Promise<OrgToolRow[]> {
-	return fetchListOrEmpty<OrgToolRow>(orgToolsPath(orgId));
+	return await fetchListOrEmpty<OrgToolRow>(orgToolsPath(orgId));
 }
 
 export async function addOrgToolAction(
@@ -37,7 +37,7 @@ export async function addOrgToolAction(
 	url: string,
 	ownedByOrg: boolean
 ): Promise<ActionResult> {
-	return runAction("Failed to add tool.", () =>
+	return await runAction("Failed to add tool.", () =>
 		sendJson(orgToolsPath(orgId), "POST", { url, ownedByOrg })
 	);
 }
@@ -46,7 +46,7 @@ export async function deleteOrgToolAction(
 	orgId: string,
 	orgToolId: string
 ): Promise<ActionResult> {
-	return runAction("Failed to delete tool.", () =>
+	return await runAction("Failed to delete tool.", () =>
 		serverFetch(orgToolsPath(orgId, orgToolId), { method: "DELETE" })
 	);
 }
@@ -55,7 +55,7 @@ export async function submitOrgToolPubliclyAction(
 	orgId: string,
 	orgToolId: string
 ): Promise<ActionResult> {
-	return runAction("Failed to submit.", () =>
+	return await runAction("Failed to submit.", () =>
 		serverFetch(`${orgToolsPath(orgId, orgToolId)}/submit`, {
 			method: "POST",
 		})

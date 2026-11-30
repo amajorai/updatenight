@@ -20,13 +20,13 @@ export interface BrandClaimRow {
 }
 
 export async function fetchBrandClaimsAction(): Promise<BrandClaimRow[]> {
-	return fetchListOrEmpty<BrandClaimRow>("/api/admin/brand-claims");
+	return await fetchListOrEmpty<BrandClaimRow>("/api/admin/brand-claims");
 }
 
 export async function approveClaimAction(
 	claimId: string
 ): Promise<ActionResult> {
-	return runAction("Approve failed.", () =>
+	return await runAction("Approve failed.", () =>
 		serverFetch(`/api/admin/brand-claims/${claimId}/approve`, {
 			method: "POST",
 		})
@@ -36,7 +36,7 @@ export async function approveClaimAction(
 export async function rejectClaimAction(
 	claimId: string
 ): Promise<ActionResult> {
-	return runAction("Reject failed.", () =>
+	return await runAction("Reject failed.", () =>
 		serverFetch(`/api/admin/brand-claims/${claimId}/reject`, {
 			method: "POST",
 		})

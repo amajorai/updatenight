@@ -13,7 +13,7 @@ export async function submitUpdateRequest(data: {
 	reasons: UpdateRequestReason[];
 	comment: string;
 }): Promise<ActionResult> {
-	return runAction("Failed to submit request", () =>
+	return await runAction("Failed to submit request", () =>
 		sendJson(
 			`/api/entries/${encodeURIComponent(data.kind)}/${encodeURIComponent(data.slug)}/update-requests`,
 			"POST",

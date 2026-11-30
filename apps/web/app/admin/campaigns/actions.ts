@@ -46,7 +46,7 @@ function saveCampaign(
 export async function createCampaignAction(
 	data: CampaignInput
 ): Promise<CampaignResult> {
-	return saveCampaign(
+	return await saveCampaign(
 		"/api/admin/campaigns",
 		"POST",
 		data,
@@ -58,7 +58,7 @@ export async function updateCampaignAction(
 	id: string,
 	data: CampaignInput
 ): Promise<CampaignResult> {
-	return saveCampaign(
+	return await saveCampaign(
 		`/api/admin/campaigns/${encodeURIComponent(id)}`,
 		"PATCH",
 		data,
