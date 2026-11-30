@@ -24,6 +24,16 @@ const NO_LOGIN_ERRORS = new Set([
 	"ClaudeLimitError",
 ]);
 
+// What the chat reads from an entry, the id sent as a string.
+type ChatEntry = Pick<Entry, "_id" | "name" | "tagline" | "kind" | "slug">;
+const CHAT_ENTRY_FIELDS = {
+	_id: 1,
+	name: 1,
+	tagline: 1,
+	kind: 1,
+	slug: 1,
+} as const;
+
 chat.post(
 	"/",
 	zValidator(
@@ -74,38 +84,23 @@ chat.post(
 
 		const { Entry } = await connectedDb();
 
-		let entries: Pick<Entry, "_id" | "name" | "tagline" | "kind" | "slug">[] =
-			[];
-
-		if (body.entryIds && body.entryIds.length > 0) {
-			const rawEntries = await Entry.find(
-				{ _id: { $in: body.entryIds }, status: "published" },
-				{ _id: 1, name: 1, tagline: 1, kind: 1, slug: 1 }
-			).lean();
-			entries = rawEntries.map((e) => ({
-				_id: String(e._id),
-				name: e.name,
-				tagline: e.tagline,
-				kind: e.kind,
-				slug: e.slug,
-			}));
-		} else {
-			// Use recent published entries as catalog context
-			const rawEntries = await Entry.find(
-				{ status: "published" },
-				{ _id: 1, name: 1, tagline: 1, kind: 1, slug: 1 }
-			)
-				.sort({ publishedAt: -1 })
-				.limit(100)
-				.lean();
-			entries = rawEntries.map((e) => ({
-				_id: String(e._id),
-				name: e.name,
-				tagline: e.tagline,
-				kind: e.kind,
-				slug: e.slug,
-			}));
-		}
+		const picked =
+			body.entryIds && body.entryIds.length > 0
+				? Entry.find(
+						{ _id: { $in: body.entryIds }, status: "published" },
+						CHAT_ENTRY_FIELDS
+					)
+				: // Use recent published entries as catalog context
+					Entry.find({ status: "published" }, CHAT_ENTRY_FIELDS)
+						.sort({ publishedAt: -1 })
+						.limit(100);
+		const entries: ChatEntry[] = (await picked.lean()).map((e) => ({
+			_id: String(e._id),
+			name: e.name,
+			tagline: e.tagline,
+			kind: e.kind,
+			slug: e.slug,
+		}));
 
 		try {
 			return c.json(await chatWithCatalog(body.query, entries));
