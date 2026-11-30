@@ -105,7 +105,9 @@ export function NewsView({
 				news.invalidate();
 			}
 		},
-		onRowsDelete: (rows) => removeRows(rows.map((r) => r._id)),
+		onRowsDelete: async (rows) => {
+			await removeRows(rows.map((r) => r._id));
+		},
 	});
 	const bulk = useBulkRunner({
 		onError: news.invalidate,

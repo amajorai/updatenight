@@ -145,7 +145,9 @@ export function EntriesView({
 				notify.success("Saved");
 			}
 		},
-		onRowsDelete: (rows) => removeRows(rows.map((r) => r._id)),
+		onRowsDelete: async (rows) => {
+			await removeRows(rows.map((r) => r._id));
+		},
 	});
 	const bulk = useBulkRunner({
 		onError: entries.invalidate,

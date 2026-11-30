@@ -90,7 +90,9 @@ export function BrandsView({
 		columns: BRAND_COLUMNS,
 		data: brands.rows,
 		getRowId: (row) => row._id,
-		onRowsDelete: (rows) => removeRows(rows.map((r) => r._id)),
+		onRowsDelete: async (rows) => {
+			await removeRows(rows.map((r) => r._id));
+		},
 	});
 	const bulk = useBulkRunner({
 		onError: brands.invalidate,
