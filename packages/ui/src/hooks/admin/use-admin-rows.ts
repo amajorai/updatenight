@@ -31,7 +31,13 @@ export function useAdminRows<TRow>({
 }) {
 	const queryClient = useQueryClient();
 	const runTask = useAdminTask();
-	const { data, isFetching } = useQuery({ initialData, queryFn, queryKey });
+	const { data, isFetching } = useQuery({
+		initialData,
+		// Called without React Query's context: a Next server action would try
+		// to send it (with its AbortSignal) to the server.
+		queryFn: () => queryFn(),
+		queryKey,
+	});
 
 	const current = useCallback(
 		() => queryClient.getQueryData<TRow[]>(queryKey) ?? [],
