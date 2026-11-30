@@ -19,25 +19,18 @@ export function SearchView({
 }) {
 	return (
 		<>
-			<box
-				border
-				borderColor={COLORS.border}
-				borderStyle="rounded"
-				paddingX={1}
-			>
+			<Toolbar>
 				<text fg={COLORS.foreground}>
 					<span fg={COLORS.yellow}>⌕ </span>
 					{query || "Search the catalog"}
 					{loading ? <span fg={COLORS.cyan}> ⟳</span> : null}
 				</text>
-			</box>
-			<ListPanel
+			</Toolbar>
+			<EntryList
 				emptyMessage="Type to search published entries."
 				height={height}
-				itemKey={entryKey}
 				items={items}
 				loading={loading}
-				renderItem={renderEntryRow}
 				selectedIndex={selectedIndex}
 				title="Results"
 			/>
@@ -89,14 +82,7 @@ export function BrowseView({
 }) {
 	return (
 		<>
-			<box
-				border
-				borderColor={COLORS.border}
-				borderStyle="rounded"
-				flexDirection="row"
-				gap={2}
-				paddingX={1}
-			>
+			<Toolbar layout={TOOLBAR_ROW}>
 				<text fg={COLORS.foreground}>
 					Kind: <span fg={COLORS.yellow}>{kind}</span>
 				</text>
@@ -104,18 +90,40 @@ export function BrowseView({
 					Category: <span fg={COLORS.cyan}>{category}</span>
 				</text>
 				{loading ? <text fg={COLORS.cyan}>⟳</text> : null}
-			</box>
-			<ListPanel
+			</Toolbar>
+			<EntryList
 				emptyMessage="No entries in this category."
 				height={height}
-				itemKey={entryKey}
 				items={items}
 				loading={loading}
-				renderItem={renderEntryRow}
 				selectedIndex={selectedIndex}
 				title="Entries"
 			/>
 		</>
+	);
+}
+
+/** Lays the browse toolbar's items out side by side. */
+const TOOLBAR_ROW = { flexDirection: "row", gap: 2 } as const;
+
+/** The bordered line above a list: the search box or the browse filters. */
+function Toolbar({
+	children,
+	layout,
+}: {
+	readonly children: ReactNode;
+	readonly layout?: typeof TOOLBAR_ROW;
+}) {
+	return (
+		<box
+			border
+			borderColor={COLORS.border}
+			borderStyle="rounded"
+			paddingX={1}
+			{...layout}
+		>
+			{children}
+		</box>
 	);
 }
 
@@ -124,6 +132,20 @@ const entryKey = (entry: Entry): string => `${entry.kind}/${entry.slug}`;
 const renderEntryRow = (entry: Entry, selected: boolean) => (
 	<EntryRow entry={entry} selected={selected} />
 );
+
+/** A list panel of catalog entries, the search results or a browsed category. */
+function EntryList(props: {
+	readonly emptyMessage: string;
+	readonly height: number;
+	readonly items: readonly Entry[];
+	readonly loading: boolean;
+	readonly selectedIndex: number;
+	readonly title: string;
+}) {
+	return (
+		<ListPanel {...props} itemKey={entryKey} renderItem={renderEntryRow} />
+	);
+}
 
 /**
  * A bordered list that shows the window of rows around the selection, an
@@ -194,12 +216,7 @@ function NewsRow({
 	readonly selected: boolean;
 }) {
 	return (
-		<box
-			backgroundColor={selected ? COLORS.row : "transparent"}
-			flexDirection="column"
-			paddingX={1}
-			width="100%"
-		>
+		<RowFrame selected={selected}>
 			<text fg={selected ? COLORS.yellow : COLORS.foreground}>
 				{selected ? "› " : "  "}
 				<strong>{truncate(item.title, 100)}</strong>
@@ -207,8 +224,7 @@ function NewsRow({
 			<text fg={COLORS.muted}>
 				{"  " + item.postedAt.slice(0, 10) + "  ·  " + item.topics.join(", ")}
 			</text>
-			<box marginBottom={1} />
-		</box>
+		</RowFrame>
 	);
 }
 
@@ -221,12 +237,7 @@ function EntryRow({
 }) {
 	const category = entry.categories[0] ?? "Uncategorized";
 	return (
-		<box
-			backgroundColor={selected ? COLORS.row : "transparent"}
-			flexDirection="column"
-			paddingX={1}
-			width="100%"
-		>
+		<RowFrame selected={selected}>
 			<box flexDirection="row" gap={1}>
 				<text fg={selected ? COLORS.yellow : COLORS.muted}>
 					{selected ? "›" : " "}
@@ -240,6 +251,26 @@ function EntryRow({
 				<text fg={COLORS.muted}>{truncate(entry.tagline, 88)}</text>
 				<text fg={COLORS.cyan}>{category}</text>
 			</box>
+		</RowFrame>
+	);
+}
+
+/** One list row: highlighted when selected, with a blank line under it. */
+function RowFrame({
+	children,
+	selected,
+}: {
+	readonly children: ReactNode;
+	readonly selected: boolean;
+}) {
+	return (
+		<box
+			backgroundColor={selected ? COLORS.row : "transparent"}
+			flexDirection="column"
+			paddingX={1}
+			width="100%"
+		>
+			{children}
 			<box marginBottom={1} />
 		</box>
 	);
