@@ -40,7 +40,8 @@ import {
 } from "../component-libraries/sync.ts";
 import { MAX_COMPONENTS_PER_LIBRARY } from "../component-libraries.ts";
 import { errorText, type PipelineDeps } from "./deps.ts";
-import { decodeEntities, htmlToText } from "./page-text.ts";
+import { type PageLink, pageLinks } from "./page-links.ts";
+import { htmlToText } from "./page-text.ts";
 import { runStagePool } from "./stage-run.ts";
 
 const AI_TIMEOUT_MS = 180_000;
@@ -48,10 +49,6 @@ const AI_DEFAULT_CONCURRENCY = 2;
 const AI_PAGE_TEXT_CHARS = 6000;
 const AI_MAX_LINKS = 400;
 const AI_NOTE_RE = /(^|; )ai: /;
-const ANCHOR_RE =
-	/<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi;
-const TAG_RE = /<[^>]+>/g;
-const SPACE_RE = /\s+/g;
 const TRAILING_SLASHES_RE = /\/+$/;
 
 export function componentNetwork(): DiscoveryNetwork {
@@ -86,43 +83,17 @@ export async function runComponentsStage(
 	return { discovery, legacy };
 }
 
-export interface PageLink {
-	text: string;
-	url: string;
-}
-
-/** Same-site links of a page with their text, without query or fragment. */
+/** Same-site https links of a docs page, the home page left out. */
 export function sameSiteLinks(
 	html: string,
 	pageUrl: string,
 	onSite: (url: string) => boolean
 ): PageLink[] {
-	const base = new URL(pageUrl);
-	const links = new Map<string, PageLink>();
-	for (const match of html.matchAll(ANCHOR_RE)) {
-		const href = decodeEntities(match[1] ?? match[2] ?? match[3] ?? "").trim();
-		let url: URL;
-		try {
-			url = new URL(href, base);
-		} catch {
-			continue;
-		}
-		if (url.protocol !== "https:" || !onSite(url.href)) {
-			continue;
-		}
-		url.search = "";
-		url.hash = "";
-		const text = decodeEntities(
-			(match[4] ?? "").replace(TAG_RE, " ").replace(SPACE_RE, " ").trim()
-		).slice(0, 80);
-		if (!links.has(url.href) && url.pathname !== "/") {
-			links.set(url.href, { text, url: url.href });
-		}
-		if (links.size >= AI_MAX_LINKS) {
-			break;
-		}
-	}
-	return [...links.values()];
+	return pageLinks(html, pageUrl, {
+		keep: (url) =>
+			url.protocol === "https:" && onSite(url.href) && url.pathname !== "/",
+		max: AI_MAX_LINKS,
+	});
 }
 
 export const ComponentListSchema = z.object({
