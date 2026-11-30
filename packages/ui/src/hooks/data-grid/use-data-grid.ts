@@ -76,6 +76,7 @@ function useDataGrid<TData>({
 		focusGuardRef,
 		focusedCell,
 		footerRef,
+		getRowCount,
 		getVisualRowIndex,
 		headerRef,
 		matchIndex,
@@ -110,6 +111,7 @@ function useDataGrid<TData>({
 		selectRange,
 	} = useDataGridSelection<TData>({
 		columnIds,
+		getRowCount,
 		propsRef,
 		store,
 		tableRef,
@@ -130,6 +132,7 @@ function useDataGrid<TData>({
 		tableRef,
 	});
 	const {
+		extendSelection,
 		focusCell,
 		focusCellWrapper,
 		navigateCell,
@@ -141,12 +144,15 @@ function useDataGrid<TData>({
 		dir,
 		focusGuardRef,
 		footerRef,
+		getRowCount,
 		headerRef,
 		navigableColumnIds,
 		propsRef,
+		restoreFocus,
 		rowHeight,
 		rowMapRef,
 		rowVirtualizerRef,
+		selectRange,
 		store,
 		tableRef,
 	});
@@ -167,6 +173,7 @@ function useDataGrid<TData>({
 		dataGridRef,
 		focusCell,
 		focusCellWrapper,
+		getRowCount,
 		matchIndex,
 		navigateCell,
 		propsRef,
@@ -263,12 +270,8 @@ function useDataGrid<TData>({
 	});
 	const { onDataGridKeyDown } = useDataGridKeyDown<TData>({
 		blurCell,
-		cellMapRef,
-		dataGridRef,
 		dir,
-		footerRef,
-		headerRef,
-		navigableColumnIds,
+		extendSelection,
 		navigateCell,
 		onCellsCopy,
 		onCellsCut,
@@ -281,11 +284,7 @@ function useDataGrid<TData>({
 		onSearchOpenChange,
 		onSelectionClear,
 		propsRef,
-		restoreFocus,
-		rowMapRef,
-		rowVirtualizerRef,
 		selectAll,
-		selectRange,
 		store,
 		tableRef,
 	});

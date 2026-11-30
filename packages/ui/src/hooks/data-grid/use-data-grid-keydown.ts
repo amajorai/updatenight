@@ -13,23 +13,14 @@ import type { UseDataGridRowActionsResult } from "@updatenight/ui/hooks/data-gri
 import type { UseDataGridSearchResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-search";
 import type { UseDataGridSelectionResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-selection";
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
-import { getCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
-import {
-	SEARCH_SHORTCUT_KEY,
-	VIEWPORT_OFFSET,
-} from "@updatenight/ui/lib/data-grid/constants";
-import { scrollCellIntoView } from "@updatenight/ui/lib/data-grid/scroll";
+import { SEARCH_SHORTCUT_KEY } from "@updatenight/ui/lib/data-grid/constants";
 import type { NavigationDirection } from "@updatenight/ui/lib/data-grid/types";
 import * as React from "react";
 
 interface UseDataGridKeyDownParams<TData> {
 	blurCell: UseDataGridCellEventsResult<TData>["blurCell"];
-	cellMapRef: UseDataGridStateResult<TData>["cellMapRef"];
-	dataGridRef: UseDataGridStateResult<TData>["dataGridRef"];
 	dir: UseDataGridStateResult<TData>["dir"];
-	footerRef: UseDataGridStateResult<TData>["footerRef"];
-	headerRef: UseDataGridStateResult<TData>["headerRef"];
-	navigableColumnIds: UseDataGridStateResult<TData>["navigableColumnIds"];
+	extendSelection: UseDataGridNavigationResult<TData>["extendSelection"];
 	navigateCell: UseDataGridNavigationResult<TData>["navigateCell"];
 	onCellsCopy: UseDataGridCopyResult<TData>["onCellsCopy"];
 	onCellsCut: UseDataGridCopyResult<TData>["onCellsCut"];
@@ -42,23 +33,15 @@ interface UseDataGridKeyDownParams<TData> {
 	onSearchOpenChange: UseDataGridSearchResult<TData>["onSearchOpenChange"];
 	onSelectionClear: UseDataGridSelectionResult<TData>["onSelectionClear"];
 	propsRef: UseDataGridStateResult<TData>["propsRef"];
-	restoreFocus: UseDataGridCopyResult<TData>["restoreFocus"];
-	rowMapRef: UseDataGridStateResult<TData>["rowMapRef"];
-	rowVirtualizerRef: UseDataGridStateResult<TData>["rowVirtualizerRef"];
 	selectAll: UseDataGridSelectionResult<TData>["selectAll"];
-	selectRange: UseDataGridSelectionResult<TData>["selectRange"];
 	store: UseDataGridStateResult<TData>["store"];
 	tableRef: UseDataGridStateResult<TData>["tableRef"];
 }
 
 function useDataGridKeyDown<TData>({
 	blurCell,
-	cellMapRef,
-	dataGridRef,
 	dir,
-	footerRef,
-	headerRef,
-	navigableColumnIds,
+	extendSelection,
 	navigateCell,
 	onCellsCopy,
 	onCellsCut,
@@ -71,11 +54,7 @@ function useDataGridKeyDown<TData>({
 	onSearchOpenChange,
 	onSelectionClear,
 	propsRef,
-	restoreFocus,
-	rowMapRef,
-	rowVirtualizerRef,
 	selectAll,
-	selectRange,
 	store,
 	tableRef,
 }: UseDataGridKeyDownParams<TData>) {
@@ -234,30 +213,8 @@ function useDataGridKeyDown<TData>({
 					if (altKey && !isCtrlPressed && !shiftKey) {
 						direction = "pageup";
 					} else if (isCtrlPressed && shiftKey) {
-						const selectionEdge =
-							currentState.selectionState.selectionRange?.end ||
-							currentState.focusedCell;
-						const currentColIndex = navigableColumnIds.indexOf(
-							selectionEdge.columnId
-						);
-						const selectionStart =
-							currentState.selectionState.selectionRange?.start ||
-							currentState.focusedCell;
-
-						selectRange(selectionStart, {
-							rowIndex: 0,
-							columnId:
-								navigableColumnIds[currentColIndex] ?? selectionEdge.columnId,
-						});
-
-						const rowVirtualizer = rowVirtualizerRef.current;
-						if (rowVirtualizer) {
-							rowVirtualizer.scrollToIndex(0, { align: "start" });
-						}
-
-						restoreFocus(dataGridRef.current);
-
 						event.preventDefault();
+						extendSelection("ctrl+up", "always");
 						return;
 					} else if (isCtrlPressed && !shiftKey) {
 						direction = "ctrl+up";
@@ -269,35 +226,8 @@ function useDataGridKeyDown<TData>({
 					if (altKey && !isCtrlPressed && !shiftKey) {
 						direction = "pagedown";
 					} else if (isCtrlPressed && shiftKey) {
-						const rowCount =
-							tableRef.current?.getRowModel().rows.length ||
-							propsRef.current.data.length;
-						const selectionEdge =
-							currentState.selectionState.selectionRange?.end ||
-							currentState.focusedCell;
-						const currentColIndex = navigableColumnIds.indexOf(
-							selectionEdge.columnId
-						);
-						const selectionStart =
-							currentState.selectionState.selectionRange?.start ||
-							currentState.focusedCell;
-
-						selectRange(selectionStart, {
-							rowIndex: Math.max(0, rowCount - 1),
-							columnId:
-								navigableColumnIds[currentColIndex] ?? selectionEdge.columnId,
-						});
-
-						const rowVirtualizer = rowVirtualizerRef.current;
-						if (rowVirtualizer) {
-							rowVirtualizer.scrollToIndex(Math.max(0, rowCount - 1), {
-								align: "end",
-							});
-						}
-
-						restoreFocus(dataGridRef.current);
-
 						event.preventDefault();
+						extendSelection("ctrl+down", "always");
 						return;
 					} else if (isCtrlPressed && !shiftKey) {
 						direction = "ctrl+down";
@@ -307,41 +237,9 @@ function useDataGridKeyDown<TData>({
 					break;
 				case "ArrowLeft":
 					if (isCtrlPressed && shiftKey) {
-						const selectionEdge =
-							currentState.selectionState.selectionRange?.end ||
-							currentState.focusedCell;
-						const selectionStart =
-							currentState.selectionState.selectionRange?.start ||
-							currentState.focusedCell;
-						const targetColumnId =
-							dir === "rtl" ? navigableColumnIds.at(-1) : navigableColumnIds[0];
-
-						if (targetColumnId) {
-							selectRange(selectionStart, {
-								rowIndex: selectionEdge.rowIndex,
-								columnId: targetColumnId,
-							});
-
-							const container = dataGridRef.current;
-							const cellKey = getCellKey(
-								selectionEdge.rowIndex,
-								targetColumnId
-							);
-							const targetCell = cellMapRef.current.get(cellKey);
-							if (container && targetCell) {
-								scrollCellIntoView({
-									container,
-									targetCell,
-									tableRef,
-									viewportOffset: VIEWPORT_OFFSET,
-									direction: "home",
-									isRtl: dir === "rtl",
-								});
-							}
-
-							restoreFocus(container);
-						}
 						event.preventDefault();
+						// The row edge on the left: the first column, the last in RTL
+						extendSelection(dir === "rtl" ? "end" : "home", "always");
 						return;
 					}
 					if (isCtrlPressed && !shiftKey) {
@@ -352,41 +250,9 @@ function useDataGridKeyDown<TData>({
 					break;
 				case "ArrowRight":
 					if (isCtrlPressed && shiftKey) {
-						const selectionEdge =
-							currentState.selectionState.selectionRange?.end ||
-							currentState.focusedCell;
-						const selectionStart =
-							currentState.selectionState.selectionRange?.start ||
-							currentState.focusedCell;
-						const targetColumnId =
-							dir === "rtl" ? navigableColumnIds[0] : navigableColumnIds.at(-1);
-
-						if (targetColumnId) {
-							selectRange(selectionStart, {
-								rowIndex: selectionEdge.rowIndex,
-								columnId: targetColumnId,
-							});
-
-							const container = dataGridRef.current;
-							const cellKey = getCellKey(
-								selectionEdge.rowIndex,
-								targetColumnId
-							);
-							const targetCell = cellMapRef.current.get(cellKey);
-							if (container && targetCell) {
-								scrollCellIntoView({
-									container,
-									targetCell,
-									tableRef,
-									viewportOffset: VIEWPORT_OFFSET,
-									direction: "end",
-									isRtl: dir === "rtl",
-								});
-							}
-
-							restoreFocus(container);
-						}
 						event.preventDefault();
+						// The row edge on the right: the last column, the first in RTL
+						extendSelection(dir === "rtl" ? "home" : "end", "always");
 						return;
 					}
 					if (isCtrlPressed && !shiftKey) {
@@ -431,25 +297,14 @@ function useDataGridKeyDown<TData>({
 			}
 
 			applyNavigationKey<TData>({
-				cellMapRef,
 				currentState,
-				dataGridRef,
-				dir,
 				direction,
 				event,
-				footerRef,
-				headerRef,
+				extendSelection,
 				key,
-				navigableColumnIds,
 				navigateCell,
 				onSelectionClear,
-				propsRef,
-				restoreFocus,
-				rowMapRef,
-				rowVirtualizerRef,
-				selectRange,
 				shiftKey,
-				tableRef,
 			});
 		},
 		[
@@ -464,13 +319,11 @@ function useDataGridKeyDown<TData>({
 			onCellsPaste,
 			onDataUpdate,
 			onSelectionClear,
-			navigableColumnIds,
-			selectRange,
+			extendSelection,
 			onSearchOpenChange,
 			onNavigateToNextMatch,
 			onNavigateToPrevMatch,
 			onRowsDelete,
-			restoreFocus,
 			onScrollToRow,
 		]
 	);

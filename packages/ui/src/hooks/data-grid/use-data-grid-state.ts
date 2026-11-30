@@ -10,8 +10,12 @@ import {
 import { useAsRef } from "@updatenight/ui/hooks/use-as-ref";
 import { useLazyRef } from "@updatenight/ui/hooks/use-lazy-ref";
 import { parseCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
-import { NON_NAVIGABLE_COLUMN_IDS } from "@updatenight/ui/lib/data-grid/constants";
 import { getRowHeightValue } from "@updatenight/ui/lib/data-grid/layout";
+import {
+	getColumnIds,
+	getNavigableColumnIds,
+} from "@updatenight/ui/lib/data-grid/navigation";
+import { createEmptySelectionState } from "@updatenight/ui/lib/data-grid/selection";
 import type { RowHeightValue } from "@updatenight/ui/lib/data-grid/types";
 // biome-ignore lint/performance/noNamespaceImport: used extensively throughout the file
 import * as React from "react";
@@ -61,11 +65,7 @@ function useDataGridState<TData>({
 		columnFilters: initialState?.columnFilters ?? [],
 		rowHeight: rowHeightProp,
 		rowSelection: initialState?.rowSelection ?? {},
-		selectionState: {
-			selectedCells: new Set(),
-			selectionRange: null,
-			isSelecting: false,
-		},
+		selectionState: createEmptySelectionState(),
 		focusedCell: null,
 		editingCell: null,
 		cutCells: new Set(),
@@ -226,25 +226,20 @@ function useDataGridState<TData>({
 		[]
 	);
 
-	const columnIds = React.useMemo(
-		() =>
-			columns
-				.map((c) => {
-					if (c.id) {
-						return c.id;
-					}
-					if ("accessorKey" in c) {
-						return c.accessorKey as string;
-					}
-					return null;
-				})
-				.filter((id): id is string => Boolean(id)),
-		[columns]
-	);
+	const columnIds = React.useMemo(() => getColumnIds(columns), [columns]);
 
 	const navigableColumnIds = React.useMemo(
-		() => columnIds.filter((c) => !NON_NAVIGABLE_COLUMN_IDS.has(c)),
+		() => getNavigableColumnIds(columnIds),
 		[columnIds]
+	);
+
+	// Rows the grid shows now (after sorting and filtering); the data length
+	// only stands in before the table exists.
+	const getRowCount = React.useCallback(
+		() =>
+			tableRef.current?.getRowModel().rows.length ??
+			propsRef.current.data.length,
+		[propsRef]
 	);
 
 	return {
@@ -259,6 +254,7 @@ function useDataGridState<TData>({
 		focusGuardRef,
 		focusedCell,
 		footerRef,
+		getRowCount,
 		getVisualRowIndex,
 		headerRef,
 		matchIndex,

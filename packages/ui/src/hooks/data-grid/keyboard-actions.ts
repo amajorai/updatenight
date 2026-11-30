@@ -1,14 +1,10 @@
-import type { UseDataGridCopyResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-copy";
 import type { UseDataGridNavigationResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-navigation";
 import type { UseDataGridSelectionResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-selection";
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
-import { type DataGridState } from "@updatenight/ui/hooks/data-grid/use-data-grid-store";
-import {
-	getCellKey,
-	parseCellKey,
-} from "@updatenight/ui/lib/data-grid/cell-key";
-import { VIEWPORT_OFFSET } from "@updatenight/ui/lib/data-grid/constants";
-import { scrollCellIntoView } from "@updatenight/ui/lib/data-grid/scroll";
+import type { DataGridState } from "@updatenight/ui/hooks/data-grid/use-data-grid-store";
+import { parseCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
+import { RANGE_EXTEND_DIRECTIONS } from "@updatenight/ui/lib/data-grid/navigation";
+import { getActiveCellKeys } from "@updatenight/ui/lib/data-grid/selection";
 import type { NavigationDirection } from "@updatenight/ui/lib/data-grid/types";
 import { getEmptyCellValue } from "@updatenight/ui/lib/data-grid/values";
 
@@ -68,19 +64,10 @@ function clearSelectedCells<TData>({
 	store,
 	tableRef,
 }: ClearSelectedCellsParams<TData>) {
-	let cellsToClear: string[];
-	if (currentState.selectionState.selectedCells.size > 0) {
-		cellsToClear = Array.from(currentState.selectionState.selectedCells);
-	} else if (currentState.focusedCell) {
-		cellsToClear = [
-			getCellKey(
-				currentState.focusedCell.rowIndex,
-				currentState.focusedCell.columnId
-			),
-		];
-	} else {
-		cellsToClear = [];
-	}
+	const cellsToClear = getActiveCellKeys(
+		currentState.selectionState,
+		currentState.focusedCell
+	);
 
 	if (cellsToClear.length > 0) {
 		event.preventDefault();
@@ -116,204 +103,49 @@ function clearSelectedCells<TData>({
 }
 
 interface ApplyNavigationKeyParams<TData> {
-	cellMapRef: UseDataGridStateResult<TData>["cellMapRef"];
 	currentState: DataGridState;
-	dataGridRef: UseDataGridStateResult<TData>["dataGridRef"];
-	dir: UseDataGridStateResult<TData>["dir"];
 	direction: NavigationDirection | null;
 	event: KeyboardEvent;
-	footerRef: UseDataGridStateResult<TData>["footerRef"];
-	headerRef: UseDataGridStateResult<TData>["headerRef"];
+	extendSelection: UseDataGridNavigationResult<TData>["extendSelection"];
 	key: string;
-	navigableColumnIds: UseDataGridStateResult<TData>["navigableColumnIds"];
 	navigateCell: UseDataGridNavigationResult<TData>["navigateCell"];
 	onSelectionClear: UseDataGridSelectionResult<TData>["onSelectionClear"];
-	propsRef: UseDataGridStateResult<TData>["propsRef"];
-	restoreFocus: UseDataGridCopyResult<TData>["restoreFocus"];
-	rowMapRef: UseDataGridStateResult<TData>["rowMapRef"];
-	rowVirtualizerRef: UseDataGridStateResult<TData>["rowVirtualizerRef"];
-	selectRange: UseDataGridSelectionResult<TData>["selectRange"];
 	shiftKey: boolean;
-	tableRef: UseDataGridStateResult<TData>["tableRef"];
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: navigation key handling moved out of onDataGridKeyDown
+/**
+ * Shift with a key that moves one step or to the row edge grows the range;
+ * Shift with any other movement key keeps the range end where it is. Without
+ * Shift (and for Tab) the selection is dropped and the focus moves.
+ */
 function applyNavigationKey<TData>({
-	cellMapRef,
 	currentState,
-	dataGridRef,
-	dir,
 	direction,
 	event,
-	footerRef,
-	headerRef,
+	extendSelection,
 	key,
-	navigableColumnIds,
 	navigateCell,
 	onSelectionClear,
-	propsRef,
-	restoreFocus,
-	rowMapRef,
-	rowVirtualizerRef,
-	selectRange,
 	shiftKey,
-	tableRef,
 }: ApplyNavigationKeyParams<TData>) {
-	if (direction) {
-		event.preventDefault();
-
-		if (shiftKey && key !== "Tab" && currentState.focusedCell) {
-			const selectionEdge =
-				currentState.selectionState.selectionRange?.end ||
-				currentState.focusedCell;
-
-			const currentColIndex = navigableColumnIds.indexOf(
-				selectionEdge.columnId
-			);
-			let newRowIndex = selectionEdge.rowIndex;
-			let newColumnId = selectionEdge.columnId;
-
-			const isRtl = dir === "rtl";
-
-			const rowCount =
-				tableRef.current?.getRowModel().rows.length ||
-				propsRef.current.data.length;
-
-			switch (direction) {
-				case "up":
-					newRowIndex = Math.max(0, selectionEdge.rowIndex - 1);
-					break;
-				case "down":
-					newRowIndex = Math.min(rowCount - 1, selectionEdge.rowIndex + 1);
-					break;
-				case "left":
-					if (isRtl) {
-						if (currentColIndex < navigableColumnIds.length - 1) {
-							const nextColumnId = navigableColumnIds[currentColIndex + 1];
-							if (nextColumnId) {
-								newColumnId = nextColumnId;
-							}
-						}
-					} else if (currentColIndex > 0) {
-						const prevColumnId = navigableColumnIds[currentColIndex - 1];
-						if (prevColumnId) {
-							newColumnId = prevColumnId;
-						}
-					}
-					break;
-				case "right":
-					if (isRtl) {
-						if (currentColIndex > 0) {
-							const prevColumnId = navigableColumnIds[currentColIndex - 1];
-							if (prevColumnId) {
-								newColumnId = prevColumnId;
-							}
-						}
-					} else if (currentColIndex < navigableColumnIds.length - 1) {
-						const nextColumnId = navigableColumnIds[currentColIndex + 1];
-						if (nextColumnId) {
-							newColumnId = nextColumnId;
-						}
-					}
-					break;
-				case "home":
-					if (navigableColumnIds.length > 0) {
-						newColumnId = navigableColumnIds[0] ?? newColumnId;
-					}
-					break;
-				case "end":
-					if (navigableColumnIds.length > 0) {
-						newColumnId = navigableColumnIds.at(-1) ?? newColumnId;
-					}
-					break;
-				default:
-					break;
-			}
-
-			const selectionStart =
-				currentState.selectionState.selectionRange?.start ||
-				currentState.focusedCell;
-
-			selectRange(selectionStart, {
-				rowIndex: newRowIndex,
-				columnId: newColumnId,
-			});
-
-			const container = dataGridRef.current;
-			const targetRow = rowMapRef.current.get(newRowIndex);
-			const cellKey = getCellKey(newRowIndex, newColumnId);
-			const targetCell = cellMapRef.current.get(cellKey);
-
-			if (
-				newRowIndex !== selectionEdge.rowIndex &&
-				(direction === "up" || direction === "down")
-			) {
-				if (container && targetRow) {
-					const containerRect = container.getBoundingClientRect();
-					const headerHeight =
-						headerRef.current?.getBoundingClientRect().height ?? 0;
-					const footerHeight =
-						footerRef.current?.getBoundingClientRect().height ?? 0;
-
-					const viewportTop =
-						containerRect.top + headerHeight + VIEWPORT_OFFSET;
-					const viewportBottom =
-						containerRect.bottom - footerHeight - VIEWPORT_OFFSET;
-
-					const rowRect = targetRow.getBoundingClientRect();
-					const isFullyVisible =
-						rowRect.top >= viewportTop && rowRect.bottom <= viewportBottom;
-
-					if (!isFullyVisible) {
-						const scrollNeeded =
-							direction === "down"
-								? rowRect.bottom - viewportBottom
-								: viewportTop - rowRect.top;
-
-						if (direction === "down") {
-							container.scrollTop += scrollNeeded;
-						} else {
-							container.scrollTop -= scrollNeeded;
-						}
-
-						restoreFocus(container);
-					}
-				} else {
-					const rowVirtualizer = rowVirtualizerRef.current;
-					if (rowVirtualizer) {
-						const align = direction === "up" ? "start" : "end";
-						rowVirtualizer.scrollToIndex(newRowIndex, { align });
-
-						restoreFocus(container);
-					}
-				}
-			}
-
-			if (
-				newColumnId !== selectionEdge.columnId &&
-				(direction === "left" ||
-					direction === "right" ||
-					direction === "home" ||
-					direction === "end") &&
-				container &&
-				targetCell
-			) {
-				scrollCellIntoView({
-					container,
-					targetCell,
-					tableRef,
-					viewportOffset: VIEWPORT_OFFSET,
-					direction,
-					isRtl,
-				});
-			}
-		} else {
-			if (currentState.selectionState.selectedCells.size > 0) {
-				onSelectionClear();
-			}
-			navigateCell(direction);
-		}
+	if (!direction) {
+		return;
 	}
+
+	event.preventDefault();
+
+	if (shiftKey && key !== "Tab" && currentState.focusedCell) {
+		extendSelection(
+			RANGE_EXTEND_DIRECTIONS.has(direction) ? direction : null,
+			"after-row-scroll"
+		);
+		return;
+	}
+
+	if (currentState.selectionState.selectedCells.size > 0) {
+		onSelectionClear();
+	}
+	navigateCell(direction);
 }
 
 export { applyNavigationKey, clearSelectedCells, deleteSelectedRows };

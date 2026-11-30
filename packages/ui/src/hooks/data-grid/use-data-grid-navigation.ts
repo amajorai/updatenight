@@ -1,18 +1,37 @@
-// biome-ignore lint/performance/noNamespaceImport: used extensively throughout the file
-
+import type { UseDataGridCopyResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-copy";
+import type { UseDataGridSelectionResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-selection";
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
 import { getCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
-import {
-	HORIZONTAL_PAGE_SIZE,
-	VIEWPORT_OFFSET,
-} from "@updatenight/ui/lib/data-grid/constants";
+import { VIEWPORT_OFFSET } from "@updatenight/ui/lib/data-grid/constants";
 import { getRowHeightValue } from "@updatenight/ui/lib/data-grid/layout";
+import {
+	DEFAULT_ROW_PAGE_SIZE,
+	getNextCellPosition,
+	getRowScrollAlign,
+} from "@updatenight/ui/lib/data-grid/navigation";
 import {
 	getScrollDirection,
 	scrollCellIntoView,
+	scrollRowIntoView,
 } from "@updatenight/ui/lib/data-grid/scroll";
-import type { NavigationDirection } from "@updatenight/ui/lib/data-grid/types";
+import {
+	createEmptySelectionState,
+	getRangeEnds,
+} from "@updatenight/ui/lib/data-grid/selection";
+import type {
+	CellPosition,
+	NavigationDirection,
+} from "@updatenight/ui/lib/data-grid/types";
+// biome-ignore lint/performance/noNamespaceImport: used extensively throughout the file
 import * as React from "react";
+
+interface RevealCellParams {
+	defer: boolean;
+	direction: NavigationDirection;
+	from: CellPosition;
+	onRowsScrolled?: () => void;
+	to: CellPosition;
+}
 
 interface UseDataGridNavigationParams<TData> {
 	cellMapRef: UseDataGridStateResult<TData>["cellMapRef"];
@@ -20,12 +39,15 @@ interface UseDataGridNavigationParams<TData> {
 	dir: UseDataGridStateResult<TData>["dir"];
 	focusGuardRef: UseDataGridStateResult<TData>["focusGuardRef"];
 	footerRef: UseDataGridStateResult<TData>["footerRef"];
+	getRowCount: UseDataGridStateResult<TData>["getRowCount"];
 	headerRef: UseDataGridStateResult<TData>["headerRef"];
 	navigableColumnIds: UseDataGridStateResult<TData>["navigableColumnIds"];
 	propsRef: UseDataGridStateResult<TData>["propsRef"];
+	restoreFocus: UseDataGridCopyResult<TData>["restoreFocus"];
 	rowHeight: UseDataGridStateResult<TData>["rowHeight"];
 	rowMapRef: UseDataGridStateResult<TData>["rowMapRef"];
 	rowVirtualizerRef: UseDataGridStateResult<TData>["rowVirtualizerRef"];
+	selectRange: UseDataGridSelectionResult<TData>["selectRange"];
 	store: UseDataGridStateResult<TData>["store"];
 	tableRef: UseDataGridStateResult<TData>["tableRef"];
 }
@@ -36,12 +58,15 @@ function useDataGridNavigation<TData>({
 	dir,
 	focusGuardRef,
 	footerRef,
+	getRowCount,
 	headerRef,
 	navigableColumnIds,
 	propsRef,
+	restoreFocus,
 	rowHeight,
 	rowMapRef,
 	rowVirtualizerRef,
+	selectRange,
 	store,
 	tableRef,
 }: UseDataGridNavigationParams<TData>) {
@@ -134,19 +159,13 @@ function useDataGridNavigation<TData>({
 			await propsRef.current.onRowsDelete(rowsToDelete, rowIndices);
 
 			store.batch(() => {
-				store.setState("selectionState", {
-					selectedCells: new Set(),
-					selectionRange: null,
-					isSelecting: false,
-				});
+				store.setState("selectionState", createEmptySelectionState());
 				store.setState("rowSelection", {});
 				store.setState("editingCell", null);
 			});
 
 			requestAnimationFrame(() => {
-				const currentTable = tableRef.current;
-				const currentRows = currentTable?.getRowModel().rows ?? [];
-				const newRowCount = currentRows.length ?? propsRef.current.data.length;
+				const newRowCount = getRowCount();
 
 				if (newRowCount > 0 && currentFocusedColumn) {
 					const targetRowIndex = Math.min(minDeletedRowIndex, newRowCount - 1);
@@ -154,271 +173,167 @@ function useDataGridNavigation<TData>({
 				}
 			});
 		},
-		[propsRef, store, navigableColumnIds, focusCell]
+		[propsRef, store, navigableColumnIds, focusCell, getRowCount]
 	);
 
-	const navigateCell = React.useCallback(
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: navigation algorithm
-		(direction: NavigationDirection) => {
-			const currentState = store.getState();
-			if (!currentState.focusedCell) {
+	const getNextPosition = React.useCallback(
+		(from: CellPosition, direction: NavigationDirection) =>
+			getNextCellPosition({
+				direction,
+				from,
+				isRtl: dir === "rtl",
+				navigableColumnIds,
+				rowCount: getRowCount(),
+				rowPageSize:
+					rowVirtualizerRef.current?.getVirtualItems().length ||
+					DEFAULT_ROW_PAGE_SIZE,
+			}),
+		[dir, navigableColumnIds, getRowCount]
+	);
+
+	/**
+	 * Scrolls the grid so the cell moved to from `from` is in view. A row that
+	 * is not rendered yet is scrolled to through the virtualizer first.
+	 * `defer` runs the scrolls of rendered cells in the next frame (used when
+	 * the focus moves with them); `onRowsScrolled` runs after a vertical scroll.
+	 */
+	const revealCell = React.useCallback(
+		({ defer, direction, from, onRowsScrolled, to }: RevealCellParams) => {
+			const container = dataGridRef.current;
+			if (!container) {
 				return;
 			}
 
-			const { rowIndex, columnId } = currentState.focusedCell;
-			const currentColIndex = navigableColumnIds.indexOf(columnId);
-			const rowVirtualizer = rowVirtualizerRef.current;
-			const currentTable = tableRef.current;
-			const rows = currentTable?.getRowModel().rows ?? [];
-			const rowCount = rows.length ?? propsRef.current.data.length;
+			const columnChanged = to.columnId !== from.columnId;
+			const scrollColumn = () => {
+				const targetCell = cellMapRef.current.get(
+					getCellKey(to.rowIndex, to.columnId)
+				);
+				if (targetCell) {
+					scrollCellIntoView({
+						container,
+						targetCell,
+						tableRef,
+						viewportOffset: VIEWPORT_OFFSET,
+						direction: getScrollDirection(direction),
+						isRtl: dir === "rtl",
+					});
+				}
+			};
 
-			let newRowIndex = rowIndex;
-			let newColumnId = columnId;
-
-			const isRtl = dir === "rtl";
-
-			switch (direction) {
-				case "up":
-					newRowIndex = Math.max(0, rowIndex - 1);
-					break;
-				case "down":
-					newRowIndex = Math.min(rowCount - 1, rowIndex + 1);
-					break;
-				case "left":
-					if (isRtl) {
-						if (currentColIndex < navigableColumnIds.length - 1) {
-							const nextColumnId = navigableColumnIds[currentColIndex + 1];
-							if (nextColumnId) {
-								newColumnId = nextColumnId;
-							}
-						}
-					} else if (currentColIndex > 0) {
-						const prevColumnId = navigableColumnIds[currentColIndex - 1];
-						if (prevColumnId) {
-							newColumnId = prevColumnId;
-						}
+			const targetRow = rowMapRef.current.get(to.rowIndex);
+			if (!targetRow) {
+				const rowVirtualizer = rowVirtualizerRef.current;
+				if (rowVirtualizer) {
+					rowVirtualizer.scrollToIndex(to.rowIndex, {
+						align: getRowScrollAlign(direction),
+					});
+					// Wait for the row to render before the horizontal scroll
+					if (columnChanged) {
+						requestAnimationFrame(scrollColumn);
 					}
-					break;
-				case "right":
-					if (isRtl) {
-						if (currentColIndex > 0) {
-							const prevColumnId = navigableColumnIds[currentColIndex - 1];
-							if (prevColumnId) {
-								newColumnId = prevColumnId;
-							}
-						}
-					} else if (currentColIndex < navigableColumnIds.length - 1) {
-						const nextColumnId = navigableColumnIds[currentColIndex + 1];
-						if (nextColumnId) {
-							newColumnId = nextColumnId;
-						}
-					}
-					break;
-				case "home":
-					if (navigableColumnIds.length > 0) {
-						newColumnId = navigableColumnIds[0] ?? columnId;
-					}
-					break;
-				case "end":
-					if (navigableColumnIds.length > 0) {
-						newColumnId = navigableColumnIds.at(-1) ?? columnId;
-					}
-					break;
-				case "ctrl+home":
-					newRowIndex = 0;
-					if (navigableColumnIds.length > 0) {
-						newColumnId = navigableColumnIds[0] ?? columnId;
-					}
-					break;
-				case "ctrl+end":
-					newRowIndex = Math.max(0, rowCount - 1);
-					if (navigableColumnIds.length > 0) {
-						newColumnId = navigableColumnIds.at(-1) ?? columnId;
-					}
-					break;
-				case "ctrl+up":
-					newRowIndex = 0;
-					break;
-				case "ctrl+down":
-					newRowIndex = Math.max(0, rowCount - 1);
-					break;
-				case "pageup":
-					if (rowVirtualizer) {
-						const visibleRange = rowVirtualizer.getVirtualItems();
-						const pageSize = visibleRange.length ?? 10;
-						newRowIndex = Math.max(0, rowIndex - pageSize);
-					} else {
-						newRowIndex = Math.max(0, rowIndex - 10);
-					}
-					break;
-				case "pagedown":
-					if (rowVirtualizer) {
-						const visibleRange = rowVirtualizer.getVirtualItems();
-						const pageSize = visibleRange.length ?? 10;
-						newRowIndex = Math.min(rowCount - 1, rowIndex + pageSize);
-					} else {
-						newRowIndex = Math.min(rowCount - 1, rowIndex + 10);
-					}
-					break;
-				case "pageleft":
-					if (currentColIndex > 0) {
-						const targetIndex = Math.max(
-							0,
-							currentColIndex - HORIZONTAL_PAGE_SIZE
-						);
-						const targetColumnId = navigableColumnIds[targetIndex];
-						if (targetColumnId) {
-							newColumnId = targetColumnId;
-						}
-					}
-					break;
-				case "pageright":
-					if (currentColIndex < navigableColumnIds.length - 1) {
-						const targetIndex = Math.min(
-							navigableColumnIds.length - 1,
-							currentColIndex + HORIZONTAL_PAGE_SIZE
-						);
-						const targetColumnId = navigableColumnIds[targetIndex];
-						if (targetColumnId) {
-							newColumnId = targetColumnId;
-						}
-					}
-					break;
-				default:
-					break;
+				} else {
+					container.scrollTop = to.rowIndex * getRowHeightValue(rowHeight);
+				}
+				onRowsScrolled?.();
+				return;
 			}
 
-			if (newRowIndex !== rowIndex || newColumnId !== columnId) {
-				focusCell(newRowIndex, newColumnId);
-
-				// Calculate and apply scrolls synchronously to avoid flashing
-				const container = dataGridRef.current;
-				if (!container) {
-					return;
+			const schedule = (fn: () => void) => {
+				if (defer) {
+					requestAnimationFrame(fn);
+				} else {
+					fn();
 				}
+			};
 
-				const targetRow = rowMapRef.current.get(newRowIndex);
-				const cellKey = getCellKey(newRowIndex, newColumnId);
-				const targetCell = cellMapRef.current.get(cellKey);
-
-				// If target row is not rendered, scroll it into view first
-				if (!targetRow) {
-					if (rowVirtualizer) {
-						let align: "start" | "end" | "center" = "center";
-						if (
-							direction === "up" ||
-							direction === "pageup" ||
-							direction === "ctrl+up" ||
-							direction === "ctrl+home"
-						) {
-							align = "start";
-						} else if (
-							direction === "down" ||
-							direction === "pagedown" ||
-							direction === "ctrl+down" ||
-							direction === "ctrl+end"
-						) {
-							align = "end";
-						}
-
-						rowVirtualizer.scrollToIndex(newRowIndex, { align });
-
-						// Wait for row to render before horizontal scroll
-						if (newColumnId !== columnId) {
-							requestAnimationFrame(() => {
-								const cellKeyRetry = getCellKey(newRowIndex, newColumnId);
-								const targetCellRetry = cellMapRef.current.get(cellKeyRetry);
-
-								if (targetCellRetry) {
-									const scrollDirection = getScrollDirection(direction);
-
-									scrollCellIntoView({
-										container,
-										targetCell: targetCellRetry,
-										tableRef,
-										viewportOffset: VIEWPORT_OFFSET,
-										direction: scrollDirection,
-										isRtl: dir === "rtl",
-									});
-								}
-							});
-						}
-					} else {
-						// Fallback: use direct scroll calculation when virtualizer is not available
-						const rowHeightValue = getRowHeightValue(rowHeight);
-						const estimatedScrollTop = newRowIndex * rowHeightValue;
-						container.scrollTop = estimatedScrollTop;
+			if (to.rowIndex !== from.rowIndex) {
+				schedule(() => {
+					const scrolled = scrollRowIntoView({
+						align: getRowScrollAlign(direction),
+						container,
+						footer: footerRef.current,
+						header: headerRef.current,
+						row: targetRow,
+						viewportOffset: VIEWPORT_OFFSET,
+					});
+					if (scrolled) {
+						onRowsScrolled?.();
 					}
+				});
+			}
 
-					return;
-				}
-
-				// Vertical scrolling for rendered rows that changed
-				if (newRowIndex !== rowIndex && targetRow) {
-					requestAnimationFrame(() => {
-						const containerRect = container.getBoundingClientRect();
-						const headerHeight =
-							headerRef.current?.getBoundingClientRect().height ?? 0;
-						const footerHeight =
-							footerRef.current?.getBoundingClientRect().height ?? 0;
-						const viewportTop =
-							containerRect.top + headerHeight + VIEWPORT_OFFSET;
-						const viewportBottom =
-							containerRect.bottom - footerHeight - VIEWPORT_OFFSET;
-
-						const rowRect = targetRow.getBoundingClientRect();
-						const isFullyVisible =
-							rowRect.top >= viewportTop && rowRect.bottom <= viewportBottom;
-
-						if (!isFullyVisible) {
-							// Only apply vertical scroll for vertical navigation
-							const isVerticalNavigation =
-								direction === "up" ||
-								direction === "down" ||
-								direction === "pageup" ||
-								direction === "pagedown" ||
-								direction === "ctrl+up" ||
-								direction === "ctrl+down" ||
-								direction === "ctrl+home" ||
-								direction === "ctrl+end";
-
-							if (isVerticalNavigation) {
-								if (
-									direction === "down" ||
-									direction === "pagedown" ||
-									direction === "ctrl+down" ||
-									direction === "ctrl+end"
-								) {
-									container.scrollTop += rowRect.bottom - viewportBottom;
-								} else {
-									container.scrollTop -= viewportTop - rowRect.top;
-								}
-							}
-						}
-					});
-				}
-
-				// Horizontal scrolling for rendered cells
-				if (newColumnId !== columnId && targetCell) {
-					requestAnimationFrame(() => {
-						const scrollDirection = getScrollDirection(direction);
-
-						scrollCellIntoView({
-							container,
-							targetCell,
-							tableRef,
-							viewportOffset: VIEWPORT_OFFSET,
-							direction: scrollDirection,
-							isRtl: dir === "rtl",
-						});
-					});
-				}
+			if (columnChanged) {
+				schedule(scrollColumn);
 			}
 		},
-		[dir, store, navigableColumnIds, focusCell, propsRef, rowHeight]
+		[dir, rowHeight]
+	);
+
+	const navigateCell = React.useCallback(
+		(direction: NavigationDirection) => {
+			const from = store.getState().focusedCell;
+			if (!from) {
+				return;
+			}
+
+			const to = getNextPosition(from, direction);
+			if (to.rowIndex === from.rowIndex && to.columnId === from.columnId) {
+				return;
+			}
+
+			focusCell(to.rowIndex, to.columnId);
+			revealCell({ defer: true, direction, from, to });
+		},
+		[store, getNextPosition, focusCell, revealCell]
+	);
+
+	/**
+	 * Moves the far end of the selected range (Shift and Ctrl+Shift with the
+	 * arrow keys) while the focus stays on the anchor cell. A null direction
+	 * keeps the end where it is. The grid takes the focus back after the rows
+	 * scrolled, or always when `restoreFocusWhen` is "always".
+	 */
+	const extendSelection = React.useCallback(
+		(
+			direction: NavigationDirection | null,
+			restoreFocusWhen: "always" | "after-row-scroll"
+		) => {
+			const { focusedCell, selectionState } = store.getState();
+			if (!focusedCell) {
+				return;
+			}
+
+			const { start, end } = getRangeEnds(
+				selectionState.selectionRange,
+				focusedCell
+			);
+			const to = direction ? getNextPosition(end, direction) : end;
+
+			selectRange(start, to);
+
+			const container = dataGridRef.current;
+			if (direction) {
+				revealCell({
+					defer: false,
+					direction,
+					from: end,
+					onRowsScrolled:
+						restoreFocusWhen === "after-row-scroll"
+							? () => restoreFocus(container)
+							: undefined,
+					to,
+				});
+			}
+			if (restoreFocusWhen === "always") {
+				restoreFocus(container);
+			}
+		},
+		[store, getNextPosition, selectRange, revealCell, restoreFocus]
 	);
 
 	return {
+		extendSelection,
 		focusCell,
 		focusCellWrapper,
 		navigateCell,

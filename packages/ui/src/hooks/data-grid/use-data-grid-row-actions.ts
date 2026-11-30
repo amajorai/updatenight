@@ -6,10 +6,14 @@ import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use
 import type { UseDataGridTableResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-table";
 import { getCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
 import {
-	NON_NAVIGABLE_COLUMN_IDS,
 	SCROLL_SYNC_RETRY_COUNT,
 	VIEWPORT_OFFSET,
 } from "@updatenight/ui/lib/data-grid/constants";
+import {
+	getColumnIds,
+	getNavigableColumnIds,
+} from "@updatenight/ui/lib/data-grid/navigation";
+import { scrollRowIntoView } from "@updatenight/ui/lib/data-grid/scroll";
 import type { CellPosition } from "@updatenight/ui/lib/data-grid/types";
 import * as React from "react";
 
@@ -47,18 +51,10 @@ function useDataGridRowActions<TData>({
 
 			focusGuardRef.current = true;
 
-			const navigableIds = propsRef.current.columns
-				.map((c) => {
-					if (c.id) {
-						return c.id;
-					}
-					if ("accessorKey" in c) {
-						return c.accessorKey as string;
-					}
-					return null;
-				})
-				.filter((id): id is string => Boolean(id))
-				.filter((c) => !NON_NAVIGABLE_COLUMN_IDS.has(c));
+			// From the latest column definitions, not the ones of this render
+			const navigableIds = getNavigableColumnIds(
+				getColumnIds(propsRef.current.columns)
+			);
 
 			const targetColumnId = columnId ?? navigableIds[0];
 
@@ -98,30 +94,14 @@ function useDataGridRowActions<TData>({
 				const targetRow = rowMapRef.current.get(safeRowIndex);
 
 				if (container && targetRow) {
-					const containerRect = container.getBoundingClientRect();
-					const headerHeight =
-						headerRef.current?.getBoundingClientRect().height ?? 0;
-					const footerHeight =
-						footerRef.current?.getBoundingClientRect().height ?? 0;
-
-					const viewportTop =
-						containerRect.top + headerHeight + VIEWPORT_OFFSET;
-					const viewportBottom =
-						containerRect.bottom - footerHeight - VIEWPORT_OFFSET;
-
-					const rowRect = targetRow.getBoundingClientRect();
-					const isFullyVisible =
-						rowRect.top >= viewportTop && rowRect.bottom <= viewportBottom;
-
-					if (!isFullyVisible) {
-						if (rowRect.top < viewportTop) {
-							// Row is partially hidden by header - scroll up
-							container.scrollTop -= viewportTop - rowRect.top;
-						} else if (rowRect.bottom > viewportBottom) {
-							// Row is partially hidden by footer - scroll down
-							container.scrollTop += rowRect.bottom - viewportBottom;
-						}
-					}
+					scrollRowIntoView({
+						align: "center",
+						container,
+						footer: footerRef.current,
+						header: headerRef.current,
+						row: targetRow,
+						viewportOffset: VIEWPORT_OFFSET,
+					});
 				}
 
 				store.batch(() => {

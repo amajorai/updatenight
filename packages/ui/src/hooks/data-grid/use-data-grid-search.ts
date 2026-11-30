@@ -14,6 +14,7 @@ interface UseDataGridSearchParams<TData> {
 	dataGridRef: UseDataGridStateResult<TData>["dataGridRef"];
 	focusCell: UseDataGridNavigationResult<TData>["focusCell"];
 	focusCellWrapper: UseDataGridNavigationResult<TData>["focusCellWrapper"];
+	getRowCount: UseDataGridStateResult<TData>["getRowCount"];
 	matchIndex: UseDataGridStateResult<TData>["matchIndex"];
 	navigateCell: UseDataGridNavigationResult<TData>["navigateCell"];
 	propsRef: UseDataGridStateResult<TData>["propsRef"];
@@ -28,6 +29,7 @@ function useDataGridSearch<TData>({
 	dataGridRef,
 	focusCell,
 	focusCellWrapper,
+	getRowCount,
 	matchIndex,
 	navigateCell,
 	propsRef,
@@ -59,12 +61,8 @@ function useDataGridSearch<TData>({
 
 			if (opts?.moveToNextRow && currentEditing) {
 				const { rowIndex, columnId } = currentEditing;
-				const currentTable = tableRef.current;
-				const rows = currentTable?.getRowModel().rows ?? [];
-				const rowCount = rows.length ?? propsRef.current.data.length;
-
 				const nextRowIndex = rowIndex + 1;
-				if (nextRowIndex < rowCount) {
+				if (nextRowIndex < getRowCount()) {
 					requestAnimationFrame(() => {
 						focusCell(nextRowIndex, columnId);
 					});
@@ -80,7 +78,7 @@ function useDataGridSearch<TData>({
 				focusCellWrapper(rowIndex, columnId);
 			}
 		},
-		[store, propsRef, focusCell, navigateCell, focusCellWrapper]
+		[store, getRowCount, focusCell, navigateCell, focusCellWrapper]
 	);
 
 	const onSearchOpenChange = React.useCallback(

@@ -2,6 +2,10 @@
 
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
 import { getCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
+import {
+	createEmptySelectionState,
+	getRangeSelection,
+} from "@updatenight/ui/lib/data-grid/selection";
 import type {
 	CellPosition,
 	CellUpdate,
@@ -10,6 +14,7 @@ import * as React from "react";
 
 interface UseDataGridSelectionParams<TData> {
 	columnIds: UseDataGridStateResult<TData>["columnIds"];
+	getRowCount: UseDataGridStateResult<TData>["getRowCount"];
 	propsRef: UseDataGridStateResult<TData>["propsRef"];
 	store: UseDataGridStateResult<TData>["store"];
 	tableRef: UseDataGridStateResult<TData>["tableRef"];
@@ -17,6 +22,7 @@ interface UseDataGridSelectionParams<TData> {
 
 function useDataGridSelection<TData>({
 	columnIds,
+	getRowCount,
 	propsRef,
 	store,
 	tableRef,
@@ -108,99 +114,50 @@ function useDataGridSelection<TData>({
 
 	const onSelectionClear = React.useCallback(() => {
 		store.batch(() => {
-			store.setState("selectionState", {
-				selectedCells: new Set(),
-				selectionRange: null,
-				isSelecting: false,
-			});
+			store.setState("selectionState", createEmptySelectionState());
 			store.setState("rowSelection", {});
 		});
 	}, [store]);
 
+	const selectRange = React.useCallback(
+		(start: CellPosition, end: CellPosition, isSelecting = false) => {
+			store.setState(
+				"selectionState",
+				getRangeSelection(start, end, columnIds, isSelecting)
+			);
+		},
+		[columnIds, store]
+	);
+
 	const selectAll = React.useCallback(() => {
-		const allCells = new Set<string>();
-		const currentTable = tableRef.current;
-		const rows = currentTable?.getRowModel().rows ?? [];
-		const rowCount = rows.length ?? propsRef.current.data.length;
-
-		for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
-			for (const columnId of columnIds) {
-				allCells.add(getCellKey(rowIndex, columnId));
-			}
-		}
-
+		const rowCount = getRowCount();
 		const firstColumnId = columnIds[0];
 		const lastColumnId = columnIds.at(-1);
 
-		store.setState("selectionState", {
-			selectedCells: allCells,
-			selectionRange:
-				columnIds.length > 0 && rowCount > 0 && firstColumnId && lastColumnId
-					? {
-							start: { rowIndex: 0, columnId: firstColumnId },
-							end: { rowIndex: rowCount - 1, columnId: lastColumnId },
-						}
-					: null,
-			isSelecting: false,
-		});
-	}, [columnIds, propsRef, store]);
+		if (rowCount === 0 || !firstColumnId || !lastColumnId) {
+			store.setState("selectionState", createEmptySelectionState());
+			return;
+		}
+
+		selectRange(
+			{ rowIndex: 0, columnId: firstColumnId },
+			{ rowIndex: rowCount - 1, columnId: lastColumnId }
+		);
+	}, [columnIds, getRowCount, selectRange, store]);
 
 	const selectColumn = React.useCallback(
 		(columnId: string) => {
-			const currentTable = tableRef.current;
-			const rows = currentTable?.getRowModel().rows ?? [];
-			const rowCount = rows.length ?? propsRef.current.data.length;
-
+			const rowCount = getRowCount();
 			if (rowCount === 0) {
 				return;
 			}
 
-			const selectedCells = new Set<string>();
-
-			for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
-				selectedCells.add(getCellKey(rowIndex, columnId));
-			}
-
-			store.setState("selectionState", {
-				selectedCells,
-				selectionRange: {
-					start: { rowIndex: 0, columnId },
-					end: { rowIndex: rowCount - 1, columnId },
-				},
-				isSelecting: false,
-			});
+			selectRange(
+				{ rowIndex: 0, columnId },
+				{ rowIndex: rowCount - 1, columnId }
+			);
 		},
-		[propsRef, store]
-	);
-
-	const selectRange = React.useCallback(
-		(start: CellPosition, end: CellPosition, isSelecting = false) => {
-			const startColIndex = columnIds.indexOf(start.columnId);
-			const endColIndex = columnIds.indexOf(end.columnId);
-
-			const minRow = Math.min(start.rowIndex, end.rowIndex);
-			const maxRow = Math.max(start.rowIndex, end.rowIndex);
-			const minCol = Math.min(startColIndex, endColIndex);
-			const maxCol = Math.max(startColIndex, endColIndex);
-
-			const selectedCells = new Set<string>();
-
-			for (let rowIndex = minRow; rowIndex <= maxRow; rowIndex++) {
-				for (let colIndex = minCol; colIndex <= maxCol; colIndex++) {
-					const columnId = columnIds[colIndex];
-					if (columnId) {
-						selectedCells.add(getCellKey(rowIndex, columnId));
-					}
-				}
-			}
-
-			store.setState("selectionState", {
-				selectedCells,
-				selectionRange: { start, end },
-				isSelecting,
-			});
-		},
-		[columnIds, store]
+		[getRowCount, selectRange]
 	);
 
 	return {

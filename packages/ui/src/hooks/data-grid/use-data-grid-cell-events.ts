@@ -11,6 +11,11 @@ import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use
 import { getCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
 import { VIEWPORT_OFFSET } from "@updatenight/ui/lib/data-grid/constants";
 import { scrollCellIntoView } from "@updatenight/ui/lib/data-grid/scroll";
+import {
+	getCellAnchorSelection,
+	getRowsSelection,
+	toggleCellSelection,
+} from "@updatenight/ui/lib/data-grid/selection";
 import type { RowHeightValue } from "@updatenight/ui/lib/data-grid/types";
 // biome-ignore lint/performance/noNamespaceImport: used extensively throughout the file
 import * as React from "react";
@@ -90,22 +95,13 @@ function useDataGridCellEvents<TData>({
 			if (event) {
 				if (event.ctrlKey || event.metaKey) {
 					event.preventDefault();
-					const cellKey = getCellKey(rowIndex, columnId);
-					const newSelectedCells = new Set(
-						currentState.selectionState.selectedCells
+					store.setState(
+						"selectionState",
+						toggleCellSelection(currentState.selectionState.selectedCells, {
+							rowIndex,
+							columnId,
+						})
 					);
-
-					if (newSelectedCells.has(cellKey)) {
-						newSelectedCells.delete(cellKey);
-					} else {
-						newSelectedCells.add(cellKey);
-					}
-
-					store.setState("selectionState", {
-						selectedCells: newSelectedCells,
-						selectionRange: null,
-						isSelecting: false,
-					});
 					focusCell(rowIndex, columnId);
 					scrollToCell();
 					return;
@@ -171,18 +167,17 @@ function useDataGridCellEvents<TData>({
 			event.preventDefault();
 
 			if (!(event.ctrlKey || event.metaKey || event.shiftKey)) {
-				const cellKey = getCellKey(rowIndex, columnId);
 				store.batch(() => {
-					store.setState("selectionState", {
-						selectedCells: propsRef.current.enableSingleCellSelection
-							? new Set([cellKey])
-							: new Set(),
-						selectionRange: {
-							start: { rowIndex, columnId },
-							end: { rowIndex, columnId },
-						},
-						isSelecting: true,
-					});
+					store.setState(
+						"selectionState",
+						getCellAnchorSelection(
+							{ rowIndex, columnId },
+							{
+								isSelecting: true,
+								selectCell: Boolean(propsRef.current.enableSingleCellSelection),
+							}
+						)
+					);
 					store.setState("rowSelection", {});
 				});
 			}
@@ -233,14 +228,13 @@ function useDataGridCellEvents<TData>({
 
 			if (!isTargetCellSelected) {
 				store.batch(() => {
-					store.setState("selectionState", {
-						selectedCells: new Set([cellKey]),
-						selectionRange: {
-							start: { rowIndex, columnId },
-							end: { rowIndex, columnId },
-						},
-						isSelecting: false,
-					});
+					store.setState(
+						"selectionState",
+						getCellAnchorSelection(
+							{ rowIndex, columnId },
+							{ isSelecting: false, selectCell: true }
+						)
+					);
 					store.setState("focusedCell", { rowIndex, columnId });
 				});
 			}
@@ -306,27 +300,17 @@ function useDataGridCellEvents<TData>({
 				(key) => newRowSelection[key]
 			);
 
-			const selectedCells = new Set<string>();
 			const rows = tableRef.current?.getRowModel().rows ?? [];
-
-			for (const rowId of selectedRows) {
-				const rowIndex = rows.findIndex((r) => r.id === rowId);
-				if (rowIndex === -1) {
-					continue;
-				}
-
-				for (const columnId of columnIds) {
-					selectedCells.add(getCellKey(rowIndex, columnId));
-				}
-			}
+			const selectedRowIndices = selectedRows
+				.map((rowId) => rows.findIndex((r) => r.id === rowId))
+				.filter((rowIndex) => rowIndex !== -1);
 
 			store.batch(() => {
 				store.setState("rowSelection", newRowSelection);
-				store.setState("selectionState", {
-					selectedCells,
-					selectionRange: null,
-					isSelecting: false,
-				});
+				store.setState(
+					"selectionState",
+					getRowsSelection(selectedRowIndices, columnIds)
+				);
 				store.setState("focusedCell", null);
 				store.setState("editingCell", null);
 			});

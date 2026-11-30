@@ -3,7 +3,7 @@ import type { NavigationDirection } from "@updatenight/ui/lib/data-grid/types";
 import type * as React from "react";
 
 export function getScrollDirection(
-	direction: string
+	direction: NavigationDirection
 ): "left" | "right" | "home" | "end" | undefined {
 	if (
 		direction === "left" ||
@@ -11,7 +11,7 @@ export function getScrollDirection(
 		direction === "home" ||
 		direction === "end"
 	) {
-		return direction as "left" | "right" | "home" | "end";
+		return direction;
 	}
 	if (direction === "pageleft") {
 		return "left";
@@ -88,4 +88,41 @@ export function scrollCellIntoView<TData>(params: {
 	}
 
 	container.scrollLeft += scrollDelta;
+}
+
+/**
+ * Scrolls the grid vertically so a rendered row is not hidden behind the
+ * sticky header or footer. `align` "end" brings the row's bottom edge into
+ * view (moving down), "start" its top edge (moving up), "center" whichever
+ * edge is clipped. Returns true when the grid scrolled.
+ */
+export function scrollRowIntoView(params: {
+	align: "start" | "end" | "center";
+	container: HTMLDivElement;
+	footer: HTMLDivElement | null;
+	header: HTMLDivElement | null;
+	row: HTMLDivElement;
+	viewportOffset: number;
+}): boolean {
+	const { align, container, footer, header, row, viewportOffset } = params;
+
+	const containerRect = container.getBoundingClientRect();
+	const headerHeight = header?.getBoundingClientRect().height ?? 0;
+	const footerHeight = footer?.getBoundingClientRect().height ?? 0;
+	const viewportTop = containerRect.top + headerHeight + viewportOffset;
+	const viewportBottom = containerRect.bottom - footerHeight - viewportOffset;
+
+	const rowRect = row.getBoundingClientRect();
+	if (rowRect.top >= viewportTop && rowRect.bottom <= viewportBottom) {
+		return false;
+	}
+
+	const alignEnd =
+		align === "end" || (align === "center" && rowRect.top >= viewportTop);
+	if (alignEnd) {
+		container.scrollTop += rowRect.bottom - viewportBottom;
+	} else {
+		container.scrollTop -= viewportTop - rowRect.top;
+	}
+	return true;
 }

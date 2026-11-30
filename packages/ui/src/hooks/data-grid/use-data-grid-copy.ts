@@ -1,10 +1,8 @@
 import type { Row } from "@tanstack/react-table";
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
-import {
-	getCellKey,
-	parseCellKey,
-} from "@updatenight/ui/lib/data-grid/cell-key";
+import { parseCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
 import { NON_NAVIGABLE_COLUMN_IDS } from "@updatenight/ui/lib/data-grid/constants";
+import { getActiveCellKeys } from "@updatenight/ui/lib/data-grid/selection";
 // biome-ignore lint/performance/noNamespaceImport: used extensively throughout the file
 import * as React from "react";
 import { toast } from "sonner";
@@ -24,20 +22,12 @@ function useDataGridCopy<TData>({
 	const serializeCellsToTsv = React.useCallback(() => {
 		const currentState = store.getState();
 
-		let selectedCellsArray: string[];
-		if (currentState.selectionState.selectedCells.size) {
-			selectedCellsArray = Array.from(
-				currentState.selectionState.selectedCells
-			);
-		} else {
-			if (!currentState.focusedCell) {
-				return null;
-			}
-			const focusedCellKey = getCellKey(
-				currentState.focusedCell.rowIndex,
-				currentState.focusedCell.columnId
-			);
-			selectedCellsArray = [focusedCellKey];
+		const selectedCellsArray = getActiveCellKeys(
+			currentState.selectionState,
+			currentState.focusedCell
+		);
+		if (selectedCellsArray.length === 0) {
+			return null;
 		}
 
 		const currentTable = tableRef.current;
