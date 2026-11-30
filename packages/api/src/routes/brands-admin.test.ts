@@ -315,12 +315,7 @@ describe("brand logo upload", () => {
 		const response = await upload(logoForm());
 		const { logo } = (await response.json()) as { logo: string };
 
-		expect(storage.calls.map((call) => call.command)).toEqual(["put", "delete"]);
-		expect(String(storage.calls[0]?.input.Key)).toMatch(NEW_LOGO_KEY);
-		expect(storage.calls[1]?.input).toEqual({
-			Bucket: "bucket",
-			Key: `brand-logos/${BRAND_ID}/old.png`,
-		});
+		storage.expectReplaced(NEW_LOGO_KEY, `brand-logos/${BRAND_ID}/old.png`);
 		expect(brandCalls.findByIdAndUpdate?.[0]).toEqual([
 			BRAND_ID,
 			{ $set: { logo } },
@@ -341,7 +336,7 @@ describe("brand logo upload", () => {
 			};
 			storage.calls = [];
 			expect((await upload(logoForm())).status).toBe(200);
-			expect(storage.calls.map((call) => call.command)).toEqual(["put"]);
+			expect(storage.commands()).toEqual(["put"]);
 		}
 	});
 

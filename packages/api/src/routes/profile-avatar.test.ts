@@ -10,7 +10,11 @@ import type { AppEnv } from "../types.ts";
 
 // Avatar upload and removal. Storage, the database and the settings are
 // stubbed, so no request leaves the process.
-const NEW_AVATAR_KEY = /^avatars\/avatar-user\/[0-9a-f-]{36}\.jpg$/;
+
+// The key of a new avatar file of the user with the extension `extension`.
+const newAvatarKey = (extension: string) =>
+	new RegExp(`^avatars/avatar-user/[0-9a-f-]{36}\\.${extension}$`);
+const NEW_AVATAR_KEY = newAvatarKey("jpg");
 const storage = fakeStorage("avatars-bucket");
 mock.module("@aws-sdk/client-s3", () => storage.s3Module);
 mock.module("@updatenight/env/server", () => ({ env: storage.env }));
@@ -117,18 +121,14 @@ describe("avatar upload", () => {
 		const response = await upload(image("image/png"));
 
 		expect(response.status).toBe(200);
-		expect(storage.calls.map((call) => call.command)).toEqual(["put", "delete"]);
-		expect(storage.calls[1]?.input).toEqual({
-			Bucket: "avatars-bucket",
-			Key: "avatars/avatar-user/old.png",
-		});
+		storage.expectReplaced(newAvatarKey("png"), "avatars/avatar-user/old.png");
 	});
 
 	it("leaves an avatar from a sign-in provider alone", async () => {
 		storedImage = "https://avatars.githubusercontent.com/u/1";
 		await upload(image("image/png"));
 
-		expect(storage.calls.map((call) => call.command)).toEqual(["put"]);
+		expect(storage.commands()).toEqual(["put"]);
 	});
 
 	it("never deletes a stored file outside the folder of the user", async () => {
@@ -143,7 +143,7 @@ describe("avatar upload", () => {
 			storage.calls = [];
 			const response = await upload(image("image/png"));
 			expect(response.status).toBe(200);
-			expect(storage.calls.map((call) => call.command)).toEqual(["put"]);
+			expect(storage.commands()).toEqual(["put"]);
 		}
 	});
 
@@ -182,15 +182,7 @@ describe("avatar removal", () => {
 		const response = await profile.request("/avatar", { method: "DELETE" });
 
 		expect(response.status).toBe(200);
-		expect(storage.calls).toEqual([
-			{
-				command: "delete",
-				input: {
-					Bucket: "avatars-bucket",
-					Key: "avatars/avatar-user/current.png",
-				},
-			},
-		]);
+		storage.expectDeletedOnly("avatars/avatar-user/current.png");
 		expect(updates).toEqual([{ image: null }]);
 	});
 

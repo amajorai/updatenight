@@ -8,6 +8,8 @@
 //   mock.module("@updatenight/env/server", () => ({ env: storage.env }));
 //   beforeEach(() => storage.reset());
 
+import { expect } from "bun:test";
+
 export const STORAGE_PUBLIC_URL = "https://cdn.example.test";
 
 export interface StorageCall {
@@ -42,6 +44,25 @@ export function fakeStorage(bucket = "bucket") {
 					return failure ? Promise.reject(failure) : Promise.resolve({});
 				}
 			},
+		},
+		// The commands sent so far, in order.
+		commands: () => storage.calls.map((call) => call.command),
+		// The input of a command on `key` in the bucket.
+		object: (key: string) => ({ Bucket: bucket, Key: key }),
+		// Expects an upload that stored a new file under a key matching
+		// `newKey` and then removed the earlier file at `oldKey`. Returns the
+		// key of the new file.
+		expectReplaced(newKey: RegExp, oldKey: string) {
+			expect(storage.commands()).toEqual(["put", "delete"]);
+			expect(String(storage.calls[0]?.input.Key)).toMatch(newKey);
+			expect(storage.calls[1]?.input).toEqual(storage.object(oldKey));
+			return String(storage.calls[0]?.input.Key);
+		},
+		// Expects a removal that deleted the file at `key` and nothing else.
+		expectDeletedOnly(key: string) {
+			expect(storage.calls).toEqual([
+				{ command: "delete", input: storage.object(key) },
+			]);
 		},
 		// Configured storage, no calls and no failures.
 		reset() {

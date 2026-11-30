@@ -244,13 +244,8 @@ describe("organization logo", () => {
 		const { logo } = (await response.json()) as { logo: string };
 
 		expect(response.status).toBe(200);
-		expect(storage.calls.map((call) => call.command)).toEqual(["put", "delete"]);
-		expect(String(storage.calls[0]?.input.Key)).toMatch(NEW_LOGO_KEY);
-		expect(storage.calls[1]?.input).toEqual({
-			Bucket: "bucket",
-			Key: `org-logos/${ORG}/old.png`,
-		});
-		expect(logo).toBe(`${PUBLIC_URL}/${storage.calls[0]?.input.Key}`);
+		const key = storage.expectReplaced(NEW_LOGO_KEY, `org-logos/${ORG}/old.png`);
+		expect(logo).toBe(`${PUBLIC_URL}/${key}`);
 		expect(updateOrganization.mock.calls[0]?.[0].body).toEqual({
 			organizationId: ORG,
 			data: { logo },
@@ -268,7 +263,7 @@ describe("organization logo", () => {
 			storedOrg = { logo: `${PUBLIC_URL}/${key}` };
 			storage.calls = [];
 			expect((await request("POST", "/logo", logoForm())).status).toBe(200);
-			expect(storage.calls.map((call) => call.command)).toEqual(["put"]);
+			expect(storage.commands()).toEqual(["put"]);
 
 			storage.calls = [];
 			expect((await request("DELETE", "/logo")).status).toBe(200);
@@ -293,12 +288,7 @@ describe("organization logo", () => {
 		const response = await request("DELETE", "/logo");
 
 		expect(await response.json()).toEqual({ ok: true });
-		expect(storage.calls).toEqual([
-			{
-				command: "delete",
-				input: { Bucket: "bucket", Key: `org-logos/${ORG}/current.png` },
-			},
-		]);
+		storage.expectDeletedOnly(`org-logos/${ORG}/current.png`);
 		expect(updateOrganization.mock.calls[0]?.[0].body).toEqual({
 			organizationId: ORG,
 			data: { logo: "" },
