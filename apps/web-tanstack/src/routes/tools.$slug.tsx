@@ -3,8 +3,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { useEffect } from "react";
 import { trackView } from "@/lib/track-view";
 
-import { EntryMeta } from "@/components/entry-meta";
-import { ImageCarousel } from "@/components/image-carousel";
+import { EntryMeta } from "@updatenight/ui/components/entry-meta";
+import { ImageCarousel } from "@updatenight/ui/components/image-carousel";
 import { PageHeader } from "@/components/page-header";
 import { RequestUpdateButton } from "@/components/request-update-button";
 import { SavePopover } from "@/components/save-popover";
@@ -204,7 +204,7 @@ function EntryDetailPage() {
 						))}
 					</div>
 				)}
-				<EntryMeta entry={entry} />
+				<EntryMeta brandBasePath="/brands" entry={entry} />
 			</div>
 
 			{images.length > 0 && (

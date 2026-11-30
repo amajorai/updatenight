@@ -1,3 +1,4 @@
+/** The image URLs in their first order, each one only once (catalog entries sometimes list a screenshot twice). */
 export function uniqueImageUrls(images: string[]): string[] {
 	const seen = new Set<string>();
 	const uniqueImages: string[] = [];
