@@ -14,13 +14,29 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { OutboundEmailKind } from "@updatenight/types/deals";
+import type {
+	MerchantConsentSource,
+	OutboundEmailKind,
+} from "@updatenight/types/deals";
 
 export const PROVIDER_ROUTES = ["resend", "cold"] as const;
 export type ProviderRoute = (typeof PROVIDER_ROUTES)[number];
 
+/** The stored opt-in of a contact, as a provider gets it. */
+export interface MessageConsent {
+	/** consentAt as an ISO timestamp. */
+	at: string;
+	source: MerchantConsentSource;
+}
+
 export interface OutboundMessage {
 	campaignSlug: string;
+	/**
+	 * The contact's opt-in. Set by sendRouted for the Resend route, from the
+	 * stored contact and never from the caller; the Resend provider refuses
+	 * a message without it.
+	 */
+	consent?: MessageConsent;
 	from: string;
 	/** List-Unsubscribe and List-Unsubscribe-Post (one-click, RFC 8058). */
 	headers: Record<string, string>;

@@ -36,6 +36,12 @@ export const ADV_PREFIX = `${ADV_LABEL} `;
 
 export interface InviteLinkSet {
 	formUrl: string;
+	/**
+	 * Where a mail program posts the one-click unsubscribe (the address in
+	 * the List-Unsubscribe header). Left out, the header uses unsubscribeUrl.
+	 */
+	oneClickUnsubscribeUrl?: string;
+	/** The link in the body: a page with a button to confirm. */
 	unsubscribeUrl: string;
 }
 
@@ -240,7 +246,10 @@ export async function renderDealEmail(
 	campaign: InviteCampaign,
 	links: InviteLinks
 ): Promise<RenderedEmail> {
-	const { formUrl, unsubscribeUrl } = await links(contact, campaign);
+	const { formUrl, unsubscribeUrl, oneClickUnsubscribeUrl } = await links(
+		contact,
+		campaign
+	);
 	const parts = bodyParts(kind, contact, campaign);
 	const why = whyLine(contact);
 	const text = [
@@ -271,7 +280,7 @@ export async function renderDealEmail(
 	].join("\n");
 	return {
 		subject: renderSubject(kind, campaign),
-		headers: unsubscribeHeaders(unsubscribeUrl),
+		headers: unsubscribeHeaders(oneClickUnsubscribeUrl ?? unsubscribeUrl),
 		text,
 		html,
 		templateVersion: TEMPLATE_VERSION,

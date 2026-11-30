@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { SponsorshipSlot } from "@updatenight/config";
-import { SPONSORSHIP_TIERS } from "@updatenight/config";
+import { isDealSlot, SPONSORSHIP_TIERS } from "@updatenight/config";
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -11,6 +11,7 @@ import {
 	publicWriteIdentity,
 } from "../lib/public-writes.ts";
 import type { AppEnv } from "../types.ts";
+import { dealSlotCheckout } from "./deals-owner.ts";
 
 const sponsorships = new Hono<AppEnv>();
 
@@ -110,7 +111,15 @@ sponsorships.get("/slots", async (c) => {
 });
 
 sponsorships.post("/checkout", async (c) => {
-	const input = checkoutInput.safeParse(await c.req.json().catch(() => null));
+	const raw = (await c.req.json().catch(() => null)) as {
+		slot?: unknown;
+	} | null;
+	if (isDealSlot(raw?.slot)) {
+		// The paid positions of a deal: sold to the merchant of a signed form
+		// link, and only while their own switch is on.
+		return dealSlotCheckout(c, raw);
+	}
+	const input = checkoutInput.safeParse(raw);
 	if (!input.success) {
 		return c.json({ error: "Invalid slot" }, 400);
 	}
@@ -244,7 +253,9 @@ sponsorships.post("/onboard", async (c) => {
 		onboardToken: token,
 	})) as OnboardedSponsorship | null;
 
-	if (!sponsorship) {
+	// The key of a deal slot ties its payment to its row and opens nothing:
+	// a deal slot is never set up, or linked to a catalog entry, from here.
+	if (!sponsorship || isDealSlot(sponsorship.slot)) {
 		return c.json({ error: "Invalid token" }, 404);
 	}
 	if (sponsorship.status === "canceled" || sponsorship.status === "expired") {
@@ -302,7 +313,10 @@ sponsorships.get("/active", async (c) => {
 		}
 	).lean();
 
-	return c.json(active);
+	// Sponsor placements only: the paid positions of deals are not ads.
+	return c.json(
+		(active as { slot?: unknown }[]).filter((row) => !isDealSlot(row.slot))
+	);
 });
 
 export { sponsorships };

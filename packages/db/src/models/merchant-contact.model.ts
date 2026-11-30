@@ -28,6 +28,9 @@ const merchantContactSchema = new Schema(
 		// mail through Resend; scraped ones without them never do.
 		consentAt: { type: Date },
 		consentSource: { type: String, enum: MERCHANT_CONSENT_SOURCES },
+		// The end of a paid Deal Pass, set by the payment webhook. While it
+		// is in the future the merchant's deals are listed as "pass".
+		dealPassUntil: { type: Date },
 	},
 	{ timestamps: true }
 );

@@ -75,6 +75,7 @@ export interface StoredEmail extends NewOutboundEmail {
 	createdAt: Date;
 	error?: string;
 	providerId?: string;
+	sentAt?: Date;
 }
 
 /** A store over plain arrays, with the same semantics as the mongo one. */
@@ -171,6 +172,17 @@ export class MemoryStore implements DealInviteStore {
 		const id = `row${this.emails.length}`;
 		this.emails.push({ ...row, _id: id, createdAt: this.clock });
 		return Promise.resolve(id);
+	}
+
+	markInvited(contactId: string, campaignId: string, at: Date) {
+		const found = this.contacts.find((c) => c._id === contactId);
+		if (found) {
+			found.lastInvitedAt = at;
+			found.invitedCampaignIds = [
+				...new Set([...(found.invitedCampaignIds ?? []), campaignId]),
+			];
+		}
+		return Promise.resolve();
 	}
 
 	reloadContact(contactId: string) {

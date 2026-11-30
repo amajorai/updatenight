@@ -3,8 +3,12 @@
  * recipients, apply today's cap, and for each planned email write an
  * OutboundEmail row and hand the message to the provider.
  *
- * In this branch every row has status "dry-run" and both providers must be
- * dry-run ones; the run throws for any other before it reads anything.
+ * A run delivers nothing unless it is given an open send gate (both
+ * switches, see send-gate.ts). Without one both providers must be dry-run
+ * ones and every row has status "dry-run"; the run throws for any other
+ * before it reads anything. The cold route is a dry run whatever the gate
+ * says: its provider is not chosen.
+ *
  * Every message goes through sendRouted, which picks Resend only for a
  * contact that opted in and the cold route for the rest. While the cold
  * path is off, contacts without consent are skipped.
@@ -28,16 +32,29 @@ import {
 	selectRecipients,
 } from "./recipients.ts";
 import { routeFor, sendRouted } from "./route.ts";
+import { CLOSED_SEND_GATE, gateAllows, type SendGate } from "./send-gate.ts";
 import type { DealInviteStore, InviteContact } from "./store.ts";
-import { type InviteLinks, renderDealEmail } from "./template.ts";
+import {
+	type InviteLinks,
+	renderDealEmail,
+	TEMPLATE_VERSION,
+} from "./template.ts";
 
 export interface DealInviteRunOptions {
 	campaignSlug: string;
 	config?: DealInviteConfig;
+	/**
+	 * The send gate, read from the two switches. Left out means closed:
+	 * the run is a dry run and refuses a provider that delivers.
+	 */
+	gate?: SendGate;
 	kind: OutboundEmailKind;
 	links: InviteLinks;
 	now: Date;
-	/** One provider per route; both must be dry runs in this build. */
+	/**
+	 * One provider per route. Both must be dry runs unless the gate is open;
+	 * the cold one must be a dry run always.
+	 */
 	providers: EmailProviders;
 	store: DealInviteStore;
 }
@@ -51,10 +68,12 @@ export interface DealInviteRunResult {
 	eligible: number;
 	/** Failures of the provider; their rows get status "failed". */
 	failed: number;
-	/** Rows written (dry-run) by this run. */
+	/** Rows written by this run (dry-run rows and delivered ones). */
 	planned: number;
 	/** Rows written per route: Resend for opted-in contacts, else cold. */
 	plannedByRoute: Record<ProviderRoute, number>;
+	/** Emails this run handed to a provider that delivers. */
+	sent: number;
 	/** Counted emails of today (UTC) before this run, every campaign. */
 	sentToday: number;
 	skipped: Partial<Record<SkipReason, number>>;
@@ -75,6 +94,7 @@ function emptyResult(): DealInviteRunResult {
 		capped: 0,
 		failed: 0,
 		dailyCap: 0,
+		sent: 0,
 		sentToday: 0,
 		skipped: {},
 		withdrawn: 0,
@@ -98,18 +118,39 @@ function errorText(error: unknown): string {
 	return message.slice(0, 500);
 }
 
+/**
+ * Throws unless every provider may be used in this run: a provider that
+ * delivers needs the open gate for this build's template, and the cold
+ * route never delivers.
+ */
+function assertProvidersAllowed(
+	providers: EmailProviders,
+	gate: SendGate
+): void {
+	for (const route of PROVIDER_ROUTES) {
+		if (providers[route]?.dryRun === true) {
+			continue;
+		}
+		if (route === "cold") {
+			throw new Error(
+				"There is no send path for the cold route: its provider is not chosen, dry run only"
+			);
+		}
+		if (!gateAllows(gate, TEMPLATE_VERSION)) {
+			throw new Error(
+				"There is no send path while the send gate is closed: deal invites only run with dry-run providers"
+			);
+		}
+	}
+}
+
 export async function runDealInvites(
 	options: DealInviteRunOptions
 ): Promise<DealInviteRunResult> {
 	const { store, providers, kind, now, links } = options;
 	const config = options.config ?? DEFAULT_DEAL_INVITE_CONFIG;
-	for (const route of PROVIDER_ROUTES) {
-		if (providers[route]?.dryRun !== true) {
-			throw new Error(
-				"This build has no send path: deal invites only run with dry-run providers"
-			);
-		}
-	}
+	const gate = options.gate ?? CLOSED_SEND_GATE;
+	assertProvidersAllowed(providers, gate);
 	const campaign = await store.findCampaign(options.campaignSlug);
 	if (!campaign) {
 		throw new Error(`No campaign with slug ${options.campaignSlug}`);
@@ -172,7 +213,14 @@ export async function runDealInvites(
 			continue;
 		}
 		const route = routeFor(fresh);
+		const delivers = providers[route].dryRun !== true;
 		const email = await renderDealEmail(kind, fresh, campaign, links);
+		if (delivers && !gateAllows(gate, email.templateVersion)) {
+			// The gate approved another wording than the one just rendered.
+			throw new Error(
+				"The rendered template is not the approved one: nothing sent"
+			);
+		}
 		const to = fresh.email.trim();
 		const id = await store.insertEmail({
 			merchantContactId: fresh._id,
@@ -181,7 +229,9 @@ export async function runDealInvites(
 			templateVersion: email.templateVersion,
 			to,
 			subject: email.subject,
-			status: "dry-run",
+			// "queued" counts as invited from here on: a run that dies between
+			// this row and the provider's answer never mails the contact twice.
+			status: delivers ? "queued" : "dry-run",
 			provider: providers[route].name,
 		});
 		result.planned++;
@@ -203,7 +253,17 @@ export async function runDealInvites(
 				},
 				config
 			);
-			await store.updateEmail(id, { providerId: sent.providerId });
+			if (delivers) {
+				result.sent++;
+				await store.updateEmail(id, {
+					status: "sent",
+					sentAt: now,
+					providerId: sent.providerId,
+				});
+				await store.markInvited(fresh._id, campaign._id, now);
+			} else {
+				await store.updateEmail(id, { providerId: sent.providerId });
+			}
 		} catch (error) {
 			result.failed++;
 			await store.updateEmail(id, {

@@ -18,9 +18,11 @@
  *   bun run bulk status
  *   bun run bulk deal-invites --campaign <slug> --kind invite|reminder [--dry-run] [--out <dir>]
  *
- * deal-invites is a dry run only: it writes OutboundEmail rows with status
- * "dry-run" and one JSON file per planned email (default in the temp
- * folder), and sends nothing. It refuses a database that is not local.
+ * deal-invites is a dry run unless both send switches are set
+ * (DEALS_EMAIL_ENABLED and DEALS_EMAIL_TEMPLATE_APPROVED) and --dry-run is
+ * not given: it writes OutboundEmail rows with status "dry-run" and one
+ * JSON file per planned email (default in the temp folder), and sends
+ * nothing. A dry run refuses a database that is not local on port 27018.
  *
  * components finds the components of every component library without AI;
  * components-ai asks Claude (subscription login only) for the libraries

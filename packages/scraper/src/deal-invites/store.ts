@@ -67,6 +67,7 @@ export interface NewOutboundEmail {
 export interface OutboundEmailPatch {
 	error?: string;
 	providerId?: string;
+	sentAt?: Date;
 	status?: OutboundEmailStatus;
 }
 
@@ -101,6 +102,12 @@ export interface DealInviteStore {
 		statuses: readonly OutboundEmailStatus[]
 	): Promise<Date | null>;
 	insertEmail(row: NewOutboundEmail): Promise<string>;
+	/**
+	 * Notes on the contact that an email of the campaign was handed to a
+	 * provider that delivers: lastInvitedAt and the campaign in
+	 * invitedCampaignIds. Never called for a dry run.
+	 */
+	markInvited(contactId: string, campaignId: string, at: Date): Promise<void>;
 	/**
 	 * The contact as it is now, read again right before its email, so an
 	 * unsubscribe or bounce that came in during the run is honoured.
@@ -255,6 +262,15 @@ export function createMongoStore(models: DealInviteModels): DealInviteStore {
 		},
 		async updateEmail(id, patch) {
 			await OutboundEmail.updateOne({ _id: id }, { $set: patch });
+		},
+		async markInvited(contactId, campaignId, at) {
+			await MerchantContact.updateOne(
+				{ _id: contactId },
+				{
+					$set: { lastInvitedAt: at },
+					$addToSet: { invitedCampaignIds: campaignId },
+				}
+			);
 		},
 	};
 }

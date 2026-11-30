@@ -11,6 +11,7 @@ import { chat } from "./routes/chat.ts";
 import { community } from "./routes/community.ts";
 import { cron } from "./routes/cron.ts";
 import { campaigns, deals } from "./routes/deals.ts";
+import { dealsOwner } from "./routes/deals-owner.ts";
 import { entries } from "./routes/entries.ts";
 import { ingest } from "./routes/ingest.ts";
 import { landings } from "./routes/landings.ts";
@@ -53,6 +54,9 @@ app.route("/news", news);
 app.route("/landings", landings);
 app.route("/campaigns", campaigns);
 app.route("/deals", deals);
+// The merchant form, unsubscribe and the email provider webhook. Its paths
+// are words, so they never meet the id paths of the public deals routes.
+app.route("/deals", dealsOwner);
 app.route("/library", library);
 app.route("/organizations", organizations);
 app.route("/profile", profile);

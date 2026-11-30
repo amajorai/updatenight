@@ -111,6 +111,8 @@ const WRITE_BUDGETS = {
 	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
 	// Open to visitors, and each one stores a waiting sponsorship as well.
 	"sponsor-checkout": { perIdentityPerHour: 10, globalPerDay: 300 },
+	// A merchant with a valid form link; each one stores a draft deal.
+	"deal-submit": { perIdentityPerHour: 10, globalPerDay: 500 },
 } as const;
 type WriteKind = keyof typeof WRITE_BUDGETS;
 async function admission(kind: WriteKind, identity: string) {
@@ -238,6 +240,24 @@ export async function admitFastTrackCheckout(userId: string): Promise<void> {
 // writes (publicWriteIdentity), nothing here reads a header.
 export async function admitSponsorCheckout(identity: string): Promise<void> {
 	await admission("sponsor-checkout", identity);
+}
+// Deal submits one form link may make in an hour.
+export const DEAL_SUBMITS_PER_LINK_PER_HOUR = 5;
+// Admits one deal submit of a merchant form link. The link's own budget is
+// checked first, so one link can never use up the budget of all callers;
+// then the budget per address and across all callers applies. `scope`
+// names the link by its contact and campaign, never by the token.
+export async function admitDealSubmit(
+	scope: string,
+	identity: string
+): Promise<void> {
+	const hour = Math.floor(Date.now() / 3_600_000);
+	await reserve(
+		`deal-submit:link:${hash(scope)}:${hour}`,
+		DEAL_SUBMITS_PER_LINK_PER_HOUR,
+		new Date((hour + 2) * 3_600_000)
+	);
+	await admission("deal-submit", identity);
 }
 export type CommunityWriteKind = "post" | "comment" | "project" | "event";
 // Admits one community write of a signed-in user, or throws

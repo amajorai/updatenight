@@ -183,6 +183,8 @@ export interface MerchantContact {
 	consentAt?: Date;
 	/** How the merchant opted in; set together with consentAt. */
 	consentSource?: MerchantConsentSource;
+	/** The end of a paid Deal Pass; its deals are featured as "pass" until then. */
+	dealPassUntil?: Date;
 	email: string;
 	/** The public page the address was found on. */
 	emailSource: string;
