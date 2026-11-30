@@ -5,6 +5,7 @@ import {
 	OFFLINE_MARKER_HEADER,
 	OFFLINE_MARKER_VALUE,
 } from "@/src/lib/offline/page-policy";
+import { applyReferralQuery } from "@/src/lib/referral/visit";
 import { frameHeadersFor } from "@/src/lib/share/frame-policy";
 
 /**
@@ -13,7 +14,7 @@ import { frameHeadersFor } from "@/src/lib/share/frame-policy";
  * of the URL alone (a fail closed allow list), never from anything else the
  * request carries.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
 	const response = NextResponse.next();
 	const { pathname, search } = request.nextUrl;
 	if (request.method === "GET" && isOfflinePage(pathname, search)) {
@@ -25,6 +26,8 @@ export function proxy(request: NextRequest) {
 	for (const [name, value] of Object.entries(frameHeadersFor(pathname))) {
 		response.headers.set(name, value);
 	}
+	// First-touch referral cookie for `?ref=` (src/lib/referral/visit.ts).
+	await applyReferralQuery(request, response);
 	return response;
 }
 

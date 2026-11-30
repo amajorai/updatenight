@@ -39,6 +39,7 @@ const adminGroups = [
 			{ label: "Challenges", href: "/admin/events" },
 			{ label: "Requests", href: "/admin/requests" },
 			{ label: "Users", href: "/admin/users" },
+			{ label: "Referrals", href: "/admin/referrals" },
 		],
 	},
 ] as const;

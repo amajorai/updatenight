@@ -25,6 +25,9 @@
     "./news": {
       "default": "./src/news.ts"
     },
+    "./referral": {
+      "default": "./src/referral.ts"
+    },
     "./taxonomy": {
       "default": "./src/taxonomy.ts"
     }

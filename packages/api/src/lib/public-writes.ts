@@ -116,6 +116,11 @@ const WRITE_BUDGETS = {
 	// Share counts: a share button press, from visitors as well. Generous per
 	// visitor, and the daily cap keeps a script from inflating counts.
 	share: { perIdentityPerHour: 30, globalPerDay: 20_000 },
+	// A visit of an invite link looks one referral code up. Wide enough for
+	// real visitors behind one address, narrow for somebody who guesses codes.
+	"referral-visit": { perIdentityPerHour: 60, globalPerDay: 20_000 },
+	// The attribution of a new account: a handful of tries per account.
+	"referral-claim": { perIdentityPerHour: 10, globalPerDay: 5000 },
 } as const;
 type WriteKind = keyof typeof WRITE_BUDGETS;
 async function admission(kind: WriteKind, identity: string) {
@@ -267,6 +272,18 @@ export async function admitDealSubmit(
 		new Date((hour + 2) * 3_600_000)
 	);
 	await admission("deal-submit", identity);
+}
+// Admits one lookup of a referral code for the invite route. The identity is
+// the one of the other public writes (publicWriteIdentity).
+export async function admitReferralVisit(identity: string): Promise<void> {
+	await admission("referral-visit", identity);
+}
+// Admits one attribution attempt of a signed-in user.
+export async function admitReferralClaim(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("referral-claim", hash(`user:${userId}`));
 }
 export type CommunityWriteKind = "post" | "comment" | "project" | "event";
 // Admits one community write of a signed-in user, or throws

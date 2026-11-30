@@ -11,6 +11,7 @@ import BottomNav from "@/src/components/bottom-nav";
 import Footer from "@/src/components/footer";
 import { FooterGate } from "@/src/components/footer-gate";
 import Header from "@/src/components/header";
+import { ReferralRoot } from "@/src/components/referral/referral-root";
 import { isOfflineSwitchedOff, OFFLINE_SWITCH } from "@/src/lib/offline/config";
 import { SITE_URL } from "@/src/lib/site";
 import { Providers } from "./providers";
@@ -83,6 +84,7 @@ export default function RootLayout({
 			<body className="bg-muted text-foreground antialiased dark:bg-background">
 				<Providers offlineEnabled={isOfflineEnabled()}>
 					<div className="flex h-svh flex-col">
+						<ReferralRoot />
 						<Header />
 						<div className="flex flex-1 flex-col overflow-hidden px-2 sm:pb-2">
 							<div className="flex min-h-0 flex-1 gap-2">

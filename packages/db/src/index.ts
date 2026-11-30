@@ -72,6 +72,7 @@ export { NEWS_TEXT_INDEX, News } from "./models/news.model.ts";
 export { OrgTool } from "./models/org-tool.model.ts";
 export { OutboundEmail } from "./models/outbound-email.model.ts";
 export { RawSource } from "./models/raw-source.model.ts";
+export { Referral, ReferralCode } from "./models/referral.model.ts";
 export { Save } from "./models/save.model.ts";
 export { ScrapeJob } from "./models/scrape-job.model.ts";
 export type { ShowcaseProjectRecord } from "./models/showcase-project.model.ts";
@@ -96,3 +97,27 @@ export {
 	upsertChunks,
 	upsertEmbedding,
 } from "./pg.ts";
+export type {
+	AttributionResult,
+	DeviceSignal,
+	ReferralRecord,
+	ReferralStore,
+	ReferralUser,
+	RewardClaim,
+} from "./referrals.ts";
+export {
+	attributeSignup,
+	claimReferralReward,
+	ensureReferralCode,
+	hashReferralSignal,
+	isReferredAndUnpaid,
+	listDueReferrals,
+	mongoReferralStore,
+	REFERRAL_CLAIM_WINDOW_HOURS,
+	recordReferredOrderPaid,
+	recordReferredOrderRefunded,
+	referralCodeExists,
+	rejectReferral,
+	releaseReferralReward,
+	requestAddress,
+} from "./referrals.ts";
