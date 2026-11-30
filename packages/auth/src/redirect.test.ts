@@ -48,6 +48,15 @@ describe("getSafeRedirectPath", () => {
 		}
 	});
 
+	// A backslash after the first slash starts a host for the URL parser, and
+	// a host that cannot be read makes the parser throw.
+	test("falls back for a destination that cannot be read as a URL", () => {
+		expect(getSafeRedirectPath("/\\[::1")).toBe("/dashboard");
+		expect(getSafeRedirectPath("/\\[evil.example]/login", "/login")).toBe(
+			"/login"
+		);
+	});
+
 	test("never returns anything but a path on this site", () => {
 		for (const destination of [
 			"/login?next=https://evil.example",
