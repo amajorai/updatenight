@@ -57,12 +57,9 @@ impl UpdateNightMcp {
             && params.component_library_slug.is_none()
             && params.offset.unwrap_or(0) == 0
         {
-            let Ok(url) = self.api_url(&["search"], &[]) else {
-                return "Error: invalid Update Night API URL".to_string();
-            };
             let response = self
-                .post(
-                    url,
+                .post_api(
+                    &["search"],
                     serde_json::json!({
                         "q": params.q,
                         "kind": params.kind,
@@ -90,10 +87,7 @@ impl UpdateNightMcp {
         if let Some(library) = params.component_library_slug {
             query.push(("componentLibrarySlug", library));
         }
-        let Ok(url) = self.api_url(&["entries"], &query) else {
-            return "Error: invalid Update Night API URL".to_string();
-        };
-        let response = self.get(url).await;
+        let response = self.get_api(&["entries"], &query).await;
         search_ui_response(&response, &params.q)
     }
 
@@ -104,10 +98,8 @@ impl UpdateNightMcp {
         if !is_entry_reference(&params.kind, &params.slug) {
             return "Error: invalid catalog entry kind or slug".to_string();
         }
-        let Ok(url) = self.api_url(&["entries", &params.kind, &params.slug], &[]) else {
-            return "Error: invalid Update Night API URL".to_string();
-        };
-        self.get(url).await
+        self.get_api(&["entries", &params.kind, &params.slug], &[])
+            .await
     }
 
     #[tool(
@@ -117,10 +109,8 @@ impl UpdateNightMcp {
         if !is_entry_reference(&params.kind, &params.slug) {
             return "Error: invalid catalog entry kind or slug".to_string();
         }
-        let Ok(url) = self.api_url(&["entries", &params.kind, &params.slug, "files"], &[]) else {
-            return "Error: invalid Update Night API URL".to_string();
-        };
-        self.get(url).await
+        self.get_api(&["entries", &params.kind, &params.slug, "files"], &[])
+            .await
     }
 
     #[tool(description = "List published catalog entries by kind and category slug.")]
@@ -146,10 +136,7 @@ impl UpdateNightMcp {
             ),
             ("offset", bounded_offset(params.offset)),
         ];
-        let Ok(url) = self.api_url(&["entries"], &query) else {
-            return "Error: invalid Update Night API URL".to_string();
-        };
-        self.get(url).await
+        self.get_api(&["entries"], &query).await
     }
 
     #[tool(description = "List the categories used by the Update Night catalog.")]
@@ -167,10 +154,7 @@ impl UpdateNightMcp {
             ("limit", NEWS_PAGE_SIZE.to_string()),
             ("page", api_page.to_string()),
         ];
-        let Ok(url) = self.api_url(&["news"], &query) else {
-            return "Error: invalid Update Night API URL".to_string();
-        };
-        let response = self.get(url).await;
+        let response = self.get_api(&["news"], &query).await;
         paginated_news_response(&response, offset, limit)
     }
 }
