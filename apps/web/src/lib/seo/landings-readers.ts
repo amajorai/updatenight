@@ -11,6 +11,7 @@ import {
 	type LandingKind,
 	selectAlternatives,
 } from "@updatenight/types/landings";
+import { isRecord } from "../is-record";
 
 export interface LandingPublisher {
 	name: string;
@@ -61,10 +62,6 @@ export interface EntryNewsItem {
 }
 
 const HTTP_URL = /^https?:\/\//;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function text(value: unknown): string {
 	return typeof value === "string" ? value.trim() : "";

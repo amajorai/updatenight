@@ -1,3 +1,4 @@
+import { isRecord } from "../is-record";
 import { API_SITEMAP_PARTS, type SitemapCounts } from "./sitemap";
 
 /**
@@ -6,10 +7,6 @@ import { API_SITEMAP_PARTS, type SitemapCounts } from "./sitemap";
  * build answers every /api/sitemap.json query with its old one-answer shape),
  * so a missing field must mean "no data", never a crash.
  */
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** The `items` array of an answer, or an empty list when there is none. */
 export function itemsOf<T>(data: unknown): T[] {
