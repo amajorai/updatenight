@@ -1,22 +1,14 @@
 import { Button } from "@updatenight/ui/components/button";
-import {
-	type RequestToolNotifier,
-	RequestToolDialog as SharedRequestToolDialog,
-} from "@updatenight/ui/components/request-tool-dialog";
-import { sileo } from "sileo";
+import { RequestToolDialog as SharedRequestToolDialog } from "@updatenight/ui/components/request-tool-dialog";
+import { sileoNotifier } from "@updatenight/ui/lib/sileo-notifier";
 import { fetchOgPreview, submitToolRequest } from "@/lib/request-tool-actions";
-
-const notify: RequestToolNotifier = {
-	error: (title) => sileo.error({ title }),
-	success: (title, description) => sileo.success({ title, description }),
-};
 
 /** TanStack binding of the shared dialog: server functions and sileo toasts. */
 export function RequestToolDialog() {
 	return (
 		<SharedRequestToolDialog
 			fetchPreview={(url) => fetchOgPreview({ data: { url } })}
-			notify={notify}
+			notify={sileoNotifier}
 			submitRequest={(data) => submitToolRequest({ data })}
 			triggerLabel="Request"
 			triggerRender={

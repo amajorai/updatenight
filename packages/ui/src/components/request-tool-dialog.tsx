@@ -11,6 +11,7 @@ import {
 	DialogTrigger,
 } from "@updatenight/ui/components/dialog";
 import { Input } from "@updatenight/ui/components/input";
+import type { Notifier } from "@updatenight/ui/lib/notifier";
 import {
 	type ReactElement,
 	type ReactNode,
@@ -33,12 +34,6 @@ export interface ToolRequestInput {
 	url: string;
 }
 
-/** Toast calls; each app passes its own toast library. */
-export interface RequestToolNotifier {
-	error: (title: string) => void;
-	success: (title: string, description: string) => void;
-}
-
 export interface RequestToolDialogProps {
 	/** Return false to stop a submit (for example when offline). */
 	canSubmit?: () => boolean;
@@ -47,7 +42,7 @@ export interface RequestToolDialogProps {
 	footerNotice?: ReactNode;
 	/** Wraps the submit failure message (for example to mention being offline). */
 	formatSubmitError?: (message: string) => string;
-	notify: RequestToolNotifier;
+	notify: Notifier;
 	/** False disables the submit button. Defaults to true. */
 	online?: boolean;
 	submitRequest: (input: ToolRequestInput) => Promise<unknown>;
