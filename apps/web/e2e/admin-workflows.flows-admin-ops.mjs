@@ -44,6 +44,14 @@ const BULK_SPONSORSHIP_ACTIONS = [
 	},
 ];
 
+// Opens the admin users grid as an admin and waits for its heading.
+async function openAdminUsers() {
+	const page = await pageForRole("admin");
+	await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
+	await page.getByRole("heading", { name: "Users" }).waitFor();
+	return page;
+}
+
 export function registerAdminOperationFlows() {
 	flow("marks a tool request reviewed from its row context menu", async () => {
 		const page = await pageForRole("admin");
@@ -189,9 +197,7 @@ export function registerAdminOperationFlows() {
 			{ ...seedUser, banned: true, banReason: "Expired policy review" },
 			{ ...seedOtherUser, banned: true, banReason: "Expired policy review" },
 		];
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
 		await page.getByText(seedOtherUser.email).waitFor();
 
@@ -254,9 +260,7 @@ export function registerAdminOperationFlows() {
 				userAgent: "Second browser",
 			},
 		];
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await chooseRowAction(page, seedUser.email, "Revoke all sessions", {
 			exactText: true,
 		});
@@ -271,9 +275,7 @@ export function registerAdminOperationFlows() {
 	});
 
 	flow("filters the user table from the visible search control", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
 		const search = page.getByPlaceholder("Search by email…");
 		await search.fill(seedUser.email);
@@ -288,9 +290,7 @@ export function registerAdminOperationFlows() {
 	});
 
 	flow("changes a user role and applies a timed ban", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
 		await chooseRowAction(page, seedUser.email, "Set role to admin", {
 			exactText: true,
@@ -335,9 +335,7 @@ export function registerAdminOperationFlows() {
 	});
 
 	flow("creates a user and revokes an active session", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
 
 		await page.getByRole("button", { name: "Create user" }).click();
@@ -398,9 +396,7 @@ export function registerAdminOperationFlows() {
 	});
 
 	flow("impersonates a user and returns to the admin session", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
 		await chooseRowAction(page, seedUser.email, "Impersonate", {
 			exactText: true,
