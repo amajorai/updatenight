@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { fakeQuery } from "@updatenight/db/testing/fake-query";
 import { cronPost } from "../../test-fixtures/cron-requests.ts";
-import { savedEnv } from "../../test-fixtures/saved-env.ts";
 
 // The ingest and embedding jobs behind the cron credential. The scraper, the
 // database and the embedder are stubbed: nothing leaves the process.

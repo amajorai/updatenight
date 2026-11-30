@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, mock, test } from "bun:test";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { cronPost } from "../../test-fixtures/cron-requests.ts";
-import { savedEnv } from "../../test-fixtures/saved-env.ts";
 
 const runGithubWatchJob = mock(async (_options: { limit?: number }) => ({
 	changed: 1,

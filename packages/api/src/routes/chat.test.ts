@@ -7,6 +7,7 @@ import {
 	it,
 	mock,
 } from "bun:test";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { Hono } from "hono";
 import {
@@ -16,7 +17,6 @@ import {
 	MISSING_KEY_VALUES,
 	providerKey,
 } from "../../test-fixtures/chat-gates.ts";
-import { savedEnv } from "../../test-fixtures/saved-env.ts";
 import { appWithViewer, requireViewer } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 

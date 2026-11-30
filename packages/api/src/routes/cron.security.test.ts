@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { cronPost } from "../../test-fixtures/cron-requests.ts";
-import { savedEnv } from "../../test-fixtures/saved-env.ts";
 import { cron } from "./cron";
 
 cron.post("/security-probe", (c) => c.json({ ok: true }));

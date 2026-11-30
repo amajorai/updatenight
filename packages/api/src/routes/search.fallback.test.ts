@@ -7,8 +7,8 @@ import {
 	setSystemTime,
 } from "bun:test";
 import { ANON_QUOTAS } from "@updatenight/config";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
-import { savedEnv } from "../../test-fixtures/saved-env.ts";
 import {
 	expectAllPass,
 	type LimitBody,

@@ -1,5 +1,5 @@
 import { mock } from "bun:test";
-import { savedEnv, setEnv } from "./saved-env.ts";
+import { savedEnv, setEnv } from "@updatenight/config/testing/saved-env";
 
 // The gates every chat route passes before it calls a model: the provider key
 // that switches chat on and the chat quota of the plan. Used by the catalog

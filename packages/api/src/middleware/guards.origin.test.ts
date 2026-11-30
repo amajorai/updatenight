@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { Hono } from "hono";
-import { savedEnv } from "../../test-fixtures/saved-env.ts";
 import type { AppEnv } from "../types.ts";
 
 import { requireRoleMiddleware, requireUserMiddleware } from "./guards.ts";

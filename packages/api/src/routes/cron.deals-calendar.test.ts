@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, mock, test } from "bun:test";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { cronPost } from "../../test-fixtures/cron-requests.ts";
-import { savedEnv } from "../../test-fixtures/saved-env.ts";
 
 const original = savedEnv("CRON_SECRET");
 const connectMongo = mock(async () => ({}));

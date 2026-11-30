@@ -1,7 +1,7 @@
 import { mock, setSystemTime } from "bun:test";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
-import { savedEnv } from "../../test-fixtures/saved-env.ts";
 import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
 // Shared stand-ins of the search route tests. Each search.*.test.ts file

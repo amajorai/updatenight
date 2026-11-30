@@ -7,8 +7,8 @@ import {
 	mock,
 } from "bun:test";
 import { readFile } from "node:fs/promises";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
-import { savedEnv } from "../../test-fixtures/saved-env.ts";
 
 // Whether the vector store holds vectors. The real check asks Postgres.
 const hasEntryVectors = mock(() => Promise.resolve(true));
