@@ -5,8 +5,9 @@ import {
 	eventInputSchema,
 	eventQuerySchema,
 } from "../lib/community-schemas.ts";
-import { escapeRegex } from "../lib/keyword-search.ts";
+import { anyFieldContains } from "../lib/keyword-search.ts";
 import { isObjectId } from "../lib/object-id.ts";
+import { findPage } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import {
@@ -37,25 +38,19 @@ community.get("/events", zValidator("query", eventQuerySchema), async (c) => {
 		filter.endsAt = { $lt: now };
 	}
 	if (q) {
-		const search = new RegExp(escapeRegex(q), "i");
-		filter.$or = [{ title: search }, { description: search }, { tags: search }];
+		filter.$or = anyFieldContains(q, ["title", "description", "tags"]);
 	}
 
-	const skip = (page - 1) * limit;
-	const [events, total] = await Promise.all([
-		BuildEvent.find(filter)
-			.sort(window === "past" ? { startsAt: -1 } : { startsAt: 1 })
-			.skip(skip)
-			.limit(limit)
-			.lean<BuildEventRecord[]>(),
-		BuildEvent.countDocuments(filter),
-	]);
+	const found = await findPage<BuildEventRecord>(
+		BuildEvent,
+		filter,
+		window === "past" ? { startsAt: -1 } : { startsAt: 1 },
+		{ limit, page }
+	);
 	const viewer = c.get("user");
 	return c.json({
-		items: events.map((event) => publicEvent(event, viewer?.id)),
-		limit,
-		page,
-		total,
+		...found,
+		items: found.items.map((event) => publicEvent(event, viewer?.id)),
 	});
 });
 

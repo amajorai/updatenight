@@ -11,6 +11,7 @@ import {
 	postInputSchema,
 } from "../lib/community-schemas.ts";
 import { isObjectId } from "../lib/object-id.ts";
+import { pageSkip } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import {
@@ -27,7 +28,7 @@ const community = new Hono<AppEnv>();
 community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
 	const { limit, page, sort } = c.req.valid("query");
 	const { CommunityPost } = await import("@updatenight/db");
-	const skip = (page - 1) * limit;
+	const skip = pageSkip({ limit, page });
 	const filter = { status: "published", ownerPublic: true };
 	const [posts, total] = await Promise.all([
 		sort === "trending"

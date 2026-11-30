@@ -66,6 +66,18 @@ export function escapeRegex(text: string): string {
 	return text.replace(REGEX_SPECIAL, "\\$&");
 }
 
+/**
+ * The `$or` clauses that match `text` literally, in any case, anywhere in
+ * one of `fields`.
+ */
+export function anyFieldContains(
+	text: string,
+	fields: readonly string[]
+): Record<string, RegExp>[] {
+	const search = new RegExp(escapeRegex(text), "i");
+	return fields.map((field) => ({ [field]: search }));
+}
+
 export interface KeywordPlan {
 	/**
 	 * Source of a regular expression that matches a value starting with the

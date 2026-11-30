@@ -3,6 +3,7 @@ import { NEWS_CATEGORIES } from "@updatenight/types/news";
 import { Hono } from "hono";
 import { z } from "zod";
 import { planKeywordSearch, TEXT_SCORE } from "../lib/keyword-search.ts";
+import { pageSkip } from "../lib/paged-find.ts";
 import {
 	admitKeywordSearch,
 	publicWriteIdentity,
@@ -101,7 +102,7 @@ news.get(
 			...(days === null ? {} : postedSince(days)),
 			...(category ? { category } : {}),
 		};
-		const skip = (page - 1) * limit;
+		const skip = pageSkip({ limit, page });
 		if (q !== undefined) {
 			// A search costs more than the list, so it shares the plain limit
 			// per caller of the keyword search: the account when signed in, the

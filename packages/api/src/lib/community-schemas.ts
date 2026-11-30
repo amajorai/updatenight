@@ -133,34 +133,38 @@ export const adminEventPatchSchema = z.preprocess((patch) => {
 	return;
 }, adminEventPatchFieldsSchema);
 
+/** Page fields of a community list: at most 30 rows a page, 500 pages. */
+function pageFields(defaultLimit: number) {
+	return {
+		limit: z.coerce.number().int().min(1).max(30).default(defaultLimit),
+		page: z.coerce.number().int().min(1).max(500).default(1),
+	};
+}
+
 export const feedQuerySchema = z.object({
-	limit: z.coerce.number().int().min(1).max(30).default(20),
-	page: z.coerce.number().int().min(1).max(500).default(1),
+	...pageFields(20),
 	sort: z.enum(["recent", "trending"]).default("recent"),
 });
 
 export const projectQuerySchema = z.object({
 	category: z.string().trim().max(48).optional(),
-	limit: z.coerce.number().int().min(1).max(30).default(24),
-	page: z.coerce.number().int().min(1).max(500).default(1),
+	...pageFields(24),
 	q: z.string().trim().max(100).optional(),
 	type: z.enum(BUILD_PROJECT_TYPES).optional(),
 });
 
 export const talentQuerySchema = z.object({
-	limit: z.coerce.number().int().min(1).max(30).default(24),
+	...pageFields(24),
 	openToWork: z
 		.enum(["true", "false"])
 		.transform((value) => value === "true")
 		.optional(),
-	page: z.coerce.number().int().min(1).max(500).default(1),
 	q: z.string().trim().max(100).optional(),
 	skill: z.string().trim().max(32).optional(),
 });
 
 export const eventQuerySchema = z.object({
-	limit: z.coerce.number().int().min(1).max(30).default(24),
-	page: z.coerce.number().int().min(1).max(500).default(1),
+	...pageFields(24),
 	q: z.string().trim().max(100).optional(),
 	type: z.enum(BUILD_EVENT_TYPES).optional(),
 	window: z.enum(["all", "upcoming", "past"]).default("upcoming"),
