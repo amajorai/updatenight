@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { getDataGridSelectColumn } from "@updatenight/ui/components/data-grid/data-grid-select-column";
 import { CheckIcon } from "lucide-react";
-import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
 import type { BrandRow } from "./brands-shared";
 
 // ---------------------------------------------------------------------------

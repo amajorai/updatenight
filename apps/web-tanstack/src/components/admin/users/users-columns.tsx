@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { getDataGridSelectColumn } from "@/components/data-grid/data-grid-select-column";
+import { getDataGridSelectColumn } from "@updatenight/ui/components/data-grid/data-grid-select-column";
 import { getDiceBearUrl } from "@/lib/avatar";
 import type { UserRow } from "./users-types";
 

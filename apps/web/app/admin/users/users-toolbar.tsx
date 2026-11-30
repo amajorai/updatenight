@@ -2,12 +2,12 @@
 
 import type { Table } from "@tanstack/react-table";
 import { Button } from "@updatenight/ui/components/button";
+import { DataGridSortMenu } from "@updatenight/ui/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@updatenight/ui/components/data-grid/data-grid-view-menu";
+import { DataGridFilterMenu } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-menu";
 import { Input } from "@updatenight/ui/components/input";
 import { Search } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
-import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
-import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
-import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
 import type { UserRow } from "./users-types";
 
 interface UsersToolbarProps {

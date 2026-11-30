@@ -2,21 +2,21 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@updatenight/ui/components/button";
+import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
+import { DataGridSortMenu } from "@updatenight/ui/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@updatenight/ui/components/data-grid/data-grid-view-menu";
+import { DataGridFilterMenu } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-menu";
 import {
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
 } from "@updatenight/ui/components/dialog";
+import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/src/components/confirm-dialog";
-import { DataGrid } from "@/src/components/data-grid/data-grid";
-import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
-import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
-import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
 import { PageHeader } from "@/src/components/page-header";
-import { useDataGrid } from "@/src/hooks/use-data-grid";
 import type { NewsInput, NewsRow } from "./actions";
 import {
 	bulkDeleteNewsAction,

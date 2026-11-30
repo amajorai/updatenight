@@ -7,13 +7,13 @@ import {
 	AlertTitle,
 } from "@updatenight/ui/components/alert";
 import { Button } from "@updatenight/ui/components/button";
+import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
+import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/src/components/confirm-dialog";
-import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { PageHeader } from "@/src/components/page-header";
-import { useDataGrid } from "@/src/hooks/use-data-grid";
 import { authClient } from "@/src/lib/auth-client";
 import {
 	banUserAction,

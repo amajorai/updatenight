@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArchiveIcon, BotIcon, CheckCircleIcon, EditIcon, FlagIcon, TrashIcon } from "lucide-react";
 import * as React from "react";
-import { DataGrid } from "@/components/data-grid/data-grid";
-import { DataGridFilterMenu } from "@/components/data-grid/data-grid-filter-menu";
-import { DataGridSortMenu } from "@/components/data-grid/data-grid-sort-menu";
-import { DataGridViewMenu } from "@/components/data-grid/data-grid-view-menu";
-import { useDataGrid } from "@/hooks/use-data-grid";
+import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
+import { DataGridFilterMenu } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-menu";
+import { DataGridSortMenu } from "@updatenight/ui/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@updatenight/ui/components/data-grid/data-grid-view-menu";
+import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Dialog,

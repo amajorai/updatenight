@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { FlagIcon } from "lucide-react";
-import { getDataGridSelectColumn } from "@/components/data-grid/data-grid-select-column";
+import { getDataGridSelectColumn } from "@updatenight/ui/components/data-grid/data-grid-select-column";
 import { type EntryRow, formatEntryDate } from "./entries-shared";
 
 // ---------------------------------------------------------------------------
