@@ -1,4 +1,8 @@
 import { mock } from "bun:test";
+import {
+	applyUpdate,
+	matchesFilter,
+} from "@updatenight/db/testing/memory-mongo";
 
 // A fake MongoDB layer for the library on a server without transactions. Each
 // fake call is atomic and yields before it runs, like a single-document
@@ -27,25 +31,6 @@ let nextId = 0;
 
 export const newId = () => (++nextId).toString(16).padStart(24, "0");
 const yieldTurn = () => Promise.resolve();
-
-function matches(row: Row, filter: Record<string, unknown>): boolean {
-	return Object.entries(filter).every(([field, expected]) => {
-		const actual = row[field];
-		if (expected && typeof expected === "object") {
-			const condition = expected as { $exists?: boolean; $in?: unknown[] };
-			if (condition.$exists !== undefined) {
-				return (actual !== undefined) === condition.$exists;
-			}
-			if (condition.$in) {
-				return condition.$in.map(String).includes(String(actual));
-			}
-		}
-		if (Array.isArray(actual)) {
-			return actual.map(String).includes(String(expected));
-		}
-		return (actual ?? null) === (expected ?? null);
-	});
-}
 
 function duplicate(keyPattern: Record<string, number>) {
 	return Object.assign(new Error("E11000 duplicate key error"), {
@@ -111,23 +96,6 @@ function query<T>(run: (limit: number) => T): Chain<T> {
 	return chain;
 }
 
-function pull(row: Row, update: Record<string, unknown>) {
-	const pulled = (update.$pull as { collectionIds?: unknown } | undefined)
-		?.collectionIds;
-	if (pulled === undefined) {
-		return false;
-	}
-	const gone = (
-		typeof pulled === "object" && pulled !== null
-			? (pulled as { $in: unknown[] }).$in
-			: [pulled]
-	).map(String);
-	row.collectionIds = (row.collectionIds as unknown[]).filter(
-		(value) => !gone.includes(String(value))
-	);
-	return true;
-}
-
 export const startSession = mock(async () => ({
 	endSession: async () => undefined,
 	withTransaction: async () => {
@@ -144,7 +112,7 @@ export const createIndex = mock(async (_keys: unknown, _options: unknown) => {
 
 const Save = {
 	countDocuments: (filter: Record<string, unknown>) =>
-		query(() => saves.filter((row) => matches(row, filter)).length),
+		query(() => saves.filter((row) => matchesFilter(row, filter)).length),
 	create: async (documents: Record<string, unknown>[], options?: unknown) => {
 		await yieldTurn();
 		if (options !== undefined) {
@@ -157,13 +125,13 @@ const Save = {
 	},
 	find: (filter: Record<string, unknown>) =>
 		query((limit) =>
-			saves.filter((row) => matches(row, filter)).slice(0, limit)
+			saves.filter((row) => matchesFilter(row, filter)).slice(0, limit)
 		),
 	findOne: (filter: Record<string, unknown>) =>
-		query(() => saves.find((row) => matches(row, filter)) ?? null),
+		query(() => saves.find((row) => matchesFilter(row, filter)) ?? null),
 	findOneAndDelete: async (filter: Record<string, unknown>) => {
 		await yieldTurn();
-		const row = saves.find((candidate) => matches(candidate, filter)) ?? null;
+		const row = saves.find((candidate) => matchesFilter(candidate, filter)) ?? null;
 		saves = saves.filter((candidate) => candidate !== row);
 		return row;
 	},
@@ -172,17 +140,11 @@ const Save = {
 		update: Record<string, unknown>
 	) => {
 		await yieldTurn();
-		const row = saves.find((candidate) => matches(candidate, filter));
+		const row = saves.find((candidate) => matchesFilter(candidate, filter));
 		if (!row) {
 			return null;
 		}
-		if (!pull(row, update)) {
-			for (const [field, value] of Object.entries(update)) {
-				if (value !== undefined) {
-					row[field] = value;
-				}
-			}
-		}
+		applyUpdate(row, update);
 		return row;
 	},
 	updateMany: async (
@@ -190,8 +152,8 @@ const Save = {
 		update: Record<string, unknown>
 	) => {
 		await yieldTurn();
-		for (const row of saves.filter((candidate) => matches(candidate, filter))) {
-			pull(row, update);
+		for (const row of saves.filter((candidate) => matchesFilter(candidate, filter))) {
+			applyUpdate(row, update);
 		}
 		return { acknowledged: true };
 	},
@@ -212,7 +174,7 @@ const Collection = {
 		],
 	},
 	countDocuments: (filter: Record<string, unknown>) =>
-		query(() => folders.filter((row) => matches(row, filter)).length),
+		query(() => folders.filter((row) => matchesFilter(row, filter)).length),
 	create: async (document: Record<string, unknown>) => {
 		await yieldTurn();
 		const row = { ...document, _id: newId() } as Row;
@@ -222,11 +184,11 @@ const Collection = {
 	},
 	find: (filter: Record<string, unknown>) =>
 		query((limit) =>
-			folders.filter((row) => matches(row, filter)).slice(0, limit)
+			folders.filter((row) => matchesFilter(row, filter)).slice(0, limit)
 		),
 	findOneAndDelete: async (filter: Record<string, unknown>) => {
 		await yieldTurn();
-		const row = folders.find((candidate) => matches(candidate, filter)) ?? null;
+		const row = folders.find((candidate) => matchesFilter(candidate, filter)) ?? null;
 		folders = folders.filter((candidate) => candidate !== row);
 		return row;
 	},
@@ -235,12 +197,14 @@ const Collection = {
 		update: { $set: Record<string, unknown> }
 	) => {
 		await yieldTurn();
-		const row = folders.find((candidate) => matches(candidate, filter));
+		const row = folders.find((candidate) => matchesFilter(candidate, filter));
 		if (!row) {
 			return { matchedCount: 0 };
 		}
-		assertFreeSlot({ ...row, ...update.$set });
-		Object.assign(row, update.$set);
+		const updated = { ...row };
+		applyUpdate(updated, update);
+		assertFreeSlot(updated);
+		Object.assign(row, updated);
 		return { matchedCount: 1 };
 	},
 };

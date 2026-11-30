@@ -2,6 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+	applyUpdate,
+	isRecord,
+	matchesFilter,
+	valueAtPath,
+} from "./testing/memory-mongo.ts";
 
 interface EntryRow extends Record<string, unknown> {
 	_id: { toString(): string };
@@ -26,72 +32,6 @@ const entryRows: EntryRow[] = [];
 const bundleRows: BundleRow[] = [];
 let nextId = 0;
 let catalogDirectory = "";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function pathValue(value: Record<string, unknown>, path: string): unknown {
-	let current: unknown = value;
-	for (const segment of path.split(".")) {
-		if (!isRecord(current)) {
-			return;
-		}
-		current = current[segment];
-	}
-	return current;
-}
-
-function matchesExpected(actual: unknown, expected: unknown): boolean {
-	if (expected instanceof RegExp) {
-		return typeof actual === "string" && expected.test(actual);
-	}
-	if (isRecord(expected)) {
-		if (Array.isArray(expected.$in)) {
-			return expected.$in.some((candidate) => candidate === actual);
-		}
-		if (expected.$regex instanceof RegExp) {
-			return typeof actual === "string" && expected.$regex.test(actual);
-		}
-	}
-	return actual === expected;
-}
-
-function matchesFilter(
-	row: EntryRow | BundleRow,
-	filter: Record<string, unknown>
-): boolean {
-	if (Array.isArray(filter.$or)) {
-		return filter.$or.some(
-			(candidate) => isRecord(candidate) && matchesFilter(row, candidate)
-		);
-	}
-	return Object.entries(filter).every(([key, expected]) => {
-		if (key === "$or") {
-			return true;
-		}
-		return matchesExpected(pathValue(row, key), expected);
-	});
-}
-
-function applyUpdate(
-	row: Record<string, unknown>,
-	update: Record<string, unknown>,
-	isInsert: boolean
-): void {
-	const setFields = update.$set;
-	if (isRecord(setFields)) {
-		Object.assign(row, setFields);
-	}
-	if (isInsert && isRecord(update.$setOnInsert)) {
-		Object.assign(row, update.$setOnInsert);
-	}
-	if (isRecord(update.$unset)) {
-		for (const key of Object.keys(update.$unset)) {
-			delete row[key];
-		}
-	}
-}
 
 function newId(): { toString(): string } {
 	const value = `entry-${++nextId}`;
@@ -134,7 +74,7 @@ const fakeEntryModel = {
 				slug: String(setFields.slug),
 				source: {
 					kind: "github",
-					ref: String(pathValue(setFields, "source.ref")),
+					ref: String(valueAtPath(setFields, "source.ref")),
 				},
 				status: "published",
 			};
@@ -181,7 +121,7 @@ const fakeBundleModel = {
 			if (!options?.upsert) {
 				return { modifiedCount: 0, upsertedCount: 0 };
 			}
-			const entryId = pathValue(filter, "entryId");
+			const entryId = valueAtPath(filter, "entryId");
 			if (!isIdLike(entryId)) {
 				throw new Error("The test bundle needs an entry ID");
 			}

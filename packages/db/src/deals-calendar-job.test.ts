@@ -1,42 +1,11 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { applyUpdate, matchesFilter } from "./testing/memory-mongo.ts";
 
 type Row = Record<string, unknown> & { _id: string };
 type Filter = Record<string, unknown>;
 
-// In-memory Campaign and Deal collections that understand the filters the
-// job builds: equality, $in, $ne and $lte.
-function matches(row: Row, filter: Filter): boolean {
-	return Object.entries(filter).every(([key, condition]) => {
-		const value = row[key];
-		if (
-			condition &&
-			typeof condition === "object" &&
-			!(condition instanceof Date)
-		) {
-			const ops = condition as {
-				$gt?: Date;
-				$in?: unknown[];
-				$lte?: Date;
-				$ne?: unknown;
-			};
-			if (ops.$in && !ops.$in.includes(value)) {
-				return false;
-			}
-			if ("$ne" in ops && value === ops.$ne) {
-				return false;
-			}
-			if (ops.$lte && !(value instanceof Date && value <= ops.$lte)) {
-				return false;
-			}
-			if (ops.$gt && !(value instanceof Date && value > ops.$gt)) {
-				return false;
-			}
-			return true;
-		}
-		return value === condition;
-	});
-}
-
+// In-memory Campaign and Deal collections; the shared memory-mongo helper
+// evaluates the filters and updates the job builds.
 let campaigns: Row[] = [];
 let deals: Row[] = [];
 let writes = 0;
@@ -44,7 +13,7 @@ let writes = 0;
 function query(rows: () => Row[], filter: Filter) {
 	return {
 		select: () => ({
-			lean: () => Promise.resolve(rows().filter((row) => matches(row, filter))),
+			lean: () => Promise.resolve(rows().filter((row) => matchesFilter(row, filter))),
 		}),
 	};
 }
@@ -53,8 +22,8 @@ function updateMany(rows: () => Row[], filter: Filter, update: { $set: Row }) {
 	writes++;
 	let modifiedCount = 0;
 	for (const row of rows()) {
-		if (matches(row, filter)) {
-			Object.assign(row, update.$set);
+		if (matchesFilter(row, filter)) {
+			applyUpdate(row, update);
 			modifiedCount++;
 		}
 	}
@@ -66,9 +35,9 @@ mock.module("./models/campaign.model.ts", () => ({
 		find: (filter: Filter) => query(() => campaigns, filter),
 		updateOne: (filter: Filter, update: { $set: Row }) => {
 			writes++;
-			const row = campaigns.find((item) => matches(item, filter));
+			const row = campaigns.find((item) => matchesFilter(item, filter));
 			if (row) {
-				Object.assign(row, update.$set);
+				applyUpdate(row, update);
 			}
 			return Promise.resolve({ modifiedCount: row ? 1 : 0 });
 		},
@@ -77,7 +46,7 @@ mock.module("./models/campaign.model.ts", () => ({
 mock.module("./models/deal.model.ts", () => ({
 	Deal: {
 		countDocuments: (filter: Filter) =>
-			Promise.resolve(deals.filter((row) => matches(row, filter)).length),
+			Promise.resolve(deals.filter((row) => matchesFilter(row, filter)).length),
 		updateMany: (filter: Filter, update: { $set: Row }) =>
 			updateMany(() => deals, filter, update),
 	},
