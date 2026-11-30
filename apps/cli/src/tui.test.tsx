@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { act } from "react";
 import type { CatalogApi, Entry, NewsItem } from "./api.ts";
+import type { CatalogAppProps } from "./tui.tsx";
+
+type TestSetup = Awaited<
+	ReturnType<typeof import("@opentui/react/test-utils").testRender>
+>;
 
 const entry: Entry = {
 	kind: "tool",
@@ -49,46 +54,66 @@ const api: CatalogApi = {
 	}),
 };
 
+/** Waits `ms`, then draws the next frame with `draw`, inside act. */
+async function settle(
+	setup: TestSetup,
+	ms: number,
+	draw: "flush" | "renderOnce" = "flush",
+): Promise<void> {
+	await act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, ms));
+		await setup[draw]();
+	});
+}
+
+/**
+ * Renders the catalog app at 100 by 30 with no token, lets `start` draw the
+ * first frame (a flush unless the test asks otherwise), runs `check` on the
+ * test renderer and destroys the renderer afterwards.
+ */
+async function withCatalogApp(
+	props: Pick<CatalogAppProps, "api"> & Partial<CatalogAppProps>,
+	check: (setup: TestSetup) => Promise<void>,
+	start: (setup: TestSetup) => Promise<void> = (setup) => setup.flush(),
+): Promise<void> {
+	const [{ testRender }, { CatalogApp }] = await Promise.all([
+		import("@opentui/react/test-utils"),
+		import("./tui.tsx"),
+	]);
+	let setup: TestSetup | undefined;
+	await act(async () => {
+		setup = await testRender(
+			<CatalogApp token={null} onQuit={() => {}} {...props} />,
+			{ width: 100, height: 30 },
+		);
+		await start(setup);
+	});
+	if (!setup) {
+		throw new Error("TUI test renderer did not start.");
+	}
+	const currentSetup = setup;
+	try {
+		await check(currentSetup);
+	} finally {
+		await act(async () => {
+			currentSetup.renderer.destroy();
+		});
+	}
+}
+
 describe("catalog TUI", () => {
 	test("shows matching catalog entries after the user types a search", async () => {
-		const [{ testRender }, { CatalogApp }] = await Promise.all([
-			import("@opentui/react/test-utils"),
-			import("./tui.tsx"),
-		]);
-		let setup: Awaited<ReturnType<typeof testRender>> | undefined;
-		await act(async () => {
-			setup = await testRender(
-				<CatalogApp api={api} token={null} onQuit={() => {}} />,
-				{ width: 100, height: 30 },
-			);
-			await setup.flush();
+		await withCatalogApp({ api }, async (setup) => {
+			await act(async () => {
+				setup.mockInput.pressKey("v");
+				await setup.flush();
+			});
+			await settle(setup, 500);
+			expect(setup.captureCharFrame()).toContain("Vector Search");
 		});
-		if (!setup) {
-			throw new Error("TUI test renderer did not start.");
-		}
-		const currentSetup = setup;
-		try {
-			await act(async () => {
-				currentSetup.mockInput.pressKey("v");
-				await currentSetup.flush();
-			});
-			await act(async () => {
-				await new Promise((resolve) => setTimeout(resolve, 500));
-				await currentSetup.flush();
-			});
-			expect(currentSetup.captureCharFrame()).toContain("Vector Search");
-		} finally {
-			await act(async () => {
-				currentSetup.renderer.destroy();
-			});
-		}
 	});
 
 	test("draws catalog text without its terminal control characters", async () => {
-		const [{ testRender }, { CatalogApp }] = await Promise.all([
-			import("@opentui/react/test-utils"),
-			import("./tui.tsx"),
-		]);
 		const hostileApi: CatalogApi = {
 			...api,
 			listEntries: async () => ({
@@ -109,23 +134,8 @@ describe("catalog TUI", () => {
 				throw new Error("offline\u001b]0;title\u0007 for now");
 			},
 		};
-		let setup: Awaited<ReturnType<typeof testRender>> | undefined;
-		await act(async () => {
-			setup = await testRender(
-				<CatalogApp api={hostileApi} token={null} onQuit={() => {}} />,
-				{ width: 100, height: 30 },
-			);
-			await setup.flush();
-		});
-		if (!setup) {
-			throw new Error("TUI test renderer did not start.");
-		}
-		const currentSetup = setup;
-		try {
-			await act(async () => {
-				await new Promise((resolve) => setTimeout(resolve, 0));
-				await currentSetup.flush();
-			});
+		await withCatalogApp({ api: hostileApi }, async (currentSetup) => {
+			await settle(currentSetup, 0);
 			const statusFrame = currentSetup.captureCharFrame();
 			expect(statusFrame).toContain("News failed: offline]0;title for now");
 			expect(statusFrame).not.toContain("\u001b");
@@ -135,10 +145,7 @@ describe("catalog TUI", () => {
 				currentSetup.mockInput.pressKey("v");
 				await currentSetup.flush();
 			});
-			await act(async () => {
-				await new Promise((resolve) => setTimeout(resolve, 500));
-				await currentSetup.flush();
-			});
+			await settle(currentSetup, 500);
 			const listFrame = currentSetup.captureCharFrame();
 			expect(listFrame).toContain("Vector[31m Search");
 			expect(listFrame).toContain("Search2J vectorswith a small API");
@@ -146,10 +153,7 @@ describe("catalog TUI", () => {
 			await act(async () => {
 				currentSetup.mockInput.pressEnter();
 			});
-			await act(async () => {
-				await new Promise((resolve) => setTimeout(resolve, 0));
-				await currentSetup.renderOnce();
-			});
+			await settle(currentSetup, 0, "renderOnce");
 			const detailFrame = currentSetup.captureCharFrame();
 			expect(detailFrame).toContain("ENTRY DETAIL");
 			expect(detailFrame).toContain("First line[2J");
@@ -160,90 +164,61 @@ describe("catalog TUI", () => {
 				expect(frame).not.toContain("\u009b");
 				expect(frame).not.toContain("\r");
 			}
-		} finally {
-			await act(async () => {
-				currentSetup.renderer.destroy();
-			});
-		}
+		});
 	});
 
 	test("renders search, news, browse, and entry detail views", async () => {
-		const [{ testRender }, { CatalogApp }] = await Promise.all([
-			import("@opentui/react/test-utils"),
-			import("./tui.tsx"),
-		]);
-		let setup: Awaited<ReturnType<typeof testRender>> | undefined;
-		await act(async () => {
-			setup = await testRender(
-				<CatalogApp
-					api={api}
-					onInstall={async () => "Installed one file in /project."}
-					token={null}
-					onQuit={() => {}}
-				/>,
-				{ width: 100, height: 30 },
-			);
-			await new Promise((resolve) => setTimeout(resolve, 0));
-			await setup.renderOnce();
-		});
-		if (!setup) {
-			throw new Error("TUI test renderer did not start.");
-		}
-		const currentSetup = setup;
-		const settle = async (): Promise<void> => {
-			await act(async () => {
+		await withCatalogApp(
+			{ api, onInstall: async () => "Installed one file in /project." },
+			async (setup) => {
+				const press = async (name: string): Promise<void> => {
+					await act(async () => {
+						if (name === "tab") {
+							setup.mockInput.pressTab();
+						} else if (name === "enter") {
+							setup.mockInput.pressEnter();
+						} else if (
+							name === "up" ||
+							name === "down" ||
+							name === "left" ||
+							name === "right"
+						) {
+							setup.mockInput.pressArrow(name);
+						} else {
+							setup.mockInput.pressKey(name);
+						}
+					});
+					await settle(setup, 0, "renderOnce");
+				};
+				await settle(setup, 0, "renderOnce");
+				expect(setup.captureCharFrame()).toContain("UPDATE NIGHT");
+				expect(setup.captureCharFrame()).toContain("Search");
+
+				await press("tab");
+				expect(setup.captureCharFrame()).toContain("AI News");
+				expect(setup.captureCharFrame()).toContain(
+					"A new AI developer release",
+				);
+
+				await press("tab");
+				expect(setup.captureCharFrame()).toContain("Kind: Tools");
+				expect(setup.captureCharFrame()).toContain("Agent Frameworks");
+				await press("right");
+				await press("right");
+				await press("right");
+				expect(setup.captureCharFrame()).toContain("Component Libraries");
+				await press("enter");
+				expect(setup.captureCharFrame()).toContain("ENTRY DETAIL");
+				expect(setup.captureCharFrame()).toContain("Vector Search");
+				await press("i");
+				expect(setup.captureCharFrame()).toContain(
+					"Installed one file in /project.",
+				);
+			},
+			async (setup) => {
 				await new Promise((resolve) => setTimeout(resolve, 0));
-				await currentSetup.renderOnce();
-			});
-		};
-		const press = async (name: string): Promise<void> => {
-			await act(async () => {
-				if (name === "tab") {
-					currentSetup.mockInput.pressTab();
-				} else if (name === "enter") {
-					currentSetup.mockInput.pressEnter();
-				} else if (
-					name === "up" ||
-					name === "down" ||
-					name === "left" ||
-					name === "right"
-				) {
-					currentSetup.mockInput.pressArrow(name);
-				} else {
-					currentSetup.mockInput.pressKey(name);
-				}
-			});
-			await settle();
-		};
-		try {
-			await settle();
-			expect(currentSetup.captureCharFrame()).toContain("UPDATE NIGHT");
-			expect(currentSetup.captureCharFrame()).toContain("Search");
-
-			await press("tab");
-			expect(currentSetup.captureCharFrame()).toContain("AI News");
-			expect(currentSetup.captureCharFrame()).toContain(
-				"A new AI developer release",
-			);
-
-			await press("tab");
-			expect(currentSetup.captureCharFrame()).toContain("Kind: Tools");
-			expect(currentSetup.captureCharFrame()).toContain("Agent Frameworks");
-			await press("right");
-			await press("right");
-			await press("right");
-			expect(currentSetup.captureCharFrame()).toContain("Component Libraries");
-			await press("enter");
-			expect(currentSetup.captureCharFrame()).toContain("ENTRY DETAIL");
-			expect(currentSetup.captureCharFrame()).toContain("Vector Search");
-			await press("i");
-			expect(currentSetup.captureCharFrame()).toContain(
-				"Installed one file in /project.",
-			);
-		} finally {
-			await act(async () => {
-				currentSetup.renderer.destroy();
-			});
-		}
+				await setup.renderOnce();
+			},
+		);
 	});
 });
