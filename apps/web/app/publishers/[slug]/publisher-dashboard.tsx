@@ -2,12 +2,12 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
+import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useConfirm } from "@/src/components/confirm-dialog";
 import {
 	addOrgToolAction,
 	deleteOrgToolAction,

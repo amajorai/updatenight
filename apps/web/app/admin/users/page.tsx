@@ -7,10 +7,10 @@ import {
 	AlertTitle,
 } from "@updatenight/ui/components/alert";
 import { Button } from "@updatenight/ui/components/button";
+import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { PageHeader } from "@/src/components/page-header";
 import { useDataGrid } from "@/src/hooks/use-data-grid";

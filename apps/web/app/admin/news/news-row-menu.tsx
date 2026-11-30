@@ -1,5 +1,6 @@
 "use client";
 
+import type { ConfirmOptions } from "@updatenight/ui/components/confirm-dialog";
 import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
@@ -13,7 +14,6 @@ import {
 } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { toast } from "sonner";
-import type { ConfirmOptions } from "@/src/components/confirm-dialog";
 import type { NewsRow } from "./actions";
 import {
 	deleteNewsAction,

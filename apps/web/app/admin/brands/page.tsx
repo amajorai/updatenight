@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@updatenight/ui/components/button";
+import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import {
 	Dialog,
 	DialogContent,
@@ -17,7 +18,6 @@ import {
 import { CheckIcon, PencilIcon, TrashIcon, UploadIcon } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
 import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";

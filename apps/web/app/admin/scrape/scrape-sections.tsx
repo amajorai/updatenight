@@ -1,11 +1,11 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
+import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { Input } from "@updatenight/ui/components/input";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { type FormEvent, memo, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useConfirm } from "@/src/components/confirm-dialog";
 import {
 	fetchImageBackfillStats,
 	getJobStatus,

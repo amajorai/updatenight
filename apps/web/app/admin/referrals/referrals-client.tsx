@@ -6,6 +6,7 @@ import {
 } from "@updatenight/types/referral";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
+import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import {
 	Table,
 	TableBody,
@@ -16,7 +17,6 @@ import {
 } from "@updatenight/ui/components/table";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useConfirm } from "@/src/components/confirm-dialog";
 import { PageHeader } from "@/src/components/page-header";
 import { formatReferralDay } from "@/src/lib/referral/program";
 import {

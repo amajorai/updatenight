@@ -55,7 +55,7 @@ export async function dismissToastNotifications(page) {
 }
 
 /**
- * Answers the AlertDialog of useConfirm (src/components/confirm-dialog.tsx).
+ * Answers the AlertDialog of useConfirm (packages/ui/src/components/confirm-dialog.tsx).
  * Call it after the click that opens the dialog. The confirming action is the
  * last footer button, Cancel the first.
  */
