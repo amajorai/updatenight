@@ -1,23 +1,5 @@
 "use client";
 
-import {
-	ArrowLeftIcon,
-	BadgeCheckIcon,
-	BoxIcon,
-	BuildingIcon,
-	ContactIcon,
-	GiftIcon,
-	InboxIcon,
-	LayoutGridIcon,
-	type LucideIcon,
-	MegaphoneIcon,
-	NewspaperIcon,
-	RadarIcon,
-	TagIcon,
-	TicketPercentIcon,
-	TrophyIcon,
-	UsersIcon,
-} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -25,54 +7,51 @@ import { isActive } from "@/src/lib/nav";
 
 interface AdminLink {
 	href: string;
-	icon: LucideIcon;
 	label: string;
 }
 
 const adminGroups: { label: string | null; links: AdminLink[] }[] = [
 	{
 		label: null,
-		links: [{ label: "Overview", href: "/admin/", icon: LayoutGridIcon }],
+		links: [{ label: "Overview", href: "/admin/" }],
 	},
 	{
 		label: "Content",
 		links: [
-			{ label: "Entries", href: "/admin/entries", icon: BoxIcon },
-			{ label: "News", href: "/admin/news", icon: NewspaperIcon },
-			{ label: "Scrape", href: "/admin/scrape", icon: RadarIcon },
+			{ label: "Entries", href: "/admin/entries" },
+			{ label: "News", href: "/admin/news" },
+			{ label: "Scrape", href: "/admin/scrape" },
 		],
 	},
 	{
 		label: "Publishers",
 		links: [
-			{ label: "Publishers", href: "/admin/brands", icon: BuildingIcon },
-			{ label: "Claims", href: "/admin/brand-claims", icon: BadgeCheckIcon },
+			{ label: "Publishers", href: "/admin/brands" },
+			{ label: "Claims", href: "/admin/brand-claims" },
 			{
 				label: "Sponsorships",
 				href: "/admin/sponsorships",
-				icon: MegaphoneIcon,
 			},
 		],
 	},
 	{
 		label: "Deals",
 		links: [
-			{ label: "Campaigns", href: "/admin/campaigns", icon: TicketPercentIcon },
-			{ label: "Deals", href: "/admin/deals", icon: TagIcon },
+			{ label: "Campaigns", href: "/admin/campaigns" },
+			{ label: "Deals", href: "/admin/deals" },
 			{
 				label: "Merchant contacts",
 				href: "/admin/merchant-contacts",
-				icon: ContactIcon,
 			},
 		],
 	},
 	{
 		label: "Community",
 		links: [
-			{ label: "Challenges", href: "/admin/events", icon: TrophyIcon },
-			{ label: "Requests", href: "/admin/requests", icon: InboxIcon },
-			{ label: "Users", href: "/admin/users", icon: UsersIcon },
-			{ label: "Referrals", href: "/admin/referrals", icon: GiftIcon },
+			{ label: "Challenges", href: "/admin/events" },
+			{ label: "Requests", href: "/admin/requests" },
+			{ label: "Users", href: "/admin/users" },
+			{ label: "Referrals", href: "/admin/referrals" },
 		],
 	},
 ];
@@ -91,30 +70,26 @@ export default function AdminSidebar() {
 		return null;
 	}
 
+	// Kinde's main nav: large plain words, no icons; quiet group names.
 	return (
-		<aside className="hidden w-64 shrink-0 flex-col overflow-y-auto px-3 pt-3 pb-5 md:flex">
-			<nav aria-label="Admin" className="flex flex-col gap-5">
+		<aside className="hidden w-64 shrink-0 flex-col overflow-y-auto px-3 pt-2 pb-5 md:flex">
+			<nav aria-label="Admin" className="flex flex-col gap-4">
 				{adminGroups.map((group) => (
-					<div className="flex flex-col gap-px" key={group.label ?? "overview"}>
+					<div className="flex flex-col" key={group.label ?? "overview"}>
 						{group.label && (
-							<span className="px-3 pb-1.5 text-[14px] text-foreground/50">
+							<span className="px-3 pb-1 text-[13px] text-foreground/45">
 								{group.label}
 							</span>
 						)}
-						{group.links.map(({ label, href, icon: Icon }) => (
+						{group.links.map(({ label, href }) => (
 							<Link
 								aria-current={
 									isAdminActive(pathname, href) ? "page" : undefined
 								}
-								className="flex h-10 items-center gap-3.5 rounded-xl px-3 text-[16px] text-foreground outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-foreground/[0.06] aria-[current=page]:font-medium"
+								className="flex h-10 items-center rounded-xl px-3 text-[19px] text-foreground tracking-[-0.01em] outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-foreground/[0.06] aria-[current=page]:font-medium"
 								href={href}
 								key={href}
 							>
-								<Icon
-									aria-hidden
-									className="size-5 shrink-0"
-									strokeWidth={1.5}
-								/>
 								{label}
 							</Link>
 						))}
@@ -122,14 +97,9 @@ export default function AdminSidebar() {
 				))}
 			</nav>
 			<Link
-				className="mt-auto flex h-10 shrink-0 items-center gap-3.5 rounded-xl px-3 text-[16px] text-foreground/60 outline-none transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className="mt-auto flex h-10 shrink-0 items-center rounded-xl px-3 text-[17px] text-foreground/55 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				href="/"
 			>
-				<ArrowLeftIcon
-					aria-hidden
-					className="size-5 shrink-0"
-					strokeWidth={1.5}
-				/>
 				Back to Update Night
 			</Link>
 		</aside>
