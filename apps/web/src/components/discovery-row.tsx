@@ -48,7 +48,9 @@ export function DiscoveryRow({
 				</Badge>
 			)}
 			{title && (
-				<h2 className="font-semibold text-base text-foreground">{title}</h2>
+				<h2 className="font-medium text-[15px] text-foreground tracking-[-0.01em]">
+					{title}
+				</h2>
 			)}
 			{href && (
 				<Link
@@ -65,7 +67,7 @@ export function DiscoveryRow({
 		return (
 			<section className="mb-10">
 				{header}
-				<div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[480px]:grid-cols-2">
+				<div className="grid grid-cols-1 gap-x-5 gap-y-9 md:grid-cols-3 xl:grid-cols-4 min-[480px]:grid-cols-2">
 					{items.map((e) => (
 						<CatalogEntryCard entry={e} key={e._id} />
 					))}

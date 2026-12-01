@@ -7,16 +7,26 @@ import { useEffect } from "react";
 import { trackView } from "@/src/lib/track-view";
 
 interface EntryDetailClientProps {
+	/** Pages with a breadcrumb only need the view tracking. */
+	hideBack?: boolean;
 	kind: string;
 	slug: string;
 }
 
-export function EntryDetailClient({ kind, slug }: EntryDetailClientProps) {
+export function EntryDetailClient({
+	hideBack = false,
+	kind,
+	slug,
+}: EntryDetailClientProps) {
 	const router = useRouter();
 
 	useEffect(() => {
 		trackView(kind, slug);
 	}, [kind, slug]);
+
+	if (hideBack) {
+		return null;
+	}
 
 	return (
 		<Button

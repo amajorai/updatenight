@@ -32,7 +32,7 @@ import { SearchDialog } from "./search-dialog";
 import UserMenu from "./user-menu";
 
 const navLinkClass =
-	"inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium text-foreground/55 text-sm outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-foreground";
+	"inline-flex h-8 items-center gap-1 rounded-full px-3 text-[13.5px] text-foreground/55 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-frame aria-[current=page]:font-medium aria-[current=page]:text-foreground";
 
 function CommunityMenu({ pathname }: { pathname: string }) {
 	const active = isAnyActive(pathname, COMMUNITY_NAV);
@@ -174,8 +174,8 @@ export default function Header() {
 	return (
 		<>
 			<SearchDialog onOpenChange={setSearchOpen} open={searchOpen} />
-			<header className="sticky top-0 z-30 bg-muted/90 backdrop-blur-sm dark:bg-background/90">
-				<div className="flex h-14 w-full items-center gap-2 px-4 sm:px-6">
+			<header className="sticky top-0 z-30 bg-background">
+				<div className="flex h-16 w-full items-center gap-2 px-4 sm:px-6">
 					<Link
 						aria-label="Update Night home"
 						className="flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -218,16 +218,16 @@ export default function Header() {
 					<div className="ml-auto flex shrink-0 items-center gap-1">
 						<Button
 							aria-label="Search"
-							className="hidden h-8 gap-2 rounded-full px-2 text-foreground/55 hover:text-foreground sm:inline-flex lg:w-52 lg:justify-start lg:border lg:border-border lg:bg-background/60 lg:px-3"
+							className="hidden h-9 gap-2 rounded-full px-2.5 text-foreground/50 hover:bg-frame-hover hover:text-foreground sm:inline-flex lg:w-64 lg:justify-start lg:bg-frame lg:px-3.5"
 							onClick={() => setSearchOpen(true)}
 							variant="ghost"
 						>
 							<SearchIcon aria-hidden="true" className="size-4 shrink-0" />
-							<span className="hidden flex-1 text-left font-normal text-sm lg:inline">
-								Search
+							<span className="hidden flex-1 text-left font-normal text-[13.5px] lg:inline">
+								Search tools, skills, MCP
 							</span>
-							<kbd className="hidden items-center gap-0.5 rounded border border-border bg-muted px-1 py-0.5 font-mono text-[10px] text-foreground/50 lg:flex">
-								<span>⌘</span>K
+							<kbd className="hidden items-center rounded-md bg-background px-1.5 py-0.5 font-sans text-[11px] text-foreground/45 lg:flex">
+								⌘K
 							</kbd>
 						</Button>
 						<CartNavLink />

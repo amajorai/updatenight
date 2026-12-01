@@ -1,11 +1,15 @@
+import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 
 /**
- * The one page heading style: a medium `text-lg` title with a muted subtitle,
+ * The one page heading style: a display serif title with a muted subtitle,
  * an optional eyebrow above, breadcrumbs above that and actions on the right.
+ * `align="center"` is the larger, centred heading of a landing page such as
+ * pricing; its actions sit under the subtitle.
  */
 export function PageHeader({
 	actions,
+	align = "start",
 	breadcrumbs,
 	className,
 	eyebrow,
@@ -13,33 +17,66 @@ export function PageHeader({
 	title,
 }: {
 	actions?: ReactNode;
+	align?: "center" | "start";
 	breadcrumbs?: ReactNode;
 	className?: string;
 	eyebrow?: ReactNode;
 	subtitle?: ReactNode;
 	title: ReactNode;
 }) {
+	const centered = align === "center";
 	return (
-		<div className={className}>
+		<div className={cn(centered && "text-center", className)}>
 			{breadcrumbs && <div className="mb-3">{breadcrumbs}</div>}
-			<div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+			<div
+				className={cn(
+					"flex gap-x-6",
+					centered
+						? "flex-col items-center gap-y-6"
+						: "flex-wrap items-start justify-between gap-y-3"
+				)}
+			>
 				<div className="min-w-0">
 					{eyebrow && (
-						<p className="mb-1 font-medium text-foreground/45 text-xs uppercase tracking-wider">
+						<p
+							className={cn(
+								"font-medium text-foreground/45 text-xs uppercase tracking-wider",
+								centered ? "mb-5" : "mb-1"
+							)}
+						>
 							{eyebrow}
 						</p>
 					)}
-					<h1 className="font-medium text-foreground text-lg tracking-tight">
+					<h1
+						className={cn(
+							"font-display font-normal text-foreground",
+							centered
+								? "mx-auto max-w-3xl text-[44px] leading-[0.98] tracking-[-0.02em] sm:text-[68px]"
+								: "text-[40px] leading-none tracking-[-0.01em] sm:text-[52px]"
+						)}
+					>
 						{title}
 					</h1>
 					{subtitle && (
-						<p className="font-medium text-foreground/45 text-lg tracking-tight">
+						<p
+							className={cn(
+								"max-w-xl text-foreground/55 leading-relaxed",
+								centered
+									? "mx-auto mt-5 text-[15px] sm:text-base"
+									: "mt-3 text-[15px]"
+							)}
+						>
 							{subtitle}
 						</p>
 					)}
 				</div>
 				{actions && (
-					<div className="flex shrink-0 flex-wrap items-center gap-2">
+					<div
+						className={cn(
+							"flex shrink-0 flex-wrap items-center gap-2",
+							centered && "justify-center"
+						)}
+					>
 						{actions}
 					</div>
 				)}

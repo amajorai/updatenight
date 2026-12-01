@@ -90,6 +90,8 @@ entries.get(
 			// A list without a kind leaves single components out unless this is true.
 			includeComponents: z.enum(["true", "false"]).default("false"),
 			pricing: z.string().max(50).optional(),
+			// "real" keeps only entries with a real picture (no GitHub preview).
+			picture: z.enum(["real"]).optional(),
 			q: z.string().max(500).optional(),
 			tags: z.string().max(500).optional(),
 			page: z.coerce.number().int().min(1).max(1_000_000).default(1),
@@ -108,6 +110,7 @@ entries.get(
 			componentLibrarySlug: params.componentLibrarySlug ?? params.library,
 			hideComponents: params.includeComponents !== "true",
 			kind: params.kind,
+			picture: params.picture,
 			pricing: params.pricing,
 			q: params.q,
 			tags: params.tags,

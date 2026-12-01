@@ -10,6 +10,11 @@ export interface EntryListFilters {
 	 */
 	hideComponents?: boolean;
 	kind?: CatalogEntryKind;
+	/**
+	 * "real": only entries whose picture is a real image, not GitHub's
+	 * generated link preview. Galleries use it to lead with pictures.
+	 */
+	picture?: "real";
 	pricing?: string;
 	q?: string;
 	tags?: string;
@@ -43,6 +48,9 @@ export const ENTRY_DETAIL_EXCLUDED_FIELDS =
 /** Brand fields embedded in the public detail response. */
 export const ENTRY_DETAIL_BRAND_FIELDS = "name slug logo";
 
+/** GitHub's generated link previews: text cards, not real pictures. */
+export const GITHUB_PREVIEW_IMAGE = /^https:\/\/opengraph\.githubassets\.com\//;
+
 const splitFilterValues = (value: string): string[] =>
 	value
 		.split(",")
@@ -75,6 +83,10 @@ export const buildEntryListFilter = (
 
 	if (filters.pricing) {
 		filter.pricing = filters.pricing;
+	}
+
+	if (filters.picture === "real") {
+		filter.ogImage = { $type: "string", $not: GITHUB_PREVIEW_IMAGE };
 	}
 
 	const query = filters.q?.trim();

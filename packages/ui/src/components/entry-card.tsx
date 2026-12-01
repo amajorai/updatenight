@@ -3,9 +3,16 @@ import {
 	getComponentLibraryHref,
 	getComponentPageHref,
 } from "@updatenight/types/component-library";
+import { ArrowUpRight } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/utils";
 import { EntryBadge } from "./entry-badge";
+import {
+	EntryLogoTile,
+	githubRepoFromImage,
+	MediaPill,
+	RepoTile,
+} from "./entry-card-media";
 
 export type EntryCardLayout = "grid" | "row" | "compact";
 
@@ -129,7 +136,7 @@ export function EntryCardPlaceholder({
 		<div
 			aria-hidden="true"
 			className={cn(
-				"flex size-full items-center justify-center bg-muted px-4 text-center font-semibold text-muted-foreground text-xl leading-tight",
+				"flex size-full items-center justify-center bg-frame px-6 text-center font-display text-3xl text-frame-ink/80 leading-none tracking-[-0.01em]",
 				className
 			)}
 		>
@@ -151,10 +158,14 @@ function DefaultMedia({
 	if (!src) {
 		return <EntryCardPlaceholder name={entry.name} />;
 	}
+	const repo = githubRepoFromImage(src);
+	if (repo) {
+		return <RepoTile name={entry.name} repo={repo} />;
+	}
 	return (
 		<ImageComponent
 			alt=""
-			className="size-full object-cover"
+			className="size-full object-cover object-top"
 			height={180}
 			sizes={sizes}
 			src={src}
@@ -368,44 +379,54 @@ export function EntryCard({
 		);
 	}
 
+	// Gallery card: the picture leads in a soft frame, then a logo, the name
+	// and one line. Kind and pricing live on the detail page, not the card.
+	const pills = (entry.sponsored || entry.featured || extraBadges) && (
+		<div className="pointer-events-none absolute top-3 left-3 z-[1] flex flex-wrap gap-1">
+			{entry.sponsored && <MediaPill>Sponsored</MediaPill>}
+			{entry.featured && <MediaPill tone="strong">Editor's pick</MediaPill>}
+			{extraBadges}
+		</div>
+	);
 	return (
 		<article
-			className={cn(CARD_SURFACE, "flex flex-col", className)}
+			className={cn("group/card relative flex flex-col", className)}
 			data-layout="grid"
 		>
-			<div className="relative m-1.5 mb-0 aspect-video overflow-hidden rounded-lg bg-muted">
-				{media ?? (
-					<DefaultMedia
-						entry={entry}
-						imageComponent={imageComponent}
-						sizes="(min-width: 1280px) 20vw, (min-width: 640px) 33vw, 90vw"
-					/>
-				)}
+			<div className="relative flex aspect-[16/11] items-center overflow-hidden rounded-2xl bg-frame px-3.5 transition-colors duration-300 group-hover/card:bg-frame-hover sm:px-5">
+				{/* Link previews are 1.91:1, so the picture keeps that shape and floats in the frame. */}
+				<div className="relative aspect-[40/21] w-full overflow-hidden rounded-[10px] bg-background shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_32px_-14px_rgb(0_0_0/0.3)] ring-1 ring-black/[0.05] transition-transform duration-500 ease-out group-hover/card:-translate-y-1 dark:ring-white/[0.07]">
+					{media ?? (
+						<DefaultMedia
+							entry={entry}
+							imageComponent={imageComponent}
+							sizes="(min-width: 1280px) 25vw, (min-width: 640px) 45vw, 90vw"
+						/>
+					)}
+				</div>
+				{pills}
+				<span
+					aria-hidden="true"
+					className="pointer-events-none absolute top-3 right-3 z-[1] flex size-8 items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 shadow-sm backdrop-blur transition-opacity duration-300 group-hover/card:opacity-100"
+				>
+					<ArrowUpRight className="size-4" />
+				</span>
 			</div>
-			<div className="flex flex-1 flex-col gap-2 p-3 pt-2.5">
-				<div className="flex items-start gap-2">
-					<div className="min-w-0 flex-1 pt-1">
-						<Heading className="truncate font-semibold text-base text-foreground leading-snug">
-							{title}
-						</Heading>
-						{publisher && (
-							<PublisherLine
-								className="mt-0.5"
-								imageComponent={imageComponent}
-								publisher={publisher}
-							/>
-						)}
-					</div>
-					{actionSlot}
-				</div>
-				{entry.tagline && (
-					<p className="line-clamp-2 text-muted-foreground text-sm leading-relaxed">
-						{entry.tagline}
+			<div className="flex items-center gap-3 px-0.5 pt-3">
+				<EntryLogoTile
+					imageSrc={entry.ogImage}
+					logo={publisher?.logo}
+					name={entry.name}
+				/>
+				<div className="min-w-0 flex-1">
+					<Heading className="truncate font-medium text-[14.5px] text-foreground leading-5 tracking-[-0.01em]">
+						{title}
+					</Heading>
+					<p className="truncate text-[13px] text-muted-foreground leading-5">
+						{entry.tagline || publisher?.name || " "}
 					</p>
-				)}
-				<div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
-					{badges}
 				</div>
+				{actionSlot}
 			</div>
 		</article>
 	);

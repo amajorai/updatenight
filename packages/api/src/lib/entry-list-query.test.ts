@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
 	buildEntryListFilter,
 	buildEntryListPage,
+	GITHUB_PREVIEW_IMAGE,
 } from "./entry-list-query.ts";
 
 test("entry list filters support comma-separated category and tag values", () => {
@@ -54,4 +55,19 @@ test("entry list pagination preserves arbitrary offsets", () => {
 		page: 5,
 		skip: 41,
 	});
+});
+
+test("picture=real keeps entries with a real picture, not GitHub previews", () => {
+	const filter = buildEntryListFilter({ kind: "tool", picture: "real" });
+	expect(filter.ogImage).toEqual({
+		$type: "string",
+		$not: GITHUB_PREVIEW_IMAGE,
+	});
+	expect(
+		GITHUB_PREVIEW_IMAGE.test("https://opengraph.githubassets.com/1/owner/repo")
+	).toBe(true);
+	expect(GITHUB_PREVIEW_IMAGE.test("https://organui.com/opengraph-image")).toBe(
+		false
+	);
+	expect(buildEntryListFilter({ kind: "tool" }).ogImage).toBeUndefined();
 });

@@ -1,25 +1,9 @@
-import { notFound } from "next/navigation";
-import { EntryDetailContent } from "@/src/components/entry-detail-content";
-import { InterceptedModal } from "@/src/components/intercepted-modal";
-import { ViewTracker } from "@/src/components/view-tracker";
-import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
-import type { FullEntry } from "@/src/lib/fetch-entry-preview";
+import { EntryModal } from "@/src/components/entry-page/entry-modal";
 
-export default async function InterceptedMcpPage({
+export default function InterceptedMcpPage({
 	params,
 }: {
 	params: Promise<{ slug: string }>;
 }) {
-	const { slug } = await params;
-	const entry = await fetchEntryDetail("mcp", slug);
-	if (!entry) {
-		notFound();
-	}
-
-	return (
-		<InterceptedModal>
-			<ViewTracker kind={entry.kind} slug={entry.slug} />
-			<EntryDetailContent entry={entry as unknown as FullEntry} isDialog />
-		</InterceptedModal>
-	);
+	return <EntryModal kind="mcp" params={params} />;
 }

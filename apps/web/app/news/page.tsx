@@ -1,105 +1,123 @@
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Newspaper } from "lucide-react";
 import { ListingError } from "@/src/components/listing-error";
-import { NewsItem } from "@/src/components/news-item";
+import {
+	NewsCard,
+	NewsLead,
+	type NewsStory,
+} from "@/src/components/news/news-card";
+import {
+	type NewsCategoryCount,
+	NewsFilters,
+	NewsPager,
+} from "@/src/components/news/news-filters";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { ListShare } from "@/src/components/share/list-share";
+import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
 import { newsListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const generateMetadata = newsListMetadata;
 
-const SUBTITLE = "Everything shared so far, newest first.";
+const SUBTITLE =
+	"What shipped, what changed and what people are arguing about. Newest first.";
 
-interface ApiNewsItem {
-	_id: string;
-	postedAt: string;
-	sourceName: string;
-	sourceUrl: string;
-	summary: string;
-	title: string;
-	topics: string[];
+// One top story and a grid of 48, which fills rows of two, three and four.
+const PAGE_SIZE = 49;
+const DAYS = 365;
+
+interface NewsPageData {
+	categories: NewsCategoryCount[];
+	stories: NewsStory[];
+	total: number;
 }
 
-interface NewsGroup {
-	dateLabel: string;
-	isoDate: string;
-	items: ApiNewsItem[];
-}
-
-async function fetchNewsGroups(): Promise<NewsGroup[] | null> {
+async function fetchNews(
+	category: string | undefined,
+	page: number
+): Promise<NewsPageData | null> {
+	const query = new URLSearchParams({
+		days: String(DAYS),
+		limit: String(PAGE_SIZE),
+		page: String(page),
+	});
+	if (category) {
+		query.set("category", category);
+	}
 	try {
-		const { items } = await serverFetch<{ items: ApiNewsItem[] }>(
-			"/api/news?limit=200&days=365"
-		);
-
-		const groups: Record<string, NewsGroup> = {};
-
-		for (const item of items) {
-			const d = new Date(item.postedAt);
-			const iso = d.toISOString().slice(0, 10);
-			if (!groups[iso]) {
-				groups[iso] = {
-					isoDate: iso,
-					dateLabel: d.toLocaleDateString("en-SG", {
-						weekday: "long",
-						month: "long",
-						day: "numeric",
-						timeZone: "UTC",
-					}),
-					items: [],
-				};
-			}
-			groups[iso].items.push({
-				_id: item._id,
-				title: item.title,
-				summary: item.summary,
-				sourceUrl: item.sourceUrl,
-				sourceName: item.sourceName,
-				postedAt: item.postedAt,
-				topics: item.topics ?? [],
-			});
-		}
-
-		return Object.values(groups);
+		const [list, counts] = await Promise.all([
+			serverFetch<{ items: NewsStory[]; total: number }>(`/api/news?${query}`),
+			// The filter is extra: the page still shows the news without it.
+			serverFetch<{ items: NewsCategoryCount[] }>(
+				`/api/news/categories?days=${DAYS}`
+			).catch(() => ({ items: [] })),
+		]);
+		return {
+			categories: counts.items,
+			stories: list.items,
+			total: list.total,
+		};
 	} catch {
-		// null, not [], so a failed call never looks like "no news yet".
+		// null, not an empty list, so a failed call never looks like "no news yet".
 		return null;
 	}
 }
 
-export default async function NewsPage() {
-	const groups = await fetchNewsGroups();
-	if (!groups) {
-		return <ListingError subtitle={SUBTITLE} title="News" width="narrow" />;
+function pageNumber(value: string | undefined): number {
+	const page = Number(value);
+	return Number.isSafeInteger(page) && page >= 1 ? page : 1;
+}
+
+export default async function NewsPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ category?: string; page?: string }>;
+}) {
+	const params = await searchParams;
+	const category =
+		params.category && NEWS_CATEGORY_LABELS[params.category]
+			? params.category
+			: undefined;
+	const page = pageNumber(params.page);
+	const data = await fetchNews(category, page);
+	if (!data) {
+		return <ListingError subtitle={SUBTITLE} title="News" />;
 	}
 
-	return (
-		<PageShell width="narrow">
-			<PageHeader className="mb-8" subtitle={SUBTITLE} title="News" />
+	const { categories, stories, total } = data;
+	// The top story is the newest one that has a picture.
+	const lead = stories.find((story) => story.image);
+	const rest = lead ? stories.filter((story) => story !== lead) : stories;
+	const all = categories.reduce((sum, c) => sum + c.count, 0);
 
-			{groups.length === 0 ? (
+	return (
+		<PageShell>
+			<PageHeader className="mb-7" subtitle={SUBTITLE} title="News" />
+			{categories.length > 0 && (
+				<NewsFilters active={category} categories={categories} total={all} />
+			)}
+
+			{stories.length === 0 ? (
 				<EmptyState
 					description="News shared by the community shows up here, newest first."
 					icon={<Newspaper aria-hidden="true" className="size-5" />}
 					title="No news yet"
 				/>
 			) : (
-				<div className="space-y-10">
-					{groups.map((group) => (
-						<section key={group.isoDate}>
-							<h2 className="mb-2 px-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">
-								{group.dateLabel}
-							</h2>
-							<div className="flex flex-col gap-1">
-								{group.items.map((item) => (
-									<NewsItem item={item} key={item._id} />
-								))}
-							</div>
-						</section>
-					))}
-				</div>
+				<>
+					{lead && <NewsLead story={lead} />}
+					<div className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+						{rest.map((story) => (
+							<NewsCard key={story._id} story={story} />
+						))}
+					</div>
+					<NewsPager
+						category={category}
+						page={page}
+						pages={Math.ceil(total / PAGE_SIZE)}
+					/>
+				</>
 			)}
 			<ListShare path="/news" title="AI and developer news" />
 		</PageShell>

@@ -57,9 +57,18 @@ export default async function PricingPage() {
 	return (
 		<PageShell>
 			<PageHeader
-				className="mb-10"
+				align="center"
+				className="mb-10 pt-4 sm:mb-14 sm:pt-10"
+				eyebrow="Pricing"
 				subtitle="The catalog is always free. Pro unlocks everything else."
-				title="Start free. Upgrade when it clicks."
+				title={
+					<>
+						Start free.{" "}
+						<em className="text-foreground/55 italic">
+							Upgrade when it clicks.
+						</em>
+					</>
+				}
 			/>
 			<SeasonalDealBanner audience="members" />
 			<PricingClient

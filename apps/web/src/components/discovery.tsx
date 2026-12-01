@@ -110,7 +110,7 @@ export function ViewModeToggle({
 }) {
 	const modes = VIEW_MODES;
 	return (
-		<div className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 shadow-lg backdrop-blur-md sm:bottom-16">
+		<div className="flex w-fit items-center gap-0.5 rounded-full bg-frame p-1">
 			{modes.map((m) => (
 				<Button
 					aria-label={VIEW_MODE_LABELS[m]}
@@ -195,13 +195,17 @@ export function DiscoveryShell({
 	};
 
 	return (
-		<div className={`px-4 pb-8 ${centered ? "mx-auto max-w-6xl" : "w-full"}`}>
-			<ViewModeToggle
-				centered={centered}
-				mode={viewMode}
-				onCenteredToggle={handleCenteredToggle}
-				onChange={handleViewMode}
-			/>
+		<div
+			className={`mx-auto w-full px-4 pb-16 sm:px-8 ${centered ? "max-w-6xl" : "max-w-[1440px]"}`}
+		>
+			<div className="hidden justify-end pt-5 sm:flex">
+				<ViewModeToggle
+					centered={centered}
+					mode={viewMode}
+					onCenteredToggle={handleCenteredToggle}
+					onChange={handleViewMode}
+				/>
+			</div>
 			{children({ centered, viewMode })}
 		</div>
 	);
@@ -228,10 +232,14 @@ export function DiscoveryBrowser({
 	storageKey?: string;
 }) {
 	return (
-		<DiscoveryShell storageKey={storageKey}>
+		<DiscoveryShell defaultMode="grid" storageKey={storageKey}>
 			{({ viewMode }) => (
 				<>
-					<PageHeader className="mb-6 pt-8" subtitle={subtitle} title={title} />
+					<PageHeader
+						className="mb-10 pt-4"
+						subtitle={subtitle}
+						title={title}
+					/>
 					{data.filteredCategory && data.filteredItems ? (
 						<>
 							<div className="mb-6 flex items-center gap-3">

@@ -1,5 +1,5 @@
-import { ListLoading } from "@/src/components/route-loading";
+import { GridLoading } from "@/src/components/route-loading";
 
 export default function Loading() {
-	return <ListLoading />;
+	return <GridLoading />;
 }

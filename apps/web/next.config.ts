@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
 	output: "standalone",
+	// The dev-only Next.js badge sits in the bottom left corner, on top of the
+	// phone tab bar and of cards. Build and runtime errors still show without it.
+	devIndicators: false,
 	outputFileTracingRoot: path.join(import.meta.dirname, "../../"),
 	// takumi's native rendering core must not be bundled, and its platform
 	// .node binary has to be traced into the standalone output for the og routes.

@@ -38,3 +38,24 @@ export function formatNewsDate(
 		date.getUTCFullYear() === now.getUTCFullYear() ? SHORT_DATE : LONG_DATE;
 	return format.format(date);
 }
+
+/** The site icon of a news source, by the host of the story's address. */
+export function sourceIconUrl(url: string, size = 64): string | undefined {
+	try {
+		return `https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=${size}`;
+	} catch {
+		return;
+	}
+}
+
+/** Plural label of each news category, as the filter of the news page shows it. */
+export const NEWS_CATEGORY_LABELS: Record<string, string> = {
+	launch: "Launches",
+	research: "Research",
+	acquisition: "Acquisitions",
+	update: "Updates",
+	deprecation: "Deprecations",
+	funding: "Funding",
+	community: "Community",
+	other: "Other",
+};

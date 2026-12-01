@@ -1,0 +1,245 @@
+import {
+	githubRepoFromImage,
+	RepoTile,
+} from "@updatenight/ui/components/entry-card-media";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { EntryHeader } from "@/src/components/entry-page/entry-header";
+import { ImageCarousel } from "@/src/components/image-carousel";
+import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
+import { categoryChipHref } from "@/src/lib/seo/landings";
+import { outboundRel } from "@/src/lib/seo/links";
+
+const KIND_COPY = {
+	tool: { label: "Tools", path: "/tools" },
+	skill: { label: "Agent skills", path: "/skills" },
+	mcp: { label: "MCP servers", path: "/mcp" },
+} as const;
+
+const PRICING_LABEL: Record<string, string> = {
+	free: "Free",
+	freemium: "Free plan",
+	paid: "Paid",
+	"open-source": "Open source",
+};
+
+const MONTH = new Intl.DateTimeFormat("en-US", {
+	month: "short",
+	year: "numeric",
+});
+
+function formatCount(count: number): string {
+	if (count >= 1000) {
+		return `${(count / 1000).toFixed(count >= 10_000 ? 0 : 1)}k`;
+	}
+	return String(count);
+}
+
+const SECTIONS = [
+	["overview", "Overview"],
+	["useCases", "Use cases"],
+	["limitations", "Limitations"],
+	["gettingStarted", "Getting started"],
+] as const;
+
+function Prose({ title, children }: { title: string; children: ReactNode }) {
+	return (
+		<section>
+			<h2 className="mb-2.5 font-medium text-[15px] text-foreground tracking-[-0.01em]">
+				{title}
+			</h2>
+			<div className="text-[15.5px] text-foreground/70 leading-[1.7]">
+				{children}
+			</div>
+		</section>
+	);
+}
+
+function Facts({ entry }: { entry: EntryDetail }) {
+	const rows: [string, ReactNode][] = [];
+	if (entry.brand) {
+		rows.push([
+			"Publisher",
+			<Link
+				className="hover:underline"
+				href={`/publishers/${entry.brand.slug}`}
+				key="p"
+			>
+				{entry.brand.name}
+			</Link>,
+		]);
+	}
+	const pricing = PRICING_LABEL[entry.pricing];
+	if (pricing) {
+		rows.push(["Pricing", pricing]);
+	}
+	if (entry.priceEstimate) {
+		rows.push(["Cost", entry.priceEstimate]);
+	}
+	if (entry.publishedAt) {
+		rows.push(["Added", MONTH.format(new Date(entry.publishedAt))]);
+	}
+	if (entry.updatedAt) {
+		rows.push(["Updated", MONTH.format(new Date(entry.updatedAt))]);
+	}
+	if (entry.viewCount) {
+		rows.push(["Views", formatCount(entry.viewCount)]);
+	}
+	return (
+		<dl className="divide-y divide-border rounded-2xl border border-border text-[14px]">
+			{rows.map(([label, value]) => (
+				<div className="flex justify-between gap-4 px-4 py-3" key={label}>
+					<dt className="text-foreground/50">{label}</dt>
+					<dd className="truncate text-right text-foreground">{value}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
+/** Picture area: real screenshots in a frame, or the repo tile for GitHub-only. */
+function Showcase({ entry }: { entry: EntryDetail }) {
+	const all = [
+		...(entry.ogImage ? [entry.ogImage] : []),
+		...(entry.screenshots ?? []),
+	];
+	const real = all.filter((src) => !githubRepoFromImage(src));
+	const repo = all.map((src) => githubRepoFromImage(src)).find(Boolean);
+	if (real.length === 0) {
+		// No picture of its own: a low banner in the colours of the avatar, since
+		// the logo and name are already above.
+		return repo ? (
+			<div className="h-40 overflow-hidden rounded-3xl sm:h-56">
+				<RepoTile name={entry.name} repo={repo} />
+			</div>
+		) : null;
+	}
+	return (
+		<div className="rounded-3xl bg-frame p-3 sm:p-8 lg:p-12">
+			<div className="overflow-hidden rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]">
+				<ImageCarousel images={real} name={entry.name} />
+			</div>
+		</div>
+	);
+}
+
+/**
+ * The page for one tool, skill or MCP server: name and actions on top, the
+ * pictures in a big frame, then the write-up beside a short fact sheet.
+ */
+export function EntryPage({
+	actions,
+	children,
+	entry,
+	kind,
+}: {
+	actions?: ReactNode;
+	/** Shown under the write-up, for example related links and share tools. */
+	children?: ReactNode;
+	entry: EntryDetail;
+	kind: keyof typeof KIND_COPY;
+}) {
+	const copy = KIND_COPY[kind];
+	const body = entry.body ?? {};
+	const category = entry.categories[0];
+	const crumbs = [
+		{ href: copy.path, label: copy.label },
+		...(category
+			? [
+					{
+						href: categoryChipHref(kind, category),
+						label: category,
+					},
+				]
+			: []),
+	];
+	return (
+		<div className="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-20 sm:px-8 sm:pt-10">
+			<EntryHeader
+				actions={actions}
+				crumbs={crumbs}
+				docsUrl={entry.docsUrl}
+				homepageUrl={entry.homepageUrl}
+				imageSrc={entry.ogImage}
+				linkRel={outboundRel(entry)}
+				logo={entry.brand?.logo}
+				name={entry.name}
+				repoUrl={entry.repoUrl}
+				tagline={entry.tagline}
+			/>
+
+			<Showcase entry={entry} />
+
+			<div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
+				<div className="max-w-[680px] space-y-9">
+					{entry.description && (
+						<Prose title="About">
+							<p className="whitespace-pre-wrap">{entry.description}</p>
+						</Prose>
+					)}
+					{SECTIONS.map(
+						([key, title]) =>
+							body[key] && (
+								<Prose key={key} title={title}>
+									<p>{body[key]}</p>
+								</Prose>
+							)
+					)}
+					{body.keyFeatures && body.keyFeatures.length > 0 && (
+						<Prose title="Key features">
+							<ul className="space-y-2">
+								{body.keyFeatures.map((feature) => (
+									<li className="flex gap-3" key={feature}>
+										<span className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-foreground/30" />
+										{feature}
+									</li>
+								))}
+							</ul>
+						</Prose>
+					)}
+					{entry.installSnippet && (
+						<Prose title="Install">
+							<pre className="overflow-x-auto rounded-xl bg-frame px-4 py-3.5 font-sans text-[14px] text-foreground/85">
+								<code>{entry.installSnippet}</code>
+							</pre>
+						</Prose>
+					)}
+					{(entry.discountCode || entry.pricingNotes) && (
+						<div className="rounded-2xl bg-frame p-5 text-[15px]">
+							{entry.pricingNotes && (
+								<p className="text-foreground/70">{entry.pricingNotes}</p>
+							)}
+							{entry.discountCode && (
+								<p className="mt-2 text-foreground">
+									Code <strong>{entry.discountCode}</strong>
+									{entry.discountValue && (
+										<span className="ml-2 text-foreground/50">
+											{entry.discountValue}
+										</span>
+									)}
+								</p>
+							)}
+						</div>
+					)}
+				</div>
+				<aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+					<Facts entry={entry} />
+					{entry.categories.length > 0 && (
+						<div className="flex flex-wrap gap-1.5">
+							{entry.categories.map((category) => (
+								<Link
+									className="inline-flex h-8 items-center rounded-full bg-frame px-3 text-[13px] text-foreground/70 transition-colors hover:bg-frame-hover hover:text-foreground"
+									href={categoryChipHref(kind, category)}
+									key={category}
+								>
+									{category}
+								</Link>
+							))}
+						</div>
+					)}
+				</aside>
+			</div>
+			{children}
+		</div>
+	);
+}
