@@ -13,8 +13,7 @@ import { getLineCount } from "@updatenight/ui/lib/data-grid/layout";
 import type { DataGridCellProps } from "@updatenight/ui/lib/data-grid/types";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Upload } from "lucide-react";
-// biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
-import * as React from "react";
+import type * as React from "react";
 
 function stopEscape(event: React.KeyboardEvent) {
 	if (event.key === "Escape") {

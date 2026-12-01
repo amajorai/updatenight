@@ -6,8 +6,7 @@ import {
 	PopoverContent,
 } from "@updatenight/ui/components/popover";
 import { cn } from "@updatenight/ui/lib/utils";
-// biome-ignore lint/performance/noNamespaceImport: React namespace used extensively for types
-import * as React from "react";
+import type * as React from "react";
 
 /** Offset that lays an editor popover over its cell instead of below it. */
 export function getCellEditorSideOffset(

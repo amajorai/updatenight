@@ -267,12 +267,14 @@ export function DataGrid<TData>({
 					})}
 				</div>
 				{!readOnly && onRowAddProp && (
+					// biome-ignore lint/a11y/useSemanticElements: virtualized grid footer uses div with role="rowgroup"; <tfoot> incompatible with CSS grid layout
 					<div
 						className="sticky bottom-0 z-10 grid border-t bg-background"
 						data-slot="grid-footer"
 						ref={footerRef}
 						role="rowgroup"
 					>
+						{/* biome-ignore lint/a11y/useSemanticElements: virtualized grid add row uses div with role="row"; <tr> incompatible with CSS grid layout */}
 						<div
 							aria-rowindex={rows.length + 2}
 							className="flex w-full"
