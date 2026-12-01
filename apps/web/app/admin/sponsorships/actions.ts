@@ -1,12 +1,12 @@
 "use server";
 
+import type { SponsorshipRow } from "@updatenight/ui/components/admin/sponsorships/sponsorships-columns";
 import {
 	type ActionResult,
 	fetchListOrEmpty,
 	runAction,
 	sendJson,
 } from "@/src/lib/server-action";
-import type { SponsorshipRow } from "./sponsorships-client";
 
 export async function fetchAdminSponsorshipsAction(): Promise<
 	SponsorshipRow[]
