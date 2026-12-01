@@ -1,6 +1,5 @@
 "use client";
 
-import { buttonVariants } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import Link from "next/link";
 import {
@@ -8,6 +7,10 @@ import {
 	DiscoveryRow,
 	DiscoveryShell,
 } from "@/src/components/discovery";
+import {
+	PRIMARY_ACTION,
+	SECONDARY_ACTION,
+} from "@/src/components/gallery/gallery-classes";
 
 interface Props {
 	entries: DiscoveryEntry[];
@@ -17,17 +20,17 @@ interface Props {
 function ProfileLibraryContent({ entries, saveCount }: Props) {
 	if (entries.length === 0) {
 		return (
-			<EmptyState
-				action={
-					<Link
-						className={buttonVariants({ size: "sm", variant: "secondary" })}
-						href="/tools"
-					>
-						Browse the catalog
-					</Link>
-				}
-				title="Nothing saved yet"
-			/>
+			<div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 sm:px-8">
+				<EmptyState
+					action={
+						<Link className={PRIMARY_ACTION} href="/tools">
+							Browse the catalog
+						</Link>
+					}
+					className="bg-frame"
+					title="Nothing saved yet"
+				/>
+			</div>
 		);
 	}
 
@@ -42,12 +45,9 @@ function ProfileLibraryContent({ entries, saveCount }: Props) {
 						viewMode={viewMode}
 					/>
 					{saveCount > 6 && (
-						<div className="pb-4 text-center">
-							<Link
-								className="text-primary text-sm hover:underline"
-								href="/library"
-							>
-								View all {saveCount} saved →
+						<div className="pt-2 pb-4 text-center">
+							<Link className={SECONDARY_ACTION} href="/library">
+								View all {saveCount} saved
 							</Link>
 						</div>
 					)}

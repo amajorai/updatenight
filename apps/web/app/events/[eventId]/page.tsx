@@ -1,15 +1,16 @@
 import type { BuildEvent } from "@updatenight/types";
-import {
-	ArrowLeft,
-	ArrowUpRight,
-	CalendarDays,
-	MapPin,
-	Trophy,
-} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventActions } from "@/src/components/community/event-actions";
+import {
+	AVATAR,
+	EYEBROW,
+	QUIET_LINK,
+	RULED,
+	SECTION_TITLE,
+	TAG,
+} from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
@@ -59,6 +60,16 @@ export default async function EventPage({
 			? null
 			: `/people/${event.organizer.handle}`;
 
+	const facts: [string, string][] = [
+		["Starts", dateLabel(event.startsAt)],
+		["Ends", dateLabel(event.endsAt)],
+		["Format", event.mode === "online" ? "Online" : event.location],
+	];
+	if (event.prize) {
+		facts.push(["Prize", event.prize]);
+	}
+	const startsAt = new Date(event.startsAt);
+
 	return (
 		<NetworkLayout
 			active="events"
@@ -68,51 +79,30 @@ export default async function EventPage({
 						event={event}
 						isPast={new Date(event.endsAt).getTime() < Date.now()}
 					/>
-					<section className="rounded-2xl border border-border/70 bg-card p-4">
-						<p className="font-medium text-[10px] text-foreground/40 uppercase tracking-[0.12em]">
-							Hosted by
-						</p>
+					<section className="rounded-2xl bg-frame p-5">
+						<p className={EYEBROW}>Hosted by</p>
+						<div className="mt-3 flex items-center gap-3">
+							<span className={`${AVATAR} size-10 bg-background text-sm`}>
+								{event.organizer.name.slice(0, 1).toUpperCase()}
+							</span>
+							<span className="min-w-0">
+								<span className="block truncate font-medium text-[14px]">
+									{event.organizer.name}
+								</span>
+								<span className="mt-0.5 block truncate text-[12.5px] text-foreground/45">
+									@{event.organizer.handle}
+								</span>
+							</span>
+						</div>
 						{organizerProfileHref ? (
 							<Link
-								className="mt-3 flex items-center gap-2.5"
+								className={`${QUIET_LINK} mt-4`}
 								href={organizerProfileHref}
 							>
-								<span className="flex size-10 items-center justify-center rounded-full bg-foreground/7 font-semibold text-foreground/65 text-xs">
-									{event.organizer.name.slice(0, 1).toUpperCase()}
-								</span>
-								<span className="min-w-0">
-									<span className="block truncate font-semibold text-sm">
-										{event.organizer.name}
-									</span>
-									<span className="mt-0.5 block truncate text-foreground/45 text-xs">
-										@{event.organizer.handle}
-									</span>
-								</span>
+								See organizer profile
 							</Link>
 						) : (
-							<div className="mt-3 flex items-center gap-2.5">
-								<span className="flex size-10 items-center justify-center rounded-full bg-foreground/7 font-semibold text-foreground/65 text-xs">
-									{event.organizer.name.slice(0, 1).toUpperCase()}
-								</span>
-								<span className="min-w-0">
-									<span className="block truncate font-semibold text-sm">
-										{event.organizer.name}
-									</span>
-									<span className="mt-0.5 block truncate text-foreground/45 text-xs">
-										@{event.organizer.handle}
-									</span>
-								</span>
-							</div>
-						)}
-						{organizerProfileHref ? (
-							<Link
-								className="mt-3 inline-flex items-center gap-1 font-semibold text-xs hover:underline"
-								href={organizerProfileHref}
-							>
-								See organizer profile <ArrowUpRight className="size-3.5" />
-							</Link>
-						) : (
-							<p className="mt-3 text-foreground/45 text-xs">
+							<p className="mt-4 text-[13px] text-foreground/45">
 								Official Update Night challenge
 							</p>
 						)}
@@ -120,86 +110,65 @@ export default async function EventPage({
 				</div>
 			}
 		>
-			<div>
-				<Link
-					className="mb-4 inline-flex items-center gap-1.5 text-foreground/45 text-xs transition-colors hover:text-foreground"
-					href="/events"
-				>
-					<ArrowLeft className="size-3.5" />
-					All challenges and events
-				</Link>
-				<article className="rounded-2xl border border-border/70 bg-card p-5 sm:p-7">
-					<span className="inline-flex rounded-full bg-foreground/6 px-2.5 py-1 font-medium text-[10px] text-foreground/60">
-						{typeLabel}
+			<article>
+				<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/45">
+					<Link className="hover:text-foreground" href="/events">
+						Challenges
+					</Link>
+					<span aria-hidden="true" className="mx-2 text-foreground/25">
+						/
 					</span>
-					<h1 className="mt-4 font-semibold text-3xl tracking-[-0.04em] sm:text-4xl">
-						{event.title}
-					</h1>
-					<p className="mt-2 text-base text-foreground/55 leading-relaxed">
-						{event.type === "challenge"
-							? "Build something for this prompt and share what you learn."
-							: "Bring an idea, meet other builders, and spend time making something."}
-					</p>
-					<div className="mt-6 space-y-3 rounded-xl bg-foreground/[0.035] p-4">
-						<p className="flex items-start gap-2.5 text-sm">
-							<CalendarDays className="mt-0.5 size-4 shrink-0 text-foreground/45" />
-							<span>
-								<span className="block font-medium">Starts</span>
-								<span className="mt-1 block text-foreground/55 text-xs">
-									{dateLabel(event.startsAt)}
-								</span>
-							</span>
-						</p>
-						<p className="flex items-start gap-2.5 text-sm">
-							<CalendarDays className="mt-0.5 size-4 shrink-0 text-foreground/45" />
-							<span>
-								<span className="block font-medium">Ends</span>
-								<span className="mt-1 block text-foreground/55 text-xs">
-									{dateLabel(event.endsAt)}
-								</span>
-							</span>
-						</p>
-						<p className="flex items-start gap-2.5 text-sm">
-							<MapPin className="mt-0.5 size-4 shrink-0 text-foreground/45" />
-							<span>
-								<span className="block font-medium">Format</span>
-								<span className="mt-1 block text-foreground/55 text-xs">
-									{event.mode === "online" ? "Online" : event.location}
-								</span>
-							</span>
-						</p>
-						{event.prize && (
-							<p className="flex items-start gap-2.5 text-sm">
-								<Trophy className="mt-0.5 size-4 shrink-0 text-foreground/45" />
-								<span>
-									<span className="block font-medium">Prize</span>
-									<span className="mt-1 block text-foreground/55 text-xs">
-										{event.prize}
-									</span>
-								</span>
-							</p>
-						)}
-					</div>
-					<div className="mt-7">
-						<h2 className="font-semibold text-base">About this event</h2>
-						<p className="mt-3 whitespace-pre-wrap text-foreground/65 text-sm leading-relaxed">
+					{typeLabel}
+				</nav>
+				<h1 className="mt-6 break-words font-display text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[60px]">
+					{event.title}
+				</h1>
+				<p className="mt-3 max-w-xl text-[16px] text-foreground/60 leading-relaxed">
+					{event.type === "challenge"
+						? "Build something for this prompt and share what you learn."
+						: "Bring an idea, meet other builders, and spend time making something."}
+				</p>
+
+				<div className="mt-8 flex aspect-[16/7] flex-col items-center justify-center rounded-3xl bg-frame">
+					<span className="font-display text-[88px] text-frame-ink leading-none sm:text-[128px]">
+						{startsAt.toLocaleDateString("en-SG", { day: "numeric" })}
+					</span>
+					<span className="mt-2 text-[14px] text-frame-ink/60">
+						{startsAt.toLocaleDateString("en-SG", {
+							month: "long",
+							year: "numeric",
+						})}
+					</span>
+				</div>
+
+				<div className="mt-10 grid gap-10 md:grid-cols-[minmax(0,1fr)_260px]">
+					<section>
+						<h2 className={`${SECTION_TITLE} mb-2.5`}>About this event</h2>
+						<p className="whitespace-pre-wrap text-[15.5px] text-foreground/70 leading-[1.7]">
 							{event.description}
 						</p>
-					</div>
-					{event.tags.length > 0 && (
-						<div className="mt-5 flex flex-wrap gap-2">
-							{event.tags.map((tag) => (
-								<span
-									className="rounded-full border border-border px-3 py-1.5 text-foreground/55 text-xs"
-									key={tag}
-								>
-									{tag}
-								</span>
+					</section>
+					<aside className="space-y-5">
+						<dl className={`${RULED} divide-y divide-border text-[14px]`}>
+							{facts.map(([label, value]) => (
+								<div className="px-4 py-3" key={label}>
+									<dt className="text-foreground/50">{label}</dt>
+									<dd className="mt-0.5 text-foreground">{value}</dd>
+								</div>
 							))}
-						</div>
-					)}
-				</article>
-			</div>
+						</dl>
+						{event.tags.length > 0 && (
+							<div className="flex flex-wrap gap-1.5">
+								{event.tags.map((tag) => (
+									<span className={TAG} key={tag}>
+										{tag}
+									</span>
+								))}
+							</div>
+						)}
+					</aside>
+				</div>
+			</article>
 		</NetworkLayout>
 	);
 }

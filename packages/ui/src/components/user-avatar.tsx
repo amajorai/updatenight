@@ -1,6 +1,10 @@
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { cn } from "@updatenight/ui/lib/utils";
 
-/** Round user avatar, DiceBear when the user has no image. */
+/**
+ * Round user avatar, DiceBear when the user has no image. A rounded-* class in
+ * `className` replaces the round shape, as for the square tile on the profile.
+ */
 export function UserAvatar({
 	name,
 	image,
@@ -15,7 +19,7 @@ export function UserAvatar({
 		// biome-ignore lint/correctness/useImageSize: size controlled via className prop
 		<img
 			alt={name ?? "User"}
-			className={`${className} rounded-full object-cover`}
+			className={cn("rounded-full object-cover", className)}
 			src={src}
 		/>
 	);

@@ -1,11 +1,17 @@
-import { buttonVariants } from "@updatenight/ui/components/button";
+import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
 import { Check, Globe } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import type { DiscoveryEntry } from "@/src/components/discovery";
+import {
+	PRIMARY_ACTION,
+	SECONDARY_ACTION,
+	TAG,
+} from "@/src/components/gallery/gallery-classes";
 import { JsonLd } from "@/src/components/json-ld";
+import { PageShell } from "@/src/components/page-shell";
 import { OEmbedLink } from "@/src/components/share/oembed-link";
 import { PageShare } from "@/src/components/share/page-share";
 import { PublisherShare } from "@/src/components/share/publisher-share";
@@ -151,119 +157,82 @@ export default async function PublisherPage({ params }: Props) {
 	}
 
 	return (
-		<div className="min-h-screen bg-background">
+		<div>
 			<JsonLd data={publisherJsonLd(publisher)} />
-			{/* Banner */}
-			<div className="px-4 pt-6 sm:px-6">
-				<div className="relative h-52 w-full overflow-hidden rounded-2xl bg-muted sm:h-64">
+			<PageShell className="pb-0 sm:px-8">
+				<div className="relative flex h-44 items-center justify-center overflow-hidden rounded-3xl bg-frame sm:h-60">
 					{publisher.logo && (
 						// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative blurred banner from external logo URL
 						<img
 							alt=""
 							aria-hidden="true"
-							className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl saturate-150"
+							className="absolute inset-0 h-full w-full scale-150 object-cover opacity-30 blur-3xl saturate-150 dark:opacity-25"
 							src={publisher.logo}
 						/>
 					)}
-					<div className="absolute inset-0 bg-gradient-to-br from-foreground/8 via-foreground/3 to-transparent" />
+					<EntryLogoTile
+						className="relative size-20 rounded-[22px] font-display text-4xl shadow-[0_1px_2px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.35)] sm:size-24"
+						logo={publisher.logo}
+						name={publisher.name}
+					/>
 				</div>
-			</div>
 
-			<div className="mx-auto max-w-3xl">
-				<div className="relative px-4">
-					<div className="flex items-end justify-between">
-						<div className="-mt-14 flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ring-4 ring-background sm:-mt-16 sm:h-24 sm:w-24">
-							{publisher.logo ? (
-								// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: avatar from external logo URL, size set via className
-								<img
-									alt={publisher.name}
-									className="h-full w-full object-cover"
-									src={publisher.logo}
-								/>
-							) : (
-								<span className="font-bold text-3xl text-foreground/30">
-									{publisher.name[0]}
-								</span>
-							)}
-						</div>
-						{!isClaimed && (
-							<div className="mt-3">
-								<a
-									className={buttonVariants({
-										variant: "default",
-										size: "sm",
-									})}
-									href={`/publishers/${publisher.slug}/claim`}
-								>
-									Claim this publisher
-								</a>
-							</div>
-						)}
-					</div>
-
-					<div className="mt-3">
-						<div className="flex items-center gap-2">
-							<h1 className="font-extrabold text-foreground text-xl leading-tight">
-								{publisher.name}
-							</h1>
+				<header className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+					<div className="min-w-0">
+						<h1 className="break-words font-display text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[60px]">
+							{publisher.name}
+						</h1>
+						<p className="mt-3 flex flex-wrap items-center gap-2 text-[14px] text-foreground/45">
+							<span>@{publisher.slug}</span>
+							<span aria-hidden="true">·</span>
+							<span>
+								{entries.length} {entries.length === 1 ? "entry" : "entries"}
+							</span>
 							{publisher.verified && (
-								<span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary text-xs">
-									<Check className="size-3" />
+								<span className={`${TAG} h-6`}>
+									<Check aria-hidden="true" className="size-3" />
 									Verified
 								</span>
 							)}
-						</div>
-						<p className="text-foreground/40 text-sm">@{publisher.slug}</p>
-					</div>
-
-					{publisher.description && (
-						<p className="mt-3 text-[15px] text-foreground/80 leading-normal">
-							{publisher.description}
 						</p>
-					)}
-
-					{websiteHref && (
-						<div className="mt-3 flex items-center gap-1.5 text-foreground/45 text-sm">
-							<Globe className="size-4" />
+						{publisher.description && (
+							<p className="mt-4 max-w-xl text-[16px] text-foreground/65 leading-relaxed">
+								{publisher.description}
+							</p>
+						)}
+					</div>
+					<div className="flex flex-wrap items-center gap-2">
+						{websiteHref && (
 							<a
-								className="transition-colors hover:text-primary hover:underline"
+								className={SECONDARY_ACTION}
 								href={websiteHref}
 								rel={outboundRel()}
 								target="_blank"
 							>
+								<Globe aria-hidden="true" className="size-4" />
 								{publisher.website?.replace(PROTOCOL_RE, "")}
 							</a>
-						</div>
-					)}
-
-					<div className="mt-4 flex items-center gap-5">
-						<div className="flex items-baseline gap-1">
-							<span className="font-bold text-[15px] text-foreground">
-								{entries.length}
-							</span>
-							<span className="text-[13px] text-foreground/45">
-								{entries.length === 1 ? "Entry" : "Entries"}
-							</span>
-						</div>
+						)}
+						{!isClaimed && (
+							<a
+								className={PRIMARY_ACTION}
+								href={`/publishers/${publisher.slug}/claim`}
+							>
+								Claim this publisher
+							</a>
+						)}
 						<PageShare
-							className="ml-auto"
 							count={{ kind: "publisher", slug: publisher.slug }}
 							kind="publisher"
 							path={`/publishers/${publisher.slug}`}
 							title={publisher.name}
+							triggerClassName="h-10"
 						/>
 					</div>
-				</div>
+				</header>
+			</PageShell>
 
-				<div className="mt-4 flex border-foreground/10 border-b px-4">
-					<div className="relative flex-1 pb-3 text-center font-semibold text-[15px] text-foreground">
-						Entries
-						<span className="absolute inset-x-0 bottom-0 mx-auto h-1 w-16 rounded-full bg-primary" />
-					</div>
-				</div>
-			</div>
-
-			<div className="py-4">
+			<div className="mt-4">
 				<BrandEntries entries={entries} />
 			</div>
 			<OEmbedLink

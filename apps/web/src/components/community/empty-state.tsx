@@ -1,7 +1,7 @@
-import { buttonVariants } from "@updatenight/ui/components/button";
 import { EmptyState as BaseEmptyState } from "@updatenight/ui/components/empty";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 
 export function EmptyState({
 	actionHref,
@@ -19,14 +19,11 @@ export function EmptyState({
 	return (
 		<BaseEmptyState
 			action={
-				<Link
-					className={buttonVariants({ size: "sm", className: "rounded-full" })}
-					href={actionHref}
-				>
+				<Link className={PRIMARY_ACTION} href={actionHref}>
 					{actionLabel}
 				</Link>
 			}
-			className="border-dashed"
+			className="border-0 bg-frame"
 			description={description}
 			icon={<Icon aria-hidden="true" className="size-5" />}
 			title={title}

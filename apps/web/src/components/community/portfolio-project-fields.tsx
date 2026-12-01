@@ -7,6 +7,7 @@ import {
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import type { ReactNode } from "react";
 import { commaList, formText } from "@/src/lib/form-values";
 
 interface ProjectPayload {
@@ -49,17 +50,27 @@ export function readProjectForm(formData: FormData): ProjectPayload {
 	};
 }
 
+/** The label over a field in the portfolio forms. */
+export function FieldLabel({
+	children,
+	htmlFor,
+}: {
+	children: ReactNode;
+	htmlFor: string;
+}) {
+	return (
+		<label className="mb-1.5 block font-medium text-[13px]" htmlFor={htmlFor}>
+			{children}
+		</label>
+	);
+}
+
 /** The fields of the add project form, read back by readProjectForm. */
 export function ProjectFormFields() {
 	return (
 		<div className="grid gap-3 sm:grid-cols-2">
 			<div>
-				<label
-					className="mb-1.5 block font-medium text-xs"
-					htmlFor="project-title"
-				>
-					Project name
-				</label>
+				<FieldLabel htmlFor="project-title">Project name</FieldLabel>
 				<Input
 					id="project-title"
 					maxLength={100}
@@ -69,12 +80,7 @@ export function ProjectFormFields() {
 				/>
 			</div>
 			<div>
-				<label
-					className="mb-1.5 block font-medium text-xs"
-					htmlFor="project-type"
-				>
-					What is it?
-				</label>
+				<FieldLabel htmlFor="project-type">What is it?</FieldLabel>
 				<NativeSelect className="w-full" id="project-type" name="type">
 					<NativeSelectOption value="app">App</NativeSelectOption>
 					<NativeSelectOption value="tool">Developer tool</NativeSelectOption>
@@ -85,12 +91,7 @@ export function ProjectFormFields() {
 				</NativeSelect>
 			</div>
 			<div className="sm:col-span-2">
-				<label
-					className="mb-1.5 block font-medium text-xs"
-					htmlFor="project-tagline"
-				>
-					One-line description
-				</label>
+				<FieldLabel htmlFor="project-tagline">One-line description</FieldLabel>
 				<Input
 					id="project-tagline"
 					maxLength={180}
@@ -100,12 +101,7 @@ export function ProjectFormFields() {
 				/>
 			</div>
 			<div>
-				<label
-					className="mb-1.5 block font-medium text-xs"
-					htmlFor="project-category"
-				>
-					Category
-				</label>
+				<FieldLabel htmlFor="project-category">Category</FieldLabel>
 				<Input
 					id="project-category"
 					maxLength={48}
@@ -115,12 +111,7 @@ export function ProjectFormFields() {
 				/>
 			</div>
 			<div>
-				<label
-					className="mb-1.5 block font-medium text-xs"
-					htmlFor="project-tags"
-				>
-					Tags
-				</label>
+				<FieldLabel htmlFor="project-tags">Tags</FieldLabel>
 				<Input
 					id="project-tags"
 					maxLength={260}
@@ -129,12 +120,7 @@ export function ProjectFormFields() {
 				/>
 			</div>
 			<div>
-				<label
-					className="mb-1.5 block font-medium text-xs"
-					htmlFor="project-demo-url"
-				>
-					Live project link
-				</label>
+				<FieldLabel htmlFor="project-demo-url">Live project link</FieldLabel>
 				<Input
 					id="project-demo-url"
 					name="demoUrl"
@@ -143,12 +129,7 @@ export function ProjectFormFields() {
 				/>
 			</div>
 			<div>
-				<label
-					className="mb-1.5 block font-medium text-xs"
-					htmlFor="project-source-url"
-				>
-					Source code
-				</label>
+				<FieldLabel htmlFor="project-source-url">Source code</FieldLabel>
 				<Input
 					id="project-source-url"
 					name="sourceUrl"
@@ -157,12 +138,9 @@ export function ProjectFormFields() {
 				/>
 			</div>
 			<div className="sm:col-span-2">
-				<label
-					className="mb-1.5 block font-medium text-xs"
-					htmlFor="project-description"
-				>
+				<FieldLabel htmlFor="project-description">
 					What did you build?
-				</label>
+				</FieldLabel>
 				<Textarea
 					className="min-h-24"
 					id="project-description"
@@ -173,12 +151,7 @@ export function ProjectFormFields() {
 				/>
 			</div>
 			<div>
-				<label
-					className="mb-1.5 block font-medium text-xs"
-					htmlFor="project-cover-style"
-				>
-					Card color
-				</label>
+				<FieldLabel htmlFor="project-cover-style">Frame color</FieldLabel>
 				<NativeSelect
 					className="w-full"
 					id="project-cover-style"

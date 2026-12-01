@@ -102,7 +102,7 @@ export function MembersTab({
 	}
 
 	return (
-		<Card size="sm">
+		<Card className="bg-frame" size="sm">
 			<CardHeader>
 				<CardTitle>Members ({org.members.length})</CardTitle>
 			</CardHeader>
@@ -250,7 +250,7 @@ export function InvitationsTab({
 	return (
 		<div className="space-y-4">
 			{canManage && (
-				<Card size="sm">
+				<Card className="bg-frame" size="sm">
 					<CardHeader>
 						<CardTitle>Invite Member</CardTitle>
 					</CardHeader>
@@ -284,7 +284,7 @@ export function InvitationsTab({
 				</Card>
 			)}
 
-			<Card size="sm">
+			<Card className="bg-frame" size="sm">
 				<CardHeader>
 					<CardTitle>Pending Invitations ({pending.length})</CardTitle>
 				</CardHeader>

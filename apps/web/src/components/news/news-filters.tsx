@@ -1,5 +1,6 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
+import { PILL } from "@/src/components/gallery/gallery-classes";
 import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
 
 export interface NewsCategoryCount {
@@ -19,9 +20,6 @@ export function newsHref(category?: string, page = 1): string {
 	const query = params.toString();
 	return query ? `/news?${query}` : "/news";
 }
-
-const PILL =
-	"inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 
 /** One pill per kind of story; the row scrolls sideways on a phone. */
 export function NewsFilters({

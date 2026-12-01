@@ -1,15 +1,22 @@
 import type { PageResult, ShowcaseProject } from "@updatenight/types";
-import { buttonVariants } from "@updatenight/ui/components/button";
 import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
-import { ArrowUpRight, FolderKanban, Search, UsersRound } from "lucide-react";
+import { FolderKanban, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/src/components/community/empty-state";
 import { ProjectCard } from "@/src/components/community/project-card";
+import { RailNote } from "@/src/components/community/rail-note";
+import {
+	PRIMARY_ACTION,
+	pillClass,
+	SECONDARY_ACTION,
+	SECTION_TITLE,
+} from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { PageHeader } from "@/src/components/page-header";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
@@ -43,35 +50,21 @@ async function getProjects(
 function ProjectsRail() {
 	return (
 		<div className="space-y-4">
-			<section className="rounded-2xl border border-border/70 bg-card p-4">
-				<FolderKanban className="size-4 text-foreground/45" />
-				<p className="mt-3 font-semibold text-sm">Software, in the open</p>
-				<p className="mt-1.5 text-foreground/50 text-xs leading-relaxed">
-					Browse launches and works in progress. Each project has a page to
-					share the live app, code, and story.
-				</p>
-				<Link
-					className="mt-3 inline-flex items-center gap-1 font-semibold text-xs hover:underline"
-					href="/portfolio"
-				>
-					Add your work <ArrowUpRight className="size-3.5" />
-				</Link>
-			</section>
-			<section className="rounded-2xl bg-foreground p-4 text-background">
-				<UsersRound className="size-4 text-background/70" />
-				<p className="mt-3 font-semibold text-sm">
-					Hiring for your next build?
-				</p>
-				<p className="mt-1.5 text-background/65 text-xs leading-relaxed">
-					Search builders by skill and see what they have shipped.
-				</p>
-				<Link
-					className="mt-3 inline-flex items-center gap-1 font-semibold text-xs hover:underline"
-					href="/talent"
-				>
-					Find a builder <ArrowUpRight className="size-3.5" />
-				</Link>
-			</section>
+			<RailNote
+				href="/portfolio"
+				linkLabel="Add your work"
+				title="Software, in the open"
+			>
+				Browse launches and works in progress. Each project has a page to share
+				the live app, code, and story.
+			</RailNote>
+			<RailNote
+				href="/talent"
+				linkLabel="Find a builder"
+				title="Hiring for your next build?"
+			>
+				Search builders by skill and see what they have shipped.
+			</RailNote>
 		</div>
 	);
 }
@@ -103,36 +96,29 @@ export default async function ProjectsPage({
 	return (
 		<NetworkLayout active="projects" rightRail={<ProjectsRail />}>
 			<div>
-				<div className="flex flex-wrap items-end justify-between gap-4">
-					<div>
-						<p className="font-medium text-[10px] text-foreground/40 uppercase tracking-[0.14em]">
-							Builder network / Projects
-						</p>
-						<h1 className="mt-2 font-semibold text-3xl tracking-[-0.04em] sm:text-4xl">
-							Made by builders.
-						</h1>
-						<p className="mt-2 max-w-xl text-foreground/55 text-sm leading-relaxed">
-							Find the apps people are shipping and the small details that make
-							them worth knowing.
-						</p>
-					</div>
-					<Link
-						className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-foreground px-4 font-semibold text-background text-xs transition-opacity hover:opacity-80"
-						href="/portfolio"
-					>
-						Add a project
-					</Link>
-				</div>
+				<PageHeader
+					actions={
+						<Link className={PRIMARY_ACTION} href="/portfolio">
+							Add a project
+						</Link>
+					}
+					eyebrow="Builder network"
+					subtitle="Find the apps people are shipping and the small details that make them worth knowing."
+					title="Made by builders."
+				/>
 
-				<search className="mt-6">
+				<search className="mt-8">
 					<form action="/projects" className="flex flex-col gap-2 sm:flex-row">
 						<label className="sr-only" htmlFor="project-search">
 							Search projects
 						</label>
-						<div className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 focus-within:ring-2 focus-within:ring-ring">
-							<Search className="size-4 shrink-0 text-foreground/40" />
+						<div className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-frame px-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-frame-hover">
+							<Search
+								aria-hidden="true"
+								className="size-4 shrink-0 text-foreground/40"
+							/>
 							<input
-								className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-foreground/35"
+								className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-foreground/40"
 								defaultValue={params.q}
 								id="project-search"
 								maxLength={100}
@@ -161,13 +147,13 @@ export default async function ProjectsPage({
 						{params.category && (
 							<input name="category" type="hidden" value={params.category} />
 						)}
-						<button className={buttonVariants({ size: "lg" })} type="submit">
+						<button className={SECONDARY_ACTION} type="submit">
 							Search
 						</button>
 					</form>
 				</search>
 
-				<div className="mt-4 flex flex-wrap gap-2">
+				<div className="mt-4 flex flex-wrap gap-1.5">
 					{categories.map((category) => {
 						const href = new URLSearchParams();
 						if (params.q) {
@@ -183,11 +169,7 @@ export default async function ProjectsPage({
 						return (
 							<Link
 								aria-current={isActive ? "page" : undefined}
-								className={
-									isActive
-										? "rounded-full bg-foreground px-3 py-1.5 font-medium text-background text-xs"
-										: "rounded-full border border-border px-3 py-1.5 font-medium text-foreground/55 text-xs transition-colors hover:border-foreground/25 hover:text-foreground"
-								}
+								className={pillClass(isActive)}
 								href={`/projects${href.size ? `?${href.toString()}` : ""}`}
 								key={category.value || "all"}
 							>
@@ -197,17 +179,15 @@ export default async function ProjectsPage({
 					})}
 				</div>
 
-				<div className="mt-6 flex items-center justify-between gap-3">
-					<h2 className="font-semibold text-base">
-						{params.category || "All projects"}
-					</h2>
-					<span className="flex items-center gap-1 text-foreground/40 text-xs">
+				<div className="mt-10 flex items-baseline justify-between gap-3">
+					<h2 className={SECTION_TITLE}>{params.category || "All projects"}</h2>
+					<span className="flex items-center gap-1 text-[13px] text-foreground/45">
 						<span>{total}</span>
 						<span>{total === 1 ? "project" : "projects"}</span>
 					</span>
 				</div>
 				{projects.length > 0 ? (
-					<div className="mt-4 grid gap-4 sm:grid-cols-2">
+					<div className="mt-4 grid gap-x-5 gap-y-9 sm:grid-cols-2">
 						{projects.map((project) => (
 							<ProjectCard key={project.id} project={project} />
 						))}

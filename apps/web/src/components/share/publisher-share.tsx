@@ -3,6 +3,11 @@
 import { Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
+	EYEBROW,
+	MEMBER_PANEL,
+	MEMBER_PANEL_TITLE,
+} from "@/src/components/gallery/gallery-classes";
+import {
 	isListingKind,
 	type ListingKind,
 	listingPath,
@@ -68,103 +73,100 @@ export function PublisherShare({
 	);
 
 	return (
-		<section className="mt-12 border-foreground/10 border-t px-4 pt-8 sm:px-6">
-			<div className="mx-auto max-w-3xl">
-				<div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-					<div>
-						<h2 className="mb-1 font-semibold text-foreground text-lg">
-							Share and promote
-						</h2>
-						<p className="text-foreground/50 text-sm">
-							{counts
-								? `Shared ${counts.total} ${counts.total === 1 ? "time" : "times"} from Update Night. Only your team sees this.`
-								: "Post your listings with a ready text, and add a badge to your site."}
-						</p>
-					</div>
-					<PageShare
-						count={{ kind: "publisher", slug }}
-						kind="publisher"
-						path={`/publishers/${slug}`}
-						text={ownerShareText({ kind: "publisher", name })}
-						title={name}
-						trigger={
-							<>
-								<Share2 aria-hidden="true" className="size-4" />
-								Share your page
-							</>
-						}
-					/>
+		<section className={`${MEMBER_PANEL} mb-16`}>
+			<div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+				<div>
+					<p className={EYEBROW}>Your organization</p>
+					<h2 className={`${MEMBER_PANEL_TITLE} mt-2`}>Share and promote</h2>
+					<p className="mt-3 max-w-xl text-[15px] text-foreground/55 leading-relaxed">
+						{counts
+							? `Shared ${counts.total} ${counts.total === 1 ? "time" : "times"} from Update Night. Only your team sees this.`
+							: "Post your listings with a ready text, and add a badge to your site."}
+					</p>
 				</div>
-
-				{listings.length > 0 && (
-					<ul className="mb-8 divide-y divide-foreground/8 rounded-xl border border-foreground/8">
-						{listings.map((entry) => (
-							<li
-								className="flex items-center gap-3 px-3 py-2.5"
-								key={`${entry.kind}:${entry.slug}`}
-							>
-								<div className="min-w-0 flex-1">
-									<p className="truncate font-medium text-foreground text-sm">
-										{entry.name}
-									</p>
-									<p className="text-foreground/45 text-xs tabular-nums">
-										{counts
-											? `${countOf(entry)} ${countOf(entry) === 1 ? "share" : "shares"}`
-											: " "}
-									</p>
-								</div>
-								<PageShare
-									count={{ kind: entry.kind, slug: entry.slug }}
-									kind={entry.kind}
-									path={listingPath(entry.kind, entry.slug)}
-									text={ownerShareText({
-										kind: entry.kind,
-										name: entry.name,
-										tagline: entry.tagline,
-									})}
-									title={entry.name}
-									trigger={
-										<>
-											<Share2 aria-hidden="true" className="size-4" />
-											Share your listing
-										</>
-									}
-									triggerClassName="h-8 px-3 text-[13px]"
-								/>
-							</li>
-						))}
-					</ul>
-				)}
-
-				<label className="mb-3 flex flex-wrap items-center gap-2 text-foreground/70 text-sm">
-					Badge and card for
-					<select
-						className="h-8 rounded-lg border border-foreground/15 bg-background px-2 text-foreground text-sm"
-						onChange={(event) => setTarget(event.target.value)}
-						value={target}
-					>
-						<option value="publisher">{name} (publisher page)</option>
-						{listings.map((entry) => (
-							<option
-								key={`${entry.kind}:${entry.slug}`}
-								value={`${entry.kind}:${entry.slug}`}
-							>
-								{entry.name}
-							</option>
-						))}
-					</select>
-				</label>
-				<ListingPromote
-					defaultOpen
-					key={target}
-					kind={picked?.kind ?? "publisher"}
-					logo={picked ? undefined : logo}
-					name={picked?.name ?? name}
-					slug={picked?.slug ?? slug}
-					summary="Badge and embed card"
-					tagline={picked ? picked.tagline : description}
+				<PageShare
+					count={{ kind: "publisher", slug }}
+					kind="publisher"
+					path={`/publishers/${slug}`}
+					text={ownerShareText({ kind: "publisher", name })}
+					title={name}
+					trigger={
+						<>
+							<Share2 aria-hidden="true" className="size-4" />
+							Share your page
+						</>
+					}
 				/>
 			</div>
+
+			{listings.length > 0 && (
+				<ul className="mb-8 divide-y divide-border overflow-hidden rounded-2xl bg-background">
+					{listings.map((entry) => (
+						<li
+							className="flex items-center gap-3 px-4 py-3"
+							key={`${entry.kind}:${entry.slug}`}
+						>
+							<div className="min-w-0 flex-1">
+								<p className="truncate font-medium text-[14px] text-foreground">
+									{entry.name}
+								</p>
+								<p className="text-[12.5px] text-foreground/45 tabular-nums">
+									{counts
+										? `${countOf(entry)} ${countOf(entry) === 1 ? "share" : "shares"}`
+										: " "}
+								</p>
+							</div>
+							<PageShare
+								count={{ kind: entry.kind, slug: entry.slug }}
+								kind={entry.kind}
+								path={listingPath(entry.kind, entry.slug)}
+								text={ownerShareText({
+									kind: entry.kind,
+									name: entry.name,
+									tagline: entry.tagline,
+								})}
+								title={entry.name}
+								trigger={
+									<>
+										<Share2 aria-hidden="true" className="size-4" />
+										Share your listing
+									</>
+								}
+								triggerClassName="h-8 px-3 text-[13px]"
+							/>
+						</li>
+					))}
+				</ul>
+			)}
+
+			<label className="mb-3 flex flex-wrap items-center gap-2 text-foreground/70 text-sm">
+				Badge and card for
+				<select
+					className="h-8 rounded-lg border border-foreground/15 bg-background px-2 text-foreground text-sm"
+					onChange={(event) => setTarget(event.target.value)}
+					value={target}
+				>
+					<option value="publisher">{name} (publisher page)</option>
+					{listings.map((entry) => (
+						<option
+							key={`${entry.kind}:${entry.slug}`}
+							value={`${entry.kind}:${entry.slug}`}
+						>
+							{entry.name}
+						</option>
+					))}
+				</select>
+			</label>
+			<ListingPromote
+				defaultOpen
+				key={target}
+				kind={picked?.kind ?? "publisher"}
+				logo={picked ? undefined : logo}
+				name={picked?.name ?? name}
+				slug={picked?.slug ?? slug}
+				summary="Badge and embed card"
+				tagline={picked ? picked.tagline : description}
+			/>
 		</section>
 	);
 }

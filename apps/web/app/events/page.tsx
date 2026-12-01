@@ -1,12 +1,19 @@
 import type { BuildEvent, PageResult } from "@updatenight/types";
-import { buttonVariants } from "@updatenight/ui/components/button";
-import { CalendarDays, FlagTriangleRight } from "lucide-react";
+import { FlagTriangleRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/src/components/community/empty-state";
 import { EventCard } from "@/src/components/community/event-card";
 import { EventComposer } from "@/src/components/community/event-composer";
+import { RailNote } from "@/src/components/community/rail-note";
+import {
+	pillClass,
+	SEARCH_FIELD,
+	SECONDARY_ACTION,
+	SECTION_TITLE,
+} from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { PageHeader } from "@/src/components/page-header";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
@@ -66,56 +73,35 @@ export default async function EventsPage({
 			active="events"
 			rightRail={
 				<div className="space-y-4">
-					<section className="rounded-2xl border border-border/70 bg-card p-4">
-						<FlagTriangleRight className="size-4 text-foreground/45" />
-						<p className="mt-3 font-semibold text-sm">A reason to ship</p>
-						<p className="mt-1.5 text-foreground/50 text-xs leading-relaxed">
-							Challenges give builders a shared prompt and a date to show what
-							they made.
-						</p>
-					</section>
-					<section className="rounded-2xl bg-foreground p-4 text-background">
-						<CalendarDays className="size-4 text-background/70" />
-						<p className="mt-3 font-semibold text-sm">
-							Have an idea for a build?
-						</p>
-						<p className="mt-1.5 text-background/65 text-xs leading-relaxed">
-							Host a challenge, hackathon, or community meetup.
-						</p>
-						<Link
-							className="mt-3 inline-flex items-center gap-1 font-semibold text-xs hover:underline"
-							href="/portfolio"
-						>
-							Set up a public profile
-						</Link>
-					</section>
+					<RailNote title="A reason to ship">
+						Challenges give builders a shared prompt and a date to show what
+						they made.
+					</RailNote>
+					<RailNote
+						href="/portfolio"
+						linkLabel="Set up a public profile"
+						title="Have an idea for a build?"
+					>
+						Host a challenge, hackathon, or community meetup.
+					</RailNote>
 				</div>
 			}
 		>
 			<div>
-				<div className="flex flex-wrap items-end justify-between gap-4">
-					<div>
-						<p className="font-medium text-[10px] text-foreground/40 uppercase tracking-[0.14em]">
-							Builder network / Challenges
-						</p>
-						<h1 className="mt-2 font-semibold text-3xl tracking-[-0.04em] sm:text-4xl">
-							Build something with us.
-						</h1>
-						<p className="mt-2 max-w-xl text-foreground/55 text-sm leading-relaxed">
-							Find a prompt, join a sprint, or meet other people shipping
-							software.
-						</p>
-					</div>
-					<EventComposer initiallyOpen={params.host === "true"} />
-				</div>
+				<PageHeader
+					actions={<EventComposer initiallyOpen={params.host === "true"} />}
+					eyebrow="Builder network"
+					subtitle="Find a prompt, join a sprint, or meet other people shipping software."
+					title="Build something with us."
+				/>
 
-				<search className="mt-6 flex gap-2">
+				<search className="mt-8 flex gap-2">
 					<form action="/events" className="flex w-full gap-2">
 						<label className="sr-only" htmlFor="event-search">
 							Search challenges and events
 						</label>
 						<input
-							className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-card px-3.5 text-sm outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-ring"
+							className={`${SEARCH_FIELD} min-w-0 flex-1`}
 							defaultValue={params.q}
 							id="event-search"
 							maxLength={100}
@@ -126,13 +112,13 @@ export default async function EventsPage({
 						{params.type && (
 							<input name="type" type="hidden" value={params.type} />
 						)}
-						<button className={buttonVariants({ size: "lg" })} type="submit">
+						<button className={SECONDARY_ACTION} type="submit">
 							Search
 						</button>
 					</form>
 				</search>
 
-				<div className="mt-5 flex flex-wrap items-center gap-2">
+				<div className="mt-5 flex flex-wrap items-center gap-1.5">
 					{(["upcoming", "past"] as const).map((value) => {
 						const queryParams = new URLSearchParams({ window: value });
 						if (params.q) {
@@ -143,11 +129,8 @@ export default async function EventsPage({
 						}
 						return (
 							<Link
-								className={
-									window === value
-										? "rounded-full bg-foreground px-3 py-1.5 font-medium text-background text-xs"
-										: "rounded-full border border-border px-3 py-1.5 font-medium text-foreground/55 text-xs hover:text-foreground"
-								}
+								aria-current={window === value ? "page" : undefined}
+								className={pillClass(window === value)}
 								href={`/events?${queryParams.toString()}`}
 								key={value}
 							>
@@ -155,7 +138,7 @@ export default async function EventsPage({
 							</Link>
 						);
 					})}
-					<span className="mx-1 h-4 w-px bg-border" />
+					<span aria-hidden="true" className="mx-1.5 h-5 w-px bg-border" />
 					{eventTypes.map((eventType) => {
 						const queryParams = new URLSearchParams({ window });
 						if (params.q) {
@@ -167,11 +150,8 @@ export default async function EventsPage({
 						const isActive = (params.type ?? "") === eventType.value;
 						return (
 							<Link
-								className={
-									isActive
-										? "rounded-full bg-foreground/7 px-3 py-1.5 font-medium text-foreground text-xs"
-										: "rounded-full px-3 py-1.5 font-medium text-foreground/45 text-xs hover:text-foreground"
-								}
+								aria-current={isActive ? "page" : undefined}
+								className={pillClass(isActive)}
 								href={`/events?${queryParams.toString()}`}
 								key={eventType.value || "all"}
 							>
@@ -181,17 +161,17 @@ export default async function EventsPage({
 					})}
 				</div>
 
-				<div className="mt-6 flex items-center justify-between gap-3">
-					<h2 className="font-semibold text-base">
+				<div className="mt-10 flex items-baseline justify-between gap-3">
+					<h2 className={SECTION_TITLE}>
 						{window === "past" ? "Past events" : "Coming up"}
 					</h2>
-					<span className="flex items-center gap-1 text-foreground/40 text-xs">
+					<span className="flex items-center gap-1 text-[13px] text-foreground/45">
 						<span>{total}</span>
 						<span>{total === 1 ? "event" : "events"}</span>
 					</span>
 				</div>
 				{events.length > 0 ? (
-					<div className="mt-4 space-y-3">
+					<div className="mt-4 grid gap-x-5 gap-y-9 sm:grid-cols-2">
 						{events.map((event) => (
 							<EventCard event={event} key={event.id} />
 						))}

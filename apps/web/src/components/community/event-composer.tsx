@@ -14,6 +14,11 @@ import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import {
+	EYEBROW,
+	PANEL,
+	PRIMARY_ACTION,
+} from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
 import { authClient } from "@/src/lib/auth-client";
 import { commaList, formText } from "@/src/lib/form-values";
@@ -118,41 +123,36 @@ export function EventComposer({
 	return (
 		<div>
 			{authenticated ? (
-				<Button
+				<button
+					className={PRIMARY_ACTION}
 					onClick={() => setOpen((current) => !current)}
-					size="sm"
 					type="button"
 				>
-					<CalendarPlus className="size-3.5" />
+					<CalendarPlus aria-hidden="true" className="size-3.5" />
 					{open ? "Close form" : "Host a challenge"}
-				</Button>
+				</button>
 			) : (
-				<Link
-					className="inline-flex h-9 items-center justify-center gap-2 rounded-full bg-foreground px-4 font-semibold text-background text-xs hover:opacity-80"
-					href="/login?redirect=%2Fevents"
-				>
-					<CalendarPlus className="size-3.5" />
+				<Link className={PRIMARY_ACTION} href="/login?redirect=%2Fevents">
+					<CalendarPlus aria-hidden="true" className="size-3.5" />
 					Sign in to host
 				</Link>
 			)}
 
 			{open && authenticated && (
-				<section className="mt-5 rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
+				<section className={`${PANEL} mt-5`}>
 					<div className="flex items-start justify-between gap-4">
 						<div>
-							<p className="font-medium text-[10px] text-foreground/45 uppercase tracking-[0.13em]">
-								Community calendar
-							</p>
-							<h2 className="mt-1 font-semibold text-lg">
+							<p className={EYEBROW}>Community calendar</p>
+							<h2 className="mt-2 font-display text-[30px] leading-none sm:text-[36px]">
 								Host something worth building for
 							</h2>
-							<p className="mt-1 text-foreground/50 text-xs">
+							<p className="mt-2 text-[14px] text-foreground/55">
 								Challenges, hackathons, and meetups are welcome.
 							</p>
 						</div>
 						<Button
 							aria-label="Close event form"
-							className="-mt-1 -mr-1"
+							className="-mt-1 -mr-1 rounded-full bg-background hover:bg-frame-hover"
 							onClick={() => setOpen(false)}
 							size="icon-sm"
 							variant="ghost"
@@ -164,7 +164,7 @@ export function EventComposer({
 						<div className="grid gap-3 sm:grid-cols-2">
 							<div>
 								<label
-									className="mb-1.5 block font-medium text-xs"
+									className="mb-1.5 block font-medium text-[13px]"
 									htmlFor="event-title"
 								>
 									Event name
@@ -179,7 +179,7 @@ export function EventComposer({
 							</div>
 							<div>
 								<label
-									className="mb-1.5 block font-medium text-xs"
+									className="mb-1.5 block font-medium text-[13px]"
 									htmlFor="event-type"
 								>
 									Format
@@ -198,7 +198,7 @@ export function EventComposer({
 							</div>
 							<div>
 								<label
-									className="mb-1.5 block font-medium text-xs"
+									className="mb-1.5 block font-medium text-[13px]"
 									htmlFor="event-starts-at"
 								>
 									Starts
@@ -212,7 +212,7 @@ export function EventComposer({
 							</div>
 							<div>
 								<label
-									className="mb-1.5 block font-medium text-xs"
+									className="mb-1.5 block font-medium text-[13px]"
 									htmlFor="event-ends-at"
 								>
 									Ends
@@ -226,7 +226,7 @@ export function EventComposer({
 							</div>
 							<div>
 								<label
-									className="mb-1.5 block font-medium text-xs"
+									className="mb-1.5 block font-medium text-[13px]"
 									htmlFor="event-mode"
 								>
 									Where
@@ -251,7 +251,7 @@ export function EventComposer({
 							</div>
 							<div>
 								<label
-									className="mb-1.5 block font-medium text-xs"
+									className="mb-1.5 block font-medium text-[13px]"
 									htmlFor="event-location"
 								>
 									{mode === "online"
@@ -272,7 +272,7 @@ export function EventComposer({
 							</div>
 							<div>
 								<label
-									className="mb-1.5 block font-medium text-xs"
+									className="mb-1.5 block font-medium text-[13px]"
 									htmlFor="event-prize"
 								>
 									Prize (optional)
@@ -286,7 +286,7 @@ export function EventComposer({
 							</div>
 							<div>
 								<label
-									className="mb-1.5 block font-medium text-xs"
+									className="mb-1.5 block font-medium text-[13px]"
 									htmlFor="event-link"
 								>
 									Registration link (optional)
@@ -301,7 +301,7 @@ export function EventComposer({
 						</div>
 						<div>
 							<label
-								className="mb-1.5 block font-medium text-xs"
+								className="mb-1.5 block font-medium text-[13px]"
 								htmlFor="event-description"
 							>
 								What will people do?
@@ -317,7 +317,7 @@ export function EventComposer({
 						</div>
 						<div>
 							<label
-								className="mb-1.5 block font-medium text-xs"
+								className="mb-1.5 block font-medium text-[13px]"
 								htmlFor="event-tags"
 							>
 								Topics
@@ -330,10 +330,14 @@ export function EventComposer({
 							/>
 						</div>
 						<div className="flex justify-end">
-							<Button disabled={saving} size="sm" type="submit">
-								<CalendarPlus className="size-3.5" />
+							<button
+								className={PRIMARY_ACTION}
+								disabled={saving}
+								type="submit"
+							>
+								<CalendarPlus aria-hidden="true" className="size-3.5" />
 								{saving ? "Publishing..." : "Publish event"}
-							</Button>
+							</button>
 						</div>
 					</form>
 				</section>

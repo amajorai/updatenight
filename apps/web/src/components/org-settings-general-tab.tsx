@@ -159,7 +159,7 @@ export function GeneralTab({
 
 	return (
 		<div className="space-y-4">
-			<Card size="sm">
+			<Card className="bg-frame" size="sm">
 				<CardHeader>
 					<CardTitle>Logo</CardTitle>
 				</CardHeader>
@@ -219,7 +219,7 @@ export function GeneralTab({
 				</CardContent>
 			</Card>
 
-			<Card size="sm">
+			<Card className="bg-frame" size="sm">
 				<CardHeader>
 					<CardTitle>Organization Name</CardTitle>
 				</CardHeader>
@@ -245,7 +245,7 @@ export function GeneralTab({
 			</Card>
 
 			{currentRole === "owner" && (
-				<Card className="border border-destructive/20" size="sm">
+				<Card className="border border-destructive/20 bg-frame" size="sm">
 					<CardHeader>
 						<CardTitle className="text-destructive">Danger Zone</CardTitle>
 					</CardHeader>

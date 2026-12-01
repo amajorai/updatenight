@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, buttonVariants } from "@updatenight/ui/components/button";
+import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -12,6 +12,10 @@ import {
 	DiscoveryRow,
 	DiscoveryShell,
 } from "@/src/components/discovery";
+import {
+	PRIMARY_ACTION,
+	pillClass,
+} from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
@@ -35,6 +39,14 @@ function toDiscoveryEntry(save: SavedEntry): DiscoveryEntry {
 	};
 }
 
+/** A folder filter: a gallery pill that keeps its colour on hover. */
+function chipClass(on: boolean): string {
+	return pillClass(
+		on,
+		cn("h-8 px-3.5", on && "hover:bg-foreground hover:text-background")
+	);
+}
+
 interface Props {
 	authenticated: boolean;
 	initialCollections: CollectionItem[];
@@ -48,10 +60,11 @@ function LibraryUnauthenticated() {
 			<PageHeader className="mb-8" title="Saved" />
 			<EmptyState
 				action={
-					<Link className={buttonVariants({ size: "sm" })} href="/login">
+					<Link className={PRIMARY_ACTION} href="/login">
 						Sign in
 					</Link>
 				}
+				className="bg-frame"
 				description="Sign in to save tools, skills, MCP servers and component pages in one place."
 				icon={<Bookmark aria-hidden="true" className="size-5" />}
 				title="Nothing saved here yet"
@@ -64,6 +77,7 @@ function LibraryEmpty({ inFolder }: { inFolder: boolean }) {
 	if (inFolder) {
 		return (
 			<EmptyState
+				className="bg-frame"
 				description="Move saves into this folder from the save button on any entry."
 				icon={<Folder aria-hidden="true" className="size-5" />}
 				title="No saves in this folder"
@@ -73,13 +87,11 @@ function LibraryEmpty({ inFolder }: { inFolder: boolean }) {
 	return (
 		<EmptyState
 			action={
-				<Link
-					className={buttonVariants({ size: "sm", variant: "secondary" })}
-					href="/tools"
-				>
+				<Link className={PRIMARY_ACTION} href="/tools">
 					Browse the catalog
 				</Link>
 			}
+			className="bg-frame"
 			description="Save tools, skills and MCP servers with the bookmark button to find them here."
 			icon={<Bookmark aria-hidden="true" className="size-5" />}
 			title="Nothing saved yet"
@@ -176,12 +188,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 						<div className="mb-6 flex flex-wrap items-center gap-1.5">
 							<Button
 								aria-pressed={activeCollection === null}
-								className={cn(
-									"h-auto gap-1.5 rounded-full px-3 py-1 text-xs",
-									activeCollection === null
-										? "bg-foreground text-background hover:bg-foreground hover:text-background"
-										: "bg-foreground/8 text-foreground/60 hover:bg-foreground/12 hover:text-foreground"
-								)}
+								className={chipClass(activeCollection === null)}
 								onClick={() => setActiveCollection(null)}
 								variant="ghost"
 							>
@@ -200,12 +207,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 									>
 										<Button
 											aria-pressed={activeCollection === col._id}
-											className={cn(
-												"h-auto gap-1.5 rounded-full px-3 py-1 text-xs",
-												activeCollection === col._id
-													? "bg-foreground text-background hover:bg-foreground hover:text-background"
-													: "bg-foreground/8 text-foreground/60 hover:bg-foreground/12 hover:text-foreground"
-											)}
+											className={chipClass(activeCollection === col._id)}
 											onClick={() =>
 												setActiveCollection(
 													activeCollection === col._id ? null : col._id
@@ -239,12 +241,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 							{unsortedCount > 0 && (
 								<Button
 									aria-pressed={activeCollection === "__unsorted__"}
-									className={cn(
-										"h-auto gap-1.5 rounded-full px-3 py-1 text-xs",
-										activeCollection === "__unsorted__"
-											? "bg-foreground text-background hover:bg-foreground hover:text-background"
-											: "bg-foreground/8 text-foreground/60 hover:bg-foreground/12 hover:text-foreground"
-									)}
+									className={chipClass(activeCollection === "__unsorted__")}
 									onClick={() =>
 										setActiveCollection(
 											activeCollection === "__unsorted__"
@@ -263,7 +260,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 								<div className="flex items-center gap-1">
 									<Input
 										autoFocus
-										className="h-7 rounded-full border border-foreground/20 bg-foreground/5 px-3 text-xs placeholder:text-foreground/30 focus-visible:border-foreground/40"
+										className="h-9 rounded-full border-0 bg-frame px-4 text-[13.5px] placeholder:text-foreground/40"
 										disabled={creating}
 										maxLength={100}
 										onChange={(e) => setNewFolderName(e.target.value)}
@@ -304,7 +301,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 								</div>
 							) : (
 								<Button
-									className="h-auto gap-1 rounded-full px-3 py-1 text-foreground/40 text-xs hover:bg-foreground/8 hover:text-foreground/60"
+									className={chipClass(false)}
 									onClick={() => setNewFolderMode(true)}
 									variant="ghost"
 								>
@@ -314,20 +311,14 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 							)}
 						</div>
 					) : (
-						<div className="mb-6 flex items-center justify-between rounded-lg border border-border bg-muted/50 px-4 py-3">
+						<div className="mb-8 flex items-center justify-between gap-4 rounded-2xl bg-frame px-5 py-4">
 							<div className="flex items-center gap-2.5">
-								<Sparkles className="size-4 shrink-0 text-primary" />
-								<p className="text-foreground/70 text-sm">
+								<Sparkles className="size-4 shrink-0 text-foreground/50" />
+								<p className="text-[14px] text-foreground/70">
 									Organise your library into folders with a Pro plan.
 								</p>
 							</div>
-							<Link
-								className={cn(
-									buttonVariants({ variant: "default", size: "sm" }),
-									"shrink-0"
-								)}
-								href="/pricing"
-							>
+							<Link className={PRIMARY_ACTION} href="/pricing">
 								Upgrade
 							</Link>
 						</div>

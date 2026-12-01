@@ -135,13 +135,13 @@ export default function AiPage() {
 	return (
 		<div className="flex h-full min-h-0 min-w-0">
 			<section className="flex min-h-0 min-w-0 flex-1 flex-col">
-				<header className="flex shrink-0 items-center justify-between gap-4 border-border/60 border-b px-5 py-3">
+				<header className="flex shrink-0 items-center justify-between gap-4 border-border border-b px-5 py-3">
 					<div className="flex min-w-0 items-center gap-3">
-						<div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-300/10 dark:text-violet-200">
+						<div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-frame text-foreground/70">
 							<Sparkles aria-hidden="true" className="size-4" />
 						</div>
 						<div className="min-w-0">
-							<h1 className="truncate font-semibold text-sm">AI chat</h1>
+							<h1 className="truncate font-medium text-[15px]">AI chat</h1>
 							<p className="truncate text-muted-foreground text-xs">
 								Ask about tools, skills, and MCP servers
 							</p>

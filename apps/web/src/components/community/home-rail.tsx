@@ -3,18 +3,64 @@ import type {
 	PublicBuilderProfile,
 	ShowcaseProject,
 } from "@updatenight/types";
-import {
-	ArrowUpRight,
-	FlagTriangleRight,
-	Sparkles,
-	UsersRound,
-} from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import {
+	AVATAR,
+	QUIET_LINK,
+	SECTION_TITLE,
+} from "@/src/components/gallery/gallery-classes";
 
 interface ToolItem {
 	name: string;
 	slug: string;
 	tagline: string;
+}
+
+const ROW =
+	"flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-frame-hover";
+
+const DAY = new Intl.DateTimeFormat("en-SG", { day: "numeric" });
+const DAY_MONTH = new Intl.DateTimeFormat("en-SG", {
+	day: "numeric",
+	month: "short",
+});
+
+/** One block of the rail: a soft frame with a title and a link to all. */
+function RailSection({
+	children,
+	href,
+	linkLabel,
+	title,
+}: {
+	children: ReactNode;
+	href: string;
+	linkLabel: string;
+	title: string;
+}) {
+	return (
+		<section className="rounded-2xl bg-frame p-4">
+			<div className="mb-2 flex items-baseline justify-between gap-3 px-2">
+				<h2 className={SECTION_TITLE}>{title}</h2>
+				<Link className={QUIET_LINK} href={href}>
+					{linkLabel}
+				</Link>
+			</div>
+			{children}
+		</section>
+	);
+}
+
+/** Name and one line under it, for a row of the rail. */
+function RowText({ line, name }: { line: string; name: string }) {
+	return (
+		<span className="min-w-0 flex-1">
+			<span className="block truncate font-medium text-[13.5px]">{name}</span>
+			<span className="mt-0.5 block truncate text-[12px] text-foreground/50">
+				{line}
+			</span>
+		</span>
+	);
 }
 
 export function HomeRail({
@@ -31,123 +77,58 @@ export function HomeRail({
 	return (
 		<div className="space-y-4">
 			{profiles.length > 0 && (
-				<section className="rounded-2xl border border-border/70 bg-card p-4">
-					<div className="flex items-center justify-between gap-3">
-						<p className="font-semibold text-sm">People</p>
-						<UsersRound className="size-4 text-foreground/40" />
-					</div>
-					<div className="mt-4 space-y-3">
-						{profiles.slice(0, 3).map((profile) => (
-							<Link
-								className="flex items-center gap-2.5 rounded-lg py-1 transition-colors hover:bg-foreground/[0.03]"
-								href={`/people/${profile.handle}`}
-								key={profile.handle}
-							>
-								<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/7 font-semibold text-foreground/65 text-xs">
-									{profile.displayName.slice(0, 1).toUpperCase()}
-								</span>
-								<span className="min-w-0 flex-1">
-									<span className="block truncate font-medium text-xs">
-										{profile.displayName}
-									</span>
-									<span className="mt-0.5 block truncate text-[10px] text-foreground/45">
-										{profile.headline || "Software builder"}
-									</span>
-								</span>
-								<ArrowUpRight className="size-3.5 text-foreground/35" />
-							</Link>
-						))}
+				<RailSection href="/talent" linkLabel="View all" title="People">
+					{profiles.slice(0, 3).map((profile) => (
 						<Link
-							className="block pt-1 font-semibold text-xs hover:underline"
-							href="/talent"
+							className={ROW}
+							href={`/people/${profile.handle}`}
+							key={profile.handle}
 						>
-							View all <ArrowUpRight className="inline size-3.5" />
+							<span className={`${AVATAR} size-9 bg-background text-[13px]`}>
+								{profile.displayName.slice(0, 1).toUpperCase()}
+							</span>
+							<RowText
+								line={profile.headline || "Software builder"}
+								name={profile.displayName}
+							/>
 						</Link>
-					</div>
-				</section>
+					))}
+				</RailSection>
 			)}
 
 			{events.length > 0 && (
-				<section className="rounded-2xl border border-border/70 bg-card p-4">
-					<div className="flex items-center justify-between gap-3">
-						<p className="font-semibold text-sm">Challenges</p>
-						<FlagTriangleRight className="size-4 text-foreground/40" />
-					</div>
-					<div className="mt-3 space-y-3">
-						{events.slice(0, 2).map((event) => (
-							<div
-								className="rounded-xl bg-foreground/[0.035] p-3"
-								key={event.id}
-							>
-								<Link
-									className="block font-semibold text-xs hover:underline"
-									href={`/events/${event.id}`}
-								>
-									{event.title}
-								</Link>
-								<span className="mt-1 block text-[10px] text-foreground/45">
-									{new Date(event.startsAt).toLocaleDateString("en-SG", {
-										day: "numeric",
-										month: "short",
-									})}
-								</span>
-							</div>
-						))}
-					</div>
-					<Link
-						className="mt-3 inline-flex items-center gap-1 font-semibold text-xs hover:underline"
-						href="/events"
-					>
-						View all <ArrowUpRight className="size-3.5" />
-					</Link>
-				</section>
+				<RailSection href="/events" linkLabel="View all" title="Challenges">
+					{events.slice(0, 2).map((event) => (
+						<Link className={ROW} href={`/events/${event.id}`} key={event.id}>
+							<span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-background font-display text-[18px] leading-none">
+								{DAY.format(new Date(event.startsAt))}
+							</span>
+							<RowText
+								line={DAY_MONTH.format(new Date(event.startsAt))}
+								name={event.title}
+							/>
+						</Link>
+					))}
+				</RailSection>
 			)}
 
 			{(tools.length > 0 || projects.length > 0) && (
-				<section className="rounded-2xl border border-border/70 bg-card p-4">
-					<div className="flex items-center justify-between gap-3">
-						<div>
-							<p className="font-semibold text-sm">Tools</p>
-						</div>
-						<Sparkles className="size-4 text-foreground/40" />
-					</div>
-					<div className="mt-3 space-y-2">
-						{tools.slice(0, 4).map((tool) => (
-							<Link
-								className="block rounded-lg px-2 py-1.5 transition-colors hover:bg-foreground/[0.035]"
-								href={`/tools/${tool.slug}`}
-								key={tool.slug}
-							>
-								<span className="block truncate font-medium text-xs">
-									{tool.name}
-								</span>
-								<span className="mt-0.5 line-clamp-1 block text-[10px] text-foreground/45">
-									{tool.tagline}
-								</span>
-							</Link>
-						))}
-						{projects.slice(0, 1).map((project) => (
-							<Link
-								className="block rounded-lg px-2 py-1.5 transition-colors hover:bg-foreground/[0.035]"
-								href={`/projects/${project.id}`}
-								key={project.id}
-							>
-								<span className="block truncate font-medium text-xs">
-									{project.title}
-								</span>
-								<span className="mt-0.5 line-clamp-1 block text-[10px] text-foreground/45">
-									{project.tagline}
-								</span>
-							</Link>
-						))}
-					</div>
-					<Link
-						className="mt-2 inline-flex items-center gap-1 font-semibold text-xs hover:underline"
-						href="/directory"
-					>
-						Browse all <ArrowUpRight className="size-3.5" />
-					</Link>
-				</section>
+				<RailSection href="/directory" linkLabel="Browse all" title="Tools">
+					{tools.slice(0, 4).map((tool) => (
+						<Link className={ROW} href={`/tools/${tool.slug}`} key={tool.slug}>
+							<RowText line={tool.tagline} name={tool.name} />
+						</Link>
+					))}
+					{projects.slice(0, 1).map((project) => (
+						<Link
+							className={ROW}
+							href={`/projects/${project.id}`}
+							key={project.id}
+						>
+							<RowText line={project.tagline} name={project.title} />
+						</Link>
+					))}
+				</RailSection>
 			)}
 		</div>
 	);

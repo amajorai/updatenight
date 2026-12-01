@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getPayment } from "@/src/actions/get-payment";
 import { DashboardClient } from "@/src/components/dashboard-client";
 import type { DiscoveryEntry } from "@/src/components/discovery";
+import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -141,12 +142,12 @@ export default async function DashboardPage() {
 		(customerState?.activeSubscriptions?.length ?? 0) > 0;
 
 	return (
-		<div className="container mx-auto max-w-5xl px-4">
+		<PageShell>
 			<DashboardClient
 				data={data}
 				hasProSubscription={hasProSubscription}
 				session={session}
 			/>
-		</div>
+		</PageShell>
 	);
 }
