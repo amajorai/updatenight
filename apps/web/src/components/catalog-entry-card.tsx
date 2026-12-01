@@ -11,6 +11,7 @@ import {
 	EntryCard,
 	type EntryCardImageProps,
 	type EntryCardLayout,
+	type EntryCardLinkProps,
 	EntryCardPlaceholder,
 } from "@updatenight/ui/components/entry-card";
 import { Check, ExternalLink, Layers, MoreHorizontal } from "lucide-react";
@@ -46,6 +47,28 @@ function CardImage(props: EntryCardImageProps) {
 	return <Image {...props} onError={() => setFailed(true)} />;
 }
 
+/**
+ * The card's title link. It prefetches on hover, focus or touch instead of on
+ * entering the viewport, so a page of cards does not fetch every entry route.
+ */
+function CardLink(props: EntryCardLinkProps) {
+	const [active, setActive] = useState(false);
+	const activate = () => {
+		if (!active) {
+			setActive(true);
+		}
+	};
+	return (
+		<Link
+			{...props}
+			onFocus={activate}
+			onMouseEnter={activate}
+			onTouchStart={activate}
+			prefetch={active ? null : false}
+		/>
+	);
+}
+
 /** Card media: a resized next/image, or the name tile when there is none. */
 function EntryMedia({
 	entry,
@@ -78,8 +101,11 @@ function EntryMedia({
 	);
 }
 
-/** Secondary card actions. Holds the Stack toggle so it stays off the card face. */
-function CardMenu({ entry }: { entry: DiscoveryEntry }) {
+/**
+ * The menu items. They read the Stack only while the menu is open, so a page
+ * of cards does not re-render every card when the Stack loads or changes.
+ */
+function CardMenuItems({ entry }: { entry: DiscoveryEntry }) {
 	const { addItem, hydrated, items, removeItem } = useCatalogCart();
 	const item = cartItemForEntry(entry);
 	const inStack = items.some((cartItem) => cartItem.id === item.id);
@@ -92,6 +118,29 @@ function CardMenu({ entry }: { entry: DiscoveryEntry }) {
 	}
 
 	return (
+		<>
+			<DropdownMenuItem
+				disabled={!hydrated || (full && !inStack)}
+				onClick={() => (inStack ? removeItem(item.id) : addItem(item))}
+			>
+				{inStack ? <Check aria-hidden="true" /> : <Layers aria-hidden="true" />}
+				{stackLabel}
+			</DropdownMenuItem>
+			<DropdownMenuItem
+				render={
+					<a href={item.href} rel="noopener" target="_blank">
+						<ExternalLink aria-hidden="true" />
+						Open in new tab
+					</a>
+				}
+			/>
+		</>
+	);
+}
+
+/** Secondary card actions. Holds the Stack toggle so it stays off the card face. */
+function CardMenu({ entry }: { entry: DiscoveryEntry }) {
+	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				aria-label={`More actions for ${entry.name}`}
@@ -100,25 +149,7 @@ function CardMenu({ entry }: { entry: DiscoveryEntry }) {
 				<MoreHorizontal aria-hidden="true" className="size-4" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-48">
-				<DropdownMenuItem
-					disabled={!hydrated || (full && !inStack)}
-					onClick={() => (inStack ? removeItem(item.id) : addItem(item))}
-				>
-					{inStack ? (
-						<Check aria-hidden="true" />
-					) : (
-						<Layers aria-hidden="true" />
-					)}
-					{stackLabel}
-				</DropdownMenuItem>
-				<DropdownMenuItem
-					render={
-						<a href={item.href} rel="noopener" target="_blank">
-							<ExternalLink aria-hidden="true" />
-							Open in new tab
-						</a>
-					}
-				/>
+				<CardMenuItems entry={entry} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
@@ -157,7 +188,7 @@ export function CatalogEntryCard({
 				href={href}
 				kindLabel="Publisher"
 				layout={layout}
-				linkComponent={Link}
+				linkComponent={CardLink}
 				media={<EntryMedia entry={entry} fit="contain" sizes={sizes} />}
 				showPricing={false}
 			/>
@@ -192,7 +223,7 @@ export function CatalogEntryCard({
 			href={href}
 			imageComponent={CardImage}
 			layout={layout}
-			linkComponent={Link}
+			linkComponent={CardLink}
 			media={layout === "compact" ? undefined : media}
 			publisher={
 				entry.brand
