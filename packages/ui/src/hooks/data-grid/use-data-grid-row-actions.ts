@@ -1,5 +1,3 @@
-// biome-ignore lint/performance/noNamespaceImport: used extensively throughout the file
-
 import type { UseDataGridNavigationResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-navigation";
 import type { UseDataGridSelectionResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-selection";
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
@@ -15,7 +13,7 @@ import {
 } from "@updatenight/ui/lib/data-grid/navigation";
 import { scrollRowIntoView } from "@updatenight/ui/lib/data-grid/scroll";
 import type { CellPosition } from "@updatenight/ui/lib/data-grid/types";
-import * as React from "react";
+import { type MouseEvent, useCallback } from "react";
 
 interface UseDataGridRowActionsParams<TData> {
 	cellMapRef: UseDataGridStateResult<TData>["cellMapRef"];
@@ -44,7 +42,7 @@ function useDataGridRowActions<TData>({
 	rowVirtualizer,
 	store,
 }: UseDataGridRowActionsParams<TData>) {
-	const onScrollToRow = React.useCallback(
+	const onScrollToRow = useCallback(
 		async (opts: Partial<CellPosition>) => {
 			const rowIndex = opts?.rowIndex ?? 0;
 			const columnId = opts?.columnId;
@@ -132,8 +130,8 @@ function useDataGridRowActions<TData>({
 		[rowVirtualizer, propsRef, store, releaseFocusGuard]
 	);
 
-	const onRowAdd = React.useCallback(
-		async (event?: React.MouseEvent<HTMLDivElement>) => {
+	const onRowAdd = useCallback(
+		async (event?: MouseEvent<HTMLDivElement>) => {
 			if (propsRef.current.readOnly || !propsRef.current.onRowAdd) {
 				return;
 			}

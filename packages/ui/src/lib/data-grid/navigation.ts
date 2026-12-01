@@ -64,7 +64,7 @@ export function getRowScrollAlign(
 
 function getColumnStep(direction: "left" | "right", isRtl: boolean) {
 	const towardsEnd = direction === "right";
-	return towardsEnd !== isRtl ? 1 : -1;
+	return towardsEnd === isRtl ? -1 : 1;
 }
 
 interface GetNextCellPositionParams {

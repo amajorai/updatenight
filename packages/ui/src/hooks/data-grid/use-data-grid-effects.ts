@@ -1,5 +1,3 @@
-// biome-ignore lint/performance/noNamespaceImport: used extensively throughout the file
-
 import type { UseDataGridProps } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import type { UseDataGridCellEventsResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-cell-events";
 import type { UseDataGridKeyDownResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-keydown";
@@ -13,7 +11,7 @@ import { getCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
 import { SEARCH_SHORTCUT_KEY } from "@updatenight/ui/lib/data-grid/constants";
 import { getIsInPopover } from "@updatenight/ui/lib/data-grid/dom";
 import type { SearchState } from "@updatenight/ui/lib/data-grid/types";
-import * as React from "react";
+import { useEffect, useMemo } from "react";
 
 interface UseDataGridEffectsParams<TData> {
 	blurCell: UseDataGridCellEventsResult<TData>["blurCell"];
@@ -68,7 +66,7 @@ function useDataGridEffects<TData>({
 	store,
 	table,
 }: UseDataGridEffectsParams<TData>) {
-	const searchState = React.useMemo<SearchState | undefined>(() => {
+	const searchState = useMemo<SearchState | undefined>(() => {
 		if (!propsRef.current.enableSearch) {
 			return;
 		}
@@ -97,7 +95,7 @@ function useDataGridEffects<TData>({
 		onNavigateToPrevMatch,
 	]);
 
-	React.useEffect(() => {
+	useEffect(() => {
 		const dataGridElement = dataGridRef.current;
 		if (!dataGridElement) {
 			return;
@@ -109,7 +107,7 @@ function useDataGridEffects<TData>({
 		};
 	}, [onDataGridKeyDown]);
 
-	React.useEffect(() => {
+	useEffect(() => {
 		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: global keyboard shortcut handler
 		function onGlobalKeyDown(event: KeyboardEvent) {
 			const dataGridElement = dataGridRef.current;
@@ -177,7 +175,7 @@ function useDataGridEffects<TData>({
 		};
 	}, [propsRef, onSearchOpenChange, store, onSelectionClear]);
 
-	React.useEffect(() => {
+	useEffect(() => {
 		const currentState = store.getState();
 		const autoFocus = propsRef.current.autoFocus;
 
@@ -207,7 +205,7 @@ function useDataGridEffects<TData>({
 	}, [store, propsRef, data, columns, navigableColumnIds, focusCell]);
 
 	// Restore focus to container when virtualized cells are unmounted
-	React.useEffect(() => {
+	useEffect(() => {
 		const container = dataGridRef.current;
 		if (!container) {
 			return;
@@ -263,7 +261,7 @@ function useDataGridEffects<TData>({
 		};
 	}, [store]);
 
-	React.useEffect(() => {
+	useEffect(() => {
 		function onOutsideClick(event: MouseEvent) {
 			if (event.button === 2) {
 				return;
@@ -302,7 +300,7 @@ function useDataGridEffects<TData>({
 		};
 	}, [store, blurCell, onSelectionClear]);
 
-	React.useEffect(() => {
+	useEffect(() => {
 		function onSelectStart(event: Event) {
 			event.preventDefault();
 		}

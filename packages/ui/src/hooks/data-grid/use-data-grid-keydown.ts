@@ -1,5 +1,3 @@
-// biome-ignore lint/performance/noNamespaceImport: used extensively throughout the file
-
 import {
 	applyNavigationKey,
 	clearSelectedCells,
@@ -15,7 +13,7 @@ import type { UseDataGridSelectionResult } from "@updatenight/ui/hooks/data-grid
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
 import { SEARCH_SHORTCUT_KEY } from "@updatenight/ui/lib/data-grid/constants";
 import type { NavigationDirection } from "@updatenight/ui/lib/data-grid/types";
-import * as React from "react";
+import { useCallback } from "react";
 
 interface UseDataGridKeyDownParams<TData> {
 	blurCell: UseDataGridCellEventsResult<TData>["blurCell"];
@@ -58,7 +56,7 @@ function useDataGridKeyDown<TData>({
 	store,
 	tableRef,
 }: UseDataGridKeyDownParams<TData>) {
-	const onDataGridKeyDown = React.useCallback(
+	const onDataGridKeyDown = useCallback(
 		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: keyboard event handler
 		(event: KeyboardEvent) => {
 			const currentState = store.getState();

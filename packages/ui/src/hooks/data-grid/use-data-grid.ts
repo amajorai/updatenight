@@ -345,6 +345,10 @@ function useDataGrid<TData>({
 		}),
 		[
 			propsRef,
+			dataGridRef,
+			headerRef,
+			rowMapRef,
+			footerRef,
 			dir,
 			table,
 			tableMeta,

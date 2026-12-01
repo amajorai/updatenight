@@ -34,12 +34,13 @@ function getOptions(cellOpts: CellOpts | undefined) {
 		: [];
 }
 
-/** The parsed JSON, or undefined when the text is not JSON. */
-function tryParseJson(text: string): unknown {
+/** The parsed JSON when the text is a JSON array, otherwise null. */
+function parseJsonArray(text: string): unknown[] | null {
 	try {
-		return JSON.parse(text);
+		const parsed: unknown = JSON.parse(text);
+		return Array.isArray(parsed) ? parsed : null;
 	} catch {
-		return undefined;
+		return null;
 	}
 }
 
@@ -54,41 +55,58 @@ function isAbsoluteUrl(text: string): boolean {
 
 /** A list copied from a multi-select cell (JSON array) or typed as "a, b". */
 function parseList(text: string): string[] {
-	const parsed = tryParseJson(text);
-	if (Array.isArray(parsed)) {
+	const parsed = parseJsonArray(text);
+	if (parsed) {
 		return parsed.filter((item): item is string => typeof item === "string");
 	}
 	return text.split(",").map((item) => item.trim());
 }
 
+/** A copied ISO date as a local date string, or null. */
+function isoDateToText(text: string): string | null {
+	if (!ISO_DATE_REGEX.test(text)) {
+		return null;
+	}
+	const date = new Date(text);
+	return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString();
+}
+
+/** A copied file list (names) or option list as "a, b", or null. */
+function jsonListToText(text: string): string | null {
+	const parsed = parseJsonArray(text);
+	if (!parsed) {
+		return null;
+	}
+	if (parsed.length > 0 && parsed.every(getIsFileCellData)) {
+		return parsed.map((file) => file.name).join(", ");
+	}
+	if (parsed.every((item) => typeof item === "string")) {
+		return parsed.join(", ");
+	}
+	return null;
+}
+
+/** A copied checkbox value ("true" or "false") as "Checked" or "Unchecked", or null. */
+function booleanToText(text: string): string | null {
+	const lower = text.trim().toLowerCase();
+	if (lower === "true" || lower === "false") {
+		return lower === "true" ? "Checked" : "Unchecked";
+	}
+	return null;
+}
+
 /** Text cells: a copied date, list, file list or checkbox turns into readable text. */
 function parseText(text: string): PastedCellValue {
-	if (ISO_DATE_REGEX.test(text)) {
-		const date = new Date(text);
-		if (!Number.isNaN(date.getTime())) {
-			return accept(date.toLocaleDateString());
-		}
-	}
-
 	const firstChar = text[0];
+	let readable: string | null;
 	if (firstChar === "[") {
-		const parsed = tryParseJson(text);
-		if (Array.isArray(parsed)) {
-			if (parsed.length > 0 && parsed.every(getIsFileCellData)) {
-				return accept(parsed.map((file) => file.name).join(", "));
-			}
-			if (parsed.every((item) => typeof item === "string")) {
-				return accept(parsed.join(", "));
-			}
-		}
+		readable = jsonListToText(text);
 	} else if (firstChar === "t" || firstChar === "f") {
-		const lower = text.trim().toLowerCase();
-		if (lower === "true" || lower === "false") {
-			return accept(lower === "true" ? "Checked" : "Unchecked");
-		}
+		readable = booleanToText(text);
+	} else {
+		readable = isoDateToText(text);
 	}
-
-	return accept(text);
+	return accept(readable ?? text);
 }
 
 const PASTE_PARSERS: Partial<Record<CellVariant, PasteParser>> = {
@@ -124,8 +142,8 @@ const PASTE_PARSERS: Partial<Record<CellVariant, PasteParser>> = {
 			: accept(validated);
 	},
 	file: (text) => {
-		const parsed = tryParseJson(text);
-		if (!Array.isArray(parsed)) {
+		const parsed = parseJsonArray(text);
+		if (!parsed) {
 			return SKIP;
 		}
 		const validFiles = parsed.filter(getIsFileCellData);

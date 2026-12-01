@@ -8,6 +8,7 @@ import {
 } from "@updatenight/ui/hooks/data-grid/use-cell-editing";
 import { isPointerOutside } from "@updatenight/ui/lib/data-grid/dom";
 import {
+	type FileCellOptions,
 	getFileCellOptions,
 	getFileRejection,
 	getRejectionDescription,
@@ -28,6 +29,79 @@ function withoutId(ids: Set<string>, id: string): Set<string> {
 	const next = new Set(ids);
 	next.delete(id);
 	return next;
+}
+
+/** Splits picked files into the ones the cell takes and the refused ones with the reason. */
+function sortPickedFiles(newFiles: File[], options: FileCellOptions) {
+	const rejected: Array<{ name: string; reason: string }> = [];
+	const accepted: File[] = [];
+	for (const file of newFiles) {
+		const reason = getFileRejection(file, options);
+		if (reason) {
+			rejected.push({ name: file.name, reason });
+		} else {
+			accepted.push(file);
+		}
+	}
+	return { accepted, rejected };
+}
+
+type UploadFiles = (params: {
+	files: File[];
+	rowIndex: number;
+	columnId: string;
+}) => Promise<FileCellData[]>;
+
+/**
+ * Uploads the accepted files with the grid's upload handler, or keeps them as
+ * local blob URLs when there is none. Null when the upload failed (a toast
+ * says why).
+ */
+async function uploadAcceptedFiles({
+	accepted,
+	columnId,
+	onFilesUpload,
+	rowIndex,
+	tempFiles,
+}: {
+	accepted: File[];
+	columnId: string;
+	onFilesUpload: UploadFiles | undefined;
+	rowIndex: number;
+	tempFiles: FileCellData[];
+}): Promise<FileCellData[] | null> {
+	if (!onFilesUpload) {
+		return accepted.map((file, index) =>
+			toFileCellData(file, true, tempFiles[index]?.id)
+		);
+	}
+	try {
+		return await onFilesUpload({ files: accepted, rowIndex, columnId });
+	} catch (uploadError) {
+		const count = accepted.length;
+		toast.error(
+			uploadError instanceof Error
+				? uploadError.message
+				: `Failed to upload ${count} file${count === 1 ? "" : "s"}`
+		);
+		return null;
+	}
+}
+
+/** The files with each uploading entry replaced by its uploaded file; entries without a URL are dropped. */
+function replaceUploadingFiles(
+	files: FileCellData[],
+	uploadingIds: Set<string>,
+	uploadedFiles: FileCellData[]
+): FileCellData[] {
+	return files
+		.map((file) =>
+			uploadingIds.has(file.id)
+				? (uploadedFiles.find((uploaded) => uploaded.name === file.name) ??
+					file)
+				: file
+		)
+		.filter((file) => file.url !== undefined);
 }
 
 /** Drag and drop handlers for one drop area (the cell, or the editor's dropzone). */
@@ -159,17 +233,7 @@ export function useFileCell<TData>(props: DataGridCellProps<TData>) {
 				return;
 			}
 
-			const rejected: Array<{ name: string; reason: string }> = [];
-			const accepted: File[] = [];
-			for (const file of newFiles) {
-				const reason = getFileRejection(file, options);
-				if (reason) {
-					rejected.push({ name: file.name, reason });
-				} else {
-					accepted.push(file);
-				}
-			}
-
+			const { accepted, rejected } = sortPickedFiles(newFiles, options);
 			const firstRejected = rejected[0];
 			if (firstRejected) {
 				flashError(
@@ -188,40 +252,24 @@ export function useFileCell<TData>(props: DataGridCellProps<TData>) {
 			setFiles(filesWithTemp);
 			setUploadingFiles(uploadingIds);
 
-			let uploadedFiles: FileCellData[];
-			if (tableMeta?.onFilesUpload) {
-				try {
-					uploadedFiles = await tableMeta.onFilesUpload({
-						files: accepted,
-						rowIndex,
-						columnId,
-					});
-				} catch (uploadError) {
-					toast.error(
-						uploadError instanceof Error
-							? uploadError.message
-							: `Failed to upload ${accepted.length} file${accepted.length === 1 ? "" : "s"}`
-					);
-					setFiles((prev) => prev.filter((file) => !uploadingIds.has(file.id)));
-					setUploadingFiles(new Set());
-					return;
-				}
-			} else {
-				// No upload handler: keep the files as local blob URLs
-				uploadedFiles = accepted.map((file, index) =>
-					toFileCellData(file, true, tempFiles[index]?.id)
-				);
+			const uploadedFiles = await uploadAcceptedFiles({
+				accepted,
+				columnId,
+				onFilesUpload: tableMeta?.onFilesUpload,
+				rowIndex,
+				tempFiles,
+			});
+			if (!uploadedFiles) {
+				setFiles((prev) => prev.filter((file) => !uploadingIds.has(file.id)));
+				setUploadingFiles(new Set());
+				return;
 			}
 
-			const finalFiles = filesWithTemp
-				.map((file) =>
-					uploadingIds.has(file.id)
-						? (uploadedFiles.find((uploaded) => uploaded.name === file.name) ??
-							file)
-						: file
-				)
-				.filter((file) => file.url !== undefined);
-
+			const finalFiles = replaceUploadingFiles(
+				filesWithTemp,
+				uploadingIds,
+				uploadedFiles
+			);
 			setFiles(finalFiles);
 			setUploadingFiles(new Set());
 			saveValue(finalFiles);

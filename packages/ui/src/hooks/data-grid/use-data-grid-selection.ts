@@ -1,5 +1,3 @@
-// biome-ignore lint/performance/noNamespaceImport: used extensively throughout the file
-
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
 import { getCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
 import {
@@ -10,7 +8,7 @@ import type {
 	CellPosition,
 	CellUpdate,
 } from "@updatenight/ui/lib/data-grid/types";
-import * as React from "react";
+import { useCallback } from "react";
 
 interface UseDataGridSelectionParams<TData> {
 	columnIds: UseDataGridStateResult<TData>["columnIds"];
@@ -27,7 +25,7 @@ function useDataGridSelection<TData>({
 	store,
 	tableRef,
 }: UseDataGridSelectionParams<TData>) {
-	const onDataUpdate = React.useCallback(
+	const onDataUpdate = useCallback(
 		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: data update algorithm
 		(updates: CellUpdate | CellUpdate[]) => {
 			if (propsRef.current.readOnly) {
@@ -99,10 +97,10 @@ function useDataGridSelection<TData>({
 
 			propsRef.current.onDataChange?.(newData);
 		},
-		[propsRef]
+		[propsRef, tableRef]
 	);
 
-	const getIsCellSelected = React.useCallback(
+	const getIsCellSelected = useCallback(
 		(rowIndex: number, columnId: string) => {
 			const currentSelectionState = store.getState().selectionState;
 			return currentSelectionState.selectedCells.has(
@@ -112,14 +110,14 @@ function useDataGridSelection<TData>({
 		[store]
 	);
 
-	const onSelectionClear = React.useCallback(() => {
+	const onSelectionClear = useCallback(() => {
 		store.batch(() => {
 			store.setState("selectionState", createEmptySelectionState());
 			store.setState("rowSelection", {});
 		});
 	}, [store]);
 
-	const selectRange = React.useCallback(
+	const selectRange = useCallback(
 		(start: CellPosition, end: CellPosition, isSelecting = false) => {
 			store.setState(
 				"selectionState",
@@ -129,7 +127,7 @@ function useDataGridSelection<TData>({
 		[columnIds, store]
 	);
 
-	const selectAll = React.useCallback(() => {
+	const selectAll = useCallback(() => {
 		const rowCount = getRowCount();
 		const firstColumnId = columnIds[0];
 		const lastColumnId = columnIds.at(-1);
@@ -145,7 +143,7 @@ function useDataGridSelection<TData>({
 		);
 	}, [columnIds, getRowCount, selectRange, store]);
 
-	const selectColumn = React.useCallback(
+	const selectColumn = useCallback(
 		(columnId: string) => {
 			const rowCount = getRowCount();
 			if (rowCount === 0) {

@@ -183,6 +183,8 @@ function useDataGridTable<TData>({
 		[
 			propsRef,
 			store,
+			dataGridRef,
+			cellMapRef,
 			getIsCellSelected,
 			getIsSearchMatch,
 			getIsActiveSearchMatch,
