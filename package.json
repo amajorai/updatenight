@@ -42,6 +42,8 @@
     "dev:server": "portless api.updatenight turbo -F server dev",
     "bulk": "bun run --env-file=apps/server/.env packages/scraper/src/bulk/cli.ts",
     "check": "ultracite check",
+    "check:lines": "bun scripts/check-file-lines.ts --all",
+    "check:lines:baseline": "bun scripts/check-file-lines.ts --update-baseline",
     "test:auth": "bun test packages/auth/src/redirect.test.ts packages/auth/src/social-providers.test.ts",
     "fix": "ultracite fix",
     "prepare": "husky"

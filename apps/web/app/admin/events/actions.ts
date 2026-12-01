@@ -1,6 +1,11 @@
 "use server";
 
-import { serverFetch } from "@/src/lib/server-api";
+import {
+	type ActionResult,
+	fetchListOrEmpty,
+	runActionWith,
+	sendJson,
+} from "@/src/lib/server-action";
 
 export type AdminEventType = "challenge" | "hackathon" | "meetup";
 export type AdminEventStatus = "published" | "cancelled";
@@ -42,46 +47,31 @@ export type AdminEventPatch = Partial<AdminEventInput> & {
 };
 
 export async function fetchAdminEventsAction(): Promise<AdminEventRow[]> {
-	try {
-		return await serverFetch<AdminEventRow[]>("/api/admin/events");
-	} catch {
-		return [];
-	}
+	return await fetchListOrEmpty<AdminEventRow>("/api/admin/events");
 }
 
 export async function createAdminEventAction(
 	data: AdminEventInput
-): Promise<{ error?: string; id?: string; ok: boolean }> {
-	try {
-		const event = await serverFetch<{ id: string }>("/api/admin/events", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(data),
-		});
-		return { id: event.id, ok: true };
-	} catch (error) {
-		return {
-			ok: false,
-			error: error instanceof Error ? error.message : "Failed to create event.",
-		};
-	}
+): Promise<ActionResult & { id?: string }> {
+	return await runActionWith("Failed to create event.", async () => {
+		const event = await sendJson<{ id: string }>(
+			"/api/admin/events",
+			"POST",
+			data
+		);
+		return { id: event.id };
+	});
 }
 
 export async function updateAdminEventAction(
 	id: string,
 	data: AdminEventPatch
-): Promise<{ error?: string; event?: AdminEventRow; ok: boolean }> {
-	try {
-		const event = await serverFetch<AdminEventRow>(`/api/admin/events/${id}`, {
-			method: "PATCH",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(data),
-		});
-		return { event, ok: true };
-	} catch (error) {
-		return {
-			ok: false,
-			error: error instanceof Error ? error.message : "Failed to update event.",
-		};
-	}
+): Promise<ActionResult & { event?: AdminEventRow }> {
+	return await runActionWith("Failed to update event.", async () => ({
+		event: await sendJson<AdminEventRow>(
+			`/api/admin/events/${id}`,
+			"PATCH",
+			data
+		),
+	}));
 }

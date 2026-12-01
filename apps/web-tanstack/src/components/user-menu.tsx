@@ -1,199 +1,56 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { env } from "@updatenight/env/web";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
-import { env } from "@updatenight/env/web";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
+import {
+	type UserMenuItem,
+	UserMenuContent,
+	updateNightToolLinks,
+} from "@updatenight/ui/components/user-menu-content";
 import {
 	BookMarked,
-	BotMessageSquare,
-	Cable,
-	LogOut,
 	Megaphone,
-	Monitor,
-	Moon,
 	Settings,
 	Shield,
 	Sparkles,
-	Sun,
-	TerminalSquare,
 	User,
 } from "lucide-react";
-import { useTheme } from "next-themes";
-
 import { authClient } from "@/lib/auth-client";
-import { getDiceBearUrl } from "@/lib/avatar";
 
-function Avatar({
-	name,
-	image,
-	className = "h-7 w-7",
+type MenuHref =
+	| "/account"
+	| "/admin"
+	| "/advertise"
+	| "/library"
+	| "/pricing"
+	| "/profile";
+
+function menuSections(isAdmin: boolean): UserMenuItem<MenuHref>[][] {
+	const links: UserMenuItem<MenuHref>[] = [
+		{ href: "/library", icon: BookMarked, label: "Library" },
+		{ href: "/advertise", icon: Megaphone, label: "Advertise" },
+		{ href: "/account", icon: Settings, label: "Account Settings" },
+	];
+	if (isAdmin) {
+		links.push({ href: "/admin", icon: Shield, label: "Admin Panel" });
+	}
+	return [
+		[{ href: "/pricing", icon: Sparkles, label: "Get Pro", strong: true }],
+		links,
+		updateNightToolLinks(env.VITE_DOCS_URL),
+	];
+}
+
+export default function UserMenu({
+	variant = "default",
 }: {
-	name?: string | null;
-	image?: string | null;
-	className?: string;
+	variant?: "default" | "nav";
 }) {
-	const src = image ?? getDiceBearUrl(name ?? "user");
-	return (
-		<img
-			alt={name ?? "User"}
-			className={`${className} rounded-full object-cover`}
-			src={src}
-		/>
-	);
-}
-
-const themeOptions = [
-	{ value: "light", label: "Light", icon: Sun },
-	{ value: "dark", label: "Dark", icon: Moon },
-	{ value: "system", label: "System", icon: Monitor },
-] as const;
-
-function ThemeSection() {
-	const { theme, setTheme } = useTheme();
-
-	return (
-		<div className="px-2 py-1.5">
-			<p className="mb-2 text-muted-foreground text-xs">Theme</p>
-			<div className="grid grid-cols-3 gap-1">
-				{themeOptions.map(({ value, label, icon: Icon }) => (
-					<Button
-						variant="ghost"
-						className={`flex flex-col items-center gap-1 rounded-lg py-1.5 text-xs h-auto w-full ${
-							theme === value
-								? "bg-foreground/10 text-foreground hover:bg-foreground/10 hover:text-foreground"
-								: "text-muted-foreground hover:bg-foreground/5"
-						}`}
-						key={value}
-						onClick={() => setTheme(value)}
-					>
-						<Icon className="h-3.5 w-3.5" />
-						{label}
-					</Button>
-				))}
-			</div>
-		</div>
-	);
-}
-
-function DropdownContent({
-	session,
-	isAdmin,
-	onSignOut,
-}: {
-	session: { user: { name?: string | null; email?: string | null; image?: string | null } };
-	isAdmin: boolean;
-	onSignOut: () => void;
-}) {
-	const navigate = useNavigate();
-
-	return (
-		<DropdownMenuContent align="end" className="w-56 p-1.5">
-			<DropdownMenuItem
-				className="cursor-pointer gap-2.5 py-2"
-				onClick={() => navigate({ to: "/profile" })}
-			>
-				<Avatar className="h-7 w-7 shrink-0" image={session.user.image} name={session.user.name} />
-				<div className="min-w-0">
-					<p className="truncate font-medium text-sm leading-none">
-						{session.user.name}
-					</p>
-					<p className="mt-1 truncate text-muted-foreground text-xs leading-none">
-						{session.user.email}
-					</p>
-				</div>
-			</DropdownMenuItem>
-			<DropdownMenuSeparator />
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => navigate({ to: "/pricing" })}
-			>
-				<Sparkles className="size-3.5" />
-				Get Pro
-			</DropdownMenuItem>
-			<DropdownMenuSeparator />
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => navigate({ to: "/library" })}
-			>
-				<BookMarked className="size-3.5 text-muted-foreground" />
-				Library
-			</DropdownMenuItem>
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => navigate({ to: "/advertise" })}
-			>
-				<Megaphone className="size-3.5 text-muted-foreground" />
-				Advertise
-			</DropdownMenuItem>
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => navigate({ to: "/account" })}
-			>
-				<Settings className="size-3.5 text-muted-foreground" />
-				Account Settings
-			</DropdownMenuItem>
-			{isAdmin && (
-				<DropdownMenuItem
-					className="cursor-pointer gap-2"
-					onClick={() => navigate({ to: "/admin" })}
-				>
-					<Shield className="size-3.5 text-muted-foreground" />
-					Admin Panel
-				</DropdownMenuItem>
-			)}
-			<DropdownMenuSeparator />
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => window.open("https://github.com/amajorai/updatenight-cli", "_blank", "noopener,noreferrer")}
-			>
-				<TerminalSquare className="size-3.5 text-muted-foreground" />
-				CLI
-			</DropdownMenuItem>
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => window.open("https://github.com/amajorai/updatenight-mcp", "_blank", "noopener,noreferrer")}
-			>
-				<Cable className="size-3.5 text-muted-foreground" />
-				MCP Server
-			</DropdownMenuItem>
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				onClick={() => window.open("https://github.com/amajorai/updatenight-skill", "_blank", "noopener,noreferrer")}
-			>
-				<BotMessageSquare className="size-3.5 text-muted-foreground" />
-				Skill
-			</DropdownMenuItem>
-			{env.VITE_DOCS_URL && (
-				<DropdownMenuItem
-					className="cursor-pointer gap-2"
-					onClick={() => window.open(env.VITE_DOCS_URL!, "_blank", "noopener,noreferrer")}
-				>
-					<BookMarked className="size-3.5 text-muted-foreground" />
-					Docs
-				</DropdownMenuItem>
-			)}
-			<DropdownMenuSeparator />
-			<ThemeSection />
-			<DropdownMenuSeparator />
-			<DropdownMenuItem
-				className="cursor-pointer gap-2"
-				variant="destructive"
-				onClick={onSignOut}
-			>
-				<LogOut className="size-3.5" />
-				Sign Out
-			</DropdownMenuItem>
-		</DropdownMenuContent>
-	);
-}
-
-export default function UserMenu({ variant = "default" }: { variant?: "default" | "nav" }) {
 	const navigate = useNavigate();
 	const { data: session, isPending } = authClient.useSession();
 
@@ -236,30 +93,29 @@ export default function UserMenu({ variant = "default" }: { variant?: "default" 
 	const role = (session.user as { role?: string }).role ?? "user";
 	const isAdmin = role === "admin" || role === "editor";
 
-	if (variant === "nav") {
-		return (
-			<DropdownMenu>
-				<DropdownMenuTrigger className="flex flex-1 items-center justify-center py-4 text-foreground/40 outline-none transition-colors hover:text-foreground">
-					<Avatar className="h-5 w-5" image={session.user.image} name={session.user.name} />
-				</DropdownMenuTrigger>
-				<DropdownContent
-					isAdmin={isAdmin}
-					session={session}
-					onSignOut={handleSignOut}
-				/>
-			</DropdownMenu>
-		);
-	}
-
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger className="cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring">
-				<Avatar image={session.user.image} name={session.user.name} />
-			</DropdownMenuTrigger>
-			<DropdownContent
-				isAdmin={isAdmin}
-				session={session}
+			{variant === "nav" ? (
+				<DropdownMenuTrigger className="flex flex-1 items-center justify-center py-4 text-foreground/40 outline-none transition-colors hover:text-foreground">
+					<UserAvatar
+						className="h-5 w-5"
+						image={session.user.image}
+						name={session.user.name}
+					/>
+				</DropdownMenuTrigger>
+			) : (
+				<DropdownMenuTrigger className="cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring">
+					<UserAvatar image={session.user.image} name={session.user.name} />
+				</DropdownMenuTrigger>
+			)}
+			<UserMenuContent<MenuHref>
+				className="w-56 p-1.5"
+				linkProps={(href) => ({ onClick: () => navigate({ to: href }) })}
 				onSignOut={handleSignOut}
+				profileHref="/profile"
+				sections={menuSections(isAdmin)}
+				signOutLabel="Sign Out"
+				user={session.user}
 			/>
 		</DropdownMenu>
 	);

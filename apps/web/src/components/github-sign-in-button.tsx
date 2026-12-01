@@ -1,0 +1,76 @@
+"use client";
+
+import { GithubMark } from "@updatenight/icons/github";
+import { Button } from "@updatenight/ui/components/button";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { authClient } from "@/src/lib/auth-client";
+import { requireConnection } from "@/src/lib/offline/use-online";
+
+/** "Continue with GitHub" on the login and signup pages. */
+export function GitHubSignInButton({
+	errorMessage,
+	errorPage,
+	online,
+	returnPath,
+}: {
+	/** Toast text when GitHub sign in fails without a message. */
+	errorMessage: string;
+	/** Page GitHub sends the user back to on failure ("/login" or "/signup"). */
+	errorPage: string;
+	online: boolean;
+	/** Same origin path to land on after signing in. */
+	returnPath: string;
+}) {
+	const [isPending, setIsPending] = useState(false);
+	const isAttemptActive = useRef(false);
+
+	const handleClick = async () => {
+		if (isAttemptActive.current || !requireConnection()) {
+			return;
+		}
+		isAttemptActive.current = true;
+		let errorHandled = false;
+		const showError = (message: string) => {
+			if (errorHandled) {
+				return;
+			}
+			errorHandled = true;
+			isAttemptActive.current = false;
+			setIsPending(false);
+			toast.error(message);
+		};
+		setIsPending(true);
+		try {
+			await authClient.signIn.social(
+				{
+					callbackURL: `${window.location.origin}${returnPath}`,
+					errorCallbackURL: `${window.location.origin}${errorPage}?redirect=${encodeURIComponent(returnPath)}`,
+					provider: "github",
+				},
+				{
+					onError: (error) => {
+						showError(error.error.message || errorMessage);
+					},
+				}
+			);
+		} catch (error) {
+			showError(error instanceof Error ? error.message : errorMessage);
+		}
+	};
+
+	return (
+		<Button
+			className="w-full"
+			data-testid="github-oauth-button"
+			disabled={isPending || !online}
+			onClick={handleClick}
+			size="xl"
+			type="button"
+			variant="outline"
+		>
+			<GithubMark aria-hidden="true" className="size-5" />
+			{isPending ? "Connecting to GitHub..." : "Continue with GitHub"}
+		</Button>
+	);
+}

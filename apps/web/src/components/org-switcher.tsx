@@ -1,13 +1,5 @@
 "use client";
 
-import { Button } from "@updatenight/ui/components/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -20,127 +12,17 @@ import {
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
-import { Input } from "@updatenight/ui/components/input";
-import { Label } from "@updatenight/ui/components/label";
+import { OrgAvatar } from "@updatenight/ui/components/org-avatar";
+import {
+	CreateOrgDialog,
+	type Organization,
+} from "@updatenight/ui/components/org-create-dialog";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { Check, ChevronDown, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-
 import { authClient } from "@/src/lib/auth-client";
-import { getDiceBearUrl } from "@/src/lib/avatar";
-
-interface Organization {
-	id: string;
-	logo?: string | null;
-	name: string;
-	slug: string;
-}
-
-function toSlug(name: string) {
-	return name
-		.toLowerCase()
-		.trim()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
-}
-
-function OrgAvatar({
-	name,
-	logo,
-	size = "sm",
-}: {
-	name: string;
-	logo?: string | null;
-	size?: "sm" | "xs";
-}) {
-	const dim = size === "xs" ? "h-4 w-4" : "h-5 w-5";
-	const src = logo ?? getDiceBearUrl(name);
-	// biome-ignore lint/performance/noImgElement: external/dynamic avatar URL
-	// biome-ignore lint/correctness/useImageSize: size controlled via className
-	return <img alt={name} className={`${dim} rounded object-cover`} src={src} />;
-}
-
-function CreateOrgDialog({
-	open,
-	onOpenChange,
-	onCreated,
-}: {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
-	onCreated: (org: Organization) => void;
-}) {
-	const [name, setName] = useState("");
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	const slug = toSlug(name);
-
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-		if (!(name.trim() && slug)) {
-			return;
-		}
-		setLoading(true);
-		setError(null);
-		const { data, error: err } = await authClient.organization.create({
-			name: name.trim(),
-			slug,
-		});
-		setLoading(false);
-		if (err) {
-			setError(err.message ?? "Failed to create organization");
-			return;
-		}
-		if (data) {
-			onCreated(data as Organization);
-			onOpenChange(false);
-			setName("");
-		}
-	};
-
-	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Create Organization</DialogTitle>
-				</DialogHeader>
-				<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-					<div className="flex flex-col gap-1.5">
-						<Label className="font-medium text-sm" htmlFor="org-name">
-							Name
-						</Label>
-						<Input
-							id="org-name"
-							onChange={(e) => setName(e.target.value)}
-							placeholder="Acme Inc."
-							value={name}
-						/>
-						{slug && (
-							<p className="text-muted-foreground text-xs">
-								Slug: <span className="font-mono">{slug}</span>
-							</p>
-						)}
-					</div>
-					{error && <p className="text-destructive text-xs">{error}</p>}
-					<DialogFooter>
-						<Button
-							onClick={() => onOpenChange(false)}
-							type="button"
-							variant="outline"
-						>
-							Cancel
-						</Button>
-						<Button disabled={!slug || loading} type="submit">
-							{loading ? "Creating…" : "Create"}
-						</Button>
-					</DialogFooter>
-				</form>
-			</DialogContent>
-		</Dialog>
-	);
-}
 
 function useOrganizations() {
 	const { data: session } = authClient.useSession();
@@ -378,6 +260,7 @@ export default function OrgSwitcher() {
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<CreateOrgDialog
+				createOrganization={(input) => authClient.organization.create(input)}
 				onCreated={handleCreated}
 				onOpenChange={setCreateOpen}
 				open={createOpen}

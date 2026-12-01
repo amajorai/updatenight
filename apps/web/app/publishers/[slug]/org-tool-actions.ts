@@ -1,5 +1,11 @@
 "use server";
 
+import {
+	type ActionResult,
+	fetchListOrEmpty,
+	runAction,
+	sendJson,
+} from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
 
 interface OrgToolRow {
@@ -14,71 +20,44 @@ interface OrgToolRow {
 	url: string;
 }
 
+/** The API path of an organization's tools, or of one of them. */
+function orgToolsPath(orgId: string, orgToolId?: string): string {
+	const base = `/api/organizations/${encodeURIComponent(orgId)}/tools`;
+	return orgToolId ? `${base}/${encodeURIComponent(orgToolId)}` : base;
+}
+
 export async function fetchOrgToolsAction(
 	orgId: string
 ): Promise<OrgToolRow[]> {
-	try {
-		const tools = await serverFetch<OrgToolRow[]>(
-			`/api/organizations/${encodeURIComponent(orgId)}/tools`
-		);
-		return tools;
-	} catch {
-		return [];
-	}
+	return await fetchListOrEmpty<OrgToolRow>(orgToolsPath(orgId));
 }
 
 export async function addOrgToolAction(
 	orgId: string,
 	url: string,
 	ownedByOrg: boolean
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(`/api/organizations/${encodeURIComponent(orgId)}/tools`, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ url, ownedByOrg }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Failed to add tool.",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Failed to add tool.", () =>
+		sendJson(orgToolsPath(orgId), "POST", { url, ownedByOrg })
+	);
 }
 
 export async function deleteOrgToolAction(
 	orgId: string,
 	orgToolId: string
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(
-			`/api/organizations/${encodeURIComponent(orgId)}/tools/${encodeURIComponent(orgToolId)}`,
-			{ method: "DELETE" }
-		);
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Failed to delete tool.",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Failed to delete tool.", () =>
+		serverFetch(orgToolsPath(orgId, orgToolId), { method: "DELETE" })
+	);
 }
 
 export async function submitOrgToolPubliclyAction(
 	orgId: string,
 	orgToolId: string
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(
-			`/api/organizations/${encodeURIComponent(orgId)}/tools/${encodeURIComponent(orgToolId)}/submit`,
-			{ method: "POST" }
-		);
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Failed to submit.",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Failed to submit.", () =>
+		serverFetch(`${orgToolsPath(orgId, orgToolId)}/submit`, {
+			method: "POST",
+		})
+	);
 }

@@ -5,7 +5,7 @@ import { DefaultChatTransport } from "ai";
 import { lazy, Suspense } from "react";
 
 const AgentChat = lazy(() =>
-	import("@/components/agent-elements/agent-chat").then((m) => ({
+	import("@updatenight/ui/components/agent-elements/agent-chat").then((m) => ({
 		default: m.AgentChat,
 	})),
 );

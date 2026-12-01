@@ -15,7 +15,7 @@ const TanStackRouterDevtools = import.meta.env.DEV
 	: () => null;
 import { createMiddleware } from "@tanstack/react-start";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient } from "@/lib/query-client";
+import { createQueryClient } from "@updatenight/ui/lib/query-client";
 import { Toaster } from "@updatenight/ui/components/sonner";
 import { TooltipProvider } from "@updatenight/ui/components/tooltip";
 import { Toaster as SileoToaster } from "sileo";
@@ -27,6 +27,8 @@ import BottomNav from "../components/bottom-nav";
 import Header from "../components/header";
 
 import appCss from "../index.css?url";
+
+const queryClient = createQueryClient();
 
 export type RouterAppContext = Record<never, never>;
 

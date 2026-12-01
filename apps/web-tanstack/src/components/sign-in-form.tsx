@@ -1,146 +1,36 @@
-import { safeRedirect } from "@updatenight/config/security";
-import { useForm } from "@tanstack/react-form";
 import { Link, useSearch } from "@tanstack/react-router";
-import { Button } from "@updatenight/ui/components/button";
-import { Input } from "@updatenight/ui/components/input";
-import { sileo } from "sileo";
-import z from "zod";
-
+import { getSafeRedirectPath } from "@updatenight/auth/redirect";
+import { safeRedirect } from "@updatenight/config/security";
+import { SignInFormView } from "@updatenight/ui/components/sign-in-form-view";
+import { emailAuthCallbacks } from "@updatenight/ui/lib/email-auth-callbacks";
+import { sileoNotifier } from "@updatenight/ui/lib/sileo-notifier";
 import { authClient } from "@/lib/auth-client";
-
-import Loader from "./loader";
 import { PageHeader } from "./page-header";
 
+/** TanStack login form: shared view with Better Auth calls and sileo toasts. */
 export default function SignInForm() {
 	const { redirect } = useSearch({ from: "/login" });
 	const { isPending } = authClient.useSession();
 
-	const form = useForm({
-		defaultValues: {
-			email: "",
-			password: "",
-		},
-		onSubmit: async ({ value }) => {
-			await authClient.signIn.email(
-				{
-					email: value.email,
-					password: value.password,
-				},
-				{
-					onSuccess: () => {
-						const dest = safeRedirect(redirect);
-						window.location.href = dest;
-						sileo.success({ title: "Sign in successful" });
-					},
-					onError: (error) => {
-						sileo.error({ title: error.error.message || error.error.statusText });
-					},
-				},
-			);
-		},
-		validators: {
-			onSubmit: z.object({
-				email: z.email("Invalid email address"),
-				password: z.string().min(8, "Password must be at least 8 characters"),
-			}),
-		},
-	});
-
-	if (isPending) {
-		return <Loader />;
-	}
-
 	return (
-		<div className="flex h-full items-center justify-center">
-			<div className="w-full max-w-md p-6">
-				<div className="mb-6">
-					<PageHeader title="Welcome Back" subtitle="Sign in to your account" />
-				</div>
-
-				<form
-					className="space-y-3"
-					onSubmit={(e) => {
-						e.preventDefault();
-						e.stopPropagation();
-						form.handleSubmit();
-					}}
-				>
-					<form.Field name="email">
-						{(field) => (
-							<div className="space-y-1">
-								<Input
-									autoComplete="email"
-									id={field.name}
-									inputSize="xl"
-									name={field.name}
-									onBlur={field.handleBlur}
-									onChange={(e) => field.handleChange(e.target.value)}
-									placeholder="Email"
-									type="email"
-									value={field.state.value}
-								/>
-								{field.state.meta.errors.map((error) => (
-									<p className="text-red-500 text-xs" key={error?.message}>
-										{error?.message}
-									</p>
-								))}
-							</div>
-						)}
-					</form.Field>
-
-					<form.Field name="password">
-						{(field) => (
-							<div className="space-y-1">
-								<Input
-									autoComplete="current-password"
-									id={field.name}
-									inputSize="xl"
-									name={field.name}
-									onBlur={field.handleBlur}
-									onChange={(e) => field.handleChange(e.target.value)}
-									placeholder="Password"
-									type="password"
-									value={field.state.value}
-								/>
-								{field.state.meta.errors.map((error) => (
-									<p className="text-red-500 text-xs" key={error?.message}>
-										{error?.message}
-									</p>
-								))}
-							</div>
-						)}
-					</form.Field>
-
-					<form.Subscribe
-						selector={(state) => ({
-							canSubmit: state.canSubmit,
-							isSubmitting: state.isSubmitting,
-						})}
-					>
-						{({ canSubmit, isSubmitting }) => (
-							<Button
-								className="w-full"
-								disabled={!canSubmit || isSubmitting}
-								size="xl"
-								type="submit"
-							>
-								{isSubmitting ? "Signing in..." : "Sign In"}
-							</Button>
-						)}
-					</form.Subscribe>
-				</form>
-
-				<div className="mt-4 text-center text-sm">
-					<span className="text-muted-foreground">Need an account? </span>
-					<Link
-						className="text-primary underline-offset-4 hover:underline"
-						to="/signup"
-						search={{ redirect }}
-					>
-						Create account
-					</Link>
-				</div>
-			</div>
-		</div>
+		<SignInFormView
+			header={
+				<PageHeader subtitle="Sign in to your account" title="Welcome Back" />
+			}
+			onSubmit={(value) =>
+				authClient.signIn.email(
+					value,
+					emailAuthCallbacks({
+						notify: sileoNotifier,
+						returnPath: getSafeRedirectPath(safeRedirect(redirect)),
+						successMessage: "Sign in successful",
+					})
+				)
+			}
+			pending={isPending}
+			renderSwitchLink={(props) => (
+				<Link search={{ redirect }} to="/signup" {...props} />
+			)}
+		/>
 	);
 }

@@ -1,0 +1,108 @@
+"use client";
+
+import { Button } from "@updatenight/ui/components/button";
+import Loader from "@updatenight/ui/components/loader";
+import { Separator } from "@updatenight/ui/components/separator";
+import type { ReactNode } from "react";
+
+/** Props of the link to the other auth page; each app renders its own router link. */
+export interface AuthSwitchLinkProps {
+	children: ReactNode;
+	className: string;
+}
+
+/** What each app passes to the shared sign in and sign up forms. */
+export interface AuthFormFrameProps {
+	/** Another way in (for example a GitHub button), drawn below an OR line. */
+	alternative?: ReactNode;
+	/** The page title block; each app has its own page header. */
+	header: ReactNode;
+	/** Shown above the form (for example a connection notice). */
+	notice?: ReactNode;
+	/** False disables submitting. Defaults to true. */
+	online?: boolean;
+	/** True while the session or the page is still loading: shows a spinner. */
+	pending: boolean;
+	renderSwitchLink: (props: AuthSwitchLinkProps) => ReactNode;
+}
+
+/** Page frame of the sign in and sign up forms. */
+export function AuthFormLayout({
+	alternative,
+	children,
+	header,
+	notice,
+	onSubmit,
+	pending,
+	renderSwitchLink,
+	switchLabel,
+	switchPrompt,
+}: Omit<AuthFormFrameProps, "online"> & {
+	children: ReactNode;
+	onSubmit: () => void;
+	switchLabel: string;
+	switchPrompt: string;
+}) {
+	if (pending) {
+		return <Loader />;
+	}
+
+	return (
+		<div className="flex h-full items-center justify-center">
+			<div className="w-full max-w-md p-6">
+				<div className="mb-6">{header}</div>
+
+				{notice}
+
+				<form
+					className="space-y-3"
+					onSubmit={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						onSubmit();
+					}}
+				>
+					{children}
+				</form>
+
+				{alternative ? (
+					<>
+						<div className="my-5 flex items-center gap-3 text-muted-foreground text-xs">
+							<Separator aria-hidden="true" className="flex-1" />
+							<span>OR</span>
+							<Separator aria-hidden="true" className="flex-1" />
+						</div>
+						{alternative}
+					</>
+				) : null}
+
+				<div className="mt-4 text-center text-sm">
+					<span className="text-muted-foreground">{switchPrompt} </span>
+					{renderSwitchLink({
+						children: switchLabel,
+						className: "text-primary underline-offset-4 hover:underline",
+					})}
+				</div>
+			</div>
+		</div>
+	);
+}
+
+/** Full width submit button that shows a busy label while submitting. */
+export function AuthSubmitButton({
+	busyLabel,
+	disabled,
+	label,
+	submitting,
+}: {
+	busyLabel: string;
+	disabled: boolean;
+	label: string;
+	submitting: boolean;
+}) {
+	return (
+		<Button className="w-full" disabled={disabled} size="xl" type="submit">
+			{submitting ? busyLabel : label}
+		</Button>
+	);
+}

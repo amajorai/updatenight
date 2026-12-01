@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Dialog,
@@ -9,30 +8,11 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@updatenight/ui/components/dialog";
-import {
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-} from "@updatenight/ui/components/dropdown-menu";
-import { Input } from "@updatenight/ui/components/input";
-import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@updatenight/ui/components/native-select";
-import { Textarea } from "@updatenight/ui/components/textarea";
-import {
-	ArchiveIcon,
-	BotIcon,
-	CheckCircleIcon,
-	EditIcon,
-	Loader2Icon,
-	TrashIcon,
-} from "lucide-react";
-import { type FormEvent, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
-import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
 import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
 import { PageHeader } from "@/src/components/page-header";
@@ -43,332 +23,18 @@ import {
 	bulkProcessNewsAction,
 	bulkPublishNewsAction,
 	createNewsAction,
-	deleteNewsAction,
 	fetchAdminNews,
 	processNewsAction,
-	publishNewsAction,
-	unpublishNewsAction,
 	updateNewsAction,
 } from "./actions";
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const EMPTY_NEWS_FORM: NewsInput = {
-	title: "",
-	summary: "",
-	sourceUrl: "",
-	sourceName: "",
-	postedAt: new Date().toISOString().slice(0, 10),
-	topics: "",
-	status: "draft",
-};
-
-function newsToFormValues(row: NewsRow): NewsInput {
-	return {
-		title: row.title,
-		summary: row.summary,
-		sourceUrl: row.sourceUrl,
-		sourceName: row.sourceName,
-		postedAt: row.postedAt.slice(0, 10),
-		topics: row.topics.join(", "),
-		status: row.status as NewsInput["status"],
-	};
-}
-
-const NEWS_QUERY_KEY = ["admin", "news"] as const;
-
-// ---------------------------------------------------------------------------
-// Columns
-// ---------------------------------------------------------------------------
-
-const NEWS_COLUMNS: ColumnDef<NewsRow>[] = [
-	getDataGridSelectColumn<NewsRow>(),
-	{
-		accessorKey: "title",
-		header: "Title",
-		size: 300,
-		meta: { cell: { variant: "short-text" } },
-	},
-	{
-		accessorKey: "status",
-		header: "Status",
-		size: 110,
-		meta: {
-			cell: {
-				variant: "select",
-				options: [
-					{ value: "draft", label: "Draft" },
-					{ value: "published", label: "Published" },
-				],
-			},
-		},
-	},
-	{
-		accessorKey: "sourceName",
-		header: "Source",
-		size: 140,
-		meta: { cell: { variant: "short-text" } },
-	},
-	{
-		accessorKey: "topics",
-		header: "Topics",
-		size: 200,
-		cell: ({ getValue }) => {
-			const topics = getValue() as string[];
-			return (
-				<span className="px-2 text-muted-foreground text-xs">
-					{topics.join(", ")}
-				</span>
-			);
-		},
-	},
-	{
-		accessorKey: "postedAt",
-		header: "Posted",
-		size: 110,
-		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
-				{new Date(getValue() as string).toLocaleDateString()}
-			</span>
-		),
-	},
-	{
-		accessorKey: "sourceKind",
-		header: "Kind",
-		size: 90,
-		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
-				{(getValue() as string) ?? "manual"}
-			</span>
-		),
-	},
-	{
-		accessorKey: "aiProcessed",
-		header: () => "AI",
-		size: 80,
-		cell: ({ getValue }) => {
-			const v = getValue() as boolean | "processing";
-			if (v === "processing") {
-				return (
-					<Loader2Icon className="size-3 animate-spin text-muted-foreground" />
-				);
-			}
-			return (
-				<span
-					className={`text-xs ${v ? "text-green-500" : "text-muted-foreground"}`}
-				>
-					{v ? "done" : "pending"}
-				</span>
-			);
-		},
-	},
-	{
-		accessorKey: "sentiment",
-		header: "Sentiment",
-		size: 110,
-		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
-				{(getValue() as string) || "–"}
-			</span>
-		),
-	},
-	{
-		accessorKey: "category",
-		header: "Category",
-		size: 110,
-		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
-				{(getValue() as string) || "–"}
-			</span>
-		),
-	},
-	{
-		accessorKey: "aiModel",
-		header: "Model",
-		size: 160,
-		cell: ({ getValue }) => (
-			<span className="px-2 font-mono text-muted-foreground text-xs">
-				{(getValue() as string) || "–"}
-			</span>
-		),
-	},
-	{
-		accessorKey: "aiProcessedAt",
-		header: "Processed",
-		size: 110,
-		cell: ({ getValue }) => {
-			const value = getValue() as string | null | undefined;
-			return (
-				<span className="px-2 text-muted-foreground text-xs">
-					{value ? new Date(value).toLocaleDateString() : "–"}
-				</span>
-			);
-		},
-	},
-];
-
-// ---------------------------------------------------------------------------
-// NewsForm
-// ---------------------------------------------------------------------------
-
-interface NewsFormProps {
-	error: string | null;
-	initial: NewsInput;
-	onCancel: () => void;
-	onSubmit: (values: NewsInput) => Promise<void>;
-	saving: boolean;
-	submitLabel: string;
-}
-
-function NewsForm({
-	initial,
-	submitLabel,
-	onSubmit,
-	onCancel,
-	error,
-	saving,
-}: NewsFormProps) {
-	const [form, setForm] = useState<NewsInput>(initial);
-
-	function set<K extends keyof NewsInput>(key: K, value: NewsInput[K]) {
-		setForm((prev) => ({ ...prev, [key]: value }));
-	}
-
-	async function handleSubmit(e: FormEvent) {
-		e.preventDefault();
-		await onSubmit(form);
-	}
-
-	return (
-		<form className="space-y-4" onSubmit={handleSubmit}>
-			{error && (
-				<div className="rounded bg-red-500/10 px-3 py-2 text-red-400 text-sm">
-					{error}
-				</div>
-			)}
-			<div className="flex flex-col gap-1">
-				<label
-					className="font-normal text-foreground/50 text-xs"
-					htmlFor="n-title"
-				>
-					Title <span className="text-red-400">*</span>
-				</label>
-				<Input
-					id="n-title"
-					onChange={(e) => set("title", e.target.value)}
-					required
-					value={form.title}
-				/>
-			</div>
-			<div className="flex flex-col gap-1">
-				<label
-					className="font-normal text-foreground/50 text-xs"
-					htmlFor="n-summary"
-				>
-					Summary <span className="text-red-400">*</span>
-				</label>
-				<Textarea
-					id="n-summary"
-					onChange={(e) => set("summary", e.target.value)}
-					required
-					rows={3}
-					value={form.summary}
-				/>
-			</div>
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div className="flex flex-col gap-1">
-					<label
-						className="font-normal text-foreground/50 text-xs"
-						htmlFor="n-sourceUrl"
-					>
-						Source URL <span className="text-red-400">*</span>
-					</label>
-					<Input
-						id="n-sourceUrl"
-						onChange={(e) => set("sourceUrl", e.target.value)}
-						required
-						type="url"
-						value={form.sourceUrl}
-					/>
-				</div>
-				<div className="flex flex-col gap-1">
-					<label
-						className="font-normal text-foreground/50 text-xs"
-						htmlFor="n-sourceName"
-					>
-						Source name <span className="text-red-400">*</span>
-					</label>
-					<Input
-						id="n-sourceName"
-						onChange={(e) => set("sourceName", e.target.value)}
-						required
-						value={form.sourceName}
-					/>
-				</div>
-			</div>
-			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<div className="flex flex-col gap-1">
-					<label
-						className="font-normal text-foreground/50 text-xs"
-						htmlFor="n-postedAt"
-					>
-						Posted at <span className="text-red-400">*</span>
-					</label>
-					<Input
-						id="n-postedAt"
-						onChange={(e) => set("postedAt", e.target.value)}
-						required
-						type="date"
-						value={form.postedAt.slice(0, 10)}
-					/>
-				</div>
-				<div className="flex flex-col gap-1">
-					<label
-						className="font-normal text-foreground/50 text-xs"
-						htmlFor="n-status"
-					>
-						Status
-					</label>
-					<NativeSelect
-						className="w-full"
-						id="n-status"
-						onChange={(e) =>
-							set("status", e.target.value as NewsInput["status"])
-						}
-						value={form.status}
-					>
-						<NativeSelectOption value="draft">draft</NativeSelectOption>
-						<NativeSelectOption value="published">published</NativeSelectOption>
-					</NativeSelect>
-				</div>
-			</div>
-			<div className="flex flex-col gap-1">
-				<label
-					className="font-normal text-foreground/50 text-xs"
-					htmlFor="n-topics"
-				>
-					Topics <span className="text-foreground/30">(comma-separated)</span>
-				</label>
-				<Input
-					id="n-topics"
-					onChange={(e) => set("topics", e.target.value)}
-					placeholder="ai, tools, releases"
-					value={form.topics}
-				/>
-			</div>
-			<div className="flex gap-2 pt-1">
-				<Button disabled={saving} type="submit">
-					{saving ? "Saving…" : submitLabel}
-				</Button>
-				<Button onClick={onCancel} type="button" variant="ghost">
-					Cancel
-				</Button>
-			</div>
-		</form>
-	);
-}
+import { NEWS_COLUMNS } from "./news-columns";
+import { NewsForm } from "./news-form";
+import {
+	EMPTY_NEWS_FORM,
+	NEWS_QUERY_KEY,
+	newsToFormValues,
+} from "./news-helpers";
+import { NewsRowMenuItems } from "./news-row-menu";
 
 // ---------------------------------------------------------------------------
 // Main client component
@@ -622,93 +288,16 @@ export function NewsClient({ initialData }: NewsClientProps) {
 				return null;
 			}
 			return (
-				<>
-					<DropdownMenuItem
-						onClick={() => {
-							setFormError(null);
-							setEditItem(row);
-						}}
-					>
-						<EditIcon className="mr-2 size-3.5" />
-						Edit
-					</DropdownMenuItem>
-					<DropdownMenuItem
-						disabled={processingId === row._id}
-						onClick={() => handleProcess(row._id)}
-					>
-						<BotIcon className="mr-2 size-3.5" />
-						{processingId === row._id ? "Processing…" : "Process AI"}
-					</DropdownMenuItem>
-					{row.status === "draft" ? (
-						<DropdownMenuItem
-							onClick={async () => {
-								patchCache((prev) =>
-									prev.map((r) =>
-										r._id === row._id ? { ...r, status: "published" } : r
-									)
-								);
-								const result = await publishNewsAction(row._id);
-								if (!result.ok) {
-									invalidate();
-									toast.error(result.error ?? "Failed");
-									return;
-								}
-								toast.success("Published");
-							}}
-						>
-							<CheckCircleIcon className="mr-2 size-3.5" />
-							Publish
-						</DropdownMenuItem>
-					) : (
-						<DropdownMenuItem
-							onClick={async () => {
-								patchCache((prev) =>
-									prev.map((r) =>
-										r._id === row._id ? { ...r, status: "draft" } : r
-									)
-								);
-								const result = await unpublishNewsAction(row._id);
-								if (!result.ok) {
-									invalidate();
-									toast.error(result.error ?? "Failed");
-									return;
-								}
-								toast.success("Unpublished");
-							}}
-						>
-							<ArchiveIcon className="mr-2 size-3.5" />
-							Unpublish
-						</DropdownMenuItem>
-					)}
-					<DropdownMenuSeparator />
-					<DropdownMenuItem
-						onClick={async () => {
-							const confirmed = await confirm({
-								title: `Delete "${row.title}"?`,
-								description:
-									"This news item is deleted permanently. This cannot be undone.",
-								actionLabel: "Delete news item",
-								destructive: true,
-							});
-							if (!confirmed) {
-								return;
-							}
-							patchCache((prev) => prev.filter((r) => r._id !== row._id));
-							const result = await deleteNewsAction(row._id);
-							if (!result.ok) {
-								invalidate();
-								toast.error(result.error ?? "Failed");
-								return;
-							}
-							toast.success("Deleted");
-						}}
-						variant="destructive"
-					>
-						<TrashIcon className="mr-2 size-3.5" />
-						Delete
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-				</>
+				<NewsRowMenuItems
+					confirm={confirm}
+					handleProcess={handleProcess}
+					invalidate={invalidate}
+					patchCache={patchCache}
+					processingId={processingId}
+					row={row}
+					setEditItem={setEditItem}
+					setFormError={setFormError}
+				/>
 			);
 		},
 		// biome-ignore lint/correctness/useExhaustiveDependencies: handlers are stable refs defined in component scope

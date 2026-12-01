@@ -12,6 +12,7 @@ import { DefaultChatTransport } from "ai";
 import { Fingerprint, PanelRight, Sparkles } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AgentActivityPanel } from "@/src/components/agent-activity-panel";
+import { NextAgentImage } from "@/src/components/next-agent-image";
 import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
 import type {
 	AgentActivityCompletion,
@@ -27,7 +28,7 @@ import {
 import { requireConnection } from "@/src/lib/offline/use-online";
 
 const AgentChat = lazy(() =>
-	import("@/src/components/agent-elements/agent-chat").then((m) => ({
+	import("@updatenight/ui/components/agent-elements/agent-chat").then((m) => ({
 		default: m.AgentChat,
 	}))
 );
@@ -176,6 +177,7 @@ export default function AiPage() {
 							className="h-full px-4 py-4"
 							emptyStatePosition="center"
 							error={error}
+							imageComponent={NextAgentImage}
 							messages={messages}
 							onSend={handleSend}
 							onStop={stop}

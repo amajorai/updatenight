@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { apiPost } from "@/src/lib/api";
 import { authClient } from "@/src/lib/auth-client";
+import { commaList, formText } from "@/src/lib/form-values";
 
 interface EventPayload {
 	description: string;
@@ -37,10 +38,6 @@ function eventType(value: string): BuildEventType {
 	return "challenge";
 }
 
-function formText(formData: FormData, name: string): string {
-	return String(formData.get(name) ?? "").trim();
-}
-
 function readEventForm(
 	formData: FormData,
 	mode: "online" | "in-person"
@@ -59,10 +56,7 @@ function readEventForm(
 		prize: formText(formData, "prize"),
 		registrationUrl: formText(formData, "registrationUrl") || undefined,
 		startsAt: startsAt.toISOString(),
-		tags: formText(formData, "tags")
-			.split(",")
-			.map((tag) => tag.trim())
-			.filter(Boolean),
+		tags: commaList(formText(formData, "tags")),
 		title: formText(formData, "title"),
 		type: eventType(formText(formData, "type")),
 	};

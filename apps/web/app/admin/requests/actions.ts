@@ -1,5 +1,10 @@
 "use server";
 
+import {
+	type ActionResult,
+	runAction,
+	sendJson,
+} from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
 
 export async function markToolRequestReviewedAction(id: string): Promise<void> {
@@ -10,36 +15,16 @@ export async function markToolRequestReviewedAction(id: string): Promise<void> {
 
 export async function bulkMarkReviewedAction(
 	ids: string[]
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch("/api/tool-requests/admin/bulk-reviewed", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Bulk update failed",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Bulk update failed", () =>
+		sendJson("/api/tool-requests/admin/bulk-reviewed", "POST", { ids })
+	);
 }
 
 export async function bulkDeleteRequestsAction(
 	ids: string[]
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch("/api/tool-requests/admin/bulk-delete", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Bulk delete failed",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Bulk delete failed", () =>
+		sendJson("/api/tool-requests/admin/bulk-delete", "POST", { ids })
+	);
 }

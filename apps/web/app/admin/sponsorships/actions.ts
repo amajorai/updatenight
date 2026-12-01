@@ -1,50 +1,31 @@
 "use server";
 
-import { serverFetch } from "@/src/lib/server-api";
+import {
+	type ActionResult,
+	fetchListOrEmpty,
+	runAction,
+	sendJson,
+} from "@/src/lib/server-action";
 import type { SponsorshipRow } from "./sponsorships-client";
 
 export async function fetchAdminSponsorshipsAction(): Promise<
 	SponsorshipRow[]
 > {
-	try {
-		return await serverFetch<SponsorshipRow[]>("/api/admin/sponsorships");
-	} catch {
-		return [];
-	}
+	return await fetchListOrEmpty<SponsorshipRow>("/api/admin/sponsorships");
 }
 
 export async function bulkApproveSponsorshipsAction(
 	ids: string[]
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch("/api/admin/sponsorships/bulk-approve", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Bulk approve failed",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Bulk approve failed", () =>
+		sendJson("/api/admin/sponsorships/bulk-approve", "POST", { ids })
+	);
 }
 
 export async function bulkCancelSponsorshipsAction(
 	ids: string[]
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch("/api/admin/sponsorships/bulk-cancel", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Bulk cancel failed",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Bulk cancel failed", () =>
+		sendJson("/api/admin/sponsorships/bulk-cancel", "POST", { ids })
+	);
 }

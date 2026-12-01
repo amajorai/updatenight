@@ -5,6 +5,13 @@ import type {
 	ComponentPreview,
 	EntryBody,
 } from "@updatenight/types";
+import {
+	type ActionResult,
+	fetchListOrEmpty,
+	runAction,
+	runActionWith,
+	sendJson,
+} from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
 
 const KEY_FEATURE_SEPARATOR = /\r?\n/;
@@ -153,224 +160,106 @@ function toEntryApiInput(input: Partial<EntryInput>): EntryApiInput {
 }
 
 export async function fetchAdminEntries(): Promise<EntryRow[]> {
-	try {
-		return await serverFetch<EntryRow[]>("/api/admin/entries");
-	} catch {
-		return [];
-	}
+	return await fetchListOrEmpty<EntryRow>("/api/admin/entries");
 }
 
 export async function createEntryAction(
 	data: EntryInput
-): Promise<{ ok: boolean; id?: string; error?: string }> {
-	try {
-		const result = await serverFetch<{ _id: string }>("/api/admin/entries", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(toEntryApiInput(data)),
-		});
-		return { ok: true, id: result._id };
-	} catch (err) {
-		return {
-			ok: false,
-			error:
-				err instanceof Error ? err.message : "Unknown error creating entry",
-		};
-	}
+): Promise<ActionResult & { id?: string }> {
+	return await runActionWith("Unknown error creating entry", async () => {
+		const result = await sendJson<{ _id: string }>(
+			"/api/admin/entries",
+			"POST",
+			toEntryApiInput(data)
+		);
+		return { id: result._id };
+	});
 }
 
 export async function updateEntryAction(
 	id: string,
 	data: Partial<EntryInput>
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(`/api/admin/entries/${id}`, {
-			method: "PATCH",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(toEntryApiInput(data)),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error:
-				err instanceof Error ? err.message : "Unknown error updating entry",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Unknown error updating entry", () =>
+		sendJson(`/api/admin/entries/${id}`, "PATCH", toEntryApiInput(data))
+	);
 }
 
-export async function archiveEntryAction(
-	id: string
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(`/api/admin/entries/${id}`, {
-			method: "DELETE",
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error:
-				err instanceof Error ? err.message : "Unknown error archiving entry",
-		};
-	}
+export async function archiveEntryAction(id: string): Promise<ActionResult> {
+	return await runAction("Unknown error archiving entry", () =>
+		serverFetch(`/api/admin/entries/${id}`, { method: "DELETE" })
+	);
 }
 
-export async function publishEntryAction(
-	id: string
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(`/api/admin/entries/${id}`, {
-			method: "PATCH",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
-				status: "published",
-				publishedAt: new Date().toISOString(),
-			}),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error:
-				err instanceof Error ? err.message : "Unknown error publishing entry",
-		};
-	}
+export async function publishEntryAction(id: string): Promise<ActionResult> {
+	return await runAction("Unknown error publishing entry", () =>
+		sendJson(`/api/admin/entries/${id}`, "PATCH", {
+			status: "published",
+			publishedAt: new Date().toISOString(),
+		})
+	);
 }
 
 export async function bulkPublishEntriesAction(
 	ids: string[]
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch("/api/admin/entries/bulk-publish", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Bulk publish failed",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Bulk publish failed", () =>
+		sendJson("/api/admin/entries/bulk-publish", "POST", { ids })
+	);
 }
 
 export async function bulkArchiveEntriesAction(
 	ids: string[]
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch("/api/admin/entries/bulk-archive", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Bulk archive failed",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Bulk archive failed", () =>
+		sendJson("/api/admin/entries/bulk-archive", "POST", { ids })
+	);
 }
 
-export async function hardDeleteEntryAction(
-	id: string
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(`/api/admin/entries/${id}/hard`, {
-			method: "DELETE",
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error:
-				err instanceof Error ? err.message : "Unknown error deleting entry",
-		};
-	}
+export async function hardDeleteEntryAction(id: string): Promise<ActionResult> {
+	return await runAction("Unknown error deleting entry", () =>
+		serverFetch(`/api/admin/entries/${id}/hard`, { method: "DELETE" })
+	);
 }
 
 export async function bulkHardDeleteEntriesAction(
 	ids: string[]
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch("/api/admin/entries/bulk-hard-delete", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Bulk delete failed",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Bulk delete failed", () =>
+		sendJson("/api/admin/entries/bulk-hard-delete", "POST", { ids })
+	);
 }
 
-export async function processEntryAction(
-	id: string
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch(`/api/admin/entries/${id}/process`, {
-			method: "POST",
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Process failed",
-		};
-	}
+export async function processEntryAction(id: string): Promise<ActionResult> {
+	return await runAction("Process failed", () =>
+		serverFetch(`/api/admin/entries/${id}/process`, { method: "POST" })
+	);
 }
 
 export async function bulkProcessEntriesAction(
 	ids: string[]
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		await serverFetch("/api/admin/entries/bulk-process", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ids }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Bulk process failed",
-		};
-	}
+): Promise<ActionResult> {
+	return await runAction("Bulk process failed", () =>
+		sendJson("/api/admin/entries/bulk-process", "POST", { ids })
+	);
 }
 
 export async function fetchEntryUpdateRequestsAction(
 	entryId: string
 ): Promise<UpdateRequestRow[]> {
-	try {
-		return await serverFetch<UpdateRequestRow[]>(
-			`/api/admin/entries/${entryId}/update-requests`
-		);
-	} catch {
-		return [];
-	}
+	return await fetchListOrEmpty<UpdateRequestRow>(
+		`/api/admin/entries/${entryId}/update-requests`
+	);
 }
 
 export async function resolveUpdateRequestAction(
 	id: string,
 	status: "resolved" | "dismissed"
-): Promise<{ ok: boolean; error?: string }> {
-	try {
-		// id is the update request ID; backend only uses :reqId, :entryId is unused
-		await serverFetch(`/api/admin/entries/_/update-requests/${id}`, {
-			method: "PATCH",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ status }),
-		});
-		return { ok: true };
-	} catch (err) {
-		return {
-			ok: false,
-			error: err instanceof Error ? err.message : "Failed to update request",
-		};
-	}
+): Promise<ActionResult> {
+	// id is the update request ID; backend only uses :reqId, :entryId is unused
+	return await runAction("Failed to update request", () =>
+		sendJson(`/api/admin/entries/_/update-requests/${id}`, "PATCH", {
+			status,
+		})
+	);
 }

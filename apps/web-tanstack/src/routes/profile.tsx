@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { buttonVariants } from "@updatenight/ui/components/button";
 import { createServerFn } from "@tanstack/react-start";
-import { getDiceBearUrl } from "@/lib/avatar";
+import { buttonVariants } from "@updatenight/ui/components/button";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 
 import { authMiddleware } from "@/middleware/auth";
 
@@ -61,23 +61,6 @@ export const Route = createFileRoute("/profile")({
 	component: ProfilePage,
 });
 
-function ProfileAvatar({
-	name,
-	image,
-}: {
-	name?: string | null;
-	image?: string | null;
-}) {
-	const src = image ?? getDiceBearUrl(name ?? "user");
-	return (
-		<img
-			alt={name ?? "User"}
-			className="h-full w-full object-cover"
-			src={src}
-		/>
-	);
-}
-
 const KIND_LABEL: Record<string, string> = {
 	tool: "Tool",
 	skill: "Skill",
@@ -103,7 +86,7 @@ function ProfilePage() {
 					<div className="flex items-end justify-between">
 						{/* Avatar — overlaps banner */}
 						<div className="-mt-14 flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted sm:-mt-16 sm:h-24 sm:w-24">
-							<ProfileAvatar image={profile.image} name={profile.name} />
+							<UserAvatar className="h-full w-full" image={profile.image} name={profile.name} />
 						</div>
 						{/* Edit profile button */}
 						<div className="mt-3">

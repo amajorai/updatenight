@@ -1,3 +1,3 @@
-export function getDiceBearUrl(seed: string): string {
-	return `https://api.dicebear.com/9.x/thumbs/svg?seed=${encodeURIComponent(seed)}`;
-}
+// Kept only for the admin users columns (claimed by dry-grid); repoint them to
+// @updatenight/ui/lib/avatar after the merge and delete this file.
+export { getDiceBearUrl } from "@updatenight/ui/lib/avatar";

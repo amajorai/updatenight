@@ -1,3 +1,5 @@
+import { isRecord } from "./is-record";
+
 export const MAX_AGENT_ACTIVITY_ITEMS = 50;
 export const MAX_AGENT_ACTIVITY_TITLE_LENGTH = 80;
 
@@ -213,10 +215,6 @@ function parseAgentActivityCandidate(
 	}
 
 	return null;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isTimestamp(value: unknown): value is string {
