@@ -7,6 +7,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+	AVATAR,
+	FIELD,
+	PANEL,
+	TAG,
+} from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
 
 const postTypeLabels: Record<CommunityPost["type"], string> = {
@@ -90,40 +96,38 @@ export function FeedPostCard({
 	const typeLabel = postTypeLabels[initialPost.type];
 
 	return (
-		<article className="rounded-2xl border border-border/70 bg-card p-5 sm:p-6">
+		<article className={PANEL}>
 			<div className="flex items-start justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-3">
 					<Link
 						aria-label={`View ${initialPost.author.name}'s profile`}
-						className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground/7 font-semibold text-foreground/65 text-sm"
+						className={`${AVATAR} size-10 bg-background text-sm`}
 						href={`/people/${initialPost.author.handle}`}
 					>
 						{initialPost.author.name.slice(0, 1).toUpperCase()}
 					</Link>
 					<div className="min-w-0">
 						<Link
-							className="block truncate font-semibold text-sm hover:underline"
+							className="block truncate font-medium text-[14.5px] hover:underline"
 							href={`/people/${initialPost.author.handle}`}
 						>
 							{initialPost.author.name}
 						</Link>
-						<p className="truncate text-foreground/40 text-xs">
+						<p className="truncate text-[12.5px] text-foreground/45">
 							@{initialPost.author.handle} · {shortDate(initialPost.createdAt)}
 						</p>
 					</div>
 				</div>
-				<span className="shrink-0 rounded-full bg-foreground/5 px-2.5 py-1 text-[10px] text-foreground/55">
-					{typeLabel}
-				</span>
+				<span className={`${TAG} shrink-0 bg-background`}>{typeLabel}</span>
 			</div>
 
-			<p className="mt-4 whitespace-pre-wrap text-[14px] text-foreground/85 leading-relaxed">
+			<p className="mt-4 whitespace-pre-wrap text-[15px] text-foreground/80 leading-relaxed">
 				{initialPost.body}
 			</p>
 
 			{initialPost.projectId && (
 				<Link
-					className="mt-3 inline-flex items-center gap-1 font-semibold text-xs hover:underline"
+					className="mt-3 inline-flex items-center gap-1 font-medium text-[13.5px] hover:underline"
 					href={`/projects/${initialPost.projectId}`}
 				>
 					View the project <ArrowUpRight className="size-3.5" />
@@ -133,17 +137,14 @@ export function FeedPostCard({
 			{initialPost.tags.length > 0 && (
 				<div className="mt-3 flex flex-wrap gap-1.5">
 					{initialPost.tags.map((tag) => (
-						<span
-							className="rounded-full bg-foreground/5 px-2.5 py-1 text-[10px] text-foreground/55"
-							key={tag}
-						>
+						<span className={`${TAG} bg-background`} key={tag}>
 							#{tag}
 						</span>
 					))}
 				</div>
 			)}
 
-			<div className="mt-4 flex items-center gap-1 border-border/60 border-t pt-3">
+			<div className="mt-4 flex items-center gap-1 border-border border-t pt-3">
 				<Button
 					aria-pressed={liked}
 					className={
@@ -168,25 +169,27 @@ export function FeedPostCard({
 					{commentCount}
 					<span className="sr-only">replies</span>
 				</Button>
-				<div className="ml-auto text-[10px] text-foreground/35">
+				<div className="ml-auto text-[12px] text-foreground/40">
 					Build in public
 				</div>
 			</div>
 
 			{replyOpen && (
-				<div className="mt-3 border-border/60 border-t pt-3">
+				<div className="mt-3 border-border border-t pt-3">
 					{comments.length > 0 && (
 						<div className="space-y-3 pb-3">
 							{comments.map((comment) => (
 								<div className="flex gap-2.5" key={comment.id}>
-									<span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/7 font-semibold text-[10px] text-foreground/60">
+									<span
+										className={`${AVATAR} size-7 bg-background text-[11px]`}
+									>
 										{comment.author.name.slice(0, 1).toUpperCase()}
 									</span>
-									<div className="min-w-0 flex-1 rounded-xl bg-foreground/[0.035] px-3 py-2">
-										<p className="font-semibold text-xs">
+									<div className="min-w-0 flex-1 rounded-xl bg-background px-3.5 py-2.5">
+										<p className="font-medium text-[13px]">
 											{comment.author.name}
 										</p>
-										<p className="mt-1 whitespace-pre-wrap text-foreground/70 text-xs leading-relaxed">
+										<p className="mt-1 whitespace-pre-wrap text-[13px] text-foreground/70 leading-relaxed">
 											{comment.body}
 										</p>
 									</div>
@@ -199,7 +202,7 @@ export function FeedPostCard({
 							Write a reply
 						</label>
 						<input
-							className="h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-ring"
+							className={`${FIELD} h-10 min-w-0 flex-1 rounded-full px-4`}
 							id={`reply-${initialPost.id}`}
 							maxLength={800}
 							onChange={(event) => setReply(event.target.value)}
@@ -209,6 +212,7 @@ export function FeedPostCard({
 						<Button
 							aria-label="Post reply"
 							disabled={!reply.trim() || saving}
+							className="rounded-full"
 							size="icon"
 							type="submit"
 						>
@@ -216,7 +220,7 @@ export function FeedPostCard({
 						</Button>
 					</form>
 					{!authenticated && (
-						<p className="mt-2 text-foreground/45 text-xs">
+						<p className="mt-2 text-[13px] text-foreground/45">
 							<Link className="underline underline-offset-2" href="/login">
 								Sign in
 							</Link>{" "}

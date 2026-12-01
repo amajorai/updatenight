@@ -1,11 +1,16 @@
 "use client";
 
 import type { BuildEvent } from "@updatenight/types";
-import { Button } from "@updatenight/ui/components/button";
+import { cn } from "@updatenight/ui/lib/utils";
 import { Check, ExternalLink, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import {
+	PRIMARY_ACTION,
+	SECONDARY_ACTION,
+	SECTION_TITLE,
+} from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
 import { authClient } from "@/src/lib/auth-client";
 
@@ -62,33 +67,36 @@ export function EventActions({
 	}
 
 	return (
-		<div className="rounded-2xl border border-border/70 bg-card p-5">
-			<p className="font-semibold text-sm">Take part</p>
-			<p className="mt-1.5 flex items-center gap-1.5 text-foreground/45 text-xs">
+		<div className="rounded-2xl bg-frame p-5">
+			<p className={SECTION_TITLE}>Take part</p>
+			<p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-foreground/50">
 				<Users className="size-3.5" />
 				{participantCount} {participantCount === 1 ? "builder" : "builders"}{" "}
 				joined
 			</p>
 			{isPast && (
-				<div className="mt-4 rounded-xl bg-foreground/5 px-3 py-2.5 text-center font-medium text-foreground/50 text-xs">
+				<div className="mt-4 rounded-full bg-background px-3 py-2.5 text-center text-[13px] text-foreground/50">
 					This event has ended
 				</div>
 			)}
 			{!isPast && authenticated && (
-				<Button
-					className="mt-4 w-full"
+				<button
+					className={cn(
+						"mt-4 w-full",
+						joined ? SECONDARY_ACTION : PRIMARY_ACTION,
+						joined && "bg-background"
+					)}
 					disabled={saving}
 					onClick={updateParticipation}
-					size="sm"
-					variant={joined ? "outline" : "default"}
+					type="button"
 				>
 					{joined && <Check className="size-3.5" />}
 					{saving ? "Saving..." : joinLabel}
-				</Button>
+				</button>
 			)}
 			{!(isPast || authenticated) && (
 				<Link
-					className="mt-4 flex h-9 items-center justify-center rounded-full bg-foreground px-4 font-semibold text-background text-xs hover:opacity-80"
+					className={cn("mt-4 w-full", PRIMARY_ACTION)}
 					href={`/login?redirect=${encodeURIComponent(`/events/${event.id}`)}`}
 				>
 					Sign in to join
@@ -96,7 +104,7 @@ export function EventActions({
 			)}
 			{event.registrationUrl && (
 				<a
-					className="mt-3 inline-flex w-full items-center justify-center gap-1.5 text-foreground/55 text-xs hover:text-foreground"
+					className="mt-3 inline-flex w-full items-center justify-center gap-1.5 text-[13px] text-foreground/55 hover:text-foreground"
 					href={event.registrationUrl}
 					rel="noopener noreferrer"
 					target="_blank"

@@ -1,12 +1,21 @@
 import type { BuildCoverStyle, ShowcaseProject } from "@updatenight/types";
-import { ArrowUpRight, Code2, ExternalLink, Globe2 } from "lucide-react";
+import {
+	type GithubRepoRef,
+	MediaPill,
+	RepoTile,
+} from "@updatenight/ui/components/entry-card-media";
+import { cn } from "@updatenight/ui/lib/utils";
+import { Code2, Globe2 } from "lucide-react";
 import Link from "next/link";
+import { AVATAR, PICTURE } from "@/src/components/gallery/gallery-classes";
+import { sourceIconUrl } from "@/src/lib/news";
 
-const coverStyles: Record<BuildCoverStyle, string> = {
-	blue: "bg-gradient-to-br from-sky-200 via-blue-100 to-indigo-200",
-	mint: "bg-gradient-to-br from-emerald-100 via-teal-100 to-lime-100",
-	orange: "bg-gradient-to-br from-orange-200 via-amber-100 to-rose-100",
-	violet: "bg-gradient-to-br from-violet-200 via-fuchsia-100 to-indigo-100",
+/** A soft wash of the colours the builder picked, behind the picture. */
+const coverWash: Record<BuildCoverStyle, string> = {
+	blue: "from-sky-300 to-indigo-300",
+	mint: "from-emerald-200 to-lime-200",
+	orange: "from-orange-300 to-rose-200",
+	violet: "from-violet-300 to-fuchsia-200",
 };
 
 const projectTypeLabels = {
@@ -16,144 +25,150 @@ const projectTypeLabels = {
 	"open-source": "Open source",
 } as const;
 
-const chartBars = [
-	{ id: "first", height: 34 },
-	{ id: "second", height: 58 },
-	{ id: "third", height: 44 },
-	{ id: "fourth", height: 76 },
-	{ id: "fifth", height: 52 },
-	{ id: "sixth", height: 88 },
-	{ id: "seventh", height: 66 },
-	{ id: "eighth", height: 100 },
-] as const;
+/** Owner and repo of a github.com source link, or null for other links. */
+function githubRepoFromUrl(url?: string): GithubRepoRef | null {
+	if (!url) {
+		return null;
+	}
+	try {
+		const parsed = new URL(url);
+		if (parsed.hostname !== "github.com") {
+			return null;
+		}
+		const [owner, repo] = parsed.pathname.split("/").filter(Boolean);
+		return owner && repo ? { owner, repo } : null;
+	} catch {
+		return null;
+	}
+}
 
-export function ProjectArtwork({ project }: { project: ShowcaseProject }) {
+/** The icon of the live site and the name in the display serif. */
+function SiteTile({ project }: { project: ShowcaseProject }) {
+	const icon = sourceIconUrl(project.demoUrl ?? "", 128);
 	return (
-		<div
-			aria-hidden="true"
-			className={`relative isolate aspect-[1.55] overflow-hidden rounded-t-[inherit] p-4 sm:p-5 ${coverStyles[project.coverStyle]}`}
-		>
-			<div className="absolute -top-14 -right-10 size-48 rounded-full bg-white/30 blur-2xl" />
-			<div className="absolute -bottom-24 -left-8 size-52 rounded-full bg-black/5 blur-3xl" />
-			<div className="relative mx-auto flex h-full w-full max-w-[390px] translate-y-1 flex-col overflow-hidden rounded-xl border border-black/10 bg-white/85 p-3 shadow-[0_20px_50px_-24px_rgba(20,20,35,0.5)] backdrop-blur sm:p-4">
-				<div className="flex items-center justify-between border-black/6 border-b pb-2.5">
-					<div className="flex items-center gap-1.5">
-						<span className="size-1.5 rounded-full bg-black/15" />
-						<span className="size-1.5 rounded-full bg-black/15" />
-						<span className="size-1.5 rounded-full bg-black/15" />
-					</div>
-					<div className="h-1.5 w-16 rounded-full bg-black/8" />
-				</div>
-				<div className="grid min-h-0 flex-1 grid-cols-[38px_1fr] gap-3 pt-3">
-					<div className="flex flex-col items-center gap-2 rounded-lg bg-black/[0.035] py-2">
-						<span className="size-3 rounded bg-black/12" />
-						<span className="size-3 rounded bg-black/8" />
-						<span className="size-3 rounded bg-black/8" />
-						<span className="size-3 rounded bg-black/8" />
-					</div>
-					<div className="flex min-w-0 flex-col">
-						<div className="h-2 w-1/3 rounded-full bg-black/12" />
-						<div className="mt-2 truncate font-semibold text-[10px] text-black/75 sm:text-xs">
-							{project.title}
-						</div>
-						<div className="mt-3 grid flex-1 grid-cols-3 gap-1.5">
-							<div className="rounded-md bg-black/[0.045] p-1.5">
-								<span className="block h-1 w-7 rounded-full bg-black/10" />
-								<span className="mt-2 block h-3 w-8 rounded-sm bg-black/12" />
-							</div>
-							<div className="rounded-md bg-black/[0.045] p-1.5">
-								<span className="block h-1 w-5 rounded-full bg-black/10" />
-								<span className="mt-2 block h-3 w-6 rounded-sm bg-black/12" />
-							</div>
-							<div className="rounded-md bg-black/[0.045] p-1.5">
-								<span className="block h-1 w-7 rounded-full bg-black/10" />
-								<span className="mt-2 block h-3 w-8 rounded-sm bg-black/12" />
-							</div>
-						</div>
-						<div className="mt-2 flex flex-1 items-end gap-1 rounded-md bg-black/[0.035] px-2 pt-2">
-							{chartBars.map(({ height, id }) => (
-								<span
-									className="flex-1 rounded-t-sm bg-black/20"
-									key={id}
-									style={{ height: `${height}%` }}
-								/>
-							))}
-						</div>
-					</div>
-				</div>
-			</div>
-			<div className="absolute right-5 bottom-4 rounded-full border border-black/10 bg-white/80 px-2.5 py-1 font-medium text-[9px] text-black/55 backdrop-blur">
-				{project.category}
-			</div>
+		<div className="flex size-full flex-col items-center justify-center gap-3 bg-frame px-6 text-center">
+			{icon && (
+				// biome-ignore lint/performance/noImgElement: small site icon from another host
+				<img
+					alt=""
+					className="size-12 rounded-[22%] bg-background object-cover ring-1 ring-black/5"
+					height={48}
+					loading="lazy"
+					src={icon}
+					width={48}
+				/>
+			)}
+			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-none">
+				{project.title}
+			</span>
 		</div>
 	);
 }
 
+/**
+ * The picture of a project in a soft frame: the GitHub owner tile when the
+ * source is on GitHub, otherwise the site icon and name. Builders do not
+ * upload pictures yet, so the colours they picked only tint the frame.
+ */
+export function ProjectArtwork({
+	className,
+	project,
+}: {
+	className?: string;
+	project: ShowcaseProject;
+}) {
+	const repo = githubRepoFromUrl(project.sourceUrl);
+	return (
+		<div
+			aria-hidden="true"
+			className={cn(
+				"relative isolate flex aspect-[16/11] items-center overflow-hidden rounded-2xl bg-frame px-3.5 transition-colors duration-300 group-hover/card:bg-frame-hover sm:px-5",
+				className
+			)}
+		>
+			<div
+				className={cn(
+					"absolute inset-0 -z-10 bg-gradient-to-br opacity-25 blur-3xl dark:opacity-15",
+					coverWash[project.coverStyle]
+				)}
+			/>
+			<div
+				className={cn(
+					PICTURE,
+					"mx-auto aspect-[40/21] max-w-3xl transition-transform duration-500 ease-out group-hover/card:-translate-y-1"
+				)}
+			>
+				{repo ? (
+					<RepoTile name={project.title} repo={repo} />
+				) : (
+					<SiteTile project={project} />
+				)}
+			</div>
+			<span className="pointer-events-none absolute top-3 left-3">
+				<MediaPill>{projectTypeLabels[project.type]}</MediaPill>
+			</span>
+		</div>
+	);
+}
+
+const ICON_LINK =
+	"rounded-full p-1.5 text-foreground/45 transition-colors hover:bg-frame hover:text-foreground";
+
+/** A project in a grid: the picture in a soft frame, then the text. */
 export function ProjectCard({ project }: { project: ShowcaseProject }) {
 	return (
-		<article className="group overflow-hidden rounded-2xl border border-border/70 bg-card transition-colors hover:border-foreground/20">
+		<article className="group/card relative flex flex-col">
 			<Link
 				aria-label={`View ${project.title} project`}
-				className="block rounded-t-[inherit] focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+				className="block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				href={`/projects/${project.id}`}
 			>
 				<ProjectArtwork project={project} />
 			</Link>
-			<div className="p-4">
-				<div className="mb-2 flex items-center justify-between gap-3">
-					<span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/5 px-2 py-1 font-medium text-[10px] text-foreground/65">
-						<Code2 className="size-3" />
-						{projectTypeLabels[project.type]}
-					</span>
-					<span className="truncate text-foreground/40 text-xs">
-						{project.category}
-					</span>
-				</div>
-				<Link
-					className="group/title inline-flex items-center gap-1 font-semibold text-[15px] tracking-tight hover:underline"
-					href={`/projects/${project.id}`}
-				>
+			<p className="truncate px-0.5 pt-3 text-[12.5px] text-foreground/50">
+				{project.category}
+			</p>
+			<h3 className="mt-1 px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em]">
+				<Link className="hover:underline" href={`/projects/${project.id}`}>
 					{project.title}
-					<ArrowUpRight className="size-3.5 opacity-0 transition-opacity group-hover/title:opacity-60" />
 				</Link>
-				<p className="mt-1 line-clamp-2 min-h-10 text-foreground/55 text-sm leading-relaxed">
-					{project.tagline}
-				</p>
-				<div className="mt-3 flex min-w-0 items-center justify-between gap-3 border-border/60 border-t pt-3">
-					<Link
-						className="flex min-w-0 items-center gap-2 text-foreground/60 text-xs hover:text-foreground"
-						href={`/people/${project.owner.handle}`}
-					>
-						<span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground/7 font-semibold text-[10px] text-foreground/60">
-							{project.owner.name.slice(0, 1).toUpperCase()}
-						</span>
-						<span className="truncate">{project.owner.name}</span>
-					</Link>
-					<div className="flex shrink-0 items-center gap-2">
-						{project.demoUrl && (
-							<a
-								aria-label={`Open ${project.title} live demo`}
-								className="rounded-full p-1.5 text-foreground/45 transition-colors hover:bg-foreground/5 hover:text-foreground"
-								href={project.demoUrl}
-								rel="noopener noreferrer"
-								target="_blank"
-							>
-								<Globe2 className="size-3.5" />
-							</a>
-						)}
-						{project.sourceUrl && (
-							<a
-								aria-label={`Open ${project.title} source code`}
-								className="rounded-full p-1.5 text-foreground/45 transition-colors hover:bg-foreground/5 hover:text-foreground"
-								href={project.sourceUrl}
-								rel="noopener noreferrer"
-								target="_blank"
-							>
-								<Code2 className="size-3.5" />
-							</a>
-						)}
-						<ExternalLink className="size-3.5 text-foreground/35" />
-					</div>
+			</h3>
+			<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
+				{project.tagline}
+			</p>
+			<div className="mt-3 flex min-w-0 items-center justify-between gap-3 px-0.5">
+				<Link
+					className="flex min-w-0 items-center gap-2 text-[13px] text-foreground/60 hover:text-foreground"
+					href={`/people/${project.owner.handle}`}
+				>
+					<span className={`${AVATAR} size-6 text-[10px]`}>
+						{project.owner.name.slice(0, 1).toUpperCase()}
+					</span>
+					<span className="truncate">{project.owner.name}</span>
+				</Link>
+				<div className="flex shrink-0 items-center gap-1">
+					{project.demoUrl && (
+						<a
+							aria-label={`Open ${project.title} live demo`}
+							className={ICON_LINK}
+							href={project.demoUrl}
+							rel="noopener noreferrer"
+							target="_blank"
+						>
+							<Globe2 className="size-3.5" />
+						</a>
+					)}
+					{project.sourceUrl && (
+						<a
+							aria-label={`Open ${project.title} source code`}
+							className={ICON_LINK}
+							href={project.sourceUrl}
+							rel="noopener noreferrer"
+							target="_blank"
+						>
+							<Code2 className="size-3.5" />
+						</a>
+					)}
 				</div>
 			</div>
 		</article>

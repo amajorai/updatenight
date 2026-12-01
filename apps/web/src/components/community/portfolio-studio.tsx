@@ -6,21 +6,27 @@ import type {
 	BuildProjectType,
 	PublicBuilderProfile,
 } from "@updatenight/types";
-import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
-import { Check, Globe2, Plus, Save, UserRound } from "lucide-react";
+import { Check, Globe2, Plus, Save } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import {
+	EYEBROW,
+	PANEL,
+	PRIMARY_ACTION,
+	SECONDARY_ACTION,
+} from "@/src/components/gallery/gallery-classes";
 import { apiPost, apiPut } from "@/src/lib/api";
 import { EmptyState } from "./empty-state";
+import { FieldLabel, ProjectFields } from "./portfolio-fields";
 import { ProjectCard } from "./project-card";
 
 interface ProjectPayload {
@@ -166,34 +172,22 @@ export function PortfolioStudio({
 
 	return (
 		<div className="space-y-8">
-			<section className="rounded-2xl border border-border/70 bg-card p-5 sm:p-7">
-				<div className="flex items-start gap-4">
-					<div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-foreground text-background">
-						<UserRound className="size-5" />
-					</div>
-					<div className="min-w-0">
-						<p className="font-medium text-[10px] text-foreground/45 uppercase tracking-[0.14em]">
-							Your public page
-						</p>
-						<h2 className="mt-1 font-semibold text-xl tracking-tight">
-							Build a profile people can find
-						</h2>
-						<p className="mt-1.5 max-w-xl text-foreground/55 text-sm leading-relaxed">
-							Tell teams what you make, add the skills you use, and give every
-							project a place to live.
-						</p>
-					</div>
-				</div>
+			<section className={`${PANEL} sm:p-8`}>
+				<p className={EYEBROW}>Your public page</p>
+				<h2 className="mt-2 font-display text-[32px] leading-none sm:text-[40px]">
+					Build a profile people can find
+				</h2>
+				<p className="mt-3 max-w-xl text-[15px] text-foreground/55 leading-relaxed">
+					Tell teams what you make, add the skills you use, and give every
+					project a place to live.
+				</p>
 
-				<form className="mt-6 space-y-5" onSubmit={saveProfile}>
+				<form className="mt-7 space-y-5" onSubmit={saveProfile}>
 					<div className="grid gap-4 sm:grid-cols-2">
 						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="profile-display-name"
-							>
+							<FieldLabel htmlFor="profile-display-name">
 								Display name
-							</label>
+							</FieldLabel>
 							<Input
 								defaultValue={profile?.displayName ?? defaultName}
 								id="profile-display-name"
@@ -203,13 +197,8 @@ export function PortfolioStudio({
 							/>
 						</div>
 						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="profile-handle"
-							>
-								Profile handle
-							</label>
-							<div className="flex h-10 items-center gap-1 rounded-lg border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
+							<FieldLabel htmlFor="profile-handle">Profile handle</FieldLabel>
+							<div className="flex h-10 items-center gap-1 rounded-xl border border-border bg-background px-3.5 focus-within:ring-2 focus-within:ring-ring">
 								<span className="text-foreground/40 text-sm">@</span>
 								<input
 									className="min-w-0 flex-1 bg-transparent text-sm outline-none"
@@ -224,12 +213,9 @@ export function PortfolioStudio({
 							</div>
 						</div>
 						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="profile-account-type"
-							>
+							<FieldLabel htmlFor="profile-account-type">
 								I am here as
-							</label>
+							</FieldLabel>
 							<NativeSelect
 								className="w-full"
 								defaultValue={profile?.accountType ?? "builder"}
@@ -243,12 +229,7 @@ export function PortfolioStudio({
 							</NativeSelect>
 						</div>
 						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="profile-headline"
-							>
-								Headline
-							</label>
+							<FieldLabel htmlFor="profile-headline">Headline</FieldLabel>
 							<Input
 								defaultValue={profile?.headline ?? ""}
 								id="profile-headline"
@@ -258,12 +239,7 @@ export function PortfolioStudio({
 							/>
 						</div>
 						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="profile-location"
-							>
-								Location
-							</label>
+							<FieldLabel htmlFor="profile-location">Location</FieldLabel>
 							<Input
 								defaultValue={profile?.location ?? ""}
 								id="profile-location"
@@ -273,13 +249,8 @@ export function PortfolioStudio({
 							/>
 						</div>
 						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="profile-website"
-							>
-								Website
-							</label>
-							<div className="flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
+							<FieldLabel htmlFor="profile-website">Website</FieldLabel>
+							<div className="flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-3.5 focus-within:ring-2 focus-within:ring-ring">
 								<Globe2 className="size-3.5 shrink-0 text-foreground/35" />
 								<input
 									className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-foreground/35"
@@ -293,12 +264,7 @@ export function PortfolioStudio({
 						</div>
 					</div>
 					<div>
-						<label
-							className="mb-1.5 block font-medium text-xs"
-							htmlFor="profile-bio"
-						>
-							About
-						</label>
+						<FieldLabel htmlFor="profile-bio">About</FieldLabel>
 						<Textarea
 							className="min-h-24"
 							defaultValue={profile?.bio ?? ""}
@@ -309,12 +275,7 @@ export function PortfolioStudio({
 						/>
 					</div>
 					<div>
-						<label
-							className="mb-1.5 block font-medium text-xs"
-							htmlFor="profile-skills"
-						>
-							Skills
-						</label>
+						<FieldLabel htmlFor="profile-skills">Skills</FieldLabel>
 						<Input
 							defaultValue={profile?.skills.join(", ") ?? ""}
 							id="profile-skills"
@@ -322,12 +283,12 @@ export function PortfolioStudio({
 							name="skills"
 							placeholder="TypeScript, product design, AI"
 						/>
-						<p className="mt-1.5 text-[10px] text-foreground/40">
+						<p className="mt-1.5 text-[12px] text-foreground/45">
 							Use commas between skills.
 						</p>
 					</div>
-					<div className="flex flex-col gap-3 rounded-xl bg-foreground/[0.035] p-3.5 sm:flex-row sm:items-center sm:justify-between">
-						<label className="flex items-start gap-2.5 text-xs">
+					<div className="flex flex-col gap-3 rounded-2xl bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
+						<label className="flex items-start gap-2.5 text-[13px]">
 							<input
 								className="mt-0.5 size-4 accent-foreground"
 								defaultChecked={profile?.isPublic ?? true}
@@ -338,13 +299,13 @@ export function PortfolioStudio({
 								<span className="block font-medium">
 									Show my profile in public discovery
 								</span>
-								<span className="mt-1 block text-foreground/45">
+								<span className="mt-1 block text-foreground/50">
 									Public profiles can appear in employer searches. Turning this
 									off also hides your published work and events.
 								</span>
 							</span>
 						</label>
-						<label className="flex shrink-0 items-center gap-2 font-medium text-xs">
+						<label className="flex shrink-0 items-center gap-2 font-medium text-[13px]">
 							<input
 								className="size-4 accent-foreground"
 								defaultChecked={profile?.openToWork ?? false}
@@ -357,207 +318,64 @@ export function PortfolioStudio({
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						{profile?.isPublic && (
 							<Link
-								className="inline-flex items-center gap-1 text-foreground/50 text-xs hover:text-foreground"
+								className={SECONDARY_ACTION}
 								href={`/people/${profile.handle}`}
 							>
-								<Globe2 className="size-3.5" />
+								<Globe2 aria-hidden="true" className="size-4" />
 								View public page
 							</Link>
 						)}
-						<Button
-							className="ml-auto"
+						<button
+							className={`${PRIMARY_ACTION} ml-auto`}
 							disabled={savingProfile}
-							size="sm"
 							type="submit"
 						>
 							{profile ? (
-								<Check className="size-3.5" />
+								<Check aria-hidden="true" className="size-4" />
 							) : (
-								<Save className="size-3.5" />
+								<Save aria-hidden="true" className="size-4" />
 							)}
 							{profileButtonLabel}
-						</Button>
+						</button>
 					</div>
 				</form>
 			</section>
 
-			<section className="rounded-2xl border border-border/70 bg-card p-5 sm:p-7">
-				<div className="flex items-start justify-between gap-4">
-					<div>
-						<p className="font-medium text-[10px] text-foreground/45 uppercase tracking-[0.14em]">
-							Your work
-						</p>
-						<h2 className="mt-1 font-semibold text-xl tracking-tight">
-							Projects worth a closer look
-						</h2>
-						<p className="mt-1.5 text-foreground/55 text-sm">
-							Add the app, tool, site, or open-source project you want people to
-							discover.
-						</p>
-					</div>
-				</div>
+			<section className={`${PANEL} sm:p-8`}>
+				<p className={EYEBROW}>Your work</p>
+				<h2 className="mt-2 font-display text-[32px] leading-none sm:text-[40px]">
+					Projects worth a closer look
+				</h2>
+				<p className="mt-3 max-w-xl text-[15px] text-foreground/55 leading-relaxed">
+					Add the app, tool, site, or open-source project you want people to
+					discover.
+				</p>
 
 				<form
-					className="mt-5 space-y-4 rounded-xl bg-foreground/[0.025] p-4"
+					className="mt-7 space-y-4 rounded-2xl bg-background p-4 sm:p-5"
 					onSubmit={addProject}
 				>
-					<div className="grid gap-3 sm:grid-cols-2">
-						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="project-title"
-							>
-								Project name
-							</label>
-							<Input
-								id="project-title"
-								maxLength={100}
-								name="title"
-								placeholder="Orchid"
-								required
-							/>
-						</div>
-						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="project-type"
-							>
-								What is it?
-							</label>
-							<NativeSelect className="w-full" id="project-type" name="type">
-								<NativeSelectOption value="app">App</NativeSelectOption>
-								<NativeSelectOption value="tool">
-									Developer tool
-								</NativeSelectOption>
-								<NativeSelectOption value="website">Website</NativeSelectOption>
-								<NativeSelectOption value="open-source">
-									Open source project
-								</NativeSelectOption>
-							</NativeSelect>
-						</div>
-						<div className="sm:col-span-2">
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="project-tagline"
-							>
-								One-line description
-							</label>
-							<Input
-								id="project-tagline"
-								maxLength={180}
-								name="tagline"
-								placeholder="A calmer way to plan your week."
-								required
-							/>
-						</div>
-						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="project-category"
-							>
-								Category
-							</label>
-							<Input
-								id="project-category"
-								maxLength={48}
-								name="category"
-								placeholder="Productivity"
-								required
-							/>
-						</div>
-						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="project-tags"
-							>
-								Tags
-							</label>
-							<Input
-								id="project-tags"
-								maxLength={260}
-								name="tags"
-								placeholder="AI, iOS, open source"
-							/>
-						</div>
-						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="project-demo-url"
-							>
-								Live project link
-							</label>
-							<Input
-								id="project-demo-url"
-								name="demoUrl"
-								placeholder="https://example.com"
-								type="url"
-							/>
-						</div>
-						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="project-source-url"
-							>
-								Source code
-							</label>
-							<Input
-								id="project-source-url"
-								name="sourceUrl"
-								placeholder="https://github.com/you/project"
-								type="url"
-							/>
-						</div>
-						<div className="sm:col-span-2">
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="project-description"
-							>
-								What did you build?
-							</label>
-							<Textarea
-								className="min-h-24"
-								id="project-description"
-								maxLength={2400}
-								name="description"
-								placeholder="Explain what it does, who it is for, and how you built it."
-								required
-							/>
-						</div>
-						<div>
-							<label
-								className="mb-1.5 block font-medium text-xs"
-								htmlFor="project-cover-style"
-							>
-								Card color
-							</label>
-							<NativeSelect
-								className="w-full"
-								id="project-cover-style"
-								name="coverStyle"
-							>
-								<NativeSelectOption value="violet">Violet</NativeSelectOption>
-								<NativeSelectOption value="blue">Blue</NativeSelectOption>
-								<NativeSelectOption value="mint">Mint</NativeSelectOption>
-								<NativeSelectOption value="orange">Orange</NativeSelectOption>
-							</NativeSelect>
-						</div>
-					</div>
+					<ProjectFields />
 					<div className="flex justify-end">
-						<Button disabled={savingProject} size="sm" type="submit">
-							<Plus className="size-3.5" />
+						<button
+							className={PRIMARY_ACTION}
+							disabled={savingProject}
+							type="submit"
+						>
+							<Plus aria-hidden="true" className="size-4" />
 							{savingProject ? "Adding..." : "Add project"}
-						</Button>
+						</button>
 					</div>
 				</form>
 
 				{projects.length > 0 ? (
-					<div className="mt-6 grid gap-4 md:grid-cols-2">
+					<div className="mt-8 grid gap-x-5 gap-y-9 md:grid-cols-2">
 						{projects.map((project) => (
 							<ProjectCard key={project.id} project={project} />
 						))}
 					</div>
 				) : (
-					<div className="mt-5">
+					<div className="mt-6">
 						<EmptyState
 							actionHref="/projects"
 							actionLabel="Explore projects"
