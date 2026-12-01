@@ -5,6 +5,10 @@ import {
 	AdminGridToolbar,
 } from "@updatenight/ui/components/admin/admin-grid-toolbar";
 import { useAdminKit } from "@updatenight/ui/components/admin/admin-kit";
+import {
+	AdminPage,
+	AdminPageHeader,
+} from "@updatenight/ui/components/admin/admin-page";
 import { NEWS_COLUMNS } from "@updatenight/ui/components/admin/news/news-columns";
 import {
 	CreateNewsDialog,
@@ -63,7 +67,6 @@ export function NewsView({
 	const {
 		grid: { DataGrid },
 		notify,
-		PageHeader,
 	} = useAdminKit();
 	const news = useAdminRows<NewsRow>({
 		initialData: initialItems,
@@ -168,7 +171,7 @@ export function NewsView({
 	const actions: AdminBulkAction[] = [
 		{
 			label: "Process AI",
-			variant: "outline",
+			variant: "secondary",
 			onClick: () =>
 				bulk.run(() =>
 					processRows(selectedIds, () => api.bulkProcess(selectedIds), {
@@ -222,20 +225,22 @@ export function NewsView({
 	}
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+		<AdminPage fill>
 			{bulk.confirmDialog}
-			<div className="flex items-center justify-between">
-				<PageHeader title="News" />
-				<Button
-					onClick={() => {
-						form.setError(null);
-						setCreateOpen(true);
-					}}
-					size="sm"
-				>
-					+ New item
-				</Button>
-			</div>
+			<AdminPageHeader
+				actions={
+					<Button
+						onClick={() => {
+							form.setError(null);
+							setCreateOpen(true);
+						}}
+						size="sm"
+					>
+						+ New item
+					</Button>
+				}
+				title="News"
+			/>
 
 			<AdminGridToolbar
 				actions={actions}
@@ -272,6 +277,6 @@ export function NewsView({
 				}}
 				saving={form.saving}
 			/>
-		</div>
+		</AdminPage>
 	);
 }

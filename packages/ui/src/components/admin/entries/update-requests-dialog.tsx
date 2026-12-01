@@ -85,7 +85,7 @@ export function UpdateRequestsDialog({
 					<div className="space-y-3">
 						{requests.map((req) => (
 							<div
-								className="space-y-2 rounded-md border border-foreground/10 p-3"
+								className="space-y-2 rounded-xl bg-foreground/[0.04] p-3"
 								key={req._id}
 							>
 								<div className="flex items-center justify-between gap-2">
@@ -121,7 +121,7 @@ export function UpdateRequestsDialog({
 											onClick={() => handleResolve(req._id, "resolved")}
 											size="xs"
 											type="button"
-											variant="outline"
+											variant="secondary"
 										>
 											Mark resolved
 										</Button>

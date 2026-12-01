@@ -180,7 +180,7 @@ export function jobStatusClass(status: JobState) {
 		return "border-destructive/30 bg-destructive/10 text-destructive";
 	}
 	if (status === "done") {
-		return "border-emerald-500/30 bg-emerald-500/10 text-emerald-400";
+		return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
 	}
 	return "border-border bg-muted text-muted-foreground";
 }

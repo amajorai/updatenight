@@ -69,7 +69,7 @@ export function EntryComponentFields({
 	set,
 }: EntryFormSectionProps & { libraries: EntryRow[] }) {
 	return (
-		<div className="rounded-lg border border-border bg-muted/20 p-4">
+		<div className="rounded-2xl bg-foreground/[0.04] p-4">
 			<p className="mb-3 font-medium text-sm">Component page</p>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">
@@ -190,11 +190,11 @@ export function EntryComponentFields({
 
 export function EntryBodyFields({ form, set }: EntryFormSectionProps) {
 	return (
-		<details className="group rounded border border-foreground/10">
+		<details className="group rounded-xl bg-foreground/[0.04]">
 			<summary className="cursor-pointer select-none px-3 py-2 font-medium text-foreground/50 text-xs hover:text-foreground/70">
 				Body (detailed write-up)
 			</summary>
-			<div className="space-y-4 border-foreground/10 border-t p-3">
+			<div className="space-y-4 p-3 pt-1">
 				<div className="flex flex-col gap-1">
 					<label
 						className="font-normal text-foreground/50 text-xs"

@@ -2,6 +2,10 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useAdminKit } from "@updatenight/ui/components/admin/admin-kit";
+import {
+	AdminPage,
+	AdminPageHeader,
+} from "@updatenight/ui/components/admin/admin-page";
 import { USER_COLUMNS } from "@updatenight/ui/components/admin/users/users-columns";
 import {
 	BanUserDialog,
@@ -77,7 +81,6 @@ export function UsersView({
 	const {
 		grid: { DataGrid },
 		notify,
-		PageHeader,
 	} = useAdminKit();
 	const queryClient = useQueryClient();
 	const runTask = useAdminTask();
@@ -232,31 +235,33 @@ export function UsersView({
 	}
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+		<AdminPage fill>
 			{bulk.confirmDialog}
 			{impersonation.active && (
 				<Alert variant="default">
 					<AlertTitle>Impersonating a user</AlertTitle>
 					<AlertAction>
-						<Button onClick={impersonation.stop} size="sm" variant="outline">
+						<Button onClick={impersonation.stop} size="sm" variant="secondary">
 							Stop impersonating
 						</Button>
 					</AlertAction>
 				</Alert>
 			)}
 
-			<div className="flex items-center justify-between">
-				<PageHeader title="Users" />
-				<Button onClick={() => setCreateOpen(true)} size="sm">
-					Create user
-				</Button>
-			</div>
+			<AdminPageHeader
+				actions={
+					<Button onClick={() => setCreateOpen(true)} size="sm">
+						Create user
+					</Button>
+				}
+				title="Users"
+			/>
 
 			<UsersToolbar
 				actions={[
 					{
 						label: "Unban",
-						variant: "outline",
+						variant: "secondary",
 						onClick: () =>
 							bulk.run(() =>
 								users.write({
@@ -328,6 +333,6 @@ export function UsersView({
 				setCreateForm={setCreateForm}
 				setCreateOpen={setCreateOpen}
 			/>
-		</div>
+		</AdminPage>
 	);
 }

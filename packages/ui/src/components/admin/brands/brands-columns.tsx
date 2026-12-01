@@ -37,7 +37,7 @@ export const BRAND_COLUMNS: ColumnDef<BrandRow>[] = [
 		header: "Slug",
 		size: 160,
 		cell: ({ getValue }) => (
-			<span className="px-2 font-mono text-muted-foreground text-xs">
+			<span className="px-2 text-muted-foreground text-xs tabular-nums">
 				{getValue() as string}
 			</span>
 		),

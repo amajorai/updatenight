@@ -44,10 +44,10 @@ export const ComponentLibraryImportSection = memo(
 
 		return (
 			<section>
-				<h2 className="mb-2 font-medium text-foreground text-sm">
+				<h2 className="mb-2 font-medium text-foreground text-lg tracking-[-0.01em]">
 					Component library
 				</h2>
-				<p className="mb-4 max-w-2xl text-muted-foreground text-xs">
+				<p className="mb-4 max-w-2xl text-[15px] text-muted-foreground leading-relaxed">
 					Paste a library name and public HTTPS component index URL. We discover
 					direct component links on the same site, create draft child entries,
 					and attach registered live demos or component-specific safe image and
@@ -56,7 +56,7 @@ export const ComponentLibraryImportSection = memo(
 				</p>
 				<form className="max-w-2xl space-y-3" onSubmit={handleSubmit}>
 					<label
-						className="block space-y-1.5 text-muted-foreground text-xs"
+						className="block space-y-1.5 text-[14px] text-muted-foreground"
 						htmlFor="component-library-name"
 					>
 						<span>Library name</span>
@@ -70,7 +70,7 @@ export const ComponentLibraryImportSection = memo(
 						/>
 					</label>
 					<label
-						className="block space-y-1.5 text-muted-foreground text-xs"
+						className="block space-y-1.5 text-[14px] text-muted-foreground"
 						htmlFor="component-library-index-url"
 					>
 						<span>Component index URL</span>
@@ -86,7 +86,7 @@ export const ComponentLibraryImportSection = memo(
 					</label>
 					<div className="grid gap-3 sm:grid-cols-2">
 						<label
-							className="block space-y-1.5 text-muted-foreground text-xs"
+							className="block space-y-1.5 text-[14px] text-muted-foreground"
 							htmlFor="component-library-homepage-url"
 						>
 							<span>Library homepage (optional)</span>
@@ -99,7 +99,7 @@ export const ComponentLibraryImportSection = memo(
 							/>
 						</label>
 						<label
-							className="block space-y-1.5 text-muted-foreground text-xs"
+							className="block space-y-1.5 text-[14px] text-muted-foreground"
 							htmlFor="component-library-repo-url"
 						>
 							<span>Repository (optional)</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPageHeader as PageHeader } from "@updatenight/ui/components/admin/admin-page";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Dialog,
@@ -11,7 +12,6 @@ import { EmptyState } from "@updatenight/ui/components/empty";
 import { CalendarPlus, Pencil, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/src/components/page-header";
 import {
 	type AdminEventRow,
 	createAdminEventAction,
@@ -94,65 +94,64 @@ export function AdminEventsClient({
 	const editorOpen = createOpen || editingEvent !== null;
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<div>
-					<PageHeader title="Challenges" />
-					<p className="mt-1 text-muted-foreground text-sm">
-						Create and manage every challenge, hackathon, and meetup published
-						by Update Night.
-					</p>
-				</div>
-				<Button
-					onClick={() => {
-						setError(null);
-						setCreateOpen(true);
-					}}
-					size="sm"
-				>
-					<CalendarPlus className="mr-1 size-4" />
-					New challenge
-				</Button>
-			</div>
+		<div className="flex min-h-0 flex-1 flex-col gap-6">
+			<PageHeader
+				actions={
+					<Button
+						onClick={() => {
+							setError(null);
+							setCreateOpen(true);
+						}}
+						size="sm"
+					>
+						<CalendarPlus className="mr-1 size-4" />
+						New challenge
+					</Button>
+				}
+				subtitle="Create and manage every challenge, hackathon, and meetup published by Update Night."
+				title="Challenges"
+			/>
 
-			<div className="overflow-hidden rounded-xl border border-foreground/10">
-				<div className="flex items-center justify-between border-foreground/10 border-b px-4 py-3">
-					<h2 className="font-medium text-sm">All events</h2>
-					<span className="text-muted-foreground text-xs">
-						{events.length} shown
-					</span>
-				</div>
+			<div className="flex items-baseline justify-between gap-4 pt-2">
+				<h2 className="font-medium text-[20px] tracking-[-0.015em]">
+					All events
+				</h2>
+				<span className="text-[15px] text-foreground/50">
+					{events.length} shown
+				</span>
+			</div>
+			<div className="-mt-2 overflow-hidden rounded-2xl bg-foreground/[0.04] py-2">
 				{events.length === 0 ? (
 					<EmptyState
-						className="border-0"
+						className="border-0 bg-transparent"
 						description="Create the first event and it will appear in public discovery."
 						title="No challenges yet"
 					/>
 				) : (
-					<div className="divide-y divide-foreground/10">
+					<div className="flex flex-col pb-2">
 						{events.map((event) => (
 							<div
-								className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center"
+								className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center"
 								key={event.id}
 							>
 								<div className="min-w-0 flex-1">
 									<div className="flex flex-wrap items-center gap-2">
-										<h3 className="truncate font-medium text-sm">
+										<h3 className="truncate font-medium text-[16px]">
 											{event.title}
 										</h3>
-										<span className="rounded-full bg-foreground/5 px-2 py-0.5 text-[10px] text-foreground/60 capitalize">
+										<span className="rounded-full bg-foreground/5 px-2 py-0.5 text-foreground/60 text-xs capitalize">
 											{event.type}
 										</span>
 										<span
-											className={`rounded-full px-2 py-0.5 text-[10px] capitalize ${event.status === "published" ? "bg-emerald-500/10 text-emerald-600" : "bg-foreground/5 text-foreground/50"}`}
+											className={`rounded-full px-2 py-0.5 text-xs capitalize ${event.status === "published" ? "bg-emerald-500/10 text-emerald-600" : "bg-foreground/5 text-foreground/50"}`}
 										>
 											{event.status}
 										</span>
 									</div>
-									<p className="mt-1 text-muted-foreground text-xs">
+									<p className="mt-1 text-[14px] text-muted-foreground">
 										{eventDateRange(event)}
 									</p>
-									<p className="mt-1 text-muted-foreground text-xs">
+									<p className="mt-1 text-[14px] text-muted-foreground">
 										{event.participantCount} joined · Organized by{" "}
 										{event.organizerName}
 									</p>
@@ -164,7 +163,7 @@ export function AdminEventsClient({
 											setEditingEvent(event);
 										}}
 										size="sm"
-										variant="outline"
+										variant="secondary"
 									>
 										<Pencil className="mr-1 size-3.5" />
 										Edit
@@ -173,7 +172,9 @@ export function AdminEventsClient({
 										disabled={busyEventId === event.id}
 										onClick={() => toggleStatus(event)}
 										size="sm"
-										variant={event.status === "published" ? "ghost" : "outline"}
+										variant={
+											event.status === "published" ? "ghost" : "secondary"
+										}
 									>
 										{event.status === "published" ? (
 											<X className="mr-1 size-3.5" />

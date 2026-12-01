@@ -1,6 +1,10 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import {
+	AdminPageHeader as PageHeader,
+	AdminPageMeta as PageMeta,
+} from "@updatenight/ui/components/admin/admin-page";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
@@ -15,7 +19,6 @@ import {
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/src/components/page-header";
 import {
 	type AdminMerchantContactRow,
 	type ContactFilter,
@@ -215,7 +218,7 @@ export function MerchantContactsClient({
 						disabled={busyId === row.original._id}
 						onClick={() => optOut(row.original)}
 						size="sm"
-						variant="outline"
+						variant="secondary"
 					>
 						Opt out
 					</Button>
@@ -236,20 +239,20 @@ export function MerchantContactsClient({
 	const bounced = contacts.filter((contact) => contact.bounced).length;
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+		<div className="flex min-h-0 flex-1 flex-col gap-6">
 			{confirmDialog}
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<PageHeader
-					subtitle="Read only. Invites skip opted-out, bounced and complained contacts. Admin can only opt a contact out."
-					title="Merchant contacts"
-				/>
-				<span className="text-foreground/40 text-sm">
-					{contacts.length} total · {optedOut} opted out · {bounced} bounced
-				</span>
-			</div>
+			<PageHeader
+				actions={
+					<PageMeta>
+						{contacts.length} total · {optedOut} opted out · {bounced} bounced
+					</PageMeta>
+				}
+				subtitle="Read only. Invites skip opted-out, bounced and complained contacts. Admin can only opt a contact out."
+				title="Merchant contacts"
+			/>
 
 			{available ? null : (
-				<p className="rounded-md bg-amber-500/10 px-3 py-2 text-amber-700 text-sm dark:text-amber-400">
+				<p className="rounded-2xl bg-amber-500/15 px-6 py-4 text-[15px] text-amber-950 dark:text-amber-100">
 					The merchant contacts admin route did not answer. It may not be live
 					yet, so this list can be incomplete.
 				</p>

@@ -1,6 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import {
+	AdminNotice,
+	AdminPage,
+	AdminPageHeader,
+} from "@updatenight/ui/components/admin/admin-page";
 import { ComponentLibraryImportSection } from "@updatenight/ui/components/admin/scrape/component-library-import";
 import {
 	ImageBackfillSection,
@@ -53,9 +58,13 @@ export function ScrapeView({ api }: { api: ScrapeApi }) {
 	}
 
 	return (
-		<div className="space-y-8 p-4">
+		<AdminPage className="gap-10">
+			<AdminPageHeader
+				subtitle="Pull new tools and news from GitHub, Discord and Telegram, and see where each import stands."
+				title="Scrape"
+			/>
 			<section>
-				<h2 className="mb-4 font-medium text-foreground text-sm">
+				<h2 className="mb-4 font-medium text-foreground text-lg tracking-[-0.01em]">
 					Scrape sources
 				</h2>
 				<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -77,34 +86,34 @@ export function ScrapeView({ api }: { api: ScrapeApi }) {
 				</div>
 
 				{triggerResult && (
-					<div className="mt-3 rounded-md border border-border bg-muted p-3 text-muted-foreground text-xs">
-						<span className="font-medium text-foreground">
-							{triggerResult.kind}
-						</span>{" "}
-						job started
+					<AdminNotice className="mt-3" tone="info">
+						<span className="font-medium">{triggerResult.kind}</span> job
+						started
 						{triggerResult.total !== undefined &&
 							` · ${triggerResult.total} URLs`}
 						{triggerResult.newUrls !== undefined &&
 							` · ${triggerResult.newUrls} new`}
 						{". Processing in the background. Refresh to check."}
-					</div>
+					</AdminNotice>
 				)}
 			</section>
 
 			<section>
 				<div className="mb-4 flex items-center gap-3">
-					<h2 className="font-medium text-foreground text-sm">Import status</h2>
+					<h2 className="font-medium text-foreground text-lg tracking-[-0.01em]">
+						Import status
+					</h2>
 					<Button
 						disabled={loadingStatus}
 						onClick={() => loadStatus()}
 						size="sm"
-						variant="outline"
+						variant="secondary"
 					>
 						{loadingStatus ? "Loading…" : "Refresh"}
 					</Button>
 				</div>
 				{Object.keys(scrapeStatus.rawSources).length === 0 && !loadingStatus ? (
-					<p className="text-muted-foreground text-xs">None</p>
+					<p className="text-[15px] text-muted-foreground">None</p>
 				) : (
 					<ScrapeStatusCard status={scrapeStatus} />
 				)}
@@ -125,6 +134,6 @@ export function ScrapeView({ api }: { api: ScrapeApi }) {
 			/>
 
 			<PurgeSection purge={api.purge} />
-		</div>
+		</AdminPage>
 	);
 }

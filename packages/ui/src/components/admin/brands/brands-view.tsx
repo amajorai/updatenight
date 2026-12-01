@@ -3,6 +3,10 @@
 import { AdminGridToolbar } from "@updatenight/ui/components/admin/admin-grid-toolbar";
 import { useAdminKit } from "@updatenight/ui/components/admin/admin-kit";
 import {
+	AdminPage,
+	AdminPageHeader,
+} from "@updatenight/ui/components/admin/admin-page";
+import {
 	BrandFormDialog,
 	DeleteBrandDialog,
 } from "@updatenight/ui/components/admin/brands/brand-dialogs";
@@ -57,7 +61,6 @@ export function BrandsView({
 }) {
 	const {
 		grid: { DataGrid },
-		PageHeader,
 	} = useAdminKit();
 	const brands = useAdminRows<BrandRow>({
 		initialData: initialItems,
@@ -167,22 +170,24 @@ export function BrandsView({
 	}
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+		<AdminPage fill>
 			{bulk.confirmDialog}
 			<input className="hidden" type="file" {...logo.inputProps} />
 
-			<div className="flex items-center justify-between">
-				<PageHeader title={title} />
-				<Button onClick={() => openEditor(null)} size="sm" variant="default">
-					New brand
-				</Button>
-			</div>
+			<AdminPageHeader
+				actions={
+					<Button onClick={() => openEditor(null)} size="sm" variant="default">
+						New brand
+					</Button>
+				}
+				title={title}
+			/>
 
 			<AdminGridToolbar
 				actions={[
 					{
 						label: "Verify",
-						variant: "outline",
+						variant: "secondary",
 						onClick: () => bulk.run(() => verifyRows(selectedIds)),
 					},
 					{
@@ -238,6 +243,6 @@ export function BrandsView({
 				onClose={() => setDeleteTarget(null)}
 				onConfirm={handleDelete}
 			/>
-		</div>
+		</AdminPage>
 	);
 }

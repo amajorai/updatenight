@@ -1,6 +1,7 @@
 "use client";
 
 import type { DealKind, DealStatus } from "@updatenight/types";
+import { AdminPageHeader as PageHeader } from "@updatenight/ui/components/admin/admin-page";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import {
@@ -11,7 +12,6 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/src/components/page-header";
 import {
 	type AdminCampaignRow,
 	type AdminDealRow,
@@ -169,7 +169,7 @@ export function DealEditClient({
 	const previewHref = publicDealPreviewHref(deal, campaign?.slug);
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+		<div className="flex min-h-0 flex-1 flex-col gap-6">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="flex flex-col gap-2">
 					<Link
@@ -187,7 +187,7 @@ export function DealEditClient({
 						onClick={() => reject("draft")}
 						size="sm"
 						type="button"
-						variant="outline"
+						variant="secondary"
 					>
 						Reject to draft
 					</Button>
@@ -196,7 +196,7 @@ export function DealEditClient({
 						onClick={() => reject("expired")}
 						size="sm"
 						type="button"
-						variant="outline"
+						variant="secondary"
 					>
 						Reject as expired
 					</Button>
@@ -369,7 +369,7 @@ export function DealEditClient({
 								setError(null);
 							}}
 							type="button"
-							variant="outline"
+							variant="secondary"
 						>
 							Undo changes
 						</Button>
@@ -379,7 +379,7 @@ export function DealEditClient({
 					</div>
 				</form>
 
-				<aside className="flex flex-col gap-4 rounded-xl border border-foreground/10 p-4">
+				<aside className="flex flex-col gap-4 rounded-2xl bg-foreground/[0.035] p-5">
 					<h2 className="font-medium text-sm">Check and preview</h2>
 					<dl className="flex flex-col gap-3">
 						{deal.sourcePageUrl ? (

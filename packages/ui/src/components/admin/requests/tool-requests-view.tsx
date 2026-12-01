@@ -6,6 +6,11 @@ import {
 } from "@updatenight/ui/components/admin/admin-grid-toolbar";
 import { useAdminKit } from "@updatenight/ui/components/admin/admin-kit";
 import {
+	AdminPage,
+	AdminPageHeader,
+	AdminPageMeta,
+} from "@updatenight/ui/components/admin/admin-page";
+import {
 	TOOL_REQUEST_COLUMNS,
 	type ToolRequestRow,
 } from "@updatenight/ui/components/admin/requests/requests-columns";
@@ -45,7 +50,6 @@ export function ToolRequestsView({
 	const {
 		grid: { DataGrid },
 		notify,
-		PageHeader,
 	} = useAdminKit();
 	const requests = useAdminRows<ToolRequestRow>({
 		initialData: initialItems,
@@ -77,7 +81,7 @@ export function ToolRequestsView({
 	const actions: AdminBulkAction[] = [
 		{
 			label: "Mark Reviewed",
-			variant: "outline",
+			variant: "secondary",
 			onClick: () =>
 				bulk.run(() =>
 					requests.write({
@@ -138,14 +142,16 @@ export function ToolRequestsView({
 
 	const pending = requests.rows.filter((r) => r.status === "pending").length;
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+		<AdminPage fill>
 			{bulk.confirmDialog}
-			<div className="flex items-center justify-between">
-				<PageHeader title="Tool requests" />
-				<span className="text-foreground/40 text-sm">
-					{pending} pending · {requests.rows.length} total
-				</span>
-			</div>
+			<AdminPageHeader
+				actions={
+					<AdminPageMeta>
+						{pending} pending · {requests.rows.length} total
+					</AdminPageMeta>
+				}
+				title="Tool requests"
+			/>
 			<AdminGridToolbar
 				actions={actions}
 				busy={bulk.busy}
@@ -153,6 +159,6 @@ export function ToolRequestsView({
 				table={grid.table}
 			/>
 			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
-		</div>
+		</AdminPage>
 	);
 }

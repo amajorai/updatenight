@@ -2,6 +2,10 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
+import {
+	AdminPageHeader as PageHeader,
+	AdminPageMeta as PageMeta,
+} from "@updatenight/ui/components/admin/admin-page";
 import { Badge } from "@updatenight/ui/components/badge";
 import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
 import { getDataGridSelectColumn } from "@updatenight/ui/components/data-grid/data-grid-select-column";
@@ -12,7 +16,6 @@ import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import { useCallback } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/src/components/page-header";
 import type { BrandClaimRow } from "./actions";
 import {
 	approveClaimAction,
@@ -68,7 +71,7 @@ const CLAIMS_COLUMNS: ColumnDef<BrandClaimRow>[] = [
 		header: "Org ID",
 		size: 200,
 		cell: ({ getValue }) => (
-			<span className="px-2 font-mono text-muted-foreground text-xs">
+			<span className="px-2 text-muted-foreground text-xs tabular-nums">
 				{(getValue() as string).slice(0, 20)}…
 			</span>
 		),
@@ -78,7 +81,7 @@ const CLAIMS_COLUMNS: ColumnDef<BrandClaimRow>[] = [
 		header: "User ID",
 		size: 140,
 		cell: ({ getValue }) => (
-			<span className="px-2 font-mono text-muted-foreground text-xs">
+			<span className="px-2 text-muted-foreground text-xs tabular-nums">
 				{(getValue() as string).slice(-10)}
 			</span>
 		),
@@ -194,13 +197,15 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 	const pending = data.filter((c) => c.status === "pending").length;
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-			<div className="flex items-center justify-between">
-				<PageHeader title="Publisher claims" />
-				<span className="text-foreground/40 text-sm">
-					{pending} pending · {data.length} total
-				</span>
-			</div>
+		<div className="flex min-h-0 flex-1 flex-col gap-6">
+			<PageHeader
+				actions={
+					<PageMeta>
+						{pending} pending · {data.length} total
+					</PageMeta>
+				}
+				title="Publisher claims"
+			/>
 			<div className="flex items-center gap-2">
 				<DataGridFilterMenu table={grid.table} />
 				<DataGridSortMenu table={grid.table} />

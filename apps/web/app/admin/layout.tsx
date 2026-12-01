@@ -1,3 +1,4 @@
+import { ADMIN_ROOT_CLASS } from "@updatenight/ui/components/admin/admin-page";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import type { Metadata } from "next";
@@ -42,7 +43,10 @@ export default async function AdminLayout({
 	}
 
 	return (
-		<div className="mx-auto flex min-h-full w-full max-w-7xl flex-1 flex-col px-4 py-6 sm:px-6">
+		<div
+			className={`mx-auto flex min-h-full w-full max-w-[1240px] flex-1 flex-col px-4 pt-5 pb-16 sm:px-8 sm:pt-10 lg:px-12 ${ADMIN_ROOT_CLASS}`}
+			data-admin-root=""
+		>
 			<AdminMobileNav />
 			<WebAdminKitProvider>{children}</WebAdminKitProvider>
 		</div>

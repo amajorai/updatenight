@@ -22,9 +22,6 @@ import {
 import { cn } from "@updatenight/ui/lib/utils";
 import { type FormEvent, memo, useEffect, useState } from "react";
 
-const PURGE_BUTTON_CLASS =
-	"border-destructive/40 text-destructive hover:bg-destructive/10";
-
 export function PurgeSection({ purge }: { purge: ScrapeApi["purge"] }) {
 	const { notify } = useAdminKit();
 	const [purging, setPurging] = useState<string | null>(null);
@@ -55,7 +52,9 @@ export function PurgeSection({ purge }: { purge: ScrapeApi["purge"] }) {
 	return (
 		<section>
 			{confirmDialog}
-			<h2 className="mb-4 font-medium text-foreground text-sm">Raw sources</h2>
+			<h2 className="mb-4 font-medium text-foreground text-lg tracking-[-0.01em]">
+				Raw sources
+			</h2>
 			<p className="mb-3 text-muted-foreground text-xs">
 				Dedup table: processed URLs are not scraped again. Use these buttons to
 				purge entries.
@@ -63,12 +62,11 @@ export function PurgeSection({ purge }: { purge: ScrapeApi["purge"] }) {
 			<div className="flex flex-wrap gap-2">
 				{PURGE_KINDS.map((kind) => (
 					<Button
-						className={PURGE_BUTTON_CLASS}
 						disabled={purging !== null}
 						key={kind}
 						onClick={() => run(kind, "true", `processed ${kind} sources`)}
 						size="sm"
-						variant="outline"
+						variant="destructive"
 					>
 						{purging === `${kind}-true`
 							? "Purging…"
@@ -76,11 +74,10 @@ export function PurgeSection({ purge }: { purge: ScrapeApi["purge"] }) {
 					</Button>
 				))}
 				<Button
-					className={PURGE_BUTTON_CLASS}
 					disabled={purging !== null}
 					onClick={() => run("all", "all", "ALL raw sources")}
 					size="sm"
-					variant="outline"
+					variant="destructive"
 				>
 					{purging === "all-all" ? "Purging…" : "Purge all"}
 				</Button>
@@ -123,10 +120,12 @@ export const TextPasteSection = memo(function TextPasteSection({
 	const status = job.status;
 	return (
 		<section>
-			<h2 className="mb-4 font-medium text-foreground text-sm">Text paste</h2>
+			<h2 className="mb-4 font-medium text-foreground text-lg tracking-[-0.01em]">
+				Text paste
+			</h2>
 			<form className="space-y-3" onSubmit={handleSubmit}>
 				<Textarea
-					className="resize-y font-mono text-xs"
+					className="resize-y text-sm"
 					onChange={(e) => setText(e.target.value)}
 					placeholder="Paste any text containing URLs. Each URL is extracted and queued."
 					rows={6}
@@ -138,7 +137,7 @@ export const TextPasteSection = memo(function TextPasteSection({
 				{status && (
 					<div
 						className={cn(
-							"rounded-md border p-3 text-xs",
+							"rounded-xl px-4 py-3 text-sm",
 							jobStatusClass(status.status)
 						)}
 					>
@@ -199,7 +198,7 @@ export const ImageBackfillSection = memo(function ImageBackfillSection({
 
 	return (
 		<section>
-			<h2 className="mb-4 font-medium text-foreground text-sm">
+			<h2 className="mb-4 font-medium text-foreground text-lg tracking-[-0.01em]">
 				Image backfill
 			</h2>
 			{stats && (
@@ -225,12 +224,12 @@ export const ImageBackfillSection = memo(function ImageBackfillSection({
 					presets={BACKFILL_PRESETS}
 					value={limit}
 				/>
-				<Button disabled={running} onClick={run} size="sm" variant="outline">
+				<Button disabled={running} onClick={run} size="sm" variant="secondary">
 					{running ? "Running…" : "Backfill"}
 				</Button>
 			</div>
 			{result && (
-				<div className="mt-2 rounded-md border border-border bg-muted p-2 text-muted-foreground text-xs">
+				<div className="mt-3 rounded-xl bg-foreground/[0.04] px-4 py-3 text-muted-foreground text-sm">
 					{result.processed} checked ·{" "}
 					<span className="text-emerald-400">{result.updated} updated</span>
 					{result.errors > 0 && (

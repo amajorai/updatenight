@@ -78,7 +78,7 @@ export function BanUserDialog({
 					</div>
 				</div>
 				<DialogFooter>
-					<Button onClick={() => setBanTarget(null)} variant="outline">
+					<Button onClick={() => setBanTarget(null)} variant="secondary">
 						Cancel
 					</Button>
 					<Button onClick={handleBan} variant="destructive">
@@ -115,7 +115,7 @@ export function DeleteUserDialog({
 					</DialogDescription>
 				</DialogHeader>
 				<DialogFooter>
-					<Button onClick={() => setDeleteTarget(null)} variant="outline">
+					<Button onClick={() => setDeleteTarget(null)} variant="secondary">
 						Cancel
 					</Button>
 					<Button onClick={handleDelete} variant="destructive">
@@ -163,7 +163,7 @@ export function SessionsDialog({
 					)}
 					{sessions.map((s) => (
 						<div
-							className="flex items-start justify-between gap-2 rounded-md border p-3 text-sm"
+							className="flex items-start justify-between gap-2 rounded-xl bg-foreground/[0.04] p-3 text-sm"
 							key={s.id}
 						>
 							<div className="min-w-0 space-y-0.5">
@@ -190,7 +190,7 @@ export function SessionsDialog({
 					))}
 				</div>
 				<DialogFooter>
-					<Button onClick={() => setSessionsTarget(null)} variant="outline">
+					<Button onClick={() => setSessionsTarget(null)} variant="secondary">
 						Close
 					</Button>
 				</DialogFooter>
@@ -263,7 +263,7 @@ export function CreateUserDialog({
 					</NativeSelect>
 				</div>
 				<DialogFooter>
-					<Button onClick={() => setCreateOpen(false)} variant="outline">
+					<Button onClick={() => setCreateOpen(false)} variant="secondary">
 						Cancel
 					</Button>
 					<Button

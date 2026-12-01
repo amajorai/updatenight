@@ -73,7 +73,7 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 		cell: ({ getValue }) => {
 			const userId = getValue() as string | undefined;
 			return (
-				<span className="px-2 font-mono text-muted-foreground text-xs">
+				<span className="px-2 text-muted-foreground text-xs tabular-nums">
 					{userId ? userId.slice(-8) : "None"}
 				</span>
 			);

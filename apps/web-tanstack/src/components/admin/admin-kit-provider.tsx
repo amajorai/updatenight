@@ -1,3 +1,4 @@
+import { AdminPageHeader } from "@updatenight/ui/components/admin/admin-page";
 import { Link } from "@tanstack/react-router";
 import {
 	type AdminKit,
@@ -16,7 +17,6 @@ import type {
 } from "@updatenight/ui/lib/admin/admin-grid";
 import { sileoNotifier } from "@updatenight/ui/lib/sileo-notifier";
 import type { ReactNode } from "react";
-import { PageHeader } from "@/components/page-header";
 
 function AdminLink({ children, className, href }: AdminLinkProps) {
 	return (
@@ -50,7 +50,7 @@ const tanstackAdminKit: AdminKit = {
 	grid,
 	Link: AdminLink,
 	notify: sileoNotifier,
-	PageHeader,
+	PageHeader: AdminPageHeader,
 };
 
 /** Gives the shared admin views (packages/ui components/admin) this app's parts. */

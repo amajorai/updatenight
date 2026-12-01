@@ -6,6 +6,11 @@ import {
 } from "@updatenight/ui/components/admin/admin-grid-toolbar";
 import { useAdminKit } from "@updatenight/ui/components/admin/admin-kit";
 import {
+	AdminPage,
+	AdminPageHeader,
+	AdminPageMeta,
+} from "@updatenight/ui/components/admin/admin-page";
+import {
 	SPONSORSHIP_COLUMNS,
 	SPONSORSHIP_SLOTS,
 	type SponsorshipRow,
@@ -56,7 +61,6 @@ export function SponsorshipsView({
 }) {
 	const {
 		grid: { DataGrid },
-		PageHeader,
 	} = useAdminKit();
 	const sponsorships = useAdminRows<SponsorshipRow>({
 		initialData: items,
@@ -104,7 +108,7 @@ export function SponsorshipsView({
 	}
 	actions.push({
 		label: "Cancel",
-		variant: "outline",
+		variant: "secondary",
 		onClick: () => bulk.run(() => cancel(selectedIds)),
 	});
 
@@ -128,13 +132,13 @@ export function SponsorshipsView({
 	}
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-			<div className="flex items-center justify-between">
-				<PageHeader title="Sponsorships" />
-				<span className="text-foreground/40 text-sm">
-					{sponsorships.rows.length} total
-				</span>
-			</div>
+		<AdminPage fill>
+			<AdminPageHeader
+				actions={
+					<AdminPageMeta>{sponsorships.rows.length} total</AdminPageMeta>
+				}
+				title="Sponsorships"
+			/>
 			<SlotCounts rows={sponsorships.rows} />
 			<AdminGridToolbar
 				actions={actions}
@@ -143,6 +147,6 @@ export function SponsorshipsView({
 				table={grid.table}
 			/>
 			<DataGrid {...grid} contextMenuExtraItems={contextMenuExtraItems} fill />
-		</div>
+		</AdminPage>
 	);
 }

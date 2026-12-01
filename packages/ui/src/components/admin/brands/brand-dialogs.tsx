@@ -79,7 +79,7 @@ export function DeleteBrandDialog({
 					</DialogDescription>
 				</DialogHeader>
 				<DialogFooter>
-					<Button onClick={onClose} variant="outline">
+					<Button onClick={onClose} variant="secondary">
 						Cancel
 					</Button>
 					<Button onClick={onConfirm} variant="destructive">

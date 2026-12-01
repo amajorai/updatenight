@@ -4,6 +4,10 @@ import {
 	REFERRAL_STATUSES,
 	type ReferralStatus,
 } from "@updatenight/types/referral";
+import {
+	AdminPageHeader as PageHeader,
+	AdminPageMeta as PageMeta,
+} from "@updatenight/ui/components/admin/admin-page";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
@@ -17,7 +21,6 @@ import {
 } from "@updatenight/ui/components/table";
 import { useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/src/components/page-header";
 import { formatReferralDay } from "@/src/lib/referral/program";
 import {
 	type AdminReferralList,
@@ -159,22 +162,24 @@ export function AdminReferralsList({
 	const now = Date.now();
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<PageHeader title="Referrals" />
-				<span className="text-foreground/40 text-sm">
-					{list.due} due · {list.items.length} listed
-				</span>
-			</div>
+		<div className="flex min-h-0 flex-1 flex-col gap-6">
+			<PageHeader
+				actions={
+					<PageMeta>
+						{list.due} due · {list.items.length} listed
+					</PageMeta>
+				}
+				title="Referrals"
+			/>
 
 			{list.loaded ? null : (
-				<p className="rounded-xl border border-border px-4 py-3 text-muted-foreground text-sm">
+				<p className="rounded-2xl bg-foreground/[0.035] px-5 py-4 text-muted-foreground text-sm">
 					The referrals could not be loaded. Reload the page in a moment.
 				</p>
 			)}
 
 			{list.loaded && !list.rewardsEnabled && (
-				<p className="rounded-xl border border-border bg-foreground/[0.03] px-4 py-3 text-sm">
+				<p className="rounded-2xl bg-amber-500/12 px-5 py-4 text-amber-950 text-sm dark:text-amber-100">
 					Rewards are switched off. Nothing is granted, here or by the daily
 					job, until REFERRAL_REWARDS_ENABLED is set to true on the server.
 					Rejecting works.
@@ -197,13 +202,13 @@ export function AdminReferralsList({
 			</div>
 
 			{list.loaded && list.items.length === 0 ? (
-				<p className="rounded-xl border border-border border-dashed px-4 py-8 text-center text-muted-foreground text-sm">
+				<p className="rounded-2xl bg-foreground/[0.035] px-5 py-10 text-center text-muted-foreground text-sm">
 					No referrals with this status.
 				</p>
 			) : null}
 
 			{list.items.length > 0 && (
-				<div className="overflow-x-auto rounded-xl border border-border">
+				<div className="overflow-x-auto rounded-2xl bg-foreground/[0.035] px-2">
 					<Table>
 						<TableHeader>
 							<TableRow>
@@ -279,7 +284,7 @@ export function AdminReferralsList({
 															disabled={isBusy || !list.rewardsEnabled}
 															onClick={() => approve(row, true)}
 															size="xs"
-															variant="outline"
+															variant="secondary"
 														>
 															Granted by hand
 														</Button>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { CampaignStatus } from "@updatenight/types";
+import { AdminPageHeader as PageHeader } from "@updatenight/ui/components/admin/admin-page";
 import { Button } from "@updatenight/ui/components/button";
 import {
 	Dialog,
@@ -20,7 +21,6 @@ import { CalendarPlus, Pencil } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/src/components/page-header";
 import {
 	type AdminCampaignRow,
 	CAMPAIGN_STATUS_OPTIONS,
@@ -290,7 +290,7 @@ function CampaignEditor({
 				</div>
 			</div>
 			<div className="flex justify-end gap-2 pt-2">
-				<Button onClick={onCancel} type="button" variant="outline">
+				<Button onClick={onCancel} type="button" variant="secondary">
 					Cancel
 				</Button>
 				<Button disabled={saving} type="submit">
@@ -346,74 +346,73 @@ export function AdminCampaignsClient({
 	const editorOpen = createOpen || editing !== null;
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<div>
-					<PageHeader title="Deal campaigns" />
-					<p className="mt-1 text-muted-foreground text-sm">
-						The yearly sales that deals are collected for, with their invite and
-						reminder days.
-					</p>
-				</div>
-				<Button
-					onClick={() => {
-						setError(null);
-						setCreateOpen(true);
-					}}
-					size="sm"
-				>
-					<CalendarPlus className="mr-1 size-4" />
-					New campaign
-				</Button>
-			</div>
+		<div className="flex min-h-0 flex-1 flex-col gap-6">
+			<PageHeader
+				actions={
+					<Button
+						onClick={() => {
+							setError(null);
+							setCreateOpen(true);
+						}}
+						size="sm"
+					>
+						<CalendarPlus className="mr-1 size-4" />
+						New campaign
+					</Button>
+				}
+				subtitle="The yearly sales that deals are collected for, with their invite and reminder days."
+				title="Deal campaigns"
+			/>
 
-			<div className="overflow-hidden rounded-xl border border-foreground/10">
-				<div className="flex items-center justify-between border-foreground/10 border-b px-4 py-3">
-					<h2 className="font-medium text-sm">All campaigns</h2>
-					<span className="text-muted-foreground text-xs">
-						{campaigns.length} shown
-					</span>
-				</div>
+			<div className="flex items-baseline justify-between gap-4 pt-2">
+				<h2 className="font-medium text-[20px] tracking-[-0.015em]">
+					All campaigns
+				</h2>
+				<span className="text-[15px] text-foreground/50">
+					{campaigns.length} shown
+				</span>
+			</div>
+			<div className="-mt-2 overflow-hidden rounded-2xl bg-foreground/[0.04] py-2">
 				{campaigns.length === 0 ? (
 					<EmptyState
-						className="border-0"
+						className="border-0 bg-transparent"
 						description="Create a campaign, then deals can be listed for it."
 						title="No campaigns yet"
 					/>
 				) : (
-					<div className="divide-y divide-foreground/10">
+					<div className="flex flex-col pb-2">
 						{campaigns.map((campaign) => {
 							const counts = initialDealCounts[campaign._id] ?? NO_COUNTS;
 							return (
 								<div
-									className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center"
+									className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center"
 									key={campaign._id}
 								>
 									<div className="min-w-0 flex-1">
 										<div className="flex flex-wrap items-center gap-2">
-											<h3 className="truncate font-medium text-sm">
+											<h3 className="truncate font-medium text-[16px]">
 												{campaign.name}
 											</h3>
-											<span className="font-mono text-[10px] text-foreground/50">
+											<span className="text-[14px] text-foreground/45">
 												{campaign.slug}
 											</span>
 											<span
-												className={`rounded-full px-2 py-0.5 text-[10px] capitalize ${STATUS_CLASS[campaign.status] ?? STATUS_CLASS.upcoming}`}
+												className={`rounded-full px-2 py-0.5 text-xs capitalize ${STATUS_CLASS[campaign.status] ?? STATUS_CLASS.upcoming}`}
 											>
 												{campaign.status}
 											</span>
 										</div>
-										<p className="mt-1 text-muted-foreground text-xs">
+										<p className="mt-1 text-[14px] text-muted-foreground">
 											{formatAdminDate(campaign.startsAt)} to{" "}
 											{formatAdminDate(campaign.endsAt)} · invites{" "}
 											{formatAdminDate(campaign.inviteAt)} · reminders{" "}
 											{formatAdminDate(campaign.reminderAt)}
 										</p>
-										<p className="mt-1 text-muted-foreground text-xs">
+										<p className="mt-1 text-[14px] text-muted-foreground">
 											{formatCountries(campaign.countries)} ·{" "}
 											{kindLabels(campaign.kinds)}
 										</p>
-										<p className="mt-1 text-xs">
+										<p className="mt-1 text-[14px]">
 											<Link
 												className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:underline"
 												href={`/admin/deals${dealFiltersToQuery({ campaign: campaign._id })}`}
@@ -430,7 +429,7 @@ export function AdminCampaignsClient({
 												setEditing(campaign);
 											}}
 											size="sm"
-											variant="outline"
+											variant="secondary"
 										>
 											<Pencil className="mr-1 size-3.5" />
 											Edit

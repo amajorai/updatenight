@@ -35,7 +35,7 @@ export function AdminGridToolbar<TData>({
 		grid: { DataGridFilterMenu, DataGridSortMenu, DataGridViewMenu },
 	} = useAdminKit();
 	return (
-		<div className="flex items-center gap-2">
+		<div className="flex flex-wrap items-center gap-2">
 			{children}
 			<DataGridFilterMenu table={table} />
 			<DataGridSortMenu table={table} />

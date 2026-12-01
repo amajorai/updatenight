@@ -82,7 +82,7 @@ export function CountryPicker({
 							onClick={() => onChange(toggleCountry(value, option.value))}
 							size="sm"
 							type="button"
-							variant={selected ? "secondary" : "outline"}
+							variant={selected ? "default" : "secondary"}
 						>
 							{option.value === WORLDWIDE_CODE
 								? option.label
@@ -101,7 +101,7 @@ export function CountryPicker({
 					placeholder="Other code, e.g. FR"
 					value={other}
 				/>
-				<Button onClick={addOther} size="sm" type="button" variant="outline">
+				<Button onClick={addOther} size="sm" type="button" variant="secondary">
 					Add
 				</Button>
 			</div>
@@ -142,7 +142,7 @@ export function KindPicker({
 							}
 							size="sm"
 							type="button"
-							variant={selected ? "secondary" : "outline"}
+							variant={selected ? "default" : "secondary"}
 						>
 							{option.label}
 						</Button>

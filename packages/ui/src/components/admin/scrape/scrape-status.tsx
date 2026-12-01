@@ -21,9 +21,7 @@ function StatusColumn({
 }) {
 	return (
 		<div>
-			<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
-				{title}
-			</p>
+			<p className="mb-2 font-medium text-foreground/50 text-xs">{title}</p>
 			{empty && <p className="text-muted-foreground">none</p>}
 			{children}
 		</div>
@@ -42,9 +40,12 @@ function CountList({ counts }: { counts: Record<string, number> }) {
 export function ScrapeStatusCard({ status }: { status: ScrapeStatus }) {
 	const { pipeline } = status;
 	return (
-		<Card className="bg-foreground/[0.03] shadow-none ring-0" size="sm">
+		<Card
+			className="rounded-2xl bg-foreground/[0.04] shadow-none ring-0"
+			size="sm"
+		>
 			<CardHeader>
-				<div className="grid grid-cols-2 gap-6 text-xs sm:grid-cols-4">
+				<div className="grid grid-cols-2 gap-6 text-sm sm:grid-cols-4">
 					<StatusColumn
 						empty={Object.keys(status.rawSources).length === 0}
 						title="Raw sources"
@@ -97,12 +98,10 @@ export function ScrapeStatusCard({ status }: { status: ScrapeStatus }) {
 			</CardHeader>
 			{status.recentJobs.length > 0 && (
 				<CardFooter className="flex-col items-start gap-2">
-					<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-						Recent jobs
-					</p>
+					<p className="font-medium text-foreground/50 text-xs">Recent jobs</p>
 					<div className="w-full space-y-1.5">
 						{status.recentJobs.map((j) => (
-							<div className="flex items-center gap-2 text-xs" key={j.id}>
+							<div className="flex items-center gap-2 text-sm" key={j.id}>
 								<Badge variant={jobStatusVariant(j.status)}>{j.status}</Badge>
 								<span className="text-muted-foreground">{j.sourceKind}</span>
 								<span>

@@ -190,7 +190,7 @@ export default function Header() {
 						/>
 					</Link>
 					{isAdmin && (
-						<span className="ml-1 rounded bg-foreground/10 px-1.5 py-0.5 font-medium text-foreground/50 text-xs">
+						<span className="ml-2 rounded-full bg-foreground/[0.06] px-2.5 py-0.5 text-[13px] text-foreground/60">
 							Admin
 						</span>
 					)}
@@ -216,22 +216,24 @@ export default function Header() {
 					)}
 					<OfflineIndicator className="ml-2" />
 					<div className="ml-auto flex shrink-0 items-center gap-1">
-						<Button
-							aria-label="Search"
-							className="hidden h-9 gap-2 rounded-full px-2.5 text-foreground/50 hover:bg-frame-hover hover:text-foreground sm:inline-flex lg:w-64 lg:justify-start lg:bg-frame lg:px-3.5"
-							onClick={() => setSearchOpen(true)}
-							variant="ghost"
-						>
-							<SearchIcon aria-hidden="true" className="size-4 shrink-0" />
-							<span className="hidden flex-1 text-left font-normal text-[13.5px] lg:inline">
-								Search tools, skills, MCP
-							</span>
-							<kbd className="hidden items-center rounded-md bg-background px-1.5 py-0.5 font-sans text-[11px] text-foreground/45 lg:flex">
-								⌘K
-							</kbd>
-						</Button>
+						{!isAdmin && (
+							<Button
+								aria-label="Search"
+								className="hidden h-9 gap-2 rounded-full px-2.5 text-foreground/50 hover:bg-frame-hover hover:text-foreground sm:inline-flex lg:w-64 lg:justify-start lg:bg-frame lg:px-3.5"
+								onClick={() => setSearchOpen(true)}
+								variant="ghost"
+							>
+								<SearchIcon aria-hidden="true" className="size-4 shrink-0" />
+								<span className="hidden flex-1 text-left font-normal text-[13.5px] lg:inline">
+									Search tools, skills, MCP
+								</span>
+								<kbd className="hidden items-center rounded-md bg-background px-1.5 py-0.5 font-sans text-[11px] text-foreground/45 lg:flex">
+									⌘K
+								</kbd>
+							</Button>
+						)}
 						<CartNavLink />
-						{hasSession && (
+						{hasSession && !isAdmin && (
 							<Link
 								aria-current={
 									pathname.startsWith(SAVED_HREF) ? "page" : undefined

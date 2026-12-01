@@ -239,7 +239,6 @@ export function EntryForm({
 					Install snippet
 				</label>
 				<Textarea
-					className="font-mono"
 					id="f-installSnippet"
 					onChange={(e) => set("installSnippet", e.target.value)}
 					rows={2}

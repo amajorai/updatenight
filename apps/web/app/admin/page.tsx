@@ -1,5 +1,6 @@
 import {
 	type AdminDashboardData,
+	type AdminDashboardPipeline,
 	AdminDashboardView,
 } from "@updatenight/ui/components/admin/dashboard/admin-dashboard-view";
 import type { Metadata } from "next";
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 async function fetchDashboard(): Promise<AdminDashboardData> {
 	const [status, brands] = await Promise.all([
 		serverFetch<{
+			pipeline?: AdminDashboardPipeline;
 			rawSources: Record<string, { processed: number; unprocessed: number }>;
 			candidates: Record<string, number>;
 			entries: Record<string, number>;
@@ -42,6 +44,7 @@ async function fetchDashboard(): Promise<AdminDashboardData> {
 		candidates: status.candidates,
 		rawSources: rawSourceTotals,
 		brandCount: brands.length,
+		pipeline: status.pipeline,
 		// The API sends lean Mongo documents, so the job id arrives as _id.
 		recentJobs: status.recentJobs.map((j) => ({
 			id: String(j._id),

@@ -61,7 +61,7 @@ export function JobStatusFeedback({ status }: { status: JobStatus | null }) {
 	return (
 		<div
 			className={cn(
-				"rounded-md border p-2 text-xs",
+				"rounded-xl px-3 py-2 text-xs",
 				jobStatusClass(status.status)
 			)}
 		>
@@ -108,13 +108,18 @@ export function SourceCard({
 	const job = useImportJob(poll);
 	const busy = job.importing || triggering !== null;
 	return (
-		<Card className="bg-foreground/[0.03] shadow-none ring-0" size="sm">
+		<Card
+			className="rounded-2xl bg-foreground/[0.04] shadow-none ring-0"
+			size="sm"
+		>
 			<CardHeader>
-				<CardTitle className="text-sm">{title}</CardTitle>
-				<CardDescription className="text-xs">{description}</CardDescription>
+				<CardTitle className="text-[16px]">{title}</CardTitle>
+				<CardDescription className="text-[14px] leading-relaxed">
+					{description}
+				</CardDescription>
 			</CardHeader>
 			<CardFooter className="flex-col items-start gap-2">
-				<div className="flex items-center gap-2">
+				<div className="flex flex-wrap items-center gap-2">
 					<PresetSelect
 						disabled={busy}
 						onChange={setCount}
@@ -125,7 +130,7 @@ export function SourceCard({
 						disabled={busy}
 						onClick={() => job.run(() => source.import(count))}
 						size="sm"
-						variant="outline"
+						variant="secondary"
 					>
 						{job.importing ? "Importing…" : "Import"}
 					</Button>

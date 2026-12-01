@@ -39,16 +39,16 @@ export function UsersToolbar({
 			actions={actions}
 			busy={busy}
 			idle={
-				<span className="ml-auto text-muted-foreground text-sm">
+				<span className="pl-2 text-muted-foreground text-sm tabular-nums">
 					{total} users
 				</span>
 			}
 			selectedCount={selectedCount}
 			table={table}
 		>
-			<div className="flex gap-2">
+			<div className="flex w-full gap-2 sm:w-auto">
 				<Input
-					className="w-64"
+					className="w-full sm:w-64"
 					onChange={(e) => setSearch(e.target.value)}
 					onKeyDown={(e) => {
 						if (e.key === "Enter") {
@@ -63,7 +63,7 @@ export function UsersToolbar({
 					disabled={loading}
 					onClick={() => onSearch(search)}
 					size="sm"
-					variant="outline"
+					variant="secondary"
 				>
 					<Search className="size-4" />
 				</Button>

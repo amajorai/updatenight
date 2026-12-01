@@ -58,7 +58,7 @@ export function DataGridViewMenu<TData>({
 						disabled={disabled}
 						role="combobox"
 						size="sm"
-						variant="outline"
+						variant="secondary"
 					/>
 				}
 			>
@@ -66,6 +66,7 @@ export function DataGridViewMenu<TData>({
 				View
 			</PopoverTrigger>
 			<PopoverContent
+				align="end"
 				className={cn("w-44 p-0", className)}
 				dir={dir}
 				{...props}

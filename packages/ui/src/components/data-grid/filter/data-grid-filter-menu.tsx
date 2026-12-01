@@ -178,7 +178,7 @@ export function DataGridFilterMenu<TData>({
 							disabled={disabled}
 							onKeyDown={onTriggerKeyDown}
 							size="sm"
-							variant="outline"
+							variant="secondary"
 						/>
 					}
 				>
@@ -194,6 +194,7 @@ export function DataGridFilterMenu<TData>({
 					)}
 				</PopoverTrigger>
 				<PopoverContent
+					align="start"
 					aria-describedby={descriptionId}
 					aria-labelledby={labelId}
 					className={cn(

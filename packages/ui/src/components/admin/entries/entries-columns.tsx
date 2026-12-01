@@ -106,7 +106,7 @@ export function entryColumns(
 			header: "Slug",
 			size: 160,
 			cell: ({ getValue }) => (
-				<span className="px-2 font-mono text-muted-foreground text-xs">
+				<span className="px-2 text-muted-foreground text-xs tabular-nums">
 					{getValue() as string}
 				</span>
 			),
@@ -118,7 +118,7 @@ export function entryColumns(
 			cell: ({ getValue }) => {
 				const model = getValue() as string | null | undefined;
 				return (
-					<span className="px-2 font-mono text-muted-foreground text-xs">
+					<span className="px-2 text-muted-foreground text-xs tabular-nums">
 						{model || "–"}
 					</span>
 				);

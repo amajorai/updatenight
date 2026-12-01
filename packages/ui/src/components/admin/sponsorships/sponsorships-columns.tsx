@@ -103,7 +103,7 @@ export const SPONSORSHIP_COLUMNS: ColumnDef<SponsorshipRow>[] = [
 			const id =
 				(getValue() as string | undefined) ?? row.original.polarOrderId;
 			return (
-				<span className="px-2 font-mono text-muted-foreground text-xs">
+				<span className="px-2 text-muted-foreground text-xs tabular-nums">
 					{id ? `${id.slice(0, 14)}…` : "None"}
 				</span>
 			);

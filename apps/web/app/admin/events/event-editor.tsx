@@ -199,7 +199,7 @@ export function EventEditor({
 				/>
 			</div>
 			<div className="flex justify-end gap-2 pt-2">
-				<Button onClick={onCancel} type="button" variant="outline">
+				<Button onClick={onCancel} type="button" variant="secondary">
 					Cancel
 				</Button>
 				<Button disabled={saving} type="submit">

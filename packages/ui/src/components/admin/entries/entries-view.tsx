@@ -6,6 +6,10 @@ import {
 	AdminGridToolbar,
 } from "@updatenight/ui/components/admin/admin-grid-toolbar";
 import { useAdminKit } from "@updatenight/ui/components/admin/admin-kit";
+import {
+	AdminPage,
+	AdminPageHeader,
+} from "@updatenight/ui/components/admin/admin-page";
 import { entryColumns } from "@updatenight/ui/components/admin/entries/entries-columns";
 import {
 	type EntryRowActions,
@@ -95,7 +99,6 @@ export function EntriesView({
 	const {
 		grid: { DataGrid },
 		notify,
-		PageHeader,
 	} = useAdminKit();
 	const entries = useAdminRows<EntryRow>({
 		initialData: initialItems,
@@ -195,7 +198,7 @@ export function EntriesView({
 
 	const bulkStatus = (status: EntryStatusChange): AdminBulkAction => ({
 		label: changes[status].action,
-		variant: status === "archived" ? "outline" : undefined,
+		variant: status === "archived" ? "secondary" : undefined,
 		onClick: () =>
 			bulk.run(() =>
 				entries.write({
@@ -210,7 +213,7 @@ export function EntriesView({
 	const actions: AdminBulkAction[] = [
 		{
 			label: "Process AI",
-			variant: "outline",
+			variant: "secondary",
 			onClick: () =>
 				bulk.run(() =>
 					processRows(selectedIds, () => api.bulkProcess(selectedIds), {
@@ -251,21 +254,23 @@ export function EntriesView({
 	}
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+		<AdminPage fill>
 			{bulk.confirmDialog}
-			<div className="flex items-center justify-between">
-				<PageHeader title="Entries" />
-				<Button
-					onClick={() => {
-						form.setError(null);
-						setCreateOpen(true);
-					}}
-					size="sm"
-					type="button"
-				>
-					+ New entry
-				</Button>
-			</div>
+			<AdminPageHeader
+				actions={
+					<Button
+						onClick={() => {
+							form.setError(null);
+							setCreateOpen(true);
+						}}
+						size="sm"
+						type="button"
+					>
+						+ New entry
+					</Button>
+				}
+				title="Entries"
+			/>
 
 			<AdminGridToolbar
 				actions={actions}
@@ -328,6 +333,6 @@ export function EntriesView({
 					open={requestsEntry !== null}
 				/>
 			)}
-		</div>
+		</AdminPage>
 	);
 }

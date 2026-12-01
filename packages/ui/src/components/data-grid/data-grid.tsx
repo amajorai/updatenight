@@ -121,7 +121,7 @@ export function DataGrid<TData>({
 				aria-label="Data grid"
 				aria-rowcount={rows.length + (onRowAddProp ? 1 : 0)}
 				className={cn(
-					"relative grid select-none overflow-auto rounded-md border focus:outline-none",
+					"relative grid select-none overflow-auto rounded-xl focus:outline-none [&_[data-slot=grid-cell]]:border-transparent [&_[data-slot=grid-header-cell]]:border-transparent",
 					fill && "min-h-0 flex-1 content-start"
 				)}
 				data-slot="grid"
@@ -136,7 +136,7 @@ export function DataGrid<TData>({
 			>
 				{/* biome-ignore lint/a11y/useSemanticElements: virtualized grid header uses div with role="rowgroup"; <thead> incompatible with CSS grid layout */}
 				<div
-					className="sticky top-0 z-10 grid border-b bg-background"
+					className="sticky top-0 z-10 grid rounded-xl bg-[color-mix(in_oklch,var(--foreground)_5%,var(--background))]"
 					data-slot="grid-header"
 					ref={headerRef}
 					role="rowgroup"

@@ -2,6 +2,10 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { DealStatus } from "@updatenight/types";
+import {
+	AdminPageHeader as PageHeader,
+	AdminPageMeta as PageMeta,
+} from "@updatenight/ui/components/admin/admin-page";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
@@ -20,7 +24,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/src/components/page-header";
 import {
 	type AdminCampaignRow,
 	type AdminDealRow,
@@ -351,16 +354,12 @@ export function AdminDealsClient({
 	);
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<PageHeader
-					subtitle="Review scraped and owner deals before they go live. Open the source page to check the discount."
-					title="Deals"
-				/>
-				<span className="text-foreground/40 text-sm">
-					{plural(shown.length, "deal")} shown
-				</span>
-			</div>
+		<div className="flex min-h-0 flex-1 flex-col gap-6">
+			<PageHeader
+				actions={<PageMeta>{plural(shown.length, "deal")} shown</PageMeta>}
+				subtitle="Review scraped and owner deals before they go live. Open the source page to check the discount."
+				title="Deals"
+			/>
 
 			<div className="flex flex-wrap items-end gap-3">
 				<FilterSelect
@@ -447,7 +446,7 @@ export function AdminDealsClient({
 									disabled={bulkBusy}
 									onClick={() => runBulk("draft", selectedIds)}
 									size="sm"
-									variant="outline"
+									variant="secondary"
 								>
 									Reject to draft
 								</Button>
@@ -455,7 +454,7 @@ export function AdminDealsClient({
 									disabled={bulkBusy}
 									onClick={() => runBulk("expired", selectedIds)}
 									size="sm"
-									variant="outline"
+									variant="secondary"
 								>
 									Reject as expired
 								</Button>

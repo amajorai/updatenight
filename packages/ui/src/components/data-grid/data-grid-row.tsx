@@ -218,7 +218,7 @@ function DataGridRowImpl<TData>({
 			tabIndex={-1}
 			{...props}
 			className={cn(
-				"absolute flex w-full border-b [content-visibility:auto]",
+				"absolute flex w-full border-foreground/[0.06] border-b [content-visibility:auto]",
 				!adjustLayout && "will-change-transform",
 				className
 			)}
