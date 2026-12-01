@@ -18,6 +18,7 @@ import {
 type Role = "user" | "editor" | "admin";
 
 import { checkout, polar, portal } from "@polar-sh/better-auth";
+import type { Polar } from "@polar-sh/sdk";
 import { client, Subscription } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
 import { betterAuth } from "better-auth";
@@ -30,7 +31,7 @@ import {
 	username,
 } from "better-auth/plugins";
 
-import { polarClient } from "./lib/payments";
+import { polarClient, withAccountMetadata } from "./lib/payments";
 import { planCheckoutProducts } from "./plan-products";
 import { recordSignupReferral, requestHeadersOf } from "./referral-signup";
 import { getConfiguredSocialProviders } from "./social-providers";
@@ -449,13 +450,17 @@ export function createAuth() {
 				client: polarClient,
 				enableCustomerPortal: true,
 				use: [
-					checkout({
-						// Only the plans that are for sale. Studio and Team have no
-						// slug any more; their subscribers keep the portal below.
-						products: planCheckoutProducts(),
-						successUrl: env.POLAR_SUCCESS_URL,
-						authenticatedUsersOnly: true,
-					}),
+					// The checkout route gets a client that writes the signed-in
+					// account into the checkout metadata, as POST
+					// /api/billing/checkout does.
+					(client: Polar) =>
+						checkout({
+							// Only the plans that are for sale. Studio and Team have
+							// no slug any more; their subscribers keep the portal below.
+							products: planCheckoutProducts(),
+							successUrl: env.POLAR_SUCCESS_URL,
+							authenticatedUsersOnly: true,
+						})(withAccountMetadata(client)),
 					portal(),
 				],
 			}),

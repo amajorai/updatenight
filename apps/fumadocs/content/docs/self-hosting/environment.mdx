@@ -89,7 +89,7 @@ Used for checkout, subscription management, and webhooks. Create an account at [
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `POLAR_ACCESS_TOKEN` | Yes | Polar API token from **Settings → API Tokens** |
-| `POLAR_SANDBOX` | Yes | `true` to use the sandbox environment, `false` for production |
+| `POLAR_SANDBOX` | Yes | `true` to use the sandbox environment, `false` for production. One switch for every Polar client of the server: the sign-in plugin (customer portal, plan checkout, customer link) and the billing routes and webhooks. Without a value the server uses live Polar only when `NODE_ENV` is `production`, and the sandbox otherwise. The access token and webhook secret must belong to the same Polar server. |
 | `POLAR_ORGANIZATION_ID` | No | Only with a personal access token. Organization tokens do not need it. |
 | `POLAR_WEBHOOK_SECRET` | Yes | Secret from the webhook endpoint in Polar settings |
 | `POLAR_SUCCESS_URL` | Yes | URL to redirect users to after successful checkout |

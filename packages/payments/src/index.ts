@@ -13,6 +13,7 @@ import {
 	type SubscriptionAccess,
 	tierOfSubscription,
 } from "@updatenight/config";
+import { polarServer } from "@updatenight/config/polar";
 import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
 import { applyDealSlotPaid, DEAL_SLOT_EVENT_TYPE } from "./deal-slots.ts";
@@ -73,11 +74,9 @@ function getClient(): Polar {
 	if (!accessToken) {
 		throw new CheckoutNotConfiguredError("Payments are not configured.");
 	}
-	const sandbox = env.POLAR_SANDBOX === "true";
-	return new Polar({
-		accessToken,
-		server: sandbox ? "sandbox" : "production",
-	});
+	// POLAR_SANDBOX picks the server, as for the Better Auth plugin in
+	// packages/auth, so both always talk to the same Polar.
+	return new Polar({ accessToken, server: polarServer(env) });
 }
 
 export type BillingPeriod = "monthly" | "yearly";
@@ -435,12 +434,18 @@ export async function createCheckout(
 	}
 	const polar = getClient();
 
+	// Polar puts the order on an existing customer of the email typed at
+	// checkout, and keeps that customer's external id (none, or another
+	// account's). The metadata names the account that pays, so the plan
+	// reaches it anyway: Polar copies it to the order and the subscription.
+	// `userId` is the account of the server session, never a request value.
 	const checkout = await createProductCheckout(
 		polar,
 		productId,
 		{
 			successUrl: env.POLAR_SUCCESS_URL,
 			externalCustomerId: userId,
+			metadata: { userId },
 		},
 		await referralDiscountFor(userId, tier, period)
 	);
@@ -600,12 +605,22 @@ async function maybeSendFoundingThankYou(userId: string): Promise<void> {
 	}
 }
 
+// The account an event is about. The customer's external id names it first.
+// The checkout metadata names the account that paid; this server writes it
+// from the session, never from a request. It serves when the order hangs on a
+// customer without an external id. When both name an account and differ, the
+// external id wins: metadata never moves a plan away from a linked customer.
 function getExternalUserId(data: WebhookData): string | undefined {
-	return (
-		data.customer?.external_id ??
-		data.customer_external_id ??
-		data.metadata?.userId
-	);
+	const externalId =
+		metadataText(data.customer?.external_id) ??
+		metadataText(data.customer_external_id);
+	const paidBy = metadataText(data.metadata?.userId);
+	if (externalId && paidBy && externalId !== paidBy) {
+		console.warn(
+			`[payments] Polar object ${data.id ?? "(no id)"} names one account in the customer's external id and another in the checkout metadata. The external id is used.`
+		);
+	}
+	return externalId ?? paidBy;
 }
 
 function isSponsorshipEvent(data: WebhookData): boolean {

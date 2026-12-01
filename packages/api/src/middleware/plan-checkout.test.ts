@@ -82,6 +82,8 @@ describe("plan checkout guard on the auth checkout endpoint", () => {
 			{ discountId: "discount-of-my-choice" },
 			{ allowDiscountCodes: true },
 			{ metadata: { type: "project-pack", userId: "user-1" } },
+			// The server writes the paying account into the metadata itself.
+			{ metadata: { userId: "someone-else" } },
 			{ metadata: { type: "fast-track", toolRequestId: "x" } },
 			{ metadata: { type: "sponsorship", slot: "platinum" } },
 			{ referenceId: "someone-else" },
