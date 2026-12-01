@@ -73,11 +73,19 @@ export async function getOrCreatePersonalOrg(
 	const membersCollection = db.collection<AuthMemberRecord>("member");
 	const organizations = db.collection<OrganizationRecord>("organization");
 
+	// The stored id is trusted only when it names a personal organization the
+	// user is a member of. Anything else (an id of somebody else's
+	// organization, a team, an organization that is gone) falls through to the
+	// user's own personal organization below, and the stored value is then
+	// replaced by that one.
 	const user = await users.findOne({ _id: userId });
 	const storedOrgId = user?.personalOrgId;
-	if (storedOrgId) {
-		const exists = await organizations.findOne({ id: storedOrgId });
-		if (exists) {
+	if (typeof storedOrgId === "string" && storedOrgId !== "") {
+		const [organization, membership] = await Promise.all([
+			organizations.findOne({ id: storedOrgId, isPersonal: true }),
+			membersCollection.findOne({ userId, organizationId: storedOrgId }),
+		]);
+		if (organization && membership) {
 			return storedOrgId;
 		}
 	}

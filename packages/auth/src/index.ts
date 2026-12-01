@@ -77,6 +77,72 @@ async function syncPolarCustomer(
 	}
 }
 
+// What the cleanup at verification needs of the auth server's internal
+// adapter, and the session a request has just set, if any.
+interface VerificationContext {
+	context: {
+		internalAdapter: {
+			deleteAccount: (accountId: string) => Promise<unknown>;
+			deleteSessions: (tokens: string[]) => Promise<unknown>;
+			findAccounts: (
+				userId: string
+			) => Promise<{ id: string; providerId: string }[]>;
+			listSessions: (userId: string) => Promise<{ token: string }[]>;
+			updateUser: (
+				userId: string,
+				data: { emailVerified: boolean }
+			) => Promise<unknown>;
+		};
+		newSession?: { session?: { token?: string; userId?: string } } | null;
+	};
+}
+
+// Requests that write emailVerified true. The before hook of a user update
+// sees the data but not the user, the after hook sees the user but not the
+// data; better-auth hands both the same context object of the request.
+const verifyingRequests = new WeakSet<object>();
+
+// An account made with email and password is not verified, so its password
+// and its sessions may belong to anybody who typed the address. When the
+// address is proven (the link in the verification email, or a provider
+// sign-in that vouches for it), that password is removed and every session
+// is revoked except the one this request has just given to whoever proved
+// it. If that fails, the account is set back to unverified and the request
+// fails, so it is never left verified with the old password valid.
+async function secureNewlyVerifiedAccount(
+	userId: string,
+	request: VerificationContext
+): Promise<void> {
+	const adapter = request.context.internalAdapter;
+	const kept = request.context.newSession?.session;
+	const keptToken = kept?.userId === userId ? kept.token : undefined;
+	try {
+		for (const account of await adapter.findAccounts(userId)) {
+			if (account.providerId === "credential") {
+				await adapter.deleteAccount(account.id);
+			}
+		}
+		const revoked = (await adapter.listSessions(userId))
+			.map((session) => session.token)
+			.filter((token) => token !== keptToken);
+		if (revoked.length > 0) {
+			await adapter.deleteSessions(revoked);
+		}
+	} catch (error) {
+		console.error(
+			`[auth] removing the password and sessions of user ${userId} at email verification failed; setting the account back to unverified`
+		);
+		try {
+			await adapter.updateUser(userId, { emailVerified: false });
+		} catch {
+			console.error(
+				`[auth] user ${userId} could not be set back to unverified after a failed cleanup at email verification; check the account by hand`
+			);
+		}
+		throw error;
+	}
+}
+
 export function createAuth() {
 	const socialProviders = getConfiguredSocialProviders({
 		githubClientId: env.GITHUB_CLIENT_ID,
@@ -88,15 +154,23 @@ export function createAuth() {
 	return betterAuth({
 		database: mongodbAdapter(client.db()),
 		user: {
+			// Neither field may come from a request: POST /update-user and
+			// sign-up take every additional field that is not input false. The
+			// role is already input false through the admin plugin, whose field
+			// wins; it is said here too so that removing the plugin does not
+			// open it. personalOrgId is written by the server only (the create
+			// hook below and the quota code).
 			additionalFields: {
 				role: {
 					type: "string",
 					defaultValue: "user",
+					input: false,
 				},
 				personalOrgId: {
 					type: "string",
 					defaultValue: "",
 					required: false,
+					input: false,
 				},
 			},
 		},
@@ -170,12 +244,40 @@ export function createAuth() {
 					},
 				},
 				update: {
-					// The moment an address becomes verified: the link in the
-					// verification email, or a first sign-in with a provider
-					// that vouches for the same address. Both write the user
-					// through this hook. Only then may the account be linked to
-					// a Polar customer that existed before it.
-					after: async (user) => {
+					// better-auth 1.6.9 writes emailVerified true only for an
+					// account that is not verified yet: the link in the
+					// verification email (updateUserByEmail) and a provider
+					// sign-in that vouches for the address (updateUser). An
+					// admin edit that sends emailVerified true is treated the
+					// same way. Outside a request there is nothing to clean up
+					// with, so such a write is refused.
+					before: (data, context) => {
+						if (data?.emailVerified !== true) {
+							return Promise.resolve();
+						}
+						if (!context?.context?.internalAdapter) {
+							return Promise.reject(
+								new Error(
+									"An address can only be marked verified inside an auth request"
+								)
+							);
+						}
+						verifyingRequests.add(context);
+						return Promise.resolve();
+					},
+					// The moment an address becomes verified. Only then may the
+					// account be linked to a Polar customer that existed before
+					// it, and only after what was set before is removed.
+					after: async (user, context) => {
+						if (
+							user?.emailVerified === true &&
+							user.id &&
+							context &&
+							verifyingRequests.has(context)
+						) {
+							verifyingRequests.delete(context);
+							await secureNewlyVerifiedAccount(user.id, context);
+						}
 						if (!(user?.emailVerified === true && user.email && user.id)) {
 							return;
 						}
@@ -208,10 +310,19 @@ export function createAuth() {
 			...socialProviders,
 		},
 		emailVerification: {
+			// POST /send-verification-email mails any unverified account
+			// without a session, so the mail says that an account was made
+			// and asks the reader to click only if it was them.
 			sendVerificationEmail: async ({ user, url }) => {
-				const { sendMagicLink } = await import("@updatenight/email");
-				await sendMagicLink({ email: user.email }, url);
+				const { sendAccountVerification } = await import("@updatenight/email");
+				await sendAccountVerification({ email: user.email }, url);
 			},
+			// Verifying removes the password set before and revokes the
+			// sessions (see secureNewlyVerifiedAccount). Signing in whoever
+			// clicked the link gives that person the one session that is
+			// kept; without it the owner of the address would be left
+			// without any way in.
+			autoSignInAfterVerification: true,
 		},
 		secret: env.BETTER_AUTH_SECRET,
 		baseURL: env.BETTER_AUTH_URL,
@@ -231,51 +342,66 @@ export function createAuth() {
 			organization({
 				schema: {
 					organization: {
+						// The quota counters and isPersonal are written by the
+						// server only (quota.ts, the user create hook). Without
+						// input false, /organization/create and
+						// /organization/update would take them from the body, so
+						// an owner could reset the counters of the own
+						// organization.
 						additionalFields: {
 							isPersonal: {
 								type: "boolean",
 								defaultValue: false,
 								required: false,
+								input: false,
 							},
 							searchWindowStart: {
 								type: "string",
 								defaultValue: "",
 								required: false,
+								input: false,
 							},
 							searchWindowUsed: {
 								type: "number",
 								defaultValue: 0,
 								required: false,
+								input: false,
 							},
 							searchWeekUsed: {
 								type: "number",
 								defaultValue: 0,
 								required: false,
+								input: false,
 							},
 							searchWeekReset: {
 								type: "string",
 								defaultValue: "",
 								required: false,
+								input: false,
 							},
 							chatWindowStart: {
 								type: "string",
 								defaultValue: "",
 								required: false,
+								input: false,
 							},
 							chatWindowUsed: {
 								type: "number",
 								defaultValue: 0,
 								required: false,
+								input: false,
 							},
 							chatWeekUsed: {
 								type: "number",
 								defaultValue: 0,
 								required: false,
+								input: false,
 							},
 							chatWeekReset: {
 								type: "string",
 								defaultValue: "",
 								required: false,
+								input: false,
 							},
 						},
 					},

@@ -160,3 +160,80 @@ integrationTest(
 		).toBe("owner");
 	}
 );
+
+integrationTest(
+	"a stored id of somebody else's organization is not taken for the personal one",
+	async () => {
+		if (!database) {
+			throw new Error("Missing test database");
+		}
+		await database.collection("organization").insertOne({
+			id: "victim-org",
+			isPersonal: true,
+			searchWindowUsed: 3,
+		});
+		await database
+			.collection("member")
+			.insertOne({ userId: "victim", organizationId: "victim-org" });
+		await database
+			.collection<{ _id: string; personalOrgId: string }>("user")
+			.insertOne({ _id: "intruder", personalOrgId: "victim-org" });
+
+		const orgId = await getOrCreatePersonalOrg(
+			"intruder",
+			"Intruder",
+			"intruder@example.com"
+		);
+
+		expect(orgId).not.toBe("victim-org");
+		expect(
+			await database
+				.collection("member")
+				.countDocuments({ userId: "intruder", organizationId: orgId })
+		).toBe(1);
+		expect(
+			(await database.collection("user").findOne({ _id: "intruder" as never }))
+				?.personalOrgId
+		).toBe(orgId);
+		expect(
+			(await database.collection("organization").findOne({ id: "victim-org" }))
+				?.searchWindowUsed
+		).toBe(3);
+	}
+);
+
+integrationTest(
+	"a stored id shaped like a query operator never reaches a query",
+	async () => {
+		if (!database) {
+			throw new Error("Missing test database");
+		}
+		await database.collection("organization").insertOne({
+			id: "operator-victim-org",
+			isPersonal: true,
+			searchWindowUsed: 5,
+		});
+		await database
+			.collection("member")
+			.insertOne({ userId: "injector", organizationId: "some-team" });
+		await database
+			.collection<{ _id: string; personalOrgId: unknown }>("user")
+			.insertOne({ _id: "injector", personalOrgId: { $ne: null } });
+
+		const orgId = await getOrCreatePersonalOrg(
+			"injector",
+			"Injector",
+			"injector@example.com"
+		);
+
+		expect(typeof orgId).toBe("string");
+		expect(orgId.startsWith("personal-")).toBe(true);
+		expect(
+			(
+				await database
+					.collection("organization")
+					.findOne({ id: "operator-victim-org" })
+			)?.searchWindowUsed
+		).toBe(5);
+	}
+);

@@ -29,23 +29,31 @@ export function requireUserMiddleware() {
 	});
 }
 
+// The rank of every role this code knows. It is a Map and not an object, so
+// a stored role that is named like an object member ("constructor",
+// "__proto__", "toString") has no rank either, as in requireRole of the auth
+// package.
+const ROLE_RANK: ReadonlyMap<unknown, number> = new Map<unknown, number>([
+	["user", 0],
+	["editor", 1],
+	["admin", 2],
+]);
+
 export function requireRoleMiddleware(role: Role) {
 	return createMiddleware<AppEnv>(async (c, next) => {
 		if (!isTrustedRequest(c.req.raw)) {
 			return c.json({ error: "Untrusted origin" }, 403);
 		}
-		const user = c.get("user") as { role?: Role } | null;
+		const user = c.get("user") as { role?: unknown } | null;
 		if (!user) {
 			return c.json({ error: "Unauthorized" }, 401);
 		}
-		const roleOrder: Record<string, number> = {
-			user: 0,
-			editor: 1,
-			admin: 2,
-		};
-		const userRole = user.role ?? "user";
-		const userRoleOrder = roleOrder[userRole];
-		if (userRoleOrder === undefined || userRoleOrder < roleOrder[role]) {
+		// An account without a stored role counts as a user. A stored role this
+		// code does not know has no rank and is refused, whatever role is asked
+		// for; so is every account when the role asked for has no rank.
+		const held = ROLE_RANK.get(user.role ?? "user");
+		const needed = ROLE_RANK.get(role);
+		if (held === undefined || needed === undefined || held < needed) {
 			return c.json({ error: "Forbidden" }, 403);
 		}
 		await next();
