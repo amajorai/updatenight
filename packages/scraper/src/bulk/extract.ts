@@ -185,7 +185,7 @@ export async function runExtract(
 			triageKind
 		);
 		if (!built) {
-			throw new Error("extract: answer had no product name");
+			throw new Error("answer had no product name");
 		}
 		if (built.fields.kind !== triageKind) {
 			stats.kindCorrected++;
