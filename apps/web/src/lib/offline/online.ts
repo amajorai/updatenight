@@ -98,6 +98,21 @@ export function connectionMessage(fallback: string): string {
 	return isOfflineNow() ? NEEDS_CONNECTION : fallback;
 }
 
+export const SIGN_OUT_OFFLINE_NOTICE =
+	"You're offline, so you are still signed in. The pages saved on this device were deleted. Sign out again when you're back online.";
+export const SIGN_OUT_FAILED_NOTICE =
+	"Sign-out did not work. You are still signed in. Try again.";
+/** Longer than a normal toast: the visitor may be about to walk away. */
+export const SIGN_OUT_FAILED_TOAST_MS = 20_000;
+
+/**
+ * What to tell a visitor whose sign-out request did not reach the server. On
+ * a shared device they must know that the session is still there.
+ */
+export function signOutFailedMessage(): string {
+	return isOfflineNow() ? SIGN_OUT_OFFLINE_NOTICE : SIGN_OUT_FAILED_NOTICE;
+}
+
 /**
  * While one of the signals says "offline", ask the server now and then. HEAD
  * requests are not handled by the worker and the HTTP cache is switched off,

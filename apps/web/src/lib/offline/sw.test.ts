@@ -234,11 +234,12 @@ describe("request classification", () => {
 			"/api/brands",
 			"/api/library",
 			"/api/library/collections",
-			"/api/catalog/offline-index",
 		]) {
 			expect(classify(path, {}, TEST_API_ORIGIN)).toBe("data");
 		}
 		for (const path of [
+			// The page keeps the catalog index in IndexedDB, not the worker.
+			"/api/catalog/offline-index",
 			"/api/search",
 			"/api/community/posts",
 			"/api/unknown",

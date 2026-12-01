@@ -119,14 +119,13 @@ const AUTH_PURGE_PATHS = [
 	"/api/auth/delete-user",
 ];
 
-/** The only API GET routes whose answers are kept (in un-data). */
-const DATA_PATHS = [
-	"/api/entries",
-	"/api/news",
-	"/api/brands",
-	"/api/library",
-	"/api/catalog",
-];
+/**
+ * The only API GET routes whose answers are kept (in un-data). The offline
+ * index of the catalog (/api/catalog/offline-index) is not on this list: the
+ * page keeps it in IndexedDB (un-catalog), and a second copy in a user cache
+ * would only be purged with every sign-in.
+ */
+const DATA_PATHS = ["/api/entries", "/api/news", "/api/brands", "/api/library"];
 
 /** Files of /public that are not content hashed: stale while revalidate. */
 const PUBLIC_ASSET_PATHS = [

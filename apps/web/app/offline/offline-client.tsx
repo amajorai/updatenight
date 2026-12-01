@@ -4,8 +4,10 @@ import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { formatDistanceToNow } from "date-fns";
 import { BookMarked, Layers, RefreshCw, Search, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
+import { OfflineCatalogView } from "@/src/components/offline/offline-catalog";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { type CatalogView, catalogViewFor } from "@/src/lib/offline/catalog";
 import { OFFLINE_PATH } from "@/src/lib/offline/config";
 import { listSavedPages, type SavedPage } from "@/src/lib/offline/saved-pages";
 import { useOnline } from "@/src/lib/offline/use-online";
@@ -15,6 +17,11 @@ const SHORTCUTS = [
 	{ href: "/cart", icon: Layers, label: "Stack" },
 	{ href: "/search", icon: Search, label: "Search" },
 ] as const;
+
+const STAND_IN_SUBTITLE = {
+	catalog: "Showing the copy of the catalog saved on this device.",
+	plain: "This page is not saved for offline.",
+} as const;
 
 function savedAgo(cachedAt: number): string {
 	if (cachedAt <= 0) {
@@ -71,10 +78,14 @@ export function OfflineClient() {
 	const online = useOnline();
 	/** The page the visitor asked for, when this page stands in for it. */
 	const [requested, setRequested] = useState<string | null>(null);
+	/** What the catalog copy of this device can show in its place. */
+	const [view, setView] = useState<CatalogView | null>(null);
 
 	useEffect(() => {
 		const { pathname, search } = window.location;
-		setRequested(pathname === OFFLINE_PATH ? null : `${pathname}${search}`);
+		const standIn = pathname !== OFFLINE_PATH;
+		setRequested(standIn ? `${pathname}${search}` : null);
+		setView(standIn ? catalogViewFor(pathname, search) : null);
 		listSavedPages()
 			.then(setPages)
 			.catch(() => setPages([]));
@@ -109,7 +120,7 @@ export function OfflineClient() {
 				}
 				subtitle={
 					standsIn
-						? "This page is not saved for offline."
+						? STAND_IN_SUBTITLE[view ? "catalog" : "plain"]
 						: "Pages saved on this device open without a connection."
 				}
 				title={offline ? "You're offline" : "Offline pages"}
@@ -123,9 +134,16 @@ export function OfflineClient() {
 					<span className="break-all font-medium text-foreground/80">
 						{requested}
 					</span>{" "}
-					needs a connection the first time you open it. Connect to the internet
-					and press Retry, or open one of the pages below.
+					{view
+						? "is not saved on this device. Below is what the saved copy of the catalog holds. Connect to the internet and press Retry for the full page."
+						: "needs a connection the first time you open it. Connect to the internet and press Retry, or open one of the pages below."}
 				</p>
+			)}
+
+			{view && (
+				<div className="mb-8">
+					<OfflineCatalogView view={view} />
+				</div>
 			)}
 
 			<div className="mb-8 flex flex-wrap gap-2">

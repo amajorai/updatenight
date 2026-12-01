@@ -195,6 +195,7 @@ The cron endpoint is called by external schedulers (e.g. Vercel Cron, GitHub Act
 |----------|----------|-------------|
 | `NEXT_PUBLIC_SERVER_URL` | Yes | URL of the API server (e.g. `http://localhost:3000`) |
 | `NEXT_PUBLIC_DOCS_URL` | No | URL of the Fumadocs site shown in the user menu |
+| `NEXT_PUBLIC_OFFLINE` | No | Set to `0` to switch offline support off. See [Offline Support](/docs/self-hosting/offline) |
 
 The web app is a Next.js application. `NEXT_PUBLIC_` variables are embedded into the client bundle at build time — do not put secrets here.
 

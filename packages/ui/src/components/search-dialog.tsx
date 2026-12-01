@@ -2,7 +2,13 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Input } from "@updatenight/ui/components/input";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+	type KeyboardEvent,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 export interface SearchDialogProps {
 	onOpenChange: (open: boolean) => void;
@@ -10,6 +16,8 @@ export interface SearchDialogProps {
 	onSearch: (query: string) => void;
 	open: boolean;
 	placeholder: string;
+	/** Drawn under the box for the typed text, for example results the app can give without a page load. */
+	renderResults?: (query: string) => ReactNode;
 }
 
 /** Quick search box over the page (header search button and keyboard shortcut). */
@@ -18,6 +26,7 @@ export function SearchDialog({
 	onSearch,
 	open,
 	placeholder,
+	renderResults,
 }: SearchDialogProps) {
 	const [value, setValue] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -60,6 +69,7 @@ export function SearchDialog({
 							type="search"
 							value={value}
 						/>
+						{renderResults?.(value)}
 					</div>
 				</Dialog.Popup>
 			</Dialog.Portal>

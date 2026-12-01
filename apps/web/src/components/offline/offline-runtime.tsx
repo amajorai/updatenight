@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/src/lib/auth-client";
+import { refreshCatalogWhenIdle } from "@/src/lib/offline/catalog-store";
 import { shouldRegister } from "@/src/lib/offline/config";
 import {
 	reportSession,
@@ -242,6 +243,22 @@ function useSavedSync(active: boolean) {
 }
 
 /**
+ * Keeps the public copy of the catalog on the device fresh, for search and
+ * browse without a connection: at most once a day, not on data saver, fetched
+ * without cookies. It is the same for every visitor and survives sign-out.
+ */
+function useCatalogRefresh(active: boolean) {
+	const online = useOnline();
+
+	useEffect(() => {
+		if (!(active && online)) {
+			return;
+		}
+		return refreshCatalogWhenIdle(process.env.NEXT_PUBLIC_SERVER_URL);
+	}, [active, online]);
+}
+
+/**
  * Mounted once in app/providers.tsx. `enabled` is false when the kill switch
  * NEXT_PUBLIC_OFFLINE is "0".
  */
@@ -250,5 +267,6 @@ export function OfflineRuntime({ enabled }: { enabled: boolean }) {
 	useSessionReport(active);
 	useConnectionNotices();
 	useSavedSync(active);
+	useCatalogRefresh(active);
 	return null;
 }
