@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-import { Hono } from "hono";
+import { appWithViewer } from "../../test-fixtures/test-app.ts";
 import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
-import type { AppEnv } from "../types.ts";
 
 const componentPreview = { type: "demo", demoId: "button" } as const;
 const savedComponent = {
@@ -36,13 +35,10 @@ mock.module("@updatenight/db", () => ({
 const { library } = await import("./library.ts");
 
 function authenticatedLibraryApi() {
-	const app = new Hono<AppEnv>();
-	app.use("*", async (c, next) => {
-		c.set("user", { id: "user-1", email: "builder@example.com" });
-		await next();
-	});
-	app.route("/api/library", library);
-	return app;
+	return appWithViewer("/api/library", library, () => ({
+		id: "user-1",
+		email: "builder@example.com",
+	}));
 }
 
 beforeEach(() => {

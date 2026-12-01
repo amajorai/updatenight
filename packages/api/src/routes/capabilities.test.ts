@@ -1,13 +1,7 @@
-import {
-	afterAll,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	mock,
-	spyOn,
-} from "bun:test";
+import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
 import { readFile } from "node:fs/promises";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
+import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
 
 // Whether the vector store holds vectors. The real check asks Postgres.
 const hasEntryVectors = mock(() => Promise.resolve(true));
@@ -17,7 +11,7 @@ const { capabilities } = await import("./capabilities.ts");
 const { resetSemanticSearchReady } = await import("../lib/search-mode.ts");
 
 const KEYS = ["GOOGLE_GENERATIVE_AI_API_KEY", "POSTGRES_URL"] as const;
-const original = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]));
+const original = savedEnv(...KEYS);
 
 beforeEach(() => {
 	for (const key of KEYS) {
@@ -33,15 +27,7 @@ function configure() {
 	process.env.POSTGRES_URL = "postgresql://user:secret@db.internal/app";
 }
 
-afterAll(() => {
-	for (const key of KEYS) {
-		if (original[key] === undefined) {
-			delete process.env[key];
-		} else {
-			process.env[key] = original[key];
-		}
-	}
-});
+afterAll(original.restore);
 
 describe("GET /capabilities", () => {
 	it("reports chat and semantic search as off without a provider key", async () => {
@@ -71,15 +57,15 @@ describe("GET /capabilities", () => {
 
 	it("reports semantic search as off when the vector store cannot be asked, and leaks nothing", async () => {
 		configure();
-		const errorLog = spyOn(console, "error").mockImplementation(
-			() => undefined
-		);
 		hasEntryVectors.mockImplementation(() =>
 			Promise.reject(new Error("connect ECONNREFUSED db.internal:5432"))
 		);
-		const response = await capabilities.request("/");
-		const text = await response.text();
-		errorLog.mockRestore();
+		const {
+			result: { response, text },
+		} = await withLoggedErrors(async () => {
+			const answer = await capabilities.request("/");
+			return { response: answer, text: await answer.text() };
+		});
 
 		expect(response.status).toBe(200);
 		expect(JSON.parse(text)).toEqual({ chat: true, semanticSearch: false });

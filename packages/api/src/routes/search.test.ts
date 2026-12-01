@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { ANON_QUOTAS } from "@updatenight/config";
-import { expectLimitAnswer } from "../../test-fixtures/limit-answer.ts";
+import {
+	expectAllPass,
+	expectLimitAnswer,
+	expectRaceHeldToLimit,
+	type LimitBody,
+} from "../../test-fixtures/rate-limits.ts";
 import {
 	accountSearch,
 	budgets,
@@ -11,7 +16,6 @@ import {
 	find,
 	findCalls,
 	getUserTier,
-	type LimitBody,
 	providerCall,
 	resetSearchFixtures,
 	restoreSearchFixtures,
@@ -149,14 +153,15 @@ describe("semantic search for visitors without an account", () => {
 
 	it("stops one address at the hourly limit with a 429 and a reason", async () => {
 		stubs.embeddingCached = true;
-		for (let i = 0; i < ANON_QUOTAS.searchPerHourPerIp; i++) {
-			expect((await visitorSearch()).status).toBe(200);
-		}
+		await expectAllPass(ANON_QUOTAS.searchPerHourPerIp, () => visitorSearch());
 		semanticSearch.mockClear();
 		find.mockClear();
 
-		const response = await visitorSearch();
-		const body = await expectLimitAnswer(response, "anonymous_limit", 3600);
+		const body = await expectLimitAnswer(
+			await visitorSearch(),
+			"anonymous_limit",
+			3600
+		);
 
 		expect("blurred" in body).toBe(false);
 		expect(semanticSearch).not.toHaveBeenCalled();
@@ -168,16 +173,9 @@ describe("semantic search for visitors without an account", () => {
 
 	it("holds racing requests of one address to the hourly limit", async () => {
 		stubs.embeddingCached = true;
-		const responses = await Promise.all(
-			Array.from({ length: ANON_QUOTAS.searchPerHourPerIp + 25 }, () =>
-				visitorSearch()
-			)
+		await expectRaceHeldToLimit(ANON_QUOTAS.searchPerHourPerIp, () =>
+			visitorSearch()
 		);
-
-		expect(responses.filter((r) => r.status === 200)).toHaveLength(
-			ANON_QUOTAS.searchPerHourPerIp
-		);
-		expect(responses.filter((r) => r.status === 429)).toHaveLength(25);
 	});
 
 	it("charges the shared budget for an uncached query only", async () => {
@@ -198,9 +196,12 @@ describe("semantic search for visitors without an account", () => {
 	it("stops uncached queries when the shared budget is used up, whatever the address", async () => {
 		budgets.setGlobalCount("search", ANON_QUOTAS.uncachedEmbeddingsPerDay);
 
-		const response = await visitorSearch("203.0.113.50", "never seen");
+		await expectLimitAnswer(
+			await visitorSearch("203.0.113.50", "never seen"),
+			"global_budget",
+			86_400
+		);
 
-		await expectLimitAnswer(response, "global_budget", 86_400);
 		expect(providerCall).not.toHaveBeenCalled();
 		expect(find).not.toHaveBeenCalled();
 		expect(budgets.globalCount("search")).toBe(

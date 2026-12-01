@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { FakeEntryModel } from "../testing/fake-entry-model.ts";
 import type { EnrichedComponent } from "./discover.ts";
-import { FakeEntryModel } from "./fake-entry-model.ts";
 import {
 	type LibraryRow,
 	linkLegacyComponents,

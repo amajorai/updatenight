@@ -1,7 +1,12 @@
 import { mock } from "bun:test";
+import {
+	applyUpdate,
+	matchesFilter,
+} from "@updatenight/db/testing/memory-mongo";
 
 // In-memory rows and query helpers shared by the admin mutation route checks
-// (admin-mutations-route-check*.ts).
+// (admin-mutations-route-check*.ts). Filters and updates follow MongoDB through
+// the shared memory-mongo helper.
 
 export type TestDocument = Record<string, unknown>;
 export type TestRole = "admin" | "editor" | undefined;
@@ -28,15 +33,6 @@ interface RouteTestState {
 	sponsorships: TestDocument[];
 	updateRequests: TestDocument[];
 	users: TestDocument[];
-}
-
-interface MockQuery<T> {
-	distinct(field: string): Promise<unknown[]>;
-	lean(): Promise<T>;
-	limit(count?: unknown): MockQuery<T>;
-	populate(path?: unknown, fields?: unknown): MockQuery<T>;
-	select(fields?: unknown): MockQuery<T>;
-	sort(order?: unknown): MockQuery<T>;
 }
 
 const objectIdPattern = /^[a-f\d]{24}$/i;
@@ -131,90 +127,6 @@ export function asRecords(value: unknown): TestDocument[] {
 		}
 	}
 	return records;
-}
-
-function valueAtPath(document: TestDocument, path: string): unknown {
-	let value: unknown = document;
-	for (const part of path.split(".")) {
-		if (Array.isArray(value)) {
-			value = value[Number(part)];
-		} else if (isRecord(value)) {
-			value = value[part];
-		} else {
-			return;
-		}
-	}
-	return value;
-}
-
-function matchesCondition(actual: unknown, expected: unknown): boolean {
-	if (!isRecord(expected)) {
-		return actual === expected;
-	}
-	const candidates = expected.$in;
-	if (Array.isArray(candidates)) {
-		const actualValues = Array.isArray(actual) ? actual : [actual];
-		return actualValues.some(
-			(value) =>
-				candidates.includes(value) ||
-				(value === undefined && candidates.includes(null))
-		);
-	}
-	if ("$exists" in expected) {
-		return expected.$exists === (actual !== undefined);
-	}
-	return actual === expected;
-}
-
-export function matchesFilter(
-	document: TestDocument,
-	filter: unknown
-): boolean {
-	if (!isRecord(filter)) {
-		return true;
-	}
-	return Object.entries(filter).every(([field, expected]) =>
-		matchesCondition(valueAtPath(document, field), expected)
-	);
-}
-
-export function applyUpdate(document: TestDocument, update: unknown): void {
-	if (!isRecord(update)) {
-		return;
-	}
-	const usesOperators = Object.keys(update).some((key) => key.startsWith("$"));
-	if (isRecord(update.$set)) {
-		Object.assign(document, update.$set);
-	} else if (!usesOperators) {
-		Object.assign(document, update);
-	}
-	if (isRecord(update.$unset)) {
-		for (const field of Object.keys(update.$unset)) {
-			delete document[field];
-		}
-	}
-	if (isRecord(update.$pull)) {
-		for (const [field, condition] of Object.entries(update.$pull)) {
-			const values = document[field];
-			if (Array.isArray(values) && isRecord(condition)) {
-				const toRemove = Array.isArray(condition.$in) ? condition.$in : [];
-				document[field] = values.filter((value) => !toRemove.includes(value));
-			}
-		}
-	}
-}
-
-export function makeQuery<T>(read: () => T): MockQuery<T> {
-	const query: MockQuery<T> = {
-		select: () => query,
-		sort: () => query,
-		limit: () => query,
-		populate: () => query,
-		lean: () => Promise.resolve(read()),
-		distinct: (field) =>
-			Promise.resolve(asRecords(read()).map((document) => document[field])),
-	};
-	return query;
 }
 
 export function asyncMock<Args extends unknown[], Result>(
@@ -408,20 +320,13 @@ export function findRows(
 }
 
 // Conditional writes such as `{ orgId: null }` treat a field that was never
-// set as null, the way MongoDB does.
+// set as null, the way MongoDB does (matchesFilter does).
 export function findOneAndUpdateRow(
 	rows: TestDocument[],
 	filter: unknown,
 	update: unknown
 ): TestDocument | null {
-	const conditions = isRecord(filter) ? Object.entries(filter) : [];
-	const document = rows.find((row) =>
-		conditions.every(([field, expected]) =>
-			expected === null
-				? valueAtPath(row, field) == null
-				: matchesCondition(valueAtPath(row, field), expected)
-		)
-	);
+	const document = rows.find((row) => matchesFilter(row, filter));
 	if (!document) {
 		return null;
 	}

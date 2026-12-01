@@ -1,11 +1,15 @@
 import { describe, expect, it } from "bun:test";
-import { FakeEntryModel } from "../component-libraries/fake-entry-model.ts";
+import { FakeEntryModel } from "../testing/fake-entry-model.ts";
+import {
+	fakeAi,
+	fakePipelineDeps,
+	noClaudeLogin,
+} from "../testing/pipeline-deps.ts";
 import {
 	componentsFromAnswer,
 	runComponentsAi,
 	sameSiteLinks,
 } from "./components.ts";
-import type { PipelineDeps } from "./deps.ts";
 
 const docsHtml = `
 <a href="/docs/components/dock">Dock</a>
@@ -89,32 +93,19 @@ describe("AI component listing", () => {
 				componentSyncNote: "registry: HTTP 404 (4 URLs tried)",
 			},
 		]);
-		const prompts: string[] = [];
-		const deps = {
-			ai: {
-				requireLogin: () => undefined,
-				limitRetryAt: () => null,
-				triageModel: "triage-model",
-				queryObject: (prompt: string) => {
-					prompts.push(prompt);
-					return Promise.resolve({
-						object: {
-							components: [
-								{
-									name: "Dock",
-									url: "https://ui.example.com/docs/components/dock",
-								},
-							],
-						},
-						usage: {},
-					});
+		const { ai, prompts } = fakeAi({
+			components: [
+				{
+					name: "Dock",
+					url: "https://ui.example.com/docs/components/dock",
 				},
-			},
-			connect: async () => undefined,
-			log: () => undefined,
+			],
+		});
+		const { deps } = fakePipelineDeps({
+			ai,
 			models: { Entry },
 			now: () => new Date("2026-11-29T02:00:00Z"),
-		} as unknown as PipelineDeps;
+		});
 		const network = {
 			assertPublicHttpsUrl: async (url: string) => new URL(url),
 			fetchHtml: (url: string) => {
@@ -140,7 +131,9 @@ describe("AI component listing", () => {
 			withComponents: 1,
 			components: 1,
 		});
-		expect(prompts[0]).toContain("https://ui.example.com/docs/components/dock");
+		expect(prompts[0]?.prompt).toContain(
+			"https://ui.example.com/docs/components/dock"
+		);
 		const dock = Entry.docs.find((doc) => doc.kind === "component");
 		expect(dock).toMatchObject({
 			componentSource: "ai",
@@ -156,13 +149,8 @@ describe("AI component listing", () => {
 
 		const noLogin = {
 			...deps,
-			ai: {
-				...deps.ai,
-				requireLogin: () => {
-					throw new Error("no login");
-				},
-			},
-		} as PipelineDeps;
+			ai: { ...deps.ai, requireLogin: noClaudeLogin("no login") },
+		};
 		await expect(runComponentsAi(noLogin, {}, network)).rejects.toThrow(
 			"no login"
 		);

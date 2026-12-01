@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
 import { Hono } from "hono";
 import type { AppEnv } from "../types.ts";
 
@@ -9,7 +10,7 @@ const ORIGIN_SETTINGS = [
 	"CORS_EXTENSION_ORIGINS",
 	"CORS_ORIGIN",
 ] as const;
-const saved = new Map<string, string | undefined>();
+const saved = savedEnv(...ORIGIN_SETTINGS);
 
 // Bun reports the request URL as plain http behind the TLS-terminating proxy.
 const PROXIED_URL = "http://api.updatenight.test/write";
@@ -40,25 +41,13 @@ function cookieWrite(origin: string | undefined, url = PROXIED_URL) {
 }
 
 beforeEach(() => {
-	for (const name of ORIGIN_SETTINGS) {
-		saved.set(name, process.env[name]);
-	}
 	process.env.BETTER_AUTH_URL = "https://api.updatenight.test";
 	process.env.CORS_ORIGIN = "https://app.updatenight.test";
 	process.env.CORS_EXTENSION_ORIGINS =
 		"chrome-extension://abcdefghijklmnopabcdefghijklmnop";
 });
 
-afterEach(() => {
-	for (const name of ORIGIN_SETTINGS) {
-		const value = saved.get(name);
-		if (value === undefined) {
-			delete process.env[name];
-		} else {
-			process.env[name] = value;
-		}
-	}
-});
+afterEach(saved.restore);
 
 describe("origin guard behind a TLS proxy", () => {
 	it("accepts the public https API origin, the web origin and a configured extension", async () => {

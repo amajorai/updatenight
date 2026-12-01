@@ -1,49 +1,12 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 
 let entryFilter: Record<string, unknown> | undefined;
 let newsFilter: Record<string, unknown> | undefined;
 let profileFilter: Record<string, unknown> | undefined;
 
-interface QueryCalls {
-	limit?: number;
-	select?: string;
-	skip?: number;
-	sort?: Record<string, number>;
-}
-let entryCalls: QueryCalls = {};
-let newsCalls: QueryCalls = {};
-
-interface QueryChain<T> {
-	lean: () => Promise<T[]>;
-	limit: (value: number) => QueryChain<T>;
-	select: (value: string) => QueryChain<T>;
-	skip: (value: number) => QueryChain<T>;
-	sort: (value: Record<string, number>) => QueryChain<T>;
-}
-
-/** A Mongoose query stand-in that records its chain and answers `rows`. */
-function query<T>(rows: T[], calls: QueryCalls): QueryChain<T> {
-	const chain: QueryChain<T> = {
-		lean: async () => rows,
-		limit(value) {
-			calls.limit = value;
-			return chain;
-		},
-		select(value) {
-			calls.select = value;
-			return chain;
-		},
-		skip(value) {
-			calls.skip = value;
-			return chain;
-		},
-		sort(value) {
-			calls.sort = value;
-			return chain;
-		},
-	};
-	return chain;
-}
+let entryCalls: QueryLog = {};
+let newsCalls: QueryLog = {};
 
 const entryRows = [
 	{
@@ -61,7 +24,7 @@ const entryRows = [
 ];
 const findEntries = mock((filter: Record<string, unknown>) => {
 	entryFilter = filter;
-	return query(
+	return fakeQuery(
 		entryRows.filter((row) => !filter.kind || row.kind === filter.kind),
 		entryCalls
 	);
@@ -72,7 +35,7 @@ const countEntries = mock(async (filter: Record<string, unknown>) =>
 // The sitemap also lists every publisher that has a published entry.
 const distinctEntries = mock(async () => ["brand-1"]);
 const findBrands = mock(() =>
-	query(
+	fakeQuery(
 		[{ slug: "atlas-labs", updatedAt: new Date("2026-01-02T00:00:00.000Z") }],
 		{}
 	)
@@ -80,13 +43,13 @@ const findBrands = mock(() =>
 const countBrands = mock(async () => 1);
 const findProfiles = mock((filter: Record<string, unknown>) => {
 	profileFilter = filter;
-	return query([{ handle: "ada", updatedAt: undefined }], {});
+	return fakeQuery([{ handle: "ada", updatedAt: undefined }], {});
 });
 const countProfiles = mock(async () => 4);
 const findNews = mock((filter: Record<string, unknown>) => {
 	newsFilter = filter;
 	newsCalls = {};
-	return query(
+	return fakeQuery(
 		[
 			{
 				_id: "news-1",

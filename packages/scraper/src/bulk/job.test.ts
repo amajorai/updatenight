@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
-import type { PipelineDeps } from "./deps.ts";
-import { MAX_ATTEMPTS } from "./deps.ts";
+import { FakeScrapeJobModel } from "../testing/fake-scrape-job-model.ts";
+import { fakePipelineDeps } from "../testing/pipeline-deps.ts";
+import { MAX_ATTEMPTS, type PipelineModels } from "./deps.ts";
 import {
 	BULK_FILTER,
 	bulkRowFilter,
@@ -14,40 +15,8 @@ import { GITHUB_STARS_CHANNEL } from "./shares.ts";
 
 type Doc = Record<string, unknown>;
 
-/** A ScrapeJob stand-in: documents with save(), and every save recorded. */
-class FakeScrapeJobModel {
-	readonly docs = new Map<string, Doc>();
-	readonly saves: Doc[] = [];
-	private nextId = 1;
-
-	private wrap(id: string, fields: Doc): Doc {
-		const doc: Doc = { _id: id, ...fields };
-		doc.save = () => {
-			const { save: _save, markModified: _mark, ...plain } = doc;
-			this.saves.push(structuredClone(plain));
-			return Promise.resolve(doc);
-		};
-		doc.markModified = () => undefined;
-		this.docs.set(id, doc);
-		return doc;
-	}
-
-	create(fields: Doc) {
-		return Promise.resolve(this.wrap(`job${this.nextId++}`, fields));
-	}
-
-	findById(id: string) {
-		return Promise.resolve(this.docs.get(id) ?? null);
-	}
-
-	seed(id: string, fields: Doc) {
-		return this.wrap(id, fields);
-	}
-}
-
-function depsWith(models: Partial<PipelineDeps["models"]>): PipelineDeps {
-	return { models } as unknown as PipelineDeps;
-}
+const depsWith = (models: Partial<PipelineModels>) =>
+	fakePipelineDeps({ models }).deps;
 
 afterEach(() => {
 	setSystemTime();
@@ -101,7 +70,7 @@ describe("pipeline counts", () => {
 		};
 		const counts = await pipelineCounts({
 			RawSource,
-		} as unknown as PipelineDeps["models"]);
+		} as unknown as PipelineModels);
 		expect(counts).toEqual({
 			ingested: 1,
 			triaged: 2,

@@ -1,6 +1,9 @@
 // Response, body and session helpers shared by the admin workflow mock API handlers.
 
+import { cookieValue } from "@updatenight/config/e2e/http-fixtures";
 import { state } from "./admin-workflows.state.mjs";
+
+export { readJsonBody as readJson } from "@updatenight/config/e2e/http-fixtures";
 
 export function sendJson(
 	request,
@@ -22,24 +25,8 @@ export function sendJson(
 	response.end(JSON.stringify(payload));
 }
 
-export async function readJson(request) {
-	const chunks = [];
-	for await (const chunk of request) {
-		chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-	}
-	try {
-		return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-	} catch {
-		return;
-	}
-}
-
 export function mockSession(request) {
-	const role = request.headers.cookie
-		?.split(";")
-		.map((part) => part.trim())
-		.find((part) => part.startsWith("e2e-role="))
-		?.slice("e2e-role=".length);
+	const role = cookieValue(request.headers.cookie, "e2e-role");
 	if (!role) {
 		return null;
 	}

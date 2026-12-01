@@ -1,4 +1,10 @@
 import { mock } from "bun:test";
+import { fakeQuery } from "@updatenight/db/testing/fake-query";
+import {
+	matchesFilter,
+	pickFields,
+	sortRows,
+} from "@updatenight/db/testing/memory-mongo";
 
 // Shared stand-ins of deals.test.ts: an in-memory Campaign, Deal, Entry and
 // Brand store. The test file registers resetDealsFixtures as its beforeEach
@@ -7,39 +13,12 @@ import { mock } from "bun:test";
 export type Row = Record<string, unknown> & { _id: string };
 export type Filter = Record<string, unknown>;
 
-// A small evaluator for the filters the deals routes build: equality,
-// $in on scalars and arrays, $gt on dates.
-function matches(row: Row, filter: Filter): boolean {
-	return Object.entries(filter).every(([key, condition]) => {
-		const value = row[key];
-		if (
-			condition &&
-			typeof condition === "object" &&
-			!(condition instanceof Date) &&
-			!Array.isArray(condition)
-		) {
-			const ops = condition as { $gt?: Date; $in?: unknown[] };
-			if (ops.$in) {
-				const values = Array.isArray(value) ? value : [value];
-				if (!values.some((item) => ops.$in?.includes(item))) {
-					return false;
-				}
-			}
-			if (ops.$gt && !(value instanceof Date && value > ops.$gt)) {
-				return false;
-			}
-			return true;
-		}
-		return value === condition;
-	});
-}
-
 // Runs the stages publicDealPipeline builds, in order.
 function runPipeline(rows: Row[], pipeline: Filter[]): Row[] {
 	let out = rows.map((row) => ({ ...row }));
 	for (const stage of pipeline) {
 		if (stage.$match) {
-			out = out.filter((row) => matches(row, stage.$match as Filter));
+			out = out.filter((row) => matchesFilter(row, stage.$match));
 		} else if (stage.$addFields) {
 			// featuredRank: $indexOfArray of the tier, unknown tiers last.
 			const { vars, in: choose } = (
@@ -59,36 +38,14 @@ function runPipeline(rows: Row[], pipeline: Filter[]): Row[] {
 				return { ...row, featuredRank: rank < 0 ? fallback : rank };
 			});
 		} else if (stage.$sort) {
-			const keys = Object.entries(stage.$sort as Record<string, 1 | -1>);
-			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: test stand-in, moved out of a test file
-			out.sort((a, b) => {
-				for (const [key, direction] of keys) {
-					const left = a[key] instanceof Date ? +a[key] : (a[key] ?? 0);
-					const right = b[key] instanceof Date ? +b[key] : (b[key] ?? 0);
-					if (left < right) {
-						return -direction;
-					}
-					if (left > right) {
-						return direction;
-					}
-				}
-				return 0;
-			});
+			out = sortRows(out, stage.$sort as Record<string, 1 | -1>);
 		} else if (typeof stage.$skip === "number") {
 			out = out.slice(stage.$skip);
 		} else if (typeof stage.$limit === "number") {
 			out = out.slice(0, stage.$limit);
 		} else if (stage.$project) {
 			const fields = Object.keys(stage.$project as Filter);
-			out = out.map((row) => {
-				const projected: Row = { _id: row._id };
-				for (const field of fields) {
-					if (field in row) {
-						projected[field] = row[field];
-					}
-				}
-				return projected;
-			});
+			out = out.map((row) => pickFields(row, fields) as Row);
 		}
 	}
 	return out;
@@ -111,35 +68,19 @@ export const brandReads: Filter[] = [];
 export const dealFindOnes: Filter[] = [];
 
 function idQuery(rows: () => Row[], reads: Filter[]) {
-	return (filter: { _id: { $in: string[] }; status?: string }) => {
+	return (filter: Filter) => {
 		reads.push(filter);
-		const query = {
-			select: () => query,
-			lean: () =>
-				Promise.resolve(
-					rows().filter(
-						(row) =>
-							filter._id.$in.includes(row._id) &&
-							(filter.status === undefined || row.status === filter.status)
-					)
-				),
-		};
-		return query;
+		return fakeQuery(() => rows().filter((row) => matchesFilter(row, filter)));
 	};
 }
 
 function campaignQuery(filter: Filter) {
-	const query = {
-		select: () => query,
-		sort: () => query,
-		lean: () =>
-			Promise.resolve(
-				campaignRows
-					.filter((row) => matches(row, filter))
-					.sort((a, b) => +(a.startsAt as Date) - +(b.startsAt as Date))
-			),
-	};
-	return query;
+	return fakeQuery(() =>
+		sortRows(
+			campaignRows.filter((row) => matchesFilter(row, filter)),
+			{ startsAt: 1 }
+		)
+	);
 }
 
 mock.module("@updatenight/db", () => ({
@@ -148,34 +89,19 @@ mock.module("@updatenight/db", () => ({
 	Campaign: {
 		find: campaignQuery,
 		exists: (filter: Filter) =>
-			Promise.resolve(campaignRows.find((row) => matches(row, filter)) ?? null),
+			Promise.resolve(
+				campaignRows.find((row) => matchesFilter(row, filter)) ?? null
+			),
 	},
 	Deal: {
 		aggregate: (pipeline: Filter[]) =>
 			Promise.resolve(runPipeline(stubs.dealRows, pipeline)),
 		findOne: (filter: Filter) => {
 			dealFindOnes.push(filter);
-			let fields: string[] = [];
-			const query = {
-				select: (select: string) => {
-					fields = select.split(" ");
-					return query;
-				},
-				lean: () => {
-					const row = stubs.dealRows.find((item) => matches(item, filter));
-					if (!row) {
-						return Promise.resolve(null);
-					}
-					const projected: Row = { _id: row._id };
-					for (const field of fields) {
-						if (field in row) {
-							projected[field] = row[field];
-						}
-					}
-					return Promise.resolve(projected);
-				},
-			};
-			return query;
+			return fakeQuery((log) => {
+				const row = stubs.dealRows.find((item) => matchesFilter(item, filter));
+				return row ? pickFields(row, log.select ?? "") : null;
+			});
 		},
 		updateOne: (filter: Filter, update: Filter) => {
 			dealUpdates.push({ filter, update });

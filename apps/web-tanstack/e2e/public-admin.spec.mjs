@@ -54,15 +54,20 @@ test("public search opens the matching published skill detail", async ({ page })
 	);
 });
 
-test("admin news grid filtering changes rendered rows and reset restores them", async ({
-	page,
-}) => {
+// Opens /admin/news and waits for its three fixture rows.
+async function openNewsGrid(page) {
 	await page.goto("/admin/news");
 	await expect(page.getByRole("heading", { name: "News" })).toBeVisible();
-
 	const grid = page.getByRole("grid", { name: "Data grid" });
 	const bodyRows = grid.locator('[data-slot="grid-body"] [role="row"]');
 	await expect(bodyRows).toHaveCount(3, { timeout: 30_000 });
+	return { grid, bodyRows };
+}
+
+test("admin news grid filtering changes rendered rows and reset restores them", async ({
+	page,
+}) => {
+	const { bodyRows } = await openNewsGrid(page);
 
 	await page.getByRole("button", { name: /^Filter/ }).click();
 	await page.getByRole("button", { name: "Add filter" }).click();
@@ -77,12 +82,7 @@ test("admin news grid filtering changes rendered rows and reset restores them", 
 test("admin news grid sorting changes row order and column visibility", async ({
 	page,
 }) => {
-	await page.goto("/admin/news");
-	await expect(page.getByRole("heading", { name: "News" })).toBeVisible();
-
-	const grid = page.getByRole("grid", { name: "Data grid" });
-	const bodyRows = grid.locator('[data-slot="grid-body"] [role="row"]');
-	await expect(bodyRows).toHaveCount(3, { timeout: 30_000 });
+	const { grid, bodyRows } = await openNewsGrid(page);
 
 	await page.getByRole("button", { name: /^Sort/ }).click();
 	await page.getByRole("button", { name: "Add sort" }).click();

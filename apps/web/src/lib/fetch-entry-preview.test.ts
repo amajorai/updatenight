@@ -1,28 +1,9 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
+import { fakeFetch } from "../testing/fake-fetch";
 import { fetchEntryPreview } from "./fetch-entry-preview";
 
-const realFetch = globalThis.fetch;
-const previousServerUrl = process.env.NEXT_PUBLIC_SERVER_URL;
-let requested: string[] = [];
-
-function answer(respond: (url: string) => Response | Promise<Response>) {
-	process.env.NEXT_PUBLIC_SERVER_URL = "https://api.example.test";
-	requested = [];
-	globalThis.fetch = mock((input: string | URL | Request) => {
-		const url = String(input);
-		requested.push(url);
-		return Promise.resolve().then(() => respond(url));
-	}) as unknown as typeof fetch;
-}
-
-afterEach(() => {
-	globalThis.fetch = realFetch;
-	if (previousServerUrl === undefined) {
-		delete process.env.NEXT_PUBLIC_SERVER_URL;
-	} else {
-		process.env.NEXT_PUBLIC_SERVER_URL = previousServerUrl;
-	}
-});
+const { answer, calls } = fakeFetch({ serverUrl: "https://api.example.test" });
+const requested = () => calls.map((call) => call.url);
 
 const RAW = {
 	_id: "e1",
@@ -38,7 +19,7 @@ describe("entry preview loader", () => {
 
 		const entry = await fetchEntryPreview("skill", "pdf/../x");
 
-		expect(requested).toEqual([
+		expect(requested()).toEqual([
 			"https://api.example.test/api/entries/skill/pdf%2F..%2Fx",
 		]);
 		expect(entry).toEqual({
@@ -65,7 +46,7 @@ describe("entry preview loader", () => {
 		answer(() => Response.json({ ...RAW, brand, brandId: "b1" }));
 
 		expect((await fetchEntryPreview("skill", "pdf"))?.brand).toEqual(brand);
-		expect(requested).toHaveLength(1);
+		expect(requested()).toHaveLength(1);
 	});
 
 	test("looks up a brand by id for an older API", async () => {
@@ -81,7 +62,7 @@ describe("entry preview loader", () => {
 			slug: "beta",
 			logo: undefined,
 		});
-		expect(requested[1]).toBe(
+		expect(requested()[1]).toBe(
 			"https://api.example.test/api/brands/by-id/b%2F2"
 		);
 	});

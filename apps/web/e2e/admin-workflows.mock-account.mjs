@@ -1,5 +1,6 @@
 // Mock auth, organization, profile and organization tool API handlers.
 
+import { drainBody } from "@updatenight/config/e2e/http-fixtures";
 import {
 	ORGANIZATION_LOGO_PATH,
 	ORGANIZATION_TOOL_PATH,
@@ -38,6 +39,20 @@ function sendAuthSuccess(request, response, user) {
 			],
 		}
 	);
+}
+
+// Reads the JSON body of an organization request and finds the organization
+// it names in organizationId. Without one it answers 404 and gives null.
+async function readOrganizationRequest(request, response) {
+	const payload = await readJson(request);
+	const organization = state.organizations.find(
+		(item) => item.id === payload?.organizationId
+	);
+	if (!organization) {
+		sendJson(request, response, { error: "Organization not found" }, 404);
+		return null;
+	}
+	return { organization, payload };
 }
 
 function handleOrganizationReadApi(request, response, url) {
@@ -120,14 +135,11 @@ async function handleOrganizationMemberApi(request, response, url) {
 		request.method === "POST" &&
 		url.pathname === "/api/auth/organization/update"
 	) {
-		const payload = await readJson(request);
-		const organization = state.organizations.find(
-			(item) => item.id === payload?.organizationId
-		);
-		if (!organization) {
-			sendJson(request, response, { error: "Organization not found" }, 404);
+		const target = await readOrganizationRequest(request, response);
+		if (!target) {
 			return true;
 		}
+		const { organization, payload } = target;
 		Object.assign(organization, payload?.data);
 		sendJson(request, response, organization);
 		return true;
@@ -155,14 +167,11 @@ async function handleOrganizationMemberApi(request, response, url) {
 		request.method === "POST" &&
 		url.pathname === "/api/auth/organization/remove-member"
 	) {
-		const payload = await readJson(request);
-		const organization = state.organizations.find(
-			(item) => item.id === payload?.organizationId
-		);
-		if (!organization) {
-			sendJson(request, response, { error: "Organization not found" }, 404);
+		const target = await readOrganizationRequest(request, response);
+		if (!target) {
 			return true;
 		}
+		const { organization, payload } = target;
 		organization.members = organization.members.filter(
 			(member) =>
 				member.id !== payload?.memberIdOrEmail &&
@@ -175,14 +184,11 @@ async function handleOrganizationMemberApi(request, response, url) {
 		request.method === "POST" &&
 		url.pathname === "/api/auth/organization/leave"
 	) {
-		const payload = await readJson(request);
-		const organization = state.organizations.find(
-			(item) => item.id === payload?.organizationId
-		);
-		if (!organization) {
-			sendJson(request, response, { error: "Organization not found" }, 404);
+		const target = await readOrganizationRequest(request, response);
+		if (!target) {
 			return true;
 		}
+		const { organization } = target;
 		organization.members = organization.members.filter(
 			(member) => member.userId !== mockSession(request)?.user.id
 		);
@@ -198,14 +204,11 @@ async function handleOrganizationInvitationApi(request, response, url) {
 		request.method === "POST" &&
 		url.pathname === "/api/auth/organization/invite-member"
 	) {
-		const payload = await readJson(request);
-		const organization = state.organizations.find(
-			(item) => item.id === payload?.organizationId
-		);
-		if (!organization) {
-			sendJson(request, response, { error: "Organization not found" }, 404);
+		const target = await readOrganizationRequest(request, response);
+		if (!target) {
 			return true;
 		}
+		const { organization, payload } = target;
 		const invitation = {
 			email: payload?.email,
 			expiresAt: "2030-02-01T00:00:00.000Z",
@@ -347,9 +350,7 @@ export async function handleAuthApi(request, response, url) {
 
 export async function handleProfileApi(request, response, url) {
 	if (url.pathname === "/api/profile/avatar" && request.method === "POST") {
-		for await (const _chunk of request) {
-			// Consume the uploaded file before responding.
-		}
+		await drainBody(request);
 		state.profile.image = "https://images.example.test/e2e-avatar.png";
 		sendJson(request, response, { image: state.profile.image });
 		return true;
@@ -432,9 +433,7 @@ export async function handleOrganizationLogoApi(request, response, url) {
 		return true;
 	}
 	if (request.method === "POST") {
-		for await (const _chunk of request) {
-			// Consume the uploaded file before committing the fixture response.
-		}
+		await drainBody(request);
 		organization.logo = `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(organization.name)}`;
 		state.organizationLogoUploads.push(organization.id);
 		sendJson(request, response, { logo: organization.logo });

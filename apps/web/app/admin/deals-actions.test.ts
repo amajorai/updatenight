@@ -1,51 +1,28 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-
-interface FetchCall {
-	init?: RequestInit;
-	path: string;
-}
+import { ApiError } from "../../src/lib/api-error";
+import { fakeServerFetch } from "../../src/testing/fake-server-fetch";
 
 /** One queued answer of the mocked serverFetch: a value or an HTTP error. */
 type Answer = { error: { status: number } } | { value: unknown };
 
-const calls: FetchCall[] = [];
+const api = fakeServerFetch();
 let answers: Answer[] = [];
-let fallback: Answer = { value: {} };
 
-class FakeApiError extends Error {
-	readonly status: number;
-
-	constructor(status: number, path: string) {
-		super(`API error ${status}: ${path}`);
-		this.status = status;
-	}
+/** Answers each request with the next queued answer, {} once they run out. */
+function nextQueuedAnswer(path: string): unknown {
+	const answer = answers.shift() ?? { value: {} };
+	return "error" in answer
+		? new ApiError(answer.error.status, path)
+		: answer.value;
 }
 
-const serverFetch = mock((path: string, init?: RequestInit) => {
-	calls.push({ path, init });
-	const answer = answers.shift() ?? fallback;
-	if ("error" in answer) {
-		return Promise.reject(new FakeApiError(answer.error.status, path));
-	}
-	return Promise.resolve(answer.value);
-});
-
-mock.module("@/src/lib/server-api", () => ({ serverFetch }));
+mock.module("@/src/lib/server-api", () => ({ serverFetch: api.serverFetch }));
 
 const [deals, campaigns, contacts] = await Promise.all([
 	import("./deals/actions.ts"),
 	import("./campaigns/actions.ts"),
 	import("./merchant-contacts/actions.ts"),
 ]);
-
-function body(index: number): unknown {
-	const raw = calls[index]?.init?.body;
-	return typeof raw === "string" ? JSON.parse(raw) : undefined;
-}
-
-function methods(): [string, string][] {
-	return calls.map(({ path, init }) => [path, init?.method ?? "GET"]);
-}
 
 function dealRows(count: number, start = 0) {
 	return Array.from({ length: count }, (_, index) => ({
@@ -56,10 +33,8 @@ function dealRows(count: number, start = 0) {
 }
 
 beforeEach(() => {
-	calls.length = 0;
 	answers = [];
-	fallback = { value: {} };
-	serverFetch.mockClear();
+	api.reset(nextQueuedAnswer);
 });
 
 describe("deals list action", () => {
@@ -73,7 +48,7 @@ describe("deals list action", () => {
 			status: "draft",
 		});
 		expect(rows).toHaveLength(250);
-		expect(methods()).toEqual([
+		expect(api.methods()).toEqual([
 			["/api/admin/deals?status=draft&campaign=c1&page=1&limit=200", "GET"],
 			["/api/admin/deals?status=draft&campaign=c1&page=2&limit=200", "GET"],
 		]);
@@ -86,7 +61,7 @@ describe("deals list action", () => {
 		];
 		const rows = await deals.fetchAdminDealsAction();
 		expect(rows).toHaveLength(200);
-		expect(calls).toHaveLength(2);
+		expect(api.calls).toHaveLength(2);
 	});
 
 	it("returns an empty list when the route is missing", async () => {
@@ -104,7 +79,7 @@ describe("single deal action", () => {
 			_id: id,
 			status: "draft",
 		});
-		expect(calls).toHaveLength(1);
+		expect(api.calls).toHaveLength(1);
 	});
 
 	it("falls back to the list when the single route is missing", async () => {
@@ -113,7 +88,7 @@ describe("single deal action", () => {
 			{ value: { deals: [{ _id: "x" }, { _id: id }], total: 2 } },
 		];
 		expect(await deals.fetchAdminDealAction(id)).toEqual({ _id: id });
-		expect(calls[1]?.path).toBe("/api/admin/deals?page=1&limit=200");
+		expect(api.calls[1]?.path).toBe("/api/admin/deals?page=1&limit=200");
 	});
 
 	it("returns null when the deal is nowhere", async () => {
@@ -134,18 +109,18 @@ describe("deal changes", () => {
 			"expired"
 		);
 		expect(result).toEqual({ failed: ["d2"], ok: false });
-		expect(methods()).toEqual([
+		expect(api.methods()).toEqual([
 			["/api/admin/deals/d1", "PATCH"],
 			["/api/admin/deals/d2", "PATCH"],
 			["/api/admin/deals/d3", "PATCH"],
 		]);
-		expect(body(0)).toEqual({ reject: true, status: "expired" });
+		expect(api.body(0)).toEqual({ reject: true, status: "expired" });
 	});
 
 	it("publishes with the status only", async () => {
 		const result = await deals.bulkDealStatusAction(["d1"], "publish");
 		expect(result).toEqual({ failed: [], ok: true });
-		expect(body(0)).toEqual({ status: "published" });
+		expect(api.body(0)).toEqual({ status: "published" });
 	});
 
 	it("names a conflict when an edit is refused", async () => {
@@ -167,7 +142,7 @@ describe("deal changes", () => {
 		});
 		expect(result.ok).toBe(false);
 		expect(result.error).toContain("already used");
-		expect(body(0)).toMatchObject({ discountPercent: null, code: "" });
+		expect(api.body(0)).toMatchObject({ discountPercent: null, code: "" });
 	});
 });
 
@@ -189,14 +164,14 @@ describe("campaign actions", () => {
 		const result = await campaigns.createCampaignAction(input);
 		expect(result.ok).toBe(true);
 		expect(result.campaign?._id).toBe("c1");
-		expect(methods()).toEqual([["/api/admin/campaigns", "POST"]]);
-		expect(body(0)).toEqual(input);
+		expect(api.methods()).toEqual([["/api/admin/campaigns", "POST"]]);
+		expect(api.body(0)).toEqual(input);
 	});
 
 	it("explains a taken slug", async () => {
 		answers = [{ error: { status: 409 } }];
 		const result = await campaigns.updateCampaignAction("c1", input);
-		expect(methods()).toEqual([["/api/admin/campaigns/c1", "PATCH"]]);
+		expect(api.methods()).toEqual([["/api/admin/campaigns/c1", "PATCH"]]);
 		expect(result).toEqual({
 			ok: false,
 			error: "That slug or deal link is already used in this campaign.",
@@ -207,8 +182,10 @@ describe("campaign actions", () => {
 describe("merchant contact actions", () => {
 	it("only ever sends optedOut true", async () => {
 		await contacts.optOutMerchantContactAction("m1");
-		expect(methods()).toEqual([["/api/admin/merchant-contacts/m1", "PATCH"]]);
-		expect(body(0)).toEqual({ optedOut: true });
+		expect(api.methods()).toEqual([
+			["/api/admin/merchant-contacts/m1", "PATCH"],
+		]);
+		expect(api.body(0)).toEqual({ optedOut: true });
 	});
 
 	it("says when the contacts route is not there", async () => {

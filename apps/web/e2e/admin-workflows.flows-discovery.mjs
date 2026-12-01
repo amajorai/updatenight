@@ -16,6 +16,18 @@ import {
 } from "./admin-workflows.page-helpers.mjs";
 import { state } from "./admin-workflows.state.mjs";
 
+// The source cards of the admin scrape page: card title and API kind.
+const SCRAPE_SOURCES = [
+	["GitHub stars", "github"],
+	["Discord", "discord"],
+	["Telegram", "telegram"],
+];
+
+// The card of a scrape source, found from its exact title.
+function sourceCard(page, title) {
+	return page.getByText(title, { exact: true }).locator("xpath=../..");
+}
+
 export function registerDiscoveryFlows() {
 	flow(
 		"runs a real scrape trigger and checks the returned job result",
@@ -49,14 +61,8 @@ export function registerDiscoveryFlows() {
 			await page.goto(`${webUrl}/admin/scrape`, { waitUntil: "load" });
 			await page.getByRole("heading", { name: "Scrape sources" }).waitFor();
 
-			for (const [title, kind] of [
-				["GitHub stars", "github"],
-				["Discord", "discord"],
-				["Telegram", "telegram"],
-			]) {
-				const card = page
-					.getByText(title, { exact: true })
-					.locator("xpath=../..");
+			for (const [title, kind] of SCRAPE_SOURCES) {
+				const card = sourceCard(page, title);
 				await card.getByRole("button", { name: "10", exact: true }).click();
 				await card.getByRole("button", { name: "Import", exact: true }).click();
 				await waitForMockState(
@@ -68,14 +74,8 @@ export function registerDiscoveryFlows() {
 				await card.getByText("Done. 2 imported", { exact: true }).waitFor();
 			}
 
-			for (const [title, kind] of [
-				["GitHub stars", "github"],
-				["Discord", "discord"],
-				["Telegram", "telegram"],
-			]) {
-				const card = page
-					.getByText(title, { exact: true })
-					.locator("xpath=../..");
+			for (const [title, kind] of SCRAPE_SOURCES) {
+				const card = sourceCard(page, title);
 				await card.getByRole("button", { name: "Scrape all" }).click();
 				await waitForMockState(`${kind} scrape trigger to reach the API`, () =>
 					state.apiCalls.includes(`POST /api/admin/scrape/${kind}-trigger`)

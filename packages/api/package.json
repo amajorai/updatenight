@@ -24,6 +24,9 @@
     },
     "./ai-stream-security": {
       "default": "./src/lib/ai-stream-security.ts"
+    },
+    "./test-fixtures/*": {
+      "default": "./test-fixtures/*.ts"
     }
   },
   "scripts": {

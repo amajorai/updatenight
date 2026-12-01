@@ -2,7 +2,10 @@
 
 import assert from "node:assert/strict";
 import { flow, pageForRole, webUrl } from "./admin-workflows.fixture.mjs";
-import { waitForMockState } from "./admin-workflows.page-helpers.mjs";
+import {
+	submitSearch,
+	waitForMockState,
+} from "./admin-workflows.page-helpers.mjs";
 import { seedCommunityEvent } from "./admin-workflows.seeds.mjs";
 import { state } from "./admin-workflows.state.mjs";
 
@@ -207,10 +210,7 @@ export function registerPublicFlows() {
 				.getByRole("link", { name: seedCommunityEvent.title })
 				.waitFor();
 			await page.getByLabel("Search challenges and events").fill("Regression");
-			await page
-				.locator('form[action="/events"]')
-				.getByRole("button", { name: "Search", exact: true })
-				.click();
+			await submitSearch(page.locator('form[action="/events"]'));
 			await page.waitForURL((currentUrl) => {
 				const parsedUrl = new URL(currentUrl.href);
 				return (
@@ -387,10 +387,7 @@ export function registerPublicFlows() {
 				"Search tools, skills, MCP servers, components..."
 			);
 			await search.fill("Second query");
-			await search
-				.locator("xpath=..")
-				.getByRole("button", { name: "Search", exact: true })
-				.click();
+			await submitSearch(search.locator("xpath=.."));
 			await page.waitForURL(
 				(url) =>
 					url.pathname === "/search" &&

@@ -1,9 +1,13 @@
 import { mock } from "bun:test";
+import { fakeQuery } from "@updatenight/db/testing/fake-query";
+import {
+	applyUpdate,
+	matchesFilter,
+} from "@updatenight/db/testing/memory-mongo";
 import {
 	type AuditEntry,
 	aggregateRawSources,
 	aggregateStatuses,
-	applyUpdate,
 	asRecords,
 	asyncMock,
 	deleteRows,
@@ -13,8 +17,6 @@ import {
 	getUser,
 	isObjectId,
 	isRecord,
-	makeQuery,
-	matchesFilter,
 	nextId,
 	state,
 	type TestDocument,
@@ -40,7 +42,7 @@ export const Entry = {
 		return withToObject(document);
 	}),
 	find: mock((filter: unknown) =>
-		makeQuery(() => findRows(state.entries, filter))
+		fakeQuery(() => findRows(state.entries, filter))
 	),
 	findById: asyncMock((id: string) => findOne(state.entries, id) ?? null),
 	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
@@ -84,7 +86,7 @@ export const News = {
 		return document;
 	}),
 	find: mock((filter: unknown) =>
-		makeQuery(() => findRows(state.news, filter))
+		fakeQuery(() => findRows(state.news, filter))
 	),
 	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
 		const document = findOne(state.news, id);
@@ -112,7 +114,7 @@ export const News = {
 export const Brand = {
 	base: { isValidObjectId: isObjectId },
 	find: mock((filter: unknown) =>
-		makeQuery(() => findRows(state.brands, filter))
+		fakeQuery(() => findRows(state.brands, filter))
 	),
 	findOneAndUpdate: asyncMock((filter: unknown, update: unknown) =>
 		findOneAndUpdateRow(state.brands, filter, update)
@@ -140,7 +142,7 @@ export const Brand = {
 
 export const BrandClaim = {
 	find: mock((filter: unknown) =>
-		makeQuery(() => findRows(state.brandClaims, filter))
+		fakeQuery(() => findRows(state.brandClaims, filter))
 	),
 	findById: asyncMock((id: string) => findOne(state.brandClaims, id) ?? null),
 	findOneAndUpdate: asyncMock((filter: unknown, update: unknown) =>
@@ -158,7 +160,7 @@ export const BrandClaim = {
 
 export const Candidate = {
 	find: mock((filter: unknown) =>
-		makeQuery(() => findRows(state.candidates, filter))
+		fakeQuery(() => findRows(state.candidates, filter))
 	),
 	findById: asyncMock((id: string) => findOne(state.candidates, id) ?? null),
 	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
@@ -170,7 +172,7 @@ export const Candidate = {
 		return document;
 	}),
 	findOne: mock((filter: unknown) =>
-		makeQuery(
+		fakeQuery(
 			() => state.candidates.find((item) => matchesFilter(item, filter)) ?? null
 		)
 	),
@@ -183,7 +185,7 @@ export const Save = {
 
 export const Sponsorship = {
 	find: mock((filter: unknown) =>
-		makeQuery(() => findRows(state.sponsorships, filter))
+		fakeQuery(() => findRows(state.sponsorships, filter))
 	),
 	updateMany: asyncMock((filter: unknown, update: unknown) =>
 		updateRows(state.sponsorships, filter, update)
@@ -232,16 +234,16 @@ export const ScrapeJob = {
 		return document;
 	}),
 	find: mock((filter: unknown) =>
-		makeQuery(() => findRows(state.jobs, filter))
+		fakeQuery(() => findRows(state.jobs, filter))
 	),
 	findById: mock((id: string) =>
-		makeQuery(() => findOne(state.jobs, id) ?? null)
+		fakeQuery(() => findOne(state.jobs, id) ?? null)
 	),
 };
 
 export const UpdateRequest = {
 	find: mock((filter: unknown) =>
-		makeQuery(() => findRows(state.updateRequests, filter))
+		fakeQuery(() => findRows(state.updateRequests, filter))
 	),
 	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
 		const document = findOne(state.updateRequests, id);
@@ -255,7 +257,7 @@ export const UpdateRequest = {
 
 export const User = {
 	find: mock((filter: unknown) =>
-		makeQuery(() => findRows(state.users, filter))
+		fakeQuery(() => findRows(state.users, filter))
 	),
 };
 

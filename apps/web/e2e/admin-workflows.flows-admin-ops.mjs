@@ -9,6 +9,7 @@ import {
 } from "./admin-workflows.fixture.mjs";
 import {
 	answerConfirmDialog,
+	chooseRowAction,
 	selectAllDataRows,
 	selectFirstDataRow,
 	waitForMockState,
@@ -22,16 +23,42 @@ import {
 } from "./admin-workflows.seeds.mjs";
 import { state } from "./admin-workflows.state.mjs";
 
+// The two bulk actions of the sponsorship grid: flow name verb, action bar
+// button, word of the wait message, status and row label after it, and route.
+const BULK_SPONSORSHIP_ACTIONS = [
+	{
+		verb: "approves",
+		button: "Approve",
+		saved: "approvals",
+		status: "active",
+		label: "Active",
+		route: "bulk-approve",
+	},
+	{
+		verb: "cancels",
+		button: "Cancel",
+		saved: "cancellations",
+		status: "canceled",
+		label: "Canceled",
+		route: "bulk-cancel",
+	},
+];
+
+// Opens the admin users grid as an admin and waits for its heading.
+async function openAdminUsers() {
+	const page = await pageForRole("admin");
+	await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
+	await page.getByRole("heading", { name: "Users" }).waitFor();
+	return page;
+}
+
 export function registerAdminOperationFlows() {
 	flow("marks a tool request reviewed from its row context menu", async () => {
 		const page = await pageForRole("admin");
 		await page.goto(`${webUrl}/admin/requests`, { waitUntil: "load" });
 		await page.getByRole("heading", { name: "Tool Requests" }).waitFor();
 		await page.getByText(seedToolRequest.publisherName).waitFor();
-		await page
-			.getByText(seedToolRequest.publisherName)
-			.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Mark reviewed" }).click();
+		await chooseRowAction(page, seedToolRequest.publisherName, "Mark reviewed");
 		await waitForMockState(
 			"the tool request review to persist",
 			() => state.toolRequests[0]?.status === "reviewed"
@@ -88,10 +115,7 @@ export function registerAdminOperationFlows() {
 		await page.goto(`${webUrl}/admin/sponsorships`, { waitUntil: "load" });
 		await page.getByRole("heading", { name: "Sponsorships" }).waitFor();
 		await page.getByText(seedSponsorship.companyName).waitFor();
-		await page
-			.getByText(seedSponsorship.companyName)
-			.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Approve" }).click();
+		await chooseRowAction(page, seedSponsorship.companyName, "Approve");
 		await waitForMockState(
 			"the sponsorship approval request to persist",
 			() => state.sponsorships[0]?.status === "active"
@@ -112,10 +136,7 @@ export function registerAdminOperationFlows() {
 		await page.goto(`${webUrl}/admin/sponsorships`, { waitUntil: "load" });
 		await page.getByRole("heading", { name: "Sponsorships" }).waitFor();
 		await page.getByText(seedCancelSponsorship.companyName).waitFor();
-		await page
-			.getByText(seedCancelSponsorship.companyName)
-			.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Cancel" }).click();
+		await chooseRowAction(page, seedCancelSponsorship.companyName, "Cancel");
 		await waitForMockState(
 			"the sponsorship cancellation to persist",
 			() =>
@@ -133,86 +154,50 @@ export function registerAdminOperationFlows() {
 		);
 	});
 
-	flow("bulk approves all selected sponsorships", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/sponsorships`, { waitUntil: "load" });
-		await page.getByRole("heading", { name: "Sponsorships" }).waitFor();
-		await page.getByText(seedSponsorship.companyName).waitFor();
-		await page.getByText(seedCancelSponsorship.companyName).waitFor();
+	for (const bulk of BULK_SPONSORSHIP_ACTIONS) {
+		flow(`bulk ${bulk.verb} all selected sponsorships`, async () => {
+			const page = await pageForRole("admin");
+			await page.goto(`${webUrl}/admin/sponsorships`, { waitUntil: "load" });
+			await page.getByRole("heading", { name: "Sponsorships" }).waitFor();
+			await page.getByText(seedSponsorship.companyName).waitFor();
+			await page.getByText(seedCancelSponsorship.companyName).waitFor();
 
-		await selectAllDataRows(page);
-		await page.getByText("2 selected", { exact: true }).waitFor();
-		await page
-			.locator("[data-grid-action-bar]")
-			.getByRole("button", { name: "Approve", exact: true })
-			.click();
-		await waitForMockState("both sponsorship approvals to persist", () =>
-			state.sponsorships.every((item) => item.status === "active")
-		);
-		for (const companyName of [
-			seedSponsorship.companyName,
-			seedCancelSponsorship.companyName,
-		]) {
+			await selectAllDataRows(page);
+			await page.getByText("2 selected", { exact: true }).waitFor();
 			await page
-				.getByRole("row")
-				.filter({ hasText: companyName })
-				.getByText("Active", { exact: true })
-				.waitFor();
-		}
-		assert.deepEqual([...state.lastPayload.ids].sort(), [
-			"sponsorship-1",
-			"sponsorship-2",
-		]);
-		assert.equal(
-			state.apiCalls.includes("POST /api/admin/sponsorships/bulk-approve"),
-			true
-		);
-	});
-
-	flow("bulk cancels all selected sponsorships", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/sponsorships`, { waitUntil: "load" });
-		await page.getByRole("heading", { name: "Sponsorships" }).waitFor();
-		await page.getByText(seedSponsorship.companyName).waitFor();
-		await page.getByText(seedCancelSponsorship.companyName).waitFor();
-
-		await selectAllDataRows(page);
-		await page.getByText("2 selected", { exact: true }).waitFor();
-		await page
-			.locator("[data-grid-action-bar]")
-			.getByRole("button", { name: "Cancel", exact: true })
-			.click();
-		await waitForMockState("both sponsorship cancellations to persist", () =>
-			state.sponsorships.every((item) => item.status === "canceled")
-		);
-		for (const companyName of [
-			seedSponsorship.companyName,
-			seedCancelSponsorship.companyName,
-		]) {
-			await page
-				.getByRole("row")
-				.filter({ hasText: companyName })
-				.getByText("Canceled", { exact: true })
-				.waitFor();
-		}
-		assert.deepEqual([...state.lastPayload.ids].sort(), [
-			"sponsorship-1",
-			"sponsorship-2",
-		]);
-		assert.equal(
-			state.apiCalls.includes("POST /api/admin/sponsorships/bulk-cancel"),
-			true
-		);
-	});
+				.locator("[data-grid-action-bar]")
+				.getByRole("button", { name: bulk.button, exact: true })
+				.click();
+			await waitForMockState(`both sponsorship ${bulk.saved} to persist`, () =>
+				state.sponsorships.every((item) => item.status === bulk.status)
+			);
+			for (const companyName of [
+				seedSponsorship.companyName,
+				seedCancelSponsorship.companyName,
+			]) {
+				await page
+					.getByRole("row")
+					.filter({ hasText: companyName })
+					.getByText(bulk.label, { exact: true })
+					.waitFor();
+			}
+			assert.deepEqual([...state.lastPayload.ids].sort(), [
+				"sponsorship-1",
+				"sponsorship-2",
+			]);
+			assert.equal(
+				state.apiCalls.includes(`POST /api/admin/sponsorships/${bulk.route}`),
+				true
+			);
+		});
+	}
 
 	flow("bulk unbans and deletes the selected users", async () => {
 		state.users = [
 			{ ...seedUser, banned: true, banReason: "Expired policy review" },
 			{ ...seedOtherUser, banned: true, banReason: "Expired policy review" },
 		];
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
 		await page.getByText(seedOtherUser.email).waitFor();
 
@@ -275,13 +260,10 @@ export function registerAdminOperationFlows() {
 				userAgent: "Second browser",
 			},
 		];
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
-		await page
-			.getByText(seedUser.email, { exact: true })
-			.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Revoke all sessions" }).click();
+		const page = await openAdminUsers();
+		await chooseRowAction(page, seedUser.email, "Revoke all sessions", {
+			exactText: true,
+		});
 		await waitForMockState(
 			"all selected user sessions to be revoked",
 			() => state.sessions.length === 0
@@ -293,9 +275,7 @@ export function registerAdminOperationFlows() {
 	});
 
 	flow("filters the user table from the visible search control", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
 		const search = page.getByPlaceholder("Search by email…");
 		await search.fill(seedUser.email);
@@ -310,14 +290,11 @@ export function registerAdminOperationFlows() {
 	});
 
 	flow("changes a user role and applies a timed ban", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
-		await page
-			.getByText(seedUser.email, { exact: true })
-			.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Set role to admin" }).click();
+		await chooseRowAction(page, seedUser.email, "Set role to admin", {
+			exactText: true,
+		});
 		const userRow = page.getByRole("row").filter({ hasText: seedUser.email });
 		try {
 			await userRow.getByText("Admin", { exact: true }).waitFor();
@@ -332,8 +309,7 @@ export function registerAdminOperationFlows() {
 		);
 		assert.equal(state.users[0]?.role, "admin");
 
-		await page.getByText(seedUser.email).click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Ban user" }).click();
+		await chooseRowAction(page, seedUser.email, "Ban user");
 		const banDialog = page.getByRole("dialog", { name: "Ban user" });
 		await banDialog.getByLabel("Reason (optional)").fill("Regression test");
 		await banDialog.getByLabel("Expires in days (blank = permanent)").fill("7");
@@ -347,10 +323,7 @@ export function registerAdminOperationFlows() {
 		assert.equal(state.users[0]?.reason, "Regression test");
 		assert.equal(state.users[0]?.expiresInDays, 7);
 
-		await page
-			.getByText(seedUser.email, { exact: true })
-			.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Unban" }).click();
+		await chooseRowAction(page, seedUser.email, "Unban", { exactText: true });
 		await waitForMockState(
 			"the user unban action to persist",
 			() => state.users[0]?.banned === false
@@ -362,9 +335,7 @@ export function registerAdminOperationFlows() {
 	});
 
 	flow("creates a user and revokes an active session", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
 
 		await page.getByRole("button", { name: "Create user" }).click();
@@ -389,10 +360,9 @@ export function registerAdminOperationFlows() {
 			"editor"
 		);
 
-		await page
-			.getByText(seedUser.email, { exact: true })
-			.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "View sessions" }).click();
+		await chooseRowAction(page, seedUser.email, "View sessions", {
+			exactText: true,
+		});
 		const sessionsDialog = page.getByRole("dialog", { name: "Sessions" });
 		await sessionsDialog.getByText("Browser test").waitFor();
 		await sessionsDialog.getByRole("button", { name: "Revoke" }).click();
@@ -407,10 +377,9 @@ export function registerAdminOperationFlows() {
 		await sessionsDialog.getByRole("button", { name: "Close" }).first().click();
 		await sessionsDialog.waitFor({ state: "hidden" });
 
-		await page
-			.getByText("new-builder@example.test", { exact: true })
-			.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Delete user" }).click();
+		await chooseRowAction(page, "new-builder@example.test", "Delete user", {
+			exactText: true,
+		});
 		const deleteDialog = page.getByRole("dialog", { name: "Delete user" });
 		await deleteDialog
 			.getByRole("button", { name: "Delete", exact: true })
@@ -427,14 +396,11 @@ export function registerAdminOperationFlows() {
 	});
 
 	flow("impersonates a user and returns to the admin session", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/users`, { waitUntil: "domcontentloaded" });
-		await page.getByRole("heading", { name: "Users" }).waitFor();
+		const page = await openAdminUsers();
 		await page.getByText(seedUser.email).waitFor();
-		await page
-			.getByText(seedUser.email, { exact: true })
-			.click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Impersonate" }).click();
+		await chooseRowAction(page, seedUser.email, "Impersonate", {
+			exactText: true,
+		});
 		await waitForMockState(
 			"the impersonation request to reach the auth API",
 			() => state.impersonatedBy === "e2e-admin-user"

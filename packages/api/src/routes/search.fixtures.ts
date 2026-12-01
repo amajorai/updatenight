@@ -1,7 +1,8 @@
 import { mock, setSystemTime } from "bun:test";
-import { Hono } from "hono";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
+import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
 import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
-import type { AppEnv } from "../types.ts";
+import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
 // Shared stand-ins of the search route tests. Each search.*.test.ts file
 // registers resetSearchFixtures and restoreSearchFixtures as its hooks.
@@ -62,37 +63,22 @@ export const consumeQuota = mock(
 	async (): Promise<Decision> => ({ allowed: true })
 );
 
-interface FindCall {
+interface FindCall extends QueryLog {
 	filter: Row;
-	limit?: number;
 	projection?: Row;
-	sort?: Row;
 }
 export const findCalls: FindCall[] = [];
 export const find = mock((filter: Row, projection?: Row) => {
 	const call: FindCall = { filter, projection };
 	findCalls.push(call);
-	const query = {
-		sort(value: Row) {
-			call.sort = value;
-			return query;
-		},
-		limit(value: number) {
-			call.limit = value;
-			return query;
-		},
-		lean() {
-			if ("$text" in filter) {
-				return stubs.textFailure
-					? Promise.reject(stubs.textFailure)
-					: Promise.resolve(stubs.textRows);
-			}
-			return Promise.resolve(
-				"name" in filter ? stubs.prefixRows : stubs.resultEntries
-			);
-		},
-	};
-	return query;
+	return fakeQuery(() => {
+		if ("$text" in filter) {
+			return stubs.textFailure
+				? Promise.reject(stubs.textFailure)
+				: stubs.textRows;
+		}
+		return "name" in filter ? stubs.prefixRows : stubs.resultEntries;
+	}, call);
 });
 export const hasEntryVectors = mock(() => Promise.resolve(true));
 export const budgets = fakeBudgetDatabase();
@@ -117,16 +103,11 @@ export const { KEYWORD_SEARCH_PER_MINUTE } = await import(
 );
 
 export function authenticatedSearchApi(id = "user-1") {
-	const app = new Hono<AppEnv>();
-	app.use("*", async (c, next) => {
-		c.set("user", {
-			id,
-			email: "builder@example.com",
-			name: "Builder",
-		});
-		await next();
-	});
-	app.route("/api/search", search);
+	const app = appWithViewer("/api/search", search, () => ({
+		id,
+		email: "builder@example.com",
+		name: "Builder",
+	}));
 	return app;
 }
 
@@ -153,8 +134,6 @@ export function visitorSearch(
 	});
 }
 
-export type { LimitBody } from "../../test-fixtures/limit-answer.ts";
-
 export interface SearchAnswer {
 	blurred: boolean;
 	items: Row[];
@@ -163,18 +142,10 @@ export interface SearchAnswer {
 	total: number;
 }
 
-const providerSettings = {
-	key: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-	postgres: process.env.POSTGRES_URL,
-};
-
-export function restore(name: string, value: string | undefined) {
-	if (value === undefined) {
-		delete process.env[name];
-	} else {
-		process.env[name] = value;
-	}
-}
+const providerSettings = savedEnv(
+	"GOOGLE_GENERATIVE_AI_API_KEY",
+	"POSTGRES_URL"
+);
 
 // Keyword mode as production runs it: no embedding provider key.
 export function withoutProvider() {
@@ -207,7 +178,6 @@ export function resetSearchFixtures() {
 }
 
 export function restoreSearchFixtures() {
-	restore("GOOGLE_GENERATIVE_AI_API_KEY", providerSettings.key);
-	restore("POSTGRES_URL", providerSettings.postgres);
+	providerSettings.restore();
 	setSystemTime();
 }

@@ -5,15 +5,12 @@ import {
 	countNews,
 	findCalls,
 	findNews,
-	limitValue,
 	news,
+	newsLog,
 	pipelines,
 	queryFilter,
 	type Row,
 	resetNewsFixtures,
-	selectValue,
-	skipValue,
-	sortValue,
 	stubs,
 } from "./news.fixtures.ts";
 
@@ -41,9 +38,9 @@ describe("public news archive API", () => {
 				requestTime
 			);
 		}
-		expect(sortValue).toEqual({ postedAt: -1 });
-		expect(skipValue).toBe(10);
-		expect(limitValue).toBe(10);
+		expect(newsLog.sort).toEqual({ postedAt: -1 });
+		expect(newsLog.skip).toBe(10);
+		expect(newsLog.limit).toBe(10);
 		expect(result).toEqual({
 			items: stubs.newsItems,
 			total: 34,
@@ -113,7 +110,7 @@ describe("public news list payload and bounds", () => {
 		const response = await news.request("/");
 
 		expect(response.status).toBe(200);
-		expect(selectValue?.split(" ").sort()).toEqual(
+		expect(newsLog.select?.split(" ").sort()).toEqual(
 			[
 				"category",
 				"postedAt",
@@ -133,7 +130,7 @@ describe("public news list payload and bounds", () => {
 		const response = await news.request("/?fields=full");
 
 		expect(response.status).toBe(200);
-		expect(selectValue).toBeUndefined();
+		expect(newsLog.select).toBeUndefined();
 	});
 
 	it.each([
@@ -156,7 +153,7 @@ describe("public news list payload and bounds", () => {
 		const response = await news.request("/?days=3650&page=10000&limit=200");
 
 		expect(response.status).toBe(200);
-		expect(skipValue).toBe(9999 * 200);
+		expect(newsLog.skip).toBe(9999 * 200);
 	});
 });
 
@@ -210,8 +207,8 @@ describe("news categories", () => {
 		expect(queryFilter?.status).toBe("published");
 		expect(queryFilter?.category).toBe("research");
 		expect(queryFilter?.postedAt).toHaveProperty("$gte");
-		expect(skipValue).toBe(5);
-		expect(limitValue).toBe(5);
+		expect(newsLog.skip).toBe(5);
+		expect(newsLog.limit).toBe(5);
 	});
 
 	it("combines the category with a keyword search", async () => {

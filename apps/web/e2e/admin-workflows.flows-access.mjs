@@ -15,6 +15,7 @@ import {
 	webUrl,
 } from "./admin-workflows.fixture.mjs";
 import {
+	chooseRowAction,
 	dismissToastNotifications,
 	openAdminEvents,
 	waitForMockState,
@@ -163,8 +164,7 @@ export function registerAccessFlows() {
 			await page.goto(`${webUrl}/admin/brand-claims`, { waitUntil: "load" });
 			await page.waitForLoadState("networkidle", { timeout: 15_000 });
 			await page.getByText(seedClaim.brandName).waitFor();
-			await page.getByText(seedClaim.brandName).click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Approve" }).click();
+			await chooseRowAction(page, seedClaim.brandName, "Approve");
 			try {
 				await page.getByText("approved", { exact: true }).waitFor();
 			} catch (error) {
@@ -188,10 +188,7 @@ export function registerAccessFlows() {
 			await page.goto(`${webUrl}/admin/brand-claims`, { waitUntil: "load" });
 			await page.waitForLoadState("networkidle", { timeout: 15_000 });
 			await page.getByText(seedRejectClaim.brandName).waitFor();
-			await page
-				.getByText(seedRejectClaim.brandName)
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Reject" }).click();
+			await chooseRowAction(page, seedRejectClaim.brandName, "Reject");
 			await waitForMockState(
 				"the publisher claim rejection to persist",
 				() =>

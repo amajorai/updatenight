@@ -82,6 +82,20 @@ export async function waitForMockState(description, predicate) {
 	}
 }
 
+// Opens the context menu of the grid row that shows `text` and chooses the
+// menu item `action`. exactText and exactAction match the names exactly.
+export async function chooseRowAction(
+	page,
+	text,
+	action,
+	{ exactText = false, exactAction = false } = {}
+) {
+	await page.getByText(text, { exact: exactText }).click({ button: "right" });
+	await page
+		.getByRole("menuitem", { name: action, exact: exactAction })
+		.click();
+}
+
 export async function selectFirstDataRow(page) {
 	const checkbox = page
 		.getByRole("checkbox", {
@@ -98,6 +112,12 @@ export async function selectAllDataRows(page) {
 		exact: true,
 	});
 	await checkbox.locator("xpath=../label").click();
+}
+
+// Submits a listing search form (or the element around a search field) with
+// its Search button.
+export async function submitSearch(form) {
+	await form.getByRole("button", { name: "Search", exact: true }).click();
 }
 
 export async function exerciseAdminGridSettings(page, config) {

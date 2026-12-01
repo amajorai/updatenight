@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
-import type { Context, Next } from "hono";
+import { signedInGuards } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
 const originalFetch = globalThis.fetch;
@@ -41,15 +41,7 @@ const Save = {
 	findOneAndUpdate: findSaveAndUpdate,
 };
 
-mock.module("../middleware/guards.ts", () => ({
-	requireUserMiddleware: () => async (context: Context<AppEnv>, next: Next) => {
-		if (!currentUser) {
-			return context.json({ error: "Unauthorized" }, 401);
-		}
-		context.set("user", currentUser);
-		await next();
-	},
-}));
+mock.module("../middleware/guards.ts", () => signedInGuards(() => currentUser));
 mock.module("@updatenight/db", () => ({
 	client: {
 		db: () => ({

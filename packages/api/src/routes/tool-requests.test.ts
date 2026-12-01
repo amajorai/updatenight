@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
+	budget,
 	CheckoutNotConfiguredError,
 	createFastTrackCheckout,
 	createRequest,
@@ -9,7 +10,6 @@ import {
 	finds,
 	jsonBody,
 	nativeFetch,
-	reserveBudget,
 	resetToolRequestFixtures,
 	restoreToolRequestFixtures,
 	stubs,
@@ -78,10 +78,7 @@ describe("tool request workflows", () => {
 	});
 
 	it("answers 429 without inserting once the request budget is spent", async () => {
-		reserveBudget.mockImplementation(async () => ({
-			modifiedCount: 0,
-			upsertedCount: 0,
-		}));
+		budget.spend();
 		const response = await toolRequests.request("/", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -230,7 +227,7 @@ describe("fast-track review checkout", () => {
 		expect(JSON.stringify(body)).not.toContain("POLAR");
 		expect(createFastTrackCheckout).not.toHaveBeenCalled();
 		// No rate budget is spent on a feature that is off.
-		expect(reserveBudget).not.toHaveBeenCalled();
+		expect(budget.reserveBudget).not.toHaveBeenCalled();
 
 		stubs.fastTrackIsConfigured = true;
 		createFastTrackCheckout.mockImplementation(() =>
@@ -264,10 +261,7 @@ describe("fast-track review checkout", () => {
 	});
 
 	it("answers 429 without starting a checkout once the checkout budget is spent", async () => {
-		reserveBudget.mockImplementation(async () => ({
-			modifiedCount: 0,
-			upsertedCount: 0,
-		}));
+		budget.spend();
 		const response = await fastTrack(REQUEST_ID);
 
 		expect(response.status).toBe(429);

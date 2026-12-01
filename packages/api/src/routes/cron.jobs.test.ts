@@ -1,4 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
+import { savedEnv } from "@updatenight/config/testing/saved-env";
+import { fakeQuery } from "@updatenight/db/testing/fake-query";
+import { cronPost } from "../../test-fixtures/cron-requests.ts";
 
 // The ingest and embedding jobs behind the cron credential. The scraper, the
 // database and the embedder are stubbed: nothing leaves the process.
@@ -61,9 +64,7 @@ let entryQueries: Record<string, unknown>[] = [];
 const Entry = {
 	find: (query: Record<string, unknown>) => {
 		entryQueries.push(query);
-		return {
-			select: () => ({ lean: () => Promise.resolve(publishedEntries) }),
-		};
+		return fakeQuery(() => publishedEntries);
 	},
 };
 let failingEmbeds = new Set<string>();
@@ -89,7 +90,7 @@ mock.module("@updatenight/ai", () => ({ embedEntry }));
 
 const { cron } = await import("./cron.ts");
 
-const originalSecret = process.env.CRON_SECRET;
+const originalSecret = savedEnv("CRON_SECRET");
 const originalError = console.error;
 
 beforeEach(() => {
@@ -118,18 +119,11 @@ beforeEach(() => {
 
 afterAll(() => {
 	console.error = originalError;
-	if (originalSecret === undefined) {
-		delete process.env.CRON_SECRET;
-	} else {
-		process.env.CRON_SECRET = originalSecret;
-	}
+	originalSecret.restore();
 });
 
 function run(path: string, secret: string | null = SECRET) {
-	return cron.request(path, {
-		method: "POST",
-		headers: secret ? { "x-cron-secret": secret } : {},
-	});
+	return cronPost(cron, path, secret);
 }
 
 describe("every cron job", () => {

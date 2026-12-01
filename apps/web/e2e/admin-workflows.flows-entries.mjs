@@ -14,6 +14,7 @@ import {
 } from "./admin-workflows.fixture.mjs";
 import {
 	answerConfirmDialog,
+	chooseRowAction,
 	waitForMockState,
 	waitForText,
 } from "./admin-workflows.page-helpers.mjs";
@@ -29,8 +30,7 @@ export function registerEntryFlows() {
 			await page.waitForLoadState("networkidle", { timeout: 15_000 });
 			await page.getByRole("heading", { name: "Entries" }).waitFor();
 			await page.getByText(seedEntry.name).waitFor();
-			await page.getByText(seedEntry.name).click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Publish" }).click();
+			await chooseRowAction(page, seedEntry.name, "Publish");
 			const entryRow = page
 				.getByRole("row")
 				.filter({ hasText: seedEntry.name });
@@ -58,8 +58,7 @@ export function registerEntryFlows() {
 			const entryListReadsBeforeEdit = state.apiCalls.filter(
 				(call) => call === "GET /api/admin/entries"
 			).length;
-			await page.getByText(seedEntry.name).click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Edit full form" }).click();
+			await chooseRowAction(page, seedEntry.name, "Edit full form");
 			const editDialog = page.getByRole("dialog", {
 				name: `Edit entry: ${seedEntry.name}`,
 			});
@@ -96,8 +95,7 @@ export function registerEntryFlows() {
 			);
 			await waitForText(page, "Renamed example tool");
 
-			await page.getByText("Renamed example tool").click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Process AI" }).click();
+			await chooseRowAction(page, "Renamed example tool", "Process AI");
 			await waitForMockState(
 				"the entry AI processing request to persist",
 				() => state.entries[0]?.aiProcessed === true
@@ -107,8 +105,7 @@ export function registerEntryFlows() {
 				true
 			);
 
-			await page.getByText("Renamed example tool").click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Archive" }).click();
+			await chooseRowAction(page, "Renamed example tool", "Archive");
 			await waitForMockState(
 				"the entry archive request to persist",
 				() => state.entries[0]?.status === "archived"
@@ -262,10 +259,9 @@ export function registerEntryFlows() {
 			await page.goto(`${webUrl}/admin/entries`, { waitUntil: "load" });
 			await page.waitForLoadState("networkidle", { timeout: 15_000 });
 			await page.getByText(seedEntry.name).waitFor();
-			await page.getByText(seedEntry.name).click({ button: "right" });
-			await page
-				.getByRole("menuitem", { name: UPDATE_REQUEST_MENU_NAME, exact: true })
-				.click();
+			await chooseRowAction(page, seedEntry.name, UPDATE_REQUEST_MENU_NAME, {
+				exactAction: true,
+			});
 
 			const dialog = page.getByRole("dialog", {
 				name: "Update requests for Example tool",
@@ -328,10 +324,7 @@ export function registerEntryFlows() {
 			);
 			assert.deepEqual(createdItem?.topics, ["testing", "release"]);
 
-			await page
-				.getByText("New regression news item")
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Process AI" }).click();
+			await chooseRowAction(page, "New regression news item", "Process AI");
 			await waitForMockState(
 				"the news AI processing request to persist",
 				() => createdItem?.aiProcessed === true
@@ -341,10 +334,7 @@ export function registerEntryFlows() {
 				true
 			);
 
-			await page
-				.getByText("New regression news item")
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Publish" }).click();
+			await chooseRowAction(page, "New regression news item", "Publish");
 			const createdRow = page
 				.getByRole("row")
 				.filter({ hasText: "New regression news item" });
@@ -355,10 +345,7 @@ export function registerEntryFlows() {
 			);
 			assert.equal(createdItem?.status, "published");
 
-			await page
-				.getByText("New regression news item")
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Edit" }).click();
+			await chooseRowAction(page, "New regression news item", "Edit");
 			const editDialog = page.getByRole("dialog", {
 				name: "Edit news item: New regression news item",
 			});
@@ -367,10 +354,7 @@ export function registerEntryFlows() {
 			await page.getByText("Updated regression news item").waitFor();
 			assert.equal(createdItem?.title, "Updated regression news item");
 
-			await page
-				.getByText("Updated regression news item")
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Unpublish" }).click();
+			await chooseRowAction(page, "Updated regression news item", "Unpublish");
 			await waitForMockState(
 				"the news item to be unpublished",
 				() => createdItem?.status === "draft"
@@ -380,19 +364,15 @@ export function registerEntryFlows() {
 				.filter({ hasText: "Updated regression news item" });
 			await updatedRow.getByText("Draft", { exact: true }).waitFor();
 
-			await page
-				.getByText("Updated regression news item")
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Publish" }).click();
+			await chooseRowAction(page, "Updated regression news item", "Publish");
 			await waitForMockState(
 				"the news item to be republished",
 				() => createdItem?.status === "published"
 			);
 
-			await page
-				.getByText("Updated regression news item")
-				.click({ button: "right" });
-			await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+			await chooseRowAction(page, "Updated regression news item", "Delete", {
+				exactAction: true,
+			});
 			await answerConfirmDialog(page, { accept: true });
 			await page.getByText("Updated regression news item").waitFor({
 				state: "hidden",

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer as createViteServer } from "vite";
+import { cookieValue, drainBody, readJsonBody, sendChatStream } from "@updatenight/config/e2e/http-fixtures";
 import { createInitialState, publishedSkill } from "./fixture-server.initial-state.mjs";
 
 const e2eDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -19,6 +20,14 @@ export function resetE2EState() {
 function sendJson(response, statusCode, value) {
 	response.writeHead(statusCode, { "content-type": "application/json" });
 	response.end(JSON.stringify(value));
+}
+
+// The signed-in fixture user of the un_e2e_session cookie, or undefined.
+const SESSION_USERS = { member: "e2e-user", "new-user": "e2e-new-user", admin: "e2e-admin" };
+function signedInUser(request) {
+	const token = cookieValue(request.headers.cookie, "un_e2e_session");
+	const userId = Object.hasOwn(SESSION_USERS, token ?? "") ? SESSION_USERS[token] : null;
+	return state.users.find((candidate) => candidate.id === userId);
 }
 
 const fixtureApi = createHttpServer(async (request, response) => {
@@ -45,12 +54,8 @@ const fixtureApi = createHttpServer(async (request, response) => {
 		return;
 	}
 	if (request.method === "POST" && requestUrl.pathname === "/api/sponsorships/checkout") {
-		let body = "";
-		for await (const chunk of request) body += chunk;
-		let payload;
-		try {
-			payload = JSON.parse(body);
-		} catch {
+		const payload = await readJsonBody(request);
+		if (payload === undefined) {
 			sendJson(response, 400, { message: "Invalid checkout request" });
 			return;
 		}
@@ -65,12 +70,8 @@ const fixtureApi = createHttpServer(async (request, response) => {
 		return;
 	}
 	if (request.method === "POST" && requestUrl.pathname === "/api/sponsorships/onboard") {
-		let body = "";
-		for await (const chunk of request) body += chunk;
-		let payload;
-		try {
-			payload = JSON.parse(body);
-		} catch {
+		const payload = await readJsonBody(request);
+		if (payload === undefined) {
 			sendJson(response, 400, { message: "Invalid onboarding request" });
 			return;
 		}
@@ -96,17 +97,13 @@ const fixtureApi = createHttpServer(async (request, response) => {
 	}
 	if (request.method === "POST" && requestUrl.pathname === "/api/admin/sponsorships/bulk-cancel") {
 		const sessionCookie = request.headers.cookie ?? "";
-		let body = "";
-		for await (const chunk of request) body += chunk;
-		let payload;
-		try {
-			payload = JSON.parse(body);
-		} catch {
+		const payload = await readJsonBody(request);
+		if (payload === undefined) {
 			sendJson(response, 400, { error: "Invalid sponsorship cancellation request" });
 			return;
 		}
 		state.sponsorshipCancelAttempts.push({ cookie: sessionCookie, payload });
-		if (!/(?:^|;\s*)un_e2e_session=admin(?:;|$)/.test(sessionCookie)) {
+		if (cookieValue(sessionCookie, "un_e2e_session") !== "admin") {
 			sendJson(response, 401, { error: "Admin session required" });
 			return;
 		}
@@ -122,40 +119,32 @@ const fixtureApi = createHttpServer(async (request, response) => {
 		return;
 	}
 	if (request.method === "POST" && requestUrl.pathname === "/api/profile/avatar") {
-		for await (const _chunk of request) {
-			// Consume the upload body so the browser can complete the request.
-		}
-		const token = request.headers.cookie?.match(/(?:^|;\s*)un_e2e_session=([^;]+)/)?.[1];
-		const userId = token === "member" ? "e2e-user" : token === "new-user" ? "e2e-new-user" : token === "admin" ? "e2e-admin" : null;
-		const user = state.users.find((candidate) => candidate.id === userId);
+		await drainBody(request);
+		const user = signedInUser(request);
 		if (!user) {
 			sendJson(response, 401, { error: "Not signed in" });
 			return;
 		}
 		const image = `https://example.test/avatars/${user.id}-${state.avatarRequests.length + 1}.png`;
 		user.image = image;
-		state.avatarRequests.push({ userId, action: "upload", image });
+		state.avatarRequests.push({ userId: user.id, action: "upload", image });
 		sendJson(response, 200, { image });
 		return;
 	}
 	if (request.method === "DELETE" && requestUrl.pathname === "/api/profile/avatar") {
-		const token = request.headers.cookie?.match(/(?:^|;\s*)un_e2e_session=([^;]+)/)?.[1];
-		const userId = token === "member" ? "e2e-user" : token === "new-user" ? "e2e-new-user" : token === "admin" ? "e2e-admin" : null;
-		const user = state.users.find((candidate) => candidate.id === userId);
+		const user = signedInUser(request);
 		if (!user) {
 			sendJson(response, 401, { error: "Not signed in" });
 			return;
 		}
 		user.image = null;
-		state.avatarRequests.push({ userId, action: "remove" });
+		state.avatarRequests.push({ userId: user.id, action: "remove" });
 		sendJson(response, 200, { ok: true });
 		return;
 	}
 	const brandLogoPath = requestUrl.pathname.match(/^\/api\/brands\/([^/]+)\/logo$/);
 	if (request.method === "POST" && brandLogoPath) {
-		for await (const _chunk of request) {
-			// Consume the upload body so the browser can complete the request.
-		}
+		await drainBody(request);
 		const slug = decodeURIComponent(brandLogoPath[1]);
 		const brand = state.brands.find((candidate) => candidate.slug === slug);
 		if (!brand) {
@@ -168,35 +157,15 @@ const fixtureApi = createHttpServer(async (request, response) => {
 		return;
 	}
 	if (request.method === "POST" && requestUrl.pathname === "/ai") {
-		let body = "";
-		for await (const chunk of request) body += chunk;
-		let payload;
-		try {
-			payload = JSON.parse(body);
-		} catch {
+		const payload = await readJsonBody(request);
+		if (payload === undefined) {
 			sendJson(response, 400, { error: "Invalid chat request" });
 			return;
 		}
 		state.aiRequests.push(payload);
 		const lastMessage = payload.messages?.at(-1);
 		const userText = lastMessage?.parts?.find((part) => part.type === "text")?.text ?? lastMessage?.content ?? "";
-		const chunks = [
-			{ type: "start", messageId: "assistant-e2e" },
-			{ type: "text-start", id: "text-e2e" },
-			{ type: "text-delta", id: "text-e2e", delta: `E2E assistant reply: ${userText}` },
-			{ type: "text-end", id: "text-e2e" },
-			{ type: "finish", finishReason: "stop" },
-		];
-		const stream = `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`;
-		response.writeHead(200, {
-			"Access-Control-Allow-Credentials": "true",
-			"Access-Control-Allow-Origin": request.headers.origin ?? "*",
-			"Cache-Control": "no-cache",
-			"Content-Type": "text/event-stream",
-			"X-Vercel-AI-UI-Message-Stream": "v1",
-			Vary: "Origin",
-		});
-		response.end(stream);
+		sendChatStream(request, response, `E2E assistant reply: ${userText}`);
 		return;
 	}
 	if (request.method === "GET" && requestUrl.pathname === "/checkout") {
@@ -208,15 +177,7 @@ const fixtureApi = createHttpServer(async (request, response) => {
 		return;
 	}
 	if (request.method === "POST" && request.url === "/api/search") {
-		let body = "";
-		for await (const chunk of request) body += chunk;
-		let parsedBody;
-		try {
-			parsedBody = JSON.parse(body);
-		} catch {
-			sendJson(response, 400, { error: "Invalid search request" });
-			return;
-		}
+		const parsedBody = await readJsonBody(request);
 		if (
 			!parsedBody ||
 			typeof parsedBody !== "object" ||
@@ -267,42 +228,27 @@ if (!fixtureAddress || typeof fixtureAddress === "string") {
 }
 process.env.VITE_SERVER_URL = `http://127.0.0.1:${fixtureAddress.port}`;
 
+// Workspace modules the fixture app gets from e2e/ instead: import name,
+// virtual module id and the file whose text is served for it.
+const FIXTURE_MODULES = [
+	["@updatenight/db", "virtual:updatenight-e2e-db", "db-fixture.mjs"],
+	["@updatenight/auth", "virtual:updatenight-e2e-auth", "auth-api-fixture.mjs"],
+	["@updatenight/scraper", "virtual:updatenight-e2e-scraper", "scraper-fixture.mjs"],
+	["@updatenight/ai", "virtual:updatenight-e2e-ai", "ai-fixture.mjs"],
+	["@/middleware/auth", "virtual:updatenight-e2e-auth-middleware", "auth-middleware-fixture.mjs"],
+	["@/lib/auth-client", "virtual:updatenight-e2e-auth-client", "auth-client-fixture.mjs"],
+	["@updatenight/payments", "virtual:updatenight-e2e-payments", "payments-fixture.mjs"],
+];
+
 const plugin = {
 	name: "updatenight-e2e-fixtures",
 	enforce: "pre",
 	resolveId(source) {
-		if (source === "@updatenight/db") return "virtual:updatenight-e2e-db";
-		if (source === "@updatenight/auth") return "virtual:updatenight-e2e-auth";
-		if (source === "@updatenight/scraper") return "virtual:updatenight-e2e-scraper";
-		if (source === "@updatenight/ai") return "virtual:updatenight-e2e-ai";
-		if (source === "@/middleware/auth") return "virtual:updatenight-e2e-auth-middleware";
-		if (source === "@/lib/auth-client") return "virtual:updatenight-e2e-auth-client";
-		if (source === "@updatenight/payments") return "virtual:updatenight-e2e-payments";
-		return undefined;
+		return FIXTURE_MODULES.find(([name]) => name === source)?.[1];
 	},
 	load(id) {
-		if (id === "virtual:updatenight-e2e-db") {
-			return readFileSync(path.join(e2eDirectory, "db-fixture.mjs"), "utf8");
-		}
-		if (id === "virtual:updatenight-e2e-auth") {
-			return readFileSync(path.join(e2eDirectory, "auth-api-fixture.mjs"), "utf8");
-		}
-		if (id === "virtual:updatenight-e2e-scraper") {
-			return readFileSync(path.join(e2eDirectory, "scraper-fixture.mjs"), "utf8");
-		}
-		if (id === "virtual:updatenight-e2e-ai") {
-			return readFileSync(path.join(e2eDirectory, "ai-fixture.mjs"), "utf8");
-		}
-		if (id === "virtual:updatenight-e2e-auth-middleware") {
-			return readFileSync(path.join(e2eDirectory, "auth-middleware-fixture.mjs"), "utf8");
-		}
-		if (id === "virtual:updatenight-e2e-auth-client") {
-			return readFileSync(path.join(e2eDirectory, "auth-client-fixture.mjs"), "utf8");
-		}
-		if (id === "virtual:updatenight-e2e-payments") {
-			return readFileSync(path.join(e2eDirectory, "payments-fixture.mjs"), "utf8");
-		}
-		return undefined;
+		const file = FIXTURE_MODULES.find(([, virtualId]) => virtualId === id)?.[2];
+		return file ? readFileSync(path.join(e2eDirectory, file), "utf8") : undefined;
 	},
 };
 

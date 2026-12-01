@@ -1,53 +1,44 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
-import type { Context, Next } from "hono";
+import { fakeQuery } from "@updatenight/db/testing/fake-query";
 import {
-	createFakeR2,
-	FAKE_R2_PUBLIC_URL,
-} from "../../test-fixtures/fake-r2.ts";
+	fakeStorage,
+	STORAGE_PUBLIC_URL as PUBLIC_URL,
+	uploadFile,
+} from "../../test-fixtures/fake-storage.ts";
+import { signedInGuards } from "../../test-fixtures/test-app.ts";
 import type { AppEnv } from "../types.ts";
 
 // Avatar upload and removal. Storage, the database and the settings are
 // stubbed, so no request leaves the process.
-const PUBLIC_URL = FAKE_R2_PUBLIC_URL;
-const NEW_AVATAR_KEY = /^avatars\/avatar-user\/[0-9a-f-]{36}\.jpg$/;
-const r2 = createFakeR2();
-const storageCalls = r2.calls;
+
+// The key of a new avatar file of the user with the extension `extension`.
+const newAvatarKey = (extension: string) =>
+	new RegExp(`^avatars/avatar-user/[0-9a-f-]{36}\\.${extension}$`);
+const NEW_AVATAR_KEY = newAvatarKey("jpg");
+const storage = fakeStorage("avatars-bucket");
+mock.module("@aws-sdk/client-s3", () => storage.s3Module);
+mock.module("@updatenight/env/server", () => ({ env: storage.env }));
 
 let currentUser: AppEnv["Variables"]["user"] = null;
 let storedImage: string | null = null;
 let updates: Record<string, unknown>[] = [];
 
 const User = {
-	findById: (_id: string) => ({
-		lean: () => Promise.resolve({ _id: "avatar-user", image: storedImage }),
-	}),
+	findById: (_id: string) =>
+		fakeQuery(() => ({ _id: "avatar-user", image: storedImage })),
 	findByIdAndUpdate: (_id: string, update: Record<string, unknown>) => {
 		updates.push(update);
-		return {
-			select: () => ({
-				lean: () => Promise.resolve({ _id: "avatar-user", ...update }),
-			}),
-		};
+		return fakeQuery({ _id: "avatar-user", ...update });
 	},
 };
 
-mock.module("@aws-sdk/client-s3", () => r2.s3Module);
-mock.module("@updatenight/env/server", () => ({ env: r2.env }));
 mock.module("@updatenight/db", () => ({ User }));
-mock.module("../middleware/guards.ts", () => ({
-	requireUserMiddleware: () => async (context: Context<AppEnv>, next: Next) => {
-		if (!currentUser) {
-			return context.json({ error: "Unauthorized" }, 401);
-		}
-		context.set("user", currentUser);
-		await next();
-	},
-}));
+mock.module("../middleware/guards.ts", () => signedInGuards(() => currentUser));
 
 const { profile } = await import("./profile.ts");
 
 beforeEach(() => {
-	r2.reset("avatars-bucket");
+	storage.reset();
 	currentUser = { id: "avatar-user", email: "avatar@example.test" };
 	storedImage = null;
 	updates = [];
@@ -61,23 +52,7 @@ function upload(file: File | string | null) {
 	return profile.request("/avatar", { method: "POST", body: form });
 }
 
-// Bun reads the type of an uploaded part from its file name, so the name
-// carries the extension of the type.
-const EXTENSIONS: Record<string, string> = {
-	"application/pdf": "pdf",
-	"image/gif": "gif",
-	"image/jpeg": "jpg",
-	"image/png": "png",
-	"image/svg+xml": "svg",
-	"image/webp": "webp",
-	"text/html": "html",
-};
-
-function image(type: string, size = 16) {
-	return new File([new Uint8Array(size)], `avatar.${EXTENSIONS[type]}`, {
-		type,
-	});
-}
+const image = (type: string, size?: number) => uploadFile("avatar", type, size);
 
 describe("avatar upload", () => {
 	it("requires a signed-in account", async () => {
@@ -85,15 +60,15 @@ describe("avatar upload", () => {
 		const response = await upload(image("image/png"));
 
 		expect(response.status).toBe(401);
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 	});
 
 	it("answers 503 when storage is not configured, before reading the form", async () => {
-		r2.env.R2_BUCKET = undefined;
+		storage.env.R2_BUCKET = undefined;
 		const response = await upload(image("image/png"));
 
 		expect(response.status).toBe(503);
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 		expect(updates).toEqual([]);
 	});
 
@@ -103,7 +78,7 @@ describe("avatar upload", () => {
 
 		expect(missing.status).toBe(400);
 		expect(text.status).toBe(400);
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 	});
 
 	it("takes only JPEG, PNG, WebP and GIF", async () => {
@@ -111,13 +86,13 @@ describe("avatar upload", () => {
 			const response = await upload(image(type));
 			expect(response.status).toBe(400);
 		}
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 	});
 
 	it("refuses a file over 5 MB and takes one of exactly 5 MB", async () => {
 		const tooLarge = await upload(image("image/png", 5 * 1024 * 1024 + 1));
 		expect(tooLarge.status).toBe(400);
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 
 		const atLimit = await upload(image("image/png", 5 * 1024 * 1024));
 		expect(atLimit.status).toBe(200);
@@ -128,8 +103,8 @@ describe("avatar upload", () => {
 		const body = (await response.json()) as { image: string };
 
 		expect(response.status).toBe(200);
-		expect(storageCalls).toHaveLength(1);
-		const [put] = storageCalls;
+		expect(storage.calls).toHaveLength(1);
+		const [put] = storage.calls;
 		expect(put?.command).toBe("put");
 		expect(put?.input.Bucket).toBe("avatars-bucket");
 		expect(put?.input.ContentType).toBe("image/jpeg");
@@ -143,18 +118,14 @@ describe("avatar upload", () => {
 		const response = await upload(image("image/png"));
 
 		expect(response.status).toBe(200);
-		expect(storageCalls.map((call) => call.command)).toEqual(["put", "delete"]);
-		expect(storageCalls[1]?.input).toEqual({
-			Bucket: "avatars-bucket",
-			Key: "avatars/avatar-user/old.png",
-		});
+		storage.expectReplaced(newAvatarKey("png"), "avatars/avatar-user/old.png");
 	});
 
 	it("leaves an avatar from a sign-in provider alone", async () => {
 		storedImage = "https://avatars.githubusercontent.com/u/1";
 		await upload(image("image/png"));
 
-		expect(storageCalls.map((call) => call.command)).toEqual(["put"]);
+		expect(storage.commands()).toEqual(["put"]);
 	});
 
 	it("never deletes a stored file outside the folder of the user", async () => {
@@ -166,16 +137,16 @@ describe("avatar upload", () => {
 			"brands/logo.png",
 		]) {
 			storedImage = `${PUBLIC_URL}/${key}`;
-			storageCalls.length = 0;
+			storage.calls = [];
 			const response = await upload(image("image/png"));
 			expect(response.status).toBe(200);
-			expect(storageCalls.map((call) => call.command)).toEqual(["put"]);
+			expect(storage.commands()).toEqual(["put"]);
 		}
 	});
 
 	it("still saves the new avatar when the old one cannot be removed", async () => {
 		storedImage = `${PUBLIC_URL}/avatars/avatar-user/old.png`;
-		r2.failures.delete = new Error("delete refused");
+		storage.failDelete = new Error("delete refused");
 		const response = await upload(image("image/webp"));
 
 		expect(response.status).toBe(200);
@@ -183,7 +154,7 @@ describe("avatar upload", () => {
 	});
 
 	it("answers 502 without the storage error text and changes nothing when the upload fails", async () => {
-		r2.failures.put = new Error(
+		storage.failPut = new Error(
 			"AccessDenied for account 1234 on bucket avatars"
 		);
 		const response = await upload(image("image/png"));
@@ -210,15 +181,7 @@ describe("avatar removal", () => {
 		const response = await profile.request("/avatar", { method: "DELETE" });
 
 		expect(response.status).toBe(200);
-		expect(storageCalls).toEqual([
-			{
-				command: "delete",
-				input: {
-					Bucket: "avatars-bucket",
-					Key: "avatars/avatar-user/current.png",
-				},
-			},
-		]);
+		storage.expectDeletedOnly("avatars/avatar-user/current.png");
 		expect(updates).toEqual([{ image: null }]);
 	});
 
@@ -227,17 +190,17 @@ describe("avatar removal", () => {
 		const response = await profile.request("/avatar", { method: "DELETE" });
 
 		expect(response.status).toBe(200);
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 		expect(updates).toEqual([{ image: null }]);
 	});
 
 	it("clears the image without touching storage when storage is not configured", async () => {
 		storedImage = `${PUBLIC_URL}/avatars/avatar-user/current.png`;
-		r2.env.R2_SECRET_ACCESS_KEY = undefined;
+		storage.env.R2_SECRET_ACCESS_KEY = undefined;
 		const response = await profile.request("/avatar", { method: "DELETE" });
 
 		expect(response.status).toBe(200);
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 		expect(updates).toEqual([{ image: null }]);
 	});
 
@@ -246,13 +209,13 @@ describe("avatar removal", () => {
 		const response = await profile.request("/avatar", { method: "DELETE" });
 
 		expect(response.status).toBe(200);
-		expect(storageCalls).toEqual([]);
+		expect(storage.calls).toEqual([]);
 		expect(updates).toEqual([{ image: null }]);
 	});
 
 	it("still clears the image when storage refuses the delete", async () => {
 		storedImage = `${PUBLIC_URL}/avatars/avatar-user/current.png`;
-		r2.failures.delete = new Error("delete refused");
+		storage.failDelete = new Error("delete refused");
 		const response = await profile.request("/avatar", { method: "DELETE" });
 
 		expect(response.status).toBe(200);

@@ -1,5 +1,6 @@
 // Mock public API handlers (library, catalog, search, billing, sponsorships, AI chat) and the public router.
 
+import { sendChatStream } from "@updatenight/config/e2e/http-fixtures";
 import {
 	COMPONENT_DETAIL_PATH,
 	COMPONENT_LIBRARY_PATH,
@@ -381,29 +382,11 @@ async function handleAIChatApi(request, response, url) {
 		return true;
 	}
 	state.aiRequests.push(await readJson(request));
-	const chunks = [
-		{ type: "start", messageId: "assistant-e2e" },
-		{ type: "text-start", id: "text-e2e" },
-		{
-			type: "text-delta",
-			id: "text-e2e",
-			delta: "The Vector Atlas recommendation is available.",
-		},
-		{ type: "text-end", id: "text-e2e" },
-		{ type: "finish", finishReason: "stop" },
-	];
-	const body = `${chunks
-		.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
-		.join("")}data: [DONE]\n\n`;
-	response.writeHead(200, {
-		"Access-Control-Allow-Credentials": "true",
-		"Access-Control-Allow-Origin": request.headers.origin ?? "*",
-		"Cache-Control": "no-cache",
-		"Content-Type": "text/event-stream",
-		"X-Vercel-AI-UI-Message-Stream": "v1",
-		Vary: "Origin",
-	});
-	response.end(body);
+	sendChatStream(
+		request,
+		response,
+		"The Vector Atlas recommendation is available."
+	);
 	return true;
 }
 

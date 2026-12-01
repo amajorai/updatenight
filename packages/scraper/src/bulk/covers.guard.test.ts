@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { fakeSend } from "../testing/guarded-send.ts";
+import { pngBytes } from "../testing/image-bytes.ts";
 import { createRouteGuard, type GuardRoute } from "./cover-browser.ts";
-import { pngBytes } from "./covers.fixtures.ts";
 import {
 	fetchPublicImage,
-	type GuardedRequest,
-	type GuardedResponse,
 	type PinnedTarget,
 	resolvePinnedTarget,
 } from "./guarded-fetch.ts";
@@ -63,25 +62,6 @@ function fakeRoute(url: string, type = "document") {
 		}),
 	};
 	return { route, calls };
-}
-
-function fakeSend(answers: Record<string, Partial<GuardedResponse>>) {
-	const sent: Array<{ request: GuardedRequest; target: PinnedTarget }> = [];
-	const send = (
-		target: PinnedTarget,
-		request: GuardedRequest
-	): Promise<GuardedResponse> => {
-		sent.push({ target, request });
-		const answer = answers[target.url.href] ?? {};
-		return Promise.resolve({
-			status: 200,
-			headers: {},
-			body: new Uint8Array(),
-			url: target.url.href,
-			...answer,
-		});
-	};
-	return { send, sent };
 }
 
 describe("browser route guard", () => {

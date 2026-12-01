@@ -1,6 +1,5 @@
 import { describe, expect, it, mock } from "bun:test";
-import { Hono } from "hono";
-import type { AppEnv } from "../types.ts";
+import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
 interface StoredEvent {
 	_id: { toString: () => string };
@@ -126,16 +125,9 @@ mock.module("@updatenight/db", () => ({
 const { admin } = await import("./admin.ts");
 
 function adminAppForRole(role: string | undefined) {
-	const app = new Hono<AppEnv>();
-	app.use("*", async (context, next) => {
-		context.set(
-			"user",
-			role ? { id: "admin-test-user", email: "admin@example.test", role } : null
-		);
-		await next();
-	});
-	app.route("/admin", admin);
-	return app;
+	return appWithViewer("/admin", admin, () =>
+		role ? { id: "admin-test-user", email: "admin@example.test", role } : null
+	);
 }
 
 function validEventInput(overrides: Record<string, unknown> = {}) {

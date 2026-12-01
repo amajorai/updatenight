@@ -1,5 +1,11 @@
-import { beforeEach, describe, expect, it, spyOn } from "bun:test";
-import { expectLimitAnswer } from "../../test-fixtures/limit-answer.ts";
+import { beforeEach, describe, expect, it } from "bun:test";
+import { withLoggedErrors } from "../../test-fixtures/logged-errors.ts";
+import {
+	expectAllPass,
+	expectLimitAnswer,
+	expectRaceHeldToLimit,
+	sendInTurn,
+} from "../../test-fixtures/rate-limits.ts";
 import {
 	budgets,
 	countFilters,
@@ -7,14 +13,12 @@ import {
 	findCalls,
 	findNews,
 	KEYWORD_SEARCH_PER_MINUTE,
-	limitValue,
 	news,
+	newsLog,
 	type Row,
 	resetNewsFixtures,
 	searchAs,
 	searchFrom,
-	skipValue,
-	sortValue,
 	stubs,
 } from "./news.fixtures.ts";
 
@@ -37,9 +41,12 @@ describe("keyword search in the news", () => {
 		expect(findCalls[0]?.projection).toEqual({
 			score: { $meta: "textScore" },
 		});
-		expect(sortValue).toEqual({ score: { $meta: "textScore" }, postedAt: -1 });
-		expect(skipValue).toBe(5);
-		expect(limitValue).toBe(5);
+		expect(newsLog.sort).toEqual({
+			score: { $meta: "textScore" },
+			postedAt: -1,
+		});
+		expect(newsLog.skip).toBe(5);
+		expect(newsLog.limit).toBe(5);
 		expect(result).toEqual({
 			items: stubs.newsItems,
 			total: 12,
@@ -92,8 +99,8 @@ describe("keyword search in the news", () => {
 			status: "published",
 			title: { $regex: "^GPT\\.\\*\\(", $options: "i" },
 		});
-		expect(sortValue).toEqual({ postedAt: -1 });
-		expect(limitValue).toBe(5);
+		expect(newsLog.sort).toEqual({ postedAt: -1 });
+		expect(newsLog.limit).toBe(5);
 		expect(result.total).toBe(2);
 		expect(result.mode).toBe("keyword");
 	});
@@ -140,17 +147,14 @@ describe("keyword search in the news", () => {
 	});
 
 	it("answers by title when the text index cannot be asked, and keeps the query out of the log", async () => {
-		const errorLog = spyOn(console, "error").mockImplementation(
-			() => undefined
-		);
 		stubs.textFailure = new Error(
 			'text index required for $text query "confidential"'
 		);
 		stubs.titleTotal = 1;
-		const response = await news.request("/?q=confidential%20merger");
+		const { result: response, lines } = await withLoggedErrors(() =>
+			news.request("/?q=confidential%20merger")
+		);
 		const result = (await response.json()) as Row;
-		const lines = errorLog.mock.calls.map((call) => call.join(" "));
-		errorLog.mockRestore();
 
 		expect(response.status).toBe(200);
 		expect(result.total).toBe(1);
@@ -174,20 +178,13 @@ describe("news search rate limit", () => {
 	});
 
 	it("stops one address at the limit of the minute with a 429 and a reason", async () => {
-		for (let i = 0; i < KEYWORD_SEARCH_PER_MINUTE; i++) {
-			expect((await searchFrom("203.0.113.7")).status).toBe(200);
-		}
+		await expectAllPass(KEYWORD_SEARCH_PER_MINUTE, () =>
+			searchFrom("203.0.113.7")
+		);
 		findNews.mockClear();
 		countNews.mockClear();
 
-		const response = await searchFrom("203.0.113.7");
-		const body = await expectLimitAnswer(response, "rate_limit", 60);
-
-		expect(Object.keys(body).sort()).toEqual([
-			"error",
-			"reason",
-			"retryAfterSeconds",
-		]);
+		await expectLimitAnswer(await searchFrom("203.0.113.7"), "rate_limit", 60);
 		// A refused search does not reach the news.
 		expect(findNews).not.toHaveBeenCalled();
 		expect(countNews).not.toHaveBeenCalled();
@@ -197,32 +194,24 @@ describe("news search rate limit", () => {
 	});
 
 	it("holds racing searches of one address to the limit", async () => {
-		const responses = await Promise.all(
-			Array.from({ length: KEYWORD_SEARCH_PER_MINUTE + 25 }, () =>
-				searchFrom("203.0.113.7")
-			)
+		await expectRaceHeldToLimit(KEYWORD_SEARCH_PER_MINUTE, () =>
+			searchFrom("203.0.113.7")
 		);
-		const statuses = responses.map((response) => response.status);
-
-		expect(statuses.filter((status) => status === 200)).toHaveLength(
-			KEYWORD_SEARCH_PER_MINUTE
-		);
-		expect(statuses.filter((status) => status === 429)).toHaveLength(25);
 	});
 
 	it("counts a query of stop words too, so it is no free request", async () => {
-		for (let i = 0; i < KEYWORD_SEARCH_PER_MINUTE; i++) {
-			expect((await searchFrom("203.0.113.7", "the")).status).toBe(200);
-		}
+		await expectAllPass(KEYWORD_SEARCH_PER_MINUTE, () =>
+			searchFrom("203.0.113.7", "the")
+		);
 
 		expect((await searchFrom("203.0.113.7", "the")).status).toBe(429);
 		expect(countNews).not.toHaveBeenCalled();
 	});
 
 	it("counts an account by itself, not by its address", async () => {
-		for (let i = 0; i < KEYWORD_SEARCH_PER_MINUTE; i++) {
-			await searchFrom("203.0.113.7");
-		}
+		await sendInTurn(KEYWORD_SEARCH_PER_MINUTE, () =>
+			searchFrom("203.0.113.7")
+		);
 
 		expect((await searchFrom("203.0.113.7")).status).toBe(429);
 		expect((await searchAs("user-1", "203.0.113.7")).status).toBe(200);
