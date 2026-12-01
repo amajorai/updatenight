@@ -1,4 +1,5 @@
-import { errorText, type PipelineDeps } from "./deps.ts";
+import { errorText } from "../error-text.ts";
+import type { PipelineDeps } from "./deps.ts";
 import type { Row } from "./extract-entry.ts";
 import { slugify } from "./extract-rules.ts";
 
@@ -61,25 +62,6 @@ export async function upgradeEntry(
 		}
 		await Entry.updateOne({ _id: id }, { $set: fields });
 	}
-}
-
-export async function markSkipped(
-	deps: PipelineDeps,
-	row: Row,
-	reason: string
-): Promise<void> {
-	await deps.models.RawSource.updateOne(
-		{ _id: row._id },
-		{
-			$set: {
-				"triage.type": "skip",
-				"triage.skipReason": reason,
-				processed: true,
-				attempts: 0,
-			},
-			$unset: { lastError: "" },
-		}
-	);
 }
 
 export async function markExtracted(

@@ -4,6 +4,7 @@ import type {
 	CommunityPostRecord,
 	ShowcaseProjectRecord,
 } from "@updatenight/db";
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { Hono } from "hono";
 import { publicProfileInputSchema } from "../lib/community-schemas.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
@@ -12,7 +13,8 @@ import {
 	publicPost,
 	publicProfile,
 	publicProject,
-} from "./community-helpers.ts";
+} from "./community-public-shapes.ts";
+import { LISTED } from "./community-visibility.ts";
 
 // Own profile and public people pages. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
@@ -126,12 +128,7 @@ community.put(
 			]);
 			return c.json(publicProfile(profile));
 		} catch (error) {
-			if (
-				typeof error === "object" &&
-				error !== null &&
-				"code" in error &&
-				error.code === 11_000
-			) {
+			if (isDuplicateKeyError(error)) {
 				return c.json({ error: "That handle is already taken." }, 409);
 			}
 			throw error;
@@ -154,16 +151,14 @@ community.get("/people/:handle", async (c) => {
 	const [projects, posts] = await Promise.all([
 		ShowcaseProject.find({
 			ownerId: profile.userId,
-			ownerPublic: true,
-			status: "published",
+			...LISTED,
 		})
 			.sort({ createdAt: -1 })
 			.limit(24)
 			.lean<ShowcaseProjectRecord[]>(),
 		CommunityPost.find({
 			authorId: profile.userId,
-			ownerPublic: true,
-			status: "published",
+			...LISTED,
 		})
 			.sort({ createdAt: -1 })
 			.limit(6)

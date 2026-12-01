@@ -1,11 +1,9 @@
 import { readFile } from "node:fs/promises";
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
+import { sleep } from "../sleep.ts";
 import { canonicalizeUrl, skipReasonForUrl } from "./canonical-url.ts";
 import type { PipelineDeps } from "./deps.ts";
-import {
-	defaultSleep,
-	fetchDiscordMessages,
-	parseChannelIds,
-} from "./discord-source.ts";
+import { fetchDiscordMessages, parseChannelIds } from "./discord-source.ts";
 import { loadEntryIndex } from "./extract.ts";
 import {
 	fetchStarredItems,
@@ -60,12 +58,6 @@ export interface IngestResult extends StarSkipCounts {
 	urls: number;
 }
 
-const DUPLICATE_KEY = 11_000;
-
-function isDuplicateKey(error: unknown): boolean {
-	return (error as { code?: number } | null)?.code === DUPLICATE_KEY;
-}
-
 function sameJson(a: unknown, b: unknown): boolean {
 	return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -105,7 +97,7 @@ async function upsertShare(
 			return "inserted";
 		} catch (error) {
 			// A concurrent insert of the same URL: read it back once.
-			if (!isDuplicateKey(error) || attempt > 0) {
+			if (!isDuplicateKeyError(error) || attempt > 0) {
 				throw error;
 			}
 		}
@@ -380,7 +372,7 @@ export async function loadDiscordMessages(
 	}
 	return fetchDiscordMessages(
 		channels,
-		{ token, fetch: (url, init) => fetch(url, init), sleep: defaultSleep },
+		{ token, fetch: (url, init) => fetch(url, init), sleep },
 		log
 	);
 }

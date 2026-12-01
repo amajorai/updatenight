@@ -10,6 +10,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Browser, BrowserContext, Route } from "playwright";
+import { errorLine, errorMessage } from "../error-text.ts";
 import {
 	isBlankShot,
 	type PageRejectReason,
@@ -177,7 +178,7 @@ export function createRouteGuard(options: RouteGuardOptions = {}) {
 			// guard once per host; the socket is pinned to the checked address.
 			target = { url, address: await addressFor(url) };
 		} catch (error) {
-			blocked(raw, error instanceof Error ? error.message : String(error));
+			blocked(raw, errorMessage(error));
 			await route.abort("blockedbyclient");
 			return;
 		}
@@ -256,6 +257,11 @@ export type CaptureResult =
 			ogImage?: string;
 			reason: CaptureFailReason;
 	  };
+
+/** The failed capture of a page that did not load or did not answer in time. */
+function navigationFailure(error: unknown): CaptureResult {
+	return { ok: false, reason: "navigation", detail: errorLine(error, 200) };
+}
 
 export interface CoverBrowser {
 	capture: (url: string) => Promise<CaptureResult>;
@@ -337,13 +343,7 @@ async function captureIn(
 		});
 		status = response?.status() ?? 0;
 	} catch (error) {
-		return {
-			ok: false,
-			reason: "navigation",
-			detail: (error instanceof Error ? error.message : String(error))
-				.split("\n")[0]
-				?.slice(0, 200),
-		};
+		return navigationFailure(error);
 	}
 	await page
 		.waitForLoadState("networkidle", { timeout: NETWORK_IDLE_MS })
@@ -463,13 +463,7 @@ export async function launchCoverBrowser(
 			try {
 				return await withTimeout(captureIn(context, url), CAPTURE_TIMEOUT_MS);
 			} catch (error) {
-				return {
-					ok: false,
-					reason: "navigation",
-					detail: (error instanceof Error ? error.message : String(error))
-						.split("\n")[0]
-						?.slice(0, 200),
-				};
+				return navigationFailure(error);
 			} finally {
 				await context.close().catch(() => undefined);
 			}

@@ -11,6 +11,7 @@ import {
 	SEA_COUNTRIES,
 	WORLDWIDE,
 } from "@updatenight/types/deals";
+import { runWhenStarted, withMongo } from "./db-script.ts";
 import { campaignSchedule } from "./deals.ts";
 import { campaignStatusAt } from "./deals-calendar.ts";
 import { Campaign } from "./models/campaign.model.ts";
@@ -97,22 +98,11 @@ export async function seedDealCampaigns(
 	return result;
 }
 
-async function main(): Promise<void> {
-	const { connectMongo } = await import("./index.ts");
-	const mongo = await connectMongo();
-	try {
+runWhenStarted(import.meta.filename, () =>
+	withMongo(async () => {
 		const result = await seedDealCampaigns();
 		console.log(
 			`Deal campaigns: ${result.inserted.length} inserted (${result.inserted.join(", ") || "none"}), ${result.existing.length} already there (${result.existing.join(", ") || "none"}).`
 		);
-	} finally {
-		await mongo.disconnect();
-	}
-}
-
-if (process.argv[1] === import.meta.filename) {
-	main().catch((error) => {
-		console.error(error);
-		process.exit(1);
-	});
-}
+	})
+);

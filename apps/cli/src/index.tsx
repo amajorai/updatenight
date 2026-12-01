@@ -10,7 +10,8 @@ import {
 	removeCatalogEntry,
 	validateCatalogManifest,
 } from "./catalog-store-cli.ts";
-import { CLI_HELP, parseCliArgs } from "./cli.ts";
+import { parseCliArgs } from "./cli.ts";
+import { CLI_HELP } from "./cli-help.ts";
 import { configStore } from "./config.ts";
 import { installEntryFiles } from "./install-files.ts";
 import {

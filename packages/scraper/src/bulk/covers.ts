@@ -6,12 +6,12 @@
  *
  *   bun run bulk covers [--limit N] [--concurrency N] [--only-github-cards] [--force] [--dry-run]
  */
-import { setTimeout as sleepFor } from "node:timers/promises";
 import type { CoverSource } from "@updatenight/types/entry";
 import {
 	assertPublicHttpsUrl,
 	fetchPublicHtml,
 } from "../component-libraries.ts";
+import { sleep } from "../sleep.ts";
 import type { SourceContent } from "./content.ts";
 import { type CoverBrowser, launchCoverBrowser } from "./cover-browser.ts";
 import {
@@ -26,8 +26,7 @@ import { chooseWebsite } from "./covers-rules.ts";
 import type { PipelineDeps } from "./deps.ts";
 import { fetchPublicImage } from "./guarded-fetch.ts";
 import { startStageJob } from "./job.ts";
-import { runPool } from "./run-pool.ts";
-import type { StageResult } from "./triage.ts";
+import { runTrackedStagePool, type StageResult } from "./stage-run.ts";
 
 export {
 	type CoverEntry,
@@ -102,9 +101,7 @@ export function createCoverServices(
 		fetchHtml: fetchPublicHtml,
 		fetchImage: (url) => fetchPublicImage(url),
 		now: () => new Date(),
-		sleep: async (ms) => {
-			await sleepFor(ms);
-		},
+		sleep,
 		upload: async (bytes, key, contentType) => {
 			const url = await options.uploadToR2(bytes, key, contentType);
 			if (!url) {
@@ -260,6 +257,18 @@ function dryRunLine(entry: CoverEntry): string {
 	return `covers (dry run): ${entry.kind}/${entry.slug} site ${website?.url ?? "-"} repo ${repo ?? "-"} cover ${entry.ogImage ?? "-"}`;
 }
 
+/** The Entry fields a cover is resolved from (CoverEntry). */
+const COVER_FIELDS = {
+	kind: 1,
+	slug: 1,
+	homepageUrl: 1,
+	repoUrl: 1,
+	docsUrl: 1,
+	ogImage: 1,
+	screenshots: 1,
+	coverSource: 1,
+} as const;
+
 /**
  * Stage: covers for entries oldest first. Resumable and idempotent: an
  * entry whose cover was checked after its last change is skipped unless
@@ -273,16 +282,7 @@ export async function runCovers(
 	await deps.connect();
 	const started = Date.now();
 	let query = deps.models.Entry.find(coversQuery(options))
-		.select({
-			kind: 1,
-			slug: 1,
-			homepageUrl: 1,
-			repoUrl: 1,
-			docsUrl: 1,
-			ogImage: 1,
-			screenshots: 1,
-			coverSource: 1,
-		})
+		.select(COVER_FIELDS)
 		.sort({ createdAt: 1, _id: 1 });
 	if (options.limit) {
 		query = query.limit(options.limit);
@@ -318,21 +318,15 @@ export async function runCovers(
 			await job.progress(stats);
 		}
 	};
-	try {
-		await runPool(
-			rows,
-			options.concurrency ?? DEFAULT_COVER_CONCURRENCY,
-			coverOne,
-			() => false
-		);
-	} catch (error) {
-		stats.seconds = (Date.now() - started) / 1000;
-		await job.fail(error);
-		throw error;
-	}
-	stats.seconds = (Date.now() - started) / 1000;
-	await job.progress(stats);
-	await job.finish();
+	await runTrackedStagePool({
+		stage: "covers",
+		items: rows,
+		concurrency: options.concurrency ?? DEFAULT_COVER_CONCURRENCY,
+		work: coverOne,
+		job,
+		started,
+		stats,
+	});
 	return stats;
 }
 
@@ -351,16 +345,7 @@ export async function coverNewEntry(
 	}
 	try {
 		const entry: CoverEntry | null = await deps.models.Entry.findById(entryId)
-			.select({
-				kind: 1,
-				slug: 1,
-				homepageUrl: 1,
-				repoUrl: 1,
-				docsUrl: 1,
-				ogImage: 1,
-				screenshots: 1,
-				coverSource: 1,
-			})
+			.select(COVER_FIELDS)
 			.lean();
 		if (!entry) {
 			return;

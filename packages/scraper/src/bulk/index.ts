@@ -47,5 +47,6 @@ export {
 	GITHUB_STARS_CHANNEL,
 	type SourceMessage,
 } from "./shares.ts";
+export type { StageOptions, StageResult } from "./stage-run.ts";
 export { parseTelegramExport } from "./telegram-source.ts";
-export { runTriage, type StageOptions, type StageResult } from "./triage.ts";
+export { runTriage } from "./triage.ts";

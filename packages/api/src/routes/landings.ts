@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { isObjectId } from "@updatenight/db/object-id";
 import {
 	ALTERNATIVES_LIMIT,
 	categoryFromSlug,
@@ -17,6 +18,7 @@ import {
 	type LandingEntryRow,
 	landingSitemapPaths,
 } from "../lib/landings.ts";
+import { brandsOfRows } from "../lib/row-brands.ts";
 import type { AppEnv } from "../types.ts";
 
 /**
@@ -31,7 +33,12 @@ const LANDING_CACHE_CONTROL = "public, max-age=300, s-maxage=300";
 /** The most related news an entry page lists. */
 export const ENTRY_NEWS_LIMIT = 5;
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+/** Name and slug of every brand the rows belong to, each brand once. */
+function landingBrands(
+	rows: readonly LandingEntryRow[]
+): Promise<LandingBrandRow[]> {
+	return brandsOfRows<LandingBrandRow>(rows, "name slug");
+}
 
 // GET /landings/category?kind=tool&category=ai-agents
 landings.get(
@@ -49,7 +56,7 @@ landings.get(
 		if (!category) {
 			return c.json({ error: "Not found" }, 404);
 		}
-		const { Brand, Entry } = await import("@updatenight/db");
+		const { Entry } = await import("@updatenight/db");
 		const [kindTotal, found] = await Promise.all([
 			Entry.countDocuments({ status: "published", kind }),
 			Entry.find({ status: "published", kind, categories: category.name })
@@ -57,17 +64,7 @@ landings.get(
 				.lean(),
 		]);
 		const rows = found as unknown as LandingEntryRow[];
-		const brandIds = [
-			...new Set(
-				rows.flatMap((row) => (row.brandId ? [String(row.brandId)] : []))
-			),
-		];
-		const brands =
-			brandIds.length > 0
-				? ((await Brand.find({ _id: { $in: brandIds } })
-						.select("name slug")
-						.lean()) as unknown as LandingBrandRow[])
-				: [];
+		const brands = await landingBrands(rows);
 		c.header("Cache-Control", LANDING_CACHE_CONTROL);
 		return c.json(
 			buildCategoryLanding({ kind, category, kindTotal, rows, brands })
@@ -90,7 +87,7 @@ landings.get(
 	),
 	async (c) => {
 		const { kind, slug } = c.req.valid("query");
-		const { Brand, Entry } = await import("@updatenight/db");
+		const { Entry } = await import("@updatenight/db");
 		const entry = (await Entry.findOne({ kind, slug, status: "published" })
 			.select(ALTERNATIVES_FIELDS)
 			.lean()) as unknown as LandingEntryRow | null;
@@ -118,19 +115,7 @@ landings.get(
 			rows,
 			ALTERNATIVES_LIMIT
 		);
-		const brandIds = [
-			...new Set(
-				[entry, ...shown].flatMap((row) =>
-					row.brandId ? [String(row.brandId)] : []
-				)
-			),
-		];
-		const brands =
-			brandIds.length > 0
-				? ((await Brand.find({ _id: { $in: brandIds } })
-						.select("name slug")
-						.lean()) as unknown as LandingBrandRow[])
-				: [];
+		const brands = await landingBrands([entry, ...shown]);
 		c.header("Cache-Control", LANDING_CACHE_CONTROL);
 		return c.json(buildAlternativesLanding({ kind, entry, rows, brands }));
 	}
@@ -152,7 +137,7 @@ landings.get("/sitemap", async (c) => {
 // GET /landings/entry-news/:entryId: published news that name the entry.
 landings.get("/entry-news/:entryId", async (c) => {
 	const { entryId } = c.req.param();
-	if (!OBJECT_ID.test(entryId)) {
+	if (!isObjectId(entryId)) {
 		return c.json({ error: "Not found" }, 404);
 	}
 	const { News } = await import("@updatenight/db");

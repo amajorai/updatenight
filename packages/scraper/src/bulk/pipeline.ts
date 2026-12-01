@@ -1,3 +1,4 @@
+import { errorMessage } from "../error-text.ts";
 import {
 	loadPipelineDeps,
 	type PipelineDeps,
@@ -7,7 +8,8 @@ import { runExtract } from "./extract.ts";
 import { bulkRowFilter, pipelineCounts } from "./job.ts";
 import { runNews } from "./news.ts";
 import type { ShareKind } from "./shares.ts";
-import { runTriage, type StageResult } from "./triage.ts";
+import type { StageResult } from "./stage-run.ts";
+import { runTriage } from "./triage.ts";
 
 export interface PipelineOptions {
 	concurrency?: number;
@@ -118,7 +120,7 @@ export async function runOneJob(kind: ShareKind): Promise<RunOneResult> {
 		job.extractedCount = result.extract.written + result.news.written;
 	} catch (error) {
 		job.status = "failed";
-		job.errors = [error instanceof Error ? error.message : String(error)];
+		job.errors = [errorMessage(error)];
 	}
 	job.completedAt = new Date();
 	await job.save();
@@ -162,7 +164,7 @@ export async function claimAndRun(kind: ShareKind): Promise<string> {
 				{
 					$set: { status: "failed", completedAt: new Date() },
 					$push: {
-						errors: error instanceof Error ? error.message : String(error),
+						errors: errorMessage(error),
 					},
 				}
 			);

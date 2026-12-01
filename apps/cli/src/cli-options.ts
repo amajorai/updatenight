@@ -133,6 +133,22 @@ export const parseInteger = (
 	return parsed;
 };
 
+/** An integer option between minimum and maximum, or the default when absent. */
+export const readIntegerOption = (
+	options: ParsedOptions,
+	name: string,
+	defaultValue: number,
+	minimum: number,
+	maximum: number,
+): number =>
+	parseInteger(
+		readStringOption(options, name),
+		name,
+		defaultValue,
+		minimum,
+		maximum,
+	);
+
 export const parseKind = (
 	value: string | undefined,
 ): CatalogEntryKind | undefined => {
@@ -154,4 +170,24 @@ export const ensureNoExtraPositionals = (
 	if (options.positionals.length !== expected) {
 		throw new Error(`This command expects ${expected} positional argument(s).`);
 	}
+};
+
+/**
+ * The two positionals `<kind> <slug>` that the entry, item-files, add and
+ * catalog init and remove commands take, checked in that order.
+ */
+export const readKindAndSlug = (
+	options: ParsedOptions,
+): { kind: CatalogEntryKind; slug: string } => {
+	ensureNoExtraPositionals(options, 2);
+	const [kind, slug] = options.positionals;
+	if (!kind || !isCatalogEntryKind(kind)) {
+		throw new Error(
+			`Entry kind must be one of: ${CATALOG_ENTRY_KINDS.join(", ")}.`,
+		);
+	}
+	if (!slug || slug.startsWith("-")) {
+		throw new Error("Entry slug is required.");
+	}
+	return { kind, slug };
 };

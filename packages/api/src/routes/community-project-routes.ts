@@ -3,22 +3,20 @@ import type {
 	BuilderProfileRecord,
 	ShowcaseProjectRecord,
 } from "@updatenight/db";
+import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import {
 	projectInputSchema,
 	projectQuerySchema,
 	talentQuerySchema,
 } from "../lib/community-schemas.ts";
+import { anyFieldContains } from "../lib/keyword-search.ts";
+import { findPage } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
-import {
-	escapeRegex,
-	objectIdPattern,
-	overWriteBudget,
-	publicProfile,
-	publicProject,
-	TOO_MANY_WRITES,
-} from "./community-helpers.ts";
+import { publicProfile, publicProject } from "./community-public-shapes.ts";
+import { LISTED, publicProfileOf } from "./community-visibility.ts";
+import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 
 // Showcase project and talent directory routes. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
@@ -29,10 +27,7 @@ community.get(
 	async (c) => {
 		const { category, limit, page, q, type } = c.req.valid("query");
 		const { ShowcaseProject } = await import("@updatenight/db");
-		const filter: Record<string, unknown> = {
-			status: "published",
-			ownerPublic: true,
-		};
+		const filter: Record<string, unknown> = { ...LISTED };
 		if (category) {
 			filter.category = category;
 		}
@@ -40,30 +35,21 @@ community.get(
 			filter.type = type;
 		}
 		if (q) {
-			const search = new RegExp(escapeRegex(q), "i");
-			filter.$or = [
-				{ title: search },
-				{ tagline: search },
-				{ description: search },
-				{ tags: search },
-			];
+			filter.$or = anyFieldContains(q, [
+				"title",
+				"tagline",
+				"description",
+				"tags",
+			]);
 		}
 
-		const skip = (page - 1) * limit;
-		const [projects, total] = await Promise.all([
-			ShowcaseProject.find(filter)
-				.sort({ createdAt: -1 })
-				.skip(skip)
-				.limit(limit)
-				.lean<ShowcaseProjectRecord[]>(),
-			ShowcaseProject.countDocuments(filter),
-		]);
-		return c.json({
-			items: projects.map(publicProject),
-			limit,
-			page,
-			total,
-		});
+		const found = await findPage<ShowcaseProjectRecord>(
+			ShowcaseProject,
+			filter,
+			{ createdAt: -1 },
+			{ limit, page }
+		);
+		return c.json({ ...found, items: found.items.map(publicProject) });
 	}
 );
 
@@ -76,11 +62,8 @@ community.post(
 		if (!user) {
 			return c.json({ error: "Unauthorized" }, 401);
 		}
-		const { BuilderProfile, ShowcaseProject } = await import("@updatenight/db");
-		const profile = await BuilderProfile.findOne({
-			userId: user.id,
-			isPublic: true,
-		}).lean<BuilderProfileRecord | null>();
+		const { ShowcaseProject } = await import("@updatenight/db");
+		const profile = await publicProfileOf(user.id);
 		if (!profile) {
 			return c.json(
 				{ error: "Create a public profile before adding work." },
@@ -104,15 +87,14 @@ community.post(
 
 community.get("/projects/:projectId", async (c) => {
 	const projectId = c.req.param("projectId");
-	if (!objectIdPattern.test(projectId)) {
+	if (!isObjectId(projectId)) {
 		return c.json({ error: "Project not found." }, 404);
 	}
 
 	const { ShowcaseProject } = await import("@updatenight/db");
 	const project = await ShowcaseProject.findOne({
 		_id: projectId,
-		status: "published",
-		ownerPublic: true,
+		...LISTED,
 	}).lean<ShowcaseProjectRecord | null>();
 	if (!project) {
 		return c.json({ error: "Project not found." }, 404);
@@ -134,26 +116,22 @@ community.get("/talent", zValidator("query", talentQuerySchema), async (c) => {
 		filter.openToWork = true;
 	}
 	if (q) {
-		const search = new RegExp(escapeRegex(q), "i");
-		filter.$or = [
-			{ displayName: search },
-			{ handle: search },
-			{ headline: search },
-			{ bio: search },
-			{ skills: search },
-		];
+		filter.$or = anyFieldContains(q, [
+			"displayName",
+			"handle",
+			"headline",
+			"bio",
+			"skills",
+		]);
 	}
 
-	const skip = (page - 1) * limit;
-	const [profiles, total] = await Promise.all([
-		BuilderProfile.find(filter)
-			.sort({ openToWork: -1, updatedAt: -1 })
-			.skip(skip)
-			.limit(limit)
-			.lean<BuilderProfileRecord[]>(),
-		BuilderProfile.countDocuments(filter),
-	]);
-	const userIds = profiles.map((profile) => profile.userId);
+	const found = await findPage<BuilderProfileRecord>(
+		BuilderProfile,
+		filter,
+		{ openToWork: -1, updatedAt: -1 },
+		{ limit, page }
+	);
+	const userIds = found.items.map((profile) => profile.userId);
 	const projectCounts = await ShowcaseProject.aggregate<{
 		_id: string;
 		count: number;
@@ -161,8 +139,7 @@ community.get("/talent", zValidator("query", talentQuerySchema), async (c) => {
 		{
 			$match: {
 				ownerId: { $in: userIds },
-				ownerPublic: true,
-				status: "published",
+				...LISTED,
 			},
 		},
 		{ $group: { _id: "$ownerId", count: { $sum: 1 } } },
@@ -172,13 +149,11 @@ community.get("/talent", zValidator("query", talentQuerySchema), async (c) => {
 	);
 
 	return c.json({
-		items: profiles.map((profile) => ({
+		...found,
+		items: found.items.map((profile) => ({
 			...publicProfile(profile),
 			projectCount: countByOwner.get(profile.userId) ?? 0,
 		})),
-		limit,
-		page,
-		total,
 	});
 });
 

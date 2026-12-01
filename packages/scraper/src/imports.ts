@@ -9,10 +9,7 @@ import {
 } from "./bulk/ingest.ts";
 import { runPipelineForJob } from "./bulk/pipeline.ts";
 import type { ShareKind } from "./bulk/shares.ts";
-
-function message(error: unknown): string {
-	return error instanceof Error ? error.message : String(error);
-}
+import { errorMessage } from "./error-text.ts";
 
 /**
  * Marks the parent job running, runs `work`, and records the terminal
@@ -42,7 +39,7 @@ async function runImport(
 			{ _id: jobId },
 			{
 				$set: { status: "failed", completedAt: new Date() },
-				$push: { errors: message(err) },
+				$push: { errors: errorMessage(err) },
 			}
 		);
 	}

@@ -46,6 +46,7 @@ import {
 	parseDealInviteArgs,
 	runDealInvitesCommand,
 } from "../deal-invites/command.ts";
+import { errorMessage } from "../error-text.ts";
 import {
 	runComponentsAi,
 	runComponentsStage,
@@ -452,7 +453,7 @@ if (import.meta.main) {
 				console.error(error.message);
 				process.exit(2);
 			}
-			console.error(error instanceof Error ? error.message : String(error));
+			console.error(errorMessage(error));
 			process.exit(1);
 		});
 }

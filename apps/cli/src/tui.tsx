@@ -11,25 +11,21 @@ import { openExternalUrl } from "./auth.ts";
 import { installEntryFiles } from "./install-files.ts";
 import { toDisplayEntry, toDisplayNewsItem } from "./output.ts";
 import { terminalText } from "./security.ts";
-import type { SelectedItem, Tab } from "./tui-helpers.ts";
+import { DetailDialog } from "./tui-detail.tsx";
+import { BrowseView, NewsView, SearchView } from "./tui-list-views.tsx";
+import { followListRequest } from "./tui-requests.ts";
 import {
 	CATEGORIES,
-	COLORS,
 	KINDS,
 	nextIndex,
 	nextTab,
-	printableCharacter,
-	statusMessage,
+	type SelectedItem,
+	stepKind,
+	type Tab,
 	TABS,
-} from "./tui-helpers.ts";
-import {
-	BrowseView,
-	DetailDialog,
-	NewsView,
-	SearchView,
-} from "./tui-views.tsx";
-
-export { visibleWindowStart } from "./tui-helpers.ts";
+} from "./tui-state.ts";
+import { printableCharacter, statusMessage } from "./tui-text.ts";
+import { COLORS } from "./tui-theme.ts";
 
 export interface CatalogAppProps {
 	readonly api?: CatalogApi;
@@ -131,31 +127,26 @@ export function CatalogApp({
 		}
 		const controller = new AbortController();
 		setNewsLoading(true);
-		void api
-			.getNews({
+		followListRequest(
+			api.getNews({
 				days: 7,
 				limit: 30,
 				page: 1,
 				token,
 				signal: controller.signal,
-			})
-			.then((result) => {
-				if (!controller.signal.aborted) {
+			}),
+			controller.signal,
+			{
+				label: "News",
+				onLoaded: (result) => {
 					setNewsItems(result.items.map((item) => toDisplayNewsItem(item)));
 					setNewsSelection(0);
 					setStatus(null);
-				}
-			})
-			.catch((error: unknown) => {
-				if (!controller.signal.aborted) {
-					setStatus(`News failed: ${statusMessage(error)}`);
-				}
-			})
-			.finally(() => {
-				if (!controller.signal.aborted) {
-					setNewsLoading(false);
-				}
-			});
+				},
+				setLoading: setNewsLoading,
+				setStatus,
+			},
+		);
 		return () => controller.abort();
 	}, [api, reloadVersion, token]);
 
@@ -170,8 +161,8 @@ export function CatalogApp({
 		const controller = new AbortController();
 		const category = CATEGORIES[browseCategoryIndex] ?? CATEGORIES[0];
 		setBrowseLoading(true);
-		void api
-			.listEntries({
+		followListRequest(
+			api.listEntries({
 				filters: {
 					kind: browseKind,
 					...(category?.slug ? { category: category.slug } : {}),
@@ -180,26 +171,32 @@ export function CatalogApp({
 				pagination: { mode: "page", page: 1 },
 				token,
 				signal: controller.signal,
-			})
-			.then((result) => {
-				if (!controller.signal.aborted) {
+			}),
+			controller.signal,
+			{
+				label: "Browse",
+				onLoaded: (result) => {
 					setBrowseResults(result.items.map((item) => toDisplayEntry(item)));
 					setBrowseSelection(0);
 					setStatus(null);
-				}
-			})
-			.catch((error: unknown) => {
-				if (!controller.signal.aborted) {
-					setStatus(`Browse failed: ${statusMessage(error)}`);
-				}
-			})
-			.finally(() => {
-				if (!controller.signal.aborted) {
-					setBrowseLoading(false);
-				}
-			});
+				},
+				setLoading: setBrowseLoading,
+				setStatus,
+			},
+		);
 		return () => controller.abort();
 	}, [api, browseCategoryIndex, browseKind, reloadVersion, tab, token]);
+
+	// Component kinds have no categories, so moving onto one resets the filter.
+	const moveBrowseKind = (direction: -1 | 1) => {
+		const kind = stepKind(browseKind, direction);
+		if (kind) {
+			setBrowseKind(kind);
+			if (kind === "component-library" || kind === "component") {
+				setBrowseCategoryIndex(0);
+			}
+		}
+	};
 
 	useKeyboard((key) => {
 		if (key.ctrl && key.name === "c") {
@@ -318,29 +315,9 @@ export function CatalogApp({
 				}
 			}
 		} else if (tab === "Browse" && (key.name === "left" || key.name === "h")) {
-			const currentIndex = KINDS.findIndex(({ kind }) => kind === browseKind);
-			const previousKind = KINDS[Math.max(0, currentIndex - 1)];
-			if (previousKind) {
-				setBrowseKind(previousKind.kind);
-				if (
-					previousKind.kind === "component-library" ||
-					previousKind.kind === "component"
-				) {
-					setBrowseCategoryIndex(0);
-				}
-			}
+			moveBrowseKind(-1);
 		} else if (tab === "Browse" && (key.name === "right" || key.name === "l")) {
-			const currentIndex = KINDS.findIndex(({ kind }) => kind === browseKind);
-			const nextKind = KINDS[Math.min(KINDS.length - 1, currentIndex + 1)];
-			if (nextKind) {
-				setBrowseKind(nextKind.kind);
-				if (
-					nextKind.kind === "component-library" ||
-					nextKind.kind === "component"
-				) {
-					setBrowseCategoryIndex(0);
-				}
-			}
+			moveBrowseKind(1);
 		} else if (tab === "Browse" && key.name === "[") {
 			setBrowseCategoryIndex((index) => Math.max(0, index - 1));
 		} else if (tab === "Browse" && key.name === "]") {

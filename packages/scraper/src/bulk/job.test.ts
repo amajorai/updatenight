@@ -246,14 +246,18 @@ describe("row failures", () => {
 			},
 		};
 		const deps = depsWith({ RawSource });
-		expect(await recordFailure(deps, "row1", 0, "timeout")).toBe(false);
+		expect(await recordFailure(deps, { _id: "row1" }, "timeout")).toBe(false);
 		expect(updates[0]).toEqual({
 			filter: { _id: "row1" },
 			update: { $set: { attempts: 1, lastError: "timeout", failed: false } },
 		});
-		expect(await recordFailure(deps, "row1", MAX_ATTEMPTS - 1, "again")).toBe(
-			true
-		);
+		expect(
+			await recordFailure(
+				deps,
+				{ _id: "row1", attempts: MAX_ATTEMPTS - 1 },
+				"again"
+			)
+		).toBe(true);
 		expect(updates[1]?.update).toEqual({
 			$set: { attempts: MAX_ATTEMPTS, lastError: "again", failed: true },
 		});

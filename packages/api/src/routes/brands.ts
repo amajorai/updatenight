@@ -1,12 +1,15 @@
-import {
-	DeleteObjectCommand,
-	PutObjectCommand,
-	S3Client,
-} from "@aws-sdk/client-s3";
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { connectedDb } from "../lib/connected-db.ts";
 import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
+import {
+	deleteR2ObjectQuietly,
+	newImageKey,
+	openPublicR2Bucket,
+	putR2File,
+	readImageUpload,
+} from "../lib/r2-storage.ts";
 import {
 	requireRoleMiddleware,
 	requireUserMiddleware,
@@ -14,8 +17,11 @@ import {
 import type { AppEnv } from "../types.ts";
 import { assertOrgMember } from "./organizations.ts";
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const MAX_SIZE = 2 * 1024 * 1024; // 2MB
+const LOGO_RULES = {
+	maxBytes: 2 * 1024 * 1024,
+	tooLarge: "File too large",
+	wrongType: "Invalid file type",
+};
 
 const brands = new Hono<AppEnv>();
 
@@ -24,8 +30,7 @@ export const BRAND_LIST_FIELDS = "name slug logo verified description";
 
 // GET /brands — list all brands
 brands.get("/", async (c) => {
-	const { connectMongo, Brand } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand } = await connectedDb();
 	const all = await Brand.find()
 		.select(BRAND_LIST_FIELDS)
 		.sort({ name: 1 })
@@ -35,8 +40,7 @@ brands.get("/", async (c) => {
 
 // GET /brands/by-id/:id — brand lookup by MongoDB _id (used by web RSCs)
 brands.get("/by-id/:id", async (c) => {
-	const { connectMongo, Brand } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand } = await connectedDb();
 	const { id } = c.req.param();
 	const brand = await Brand.findById(id).lean();
 	if (!brand) {
@@ -47,8 +51,7 @@ brands.get("/by-id/:id", async (c) => {
 
 // GET /brands/:slug — brand detail + entry count
 brands.get("/:slug", async (c) => {
-	const { connectMongo, Brand, Entry } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand, Entry } = await connectedDb();
 	const { slug } = c.req.param();
 	const brand = await Brand.findOne({ slug }).lean();
 	if (!brand) {
@@ -63,8 +66,7 @@ brands.get("/:slug", async (c) => {
 
 // GET /brands/:slug/entries — all published entries for a brand
 brands.get("/:slug/entries", async (c) => {
-	const { connectMongo, Brand, Entry } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand, Entry } = await connectedDb();
 	const { slug } = c.req.param();
 	const brand = await Brand.findOne({ slug }).lean();
 	if (!brand) {
@@ -100,8 +102,7 @@ brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
 	if (!(member && ["owner", "admin"].includes(member.role))) {
 		return c.json({ error: "Forbidden" }, 403);
 	}
-	const { connectMongo, Brand, BrandClaim } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand, BrandClaim } = await connectedDb();
 	const brand = await Brand.findOne({ slug });
 	if (!brand) {
 		return c.json({ error: "Not found" }, 404);
@@ -159,8 +160,7 @@ brands.post(
 	),
 	async (c) => {
 		const body = c.req.valid("json");
-		const { connectMongo, Brand } = await import("@updatenight/db");
-		await connectMongo();
+		const { Brand } = await connectedDb();
 		const existing = await Brand.findOne({ slug: body.slug });
 		if (existing) {
 			return c.json({ error: "Slug already exists" }, 409);
@@ -191,8 +191,7 @@ brands.patch(
 	),
 	async (c) => {
 		const body = c.req.valid("json");
-		const { connectMongo, Brand } = await import("@updatenight/db");
-		await connectMongo();
+		const { Brand } = await connectedDb();
 		const { slug } = c.req.param();
 		const brand = await Brand.findOneAndUpdate(
 			{ slug },
@@ -208,8 +207,7 @@ brands.patch(
 
 // DELETE /brands/:slug — delete brand
 brands.delete("/:slug", async (c) => {
-	const { connectMongo, Brand } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand } = await connectedDb();
 	const { slug } = c.req.param();
 	const brand = await Brand.findOneAndDelete({ slug });
 	if (!brand) {
@@ -221,66 +219,31 @@ brands.delete("/:slug", async (c) => {
 // POST /brands/:slug/logo — upload logo to R2
 brands.post("/:slug/logo", async (c) => {
 	const { env } = await import("@updatenight/env/server");
-	if (
-		!(
-			env.R2_ACCOUNT_ID &&
-			env.R2_ACCESS_KEY_ID &&
-			env.R2_SECRET_ACCESS_KEY &&
-			env.R2_BUCKET &&
-			env.R2_PUBLIC_URL
-		)
-	) {
+	const storage = openPublicR2Bucket(env);
+	if (!storage) {
 		return c.json({ error: "Storage not configured" }, 503);
 	}
 
-	const { connectMongo, Brand } = await import("@updatenight/db");
-	await connectMongo();
+	const { Brand } = await connectedDb();
 	const { slug } = c.req.param();
 	const brand = await Brand.findOne({ slug });
 	if (!brand) {
 		return c.json({ error: "Not found" }, 404);
 	}
 
-	const formData = await c.req.formData();
-	const file = formData.get("logo");
-	if (!(file instanceof File)) {
-		return c.json({ error: "No file provided" }, 400);
-	}
-	if (!ALLOWED_TYPES.includes(file.type)) {
-		return c.json({ error: "Invalid file type" }, 400);
-	}
-	if (file.size > MAX_SIZE) {
-		return c.json({ error: "File too large" }, 400);
+	const upload = readImageUpload(await c.req.formData(), "logo", LOGO_RULES);
+	if ("error" in upload) {
+		return c.json({ error: upload.error }, 400);
 	}
 
-	const ext = file.type.split("/")[1].replace("jpeg", "jpg");
-	const key = `brand-logos/${brand._id}/${crypto.randomUUID()}.${ext}`;
-
-	const s3 = new S3Client({
-		region: "auto",
-		endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-		credentials: {
-			accessKeyId: env.R2_ACCESS_KEY_ID,
-			secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-		},
-	});
-
-	const bytes = await file.arrayBuffer();
-	try {
-		await s3.send(
-			new PutObjectCommand({
-				Bucket: env.R2_BUCKET,
-				Key: key,
-				Body: new Uint8Array(bytes),
-				ContentType: file.type,
-			})
-		);
-	} catch (err) {
-		// The provider text can name the account or the bucket.
-		console.error(
-			"[brands] logo upload failed:",
-			err instanceof Error ? err.name : "unknown"
-		);
+	const key = newImageKey(`brand-logos/${brand._id}`, upload.file);
+	const stored = await putR2File(
+		storage,
+		key,
+		upload.file,
+		"[brands] logo upload"
+	);
+	if (!stored) {
 		return c.json({ error: "Upload failed" }, 502);
 	}
 
@@ -288,21 +251,15 @@ brands.post("/:slug/logo", async (c) => {
 	// takes any URL, so it must not point the delete at avatars or other
 	// files. Older uploads sit directly in brand-logos/, so the check is the
 	// folder, not the folder of this brand.
-	const prefix = `${env.R2_PUBLIC_URL}/`;
+	const prefix = `${storage.publicUrl}/`;
 	const oldKey = brand.logo?.startsWith(prefix)
 		? brand.logo.slice(prefix.length)
 		: null;
 	if (oldKey?.startsWith("brand-logos/")) {
-		try {
-			await s3.send(
-				new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: oldKey })
-			);
-		} catch {
-			// non-fatal
-		}
+		await deleteR2ObjectQuietly(storage, oldKey);
 	}
 
-	const logoUrl = `${env.R2_PUBLIC_URL}/${key}`;
+	const logoUrl = `${storage.publicUrl}/${key}`;
 	await Brand.findByIdAndUpdate(brand._id, { $set: { logo: logoUrl } });
 	return c.json({ logo: logoUrl });
 });

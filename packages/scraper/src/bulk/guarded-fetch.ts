@@ -14,6 +14,7 @@ import { isIP } from "node:net";
 import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib";
 import { assertPublicHttpsUrl, pinnedLookup } from "../component-libraries.ts";
 import { type ImageSize, imageSize } from "./covers-rules.ts";
+import { readCapped } from "./read-capped.ts";
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 4;
@@ -88,29 +89,6 @@ export type SendPinned = (
 	request: GuardedRequest
 ) => Promise<GuardedResponse>;
 
-async function readCapped(
-	response: IncomingMessage,
-	maxBytes: number
-): Promise<Uint8Array> {
-	const declared = Number(response.headers["content-length"]);
-	if (Number.isFinite(declared) && declared > maxBytes) {
-		response.destroy();
-		throw new Error(`Response larger than ${maxBytes} bytes`);
-	}
-	const chunks: Uint8Array[] = [];
-	let total = 0;
-	for await (const chunk of response) {
-		const bytes = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
-		total += bytes.byteLength;
-		if (total > maxBytes) {
-			response.destroy();
-			throw new Error(`Response larger than ${maxBytes} bytes`);
-		}
-		chunks.push(bytes);
-	}
-	return Buffer.concat(chunks);
-}
-
 function decode(
 	body: Uint8Array,
 	encoding: string | undefined,
@@ -179,7 +157,11 @@ export function sendPinned(
 				...(isIP(hostname) ? {} : { servername: hostname }),
 			},
 			(response) => {
-				readCapped(response, request.maxBytes)
+				readCapped(
+					response,
+					request.maxBytes,
+					() => new Error(`Response larger than ${request.maxBytes} bytes`)
+				)
 					.then((raw) => {
 						const flat = flattenHeaders(response.headers);
 						const body = decode(

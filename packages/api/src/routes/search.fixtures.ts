@@ -153,11 +153,7 @@ export function visitorSearch(
 	});
 }
 
-export interface LimitBody {
-	error: string;
-	reason: string;
-	retryAfterSeconds: number;
-}
+export type { LimitBody } from "../../test-fixtures/limit-answer.ts";
 
 export interface SearchAnswer {
 	blurred: boolean;

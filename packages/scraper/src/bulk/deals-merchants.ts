@@ -8,7 +8,8 @@ import type { PoliteFetcher } from "./deals-fetch.ts";
 import { registrableDomain } from "./deals-rules.ts";
 
 export const DEALS_CONCURRENCY = 4;
-const MAX_ERROR_CHARS = 300;
+/** Longest error text a deals log line or scan error keeps. */
+export const MAX_DEAL_ERROR_CHARS = 300;
 
 /** Hosts of platforms and free hosting, not a merchant's own site. */
 const PLATFORM_SITES = new Set([
@@ -140,11 +141,6 @@ export interface DealsOptions {
 	concurrency?: number;
 	dryRun?: boolean;
 	limit?: number;
-}
-
-export function errorText(error: unknown): string {
-	const message = error instanceof Error ? error.message : String(error);
-	return message.slice(0, MAX_ERROR_CHARS);
 }
 
 /** https://host/ of a merchant link, or undefined for platforms. */

@@ -50,6 +50,33 @@ async function categorySponsors(
 	}));
 }
 
+// The libraries of a page, each with the number of its published components.
+async function withComponentCounts<T extends { _id: unknown }>(
+	libraries: T[]
+): Promise<Array<T & { componentCount: number }>> {
+	const { Entry } = await import("@updatenight/db");
+	const componentCounts = await Entry.aggregate([
+		{
+			$match: {
+				kind: "component",
+				status: "published",
+				parentLibraryId: { $in: libraries.map((item) => item._id) },
+			},
+		},
+		{ $group: { _id: "$parentLibraryId", count: { $sum: 1 } } },
+	]);
+	const countsByLibraryId = new Map(
+		componentCounts.map((item: { _id: unknown; count: number }) => [
+			String(item._id),
+			item.count,
+		])
+	);
+	return libraries.map((item) => ({
+		...item,
+		componentCount: countsByLibraryId.get(String(item._id)) ?? 0,
+	}));
+}
+
 entries.get(
 	"/",
 	zValidator(
@@ -100,39 +127,10 @@ entries.get(
 		]);
 		const pages =
 			total === undefined ? undefined : Math.ceil(total / page.limit);
-		if (kind === "component-library") {
-			const componentCounts = await Entry.aggregate([
-				{
-					$match: {
-						kind: "component",
-						status: "published",
-						parentLibraryId: { $in: items.map((item) => item._id) },
-					},
-				},
-				{ $group: { _id: "$parentLibraryId", count: { $sum: 1 } } },
-			]);
-			const countsByLibraryId = new Map(
-				componentCounts.map((item: { _id: unknown; count: number }) => [
-					String(item._id),
-					item.count,
-				])
-			);
-			return c.json({
-				items: items.map((item) => ({
-					...item,
-					componentCount: countsByLibraryId.get(String(item._id)) ?? 0,
-				})),
-				sponsored,
-				total,
-				page: page.page,
-				limit: page.limit,
-				offset: page.offset,
-				pages,
-			});
-		}
-
+		const listed =
+			kind === "component-library" ? await withComponentCounts(items) : items;
 		return c.json({
-			items,
+			items: listed,
 			sponsored,
 			total,
 			page: page.page,

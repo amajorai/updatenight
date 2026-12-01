@@ -1,4 +1,5 @@
 import type { PipelineCounts } from "@updatenight/types";
+import { errorMessage, errorText } from "../error-text.ts";
 import type { PipelineDeps } from "./deps.ts";
 import { MAX_ATTEMPTS } from "./deps.ts";
 import { GITHUB_STARS_CHANNEL, type ShareKind } from "./shares.ts";
@@ -50,49 +51,35 @@ export function waitingFor(type: "catalog" | "news") {
 	};
 }
 
+/** The RawSource filter behind each pipeline count, in display order. */
+function countFilters(): Record<keyof PipelineCounts, object> {
+	return {
+		ingested: BULK_FILTER,
+		triaged: { ...BULK_FILTER, triage: { $exists: true } },
+		catalog: { ...BULK_FILTER, "triage.type": "catalog" },
+		news: { ...BULK_FILTER, "triage.type": "news" },
+		skipped: { ...BULK_FILTER, "triage.type": "skip" },
+		extracted: { ...BULK_FILTER, entryId: { $exists: true } },
+		newsWritten: { ...BULK_FILTER, newsId: { $exists: true } },
+		failed: { ...BULK_FILTER, failed: true },
+		waitingTriage: WAITING_TRIAGE,
+		waitingExtract: waitingFor("catalog"),
+		waitingNews: waitingFor("news"),
+	};
+}
+
 /** Pipeline counts for the console and the admin Scrape page. */
 export async function pipelineCounts(
 	models: PipelineDeps["models"]
 ): Promise<PipelineCounts> {
 	const { RawSource } = models;
-	const [
-		ingested,
-		triaged,
-		catalog,
-		news,
-		skipped,
-		extracted,
-		newsWritten,
-		failed,
-		waitingTriage,
-		waitingExtract,
-		waitingNews,
-	] = await Promise.all([
-		RawSource.countDocuments(BULK_FILTER),
-		RawSource.countDocuments({ ...BULK_FILTER, triage: { $exists: true } }),
-		RawSource.countDocuments({ ...BULK_FILTER, "triage.type": "catalog" }),
-		RawSource.countDocuments({ ...BULK_FILTER, "triage.type": "news" }),
-		RawSource.countDocuments({ ...BULK_FILTER, "triage.type": "skip" }),
-		RawSource.countDocuments({ ...BULK_FILTER, entryId: { $exists: true } }),
-		RawSource.countDocuments({ ...BULK_FILTER, newsId: { $exists: true } }),
-		RawSource.countDocuments({ ...BULK_FILTER, failed: true }),
-		RawSource.countDocuments(WAITING_TRIAGE),
-		RawSource.countDocuments(waitingFor("catalog")),
-		RawSource.countDocuments(waitingFor("news")),
-	]);
-	return {
-		ingested,
-		triaged,
-		catalog,
-		news,
-		skipped,
-		extracted,
-		newsWritten,
-		failed,
-		waitingTriage,
-		waitingExtract,
-		waitingNews,
-	};
+	const counts = await Promise.all(
+		Object.entries(countFilters()).map(
+			async ([name, filter]) =>
+				[name, await RawSource.countDocuments(filter)] as const
+		)
+	);
+	return Object.fromEntries(counts) as PipelineCounts;
 }
 
 export interface StageStats {
@@ -168,10 +155,7 @@ export async function startStageJob(
 		},
 		fail: async (error, retryAt) => {
 			await save(true);
-			job.errors = [
-				...(job.errors ?? []),
-				error instanceof Error ? error.message : String(error),
-			].slice(-50);
+			job.errors = [...(job.errors ?? []), errorMessage(error)].slice(-50);
 			if (retryAt) {
 				job.retryAt = retryAt;
 			}
@@ -184,18 +168,60 @@ export async function startStageJob(
 	};
 }
 
+/** Marks a row as skipped for the reason, done and with no failed attempts. */
+export async function markSkipped(
+	deps: PipelineDeps,
+	row: { _id: unknown },
+	reason: string
+): Promise<void> {
+	await deps.models.RawSource.updateOne(
+		{ _id: row._id },
+		{
+			$set: {
+				"triage.type": "skip",
+				"triage.skipReason": reason,
+				processed: true,
+				attempts: 0,
+			},
+			$unset: { lastError: "" },
+		}
+	);
+}
+
+/** A RawSource row as the failure counter sees it. */
+export interface AttemptedRow {
+	_id: unknown;
+	attempts?: number;
+}
+
 /** Records one failed attempt on a row; gives up after MAX_ATTEMPTS. */
 export async function recordFailure(
 	deps: PipelineDeps,
-	id: unknown,
-	attempts: number,
+	row: AttemptedRow,
 	error: string
 ): Promise<boolean> {
-	const next = attempts + 1;
+	const next = (row.attempts ?? 0) + 1;
 	const failed = next >= MAX_ATTEMPTS;
 	await deps.models.RawSource.updateOne(
-		{ _id: id },
+		{ _id: row._id },
 		{ $set: { attempts: next, lastError: error, failed } }
 	);
 	return failed;
+}
+
+/**
+ * Logs a batch the model could not answer and records one failed attempt
+ * on each of its rows, all under the stage name.
+ */
+export async function recordBatchFailure(
+	deps: PipelineDeps,
+	stage: string,
+	rows: readonly AttemptedRow[],
+	error: unknown
+): Promise<void> {
+	const message = errorText(error);
+	deps.log(`${stage}: batch failed: ${message}`);
+	for (const row of rows) {
+		await recordFailure(deps, row, `${stage}: ${message}`);
+	}
 }

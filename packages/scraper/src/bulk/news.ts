@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { canonicalizeUrl } from "./canonical-url.ts";
-import { errorText, type PipelineDeps, StageLimitError } from "./deps.ts";
-import { recordFailure, startStageJob, waitingFor } from "./job.ts";
+import type { PipelineDeps } from "./deps.ts";
+import {
+	markSkipped,
+	recordBatchFailure,
+	recordFailure,
+	startStageJob,
+	waitingFor,
+} from "./job.ts";
 import { attachNewsImage } from "./news-images.ts";
 import {
 	buildNewsPrompt,
@@ -13,14 +19,17 @@ import {
 	parseNewsAnswer,
 	skipsPageFetch,
 } from "./news-rules.ts";
-import { chunk, runPool } from "./run-pool.ts";
+import { chunk } from "./run-pool.ts";
 import type { SharePayload } from "./shares.ts";
 import {
+	askBatchModel,
+	countStageError,
 	DEFAULT_CONCURRENCY,
-	kindFilter,
+	loadWaitingRows,
+	runTrackedStagePool,
 	type StageOptions,
 	type StageResult,
-} from "./triage.ts";
+} from "./stage-run.ts";
 
 const NEWS_BATCH = 5;
 const NEWS_TIMEOUT_MS = 240_000;
@@ -90,21 +99,6 @@ async function createNews(
 	return String(created._id);
 }
 
-async function markSkipped(deps: PipelineDeps, row: Row, reason: string) {
-	await deps.models.RawSource.updateOne(
-		{ _id: row._id },
-		{
-			$set: {
-				"triage.type": "skip",
-				"triage.skipReason": reason,
-				processed: true,
-				attempts: 0,
-			},
-			$unset: { lastError: "" },
-		}
-	);
-}
-
 async function loadNewsIndex(deps: PipelineDeps): Promise<Map<string, string>> {
 	const existing = await deps.models.News.find({})
 		.select({ sourceUrl: 1 })
@@ -131,14 +125,7 @@ export async function runNews(
 	await deps.connect();
 	const { RawSource } = deps.models;
 	const started = Date.now();
-	let query = RawSource.find({
-		...waitingFor("news"),
-		...kindFilter(options.kinds),
-	}).sort({ sourceDate: 1, _id: 1 });
-	if (options.limit) {
-		query = query.limit(options.limit);
-	}
-	const rows: Row[] = await query.lean();
+	const rows: Row[] = await loadWaitingRows(deps, waitingFor("news"), options);
 	const index = await loadNewsIndex(deps);
 	const stats: StageResult = {
 		items: rows.length,
@@ -204,46 +191,24 @@ export async function runNews(
 			return;
 		}
 		const ids = readable.map(({ input }) => input.id);
-		let answer: unknown;
-		try {
-			answer = await askNews(readable.map(({ input }) => input));
-		} catch (error) {
-			if (deps.ai.limitRetryAt(error)) {
-				throw error;
+		const asked = await askBatchModel(
+			deps,
+			stats,
+			"news",
+			readable.map(({ row }) => row),
+			{
+				model: deps.ai.extractModel,
+				prompt: buildNewsPrompt(readable.map(({ input }) => input)),
+				schema: AnswerSchema,
+				system: NEWS_SYSTEM,
+				timeoutMs: NEWS_TIMEOUT_MS,
 			}
-			stats.errors++;
-			const message = errorText(error);
-			deps.log(`news: batch failed: ${message}`);
-			for (const { row } of readable) {
-				await recordFailure(
-					deps,
-					row._id,
-					row.attempts ?? 0,
-					`news: ${message}`
-				);
-			}
+		);
+		if (!asked) {
 			return;
 		}
-		await applyDecisions(readable, parseNewsAnswer(answer, ids));
+		await applyDecisions(readable, parseNewsAnswer(asked.answer, ids));
 		await job.progress(stats);
-	};
-
-	const askNews = async (inputs: NewsInput[]): Promise<unknown> => {
-		const callStart = Date.now();
-		stats.calls++;
-		try {
-			return (
-				await deps.ai.queryObject(
-					buildNewsPrompt(inputs),
-					NEWS_SYSTEM,
-					AnswerSchema,
-					NEWS_TIMEOUT_MS,
-					{ model: deps.ai.extractModel }
-				)
-			).object;
-		} finally {
-			stats.callSeconds += (Date.now() - callStart) / 1000;
-		}
 	};
 
 	const applyDecisions = async (
@@ -255,12 +220,7 @@ export async function runNews(
 			const decision = decisions.get(input.id);
 			if (!decision) {
 				stats.missing++;
-				await recordFailure(
-					deps,
-					row._id,
-					row.attempts ?? 0,
-					"news: no answer for this item"
-				);
+				await recordFailure(deps, row, "news: no answer for this item");
 				continue;
 			}
 			if (decision.kind === "skip") {
@@ -299,38 +259,21 @@ export async function runNews(
 		try {
 			await writeBatch(batch);
 		} catch (error) {
-			if (deps.ai.limitRetryAt(error)) {
-				throw error;
-			}
-			stats.errors++;
-			const message = errorText(error);
-			deps.log(`news: batch failed: ${message}`);
-			for (const row of batch) {
-				await recordFailure(
-					deps,
-					row._id,
-					row.attempts ?? 0,
-					`news: ${message}`
-				);
-			}
+			await countStageError(deps, stats, error, () =>
+				recordBatchFailure(deps, "news", batch, error)
+			);
 		}
 	};
 
-	try {
-		await runPool(
-			batches,
-			options.concurrency ?? DEFAULT_CONCURRENCY,
-			safeBatch,
-			(error) => deps.ai.limitRetryAt(error) !== null
-		);
-	} catch (error) {
-		stats.seconds = (Date.now() - started) / 1000;
-		const retryAt = deps.ai.limitRetryAt(error);
-		await job.fail(error, retryAt ?? undefined);
-		throw retryAt ? new StageLimitError("news", retryAt) : error;
-	}
-	stats.seconds = (Date.now() - started) / 1000;
-	await job.progress(stats);
-	await job.finish();
+	await runTrackedStagePool({
+		stage: "news",
+		items: batches,
+		concurrency: options.concurrency ?? DEFAULT_CONCURRENCY,
+		work: safeBatch,
+		limitRetryAt: deps.ai.limitRetryAt,
+		job,
+		started,
+		stats,
+	});
 	return stats;
 }

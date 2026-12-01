@@ -130,8 +130,3 @@ export class StageLimitError extends Error {
 }
 
 export const MAX_ATTEMPTS = 3;
-
-export function errorText(error: unknown): string {
-	const message = error instanceof Error ? error.message : String(error);
-	return message.slice(0, 500);
-}

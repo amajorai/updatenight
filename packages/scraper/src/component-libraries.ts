@@ -15,6 +15,7 @@ import {
 	parseComponentLibraryIndex,
 	retainPublicMedia,
 } from "./component-libraries-parse.ts";
+import { errorMessage } from "./error-text.ts";
 
 export {
 	assertPublicHttpsUrl,
@@ -64,10 +65,6 @@ function slugify(value: string): string {
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "");
-}
-
-function errorMessage(error: unknown): string {
-	return error instanceof Error ? error.message : String(error);
 }
 
 function getHomepageCandidates(homepageUrl: string): string[] {

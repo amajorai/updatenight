@@ -12,6 +12,7 @@
  * image holds only the built API, not this source file.
  */
 import type { CampaignStatus } from "@updatenight/types/deals";
+import { runWhenStarted, withMongo } from "./db-script.ts";
 import { campaignStatusAt, isLaterCampaignStatus } from "./deals-calendar.ts";
 import { Campaign } from "./models/campaign.model.ts";
 import { Deal } from "./models/deal.model.ts";
@@ -163,23 +164,12 @@ export function describeDealsCalendar(result: DealsCalendarResult): string[] {
 	return lines;
 }
 
-async function main(): Promise<void> {
-	const dryRun = process.argv.includes("--dry-run");
-	const { connectMongo } = await import("./index.ts");
-	const mongo = await connectMongo();
-	try {
+runWhenStarted(import.meta.filename, () =>
+	withMongo(async () => {
+		const dryRun = process.argv.includes("--dry-run");
 		const result = await runDealsCalendar({ dryRun });
 		for (const line of describeDealsCalendar(result)) {
 			console.log(line);
 		}
-	} finally {
-		await mongo.disconnect();
-	}
-}
-
-if (process.argv[1] === import.meta.filename) {
-	main().catch((error) => {
-		console.error(error);
-		process.exit(1);
-	});
-}
+	})
+);

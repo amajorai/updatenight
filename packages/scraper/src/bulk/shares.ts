@@ -3,6 +3,7 @@ import {
 	extractUrlsFromText,
 	keepableUrls,
 } from "./canonical-url.ts";
+import { clipText } from "./clip-text.ts";
 
 export type ShareKind = "discord" | "telegram" | "github";
 
@@ -65,19 +66,11 @@ const MAX_TEXT = 1500;
 const MAX_EMBEDS = 3;
 const MAX_EMBED_FIELD = 600;
 
-function clip(value: string | undefined, max: number): string | undefined {
-	const trimmed = value?.trim();
-	if (!trimmed) {
-		return;
-	}
-	return trimmed.length > max ? `${trimmed.slice(0, max)}...` : trimmed;
-}
-
 export function cleanEmbed(embed: ShareEmbed): ShareEmbed | null {
 	const cleaned: ShareEmbed = {};
-	const title = clip(embed.title, 300);
-	const description = clip(embed.description, MAX_EMBED_FIELD);
-	const siteName = clip(embed.siteName, 100);
+	const title = clipText(embed.title, 300);
+	const description = clipText(embed.description, MAX_EMBED_FIELD);
+	const siteName = clipText(embed.siteName, 100);
 	const url = embed.url ? (canonicalizeUrl(embed.url) ?? undefined) : undefined;
 	if (title) {
 		cleaned.title = title;
@@ -168,7 +161,7 @@ export function collectShares(messages: readonly SourceMessage[]): UrlShare[] {
 					messageId: message.id,
 					messageIds: [message.id],
 					shares: 1,
-					text: clip(message.text, MAX_TEXT) ?? "",
+					text: clipText(message.text, MAX_TEXT) ?? "",
 				},
 			});
 		}

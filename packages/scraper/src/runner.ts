@@ -1,5 +1,6 @@
 import type { ScrapeSourceKind } from "@updatenight/types";
 import { GITHUB_STARS_CHANNEL } from "./bulk/shares.ts";
+import { errorMessage } from "./error-text.ts";
 
 const BATCH_SIZE = 3;
 const WWW_RE = /^www\./;
@@ -270,7 +271,7 @@ async function processSource(
 	} catch (err) {
 		return {
 			extracted: 0,
-			error: err instanceof Error ? err.message : String(err),
+			error: errorMessage(err),
 		};
 	}
 }
@@ -315,10 +316,7 @@ export async function runJob(jobId: string): Promise<void> {
 		await job.save();
 	} catch (err) {
 		job.status = "failed";
-		job.errors = [
-			...job.errors,
-			err instanceof Error ? err.message : String(err),
-		];
+		job.errors = [...job.errors, errorMessage(err)];
 		await job.save();
 	}
 }

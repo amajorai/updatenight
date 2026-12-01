@@ -5,7 +5,7 @@
  * The AI step only sees pages these rules call a deal.
  */
 import { currencyCountry, validInCountries } from "./deals-countries.ts";
-import { SPACE_RE } from "./deals-links.ts";
+import { SPACE_RE } from "./page-links.ts";
 
 export {
 	countryFromHost,

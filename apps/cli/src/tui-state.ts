@@ -1,17 +1,8 @@
 import type { CatalogEntryKind } from "@updatenight/types/entry";
 import type { Entry, NewsItem } from "./api.ts";
 
-export const COLORS = {
-	background: "#11131a",
-	border: "#343946",
-	cyan: "#67d8d2",
-	error: "#ff7c79",
-	foreground: "#e9e9ee",
-	green: "#9bd49d",
-	muted: "#8f96a4",
-	row: "#222733",
-	yellow: "#f6c453",
-} as const;
+// The tabs, browse filters and list selection of the catalog TUI, as plain
+// data and pure functions.
 
 export const TABS = ["Search", "News", "Browse"] as const;
 export type Tab = (typeof TABS)[number];
@@ -72,13 +63,6 @@ export const visibleWindowStart = (
 		),
 	);
 
-export const truncate = (value: string, maximumLength: number): string => {
-	if (value.length <= maximumLength) {
-		return value;
-	}
-	return maximumLength > 1 ? `${value.slice(0, maximumLength - 1)}…` : "…";
-};
-
 export const nextTab = (tab: Tab, direction: 1 | -1): Tab => {
 	const currentIndex = TABS.indexOf(tab);
 	const nextIndex = (currentIndex + direction + TABS.length) % TABS.length;
@@ -92,26 +76,18 @@ export const nextIndex = (
 ): number =>
 	count === 0 ? 0 : Math.max(0, Math.min(count - 1, current + direction));
 
-export const printableCharacter = (key: {
-	readonly ctrl: boolean;
-	readonly meta: boolean;
-	readonly name: string;
-	readonly option: boolean;
-	readonly shift: boolean;
-}): string | null => {
-	if (key.ctrl || key.meta || key.option) {
-		return null;
-	}
-	if (key.name === "space") {
-		return " ";
-	}
-	if (key.name.length !== 1) {
-		return null;
-	}
-	return key.shift && /^[a-z]$/.test(key.name)
-		? key.name.toUpperCase()
-		: key.name;
+/**
+ * The browse kind one step left (-1) or right (1) of the current one,
+ * stopping at either end of KINDS.
+ */
+export const stepKind = (
+	current: CatalogEntryKind,
+	direction: -1 | 1,
+): CatalogEntryKind | undefined => {
+	const currentIndex = KINDS.findIndex(({ kind }) => kind === current);
+	const targetIndex = Math.max(
+		0,
+		Math.min(KINDS.length - 1, currentIndex + direction),
+	);
+	return KINDS[targetIndex]?.kind;
 };
-
-export const statusMessage = (error: unknown): string =>
-	error instanceof Error ? error.message : "The request failed.";

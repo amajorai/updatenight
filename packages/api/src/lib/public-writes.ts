@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { ANON_QUOTAS } from "@updatenight/config";
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { UPDATE_REQUEST_REASONS } from "@updatenight/types";
 import { z } from "zod";
 
@@ -83,7 +84,7 @@ async function reserve(key: string, limit: number, expiresAt: Date) {
 			return;
 		}
 	} catch (error) {
-		if ((error as { code?: number }).code !== 11_000) {
+		if (!isDuplicateKeyError(error)) {
 			throw error;
 		}
 		const retry = await quotas.updateOne(
@@ -324,7 +325,7 @@ export async function recordPublicView(
 			dedupKey,
 		});
 	} catch (error) {
-		if ((error as { code?: number }).code === 11_000) {
+		if (isDuplicateKeyError(error)) {
 			return true;
 		}
 		throw error;

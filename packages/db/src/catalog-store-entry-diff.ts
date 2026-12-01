@@ -6,10 +6,9 @@ import {
 import type { CatalogEntryKind } from "@updatenight/types/entry";
 import type { Types } from "mongoose";
 
-// Helpers of catalog-store-sync.ts: identity keys, deep equality, the
-// entry update a manifest entry asks for, and batched writes.
+// How a stored catalog entry differs from its manifest entry: identity
+// keys, deep equality, the update the manifest asks for, and drift checks.
 
-const WRITE_BATCH_SIZE = 100;
 const COMPONENT_FIELDS = [
 	"componentLibrarySlug",
 	"componentPreview",
@@ -184,14 +183,4 @@ export function fileBundleEqual(
 		valuesEqual(current.files ?? [], wanted.files) &&
 		valuesEqual(current.integrationPlan, wanted.integrationPlan)
 	);
-}
-
-export async function inBatches<T>(
-	items: T[],
-	work: (item: T) => Promise<void>
-): Promise<void> {
-	for (let offset = 0; offset < items.length; offset += WRITE_BATCH_SIZE) {
-		const batch = items.slice(offset, offset + WRITE_BATCH_SIZE);
-		await Promise.all(batch.map(work));
-	}
 }

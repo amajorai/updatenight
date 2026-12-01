@@ -1,13 +1,11 @@
-import { decodeEntities } from "./page-text.ts";
+import { type PageLink, pageLinks } from "./page-links.ts";
+
+export type { PageLink } from "./page-links.ts";
 
 const MAX_BLOG_POSTS = 2;
 export const COUNTRY_TLD_LENGTH = 2;
 
 export const TRAILING_DOT_RE = /\.$/;
-const ANCHOR_RE =
-	/<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>([\s\S]*?)<\/a>/gi;
-const TAG_RE = /<[^>]+>/g;
-export const SPACE_RE = /\s+/g;
 const TRAILING_SLASHES_RE = /\/+$/;
 
 const SECOND_LEVEL_LABELS = new Set([
@@ -33,11 +31,6 @@ const BLOG_PATH_RE =
 const BLOG_TEXT_RE = /^(?:blog|news|updates|announcements|newsroom)$/i;
 const BLOG_POST_RE =
 	/\b(?:black[-\s]friday|cyber[-\s]monday|bfcm|12[.-]12|double[-\s]twelve|holiday|year[-\s]end|sale|deals?|discounts?|\d{1,2}\s?%\s?off|\d{1,2}-percent-off)\b/i;
-
-export interface PageLink {
-	text: string;
-	url: string;
-}
 
 export interface DealLinks {
 	blog?: string;
@@ -76,34 +69,12 @@ export function isOnSite(url: string, siteHost: string): boolean {
 	}
 }
 
-function anchorText(raw: string): string {
-	return decodeEntities(raw.replace(TAG_RE, " ").replace(SPACE_RE, " "))
-		.trim()
-		.slice(0, 80);
-}
-
 /** Same-site https links of a page with their text, without query or hash. */
 export function siteLinks(html: string, pageUrl: string): PageLink[] {
-	const base = new URL(pageUrl);
-	const links = new Map<string, PageLink>();
-	for (const match of html.matchAll(ANCHOR_RE)) {
-		const href = decodeEntities(match[1] ?? match[2] ?? match[3] ?? "").trim();
-		let url: URL;
-		try {
-			url = new URL(href, base);
-		} catch {
-			continue;
-		}
-		if (!isOnSite(url.href, base.hostname)) {
-			continue;
-		}
-		url.search = "";
-		url.hash = "";
-		if (!links.has(url.href)) {
-			links.set(url.href, { text: anchorText(match[4] ?? ""), url: url.href });
-		}
-	}
-	return [...links.values()];
+	const siteHost = new URL(pageUrl).hostname;
+	return pageLinks(html, pageUrl, {
+		keep: (url) => isOnSite(url.href, siteHost),
+	});
 }
 
 function pathSegments(url: string): string[] {

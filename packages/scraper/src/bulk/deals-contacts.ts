@@ -1,3 +1,4 @@
+import { errorText } from "../error-text.ts";
 import {
 	type ContactMerchant,
 	discoverContactLinks,
@@ -11,7 +12,7 @@ import {
 	DEALS_CONCURRENCY,
 	type DealMerchant,
 	type DealsStageDeps,
-	errorText,
+	MAX_DEAL_ERROR_CHARS,
 	type ScrapedContact,
 } from "./deals-merchants.ts";
 import { runPool } from "./run-pool.ts";
@@ -63,7 +64,9 @@ async function siteEmails(
 	try {
 		home = await deps.fetcher.fetchPage(merchant.homeUrl);
 	} catch (error) {
-		deps.log(`deal-contacts: ${merchant.host} ${errorText(error)}`);
+		deps.log(
+			`deal-contacts: ${merchant.host} ${errorText(error, MAX_DEAL_ERROR_CHARS)}`
+		);
 		return { errors: 1, found };
 	}
 	for (const email of extractEmails(home.html)) {
@@ -77,7 +80,9 @@ async function siteEmails(
 			}
 		} catch (error) {
 			errors++;
-			deps.log(`deal-contacts: ${merchant.host} ${errorText(error)}`);
+			deps.log(
+				`deal-contacts: ${merchant.host} ${errorText(error, MAX_DEAL_ERROR_CHARS)}`
+			);
 		}
 	}
 	return { errors, found };

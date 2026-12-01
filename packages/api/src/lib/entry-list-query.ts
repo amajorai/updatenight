@@ -1,4 +1,5 @@
 import type { CatalogEntryKind } from "@updatenight/types/entry";
+import { pageSkip } from "./paged-find.ts";
 
 export interface EntryListFilters {
 	category?: string;
@@ -98,7 +99,7 @@ export const buildEntryListPage = ({
 	page,
 	offset,
 }: EntryListPagination): EntryListPage => {
-	const skip = offset ?? (page - 1) * limit;
+	const skip = offset ?? pageSkip({ limit, page });
 
 	return {
 		limit,

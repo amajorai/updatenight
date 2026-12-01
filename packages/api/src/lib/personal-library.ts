@@ -1,6 +1,8 @@
 import { QUOTAS } from "@updatenight/config";
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import type { ClientSession, mongo } from "mongoose";
 import { z } from "zod";
+import { connectedDb } from "./connected-db.ts";
 
 const id = z
 	.string()
@@ -22,8 +24,7 @@ export class LibraryLimitError extends Error {}
 // The tier resolution of chat and search, so a subscription whose period has
 // ended is held to the free folder limit as well as to the free quotas.
 async function userTier(userId: string): Promise<string> {
-	const { connectMongo } = await import("@updatenight/db");
-	await connectMongo();
+	await connectedDb();
 	const { getUserTier } = await import("./quota.ts");
 	return getUserTier(userId);
 }
@@ -33,7 +34,6 @@ async function userTier(userId: string): Promise<string> {
 const TRANSACTIONS_UNSUPPORTED_CODE = 20;
 const TRANSACTIONS_UNSUPPORTED_MESSAGE =
 	"Transaction numbers are only allowed on a replica set member or mongos";
-const DUPLICATE_KEY_CODE = 11_000;
 
 // null until the first library write shows what the deployment supports. The
 // answer is kept for the life of the process.
@@ -55,11 +55,11 @@ function transactionsUnsupported(error: unknown): boolean {
 // The key pattern of the unique index a write ran into, or null when the
 // error is not a duplicate key error.
 function duplicateKey(error: unknown): Record<string, unknown> | null {
-	const { code, keyPattern } = (error ?? {}) as {
-		code?: unknown;
-		keyPattern?: Record<string, unknown>;
-	};
-	return code === DUPLICATE_KEY_CODE ? (keyPattern ?? {}) : null;
+	if (!isDuplicateKeyError(error)) {
+		return null;
+	}
+	const { keyPattern } = error as { keyPattern?: Record<string, unknown> };
+	return keyPattern ?? {};
 }
 
 // Mongoose options for a write that may or may not run in a transaction.
@@ -341,8 +341,7 @@ export async function createPersonalCollection(userId: string, name: string) {
 	if ((await userTier(userId)) === "free") {
 		return createFreeFolderInSlot(userId, normalized);
 	}
-	const { connectMongo, Collection } = await import("@updatenight/db");
-	await connectMongo();
+	const { Collection } = await connectedDb();
 	return Collection.create({ userId, name: normalized });
 }
 

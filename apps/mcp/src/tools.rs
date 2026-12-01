@@ -1,7 +1,7 @@
 use rmcp::schemars;
 use serde::Deserialize;
-use serde_json::Value;
 
+mod client;
 mod responses;
 mod router;
 mod validation;
@@ -39,66 +39,6 @@ pub struct UpdateNightMcp {
     pub client: reqwest::Client,
     pub token: String,
     pub base: String,
-}
-
-impl UpdateNightMcp {
-    fn api_url(
-        &self,
-        path_segments: &[&str],
-        query: &[(&str, String)],
-    ) -> Result<reqwest::Url, String> {
-        let mut url = reqwest::Url::parse(&self.base)
-            .map_err(|error| format!("Invalid Update Night API URL: {error}"))?;
-        url.set_path("/");
-        {
-            let mut segments = url
-                .path_segments_mut()
-                .map_err(|_| "The Update Night API URL cannot contain path segments".to_string())?;
-            segments.pop_if_empty();
-            segments.push("api");
-            for segment in path_segments {
-                segments.push(segment);
-            }
-        }
-        if !query.is_empty() {
-            url.query_pairs_mut()
-                .extend_pairs(query.iter().map(|(key, value)| (*key, value.as_str())));
-        }
-        Ok(url)
-    }
-
-    async fn get(&self, url: reqwest::Url) -> String {
-        match self.client.get(url).bearer_auth(&self.token).send().await {
-            Ok(response) => match response.error_for_status() {
-                Ok(response) => response
-                    .text()
-                    .await
-                    .unwrap_or_else(|error| error.to_string()),
-                Err(error) => format!("Error: {error}"),
-            },
-            Err(error) => format!("Error: {error}"),
-        }
-    }
-
-    async fn post(&self, url: reqwest::Url, body: Value) -> String {
-        match self
-            .client
-            .post(url)
-            .bearer_auth(&self.token)
-            .json(&body)
-            .send()
-            .await
-        {
-            Ok(response) => match response.error_for_status() {
-                Ok(response) => response
-                    .text()
-                    .await
-                    .unwrap_or_else(|error| error.to_string()),
-                Err(error) => format!("Error: {error}"),
-            },
-            Err(error) => format!("Error: {error}"),
-        }
-    }
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]

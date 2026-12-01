@@ -4,6 +4,7 @@ import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
+import { connectedDb } from "../lib/connected-db.ts";
 import { runKeywordSearch, TEXT_SCORE } from "../lib/keyword-search.ts";
 import {
 	admitAnonymousSearch,
@@ -217,8 +218,7 @@ async function keywordAnswer(
 	c: Context<AppEnv>,
 	body: SearchBody
 ): Promise<Response> {
-	const { connectMongo, Entry } = await import("@updatenight/db");
-	await connectMongo();
+	const { Entry } = await connectedDb();
 	// Only published entries are ever returned, to visitors and accounts.
 	const base: Record<string, unknown> = { status: "published" };
 	if (body.kind) {

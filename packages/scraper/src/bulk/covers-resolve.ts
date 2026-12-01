@@ -1,3 +1,4 @@
+import { errorLine } from "../error-text.ts";
 import { canonicalizeUrl } from "./canonical-url.ts";
 import {
 	githubRepoOf,
@@ -20,7 +21,6 @@ import {
 	type WebsiteChoice,
 	websiteFields,
 } from "./covers-rules.ts";
-import { errorText } from "./deps.ts";
 import type { FetchedImage } from "./guarded-fetch.ts";
 import { readPageMeta } from "./page-text.ts";
 
@@ -96,7 +96,7 @@ function extensionFor(contentType: string): string {
 }
 
 export function short(error: unknown): string {
-	return errorText(error).split("\n")[0]?.slice(0, 160) ?? "";
+	return errorLine(error, 160);
 }
 
 function splitFullName(fullName: string): [string, string] {

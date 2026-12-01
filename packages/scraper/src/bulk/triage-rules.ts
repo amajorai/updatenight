@@ -2,6 +2,12 @@
  * Prompt building and answer parsing for the triage stage. Pure: no model,
  * no database, so the rules can be tested on their own.
  */
+import {
+	clipItemText,
+	clippedField,
+	itemsBlock,
+	parseBatchAnswer,
+} from "./batch-items.ts";
 
 export const TRIAGE_TYPES = ["catalog", "news", "skip"] as const;
 export type TriageTypeValue = (typeof TRIAGE_TYPES)[number];
@@ -71,15 +77,6 @@ Answer with JSON only: {"items":[{"id":"1","type":"catalog","kind":"tool"},{"id"
 
 const MAX_TEXT = 500;
 const MAX_EMBED = 300;
-const CLOSING_TAG_RE = /<\/?items>/gi;
-
-function clip(value: string | undefined, max: number): string | undefined {
-	const trimmed = value?.replace(CLOSING_TAG_RE, "").trim();
-	if (!trimmed) {
-		return;
-	}
-	return trimmed.length > max ? `${trimmed.slice(0, max)}...` : trimmed;
-}
 
 export function buildTriagePrompt(
 	items: readonly TriageInput[],
@@ -89,9 +86,9 @@ export function buildTriagePrompt(
 		const embeds = (item.embeds ?? [])
 			.slice(0, 2)
 			.map((embed) => ({
-				title: clip(embed.title, 200),
-				description: clip(embed.description, MAX_EMBED),
-				site: clip(embed.siteName, 60),
+				title: clipItemText(embed.title, 200),
+				description: clipItemText(embed.description, MAX_EMBED),
+				site: clipItemText(embed.siteName, 60),
 			}))
 			.filter((embed) => embed.title || embed.description);
 		return {
@@ -99,11 +96,11 @@ export function buildTriagePrompt(
 			url: item.url,
 			...(item.channel ? { channel: item.channel } : {}),
 			...(item.date ? { shared: item.date.toISOString().slice(0, 10) } : {}),
-			...(clip(item.text, MAX_TEXT) ? { text: clip(item.text, MAX_TEXT) } : {}),
+			...clippedField("text", item.text, MAX_TEXT),
 			...(embeds.length ? { embeds } : {}),
 		};
 	});
-	return `Today is ${today.toISOString().slice(0, 10)}. Sort these ${items.length} shared links.\n\n<items>\n${JSON.stringify(data, null, 1)}\n</items>`;
+	return `Today is ${today.toISOString().slice(0, 10)}. Sort these ${items.length} shared links.\n\n${itemsBlock(data)}`;
 }
 
 function normalizeSkipReason(value: unknown): SkipReasonValue {
@@ -136,30 +133,19 @@ function normalizeSkipReason(value: unknown): SkipReasonValue {
 	return "other";
 }
 
-function parseDecision(raw: unknown): [string, TriageDecision] | null {
-	if (!raw || typeof raw !== "object") {
-		return null;
-	}
-	const record = raw as Record<string, unknown>;
-	const id = typeof record.id === "number" ? String(record.id) : record.id;
-	if (typeof id !== "string" || !id) {
-		return null;
-	}
+function parseDecision(record: Record<string, unknown>): TriageDecision | null {
 	const type = record.type;
 	if (type === "news") {
-		return [id, { type: "news" }];
+		return { type: "news" };
 	}
 	if (type === "skip") {
-		return [
-			id,
-			{ type: "skip", skipReason: normalizeSkipReason(record.skipReason) },
-		];
+		return { type: "skip", skipReason: normalizeSkipReason(record.skipReason) };
 	}
 	if (type === "catalog") {
 		const kind = TRIAGE_KINDS.find((value) => value === record.kind);
 		// A catalog answer without a valid kind is not an answer: the item
 		// stays untriaged and is retried, never given a default kind.
-		return kind ? [id, { type: "catalog", kind }] : null;
+		return kind ? { type: "catalog", kind } : null;
 	}
 	return null;
 }
@@ -173,19 +159,5 @@ export function parseTriageAnswer(
 	answer: unknown,
 	ids: readonly string[]
 ): Map<string, TriageDecision> {
-	const decisions = new Map<string, TriageDecision>();
-	const items = Array.isArray(answer)
-		? answer
-		: (answer as { items?: unknown } | null)?.items;
-	if (!Array.isArray(items)) {
-		return decisions;
-	}
-	const wanted = new Set(ids);
-	for (const raw of items) {
-		const parsed = parseDecision(raw);
-		if (parsed && wanted.has(parsed[0]) && !decisions.has(parsed[0])) {
-			decisions.set(parsed[0], parsed[1]);
-		}
-	}
-	return decisions;
+	return parseBatchAnswer(answer, ids, parseDecision);
 }

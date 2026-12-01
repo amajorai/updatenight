@@ -1,8 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
-import type {
-	BuilderProfileRecord,
-	CommunityPostRecord,
-} from "@updatenight/db";
+import type { CommunityPostRecord } from "@updatenight/db";
+import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import {
 	commentInputSchema,
@@ -10,14 +8,12 @@ import {
 	MAX_COMMENTS_PER_POST,
 	postInputSchema,
 } from "../lib/community-schemas.ts";
+import { pageSkip } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
-import {
-	objectIdPattern,
-	overWriteBudget,
-	publicPost,
-	TOO_MANY_WRITES,
-} from "./community-helpers.ts";
+import { publicPost } from "./community-public-shapes.ts";
+import { LISTED, publicProfileOf } from "./community-visibility.ts";
+import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 
 // Feed routes: posts, likes and replies. Mounted at "/" by community.ts.
 const community = new Hono<AppEnv>();
@@ -25,8 +21,8 @@ const community = new Hono<AppEnv>();
 community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
 	const { limit, page, sort } = c.req.valid("query");
 	const { CommunityPost } = await import("@updatenight/db");
-	const skip = (page - 1) * limit;
-	const filter = { status: "published", ownerPublic: true };
+	const skip = pageSkip({ limit, page });
+	const filter = { ...LISTED };
 	const [posts, total] = await Promise.all([
 		sort === "trending"
 			? CommunityPost.aggregate<CommunityPostRecord>([
@@ -69,21 +65,15 @@ community.post(
 		}
 
 		const input = c.req.valid("json");
-		const { BuilderProfile, CommunityPost, ShowcaseProject } = await import(
-			"@updatenight/db"
-		);
-		const profile = await BuilderProfile.findOne({
-			userId: user.id,
-			isPublic: true,
-		}).lean<BuilderProfileRecord | null>();
+		const { CommunityPost, ShowcaseProject } = await import("@updatenight/db");
+		const profile = await publicProfileOf(user.id);
 		if (!profile) {
 			return c.json({ error: "Create a public profile before posting." }, 409);
 		}
 		if (input.projectId) {
 			const project = await ShowcaseProject.findOne({
 				_id: input.projectId,
-				status: "published",
-				ownerPublic: true,
+				...LISTED,
 			}).select("_id");
 			if (!project) {
 				return c.json({ error: "Project not found." }, 404);
@@ -113,15 +103,14 @@ community.post("/feed/:postId/like", requireUserMiddleware(), async (c) => {
 		return c.json({ error: "Unauthorized" }, 401);
 	}
 	const postId = c.req.param("postId");
-	if (!objectIdPattern.test(postId)) {
+	if (!isObjectId(postId)) {
 		return c.json({ error: "Invalid post ID." }, 400);
 	}
 
 	const { CommunityPost } = await import("@updatenight/db");
 	const post = await CommunityPost.findOne({
 		_id: postId,
-		status: "published",
-		ownerPublic: true,
+		...LISTED,
 	})
 		.select("likedBy")
 		.lean<Pick<CommunityPostRecord, "likedBy"> | null>();
@@ -154,15 +143,12 @@ community.post(
 			return c.json({ error: "Unauthorized" }, 401);
 		}
 		const postId = c.req.param("postId");
-		if (!objectIdPattern.test(postId)) {
+		if (!isObjectId(postId)) {
 			return c.json({ error: "Invalid post ID." }, 400);
 		}
 
-		const { BuilderProfile, CommunityPost } = await import("@updatenight/db");
-		const profile = await BuilderProfile.findOne({
-			userId: user.id,
-			isPublic: true,
-		}).lean<BuilderProfileRecord | null>();
+		const { CommunityPost } = await import("@updatenight/db");
+		const profile = await publicProfileOf(user.id);
 		if (!profile) {
 			return c.json({ error: "Create a public profile before replying." }, 409);
 		}
@@ -171,7 +157,7 @@ community.post(
 		}
 
 		// The cap is part of the write itself, so racing replies cannot pass it.
-		const openPost = { _id: postId, status: "published", ownerPublic: true };
+		const openPost = { _id: postId, ...LISTED };
 		const updated = await CommunityPost.findOneAndUpdate(
 			{
 				...openPost,

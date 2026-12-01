@@ -23,9 +23,6 @@ export interface DiscordFetchDeps {
 	token: string;
 }
 
-export const defaultSleep = (ms: number): Promise<void> =>
-	new Promise((resolve) => setTimeout(resolve, ms));
-
 async function retryAfterMs(response: Response): Promise<number> {
 	let seconds = Number(response.headers.get("retry-after"));
 	try {
