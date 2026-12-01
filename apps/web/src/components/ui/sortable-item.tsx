@@ -7,6 +7,7 @@ import type {
 } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useComposedRefs } from "@updatenight/ui/lib/compose-refs";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Slot as SlotPrimitive } from "radix-ui";
 import {
@@ -17,7 +18,6 @@ import {
 	useId,
 	useMemo,
 } from "react";
-import { useComposedRefs } from "@/src/lib/compose-refs";
 import {
 	CONTENT_NAME,
 	ITEM_HANDLE_NAME,

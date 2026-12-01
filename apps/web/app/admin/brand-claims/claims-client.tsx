@@ -3,16 +3,16 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@updatenight/ui/components/badge";
+import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
+import { getDataGridSelectColumn } from "@updatenight/ui/components/data-grid/data-grid-select-column";
+import { DataGridSortMenu } from "@updatenight/ui/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@updatenight/ui/components/data-grid/data-grid-view-menu";
+import { DataGridFilterMenu } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-menu";
 import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
+import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import { useCallback } from "react";
 import { toast } from "sonner";
-import { DataGrid } from "@/src/components/data-grid/data-grid";
-import { DataGridFilterMenu } from "@/src/components/data-grid/data-grid-filter-menu";
-import { getDataGridSelectColumn } from "@/src/components/data-grid/data-grid-select-column";
-import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
-import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";
 import { PageHeader } from "@/src/components/page-header";
-import { useDataGrid } from "@/src/hooks/use-data-grid";
 import type { BrandClaimRow } from "./actions";
 import {
 	approveClaimAction,

@@ -9,7 +9,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Slot } from "@radix-ui/react-slot";
 import * as React from "react";
-import { useComposedRefs } from "@/lib/compose-refs";
+import { useComposedRefs } from "@updatenight/ui/lib/compose-refs";
 import { cn } from "@updatenight/ui/lib/utils";
 import {
   CONTENT_NAME,

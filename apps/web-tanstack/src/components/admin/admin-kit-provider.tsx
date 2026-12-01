@@ -10,13 +10,13 @@ import type {
 } from "@updatenight/ui/lib/admin/admin-grid";
 import { sileoNotifier } from "@updatenight/ui/lib/sileo-notifier";
 import type { ReactNode } from "react";
-import { DataGrid } from "@/components/data-grid/data-grid";
-import { DataGridFilterMenu } from "@/components/data-grid/data-grid-filter-menu";
-import { getDataGridSelectColumn } from "@/components/data-grid/data-grid-select-column";
-import { DataGridSortMenu } from "@/components/data-grid/data-grid-sort-menu";
-import { DataGridViewMenu } from "@/components/data-grid/data-grid-view-menu";
+import { DataGrid } from "@updatenight/ui/components/data-grid/data-grid";
+import { DataGridFilterMenu } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-menu";
+import { getDataGridSelectColumn } from "@updatenight/ui/components/data-grid/data-grid-select-column";
+import { DataGridSortMenu } from "@updatenight/ui/components/data-grid/data-grid-sort-menu";
+import { DataGridViewMenu } from "@updatenight/ui/components/data-grid/data-grid-view-menu";
 import { PageHeader } from "@/components/page-header";
-import { useDataGrid } from "@/hooks/use-data-grid";
+import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 
 function AdminLink({ children, className, href }: AdminLinkProps) {
 	return (
