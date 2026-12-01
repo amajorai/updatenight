@@ -1,12 +1,15 @@
 import { adminMiddleware } from "@/middleware/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { AdminNews } from "@/components/admin/news/admin-news";
-import type { NewsInput, NewsRow } from "@/components/admin/news/news-shared";
+import {
+	type NewsApi,
+	NewsView,
+} from "@updatenight/ui/components/admin/news/news-view";
+import type { NewsInput, NewsRow } from "@updatenight/ui/lib/admin/news";
 
 // Server functions stay in this route file (the admin middleware check in
-// src/middleware/auth.security.test.ts reads them here); the page UI lives in
-// src/components/admin/news.
+// src/middleware/auth.security.test.ts reads them here); the page UI is the
+// shared news view in packages/ui.
 
 // ---------------------------------------------------------------------------
 // Server functions
@@ -180,3 +183,22 @@ export const bulkProcessNewsFn = createServerFn({ method: "POST" }).middleware([
 export const Route = createFileRoute("/admin/news")({
 	component: AdminNews,
 });
+
+const newsApi: NewsApi = {
+	// processNewsById runs the AI before the server function answers.
+	aiProcessing: "inline",
+	bulkDelete: (ids) => bulkDeleteNews({ data: { ids } }),
+	bulkProcess: (ids) => bulkProcessNewsFn({ data: { ids } }),
+	bulkPublish: (ids) => bulkPublishNews({ data: { ids } }),
+	create: (input) => createNews({ data: input }),
+	fetchAll: () => fetchAdminNews({ data: {} }),
+	process: (id) => processNewsFn({ data: { id } }),
+	publish: (id) => publishNews({ data: { id } }),
+	remove: (id) => deleteNews({ data: { id } }),
+	unpublish: (id) => unpublishNews({ data: { id } }),
+	update: (id, patch) => updateNews({ data: { id, ...patch } }),
+};
+
+function AdminNews() {
+	return <NewsView api={newsApi} />;
+}

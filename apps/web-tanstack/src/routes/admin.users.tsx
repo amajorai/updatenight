@@ -1,12 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import {
+	type UsersApi,
+	UsersView,
+} from "@updatenight/ui/components/admin/users/users-view";
+import type { ImpersonationSource } from "@updatenight/ui/hooks/admin/use-impersonation";
+import { runForEachId } from "@updatenight/ui/lib/admin/action-result";
+import type { SessionRow, UserRow } from "@updatenight/ui/lib/admin/users";
 
+import { authClient } from "@/lib/auth-client";
 import { authMiddleware } from "@/middleware/auth";
-import { AdminUsers } from "@/components/admin/users/admin-users";
-import type { SessionRow, UserRow } from "@/components/admin/users/users-types";
-
-// Server functions stay in this route file next to their middleware; the page
-// UI lives in src/components/admin/users.
 
 // ---------------------------------------------------------------------------
 // Server functions
@@ -189,3 +192,39 @@ export const revokeSessionFn = createServerFn({ method: "POST" })
 export const Route = createFileRoute("/admin/users")({
 	component: AdminUsers,
 });
+
+const usersApi: UsersApi = {
+	ban: (userId, reason, expiresInDays) => banUserFn({ data: { userId, reason, expiresInDays } }),
+	bulkDelete: (ids) =>
+		runForEachId(ids, (userId) => removeUserFn({ data: { userId } }), "Delete failed"),
+	bulkUnban: (ids) =>
+		runForEachId(ids, (userId) => unbanUserFn({ data: { userId } }), "Unban failed"),
+	create: (input) => createUserFn({ data: input }),
+	fetchAll: (search) => fetchUsers({ data: { search } }),
+	listSessions: (userId) => listSessionsFn({ data: { userId } }),
+	remove: (userId) => removeUserFn({ data: { userId } }),
+	revokeAllSessions: (userId) => revokeAllSessionsFn({ data: { userId } }),
+	revokeSession: (sessionToken) => revokeSessionFn({ data: { sessionToken } }),
+	setRole: (userId, role) => setRole({ data: { userId, role } }),
+	unban: (userId) => unbanUserFn({ data: { userId } }),
+};
+
+function useImpersonationSource(): ImpersonationSource {
+	const router = useRouter();
+	const { data, refetch } = authClient.useSession();
+	return {
+		// biome-ignore lint/suspicious/noExplicitAny: better-auth session extended type
+		active: Boolean((data?.session as any)?.impersonatedBy),
+		impersonate: (userId) => authClient.admin.impersonateUser({ userId }),
+		refreshSession: async () => {
+			await refetch();
+			router.invalidate();
+		},
+		stopImpersonating: () => authClient.admin.stopImpersonating(),
+	};
+}
+
+function AdminUsers() {
+	const impersonation = useImpersonationSource();
+	return <UsersView api={usersApi} impersonation={impersonation} />;
+}

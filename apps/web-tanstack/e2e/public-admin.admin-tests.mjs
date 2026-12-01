@@ -69,7 +69,7 @@ export function registerAdminTests() {
 
 		let draftRow = await openGridRowMenu(page, "Admin Fixture Tool");
 		await page.getByRole("menuitem", { name: "Edit full form" }).click();
-		const editDialog = page.getByRole("dialog", { name: /Edit: Admin Fixture Tool/ });
+		const editDialog = page.getByRole("dialog", { name: /Edit entry: Admin Fixture Tool/ });
 		await editDialog.locator("#f-tagline").fill("Edited through the admin form.");
 		await editDialog.getByRole("button", { name: "Save changes" }).click();
 		await expect.poll(() => e2eState.entries.find((entry) => entry._id === "fixture-entry-draft")?.tagline).toBe("Edited through the admin form.");
@@ -94,7 +94,8 @@ export function registerAdminTests() {
 		await page.goto("/admin/brands");
 		await waitForReactHandler(page, page.getByRole("button", { name: "New brand" }));
 		await expect(page.getByRole("heading", { name: "Brands" })).toBeVisible();
-		await expect(page.getByText("No brands yet.")).toBeVisible();
+		const rows = gridBodyRows(page);
+		await expect(rows).toHaveCount(0);
 
 		await page.getByRole("button", { name: "New brand" }).click();
 		const createDialog = page.getByRole("dialog", { name: "New Brand" });
@@ -104,7 +105,7 @@ export function registerAdminTests() {
 		await createDialog.getByRole("checkbox", { name: "Verified brand" }).click();
 		await createDialog.getByRole("button", { name: "Create" }).click();
 
-		let brandRow = page.locator("tbody tr").filter({ hasText: "E2E Fixture Brand" });
+		let brandRow = rows.filter({ hasText: "E2E Fixture Brand" });
 		await expect(brandRow).toBeVisible();
 		await expect(brandRow).toContainText("e2e-fixture-brand");
 		await expect.poll(() => e2eState.brands[0]).toMatchObject({
@@ -114,38 +115,44 @@ export function registerAdminTests() {
 			verified: true,
 		});
 
+		await openGridRowMenu(page, "E2E Fixture Brand");
 		const chooserPromise = page.waitForEvent("filechooser");
-		await brandRow.getByTitle("Upload logo").click();
+		await page.getByRole("menuitem", { name: "Upload logo" }).click();
 		const chooser = await chooserPromise;
 		await chooser.setFiles({ name: "brand.png", mimeType: "image/png", buffer: Buffer.from("e2e brand logo") });
 		await expect.poll(() => e2eState.brands[0]?.logo).toBe("https://example.test/brands/e2e-fixture-brand.png");
 		await expect(brandRow.getByRole("img", { name: "E2E Fixture Brand" })).toHaveAttribute("src", "https://example.test/brands/e2e-fixture-brand.png");
 
-		await brandRow.getByRole("button").nth(1).click();
+		await openGridRowMenu(page, "E2E Fixture Brand");
+		await page.getByRole("menuitem", { name: "Edit" }).click();
 		const editDialog = page.getByRole("dialog", { name: "Edit Brand" });
 		await editDialog.locator("#b-name").fill("E2E Updated Brand");
 		await editDialog.getByRole("button", { name: "Save" }).click();
-		brandRow = page.locator("tbody tr").filter({ hasText: "E2E Updated Brand" });
+		brandRow = rows.filter({ hasText: "E2E Updated Brand" });
 		await expect(brandRow).toBeVisible();
 		await expect.poll(() => e2eState.brands[0]?.name).toBe("E2E Updated Brand");
 
-		page.once("dialog", (dialog) => dialog.accept());
-		await brandRow.getByRole("button").nth(2).click();
-		await expect(page.getByText("E2E Updated Brand", { exact: true })).toHaveCount(0);
-		await expect(e2eState.brands).toHaveLength(0);
+		await openGridRowMenu(page, "E2E Updated Brand");
+		await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+		const deleteDialog = page.getByRole("dialog", { name: "Delete brand" });
+		await deleteDialog.getByRole("button", { name: "Delete", exact: true }).click();
+		await expect(rows).toHaveCount(0);
+		await expect.poll(() => e2eState.brands.length).toBe(0);
 	});
 
 	test("admin request review changes the request status and pending count", async ({ page }) => {
 		await addSessionCookie(page, "admin");
 		await page.goto("/admin/requests");
-		await waitForReactHandler(page, page.getByRole("button", { name: "Mark reviewed" }));
 		await expect(page.getByRole("heading", { name: "Tool Requests" })).toBeVisible();
 		await expect(page.getByText("1 pending · 1 total", { exact: true })).toBeVisible();
-		await page.getByRole("button", { name: "Mark reviewed" }).click();
-		await expect(page.getByText("reviewed", { exact: true })).toBeVisible();
+		const requestRow = await openGridRowMenu(page, "Requested Tool");
+		await page.getByRole("menuitem", { name: "Mark reviewed" }).click();
+		await expect(requestRow.getByText("Reviewed", { exact: true })).toBeVisible();
 		await expect.poll(() => e2eState.toolRequests[0]?.status).toBe("reviewed");
 		await expect(page.getByText("0 pending · 1 total", { exact: true })).toBeVisible();
-		await expect(page.getByRole("button", { name: "Mark reviewed" })).toHaveCount(0);
+		await openGridRowMenu(page, "Requested Tool");
+		await expect(page.getByRole("menuitem", { name: "Open URL" })).toBeVisible();
+		await expect(page.getByRole("menuitem", { name: "Mark reviewed" })).toHaveCount(0);
 	});
 
 	test("admin sponsorship cancellation changes the active sponsor to canceled", async ({ page }) => {
@@ -159,16 +166,17 @@ export function registerAdminTests() {
 		await page.goto("/admin/sponsorships");
 		await waitForReactHydration(page);
 		await expect(page.getByRole("heading", { name: "Sponsorships" })).toBeVisible();
-		await expect(page.getByText("Fixture Sponsor", { exact: true })).toBeVisible();
-		await expect(page.getByText("active", { exact: true })).toBeVisible();
-		await page.getByRole("button", { name: "Cancel", exact: true }).click();
+		const sponsorRow = gridBodyRows(page).filter({ hasText: "Fixture Sponsor" });
+		await expect(sponsorRow.getByText("Active", { exact: true })).toBeVisible();
+		await openGridRowMenu(page, "Fixture Sponsor");
+		await expect(page.getByRole("menuitem", { name: "Approve" })).toHaveCount(0);
+		await page.getByRole("menuitem", { name: "Cancel", exact: true }).click();
 		await expect.poll(() => e2eState.sponsorshipCancelAttempts).toEqual([
 			{ cookie: "un_e2e_session=admin", payload: { ids: ["sponsorship-1"] } },
 		]);
 		await expect.poll(() => e2eState.sponsorships.find((sponsorship) => sponsorship._id === "sponsorship-1")?.status).toBe("canceled");
 		await expect(e2eState.sponsorshipCancelRequests).toEqual([{ ids: ["sponsorship-1"] }]);
-		await expect(page.getByText("canceled", { exact: true })).toBeVisible();
-		await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+		await expect(sponsorRow.getByText("Canceled", { exact: true })).toBeVisible();
 		const screenshotPath = path.join(
 			path.dirname(fileURLToPath(import.meta.url)),
 			"artifacts",
@@ -263,7 +271,7 @@ export function registerAdminTests() {
 	test("admin scrape paste, import, image backfill, and purge produce fixture data changes", async ({ page }) => {
 		await addSessionCookie(page, "admin");
 		await page.goto("/admin/scrape");
-		const paste = page.getByPlaceholder("Paste any text containing URLs — each URL is extracted and queued.");
+		const paste = page.getByPlaceholder("Paste any text containing URLs. Each URL is extracted and queued.");
 		await waitForReactHandler(page, paste);
 		await paste.fill("Try https://example.test/import-one and https://example.test/import-two, then repeat https://example.test/import-one");
 		await expect(page.getByText("2 URLs detected", { exact: true })).toBeVisible();
@@ -273,15 +281,16 @@ export function registerAdminTests() {
 		await expect.poll(() => e2eState.entries.filter((entry) => entry.tagline === "Imported from text-paste")).toHaveLength(2);
 
 		await page.getByRole("button", { name: "Import", exact: true }).first().click();
-		await expect(page.getByText("1 imported", { exact: true })).toBeVisible();
+		await expect(page.getByText("Done. 1 imported", { exact: true })).toBeVisible();
 		await expect.poll(() => e2eState.entries.filter((entry) => entry.tagline === "Imported from github")).toHaveLength(1);
 
 		await page.getByRole("button", { name: "Backfill", exact: true }).click();
 		await expect(page.getByText(/checked ·\s+\d+ updated/)).toBeVisible();
 		await expect(e2eState.entries.filter((entry) => !entry.ogImage)).toHaveLength(0);
 
-		page.once("dialog", (dialog) => dialog.accept());
 		await page.getByRole("button", { name: "Purge all", exact: true }).click();
+		const purgeDialog = page.getByRole("alertdialog", { name: "Purge ALL raw sources?" });
+		await purgeDialog.getByRole("button", { name: "Purge", exact: true }).click();
 		await expect.poll(() => e2eState.rawSources).toHaveLength(0);
 	});
 }

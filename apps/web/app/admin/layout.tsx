@@ -8,6 +8,7 @@ import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
 import { NO_INDEX } from "@/src/lib/site";
 import { canAccessAdmin } from "./access";
+import { WebAdminKitProvider } from "./admin-kit-provider";
 
 export const metadata: Metadata = { title: "Admin", robots: NO_INDEX };
 
@@ -43,7 +44,7 @@ export default async function AdminLayout({
 	return (
 		<div className="mx-auto flex min-h-full w-full max-w-7xl flex-1 flex-col px-4 py-6 sm:px-6">
 			<AdminMobileNav />
-			{children}
+			<WebAdminKitProvider>{children}</WebAdminKitProvider>
 		</div>
 	);
 }

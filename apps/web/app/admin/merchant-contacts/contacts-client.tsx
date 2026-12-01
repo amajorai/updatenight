@@ -3,6 +3,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
+import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import {
 	NativeSelect,
@@ -10,7 +11,6 @@ import {
 } from "@updatenight/ui/components/native-select";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useConfirm } from "@/src/components/confirm-dialog";
 import { DataGrid } from "@/src/components/data-grid/data-grid";
 import { DataGridSortMenu } from "@/src/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@/src/components/data-grid/data-grid-view-menu";

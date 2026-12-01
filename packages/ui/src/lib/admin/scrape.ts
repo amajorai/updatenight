@@ -1,0 +1,191 @@
+/** What a "Scrape all" call returns. */
+export interface TriggerResult {
+	jobId: string;
+	newUrls?: number;
+	total?: number;
+}
+
+/** The result of an import that ran before the call answered. */
+export interface BatchImportResult {
+	errors: string[];
+	imported: number;
+	skipped: number;
+}
+
+/** What an import call returns: a background job to poll, or a finished import. */
+export type ImportStart = { jobId: string } | BatchImportResult;
+
+export type JobState = "queued" | "running" | "done" | "failed";
+
+export interface JobStatus {
+	errors?: string[];
+	extractedCount?: number;
+	/** Links an import passed over (finished imports only). */
+	skipped?: number;
+	status: JobState;
+}
+
+export interface ComponentLibraryImportInput {
+	componentsUrl: string;
+	homepageUrl?: string;
+	name: string;
+	repoUrl?: string;
+}
+
+/** Bulk pipeline counts, see packages/scraper/src/bulk/job.ts. */
+export interface PipelineCounts {
+	catalog: number;
+	extracted: number;
+	failed: number;
+	ingested: number;
+	news: number;
+	newsWritten: number;
+	skipped: number;
+	triaged: number;
+	waitingExtract: number;
+	waitingNews: number;
+	waitingTriage: number;
+}
+
+export interface ScrapeJobSummary {
+	createdAt?: string;
+	errors: string[];
+	extractedCount: number;
+	id: string;
+	inputSize: number;
+	sourceKind: string;
+	status: string;
+}
+
+export interface ScrapeStatus {
+	entries: Record<string, number>;
+	news: Record<string, number>;
+	/** Present when the app runs the bulk pipeline. */
+	pipeline?: PipelineCounts | null;
+	rawSources: Record<string, { processed: number; unprocessed: number }>;
+	recentJobs: ScrapeJobSummary[];
+}
+
+export const EMPTY_SCRAPE_STATUS: ScrapeStatus = {
+	pipeline: null,
+	rawSources: {},
+	entries: {},
+	news: {},
+	recentJobs: [],
+};
+
+export interface BackfillStats {
+	missingOg: number;
+	missingShot: number;
+	total: number;
+}
+
+export interface BackfillResult {
+	errors: number;
+	processed: number;
+	updated: number;
+}
+
+export type ScrapeSourceKind = "github" | "discord" | "telegram";
+
+export interface ScrapeSourceApi {
+	/** Overrides the default card text when the app's import works differently. */
+	description?: string;
+	import: (count: number) => Promise<ImportStart>;
+	trigger: () => Promise<TriggerResult>;
+}
+
+/** The app's calls behind the scrape page. Without `importComponentLibrary` that section is left out. */
+export interface ScrapeApi {
+	backfillImages: (limit: number) => Promise<BackfillResult>;
+	backfillStats: () => Promise<BackfillStats>;
+	fetchStatus: () => Promise<ScrapeStatus>;
+	importComponentLibrary?: (
+		input: ComponentLibraryImportInput
+	) => Promise<{ jobId: string }>;
+	jobStatus: (jobId: string) => Promise<JobStatus | null>;
+	purge: (kind: string, processed: string) => Promise<{ deleted: number }>;
+	sources: Record<ScrapeSourceKind, ScrapeSourceApi>;
+	/** Load the import status when the page opens instead of on Refresh. */
+	statusOnOpen: boolean;
+	submitText: (text: string) => Promise<{ jobId: string }>;
+}
+
+export const SCRAPE_SOURCES: {
+	description: string;
+	kind: ScrapeSourceKind;
+	title: string;
+}[] = [
+	{
+		kind: "github",
+		title: "GitHub stars",
+		description:
+			"Imports starred repos directly as entries. Process AI separately.",
+	},
+	{
+		kind: "discord",
+		title: "Discord",
+		description:
+			"Reads the full history of the configured channels, then sorts links with Claude into entries and news.",
+	},
+	{
+		kind: "telegram",
+		title: "Telegram",
+		description:
+			"Reads everything the relay holds (90 days), then sorts links with Claude into entries and news.",
+	},
+];
+
+export const PURGE_KINDS = [
+	"github",
+	"discord",
+	"telegram",
+	"text-paste",
+	"component-library",
+] as const;
+
+export const IMPORT_PRESETS = [1, 10, 50, 100, 200] as const;
+export const BACKFILL_PRESETS = [5, 10, 25, 50] as const;
+
+export const URL_DETECT_RE = /https?:\/\/[^\s<>"{}|^`[\]]+/g;
+
+export const PIPELINE_ROWS: [keyof PipelineCounts, string][] = [
+	["ingested", "links"],
+	["waitingTriage", "waiting to sort"],
+	["catalog", "sorted as catalog"],
+	["news", "sorted as news"],
+	["skipped", "skipped"],
+	["extracted", "entries written"],
+	["newsWritten", "news written"],
+	["waitingExtract", "waiting for entry"],
+	["waitingNews", "waiting for news"],
+	["failed", "failed"],
+];
+
+export function jobStatusVariant(status: string) {
+	if (status === "done") {
+		return "secondary" as const;
+	}
+	if (status === "running") {
+		return "default" as const;
+	}
+	if (status === "failed") {
+		return "destructive" as const;
+	}
+	return "outline" as const;
+}
+
+export function jobStatusClass(status: JobState) {
+	if (status === "failed") {
+		return "border-destructive/30 bg-destructive/10 text-destructive";
+	}
+	if (status === "done") {
+		return "border-emerald-500/30 bg-emerald-500/10 text-emerald-400";
+	}
+	return "border-border bg-muted text-muted-foreground";
+}
+
+/** The distinct links in a pasted text. */
+export function detectUrls(text: string): string[] {
+	return [...new Set(text.match(URL_DETECT_RE) ?? [])];
+}

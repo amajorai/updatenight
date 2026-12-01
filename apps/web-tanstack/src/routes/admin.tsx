@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 
+import { TanstackAdminKitProvider } from "@/components/admin/admin-kit-provider";
 import { authMiddleware } from "@/middleware/auth";
 import { buttonVariants } from "@updatenight/ui/components/button";
 
@@ -41,7 +42,9 @@ function AdminLayout() {
 
 	return (
 		<div className="mx-auto w-full max-w-7xl px-6 py-6">
-			<Outlet />
+			<TanstackAdminKitProvider>
+				<Outlet />
+			</TanstackAdminKitProvider>
 		</div>
 	);
 }
