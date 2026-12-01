@@ -1,5 +1,3 @@
-// biome-ignore lint/performance/noNamespaceImport: used extensively throughout the file
-
 import type { UseDataGridNavigationResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-navigation";
 import type { UseDataGridStateResult } from "@updatenight/ui/hooks/data-grid/use-data-grid-state";
 import { getCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
@@ -7,7 +5,7 @@ import type {
 	CellPosition,
 	NavigationDirection,
 } from "@updatenight/ui/lib/data-grid/types";
-import * as React from "react";
+import { useCallback, useMemo } from "react";
 
 interface UseDataGridSearchParams<TData> {
 	columnIds: UseDataGridStateResult<TData>["columnIds"];
@@ -38,7 +36,7 @@ function useDataGridSearch<TData>({
 	store,
 	tableRef,
 }: UseDataGridSearchParams<TData>) {
-	const onCellEditingStart = React.useCallback(
+	const onCellEditingStart = useCallback(
 		(rowIndex: number, columnId: string) => {
 			if (propsRef.current.readOnly) {
 				return;
@@ -52,7 +50,7 @@ function useDataGridSearch<TData>({
 		[store, propsRef]
 	);
 
-	const onCellEditingStop = React.useCallback(
+	const onCellEditingStop = useCallback(
 		(opts?: { moveToNextRow?: boolean; direction?: NavigationDirection }) => {
 			const currentState = store.getState();
 			const currentEditing = currentState.editingCell;
@@ -81,7 +79,7 @@ function useDataGridSearch<TData>({
 		[store, getRowCount, focusCell, navigateCell, focusCellWrapper]
 	);
 
-	const onSearchOpenChange = React.useCallback(
+	const onSearchOpenChange = useCallback(
 		(open: boolean) => {
 			if (open) {
 				store.setState("searchOpen", true);
@@ -114,10 +112,10 @@ function useDataGridSearch<TData>({
 				dataGridRef.current.focus();
 			}
 		},
-		[store]
+		[dataGridRef, store]
 	);
 
-	const onSearch = React.useCallback(
+	const onSearch = useCallback(
 		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: search algorithm
 		(query: string) => {
 			if (!query.trim()) {
@@ -171,15 +169,15 @@ function useDataGridSearch<TData>({
 				});
 			}
 		},
-		[columnIds, store]
+		[columnIds, rowVirtualizerRef, store, tableRef]
 	);
 
-	const onSearchQueryChange = React.useCallback(
+	const onSearchQueryChange = useCallback(
 		(query: string) => store.setState("searchQuery", query),
 		[store]
 	);
 
-	const onNavigateToPrevMatch = React.useCallback(() => {
+	const onNavigateToPrevMatch = useCallback(() => {
 		const currentState = store.getState();
 		if (currentState.searchMatches.length === 0) {
 			return;
@@ -203,9 +201,9 @@ function useDataGridSearch<TData>({
 				});
 			});
 		}
-	}, [store, focusCell]);
+	}, [store, focusCell, rowVirtualizerRef]);
 
-	const onNavigateToNextMatch = React.useCallback(() => {
+	const onNavigateToNextMatch = useCallback(() => {
 		const currentState = store.getState();
 		if (currentState.searchMatches.length === 0) {
 			return;
@@ -227,20 +225,20 @@ function useDataGridSearch<TData>({
 				});
 			});
 		}
-	}, [store, focusCell]);
+	}, [store, focusCell, rowVirtualizerRef]);
 
-	const searchMatchSet = React.useMemo(
+	const searchMatchSet = useMemo(
 		() => new Set(searchMatches.map((m) => getCellKey(m.rowIndex, m.columnId))),
 		[searchMatches]
 	);
 
-	const getIsSearchMatch = React.useCallback(
+	const getIsSearchMatch = useCallback(
 		(rowIndex: number, columnId: string) =>
 			searchMatchSet.has(getCellKey(rowIndex, columnId)),
 		[searchMatchSet]
 	);
 
-	const getIsActiveSearchMatch = React.useCallback(
+	const getIsActiveSearchMatch = useCallback(
 		(rowIndex: number, columnId: string) => {
 			const currentState = store.getState();
 			if (currentState.matchIndex < 0) {
@@ -257,7 +255,7 @@ function useDataGridSearch<TData>({
 
 	// Compute search match data for targeted row re-renders
 	// Maps rowIndex -> Set of columnIds that have matches in that row
-	const searchMatchesByRow = React.useMemo(() => {
+	const searchMatchesByRow = useMemo(() => {
 		if (searchMatches.length === 0) {
 			return null;
 		}
@@ -273,7 +271,7 @@ function useDataGridSearch<TData>({
 		return rowMap;
 	}, [searchMatches]);
 
-	const activeSearchMatch = React.useMemo<CellPosition | null>(() => {
+	const activeSearchMatch = useMemo<CellPosition | null>(() => {
 		if (matchIndex < 0 || searchMatches.length === 0) {
 			return null;
 		}

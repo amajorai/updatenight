@@ -1,20 +1,15 @@
-// biome-ignore lint/performance/noNamespaceImport: React namespace used for ref types
-
 import { useCallbackRef } from "@updatenight/ui/hooks/use-callback-ref";
-import * as React from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 export function useDebouncedCallback<T extends (...args: never[]) => unknown>(
 	callback: T,
 	delay: number
 ) {
 	const handleCallback = useCallbackRef(callback);
-	const debounceTimerRef = React.useRef(0);
-	React.useEffect(
-		() => () => window.clearTimeout(debounceTimerRef.current),
-		[]
-	);
+	const debounceTimerRef = useRef(0);
+	useEffect(() => () => window.clearTimeout(debounceTimerRef.current), []);
 
-	const setValue = React.useCallback(
+	const setValue = useCallback(
 		(...args: Parameters<T>) => {
 			window.clearTimeout(debounceTimerRef.current);
 			debounceTimerRef.current = window.setTimeout(
