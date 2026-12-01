@@ -11,8 +11,8 @@ import {
 	AVATAR,
 	FIELD,
 	PANEL,
-	pillClass,
 	PRIMARY_ACTION,
+	pillClass,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";

@@ -1,10 +1,13 @@
-import { buttonVariants } from "@updatenight/ui/components/button";
 import { Card, CardContent } from "@updatenight/ui/components/card";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ErrorState } from "@/src/components/error-state";
+import {
+	SECONDARY_ACTION,
+	SECTION_TITLE,
+} from "@/src/components/gallery/gallery-classes";
 import OrgSwitcher from "@/src/components/org-switcher";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
@@ -50,14 +53,12 @@ export default async function OrganizationsPage() {
 
 			<section
 				aria-label="Organization management"
-				className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5"
+				className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-frame p-5"
 				data-testid="organization-index-switcher"
 			>
 				<div>
-					<h2 className="font-medium text-sm">
-						Create or switch organizations
-					</h2>
-					<p className="mt-1 text-muted-foreground text-xs">
+					<h2 className={SECTION_TITLE}>Create or switch organizations</h2>
+					<p className="mt-1 text-[13px] text-foreground/55">
 						Use the menu to create a workspace or select one to manage.
 					</p>
 				</div>
@@ -65,7 +66,7 @@ export default async function OrganizationsPage() {
 			</section>
 
 			<section aria-labelledby="your-organizations-title" className="space-y-3">
-				<h2 className="font-semibold text-base" id="your-organizations-title">
+				<h2 className={SECTION_TITLE} id="your-organizations-title">
 					Your organizations
 				</h2>
 				{loadFailed && (
@@ -73,6 +74,7 @@ export default async function OrganizationsPage() {
 				)}
 				{!loadFailed && organizations.length === 0 && (
 					<EmptyState
+						className="bg-frame"
 						description="Create one from the organization menu above."
 						title="No organizations yet"
 					/>
@@ -80,7 +82,7 @@ export default async function OrganizationsPage() {
 				{!loadFailed && organizations.length > 0 && (
 					<div className="space-y-3">
 						{organizations.map((organization) => (
-							<Card key={organization.id} size="sm">
+							<Card className="bg-frame" key={organization.id} size="sm">
 								<CardContent className="flex items-center justify-between gap-4 py-4">
 									<div className="min-w-0">
 										<p className="truncate font-medium text-sm">
@@ -91,10 +93,7 @@ export default async function OrganizationsPage() {
 										</p>
 									</div>
 									<Link
-										className={buttonVariants({
-											size: "sm",
-											variant: "outline",
-										})}
+										className={`${SECONDARY_ACTION} h-9 bg-background`}
 										href={`/org/${encodeURIComponent(organization.slug)}`}
 									>
 										Manage

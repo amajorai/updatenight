@@ -6,8 +6,8 @@ import { EmptyState } from "@/src/components/community/empty-state";
 import { RailNote } from "@/src/components/community/rail-note";
 import { TalentCard } from "@/src/components/community/talent-card";
 import {
-	pillClass,
 	PRIMARY_ACTION,
+	pillClass,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";

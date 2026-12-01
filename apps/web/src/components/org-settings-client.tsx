@@ -234,7 +234,7 @@ function GeneralTab({
 
 	return (
 		<div className="space-y-4">
-			<Card size="sm">
+			<Card className="bg-frame" size="sm">
 				<CardHeader>
 					<CardTitle>Logo</CardTitle>
 				</CardHeader>
@@ -294,7 +294,7 @@ function GeneralTab({
 				</CardContent>
 			</Card>
 
-			<Card size="sm">
+			<Card className="bg-frame" size="sm">
 				<CardHeader>
 					<CardTitle>Organization Name</CardTitle>
 				</CardHeader>
@@ -320,7 +320,7 @@ function GeneralTab({
 			</Card>
 
 			{currentRole === "owner" && (
-				<Card className="border border-destructive/20" size="sm">
+				<Card className="border border-destructive/20 bg-frame" size="sm">
 					<CardHeader>
 						<CardTitle className="text-destructive">Danger Zone</CardTitle>
 					</CardHeader>
@@ -439,7 +439,7 @@ function MembersTab({
 	}
 
 	return (
-		<Card size="sm">
+		<Card className="bg-frame" size="sm">
 			<CardHeader>
 				<CardTitle>Members ({org.members.length})</CardTitle>
 			</CardHeader>
@@ -587,7 +587,7 @@ function InvitationsTab({
 	return (
 		<div className="space-y-4">
 			{canManage && (
-				<Card size="sm">
+				<Card className="bg-frame" size="sm">
 					<CardHeader>
 						<CardTitle>Invite Member</CardTitle>
 					</CardHeader>
@@ -621,7 +621,7 @@ function InvitationsTab({
 				</Card>
 			)}
 
-			<Card size="sm">
+			<Card className="bg-frame" size="sm">
 				<CardHeader>
 					<CardTitle>Pending Invitations ({pending.length})</CardTitle>
 				</CardHeader>

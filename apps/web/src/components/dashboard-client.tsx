@@ -4,7 +4,9 @@ import { Button } from "@updatenight/ui/components/button";
 import Link from "next/link";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import { DiscoveryRow } from "@/src/components/discovery";
-import { NewsItem as NewsRow } from "@/src/components/news-item";
+import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
+import { HomeNewsBoard } from "@/src/components/home/home-news-board";
+import { PageHeader } from "@/src/components/page-header";
 import { authClient } from "@/src/lib/auth-client";
 
 interface NewsItem {
@@ -62,40 +64,37 @@ export function DashboardClient({
 
 	return (
 		<>
-			<div className="flex items-center justify-between border-foreground/[0.06] border-b py-4">
-				<div>
-					<p className="font-medium text-foreground text-sm">
-						{session.user.name}
-					</p>
-					<p className="text-foreground/40 text-xs">
-						{hasProSubscription ? "Pro plan" : "Free plan"}
-					</p>
-				</div>
-				{hasProSubscription ? (
-					<Button
-						onClick={async () => {
-							await authClient.customer.portal();
-						}}
-						size="sm"
-						type="button"
-						variant="outline"
-					>
-						Manage subscription
-					</Button>
-				) : (
-					<Button
-						onClick={async () => {
-							await authClient.checkout({ slug: "pro" });
-						}}
-						size="sm"
-						type="button"
-					>
-						Upgrade to Pro
-					</Button>
-				)}
-			</div>
+			<PageHeader
+				actions={
+					hasProSubscription ? (
+						<Button
+							onClick={async () => {
+								await authClient.customer.portal();
+							}}
+							size="sm"
+							type="button"
+							variant="outline"
+						>
+							Manage subscription
+						</Button>
+					) : (
+						<Button
+							onClick={async () => {
+								await authClient.checkout({ slug: "pro" });
+							}}
+							size="sm"
+							type="button"
+						>
+							Upgrade to Pro
+						</Button>
+					)
+				}
+				className="mb-12"
+				eyebrow={hasProSubscription ? "Pro plan" : "Free plan"}
+				title={session.user.name || "Your dashboard"}
+			/>
 
-			<div className="py-8">
+			<div>
 				{hasPersonalization ? (
 					<>
 						{categoryRows.map((row) => (
@@ -123,18 +122,15 @@ export function DashboardClient({
 						)}
 					</>
 				) : (
-					<div className="mb-10 rounded-xl border border-foreground/[0.06] bg-foreground/[0.02] p-8 text-center">
-						<p className="mb-1 font-medium text-foreground text-sm">
+					<div className="mb-16 rounded-3xl bg-frame px-6 py-12 text-center sm:py-16">
+						<p className="font-display text-[30px] text-foreground leading-none sm:text-[40px]">
 							Your feed will personalize as you explore
 						</p>
-						<p className="mb-4 text-foreground/40 text-xs">
+						<p className="mx-auto mt-4 max-w-md text-[15px] text-foreground/55 leading-relaxed">
 							Save tools, skills, and MCP servers to see recommendations based
 							on your interests.
 						</p>
-						<Link
-							className="text-primary text-xs hover:underline"
-							href="/tools"
-						>
+						<Link className={`${PRIMARY_ACTION} mt-7`} href="/tools">
 							Browse the catalog
 						</Link>
 					</div>
@@ -159,26 +155,7 @@ export function DashboardClient({
 					/>
 				)}
 
-				{news.length > 0 && (
-					<section>
-						<div className="mb-4 flex items-center justify-between">
-							<h2 className="font-semibold text-base text-foreground">
-								Latest news
-							</h2>
-							<Link
-								className="text-muted-foreground text-xs transition-colors hover:text-foreground"
-								href="/news"
-							>
-								See all
-							</Link>
-						</div>
-						<div className="-mx-3 flex flex-col gap-1">
-							{news.map((item) => (
-								<NewsRow item={item} key={item._id} />
-							))}
-						</div>
-					</section>
-				)}
+				<HomeNewsBoard news={news} />
 			</div>
 		</>
 	);

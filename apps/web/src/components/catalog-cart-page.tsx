@@ -124,7 +124,7 @@ export function CatalogCartPage() {
 			{!hydrated && (
 				<div
 					aria-live="polite"
-					className="rounded-2xl border border-border bg-card/50 px-6 py-12 text-center text-muted-foreground text-sm"
+					className="rounded-2xl bg-frame px-6 py-12 text-center text-[14px] text-foreground/55"
 				>
 					Loading your stack...
 				</div>
@@ -148,7 +148,7 @@ export function CatalogCartPage() {
 				) : (
 					<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
 						<section aria-label="Stack items" className="min-w-0">
-							<div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-border/70 border-b px-1 pb-3">
+							<div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-border border-b px-1 pb-3">
 								<p aria-live="polite" className="text-muted-foreground text-sm">
 									<span className="font-medium text-foreground">
 										{selectedCount}
@@ -187,10 +187,10 @@ export function CatalogCartPage() {
 						</section>
 
 						<aside className="lg:sticky lg:top-6">
-							<div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+							<div className="rounded-2xl bg-frame p-5">
 								<div className="flex items-start justify-between gap-3">
 									<div>
-										<h2 className="font-semibold text-base">
+										<h2 className="font-medium text-[15px] tracking-[-0.01em]">
 											Ready for your agent
 										</h2>
 										<p className="mt-1 text-muted-foreground text-xs">
@@ -319,7 +319,7 @@ function CartItemCard({
 	const showInstructions = instructionsOpen || Boolean(item.instructions);
 
 	return (
-		<article className="rounded-2xl border border-border bg-card/70 p-4 transition-colors hover:border-foreground/15 sm:p-5">
+		<article className="rounded-2xl bg-frame p-4 transition-colors hover:bg-frame-hover sm:p-5">
 			<div className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 gap-y-4 sm:grid-cols-[20px_minmax(0,1fr)_auto] sm:items-start">
 				<input
 					aria-label={`Select ${item.name}`}
@@ -330,17 +330,17 @@ function CartItemCard({
 				/>
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-2">
-						<span className="rounded-full border border-border bg-background px-2 py-0.5 font-medium text-[10px] text-muted-foreground uppercase tracking-wide">
+						<span className="inline-flex h-6 items-center rounded-full bg-background px-2.5 font-medium text-[11.5px] text-foreground">
 							{KIND_LABELS[item.kind]}
 						</span>
 						<Link
-							className="truncate font-semibold text-sm tracking-tight hover:underline"
+							className="truncate font-medium text-[15px] tracking-[-0.01em] hover:underline"
 							href={item.href}
 						>
 							{item.name}
 						</Link>
 					</div>
-					<p className="mt-1.5 text-muted-foreground text-xs leading-relaxed">
+					<p className="mt-1.5 text-[13px] text-foreground/55 leading-relaxed">
 						{item.tagline}
 					</p>
 					<div className="mt-3 flex flex-wrap items-center gap-2">

@@ -7,6 +7,11 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import {
+	PANEL,
+	PRIMARY_ACTION,
+	SECTION_TITLE,
+} from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { getDiceBearUrl } from "@/src/lib/avatar";
@@ -205,18 +210,18 @@ export function AccountClient({
 		: "";
 
 	return (
-		<PageShell className="space-y-4" width="narrow">
+		<PageShell className="space-y-5" width="narrow">
 			<PageHeader
 				className="mb-6"
 				subtitle="Your profile, plan and usage."
 				title="Account"
 			/>
 
-			<div className="rounded-xl border border-border p-4">
-				<h2 className="mb-4 font-semibold text-foreground text-sm">Profile</h2>
+			<div className={PANEL}>
+				<h2 className={`${SECTION_TITLE} mb-4`}>Profile</h2>
 				<div className="flex items-start gap-4">
 					<div className="relative shrink-0">
-						<div className="relative h-14 w-14 overflow-hidden rounded-full">
+						<div className="relative h-14 w-14 overflow-hidden rounded-full ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
 							{/* biome-ignore lint/performance/noImgElement: external/dynamic avatar URL */}
 							{/* biome-ignore lint/correctness/useImageSize: size controlled via className prop */}
 							<img
@@ -356,8 +361,8 @@ export function AccountClient({
 				/>
 			</div>
 
-			<div className="rounded-xl border border-border p-4">
-				<h2 className="mb-4 font-semibold text-foreground text-sm">Plan</h2>
+			<div className={PANEL}>
+				<h2 className={`${SECTION_TITLE} mb-4`}>Plan</h2>
 				<div className="space-y-4">
 					<div className="flex items-center justify-between">
 						<div>
@@ -371,10 +376,7 @@ export function AccountClient({
 							)}
 						</div>
 						{user.tier === "free" && (
-							<Link
-								className="rounded-md bg-foreground px-3 py-1.5 text-background text-sm"
-								href="/pricing"
-							>
+							<Link className={PRIMARY_ACTION} href="/pricing">
 								Upgrade
 							</Link>
 						)}
@@ -388,7 +390,7 @@ export function AccountClient({
 									{usageLabel(pct)}
 								</p>
 							</div>
-							<div className="h-2 w-full overflow-hidden rounded-full bg-foreground/10">
+							<div className="h-2 w-full overflow-hidden rounded-full bg-background">
 								<div
 									className={`h-full rounded-full transition-all ${getUsageBarClass(pct)}`}
 									style={{ width: `${pct}%` }}

@@ -8,6 +8,7 @@ import { Label } from "@updatenight/ui/components/label";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useConfirm } from "@/src/components/confirm-dialog";
+import { EYEBROW, TAG } from "@/src/components/gallery/gallery-classes";
 import {
 	addOrgToolAction,
 	deleteOrgToolAction,
@@ -123,12 +124,13 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 	}
 
 	return (
-		<div className="mt-12 border-foreground/10 border-t pt-8">
+		<section className="mx-4 mt-8 mb-16 rounded-3xl bg-frame p-5 sm:mx-8 sm:p-8 min-[1152px]:mx-auto min-[1152px]:max-w-[1088px]">
 			{confirmDialog}
-			<h2 className="mb-1 font-semibold text-foreground text-lg">
-				Private Tools
+			<p className={EYEBROW}>Your organization</p>
+			<h2 className="mt-2 font-display text-[32px] text-foreground leading-none sm:text-[40px]">
+				Private tools
 			</h2>
-			<p className="mb-6 text-foreground/50 text-sm">
+			<p className="mt-3 mb-6 max-w-xl text-[15px] text-foreground/55 leading-relaxed">
 				Tools only visible to your organization. Submit any of them publicly to
 				add to the directory.
 			</p>
@@ -169,7 +171,7 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 				<div className="space-y-2">
 					{[1, 2, 3].map((i) => (
 						<div
-							className="h-14 animate-pulse rounded-md bg-foreground/5"
+							className="h-14 animate-pulse rounded-xl bg-background"
 							key={i}
 						/>
 					))}
@@ -177,40 +179,37 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 			)}
 			{!loading && tools.length === 0 && (
 				<EmptyState
-					className="py-6"
+					className="bg-background py-8"
 					description="Add a URL above."
 					title="No private tools yet"
 				/>
 			)}
 			{!loading && tools.length > 0 && (
-				<div className="space-y-2">
+				<div className="divide-y divide-border overflow-hidden rounded-2xl bg-background">
 					{tools.map((tool) => (
-						<div
-							className="flex items-center gap-3 rounded-md border border-foreground/8 p-3"
-							key={tool._id}
-						>
+						<div className="flex items-center gap-3 px-4 py-3" key={tool._id}>
 							{tool.ogImage && (
 								<img
 									alt=""
 									aria-hidden="true"
-									className="size-8 shrink-0 rounded object-cover"
+									className="size-9 shrink-0 rounded-[10px] object-cover ring-1 ring-black/[0.06] dark:ring-white/[0.08]"
 									height={32}
 									src={tool.ogImage}
 									width={32}
 								/>
 							)}
 							<div className="min-w-0 flex-1">
-								<p className="truncate font-medium text-foreground text-sm">
+								<p className="truncate font-medium text-[14px] text-foreground">
 									{tool.name ?? tool.url}
 								</p>
 								{tool.tagline && (
-									<p className="truncate text-foreground/50 text-xs">
+									<p className="truncate text-[13px] text-foreground/55">
 										{tool.tagline}
 									</p>
 								)}
 								<div className="mt-0.5 flex items-center gap-2">
 									<a
-										className="truncate text-foreground/30 text-xs hover:text-foreground/50"
+										className="truncate text-[12.5px] text-foreground/40 hover:text-foreground/70"
 										href={tool.url}
 										rel="noopener noreferrer"
 										target="_blank"
@@ -218,15 +217,13 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 										{tool.url}
 									</a>
 									{tool.ownedByOrg && (
-										<span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-primary text-xs">
-											Ours
-										</span>
+										<span className={`${TAG} h-6 shrink-0`}>Ours</span>
 									)}
 								</div>
 							</div>
 							<div className="flex shrink-0 items-center gap-2">
 								{tool.submittedPublicly ? (
-									<span className="text-foreground/40 text-xs">
+									<span className="text-[12.5px] text-foreground/45">
 										Submitted for review
 									</span>
 								) : (
@@ -250,6 +247,6 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 					))}
 				</div>
 			)}
-		</div>
+		</section>
 	);
 }

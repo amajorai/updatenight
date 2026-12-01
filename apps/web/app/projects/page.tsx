@@ -10,8 +10,8 @@ import { EmptyState } from "@/src/components/community/empty-state";
 import { ProjectCard } from "@/src/components/community/project-card";
 import { RailNote } from "@/src/components/community/rail-note";
 import {
-	pillClass,
 	PRIMARY_ACTION,
+	pillClass,
 	SECONDARY_ACTION,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";

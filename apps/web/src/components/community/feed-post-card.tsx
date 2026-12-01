@@ -211,8 +211,8 @@ export function FeedPostCard({
 						/>
 						<Button
 							aria-label="Post reply"
-							disabled={!reply.trim() || saving}
 							className="rounded-full"
+							disabled={!reply.trim() || saving}
 							size="icon"
 							type="submit"
 						>
