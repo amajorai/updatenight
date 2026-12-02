@@ -106,7 +106,7 @@ export async function loadDealsDeps(options: {
 		fetcher: createPoliteFetcher({
 			network: { fetchHtml: fetchPublicHtml, fetchText: fetchPublicText },
 		}),
-		githubToken: env.GITHUB_TOKEN,
+		githubToken: env.GITHUB_PUBLIC_TOKEN,
 		limitError: (error) => {
 			const retryAt = retryAtOf(error);
 			return retryAt ? new StageLimitError(options.stage, retryAt) : undefined;

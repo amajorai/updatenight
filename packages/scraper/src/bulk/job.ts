@@ -12,6 +12,39 @@ export const BULK_KINDS = [
 	"trending",
 ] as const satisfies readonly ShareKind[];
 
+/** The kinds `bulk auto` stores and runs through the AI stages itself. */
+export const AUTO_KINDS = [
+	"feed",
+	"trending",
+] as const satisfies readonly ShareKind[];
+
+/**
+ * The kinds `bulk all` runs when no --kind is given: the chat and stars
+ * rows, never the auto scrape's, so both can run at once without working
+ * the same rows twice.
+ */
+export const BULK_ALL_DEFAULT_KINDS: readonly ShareKind[] = BULK_KINDS.filter(
+	(kind) => !(AUTO_KINDS as readonly ShareKind[]).includes(kind)
+);
+
+/** `--kind discord,feed` for the AI stages; "all" means every bulk kind. */
+export function parseShareKinds(value: string | undefined): ShareKind[] {
+	const parts = (value ?? "")
+		.split(",")
+		.map((part) => part.trim())
+		.filter(Boolean);
+	if (parts.length === 1 && parts[0] === "all") {
+		return [...BULK_KINDS];
+	}
+	const known = BULK_KINDS as readonly string[];
+	if (parts.length === 0 || !parts.every((part) => known.includes(part))) {
+		throw new Error(
+			`--kind needs a comma list of ${BULK_KINDS.join(", ")}, or all`
+		);
+	}
+	return [...new Set(parts)] as ShareKind[];
+}
+
 /**
  * RawSource filter for rows of `kinds` the bulk pipeline owns. A github row
  * belongs to it only when it came from the stars source: older github rows

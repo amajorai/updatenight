@@ -31,6 +31,8 @@ function star(
 			pushed_at: "2026-10-01T00:00:00Z",
 			archived: false,
 			fork: false,
+			private: false,
+			visibility: "public",
 			...overrides,
 		},
 	};
@@ -82,6 +84,36 @@ describe("parseStarredItems", () => {
 		expect(parsed.messages.map((message) => message.id)).toEqual([
 			"star:acme/tool",
 		]);
+	});
+
+	test("a private or internal repo is dropped before anything reads it, and a missing flag counts as private", () => {
+		const { private: _flag, ...unflagged } = star("no/flag").repo;
+		const parsed = parseStarredItems([
+			star("acme/tool"),
+			star("Owner/Secret", {
+				private: true,
+				visibility: "private",
+				description: "secret plans",
+			}),
+			star("corp/internal", { visibility: "internal" }),
+			{ starred_at: "2024-05-01T10:00:00Z", repo: unflagged },
+			star("old/private", { private: true, archived: true }),
+		]);
+		expect(parsed.messages.map((message) => message.id)).toEqual([
+			"star:acme/tool",
+		]);
+		expect(parsed.privateUrls).toEqual([
+			"https://github.com/owner/secret",
+			"https://github.com/corp/internal",
+			"https://github.com/no/flag",
+			"https://github.com/old/private",
+		]);
+		// A private repo is not counted as archived either: it is gone first.
+		expect(parsed.archived).toBe(0);
+		const text = JSON.stringify(parsed.messages);
+		for (const hidden of ["secret", "internal", "no/flag", "old/private"]) {
+			expect(text.toLowerCase()).not.toContain(hidden);
+		}
 	});
 
 	test("a star becomes exactly one share: no row for the homepage or description links", () => {

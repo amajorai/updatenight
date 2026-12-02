@@ -1,7 +1,20 @@
 import { env } from "@updatenight/env/server";
+import { isPublicRepo } from "@updatenight/types/github-visibility";
 import { capturePageImages, extractReadmeImages } from "./images.ts";
 
 const MAX_RETRIES = 3;
+
+/**
+ * A GitHub link whose repo is private or internal. Thrown past every
+ * fallback, so no entry or story is ever made from it, not even from the
+ * URL alone.
+ */
+export class PrivateRepoError extends Error {
+	constructor(owner: string, repo: string) {
+		super(`GitHub repo ${owner}/${repo} is not public; it is never read`);
+		this.name = "PrivateRepoError";
+	}
+}
 const RETRY_BASE_MS = 2000;
 
 export async function withTimeout<T>(
@@ -82,26 +95,35 @@ async function fetchGitHubContent(
 	owner: string,
 	repo: string
 ): Promise<{ content: string; readmeMarkdown: string }> {
-	const headers = {
+	// Public repositories only: the answers reach the model.
+	const headers: Record<string, string> = {
 		Accept: "application/vnd.github+json",
-		Authorization: `token ${env.GITHUB_TOKEN}`,
+		...(env.GITHUB_PUBLIC_TOKEN
+			? { Authorization: `token ${env.GITHUB_PUBLIC_TOKEN}` }
+			: {}),
 	};
 
-	const [repoRes, readmeRes] = await Promise.allSettled([
-		fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers }),
-		fetch(`https://api.github.com/repos/${owner}/${repo}/readme`, { headers }),
-	]);
-
-	const parts: string[] = [];
-
-	if (repoRes.status === "fulfilled" && repoRes.value.ok) {
-		const data = (await repoRes.value.json()) as Record<string, unknown>;
-		parts.push(...parseRepoData(data));
+	// The repo first: a private one stops here, before its README is read
+	// and before any of its fields reach the model.
+	const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+		headers,
+	});
+	if (!repoRes.ok) {
+		return { content: "", readmeMarkdown: "" };
 	}
+	const data = (await repoRes.json()) as Record<string, unknown>;
+	if (!isPublicRepo(data)) {
+		throw new PrivateRepoError(owner, repo);
+	}
+	const parts = parseRepoData(data);
 
 	let readmeMarkdown = "";
-	if (readmeRes.status === "fulfilled" && readmeRes.value.ok) {
-		const data = (await readmeRes.value.json()) as { content?: string };
+	const readmeRes = await fetch(
+		`https://api.github.com/repos/${owner}/${repo}/readme`,
+		{ headers }
+	).catch(() => null);
+	if (readmeRes?.ok) {
+		const data = (await readmeRes.json()) as { content?: string };
 		if (data.content) {
 			readmeMarkdown = Buffer.from(data.content, "base64").toString("utf8");
 			parts.push(`\nREADME:\n${readmeMarkdown.slice(0, 6000)}`);
@@ -125,7 +147,10 @@ export async function fetchPageContent(
 				`github-api ${url}`
 			);
 			return { rawHtml: "", pageContent, readmeMarkdown };
-		} catch {
+		} catch (error) {
+			if (error instanceof PrivateRepoError) {
+				throw error;
+			}
 			return { rawHtml: "", pageContent: `URL: ${url}` };
 		}
 	}

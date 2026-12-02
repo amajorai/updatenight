@@ -81,7 +81,8 @@ export async function loadPipelineDeps(
 	const { env } = await import("@updatenight/env/server");
 	const { assertPublicHttpsUrl } = await import("../component-libraries.ts");
 	const { createCoverServices } = await import("./covers.ts");
-	const contentDeps: ContentDeps = { githubToken: env.GITHUB_TOKEN };
+	// Public repositories only: the answers reach the model.
+	const contentDeps: ContentDeps = { githubToken: env.GITHUB_PUBLIC_TOKEN };
 	const { loadNewsImageDeps } = await import("./news-image.ts");
 	const newsImages = await loadNewsImageDeps().catch(() => undefined);
 	const fetchContent = (url: string) => fetchSourceContent(url, contentDeps);

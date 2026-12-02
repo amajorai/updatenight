@@ -1,10 +1,14 @@
 import { env } from "@updatenight/env/server";
 import type { RawCandidate } from "@updatenight/types";
+import {
+	isPublicRepo,
+	type RepoVisibility,
+} from "@updatenight/types/github-visibility";
 
 const PLACEHOLDER_HOMEPAGE =
 	/^https?:\/\/(www\.)?(example\.com|localhost|placeholder\.com)\/?$/i;
 
-interface GitHubRepo {
+interface GitHubRepo extends RepoVisibility {
 	description: string | null;
 	full_name: string;
 	homepage: string | null;
@@ -32,8 +36,9 @@ async function fetchStarPage(page: number): Promise<GitHubRepo[]> {
 	const headers: Record<string, string> = {
 		Accept: "application/vnd.github+json",
 	};
-	if (env.GITHUB_TOKEN) {
-		headers.Authorization = `token ${env.GITHUB_TOKEN}`;
+	// Public repositories only: never a token that can read private ones.
+	if (env.GITHUB_PUBLIC_TOKEN) {
+		headers.Authorization = `token ${env.GITHUB_PUBLIC_TOKEN}`;
 	}
 	if (!env.GITHUB_USERNAME) {
 		throw new Error(
@@ -63,6 +68,11 @@ export async function discoverGitHubStars(
 		}
 
 		for (const repo of repos) {
+			// A private star never leaves this function: not to the model,
+			// not to the queue.
+			if (!isPublicRepo(repo)) {
+				continue;
+			}
 			// Always scrape html_url (GitHub page with README + topics).
 			// Real homepage is embedded in rawText as a hint for the AI.
 			candidates.push({

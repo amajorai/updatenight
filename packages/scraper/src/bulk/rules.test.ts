@@ -106,6 +106,7 @@ describe("triage answers", () => {
 				repo: {
 					full_name: "someone/minecraft-mod",
 					html_url: "https://github.com/someone/minecraft-mod",
+					private: false,
 					description: "A Minecraft mod",
 					topics: ["minecraft", "forge"],
 					language: "Java",

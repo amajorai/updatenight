@@ -52,7 +52,7 @@ export async function runGithubWatchJob(
 	const { connectMongo, Entry } = await import("@updatenight/db");
 	await connectMongo();
 	const network = defaultDiscoveryNetwork(
-		process.env.GITHUB_TOKEN || undefined
+		process.env.GITHUB_PUBLIC_TOKEN || undefined
 	);
 	const state: DiscoveryRunState = {};
 	const limit = Math.min(

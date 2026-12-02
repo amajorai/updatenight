@@ -316,6 +316,7 @@ integrationTest(
 				repo: {
 					full_name: "fresh/tool",
 					html_url: "https://github.com/fresh/tool",
+					private: false,
 					description: "A fresh tool",
 					homepage: "https://fresh.dev",
 				},
@@ -325,6 +326,7 @@ integrationTest(
 				repo: {
 					full_name: "chat/shared",
 					html_url: "https://github.com/chat/shared",
+					private: false,
 				},
 			},
 			{
@@ -332,6 +334,7 @@ integrationTest(
 				repo: {
 					full_name: "Known/Catalogued",
 					html_url: "https://github.com/Known/Catalogued",
+					private: false,
 				},
 			},
 			{
@@ -339,6 +342,7 @@ integrationTest(
 				repo: {
 					full_name: "old/import",
 					html_url: "https://github.com/old/import",
+					private: false,
 				},
 			},
 			{
@@ -346,6 +350,7 @@ integrationTest(
 				repo: {
 					full_name: "dead/repo",
 					html_url: "https://github.com/dead/repo",
+					private: false,
 					archived: true,
 				},
 			},

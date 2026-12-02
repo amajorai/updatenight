@@ -1,3 +1,4 @@
+import { isPublicRepo } from "@updatenight/types/github-visibility";
 import { canonicalizeUrl } from "./canonical-url.ts";
 import type { EntryIndex } from "./entry-index.ts";
 import {
@@ -24,9 +25,13 @@ export interface GithubStarredItem {
 		homepage?: string | null;
 		html_url: string;
 		language?: string | null;
+		/** Always present on GitHub's answer; a missing flag counts as private. */
+		private?: boolean;
 		pushed_at?: string | null;
 		stargazers_count?: number;
 		topics?: string[];
+		/** "public", "private" or "internal". */
+		visibility?: string;
 	};
 	starred_at: string;
 }
@@ -103,15 +108,32 @@ export interface ParsedStars {
 	/** Archived repos, left out at ingest. */
 	archived: number;
 	messages: SourceMessage[];
+	/**
+	 * Canonical URLs of private and internal repos. Nothing else of them is
+	 * kept: no name, description or topics reach a message, the model or
+	 * the database. Ingest uses the URLs only to close rows of older runs.
+	 */
+	privateUrls: string[];
 }
 
-/** Source messages for the stars worth storing, archived repos counted apart. */
+/**
+ * Source messages for the stars worth storing. Private and internal repos
+ * are dropped first, before anything else reads them; archived repos are
+ * counted apart.
+ */
 export function parseStarredItems(
 	items: readonly GithubStarredItem[]
 ): ParsedStars {
-	const parsed: ParsedStars = { archived: 0, messages: [] };
+	const parsed: ParsedStars = { archived: 0, messages: [], privateUrls: [] };
 	for (const item of items) {
 		if (!(item?.repo?.full_name && item.repo.html_url && item.starred_at)) {
+			continue;
+		}
+		if (!isPublicRepo(item.repo)) {
+			const url = canonicalizeUrl(item.repo.html_url);
+			if (url) {
+				parsed.privateUrls.push(url);
+			}
 			continue;
 		}
 		if (item.repo.archived) {
@@ -126,7 +148,7 @@ export function parseStarredItems(
 export class GithubRateLimitError extends Error {
 	constructor(resetAt: Date | null) {
 		super(
-			`GitHub rate limit reached while reading stars${resetAt ? `; it resets at ${resetAt.toISOString()}` : ""}. Nothing was stored; run again later or set GITHUB_TOKEN.`
+			`GitHub rate limit reached while reading stars${resetAt ? `; it resets at ${resetAt.toISOString()}` : ""}. Nothing was stored; run again later or set GITHUB_PUBLIC_TOKEN.`
 		);
 		this.name = "GithubRateLimitError";
 	}
@@ -146,7 +168,7 @@ function resetTime(response: Response): Date | null {
 }
 
 /**
- * Every public star of `user`, newest first, following the `next` link.
+ * Every star of `user` that GitHub returns (private ones too when the token can read them; parseStarredItems drops those), newest first, following the `next` link.
  * A rate limit or any other error throws: never a silent partial list.
  */
 export async function fetchStarredItems(

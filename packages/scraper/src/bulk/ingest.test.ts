@@ -44,6 +44,7 @@ function star(name: string, fields: Partial<GithubStarredItem["repo"]> = {}) {
 			full_name: name,
 			html_url: `https://github.com/${name}`,
 			description: `${name} does things`,
+			private: false,
 			...fields,
 		},
 	};

@@ -304,17 +304,19 @@ The login is found in this order: the config folders in `CLAUDE_ACCOUNT_DIRS` or
 
 ---
 
-## 10. GitHub Token (GITHUB_TOKEN)
+## 10. GitHub Token (GITHUB_PUBLIC_TOKEN)
 
-Used by the GitHub stars scraper to read a user's starred repositories.
+Optional. Raises GitHub's limit from 60 to 5,000 requests an hour for every GitHub read: the stars import, the README of each shared GitHub link, component discovery and deal contacts. Their answers reach the model, so the token must never be able to read a private repository.
 
-1. Go to [github.com/settings/tokens](https://github.com/settings/tokens).
-2. Create a **Personal access token (classic)** or a fine-grained token.
-3. Grant the `read:user` scope (classic) or read access to user data (fine-grained).
+1. Go to [github.com/settings/personal-access-tokens](https://github.com/settings/personal-access-tokens).
+2. Create a **fine-grained** token with **Repository access: Public repositories (read-only)** and no other permissions.
+3. Never use a classic token or one with the `repo` scope: it can read private repositories.
 
 ```
-GITHUB_TOKEN=ghp_your_token
+GITHUB_PUBLIC_TOKEN=github_pat_your_public_only_token
 ```
+
+`GITHUB_TOKEN` is no longer read. Private and internal repositories are dropped in code as well: a private star is never stored, and a shared link to a private repo is skipped without reading its README.
 
 ---
 
@@ -430,7 +432,7 @@ GOOGLE_GENERATIVE_AI_API_KEY=your_key
 EMBEDDING_MODEL=gemini-embedding-2
 
 # Scraper
-GITHUB_TOKEN=ghp_your_token
+GITHUB_PUBLIC_TOKEN=github_pat_your_public_only_token
 DISCORD_BOT_TOKEN=your_discord_token
 DISCORD_CHANNELS=123456789,987654321
 TG_RELAY_URL=https://your-worker.workers.dev

@@ -1,3 +1,4 @@
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { z } from "zod";
 import { canonicalizeUrl } from "./canonical-url.ts";
 import type { PipelineDeps } from "./deps.ts";
@@ -76,7 +77,34 @@ async function newsInputOf(
 	};
 }
 
+/**
+ * Writes the story of `row` once per canonical URL. When another run wrote
+ * the same URL first, the unique sourceKey refuses this write and the row
+ * links to that story instead.
+ */
 async function createNews(
+	deps: PipelineDeps,
+	row: Row,
+	news: NewsWrite,
+	now: Date
+): Promise<{ created: boolean; id: string }> {
+	const { News } = deps.models;
+	const sourceKey = canonicalizeUrl(row.url) ?? row.url;
+	try {
+		return { created: true, id: await insertNews(deps, row, news, now) };
+	} catch (error) {
+		if (!isDuplicateKeyError(error)) {
+			throw error;
+		}
+		const existing = await News.findOne({ sourceKey }).lean();
+		if (!existing) {
+			throw error;
+		}
+		return { created: false, id: String(existing._id) };
+	}
+}
+
+async function insertNews(
 	deps: PipelineDeps,
 	row: Row,
 	news: NewsWrite,
@@ -87,6 +115,7 @@ async function createNews(
 		...news,
 		sourceName: news.sourceName || hostName(row.url),
 		sourceUrl: row.url,
+		sourceKey: canonicalizeUrl(row.url) ?? row.url,
 		postedAt: row.sourceDate ? new Date(row.sourceDate) : now,
 		ingestedAt: now,
 		status: "published",
@@ -233,10 +262,11 @@ export async function runNews(
 			if (newsId) {
 				stats.linked++;
 			} else {
-				newsId = await createNews(deps, row, decision.news, now);
+				const written = await createNews(deps, row, decision.news, now);
+				newsId = written.id;
+				created = written.created;
 				index.set(row.url, newsId);
-				stats.written++;
-				created = true;
+				stats[created ? "written" : "linked"]++;
 			}
 			await RawSource.updateOne(
 				{ _id: row._id },

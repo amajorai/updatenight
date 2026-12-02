@@ -22,7 +22,11 @@ export const env = createEnv({
 
 		// GitHub stars scraping — optional, only needed for admin import feature
 		GITHUB_USERNAME: z.string().optional(),
-		GITHUB_TOKEN: z.string().min(1).optional(),
+		// A fine-grained token with read access to public repositories only.
+		// Every GitHub read of the scraper and of extract uses it, and their
+		// answers reach the model, so it must never be able to read a private
+		// repository. Optional: without it GitHub allows 60 requests an hour.
+		GITHUB_PUBLIC_TOKEN: z.string().min(1).optional(),
 
 		// Billing (Polar) — optional, billing flows disabled when absent
 		POLAR_ACCESS_TOKEN: z.string().min(1).optional(),

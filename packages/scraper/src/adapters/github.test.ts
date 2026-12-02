@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 
 const configuration: Record<string, string | undefined> = {
-	GITHUB_TOKEN: "fixture-github-credential",
+	GITHUB_PUBLIC_TOKEN: "fixture-github-credential",
+	GITHUB_TOKEN: "fixture-personal-credential",
 	GITHUB_USERNAME: "curator",
 };
 mock.module("@updatenight/env/server", () => ({ env: configuration }));
@@ -12,7 +13,9 @@ interface Repo {
 	full_name: string;
 	homepage: string | null;
 	html_url: string;
+	private?: boolean;
 	topics: string[];
+	visibility?: string;
 }
 
 function repo(n: number, fields: Partial<Repo> = {}): Repo {
@@ -21,7 +24,9 @@ function repo(n: number, fields: Partial<Repo> = {}): Repo {
 		full_name: `owner/repo-${n}`,
 		homepage: null,
 		html_url: `https://github.com/owner/repo-${n}`,
+		private: false,
 		topics: [],
+		visibility: "public",
 		...fields,
 	};
 }
@@ -55,7 +60,7 @@ function stubPages(pages: Array<Repo[] | Response>): Call[] {
 
 afterEach(() => {
 	mock.restore();
-	configuration.GITHUB_TOKEN = "fixture-github-credential";
+	configuration.GITHUB_PUBLIC_TOKEN = "fixture-github-credential";
 	configuration.GITHUB_USERNAME = "curator";
 });
 
@@ -83,8 +88,8 @@ describe("discoverGitHubStars", () => {
 		expect(found[0].discoveredAt).toBeInstanceOf(Date);
 	});
 
-	test("sends no authorization header without a token", async () => {
-		configuration.GITHUB_TOKEN = undefined;
+	test("sends no authorization header without the public token, never the personal one", async () => {
+		configuration.GITHUB_PUBLIC_TOKEN = undefined;
 		const calls = stubPages([[repo(1)]]);
 		await discoverGitHubStars();
 		expect(new Headers(calls[0].init?.headers).has("authorization")).toBe(
@@ -134,6 +139,30 @@ describe("discoverGitHubStars", () => {
 			"owner/repo-2",
 		]);
 		expect(calls).toHaveLength(1);
+	});
+});
+
+describe("private stars", () => {
+	test("a private or internal star never becomes a candidate, and a repo without a visibility flag counts as private", async () => {
+		const { private: _flag, ...unflagged } = repo(4);
+		stubPages([
+			[
+				repo(1),
+				repo(2, { private: true, visibility: "private" }),
+				repo(3, { private: false, visibility: "internal" }),
+				unflagged,
+				repo(5),
+			],
+		]);
+		const found = await discoverGitHubStars();
+		expect(found.map((c) => c.sourceRef)).toEqual([
+			"owner/repo-1",
+			"owner/repo-5",
+		]);
+		const text = found.map((c) => c.rawText).join(" | ");
+		for (const hidden of ["repo-2", "repo-3", "repo-4"]) {
+			expect(text).not.toContain(hidden);
+		}
 	});
 });
 

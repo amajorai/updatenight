@@ -191,6 +191,36 @@ describe("news stage", () => {
 		expect(fake.RawSource.byId(second)?.processed).toBeTrue();
 	});
 
+	test("every written story carries its canonical URL as a unique key", async () => {
+		const fake = setup();
+		fake.RawSource.seed(newsRow("https://www.keyed.dev/post/?utm_source=x"));
+		await runNews(fake.deps);
+		expect(fake.News.docs[0]?.sourceKey).toBe("https://keyed.dev/post");
+	});
+
+	test("a story another run wrote meanwhile is linked, not written twice", async () => {
+		const url = "https://race.dev/post";
+		let other: string | undefined;
+		const fake = fakeDeps({
+			// The other run writes the same story while this run waits on the model.
+			answer: (prompt) => {
+				other = fake.News.seed({ sourceUrl: url, sourceKey: url, title: "x" });
+				return answerByUrl()(prompt);
+			},
+			content: (page) => okPage(page, "Acme released version 2. "),
+		});
+		const row = fake.RawSource.seed(newsRow(url));
+
+		const result = await runNews(fake.deps);
+
+		expect(result).toMatchObject({ written: 0, linked: 1, errors: 0 });
+		expect(fake.News.docs).toHaveLength(1);
+		expect(fake.RawSource.byId(row)).toMatchObject({
+			newsId: other,
+			processed: true,
+		});
+	});
+
 	test("a row with nothing to read is skipped without a call", async () => {
 		const fake = setup({}, { "https://empty.dev/post": EMPTY_PAGE("x") });
 		const empty = fake.RawSource.seed(newsRow("https://empty.dev/post"));

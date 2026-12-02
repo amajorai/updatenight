@@ -12,6 +12,10 @@ const newsSchema = new Schema(
 		title: { type: String, required: true },
 		summary: { type: String, required: true },
 		sourceUrl: { type: String, required: true },
+		// The canonical source URL of a story the scraper wrote: one story per
+		// URL, even when two runs write it at once. Unset on stories from the
+		// admin form and on stories written before the key existed.
+		sourceKey: { type: String },
 		sourceName: { type: String, required: true },
 		postedAt: { type: Date, required: true },
 		ingestedAt: { type: Date, required: true },
@@ -77,6 +81,12 @@ export const NEWS_TEXT_INDEX = {
 } as const;
 newsSchema.index(NEWS_TEXT_INDEX.fields, { weights: NEWS_TEXT_INDEX.weights });
 newsSchema.index({ status: 1, postedAt: -1 });
+// Partial, so the stories without a key never clash; mongoose builds it on
+// start like the other indexes of this model.
+newsSchema.index(
+	{ sourceKey: 1 },
+	{ unique: true, partialFilterExpression: { sourceKey: { $type: "string" } } }
+);
 
 const News = mongoose.models.News ?? mongoose.model("News", newsSchema);
 

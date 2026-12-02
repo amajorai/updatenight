@@ -421,7 +421,7 @@ export function promptItems(
 export function fakeDeps(options: FakeDepsOptions = {}) {
 	const RawSource = new FakeCollection("raw", [["kind", "url"]]);
 	const Entry = new FakeCollection("entry", [["kind", "slug"]]);
-	const News = new FakeCollection("news");
+	const News = new FakeCollection("news", [["sourceKey"]]);
 	const ScrapeJob = new FakeJobs();
 	const lines: string[] = [];
 	const prompts: AskedPrompt[] = [];

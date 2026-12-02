@@ -1,3 +1,4 @@
+import { isPublicRepo } from "@updatenight/types/github-visibility";
 import { fetchPublicHtml } from "../component-libraries.ts";
 import { errorMessage } from "../error-text.ts";
 import {
@@ -24,6 +25,8 @@ const GITHUB_RESERVED = new Set([
 const README_LIMIT = 6000;
 const PAGE_TEXT_LIMIT = 8000;
 const GITHUB_TIMEOUT_MS = 15_000;
+/** The error of a GitHub link whose repo is not public. */
+export const PRIVATE_REPO_ERROR = "private repository";
 
 export interface GithubRepoInfo {
 	archived: boolean;
@@ -162,11 +165,19 @@ async function fetchGithubContent(
 	if (!repoAnswer.body) {
 		throw new Error(`GitHub API ${repoAnswer.status} for ${owner}/${repo}`);
 	}
-	const info = githubRepoInfo(
-		repoAnswer.body as Record<string, unknown>,
-		owner,
-		repo
-	);
+	const body = repoAnswer.body as Record<string, unknown>;
+	// A private or internal repo is treated as a dead link: no README read,
+	// none of its fields reach the model or the catalog.
+	if (!isPublicRepo(body)) {
+		return {
+			state: "dead",
+			text: "",
+			meta: {},
+			url,
+			error: PRIVATE_REPO_ERROR,
+		};
+	}
+	const info = githubRepoInfo(body, owner, repo);
 	const [realOwner = owner, realRepo = repo] = info.fullName.split("/");
 
 	let readme = "";

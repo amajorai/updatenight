@@ -4,15 +4,14 @@ import { sleep } from "../sleep.ts";
 import { canonicalizeUrl, skipReasonForUrl } from "./canonical-url.ts";
 import type { PipelineDeps } from "./deps.ts";
 import { fetchDiscordMessages, parseChannelIds } from "./discord-source.ts";
-import { loadEntryIndex } from "./extract.ts";
 import {
 	fetchStarredItems,
-	filterStarShares,
 	type ParsedStars,
 	parseStarredItems,
 	resolveStarsUser,
 	type StarSkipCounts,
 } from "./github-stars-source.ts";
+import { closePrivateStarRows, skipHandledStars } from "./ingest-stars.ts";
 import { BULK_KINDS, bulkRowFilter, startStageJob } from "./job.ts";
 import {
 	collectShares,
@@ -51,8 +50,12 @@ export interface IngestResult extends StarSkipCounts {
 	legacyFixed: number;
 	legacyMerged: number;
 	messages: number;
+	/** Waiting star rows of older runs closed because the repo is private. */
+	privateClosed: number;
 	/** Archived starred repos, left out before they became messages. */
 	skippedArchived: number;
+	/** Private and internal starred repos, dropped before anything read them. */
+	skippedPrivate: number;
 	unchanged: number;
 	updated: number;
 	urls: number;
@@ -268,77 +271,21 @@ export async function reconcileLegacyRows(
 	return counts;
 }
 
-async function distinctUrls(
-	deps: PipelineDeps,
-	filter: object,
-	urls: readonly string[]
-): Promise<Set<string>> {
-	const found: string[] = await deps.models.RawSource.distinct("url", {
-		...filter,
-		url: { $in: [...urls] },
-	});
-	return new Set(found);
-}
-
-/**
- * Leaves out the stars the chat scrape already handled: a live Discord or
- * Telegram row for the URL, a catalog entry, or a row of the old GitHub
- * import. Stars that already have a star row pass, so a rerun changes
- * nothing.
- */
-async function skipHandledStars(
-	deps: PipelineDeps,
-	shares: readonly UrlShare[]
-): Promise<{ counts: StarSkipCounts; kept: UrlShare[] }> {
-	const stars = shares.filter((share) => share.kind === "github");
-	const others = shares.filter((share) => share.kind !== "github");
-	if (stars.length === 0) {
-		return {
-			counts: { skippedShared: 0, skippedCatalog: 0, skippedLegacy: 0 },
-			kept: others,
-		};
-	}
-	const urls = stars.map((share) => share.url);
-	const [starUrls, chatUrls, legacyUrls, entries] = await Promise.all([
-		distinctUrls(
-			deps,
-			{ kind: "github", "rawPayload.channelName": GITHUB_STARS_CHANNEL },
-			urls
-		),
-		distinctUrls(
-			deps,
-			{
-				kind: { $in: ["discord", "telegram"] },
-				mergedInto: { $exists: false },
-			},
-			urls
-		),
-		distinctUrls(
-			deps,
-			{
-				kind: "github",
-				"rawPayload.channelName": { $ne: GITHUB_STARS_CHANNEL },
-			},
-			urls
-		),
-		loadEntryIndex(deps),
-	]);
-	const filtered = filterStarShares(stars, {
-		starUrls,
-		chatUrls,
-		legacyUrls,
-		entries,
-	});
-	return { counts: filtered.counts, kept: [...others, ...filtered.kept] };
+export interface IngestMessageOptions {
+	/** Canonical URLs of private starred repos, from parseStarredItems. */
+	privateUrls?: readonly string[];
+	skippedArchived?: number;
 }
 
 /** Stores the shares in `messages`; the core of ingest, no network. */
 export async function ingestMessages(
 	deps: PipelineDeps,
 	messages: readonly SourceMessage[],
-	options: { skippedArchived?: number } = {}
+	options: IngestMessageOptions = {}
 ): Promise<IngestResult> {
 	const kinds = [...new Set(messages.map((message) => message.kind))];
+	const privateUrls = options.privateUrls ?? [];
+	const privateClosed = await closePrivateStarRows(deps, privateUrls);
 	const legacy = await reconcileLegacyRows(
 		deps,
 		kinds.length ? kinds : [...BULK_KINDS]
@@ -353,6 +300,8 @@ export async function ingestMessages(
 		legacyMerged: legacy.merged,
 		...counts,
 		skippedArchived: options.skippedArchived ?? 0,
+		skippedPrivate: privateUrls.length,
+		privateClosed,
 		...skipped,
 	};
 }
@@ -390,7 +339,11 @@ export async function loadTelegramMessages(
 	return relayPostsToSources(await fetchTelegramPosts());
 }
 
-/** The public stars of `user` (default GITHUB_USERNAME) as source messages. */
+/**
+ * The public stars of `user` (default GITHUB_USERNAME) as source messages.
+ * A token that can read private repos makes GitHub list them too;
+ * parseStarredItems drops them before anything reads their text.
+ */
 export async function loadGithubStarMessages(
 	log: (line: string) => void,
 	user?: string
@@ -399,7 +352,7 @@ export async function loadGithubStarMessages(
 	const login = resolveStarsUser(user, env.GITHUB_USERNAME);
 	const items = await fetchStarredItems(
 		login,
-		{ token: env.GITHUB_TOKEN, fetch: (url, init) => fetch(url, init) },
+		{ token: env.GITHUB_PUBLIC_TOKEN, fetch: (url, init) => fetch(url, init) },
 		log
 	);
 	return parseStarredItems(items);
@@ -438,19 +391,24 @@ export async function runIngest(
 			messages.push(...telegram);
 		}
 		let skippedArchived = 0;
+		let privateUrls: string[] = [];
 		if (
 			options.source === "github" ||
 			(options.source === "all" && (await starsUserSet(options.user)))
 		) {
 			const stars = await loadGithubStarMessages(deps.log, options.user);
 			skippedArchived = stars.archived;
+			privateUrls = stars.privateUrls;
 			messages.push(...stars.messages);
 		} else if (options.source === "all") {
 			deps.log("github: skipped, no user set (GITHUB_USERNAME or --user)");
 		}
-		const result = await ingestMessages(deps, messages, { skippedArchived });
+		const result = await ingestMessages(deps, messages, {
+			skippedArchived,
+			privateUrls,
+		});
 		deps.log(
-			`ingest: ${result.messages} messages, ${result.urls} URLs, ${result.inserted} new, ${result.updated} updated, ${result.unchanged} unchanged, legacy ${result.legacyFixed} fixed and ${result.legacyMerged} merged; skipped ${result.skippedArchived} archived, ${result.skippedShared} already shared, ${result.skippedCatalog} already in the catalog, ${result.skippedLegacy} from the old GitHub import`
+			`ingest: ${result.messages} messages, ${result.urls} URLs, ${result.inserted} new, ${result.updated} updated, ${result.unchanged} unchanged, legacy ${result.legacyFixed} fixed and ${result.legacyMerged} merged; skipped ${result.skippedPrivate} private (${result.privateClosed} older rows closed), ${result.skippedArchived} archived, ${result.skippedShared} already shared, ${result.skippedCatalog} already in the catalog, ${result.skippedLegacy} from the old GitHub import`
 		);
 		await job.progress({ ...result, upserted: result.inserted });
 		await job.finish();

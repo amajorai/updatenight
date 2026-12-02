@@ -16,6 +16,9 @@
     "./deals": {
       "default": "./src/deals.ts"
     },
+    "./github-visibility": {
+      "default": "./src/github-visibility.ts"
+    },
     "./entry": {
       "default": "./src/entry.ts"
     },

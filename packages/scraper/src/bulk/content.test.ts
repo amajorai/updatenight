@@ -5,6 +5,7 @@ import {
 	fetchSourceContent,
 	githubRepoOf,
 	githubSocialPreview,
+	PRIVATE_REPO_ERROR,
 } from "./content.ts";
 
 interface Call {
@@ -42,6 +43,8 @@ const repoBody = {
 	stargazers_count: 1200,
 	topics: ["preview", "deploy"],
 	archived: true,
+	private: false,
+	visibility: "public",
 };
 
 describe("GitHub repository links", () => {
@@ -125,7 +128,11 @@ describe("GitHub content", () => {
 
 	test("sends no authorization without a token and leaves out empty facts", async () => {
 		const api = githubApi({
-			"/repos/acme/bare": Response.json({ description: "", topics: "x" }),
+			"/repos/acme/bare": Response.json({
+				description: "",
+				topics: "x",
+				private: false,
+			}),
 			"/repos/acme/bare/readme": new Error("network down"),
 		});
 		const content = await fetchSourceContent("https://github.com/acme/bare", {
@@ -141,6 +148,35 @@ describe("GitHub content", () => {
 		expect(content.text).toBe("Repository: acme/bare");
 		expect(content.readme).toBe("");
 		expect(api.calls[0]?.headers.authorization).toBeUndefined();
+	});
+
+	test("a private, internal or unflagged repo is dead: its README is never read and none of its text comes back", async () => {
+		const readme = Buffer.from("# Secret plans").toString("base64");
+		const answers: Record<string, unknown>[] = [
+			{ ...repoBody, private: true, visibility: "private" },
+			{ ...repoBody, visibility: "internal" },
+			{ full_name: "Acme/Tool", description: "Deploy previews" },
+		];
+		for (const answer of answers) {
+			const api = githubApi({
+				"/repos/acme/tool": Response.json(answer),
+				"/repos/Acme/Tool/readme": Response.json({ content: readme }),
+			});
+			const content = await fetchSourceContent("https://github.com/acme/tool", {
+				fetch: api.fetch,
+				githubToken: "fixture-token",
+			});
+			expect(content).toEqual({
+				state: "dead",
+				text: "",
+				meta: {},
+				url: "https://github.com/acme/tool",
+				error: PRIVATE_REPO_ERROR,
+			});
+			expect(api.calls.map((call) => call.url)).toEqual([
+				"https://api.github.com/repos/acme/tool",
+			]);
+		}
 	});
 
 	test("a missing or blocked repo is dead, other API errors are unreadable", async () => {

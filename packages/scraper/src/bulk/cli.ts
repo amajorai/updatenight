@@ -9,7 +9,7 @@
  *   bun run bulk news-related [--limit N] [--dry-run]
  *   bun run bulk normalize-categories [--dry-run]
  *   bun run bulk covers   [--limit N] [--concurrency N] [--only-github-cards] [--kind a,b] [--force] [--dry-run]
- *   bun run bulk all      [--limit N] [--concurrency N]
+ *   bun run bulk all      [--limit N] [--concurrency N] [--kind discord,telegram,github,feed,trending|all]
  *   bun run bulk auto     (news feeds and YouTube-checked trending tools, then the AI stages)
  *   bun run bulk components    [--limit N] [--library <slug>] [--only-missing]
  *   bun run bulk components-ai [--limit N] [--concurrency N]
@@ -36,6 +36,11 @@
  * each merchant without consent (nothing is ever sent). Both obey
  * robots.txt and wait a second between requests to one host.
  *
+ * all runs triage, extract and news for discord, telegram and github rows
+ * unless --kind says otherwise: the feed and trending rows belong to auto,
+ * so the two can run at the same time. triage, extract and news take
+ * --kind too and default to every kind.
+ *
  * --source github reads the public stars of --user (default GITHUB_USERNAME).
  * "all" reads them too when a user is set, and skips them otherwise.
  *
@@ -60,13 +65,18 @@ import { loadPipelineDeps, StageLimitError } from "./deps.ts";
 import { runExtract } from "./extract.ts";
 import { isValidGithubLogin } from "./github-stars-source.ts";
 import { type IngestSource, runIngest } from "./ingest.ts";
-import { pipelineCounts } from "./job.ts";
+import {
+	BULK_ALL_DEFAULT_KINDS,
+	parseShareKinds,
+	pipelineCounts,
+} from "./job.ts";
 import { runNews } from "./news.ts";
 import { loadNewsImageDeps } from "./news-image.ts";
 import { runNewsImages } from "./news-images.ts";
 import { runNewsRelated } from "./news-related.ts";
 import { runNormalizeCategories } from "./normalize-categories.ts";
 import { runPipeline } from "./pipeline.ts";
+import type { ShareKind } from "./shares.ts";
 import { runTriage } from "./triage.ts";
 
 const COMMANDS = [
@@ -89,6 +99,9 @@ const COMMANDS = [
 ] as const;
 type Command = (typeof COMMANDS)[number];
 
+/** The AI stage commands whose --kind names share kinds, not entry kinds. */
+const STAGE_COMMANDS: readonly Command[] = ["all", "triage", "extract", "news"];
+
 const LIBRARY_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export interface CliArgs {
@@ -109,6 +122,8 @@ export interface CliArgs {
 	/** covers: only entries with a GitHub card, no cover or a pending one. */
 	onlyGithubCards?: boolean;
 	onlyMissing: boolean;
+	/** all, triage, extract, news: only rows of these share kinds. */
+	shareKinds?: ShareKind[];
 	source: IngestSource;
 	user?: string;
 }
@@ -157,6 +172,15 @@ function coverKinds(value: string | undefined): string[] {
 		);
 	}
 	return kinds;
+}
+
+/** --kind: share kinds for the AI stages, entry kinds for covers. */
+function setKinds(args: CliArgs, value: string | undefined): void {
+	if (STAGE_COMMANDS.includes(args.command)) {
+		args.shareKinds = parseShareKinds(value);
+	} else {
+		args.kinds = coverKinds(value);
+	}
 }
 
 function campaignSlug(value: string | undefined): string {
@@ -250,7 +274,7 @@ export function parseCliArgs(argv: readonly string[]): CliArgs {
 				args.onlyGithubCards = true;
 				break;
 			case "--kind":
-				args.kinds = coverKinds(value);
+				setKinds(args, value);
 				i++;
 				break;
 			// deals stage flags
@@ -374,7 +398,11 @@ async function main(argv: readonly string[]): Promise<number> {
 	if (await runComponentCommand(args, deps)) {
 		return 0;
 	}
-	const stage = { limit: args.limit, concurrency: args.concurrency };
+	const stage = {
+		limit: args.limit,
+		concurrency: args.concurrency,
+		kinds: args.shareKinds,
+	};
 	switch (args.command) {
 		case "ingest":
 			printResult("ingest", {
@@ -440,7 +468,10 @@ async function main(argv: readonly string[]): Promise<number> {
 			return code;
 		}
 		case "all": {
-			const result = await runPipeline(deps, stage);
+			const result = await runPipeline(deps, {
+				...stage,
+				kinds: args.shareKinds ?? BULK_ALL_DEFAULT_KINDS,
+			});
 			printResult("triage", result.triage);
 			printResult("extract", result.extract);
 			printResult("news", result.news);

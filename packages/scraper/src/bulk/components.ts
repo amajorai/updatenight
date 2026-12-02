@@ -53,7 +53,7 @@ const AI_NOTE_RE = /(^|; )ai: /;
 const TRAILING_SLASHES_RE = /\/+$/;
 
 export function componentNetwork(): DiscoveryNetwork {
-	return defaultDiscoveryNetwork(process.env.GITHUB_TOKEN || undefined);
+	return defaultDiscoveryNetwork(process.env.GITHUB_PUBLIC_TOKEN || undefined);
 }
 
 export interface ComponentsStageResult {
