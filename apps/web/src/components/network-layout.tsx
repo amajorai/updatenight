@@ -39,7 +39,7 @@ const sideLinkClass =
 export function NetworkSidebar({ active }: { active: NetworkSection }) {
 	return (
 		<div className="sticky top-5">
-			<nav aria-label="Builder network" className="space-y-1">
+			<nav aria-label="Community" className="space-y-1">
 				{navigation.map(({ href, icon: Icon, label, section }) => (
 					<Link
 						aria-current={active === section ? "page" : undefined}
@@ -68,7 +68,7 @@ export function NetworkSidebar({ active }: { active: NetworkSection }) {
 function NetworkPills({ active }: { active: NetworkSection }) {
 	return (
 		<nav
-			aria-label="Builder network"
+			aria-label="Community"
 			className="-mx-4 mb-6 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:hidden"
 		>
 			{navigation.map(({ href, label, section }) => (

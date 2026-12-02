@@ -44,9 +44,8 @@ export default async function PortfolioPage() {
 		<PageShell>
 			<PageHeader
 				className="mb-6"
-				eyebrow="Your studio"
-				subtitle="Build a public profile, publish projects, and give teams a clear way to find your work."
-				title="A home for what you make."
+				subtitle="Your public profile and the projects on it."
+				title="Your portfolio"
 			/>
 			<PortfolioStudio
 				defaultHandle={initialData.profile?.handle ?? defaultHandle}

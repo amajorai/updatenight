@@ -45,20 +45,15 @@ async function getTalent(
 function TalentRail() {
 	return (
 		<div className="space-y-4">
-			<RailNote
-				href="/projects"
-				linkLabel="Browse projects"
-				title="A better first conversation"
-			>
-				Start with the work. A public portfolio gives you context before you
-				reach out.
+			<RailNote href="/projects" linkLabel="Browse projects" title="Projects">
+				See what people have built before you reach out.
 			</RailNote>
 			<RailNote
 				href="/portfolio"
-				linkLabel="Create your builder profile"
-				title="Building software?"
+				linkLabel="Create your profile"
+				title="Open to work?"
 			>
-				Add your skills and availability so teams can find you.
+				Add your skills and say you are available.
 			</RailNote>
 		</div>
 	);
@@ -87,9 +82,8 @@ export default async function TalentPage({
 		<NetworkLayout active="talent" rightRail={<TalentRail />}>
 			<div>
 				<PageHeader
-					eyebrow="Builder network"
-					subtitle="Search people who build software. See their projects, skills, and whether they are open to opportunities."
-					title="Find the person behind the work."
+					subtitle="People who build software, their projects, and who is open to work."
+					title="People"
 				/>
 
 				<search className="mt-8 block">
@@ -164,7 +158,7 @@ export default async function TalentPage({
 
 				<div className="mt-10 flex items-baseline justify-between gap-3">
 					<h2 className={SECTION_TITLE}>
-						{params.skill ? `${params.skill} builders` : "People to explore"}
+						{params.skill ? `${params.skill} builders` : "Everyone"}
 					</h2>
 					<span className="flex items-center gap-1 text-[13px] text-foreground/45">
 						<span>{result.total}</span>
@@ -182,9 +176,9 @@ export default async function TalentPage({
 						<EmptyState
 							actionHref="/portfolio"
 							actionLabel="Create a public profile"
-							description="Public builder profiles will show up here with the skills and work they choose to share."
+							description="Make yours public and it shows up here."
 							icon={UsersRound}
-							title="Meet the first builders"
+							title="No public profiles yet"
 						/>
 					</div>
 				)}

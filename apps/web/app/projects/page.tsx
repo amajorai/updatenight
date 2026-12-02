@@ -53,17 +53,12 @@ function ProjectsRail() {
 			<RailNote
 				href="/portfolio"
 				linkLabel="Add your work"
-				title="Software, in the open"
+				title="Share a project"
 			>
-				Browse launches and works in progress. Each project has a page to share
-				the live app, code, and story.
+				Each project gets a page with its live app and code.
 			</RailNote>
-			<RailNote
-				href="/talent"
-				linkLabel="Find a builder"
-				title="Hiring for your next build?"
-			>
-				Search builders by skill and see what they have shipped.
+			<RailNote href="/talent" linkLabel="Find people" title="Looking to hire?">
+				Search people by skill and see what they shipped.
 			</RailNote>
 		</div>
 	);
@@ -102,9 +97,8 @@ export default async function ProjectsPage({
 							Add a project
 						</Link>
 					}
-					eyebrow="Builder network"
-					subtitle="Find the apps people are shipping and the small details that make them worth knowing."
-					title="Made by builders."
+					subtitle="Apps and tools people are building."
+					title="Projects"
 				/>
 
 				<search className="mt-8">
@@ -197,9 +191,9 @@ export default async function ProjectsPage({
 						<EmptyState
 							actionHref="/portfolio"
 							actionLabel="Publish your first project"
-							description="The project wall is ready. Add a live app, a useful tool, or an open-source experiment."
+							description="Add yours and it shows up here."
 							icon={FolderKanban}
-							title="Nothing here yet"
+							title="No projects yet"
 						/>
 					</div>
 				)}

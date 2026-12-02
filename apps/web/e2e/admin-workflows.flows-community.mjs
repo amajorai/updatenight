@@ -43,7 +43,7 @@ export function registerCommunityFlows() {
 			await page.goto(`${webUrl}/portfolio`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
 			await page
-				.getByRole("heading", { name: "A home for what you make." })
+				.getByRole("heading", { name: "Your portfolio", exact: true })
 				.waitFor();
 
 			await page.getByLabel("Display name").fill("Regression Builder");
@@ -146,7 +146,9 @@ export function registerCommunityFlows() {
 			const page = await pageForRole("user");
 			await page.goto(`${webUrl}/projects`, { waitUntil: "domcontentloaded" });
 			const projectSearchForm = page.locator('form[action="/projects"]');
-			await page.getByRole("heading", { name: "Made by builders." }).waitFor();
+			await page
+				.getByRole("heading", { name: "Projects", exact: true })
+				.waitFor();
 			await waitForShowcaseProjects(page, { secondShown: true });
 
 			await page.getByLabel("Filter by project type").selectOption("website");
@@ -198,9 +200,7 @@ export function registerCommunityFlows() {
 		const page = await pageForRole("user");
 		await page.goto(`${webUrl}/talent`, { waitUntil: "domcontentloaded" });
 		const talentSearchForm = page.locator('form[action="/talent"]');
-		await page
-			.getByRole("heading", { name: "Find the person behind the work." })
-			.waitFor();
+		await page.getByRole("heading", { name: "People", exact: true }).waitFor();
 		await page.getByText("Regression Builder", { exact: true }).waitFor();
 		await page.getByText("Design Builder", { exact: true }).waitFor();
 
@@ -338,7 +338,7 @@ export function registerCommunityFlows() {
 			await page.getByRole("button", { name: "Publish event" }).click();
 			await page.waitForURL(`${webUrl}/portfolio`);
 			await page
-				.getByRole("heading", { name: "A home for what you make." })
+				.getByRole("heading", { name: "Your portfolio", exact: true })
 				.waitFor();
 			assert.equal(state.apiCalls.includes("POST /api/community/events"), true);
 			assert.equal(

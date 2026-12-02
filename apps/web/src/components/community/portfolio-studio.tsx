@@ -17,7 +17,6 @@ import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
-	EYEBROW,
 	PANEL,
 	PRIMARY_ACTION,
 	SECONDARY_ACTION,
@@ -126,14 +125,9 @@ export function PortfolioStudio({
 	return (
 		<div className="space-y-8">
 			<section className={`${PANEL} sm:p-8`}>
-				<p className={EYEBROW}>Your public page</p>
-				<h2 className="mt-2 font-display text-[32px] leading-none sm:text-[40px]">
-					Build a profile people can find
+				<h2 className="font-display text-[32px] leading-none sm:text-[40px]">
+					Profile
 				</h2>
-				<p className="mt-3 max-w-xl text-[15px] text-foreground/55 leading-relaxed">
-					Tell teams what you make, add the skills you use, and give every
-					project a place to live.
-				</p>
 
 				<form className="mt-7 space-y-5" onSubmit={saveProfile}>
 					<div className="grid gap-4 sm:grid-cols-2">
@@ -295,14 +289,9 @@ export function PortfolioStudio({
 			</section>
 
 			<section className={`${PANEL} sm:p-8`}>
-				<p className={EYEBROW}>Your work</p>
-				<h2 className="mt-2 font-display text-[32px] leading-none sm:text-[40px]">
-					Projects worth a closer look
+				<h2 className="font-display text-[32px] leading-none sm:text-[40px]">
+					Add a project
 				</h2>
-				<p className="mt-3 max-w-xl text-[15px] text-foreground/55 leading-relaxed">
-					Add the app, tool, site, or open-source project you want people to
-					discover.
-				</p>
 
 				<form
 					className="mt-7 space-y-4 rounded-2xl bg-background p-4 sm:p-5"
@@ -331,10 +320,10 @@ export function PortfolioStudio({
 					<div className="mt-6">
 						<EmptyState
 							actionHref="/projects"
-							actionLabel="Explore projects"
-							description="Your first project will show up here and on the public project wall."
+							actionLabel="See other projects"
+							description="Projects you add show up here and on the Projects page."
 							icon={Plus}
-							title="Your portfolio starts with a project"
+							title="No projects yet"
 						/>
 					</div>
 				)}

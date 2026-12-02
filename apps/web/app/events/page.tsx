@@ -73,16 +73,12 @@ export default async function EventsPage({
 			active="events"
 			rightRail={
 				<div className="space-y-4">
-					<RailNote title="A reason to ship">
-						Challenges give builders a shared prompt and a date to show what
-						they made.
-					</RailNote>
 					<RailNote
 						href="/portfolio"
 						linkLabel="Set up a public profile"
-						title="Have an idea for a build?"
+						title="Hosting something?"
 					>
-						Host a challenge, hackathon, or community meetup.
+						Post a challenge, hackathon or meetup here.
 					</RailNote>
 				</div>
 			}
@@ -90,9 +86,8 @@ export default async function EventsPage({
 			<div>
 				<PageHeader
 					actions={<EventComposer initiallyOpen={params.host === "true"} />}
-					eyebrow="Builder network"
-					subtitle="Find a prompt, join a sprint, or meet other people shipping software."
-					title="Build something with us."
+					subtitle="Prompts and sprints to build for."
+					title="Challenges"
 				/>
 
 				<search className="mt-8 flex gap-2">
@@ -181,9 +176,9 @@ export default async function EventsPage({
 						<EmptyState
 							actionHref="/events?host=true"
 							actionLabel="Host the first challenge"
-							description="No events match yet. Set a prompt and a date, then invite the community to build with you."
+							description="Host one and it shows up here."
 							icon={FlagTriangleRight}
-							title="The calendar is open"
+							title="No events yet"
 						/>
 					</div>
 				)}

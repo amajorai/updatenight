@@ -151,10 +151,10 @@ export default async function PersonPage({
 					<div className="mt-4">
 						<EmptyState
 							actionHref="/projects"
-							actionLabel="Explore projects"
-							description="Projects this builder publishes will show up here."
+							actionLabel="See other projects"
+							description="Projects they add show up here."
 							icon={Sparkles}
-							title="More work is on the way"
+							title="No projects yet"
 						/>
 					</div>
 				)}
