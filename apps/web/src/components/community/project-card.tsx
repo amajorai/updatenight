@@ -1,4 +1,5 @@
 import type { BuildCoverStyle, ShowcaseProject } from "@updatenight/types";
+import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import {
 	type GithubRepoRef,
 	MediaPill,
@@ -65,10 +66,20 @@ function SiteTile({ project }: { project: ShowcaseProject }) {
 	);
 }
 
+/** The GitHub owner tile when the source is on GitHub, otherwise the site icon and name. */
+function ProjectTile({ project }: { project: ShowcaseProject }) {
+	const repo = githubRepoFromUrl(project.sourceUrl);
+	return repo ? (
+		<RepoTile name={project.title} repo={repo} />
+	) : (
+		<SiteTile project={project} />
+	);
+}
+
 /**
- * The picture of a project in a soft frame: the GitHub owner tile when the
- * source is on GitHub, otherwise the site icon and name. Builders do not
- * upload pictures yet, so the colours they picked only tint the frame.
+ * The large picture on a project's own page, in a soft frame. Builders do
+ * not upload pictures yet, so the colours they picked only tint the frame.
+ * Grid cards show the tile edge to edge instead (CARD_PICTURE).
  */
 export function ProjectArtwork({
 	className,
@@ -77,7 +88,6 @@ export function ProjectArtwork({
 	className?: string;
 	project: ShowcaseProject;
 }) {
-	const repo = githubRepoFromUrl(project.sourceUrl);
 	return (
 		<div
 			aria-hidden="true"
@@ -98,11 +108,7 @@ export function ProjectArtwork({
 					"mx-auto aspect-[40/21] max-w-3xl transition-transform duration-500 ease-out group-hover/card:-translate-y-1"
 				)}
 			>
-				{repo ? (
-					<RepoTile name={project.title} repo={repo} />
-				) : (
-					<SiteTile project={project} />
-				)}
+				<ProjectTile project={project} />
 			</div>
 			<span className="pointer-events-none absolute top-3 left-3">
 				<MediaPill>{projectTypeLabels[project.type]}</MediaPill>
@@ -114,7 +120,7 @@ export function ProjectArtwork({
 const ICON_LINK =
 	"rounded-full p-1.5 text-foreground/45 transition-colors hover:bg-frame hover:text-foreground";
 
-/** A project in a grid: the picture in a soft frame, then the text. */
+/** A project in a grid: the picture edge to edge, then the text. */
 export function ProjectCard({ project }: { project: ShowcaseProject }) {
 	return (
 		<article className="group/card relative flex flex-col">
@@ -123,7 +129,14 @@ export function ProjectCard({ project }: { project: ShowcaseProject }) {
 				className="block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				href={`/projects/${project.id}`}
 			>
-				<ProjectArtwork project={project} />
+				<div className={CARD_PICTURE}>
+					<div className="size-full transition-transform duration-500 ease-out group-hover/card:scale-[1.03]">
+						<ProjectTile project={project} />
+					</div>
+					<span className="pointer-events-none absolute top-3 left-3">
+						<MediaPill>{projectTypeLabels[project.type]}</MediaPill>
+					</span>
+				</div>
 			</Link>
 			<p className="truncate px-0.5 pt-3 text-[12.5px] text-foreground/50">
 				{project.category}

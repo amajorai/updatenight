@@ -260,6 +260,13 @@ function Badges({
 /** Sits above the stretched title link so the buttons get the clicks. */
 const ACTION_SLOT = "relative z-10 flex shrink-0 items-center gap-0.5";
 
+/**
+ * The picture of a gallery card (entries, news, projects): 1.91:1 and edge to
+ * edge, with no frame around it. The fill shows only while the picture loads.
+ */
+export const CARD_PICTURE =
+	"relative isolate aspect-[40/21] overflow-hidden rounded-2xl bg-frame shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_28px_-18px_rgb(0_0_0/0.35)]";
+
 const CARD_SURFACE =
 	"group/card relative rounded-xl border border-border bg-card text-card-foreground transition-colors hover:bg-accent";
 
@@ -379,7 +386,7 @@ export function EntryCard({
 		);
 	}
 
-	// Gallery card: the picture leads in a soft frame, then a logo, the name
+	// Gallery card: the picture leads edge to edge, then a logo, the name
 	// and one line. Kind and pricing live on the detail page, not the card.
 	const pills = (entry.sponsored || entry.featured || extraBadges) && (
 		<div className="pointer-events-none absolute top-3 left-3 z-[1] flex flex-wrap gap-1">
@@ -393,9 +400,9 @@ export function EntryCard({
 			className={cn("group/card relative flex flex-col", className)}
 			data-layout="grid"
 		>
-			<div className="relative flex aspect-[16/11] items-center overflow-hidden rounded-2xl bg-frame px-3.5 transition-colors duration-300 group-hover/card:bg-frame-hover sm:px-5">
-				{/* Link previews are 1.91:1, so the picture keeps that shape and floats in the frame. */}
-				<div className="relative aspect-[40/21] w-full overflow-hidden rounded-[10px] bg-background shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_32px_-14px_rgb(0_0_0/0.3)] ring-1 ring-black/[0.05] transition-transform duration-500 ease-out group-hover/card:-translate-y-1 dark:ring-white/[0.07]">
+			<div className={CARD_PICTURE}>
+				{/* Link previews are 1.91:1, so the picture is that shape and fills the card edge to edge. */}
+				<div className="size-full transition-transform duration-500 ease-out group-hover/card:scale-[1.03]">
 					{media ?? (
 						<DefaultMedia
 							entry={entry}

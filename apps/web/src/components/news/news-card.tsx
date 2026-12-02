@@ -1,3 +1,4 @@
+import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import { cn } from "@updatenight/ui/lib/utils";
 import Image from "next/image";
 import {
@@ -17,9 +18,6 @@ export interface NewsStory {
 	summary: string;
 	title: string;
 }
-
-const PICTURE =
-	"relative w-full overflow-hidden rounded-[10px] bg-background shadow-[0_1px_2px_rgb(0_0_0/0.06),0_14px_32px_-14px_rgb(0_0_0/0.3)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]";
 
 /** The picture of the story, or a tile with the icon and name of its source. */
 function StoryPicture({
@@ -119,7 +117,7 @@ function StoryLink({ story }: { story: NewsStory }) {
 	);
 }
 
-/** A news story in the grid: the picture in a soft frame, then the text. */
+/** A news story in the grid: the picture edge to edge, then the text. */
 export function NewsCard({ story }: { story: NewsStory }) {
 	const kind =
 		story.category && story.category !== "other"
@@ -127,13 +125,8 @@ export function NewsCard({ story }: { story: NewsStory }) {
 			: undefined;
 	return (
 		<article className="group/news relative flex flex-col">
-			<div className="relative flex aspect-[16/11] items-center overflow-hidden rounded-2xl bg-frame px-3.5 transition-colors duration-300 group-hover/news:bg-frame-hover sm:px-5">
-				<div
-					className={cn(
-						PICTURE,
-						"aspect-[40/21] transition-transform duration-500 ease-out group-hover/news:-translate-y-1"
-					)}
-				>
+			<div className={CARD_PICTURE}>
+				<div className="size-full transition-transform duration-500 ease-out group-hover/news:scale-[1.03]">
 					<StoryPicture
 						sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
 						story={story}
@@ -158,12 +151,12 @@ export function NewsCard({ story }: { story: NewsStory }) {
 	);
 }
 
-/** The top story: one wide panel, the picture beside a serif headline. */
+/** The top story: the picture edge to edge beside a serif headline, no panel. */
 export function NewsLead({ story }: { story: NewsStory }) {
 	return (
-		<article className="group/news relative mb-10 grid overflow-hidden rounded-3xl bg-frame transition-colors duration-300 hover:bg-frame-hover md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-			<div className="p-4 sm:p-7 md:pr-0">
-				<div className={cn(PICTURE, "aspect-[40/21]")}>
+		<article className="group/news relative mb-12 grid items-center gap-5 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-10">
+			<div className={cn(CARD_PICTURE, "md:rounded-3xl")}>
+				<div className="size-full transition-transform duration-500 ease-out group-hover/news:scale-[1.03]">
 					<StoryPicture
 						priority
 						sizes="(min-width: 768px) 55vw, 100vw"
@@ -171,7 +164,7 @@ export function NewsLead({ story }: { story: NewsStory }) {
 					/>
 				</div>
 			</div>
-			<div className="flex flex-col justify-center px-5 pb-7 sm:px-9 md:py-9">
+			<div className="flex flex-col justify-center px-0.5">
 				<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
 					Top story
 				</p>
