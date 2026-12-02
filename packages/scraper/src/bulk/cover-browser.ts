@@ -11,6 +11,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Browser, BrowserContext, BrowserType, Route } from "playwright";
 import { errorLine, errorMessage } from "../error-text.ts";
+import { gotoFollowingRedirects } from "./cover-redirect.ts";
 import {
 	isBlankShot,
 	type PageRejectReason,
@@ -337,10 +338,12 @@ async function captureIn(
 	});
 	let status = 0;
 	try {
-		const response = await page.goto(url, {
-			waitUntil: "domcontentloaded",
-			timeout: NAVIGATION_TIMEOUT_MS,
-		});
+		// Redirects are followed hop by hop, see cover-redirect.ts.
+		const response = await gotoFollowingRedirects(
+			page,
+			url,
+			NAVIGATION_TIMEOUT_MS
+		);
 		status = response?.status() ?? 0;
 	} catch (error) {
 		return navigationFailure(error);
