@@ -130,7 +130,7 @@ export function DashboardClient({
 							Save tools, skills, and MCP servers to see recommendations based
 							on your interests.
 						</p>
-						<Link className={`${PRIMARY_ACTION} mt-7`} href="/tools">
+						<Link className={`${PRIMARY_ACTION} mt-7`} href="/directory">
 							Browse the catalog
 						</Link>
 					</div>
@@ -149,7 +149,7 @@ export function DashboardClient({
 					<DiscoveryRow
 						badge="New"
 						badgeVariant="new"
-						href="/tools"
+						href="/directory"
 						items={newThisWeek}
 						title="New This Week"
 					/>

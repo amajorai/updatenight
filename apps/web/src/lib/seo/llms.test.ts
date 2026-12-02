@@ -15,10 +15,11 @@ describe("llms.txt", () => {
 
 	test("links the main sections, feeds and sitemap with absolute URLs", () => {
 		for (const url of [
-			`${SITE}/tools`,
-			`${SITE}/skills`,
-			`${SITE}/mcp`,
-			`${SITE}/libraries`,
+			`${SITE}/directory`,
+			`${SITE}/directory?type=tools`,
+			`${SITE}/directory?type=skills`,
+			`${SITE}/directory?type=mcp`,
+			`${SITE}/directory?type=components`,
 			`${SITE}/news`,
 			`${SITE}/news/feed.xml`,
 			`${SITE}/news/atom.xml`,

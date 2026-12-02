@@ -87,7 +87,7 @@ function LibraryEmpty({ inFolder }: { inFolder: boolean }) {
 	return (
 		<EmptyState
 			action={
-				<Link className={PRIMARY_ACTION} href="/tools">
+				<Link className={PRIMARY_ACTION} href="/directory">
 					Browse the catalog
 				</Link>
 			}

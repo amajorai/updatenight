@@ -1,3 +1,4 @@
+import { kindListingPath } from "@/src/lib/kind-path";
 import { SITE_URL } from "./site";
 
 /**
@@ -113,7 +114,7 @@ export function catalogEntryJsonLd(entry: {
 		}),
 		breadcrumbJsonLd([
 			{ name: "Home", path: "/" },
-			{ name: kind.label, path: kind.path },
+			{ name: kind.label, path: kindListingPath(entry.kind) },
 			{ name: entry.name, path },
 		]),
 	];

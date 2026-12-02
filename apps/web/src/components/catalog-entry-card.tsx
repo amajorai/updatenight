@@ -25,6 +25,10 @@ import Link from "next/link";
 import type * as React from "react";
 import { useState } from "react";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
+import {
+	LibraryShots,
+	usableLibraryShots,
+} from "@/src/components/library-shots";
 import { SavePopover } from "@/src/components/save-popover";
 import { MAX_CATALOG_CART_ITEMS } from "@/src/lib/catalog-cart";
 import {
@@ -203,18 +207,27 @@ export function CatalogEntryCard({
 		);
 	}
 
-	const media = isComponentPage(entry) ? (
-		<ComponentPreview
-			autoPlay={false}
-			className="size-full"
-			compact
-			fallbackImage={entry.ogImage ?? entry.screenshots?.[0]}
-			name={entry.name}
-			preview={entry.componentPreview}
-		/>
-	) : (
-		<EntryMedia entry={entry} sizes={sizes} />
-	);
+	// A library with photos of its own components shows those, not its share image.
+	const shots = usableLibraryShots(entry.libraryShots);
+	let media: React.ReactNode;
+	if (shots.length > 0) {
+		media = (
+			<LibraryShots shots={layout === "grid" ? shots : shots.slice(0, 1)} />
+		);
+	} else if (isComponentPage(entry)) {
+		media = (
+			<ComponentPreview
+				autoPlay={false}
+				className="size-full"
+				compact
+				fallbackImage={entry.ogImage ?? entry.screenshots?.[0]}
+				name={entry.name}
+				preview={entry.componentPreview}
+			/>
+		);
+	} else {
+		media = <EntryMedia entry={entry} sizes={sizes} />;
+	}
 
 	return (
 		<EntryCard

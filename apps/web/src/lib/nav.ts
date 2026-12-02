@@ -18,15 +18,20 @@ export interface NavItem {
 	match?: readonly string[];
 }
 
+/**
+ * Tools, skills, MCP servers and components are one directory with a type
+ * filter, so the nav has one item for all of them. Their entry pages still
+ * live under the old prefixes and light it up too.
+ */
+export const DIRECTORY_NAV: NavItem = {
+	label: "Directory",
+	href: "/directory",
+	description: "Tools, skills, MCP servers and components",
+	match: ["/tools", "/skills", "/mcp", "/libraries"],
+};
+
 export const PRIMARY_NAV: readonly NavItem[] = [
-	{ label: "Tools", href: "/tools", description: "Apps, SDKs and dev tools" },
-	{ label: "Skills", href: "/skills", description: "Agent skills" },
-	{ label: "MCP servers", href: "/mcp", description: "Model Context Protocol" },
-	{
-		label: "Components",
-		href: "/libraries",
-		description: "UI component libraries",
-	},
+	DIRECTORY_NAV,
 	{ label: "News", href: "/news", description: "AI developer news" },
 ];
 

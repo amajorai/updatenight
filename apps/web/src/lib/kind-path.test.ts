@@ -2,23 +2,25 @@ import { describe, expect, test } from "bun:test";
 import { categoryHref, kindListingPath } from "./kind-path";
 
 describe("kindListingPath", () => {
-	test("maps every kind to its listing route", () => {
-		expect(kindListingPath("tool")).toBe("/tools");
-		expect(kindListingPath("skill")).toBe("/skills");
-		expect(kindListingPath("mcp")).toBe("/mcp");
-		expect(kindListingPath("component-library")).toBe("/libraries");
-		expect(kindListingPath("component")).toBe("/libraries");
+	test("maps every kind to its directory filter", () => {
+		expect(kindListingPath("tool")).toBe("/directory?type=tools");
+		expect(kindListingPath("skill")).toBe("/directory?type=skills");
+		expect(kindListingPath("mcp")).toBe("/directory?type=mcp");
+		expect(kindListingPath("component-library")).toBe(
+			"/directory?type=components"
+		);
+		expect(kindListingPath("component")).toBe("/directory?type=components");
 	});
 
 	test("falls back to tools for an unknown kind", () => {
-		expect(kindListingPath("other")).toBe("/tools");
+		expect(kindListingPath("other")).toBe("/directory?type=tools");
 	});
 });
 
 describe("categoryHref", () => {
-	test("sends MCP categories to the singular route", () => {
+	test("keeps the type and encodes the category", () => {
 		expect(categoryHref("mcp", "Data & files")).toBe(
-			"/mcp?category=Data%20%26%20files"
+			"/directory?type=mcp&category=Data+%26+files"
 		);
 	});
 });

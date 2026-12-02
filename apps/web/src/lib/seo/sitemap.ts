@@ -42,14 +42,15 @@ export type SitemapCounts = Partial<Record<ApiSitemapPart, number>>;
 /** Indexable pages that exist without any data. */
 export const STATIC_SITEMAP_PATHS: SitemapPath[] = [
 	{ path: "/", priority: "1.0" },
-	{ path: "/tools", priority: "0.9" },
-	{ path: "/skills", priority: "0.9" },
-	{ path: "/mcp", priority: "0.9" },
-	{ path: "/libraries", priority: "0.9" },
+	// One directory, one URL per type (the old list pages redirect here).
+	{ path: "/directory", priority: "0.9" },
+	{ path: "/directory?type=tools", priority: "0.9" },
+	{ path: "/directory?type=skills", priority: "0.9" },
+	{ path: "/directory?type=mcp", priority: "0.9" },
+	{ path: "/directory?type=components", priority: "0.9" },
 	{ path: "/news", priority: "0.8" },
 	{ path: "/publishers", priority: "0.8" },
 	{ path: "/deals", priority: "0.8" },
-	{ path: "/directory", priority: "0.7" },
 	{ path: "/pricing", priority: "0.7" },
 	{ path: "/advertise", priority: "0.5" },
 ];

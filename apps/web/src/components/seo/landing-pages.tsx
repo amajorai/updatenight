@@ -1,10 +1,10 @@
 import {
 	categoryLandingPath,
-	LANDING_LIST_PATHS,
 	type LandingKind,
 } from "@updatenight/types/landings";
 import Link from "next/link";
 import { JsonLd } from "@/src/components/json-ld";
+import { kindListingPath } from "@/src/lib/kind-path";
 import {
 	type AlternativesData,
 	alternativesJsonLd,
@@ -93,7 +93,7 @@ export function LandingEntryList({
 
 export function CategoryLandingView({ data }: { data: CategoryLandingData }) {
 	const labels = LANDING_LABELS[data.kind];
-	const listPath = LANDING_LIST_PATHS[data.kind];
+	const listPath = kindListingPath(data.kind);
 	return (
 		<div className="container mx-auto max-w-4xl px-4 py-8">
 			{categoryLandingJsonLd(data).map((item) => (
@@ -179,7 +179,7 @@ export function AlternativesView({ data }: { data: AlternativesData }) {
 			))}
 			<Breadcrumbs
 				items={[
-					{ name: labels.list, href: LANDING_LIST_PATHS[data.kind] },
+					{ name: labels.list, href: kindListingPath(data.kind) },
 					{ name: data.entry.name, href: entryPath },
 					{ name: "Alternatives" },
 				]}
@@ -275,7 +275,7 @@ export function AlternativesView({ data }: { data: AlternativesData }) {
 					{data.entry.categories.map((name) => (
 						<CategoryChip key={name} kind={data.kind} name={name} />
 					))}
-					<Link className={CHIP} href={LANDING_LIST_PATHS[data.kind]}>
+					<Link className={CHIP} href={kindListingPath(data.kind)}>
 						All {labels.plural}
 					</Link>
 				</div>

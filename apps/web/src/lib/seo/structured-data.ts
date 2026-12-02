@@ -74,12 +74,28 @@ export function itemListJsonLd(input: {
 export const LIST_JSON_LD_LIMIT = 24;
 
 export const CATALOG_LISTS = {
-	tool: { name: "Tools", path: "/tools", api: "kind=tool" },
-	skill: { name: "Agent skills", path: "/skills", api: "kind=skill" },
-	mcp: { name: "MCP servers", path: "/mcp", api: "kind=mcp" },
+	tool: {
+		name: "Tools",
+		path: "/tools",
+		listPath: "/directory?type=tools",
+		api: "kind=tool",
+	},
+	skill: {
+		name: "Agent skills",
+		path: "/skills",
+		listPath: "/directory?type=skills",
+		api: "kind=skill",
+	},
+	mcp: {
+		name: "MCP servers",
+		path: "/mcp",
+		listPath: "/directory?type=mcp",
+		api: "kind=mcp",
+	},
 	library: {
 		name: "UI component libraries",
 		path: "/libraries",
+		listPath: "/directory?type=components",
 		api: "kind=component-library",
 	},
 } as const;
@@ -108,7 +124,7 @@ export function catalogListJsonLd(
 			name: entry.name,
 			path: listItemPath(kind, entry.slug),
 		}));
-	return itemListJsonLd({ name: list.name, path: list.path, items });
+	return itemListJsonLd({ name: list.name, path: list.listPath, items });
 }
 
 const PROTOCOL = /^https?:\/\//;

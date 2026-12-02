@@ -9,7 +9,7 @@ import {
 } from "@updatenight/types/landings";
 import type { Metadata } from "next";
 import { breadcrumbJsonLd } from "@/src/lib/json-ld";
-import { categoryHref } from "@/src/lib/kind-path";
+import { categoryHref, kindListingPath } from "@/src/lib/kind-path";
 import type {
 	AlternativesData,
 	CategoryLandingData,
@@ -190,7 +190,7 @@ export function categoryLandingJsonLd(data: CategoryLandingData) {
 		}),
 		breadcrumbJsonLd([
 			{ name: "Home", path: "/" },
-			{ name: list, path: LANDING_LIST_PATHS[data.kind] },
+			{ name: list, path: kindListingPath(data.kind) },
 			{ name: data.category.name, path },
 		]),
 	] as const;
@@ -211,7 +211,7 @@ export function alternativesJsonLd(data: AlternativesData) {
 		}),
 		breadcrumbJsonLd([
 			{ name: "Home", path: "/" },
-			{ name: list, path: LANDING_LIST_PATHS[data.kind] },
+			{ name: list, path: kindListingPath(data.kind) },
 			{
 				name: data.entry.name,
 				path: landingEntryPath(data.kind, data.entry.slug),

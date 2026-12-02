@@ -11,9 +11,9 @@ import { categoryChipHref } from "@/src/lib/seo/landings";
 import { outboundRel } from "@/src/lib/seo/links";
 
 const KIND_COPY = {
-	tool: { label: "Tools", path: "/tools" },
-	skill: { label: "Agent skills", path: "/skills" },
-	mcp: { label: "MCP servers", path: "/mcp" },
+	tool: { label: "Tools", path: "/directory?type=tools" },
+	skill: { label: "Agent skills", path: "/directory?type=skills" },
+	mcp: { label: "MCP servers", path: "/directory?type=mcp" },
 } as const;
 
 const PRICING_LABEL: Record<string, string> = {

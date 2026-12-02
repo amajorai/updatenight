@@ -6,6 +6,13 @@ import type {
 import { resolveEntryHref } from "@updatenight/ui/components/entry-card";
 import type { NewCatalogCartItem } from "@/src/lib/catalog-cart";
 
+/** A photo of one component's live demo, on the colour around it. */
+export interface LibraryPreviewShot {
+	background: string;
+	name: string;
+	url: string;
+}
+
 /** The shape every catalog listing maps API entries into before rendering cards. */
 export interface DiscoveryEntry {
 	_id: string;
@@ -23,6 +30,8 @@ export interface DiscoveryEntry {
 	// Overrides the default link target (publishers).
 	href?: string;
 	kind: CatalogEntryKind;
+	/** A library's component photos (list API `previewShots`); shown instead of its share image. */
+	libraryShots?: LibraryPreviewShot[];
 	name: string;
 	ogImage?: string;
 	pricing: PricingTier;

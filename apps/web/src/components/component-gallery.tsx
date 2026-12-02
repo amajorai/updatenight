@@ -5,7 +5,11 @@ import type {
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Boxes, FolderOpen } from "lucide-react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
-import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
+import { usableLibraryShots } from "@/src/components/library-shots";
+import type {
+	DiscoveryEntry,
+	LibraryPreviewShot,
+} from "@/src/lib/catalog-entry";
 import { hasComponentPicture } from "@/src/lib/component-media";
 
 /** Entry facts the API sends with every catalog row; shown as card badges. */
@@ -23,6 +27,8 @@ export interface ComponentLibraryCardData extends CardFacts {
 	description?: string;
 	name: string;
 	ogImage?: string;
+	/** Up to three photos of the library's components, from the list API. */
+	previewShots?: LibraryPreviewShot[];
 	slug: string;
 	tagline: string;
 }
@@ -63,6 +69,7 @@ function libraryEntry(library: ComponentLibraryCardData): DiscoveryEntry {
 		categories: library.categories ?? [],
 		featured: Boolean(library.featured),
 		kind: "component-library",
+		libraryShots: library.previewShots,
 		name: library.name,
 		ogImage: library.ogImage,
 		pricing: toPricing(library.pricing),
@@ -111,9 +118,17 @@ export function ComponentLibraryGrid({
 		);
 	}
 
+	// Libraries with photos of their components lead; the rest keep their order.
+	const shown = libraries
+		.map((library) => ({
+			library,
+			shots: usableLibraryShots(library.previewShots),
+		}))
+		.sort((a, b) => Number(b.shots.length > 0) - Number(a.shots.length > 0));
+
 	return (
 		<div className={GRID}>
-			{libraries.map((library) => (
+			{shown.map(({ library }) => (
 				<CatalogEntryCard
 					badges={
 						// A library whose components are not loaded yet shows no count.

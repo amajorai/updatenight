@@ -30,7 +30,7 @@ function chipThumb(entry: DiscoveryEntry | undefined): string | undefined {
 		: undefined;
 }
 
-function SubscribeField() {
+export function SubscribeField() {
 	const [state, setState] = useState<"idle" | "sending" | "done" | "error">(
 		"idle"
 	);

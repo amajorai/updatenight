@@ -334,6 +334,14 @@ const LISTINGS: Record<
 	},
 };
 
+/** The old list path of each directory ?type= value. */
+const DIRECTORY_LISTING_PATHS: Record<string, string> = {
+	tools: "/tools",
+	skills: "/skills",
+	mcp: "/mcp",
+	components: "/libraries",
+};
+
 function trimPath(pathname: string): string {
 	let path = pathname;
 	try {
@@ -360,6 +368,19 @@ export function catalogViewFor(
 	}
 	if (path === "/news") {
 		return { kind: "news" };
+	}
+	// The one directory: its ?type= names the old list it stands for.
+	if (path === "/directory") {
+		const type = new URLSearchParams(search).get("type");
+		const legacy = type ? DIRECTORY_LISTING_PATHS[type] : undefined;
+		const typed = legacy ? LISTINGS[legacy] : undefined;
+		return typed
+			? { kind: "listing", ...typed }
+			: {
+					kind: "listing",
+					kinds: ["tool", "skill", "mcp", "component-library"],
+					label: "Directory",
+				};
 	}
 	const listing = LISTINGS[path];
 	if (listing) {

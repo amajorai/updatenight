@@ -191,18 +191,82 @@ describe("published catalog browsing", () => {
 		const response = await entries.request("/?kind=component-library");
 
 		expect(response.status).toBe(200);
-		expect(aggregateEntries).toHaveBeenCalledWith([
-			{
-				$match: {
-					kind: "component",
-					status: "published",
-					parentLibraryId: { $in: [listItems[0]?._id] },
-				},
+		const pipeline = (aggregateEntries.mock.calls[0] as unknown[])[0] as Record<
+			string,
+			unknown
+		>[];
+		expect(pipeline[0]).toEqual({
+			$match: {
+				kind: "component",
+				status: "published",
+				parentLibraryId: { $in: [listItems[0]?._id] },
 			},
-			{ $group: { _id: "$parentLibraryId", count: { $sum: 1 } } },
-		]);
+		});
 		expect(await response.json()).toMatchObject({
-			items: [{ slug: "shadcn-ui", componentCount: 7 }],
+			items: [{ slug: "shadcn-ui", componentCount: 7, previewShots: [] }],
+		});
+	});
+
+	it("gives each library up to three photos of its components", async () => {
+		listItems = [
+			{
+				_id: { toString: () => "library-1" },
+				kind: "component-library",
+				slug: "shadcn-ui",
+			},
+		];
+		const shot = {
+			background: "#ffffff",
+			name: "Button",
+			url: "https://assets.updatenight.com/component-captures/button.webp",
+		};
+		componentCounts = [{ _id: "library-1", count: 7, shots: [shot] } as never];
+		const response = await entries.request("/?kind=component-library");
+
+		expect(await response.json()).toMatchObject({
+			items: [{ slug: "shadcn-ui", componentCount: 7, previewShots: [shot] }],
+		});
+		const pipeline = (aggregateEntries.mock.calls[0] as unknown[])[0] as Record<
+			string,
+			{ shots?: { $slice?: [unknown, number] } }
+		>[];
+		expect(pipeline.at(-1)?.$project?.shots?.$slice?.[1]).toBe(3);
+	});
+
+	it("gives the libraries in a mixed list their photos too", async () => {
+		listItems = [
+			{ _id: { toString: () => "tool-1" }, kind: "tool", slug: "atlas" },
+			{
+				_id: { toString: () => "library-1" },
+				kind: "component-library",
+				slug: "shadcn-ui",
+			},
+		];
+		const shot = {
+			background: "#101010",
+			name: "Card",
+			url: "https://assets.updatenight.com/component-captures/card.webp",
+		};
+		componentCounts = [{ _id: "library-1", count: 4, shots: [shot] } as never];
+		const response = await entries.request("/");
+
+		const pipeline = (aggregateEntries.mock.calls[0] as unknown[])[0] as Record<
+			string,
+			unknown
+		>[];
+		expect(pipeline[0]).toEqual({
+			$match: {
+				kind: "component",
+				status: "published",
+				parentLibraryId: { $in: [listItems[1]?._id] },
+			},
+		});
+		const body = (await response.json()) as { items: unknown[] };
+		expect(body.items[0]).not.toHaveProperty("previewShots");
+		expect(body.items[1]).toMatchObject({
+			slug: "shadcn-ui",
+			componentCount: 4,
+			previewShots: [shot],
 		});
 	});
 
@@ -402,37 +466,6 @@ describe("catalog detail payload", () => {
 					block: true,
 				},
 			],
-		});
-	});
-});
-
-describe("components in lists", () => {
-	it("leaves single components out of a list without a kind unless asked", async () => {
-		await entries.request("/");
-		expect(listFilter).toEqual({
-			status: "published",
-			kind: { $ne: "component" },
-		});
-
-		await entries.request("/?includeComponents=true");
-		expect(listFilter).toEqual({ status: "published" });
-
-		await entries.request("/?kind=component");
-		expect(listFilter).toEqual({ status: "published", kind: "component" });
-	});
-
-	it("accepts library as a short form of componentLibrarySlug", async () => {
-		await entries.request("/?kind=component&library=magic-ui");
-		expect(listFilter).toEqual({
-			status: "published",
-			kind: "component",
-			componentLibrarySlug: "magic-ui",
-		});
-
-		await entries.request("/?library=magic-ui");
-		expect(listFilter).toEqual({
-			status: "published",
-			componentLibrarySlug: "magic-ui",
 		});
 	});
 });

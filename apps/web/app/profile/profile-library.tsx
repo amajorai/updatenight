@@ -23,7 +23,7 @@ function ProfileLibraryContent({ entries, saveCount }: Props) {
 			<div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-16 sm:px-8">
 				<EmptyState
 					action={
-						<Link className={PRIMARY_ACTION} href="/tools">
+						<Link className={PRIMARY_ACTION} href="/directory">
 							Browse the catalog
 						</Link>
 					}

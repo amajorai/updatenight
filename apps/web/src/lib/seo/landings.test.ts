@@ -357,10 +357,10 @@ describe("labels and links", () => {
 			"/mcp/category/databases"
 		);
 		expect(categoryChipHref("tool", "old free text")).toBe(
-			"/tools?category=old%20free%20text"
+			"/directory?type=tools&category=old+free+text"
 		);
 		expect(categoryChipHref("component-library", "Design")).toBe(
-			"/libraries?category=Design"
+			"/directory?type=components&category=Design"
 		);
 	});
 

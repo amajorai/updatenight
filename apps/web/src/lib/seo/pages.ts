@@ -132,6 +132,54 @@ export const STATIC_PAGES = {
 } satisfies Record<string, BuildMetadataInput>;
 
 export const directoryMetadata = buildMetadata(STATIC_PAGES.directory);
+
+/** The list page whose title and description each directory type takes. */
+const DIRECTORY_TYPE_PAGES: Record<string, ListMetadataInput> = {
+	tools: LIST_PAGES.tools,
+	skills: LIST_PAGES.skills,
+	mcp: LIST_PAGES.mcp,
+	components: LIST_PAGES.libraries,
+};
+
+/**
+ * Metadata of the one directory page. Each type keeps the title and
+ * description of the list page it replaced, with its own canonical
+ * (/directory?type=tools), so the redirected list pages keep their place in
+ * search. A category or search view repeats a type view and is not indexed.
+ */
+export async function directoryPageMetadata({
+	searchParams,
+}: ListPageProps): Promise<Metadata> {
+	const params = searchParams ? await searchParams : {};
+	const first = (value: SearchParams[string]) =>
+		Array.isArray(value) ? value[0] : value;
+	const typeId = first(params.type);
+	const typePage = typeId ? DIRECTORY_TYPE_PAGES[typeId] : undefined;
+	const type = typePage ? typeId : undefined;
+	const page = Number(first(params.page)) || 1;
+	const variant = Boolean(first(params.q) || first(params.category));
+	const query = new URLSearchParams();
+	if (type) {
+		query.set("type", type);
+	}
+	if (!variant && page > 1) {
+		query.set("page", String(page));
+	}
+	const search = query.toString();
+	const canonical = search ? `/directory?${search}` : "/directory";
+	const base = typePage ?? STATIC_PAGES.directory;
+	const metadata = buildMetadata({
+		...base,
+		title: page > 1 && !variant ? `${base.title} (page ${page})` : base.title,
+		path: "/directory",
+		noindex: variant,
+	});
+	return {
+		...metadata,
+		alternates: { ...metadata.alternates, canonical },
+		openGraph: { ...metadata.openGraph, url: canonical },
+	};
+}
 export const pricingMetadata = buildMetadata(STATIC_PAGES.pricing);
 export const advertiseMetadata = buildMetadata(STATIC_PAGES.advertise);
 

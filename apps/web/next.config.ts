@@ -53,6 +53,41 @@ const nextConfig: NextConfig = {
 			},
 		]);
 	},
+	// Tools, skills, MCP servers and components share one directory page. The
+	// old list pages move to it with the matching type; Next.js carries the
+	// rest of the query (?category=) over. Entry pages such as /tools/<slug>,
+	// category landings and the tools feed keep their own paths.
+	redirects() {
+		return Promise.resolve([
+			{
+				source: "/tools",
+				destination: "/directory?type=tools",
+				permanent: true,
+			},
+			{
+				source: "/skills",
+				destination: "/directory?type=skills",
+				permanent: true,
+			},
+			{ source: "/mcp", destination: "/directory?type=mcp", permanent: true },
+			{
+				source: "/libraries",
+				destination: "/directory?type=components",
+				permanent: true,
+			},
+			// Names people guess for the same lists.
+			{
+				source: "/components",
+				destination: "/directory?type=components",
+				permanent: true,
+			},
+			{
+				source: "/mcp-servers",
+				destination: "/directory?type=mcp",
+				permanent: true,
+			},
+		]);
+	},
 	// app/sitemap.ts serves the sitemap files (/sitemap/<id>.xml) and the
 	// index that lists them lives at app/sitemap-index.xml, under the usual
 	// address.

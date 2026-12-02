@@ -63,7 +63,7 @@ const NEXT_STEPS = [
 	},
 	{
 		label: "Explore the catalog",
-		href: "/tools",
+		href: "/directory",
 		description: "Browse everything in one place.",
 	},
 ] as const;

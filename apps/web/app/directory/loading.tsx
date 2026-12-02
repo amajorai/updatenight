@@ -1,5 +1,5 @@
 import { GridLoading } from "@/src/components/route-loading";
 
 export default function Loading() {
-	return <GridLoading />;
+	return <GridLoading count={8} />;
 }

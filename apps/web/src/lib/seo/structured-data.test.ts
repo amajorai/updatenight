@@ -65,7 +65,7 @@ describe("itemListJsonLd", () => {
 		}));
 		const data = catalogListJsonLd("library", entries);
 		expect(data.itemListElement).toHaveLength(24);
-		expect(data.url).toBe(`${SITE_URL}/libraries`);
+		expect(data.url).toBe(`${SITE_URL}/directory?type=components`);
 		expect(data.itemListElement[0]?.url).toBe(`${SITE_URL}/libraries/a%20b`);
 	});
 });

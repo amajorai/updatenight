@@ -49,13 +49,28 @@ export function buildLlmsTxt(siteUrl: string): string {
 		"",
 		"## Main sections",
 		"",
-		link(siteUrl, "AI tools", "/tools", LIST_PAGES.tools.description),
-		link(siteUrl, "Agent skills", "/skills", LIST_PAGES.skills.description),
-		link(siteUrl, "MCP servers", "/mcp", LIST_PAGES.mcp.description),
+		link(
+			siteUrl,
+			"AI tools",
+			"/directory?type=tools",
+			LIST_PAGES.tools.description
+		),
+		link(
+			siteUrl,
+			"Agent skills",
+			"/directory?type=skills",
+			LIST_PAGES.skills.description
+		),
+		link(
+			siteUrl,
+			"MCP servers",
+			"/directory?type=mcp",
+			LIST_PAGES.mcp.description
+		),
 		link(
 			siteUrl,
 			"UI component libraries",
-			"/libraries",
+			"/directory?type=components",
 			LIST_PAGES.libraries.description
 		),
 		link(siteUrl, "News", "/news", LIST_PAGES.news.description),
