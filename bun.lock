@@ -568,6 +568,11 @@
       },
     },
   },
+  "patchedDependencies": {
+    "@tanstack/router-generator@1.166.42": "patches/@tanstack%2Frouter-generator@1.166.42.patch",
+    "@tanstack/start-plugin-core@1.169.20": "patches/@tanstack%2Fstart-plugin-core@1.169.20.patch",
+    "@tanstack/router-plugin@1.167.35": "patches/@tanstack%2Frouter-plugin@1.167.35.patch",
+  },
   "catalog": {
     "@ai-sdk/react": "^3.0.3",
     "@better-auth/expo": "1.6.9",
