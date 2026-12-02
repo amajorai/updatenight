@@ -11,7 +11,10 @@ let providerCalls = 0;
 const quota = fakeChatQuota("personal-user");
 const reservations = () => quota.checkAndConsumeQuota.mock.calls.length;
 mock.module("@updatenight/analytics", () => ({ trackServer: () => undefined }));
-mock.module("@updatenight/api", () => ({ app: new Hono() }));
+mock.module("@updatenight/api", () => ({
+	app: new Hono(),
+	startAutoScrapeInServer: () => Promise.resolve(),
+}));
 mock.module("@updatenight/api/quota", () => quota.module);
 mock.module("@updatenight/auth", () => ({
 	auth: {
