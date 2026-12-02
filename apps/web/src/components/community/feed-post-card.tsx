@@ -2,19 +2,17 @@
 
 import type { CommunityComment, CommunityPost } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
+import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, Heart, MessageCircle, Send } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import {
-	AVATAR,
-	FIELD,
-	PANEL,
-	TAG,
-} from "@/src/components/gallery/gallery-classes";
+import { TAG } from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
 import { hashtagsOf } from "@/src/lib/post-markdown";
+import { FEED_ROW, FEED_ROW_HEAD } from "./feed-news-card";
 import { PostBody } from "./post-body";
 
 const postTypeLabels: Record<CommunityPost["type"], string> = {
@@ -22,6 +20,10 @@ const postTypeLabels: Record<CommunityPost["type"], string> = {
 	"build-update": "Build update",
 	discussion: "Open discussion",
 };
+
+/** A post longer than this, in letters or in lines, starts folded. */
+const LONG_LETTERS = 560;
+const LONG_LINES = 10;
 
 function shortDate(value: string): string {
 	return new Date(value).toLocaleDateString("en-SG", {
@@ -47,6 +49,7 @@ export function FeedPostCard({
 	const [replyOpen, setReplyOpen] = useState(false);
 	const [reply, setReply] = useState("");
 	const [saving, setSaving] = useState(false);
+	const [expanded, setExpanded] = useState(false);
 
 	async function toggleLike() {
 		if (!authenticated) {
@@ -101,6 +104,11 @@ export function FeedPostCard({
 	const written = new Set(hashtagsOf(initialPost.body));
 	const extraTags = initialPost.tags.filter((tag) => !written.has(tag));
 
+	const long =
+		initialPost.body.length > LONG_LETTERS ||
+		initialPost.body.split("\n").length > LONG_LINES;
+	const folded = long && !expanded;
+
 	function openReplies() {
 		// A visitor can read replies; with none to read, the button leads to
 		// signing in instead of opening an empty thread.
@@ -112,131 +120,172 @@ export function FeedPostCard({
 	}
 
 	return (
-		<article className={PANEL}>
-			<div className="flex items-start justify-between gap-3">
-				<div className="flex min-w-0 items-center gap-3">
+		<article className={FEED_ROW}>
+			<Link
+				aria-label={`View ${initialPost.author.name}'s profile`}
+				className="size-10 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				href={`/people/${initialPost.author.handle}`}
+			>
+				<UserAvatar className="size-10" name={initialPost.author.name} />
+			</Link>
+			<div className="min-w-0 flex-1">
+				<p className={FEED_ROW_HEAD}>
 					<Link
-						aria-label={`View ${initialPost.author.name}'s profile`}
-						className={`${AVATAR} size-10 bg-background text-sm`}
+						className="truncate font-semibold text-foreground hover:underline"
 						href={`/people/${initialPost.author.handle}`}
 					>
-						{initialPost.author.name.slice(0, 1).toUpperCase()}
+						{initialPost.author.name}
 					</Link>
-					<div className="min-w-0">
-						<Link
-							className="block truncate font-medium text-[14.5px] hover:underline"
-							href={`/people/${initialPost.author.handle}`}
-						>
-							{initialPost.author.name}
-						</Link>
-						<p className="truncate text-[12.5px] text-foreground/45">
-							@{initialPost.author.handle} · {shortDate(initialPost.createdAt)}
-						</p>
+					<span className="min-w-8 shrink-[9999] truncate text-[14px] text-foreground/45">
+						@{initialPost.author.handle}
+					</span>
+					<span aria-hidden="true" className="text-foreground/30">
+						·
+					</span>
+					<time
+						className="shrink-0 text-[14px] text-foreground/45"
+						dateTime={initialPost.createdAt}
+					>
+						{shortDate(initialPost.createdAt)}
+					</time>
+				</p>
+
+				<div
+					className={cn(
+						"relative mt-1",
+						folded && "max-h-[13.5rem] overflow-hidden"
+					)}
+				>
+					<PostBody
+						body={initialPost.body}
+						className="text-foreground/85 [&_blockquote]:bg-frame"
+					/>
+					{folded && (
+						<div
+							aria-hidden="true"
+							className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent"
+						/>
+					)}
+				</div>
+				{long && (
+					<button
+						aria-expanded={!folded}
+						className="mt-1.5 rounded-full font-medium text-[14px] text-foreground/75 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+						onClick={() => setExpanded((current) => !current)}
+						type="button"
+					>
+						{folded ? "Show more" : "Show less"}
+					</button>
+				)}
+
+				{initialPost.projectId && (
+					<Link
+						className="mt-2.5 inline-flex h-8 items-center gap-1 rounded-full bg-frame px-3.5 font-medium text-[13.5px] outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring"
+						href={`/projects/${initialPost.projectId}`}
+					>
+						View the project <ArrowUpRight className="size-3.5" />
+					</Link>
+				)}
+
+				{extraTags.length > 0 && (
+					<div className="mt-2.5 flex flex-wrap gap-1.5">
+						{extraTags.map((tag) => (
+							<span className={TAG} key={tag}>
+								#{tag}
+							</span>
+						))}
 					</div>
-				</div>
-				<span className={`${TAG} shrink-0 bg-background`}>{typeLabel}</span>
-			</div>
+				)}
 
-			<PostBody body={initialPost.body} className="mt-4 text-foreground/80" />
-
-			{initialPost.projectId && (
-				<Link
-					className="mt-3 inline-flex items-center gap-1 font-medium text-[13.5px] hover:underline"
-					href={`/projects/${initialPost.projectId}`}
-				>
-					View the project <ArrowUpRight className="size-3.5" />
-				</Link>
-			)}
-
-			{extraTags.length > 0 && (
-				<div className="mt-3 flex flex-wrap gap-1.5">
-					{extraTags.map((tag) => (
-						<span className={`${TAG} bg-background`} key={tag}>
-							#{tag}
+				<div className="mt-2 -ml-2.5 flex items-center gap-1">
+					<Button
+						aria-pressed={liked}
+						className={
+							liked
+								? "text-rose-600 hover:text-rose-600"
+								: "text-foreground/50 hover:text-foreground"
+						}
+						onClick={toggleLike}
+						size="sm"
+						variant="ghost"
+					>
+						<Heart className={liked ? "size-4 fill-current" : "size-4"} />
+						{likeCount > 0 && <span className="tabular-nums">{likeCount}</span>}
+						<span className="sr-only">
+							{likeCount === 1 ? "like" : "likes"}
 						</span>
-					))}
+					</Button>
+					<Button
+						aria-expanded={replyOpen}
+						className="text-foreground/50 hover:text-foreground"
+						onClick={openReplies}
+						size="sm"
+						variant="ghost"
+					>
+						<MessageCircle className="size-4" />
+						{commentCount > 0 && (
+							<span className="tabular-nums">{commentCount}</span>
+						)}
+						<span className="sr-only">
+							{commentCount === 1 ? "reply" : "replies"}
+						</span>
+					</Button>
+					<span className="ml-auto text-[12.5px] text-foreground/40">
+						{typeLabel}
+					</span>
 				</div>
-			)}
 
-			<div className="mt-4 flex items-center gap-1 border-border border-t pt-3">
-				<Button
-					aria-pressed={liked}
-					className={
-						liked ? "text-rose-600 hover:text-rose-600" : "text-foreground/50"
-					}
-					onClick={toggleLike}
-					size="sm"
-					variant="ghost"
-				>
-					<Heart className={liked ? "size-4 fill-current" : "size-4"} />
-					{likeCount}
-					<span className="sr-only">likes</span>
-				</Button>
-				<Button
-					aria-expanded={replyOpen}
-					className="text-foreground/50"
-					onClick={openReplies}
-					size="sm"
-					variant="ghost"
-				>
-					<MessageCircle className="size-4" />
-					{commentCount}
-					<span className="sr-only">replies</span>
-				</Button>
-				<div className="ml-auto text-[12px] text-foreground/40">
-					Build in public
-				</div>
-			</div>
-
-			{replyOpen && (
-				<div className="mt-3 border-border border-t pt-3">
-					{comments.length > 0 && (
-						<div className="space-y-3 pb-3">
-							{comments.map((comment) => (
-								<div className="flex gap-2.5" key={comment.id}>
-									<span
-										className={`${AVATAR} size-7 bg-background text-[11px]`}
-									>
-										{comment.author.name.slice(0, 1).toUpperCase()}
-									</span>
-									<div className="min-w-0 flex-1 rounded-xl bg-background px-3.5 py-2.5">
-										<p className="font-medium text-[13px]">
-											{comment.author.name}
-										</p>
-										<p className="mt-1 whitespace-pre-wrap text-[13px] text-foreground/70 leading-relaxed">
-											{comment.body}
-										</p>
-									</div>
-								</div>
-							))}
-						</div>
-					)}
-					{authenticated && (
-						<form className="flex items-center gap-2" onSubmit={submitReply}>
-							<label className="sr-only" htmlFor={`reply-${initialPost.id}`}>
-								Write a reply
-							</label>
-							<input
-								className={`${FIELD} h-10 min-w-0 flex-1 rounded-full px-4`}
-								id={`reply-${initialPost.id}`}
-								maxLength={800}
-								onChange={(event) => setReply(event.target.value)}
-								placeholder="Add something useful..."
-								value={reply}
-							/>
-							<Button
-								aria-label="Post reply"
-								className="rounded-full"
-								disabled={!reply.trim() || saving}
-								size="icon"
-								type="submit"
+				{replyOpen && (
+					<div className="mt-2 rounded-2xl bg-frame p-3.5">
+						{comments.length > 0 && (
+							<ul
+								className={authenticated ? "space-y-3.5 pb-3.5" : "space-y-3.5"}
 							>
-								<Send className="size-4" />
-							</Button>
-						</form>
-					)}
-				</div>
-			)}
+								{comments.map((comment) => (
+									<li className="flex gap-2.5" key={comment.id}>
+										<UserAvatar
+											className="size-7 shrink-0"
+											name={comment.author.name}
+										/>
+										<div className="min-w-0 flex-1">
+											<p className="font-semibold text-[13.5px] leading-5">
+												{comment.author.name}
+											</p>
+											<p className="whitespace-pre-wrap break-words text-[14px] text-foreground/75 leading-relaxed">
+												{comment.body}
+											</p>
+										</div>
+									</li>
+								))}
+							</ul>
+						)}
+						{authenticated && (
+							<form className="flex items-center gap-2" onSubmit={submitReply}>
+								<label className="sr-only" htmlFor={`reply-${initialPost.id}`}>
+									Write a reply
+								</label>
+								<input
+									className="h-10 min-w-0 flex-1 rounded-full bg-background px-4 text-[14px] outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-foreground/20"
+									id={`reply-${initialPost.id}`}
+									maxLength={800}
+									onChange={(event) => setReply(event.target.value)}
+									placeholder="Write a reply"
+									value={reply}
+								/>
+								<Button
+									aria-label="Post reply"
+									className="rounded-full"
+									disabled={!reply.trim() || saving}
+									size="icon"
+									type="submit"
+								>
+									<Send className="size-4" />
+								</Button>
+							</form>
+						)}
+					</div>
+				)}
+			</div>
 		</article>
 	);
 }

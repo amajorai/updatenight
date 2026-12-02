@@ -48,6 +48,17 @@ export function sourceIconUrl(url: string, size = 64): string | undefined {
 	}
 }
 
+const WWW_RE = /^www\./;
+
+/** The site a story is on, as people say it: "techcrunch.com". */
+export function sourceHost(url: string): string | undefined {
+	try {
+		return new URL(url).hostname.replace(WWW_RE, "");
+	} catch {
+		return;
+	}
+}
+
 /** Plural label of each news category, as the filter of the news page shows it. */
 export const NEWS_CATEGORY_LABELS: Record<string, string> = {
 	launch: "Launches",
