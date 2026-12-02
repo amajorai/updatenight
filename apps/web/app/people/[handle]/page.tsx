@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/src/components/community/empty-state";
+import { PostBody } from "@/src/components/community/post-body";
 import { ProjectCard } from "@/src/components/community/project-card";
 import {
 	QUIET_LINK,
@@ -169,9 +170,10 @@ export default async function PersonPage({
 										{String(i + 1).padStart(2, "0")}
 									</span>
 									<div className="min-w-0 flex-1">
-										<p className="whitespace-pre-wrap text-[14.5px] text-foreground/80 leading-relaxed">
-											{post.body}
-										</p>
+										<PostBody
+											body={post.body}
+											className="text-[14.5px] text-foreground/80"
+										/>
 										<p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-foreground/45">
 											<time dateTime={post.createdAt}>
 												{new Date(post.createdAt).toLocaleDateString("en-SG", {

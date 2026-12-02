@@ -14,6 +14,8 @@ import {
 	TAG,
 } from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
+import { hashtagsOf } from "@/src/lib/post-markdown";
+import { PostBody } from "./post-body";
 
 const postTypeLabels: Record<CommunityPost["type"], string> = {
 	launch: "Just launched",
@@ -94,6 +96,20 @@ export function FeedPostCard({
 	}
 
 	const typeLabel = postTypeLabels[initialPost.type];
+	// A hashtag written in the post already shows there, so only the tags
+	// that are not in the words get a pill of their own.
+	const written = new Set(hashtagsOf(initialPost.body));
+	const extraTags = initialPost.tags.filter((tag) => !written.has(tag));
+
+	function openReplies() {
+		// A visitor can read replies; with none to read, the button leads to
+		// signing in instead of opening an empty thread.
+		if (!authenticated && comments.length === 0) {
+			router.push(`/login?redirect=${encodeURIComponent("/")}`);
+			return;
+		}
+		setReplyOpen((current) => !current);
+	}
 
 	return (
 		<article className={PANEL}>
@@ -121,9 +137,7 @@ export function FeedPostCard({
 				<span className={`${TAG} shrink-0 bg-background`}>{typeLabel}</span>
 			</div>
 
-			<p className="mt-4 whitespace-pre-wrap text-[15px] text-foreground/80 leading-relaxed">
-				{initialPost.body}
-			</p>
+			<PostBody body={initialPost.body} className="mt-4 text-foreground/80" />
 
 			{initialPost.projectId && (
 				<Link
@@ -134,9 +148,9 @@ export function FeedPostCard({
 				</Link>
 			)}
 
-			{initialPost.tags.length > 0 && (
+			{extraTags.length > 0 && (
 				<div className="mt-3 flex flex-wrap gap-1.5">
-					{initialPost.tags.map((tag) => (
+					{extraTags.map((tag) => (
 						<span className={`${TAG} bg-background`} key={tag}>
 							#{tag}
 						</span>
@@ -161,7 +175,7 @@ export function FeedPostCard({
 				<Button
 					aria-expanded={replyOpen}
 					className="text-foreground/50"
-					onClick={() => setReplyOpen((current) => !current)}
+					onClick={openReplies}
 					size="sm"
 					variant="ghost"
 				>
@@ -197,35 +211,29 @@ export function FeedPostCard({
 							))}
 						</div>
 					)}
-					<form className="flex items-center gap-2" onSubmit={submitReply}>
-						<label className="sr-only" htmlFor={`reply-${initialPost.id}`}>
-							Write a reply
-						</label>
-						<input
-							className={`${FIELD} h-10 min-w-0 flex-1 rounded-full px-4`}
-							id={`reply-${initialPost.id}`}
-							maxLength={800}
-							onChange={(event) => setReply(event.target.value)}
-							placeholder="Add something useful..."
-							value={reply}
-						/>
-						<Button
-							aria-label="Post reply"
-							className="rounded-full"
-							disabled={!reply.trim() || saving}
-							size="icon"
-							type="submit"
-						>
-							<Send className="size-4" />
-						</Button>
-					</form>
-					{!authenticated && (
-						<p className="mt-2 text-[13px] text-foreground/45">
-							<Link className="underline underline-offset-2" href="/login">
-								Sign in
-							</Link>{" "}
-							to reply.
-						</p>
+					{authenticated && (
+						<form className="flex items-center gap-2" onSubmit={submitReply}>
+							<label className="sr-only" htmlFor={`reply-${initialPost.id}`}>
+								Write a reply
+							</label>
+							<input
+								className={`${FIELD} h-10 min-w-0 flex-1 rounded-full px-4`}
+								id={`reply-${initialPost.id}`}
+								maxLength={800}
+								onChange={(event) => setReply(event.target.value)}
+								placeholder="Add something useful..."
+								value={reply}
+							/>
+							<Button
+								aria-label="Post reply"
+								className="rounded-full"
+								disabled={!reply.trim() || saving}
+								size="icon"
+								type="submit"
+							>
+								<Send className="size-4" />
+							</Button>
+						</form>
 					)}
 				</div>
 			)}
