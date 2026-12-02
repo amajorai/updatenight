@@ -10,6 +10,7 @@
  *   bun run bulk normalize-categories [--dry-run]
  *   bun run bulk covers   [--limit N] [--concurrency N] [--only-github-cards] [--kind a,b] [--force] [--dry-run]
  *   bun run bulk all      [--limit N] [--concurrency N]
+ *   bun run bulk auto     (news feeds and YouTube-checked trending tools, then the AI stages)
  *   bun run bulk components    [--limit N] [--library <slug>] [--only-missing]
  *   bun run bulk components-ai [--limit N] [--concurrency N]
  *   bun run bulk github-watch  [--limit N]
@@ -78,6 +79,7 @@ const COMMANDS = [
 	"normalize-categories",
 	"covers",
 	"all",
+	"auto",
 	"components",
 	"components-ai",
 	"github-watch",
@@ -431,6 +433,12 @@ async function main(argv: readonly string[]): Promise<number> {
 				await deps.covers?.close();
 			}
 			break;
+		case "auto": {
+			const { runAutoScrapeCommand } = await import("../auto/command.ts");
+			const code = await runAutoScrapeCommand(deps);
+			printResult("status", { ...(await pipelineCounts(deps.models)) });
+			return code;
+		}
 		case "all": {
 			const result = await runPipeline(deps, stage);
 			printResult("triage", result.triage);

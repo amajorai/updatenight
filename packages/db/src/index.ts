@@ -80,6 +80,7 @@ export { ShowcaseProject } from "./models/showcase-project.model.ts";
 export { Sponsorship } from "./models/sponsorship.model.ts";
 export { Subscription } from "./models/subscription.model.ts";
 export { ToolRequest } from "./models/tool-request.model.ts";
+export { TrendingCandidate } from "./models/trending-candidate.model.ts";
 export {
 	UPDATE_REQUEST_REASONS,
 	UpdateRequest,

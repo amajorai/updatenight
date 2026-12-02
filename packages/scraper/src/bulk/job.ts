@@ -8,6 +8,8 @@ export const BULK_KINDS = [
 	"discord",
 	"telegram",
 	"github",
+	"feed",
+	"trending",
 ] as const satisfies readonly ShareKind[];
 
 /**

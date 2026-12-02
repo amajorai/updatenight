@@ -35,6 +35,8 @@ const newsSchema = new Schema(
 					"text-paste",
 					"manual",
 					"agent",
+					"feed",
+					"trending",
 				],
 			},
 			ref: { type: String },

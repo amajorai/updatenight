@@ -80,5 +80,6 @@ app.route("/waitlist", waitlist);
 app.route("/", share);
 app.route("/", seo);
 
+export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";
 export { app };
 export type AppType = typeof app;

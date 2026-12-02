@@ -6,6 +6,7 @@ import {
 	AdminPage,
 	AdminPageHeader,
 } from "@updatenight/ui/components/admin/admin-page";
+import { AutoScrapeSection } from "@updatenight/ui/components/admin/scrape/auto-scrape-section";
 import { ComponentLibraryImportSection } from "@updatenight/ui/components/admin/scrape/component-library-import";
 import {
 	ImageBackfillSection,
@@ -60,9 +61,10 @@ export function ScrapeView({ api }: { api: ScrapeApi }) {
 	return (
 		<AdminPage className="gap-10">
 			<AdminPageHeader
-				subtitle="Pull new tools and news from GitHub, Discord and Telegram, and see where each import stands."
+				subtitle="Pull new tools and news from news feeds, trending lists, GitHub, Discord and Telegram, and see where each import stands."
 				title="Scrape"
 			/>
+			{api.autoScrape && <AutoScrapeSection api={api.autoScrape} />}
 			<section>
 				<h2 className="mb-4 font-medium text-foreground text-lg tracking-[-0.01em]">
 					Scrape sources

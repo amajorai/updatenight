@@ -5,7 +5,12 @@ import {
 } from "./canonical-url.ts";
 import { clipText } from "./clip-text.ts";
 
-export type ShareKind = "discord" | "telegram" | "github";
+/**
+ * Where a bulk row came from: a chat share, a GitHub star, a story of a
+ * news feed ("feed") or a tool that passed the trending check ("trending",
+ * see src/auto).
+ */
+export type ShareKind = "discord" | "telegram" | "github" | "feed" | "trending";
 
 /**
  * Channel name of rows that come from the curator's GitHub stars. Older

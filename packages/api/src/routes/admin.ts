@@ -22,6 +22,7 @@ import {
 } from "../lib/indexnow-publish.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
+import { adminAutoScrape } from "./admin-auto-scrape.ts";
 import { adminDeals } from "./admin-deals.ts";
 import { assertOrgMember } from "./organizations.ts";
 
@@ -1799,5 +1800,6 @@ admin.post(
 
 // Deals campaigns and deals: /campaigns, /deals (behind the guard above).
 admin.route("/", adminDeals);
+admin.route("/", adminAutoScrape);
 
 export { admin };

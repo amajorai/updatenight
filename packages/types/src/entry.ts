@@ -112,7 +112,9 @@ export type EntrySourceKind =
 	| "telegram"
 	| "text-paste"
 	| "component-library"
-	| "manual";
+	| "manual"
+	| "feed"
+	| "trending";
 
 export interface Brand {
 	_id: string;

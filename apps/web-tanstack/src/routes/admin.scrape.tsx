@@ -298,6 +298,25 @@ export const getTextPasteJobStatus = createServerFn({ method: "GET" }).middlewar
 		};
 	});
 
+export const fetchAutoScrapeStatus = createServerFn({ method: "GET" })
+	.middleware([adminMiddleware])
+	.handler(async () => {
+		const { connectMongo, ScrapeJob, TrendingCandidate } = await import(
+			"@updatenight/db"
+		);
+		const { autoScrapeStatus } = await import("@updatenight/scraper");
+		await connectMongo();
+		return await autoScrapeStatus({ ScrapeJob, TrendingCandidate });
+	});
+
+export const runAutoScrapeNow = createServerFn({ method: "POST" })
+	.middleware([adminMiddleware])
+	.handler(async () => {
+		const { startAutoScrape } = await import("@updatenight/scraper");
+		const { jobId } = await startAutoScrape("admin");
+		return { jobId };
+	});
+
 // ─── Route ───────────────────────────────────────────────────────────────────
 
 export const Route = createFileRoute("/admin/scrape")({
@@ -307,6 +326,10 @@ export const Route = createFileRoute("/admin/scrape")({
 // Imports here run before the server function answers; "Scrape all" for
 // Discord and Telegram reads the relay's last seven days.
 const scrapeApi: ScrapeApi = {
+	autoScrape: {
+		status: () => fetchAutoScrapeStatus(),
+		run: () => runAutoScrapeNow(),
+	},
 	backfillImages: (limit) => runImageBackfill({ data: { limit } }),
 	backfillStats: () => fetchImageBackfillStats(),
 	fetchStatus: () => fetchScrapeStatus(),

@@ -1,3 +1,5 @@
+import type { AutoScrapeApi } from "@updatenight/ui/lib/admin/auto-scrape";
+
 /** What a "Scrape all" call returns. */
 export interface TriggerResult {
 	jobId: string;
@@ -97,6 +99,8 @@ export interface ScrapeSourceApi {
 
 /** The app's calls behind the scrape page. Without `importComponentLibrary` that section is left out. */
 export interface ScrapeApi {
+	/** The automatic scrape section; left out when the app has none. */
+	autoScrape?: AutoScrapeApi;
 	backfillImages: (limit: number) => Promise<BackfillResult>;
 	backfillStats: () => Promise<BackfillStats>;
 	fetchStatus: () => Promise<ScrapeStatus>;
@@ -142,6 +146,8 @@ export const PURGE_KINDS = [
 	"telegram",
 	"text-paste",
 	"component-library",
+	"feed",
+	"trending",
 ] as const;
 
 export const IMPORT_PRESETS = [1, 10, 50, 100, 200] as const;

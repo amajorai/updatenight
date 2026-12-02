@@ -6,7 +6,9 @@ export type NewsSourceKind =
 	| "github"
 	| "text-paste"
 	| "manual"
-	| "agent";
+	| "agent"
+	| "feed"
+	| "trending";
 
 /** The kinds of story a news item is filed under, in the order a page lists them. */
 export const NEWS_CATEGORIES = [

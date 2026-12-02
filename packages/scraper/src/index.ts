@@ -5,6 +5,7 @@ export {
 } from "./adapters/discord.ts";
 export { discoverGitHubStars } from "./adapters/github.ts";
 export { ingestTelegramPosts } from "./adapters/telegram.ts";
+export * from "./auto/index.ts";
 export * from "./bulk/index.ts";
 export {
 	linkLegacyComponents,

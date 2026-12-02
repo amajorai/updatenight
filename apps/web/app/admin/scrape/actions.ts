@@ -1,5 +1,6 @@
 "use server";
 
+import type { AutoScrapeStatus } from "@updatenight/types";
 import { sendJson } from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -167,4 +168,14 @@ export async function getJobStatus(jobId: string): Promise<{
 	} catch {
 		return null;
 	}
+}
+
+export async function fetchAutoScrapeStatus(): Promise<AutoScrapeStatus> {
+	return await serverFetch<AutoScrapeStatus>("/api/admin/scrape/auto");
+}
+
+export async function runAutoScrapeNow(): Promise<ImportJob> {
+	return await serverFetch<ImportJob>("/api/admin/scrape/auto/run", {
+		method: "POST",
+	});
 }

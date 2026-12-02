@@ -8,7 +8,9 @@ export type ScrapeSourceKind =
 	| "text-paste"
 	| "url"
 	| "telegram"
-	| "component-library";
+	| "component-library"
+	| "feed"
+	| "trending";
 
 export interface RawCandidate {
 	discoveredAt: Date;

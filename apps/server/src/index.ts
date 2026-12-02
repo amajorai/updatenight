@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { trackServer } from "@updatenight/analytics";
-import { app as apiApp } from "@updatenight/api";
+import { app as apiApp, startAutoScrapeInServer } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
 import { configuredExtensionOrigins } from "@updatenight/config/security";
 import { bootstrapPg, connectMongo, syncCatalogStore } from "@updatenight/db";
@@ -37,6 +37,8 @@ const catalogStoreReady = connectMongo()
 		console.error("[catalog-store] synchronization failed", error);
 	});
 startVectorStore(process.env, bootstrapPg).catch(console.error);
+// News feeds and YouTube-checked trending tools, when AUTO_SCRAPE_ENABLED.
+startAutoScrapeInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],

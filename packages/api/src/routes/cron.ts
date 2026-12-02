@@ -68,6 +68,27 @@ cron.post("/github-stars", async (c) => {
 	}
 });
 
+// One automatic scrape run (news feeds, YouTube-checked trending tools,
+// AI stages). The server scheduler starts the same run on its own when
+// AUTO_SCRAPE_ENABLED is set; this route is for an outside cron instead.
+cron.post("/auto-scrape", async (c) => {
+	const { AutoRunBusyError, startAutoScrape } = await import(
+		"@updatenight/scraper"
+	);
+	try {
+		const { jobId } = await startAutoScrape("schedule");
+		return c.json({ jobId });
+	} catch (err) {
+		if (err instanceof AutoRunBusyError) {
+			return c.json({ error: err.message, jobId: err.jobId }, 409);
+		}
+		return c.json(
+			{ error: err instanceof Error ? err.message : String(err) },
+			500
+		);
+	}
+});
+
 cron.post("/telegram", async (c) => {
 	try {
 		const { ingestTelegramPosts } = await import("@updatenight/scraper");

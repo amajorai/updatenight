@@ -102,6 +102,8 @@ const entrySchema = new Schema(
 					"text-paste",
 					"component-library",
 					"manual",
+					"feed",
+					"trending",
 				],
 			},
 			ref: { type: String },
