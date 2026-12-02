@@ -2,9 +2,8 @@
 // sheet and the footer. The hub (catalog and news) comes first everywhere;
 // the community pages are grouped under one "Community" entry.
 
-// Where the logo and "Home" point. A later run moves the hub home to `/`;
-// change this one line then.
-export const HOME_HREF = "/directory";
+// Where the logo points: the home feed at `/`, which has no tab of its own.
+export const HOME_HREF = "/";
 
 export const SAVED_HREF = "/library";
 export const SIGN_IN_HREF = "/login";
@@ -48,8 +47,8 @@ export const DEALS_NAV: NavItem = {
 	description: "Software and shop deals",
 };
 
+// The home feed is the logo, so it has no item here.
 export const COMMUNITY_NAV: readonly NavItem[] = [
-	{ label: "Feed", href: "/" },
 	{ label: "Projects", href: "/projects" },
 	{ label: "People", href: "/talent", match: ["/people"] },
 	{ label: "Challenges", href: "/events" },

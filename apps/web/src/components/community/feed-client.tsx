@@ -15,11 +15,13 @@ import {
 	pillClass,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
-import { PageHeader } from "@/src/components/page-header";
+import type { NewsStory } from "@/src/components/news/news-card";
 import { apiPost } from "@/src/lib/api";
 import { authClient } from "@/src/lib/auth-client";
+import { mixFeed } from "@/src/lib/feed-mix";
 import { commaList } from "@/src/lib/form-values";
 import { EmptyState } from "./empty-state";
+import { FeedNewsCard } from "./feed-news-card";
 import { FeedPostCard } from "./feed-post-card";
 
 const sortOptions = [
@@ -210,10 +212,12 @@ function PostComposer({ projects }: { projects: ShowcaseProject[] }) {
 export function FeedClient({
 	initialPosts,
 	initialSort,
+	news,
 	projects,
 }: {
 	initialPosts: CommunityPost[];
 	initialSort: "recent" | "trending";
+	news: NewsStory[];
 	projects: ShowcaseProject[];
 }) {
 	const { data: session } = authClient.useSession();
@@ -229,12 +233,10 @@ export function FeedClient({
 	}, []);
 
 	return (
-		<div className="mx-auto max-w-3xl">
-			<PageHeader
-				className="mb-8"
-				subtitle="Build updates, launches and open questions from people making software."
-				title="Explore"
-			/>
+		<div className="relative mx-auto max-w-3xl">
+			{/* `relative` keeps the hidden labels of the cards inside the scroll
+			    area of the page; without it they add a second scrollbar. */}
+			<h1 className="sr-only">Update Night</h1>
 			<PostComposer projects={projects} />
 
 			<nav aria-label="Sort the feed" className="mt-10 flex gap-1.5">
@@ -251,14 +253,22 @@ export function FeedClient({
 			</nav>
 
 			<div className="mt-5 space-y-4">
-				{posts.map((post) => (
-					<FeedPostCard
-						authenticated={mounted && Boolean(session?.user)}
-						initialPost={post}
-						key={post.id}
-					/>
-				))}
-				{posts.length === 0 && (
+				{mixFeed(posts, news).map((item) =>
+					item.kind === "post" ? (
+						<FeedPostCard
+							authenticated={mounted && Boolean(session?.user)}
+							initialPost={item.post}
+							key={item.post.id}
+						/>
+					) : (
+						<FeedNewsCard
+							key={`news-${item.story._id}`}
+							priority={item.story === news[0]}
+							story={item.story}
+						/>
+					)
+				)}
+				{posts.length === 0 && news.length === 0 && (
 					<EmptyState
 						actionHref="/portfolio"
 						actionLabel="Create profile"

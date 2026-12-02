@@ -2,7 +2,6 @@
 
 import { cn } from "@updatenight/ui/lib/utils";
 import {
-	Compass,
 	FlagTriangleRight,
 	FolderKanban,
 	LayoutGrid,
@@ -13,8 +12,8 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { pillClass } from "@/src/components/gallery/gallery-classes";
 
+// The home feed is reached from the logo, so it has no tab here.
 const navigation = [
-	{ href: "/", label: "Explore", icon: Compass, section: "explore" },
 	{
 		href: "/projects",
 		label: "Projects",
@@ -30,7 +29,8 @@ const navigation = [
 	},
 ] as const;
 
-export type NetworkSection = (typeof navigation)[number]["section"];
+/** A tab of the side menu, or "home" for the feed, which has no tab. */
+export type NetworkSection = (typeof navigation)[number]["section"] | "home";
 
 // The same pill as the header nav: quiet text, the current one in the frame.
 const sideLinkClass =

@@ -34,9 +34,9 @@ export const NEWS_FEEDS = {
 } as const;
 
 export const HOME_PAGE = {
-	title: "Explore software and meet the people building it",
+	title: "AI news and build updates from people making software",
 	description:
-		"Discover software projects, follow build updates, find talented builders, and join the next challenge.",
+		"The day's AI news next to build updates from people making software. Find tools, meet builders and join the next challenge.",
 	path: "/",
 } satisfies ListMetadataInput;
 
