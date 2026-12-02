@@ -230,7 +230,7 @@ export function FeedNewsDigest({ stories }: { stories: NewsStory[] }) {
 						))}
 					</ul>
 					<Link
-						className="mt-0.5 flex items-center gap-1 rounded-xl px-2.5 py-2 font-medium text-[13px] text-foreground/70 outline-none transition-colors duration-150 hover:bg-frame-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+						className="un-more mt-0.5 flex items-center gap-1 rounded-xl px-2.5 py-2 font-medium text-[13px] text-foreground/70 outline-none transition-colors duration-150 hover:bg-frame-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						href="/news"
 					>
 						All news

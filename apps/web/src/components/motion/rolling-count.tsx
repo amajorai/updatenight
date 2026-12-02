@@ -1,0 +1,57 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * A number whose digits rise in when it changes (transitions.dev number
+ * pop-in): up when it grows, down when it shrinks, the last two digits a
+ * beat behind. The first value shows still.
+ */
+export function RollingCount({
+	className,
+	value,
+}: {
+	className?: string;
+	value: number;
+}) {
+	const previous = useRef(value);
+	const [run, setRun] = useState<{ dir: "up" | "down"; key: number } | null>(
+		null
+	);
+
+	useEffect(() => {
+		if (value === previous.current) {
+			return;
+		}
+		const dir = value > previous.current ? "up" : "down";
+		previous.current = value;
+		setRun((current) => ({ dir, key: (current?.key ?? 0) + 1 }));
+	}, [value]);
+
+	const digits = String(value).split("");
+	return (
+		<span
+			className={`un-digits inline-flex tabular-nums ${className ?? ""}`}
+			data-animating={run ? "" : undefined}
+			data-dir={run?.dir}
+			// A new key remounts the digits, so the animation plays again.
+			key={run?.key ?? 0}
+		>
+			{digits.map((digit, index) => {
+				const fromEnd = digits.length - index;
+				return (
+					<span
+						className="un-digit"
+						data-stagger={
+							fromEnd <= 2 && digits.length > 1 ? 3 - fromEnd : undefined
+						}
+						// biome-ignore lint/suspicious/noArrayIndexKey: a digit is its place
+						key={index}
+					>
+						{digit}
+					</span>
+				);
+			})}
+		</span>
+	);
+}

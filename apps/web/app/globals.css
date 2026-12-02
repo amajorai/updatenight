@@ -3,6 +3,7 @@
 @import "../src/components/share/share.css";
 @import "../src/styles/gallery.css";
 @import "../src/styles/admin.css";
+@import "../src/styles/motion.css";
 @source "../../node_modules/streamdown/dist/*.js";
 
 @layer base {

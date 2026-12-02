@@ -4,12 +4,14 @@ import type { CommunityComment, CommunityPost } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowUpRight, Heart, MessageCircle, Send } from "lucide-react";
+import { ArrowUpRight, MessageCircle, Send } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { TAG } from "@/src/components/gallery/gallery-classes";
+import { LikeHeart } from "@/src/components/motion/like-heart";
+import { RollingCount } from "@/src/components/motion/rolling-count";
 import { apiPost } from "@/src/lib/api";
 import { hashtagsOf } from "@/src/lib/post-markdown";
 import { FEED_ROW, FEED_ROW_HEAD } from "./feed-news-card";
@@ -57,6 +59,10 @@ export function FeedPostCard({
 			return;
 		}
 
+		// The heart answers the tap at once; the server's count settles it.
+		const before = { liked, likeCount };
+		setLiked(!liked);
+		setLikeCount(likeCount + (liked ? -1 : 1));
 		try {
 			const result = await apiPost<{ liked: boolean; likeCount: number }>(
 				`/api/community/feed/${initialPost.id}/like`
@@ -64,6 +70,8 @@ export function FeedPostCard({
 			setLiked(result.liked);
 			setLikeCount(result.likeCount);
 		} catch (error) {
+			setLiked(before.liked);
+			setLikeCount(before.likeCount);
 			toast.error(error instanceof Error ? error.message : "Could not react.");
 		}
 	}
@@ -180,7 +188,7 @@ export function FeedPostCard({
 
 				{initialPost.projectId && (
 					<Link
-						className="mt-2.5 inline-flex h-8 items-center gap-1 rounded-full bg-frame px-3.5 font-medium text-[13.5px] outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring"
+						className="un-more-out mt-2.5 inline-flex h-8 items-center gap-1 rounded-full bg-frame px-3.5 font-medium text-[13.5px] outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring"
 						href={`/projects/${initialPost.projectId}`}
 					>
 						View the project <ArrowUpRight className="size-3.5" />
@@ -209,8 +217,8 @@ export function FeedPostCard({
 						size="sm"
 						variant="ghost"
 					>
-						<Heart className={liked ? "size-4 fill-current" : "size-4"} />
-						{likeCount > 0 && <span className="tabular-nums">{likeCount}</span>}
+						<LikeHeart className="size-4" liked={liked} />
+						{likeCount > 0 && <RollingCount value={likeCount} />}
 						<span className="sr-only">
 							{likeCount === 1 ? "like" : "likes"}
 						</span>
@@ -223,9 +231,7 @@ export function FeedPostCard({
 						variant="ghost"
 					>
 						<MessageCircle className="size-4" />
-						{commentCount > 0 && (
-							<span className="tabular-nums">{commentCount}</span>
-						)}
+						{commentCount > 0 && <RollingCount value={commentCount} />}
 						<span className="sr-only">
 							{commentCount === 1 ? "reply" : "replies"}
 						</span>

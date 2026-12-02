@@ -1,0 +1,281 @@
+/*
+ * Motion for Update Night, tuned from transitions.dev (free library):
+ * modal, menu dropdown, tooltip, panel reveal, tabs sliding, like button,
+ * number pop-in, skeleton reveal and learn-more hover. Timings and curves
+ * are theirs; the blur some of them add is left out on purpose.
+ * Every rule here stops for people who ask the system for less motion.
+ */
+
+:root {
+	/* One curve for everything that arrives: fast start, long soft landing. */
+	--motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+	/* Open on the slower clock, close on the faster one. */
+	--motion-open: 250ms;
+	--motion-close: 150ms;
+	/* A small overshoot for things that pop: the heart, the digits. */
+	--motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+	--like-color: #f40051;
+	--like-pop: 350ms;
+	--like-particle-dur: 600ms;
+	--like-particle-size: 2.5px;
+
+	--digit-dur: 500ms;
+	--digit-distance: 8px;
+	--digit-stagger: 70ms;
+}
+
+/* ---------------------------------------------------------------------------
+ * Overlays (transitions.dev modal + menu dropdown). The UI kit animates them
+ * with tw-animate, which reads its clock from these variables, so the kit's
+ * components keep their markup and only their motion changes.
+ */
+
+/* Dialogs grow from 96% in the middle of the screen. */
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"] {
+	--tw-enter-scale: 0.96;
+	--tw-exit-scale: 0.96;
+	--tw-animation-duration: var(--motion-open);
+	--tw-ease: var(--motion-ease);
+}
+
+/* Menus and popovers grow from the button that opened them, with no slide. */
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="context-menu-content"],
+[data-slot="context-menu-sub-content"],
+[data-slot="menubar-content"],
+[data-slot="menubar-sub-content"],
+[data-slot="popover-content"],
+[data-slot="select-content"],
+[data-slot="combobox-content"],
+[data-slot="hover-card-content"] {
+	--tw-enter-scale: 0.97;
+	--tw-exit-scale: 0.99;
+	--tw-enter-translate-x: 0;
+	--tw-enter-translate-y: 0;
+	--tw-exit-translate-x: 0;
+	--tw-exit-translate-y: 0;
+	--tw-animation-duration: var(--motion-open);
+	--tw-ease: var(--motion-ease);
+}
+
+/* Tooltips arrive quickly and leave at once. */
+[data-slot="tooltip-content"] {
+	--tw-enter-scale: 0.97;
+	--tw-enter-translate-x: 0;
+	--tw-enter-translate-y: 0;
+	--tw-animation-duration: 200ms;
+	--tw-ease: var(--motion-ease);
+}
+
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"],
+[data-slot="drawer-overlay"] {
+	--tw-animation-duration: var(--motion-open);
+	--tw-ease: var(--motion-ease);
+}
+
+/* Closing always runs on the faster clock. */
+[data-slot$="-content"][data-closed],
+[data-slot$="-overlay"][data-closed] {
+	--tw-animation-duration: var(--motion-close);
+}
+[data-slot="tooltip-content"][data-closed] {
+	--tw-animation-duration: 0ms;
+}
+
+/* Side sheets (transitions.dev panel reveal): in on 350ms, out on 200ms. */
+[data-slot="sheet-content"],
+[data-slot="sheet-overlay"] {
+	transition-duration: 350ms;
+	transition-timing-function: var(--motion-ease);
+}
+[data-slot="sheet-content"][data-ending-style],
+[data-slot="sheet-overlay"][data-ending-style] {
+	transition-duration: 200ms;
+}
+
+/* ---------------------------------------------------------------------------
+ * Sliding tabs (transitions.dev tabs sliding). The pill is measured by JS
+ * and tweens between tabs; the labels sit above it.
+ */
+.un-tabs-pill {
+	transition:
+		transform var(--motion-open) var(--motion-ease),
+		width var(--motion-open) var(--motion-ease);
+	will-change: transform, width;
+}
+.un-tabs-pill[data-snap] {
+	transition: none;
+}
+.un-tab {
+	transition: color var(--motion-open) var(--motion-ease);
+}
+
+/* ---------------------------------------------------------------------------
+ * Like (transitions.dev like button): the heart squeezes and springs back,
+ * and eight dots spray out of it. The icon sits in a wrapper so the SVG is
+ * not scaled itself and stays crisp.
+ */
+.un-like-icon {
+	position: relative;
+	display: inline-flex;
+}
+.un-like-icon svg {
+	transition:
+		fill 150ms var(--motion-ease),
+		color 150ms var(--motion-ease);
+}
+.un-like-icon[data-pop] {
+	animation: un-like-pop var(--like-pop) cubic-bezier(0.34, 1.96, 0.64, 1);
+}
+@keyframes un-like-pop {
+	0% {
+		transform: scale(1);
+	}
+	30% {
+		transform: scale(0.82);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+.un-like-particles {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+	color: var(--like-color);
+}
+.un-like-particles i {
+	position: absolute;
+	top: calc(var(--like-particle-size) * var(--psize, 1) / -2);
+	left: calc(var(--like-particle-size) * var(--psize, 1) / -2);
+	width: calc(var(--like-particle-size) * var(--psize, 1));
+	height: calc(var(--like-particle-size) * var(--psize, 1));
+	border-radius: 50%;
+	background: currentColor;
+	opacity: 0;
+}
+.un-like-particles[data-burst] i {
+	animation: un-like-burst var(--pdur, var(--like-particle-dur)) ease-out
+		var(--pdelay, 0ms) forwards;
+}
+@keyframes un-like-burst {
+	0% {
+		opacity: 0;
+		transform: translate(0, 0) scale(0.4);
+	}
+	20% {
+		opacity: 1;
+		transform: translate(calc(var(--px) * 0.25), calc(var(--py) * 0.25))
+			scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(var(--px), var(--py)) scale(var(--p-end-scale, 0.6));
+	}
+}
+
+/* ---------------------------------------------------------------------------
+ * Counts (transitions.dev number pop-in): new digits rise in,
+ * the last two a beat behind.
+ */
+.un-digit {
+	display: inline-block;
+}
+.un-digits[data-animating] .un-digit {
+	animation: un-digit-in var(--digit-dur) cubic-bezier(0.34, 1.45, 0.64, 1)
+		both;
+}
+.un-digits[data-animating] .un-digit[data-stagger="1"] {
+	animation-delay: var(--digit-stagger);
+}
+.un-digits[data-animating] .un-digit[data-stagger="2"] {
+	animation-delay: calc(var(--digit-stagger) * 2);
+}
+.un-digits[data-animating][data-dir="down"] .un-digit {
+	animation-name: un-digit-in-down;
+}
+@keyframes un-digit-in {
+	0% {
+		transform: translateY(var(--digit-distance));
+		opacity: 0;
+	}
+	100% {
+		transform: translateY(0);
+		opacity: 1;
+	}
+}
+@keyframes un-digit-in-down {
+	0% {
+		transform: translateY(calc(var(--digit-distance) * -1));
+		opacity: 0;
+	}
+	100% {
+		transform: translateY(0);
+		opacity: 1;
+	}
+}
+
+/* ---------------------------------------------------------------------------
+ * Switched content (transitions.dev skeleton reveal, without the blur): the
+ * new list fades in and rises 6px.
+ */
+.un-arrive {
+	animation: un-arrive 400ms var(--motion-ease) both;
+}
+@keyframes un-arrive {
+	0% {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	100% {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* ---------------------------------------------------------------------------
+ * "See more" links (transitions.dev learn-more hover): the arrow at the end
+ * leans 2px the way it points while the link is hovered.
+ */
+.un-more svg {
+	transition: transform 350ms var(--motion-ease);
+}
+.un-more:hover svg {
+	transform: translateX(2px);
+}
+.un-more-out svg {
+	transition: transform 350ms var(--motion-ease);
+}
+.un-more-out:hover svg {
+	transform: translate(2px, -2px);
+}
+
+/* ---------------------------------------------------------------------------
+ * Less motion: states still change, nothing moves.
+ */
+@media (prefers-reduced-motion: reduce) {
+	[data-slot$="-content"],
+	[data-slot$="-overlay"] {
+		--tw-animation-duration: 0ms;
+		transition-duration: 0ms;
+	}
+	.un-tabs-pill,
+	.un-tab,
+	.un-more svg,
+	.un-more-out svg {
+		transition: none !important;
+	}
+	.un-like-icon,
+	.un-like-particles i,
+	.un-arrive,
+	.un-digits .un-digit {
+		animation: none !important;
+	}
+}

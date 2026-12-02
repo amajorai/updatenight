@@ -1,11 +1,12 @@
 "use client";
 
 import type { CommunityPost, ShowcaseProject } from "@updatenight/types";
+import { cn } from "@updatenight/ui/lib/utils";
 import { BriefcaseBusiness } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { pillClass } from "@/src/components/gallery/gallery-classes";
+import { useEffect, useRef, useState } from "react";
+import { SlidingTabs } from "@/src/components/motion/sliding-tabs";
 import type { NewsStory } from "@/src/components/news/news-card";
+import { apiGet } from "@/src/lib/api";
 import { mixFeed } from "@/src/lib/feed-mix";
 import { EmptyState } from "./empty-state";
 import { FeedNewsCard, FeedNewsDigest } from "./feed-news-card";
@@ -32,28 +33,58 @@ export function FeedClient({
 	viewer: ComposerViewer | null;
 }) {
 	const [posts, setPosts] = useState(initialPosts);
+	const [sort, setSort] = useState(initialSort);
+	const [switching, setSwitching] = useState(false);
+	// A new number each time switched posts arrive, so they rise in again.
+	const [arrival, setArrival] = useState(0);
+	const latest = useRef(initialSort);
 
 	useEffect(() => {
 		setPosts(initialPosts);
-	}, [initialPosts]);
+		setSort(initialSort);
+		latest.current = initialSort;
+	}, [initialPosts, initialSort]);
+
+	/**
+	 * Change the sort in place, like the tabs on X: the pill slides, the
+	 * address follows, and the posts swap when they arrive, with no full
+	 * page reload between.
+	 */
+	async function chooseSort(value: string) {
+		const next = value === "trending" ? "trending" : "recent";
+		latest.current = next;
+		setSort(next);
+		setSwitching(true);
+		window.history.replaceState(null, "", `/?sort=${next}`);
+		try {
+			const page = await apiGet<{ items: CommunityPost[] }>(
+				`/api/community/feed?sort=${next}&limit=20`
+			);
+			if (latest.current === next) {
+				setPosts(page.items);
+				setArrival((count) => count + 1);
+			}
+		} catch {
+			// Fall back to the full page load, which shows its own errors.
+			window.location.assign(`/?sort=${next}`);
+		} finally {
+			if (latest.current === next) {
+				setSwitching(false);
+			}
+		}
+	}
 
 	return (
 		<div className="relative mx-auto max-w-[640px]">
 			{/* `relative` keeps the hidden labels of the cards inside the scroll
 			    area of the page; without it they add a second scrollbar. */}
 			<h1 className="sr-only">Update Night</h1>
-			<nav aria-label="Sort the feed" className="flex gap-1.5">
-				{sortOptions.map(({ href, label, value }) => (
-					<Link
-						aria-current={initialSort === value ? "page" : undefined}
-						className={pillClass(initialSort === value)}
-						href={href}
-						key={value}
-					>
-						{label}
-					</Link>
-				))}
-			</nav>
+			<SlidingTabs
+				active={sort}
+				label="Sort the feed"
+				onChoose={chooseSort}
+				tabs={sortOptions}
+			/>
 
 			{/* On a phone the rows reach a little into the page margin, so the
 			    words keep their width beside the pictures. */}
@@ -61,7 +92,16 @@ export function FeedClient({
 				{/* Visitors read the feed. Only a signed-in person gets the composer. */}
 				{viewer && <PostComposer projects={projects} viewer={viewer} />}
 
-				<div className={viewer ? "mt-3 space-y-1" : "space-y-1"}>
+				<div
+					aria-busy={switching || undefined}
+					className={cn(
+						"space-y-1 transition-opacity duration-200",
+						viewer && "mt-3",
+						switching && "opacity-45",
+						arrival > 0 && "un-arrive"
+					)}
+					key={arrival}
+				>
 					{mixFeed(posts, news).map((item) => {
 						if (item.kind === "post") {
 							return (
