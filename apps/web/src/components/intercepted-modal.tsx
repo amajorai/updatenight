@@ -34,13 +34,13 @@ export function InterceptedModal({
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: backdrop click-to-dismiss */}
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: backdrop click-to-dismiss */}
 			<div
-				className="fade-in absolute inset-0 animate-in bg-black/50 duration-300"
+				className="fade-in absolute inset-0 animate-in bg-black/50 duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none"
 				onClick={() => router.back()}
 			/>
 			<div
 				aria-label={label}
 				aria-modal="true"
-				className="fade-in slide-in-from-bottom-8 relative z-10 h-[calc(100svh-1rem)] w-full max-w-[1280px] animate-in overflow-y-auto rounded-t-[28px] bg-background shadow-2xl duration-300 ease-out sm:h-[calc(100svh-2rem)]"
+				className="fade-in slide-in-from-bottom-10 relative z-10 h-[calc(100svh-1rem)] w-full max-w-[1280px] animate-in overflow-y-auto rounded-t-[28px] bg-background shadow-2xl duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none sm:h-[calc(100svh-2rem)]"
 				role="dialog"
 			>
 				{/* No height of its own, so the page below starts at the top. */}
