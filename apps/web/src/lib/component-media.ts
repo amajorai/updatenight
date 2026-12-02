@@ -7,7 +7,9 @@ const SHARE_CARD_URL =
 	/\/(api\/)?og(\/|\?|-|\.|$)|opengraph|docs-og|og-image|_mintlify\/api\/og|\/\/og\.|\/share\//i;
 
 /** The URL when it is safe to show and is a real picture, not a share card. */
-export function componentMediaUrl(value: string | undefined): string | undefined {
+export function componentMediaUrl(
+	value: string | undefined
+): string | undefined {
 	if (!(value && isSafeComponentMediaUrl(value))) {
 		return;
 	}
