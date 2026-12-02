@@ -4,6 +4,7 @@ import {
 	githubAvatarUrl,
 	githubRepoFromImage,
 } from "@updatenight/ui/components/entry-card-media";
+import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
@@ -30,7 +31,7 @@ function chipThumb(entry: DiscoveryEntry | undefined): string | undefined {
 		: undefined;
 }
 
-export function SubscribeField() {
+export function SubscribeField({ className }: { className?: string }) {
 	const [state, setState] = useState<"idle" | "sending" | "done" | "error">(
 		"idle"
 	);
@@ -68,7 +69,10 @@ export function SubscribeField() {
 	return (
 		<>
 			<form
-				className="mx-auto mt-7 flex h-12 w-full max-w-md items-center rounded-full bg-frame pr-1.5 pl-5 ring-1 ring-transparent transition focus-within:bg-background focus-within:ring-foreground/15"
+				className={cn(
+					"mx-auto mt-7 flex h-12 w-full max-w-md items-center rounded-full bg-frame pr-1.5 pl-5 ring-1 ring-transparent transition focus-within:bg-background focus-within:ring-foreground/15",
+					className
+				)}
 				onSubmit={onSubmit}
 			>
 				<label className="sr-only" htmlFor="hero-email">

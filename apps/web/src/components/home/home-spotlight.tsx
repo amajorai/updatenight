@@ -5,7 +5,8 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { SubscribeField } from "@/src/components/home/home-hero";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
 
 const KIND_LABEL: Record<string, string> = {
@@ -16,106 +17,106 @@ const KIND_LABEL: Record<string, string> = {
 	component: "Component",
 };
 
+/** How long a picked entry stays up, and the intro, which has more to read. */
 const ADVANCE_MS = 7000;
+const INTRO_MS = 10_000;
+/** How many pictures the intro shows as a way into the slides after it. */
+const INTRO_PICTURES = 4;
+
+function picture(entry: DiscoveryEntry): string | undefined {
+	return entry.ogImage ?? entry.screenshots?.[0];
+}
 
 /**
- * One big picture at a time, with the name and a short line beside it. Only
- * entries with a real picture belong here.
+ * The top of the Directory: one frame that opens on the intro (the headline,
+ * the count and the digest signup) and then turns through picked entries.
+ * Only entries with a real picture belong here. All slides share one grid
+ * cell, so the frame keeps the height of the tallest and slides fade.
  */
-export function HomeSpotlight({ items }: { items: DiscoveryEntry[] }) {
+export function HomeSpotlight({
+	items,
+	subtitle,
+	total,
+}: {
+	items: DiscoveryEntry[];
+	subtitle: string;
+	total?: number;
+}) {
 	const [index, setIndex] = useState(0);
 	const [paused, setPaused] = useState(false);
-	const count = items.length;
+	const count = items.length + 1;
 
 	useEffect(() => {
 		if (paused || count < 2) {
 			return;
 		}
-		const timer = setInterval(
+		const timer = setTimeout(
 			() => setIndex((i) => (i + 1) % count),
-			ADVANCE_MS
+			index === 0 ? INTRO_MS : ADVANCE_MS
 		);
-		return () => clearInterval(timer);
-	}, [paused, count]);
+		return () => clearTimeout(timer);
+	}, [paused, count, index]);
 
-	if (count === 0) {
-		return null;
-	}
-	const entry = items[index] ?? items[0];
-	const src = entry.ogImage ?? entry.screenshots?.[0];
-	const meta = [KIND_LABEL[entry.kind], ...entry.categories.slice(0, 2)].filter(
-		Boolean
-	);
+	const slides: { id: string; node: ReactNode }[] = [
+		{
+			id: "intro",
+			node: (
+				<IntroSlide
+					items={items}
+					onPick={(i) => setIndex(i + 1)}
+					subtitle={subtitle}
+					total={total}
+				/>
+			),
+		},
+		...items.map((entry) => ({
+			id: entry._id,
+			node: <EntrySlide entry={entry} />,
+		})),
+	];
 
 	return (
-		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: only pauses the rotation on hover or focus; the link and dots inside are the interactive parts
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: only pauses the rotation on hover or focus; the links, field and dots inside are the interactive parts
 		<section
-			aria-label="Spotlight"
+			aria-label="Directory"
 			aria-roledescription="carousel"
-			className="mb-16"
+			className="mb-16 pt-6 sm:pt-8"
 			onBlur={() => setPaused(false)}
 			onFocus={() => setPaused(true)}
 			onMouseEnter={() => setPaused(true)}
 			onMouseLeave={() => setPaused(false)}
 		>
-			<Link
-				className="group/spot grid overflow-hidden rounded-3xl bg-frame outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]"
-				href={entryHref(entry)}
-			>
-				<div className="order-2 flex flex-col p-6 sm:p-9 md:order-1">
-					{entry.brand?.logo && (
-						<EntryLogoTile
-							className="mb-6 size-14 rounded-2xl"
-							logo={entry.brand.logo}
-							name={entry.name}
-						/>
-					)}
-					<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
-						Spotlight
-					</p>
-					<h2 className="mt-2 font-display font-normal text-[40px] text-foreground leading-none tracking-[-0.01em] sm:text-[52px]">
-						{entry.name}
-					</h2>
-					<p className="mt-4 line-clamp-3 max-w-sm text-[15px] text-foreground/65 leading-relaxed">
-						{entry.tagline}
-					</p>
-					<div className="mt-auto flex items-center justify-between gap-4 pt-8">
-						<p className="truncate text-[13px] text-foreground/45">
-							{meta.join("  ·  ")}
-						</p>
-						<span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 font-medium text-[13.5px] text-background">
-							Open
-							<ArrowUpRight aria-hidden="true" className="size-4" />
-						</span>
+			<div className="grid grid-cols-1 overflow-hidden rounded-3xl bg-frame">
+				{slides.map(({ id, node }, i) => (
+					<div
+						aria-hidden={i === index ? undefined : true}
+						className={cn(
+							"col-start-1 row-start-1 min-w-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
+							i === index ? "opacity-100" : "pointer-events-none opacity-0"
+						)}
+						inert={i !== index}
+						key={id}
+					>
+						{node}
 					</div>
-				</div>
-				<div className="relative order-1 aspect-[40/21] overflow-hidden md:order-2 md:aspect-auto md:min-h-[440px]">
-					{src && (
-						<Image
-							alt=""
-							className="object-cover object-top transition-transform duration-700 ease-out group-hover/spot:scale-[1.015]"
-							fill
-							key={entry._id}
-							priority
-							sizes="(min-width: 768px) 60vw, 100vw"
-							src={src}
-						/>
-					)}
-				</div>
-			</Link>
+				))}
+			</div>
 			{count > 1 && (
 				<div className="mt-4 flex items-center justify-center gap-1.5">
-					{items.map((item, i) => (
+					{Array.from({ length: count }, (_, i) => (
 						<button
 							aria-current={i === index ? "true" : undefined}
-							aria-label={`Show ${item.name}`}
+							aria-label={
+								i === 0 ? "Show the intro" : `Show ${items[i - 1]?.name}`
+							}
 							className={cn(
 								"h-1.5 rounded-full transition-all duration-300",
 								i === index
 									? "w-6 bg-foreground/70"
 									: "w-1.5 bg-foreground/15 hover:bg-foreground/30"
 							)}
-							key={item._id}
+							// biome-ignore lint/suspicious/noArrayIndexKey: one dot per slide, fixed order
+							key={i}
 							onClick={() => setIndex(i)}
 							type="button"
 						/>
@@ -123,5 +124,130 @@ export function HomeSpotlight({ items }: { items: DiscoveryEntry[] }) {
 				</div>
 			)}
 		</section>
+	);
+}
+
+function IntroSlide({
+	items,
+	onPick,
+	subtitle,
+	total,
+}: {
+	items: DiscoveryEntry[];
+	onPick: (index: number) => void;
+	subtitle: string;
+	total?: number;
+}) {
+	const pictures = items.slice(0, INTRO_PICTURES);
+	return (
+		<div className="grid h-full grid-cols-1 gap-6 p-6 sm:p-9 md:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] md:gap-9">
+			<div className="flex flex-col justify-center">
+				<p className="inline-flex h-8 w-fit items-center gap-2 rounded-full bg-background/70 px-3.5 text-[13px] text-foreground/65">
+					<span
+						aria-hidden="true"
+						className="size-2 rounded-full accent-drift"
+					/>
+					Directory
+					{total ? (
+						<>
+							<span aria-hidden="true" className="text-foreground/25">
+								/
+							</span>
+							{total.toLocaleString("en-US")} picks
+						</>
+					) : null}
+				</p>
+				<h1 className="mt-6 font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[60px] lg:text-[68px]">
+					The best AI tools, <br className="hidden sm:block" />
+					<em className="text-foreground/55 italic">sorted every night.</em>
+				</h1>
+				<p className="mt-5 max-w-md text-[15px] text-foreground/60 leading-relaxed sm:text-base">
+					{subtitle} One short email a week with the best of them.
+				</p>
+				<SubscribeField className="mx-0 bg-background" />
+			</div>
+			{pictures.length > 0 && (
+				<ul className="grid grid-cols-2 gap-3 self-center">
+					{pictures.map((entry, i) => {
+						const src = picture(entry);
+						return (
+							<li key={entry._id}>
+								<button
+									className="group/pick relative block aspect-[40/21] w-full overflow-hidden rounded-2xl bg-background text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									onClick={() => onPick(i)}
+									type="button"
+								>
+									{src && (
+										<Image
+											alt=""
+											className="object-cover object-top transition-transform duration-500 ease-out group-hover/pick:scale-[1.04]"
+											fill
+											priority
+											sizes="(min-width: 768px) 22vw, 45vw"
+											src={src}
+										/>
+									)}
+									<span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pt-5 pb-2 font-medium text-[12.5px] text-white sm:pt-8 sm:pb-2.5 sm:text-[13px]">
+										{entry.name}
+									</span>
+								</button>
+							</li>
+						);
+					})}
+				</ul>
+			)}
+		</div>
+	);
+}
+
+function EntrySlide({ entry }: { entry: DiscoveryEntry }) {
+	const src = picture(entry);
+	const meta = [KIND_LABEL[entry.kind], ...entry.categories.slice(0, 2)].filter(
+		Boolean
+	);
+	return (
+		<Link
+			className="group/spot grid h-full grid-cols-1 outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]"
+			href={entryHref(entry)}
+		>
+			<div className="order-2 flex flex-col p-6 sm:p-9 md:order-1">
+				{entry.brand?.logo && (
+					<EntryLogoTile
+						className="mb-6 size-14 rounded-2xl"
+						logo={entry.brand.logo}
+						name={entry.name}
+					/>
+				)}
+				<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
+					Spotlight
+				</p>
+				<h2 className="mt-2 font-display font-normal text-[40px] text-foreground leading-none tracking-[-0.01em] sm:text-[52px]">
+					{entry.name}
+				</h2>
+				<p className="mt-4 line-clamp-3 max-w-sm text-[15px] text-foreground/65 leading-relaxed">
+					{entry.tagline}
+				</p>
+				<div className="mt-auto flex items-center justify-between gap-4 pt-8">
+					<p className="truncate text-[13px] text-foreground/45">
+						{meta.join("  ·  ")}
+					</p>
+					<span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 font-medium text-[13.5px] text-background">
+						Open
+						<ArrowUpRight aria-hidden="true" className="size-4" />
+					</span>
+				</div>
+			</div>
+			<div className="relative order-1 aspect-[40/21] overflow-hidden md:order-2 md:aspect-auto md:min-h-[440px]">
+				{src && (
+					<Image
+						alt=""
+						className="object-cover object-top transition-transform duration-700 ease-out group-hover/spot:scale-[1.015]"
+						fill
+						sizes="(min-width: 768px) 60vw, 100vw"
+						src={src}
+					/>
+				)}
+			</div>
+		</Link>
 	);
 }

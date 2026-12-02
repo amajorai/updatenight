@@ -4,7 +4,6 @@ import {
 	DirectoryFilters,
 	DirectoryPager,
 } from "@/src/components/directory/directory-filters";
-import { SubscribeField } from "@/src/components/home/home-hero";
 import { HomeSpotlight } from "@/src/components/home/home-spotlight";
 import { usableLibraryShots } from "@/src/components/library-shots";
 import { ListingError } from "@/src/components/listing-error";
@@ -298,31 +297,11 @@ export default async function DirectoryPage({
 		<div className="mx-auto w-full max-w-[1440px] px-4 pb-20 sm:px-8">
 			{listJsonLd && <CatalogListJsonLd kind={listJsonLd} />}
 			{landing ? (
-				<section className="px-2 pt-10 pb-10 text-center sm:pt-14 sm:pb-12">
-					<p className="inline-flex h-8 items-center gap-2 rounded-full bg-frame px-3.5 text-[13px] text-foreground/65">
-						<span
-							aria-hidden="true"
-							className="size-2 rounded-full accent-drift"
-						/>
-						Directory
-						{data.counts.all ? (
-							<>
-								<span aria-hidden="true" className="text-foreground/25">
-									/
-								</span>
-								{data.counts.all.toLocaleString("en-US")} picks
-							</>
-						) : null}
-					</p>
-					<h1 className="mx-auto mt-6 max-w-4xl font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[76px]">
-						The best AI tools, <br className="hidden sm:block" />
-						<em className="text-foreground/55 italic">sorted every night.</em>
-					</h1>
-					<p className="mx-auto mt-5 max-w-lg text-[15px] text-foreground/60 leading-relaxed sm:text-base">
-						{SUBTITLES.all} One short email a week with the best of them.
-					</p>
-					<SubscribeField />
-				</section>
+				<HomeSpotlight
+					items={data.spotlight}
+					subtitle={SUBTITLES.all}
+					total={data.counts.all}
+				/>
 			) : (
 				<PageHeader
 					className="mb-8 pt-8 sm:pt-10"
@@ -330,8 +309,6 @@ export default async function DirectoryPage({
 					title={title}
 				/>
 			)}
-
-			{landing && <HomeSpotlight items={data.spotlight} />}
 
 			<DirectoryFilters
 				categories={data.categories}
