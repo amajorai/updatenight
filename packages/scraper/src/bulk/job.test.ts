@@ -26,7 +26,7 @@ describe("which RawSource rows the bulk pipeline owns", () => {
 	test("chat kinds by kind, GitHub rows only from the stars source", () => {
 		expect(BULK_FILTER).toEqual({
 			$or: [
-				{ kind: { $in: ["discord", "telegram"] } },
+				{ kind: { $in: ["discord", "telegram", "feed", "trending"] } },
 				{ kind: "github", "rawPayload.channelName": GITHUB_STARS_CHANNEL },
 			],
 			mergedInto: { $exists: false },
