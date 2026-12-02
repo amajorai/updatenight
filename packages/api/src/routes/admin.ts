@@ -37,6 +37,10 @@ const componentPreviewSchema = z.discriminatedUnion("type", [
 			.string()
 			.url()
 			.refine(isSafeComponentMediaUrl, "Preview media must use HTTPS"),
+		background: z
+			.string()
+			.regex(/^#[0-9a-f]{6}$/i)
+			.optional(),
 	}),
 	z.object({
 		type: z.literal("video"),

@@ -21,6 +21,8 @@ const componentPreviewSchema = new Schema(
 			enum: COMPONENT_DEMO_IDS,
 		},
 		url: { type: String },
+		// Hex fill around a captured demo photo (see ComponentPreview).
+		background: { type: String },
 	},
 	{ _id: false }
 );

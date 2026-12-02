@@ -94,6 +94,31 @@ describe("component upsert", () => {
 		});
 	});
 
+	it("keeps a captured demo photo when the library is synced again", async () => {
+		const Entry = new FakeEntryModel([
+			{ ...library, kind: "component-library" },
+		]);
+		const input = { components, notes: [], source: "registry" as const };
+		await syncLibraryComponents(Entry, library, input, { now: NOW });
+		const captured = {
+			type: "image",
+			url: "https://assets.example.com/component-captures/hero-1a2b3c4d.webp",
+			background: "#ffffff",
+		};
+		const hero = componentRows(Entry).find(
+			(row) => row.componentSlug === "hero-one"
+		);
+		if (!hero) {
+			throw new Error("hero-one was not created");
+		}
+		hero.componentPreview = captured;
+		await syncLibraryComponents(Entry, library, input, { now: LATER });
+		expect(
+			componentRows(Entry).find((row) => row.componentSlug === "hero-one")
+				?.componentPreview
+		).toEqual(captured);
+	});
+
 	it("keeps components of a draft library as drafts", async () => {
 		const draftLibrary = { ...library, status: "draft" };
 		const Entry = new FakeEntryModel([
