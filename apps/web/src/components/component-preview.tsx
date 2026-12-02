@@ -4,7 +4,6 @@ import type {
 	ComponentDemoId,
 	ComponentPreview as PreviewDefinition,
 } from "@updatenight/types";
-import { isSafeComponentMediaUrl } from "@updatenight/types";
 import {
 	Accordion,
 	AccordionContent,
@@ -37,6 +36,7 @@ import {
 } from "@updatenight/ui/components/tabs";
 import { Check } from "lucide-react";
 import { useId } from "react";
+import { componentMediaUrl } from "@/src/lib/component-media";
 
 interface ComponentPreviewProps {
 	autoPlay?: boolean;
@@ -194,11 +194,12 @@ function getMediaSize(detail: boolean, compact: boolean): string {
 	return "min-h-52";
 }
 
-function safeMediaUrl(value: string | undefined): string | undefined {
-	if (!(value && isSafeComponentMediaUrl(value))) {
-		return;
-	}
-	return value;
+const safeMediaUrl = componentMediaUrl;
+
+const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
+
+function safeBackground(value: string | undefined): string | undefined {
+	return value && HEX_COLOUR.test(value) ? value : undefined;
 }
 
 function previewMediaUrl(
@@ -259,6 +260,29 @@ export function ComponentPreview({
 				poster={safeFallbackImage}
 				src={mediaUrl}
 			/>
+		);
+	}
+
+	const background =
+		preview?.type === "image" && previewUrl
+			? safeBackground(preview.background)
+			: undefined;
+	if (background) {
+		// A photo of the live demo: show all of it on its own colour, uncropped.
+		return (
+			<div
+				className={`flex items-center justify-center overflow-hidden ${compact ? "" : "rounded-xl p-4"} ${sizeClass} ${className ?? ""}`}
+				style={{ backgroundColor: background }}
+			>
+				{/* biome-ignore lint/performance/noImgElement: captured previews are served from the asset bucket */}
+				{/* biome-ignore lint/correctness/useImageSize: sized by the card */}
+				<img
+					alt={`${name} component preview`}
+					className="max-h-full max-w-full object-contain"
+					loading="lazy"
+					src={previewUrl}
+				/>
+			</div>
 		);
 	}
 

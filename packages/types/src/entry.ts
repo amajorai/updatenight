@@ -28,7 +28,11 @@ export type ComponentDemoId = (typeof COMPONENT_DEMO_IDS)[number];
 
 export type ComponentPreview =
 	| { demoId: ComponentDemoId; type: "demo" }
-	| { type: "image"; url: string }
+	/**
+	 * background: the hex colour around a photo of the live demo, so the card
+	 * can show the whole photo on a matching fill instead of cropping it.
+	 */
+	| { background?: string; type: "image"; url: string }
 	| { type: "video"; url: string };
 
 /**

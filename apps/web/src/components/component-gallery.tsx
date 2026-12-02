@@ -6,6 +6,7 @@ import { EmptyState } from "@updatenight/ui/components/empty";
 import { Boxes, FolderOpen } from "lucide-react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
+import { hasComponentPicture } from "@/src/lib/component-media";
 
 /** Entry facts the API sends with every catalog row; shown as card badges. */
 interface CardFacts {
@@ -148,9 +149,16 @@ export function ComponentMasonryGallery({
 		);
 	}
 
+	// Components with a real picture lead; name-only cards follow.
+	const ordered = [...components].sort(
+		(a, b) =>
+			Number(hasComponentPicture(b.componentPreview, b.ogImage)) -
+			Number(hasComponentPicture(a.componentPreview, a.ogImage))
+	);
+
 	return (
 		<div className={GRID}>
-			{components.map((component) => (
+			{ordered.map((component) => (
 				<CatalogEntryCard
 					entry={componentEntry(component)}
 					key={component._id}

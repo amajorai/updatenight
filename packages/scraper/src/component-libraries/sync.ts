@@ -117,6 +117,15 @@ function scrapedValues(
 	};
 }
 
+/** Captured previews live under this path in the image bucket. */
+export const COMPONENT_CAPTURE_PATH = "/component-captures/";
+
+/** True for a photo of the component's live demo taken by the capture job. */
+export function isCapturedPreview(preview: unknown): boolean {
+	const url = (preview as { url?: unknown } | undefined)?.url;
+	return typeof url === "string" && url.includes(COMPONENT_CAPTURE_PATH);
+}
+
 /** Fields a merged entry written by hand or by AI gets only when it lacks them. */
 function fillMissing(
 	row: Row,
@@ -197,10 +206,16 @@ async function upsertComponent(
 		});
 		stats.created++;
 	} else if (isSyncOwned(row)) {
+		// A photo of the live demo beats the library's share card: keep it.
+		const { componentPreview: _scrapedPreview, ...rest } = values;
+		const keepCapture = isCapturedPreview(row.componentPreview);
 		await Entry.updateOne(
 			{ _id: row._id },
 			{
-				$set: { ...values, ...statusPatch(row, status, now) },
+				$set: {
+					...(keepCapture ? rest : values),
+					...statusPatch(row, status, now),
+				},
 				$unset: { componentSyncNote: "" },
 			}
 		);
