@@ -35,6 +35,8 @@ COPY --from=builder /app/apps/mcp/src/ui/search.html ./apps/mcp/src/ui/search.ht
 # defaults workspaces to the isolated linker, which nests them under apps/server.
 RUN bun install --production --ignore-scripts --linker hoisted
 COPY --from=builder /app/apps/server/dist ./dist
+RUN chown -R bun:bun /app
+USER bun
 EXPOSE 3000
 ENV NODE_ENV=production
 ENV UPDATENIGHT_CATALOG_STORE_DIR=/app/catalog-store
