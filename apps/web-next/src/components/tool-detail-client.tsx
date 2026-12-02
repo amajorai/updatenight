@@ -1,0 +1,180 @@
+"use client";
+
+import { Button } from "@updatenight/ui/components/button";
+import { Checkbox } from "@updatenight/ui/components/checkbox";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+} from "@updatenight/ui/components/dialog";
+import { Label } from "@updatenight/ui/components/label";
+import { Textarea } from "@updatenight/ui/components/textarea";
+import { FlagIcon } from "lucide-react";
+import { useState } from "react";
+
+const REASON_OPTIONS: { value: string; label: string }[] = [
+	{ value: "outdated-info", label: "Outdated information" },
+	{ value: "wrong-pricing", label: "Wrong pricing" },
+	{ value: "broken-links", label: "Broken links" },
+	{ value: "missing-features", label: "Missing features or integrations" },
+	{ value: "incorrect-description", label: "Incorrect description" },
+	{ value: "other", label: "Other" },
+];
+
+interface ToolDetailClientProps {
+	entryId: string;
+	entryName: string;
+}
+
+export function ToolDetailClient({
+	entryId,
+	entryName,
+}: ToolDetailClientProps) {
+	const [open, setOpen] = useState(false);
+	const [reasons, setReasons] = useState<string[]>([]);
+	const [comment, setComment] = useState("");
+	const [submitting, setSubmitting] = useState(false);
+	const [submitted, setSubmitted] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	function toggleReason(value: string) {
+		setReasons((prev) =>
+			prev.includes(value) ? prev.filter((r) => r !== value) : [...prev, value]
+		);
+	}
+
+	function handleOpenChange(next: boolean) {
+		if (!next) {
+			setReasons([]);
+			setComment("");
+			setError(null);
+			setSubmitted(false);
+		}
+		setOpen(next);
+	}
+
+	async function handleSubmit(e: React.FormEvent) {
+		e.preventDefault();
+		if (reasons.length === 0) {
+			setError("Please select at least one reason.");
+			return;
+		}
+		setSubmitting(true);
+		setError(null);
+		try {
+			const res = await fetch("/api/update-request", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ entryId, reasons, comment }),
+			});
+			const result = await res.json();
+			if (!result.ok) {
+				setError(result.error ?? "Something went wrong. Please try again.");
+				return;
+			}
+			setSubmitted(true);
+		} finally {
+			setSubmitting(false);
+		}
+	}
+
+	return (
+		<>
+			<Button
+				className="text-foreground/50 hover:text-foreground"
+				onClick={() => setOpen(true)}
+				size="sm"
+				type="button"
+				variant="ghost"
+			>
+				<FlagIcon className="mr-1.5 size-3.5" />
+				Request update
+			</Button>
+
+			<Dialog onOpenChange={handleOpenChange} open={open}>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Request an update</DialogTitle>
+					</DialogHeader>
+
+					{submitted ? (
+						<div className="space-y-4 py-2">
+							<p className="text-foreground/70 text-sm">
+								Thanks! We've received your request for{" "}
+								<strong>{entryName}</strong> and will review it soon.
+							</p>
+							<Button
+								onClick={() => handleOpenChange(false)}
+								size="sm"
+								type="button"
+							>
+								Done
+							</Button>
+						</div>
+					) : (
+						<form className="space-y-4" onSubmit={handleSubmit}>
+							<p className="text-foreground/60 text-sm">
+								What needs updating in <strong>{entryName}</strong>? Select all
+								that apply.
+							</p>
+
+							<div className="space-y-2.5">
+								{REASON_OPTIONS.map((opt) => (
+									<div className="flex items-center gap-2.5" key={opt.value}>
+										<Checkbox
+											checked={reasons.includes(opt.value)}
+											id={`reason-${opt.value}`}
+											onCheckedChange={() => toggleReason(opt.value)}
+										/>
+										<Label
+											className="cursor-pointer font-normal text-foreground/80 text-sm"
+											htmlFor={`reason-${opt.value}`}
+										>
+											{opt.label}
+										</Label>
+									</div>
+								))}
+							</div>
+
+							<div className="flex flex-col gap-1">
+								<Label
+									className="font-normal text-foreground/50 text-xs"
+									htmlFor="update-comment"
+								>
+									Additional comments{" "}
+									<span className="text-foreground/30">(optional)</span>
+								</Label>
+								<Textarea
+									className="resize-y"
+									id="update-comment"
+									maxLength={2000}
+									onChange={(e) => setComment(e.target.value)}
+									placeholder="Describe what's incorrect or missing…"
+									rows={3}
+									value={comment}
+								/>
+							</div>
+
+							{error && <p className="text-red-400 text-sm">{error}</p>}
+
+							<div className="flex gap-2">
+								<Button disabled={submitting} size="sm" type="submit">
+									{submitting ? "Submitting…" : "Submit request"}
+								</Button>
+								<Button
+									onClick={() => handleOpenChange(false)}
+									size="sm"
+									type="button"
+									variant="ghost"
+								>
+									Cancel
+								</Button>
+							</div>
+						</form>
+					)}
+				</DialogContent>
+			</Dialog>
+		</>
+	);
+}

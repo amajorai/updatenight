@@ -1,0 +1,24 @@
+@import "@updatenight/ui/globals.css";
+@source "../../node_modules/streamdown/dist/*.js";
+
+@layer base {
+	body {
+		font-family: var(--font-geist-sans), sans-serif;
+		user-select: none;
+	}
+
+	img {
+		-webkit-user-drag: none;
+		user-drag: none;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-family: var(--font-geist-sans), sans-serif;
+		letter-spacing: -0.03em;
+	}
+}
