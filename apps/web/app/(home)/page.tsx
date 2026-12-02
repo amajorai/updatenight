@@ -90,6 +90,14 @@ export default async function HomePage({
 				initialSort={sort}
 				news={news.items}
 				projects={portfolio}
+				viewer={
+					session
+						? {
+								image: session.user.image,
+								name: session.user.name || session.user.email,
+							}
+						: null
+				}
 			/>
 		</NetworkLayout>
 	);

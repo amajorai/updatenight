@@ -28,6 +28,26 @@ describe("mixFeed", () => {
 		expect(kinds(mixFeed([], ["a", "b"]))).toEqual(["news", "news"]);
 	});
 
+	test("folds the stories after the third into one digest", () => {
+		const items = mixFeed(["p1"], ["s1", "s2", "s3", "s4", "s5", "s6"]);
+		expect(kinds(items)).toEqual(["post", "news", "news", "news", "digest"]);
+		const last = items.at(-1);
+		expect(last?.kind === "digest" ? last.stories : []).toEqual([
+			"s4",
+			"s5",
+			"s6",
+		]);
+	});
+
+	test("keeps a single story a row, not a digest of one", () => {
+		expect(kinds(mixFeed([], ["a", "b", "c", "d"]))).toEqual([
+			"news",
+			"news",
+			"news",
+			"news",
+		]);
+	});
+
 	test("shows the posts alone when there is no news", () => {
 		expect(kinds(mixFeed([1, 2, 3], []))).toEqual(["post", "post", "post"]);
 	});

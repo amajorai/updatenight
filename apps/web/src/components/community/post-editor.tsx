@@ -1,0 +1,279 @@
+"use client";
+
+import {
+	BlockquoteRules,
+	BoldRules,
+	ItalicRules,
+	StrikethroughRules,
+} from "@platejs/basic-nodes";
+import {
+	BlockquotePlugin,
+	BoldPlugin,
+	ItalicPlugin,
+	StrikethroughPlugin,
+} from "@platejs/basic-nodes/react";
+import { BulletedListRules, OrderedListRules } from "@platejs/list-classic";
+import {
+	BulletedListPlugin,
+	ListPlugin,
+	NumberedListPlugin,
+} from "@platejs/list-classic/react";
+import { cn } from "@updatenight/ui/lib/utils";
+import {
+	Bold,
+	Italic,
+	List,
+	ListOrdered,
+	type LucideIcon,
+	Strikethrough,
+	TextQuote,
+} from "lucide-react";
+import {
+	Plate,
+	PlateContent,
+	type PlateEditor,
+	useEditorRef,
+	useEditorSelector,
+	usePlateEditor,
+} from "platejs/react";
+import type { KeyboardEvent, ReactNode } from "react";
+import { useCallback, useRef } from "react";
+import {
+	type RichNode,
+	toPlainText,
+	toPostMarkdown,
+} from "@/src/lib/post-markdown";
+import { POST_TEXT } from "./post-body";
+
+/** What the composer needs to know about the words in the editor. */
+export interface PostDraft {
+	/** The post as it is saved. */
+	markdown: string;
+	/** The same words without styling, to find the hashtags. */
+	text: string;
+}
+
+interface Tool {
+	icon: LucideIcon;
+	isOn: (editor: PlateEditor) => boolean;
+	label: string;
+	run: (editor: PlateEditor) => void;
+}
+
+const hasMark = (editor: PlateEditor, mark: string) =>
+	Boolean((editor.api.marks() as Record<string, unknown> | null)?.[mark]);
+
+const inBlock = (editor: PlateEditor, type: string) =>
+	editor.api.some({ match: { type } });
+
+const TOOLS: Tool[] = [
+	{
+		icon: Bold,
+		isOn: (editor) => hasMark(editor, "bold"),
+		label: "Bold",
+		run: (editor) => editor.tf.toggleMark("bold"),
+	},
+	{
+		icon: Italic,
+		isOn: (editor) => hasMark(editor, "italic"),
+		label: "Italic",
+		run: (editor) => editor.tf.toggleMark("italic"),
+	},
+	{
+		icon: Strikethrough,
+		isOn: (editor) => hasMark(editor, "strikethrough"),
+		label: "Strikethrough",
+		run: (editor) => editor.tf.toggleMark("strikethrough"),
+	},
+	{
+		icon: List,
+		isOn: (editor) => inBlock(editor, "ul"),
+		label: "Bulleted list",
+		run: (editor) => editor.getTransforms(BulletedListPlugin).ul.toggle(),
+	},
+	{
+		icon: ListOrdered,
+		isOn: (editor) => inBlock(editor, "ol"),
+		label: "Numbered list",
+		run: (editor) => editor.getTransforms(NumberedListPlugin).ol.toggle(),
+	},
+	{
+		icon: TextQuote,
+		isOn: (editor) => inBlock(editor, "blockquote"),
+		label: "Quote",
+		run: (editor) => editor.getTransforms(BlockquotePlugin).blockquote.toggle(),
+	},
+];
+
+/**
+ * Shown only while the editor has focus. Out of the layout when idle, so a
+ * blurred composer with text has no empty row; it fades in on focus.
+ */
+const WHILE_WRITING =
+	"hidden items-center opacity-0 transition-[opacity,display] transition-discrete duration-200 ease-out group-focus-within/editor:flex group-focus-within/editor:opacity-100 motion-reduce:transition-none group-focus-within/editor:starting:opacity-0";
+
+function ToolButton({ tool }: { tool: Tool }) {
+	const editor = useEditorRef();
+	const on = useEditorSelector((current) => tool.isOn(current), [tool]);
+	return (
+		<button
+			aria-label={tool.label}
+			aria-pressed={on}
+			className={cn(
+				"flex size-8 shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+				on
+					? "bg-background text-foreground"
+					: "text-foreground/45 hover:bg-background hover:text-foreground"
+			)}
+			onClick={() => {
+				tool.run(editor);
+				editor.tf.focus();
+			}}
+			// Keep the cursor in the text: a press must not take the focus away,
+			// or the selection is lost and the toolbar folds mid-click.
+			onMouseDown={(event) => event.preventDefault()}
+			title={tool.label}
+			type="button"
+		>
+			<tool.icon aria-hidden="true" className="size-4" />
+		</button>
+	);
+}
+
+/**
+ * The editor of the composer, built on Plate. The words sit straight on the
+ * card with no box of their own. The row under them stays folded until the
+ * editor has focus or holds text, so an idle composer is one quiet line.
+ * Typing Markdown works too: **bold**, _italic_, "- " for a list, "> " for a
+ * quote.
+ */
+export default function PostEditor({
+	actions,
+	extras,
+	label,
+	onChange,
+	onSubmit,
+	open,
+	placeholder,
+}: {
+	/** Buttons at the right end of the row, such as Post. */
+	actions: ReactNode;
+	/** Choices next to the styling tools, such as the kind of post. */
+	extras?: ReactNode;
+	label: string;
+	onChange: (draft: PostDraft) => void;
+	/** Ctrl or Cmd with Enter. */
+	onSubmit: () => void;
+	/** Keeps the row unfolded, as when the editor holds text. */
+	open: boolean;
+	placeholder: string;
+}) {
+	const editor = usePlateEditor({
+		plugins: [
+			BoldPlugin.configure({
+				inputRules: [
+					BoldRules.markdown({ variant: "*" }),
+					BoldRules.markdown({ variant: "_" }),
+				],
+			}),
+			ItalicPlugin.configure({
+				inputRules: [
+					ItalicRules.markdown({ variant: "*" }),
+					ItalicRules.markdown({ variant: "_" }),
+				],
+			}),
+			StrikethroughPlugin.configure({
+				inputRules: [StrikethroughRules.markdown()],
+			}),
+			BlockquotePlugin.configure({
+				inputRules: [BlockquoteRules.markdown()],
+			}),
+			ListPlugin,
+			BulletedListPlugin.configure({
+				inputRules: [
+					BulletedListRules.markdown({ variant: "-" }),
+					BulletedListRules.markdown({ variant: "*" }),
+				],
+			}),
+			NumberedListPlugin.configure({
+				inputRules: [OrderedListRules.markdown({ variant: "." })],
+			}),
+		],
+	});
+
+	// Plate keeps its handlers in a store, and a new function on every render
+	// rewires the editor. So the handler stays the same function, reads the
+	// latest props through a ref, and only tells the composer when the words
+	// really changed.
+	const latest = useRef({ onChange, onSubmit });
+	latest.current = { onChange, onSubmit };
+	const lastDraft = useRef<PostDraft>({ markdown: "", text: "" });
+	const handleValueChange = useCallback(({ value }: { value: unknown }) => {
+		const nodes = value as RichNode[];
+		const draft = { markdown: toPostMarkdown(nodes), text: toPlainText(nodes) };
+		if (
+			draft.markdown === lastDraft.current.markdown &&
+			draft.text === lastDraft.current.text
+		) {
+			return;
+		}
+		lastDraft.current = draft;
+		latest.current.onChange(draft);
+	}, []);
+
+	function submitOnModEnter(event: KeyboardEvent<HTMLDivElement>) {
+		if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+			event.preventDefault();
+			latest.current.onSubmit();
+		}
+	}
+
+	return (
+		<Plate editor={editor} onValueChange={handleValueChange}>
+			<div className="group/editor">
+				<PlateContent
+					aria-label={label}
+					className={cn(
+						POST_TEXT,
+						"min-h-7 break-words py-0.5 text-foreground outline-none"
+					)}
+					onKeyDown={submitOnModEnter}
+					placeholder={placeholder}
+				/>
+				<div
+					className={cn(
+						"grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
+						open
+							? "grid-rows-[1fr]"
+							: "grid-rows-[0fr] group-focus-within/editor:grid-rows-[1fr]"
+					)}
+				>
+					{/* The negative margin leaves room for the focus rings. */}
+					<div className="-mx-1 -mb-1 min-h-0 overflow-hidden px-1 pb-1">
+						<div className="flex flex-wrap items-center gap-x-2 gap-y-2 pt-3">
+							{/* On a phone the tools take a row of their own, and the
+							    choices share the next one with Post. */}
+							<div
+								className={cn(WHILE_WRITING, "-ml-2 w-full gap-0.5 sm:w-auto")}
+							>
+								{TOOLS.map((tool) => (
+									<ToolButton key={tool.label} tool={tool} />
+								))}
+							</div>
+							{extras && (
+								// Starts at its own width, so on a phone it moves under the
+								// tools instead of squeezing into what is left of their row.
+								<div className={cn(WHILE_WRITING, "min-w-0 flex-auto gap-1.5")}>
+									{extras}
+								</div>
+							)}
+							<div className="ml-auto flex shrink-0 items-center gap-2">
+								{actions}
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</Plate>
+	);
+}

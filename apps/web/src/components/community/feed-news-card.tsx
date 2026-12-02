@@ -1,11 +1,67 @@
+"use client";
+
+import { cn } from "@updatenight/ui/lib/utils";
+import { ArrowRight, ArrowUpRight, Newspaper } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
 import type { NewsStory } from "@/src/components/news/news-card";
-import { formatNewsDate, sourceIconUrl, withRef } from "@/src/lib/news";
+import {
+	formatNewsDate,
+	sourceHost,
+	sourceIconUrl,
+	withRef,
+} from "@/src/lib/news";
 
 /**
- * A news story between the posts of the home feed. Posts sit in soft frames;
- * a story has none: a full-width picture, a serif headline and a "News" mark
- * with the drifting accent dot, so it reads as news at a glance.
+ * One row of the home feed: who on the left, what they say on the right.
+ * Rows have no frame and no rule between them; the space does that.
+ */
+export const FEED_ROW = "relative flex gap-3 rounded-2xl px-4 py-4 sm:px-5";
+
+/** The first line of a row: a name, then quieter facts after it. */
+export const FEED_ROW_HEAD =
+	"flex min-w-0 items-center gap-1.5 text-[15px] leading-5";
+
+/** The word that says a row is news, with the drifting accent dot. */
+function NewsMark() {
+	return (
+		<span className="inline-flex h-5 shrink-0 items-center gap-1.5 rounded-full bg-frame px-2 font-medium text-[11.5px] text-foreground/65 transition-colors duration-200 group-hover/row:bg-frame-hover">
+			<span aria-hidden="true" className="size-1.5 rounded-full accent-drift" />
+			News
+		</span>
+	);
+}
+
+/** The site icon of a source in a soft square: news is square, people round. */
+function SourceTile({ url }: { url: string }) {
+	const icon = sourceIconUrl(url);
+	return (
+		<span
+			aria-hidden="true"
+			className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-frame transition-colors duration-200 group-hover/row:bg-frame-hover"
+		>
+			{icon ? (
+				// biome-ignore lint/performance/noImgElement: 20px site icon from another host
+				<img
+					alt=""
+					className="size-5 rounded-[5px] dark:bg-white"
+					height={20}
+					loading="lazy"
+					src={icon}
+					width={20}
+				/>
+			) : (
+				<Newspaper className="size-5 text-foreground/50" strokeWidth={1.8} />
+			)}
+		</span>
+	);
+}
+
+/**
+ * A news story in the home feed, as a row like a post: the source where a
+ * person's picture would be, then the story as a small clipping with its
+ * headline, two lines of summary and a thumbnail. The whole row opens it.
  */
 export function FeedNewsCard({
 	priority,
@@ -15,68 +71,173 @@ export function FeedNewsCard({
 	priority?: boolean;
 	story: NewsStory;
 }) {
-	const icon = sourceIconUrl(story.sourceUrl);
+	// A picture that fails to load leaves the clipping as words only, not
+	// a broken-image mark.
+	const [broken, setBroken] = useState(false);
+	const picture = broken ? undefined : story.image;
 	const date = formatNewsDate(story.postedAt);
+	const host = sourceHost(story.sourceUrl);
 	return (
-		<article className="group/news relative py-2">
-			<p className="flex min-w-0 items-center gap-2 text-[12.5px] text-foreground/50">
-				<span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-foreground uppercase tracking-[0.12em]">
-					<span
-						aria-hidden="true"
-						className="size-2 rounded-full accent-drift"
-					/>
-					News
-				</span>
-				<span aria-hidden="true">·</span>
-				{icon && (
-					// biome-ignore lint/performance/noImgElement: 14px site icon
-					<img
-						alt=""
-						className="size-3.5 shrink-0 rounded-sm"
-						height={14}
-						loading="lazy"
-						src={icon}
-						width={14}
-					/>
-				)}
-				<span className="truncate">{story.sourceName}</span>
-				{date && (
-					<>
-						<span aria-hidden="true">·</span>
-						<time className="shrink-0" dateTime={story.postedAt}>
+		<article
+			className={`${FEED_ROW} group/row transition-colors duration-200 hover:bg-frame/60`}
+		>
+			<SourceTile url={story.sourceUrl} />
+			<div className="min-w-0 flex-1">
+				<p className={FEED_ROW_HEAD}>
+					<span className="truncate font-semibold text-foreground">
+						{story.sourceName}
+					</span>
+					<NewsMark />
+					{date && (
+						<time
+							className="shrink-0 text-[14px] text-foreground/45"
+							dateTime={story.postedAt}
+						>
 							{date}
 						</time>
-					</>
-				)}
-			</p>
-			{story.image && (
-				<div className="relative mt-3 aspect-[40/21] overflow-hidden rounded-2xl bg-frame">
-					<Image
-						alt=""
-						className="object-cover transition-transform duration-500 ease-out group-hover/news:scale-[1.02]"
-						fill
-						priority={priority}
-						sizes="(min-width: 768px) 720px, 100vw"
-						src={story.image}
-					/>
+					)}
+				</p>
+				<div className="mt-2.5 rounded-2xl bg-frame p-3.5 transition-colors duration-200 group-hover/row:bg-frame-hover sm:p-4">
+					<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3.5 gap-y-2">
+						<h3
+							className={cn(
+								"line-clamp-3 min-w-0 text-pretty font-semibold text-[16px] text-foreground leading-snug",
+								// On a phone the headline takes the whole width, and the
+								// picture sits beside the summary under it.
+								picture && story.summary && "col-span-2 sm:col-span-1",
+								!picture && "col-span-2"
+							)}
+						>
+							<a
+								className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+								href={withRef(story.sourceUrl)}
+								rel="noopener noreferrer"
+								target="_blank"
+							>
+								{story.title}
+								<span className="sr-only"> (opens in a new tab)</span>
+							</a>
+						</h3>
+						{picture && (
+							<div
+								className={cn(
+									"relative col-start-2 h-[66px] w-[88px] shrink-0 self-start overflow-hidden rounded-xl bg-background sm:h-[84px] sm:w-28",
+									story.summary
+										? "row-start-2 sm:row-span-2 sm:row-start-1"
+										: "row-start-1"
+								)}
+							>
+								<Image
+									alt=""
+									className="object-cover"
+									fill
+									onError={() => setBroken(true)}
+									priority={priority}
+									sizes="112px"
+									src={picture}
+								/>
+							</div>
+						)}
+						{story.summary && (
+							<p
+								className={cn(
+									"self-start text-[14px] text-foreground/55 leading-[1.45]",
+									picture
+										? "col-start-1 row-start-2 line-clamp-3 sm:line-clamp-2"
+										: "col-span-2 line-clamp-2"
+								)}
+							>
+								{story.summary}
+							</p>
+						)}
+					</div>
+					{host && (
+						<p className="mt-3 flex items-center gap-1 font-medium text-[13px] text-foreground/70">
+							<ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
+							<span className="truncate">{host}</span>
+						</p>
+					)}
 				</div>
-			)}
-			<h3 className="mt-3 font-display font-normal text-[26px] text-foreground leading-[1.08] tracking-[-0.01em] sm:text-[30px]">
-				<a
-					className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring group-hover/news:underline group-hover/news:decoration-1 group-hover/news:underline-offset-4"
-					href={withRef(story.sourceUrl)}
-					rel="noopener noreferrer"
-					target="_blank"
-				>
+			</div>
+		</article>
+	);
+}
+
+/** One headline of the digest: site icon, headline, and the site at the end. */
+function DigestLine({ story }: { story: NewsStory }) {
+	const icon = sourceIconUrl(story.sourceUrl);
+	return (
+		<li>
+			<a
+				className="flex items-start gap-2.5 rounded-xl px-2.5 py-2 outline-none transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring sm:items-center"
+				href={withRef(story.sourceUrl)}
+				rel="noopener noreferrer"
+				target="_blank"
+			>
+				{icon ? (
+					// biome-ignore lint/performance/noImgElement: 16px site icon from another host
+					<img
+						alt=""
+						className="mt-0.5 size-4 shrink-0 rounded-[4px] sm:mt-0 dark:bg-white"
+						height={16}
+						loading="lazy"
+						src={icon}
+						width={16}
+					/>
+				) : (
+					<span aria-hidden="true" className="size-4 shrink-0" />
+				)}
+				<span className="line-clamp-2 min-w-0 flex-1 text-[14.5px] text-foreground leading-snug sm:line-clamp-1">
 					{story.title}
 					<span className="sr-only"> (opens in a new tab)</span>
-				</a>
-			</h3>
-			{story.summary && (
-				<p className="mt-2 line-clamp-3 text-[14.5px] text-foreground/60 leading-relaxed">
-					{story.summary}
-				</p>
-			)}
+				</span>
+				<span className="hidden max-w-36 shrink-0 truncate text-[12.5px] text-foreground/45 sm:inline">
+					{story.sourceName}
+				</span>
+			</a>
+		</li>
+	);
+}
+
+/**
+ * The stories the feed has no room for, folded into one row: a headline a
+ * line, each opening its story, and the way to the news page under them.
+ */
+export function FeedNewsDigest({ stories }: { stories: NewsStory[] }) {
+	const sources = new Set(stories.map((story) => story.sourceName)).size;
+	return (
+		<article className={FEED_ROW}>
+			{/* Two sheets, one behind the other: more than one story. */}
+			<span aria-hidden="true" className="relative size-10 shrink-0">
+				<span className="absolute inset-0 translate-x-1 -translate-y-1 rounded-[10px] bg-frame" />
+				<span className="relative flex size-10 items-center justify-center rounded-[10px] bg-frame-hover text-foreground/70">
+					<Newspaper className="size-5" strokeWidth={1.8} />
+				</span>
+			</span>
+			<div className="min-w-0 flex-1">
+				<h3 className={FEED_ROW_HEAD}>
+					<span className="shrink-0 font-semibold text-foreground">
+						{stories.length} more stories
+					</span>
+					<span className="truncate font-normal text-[14px] text-foreground/45">
+						from {sources === 1 ? stories[0]?.sourceName : `${sources} sources`}
+					</span>
+				</h3>
+				<div className="mt-2.5 rounded-2xl bg-frame p-1.5">
+					<ul>
+						{stories.map((story) => (
+							<DigestLine key={story._id} story={story} />
+						))}
+					</ul>
+					<Link
+						className="mt-0.5 flex items-center gap-1 rounded-xl px-2.5 py-2 font-medium text-[13px] text-foreground/70 outline-none transition-colors duration-150 hover:bg-frame-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+						href="/news"
+					>
+						All news
+						<ArrowRight aria-hidden="true" className="size-3.5" />
+					</Link>
+				</div>
+			</div>
 		</article>
 	);
 }
