@@ -1,6 +1,7 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { env } from "@updatenight/env/server";
 import { embed as aiEmbed, embedMany } from "ai";
+import { postOpenCode } from "./opencode-client.ts";
 
 const CHUNK_SIZE = 1000;
 const CHUNK_OVERLAP = 200;
@@ -17,9 +18,6 @@ const RE_PROMPT_TASK_MODEL = /^gemini-embedding-2/;
  */
 export const EMBEDDING_DIMENSIONS = 768;
 
-/** OpenAI style endpoint of the OpenCode Go plan. */
-const OPENCODE_DEFAULT_BASE_URL = "https://opencode.ai/inference/go/openai/v1";
-
 /** Most texts that one batch request to the provider may carry. */
 const MAX_BATCH = 100;
 
@@ -28,7 +26,6 @@ const OPENCODE_TIMEOUT_MS = 30_000;
 /** Tries of one document batch when OpenCode answers 429 or a 5xx status. */
 const OPENCODE_BATCH_ATTEMPTS = 3;
 const OPENCODE_RETRY_BASE_MS = 1000;
-const RE_TRAILING_SLASHES = /\/+$/;
 
 export type EmbeddingProvider = "opencode" | "google";
 
@@ -56,10 +53,6 @@ function getEmbeddingModel() {
 
 function embeddingOptions() {
 	return { google: { outputDimensionality: EMBEDDING_DIMENSIONS } };
-}
-
-function wait(ms: number): Promise<void> {
-	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function readOpenCodeVectors(payload: unknown, expected: number): number[][] {
@@ -96,36 +89,23 @@ async function embedWithOpenCode(
 	texts: string[],
 	attempts: number
 ): Promise<number[][]> {
-	const base = (env.OPENCODE_BASE_URL ?? OPENCODE_DEFAULT_BASE_URL).replace(
-		RE_TRAILING_SLASHES,
-		""
-	);
-	let status = 0;
-	for (let attempt = 1; attempt <= attempts; attempt++) {
-		const response = await fetch(`${base}/embeddings`, {
-			method: "POST",
-			headers: {
-				Authorization: `Bearer ${env.OPENCODE_API_KEY}`,
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
-				model: env.EMBEDDING_MODEL,
-				input: texts,
-				dimensions: EMBEDDING_DIMENSIONS,
-			}),
-			signal: AbortSignal.timeout(OPENCODE_TIMEOUT_MS),
-		});
-		if (response.ok) {
-			return readOpenCodeVectors(await response.json(), texts.length);
-		}
-		status = response.status;
-		const retry = status === 429 || status >= 500;
-		if (!retry || attempt === attempts) {
-			break;
-		}
-		await wait(OPENCODE_RETRY_BASE_MS * 2 ** (attempt - 1));
-	}
-	throw new Error(`Embedding request failed with status ${status}`);
+	const payload = await postOpenCode({
+		attempts,
+		body: {
+			model: env.EMBEDDING_MODEL,
+			input: texts,
+			dimensions: EMBEDDING_DIMENSIONS,
+		},
+		connection: {
+			apiKey: env.OPENCODE_API_KEY ?? "",
+			baseUrl: env.OPENCODE_BASE_URL,
+		},
+		errorLabel: "Embedding",
+		path: "/embeddings",
+		retryBaseMs: OPENCODE_RETRY_BASE_MS,
+		signal: () => AbortSignal.timeout(OPENCODE_TIMEOUT_MS),
+	});
+	return readOpenCodeVectors(payload, texts.length);
 }
 
 /**

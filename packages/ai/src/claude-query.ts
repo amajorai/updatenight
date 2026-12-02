@@ -1,13 +1,23 @@
 import { tmpdir } from "node:os";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import type { ZodSchema } from "zod";
+import { resolveAiBackend } from "./ai-backend.ts";
 import {
 	assertSubscriptionAuth,
 	buildClaudeEnv,
 	type ClaudeAccount,
 	withClaudeAccount,
 } from "./claude-accounts.ts";
+import { JSON_ONLY_INSTRUCTION, parseJsonAnswer } from "./json-answer.ts";
+import { queryObjectOpenCode } from "./opencode-query.ts";
 
+export {
+	AiBackendConfigError,
+	aiLimitRetryAt,
+	aiModelId,
+	OpenCodeLimitError,
+	resolveAiBackend,
+} from "./ai-backend.ts";
 export {
 	ClaudeAuthError,
 	ClaudeBillingError,
@@ -16,6 +26,7 @@ export {
 	claudeCapacity,
 	claudeLoginAvailable,
 } from "./claude-accounts.ts";
+export { parseJsonAnswer } from "./json-answer.ts";
 
 /** Model for full extraction and analysis. Override with CLAUDE_EXTRACT_MODEL. */
 export const CLAUDE_MODEL_ID =
@@ -25,17 +36,16 @@ export const CLAUDE_MODEL_ID =
 export const CLAUDE_TRIAGE_MODEL_ID =
 	process.env.CLAUDE_TRIAGE_MODEL || "claude-haiku-5-5";
 
-const CODE_FENCE_START_RE = /^```(?:json)?\s*\n?/;
-const CODE_FENCE_END_RE = /\n?```\s*$/;
-const JSON_START_RE = /[{[]/;
-
 export interface QueryUsage {
 	inputTokens: number;
 	outputTokens: number;
 }
 
 export interface QueryOptions {
-	/** Model id. Defaults to CLAUDE_MODEL_ID. */
+	/**
+	 * Claude model id. Defaults to CLAUDE_MODEL_ID. The OpenCode backend
+	 * ignores it and always asks AI_MODEL.
+	 */
 	model?: string;
 }
 
@@ -127,32 +137,11 @@ function runQuery(
 	);
 }
 
-function stripCodeFences(text: string): string {
-	return text
-		.trim()
-		.replace(CODE_FENCE_START_RE, "")
-		.replace(CODE_FENCE_END_RE, "")
-		.trim();
-}
-
 /**
- * Pulls the JSON value out of a model answer: tolerates code fences and a
- * sentence before or after the value.
+ * One structured answer, checked against `schema`. The backend is chosen by
+ * AI_BACKEND (see ai-backend.ts): Claude subscription logins by default, or
+ * OpenCode, where AI_MODEL answers whatever `options.model` names.
  */
-export function parseJsonAnswer(text: string): unknown {
-	const stripped = stripCodeFences(text);
-	try {
-		return JSON.parse(stripped);
-	} catch {
-		const start = stripped.search(JSON_START_RE);
-		const end = Math.max(stripped.lastIndexOf("}"), stripped.lastIndexOf("]"));
-		if (start >= 0 && end > start) {
-			return JSON.parse(stripped.slice(start, end + 1));
-		}
-		throw new Error("AI answer was not valid JSON");
-	}
-}
-
 export async function queryObject<T>(
 	prompt: string,
 	systemPrompt: string,
@@ -160,7 +149,33 @@ export async function queryObject<T>(
 	timeoutMs: number,
 	options: QueryOptions = {}
 ): Promise<{ object: T; usage: QueryUsage }> {
-	const fullPrompt = `${prompt}\n\nIMPORTANT: Respond with ONLY valid JSON. No markdown code fences, no explanation text, just raw JSON.`;
+	const backend = resolveAiBackend();
+	if (backend.kind === "opencode") {
+		return await queryObjectOpenCode(
+			backend,
+			prompt,
+			systemPrompt,
+			schema,
+			timeoutMs
+		);
+	}
+	return await queryObjectClaude(
+		prompt,
+		systemPrompt,
+		schema,
+		timeoutMs,
+		options
+	);
+}
+
+async function queryObjectClaude<T>(
+	prompt: string,
+	systemPrompt: string,
+	schema: ZodSchema<T>,
+	timeoutMs: number,
+	options: QueryOptions
+): Promise<{ object: T; usage: QueryUsage }> {
+	const fullPrompt = `${prompt}\n\n${JSON_ONLY_INSTRUCTION}`;
 	const { text, usage } = await runQuery(
 		fullPrompt,
 		systemPrompt,

@@ -5,7 +5,7 @@ import { delimiter, join } from "node:path";
 const CREDENTIALS_FILE = ".credentials.json";
 
 export const NO_CLAUDE_LOGIN_MESSAGE =
-	"AI processing runs on the operator machine with a Claude subscription login";
+	"AI processing runs on the operator machine with a Claude subscription login, or anywhere with AI_BACKEND=opencode";
 
 export class NoClaudeLoginError extends Error {
 	constructor() {
@@ -67,4 +67,25 @@ export function assertClaudeLogin(
 	if (!hasClaudeLogin(source)) {
 		throw new NoClaudeLoginError();
 	}
+}
+
+/**
+ * The login check of a stage that asks the model. Only the Claude backend
+ * runs on a login of this machine; the OpenCode backend needs none.
+ */
+export function assertAiLogin(
+	backend: "claude" | "opencode",
+	source: Record<string, string | undefined> = process.env
+): void {
+	if (backend === "claude") {
+		assertClaudeLogin(source);
+	}
+}
+
+/** Whether the selected AI backend can run here: OpenCode, or a Claude login. */
+export function aiBackendUsable(
+	backend: "claude" | "opencode",
+	source: Record<string, string | undefined> = process.env
+): boolean {
+	return backend === "opencode" || hasClaudeLogin(source);
 }

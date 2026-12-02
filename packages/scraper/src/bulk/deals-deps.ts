@@ -1,8 +1,8 @@
 /**
  * Real dependencies of the deals stages: the local database (DATABASE_URL),
- * the guarded fetch behind the polite fetch, and the Claude subscription
- * pool for the AI step. Loaded on demand so the stage code and its tests
- * need none of them.
+ * the guarded fetch behind the polite fetch, and the AI backend (Claude
+ * subscription pool, or OpenCode with AI_BACKEND=opencode) for the AI step.
+ * Loaded on demand so the stage code and its tests need none of them.
  */
 
 import type {
@@ -71,8 +71,9 @@ export function mongoDealsStore(db: DbModule): DealsStore {
 }
 
 /**
- * `ai` asks for the AI step; it runs only when this machine has a Claude
- * subscription login (never an API key), else the stage uses rules only.
+ * `ai` asks for the AI step; it runs on the OpenCode backend when that is
+ * selected, else only when this machine has a Claude subscription login
+ * (never an API key). Without either the stage uses rules only.
  */
 export async function loadDealsDeps(options: {
 	ai: boolean;
@@ -84,16 +85,17 @@ export async function loadDealsDeps(options: {
 		"../component-libraries.ts"
 	);
 	const { StageLimitError } = await import("./deps.ts");
-	const { hasClaudeLogin } = await import("./claude-login.ts");
+	const { aiBackendUsable } = await import("./claude-login.ts");
 	const log = (line: string) => console.log(line);
 	let aiExtract: DealsStageDeps["aiExtract"];
 	let retryAtOf: (error: unknown) => Date | null = () => null;
-	if (options.ai && hasClaudeLogin()) {
-		const ai = await import("@updatenight/ai");
+	const ai = options.ai ? await import("@updatenight/ai") : null;
+	// A wrong AI_BACKEND setting throws here, before any page is read.
+	const backend = ai?.resolveAiBackend();
+	if (ai && backend && aiBackendUsable(backend.kind)) {
 		const { createDealsAi } = await import("./deals-ai.ts");
 		aiExtract = createDealsAi(ai.queryObject, ai.CLAUDE_TRIAGE_MODEL_ID);
-		retryAtOf = (error) =>
-			error instanceof ai.ClaudeLimitError ? error.retryAt : null;
+		retryAtOf = ai.aiLimitRetryAt;
 	} else if (options.ai) {
 		log(`${options.stage}: no Claude subscription login here, rules only`);
 	}

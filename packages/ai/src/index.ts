@@ -1,7 +1,11 @@
+export type { AiBackend, AiBackendKind } from "./ai-backend.ts";
 export type { ChatCitation } from "./chat.ts";
 export { chat, chatWithCatalog } from "./chat.ts";
 export type { QueryOptions, QueryUsage } from "./claude-query.ts";
 export {
+	AiBackendConfigError,
+	aiLimitRetryAt,
+	aiModelId,
 	CLAUDE_MODEL_ID,
 	CLAUDE_TRIAGE_MODEL_ID,
 	ClaudeAuthError,
@@ -10,9 +14,11 @@ export {
 	claudeAccountCount,
 	claudeCapacity,
 	claudeLoginAvailable,
+	OpenCodeLimitError,
 	parseJsonAnswer,
 	queryObject,
 	queryText,
+	resolveAiBackend,
 } from "./claude-query.ts";
 export type {
 	CachedEmbedding,

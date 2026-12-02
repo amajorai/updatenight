@@ -1,5 +1,5 @@
 import type { queryObject } from "@updatenight/ai";
-import { assertClaudeLogin } from "./claude-login.ts";
+import { assertAiLogin } from "./claude-login.ts";
 import {
 	type ContentDeps,
 	fetchSourceContent,
@@ -20,10 +20,13 @@ export interface PipelineModels {
 
 export interface PipelineAi {
 	extractModel: string;
-	/** Seconds-precision time when the pool can run again, for a limit error. */
+	/** When the AI backend can run again, for a limit error; else null. */
 	limitRetryAt: (error: unknown) => Date | null;
 	queryObject: typeof queryObject;
-	/** Throws when this machine has no Claude subscription login. */
+	/**
+	 * Throws when the selected AI backend needs a login this machine lacks:
+	 * a Claude subscription login. The OpenCode backend needs none.
+	 */
 	requireLogin: () => void;
 	triageModel: string;
 }
@@ -67,12 +70,14 @@ export interface PipelineDeps {
 	) => Promise<string | undefined>;
 }
 
-/** Real dependencies: local database, Claude pool, hardened fetch. */
+/** Real dependencies: local database, the AI backend, hardened fetch. */
 export async function loadPipelineDeps(
 	overrides: Partial<PipelineDeps> = {}
 ): Promise<PipelineDeps> {
 	const db = await import("@updatenight/db");
 	const ai = await import("@updatenight/ai");
+	// A wrong AI_BACKEND setting stops the run here, before any stage.
+	const backend = ai.resolveAiBackend();
 	const { env } = await import("@updatenight/env/server");
 	const { assertPublicHttpsUrl } = await import("../component-libraries.ts");
 	const { createCoverServices } = await import("./covers.ts");
@@ -100,11 +105,13 @@ export async function loadPipelineDeps(
 		},
 		ai: {
 			queryObject: ai.queryObject,
-			triageModel: ai.CLAUDE_TRIAGE_MODEL_ID,
-			extractModel: ai.CLAUDE_MODEL_ID,
-			limitRetryAt: (error) =>
-				error instanceof ai.ClaudeLimitError ? error.retryAt : null,
-			requireLogin: () => assertClaudeLogin(),
+			// The model that really answers, stored with each result.
+			triageModel:
+				backend.kind === "opencode" ? backend.model : ai.CLAUDE_TRIAGE_MODEL_ID,
+			extractModel:
+				backend.kind === "opencode" ? backend.model : ai.CLAUDE_MODEL_ID,
+			limitRetryAt: ai.aiLimitRetryAt,
+			requireLogin: () => assertAiLogin(backend.kind),
 		},
 		fetchContent,
 		covers,
@@ -122,7 +129,7 @@ export class StageLimitError extends Error {
 
 	constructor(stage: string, retryAt: Date) {
 		super(
-			`Stage ${stage} stopped: every Claude subscription account is at its limit. Run it again after ${retryAt.toISOString()}.`
+			`Stage ${stage} stopped: the AI backend is at its limit (every Claude subscription account, or the OpenCode plan). Run it again after ${retryAt.toISOString()}.`
 		);
 		this.name = "StageLimitError";
 		this.retryAt = retryAt;

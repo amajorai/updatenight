@@ -1,6 +1,6 @@
 import type { EntryDraft } from "@updatenight/types";
 import { z } from "zod";
-import { CLAUDE_MODEL_ID, queryObject } from "./claude-query.ts";
+import { aiModelId, CLAUDE_MODEL_ID, queryObject } from "./claude-query.ts";
 import { type ExtractedBrandData, resolveBrandId } from "./extract-brand.ts";
 import {
 	captureImages,
@@ -36,7 +36,7 @@ export async function extractEntryFromUrl(
 	hint?: string,
 	forceRefresh = false
 ): Promise<{ data: EntryDraft; usage: AiUsage }> {
-	const MODEL_ID = CLAUDE_MODEL_ID;
+	const MODEL_ID = aiModelId(CLAUDE_MODEL_ID);
 
 	if (!forceRefresh) {
 		const cacheKey = `extract:${url}:${MODEL_ID}`;
@@ -149,7 +149,7 @@ export async function classifyAndExtractUrl(
 	hint?: string,
 	forceRefresh = false
 ): Promise<ClassifiedDraft> {
-	const MODEL_ID = CLAUDE_MODEL_ID;
+	const MODEL_ID = aiModelId(CLAUDE_MODEL_ID);
 
 	// GitHub stars are always catalog tools, skip classification
 	if (sourceKind === "github") {
@@ -261,7 +261,7 @@ export async function processEntryById(
 				: entry.screenshots,
 			...(brandId ? { brandId } : {}),
 			aiProcessed: true,
-			aiModel: CLAUDE_MODEL_ID,
+			aiModel: aiModelId(CLAUDE_MODEL_ID),
 			aiProcessedAt: new Date(),
 		};
 
@@ -378,7 +378,7 @@ export async function processNewsById(
 					? object.relatedTech
 					: newsItem.topics,
 				aiProcessed: true,
-				aiModel: CLAUDE_MODEL_ID,
+				aiModel: aiModelId(CLAUDE_MODEL_ID),
 				aiProcessedAt: new Date(),
 			},
 		});
