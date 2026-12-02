@@ -71,8 +71,6 @@ export const env = createEnv({
 		// Observability — optional
 		POSTHOG_KEY: z.string().optional(),
 		CRON_SECRET: z.string().min(1).optional(),
-		AXIOM_API_KEY: z.string().optional(),
-		AXIOM_DATASET: z.string().optional(),
 	},
 	runtimeEnv: process.env,
 	emptyStringAsUndefined: true,
