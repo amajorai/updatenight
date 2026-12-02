@@ -44,7 +44,11 @@ export function SearchDialog({
 	}, [open]);
 
 	function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-		if (e.key === "Enter" && value.trim()) {
+		if (
+			e.key === "Enter" &&
+			value.trim() &&
+			!(e.nativeEvent.isComposing || e.keyCode === 229)
+		) {
 			onSearch(value.trim());
 			onOpenChange(false);
 		}

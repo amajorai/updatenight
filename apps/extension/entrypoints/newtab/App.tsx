@@ -35,7 +35,8 @@ export default function NewTabApp() {
   }, []);
 
   function handleKey(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter") {
+    // Enter that confirms a Chinese/Japanese/Korean IME candidate must not search.
+    if (e.key === "Enter" && !(e.nativeEvent.isComposing || e.keyCode === 229)) {
       if (results.length === 0) {
         window.location.href = `${WEB_BASE}/search?q=${encodeURIComponent(q)}`;
       } else {

@@ -115,9 +115,6 @@ body {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
-
-/* Scrollbar */
-.popup-body::-webkit-scrollbar { width: 4px; }
-.popup-body::-webkit-scrollbar-track { background: transparent; }
-.popup-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }

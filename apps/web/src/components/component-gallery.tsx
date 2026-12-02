@@ -165,7 +165,7 @@ export function ComponentMasonryGallery({
 	}
 
 	// Components with a real picture lead; name-only cards follow.
-	const ordered = [...components].sort(
+	const ordered = components.toSorted(
 		(a, b) =>
 			Number(hasComponentPicture(b.componentPreview, b.ogImage)) -
 			Number(hasComponentPicture(a.componentPreview, a.ogImage))

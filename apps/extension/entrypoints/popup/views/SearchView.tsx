@@ -34,7 +34,8 @@ export function SearchView() {
   }, []);
 
   function handleKey(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter") doSearch(q, kind);
+    // Enter that confirms an IME candidate must not search.
+    if (e.key === "Enter" && !(e.nativeEvent.isComposing || e.keyCode === 229)) doSearch(q, kind);
   }
 
   async function toggleSave(entry: Entry) {

@@ -178,6 +178,10 @@ export const InputBar = memo(function InputBar({
 		(e: React.KeyboardEvent) => {
 			if (e.key === "Enter" && !e.shiftKey) {
 				e.preventDefault();
+				// Enter that confirms an IME candidate must not send a half-typed message.
+				if (e.nativeEvent.isComposing || e.keyCode === 229) {
+					return;
+				}
 				handleSubmit();
 			}
 		},

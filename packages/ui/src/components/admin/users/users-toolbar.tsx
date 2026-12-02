@@ -51,7 +51,10 @@ export function UsersToolbar({
 					className="w-full sm:w-64"
 					onChange={(e) => setSearch(e.target.value)}
 					onKeyDown={(e) => {
-						if (e.key === "Enter") {
+						if (
+							e.key === "Enter" &&
+							!(e.nativeEvent.isComposing || e.keyCode === 229)
+						) {
 							onSearch(search);
 						}
 					}}

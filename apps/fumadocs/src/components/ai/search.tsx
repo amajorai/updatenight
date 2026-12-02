@@ -159,6 +159,11 @@ export function AISearchInput(props: ComponentProps<"form">) {
         }}
         onKeyDown={(event) => {
           if (!event.shiftKey && event.key === "Enter") {
+            // Enter that confirms an IME candidate must not send the question.
+            if (event.nativeEvent.isComposing || event.keyCode === 229) {
+              event.preventDefault();
+              return;
+            }
             onStart(event);
           }
         }}

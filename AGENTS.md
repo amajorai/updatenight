@@ -135,3 +135,15 @@ This repository is private and GitHub bills its hosted runners, so it has no Git
 - Before a merge to `master`, run `bun run verify` (lint, types, tests). Before a release, run `bun run verify:full`.
 - Request a deploy with `bun run deploy`. See `DEPLOYMENT.md`, section "Deploys and checks (no hosted CI)".
 - `scripts/bun-version-pins.test.ts` fails if a workflow on a GitHub-hosted runner is added.
+
+---
+
+## Modern web platform
+
+This project's Baseline target is Baseline Widely available. Follow Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance): native platform features first, polyfills only behind a feature check.
+
+- Before building UI (dialogs, popovers, forms, motion, images, scrolling), look the task up: `bunx modern-web-guidance@latest search "<what you are building>"`, then `bunx modern-web-guidance@latest retrieve <guide-id>`.
+- After UI changes, run `bunx modern-web-guidance@latest legacy-scan apps/web` (and the app you touched) and fix what it reports, or note why a finding does not apply.
+- A custom `keydown` handler that acts on Enter must skip IME composition, or Chinese, Japanese and Korean typists send half-typed text: `if (e.nativeEvent.isComposing || e.keyCode === 229) return;`
+- Prefer `toSorted()` over `[...arr].sort()`, `AbortSignal.timeout(ms)` over an AbortController plus `setTimeout`, and `scrollbar-width` / `scrollbar-color` over `::-webkit-scrollbar`.
+- Modals use `<dialog>` with `showModal()`; menus, tooltips and toasts use the `popover` attribute. The LCP image gets `fetchpriority="high"` and is never lazy-loaded.

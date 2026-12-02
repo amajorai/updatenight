@@ -85,7 +85,10 @@ export function SaveFolderList({
 						maxLength={100}
 						onChange={(e) => setNewFolderName(e.target.value)}
 						onKeyDown={(e) => {
-							if (e.key === "Enter") {
+							if (
+								e.key === "Enter" &&
+								!(e.nativeEvent.isComposing || e.keyCode === 229)
+							) {
 								handleCreateFolder();
 							}
 							if (e.key === "Escape") {

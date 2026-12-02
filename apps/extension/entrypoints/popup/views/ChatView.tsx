@@ -48,6 +48,8 @@ export function ChatView() {
   function handleKey(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      // Enter that confirms an IME candidate must not send a half-typed message.
+      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
       send();
     }
   }

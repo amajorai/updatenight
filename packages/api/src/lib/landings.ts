@@ -148,7 +148,7 @@ export function toLandingEntry(
  * then by slug, so two loads of the same data give the same order.
  */
 export function rankLandingRows<T extends LandingEntryRow>(rows: T[]): T[] {
-	return [...rows].sort(
+	return rows.toSorted(
 		(a, b) =>
 			(b.uniqueViewCount ?? 0) - (a.uniqueViewCount ?? 0) ||
 			timeOf(b.publishedAt) - timeOf(a.publishedAt) ||

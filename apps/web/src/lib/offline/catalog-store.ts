@@ -168,21 +168,15 @@ export async function refreshCatalogWith(
  * anything about the visitor. Null for every answer that is not a plain 200.
  */
 async function fetchPublicText(url: string): Promise<string | null> {
-	const controller = new AbortController();
-	const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-	try {
-		const response = await fetch(url, {
-			credentials: "omit",
-			referrerPolicy: "no-referrer",
-			signal: controller.signal,
-		});
-		if (response.status !== 200) {
-			return null;
-		}
-		return await response.text();
-	} finally {
-		clearTimeout(timer);
+	const response = await fetch(url, {
+		credentials: "omit",
+		referrerPolicy: "no-referrer",
+		signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+	});
+	if (response.status !== 200) {
+		return null;
 	}
+	return await response.text();
 }
 
 function saveDataIsOn(): boolean {

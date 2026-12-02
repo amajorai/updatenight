@@ -101,6 +101,10 @@ function DataGridSearchImpl({
 
 			if (event.key === "Enter") {
 				event.preventDefault();
+				// Enter that confirms an IME candidate must not jump to a match.
+				if (event.nativeEvent.isComposing || event.keyCode === 229) {
+					return;
+				}
 				if (event.shiftKey) {
 					propsRef.current.onNavigateToPrevMatch();
 				} else {

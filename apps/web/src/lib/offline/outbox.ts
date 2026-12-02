@@ -84,7 +84,7 @@ function byTime(a: OutboxAction, b: OutboxAction): number {
  */
 export function mergeOutbox(actions: readonly OutboxAction[]): OutboxAction[] {
 	const kept = new Map<string, OutboxAction>();
-	for (const action of [...actions].sort(byTime)) {
+	for (const action of actions.toSorted(byTime)) {
 		const earlier = kept.get(action.entryId);
 		if (!earlier) {
 			kept.set(action.entryId, action);

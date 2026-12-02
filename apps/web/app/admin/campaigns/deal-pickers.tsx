@@ -58,6 +58,10 @@ export function CountryPicker({
 	function handleOtherKey(event: KeyboardEvent<HTMLInputElement>) {
 		if (event.key === "Enter") {
 			event.preventDefault();
+			// Enter that confirms an IME candidate must not add the country yet.
+			if (event.nativeEvent.isComposing || event.keyCode === 229) {
+				return;
+			}
 			addOther();
 		}
 	}

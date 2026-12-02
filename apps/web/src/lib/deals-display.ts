@@ -41,7 +41,7 @@ export function compareDeals(
 }
 
 export function sortDeals<T extends DealView>(deals: readonly T[]): T[] {
-	return [...deals].sort(compareDeals);
+	return deals.toSorted(compareDeals);
 }
 
 /** Paid hero deals go to the CampaignHero slot, the rest to the grid. */
@@ -78,7 +78,7 @@ export function pickCampaign(
 		}
 	}
 	const nowTime = now.getTime();
-	const byStart = [...campaigns].sort(
+	const byStart = campaigns.toSorted(
 		(a, b) => campaignTime(a.startsAt) - campaignTime(b.startsAt)
 	);
 	const open = byStart.find(
