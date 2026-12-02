@@ -219,7 +219,7 @@ export default function Header() {
 						{!isAdmin && (
 							<Button
 								aria-label="Search"
-								className="hidden h-9 gap-2 rounded-full px-2.5 text-foreground/50 hover:bg-frame-hover hover:text-foreground sm:inline-flex lg:w-64 lg:justify-start lg:bg-frame lg:px-3.5"
+								className="hidden h-9 gap-2 rounded-full px-2.5 text-foreground/50 hover:bg-frame-hover hover:text-foreground focus-visible:border-transparent focus-visible:bg-frame-hover focus-visible:text-foreground focus-visible:ring-0 sm:inline-flex lg:w-64 lg:justify-start lg:bg-frame lg:px-3.5"
 								onClick={() => setSearchOpen(true)}
 								variant="ghost"
 							>
