@@ -102,16 +102,17 @@ export function ImageCarousel({
 		return () => observer.disconnect();
 	}, []);
 
+	// Each slide gets its full 5 seconds: the wait starts again when the slide
+	// changes, so picking one by hand is not followed by a jump right after.
 	useEffect(() => {
 		if (!(api && onScreen) || uniqueImages.length <= 1) {
 			return;
 		}
-		const t = setInterval(() => {
-			const next = (api.selectedScrollSnap() + 1) % uniqueImages.length;
-			api.scrollTo(next);
+		const t = setTimeout(() => {
+			api.scrollTo((current + 1) % uniqueImages.length);
 		}, 5000);
-		return () => clearInterval(t);
-	}, [api, onScreen, uniqueImages.length]);
+		return () => clearTimeout(t);
+	}, [api, current, onScreen, uniqueImages.length]);
 
 	const [onlyImage] = uniqueImages;
 	if (onlyImage === undefined) {
