@@ -11,6 +11,7 @@ import { requireConnection } from "@/src/lib/offline/use-online";
 import { GitHubSignInButton } from "./github-sign-in-button";
 import { ConnectionNotice } from "./offline/offline-indicator";
 import { PageHeader } from "./page-header";
+import { VerifyEmailNotice } from "./verify-email-notice";
 
 /** Web login form: shared view, Better Auth calls, offline guard, GitHub sign in. */
 export default function SignInForm() {
@@ -29,7 +30,12 @@ export default function SignInForm() {
 			header={
 				<PageHeader subtitle="Sign in to your account" title="Welcome Back" />
 			}
-			notice={<ConnectionNotice className="mb-3" what="Sign in" />}
+			notice={
+				<>
+					<VerifyEmailNotice returnPath={returnPath} />
+					<ConnectionNotice className="mb-3" what="Sign in" />
+				</>
+			}
 			online={online}
 			onSubmit={(value) => {
 				if (!requireConnection()) {

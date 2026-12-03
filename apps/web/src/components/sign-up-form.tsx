@@ -11,6 +11,7 @@ import { requireConnection } from "@/src/lib/offline/use-online";
 import { GitHubSignInButton } from "./github-sign-in-button";
 import { ConnectionNotice } from "./offline/offline-indicator";
 import { PageHeader } from "./page-header";
+import { VerifyEmailNotice } from "./verify-email-notice";
 
 /** Web signup form: shared view, Better Auth calls, offline guard, GitHub sign in. */
 export default function SignUpForm() {
@@ -29,7 +30,12 @@ export default function SignUpForm() {
 			header={
 				<PageHeader subtitle="Join Update Night" title="Create Account" />
 			}
-			notice={<ConnectionNotice className="mb-3" what="Sign up" />}
+			notice={
+				<>
+					<VerifyEmailNotice returnPath={returnPath} />
+					<ConnectionNotice className="mb-3" what="Sign up" />
+				</>
+			}
 			online={online}
 			onSubmit={(value) => {
 				if (!requireConnection()) {
