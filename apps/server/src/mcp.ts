@@ -13,6 +13,13 @@ const MAX_OFFSET = 100_000;
 const INTERNAL_API_ORIGIN = "http://updatenight.internal";
 const SEARCH_UI_URI = "ui://updatenight/search";
 const SEARCH_UI_MIME_TYPE = "text/html;profile=mcp-app";
+// Limits for an endpoint anyone can POST to (GHSA-f897-62hf-6gxq and
+// GHSA-46jr-4wx8-v453). A JSON body over the bound is answered 413 by the Hono
+// body parser before it is parsed, and the MCP handler holds the same bound for
+// any body it reads itself. Every tool here takes a handful of short fields, so
+// both limits leave ample room.
+export const MCP_MAX_REQUEST_BODY_BYTES = 64 * 1024;
+export const MCP_MAX_TOOL_INPUT_ELEMENTS = 100;
 // The page is apps/mcp/src/ui/search.html. The source file and a local build sit
 // two folders below the apps folder (apps/server/src, apps/server/dist). In the
 // server image the bundle is /app/dist/index.mjs, next to the apps folder.
@@ -221,8 +228,11 @@ export function createMcpApplication({
 	allowedOrigins,
 	requestApi,
 }: McpApplicationOptions) {
-	const handler = createMcpHandler(() => {
-		const server = new McpServer({ name: "updatenight", version: "1.0.0" });
+	const createServer = (): McpServer => {
+		const server = new McpServer(
+			{ name: "updatenight", version: "1.0.0" },
+			{ maxToolInputElements: MCP_MAX_TOOL_INPUT_ELEMENTS }
+		);
 		server.registerResource(
 			"search_ui",
 			SEARCH_UI_URI,
@@ -373,12 +383,17 @@ export function createMcpApplication({
 		);
 
 		return server;
+	};
+
+	const handler = createMcpHandler(createServer, {
+		maxRequestBodySize: MCP_MAX_REQUEST_BODY_BYTES,
 	});
 
 	const app = createMcpHonoApp({
 		host: "0.0.0.0",
 		allowedHosts,
 		allowedOrigins,
+		maxRequestBodySize: MCP_MAX_REQUEST_BODY_BYTES,
 	});
 
 	const bridgeRequest = (context: Context) =>

@@ -12,8 +12,8 @@
   "dependencies": {
     "@ai-sdk/devtools": "^0.0.2",
     "@ai-sdk/google": "^3.0.1",
-    "@modelcontextprotocol/hono": "2.0.0",
-    "@modelcontextprotocol/server": "2.0.0",
+    "@modelcontextprotocol/hono": "2.0.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "@updatenight/analytics": "workspace:*",
     "@updatenight/ai": "workspace:*",
     "@updatenight/api": "workspace:*",
