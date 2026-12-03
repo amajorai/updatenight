@@ -1,8 +1,8 @@
 import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
-import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { serverFetch } from "@/src/lib/server-api";
+import { CollagePicture } from "./collage-picture";
 
 /** Rows of pictures in the collage. */
 const ROWS = 3;
@@ -124,13 +124,7 @@ function CollageRow({ index, tiles }: { index: number; tiles: Tile[] }) {
 								className="relative aspect-[16/10] h-full shrink-0 overflow-hidden rounded-xl bg-foreground/5 sm:rounded-2xl"
 								key={`${copy}-${tile.id}`}
 							>
-								<Image
-									alt=""
-									className="object-cover"
-									fill
-									sizes="(min-width: 640px) 200px, 140px"
-									src={tile.src}
-								/>
+								<CollagePicture src={tile.src} />
 							</div>
 						))}
 					</div>
