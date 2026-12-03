@@ -2,7 +2,11 @@ import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
 import type { Metadata } from "next";
 
 import { getServerSession } from "@/src/lib/auth-server";
-import { type EntryMaker, entryMaker } from "@/src/lib/catalog-entry";
+import {
+	type EntryMaker,
+	entryGithub,
+	entryMaker,
+} from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 import { LibraryClient } from "./library-client";
 import type { CollectionItem, SavedEntry } from "./types";
@@ -75,6 +79,7 @@ async function fetchLibraryData(): Promise<{
 					name: s.entryId.name,
 					tagline: s.entryId.tagline,
 					ogImage: s.entryId.ogImage,
+					github: entryGithub(s.entryId),
 					pricing: s.entryId.pricing ?? "free",
 					categories: s.entryId.categories ?? [],
 					sponsored: s.entryId.sponsored ?? false,

@@ -305,6 +305,7 @@ describe("catalog list payload", () => {
 		"docsUrl",
 		"featured",
 		"github.changedAt",
+		"github.stars",
 		"homepageUrl",
 		"installSnippet",
 		"kind",

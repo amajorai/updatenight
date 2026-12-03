@@ -1,5 +1,11 @@
 import { type DiscoveryRunState, defaultDiscoveryNetwork } from "./discover.ts";
 import {
+	DEFAULT_GITHUB_STARS_LIMIT,
+	type GithubStarsStats,
+	MAX_GITHUB_STARS_LIMIT,
+	runGithubStars,
+} from "./github-stars.ts";
+import {
 	DEFAULT_GITHUB_WATCH_LIMIT,
 	type GithubWatchStats,
 	runGithubWatch,
@@ -17,6 +23,13 @@ export {
 	enrichComponents,
 } from "./discover.ts";
 export { fetchGithubHead, parseFirstRef } from "./github-refs.ts";
+export {
+	DEFAULT_GITHUB_STARS_LIMIT,
+	fetchGithubStars,
+	type GithubStarsStats,
+	MAX_GITHUB_STARS_LIMIT,
+	runGithubStars,
+} from "./github-stars.ts";
 export { parseGithubRepoUrl, parseGithubTree } from "./github-tree.ts";
 export {
 	DEFAULT_GITHUB_WATCH_LIMIT,
@@ -67,5 +80,24 @@ export async function runGithubWatchJob(
 				ref: "github-watch",
 			});
 		},
+	});
+}
+
+/**
+ * One star run against the configured database, for the API cron route.
+ * Reads GitHub with the public-only token when it is set.
+ */
+export async function runGithubStarsJob(
+	options: { limit?: number } = {}
+): Promise<GithubStarsStats> {
+	const { connectMongo, Entry } = await import("@updatenight/db");
+	await connectMongo();
+	const limit = Math.min(
+		options.limit ?? DEFAULT_GITHUB_STARS_LIMIT,
+		MAX_GITHUB_STARS_LIMIT
+	);
+	return runGithubStars(Entry, {
+		limit,
+		token: process.env.GITHUB_PUBLIC_TOKEN || undefined,
 	});
 }

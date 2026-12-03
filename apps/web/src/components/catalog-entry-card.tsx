@@ -15,8 +15,11 @@ import {
 	EntryCardPlaceholder,
 } from "@updatenight/ui/components/entry-card";
 import {
+	formatStars,
 	githubRepoFromImage,
+	isGithubCardCopy,
 	RepoTile,
+	StarIcon,
 } from "@updatenight/ui/components/entry-card-media";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, ExternalLink, Layers, MoreHorizontal } from "lucide-react";
@@ -95,7 +98,11 @@ function EntryMedia({
 	if (!src || failed) {
 		return <EntryCardPlaceholder name={entry.name} />;
 	}
-	const repo = githubRepoFromImage(src);
+	// GitHub's preview card (or our stored copy of it) is a wall of tiny
+	// numbers: the repo tile replaces it, and the stars go on the card's line.
+	const repo =
+		githubRepoFromImage(src) ??
+		(isGithubCardCopy(src) ? entry.github?.repo : undefined);
 	if (repo) {
 		return <RepoTile name={entry.name} repo={repo} />;
 	}
@@ -299,7 +306,9 @@ function ToolCard({
 	sizes: string;
 }) {
 	const maker = entry.brand ?? null;
-	const underCard = maker !== null && layout === "grid";
+	const stars = entry.github?.stars;
+	const hasStars = stars !== undefined;
+	const underCard = (maker !== null || hasStars) && layout === "grid";
 	const card = (
 		<EntryCard
 			actions={
@@ -309,10 +318,13 @@ function ToolCard({
 				</>
 			}
 			badges={
-				maker && !underCard ? (
+				(maker || hasStars) && !underCard ? (
 					<>
 						{badges}
-						<MakerLink className="ml-1" maker={maker} />
+						{maker && <MakerLink className="ml-1" maker={maker} />}
+						{stars !== undefined && (
+							<StarCount className="ml-1" stars={stars} />
+						)}
 					</>
 				) : (
 					badges
@@ -334,13 +346,45 @@ function ToolCard({
 			sharedAt={entry.sharedAt}
 		/>
 	);
-	if (!(maker && underCard)) {
+	if (!underCard) {
 		return card;
 	}
 	return (
 		<div className={cn("flex flex-col", className)}>
 			{card}
-			<MakerLink className="pt-1 pl-[50px]" maker={maker} />
+			<div className="flex min-w-0 items-center gap-2 pt-1 pl-[50px]">
+				{maker && <MakerLink className="min-w-0" maker={maker} />}
+				{maker && hasStars && (
+					<span aria-hidden="true" className="text-muted-foreground/50 text-xs">
+						·
+					</span>
+				)}
+				{stars !== undefined && <StarCount stars={stars} />}
+			</div>
 		</div>
+	);
+}
+
+/** A GitHub star count: the amber star and a short number, the full one on hover. */
+function StarCount({
+	className,
+	stars,
+}: {
+	className?: string;
+	stars: number;
+}) {
+	const full = stars.toLocaleString("en-US");
+	return (
+		<span
+			className={cn(
+				"inline-flex shrink-0 items-center gap-1 text-muted-foreground text-xs tabular-nums",
+				className
+			)}
+			title={`${full} stars on GitHub`}
+		>
+			<StarIcon className="size-3" />
+			{formatStars(stars)}
+			<span className="sr-only"> stars on GitHub</span>
+		</span>
 	);
 }

@@ -9,8 +9,11 @@ export * from "./auto/index.ts";
 export * from "./bulk/index.ts";
 export {
 	linkLegacyComponents,
+	MAX_GITHUB_STARS_LIMIT,
 	MAX_GITHUB_WATCH_LIMIT,
 	runComponentDiscovery,
+	runGithubStars,
+	runGithubStarsJob,
 	runGithubWatch,
 	runGithubWatchJob,
 } from "./component-libraries/index.ts";

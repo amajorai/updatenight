@@ -71,6 +71,10 @@ export interface EntryGithubWatch {
 	headSha?: string;
 	owner: string;
 	repo: string;
+	/** Stars on GitHub, as last read from the GitHub API. */
+	stars?: number;
+	/** When `stars` was last read (or tried, for a gone repository). */
+	starsCheckedAt?: Date;
 	status?: GithubWatchStatus;
 }
 

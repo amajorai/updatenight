@@ -38,6 +38,9 @@ const githubWatchSchema = new Schema(
 		changedAt: { type: Date },
 		status: { type: String, enum: GITHUB_WATCH_STATUSES },
 		error: { type: String },
+		// Stars on GitHub and when they were last read (github-stars job).
+		stars: { type: Number },
+		starsCheckedAt: { type: Date },
 	},
 	{ _id: false }
 );
@@ -160,6 +163,11 @@ entrySchema.index({ kind: 1, componentLibrarySlug: 1, status: 1 });
 // The GitHub watch picks the entries checked longest ago.
 entrySchema.index(
 	{ "github.checkedAt": 1 },
+	{ partialFilterExpression: { repoUrl: { $exists: true } } }
+);
+// The star refresh picks the entries whose stars were read longest ago.
+entrySchema.index(
+	{ "github.starsCheckedAt": 1 },
 	{ partialFilterExpression: { repoUrl: { $exists: true } } }
 );
 entrySchema.index({ viewCount: -1 });

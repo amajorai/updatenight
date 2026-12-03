@@ -182,6 +182,32 @@ cron.post("/github-watch", async (c) => {
 	}
 });
 
+// Star counts of entries with a GitHub repository, read from the GitHub API
+// with the public-only token, oldest read first; each is read again after a
+// day. `?limit=` caps the entries per call (1,000 at most). A run that meets
+// GitHub's rate limit stops early and says so with `limited: true`. The API
+// server runs this by itself once an hour (lib/github-stars-refresh.ts); the
+// route is for a run by hand. Not /github-stars: that one imports the
+// repositories the owner starred.
+cron.post("/github-star-counts", async (c) => {
+	const rawLimit = Number(c.req.query("limit") ?? "");
+	try {
+		const { MAX_GITHUB_STARS_LIMIT, runGithubStarsJob } = await import(
+			"@updatenight/scraper"
+		);
+		const limit =
+			Number.isInteger(rawLimit) && rawLimit > 0
+				? Math.min(rawLimit, MAX_GITHUB_STARS_LIMIT)
+				: undefined;
+		return c.json({ ok: true, ...(await runGithubStarsJob({ limit })) });
+	} catch (err) {
+		return c.json(
+			{ error: err instanceof Error ? err.message : String(err) },
+			500
+		);
+	}
+});
+
 const SWEEP_LIMIT_RE = /^[1-9]\d{0,5}$/;
 
 // Links every news story without an outlet to the publisher profile of its

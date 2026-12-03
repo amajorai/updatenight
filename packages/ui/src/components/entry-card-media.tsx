@@ -34,6 +34,46 @@ export function githubRepoFromImage(
 	}
 }
 
+const GITHUB_CARD_COPY_RE = /\/covers\/[a-z-]+\/[^/]+-card\.png$/i;
+
+/**
+ * True for our stored copy of a GitHub preview card (the covers job saves it
+ * as `covers/<kind>/<slug>-card.png`): the same wall of tiny numbers.
+ */
+export function isGithubCardCopy(src: string | undefined | null): boolean {
+	if (!src) {
+		return false;
+	}
+	try {
+		return GITHUB_CARD_COPY_RE.test(new URL(src).pathname);
+	} catch {
+		return false;
+	}
+}
+
+const COMPACT_STARS = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 1,
+	notation: "compact",
+});
+
+/** A star count as a card shows it: 950, 8.2K, 112K, 1.4M. */
+export function formatStars(stars: number): string {
+	return COMPACT_STARS.format(stars);
+}
+
+/** The filled star GitHub uses, in its own amber. */
+export function StarIcon({ className }: { className?: string }) {
+	return (
+		<svg
+			aria-hidden="true"
+			className={cn("shrink-0 fill-amber-400", className)}
+			viewBox="0 0 16 16"
+		>
+			<path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z" />
+		</svg>
+	);
+}
+
 export function githubAvatarUrl(owner: string, size = 160): string {
 	return `https://github.com/${encodeURIComponent(owner)}.png?size=${size}`;
 }
@@ -43,10 +83,13 @@ export function RepoTile({
 	repo,
 	name,
 	className,
+	stars,
 }: {
 	repo: GithubRepoRef;
 	name: string;
 	className?: string;
+	/** Stars on GitHub, shown under the repository name when known. */
+	stars?: number;
 }) {
 	const avatar = githubAvatarUrl(repo.owner);
 	return (
@@ -75,6 +118,12 @@ export function RepoTile({
 			<span className="relative max-w-[85%] truncate font-medium text-[13px] text-frame-ink/70">
 				{repo.owner}/<span className="text-frame-ink">{repo.repo}</span>
 			</span>
+			{stars !== undefined && (
+				<span className="relative -mt-1.5 inline-flex items-center gap-1 font-medium text-[12px] text-frame-ink/60 tabular-nums">
+					<StarIcon className="size-3" />
+					{formatStars(stars)}
+				</span>
+			)}
 			<span className="sr-only">{name}</span>
 		</div>
 	);

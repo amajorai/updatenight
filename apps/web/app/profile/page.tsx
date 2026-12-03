@@ -10,7 +10,11 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
-import { type EntryMaker, entryMaker } from "@/src/lib/catalog-entry";
+import {
+	type EntryMaker,
+	entryGithub,
+	entryMaker,
+} from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 import { ProfileLibrary } from "./profile-library";
@@ -64,6 +68,7 @@ async function fetchSaveData(
 			name: s.entryId.name,
 			tagline: s.entryId.tagline,
 			ogImage: s.entryId.ogImage,
+			github: entryGithub(s.entryId),
 			pricing: (s.entryId.pricing ?? "free") as DiscoveryEntry["pricing"],
 			categories: s.entryId.categories ?? [],
 			sponsored: Boolean(s.entryId.sponsored),

@@ -1,6 +1,8 @@
 import {
 	githubRepoFromImage,
+	isGithubCardCopy,
 	RepoTile,
+	StarIcon,
 } from "@updatenight/ui/components/entry-card-media";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -85,6 +87,23 @@ function Facts({ entry }: { entry: EntryDetail }) {
 	if (entry.viewCount) {
 		rows.push(["Views", formatCount(entry.viewCount)]);
 	}
+	const github = entry.github;
+	if (github?.stars !== undefined) {
+		const { owner, repo } = github.repo;
+		rows.push([
+			"GitHub stars",
+			<a
+				className="inline-flex items-center gap-1.5 tabular-nums hover:underline"
+				href={`https://github.com/${owner}/${repo}/stargazers`}
+				key="s"
+				rel={outboundRel(entry)}
+				target="_blank"
+			>
+				<StarIcon className="size-3.5" />
+				{github.stars.toLocaleString("en-US")}
+			</a>,
+		]);
+	}
 	return (
 		<dl className="divide-y divide-border rounded-2xl border border-border text-[14px]">
 			{rows.map(([label, value]) => (
@@ -103,14 +122,19 @@ function Showcase({ entry }: { entry: EntryDetail }) {
 		...(entry.ogImage ? [entry.ogImage] : []),
 		...(entry.screenshots ?? []),
 	];
-	const real = all.filter((src) => !githubRepoFromImage(src));
-	const repo = all.map((src) => githubRepoFromImage(src)).find(Boolean);
+	// GitHub's preview card, or our stored copy of it, is not a real picture.
+	const isCard = (src: string) =>
+		Boolean(githubRepoFromImage(src)) || isGithubCardCopy(src);
+	const real = all.filter((src) => !isCard(src));
+	const repo =
+		all.map((src) => githubRepoFromImage(src)).find(Boolean) ??
+		(all.some(isGithubCardCopy) ? entry.github?.repo : undefined);
 	if (real.length === 0) {
 		// No picture of its own: a low banner in the colours of the avatar, since
 		// the logo and name are already above.
 		return repo ? (
 			<div className="h-40 overflow-hidden rounded-3xl sm:h-56">
-				<RepoTile name={entry.name} repo={repo} />
+				<RepoTile name={entry.name} repo={repo} stars={entry.github?.stars} />
 			</div>
 		) : null;
 	}

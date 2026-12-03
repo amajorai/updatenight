@@ -2,6 +2,7 @@ import { usableLibraryShots } from "@/src/components/library-shots";
 import {
 	type DiscoveryEntry,
 	type EntryMaker,
+	entryGithub,
 	entryMaker,
 } from "@/src/lib/catalog-entry";
 import { DIRECTORY_TYPES, type DirectoryTypeId } from "@/src/lib/directory";
@@ -101,6 +102,7 @@ export function toEntry(e: ApiEntry): DiscoveryEntry {
 		pricing: e.pricing,
 		categories: e.categories ?? [],
 		ogImage: e.ogImage,
+		github: entryGithub(e),
 		libraryShots: e.previewShots,
 		sharedAt: e.sharedAt,
 		sponsored: e.sponsored ?? false,

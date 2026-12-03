@@ -1,7 +1,11 @@
 import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { type EntryMaker, entryMaker } from "@/src/lib/catalog-entry";
+import {
+	type EntryMaker,
+	entryGithub,
+	entryMaker,
+} from "@/src/lib/catalog-entry";
 import { NO_INDEX } from "@/src/lib/site";
 import { searchRequestHeaders } from "./request-headers";
 import { SearchClient } from "./search-client";
@@ -115,6 +119,7 @@ async function doSearch(
 				| "unknown",
 			categories: e.categories,
 			ogImage: e.ogImage,
+			github: entryGithub(e),
 			componentLibrarySlug: e.componentLibrarySlug,
 			componentPreview: e.componentPreview,
 			componentSlug: e.componentSlug,
