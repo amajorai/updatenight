@@ -1,0 +1,47 @@
+/* Festive particles in the header (see seasonal-header-effects.tsx). */
+
+.un-season {
+	--un-flake: oklch(0.74 0.06 240);
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	overflow: hidden;
+	pointer-events: none;
+	user-select: none;
+	mask-image: linear-gradient(to bottom, black 0%, black 55%, transparent 100%);
+}
+
+.dark .un-season {
+	--un-flake: #fff;
+}
+
+.un-season-particle {
+	position: absolute;
+	top: 0;
+	line-height: 1;
+	opacity: var(--un-season-opacity);
+	animation-name: un-season-fall;
+	animation-timing-function: linear;
+	animation-iteration-count: infinite;
+	will-change: transform;
+}
+
+.un-season[data-tinted] .un-season-particle {
+	color: var(--un-flake);
+	text-shadow: 0 0 1px color-mix(in oklch, var(--un-flake) 80%, transparent);
+}
+
+@keyframes un-season-fall {
+	from {
+		transform: translate3d(0, -28px, 0) rotate(0deg);
+	}
+	to {
+		transform: translate3d(var(--un-season-drift), 72px, 0) rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.un-season {
+		display: none;
+	}
+}

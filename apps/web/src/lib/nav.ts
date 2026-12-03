@@ -72,6 +72,7 @@ export const FOOTER_COLUMNS: readonly {
 		items: [
 			{ label: "Pricing", href: "/pricing" },
 			{ label: "Advertise", href: "/advertise" },
+			{ label: "Brand kit", href: "/brand-kit" },
 			{
 				label: "Newsletter",
 				href: "https://updatenight.com/newsletter?ref=updatenight",

@@ -87,6 +87,7 @@ export function buildLlmsTxt(siteUrl: string): string {
 			STATIC_PAGES.directory.description
 		),
 		link(siteUrl, "Pricing", "/pricing", STATIC_PAGES.pricing.description),
+		link(siteUrl, "Brand kit", "/brand-kit", STATIC_PAGES.brandKit.description),
 		"",
 		"## Feeds and sitemaps",
 		"",

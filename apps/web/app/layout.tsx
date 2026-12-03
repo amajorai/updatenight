@@ -100,11 +100,12 @@ export default function RootLayout({
 					<div className="flex h-svh flex-col">
 						<ReferralRoot />
 						<Header />
-						<div className="flex flex-1 flex-col overflow-hidden">
+						<div className="relative flex flex-1 flex-col overflow-hidden">
 							<div className="flex min-h-0 flex-1 gap-2">
 								<AdminSidebar />
 								<div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
-									<main className="flex w-full flex-1 flex-col overflow-y-auto">
+									{/* Bottom room on phones for the floating tab bar. */}
+									<main className="flex w-full flex-1 flex-col overflow-y-auto pb-24 sm:pb-0">
 										{children}
 										<FooterGate>
 											<Footer />

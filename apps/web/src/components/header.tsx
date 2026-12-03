@@ -29,6 +29,7 @@ import {
 import { OPEN_SEARCH_EVENT } from "@/src/lib/search-events";
 import { OfflineIndicator } from "./offline/offline-indicator";
 import { SearchDialog } from "./search-dialog";
+import { SeasonalHeaderEffects } from "./seasonal-header-effects";
 import UserMenu from "./user-menu";
 
 const navLinkClass =
@@ -175,7 +176,8 @@ export default function Header() {
 		<>
 			<SearchDialog onOpenChange={setSearchOpen} open={searchOpen} />
 			<header className="sticky top-0 z-30 bg-background">
-				<div className="flex h-16 w-full items-center gap-2 px-4 sm:px-6">
+				<SeasonalHeaderEffects />
+				<div className="relative z-[1] flex h-16 w-full items-center gap-2 px-4 sm:px-6">
 					<Link
 						aria-label="Update Night home"
 						className="flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"

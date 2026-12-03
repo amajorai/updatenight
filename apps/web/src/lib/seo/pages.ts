@@ -129,6 +129,12 @@ export const STATIC_PAGES = {
 			"Sponsor Update Night and get in front of builders choosing their next tool.",
 		path: "/advertise",
 	},
+	brandKit: {
+		title: "Brand kit",
+		description:
+			"Download the Update Night logo, app icons, colours, type and wallpapers for press, reviews and videos.",
+		path: "/brand-kit",
+	},
 } satisfies Record<string, BuildMetadataInput>;
 
 export const directoryMetadata = buildMetadata(STATIC_PAGES.directory);
@@ -182,6 +188,8 @@ export async function directoryPageMetadata({
 }
 export const pricingMetadata = buildMetadata(STATIC_PAGES.pricing);
 export const advertiseMetadata = buildMetadata(STATIC_PAGES.advertise);
+
+export const brandKitMetadata = buildMetadata(STATIC_PAGES.brandKit);
 
 /**
  * Forms, sign in and the chat app: useful to visitors, empty for search

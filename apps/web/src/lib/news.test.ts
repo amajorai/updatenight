@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatNewsDate, withRef } from "./news";
+import { formatNewsDate, sourceHost, withRef } from "./news";
 
 describe("withRef", () => {
 	test("adds the ref parameter and keeps the rest of the URL", () => {
@@ -26,5 +26,20 @@ describe("formatNewsDate", () => {
 
 	test("returns null for an invalid date", () => {
 		expect(formatNewsDate("nope", now)).toBeNull();
+	});
+});
+
+describe("sourceHost", () => {
+	test("names the site without www", () => {
+		expect(sourceHost("https://www.techcrunch.com/2026/12/02/story")).toBe(
+			"techcrunch.com"
+		);
+		expect(sourceHost("https://blog.cloudflare.com/varlock")).toBe(
+			"blog.cloudflare.com"
+		);
+	});
+
+	test("gives nothing for a bad address", () => {
+		expect(sourceHost("not a url")).toBeUndefined();
 	});
 });
