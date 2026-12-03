@@ -9,6 +9,7 @@ function escapeInvitationHtml(value: unknown): string {
 }
 
 import { expo } from "@better-auth/expo";
+import { isDeviceClient } from "@updatenight/config/device-clients";
 import { configuredExtensionOrigins } from "@updatenight/config/security";
 import {
 	type SubscriptionAccess,
@@ -33,50 +34,9 @@ import {
 
 import { polarClient, withAccountMetadata } from "./lib/payments";
 import { planCheckoutProducts } from "./plan-products";
+import { syncPolarCustomer } from "./polar-customer";
 import { recordSignupReferral, requestHeadersOf } from "./referral-signup";
 import { getConfiguredSocialProviders } from "./social-providers";
-
-interface PolarAccount {
-	email: string;
-	emailVerified?: boolean | null;
-	id: string;
-	name?: string | null;
-}
-
-// Ties an account to the Polar customer of its email address. The customer
-// that carries the account id as its external id is the account's customer:
-// the customer portal opens by that id and every plan event names the account
-// by it, and Polar does not let an external id be changed once it is set.
-//
-// The Polar organization is shared with other products, and sign-up with
-// email and password does not verify the address. So a customer that existed
-// before the account is linked only when the account's address is verified:
-// otherwise anybody could type the address of an existing customer and get
-// that customer's orders, invoices and later plans. A customer that already
-// carries an external id is never touched.
-async function syncPolarCustomer(
-	user: PolarAccount,
-	options: { createMissing: boolean }
-): Promise<void> {
-	const { result } = await polarClient.customers.list({ email: user.email });
-	const existing = result.items[0];
-	if (!existing) {
-		if (options.createMissing) {
-			await polarClient.customers.create({
-				email: user.email,
-				name: user.name ?? undefined,
-				externalId: user.id,
-			});
-		}
-		return;
-	}
-	if (!existing.externalId && user.emailVerified === true) {
-		await polarClient.customers.update({
-			id: existing.id,
-			customerUpdate: { externalId: user.id },
-		});
-	}
-}
 
 // What the cleanup at verification needs of the auth server's internal
 // adapter, and the session a request has just set, if any.
@@ -245,10 +205,16 @@ export function createAuth() {
 					},
 				},
 				update: {
-					// better-auth 1.6.9 writes emailVerified true only for an
+					// better-auth 1.7.16 writes emailVerified true only for an
 					// account that is not verified yet: the link in the
 					// verification email (updateUserByEmail) and a provider
-					// sign-in that vouches for the address (updateUser). An
+					// sign-in that vouches for the address (updateUser, in
+					// oauth2/link-account). Since 1.6.11 a provider sign-in that
+					// would link itself to an unverified account is refused
+					// (account_not_linked; requireLocalEmailVerified is left at
+					// its default), so the provider path is reached by a provider
+					// account linked before, or one linked from a signed-in
+					// account. An
 					// admin edit that sends emailVerified true is treated the
 					// same way. Outside a request there is nothing to clean up
 					// with, so such a write is refused.
@@ -428,6 +394,10 @@ export function createAuth() {
 				membershipLimit: 20,
 				// 7-day invitation expiry
 				invitationExpiresIn: 60 * 60 * 24 * 7,
+				// Sign-up does not verify the address, so anybody could make an
+				// account with an invited address. Only a verified address may
+				// see, accept or reject an invitation sent to it.
+				requireEmailVerificationOnInvitation: true,
 				// biome-ignore lint/suspicious/noExplicitAny: better-auth org plugin callback type mismatch
 				sendInvitationEmail: async (params: any) => {
 					const {
@@ -467,6 +437,9 @@ export function createAuth() {
 			expo(),
 			bearer(),
 			deviceAuthorization({
+				// Only the CLI and the browser extension may start a device
+				// sign-in (packages/config/src/device-clients.ts).
+				validateClient: isDeviceClient,
 				verificationUri: `${env.CORS_ORIGIN}/device`,
 				schema: undefined,
 			}),

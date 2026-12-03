@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { Button } from "@updatenight/ui/components/button";
-import { useEffect, useState } from "react";
+import { DeviceApprovalView } from "@updatenight/ui/components/device-approval-view";
+import { useDeviceApproval } from "@updatenight/ui/hooks/use-device-approval";
+import { useEffect } from "react";
 import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { authClient } from "@/lib/auth-client";
@@ -13,8 +14,13 @@ export const Route = createFileRoute("/device/approve")({
 function DeviceApprovePage() {
 	const navigate = useNavigate();
 	const { user_code } = useSearch({ from: "/device/approve" });
-	const [processing, setProcessing] = useState(false);
 	const session = authClient.useSession();
+	const approval = useDeviceApproval({
+		client: authClient,
+		onDone: () => navigate({ to: "/" }),
+		signedIn: Boolean(session.data?.user),
+		userCode: user_code,
+	});
 
 	useEffect(() => {
 		if (!session.isPending && !session.data?.user) {
@@ -24,57 +30,15 @@ function DeviceApprovePage() {
 
 	if (session.isPending || !session.data?.user) return null;
 
-	async function handleApprove() {
-		setProcessing(true);
-		try {
-			await authClient.device.approve({ userCode: user_code });
-			navigate({ to: "/" });
-		} finally {
-			setProcessing(false);
-		}
-	}
-
-	async function handleDeny() {
-		setProcessing(true);
-		try {
-			await authClient.device.deny({ userCode: user_code });
-			navigate({ to: "/" });
-		} finally {
-			setProcessing(false);
-		}
-	}
-
 	return (
-		<div className="flex h-full items-center justify-center">
-			<div className="w-full max-w-md p-6">
-				<div className="mb-6">
-					<PageHeader title="Authorize Device" subtitle={`Signed in as ${session.data.user.email}`} />
-				</div>
-				<div className="mb-6">
-					<p className="font-mono text-lg font-bold tracking-widest text-center">{user_code}</p>
-				</div>
-				<div className="flex gap-3">
-					<Button
-						type="button"
-						onClick={handleDeny}
-						disabled={processing}
-						size="xl"
-						variant="outline"
-						className="flex-1"
-					>
-						Deny
-					</Button>
-					<Button
-						type="button"
-						onClick={handleApprove}
-						disabled={processing}
-						size="xl"
-						className="flex-1"
-					>
-						{processing ? "Authorizing..." : "Approve"}
-					</Button>
-				</div>
-			</div>
-		</div>
+		<DeviceApprovalView
+			actionError={approval.actionError}
+			header={<PageHeader title="Authorize Device" subtitle={`Signed in as ${session.data.user.email}`} />}
+			onApprove={() => approval.act("approve")}
+			onDeny={() => approval.act("deny")}
+			processing={approval.processing}
+			request={approval.request}
+			userCode={user_code}
+		/>
 	);
 }

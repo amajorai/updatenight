@@ -1,0 +1,94 @@
+import { describe, expect, it, mock } from "bun:test";
+
+// The options createAuth gives the organization and device sign-in plugins.
+// Everything that would reach a database, Polar or a mail provider is
+// replaced; the plugins hand back the options they were given. (The rest of
+// createAuth is covered by index.test.ts.)
+
+type Row = Record<string, unknown>;
+
+let organizationOptions: Row | undefined;
+let deviceOptions:
+	| {
+			validateClient?: (clientId: string) => boolean | Promise<boolean>;
+			verificationUri?: string;
+	  }
+	| undefined;
+
+mock.module("@updatenight/db", () => ({
+	client: { db: () => ({}) },
+	Subscription: { findOne: () => ({ lean: async () => null }) },
+}));
+mock.module("@updatenight/env/server", () => ({
+	env: {
+		BETTER_AUTH_SECRET: "auth-test-secret-with-more-than-32-characters",
+		BETTER_AUTH_URL: "https://api.updatenight.test",
+		CORS_ORIGIN: "https://app.updatenight.test",
+		NODE_ENV: "production",
+		POLAR_ACCESS_TOKEN: "test-polar-token",
+	},
+}));
+mock.module("@polar-sh/sdk", () => ({
+	Polar: class {
+		checkouts = {};
+		customers = {};
+	},
+}));
+mock.module("@polar-sh/better-auth", () => ({
+	checkout: () => () => ({}),
+	polar: () => ({}),
+	portal: () => () => ({}),
+}));
+mock.module("@better-auth/expo", () => ({ expo: () => ({}) }));
+mock.module("better-auth", () => ({
+	betterAuth: (options: Row) => ({ api: {}, options }),
+}));
+mock.module("better-auth/adapters/mongodb", () => ({
+	mongodbAdapter: () => ({}),
+}));
+mock.module("better-auth/plugins", () => ({
+	admin: () => ({}),
+	bearer: () => ({}),
+	deviceAuthorization: (options: typeof deviceOptions) => {
+		deviceOptions = options;
+		return {};
+	},
+	organization: (options: Row) => {
+		organizationOptions = options;
+		return {};
+	},
+	username: () => ({}),
+}));
+
+const { createAuth } = await import("./index.ts");
+
+describe("createAuth plugin options", () => {
+	it("needs a verified address to see, accept or reject an invitation", () => {
+		createAuth();
+		expect(organizationOptions?.requireEmailVerificationOnInvitation).toBe(
+			true
+		);
+	});
+
+	it("lets only the CLI and the browser extension start a device sign-in", async () => {
+		createAuth();
+		const validate = deviceOptions?.validateClient;
+		if (!validate) {
+			throw new Error("deviceAuthorization has no validateClient");
+		}
+		expect(await validate("updatenight-cli")).toBe(true);
+		expect(await validate("updatenight-extension")).toBe(true);
+		for (const other of [
+			"",
+			"updatenight",
+			"Updatenight-cli",
+			"updatenight-cli ",
+			"attacker-app",
+		]) {
+			expect(await validate(other)).toBe(false);
+		}
+		expect(deviceOptions?.verificationUri).toBe(
+			"https://app.updatenight.test/device"
+		);
+	});
+});
