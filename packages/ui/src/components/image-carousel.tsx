@@ -10,7 +10,7 @@ import {
 	CarouselPrevious,
 } from "@updatenight/ui/components/carousel";
 import { uniqueImageUrls } from "@updatenight/ui/lib/image-carousel";
-import { type ComponentType, useEffect, useState } from "react";
+import { type ComponentType, useEffect, useRef, useState } from "react";
 
 /**
  * The size every slide image declares (16:9). CSS draws it full width with
@@ -47,7 +47,8 @@ interface ImageCarouselProps {
 
 /**
  * The screenshots on an entry page: one image, or a carousel that moves on
- * every 5 seconds with arrows on hover and a dot per slide. Repeated URLs
+ * every 5 seconds with arrows on hover and a dot per slide. Each slide keeps
+ * its own height and the carousel resizes to the one on show. Repeated URLs
  * are shown once.
  */
 export function ImageCarousel({
@@ -67,8 +68,42 @@ export function ImageCarousel({
 		api.on("select", () => setCurrent(api.selectedScrollSnap()));
 	}, [api]);
 
+	// The row takes the height of the slide on show, not the tallest one, and
+	// eases to the next slide's height when it changes (or its image loads).
+	const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
+	const [height, setHeight] = useState<number>();
 	useEffect(() => {
-		if (!api || uniqueImages.length <= 1) {
+		const slide = slideRefs.current[current];
+		if (!slide) {
+			return;
+		}
+		const measure = () => setHeight(slide.offsetHeight);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(slide);
+		return () => observer.disconnect();
+	}, [current]);
+
+	// A slide change can change the height, which moves the page under the
+	// carousel. So it only moves on by itself while most of it is on screen,
+	// not while the reader is further down the page.
+	const rootRef = useRef<HTMLDivElement>(null);
+	const [onScreen, setOnScreen] = useState(true);
+	useEffect(() => {
+		const root = rootRef.current;
+		if (!root) {
+			return;
+		}
+		const observer = new IntersectionObserver(
+			([entry]) => setOnScreen(entry?.isIntersecting ?? true),
+			{ threshold: 0.5 }
+		);
+		observer.observe(root);
+		return () => observer.disconnect();
+	}, []);
+
+	useEffect(() => {
+		if (!(api && onScreen) || uniqueImages.length <= 1) {
 			return;
 		}
 		const t = setInterval(() => {
@@ -76,7 +111,7 @@ export function ImageCarousel({
 			api.scrollTo(next);
 		}, 5000);
 		return () => clearInterval(t);
-	}, [api, uniqueImages.length]);
+	}, [api, onScreen, uniqueImages.length]);
 
 	const [onlyImage] = uniqueImages;
 	if (onlyImage === undefined) {
@@ -92,12 +127,25 @@ export function ImageCarousel({
 	}
 
 	return (
-		<div className="group/carousel">
+		<div className="group/carousel" ref={rootRef}>
 			<Carousel setApi={setApi}>
-				<CarouselContent>
+				<CarouselContent
+					className="items-start transition-[height] duration-300 ease-out motion-reduce:transition-none"
+					style={height === undefined ? undefined : { height }}
+				>
 					{uniqueImages.map((src, i) => (
-						<CarouselItem key={src}>
-							<div className="overflow-hidden rounded-lg">
+						<CarouselItem
+							// Only the slide on show gives the row its height, so the
+							// row is right before the first measure too.
+							className={i === current ? undefined : "h-0"}
+							key={src}
+						>
+							<div
+								className="overflow-hidden rounded-lg"
+								ref={(node) => {
+									slideRefs.current[i] = node;
+								}}
+							>
 								<SlideImage
 									alt={`${name} screenshot ${i + 1}`}
 									first={i === 0}
