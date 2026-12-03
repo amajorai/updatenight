@@ -96,7 +96,7 @@ test("every Dockerfile builds on the pinned Bun image", async () => {
 });
 
 test("the deployed images run the deploy checks", async () => {
-	for (const app of ["server", "web"]) {
+	for (const app of ["server", "web", "fumadocs"]) {
 		const text = await read(`apps/${app}/Dockerfile`);
 		expect({ app, gated: text.includes(`verify.ts --image ${app}`) }).toEqual({
 			app,

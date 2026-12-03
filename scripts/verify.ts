@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 // The repository runs no hosted CI: GitHub bills hosted runners for a private
 // repository. These are the checks that gate a deploy instead. They run in two
 // places:
-//   * inside the Docker builds (`--image server`, `--image web`), on the host
-//     that builds the images, so a failed check fails the build and the
-//     running version stays up;
+//   * inside the Docker builds (`--image server`, `--image web`,
+//     `--image fumadocs`), on the host that builds the images, so a failed
+//     check fails the build and the running version stays up;
 //   * on a developer machine before a merge to master (`bun run verify`, or
 //     `bun run verify:full` with the browser tests).
 
@@ -52,6 +52,14 @@ const PROFILES: Record<string, Step[]> = {
 			command: ["bun", "test", "--isolate", "./apps/web"],
 		},
 	],
+	// apps/fumadocs/Dockerfile. `next build` checks the docs types itself.
+	"image:fumadocs": [
+		VERSION_PINS,
+		{
+			name: "Docs tests",
+			command: ["bun", "test", "--isolate", "./apps/fumadocs"],
+		},
+	],
 	workspace: WORKSPACE,
 	full: [
 		...WORKSPACE.filter((step) => step.name !== "Workspace tests"),
@@ -94,7 +102,7 @@ const steps = PROFILES[name];
 
 if (steps === undefined) {
 	process.stderr.write(
-		`verify: unknown profile "${name}". Use no flag, --full, --image server or --image web.\n`
+		`verify: unknown profile "${name}". Use no flag, --full, --image server, --image web or --image fumadocs.\n`
 	);
 	process.exit(2);
 }
