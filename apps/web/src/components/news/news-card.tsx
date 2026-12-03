@@ -1,25 +1,29 @@
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import { cn } from "@updatenight/ui/lib/utils";
 import Image from "next/image";
+import { formatNewsDate, NEWS_CATEGORY_LABELS, withRef } from "@/src/lib/news";
 import {
-	formatNewsDate,
-	NEWS_CATEGORY_LABELS,
-	sourceIconUrl,
-	withRef,
-} from "@/src/lib/news";
+	OutletLink,
+	OutletPicture,
+	outletName,
+	type StorySource,
+} from "./outlet-link";
 
-export interface NewsStory {
+export interface NewsStory extends StorySource {
 	_id: string;
 	category?: string;
 	image?: string;
 	postedAt: string;
-	sourceName: string;
-	sourceUrl: string;
 	summary: string;
 	title: string;
 }
 
-/** The picture of the story, or a tile with the icon and name of its source. */
+type StoryHeading = "h2" | "h3";
+
+/**
+ * The picture of the story, or a tile with the picture and name of its
+ * source. The tile is no link: the line under it already links the outlet.
+ */
 function StoryPicture({
 	priority,
 	sizes,
@@ -41,22 +45,16 @@ function StoryPicture({
 			/>
 		);
 	}
-	const icon = sourceIconUrl(story.sourceUrl, 128);
 	return (
 		<div className="flex size-full flex-col items-center justify-center gap-3 bg-frame px-6 text-center">
-			{icon && (
-				// biome-ignore lint/performance/noImgElement: small site icon from another host
-				<img
-					alt=""
-					className="size-12 rounded-[22%] bg-background object-cover ring-1 ring-black/5"
-					height={48}
-					loading="lazy"
-					src={icon}
-					width={48}
-				/>
-			)}
+			<OutletPicture
+				className="size-12 rounded-[22%] bg-background ring-1 ring-black/5"
+				iconSize={128}
+				size={48}
+				story={story}
+			/>
 			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-none">
-				{story.sourceName}
+				{outletName(story)}
 			</span>
 		</div>
 	);
@@ -69,7 +67,6 @@ function StoryMeta({
 	className?: string;
 	story: NewsStory;
 }) {
-	const icon = sourceIconUrl(story.sourceUrl);
 	const date = formatNewsDate(story.postedAt);
 	return (
 		<p
@@ -78,18 +75,11 @@ function StoryMeta({
 				className
 			)}
 		>
-			{icon && (
-				// biome-ignore lint/performance/noImgElement: 14px site icon
-				<img
-					alt=""
-					className="size-3.5 shrink-0 rounded-sm"
-					height={14}
-					loading="lazy"
-					src={icon}
-					width={14}
-				/>
-			)}
-			<span className="truncate">{story.sourceName}</span>
+			<OutletLink
+				className="gap-1.5"
+				icon={{ className: "size-3.5 shrink-0 rounded-sm", size: 14 }}
+				story={story}
+			/>
 			{date && (
 				<>
 					<span aria-hidden="true">·</span>
@@ -117,8 +107,17 @@ function StoryLink({ story }: { story: NewsStory }) {
 	);
 }
 
-/** A news story in the grid: the picture edge to edge, then the text. */
-export function NewsCard({ story }: { story: NewsStory }) {
+/**
+ * A news story in the grid: the picture edge to edge, then the text. The
+ * title is an h2 on the news page and an h3 under a section heading.
+ */
+export function NewsCard({
+	headingLevel: Heading = "h2",
+	story,
+}: {
+	headingLevel?: StoryHeading;
+	story: NewsStory;
+}) {
 	const kind =
 		story.category && story.category !== "other"
 			? NEWS_CATEGORY_LABELS[story.category]
@@ -139,9 +138,9 @@ export function NewsCard({ story }: { story: NewsStory }) {
 				)}
 			</div>
 			<StoryMeta className="px-0.5 pt-3" story={story} />
-			<h2 className="mt-1.5 line-clamp-2 px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em] group-hover/news:underline group-hover/news:underline-offset-2">
+			<Heading className="mt-1.5 line-clamp-2 px-0.5 font-medium text-[15.5px] text-foreground leading-snug tracking-[-0.01em] group-hover/news:underline group-hover/news:underline-offset-2">
 				<StoryLink story={story} />
-			</h2>
+			</Heading>
 			{story.summary && (
 				<p className="mt-1.5 line-clamp-2 px-0.5 text-[13.5px] text-foreground/55 leading-relaxed">
 					{story.summary}

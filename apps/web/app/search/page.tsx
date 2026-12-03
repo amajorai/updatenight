@@ -1,12 +1,14 @@
 import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { type EntryMaker, entryMaker } from "@/src/lib/catalog-entry";
 import { NO_INDEX } from "@/src/lib/site";
 import { searchRequestHeaders } from "./request-headers";
 import { SearchClient } from "./search-client";
 import type { SearchEntry } from "./types";
 
 interface ApiSearchItem {
+	brand?: EntryMaker | null;
 	categories: string[];
 	componentLibrarySlug?: string;
 	componentPreview?: ComponentPreview;
@@ -120,6 +122,7 @@ async function doSearch(
 			sponsored: false,
 			featured: false,
 			tags: e.tags ?? [],
+			brand: entryMaker(e),
 		}));
 
 		return { items, blurred: false, query: q };

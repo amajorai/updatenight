@@ -10,7 +10,11 @@ import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
 import { CatalogListJsonLd } from "@/src/components/seo/list-json-ld";
 import { ListShare } from "@/src/components/share/list-share";
-import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
+import {
+	type DiscoveryEntry,
+	type EntryMaker,
+	entryMaker,
+} from "@/src/lib/catalog-entry";
 import {
 	DIRECTORY_TYPES,
 	type DirectoryType,
@@ -48,7 +52,8 @@ const SUBTITLES: Record<DirectoryTypeId, string> = {
 
 interface ApiEntry {
 	_id: string;
-	brandId?: string;
+	/** The maker, embedded by the list API on items that have one. */
+	brand?: EntryMaker | null;
 	categories?: string[];
 	featured?: boolean;
 	kind: DiscoveryEntry["kind"];
@@ -68,16 +73,6 @@ interface ApiList {
 	pages?: number;
 	total?: number;
 }
-
-interface ApiBrand {
-	_id: string;
-	logo?: string;
-	name: string;
-	slug: string;
-	verified?: boolean;
-}
-
-type Brands = Map<string, NonNullable<DiscoveryEntry["brand"]>>;
 
 function first(value: string | string[] | undefined): string | undefined {
 	const raw = Array.isArray(value) ? value[0] : value;
@@ -117,7 +112,7 @@ function entriesQuery(input: {
 	return `/api/entries?${params.toString()}`;
 }
 
-function toEntry(e: ApiEntry, brands: Brands): DiscoveryEntry {
+function toEntry(e: ApiEntry): DiscoveryEntry {
 	return {
 		_id: String(e._id),
 		kind: e.kind,
@@ -131,7 +126,7 @@ function toEntry(e: ApiEntry, brands: Brands): DiscoveryEntry {
 		sharedAt: e.sharedAt,
 		sponsored: e.sponsored ?? false,
 		featured: e.featured ?? false,
-		brand: e.brandId ? (brands.get(e.brandId) ?? null) : null,
+		brand: entryMaker(e),
 	};
 }
 
@@ -178,57 +173,49 @@ async function fetchDirectory(input: {
 }) {
 	const { category, landing, page, q, type } = input;
 	const counted = DIRECTORY_TYPES.filter((option) => option.kind);
-	const [list, sample, brandList, typeTotals, showcase, libraries] =
-		await Promise.all([
-			serverFetch<ApiList>(
-				entriesQuery({ kind: type.kind, category, q, limit: PAGE_SIZE, page })
-			),
-			serverFetch<ApiList>(
-				entriesQuery({
-					kind: type.kind,
-					limit: CATEGORY_SAMPLE,
-					withTotal: false,
-				})
-			).catch(() => NO_ITEMS),
-			serverFetch<ApiBrand[]>("/api/brands").catch(() => []),
-			// The count on each type pill follows the search and the category.
-			Promise.all(
-				counted.map((option) =>
-					serverFetch<ApiList>(
-						entriesQuery({ kind: option.kind, category, q, limit: 1 })
-					)
-						.then((res) => [option.id, res.total] as const)
-						.catch(() => [option.id, undefined] as const)
+	const [list, sample, typeTotals, showcase, libraries] = await Promise.all([
+		serverFetch<ApiList>(
+			entriesQuery({ kind: type.kind, category, q, limit: PAGE_SIZE, page })
+		),
+		serverFetch<ApiList>(
+			entriesQuery({
+				kind: type.kind,
+				limit: CATEGORY_SAMPLE,
+				withTotal: false,
+			})
+		).catch(() => NO_ITEMS),
+		// The count on each type pill follows the search and the category.
+		Promise.all(
+			counted.map((option) =>
+				serverFetch<ApiList>(
+					entriesQuery({ kind: option.kind, category, q, limit: 1 })
 				)
-			),
-			landing
-				? serverFetch<ApiList>(
-						entriesQuery({
-							kind: "tool",
-							picture: "real",
-							limit: 3,
-							withTotal: false,
-						})
-					).catch(() => NO_ITEMS)
-				: NO_ITEMS,
-			landing
-				? serverFetch<ApiList>(
-						entriesQuery({
-							kind: "component-library",
-							picture: "real",
-							limit: 2,
-							withTotal: false,
-						})
-					).catch(() => NO_ITEMS)
-				: NO_ITEMS,
-		]);
+					.then((res) => [option.id, res.total] as const)
+					.catch(() => [option.id, undefined] as const)
+			)
+		),
+		landing
+			? serverFetch<ApiList>(
+					entriesQuery({
+						kind: "tool",
+						picture: "real",
+						limit: 3,
+						withTotal: false,
+					})
+				).catch(() => NO_ITEMS)
+			: NO_ITEMS,
+		landing
+			? serverFetch<ApiList>(
+					entriesQuery({
+						kind: "component-library",
+						picture: "real",
+						limit: 2,
+						withTotal: false,
+					})
+				).catch(() => NO_ITEMS)
+			: NO_ITEMS,
+	]);
 
-	const brands: Brands = new Map(
-		(Array.isArray(brandList) ? brandList : []).map((b) => [
-			b._id,
-			{ name: b.name, slug: b.slug, logo: b.logo, verified: b.verified },
-		])
-	);
 	const counts: Partial<Record<DirectoryTypeId, number>> = {};
 	for (const [id, total] of typeTotals) {
 		if (total !== undefined) {
@@ -240,7 +227,7 @@ async function fetchDirectory(input: {
 		counts.all = typed.reduce((sum, n) => sum + n, 0);
 	}
 
-	const items = list.items.map((e) => toEntry(e, brands));
+	const items = list.items.map(toEntry);
 	if (type.id === "components") {
 		// Libraries with photos of their own components lead the page; the rest
 		// keep their order, so share images don't stand in for components.
@@ -258,8 +245,8 @@ async function fetchDirectory(input: {
 		counts,
 		categories: topCategories(sample.items, category),
 		spotlight: interleave(
-			showcase.items.map((e) => toEntry(e, brands)),
-			libraries.items.map((e) => toEntry(e, brands))
+			showcase.items.map(toEntry),
+			libraries.items.map(toEntry)
 		),
 	};
 }

@@ -3,6 +3,8 @@ import {
 	type LandingKind,
 } from "@updatenight/types/landings";
 import Link from "next/link";
+import { OutletLink, outletName } from "@/src/components/news/outlet-link";
+import { publisherHref } from "@/src/lib/publisher-counts";
 import {
 	fetchAlternatives,
 	fetchEntryNews,
@@ -91,7 +93,7 @@ export async function EntryLinks({ entry, kind }: EntryLinksProps) {
 					<LandingEntryList items={fromPublisher} kind={kind} />
 					<Link
 						className="mt-2 inline-block text-foreground/70 text-sm hover:text-foreground hover:underline"
-						href={`/publishers/${encodeURIComponent(entry.brand.slug)}`}
+						href={publisherHref(entry.brand.slug)}
 					>
 						Everything by {entry.brand.name}
 					</Link>
@@ -114,10 +116,10 @@ export async function EntryLinks({ entry, kind }: EntryLinksProps) {
 								>
 									{item.title}
 								</a>
-								{item.sourceName && (
+								{outletName(item) && (
 									<span className="text-foreground/50">
 										{" "}
-										({item.sourceName})
+										(<OutletLink story={item} />)
 									</span>
 								)}
 							</li>

@@ -32,11 +32,14 @@ export async function CatalogListJsonLd({ kind }: { kind: ListJsonLdKind }) {
 	return <JsonLd data={catalogListJsonLd(kind, entries)} />;
 }
 
-/** ItemList structured data of the publishers list, from its layout. */
+/**
+ * ItemList structured data of the publishers list, from its layout: the
+ * tool makers, which the plain list (its canonical) shows.
+ */
 export async function PublishersListJsonLd() {
 	let brands: ListNameSlug[] = [];
 	try {
-		brands = await publicFetch<ListNameSlug[]>("/api/brands", {
+		brands = await publicFetch<ListNameSlug[]>("/api/brands?kind=makers", {
 			revalidate: 3600,
 		});
 	} catch {

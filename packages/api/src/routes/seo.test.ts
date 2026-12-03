@@ -32,15 +32,19 @@ const findEntries = mock((filter: Record<string, unknown>) => {
 const countEntries = mock(async (filter: Record<string, unknown>) =>
 	filter.kind === "tool" ? 90_001 : 2
 );
-// The sitemap also lists every publisher that has a published entry.
-const distinctEntries = mock(async () => ["brand-1"]);
-const findBrands = mock(() =>
+// The sitemap also lists every publisher that has a published entry or a
+// published news story. A test sets what each of the two lookups answers.
+let makerIds: unknown[] = ["brand-1"];
+let outletIds: unknown[] = [];
+const distinctEntries = mock(async () => makerIds);
+const distinctNews = mock(async () => outletIds);
+const findBrands = mock((_filter: Record<string, unknown>) =>
 	fakeQuery(
 		[{ slug: "atlas-labs", updatedAt: new Date("2026-01-02T00:00:00.000Z") }],
 		{}
 	)
 );
-const countBrands = mock(async () => 1);
+const countBrands = mock(async (_filter: Record<string, unknown>) => 1);
 const findProfiles = mock((filter: Record<string, unknown>) => {
 	profileFilter = filter;
 	return fakeQuery([{ handle: "ada", updatedAt: undefined }], {});
@@ -73,7 +77,7 @@ mock.module("@updatenight/db", () => ({
 		distinct: distinctEntries,
 		find: findEntries,
 	},
-	News: { find: findNews },
+	News: { distinct: distinctNews, find: findNews },
 }));
 
 const {
@@ -88,6 +92,11 @@ const {
 const PUBLIC_CACHE = "public, max-age=3600, s-maxage=3600";
 
 beforeEach(() => {
+	makerIds = ["brand-1"];
+	outletIds = [];
+	distinctNews.mockClear();
+	findBrands.mockClear();
+	countBrands.mockClear();
 	entryCalls = {};
 	entryFilter = undefined;
 	profileFilter = undefined;
@@ -123,6 +132,66 @@ describe("public SEO feeds", () => {
 			"title",
 		]);
 		expect(await response.text()).toContain("<title>Title</title>");
+	});
+});
+
+describe("publishers in the sitemap", () => {
+	const BOTH = { _id: { $in: ["brand-1", "outlet-1", "outlet-2"] } };
+
+	beforeEach(() => {
+		// brand-1 makes a tool and publishes news; the outlets have only stories.
+		makerIds = ["brand-1"];
+		outletIds = ["outlet-1", "brand-1", "outlet-2"];
+	});
+
+	it("lists the outlets that have only published stories, each publisher once", async () => {
+		for (const path of ["/sitemap.xml", "/sitemap.json"]) {
+			findBrands.mockClear();
+			const response = await seo.request(path);
+
+			expect(response.status).toBe(200);
+			expect(findBrands.mock.calls).toEqual([[BOTH]]);
+		}
+		expect(distinctNews).toHaveBeenCalledWith("brandId", {
+			status: "published",
+		});
+		expect(distinctEntries).toHaveBeenCalledWith("brandId", {
+			status: "published",
+		});
+	});
+
+	it("counts and pages the publishers part by the same publishers", async () => {
+		const index = await seo.request("/sitemap.json?part=index");
+		const part = await seo.request("/sitemap.json?part=publishers");
+
+		expect(index.status).toBe(200);
+		expect(countBrands.mock.calls).toEqual([[BOTH]]);
+		expect(findBrands.mock.calls).toEqual([[BOTH]]);
+		expect(await part.json()).toMatchObject({
+			part: "publishers",
+			items: [{ path: "/publishers/atlas-labs", priority: "0.5" }],
+		});
+	});
+
+	it("matches ids by their text and skips stories without an outlet", async () => {
+		makerIds = [{ toString: () => "brand-1" }, null];
+		outletIds = [null, "brand-1", undefined, { toString: () => "outlet-1" }];
+
+		await seo.request("/sitemap.json?part=publishers");
+
+		const filter = findBrands.mock.calls[0]?.[0] as {
+			_id: { $in: unknown[] };
+		};
+		expect(filter._id.$in.map(String)).toEqual(["brand-1", "outlet-1"]);
+	});
+
+	it("lists no publisher when nothing is published", async () => {
+		makerIds = [];
+		outletIds = [];
+
+		await seo.request("/sitemap.json?part=index");
+
+		expect(countBrands.mock.calls).toEqual([[{ _id: { $in: [] } }]]);
 	});
 });
 

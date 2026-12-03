@@ -1,5 +1,6 @@
 "use client";
 
+import type { NewsOutlet } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
 import Link from "next/link";
 import type { DiscoveryEntry } from "@/src/components/discovery";
@@ -11,6 +12,7 @@ import { authClient } from "@/src/lib/auth-client";
 
 interface NewsItem {
 	_id: string;
+	outlet?: NewsOutlet;
 	postedAt: string;
 	sourceName: string;
 	sourceUrl: string;

@@ -111,10 +111,14 @@ async function insertNews(
 	now: Date
 ): Promise<string> {
 	const payload = (row.rawPayload ?? {}) as Partial<SharePayload>;
+	const sourceName = news.sourceName || hostName(row.url);
+	// Never throws: a story whose outlet is not found is still written.
+	const brandId = await deps.outlets?.brandIdFor(row.url, sourceName);
 	const created = await deps.models.News.create({
 		...news,
-		sourceName: news.sourceName || hostName(row.url),
+		sourceName,
 		sourceUrl: row.url,
+		...(brandId ? { brandId } : {}),
 		sourceKey: canonicalizeUrl(row.url) ?? row.url,
 		postedAt: row.sourceDate ? new Date(row.sourceDate) : now,
 		ingestedAt: now,

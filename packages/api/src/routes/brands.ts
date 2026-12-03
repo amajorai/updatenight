@@ -2,7 +2,19 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
+import {
+	ENTRY_BRAND_FIELDS,
+	type EntryBrandRow,
+	withEntryBrandsFrom,
+} from "../lib/entry-brands.ts";
 import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
+import { newsPage, newsPageParams, PUBLISHED_NEWS } from "../lib/news-list.ts";
+import { OUTLET_FIELDS, type OutletBrandRow } from "../lib/news-outlets.ts";
+import {
+	listNewsOutlets,
+	publishedStoryCount,
+	unlinkStoriesOf,
+} from "../lib/outlet-brands.ts";
 import {
 	deleteR2ObjectQuietly,
 	newImageKey,
@@ -28,59 +40,111 @@ const brands = new Hono<AppEnv>();
 /** Fields the public brand list carries (read by the web listing pages). */
 export const BRAND_LIST_FIELDS = "name slug logo verified description";
 
-// GET /brands — list all brands
-brands.get("/", async (c) => {
-	const { Brand } = await connectedDb();
-	const all = await Brand.find()
-		.select(BRAND_LIST_FIELDS)
-		.sort({ name: 1 })
-		.lean();
-	return c.json(all);
-});
+// What the linker stores about an outlet stays out of the public answers.
+const PUBLIC_BRAND = "-outletKey -createdFrom";
+
+// A brand the news linker made for an outlet makes no tool.
+const TOOL_MAKERS = { createdFrom: { $ne: "news" } };
+
+// GET /brands lists all brands. `kind=makers` leaves out the publishers that
+// exist only as a news outlet; `kind=outlets` lists the news outlets with
+// `newsCount`, most stories first. Without `kind` every brand is listed, as
+// the sitemap and older clients expect.
+brands.get(
+	"/",
+	zValidator(
+		"query",
+		z.object({ kind: z.enum(["makers", "outlets"]).optional() })
+	),
+	async (c) => {
+		const { kind } = c.req.valid("query");
+		if (kind === "outlets") {
+			return c.json(await listNewsOutlets(BRAND_LIST_FIELDS));
+		}
+		const { Brand } = await connectedDb();
+		const all = await Brand.find(kind === "makers" ? TOOL_MAKERS : {})
+			.select(BRAND_LIST_FIELDS)
+			.sort({ name: 1 })
+			.lean();
+		return c.json(all);
+	}
+);
 
 // GET /brands/by-id/:id — brand lookup by MongoDB _id (used by web RSCs)
 brands.get("/by-id/:id", async (c) => {
 	const { Brand } = await connectedDb();
 	const { id } = c.req.param();
-	const brand = await Brand.findById(id).lean();
+	const brand = await Brand.findById(id).select(PUBLIC_BRAND).lean();
 	if (!brand) {
 		return c.json({ error: "Not found" }, 404);
 	}
 	return c.json(brand);
 });
 
-// GET /brands/:slug — brand detail + entry count
+// GET /brands/:slug answers the brand with its published entry and news
+// story counts
 brands.get("/:slug", async (c) => {
 	const { Brand, Entry } = await connectedDb();
 	const { slug } = c.req.param();
-	const brand = await Brand.findOne({ slug }).lean();
+	const brand = await Brand.findOne({ slug }).select(PUBLIC_BRAND).lean();
 	if (!brand) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	const entryCount = await Entry.countDocuments({
-		brandId: (brand as { _id: unknown })._id,
-		status: "published",
-	});
-	return c.json({ ...brand, entryCount });
+	const brandId = (brand as { _id: unknown })._id;
+	const [entryCount, newsCount] = await Promise.all([
+		Entry.countDocuments({ brandId, status: "published" }),
+		publishedStoryCount(brandId),
+	]);
+	return c.json({ ...brand, entryCount, newsCount });
 });
 
-// GET /brands/:slug/entries — all published entries for a brand
+// GET /brands/:slug/entries answers all published entries of a brand
 brands.get("/:slug/entries", async (c) => {
 	const { Brand, Entry } = await connectedDb();
 	const { slug } = c.req.param();
-	const brand = await Brand.findOne({ slug }).lean();
+	const brand = (await Brand.findOne({ slug })
+		.select(ENTRY_BRAND_FIELDS)
+		.lean()) as EntryBrandRow | null;
 	if (!brand) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	const entries = await Entry.find({
-		brandId: (brand as { _id: unknown })._id,
+	const entries = (await Entry.find({
+		brandId: brand._id,
 		status: "published",
 	})
 		.select(ENTRY_LIST_FIELDS)
 		.sort({ publishedAt: -1 })
-		.lean();
-	return c.json(entries);
+		.lean()) as Record<string, unknown>[];
+	// Every entry here is made by this brand, so the brand in hand is the
+	// maker of all of them.
+	return c.json(withEntryBrandsFrom(entries, [brand]));
 });
+
+// GET /brands/:slug/news answers the published stories of a brand that is a
+// news outlet, newest first, in the shape of the news list
+brands.get(
+	"/:slug/news",
+	zValidator("query", z.object(newsPageParams(24))),
+	async (c) => {
+		const { Brand } = await connectedDb();
+		const { slug } = c.req.param();
+		const brand = (await Brand.findOne({ slug })
+			.select(OUTLET_FIELDS)
+			.lean()) as OutletBrandRow | null;
+		if (!brand) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		// Every story here has this brand as its outlet, so the brand in hand
+		// answers for all of them.
+		return c.json(
+			await newsPage(
+				{ ...PUBLISHED_NEWS, brandId: brand._id },
+				c.req.valid("query"),
+				{ outletBrands: [brand] }
+			)
+		);
+	}
+);
 
 // POST /brands/:slug/claim — authenticated user submits a brand ownership claim
 brands.post("/:slug/claim", requireUserMiddleware(), async (c) => {
@@ -205,14 +269,18 @@ brands.patch(
 	}
 );
 
-// DELETE /brands/:slug — delete brand
+// DELETE /brands/:slug deletes the brand. Its news stories lose the outlet
+// first: if the delete then fails, the brand is still there and the next
+// outlet sweep links them to it again.
 brands.delete("/:slug", async (c) => {
 	const { Brand } = await connectedDb();
 	const { slug } = c.req.param();
-	const brand = await Brand.findOneAndDelete({ slug });
+	const brand = await Brand.findOne({ slug });
 	if (!brand) {
 		return c.json({ error: "Not found" }, 404);
 	}
+	await unlinkStoriesOf([brand._id]);
+	await Brand.deleteOne({ _id: brand._id });
 	return c.json({ ok: true });
 });
 

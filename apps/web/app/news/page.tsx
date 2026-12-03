@@ -10,6 +10,7 @@ import {
 	type NewsCategoryCount,
 	NewsFilters,
 	NewsPager,
+	newsHref,
 } from "@/src/components/news/news-filters";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
@@ -113,7 +114,7 @@ export default async function NewsPage({
 						))}
 					</div>
 					<NewsPager
-						category={category}
+						hrefFor={(next) => newsHref(category, next)}
 						page={page}
 						pages={Math.ceil(total / PAGE_SIZE)}
 					/>

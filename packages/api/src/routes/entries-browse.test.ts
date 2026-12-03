@@ -381,6 +381,7 @@ describe("catalog detail payload", () => {
 			logo: "l.png",
 			name: "Atlas",
 			slug: "atlas",
+			verified: true,
 		};
 		const response = await entries.request("/tool/vector-atlas");
 
@@ -390,7 +391,9 @@ describe("catalog detail payload", () => {
 			brand: detailBrand,
 		});
 		expect(findBrandById).toHaveBeenCalledWith("brand-1");
-		expect(brandLog.select).toBe("name slug logo");
+		// entries.brands.test.ts covers the maker: its shape, and no lookup
+		// for an entry without one.
+		expect(brandLog.select).toBe("name slug logo verified");
 		expect(detailLog.select?.split(" ").sort()).toEqual([
 			"-addedBy",
 			"-aiModel",
@@ -405,12 +408,6 @@ describe("catalog detail payload", () => {
 			slug: "vector-atlas",
 			status: "published",
 		});
-	});
-
-	it("does not look up a brand for entries without one", async () => {
-		await entries.request("/tool/vector-atlas");
-
-		expect(findBrandById).not.toHaveBeenCalled();
 	});
 
 	it("lists the published components of a library in its detail response", async () => {

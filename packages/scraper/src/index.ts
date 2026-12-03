@@ -27,6 +27,7 @@ export {
 	runGithubImport,
 	runTelegramImport,
 } from "./imports.ts";
+export * from "./outlets/index.ts";
 export {
 	backfillImages,
 	enqueue,

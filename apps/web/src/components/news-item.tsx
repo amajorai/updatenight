@@ -1,18 +1,20 @@
 import { cn } from "@updatenight/ui/lib/utils";
+import {
+	OutletLink,
+	type StorySource,
+} from "@/src/components/news/outlet-link";
 import { formatNewsDate, withRef } from "@/src/lib/news";
 
-export interface NewsItemData {
+export interface NewsItemData extends StorySource {
 	_id: string;
 	postedAt: string;
-	sourceName: string;
-	sourceUrl: string;
 	summary: string;
 	title: string;
 }
 
 /**
- * The one news item. The title is the only link (to the source, new tab) and
- * stretches over the item, so each item is a single tab stop.
+ * The one news item. The title links the story (new tab) and stretches over
+ * the item; the source under it links its outlet's profile when it has one.
  * `card` for grids (home), `row` for lists (news page, dashboard).
  */
 export function NewsItem({
@@ -64,7 +66,7 @@ export function NewsItem({
 				</p>
 			)}
 			<p className="mt-auto flex min-w-0 items-center gap-1.5 pt-0.5 text-muted-foreground text-xs">
-				<span className="truncate">{item.sourceName}</span>
+				<OutletLink story={item} />
 				{date && (
 					<>
 						<span aria-hidden="true">·</span>

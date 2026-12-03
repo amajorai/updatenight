@@ -64,13 +64,17 @@ const updateBySlug = mock((filter: TestDocument, operation: unknown) => {
 	}
 	return Promise.resolve(brand ?? null);
 });
-const deleteBySlug = mock((filter: TestDocument) => {
-	const brand = findBrand(String(filter.slug));
+const deleteById = mock((filter: TestDocument) => {
+	const brand = brands.find((item) => item._id === filter._id);
 	if (brand) {
 		brands.splice(brands.indexOf(brand), 1);
 	}
-	return Promise.resolve(brand ?? null);
+	return Promise.resolve({ deletedCount: brand ? 1 : 0 });
 });
+// The news stories of a deleted publisher lose their outlet.
+const unlinkStories = mock((_filter: TestDocument, _update: TestDocument) =>
+	Promise.resolve({ modifiedCount: 0 })
+);
 const updateById = mock((id: string, operation: unknown) => {
 	const brand = brands.find((item) => item._id === id);
 	if (brand) {
@@ -112,11 +116,12 @@ mock.module("@updatenight/db", () => ({
 	connectMongo,
 	Brand: {
 		create: createBrand,
+		deleteOne: deleteById,
 		findOne,
-		findOneAndDelete: deleteBySlug,
 		findOneAndUpdate: updateBySlug,
 		findByIdAndUpdate: updateById,
 	},
+	News: { updateMany: unlinkStories },
 }));
 mock.module("@updatenight/env/server", () => ({ env: storageEnv }));
 mock.module("@aws-sdk/client-s3", () => ({
@@ -282,11 +287,18 @@ describe("admin publisher brand API workflows", () => {
 			"DELETE"
 		);
 		expect(deniedDelete.status).toBe(403);
-		expect(deleteBySlug).not.toHaveBeenCalled();
+		expect(deleteById).not.toHaveBeenCalled();
+		expect(unlinkStories).not.toHaveBeenCalled();
 
 		const deleted = await callEmpty("admin", "/publisher-to-delete", "DELETE");
 		expect(deleted.status).toBe(200);
 		expect(await deleted.json()).toEqual({ ok: true });
+		expect(unlinkStories.mock.calls).toEqual([
+			[
+				{ brandId: { $in: ["cccccccccccccccccccccccc"] } },
+				{ $unset: { brandId: 1 } },
+			],
+		]);
 		expect(findBrand("publisher-to-delete")).toBeUndefined();
 		expect(findBrand("primary-publisher")).toBeDefined();
 	});

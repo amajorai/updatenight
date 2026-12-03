@@ -88,6 +88,17 @@ export const News = {
 	find: mock((filter: unknown) =>
 		fakeQuery(() => findRows(state.news, filter))
 	),
+	// A copy, as a read from the database is: a later write to the story
+	// does not change what was read before it.
+	findById: mock((id: string) =>
+		fakeQuery(() => {
+			const document = findOne(state.news, id);
+			return document ? { ...document } : null;
+		})
+	),
+	updateOne: asyncMock((filter: unknown, update: unknown) =>
+		updateRows(state.news, filter, update)
+	),
 	findByIdAndUpdate: asyncMock((id: string, update: unknown) => {
 		const document = findOne(state.news, id);
 		if (!document) {

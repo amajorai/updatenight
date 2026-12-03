@@ -18,6 +18,7 @@ import {
 	type LandingEntryRow,
 	landingSitemapPaths,
 } from "../lib/landings.ts";
+import { withOutlets } from "../lib/news-outlets.ts";
 import { brandsOfRows } from "../lib/row-brands.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -141,16 +142,18 @@ landings.get("/entry-news/:entryId", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 	const { News } = await import("@updatenight/db");
-	const items = await News.find({
+	// brandId is read for the outlet only: the answer carries the outlet's
+	// profile in its place, as the news list does.
+	const stories = (await News.find({
 		status: "published",
 		relatedEntries: entryId,
 	})
-		.select("title sourceUrl sourceName postedAt")
+		.select("title sourceUrl sourceName postedAt brandId")
 		.sort({ postedAt: -1, _id: -1 })
 		.limit(ENTRY_NEWS_LIMIT)
-		.lean();
+		.lean()) as Record<string, unknown>[];
 	c.header("Cache-Control", LANDING_CACHE_CONTROL);
-	return c.json({ items });
+	return c.json({ items: await withOutlets(stories) });
 });
 
 export { landings };

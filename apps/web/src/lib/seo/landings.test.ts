@@ -293,6 +293,43 @@ describe("readers tolerate older or partial answers", () => {
 		expect(alternativesFromList({ slug: "x" }, {}, "tool", 24)).toBeNull();
 	});
 
+	test("news keep their outlet, when it has a name and a slug", () => {
+		const items = readEntryNews({
+			items: [
+				{
+					title: "Linked",
+					sourceUrl: "https://techcrunch.com/a",
+					sourceName: "TechCrunch",
+					outlet: {
+						name: "TechCrunch",
+						slug: "techcrunch",
+						logo: "https://cdn.example.com/tc.png",
+					},
+				},
+				{
+					title: "No logo",
+					sourceUrl: "https://example.com/b",
+					outlet: { name: "Example", slug: "example", logo: "javascript:x" },
+				},
+				{
+					title: "Half an outlet",
+					sourceUrl: "https://example.com/c",
+					outlet: { name: "Example" },
+				},
+			],
+		});
+		expect(items.map((item) => item.outlet)).toEqual([
+			{
+				name: "TechCrunch",
+				slug: "techcrunch",
+				logo: "https://cdn.example.com/tc.png",
+			},
+			{ name: "Example", slug: "example" },
+			undefined,
+		]);
+		expect("outlet" in (items[2] ?? {})).toBe(false);
+	});
+
 	test("news need a title and an http source", () => {
 		expect(readEntryNews(undefined)).toEqual([]);
 		expect(

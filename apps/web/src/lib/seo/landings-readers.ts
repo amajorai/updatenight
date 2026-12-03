@@ -3,6 +3,8 @@
  * unknown shape and gives "no data" instead of failing. Re-exported from
  * landings.ts; import from there.
  */
+
+import type { NewsOutlet } from "@updatenight/types";
 import {
 	categoryFromName,
 	isAlternativesIndexable,
@@ -55,6 +57,8 @@ export interface AlternativesData {
 }
 
 export interface EntryNewsItem {
+	/** The outlet's profile, when the story is linked to one. */
+	outlet?: NewsOutlet;
 	postedAt: string | null;
 	sourceName: string;
 	sourceUrl: string;
@@ -94,6 +98,16 @@ function publisherOf(value: unknown): LandingPublisher | null {
 	const name = text(value.name);
 	const slug = text(value.slug);
 	return name && slug ? { name, slug } : null;
+}
+
+/** A story's outlet; undefined without a name and a slug. */
+function outletOf(value: unknown): NewsOutlet | undefined {
+	const publisher = publisherOf(value);
+	if (!(publisher && isRecord(value))) {
+		return;
+	}
+	const logo = text(value.logo);
+	return logo && HTTP_URL.test(logo) ? { ...publisher, logo } : publisher;
 }
 
 /**
@@ -307,12 +321,14 @@ export function readEntryNews(data: unknown): EntryNewsItem[] {
 		if (!(title && HTTP_URL.test(sourceUrl))) {
 			return [];
 		}
+		const outlet = outletOf(item.outlet);
 		return [
 			{
 				title,
 				sourceUrl,
 				sourceName: text(item.sourceName),
 				postedAt: isoDate(item.postedAt),
+				...(outlet ? { outlet } : {}),
 			},
 		];
 	});

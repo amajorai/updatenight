@@ -33,8 +33,10 @@ describe("page metadata", () => {
 
 	test("a publisher without entries is noindex, with entries indexed", () => {
 		const publisher = { name: "Acme", slug: "acme" };
-		expect(publisherMetadata(publisher, 0).robots).toEqual(NOINDEX_FOLLOW);
-		const indexed = publisherMetadata(publisher, 3);
+		expect(publisherMetadata(publisher, { entries: 0 }).robots).toEqual(
+			NOINDEX_FOLLOW
+		);
+		const indexed = publisherMetadata(publisher, { entries: 3 });
 		expect(indexed.robots).toEqual({ index: true, follow: true });
 		expect(indexed.alternates?.canonical).toBe("/publishers/acme");
 		expect(indexed.description).toContain("by Acme");
@@ -43,9 +45,49 @@ describe("page metadata", () => {
 	test("a publisher description from data wins over the fallback", () => {
 		const data = publisherMetadata(
 			{ name: "Acme", slug: "acme", description: "  Rockets and tools. " },
-			1
+			{ entries: 1 }
 		);
 		expect(data.description).toBe("Rockets and tools.");
+	});
+
+	test("an outlet with stories and no entries is indexed as news", () => {
+		const data = publisherMetadata(
+			{ name: "TechCrunch", slug: "techcrunch" },
+			{ entries: 0, pages: 5, stories: 103 }
+		);
+		expect(data.robots).toEqual({ index: true, follow: true });
+		expect(data.alternates?.canonical).toBe("/publishers/techcrunch");
+		expect(data.description).toBe(
+			"News stories from TechCrunch on Update Night, newest first."
+		);
+	});
+
+	test("a publisher with entries and stories names both", () => {
+		const data = publisherMetadata(
+			{ name: "Acme", slug: "acme" },
+			{ entries: 3, pages: 1, stories: 4 }
+		);
+		expect(data.description).toContain("by Acme, and its news stories");
+	});
+
+	test("page 2 of the stories is its own canonical, past the last noindex", () => {
+		const publisher = { name: "TechCrunch", slug: "techcrunch" };
+		const second = publisherMetadata(publisher, {
+			entries: 0,
+			page: 2,
+			pages: 5,
+			stories: 103,
+		});
+		expect(second.alternates?.canonical).toBe("/publishers/techcrunch?page=2");
+		expect(second.robots).toEqual({ index: true, follow: true });
+		expect(JSON.stringify(second.title)).toContain("(page 2)");
+		const past = publisherMetadata(publisher, {
+			entries: 0,
+			page: 9,
+			pages: 5,
+			stories: 103,
+		});
+		expect(past.robots).toEqual(NOINDEX_FOLLOW);
 	});
 
 	test("utility pages are never indexed", () => {

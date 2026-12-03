@@ -11,8 +11,23 @@ const brandSchema = new Schema(
 		description: { type: String },
 		verified: { type: Boolean, default: false },
 		orgId: { type: String },
+		// Set on a brand that publishes news: the address its stories come
+		// from, as outletOf() in the scraper names it ("techcrunch.com",
+		// "x.com/openai", "youtube.com/@openai"). One brand per address.
+		outletKey: { type: String },
+		// "news" on a brand the news linker created for an outlet; unset on a
+		// brand that came in with a tool. The publishers list uses it to tell
+		// tool makers from news outlets.
+		createdFrom: { type: String, enum: ["news"] },
 	},
 	{ timestamps: true }
+);
+
+// Partial, so the brands without a key never clash; mongoose builds it on
+// start like the other indexes of this model.
+brandSchema.index(
+	{ outletKey: 1 },
+	{ unique: true, partialFilterExpression: { outletKey: { $type: "string" } } }
 );
 
 const Brand = mongoose.models.Brand ?? mongoose.model("Brand", brandSchema);

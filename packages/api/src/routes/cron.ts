@@ -182,6 +182,53 @@ cron.post("/github-watch", async (c) => {
 	}
 });
 
+const SWEEP_LIMIT_RE = /^[1-9]\d{0,5}$/;
+
+// Links every news story without an outlet to the publisher profile of its
+// outlet, making the profile when no publisher has that address. This is how
+// the backfill runs in production, where the server has no command line.
+// `?dryRun=1` counts what it would do and writes nothing. `?limit=N` takes
+// only the N oldest stories without an outlet, for a trial. The answer comes
+// when the sweep is done. Two sweeps at once make each outlet once: the
+// unique index on its address refuses the second, which then uses the first.
+cron.post("/news-outlets", async (c) => {
+	// Anything but 0 or 1 is refused: a mistyped dry run must not write.
+	const rawDryRun = c.req.query("dryRun") ?? "0";
+	if (rawDryRun !== "0" && rawDryRun !== "1") {
+		return c.json({ error: "dryRun must be 0 or 1" }, 400);
+	}
+	const dryRun = rawDryRun === "1";
+	const rawLimit = c.req.query("limit");
+	if (rawLimit !== undefined && !SWEEP_LIMIT_RE.test(rawLimit)) {
+		return c.json(
+			{ error: "limit must be a whole number from 1 to 999999" },
+			400
+		);
+	}
+	const limit = rawLimit === undefined ? undefined : Number(rawLimit);
+	try {
+		const { runOutletBackfill } = await import("@updatenight/scraper");
+		// The counts only: whatever else the sweep may answer one day stays in.
+		const { stories, linked, created, matched, unlinked, errors } =
+			await runOutletBackfill({ dryRun, limit });
+		return c.json({
+			ok: true,
+			dryRun,
+			stories,
+			linked,
+			created,
+			matched,
+			unlinked,
+			errors,
+		});
+	} catch (err) {
+		return c.json(
+			{ error: err instanceof Error ? err.message : String(err) },
+			500
+		);
+	}
+});
+
 cron.post("/embed-backfill", async (c) => {
 	try {
 		const { connectMongo, Entry, embeddedEntryIds } = await import(

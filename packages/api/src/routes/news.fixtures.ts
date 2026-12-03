@@ -19,6 +19,8 @@ export const stubs = {
 	textFailure: undefined as Error | undefined,
 	// When set, the list counts and the category counts read these rows.
 	dataset: undefined as Row[] | undefined,
+	// The publishers the outlet lookup of a page can find.
+	brands: [] as Row[],
 };
 export let queryFilter: Row | undefined;
 // How the last news list query was chained: sort, skip, limit and select.
@@ -31,6 +33,8 @@ interface FindCall {
 export let findCalls: FindCall[] = [];
 export let countFilters: Row[] = [];
 export let pipelines: Row[][] = [];
+// Every publisher query the outlet lookup ran: its filter and its fields.
+export let brandQueries: { filter: Row; select?: string }[] = [];
 
 export const findNews = mock((filter: Row, projection?: Row) => {
 	queryFilter = filter;
@@ -71,7 +75,25 @@ export const aggregateNews = mock((pipeline: Row[]) => {
 	);
 });
 
+export const findBrands = mock((filter: Row) => {
+	const query: { filter: Row; select?: string } = { filter };
+	brandQueries.push(query);
+	const ids = ((filter._id as Row | undefined)?.$in ?? []) as string[];
+	return {
+		select(fields: string) {
+			query.select = fields;
+			return {
+				lean: () =>
+					Promise.resolve(
+						stubs.brands.filter((brand) => ids.includes(String(brand._id)))
+					),
+			};
+		},
+	};
+});
+
 mock.module("@updatenight/db", () => ({
+	Brand: { find: findBrands },
 	connectMongo: budgets.connectMongo,
 	News: { aggregate: aggregateNews, countDocuments: countNews, find: findNews },
 	View: budgets.View,
@@ -109,7 +131,10 @@ export function resetNewsFixtures() {
 	countFilters = [];
 	budgets.reset();
 	stubs.dataset = undefined;
+	stubs.brands = [];
 	pipelines = [];
+	brandQueries = [];
+	findBrands.mockClear();
 	findNews.mockClear();
 	countNews.mockClear();
 	aggregateNews.mockClear();

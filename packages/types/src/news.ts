@@ -49,12 +49,21 @@ export const NEWS_IMAGE_SKIPS = [
 
 export type NewsImageSkip = (typeof NEWS_IMAGE_SKIPS)[number];
 
+/** The publisher profile of the outlet a story comes from. */
+export interface NewsOutlet {
+	logo?: string;
+	name: string;
+	slug: string;
+}
+
 export interface NewsItem {
 	_id: string;
 	category?: NewsCategory;
 	/** Absolute https URL of the story's picture, a copy in our storage. */
 	image?: string;
 	ingestedAt: Date;
+	/** Unset when the story's address names no outlet, or before it is linked. */
+	outlet?: NewsOutlet;
 	postedAt: Date;
 	relatedEntries: string[];
 	source: { kind: NewsSourceKind; ref?: string };

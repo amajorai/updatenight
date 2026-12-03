@@ -36,6 +36,7 @@ function toDiscoveryEntry(save: SavedEntry): DiscoveryEntry {
 		componentLibrarySlug: save.entry.componentLibrarySlug,
 		componentPreview: save.entry.componentPreview,
 		componentSlug: save.entry.componentSlug,
+		brand: save.entry.brand ?? null,
 	};
 }
 

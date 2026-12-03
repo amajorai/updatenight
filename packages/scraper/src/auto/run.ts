@@ -18,11 +18,13 @@ import { type PipelineResult, runPipeline } from "../bulk/pipeline.ts";
 import type { SourceMessage } from "../bulk/shares.ts";
 import type { StageResult } from "../bulk/stage-run.ts";
 import { errorMessage } from "../error-text.ts";
+import type { OutletBackfillResult } from "../outlets/backfill.ts";
 import { sleep } from "../sleep.ts";
 import { mongoCandidateStore } from "./candidate-store.ts";
 import { type AutoSettings, loadAutoSettings } from "./config.ts";
 import { createFetchText, type FetchText } from "./http.ts";
 import { collectNewsStories, type NewsStepStats } from "./news-step.ts";
+import { linkOutletsStep } from "./outlets-step.ts";
 import {
 	fetchGithubTrending,
 	fetchShowHn,
@@ -45,6 +47,8 @@ const MAX_ERRORS = 50;
 export interface AutoRunStats {
 	feeds: NewsStepStats;
 	ingest: { feed?: IngestResult; trending?: IngestResult };
+	/** Stories that were given their outlet's profile; unset when none. */
+	outlets?: OutletBackfillResult;
 	pipeline?: PipelineResult;
 	trending: TrendingStepStats;
 	trigger: AutoTrigger;
@@ -222,6 +226,7 @@ async function runSteps(
 		"stats.ingest.trending": trendingIngest ?? null,
 		inputSize: news.messages.length + trending.messages.length,
 	});
+	const outlets = await linkOutletsStep(pipeline, write);
 	const result = await runAiStages(deps, jobId);
 	await write({
 		"stats.ai": result,
@@ -232,6 +237,7 @@ async function runSteps(
 		feeds: news.stats,
 		trending: trending.stats,
 		ingest: { feed: feedIngest, trending: trendingIngest },
+		...(outlets ? { outlets } : {}),
 		pipeline: result,
 	};
 }

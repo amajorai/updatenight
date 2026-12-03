@@ -10,6 +10,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
+import { type EntryMaker, entryMaker } from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 import { ProfileLibrary } from "./profile-library";
@@ -45,6 +46,7 @@ interface ApiSave {
 		featured?: boolean;
 		componentLibrarySlug?: string;
 		componentSlug?: string;
+		brand?: EntryMaker | null;
 	};
 }
 
@@ -68,6 +70,7 @@ async function fetchSaveData(
 			featured: Boolean(s.entryId.featured),
 			componentLibrarySlug: s.entryId.componentLibrarySlug,
 			componentSlug: s.entryId.componentSlug,
+			brand: entryMaker(s.entryId),
 		}));
 
 		return {

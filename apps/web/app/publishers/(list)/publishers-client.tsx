@@ -7,27 +7,32 @@ import {
 	DiscoveryShell,
 } from "@/src/components/discovery";
 import { PageHeader } from "@/src/components/page-header";
+import {
+	PUBLISHER_LIST_COPY,
+	type PublisherKind,
+	PublisherKindFilter,
+} from "./publisher-kind-filter";
 
 interface Props {
+	kind: PublisherKind;
 	publishers: DiscoveryEntry[];
 }
 
-export function PublishersClient({ publishers }: Props) {
+export function PublishersClient({ kind, publishers }: Props) {
+	const copy = PUBLISHER_LIST_COPY[kind];
 	return (
 		<DiscoveryShell storageKey="discovery">
 			{({ viewMode }) => (
 				<>
 					<PageHeader
 						className="mb-6 pt-8"
-						subtitle="Companies and organizations behind the tools in our catalog."
+						subtitle={copy.subtitle}
 						title="Publishers"
 					/>
+					<PublisherKindFilter active={kind} />
 
 					{publishers.length === 0 ? (
-						<EmptyState
-							description="Companies and makers appear here once their tools are in the catalog."
-							title="No publishers yet"
-						/>
+						<EmptyState description={copy.empty} title={copy.emptyTitle} />
 					) : (
 						<DiscoveryRow items={publishers} viewMode={viewMode} />
 					)}

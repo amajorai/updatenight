@@ -3,6 +3,12 @@ import { NEWS_CATEGORIES } from "@updatenight/types/news";
 import { Hono } from "hono";
 import { z } from "zod";
 import { planKeywordSearch, TEXT_SCORE } from "../lib/keyword-search.ts";
+import {
+	newsPage,
+	newsPageParams,
+	PUBLISHED_NEWS as PUBLISHED,
+} from "../lib/news-list.ts";
+import { withOutlets } from "../lib/news-outlets.ts";
 import { pageSkip } from "../lib/paged-find.ts";
 import {
 	admitKeywordSearch,
@@ -19,9 +25,6 @@ const SEARCH_RATE_LIMITED =
 	"Too many searches in a short time. Try again in a minute.";
 
 type Filter = Record<string, unknown>;
-
-// Only published news are ever returned or counted, by every route here.
-const PUBLISHED: Filter = { status: "published" };
 
 function postedSince(days: number): Filter {
 	return { postedAt: { $gte: new Date(Date.now() - days * 86_400_000) } };
@@ -69,10 +72,6 @@ async function searchNews(q: string, base: Filter, { limit, skip }: Page) {
 	return { items, total: titleTotal };
 }
 
-/** Fields a news list item carries by default; `fields=full` returns all. */
-export const NEWS_LIST_FIELDS =
-	"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters image";
-
 news.get(
 	"/",
 	zValidator(
@@ -81,10 +80,7 @@ news.get(
 			// Without `q` the list covers the last 7 days. With `q` the whole
 			// archive is searched unless `days` is given.
 			days: z.coerce.number().int().min(1).max(3650).optional(),
-			// Whole numbers from 1 on: a limit of 0 means "no limit" to MongoDB
-			// and would return every match at once.
-			page: z.coerce.number().int().min(1).max(10_000).default(1),
-			limit: z.coerce.number().int().min(1).max(200).default(50),
+			...newsPageParams(50),
 			q: z.string().max(500).optional(),
 			fields: z.enum(["list", "full"]).default("list"),
 			category: z.enum(NEWS_CATEGORIES).optional(),
@@ -102,7 +98,6 @@ news.get(
 			...(days === null ? {} : postedSince(days)),
 			...(category ? { category } : {}),
 		};
-		const skip = pageSkip({ limit, page });
 		if (q !== undefined) {
 			// A search costs more than the list, so it shares the plain limit
 			// per caller of the keyword search: the account when signed in, the
@@ -125,22 +120,21 @@ news.get(
 				}
 				throw error;
 			}
-			const found = await searchNews(q, base, { limit, skip });
-			return c.json({ ...found, page, limit, query: q, mode: "keyword" });
+			const found = await searchNews(q, base, {
+				limit,
+				skip: pageSkip({ limit, page }),
+			});
+			const items = await withOutlets(found.items as Record<string, unknown>[]);
+			return c.json({
+				...found,
+				items,
+				page,
+				limit,
+				query: q,
+				mode: "keyword",
+			});
 		}
-		const { News } = await import("@updatenight/db");
-		const listQuery = News.find(base)
-			.sort({ postedAt: -1 })
-			.skip(skip)
-			.limit(limit);
-		if (fields === "list") {
-			listQuery.select(NEWS_LIST_FIELDS);
-		}
-		const [items, total] = await Promise.all([
-			listQuery.lean(),
-			News.countDocuments(base),
-		]);
-		return c.json({ items, total, page, limit });
+		return c.json(await newsPage(base, { limit, page }, { fields }));
 	}
 );
 

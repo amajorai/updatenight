@@ -18,6 +18,7 @@ import {
 	githubRepoFromImage,
 	RepoTile,
 } from "@updatenight/ui/components/entry-card-media";
+import { cn } from "@updatenight/ui/lib/utils";
 import { Check, ExternalLink, Layers, MoreHorizontal } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -29,6 +30,7 @@ import {
 	LibraryShots,
 	usableLibraryShots,
 } from "@/src/components/library-shots";
+import { MakerLink } from "@/src/components/maker-link";
 import { SavePopover } from "@/src/components/save-popover";
 import { MAX_CATALOG_CART_ITEMS } from "@/src/lib/catalog-cart";
 import {
@@ -37,6 +39,7 @@ import {
 	entryHref,
 	isComponentPage,
 } from "@/src/lib/catalog-entry";
+import { storyCountLabel } from "@/src/lib/publisher-counts";
 
 const ComponentPreview = dynamic(
 	() =>
@@ -170,6 +173,26 @@ function CardMenu({ entry }: { entry: DiscoveryEntry }) {
 const GRID_SIZES = "(min-width: 1280px) 20vw, (min-width: 640px) 33vw, 90vw";
 
 /**
+ * The badges of a publisher card: verified, then its story count. Undefined
+ * when there are none, so the card adds no empty badge row.
+ */
+function publisherBadges(entry: DiscoveryEntry): React.ReactNode {
+	if (!(entry.verified || entry.newsCount)) {
+		return;
+	}
+	return (
+		<>
+			{entry.verified && <EntryBadge variant="verified" />}
+			{entry.newsCount ? (
+				<span className="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full bg-muted px-2 font-medium text-muted-foreground text-xs tabular-nums leading-none">
+					{storyCountLabel(entry.newsCount)}
+				</span>
+			) : null}
+		</>
+	);
+}
+
+/**
  * The catalog card used by every listing in the web app: the shared
  * `EntryCard` with client navigation, resized images, Save and a menu.
  */
@@ -193,7 +216,7 @@ export function CatalogEntryCard({
 	if (entry.variant === "publisher") {
 		return (
 			<EntryCard
-				badges={entry.verified ? <EntryBadge variant="verified" /> : undefined}
+				badges={publisherBadges(entry)}
 				className={className}
 				entry={{ ...entry, featured: false, sponsored: false }}
 				headingLevel={headingLevel}
@@ -207,15 +230,37 @@ export function CatalogEntryCard({
 		);
 	}
 
+	return (
+		<ToolCard
+			badges={badges}
+			className={className}
+			entry={entry}
+			headingLevel={headingLevel}
+			href={href}
+			layout={layout}
+			sizes={sizes}
+		/>
+	);
+}
+
+/** The picture of a tool, skill, MCP server or component card. */
+function toolMedia(
+	entry: DiscoveryEntry,
+	layout: EntryCardLayout,
+	sizes: string
+): React.ReactNode {
+	if (layout === "compact") {
+		return;
+	}
 	// A library with photos of its own components shows those, not its share image.
 	const shots = usableLibraryShots(entry.libraryShots);
-	let media: React.ReactNode;
 	if (shots.length > 0) {
-		media = (
+		return (
 			<LibraryShots shots={layout === "grid" ? shots : shots.slice(0, 1)} />
 		);
-	} else if (isComponentPage(entry)) {
-		media = (
+	}
+	if (isComponentPage(entry)) {
+		return (
 			<ComponentPreview
 				autoPlay={false}
 				className="size-full"
@@ -225,11 +270,37 @@ export function CatalogEntryCard({
 				preview={entry.componentPreview}
 			/>
 		);
-	} else {
-		media = <EntryMedia entry={entry} sizes={sizes} />;
 	}
+	return <EntryMedia entry={entry} sizes={sizes} />;
+}
 
-	return (
+/**
+ * A catalog entry's card with its maker. The gallery card shows its badges
+ * over the picture, where nothing can be clicked, so the maker goes on a
+ * line under the card, outside its article, where the stretched title link
+ * never covers it. The row and compact cards list the maker with their
+ * badges, where the plain publisher line was.
+ */
+function ToolCard({
+	badges,
+	className,
+	entry,
+	headingLevel,
+	href,
+	layout,
+	sizes,
+}: {
+	badges?: React.ReactNode;
+	className?: string;
+	entry: DiscoveryEntry;
+	headingLevel?: "h2" | "h3" | "h4";
+	href: string;
+	layout: EntryCardLayout;
+	sizes: string;
+}) {
+	const maker = entry.brand ?? null;
+	const underCard = maker !== null && layout === "grid";
+	const card = (
 		<EntryCard
 			actions={
 				<>
@@ -237,26 +308,39 @@ export function CatalogEntryCard({
 					<CardMenu entry={entry} />
 				</>
 			}
-			badges={badges}
-			className={className}
-			entry={entry}
+			badges={
+				maker && !underCard ? (
+					<>
+						{badges}
+						<MakerLink className="ml-1" maker={maker} />
+					</>
+				) : (
+					badges
+				)
+			}
+			className={underCard ? undefined : className}
+			// The maker line names the maker, so an empty tagline does not fall
+			// back to the maker's name a second time.
+			entry={underCard ? { ...entry, tagline: entry.tagline || " " } : entry}
 			headingLevel={headingLevel}
 			href={href}
 			imageComponent={CardImage}
 			layout={layout}
 			linkComponent={CardLink}
-			media={layout === "compact" ? undefined : media}
+			media={toolMedia(entry, layout, sizes)}
 			publisher={
-				entry.brand
-					? {
-							logo: entry.brand.logo,
-							name: entry.brand.name,
-							slug: entry.brand.slug,
-							verified: entry.brand.verified,
-						}
-					: null
+				maker && underCard ? { logo: maker.logo, name: maker.name } : null
 			}
 			sharedAt={entry.sharedAt}
 		/>
+	);
+	if (!(maker && underCard)) {
+		return card;
+	}
+	return (
+		<div className={cn("flex flex-col", className)}>
+			{card}
+			<MakerLink className="pt-1 pl-[50px]" maker={maker} />
+		</div>
 	);
 }

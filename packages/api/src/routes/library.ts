@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { withHeldEntryBrands } from "../lib/entry-brands.ts";
 import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
 import {
 	createPersonalCollection,
@@ -22,11 +23,12 @@ library.use("*", requireUserMiddleware());
 library.get("/", async (c) => {
 	const user = c.get("user") as { id: string };
 	const { Save } = await import("@updatenight/db");
-	const saves = await Save.find({ userId: user.id, organizationId: null })
+	const saves = (await Save.find({ userId: user.id, organizationId: null })
 		.sort({ createdAt: -1 })
 		.populate({ path: "entryId", select: ENTRY_LIST_FIELDS })
-		.lean();
-	return c.json(saves);
+		.lean()) as Record<string, unknown>[];
+	// Each saved entry with its maker, as the entry lists answer it.
+	return c.json(await withHeldEntryBrands(saves));
 });
 
 // Collections CRUD

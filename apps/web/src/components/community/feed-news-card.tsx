@@ -7,11 +7,12 @@ import Link from "next/link";
 import { useState } from "react";
 import type { NewsStory } from "@/src/components/news/news-card";
 import {
-	formatNewsDate,
-	sourceHost,
-	sourceIconUrl,
-	withRef,
-} from "@/src/lib/news";
+	OutletLink,
+	OutletPicture,
+	outletName,
+	outletPictureUrl,
+} from "@/src/components/news/outlet-link";
+import { formatNewsDate, sourceHost, withRef } from "@/src/lib/news";
 
 /**
  * One row of the home feed: who on the left, what they say on the right.
@@ -33,28 +34,28 @@ function NewsMark() {
 	);
 }
 
-/** The site icon of a source in a soft square: news is square, people round. */
-function SourceTile({ url }: { url: string }) {
-	const icon = sourceIconUrl(url);
+/**
+ * The picture of a source in a soft square: news is square, people round.
+ * Like a person's picture it opens the profile, for the mouse only; the name
+ * beside it is the link for the keyboard and screen readers.
+ */
+function SourceTile({ story }: { story: NewsStory }) {
 	return (
-		<span
-			aria-hidden="true"
-			className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-frame transition-colors duration-200 group-hover/row:bg-frame-hover"
+		<OutletLink
+			className="flex size-10 shrink-0 justify-center rounded-[10px] bg-frame transition-colors duration-200 before:hidden group-hover/row:bg-frame-hover"
+			mouseOnly
+			story={story}
 		>
-			{icon ? (
-				// biome-ignore lint/performance/noImgElement: 20px site icon from another host
-				<img
-					alt=""
+			{outletPictureUrl(story) ? (
+				<OutletPicture
 					className="size-5 rounded-[5px] dark:bg-white"
-					height={20}
-					loading="lazy"
-					src={icon}
-					width={20}
+					size={20}
+					story={story}
 				/>
 			) : (
 				<Newspaper className="size-5 text-foreground/50" strokeWidth={1.8} />
 			)}
-		</span>
+		</OutletLink>
 	);
 }
 
@@ -81,12 +82,10 @@ export function FeedNewsCard({
 		<article
 			className={`${FEED_ROW} group/row transition-colors duration-200 hover:bg-frame/60`}
 		>
-			<SourceTile url={story.sourceUrl} />
+			<SourceTile story={story} />
 			<div className="min-w-0 flex-1">
 				<p className={FEED_ROW_HEAD}>
-					<span className="truncate font-semibold text-foreground">
-						{story.sourceName}
-					</span>
+					<OutletLink className="font-semibold text-foreground" story={story} />
 					<NewsMark />
 					{date && (
 						<time
@@ -163,38 +162,36 @@ export function FeedNewsCard({
 	);
 }
 
-/** One headline of the digest: site icon, headline, and the site at the end. */
+/**
+ * One headline of the digest: source picture, headline, and the source at
+ * the end. The headline link stretches over the line; the source links its
+ * outlet above it, so no link sits inside another.
+ */
 function DigestLine({ story }: { story: NewsStory }) {
-	const icon = sourceIconUrl(story.sourceUrl);
 	return (
-		<li>
+		<li className="relative flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition-colors duration-150 hover:bg-frame-hover sm:items-center">
+			{outletPictureUrl(story) ? (
+				<OutletPicture
+					className="mt-0.5 size-4 shrink-0 rounded-[4px] sm:mt-0 dark:bg-white"
+					size={16}
+					story={story}
+				/>
+			) : (
+				<span aria-hidden="true" className="size-4 shrink-0" />
+			)}
 			<a
-				className="flex items-start gap-2.5 rounded-xl px-2.5 py-2 outline-none transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring sm:items-center"
+				className="line-clamp-2 min-w-0 flex-1 text-[14.5px] text-foreground leading-snug outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring sm:line-clamp-1"
 				href={withRef(story.sourceUrl)}
 				rel="noopener noreferrer"
 				target="_blank"
 			>
-				{icon ? (
-					// biome-ignore lint/performance/noImgElement: 16px site icon from another host
-					<img
-						alt=""
-						className="mt-0.5 size-4 shrink-0 rounded-[4px] sm:mt-0 dark:bg-white"
-						height={16}
-						loading="lazy"
-						src={icon}
-						width={16}
-					/>
-				) : (
-					<span aria-hidden="true" className="size-4 shrink-0" />
-				)}
-				<span className="line-clamp-2 min-w-0 flex-1 text-[14.5px] text-foreground leading-snug sm:line-clamp-1">
-					{story.title}
-					<span className="sr-only"> (opens in a new tab)</span>
-				</span>
-				<span className="hidden max-w-36 shrink-0 truncate text-[12.5px] text-foreground/45 sm:inline">
-					{story.sourceName}
-				</span>
+				{story.title}
+				<span className="sr-only"> (opens in a new tab)</span>
 			</a>
+			<OutletLink
+				className="hidden max-w-36 shrink-0 text-[12.5px] text-foreground/45 sm:inline-flex"
+				story={story}
+			/>
 		</li>
 	);
 }
@@ -204,7 +201,7 @@ function DigestLine({ story }: { story: NewsStory }) {
  * line, each opening its story, and the way to the news page under them.
  */
 export function FeedNewsDigest({ stories }: { stories: NewsStory[] }) {
-	const sources = new Set(stories.map((story) => story.sourceName)).size;
+	const sources = new Set(stories.map(outletName)).size;
 	return (
 		<article className={FEED_ROW}>
 			{/* Two sheets, one behind the other: more than one story. */}
@@ -220,7 +217,10 @@ export function FeedNewsDigest({ stories }: { stories: NewsStory[] }) {
 						{stories.length} more stories
 					</span>
 					<span className="truncate font-normal text-[14px] text-foreground/45">
-						from {sources === 1 ? stories[0]?.sourceName : `${sources} sources`}
+						from{" "}
+						{sources === 1 && stories[0]
+							? outletName(stories[0])
+							: `${sources} sources`}
 					</span>
 				</h3>
 				<div className="mt-2.5 rounded-2xl bg-frame p-1.5">

@@ -198,6 +198,27 @@ describe("news stage", () => {
 		expect(fake.News.docs[0]?.sourceKey).toBe("https://keyed.dev/post");
 	});
 
+	test("a written story carries the profile of its outlet; no outlet still writes it", async () => {
+		const fake = setup();
+		const asked: string[][] = [];
+		fake.deps.outlets = {
+			brandIdFor: (url, name) => {
+				asked.push([url, name]);
+				return Promise.resolve(url.includes("acme") ? "brand-acme" : undefined);
+			},
+			outletFor: () => Promise.reject(new Error("not used")),
+			refFor: () => Promise.reject(new Error("not used")),
+		};
+		fake.RawSource.seed(newsRow("https://acme.dev/post"));
+		fake.RawSource.seed(newsRow("https://nobody.dev/post"));
+		await runNews(fake.deps);
+		const byUrl = (url: string) => fake.News.one({ sourceUrl: url });
+		expect(byUrl("https://acme.dev/post")?.brandId).toBe("brand-acme");
+		expect(byUrl("https://nobody.dev/post")).toBeDefined();
+		expect(byUrl("https://nobody.dev/post")?.brandId).toBeUndefined();
+		expect(asked).toContainEqual(["https://acme.dev/post", "Acme Blog"]);
+	});
+
 	test("a story another run wrote meanwhile is linked, not written twice", async () => {
 		const url = "https://race.dev/post";
 		let other: string | undefined;

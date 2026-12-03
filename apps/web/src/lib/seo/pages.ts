@@ -89,23 +89,60 @@ export const publishersListMetadata = listPageMetadata({
 	path: "/publishers",
 });
 
+/** What a publisher page shows: its entries, and its stories by page. */
+export interface PublisherPageCounts {
+	entries: number;
+	/** The page of stories shown, from 1. */
+	page?: number;
+	/** How many pages of stories there are. */
+	pages?: number;
+	stories?: number;
+}
+
+function publisherFallbackDescription(
+	name: string,
+	entries: number,
+	stories: number
+): string {
+	if (entries === 0 && stories > 0) {
+		return `News stories from ${name} on ${SITE_NAME}, newest first.`;
+	}
+	if (stories > 0) {
+		return `Tools, agent skills and MCP servers by ${name}, and its news stories, on ${SITE_NAME}.`;
+	}
+	return `Tools, agent skills and MCP servers by ${name} on ${SITE_NAME}.`;
+}
+
 /**
- * Metadata of a publisher page. A publisher without published entries is a
- * thin page, so it stays out of the index until it has some.
+ * Metadata of a publisher page. A publisher with no published entries and
+ * no stories is a thin page, so it stays out of the index until it has
+ * some. Page 2 and later of its stories point the canonical at themselves,
+ * like the news list, and a page past the last one is not indexed.
  */
 export function publisherMetadata(
 	publisher: { description?: string; name: string; slug: string },
-	entryCount: number
+	{ entries, page = 1, pages = 1, stories = 0 }: PublisherPageCounts
 ): Metadata {
 	const description =
 		publisher.description?.trim() ||
-		`Tools, agent skills and MCP servers by ${publisher.name} on ${SITE_NAME}.`;
+		publisherFallbackDescription(publisher.name, entries, stories);
+	const base = `/publishers/${encodeURIComponent(publisher.slug)}`;
+	const empty = entries === 0 && stories === 0;
+	if (page > 1) {
+		return buildMetadata({
+			title: `${publisher.name} (page ${page})`,
+			description,
+			path: `${base}?page=${page}`,
+			type: "profile",
+			noindex: empty || page > pages,
+		});
+	}
 	return buildMetadata({
 		title: publisher.name,
 		description,
-		path: `/publishers/${encodeURIComponent(publisher.slug)}`,
+		path: base,
 		type: "profile",
-		noindex: entryCount === 0,
+		noindex: empty,
 	});
 }
 

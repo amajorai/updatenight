@@ -45,9 +45,6 @@ export const ENTRY_LIST_FIELDS =
 export const ENTRY_DETAIL_EXCLUDED_FIELDS =
 	"-source -addedBy -aiModel -aiProcessed -aiProcessedAt -componentSyncNote -github.error";
 
-/** Brand fields embedded in the public detail response. */
-export const ENTRY_DETAIL_BRAND_FIELDS = "name slug logo";
-
 /** GitHub's generated link previews: text cards, not real pictures. */
 export const GITHUB_PREVIEW_IMAGE = /^https:\/\/opengraph\.githubassets\.com\//;
 

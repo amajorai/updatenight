@@ -17,6 +17,9 @@ const newsSchema = new Schema(
 		// admin form and on stories written before the key existed.
 		sourceKey: { type: String },
 		sourceName: { type: String, required: true },
+		// The outlet the story comes from, as a publisher profile. Set by the
+		// news linker from sourceUrl; unset when the address names no outlet.
+		brandId: { type: Schema.Types.ObjectId, ref: "Brand" },
 		postedAt: { type: Date, required: true },
 		ingestedAt: { type: Date, required: true },
 		topics: { type: [String], default: [] },
@@ -81,6 +84,8 @@ export const NEWS_TEXT_INDEX = {
 } as const;
 newsSchema.index(NEWS_TEXT_INDEX.fields, { weights: NEWS_TEXT_INDEX.weights });
 newsSchema.index({ status: 1, postedAt: -1 });
+// The stories of one outlet, newest first (`GET /api/brands/:slug/news`).
+newsSchema.index({ brandId: 1, status: 1, postedAt: -1 });
 // Partial, so the stories without a key never clash; mongoose builds it on
 // start like the other indexes of this model.
 newsSchema.index(

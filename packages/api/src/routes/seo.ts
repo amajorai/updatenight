@@ -73,22 +73,23 @@ export const STATIC_SITEMAP_PATHS: SitemapPath[] = [
 	{ path: "/pricing", priority: "0.7" },
 ];
 
-/** Published entries plus every publisher that has a published entry. */
+/**
+ * Published entries plus every publisher with something public on its page:
+ * a published entry or, for a news outlet, a published story.
+ */
 async function loadSitemapPaths(): Promise<{
 	entries: SitemapPath[];
 	publishers: SitemapPath[];
 }> {
 	const { Brand, Entry } = await connectedDb();
 
-	const [entries, brandIds] = await Promise.all([
+	const [entries, brandFilter] = await Promise.all([
 		Entry.find({ status: "published" })
 			.select("kind slug updatedAt componentLibrarySlug componentSlug")
 			.lean<SitemapEntryDoc[]>(),
-		Entry.distinct("brandId", { status: "published" }),
+		publishedBrandFilter(),
 	]);
-	const brands = await Brand.find({ _id: { $in: brandIds } })
-		.select("slug updatedAt")
-		.lean();
+	const brands = await Brand.find(brandFilter).select("slug updatedAt").lean();
 
 	return {
 		entries: entries.flatMap((entry) => {
@@ -180,9 +181,26 @@ function isEntryPart(part: SitemapPart): part is EntryPart {
 	return part in PART_ENTRY_FILTER;
 }
 
+/**
+ * The publishers the sitemap lists: the makers of a published entry and the
+ * outlets of a published news story, each once. A publisher with neither has
+ * an empty page and stays out.
+ */
 async function publishedBrandFilter() {
-	const { Entry } = await import("@updatenight/db");
-	const brandIds = await Entry.distinct("brandId", PUBLISHED);
+	const { Entry, News } = await import("@updatenight/db");
+	const [makerIds, outletIds] = await Promise.all([
+		Entry.distinct("brandId", PUBLISHED),
+		News.distinct("brandId", PUBLISHED),
+	]);
+	const seen = new Set<string>();
+	const brandIds = [...makerIds, ...outletIds].filter((id) => {
+		const key = id === null || id === undefined ? "" : String(id);
+		if (!key || seen.has(key)) {
+			return false;
+		}
+		seen.add(key);
+		return true;
+	});
 	return { _id: { $in: brandIds } };
 }
 

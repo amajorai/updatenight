@@ -13,15 +13,38 @@ export interface LibraryPreviewShot {
 	url: string;
 }
 
+/** The maker of an entry, as the list API embeds it on each item. */
+export interface EntryMaker {
+	logo?: string;
+	name: string;
+	slug: string;
+	verified?: boolean;
+}
+
+/**
+ * The maker of an API list item, or null when it has none. Only the fields a
+ * card shows are kept, and a maker without a name or slug is no maker, so a
+ * card never links to an empty profile address.
+ */
+export function entryMaker(item: {
+	brand?: Partial<EntryMaker> | null;
+}): EntryMaker | null {
+	const brand = item.brand;
+	if (!(brand?.name && brand.slug)) {
+		return null;
+	}
+	return {
+		name: brand.name,
+		slug: brand.slug,
+		...(brand.logo ? { logo: brand.logo } : {}),
+		...(brand.verified ? { verified: true } : {}),
+	};
+}
+
 /** The shape every catalog listing maps API entries into before rendering cards. */
 export interface DiscoveryEntry {
 	_id: string;
-	brand?: {
-		name: string;
-		slug: string;
-		logo?: string;
-		verified?: boolean;
-	} | null;
+	brand?: EntryMaker | null;
 	categories: string[];
 	componentLibrarySlug?: string;
 	componentPreview?: ComponentPreview;
@@ -33,6 +56,8 @@ export interface DiscoveryEntry {
 	/** A library's component photos (list API `previewShots`); shown instead of its share image. */
 	libraryShots?: LibraryPreviewShot[];
 	name: string;
+	/** A publisher's published news stories, shown on its card when any. */
+	newsCount?: number;
 	ogImage?: string;
 	pricing: PricingTier;
 	screenshots?: string[];

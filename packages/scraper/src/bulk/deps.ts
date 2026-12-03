@@ -1,4 +1,5 @@
 import type { queryObject } from "@updatenight/ai";
+import type { OutletLinker } from "../outlets/outlet-link.ts";
 import { assertAiLogin } from "./claude-login.ts";
 import {
 	type ContentDeps,
@@ -64,6 +65,11 @@ export interface PipelineDeps {
 	 * indexing; the bulk pipeline itself makes no embedding calls.
 	 */
 	onEntryWritten?: (entry: WrittenEntry) => Promise<void>;
+	/**
+	 * Finds or makes the publisher profile of a story's outlet. Unset in
+	 * tests: the news stage then writes news without an outlet.
+	 */
+	outlets?: OutletLinker;
 	resolveBrandId: (
 		brand: { brandName?: string; brandWebsite?: string },
 		repoUrl?: string
@@ -87,6 +93,8 @@ export async function loadPipelineDeps(
 	const newsImages = await loadNewsImageDeps().catch(() => undefined);
 	const fetchContent = (url: string) => fetchSourceContent(url, contentDeps);
 	const log = (line: string) => console.log(line);
+	const { loadOutletLinker } = await import("../outlets/outlet-link.ts");
+	const outlets = await loadOutletLinker(log).catch(() => undefined);
 	const covers = ai.isR2Configured()
 		? createCoverServices({
 				fetchContent,
@@ -97,6 +105,7 @@ export async function loadPipelineDeps(
 		: undefined;
 	return {
 		newsImages,
+		outlets,
 		connect: db.connectMongo,
 		models: {
 			Entry: db.Entry,

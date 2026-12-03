@@ -1,7 +1,9 @@
 import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
+import type { EntryMaker } from "@/src/lib/catalog-entry";
 
 export interface SearchEntry {
 	_id: string;
+	brand?: EntryMaker | null;
 	categories: string[];
 	componentLibrarySlug?: string;
 	componentPreview?: ComponentPreview;

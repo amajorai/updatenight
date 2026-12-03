@@ -76,13 +76,18 @@ export function NewsFilters({
 	);
 }
 
-/** Newer and older links under the grid. */
+/**
+ * Newer and older links under a grid of stories. `hrefFor` gives the
+ * address of a page, so the news page and a publisher's stories share it.
+ */
 export function NewsPager({
-	category,
+	hrefFor,
+	label = "More news",
 	page,
 	pages,
 }: {
-	category?: string;
+	hrefFor: (page: number) => string;
+	label?: string;
 	page: number;
 	pages: number;
 }) {
@@ -92,11 +97,11 @@ export function NewsPager({
 	const link = cn(PILL, "bg-frame text-foreground hover:bg-frame-hover");
 	return (
 		<nav
-			aria-label="More news"
+			aria-label={label}
 			className="mt-12 flex items-center justify-center gap-3"
 		>
 			{page > 1 && (
-				<Link className={link} href={newsHref(category, page - 1)}>
+				<Link className={link} href={hrefFor(page - 1)}>
 					Newer
 				</Link>
 			)}
@@ -104,7 +109,7 @@ export function NewsPager({
 				Page {page} of {pages}
 			</span>
 			{page < pages && (
-				<Link className={link} href={newsHref(category, page + 1)}>
+				<Link className={link} href={hrefFor(page + 1)}>
 					Older
 				</Link>
 			)}

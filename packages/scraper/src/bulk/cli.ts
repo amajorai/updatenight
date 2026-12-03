@@ -18,6 +18,7 @@
  *   bun run bulk deal-contacts [--limit N] [--concurrency N] [--dry-run]
  *   bun run bulk status
  *   bun run bulk deal-invites --campaign <slug> --kind invite|reminder [--dry-run] [--out <dir>]
+ *   bun run bulk outlets  [--limit N] [--dry-run]  (a publisher profile for the outlet of every news story)
  *
  * deal-invites is a dry run unless both send switches are set
  * (DEALS_EMAIL_ENABLED and DEALS_EMAIL_TEMPLATE_APPROVED) and --dry-run is
@@ -48,10 +49,6 @@
  * and nothing is duplicated. Exit code 2 means every Claude subscription
  * account is at its limit; the message says when to run again.
  */
-import {
-	parseDealInviteArgs,
-	runDealInvitesCommand,
-} from "../deal-invites/command.ts";
 import { errorMessage } from "../error-text.ts";
 import {
 	runComponentsAi,
@@ -77,6 +74,7 @@ import { runNewsRelated } from "./news-related.ts";
 import { runNormalizeCategories } from "./normalize-categories.ts";
 import { runPipeline } from "./pipeline.ts";
 import type { ShareKind } from "./shares.ts";
+import { runStandaloneCommand } from "./standalone-commands.ts";
 import { runTriage } from "./triage.ts";
 
 const COMMANDS = [
@@ -384,10 +382,9 @@ async function runDealsCommand(args: CliArgs): Promise<boolean> {
 }
 
 async function main(argv: readonly string[]): Promise<number> {
-	if (argv[0] === "deal-invites") {
-		// Needs only the local database, not the Claude pool or the fetchers.
-		await runDealInvitesCommand(parseDealInviteArgs(argv.slice(1)));
-		return 0;
+	const standalone = await runStandaloneCommand(argv);
+	if (standalone !== null) {
+		return standalone;
 	}
 	const args = parseCliArgs(argv);
 	if (await runDealsCommand(args)) {

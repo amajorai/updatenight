@@ -1,4 +1,5 @@
 import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
+import type { EntryMaker } from "@/src/lib/catalog-entry";
 
 export interface SavedEntry {
 	_id: string;
@@ -18,6 +19,7 @@ export interface SavedEntry {
 		componentLibrarySlug?: string;
 		componentPreview?: ComponentPreview;
 		componentSlug?: string;
+		brand?: EntryMaker | null;
 	};
 	note?: string;
 	tags: string[];

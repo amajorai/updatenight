@@ -79,6 +79,16 @@ export const ingestAllDiscordChannels = asyncMock(() => {
 export const ingestTelegramPosts = asyncMock((days: number) => {
 	scraperCalls.push(`ingestTelegramPosts:${days}`);
 });
+// The outlet the linker answers for a source address: the publisher of its
+// host here, and none for a host that is not listed.
+export const OUTLET_OF_HOST: Record<string, string> = {
+	"news.example.test": "0000000000000000000000a1",
+	"other.example.test": "0000000000000000000000a2",
+};
+export const linkStoryOutlet = asyncMock(
+	(sourceUrl: string, _sourceName: string) =>
+		OUTLET_OF_HOST[new URL(sourceUrl).hostname]
+);
 const claimAndRun = asyncMock((sourceKind: string) => `claimed-${sourceKind}`);
 const pipelineCounts = asyncMock(() => ({
 	ingested: 4,
@@ -136,6 +146,7 @@ mock.module("@updatenight/scraper", () => ({
 	ingestAllDiscordChannels,
 	ingestGithubStars,
 	ingestTelegramPosts,
+	linkStoryOutlet,
 	pipelineCounts,
 	runComponentLibraryImport,
 	runDiscordImport,

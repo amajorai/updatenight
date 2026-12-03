@@ -1,9 +1,11 @@
+import type { NewsOutlet } from "@updatenight/types";
 import type { Metadata } from "next";
 import { getPayment } from "@/src/actions/get-payment";
 import { DashboardClient } from "@/src/components/dashboard-client";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
+import { type EntryMaker, entryMaker } from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
@@ -12,6 +14,7 @@ export const metadata: Metadata = {
 
 interface NewsItem {
 	_id: string;
+	outlet?: NewsOutlet;
 	postedAt: string;
 	sourceName: string;
 	sourceUrl: string;
@@ -37,6 +40,7 @@ interface DashboardData {
 
 interface ApiEntry {
 	_id: string;
+	brand?: EntryMaker | null;
 	categories: string[];
 	featured: boolean;
 	kind: "tool" | "skill" | "mcp";
@@ -51,6 +55,7 @@ interface ApiEntry {
 
 interface ApiNewsItem {
 	_id: string;
+	outlet?: NewsOutlet;
 	postedAt: string;
 	sourceName: string;
 	sourceUrl: string;
@@ -71,6 +76,7 @@ function mapEntry(e: ApiEntry): DiscoveryEntry {
 		ogImage: e.ogImage,
 		sponsored: e.sponsored ?? false,
 		featured: e.featured ?? false,
+		brand: entryMaker(e),
 	};
 }
 
@@ -87,6 +93,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
 			summary: n.summary,
 			sourceUrl: n.sourceUrl,
 			sourceName: n.sourceName,
+			outlet: n.outlet,
 			postedAt: n.postedAt,
 			topics: n.topics ?? [],
 		}));

@@ -119,21 +119,39 @@ export type EntrySourceKind =
 export interface Brand {
 	_id: string;
 	createdAt: Date;
+	/** "news" when the news linker made this publisher for an outlet. */
+	createdFrom?: "news";
 	description?: string;
 	logo?: string;
 	name: string;
+	/**
+	 * Its published news stories. Set only by the publisher detail and by the
+	 * list of news outlets; unset in every other answer.
+	 */
+	newsCount?: number;
 	orgId?: string;
+	/** The address its news stories come from, when it publishes news. */
+	outletKey?: string;
 	slug: string;
 	updatedAt: Date;
 	verified: boolean;
 	website?: string;
 }
 
+/**
+ * The maker of an entry as the entry lists and the entry detail embed it.
+ * `logo` is unset when the publisher has none.
+ */
+export type EntryBrand = Pick<Brand, "_id" | "name" | "slug" | "logo"> & {
+	verified?: boolean;
+};
+
 export interface Entry {
 	_id: string;
 	addedBy?: string;
 	body?: EntryBody;
-	brand?: Pick<Brand, "_id" | "name" | "slug" | "logo">;
+	/** Set by the lists and the detail when the entry has a maker. */
+	brand?: EntryBrand;
 	brandId?: string;
 	categories: string[];
 	/** End of a running category placement, when the entry has one. */

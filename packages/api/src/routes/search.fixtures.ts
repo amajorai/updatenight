@@ -37,6 +37,8 @@ export const stubs = {
 	textRows: [] as Row[],
 	prefixRows: [] as Row[],
 	textFailure: undefined as Error | undefined,
+	// The publishers the maker lookup of an answer can find.
+	brands: [] as Row[],
 	// Whether the query's embedding is in the cache. The stand-in follows the
 	// contract of the real search: the hook runs only for an uncached query,
 	// before any provider call.
@@ -80,6 +82,18 @@ export const find = mock((filter: Row, projection?: Row) => {
 		return "name" in filter ? stubs.prefixRows : stubs.resultEntries;
 	}, call);
 });
+// Every publisher query the maker lookup ran: its filter and its fields.
+export const brandQueries: { filter: Row; select?: string }[] = [];
+export const findBrands = mock((filter: Row) => {
+	const query: { filter: Row; select?: string } = { filter };
+	brandQueries.push(query);
+	const ids = ((filter._id as Row | undefined)?.$in ?? []) as string[];
+	const log: QueryLog = {};
+	return fakeQuery(() => {
+		query.select = log.select;
+		return stubs.brands.filter((brand) => ids.includes(String(brand._id)));
+	}, log);
+});
 export const hasEntryVectors = mock(() => Promise.resolve(true));
 export const budgets = fakeBudgetDatabase();
 
@@ -90,6 +104,7 @@ mock.module("../lib/quota.ts", () => ({
 }));
 mock.module("@updatenight/ai", () => ({ semanticSearch }));
 mock.module("@updatenight/db", () => ({
+	Brand: { find: findBrands },
 	connectMongo: budgets.connectMongo,
 	Entry: { find },
 	hasEntryVectors,
@@ -163,6 +178,9 @@ export function resetSearchFixtures() {
 	stubs.prefixRows = [];
 	stubs.textFailure = undefined;
 	findCalls.length = 0;
+	stubs.brands = [];
+	brandQueries.length = 0;
+	findBrands.mockClear();
 	stubs.embeddingCached = false;
 	budgets.reset();
 	resetSemanticSearchReady();

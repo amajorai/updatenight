@@ -16,14 +16,13 @@ import {
 	adminEventPatchSchema,
 	eventInputSchema,
 } from "../lib/community-schemas.ts";
-import {
-	notifyEntriesPublished,
-	notifyNewsPublished,
-} from "../lib/indexnow-publish.ts";
+import { notifyEntriesPublished } from "../lib/indexnow-publish.ts";
+import { unlinkStoriesOf } from "../lib/outlet-brands.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { adminAutoScrape } from "./admin-auto-scrape.ts";
 import { adminDeals } from "./admin-deals.ts";
+import { adminNews } from "./admin-news.ts";
 import { assertOrgMember } from "./organizations.ts";
 
 const admin = new Hono<AppEnv>();
@@ -471,60 +470,6 @@ admin.delete("/entries/:id/hard", async (c) => {
 		actorId: user.id,
 		action: "entry.delete",
 		targetId: id,
-	});
-	return c.json({ ok: true });
-});
-
-admin.get("/news", async (c) => {
-	const { News } = await import("@updatenight/db");
-	const news = await News.find({}).sort({ createdAt: -1 }).limit(100).lean();
-	return c.json(news);
-});
-
-admin.post("/news", async (c) => {
-	const { News, AuditLog } = await import("@updatenight/db");
-	const user = c.get("user") as { id: string };
-	const body = await c.req.json();
-	const item = await News.create({ ...body, ingestedAt: new Date() });
-	await AuditLog.create({
-		actorId: user.id,
-		action: "news.create",
-		targetId: item._id.toString(),
-	});
-	return c.json(item, 201);
-});
-
-admin.patch("/news/:id", async (c) => {
-	const { News, AuditLog } = await import("@updatenight/db");
-	const user = c.get("user") as { id: string };
-	const body = await c.req.json();
-	const item = await News.findByIdAndUpdate(c.req.param("id"), body, {
-		new: true,
-	});
-	if (!item) {
-		return c.json({ error: "Not found" }, 404);
-	}
-	await AuditLog.create({
-		actorId: user.id,
-		action: "news.update",
-		targetId: item._id.toString(),
-	});
-	if (item.status === "published") {
-		notifyNewsPublished().catch(() => {
-			/* fire-and-forget, off unless INDEXNOW_ENABLED */
-		});
-	}
-	return c.json(item);
-});
-
-admin.delete("/news/:id", async (c) => {
-	const { News, AuditLog } = await import("@updatenight/db");
-	const user = c.get("user") as { id: string };
-	await News.findByIdAndDelete(c.req.param("id"));
-	await AuditLog.create({
-		actorId: user.id,
-		action: "news.delete",
-		targetId: c.req.param("id"),
 	});
 	return c.json({ ok: true });
 });
@@ -1052,71 +997,6 @@ admin.patch(
 );
 
 // ---------------------------------------------------------------------------
-// News bulk operations
-// ---------------------------------------------------------------------------
-
-admin.post(
-	"/news/bulk-delete",
-	zValidator("json", z.object({ ids: z.array(z.string()) })),
-	async (c) => {
-		const { News } = await import("@updatenight/db");
-		const { ids } = c.req.valid("json");
-		await News.deleteMany({ _id: { $in: ids } });
-		return c.json({ ok: true });
-	}
-);
-
-admin.post(
-	"/news/bulk-publish",
-	zValidator("json", z.object({ ids: z.array(z.string()) })),
-	async (c) => {
-		const { News } = await import("@updatenight/db");
-		const { ids } = c.req.valid("json");
-		await News.updateMany({ _id: { $in: ids } }, { status: "published" });
-		notifyNewsPublished().catch(() => {
-			/* fire-and-forget, off unless INDEXNOW_ENABLED */
-		});
-		return c.json({ ok: true });
-	}
-);
-
-admin.post(
-	"/news/bulk-process",
-	zValidator("json", z.object({ ids: z.array(z.string()) })),
-	async (c) => {
-		const { processNewsById } = await import("@updatenight/ai");
-		const { ids } = c.req.valid("json");
-		for (const id of ids) {
-			processNewsById(id)
-				.then((r) => {
-					if (!r.ok) {
-						console.error(`[admin] processNewsById ${id} failed:`, r.error);
-					}
-				})
-				.catch((err) => {
-					console.error(`[admin] processNewsById ${id} threw:`, err);
-				});
-		}
-		return c.json({ ok: true });
-	}
-);
-
-admin.post("/news/:id/process", async (c) => {
-	const { processNewsById } = await import("@updatenight/ai");
-	const id = c.req.param("id");
-	processNewsById(id)
-		.then((r) => {
-			if (!r.ok) {
-				console.error(`[admin] processNewsById ${id} failed:`, r.error);
-			}
-		})
-		.catch((err) => {
-			console.error(`[admin] processNewsById ${id} threw:`, err);
-		});
-	return c.json({ ok: true });
-});
-
-// ---------------------------------------------------------------------------
 // Admin users management
 // ---------------------------------------------------------------------------
 
@@ -1386,6 +1266,8 @@ admin.post(
 	async (c) => {
 		const { Brand } = await import("@updatenight/db");
 		const { ids } = c.req.valid("json");
+		// Their news stories lose the outlet, so the next sweep links them again.
+		await unlinkStoriesOf(ids);
 		await Brand.deleteMany({ _id: { $in: ids } });
 		return c.json({ ok: true });
 	}
@@ -1446,6 +1328,7 @@ admin.delete("/brands/:id", async (c) => {
 	if (!Brand.base.isValidObjectId(id)) {
 		return c.json({ error: "Not found" }, 404);
 	}
+	await unlinkStoriesOf([id]);
 	await Brand.findByIdAndDelete(id);
 	return c.json({ ok: true });
 });
@@ -1801,5 +1684,6 @@ admin.post(
 // Deals campaigns and deals: /campaigns, /deals (behind the guard above).
 admin.route("/", adminDeals);
 admin.route("/", adminAutoScrape);
+admin.route("/", adminNews);
 
 export { admin };

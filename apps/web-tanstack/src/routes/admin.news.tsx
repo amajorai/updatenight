@@ -49,11 +49,18 @@ export const createNews = createServerFn({ method: "POST" }).middleware([adminMi
 		try {
 			const { connectMongo, News } = await import("@updatenight/db");
 			await connectMongo();
+			const sourceUrl = data.sourceUrl.trim();
+			const sourceName = data.sourceName.trim();
+			// The story's outlet profile; a failed lookup answers undefined and
+			// never fails the save (the next outlet sweep tries again).
+			const { linkStoryOutlet } = await import("@updatenight/scraper");
+			const brandId = await linkStoryOutlet(sourceUrl, sourceName);
 			await News.create({
 				title: data.title.trim(),
 				summary: data.summary.trim(),
-				sourceUrl: data.sourceUrl.trim(),
-				sourceName: data.sourceName.trim(),
+				sourceUrl,
+				sourceName,
+				...(brandId ? { brandId } : {}),
 				postedAt: new Date(data.postedAt),
 				ingestedAt: new Date(),
 				topics: data.topics.split(",").map((s) => s.trim()).filter(Boolean),
@@ -65,6 +72,23 @@ export const createNews = createServerFn({ method: "POST" }).middleware([adminMi
 			return { ok: false, error: err instanceof Error ? err.message : "Failed to create" };
 		}
 	});
+
+/**
+ * When an edit changes a story's address, links the outlet of the new one
+ * into `patch`. Answers true when the new address has no outlet, so the old
+ * link is removed and the next outlet sweep tries again.
+ */
+async function relinkOutlet(id: string, patch: Record<string, unknown>): Promise<boolean> {
+	if (typeof patch.sourceUrl !== "string") return false;
+	const { News } = await import("@updatenight/db");
+	const current = (await News.findById(id).select("sourceUrl sourceName").lean()) as { sourceName?: string; sourceUrl?: string } | null;
+	if (!current || current.sourceUrl === patch.sourceUrl) return false;
+	const { linkStoryOutlet } = await import("@updatenight/scraper");
+	const name = typeof patch.sourceName === "string" ? patch.sourceName : (current.sourceName ?? "");
+	const brandId = await linkStoryOutlet(patch.sourceUrl, name);
+	if (brandId) patch.brandId = brandId;
+	return !brandId;
+}
 
 export const updateNews = createServerFn({ method: "POST" }).middleware([adminMiddleware])
 	.inputValidator((data: { id: string } & Partial<NewsInput>) => data)
@@ -81,7 +105,8 @@ export const updateNews = createServerFn({ method: "POST" }).middleware([adminMi
 			if (rest.postedAt !== undefined) patch.postedAt = new Date(rest.postedAt);
 			if (rest.topics !== undefined) patch.topics = rest.topics.split(",").map((s) => s.trim()).filter(Boolean);
 			if (rest.status !== undefined) patch.status = rest.status;
-			await News.findByIdAndUpdate(id, { $set: patch });
+			const unset = await relinkOutlet(id, patch);
+			await News.findByIdAndUpdate(id, { $set: patch, ...(unset ? { $unset: { brandId: 1 } } : {}) });
 			return { ok: true };
 		} catch (err) {
 			return { ok: false, error: err instanceof Error ? err.message : "Failed to update" };

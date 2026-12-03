@@ -106,12 +106,15 @@ describe("public news archive API", () => {
 });
 
 describe("public news list payload and bounds", () => {
-	it("selects only the list fields by default", async () => {
+	// brandId is read for the outlet lookup only; news.outlets.test.ts shows
+	// that no answer carries it.
+	it("selects only the list fields and the outlet reference by default", async () => {
 		const response = await news.request("/");
 
 		expect(response.status).toBe(200);
 		expect(newsLog.select?.split(" ").sort()).toEqual(
 			[
+				"brandId",
 				"category",
 				"postedAt",
 				"sentiment",

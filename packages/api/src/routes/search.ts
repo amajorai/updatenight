@@ -5,6 +5,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
+import { withEntryBrands } from "../lib/entry-brands.ts";
 import { runKeywordSearch, TEXT_SCORE } from "../lib/keyword-search.ts";
 import {
 	admitAnonymousSearch,
@@ -83,6 +84,8 @@ const LIST_FIELDS = {
 	componentSlug: 1,
 	componentPreview: 1,
 	status: 1,
+	// Names the maker, which the answer carries as `brand`.
+	brandId: 1,
 } as const;
 
 // One item of the answer, the same in both modes.
@@ -106,17 +109,20 @@ function toItem(entry: EntryRow, score: number): EntryRow {
 		componentSlug: entry.componentSlug,
 		componentPreview: entry.componentPreview,
 		status: entry.status,
+		brandId: entry.brandId,
 	};
 }
 
-// The one answer of a search, the same shape in both modes. `blurred` is
-// always false and stays only for old clients.
-function answer(
+// The one answer of a search, the same shape in both modes: the found
+// entries, each with its maker (one publisher query for all of them).
+// `blurred` is always false and stays only for old clients.
+async function answer(
 	c: Context<AppEnv>,
-	items: EntryRow[],
+	found: EntryRow[],
 	query: string,
 	mode: SearchMode
 ) {
+	const items = await withEntryBrands(found);
 	return c.json({ items, total: items.length, query, mode, blurred: false });
 }
 

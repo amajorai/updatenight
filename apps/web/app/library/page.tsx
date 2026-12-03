@@ -2,6 +2,7 @@ import type { CatalogEntryKind, ComponentPreview } from "@updatenight/types";
 import type { Metadata } from "next";
 
 import { getServerSession } from "@/src/lib/auth-server";
+import { type EntryMaker, entryMaker } from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 import { LibraryClient } from "./library-client";
 import type { CollectionItem, SavedEntry } from "./types";
@@ -29,6 +30,7 @@ interface ApiSave {
 		componentLibrarySlug?: string;
 		componentPreview?: ComponentPreview;
 		componentSlug?: string;
+		brand?: EntryMaker | null;
 	};
 	note?: string;
 	tags?: string[];
@@ -81,6 +83,7 @@ async function fetchLibraryData(): Promise<{
 					componentLibrarySlug: s.entryId.componentLibrarySlug,
 					componentPreview: s.entryId.componentPreview,
 					componentSlug: s.entryId.componentSlug,
+					brand: entryMaker(s.entryId),
 				},
 			}));
 

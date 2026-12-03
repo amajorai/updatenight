@@ -1,0 +1,142 @@
+import { zValidator } from "@hono/zod-validator";
+import { Hono } from "hono";
+import { z } from "zod";
+import { notifyNewsPublished } from "../lib/indexnow-publish.ts";
+import {
+	linkCreatedStory,
+	relinkEditedStory,
+	storyBeforeEdit,
+} from "../lib/story-outlet-link.ts";
+import type { AppEnv } from "../types.ts";
+
+/**
+ * Admin routes of the news stories: the list, create, edit and delete of
+ * one story, and the bulk actions. Mounted under the admin router, which
+ * checks the admin role.
+ */
+const adminNews = new Hono<AppEnv>();
+
+adminNews.get("/news", async (c) => {
+	const { News } = await import("@updatenight/db");
+	const news = await News.find({}).sort({ createdAt: -1 }).limit(100).lean();
+	return c.json(news);
+});
+
+adminNews.post("/news", async (c) => {
+	const { News, AuditLog } = await import("@updatenight/db");
+	const user = c.get("user") as { id: string };
+	const body = await c.req.json();
+	const item = await News.create({ ...body, ingestedAt: new Date() });
+	// After the story is stored, so a refused story makes no outlet profile.
+	await linkCreatedStory(item);
+	await AuditLog.create({
+		actorId: user.id,
+		action: "news.create",
+		targetId: item._id.toString(),
+	});
+	return c.json(item, 201);
+});
+
+adminNews.patch("/news/:id", async (c) => {
+	const { News, AuditLog } = await import("@updatenight/db");
+	const user = c.get("user") as { id: string };
+	const body = await c.req.json();
+	const before = await storyBeforeEdit(c.req.param("id"), body);
+	const item = await News.findByIdAndUpdate(c.req.param("id"), body, {
+		new: true,
+	});
+	if (!item) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	await relinkEditedStory(item, before);
+	await AuditLog.create({
+		actorId: user.id,
+		action: "news.update",
+		targetId: item._id.toString(),
+	});
+	if (item.status === "published") {
+		notifyNewsPublished().catch(() => {
+			/* fire-and-forget, off unless INDEXNOW_ENABLED */
+		});
+	}
+	return c.json(item);
+});
+
+adminNews.delete("/news/:id", async (c) => {
+	const { News, AuditLog } = await import("@updatenight/db");
+	const user = c.get("user") as { id: string };
+	await News.findByIdAndDelete(c.req.param("id"));
+	await AuditLog.create({
+		actorId: user.id,
+		action: "news.delete",
+		targetId: c.req.param("id"),
+	});
+	return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------------------
+// News bulk operations
+// ---------------------------------------------------------------------------
+
+adminNews.post(
+	"/news/bulk-delete",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { News } = await import("@updatenight/db");
+		const { ids } = c.req.valid("json");
+		await News.deleteMany({ _id: { $in: ids } });
+		return c.json({ ok: true });
+	}
+);
+
+adminNews.post(
+	"/news/bulk-publish",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { News } = await import("@updatenight/db");
+		const { ids } = c.req.valid("json");
+		await News.updateMany({ _id: { $in: ids } }, { status: "published" });
+		notifyNewsPublished().catch(() => {
+			/* fire-and-forget, off unless INDEXNOW_ENABLED */
+		});
+		return c.json({ ok: true });
+	}
+);
+
+adminNews.post(
+	"/news/bulk-process",
+	zValidator("json", z.object({ ids: z.array(z.string()) })),
+	async (c) => {
+		const { processNewsById } = await import("@updatenight/ai");
+		const { ids } = c.req.valid("json");
+		for (const id of ids) {
+			processNewsById(id)
+				.then((r) => {
+					if (!r.ok) {
+						console.error(`[admin] processNewsById ${id} failed:`, r.error);
+					}
+				})
+				.catch((err) => {
+					console.error(`[admin] processNewsById ${id} threw:`, err);
+				});
+		}
+		return c.json({ ok: true });
+	}
+);
+
+adminNews.post("/news/:id/process", async (c) => {
+	const { processNewsById } = await import("@updatenight/ai");
+	const id = c.req.param("id");
+	processNewsById(id)
+		.then((r) => {
+			if (!r.ok) {
+				console.error(`[admin] processNewsById ${id} failed:`, r.error);
+			}
+		})
+		.catch((err) => {
+			console.error(`[admin] processNewsById ${id} threw:`, err);
+		});
+	return c.json({ ok: true });
+});
+
+export { adminNews };

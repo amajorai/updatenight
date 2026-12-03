@@ -3,7 +3,7 @@ import { Check, Globe } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { cache, Suspense } from "react";
+import { cache, Fragment, Suspense } from "react";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import {
 	PRIMARY_ACTION,
@@ -17,18 +17,23 @@ import { PageShare } from "@/src/components/share/page-share";
 import { PublisherShare } from "@/src/components/share/publisher-share";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
+import { publisherCountLabels, storyPages } from "@/src/lib/publisher-counts";
 import { outboundRel } from "@/src/lib/seo/links";
+import { listPageNumber, type SearchParams } from "@/src/lib/seo/metadata";
 import { publisherMetadata } from "@/src/lib/seo/pages";
 import { publisherJsonLd } from "@/src/lib/seo/structured-data";
 import { serverFetch } from "@/src/lib/server-api";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 import { BrandEntries } from "./brand-entries";
+import { BrandStories } from "./brand-stories";
 import { PublisherDashboard } from "./publisher-dashboard";
 
 const PROTOCOL_RE = /^https?:\/\//;
 
 interface Props {
 	params: Promise<{ slug: string }>;
+	/** `page` is the page of the publisher's stories. */
+	searchParams: Promise<SearchParams>;
 }
 
 interface ApiEntry {
@@ -51,6 +56,8 @@ interface ApiBrand {
 	entryCount?: number;
 	logo?: string;
 	name: string;
+	/** Published news stories from this publisher as an outlet. */
+	newsCount?: number;
 	orgId?: string;
 	slug: string;
 	verified: boolean;
@@ -75,6 +82,7 @@ const fetchPublisher = cache(async function fetchPublisher(slug: string) {
 				verified: brand.verified,
 				orgId: brand.orgId,
 			},
+			stories: brand.newsCount ?? 0,
 			entries: entries.map(
 				(e): DiscoveryEntry => ({
 					_id: e._id,
@@ -99,13 +107,21 @@ const fetchPublisher = cache(async function fetchPublisher(slug: string) {
 	}
 });
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-	const { slug } = await params;
+export async function generateMetadata({
+	params,
+	searchParams,
+}: Props): Promise<Metadata> {
+	const [{ slug }, query] = await Promise.all([params, searchParams]);
 	const data = await fetchPublisher(slug);
 	if (!data) {
 		return NOT_FOUND_METADATA;
 	}
-	return publisherMetadata(data.publisher, data.entries.length);
+	return publisherMetadata(data.publisher, {
+		entries: data.entries.length,
+		page: listPageNumber(query),
+		pages: storyPages(data.stories),
+		stories: data.stories,
+	});
 }
 
 async function checkIsMember(orgId: string): Promise<boolean> {
@@ -139,15 +155,18 @@ async function MemberDashboard({
 	) : null;
 }
 
-export default async function PublisherPage({ params }: Props) {
-	const { slug } = await params;
+export default async function PublisherPage({ params, searchParams }: Props) {
+	const [{ slug }, query] = await Promise.all([params, searchParams]);
 	const data = await fetchPublisher(slug);
 	if (!data) {
 		notFound();
 	}
 
-	const { publisher, entries } = data;
+	const { publisher, entries, stories } = data;
 	const isClaimed = !!publisher.orgId;
+	// An outlet with stories and no entries shows only its stories, not
+	// "No published entries yet".
+	const showEntries = entries.length > 0 || stories === 0;
 
 	let websiteHref: string | null = null;
 	if (publisher.website) {
@@ -184,10 +203,12 @@ export default async function PublisherPage({ params }: Props) {
 						</h1>
 						<p className="mt-3 flex flex-wrap items-center gap-2 text-[14px] text-foreground/45">
 							<span>@{publisher.slug}</span>
-							<span aria-hidden="true">·</span>
-							<span>
-								{entries.length} {entries.length === 1 ? "entry" : "entries"}
-							</span>
+							{publisherCountLabels(entries.length, stories).map((label) => (
+								<Fragment key={label}>
+									<span aria-hidden="true">·</span>
+									<span>{label}</span>
+								</Fragment>
+							))}
 							{publisher.verified && (
 								<span className={`${TAG} h-6`}>
 									<Check aria-hidden="true" className="size-3" />
@@ -232,8 +253,17 @@ export default async function PublisherPage({ params }: Props) {
 				</header>
 			</PageShell>
 
-			<div className="mt-4">
-				<BrandEntries entries={entries} />
+			{showEntries && (
+				<div className="mt-4">
+					<BrandEntries entries={entries} />
+				</div>
+			)}
+			<div className={showEntries ? undefined : "mt-8"}>
+				<BrandStories
+					count={stories}
+					page={listPageNumber(query)}
+					slug={publisher.slug}
+				/>
 			</div>
 			<OEmbedLink
 				kind="publisher"

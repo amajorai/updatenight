@@ -15,12 +15,17 @@ let currentBrand: Record<string, unknown> | null = {
 let pendingClaim: Record<string, unknown> | null = null;
 
 const connectMongo = mock(async () => undefined);
-const findBrand = mock((_filter: Record<string, unknown>) =>
-	Object.assign(Promise.resolve(currentBrand), {
+const findBrand = mock((_filter: Record<string, unknown>) => {
+	const query = Object.assign(Promise.resolve(currentBrand), {
 		lean: async () => currentBrand,
-	})
-);
+		select: () => query,
+	});
+	return query;
+});
 const countPublishedEntries = mock(async () => 2);
+const countPublishedStories = mock(
+	async (_filter: Record<string, unknown>) => 5
+);
 let brandListSelect: string | undefined;
 let brandEntriesSelect: string | undefined;
 let brandEntriesFilter: Record<string, unknown> | undefined;
@@ -52,6 +57,7 @@ mock.module("@updatenight/db", () => ({
 	Brand: { find: listBrands, findOne: findBrand },
 	BrandClaim: { create: createClaim, findOne: findPendingClaim },
 	Entry: { countDocuments: countPublishedEntries, find: findBrandEntries },
+	News: { countDocuments: countPublishedStories },
 	client: { db: () => ({ collection: () => ({ findOne: findMember }) }) },
 	connectMongo,
 }));
@@ -80,7 +86,7 @@ afterEach(() => {
 });
 
 describe("publisher directory workflows", () => {
-	it("returns public publisher details with only published entry counts", async () => {
+	it("returns public publisher details with only published entry and story counts", async () => {
 		const response = await brands.request("/vector-atlas");
 
 		expect(response.status).toBe(200);
@@ -89,8 +95,13 @@ describe("publisher directory workflows", () => {
 			slug: "vector-atlas",
 			name: "Vector Atlas",
 			entryCount: 2,
+			newsCount: 5,
 		});
 		expect(countPublishedEntries).toHaveBeenCalledWith({
+			brandId: "brand-1",
+			status: "published",
+		});
+		expect(countPublishedStories).toHaveBeenCalledWith({
 			brandId: "brand-1",
 			status: "published",
 		});

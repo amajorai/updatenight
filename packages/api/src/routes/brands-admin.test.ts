@@ -45,9 +45,9 @@ const Brand = {
 		record(brandCalls, "findOne", args);
 		return fakeQuery(storedBrand);
 	},
-	findOneAndDelete: (...args: unknown[]) => {
-		record(brandCalls, "findOneAndDelete", args);
-		return Promise.resolve(storedBrand);
+	deleteOne: (...args: unknown[]) => {
+		record(brandCalls, "deleteOne", args);
+		return Promise.resolve({ deletedCount: 1 });
 	},
 	findOneAndUpdate: (...args: unknown[]) => {
 		record(brandCalls, "findOneAndUpdate", args);
@@ -72,6 +72,15 @@ const Entry = {
 	},
 };
 
+// Every write to the news stories.
+let storyUpdates: unknown[][] = [];
+const News = {
+	updateMany: (...args: unknown[]) => {
+		storyUpdates.push(args);
+		return Promise.resolve({ modifiedCount: 0 });
+	},
+};
+
 const storage = fakeStorage();
 mock.module("@aws-sdk/client-s3", () => storage.s3Module);
 mock.module("@updatenight/env/server", () => ({ env: storage.env }));
@@ -85,6 +94,7 @@ mock.module("@updatenight/db", () => ({
 	},
 	connectMongo: () => Promise.resolve(),
 	Entry,
+	News,
 }));
 
 const { brands } = await import("./brands.ts");
@@ -108,6 +118,7 @@ beforeEach(() => {
 	membership = null;
 	storedBrand = { _id: BRAND_ID, slug: "acme", name: "Acme" };
 	brandCalls = {};
+	storyUpdates = [];
 	claimCalls = {};
 	pendingClaim = null;
 	entryQuery = {};
@@ -220,7 +231,8 @@ describe("admin brand routes", () => {
 		}
 		expect(brandCalls.create).toBeUndefined();
 		expect(brandCalls.findOneAndUpdate).toBeUndefined();
-		expect(brandCalls.findOneAndDelete).toBeUndefined();
+		expect(brandCalls.deleteOne).toBeUndefined();
+		expect(storyUpdates).toEqual([]);
 		expect(storage.calls).toEqual([]);
 	});
 
@@ -275,10 +287,18 @@ describe("admin brand routes", () => {
 	it("deletes a brand by slug and answers 404 for an unknown one", async () => {
 		viewer = admin;
 		expect(await (await send("DELETE", "/acme")).json()).toEqual({ ok: true });
-		expect(brandCalls.findOneAndDelete?.[0]).toEqual([{ slug: "acme" }]);
+		expect(brandCalls.findOne?.[0]).toEqual([{ slug: "acme" }]);
+		// Its news stories lose the outlet, and only the brand found is deleted.
+		// brands.outlets.test.ts checks the order and the stories themselves.
+		expect(storyUpdates).toEqual([
+			[{ brandId: { $in: [BRAND_ID] } }, { $unset: { brandId: 1 } }],
+		]);
+		expect(brandCalls.deleteOne).toEqual([[{ _id: BRAND_ID }]]);
 
 		storedBrand = null;
 		expect((await send("DELETE", "/gone")).status).toBe(404);
+		expect(storyUpdates).toHaveLength(1);
+		expect(brandCalls.deleteOne).toHaveLength(1);
 	});
 });
 

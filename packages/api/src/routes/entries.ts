@@ -4,9 +4,15 @@ import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
+	ENTRY_BRAND_FIELDS,
+	type EntryBrandRow,
+	entryBrandsOf,
+	toEntryBrand,
+	withEntryBrandsFrom,
+} from "../lib/entry-brands.ts";
+import {
 	buildEntryListFilter,
 	buildEntryListPage,
-	ENTRY_DETAIL_BRAND_FIELDS,
 	ENTRY_DETAIL_EXCLUDED_FIELDS,
 	ENTRY_LIST_FIELDS,
 } from "../lib/entry-list-query.ts";
@@ -22,6 +28,12 @@ import type { AppEnv } from "../types.ts";
 const entries = new Hono<AppEnv>();
 
 const SPONSORED_LABEL = "Sponsored";
+
+/** An entry of the list as the database answers it. */
+type ListedEntry = Record<string, unknown> & {
+	_id: unknown;
+	brandId?: unknown;
+};
 
 // The category sponsors of a kind that run right now, for the first page of
 // the list of that kind. They are a list of their own: the organic query, its
@@ -193,21 +205,23 @@ entries.get(
 			listQuery.select(ENTRY_LIST_FIELDS);
 		}
 		const [items, total, sponsored] = await Promise.all([
-			listQuery.lean(),
+			listQuery.lean() as Promise<ListedEntry[]>,
 			params.withTotal === "true" ? Entry.countDocuments(filter) : undefined,
 			categorySponsors(kind, page.skip === 0),
 		]);
 		const pages =
 			total === undefined ? undefined : Math.ceil(total / page.limit);
-		let listed: unknown[] = items;
+		let listed = items;
 		if (kind === "component-library") {
 			listed = await withComponentCounts(items);
 		} else if (!kind) {
 			listed = await withLibraryStats(items);
 		}
+		// The makers of the page and of its sponsors, in one publisher query.
+		const makers = await entryBrandsOf([...items, ...sponsored]);
 		return c.json({
-			items: listed,
-			sponsored,
+			items: withEntryBrandsFrom(listed, makers),
+			sponsored: withEntryBrandsFrom(sponsored, makers),
 			total,
 			page: page.page,
 			limit: page.limit,
@@ -227,21 +241,25 @@ entries.get("/:kind/:slug", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 	const { brandId } = entry as { brandId?: unknown };
-	const brand = brandId
-		? await Brand.findById(brandId).select(ENTRY_DETAIL_BRAND_FIELDS).lean()
+	const maker = brandId
+		? ((await Brand.findById(brandId)
+				.select(ENTRY_BRAND_FIELDS)
+				.lean()) as EntryBrandRow | null)
 		: null;
+	// The same shape of a maker as in the lists; null when there is none.
+	const brand = maker ? toEntryBrand(maker) : null;
 	if (kind === "component-library") {
 		const components = await publishedLibraryComponents(
 			(entry as { _id: unknown })._id
 		);
 		return c.json({
 			...entry,
-			brand: brand ?? null,
+			brand,
 			componentCount: components.length,
 			components,
 		});
 	}
-	return c.json({ ...entry, brand: brand ?? null });
+	return c.json({ ...entry, brand });
 });
 
 /** The most components a library detail response lists. */

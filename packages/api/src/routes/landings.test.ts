@@ -137,6 +137,60 @@ describe("GET /landings/entry-news/:entryId", () => {
 		expect(newsFilters[0]).toEqual({ status: "published", relatedEntries: id });
 		expect(newsLog.limit).toBe(ENTRY_NEWS_LIMIT);
 		expect(((await res.json()) as { items: Row[] }).items).toEqual(newsRows);
+		// No story here has an outlet, so no publisher is read.
+		expect(brandFilters).toHaveLength(0);
+	});
+
+	it("gives each story the profile of its outlet with one publisher query", async () => {
+		newsRows = [
+			{ _id: "news-1", title: "Launch", brandId: "brand-tc" },
+			{ _id: "news-2", title: "Update", brandId: "brand-verge" },
+			{ _id: "news-3", title: "Review", brandId: "brand-tc" },
+			{ _id: "news-4", title: "Loose" },
+			{ _id: "news-5", title: "Orphan", brandId: "brand-gone" },
+		];
+		brandRows = [
+			{
+				_id: "brand-tc",
+				logo: "https://cdn.example.test/tc.png",
+				name: "TechCrunch",
+				slug: "techcrunch",
+			},
+			{ _id: "brand-verge", name: "The Verge", slug: "the-verge" },
+		];
+		const res = await landings.request("/entry-news/0123456789abcdef01234567");
+		const { items } = (await res.json()) as { items: Row[] };
+
+		const techcrunch = {
+			logo: "https://cdn.example.test/tc.png",
+			name: "TechCrunch",
+			slug: "techcrunch",
+		};
+		// The same outlet as in the news list: no logo field without a logo,
+		// no outlet for a story without one or whose publisher is gone.
+		expect(items).toEqual([
+			{ _id: "news-1", title: "Launch", outlet: techcrunch },
+			{
+				_id: "news-2",
+				title: "Update",
+				outlet: { name: "The Verge", slug: "the-verge" },
+			},
+			{ _id: "news-3", title: "Review", outlet: techcrunch },
+			{ _id: "news-4", title: "Loose" },
+			{ _id: "news-5", title: "Orphan" },
+		]);
+		expect(brandFilters).toEqual([
+			{ _id: { $in: ["brand-tc", "brand-verge", "brand-gone"] } },
+		]);
+		// The reference is read for the lookup and never sent.
+		expect(newsLog.select?.split(" ").sort()).toEqual([
+			"brandId",
+			"postedAt",
+			"sourceName",
+			"sourceUrl",
+			"title",
+		]);
+		expect(JSON.stringify(items)).not.toContain("brand");
 	});
 
 	it("answers 404 for an id that is not an ObjectId", async () => {
