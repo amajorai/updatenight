@@ -1,0 +1,18 @@
+/* The page header's only background: a blur that fades out below the bar, as
+   on the ryuhq.com landing header. The theme colour is strongest at the top
+   edge and the whole layer is masked away over its lower half, so content
+   scrolls under the bar instead of meeting a hard edge. */
+.un-header-blur {
+	position: absolute;
+	inset-inline: 0;
+	top: 0;
+	z-index: 0;
+	height: 100px;
+	pointer-events: none;
+	user-select: none;
+	background: linear-gradient(to top, transparent, var(--background));
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+	-webkit-mask-image: linear-gradient(to bottom, black 50%, transparent);
+	mask-image: linear-gradient(to bottom, black 50%, transparent);
+}
