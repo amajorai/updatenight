@@ -2,6 +2,9 @@ import { describe, expect, mock, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { NewsStory } from "@/src/components/news/news-card";
 
+// The loader is a server action, which a static render does not call.
+mock.module("./actions", () => ({ loadStoriesPage: async () => null }));
+
 // The error state reads the app router, which a static render has not got.
 mock.module("@/src/components/error-state", () => ({
 	ErrorState: ({ description }: { description?: string }) => (
@@ -32,7 +35,7 @@ describe("BrandStoriesView", () => {
 		expect(html).toBe("");
 	});
 
-	test("stories render as news cards under a heading, with a pager", () => {
+	test("stories render as news cards under a heading, then load more on scroll", () => {
 		const html = renderToStaticMarkup(
 			<BrandStoriesView
 				count={30}
@@ -51,12 +54,13 @@ describe("BrandStoriesView", () => {
 			"https://techcrunch.com/2026/12/01/story-1?ref=updatenight"
 		);
 		expect(html).toContain('href="/publishers/techcrunch"');
-		expect(html).toContain('aria-label="More stories"');
+		// Until the script takes over, a plain link leads to the next page.
+		expect(html).toContain(">More stories</a>");
 		expect(html).toContain('href="/publishers/techcrunch?page=2"');
-		expect(html).toContain("Page 1 of 2");
+		expect(html).not.toContain("Page 1 of 2");
 	});
 
-	test("one page of stories has no pager", () => {
+	test("one page of stories loads nothing more", () => {
 		const html = renderToStaticMarkup(
 			<BrandStoriesView
 				count={2}

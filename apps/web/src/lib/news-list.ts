@@ -1,0 +1,33 @@
+import type { NewsStory } from "@/src/components/news/news-card";
+import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
+import { serverFetch } from "@/src/lib/server-api";
+
+/** One top story and a grid of 48, which fills rows of two, three and four. */
+export const NEWS_PAGE_SIZE = 49;
+/** How far back the news page reaches. */
+export const NEWS_DAYS = 365;
+
+/** The category when it is a known one, else undefined (all news). */
+export function newsCategory(value: unknown): string | undefined {
+	return typeof value === "string" && Object.hasOwn(NEWS_CATEGORY_LABELS, value)
+		? value
+		: undefined;
+}
+
+/** One page of the news list, newest first. Throws when the API fails. */
+export function fetchNewsPage(
+	category: string | undefined,
+	page: number
+): Promise<{ items: NewsStory[]; total: number }> {
+	const query = new URLSearchParams({
+		days: String(NEWS_DAYS),
+		limit: String(NEWS_PAGE_SIZE),
+		page: String(page),
+	});
+	if (category) {
+		query.set("category", category);
+	}
+	return serverFetch<{ items: NewsStory[]; total: number }>(
+		`/api/news?${query}`
+	);
+}

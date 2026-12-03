@@ -1,20 +1,12 @@
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
-import {
-	DirectoryFilters,
-	DirectoryPager,
-} from "@/src/components/directory/directory-filters";
+import { DirectoryFilters } from "@/src/components/directory/directory-filters";
 import { HomeSpotlight } from "@/src/components/home/home-spotlight";
-import { usableLibraryShots } from "@/src/components/library-shots";
+import { InfiniteList } from "@/src/components/infinite-list";
 import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
 import { CatalogListJsonLd } from "@/src/components/seo/list-json-ld";
 import { ListShare } from "@/src/components/share/list-share";
-import {
-	type DiscoveryEntry,
-	type EntryMaker,
-	entryMaker,
-} from "@/src/lib/catalog-entry";
 import {
 	DIRECTORY_TYPES,
 	type DirectoryType,
@@ -22,14 +14,21 @@ import {
 	directoryHref,
 	parseDirectoryType,
 } from "@/src/lib/directory";
+import {
+	type ApiEntry,
+	type ApiList,
+	DIRECTORY_PAGE_SIZE,
+	entriesQuery,
+	sortDirectoryPage,
+	toEntry,
+} from "@/src/lib/directory-entries";
 import { directoryPageMetadata } from "@/src/lib/seo/pages";
 import type { ListJsonLdKind } from "@/src/lib/seo/structured-data";
 import { serverFetch } from "@/src/lib/server-api";
+import { loadDirectoryPage } from "./actions";
 
 export const generateMetadata = directoryPageMetadata;
 
-/** Cards per page: divides into rows of 2, 3 and 4. */
-const PAGE_SIZE = 48;
 /** How many of the newest entries of a type name its category pills. */
 const CATEGORY_SAMPLE = 200;
 const MAX_CATEGORY_PILLS = 14;
@@ -50,84 +49,10 @@ const SUBTITLES: Record<DirectoryTypeId, string> = {
 	components: "UI kits and component libraries, each with a live gallery.",
 };
 
-interface ApiEntry {
-	_id: string;
-	/** The maker, embedded by the list API on items that have one. */
-	brand?: EntryMaker | null;
-	categories?: string[];
-	featured?: boolean;
-	kind: DiscoveryEntry["kind"];
-	name: string;
-	ogImage?: string;
-	/** Component libraries: photos of their components' live demos. */
-	previewShots?: DiscoveryEntry["libraryShots"];
-	pricing: DiscoveryEntry["pricing"];
-	sharedAt?: string;
-	slug: string;
-	sponsored?: boolean;
-	tagline: string;
-}
-
-interface ApiList {
-	items: ApiEntry[];
-	pages?: number;
-	total?: number;
-}
-
 function first(value: string | string[] | undefined): string | undefined {
 	const raw = Array.isArray(value) ? value[0] : value;
 	const trimmed = raw?.trim();
 	return trimmed ? trimmed.slice(0, 200) : undefined;
-}
-
-function entriesQuery(input: {
-	category?: string;
-	kind?: string;
-	limit: number;
-	page?: number;
-	picture?: "real";
-	q?: string;
-	withTotal?: boolean;
-}): string {
-	const params = new URLSearchParams();
-	if (input.kind) {
-		params.set("kind", input.kind);
-	}
-	if (input.category) {
-		params.set("category", input.category);
-	}
-	if (input.q) {
-		params.set("q", input.q);
-	}
-	if (input.picture) {
-		params.set("picture", input.picture);
-	}
-	params.set("limit", String(input.limit));
-	if (input.page && input.page > 1) {
-		params.set("page", String(input.page));
-	}
-	if (input.withTotal === false) {
-		params.set("withTotal", "false");
-	}
-	return `/api/entries?${params.toString()}`;
-}
-
-function toEntry(e: ApiEntry): DiscoveryEntry {
-	return {
-		_id: String(e._id),
-		kind: e.kind,
-		slug: e.slug,
-		name: e.name,
-		tagline: e.tagline,
-		pricing: e.pricing,
-		categories: e.categories ?? [],
-		ogImage: e.ogImage,
-		libraryShots: e.previewShots,
-		sharedAt: e.sharedAt,
-		sponsored: e.sponsored ?? false,
-		featured: e.featured ?? false,
-		brand: entryMaker(e),
-	};
 }
 
 /** The most common categories of a sample, with the chosen one always kept. */
@@ -175,7 +100,13 @@ async function fetchDirectory(input: {
 	const counted = DIRECTORY_TYPES.filter((option) => option.kind);
 	const [list, sample, typeTotals, showcase, libraries] = await Promise.all([
 		serverFetch<ApiList>(
-			entriesQuery({ kind: type.kind, category, q, limit: PAGE_SIZE, page })
+			entriesQuery({
+				kind: type.kind,
+				category,
+				q,
+				limit: DIRECTORY_PAGE_SIZE,
+				page,
+			})
 		),
 		serverFetch<ApiList>(
 			entriesQuery({
@@ -227,16 +158,7 @@ async function fetchDirectory(input: {
 		counts.all = typed.reduce((sum, n) => sum + n, 0);
 	}
 
-	const items = list.items.map(toEntry);
-	if (type.id === "components") {
-		// Libraries with photos of their own components lead the page; the rest
-		// keep their order, so share images don't stand in for components.
-		items.sort(
-			(a, b) =>
-				Number(usableLibraryShots(b.libraryShots).length > 0) -
-				Number(usableLibraryShots(a.libraryShots).length > 0)
-		);
-	}
+	const items = sortDirectoryPage(type.id, list.items.map(toEntry));
 
 	return {
 		items,
@@ -275,8 +197,6 @@ export default async function DirectoryPage({
 		return <ListingError subtitle={SUBTITLES[type.id]} title={title} />;
 	}
 
-	const from = (page - 1) * PAGE_SIZE + 1;
-	const to = from + data.items.length - 1;
 	const noun = type.id === "all" ? "entries" : type.label.toLowerCase();
 	const listJsonLd = LIST_JSON_LD[type.id];
 
@@ -318,23 +238,32 @@ export default async function DirectoryPage({
 					<h2 className="mb-5 text-[13.5px] text-foreground/50 tabular-nums">
 						{landing
 							? "Newest first"
-							: `${from.toLocaleString("en-US")} to ${to.toLocaleString("en-US")} of ${data.total.toLocaleString("en-US")} ${noun}`}
+							: `${data.total.toLocaleString("en-US")} ${noun}`}
 					</h2>
-					<div className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+					<InfiniteList
+						className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+						loadPage={loadDirectoryPage.bind(null, {
+							category,
+							q,
+							type: type.id,
+						})}
+						nextHref={directoryHref({
+							type: type.id,
+							category,
+							q,
+							page: page + 1,
+						})}
+						noun={noun}
+						page={page}
+						pages={data.pages}
+					>
 						{data.items.map((entry) => (
 							<CatalogEntryCard entry={entry} key={entry._id} />
 						))}
-					</div>
+					</InfiniteList>
 				</>
 			)}
 
-			<DirectoryPager
-				category={category}
-				page={page}
-				pages={data.pages}
-				q={q}
-				type={type.id}
-			/>
 			<ListShare path={directoryHref({ type: type.id })} title={title} />
 		</div>
 	);

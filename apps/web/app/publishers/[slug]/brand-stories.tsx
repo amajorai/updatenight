@@ -6,8 +6,8 @@ import {
 	SECONDARY_ACTION,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
+import { InfiniteList } from "@/src/components/infinite-list";
 import { NewsCard, type NewsStory } from "@/src/components/news/news-card";
-import { NewsPager } from "@/src/components/news/news-filters";
 import { PageShell } from "@/src/components/page-shell";
 import {
 	STORIES_PAGE_SIZE,
@@ -15,6 +15,7 @@ import {
 	storyPages,
 } from "@/src/lib/publisher-counts";
 import { serverFetch } from "@/src/lib/server-api";
+import { loadStoriesPage } from "./actions";
 
 interface StoriesPage {
 	items: NewsStory[];
@@ -70,19 +71,18 @@ function StoriesBody({ count, data, page, slug }: ViewProps) {
 		);
 	}
 	return (
-		<>
-			<div className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-				{data.items.map((story) => (
-					<NewsCard headingLevel="h3" key={story._id} story={story} />
-				))}
-			</div>
-			<NewsPager
-				hrefFor={(next) => storiesHref(slug, next)}
-				label="More stories"
-				page={page}
-				pages={storyPages(data.total)}
-			/>
-		</>
+		<InfiniteList
+			className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3"
+			loadPage={loadStoriesPage.bind(null, slug)}
+			nextHref={storiesHref(slug, page + 1)}
+			noun="stories"
+			page={page}
+			pages={storyPages(data.total)}
+		>
+			{data.items.map((story) => (
+				<NewsCard headingLevel="h3" key={story._id} story={story} />
+			))}
+		</InfiniteList>
 	);
 }
 
