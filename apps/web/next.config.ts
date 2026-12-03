@@ -59,6 +59,8 @@ const nextConfig: NextConfig = {
 	// category landings and the tools feed keep their own paths.
 	redirects() {
 		return Promise.resolve([
+			// Every A Major product keeps its brand kit at /brand.
+			{ source: "/brand-kit", destination: "/brand", permanent: true },
 			{
 				source: "/tools",
 				destination: "/directory?type=tools",

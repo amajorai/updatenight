@@ -133,7 +133,7 @@ export const STATIC_PAGES = {
 		title: "Brand kit",
 		description:
 			"Download the Update Night logo, app icons, colours, type and wallpapers for press, reviews and videos.",
-		path: "/brand-kit",
+		path: "/brand",
 	},
 } satisfies Record<string, BuildMetadataInput>;
 

@@ -53,7 +53,7 @@ export const STATIC_SITEMAP_PATHS: SitemapPath[] = [
 	{ path: "/deals", priority: "0.8" },
 	{ path: "/pricing", priority: "0.7" },
 	{ path: "/advertise", priority: "0.5" },
-	{ path: "/brand-kit", priority: "0.4" },
+	{ path: "/brand", priority: "0.4" },
 ];
 
 /** Parts listed when the API cannot say how many URLs each part has. */
