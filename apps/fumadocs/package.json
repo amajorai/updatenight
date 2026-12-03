@@ -12,19 +12,13 @@
     "format": "biome format --write"
   },
   "dependencies": {
-    "@ai-sdk/react": "^3.0.179",
-    "@modelcontextprotocol/server": "2.0.0",
-    "@openrouter/ai-sdk-provider": "^2.9.0",
-    "@radix-ui/react-presence": "^1.1.5",
+    "@modelcontextprotocol/server": "2.4.0",
     "@takumi-rs/image-response": "^1.1.2",
-    "ai": "^6.0.177",
-    "class-variance-authority": "^0.7.1",
     "flexsearch": "^0.8.212",
     "fumadocs-core": "16.12.0",
     "fumadocs-mdx": "15.0.2",
     "fumadocs-ui": "16.12.0",
     "hast-util-to-jsx-runtime": "^2.3.6",
-    "lucide-react": "^1.14.0",
     "mermaid": "^11.14.0",
     "next": "16.4.5",
     "next-themes": "catalog:",
@@ -36,14 +30,12 @@
     "tailwind-merge": "^3.5.0",
     "takumi-js": "1.1.2",
     "unist-util-visit": "^5.1.0",
-    "zod": "catalog:",
-    "@updatenight/api": "workspace:*",
-    "@updatenight/auth": "workspace:*",
-    "@updatenight/config": "workspace:*"
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.15",
     "@tailwindcss/postcss": "^4.3.0",
+    "@types/bun": "catalog:",
     "@types/hast": "^3.0.4",
     "@types/mdx": "^2.0.13",
     "@types/node": "^25.6.2",

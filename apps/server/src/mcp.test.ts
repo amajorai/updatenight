@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { createMcpApplication, findSearchUiFile } from "./mcp.ts";
+import {
+	createMcpApplication,
+	findSearchUiFile,
+	MCP_MAX_REQUEST_BODY_BYTES,
+	MCP_MAX_TOOL_INPUT_ELEMENTS,
+} from "./mcp.ts";
 
 const LINE_BREAK_PATTERN = /\r?\n/;
 
@@ -346,6 +351,88 @@ describe("hosted MCP HTTP contract", () => {
 			"/entries/component/shadcn-button/files",
 			"/news?page=1&limit=200&days=30",
 		]);
+	});
+
+	it("rejects a request body over the size limit before parsing it", async () => {
+		let apiCalls = 0;
+		const app = createMcpApplication({
+			allowedHosts: ["mcp.example.test"],
+			allowedOrigins: ["agent.example.test"],
+			requestApi: () => {
+				apiCalls += 1;
+				return Response.json({ items: [], total: 0 });
+			},
+		});
+		const padding = "a".repeat(MCP_MAX_REQUEST_BODY_BYTES + 1024);
+		const jsonResponse = await app.fetch(
+			createRequest({
+				jsonrpc: "2.0",
+				id: 10,
+				method: "tools/call",
+				params: { name: "search", arguments: { q: padding } },
+			})
+		);
+		expect(jsonResponse.status).toBe(413);
+
+		// The same body streamed without a Content-Length header.
+		const chunks = [
+			'{"jsonrpc":"2.0","id":11,"method":"tools/list","params":{"pad":"',
+			padding,
+			'"}}',
+		];
+		const streamedResponse = await app.fetch(
+			new Request("https://mcp.example.test/mcp", {
+				method: "POST",
+				headers: {
+					Accept: "application/json, text/event-stream",
+					"Content-Type": "application/json",
+					Host: "mcp.example.test",
+					Origin: "https://agent.example.test",
+				},
+				body: new ReadableStream({
+					start(controller) {
+						const encoder = new TextEncoder();
+						for (const chunk of chunks) {
+							controller.enqueue(encoder.encode(chunk));
+						}
+						controller.close();
+					},
+				}),
+			})
+		);
+		expect(streamedResponse.status).toBe(413);
+		expect(apiCalls).toBe(0);
+	});
+
+	it("rejects tool arguments with too many elements", async () => {
+		let apiCalls = 0;
+		const app = createMcpApplication({
+			allowedHosts: ["mcp.example.test"],
+			allowedOrigins: ["agent.example.test"],
+			requestApi: () => {
+				apiCalls += 1;
+				return Response.json({ items: [], total: 0 });
+			},
+		});
+		const args: Record<string, unknown> = { q: "button" };
+		for (let index = 0; index < MCP_MAX_TOOL_INPUT_ELEMENTS + 1; index += 1) {
+			args[`extra${index}`] = index;
+		}
+		const response = await app.fetch(
+			createRequest({
+				jsonrpc: "2.0",
+				id: 12,
+				method: "tools/call",
+				params: { name: "search", arguments: args },
+			})
+		);
+		const payload = await readJsonRpcResponse(response);
+		const rejected =
+			isRecord(payload) &&
+			(isRecord(payload.error) ||
+				(isRecord(payload.result) && payload.result.isError === true));
+		expect(rejected).toBe(true);
+		expect(apiCalls).toBe(0);
 	});
 
 	it("rejects unlisted host and origin values before MCP dispatch", async () => {

@@ -11,6 +11,10 @@ import { getLLMText, source } from "@/lib/source";
  * `/llms*.txt` routes): no API calls, no model, no keys, no state.
  */
 
+// Bounds the work one tools/call can cause while its arguments are validated
+// (GHSA-46jr-4wx8-v453).
+const MAX_TOOL_INPUT_ELEMENTS = 100;
+
 const READ_ONLY = {
   destructiveHint: false,
   idempotentHint: true,
@@ -50,7 +54,10 @@ export function resolveDocsPage(input: string) {
 
 /** Build a fresh docs MCP server for one HTTP exchange. */
 export function createDocsServer(): McpServer {
-  const server = new McpServer({ name: "updatenight-docs", version: "1.0.0" });
+  const server = new McpServer(
+    { name: "updatenight-docs", version: "1.0.0" },
+    { maxToolInputElements: MAX_TOOL_INPUT_ELEMENTS },
+  );
 
   server.registerTool(
     "docs_search",
