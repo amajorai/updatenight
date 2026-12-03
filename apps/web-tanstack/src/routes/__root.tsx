@@ -82,20 +82,6 @@ function Footer() {
 				<nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-muted-foreground/60">
 					<a
 						className="transition-colors hover:text-foreground"
-						href="https://updatenight.com/newsletter?ref=updatenight"
-						rel="noopener noreferrer"
-					>
-						Newsletter
-					</a>
-					<a
-						className="transition-colors hover:text-foreground"
-						href="https://discord.gg/updatenight?ref=updatenight"
-						rel="noopener noreferrer"
-					>
-						Discord
-					</a>
-					<a
-						className="transition-colors hover:text-foreground"
 						href="https://t.me/updatenight?ref=updatenight"
 						rel="noopener noreferrer"
 					>

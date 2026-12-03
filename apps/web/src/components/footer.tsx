@@ -1,9 +1,6 @@
-import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { FOOTER_COLUMNS, HOME_HREF } from "@/src/lib/nav";
 import { RequestToolDialog } from "./request-tool-dialog";
-
-const NEWSLETTER_HREF = "https://updatenight.com/newsletter?ref=updatenight";
 
 const linkClass =
 	"rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
@@ -40,15 +37,6 @@ export default function Footer() {
 							the Update Night community.
 						</p>
 						<div className="mt-7 flex flex-wrap gap-2">
-							<a
-								className={`${pillClass} bg-foreground text-background hover:opacity-85`}
-								href={NEWSLETTER_HREF}
-								rel="noopener noreferrer"
-								target="_blank"
-							>
-								Get the digest
-								<ArrowUpRight aria-hidden="true" className="size-4" />
-							</a>
 							<RequestToolDialog
 								triggerClassName={`${pillClass} cursor-pointer bg-background text-foreground hover:bg-frame-hover`}
 							/>

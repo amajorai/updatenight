@@ -74,16 +74,6 @@ export const FOOTER_COLUMNS: readonly {
 			{ label: "Advertise", href: "/advertise" },
 			{ label: "Brand kit", href: "/brand" },
 			{
-				label: "Newsletter",
-				href: "https://updatenight.com/newsletter?ref=updatenight",
-				external: true,
-			},
-			{
-				label: "Discord",
-				href: "https://discord.gg/updatenight?ref=updatenight",
-				external: true,
-			},
-			{
 				label: "Telegram",
 				href: "https://t.me/updatenight?ref=updatenight",
 				external: true,
