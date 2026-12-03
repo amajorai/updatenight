@@ -10,13 +10,33 @@ import { serverFetch } from "@/src/lib/server-api";
 /** Cards per page: divides into rows of 2, 3 and 4. */
 export const DIRECTORY_PAGE_SIZE = 48;
 
+/** The library a single component comes from, as the list API names it. */
+export interface ComponentLibraryRef {
+	/** The logo of the library's maker, when it has one. */
+	logo?: string;
+	name: string;
+	slug: string;
+}
+
+/** A single component of the list of every component, with its library. */
+export interface ListedComponent {
+	entry: DiscoveryEntry;
+	library: ComponentLibraryRef | null;
+}
+
 export interface ApiEntry {
 	_id: string;
 	/** The maker, embedded by the list API on items that have one. */
 	brand?: EntryMaker | null;
 	categories?: string[];
+	/** Single components: the library, its slug there and its live picture. */
+	componentLibrarySlug?: string;
+	componentPreview?: DiscoveryEntry["componentPreview"];
+	componentSlug?: string;
 	featured?: boolean;
 	kind: DiscoveryEntry["kind"];
+	/** Single components in a list across libraries: where each comes from. */
+	library?: Partial<ComponentLibraryRef> | null;
 	name: string;
 	ogImage?: string;
 	/** Component libraries: photos of their components' live demos. */
@@ -41,6 +61,8 @@ export function entriesQuery(input: {
 	page?: number;
 	picture?: "real";
 	q?: string;
+	/** "mix": single components take turns between their libraries. */
+	sort?: "mix";
 	withTotal?: boolean;
 }): string {
 	const params = new URLSearchParams();
@@ -55,6 +77,9 @@ export function entriesQuery(input: {
 	}
 	if (input.picture) {
 		params.set("picture", input.picture);
+	}
+	if (input.sort) {
+		params.set("sort", input.sort);
 	}
 	params.set("limit", String(input.limit));
 	if (input.page && input.page > 1) {
@@ -82,6 +107,59 @@ export function toEntry(e: ApiEntry): DiscoveryEntry {
 		featured: e.featured ?? false,
 		brand: entryMaker(e),
 	};
+}
+
+/**
+ * A single component as the list of every component shows it: its card and
+ * the library under it. The library line stands where a maker would, so the
+ * card itself carries none.
+ */
+export function toListedComponent(e: ApiEntry): ListedComponent {
+	const library = e.library;
+	return {
+		entry: {
+			...toEntry(e),
+			brand: null,
+			componentLibrarySlug: e.componentLibrarySlug,
+			componentPreview: e.componentPreview,
+			componentSlug: e.componentSlug,
+		},
+		library:
+			library?.name && library.slug
+				? {
+						name: library.name,
+						slug: library.slug,
+						...(library.logo ? { logo: library.logo } : {}),
+					}
+				: null,
+	};
+}
+
+/** The list API address of one page of every component, libraries mixed. */
+export function componentsQuery(input: {
+	page: number;
+	q?: string;
+	withTotal?: boolean;
+}): string {
+	return entriesQuery({
+		kind: "component",
+		q: input.q,
+		sort: "mix",
+		limit: DIRECTORY_PAGE_SIZE,
+		page: input.page,
+		withTotal: input.withTotal,
+	});
+}
+
+/** One page of the list of every component, for a search. */
+export async function fetchComponentsPage(input: {
+	page: number;
+	q?: string;
+}): Promise<ListedComponent[]> {
+	const list = await serverFetch<ApiList>(
+		componentsQuery({ ...input, withTotal: false })
+	);
+	return list.items.map(toListedComponent);
 }
 
 /**

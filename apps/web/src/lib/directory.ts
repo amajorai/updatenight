@@ -56,11 +56,27 @@ export function parseDirectoryType(value: string | undefined): DirectoryType {
 	);
 }
 
+/**
+ * How the Components type lists: its libraries, each opening its own
+ * gallery (the default), or every component of every library in one list
+ * (?view=all).
+ */
+export type ComponentsView = "libraries" | "all";
+
+/** The view a ?view= value names. Only the Components type has "all". */
+export function parseComponentsView(
+	type: DirectoryTypeId,
+	value: string | undefined
+): ComponentsView {
+	return type === "components" && value === "all" ? "all" : "libraries";
+}
+
 export interface DirectoryQuery {
 	category?: string;
 	page?: number;
 	q?: string;
 	type?: DirectoryTypeId;
+	view?: ComponentsView;
 }
 
 /** A shareable directory link; empty filters are left out. */
@@ -69,7 +85,13 @@ export function directoryHref(query: DirectoryQuery = {}): string {
 	if (query.type && query.type !== "all") {
 		params.set("type", query.type);
 	}
-	if (query.category) {
+	// Single components have no categories of their own, so the list of
+	// every component carries the view and never a category.
+	const everyComponent = query.type === "components" && query.view === "all";
+	if (everyComponent) {
+		params.set("view", "all");
+	}
+	if (query.category && !everyComponent) {
 		params.set("category", query.category);
 	}
 	const q = query.q?.trim();

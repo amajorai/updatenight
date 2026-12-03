@@ -3,6 +3,8 @@ import { SPONSORSHIP_TIERS } from "@updatenight/config";
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
+import { withComponentLibraries } from "../lib/component-libraries.ts";
+import { componentMixPipeline } from "../lib/component-mix.ts";
 import {
 	ENTRY_BRAND_FIELDS,
 	type EntryBrandRow,
@@ -15,6 +17,7 @@ import {
 	buildEntryListPage,
 	ENTRY_DETAIL_EXCLUDED_FIELDS,
 	ENTRY_LIST_FIELDS,
+	type EntryListPage,
 } from "../lib/entry-list-query.ts";
 import {
 	PublicWriteLimitError,
@@ -158,6 +161,46 @@ async function withLibraryStats<T extends { _id: unknown; kind?: unknown }>(
 	return items.map((item) => byId.get(String(item._id)) ?? item);
 }
 
+// One page of single components in the mixed order (see componentMixPipeline):
+// the order comes from an aggregation over ids, the rows from one find.
+async function mixedComponentPage(
+	filter: Record<string, unknown>,
+	page: EntryListPage,
+	fields: "list" | "full"
+): Promise<ListedEntry[]> {
+	const { Entry } = await import("@updatenight/db");
+	const order = (await Entry.aggregate(
+		componentMixPipeline(filter, page)
+	)) as Array<{ _id: unknown }>;
+	if (order.length === 0) {
+		return [];
+	}
+	const rowsQuery = Entry.find({ _id: { $in: order.map((row) => row._id) } });
+	if (fields === "list") {
+		rowsQuery.select(ENTRY_LIST_FIELDS);
+	}
+	const rows = (await rowsQuery.lean()) as ListedEntry[];
+	const byId = new Map(rows.map((row) => [String(row._id), row]));
+	return order.flatMap((row) => byId.get(String(row._id)) ?? []);
+}
+
+// One page of the list, newest first.
+async function newestPage(
+	filter: Record<string, unknown>,
+	page: EntryListPage,
+	fields: "list" | "full"
+): Promise<ListedEntry[]> {
+	const { Entry } = await import("@updatenight/db");
+	const listQuery = Entry.find(filter)
+		.sort({ publishedAt: -1 })
+		.skip(page.skip)
+		.limit(page.limit);
+	if (fields === "list") {
+		listQuery.select(ENTRY_LIST_FIELDS);
+	}
+	return (await listQuery.lean()) as ListedEntry[];
+}
+
 entries.get(
 	"/",
 	zValidator(
@@ -179,16 +222,20 @@ entries.get(
 			limit: z.coerce.number().int().min(1).max(200).default(24),
 			offset: z.coerce.number().int().min(0).max(1_000_000).optional(),
 			fields: z.enum(["list", "full"]).default("list"),
+			// "mix" takes turns between libraries, pictured components first.
+			// Only a list of single components (kind=component) has it.
+			sort: z.enum(["newest", "mix"]).default("newest"),
 			withTotal: z.enum(["true", "false"]).default("true"),
 		})
 	),
 	async (c) => {
 		const params = c.req.valid("query");
 		const { kind } = params;
+		const librarySlug = params.componentLibrarySlug ?? params.library;
 		const { Entry } = await import("@updatenight/db");
 		const filter = buildEntryListFilter({
 			category: params.category,
-			componentLibrarySlug: params.componentLibrarySlug ?? params.library,
+			componentLibrarySlug: librarySlug,
 			hideComponents: params.includeComponents !== "true",
 			kind: params.kind,
 			picture: params.picture,
@@ -197,15 +244,11 @@ entries.get(
 			tags: params.tags,
 		});
 		const page = buildEntryListPage(params);
-		const listQuery = Entry.find(filter)
-			.sort({ publishedAt: -1 })
-			.skip(page.skip)
-			.limit(page.limit);
-		if (params.fields === "list") {
-			listQuery.select(ENTRY_LIST_FIELDS);
-		}
+		const mixed = params.sort === "mix" && kind === "component";
 		const [items, total, sponsored] = await Promise.all([
-			listQuery.lean() as Promise<ListedEntry[]>,
+			mixed
+				? mixedComponentPage(filter, page, params.fields)
+				: newestPage(filter, page, params.fields),
 			params.withTotal === "true" ? Entry.countDocuments(filter) : undefined,
 			categorySponsors(kind, page.skip === 0),
 		]);
@@ -214,6 +257,9 @@ entries.get(
 		let listed = items;
 		if (kind === "component-library") {
 			listed = await withComponentCounts(items);
+		} else if (kind === "component" && !librarySlug) {
+			// A list across libraries names the library of each component.
+			listed = await withComponentLibraries(items);
 		} else if (!kind) {
 			listed = await withLibraryStats(items);
 		}

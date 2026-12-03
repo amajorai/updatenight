@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChipRow } from "@/src/components/directory/chip-row";
 import { pillClass } from "@/src/components/gallery/gallery-classes";
 import {
+	type ComponentsView,
 	DIRECTORY_PATH,
 	DIRECTORY_TYPES,
 	type DirectoryType,
@@ -17,6 +18,8 @@ export interface DirectoryFilterState {
 	counts: Partial<Record<DirectoryTypeId, number>>;
 	q?: string;
 	type: DirectoryType;
+	/** Components only: its libraries, or every component in one list. */
+	view?: ComponentsView;
 }
 
 /**
@@ -30,7 +33,9 @@ export function DirectoryFilters({
 	counts,
 	q,
 	type,
+	view,
 }: DirectoryFilterState) {
+	const everyComponent = type.id === "components" && view === "all";
 	return (
 		<div className="mb-8 space-y-4">
 			<div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -73,6 +78,7 @@ export function DirectoryFilters({
 					{type.id !== "all" && (
 						<input name="type" type="hidden" value={type.id} />
 					)}
+					{everyComponent && <input name="view" type="hidden" value="all" />}
 					{category && <input name="category" type="hidden" value={category} />}
 					<Search
 						aria-hidden="true"
@@ -97,7 +103,7 @@ export function DirectoryFilters({
 						<Link
 							aria-label="Clear search"
 							className="flex size-7 shrink-0 items-center justify-center rounded-full text-foreground/50 transition-colors hover:bg-frame-hover hover:text-foreground"
-							href={directoryHref({ type: type.id, category })}
+							href={directoryHref({ type: type.id, view, category })}
 						>
 							<X className="size-3.5" />
 						</Link>
