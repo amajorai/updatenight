@@ -16,6 +16,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
+import { TimeAgo } from "@/src/components/time-ago";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
@@ -175,12 +176,7 @@ export default async function PersonPage({
 											className="text-[14.5px] text-foreground/80"
 										/>
 										<p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-foreground/45">
-											<time dateTime={post.createdAt}>
-												{new Date(post.createdAt).toLocaleDateString("en-SG", {
-													day: "numeric",
-													month: "short",
-												})}
-											</time>
+											<TimeAgo value={post.createdAt} />
 											<span aria-hidden="true">·</span>
 											<span>{post.likeCount} appreciations</span>
 										</p>

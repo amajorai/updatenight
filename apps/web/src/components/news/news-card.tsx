@@ -1,7 +1,8 @@
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import { cn } from "@updatenight/ui/lib/utils";
 import Image from "next/image";
-import { formatNewsDate, NEWS_CATEGORY_LABELS, withRef } from "@/src/lib/news";
+import { TimeAgo } from "@/src/components/time-ago";
+import { NEWS_CATEGORY_LABELS, withRef } from "@/src/lib/news";
 import {
 	OutletLink,
 	OutletPicture,
@@ -67,7 +68,6 @@ function StoryMeta({
 	className?: string;
 	story: NewsStory;
 }) {
-	const date = formatNewsDate(story.postedAt);
 	return (
 		<p
 			className={cn(
@@ -80,14 +80,8 @@ function StoryMeta({
 				icon={{ className: "size-3.5 shrink-0 rounded-sm", size: 14 }}
 				story={story}
 			/>
-			{date && (
-				<>
-					<span aria-hidden="true">·</span>
-					<time className="shrink-0" dateTime={story.postedAt}>
-						{date}
-					</time>
-				</>
-			)}
+			<span aria-hidden="true">·</span>
+			<TimeAgo value={story.postedAt} />
 		</p>
 	);
 }

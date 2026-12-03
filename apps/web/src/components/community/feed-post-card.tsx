@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { TAG } from "@/src/components/gallery/gallery-classes";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
+import { TimeAgo } from "@/src/components/time-ago";
 import { apiPost } from "@/src/lib/api";
 import { hashtagsOf } from "@/src/lib/post-markdown";
 import { FEED_ROW, FEED_ROW_HEAD } from "./feed-news-card";
@@ -26,13 +27,6 @@ const postTypeLabels: Record<CommunityPost["type"], string> = {
 /** A post longer than this, in letters or in lines, starts folded. */
 const LONG_LETTERS = 560;
 const LONG_LINES = 10;
-
-function shortDate(value: string): string {
-	return new Date(value).toLocaleDateString("en-SG", {
-		day: "numeric",
-		month: "short",
-	});
-}
 
 export function FeedPostCard({
 	authenticated,
@@ -150,12 +144,10 @@ export function FeedPostCard({
 					<span aria-hidden="true" className="text-foreground/30">
 						·
 					</span>
-					<time
-						className="shrink-0 text-[14px] text-foreground/45"
-						dateTime={initialPost.createdAt}
-					>
-						{shortDate(initialPost.createdAt)}
-					</time>
+					<TimeAgo
+						className="text-[14px] text-foreground/45"
+						value={initialPost.createdAt}
+					/>
 				</p>
 
 				<div
