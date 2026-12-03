@@ -23,7 +23,12 @@ export function BrandEntries({ entries }: Props) {
 
 	return (
 		<DiscoveryShell defaultCentered defaultMode="grid" storageKey="profile">
-			{({ viewMode }) => <DiscoveryRow items={entries} viewMode={viewMode} />}
+			{({ viewMode }) => (
+				// Room between the view switcher and the first row of cards.
+				<div className="pt-2 sm:pt-8">
+					<DiscoveryRow items={entries} viewMode={viewMode} />
+				</div>
+			)}
 		</DiscoveryShell>
 	);
 }

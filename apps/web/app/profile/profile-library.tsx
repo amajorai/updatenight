@@ -37,7 +37,8 @@ function ProfileLibraryContent({ entries, saveCount }: Props) {
 	return (
 		<DiscoveryShell defaultCentered defaultMode="grid" storageKey="profile">
 			{({ viewMode }) => (
-				<>
+				// Room between the view switcher and the row heading.
+				<div className="pt-2 sm:pt-8">
 					<DiscoveryRow
 						href="/library"
 						items={entries}
@@ -51,7 +52,7 @@ function ProfileLibraryContent({ entries, saveCount }: Props) {
 							</Link>
 						</div>
 					)}
-				</>
+				</div>
 			)}
 		</DiscoveryShell>
 	);
