@@ -20,7 +20,7 @@
     "fumadocs-mdx": "15.0.2",
     "fumadocs-ui": "16.12.0",
     "hast-util-to-jsx-runtime": "^2.3.6",
-    "mermaid": "^11.14.0",
+    "mermaid": "^11.16.1",
     "next": "16.4.5",
     "next-themes": "catalog:",
     "react": "^19.2.6",
