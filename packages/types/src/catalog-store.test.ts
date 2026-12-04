@@ -68,6 +68,55 @@ describe("catalog store manifest validation", () => {
 		expect(parsed.entries[1]?.componentLibrarySlug).toBe("example-ui");
 	});
 
+	it("keeps the fill colour of an image preview and refuses a bad one", () => {
+		const library = entry({
+			kind: "component-library",
+			name: "Example UI",
+			slug: "example-ui",
+		});
+		const component = (componentPreview: Record<string, unknown>) =>
+			entry({
+				componentLibrarySlug: "example-ui",
+				componentPreview,
+				componentSlug: "card",
+				kind: "component",
+				name: "Card",
+				slug: "example-ui-card",
+			});
+		const image = {
+			background: "#f9efd8",
+			type: "image",
+			url: "https://example.com/card.webp",
+		};
+
+		const parsed = parseCatalogStoreManifest(
+			manifest([library, component(image)])
+		);
+		expect(parsed.entries[1]?.componentPreview).toEqual({
+			background: "#f9efd8",
+			type: "image",
+			url: "https://example.com/card.webp",
+		});
+		expect(() =>
+			parseCatalogStoreManifest(
+				manifest([library, component({ ...image, background: "red" })])
+			)
+		).toThrow("must be a #rrggbb colour");
+		expect(() =>
+			parseCatalogStoreManifest(
+				manifest([library, component({ ...image, type: "video" })])
+			)
+		).toThrow("must be a #rrggbb colour");
+		expect(() =>
+			parseCatalogStoreManifest(
+				manifest([
+					library,
+					component({ background: "#ffffff", demoId: "button", type: "demo" }),
+				])
+			)
+		).toThrow("invalid demo preview");
+	});
+
 	it("rejects duplicate kind and slug identities", () => {
 		expect(() =>
 			parseCatalogStoreManifest(

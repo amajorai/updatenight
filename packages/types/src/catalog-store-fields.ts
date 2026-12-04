@@ -165,15 +165,27 @@ export function parseBody(value: unknown, path: string): EntryBody {
 	};
 }
 
+/** The fill around an image preview, as on a captured live demo. */
+const HEX_COLOUR_RE = /^#[0-9a-f]{6}$/i;
+
 export function parseComponentPreview(
 	value: unknown,
 	path: string
 ): ComponentPreview {
-	const record = expectRecord(value, path, ["demoId", "type", "url"]);
+	const record = expectRecord(value, path, [
+		"background",
+		"demoId",
+		"type",
+		"url",
+	]);
 	const type = requiredString(record, "type", path, 16);
 	if (type === "demo") {
 		const demoId = requiredString(record, "demoId", path, 32);
-		if (!isComponentDemoId(demoId) || "url" in record) {
+		if (
+			!isComponentDemoId(demoId) ||
+			"url" in record ||
+			"background" in record
+		) {
 			throw new Error(`${path} has an invalid demo preview`);
 		}
 		return { demoId, type };
@@ -186,7 +198,16 @@ export function parseComponentPreview(
 		if ("demoId" in record) {
 			throw new Error(`${path} has unexpected demo metadata`);
 		}
-		return { type, url };
+		if (!("background" in record)) {
+			return { type, url };
+		}
+		const background = requiredString(record, "background", path, 7);
+		if (type !== "image" || !HEX_COLOUR_RE.test(background)) {
+			throw new Error(
+				`${path}.background must be a #rrggbb colour on an image preview`
+			);
+		}
+		return { background, type, url };
 	}
 	throw new Error(`${path}.type must be demo, image, or video`);
 }
