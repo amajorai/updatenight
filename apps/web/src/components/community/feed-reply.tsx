@@ -95,16 +95,17 @@ export function FeedReply({
 				<UserAvatar className="size-7" name={reply.author.name} />
 			</Link>
 			<div className="min-w-0 flex-1">
-				<p className="flex min-w-0 items-center gap-1.5 text-[13.5px] leading-5">
-					<Link
-						className="truncate font-semibold text-foreground hover:underline"
-						href={profile}
-					>
-						{reply.author.name}
-					</Link>
-					{reply.byAuthor && <span className={AUTHOR_BADGE}>Author</span>}
-					<span aria-hidden="true" className="text-foreground/30">
-						·
+				{/* On a narrow screen the time moves to its own line, so the name
+				    and the badge stay whole. */}
+				<p className="flex min-w-0 flex-wrap items-center gap-x-2 text-[13.5px] leading-5">
+					<span className="flex min-w-0 max-w-full items-center gap-1.5">
+						<Link
+							className="truncate font-semibold text-foreground hover:underline"
+							href={profile}
+						>
+							{reply.author.name}
+						</Link>
+						{reply.byAuthor && <span className={AUTHOR_BADGE}>Author</span>}
 					</span>
 					<TimeAgo
 						className="shrink-0 text-[12.5px] text-foreground/45"
