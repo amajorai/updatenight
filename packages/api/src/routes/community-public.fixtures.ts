@@ -22,6 +22,18 @@ export let findLog: QueryLog = {};
 export let results: Record<string, unknown> = {};
 export let calls: Record<string, unknown[][]> = {};
 
+class Sequence {
+	readonly answers: unknown[];
+	constructor(answers: unknown[]) {
+		this.answers = answers;
+	}
+}
+
+/** Answers for a stub that is called more than once in one request. */
+export function sequence(...answers: unknown[]) {
+	return new Sequence(answers);
+}
+
 function model(name: string, methods: string[]) {
 	return Object.fromEntries(
 		methods.map((method) => {
@@ -30,14 +42,23 @@ function model(name: string, methods: string[]) {
 				method,
 				mock((...args: unknown[]) => {
 					calls[key] = [...(calls[key] ?? []), args];
-					const result = results[key];
+					// A list in sequence() answers one call after another.
+					const stored = results[key];
+					const result =
+						stored instanceof Sequence
+							? stored.answers[calls[key].length - 1]
+							: stored;
 					if (result instanceof Error) {
 						return fakeQuery(
 							Promise.reject(result) as Promise<unknown>,
 							findLog
 						);
 					}
-					if (method === "create" || method === "updateMany") {
+					if (
+						method === "create" ||
+						method === "updateMany" ||
+						method === "updateOne"
+					) {
 						return Promise.resolve(result);
 					}
 					if (method === "exists" || method === "countDocuments") {
@@ -59,6 +80,7 @@ const WRITES = [
 	"findOneAndUpdate",
 	"findByIdAndUpdate",
 	"updateMany",
+	"updateOne",
 ];
 
 mock.module("@updatenight/db", () => ({

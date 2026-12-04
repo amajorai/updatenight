@@ -55,9 +55,16 @@ export interface ShowcaseProject {
 
 export interface CommunityComment {
 	author: CommunityAuthor;
+	/** The author of the post liked this reply. */
+	authorLiked?: boolean;
 	body: string;
+	/** The reply was written by the author of the post. */
+	byAuthor?: boolean;
 	createdAt: string;
 	id: string;
+	likeCount?: number;
+	/** The viewer liked this reply. */
+	liked?: boolean;
 }
 
 export interface CommunityPost {

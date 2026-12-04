@@ -16,6 +16,7 @@ import { TimeAgo } from "@/src/components/time-ago";
 import { apiPost } from "@/src/lib/api";
 import { hashtagsOf } from "@/src/lib/post-markdown";
 import { FEED_ROW, FEED_ROW_HEAD } from "./feed-news-card";
+import { FeedReply } from "./feed-reply";
 import { PostBody } from "./post-body";
 
 const postTypeLabels: Record<CommunityPost["type"], string> = {
@@ -240,20 +241,13 @@ export function FeedPostCard({
 								className={authenticated ? "space-y-3.5 pb-3.5" : "space-y-3.5"}
 							>
 								{comments.map((comment) => (
-									<li className="flex gap-2.5" key={comment.id}>
-										<UserAvatar
-											className="size-7 shrink-0"
-											name={comment.author.name}
-										/>
-										<div className="min-w-0 flex-1">
-											<p className="font-semibold text-[13.5px] leading-5">
-												{comment.author.name}
-											</p>
-											<p className="whitespace-pre-wrap break-words text-[14px] text-foreground/75 leading-relaxed">
-												{comment.body}
-											</p>
-										</div>
-									</li>
+									<FeedReply
+										authenticated={authenticated}
+										initialReply={comment}
+										key={comment.id}
+										postAuthor={initialPost.author}
+										postId={initialPost.id}
+									/>
 								))}
 							</ul>
 						)}
