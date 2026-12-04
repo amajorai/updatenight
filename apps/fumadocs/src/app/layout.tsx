@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import { RootProvider } from "fumadocs-ui/provider/next";
 
+import { docsSiteUrl } from "@/lib/shared";
+
 import "./global.css";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(docsSiteUrl),
+};
 
 export default function Layout({ children }: LayoutProps<"/">) {
   return (
