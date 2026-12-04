@@ -1,27 +1,18 @@
-import { execFile } from "node:child_process";
-import path from "node:path";
-import { promisify } from "node:util";
 import { remarkMdxMermaid } from "fumadocs-core/mdx-plugins";
 import { remarkBlockId } from "fumadocs-core/mdx-plugins/remark-block-id";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { defineConfig, defineDocs } from "fumadocs-mdx/config";
 import lastModified from "fumadocs-mdx/plugins/last-modified";
 
+import { createDateLookup } from "./src/lib/content-history";
 import { createContentTimestampReader } from "./src/lib/content-timestamps";
 
-const execFileAsync = promisify(execFile);
-
-// The page's last Git commit date. A build without Git history (a Docker copy)
-// gets no date rather than a failed build or the copy time.
-const getLastModified = createContentTimestampReader(async (filePath) => {
-  const cwd = process.cwd();
-  const { stdout } = await execFileAsync(
-    "git",
-    ["log", "-1", "--format=%aI", "--", path.relative(cwd, filePath)],
-    { cwd, encoding: "utf8", timeout: 10_000 },
-  );
-  return stdout;
-});
+// The page's last commit date: from Git in a full clone, from the committed
+// content-timestamps.json in a Docker build (shallow clone or no Git). A page
+// missing from both gets no date rather than a failed build or the copy time.
+const getLastModified = createContentTimestampReader(
+  createDateLookup(process.cwd()),
+);
 
 // You can customize Zod schemas for frontmatter and `meta.json` here
 // see https://fumadocs.dev/docs/mdx/collections

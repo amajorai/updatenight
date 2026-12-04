@@ -10,6 +10,13 @@ if [ -z "$STAGED_FILES" ]; then
   exit 0
 fi
 
+# Docs page dates for the Docker build, which has no Git history
+# (apps/fumadocs/content-timestamps.json). Deleted pages count too.
+if git diff --cached --name-only | grep -q '^apps/fumadocs/content/'; then
+  bun apps/fumadocs/scripts/content-timestamps.ts --staged
+  git add apps/fumadocs/content-timestamps.json
+fi
+
 # Every file under 500 lines, checked before the formatter so a formatter
 # failure cannot hide it (files already over it may only shrink, see
 # scripts/file-lines-baseline.json)

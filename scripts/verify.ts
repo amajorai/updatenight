@@ -28,6 +28,11 @@ const WORKSPACE: Step[] = [
 	{ name: "Format and lint rules", command: ["bun", "run", "check"] },
 	{ name: "Workspace types", command: ["bun", "run", "check-types"] },
 	{ name: "Workspace tests", command: ["bun", "run", "test"] },
+	// The page dates the docs image reads instead of the Git history.
+	{
+		name: "Docs page dates",
+		command: ["bun", "apps/fumadocs/scripts/content-timestamps.ts", "--check"],
+	},
 ];
 
 const PROFILES: Record<string, Step[]> = {

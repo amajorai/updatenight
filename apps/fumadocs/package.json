@@ -9,6 +9,7 @@
     "types:check": "bun x fumadocs-mdx && bun x next typegen && bun x tsc --noEmit",
     "postinstall": "fumadocs-mdx",
     "lint": "biome check --config-path biome.json src",
+    "timestamps": "bun scripts/content-timestamps.ts",
     "format": "biome format --write"
   },
   "dependencies": {

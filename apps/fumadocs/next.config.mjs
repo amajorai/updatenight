@@ -15,6 +15,11 @@ const config = {
     // one, and each worker loads the whole app: the deploy host ran out of
     // memory on 3 Dec. Two keep the Docker build small.
     cpus: 2,
+    // The Docker build stage is thrown away, so Turbopack's persistent build
+    // cache only adds disk writes and memory there (apps/fumadocs/Dockerfile
+    // sets DOCS_DISABLE_BUILD_CACHE=1). Local builds keep it.
+    turbopackFileSystemCacheForBuild:
+      process.env.DOCS_DISABLE_BUILD_CACHE !== "1",
   },
 };
 
