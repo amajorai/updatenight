@@ -87,7 +87,7 @@ export function SearchClient({
 		<div className="container mx-auto max-w-6xl px-4 py-8">
 			<form className="mb-2 flex gap-2" onSubmit={handleSubmit}>
 				<Input
-					className="flex-1 border-0 bg-frame shadow-none focus-visible:border-transparent focus-visible:bg-frame-hover focus-visible:ring-0"
+					className="flex-1 border-0 bg-frame shadow-none focus-visible:border-transparent focus-visible:ring-0"
 					inputSize="lg"
 					onChange={(e) => setInput(e.target.value)}
 					placeholder="Search tools, skills, MCP servers, components..."

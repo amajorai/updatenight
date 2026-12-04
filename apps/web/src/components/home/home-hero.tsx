@@ -70,7 +70,7 @@ export function SubscribeField({ className }: { className?: string }) {
 		<>
 			<form
 				className={cn(
-					"mx-auto mt-7 flex h-12 w-full max-w-md items-center rounded-full bg-frame pr-1.5 pl-5 ring-1 ring-transparent transition focus-within:bg-background focus-within:ring-foreground/15",
+					"mx-auto mt-7 flex h-12 w-full max-w-md items-center rounded-full bg-frame pr-1.5 pl-5",
 					className
 				)}
 				onSubmit={onSubmit}

@@ -80,7 +80,7 @@ export function DirectoryFilters({
 				</ChipRow>
 				<form
 					action={DIRECTORY_PATH}
-					className="flex h-10 w-full items-center gap-2 rounded-full bg-frame pr-1.5 pl-4 ring-1 ring-transparent transition focus-within:bg-background focus-within:ring-foreground/15 lg:max-w-sm"
+					className="flex h-10 w-full items-center gap-2 rounded-full bg-frame pr-1.5 pl-4 lg:max-w-sm"
 					method="get"
 				>
 					{type.id !== "all" && (
