@@ -1,15 +1,13 @@
 "use client";
 
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowRight, ArrowUpRight, Newspaper } from "lucide-react";
+import { ArrowUpRight, Newspaper } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 import type { NewsStory } from "@/src/components/news/news-card";
 import {
 	OutletLink,
 	OutletPicture,
-	outletName,
 	outletPictureUrl,
 } from "@/src/components/news/outlet-link";
 import { TimeAgo } from "@/src/components/time-ago";
@@ -152,86 +150,6 @@ export function FeedNewsCard({
 							<span className="truncate">{host}</span>
 						</p>
 					)}
-				</div>
-			</div>
-		</article>
-	);
-}
-
-/**
- * One headline of the digest: source picture, headline, and the source at
- * the end. The headline link stretches over the line; the source links its
- * outlet above it, so no link sits inside another.
- */
-function DigestLine({ story }: { story: NewsStory }) {
-	return (
-		<li className="relative flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition-colors duration-150 hover:bg-frame-hover sm:items-center">
-			{outletPictureUrl(story) ? (
-				<OutletPicture
-					className="mt-0.5 size-4 shrink-0 rounded-[4px] sm:mt-0 dark:bg-white"
-					size={16}
-					story={story}
-				/>
-			) : (
-				<span aria-hidden="true" className="size-4 shrink-0" />
-			)}
-			<a
-				className="line-clamp-2 min-w-0 flex-1 text-[14.5px] text-foreground leading-snug outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring sm:line-clamp-1"
-				href={withRef(story.sourceUrl)}
-				rel="noopener noreferrer"
-				target="_blank"
-			>
-				{story.title}
-				<span className="sr-only"> (opens in a new tab)</span>
-			</a>
-			<OutletLink
-				className="hidden max-w-36 shrink-0 text-[12.5px] text-foreground/45 sm:inline-flex"
-				story={story}
-			/>
-		</li>
-	);
-}
-
-/**
- * The stories the feed has no room for, folded into one row: a headline a
- * line, each opening its story, and the way to the news page under them.
- */
-export function FeedNewsDigest({ stories }: { stories: NewsStory[] }) {
-	const sources = new Set(stories.map(outletName)).size;
-	return (
-		<article className={FEED_ROW}>
-			{/* Two sheets, one behind the other: more than one story. */}
-			<span aria-hidden="true" className="relative size-10 shrink-0">
-				<span className="absolute inset-0 translate-x-1 -translate-y-1 rounded-[10px] bg-frame" />
-				<span className="relative flex size-10 items-center justify-center rounded-[10px] bg-frame-hover text-foreground/70">
-					<Newspaper className="size-5" strokeWidth={1.8} />
-				</span>
-			</span>
-			<div className="min-w-0 flex-1">
-				<h3 className={FEED_ROW_HEAD}>
-					<span className="shrink-0 font-semibold text-foreground">
-						{stories.length} more stories
-					</span>
-					<span className="truncate font-normal text-[14px] text-foreground/45">
-						from{" "}
-						{sources === 1 && stories[0]
-							? outletName(stories[0])
-							: `${sources} sources`}
-					</span>
-				</h3>
-				<div className="mt-2.5 rounded-2xl bg-frame p-1.5">
-					<ul>
-						{stories.map((story) => (
-							<DigestLine key={story._id} story={story} />
-						))}
-					</ul>
-					<Link
-						className="un-more mt-0.5 flex items-center gap-1 rounded-xl px-2.5 py-2 font-medium text-[13px] text-foreground/70 outline-none transition-colors duration-150 hover:bg-frame-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-						href="/news"
-					>
-						All news
-						<ArrowRight aria-hidden="true" className="size-3.5" />
-					</Link>
 				</div>
 			</div>
 		</article>

@@ -1,10 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import {
-	FeedNewsCard,
-	FeedNewsDigest,
-} from "@/src/components/community/feed-news-card";
+import { FeedNewsCard } from "@/src/components/community/feed-news-card";
 import { HomeNewsBoard } from "@/src/components/home/home-news-board";
 import { NewsItem } from "@/src/components/news-item";
 import { NewsCard, NewsLead, type NewsStory } from "./news-card";
@@ -52,7 +49,6 @@ const PLACES: [string, (story: NewsStory) => ReactElement][] = [
 	["news card", (story) => <NewsCard story={story} />],
 	["top story", (story) => <NewsLead story={story} />],
 	["feed row", (story) => <FeedNewsCard story={story} />],
-	["feed digest", (story) => <FeedNewsDigest stories={[story, PLAIN]} />],
 	["home board", (story) => <HomeNewsBoard news={[story]} />],
 	["news item", (story) => <NewsItem item={story} />],
 ];

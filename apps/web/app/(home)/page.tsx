@@ -11,6 +11,7 @@ import { HomeRail } from "@/src/components/community/home-rail";
 import { NetworkLayout } from "@/src/components/network-layout";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { getServerSession } from "@/src/lib/auth-server";
+import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import { homeMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -45,9 +46,6 @@ async function fetchPortfolio(): Promise<ShowcaseProject[]> {
 	}
 }
 
-/** How many news stories the home feed mixes in between the posts. */
-const FEED_NEWS = 10;
-
 export default async function HomePage({
 	searchParams,
 }: {
@@ -58,8 +56,10 @@ export default async function HomePage({
 	const session = await getServerSession();
 	const [feed, news, projects, talent, events, tools, portfolio] =
 		await Promise.all([
-			fetchPage<CommunityPost>(`/api/community/feed?sort=${sort}&limit=20`),
-			fetchPage<NewsStory>(`/api/news?limit=${FEED_NEWS}`),
+			fetchPage<CommunityPost>(
+				`/api/community/feed?sort=${sort}&limit=${FEED_POSTS_PAGE}`
+			),
+			fetchPage<NewsStory>(`/api/news?limit=${FEED_NEWS_PAGE}`),
 			fetchPage<ShowcaseProject>("/api/community/projects?limit=4"),
 			fetchPage<PublicBuilderProfile>(
 				"/api/community/talent?limit=3&openToWork=true"

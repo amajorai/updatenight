@@ -1,19 +1,24 @@
 /** How many posts sit between two news stories in the home feed. */
 export const POSTS_PER_STORY = 2;
 
-/** How many stories after the last post still get a row of their own. */
-export const TAIL_STORIES = 3;
+/** How many posts the home feed asks for at a time. */
+export const FEED_POSTS_PAGE = 20;
+
+/**
+ * How many stories the home feed asks for at a time: one for every
+ * POSTS_PER_STORY posts of a page, so the next page of both lands after the
+ * last row and nothing already on screen moves.
+ */
+export const FEED_NEWS_PAGE = FEED_POSTS_PAGE / POSTS_PER_STORY;
 
 export type FeedItem<Post, Story> =
 	| { kind: "post"; post: Post }
-	| { kind: "news"; story: Story }
-	| { kind: "digest"; stories: Story[] };
+	| { kind: "news"; story: Story };
 
 /**
  * The home feed: the posts in their order, with one news story after every
- * POSTS_PER_STORY posts. Stories left over (few posts) go at the end: the
- * first TAIL_STORIES as rows, the rest folded into one digest of headlines,
- * so news never fills the feed. A single story left to fold stays a row.
+ * POSTS_PER_STORY posts. Stories left over once the posts run out follow as
+ * rows of their own, so the feed reads as one list from top to bottom.
  */
 export function mixFeed<Post, Story>(
 	posts: readonly Post[],
@@ -29,14 +34,21 @@ export function mixFeed<Post, Story>(
 			next++;
 		}
 	});
-	const tail = news.slice(next);
-	const rows = tail.length === TAIL_STORIES + 1 ? tail.length : TAIL_STORIES;
-	for (const story of tail.slice(0, rows)) {
+	for (const story of news.slice(next)) {
 		items.push({ kind: "news", story });
 	}
-	const folded = tail.slice(rows);
-	if (folded.length > 0) {
-		items.push({ kind: "digest", stories: folded });
-	}
 	return items;
+}
+
+/**
+ * Adds a page to a list without repeating what is already there: a story
+ * published between two page loads pushes the pages down by one.
+ */
+export function appendNew<T>(
+	list: readonly T[],
+	page: readonly T[],
+	key: (item: T) => string
+): T[] {
+	const seen = new Set(list.map(key));
+	return [...list, ...page.filter((item) => !seen.has(key(item)))];
 }
