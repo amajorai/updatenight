@@ -27,7 +27,10 @@ export interface JsonLdPage {
  * A docs page as schema.org data: Update Night, the docs site, the page as a
  * TechArticle (dateModified from Git when known) and its breadcrumb.
  */
-export function docsPageJsonLd(page: JsonLdPage, origin = docsSiteUrl): JsonLdData {
+export function docsPageJsonLd(
+  page: JsonLdPage,
+  origin = docsSiteUrl,
+): JsonLdData {
   const organizationId = `${appUrl}/#organization`;
   const websiteId = `${origin}/#website`;
   const pageUrl = `${origin}${page.path}`;

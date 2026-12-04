@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { assembleDocument, mergeParts, updatenightPublicApi } from "./openapi-document";
+import {
+  assembleDocument,
+  mergeParts,
+  updatenightPublicApi,
+} from "./openapi-document";
 
 const HTTP_METHODS = new Set([
   "delete",
@@ -55,7 +59,12 @@ describe("the public API document", () => {
     expect(Object.keys(document.paths)).toHaveLength(38);
     expect(Object.keys(document.components.schemas)).toHaveLength(73);
     expect(Object.keys(document.components)).toEqual(
-      expect.arrayContaining(["headers", "responses", "schemas", "securitySchemes"]),
+      expect.arrayContaining([
+        "headers",
+        "responses",
+        "schemas",
+        "securitySchemes",
+      ]),
     );
   });
 
