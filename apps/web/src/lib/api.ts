@@ -1,7 +1,10 @@
-import { OfflineError } from "./api-error";
+import { ApiError, OfflineError } from "./api-error";
 import { isBrowserOffline, isOfflineNow } from "./offline/online";
 
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
+
+/** HTTP status of an answer that has no body, such as a done DELETE. */
+const NO_CONTENT = 204;
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 	const method = (init?.method ?? "GET").toUpperCase();
@@ -25,7 +28,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 		throw error;
 	}
 	if (!res.ok) {
-		throw new Error(`API error ${res.status}: ${path}`);
+		throw new ApiError(res.status, path);
+	}
+	if (res.status === NO_CONTENT) {
+		return undefined as T;
 	}
 	return res.json() as T;
 }
@@ -40,6 +46,20 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
 		headers: { "Content-Type": "application/json" },
 		body: body === undefined ? undefined : JSON.stringify(body),
 	});
+}
+
+/**
+ * Sends one file as a multipart form under `field`. The browser writes the
+ * Content-Type itself, with the boundary the form needs.
+ */
+export async function apiUpload<T>(
+	path: string,
+	field: string,
+	file: Blob
+): Promise<T> {
+	const form = new FormData();
+	form.append(field, file);
+	return await apiFetch<T>(path, { method: "POST", body: form });
 }
 
 export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
