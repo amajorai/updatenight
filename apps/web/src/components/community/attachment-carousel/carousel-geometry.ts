@@ -1,19 +1,21 @@
 /*
- * Where each photo card sits on the ring, and the small rules around it.
+ * Where each photo sits in the carousel, and the small rules around it.
  * Adapted from Bencho's Carousel block (MIT, Lorenzo Cabra,
  * https://github.com/cabralorenzo/bencho, see LICENSE in this folder).
  *
- * The cards stand on a turntable. `turn` is a position in card steps that is
- * never wrapped: 0 puts the first photo in front, 1.5 is half way between the
- * second and the third. Wrapping it would send a card the long way round when
- * it crosses the seam.
+ * The turntable is seen from the front: the photo in front fills the frame,
+ * the others stand behind it, each a little smaller, higher and turned, so
+ * their edges show over the top. A turn swings the front photo out to the
+ * side and round to the back while the next one comes forward.
  *
- * Lengths are fractions of the card itself (x of its width, y of its height),
- * written as percentages of the slot, so the ring scales with the card and the
- * card scales with the feed column in CSS. No measuring, no layout jump.
+ * `turn` counts photo steps and is never wrapped: 0 puts the first photo in
+ * front, 1.5 is half way between the second and the third. Each photo's place
+ * is worked out from it, so a drag, a settle and a key press all read one
+ * number. Lengths are fractions of the frame (x of its width, y of its
+ * height), written as percentages of the slot, so nothing is measured.
  */
 
-import { clamp, mix } from "./carousel-spring";
+import { clamp, mix } from "./carousel-motion";
 
 /** One photo as the feed gives it. */
 export interface CarouselPhoto {
@@ -23,97 +25,105 @@ export interface CarouselPhoto {
 	width: number;
 }
 
-/** How the ring is laid out for one number of photos. */
-export interface RingShape {
-	/** Scale of the card at the very back. */
-	back: number;
-	/** How much higher the back card rides, in card heights. */
-	lean: number;
-	/** How far out to the sides the ring reaches, in card widths. */
-	orbit: number;
-	/** How far right the card straight behind moves, in card widths. */
-	side: number;
-}
+/** Full: the photos lean and shrink behind. Plain: less motion, a flat slide. */
+export type CarouselMotion = "full" | "plain";
 
-/*
- * Two photos on a ring would put one exactly behind the other. So the pair
- * keeps the back card large and moves it to the right, where it shows beside
- * the front one like the next photo on a stack. Three and four photos lean the
- * ring back far enough that the card at the back shows over the front card's
- * top edge.
+/** Each step back a photo is this much smaller... */
+const DEPTH_SCALE = 0.05;
+/** ...and rides this much higher, in frame heights, so its top edge shows. */
+const DEPTH_LIFT = 0.05;
+/**
+ * How far out to the side a photo swings on its way round, in frame widths.
+ * Far enough to be wholly outside the frame (which clips its sides) at the
+ * half way point, where it changes from in front of the pile to behind it,
+ * so that change is never seen.
  */
-const PAIR_SHAPE: RingShape = {
-	back: 0.82,
-	lean: 0.12,
-	orbit: 0.46,
-	side: 0.42,
-};
-const RING_SHAPE: RingShape = { back: 0.5, lean: 0.3, orbit: 0.52, side: 0 };
-
-export function ringShapeFor(count: number): RingShape {
-	return count === 2 ? PAIR_SHAPE : RING_SHAPE;
-}
+const SWING = 1.05;
+/** Paint order of the front photo; each step back paints lower. */
+const FRONT_Z = 100;
+const Z_STEP = 10;
 
 /**
- * Every card rests at its own small angle. Numbers that are merely different,
- * not a pattern, so the set reads as photos somebody put down.
+ * Every photo behind the front one rests at its own small angle. Numbers
+ * that are merely different, not a pattern, so the pile reads as photos
+ * somebody put down. The front photo always stands straight.
  */
-const CARD_ANGLES = [-4.2, 2.6, -1.4, 3.8, 1.7];
-/** Drift periods in seconds that never line up, so no two cards bob together. */
-const DRIFT_PERIODS = [4.7, 5.9, 6.7, 5.3, 7.1];
+const BACK_ANGLES = [-2.4, 1.8, -1.2, 2.6];
 
-export const angleOf = (index: number) =>
-	CARD_ANGLES[index % CARD_ANGLES.length] ?? 0;
-export const driftPeriodOf = (index: number) =>
-	DRIFT_PERIODS[index % DRIFT_PERIODS.length] ?? DRIFT_PERIODS[0];
+const backAngleOf = (index: number) =>
+	BACK_ANGLES[index % BACK_ANGLES.length] ?? 0;
 
 export interface Spot {
+	/** Degrees. */
+	angle: number;
 	scale: number;
-	/** Card widths from the centre of the stage. */
+	/** Frame widths from the centre of the frame. */
 	x: number;
-	/** Card heights from the centre of the stage. */
+	/** Frame heights from the centre of the frame. */
 	y: number;
-	/** Paint order: the cards are flat, so nearer must be painted later. */
 	z: number;
 }
 
+function restingSpot(
+	index: number,
+	depth: number,
+	motion: CarouselMotion
+): Spot {
+	if (motion === "plain") {
+		return { angle: 0, scale: 1, x: 0, y: 0, z: FRONT_Z - depth * Z_STEP };
+	}
+	return {
+		angle: backAngleOf(index) * Math.min(1, depth),
+		scale: 1 - depth * DEPTH_SCALE,
+		x: 0,
+		y: -depth * DEPTH_LIFT,
+		z: Math.round(FRONT_Z - depth * Z_STEP),
+	};
+}
+
 /**
- * Where card `index` sits when the ring is at `turn`. One number drives it:
- * `near` is 1 at the front and 0 at the back, and sets the size, the lean
- * and the paint order together, so a card leaving swings out and back while
- * the next one swings in and forward without either knowing of the other.
+ * Where photo `index` sits when the carousel is at `turn`. Its place in the
+ * pile, `depth`, runs from 0 (front) to count - 1 (back) as the turn moves.
+ * Between the back and the front again it is on its way round: out to the
+ * left and back in, painted over the pile only for the front half of that.
  */
 export function spotOf(
 	index: number,
 	turn: number,
 	count: number,
-	shape: RingShape
+	motion: CarouselMotion
 ): Spot {
-	const angle = (index - turn) * ((Math.PI * 2) / count);
-	const near = (Math.cos(angle) + 1) / 2;
-	const behind = Math.max(0, -Math.cos(angle));
+	const depth = (((index - turn) % count) + count) % count;
+	const back = count - 1;
+	if (depth <= back) {
+		return restingSpot(index, depth, motion);
+	}
+	// 0 at the back of the pile, 1 in front again.
+	const around = depth - back;
+	const from = restingSpot(index, back, motion);
 	return {
-		x: Math.sin(angle) * shape.orbit + behind * shape.side,
-		y: -(1 - near) * shape.lean,
-		scale: mix(shape.back, 1, near),
-		z: Math.round(near * 100),
+		angle: mix(from.angle, 0, around),
+		scale: mix(from.scale, 1, around),
+		x: -Math.sin(Math.PI * around) * SWING,
+		y: mix(from.y, 0, around),
+		z: around > 0.5 ? FRONT_Z + 1 : 0,
 	};
 }
 
-/** The slot's transform for a spot. Percentages are of the card itself. */
-export function slotTransform(spot: Spot, angle: number): string {
+/** The slot's transform for a spot. Percentages are of the frame itself. */
+export function slotTransform(spot: Spot): string {
 	const x = (spot.x * 100).toFixed(2);
 	const y = (spot.y * 100).toFixed(2);
-	return `translate(-50%, -50%) translate(${x}%, ${y}%) rotate(${angle}deg) scale(${spot.scale.toFixed(4)})`;
+	return `translate(-50%, -50%) translate(${x}%, ${y}%) rotate(${spot.angle.toFixed(2)}deg) scale(${spot.scale.toFixed(4)})`;
 }
 
-/** Index of the photo in front when the ring rests nearest to `turn`. */
+/** Index of the photo in front when the carousel rests nearest to `turn`. */
 export function frontIndex(turn: number, count: number): number {
 	const rest = Math.round(turn) % count;
 	return rest < 0 ? rest + count : rest;
 }
 
-/** How many steps an arrow key turns the ring: right brings the next photo. */
+/** How many steps an arrow key turns it: right brings the next photo. */
 export function keyStep(key: string): number {
 	if (key === "ArrowRight") {
 		return 1;
@@ -139,16 +149,16 @@ export function stepsToFront(
 	return steps;
 }
 
-/** Of a card's width, how far a drag goes to turn the ring one step. */
-export const PULL_PER_CARD = 0.68;
+/** Of the frame's width, how far a drag goes to turn one step. */
+export const PULL_PER_FRAME = 0.5;
 /** How far ahead of the release a throw looks, in milliseconds of travel. */
 const TOSS_MS = 150;
-/** A flick may carry two cards; past that you lose your place on the ring. */
+/** A flick may carry two photos; past that you lose your place. */
 const MOST_STEPS = 2;
 
 /**
  * Where a released drag comes to rest: the position it reached plus what its
- * speed at release would still carry, rounded to a whole card.
+ * speed at release would still carry, rounded to a whole photo.
  */
 export function throwTarget(
 	turn: number,
@@ -169,17 +179,18 @@ export function photoAlt(
 	return alt.trim() || `Photo ${index + 1} of ${count} from ${author}`;
 }
 
-/** Narrowest and widest shape a single photo keeps: 4:5 portrait to 1.91:1. */
-const SINGLE_RATIO_MIN = 0.8;
-const SINGLE_RATIO_MAX = 1.91;
+/** Tallest and widest shape the frame takes: 4:5 portrait to 16:9. */
+const FRAME_RATIO_MIN = 4 / 5;
+const FRAME_RATIO_MAX = 16 / 9;
 
 /**
- * A single photo keeps its own shape within the range feeds use, so a wide
- * screenshot stays wide and a tall portrait does not take over the column.
+ * The frame keeps the photo's own shape within the range feeds use, worked
+ * out before the photo loads so the feed never jumps. Past either end the
+ * photo is cropped to fit. A carousel takes the shape of its first photo.
  */
-export function singleRatio(width: number, height: number): number {
+export function frameRatio(width: number, height: number): number {
 	if (!(width > 0 && height > 0)) {
 		return 1;
 	}
-	return clamp(width / height, SINGLE_RATIO_MIN, SINGLE_RATIO_MAX);
+	return clamp(width / height, FRAME_RATIO_MIN, FRAME_RATIO_MAX);
 }

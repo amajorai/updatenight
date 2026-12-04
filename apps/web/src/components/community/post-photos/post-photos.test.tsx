@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
 import { ApiError } from "@/src/lib/api-error";
 import { buildPostPayload } from "../post-payload";
 import {
@@ -8,6 +9,7 @@ import {
 	pickPhotos,
 	uploadProblem,
 } from "./photo-rules";
+import { PhotoStrip } from "./photo-strip";
 
 function image(name: string, bytes = 1024, type = "image/png"): File {
 	return new File([new Uint8Array(bytes)], name, { type });
@@ -23,6 +25,75 @@ function ready(id: string, alt = ""): PendingPhoto {
 		status: "ready",
 	};
 }
+
+function uploading(id: string, progress: number): PendingPhoto {
+	return {
+		alt: "",
+		key: `photo-${id}`,
+		name: `${id}.png`,
+		preview: `blob:${id}`,
+		progress,
+		status: "uploading",
+	};
+}
+
+describe("the photo row in the composer", () => {
+	test("shows thumbnails in one row with a remove button each, and no big alt field", () => {
+		const html = renderToStaticMarkup(
+			<PhotoStrip
+				onAlt={() => undefined}
+				onRemove={() => undefined}
+				photos={[ready("one", "My desk"), uploading("two", 0.25)]}
+				problem={null}
+			/>
+		);
+		expect(html.match(/<li /g)?.length).toBe(2);
+		expect(html).toContain('aria-label="Remove photo 1"');
+		expect(html).toContain('aria-label="Remove photo 2"');
+		expect(html).toContain('aria-label="Photo 1: edit its description"');
+		expect(html).toContain('aria-label="Photo 2: add its description"');
+		expect(html).toContain('aria-expanded="false"');
+		expect(html).not.toContain("<input");
+		// The described photo carries a small mark.
+		expect(html.match(/>ALT</g)?.length).toBe(1);
+	});
+
+	test("a photo dims while it uploads and fills in as it goes, with no spinner", () => {
+		const html = renderToStaticMarkup(
+			<PhotoStrip
+				onAlt={() => undefined}
+				onRemove={() => undefined}
+				photos={[uploading("one", 0.25), ready("two")]}
+				problem={null}
+			/>
+		);
+		expect(html).toContain("height:75%");
+		expect(html).toContain("height:0%");
+		expect(html).not.toContain("animate-spin");
+	});
+
+	test("a failed upload and a refused file say so", () => {
+		const failed: PendingPhoto = {
+			alt: "",
+			error: "Photo uploads are not available right now.",
+			key: "photo-f",
+			name: "f.png",
+			preview: "blob:f",
+			status: "failed",
+		};
+		const html = renderToStaticMarkup(
+			<PhotoStrip
+				onAlt={() => undefined}
+				onRemove={() => undefined}
+				photos={[failed]}
+				problem="huge.png is over 10 MB."
+			/>
+		);
+		expect(html).toContain("f.png: Photo uploads are not available right now.");
+		expect(html).toContain("huge.png is over 10 MB.");
+		expect(html).toContain("height:100%");
+	});
+});
 
 describe("picking photos", () => {
 	test("a fifth photo is refused with a clear message", () => {
@@ -100,16 +171,9 @@ describe("the post payload", () => {
 	});
 
 	test("leaves out photos that have not uploaded", () => {
-		const uploading: PendingPhoto = {
-			alt: "",
-			key: "photo-x",
-			name: "x.png",
-			preview: "blob:x",
-			status: "uploading",
-		};
 		const payload = buildPostPayload({
 			draft,
-			photos: [uploading, ready("two")],
+			photos: [uploading("x", 0.5), ready("two")],
 			projectId: "p1",
 			type: "launch",
 		});

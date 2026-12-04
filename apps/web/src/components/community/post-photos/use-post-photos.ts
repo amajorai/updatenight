@@ -60,7 +60,12 @@ export function usePostPhotos() {
 				const stored = await apiUpload<UploadedPhoto>(
 					PHOTO_UPLOAD_PATH,
 					"file",
-					file
+					file,
+					(progress) => {
+						if (wanted.current.has(key)) {
+							update(key, { progress, status: "uploading" });
+						}
+					}
 				);
 				if (wanted.current.has(key)) {
 					update(key, { id: stored.id, status: "ready" });
@@ -93,6 +98,7 @@ export function usePostPhotos() {
 					key: `photo-${nextKey.current}`,
 					name: file.name,
 					preview: URL.createObjectURL(file),
+					progress: 0,
 					status: "uploading",
 				};
 				wanted.current.add(photo.key);

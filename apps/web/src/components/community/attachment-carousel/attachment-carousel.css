@@ -1,55 +1,62 @@
 /*
- * Photo cards of a feed post. Adapted from Bencho's Carousel block (MIT,
- * Lorenzo Cabra, https://github.com/cabralorenzo/bencho, see LICENSE in this
- * folder). The tokens the block reads are mapped onto the app's theme here,
- * under the .un-car prefix, so Bencho's token sheet is never loaded.
+ * Photos of a feed post. Adapted from Bencho's Carousel block (MIT, Lorenzo
+ * Cabra, https://github.com/cabralorenzo/bencho, see LICENSE in this folder).
+ * Only the app's own font and colours are used (foreground, frame, ring), so
+ * light and dark both follow the theme; Bencho's token sheet is not loaded.
+ *
+ * The frame is the full width of the post column and takes its height from
+ * the first photo's shape (4:5 to 16:9, set as --un-car-ratio), so its size
+ * is known before any photo loads and the feed never jumps.
  */
 
 .un-car {
-	/* Bencho's --bg, --ink-rgb, --shadow-rgb and --font-ui, in the app's colours. */
-	--un-car-bg: var(--background);
-	--un-car-ink: var(--foreground);
-	--un-car-shadow: oklch(0.2 0.005 84);
-	--un-car-empty: var(--frame, var(--muted));
-	--un-car-radius: 16px;
-	/*
-	 * Cards on the ring are 4:5 portrait: several share one column, so the
-	 * tallest shape feeds use gives each the most picture, and landscape and
-	 * portrait photos cropped to one shape read as one set. Just over half the
-	 * column wide, so a 390px phone still shows a real photo, and capped so a
-	 * wide screen does not turn the ring into a wall.
-	 */
-	--un-car-w: min(54cqi, 264px);
-	--un-car-h: calc(var(--un-car-w) * 1.25);
-	/* A single photo keeps its own shape and is never taller than this. */
-	--un-car-single-max-h: 440px;
+	--un-car-w: 100cqi;
+	--un-car-h: calc(100cqi / var(--un-car-ratio, 1));
+	/* The radius of the pictures on the feed's news cards (rounded-xl). */
+	--un-car-radius: calc(var(--radius) + 4px);
 	container-type: inline-size;
 	font-family: inherit;
 }
 
-.dark .un-car {
-	--un-car-shadow: oklch(0 0 0);
+/* ---------- One photo ---------- */
+
+.un-car-single {
+	display: block;
+	width: 100%;
+	aspect-ratio: var(--un-car-ratio, 1);
+	padding: 0;
+	border: 0;
+	border-radius: var(--un-car-radius);
+	background: none;
+	cursor: zoom-in;
+	perspective: 1200px;
+	-webkit-tap-highlight-color: transparent;
 }
 
-/* ---------- The ring ---------- */
+/* ---------- The turntable ---------- */
 
 .un-car-ring {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.25rem;
+	/*
+	 * Room above the frame for the photos behind: each step back shows 2.5%
+	 * of the frame height over the front photo, plus the corner a small turn
+	 * lifts.
+	 */
+	--un-car-peek: calc(
+		var(--un-car-h) * 0.025 * var(--un-car-depth, 1) + var(--un-car-w) *
+		0.025
+	);
+	position: relative;
 }
 
 /*
- * The stage is only a frame: no background, no clip. The cards go round
- * rather than off an edge, so there is no edge to treat. Its height holds the
- * front card plus the back card that rides above it, and the drift.
+ * The stage clips only its sides: a photo on its way round leaves the frame
+ * to the left and comes back behind the pile. Above, the pile shows freely.
  */
 .un-car-track {
 	position: relative;
 	width: 100%;
-	height: calc(var(--un-car-h) * 1.05 + 28px);
-	border-radius: var(--un-car-radius);
+	height: calc(var(--un-car-h) + var(--un-car-peek));
+	overflow-x: clip;
 	touch-action: pan-y;
 	cursor: grab;
 	user-select: none;
@@ -62,62 +69,36 @@
 
 .un-car-track:focus-visible,
 .un-car-single:focus-visible {
-	outline: none;
-	box-shadow:
-		0 0 0 2px var(--un-car-bg),
-		0 0 0 4px var(--ring);
+	outline: 2px solid var(--ring);
+	outline-offset: 3px;
 }
 
 /*
- * Where on the ring, written per frame by the component, so no transition
- * here: an easing on top of the drag would show the easing, not the finger.
+ * Where on the turntable, written per frame by the component, so no
+ * transition here: an easing on top of the drag would show the easing, not
+ * the finger. The perspective is per photo, so each leans toward the finger
+ * on it.
  */
 .un-car-slot {
 	position: absolute;
 	left: 50%;
-	top: calc(var(--un-car-h) * 0.55 + 10px);
-	width: var(--un-car-w);
+	top: calc(var(--un-car-peek) + var(--un-car-h) / 2);
+	width: 100%;
 	height: var(--un-car-h);
 	transform-origin: center;
+	perspective: 1200px;
 }
 
-/* A pair rests with the back card to the right; centre the two together. */
-.un-car-ring[data-count="2"] .un-car-slot {
-	left: calc(50% - var(--un-car-w) * 0.21);
-}
+/* ---------- One photo card ---------- */
 
-/*
- * The drift: keyframes, so it runs on the compositor and pauses with the tab.
- * The perspective lives here so each card tilts toward the finger on it, not
- * toward the middle of the stage.
- */
-.un-car-float {
-	width: 100%;
-	height: 100%;
-	perspective: 760px;
-	animation: un-car-bob 5s ease-in-out infinite;
-}
-
-.un-car-count {
-	margin: 0;
-	font-size: 12.5px;
-	line-height: 1.25rem;
-	font-variant-numeric: tabular-nums;
-	color: color-mix(in oklab, var(--un-car-ink) 50%, transparent);
-}
-
-/* ---------- One card ---------- */
-
-/* No transition: the tilt is sprung in the component. */
+/* No border, no shadow, no blur. The fill shows until the photo loads. */
 .un-car-card {
 	position: relative;
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
 	border-radius: var(--un-car-radius);
-	background: var(--un-car-empty);
-	box-shadow: 0 12px 28px -10px
-		color-mix(in oklab, var(--un-car-shadow) 28%, transparent);
+	background: var(--frame, var(--muted));
 }
 
 .un-car-photo {
@@ -130,42 +111,81 @@
 	user-select: none;
 }
 
-.un-car-sheen {
+.un-car-dent {
 	position: absolute;
 	inset: 0;
 	display: block;
 	pointer-events: none;
 }
 
-/* ---------- A single photo ---------- */
+/* ---------- Position and arrows ---------- */
 
-.un-car-single {
-	display: block;
-	width: min(100%, calc(var(--un-car-single-max-h) * var(--un-car-ratio)));
-	aspect-ratio: var(--un-car-ratio);
-	padding: 0;
-	border: 0;
-	border-radius: var(--un-car-radius);
-	background: none;
-	cursor: zoom-in;
-	perspective: 760px;
-	-webkit-tap-highlight-color: transparent;
+.un-car-dots {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+	margin-top: 10px;
+}
+
+.un-car-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 9999px;
+	background: color-mix(in oklab, var(--foreground) 20%, transparent);
+	transition: background-color 200ms ease-out;
+}
+
+.un-car-dot[data-current="true"] {
+	background: color-mix(in oklab, var(--foreground) 70%, transparent);
+}
+
+/* Arrows only where there is a mouse to hover with. */
+.un-car-arrow {
+	display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.un-car-arrow {
+		position: absolute;
+		z-index: 200;
+		top: calc(var(--un-car-peek) + var(--un-car-h) / 2);
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		border: 0;
+		border-radius: 9999px;
+		background: var(--background);
+		color: var(--foreground);
+		cursor: pointer;
+		opacity: 0;
+		translate: 0 -50%;
+		transition:
+			opacity 150ms ease-out,
+			background-color 150ms ease-out;
+	}
+
+	.un-car-arrow[data-side="previous"] {
+		left: 10px;
+	}
+
+	.un-car-arrow[data-side="next"] {
+		right: 10px;
+	}
+
+	.un-car-ring:hover .un-car-arrow {
+		opacity: 1;
+	}
+
+	.un-car-arrow:hover {
+		background: var(--frame, var(--muted));
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.un-car-float {
-		animation: none;
-	}
-}
-
-@keyframes un-car-bob {
-	0%,
-	100% {
-		transform: translateY(calc(var(--un-car-lift, 2px) * -1))
-			rotate(calc(var(--un-car-sway, 0.2deg) * -1));
-	}
-	50% {
-		transform: translateY(var(--un-car-lift, 2px))
-			rotate(var(--un-car-sway, 0.2deg));
+	.un-car-dot,
+	.un-car-arrow {
+		transition: none;
 	}
 }

@@ -49,17 +49,48 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
 }
 
 /**
- * Sends one file as a multipart form under `field`. The browser writes the
- * Content-Type itself, with the boundary the form needs.
+ * Sends one file as a multipart form under `field`, telling `onProgress` how
+ * much has gone up (0 to 1). XMLHttpRequest rather than fetch, because fetch
+ * has no upload progress. Same credentials, offline rule and errors as the
+ * calls above; the browser writes the multipart Content-Type itself.
  */
-export async function apiUpload<T>(
+export function apiUpload<T>(
 	path: string,
 	field: string,
-	file: Blob
+	file: Blob,
+	onProgress?: (fraction: number) => void
 ): Promise<T> {
+	if (isBrowserOffline()) {
+		return Promise.reject(new OfflineError(path));
+	}
 	const form = new FormData();
 	form.append(field, file);
-	return await apiFetch<T>(path, { method: "POST", body: form });
+	return new Promise<T>((resolve, reject) => {
+		const request = new XMLHttpRequest();
+		request.open("POST", `${SERVER_URL}${path}`);
+		request.withCredentials = true;
+		request.responseType = "json";
+		request.upload.addEventListener("progress", (event) => {
+			if (event.lengthComputable && event.total > 0) {
+				onProgress?.(event.loaded / event.total);
+			}
+		});
+		request.addEventListener("load", () => {
+			if (request.status >= 200 && request.status < 300) {
+				resolve(request.response as T);
+			} else {
+				reject(new ApiError(request.status, path));
+			}
+		});
+		request.addEventListener("error", () => {
+			reject(
+				isOfflineNow()
+					? new OfflineError(path)
+					: new TypeError(`Network error: ${path}`)
+			);
+		});
+		request.send(form);
+	});
 }
 
 export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {

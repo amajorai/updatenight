@@ -1,56 +1,59 @@
 "use client";
 
 /*
- * One photo card and its press tilt. Adapted from Bencho's Carousel block
- * (MIT, Lorenzo Cabra, https://github.com/cabralorenzo/bencho, see LICENSE in
- * this folder).
+ * One photo and its lean under the pointer. Adapted from Bencho's Carousel
+ * block (MIT, Lorenzo Cabra, https://github.com/cabralorenzo/bencho, see
+ * LICENSE in this folder).
  */
 
 import type { PointerEvent } from "react";
 import { useRef, useState } from "react";
 import type { CarouselPhoto } from "./carousel-geometry";
-import { clamp, useSpring } from "./carousel-spring";
-
-/** How far the card tilts at the edge under the pointer, in degrees. */
-const MAX_TILT = 6.5;
-/** How far the card sinks away under the pointer, in pixels. */
-const SINK_PX = 5;
-/** Strength of the dent under the pointer and of the rim opposite it. */
-const DENT = 0.25;
-const RIM = 0.08;
+import { clamp, useSpring } from "./carousel-motion";
 
 /**
- * The card sinks where it is pressed: the point under the pointer goes away
- * and the far side comes up, so it reads as touched rather than displayed.
- * The spring is on the pointer position, so the tilt and both gradients are
- * readings of one number.
+ * How far the photo leans at its edge under the pointer, in degrees. Kept
+ * small: the photo fills the column, so a deep lean would push its near edge
+ * past the frame.
+ */
+const MAX_TILT = 4;
+/** How far the photo sinks away under the pointer, in pixels. */
+const SINK_PX = 4;
+/** How dark the dent under the pointer gets. */
+const DENT = 0.22;
+
+/**
+ * The photo sinks where the pointer is: that point goes away and the far side
+ * comes up, so it reads as touched rather than displayed. The spring is on
+ * the pointer position, so the lean and the dent are readings of one number.
  */
 export function CarouselCard({
+	asleep,
 	off = false,
 	photo,
 	still,
 }: {
-	/** True while a finger turns the ring: the card is carried, not pressed. */
+	/** Off screen: springs settle at once and run no frame loop. */
+	asleep: boolean;
+	/** True while a finger turns the carousel: carried, not pressed. */
 	off?: boolean;
 	photo: CarouselPhoto;
-	/** Less motion asked for: no tilt at all. */
+	/** Less motion asked for: no lean and no spring. */
 	still: boolean;
 }) {
 	const skin = useRef<HTMLDivElement | null>(null);
 	const [point, setPoint] = useState({ x: 0, y: 0 });
 	const [pressed, setPressed] = useState(false);
 
-	const live = pressed && !off && !still;
-	const sx = useSpring(live ? point.x : 0, still);
-	const sy = useSpring(live ? point.y : 0, still);
-	const lit = useSpring(live ? 1 : 0, still);
-
-	const px = ((sx + 1) / 2) * 100;
-	const py = ((sy + 1) / 2) * 100;
+	const instant = still || asleep;
+	const live = pressed && !off && !instant;
+	const sx = useSpring(live ? point.x : 0, instant);
+	const sy = useSpring(live ? point.y : 0, instant);
+	const lit = useSpring(live ? 1 : 0, instant);
 
 	function track(event: PointerEvent<HTMLDivElement>) {
 		const el = skin.current;
-		if (!el || still) {
+		if (!el || instant) {
 			return;
 		}
 		const box = el.getBoundingClientRect();
@@ -69,6 +72,12 @@ export function CarouselCard({
 		}
 	}
 
+	const px = (((sx + 1) / 2) * 100).toFixed(1);
+	const py = (((sy + 1) / 2) * 100).toFixed(1);
+	// At rest the photo carries no transform at all, so a long feed of them
+	// holds no 3D layers.
+	const resting = lit === 0 && sx === 0 && sy === 0;
+
 	return (
 		<div
 			className="un-car-card"
@@ -76,9 +85,13 @@ export function CarouselCard({
 			onPointerMove={track}
 			onPointerOut={leave}
 			ref={skin}
-			style={{
-				transform: `translateZ(${(-SINK_PX * lit).toFixed(2)}px) rotateX(${(-sy * MAX_TILT).toFixed(2)}deg) rotateY(${(sx * MAX_TILT).toFixed(2)}deg)`,
-			}}
+			style={
+				resting
+					? undefined
+					: {
+							transform: `translateZ(${(-SINK_PX * lit).toFixed(2)}px) rotateX(${(-sy * MAX_TILT).toFixed(2)}deg) rotateY(${(sx * MAX_TILT).toFixed(2)}deg)`,
+						}
+			}
 		>
 			{/* biome-ignore lint/performance/noImgElement: feed photos are served from the public bucket on its own domain */}
 			<img
@@ -91,13 +104,15 @@ export function CarouselCard({
 				src={photo.url}
 				width={photo.width}
 			/>
-			<span
-				aria-hidden="true"
-				className="un-car-sheen"
-				style={{
-					backgroundImage: `radial-gradient(44% 36% at ${px.toFixed(1)}% ${py.toFixed(1)}%, rgb(9 14 28 / ${(DENT * lit).toFixed(3)}) 0%, rgb(9 14 28 / 0) 100%), radial-gradient(54% 44% at ${(100 - px).toFixed(1)}% ${(100 - py).toFixed(1)}%, rgb(255 255 255 / ${(RIM * lit).toFixed(3)}) 0%, rgb(255 255 255 / 0) 100%)`,
-				}}
-			/>
+			{!resting && (
+				<span
+					aria-hidden="true"
+					className="un-car-dent"
+					style={{
+						backgroundImage: `radial-gradient(44% 36% at ${px}% ${py}%, rgb(0 0 0 / ${(DENT * lit).toFixed(3)}) 0%, rgb(0 0 0 / 0) 100%)`,
+					}}
+				/>
+			)}
 		</div>
 	);
 }

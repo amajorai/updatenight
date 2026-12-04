@@ -8,18 +8,20 @@
  * the copyright notice and the permission notice in LICENSE (in this folder)
  * are kept with all copies or substantial portions.
  *
- * One photo is a single still card in its own shape. Two to four stand on a
- * ring that turns. Either way a click on the photo in front opens it whole.
+ * One photo stands on its own, the full width of the post column. Two to four
+ * stand on a turntable. Either way the frame takes its shape from the first
+ * photo before it loads, and a click on the photo in front opens it whole in
+ * the entry sheet.
  */
 
 import type { CSSProperties } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import "./attachment-carousel.css";
 import { CarouselCard } from "./carousel-card";
-import { type CarouselPhoto, photoAlt, singleRatio } from "./carousel-geometry";
+import { type CarouselPhoto, frameRatio, photoAlt } from "./carousel-geometry";
+import { useInView, useReducedMotion } from "./carousel-motion";
 import { CarouselRing } from "./carousel-ring";
-import { useReducedMotion } from "./carousel-spring";
-import { PhotoLightbox } from "./photo-lightbox";
+import { PhotoSheet } from "./photo-sheet";
 
 function SinglePhoto({
 	onOpen,
@@ -29,18 +31,17 @@ function SinglePhoto({
 	photo: CarouselPhoto;
 }) {
 	const still = useReducedMotion();
-	const shape = {
-		"--un-car-ratio": singleRatio(photo.width, photo.height),
-	} as CSSProperties;
+	const button = useRef<HTMLButtonElement | null>(null);
+	const inView = useInView(button);
 	return (
 		<button
 			aria-haspopup="dialog"
 			className="un-car-single"
 			onClick={onOpen}
-			style={shape}
+			ref={button}
 			type="button"
 		>
-			<CarouselCard photo={photo} still={still} />
+			<CarouselCard asleep={!inView} photo={photo} still={still} />
 		</button>
 	);
 }
@@ -53,9 +54,7 @@ export function AttachmentCarousel({
 	author: string;
 	photos: CarouselPhoto[];
 }) {
-	// The index stays when the lightbox closes, so it can animate out with
-	// the photo still in it.
-	const [lightbox, setLightbox] = useState({ index: 0, open: false });
+	const [open, setOpen] = useState<number | null>(null);
 	const count = photos.length;
 	const described = photos.map((photo, index) => ({
 		...photo,
@@ -65,26 +64,29 @@ export function AttachmentCarousel({
 	if (!first) {
 		return null;
 	}
-	const openAt = (index: number) => setLightbox({ index, open: true });
+	const shown = open === null ? undefined : described[open];
+	const frame = {
+		"--un-car-ratio": frameRatio(first.width, first.height),
+	} as CSSProperties;
 
 	return (
-		<div className="un-car">
+		<div className="un-car" style={frame}>
 			{count === 1 ? (
-				<SinglePhoto onOpen={() => openAt(0)} photo={first} />
+				<SinglePhoto onOpen={() => setOpen(0)} photo={first} />
 			) : (
 				<CarouselRing
 					label={`Photos from ${author}`}
-					onOpen={openAt}
+					onOpen={setOpen}
 					photos={described}
 				/>
 			)}
-			<PhotoLightbox
-				count={count}
-				index={lightbox.index}
-				onClose={() => setLightbox((current) => ({ ...current, open: false }))}
-				open={lightbox.open}
-				photo={described[lightbox.index] ?? first}
-			/>
+			{shown && open !== null && (
+				<PhotoSheet
+					label={count > 1 ? `Photo ${open + 1} of ${count}` : shown.alt}
+					onClose={() => setOpen(null)}
+					photo={shown}
+				/>
+			)}
 		</div>
 	);
 }

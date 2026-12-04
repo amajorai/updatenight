@@ -31,7 +31,8 @@ export interface UploadedPhoto {
 
 /** Where the upload of a photo stands. */
 export type PhotoStatus =
-	| { status: "uploading" }
+	/** `progress` runs from 0 to 1 as the file goes up. */
+	| { progress: number; status: "uploading" }
 	| { id: string; status: "ready" }
 	| { error: string; status: "failed" };
 

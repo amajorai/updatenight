@@ -1,51 +1,45 @@
 "use client";
 
 /*
- * Two to four photos on a turntable: they drift at rest, give under the
- * pointer, and turn with a drag, a flick or the arrow keys. Adapted from
- * Bencho's Carousel block (MIT, Lorenzo Cabra,
- * https://github.com/cabralorenzo/bencho, see LICENSE in this folder).
+ * Two to four photos on a turntable seen from the front: the front photo
+ * fills the frame, the others lean behind it. A drag, a flick, the arrow keys
+ * or the arrows on hover turn it. Adapted from Bencho's Carousel block (MIT,
+ * Lorenzo Cabra, https://github.com/cabralorenzo/bencho, see LICENSE in this
+ * folder).
  *
- * Three motions, three nested elements, one transform each: the slot holds
- * the place on the ring (written straight to the node on every frame of a
- * drag, so it never trails the finger), the float holds the drift (CSS
- * keyframes), and the card holds the press tilt (springs).
+ * Two motions, two nested elements, one transform each: the slot holds the
+ * place on the turntable (written straight to the node on every frame of a
+ * drag, so it never trails the finger) and the card holds the lean under the
+ * pointer (springs). There is no idle drift in the feed.
  */
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CarouselCard } from "./carousel-card";
 import {
-	angleOf,
+	type CarouselMotion,
 	type CarouselPhoto,
-	driftPeriodOf,
 	frontIndex,
 	keyStep,
-	PULL_PER_CARD,
-	ringShapeFor,
+	PULL_PER_FRAME,
 	slotTransform,
 	spotOf,
 	stepsToFront,
 	throwTarget,
 } from "./carousel-geometry";
-import { mix, useReducedMotion } from "./carousel-spring";
+import { mix, useInView, useReducedMotion } from "./carousel-motion";
 
 /** How long a turn takes to settle, in milliseconds. */
 const SETTLE_MS = 620;
+/** With less motion asked for, a short plain slide. */
+const SLIDE_MS = 240;
 /** A pointer that moves less than this, in pixels, is a tap, not a drag. */
 const TAP_SLOP = 3;
-/** How far the cards drift at rest. */
-const DRIFT_LIFT_PX = 2.4;
-const DRIFT_SWAY_DEG = 0.21;
-/** Width of a card when nothing has been measured yet, in pixels. */
-const FALLBACK_CARD_WIDTH = 200;
+/** Width of the frame when nothing has been measured yet, in pixels. */
+const FALLBACK_FRAME_WIDTH = 320;
 
 const easeOut = (t: number) => 1 - (1 - t) ** 4;
-
-const DRIFT_STYLE = {
-	"--un-car-lift": `${DRIFT_LIFT_PX}px`,
-	"--un-car-sway": `${DRIFT_SWAY_DEG}deg`,
-} as CSSProperties;
 
 interface Drag {
 	/** The photo the pointer went down on, if any. */
@@ -79,10 +73,13 @@ export function CarouselRing({
 	photos: CarouselPhoto[];
 }) {
 	const count = photos.length;
-	const shape = ringShapeFor(count);
 	const still = useReducedMotion();
+	const motion: CarouselMotion = still ? "plain" : "full";
+	const root = useRef<HTMLDivElement | null>(null);
+	const inView = useInView(root);
 	const slots = useRef<(HTMLDivElement | null)[]>([]);
 	const turn = useRef(0);
+	const aim = useRef(0);
 	const settle = useRef(0);
 	const drag = useRef<Drag | null>(null);
 	const [held, setHeld] = useState(false);
@@ -93,31 +90,43 @@ export function CarouselRing({
 			if (!el) {
 				continue;
 			}
-			const spot = spotOf(index, turn.current, count, shape);
-			el.style.transform = slotTransform(spot, angleOf(index));
+			const spot = spotOf(index, turn.current, count, motion);
+			el.style.transform = slotTransform(spot);
 			el.style.zIndex = String(spot.z);
 		}
-	}, [count, shape]);
+	}, [count, motion]);
+
+	// Redrawn when less motion is asked for or given up. Off screen, a turn
+	// that was still settling lands at once where it was going.
+	useEffect(() => {
+		if (!inView) {
+			cancelAnimationFrame(settle.current);
+			turn.current = aim.current;
+		}
+		paint();
+	}, [inView, paint]);
 
 	useEffect(() => () => cancelAnimationFrame(settle.current), []);
 
 	/*
-	 * Quart-out from wherever the ring is to a whole position. It starts from
-	 * the live value, so a second swipe during a turn carries on instead of
+	 * Quart-out from wherever it is to a whole position. It starts from the
+	 * live value, so a second swipe during a turn carries on instead of
 	 * snapping back.
 	 */
 	function glide(to: number) {
 		cancelAnimationFrame(settle.current);
+		aim.current = to;
 		setFront(frontIndex(to, count));
 		const from = turn.current;
-		if (still || from === to) {
+		if (!inView || from === to) {
 			turn.current = to;
 			paint();
 			return;
 		}
+		const duration = still ? SLIDE_MS : SETTLE_MS;
 		const start = performance.now();
 		const tick = (now: number) => {
-			const progress = Math.min(1, (now - start) / SETTLE_MS);
+			const progress = Math.min(1, (now - start) / duration);
 			turn.current = mix(from, to, easeOut(progress));
 			paint();
 			if (progress < 1) {
@@ -127,17 +136,19 @@ export function CarouselRing({
 		settle.current = requestAnimationFrame(tick);
 	}
 
+	const step = (by: number) => glide(Math.round(aim.current) + by);
+
 	function down(event: PointerEvent<HTMLDivElement>) {
 		if (event.button !== 0) {
 			return;
 		}
 		cancelAnimationFrame(settle.current);
-		const cardWidth = slots.current[0]?.offsetWidth || FALLBACK_CARD_WIDTH;
+		const frameWidth = slots.current[0]?.offsetWidth || FALLBACK_FRAME_WIDTH;
 		drag.current = {
 			hit: photoUnder(event.target),
 			last: event.clientX,
 			moved: false,
-			pull: cardWidth * PULL_PER_CARD,
+			pull: frameWidth * PULL_PER_FRAME,
 			time: event.timeStamp,
 			turn0: turn.current,
 			velocity: 0,
@@ -163,7 +174,7 @@ export function CarouselRing({
 			(current.velocity + (event.clientX - current.last) / elapsed) / 2;
 		current.last = event.clientX;
 		current.time = event.timeStamp;
-		// A ring has no ends, so the drag is one to one with no rubber band.
+		// The photos go round, so the drag is one to one with no rubber band.
 		turn.current = current.turn0 - dx / current.pull;
 		paint();
 	}
@@ -202,19 +213,21 @@ export function CarouselRing({
 	function key(event: KeyboardEvent<HTMLDivElement>) {
 		if (event.key === "Enter" || event.key === " ") {
 			event.preventDefault();
-			onOpen(frontIndex(turn.current, count));
+			onOpen(frontIndex(aim.current, count));
 			return;
 		}
-		const step = keyStep(event.key);
-		if (step === 0) {
+		const by = keyStep(event.key);
+		if (by === 0) {
 			return;
 		}
 		event.preventDefault();
-		glide(Math.round(turn.current) + step);
+		step(by);
 	}
 
+	const shape = { "--un-car-depth": count - 1 } as CSSProperties;
+
 	return (
-		<div className="un-car-ring" data-count={count}>
+		<div className="un-car-ring" ref={root} style={shape}>
 			{/* biome-ignore lint/a11y/useSemanticElements lint/a11y/noNoninteractiveElementInteractions: the WAI-ARIA carousel pattern, a group of photos (not form fields) that the arrow keys and a drag turn */}
 			<div
 				aria-label={label}
@@ -232,9 +245,9 @@ export function CarouselRing({
 			>
 				{photos.map((photo, index) => {
 					// The resting place before any turn, so the server draws the
-					// ring the way the browser will. Later turns write the node
+					// pile the way the browser will. Later turns write the node
 					// directly and this never changes, so React never undoes them.
-					const spot = spotOf(index, 0, count, shape);
+					const spot = spotOf(index, 0, count, "full");
 					return (
 						// biome-ignore lint/a11y/useSemanticElements: one slide of the carousel pattern
 						<div
@@ -247,31 +260,50 @@ export function CarouselRing({
 								slots.current[index] = el;
 							}}
 							role="group"
-							style={{
-								transform: slotTransform(spot, angleOf(index)),
-								zIndex: spot.z,
-							}}
+							style={{ transform: slotTransform(spot), zIndex: spot.z }}
 						>
-							<div
-								className="un-car-float"
-								style={{
-									...DRIFT_STYLE,
-									animationDuration: `${driftPeriodOf(index)}s`,
-								}}
-							>
-								<CarouselCard off={held} photo={photo} still={still} />
-							</div>
+							<CarouselCard
+								asleep={!inView}
+								off={held}
+								photo={photo}
+								still={still}
+							/>
 						</div>
 					);
 				})}
 			</div>
-			<p className="un-car-count">
-				<span aria-hidden="true">
-					{front + 1} / {count}
-				</span>
-				<span aria-live="polite" className="sr-only">
-					Photo {front + 1} of {count}
-				</span>
+			{/* Pointer shortcuts on a desktop; the keyboard has the arrow keys. */}
+			<button
+				aria-label="Previous photo"
+				className="un-car-arrow"
+				data-side="previous"
+				onClick={() => step(-1)}
+				tabIndex={-1}
+				type="button"
+			>
+				<ChevronLeft aria-hidden="true" className="size-4" />
+			</button>
+			<button
+				aria-label="Next photo"
+				className="un-car-arrow"
+				data-side="next"
+				onClick={() => step(1)}
+				tabIndex={-1}
+				type="button"
+			>
+				<ChevronRight aria-hidden="true" className="size-4" />
+			</button>
+			<div aria-hidden="true" className="un-car-dots">
+				{photos.map((photo, index) => (
+					<span
+						className="un-car-dot"
+						data-current={index === front}
+						key={photo.url}
+					/>
+				))}
+			</div>
+			<p aria-live="polite" className="sr-only">
+				Photo {front + 1} of {count}
 			</p>
 		</div>
 	);

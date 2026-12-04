@@ -1,9 +1,11 @@
 /*
- * The spring behind the press tilt of a photo card, and the reduced motion
- * preference. Adapted from Bencho's Carousel block (MIT, Lorenzo Cabra,
+ * The spring behind the press tilt of a photo card, the reduced motion
+ * preference, and whether a carousel is in view. The spring is adapted from
+ * Bencho's Carousel block (MIT, Lorenzo Cabra,
  * https://github.com/cabralorenzo/bencho, see LICENSE in this folder).
  */
 
+import type { RefObject } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** The spring settles once both the distance and the speed fall under this. */
@@ -98,4 +100,33 @@ export function useReducedMotion(): boolean {
 		() => window.matchMedia(REDUCED_MOTION).matches,
 		() => false
 	);
+}
+
+/** How far outside the screen a carousel still counts as in view. */
+const IN_VIEW_MARGIN = "120px";
+
+/**
+ * True while the element is on screen or about to be. Only the carousel in
+ * view animates: off screen its springs settle at once and no frame loop runs.
+ */
+export function useInView(element: RefObject<Element | null>): boolean {
+	const [inView, setInView] = useState(false);
+	useEffect(() => {
+		const el = element.current;
+		if (!el || typeof IntersectionObserver === "undefined") {
+			setInView(true);
+			return;
+		}
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					setInView(entry.isIntersecting);
+				}
+			},
+			{ rootMargin: IN_VIEW_MARGIN }
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [element]);
+	return inView;
 }
