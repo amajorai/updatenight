@@ -4,7 +4,7 @@ description: Events that Polar sends to the API server.
 full: true
 _openapi:
   preload:
-    - ./openapi/updatenight-public.json
+    - updatenight-public
   toc:
     - depth: 2
       title: Receive a Polar event
@@ -37,7 +37,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="./openapi/updatenight-public.json" webhooks={[]} operations={[{"path":"/api/billing/webhook","method":"post"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/billing/webhook","method":"post"}]} showTitle showDescription />
     </>
   );
 }

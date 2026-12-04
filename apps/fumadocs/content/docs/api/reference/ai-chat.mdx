@@ -6,7 +6,7 @@ description: >-
 full: true
 _openapi:
   preload:
-    - ./openapi/updatenight-public.json
+    - updatenight-public
   toc:
     - depth: 2
       title: Stream a chat answer
@@ -51,7 +51,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="./openapi/updatenight-public.json" webhooks={[]} operations={[{"path":"/ai","method":"post"},{"path":"/api/chat","method":"post"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/ai","method":"post"},{"path":"/api/chat","method":"post"}]} showTitle showDescription />
     </>
   );
 }

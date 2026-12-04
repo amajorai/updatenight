@@ -4,7 +4,7 @@ description: Plans, usage, checkout, fast-track review and sponsorships.
 full: true
 _openapi:
   preload:
-    - ./openapi/updatenight-public.json
+    - updatenight-public
   toc:
     - depth: 2
       title: Get Lifetime availability
@@ -127,7 +127,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="./openapi/updatenight-public.json" webhooks={[]} operations={[{"path":"/api/billing/lifetime","method":"get"},{"path":"/api/billing/deal","method":"get"},{"path":"/api/billing/subscription","method":"get"},{"path":"/api/billing/usage","method":"get"},{"path":"/api/billing/checkout","method":"post"},{"path":"/api/tool-requests","method":"post"},{"path":"/api/tool-requests/mine","method":"get"},{"path":"/api/tool-requests/{id}/fast-track","method":"post"},{"path":"/api/sponsorships/slots","method":"get"},{"path":"/api/sponsorships/checkout","method":"post"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/billing/lifetime","method":"get"},{"path":"/api/billing/deal","method":"get"},{"path":"/api/billing/subscription","method":"get"},{"path":"/api/billing/usage","method":"get"},{"path":"/api/billing/checkout","method":"post"},{"path":"/api/tool-requests","method":"post"},{"path":"/api/tool-requests/mine","method":"get"},{"path":"/api/tool-requests/{id}/fast-track","method":"post"},{"path":"/api/sponsorships/slots","method":"get"},{"path":"/api/sponsorships/checkout","method":"post"}]} showTitle showDescription />
     </>
   );
 }

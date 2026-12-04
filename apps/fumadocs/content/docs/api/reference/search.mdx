@@ -4,7 +4,7 @@ description: Search published catalog entries by keyword or by meaning.
 full: true
 _openapi:
   preload:
-    - ./openapi/updatenight-public.json
+    - updatenight-public
   toc:
     - depth: 2
       title: Search the catalog
@@ -38,7 +38,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="./openapi/updatenight-public.json" webhooks={[]} operations={[{"path":"/api/search","method":"post"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/search","method":"post"}]} showTitle showDescription />
     </>
   );
 }

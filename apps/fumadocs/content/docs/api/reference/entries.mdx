@@ -6,7 +6,7 @@ description: >-
 full: true
 _openapi:
   preload:
-    - ./openapi/updatenight-public.json
+    - updatenight-public
   toc:
     - depth: 2
       title: List entries
@@ -60,7 +60,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="./openapi/updatenight-public.json" webhooks={[]} operations={[{"path":"/api/entries","method":"get"},{"path":"/api/entries/{kind}/{slug}","method":"get"},{"path":"/api/entries/component/{librarySlug}/{componentSlug}","method":"get"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/entries","method":"get"},{"path":"/api/entries/{kind}/{slug}","method":"get"},{"path":"/api/entries/component/{librarySlug}/{componentSlug}","method":"get"}]} showTitle showDescription />
     </>
   );
 }

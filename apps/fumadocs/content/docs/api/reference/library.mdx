@@ -4,7 +4,7 @@ description: Save catalog entries and sort them into folders. Needs a signed-in 
 full: true
 _openapi:
   preload:
-    - ./openapi/updatenight-public.json
+    - updatenight-public
   toc:
     - depth: 2
       title: List saved entries
@@ -107,7 +107,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="./openapi/updatenight-public.json" webhooks={[]} operations={[{"path":"/api/library","method":"get"},{"path":"/api/library/collections","method":"get"},{"path":"/api/library/collections","method":"post"},{"path":"/api/library/collections/{id}","method":"delete"},{"path":"/api/library/saves","method":"post"},{"path":"/api/library/saves/check","method":"get"},{"path":"/api/library/saves/{id}","method":"patch"},{"path":"/api/library/saves/{id}","method":"delete"},{"path":"/api/library/saves/by-entry/{entryId}","method":"delete"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/library","method":"get"},{"path":"/api/library/collections","method":"get"},{"path":"/api/library/collections","method":"post"},{"path":"/api/library/collections/{id}","method":"delete"},{"path":"/api/library/saves","method":"post"},{"path":"/api/library/saves/check","method":"get"},{"path":"/api/library/saves/{id}","method":"patch"},{"path":"/api/library/saves/{id}","method":"delete"},{"path":"/api/library/saves/by-entry/{entryId}","method":"delete"}]} showTitle showDescription />
     </>
   );
 }

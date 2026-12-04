@@ -4,7 +4,7 @@ description: Builder profiles, projects, feed posts and events.
 full: true
 _openapi:
   preload:
-    - ./openapi/updatenight-public.json
+    - updatenight-public
   toc:
     - depth: 2
       title: List feed posts
@@ -170,7 +170,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="./openapi/updatenight-public.json" webhooks={[]} operations={[{"path":"/api/community/feed","method":"get"},{"path":"/api/community/feed","method":"post"},{"path":"/api/community/feed/{postId}/like","method":"post"},{"path":"/api/community/feed/{postId}/comments","method":"post"},{"path":"/api/community/projects","method":"get"},{"path":"/api/community/projects","method":"post"},{"path":"/api/community/projects/{projectId}","method":"get"},{"path":"/api/community/talent","method":"get"},{"path":"/api/community/people/{handle}","method":"get"},{"path":"/api/community/profile/self","method":"get"},{"path":"/api/community/profile/self","method":"put"},{"path":"/api/community/events","method":"get"},{"path":"/api/community/events","method":"post"},{"path":"/api/community/events/{eventId}","method":"get"},{"path":"/api/community/events/{eventId}/join","method":"post"},{"path":"/api/community/events/{eventId}/leave","method":"post"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/community/feed","method":"get"},{"path":"/api/community/feed","method":"post"},{"path":"/api/community/feed/{postId}/like","method":"post"},{"path":"/api/community/feed/{postId}/comments","method":"post"},{"path":"/api/community/projects","method":"get"},{"path":"/api/community/projects","method":"post"},{"path":"/api/community/projects/{projectId}","method":"get"},{"path":"/api/community/talent","method":"get"},{"path":"/api/community/people/{handle}","method":"get"},{"path":"/api/community/profile/self","method":"get"},{"path":"/api/community/profile/self","method":"put"},{"path":"/api/community/events","method":"get"},{"path":"/api/community/events","method":"post"},{"path":"/api/community/events/{eventId}","method":"get"},{"path":"/api/community/events/{eventId}/join","method":"post"},{"path":"/api/community/events/{eventId}/leave","method":"post"}]} showTitle showDescription />
     </>
   );
 }
