@@ -29,12 +29,14 @@ export default function Footer() {
 							/>
 						</Link>
 						<p className="mt-6 max-w-md font-display text-[36px] text-foreground leading-none tracking-[-0.01em] sm:text-[48px]">
-							The best AI tools,{" "}
-							<em className="text-foreground/55 italic">sorted every night.</em>
+							The social network{" "}
+							<em className="whitespace-nowrap text-foreground/55 italic">
+								for builders.
+							</em>
 						</p>
 						<p className="mt-4 max-w-sm text-[14.5px] text-foreground/55 leading-relaxed">
-							Tools, agent skills, MCP servers, components and news shared by
-							the Update Night community.
+							Share what you're building, get discovered, find cool projects and
+							stay up to date on AI.
 						</p>
 						<div className="mt-7 flex flex-wrap gap-2">
 							<RequestToolDialog

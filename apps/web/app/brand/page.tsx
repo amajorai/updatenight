@@ -184,7 +184,7 @@ export default function BrandKitPage() {
 						target="_blank"
 					>
 						<span className="font-display text-[64px] text-foreground leading-[0.9] tracking-[-0.02em] sm:text-[88px]">
-							Sorted <em className="text-foreground/55">every night.</em>
+							For <em className="text-foreground/55">builders.</em>
 						</span>
 						<span className="flex items-center justify-between gap-4 text-[14px]">
 							<span>
@@ -206,7 +206,7 @@ export default function BrandKitPage() {
 						target="_blank"
 					>
 						<span className="font-medium text-[40px] text-foreground leading-[1.02] tracking-[-0.03em] sm:text-[54px]">
-							Tools, skills, MCP servers and news.
+							Show what you're building.
 						</span>
 						<span className="flex items-center justify-between gap-4 text-[14px]">
 							<span>

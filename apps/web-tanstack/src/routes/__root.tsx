@@ -41,11 +41,11 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 		meta: [
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
-			{ title: "Update Night — AI development directory" },
+			{ title: "Update Night: the social network for builders" },
 			{
 				name: "description",
 				content:
-					"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
+					"Update Night is the social network for builders. Share what you're building, get discovered, find cool projects and tools, and stay up to date on AI.",
 			},
 			{ name: "apple-mobile-web-app-title", content: "Update Night" },
 		],

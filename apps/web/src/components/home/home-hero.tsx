@@ -115,7 +115,7 @@ export function HomeHero({
 		<section className="px-4 pt-10 pb-12 text-center sm:pt-16 sm:pb-16">
 			<p className="inline-flex h-8 items-center gap-2 rounded-full border border-border px-3 text-[13px] text-foreground/65">
 				<span aria-hidden="true" className="size-2 rounded-full accent-drift" />
-				Sorted every night
+				New every day
 				{total > 0 && (
 					<>
 						<span aria-hidden="true" className="text-foreground/25">
@@ -126,8 +126,8 @@ export function HomeHero({
 				)}
 			</p>
 			<h1 className="mx-auto mt-6 max-w-4xl font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[76px]">
-				The best AI tools, <br className="hidden sm:block" />
-				<em className="text-foreground/55 italic">sorted every night.</em>
+				Find your next <br className="hidden sm:block" />
+				<em className="text-foreground/55 italic">favourite tool.</em>
 			</h1>
 			<p className="mx-auto mt-5 max-w-md text-[15px] text-foreground/60 leading-relaxed sm:text-base">
 				Tools, agent skills, MCP servers and components shared by the Update

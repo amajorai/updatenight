@@ -62,7 +62,7 @@ export function OgSite({
 						{SITE_NAME}
 					</span>
 				) : (
-					<Eyebrow>The AI development directory</Eyebrow>
+					<Eyebrow>The social network for builders</Eyebrow>
 				)}
 			</div>
 			<div

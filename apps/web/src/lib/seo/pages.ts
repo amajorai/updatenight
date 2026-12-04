@@ -34,9 +34,9 @@ export const NEWS_FEEDS = {
 } as const;
 
 export const HOME_PAGE = {
-	title: "AI news and build updates from people making software",
+	title: "The social network for builders",
 	description:
-		"The day's AI news next to build updates from people making software. Find tools, meet builders and join the next challenge.",
+		"Update Night is the social network for builders. Share what you're building, get discovered, find cool projects and tools, and stay up to date on AI.",
 	path: "/",
 } satisfies ListMetadataInput;
 

@@ -158,8 +158,8 @@ function IntroSlide({
 					) : null}
 				</p>
 				<h1 className="mt-6 font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[60px] lg:text-[68px]">
-					The best AI tools, <br className="hidden sm:block" />
-					<em className="text-foreground/55 italic">sorted every night.</em>
+					Find your next <br className="hidden sm:block" />
+					<em className="text-foreground/55 italic">favourite tool.</em>
 				</h1>
 				<p className="mt-5 max-w-md text-[15px] text-foreground/60 leading-relaxed sm:text-base">
 					{subtitle} One short email a week with the best of them.

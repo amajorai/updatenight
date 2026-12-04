@@ -29,25 +29,25 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
 	metadataBase: new URL(SITE_URL),
 	title: {
-		default: "Update Night: AI tools, skills, MCP servers and components",
+		default: "Update Night: the social network for builders",
 		template: "%s | Update Night",
 	},
 	description:
-		"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
+		"Update Night is the social network for builders. Share what you're building, get discovered, find cool projects and tools, and stay up to date on AI.",
 	openGraph: {
 		type: "website",
 		siteName: "Update Night",
 		url: "/",
-		title: "Update Night: AI tools, skills, MCP servers and components",
+		title: "Update Night: the social network for builders",
 		description:
-			"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
+			"Update Night is the social network for builders. Share what you're building, get discovered, find cool projects and tools, and stay up to date on AI.",
 		images: [{ url: "/og", width: 1200, height: 630, alt: "Update Night" }],
 	},
 	twitter: {
 		card: "summary_large_image",
-		title: "Update Night: AI tools, skills, MCP servers and components",
+		title: "Update Night: the social network for builders",
 		description:
-			"The AI development directory. Discover, save, and track tools, agent skills, and MCP servers.",
+			"Update Night is the social network for builders. Share what you're building, get discovered, find cool projects and tools, and stay up to date on AI.",
 		images: ["/og"],
 	},
 	icons: {

@@ -2,7 +2,7 @@
   <a href="https://app.updatenight.com">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/banner-dark.png" />
-      <img src=".github/banner.png" alt="Update Night. The best AI tools, sorted every night." width="100%" />
+      <img src=".github/banner.png" alt="Update Night. The social network for builders." width="100%" />
     </picture>
   </a>
 </p>
@@ -11,7 +11,7 @@
 <h1 align="center">Update Night</h1>
 
 <p align="center">
-  The best AI tools, sorted every night. Tools, agent skills, MCP servers, components and news, shared by the people who build with them.
+  The social network for builders. Share what you're building, get discovered, find cool projects and stay up to date on AI.
 </p>
 
 <p align="center">
@@ -24,17 +24,19 @@
 
 ## What is Update Night?
 
-Update Night is a directory and a news feed for people who build with AI.
+Update Night is the social network for builders: people who make software, and make it with AI.
 
-Every night it gathers what launched that day: new tools, agent skills, MCP servers and component libraries. Each one is read, described in plain words and sorted into a catalog you can browse by kind and category, or search by keyword and by meaning. Next to the catalog sits a feed of AI news from the publishers worth reading, and the posts and projects of the community.
+Post what you're building and keep a profile of your projects, so the right people can find you and your work. Follow other builders, browse their projects and join challenges. The feed puts their updates next to the day's AI news, so you stay up to date in the same place.
+
+Behind the feed sits a directory of tools, agent skills, MCP servers and component libraries, with new ones added every day and described in plain words.
 
 Once a week, the best of it goes out as one short email.
 
 ## Why
 
-New AI tools ship faster than anyone can keep up with. Most lists are either stale or a wall of links with no way to tell the good ones apart.
+Good work gets lost. A project on GitHub or a thread on a big social site is gone from view in a day, and the people who would hire you or build with you never see it.
 
-Update Night does the reading for you. One place, sorted every night, with a short note on what each thing does and who it is for.
+AI also moves faster than anyone can follow alone. Update Night is one place to show your work, get discovered for it, find projects worth your time and keep up with what shipped.
 
 ## What's inside
 
