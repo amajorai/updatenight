@@ -32,8 +32,15 @@ export const docs = defineDocs({
 export default defineConfig({
   plugins: [lastModified({ versionControl: getLastModified })],
   mdxOptions: {
+    // Remote images are still sized at build time, but a slow or failed fetch
+    // leaves the image unsized instead of failing the whole docs build.
+    remarkImageOptions: { external: { timeout: 15_000 }, onError: "ignore" },
     // ```mermaid code blocks become the <Mermaid> component, and paragraphs,
-    // list items and images get a stable id so a link can point at one block.
-    remarkPlugins: [remarkMdxMermaid, remarkBlockId],
+    // list items and images get a stable id and data-block="feedback", so a
+    // link or a feedback form can point at one block.
+    remarkPlugins: [
+      remarkMdxMermaid,
+      [remarkBlockId, { addDataAttribute: "feedback" }],
+    ],
   },
 });

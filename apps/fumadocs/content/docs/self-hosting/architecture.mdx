@@ -150,40 +150,24 @@ export const PURCHASABLE_TIERS = ["pro", "lifetime"]
 
 ### Entry Ingestion
 
-```
-Source (GitHub / Discord / Telegram)
-    │
-    ▼
-packages/scraper  (raw text / metadata)
-    │
-    ▼
-packages/ai/extract  (Gemini → structured fields)
-    │
-    ▼
-packages/db  (save to MongoDB)
-    │
-    ▼
-packages/ai/embeddings  (gemini-embedding-2 → 768-dim vector)
-    │
-    ▼
-packages/db  (save vector to PostgreSQL/pgvector)
+```mermaid
+flowchart TD
+    source["Source: GitHub, Discord or Telegram"] --> scraper["packages/scraper: raw text and metadata"]
+    scraper --> extract["packages/ai/extract: Gemini turns it into structured fields"]
+    extract --> mongo["packages/db: save the entry to MongoDB"]
+    mongo --> embed["packages/ai/embeddings: gemini-embedding-2, a 768-dim vector"]
+    embed --> pg["packages/db: save the vector to PostgreSQL with pgvector"]
 ```
 
 ### Search Request
 
-```
-Client (web / CLI / MCP)
-    │
-    ▼ POST /api/search
-packages/api/routes/search
-    │
-    ├─ text search → MongoDB $text index
-    │
-    └─ semantic search → pgvector cosine similarity
-           (visitors and accounts, within limits)
-    │
-    ▼
-Merged + ranked results → JSON response
+```mermaid
+flowchart TD
+    client["Client: web, CLI or MCP"] -->|POST /api/search| route["packages/api/routes/search"]
+    route --> text["Text search: MongoDB $text index"]
+    route --> semantic["Semantic search: pgvector cosine similarity, for visitors and accounts within limits"]
+    text --> merged["Merged and ranked results, as a JSON response"]
+    semantic --> merged
 ```
 
 ### Authentication
