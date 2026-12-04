@@ -72,6 +72,20 @@ function scrollArea(element: HTMLElement): HTMLElement | null {
 const postKey = (post: CommunityPost) => post.id;
 const storyKey = (story: NewsStory) => story._id;
 
+/** Waits before each quiet retry of a page, so a short server blip never stops the feed. */
+const RETRY_DELAYS_MS = [1000, 3000];
+
+async function withRetries<T>(load: () => Promise<T>): Promise<T> {
+	for (const delay of RETRY_DELAYS_MS) {
+		try {
+			return await load();
+		} catch {
+			await new Promise((resolve) => setTimeout(resolve, delay));
+		}
+	}
+	return load();
+}
+
 export function FeedClient({
 	initialPosts,
 	initialSort,
@@ -160,16 +174,18 @@ export function FeedClient({
 		const forSort = latest.current;
 		setStatus("loading");
 		try {
-			const [postPage, newsPage] = await Promise.all([
-				posts.more
-					? apiGet<PageResult<CommunityPost>>(
-							postsPath(forSort, posts.page + 1)
-						)
-					: null,
-				news.more
-					? apiGet<PageResult<NewsStory>>(newsPath(news.page + 1))
-					: null,
-			]);
+			const [postPage, newsPage] = await withRetries(() =>
+				Promise.all([
+					posts.more
+						? apiGet<PageResult<CommunityPost>>(
+								postsPath(forSort, posts.page + 1)
+							)
+						: null,
+					news.more
+						? apiGet<PageResult<NewsStory>>(newsPath(news.page + 1))
+						: null,
+				])
+			);
 			if (latest.current !== forSort) {
 				return;
 			}
