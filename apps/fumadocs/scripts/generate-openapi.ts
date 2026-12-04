@@ -23,6 +23,7 @@ import { dirname, join, relative } from "node:path";
 import { generateFilesOnly } from "fumadocs-openapi";
 
 import { openapi } from "../src/lib/openapi";
+import { updatenightPublicApi } from "../src/lib/openapi-document";
 
 export const REFERENCE_DIR = join(
   import.meta.dir,
@@ -47,11 +48,34 @@ interface TagPage {
 }
 
 const TITLE_LINE = /^title: (.+)$/m;
-const QUOTED = /^'(.*)'$/;
+const QUOTED = /^(['"])(.*)\1$/;
+const PLAIN_TITLE = /^[A-Za-z0-9][A-Za-z0-9 ]*$/;
 
 function titleOf(content: string | undefined): string | null {
   const title = content ? TITLE_LINE.exec(content)?.[1] : undefined;
-  return title ? title.replace(QUOTED, "$1") : null;
+  return title ? title.replace(QUOTED, "$2") : null;
+}
+
+/** A front matter title: plain when it is only letters, digits and spaces. */
+function yamlTitle(title: string): string {
+  return PLAIN_TITLE.test(title) ? title : JSON.stringify(title);
+}
+
+/**
+ * fumadocs-openapi titles a tag page by splitting the tag name at capitals
+ * ("AI chat" becomes "A I chat"); each page keeps the tag's own name.
+ */
+function withTagTitles(out: Map<string, string>): void {
+  for (const tag of updatenightPublicApi.tags ?? []) {
+    const path = `${tagFileName(tag.name)}.mdx`;
+    const content = out.get(path);
+    if (content) {
+      out.set(
+        path,
+        content.replace(TITLE_LINE, `title: ${yamlTitle(tag.name)}`),
+      );
+    }
+  }
 }
 
 function jsonFile(value: unknown): string {
@@ -98,6 +122,7 @@ export async function generateReference(): Promise<Map<string, string>> {
   for (const file of files) {
     out.set(file.path.split("\\").join("/"), file.content);
   }
+  withTagTitles(out);
   // The sidebar folder: the index page, then the tags in document order.
   const root = JSON.parse(out.get("meta.json") ?? "{}") as { pages?: string[] };
   const tags: TagPage[] = (root.pages ?? []).map((file) => ({
