@@ -224,7 +224,7 @@ export function EntryPage({
 					{entry.installSnippet && (
 						<Prose title="Install">
 							<pre className="overflow-x-auto rounded-xl bg-frame px-4 py-3.5 font-sans text-[14px] text-foreground/85">
-								<code>{entry.installSnippet}</code>
+								<code className="font-sans">{entry.installSnippet}</code>
 							</pre>
 						</Prose>
 					)}

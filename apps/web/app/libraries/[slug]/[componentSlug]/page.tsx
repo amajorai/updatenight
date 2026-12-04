@@ -121,7 +121,7 @@ export default async function ComponentPage({
 				{library.name}
 			</Link>
 
-			<div className="grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.7fr)]">
+			<div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.7fr)]">
 				<section>
 					<div className="mb-5 flex items-start justify-between gap-4">
 						<PageHeader
@@ -190,8 +190,8 @@ export default async function ComponentPage({
 							Use the source package or install command from {library.name}.
 						</p>
 						{component.installSnippet && (
-							<pre className="mt-4 overflow-x-auto rounded-lg bg-background p-3 font-sans text-xs leading-relaxed">
-								<code>{component.installSnippet}</code>
+							<pre className="mt-4 whitespace-pre-wrap rounded-lg bg-background p-3 font-sans text-xs leading-relaxed [overflow-wrap:anywhere]">
+								<code className="font-sans">{component.installSnippet}</code>
 							</pre>
 						)}
 						<div className="mt-4 flex flex-wrap gap-2">
