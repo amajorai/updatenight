@@ -58,7 +58,7 @@ const document = {
 
 describe("API reference Markdown", () => {
   it("reads the operations of a generated page", () => {
-    const raw = `<APIPage document="./openapi/updatenight-public.json" webhooks={[]} operations={[{"path":"/api/library","method":"get"}]} hasHead={true} />`;
+    const raw = `<APIPage document="updatenight-public" webhooks={[]} operations={[{"path":"/api/library","method":"get"}]} hasHead={true} />`;
     expect(parseEndpointOperations(raw)).toEqual([
       { method: "get", path: "/api/library" },
     ]);

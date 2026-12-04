@@ -1,0 +1,407 @@
+{
+  "/api/community/events": {
+    "get": {
+      "operationId": "listEvents",
+      "tags": [
+        "Community"
+      ],
+      "summary": "List events",
+      "description": "Returns published events of public organizers. `upcoming` (default) lists events that have not ended, soonest first; `past` lists ended events, latest first; `all` lists both. `q` matches title, description and tags. With a session, `joined` says whether the viewer has joined each event.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "window",
+          "in": "query",
+          "required": false,
+          "description": "Which events by time.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "past",
+              "all"
+            ],
+            "default": "upcoming"
+          }
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false,
+          "description": "Only events of this type.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "challenge",
+              "hackathon",
+              "meetup"
+            ]
+          }
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Words to find.",
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "example": "mobile"
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "Page number, from 1 to 500.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 1
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Rows per page, from 1 to 30. Default 24.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 24
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "One page of events.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildEventList"
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        }
+      }
+    },
+    "post": {
+      "operationId": "createEvent",
+      "tags": [
+        "Community"
+      ],
+      "summary": "Create an event",
+      "description": "Publishes an event under the caller's public profile. `startsAt` must be in the future and `endsAt` must follow it. In-person events need a location.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BuildEventInput"
+            },
+            "example": {
+              "title": "Mobile Build Weekend",
+              "description": "Build a mobile app in two days.",
+              "type": "hackathon",
+              "startsAt": "2027-01-16T09:00:00.000Z",
+              "endsAt": "2027-01-17T18:00:00.000Z",
+              "mode": "online",
+              "tags": [
+                "mobile"
+              ]
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "The event was created.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatedId"
+              },
+              "example": {
+                "id": "66db00000000000000000000"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "The body does not match the schema, or the start time is in the past.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                ]
+              },
+              "example": {
+                "error": "Start time must be in the future."
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "409": {
+          "description": "The caller has no public profile.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Create a public profile before hosting."
+              }
+            }
+          }
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        }
+      }
+    }
+  },
+  "/api/community/events/{eventId}": {
+    "get": {
+      "operationId": "getEvent",
+      "tags": [
+        "Community"
+      ],
+      "summary": "Get an event",
+      "description": "Returns one published event of a public organizer, with its participant count and whether the signed-in viewer has joined.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "eventId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the event.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The event.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildEvent"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "No listed event with this id, or the id is not valid.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Event not found."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/community/events/{eventId}/join": {
+    "post": {
+      "operationId": "joinEvent",
+      "tags": [
+        "Community"
+      ],
+      "summary": "Join an event",
+      "description": "Adds the caller to a listed event that has not ended. Joining twice keeps one registration. No body is read.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "eventId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the event.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The caller is registered.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipationResult"
+              },
+              "example": {
+                "participantCount": 12,
+                "joined": true
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "The event id is not valid.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Event not found."
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "The event has ended or is not listed.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Registration is closed."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/community/events/{eventId}/leave": {
+    "post": {
+      "operationId": "leaveEvent",
+      "tags": [
+        "Community"
+      ],
+      "summary": "Leave an event",
+      "description": "Removes the caller from a listed event. No body is read.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "eventId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the event.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The caller is no longer registered.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParticipationResult"
+              },
+              "example": {
+                "participantCount": 11,
+                "joined": false
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "The id is not valid, the event is not listed, or the caller had not joined.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "examples": {
+                "invalid": {
+                  "summary": "Id not valid",
+                  "value": {
+                    "error": "Event not found."
+                  }
+                },
+                "not_joined": {
+                  "summary": "Not registered",
+                  "value": {
+                    "error": "Event not found or registration already removed."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

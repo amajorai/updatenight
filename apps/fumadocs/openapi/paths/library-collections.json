@@ -1,0 +1,244 @@
+{
+  "/api/library": {
+    "get": {
+      "operationId": "listLibrarySaves",
+      "tags": [
+        "Library"
+      ],
+      "summary": "List saved entries",
+      "description": "Returns every personal save of the signed-in user, newest first, as a JSON array. Each save holds the saved entry in `entryId`, in the list fields and with its maker. There is no limit on saved entries on any plan.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "The saves.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SavedEntry"
+                }
+              },
+              "example": [
+                {
+                  "_id": "66db00000000000000000001",
+                  "userId": "66db0000000000000000000a",
+                  "entryId": {
+                    "_id": "66db00000000000000000000",
+                    "kind": "tool",
+                    "slug": "example-tool",
+                    "name": "Example Tool",
+                    "tagline": "A useful tool",
+                    "description": "Example Tool builds agents with tool calling.",
+                    "homepageUrl": "https://example.com",
+                    "categories": [
+                      "agent-framework"
+                    ],
+                    "tags": [
+                      "typescript"
+                    ],
+                    "pricing": "free",
+                    "status": "published",
+                    "publishedAt": "2026-11-02T09:00:00.000Z"
+                  },
+                  "organizationId": null,
+                  "tags": [],
+                  "collectionIds": [],
+                  "createdAt": "2026-11-20T10:00:00.000Z",
+                  "updatedAt": "2026-11-20T10:00:00.000Z"
+                }
+              ]
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        }
+      }
+    }
+  },
+  "/api/library/collections": {
+    "get": {
+      "operationId": "listLibraryCollections",
+      "tags": [
+        "Library"
+      ],
+      "summary": "List folders",
+      "description": "Returns the folders of the signed-in user, newest first, as a JSON array.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "The folders.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Collection"
+                }
+              },
+              "example": [
+                {
+                  "_id": "66db00000000000000000000",
+                  "name": "Vector databases",
+                  "createdAt": "2026-11-20T10:00:00.000Z"
+                }
+              ]
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        }
+      }
+    },
+    "post": {
+      "operationId": "createLibraryCollection",
+      "tags": [
+        "Library"
+      ],
+      "summary": "Create a folder",
+      "description": "Creates a folder. A Free account holds at most 3 folders; paid plans have no folder limit. Folders made on a paid plan are kept when the plan ends, and such an account can add a folder again once it has fewer than 3.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Leading and trailing spaces are removed.",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "required": [
+                "name"
+              ]
+            },
+            "example": {
+              "name": "Vector databases"
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "The new folder.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Collection"
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "402": {
+          "description": "A Free account already has 3 folders.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderLimitError"
+              },
+              "example": {
+                "error": "Folder limit reached",
+                "upgrade": true
+              }
+            }
+          }
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        }
+      }
+    }
+  },
+  "/api/library/collections/{id}": {
+    "delete": {
+      "operationId": "deleteLibraryCollection",
+      "tags": [
+        "Library"
+      ],
+      "summary": "Delete a folder",
+      "description": "Deletes a folder of the caller and takes it off every save. The saves themselves stay. The answer is the same when no such folder exists.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Id of the folder.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "description": "A 24 character hexadecimal id."
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Done.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ok"
+              },
+              "example": {
+                "ok": true
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "500": {
+          "$ref": "#/components/responses/BadObjectId"
+        }
+      }
+    }
+  }
+}

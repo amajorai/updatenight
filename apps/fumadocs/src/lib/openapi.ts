@@ -1,12 +1,13 @@
 import { createOpenAPI } from "fumadocs-openapi/server";
 
+import { updatenightPublicApi } from "./openapi-document";
+
 /**
- * The public REST API's OpenAPI 3.1 document, hand-written from the Hono
- * routes in packages/api (no generator exists in the server), and its schema
- * id: the generated reference pages name it in `<APIPage document="..." />`.
- * Admin and internal routes are left out on purpose.
+ * Schema id of the public REST API's OpenAPI document (see
+ * `openapi-document.ts`): the generated reference pages name it in
+ * `<APIPage document="..." />`.
  */
-export const OPENAPI_DOCUMENT = "./openapi/updatenight-public.json";
+export const OPENAPI_DOCUMENT = "updatenight-public";
 
 /**
  * Render-time OpenAPI server. Kept free of UI imports so `source.ts` can use
@@ -14,5 +15,5 @@ export const OPENAPI_DOCUMENT = "./openapi/updatenight-public.json";
  * renderer lives in `@/components/api-page`.
  */
 export const openapi = createOpenAPI({
-  input: [OPENAPI_DOCUMENT],
+  input: { [OPENAPI_DOCUMENT]: updatenightPublicApi },
 });
