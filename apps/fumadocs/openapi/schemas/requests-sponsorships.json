@@ -82,7 +82,7 @@
       },
       "priority": {
         "type": "boolean",
-        "description": "True once a fast-track review is paid."
+        "description": "True once a fast-track review is paid. Requests stored before the field existed may not have it."
       },
       "priorityPaidAt": {
         "type": "string",
@@ -96,8 +96,7 @@
     "required": [
       "_id",
       "url",
-      "status",
-      "priority"
+      "status"
     ]
   },
   "SponsorshipSlot": {
@@ -206,7 +205,7 @@
       },
       "kind": {
         "type": "string",
-        "description": "The kind of entry. Required for `starter`, ignored otherwise.",
+        "description": "The kind of entry. Required for `starter`; ignored for other slots, but must be one of these values when sent.",
         "enum": [
           "tool",
           "skill",

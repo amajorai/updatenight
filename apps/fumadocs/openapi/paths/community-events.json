@@ -50,7 +50,7 @@
           "name": "q",
           "in": "query",
           "required": false,
-          "description": "Words to find.",
+          "description": "Text to find, matched as one case-insensitive substring (not split into words).",
           "schema": {
             "type": "string",
             "maxLength": 100
@@ -313,7 +313,7 @@
           }
         },
         "409": {
-          "description": "The event has ended or is not listed.",
+          "description": "The event does not exist, is not listed, or has ended.",
           "content": {
             "application/json": {
               "schema": {

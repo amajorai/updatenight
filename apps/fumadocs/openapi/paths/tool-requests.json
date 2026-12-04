@@ -223,7 +223,7 @@
           }
         },
         "503": {
-          "description": "The server has no fast-track product.",
+          "description": "The server has no fast-track product or no Polar token.",
           "content": {
             "application/json": {
               "schema": {

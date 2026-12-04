@@ -224,7 +224,7 @@
   },
   "ComponentEntry": {
     "type": "object",
-    "description": "The full record of one component page.",
+    "description": "The full record of one component page, as stored: unlike the entry detail route there is no projection, so internal fields are returned too, and there is no `brand`. `componentLibrarySlug` is the library slug from the path.",
     "properties": {
       "_id": {
         "type": "string",

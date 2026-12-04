@@ -181,6 +181,16 @@
         },
         "403": {
           "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "500": {
+          "description": "A name of only spaces passes the length check but fails the save, as an unhandled error (`error` is `\"ZodError\"`).",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerError"
+              }
+            }
+          }
         }
       }
     }

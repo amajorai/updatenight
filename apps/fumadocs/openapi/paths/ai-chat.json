@@ -105,7 +105,7 @@
           }
         },
         "429": {
-          "description": "The chat quota of the account is used up, or too many streams are open at once. The body carries no wait time.",
+          "description": "The chat quota of the account is used up, or too many streams are open at once (per account, or 16 across the whole server). The body carries no wait time.",
           "content": {
             "application/json": {
               "schema": {
@@ -247,7 +247,7 @@
           "$ref": "#/components/responses/ServerError"
         },
         "503": {
-          "description": "AI chat is off on this server, the server has no Claude login, or every login rests at its limit. Nothing is counted.",
+          "description": "AI chat is off on this server, the server has no Claude login, or every login rests at its limit; nothing is counted then. A login failure while the answer is written also answers `503`, and that chat is counted.",
           "content": {
             "application/json": {
               "schema": {

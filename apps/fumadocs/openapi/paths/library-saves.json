@@ -99,8 +99,8 @@
         {
           "name": "entryId",
           "in": "query",
-          "required": true,
-          "description": "Id of the entry.",
+          "required": false,
+          "description": "Id of the entry. The query is not validated: without it the answer is `{ \"saved\": false }`.",
           "schema": {
             "type": "string",
             "pattern": "^[a-fA-F0-9]{24}$",
@@ -139,7 +139,7 @@
           "$ref": "#/components/responses/Unauthorized"
         },
         "500": {
-          "description": "`entryId` is missing or is not an entry id. It is not checked before use, so the server answers with an unhandled error.",
+          "description": "`entryId` is not a valid id (a `CastError`).",
           "content": {
             "application/json": {
               "schema": {
@@ -182,7 +182,7 @@
         }
       ],
       "requestBody": {
-        "required": true,
+        "required": false,
         "content": {
           "application/json": {
             "schema": {
@@ -193,7 +193,8 @@
               "collectionIds": []
             }
           }
-        }
+        },
+        "description": "An empty body changes nothing and returns the save unchanged."
       },
       "responses": {
         "200": {

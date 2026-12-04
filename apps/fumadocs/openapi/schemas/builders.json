@@ -49,7 +49,12 @@
       "accountType",
       "displayName",
       "handle",
-      "isPublic"
+      "isPublic",
+      "bio",
+      "headline",
+      "location",
+      "openToWork",
+      "skills"
     ]
   },
   "TalentProfile": {
@@ -115,7 +120,7 @@
         "items": {
           "$ref": "#/components/schemas/CommunityPost"
         },
-        "description": "Up to 6 listed posts, newest first."
+        "description": "Up to 6 listed posts, newest first. `liked` is always false on this endpoint, also for a signed-in caller."
       }
     },
     "required": [
@@ -290,7 +295,10 @@
       "endsAt",
       "organizer",
       "participantCount",
-      "joined"
+      "joined",
+      "location",
+      "prize",
+      "tags"
     ]
   },
   "BuildEventList": {
@@ -342,13 +350,15 @@
       },
       "startsAt": {
         "type": "string",
-        "description": "Must be in the future.",
-        "format": "date-time"
+        "description": "Must be in the future. A UTC time ending in `Z`; a time with an offset such as `+01:00` is refused with `400`.",
+        "format": "date-time",
+        "pattern": "Z$"
       },
       "endsAt": {
         "type": "string",
-        "description": "Must be after `startsAt`.",
-        "format": "date-time"
+        "description": "Must be after `startsAt`. A UTC time ending in `Z`; a time with an offset such as `+01:00` is refused with `400`.",
+        "format": "date-time",
+        "pattern": "Z$"
       },
       "mode": {
         "type": "string",

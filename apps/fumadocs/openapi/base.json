@@ -4,7 +4,7 @@
     "title": "Update Night API",
     "version": "2026-12-04",
     "summary": "Public REST API of the Update Night builder network and AI tools directory.",
-    "description": "The Update Night API powers the catalog, the builder network, the CLI, the MCP server and the skill. Public endpoints let you read entries, news, projects, profiles, posts and events. Authenticated endpoints let members save entries, publish work, join events, use AI chat and buy plans.\n\nREST routes are prefixed with `/api`. The streaming AI chat endpoint is `POST /ai`. Bodies are JSON.\n\nMost errors have the shape `{ \"error\": \"...\" }`, some with a `reason` a client can act on. A body that fails schema validation gets `400` with `{ \"success\": false, \"error\": { ... } }`. An unhandled error gets `500` with `{ \"error\": \"<name>\", \"message\": \"...\" }`.\n\nMutations that carry a cookie must come from an allowed origin, or they get `403`. Requests with only a Bearer token are not checked for origin."
+    "description": "The Update Night API powers the catalog, the builder network, the CLI, the MCP server and the skill. Public endpoints let you read entries, news, projects, profiles, posts and events. Authenticated endpoints let members save entries, publish work, join events, use AI chat and buy plans.\n\nREST routes are prefixed with `/api`. The streaming AI chat endpoint is `POST /ai`. Bodies are JSON.\n\nMost errors have the shape `{ \"error\": \"...\" }`, some with a `reason` a client can act on. A body that fails schema validation gets `400` with `{ \"success\": false, \"error\": { ... } }`. An unhandled error gets `500` with `{ \"error\": \"<name>\", \"message\": \"...\" }`. A request sent as `Content-Type: application/json` whose body is not valid JSON also gets `500`, with `{ \"error\": \"HTTPException\", \"message\": \"Malformed JSON in request body\" }`; a body sent without a JSON content type is read as `{}` and then validated.\n\nAuthenticated mutations that carry a cookie must come from an allowed origin, or they get `403`; the check runs whenever a `Cookie` header is sent, even next to a Bearer token. Requests with only a Bearer token are not checked for origin. `POST /api/sponsorships/checkout` makes no origin check."
   },
   "servers": [
     {
@@ -55,13 +55,13 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "A session token sent as `Authorization: Bearer <token>`, for the CLI and other programs. Get one with the device authorization flow: `POST /api/auth/device/code`, let the user approve the code at updatenight.com/device, then poll `POST /api/auth/device/token`. The token is the `access_token` of that answer."
+        "description": "A session token sent as `Authorization: Bearer <token>`, for the CLI and other programs. Get one with the device authorization flow: `POST /api/auth/device/code`, let the user approve the code on the web app's `/device` page, then poll `POST /api/auth/device/token`. The token is the `access_token` of that answer."
       },
       "sessionCookie": {
         "type": "apiKey",
         "in": "cookie",
         "name": "__Secure-better-auth.session_token",
-        "description": "The Better Auth session cookie, set after sign-in at updatenight.com with GitHub, Google or email and password. Browsers send it with every request. On a server reached over plain HTTP, such as a local one, the cookie is named `better-auth.session_token`. Mutations with this cookie must come from an allowed origin."
+        "description": "The Better Auth session cookie, set after sign-in on the web app. Browsers send it with every request. On a server whose `BETTER_AUTH_URL` is plain HTTP, such as a local one, the cookie is named `better-auth.session_token`. Authenticated mutations with this cookie must come from an allowed origin."
       }
     },
     "responses": {
@@ -142,15 +142,11 @@
         }
       },
       "BadObjectId": {
-        "description": "The id in the path is not 24 hexadecimal characters. The id is not checked before use, so the server answers with an unhandled error.",
+        "description": "The id in the path is not 24 hexadecimal characters. The id is not checked before use, so the server answers with an unhandled error: `error` is `\"ZodError\"` and `message` is the list of validation issues as JSON text.",
         "content": {
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ServerError"
-            },
-            "example": {
-              "error": "ZodError",
-              "message": "Invalid id."
             }
           }
         }

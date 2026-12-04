@@ -277,9 +277,11 @@
       },
       "status": {
         "type": "string",
-        "description": "Only published entries are returned by the public routes.",
+        "description": "The public catalog routes return only `published` entries. An entry saved to a library keeps the status it has now, so `GET /api/library` can return a `draft` or `archived` one.",
         "enum": [
-          "published"
+          "draft",
+          "published",
+          "archived"
         ]
       },
       "brandId": {
@@ -383,7 +385,7 @@
         "items": {
           "$ref": "#/components/schemas/Entry"
         },
-        "description": "Running category sponsors of the asked `kind`, on the first page only. Empty otherwise. The organic `items` are not changed by it."
+        "description": "Running category sponsors of the asked `kind`, on the first page only. Empty otherwise. The organic `items` are not changed by it. Sponsored items are the full stored records: they ignore `fields`, may carry internal fields, and never get `componentCount`, `previewShots` or `library`."
       },
       "total": {
         "type": "integer",

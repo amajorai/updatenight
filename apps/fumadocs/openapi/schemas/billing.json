@@ -129,12 +129,20 @@
         "description": "Id of the Polar subscription or order."
       },
       "currentPeriodEnd": {
-        "type": "string",
-        "format": "date-time"
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date-time",
+        "description": "End of the paid period. `null` on Lifetime."
       },
       "expiresAt": {
-        "type": "string",
-        "format": "date-time"
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date-time",
+        "description": "When access ends. `null` on Lifetime and on a running subscription."
       },
       "createdAt": {
         "type": "string",
