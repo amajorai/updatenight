@@ -186,12 +186,20 @@ function getPreviewContainerSize(detail: boolean, compact: boolean): string {
 
 function getMediaSize(detail: boolean, compact: boolean): string {
 	if (detail) {
-		return "min-h-[360px] sm:min-h-[460px]";
+		return "min-h-[240px] sm:min-h-[460px]";
 	}
 	if (compact) {
 		return "h-full min-h-0";
 	}
 	return "min-h-52";
+}
+
+/**
+ * A picture on the detail page keeps its own shape on a phone: a tall
+ * minimum there would crop a wide picture at both sides.
+ */
+function getPictureSize(detail: boolean, compact: boolean): string {
+	return detail ? "sm:min-h-[460px]" : getMediaSize(detail, compact);
 }
 
 const safeMediaUrl = componentMediaUrl;
@@ -291,7 +299,7 @@ export function ComponentPreview({
 		// biome-ignore lint/correctness/useImageSize: gallery media uses responsive container sizing
 		<img
 			alt={`${name} component preview`}
-			className={`w-full rounded-xl bg-background object-cover ${sizeClass} ${className ?? ""}`}
+			className={`w-full rounded-xl bg-background object-cover ${getPictureSize(detail, compact)} ${className ?? ""}`}
 			loading="lazy"
 			src={mediaUrl}
 		/>

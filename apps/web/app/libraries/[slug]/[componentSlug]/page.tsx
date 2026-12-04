@@ -141,7 +141,7 @@ export default async function ComponentPage({
 					</div>
 
 					<div className="overflow-hidden rounded-3xl bg-frame p-3 sm:p-6">
-						<div className="flex min-h-[360px] items-center justify-center overflow-hidden rounded-xl bg-background shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] sm:min-h-[460px]">
+						<div className="flex items-center justify-center overflow-hidden rounded-xl bg-background shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] sm:min-h-[460px]">
 							<ComponentPreview
 								detail
 								fallbackImage={fallbackImage}
