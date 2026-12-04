@@ -121,7 +121,7 @@ export function OgSite({
 					}}
 				>
 					{subtitle ??
-						"Tools, agent skills, MCP servers and components. Find them, save them, see what changed."}
+						"Share what you're building, get discovered, find cool projects and stay up to date on AI."}
 				</div>
 			</div>
 			<FootRow />
