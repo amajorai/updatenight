@@ -26,26 +26,25 @@ describe("docs proxy", () => {
   });
 
   test("Accept: text/markdown on a docs page serves its Markdown copy", () => {
-    const response = run("/docs/api/reference/news", "text/markdown");
-    expect(response.headers.get("x-middleware-rewrite")).toBe(
-      `${ORIGIN}/llms.mdx/docs/api/reference/news/content.md`,
-    );
-    expect(response.headers.get("vary")).toBe("Accept");
+    expect(
+      run("/docs/api/reference/news", "text/markdown").headers.get(
+        "x-middleware-rewrite",
+      ),
+    ).toBe(`${ORIGIN}/llms.mdx/docs/api/reference/news/content.md`);
   });
 
-  test("a browser gets the HTML page, marked as varying by Accept", () => {
+  test("a browser gets the HTML page", () => {
     const response = run(
       "/docs/api/reference/news",
       "text/html,application/xhtml+xml,*/*;q=0.8",
     );
     expect(response.headers.get("x-middleware-rewrite")).toBeNull();
     expect(response.headers.get("x-middleware-next")).toBe("1");
-    expect(response.headers.get("vary")).toBe("Accept");
   });
 
   test("addresses outside /docs pass through untouched", () => {
-    const response = run("/llms.txt", "text/markdown");
-    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
-    expect(response.headers.get("vary")).toBeNull();
+    expect(
+      run("/llms.txt", "text/markdown").headers.get("x-middleware-rewrite"),
+    ).toBeNull();
   });
 });

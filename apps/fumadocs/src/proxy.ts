@@ -22,16 +22,13 @@ export default function proxy(request: NextRequest) {
     return NextResponse.rewrite(new URL(result, request.nextUrl));
   }
 
-  // A docs page answers HTML or Markdown by the Accept header, so caches must
-  // keep the two apart.
-  const negotiated = rewriteDocs(request.nextUrl.pathname);
-  if (negotiated && isMarkdownPreferred(request)) {
-    const response = NextResponse.rewrite(new URL(negotiated, request.nextUrl));
-    response.headers.set("Vary", "Accept");
-    return response;
+  if (isMarkdownPreferred(request)) {
+    const result = rewriteDocs(request.nextUrl.pathname);
+
+    if (result) {
+      return NextResponse.rewrite(new URL(result, request.nextUrl));
+    }
   }
 
-  const response = NextResponse.next();
-  if (negotiated) response.headers.set("Vary", "Accept");
-  return response;
+  return NextResponse.next();
 }
