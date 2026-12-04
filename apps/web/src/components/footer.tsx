@@ -72,7 +72,7 @@ export default function Footer() {
 						))}
 					</div>
 				</div>
-				<p className="mt-12 border-foreground/[0.08] border-t pt-5 text-[12.5px] text-foreground/45 tabular-nums">
+				<p className="mt-14 text-[12.5px] text-foreground/45 tabular-nums">
 					&copy; {new Date().getFullYear()} Update Night
 				</p>
 			</div>

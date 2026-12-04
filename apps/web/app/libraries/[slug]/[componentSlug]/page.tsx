@@ -18,6 +18,12 @@ import { breadcrumbJsonLd, entryJsonLd } from "@/src/lib/json-ld";
 import { outboundRel } from "@/src/lib/seo/links";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
+/** Source and Docs on the soft card: a filled pill, no outline. */
+const SOFT_BUTTON = cn(
+	buttonVariants({ variant: "ghost", size: "sm" }),
+	"bg-background hover:bg-background/70"
+);
+
 function appendRef(url: string): string {
 	try {
 		const parsed = new URL(url);
@@ -134,8 +140,8 @@ export default async function ComponentPage({
 						</div>
 					</div>
 
-					<div className="overflow-hidden rounded-2xl border border-border bg-muted/30 p-3 sm:p-4">
-						<div className="flex min-h-[360px] items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-background sm:min-h-[460px]">
+					<div className="overflow-hidden rounded-3xl bg-frame p-3 sm:p-6">
+						<div className="flex min-h-[360px] items-center justify-center overflow-hidden rounded-xl bg-background shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] sm:min-h-[460px]">
 							<ComponentPreview
 								detail
 								fallbackImage={fallbackImage}
@@ -178,13 +184,13 @@ export default async function ComponentPage({
 				</section>
 
 				<aside className="flex flex-col gap-4 lg:pt-1">
-					<div className="rounded-2xl border border-border bg-card p-5">
+					<div className="rounded-2xl bg-frame p-5">
 						<h2 className="font-semibold text-sm">Get this component</h2>
 						<p className="mt-1 text-muted-foreground text-xs leading-relaxed">
 							Use the source package or install command from {library.name}.
 						</p>
 						{component.installSnippet && (
-							<pre className="mt-4 overflow-x-auto rounded-lg bg-muted p-3 text-xs leading-relaxed">
+							<pre className="mt-4 overflow-x-auto rounded-lg bg-background p-3 font-sans text-xs leading-relaxed">
 								<code>{component.installSnippet}</code>
 							</pre>
 						)}
@@ -202,7 +208,7 @@ export default async function ComponentPage({
 							)}
 							{repoUrl && (
 								<a
-									className={buttonVariants({ variant: "outline", size: "sm" })}
+									className={SOFT_BUTTON}
 									href={appendRef(repoUrl)}
 									rel={outboundRel()}
 									target="_blank"
@@ -213,7 +219,7 @@ export default async function ComponentPage({
 							)}
 							{docsUrl && (
 								<a
-									className={buttonVariants({ variant: "outline", size: "sm" })}
+									className={SOFT_BUTTON}
 									href={appendRef(docsUrl)}
 									rel={outboundRel()}
 									target="_blank"
@@ -225,12 +231,12 @@ export default async function ComponentPage({
 						</div>
 					</div>
 					{component.categories.length > 0 && (
-						<div className="rounded-2xl border border-border bg-card p-5">
+						<div className="rounded-2xl bg-frame p-5">
 							<h2 className="font-semibold text-sm">Categories</h2>
 							<div className="mt-3 flex flex-wrap gap-2">
 								{component.categories.map((category) => (
 									<span
-										className="rounded-full border border-border px-2.5 py-1 text-muted-foreground text-xs"
+										className="rounded-full bg-background px-2.5 py-1 text-muted-foreground text-xs"
 										key={category}
 									>
 										{category}
@@ -240,12 +246,12 @@ export default async function ComponentPage({
 						</div>
 					)}
 					{component.tags.length > 0 && (
-						<div className="rounded-2xl border border-border bg-card p-5">
+						<div className="rounded-2xl bg-frame p-5">
 							<h2 className="font-semibold text-sm">Tags</h2>
 							<div className="mt-3 flex flex-wrap gap-2">
 								{component.tags.slice(0, 12).map((tag) => (
 									<span
-										className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground text-xs"
+										className="rounded-full bg-background px-2.5 py-1 text-muted-foreground text-xs"
 										key={tag}
 									>
 										{tag}

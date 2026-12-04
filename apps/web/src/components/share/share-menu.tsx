@@ -149,8 +149,8 @@ export function ShareMenu({
 		>
 			<summary
 				className={cn(
-					"inline-flex h-9 cursor-pointer select-none items-center gap-1.5 rounded-full border border-foreground/12 px-3.5 font-medium text-[13.5px] text-foreground outline-none transition-colors hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-foreground/40",
-					open && "bg-foreground/[0.06]",
+					"inline-flex h-9 cursor-pointer select-none items-center gap-1.5 rounded-full bg-frame px-3.5 font-medium text-[13.5px] text-foreground outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-foreground/40",
+					open && "bg-frame-hover",
 					triggerClassName
 				)}
 			>
