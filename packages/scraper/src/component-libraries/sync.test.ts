@@ -94,6 +94,57 @@ describe("component upsert", () => {
 		});
 	});
 
+	it("dates a component when it appears and when its text changes, not on every sync", async () => {
+		const Entry = new FakeEntryModel([
+			{ ...library, kind: "component-library" },
+		]);
+		const input = { components, notes: [], source: "registry" as const };
+		const changedAt = (slug: string) =>
+			componentRows(Entry).find((row) => row.componentSlug === slug)
+				?.componentChangedAt;
+
+		await syncLibraryComponents(Entry, library, input, { now: NOW });
+		expect(changedAt("button")).toEqual(NOW);
+		expect(changedAt("hero-one")).toEqual(NOW);
+
+		// The same components again: nothing changed.
+		await syncLibraryComponents(Entry, library, input, { now: LATER });
+		expect(changedAt("button")).toEqual(NOW);
+		expect(changedAt("hero-one")).toEqual(NOW);
+
+		// New text for the button only.
+		const MUCH_LATER = new Date("2026-12-02T01:00:00Z");
+		const edited = components.map((component) => {
+			if (component.slug === "button") {
+				return {
+					...component,
+					description: "A button with loading and icon states.",
+				};
+			}
+			return component;
+		});
+		await syncLibraryComponents(
+			Entry,
+			library,
+			{ ...input, components: edited },
+			{ now: MUCH_LATER }
+		);
+		expect(changedAt("button")).toEqual(MUCH_LATER);
+		expect(changedAt("hero-one")).toEqual(NOW);
+
+		// A sync that reads no description this time is no update.
+		const unread = edited.map(
+			({ description: _lost, ...component }) => component
+		);
+		await syncLibraryComponents(
+			Entry,
+			library,
+			{ ...input, components: unread },
+			{ now: new Date("2026-12-03T01:00:00Z") }
+		);
+		expect(changedAt("button")).toEqual(MUCH_LATER);
+	});
+
 	it("keeps a captured demo photo when the library is synced again", async () => {
 		const Entry = new FakeEntryModel([
 			{ ...library, kind: "component-library" },

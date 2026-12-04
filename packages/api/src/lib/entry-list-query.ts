@@ -39,7 +39,7 @@ export interface EntryListPage {
  * `body` and `screenshots` and internal fields need `fields=full`.
  */
 export const ENTRY_LIST_FIELDS =
-	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage sponsored featured status brandId publishedAt sharedAt parentLibraryId componentLibrarySlug componentSlug componentPreview github.changedAt github.stars";
+	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage sponsored featured status brandId publishedAt sharedAt parentLibraryId componentLibrarySlug componentSlug componentPreview componentChangedAt github.changedAt github.pushedAt github.stars";
 
 /** Internal fields the public detail response leaves out. */
 export const ENTRY_DETAIL_EXCLUDED_FIELDS =
@@ -102,6 +102,36 @@ export const buildEntryListFilter = (
 
 	return filter;
 };
+
+/**
+ * The orders a list can be asked for, besides the mix of single components:
+ * newest in the catalog first, last changed first, or most GitHub stars first.
+ */
+export const ENTRY_LIST_SORTS = ["newest", "updated", "stars"] as const;
+export type EntryListSort = (typeof ENTRY_LIST_SORTS)[number];
+
+/**
+ * The database order of a list. "updated" reads what each kind keeps: a
+ * single component the day the sync last saw it appear or change, every
+ * other kind the last push to its GitHub repository. Entries without the
+ * date or without stars come after the ones that have it, newest first.
+ * The id settles ties, oldest first as in the newest list, so pages never
+ * overlap; the entry indexes end the same way, so no order sorts in memory.
+ */
+export function entryListSort(
+	sort: EntryListSort,
+	kind?: CatalogEntryKind
+): Record<string, 1 | -1> {
+	if (sort === "updated") {
+		return kind === "component"
+			? { componentChangedAt: -1, publishedAt: -1, _id: 1 }
+			: { "github.pushedAt": -1, publishedAt: -1, _id: 1 };
+	}
+	if (sort === "stars") {
+		return { "github.stars": -1, publishedAt: -1, _id: 1 };
+	}
+	return { publishedAt: -1 };
+}
 
 export const buildEntryListPage = ({
 	limit,

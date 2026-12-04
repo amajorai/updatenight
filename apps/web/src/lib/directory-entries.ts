@@ -5,7 +5,11 @@ import {
 	entryGithub,
 	entryMaker,
 } from "@/src/lib/catalog-entry";
-import { DIRECTORY_TYPES, type DirectoryTypeId } from "@/src/lib/directory";
+import {
+	DIRECTORY_TYPES,
+	type DirectorySort,
+	type DirectoryTypeId,
+} from "@/src/lib/directory";
 import { serverFetch } from "@/src/lib/server-api";
 
 /** Cards per page: divides into rows of 2, 3 and 4. */
@@ -30,11 +34,15 @@ export interface ApiEntry {
 	/** The maker, embedded by the list API on items that have one. */
 	brand?: EntryMaker | null;
 	categories?: string[];
+	/** Single components: when the sync last saw it appear or change. */
+	componentChangedAt?: string;
 	/** Single components: the library, its slug there and its live picture. */
 	componentLibrarySlug?: string;
 	componentPreview?: DiscoveryEntry["componentPreview"];
 	componentSlug?: string;
 	featured?: boolean;
+	/** Its GitHub repository: the last push and the stars, when read. */
+	github?: { pushedAt?: string; stars?: number } | null;
 	kind: DiscoveryEntry["kind"];
 	/** Single components in a list across libraries: where each comes from. */
 	library?: Partial<ComponentLibraryRef> | null;
@@ -63,7 +71,7 @@ export function entriesQuery(input: {
 	picture?: "real";
 	q?: string;
 	/** "mix": single components take turns between their libraries. */
-	sort?: "mix";
+	sort?: DirectorySort;
 	withTotal?: boolean;
 }): string {
 	const params = new URLSearchParams();
@@ -79,7 +87,8 @@ export function entriesQuery(input: {
 	if (input.picture) {
 		params.set("picture", input.picture);
 	}
-	if (input.sort) {
+	// Newest first is the order of the list API when none is named.
+	if (input.sort && input.sort !== "newest") {
 		params.set("sort", input.sort);
 	}
 	params.set("limit", String(input.limit));
@@ -90,6 +99,15 @@ export function entriesQuery(input: {
 		params.set("withTotal", "false");
 	}
 	return `/api/entries?${params.toString()}`;
+}
+
+/** When an API item last changed, or undefined without a real date. */
+function changedAtOf(e: ApiEntry): string | undefined {
+	const value =
+		e.kind === "component" ? e.componentChangedAt : e.github?.pushedAt;
+	return typeof value === "string" && !Number.isNaN(Date.parse(value))
+		? value
+		: undefined;
 }
 
 export function toEntry(e: ApiEntry): DiscoveryEntry {
@@ -105,6 +123,7 @@ export function toEntry(e: ApiEntry): DiscoveryEntry {
 		github: entryGithub(e),
 		libraryShots: e.previewShots,
 		sharedAt: e.sharedAt,
+		changedAt: changedAtOf(e),
 		sponsored: e.sponsored ?? false,
 		featured: e.featured ?? false,
 		brand: entryMaker(e),
@@ -137,16 +156,20 @@ export function toListedComponent(e: ApiEntry): ListedComponent {
 	};
 }
 
-/** The list API address of one page of every component, libraries mixed. */
+/**
+ * The list API address of one page of every component: libraries mixed,
+ * unless another order is asked for.
+ */
 export function componentsQuery(input: {
 	page: number;
 	q?: string;
+	sort?: DirectorySort;
 	withTotal?: boolean;
 }): string {
 	return entriesQuery({
 		kind: "component",
 		q: input.q,
-		sort: "mix",
+		sort: input.sort ?? "mix",
 		limit: DIRECTORY_PAGE_SIZE,
 		page: input.page,
 		withTotal: input.withTotal,
@@ -157,6 +180,7 @@ export function componentsQuery(input: {
 export async function fetchComponentsPage(input: {
 	page: number;
 	q?: string;
+	sort?: DirectorySort;
 }): Promise<ListedComponent[]> {
 	const list = await serverFetch<ApiList>(
 		componentsQuery({ ...input, withTotal: false })
@@ -167,12 +191,15 @@ export async function fetchComponentsPage(input: {
 /**
  * Component libraries with photos of their own components lead a page; the
  * rest keep their order, so share images don't stand in for components.
+ * Only the order the list opens in: an order the reader chose is kept as
+ * the list API answers it.
  */
 export function sortDirectoryPage(
 	type: DirectoryTypeId,
-	items: DiscoveryEntry[]
+	items: DiscoveryEntry[],
+	sort: DirectorySort = "newest"
 ): DiscoveryEntry[] {
-	if (type !== "components") {
+	if (type !== "components" || sort !== "newest") {
 		return items;
 	}
 	return [...items].sort(
@@ -187,6 +214,7 @@ export async function fetchDirectoryPage(input: {
 	category?: string;
 	page: number;
 	q?: string;
+	sort?: DirectorySort;
 	type: DirectoryTypeId;
 }): Promise<DiscoveryEntry[]> {
 	const kind = DIRECTORY_TYPES.find((option) => option.id === input.type)?.kind;
@@ -195,10 +223,11 @@ export async function fetchDirectoryPage(input: {
 			kind,
 			category: input.category,
 			q: input.q,
+			sort: input.sort,
 			limit: DIRECTORY_PAGE_SIZE,
 			page: input.page,
 			withTotal: false,
 		})
 	);
-	return sortDirectoryPage(input.type, list.items.map(toEntry));
+	return sortDirectoryPage(input.type, list.items.map(toEntry), input.sort);
 }

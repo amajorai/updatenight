@@ -41,6 +41,8 @@ const githubWatchSchema = new Schema(
 		// Stars on GitHub and when they were last read (github-stars job).
 		stars: { type: Number },
 		starsCheckedAt: { type: Date },
+		// When the repository last received a push, read with the stars.
+		pushedAt: { type: Date },
 	},
 	{ _id: false }
 );
@@ -126,6 +128,9 @@ const entrySchema = new Schema(
 		componentSource: { type: String, enum: COMPONENT_SOURCES },
 		componentSyncedAt: { type: Date },
 		componentSyncNote: { type: String },
+		// On a component: when the sync last saw it appear or its content
+		// change. Unlike `updatedAt`, a sync that finds nothing new leaves it.
+		componentChangedAt: { type: Date },
 		// GitHub watch, for entries with a GitHub repoUrl. Absent on entries
 		// the watch has not checked yet.
 		github: { type: githubWatchSchema, default: undefined },
@@ -151,6 +156,32 @@ entrySchema.index(
 	}
 );
 entrySchema.index({ kind: 1, status: 1, publishedAt: -1 });
+// The lists in the "recently updated" order: single components by when the
+// sync last saw them change, every other kind by its repository's last push.
+// Each ends as the order of the list does (see entryListSort), so a page is
+// read from the index and never sorted in memory.
+entrySchema.index({
+	kind: 1,
+	status: 1,
+	componentChangedAt: -1,
+	publishedAt: -1,
+	_id: 1,
+});
+entrySchema.index({
+	kind: 1,
+	status: 1,
+	"github.pushedAt": -1,
+	publishedAt: -1,
+	_id: 1,
+});
+// The lists by GitHub stars.
+entrySchema.index({
+	kind: 1,
+	status: 1,
+	"github.stars": -1,
+	publishedAt: -1,
+	_id: 1,
+});
 // The sponsored row of a kind page: only entries with a category placement.
 entrySchema.index(
 	{ kind: 1, categorySponsorUntil: 1 },

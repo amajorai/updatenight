@@ -153,6 +153,32 @@ function fillMissing(
 	return patch;
 }
 
+/** Scraped text whose change counts as an update of the component. */
+const CONTENT_FIELDS = [
+	"name",
+	"tagline",
+	"description",
+	"docsUrl",
+	"installSnippet",
+] as const;
+
+/**
+ * True when a sync brings different text for a component it owns. A field
+ * the sync found nothing for this time is no change: a page that failed to
+ * load reads as empty, and that is not an update of the component.
+ * Pictures are left out: their addresses move without the component changing.
+ */
+function contentChanged(
+	row: Row,
+	values: ReturnType<typeof scrapedValues>
+): boolean {
+	const scraped: Record<string, unknown> = values;
+	return CONTENT_FIELDS.some((key) => {
+		const found = scraped[key];
+		return typeof found === "string" && found !== "" && found !== row[key];
+	});
+}
+
 function statusPatch(
 	row: Row | undefined,
 	status: "published" | "draft",
@@ -165,6 +191,28 @@ function statusPatch(
 		return row?.publishedAt ? { status } : { status, publishedAt: now };
 	}
 	return { status };
+}
+
+/**
+ * What a sync writes over a component it owns: the scraped values (a photo
+ * of the live demo beats the library's share card, so that one is kept),
+ * the status, and the day of the change when the text is new or this is
+ * its first day in the catalog.
+ */
+function ownedPatch(
+	row: Row,
+	values: ReturnType<typeof scrapedValues>,
+	status: "published" | "draft",
+	now: Date
+): Record<string, unknown> {
+	const { componentPreview: _scrapedPreview, ...rest } = values;
+	const published = statusPatch(row, status, now);
+	const changed = contentChanged(row, values) || "publishedAt" in published;
+	return {
+		...(isCapturedPreview(row.componentPreview) ? rest : values),
+		...published,
+		...(changed ? { componentChangedAt: now } : {}),
+	};
 }
 
 interface UpsertContext {
@@ -199,6 +247,7 @@ async function upsertComponent(
 			pricing: library.pricing ?? "unknown",
 			status,
 			...(status === "published" ? { publishedAt: now } : {}),
+			componentChangedAt: now,
 			source: {
 				kind: "component-library",
 				...(context.ref ? { ref: context.ref } : {}),
@@ -206,16 +255,10 @@ async function upsertComponent(
 		});
 		stats.created++;
 	} else if (isSyncOwned(row)) {
-		// A photo of the live demo beats the library's share card: keep it.
-		const { componentPreview: _scrapedPreview, ...rest } = values;
-		const keepCapture = isCapturedPreview(row.componentPreview);
 		await Entry.updateOne(
 			{ _id: row._id },
 			{
-				$set: {
-					...(keepCapture ? rest : values),
-					...statusPatch(row, status, now),
-				},
+				$set: ownedPatch(row, values, status, now),
 				$unset: { componentSyncNote: "" },
 			}
 		);

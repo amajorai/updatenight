@@ -2,8 +2,16 @@ import { describe, expect, it } from "bun:test";
 import { FakeEntryModel } from "../testing/fake-entry-model.ts";
 import { fetchGithubStars, runGithubStars } from "./github-stars.ts";
 
-/** GitHub API answers by "owner/repo": a star count, or a status code. */
-function fakeGithub(answers: Record<string, number | { status: number }>) {
+/**
+ * GitHub API answers by "owner/repo": a star count, a star count with the
+ * last push, or a status code.
+ */
+function fakeGithub(
+	answers: Record<
+		string,
+		number | { status: number } | { pushed: string; stars: number }
+	>
+) {
 	const calls: Array<{ auth: string | null; url: string }> = [];
 	return {
 		calls,
@@ -13,6 +21,14 @@ function fakeGithub(answers: Record<string, number | { status: number }>) {
 			const answer = answers[`${owner}/${repo}`];
 			if (typeof answer === "number") {
 				return Promise.resolve(Response.json({ stargazers_count: answer }));
+			}
+			if (answer && "stars" in answer) {
+				return Promise.resolve(
+					Response.json({
+						pushed_at: answer.pushed,
+						stargazers_count: answer.stars,
+					})
+				);
 			}
 			const status = answer?.status ?? 404;
 			return Promise.resolve(
@@ -112,6 +128,35 @@ describe("GitHub stars", () => {
 			now: () => new Date(t0.getTime() + 60 * 60 * 1000),
 		});
 		expect(soon.read).toBe(0);
+	});
+
+	it("keeps the day of the last push, and the old one when GitHub names none", async () => {
+		const Entry = new FakeEntryModel(seed());
+		const t0 = new Date("2026-12-04T00:00:00Z");
+		await runGithubStars(Entry, {
+			fetch: fakeGithub({
+				"acme/ui": { pushed: "2026-12-01T08:30:00Z", stars: 8213 },
+				"acme/cli": { pushed: "not a date", stars: 42 },
+			}).fetch,
+			now: () => t0,
+		});
+		expect(Entry.docs[0]?.github).toMatchObject({
+			pushedAt: new Date("2026-12-01T08:30:00Z"),
+			stars: 8213,
+		});
+		expect(
+			(Entry.docs[1]?.github as { pushedAt?: Date })?.pushedAt
+		).toBeUndefined();
+
+		// A later answer without the date keeps the one already read.
+		await runGithubStars(Entry, {
+			fetch: fakeGithub({ "acme/ui": 8300, "acme/cli": 43 }).fetch,
+			now: () => new Date(t0.getTime() + 25 * 60 * 60 * 1000),
+		});
+		expect(Entry.docs[0]?.github).toMatchObject({
+			pushedAt: new Date("2026-12-01T08:30:00Z"),
+			stars: 8300,
+		});
 	});
 
 	it("stops at the rate limit and leaves the rest due", async () => {

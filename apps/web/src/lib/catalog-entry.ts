@@ -84,6 +84,11 @@ export interface DiscoveryEntry {
 	_id: string;
 	brand?: EntryMaker | null;
 	categories: string[];
+	/**
+	 * When it last changed (ISO date): the last push to its GitHub repository,
+	 * or for a single component the day the sync last saw it appear or change.
+	 */
+	changedAt?: string;
 	componentLibrarySlug?: string;
 	componentPreview?: ComponentPreview;
 	componentSlug?: string;

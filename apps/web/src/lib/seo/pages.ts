@@ -204,6 +204,7 @@ export async function directoryPageMetadata({
 	const variant = Boolean(
 		first(params.q) ||
 			first(params.category) ||
+			first(params.sort) ||
 			(type === "components" && first(params.view) === "all")
 	);
 	const query = new URLSearchParams();

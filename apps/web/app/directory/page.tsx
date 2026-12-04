@@ -3,6 +3,7 @@ import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { ComponentListCard } from "@/src/components/directory/component-list-card";
 import { ComponentsViewSwitch } from "@/src/components/directory/components-view-switch";
 import { DirectoryFilters } from "@/src/components/directory/directory-filters";
+import { DirectorySortMenu } from "@/src/components/directory/directory-sort-menu";
 import { HomeSpotlight } from "@/src/components/home/home-spotlight";
 import { InfiniteList } from "@/src/components/infinite-list";
 import { ListingError } from "@/src/components/listing-error";
@@ -11,11 +12,15 @@ import { CatalogListJsonLd } from "@/src/components/seo/list-json-ld";
 import { ListShare } from "@/src/components/share/list-share";
 import {
 	type ComponentsView,
+	DIRECTORY_SORT_LABELS,
 	DIRECTORY_TYPES,
+	type DirectorySort,
 	type DirectoryType,
 	type DirectoryTypeId,
 	directoryHref,
+	directorySorts,
 	parseComponentsView,
+	parseDirectorySort,
 	parseDirectoryType,
 } from "@/src/lib/directory";
 import {
@@ -115,10 +120,11 @@ async function fetchDirectory(input: {
 	landing: boolean;
 	page: number;
 	q?: string;
+	sort: DirectorySort;
 	type: DirectoryType;
 	view: ComponentsView;
 }) {
-	const { category, landing, page, q, type, view } = input;
+	const { category, landing, page, q, sort, type, view } = input;
 	// Every component in one list: single components, libraries mixed. They
 	// have no categories of their own, so that view has no category pills.
 	const everyComponent = view === "all";
@@ -126,11 +132,12 @@ async function fetchDirectory(input: {
 	const [list, sample, typeTotals, showcase, libraries] = await Promise.all([
 		serverFetch<ApiList>(
 			everyComponent
-				? componentsQuery({ page, q })
+				? componentsQuery({ page, q, sort })
 				: entriesQuery({
 						kind: type.kind,
 						category,
 						q,
+						sort,
 						limit: DIRECTORY_PAGE_SIZE,
 						page,
 					})
@@ -191,7 +198,7 @@ async function fetchDirectory(input: {
 		// One of the two is filled: the cards of the type, or every component.
 		items: everyComponent
 			? []
-			: sortDirectoryPage(type.id, list.items.map(toEntry)),
+			: sortDirectoryPage(type.id, list.items.map(toEntry), sort),
 		components: everyComponent ? list.items.map(toListedComponent) : [],
 		total: list.total ?? list.items.length,
 		pages: list.pages ?? 1,
@@ -217,11 +224,16 @@ export default async function DirectoryPage({
 		Math.max(Number.parseInt(first(params.page) ?? "1", 10) || 1, 1),
 		10_000
 	);
-	// The landing view: everything, first page, no filters.
-	const landing = type.id === "all" && !category && !q && page === 1;
-	const title = type.id === "all" ? "Directory" : type.label;
 	const view = parseComponentsView(type.id, first(params.view));
+	const sorts = directorySorts(type.id, view);
+	const sort = parseDirectorySort(type.id, view, first(params.sort));
+	// The landing view: everything, first page, no filters, the usual order.
+	const landing =
+		type.id === "all" && !category && !q && page === 1 && sort === sorts[0];
+	const title = type.id === "all" ? "Directory" : type.label;
 	const everyComponent = view === "all";
+	// In the order of the last change, each card says when that was.
+	const showChanged = sort === "updated";
 	const subtitle = everyComponent
 		? EVERY_COMPONENT_SUBTITLE
 		: SUBTITLES[type.id];
@@ -231,6 +243,7 @@ export default async function DirectoryPage({
 		landing,
 		page,
 		q,
+		sort,
 		type,
 		view,
 	}).catch(() => null);
@@ -241,9 +254,7 @@ export default async function DirectoryPage({
 	const noun = listNoun(type, view);
 	const listJsonLd = LIST_JSON_LD[type.id];
 	const shown = data.items.length + data.components.length;
-	const countLine = landing
-		? "Newest first"
-		: `${data.total.toLocaleString("en-US")} ${noun}`;
+	const countLine = `${data.total.toLocaleString("en-US")} ${noun}`;
 
 	return (
 		<div className="mx-auto w-full max-w-[1440px] px-4 pb-20 sm:px-8">
@@ -267,20 +278,46 @@ export default async function DirectoryPage({
 				category={everyComponent ? undefined : category}
 				counts={data.counts}
 				q={q}
+				sort={sort}
 				type={type}
 				view={view}
 			/>
 
-			{/* The count of the list and, on Components, the switch between its
-			    libraries and every component. The switch stays over an empty
-			    list, so a search that finds no library can try the components. */}
+			{/* The count of the list, its order and, on Components, the switch
+			    between its libraries and every component. The switch stays over
+			    an empty list, so a search that finds no library can try the
+			    components. On a phone the count and the order share the first
+			    line and the switch takes the second. */}
 			{(shown > 0 || type.id === "components") && (
-				<div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-					<h2 className="text-[13.5px] text-foreground/50 tabular-nums">
+				<div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-3">
+					<h2 className="mr-auto text-[13.5px] text-foreground/50 tabular-nums">
 						{shown > 0 && countLine}
 					</h2>
 					{type.id === "components" && (
-						<ComponentsViewSwitch category={category} q={q} view={view} />
+						<div className="order-last w-full sm:order-none sm:w-auto">
+							<ComponentsViewSwitch
+								category={category}
+								q={q}
+								sort={sort}
+								view={view}
+							/>
+						</div>
+					)}
+					{shown > 0 && (
+						<DirectorySortMenu
+							options={sorts.map((value) => ({
+								value,
+								label: DIRECTORY_SORT_LABELS[value],
+								href: directoryHref({
+									type: type.id,
+									view,
+									category,
+									q,
+									sort: value,
+								}),
+							}))}
+							sort={sort}
+						/>
 					)}
 				</div>
 			)}
@@ -298,10 +335,11 @@ export default async function DirectoryPage({
 					className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
 					// A new list for every filter: pages loaded for one never stay
 					// under another.
-					key={[type.id, view, category, q].join("|")}
+					key={[type.id, view, category, q, sort].join("|")}
 					loadPage={loadDirectoryPage.bind(null, {
 						category,
 						q,
+						sort,
 						type: type.id,
 						view,
 					})}
@@ -310,6 +348,7 @@ export default async function DirectoryPage({
 						view,
 						category,
 						q,
+						sort,
 						page: page + 1,
 					})}
 					noun={noun}
@@ -317,10 +356,18 @@ export default async function DirectoryPage({
 					pages={data.pages}
 				>
 					{data.items.map((entry) => (
-						<CatalogEntryCard entry={entry} key={entry._id} />
+						<CatalogEntryCard
+							entry={entry}
+							key={entry._id}
+							showChanged={showChanged}
+						/>
 					))}
 					{data.components.map((component) => (
-						<ComponentListCard key={component.entry._id} {...component} />
+						<ComponentListCard
+							key={component.entry._id}
+							showChanged={showChanged}
+							{...component}
+						/>
 					))}
 				</InfiniteList>
 			)}

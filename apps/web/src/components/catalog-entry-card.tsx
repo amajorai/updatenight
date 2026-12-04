@@ -35,6 +35,7 @@ import {
 } from "@/src/components/library-shots";
 import { MakerLink } from "@/src/components/maker-link";
 import { SavePopover } from "@/src/components/save-popover";
+import { TimeAgo } from "@/src/components/time-ago";
 import { MAX_CATALOG_CART_ITEMS } from "@/src/lib/catalog-cart";
 import {
 	cartItemForEntry,
@@ -209,6 +210,7 @@ export function CatalogEntryCard({
 	entry,
 	headingLevel,
 	layout = "grid",
+	showChanged = false,
 }: {
 	/** Extra badges after the kind and pricing badges. */
 	badges?: React.ReactNode;
@@ -216,6 +218,11 @@ export function CatalogEntryCard({
 	entry: DiscoveryEntry;
 	headingLevel?: "h2" | "h3" | "h4";
 	layout?: EntryCardLayout;
+	/**
+	 * Say when the entry last changed on the line under a gallery card. For a
+	 * list in the order of the last change, where the date explains the order.
+	 */
+	showChanged?: boolean;
 }) {
 	const href = entryHref(entry);
 	const sizes = layout === "grid" ? GRID_SIZES : "128px";
@@ -245,6 +252,7 @@ export function CatalogEntryCard({
 			headingLevel={headingLevel}
 			href={href}
 			layout={layout}
+			showChanged={showChanged}
 			sizes={sizes}
 		/>
 	);
@@ -295,6 +303,7 @@ function ToolCard({
 	headingLevel,
 	href,
 	layout,
+	showChanged,
 	sizes,
 }: {
 	badges?: React.ReactNode;
@@ -303,12 +312,22 @@ function ToolCard({
 	headingLevel?: "h2" | "h3" | "h4";
 	href: string;
 	layout: EntryCardLayout;
+	showChanged: boolean;
 	sizes: string;
 }) {
 	const maker = entry.brand ?? null;
 	const stars = entry.github?.stars;
 	const hasStars = stars !== undefined;
-	const underCard = (maker !== null || hasStars) && layout === "grid";
+	const changedAt = showChanged ? entry.changedAt : undefined;
+	const underCard =
+		(maker !== null || hasStars || changedAt !== undefined) &&
+		layout === "grid";
+	// What the line under the card says, in order, with a dot between each.
+	const facts = [
+		maker && <MakerLink className="min-w-0" key="maker" maker={maker} />,
+		stars !== undefined && <StarCount key="stars" stars={stars} />,
+		changedAt !== undefined && <ChangedAgo key="changed" value={changedAt} />,
+	].filter(Boolean);
 	const card = (
 		<EntryCard
 			actions={
@@ -353,15 +372,32 @@ function ToolCard({
 		<div className={cn("flex flex-col", className)}>
 			{card}
 			<div className="flex min-w-0 items-center gap-2 pt-1 pl-[50px]">
-				{maker && <MakerLink className="min-w-0" maker={maker} />}
-				{maker && hasStars && (
-					<span aria-hidden="true" className="text-muted-foreground/50 text-xs">
-						·
-					</span>
+				{facts.flatMap((fact, index) =>
+					index === 0
+						? [fact]
+						: [<FactDot key={`dot-${String(index)}`} />, fact]
 				)}
-				{stars !== undefined && <StarCount stars={stars} />}
 			</div>
 		</div>
+	);
+}
+
+/** The dot between two facts of the line under a card. */
+export function FactDot() {
+	return (
+		<span aria-hidden="true" className="text-muted-foreground/50 text-xs">
+			·
+		</span>
+	);
+}
+
+/** "Updated 3d ago", with the full date on hover or tap. */
+export function ChangedAgo({ value }: { value: string }) {
+	return (
+		<span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
+			Updated
+			<TimeAgo value={value} />
+		</span>
 	);
 }
 

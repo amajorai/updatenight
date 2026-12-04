@@ -71,10 +71,54 @@ export function parseComponentsView(
 	return type === "components" && value === "all" ? "all" : "libraries";
 }
 
+/**
+ * The orders of a directory list, each with the name its menu shows. "mix"
+ * is the list of every component taking turns between its libraries; the
+ * rest are orders of the list API: newest in the catalog, last changed
+ * (a repository's last push, a component's last change), most GitHub stars.
+ */
+export const DIRECTORY_SORT_LABELS = {
+	mix: "Mixed",
+	newest: "Newest",
+	updated: "Recently updated",
+	stars: "Most stars",
+} as const;
+
+export type DirectorySort = keyof typeof DIRECTORY_SORT_LABELS;
+
+const LIST_SORTS: readonly DirectorySort[] = ["newest", "updated", "stars"];
+/** Single components have no stars of their own; their list opens mixed. */
+const EVERY_COMPONENT_SORTS: readonly DirectorySort[] = [
+	"mix",
+	"updated",
+	"newest",
+];
+
+/** The orders a view offers. The first is the one it opens in. */
+export function directorySorts(
+	type: DirectoryTypeId,
+	view: ComponentsView = "libraries"
+): readonly DirectorySort[] {
+	return type === "components" && view === "all"
+		? EVERY_COMPONENT_SORTS
+		: LIST_SORTS;
+}
+
+/** The order a ?sort= value names in a view, or the one the view opens in. */
+export function parseDirectorySort(
+	type: DirectoryTypeId,
+	view: ComponentsView,
+	value: string | undefined
+): DirectorySort {
+	const sorts = directorySorts(type, view);
+	return sorts.find((sort) => sort === value) ?? sorts[0];
+}
+
 export interface DirectoryQuery {
 	category?: string;
 	page?: number;
 	q?: string;
+	sort?: DirectorySort;
 	type?: DirectoryTypeId;
 	view?: ComponentsView;
 }
@@ -97,6 +141,15 @@ export function directoryHref(query: DirectoryQuery = {}): string {
 	const q = query.q?.trim();
 	if (q) {
 		params.set("q", q);
+	}
+	// The order a view opens in is left out, and so is one it does not offer:
+	// a link from the libraries by stars to every component opens mixed.
+	const sorts = directorySorts(
+		query.type ?? "all",
+		everyComponent ? "all" : "libraries"
+	);
+	if (query.sort && query.sort !== sorts[0] && sorts.includes(query.sort)) {
+		params.set("sort", query.sort);
 	}
 	if (query.page && query.page > 1) {
 		params.set("page", String(query.page));

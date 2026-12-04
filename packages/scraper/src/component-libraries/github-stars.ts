@@ -1,7 +1,9 @@
 /**
  * GitHub stars: reads the star count of every published entry with a GitHub
  * repoUrl from the GitHub API and keeps it on `github.stars`, so cards and
- * entry pages can show it. Each run takes the entries read longest ago (never
+ * entry pages can show it. The same answer says when the repository last
+ * received a push; that goes on `github.pushedAt`, the "recently updated"
+ * order of the lists. Each run takes the entries read longest ago (never
  * read first). GitHub reads use only the public token, never a personal one.
  */
 import { errorMessage } from "../error-text.ts";
@@ -20,7 +22,7 @@ const GITHUB_REPO_URL_RE = /^https:\/\/(www\.)?github\.com\/[^/]+\/[^/]+/i;
 const REQUEST_TIMEOUT_MS = 15_000;
 
 export type GithubStarsResult =
-	| { stars: number; status: "ok" }
+	| { pushedAt?: Date; stars: number; status: "ok" }
 	/** Gone, private or renamed away: there is nothing to count. */
 	| { status: "unavailable" }
 	/** GitHub refused for the rate limit: stop the run, try later. */
@@ -67,7 +69,16 @@ export function githubStarsFilter(now: Date): Record<string, unknown> {
 	};
 }
 
-/** The star count of one repository from the GitHub API. */
+/** The moment of an ISO date from GitHub, or undefined for anything else. */
+function githubDate(value: unknown): Date | undefined {
+	if (typeof value !== "string") {
+		return;
+	}
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+/** The star count and the last push of one repository from the GitHub API. */
 export async function fetchGithubStars(
 	ref: { owner: string; repo: string },
 	options: { fetch?: GithubStarsFetch; token?: string } = {}
@@ -103,6 +114,7 @@ export async function fetchGithubStars(
 	}
 	const data = (await res.json().catch(() => null)) as {
 		private?: boolean;
+		pushed_at?: unknown;
 		stargazers_count?: unknown;
 	} | null;
 	if (data?.private) {
@@ -112,7 +124,8 @@ export async function fetchGithubStars(
 	if (typeof stars !== "number" || !Number.isFinite(stars) || stars < 0) {
 		return { reason: "no star count in the answer", status: "error" };
 	}
-	return { stars, status: "ok" };
+	const pushedAt = githubDate(data?.pushed_at);
+	return { stars, status: "ok", ...(pushedAt ? { pushedAt } : {}) };
 }
 
 /**
@@ -134,6 +147,9 @@ export function githubStarsUpdate(
 	}
 	if (result.status === "ok") {
 		set["github.stars"] = result.stars;
+		if (result.pushedAt) {
+			set["github.pushedAt"] = result.pushedAt;
+		}
 	} else if (result.status === "unavailable") {
 		unset["github.stars"] = "";
 	}

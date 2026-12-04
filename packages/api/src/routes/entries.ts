@@ -17,7 +17,9 @@ import {
 	buildEntryListPage,
 	ENTRY_DETAIL_EXCLUDED_FIELDS,
 	ENTRY_LIST_FIELDS,
+	ENTRY_LIST_SORTS,
 	type EntryListPage,
+	entryListSort,
 } from "../lib/entry-list-query.ts";
 import {
 	PublicWriteLimitError,
@@ -184,15 +186,16 @@ async function mixedComponentPage(
 	return order.flatMap((row) => byId.get(String(row._id)) ?? []);
 }
 
-// One page of the list, newest first.
-async function newestPage(
+// One page of the list in a database order (see entryListSort).
+async function sortedPage(
 	filter: Record<string, unknown>,
 	page: EntryListPage,
-	fields: "list" | "full"
+	fields: "list" | "full",
+	order: Record<string, 1 | -1>
 ): Promise<ListedEntry[]> {
 	const { Entry } = await import("@updatenight/db");
 	const listQuery = Entry.find(filter)
-		.sort({ publishedAt: -1 })
+		.sort(order)
 		.skip(page.skip)
 		.limit(page.limit);
 	if (fields === "list") {
@@ -222,9 +225,12 @@ entries.get(
 			limit: z.coerce.number().int().min(1).max(200).default(24),
 			offset: z.coerce.number().int().min(0).max(1_000_000).optional(),
 			fields: z.enum(["list", "full"]).default("list"),
-			// "mix" takes turns between libraries, pictured components first.
-			// Only a list of single components (kind=component) has it.
-			sort: z.enum(["newest", "mix"]).default("newest"),
+			// "newest" in the catalog first, "updated" last changed first,
+			// "stars" most GitHub stars first. "mix" takes turns between
+			// libraries, pictured components first; only a list of single
+			// components (kind=component) has it, every other list answers it
+			// newest first.
+			sort: z.enum([...ENTRY_LIST_SORTS, "mix"]).default("newest"),
 			withTotal: z.enum(["true", "false"]).default("true"),
 		})
 	),
@@ -245,10 +251,14 @@ entries.get(
 		});
 		const page = buildEntryListPage(params);
 		const mixed = params.sort === "mix" && kind === "component";
+		const order = entryListSort(
+			params.sort === "mix" ? "newest" : params.sort,
+			kind
+		);
 		const [items, total, sponsored] = await Promise.all([
 			mixed
 				? mixedComponentPage(filter, page, params.fields)
-				: newestPage(filter, page, params.fields),
+				: sortedPage(filter, page, params.fields, order),
 			params.withTotal === "true" ? Entry.countDocuments(filter) : undefined,
 			categorySponsors(kind, page.skip === 0),
 		]);

@@ -70,6 +70,11 @@ export interface EntryGithubWatch {
 	error?: string;
 	headSha?: string;
 	owner: string;
+	/**
+	 * When the repository last received a push, as GitHub reports it. Read
+	 * together with `stars`; the "recently updated" order of the lists.
+	 */
+	pushedAt?: Date;
 	repo: string;
 	/** Stars on GitHub, as last read from the GitHub API. */
 	stars?: number;
@@ -161,6 +166,12 @@ export interface Entry {
 	/** End of a running category placement, when the entry has one. */
 	categorySponsorUntil?: Date;
 	/** Published components of a library, in list and detail responses. */
+	/**
+	 * Single components: when the component sync last saw this component
+	 * appear or its content change. Absent on components from before the
+	 * sync kept it.
+	 */
+	componentChangedAt?: Date;
 	componentCount?: number;
 	componentLibrarySlug?: string;
 	componentPreview?: ComponentPreview;
@@ -178,8 +189,8 @@ export interface Entry {
 	docsUrl?: string;
 	featured: boolean;
 	/**
-	 * GitHub watch state. List responses carry only `changedAt`, the time
-	 * the repository last got new commits.
+	 * GitHub watch state. List responses carry only `changedAt` (when the
+	 * watch last saw new commits), `pushedAt` and `stars`.
 	 */
 	github?: Partial<EntryGithubWatch>;
 	homepageUrl: string;
