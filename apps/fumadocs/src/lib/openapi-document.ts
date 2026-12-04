@@ -1,4 +1,4 @@
-import type { OpenAPIV3_1 } from "fumadocs-openapi";
+import type { OpenAPIV3_2 } from "fumadocs-openapi";
 
 import base from "../../openapi/base.json";
 import aiChatPaths from "../../openapi/paths/ai-chat.json";
@@ -88,13 +88,15 @@ export function assembleDocument(
   head: Part,
   pathParts: readonly Part[],
   schemaParts: readonly Part[],
-): OpenAPIV3_1.Document {
+): OpenAPIV3_2.Document {
   const { components, ...rest } = head;
   const shared =
     typeof components === "object" && components !== null ? components : {};
   // JSON imports widen string unions such as `type: "object"` to string, so
   // the parts cannot be typed as OpenAPI objects; fumadocs-openapi validates
-  // the assembled document when it loads it.
+  // the assembled document when it loads it. Its input type is the 3.2
+  // document, a superset of 3.1 that it also reads, so the 3.1 document is
+  // passed as that type.
   return {
     ...rest,
     paths: mergeParts(pathParts, "path"),
@@ -102,7 +104,7 @@ export function assembleDocument(
       ...shared,
       schemas: mergeParts(schemaParts, "schema"),
     },
-  } as unknown as OpenAPIV3_1.Document;
+  } as unknown as OpenAPIV3_2.Document;
 }
 
 export const updatenightPublicApi = assembleDocument(

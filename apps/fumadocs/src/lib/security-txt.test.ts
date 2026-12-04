@@ -12,7 +12,7 @@ test("the file names A Major's contact and the docs host's canonical URL", () =>
       "Preferred-Languages: en",
       "Canonical: https://docs.updatenight.com/.well-known/security.txt",
       "",
-    ].join("\n")
+    ].join("\n"),
   );
 });
 
@@ -25,7 +25,7 @@ test("GET /.well-known/security.txt serves the file as plain text", async () => 
   const response = wellKnownGet();
   expect(response.status).toBe(200);
   expect(response.headers.get("Content-Type")).toBe(
-    "text/plain; charset=utf-8"
+    "text/plain; charset=utf-8",
   );
   expect(await response.text()).toBe(securityTxt());
 });
