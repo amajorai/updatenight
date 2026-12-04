@@ -55,7 +55,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "A session token sent as `Authorization: Bearer <token>`, for the CLI and other programs. Get one with the device authorization flow: `POST /api/auth/device/code`, let the user approve the code on the web app's `/device` page, then poll `POST /api/auth/device/token`. The token is the `access_token` of that answer."
+        "description": "A session token sent as `Authorization: Bearer <token>`, for the CLI, the browser extension and the MCP server. Get one with the device authorization flow: `POST /api/auth/device/code` with the app's `client_id` (only `updatenight-cli`, `updatenight-extension` and `updatenight-mcp` are accepted; any other id is refused with `invalid_client`), let the user approve the code on the web app's `/device` page, then poll `POST /api/auth/device/token`. The token is the `access_token` of that answer."
       },
       "sessionCookie": {
         "type": "apiKey",
