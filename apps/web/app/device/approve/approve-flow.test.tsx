@@ -129,12 +129,13 @@ beforeEach(() => {
 });
 
 describe("device sign-in approval", () => {
-	test("only the CLI and the extension can start a device sign-in", async () => {
+	test("only the CLI, the extension and the MCP server can start a device sign-in", async () => {
 		const refused = await startDeviceSignIn("attacker-app");
 		expect(refused.status).toBe(400);
 		expect(refused.body.error).toBe("invalid_client");
 		expect((await startDeviceSignIn("updatenight-cli")).status).toBe(200);
 		expect((await startDeviceSignIn("updatenight-extension")).status).toBe(200);
+		expect((await startDeviceSignIn("updatenight-mcp")).status).toBe(200);
 	});
 
 	test("an approval without loading the code first is refused, and the page shows it", async () => {

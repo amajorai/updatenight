@@ -70,7 +70,7 @@ describe("createAuth plugin options", () => {
 		);
 	});
 
-	it("lets only the CLI and the browser extension start a device sign-in", async () => {
+	it("lets only the CLI, the browser extension and the MCP server start a device sign-in", async () => {
 		createAuth();
 		const validate = deviceOptions?.validateClient;
 		if (!validate) {
@@ -78,6 +78,7 @@ describe("createAuth plugin options", () => {
 		}
 		expect(await validate("updatenight-cli")).toBe(true);
 		expect(await validate("updatenight-extension")).toBe(true);
+		expect(await validate("updatenight-mcp")).toBe(true);
 		for (const other of [
 			"",
 			"updatenight",

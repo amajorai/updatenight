@@ -437,8 +437,8 @@ export function createAuth() {
 			expo(),
 			bearer(),
 			deviceAuthorization({
-				// Only the CLI and the browser extension may start a device
-				// sign-in (packages/config/src/device-clients.ts).
+				// Only the CLI, the browser extension and the MCP server may
+				// start a device sign-in (packages/config/src/device-clients.ts).
 				validateClient: isDeviceClient,
 				verificationUri: `${env.CORS_ORIGIN}/device`,
 				schema: undefined,
