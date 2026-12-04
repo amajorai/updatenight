@@ -66,14 +66,11 @@ function yamlTitle(title: string): string {
  * ("AI chat" becomes "A I chat"); each page keeps the tag's own name.
  */
 function withTagTitles(out: Map<string, string>): void {
-  for (const tag of updatenightPublicApi.tags ?? []) {
-    const path = `${tagFileName(tag.name)}.mdx`;
-    const content = out.get(path);
-    if (content) {
-      out.set(
-        path,
-        content.replace(TITLE_LINE, `title: ${yamlTitle(tag.name)}`),
-      );
+  for (const { name } of updatenightPublicApi.tags ?? []) {
+    const path = name ? `${tagFileName(name)}.mdx` : undefined;
+    const content = path ? out.get(path) : undefined;
+    if (name && path && content) {
+      out.set(path, content.replace(TITLE_LINE, `title: ${yamlTitle(name)}`));
     }
   }
 }
