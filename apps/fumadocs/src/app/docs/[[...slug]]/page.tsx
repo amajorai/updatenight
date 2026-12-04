@@ -11,6 +11,7 @@ import { createRelativeLink } from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { APIPage } from "@/components/api-page";
 import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx";
 import { docsPageJsonLd } from "@/lib/json-ld";
@@ -50,6 +51,8 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
       <DocsBody>
         <MDX
           components={getMDXComponents({
+            // the generated API reference pages (api/reference)
+            APIPage,
             // this allows you to link to other pages with relative file paths
             a: createRelativeLink<{
               page: (typeof source)["$inferPage"];

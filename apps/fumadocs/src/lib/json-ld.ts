@@ -69,7 +69,12 @@ export function docsPageJsonLd(page: JsonLdPage, origin = docsSiteUrl): JsonLdDa
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", item: `${origin}/`, name: "Home", position: 1 },
+          {
+            "@type": "ListItem",
+            item: `${origin}/`,
+            name: "Home",
+            position: 1,
+          },
           {
             "@type": "ListItem",
             item: `${origin}${docsRoute}`,
