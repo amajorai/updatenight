@@ -9,31 +9,26 @@ ARG VERIFY=1
 RUN if [ "$VERIFY" = "1" ]; then bun run scripts/verify.ts --image server; fi
 RUN cd apps/server && bun run build
 
+# Production dependencies, resolved from bun.lock and nothing else. The install
+# needs every workspace manifest beside the lock (or --frozen-lockfile refuses),
+# so they are copied into /prod; --filter keeps it to the server and the
+# workspace packages it uses. A rebuild therefore gets the locked versions: a
+# fresh resolve once moved mongoose and mongodb past the lock and left two
+# driver copies whose ObjectIds mongoose would not cast (5 Dec 2026).
+RUN mkdir -p /prod \
+	&& cp package.json bun.lock /prod/ \
+	&& for f in apps/*/package.json packages/*/package.json; do mkdir -p "/prod/$(dirname "$f")" && cp "$f" "/prod/$f"; done \
+	&& cd /prod \
+	&& bun install --production --frozen-lockfile --ignore-scripts --linker hoisted --filter ./apps/server
+
 FROM oven/bun:1.4.4-slim AS runner
 WORKDIR /app
-# Copy workspace manifests for production-only install (avoids copying 2GB+ node_modules)
-# Note: bun.lock not copied — partial workspace (package.json only) would cause lockfile drift
-COPY --from=builder /app/package.json ./
-COPY --from=builder /app/apps/server/package.json ./apps/server/
-COPY --from=builder /app/packages/ai/package.json ./packages/ai/
-COPY --from=builder /app/packages/analytics/package.json ./packages/analytics/
-COPY --from=builder /app/packages/api/package.json ./packages/api/
-COPY --from=builder /app/packages/auth/package.json ./packages/auth/
-COPY --from=builder /app/packages/billing/package.json ./packages/billing/
-COPY --from=builder /app/packages/config/package.json ./packages/config/
-COPY --from=builder /app/packages/db/package.json ./packages/db/
-COPY --from=builder /app/packages/email/package.json ./packages/email/
-COPY --from=builder /app/packages/env/package.json ./packages/env/
-COPY --from=builder /app/packages/icons/package.json ./packages/icons/
-COPY --from=builder /app/packages/payments/package.json ./packages/payments/
-COPY --from=builder /app/packages/scraper/package.json ./packages/scraper/
-COPY --from=builder /app/packages/types/package.json ./packages/types/
-COPY --from=builder /app/packages/ui/package.json ./packages/ui/
+# Hoisted layout: dist/index.mjs resolves its third-party deps from /app/node_modules
+# (the @updatenight/* packages are bundled into dist).
+COPY --from=builder /prod/package.json ./
+COPY --from=builder /prod/node_modules ./node_modules
 COPY --from=builder /app/catalog-store ./catalog-store
 COPY --from=builder /app/apps/mcp/src/ui/search.html ./apps/mcp/src/ui/search.html
-# Hoisted layout: dist/index.mjs resolves deps from /app/node_modules, and Bun 1.3+
-# defaults workspaces to the isolated linker, which nests them under apps/server.
-RUN bun install --production --ignore-scripts --linker hoisted
 COPY --from=builder /app/apps/server/dist ./dist
 EXPOSE 3000
 ENV NODE_ENV=production
