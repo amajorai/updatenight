@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "index",
+    "entries",
+    "search",
+    "ai-chat",
+    "news",
+    "library",
+    "community",
+    "billing",
+    "webhooks",
+    "capabilities"
+  ],
+  "title": "Reference"
+}

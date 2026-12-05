@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+	avatarKey,
 	canonicalHost,
 	hostIconUrl,
+	isAccountPublisher,
+	type OutletRef,
 	outletMatchKeys,
 	outletOf,
 	outletOfWebsite,
@@ -105,6 +108,42 @@ describe("outletOf: GitHub", () => {
 	test("GitHub's own pages are GitHub", () => {
 		expect(keyOf("https://github.com/features/copilot")).toBe("github.com");
 		expect(keyOf("https://github.com/trending")).toBe("github.com");
+		expect(keyOf("https://github.com/copilot")).toBe("github.com");
+		expect(keyOf("https://github.com/mcp/server/x")).toBe("github.com");
+		expect(keyOf("https://github.com/models")).toBe("github.com");
+	});
+
+	test("a gist address without its owner names no account", () => {
+		expect(outletOf("https://gist.github.com/0123456789abcdef0123")).toBeNull();
+		expect(
+			outletOf("https://gist.github.com/aa5a315d61ae9438b18d0123456789ab")
+		).toBeNull();
+		expect(keyOf("https://gist.github.com/r44vc0rp")).toBe(
+			"github.com/r44vc0rp"
+		);
+		expect(keyOf("https://gist.github.com/karpathy/0123456789abcdef0123")).toBe(
+			"github.com/karpathy"
+		);
+	});
+
+	test("the gist site's own pages name no account", () => {
+		for (const page of [
+			"discover",
+			"Discover",
+			"starred",
+			"forked",
+			"mine",
+			"search?q=llm",
+			"login",
+			"join",
+			"auth/github",
+		]) {
+			expect(outletOf(`https://gist.github.com/${page}`)).toBeNull();
+		}
+		// An owner's own list of starred gists is still the owner's.
+		expect(keyOf("https://gist.github.com/karpathy/starred")).toBe(
+			"github.com/karpathy"
+		);
 	});
 });
 
@@ -218,6 +257,9 @@ describe("outletMatchKeys", () => {
 			"https://qwenlm.github.io/blog/qwen3",
 			"https://simonw.substack.com/p/x",
 			"https://my-app.vercel.app",
+			"https://asrgen.streamlit.app",
+			"https://demo.hf.space",
+			"https://awsdevchallenge.devpost.com",
 			"https://news.ycombinator.com/item?id=1",
 		]) {
 			const ref = outletOf(url);
@@ -303,6 +345,7 @@ describe("outletOfWebsite and publisherOutletKeys", () => {
 		expect(
 			publisherOutletKeys({
 				logo: "https://github.com/Vercel.png",
+				name: "Vercel",
 				website: "https://vercel.com",
 			})
 		).toEqual(["vercel.com", "github.com/vercel"]);
@@ -310,6 +353,73 @@ describe("outletOfWebsite and publisherOutletKeys", () => {
 			publisherOutletKeys({ logo: "https://vercel.com/icon.png" })
 		).toEqual([]);
 		expect(publisherOutletKeys({ logo: null, website: null })).toEqual([]);
+	});
+
+	test("the owner of the logo counts only when the publisher plainly is that account", () => {
+		const avatar = (handle: string) => `https://github.com/${handle}.png`;
+		// Named like the handle, or with the account as its website.
+		for (const [name, handle, website] of [
+			["Astro", "withastro", "https://astro.build/"],
+			["LlamaIndex", "run-llama", "https://developers.llamaindex.ai"],
+			["rUv", "ruvnet", undefined],
+			["Kuber Mehta", "kuberwastaken", "kuber.studio"],
+			["Tauri", "tauri-apps", "tauri.app"],
+			["BRICKS", "mybigday", "https://github.com/mybigday"],
+			["Numman Ali", "numman-ali", "numman-ali.github.io"],
+		] as const) {
+			expect(
+				publisherOutletKeys({ logo: avatar(handle), name, website })
+			).toContain(`github.com/${handle}`);
+		}
+		// A product of the account the AI gave the owner's avatar.
+		for (const [name, slug, handle] of [
+			["Mole", "mole", "tw93"],
+			["Ultracite", "ultracite", "haydenbleasel"],
+			["roadmap.sh", "roadmap-sh", "nilbuild"],
+			["Mozilla Builders", "mozilla-builders", "asg017"],
+			["SmoothUI", "smoothui", "educlopez"],
+			["Together AI", "together-ai", "nutlope"],
+			["Aloa", "aloa", "raroque"],
+			["Major7 Apps", "major7-apps", "wshobson"],
+			["Pagefy", "pagefy", "liquidslr"],
+		] as const) {
+			expect(publisherOutletKeys({ logo: avatar(handle), name, slug })).toEqual(
+				[]
+			);
+		}
+		// A slug that is the handle is the account, whatever the name.
+		expect(
+			publisherOutletKeys({
+				logo: avatar("R44VC0RP"),
+				name: "GitHub Gist",
+				slug: "r44vc0rp",
+			})
+		).toEqual(["github.com/r44vc0rp"]);
+	});
+
+	test("avatarKey names whose repository a publisher came in with", () => {
+		expect(
+			avatarKey({ logo: "https://github.com/tw93.png", name: "Mole" })
+		).toBe("github.com/tw93");
+		expect(avatarKey({ logo: "https://mole.fit/icon.png" })).toBeUndefined();
+	});
+
+	test("isAccountPublisher reads an account on any platform", () => {
+		const ref = outletOf("https://huggingface.co/Qwen") as OutletRef;
+		expect(isAccountPublisher({ name: "Qwen" }, ref)).toBe(true);
+		expect(
+			isAccountPublisher(
+				{ name: "Alibaba", website: "https://huggingface.co/Qwen" },
+				ref
+			)
+		).toBe(true);
+		expect(isAccountPublisher({ name: "Alibaba" }, ref)).toBe(false);
+		expect(
+			isAccountPublisher(
+				{ name: "Acme" },
+				outletOf("https://acme.dev") as OutletRef
+			)
+		).toBe(false);
 	});
 });
 

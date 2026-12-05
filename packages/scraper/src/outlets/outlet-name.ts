@@ -17,7 +17,7 @@ const NAME_SUFFIXES = [
  * (cline/cline)" cleans to "GitHub"): never the name of an account on it.
  */
 const PLATFORM_NAME_RE = new RegExp(
-	`^(${PLATFORM_WORDS}|hugging face blog|github community)$`,
+	`^(${PLATFORM_WORDS}|hugging face blog|github community|github gist)$`,
 	"i"
 );
 const SPACES_RE = /\s+/g;
@@ -49,6 +49,7 @@ export function fallbackOutletName(ref: OutletRef): string {
 }
 
 const WORD_RE = /[a-z0-9]+/g;
+const DASH_RE = /-/g;
 /** Host labels and name words too common to tie a name to a host. */
 const GENERIC_WORDS = new Set([
 	"app",
@@ -79,6 +80,63 @@ export function nameKey(name: string): string {
 	return nameWords(name).join(" ");
 }
 
+/** A name run together, letters and digits only: "Kibo UI" is "kiboui". */
+export function compactName(name: string): string {
+	return nameWords(name).join("");
+}
+
+/** A host label or handle as a name would write it: "Kibo-UI" is "kiboui". */
+export function plainLabel(label: string): string {
+	return label.toLowerCase().replace(DASH_RE, "");
+}
+
+/**
+ * The test a name run together passes against one host label or handle:
+ * it is the label, or the label's start with at most a few letters more
+ * ("qwen" in "qwenlm"). Both the outlet and the maker name rules use it.
+ */
+export function compactFitsLabel(compact: string, label: string): boolean {
+	return (
+		(compact.length >= MIN_WORD && label === compact) ||
+		(compact.length >= MIN_PREFIX &&
+			label.startsWith(compact) &&
+			label.length - compact.length <= LABEL_EXTRA)
+	);
+}
+
+const HANDLE_PARTS_RE = /[-_.]+/;
+
+/**
+ * Whether a publisher's name is plainly a code account's handle, so the
+ * publisher is the account and not one product of it: a word of the name
+ * or all of it starts or ends the handle, or is one of its parts ("Astro"
+ * and withastro, "rUv" and ruvnet, "Kuber Mehta" and kuberwastaken,
+ * "Tauri" and tauri-apps), or a part of the handle starts the name
+ * ("LlamaIndex" and run-llama). "Mole" is not tw93.
+ */
+export function nameFitsHandle(name: string, handle: string): boolean {
+	const parts = handle.toLowerCase().split(HANDLE_PARTS_RE).filter(Boolean);
+	const whole = parts.join("");
+	const compact = compactName(name);
+	const pieces = [...nameWords(name), compact].filter(
+		(piece) => piece.length >= MIN_WORD && !GENERIC_WORDS.has(piece)
+	);
+	return (
+		pieces.some(
+			(piece) =>
+				parts.includes(piece) ||
+				whole.startsWith(piece) ||
+				whole.endsWith(piece)
+		) ||
+		parts.some(
+			(part) =>
+				part.length >= MIN_PREFIX &&
+				!GENERIC_WORDS.has(part) &&
+				compact.startsWith(part)
+		)
+	);
+}
+
 /**
  * Whether a name is plainly the name of a host: one of its words, all of it
  * run together, or its initials is a label of the host ("Mistral AI" and
@@ -90,20 +148,19 @@ export function nameFitsHost(name: string, host: string): boolean {
 	const compact = words.join("");
 	const initials =
 		words.length > 1 ? words.map((word) => word[0]).join("") : "";
+	// A dash in a host is a space in the name ("Kibo UI" at kibo-ui.com).
 	const labels = host
 		.toLowerCase()
 		.split(".")
-		.filter((label) => !GENERIC_WORDS.has(label));
+		.filter((label) => !GENERIC_WORDS.has(label))
+		.map(plainLabel);
 	return labels.some(
 		(label) =>
 			words.some(
 				(word) =>
 					word.length >= MIN_WORD && !GENERIC_WORDS.has(word) && word === label
 			) ||
-			(compact.length >= MIN_WORD && label === compact) ||
-			(compact.length >= MIN_PREFIX &&
-				label.startsWith(compact) &&
-				label.length - compact.length <= LABEL_EXTRA) ||
+			compactFitsLabel(compact, label) ||
 			(initials.length >= MIN_WORD && label === initials)
 	);
 }

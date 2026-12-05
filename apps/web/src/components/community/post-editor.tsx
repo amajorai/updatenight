@@ -36,13 +36,14 @@ import {
 	useEditorSelector,
 	usePlateEditor,
 } from "platejs/react";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { ClipboardEvent, KeyboardEvent, ReactNode } from "react";
 import { useCallback, useRef } from "react";
 import {
 	type RichNode,
 	toPlainText,
 	toPostMarkdown,
 } from "@/src/lib/post-markdown";
+import { toolButtonClass } from "./composer-tool";
 import { POST_TEXT } from "./post-body";
 
 /** What the composer needs to know about the words in the editor. */
@@ -119,12 +120,7 @@ function ToolButton({ tool }: { tool: Tool }) {
 		<button
 			aria-label={tool.label}
 			aria-pressed={on}
-			className={cn(
-				"flex size-8 shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-				on
-					? "bg-background text-foreground"
-					: "text-foreground/45 hover:bg-background hover:text-foreground"
-			)}
+			className={toolButtonClass(on)}
 			onClick={() => {
 				tool.run(editor);
 				editor.tf.focus();
@@ -151,22 +147,31 @@ export default function PostEditor({
 	actions,
 	extras,
 	label,
+	media,
 	onChange,
+	onPasteFiles,
 	onSubmit,
 	open,
 	placeholder,
+	tools,
 }: {
 	/** Buttons at the right end of the row, such as Post. */
 	actions: ReactNode;
 	/** Choices next to the styling tools, such as the kind of post. */
 	extras?: ReactNode;
 	label: string;
+	/** Shown under the words at all times, such as the photos of the post. */
+	media?: ReactNode;
 	onChange: (draft: PostDraft) => void;
+	/** Files pasted into the text, such as a screenshot. */
+	onPasteFiles?: (files: File[]) => void;
 	/** Ctrl or Cmd with Enter. */
 	onSubmit: () => void;
 	/** Keeps the row unfolded, as when the editor holds text. */
 	open: boolean;
 	placeholder: string;
+	/** Buttons after the styling tools, such as Add photos. */
+	tools?: ReactNode;
 }) {
 	const editor = usePlateEditor({
 		plugins: [
@@ -205,8 +210,8 @@ export default function PostEditor({
 	// rewires the editor. So the handler stays the same function, reads the
 	// latest props through a ref, and only tells the composer when the words
 	// really changed.
-	const latest = useRef({ onChange, onSubmit });
-	latest.current = { onChange, onSubmit };
+	const latest = useRef({ onChange, onPasteFiles, onSubmit });
+	latest.current = { onChange, onPasteFiles, onSubmit };
 	const lastDraft = useRef<PostDraft>({ markdown: "", text: "" });
 	const handleValueChange = useCallback(({ value }: { value: unknown }) => {
 		const nodes = value as RichNode[];
@@ -228,6 +233,20 @@ export default function PostEditor({
 		}
 	}
 
+	// A pasted file goes to the composer; the editor itself only takes text.
+	// Returning true tells Plate, and through it Slate, that the paste is
+	// handled, so neither inserts anything of its own.
+	function pasteFiles(event: ClipboardEvent<HTMLDivElement>): boolean {
+		const take = latest.current.onPasteFiles;
+		const files = Array.from(event.clipboardData.files);
+		if (!take || files.length === 0) {
+			return false;
+		}
+		event.preventDefault();
+		take(files);
+		return true;
+	}
+
 	return (
 		<Plate editor={editor} onValueChange={handleValueChange}>
 			<div className="group/editor">
@@ -238,8 +257,10 @@ export default function PostEditor({
 						"min-h-7 break-words py-0.5 text-foreground outline-none"
 					)}
 					onKeyDown={submitOnModEnter}
+					onPaste={pasteFiles}
 					placeholder={placeholder}
 				/>
+				{media}
 				<div
 					className={cn(
 						"grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
@@ -259,6 +280,7 @@ export default function PostEditor({
 								{TOOLS.map((tool) => (
 									<ToolButton key={tool.label} tool={tool} />
 								))}
+								{tools}
 							</div>
 							{extras && (
 								// Starts at its own width, so on a phone it moves under the

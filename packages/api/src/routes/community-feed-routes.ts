@@ -11,7 +11,7 @@ import {
 import { pageSkip } from "../lib/paged-find.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
-import { publicPost } from "./community-public-shapes.ts";
+import { publicComment, publicPost } from "./community-public-shapes.ts";
 import { LISTED, publicProfileOf } from "./community-visibility.ts";
 import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 
@@ -175,8 +175,8 @@ community.post(
 			},
 			{ new: true }
 		)
-			.select("comments")
-			.lean<Pick<CommunityPostRecord, "comments"> | null>();
+			.select("authorId comments")
+			.lean<Pick<CommunityPostRecord, "authorId" | "comments"> | null>();
 		if (!updated) {
 			if (await CommunityPost.exists(openPost)) {
 				return c.json({ error: "This post has reached its reply limit." }, 409);
@@ -190,18 +190,53 @@ community.post(
 		return c.json(
 			{
 				commentCount: updated.comments.length,
-				comment: {
-					id: comment._id.toString(),
-					author: {
-						handle: comment.authorHandle,
-						name: comment.authorName,
-					},
-					body: comment.body,
-					createdAt: comment.createdAt,
-				},
+				comment: publicComment(comment, updated.authorId, user.id),
 			},
 			201
 		);
+	}
+);
+
+community.post(
+	"/feed/:postId/comments/:commentId/like",
+	requireUserMiddleware(),
+	async (c) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+		const postId = c.req.param("postId");
+		const commentId = c.req.param("commentId");
+		if (!(isObjectId(postId) && isObjectId(commentId))) {
+			return c.json({ error: "Invalid reply ID." }, 400);
+		}
+
+		const { CommunityPost } = await import("@updatenight/db");
+		const openReply = { _id: postId, ...LISTED, "comments._id": commentId };
+		const post = await CommunityPost.findOne(openReply)
+			.select({ authorId: 1, "comments.$": 1 })
+			.lean<Pick<CommunityPostRecord, "authorId" | "comments"> | null>();
+		const reply = post?.comments[0];
+		if (!(post && reply)) {
+			return c.json({ error: "Reply not found." }, 404);
+		}
+
+		const wasLiked = (reply.likedBy ?? []).includes(user.id);
+		const update = wasLiked
+			? { $pull: { "comments.$.likedBy": user.id } }
+			: { $addToSet: { "comments.$.likedBy": user.id } };
+		await CommunityPost.updateOne(openReply, update);
+		// MongoDB cannot return the new document with a positional projection,
+		// so the reply is read back after the write.
+		const updated = await CommunityPost.findOne(openReply)
+			.select({ "comments.$": 1 })
+			.lean<Pick<CommunityPostRecord, "comments"> | null>();
+		const likedBy = updated?.comments[0]?.likedBy ?? [];
+		return c.json({
+			authorLiked: likedBy.includes(post.authorId),
+			liked: likedBy.includes(user.id),
+			likeCount: likedBy.length,
+		});
 	}
 );
 

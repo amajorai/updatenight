@@ -18,11 +18,13 @@ import { type PipelineResult, runPipeline } from "../bulk/pipeline.ts";
 import type { SourceMessage } from "../bulk/shares.ts";
 import type { StageResult } from "../bulk/stage-run.ts";
 import { errorMessage } from "../error-text.ts";
+import type { MakerBackfillResult } from "../makers/backfill.ts";
 import type { OutletBackfillResult } from "../outlets/backfill.ts";
 import { sleep } from "../sleep.ts";
 import { mongoCandidateStore } from "./candidate-store.ts";
 import { type AutoSettings, loadAutoSettings } from "./config.ts";
 import { createFetchText, type FetchText } from "./http.ts";
+import { linkMakersStep } from "./makers-step.ts";
 import { collectNewsStories, type NewsStepStats } from "./news-step.ts";
 import { linkOutletsStep } from "./outlets-step.ts";
 import {
@@ -47,6 +49,8 @@ const MAX_ERRORS = 50;
 export interface AutoRunStats {
 	feeds: NewsStepStats;
 	ingest: { feed?: IngestResult; trending?: IngestResult };
+	/** Tools that were given their maker's profile; unset when none. */
+	makers?: MakerBackfillResult;
 	/** Stories that were given their outlet's profile; unset when none. */
 	outlets?: OutletBackfillResult;
 	pipeline?: PipelineResult;
@@ -227,6 +231,9 @@ async function runSteps(
 		inputSize: news.messages.length + trending.messages.length,
 	});
 	const outlets = await linkOutletsStep(pipeline, write);
+	const makers = deps.settings.makersSweep
+		? await linkMakersStep(pipeline, write)
+		: undefined;
 	const result = await runAiStages(deps, jobId);
 	await write({
 		"stats.ai": result,
@@ -238,6 +245,7 @@ async function runSteps(
 		trending: trending.stats,
 		ingest: { feed: feedIngest, trending: trendingIngest },
 		...(outlets ? { outlets } : {}),
+		...(makers ? { makers } : {}),
 		pipeline: result,
 	};
 }

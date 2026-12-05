@@ -18,6 +18,7 @@ import { Textarea } from "@updatenight/ui/components/textarea";
 import { FlagIcon } from "lucide-react";
 import { useState } from "react";
 import { submitUpdateRequest } from "@/src/actions/update-request-actions";
+import { ENTRY_ACTION } from "@/src/components/entry-page/entry-header";
 
 const REASON_LABELS = {
 	"outdated-info": "Outdated information",
@@ -94,16 +95,14 @@ export function ToolDetailClient({
 
 	return (
 		<>
-			<Button
-				className="text-foreground/50 hover:text-foreground"
+			<button
+				className={ENTRY_ACTION}
 				onClick={() => setOpen(true)}
-				size="sm"
 				type="button"
-				variant="ghost"
 			>
-				<FlagIcon className="mr-1.5 size-3.5" />
+				<FlagIcon aria-hidden="true" className="size-4" />
 				Request update
-			</Button>
+			</button>
 
 			<Dialog onOpenChange={handleOpenChange} open={open}>
 				<DialogContent className="sm:max-w-md">

@@ -7,6 +7,8 @@
  * - AUTO_SCRAPE_INTERVAL_HOURS=4        hours between two runs (1 to 168)
  * - AUTO_SCRAPE_AI_LIMIT=120            most items each AI stage takes per run
  * - AUTO_SCRAPE_NEWS_FEEDS=url,url      feeds read on top of the built-in list
+ * - AUTO_SCRAPE_MAKERS_SWEEP=true       each run also links the maker of every
+ *                                       older tool that has none (off by default)
  * - TRENDING_MIN_YOUTUBE_VIDEOS=5       videos a trending tool needs
  * - TRENDING_MIN_YOUTUBE_CHANNELS=3     channels those videos must come from
  */
@@ -25,6 +27,12 @@ export interface AutoSettings {
 	enabled: boolean;
 	feeds: NewsFeed[];
 	intervalHours: number;
+	/**
+	 * Whether a run sweeps the older tools that have no maker. Off unless
+	 * AUTO_SCRAPE_MAKERS_SWEEP=true, so a deploy does not start a backfill of
+	 * every stored tool by itself; new tools get their maker when written.
+	 */
+	makersSweep?: boolean;
 	trending: TrendingRules;
 }
 
@@ -98,8 +106,13 @@ export function loadAutoSettings(source: Env = process.env): AutoSettings {
 	if (enabledRaw && enabledRaw !== "true" && enabledRaw !== "false") {
 		throw new AutoConfigError("AUTO_SCRAPE_ENABLED must be true or false");
 	}
+	const makersRaw = setting(source, "AUTO_SCRAPE_MAKERS_SWEEP");
+	if (makersRaw && makersRaw !== "true" && makersRaw !== "false") {
+		throw new AutoConfigError("AUTO_SCRAPE_MAKERS_SWEEP must be true or false");
+	}
 	return {
 		enabled: enabledRaw === "true",
+		makersSweep: makersRaw === "true",
 		intervalHours: wholeNumber(source, "AUTO_SCRAPE_INTERVAL_HOURS", 4, {
 			min: 1,
 			max: 168,

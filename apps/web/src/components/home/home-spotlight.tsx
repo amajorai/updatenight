@@ -1,11 +1,12 @@
 "use client";
 
 import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
+import { StepPlayer } from "@updatenight/ui/components/step-player";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { SubscribeField } from "@/src/components/home/home-hero";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
 
@@ -17,11 +18,14 @@ const KIND_LABEL: Record<string, string> = {
 	component: "Component",
 };
 
-/** How long a picked entry stays up, and the intro, which has more to read. */
-const ADVANCE_MS = 7000;
-const INTRO_MS = 10_000;
+/** Seconds a picked entry stays up, and the intro, which has more to read. */
+const ADVANCE_S = 7;
+const INTRO_S = 10;
 /** How many pictures the intro shows as a way into the slides after it. */
 const INTRO_PICTURES = 4;
+
+const onPlayer = (target: EventTarget) =>
+	target instanceof Element && target.closest("[data-step-player]") !== null;
 
 function picture(entry: DiscoveryEntry): string | undefined {
 	return entry.ogImage ?? entry.screenshots?.[0];
@@ -46,17 +50,6 @@ export function HomeSpotlight({
 	const [paused, setPaused] = useState(false);
 	const count = items.length + 1;
 
-	useEffect(() => {
-		if (paused || count < 2) {
-			return;
-		}
-		const timer = setTimeout(
-			() => setIndex((i) => (i + 1) % count),
-			index === 0 ? INTRO_MS : ADVANCE_MS
-		);
-		return () => clearTimeout(timer);
-	}, [paused, count, index]);
-
 	const slides: { id: string; node: ReactNode }[] = [
 		{
 			id: "intro",
@@ -76,15 +69,17 @@ export function HomeSpotlight({
 	];
 
 	return (
-		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: only pauses the rotation on hover or focus; the links, field and dots inside are the interactive parts
+		// Reading a slide holds its clock: hover or focus on the frame, not on
+		// the player, so pressing play is never held by its own hover.
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: only holds the rotation; the links, field and player inside are the interactive parts
 		<section
 			aria-label="Directory"
 			aria-roledescription="carousel"
 			className="mb-16 pt-6 sm:pt-8"
 			onBlur={() => setPaused(false)}
-			onFocus={() => setPaused(true)}
-			onMouseEnter={() => setPaused(true)}
-			onMouseLeave={() => setPaused(false)}
+			onFocus={(e) => setPaused(!onPlayer(e.target))}
+			onPointerLeave={() => setPaused(false)}
+			onPointerOver={(e) => setPaused(!onPlayer(e.target))}
 		>
 			<div className="grid grid-cols-1 overflow-hidden rounded-3xl bg-frame">
 				{slides.map(({ id, node }, i) => (
@@ -102,26 +97,17 @@ export function HomeSpotlight({
 				))}
 			</div>
 			{count > 1 && (
-				<div className="mt-4 flex items-center justify-center gap-1.5">
-					{Array.from({ length: count }, (_, i) => (
-						<button
-							aria-current={i === index ? "true" : undefined}
-							aria-label={
-								i === 0 ? "Show the intro" : `Show ${items[i - 1]?.name}`
-							}
-							className={cn(
-								"h-1.5 rounded-full transition-all duration-300",
-								i === index
-									? "w-6 bg-foreground/70"
-									: "w-1.5 bg-foreground/15 hover:bg-foreground/30"
-							)}
-							// biome-ignore lint/suspicious/noArrayIndexKey: one dot per slide, fixed order
-							key={i}
-							onClick={() => setIndex(i)}
-							type="button"
-						/>
-					))}
-				</div>
+				<StepPlayer
+					className="mt-4"
+					count={count}
+					index={index}
+					labelFor={(i) =>
+						i === 0 ? "Show the intro" : `Show ${items[i - 1]?.name}`
+					}
+					onIndexChange={setIndex}
+					pace={(i) => (i === 0 ? INTRO_S : ADVANCE_S)}
+					paused={paused}
+				/>
 			)}
 		</section>
 	);

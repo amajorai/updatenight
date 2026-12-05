@@ -1,0 +1,191 @@
+/*
+ * Photos of a feed post. Adapted from Bencho's Carousel block (MIT, Lorenzo
+ * Cabra, https://github.com/cabralorenzo/bencho, see LICENSE in this folder).
+ * Only the app's own font and colours are used (foreground, frame, ring), so
+ * light and dark both follow the theme; Bencho's token sheet is not loaded.
+ *
+ * The frame is the full width of the post column and takes its height from
+ * the first photo's shape (4:5 to 16:9, set as --un-car-ratio), so its size
+ * is known before any photo loads and the feed never jumps.
+ */
+
+.un-car {
+	--un-car-w: 100cqi;
+	--un-car-h: calc(100cqi / var(--un-car-ratio, 1));
+	/* The radius of the pictures on the feed's news cards (rounded-xl). */
+	--un-car-radius: calc(var(--radius) + 4px);
+	container-type: inline-size;
+	font-family: inherit;
+}
+
+/* ---------- One photo ---------- */
+
+.un-car-single {
+	display: block;
+	width: 100%;
+	aspect-ratio: var(--un-car-ratio, 1);
+	padding: 0;
+	border: 0;
+	border-radius: var(--un-car-radius);
+	background: none;
+	cursor: zoom-in;
+	perspective: 1200px;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- The turntable ---------- */
+
+.un-car-ring {
+	/*
+	 * Room above the frame for the photos behind: each step back shows 2.5%
+	 * of the frame height over the front photo, plus the corner a small turn
+	 * lifts.
+	 */
+	--un-car-peek: calc(
+		var(--un-car-h) * 0.025 * var(--un-car-depth, 1) + var(--un-car-w) *
+		0.025
+	);
+	position: relative;
+}
+
+/*
+ * The stage clips only its sides: a photo on its way round leaves the frame
+ * to the left and comes back behind the pile. Above, the pile shows freely.
+ */
+.un-car-track {
+	position: relative;
+	width: 100%;
+	height: calc(var(--un-car-h) + var(--un-car-peek));
+	overflow-x: clip;
+	touch-action: pan-y;
+	cursor: grab;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.un-car-track[data-held="true"] {
+	cursor: grabbing;
+}
+
+.un-car-track:focus-visible,
+.un-car-single:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 3px;
+}
+
+/*
+ * Where on the turntable, written per frame by the component, so no
+ * transition here: an easing on top of the drag would show the easing, not
+ * the finger. The perspective is per photo, so each leans toward the finger
+ * on it.
+ */
+.un-car-slot {
+	position: absolute;
+	left: 50%;
+	top: calc(var(--un-car-peek) + var(--un-car-h) / 2);
+	width: 100%;
+	height: var(--un-car-h);
+	transform-origin: center;
+	perspective: 1200px;
+}
+
+/* ---------- One photo card ---------- */
+
+/* No border, no shadow, no blur. The fill shows until the photo loads. */
+.un-car-card {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	border-radius: var(--un-car-radius);
+	background: var(--frame, var(--muted));
+}
+
+.un-car-photo {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	pointer-events: none;
+	user-select: none;
+}
+
+.un-car-dent {
+	position: absolute;
+	inset: 0;
+	display: block;
+	pointer-events: none;
+}
+
+/* ---------- Position and arrows ---------- */
+
+.un-car-dots {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+	margin-top: 10px;
+}
+
+.un-car-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 9999px;
+	background: color-mix(in oklab, var(--foreground) 20%, transparent);
+	transition: background-color 200ms ease-out;
+}
+
+.un-car-dot[data-current="true"] {
+	background: color-mix(in oklab, var(--foreground) 70%, transparent);
+}
+
+/* Arrows only where there is a mouse to hover with. */
+.un-car-arrow {
+	display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.un-car-arrow {
+		position: absolute;
+		z-index: 200;
+		top: calc(var(--un-car-peek) + var(--un-car-h) / 2);
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		border: 0;
+		border-radius: 9999px;
+		background: var(--background);
+		color: var(--foreground);
+		cursor: pointer;
+		opacity: 0;
+		translate: 0 -50%;
+		transition:
+			opacity 150ms ease-out,
+			background-color 150ms ease-out;
+	}
+
+	.un-car-arrow[data-side="previous"] {
+		left: 10px;
+	}
+
+	.un-car-arrow[data-side="next"] {
+		right: 10px;
+	}
+
+	.un-car-ring:hover .un-car-arrow {
+		opacity: 1;
+	}
+
+	.un-car-arrow:hover {
+		background: var(--frame, var(--muted));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.un-car-dot,
+	.un-car-arrow {
+		transition: none;
+	}
+}

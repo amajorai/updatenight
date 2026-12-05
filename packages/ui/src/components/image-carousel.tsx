@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@updatenight/ui/components/button";
 import {
 	Carousel,
 	type CarouselApi,
@@ -9,6 +8,7 @@ import {
 	CarouselNext,
 	CarouselPrevious,
 } from "@updatenight/ui/components/carousel";
+import { StepPlayer } from "@updatenight/ui/components/step-player";
 import { uniqueImageUrls } from "@updatenight/ui/lib/image-carousel";
 import { type ComponentType, useEffect, useRef, useState } from "react";
 
@@ -39,22 +39,28 @@ function PlainCarouselImage({ alt, first, src }: CarouselImageProps) {
 }
 
 interface ImageCarouselProps {
+	/** Wraps the pictures (not the player), e.g. a ring and a shadow. */
+	frameClassName?: string;
 	/** Draws one slide; a plain img by default (apps/web passes next/image). */
 	imageComponent?: ComponentType<CarouselImageProps>;
 	images: string[];
 	name: string;
+	/** The player's pill colour, when the carousel sits on a grey frame. */
+	playerSurface?: string;
 }
 
 /**
- * The screenshots on an entry page: one image, or a carousel that moves on
- * every 5 seconds with arrows on hover and a dot per slide. Each slide keeps
+ * The screenshots on an entry page: one image, or a carousel with arrows on
+ * hover and a step player under it that moves on every 5 seconds. Each slide keeps
  * its own height and the carousel resizes to the one on show. Repeated URLs
  * are shown once.
  */
 export function ImageCarousel({
+	frameClassName,
 	imageComponent: SlideImage = PlainCarouselImage,
 	images,
 	name,
+	playerSurface,
 }: ImageCarouselProps) {
 	const uniqueImages = uniqueImageUrls(images);
 	const [api, setApi] = useState<CarouselApi>();
@@ -102,18 +108,6 @@ export function ImageCarousel({
 		return () => observer.disconnect();
 	}, []);
 
-	// Each slide gets its full 5 seconds: the wait starts again when the slide
-	// changes, so picking one by hand is not followed by a jump right after.
-	useEffect(() => {
-		if (!(api && onScreen) || uniqueImages.length <= 1) {
-			return;
-		}
-		const t = setTimeout(() => {
-			api.scrollTo((current + 1) % uniqueImages.length);
-		}, 5000);
-		return () => clearTimeout(t);
-	}, [api, current, onScreen, uniqueImages.length]);
-
 	const [onlyImage] = uniqueImages;
 	if (onlyImage === undefined) {
 		return null;
@@ -121,15 +115,17 @@ export function ImageCarousel({
 
 	if (uniqueImages.length === 1) {
 		return (
-			<div className="overflow-hidden rounded-lg">
-				<SlideImage alt={name} first src={onlyImage} />
+			<div className={frameClassName}>
+				<div className="overflow-hidden rounded-lg">
+					<SlideImage alt={name} first src={onlyImage} />
+				</div>
 			</div>
 		);
 	}
 
 	return (
 		<div className="group/carousel" ref={rootRef}>
-			<Carousel setApi={setApi}>
+			<Carousel className={frameClassName} setApi={setApi}>
 				<CarouselContent
 					className="items-start transition-[height] duration-300 ease-out motion-reduce:transition-none"
 					style={height === undefined ? undefined : { height }}
@@ -159,17 +155,16 @@ export function ImageCarousel({
 				<CarouselPrevious className="disabled:!opacity-0 top-1/2 -left-4 opacity-0 transition-opacity group-hover/carousel:opacity-100" />
 				<CarouselNext className="disabled:!opacity-0 top-1/2 -right-4 opacity-0 transition-opacity group-hover/carousel:opacity-100" />
 			</Carousel>
-			<div className="mt-3 flex justify-center gap-1.5">
-				{uniqueImages.map((src, i) => (
-					<Button
-						aria-label={`Go to image ${i + 1}`}
-						className={`h-1.5 min-w-0 rounded-full p-0 transition-all ${i === current ? "w-4 bg-foreground/60 hover:bg-foreground/60" : "w-1.5 bg-foreground/20 hover:bg-foreground/40"}`}
-						key={src}
-						onClick={() => api?.scrollTo(i)}
-						variant="ghost"
-					/>
-				))}
-			</div>
+			<StepPlayer
+				className="mt-4"
+				count={uniqueImages.length}
+				index={current}
+				labelFor={(i) => `Show image ${i + 1}`}
+				onIndexChange={(i) => api?.scrollTo(i)}
+				pace={5}
+				paused={!onScreen}
+				surface={playerSurface}
+			/>
 		</div>
 	);
 }

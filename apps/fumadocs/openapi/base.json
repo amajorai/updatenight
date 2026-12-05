@@ -1,0 +1,171 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Update Night API",
+    "version": "2026-12-04",
+    "summary": "Public REST API of the Update Night builder network and AI tools directory.",
+    "description": "The Update Night API powers the catalog, the builder network, the CLI, the MCP server and the skill. Public endpoints let you read entries, news, projects, profiles, posts and events. Authenticated endpoints let members save entries, publish work, join events, use AI chat and buy plans.\n\nREST routes are prefixed with `/api`. The streaming AI chat endpoint is `POST /ai`. Bodies are JSON.\n\nMost errors have the shape `{ \"error\": \"...\" }`, some with a `reason` a client can act on. A body that fails schema validation gets `400` with `{ \"success\": false, \"error\": { ... } }`. An unhandled error gets `500` with `{ \"error\": \"<name>\", \"message\": \"...\" }`. A request sent as `Content-Type: application/json` whose body is not valid JSON also gets `500`, with `{ \"error\": \"HTTPException\", \"message\": \"Malformed JSON in request body\" }`; a body sent without a JSON content type is read as `{}` and then validated.\n\nAuthenticated mutations that carry a cookie must come from an allowed origin, or they get `403`; the check runs whenever a `Cookie` header is sent, even next to a Bearer token. Requests with only a Bearer token are not checked for origin. `POST /api/sponsorships/checkout` makes no origin check."
+  },
+  "servers": [
+    {
+      "url": "https://server.updatenight.com",
+      "description": "Production"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Entries",
+      "description": "Read published catalog entries: tools, skills, MCP servers, component libraries and components."
+    },
+    {
+      "name": "Search",
+      "description": "Search published catalog entries by keyword or by meaning."
+    },
+    {
+      "name": "AI chat",
+      "description": "Ask questions about the catalog. Needs a signed-in account and uses its chat quota."
+    },
+    {
+      "name": "News",
+      "description": "Read and search curated AI developer news."
+    },
+    {
+      "name": "Library",
+      "description": "Save catalog entries and sort them into folders. Needs a signed-in account."
+    },
+    {
+      "name": "Community",
+      "description": "Builder profiles, projects, feed posts and events."
+    },
+    {
+      "name": "Billing",
+      "description": "Plans, usage, checkout, fast-track review and sponsorships."
+    },
+    {
+      "name": "Webhooks",
+      "description": "Events that Polar sends to the API server."
+    },
+    {
+      "name": "Capabilities",
+      "description": "Which optional features this server can serve."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A session token sent as `Authorization: Bearer <token>`, for the CLI, the browser extension and the MCP server. Get one with the device authorization flow: `POST /api/auth/device/code` with the app's `client_id` (only `updatenight-cli`, `updatenight-extension` and `updatenight-mcp` are accepted; any other id is refused with `invalid_client`), let the user approve the code on the web app's `/device` page, then poll `POST /api/auth/device/token`. The token is the `access_token` of that answer."
+      },
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Secure-better-auth.session_token",
+        "description": "The Better Auth session cookie, set after sign-in on the web app. Browsers send it with every request. On a server whose `BETTER_AUTH_URL` is plain HTTP, such as a local one, the cookie is named `better-auth.session_token`. Authenticated mutations with this cookie must come from an allowed origin."
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "No valid session cookie or Bearer token.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Unauthorized"
+            }
+          }
+        }
+      },
+      "UntrustedOrigin": {
+        "description": "A request that carries a cookie came from an origin that is not allowed. Requests with only a Bearer token are not checked.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Untrusted origin"
+            }
+          }
+        }
+      },
+      "ForbiddenOrigin": {
+        "description": "A request that carries a cookie came from an origin that is not allowed. Requests with only a Bearer token are not checked.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Forbidden origin"
+            }
+          }
+        }
+      },
+      "ValidationFailed": {
+        "description": "The request does not match the schema.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationError"
+            }
+          }
+        }
+      },
+      "TooManyWrites": {
+        "description": "The hourly budget of the account, or the daily budget of all callers, for this kind of write is used up.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Too many requests"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "An unhandled server error.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ServerError"
+            },
+            "example": {
+              "error": "Error",
+              "message": "Something went wrong."
+            }
+          }
+        }
+      },
+      "BadObjectId": {
+        "description": "The id in the path is not 24 hexadecimal characters. The id is not checked before use, so the server answers with an unhandled error: `error` is `\"ZodError\"` and `message` is the list of validation issues as JSON text.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ServerError"
+            }
+          }
+        }
+      }
+    },
+    "headers": {
+      "RetryAfter": {
+        "description": "Seconds to wait before the next request.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "CacheControl": {
+        "description": "How long the answer may be cached.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

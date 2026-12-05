@@ -3,6 +3,7 @@ import type { Doc } from "../bulk/fake-store.ts";
 import { linkNewsOutlets } from "./backfill.ts";
 import { FakeNews, fakeBrands, fakeNet } from "./fake-outlets.ts";
 import { createOutletLinker, type OutletLinker } from "./outlet-link.ts";
+import { createPublisherBook } from "./publisher-book.ts";
 
 function story(sourceUrl: string, sourceName: string, fields: Doc = {}): Doc {
 	return { sourceName, sourceUrl, status: "published", ...fields };
@@ -13,7 +14,10 @@ function setup(stories: Doc[], brands: Doc[] = [], dryRun = false) {
 	const News = new FakeNews(stories);
 	const lines: string[] = [];
 	const log = (line: string) => lines.push(line);
-	const outlets = createOutletLinker({ Brand, log }, { dryRun });
+	const outlets = createOutletLinker({
+		book: createPublisherBook(Brand, { dryRun }),
+		log,
+	});
 	const run = () => linkNewsOutlets({ log, News, outlets }, { dryRun });
 	return { Brand, lines, News, outlets, run };
 }
@@ -155,12 +159,27 @@ describe("linkNewsOutlets", () => {
 		expect(dryResult).toEqual(real);
 	});
 
+	test("linking a story leaves its updatedAt as it was", async () => {
+		const updatedAt = new Date("2025-01-01T00:00:00.000Z");
+		const { News, run } = setup([
+			story("https://one.dev/a", "One", { updatedAt }),
+		]);
+		expect(await run()).toMatchObject({ linked: 1 });
+		expect(brandOf(News, "https://one.dev/a")).toBeDefined();
+		expect(News.one({ sourceUrl: "https://one.dev/a" })?.updatedAt).toEqual(
+			updatedAt
+		);
+	});
+
 	test("a limit takes the oldest stories first", async () => {
 		const { News, Brand } = setup([
 			story("https://one.dev/a", "One"),
 			story("https://two.dev/a", "Two"),
 		]);
-		const outlets = createOutletLinker({ Brand, log: () => undefined });
+		const outlets = createOutletLinker({
+			book: createPublisherBook(Brand),
+			log: () => undefined,
+		});
 		const result = await linkNewsOutlets(
 			{ log: () => undefined, News, outlets },
 			{ limit: 1 }
@@ -220,7 +239,11 @@ describe("linkNewsOutlets", () => {
 			story(video("b"), "YouTube"),
 		]);
 		const net = fakeNet({ [oembed("a")]: answer, [oembed("b")]: answer });
-		const outlets = createOutletLinker({ Brand, log: () => undefined, net });
+		const outlets = createOutletLinker({
+			book: createPublisherBook(Brand),
+			log: () => undefined,
+			net,
+		});
 		await linkNewsOutlets({ log: () => undefined, News, outlets });
 		expect(Brand.docs).toHaveLength(1);
 		expect(Brand.docs[0]).toMatchObject({

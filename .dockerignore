@@ -1,0 +1,24 @@
+# Every Dockerfile builds from the repository root (COPY . .). Nothing below is
+# needed by an image, and a stray .env must never end up in one.
+
+# Secrets: any .env file at any depth; the checked-in templates stay.
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Installed and built output, recreated inside the image
+node_modules
+**/node_modules
+.next
+**/.next
+.turbo
+**/.turbo
+coverage
+**/coverage
+
+# No image reads Git: the docs image takes its page dates from
+# apps/fumadocs/content-timestamps.json (see src/lib/content-history.ts).
+.git

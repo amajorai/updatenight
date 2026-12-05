@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ComponentMasonryGallery } from "@/src/components/component-gallery";
 import { DirectorySortMenu } from "@/src/components/directory/directory-sort-menu";
-import { EntryHeader } from "@/src/components/entry-page/entry-header";
+import {
+	ENTRY_SAVE,
+	ENTRY_SHARE,
+	EntryHeader,
+} from "@/src/components/entry-page/entry-header";
 import { JsonLd } from "@/src/components/json-ld";
 import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
@@ -101,18 +105,32 @@ export default async function ComponentLibraryPage({
 				]}
 			/>
 			<EntryHeader
-				actions={
-					<>
-						<SavePopover entryId={library._id} size="md" />
-						<PageShare
-							count={{ kind: "library", slug: library.slug }}
-							kind="library"
-							path={path}
-							tagline={library.tagline}
-							title={library.name}
-						/>
-					</>
-				}
+				actions={[
+					{
+						id: "save",
+						pin: true,
+						node: (
+							<SavePopover
+								className={ENTRY_SAVE}
+								entryId={library._id}
+								size="md"
+							/>
+						),
+					},
+					{
+						id: "share",
+						node: (
+							<PageShare
+								count={{ kind: "library", slug: library.slug }}
+								kind="library"
+								path={path}
+								tagline={library.tagline}
+								title={library.name}
+								triggerClassName={ENTRY_SHARE}
+							/>
+						),
+					},
+				]}
 				crumbs={[{ href: "/libraries", label: "Components" }]}
 				docsUrl={library.docsUrl}
 				homepageUrl={library.homepageUrl}

@@ -6,11 +6,16 @@ import {
 	parseDealInviteArgs,
 	runDealInvitesCommand,
 } from "../deal-invites/command.ts";
+import { runMakerBackfill } from "../makers/backfill.ts";
 import { runOutletBackfill } from "../outlets/backfill.ts";
+import type { SweepOptions } from "../outlets/sweep-parts.ts";
 
-/** The flags of the outlets command, `--dry-run` and `--limit N`. */
-export function parseOutletArgs(argv: readonly string[]) {
-	const options: { dryRun?: boolean; limit?: number } = {};
+/** The flags of a sweep command (outlets, makers), `--dry-run` and `--limit N`. */
+export function parseSweepArgs(
+	command: string,
+	argv: readonly string[]
+): SweepOptions {
+	const options: SweepOptions = {};
 	const flags = argv[Symbol.iterator]();
 	for (const flag of flags) {
 		if (flag === "--dry-run") {
@@ -23,24 +28,36 @@ export function parseOutletArgs(argv: readonly string[]) {
 			}
 			options.limit = limit;
 		} else {
-			throw new Error(`Unknown flag for outlets: ${flag}`);
+			throw new Error(`Unknown flag for ${command}: ${flag}`);
 		}
 	}
 	return options;
 }
 
+/** The sweeps: each links the rows that have no publisher profile yet. */
+const SWEEPS: Record<
+	string,
+	(options: SweepOptions) => Promise<{ errors: number }>
+> = {
+	// The outlet of every news story.
+	outlets: runOutletBackfill,
+	// The maker of every tool that is not a component.
+	makers: runMakerBackfill,
+};
+
 /** Runs `argv` when it is one of these commands; null for every other. */
 export async function runStandaloneCommand(
 	argv: readonly string[]
 ): Promise<number | null> {
-	if (argv[0] === "deal-invites") {
-		await runDealInvitesCommand(parseDealInviteArgs(argv.slice(1)));
+	const [command = "", ...rest] = argv;
+	if (command === "deal-invites") {
+		await runDealInvitesCommand(parseDealInviteArgs(rest));
 		return 0;
 	}
-	if (argv[0] === "outlets") {
-		// Gives every news story without an outlet its publisher profile.
-		const result = await runOutletBackfill(parseOutletArgs(argv.slice(1)));
-		console.log(`outlets: ${JSON.stringify(result)}`);
+	const sweep = Object.hasOwn(SWEEPS, command) ? SWEEPS[command] : undefined;
+	if (sweep) {
+		const result = await sweep(parseSweepArgs(command, rest));
+		console.log(`${command}: ${JSON.stringify(result)}`);
 		return result.errors > 0 ? 1 : 0;
 	}
 	return null;

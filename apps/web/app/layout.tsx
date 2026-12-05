@@ -110,13 +110,15 @@ export default function RootLayout({
 				<Providers offlineEnabled={isOfflineEnabled()}>
 					<div className="flex h-svh flex-col">
 						<ReferralRoot />
-						<Header />
 						<div className="relative flex flex-1 flex-col overflow-hidden">
+							{/* The header floats over the page, so content scrolls under
+							    its progressive blur; the page starts below it (pt-16). */}
+							<Header />
 							<div className="flex min-h-0 flex-1 gap-2">
 								<AdminSidebar />
 								<div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
 									{/* Bottom room on phones for the floating tab bar. */}
-									<main className="flex w-full flex-1 flex-col overflow-y-auto pb-24 sm:pb-0">
+									<main className="flex w-full flex-1 flex-col overflow-y-auto pt-16 pb-24 sm:pb-0">
 										{children}
 										<FooterGate>
 											<Footer />

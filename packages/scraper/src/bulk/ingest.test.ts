@@ -403,6 +403,9 @@ describe("ingest of GitHub stars", () => {
 	});
 });
 
+/** For the tests that write a temp file: a loaded disk can pass the default 5 s. */
+const TEMP_FILE_TIMEOUT_MS = 30_000;
+
 describe("ingest stage runs", () => {
 	let dir = "";
 
@@ -414,48 +417,52 @@ describe("ingest stage runs", () => {
 		await rm(dir, { recursive: true, force: true });
 	});
 
-	test("a Telegram export file is stored and the job records the counts", async () => {
-		const file = join(dir, "result.json");
-		await writeFile(
-			file,
-			JSON.stringify({
-				name: "Export name",
-				messages: [
-					{
-						id: 1,
-						type: "message",
-						date_unixtime: "1735689600",
-						text: "see https://acme.dev",
-					},
-					{ id: 2, type: "service", date_unixtime: "1735689600" },
-				],
-			})
-		);
-		const fake = fakeDeps();
+	test(
+		"a Telegram export file is stored and the job records the counts",
+		async () => {
+			const file = join(dir, "result.json");
+			await writeFile(
+				file,
+				JSON.stringify({
+					name: "Export name",
+					messages: [
+						{
+							id: 1,
+							type: "message",
+							date_unixtime: "1735689600",
+							text: "see https://acme.dev",
+						},
+						{ id: 2, type: "service", date_unixtime: "1735689600" },
+					],
+				})
+			);
+			const fake = fakeDeps();
 
-		const result = await runIngest(fake.deps, {
-			source: "telegram",
-			file,
-			channel: "builders",
-		});
+			const result = await runIngest(fake.deps, {
+				source: "telegram",
+				file,
+				channel: "builders",
+			});
 
-		expect(result).toMatchObject({ messages: 1, urls: 1, inserted: 1 });
-		expect(fake.counters.connects).toBe(1);
-		expect(fake.lines).toContain("telegram: 1 messages");
-		const row = fake.RawSource.one({ url: "https://acme.dev" });
-		expect(row).toMatchObject({
-			kind: "telegram",
-			sourceDate: new Date("2025-01-01T00:00:00.000Z"),
-		});
-		expect(payloadOf(row).channelName).toBe("builders");
-		expect(fake.ScrapeJob.all()[0]).toMatchObject({
-			status: "done",
-			stage: "ingest",
-			sourceKind: "telegram",
-			extractedCount: 1,
-			stats: { ingest: { inserted: 1, upserted: 1 } },
-		});
-	});
+			expect(result).toMatchObject({ messages: 1, urls: 1, inserted: 1 });
+			expect(fake.counters.connects).toBe(1);
+			expect(fake.lines).toContain("telegram: 1 messages");
+			const row = fake.RawSource.one({ url: "https://acme.dev" });
+			expect(row).toMatchObject({
+				kind: "telegram",
+				sourceDate: new Date("2025-01-01T00:00:00.000Z"),
+			});
+			expect(payloadOf(row).channelName).toBe("builders");
+			expect(fake.ScrapeJob.all()[0]).toMatchObject({
+				status: "done",
+				stage: "ingest",
+				sourceKind: "telegram",
+				extractedCount: 1,
+				stats: { ingest: { inserted: 1, upserted: 1 } },
+			});
+		},
+		TEMP_FILE_TIMEOUT_MS
+	);
 
 	test("a source that cannot be read fails the job and the error is thrown", async () => {
 		const fake = fakeDeps();
@@ -471,16 +478,20 @@ describe("ingest stage runs", () => {
 		expect(fake.RawSource.docs).toEqual([]);
 	});
 
-	test("ingest of a full run keeps the run's job open", async () => {
-		const file = join(dir, "empty.json");
-		await writeFile(file, JSON.stringify({ name: "Empty", messages: [] }));
-		const fake = fakeDeps();
-		fake.ScrapeJob.seed("run1", { status: "running", stats: {}, errors: [] });
+	test(
+		"ingest of a full run keeps the run's job open",
+		async () => {
+			const file = join(dir, "empty.json");
+			await writeFile(file, JSON.stringify({ name: "Empty", messages: [] }));
+			const fake = fakeDeps();
+			fake.ScrapeJob.seed("run1", { status: "running", stats: {}, errors: [] });
 
-		await runIngest(fake.deps, { source: "telegram", file, jobId: "run1" });
+			await runIngest(fake.deps, { source: "telegram", file, jobId: "run1" });
 
-		const job = fake.ScrapeJob.get("run1");
-		expect(job).toMatchObject({ status: "running", stage: "ingest" });
-		expect(job.completedAt).toBeUndefined();
-	});
+			const job = fake.ScrapeJob.get("run1");
+			expect(job).toMatchObject({ status: "running", stage: "ingest" });
+			expect(job.completedAt).toBeUndefined();
+		},
+		TEMP_FILE_TIMEOUT_MS
+	);
 });

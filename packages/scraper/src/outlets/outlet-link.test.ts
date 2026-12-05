@@ -2,21 +2,23 @@ import { describe, expect, test } from "bun:test";
 import type { Doc } from "../bulk/fake-store.ts";
 import { fakeBrands, fakeNet } from "./fake-outlets.ts";
 import { createOutletLinker, type OutletLinkDeps } from "./outlet-link.ts";
+import { createPublisherBook } from "./publisher-book.ts";
 
 const OLD = new Date("2024-01-01T00:00:00.000Z");
 const NEW = new Date("2025-01-01T00:00:00.000Z");
 
 function setup(
 	seed: Doc[] = [],
-	extra: Partial<OutletLinkDeps> = {},
+	extra: Pick<OutletLinkDeps, "net"> = {},
 	dryRun = false
 ) {
 	const Brand = fakeBrands(seed);
 	const lines: string[] = [];
-	const linker = createOutletLinker(
-		{ Brand, log: (line) => lines.push(line), ...extra },
-		{ dryRun }
-	);
+	const linker = createOutletLinker({
+		book: createPublisherBook(Brand, { dryRun }),
+		log: (line) => lines.push(line),
+		...extra,
+	});
 	return { Brand, lines, linker };
 }
 
@@ -391,7 +393,7 @@ describe("createOutletLinker: failures", () => {
 		Brand.create = () => Promise.reject(new Error("connection lost"));
 		const lines: string[] = [];
 		const linker = createOutletLinker({
-			Brand,
+			book: createPublisherBook(Brand),
 			log: (line) => lines.push(line),
 		});
 		expect(
@@ -407,7 +409,10 @@ describe("createOutletLinker: failures", () => {
 		Brand.find = () => {
 			throw new Error("no database");
 		};
-		const linker = createOutletLinker({ Brand, log: () => undefined });
+		const linker = createOutletLinker({
+			book: createPublisherBook(Brand),
+			log: () => undefined,
+		});
 		expect(
 			await linker.brandIdFor("https://theverge.com/a", "The Verge")
 		).toBeUndefined();

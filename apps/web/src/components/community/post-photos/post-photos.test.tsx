@@ -1,0 +1,193 @@
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ApiError } from "@/src/lib/api-error";
+import { buildPostPayload } from "../post-payload";
+import {
+	MAX_PHOTO_BYTES,
+	MAX_PHOTOS_PER_POST,
+	type PendingPhoto,
+	pickPhotos,
+	uploadProblem,
+} from "./photo-rules";
+import { PhotoStrip } from "./photo-strip";
+
+function image(name: string, bytes = 1024, type = "image/png"): File {
+	return new File([new Uint8Array(bytes)], name, { type });
+}
+
+function ready(id: string, alt = ""): PendingPhoto {
+	return {
+		alt,
+		id,
+		key: `photo-${id}`,
+		name: `${id}.png`,
+		preview: `blob:${id}`,
+		status: "ready",
+	};
+}
+
+function uploading(id: string, progress: number): PendingPhoto {
+	return {
+		alt: "",
+		key: `photo-${id}`,
+		name: `${id}.png`,
+		preview: `blob:${id}`,
+		progress,
+		status: "uploading",
+	};
+}
+
+describe("the photo row in the composer", () => {
+	test("shows thumbnails in one row with a remove button each, and no big alt field", () => {
+		const html = renderToStaticMarkup(
+			<PhotoStrip
+				onAlt={() => undefined}
+				onRemove={() => undefined}
+				photos={[ready("one", "My desk"), uploading("two", 0.25)]}
+				problem={null}
+			/>
+		);
+		expect(html.match(/<li /g)?.length).toBe(2);
+		expect(html).toContain('aria-label="Remove photo 1"');
+		expect(html).toContain('aria-label="Remove photo 2"');
+		expect(html).toContain('aria-label="Photo 1: edit its description"');
+		expect(html).toContain('aria-label="Photo 2: add its description"');
+		expect(html).toContain('aria-expanded="false"');
+		expect(html).not.toContain("<input");
+		// The described photo carries a small mark.
+		expect(html.match(/>ALT</g)?.length).toBe(1);
+	});
+
+	test("a photo dims while it uploads and fills in as it goes, with no spinner", () => {
+		const html = renderToStaticMarkup(
+			<PhotoStrip
+				onAlt={() => undefined}
+				onRemove={() => undefined}
+				photos={[uploading("one", 0.25), ready("two")]}
+				problem={null}
+			/>
+		);
+		expect(html).toContain("height:75%");
+		expect(html).toContain("height:0%");
+		expect(html).not.toContain("animate-spin");
+	});
+
+	test("a failed upload and a refused file say so", () => {
+		const failed: PendingPhoto = {
+			alt: "",
+			error: "Photo uploads are not available right now.",
+			key: "photo-f",
+			name: "f.png",
+			preview: "blob:f",
+			status: "failed",
+		};
+		const html = renderToStaticMarkup(
+			<PhotoStrip
+				onAlt={() => undefined}
+				onRemove={() => undefined}
+				photos={[failed]}
+				problem="huge.png is over 10 MB."
+			/>
+		);
+		expect(html).toContain("f.png: Photo uploads are not available right now.");
+		expect(html).toContain("huge.png is over 10 MB.");
+		expect(html).toContain("height:100%");
+	});
+});
+
+describe("picking photos", () => {
+	test("a fifth photo is refused with a clear message", () => {
+		const { accepted, problem } = pickPhotos([image("fifth.png")], 4);
+		expect(accepted).toEqual([]);
+		expect(problem).toContain(`up to ${MAX_PHOTOS_PER_POST} photos`);
+	});
+
+	test("picking past the limit keeps what fits and says how many were left out", () => {
+		const files = [image("a.png"), image("b.png"), image("c.png")];
+		const { accepted, problem } = pickPhotos(files, 2);
+		expect(accepted.map((file) => file.name)).toEqual(["a.png", "b.png"]);
+		expect(problem).toContain("1 was left out");
+	});
+
+	test("a file over 10 MB is refused by name, the rest still go", () => {
+		const big = image("huge.png", MAX_PHOTO_BYTES + 1);
+		const small = image("small.jpg", 2048, "image/jpeg");
+		const { accepted, problem } = pickPhotos([big, small], 0);
+		expect(accepted).toEqual([small]);
+		expect(problem).toBe("huge.png is over 10 MB.");
+	});
+
+	test("a file that is not a JPEG, PNG, WebP or GIF is refused", () => {
+		const { accepted, problem } = pickPhotos(
+			[image("logo.svg", 300, "image/svg+xml")],
+			0
+		);
+		expect(accepted).toEqual([]);
+		expect(problem).toContain(
+			"logo.svg is not a JPEG, PNG, WebP or GIF photo."
+		);
+	});
+
+	test("four good photos all go", () => {
+		const files = ["a", "b", "c", "d"].map((n) =>
+			image(`${n}.webp`, 10, "image/webp")
+		);
+		expect(pickPhotos(files, 0)).toEqual({ accepted: files, problem: null });
+	});
+});
+
+describe("upload problems", () => {
+	test("each refusal of the server reads as plain words", () => {
+		expect(uploadProblem(new ApiError(400, "/x"))).toContain(
+			"could not be used"
+		);
+		expect(uploadProblem(new ApiError(409, "/x"))).toContain("builder profile");
+		expect(uploadProblem(new ApiError(429, "/x"))).toContain("Try again later");
+		expect(uploadProblem(new ApiError(503, "/x"))).toContain("not available");
+		expect(uploadProblem(new Error("network"))).toContain("did not upload");
+	});
+});
+
+describe("the post payload", () => {
+	const draft = {
+		markdown: "Shipped the **new** desk #setup",
+		text: "Shipped the new desk #setup",
+	};
+
+	test("sends the uploaded photos in order, with their trimmed descriptions", () => {
+		const payload = buildPostPayload({
+			draft,
+			photos: [ready("one", "  My desk at night "), ready("two")],
+			projectId: "",
+			type: "build-update",
+		});
+		expect(payload).toEqual({
+			attachments: [{ alt: "My desk at night", id: "one" }, { id: "two" }],
+			body: draft.markdown,
+			projectId: undefined,
+			tags: ["setup"],
+			type: "build-update",
+		});
+	});
+
+	test("leaves out photos that have not uploaded", () => {
+		const payload = buildPostPayload({
+			draft,
+			photos: [uploading("x", 0.5), ready("two")],
+			projectId: "p1",
+			type: "launch",
+		});
+		expect(payload.attachments).toEqual([{ id: "two" }]);
+		expect(payload.projectId).toBe("p1");
+	});
+
+	test("a post without photos sends no attachments at all", () => {
+		const payload = buildPostPayload({
+			draft,
+			photos: [],
+			projectId: "",
+			type: "discussion",
+		});
+		expect("attachments" in payload).toBe(false);
+	});
+});

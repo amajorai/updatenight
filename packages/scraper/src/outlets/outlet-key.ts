@@ -12,7 +12,9 @@
  */
 import { canonicalizeUrl } from "../bulk/canonical-url.ts";
 import {
+	GIST_PAGES,
 	GITHUB_PAGES,
+	GITHUB_PAGES_HOST,
 	HUGGINGFACE_OWNER_PREFIXES,
 	HUGGINGFACE_PAGES,
 	HUGGINGFACE_SELF,
@@ -25,6 +27,8 @@ import {
 	SUFFIX_LABELS,
 	X_PAGES,
 } from "./outlet-hosts.ts";
+import { nameFitsHandle } from "./outlet-name.ts";
+import type { Publisher } from "./publisher-index.ts";
 
 export type OutletPlatform =
 	| "site"
@@ -55,6 +59,8 @@ export interface OutletRef {
 const X_HANDLE_RE = /^[a-z0-9_]{1,15}$/i;
 const ACCOUNT_RE = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
 const YOUTUBE_CHANNEL_ID_RE = /^UC[\w-]{20,}$/;
+/** The id of a gist: 20 or 32 hex digits, never a GitHub handle in practice. */
+const GIST_ID_RE = /^[0-9a-f]{20,}$/i;
 const LINKEDIN_POST_OWNER_RE = /^([a-z0-9-]+?)_/i;
 const SUBSTACK_HOST_RE = /^([a-z0-9-]+)\.substack\.com$/;
 const PROTOCOL_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
@@ -133,6 +139,22 @@ function githubOutlet(segments: string[]): OutletRef {
 	}
 	// GitHub's own pages ("github.com/features/copilot") are GitHub's stories.
 	return site("github.com");
+}
+
+/**
+ * "gist.github.com/<owner>/<id>" and "gist.github.com/<owner>" name the
+ * owner; "gist.github.com/<id>" names none, and its id is no account. The
+ * gist site's own pages ("gist.github.com/discover") list other people's
+ * gists, so they name none either.
+ */
+function gistOutlet(first: string, second: string): OutletRef | null {
+	if (
+		(!second && GIST_ID_RE.test(first)) ||
+		GIST_PAGES.has(first.toLowerCase())
+	) {
+		return null;
+	}
+	return checkedAccount("github", "github.com", "", first);
 }
 
 function huggingfaceOutlet(segments: string[]): OutletRef {
@@ -259,6 +281,7 @@ export function outletOf(url: string): OutletRef | null {
 		case "github.com":
 			return githubOutlet(segments);
 		case "gist.github.com":
+			return gistOutlet(first, second);
 		case "raw.githubusercontent.com":
 			return checkedAccount("github", "github.com", "", first);
 		case "huggingface.co":
@@ -342,22 +365,67 @@ export function outletOfWebsite(website: string | undefined): OutletRef | null {
 const GITHUB_AVATAR_RE = /^https?:\/\/github\.com\/([^/]+)\.png$/i;
 
 /**
- * Every key an existing publisher answers to: its website, and the GitHub
- * owner whose avatar is its logo (how a publisher that came in with a
- * repository is stored).
+ * What the key rules read of a stored publisher: four fields of Publisher,
+ * each of which may be missing or null on a row read from the database.
  */
-export function publisherOutletKeys(publisher: {
-	logo?: string | null;
-	website?: string | null;
-}): string[] {
+export type PublisherIdentity = {
+	[Field in "logo" | "name" | "slug" | "website"]?: Publisher[Field] | null;
+};
+
+/**
+ * The key of the GitHub owner whose avatar is a publisher's logo, or
+ * undefined. A publisher the AI made for a repository carries its owner's
+ * avatar, so this says whose repository it came in with, not who it is.
+ */
+export function avatarKey(publisher: PublisherIdentity): string | undefined {
+	return avatarOwner(publisher)?.key;
+}
+
+function avatarOwner(publisher: PublisherIdentity): OutletRef | null {
+	const owner = GITHUB_AVATAR_RE.exec(publisher.logo ?? "")?.[1];
+	const ref = owner ? githubOutlet([owner]) : null;
+	return ref?.account ? ref : null;
+}
+
+/**
+ * Whether a publisher is plainly the account `ref` names, and not one
+ * product of it: its website is the account (or the account's GitHub
+ * Pages site), or its name or slug fits the handle. "Mole", made for a
+ * repository of tw93, is not github.com/tw93.
+ */
+export function isAccountPublisher(
+	publisher: PublisherIdentity,
+	ref: OutletRef
+): boolean {
+	const handle = ref.account;
+	if (!handle) {
+		return false;
+	}
+	const website = outletOfWebsite(publisher.website ?? undefined);
+	const pages = `${handle.toLowerCase()}.${GITHUB_PAGES_HOST}`;
+	return (
+		website?.key === ref.key ||
+		(ref.platform === "github" && website?.host === pages) ||
+		[publisher.name, publisher.slug].some(
+			(name) => !!name && nameFitsHandle(name, handle)
+		)
+	);
+}
+
+/**
+ * Every key an existing publisher answers to: its website, and the GitHub
+ * owner whose avatar is its logo when the publisher is plainly that owner
+ * (how a publisher that came in with a repository is stored).
+ */
+export function publisherOutletKeys(publisher: PublisherIdentity): string[] {
 	const keys = new Set<string>();
 	const fromWebsite = outletOfWebsite(publisher.website ?? undefined);
 	if (fromWebsite) {
 		keys.add(fromWebsite.key);
 	}
-	const owner = GITHUB_AVATAR_RE.exec(publisher.logo ?? "")?.[1];
-	if (owner) {
-		keys.add(`github.com/${owner.toLowerCase()}`);
+	const owner = avatarOwner(publisher);
+	if (owner && isAccountPublisher(publisher, owner)) {
+		keys.add(owner.key);
 	}
 	return [...keys];
 }

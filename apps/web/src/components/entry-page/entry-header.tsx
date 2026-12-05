@@ -3,9 +3,12 @@ import {
 	EntryLogoTile,
 	githubRepoFromImage,
 } from "@updatenight/ui/components/entry-card-media";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, BookOpen } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import {
+	type OverflowItem,
+	OverflowRow,
+} from "@/src/components/entry-page/overflow-row";
 import { withRef } from "@/src/lib/news";
 
 export interface Crumb {
@@ -13,8 +16,16 @@ export interface Crumb {
 	label: string;
 }
 
-const SECONDARY =
+/** The grey pill every secondary action on an entry page wears. */
+export const ENTRY_ACTION =
 	"inline-flex h-10 items-center gap-2 rounded-full bg-frame px-4 text-[14px] text-foreground outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The Share menu's trigger, made the same pill (it is an outline by default). */
+export const ENTRY_SHARE =
+	"h-10 gap-2 border-0 bg-frame px-4 font-normal text-[14px] hover:bg-frame-hover";
+
+/** The save heart, as a round pill of the same height and fill. */
+export const ENTRY_SAVE = "size-10 rounded-full bg-frame hover:bg-frame-hover";
 
 /**
  * The top of a page about one entry (tool, skill, MCP server or component
@@ -22,7 +33,7 @@ const SECONDARY =
  * serif, one line about it, and the links out as pills.
  */
 export function EntryHeader({
-	actions,
+	actions = [],
 	crumbs,
 	docsUrl,
 	homepageUrl,
@@ -33,7 +44,8 @@ export function EntryHeader({
 	repoUrl,
 	tagline,
 }: {
-	actions?: ReactNode;
+	/** After the links out. What does not fit the width folds into "…". */
+	actions?: OverflowItem[];
 	crumbs: Crumb[];
 	docsUrl?: string | null;
 	homepageUrl?: string | null;
@@ -46,6 +58,56 @@ export function EntryHeader({
 	tagline?: string;
 }) {
 	const hasLogo = Boolean(logo) || Boolean(githubRepoFromImage(imageSrc));
+	const links: OverflowItem[] = [];
+	if (homepageUrl) {
+		links.push({
+			id: "visit",
+			pin: true,
+			node: (
+				<a
+					className="inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 font-medium text-[14px] text-background outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring"
+					href={withRef(homepageUrl)}
+					rel={linkRel}
+					target="_blank"
+				>
+					Visit site
+					<ArrowUpRight aria-hidden="true" className="size-4" />
+				</a>
+			),
+		});
+	}
+	if (repoUrl) {
+		links.push({
+			id: "github",
+			node: (
+				<a
+					className={ENTRY_ACTION}
+					href={withRef(repoUrl)}
+					rel={linkRel}
+					target="_blank"
+				>
+					<GithubMark className="size-4" />
+					GitHub
+				</a>
+			),
+		});
+	}
+	if (docsUrl) {
+		links.push({
+			id: "docs",
+			node: (
+				<a
+					className={ENTRY_ACTION}
+					href={withRef(docsUrl)}
+					rel={linkRel}
+					target="_blank"
+				>
+					<BookOpen aria-hidden="true" className="size-4" />
+					Docs
+				</a>
+			),
+		});
+	}
 	return (
 		<>
 			<nav aria-label="Breadcrumb" className="text-[13px] text-foreground/45">
@@ -84,41 +146,10 @@ export function EntryHeader({
 						)}
 					</div>
 				</div>
-				<div className="flex flex-wrap items-center gap-2">
-					{homepageUrl && (
-						<a
-							className="inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 font-medium text-[14px] text-background outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring"
-							href={withRef(homepageUrl)}
-							rel={linkRel}
-							target="_blank"
-						>
-							Visit site
-							<ArrowUpRight aria-hidden="true" className="size-4" />
-						</a>
-					)}
-					{repoUrl && (
-						<a
-							className={SECONDARY}
-							href={withRef(repoUrl)}
-							rel={linkRel}
-							target="_blank"
-						>
-							<GithubMark className="size-4" />
-							GitHub
-						</a>
-					)}
-					{docsUrl && (
-						<a
-							className={SECONDARY}
-							href={withRef(docsUrl)}
-							rel={linkRel}
-							target="_blank"
-						>
-							Docs
-						</a>
-					)}
-					{actions}
-				</div>
+				<OverflowRow
+					className="lg:min-w-60 lg:flex-1 lg:justify-end"
+					items={[...links, ...actions]}
+				/>
 			</header>
 		</>
 	);

@@ -1,0 +1,281 @@
+{
+  "LifetimeSeats": {
+    "type": "object",
+    "properties": {
+      "count": {
+        "type": "integer",
+        "description": "Active Lifetime plans."
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The cap, 500."
+      },
+      "remaining": {
+        "type": "integer",
+        "description": "Spots left."
+      }
+    },
+    "required": [
+      "count",
+      "limit",
+      "remaining"
+    ]
+  },
+  "SeasonalDeal": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string",
+        "enum": [
+          "BF30",
+          "CM30"
+        ]
+      },
+      "name": {
+        "type": "string",
+        "enum": [
+          "Black Friday",
+          "Cyber Monday"
+        ]
+      },
+      "percentOff": {
+        "type": "number"
+      },
+      "startsAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "endsAt": {
+        "type": "string",
+        "description": "The first moment the deal no longer works.",
+        "format": "date-time"
+      },
+      "lastDay": {
+        "type": "string",
+        "description": "The last calendar day of the deal.",
+        "format": "date"
+      },
+      "lifetime": {
+        "type": "boolean",
+        "description": "True when the Lifetime plan is on offer."
+      },
+      "firstMonth": {
+        "type": "boolean",
+        "description": "True when a monthly plan or 30 day listing is on offer."
+      }
+    },
+    "required": [
+      "code",
+      "name",
+      "percentOff",
+      "startsAt",
+      "endsAt",
+      "lastDay",
+      "lifetime",
+      "firstMonth"
+    ]
+  },
+  "SeasonalDealResponse": {
+    "type": "object",
+    "properties": {
+      "deal": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SeasonalDeal"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "deal"
+    ]
+  },
+  "Subscription": {
+    "type": "object",
+    "description": "The plan of the account. Without a stored plan the answer is `{ \"tier\": \"free\", \"status\": \"active\" }`. An active plan past its `expiresAt` or `currentPeriodEnd` is answered as `{ \"tier\": \"free\", \"status\": \"expired\" }`. Otherwise the stored record is returned.",
+    "properties": {
+      "tier": {
+        "type": "string",
+        "enum": [
+          "free",
+          "pro",
+          "studio",
+          "team",
+          "lifetime"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "canceled",
+          "expired",
+          "past_due"
+        ]
+      },
+      "_id": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "A 24 character hexadecimal id."
+      },
+      "userId": {
+        "type": "string"
+      },
+      "polarId": {
+        "type": "string",
+        "description": "Id of the Polar subscription or order."
+      },
+      "currentPeriodEnd": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date-time",
+        "description": "End of the paid period. `null` on Lifetime."
+      },
+      "expiresAt": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date-time",
+        "description": "When access ends. `null` on Lifetime and on a running subscription."
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "tier",
+      "status"
+    ],
+    "additionalProperties": true
+  },
+  "Usage": {
+    "type": "object",
+    "description": "What the account has used and what its plan allows.",
+    "properties": {
+      "searchWindowUsed": {
+        "type": "integer"
+      },
+      "searchWindowLimit": {
+        "type": "integer"
+      },
+      "searchWindowHours": {
+        "type": "integer"
+      },
+      "searchWindowResetAt": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Null when no search window is open.",
+        "format": "date-time"
+      },
+      "chatDayUsed": {
+        "type": "integer"
+      },
+      "chatDayLimit": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "description": "Null on a plan without a daily chat limit (Free)."
+      },
+      "chatDayResetAt": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date-time"
+      },
+      "chatWeekUsed": {
+        "type": "integer"
+      },
+      "chatWeekLimit": {
+        "type": "integer"
+      },
+      "chatWeekResetAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "chatWindowUsed": {
+        "type": "integer",
+        "description": "Older field. On a plan without a daily chat limit it carries the weekly number."
+      },
+      "chatWindowLimit": {
+        "type": "integer",
+        "description": "Older field. On a plan without a daily chat limit it carries the weekly number."
+      },
+      "chatWindowHours": {
+        "type": "integer",
+        "description": "Older field. 24, or 168 on a plan without a daily chat limit."
+      },
+      "chatWindowResetAt": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Older field.",
+        "format": "date-time"
+      },
+      "searchCostWeight": {
+        "type": "number"
+      },
+      "chatCostWeight": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "searchWindowUsed",
+      "searchWindowLimit",
+      "searchWindowHours",
+      "searchWindowResetAt",
+      "chatDayUsed",
+      "chatDayLimit",
+      "chatDayResetAt",
+      "chatWeekUsed",
+      "chatWeekLimit",
+      "chatWeekResetAt",
+      "chatWindowUsed",
+      "chatWindowLimit",
+      "chatWindowHours",
+      "chatWindowResetAt",
+      "searchCostWeight",
+      "chatCostWeight"
+    ]
+  },
+  "PlanCheckoutRequest": {
+    "type": "object",
+    "properties": {
+      "tier": {
+        "type": "string",
+        "description": "Studio, Team and the Project Pack are no longer sold.",
+        "enum": [
+          "pro",
+          "lifetime"
+        ]
+      },
+      "period": {
+        "type": "string",
+        "description": "Billing period of Pro. Lifetime is a one-time purchase: send it without a period, `monthly` is refused.",
+        "enum": [
+          "monthly",
+          "yearly"
+        ],
+        "default": "yearly"
+      }
+    },
+    "required": [
+      "tier"
+    ]
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "Save": {
+    "type": "object",
+    "description": "One saved entry.",
+    "properties": {
+      "_id": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "A 24 character hexadecimal id."
+      },
+      "userId": {
+        "type": "string"
+      },
+      "entryId": {
+        "type": "string",
+        "description": "Id of the saved entry."
+      },
+      "organizationId": {
+        "type": "null",
+        "description": "Always null on a personal save."
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "note": {
+        "type": "string"
+      },
+      "collectionIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ids of the folders that hold the save."
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "_id",
+      "entryId",
+      "tags",
+      "collectionIds"
+    ],
+    "additionalProperties": true
+  },
+  "SavedEntry": {
+    "type": "object",
+    "description": "One saved entry with the entry itself in `entryId`, in the list fields and with its maker. `entryId` is null when the entry no longer exists.",
+    "properties": {
+      "_id": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "A 24 character hexadecimal id."
+      },
+      "userId": {
+        "type": "string"
+      },
+      "entryId": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Entry"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "organizationId": {
+        "type": "null"
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "note": {
+        "type": "string"
+      },
+      "collectionIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "_id",
+      "entryId",
+      "tags",
+      "collectionIds"
+    ],
+    "additionalProperties": true
+  },
+  "Collection": {
+    "type": "object",
+    "description": "A folder of the personal library.",
+    "properties": {
+      "_id": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "A 24 character hexadecimal id."
+      },
+      "userId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "maxLength": 100
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "_id",
+      "name"
+    ],
+    "additionalProperties": true
+  },
+  "SaveInput": {
+    "type": "object",
+    "properties": {
+      "entryId": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "Id of the entry to save."
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "maxItems": 100,
+        "default": []
+      },
+      "note": {
+        "type": "string",
+        "maxLength": 4096
+      },
+      "collectionIds": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{24}$",
+          "description": "A 24 character hexadecimal id."
+        },
+        "description": "Folders to put the save in. Each must belong to the caller.",
+        "maxItems": 100,
+        "default": []
+      }
+    },
+    "required": [
+      "entryId"
+    ]
+  },
+  "SaveUpdate": {
+    "type": "object",
+    "properties": {
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "maxItems": 100
+      },
+      "note": {
+        "type": "string",
+        "maxLength": 4096
+      },
+      "collectionIds": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{24}$",
+          "description": "A 24 character hexadecimal id."
+        },
+        "description": "Replaces the folders of the save. Each must belong to the caller.",
+        "maxItems": 100
+      }
+    }
+  },
+  "SaveCheck": {
+    "type": "object",
+    "properties": {
+      "saved": {
+        "type": "boolean"
+      },
+      "saveId": {
+        "type": "string",
+        "description": "Only when `saved` is true."
+      }
+    },
+    "required": [
+      "saved"
+    ]
+  }
+}
