@@ -1,7 +1,10 @@
-import { OfflineError } from "./api-error";
+import { ApiError, OfflineError } from "./api-error";
 import { isBrowserOffline, isOfflineNow } from "./offline/online";
 
 const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
+
+/** HTTP status of an answer that has no body, such as a done DELETE. */
+const NO_CONTENT = 204;
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 	const method = (init?.method ?? "GET").toUpperCase();
@@ -25,7 +28,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 		throw error;
 	}
 	if (!res.ok) {
-		throw new Error(`API error ${res.status}: ${path}`);
+		throw new ApiError(res.status, path);
+	}
+	if (res.status === NO_CONTENT) {
+		return undefined as T;
 	}
 	return res.json() as T;
 }
@@ -39,6 +45,51 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: body === undefined ? undefined : JSON.stringify(body),
+	});
+}
+
+/**
+ * Sends one file as a multipart form under `field`, telling `onProgress` how
+ * much has gone up (0 to 1). XMLHttpRequest rather than fetch, because fetch
+ * has no upload progress. Same credentials, offline rule and errors as the
+ * calls above; the browser writes the multipart Content-Type itself.
+ */
+export function apiUpload<T>(
+	path: string,
+	field: string,
+	file: Blob,
+	onProgress?: (fraction: number) => void
+): Promise<T> {
+	if (isBrowserOffline()) {
+		return Promise.reject(new OfflineError(path));
+	}
+	const form = new FormData();
+	form.append(field, file);
+	return new Promise<T>((resolve, reject) => {
+		const request = new XMLHttpRequest();
+		request.open("POST", `${SERVER_URL}${path}`);
+		request.withCredentials = true;
+		request.responseType = "json";
+		request.upload.addEventListener("progress", (event) => {
+			if (event.lengthComputable && event.total > 0) {
+				onProgress?.(event.loaded / event.total);
+			}
+		});
+		request.addEventListener("load", () => {
+			if (request.status >= 200 && request.status < 300) {
+				resolve(request.response as T);
+			} else {
+				reject(new ApiError(request.status, path));
+			}
+		});
+		request.addEventListener("error", () => {
+			reject(
+				isOfflineNow()
+					? new OfflineError(path)
+					: new TypeError(`Network error: ${path}`)
+			);
+		});
+		request.send(form);
 	});
 }
 

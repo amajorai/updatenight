@@ -15,6 +15,8 @@ import { RollingCount } from "@/src/components/motion/rolling-count";
 import { TimeAgo } from "@/src/components/time-ago";
 import { apiPost } from "@/src/lib/api";
 import { hashtagsOf } from "@/src/lib/post-markdown";
+import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
+import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { FEED_ROW, FEED_ROW_HEAD } from "./feed-news-card";
 import { FeedReply } from "./feed-reply";
 import { PostBody } from "./post-body";
@@ -29,14 +31,21 @@ const postTypeLabels: Record<CommunityPost["type"], string> = {
 const LONG_LETTERS = 560;
 const LONG_LINES = 10;
 
+/**
+ * A feed post as this card reads it. The photos are optional here: a feed
+ * page the service worker stored before posts had photos has none.
+ */
+type FeedPost = CommunityPost & { attachments?: CarouselPhoto[] };
+
 export function FeedPostCard({
 	authenticated,
 	initialPost,
 }: {
 	authenticated: boolean;
-	initialPost: CommunityPost;
+	initialPost: FeedPost;
 }) {
 	const router = useRouter();
+	const photos = initialPost.attachments ?? [];
 	const [liked, setLiked] = useState(initialPost.liked);
 	const [likeCount, setLikeCount] = useState(initialPost.likeCount);
 	const [commentCount, setCommentCount] = useState(initialPost.commentCount);
@@ -150,6 +159,15 @@ export function FeedPostCard({
 						value={initialPost.createdAt}
 					/>
 				</p>
+
+				{photos.length > 0 && (
+					<div className="mt-2.5 mb-1">
+						<AttachmentCarousel
+							author={initialPost.author.name}
+							photos={photos}
+						/>
+					</div>
+				)}
 
 				<div
 					className={cn(

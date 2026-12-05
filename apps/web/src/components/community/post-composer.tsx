@@ -6,12 +6,16 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { ChevronDown, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import type { ComponentProps } from "react";
+import type { ComponentProps, DragEvent } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { apiPost } from "@/src/lib/api";
-import { hashtagsOf } from "@/src/lib/post-markdown";
 import type { PostDraft } from "./post-editor";
+import { buildPostPayload } from "./post-payload";
+import { PhotoPickerButton } from "./post-photos/photo-picker-button";
+import { carriesFiles, filesOf } from "./post-photos/photo-rules";
+import { PhotoStrip } from "./post-photos/photo-strip";
+import { usePostPhotos } from "./post-photos/use-post-photos";
 
 /** The signed-in person the composer is shown to. */
 export interface ComposerViewer {
@@ -72,7 +76,8 @@ function isPostType(value: string): value is PostType {
 /**
  * Where a signed-in person writes a post: one soft card with their picture and
  * the words straight on it. The tools and the Post button only show while the
- * person writes. Hashtags in the text become the tags of the post.
+ * person writes. Hashtags in the text become the tags of the post. Photos come
+ * from the image button, a paste or a drop on the card, and upload at once.
  */
 export function PostComposer({
 	projects,
@@ -86,17 +91,29 @@ export function PostComposer({
 	const [type, setType] = useState<PostType>("build-update");
 	const [projectId, setProjectId] = useState("");
 	const [saving, setSaving] = useState(false);
+	const [dropping, setDropping] = useState(false);
 	// A new key gives a new, empty editor after a post or a cancel.
 	const [editorKey, setEditorKey] = useState(0);
+	const photos = usePostPhotos();
 
 	const length = draft.markdown.length;
 	const tooLong = length > POST_MAX_LENGTH;
-	const canPost = length > 0 && !tooLong && !saving;
+	const hasPhotos = photos.photos.length > 0;
+	const started = length > 0 || hasPhotos;
+	// A post waits for its photos, and a failed one has to be removed first,
+	// so nothing the person saw in the strip goes missing from the post.
+	const canPost =
+		length > 0 && !tooLong && !saving && !photos.busy && !photos.failed;
 
-	function clear() {
+	function clearText() {
 		setDraft(EMPTY_DRAFT);
 		setProjectId("");
 		setEditorKey((key) => key + 1);
+	}
+
+	function cancel() {
+		clearText();
+		photos.reset(true);
 	}
 
 	async function submit() {
@@ -105,13 +122,12 @@ export function PostComposer({
 		}
 		setSaving(true);
 		try {
-			await apiPost("/api/community/feed", {
-				body: draft.markdown,
-				projectId: projectId || undefined,
-				tags: hashtagsOf(draft.text),
-				type,
-			});
-			clear();
+			await apiPost(
+				"/api/community/feed",
+				buildPostPayload({ draft, photos: photos.photos, projectId, type })
+			);
+			clearText();
+			photos.reset(false);
 			toast.success("Posted");
 			router.refresh();
 		} catch (error) {
@@ -128,10 +144,44 @@ export function PostComposer({
 		}
 	}
 
+	function dragOver(event: DragEvent<HTMLElement>) {
+		if (!carriesFiles(event.dataTransfer)) {
+			return;
+		}
+		event.preventDefault();
+		event.dataTransfer.dropEffect = "copy";
+		setDropping(true);
+	}
+
+	function dragLeave(event: DragEvent<HTMLElement>) {
+		const to = event.relatedTarget;
+		if (!(to instanceof Node && event.currentTarget.contains(to))) {
+			setDropping(false);
+		}
+	}
+
+	// Caught on the way down, before the editor would put the file in the text.
+	function drop(event: DragEvent<HTMLElement>) {
+		if (!carriesFiles(event.dataTransfer)) {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		setDropping(false);
+		photos.add(filesOf(event.dataTransfer));
+	}
+
 	return (
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: dropping files on the card is a shortcut; the Add photos button does the same from the keyboard
 		<section
 			aria-label="Write a post"
-			className="flex gap-3 rounded-2xl bg-frame p-4 sm:gap-3.5 sm:p-5"
+			className={cn(
+				"flex gap-3 rounded-2xl bg-frame p-4 transition-shadow sm:gap-3.5 sm:p-5",
+				dropping && "ring-2 ring-foreground/25"
+			)}
+			onDragLeave={dragLeave}
+			onDragOver={dragOver}
+			onDropCapture={drop}
 		>
 			<UserAvatar
 				className="size-10 shrink-0"
@@ -152,12 +202,12 @@ export function PostComposer({
 									{length} / {POST_MAX_LENGTH}
 								</span>
 							)}
-							{length > 0 && (
+							{started && (
 								// On a phone a small cross, so the kind of post and Post
 								// still share one row.
 								<button
 									className="inline-flex size-9 items-center justify-center rounded-full text-[14px] text-foreground/55 outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:px-3.5 sm:hover:bg-transparent"
-									onClick={clear}
+									onClick={cancel}
 									title="Cancel"
 									type="button"
 								>
@@ -211,10 +261,20 @@ export function PostComposer({
 					}
 					key={editorKey}
 					label="Write a post"
+					media={
+						<PhotoStrip
+							onAlt={photos.setAlt}
+							onRemove={photos.remove}
+							photos={photos.photos}
+							problem={photos.problem}
+						/>
+					}
 					onChange={setDraft}
+					onPasteFiles={photos.add}
 					onSubmit={submit}
-					open={length > 0}
+					open={started}
 					placeholder={PLACEHOLDER}
+					tools={<PhotoPickerButton onPick={photos.add} />}
 				/>
 			</div>
 		</section>
