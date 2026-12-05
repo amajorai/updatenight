@@ -3,18 +3,19 @@
 # Exit on any error
 set -e
 
+# Docs page dates for the Docker build, which has no Git history
+# (apps/fumadocs/content-timestamps.json). Deleted pages count too, so this
+# runs before the exit below that skips commits with only deletions staged.
+if git diff --cached --name-only | grep -q '^apps/fumadocs/content/'; then
+  bun apps/fumadocs/scripts/content-timestamps.ts --staged
+  git add apps/fumadocs/content-timestamps.json
+fi
+
 # Check if there are any staged files
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR)
 if [ -z "$STAGED_FILES" ]; then
   echo "No staged files to format"
   exit 0
-fi
-
-# Docs page dates for the Docker build, which has no Git history
-# (apps/fumadocs/content-timestamps.json). Deleted pages count too.
-if git diff --cached --name-only | grep -q '^apps/fumadocs/content/'; then
-  bun apps/fumadocs/scripts/content-timestamps.ts --staged
-  git add apps/fumadocs/content-timestamps.json
 fi
 
 # Every file under 500 lines, checked before the formatter so a formatter
