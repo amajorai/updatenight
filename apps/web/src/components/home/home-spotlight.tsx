@@ -145,7 +145,9 @@ function IntroSlide({
 				</p>
 				<h1 className="mt-6 font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[60px] lg:text-[68px]">
 					Find your next <br className="hidden sm:block" />
-					<em className="text-foreground/55 italic">favourite tool.</em>
+					<em className="font-sans text-foreground/55 not-italic tracking-[-0.045em]">
+						favourite tool.
+					</em>
 				</h1>
 				<p className="mt-5 max-w-md text-[15px] text-foreground/60 leading-relaxed sm:text-base">
 					{subtitle} One short email a week with the best of them.
