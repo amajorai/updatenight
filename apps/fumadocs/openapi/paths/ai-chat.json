@@ -1,0 +1,266 @@
+{
+  "/ai": {
+    "post": {
+      "operationId": "streamChat",
+      "tags": [
+        "AI chat"
+      ],
+      "summary": "Stream a chat answer",
+      "description": "The streaming chat endpoint of the web and native chat clients. It sits outside `/api`. Send a bounded history of text-only user and assistant messages in the AI SDK UI message shape; system messages, files and tool calls are refused. The server searches published catalog entries for the latest question and streams an answer grounded in them. Catalog text is treated as untrusted data. Each request uses one chat of the account's quota (Free 5 per week; Pro and Lifetime 60 per 24 hours and 300 per week). An account can hold at most two open streams. When chat is off on the server, every caller gets `503` and nothing is counted.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ChatRequest"
+            },
+            "example": {
+              "messages": [
+                {
+                  "id": "message-1",
+                  "role": "user",
+                  "parts": [
+                    {
+                      "type": "text",
+                      "text": "Find a vector database"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "The AI SDK UI message stream as server-sent events. Each `data:` line holds one JSON chunk, and the stream ends with `data: [DONE]`.",
+          "content": {
+            "text/event-stream": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "The body is not JSON, or the message history is not valid.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "examples": {
+                "invalid_request": {
+                  "summary": "Body is not JSON",
+                  "value": {
+                    "error": "invalid_request"
+                  }
+                },
+                "invalid_messages": {
+                  "summary": "Message history not valid",
+                  "value": {
+                    "error": "invalid_messages"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "No valid session cookie or Bearer token.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "unauthorized"
+              }
+            }
+          }
+        },
+        "403": {
+          "$ref": "#/components/responses/ForbiddenOrigin"
+        },
+        "413": {
+          "description": "The body is larger than 128 KB.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Chat body too large"
+              }
+            }
+          }
+        },
+        "429": {
+          "description": "The chat quota of the account is used up, or too many streams are open at once (per account, or 16 across the whole server). The body carries no wait time.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/QuotaExceeded"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                ]
+              },
+              "examples": {
+                "quota": {
+                  "summary": "Quota used up",
+                  "value": {
+                    "error": "quota_exceeded",
+                    "blurred": true
+                  }
+                },
+                "capacity": {
+                  "summary": "Too many open streams",
+                  "value": {
+                    "error": "Chat capacity exhausted"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "500": {
+          "description": "The AI service could not start the answer.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "AI chat is temporarily unavailable."
+              }
+            }
+          }
+        },
+        "503": {
+          "description": "AI chat is off on this server. Nothing is counted.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatUnavailable"
+              },
+              "example": {
+                "error": "AI chat is not available on this server.",
+                "reason": "chat_unavailable"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/chat": {
+    "post": {
+      "operationId": "catalogChat",
+      "tags": [
+        "AI chat"
+      ],
+      "summary": "Ask the catalog (JSON)",
+      "description": "Returns a complete JSON answer with citations instead of a stream. It answers on a Claude subscription login of the machine it runs on. The hosted service has none, so there it answers `503`. New clients should use `POST /ai`. Each answered request uses one chat of the account's quota.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogChatRequest"
+            },
+            "example": {
+              "query": "Compare tools for vector search",
+              "entryIds": [
+                "66db00000000000000000000"
+              ]
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "The answer.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogChatResponse"
+              },
+              "example": {
+                "answer": "Vector Atlas supports vector search. [tool/vector-atlas]",
+                "citations": [
+                  {
+                    "entryId": "66db00000000000000000000",
+                    "kind": "tool",
+                    "slug": "vector-atlas"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/ForbiddenOrigin"
+        },
+        "429": {
+          "description": "The chat quota of the account is used up.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuotaExceeded"
+              },
+              "example": {
+                "error": "quota_exceeded",
+                "blurred": true
+              }
+            }
+          }
+        },
+        "500": {
+          "$ref": "#/components/responses/ServerError"
+        },
+        "503": {
+          "description": "AI chat is off on this server, the server has no Claude login, or every login rests at its limit; nothing is counted then. A login failure while the answer is written also answers `503`, and that chat is counted.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatUnavailable"
+              },
+              "example": {
+                "error": "AI chat is not available on this server.",
+                "reason": "chat_unavailable"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

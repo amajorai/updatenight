@@ -1,0 +1,133 @@
+---
+title: Billing
+description: Plans, usage, checkout, fast-track review and sponsorships.
+full: true
+_openapi:
+  preload:
+    - updatenight-public
+  toc:
+    - depth: 2
+      title: Get Lifetime availability
+      url: '#get-lifetime-availability'
+    - depth: 2
+      title: Get the seasonal deal
+      url: '#get-the-seasonal-deal'
+    - depth: 2
+      title: Get your subscription
+      url: '#get-your-subscription'
+    - depth: 2
+      title: Get your usage
+      url: '#get-your-usage'
+    - depth: 2
+      title: Start a plan checkout
+      url: '#start-a-plan-checkout'
+    - depth: 2
+      title: Submit a tool request
+      url: '#submit-a-tool-request'
+    - depth: 2
+      title: List your tool requests
+      url: '#list-your-tool-requests'
+    - depth: 2
+      title: Start a fast-track review checkout
+      url: '#start-a-fast-track-review-checkout'
+    - depth: 2
+      title: List sponsorship placements
+      url: '#list-sponsorship-placements'
+    - depth: 2
+      title: Start a sponsorship checkout
+      url: '#start-a-sponsorship-checkout'
+  structuredData:
+    headings:
+      - content: Get Lifetime availability
+        id: get-lifetime-availability
+      - content: Get the seasonal deal
+        id: get-the-seasonal-deal
+      - content: Get your subscription
+        id: get-your-subscription
+      - content: Get your usage
+        id: get-your-usage
+      - content: Start a plan checkout
+        id: start-a-plan-checkout
+      - content: Submit a tool request
+        id: submit-a-tool-request
+      - content: List your tool requests
+        id: list-your-tool-requests
+      - content: Start a fast-track review checkout
+        id: start-a-fast-track-review-checkout
+      - content: List sponsorship placements
+        id: list-sponsorship-placements
+      - content: Start a sponsorship checkout
+        id: start-a-sponsorship-checkout
+    contents:
+      - content: >-
+          Returns the count of active Lifetime plans and the spots left out of
+          500. The server also refuses a Lifetime checkout once no spot is left.
+        heading: get-lifetime-availability
+      - content: >-
+          Returns the Black Friday or Cyber Monday deal that runs right now, or
+          `null`. It is meant for banners. Checkout applies the discount on the
+          server, so no client sends a code. `endsAt` is the first moment the
+          deal no longer works. The answer may be cached for five minutes, and
+          never past `endsAt`.
+        heading: get-the-seasonal-deal
+      - content: >-
+          Returns the plan of the signed-in account. An account without a paid
+          plan receives `{ "tier": "free", "status": "active" }`. An active
+          record past its `expiresAt` or `currentPeriodEnd` is reported as Free
+          with status `expired`.
+        heading: get-your-subscription
+      - content: >-
+          Returns what the account has used and what its plan allows, for search
+          and chat. The older `chatWindow*` fields are still returned; on a plan
+          without a daily chat limit they carry the weekly numbers.
+        heading: get-your-usage
+      - content: >-
+          Starts a Polar checkout for Pro ($9 per month or $99 per year) or
+          Lifetime ($149 once). Prices and product ids are set on the server and
+          cannot be sent by a client. A running seasonal deal is applied on the
+          server.
+        heading: start-a-plan-checkout
+      - content: >-
+          Asks the team to add a tool to the catalog. The answer has the id of
+          the request, which can be used to buy a fast-track review.
+        heading: submit-a-tool-request
+      - content: >-
+          Returns the caller's own tool requests, newest first, at most 100, as
+          a JSON array.
+        heading: list-your-tool-requests
+      - content: >-
+          Starts a Polar checkout for a fast-track review of a tool request: $19
+          once, no discount applies. Only the account that submitted the request
+          can start it, and only while the request still waits for review. The
+          body is not read. After Polar confirms the payment, the request is
+          reviewed ahead of the normal queue.
+        heading: start-a-fast-track-review-checkout
+      - content: >-
+          Returns every placement with its name, whether it is hidden, whether
+          it is sold per kind, and how many places are taken. The category
+          placement (`starter`) also has `byKind` with the count for each kind
+          of entry.
+        heading: list-sponsorship-placements
+      - content: >-
+          Starts a Polar checkout for a sponsorship placement. No account is
+          needed; a session only changes how the checkout limit is counted. For
+          a placement sold per kind, send the kind of entry. After payment the
+          buyer is sent to the onboarding page to set up the sponsorship. The
+          paid positions of deals use the same path with a signed merchant form
+          token; that flow is not part of this reference.
+        heading: start-a-sponsorship-checkout
+---
+
+{/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
+
+export default function Layout(props) {
+  const { APIPage, OpenAPIPage } = props.components ?? {};
+  // "APIPage" is the old name from v10, this allows both for backward compatibility
+  const Comp = OpenAPIPage ?? APIPage;
+  return (
+    <>
+      {props.children}
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/billing/lifetime","method":"get"},{"path":"/api/billing/deal","method":"get"},{"path":"/api/billing/subscription","method":"get"},{"path":"/api/billing/usage","method":"get"},{"path":"/api/billing/checkout","method":"post"},{"path":"/api/tool-requests","method":"post"},{"path":"/api/tool-requests/mine","method":"get"},{"path":"/api/tool-requests/{id}/fast-track","method":"post"},{"path":"/api/sponsorships/slots","method":"get"},{"path":"/api/sponsorships/checkout","method":"post"}]} showTitle showDescription />
+    </>
+  );
+}

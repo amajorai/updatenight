@@ -3,6 +3,7 @@ import { remarkBlockId } from "fumadocs-core/mdx-plugins/remark-block-id";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { defineConfig, defineDocs } from "fumadocs-mdx/config";
 import lastModified from "fumadocs-mdx/plugins/last-modified";
+import { z } from "zod";
 
 import { createDateLookup } from "./src/lib/content-history";
 import { createContentTimestampReader } from "./src/lib/content-timestamps";
@@ -19,7 +20,13 @@ const getLastModified = createContentTimestampReader(
 export const docs = defineDocs({
   dir: "content/docs",
   docs: {
-    schema: pageSchema,
+    schema: pageSchema.extend({
+      // Written into the generated reference pages (api/reference) by
+      // fumadocs-openapi: the method badges and the operations a page shows.
+      // An open record on purpose: the schema strips unknown keys, so a
+      // precise shape would drop what the generator adds later.
+      _openapi: z.record(z.string(), z.unknown()).optional(),
+    }),
     postprocess: {
       includeProcessedMarkdown: true,
     },
@@ -32,8 +39,15 @@ export const docs = defineDocs({
 export default defineConfig({
   plugins: [lastModified({ versionControl: getLastModified })],
   mdxOptions: {
+    // Remote images are still sized at build time, but a slow or failed fetch
+    // leaves the image unsized instead of failing the whole docs build.
+    remarkImageOptions: { external: { timeout: 15_000 }, onError: "ignore" },
     // ```mermaid code blocks become the <Mermaid> component, and paragraphs,
-    // list items and images get a stable id so a link can point at one block.
-    remarkPlugins: [remarkMdxMermaid, remarkBlockId],
+    // list items and images get a stable id and data-block="feedback", so a
+    // link or a feedback form can point at one block.
+    remarkPlugins: [
+      remarkMdxMermaid,
+      [remarkBlockId, { addDataAttribute: "feedback" }],
+    ],
   },
 });

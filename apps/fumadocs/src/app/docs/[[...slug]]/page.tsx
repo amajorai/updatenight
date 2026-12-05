@@ -11,8 +11,11 @@ import { createRelativeLink } from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { APIPage } from "@/components/api-page";
+import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx";
-import { gitConfig } from "@/lib/shared";
+import { docsPageJsonLd } from "@/lib/json-ld";
+import { appName, gitConfig } from "@/lib/shared";
 import { getPageImage, getPageMarkdownUrl, source } from "@/lib/source";
 
 export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
@@ -25,6 +28,15 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
+      <JsonLd
+        data={docsPageJsonLd({
+          description: page.data.description,
+          image: getPageImage(page).url,
+          lastModified: page.data.lastModified,
+          path: page.url,
+          title: page.data.title,
+        })}
+      />
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">
         {page.data.description}
@@ -39,6 +51,8 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
       <DocsBody>
         <MDX
           components={getMDXComponents({
+            // the generated API reference pages (api/reference)
+            APIPage,
             // this allows you to link to other pages with relative file paths
             a: createRelativeLink<{
               page: (typeof source)["$inferPage"];
@@ -66,11 +80,30 @@ export async function generateMetadata(
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
+  const image = getPageImage(page).url;
+  const modifiedTime = page.data.lastModified?.toISOString();
+
   return {
     title: page.data.title,
     description: page.data.description,
     openGraph: {
-      images: getPageImage(page).url,
+      title: page.data.title,
+      description: page.data.description,
+      url: page.url,
+      siteName: appName,
+      type: "article",
+      images: [{ url: image, width: 1200, height: 630 }],
+      ...(modifiedTime ? { modifiedTime } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: page.data.title,
+      description: page.data.description,
+      images: [image],
+    },
+    alternates: {
+      canonical: page.url,
+      types: { "text/markdown": getPageMarkdownUrl(page).url },
     },
   };
 }

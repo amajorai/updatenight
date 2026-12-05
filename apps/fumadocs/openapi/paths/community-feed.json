@@ -1,0 +1,377 @@
+{
+  "/api/community/feed": {
+    "get": {
+      "operationId": "listFeedPosts",
+      "tags": [
+        "Community"
+      ],
+      "summary": "List feed posts",
+      "description": "Returns published posts of public profiles. `recent` gives the newest first; `trending` ranks by likes plus replies. Each post has the author's handle and name, the text, tags, reaction counts and the latest five replies. With a session, `liked` says whether the viewer liked each post.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "description": "Order of the posts.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "recent",
+              "trending"
+            ],
+            "default": "recent"
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "Page number, from 1 to 500.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 1
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Rows per page, from 1 to 30. Default 20.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 20
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "One page of posts.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunityPostList"
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        }
+      }
+    },
+    "post": {
+      "operationId": "createFeedPost",
+      "tags": [
+        "Community"
+      ],
+      "summary": "Create a post",
+      "description": "Publishes a post under the caller's public profile. The caller needs a public profile first.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommunityPostInput"
+            },
+            "example": {
+              "type": "build-update",
+              "body": "We shipped the first working version today.",
+              "tags": [
+                "indie",
+                "web"
+              ],
+              "projectId": "66db00000000000000000000"
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "The post was created.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatedId"
+              },
+              "example": {
+                "id": "66db00000000000000000000"
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "`projectId` names no listed project.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Project not found."
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "The caller has no public profile.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Create a public profile before posting."
+              }
+            }
+          }
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        }
+      }
+    }
+  },
+  "/api/community/feed/{postId}/like": {
+    "post": {
+      "operationId": "toggleFeedPostLike",
+      "tags": [
+        "Community"
+      ],
+      "summary": "Like or unlike a post",
+      "description": "Toggles the caller's like on a listed post and returns the new state. No body is read.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the post.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The new like state.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LikeResult"
+              },
+              "example": {
+                "liked": true,
+                "likeCount": 4
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "The post id is not valid.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Invalid post ID."
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "No listed post with this id.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Post not found."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/community/feed/{postId}/comments": {
+    "post": {
+      "operationId": "createFeedComment",
+      "tags": [
+        "Community"
+      ],
+      "summary": "Reply to a post",
+      "description": "Adds a reply to a listed post. The caller needs a public profile. A post holds at most 500 replies.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the post.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommunityCommentInput"
+            },
+            "example": {
+              "body": "Congratulations on the launch."
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "The reply was added.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunityCommentResult"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "The body does not match the schema, or the post id is not valid.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                ]
+              },
+              "example": {
+                "error": "Invalid post ID."
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "No listed post with this id.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Post not found."
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "The caller has no public profile, or the post reached its reply limit.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "examples": {
+                "profile": {
+                  "summary": "No public profile",
+                  "value": {
+                    "error": "Create a public profile before replying."
+                  }
+                },
+                "limit": {
+                  "summary": "Reply limit reached",
+                  "value": {
+                    "error": "This post has reached its reply limit."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        },
+        "500": {
+          "description": "The reply could not be read back after saving.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Could not save reply."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

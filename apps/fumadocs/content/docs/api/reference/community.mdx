@@ -1,0 +1,179 @@
+---
+title: Community
+description: Builder profiles, projects, feed posts and events.
+full: true
+_openapi:
+  preload:
+    - updatenight-public
+  toc:
+    - depth: 2
+      title: List feed posts
+      url: '#list-feed-posts'
+    - depth: 2
+      title: Create a post
+      url: '#create-a-post'
+    - depth: 2
+      title: Like or unlike a post
+      url: '#like-or-unlike-a-post'
+    - depth: 2
+      title: Reply to a post
+      url: '#reply-to-a-post'
+    - depth: 2
+      title: List projects
+      url: '#list-projects'
+    - depth: 2
+      title: Create a project
+      url: '#create-a-project'
+    - depth: 2
+      title: Get a project
+      url: '#get-a-project'
+    - depth: 2
+      title: List builder profiles
+      url: '#list-builder-profiles'
+    - depth: 2
+      title: Get a public profile
+      url: '#get-a-public-profile'
+    - depth: 2
+      title: Get your profile
+      url: '#get-your-profile'
+    - depth: 2
+      title: Create or update your profile
+      url: '#create-or-update-your-profile'
+    - depth: 2
+      title: List events
+      url: '#list-events'
+    - depth: 2
+      title: Create an event
+      url: '#create-an-event'
+    - depth: 2
+      title: Get an event
+      url: '#get-an-event'
+    - depth: 2
+      title: Join an event
+      url: '#join-an-event'
+    - depth: 2
+      title: Leave an event
+      url: '#leave-an-event'
+  structuredData:
+    headings:
+      - content: List feed posts
+        id: list-feed-posts
+      - content: Create a post
+        id: create-a-post
+      - content: Like or unlike a post
+        id: like-or-unlike-a-post
+      - content: Reply to a post
+        id: reply-to-a-post
+      - content: List projects
+        id: list-projects
+      - content: Create a project
+        id: create-a-project
+      - content: Get a project
+        id: get-a-project
+      - content: List builder profiles
+        id: list-builder-profiles
+      - content: Get a public profile
+        id: get-a-public-profile
+      - content: Get your profile
+        id: get-your-profile
+      - content: Create or update your profile
+        id: create-or-update-your-profile
+      - content: List events
+        id: list-events
+      - content: Create an event
+        id: create-an-event
+      - content: Get an event
+        id: get-an-event
+      - content: Join an event
+        id: join-an-event
+      - content: Leave an event
+        id: leave-an-event
+    contents:
+      - content: >-
+          Returns published posts of public profiles. `recent` gives the newest
+          first; `trending` ranks by likes plus replies. Each post has the
+          author's handle and name, the text, tags, reaction counts and the
+          latest five replies. With a session, `liked` says whether the viewer
+          liked each post.
+        heading: list-feed-posts
+      - content: >-
+          Publishes a post under the caller's public profile. The caller needs a
+          public profile first.
+        heading: create-a-post
+      - content: >-
+          Toggles the caller's like on a listed post and returns the new state.
+          No body is read.
+        heading: like-or-unlike-a-post
+      - content: >-
+          Adds a reply to a listed post. The caller needs a public profile. A
+          post holds at most 500 replies.
+        heading: reply-to-a-post
+      - content: >-
+          Returns published projects of public profiles, newest first. `q`
+          matches title, tagline, description and tags.
+        heading: list-projects
+      - content: >-
+          Publishes a project under the caller's public profile. The caller
+          needs a public profile first.
+        heading: create-a-project
+      - content: Returns one published project of a public profile.
+        heading: get-a-project
+      - content: >-
+          Returns public profiles with `accountType` `builder` (employer
+          profiles are not listed), the ones open to work first, then the most
+          recently updated. `q` matches display name, handle, headline, bio and
+          skills. Each profile has the count of its listed projects.
+        heading: list-builder-profiles
+      - content: >-
+          Returns one public profile with its listed projects and recent posts.
+          Email addresses are never included.
+        heading: get-a-public-profile
+      - content: >-
+          Returns the caller's profile, public or not, and every project of the
+          caller. `profile` is null when the caller has none.
+        heading: get-your-profile
+      - content: >-
+          Creates or updates the caller's profile. Fields left out are reset to
+          their defaults, except `websiteUrl`, which keeps its stored value when
+          omitted and cannot be cleared. The handle and display name are also
+          written to the caller's posts, projects and events. Setting `isPublic`
+          to false hides the caller's published projects, posts and hosted
+          events; setting it back restores them.
+        heading: create-or-update-your-profile
+      - content: >-
+          Returns published events of public organizers. `upcoming` (default)
+          lists events that have not ended, soonest first; `past` lists ended
+          events, latest first; `all` lists both. `q` matches title, description
+          and tags. With a session, `joined` says whether the viewer has joined
+          each event.
+        heading: list-events
+      - content: >-
+          Publishes an event under the caller's public profile. `startsAt` must
+          be in the future and `endsAt` must follow it. In-person events need a
+          location.
+        heading: create-an-event
+      - content: >-
+          Returns one published event of a public organizer, with its
+          participant count and whether the signed-in viewer has joined.
+        heading: get-an-event
+      - content: >-
+          Adds the caller to a listed event that has not ended. Joining twice
+          keeps one registration. No body is read.
+        heading: join-an-event
+      - content: Removes the caller from a listed event. No body is read.
+        heading: leave-an-event
+---
+
+{/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
+
+export default function Layout(props) {
+  const { APIPage, OpenAPIPage } = props.components ?? {};
+  // "APIPage" is the old name from v10, this allows both for backward compatibility
+  const Comp = OpenAPIPage ?? APIPage;
+  return (
+    <>
+      {props.children}
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/community/feed","method":"get"},{"path":"/api/community/feed","method":"post"},{"path":"/api/community/feed/{postId}/like","method":"post"},{"path":"/api/community/feed/{postId}/comments","method":"post"},{"path":"/api/community/projects","method":"get"},{"path":"/api/community/projects","method":"post"},{"path":"/api/community/projects/{projectId}","method":"get"},{"path":"/api/community/talent","method":"get"},{"path":"/api/community/people/{handle}","method":"get"},{"path":"/api/community/profile/self","method":"get"},{"path":"/api/community/profile/self","method":"put"},{"path":"/api/community/events","method":"get"},{"path":"/api/community/events","method":"post"},{"path":"/api/community/events/{eventId}","method":"get"},{"path":"/api/community/events/{eventId}/join","method":"post"},{"path":"/api/community/events/{eventId}/leave","method":"post"}]} showTitle showDescription />
+    </>
+  );
+}
