@@ -173,7 +173,7 @@ export default async function PersonPage({
 									<div className="min-w-0 flex-1">
 										<PostBody
 											body={post.body}
-											className="text-[14.5px] text-foreground/80"
+											className="text-[14.5px] text-foreground/80 [&_blockquote]:bg-frame"
 										/>
 										<p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-foreground/45">
 											<TimeAgo value={post.createdAt} />
