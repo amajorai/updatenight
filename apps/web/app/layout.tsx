@@ -2,6 +2,7 @@ import { Toaster } from "@updatenight/ui/components/sonner";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif } from "next/font/google";
+import Script from "next/script";
 
 import "./globals.css";
 
@@ -95,6 +96,16 @@ export default function RootLayout({
 			lang="en"
 			suppressHydrationWarning
 		>
+			<head>
+				{process.env.NODE_ENV === "production" && (
+					<Script
+						data-domain="app.updatenight.com"
+						defer
+						src="https://data.amajor.ai/js/script.outbound-links.js"
+						strategy="afterInteractive"
+					/>
+				)}
+			</head>
 			<body className="bg-background text-foreground antialiased">
 				<Providers offlineEnabled={isOfflineEnabled()}>
 					<div className="flex h-svh flex-col">
