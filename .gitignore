@@ -63,4 +63,4 @@ apps/cli/target/
 apps/skill/
 
 # Local test logins for agents; never commit
-.claude/test-credentials.md
+.claude/test-credentials*

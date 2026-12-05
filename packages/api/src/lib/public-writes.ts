@@ -106,6 +106,8 @@ const WRITE_BUDGETS = {
 	// Replies are short and frequent, so they get a wider one.
 	"community-post": { perIdentityPerHour: 10, globalPerDay: 500 },
 	"community-comment": { perIdentityPerHour: 30, globalPerDay: 2000 },
+	// A like on a reply, or taking it back. Cheap, but still a write.
+	"community-like": { perIdentityPerHour: 120, globalPerDay: 10_000 },
 	"community-project": { perIdentityPerHour: 10, globalPerDay: 500 },
 	"community-event": { perIdentityPerHour: 10, globalPerDay: 500 },
 	// Each one creates a checkout session at the payment provider.
@@ -286,7 +288,12 @@ export async function admitReferralClaim(userId: string): Promise<void> {
 	}
 	await admission("referral-claim", hash(`user:${userId}`));
 }
-export type CommunityWriteKind = "post" | "comment" | "project" | "event";
+export type CommunityWriteKind =
+	| "post"
+	| "comment"
+	| "like"
+	| "project"
+	| "event";
 // Admits one community write of a signed-in user, or throws
 // PublicWriteLimitError when the user's hourly budget or the global daily
 // budget for that kind of write is used up.

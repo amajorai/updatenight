@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ApiError } from "@/src/lib/api-error";
 import { buildPostPayload } from "../post-payload";
+import { photosFlagOn } from "./photo-flag";
 import {
 	MAX_PHOTO_BYTES,
 	MAX_PHOTOS_PER_POST,
@@ -36,6 +37,18 @@ function uploading(id: string, progress: number): PendingPhoto {
 		status: "uploading",
 	};
 }
+
+describe("the photos flag", () => {
+	test("is off when NEXT_PUBLIC_POST_PHOTOS is unset or not exactly 1", () => {
+		for (const value of [undefined, "", "0", "true", "yes", " 1"]) {
+			expect(photosFlagOn(value)).toBe(false);
+		}
+	});
+
+	test("is on only for 1", () => {
+		expect(photosFlagOn("1")).toBe(true);
+	});
+});
 
 describe("the photo row in the composer", () => {
 	test("shows thumbnails in one row with a remove button each, and no big alt field", () => {

@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { apiPost } from "@/src/lib/api";
 import type { PostDraft } from "./post-editor";
 import { buildPostPayload } from "./post-payload";
+import { POST_PHOTOS_ENABLED } from "./post-photos/photo-flag";
 import { PhotoPickerButton } from "./post-photos/photo-picker-button";
 import { carriesFiles, filesOf } from "./post-photos/photo-rules";
 import { PhotoStrip } from "./post-photos/photo-strip";
@@ -77,7 +78,8 @@ function isPostType(value: string): value is PostType {
  * Where a signed-in person writes a post: one soft card with their picture and
  * the words straight on it. The tools and the Post button only show while the
  * person writes. Hashtags in the text become the tags of the post. Photos come
- * from the image button, a paste or a drop on the card, and upload at once.
+ * from the image button, a paste or a drop on the card, and upload at once,
+ * but only while POST_PHOTOS_ENABLED is on (off until the upload route exists).
  */
 export function PostComposer({
 	projects,
@@ -179,9 +181,9 @@ export function PostComposer({
 				"flex gap-3 rounded-2xl bg-frame p-4 transition-shadow sm:gap-3.5 sm:p-5",
 				dropping && "ring-2 ring-foreground/25"
 			)}
-			onDragLeave={dragLeave}
-			onDragOver={dragOver}
-			onDropCapture={drop}
+			onDragLeave={POST_PHOTOS_ENABLED ? dragLeave : undefined}
+			onDragOver={POST_PHOTOS_ENABLED ? dragOver : undefined}
+			onDropCapture={POST_PHOTOS_ENABLED ? drop : undefined}
 		>
 			<UserAvatar
 				className="size-10 shrink-0"
@@ -270,11 +272,15 @@ export function PostComposer({
 						/>
 					}
 					onChange={setDraft}
-					onPasteFiles={photos.add}
+					onPasteFiles={POST_PHOTOS_ENABLED ? photos.add : undefined}
 					onSubmit={submit}
 					open={started}
 					placeholder={PLACEHOLDER}
-					tools={<PhotoPickerButton onPick={photos.add} />}
+					tools={
+						POST_PHOTOS_ENABLED ? (
+							<PhotoPickerButton onPick={photos.add} />
+						) : undefined
+					}
 				/>
 			</div>
 		</section>

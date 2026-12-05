@@ -4,6 +4,7 @@ import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
 const budgets = fakeBudgetDatabase();
 const POST_ID = "66db00000000000000000000";
+const COMMENT_ID = "66db00000000000000000001";
 
 let currentUserId = "user-1";
 let hasProfile = true;
@@ -26,6 +27,22 @@ const pushComment = mock(
 		}),
 	})
 );
+const likeReply = mock(
+	async (
+		_filter: Record<string, unknown>,
+		_update: Record<string, unknown>
+	) => ({
+		modifiedCount: 1,
+	})
+);
+const findReply = mock((_filter: Record<string, unknown>) => ({
+	select: () => ({
+		lean: async () => ({
+			authorId: "author-1",
+			comments: [{ _id: COMMENT_ID, likedBy: [] }],
+		}),
+	}),
+}));
 const postLookup = mock(async (_filter: Record<string, unknown>) =>
 	postExists ? { _id: POST_ID } : null
 );
@@ -43,7 +60,9 @@ mock.module("@updatenight/db", () => ({
 	CommunityPost: {
 		create: createPost,
 		exists: postLookup,
+		findOne: findReply,
 		findOneAndUpdate: pushComment,
+		updateOne: likeReply,
 	},
 	connectMongo: budgets.connectMongo,
 	ShowcaseProject: { create: createProject },
@@ -65,6 +84,10 @@ function post(path: string, body: unknown): Response | Promise<Response> {
 		body: JSON.stringify(body),
 	});
 }
+
+// Not in writes: a like needs no public profile and answers 200, not 201.
+const likeReplyWrite = () =>
+	post(`/feed/${POST_ID}/comments/${COMMENT_ID}/like`, {});
 
 const writes = {
 	post: () => post("/feed", { body: "Shipped it.", type: "build-update" }),
@@ -110,6 +133,8 @@ beforeEach(() => {
 	createEvent.mockClear();
 	pushComment.mockClear();
 	postLookup.mockClear();
+	likeReply.mockClear();
+	findReply.mockClear();
 });
 
 describe("community write budgets", () => {
@@ -126,6 +151,18 @@ describe("community write budgets", () => {
 
 		currentUserId = "user-2";
 		expect((await writes.post()).status).toBe(201);
+	});
+
+	it("admits 120 reply likes per user per hour and answers 429 for the next", async () => {
+		expect(await statuses(likeReplyWrite, 120)).toEqual(
+			new Array(120).fill(200)
+		);
+
+		const refused = await likeReplyWrite();
+
+		expect(refused.status).toBe(429);
+		expect(likeReply).toHaveBeenCalledTimes(120);
+		expect(budgets.globalCount("community-like")).toBe(120);
 	});
 
 	it("gives projects and events the same hourly budget, each on its own", async () => {

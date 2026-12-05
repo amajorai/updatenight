@@ -210,6 +210,9 @@ community.post(
 		if (!(isObjectId(postId) && isObjectId(commentId))) {
 			return c.json({ error: "Invalid reply ID." }, 400);
 		}
+		if (await overWriteBudget("like", user.id)) {
+			return c.json(TOO_MANY_WRITES, 429);
+		}
 
 		const { CommunityPost } = await import("@updatenight/db");
 		const openReply = { _id: postId, ...LISTED, "comments._id": commentId };
