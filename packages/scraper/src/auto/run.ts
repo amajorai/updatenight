@@ -231,7 +231,9 @@ async function runSteps(
 		inputSize: news.messages.length + trending.messages.length,
 	});
 	const outlets = await linkOutletsStep(pipeline, write);
-	const makers = await linkMakersStep(pipeline, write);
+	const makers = deps.settings.makersSweep
+		? await linkMakersStep(pipeline, write)
+		: undefined;
 	const result = await runAiStages(deps, jobId);
 	await write({
 		"stats.ai": result,
