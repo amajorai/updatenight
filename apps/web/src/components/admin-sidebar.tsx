@@ -72,7 +72,7 @@ export default function AdminSidebar() {
 
 	// Kinde's main nav: large plain words, no icons; quiet group names.
 	return (
-		<aside className="hidden w-64 shrink-0 flex-col overflow-y-auto px-3 pt-2 pb-5 md:flex">
+		<aside className="hidden w-64 shrink-0 flex-col overflow-y-auto px-3 pt-18 pb-5 md:flex">
 			<nav aria-label="Admin" className="flex flex-col gap-4">
 				{adminGroups.map((group) => (
 					<div className="flex flex-col" key={group.label ?? "overview"}>

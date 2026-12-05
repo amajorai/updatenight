@@ -175,7 +175,8 @@ export default function Header() {
 	return (
 		<>
 			<SearchDialog onOpenChange={setSearchOpen} open={searchOpen} />
-			<header className="sticky top-0 z-30 bg-background">
+			<header className="absolute inset-x-0 top-0 z-30">
+				<div aria-hidden="true" className="un-header-blur" />
 				<SeasonalHeaderEffects />
 				<div className="relative z-[1] flex h-16 w-full items-center gap-2 px-4 sm:px-6">
 					<Link
