@@ -3,7 +3,8 @@ import {
 	OutletLink,
 	type StorySource,
 } from "@/src/components/news/outlet-link";
-import { formatNewsDate, withRef } from "@/src/lib/news";
+import { TimeAgo } from "@/src/components/time-ago";
+import { withRef } from "@/src/lib/news";
 
 export interface NewsItemData extends StorySource {
 	_id: string;
@@ -28,7 +29,6 @@ export function NewsItem({
 	item: NewsItemData;
 	layout?: "card" | "row";
 }) {
-	const date = formatNewsDate(item.postedAt);
 	return (
 		<article
 			className={cn(
@@ -67,14 +67,8 @@ export function NewsItem({
 			)}
 			<p className="mt-auto flex min-w-0 items-center gap-1.5 pt-0.5 text-muted-foreground text-xs">
 				<OutletLink story={item} />
-				{date && (
-					<>
-						<span aria-hidden="true">·</span>
-						<time className="shrink-0 tabular-nums" dateTime={item.postedAt}>
-							{date}
-						</time>
-					</>
-				)}
+				<span aria-hidden="true">·</span>
+				<TimeAgo className="tabular-nums" value={item.postedAt} />
 			</p>
 		</article>
 	);

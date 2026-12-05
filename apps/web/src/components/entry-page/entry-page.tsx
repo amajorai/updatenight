@@ -1,10 +1,13 @@
 import {
 	githubRepoFromImage,
+	isGithubCardCopy,
 	RepoTile,
+	StarIcon,
 } from "@updatenight/ui/components/entry-card-media";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EntryHeader } from "@/src/components/entry-page/entry-header";
+import type { OverflowItem } from "@/src/components/entry-page/overflow-row";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
 import { categoryChipHref } from "@/src/lib/seo/landings";
@@ -85,6 +88,23 @@ function Facts({ entry }: { entry: EntryDetail }) {
 	if (entry.viewCount) {
 		rows.push(["Views", formatCount(entry.viewCount)]);
 	}
+	const github = entry.github;
+	if (github?.stars !== undefined) {
+		const { owner, repo } = github.repo;
+		rows.push([
+			"GitHub stars",
+			<a
+				className="inline-flex items-center gap-1.5 tabular-nums hover:underline"
+				href={`https://github.com/${owner}/${repo}/stargazers`}
+				key="s"
+				rel={outboundRel(entry)}
+				target="_blank"
+			>
+				<StarIcon className="size-3.5" />
+				{github.stars.toLocaleString("en-US")}
+			</a>,
+		]);
+	}
 	return (
 		<dl className="divide-y divide-border rounded-2xl border border-border text-[14px]">
 			{rows.map(([label, value]) => (
@@ -103,22 +123,32 @@ function Showcase({ entry }: { entry: EntryDetail }) {
 		...(entry.ogImage ? [entry.ogImage] : []),
 		...(entry.screenshots ?? []),
 	];
-	const real = all.filter((src) => !githubRepoFromImage(src));
-	const repo = all.map((src) => githubRepoFromImage(src)).find(Boolean);
+	// GitHub's preview card, or our stored copy of it, is not a real picture.
+	const isCard = (src: string) =>
+		Boolean(githubRepoFromImage(src)) || isGithubCardCopy(src);
+	const real = all.filter((src) => !isCard(src));
+	const repo =
+		all.map((src) => githubRepoFromImage(src)).find(Boolean) ??
+		(all.some(isGithubCardCopy) ? entry.github?.repo : undefined);
 	if (real.length === 0) {
 		// No picture of its own: a low banner in the colours of the avatar, since
 		// the logo and name are already above.
 		return repo ? (
 			<div className="h-40 overflow-hidden rounded-3xl sm:h-56">
-				<RepoTile name={entry.name} repo={repo} />
+				<RepoTile name={entry.name} repo={repo} stars={entry.github?.stars} />
 			</div>
 		) : null;
 	}
 	return (
 		<div className="rounded-3xl bg-frame p-3 sm:p-8 lg:p-12">
-			<div className="overflow-hidden rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]">
-				<ImageCarousel images={real} name={entry.name} />
-			</div>
+			{/* The ring and shadow hold the pictures only; the step player sits
+			    under them on the frame, in the page colour so it reads there. */}
+			<ImageCarousel
+				frameClassName="overflow-hidden rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]"
+				images={real}
+				name={entry.name}
+				playerSurface="var(--background)"
+			/>
 		</div>
 	);
 }
@@ -133,7 +163,7 @@ export function EntryPage({
 	entry,
 	kind,
 }: {
-	actions?: ReactNode;
+	actions?: OverflowItem[];
 	/** Shown under the write-up, for example related links and share tools. */
 	children?: ReactNode;
 	entry: EntryDetail;

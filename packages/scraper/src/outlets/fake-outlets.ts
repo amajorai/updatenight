@@ -1,6 +1,7 @@
 /**
- * In-memory stand-ins for the outlet tests: the Brand and News collections
- * with their unique indexes, and a network that answers from a table.
+ * In-memory stand-ins for the outlet and maker tests: the Brand, News and
+ * Entry collections with their unique indexes, and a network that answers
+ * from a table.
  * Tests only.
  */
 import type { TextRequest, TextResponse } from "../auto/http.ts";
@@ -12,32 +13,76 @@ import {
 } from "../bulk/fake-store.ts";
 import type { OutletNet } from "./outlet-profile.ts";
 
-/** Brand, with the unique slug and the unique, partial outletKey. */
-export function fakeBrands(seed: readonly Doc[] = []): FakeCollection {
-	const brands = new FakeCollection("brand", [["slug"], ["outletKey"]]);
-	for (const doc of seed) {
-		brands.seed(doc);
-	}
-	return brands;
+interface UpdateOptions {
+	timestamps?: boolean;
 }
 
-/** News, with the updateMany the sweep writes through. */
-export class FakeNews extends FakeCollection {
+/**
+ * An update as a mongoose model with timestamps writes it: with
+ * `updatedAt` set to now, unless it asks for `timestamps: false`.
+ */
+function stamped(update: UpdateSpec, options: UpdateOptions = {}): UpdateSpec {
+	return options.timestamps === false
+		? update
+		: { ...update, $set: { ...update.$set, updatedAt: new Date() } };
+}
+
+/**
+ * Brand, with the unique slug and the unique, partial outletKey. Its
+ * updateOne stamps like the real model.
+ */
+export class FakeBrands extends FakeCollection {
 	constructor(seed: readonly Doc[] = []) {
-		super("news");
+		super("brand", [["slug"], ["outletKey"]]);
 		for (const doc of seed) {
 			this.seed(doc);
 		}
 	}
 
-	async updateMany(filter: Doc, update: UpdateSpec) {
+	override updateOne(filter: Doc, update: UpdateSpec, options?: UpdateOptions) {
+		return super.updateOne(filter, stamped(update, options));
+	}
+}
+
+export function fakeBrands(seed: readonly Doc[] = []): FakeBrands {
+	return new FakeBrands(seed);
+}
+
+/**
+ * A collection with the updateMany the sweeps write through, stamping
+ * `updatedAt` like the real model.
+ */
+export class FakeSwept extends FakeCollection {
+	constructor(prefix: string, seed: readonly Doc[] = []) {
+		super(prefix);
+		for (const doc of seed) {
+			this.seed(doc);
+		}
+	}
+
+	async updateMany(filter: Doc, update: UpdateSpec, options?: UpdateOptions) {
 		const ids = this.docs
 			.filter((doc) => matches(doc, filter))
 			.map((doc) => doc._id);
+		const written = stamped(update, options);
 		for (const id of ids) {
-			await this.updateOne({ _id: id }, update);
+			await this.updateOne({ _id: id }, written);
 		}
 		return { modifiedCount: ids.length };
+	}
+}
+
+/** News, for the outlet sweep. */
+export class FakeNews extends FakeSwept {
+	constructor(seed: readonly Doc[] = []) {
+		super("news", seed);
+	}
+}
+
+/** Entry, for the maker sweep. */
+export class FakeEntries extends FakeSwept {
+	constructor(seed: readonly Doc[] = []) {
+		super("entry", seed);
 	}
 }
 

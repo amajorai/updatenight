@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EntryDetailClient } from "@/src/components/entry-detail-client";
+import { ENTRY_SHARE } from "@/src/components/entry-page/entry-header";
 import { EntryPage } from "@/src/components/entry-page/entry-page";
 import { JsonLd } from "@/src/components/json-ld";
 import { EntryLinks } from "@/src/components/seo/entry-links";
@@ -65,15 +66,21 @@ export default async function McpPage({
 			<EntryDetailClient hideBack kind={entry.kind} slug={entry.slug} />
 			<JsonLd data={catalogEntryJsonLd({ ...entry, kind: "mcp" })} />
 			<EntryPage
-				actions={
-					<PageShare
-						count={{ kind: "mcp", slug: entry.slug }}
-						kind="mcp"
-						path={`/mcp/${entry.slug}`}
-						tagline={entry.tagline}
-						title={entry.name}
-					/>
-				}
+				actions={[
+					{
+						id: "share",
+						node: (
+							<PageShare
+								count={{ kind: "mcp", slug: entry.slug }}
+								kind="mcp"
+								path={`/mcp/${entry.slug}`}
+								tagline={entry.tagline}
+								title={entry.name}
+								triggerClassName={ENTRY_SHARE}
+							/>
+						),
+					},
+				]}
 				entry={entry}
 				kind="mcp"
 			>

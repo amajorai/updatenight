@@ -1,35 +1,45 @@
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
-import {
-	DirectoryFilters,
-	DirectoryPager,
-} from "@/src/components/directory/directory-filters";
+import { ComponentListCard } from "@/src/components/directory/component-list-card";
+import { ComponentsViewSwitch } from "@/src/components/directory/components-view-switch";
+import { DirectoryFilters } from "@/src/components/directory/directory-filters";
+import { DirectorySortMenu } from "@/src/components/directory/directory-sort-menu";
 import { HomeSpotlight } from "@/src/components/home/home-spotlight";
-import { usableLibraryShots } from "@/src/components/library-shots";
+import { InfiniteList } from "@/src/components/infinite-list";
 import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
 import { CatalogListJsonLd } from "@/src/components/seo/list-json-ld";
 import { ListShare } from "@/src/components/share/list-share";
 import {
-	type DiscoveryEntry,
-	type EntryMaker,
-	entryMaker,
-} from "@/src/lib/catalog-entry";
-import {
+	type ComponentsView,
+	DIRECTORY_SORT_LABELS,
 	DIRECTORY_TYPES,
+	type DirectorySort,
 	type DirectoryType,
 	type DirectoryTypeId,
 	directoryHref,
+	directorySorts,
+	parseComponentsView,
+	parseDirectorySort,
 	parseDirectoryType,
 } from "@/src/lib/directory";
+import {
+	type ApiEntry,
+	type ApiList,
+	componentsQuery,
+	DIRECTORY_PAGE_SIZE,
+	entriesQuery,
+	sortDirectoryPage,
+	toEntry,
+	toListedComponent,
+} from "@/src/lib/directory-entries";
 import { directoryPageMetadata } from "@/src/lib/seo/pages";
 import type { ListJsonLdKind } from "@/src/lib/seo/structured-data";
 import { serverFetch } from "@/src/lib/server-api";
+import { loadDirectoryPage } from "./actions";
 
 export const generateMetadata = directoryPageMetadata;
 
-/** Cards per page: divides into rows of 2, 3 and 4. */
-const PAGE_SIZE = 48;
 /** How many of the newest entries of a type name its category pills. */
 const CATEGORY_SAMPLE = 200;
 const MAX_CATEGORY_PILLS = 14;
@@ -50,84 +60,14 @@ const SUBTITLES: Record<DirectoryTypeId, string> = {
 	components: "UI kits and component libraries, each with a live gallery.",
 };
 
-interface ApiEntry {
-	_id: string;
-	/** The maker, embedded by the list API on items that have one. */
-	brand?: EntryMaker | null;
-	categories?: string[];
-	featured?: boolean;
-	kind: DiscoveryEntry["kind"];
-	name: string;
-	ogImage?: string;
-	/** Component libraries: photos of their components' live demos. */
-	previewShots?: DiscoveryEntry["libraryShots"];
-	pricing: DiscoveryEntry["pricing"];
-	sharedAt?: string;
-	slug: string;
-	sponsored?: boolean;
-	tagline: string;
-}
-
-interface ApiList {
-	items: ApiEntry[];
-	pages?: number;
-	total?: number;
-}
+/** The Components type as one list of every component of every library. */
+const EVERY_COMPONENT_SUBTITLE =
+	"Every component of every library in one list, each with its live picture.";
 
 function first(value: string | string[] | undefined): string | undefined {
 	const raw = Array.isArray(value) ? value[0] : value;
 	const trimmed = raw?.trim();
 	return trimmed ? trimmed.slice(0, 200) : undefined;
-}
-
-function entriesQuery(input: {
-	category?: string;
-	kind?: string;
-	limit: number;
-	page?: number;
-	picture?: "real";
-	q?: string;
-	withTotal?: boolean;
-}): string {
-	const params = new URLSearchParams();
-	if (input.kind) {
-		params.set("kind", input.kind);
-	}
-	if (input.category) {
-		params.set("category", input.category);
-	}
-	if (input.q) {
-		params.set("q", input.q);
-	}
-	if (input.picture) {
-		params.set("picture", input.picture);
-	}
-	params.set("limit", String(input.limit));
-	if (input.page && input.page > 1) {
-		params.set("page", String(input.page));
-	}
-	if (input.withTotal === false) {
-		params.set("withTotal", "false");
-	}
-	return `/api/entries?${params.toString()}`;
-}
-
-function toEntry(e: ApiEntry): DiscoveryEntry {
-	return {
-		_id: String(e._id),
-		kind: e.kind,
-		slug: e.slug,
-		name: e.name,
-		tagline: e.tagline,
-		pricing: e.pricing,
-		categories: e.categories ?? [],
-		ogImage: e.ogImage,
-		libraryShots: e.previewShots,
-		sharedAt: e.sharedAt,
-		sponsored: e.sponsored ?? false,
-		featured: e.featured ?? false,
-		brand: entryMaker(e),
-	};
 }
 
 /** The most common categories of a sample, with the chosen one always kept. */
@@ -164,26 +104,53 @@ function interleave<T>(a: T[], b: T[]): T[] {
 
 const NO_ITEMS: ApiList = { items: [] };
 
+/** What the count line and the loader call the cards of a view. */
+function listNoun(type: DirectoryType, view: ComponentsView): string {
+	if (type.id === "all") {
+		return "entries";
+	}
+	if (type.id === "components") {
+		return view === "all" ? "components" : "libraries";
+	}
+	return type.label.toLowerCase();
+}
+
 async function fetchDirectory(input: {
 	category?: string;
 	landing: boolean;
 	page: number;
 	q?: string;
+	sort: DirectorySort;
 	type: DirectoryType;
+	view: ComponentsView;
 }) {
-	const { category, landing, page, q, type } = input;
+	const { category, landing, page, q, sort, type, view } = input;
+	// Every component in one list: single components, libraries mixed. They
+	// have no categories of their own, so that view has no category pills.
+	const everyComponent = view === "all";
 	const counted = DIRECTORY_TYPES.filter((option) => option.kind);
 	const [list, sample, typeTotals, showcase, libraries] = await Promise.all([
 		serverFetch<ApiList>(
-			entriesQuery({ kind: type.kind, category, q, limit: PAGE_SIZE, page })
+			everyComponent
+				? componentsQuery({ page, q, sort })
+				: entriesQuery({
+						kind: type.kind,
+						category,
+						q,
+						sort,
+						limit: DIRECTORY_PAGE_SIZE,
+						page,
+					})
 		),
-		serverFetch<ApiList>(
-			entriesQuery({
-				kind: type.kind,
-				limit: CATEGORY_SAMPLE,
-				withTotal: false,
-			})
-		).catch(() => NO_ITEMS),
+		everyComponent
+			? NO_ITEMS
+			: serverFetch<ApiList>(
+					entriesQuery({
+						kind: type.kind,
+						limit: CATEGORY_SAMPLE,
+						withTotal: false,
+					})
+				).catch(() => NO_ITEMS),
 		// The count on each type pill follows the search and the category.
 		Promise.all(
 			counted.map((option) =>
@@ -227,19 +194,12 @@ async function fetchDirectory(input: {
 		counts.all = typed.reduce((sum, n) => sum + n, 0);
 	}
 
-	const items = list.items.map(toEntry);
-	if (type.id === "components") {
-		// Libraries with photos of their own components lead the page; the rest
-		// keep their order, so share images don't stand in for components.
-		items.sort(
-			(a, b) =>
-				Number(usableLibraryShots(b.libraryShots).length > 0) -
-				Number(usableLibraryShots(a.libraryShots).length > 0)
-		);
-	}
-
 	return {
-		items,
+		// One of the two is filled: the cards of the type, or every component.
+		items: everyComponent
+			? []
+			: sortDirectoryPage(type.id, list.items.map(toEntry), sort),
+		components: everyComponent ? list.items.map(toListedComponent) : [],
 		total: list.total ?? list.items.length,
 		pages: list.pages ?? 1,
 		counts,
@@ -264,21 +224,37 @@ export default async function DirectoryPage({
 		Math.max(Number.parseInt(first(params.page) ?? "1", 10) || 1, 1),
 		10_000
 	);
-	// The landing view: everything, first page, no filters.
-	const landing = type.id === "all" && !category && !q && page === 1;
+	const view = parseComponentsView(type.id, first(params.view));
+	const sorts = directorySorts(type.id, view);
+	const sort = parseDirectorySort(type.id, view, first(params.sort));
+	// The landing view: everything, first page, no filters, the usual order.
+	const landing =
+		type.id === "all" && !category && !q && page === 1 && sort === sorts[0];
 	const title = type.id === "all" ? "Directory" : type.label;
+	const everyComponent = view === "all";
+	// In the order of the last change, each card says when that was.
+	const showChanged = sort === "updated";
+	const subtitle = everyComponent
+		? EVERY_COMPONENT_SUBTITLE
+		: SUBTITLES[type.id];
 
-	const data = await fetchDirectory({ category, landing, page, q, type }).catch(
-		() => null
-	);
+	const data = await fetchDirectory({
+		category: everyComponent ? undefined : category,
+		landing,
+		page,
+		q,
+		sort,
+		type,
+		view,
+	}).catch(() => null);
 	if (!data) {
-		return <ListingError subtitle={SUBTITLES[type.id]} title={title} />;
+		return <ListingError subtitle={subtitle} title={title} />;
 	}
 
-	const from = (page - 1) * PAGE_SIZE + 1;
-	const to = from + data.items.length - 1;
-	const noun = type.id === "all" ? "entries" : type.label.toLowerCase();
+	const noun = listNoun(type, view);
 	const listJsonLd = LIST_JSON_LD[type.id];
+	const shown = data.items.length + data.components.length;
+	const countLine = `${data.total.toLocaleString("en-US")} ${noun}`;
 
 	return (
 		<div className="mx-auto w-full max-w-[1440px] px-4 pb-20 sm:px-8">
@@ -292,20 +268,61 @@ export default async function DirectoryPage({
 			) : (
 				<PageHeader
 					className="mb-8 pt-8 sm:pt-10"
-					subtitle={SUBTITLES[type.id]}
+					subtitle={subtitle}
 					title={title}
 				/>
 			)}
 
 			<DirectoryFilters
 				categories={data.categories}
-				category={category}
+				category={everyComponent ? undefined : category}
 				counts={data.counts}
 				q={q}
+				sort={sort}
 				type={type}
+				view={view}
 			/>
 
-			{data.items.length === 0 ? (
+			{/* The count of the list, its order and, on Components, the switch
+			    between its libraries and every component. The switch stays over
+			    an empty list, so a search that finds no library can try the
+			    components. On a phone the count and the order share the first
+			    line and the switch takes the second. */}
+			{(shown > 0 || type.id === "components") && (
+				<div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-3">
+					<h2 className="mr-auto text-[13.5px] text-foreground/50 tabular-nums">
+						{shown > 0 && countLine}
+					</h2>
+					{type.id === "components" && (
+						<div className="order-last w-full sm:order-none sm:w-auto">
+							<ComponentsViewSwitch
+								category={category}
+								q={q}
+								sort={sort}
+								view={view}
+							/>
+						</div>
+					)}
+					{shown > 0 && (
+						<DirectorySortMenu
+							options={sorts.map((value) => ({
+								value,
+								label: DIRECTORY_SORT_LABELS[value],
+								href: directoryHref({
+									type: type.id,
+									view,
+									category,
+									q,
+									sort: value,
+								}),
+							}))}
+							sort={sort}
+						/>
+					)}
+				</div>
+			)}
+
+			{shown === 0 ? (
 				<EmptyState
 					title={
 						q
@@ -314,28 +331,48 @@ export default async function DirectoryPage({
 					}
 				/>
 			) : (
-				<>
-					<h2 className="mb-5 text-[13.5px] text-foreground/50 tabular-nums">
-						{landing
-							? "Newest first"
-							: `${from.toLocaleString("en-US")} to ${to.toLocaleString("en-US")} of ${data.total.toLocaleString("en-US")} ${noun}`}
-					</h2>
-					<div className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-						{data.items.map((entry) => (
-							<CatalogEntryCard entry={entry} key={entry._id} />
-						))}
-					</div>
-				</>
+				<InfiniteList
+					className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+					// A new list for every filter: pages loaded for one never stay
+					// under another.
+					key={[type.id, view, category, q, sort].join("|")}
+					loadPage={loadDirectoryPage.bind(null, {
+						category,
+						q,
+						sort,
+						type: type.id,
+						view,
+					})}
+					nextHref={directoryHref({
+						type: type.id,
+						view,
+						category,
+						q,
+						sort,
+						page: page + 1,
+					})}
+					noun={noun}
+					page={page}
+					pages={data.pages}
+				>
+					{data.items.map((entry) => (
+						<CatalogEntryCard
+							entry={entry}
+							key={entry._id}
+							showChanged={showChanged}
+						/>
+					))}
+					{data.components.map((component) => (
+						<ComponentListCard
+							key={component.entry._id}
+							showChanged={showChanged}
+							{...component}
+						/>
+					))}
+				</InfiniteList>
 			)}
 
-			<DirectoryPager
-				category={category}
-				page={page}
-				pages={data.pages}
-				q={q}
-				type={type.id}
-			/>
-			<ListShare path={directoryHref({ type: type.id })} title={title} />
+			<ListShare path={directoryHref({ type: type.id, view })} title={title} />
 		</div>
 	);
 }

@@ -1,4 +1,5 @@
 import { isNotFoundError } from "@/src/lib/api-error";
+import { type EntryGithub, entryGithub } from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 
 export interface EntryDetail {
@@ -17,6 +18,8 @@ export interface EntryDetail {
 	discountValue?: string;
 	docsUrl?: string;
 	featured: boolean;
+	/** Its GitHub repository and star count, for an entry with one. */
+	github?: EntryGithub;
 	homepageUrl: string;
 	installSnippet?: string;
 	kind: string;
@@ -48,6 +51,7 @@ interface RawEntry {
 	discountValue?: string;
 	docsUrl?: string;
 	featured: boolean;
+	github?: { stars?: unknown } | null;
 	homepageUrl: string;
 	installSnippet?: string;
 	kind: string;
@@ -129,6 +133,7 @@ export async function fetchEntryDetail(
 		description: raw.description,
 		homepageUrl: raw.homepageUrl,
 		repoUrl: raw.repoUrl,
+		github: entryGithub(raw),
 		docsUrl: raw.docsUrl,
 		installSnippet: raw.installSnippet,
 		categories: raw.categories ?? [],

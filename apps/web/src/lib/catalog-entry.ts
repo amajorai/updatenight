@@ -4,6 +4,7 @@ import type {
 	PricingTier,
 } from "@updatenight/types";
 import { resolveEntryHref } from "@updatenight/ui/components/entry-card";
+import type { GithubRepoRef } from "@updatenight/ui/components/entry-card-media";
 import type { NewCatalogCartItem } from "@/src/lib/catalog-cart";
 
 /** A photo of one component's live demo, on the colour around it. */
@@ -41,15 +42,59 @@ export function entryMaker(item: {
 	};
 }
 
+/** An entry's GitHub repository and its star count, when read. */
+export interface EntryGithub {
+	repo: GithubRepoRef;
+	stars?: number;
+}
+
+const GITHUB_REPO_URL_RE =
+	/^https:\/\/(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#]|$)/i;
+
+/**
+ * The GitHub repository of an API item (from its repoUrl) with its star
+ * count, or undefined for an entry without a GitHub repository.
+ */
+export function entryGithub(raw: object): EntryGithub | undefined {
+	// Read from any API item shape: the list, search and saves answers all
+	// carry `repoUrl` and `github.stars`, but their local types name only what
+	// each page used before.
+	const item = raw as {
+		github?: { stars?: unknown } | null;
+		repoUrl?: unknown;
+	};
+	const repoUrl = typeof item.repoUrl === "string" ? item.repoUrl.trim() : "";
+	const match = GITHUB_REPO_URL_RE.exec(repoUrl);
+	const owner = match?.[1];
+	const repo = match?.[2];
+	if (!(owner && repo)) {
+		return;
+	}
+	const stars = item.github?.stars;
+	return {
+		repo: { owner, repo },
+		...(typeof stars === "number" && Number.isFinite(stars) && stars >= 0
+			? { stars }
+			: {}),
+	};
+}
+
 /** The shape every catalog listing maps API entries into before rendering cards. */
 export interface DiscoveryEntry {
 	_id: string;
 	brand?: EntryMaker | null;
 	categories: string[];
+	/**
+	 * When it last changed (ISO date): the last push to its GitHub repository,
+	 * or for a single component the day the sync last saw it appear or change.
+	 */
+	changedAt?: string;
 	componentLibrarySlug?: string;
 	componentPreview?: ComponentPreview;
 	componentSlug?: string;
 	featured: boolean;
+	/** Its GitHub repository and star count, for an entry with one. */
+	github?: EntryGithub;
 	// Overrides the default link target (publishers).
 	href?: string;
 	kind: CatalogEntryKind;

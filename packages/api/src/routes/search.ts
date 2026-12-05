@@ -79,6 +79,8 @@ const LIST_FIELDS = {
 	pricing: 1,
 	ogImage: 1,
 	homepageUrl: 1,
+	repoUrl: 1,
+	"github.stars": 1,
 	screenshots: 1,
 	componentLibrarySlug: 1,
 	componentSlug: 1,
@@ -87,6 +89,12 @@ const LIST_FIELDS = {
 	// Names the maker, which the answer carries as `brand`.
 	brandId: 1,
 } as const;
+
+/** The public part of an entry's GitHub record: its star count, when read. */
+function githubStars(github: unknown): { stars: number } | undefined {
+	const stars = (github as { stars?: unknown } | undefined)?.stars;
+	return typeof stars === "number" ? { stars } : undefined;
+}
 
 // One item of the answer, the same in both modes.
 function toItem(entry: EntryRow, score: number): EntryRow {
@@ -104,6 +112,9 @@ function toItem(entry: EntryRow, score: number): EntryRow {
 		pricing: entry.pricing,
 		ogImage: entry.ogImage,
 		homepageUrl: entry.homepageUrl,
+		repoUrl: entry.repoUrl,
+		// Only the star count of the GitHub watch is public.
+		github: githubStars(entry.github),
 		screenshots: entry.screenshots,
 		componentLibrarySlug: entry.componentLibrarySlug,
 		componentSlug: entry.componentSlug,

@@ -1,10 +1,8 @@
 import type { ComponentPreview } from "@updatenight/types";
-import { isSafeComponentMediaUrl } from "@updatenight/types";
-
-// Social share cards: a title on a plain background, not a picture of the
-// component. A component shows its name instead of one of these.
-const SHARE_CARD_URL =
-	/\/(api\/)?og(\/|\?|-|\.|$)|opengraph|docs-og|og-image|_mintlify\/api\/og|\/\/og\.|\/share\//i;
+import {
+	COMPONENT_SHARE_CARD_URL,
+	isSafeComponentMediaUrl,
+} from "@updatenight/types";
 
 /** The URL when it is safe to show and is a real picture, not a share card. */
 export function componentMediaUrl(
@@ -13,7 +11,7 @@ export function componentMediaUrl(
 	if (!(value && isSafeComponentMediaUrl(value))) {
 		return;
 	}
-	if (SHARE_CARD_URL.test(value)) {
+	if (COMPONENT_SHARE_CARD_URL.test(value)) {
 		return;
 	}
 	return value;

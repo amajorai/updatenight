@@ -20,6 +20,8 @@ export interface ComponentRecord extends ComponentCardData {
 		overview?: string;
 		useCases?: string;
 	};
+	/** When the sync last saw the component appear or change (ISO date). */
+	componentChangedAt?: string;
 	description: string;
 	installSnippet?: string;
 	pricing: string;
@@ -61,10 +63,16 @@ export async function fetchComponentLibrary(
 	}
 }
 
+/**
+ * Every published component of a library: newest in the catalog first, or
+ * last changed first when asked.
+ */
 export async function fetchComponentsForLibrary(
-	librarySlug: string
+	librarySlug: string,
+	sort: "newest" | "updated" = "newest"
 ): Promise<ComponentRecord[]> {
-	const query = `kind=component&componentLibrarySlug=${libraryQuery(librarySlug)}&limit=200&fields=full`;
+	const order = sort === "updated" ? "&sort=updated" : "";
+	const query = `kind=component&componentLibrarySlug=${libraryQuery(librarySlug)}&limit=200&fields=full${order}`;
 	const firstPage = await serverFetch<ComponentListResponse>(
 		`/api/entries?${query}`
 	);
@@ -101,6 +109,7 @@ export function mapComponentRecord(
 ): ComponentCardData {
 	return {
 		_id: entry._id,
+		changedAt: entry.componentChangedAt,
 		componentLibrarySlug: librarySlug,
 		componentPreview: entry.componentPreview,
 		componentSlug: entry.componentSlug,

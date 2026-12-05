@@ -1,4 +1,5 @@
 import type { queryObject } from "@updatenight/ai";
+import type { MakerLinker } from "../makers/maker-link.ts";
 import type { OutletLinker } from "../outlets/outlet-link.ts";
 import { assertAiLogin } from "./claude-login.ts";
 import {
@@ -10,7 +11,7 @@ import type { CoverServices } from "./covers.ts";
 import type { NewsImageDeps } from "./news-image.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: mongoose models are loaded lazily
-type Model = any;
+export type Model = any;
 
 export interface PipelineModels {
 	Entry: Model;
@@ -53,6 +54,12 @@ export interface PipelineDeps {
 	covers?: CoverServices;
 	fetchContent: (url: string) => Promise<SourceContent>;
 	log: (line: string) => void;
+	/**
+	 * Finds or makes the publisher profile of a tool's maker, for a tool the
+	 * AI named no publisher for. Unset in tests: such a tool is then written
+	 * without one, and the maker sweep links it later.
+	 */
+	makers?: MakerLinker;
 	models: PipelineModels;
 	/**
 	 * Fetch and storage for the picture of a news item. Unset when image
@@ -93,8 +100,10 @@ export async function loadPipelineDeps(
 	const newsImages = await loadNewsImageDeps().catch(() => undefined);
 	const fetchContent = (url: string) => fetchSourceContent(url, contentDeps);
 	const log = (line: string) => console.log(line);
-	const { loadOutletLinker } = await import("../outlets/outlet-link.ts");
-	const outlets = await loadOutletLinker(log).catch(() => undefined);
+	// One book of publishers for both, so a maker made for a tool is the
+	// outlet a story of the same address finds, and the other way around.
+	const { loadPublisherLinkers } = await import("../makers/maker-link.ts");
+	const linkers = await loadPublisherLinkers(log).catch(() => undefined);
 	const covers = ai.isR2Configured()
 		? createCoverServices({
 				fetchContent,
@@ -105,7 +114,8 @@ export async function loadPipelineDeps(
 		: undefined;
 	return {
 		newsImages,
-		outlets,
+		makers: linkers?.makers,
+		outlets: linkers?.outlets,
 		connect: db.connectMongo,
 		models: {
 			Entry: db.Entry,

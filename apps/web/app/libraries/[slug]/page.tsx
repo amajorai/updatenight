@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ComponentMasonryGallery } from "@/src/components/component-gallery";
-import { EntryHeader } from "@/src/components/entry-page/entry-header";
+import { DirectorySortMenu } from "@/src/components/directory/directory-sort-menu";
+import {
+	ENTRY_SAVE,
+	ENTRY_SHARE,
+	EntryHeader,
+} from "@/src/components/entry-page/entry-header";
 import { JsonLd } from "@/src/components/json-ld";
 import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
@@ -13,6 +18,12 @@ import {
 	mapComponentRecord,
 } from "@/src/lib/component-library-data";
 import { breadcrumbJsonLd, entryJsonLd } from "@/src/lib/json-ld";
+import {
+	LIBRARY_SORT_LABELS,
+	LIBRARY_SORTS,
+	librarySortHref,
+	parseLibrarySort,
+} from "@/src/lib/library-sort";
 import { outboundRel } from "@/src/lib/seo/links";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
@@ -50,13 +61,18 @@ export async function generateMetadata({
 
 export default async function ComponentLibraryPage({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ slug: string }>;
+	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-	const { slug } = await params;
+	const [{ slug }, query] = await Promise.all([params, searchParams]);
+	const sort = parseLibrarySort(
+		Array.isArray(query.sort) ? query.sort[0] : query.sort
+	);
 	const [library, componentRecords] = await Promise.all([
 		fetchComponentLibrary(slug),
-		fetchComponentsForLibrary(slug),
+		fetchComponentsForLibrary(slug, sort === "updated" ? "updated" : "newest"),
 	]);
 
 	if (!library) {
@@ -89,18 +105,32 @@ export default async function ComponentLibraryPage({
 				]}
 			/>
 			<EntryHeader
-				actions={
-					<>
-						<SavePopover entryId={library._id} size="md" />
-						<PageShare
-							count={{ kind: "library", slug: library.slug }}
-							kind="library"
-							path={path}
-							tagline={library.tagline}
-							title={library.name}
-						/>
-					</>
-				}
+				actions={[
+					{
+						id: "save",
+						pin: true,
+						node: (
+							<SavePopover
+								className={ENTRY_SAVE}
+								entryId={library._id}
+								size="md"
+							/>
+						),
+					},
+					{
+						id: "share",
+						node: (
+							<PageShare
+								count={{ kind: "library", slug: library.slug }}
+								kind="library"
+								path={path}
+								tagline={library.tagline}
+								title={library.name}
+								triggerClassName={ENTRY_SHARE}
+							/>
+						),
+					},
+				]}
 				crumbs={[{ href: "/libraries", label: "Components" }]}
 				docsUrl={library.docsUrl}
 				homepageUrl={library.homepageUrl}
@@ -133,7 +163,7 @@ export default async function ComponentLibraryPage({
 				</section>
 			)}
 
-			<div className="mb-5 flex items-baseline gap-2">
+			<div className="mb-5 flex items-center gap-2">
 				<h2 className="font-medium text-[15px] text-foreground tracking-[-0.01em]">
 					Components
 				</h2>
@@ -142,8 +172,25 @@ export default async function ComponentLibraryPage({
 						{components.length.toLocaleString("en-SG")}
 					</span>
 				)}
+				{/* One component has no order to choose. */}
+				{components.length > 1 && (
+					<DirectorySortMenu
+						className="ml-auto"
+						options={LIBRARY_SORTS.map((value) => ({
+							value,
+							label: LIBRARY_SORT_LABELS[value],
+							href: librarySortHref(library.slug, value),
+						}))}
+						sort={sort}
+					/>
+				)}
 			</div>
-			<ComponentMasonryGallery components={components} />
+			<ComponentMasonryGallery
+				components={components}
+				// The list API answers newest first and last changed first itself.
+				order={sort === "pictures" || sort === "name" ? sort : "given"}
+				showChanged={sort === "updated"}
+			/>
 			<ListingShareExtras
 				className="mt-10 border-border/60 border-t pt-6"
 				kind="library"

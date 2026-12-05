@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { OutletLink } from "@/src/components/news/outlet-link";
 import type { NewsItemData } from "@/src/components/news-item";
-import { formatNewsDate, withRef } from "@/src/lib/news";
+import { TimeAgo } from "@/src/components/time-ago";
+import { withRef } from "@/src/lib/news";
 
 /**
  * Numbered news list in ruled columns, read top to bottom. The headline
@@ -53,9 +54,7 @@ export function HomeNewsBoard({ news }: { news: NewsItemData[] }) {
 									story={item}
 								/>
 								<span aria-hidden="true">·</span>
-								<time className="shrink-0" dateTime={item.postedAt}>
-									{formatNewsDate(item.postedAt)}
-								</time>
+								<TimeAgo value={item.postedAt} />
 							</span>
 						</span>
 					</li>

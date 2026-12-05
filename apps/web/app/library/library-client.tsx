@@ -18,6 +18,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { entryGithub } from "@/src/lib/catalog-entry";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
 import type { CollectionItem, SavedEntry } from "./types";
 
@@ -29,6 +30,7 @@ function toDiscoveryEntry(save: SavedEntry): DiscoveryEntry {
 		name: save.entry.name,
 		tagline: save.entry.tagline,
 		ogImage: save.entry.ogImage,
+		github: entryGithub(save.entry),
 		pricing: save.entry.pricing as DiscoveryEntry["pricing"],
 		categories: save.entry.categories,
 		sponsored: save.entry.sponsored,

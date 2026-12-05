@@ -26,6 +26,7 @@ export const GITHUB_PAGES = new Set([
 	"blog",
 	"codespaces",
 	"collections",
+	"copilot",
 	"customer-stories",
 	"enterprise",
 	"events",
@@ -34,6 +35,8 @@ export const GITHUB_PAGES = new Set([
 	"issues",
 	"login",
 	"marketplace",
+	"mcp",
+	"models",
 	"notifications",
 	"pricing",
 	"pulls",
@@ -47,6 +50,26 @@ export const GITHUB_PAGES = new Set([
 	"topics",
 	"trending",
 ]);
+
+/**
+ * First path segments of gist.github.com that are pages of GitHub's gist
+ * site, not owners: lists of other people's gists and the sign-in pages.
+ */
+export const GIST_PAGES = new Set([
+	"auth",
+	"discover",
+	"forked",
+	"join",
+	"login",
+	"logout",
+	"mine",
+	"search",
+	"session",
+	"starred",
+]);
+
+/** The host of GitHub Pages: "<owner>.github.io" is the GitHub owner's. */
+export const GITHUB_PAGES_HOST = "github.io";
 
 /** First path segments of medium.com that are pages of Medium. */
 export const MEDIUM_PAGES = new Set([
@@ -102,9 +125,16 @@ export const HUGGINGFACE_SELF = "huggingface";
  * "name.substack.com" is never a story of Substack.
  */
 export const SHARED_HOSTS = [
+	"appspot.com",
+	"azurewebsites.net",
 	"bearblog.dev",
 	"beehiiv.com",
 	"blogspot.com",
+	"carrd.co",
+	"codeberg.page",
+	"deno.dev",
+	"devpost.com",
+	"firebaseapp.com",
 	"fly.dev",
 	"framer.app",
 	"framer.website",
@@ -112,17 +142,25 @@ export const SHARED_HOSTS = [
 	"gitbook.io",
 	"github.io",
 	"gitlab.io",
+	"glitch.me",
 	"hashnode.dev",
 	"herokuapp.com",
+	"hf.space",
+	"itch.io",
 	"lovable.app",
 	"medium.com",
 	"mintlify.app",
+	"neocities.org",
 	"netlify.app",
 	"notion.site",
+	"onrender.com",
 	"pages.dev",
+	"railway.app",
 	"readthedocs.io",
 	"replit.app",
+	"streamlit.app",
 	"substack.com",
+	"surge.sh",
 	"tumblr.com",
 	"vercel.app",
 	"web.app",

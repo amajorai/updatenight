@@ -33,6 +33,11 @@ function SlideImage({ alt, first, src }: CarouselImageProps) {
 }
 
 /** The shared entry screenshot carousel with Next.js image optimization. */
-export function ImageCarousel(props: { images: string[]; name: string }) {
+export function ImageCarousel(props: {
+	frameClassName?: string;
+	images: string[];
+	name: string;
+	playerSurface?: string;
+}) {
 	return <SharedImageCarousel {...props} imageComponent={SlideImage} />;
 }

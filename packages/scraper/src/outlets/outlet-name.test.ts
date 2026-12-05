@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { type OutletRef, outletOf } from "./outlet-key.ts";
 import {
 	cleanOutletName,
+	compactFitsLabel,
+	compactName,
 	fallbackOutletName,
+	nameFitsHandle,
 	nameFitsHost,
 	nameKey,
 	outletName,
@@ -46,6 +49,8 @@ describe("outletName", () => {
 		expect(outletName(cline, "GitHub (cline/cline)")).toBe("cline");
 		expect(outletName(cline, "cline/cline (GitHub)")).toBe("cline");
 		expect(outletName(cline, "Cline")).toBe("Cline");
+		const gist = ref("https://gist.github.com/R44VC0RP/abc");
+		expect(outletName(gist, "GitHub Gist")).toBe("R44VC0RP");
 		const hf = ref("https://huggingface.co/blog/LLMhacker/deepsite");
 		expect(outletName(hf, "Hugging Face Blog (LLMhacker)")).toBe("LLMhacker");
 		expect(outletName(ref("https://x.com/nutlope/status/1"), "")).toBe(
@@ -100,6 +105,12 @@ describe("nameKey and nameFitsHost", () => {
 		expect(nameFitsHost("MiniMax", "minimaxi.com")).toBe(true);
 	});
 
+	test("a dash in a host is a space in the name", () => {
+		expect(nameFitsHost("Kibo UI", "kibo-ui.com")).toBe(true);
+		expect(nameFitsHost("Business Insider", "business-insider.com")).toBe(true);
+		expect(nameFitsHost("Kibo", "kibo-ui-kit.com")).toBe(false);
+	});
+
 	test("an unrelated, short or generic name does not", () => {
 		expect(nameFitsHost("GitHub", "redis.io")).toBe(false);
 		expect(nameFitsHost("Forbes", "context.ai")).toBe(false);
@@ -107,6 +118,36 @@ describe("nameKey and nameFitsHost", () => {
 		expect(nameFitsHost("X", "x.ai")).toBe(false);
 		expect(nameFitsHost("Blog", "blog.example.com")).toBe(false);
 		expect(nameFitsHost("The News", "news.example.com")).toBe(false);
+	});
+});
+
+describe("compactFitsLabel and nameFitsHandle", () => {
+	test("a name run together fits its label, or a label a little longer", () => {
+		expect(compactFitsLabel(compactName("Kibo UI"), "kiboui")).toBe(true);
+		expect(compactFitsLabel("qwen", "qwenlm")).toBe(true);
+		expect(compactFitsLabel("aws", "aws")).toBe(true);
+		expect(compactFitsLabel("kibo", "kibouikit")).toBe(false);
+		expect(compactFitsLabel("ai", "ai")).toBe(false);
+		expect(compactFitsLabel("ruv", "ruvn")).toBe(false);
+	});
+
+	test("an account's own name fits its handle", () => {
+		expect(nameFitsHandle("Astro", "withastro")).toBe(true);
+		expect(nameFitsHandle("LlamaIndex", "run-llama")).toBe(true);
+		expect(nameFitsHandle("rUv", "ruvnet")).toBe(true);
+		expect(nameFitsHandle("Kuber Mehta", "Kuberwastaken")).toBe(true);
+		expect(nameFitsHandle("Vercel Labs", "vercel-labs")).toBe(true);
+		expect(nameFitsHandle("21st.dev", "21st-dev")).toBe(true);
+		expect(nameFitsHandle("Google Chrome Labs", "GoogleChromeLabs")).toBe(true);
+	});
+
+	test("the name of one product of the account does not", () => {
+		expect(nameFitsHandle("Mole", "tw93")).toBe(false);
+		expect(nameFitsHandle("Together AI", "nutlope")).toBe(false);
+		expect(nameFitsHandle("Major7 Apps", "wshobson")).toBe(false);
+		expect(nameFitsHandle("roadmap.sh", "nilbuild")).toBe(false);
+		expect(nameFitsHandle("Labs", "acme-labs")).toBe(false);
+		expect(nameFitsHandle("AI", "ai")).toBe(false);
 	});
 });
 

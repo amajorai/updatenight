@@ -1,4 +1,3 @@
-import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
 import { Check, Globe } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -17,6 +16,7 @@ import { PageShare } from "@/src/components/share/page-share";
 import { PublisherShare } from "@/src/components/share/publisher-share";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
+import { entryGithub } from "@/src/lib/catalog-entry";
 import { publisherCountLabels, storyPages } from "@/src/lib/publisher-counts";
 import { outboundRel } from "@/src/lib/seo/links";
 import { listPageNumber, type SearchParams } from "@/src/lib/seo/metadata";
@@ -26,6 +26,7 @@ import { serverFetch } from "@/src/lib/server-api";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 import { BrandEntries } from "./brand-entries";
 import { BrandStories } from "./brand-stories";
+import { LogoBanner, PublisherBanner } from "./publisher-banner";
 import { PublisherDashboard } from "./publisher-dashboard";
 
 const PROTOCOL_RE = /^https?:\/\//;
@@ -93,6 +94,7 @@ const fetchPublisher = cache(async function fetchPublisher(slug: string) {
 					pricing: e.pricing as DiscoveryEntry["pricing"],
 					categories: e.categories,
 					ogImage: e.ogImage,
+					github: entryGithub(e),
 					sponsored: e.sponsored,
 					featured: e.featured,
 				})
@@ -179,22 +181,15 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 		<div>
 			<JsonLd data={publisherJsonLd(publisher)} />
 			<PageShell className="pb-0 sm:px-8">
-				<div className="relative flex h-44 items-center justify-center overflow-hidden rounded-3xl bg-frame sm:h-60">
-					{publisher.logo && (
-						// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: decorative blurred banner from external logo URL
-						<img
-							alt=""
-							aria-hidden="true"
-							className="absolute inset-0 h-full w-full scale-150 object-cover opacity-30 blur-3xl saturate-150 dark:opacity-25"
-							src={publisher.logo}
-						/>
-					)}
-					<EntryLogoTile
-						className="relative size-20 rounded-[22px] font-display text-4xl shadow-[0_1px_2px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.35)] sm:size-24"
-						logo={publisher.logo}
-						name={publisher.name}
+				<Suspense fallback={<LogoBanner publisher={publisher} />}>
+					<PublisherBanner
+						entryPictures={entries.flatMap((e) =>
+							e.ogImage ? [e.ogImage] : []
+						)}
+						publisher={publisher}
+						stories={stories}
 					/>
-				</div>
+				</Suspense>
 
 				<header className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
 					<div className="min-w-0">

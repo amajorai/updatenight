@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { fakeDeps } from "../bulk/fake-store.ts";
 import { FakeNews, fakeBrands } from "../outlets/fake-outlets.ts";
 import { createOutletLinker } from "../outlets/outlet-link.ts";
+import { createPublisherBook } from "../outlets/publisher-book.ts";
 import { linkOutletsStep } from "./outlets-step.ts";
 
 function setup(stories: Record<string, unknown>[]) {
@@ -11,7 +12,10 @@ function setup(stories: Record<string, unknown>[]) {
 	const pipeline = {
 		...fake.deps,
 		models: { ...fake.deps.models, News },
-		outlets: createOutletLinker({ Brand: fakeBrands(), log: () => undefined }),
+		outlets: createOutletLinker({
+			book: createPublisherBook(fakeBrands()),
+			log: () => undefined,
+		}),
 	};
 	const write = (fields: Record<string, unknown>) => {
 		writes.push(fields);

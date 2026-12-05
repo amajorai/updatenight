@@ -13,6 +13,8 @@ export interface Publisher {
 	/** Unset only on an outlet a dry run would create. */
 	_id?: unknown;
 	createdAt?: Date | string;
+	/** "news" on a publisher the outlet linker made. */
+	createdFrom?: string;
 	logo?: string;
 	name: string;
 	orgId?: string;
@@ -24,13 +26,14 @@ export interface Publisher {
 
 /** The fields of a Brand the index needs. */
 export const PUBLISHER_FIELDS =
-	"name slug website logo outletKey verified orgId createdAt";
+	"name slug website logo outletKey createdFrom verified orgId createdAt";
 
 export class PublisherIndex {
+	private readonly byId = new Map<string, Publisher>();
 	private readonly byName = new Map<string, Publisher[]>();
 	private readonly byOutletKey = new Map<string, Publisher>();
 	private readonly byOwnKey = new Map<string, Publisher[]>();
-	private readonly slugs = new Set<string>();
+	private readonly bySlug = new Map<string, Publisher>();
 
 	constructor(publishers: readonly Publisher[]) {
 		for (const publisher of publishers) {
@@ -39,7 +42,10 @@ export class PublisherIndex {
 	}
 
 	add(publisher: Publisher): void {
-		this.slugs.add(publisher.slug);
+		this.bySlug.set(publisher.slug, publisher);
+		if (publisher._id) {
+			this.byId.set(String(publisher._id), publisher);
+		}
 		if (publisher.outletKey) {
 			this.byOutletKey.set(publisher.outletKey, publisher);
 		}
@@ -81,7 +87,17 @@ export class PublisherIndex {
 	}
 
 	hasSlug(slug: string): boolean {
-		return this.slugs.has(slug);
+		return this.bySlug.has(slug);
+	}
+
+	/** The publisher with this slug, or null. */
+	withSlug(slug: string): Publisher | null {
+		return this.bySlug.get(slug) ?? null;
+	}
+
+	/** The publisher with this id, or null. */
+	get(id: string): Publisher | null {
+		return this.byId.get(id) ?? null;
 	}
 
 	/** The publisher of an outlet, and the key it was found under. */

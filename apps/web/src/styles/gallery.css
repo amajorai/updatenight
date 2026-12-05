@@ -70,3 +70,34 @@
 		animation: none;
 	}
 }
+
+/*
+ * The collage banner of a publisher profile: rows of its story pictures
+ * drifting left to right forever. Each row holds its pictures twice, so
+ * moving it by half its width starts the loop again without a jump.
+ */
+.publisher-collage-row {
+	animation: publisher-collage-drift var(--collage-duration, 120s) linear
+		infinite;
+	animation-delay: var(--collage-delay, 0s);
+}
+
+.publisher-collage:hover .publisher-collage-row {
+	animation-play-state: paused;
+}
+
+@keyframes publisher-collage-drift {
+	from {
+		transform: translate3d(-50%, 0, 0);
+	}
+	to {
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.publisher-collage-row {
+		animation: none;
+		transform: translate3d(-25%, 0, 0);
+	}
+}

@@ -5,7 +5,11 @@ import { DashboardClient } from "@/src/components/dashboard-client";
 import type { DiscoveryEntry } from "@/src/components/discovery";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
-import { type EntryMaker, entryMaker } from "@/src/lib/catalog-entry";
+import {
+	type EntryMaker,
+	entryGithub,
+	entryMaker,
+} from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 
 export const metadata: Metadata = {
@@ -74,6 +78,7 @@ function mapEntry(e: ApiEntry): DiscoveryEntry {
 		pricing: e.pricing,
 		categories: e.categories ?? [],
 		ogImage: e.ogImage,
+		github: entryGithub(e),
 		sponsored: e.sponsored ?? false,
 		featured: e.featured ?? false,
 		brand: entryMaker(e),

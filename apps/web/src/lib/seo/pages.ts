@@ -188,7 +188,8 @@ const DIRECTORY_TYPE_PAGES: Record<string, ListMetadataInput> = {
  * Metadata of the one directory page. Each type keeps the title and
  * description of the list page it replaced, with its own canonical
  * (/directory?type=tools), so the redirected list pages keep their place in
- * search. A category or search view repeats a type view and is not indexed.
+ * search. A category or search view repeats a type view and is not indexed,
+ * and neither is the list of every component: each component has a page.
  */
 export async function directoryPageMetadata({
 	searchParams,
@@ -200,7 +201,12 @@ export async function directoryPageMetadata({
 	const typePage = typeId ? DIRECTORY_TYPE_PAGES[typeId] : undefined;
 	const type = typePage ? typeId : undefined;
 	const page = Number(first(params.page)) || 1;
-	const variant = Boolean(first(params.q) || first(params.category));
+	const variant = Boolean(
+		first(params.q) ||
+			first(params.category) ||
+			first(params.sort) ||
+			(type === "components" && first(params.view) === "all")
+	);
 	const query = new URLSearchParams();
 	if (type) {
 		query.set("type", type);

@@ -37,6 +37,8 @@ export interface ComponentCardData extends CardFacts {
 	_id: string;
 	autoPlayPreview?: boolean;
 	categories: string[];
+	/** When the sync last saw the component appear or change (ISO date). */
+	changedAt?: string;
 	componentLibrarySlug: string;
 	componentPreview?: PreviewDefinition;
 	componentSlug: string;
@@ -84,6 +86,7 @@ function componentEntry(component: ComponentCardData): DiscoveryEntry {
 	return {
 		_id: component._id,
 		categories: component.categories ?? [],
+		changedAt: component.changedAt,
 		componentLibrarySlug: component.componentLibrarySlug,
 		componentPreview: component.componentPreview,
 		componentSlug: component.componentSlug,
@@ -149,10 +152,26 @@ export function ComponentLibraryGrid({
 	);
 }
 
+/** The components in the order of their names, numbers by their value. */
+function byName(components: ComponentCardData[]): ComponentCardData[] {
+	return components.toSorted((a, b) =>
+		a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" })
+	);
+}
+
 export function ComponentMasonryGallery({
 	components,
+	order = "pictures",
+	showChanged = false,
 }: {
 	components: ComponentCardData[];
+	/**
+	 * "pictures" leads with the pictured components, "name" is A to Z, and
+	 * "given" keeps the order the components came in.
+	 */
+	order?: "pictures" | "name" | "given";
+	/** Say on each card when the component last changed. */
+	showChanged?: boolean;
 }) {
 	if (components.length === 0) {
 		return (
@@ -164,12 +183,17 @@ export function ComponentMasonryGallery({
 		);
 	}
 
-	// Components with a real picture lead; name-only cards follow.
-	const ordered = components.toSorted(
-		(a, b) =>
-			Number(hasComponentPicture(b.componentPreview, b.ogImage)) -
-			Number(hasComponentPicture(a.componentPreview, a.ogImage))
-	);
+	let ordered = components;
+	if (order === "name") {
+		ordered = byName(components);
+	} else if (order === "pictures") {
+		// Components with a real picture lead; name-only cards follow.
+		ordered = components.toSorted(
+			(a, b) =>
+				Number(hasComponentPicture(b.componentPreview, b.ogImage)) -
+				Number(hasComponentPicture(a.componentPreview, a.ogImage))
+		);
+	}
 
 	return (
 		<div className={GRID}>
@@ -177,6 +201,7 @@ export function ComponentMasonryGallery({
 				<CatalogEntryCard
 					entry={componentEntry(component)}
 					key={component._id}
+					showChanged={showChanged}
 				/>
 			))}
 		</div>

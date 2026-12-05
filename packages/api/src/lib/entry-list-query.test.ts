@@ -2,8 +2,37 @@ import { expect, test } from "bun:test";
 import {
 	buildEntryListFilter,
 	buildEntryListPage,
+	entryListSort,
 	GITHUB_PREVIEW_IMAGE,
 } from "./entry-list-query.ts";
+
+test("a list is newest first unless another order is asked for", () => {
+	expect(entryListSort("newest")).toEqual({ publishedAt: -1 });
+	expect(entryListSort("newest", "component")).toEqual({ publishedAt: -1 });
+});
+
+test("the last change of a single component is its own, of any other kind its repository's last push", () => {
+	expect(entryListSort("updated", "component")).toEqual({
+		componentChangedAt: -1,
+		publishedAt: -1,
+		_id: 1,
+	});
+	for (const kind of ["component-library", "tool", undefined] as const) {
+		expect(entryListSort("updated", kind)).toEqual({
+			"github.pushedAt": -1,
+			publishedAt: -1,
+			_id: 1,
+		});
+	}
+});
+
+test("a list by stars falls back to newest first, and the id settles ties", () => {
+	expect(entryListSort("stars", "tool")).toEqual({
+		"github.stars": -1,
+		publishedAt: -1,
+		_id: 1,
+	});
+});
 
 test("entry list filters support comma-separated category and tag values", () => {
 	const filter = buildEntryListFilter({

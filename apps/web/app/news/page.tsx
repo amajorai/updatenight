@@ -1,5 +1,6 @@
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Newspaper } from "lucide-react";
+import { InfiniteList } from "@/src/components/infinite-list";
 import { ListingError } from "@/src/components/listing-error";
 import {
 	NewsCard,
@@ -9,24 +10,26 @@ import {
 import {
 	type NewsCategoryCount,
 	NewsFilters,
-	NewsPager,
 	newsHref,
 } from "@/src/components/news/news-filters";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { ListShare } from "@/src/components/share/list-share";
-import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
+import { listPage } from "@/src/lib/list-page";
+import {
+	fetchNewsPage,
+	NEWS_DAYS,
+	NEWS_PAGE_SIZE,
+	newsCategory,
+} from "@/src/lib/news-list";
 import { newsListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
+import { loadNewsPage } from "./actions";
 
 export const generateMetadata = newsListMetadata;
 
 const SUBTITLE =
 	"What shipped, what changed and what people are arguing about. Newest first.";
-
-// One top story and a grid of 48, which fills rows of two, three and four.
-const PAGE_SIZE = 49;
-const DAYS = 365;
 
 interface NewsPageData {
 	categories: NewsCategoryCount[];
@@ -38,20 +41,12 @@ async function fetchNews(
 	category: string | undefined,
 	page: number
 ): Promise<NewsPageData | null> {
-	const query = new URLSearchParams({
-		days: String(DAYS),
-		limit: String(PAGE_SIZE),
-		page: String(page),
-	});
-	if (category) {
-		query.set("category", category);
-	}
 	try {
 		const [list, counts] = await Promise.all([
-			serverFetch<{ items: NewsStory[]; total: number }>(`/api/news?${query}`),
+			fetchNewsPage(category, page),
 			// The filter is extra: the page still shows the news without it.
 			serverFetch<{ items: NewsCategoryCount[] }>(
-				`/api/news/categories?days=${DAYS}`
+				`/api/news/categories?days=${NEWS_DAYS}`
 			).catch(() => ({ items: [] })),
 		]);
 		return {
@@ -65,22 +60,14 @@ async function fetchNews(
 	}
 }
 
-function pageNumber(value: string | undefined): number {
-	const page = Number(value);
-	return Number.isSafeInteger(page) && page >= 1 ? page : 1;
-}
-
 export default async function NewsPage({
 	searchParams,
 }: {
 	searchParams: Promise<{ category?: string; page?: string }>;
 }) {
 	const params = await searchParams;
-	const category =
-		params.category && NEWS_CATEGORY_LABELS[params.category]
-			? params.category
-			: undefined;
-	const page = pageNumber(params.page);
+	const category = newsCategory(params.category);
+	const page = listPage(params.page);
 	const data = await fetchNews(category, page);
 	if (!data) {
 		return <ListingError subtitle={SUBTITLE} title="News" />;
@@ -108,16 +95,18 @@ export default async function NewsPage({
 			) : (
 				<>
 					{lead && <NewsLead story={lead} />}
-					<div className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+					<InfiniteList
+						className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3"
+						loadPage={loadNewsPage.bind(null, category)}
+						nextHref={newsHref(category, page + 1)}
+						noun="news"
+						page={page}
+						pages={Math.ceil(total / NEWS_PAGE_SIZE)}
+					>
 						{rest.map((story) => (
 							<NewsCard key={story._id} story={story} />
 						))}
-					</div>
-					<NewsPager
-						hrefFor={(next) => newsHref(category, next)}
-						page={page}
-						pages={Math.ceil(total / PAGE_SIZE)}
-					/>
+					</InfiniteList>
 				</>
 			)}
 			<ListShare path="/news" title="AI and developer news" />

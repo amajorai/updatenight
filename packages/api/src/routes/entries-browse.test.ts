@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
+import { entryListSort } from "../lib/entry-list-query.ts";
 
 let listItems: Record<string, unknown>[] = [];
 let detailEntry: Record<string, unknown> | null = null;
@@ -93,6 +94,17 @@ describe("published catalog browsing", () => {
 			offset: 20,
 			pages: 3,
 		});
+	});
+
+	it("orders a list by the order asked for (see entryListSort)", async () => {
+		await entries.request("/?kind=component&sort=updated");
+		expect(listLog.sort).toEqual(entryListSort("updated", "component"));
+		await entries.request("/?kind=tool&sort=stars");
+		expect(listLog.sort).toEqual(entryListSort("stars", "tool"));
+		// The mix is for single components only: any other list is newest first.
+		await entries.request("/?kind=tool&sort=mix");
+		expect(listLog.sort).toEqual({ publishedAt: -1 });
+		expect((await entries.request("/?sort=random")).status).toBe(400);
 	});
 
 	it("returns the category sponsors of the kind as a list of their own on the first page", async () => {
@@ -295,32 +307,11 @@ describe("published catalog browsing", () => {
 });
 
 describe("catalog list payload", () => {
-	const listFields = [
-		"brandId",
-		"categories",
-		"componentLibrarySlug",
-		"componentPreview",
-		"componentSlug",
-		"description",
-		"docsUrl",
-		"featured",
-		"github.changedAt",
-		"homepageUrl",
-		"installSnippet",
-		"kind",
-		"name",
-		"ogImage",
-		"parentLibraryId",
-		"pricing",
-		"publishedAt",
-		"repoUrl",
-		"sharedAt",
-		"slug",
-		"sponsored",
-		"status",
-		"tagline",
-		"tags",
-	];
+	// Every field a list answers, in the order of the alphabet.
+	const listFields =
+		"brandId categories componentChangedAt componentLibrarySlug componentPreview componentSlug description docsUrl featured github.changedAt github.pushedAt github.stars homepageUrl installSnippet kind name ogImage parentLibraryId pricing publishedAt repoUrl sharedAt slug sponsored status tagline tags".split(
+			" "
+		);
 
 	it("selects exactly the list fields by default", async () => {
 		const response = await entries.request("/?kind=tool&limit=50");

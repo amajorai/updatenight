@@ -4,6 +4,7 @@
 @import "../src/styles/gallery.css";
 @import "../src/styles/admin.css";
 @import "../src/styles/seasonal.css";
+@import "../src/styles/progressive-blur.css";
 @import "../src/styles/motion.css";
 @source "../../node_modules/streamdown/dist/*.js";
 

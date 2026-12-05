@@ -12,7 +12,8 @@ import {
 	outletName,
 	outletPictureUrl,
 } from "@/src/components/news/outlet-link";
-import { formatNewsDate, sourceHost, withRef } from "@/src/lib/news";
+import { TimeAgo } from "@/src/components/time-ago";
+import { sourceHost, withRef } from "@/src/lib/news";
 
 /**
  * One row of the home feed: who on the left, what they say on the right.
@@ -76,7 +77,6 @@ export function FeedNewsCard({
 	// a broken-image mark.
 	const [broken, setBroken] = useState(false);
 	const picture = broken ? undefined : story.image;
-	const date = formatNewsDate(story.postedAt);
 	const host = sourceHost(story.sourceUrl);
 	return (
 		<article
@@ -87,14 +87,10 @@ export function FeedNewsCard({
 				<p className={FEED_ROW_HEAD}>
 					<OutletLink className="font-semibold text-foreground" story={story} />
 					<NewsMark />
-					{date && (
-						<time
-							className="shrink-0 text-[14px] text-foreground/45"
-							dateTime={story.postedAt}
-						>
-							{date}
-						</time>
-					)}
+					<TimeAgo
+						className="text-[14px] text-foreground/45"
+						value={story.postedAt}
+					/>
 				</p>
 				<div className="mt-2.5 rounded-2xl bg-frame p-3.5 transition-colors duration-200 group-hover/row:bg-frame-hover sm:p-4">
 					<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3.5 gap-y-2">

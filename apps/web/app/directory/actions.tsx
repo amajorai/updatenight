@@ -1,0 +1,71 @@
+"use server";
+
+import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
+import { ComponentListCard } from "@/src/components/directory/component-list-card";
+import {
+	parseComponentsView,
+	parseDirectorySort,
+	parseDirectoryType,
+} from "@/src/lib/directory";
+import {
+	fetchComponentsPage,
+	fetchDirectoryPage,
+} from "@/src/lib/directory-entries";
+import { listPage } from "@/src/lib/list-page";
+
+/** A short filter value from a loader call, or undefined. */
+function filterValue(value: unknown): string | undefined {
+	if (typeof value !== "string") {
+		return;
+	}
+	const trimmed = value.trim();
+	return trimmed ? trimmed.slice(0, 200) : undefined;
+}
+
+/** The cards of one later page of the directory, for infinite scroll. */
+export async function loadDirectoryPage(
+	view: {
+		category?: unknown;
+		q?: unknown;
+		sort?: unknown;
+		type?: unknown;
+		view?: unknown;
+	},
+	page: unknown
+) {
+	const type = parseDirectoryType(
+		typeof view?.type === "string" ? view.type : undefined
+	);
+	const q = filterValue(view?.q);
+	const componentsView = parseComponentsView(type.id, filterValue(view?.view));
+	const sort = parseDirectorySort(
+		type.id,
+		componentsView,
+		filterValue(view?.sort)
+	);
+	const showChanged = sort === "updated";
+	if (componentsView === "all") {
+		const components = await fetchComponentsPage({
+			page: listPage(page),
+			q,
+			sort,
+		});
+		return components.map((component) => (
+			<ComponentListCard
+				key={component.entry._id}
+				showChanged={showChanged}
+				{...component}
+			/>
+		));
+	}
+	const items = await fetchDirectoryPage({
+		category: filterValue(view?.category),
+		page: listPage(page),
+		q,
+		sort,
+		type: type.id,
+	});
+	return items.map((entry) => (
+		<CatalogEntryCard entry={entry} key={entry._id} showChanged={showChanged} />
+	));
+}
