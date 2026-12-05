@@ -1,7 +1,6 @@
 export {
 	linkNewsOutlets,
 	type OutletBackfillDeps,
-	type OutletBackfillOptions,
 	type OutletBackfillResult,
 	runOutletBackfill,
 } from "./backfill.ts";
@@ -19,3 +18,4 @@ export {
 	type OutletLinker,
 } from "./outlet-link.ts";
 export { cleanOutletName, outletName } from "./outlet-name.ts";
+export type { SweepOptions } from "./sweep-parts.ts";

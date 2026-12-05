@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ENTRY_SAVE } from "@/src/components/entry-page/entry-header";
 import { EntryPage } from "@/src/components/entry-page/entry-page";
 import { InterceptedModal } from "@/src/components/intercepted-modal";
 import { SavePopover } from "@/src/components/save-popover";
@@ -26,7 +27,19 @@ export async function EntryModal({
 		<InterceptedModal label={entry.name}>
 			<ViewTracker kind={entry.kind} slug={entry.slug} />
 			<EntryPage
-				actions={<SavePopover entryId={entry._id} size="md" />}
+				actions={[
+					{
+						id: "save",
+						pin: true,
+						node: (
+							<SavePopover
+								className={ENTRY_SAVE}
+								entryId={entry._id}
+								size="md"
+							/>
+						),
+					},
+				]}
 				entry={entry}
 				kind={kind}
 			/>

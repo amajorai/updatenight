@@ -19,6 +19,7 @@
  *   bun run bulk status
  *   bun run bulk deal-invites --campaign <slug> --kind invite|reminder [--dry-run] [--out <dir>]
  *   bun run bulk outlets  [--limit N] [--dry-run]  (a publisher profile for the outlet of every news story)
+ *   bun run bulk makers   [--limit N] [--dry-run]  (a publisher profile for the maker of every tool)
  *
  * deal-invites is a dry run unless both send switches are set
  * (DEALS_EMAIL_ENABLED and DEALS_EMAIL_TEMPLATE_APPROVED) and --dry-run is

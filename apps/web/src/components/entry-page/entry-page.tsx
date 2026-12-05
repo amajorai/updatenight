@@ -7,6 +7,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EntryHeader } from "@/src/components/entry-page/entry-header";
+import type { OverflowItem } from "@/src/components/entry-page/overflow-row";
 import { ImageCarousel } from "@/src/components/image-carousel";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
 import { categoryChipHref } from "@/src/lib/seo/landings";
@@ -140,9 +141,14 @@ function Showcase({ entry }: { entry: EntryDetail }) {
 	}
 	return (
 		<div className="rounded-3xl bg-frame p-3 sm:p-8 lg:p-12">
-			<div className="overflow-hidden rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]">
-				<ImageCarousel images={real} name={entry.name} />
-			</div>
+			{/* The ring and shadow hold the pictures only; the step player sits
+			    under them on the frame, in the page colour so it reads there. */}
+			<ImageCarousel
+				frameClassName="overflow-hidden rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]"
+				images={real}
+				name={entry.name}
+				playerSurface="var(--background)"
+			/>
 		</div>
 	);
 }
@@ -157,7 +163,7 @@ export function EntryPage({
 	entry,
 	kind,
 }: {
-	actions?: ReactNode;
+	actions?: OverflowItem[];
 	/** Shown under the write-up, for example related links and share tools. */
 	children?: ReactNode;
 	entry: EntryDetail;

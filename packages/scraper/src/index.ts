@@ -30,6 +30,7 @@ export {
 	runGithubImport,
 	runTelegramImport,
 } from "./imports.ts";
+export * from "./makers/index.ts";
 export * from "./outlets/index.ts";
 export {
 	backfillImages,

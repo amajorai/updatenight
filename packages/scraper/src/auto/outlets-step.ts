@@ -5,38 +5,33 @@
  * written; this step catches the rest.
  */
 import type { PipelineDeps } from "../bulk/deps.ts";
-import { errorMessage } from "../error-text.ts";
 import {
 	linkNewsOutlets,
 	type OutletBackfillResult,
 } from "../outlets/backfill.ts";
+import { runSweepStep } from "./sweep-step.ts";
 
 /**
  * Runs the sweep and saves its result on the job when it linked anything.
- * Never fails the run: the outlet of a story is extra, and the next run
- * tries again.
+ * Never fails the run.
  */
-export async function linkOutletsStep(
+export function linkOutletsStep(
 	pipeline: Pick<PipelineDeps, "log" | "models" | "outlets">,
 	write: (fields: Record<string, unknown>) => Promise<void>
 ): Promise<OutletBackfillResult | undefined> {
 	const { outlets } = pipeline;
 	if (!outlets) {
-		return;
+		return Promise.resolve(undefined);
 	}
-	try {
-		const result = await linkNewsOutlets({
-			log: pipeline.log,
-			News: pipeline.models.News,
-			outlets,
-		});
-		if (result.linked === 0) {
-			return;
-		}
-		await write({ "stats.outlets": result });
-		return result;
-	} catch (error) {
-		pipeline.log(`auto scrape: outlets failed: ${errorMessage(error)}`);
-		return;
-	}
+	return runSweepStep(
+		"outlets",
+		() =>
+			linkNewsOutlets({
+				log: pipeline.log,
+				News: pipeline.models.News,
+				outlets,
+			}),
+		write,
+		pipeline.log
+	);
 }

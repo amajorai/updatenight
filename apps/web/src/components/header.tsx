@@ -11,7 +11,12 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { cn } from "@updatenight/ui/lib/utils";
-import { ChevronDownIcon, MenuIcon, SearchIcon } from "lucide-react";
+import {
+	BookmarkIcon,
+	ChevronDownIcon,
+	MenuIcon,
+	SearchIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -241,13 +246,29 @@ export default function Header() {
 								aria-current={
 									pathname.startsWith(SAVED_HREF) ? "page" : undefined
 								}
-								className={cn(navLinkClass, "hidden sm:inline-flex")}
+								aria-label="Saved"
+								className="hidden size-9 items-center justify-center rounded-full text-foreground/55 outline-none transition-colors hover:bg-frame-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-frame aria-[current=page]:text-foreground sm:inline-flex"
 								href={SAVED_HREF}
+								title="Saved"
 							>
-								Saved
+								{/* The same bookmark as the phone tab bar; filled on the page. */}
+								<BookmarkIcon
+									aria-hidden="true"
+									className={cn(
+										"size-[18px]",
+										pathname.startsWith(SAVED_HREF) && "fill-current"
+									)}
+								/>
 							</Link>
 						)}
-						<div className={cn(!hasSession && "hidden sm:block")}>
+						{/* A flex box, not a block, so the avatar centres on the row like
+							    the bookmark and search instead of sitting on a text line. */}
+						<div
+							className={cn(
+								"flex items-center",
+								!hasSession && "hidden sm:flex"
+							)}
+						>
 							<UserMenu />
 						</div>
 						{!isAdmin && (

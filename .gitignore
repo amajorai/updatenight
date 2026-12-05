@@ -61,3 +61,6 @@ apps/cli/target/
 
 # Skill repo (has its own git at amajorai/updatenight-skill)
 apps/skill/
+
+# Local test logins for agents; never commit
+.claude/test-credentials.md

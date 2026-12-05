@@ -3,6 +3,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { fetchSaveStatus } from "@/src/actions/save-actions";
 import { EntryDetailClient } from "@/src/components/entry-detail-client";
+import {
+	ENTRY_SAVE,
+	ENTRY_SHARE,
+} from "@/src/components/entry-page/entry-header";
 import { EntryPage } from "@/src/components/entry-page/entry-page";
 import { JsonLd } from "@/src/components/json-ld";
 import { SavePopover } from "@/src/components/save-popover";
@@ -70,29 +74,45 @@ export default async function ToolPage({
 			<EntryDetailClient hideBack kind={entry.kind} slug={entry.slug} />
 			<JsonLd data={catalogEntryJsonLd({ ...entry, kind: "tool" })} />
 			<EntryPage
-				actions={
-					<>
-						<SavePopover
-							entryId={entry._id}
-							initialCollectionIds={collectionIds}
-							initialSaved={saved}
-							initialSaveId={saveId}
-							size="md"
-						/>
-						<ToolDetailClient
-							entryKind="tool"
-							entryName={entry.name}
-							entrySlug={entry.slug}
-						/>
-						<PageShare
-							count={{ kind: "tool", slug: entry.slug }}
-							kind="tool"
-							path={`/tools/${entry.slug}`}
-							tagline={entry.tagline}
-							title={entry.name}
-						/>
-					</>
-				}
+				actions={[
+					{
+						id: "save",
+						pin: true,
+						node: (
+							<SavePopover
+								className={ENTRY_SAVE}
+								entryId={entry._id}
+								initialCollectionIds={collectionIds}
+								initialSaved={saved}
+								initialSaveId={saveId}
+								size="md"
+							/>
+						),
+					},
+					{
+						id: "request-update",
+						node: (
+							<ToolDetailClient
+								entryKind="tool"
+								entryName={entry.name}
+								entrySlug={entry.slug}
+							/>
+						),
+					},
+					{
+						id: "share",
+						node: (
+							<PageShare
+								count={{ kind: "tool", slug: entry.slug }}
+								kind="tool"
+								path={`/tools/${entry.slug}`}
+								tagline={entry.tagline}
+								title={entry.name}
+								triggerClassName={ENTRY_SHARE}
+							/>
+						),
+					},
+				]}
 				entry={entry}
 				kind="tool"
 			>

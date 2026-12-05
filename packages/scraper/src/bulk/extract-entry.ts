@@ -147,12 +147,20 @@ export async function buildEntryFields(
 			})
 		: "draft";
 	const kind = answer.kind ?? triageKind;
-	const brandId = await deps
-		.resolveBrandId(
-			{ brandName: answer.brandName, brandWebsite: answer.brandWebsite },
-			repoUrl
-		)
-		.catch(() => undefined);
+	// The publisher the AI names; when it names none, or the lookup fails,
+	// the maker the tool's own addresses name (a draft only joins a maker
+	// that exists). A component has none of its own: it belongs to its
+	// component library.
+	const brandId =
+		(await deps
+			.resolveBrandId(
+				{ brandName: answer.brandName, brandWebsite: answer.brandWebsite },
+				repoUrl
+			)
+			.catch(() => undefined)) ??
+		(kind === "component"
+			? undefined
+			: await deps.makers?.brandIdFor({ homepageUrl, name, repoUrl, status }));
 	const payload = (row.rawPayload ?? {}) as Partial<SharePayload>;
 	const now = deps.now();
 	const fields = compact({
