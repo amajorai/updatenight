@@ -9,6 +9,8 @@ const commentSchema = new Schema(
 		authorName: { type: String, required: true },
 		body: { type: String, required: true, trim: true, maxlength: 800 },
 		createdAt: { type: Date, default: Date.now },
+		// Replies saved before reply likes have no list; they read as liked by nobody.
+		likedBy: { type: [String], default: [] },
 	},
 	{ _id: true, versionKey: false }
 );

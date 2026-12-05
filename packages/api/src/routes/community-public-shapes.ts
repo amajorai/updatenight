@@ -63,17 +63,38 @@ export function publicEvent(event: BuildEventRecord, viewerId?: string) {
 	};
 }
 
+type StoredComment = CommunityPostRecord["comments"][number];
+
+/**
+ * A reply as the public sees it. Who liked it stays private; the reply only
+ * says whether the viewer and the post's author are among them.
+ */
+export function publicComment(
+	comment: StoredComment,
+	postAuthorId: string,
+	viewerId?: string
+) {
+	const likedBy = comment.likedBy ?? [];
+	return {
+		id: comment._id.toString(),
+		author: { handle: comment.authorHandle, name: comment.authorName },
+		authorLiked: likedBy.includes(postAuthorId),
+		body: comment.body,
+		byAuthor: comment.authorId === postAuthorId,
+		createdAt: comment.createdAt,
+		liked: viewerId ? likedBy.includes(viewerId) : false,
+		likeCount: likedBy.length,
+	};
+}
+
 export function publicPost(post: CommunityPostRecord, viewerId?: string) {
 	return {
 		id: post._id.toString(),
 		author: { handle: post.authorHandle, name: post.authorName },
 		body: post.body,
-		comments: post.comments.slice(-5).map((comment) => ({
-			id: comment._id.toString(),
-			author: { handle: comment.authorHandle, name: comment.authorName },
-			body: comment.body,
-			createdAt: comment.createdAt,
-		})),
+		comments: post.comments
+			.slice(-5)
+			.map((comment) => publicComment(comment, post.authorId, viewerId)),
 		commentCount: post.comments.length,
 		createdAt: post.createdAt,
 		liked: viewerId ? post.likedBy.includes(viewerId) : false,
