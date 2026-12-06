@@ -1,3 +1,4 @@
+import { isImageData } from "../picture";
 import {
 	fitHeading,
 	fitPoints,
@@ -16,9 +17,7 @@ import {
 	DISPLAY_TYPE,
 	Foot,
 	Frame,
-	isImageData,
-	LOGO_TILE,
-	LogoTile,
+	LogoPicture,
 	Picture,
 	POINT_GAP,
 	POINT_OFFSET,
@@ -49,7 +48,11 @@ const NAMES: Record<CarouselFormat, [number, number][]> = {
 	],
 };
 
-/** Without a cover the name is the slide, so it is larger. */
+/**
+ * The safety net. A tool should always come with a picture, and the pipeline
+ * leaves out one that has none. If one arrives anyway, its name is the
+ * slide, so it is larger.
+ */
 const NAMES_ALONE: Record<CarouselFormat, [number, number][]> = {
 	portrait: [
 		[136, 1],
@@ -109,16 +112,13 @@ function plan(data: ToolData, format: CarouselFormat) {
 	const gap = GAP[format];
 	const size = TYPE[format].text;
 	const row = Math.round(size * TEXT_LEADING);
-	let picture = 0;
-	if (data.cover) {
-		picture = COVER[format] + gap.block;
-	} else if (data.logo) {
-		picture = LOGO_TILE + gap.block;
-	}
+	// The cover, else the logo in a panel of the same size.
+	const pictured = Boolean(data.cover ?? data.logo);
+	const picture = pictured ? COVER[format] + gap.block : 0;
 	const heading = fitHeading(
 		data.name,
 		INNER,
-		data.cover ? NAMES[format] : NAMES_ALONE[format],
+		pictured ? NAMES[format] : NAMES_ALONE[format],
 		DISPLAY_TYPE
 	);
 	const line = lineOf(data, format);
@@ -174,9 +174,14 @@ export function Tool({
 			) : null}
 			{!data.cover && data.logo ? (
 				<div
-					style={{ display: "flex", flexShrink: 0, marginBottom: gap.block }}
+					style={{
+						display: "flex",
+						flexShrink: 0,
+						marginTop: gap.block,
+						marginBottom: gap.block,
+					}}
 				>
-					<LogoTile src={data.logo} />
+					<LogoPicture height={COVER[format]} src={data.logo} width={INNER} />
 				</div>
 			) : null}
 			<div

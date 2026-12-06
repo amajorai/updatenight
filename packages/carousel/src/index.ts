@@ -1,4 +1,5 @@
 export { type LoadImageOptions, loadImage } from "./images";
+export { hasPicture } from "./picture";
 export {
 	type CarouselOptions,
 	renderCarousel,

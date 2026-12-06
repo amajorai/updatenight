@@ -1,3 +1,4 @@
+import { isImageData } from "../picture";
 import { fitHeading, fitSentences, shortLink, tidy, tidyList } from "../text";
 import { GAP, INK, INNER, MARGIN, SIZES, TYPE } from "../theme";
 import type { CarouselFormat, NewsSlide, SlidePlace } from "../types";
@@ -8,7 +9,6 @@ import {
 	DISPLAY_TYPE,
 	Foot,
 	Frame,
-	isImageData,
 	Picture,
 	Space,
 	TEXT_LEADING,
@@ -34,7 +34,11 @@ const TITLES: Record<CarouselFormat, [number, number][]> = {
 	],
 };
 
-/** Without a picture the title is the slide, so it is larger. */
+/**
+ * The safety net. A story should always come with its picture, and the
+ * pipeline leaves out one that has none. If one arrives anyway, its title is
+ * the slide, so it is larger.
+ */
 const TITLES_ALONE: Record<CarouselFormat, [number, number][]> = {
 	portrait: [
 		[96, 4],

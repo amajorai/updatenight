@@ -37,11 +37,6 @@ export const DISPLAY_TYPE = { tracking: -0.04, weight: 500 } as const;
 /** The line height of the text size, as a multiple of its font size. */
 export const TEXT_LEADING = 1.32;
 
-/** Only a picture loaded by `loadImage` is drawn; any other string is not. */
-export function isImageData(src: string | undefined): src is ImageData {
-	return typeof src === "string" && src.startsWith("data:image/");
-}
-
 /** The height of the top bar and of the bottom row. */
 export const BAR = 40;
 
@@ -223,15 +218,25 @@ export function Picture({
 	);
 }
 
-/** The side of a logo's tile. */
-export const LOGO_TILE = 120;
+/** The side of the logo's tile, as a share of the picture's height. */
+const LOGO_SHARE = 0.44;
 
 /**
- * A maker's logo on a white tile, for a tool without a cover. White, so a
- * dark mark with a clear background still shows.
+ * A tool's picture when it has no cover: the maker's logo in the middle of
+ * a panel of the cover's size, so the slide keeps its shape. The logo is on
+ * a white tile, so a dark mark with a clear background still shows.
  */
-export function LogoTile({ src }: { src: ImageData }) {
-	const inner = Math.round(LOGO_TILE * 0.68);
+export function LogoPicture({
+	height,
+	src,
+	width,
+}: {
+	height: number;
+	src: ImageData;
+	width: number;
+}) {
+	const tile = Math.round(height * LOGO_SHARE);
+	const inner = Math.round(tile * 0.68);
 	return (
 		<div
 			style={{
@@ -239,20 +244,33 @@ export function LogoTile({ src }: { src: ImageData }) {
 				alignItems: "center",
 				justifyContent: "center",
 				flexShrink: 0,
-				width: LOGO_TILE,
-				height: LOGO_TILE,
-				borderRadius: PICTURE_RADIUS * 2,
-				overflow: "hidden",
-				background: INK.text,
+				width,
+				height,
+				borderRadius: PICTURE_RADIUS,
+				background: INK.panel,
 			}}
 		>
-			<img
-				alt=""
-				height={inner}
-				src={src}
-				style={{ width: inner, height: inner, objectFit: "contain" }}
-				width={inner}
-			/>
+			<div
+				style={{
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "center",
+					flexShrink: 0,
+					width: tile,
+					height: tile,
+					borderRadius: Math.round(tile * 0.22),
+					overflow: "hidden",
+					background: INK.text,
+				}}
+			>
+				<img
+					alt=""
+					height={inner}
+					src={src}
+					style={{ width: inner, height: inner, objectFit: "contain" }}
+					width={inner}
+				/>
+			</div>
 		</div>
 	);
 }

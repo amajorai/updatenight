@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { fontsFor } from "./fonts";
 import { loadImage } from "./images";
+import { hasPicture } from "./picture";
 import {
 	fitHeading,
 	fitPoints,
@@ -135,6 +136,33 @@ describe("fitting", () => {
 		);
 		expect(fitted.items.map((item) => item.lines)).toEqual([1, 1]);
 		expect(fitted.height).toBe(98);
+	});
+});
+
+describe("hasPicture", () => {
+	const picture = "data:image/png;base64,AAAA";
+
+	test("a tool passes with a cover or a logo, a story with its picture", () => {
+		expect(hasPicture({ type: "tool", kind: "tool", name: "A" })).toBe(false);
+		expect(
+			hasPicture({ type: "tool", kind: "tool", name: "A", cover: picture })
+		).toBe(true);
+		expect(
+			hasPicture({ type: "tool", kind: "tool", name: "A", logo: picture })
+		).toBe(true);
+		expect(hasPicture({ type: "news", title: "A" })).toBe(false);
+		expect(hasPicture({ type: "news", title: "A", image: picture })).toBe(true);
+		expect(hasPicture({ type: "end" })).toBe(true);
+	});
+
+	test("an address that was not loaded is not a picture", () => {
+		expect(
+			hasPicture({
+				type: "news",
+				title: "A",
+				image: "https://example.com/a.png",
+			})
+		).toBe(false);
 	});
 });
 

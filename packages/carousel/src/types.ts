@@ -1,7 +1,10 @@
 // The data a carousel is drawn from. The pipeline maps Update Night's API
 // to these shapes and passes raw strings: every slide fits, clamps and
-// cleans its own text. Leave a field out when the data does not have it;
-// each slide has a fallback for a missing picture, logo or list.
+// cleans its own text. Leave a field out when the data does not have it.
+//
+// Every tool and story slide shows a picture, the one its card on the site
+// shows. The pipeline leaves out an item without one (see `hasPicture`). A
+// slide without a picture still draws, as a safety net, with words only.
 //
 // The slides are black and white and show little: a picture, a title, one
 // line, a few points and a link. A field marked "not drawn" is accepted, so
@@ -24,7 +27,10 @@ export type ImageData = string;
 export interface ToolSlide {
 	/** Not drawn. */
 	categories?: string[];
-	/** The entry's cover (`ogImage`). Without it the name stands alone. */
+	/**
+	 * The picture the site shows for the entry: its `ogImage`, else its
+	 * first screenshot. Without it the logo is the picture.
+	 */
 	cover?: ImageData;
 	/** The one line under the name when there is no tagline. */
 	description?: string;
@@ -34,7 +40,7 @@ export interface ToolSlide {
 	kind: string;
 	/** The page to send people to: the homepage, else the repository. */
 	link?: string;
-	/** The maker's logo (`brand.logo`), shown when there is no cover. */
+	/** The maker's logo (`brand.logo`): the picture when there is no cover. */
 	logo?: ImageData;
 	/** Not drawn. */
 	maker?: string;
@@ -50,6 +56,7 @@ export interface ToolSlide {
 export interface NewsSlide {
 	/** Not drawn. */
 	category?: string;
+	/** The article's picture. */
 	image?: ImageData;
 	/** The first one is the line under the title when nothing else is given. */
 	points?: string[];
