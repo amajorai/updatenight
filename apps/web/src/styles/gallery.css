@@ -21,6 +21,12 @@
 	--color-frame-hover: var(--frame-hover);
 	--color-frame-ink: var(--frame-ink);
 	--font-display: var(--font-display-serif), "Times New Roman", serif;
+	/*
+	 * The shared UI theme sets --font-sans to itself, which leaves `font-sans`
+	 * empty: it then inherits, so inside a font-display heading it stayed serif.
+	 * Point it at Geist, the face the body already uses.
+	 */
+	--font-sans: var(--font-geist-sans), sans-serif;
 }
 
 /*
