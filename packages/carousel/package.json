@@ -1,0 +1,30 @@
+{
+  "name": "@updatenight/carousel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./images": {
+      "default": "./src/images.ts"
+    },
+    "./types": {
+      "default": "./src/types.ts"
+    }
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "samples": "bun scripts/samples.ts"
+  },
+  "dependencies": {
+    "@takumi-rs/image-response": "^1.1.2",
+    "react": "^19.2.5"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/react": "^19.2.14",
+    "typescript": "^6"
+  }
+}
