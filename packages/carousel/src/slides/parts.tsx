@@ -117,7 +117,10 @@ export function Frame({
 	);
 }
 
-/** The empty space of a slide. It takes whatever height is left over. */
+/**
+ * The empty space of a slide. It takes whatever height is left over, and
+ * stands above the content, so every slide sits on its bottom margin.
+ */
 export function Space() {
 	return <div style={{ display: "flex", flex: 1 }} />;
 }

@@ -157,7 +157,9 @@ export function Tool({
 	const fit = plan(data, format);
 	return (
 		<Frame place={place}>
-			{/* With a cover the words follow it. Without one they stand low. */}
+			{/* Everything stands on the bottom margin: the cover, then the words
+			    under it, then the link. The empty space is above them. */}
+			<Space />
 			{data.cover ? (
 				<div
 					style={{
@@ -169,9 +171,7 @@ export function Tool({
 				>
 					<Picture height={COVER[format]} src={data.cover} width={INNER} />
 				</div>
-			) : (
-				<Space />
-			)}
+			) : null}
 			{!data.cover && data.logo ? (
 				<div
 					style={{ display: "flex", flexShrink: 0, marginBottom: gap.block }}
@@ -203,11 +203,7 @@ export function Tool({
 			{fit.points.length > 0 ? (
 				<Points before={gap.part} items={fit.points} size={size} />
 			) : null}
-			{data.cover ? (
-				<Space />
-			) : (
-				<div style={{ display: "flex", flexShrink: 0, height: gap.block }} />
-			)}
+			<div style={{ display: "flex", flexShrink: 0, height: gap.block }} />
 			<Foot left={data.link} place={place} />
 		</Frame>
 	);

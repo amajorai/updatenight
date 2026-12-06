@@ -140,7 +140,9 @@ export function News({
 	const fit = plan(data, format);
 	return (
 		<Frame place={place}>
-			{/* With a picture the words follow it. Without one they stand low. */}
+			{/* Everything stands on the bottom margin: the picture, then the words
+			    under it, then the link. The empty space is above them. */}
+			<Space />
 			{data.image ? (
 				<div
 					style={{
@@ -152,9 +154,7 @@ export function News({
 				>
 					<Picture height={PICTURE[format]} src={data.image} width={INNER} />
 				</div>
-			) : (
-				<Space />
-			)}
+			) : null}
 			{data.source ? (
 				<div
 					style={{
@@ -186,11 +186,7 @@ export function News({
 					{fit.line.text}
 				</Text>
 			) : null}
-			{data.image ? (
-				<Space />
-			) : (
-				<div style={{ display: "flex", flexShrink: 0, height: gap.block }} />
-			)}
+			<div style={{ display: "flex", flexShrink: 0, height: gap.block }} />
 			<Foot left={data.link} place={place} />
 		</Frame>
 	);
