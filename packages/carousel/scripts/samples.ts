@@ -117,7 +117,7 @@ async function newsSlide(story: Story): Promise<Slide> {
 async function write(folder: string, name: string, slides: Slide[]) {
 	for (const format of FORMATS) {
 		const started = performance.now();
-		const pages = await renderCarousel(slides, format);
+		const pages = await renderCarousel(slides, format, { date: day });
 		for (const [index, page] of pages.entries()) {
 			const type = slides[index]?.type ?? "slide";
 			const file = `${name}-${format}-${index + 1}-${type}.png`;
@@ -141,48 +141,25 @@ const day =
 	entries[0]?.publishedAt?.slice(0, 10) ??
 	new Date().toISOString().slice(0, 10);
 
-// A full day: cover, three tools, two stories, end.
+// The newest tools and stories of the day.
 const tools = await Promise.all(entries.slice(0, 3).map(toolSlide));
 const withPicture = stories.filter((story) => story.image).slice(0, 1);
 const withoutPicture = stories.filter((story) => !story.image).slice(0, 1);
 const news = await Promise.all(
 	[...withPicture, ...withoutPicture].map(newsSlide)
 );
-const covers = tools
-	.map((tool) => tool.cover)
-	.filter((cover) => cover !== undefined);
-const full: Slide[] = [
-	{
-		type: "cover",
-		date: day,
-		toolCount: tools.length,
-		newsCount: news.length,
-		names: [
-			...tools.map((tool) => tool.name),
-			...news.map((slide) => (slide.type === "news" ? slide.title : "")),
-		],
-		covers,
-	},
-	...tools,
-	...news,
-	{ type: "end" },
-];
+// A full day: the first tool leads, then the other tools, the stories and
+// the end slide. There is no cover slide.
+const full: Slide[] = [...tools, ...news, { type: "end" }];
 await write(folder, "day", full);
 
-// The hard cases, as one carousel: nothing but text on the cover, a tool
-// with no cover, logo, points or facts, very long names, a story with a
+// The hard cases, as one carousel: a lead tool with no cover, logo, points
+// or facts, very long names, a story with a
 // picture and no points, a story with only a title, and a tool with a
 // Chinese name, with Japanese and Korean in its text.
 const longest = [...entries].sort((a, b) => b.name.length - a.name.length)[0];
 const first = tools[0];
 const edge: Slide[] = [
-	{
-		type: "cover",
-		date: day,
-		toolCount: 1,
-		newsCount: 0,
-		names: tools.map((tool) => tool.name),
-	},
 	...(first
 		? [
 				{

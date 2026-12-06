@@ -6,6 +6,10 @@
 // The slides are black and white and show little: a picture, a title, one
 // line, a few points and a link. A field marked "not drawn" is accepted, so
 // a caller need not change, and is left off the slide.
+//
+// There is no cover slide: a carousel opens on its first tool or story, so
+// every post has a face of its own. The first slide also shows the day (see
+// `SlidePlace.date`) and says to swipe.
 
 /** 1080x1350 for Instagram and LinkedIn, 1080x1080 for X. */
 export type CarouselFormat = "portrait" | "square";
@@ -15,22 +19,6 @@ export type CarouselFormat = "portrait" | "square";
  * ignores any other string, so a render never reads the network.
  */
 export type ImageData = string;
-
-/** The first slide: the date and what is inside. */
-export interface CoverSlide {
-	/** Not drawn: the cover slide is type only. */
-	covers?: ImageData[];
-	/** The day of the carousel, as `YYYY-MM-DD`. */
-	date: string;
-	/**
-	 * The names of the tools and stories inside, in slide order. The first
-	 * three tools are named in the line under the headline.
-	 */
-	names?: string[];
-	newsCount: number;
-	toolCount: number;
-	type: "cover";
-}
 
 /** A tool, agent skill, MCP server, component library or component. */
 export interface ToolSlide {
@@ -89,10 +77,15 @@ export interface EndSlide {
 	url?: string;
 }
 
-export type Slide = CoverSlide | EndSlide | NewsSlide | ToolSlide;
+export type Slide = EndSlide | NewsSlide | ToolSlide;
 
 /** Where a slide sits in its carousel. */
 export interface SlidePlace {
+	/**
+	 * The day of the carousel, as `YYYY-MM-DD`. The first slide shows it
+	 * beside the site's name, so a slide seen alone says what it is.
+	 */
+	date?: string;
 	format: CarouselFormat;
 	/** 0 for the first slide. */
 	index: number;

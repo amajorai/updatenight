@@ -1,9 +1,12 @@
 export { type LoadImageOptions, loadImage } from "./images";
-export { renderCarousel, renderSlide } from "./render";
+export {
+	type CarouselOptions,
+	renderCarousel,
+	renderSlide,
+} from "./render";
 export { compact, SIZES } from "./theme";
 export {
 	type CarouselFormat,
-	type CoverSlide,
 	type EndSlide,
 	type ImageData,
 	MAX_SLIDES,

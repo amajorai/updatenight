@@ -1,5 +1,4 @@
 import type { Slide, SlidePlace } from "../types";
-import { Cover } from "./cover";
 import { End } from "./end";
 import { News } from "./news";
 import { Tool } from "./tool";
@@ -13,8 +12,6 @@ export function SlideView({
 	slide: Slide;
 }) {
 	switch (slide.type) {
-		case "cover":
-			return <Cover place={place} slide={slide} />;
 		case "tool":
 			return <Tool place={place} slide={slide} />;
 		case "news":

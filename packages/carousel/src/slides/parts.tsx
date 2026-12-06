@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { FONT_FAMILY } from "../fonts";
 import { LOGO_DATA_URI } from "../logo";
+import { longDate } from "../text";
 import { GAP, INK, MARGIN, TYPE } from "../theme";
 import type { ImageData, SlidePlace } from "../types";
 
@@ -46,9 +47,13 @@ export const BAR = 40;
 
 const MARK = 32;
 
-/** The mark and name on the left, the slide's number on the right. */
+/**
+ * The mark and name on the left, the slide's number on the right. The first
+ * slide is the face of the post, so it also says which day it is.
+ */
 function TopBar({ place }: { place: SlidePlace }) {
 	const size = TYPE[place.format].small;
+	const date = place.index === 0 ? longDate(place.date) : "";
 	return (
 		<div
 			style={{
@@ -70,6 +75,18 @@ function TopBar({ place }: { place: SlidePlace }) {
 				<span style={{ display: "flex", fontSize: size, fontWeight: 500 }}>
 					{SITE_NAME}
 				</span>
+				{date ? (
+					<span
+						style={{
+							display: "flex",
+							marginLeft: 6,
+							fontSize: size,
+							color: INK.soft,
+						}}
+					>
+						{date}
+					</span>
+				) : null}
 			</div>
 			<span
 				style={{
@@ -125,17 +142,13 @@ export function Space() {
 	return <div style={{ display: "flex", flex: 1 }} />;
 }
 
-/** The bottom row: one small line on the left, and one on the right. */
-export function Foot({
-	left,
-	place,
-	right,
-}: {
-	left?: string;
-	place: SlidePlace;
-	right?: string;
-}) {
+/**
+ * The bottom row: one small line on the left. On the first slide of several
+ * the right says to swipe.
+ */
+export function Foot({ left, place }: { left?: string; place: SlidePlace }) {
 	const size = TYPE[place.format].small;
+	const right = place.index === 0 && place.total > 1 ? "Swipe →" : "";
 	return (
 		<div
 			style={{

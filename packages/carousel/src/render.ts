@@ -42,10 +42,19 @@ export async function renderSlide(
 	return Buffer.from(await response.arrayBuffer());
 }
 
-/** Draw every slide of a carousel in one format, in order. */
+export interface CarouselOptions {
+	/** The day of the carousel, as `YYYY-MM-DD`, shown on the first slide. */
+	date?: string;
+}
+
+/**
+ * Draw every slide of a carousel in one format, in order. The first slide
+ * is the face of the post: a tool or a story, never a cover.
+ */
 export function renderCarousel(
 	slides: Slide[],
-	format: CarouselFormat
+	format: CarouselFormat,
+	options: CarouselOptions = {}
 ): Promise<Buffer[]> {
 	if (slides.length === 0 || slides.length > MAX_SLIDES) {
 		throw new Error(
@@ -54,7 +63,12 @@ export function renderCarousel(
 	}
 	return Promise.all(
 		slides.map((slide, index) =>
-			renderSlide(slide, { format, index, total: slides.length })
+			renderSlide(slide, {
+				date: options.date,
+				format,
+				index,
+				total: slides.length,
+			})
 		)
 	);
 }

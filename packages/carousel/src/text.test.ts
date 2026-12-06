@@ -6,6 +6,7 @@ import {
 	fitPoints,
 	fitSentences,
 	linesOf,
+	longDate,
 	shortLink,
 	tidy,
 	tidyList,
@@ -21,6 +22,15 @@ describe("tidy", () => {
 
 	test("keeps the clean, non-empty items of a list", () => {
 		expect(tidyList([" a ", "", "\u{1F389}", "b", "c"], 2)).toEqual(["a", "b"]);
+	});
+});
+
+describe("longDate", () => {
+	test("writes a day out, and nothing for what is not a day", () => {
+		expect(longDate("2026-12-06")).toBe("Sunday 6 December");
+		expect(longDate("2026-12-06T09:57:43Z")).toBe("Sunday 6 December");
+		expect(longDate("soon")).toBe("");
+		expect(longDate(undefined)).toBe("");
 	});
 });
 

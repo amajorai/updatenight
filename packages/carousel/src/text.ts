@@ -90,6 +90,25 @@ export function widthOf(text: string, type: Type): number {
 	return (units * type.size) / 1000;
 }
 
+const DAY = /^(\d{4})-(\d{2})-(\d{2})/;
+
+/** "2026-12-06" as "Sunday 6 December". Nothing when it is not a date. */
+export function longDate(date: string | undefined): string {
+	const match = DAY.exec(date ?? "");
+	if (!match) {
+		return "";
+	}
+	const day = new Date(
+		Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+	);
+	return new Intl.DateTimeFormat("en-GB", {
+		day: "numeric",
+		month: "long",
+		timeZone: "UTC",
+		weekday: "long",
+	}).format(day);
+}
+
 const PART = /[\u2e80-\u{10ffff}]|[^\s\u2e80-\u{10ffff}]+/gu;
 
 interface Part {
