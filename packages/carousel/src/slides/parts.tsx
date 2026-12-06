@@ -185,7 +185,11 @@ export function Foot({ left, place }: { left?: string; place: SlidePlace }) {
 
 const PICTURE_RADIUS = 14;
 
-/** A picture cropped to fill its box. The one place a slide has colour. */
+/**
+ * A picture, whole and in its own shape: the caller gives the size it fits
+ * in (see `fitPicture`), so nothing is cropped and nothing is put behind
+ * it. The one place a slide has colour.
+ */
 export function Picture({
 	height,
 	src,
@@ -204,39 +208,28 @@ export function Picture({
 				height,
 				borderRadius: PICTURE_RADIUS,
 				overflow: "hidden",
-				background: INK.panel,
 			}}
 		>
 			<img
 				alt=""
 				height={height}
 				src={src}
-				style={{ width, height, objectFit: "cover" }}
+				style={{ width, height, objectFit: "contain" }}
 				width={width}
 			/>
 		</div>
 	);
 }
 
-/** The side of the logo's tile, as a share of the picture's height. */
-const LOGO_SHARE = 0.44;
+/** The side of a logo's tile. */
+export const LOGO_TILE = { portrait: 280, square: 220 } as const;
 
 /**
- * A tool's picture when it has no cover: the maker's logo in the middle of
- * a panel of the cover's size, so the slide keeps its shape. The logo is on
- * a white tile, so a dark mark with a clear background still shows.
+ * A tool's picture when it has no cover: the maker's logo, whole, on a white
+ * tile, so a dark mark with a clear background still shows.
  */
-export function LogoPicture({
-	height,
-	src,
-	width,
-}: {
-	height: number;
-	src: ImageData;
-	width: number;
-}) {
-	const tile = Math.round(height * LOGO_SHARE);
-	const inner = Math.round(tile * 0.68);
+export function LogoTile({ side, src }: { side: number; src: ImageData }) {
+	const inner = Math.round(side * 0.68);
 	return (
 		<div
 			style={{
@@ -244,33 +237,20 @@ export function LogoPicture({
 				alignItems: "center",
 				justifyContent: "center",
 				flexShrink: 0,
-				width,
-				height,
-				borderRadius: PICTURE_RADIUS,
-				background: INK.panel,
+				width: side,
+				height: side,
+				borderRadius: Math.round(side * 0.2),
+				overflow: "hidden",
+				background: INK.text,
 			}}
 		>
-			<div
-				style={{
-					display: "flex",
-					alignItems: "center",
-					justifyContent: "center",
-					flexShrink: 0,
-					width: tile,
-					height: tile,
-					borderRadius: Math.round(tile * 0.22),
-					overflow: "hidden",
-					background: INK.text,
-				}}
-			>
-				<img
-					alt=""
-					height={inner}
-					src={src}
-					style={{ width: inner, height: inner, objectFit: "contain" }}
-					width={inner}
-				/>
-			</div>
+			<img
+				alt=""
+				height={inner}
+				src={src}
+				style={{ width: inner, height: inner, objectFit: "contain" }}
+				width={inner}
+			/>
 		</div>
 	);
 }

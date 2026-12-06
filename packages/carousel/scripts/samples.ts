@@ -3,11 +3,14 @@
 //   bun scripts/samples.ts [output folder] [YYYY-MM-DD]
 // It writes one PNG per slide and format. Every tool and story slide has a
 // picture, as in a real post: an item without one is left out. The "edge"
-// set has the hard cases (a tool with only a logo, very long names, other
-// scripts) and the "bare" set the safety net, a slide without a picture.
+// set has the hard cases (a tool with only a logo, tall pictures, very long
+// names, other scripts) and the "bare" set the safety net, a slide without a
+// picture.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { ImageResponse } from "@takumi-rs/image-response";
+import { createElement } from "react";
 import {
 	type CarouselFormat,
 	compact,
@@ -18,6 +21,7 @@ import {
 	type Slide,
 	type ToolSlide,
 } from "../src/index";
+import { sizeOf } from "../src/picture";
 
 const API = "https://api.updatenight.com/api";
 const FORMATS: CarouselFormat[] = ["portrait", "square"];
@@ -120,6 +124,53 @@ async function newsSlide(story: Story): Promise<NewsSlide> {
 	};
 }
 
+const PHONE = { width: 780, height: 1688 };
+
+/**
+ * EXAMPLE DATA: a tall picture, as a phone screenshot of a tool's site would
+ * be. No tool of the day has one, and a slide must show it whole.
+ */
+async function phonePicture(): Promise<string> {
+	const block = (height: number, background: string) =>
+		createElement("div", {
+			style: { display: "flex", height, borderRadius: 28, background },
+		});
+	const page = createElement(
+		"div",
+		{
+			style: {
+				display: "flex",
+				flexDirection: "column",
+				gap: 36,
+				width: "100%",
+				height: "100%",
+				padding: 56,
+				background: "#f3f2ee",
+				color: "#151515",
+				fontSize: 60,
+				fontWeight: 600,
+				letterSpacing: "-0.03em",
+				lineHeight: 1.1,
+			},
+		},
+		"Example phone screenshot",
+		block(560, "#2a62f5"),
+		block(180, "#dcdad3"),
+		block(180, "#dcdad3"),
+		block(180, "#dcdad3"),
+		block(140, "#151515")
+	);
+	const image = new ImageResponse(page, { ...PHONE, format: "png" });
+	const bytes = Buffer.from(await image.arrayBuffer());
+	return `data:image/png;base64,${bytes.toString("base64")}`;
+}
+
+/** Height over width: the larger, the taller the picture. */
+function tallness(image: string | undefined): number {
+	const size = sizeOf(image);
+	return size ? size.height / size.width : 0;
+}
+
 async function write(folder: string, name: string, slides: Slide[]) {
 	for (const format of FORMATS) {
 		const started = performance.now();
@@ -158,16 +209,22 @@ async function pictured<T extends Slide>(
 
 // The newest tools and stories of the day that have a picture.
 const tools = await pictured(entries.slice(0, 8).map(toolSlide), 5);
-const news = await pictured(stories.slice(0, 8).map(newsSlide), 2);
+const pool = await pictured(stories.slice(0, 12).map(newsSlide), 12);
+const news = pool.slice(0, 2);
 // A full day: the first tool leads, then the other tools, the stories and
 // the end slide. There is no cover slide.
 const full: Slide[] = [...tools.slice(0, 3), ...news, { type: "end" }];
 await write(folder, "day", full);
 
-// The hard cases, as one carousel: a lead tool with only a logo, very long
-// names, a story with nothing but its title and picture, and a tool with a
-// Chinese name, with Japanese and Korean in its text. The two made-up tools
-// borrow the cover of a real one, as no slide goes without a picture.
+// The hard cases, as one carousel: a lead tool with only a logo, pictures
+// of other shapes than a cover (the longest name's is tall, a phone
+// screenshot is very tall, the story's is the tallest of the day), very
+// long names, and a tool with a Chinese name, with Japanese and Korean in
+// its text. Two made-up tools borrow the cover of a real one, as no slide
+// goes without a picture.
+const tallStory = [...pool].sort(
+	(a, b) => tallness(b.image) - tallness(a.image)
+)[0];
 const longest = [...entries].sort((a, b) => b.name.length - a.name.length)[0];
 const first = tools.find((tool) => tool.logo) ?? tools[0];
 const edge: Slide[] = [
@@ -187,16 +244,16 @@ const edge: Slide[] = [
 		cover: tools[3]?.cover,
 		link: "https://github.com/a-long-organisation-name/a-very-long-repository-name",
 	},
-	...(news[0] ? [{ ...news[0], points: undefined }] : []),
-	...(news[1]
-		? [
-				{
-					type: "news" as const,
-					title: news[1].title,
-					image: news[1].image,
-				},
-			]
-		: []),
+	{
+		type: "tool",
+		kind: "tool",
+		name: "Pocket Notes",
+		tagline: "An example tool whose only picture is a phone screenshot.",
+		points: ["The picture is shown whole", "It is as tall as the room allows"],
+		cover: await phonePicture(),
+		link: "https://example.com/pocket-notes",
+	},
+	...(tallStory ? [tallStory] : []),
 	{
 		type: "tool",
 		kind: "tool",

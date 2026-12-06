@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { fontsFor } from "./fonts";
 import { loadImage } from "./images";
-import { hasPicture } from "./picture";
+import { fitPicture, hasPicture, sizeOf } from "./picture";
 import {
 	fitHeading,
 	fitPoints,
@@ -163,6 +163,69 @@ describe("hasPicture", () => {
 				image: "https://example.com/a.png",
 			})
 		).toBe(false);
+	});
+});
+
+describe("a picture's own size", () => {
+	const url = (type: string, bytes: number[]) =>
+		`data:image/${type};base64,${Buffer.from(bytes).toString("base64")}`;
+	const pad = (count: number) => new Array<number>(count).fill(0);
+
+	test("is read from a PNG, a GIF, a JPEG and a WebP", () => {
+		const png = [
+			...[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+			...[0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52],
+			...[0, 0, 0x04, 0xb0, 0, 0, 0x02, 0x76],
+		];
+		expect(sizeOf(url("png", png))).toEqual({ height: 630, width: 1200 });
+		const gif = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x0c, 0x03, 0x98, 0x06];
+		expect(sizeOf(url("gif", gif))).toEqual({ height: 1688, width: 780 });
+		// A JPEG with one segment before the frame that has the size.
+		const jpeg = [
+			...[0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00],
+			...[0xff, 0xc2, 0x00, 0x11, 0x08, 0x02, 0xd0, 0x05, 0x00],
+			...pad(12),
+		];
+		expect(sizeOf(url("jpeg", jpeg))).toEqual({ height: 720, width: 1280 });
+		const webp = [
+			...[0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50],
+			...[0x56, 0x50, 0x38, 0x58, 10, 0, 0, 0, 0, 0, 0, 0],
+			...[0xaf, 0x04, 0x00, 0x9d, 0x02, 0x00],
+		];
+		expect(sizeOf(url("webp", webp))).toEqual({ height: 670, width: 1200 });
+	});
+
+	test("is nothing for what is not a picture or is cut short", () => {
+		expect(sizeOf(undefined)).toBeUndefined();
+		expect(sizeOf("https://example.com/a.png")).toBeUndefined();
+		expect(sizeOf(url("png", [0x89, 0x50, 0x4e, 0x47]))).toBeUndefined();
+		expect(sizeOf(url("jpeg", [0xff, 0xd8, 0xff]))).toBeUndefined();
+	});
+});
+
+describe("fitPicture", () => {
+	test("a picture is as wide as the text when there is room", () => {
+		expect(fitPicture({ height: 630, width: 1200 }, 936, 600)).toEqual({
+			height: 491,
+			width: 936,
+		});
+	});
+
+	test("a tall picture is made smaller in its own shape, never cropped", () => {
+		const fit = fitPicture({ height: 1688, width: 780 }, 936, 600);
+		expect(fit).toEqual({ height: 600, width: 277 });
+		expect(fit.width / fit.height).toBeCloseTo(780 / 1688, 2);
+	});
+
+	test("a picture of an unknown size takes a cover's shape", () => {
+		expect(fitPicture(undefined, 936, 900)).toEqual({
+			height: 491,
+			width: 936,
+		});
+		expect(fitPicture({ height: 630, width: 1200 }, 936, -20)).toEqual({
+			height: 0,
+			width: 0,
+		});
 	});
 });
 

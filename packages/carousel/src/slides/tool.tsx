@@ -1,4 +1,4 @@
-import { isImageData } from "../picture";
+import { fitPicture, isImageData, sizeOf } from "../picture";
 import {
 	fitHeading,
 	fitPoints,
@@ -17,7 +17,8 @@ import {
 	DISPLAY_TYPE,
 	Foot,
 	Frame,
-	LogoPicture,
+	LOGO_TILE,
+	LogoTile,
 	Picture,
 	POINT_GAP,
 	POINT_OFFSET,
@@ -27,8 +28,12 @@ import {
 	Text,
 } from "./parts";
 
-/** The height of the cover. In portrait it keeps the cover's own shape. */
-const COVER = { portrait: Math.round(INNER * (630 / 1200)), square: 380 };
+/**
+ * The height a picture keeps before the points give way to it: that of a
+ * usual cover (1200x630) at the full width. A picture is never cropped: it
+ * is as wide as the text, or smaller in its own shape when it is too tall.
+ */
+const KEPT = Math.round(INNER * (630 / 1200));
 
 /** The sizes a name may take under a cover, each with its lines. */
 const NAMES: Record<CarouselFormat, [number, number][]> = {
@@ -107,39 +112,56 @@ function lineOf(data: ToolData, format: CarouselFormat) {
 		: { lines: 0, text: "" };
 }
 
-/** What fits: the size of the name, the line under it, and the points. */
+/** The picture's own height at its widest: the cover, else the logo's tile. */
+function tallest(data: ToolData, format: CarouselFormat): number {
+	if (data.cover) {
+		return fitPicture(sizeOf(data.cover), INNER, Number.POSITIVE_INFINITY)
+			.height;
+	}
+	return data.logo ? LOGO_TILE[format] : 0;
+}
+
+/**
+ * What fits. The name and the line under it come first. The picture then
+ * takes the room they leave, up to its own height, and the points what is
+ * left after a picture of a cover's height.
+ */
 function plan(data: ToolData, format: CarouselFormat) {
 	const gap = GAP[format];
 	const size = TYPE[format].text;
 	const row = Math.round(size * TEXT_LEADING);
-	// The cover, else the logo in a panel of the same size.
-	const pictured = Boolean(data.cover ?? data.logo);
-	const picture = pictured ? COVER[format] + gap.block : 0;
+	const natural = tallest(data, format);
 	const heading = fitHeading(
 		data.name,
 		INNER,
-		pictured ? NAMES[format] : NAMES_ALONE[format],
+		natural > 0 ? NAMES[format] : NAMES_ALONE[format],
 		DISPLAY_TYPE
 	);
 	const line = lineOf(data, format);
-	// What is left for the points, in pixels of height.
-	const used =
-		MARGIN * 2 +
-		BAR * 2 +
-		gap.block * 2 +
-		picture +
-		heading.lines * Math.round(heading.size * NAME_LEADING) +
-		(line.lines > 0 ? gap.tight + line.lines * row : 0) +
-		gap.part;
+	// What is left for the picture and the points, in pixels of height.
+	const room =
+		SIZES[format].height -
+		MARGIN * 2 -
+		BAR * 2 -
+		gap.block * 2 -
+		(natural > 0 ? gap.part : 0) -
+		heading.lines * Math.round(heading.size * NAME_LEADING) -
+		(line.lines > 0 ? gap.tight + line.lines * row : 0);
 	const points = fitPoints(
 		data.points,
 		{ size },
 		INNER - POINT_OFFSET,
-		SIZES[format].height - used,
+		room - Math.min(natural, KEPT) - gap.part,
 		row,
 		POINT_GAP
 	);
-	return { heading, line, points: points.items };
+	const taken = points.items.length > 0 ? points.height + gap.part : 0;
+	return {
+		heading,
+		line,
+		picture: fitPicture(sizeOf(data.cover), INNER, room - taken),
+		points: points.items,
+	};
 }
 
 /** A tool: its picture, its name, one line, up to three points, its link. */
@@ -165,11 +187,15 @@ export function Tool({
 					style={{
 						display: "flex",
 						flexShrink: 0,
-						marginTop: gap.block,
+						marginTop: gap.part,
 						marginBottom: gap.block,
 					}}
 				>
-					<Picture height={COVER[format]} src={data.cover} width={INNER} />
+					<Picture
+						height={fit.picture.height}
+						src={data.cover}
+						width={fit.picture.width}
+					/>
 				</div>
 			) : null}
 			{!data.cover && data.logo ? (
@@ -177,11 +203,11 @@ export function Tool({
 					style={{
 						display: "flex",
 						flexShrink: 0,
-						marginTop: gap.block,
+						marginTop: gap.part,
 						marginBottom: gap.block,
 					}}
 				>
-					<LogoPicture height={COVER[format]} src={data.logo} width={INNER} />
+					<LogoTile side={LOGO_TILE[format]} src={data.logo} />
 				</div>
 			) : null}
 			<div

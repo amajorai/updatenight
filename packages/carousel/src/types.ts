@@ -5,6 +5,9 @@
 // Every tool and story slide shows a picture, the one its card on the site
 // shows. The pipeline leaves out an item without one (see `hasPicture`). A
 // slide without a picture still draws, as a safety net, with words only.
+// A picture is drawn whole, in its own shape: as wide as the text, or
+// smaller when it is too tall for the room the words leave. It is never
+// cropped, and nothing but the black ground is around it.
 //
 // The slides are black and white and show little: a picture, a title, one
 // line, a few points and a link. A field marked "not drawn" is accepted, so

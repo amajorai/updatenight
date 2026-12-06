@@ -1,5 +1,12 @@
-import { isImageData } from "../picture";
-import { fitHeading, fitSentences, shortLink, tidy, tidyList } from "../text";
+import { fitPicture, isImageData, sizeOf } from "../picture";
+import {
+	fitHeading,
+	fitSentences,
+	linesOf,
+	shortLink,
+	tidy,
+	tidyList,
+} from "../text";
 import { GAP, INK, INNER, MARGIN, SIZES, TYPE } from "../theme";
 import type { CarouselFormat, NewsSlide, SlidePlace } from "../types";
 import {
@@ -15,8 +22,13 @@ import {
 	Text,
 } from "./parts";
 
-/** The height of the story's picture. */
-const PICTURE = { portrait: Math.round(INNER * (630 / 1200)), square: 340 };
+/**
+ * The height a picture keeps before the line under the title gives way to
+ * it: that of a usual cover (1200x630) at the full width. A picture is never
+ * cropped: it is as wide as the text, or smaller in its own shape when it is
+ * too tall for the room the words leave.
+ */
+const KEPT = Math.round(INNER * (630 / 1200));
 
 /** The sizes a title may take under a picture, each with its lines. */
 const TITLES: Record<CarouselFormat, [number, number][]> = {
@@ -96,37 +108,47 @@ function read(slide: NewsSlide) {
 
 type NewsData = ReturnType<typeof read>;
 
-/** What fits: the size of the title and the lines of the one line. */
+/**
+ * What fits. The source and the title come first, then the line under the
+ * title, as long as the picture keeps a cover's height and the line shows
+ * whole sentences: a line cut short is left out. The picture takes the room
+ * that is left, up to its own height.
+ */
 function plan(data: NewsData, format: CarouselFormat) {
 	const gap = GAP[format];
 	const type = TYPE[format];
 	const row = Math.round(type.text * TEXT_LEADING);
+	const size = data.image ? sizeOf(data.image) : undefined;
+	const natural = data.image
+		? fitPicture(size, INNER, Number.POSITIVE_INFINITY).height
+		: 0;
 	const heading = fitHeading(
 		data.title,
 		INNER,
 		data.image ? TITLES[format] : TITLES_ALONE[format],
 		DISPLAY_TYPE
 	);
-	// What is left under the title, in pixels of height.
-	const used =
-		MARGIN * 2 +
-		BAR * 2 +
-		gap.block * 2 +
-		(data.image ? PICTURE[format] + gap.block : 0) +
-		(data.source ? Math.round(type.small * SOURCE_LEADING) + gap.tight : 0) +
-		heading.lines * Math.round(heading.size * TITLE_LEADING) +
-		gap.part;
-	const room = Math.floor((SIZES[format].height - used) / row);
-	const line =
-		data.line && room > 0
-			? fitSentences(
-					data.line,
-					{ size: type.text },
-					INNER,
-					Math.min(LINE_LIMIT[format], room)
-				)
+	// What is left for the picture and the line, in pixels of height.
+	const room =
+		SIZES[format].height -
+		MARGIN * 2 -
+		BAR * 2 -
+		gap.block * 2 -
+		(data.image ? gap.part : 0) -
+		(data.source ? Math.round(type.small * SOURCE_LEADING) + gap.tight : 0) -
+		heading.lines * Math.round(heading.size * TITLE_LEADING);
+	const rows = Math.min(
+		LINE_LIMIT[format],
+		Math.floor((room - Math.min(natural, KEPT) - gap.part) / row)
+	);
+	const fitted =
+		data.line && rows > 0
+			? fitSentences(data.line, { size: type.text }, INNER, rows)
 			: { lines: 0, text: "" };
-	return { heading, line };
+	const whole = linesOf(fitted.text, { size: type.text }, INNER) <= rows;
+	const line = whole ? fitted : { lines: 0, text: "" };
+	const taken = line.lines > 0 ? gap.part + line.lines * row : 0;
+	return { heading, line, picture: fitPicture(size, INNER, room - taken) };
 }
 
 /** One story: its picture, its source, its title, one line, its link. */
@@ -152,11 +174,15 @@ export function News({
 					style={{
 						display: "flex",
 						flexShrink: 0,
-						marginTop: gap.block,
+						marginTop: gap.part,
 						marginBottom: gap.block,
 					}}
 				>
-					<Picture height={PICTURE[format]} src={data.image} width={INNER} />
+					<Picture
+						height={fit.picture.height}
+						src={data.image}
+						width={fit.picture.width}
+					/>
 				</div>
 			) : null}
 			{data.source ? (
