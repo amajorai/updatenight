@@ -36,7 +36,7 @@ export const NEWS_FEEDS = {
 export const HOME_PAGE = {
 	title: "The social network for builders",
 	description:
-		"Update Night is the social network for builders. Share what you're building, get discovered, find cool projects and tools, and stay up to date on AI.",
+		"Update Night is the social network for builders. Discover cool projects and get discovered: share what you're building, find tools and stay up to date on AI.",
 	path: "/",
 } satisfies ListMetadataInput;
 

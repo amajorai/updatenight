@@ -34,21 +34,21 @@ export const metadata: Metadata = {
 		template: "%s | Update Night",
 	},
 	description:
-		"Update Night is the social network for builders. Share what you're building, get discovered, find cool projects and tools, and stay up to date on AI.",
+		"Update Night is the social network for builders. Discover cool projects and get discovered: share what you're building, find tools and stay up to date on AI.",
 	openGraph: {
 		type: "website",
 		siteName: "Update Night",
 		url: "/",
 		title: "Update Night: the social network for builders",
 		description:
-			"Update Night is the social network for builders. Share what you're building, get discovered, find cool projects and tools, and stay up to date on AI.",
+			"Update Night is the social network for builders. Discover cool projects and get discovered: share what you're building, find tools and stay up to date on AI.",
 		images: [{ url: "/og", width: 1200, height: 630, alt: "Update Night" }],
 	},
 	twitter: {
 		card: "summary_large_image",
 		title: "Update Night: the social network for builders",
 		description:
-			"Update Night is the social network for builders. Share what you're building, get discovered, find cool projects and tools, and stay up to date on AI.",
+			"Update Night is the social network for builders. Discover cool projects and get discovered: share what you're building, find tools and stay up to date on AI.",
 		images: ["/og"],
 	},
 	icons: {

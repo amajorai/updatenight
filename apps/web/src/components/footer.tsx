@@ -35,8 +35,7 @@ export default function Footer() {
 							</em>
 						</p>
 						<p className="mt-4 max-w-sm text-[14.5px] text-foreground/55 leading-relaxed">
-							Share what you're building, get discovered, find cool projects and
-							stay up to date on AI.
+							Discover cool projects and get discovered.
 						</p>
 						<div className="mt-7 flex flex-wrap gap-2">
 							<RequestToolDialog

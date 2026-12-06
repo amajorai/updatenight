@@ -11,7 +11,8 @@
 <h1 align="center">Update Night</h1>
 
 <p align="center">
-  The social network for builders. Share what you're building, get discovered, find cool projects and stay up to date on AI.
+  The social network for builders.<br />
+  Discover cool projects and get discovered.
 </p>
 
 <p align="center">
