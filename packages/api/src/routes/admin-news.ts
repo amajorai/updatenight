@@ -1,6 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import {
+	adminNewsCreateSchema,
+	adminNewsPatchSchema,
+} from "../lib/admin-content-schemas.ts";
 import { notifyNewsPublished } from "../lib/indexnow-publish.ts";
 import {
 	linkCreatedStory,
@@ -22,45 +26,55 @@ adminNews.get("/news", async (c) => {
 	return c.json(news);
 });
 
-adminNews.post("/news", async (c) => {
-	const { News, AuditLog } = await import("@updatenight/db");
-	const user = c.get("user") as { id: string };
-	const body = await c.req.json();
-	const item = await News.create({ ...body, ingestedAt: new Date() });
-	// After the story is stored, so a refused story makes no outlet profile.
-	await linkCreatedStory(item);
-	await AuditLog.create({
-		actorId: user.id,
-		action: "news.create",
-		targetId: item._id.toString(),
-	});
-	return c.json(item, 201);
-});
-
-adminNews.patch("/news/:id", async (c) => {
-	const { News, AuditLog } = await import("@updatenight/db");
-	const user = c.get("user") as { id: string };
-	const body = await c.req.json();
-	const before = await storyBeforeEdit(c.req.param("id"), body);
-	const item = await News.findByIdAndUpdate(c.req.param("id"), body, {
-		new: true,
-	});
-	if (!item) {
-		return c.json({ error: "Not found" }, 404);
-	}
-	await relinkEditedStory(item, before);
-	await AuditLog.create({
-		actorId: user.id,
-		action: "news.update",
-		targetId: item._id.toString(),
-	});
-	if (item.status === "published") {
-		notifyNewsPublished().catch(() => {
-			/* fire-and-forget, off unless INDEXNOW_ENABLED */
+adminNews.post(
+	"/news",
+	zValidator("json", adminNewsCreateSchema),
+	async (c) => {
+		const { News, AuditLog } = await import("@updatenight/db");
+		const user = c.get("user") as { id: string };
+		const body = c.req.valid("json");
+		const item = await News.create({ ...body, ingestedAt: new Date() });
+		// After the story is stored, so a refused story makes no outlet profile.
+		await linkCreatedStory(item);
+		await AuditLog.create({
+			actorId: user.id,
+			action: "news.create",
+			targetId: item._id.toString(),
 		});
+		return c.json(item, 201);
 	}
-	return c.json(item);
-});
+);
+
+adminNews.patch(
+	"/news/:id",
+	zValidator("json", adminNewsPatchSchema),
+	async (c) => {
+		const { News, AuditLog } = await import("@updatenight/db");
+		const user = c.get("user") as { id: string };
+		const body = c.req.valid("json");
+		const before = await storyBeforeEdit(c.req.param("id"), body);
+		const item = await News.findByIdAndUpdate(
+			c.req.param("id"),
+			{ $set: body },
+			{ new: true }
+		);
+		if (!item) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		await relinkEditedStory(item, before);
+		await AuditLog.create({
+			actorId: user.id,
+			action: "news.update",
+			targetId: item._id.toString(),
+		});
+		if (item.status === "published") {
+			notifyNewsPublished().catch(() => {
+				/* fire-and-forget, off unless INDEXNOW_ENABLED */
+			});
+		}
+		return c.json(item);
+	}
+);
 
 adminNews.delete("/news/:id", async (c) => {
 	const { News, AuditLog } = await import("@updatenight/db");

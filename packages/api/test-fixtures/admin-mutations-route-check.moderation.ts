@@ -23,6 +23,7 @@ beforeEach(resetMocks);
 describe("admin API mutation workflows", () => {
 	it("persists news drafts and publishing, runs processing, and removes selected rows", async () => {
 		const created = await callAdmin("admin", "/news", "POST", {
+			postedAt: "2026-12-06",
 			sourceName: "Route test source",
 			sourceUrl: "https://news.example.test/item",
 			title: "Route Test News",

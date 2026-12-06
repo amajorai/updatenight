@@ -17,10 +17,10 @@ import {
 	eventInputSchema,
 } from "../lib/community-schemas.ts";
 import { notifyEntriesPublished } from "../lib/indexnow-publish.ts";
-import { unlinkStoriesOf } from "../lib/outlet-brands.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { adminAutoScrape } from "./admin-auto-scrape.ts";
+import { adminBrands } from "./admin-brands.ts";
 import { adminDeals } from "./admin-deals.ts";
 import { adminNews } from "./admin-news.ts";
 import { assertOrgMember } from "./organizations.ts";
@@ -1257,83 +1257,6 @@ admin.post("/brand-claims/:id/reject", async (c) => {
 });
 
 // ---------------------------------------------------------------------------
-// Admin brands
-// ---------------------------------------------------------------------------
-
-admin.post(
-	"/brands/bulk-delete",
-	zValidator("json", z.object({ ids: z.array(z.string()) })),
-	async (c) => {
-		const { Brand } = await import("@updatenight/db");
-		const { ids } = c.req.valid("json");
-		// Their news stories lose the outlet, so the next sweep links them again.
-		await unlinkStoriesOf(ids);
-		await Brand.deleteMany({ _id: { $in: ids } });
-		return c.json({ ok: true });
-	}
-);
-
-admin.post(
-	"/brands/bulk-verify",
-	zValidator("json", z.object({ ids: z.array(z.string()) })),
-	async (c) => {
-		const { Brand } = await import("@updatenight/db");
-		const { ids } = c.req.valid("json");
-		await Brand.updateMany({ _id: { $in: ids } }, { verified: true });
-		return c.json({ ok: true });
-	}
-);
-
-admin.get("/brands", async (c) => {
-	const { Brand, Entry } = await import("@updatenight/db");
-	const brands = await Brand.find({}).sort({ createdAt: -1 }).lean();
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-	const brandIds = brands.map((b: any) => b._id);
-	const counts = await Entry.aggregate([
-		{ $match: { brandId: { $in: brandIds } } },
-		{ $group: { _id: "$brandId", count: { $sum: 1 } } },
-	]);
-	const countMap = Object.fromEntries(
-		// biome-ignore lint/suspicious/noExplicitAny: aggregate result
-		counts.map((r: any) => [r._id?.toString(), r.count])
-	);
-	// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-	const result = brands.map((b: any) => ({
-		...b,
-		// biome-ignore lint/suspicious/noExplicitAny: mongoose lean type
-		entryCount: countMap[(b._id as any)?.toString()] ?? 0,
-	}));
-	return c.json(result);
-});
-
-admin.patch("/brands/:id", async (c) => {
-	const { Brand } = await import("@updatenight/db");
-	const id = c.req.param("id");
-	if (!Brand.base.isValidObjectId(id)) {
-		return c.json({ error: "Not found" }, 404);
-	}
-	const body = await c.req.json();
-	const brand = await Brand.findByIdAndUpdate(id, body, {
-		new: true,
-	});
-	if (!brand) {
-		return c.json({ error: "Not found" }, 404);
-	}
-	return c.json(brand);
-});
-
-admin.delete("/brands/:id", async (c) => {
-	const { Brand } = await import("@updatenight/db");
-	const id = c.req.param("id");
-	if (!Brand.base.isValidObjectId(id)) {
-		return c.json({ error: "Not found" }, 404);
-	}
-	await unlinkStoriesOf([id]);
-	await Brand.findByIdAndDelete(id);
-	return c.json({ ok: true });
-});
-
-// ---------------------------------------------------------------------------
 // Admin sponsorships
 // ---------------------------------------------------------------------------
 
@@ -1684,6 +1607,7 @@ admin.post(
 // Deals campaigns and deals: /campaigns, /deals (behind the guard above).
 admin.route("/", adminDeals);
 admin.route("/", adminAutoScrape);
+admin.route("/", adminBrands);
 admin.route("/", adminNews);
 
 export { admin };

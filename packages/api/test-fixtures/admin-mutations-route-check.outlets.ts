@@ -35,6 +35,7 @@ function stored(id: string): TestDocument | undefined {
 
 async function createStory(sourceUrl = SOURCE): Promise<string> {
 	const created = await callAdmin("admin", "/news", "POST", {
+		postedAt: "2026-12-06",
 		sourceName: "Example News",
 		sourceUrl,
 		summary: "Created through the admin route.",
@@ -99,8 +100,10 @@ describe("the outlet of a story an admin saves", () => {
 	it("does not ask the linker for a story created with its outlet named", async () => {
 		const created = await callAdmin("admin", "/news", "POST", {
 			brandId: ID_BRAND_ONE,
+			postedAt: "2026-12-06",
 			sourceName: "Example News",
 			sourceUrl: SOURCE,
+			summary: "Created with its outlet named.",
 			title: "A story",
 		});
 

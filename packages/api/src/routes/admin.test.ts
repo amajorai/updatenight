@@ -25,6 +25,22 @@ describe("admin event route boundaries", () => {
 		expect(response.status).toBe(401);
 	});
 
+	it.each([
+		["POST", "/news"],
+		["PATCH", "/news/0123456789abcdef01234567"],
+		["PATCH", "/brands/0123456789abcdef01234567"],
+		["DELETE", "/brands/0123456789abcdef01234567"],
+		["POST", "/brands/bulk-verify"],
+	])("requires an admin role for %s %s, before it reads the body", async (method, path) => {
+		const response = await admin.request(path, {
+			method,
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ title: { $ne: "" } }),
+		});
+
+		expect(response.status).toBe(401);
+	});
+
 	it("requires an admin role to import component libraries", async () => {
 		const response = await admin.request("/scrape/component-library", {
 			method: "POST",
