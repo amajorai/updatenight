@@ -120,7 +120,7 @@ export function OgSite({
 						lineClamp: 2,
 					}}
 				>
-					{subtitle ?? "Discover cool projects and get discovered."}
+					{subtitle ?? "Show what you're building. See what others ship."}
 				</div>
 			</div>
 			<FootRow />

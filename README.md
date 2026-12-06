@@ -12,7 +12,7 @@
 
 <p align="center">
   The social network for builders.<br />
-  Discover cool projects and get discovered.
+  Show what you're building. See what others ship.
 </p>
 
 <p align="center">
