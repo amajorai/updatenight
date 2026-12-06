@@ -60,6 +60,9 @@ const ADVANCES = [
 ];
 const FIRST_CODE = 32;
 const OTHER_ADVANCE = 600;
+/** Chinese, Japanese and Korean characters are as wide as the font size. */
+const WIDE_FROM = 0x2e_80;
+const WIDE_ADVANCE = 1000;
 const BASE_WEIGHT = 500;
 /** Geist grows about 2.4 percent wider for each 100 of weight. */
 const WIDTH_PER_WEIGHT = 0.000_24;
@@ -78,11 +81,35 @@ export function widthOf(text: string, type: Type): number {
 	let units = 0;
 	for (const char of text) {
 		const code = char.codePointAt(0) ?? 0;
-		units +=
-			(ADVANCES[code - FIRST_CODE] ?? OTHER_ADVANCE) * scale +
-			(type.tracking ?? 0) * 1000;
+		const advance =
+			code >= WIDE_FROM
+				? WIDE_ADVANCE
+				: (ADVANCES[code - FIRST_CODE] ?? OTHER_ADVANCE) * scale;
+		units += advance + (type.tracking ?? 0) * 1000;
 	}
 	return (units * type.size) / 1000;
+}
+
+const PART = /[\u2e80-\u{10ffff}]|[^\s\u2e80-\u{10ffff}]+/gu;
+
+interface Part {
+	/** No space between this part and the one before it. */
+	glued: boolean;
+	text: string;
+}
+
+/**
+ * Where a line may break: between words, and before or after a Chinese,
+ * Japanese or Korean character, which are written without spaces.
+ */
+function partsOf(text: string): Part[] {
+	const parts: Part[] = [];
+	let end = -1;
+	for (const match of text.matchAll(PART)) {
+		parts.push({ glued: match.index === end, text: match[0] });
+		end = match.index + match[0].length;
+	}
+	return parts;
 }
 
 /**
@@ -93,10 +120,11 @@ export function linesOf(text: string, type: Type, width: number): number {
 	const space = widthOf(" ", type);
 	let lines = 1;
 	let used = 0;
-	for (const word of text.split(" ")) {
-		const wide = widthOf(word, type);
-		if (used > 0 && used + space + wide <= width) {
-			used += space + wide;
+	for (const part of partsOf(text)) {
+		const gap = part.glued ? 0 : space;
+		const wide = widthOf(part.text, type);
+		if (used > 0 && used + gap + wide <= width) {
+			used += gap + wide;
 			continue;
 		}
 		if (used > 0) {
@@ -126,13 +154,12 @@ export function fitHeading(
 	steps: [size: number, maxLines: number][],
 	type: Omit<Type, "size"> = {}
 ): Heading {
-	const longest = text
-		.split(" ")
-		.reduce((a, b) => (b.length > a.length ? b : a), "");
+	const parts = partsOf(text);
 	for (const [size, maxLines] of steps) {
 		const sized = { ...type, size };
 		const lines = linesOf(text, sized, width);
-		if (widthOf(longest, sized) <= width && lines <= maxLines) {
+		const unbroken = parts.every((part) => widthOf(part.text, sized) <= width);
+		if (unbroken && lines <= maxLines) {
 			return { lines, size };
 		}
 	}

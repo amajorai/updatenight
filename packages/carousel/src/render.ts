@@ -1,6 +1,6 @@
 import { ImageResponse } from "@takumi-rs/image-response";
 import { createElement } from "react";
-import { FONTS } from "./fonts";
+import { fontsFor } from "./fonts";
 import { SlideView } from "./slides/slide";
 import { SIZES } from "./theme";
 import {
@@ -10,10 +10,21 @@ import {
 	type SlidePlace,
 } from "./types";
 
+/** Every text of a slide in one string, without its pictures. */
+function textOf(slide: Slide): string {
+	return Object.values(slide)
+		.flat()
+		.filter(
+			(value): value is string =>
+				typeof value === "string" && !value.startsWith("data:")
+		)
+		.join(" ");
+}
+
 /**
- * Draw one slide as a PNG. Nothing is read from the network or the disk:
- * pictures come in as data URLs (see ./images.ts) and emoji are left out
- * instead of fetched.
+ * Draw one slide as a PNG. Nothing is read from the network: pictures come
+ * in as data URLs (see ./images.ts), emoji are left out instead of fetched,
+ * and the one font file is read from this package.
  */
 export async function renderSlide(
 	slide: Slide,
@@ -24,7 +35,7 @@ export async function renderSlide(
 		{
 			...SIZES[place.format],
 			emoji: "from-font",
-			fonts: FONTS,
+			fonts: await fontsFor(textOf(slide)),
 			format: "png",
 		}
 	);

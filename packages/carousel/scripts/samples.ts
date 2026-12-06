@@ -171,7 +171,8 @@ await write(folder, "day", full);
 
 // The hard cases, as one carousel: nothing but text on the cover, a tool
 // with no cover, logo, points or facts, very long names, a story with a
-// picture and no points, and a story with only a title.
+// picture and no points, a story with only a title, and a tool with a
+// Chinese name, with Japanese and Korean in its text.
 const longest = [...entries].sort((a, b) => b.name.length - a.name.length)[0];
 const first = tools[0];
 const edge: Slide[] = [
@@ -213,6 +214,20 @@ const edge: Slide[] = [
 	{
 		type: "news",
 		title: stories[1]?.title ?? "A story with only a title",
+	},
+	{
+		type: "tool",
+		kind: "tool",
+		name: "通义千问 Qwen",
+		tagline: "阿里云推出的大语言模型，支持多轮对话、文案创作和逻辑推理。",
+		points: [
+			"日本語のテキストも表示できます",
+			"한국어 텍스트도 표시됩니다",
+			"Latin text stays in Geist",
+		],
+		facts: ["12.4k stars", "开源"],
+		maker: "阿里云",
+		link: "https://example.com",
 	},
 	{
 		type: "end",

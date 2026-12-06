@@ -59,6 +59,8 @@ export function Night({
 				background: INK.skyTop,
 				color: INK.text,
 				fontFamily: FONT_FAMILY,
+				// The fallback font has one weight; do not fake a bold from it.
+				fontSynthesis: "none",
 			}}
 		>
 			<div

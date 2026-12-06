@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { fontsFor } from "./fonts";
 import { loadImage } from "./images";
 import {
 	fitHeading,
@@ -30,6 +31,26 @@ describe("shortLink", () => {
 			"github.com/arnasdon/wacrm"
 		);
 		expect(shortLink("not a url")).toBe("");
+	});
+});
+
+describe("Chinese, Japanese and Korean text", () => {
+	test("breaks between characters, so a title keeps its size", () => {
+		const title = "深度求索发布新模型推理成本再降一半";
+		expect(linesOf(title, { size: 100 }, 1000)).toBe(2);
+		expect(
+			fitHeading(title, 1000, [
+				[100, 2],
+				[50, 2],
+			])
+		).toEqual({ lines: 2, size: 100 });
+	});
+
+	test("loads the fallback font only for text that needs it", async () => {
+		expect(await fontsFor("Update Night café")).toEqual([]);
+		const fonts = await fontsFor("Qwen 通义");
+		expect(fonts.map((font) => font.name)).toEqual(["Noto Sans CJK"]);
+		expect(fonts[0]?.data.byteLength).toBeGreaterThan(1_000_000);
 	});
 });
 
