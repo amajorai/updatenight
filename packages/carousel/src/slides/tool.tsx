@@ -7,98 +7,81 @@ import {
 	tidy,
 	tidyList,
 } from "../text";
-import { accentFor, hueFor, INK, innerWidth, PAD, SIZES } from "../theme";
+import { GAP, INK, INNER, MARGIN, SIZES, TYPE } from "../theme";
 import type { CarouselFormat, SlidePlace, ToolSlide } from "../types";
-import { Night } from "./night";
 import {
-	Chip,
+	BAR,
 	clamp,
 	DISPLAY,
-	Eyebrow,
-	FOOT,
+	DISPLAY_TYPE,
 	Foot,
+	Frame,
 	isImageData,
+	LOGO_TILE,
+	LogoTile,
 	Picture,
 	POINT_GAP,
-	POINT_LEADING,
+	POINT_OFFSET,
 	Points,
-	pointIndent,
-	Tile,
-	TOP_BAR,
-	TopBar,
+	Space,
+	TEXT_LEADING,
+	Text,
 } from "./parts";
-import { Poster, RAIL_GAP, RAIL_WIDTH, Rail } from "./tool-parts";
 
-const KIND_LABELS: Record<string, string> = {
-	tool: "Tool",
-	skill: "Agent skill",
-	mcp: "MCP server",
-	"component-library": "Component library",
-	component: "Component",
+/** The height of the cover. In portrait it keeps the cover's own shape. */
+const COVER = { portrait: Math.round(INNER * (630 / 1200)), square: 380 };
+
+/** The sizes a name may take under a cover, each with its lines. */
+const NAMES: Record<CarouselFormat, [number, number][]> = {
+	portrait: [
+		[96, 1],
+		[84, 1],
+		[72, 1],
+		[72, 2],
+		[60, 2],
+	],
+	square: [
+		[80, 1],
+		[68, 1],
+		[60, 1],
+		[60, 2],
+		[52, 2],
+	],
 };
 
-/** The sizes and gaps of the slide in each format. */
-const LAYOUT = {
-	portrait: {
-		afterBar: 32,
-		afterCover: 36,
-		afterEyebrow: 14,
-		afterName: 18,
-		afterTagline: 26,
-		beforeFoot: 20,
-		body: 32,
-		eyebrow: 24,
-		names: [
-			[108, 1],
-			[92, 1],
-			[76, 1],
-			[76, 2],
-			[64, 2],
-		] as [number, number][],
-		tagline: 38,
-		taglineLines: 3,
-	},
-	square: {
-		afterBar: 24,
-		afterCover: 26,
-		afterEyebrow: 10,
-		afterName: 12,
-		afterTagline: 20,
-		beforeFoot: 16,
-		body: 30,
-		eyebrow: 22,
-		names: [
-			[84, 1],
-			[72, 1],
-			[60, 1],
-			[60, 2],
-			[52, 2],
-		] as [number, number][],
-		tagline: 34,
-		taglineLines: 2,
-	},
-} as const;
+/** Without a cover the name is the slide, so it is larger. */
+const NAMES_ALONE: Record<CarouselFormat, [number, number][]> = {
+	portrait: [
+		[136, 1],
+		[116, 1],
+		[96, 1],
+		[96, 2],
+		[80, 2],
+		[68, 3],
+		[56, 3],
+	],
+	square: [
+		[116, 1],
+		[100, 1],
+		[84, 1],
+		[84, 2],
+		[68, 2],
+		[56, 3],
+	],
+};
 
 const NAME_LEADING = 1.04;
-const TAGLINE_LEADING = 1.28;
-const BODY_LEADING = 1.4;
-const EYEBROW_LEADING = 1.25;
-const COVER_RATIO = 630 / 1200;
+/** The lines the one line under the name may take. */
+const LINE_LIMIT = { portrait: 3, square: 2 } as const;
 
 /** A slide's data, cleaned, with what it does not have left empty. */
 function read(slide: ToolSlide) {
-	const name = tidy(slide.name) || "Untitled";
 	return {
-		categories: tidyList(slide.categories, 2),
 		cover: isImageData(slide.cover) ? slide.cover : undefined,
 		description: tidy(slide.description),
-		facts: tidyList(slide.facts, 3),
-		hue: hueFor(name),
-		kind: KIND_LABELS[slide.kind] ?? "Tool",
 		link: shortLink(slide.link),
 		logo: isImageData(slide.logo) ? slide.logo : undefined,
-		maker: tidy(slide.maker),
-		name,
+		name: tidy(slide.name) || "Untitled",
 		points: tidyList(slide.points, 3),
 		tagline: tidy(slide.tagline),
 	};
@@ -106,227 +89,60 @@ function read(slide: ToolSlide) {
 
 type ToolData = ReturnType<typeof read>;
 
-/** What fits: the sizes of the picture and name, and the lines of text. */
+/** The one line under the name: the tagline, else whole sentences of the
+ * description. */
+function lineOf(data: ToolData, format: CarouselFormat) {
+	const type = { size: TYPE[format].text };
+	if (data.tagline) {
+		return {
+			lines: shownLines(data.tagline, type, INNER, LINE_LIMIT[format]),
+			text: data.tagline,
+		};
+	}
+	return data.description
+		? fitSentences(data.description, type, INNER, LINE_LIMIT[format])
+		: { lines: 0, text: "" };
+}
+
+/** What fits: the size of the name, the line under it, and the points. */
 function plan(data: ToolData, format: CarouselFormat) {
-	const sizes = LAYOUT[format];
-	const width = innerWidth(format);
-	const rail = format === "square" && data.cover !== undefined;
-	const beside = width - RAIL_WIDTH - RAIL_GAP;
-	const coverWidth = rail ? beside : width;
-	const coverHeight = Math.round(
-		(format === "square" ? beside : width) * COVER_RATIO
+	const gap = GAP[format];
+	const size = TYPE[format].text;
+	const row = Math.round(size * TEXT_LEADING);
+	let picture = 0;
+	if (data.cover) {
+		picture = COVER[format] + gap.block;
+	} else if (data.logo) {
+		picture = LOGO_TILE + gap.block;
+	}
+	const heading = fitHeading(
+		data.name,
+		INNER,
+		data.cover ? NAMES[format] : NAMES_ALONE[format],
+		DISPLAY_TYPE
 	);
-	const heading = fitHeading(data.name, width, sizes.names, {
-		tracking: -0.04,
-		weight: 500,
-	});
-	const taglineLines = data.tagline
-		? shownLines(
-				data.tagline,
-				{ size: sizes.tagline },
-				width,
-				sizes.taglineLines
-			)
-		: 0;
-	const taglineHeight =
-		taglineLines > 0
-			? sizes.afterName +
-				taglineLines * Math.round(sizes.tagline * TAGLINE_LEADING)
-			: 0;
-	// What is left for the points or the description, in pixels of height.
+	const line = lineOf(data, format);
+	// What is left for the points, in pixels of height.
 	const used =
-		PAD[format] * 2 +
-		TOP_BAR[format] +
-		sizes.afterBar +
-		coverHeight +
-		sizes.afterCover +
-		Math.round(sizes.eyebrow * EYEBROW_LEADING) +
-		sizes.afterEyebrow +
+		MARGIN * 2 +
+		BAR * 2 +
+		gap.block * 2 +
+		picture +
 		heading.lines * Math.round(heading.size * NAME_LEADING) +
-		taglineHeight +
-		sizes.afterTagline +
-		sizes.beforeFoot +
-		FOOT[format];
-	const room = SIZES[format].height - used;
-	const bodyType = { size: sizes.body };
-	const fitted = fitPoints(
+		(line.lines > 0 ? gap.tight + line.lines * row : 0) +
+		gap.part;
+	const points = fitPoints(
 		data.points,
-		bodyType,
-		width - pointIndent(sizes.body),
-		room,
-		Math.round(sizes.body * POINT_LEADING),
+		{ size },
+		INNER - POINT_OFFSET,
+		SIZES[format].height - used,
+		row,
 		POINT_GAP
 	);
-	const bodyLine = Math.round(sizes.body * BODY_LEADING);
-	const about =
-		fitted.items.length === 0 && data.description
-			? fitSentences(
-					data.description,
-					bodyType,
-					width,
-					Math.min(5, Math.floor(room / bodyLine))
-				)
-			: { lines: 0, text: "" };
-	return {
-		about,
-		coverHeight,
-		coverWidth,
-		heading,
-		points: fitted.items,
-		rail,
-		taglineLines,
-	};
+	return { heading, line, points: points.items };
 }
 
-type ToolPlan = ReturnType<typeof plan>;
-
-/** The cover or the poster, with the rail beside it on a square. */
-function Top({ data, fit }: { data: ToolData; fit: ToolPlan }) {
-	return (
-		<>
-			{data.cover ? (
-				<Picture
-					height={fit.coverHeight}
-					src={data.cover}
-					width={fit.coverWidth}
-				/>
-			) : (
-				<Poster
-					height={fit.coverHeight}
-					hue={data.hue}
-					logo={data.logo}
-					name={data.name}
-					width={fit.coverWidth}
-				/>
-			)}
-			{fit.rail ? (
-				<Rail
-					facts={data.facts}
-					height={fit.coverHeight}
-					hue={data.hue}
-					logo={data.logo}
-					name={data.maker || data.name}
-				/>
-			) : null}
-		</>
-	);
-}
-
-/** The points, or the description when there are none. */
-function About({
-	fit,
-	format,
-	mark,
-}: {
-	fit: ToolPlan;
-	format: CarouselFormat;
-	mark: string;
-}) {
-	const sizes = LAYOUT[format];
-	if (fit.points.length > 0) {
-		return (
-			<div
-				style={{
-					display: "flex",
-					flexDirection: "column",
-					marginTop: sizes.afterTagline,
-					flexShrink: 0,
-				}}
-			>
-				<Points items={fit.points} mark={mark} size={sizes.body} />
-			</div>
-		);
-	}
-	if (fit.about.lines < 2) {
-		return null;
-	}
-	return (
-		<div
-			style={{
-				...clamp(fit.about.lines),
-				flexShrink: 0,
-				marginTop: sizes.afterTagline,
-				fontSize: sizes.body,
-				lineHeight: BODY_LEADING,
-				color: INK.textSoft,
-			}}
-		>
-			{fit.about.text}
-		</div>
-	);
-}
-
-/** The link and the maker on the left, the facts on the right. */
-function Source({
-	data,
-	fit,
-	place,
-}: {
-	data: ToolData;
-	fit: ToolPlan;
-	place: SlidePlace;
-}) {
-	const facts = fit.rail ? [] : data.facts.slice(0, 2);
-	const tile = data.cover && !fit.rail && data.logo;
-	return (
-		<Foot
-			place={place}
-			right={
-				facts.length > 0 ? (
-					<div style={{ display: "flex", flexShrink: 0, gap: 10 }}>
-						{facts.map((fact) => (
-							<Chip key={fact}>{fact}</Chip>
-						))}
-					</div>
-				) : undefined
-			}
-		>
-			{tile ? (
-				<Tile
-					hue={data.hue}
-					logo={data.logo}
-					name={data.maker || data.name}
-					size={FOOT[place.format]}
-				/>
-			) : null}
-			<div
-				style={{
-					display: "flex",
-					flexDirection: "column",
-					flexShrink: 1,
-					minWidth: 0,
-				}}
-			>
-				{data.link ? (
-					<span
-						style={{
-							...clamp(1),
-							fontSize: place.format === "portrait" ? 30 : 28,
-							fontWeight: 500,
-							lineHeight: 1.2,
-						}}
-					>
-						{data.link}
-					</span>
-				) : null}
-				{data.maker ? (
-					<span
-						style={{
-							...clamp(1),
-							fontSize: 24,
-							lineHeight: 1.3,
-							color: INK.textQuiet,
-						}}
-					>
-						by {data.maker}
-					</span>
-				) : null}
-			</div>
-		</Foot>
-	);
-}
-
-/** A tool, agent skill, MCP server, component library or component. */
+/** A tool: its picture, its name, one line, up to three points, its link. */
 export function Tool({
 	place,
 	slide,
@@ -335,68 +151,64 @@ export function Tool({
 	slide: ToolSlide;
 }) {
 	const { format } = place;
-	const sizes = LAYOUT[format];
-	const accent = accentFor(place.index);
+	const gap = GAP[format];
+	const size = TYPE[format].text;
 	const data = read(slide);
 	const fit = plan(data, format);
 	return (
-		<Night accent={accent} place={place}>
-			<TopBar place={place} />
-			<div
-				style={{
-					display: "flex",
-					gap: RAIL_GAP,
-					marginTop: sizes.afterBar,
-					flexShrink: 0,
-				}}
-			>
-				<Top data={data} fit={fit} />
-			</div>
-			<div
-				style={{
-					display: "flex",
-					alignItems: "center",
-					gap: 14,
-					marginTop: sizes.afterCover,
-					flexShrink: 0,
-				}}
-			>
-				<Eyebrow color={accent.tone} size={sizes.eyebrow}>
-					{data.kind}
-				</Eyebrow>
-				{data.categories.length > 0 ? (
-					<Eyebrow size={sizes.eyebrow}>{data.categories.join(", ")}</Eyebrow>
-				) : null}
-			</div>
+		<Frame place={place}>
+			{/* With a cover the words follow it. Without one they stand low. */}
+			{data.cover ? (
+				<div
+					style={{
+						display: "flex",
+						flexShrink: 0,
+						marginTop: gap.block,
+						marginBottom: gap.block,
+					}}
+				>
+					<Picture height={COVER[format]} src={data.cover} width={INNER} />
+				</div>
+			) : (
+				<Space />
+			)}
+			{!data.cover && data.logo ? (
+				<div
+					style={{ display: "flex", flexShrink: 0, marginBottom: gap.block }}
+				>
+					<LogoTile src={data.logo} />
+				</div>
+			) : null}
 			<div
 				style={{
 					...DISPLAY,
 					...clamp(fit.heading.lines),
 					flexShrink: 0,
-					marginTop: sizes.afterEyebrow,
 					fontSize: fit.heading.size,
 					lineHeight: NAME_LEADING,
 				}}
 			>
 				{data.name}
 			</div>
-			{fit.taglineLines > 0 ? (
-				<div
-					style={{
-						...clamp(fit.taglineLines),
-						flexShrink: 0,
-						marginTop: sizes.afterName,
-						fontSize: sizes.tagline,
-						lineHeight: TAGLINE_LEADING,
-						color: INK.text,
-					}}
+			{fit.line.lines > 0 ? (
+				<Text
+					before={gap.tight}
+					color={INK.text}
+					lines={fit.line.lines}
+					size={size}
 				>
-					{data.tagline}
-				</div>
+					{fit.line.text}
+				</Text>
 			) : null}
-			<About fit={fit} format={format} mark={accent.tone} />
-			<div style={{ display: "flex", flex: 1 }} />
-			<Source data={data} fit={fit} place={place} />
-		</Night>
+			{fit.points.length > 0 ? (
+				<Points before={gap.part} items={fit.points} size={size} />
+			) : null}
+			{data.cover ? (
+				<Space />
+			) : (
+				<div style={{ display: "flex", flexShrink: 0, height: gap.block }} />
+			)}
+			<Foot left={data.link} place={place} />
+		</Frame>
 	);
 }

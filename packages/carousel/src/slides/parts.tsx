@@ -1,11 +1,13 @@
 import type { CSSProperties, ReactNode } from "react";
+import { FONT_FAMILY } from "../fonts";
 import { LOGO_DATA_URI } from "../logo";
-import { type Accent, INK, oklch } from "../theme";
+import { GAP, INK, MARGIN, TYPE } from "../theme";
 import type { ImageData, SlidePlace } from "../types";
 
 // The pieces every slide is built from. takumi needs an explicit display on
 // each box and reads inline styles only, and it draws a plain <img> to a
-// static picture. Nothing here uses a border: fills and colour carry the
+// static picture. Everything stands on one left edge, and nothing here has a
+// border, a gradient or a shadow: size and three tones of grey carry the
 // hierarchy.
 
 export const SITE_NAME = "Update Night";
@@ -22,278 +24,163 @@ export function clamp(lines: number): CSSProperties {
 	};
 }
 
-/** The site's hero type: Geist, medium, set tight. */
+/** A title: Geist, medium, set tight, as on the site. */
 export const DISPLAY: CSSProperties = {
 	fontWeight: 500,
 	letterSpacing: "-0.04em",
 };
+
+/** The tracking and weight of a title, for fitting it (see `fitHeading`). */
+export const DISPLAY_TYPE = { tracking: -0.04, weight: 500 } as const;
+
+/** The line height of the text size, as a multiple of its font size. */
+export const TEXT_LEADING = 1.32;
 
 /** Only a picture loaded by `loadImage` is drawn; any other string is not. */
 export function isImageData(src: string | undefined): src is ImageData {
 	return typeof src === "string" && src.startsWith("data:image/");
 }
 
-/** The height of the top bar on each format. */
-export const TOP_BAR = { portrait: 48, square: 44 } as const;
+/** The height of the top bar and of the bottom row. */
+export const BAR = 40;
+
+const MARK = 32;
 
 /** The mark and name on the left, the slide's number on the right. */
-export function TopBar({ place }: { place: SlidePlace }) {
-	const height = TOP_BAR[place.format];
+function TopBar({ place }: { place: SlidePlace }) {
+	const size = TYPE[place.format].small;
 	return (
 		<div
 			style={{
 				display: "flex",
 				alignItems: "center",
 				justifyContent: "space-between",
-				height,
+				height: BAR,
 				flexShrink: 0,
 			}}
 		>
-			<div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+			<div style={{ display: "flex", alignItems: "center", gap: 12 }}>
 				<img
 					alt={SITE_NAME}
-					height={40}
+					height={MARK}
 					src={LOGO_DATA_URI}
-					style={{ width: 40, height: 40 }}
-					width={40}
+					style={{ width: MARK, height: MARK }}
+					width={MARK}
 				/>
-				<span
-					style={{
-						display: "flex",
-						fontSize: 30,
-						fontWeight: 600,
-						letterSpacing: "-0.02em",
-					}}
-				>
+				<span style={{ display: "flex", fontSize: size, fontWeight: 500 }}>
 					{SITE_NAME}
 				</span>
 			</div>
 			<span
 				style={{
 					display: "flex",
-					alignItems: "center",
-					height,
-					padding: "0 20px",
-					borderRadius: 9999,
-					background: INK.lift,
-					fontSize: 26,
-					fontWeight: 500,
+					fontSize: size,
 					fontVariantNumeric: "tabular-nums",
-					color: INK.textSoft,
+					color: INK.quiet,
 				}}
 			>
-				{place.index + 1} / {place.total}
+				{place.index + 1}/{place.total}
 			</span>
 		</div>
 	);
 }
 
-/** The height of the bottom row on each format. */
-export const FOOT = { portrait: 64, square: 64 } as const;
-
-/** What the slide links to on the left, the site's address on the right. */
-export function Foot({
+/**
+ * A slide: the black ground, the margin, the top bar, and its content in a
+ * column under the bar.
+ */
+export function Frame({
 	children,
 	place,
-	right,
 }: {
-	children?: ReactNode;
+	children: ReactNode;
 	place: SlidePlace;
-	/** Replaces the site's address. */
-	right?: ReactNode;
 }) {
 	return (
 		<div
 			style={{
 				display: "flex",
-				alignItems: "center",
+				flexDirection: "column",
+				width: "100%",
+				height: "100%",
+				padding: MARGIN,
+				background: INK.ground,
+				color: INK.text,
+				fontFamily: FONT_FAMILY,
+				// The fallback font has one weight; do not fake a bold from it.
+				fontSynthesis: "none",
+			}}
+		>
+			<TopBar place={place} />
+			{children}
+		</div>
+	);
+}
+
+/** The empty space of a slide. It takes whatever height is left over. */
+export function Space() {
+	return <div style={{ display: "flex", flex: 1 }} />;
+}
+
+/** The bottom row: one small line on the left, and one on the right. */
+export function Foot({
+	left,
+	place,
+	right,
+}: {
+	left?: string;
+	place: SlidePlace;
+	right?: string;
+}) {
+	const size = TYPE[place.format].small;
+	return (
+		<div
+			style={{
+				display: "flex",
+				alignItems: "flex-end",
 				justifyContent: "space-between",
-				gap: 24,
-				height: FOOT[place.format],
+				gap: GAP[place.format].block,
+				height: BAR,
 				flexShrink: 0,
 			}}
 		>
-			<div
+			<span
 				style={{
-					display: "flex",
-					alignItems: "center",
-					gap: 16,
+					...clamp(1),
 					flexShrink: 1,
-					minWidth: 0,
+					fontSize: size,
+					fontWeight: 500,
+					lineHeight: 1.2,
 				}}
 			>
-				{children}
-			</div>
-			{right ?? (
+				{left ?? ""}
+			</span>
+			{right ? (
 				<span
 					style={{
 						display: "flex",
 						flexShrink: 0,
-						fontSize: 26,
+						fontSize: size,
 						fontWeight: 500,
-						color: INK.textQuiet,
+						lineHeight: 1.2,
 					}}
 				>
-					{SITE_HOST}
+					{right}
 				</span>
-			)}
+			) : null}
 		</div>
 	);
 }
 
-/** A small uppercase line above a title. */
-export function Eyebrow({
-	children,
-	color,
-	size = 24,
-}: {
-	children: ReactNode;
-	color?: string;
-	size?: number;
-}) {
-	return (
-		<span
-			style={{
-				...clamp(1),
-				flexShrink: 1,
-				fontSize: size,
-				fontWeight: 600,
-				letterSpacing: "0.12em",
-				lineHeight: 1.25,
-				textTransform: "uppercase",
-				color: color ?? INK.textQuiet,
-			}}
-		>
-			{children}
-		</span>
-	);
-}
+const PICTURE_RADIUS = 14;
 
-/** A short fact on a fill, such as "3.4k stars". */
-export function Chip({
-	children,
-	size = 26,
-}: {
-	children: ReactNode;
-	size?: number;
-}) {
-	return (
-		<span
-			style={{
-				display: "flex",
-				alignItems: "center",
-				flexShrink: 0,
-				padding: `${Math.round(size * 0.36)}px ${Math.round(size * 0.74)}px`,
-				borderRadius: 9999,
-				background: INK.lift,
-				fontSize: size,
-				fontWeight: 500,
-				color: INK.textSoft,
-			}}
-		>
-			{children}
-		</span>
-	);
-}
-
-/** Words painted with the slide's two accent colours. */
-export function AccentText({
-	accent,
-	children,
-	style,
-}: {
-	accent: Accent;
-	children: ReactNode;
-	style?: CSSProperties;
-}) {
-	return (
-		<span
-			style={{
-				display: "flex",
-				backgroundImage: accent.text,
-				backgroundClip: "text",
-				color: "transparent",
-				...style,
-			}}
-		>
-			{children}
-		</span>
-	);
-}
-
-/**
- * The square tile of a maker or an entry: its logo on paper, or its first
- * letter on its own hue. The same look as the directory monograms.
- */
-export function Tile({
-	hue,
-	logo,
-	name,
-	size,
-	tilt = 0,
-}: {
-	hue: number;
-	logo?: ImageData;
-	name: string;
-	size: number;
-	tilt?: number;
-}) {
-	const inner = Math.round(size * 0.7);
-	return (
-		<div
-			style={{
-				display: "flex",
-				alignItems: "center",
-				justifyContent: "center",
-				flexShrink: 0,
-				width: size,
-				height: size,
-				borderRadius: Math.round(size * 0.24),
-				background: isImageData(logo) ? INK.paper : oklch(0.93, 0.075, hue),
-				boxShadow: `0 ${Math.round(size / 8)}px ${Math.round(size / 3)}px rgba(4,4,20,0.5)`,
-				overflow: "hidden",
-				...(tilt ? { transform: `rotate(${tilt}deg)` } : {}),
-			}}
-		>
-			{isImageData(logo) ? (
-				<img
-					alt=""
-					height={inner}
-					src={logo}
-					style={{
-						width: inner,
-						height: inner,
-						objectFit: "contain",
-						borderRadius: Math.round(size * 0.12),
-					}}
-					width={inner}
-				/>
-			) : (
-				<span
-					style={{
-						display: "flex",
-						fontSize: Math.round(size * 0.58),
-						fontWeight: 600,
-						lineHeight: 1,
-						color: oklch(0.46, 0.15, hue),
-					}}
-				>
-					{(name.trim()[0] ?? "U").toUpperCase()}
-				</span>
-			)}
-		</div>
-	);
-}
-
-/** A picture with round corners and a shadow, cropped to fill its box. */
+/** A picture cropped to fill its box. The one place a slide has colour. */
 export function Picture({
 	height,
-	radius = 28,
 	src,
 	width,
 }: {
 	height: number;
-	radius?: number;
 	src: ImageData;
 	width: number;
 }) {
@@ -304,10 +191,9 @@ export function Picture({
 				flexShrink: 0,
 				width,
 				height,
-				borderRadius: radius,
+				borderRadius: PICTURE_RADIUS,
 				overflow: "hidden",
-				background: INK.skyMid,
-				boxShadow: "0 28px 70px rgba(2,3,16,0.6)",
+				background: INK.panel,
 			}}
 		>
 			<img
@@ -321,50 +207,133 @@ export function Picture({
 	);
 }
 
-/** The line height of a point, as a multiple of its font size. */
-export const POINT_LEADING = 1.3;
-export const POINT_GAP = 14;
+/** The side of a logo's tile. */
+export const LOGO_TILE = 120;
 
-/** Key points, each with a mark in the slide's accent. */
-export function Points({
-	color = INK.textSoft,
-	items,
-	mark,
+/**
+ * A maker's logo on a white tile, for a tool without a cover. White, so a
+ * dark mark with a clear background still shows.
+ */
+export function LogoTile({ src }: { src: ImageData }) {
+	const inner = Math.round(LOGO_TILE * 0.68);
+	return (
+		<div
+			style={{
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "center",
+				flexShrink: 0,
+				width: LOGO_TILE,
+				height: LOGO_TILE,
+				borderRadius: PICTURE_RADIUS * 2,
+				overflow: "hidden",
+				background: INK.text,
+			}}
+		>
+			<img
+				alt=""
+				height={inner}
+				src={src}
+				style={{ width: inner, height: inner, objectFit: "contain" }}
+				width={inner}
+			/>
+		</div>
+	);
+}
+
+/** Text of the text size, in white or grey, with the space around it. */
+export function Text({
+	after = 0,
+	before = 0,
+	children,
+	color = INK.soft,
+	lines,
 	size,
 }: {
+	/** The space under it. */
+	after?: number;
+	/** The space above it. */
+	before?: number;
+	children: ReactNode;
 	color?: string;
-	/** Each point with the number of lines it may take. */
-	items: { lines: number; text: string }[];
-	/** The colour of the mark before each point. */
-	mark: string;
+	lines: number;
 	size: number;
 }) {
-	const dot = Math.round(size * 0.38);
 	return (
-		<div style={{ display: "flex", flexDirection: "column", gap: POINT_GAP }}>
+		<div
+			style={{
+				...clamp(lines),
+				flexShrink: 0,
+				marginTop: before,
+				marginBottom: after,
+				fontSize: size,
+				lineHeight: TEXT_LEADING,
+				color,
+			}}
+		>
+			{children}
+		</div>
+	);
+}
+
+const POINT_MARK = 8;
+const POINT_INDENT = 22;
+
+/** The gap between two points. */
+export const POINT_GAP = 12;
+
+/** The indent of a point's text: its mark and the gap after it. */
+export const POINT_OFFSET = POINT_MARK + POINT_INDENT;
+
+/** Key points, each after a small square mark. */
+export function Points({
+	before = 0,
+	items,
+	size,
+}: {
+	/** The space above them. */
+	before?: number;
+	/** Each point with the number of lines it may take. */
+	items: { lines: number; text: string }[];
+	size: number;
+}) {
+	return (
+		<div
+			style={{
+				display: "flex",
+				flexDirection: "column",
+				flexShrink: 0,
+				gap: POINT_GAP,
+				marginTop: before,
+			}}
+		>
 			{items.map((item) => (
 				<div
 					key={item.text}
-					style={{ display: "flex", alignItems: "flex-start", gap: 20 }}
+					style={{
+						display: "flex",
+						alignItems: "flex-start",
+						gap: POINT_INDENT,
+					}}
 				>
 					<span
 						style={{
 							display: "flex",
 							flexShrink: 0,
-							width: dot,
-							height: dot,
-							marginTop: Math.round((size * POINT_LEADING - dot) / 2),
-							borderRadius: Math.round(dot * 0.3),
-							background: mark,
+							width: POINT_MARK,
+							height: POINT_MARK,
+							marginTop: Math.round((size * TEXT_LEADING - POINT_MARK) / 2),
+							background: INK.quiet,
 						}}
 					/>
 					<span
 						style={{
 							...clamp(item.lines),
 							flex: 1,
+							minWidth: 0,
 							fontSize: size,
-							lineHeight: POINT_LEADING,
-							color,
+							lineHeight: TEXT_LEADING,
+							color: INK.soft,
 						}}
 					>
 						{item.text}
@@ -373,9 +342,4 @@ export function Points({
 			))}
 		</div>
 	);
-}
-
-/** The indent of a point's text: its mark and the gap after it. */
-export function pointIndent(size: number): number {
-	return Math.round(size * 0.38) + 20;
 }
