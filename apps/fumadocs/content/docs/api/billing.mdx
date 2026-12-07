@@ -1,6 +1,6 @@
 ---
 title: Billing
-description: Subscription status, usage, plan checkout, lifetime availability, the seasonal deal, fast-track review, sponsorship checkout, and webhook verification.
+description: Subscription status, usage, plan checkout, lifetime availability, the seasonal deal, tool requests, sponsorship checkout, and webhook verification.
 ---
 
 Billing requests use the API server's Polar integration. Checkout endpoints require an authenticated session. The Polar webhook endpoint is called by Polar.
@@ -111,27 +111,7 @@ The response contains a Polar checkout URL:
 
 `POST /api/billing/project-pack/checkout` was removed and answers `404`. A Project Pack that was already paid keeps its 30 days.
 
-## Fast-track review
-
-```http
-POST /api/tool-requests/:id/fast-track
-```
-
-Requires authentication. Only the account that submitted the tool request can start it, and only while the request is still waiting for review. The body is not read. The fee is $19 once and no discount applies. After Polar confirms the payment, the request is reviewed ahead of the normal queue.
-
-```json
-{ "url": "https://checkout.polar.sh/..." }
-```
-
-| Status | Body | Meaning |
-|--------|------|---------|
-| `401` | `{ "error": "..." }` | No session. |
-| `403` | `{ "error": "..." }` | A browser request from an origin that is not allowed. |
-| `404` | `{ "error": "Tool request not found" }` | No such request, or it belongs to another account. |
-| `409` | `{ "error": "...", "reason": "already_fast_tracked" }` or `"already_reviewed"` | Already paid, or already reviewed. |
-| `429` | `{ "error": "..." }` | Too many checkouts started. |
-| `502` | `{ "error": "Checkout failed" }` | Polar did not start the checkout. |
-| `503` | `{ "error": "Fast-track review is not available yet.", "reason": "not_configured" }` | The server has no fast-track product. |
+## Tool requests
 
 `POST /api/tool-requests` answers `{ "ok": true, "id": "..." }`, and `GET /api/tool-requests/mine` lists the caller's own requests with `priority` and `priorityPaidAt`.
 
@@ -169,4 +149,4 @@ POST /api/billing/webhook
 
 The server requires the Standard Webhooks headers `webhook-id`, `webhook-timestamp`, and `webhook-signature`, plus `POLAR_WEBHOOK_SECRET`. It verifies and parses the raw payload with Polar's TypeScript SDK before handling an event. Missing configuration, invalid signatures, or invalid event payloads return `400`.
 
-Subscription events update plan status. A paid order grants Lifetime, marks a tool request as fast-track, starts a one-time sponsorship, or honours a Project Pack that was sold earlier. Configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled`, and `order.paid` to this endpoint. See [Webhooks](/docs/api/webhooks).
+Subscription events update plan status. A paid order grants Lifetime, starts a one-time sponsorship, or honours a Project Pack that was sold earlier. Configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled`, and `order.paid` to this endpoint. See [Webhooks](/docs/api/webhooks).

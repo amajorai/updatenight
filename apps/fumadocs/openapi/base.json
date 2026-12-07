@@ -39,7 +39,7 @@
     },
     {
       "name": "Billing",
-      "description": "Plans, usage, checkout, fast-track review and sponsorships."
+      "description": "Plans, usage, checkout and sponsorships."
     },
     {
       "name": "Webhooks",

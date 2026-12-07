@@ -96,7 +96,7 @@ Used for checkout, subscription management, and webhooks. Create an account at [
 | `POLAR_PRODUCT_PRO` | Yes | Polar product ID for Pro, yearly ($99 per year) |
 | `POLAR_PRODUCT_PRO_MONTHLY` | Yes | Polar product ID for Pro, monthly ($9 per month) |
 | `POLAR_PRODUCT_LIFETIME` | Yes | Polar product ID for Lifetime access ($149 once, 500 accounts) |
-| `POLAR_PRODUCT_FAST_TRACK` | No | One-time product for the fast-track review of a submitted tool ($19). Without it `POST /api/tool-requests/:id/fast-track` answers `503` and nothing is sold. |
+| `POLAR_PRODUCT_FAST_TRACK` | No | Optional feature. One-time product for the fast-track review of a submitted tool ($19). Fast-track turns on when this and `POLAR_ACCESS_TOKEN` are set; while either is empty, `POST /api/tool-requests/:id/fast-track` is not served and answers `404` like any unknown route. |
 | `POLAR_PRODUCT_STUDIO` | No | Legacy. Studio (yearly) is no longer sold. Keep it set while Studio subscribers exist, so their renewals are recognized. |
 | `POLAR_PRODUCT_STUDIO_MONTHLY` | No | Legacy. Studio (monthly), as above. |
 | `POLAR_PRODUCT_TEAM` | No | Legacy. Team is no longer sold. Keep it set while Team subscribers exist. |

@@ -214,28 +214,38 @@ describe("fast-track review checkout", () => {
 		expect(createFastTrackCheckout).toHaveBeenCalledTimes(1);
 	});
 
-	it("answers 503 with a clear message when the product is not configured, before anything else", async () => {
+	it("answers like an unknown route when fast-track is off, before anything else", async () => {
 		stubs.fastTrackIsConfigured = false;
-		const response = await fastTrack(REQUEST_ID);
-		const body = (await response.json()) as Record<string, unknown>;
-
-		expect(response.status).toBe(503);
-		expect(body).toEqual({
-			error: "Fast-track review is not available yet.",
-			reason: "not_configured",
+		const unknown = await toolRequests.request(`/${REQUEST_ID}/no-such-route`, {
+			method: "POST",
 		});
-		expect(JSON.stringify(body)).not.toContain("POLAR");
+		const expected = { status: unknown.status, body: await unknown.text() };
+		expect(expected.status).toBe(404);
+
+		const signedIn = await fastTrack(REQUEST_ID);
+		stubs.currentUser = null;
+		const signedOut = await fastTrack(REQUEST_ID);
+		for (const response of [signedIn, signedOut]) {
+			const body = await response.text();
+			expect({ status: response.status, body }).toEqual(expected);
+			expect(body).not.toContain("not available");
+			expect(body).not.toContain("POLAR");
+		}
 		expect(createFastTrackCheckout).not.toHaveBeenCalled();
 		// No rate budget is spent on a feature that is off.
 		expect(budget.reserveBudget).not.toHaveBeenCalled();
+	});
 
-		stubs.fastTrackIsConfigured = true;
+	it("answers like an unknown route when the product goes away during the checkout", async () => {
 		createFastTrackCheckout.mockImplementation(() =>
 			Promise.reject(new CheckoutNotConfiguredError("POLAR_ACCESS_TOKEN"))
 		);
 		const late = await fastTrack(REQUEST_ID);
-		expect(late.status).toBe(503);
-		expect(JSON.stringify(await late.json())).not.toContain("POLAR");
+		const body = await late.text();
+
+		expect(late.status).toBe(404);
+		expect(body).not.toContain("not available");
+		expect(body).not.toContain("POLAR");
 	});
 
 	it("answers 409 for a request that is already fast-tracked or already reviewed", async () => {

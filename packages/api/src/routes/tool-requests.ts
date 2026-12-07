@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { fetchPreview, previewMetadata } from "@updatenight/api/preview";
 import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import {
 	admitFastTrackCheckout,
@@ -152,59 +153,61 @@ const FAST_TRACK_REFUSALS = {
 	already_reviewed: "This request has already been reviewed.",
 } as const;
 
-// POST /tool-requests/:id/fast-track — the submitter buys a fast-track
+// Fast-track review is an optional feature. While its Polar product or the
+// Polar token is not set, the route is not served: it answers exactly like
+// an unknown route, before the sign-in and origin checks, so nothing tells a
+// client that it exists.
+const fastTrackServed = createMiddleware<AppEnv>(async (c, next) => {
+	const { fastTrackConfigured } = await import("@updatenight/payments");
+	if (!fastTrackConfigured()) {
+		return c.notFound();
+	}
+	await next();
+});
+
+// POST /tool-requests/:id/fast-track: the submitter buys a fast-track
 // review. Signed-in, trusted origin, owner only. The body is not read: the
 // product, the price and the priority flag are all decided on the server,
 // and the flag is set by the billing webhook once the order is paid.
-toolRequests.post("/:id/fast-track", requireUserMiddleware(), async (c) => {
-	const user = c.get("user") as { id: string };
-	const id = c.req.param("id");
-	if (!entryIdSchema.safeParse(id).success) {
-		return c.json({ error: "Tool request not found" }, 404);
-	}
-	const {
-		CheckoutNotConfiguredError,
-		createFastTrackCheckout,
-		FastTrackRefusedError,
-		fastTrackConfigured,
-	} = await import("@updatenight/payments");
-	if (!fastTrackConfigured()) {
-		return c.json(
-			{
-				error: "Fast-track review is not available yet.",
-				reason: "not_configured",
-			},
-			503
-		);
-	}
-	try {
-		await admitFastTrackCheckout(user.id);
-		return c.json(await createFastTrackCheckout(user.id, id));
-	} catch (error) {
-		if (error instanceof PublicWriteLimitError) {
-			return c.json({ error: error.message }, 429);
+toolRequests.post(
+	"/:id/fast-track",
+	fastTrackServed,
+	requireUserMiddleware(),
+	async (c) => {
+		const user = c.get("user") as { id: string };
+		const id = c.req.param("id");
+		if (!entryIdSchema.safeParse(id).success) {
+			return c.json({ error: "Tool request not found" }, 404);
 		}
-		if (error instanceof CheckoutNotConfiguredError) {
-			return c.json(
-				{
-					error: "Fast-track review is not available yet.",
-					reason: "not_configured",
-				},
-				503
-			);
-		}
-		if (error instanceof FastTrackRefusedError) {
-			if (error.reason === "not_found") {
-				return c.json({ error: "Tool request not found" }, 404);
+		const {
+			CheckoutNotConfiguredError,
+			createFastTrackCheckout,
+			FastTrackRefusedError,
+		} = await import("@updatenight/payments");
+		try {
+			await admitFastTrackCheckout(user.id);
+			return c.json(await createFastTrackCheckout(user.id, id));
+		} catch (error) {
+			if (error instanceof PublicWriteLimitError) {
+				return c.json({ error: error.message }, 429);
 			}
-			return c.json(
-				{ error: FAST_TRACK_REFUSALS[error.reason], reason: error.reason },
-				409
-			);
+			// The product was removed between the check and the checkout.
+			if (error instanceof CheckoutNotConfiguredError) {
+				return c.notFound();
+			}
+			if (error instanceof FastTrackRefusedError) {
+				if (error.reason === "not_found") {
+					return c.json({ error: "Tool request not found" }, 404);
+				}
+				return c.json(
+					{ error: FAST_TRACK_REFUSALS[error.reason], reason: error.reason },
+					409
+				);
+			}
+			return c.json({ error: "Checkout failed" }, 502);
 		}
-		return c.json({ error: "Checkout failed" }, 502);
 	}
-});
+);
 
 // Admin routes — guard all /admin/* paths
 toolRequests.use(
