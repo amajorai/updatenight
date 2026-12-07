@@ -60,8 +60,9 @@ function SourceTile({ story }: { story: NewsStory }) {
 
 /**
  * A news story in the home feed, as a row like a post: the source where a
- * person's picture would be, then the story as a small clipping with its
- * headline, two lines of summary and a thumbnail. The whole row opens it.
+ * person's picture would be, then the story as plain words (its headline
+ * and two lines of summary) with a small picture beside them and the site
+ * it links to under them. No box around it. The whole row opens it.
  */
 export function FeedNewsCard({
 	priority,
@@ -90,7 +91,7 @@ export function FeedNewsCard({
 						value={story.postedAt}
 					/>
 				</p>
-				<div className="mt-2.5 rounded-2xl bg-frame p-3.5 transition-colors duration-200 group-hover/row:bg-frame-hover sm:p-4">
+				<div className="mt-1.5">
 					<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3.5 gap-y-2">
 						<h3
 							className={cn(
@@ -114,7 +115,7 @@ export function FeedNewsCard({
 						{picture && (
 							<div
 								className={cn(
-									"relative col-start-2 h-[66px] w-[88px] shrink-0 self-start overflow-hidden rounded-xl bg-background sm:h-[84px] sm:w-28",
+									"relative col-start-2 h-[66px] w-[88px] shrink-0 self-start overflow-hidden rounded-xl bg-frame sm:h-[84px] sm:w-28",
 									story.summary
 										? "row-start-2 sm:row-span-2 sm:row-start-1"
 										: "row-start-1"
@@ -145,7 +146,7 @@ export function FeedNewsCard({
 						)}
 					</div>
 					{host && (
-						<p className="mt-3 flex items-center gap-1 font-medium text-[13px] text-foreground/70">
+						<p className="mt-2.5 flex items-center gap-1 font-medium text-[13px] text-foreground/55 transition-colors duration-200 group-hover/row:text-foreground">
 							<ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
 							<span className="truncate">{host}</span>
 						</p>

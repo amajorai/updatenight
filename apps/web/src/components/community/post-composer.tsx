@@ -7,9 +7,10 @@ import { ChevronDown, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { ComponentProps, DragEvent } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { apiPost } from "@/src/lib/api";
+import { COMPOSE_EVENT, COMPOSE_ID } from "@/src/lib/compose-events";
 import type { PostDraft } from "./post-editor";
 import { buildPostPayload } from "./post-payload";
 import { POST_PHOTOS_ENABLED } from "./post-photos/photo-flag";
@@ -70,6 +71,26 @@ function PillSelect({
 	);
 }
 
+/** How long to wait for the editor, which loads after the page. */
+const FOCUS_TRIES = 40;
+const FOCUS_WAIT_MS = 75;
+
+/** Brings the composer into view and puts the cursor in its text. */
+function takeCursor(card: HTMLElement) {
+	card.scrollIntoView({ behavior: "smooth", block: "center" });
+	let tries = 0;
+	const attempt = () => {
+		const field = card.querySelector<HTMLElement>("[contenteditable='true']");
+		if (field) {
+			field.focus({ preventScroll: true });
+		} else if (tries < FOCUS_TRIES) {
+			tries += 1;
+			window.setTimeout(attempt, FOCUS_WAIT_MS);
+		}
+	};
+	attempt();
+}
+
 function isPostType(value: string): value is PostType {
 	return POST_TYPES.some((type) => type.value === value);
 }
@@ -97,6 +118,22 @@ export function PostComposer({
 	// A new key gives a new, empty editor after a post or a cancel.
 	const [editorKey, setEditorKey] = useState(0);
 	const photos = usePostPhotos();
+	const card = useRef<HTMLElement>(null);
+
+	// The Post button of the rail and the welcome banner send people here:
+	// from the feed with an event, from another page with the address.
+	useEffect(() => {
+		const compose = () => {
+			if (card.current) {
+				takeCursor(card.current);
+			}
+		};
+		if (window.location.hash === `#${COMPOSE_ID}`) {
+			compose();
+		}
+		window.addEventListener(COMPOSE_EVENT, compose);
+		return () => window.removeEventListener(COMPOSE_EVENT, compose);
+	}, []);
 
 	const length = draft.markdown.length;
 	const tooLong = length > POST_MAX_LENGTH;
@@ -181,9 +218,11 @@ export function PostComposer({
 				"flex gap-3 rounded-2xl bg-frame p-4 transition-shadow sm:gap-3.5 sm:p-5",
 				dropping && "ring-2 ring-foreground/25"
 			)}
+			id={COMPOSE_ID}
 			onDragLeave={POST_PHOTOS_ENABLED ? dragLeave : undefined}
 			onDragOver={POST_PHOTOS_ENABLED ? dragOver : undefined}
 			onDropCapture={POST_PHOTOS_ENABLED ? drop : undefined}
+			ref={card}
 		>
 			<UserAvatar
 				className="size-10 shrink-0"

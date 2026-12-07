@@ -23,7 +23,10 @@ import Footer from "@/src/components/footer";
 import { FooterGate } from "@/src/components/footer-gate";
 import Header from "@/src/components/header";
 import { ReferralRoot } from "@/src/components/referral/referral-root";
+import { ShellFrame } from "@/src/components/shell/shell-frame";
+import { SiteRail } from "@/src/components/shell/site-rail";
 import { isOfflineSwitchedOff, OFFLINE_SWITCH } from "@/src/lib/offline/config";
+import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { SITE_URL } from "@/src/lib/site";
 import { Providers } from "./providers";
 
@@ -83,13 +86,14 @@ function isOfflineEnabled(): boolean {
 	return !isOfflineSwitchedOff(value);
 }
 
-export default function RootLayout({
+export default async function RootLayout({
 	children,
 	modal,
 }: {
 	children: React.ReactNode;
 	modal: React.ReactNode;
 }) {
+	const signedInHint = await hasSessionCookie();
 	return (
 		<html
 			className={`${GeistSans.variable} ${displaySerif.variable}`}
@@ -110,24 +114,32 @@ export default function RootLayout({
 				<Providers offlineEnabled={isOfflineEnabled()}>
 					<div className="flex h-svh flex-col">
 						<ReferralRoot />
-						<div className="relative flex flex-1 flex-col overflow-hidden">
-							{/* The header floats over the page, so content scrolls under
-							    its progressive blur; the page starts below it (pt-16). */}
+						<ShellFrame>
+							{/* Only the admin has a header: it floats over the page, which
+							    starts below it (pt-16). The site has the rail on the left
+							    and, below 640px, the tab bar at the foot. */}
 							<Header />
 							<div className="flex min-h-0 flex-1 gap-2">
 								<AdminSidebar />
 								<div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
-									{/* Bottom room on phones for the floating tab bar. */}
-									<main className="flex w-full flex-1 flex-col overflow-y-auto pt-16 pb-24 sm:pb-0">
-										{children}
-										<FooterGate>
-											<Footer />
-										</FooterGate>
+									{/* Bottom room for the floating tab bar where it shows. */}
+									<main className="flex w-full flex-1 flex-col overflow-y-auto pb-24 group-data-[shell=admin]/shell:pt-16 group-data-[shell=site]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=admin]/shell:sm:pb-0 group-data-[shell=site]/shell:sm:pb-0">
+										{/* The rail and the page share one centred row, so the
+										    rail sits beside the content, not at the window edge. */}
+										<div className="mx-auto flex w-full flex-1 group-data-[shell=site]/shell:max-w-[1440px]">
+											<SiteRail signedInHint={signedInHint} />
+											<div className="flex min-w-0 flex-1 flex-col">
+												{children}
+												<FooterGate>
+													<Footer />
+												</FooterGate>
+											</div>
+										</div>
 									</main>
 								</div>
 							</div>
-							<BottomNav />
-						</div>
+							<BottomNav signedInHint={signedInHint} />
+						</ShellFrame>
 					</div>
 					{modal}
 					<Toaster />
