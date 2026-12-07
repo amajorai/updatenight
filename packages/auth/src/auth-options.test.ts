@@ -104,13 +104,16 @@ describe("createAuth account fields", () => {
 	// the signed-in account only. POST /update-user and sign-up must not
 	// take it from a request.
 	it("lets no request set when the account closed the welcome banner", () => {
-		for (const value of [new Date(), "2026-12-07T00:00:00.000Z", null]) {
-			expect(() =>
-				parseUserInput(options(), { welcomeClosedAt: value }, "update")
-			).toThrow("welcomeClosedAt is not allowed to be set");
-			expect(() =>
-				parseUserInput(options(), { welcomeClosedAt: value }, "create")
-			).toThrow("welcomeClosedAt is not allowed to be set");
+		for (const action of ["update", "create"] as const) {
+			for (const value of [new Date(), "2026-12-07T00:00:00.000Z"]) {
+				expect(() =>
+					parseUserInput(options(), { welcomeClosedAt: value }, action)
+				).toThrow("welcomeClosedAt is not allowed to be set");
+			}
+			// A null is dropped, so it cannot clear the field either.
+			expect(
+				parseUserInput(options(), { welcomeClosedAt: null }, action)
+			).not.toHaveProperty("welcomeClosedAt");
 		}
 	});
 

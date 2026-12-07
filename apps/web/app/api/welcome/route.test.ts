@@ -14,16 +14,14 @@ const apiCalls: { headers: Headers; method?: string; url: string }[] = [];
 beforeEach(() => {
 	apiCalls.length = 0;
 	process.env.NEXT_PUBLIC_SERVER_URL = SERVER;
-	globalThis.fetch = mock(
-		async (url: string | URL | Request, init?: RequestInit) => {
-			apiCalls.push({
-				headers: new Headers(init?.headers),
-				method: init?.method,
-				url: String(url),
-			});
-			return new Response(null, { status: 204 });
-		}
-	) as unknown as typeof fetch;
+	globalThis.fetch = mock((url: string | URL | Request, init?: RequestInit) => {
+		apiCalls.push({
+			headers: new Headers(init?.headers),
+			method: init?.method,
+			url: String(url),
+		});
+		return Promise.resolve(new Response(null, { status: 204 }));
+	}) as unknown as typeof fetch;
 });
 
 afterEach(() => {

@@ -20,20 +20,22 @@ let currentUser: AppEnv["Variables"]["user"] = ADA;
 let users: Doc[] = [];
 let overBudget = false;
 
-const admitWelcomeClose = mock(async (userId: string) => {
+const admitWelcomeClose = mock((userId: string) => {
 	if (!userId) {
-		throw new Error("Authentication required");
+		return Promise.reject(new Error("Authentication required"));
 	}
 	if (overBudget) {
-		throw new PublicWriteLimitError("Too many requests");
+		return Promise.reject(new PublicWriteLimitError("Too many requests"));
 	}
+	return Promise.resolve();
 });
-const updateOne = mock(async (filter: Doc, update: Doc) => {
+const updateOne = mock((filter: Doc, update: Doc) => {
 	const row = users.find((user) => matchesFilter(user, filter));
 	if (row) {
 		applyUpdate(row, update);
 	}
-	return { matchedCount: row ? 1 : 0, modifiedCount: row ? 1 : 0 };
+	const count = row ? 1 : 0;
+	return Promise.resolve({ matchedCount: count, modifiedCount: count });
 });
 
 mock.module("../middleware/guards.ts", () => signedInGuards(() => currentUser));
@@ -113,7 +115,7 @@ describe("closing the welcome banner for the account", () => {
 	it("keeps the first close when it is called again", async () => {
 		await close();
 		const first = closedAt(ADA.id) as Date;
-		await Bun.sleep(5);
+		await new Promise((resolve) => setTimeout(resolve, 5));
 
 		const again = await close();
 
