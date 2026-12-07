@@ -95,7 +95,7 @@ function NewsPage() {
 
 			{groups.length === 0 ? (
 				<div className="py-16 text-center text-sm text-foreground/40">
-					No news yet. Check back soon.
+					No news yet. News shared by the community shows up here, newest first.
 				</div>
 			) : (
 				<div className="space-y-10">

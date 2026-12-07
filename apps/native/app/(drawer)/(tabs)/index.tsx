@@ -122,7 +122,9 @@ export default function FeedScreen() {
 					) : news?.items.length === 0 ? (
 						<Card variant="secondary">
 							<Card.Body className="items-center py-8">
-								<Card.Description>No news yet. Check back soon.</Card.Description>
+								<Card.Description>
+									No news yet. News shared by the community shows up here.
+								</Card.Description>
 							</Card.Body>
 						</Card>
 					) : (

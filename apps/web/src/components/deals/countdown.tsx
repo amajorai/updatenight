@@ -55,7 +55,7 @@ export function Countdown({
 				) : (
 					<span className="un-deals-live-dot size-2 rounded-full bg-[oklch(0.85_0.18_152.9)]" />
 				)}
-				{before ? "Opens soon" : "Live now"}
+				{before ? "Upcoming" : "Live now"}
 				<span className="text-white/40">·</span>
 				{label}
 			</span>

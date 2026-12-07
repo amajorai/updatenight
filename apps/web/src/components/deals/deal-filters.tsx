@@ -80,7 +80,7 @@ export function DealFilters({
 											: "text-foreground/40"
 									)}
 								>
-									Soon
+									Upcoming
 								</span>
 							)}
 						</Link>

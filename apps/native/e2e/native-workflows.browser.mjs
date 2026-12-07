@@ -147,7 +147,7 @@ describe("native app browser workflows", () => {
 
 		const emptyFeed = await openNativePage({ news: [] });
 		try {
-			await emptyFeed.page.getByText("No news yet. Check back soon.", { exact: true }).waitFor();
+			await emptyFeed.page.getByText("No news yet. News shared by the community shows up here.", { exact: true }).waitFor();
 			assert.deepEqual(emptyFeed.pageErrors, []);
 		} finally {
 			await emptyFeed.context.close();
