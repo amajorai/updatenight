@@ -1,8 +1,17 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+
+const PAGE_EXTENSIONS = ["tsx", "ts", "jsx", "js"];
+
+// Files named page.dev.tsx or layout.dev.tsx (the /dev UI kit) are routes
+// only under `next dev`. In every other phase "page.dev" is not a route file
+// name, so a production build has no /dev route and bundles none of it.
+const DEV_ONLY_PAGE_EXTENSIONS = ["dev.tsx"];
 
 const nextConfig: NextConfig = {
 	output: "standalone",
+	pageExtensions: PAGE_EXTENSIONS,
 	// The dev-only Next.js badge sits in the bottom left corner, on top of the
 	// phone tab bar and of cards. Build and runtime errors still show without it.
 	devIndicators: false,
@@ -113,4 +122,12 @@ const nextConfig: NextConfig = {
 	},
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+	if (phase !== PHASE_DEVELOPMENT_SERVER) {
+		return nextConfig;
+	}
+	return {
+		...nextConfig,
+		pageExtensions: [...DEV_ONLY_PAGE_EXTENSIONS, ...PAGE_EXTENSIONS],
+	};
+}
