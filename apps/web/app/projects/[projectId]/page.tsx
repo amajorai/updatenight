@@ -106,7 +106,7 @@ export default async function ProjectPage({
 
 				<header className="mt-6 mb-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
 					<div className="min-w-0">
-						<h1 className="break-words font-display text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[60px]">
+						<h1 className="break-words font-medium text-[32px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[44px]">
 							{project.title}
 						</h1>
 						<p className="mt-3 max-w-xl text-[16px] text-foreground/60 leading-relaxed">

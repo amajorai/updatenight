@@ -28,11 +28,11 @@ export default function Footer() {
 								src="/logo.svg"
 							/>
 						</Link>
-						<p className="mt-6 max-w-md font-display text-[36px] text-foreground leading-none tracking-[-0.01em] sm:text-[48px]">
+						<p className="mt-6 max-w-md font-medium text-[30px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[38px]">
 							The social network{" "}
-							<em className="whitespace-nowrap text-foreground/55 italic">
+							<span className="whitespace-nowrap text-foreground/55">
 								for builders.
-							</em>
+							</span>
 						</p>
 						<p className="mt-4 max-w-sm text-[14.5px] text-foreground/55 leading-relaxed">
 							Show what you're building. See what others ship.

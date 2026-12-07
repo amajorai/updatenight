@@ -2,7 +2,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 
 /**
- * The one page heading style: a display serif title with a muted subtitle,
+ * The one page heading style: a title in the site's sans with a muted subtitle,
  * an optional eyebrow above, breadcrumbs above that and actions on the right.
  * `align="center"` is the larger, centred heading of a landing page such as
  * pricing; its actions sit under the subtitle.
@@ -49,10 +49,10 @@ export function PageHeader({
 					)}
 					<h1
 						className={cn(
-							"font-display font-normal text-foreground",
+							"text-balance font-medium text-foreground",
 							centered
-								? "mx-auto max-w-3xl text-[44px] leading-[0.98] tracking-[-0.02em] sm:text-[68px]"
-								: "text-[40px] leading-none tracking-[-0.01em] sm:text-[52px]"
+								? "mx-auto max-w-3xl text-[36px] leading-[1.02] tracking-[-0.04em] sm:text-[56px]"
+								: "text-[30px] leading-[1.04] tracking-[-0.035em] sm:text-[40px]"
 						)}
 					>
 						{title}

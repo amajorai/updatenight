@@ -101,7 +101,7 @@ export default async function PersonPage({
 						name={profile.displayName}
 					/>
 					<div className="min-w-0">
-						<h1 className="break-words font-display text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[60px]">
+						<h1 className="break-words font-medium text-[32px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[44px]">
 							{profile.displayName}
 						</h1>
 						<p className="mt-2 text-[14px] text-foreground/45">

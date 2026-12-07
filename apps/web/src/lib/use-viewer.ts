@@ -10,6 +10,8 @@ export interface Viewer {
 	name?: string | null;
 	role?: string;
 	username?: string | null;
+	/** When this account closed the welcome banner, on any device. */
+	welcomeClosedAt?: string | null;
 }
 
 /**

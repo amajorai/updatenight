@@ -64,9 +64,7 @@ export default async function PricingPage() {
 				title={
 					<>
 						Start free.{" "}
-						<em className="text-foreground/55 italic">
-							Upgrade when it clicks.
-						</em>
+						<span className="text-foreground/55">Upgrade when it clicks.</span>
 					</>
 				}
 			/>

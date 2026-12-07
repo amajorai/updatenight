@@ -17,6 +17,7 @@ import {
 	FEED_POSTS_PAGE,
 	mixFeed,
 } from "@/src/lib/feed-mix";
+import { useViewer } from "@/src/lib/use-viewer";
 import { EmptyState } from "./empty-state";
 import { FeedNewsCard } from "./feed-news-card";
 import { FeedPostCard } from "./feed-post-card";
@@ -92,7 +93,7 @@ export function FeedClient({
 	initialSort,
 	news: initialNews,
 	projects,
-	viewer,
+	viewer: serverViewer,
 	welcome,
 }: {
 	initialPosts: CommunityPost[];
@@ -119,6 +120,24 @@ export function FeedClient({
 	const busy = useRef(false);
 	const sentinel = useRef<HTMLDivElement>(null);
 	const done = !(posts.more || news.more);
+	// The page server does not always see the session: the cookie can belong
+	// to the API host alone. The browser session does, so a signed-in person
+	// gets the composer and the right banner from it. Until it has loaded,
+	// the answer of the server stands and nothing moves.
+	const browser = useViewer(Boolean(serverViewer));
+	const viewer: ComposerViewer | null =
+		serverViewer ??
+		(browser.viewer
+			? {
+					image: browser.viewer.image,
+					name:
+						browser.viewer.name ||
+						browser.viewer.username ||
+						browser.viewer.email ||
+						"",
+				}
+			: null);
+	const closedByAccount = Boolean(browser.viewer?.welcomeClosedAt);
 
 	useEffect(() => {
 		setPosts(firstPage(initialPosts, FEED_POSTS_PAGE));
@@ -241,7 +260,7 @@ export function FeedClient({
 			{/* `relative` keeps the hidden labels of the cards inside the scroll
 			    area of the page; without it they add a second scrollbar. */}
 			<h1 className="sr-only">Update Night</h1>
-			{welcome && (
+			{welcome && !closedByAccount && (
 				<WelcomeBanner picks={welcome.picks} signedIn={Boolean(viewer)} />
 			)}
 			<SlidingTabs
