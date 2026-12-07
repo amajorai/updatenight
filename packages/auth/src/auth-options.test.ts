@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from "bun:test";
 
-// The options createAuth gives the organization and device sign-in plugins.
+// The options createAuth gives the organization and device sign-in plugins,
+// and the fields of an account that no request may set.
 // Everything that would reach a database, Polar or a mail provider is
 // replaced; the plugins hand back the options they were given. (The rest of
 // createAuth is covered by index.test.ts.)
@@ -61,6 +62,7 @@ mock.module("better-auth/plugins", () => ({
 }));
 
 const { createAuth } = await import("./index.ts");
+const { parseUserInput } = await import("better-auth/db");
 
 describe("createAuth plugin options", () => {
 	it("needs a verified address to see, accept or reject an invitation", () => {
@@ -91,5 +93,38 @@ describe("createAuth plugin options", () => {
 		expect(deviceOptions?.verificationUri).toBe(
 			"https://app.updatenight.test/device"
 		);
+	});
+});
+
+describe("createAuth account fields", () => {
+	const options = () =>
+		(createAuth() as unknown as { options: Row }).options as never;
+
+	// The close of the welcome banner is written by the profile route for
+	// the signed-in account only. POST /update-user and sign-up must not
+	// take it from a request.
+	it("lets no request set when the account closed the welcome banner", () => {
+		for (const value of [new Date(), "2026-12-07T00:00:00.000Z", null]) {
+			expect(() =>
+				parseUserInput(options(), { welcomeClosedAt: value }, "update")
+			).toThrow("welcomeClosedAt is not allowed to be set");
+			expect(() =>
+				parseUserInput(options(), { welcomeClosedAt: value }, "create")
+			).toThrow("welcomeClosedAt is not allowed to be set");
+		}
+	});
+
+	it("puts the close of the welcome banner in the session of the account", () => {
+		const fields = (
+			createAuth() as unknown as {
+				options: { user: { additionalFields: Record<string, Row> } };
+			}
+		).options.user.additionalFields;
+		expect(fields.welcomeClosedAt).toEqual({
+			type: "date",
+			required: false,
+			input: false,
+		});
+		expect(fields.welcomeClosedAt?.returned).not.toBe(false);
 	});
 });
