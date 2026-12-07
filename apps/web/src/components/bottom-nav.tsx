@@ -178,7 +178,7 @@ export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
 	return (
 		<nav
 			aria-label="Mobile navigation"
-			className="pointer-events-none absolute inset-x-0 bottom-0 z-40 sm:hidden"
+			className="pointer-events-none absolute inset-x-0 bottom-0 z-40 lg:hidden"
 		>
 			<div
 				aria-hidden="true"
