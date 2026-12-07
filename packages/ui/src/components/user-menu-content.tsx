@@ -72,27 +72,33 @@ export function updateNightToolLinks(docsUrl?: string): UserMenuItem<never>[] {
  */
 export function UserMenuContent<THref extends string>({
 	afterProfile,
+	align = "end",
 	className = "w-60 p-1.5",
 	linkProps,
 	onSignOut,
 	profileHref,
 	sections,
+	side,
 	signOutLabel = "Sign out",
 	user,
 }: {
 	/** Shown right under the profile row (for example the organization submenu). */
 	afterProfile?: ReactNode;
+	/** Which edge of the trigger the menu lines up with. */
+	align?: "center" | "end" | "start";
 	className?: string;
 	linkProps: (href: THref) => UserMenuLinkProps;
 	onSignOut: () => void;
 	profileHref: THref;
 	/** Groups of rows, drawn with a separator before each group. */
 	sections: UserMenuItem<THref>[][];
+	/** Where the menu opens: over a trigger that sits at the foot of the page. */
+	side?: "bottom" | "top";
 	signOutLabel?: string;
 	user: { email?: string | null; image?: string | null; name?: string | null };
 }) {
 	return (
-		<DropdownMenuContent align="end" className={className}>
+		<DropdownMenuContent align={align} className={className} side={side}>
 			<DropdownMenuItem
 				className="cursor-pointer gap-2.5 py-2"
 				{...linkProps(profileHref)}

@@ -1,31 +1,54 @@
 "use client";
 
 import {
-	Bookmark,
-	Home,
-	LayoutGrid,
-	Newspaper,
-	Search,
-	User,
-} from "lucide-react";
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from "@updatenight/ui/components/sheet";
+import { Skeleton } from "@updatenight/ui/components/skeleton";
+import { Home, LayoutGrid, Newspaper, Search, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ElementType } from "react";
 import { useEffect, useState } from "react";
 
-import { authClient } from "@/src/lib/auth-client";
+import { AccountMenu } from "@/src/components/user-menu";
 import {
-	DIRECTORY_NAV,
+	COMMUNITY_NAV,
+	DEALS_NAV,
 	HOME_HREF,
 	isActive,
+	isAnyActive,
 	isItemActive,
-	SAVED_HREF,
+	type NavItem,
+	PRIMARY_NAV,
+	PUBLISHERS_NAV,
 	SIGN_IN_HREF,
 } from "@/src/lib/nav";
 import { openSearch } from "@/src/lib/search-events";
+import { useViewer } from "@/src/lib/use-viewer";
 
 const itemClass =
-	"flex flex-col items-center gap-1 rounded-xl py-1 text-foreground/45 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-foreground data-[active=true]:text-foreground";
+	"flex cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/45 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-foreground data-[active=true]:text-foreground";
+
+// The Browse sheet holds every section that is not a tab of the bar: small
+// screens have no header, so this is the way to all of them.
+const CATALOG_ITEMS: readonly NavItem[] = [
+	...PRIMARY_NAV,
+	PUBLISHERS_NAV,
+	DEALS_NAV,
+];
+const MORE_ITEMS: readonly NavItem[] = [
+	{ label: "AI chat", href: "/ai", description: "Ask about tools and news" },
+	{ label: "Stack", href: "/cart", description: "The tools you picked" },
+	{ label: "Pricing", href: "/pricing", description: "Update Night Pro" },
+];
+// News has its own tab, so it does not light Browse.
+const BROWSE_ITEMS = [...CATALOG_ITEMS, ...COMMUNITY_NAV, ...MORE_ITEMS].filter(
+	(item) => item.href !== "/news"
+);
 
 function NavLink({
 	href,
@@ -50,46 +73,122 @@ function NavLink({
 	);
 }
 
-/**
- * The phone tab bar, after the one on jiaweing.com: two items on each side
- * and a round Home button raised over the middle. It floats over the page,
- * which fades out under it, so it needs no line on top.
- */
-export default function BottomNav() {
-	const { data: session } = authClient.useSession();
-	const pathname = usePathname() ?? "/";
-	const [mounted, setMounted] = useState(false);
+function SheetLinks({
+	items,
+	pathname,
+	title,
+}: {
+	items: readonly NavItem[];
+	pathname: string;
+	title: string;
+}) {
+	return (
+		<section className="pt-4 first:pt-0">
+			<h3 className="px-3 pb-1 text-[13px] text-foreground/45">{title}</h3>
+			{items.map((item) => (
+				<Link
+					aria-current={isItemActive(pathname, item) ? "page" : undefined}
+					className="flex min-h-12 items-baseline justify-between gap-4 rounded-2xl px-3 py-2.5 text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-frame aria-[current=page]:bg-frame aria-[current=page]:font-semibold"
+					href={item.href}
+					key={item.href}
+				>
+					{item.label}
+					{item.description && (
+						<span className="min-w-0 truncate font-normal text-[13.5px] text-foreground/45 tracking-normal">
+							{item.description}
+						</span>
+					)}
+				</Link>
+			))}
+		</section>
+	);
+}
 
+/** The Browse tab: a sheet from the foot of the screen with every section. */
+function BrowseSheet({ pathname }: { pathname: string }) {
+	const [open, setOpen] = useState(false);
+
+	// A link of the sheet closes it once it has gone to its page.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the page changes, whatever it is
 	useEffect(() => {
-		setMounted(true);
-	}, []);
+		setOpen(false);
+	}, [pathname]);
+
+	return (
+		<>
+			<button
+				aria-expanded={open}
+				aria-haspopup="dialog"
+				className={itemClass}
+				data-active={open || isAnyActive(pathname, BROWSE_ITEMS)}
+				onClick={() => setOpen(true)}
+				type="button"
+			>
+				<LayoutGrid aria-hidden="true" className="size-5" />
+				<span className="font-medium text-[10px]">Browse</span>
+			</button>
+			<Sheet onOpenChange={setOpen} open={open}>
+				<SheetContent
+					className="max-h-[85svh] overflow-y-auto rounded-t-3xl data-[side=bottom]:border-t-0"
+					side="bottom"
+					style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}
+				>
+					<SheetHeader className="px-6 pt-6 pb-3">
+						<SheetTitle className="text-[19px]">Browse</SheetTitle>
+						<SheetDescription>
+							The directory, the community and the rest of Update Night.
+						</SheetDescription>
+					</SheetHeader>
+					<nav aria-label="Browse" className="px-3">
+						<SheetLinks
+							items={CATALOG_ITEMS}
+							pathname={pathname}
+							title="Catalog"
+						/>
+						<SheetLinks
+							items={COMMUNITY_NAV}
+							pathname={pathname}
+							title="Community"
+						/>
+						<SheetLinks items={MORE_ITEMS} pathname={pathname} title="More" />
+					</nav>
+				</SheetContent>
+			</Sheet>
+		</>
+	);
+}
+
+/**
+ * The tab bar of phones and tablets (under 1024px, where the rail does not
+ * fit), after the one on jiaweing.com: two items on each side and a round
+ * Home button raised over the middle. It floats over the page, which fades
+ * out under it, so it needs no line on top. Browse opens every section and
+ * the last tab is the account menu, so these screens need no header.
+ */
+export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
+	const pathname = usePathname() ?? "/";
+	const { signedIn, viewer } = useViewer(signedInHint);
 
 	if (pathname.startsWith("/admin")) {
 		return null;
 	}
 
-	const signedIn = mounted && Boolean(session);
 	const home = isActive(pathname, HOME_HREF);
 
 	return (
 		<nav
 			aria-label="Mobile navigation"
-			className="pointer-events-none absolute inset-x-0 bottom-0 z-40 sm:hidden"
+			className="pointer-events-none absolute inset-x-0 bottom-0 z-40 lg:hidden"
 		>
 			<div
 				aria-hidden="true"
 				className="absolute inset-x-0 -top-8 bottom-0 bg-[linear-gradient(to_top,var(--background)_62%,transparent)]"
 			/>
 			<div
-				className="pointer-events-auto relative grid grid-cols-5 items-center px-4 pt-3"
+				className="pointer-events-auto relative mx-auto grid max-w-xl grid-cols-5 items-center px-4 pt-3"
 				style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
 			>
-				<NavLink
-					active={isItemActive(pathname, DIRECTORY_NAV)}
-					href={DIRECTORY_NAV.href}
-					icon={LayoutGrid}
-					label="Directory"
-				/>
+				<BrowseSheet pathname={pathname} />
 				<NavLink
 					active={isActive(pathname, "/news")}
 					href="/news"
@@ -109,14 +208,20 @@ export default function BottomNav() {
 					<Search aria-hidden="true" className="size-5" />
 					<span className="font-medium text-[10px]">Search</span>
 				</button>
-				{signedIn ? (
-					<NavLink
-						active={isActive(pathname, SAVED_HREF)}
-						href={SAVED_HREF}
-						icon={Bookmark}
-						label="Saved"
-					/>
-				) : (
+				{viewer && <AccountMenu user={viewer} variant="tab" />}
+				{signedIn && !viewer && (
+					// The room of the account tab while the session loads.
+					<span
+						aria-hidden="true"
+						className="flex flex-col items-center gap-1 py-1"
+					>
+						<Skeleton className="size-5 rounded-full" />
+						<span className="font-medium text-[10px] text-foreground/45">
+							You
+						</span>
+					</span>
+				)}
+				{!signedIn && (
 					<NavLink
 						active={isActive(pathname, SIGN_IN_HREF)}
 						href={SIGN_IN_HREF}
