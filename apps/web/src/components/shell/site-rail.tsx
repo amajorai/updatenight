@@ -33,7 +33,7 @@ const PROFILE_NAV: NavItem = {
  * page is bold on a pill in the frame colour.
  */
 const RAIL_ITEM =
-	"flex h-11 w-fit max-w-full shrink-0 cursor-pointer items-center gap-2.5 rounded-full px-4 text-[20px] text-foreground/60 tracking-[-0.015em] outline-none transition-colors duration-150 hover:bg-frame hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-frame aria-[current=page]:font-semibold aria-[current=page]:text-foreground";
+	"flex h-12 w-fit max-w-full shrink-0 cursor-pointer items-center gap-2.5 rounded-full px-4 text-[20px] text-foreground/60 tracking-[-0.015em] outline-none transition-colors duration-150 hover:bg-frame hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-frame aria-[current=page]:font-semibold aria-[current=page]:text-foreground";
 
 const RAIL_ACTION =
 	"flex h-12 w-full max-w-[220px] items-center justify-center rounded-full bg-foreground px-6 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -80,8 +80,9 @@ function StackLink({ pathname }: { pathname: string }) {
 }
 
 /**
- * The left rail of the site: the logo, every section as one large word with
- * no icon, the main action, and the account at the foot. It shows from
+ * The left rail of the site: a small logo at the top, then in the middle of
+ * the rail every section as one large word with no icon and the main action
+ * right under them, and the account at the foot. It shows from
  * 1024px; under that the tab bar takes over. It lives inside the
  * scrolling area and sticks to its top, so it never leaves with the page and
  * the wheel still scrolls the page while the pointer is over it. It takes
@@ -128,19 +129,21 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 		>
 			<Link
 				aria-label="Update Night home"
-				className="ml-2 flex size-12 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring"
+				className="ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring"
 				href={HOME_HREF}
 			>
 				{/* biome-ignore lint/performance/noImgElement: SVG logo, no Next/Image needed */}
 				{/* biome-ignore lint/correctness/useImageSize: SVG logo scales via CSS */}
-				<img alt="" className="size-8 invert dark:invert-0" src="/logo.svg" />
+				<img alt="" className="size-6 invert dark:invert-0" src="/logo.svg" />
 			</Link>
 
-			{/* A short window scrolls the list, not the logo or the account. */}
-			<div className="mt-1 flex min-h-0 w-full flex-1 flex-col items-stretch overflow-y-auto [scrollbar-width:none]">
+			{/* The list and its action sit in the middle of the rail as one
+			    group. A short window scrolls the group, not the logo or the
+			    account. */}
+			<div className="flex min-h-0 w-full flex-1 flex-col items-stretch overflow-y-auto [scrollbar-width:none]">
 				<nav
 					aria-label="Main navigation"
-					className="flex flex-col items-stretch gap-0.5"
+					className="mt-auto flex flex-col items-stretch gap-0.5 pt-2"
 				>
 					<RailLink item={HOME_NAV} pathname={pathname} />
 					{[...PRIMARY_NAV, ...COMMUNITY_NAV].map((item) => (
@@ -162,7 +165,7 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 					)}
 					<StackLink pathname={pathname} />
 				</nav>
-				<div className="px-1 pt-4 pb-2">
+				<div className="mb-auto px-1 pt-4 pb-2">
 					{signedIn ? (
 						<Link className={RAIL_ACTION} href={COMPOSE_HREF} onClick={compose}>
 							Post
