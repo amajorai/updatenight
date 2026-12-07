@@ -211,7 +211,7 @@ POLAR_PRODUCT_SPONSOR_STARTER=your_product_id
 POLAR_PRODUCT_SPONSOR_PLATINUM=your_product_id
 ```
 
-A checkout whose product ID is missing answers `503` and sells nothing.
+A checkout whose product ID is missing answers `503` and sells nothing. Fast-track review is an optional feature an operator turns on: while `POLAR_PRODUCT_FAST_TRACK` or `POLAR_ACCESS_TOKEN` is empty, the server does not serve `POST /api/tool-requests/:id/fast-track` (it answers `404` like any unknown route).
 
 ### Configure the webhook
 

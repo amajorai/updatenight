@@ -1,6 +1,6 @@
 ---
 title: Billing
-description: Plans, usage, checkout, fast-track review and sponsorships.
+description: Plans, usage, checkout and sponsorships.
 full: true
 _openapi:
   preload:
@@ -28,9 +28,6 @@ _openapi:
       title: List your tool requests
       url: '#list-your-tool-requests'
     - depth: 2
-      title: Start a fast-track review checkout
-      url: '#start-a-fast-track-review-checkout'
-    - depth: 2
       title: List sponsorship placements
       url: '#list-sponsorship-placements'
     - depth: 2
@@ -52,8 +49,6 @@ _openapi:
         id: submit-a-tool-request
       - content: List your tool requests
         id: list-your-tool-requests
-      - content: Start a fast-track review checkout
-        id: start-a-fast-track-review-checkout
       - content: List sponsorship placements
         id: list-sponsorship-placements
       - content: Start a sponsorship checkout
@@ -89,19 +84,12 @@ _openapi:
         heading: start-a-plan-checkout
       - content: >-
           Asks the team to add a tool to the catalog. The answer has the id of
-          the request, which can be used to buy a fast-track review.
+          the request.
         heading: submit-a-tool-request
       - content: >-
           Returns the caller's own tool requests, newest first, at most 100, as
           a JSON array.
         heading: list-your-tool-requests
-      - content: >-
-          Starts a Polar checkout for a fast-track review of a tool request: $19
-          once, no discount applies. Only the account that submitted the request
-          can start it, and only while the request still waits for review. The
-          body is not read. After Polar confirms the payment, the request is
-          reviewed ahead of the normal queue.
-        heading: start-a-fast-track-review-checkout
       - content: >-
           Returns every placement with its name, whether it is hidden, whether
           it is sold per kind, and how many places are taken. The category
@@ -127,7 +115,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/billing/lifetime","method":"get"},{"path":"/api/billing/deal","method":"get"},{"path":"/api/billing/subscription","method":"get"},{"path":"/api/billing/usage","method":"get"},{"path":"/api/billing/checkout","method":"post"},{"path":"/api/tool-requests","method":"post"},{"path":"/api/tool-requests/mine","method":"get"},{"path":"/api/tool-requests/{id}/fast-track","method":"post"},{"path":"/api/sponsorships/slots","method":"get"},{"path":"/api/sponsorships/checkout","method":"post"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/billing/lifetime","method":"get"},{"path":"/api/billing/deal","method":"get"},{"path":"/api/billing/subscription","method":"get"},{"path":"/api/billing/usage","method":"get"},{"path":"/api/billing/checkout","method":"post"},{"path":"/api/tool-requests","method":"post"},{"path":"/api/tool-requests/mine","method":"get"},{"path":"/api/sponsorships/slots","method":"get"},{"path":"/api/sponsorships/checkout","method":"post"}]} showTitle showDescription />
     </>
   );
 }

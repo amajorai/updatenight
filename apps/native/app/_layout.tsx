@@ -21,10 +21,6 @@ function StackLayout() {
 				name="entry/[kind]/[slug]"
 				options={{ headerShown: false, presentation: "modal" }}
 			/>
-			<Stack.Screen
-				name="modal"
-				options={{ title: "Modal", presentation: "modal" }}
-			/>
 		</Stack>
 	);
 }

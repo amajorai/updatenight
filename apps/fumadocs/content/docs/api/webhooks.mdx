@@ -1,6 +1,6 @@
 ---
 title: Webhooks
-description: Polar webhook verification and the subscription, Lifetime, fast-track, and sponsorship events handled by Update Night.
+description: Polar webhook verification and the subscription, Lifetime, and sponsorship events handled by Update Night.
 ---
 
 Update Night receives Polar events at:
@@ -23,7 +23,6 @@ Never expose `POLAR_WEBHOOK_SECRET`. See [Environment variables](/docs/self-host
 | `subscription.updated` | Refreshes the plan, status, and billing period end. |
 | `subscription.canceled` | Marks the plan canceled; paid access ends immediately in the API. |
 | `order.paid` for the Lifetime product | Grants Lifetime. Repeated delivery writes the same plan. |
-| `order.paid` for the fast-track product | Marks the tool request of the buyer as fast-track, once. |
 | `order.paid` with `metadata.type: "project-pack"` | Honours a Project Pack that was sold earlier: Pro access for 30 days from the paid timestamp. The pack can no longer be bought. |
 | Sponsorship events | A placement starts on a subscription reported as active or on a paid order of the product of that placement, and sets the sponsor dates of its entry. It ends when the subscription ends or its date has passed. A sponsor who cancels for the end of the paid period keeps the placement until then. |
 

@@ -49,7 +49,7 @@
       },
       "id": {
         "type": "string",
-        "description": "Id of the request. Use it to start a fast-track review."
+        "description": "Id of the request."
       }
     },
     "required": [
@@ -82,7 +82,7 @@
       },
       "priority": {
         "type": "boolean",
-        "description": "True once a fast-track review is paid. Requests stored before the field existed may not have it."
+        "description": "True when the request is reviewed ahead of the normal queue. Requests stored before the field existed may not have it."
       },
       "priorityPaidAt": {
         "type": "string",

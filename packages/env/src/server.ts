@@ -35,8 +35,9 @@ export const env = createEnv({
 		POLAR_ORGANIZATION_ID: z.string().min(1).optional(),
 		POLAR_SUCCESS_URL: z.string().url().optional(),
 		POLAR_PRODUCT_PROJECT_PACK: z.string().min(1).optional(),
-		// One-time fee for a fast-track review of a submitted tool. Without it
-		// the fast-track route answers 503 and nothing is sold.
+		// Optional one-time fee for a fast-track review of a submitted tool.
+		// Without it (or without POLAR_ACCESS_TOKEN) the fast-track route is
+		// not served: it answers 404 like any unknown route.
 		POLAR_PRODUCT_FAST_TRACK: z.string().min(1).optional(),
 		POLAR_WEBHOOK_SECRET: z.string().min(1).optional(),
 		POLAR_PRODUCT_SPONSOR_STARTER: z.string().min(1).optional(),

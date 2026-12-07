@@ -6,7 +6,7 @@
         "Webhooks"
       ],
       "summary": "Receive a Polar event",
-      "description": "Polar calls this endpoint. The server verifies the raw body and the Standard Webhooks headers with Polar's TypeScript SDK and the secret `POLAR_WEBHOOK_SECRET` before it handles an event. Subscription events update the plan status. A paid order grants Lifetime, marks a tool request as fast-track, starts a one-time sponsorship, or honours a Project Pack that was sold earlier. Configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled` and `order.paid`. An event of an older purchase never cancels or downgrades a newer plan, and an event for a product the server does not know never starts a plan.",
+      "description": "Polar calls this endpoint. The server verifies the raw body and the Standard Webhooks headers with Polar's TypeScript SDK and the secret `POLAR_WEBHOOK_SECRET` before it handles an event. Subscription events update the plan status. A paid order grants Lifetime, starts a one-time sponsorship, or honours a Project Pack that was sold earlier. Configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled` and `order.paid`. An event of an older purchase never cancels or downgrades a newer plan, and an event for a product the server does not know never starts a plan.",
       "security": [],
       "parameters": [
         {
