@@ -1,0 +1,285 @@
+import { afterAll, afterEach, beforeEach, mock, setSystemTime } from "bun:test";
+
+// The stubs of the index.*.test.ts files. Every module that talks to a
+// database, a mail provider, Polar or a sign-in provider is replaced here,
+// in this one file. `betterAuth` hands back the
+// options it was given, so the rules that live in those options (who may
+// create an organization, what happens when an account is created, the cookie
+// settings) are called directly.
+
+export const NOW = new Date("2026-11-27T12:00:00.000Z");
+export const HOUR = 60 * 60 * 1000;
+
+const ENV_KEYS = [
+	"CORS_EXTENSION_ORIGINS",
+	"POLAR_PRODUCT_LIFETIME",
+	"POLAR_PRODUCT_PRO",
+	"POLAR_PRODUCT_STUDIO",
+	"POLAR_PRODUCT_TEAM",
+] as const;
+const originalEnv = Object.fromEntries(
+	ENV_KEYS.map((key) => [key, process.env[key]])
+);
+
+export type Row = Record<string, unknown>;
+
+export const env: Record<string, string | undefined> = {};
+
+// The database of the auth adapter: every write is recorded per collection.
+export let inserted: Record<string, Row[]> = {};
+export let updated: Record<string, { filter: Row; update: Row }[]> = {};
+const database = {
+	collection: (name: string) => ({
+		insertOne: (document: Row) => {
+			inserted[name] = [...(inserted[name] ?? []), document];
+			return Promise.resolve({ acknowledged: true });
+		},
+		updateOne: (filter: Row, update: Row) => {
+			updated[name] = [...(updated[name] ?? []), { filter, update }];
+			return Promise.resolve({ modifiedCount: 1 });
+		},
+	}),
+};
+
+export const findSubscription = mock((_filter: Row) => ({
+	lean: async () => stubs.storedSubscription,
+}));
+
+export interface SessionLike {
+	// The role is whatever the database holds, so not only text.
+	user?: { id: string; role?: unknown } | null;
+}
+export const getSession = mock(
+	async (_input: { headers: Headers }) => stubs.currentSession
+);
+
+export interface AuthOptions {
+	advanced: { defaultCookieAttributes: Row };
+	databaseHooks: {
+		user: {
+			create: { after: (user: Row) => Promise<void> };
+			update: {
+				after: (user: Row | null, context?: unknown) => Promise<void>;
+				before: (data: Row, context: unknown) => Promise<void>;
+			};
+		};
+	};
+	emailVerification: {
+		autoSignInAfterVerification?: boolean;
+		sendVerificationEmail: (input: {
+			url: string;
+			user: { email: string };
+		}) => Promise<void>;
+	};
+	trustedOrigins: string[];
+}
+let authOptions: AuthOptions | undefined;
+
+export interface OrganizationOptions {
+	allowUserToCreateOrganization: (user: Row) => Promise<boolean>;
+	sendInvitationEmail: (params: unknown) => Promise<void>;
+}
+export let organizationOptions: OrganizationOptions | undefined;
+let checkoutOptions: Row | undefined;
+
+export const listCustomers = mock(async (_request: { email: string }) => ({
+	result: { items: stubs.polarCustomers },
+}));
+export const createCustomer = mock(async (_request: Row) => ({
+	id: "customer-new",
+}));
+export const updateCustomer = mock(async (_request: Row) => ({
+	id: "customer-1",
+}));
+export const createCheckout = mock(
+	async (_request: Row, _options?: unknown) => ({
+		url: "https://checkout.example.test/plan",
+	})
+);
+// The options each Polar client was made with.
+export const polarClientOptions: Row[] = [];
+export class TestPolar {
+	checkouts = { create: createCheckout };
+	customers = {
+		create: createCustomer,
+		list: listCustomers,
+		update: updateCustomer,
+	};
+	constructor(options: Row) {
+		polarClientOptions.push(options);
+	}
+}
+// The client the checkout route of the plugin was given.
+export let checkoutClient: TestPolar | undefined;
+
+export const sendWelcome = mock(async (_to: Row) => undefined);
+export const sendMagicLink = mock(async (_to: Row, _url: string) => undefined);
+export const sendAccountVerification = mock(
+	async (_to: Row, _url: string) => undefined
+);
+export let sentEmail: { html: string; subject: string; to: string } | undefined;
+
+mock.module("@updatenight/db", () => ({
+	client: { db: () => database },
+	Subscription: { findOne: findSubscription },
+}));
+mock.module("@updatenight/env/server", () => ({ env }));
+mock.module("@updatenight/email", () => ({
+	sendAccountVerification,
+	sendMagicLink,
+	sendWelcome,
+}));
+mock.module("@updatenight/email/client", () => ({
+	resend: {
+		emails: {
+			send: (value: { html: string; subject: string; to: string }) => {
+				sentEmail = value;
+				return Promise.resolve({});
+			},
+		},
+	},
+}));
+mock.module("@polar-sh/sdk", () => ({ Polar: TestPolar }));
+mock.module("@polar-sh/better-auth", () => ({
+	checkout: (options: Row) => {
+		checkoutOptions = options;
+		return (client: TestPolar) => {
+			checkoutClient = client;
+			return {};
+		};
+	},
+	// As the plugin does: every route in `use` is given the client.
+	polar: (options: {
+		client: TestPolar;
+		use: ((client: TestPolar) => unknown)[];
+	}) => {
+		for (const route of options.use) {
+			route(options.client);
+		}
+		return {};
+	},
+	portal: () => () => ({}),
+}));
+mock.module("@better-auth/expo", () => ({ expo: () => ({}) }));
+mock.module("better-auth", () => ({
+	betterAuth: (options: AuthOptions) => {
+		authOptions = options;
+		return { api: { getSession }, options };
+	},
+}));
+mock.module("better-auth/adapters/mongodb", () => ({
+	mongodbAdapter: () => ({}),
+}));
+mock.module("better-auth/plugins", () => ({
+	admin: () => ({}),
+	bearer: () => ({}),
+	deviceAuthorization: () => ({}),
+	organization: (options: OrganizationOptions) => {
+		organizationOptions = options;
+		return {};
+	},
+	username: () => ({}),
+}));
+
+// What the stubs answer. The tests set these, so they live in one object
+// (an imported binding cannot be assigned).
+export const stubs: {
+	currentSession: SessionLike | null;
+	polarCustomers: Row[];
+	storedSubscription: Row | null;
+} = { currentSession: null, polarCustomers: [], storedSubscription: null };
+
+// The Polar client of the plugin is made once, when the module is imported.
+// NODE_ENV production with POLAR_SANDBOX true is the mix in which the former
+// rule (NODE_ENV) and the one switch (POLAR_SANDBOX) pick different servers.
+Object.assign(env, {
+	NODE_ENV: "production",
+	POLAR_ACCESS_TOKEN: "test-polar-token",
+	POLAR_SANDBOX: "true",
+});
+export const { createAuth, requireRole, requireUser } = await import(
+	"./index.ts"
+);
+// The real parser better-auth runs on the body of sign-up and update-user.
+export const { parseUserInput, toZodSchema } = await import("better-auth/db");
+
+export function configure(overrides: Record<string, string | undefined> = {}) {
+	for (const key of Object.keys(env)) {
+		delete env[key];
+	}
+	Object.assign(env, {
+		BETTER_AUTH_SECRET: "auth-test-secret-with-more-than-32-characters",
+		BETTER_AUTH_URL: "https://api.updatenight.test",
+		CORS_ORIGIN: "https://app.updatenight.test",
+		NODE_ENV: "production",
+		POLAR_SUCCESS_URL: "https://app.updatenight.test/success",
+		...overrides,
+	});
+	checkoutClient = undefined;
+	createAuth();
+	// createAuth sets it through the mock, which TypeScript cannot see.
+	const client = checkoutClient as TestPolar | undefined;
+	if (!(authOptions && organizationOptions && checkoutOptions && client)) {
+		throw new Error("createAuth did not configure the auth server");
+	}
+	return {
+		auth: authOptions,
+		checkout: checkoutOptions,
+		checkoutClient: client,
+		organization: organizationOptions,
+	};
+}
+
+export const request = () =>
+	new Request("https://api.updatenight.test/api/library", {
+		headers: { cookie: "session=opaque" },
+	});
+
+// What a guard threw: a Response is the refusal, anything else is a failure.
+export async function refusal(guarded: Promise<unknown>): Promise<Response> {
+	const thrown = await guarded.then(
+		() => new Error("the guard let the request through"),
+		(error: unknown) => error
+	);
+	if (!(thrown instanceof Response)) {
+		throw thrown;
+	}
+	return thrown;
+}
+
+beforeEach(() => {
+	setSystemTime(NOW);
+	inserted = {};
+	updated = {};
+	stubs.storedSubscription = null;
+	stubs.currentSession = null;
+	stubs.polarCustomers = [];
+	sentEmail = undefined;
+	for (const key of ENV_KEYS) {
+		delete process.env[key];
+	}
+	findSubscription.mockClear();
+	getSession.mockClear();
+	listCustomers.mockClear();
+	createCustomer.mockClear();
+	updateCustomer.mockClear();
+	createCheckout.mockClear();
+	sendWelcome.mockClear();
+	sendMagicLink.mockClear();
+	sendAccountVerification.mockClear();
+});
+
+afterEach(() => {
+	setSystemTime();
+});
+
+afterAll(() => {
+	for (const key of ENV_KEYS) {
+		const value = originalEnv[key];
+		if (value === undefined) {
+			delete process.env[key];
+		} else {
+			process.env[key] = value;
+		}
+	}
+});
