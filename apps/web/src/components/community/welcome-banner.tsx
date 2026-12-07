@@ -82,7 +82,9 @@ export function WelcomeBanner({
 					</p>
 					<h2 className="mt-4 font-medium text-[28px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[32px]">
 						The social network{" "}
-						<span className="text-foreground/55">for builders.</span>
+						<span className="whitespace-nowrap text-foreground/55">
+							for builders.
+						</span>
 					</h2>
 					<p className="mt-3 max-w-[22rem] text-[15px] text-foreground/60 leading-relaxed">
 						Show what you're building. See what others ship.
