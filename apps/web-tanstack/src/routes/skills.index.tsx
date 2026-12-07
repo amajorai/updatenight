@@ -182,7 +182,7 @@ function SkillsPage() {
 			) : (
 				<DiscoveryView
 					data={data}
-					emptyMessage="No skills yet. Check back soon."
+					emptyMessage="No skills are listed yet. Know one that belongs here?"
 				/>
 			)}
 		</div>

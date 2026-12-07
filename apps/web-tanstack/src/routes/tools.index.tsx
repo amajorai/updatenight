@@ -183,7 +183,10 @@ function ToolsPage() {
 						)}
 					</>
 				) : (
-					<DiscoveryView data={data} emptyMessage="No tools yet. Check back soon." />
+					<DiscoveryView
+						data={data}
+						emptyMessage="No tools are listed yet. Know one that belongs here?"
+					/>
 				)}
 			</div>
 		</PreviewProvider>

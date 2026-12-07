@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
+import { Bookmark, type LucideIcon, Plug, ScrollText, Wrench } from "lucide-react";
 
 import { authMiddleware } from "@/middleware/auth";
 
@@ -66,6 +67,17 @@ const KIND_LABEL: Record<string, string> = {
 	skill: "Skill",
 	mcp: "MCP",
 };
+
+const KIND_ICON: Record<string, LucideIcon> = {
+	tool: Wrench,
+	skill: ScrollText,
+	mcp: Plug,
+};
+
+function KindIcon({ kind }: { kind: string }) {
+	const Icon = KIND_ICON[kind] ?? Bookmark;
+	return <Icon aria-hidden="true" className="size-4" />;
+}
 
 function ProfilePage() {
 	const profile = Route.useLoaderData();
@@ -156,17 +168,16 @@ function ProfilePage() {
 									params={{ slug: save.slug }}
 									to={`/${save.kind}s/$slug` as "/tools/$slug"}
 								>
-									{/* Kind icon placeholder */}
-									<div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold uppercase tracking-wider text-foreground/50">
-										{(KIND_LABEL[save.kind] ?? save.kind).slice(0, 3)}
+									<div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground/60">
+										<KindIcon kind={save.kind} />
 									</div>
 									<div className="min-w-0 flex-1">
 										<div className="flex items-center gap-2">
 											<span className="text-[15px] font-semibold text-foreground transition-colors group-hover:text-foreground/70">
 												{save.name}
 											</span>
-											<span className="rounded bg-foreground/8 px-1.5 py-0.5 text-[10px] uppercase text-foreground/40">
-												{save.kind}
+											<span className="rounded-full bg-foreground/8 px-2 py-0.5 text-[11px] text-foreground/50">
+												{KIND_LABEL[save.kind] ?? save.kind}
 											</span>
 										</div>
 										<p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-foreground/50">

@@ -147,7 +147,7 @@ function NoDeals({
 			</p>
 			<p className="mx-auto mt-1 max-w-md text-[14px] text-foreground/55">
 				{filtered
-					? "Try another category, or check back soon. "
+					? "Try another category. "
 					: "Deals show up here as merchants list them. "}
 				Run a product or a shop that sells {place}?
 			</p>

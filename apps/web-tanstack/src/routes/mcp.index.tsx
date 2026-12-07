@@ -182,7 +182,7 @@ function McpPage() {
 			) : (
 				<DiscoveryView
 					data={data}
-					emptyMessage="No MCP servers yet. Check back soon."
+					emptyMessage="No MCP servers are listed yet. Know one that belongs here?"
 				/>
 			)}
 		</div>

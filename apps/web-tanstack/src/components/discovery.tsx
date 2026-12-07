@@ -1,6 +1,7 @@
 import { Button } from "@updatenight/ui/components/button";
 import { AlignCenter, Columns2, GalleryHorizontal, LayoutGrid, List } from "lucide-react";
 import { DiscoveryRow } from "@/components/discovery-row";
+import { RequestToolDialog } from "@/components/request-tool-dialog";
 import type { DiscoveryData, ViewMode } from "@/components/discovery-types";
 
 export type {
@@ -25,8 +26,9 @@ export function DiscoveryView({
 
 	if (newItems.length === 0 && featuredItems.length === 0) {
 		return (
-			<div className="py-16 text-center text-sm text-foreground/40">
-				{emptyMessage}
+			<div className="flex flex-col items-center gap-4 py-16 text-center">
+				<p className="text-foreground/60 text-sm">{emptyMessage}</p>
+				<RequestToolDialog label="Request one" prominent />
 			</div>
 		);
 	}

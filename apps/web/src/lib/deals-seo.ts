@@ -41,7 +41,7 @@ export function dealsPageText(
 	if (campaign.status === "upcoming") {
 		return {
 			title: `${campaign.name} deals${place}`,
-			description: `${campaign.name} deals${place} are coming soon. Merchants can list their deal now.`,
+			description: `${campaign.name} deals${place}, listed ahead of the sale. Merchants can list their deal now.`,
 		};
 	}
 	return {
