@@ -159,7 +159,7 @@ function BrowseSheet({ pathname }: { pathname: string }) {
 }
 
 /**
- * The tab bar of phones and tablets (under 1024px, where the rail does not
+ * The tab bar of phones (under 640px, where even the folded rail does not
  * fit), after the one on jiaweing.com: two items on each side and a round
  * Home button raised over the middle. It floats over the page, which fades
  * out under it, so it needs no line on top. Browse opens every section and
@@ -178,7 +178,7 @@ export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
 	return (
 		<nav
 			aria-label="Mobile navigation"
-			className="pointer-events-none absolute inset-x-0 bottom-0 z-40 lg:hidden"
+			className="pointer-events-none absolute inset-x-0 bottom-0 z-40 sm:hidden"
 		>
 			<div
 				aria-hidden="true"

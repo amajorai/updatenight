@@ -27,7 +27,7 @@ function RailSearch() {
  * The feed and community pages: a centre column and a right column beside
  * it, as on X. With the rail of the site on the left that makes three
  * columns. The feed is a fixed 640px; the lists and profiles, which hold
- * cards, may grow to 800px. The right column shows from 1280px; under that
+ * cards, may grow to 800px. The right column shows from 1024px; under that
  * the centre column stands alone.
  */
 export function NetworkLayout({
@@ -49,7 +49,7 @@ export function NetworkLayout({
 			>
 				{children}
 			</div>
-			<aside className="hidden w-[320px] shrink-0 xl:block">
+			<aside className="hidden w-[300px] shrink-0 lg:block xl:w-[350px]">
 				<StickyRail className="space-y-4">
 					<RailSearch />
 					{rightRail}

@@ -15,6 +15,7 @@ import {
 import {
 	BookMarked,
 	BriefcaseBusiness,
+	Ellipsis,
 	Gift,
 	Layers,
 	Megaphone,
@@ -71,7 +72,7 @@ export type AccountMenuVariant = "avatar" | "chip" | "tab";
 const TRIGGER: Record<AccountMenuVariant, string> = {
 	avatar:
 		"flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring",
-	chip: "flex w-full cursor-pointer items-center gap-3 rounded-full p-2 text-left outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-frame",
+	chip: "flex w-fit cursor-pointer items-center gap-3 rounded-full p-1.5 text-left xl:w-full xl:p-2 outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-frame",
 	tab: "flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/45 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground",
 };
 
@@ -90,7 +91,7 @@ function TriggerFace({
 					image={user.image}
 					name={user.name}
 				/>
-				<span className="min-w-0 flex-1">
+				<span className="hidden min-w-0 flex-1 xl:block">
 					<span className="block truncate font-semibold text-[15px] text-foreground leading-5">
 						{user.name || "Your account"}
 					</span>
@@ -98,6 +99,10 @@ function TriggerFace({
 						{user.username ? `@${user.username}` : "Account and settings"}
 					</span>
 				</span>
+				<Ellipsis
+					aria-hidden="true"
+					className="hidden size-[18px] shrink-0 text-foreground/60 xl:mr-1 xl:block"
+				/>
 			</>
 		);
 	}
@@ -156,7 +161,7 @@ export function AccountMenu({
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
-				aria-label={variant === "avatar" ? "Your account" : undefined}
+				aria-label={variant === "tab" ? undefined : "Your account"}
 				className={TRIGGER[variant]}
 			>
 				<TriggerFace user={user} variant={variant} />

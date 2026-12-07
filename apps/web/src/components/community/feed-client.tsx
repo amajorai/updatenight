@@ -21,7 +21,7 @@ import { EmptyState } from "./empty-state";
 import { FeedNewsCard } from "./feed-news-card";
 import { FeedPostCard } from "./feed-post-card";
 import { type ComposerViewer, PostComposer } from "./post-composer";
-import { WelcomeBanner } from "./welcome-banner";
+import { WelcomeBanner, type WelcomePick } from "./welcome-banner";
 
 const sortOptions = [
 	{ href: "/?sort=recent", label: "Recent", value: "recent" },
@@ -101,8 +101,8 @@ export function FeedClient({
 	projects: ShowcaseProject[];
 	/** The signed-in person, or null for a visitor. */
 	viewer: ComposerViewer | null;
-	/** Show the banner that says what Update Night is: not closed yet. */
-	welcome: boolean;
+	/** The banner that says what Update Night is, or null once it is closed. */
+	welcome: { picks: WelcomePick[] } | null;
 }) {
 	const [posts, setPosts] = useState(() =>
 		firstPage(initialPosts, FEED_POSTS_PAGE)
@@ -241,7 +241,9 @@ export function FeedClient({
 			{/* `relative` keeps the hidden labels of the cards inside the scroll
 			    area of the page; without it they add a second scrollbar. */}
 			<h1 className="sr-only">Update Night</h1>
-			{welcome && <WelcomeBanner signedIn={Boolean(viewer)} />}
+			{welcome && (
+				<WelcomeBanner picks={welcome.picks} signedIn={Boolean(viewer)} />
+			)}
 			<SlidingTabs
 				active={sort}
 				label="Sort the feed"

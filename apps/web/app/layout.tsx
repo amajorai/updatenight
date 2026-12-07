@@ -117,13 +117,13 @@ export default async function RootLayout({
 						<ShellFrame>
 							{/* Only the admin has a header: it floats over the page, which
 							    starts below it (pt-16). The site has the rail on the left
-							    and, below 1024px, the tab bar at the foot. */}
+							    and, below 640px, the tab bar at the foot. */}
 							<Header />
 							<div className="flex min-h-0 flex-1 gap-2">
 								<AdminSidebar />
 								<div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
 									{/* Bottom room for the floating tab bar where it shows. */}
-									<main className="flex w-full flex-1 flex-col overflow-y-auto pb-24 group-data-[shell=admin]/shell:pt-16 group-data-[shell=site]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=admin]/shell:sm:pb-0 group-data-[shell=site]/shell:lg:pb-0">
+									<main className="flex w-full flex-1 flex-col overflow-y-auto pb-24 group-data-[shell=admin]/shell:pt-16 group-data-[shell=site]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=admin]/shell:sm:pb-0 group-data-[shell=site]/shell:sm:pb-0">
 										{/* The rail and the page share one centred row, so the
 										    rail sits beside the content, not at the window edge. */}
 										<div className="mx-auto flex w-full flex-1 group-data-[shell=site]/shell:max-w-[1440px]">
