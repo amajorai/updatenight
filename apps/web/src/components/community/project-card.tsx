@@ -43,7 +43,7 @@ function githubRepoFromUrl(url?: string): GithubRepoRef | null {
 	}
 }
 
-/** The icon of the live site and the name in the display serif. */
+/** The icon of the live site and the name in Geist Medium. */
 function SiteTile({ project }: { project: ShowcaseProject }) {
 	const icon = sourceIconUrl(project.demoUrl ?? "", 128);
 	return (
@@ -59,7 +59,7 @@ function SiteTile({ project }: { project: ShowcaseProject }) {
 					width={48}
 				/>
 			)}
-			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-none">
+			<span className="line-clamp-2 font-medium text-frame-ink/80 text-xl leading-[1.1] tracking-[-0.03em]">
 				{project.title}
 			</span>
 		</div>

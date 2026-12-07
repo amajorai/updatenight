@@ -103,7 +103,7 @@ export function KitSection({
 		<section aria-labelledby={`${id}-title`} className="mt-20 sm:mt-28" id={id}>
 			<div className="mb-8 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-end sm:gap-10">
 				<h2
-					className="font-display text-[38px] text-foreground leading-none tracking-[-0.01em] sm:text-[52px]"
+					className="font-medium text-[30px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[40px]"
 					id={`${id}-title`}
 				>
 					<span className="mr-3 text-foreground/30 tabular-nums">{index}</span>

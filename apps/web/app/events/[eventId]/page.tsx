@@ -130,7 +130,7 @@ export default async function EventPage({
 				</p>
 
 				<div className="mt-8 flex aspect-[16/7] flex-col items-center justify-center rounded-3xl bg-frame">
-					<span className="font-display text-[88px] text-frame-ink leading-none sm:text-[128px]">
+					<span className="font-medium text-[72px] text-frame-ink leading-none tracking-[-0.05em] sm:text-[104px]">
 						{startsAt.toLocaleDateString("en-SG", { day: "numeric" })}
 					</span>
 					<span className="mt-2 text-[14px] text-frame-ink/60">

@@ -100,7 +100,7 @@ export function HomeRail({
 				<RailSection href="/events" linkLabel="View all" title="Challenges">
 					{events.slice(0, 2).map((event) => (
 						<Link className={ROW} href={`/events/${event.id}`} key={event.id}>
-							<span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-background font-display text-[18px] leading-none">
+							<span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-background font-medium text-[15px] leading-none">
 								{DAY.format(new Date(event.startsAt))}
 							</span>
 							<RowText

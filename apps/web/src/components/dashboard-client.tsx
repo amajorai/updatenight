@@ -125,7 +125,7 @@ export function DashboardClient({
 					</>
 				) : (
 					<div className="mb-16 rounded-3xl bg-frame px-6 py-12 text-center sm:py-16">
-						<p className="font-display text-[30px] text-foreground leading-none sm:text-[40px]">
+						<p className="font-medium text-[26px] text-foreground leading-none tracking-[-0.035em] sm:text-[32px]">
 							Your feed will personalize as you explore
 						</p>
 						<p className="mx-auto mt-4 max-w-md text-[15px] text-foreground/55 leading-relaxed">
