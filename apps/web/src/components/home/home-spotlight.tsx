@@ -209,7 +209,7 @@ function EntrySlide({ entry }: { entry: DiscoveryEntry }) {
 				<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
 					Spotlight
 				</p>
-				<h2 className="mt-2 font-display font-normal text-[40px] text-foreground leading-none tracking-[-0.01em] sm:text-[52px]">
+				<h2 className="mt-2 font-medium text-[30px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[40px]">
 					{entry.name}
 				</h2>
 				<p className="mt-4 line-clamp-3 max-w-sm text-[15px] text-foreground/65 leading-relaxed">

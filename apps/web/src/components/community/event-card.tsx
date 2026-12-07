@@ -11,7 +11,7 @@ const eventTypeLabels = {
 
 /**
  * A challenge in the grid. Events have no picture of their own, so the date
- * stands in for it: the day in the display serif inside the soft frame.
+ * stands in for it: the day in large Geist inside the soft frame.
  */
 export function EventCard({ event }: { event: BuildEvent }) {
 	const startsAt = new Date(event.startsAt);
@@ -30,7 +30,7 @@ export function EventCard({ event }: { event: BuildEvent }) {
 	return (
 		<article className="group/event relative flex flex-col">
 			<div className="relative flex aspect-[16/9] flex-col items-center justify-center rounded-2xl bg-frame transition-colors duration-300 group-hover/event:bg-frame-hover">
-				<span className="font-display text-[72px] text-frame-ink leading-none sm:text-[88px]">
+				<span className="font-medium text-[60px] text-frame-ink leading-none tracking-[-0.05em] sm:text-[72px]">
 					{day}
 				</span>
 				<span className="mt-2 text-[13px] text-frame-ink/60">

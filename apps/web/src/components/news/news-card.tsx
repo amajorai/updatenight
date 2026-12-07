@@ -54,7 +54,7 @@ function StoryPicture({
 				size={48}
 				story={story}
 			/>
-			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-none">
+			<span className="line-clamp-2 font-medium text-frame-ink/80 text-xl leading-[1.1] tracking-[-0.03em]">
 				{outletName(story)}
 			</span>
 		</div>
@@ -144,7 +144,7 @@ export function NewsCard({
 	);
 }
 
-/** The top story: the picture edge to edge beside a serif headline, no panel. */
+/** The top story: the picture edge to edge beside a large headline, no panel. */
 export function NewsLead({ story }: { story: NewsStory }) {
 	return (
 		<article className="group/news relative mb-12 grid items-center gap-5 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-10">
@@ -161,7 +161,7 @@ export function NewsLead({ story }: { story: NewsStory }) {
 				<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
 					Top story
 				</p>
-				<h2 className="mt-3 font-display font-normal text-[30px] text-foreground leading-[1.05] tracking-[-0.01em] sm:text-[40px]">
+				<h2 className="mt-3 font-medium text-[24px] text-foreground leading-[1.12] tracking-[-0.03em] sm:text-[32px]">
 					<StoryLink story={story} />
 				</h2>
 				{story.summary && (

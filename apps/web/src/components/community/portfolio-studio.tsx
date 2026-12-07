@@ -125,7 +125,7 @@ export function PortfolioStudio({
 	return (
 		<div className="space-y-8">
 			<section className={`${PANEL} sm:p-8`}>
-				<h2 className="font-display text-[32px] leading-none sm:text-[40px]">
+				<h2 className="font-medium text-[26px] leading-[1.08] tracking-[-0.035em] sm:text-[32px]">
 					Profile
 				</h2>
 
@@ -289,7 +289,7 @@ export function PortfolioStudio({
 			</section>
 
 			<section className={`${PANEL} sm:p-8`}>
-				<h2 className="font-display text-[32px] leading-none sm:text-[40px]">
+				<h2 className="font-medium text-[26px] leading-[1.08] tracking-[-0.035em] sm:text-[32px]">
 					Add a project
 				</h2>
 
