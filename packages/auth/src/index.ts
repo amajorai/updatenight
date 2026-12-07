@@ -115,12 +115,16 @@ export function createAuth() {
 	return betterAuth({
 		database: mongodbAdapter(client.db()),
 		user: {
-			// Neither field may come from a request: POST /update-user and
+			// No field here may come from a request: POST /update-user and
 			// sign-up take every additional field that is not input false. The
 			// role is already input false through the admin plugin, whose field
 			// wins; it is said here too so that removing the plugin does not
 			// open it. personalOrgId is written by the server only (the create
-			// hook below and the quota code).
+			// hook below and the quota code). welcomeClosedAt is written only
+			// by POST /api/profile/welcome-closed, for the signed-in account
+			// itself; it is declared here so the session of that account
+			// carries it and the home page leaves the welcome banner out on
+			// every device.
 			additionalFields: {
 				role: {
 					type: "string",
@@ -130,6 +134,11 @@ export function createAuth() {
 				personalOrgId: {
 					type: "string",
 					defaultValue: "",
+					required: false,
+					input: false,
+				},
+				welcomeClosedAt: {
+					type: "date",
 					required: false,
 					input: false,
 				},

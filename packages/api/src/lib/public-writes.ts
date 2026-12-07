@@ -124,6 +124,9 @@ const WRITE_BUDGETS = {
 	"referral-visit": { perIdentityPerHour: 60, globalPerDay: 20_000 },
 	// The attribution of a new account: a handful of tries per account.
 	"referral-claim": { perIdentityPerHour: 10, globalPerDay: 5000 },
+	// Closing the welcome banner of the home feed: once per account, so a
+	// handful of tries is plenty. The browser cookie hides it regardless.
+	"welcome-close": { perIdentityPerHour: 10, globalPerDay: 20_000 },
 } as const;
 type WriteKind = keyof typeof WRITE_BUDGETS;
 async function admission(kind: WriteKind, identity: string) {
@@ -287,6 +290,13 @@ export async function admitReferralClaim(userId: string): Promise<void> {
 		throw new Error("Authentication required");
 	}
 	await admission("referral-claim", hash(`user:${userId}`));
+}
+// Admits one close of the welcome banner by a signed-in user.
+export async function admitWelcomeClose(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("welcome-close", hash(`user:${userId}`));
 }
 export type CommunityWriteKind =
 	| "post"

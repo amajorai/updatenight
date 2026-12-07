@@ -15,7 +15,11 @@ import { getServerSession } from "@/src/lib/auth-server";
 import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import { homeMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
-import { WELCOME_COOKIE } from "@/src/lib/welcome";
+import {
+	accountClosedWelcome,
+	showWelcomeBanner,
+	WELCOME_COOKIE,
+} from "@/src/lib/welcome";
 
 export const generateMetadata = homeMetadata;
 
@@ -61,8 +65,12 @@ export default async function HomePage({
 	const params = await searchParams;
 	const sort = params.sort === "trending" ? "trending" : "recent";
 	const session = await getServerSession();
-	// The banner that says what Update Night is, until the visitor closes it.
-	const welcome = !(await cookies()).has(WELCOME_COOKIE);
+	// The banner that says what Update Night is, until it is closed in this
+	// browser or by the signed-in account on any device.
+	const welcome = showWelcomeBanner({
+		closedByAccount: accountClosedWelcome(session),
+		closedInBrowser: (await cookies()).has(WELCOME_COOKIE),
+	});
 	const [feed, news, projects, talent, events, tools, portfolio] =
 		await Promise.all([
 			fetchPage<CommunityPost>(

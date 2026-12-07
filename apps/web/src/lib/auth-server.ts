@@ -9,6 +9,8 @@ type Session = {
 		username?: string;
 		image?: string | null;
 		role?: string;
+		// When this account closed the welcome banner of the home feed.
+		welcomeClosedAt?: string | null;
 	};
 } | null;
 

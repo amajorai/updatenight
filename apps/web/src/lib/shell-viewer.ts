@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { isSessionCookieName } from "@/src/lib/session-cookie";
 
 /**
  * Whether this request carries a session cookie. The shell uses it as a
@@ -9,5 +10,5 @@ import { cookies } from "next/headers";
  */
 export async function hasSessionCookie(): Promise<boolean> {
 	const jar = await cookies();
-	return jar.getAll().some((cookie) => cookie.name.endsWith("session_token"));
+	return jar.getAll().some((cookie) => isSessionCookieName(cookie.name));
 }

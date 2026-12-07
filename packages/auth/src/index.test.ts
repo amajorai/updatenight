@@ -494,8 +494,8 @@ describe("fields of an account that a request cannot set", () => {
 	// personalOrgId names the organization whose quota a user spends. When a
 	// user could write it, the user could point the account at somebody
 	// else's organization.
-	it("refuses personalOrgId and role in POST /update-user", () => {
-		for (const field of ["personalOrgId", "role"]) {
+	it("refuses personalOrgId, role and welcomeClosedAt in POST /update-user", () => {
+		for (const field of ["personalOrgId", "role", "welcomeClosedAt"]) {
 			for (const value of ["someone-elses-org", "admin", { $ne: null }]) {
 				expect(() => userInput({ [field]: value }, "update")).toThrow(
 					`${field} is not allowed to be set`

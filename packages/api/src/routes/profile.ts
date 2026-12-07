@@ -2,6 +2,10 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
+	admitWelcomeClose,
+	PublicWriteLimitError,
+} from "../lib/public-writes.ts";
+import {
 	deleteR2ObjectQuietly,
 	newImageKey,
 	openPublicR2Bucket,
@@ -140,6 +144,28 @@ profile.delete("/avatar", async (c) => {
 		.lean();
 
 	return c.json({ user: updated });
+});
+
+// The signed-in account closed the welcome banner of the home feed, so the
+// home page leaves it out on every device. The account comes from the
+// session alone; the body is never read, so nobody can close it for another
+// account. The first close is kept: calling it again changes nothing.
+profile.post("/welcome-closed", async (c) => {
+	const user = c.get("user") as { id: string };
+	try {
+		await admitWelcomeClose(user.id);
+	} catch (error) {
+		if (error instanceof PublicWriteLimitError) {
+			return c.json({ error: "Too many requests" }, 429);
+		}
+		throw error;
+	}
+	const { User } = await import("@updatenight/db");
+	await User.updateOne(
+		{ _id: user.id, welcomeClosedAt: null },
+		{ $set: { welcomeClosedAt: new Date() } }
+	);
+	return c.body(null, 204);
 });
 
 export { profile };

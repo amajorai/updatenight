@@ -8,6 +8,9 @@ const userSchema = new Schema(
 		email: { type: String, required: true, unique: true },
 		emailVerified: { type: Boolean, required: true },
 		image: { type: String },
+		// Set once by POST /api/profile/welcome-closed. The auth package
+		// declares it as well, so the session payload carries it.
+		welcomeClosedAt: { type: Date },
 		createdAt: { type: Date, required: true },
 		updatedAt: { type: Date, required: true },
 	},

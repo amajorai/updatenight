@@ -10,3 +10,29 @@ export const WELCOME_MAX_AGE = 60 * 60 * 24 * 365;
 
 /** The address the banner tells that it was closed. */
 export const WELCOME_CLOSE_PATH = "/api/welcome";
+
+/**
+ * The route of the API server that remembers the close on the signed-in
+ * account itself, so it stays closed on every device of that account.
+ */
+export const WELCOME_ACCOUNT_PATH = "/api/profile/welcome-closed";
+
+/** What the home page knows about an earlier close of the banner. */
+export interface WelcomeSignals {
+	/** The signed-in account closed it, on any device (from its session). */
+	closedByAccount: boolean;
+	/** This browser has the cookie of a close. */
+	closedInBrowser: boolean;
+}
+
+/** The banner shows until it was closed in this browser or by the account. */
+export function showWelcomeBanner(signals: WelcomeSignals): boolean {
+	return !(signals.closedInBrowser || signals.closedByAccount);
+}
+
+/** Whether the session of the signed-in account says it closed the banner. */
+export function accountClosedWelcome(
+	session: { user: { welcomeClosedAt?: string | null } } | null
+): boolean {
+	return Boolean(session?.user.welcomeClosedAt);
+}
