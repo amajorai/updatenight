@@ -18,8 +18,9 @@ White   #FFFFFF  light backgrounds and the mark on dark
 Yellow is a light colour: put ink on it, never white.
 
 TYPE
-Geist Medium: headlines and the name next to the mark.
-Geist Regular: everything else.
+Instrument Serif: headlines and the name next to the mark.
+  https://fonts.google.com/specimen/Instrument+Serif (SIL Open Font License)
+Geist: everything else.
   https://vercel.com/font (SIL Open Font License)
 
 FILES

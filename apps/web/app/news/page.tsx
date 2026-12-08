@@ -12,6 +12,7 @@ import {
 	NewsFilters,
 	newsHref,
 } from "@/src/components/news/news-filters";
+import { NewsTopStories } from "@/src/components/news/news-top-stories";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { ListShare } from "@/src/components/share/list-share";
@@ -22,6 +23,7 @@ import {
 	NEWS_PAGE_SIZE,
 	newsCategory,
 } from "@/src/lib/news-list";
+import { splitTopStories } from "@/src/lib/news-top";
 import { newsListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 import { loadNewsPage } from "./actions";
@@ -74,9 +76,8 @@ export default async function NewsPage({
 	}
 
 	const { categories, stories, total } = data;
-	// The top story is the newest one that has a picture.
-	const lead = stories.find((story) => story.image);
-	const rest = lead ? stories.filter((story) => story !== lead) : stories;
+	// The top stories are the newest ones that have a picture.
+	const { rest, top } = splitTopStories(stories);
 	const all = categories.reduce((sum, c) => sum + c.count, 0);
 
 	return (
@@ -94,7 +95,11 @@ export default async function NewsPage({
 				/>
 			) : (
 				<>
-					{lead && <NewsLead story={lead} />}
+					{top.length > 1 ? (
+						<NewsTopStories stories={top} />
+					) : (
+						top[0] && <NewsLead story={top[0]} />
+					)}
 					<InfiniteList
 						className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3"
 						loadPage={loadNewsPage.bind(null, category)}

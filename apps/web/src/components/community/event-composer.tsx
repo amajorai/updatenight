@@ -143,7 +143,7 @@ export function EventComposer({
 					<div className="flex items-start justify-between gap-4">
 						<div>
 							<p className={EYEBROW}>Community calendar</p>
-							<h2 className="mt-2 font-medium text-[24px] leading-[1.1] tracking-[-0.03em] sm:text-[28px]">
+							<h2 className="mt-2 font-display text-[30px] leading-none sm:text-[36px]">
 								Host something worth building for
 							</h2>
 							<p className="mt-2 text-[14px] text-foreground/55">

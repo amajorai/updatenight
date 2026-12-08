@@ -10,6 +10,118 @@ export function configuredExtensionOrigins(
 		.filter((origin) => EXTENSION_ORIGIN.test(origin));
 }
 
+// The web address of Update Night before the move to updatenight.com. Mails
+// sent before the move (verify the address, reset the password, change the
+// address) carry callback links on it. It is the only origin the setting
+// LEGACY_WEB_ORIGIN_UNTIL can turn on: the setting names a time, never a host.
+export const LEGACY_WEB_ORIGIN = "https://app.updatenight.com";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+// The old address may be trusted for at most 7 days after the switch. When
+// the setting is read it may lie up to 8 days ahead, so it can be set a day
+// before the switch; a later time is taken for a mistake.
+const LEGACY_WEB_ORIGIN_MAX_AHEAD_DAYS = 8;
+const LEGACY_WEB_ORIGIN_MAX_AHEAD_MS =
+	LEGACY_WEB_ORIGIN_MAX_AHEAD_DAYS * DAY_MS;
+const MAX_HOUR = 23;
+const MAX_MINUTE = 59;
+const MAX_SECOND = 59;
+const MINUTE_MS = 60 * 1000;
+// A date and a time with a required zone: Z or +hh:mm or -hh:mm. Seconds and
+// up to 3 digits of a fraction are optional.
+const ISO_DATE_TIME =
+	/^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})T(?<hour>\d{2}):(?<minute>\d{2})(?::(?<second>\d{2})(?:\.(?<fraction>\d{1,3}))?)?(?:Z|(?<sign>[+-])(?<zoneHour>\d{2}):(?<zoneMinute>\d{2}))$/;
+
+// The instant an ISO 8601 date and time with a zone names, or null. Parsed by
+// hand, not by Date.parse, which accepts other formats and whose handling of
+// impossible dates (30 February) differs between engines.
+function isoDateTimeInstant(value: string): number | null {
+	const parts = ISO_DATE_TIME.exec(value)?.groups;
+	if (!parts) {
+		return null;
+	}
+	const field = (name: string): number => Number(parts[name] ?? "0");
+	const year = field("year");
+	const month = field("month");
+	const day = field("day");
+	const hour = field("hour");
+	const minute = field("minute");
+	const second = field("second");
+	const zoneHour = field("zoneHour");
+	const zoneMinute = field("zoneMinute");
+	const timeInRange =
+		hour <= MAX_HOUR &&
+		minute <= MAX_MINUTE &&
+		second <= MAX_SECOND &&
+		zoneHour <= MAX_HOUR &&
+		zoneMinute <= MAX_MINUTE;
+	if (!timeInRange) {
+		return null;
+	}
+	const milliseconds = Number((parts.fraction ?? "").padEnd(3, "0"));
+	const local = Date.UTC(
+		year,
+		month - 1,
+		day,
+		hour,
+		minute,
+		second,
+		milliseconds
+	);
+	const date = new Date(local);
+	const dayExists =
+		date.getUTCFullYear() === year &&
+		date.getUTCMonth() === month - 1 &&
+		date.getUTCDate() === day;
+	if (!dayExists) {
+		return null;
+	}
+	const zoneSign = parts.sign === "-" ? -1 : 1;
+	return local - zoneSign * (zoneHour * 60 + zoneMinute) * MINUTE_MS;
+}
+
+export interface LegacyWebOriginWindow {
+	// The instant (ms since the epoch) the old address stops being trusted,
+	// or null when it is never trusted.
+	readonly until: number | null;
+	// Why the setting was refused, without its value; null when it was not.
+	readonly warning: string | null;
+}
+
+// Reads LEGACY_WEB_ORIGIN_UNTIL once. Unset: off, quietly. Not an ISO 8601
+// date and time with a zone, or more than 8 days after `now`: off, with a
+// warning. Anything else is kept as the end of the window, even a time that
+// has passed (legacyWebOrigins then gives nothing).
+export function readLegacyWebOriginUntil(
+	value: string | undefined,
+	now: number
+): LegacyWebOriginWindow {
+	const text = value?.trim() ?? "";
+	if (text === "") {
+		return { until: null, warning: null };
+	}
+	const until = isoDateTimeInstant(text);
+	if (until === null) {
+		return {
+			until: null,
+			warning: `LEGACY_WEB_ORIGIN_UNTIL is not an ISO 8601 date and time with a zone (such as 2026-12-15T16:00:00Z), so ${LEGACY_WEB_ORIGIN} is not trusted`,
+		};
+	}
+	if (until - now > LEGACY_WEB_ORIGIN_MAX_AHEAD_MS) {
+		return {
+			until: null,
+			warning: `LEGACY_WEB_ORIGIN_UNTIL is more than ${LEGACY_WEB_ORIGIN_MAX_AHEAD_DAYS} days ahead, so ${LEGACY_WEB_ORIGIN} is not trusted`,
+		};
+	}
+	return { until, warning: null };
+}
+
+// The old web address while `now` is before the end of the window, else
+// nothing. Nothing else can ever come out.
+export function legacyWebOrigins(until: number | null, now: number): string[] {
+	return until !== null && now < until ? [LEGACY_WEB_ORIGIN] : [];
+}
+
 export function safeRedirect(value: string | undefined): string {
 	if (
 		!value?.startsWith("/") ||

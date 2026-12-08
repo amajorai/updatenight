@@ -247,7 +247,7 @@ export function ComponentPreview({
 	if (!mediaUrl) {
 		return (
 			<div
-				className={`flex ${sizeClass} items-center justify-center rounded-xl bg-frame px-5 text-center font-medium text-frame-ink/75 text-xl leading-[1.1] tracking-[-0.03em] ${className ?? ""}`}
+				className={`flex ${sizeClass} items-center justify-center rounded-xl bg-frame px-5 text-center font-display text-2xl text-frame-ink/75 leading-none ${className ?? ""}`}
 			>
 				{/* No preview yet: the name stands in for the picture. */}
 				{name}

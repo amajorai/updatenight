@@ -29,8 +29,8 @@ export const ENTRY_SAVE = "size-10 rounded-full bg-frame hover:bg-frame-hover";
 
 /**
  * The top of a page about one entry (tool, skill, MCP server or component
- * library): where it sits in the catalog, its logo and name in Geist
- * Medium, one line about it, and the links out as pills.
+ * library): where it sits in the catalog, its logo and name in the display
+ * serif, one line about it, and the links out as pills.
  */
 export function EntryHeader({
 	actions = [],

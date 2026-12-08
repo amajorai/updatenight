@@ -97,7 +97,7 @@ export default async function PersonPage({
 			<div>
 				<header className="flex min-w-0 items-start gap-5">
 					<EntryLogoTile
-						className="size-16 rounded-[18px] font-medium text-2xl sm:size-[72px]"
+						className="size-16 rounded-[18px] font-display text-3xl sm:size-[72px]"
 						name={profile.displayName}
 					/>
 					<div className="min-w-0">

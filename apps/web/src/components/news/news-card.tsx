@@ -54,7 +54,7 @@ function StoryPicture({
 				size={48}
 				story={story}
 			/>
-			<span className="line-clamp-2 font-medium text-frame-ink/80 text-xl leading-[1.1] tracking-[-0.03em]">
+			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-none">
 				{outletName(story)}
 			</span>
 		</div>
@@ -144,24 +144,42 @@ export function NewsCard({
 	);
 }
 
-/** The top story: the picture edge to edge beside a large headline, no panel. */
-export function NewsLead({ story }: { story: NewsStory }) {
+/**
+ * The top story: the picture edge to edge beside a serif headline, no
+ * panel. The top stories carousel shows several of these, one at a time.
+ */
+export function NewsLead({
+	className,
+	label = "Top story",
+	priority = true,
+	story,
+}: {
+	className?: string;
+	label?: string;
+	priority?: boolean;
+	story: NewsStory;
+}) {
 	return (
-		<article className="group/news relative mb-12 grid items-center gap-5 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-10">
+		<article
+			className={cn(
+				"group/news relative mb-12 grid items-center gap-5 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-10",
+				className
+			)}
+		>
 			<div className={cn(CARD_PICTURE, "md:rounded-3xl")}>
 				<div className="size-full transition-transform duration-500 ease-out group-hover/news:scale-[1.03]">
 					<StoryPicture
-						priority
+						priority={priority}
 						sizes="(min-width: 768px) 55vw, 100vw"
 						story={story}
 					/>
 				</div>
 			</div>
-			<div className="flex flex-col justify-center px-0.5">
+			<div className="flex flex-col justify-center px-0.5" data-lead-text="">
 				<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
-					Top story
+					{label}
 				</p>
-				<h2 className="mt-3 font-medium text-[24px] text-foreground leading-[1.12] tracking-[-0.03em] sm:text-[32px]">
+				<h2 className="mt-3 font-display font-normal text-[30px] text-foreground leading-[1.05] tracking-[-0.01em] sm:text-[40px]">
 					<StoryLink story={story} />
 				</h2>
 				{story.summary && (

@@ -16,7 +16,9 @@ export function TalentCard({ profile }: { profile: PublicBuilderProfile }) {
 	return (
 		<article className={`${PANEL_HOVER} relative flex flex-col p-5 sm:p-6`}>
 			<div className="flex items-start justify-between gap-3">
-				<span className={`${AVATAR} size-14 bg-background font-medium text-xl`}>
+				<span
+					className={`${AVATAR} size-14 bg-background font-display text-2xl`}
+				>
 					{profile.displayName.slice(0, 1).toUpperCase()}
 				</span>
 				{profile.openToWork && (
@@ -26,7 +28,7 @@ export function TalentCard({ profile }: { profile: PublicBuilderProfile }) {
 					</span>
 				)}
 			</div>
-			<h3 className="mt-5 font-medium text-[22px] text-foreground leading-[1.1] tracking-[-0.03em]">
+			<h3 className="mt-5 font-display text-[28px] text-foreground leading-none">
 				<Link
 					className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
 					href={`/people/${profile.handle}`}

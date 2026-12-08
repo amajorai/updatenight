@@ -2,8 +2,11 @@ import type { NewsStory } from "@/src/components/news/news-card";
 import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
 import { serverFetch } from "@/src/lib/server-api";
 
-/** One top story and a grid of 48, which fills rows of two, three and four. */
-export const NEWS_PAGE_SIZE = 49;
+/**
+ * Up to five top stories (TOP_STORY_COUNT) and a grid of 48, which fills
+ * rows of two, three and four.
+ */
+export const NEWS_PAGE_SIZE = 53;
 /** How far back the news page reaches. */
 export const NEWS_DAYS = 365;
 
