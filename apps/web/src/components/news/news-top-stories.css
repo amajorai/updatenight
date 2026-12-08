@@ -47,8 +47,31 @@
 	}
 }
 
+/*
+ * Turning to the next story: the pictures crossfade, but two headlines never
+ * show on top of each other. The leaving story's words go out first and fast;
+ * the coming story's words rise in once they are gone.
+ */
+.news-top-slide [data-lead-text] {
+	transition:
+		opacity 380ms cubic-bezier(0.16, 1, 0.3, 1) 180ms,
+		transform 380ms cubic-bezier(0.16, 1, 0.3, 1) 180ms;
+}
+
+.news-top-slide[aria-hidden="true"] [data-lead-text] {
+	opacity: 0;
+	transform: translateY(6px);
+	transition-duration: 150ms;
+	transition-delay: 0ms;
+	transition-timing-function: ease-in;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.news-top-dot {
+		transition: none;
+	}
+
+	.news-top-slide [data-lead-text] {
 		transition: none;
 	}
 

@@ -143,7 +143,7 @@ export function NewsTopStories({ stories }: { stories: NewsStory[] }) {
 							aria-label={`${i + 1} of ${count}`}
 							aria-roledescription="slide"
 							className={cn(
-								"col-start-1 row-start-1 transition-opacity duration-500 ease-out motion-reduce:transition-none",
+								"news-top-slide col-start-1 row-start-1 transition-opacity duration-500 ease-out motion-reduce:transition-none",
 								shown ? "opacity-100" : "pointer-events-none opacity-0"
 							)}
 							inert={!shown}

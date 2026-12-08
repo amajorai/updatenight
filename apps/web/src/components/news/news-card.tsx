@@ -175,7 +175,7 @@ export function NewsLead({
 					/>
 				</div>
 			</div>
-			<div className="flex flex-col justify-center px-0.5">
+			<div className="flex flex-col justify-center px-0.5" data-lead-text="">
 				<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
 					{label}
 				</p>
