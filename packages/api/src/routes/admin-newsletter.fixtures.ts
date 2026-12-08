@@ -224,13 +224,18 @@ mock.module("@updatenight/scraper", () => ({
 			? Promise.reject(answers.importStopped)
 			: Promise.resolve(importCounts(rows.length, options));
 	},
+	// The real one stores each new address pending and queues one
+	// confirmation email for it (import-waitlist.test.ts in the scraper).
 	importWaitlist: (options: { dryRun: boolean }) => {
 		record("importWaitlist", options);
-		return Promise.resolve({
-			...importCounts(4, { ...options, mail: "none" }),
-			added: 1,
-			existing: 3,
-		});
+		return answers.importStopped
+			? Promise.reject(answers.importStopped)
+			: Promise.resolve({
+					...importCounts(4, { ...options, mail: "confirm" }),
+					added: 1,
+					existing: 3,
+					confirmationsQueued: 1,
+				});
 	},
 }));
 

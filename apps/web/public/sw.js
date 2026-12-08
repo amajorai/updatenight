@@ -95,7 +95,6 @@ const NEVER_CACHE_PATHS = [
 	"/api/profile",
 	"/api/sponsorships",
 	"/api/tool-requests",
-	"/api/waitlist",
 	"/api/cron",
 	"/api/ingest",
 ];

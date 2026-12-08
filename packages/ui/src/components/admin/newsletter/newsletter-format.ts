@@ -268,13 +268,24 @@ export function importCounts(
 	];
 }
 
+/**
+ * What became, or would become, of the new addresses of an import. With
+ * confirmation emails nobody is a reader yet: each joins by their link.
+ */
+function addedWords(result: SubscriberImportResult): string {
+	if (result.mail === "confirm") {
+		const addresses = plural(result.added, "new address", "new addresses");
+		return result.dryRun
+			? `${addresses} to ask to confirm`
+			: `${addresses} asked to confirm, no reader before the link is clicked`;
+	}
+	const readers = plural(result.added, "new reader");
+	return result.dryRun ? `${readers} to add` : `${readers} added`;
+}
+
 /** One plain sentence on what an import did, or what a dry run found. */
 export function importSummary(result: SubscriberImportResult): string {
-	const parts = [
-		result.dryRun
-			? `${plural(result.added, "new reader")} to add`
-			: `${plural(result.added, "new reader")} added`,
-	];
+	const parts = [addedWords(result)];
 	if (result.existing > 0) {
 		parts.push(`${formatCount(result.existing)} already on the list`);
 	}

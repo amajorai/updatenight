@@ -1,13 +1,12 @@
 /**
  * Admin routes of the newsletter: the numbers, the issues (read, edit a
  * draft, test, send, stop), the readers (list, remove, export) and the
- * imports. Mounted under the admin router, which checks the admin role.
- * Every change writes an AuditLog row.
+ * imports (admin-newsletter-import.ts). Mounted under the admin router,
+ * which checks the admin role. Every change writes an AuditLog row.
  */
 import { zValidator } from "@hono/zod-validator";
 import { isObjectId } from "@updatenight/db/object-id";
 import {
-	IMPORT_MAIL_CHOICES,
 	NEWSLETTER_KINDS,
 	SUBSCRIBER_STATUSES,
 } from "@updatenight/types/newsletter";
@@ -17,6 +16,8 @@ import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
 import { requireRoleMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
+import { adminOf, audit } from "./admin-newsletter-audit.ts";
+import { adminNewsletterImport } from "./admin-newsletter-import.ts";
 
 const adminNewsletter = new Hono<AppEnv>();
 // The admin router checks the role before these routes; they carry the same
@@ -31,9 +32,6 @@ export const ISSUE_TEXT_LIMITS = {
 	preheader: 200,
 	intro: 1500,
 } as const;
-
-/** The 8 MB file limit of an import, in characters of the JSON text. */
-const MAX_IMPORT_CHARS = 8 * 1024 * 1024;
 
 // A subject and preheader go into mail headers and the inbox line: one
 // line, no control characters.
@@ -86,49 +84,12 @@ const subscriberPatchSchema = z
 	.object({ status: z.literal("unsubscribed") })
 	.strict();
 
-const importSchema = z
-	.object({
-		csv: z.string().min(1).max(MAX_IMPORT_CHARS),
-		source: z.enum(["substack", "admin"]),
-		// A dry run counts and writes nothing; a run without it writes.
-		dryRun: z.boolean(),
-		// No email unless the admin asks for confirmation emails on this run.
-		mail: z.enum(IMPORT_MAIL_CHOICES).default("none"),
-	})
-	.strict();
-
-const waitlistImportSchema = z.object({ dryRun: z.boolean() }).strict();
-
 const idParamSchema = z.object({
 	id: z.string().refine(isObjectId, "Not an id"),
 });
 
 function notFound(c: Context) {
 	return c.json({ error: "Not found" }, 404);
-}
-
-/** The signed-in admin (the admin router guarantees one). */
-function adminOf(c: Context<AppEnv>): { email: string; id: string } {
-	const user = c.get("user");
-	if (!user) {
-		throw new Error("The admin guard did not run");
-	}
-	return { id: user.id, email: user.email };
-}
-
-async function audit(
-	c: Context<AppEnv>,
-	action: string,
-	targetId: string | undefined,
-	meta: Record<string, unknown> = {}
-): Promise<void> {
-	const { AuditLog } = await connectedDb();
-	await AuditLog.create({
-		actorId: adminOf(c).id,
-		action: `newsletter.${action}`,
-		targetId,
-		meta,
-	});
 }
 
 /** A NewsletterSendError becomes a 409 with its plain message. */
@@ -359,69 +320,6 @@ adminNewsletter.patch(
 	}
 );
 
-// The uploaded list is read in memory and never stored: not the file, not a
-// row, not an address, in no file, log, audit line or error. A refused body
-// is answered without the validator's details, which can quote a value.
-adminNewsletter.post(
-	"/newsletter/import",
-	zValidator("json", importSchema, (result, c) => {
-		if (!result.success) {
-			return c.json({ error: "Invalid request" }, 400);
-		}
-	}),
-	async (c) => {
-		await connectedDb();
-		const {
-			importSubscribers,
-			parseSubscriberCsv,
-			SubscriberImportError,
-			SubscriberImportStoppedError,
-		} = await import("@updatenight/scraper");
-		const { csv, dryRun, mail, source } = c.req.valid("json");
-		const run = { source, bytes: csv.length, dryRun, mail };
-		try {
-			const result = await importSubscribers(parseSubscriberCsv(csv), source, {
-				dryRun,
-				mail,
-			});
-			// One line per run, dry or not: who, when, from where and the
-			// counts. Never an address.
-			await audit(c, dryRun ? "import.dry-run" : "import", undefined, {
-				...run,
-				...result,
-			});
-			return c.json(result);
-		} catch (error) {
-			if (error instanceof SubscriberImportError) {
-				return c.json({ error: error.message }, 400);
-			}
-			if (error instanceof SubscriberImportStoppedError) {
-				// The run's one line, with what surely went in.
-				await audit(c, "import.stopped", undefined, {
-					...run,
-					written: error.written,
-				});
-				return c.json({ error: error.message }, 503);
-			}
-			throw error;
-		}
-	}
-);
-
-adminNewsletter.post(
-	"/newsletter/import/waitlist",
-	zValidator("json", waitlistImportSchema),
-	async (c) => {
-		await connectedDb();
-		const { importWaitlist } = await import("@updatenight/scraper");
-		const { dryRun } = c.req.valid("json");
-		const result = await importWaitlist({ dryRun });
-		await audit(c, dryRun ? "import.dry-run" : "import", undefined, {
-			source: "waitlist",
-			...result,
-		});
-		return c.json(result);
-	}
-);
+adminNewsletter.route("/", adminNewsletterImport);
 
 export { adminNewsletter };

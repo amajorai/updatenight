@@ -18,7 +18,9 @@
  *   never brings back a reader who left;
  * - the rest are new readers: confirmed readers of the weekly, or, when the
  *   admin asked for confirmation emails for this run, pending readers whose
- *   email the tick sends.
+ *   email the tick sends;
+ * - an address of the site's old waitlist is always pending: nobody
+ *   confirmed it, so it joins only by the link of its confirmation email.
  */
 import { DUPLICATE_KEY_CODE } from "@updatenight/db/duplicate-key";
 import type {
@@ -127,6 +129,17 @@ export interface ImportOptions {
 /** Statuses of a reader who may still get email. */
 const RECEIVING: readonly SubscriberStatus[] = ["pending", "active"];
 
+/**
+ * The mail choice a run really has: the waitlist is always asked to
+ * confirm, whatever the caller passed.
+ */
+export function importMailFor(
+	source: SubscriberSource,
+	asked: ImportMailChoice
+): ImportMailChoice {
+	return source === "waitlist" ? "confirm" : asked;
+}
+
 function newDoc(
 	address: PlannedAddress,
 	options: ImportOptions
@@ -169,8 +182,12 @@ function newDoc(
 export function importWrites(
 	plan: ImportPlan,
 	known: ReadonlyMap<string, KnownReader>,
-	options: ImportOptions
+	asked: ImportOptions
 ): ImportWrites {
+	const options: ImportOptions = {
+		...asked,
+		mail: importMailFor(asked.source, asked.mail),
+	};
 	const counts: SubscriberImportResult = {
 		dryRun: options.dryRun,
 		mail: options.mail,

@@ -219,13 +219,70 @@ describe("imports", () => {
 		expect(JSON.stringify(audits)).not.toContain(address);
 	});
 
-	it("imports the site's old waitlist, dry or not", async () => {
-		const response = await call("/newsletter/import/waitlist", {
+	it("asks the site's old waitlist to confirm, dry or not, logging each", async () => {
+		const dry = await call("/newsletter/import/waitlist", {
+			method: "POST",
+			body: { dryRun: true },
+		});
+		expect(dry.status).toBe(200);
+		expect(await dry.json()).toMatchObject({
+			dryRun: true,
+			mail: "confirm",
+			added: 1,
+			existing: 3,
+			confirmationsQueued: 1,
+		});
+		expect(called("importWaitlist")).toEqual([{ dryRun: true }]);
+		const run = await call("/newsletter/import/waitlist", {
 			method: "POST",
 			body: { dryRun: false },
 		});
-		expect(response.status).toBe(200);
-		expect(((await response.json()) as { existing: number }).existing).toBe(3);
-		expect(audits[0]?.meta).toMatchObject({ source: "waitlist", added: 1 });
+		expect(run.status).toBe(200);
+		expect(audits.map((line) => line.action)).toEqual([
+			"newsletter.import.dry-run",
+			"newsletter.import",
+		]);
+		expect(audits[1]?.meta).toMatchObject({
+			source: "waitlist",
+			mail: "confirm",
+			added: 1,
+			confirmationsQueued: 1,
+		});
+		// A run takes no list and no mail choice from the request.
+		for (const body of [
+			{},
+			{ dryRun: false, mail: "none" },
+			{ dryRun: "no" },
+		]) {
+			const refused = await call("/newsletter/import/waitlist", {
+				method: "POST",
+				body,
+			});
+			expect(refused.status).toBe(400);
+			expect(await refused.text()).toBe('{"error":"Invalid request"}');
+		}
+	});
+
+	it("answers a waitlist run that stops at the database in counts, with its line", async () => {
+		answers.importStopped = new SubscriberImportStoppedError(0);
+		const stopped = await call("/newsletter/import/waitlist", {
+			method: "POST",
+			body: { dryRun: false },
+		});
+		expect(stopped.status).toBe(503);
+		expect(await stopped.json()).toEqual({
+			error: "The import stopped at the database with 0 written",
+		});
+		expect(audits).toEqual([
+			expect.objectContaining({
+				action: "newsletter.import.stopped",
+				meta: {
+					source: "waitlist",
+					dryRun: false,
+					mail: "confirm",
+					written: 0,
+				},
+			}),
+		]);
 	});
 });

@@ -28,7 +28,6 @@ import { seo } from "./routes/seo.ts";
 import { share } from "./routes/share.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
 import { toolRequests } from "./routes/tool-requests.ts";
-import { waitlist } from "./routes/waitlist.ts";
 import type { AppEnv } from "./types.ts";
 
 const app = new Hono<AppEnv>();
@@ -82,7 +81,6 @@ app.route("/cron", cron);
 app.route("/sponsorships", sponsorships);
 app.route("/tool-requests", toolRequests);
 app.route("/referrals", referrals);
-app.route("/waitlist", waitlist);
 app.route("/", share);
 app.route("/", seo);
 

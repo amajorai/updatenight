@@ -208,18 +208,23 @@ describe("labels", () => {
 		expect(importSummary({ ...counts, dryRun: true })).toBe(
 			"Dry run, nothing written: 6 new readers to add, 2 already on the list, 1 unsubscribed or bounced, never mailed, 1 row without a usable address. 10 rows read."
 		);
-		expect(
-			importSummary({
-				dryRun: false,
-				mail: "confirm",
-				total: 1,
-				added: 1,
-				existing: 0,
-				unsubscribed: 0,
-				invalid: 0,
-				confirmationsQueued: 1,
-			})
-		).toBe("1 new reader added, 1 confirmation email queued. 1 row read.");
+		// With confirmation emails (always, for the old waitlist) nobody is a
+		// reader yet, and the words say so.
+		const asked = {
+			mail: "confirm" as const,
+			total: 3,
+			added: 2,
+			existing: 1,
+			unsubscribed: 0,
+			invalid: 0,
+			confirmationsQueued: 2,
+		};
+		expect(importSummary({ ...asked, dryRun: false })).toBe(
+			"2 new addresses asked to confirm, no reader before the link is clicked, 1 already on the list, 2 confirmation emails queued. 3 rows read."
+		);
+		expect(importSummary({ ...asked, dryRun: true })).toBe(
+			"Dry run, nothing written: 2 new addresses to ask to confirm, 1 already on the list, 2 confirmation emails to queue. 3 rows read."
+		);
 		expect(
 			importCounts({ ...counts, dryRun: true }).map((count) => count.value)
 		).toEqual([6, 2, 1, 1]);

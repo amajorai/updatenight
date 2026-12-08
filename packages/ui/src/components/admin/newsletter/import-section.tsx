@@ -174,7 +174,11 @@ function FileImport({ api }: { api: NewsletterApi }) {
 	);
 }
 
-/** Adds the addresses of the site's old "Get the digest" form, checked first. */
+/**
+ * Asks the addresses of the site's old "Get the digest" form to confirm,
+ * checked first. That form took any address without a confirmation, so its
+ * import never makes a reader: each new address gets one confirmation email.
+ */
 function WaitlistImport({ api }: { api: NewsletterApi }) {
 	const { busy, done, dryResult, step } = useImportSteps("waitlist");
 	return (
@@ -182,8 +186,10 @@ function WaitlistImport({ api }: { api: NewsletterApi }) {
 			<div className="flex flex-wrap items-center justify-between gap-4">
 				<p className="max-w-xl text-[15px] text-foreground/70 leading-relaxed">
 					The old &ldquo;Get the digest&rdquo; form of the site kept addresses
-					in a waitlist. Importing it again adds only the new ones, and sends
-					nobody an email.
+					in a waitlist. Nobody on it confirmed their address, so each new one
+					gets one confirmation email and nothing else. An address joins only
+					after its owner clicks the link. Addresses already on the list stay as
+					they are and get no email.
 				</p>
 				<div className="flex flex-wrap gap-2">
 					<Button
@@ -207,8 +213,8 @@ function WaitlistImport({ api }: { api: NewsletterApi }) {
 							size="sm"
 						>
 							{busy === "waitlist"
-								? "Importing…"
-								: `Import ${plural(dryResult.added, "new reader")}`}
+								? "Queueing…"
+								: `Send ${plural(dryResult.confirmationsQueued, "confirmation email")}`}
 						</Button>
 					)}
 				</div>
@@ -222,7 +228,7 @@ function WaitlistImport({ api }: { api: NewsletterApi }) {
 export function ImportSection({ api }: { api: NewsletterApi }) {
 	return (
 		<AdminSection
-			description="New addresses join as readers of the weekly, never as accounts. An address already on the list stays as it is, so nobody who unsubscribed is brought back."
+			description="New addresses of a file join as readers of the weekly, never as accounts. An address already on the list stays as it is, so nobody who unsubscribed is brought back."
 			title="Import"
 		>
 			<FileImport api={api} />

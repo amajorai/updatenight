@@ -133,18 +133,25 @@ describe("importWrites", () => {
 		expect(writes.inserts[1]?.status).toBe("unsubscribed");
 	});
 
-	it("keeps the form a waitlist row came from", () => {
+	it("keeps the form a waitlist row came from, and never makes it active", () => {
 		const waitlist = planSubscriberImport([
 			{ email: "w@example.com", disabled: false, sourceDetail: "home-hero" },
 		]);
-		const { inserts } = importWrites(waitlist, known([]), {
+		// The run asks for no email: a waitlist address is pending all the same.
+		const { counts, inserts } = importWrites(waitlist, known([]), {
 			...RUN,
 			source: "waitlist",
 		});
-		expect(inserts[0]).toMatchObject({
+		expect(inserts[0]).toEqual({
+			email: "w@example.com",
+			status: "pending",
+			weekly: true,
+			daily: false,
 			source: "waitlist",
 			sourceDetail: "home-hero",
+			importConfirmQueuedAt: NOW,
 		});
+		expect(counts).toMatchObject({ mail: "confirm", confirmationsQueued: 1 });
 	});
 });
 
