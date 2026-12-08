@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
 			// The offline worker.
 			{ source: "/sw.js", headers: WORKER_SCRIPT_HEADERS },
 			// The worker that removes it, served at the old address after the
-			// move (public/sw-remove.js, DEPLOYMENT.md "Moving the site address").
+			// move (public/sw-remove.js, SITE-ADDRESS.md at the repo root).
 			{ source: "/sw-remove.js", headers: WORKER_SCRIPT_HEADERS },
 			// Share cards are for social previews, not image search. Crawlers may
 			// still fetch them (robots.txt leaves /og open for card previews).

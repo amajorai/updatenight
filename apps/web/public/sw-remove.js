@@ -4,7 +4,7 @@
 // answers every page with a redirect, but browsers that installed the offline
 // worker (public/sw.js) still ask the old address for /sw.js to look for an
 // update. The old address answers that one request with this file instead
-// (DEPLOYMENT.md, "Moving the site address"). The browser installs it as an
+// (SITE-ADDRESS.md at the repo root). The browser installs it as an
 // update of the offline worker; it takes over at once, deletes every cache
 // and the offline databases of the old address, unregisters itself, and
 // reloads the open pages of the old address, which then follow the redirect.
