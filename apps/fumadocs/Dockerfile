@@ -1,11 +1,16 @@
 # The docs site (docs.updatenight.com). Build context: the repository root.
-# It needs no environment variables at build or run time: no database, auth or
-# API keys. PORT below is a default, not a secret.
+# It needs no secrets at build or run time: no database, auth or API keys. The
+# one build argument, NEXT_PUBLIC_SITE_URL, is optional. PORT below is a
+# default, not a secret.
 FROM oven/bun:1.4.4 AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # The shared env schema is not needed by the docs; never fail on a missing key.
 ENV SKIP_ENV_VALIDATION=1
+# The address of the web app the docs link to, written into the build. Unset
+# or empty means https://app.updatenight.com (appUrl in src/lib/shared.ts).
+ARG NEXT_PUBLIC_SITE_URL
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 COPY . .
 RUN bun install --frozen-lockfile
 # The checks that gate a deploy run here, on the host that builds the image: the

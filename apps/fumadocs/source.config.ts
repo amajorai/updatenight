@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { createDateLookup } from "./src/lib/content-history";
 import { createContentTimestampReader } from "./src/lib/content-timestamps";
+import { remarkAppUrl } from "./src/lib/remark-app-url";
 
 // The page's last commit date: from Git in a full clone, from the committed
 // content-timestamps.json in a Docker build (shallow clone or no Git). A page
@@ -44,8 +45,10 @@ export default defineConfig({
     remarkImageOptions: { external: { timeout: 15_000 }, onError: "ignore" },
     // ```mermaid code blocks become the <Mermaid> component, and paragraphs,
     // list items and images get a stable id and data-block="feedback", so a
-    // link or a feedback form can point at one block.
+    // link or a feedback form can point at one block. remarkAppUrl moves the
+    // web app's address in the pages to NEXT_PUBLIC_SITE_URL when it is set.
     remarkPlugins: [
+      remarkAppUrl,
       remarkMdxMermaid,
       [remarkBlockId, { addDataAttribute: "feedback" }],
     ],

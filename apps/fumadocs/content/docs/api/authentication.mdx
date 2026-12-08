@@ -13,7 +13,7 @@ Web clients authenticate via cookie-based sessions managed by [Better-Auth](http
 - **Google OAuth**
 - **Email and password**
 
-The session cookie is set automatically after sign-in at [updatenight.com](https://updatenight.com) and is sent with every subsequent request from the browser.
+The session cookie is set automatically after sign-in at [app.updatenight.com](https://app.updatenight.com) and is sent with every subsequent request from the browser.
 
 ### GitHub OAuth callback
 
@@ -49,7 +49,7 @@ CLI tools and programmatic integrations use the **Device Authorization Flow** ([
     {
       "device_code": "GmRhmhcxhwAzkoEqiMEg_DnyEIvmamNpM...",
       "user_code": "ABCD-1234",
-      "verification_uri": "https://updatenight.com/device",
+      "verification_uri": "https://app.updatenight.com/device",
       "expires_in": 300,
       "interval": 5
     }
@@ -80,7 +80,7 @@ CLI tools and programmatic integrations use the **Device Authorization Flow** ([
     { "error": "authorization_pending" }
     ```
 
-    After the user approves at [updatenight.com/device](https://updatenight.com/device):
+    After the user approves at [app.updatenight.com/device](https://app.updatenight.com/device):
 
     ```json
     {

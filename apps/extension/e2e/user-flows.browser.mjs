@@ -7,6 +7,8 @@ import { chromium } from "playwright";
 
 const extensionRoot = resolve(import.meta.dirname, "..");
 const buildRoot = resolve(extensionRoot, ".output/chrome-mv3");
+// WEB_BASE of lib/site.ts, which this plain script cannot import.
+const WEB_BASE = "https://app.updatenight.com";
 const contentTypes = {
 	".css": "text/css; charset=utf-8",
 	".html": "text/html; charset=utf-8",
@@ -356,15 +358,15 @@ describe("extension browser workflows", () => {
 		try {
 			const search = page.getByPlaceholder("Search tools, skills, MCPs…");
 			await search.fill("catalog entries");
-			await page.locator('a[href^="https://updatenight.com/"]').nth(2).waitFor();
+			await page.locator(`a[href^="${WEB_BASE}/"]`).nth(2).waitFor();
 
-			const hrefs = await page.locator('a[href^="https://updatenight.com/"]').evaluateAll(
+			const hrefs = await page.locator(`a[href^="${WEB_BASE}/"]`).evaluateAll(
 				(links) => links.map((link) => link.href).sort(),
 			);
 			assert.deepEqual(hrefs, [
-				"https://updatenight.com/mcp/github-server",
-				"https://updatenight.com/skills/code-helper",
-				"https://updatenight.com/tools/pixel-editor",
+				`${WEB_BASE}/mcp/github-server`,
+				`${WEB_BASE}/skills/code-helper`,
+				`${WEB_BASE}/tools/pixel-editor`,
 			].sort());
 			if (process.env.EXTENSION_E2E_PROOF_PATH) {
 				await page.screenshot({

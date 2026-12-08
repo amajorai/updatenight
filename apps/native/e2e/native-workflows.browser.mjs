@@ -10,6 +10,9 @@ import {
 	webUrl,
 } from "./native-workflows.fixture.mjs";
 
+// SITE_URL of lib/site.ts, which this plain script cannot import.
+const SITE_URL = "https://app.updatenight.com";
+
 before(startNativeFixture);
 
 after(stopNativeFixture);
@@ -236,10 +239,10 @@ describe("native app browser workflows", () => {
 			const pricingPage = await followExternalUrl(
 				context,
 				page,
-				"https://updatenight.com/pricing",
+				`${SITE_URL}/pricing`,
 				() => page.getByRole("button", { name: "Upgrade Plan", exact: true }).click(),
 			);
-			assert.equal(pricingPage.url(), "https://updatenight.com/pricing");
+			assert.equal(pricingPage.url(), `${SITE_URL}/pricing`);
 			if (pricingPage !== page) await pricingPage.close();
 			assert.deepEqual(pageErrors, []);
 		} finally {
@@ -453,10 +456,10 @@ describe("native app browser workflows", () => {
 			const accountPage = await followExternalUrl(
 				context,
 				page,
-				"https://updatenight.com/account",
+				`${SITE_URL}/account`,
 				() => page.getByRole("button", { name: "Manage Subscription", exact: true }).click(),
 			);
-			assert.equal(accountPage.url(), "https://updatenight.com/account");
+			assert.equal(accountPage.url(), `${SITE_URL}/account`);
 			if (accountPage !== page) await accountPage.close();
 			assert.ok(
 				fixture.requests.some((request) => request.pathname === "/api/auth/get-session"),

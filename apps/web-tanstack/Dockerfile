@@ -2,8 +2,12 @@ FROM oven/bun:1.4.4 AS builder
 WORKDIR /app
 ARG VITE_SERVER_URL
 ARG VITE_DOCS_URL
+# The public address of the site, written into the build. Unset or empty
+# means https://app.updatenight.com (packages/env/src/site.ts).
+ARG VITE_SITE_URL
 ENV VITE_SERVER_URL=$VITE_SERVER_URL
 ENV VITE_DOCS_URL=$VITE_DOCS_URL
+ENV VITE_SITE_URL=$VITE_SITE_URL
 COPY . .
 RUN bun install --frozen-lockfile
 RUN cd apps/web && bun run build

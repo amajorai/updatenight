@@ -2,9 +2,9 @@ import { useEffect, useState, useCallback } from "react";
 import { getToken } from "@/lib/storage";
 import { searchEntries, getNews } from "@/lib/api";
 import { getCatalogEntryUrl } from "@/lib/catalog";
+import { WEB_BASE } from "@/lib/site";
 import type { Entry, NewsItem } from "@/lib/types";
 
-const WEB_BASE = "https://updatenight.com";
 
 export default function NewTabApp() {
   const [q, setQ] = useState("");

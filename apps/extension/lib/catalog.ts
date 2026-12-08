@@ -1,3 +1,5 @@
+import { WEB_BASE } from "./site";
+
 export function normalizeCatalogUrl(value: string): string {
 	try {
 		const url = new URL(value);
@@ -24,7 +26,7 @@ export function getCatalogEntryUrl(kind: string, slug: string): string | null {
 	if (!path || !slug) {
 		return null;
 	}
-	return `https://updatenight.com/${path}/${encodeURIComponent(slug)}`;
+	return `${WEB_BASE}/${path}/${encodeURIComponent(slug)}`;
 }
 
 export function escapeCatalogText(value: string): string {

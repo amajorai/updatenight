@@ -1,6 +1,18 @@
 export const appName = "Update Night";
-/** The main web app, which publishes these docs. */
-export const appUrl = "https://updatenight.com";
+/**
+ * The address of the web app the docs name, as the pages are written. The
+ * pages link to it; at build time remarkAppUrl (src/lib/remark-app-url.ts)
+ * rewrites it to appUrl when that differs.
+ */
+export const defaultAppUrl = "https://app.updatenight.com";
+/**
+ * The main web app, which publishes these docs, without a trailing slash.
+ * NEXT_PUBLIC_SITE_URL (a build argument of the Dockerfile) sets it, as it
+ * does for the web app itself.
+ */
+export const appUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || defaultAppUrl
+).replace(/\/+$/, "");
 /**
  * The public docs address, without a trailing slash. Absolute page metadata
  * (Open Graph images) and JSON-LD resolve against it; without it Next falls

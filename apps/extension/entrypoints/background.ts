@@ -1,8 +1,8 @@
 import { getToken, setToken } from "@/lib/storage";
 import { API_BASE, pollForToken } from "@/lib/auth";
 import { runDeviceAuthorizationPoll } from "@/lib/device-poll";
+import { WEB_BASE } from "@/lib/site";
 
-const WEB_BASE = "https://updatenight.com";
 const activePolls = new Map<string, AbortController>();
 
 function waitWithAbort(milliseconds: number, signal: AbortSignal): Promise<void> {

@@ -4,6 +4,7 @@ import {
 	renderSearchResponse,
 	type SearchResponse,
 } from "./search-render.ts";
+import { entryUrl } from "./site.ts";
 
 let currentResponse: SearchResponse | null = null;
 const selectedEntryIds = new Set<string>();
@@ -33,21 +34,6 @@ function renderMessage(message: string): void {
 	status.setAttribute("role", "status");
 	status.textContent = message;
 	container.replaceChildren(status);
-}
-
-function getEntryUrl(item: SearchResponse["items"][number]): string {
-	if (
-		item.kind === "component" &&
-		item.componentLibrarySlug &&
-		item.componentSlug
-	) {
-		return `https://updatenight.com/libraries/${encodeURIComponent(item.componentLibrarySlug)}/${encodeURIComponent(item.componentSlug)}`;
-	}
-	if (item.kind === "component-library") {
-		return `https://updatenight.com/libraries/${encodeURIComponent(item.slug)}`;
-	}
-	const section = item.kind === "mcp" ? "mcp" : `${item.kind}s`;
-	return `https://updatenight.com/${section}/${encodeURIComponent(item.slug)}`;
 }
 
 const style = document.createElement("style");
@@ -137,7 +123,7 @@ async function sendSelectedEntries(): Promise<void> {
 	const selectionText = selectedEntries
 		.map(
 			(item) =>
-				`- ${item.name} (${item.kind}, ${item.slug}): ${item.tagline} ${getEntryUrl(item)}`
+				`- ${item.name} (${item.kind}, ${item.slug}): ${item.tagline} ${entryUrl(item)}`
 		)
 		.join("\n");
 

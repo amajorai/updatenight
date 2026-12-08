@@ -1,5 +1,5 @@
 UPDATE NIGHT BRAND KIT
-https://app.updatenight.com/brand-kit
+https://app.updatenight.com/brand
 
 THE NAME
 Update Night. Two words, a capital U and a capital N.

@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { SITE_URL } from "./site.ts";
 
 interface ToolResult {
 	content?: Array<{ type: string; text?: string }>;
@@ -249,8 +250,8 @@ describe("MCP search result interactions", () => {
 						type: "text",
 						text: [
 							"The user selected these Update Night entries for the current request:",
-							"- Agent Search (tool, agent-search): Search agents https://updatenight.com/tools/agent-search",
-							"- Button (component, shadcn-button): A component button https://updatenight.com/libraries/shadcn-ui/button",
+							`- Agent Search (tool, agent-search): Search agents ${SITE_URL}/tools/agent-search`,
+							`- Button (component, shadcn-button): A component button ${SITE_URL}/libraries/shadcn-ui/button`,
 						].join("\n"),
 					},
 				],

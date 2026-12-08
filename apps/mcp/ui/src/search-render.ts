@@ -1,3 +1,5 @@
+import { entryUrl } from "./site.ts";
+
 export type SearchKind =
 	| "tool"
 	| "skill"
@@ -131,21 +133,6 @@ function escapeHtml(value: string): string {
 		.replaceAll("'", "&#39;");
 }
 
-function getEntryUrl(item: SearchItem): string {
-	if (
-		item.kind === "component" &&
-		item.componentLibrarySlug &&
-		item.componentSlug
-	) {
-		return `https://updatenight.com/libraries/${encodeURIComponent(item.componentLibrarySlug)}/${encodeURIComponent(item.componentSlug)}`;
-	}
-	if (item.kind === "component-library") {
-		return `https://updatenight.com/libraries/${encodeURIComponent(item.slug)}`;
-	}
-	const section = item.kind === "mcp" ? "mcp" : `${item.kind}s`;
-	return `https://updatenight.com/${section}/${encodeURIComponent(item.slug)}`;
-}
-
 function renderCard(item: SearchItem): string {
 	const pricingLabels: Record<string, string> = {
 		free: "Free",
@@ -154,7 +141,7 @@ function renderCard(item: SearchItem): string {
 	};
 	const pricing = item.pricing ? pricingLabels[item.pricing] : undefined;
 	const kind = escapeHtml(item.kind);
-	return `<a href="${escapeHtml(getEntryUrl(item))}" target="_blank" rel="noopener noreferrer" class="card">
+	return `<a href="${escapeHtml(entryUrl(item))}" target="_blank" rel="noopener noreferrer" class="card">
       <div style="color:#a78bfa;font-size:11px;text-transform:uppercase;margin-bottom:8px">${kind}${pricing ? ` · ${escapeHtml(pricing)}` : ""}</div>
       <div style="font-weight:600;font-size:14px;color:#fff;margin-bottom:5px;line-height:1.3">${escapeHtml(item.name)}</div>
       <div style="font-size:12px;color:#777;line-height:1.5">${escapeHtml(item.tagline)}</div>
