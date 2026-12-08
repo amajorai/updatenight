@@ -1,9 +1,12 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, setSystemTime } from "bun:test";
 import {
 	configure,
 	createCheckout,
+	HOUR,
 	listCustomers,
+	NOW,
 	polarClientOptions,
+	request,
 } from "./index.fixtures.ts";
 
 // Session cookies, trusted origins and the plan checkout of the auth server.
@@ -39,21 +42,40 @@ describe("session cookies and trusted origins", () => {
 
 		const { auth } = configure({ NODE_ENV: "production" });
 
-		expect(auth.trustedOrigins).toEqual([
+		expect(auth.trustedOrigins(request())).toEqual([
 			"https://app.updatenight.test",
 			"updatenight://",
 			"chrome-extension://abcdefghijklmnopabcdefghijklmnop",
 		]);
 	});
 
+	it("trusts the old web address only while LEGACY_WEB_ORIGIN_UNTIL is ahead", () => {
+		const { auth } = configure({
+			LEGACY_WEB_ORIGIN_UNTIL: new Date(NOW.getTime() + HOUR).toISOString(),
+		});
+
+		expect(auth.trustedOrigins(request())).toEqual([
+			"https://app.updatenight.test",
+			"updatenight://",
+			"https://app.updatenight.com",
+		]);
+		setSystemTime(new Date(NOW.getTime() + HOUR));
+		expect(auth.trustedOrigins(request())).not.toContain(
+			"https://app.updatenight.com"
+		);
+	});
+
 	it("adds the Expo development origins in development only", () => {
-		const development = configure({ NODE_ENV: "development" }).auth
-			.trustedOrigins;
+		const development = configure({
+			NODE_ENV: "development",
+		}).auth.trustedOrigins(request());
 		expect(development).toContain("exp://");
 		expect(development).toContain("http://localhost:8081");
 
 		for (const mode of ["production", "test"]) {
-			const origins = configure({ NODE_ENV: mode }).auth.trustedOrigins;
+			const origins = configure({ NODE_ENV: mode }).auth.trustedOrigins(
+				request()
+			);
 
 			expect(origins.filter((origin) => origin.startsWith("exp:"))).toEqual([]);
 			expect(origins).not.toContain("http://localhost:8081");

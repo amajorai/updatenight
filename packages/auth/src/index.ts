@@ -10,7 +10,6 @@ function escapeInvitationHtml(value: unknown): string {
 
 import { expo } from "@better-auth/expo";
 import { isDeviceClient } from "@updatenight/config/device-clients";
-import { configuredExtensionOrigins } from "@updatenight/config/security";
 import {
 	type SubscriptionAccess,
 	tierOfSubscription,
@@ -37,6 +36,7 @@ import { planCheckoutProducts } from "./plan-products";
 import { syncPolarCustomer } from "./polar-customer";
 import { recordSignupReferral, requestHeadersOf } from "./referral-signup";
 import { getConfiguredSocialProviders } from "./social-providers";
+import { createTrustedOrigins } from "./trusted-origins";
 
 // What the cleanup at verification needs of the auth server's internal
 // adapter, and the session a request has just set, if any.
@@ -266,19 +266,12 @@ export function createAuth() {
 				},
 			},
 		},
-		trustedOrigins: [
-			env.CORS_ORIGIN,
-			"updatenight://",
-			...configuredExtensionOrigins(process.env.CORS_EXTENSION_ORIGINS),
-			...(env.NODE_ENV === "development"
-				? [
-						"exp://",
-						"exp://**",
-						"exp://192.168.*.*:*/**",
-						"http://localhost:8081",
-					]
-				: []),
-		],
+		trustedOrigins: createTrustedOrigins({
+			CORS_EXTENSION_ORIGINS: process.env.CORS_EXTENSION_ORIGINS,
+			CORS_ORIGIN: env.CORS_ORIGIN,
+			LEGACY_WEB_ORIGIN_UNTIL: env.LEGACY_WEB_ORIGIN_UNTIL,
+			NODE_ENV: env.NODE_ENV,
+		}),
 		emailAndPassword: {
 			enabled: true,
 		},
