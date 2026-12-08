@@ -13,6 +13,8 @@ export const GONE_ID = "b00000000000000000000002";
 export const PENDING_ID = "b00000000000000000000003";
 export const UNKNOWN_ID = "f00000000000000000000009";
 export const ADMIN_EMAIL = "admin@example.com";
+export const TEST_RECIPIENT = "auth-test@example.com";
+export const NOT_A_TEST_RECIPIENT = "The address is not on the test list";
 
 export class NewsletterSendError extends Error {}
 export class SubscriberImportError extends Error {}
@@ -218,6 +220,13 @@ mock.module("@updatenight/scraper", () => ({
 	ensureIssueDraft: (kind: string, options: unknown) => {
 		record("ensureIssueDraft", kind, options);
 		return Promise.resolve({ issueId: ISSUE_ID, status: "made" });
+	},
+	// The list of NEWSLETTER_TEST_RECIPIENTS holds TEST_RECIPIENT only.
+	listedTestAddress: (to: string) => {
+		if (to.trim().toLowerCase() !== TEST_RECIPIENT) {
+			throw new NewsletterSendError(NOT_A_TEST_RECIPIENT);
+		}
+		return TEST_RECIPIENT;
 	},
 	sendIssueTest: (id: string, to: string) => {
 		record("sendIssueTest", id, to);

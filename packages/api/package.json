@@ -25,6 +25,9 @@
     "./ai-stream-security": {
       "default": "./src/lib/ai-stream-security.ts"
     },
+    "./newsletter-test-send": {
+      "default": "./src/lib/newsletter-test-send.ts"
+    },
     "./test-fixtures/*": {
       "default": "./test-fixtures/*.ts"
     }

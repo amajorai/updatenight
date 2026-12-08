@@ -9,11 +9,13 @@ import {
 	ISSUE_ID,
 	issues,
 	NewsletterSendError,
+	NOT_A_TEST_RECIPIENT,
 	nothingCalled,
 	READER_ID,
 	readers,
 	resetAdminNewsletter,
 	SENT_ID,
+	TEST_RECIPIENT,
 	UNKNOWN_ID,
 } from "./admin-newsletter.fixtures.ts";
 
@@ -151,14 +153,42 @@ describe("overview and issues", () => {
 });
 
 describe("test, send and stop", () => {
-	it("sends the test to the signed-in admin only", async () => {
+	it("sends the test to the signed-in admin when no address is named", async () => {
+		const response = await call(`/newsletter/issues/${ISSUE_ID}/test`, {
+			method: "POST",
+		});
+		expect(response.status).toBe(200);
+		expect(called("sendIssueTest")).toEqual([ISSUE_ID, ADMIN_EMAIL]);
+		expect(audits[0]?.meta).toEqual({ to: "admin" });
+		expect(JSON.stringify(audits)).not.toContain(ADMIN_EMAIL);
+	});
+
+	it("sends the test to an address of the internal test list", async () => {
+		const response = await call(`/newsletter/issues/${ISSUE_ID}/test`, {
+			method: "POST",
+			body: { to: TEST_RECIPIENT },
+		});
+		expect(response.status).toBe(200);
+		expect(called("sendIssueTest")).toEqual([ISSUE_ID, TEST_RECIPIENT]);
+		expect(audits[0]?.meta).toEqual({ to: "internal" });
+		expect(JSON.stringify(audits)).not.toContain(TEST_RECIPIENT);
+	});
+
+	it("refuses any other address taken from the request", async () => {
 		const response = await call(`/newsletter/issues/${ISSUE_ID}/test`, {
 			method: "POST",
 			body: { to: "someone@else.example" },
 		});
-		expect(response.status).toBe(200);
-		expect(called("sendIssueTest")).toEqual([ISSUE_ID, ADMIN_EMAIL]);
-		expect(JSON.stringify(audits)).not.toContain(ADMIN_EMAIL);
+		expect(response.status).toBe(409);
+		expect(await response.json()).toEqual({ error: NOT_A_TEST_RECIPIENT });
+		expect(called("sendIssueTest")).toBeUndefined();
+		expect(audits).toHaveLength(0);
+		const bad = await call(`/newsletter/issues/${ISSUE_ID}/test`, {
+			method: "POST",
+			body: { to: TEST_RECIPIENT, cc: ADMIN_EMAIL },
+		});
+		expect(bad.status).toBe(400);
+		expect(called("sendIssueTest")).toBeUndefined();
 	});
 
 	it("answers a send error with 409 and its plain message", async () => {

@@ -8,8 +8,11 @@ import { defineConfig } from "tsdown";
 // mongodb and bson external leaves one copy of each in the process.
 const sharedDriver = [/^mongoose(\/|$)/, /^mongodb(\/|$)/, /^bson(\/|$)/];
 
+// Two entries share one bundle and these rules: the server, and the internal
+// newsletter test send that Infra runs in the server container
+// (src/newsletter-test-send.ts, dist/newsletter-test-send.mjs).
 export default defineConfig({
-	entry: "./src/index.ts",
+	entry: ["./src/index.ts", "./src/newsletter-test-send.ts"],
 	format: "esm",
 	outDir: "./dist",
 	clean: true,

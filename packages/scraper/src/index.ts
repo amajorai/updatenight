@@ -106,6 +106,7 @@ export {
 	renderIssue,
 	TEMPLATE_VERSION,
 } from "./newsletter/template.ts";
+export { listedTestAddress } from "./newsletter/test-recipients.ts";
 export { sendIssueTest } from "./newsletter/test-send.ts";
 export { runNewsletterTick, type TickReport } from "./newsletter/tick.ts";
 export * from "./outlets/index.ts";

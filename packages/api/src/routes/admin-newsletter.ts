@@ -221,17 +221,46 @@ export function streamOf(lines: AsyncGenerator<string>): ReadableStream {
 	});
 }
 
+const testBodySchema = z
+	.object({ to: z.string().max(254).optional() })
+	.strict();
+
+/** The JSON body of a request that may have none: an empty body is `{}`. */
+async function optionalJson(c: Context<AppEnv>): Promise<unknown> {
+	const text = await c.req.text();
+	if (!text.trim()) {
+		return {};
+	}
+	try {
+		return JSON.parse(text);
+	} catch {
+		return null;
+	}
+}
+
 adminNewsletter.post("/newsletter/issues/:id/test", idParam, async (c) => {
 	const { id } = c.req.valid("param");
+	const body = testBodySchema.safeParse(await optionalJson(c));
+	if (!body.success) {
+		return c.json({ error: "Invalid request" }, 400);
+	}
 	if (!(await knownIssue(id))) {
 		return notFound(c);
 	}
-	const { sendIssueTest } = await import("@updatenight/scraper");
+	const { listedTestAddress, sendIssueTest } = await import(
+		"@updatenight/scraper"
+	);
+	const { to } = body.data;
 	try {
-		// Always the signed-in admin's own address: a test never goes to an
-		// address taken from the request.
-		const { providerId } = await sendIssueTest(id, adminOf(c).email);
-		await audit(c, "issue.test", id);
+		// The signed-in admin's own address, or an internal address of
+		// NEWSLETTER_TEST_RECIPIENTS when `to` names one. Any other address
+		// taken from the request is refused.
+		const address =
+			to === undefined ? adminOf(c).email : listedTestAddress(to, process.env);
+		const { providerId } = await sendIssueTest(id, address);
+		await audit(c, "issue.test", id, {
+			to: to === undefined ? "admin" : "internal",
+		});
 		return c.json({ ok: true, providerId });
 	} catch (error) {
 		return await sendErrorAnswer(c, error);

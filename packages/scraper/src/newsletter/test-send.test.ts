@@ -13,7 +13,7 @@ import {
 	MemorySendStore,
 	TOKEN_SECRET,
 } from "./send-store.fixtures.ts";
-import { sendIssueTest } from "./test-send.ts";
+import { sendIssueTest, TEST_ADDRESS_REFUSED } from "./test-send.ts";
 
 const ENV = {
 	NODE_ENV: "test",
@@ -81,6 +81,29 @@ describe("sendIssueTest", () => {
 		expect(
 			store.readers.filter((row) => row.email === "owner@example.com")
 		).toHaveLength(1);
+	});
+
+	it("refuses an address that bounced, was marked as spam or unsubscribed itself", async () => {
+		const { store, issue, provider, deps } = setup();
+		const cases = [
+			{ status: "bounced", left: false },
+			{ status: "complained", left: false },
+			{ status: "unsubscribed", left: true },
+		] as const;
+		for (const [index, row] of cases.entries()) {
+			const reader = store.addReader({ status: row.status });
+			reader.left = row.left;
+			reader.email = `left-${index}@example.com`;
+			expect(await failure(sendIssueTest(issue.id, reader.email, deps))).toBe(
+				TEST_ADDRESS_REFUSED
+			);
+		}
+		expect(provider.handovers).toBe(0);
+		// The row made for a test address is unsubscribed but never left.
+		const testRow = store.addReader({ status: "unsubscribed", weekly: false });
+		testRow.email = "owner@example.com";
+		await sendIssueTest(issue.id, "owner@example.com", deps);
+		expect(provider.delivered.size).toBe(1);
 	});
 
 	it("gives each test email its own key", async () => {

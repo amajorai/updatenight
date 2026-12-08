@@ -6,6 +6,9 @@
   "exports": {
     ".": {
       "default": "./src/index.ts"
+    },
+    "./newsletter-test-send": {
+      "default": "./src/newsletter/internal-test-send.ts"
     }
   },
   "scripts": {
