@@ -28,6 +28,9 @@
     "./news": {
       "default": "./src/news.ts"
     },
+    "./newsletter": {
+      "default": "./src/newsletter.ts"
+    },
     "./referral": {
       "default": "./src/referral.ts"
     },

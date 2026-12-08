@@ -10,7 +10,6 @@ import {
 	ProviderUnavailableError,
 } from "./provider.ts";
 import { runIssueSend, type SendLoopDeps } from "./send-loop.ts";
-import { MemoryPicksStore } from "./send-picks.fixtures.ts";
 import {
 	HEALTH_MIN_SENT,
 	LOCK_TTL_MS,
@@ -46,7 +45,6 @@ function setup(readerCount = 3) {
 		clock: clock.now,
 		sleep: clock.sleep,
 		log: (line) => logs.push(line),
-		picks: new MemoryPicksStore(store),
 	};
 	return { store, issue, provider, clock, deps, logs };
 }
@@ -208,7 +206,9 @@ describe("runIssueSend", () => {
 	it("halts at once when the provider refuses the key", async () => {
 		const { store, issue, provider, deps } = setup(3);
 		provider.failures.push(
-			new ProviderKeyError("useSend refused the key (403)")
+			new ProviderKeyError(
+				"Resend refused the key or the sending domain (invalid_api_key)"
+			)
 		);
 		const result = await runIssueSend(issue.id, deps);
 		expect(result.outcome).toBe("halted");
@@ -236,22 +236,22 @@ describe("runIssueSend", () => {
 	it("marks one refused email failed and goes on", async () => {
 		const { store, issue, deps, provider } = setup(3);
 		provider.failures.push(
-			new ProviderRejectError("useSend answered 400 BAD_REQUEST")
+			new ProviderRejectError("Resend answered validation_error")
 		);
 		const result = await runIssueSend(issue.id, deps);
 		expect(result).toEqual({ outcome: "sent", sent: 2, failed: 1, dropped: 0 });
 		expect(store.issue(issue.id).stats.failed).toBe(1);
 		expect(
 			store.deliveries.find((row) => row.status === "failed")?.error
-		).toContain("BAD_REQUEST");
+		).toContain("validation_error");
 	});
 
 	it("stops the issue when the provider refuses every email", async () => {
-		// useSend answers 400 for a sender on a domain it does not know.
+		// Resend refuses every email the same way when the sending setup is wrong.
 		const { store, issue, deps, provider } = setup(12);
 		for (let i = 0; i < 12; i++) {
 			provider.failures.push(
-				new ProviderRejectError("useSend answered 400 BAD_REQUEST")
+				new ProviderRejectError("Resend answered validation_error")
 			);
 		}
 		const result = await runIssueSend(issue.id, deps);
@@ -263,7 +263,7 @@ describe("runIssueSend", () => {
 		});
 		const reason = store.issue(issue.id).haltReason;
 		expect(reason).toStartWith("The email provider refused every email");
-		expect(reason).toContain("BAD_REQUEST");
+		expect(reason).toContain("validation_error");
 		// An admin can start it again once the sender is fixed, and the
 		// readers who were not tried yet still get it.
 		expect(mayRestartHalted(reason)).toBe(true);
@@ -276,7 +276,7 @@ describe("runIssueSend", () => {
 	it("goes on when fewer emails in a row are refused", async () => {
 		const { issue, deps, provider } = setup(12);
 		const refused = () =>
-			new ProviderRejectError("useSend answered 400 BAD_REQUEST");
+			new ProviderRejectError("Resend answered validation_error");
 		provider.failures.push(refused(), refused(), refused(), refused());
 		const result = await runIssueSend(issue.id, deps);
 		expect(result).toEqual({ outcome: "sent", sent: 8, failed: 4, dropped: 0 });
@@ -314,7 +314,7 @@ describe("runIssueSend", () => {
 
 	it("tries an email whose answer was lost again under the same key", async () => {
 		const { store, issue, deps } = setup(1);
-		// What useSend does: it took the first request, the answer was lost,
+		// What Resend does: it took the first request, the answer was lost,
 		// and it answers the second request with the same key 409.
 		const keys: string[] = [];
 		const lossy: NewsletterProvider = {
@@ -323,7 +323,7 @@ describe("runIssueSend", () => {
 				keys.push(message.idempotencyKey);
 				return Promise.reject(
 					keys.length === 1
-						? new ProviderAnswerLostError("useSend did not answer in time")
+						? new ProviderAnswerLostError("Resend did not answer in time")
 						: new ProviderDuplicateError()
 				);
 			},

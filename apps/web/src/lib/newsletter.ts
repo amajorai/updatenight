@@ -51,6 +51,7 @@ export type NewsletterResult<T> =
 export type SubscribeSource =
 	| "home-hero"
 	| "home-spotlight"
+	| "footer"
 	| "newsletter-page"
 	| "issue-end"
 	| "confirm-page";

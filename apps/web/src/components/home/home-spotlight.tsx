@@ -7,7 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
-import { SubscribeField } from "@/src/components/home/home-hero";
+import { SubscribeField } from "@/src/components/newsletter/subscribe-field";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
 
 const KIND_LABEL: Record<string, string> = {
@@ -152,7 +152,11 @@ function IntroSlide({
 				<p className="mt-5 max-w-md text-[15px] text-foreground/60 leading-relaxed sm:text-base">
 					{subtitle} One short email a week with the best of them.
 				</p>
-				<SubscribeField className="mx-0 bg-background" />
+				<SubscribeField
+					className="mx-0"
+					fieldClassName="bg-background"
+					source="home-spotlight"
+				/>
 			</div>
 			{pictures.length > 0 && (
 				<ul className="grid grid-cols-2 gap-3 self-center">

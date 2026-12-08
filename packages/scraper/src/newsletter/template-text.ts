@@ -76,34 +76,6 @@ function storiesTitle(digest: DigestProps): string {
 		: DIGEST_COPY.weekly.storiesTitle;
 }
 
-/** "Picked for you", where the HTML shows it. */
-function forYouLines(props: Props): string[] {
-	const { forYou } = props;
-	if (!forYou) {
-		return [];
-	}
-	const { forYou: copy } = DIGEST_COPY;
-	const lines = [
-		...heading(copy.title, siteLink(forYou.topicsUrl, copy.change)),
-		forYou.basis || copy.basis,
-	];
-	for (const story of forYou.stories) {
-		lines.push(
-			"",
-			...[story.title, story.reason, story.sourceName, story.url].filter(
-				(line): line is string => Boolean(line)
-			)
-		);
-	}
-	for (const tool of forYou.tools) {
-		lines.push(...toolLines(tool));
-		if (tool.reason) {
-			lines.push(tool.reason);
-		}
-	}
-	return lines;
-}
-
 function upgradeLines(digest: DigestProps): string[] {
 	if (digest.kind !== "weekly" || !digest.props.upgrade) {
 		return [];
@@ -131,11 +103,6 @@ export function digestText(digest: DigestProps): string {
 		lines.push(props.preview);
 	}
 	lines.push(...leadLines(digest));
-	// The weekly shows a reader's own picks after the big story, the daily
-	// after the stories everyone gets.
-	if (digest.kind === "weekly") {
-		lines.push(...forYouLines(props));
-	}
 	const startAt = digest.kind === "weekly" && digest.props.lead ? 2 : 1;
 	if (props.stories.length > 0) {
 		lines.push(
@@ -147,9 +114,6 @@ export function digestText(digest: DigestProps): string {
 		for (const [index, story] of props.stories.entries()) {
 			lines.push(...storyLines(story, startAt + index));
 		}
-	}
-	if (digest.kind === "daily") {
-		lines.push(...forYouLines(props));
 	}
 	if (props.sponsor) {
 		lines.push(

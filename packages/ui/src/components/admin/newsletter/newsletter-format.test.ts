@@ -15,6 +15,7 @@ import {
 	formatRate,
 	growthChange,
 	hourLabel,
+	importCounts,
 	importSummary,
 	leftWithin,
 	localDayKey,
@@ -191,27 +192,37 @@ describe("labels", () => {
 		expect(localDayKey("2026-12-04T17:30:00.000Z", "UTC")).toBe("2026-12-04");
 	});
 
-	it("sums up an import in one sentence", () => {
-		expect(
-			importSummary({
-				total: 10,
-				imported: 6,
-				existing: 2,
-				skipped: 1,
-				invalid: 1,
-			})
-		).toBe(
-			"6 new readers added, 2 already on the list, 1 had left the old list, 1 row without a usable address. 10 rows read."
+	it("says what an import did, or what a dry run found", () => {
+		const counts = {
+			mail: "none" as const,
+			total: 10,
+			added: 6,
+			existing: 2,
+			unsubscribed: 1,
+			invalid: 1,
+			confirmationsQueued: 0,
+		};
+		expect(importSummary({ ...counts, dryRun: false })).toBe(
+			"6 new readers added, 2 already on the list, 1 unsubscribed or bounced, never mailed, 1 row without a usable address. 10 rows read."
+		);
+		expect(importSummary({ ...counts, dryRun: true })).toBe(
+			"Dry run, nothing written: 6 new readers to add, 2 already on the list, 1 unsubscribed or bounced, never mailed, 1 row without a usable address. 10 rows read."
 		);
 		expect(
 			importSummary({
+				dryRun: false,
+				mail: "confirm",
 				total: 1,
-				imported: 1,
+				added: 1,
 				existing: 0,
-				skipped: 0,
+				unsubscribed: 0,
 				invalid: 0,
+				confirmationsQueued: 1,
 			})
-		).toBe("1 new reader added. 1 row read.");
+		).toBe("1 new reader added, 1 confirmation email queued. 1 row read.");
+		expect(
+			importCounts({ ...counts, dryRun: true }).map((count) => count.value)
+		).toEqual([6, 2, 1, 1]);
 	});
 
 	it("names why a send did not start", () => {

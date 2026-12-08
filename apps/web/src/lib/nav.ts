@@ -71,6 +71,7 @@ export const FOOTER_COLUMNS: readonly {
 		title: "Company",
 		items: [
 			{ label: "Pricing", href: "/pricing" },
+			{ label: "Newsletter", href: "/newsletter" },
 			{ label: "Advertise", href: "/advertise" },
 			{ label: "Brand kit", href: "/brand" },
 			{

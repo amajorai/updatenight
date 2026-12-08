@@ -10,6 +10,11 @@ export const PRIVATE_PATHS = [
 	"/dev",
 	"/device",
 	"/library",
+	// The newsletter's link pages carry a reader's signed token; the archive
+	// (/newsletter) and the issues (/newsletter/<slug>) stay open.
+	"/newsletter/confirm",
+	"/newsletter/preferences",
+	"/newsletter/unsubscribe",
 	"/org",
 	"/portfolio",
 	"/profile",

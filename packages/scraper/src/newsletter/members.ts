@@ -21,8 +21,8 @@ import type {
 	MemberNewsletter,
 	MemberNewsletterSaved,
 } from "@updatenight/types/newsletter";
+import { isValidAddress, normalizeAddress } from "./addresses.ts";
 import { requestConfirmation } from "./confirmation-requests.ts";
-import { isValidAddress, normalizeAddress } from "./import-rows.ts";
 import { reopenMailbox } from "./mailbox-limits.ts";
 import {
 	accountIncludesDaily,

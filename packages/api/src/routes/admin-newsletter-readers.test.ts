@@ -11,7 +11,6 @@ import {
 	readers,
 	resetAdminNewsletter,
 	SubscriberImportError,
-	streamOf,
 	UNKNOWN_ID,
 } from "./admin-newsletter.fixtures.ts";
 
@@ -116,33 +115,54 @@ describe("subscribers", () => {
 });
 
 describe("imports", () => {
-	it("imports pasted text with its source and logs the counts", async () => {
-		const response = await call("/newsletter/import", {
+	it("checks a file in a dry run and writes it in a run, logging each", async () => {
+		const csv = "a@example.com\nb@example.com";
+		const dry = await call("/newsletter/import", {
 			method: "POST",
-			body: { csv: "a@example.com\nb@example.com", source: "substack" },
+			body: { csv, source: "substack", dryRun: true },
 		});
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({
+		expect(dry.status).toBe(200);
+		expect(await dry.json()).toEqual({
+			dryRun: true,
+			mail: "none",
 			total: 2,
-			imported: 2,
+			added: 2,
 			existing: 0,
+			unsubscribed: 0,
 			invalid: 0,
-			skipped: 0,
+			confirmationsQueued: 0,
 		});
-		expect(called("importSubscribers")?.[1]).toBe("substack");
+		expect(called("importSubscribers")?.slice(1)).toEqual([
+			"substack",
+			{ dryRun: true, mail: "none" },
+		]);
 		expect(audits[0]).toMatchObject({
-			action: "newsletter.import",
-			meta: { source: "substack", imported: 2 },
+			action: "newsletter.import.dry-run",
+			meta: { source: "substack", added: 2, bytes: csv.length },
 		});
+		const run = await call("/newsletter/import", {
+			method: "POST",
+			body: { csv, source: "substack", dryRun: false, mail: "confirm" },
+		});
+		expect(run.status).toBe(200);
+		expect(
+			((await run.json()) as { confirmationsQueued: number })
+				.confirmationsQueued
+		).toBe(2);
+		expect(audits[1]).toMatchObject({
+			action: "newsletter.import",
+			meta: { source: "substack", mail: "confirm", added: 2 },
+		});
+		expect(JSON.stringify(audits)).not.toContain("a@example.com");
 	});
 
-	it("answers 400 for a file that cannot be read or a wrong source", async () => {
+	it("answers 400 for a file that cannot be read or a wrong request", async () => {
 		answers.importError = new SubscriberImportError(
 			'The file has no "email" column'
 		);
 		const unreadable = await call("/newsletter/import", {
 			method: "POST",
-			body: { csv: "name\nAnn", source: "admin" },
+			body: { csv: "name\nAnn", source: "admin", dryRun: true },
 		});
 		expect(unreadable.status).toBe(400);
 		expect(await unreadable.json()).toEqual({
@@ -150,9 +170,12 @@ describe("imports", () => {
 		});
 		answers.importError = null;
 		for (const body of [
-			{ csv: "a@example.com", source: "waitlist" },
-			{ csv: "", source: "admin" },
-			{ source: "admin" },
+			{ csv: "a@example.com", source: "waitlist", dryRun: true },
+			{ csv: "", source: "admin", dryRun: true },
+			{ source: "admin", dryRun: true },
+			// A run must say whether it is a dry run.
+			{ csv: "a@example.com", source: "admin" },
+			{ csv: "a@example.com", source: "admin", dryRun: false, mail: "welcome" },
 		]) {
 			const refused = await call("/newsletter/import", {
 				method: "POST",
@@ -163,26 +186,13 @@ describe("imports", () => {
 		expect(called("importSubscribers")).toBeUndefined();
 	});
 
-	it("imports the site's old waitlist", async () => {
+	it("imports the site's old waitlist, dry or not", async () => {
 		const response = await call("/newsletter/import/waitlist", {
 			method: "POST",
+			body: { dryRun: false },
 		});
 		expect(response.status).toBe(200);
 		expect(((await response.json()) as { existing: number }).existing).toBe(3);
-		expect(audits[0]?.meta).toMatchObject({ source: "waitlist", imported: 1 });
-	});
-});
-
-describe("streamOf", () => {
-	it("errors the stream when the lines fail part way", async () => {
-		async function* failing() {
-			yield "a\r\n";
-			// The database cursor fails while it reads the next batch.
-			await Promise.resolve();
-			throw new Error("cursor lost");
-		}
-		const reader = streamOf(failing()).getReader();
-		expect((await reader.read()).done).toBe(false);
-		await expect(reader.read()).rejects.toThrow("cursor lost");
+		expect(audits[0]?.meta).toMatchObject({ source: "waitlist", added: 1 });
 	});
 });

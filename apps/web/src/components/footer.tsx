@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FOOTER_COLUMNS, HOME_HREF } from "@/src/lib/nav";
+import { SubscribeField } from "./newsletter/subscribe-field";
 import { RequestToolDialog } from "./request-tool-dialog";
 
 const linkClass =
@@ -37,6 +38,22 @@ export default function Footer() {
 						<p className="mt-4 max-w-sm text-[14.5px] text-foreground/55 leading-relaxed">
 							Show what you're building. See what others ship.
 						</p>
+						<div className="mt-8 max-w-md">
+							<h2 className="font-medium text-[14.5px] text-foreground">
+								The weekly digest
+							</h2>
+							<p className="mt-1 text-[13.5px] text-foreground/55 leading-relaxed">
+								The best new tools and news, one short email a week.{" "}
+								<Link className={`underline ${linkClass}`} href="/newsletter">
+									Read past issues
+								</Link>
+							</p>
+							<SubscribeField
+								className="mx-0 mt-4"
+								fieldClassName="bg-background"
+								source="footer"
+							/>
+						</div>
 						<div className="mt-7 flex flex-wrap gap-2">
 							<RequestToolDialog
 								triggerClassName={`${pillClass} cursor-pointer bg-background text-foreground hover:bg-frame-hover`}

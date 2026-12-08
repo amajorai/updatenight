@@ -15,7 +15,7 @@ const DRAFTS_ONLY = {
 	NODE_ENV: "test",
 	NEWSLETTER_ENABLED: "true",
 	NEWSLETTER_TOKEN_SECRET: SECRET,
-	USESEND_API_KEY: "us_test",
+	RESEND_KEY: "re_test",
 };
 const SENDING = { ...DRAFTS_ONLY, NEWSLETTER_SEND_ENABLED: "true" };
 
@@ -29,6 +29,7 @@ function fakeDeps(existing: Record<string, TickIssue> = {}) {
 	const built: string[] = [];
 	const started: string[] = [];
 	let resumed = 0;
+	let confirmations = 0;
 	const deps: TickDeps = {
 		build: (input: BuildIssueInput) => {
 			built.push(input.period.slug);
@@ -38,6 +39,10 @@ function fakeDeps(existing: Record<string, TickIssue> = {}) {
 				issueId: `id-${input.period.slug}`,
 				status: "made",
 			});
+		},
+		confirmImports: () => {
+			confirmations++;
+			return Promise.resolve(2);
 		},
 		findIssue: (kind: NewsletterKind, periodKey: string) =>
 			Promise.resolve(issues.get(`${kind}:${periodKey}`) ?? null),
@@ -51,25 +56,36 @@ function fakeDeps(existing: Record<string, TickIssue> = {}) {
 		},
 		log: () => undefined,
 	};
-	return { deps, built, started, resumes: () => resumed };
+	return {
+		deps,
+		built,
+		started,
+		resumes: () => resumed,
+		confirmRuns: () => confirmations,
+	};
 }
 
 describe("runNewsletterTick", () => {
 	it("makes the due weekly and starts it when the send path is open", async () => {
-		const { deps, built, started, resumes } = fakeDeps();
+		const { deps, built, started, resumes, confirmRuns } = fakeDeps();
 		const report = await runNewsletterTick(sgt(10, 5), SENDING, deps);
 		expect(built).toContain("weekly-2026-12-05");
 		expect(started).toContain("id-weekly-2026-12-05");
 		expect(report.started).toContain("weekly-2026-12-05");
 		expect(resumes()).toBe(1);
+		// The import confirmations go out with the sends, and are counted.
+		expect(confirmRuns()).toBe(1);
+		expect(report.importConfirmations).toBe(2);
 	});
 
 	it("only makes drafts while sending is off", async () => {
-		const { deps, built, started, resumes } = fakeDeps();
-		await runNewsletterTick(sgt(10, 5), DRAFTS_ONLY, deps);
+		const { deps, built, started, resumes, confirmRuns } = fakeDeps();
+		const report = await runNewsletterTick(sgt(10, 5), DRAFTS_ONLY, deps);
 		expect(built).toContain("weekly-2026-12-05");
 		expect(started).toEqual([]);
 		expect(resumes()).toBe(0);
+		expect(confirmRuns()).toBe(0);
+		expect(report.importConfirmations).toBe(0);
 	});
 
 	it("sends the draft an admin made and edited instead of making another", async () => {

@@ -12,29 +12,24 @@
  * - NEWSLETTER_DAILY_HOUR=20         hour of the daily digest (0 to 23)
  * - NEWSLETTER_FROM="Update Night <digest@updatenight.com>"
  * - NEWSLETTER_REPLY_TO=hello@updatenight.com
- * - NEWSLETTER_SEND_PER_SECOND=1     emails handed to the provider per second.
- *                                    Our useSend sends one email a second from
- *                                    a queue that sign-in mail shares, so a
- *                                    higher rate would hold that mail up
+ * - NEWSLETTER_SEND_PER_SECOND=1     emails handed to Resend per second. The
+ *                                    account's API limit is shared with the
+ *                                    sign-in mail, so a higher rate would hold
+ *                                    that mail up
  * - NEWSLETTER_WRITER=ai             "ai" lets the model write the words (with
  *                                    the fixed wording as fallback), "rules"
  *                                    never asks a model
  * - NEWSLETTER_PUBLIC_SITE_URL, NEWSLETTER_PUBLIC_API_URL   where links point
- * - NEWSLETTER_USESEND_API_KEY       the useSend key (USESEND_API_KEY when unset)
- * - USESEND_URL=https://app.usesend.com   a self-hosted useSend, when there is one
+ * - RESEND_KEY                       the Resend key, the one the account mail
+ *                                    uses (packages/email)
  * - NEWSLETTER_TOKEN_SECRET          signs every link (newsletter-tokens)
- * - NEWSLETTER_EMAIL_WEBHOOK_SECRET  checks useSend's event webhook (the
- *                                    signing secret of the webhook)
+ * - NEWSLETTER_EMAIL_WEBHOOK_SECRET  checks Resend's event webhook (the
+ *                                    whsec_ signing secret of the webhook)
  *
- * Opens and clicks are counted by our own pixel and links, so useSend's open
+ * Opens and clicks are counted by our own pixel and links, so Resend's open
  * and click tracking stays off for the sending domain (it would rewrite our
  * links a second time).
  */
-import {
-	readUseSendUrl,
-	type UseSendUrlExtra,
-	type UseSendUrlFault,
-} from "@updatenight/email/usesend";
 import type { NewsletterKind } from "@updatenight/types/newsletter";
 
 export interface NewsletterSettings {
@@ -61,7 +56,7 @@ export class NewsletterConfigError extends Error {
 
 type Env = Record<string, string | undefined>;
 
-export const NEWSLETTER_USESEND_KEY_ENV = "NEWSLETTER_USESEND_API_KEY";
+export const NEWSLETTER_RESEND_KEY_ENV = "RESEND_KEY";
 export const NEWSLETTER_WEBHOOK_SECRET_ENV = "NEWSLETTER_EMAIL_WEBHOOK_SECRET";
 export const DEFAULT_SITE_URL = "https://app.updatenight.com";
 export const DEFAULT_API_URL = "https://api.updatenight.com";
@@ -233,37 +228,7 @@ export function loadNewsletterSettings(
 	};
 }
 
-/** The useSend key: the newsletter's own, else the one of the other mail. */
+/** The Resend key of the newsletter: the one the account mail uses. */
 export function newsletterProviderKey(source: Env = process.env): string {
-	return (
-		setting(source, NEWSLETTER_USESEND_KEY_ENV) ||
-		setting(source, "USESEND_API_KEY")
-	);
-}
-
-/** What an admin reads for a USESEND_URL the newsletter does not take. */
-const USESEND_URL_FAULTS: Record<UseSendUrlExtra | UseSendUrlFault, string> = {
-	not_a_web_address: "USESEND_URL is not a web address",
-	not_https: "USESEND_URL must start with https://",
-	user_or_query: "USESEND_URL must be an origin only",
-	path: "USESEND_URL must not hold a path",
-};
-
-/**
- * Where emails are handed to useSend: `<USESEND_URL>/api/v1/emails`, read by
- * the rule every sender shares (https, plain http for this machine only,
- * outside production). The newsletter is stricter in one thing: a setting
- * that holds more than an origin is refused, not cut down, as for the public
- * origins above. Nothing is sent on a guess.
- */
-export function newsletterProviderUrl(source: Env = process.env): string {
-	const production = setting(source, "NODE_ENV") === "production";
-	const read = readUseSendUrl(setting(source, "USESEND_URL"), production);
-	if (!read.ok) {
-		throw new NewsletterConfigError(USESEND_URL_FAULTS[read.fault]);
-	}
-	if (read.extra) {
-		throw new NewsletterConfigError(USESEND_URL_FAULTS[read.extra]);
-	}
-	return read.emailsUrl;
+	return setting(source, NEWSLETTER_RESEND_KEY_ENV);
 }

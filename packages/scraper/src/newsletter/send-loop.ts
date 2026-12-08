@@ -10,10 +10,7 @@
  * idempotency key, and writes the answer on the row. A run that dies between
  * the handover and the answer leaves the row queued; the next run sends it
  * with the same key, and the provider does not deliver it twice.
- *
- * A reader with an account and interests gets their own "Picked for you"
- * block (send-picks.ts); everybody else, and a reader whose picks could not
- * be read, gets the issue as it is.
+
  */
 import type { NewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
 import { errorText } from "../error-text.ts";
@@ -28,13 +25,6 @@ import {
 } from "./provider.ts";
 import { queueRecipients, stillReceives } from "./recipients.ts";
 import { issueMessage } from "./send-message.ts";
-import {
-	type PicksStore,
-	picksLeftOutLine,
-	type ReaderEmailParts,
-	ReaderPicker,
-} from "./send-picks.ts";
-import { mongoPicksStore } from "./send-picks-mongo.ts";
 import {
 	CLAIM_STALE_MS,
 	HALT_REASONS,
@@ -51,11 +41,6 @@ export interface SendLoopDeps {
 	clock: () => Date;
 	keys: NewsletterTokenKeys;
 	log: (line: string) => void;
-	/**
-	 * Where each reader's picks are read and their links stored. Left out,
-	 * the database (the server and the newsletter command run connected).
-	 */
-	picks?: PicksStore;
 	provider: NewsletterProvider;
 	settings: NewsletterSettings;
 	sleep: (ms: number) => Promise<void>;
@@ -119,7 +104,6 @@ async function handOver(
 class SendRun {
 	private readonly deps: SendLoopDeps;
 	private readonly issue: SendIssue;
-	private readonly picker: ReaderPicker;
 	private held: Date;
 	private lastHandover = Number.NEGATIVE_INFINITY;
 	private unavailableInRow = 0;
@@ -135,12 +119,6 @@ class SendRun {
 		this.deps = deps;
 		this.issue = issue;
 		this.held = held;
-		this.picker = new ReaderPicker({
-			issue,
-			log: deps.log,
-			siteUrl: deps.settings.siteUrl,
-			store: deps.picks ?? mongoPicksStore,
-		});
 	}
 
 	private lockUntil(now: Date): Date {
@@ -183,46 +161,24 @@ class SendRun {
 		this.lastHandover = this.deps.clock().getTime();
 	}
 
-	private message(
-		delivery: ClaimedDelivery,
-		parts: ReaderEmailParts
-	): Promise<NewsletterMessage> {
+	private message(delivery: ClaimedDelivery): Promise<NewsletterMessage> {
 		const { deps, issue } = this;
 		const links = recipientLinks({
 			deliveryId: delivery.id,
 			subscriberId: delivery.subscriberId,
-			issueLinks: parts.links,
+			issueLinks: issue.links,
 			keys: deps.keys,
 			settings: deps.settings,
 			slug: issue.slug,
 		});
 		return issueMessage({
-			issue: { ...issue, ...(parts.forYou ? { forYou: parts.forYou } : {}) },
+			issue,
 			links,
 			oneClickUnsubscribeUrl: links.oneClickUnsubscribeUrl,
 			settings: deps.settings,
 			to: delivery.to,
 			idempotencyKey: delivery.id,
 		});
-	}
-
-	/**
-	 * The reader's email, or the general one when the email with their
-	 * picks cannot be made (a block that takes it over the size limit).
-	 */
-	private async readerMessage(
-		delivery: ClaimedDelivery,
-		parts: ReaderEmailParts
-	): Promise<NewsletterMessage> {
-		if (!parts.forYou) {
-			return await this.message(delivery, parts);
-		}
-		try {
-			return await this.message(delivery, parts);
-		} catch (error) {
-			this.deps.log(picksLeftOutLine(this.issue.slug, error));
-			return await this.message(delivery, this.picker.general());
-		}
 	}
 
 	/** One queued row; false when the run must stop. */
@@ -240,14 +196,9 @@ class SendRun {
 			this.result.dropped++;
 			return true;
 		}
-		const parts = await this.picker.forReader({
-			deliveryId: delivery.id,
-			now,
-			userId: reader.userId,
-		});
 		let message: NewsletterMessage;
 		try {
-			message = await this.readerMessage(delivery, parts);
+			message = await this.message(delivery);
 		} catch (error) {
 			// The same template and secret make every reader's email: when
 			// one cannot be made, none can.

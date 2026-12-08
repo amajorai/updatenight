@@ -7,7 +7,6 @@ import {
 	UpgradeBlock,
 } from "./parts.tsx";
 import { Shell } from "./parts-base.tsx";
-import { ForYouBlock } from "./parts-for-you.tsx";
 import { LeadStory, StoryList } from "./parts-stories.tsx";
 import { ToolGrid, ToolLines } from "./parts-tools.tsx";
 import type { WeeklyDigestProps } from "./types.ts";
@@ -30,7 +29,6 @@ function readMinutes(lines: number): number {
  * tools of the week.
  */
 export function WeeklyDigestEmail({
-	forYou,
 	headline,
 	issue,
 	lead,
@@ -73,7 +71,6 @@ export function WeeklyDigestEmail({
 			/>
 			{lead ? <LeadStory kicker={DIGEST_COPY.leadKicker} story={lead} /> : null}
 			{/* A reader's own picks come right after the big story. */}
-			{forYou ? <ForYouBlock forYou={forYou} /> : null}
 			{stories.length > 0 ? (
 				<>
 					<PartTitle

@@ -7,8 +7,6 @@ export interface DigestStory {
 	category?: string;
 	/** An https picture of the story. A story without one shows no picture. */
 	image?: string;
-	/** In "Picked for you": why, such as "Because you saved Cursor". */
-	reason?: string;
 	sourceName: string;
 	summary: string;
 	title: string;
@@ -23,23 +21,8 @@ export interface DigestTool {
 	name: string;
 	/** A short fact for the corner of the card, such as "34.7k stars". */
 	note?: string;
-	/** In "Picked for you": why, such as "Matches AI agents". */
-	reason?: string;
 	tagline: string;
 	url: string;
-}
-
-/**
- * One reader's own picks from the issue. Left out (or empty), the reader gets
- * the general issue, as every reader without an account does.
- */
-export interface DigestForYou {
-	/** What the picks lean on: "From AI agents, Design tools and what you save." */
-	basis?: string;
-	stories: DigestStory[];
-	tools: DigestTool[];
-	/** The topics page of the site, for the "Change topics" link. */
-	topicsUrl?: string;
 }
 
 export interface DigestSponsor {
@@ -67,8 +50,6 @@ export interface DigestUpgrade {
 }
 
 interface DigestBase {
-	/** The "Picked for you" block of one reader. */
-	forYou?: DigestForYou;
 	links: DigestLinks;
 	/** A 1 by 1 picture that counts opens. Left out, nothing is counted. */
 	pixelUrl?: string;

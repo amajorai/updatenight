@@ -13,7 +13,9 @@
   },
   "dependencies": {
     "@updatenight/ai": "workspace:*",
+    "@updatenight/config": "workspace:*",
     "@updatenight/db": "workspace:*",
+    "@updatenight/email": "workspace:*",
     "@updatenight/env": "workspace:*",
     "@updatenight/types": "workspace:*",
     "zod": "catalog:"

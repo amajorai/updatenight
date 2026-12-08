@@ -1,7 +1,11 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { trackServer } from "@updatenight/analytics";
-import { app as apiApp, startAutoScrapeInServer } from "@updatenight/api";
+import {
+	app as apiApp,
+	startAutoScrapeInServer,
+	startNewsletterInServer,
+} from "@updatenight/api";
 import { auth } from "@updatenight/auth";
 import { configuredExtensionOrigins } from "@updatenight/config/security";
 import { bootstrapPg, connectMongo, syncCatalogStore } from "@updatenight/db";
@@ -39,6 +43,9 @@ const catalogStoreReady = connectMongo()
 startVectorStore(process.env, bootstrapPg).catch(console.error);
 // News feeds and YouTube-checked trending tools, when AUTO_SCRAPE_ENABLED.
 startAutoScrapeInServer().catch(console.error);
+// Newsletter drafts and sends at their times, when NEWSLETTER_ENABLED or
+// NEWSLETTER_SEND_ENABLED is set; picks up a send a restart left behind.
+startNewsletterInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],

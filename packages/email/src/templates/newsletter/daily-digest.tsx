@@ -1,7 +1,6 @@
 import { DIGEST_COPY } from "./copy.ts";
 import { Cover, Footer, PartTitle, SponsorBlock } from "./parts.tsx";
 import { Shell } from "./parts-base.tsx";
-import { ForYouBlock } from "./parts-for-you.tsx";
 import { StoryList } from "./parts-stories.tsx";
 import { ToolLines } from "./parts-tools.tsx";
 import type { DailyDigestProps } from "./types.ts";
@@ -13,7 +12,6 @@ import type { DailyDigestProps } from "./types.ts";
  */
 export function DailyDigestEmail({
 	dateLabel,
-	forYou,
 	headline,
 	links,
 	pixelUrl,
@@ -47,7 +45,6 @@ export function DailyDigestEmail({
 				</>
 			) : null}
 			{/* A reader's own picks come after the stories everyone gets. */}
-			{forYou ? <ForYouBlock forYou={forYou} /> : null}
 			{sponsor ? <SponsorBlock sponsor={sponsor} /> : null}
 			{tools.length > 0 ? (
 				<>

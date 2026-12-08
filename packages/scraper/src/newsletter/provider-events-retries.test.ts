@@ -36,7 +36,7 @@ afterEach(() => {
 	mock.restore();
 });
 
-/** The same webhook call each time: useSend keeps the id on every try. */
+/** The same webhook call each time: Resend keeps the svix-id on every try. */
 const tryOf = (
 	kind: ProviderEvent["kind"],
 	providerId: string,
@@ -102,7 +102,7 @@ describe("a webhook try that stops half-way", () => {
 				const providerId = `p-half-${kind}-${readerStatus ?? "none"}`;
 				await delivery(issueId, id, { providerId });
 				issueCountFailsOnce();
-				// The route answers 500 to this try, so useSend sends it again.
+				// The route answers 500 to this try, so Resend sends it again.
 				await expect(tryOf(kind, providerId, readerStatus)).rejects.toThrow(
 					"The database went away"
 				);

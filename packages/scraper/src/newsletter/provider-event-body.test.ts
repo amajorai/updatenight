@@ -1,28 +1,25 @@
-// Reading a useSend webhook body (provider-event-body.ts).
+// Reading a Resend webhook body (provider-event-body.ts).
 import { describe, expect, it } from "bun:test";
 import { type ProviderEvent, providerEventOf } from "./provider-event-body.ts";
 
 const NOW = new Date("2026-12-05T12:00:00.000Z");
+const CALL_ID = "msg_2b3c";
 
-/** A useSend webhook body, as its webhook-service.ts builds one. */
+/** A Resend webhook body, in the shape of resend.com/docs/webhooks/emails. */
 function event(
 	type: string,
 	emailId: string,
 	extra: Record<string, unknown> = {}
 ) {
 	return JSON.stringify({
-		id: "call_1",
 		type,
-		version: "2026-01-18",
-		createdAt: NOW.toISOString(),
-		teamId: 1,
-		attempt: 1,
+		created_at: NOW.toISOString(),
 		data: {
-			id: emailId,
-			status: "DELIVERED",
-			from: "digest@updatenight.com",
-			to: ["someone@example.com"],
-			occurredAt: NOW.toISOString(),
+			email_id: emailId,
+			created_at: NOW.toISOString(),
+			from: "Update Night <digest@updatenight.com>",
+			to: ["auth-test@updatenight.com"],
+			subject: "This week",
 			...extra,
 		},
 	});
@@ -32,7 +29,7 @@ const read = (
 	kind: ProviderEvent["kind"],
 	extra: Partial<ProviderEvent> = {}
 ): ProviderEvent => ({
-	eventId: "call_1",
+	eventId: CALL_ID,
 	kind,
 	providerId: "e1",
 	hard: true,
@@ -40,68 +37,57 @@ const read = (
 	...extra,
 });
 
+const of = (body: string) => providerEventOf(body, CALL_ID);
+
 describe("provider event bodies", () => {
-	it("reads the events this list acts on, and nothing else", () => {
-		expect(providerEventOf(event("email.delivered", "e1"))).toEqual(
-			read("delivered")
-		);
+	it("reads the events this list acts on", () => {
+		expect(of(event("email.delivered", "e1"))).toEqual(read("delivered"));
 		expect(
-			providerEventOf(
+			of(
 				event("email.bounced", "e1", {
-					bounce: { type: "Permanent", subType: "General" },
+					bounce: { type: "Permanent", subType: "Suppressed", message: "x" },
 				})
 			)
 		).toEqual(read("bounced"));
-		for (const type of ["Transient", "Undetermined"]) {
-			expect(
-				providerEventOf(event("email.bounced", "e1", { bounce: { type } }))
-			).toEqual(read("bounced", { hard: false, readerStatus: null }));
+		for (const type of ["Temporary", "Transient", "Undetermined"]) {
+			expect(of(event("email.bounced", "e1", { bounce: { type } }))).toEqual(
+				read("bounced", { hard: false })
+			);
 		}
-		expect(providerEventOf(event("email.complained", "e1"))).toEqual(
-			read("complained")
-		);
+		expect(of(event("email.complained", "e1"))).toEqual(read("complained"));
 		expect(
-			providerEventOf(event("email.failed", "e1", { failed: { reason: "x" } }))
+			of(event("email.failed", "e1", { failed: { reason: "quota" } }))
 		).toEqual(read("failed"));
-		expect(providerEventOf(event("email.rejected", "e1"))).toEqual(
-			read("failed")
-		);
 		expect(
-			providerEventOf(
+			of(
 				event("email.suppressed", "e1", {
-					suppression: { type: "Bounce", reason: "x" },
+					suppressed: { type: "OnAccountSuppressionList", message: "x" },
 				})
 			)
 		).toEqual(read("failed", { readerStatus: "bounced" }));
-		expect(
-			providerEventOf(
-				event("email.suppressed", "e1", {
-					suppression: { type: "Complaint", reason: "x" },
-				})
-			)
-		).toEqual(read("failed", { readerStatus: "complained" }));
-		expect(
-			providerEventOf(
-				event("email.suppressed", "e1", {
-					suppression: { type: "Manual", reason: "x" },
-				})
-			)
-		).toEqual(read("failed"));
+	});
+
+	it("ignores every other body", () => {
 		// The issue counts its own opens and clicks; the provider's would
 		// count each one twice.
-		expect(providerEventOf(event("email.opened", "e1"))).toBeNull();
-		expect(providerEventOf(event("email.clicked", "e1"))).toBeNull();
-		expect(providerEventOf(event("webhook.test", "e1"))).toBeNull();
-		expect(providerEventOf(event("constructor", "e1"))).toBeNull();
-		expect(providerEventOf("not json")).toBeNull();
-		expect(
-			providerEventOf(JSON.stringify({ type: "email.bounced", data: {} }))
-		).toBeNull();
-		expect(providerEventOf(event("email.bounced", "x".repeat(201)))).toBeNull();
-		// No event id: still applied, without the dedupe.
-		const { id: _id, ...noId } = JSON.parse(event("email.delivered", "e1"));
-		expect(providerEventOf(JSON.stringify(noId))).toEqual(
+		expect(of(event("email.opened", "e1"))).toBeNull();
+		expect(of(event("email.clicked", "e1"))).toBeNull();
+		expect(of(event("email.sent", "e1"))).toBeNull();
+		expect(of(event("constructor", "e1"))).toBeNull();
+		expect(of("not json")).toBeNull();
+		expect(of(JSON.stringify({ type: "email.bounced", data: {} }))).toBeNull();
+		expect(of(event("email.bounced", "x".repeat(201)))).toBeNull();
+	});
+
+	it("keeps the call id only when there is a usable one", () => {
+		expect(providerEventOf(event("email.delivered", "e1"))).toEqual(
 			read("delivered", { eventId: null })
 		);
+		expect(providerEventOf(event("email.delivered", "e1"), " ")).toEqual(
+			read("delivered", { eventId: null })
+		);
+		expect(
+			providerEventOf(event("email.delivered", "e1"), "m".repeat(257))
+		).toEqual(read("delivered", { eventId: null }));
 	});
 });

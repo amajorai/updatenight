@@ -256,19 +256,44 @@ export function pageCount(total: number, pageSize: number): number {
 	return Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
 }
 
-/** One plain sentence on what an import did. */
+/** The four counts of an import, with the words the admin page shows. */
+export function importCounts(
+	result: SubscriberImportResult
+): { label: string; value: number }[] {
+	return [
+		{ label: "New", value: result.added },
+		{ label: "Already on the list", value: result.existing },
+		{ label: "Unsubscribed or bounced", value: result.unsubscribed },
+		{ label: "Invalid", value: result.invalid },
+	];
+}
+
+/** One plain sentence on what an import did, or what a dry run found. */
 export function importSummary(result: SubscriberImportResult): string {
-	const parts = [`${plural(result.imported, "new reader")} added`];
+	const parts = [
+		result.dryRun
+			? `${plural(result.added, "new reader")} to add`
+			: `${plural(result.added, "new reader")} added`,
+	];
 	if (result.existing > 0) {
 		parts.push(`${formatCount(result.existing)} already on the list`);
 	}
-	if (result.skipped > 0) {
-		parts.push(`${formatCount(result.skipped)} had left the old list`);
+	if (result.unsubscribed > 0) {
+		parts.push(
+			`${formatCount(result.unsubscribed)} unsubscribed or bounced, never mailed`
+		);
 	}
 	if (result.invalid > 0) {
 		parts.push(`${plural(result.invalid, "row")} without a usable address`);
 	}
-	return `${parts.join(", ")}. ${plural(result.total, "row")} read.`;
+	if (result.confirmationsQueued > 0) {
+		parts.push(
+			`${plural(result.confirmationsQueued, "confirmation email")} ${result.dryRun ? "to queue" : "queued"}`
+		);
+	}
+	const read = `${plural(result.total, "row")} read.`;
+	const sentence = `${parts.join(", ")}. ${read}`;
+	return result.dryRun ? `Dry run, nothing written: ${sentence}` : sentence;
 }
 
 export type IssueWords = Pick<IssueContent, "intro" | "preheader" | "subject">;

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { loadNewsletterSitemap } from "@/src/components/newsletter/sitemap-paths";
 import {
 	extraSitemapPaths,
 	parseSitemapId,
@@ -31,7 +32,7 @@ async function sitemapPaths(id: string): Promise<SitemapPath[]> {
 		return [];
 	}
 	if (parsed.kind === "static") {
-		return STATIC_SITEMAP_PATHS;
+		return [...STATIC_SITEMAP_PATHS, ...(await loadNewsletterSitemap())];
 	}
 	if (parsed.kind === "extra") {
 		return extraSitemapPaths(await loadSitemapExtra(), parsed.page);

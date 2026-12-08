@@ -14,7 +14,7 @@ const OPEN = {
 	NEWSLETTER_ENABLED: "true",
 	NEWSLETTER_SEND_ENABLED: "true",
 	NEWSLETTER_TOKEN_SECRET: SECRET,
-	USESEND_API_KEY: "us_test",
+	RESEND_KEY: "re_test",
 };
 
 describe("sendBlockers", () => {

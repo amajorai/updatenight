@@ -9,6 +9,7 @@ import type {
 	AdminNewsletterOverview,
 	AdminSubscriber,
 	NewsletterKind,
+	SubscriberImportRequest,
 	SubscriberImportResult,
 	SubscriberStatus,
 } from "@updatenight/types/newsletter";
@@ -62,11 +63,8 @@ export interface NewsletterApi {
 		patch: IssueTextPatch
 	) => Promise<NewsletterWriteResult>;
 	halt: (id: string) => Promise<NewsletterWriteResult>;
-	importCsv: (
-		csv: string,
-		source: "admin" | "substack"
-	) => Promise<ImportWriteResult>;
-	importWaitlist: () => Promise<ImportWriteResult>;
+	importCsv: (request: SubscriberImportRequest) => Promise<ImportWriteResult>;
+	importWaitlist: (dryRun: boolean) => Promise<ImportWriteResult>;
 	/** Null when the issue does not exist. */
 	issue: (id: string) => Promise<AdminIssueDetail | null>;
 	/** The page of one issue. */

@@ -18,6 +18,8 @@ import { ingest } from "./routes/ingest.ts";
 import { landings } from "./routes/landings.ts";
 import { library } from "./routes/library.ts";
 import { news } from "./routes/news.ts";
+import { newsletter } from "./routes/newsletter.ts";
+import { newsletterTracking } from "./routes/newsletter-tracking.ts";
 import { organizations } from "./routes/organizations.ts";
 import { profile } from "./routes/profile.ts";
 import { adminReferrals, referrals } from "./routes/referrals.ts";
@@ -35,6 +37,9 @@ app.use("*", bodyLimit({ maxSize: 8 * 1024 * 1024 }));
 // Public and the same for everybody, so it sits in front of the session
 // lookup.
 app.route("/capabilities", capabilities);
+// The newsletter pixel, tracked links, one-click unsubscribe and the
+// provider webhook: no session is read, and every opened email loads one.
+app.route("/newsletter", newsletterTracking);
 
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {
@@ -55,6 +60,7 @@ app.route("/brands", brands);
 app.route("/catalog", catalog);
 app.route("/entries", entries);
 app.route("/news", news);
+app.route("/newsletter", newsletter);
 app.route("/landings", landings);
 app.route("/campaigns", campaigns);
 app.route("/deals", deals);
@@ -81,5 +87,6 @@ app.route("/", share);
 app.route("/", seo);
 
 export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";
+export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
 export { app };
 export type AppType = typeof app;

@@ -116,13 +116,15 @@ export async function removeNewsletterSubscriber(
 	);
 }
 
-export async function importNewsletterWaitlist(): Promise<ImportWriteResult> {
+export async function importNewsletterWaitlist(
+	dryRun: boolean
+): Promise<ImportWriteResult> {
 	return await runActionWith(
 		"The old digest list was not imported",
 		async () => ({
 			result: await adminApiJson<SubscriberImportResult>(
 				`${BASE}/import/waitlist`,
-				jsonInit("POST")
+				jsonInit("POST", { dryRun })
 			),
 		})
 	);

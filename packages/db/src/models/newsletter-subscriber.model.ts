@@ -50,6 +50,9 @@ const newsletterSubscriberSchema = new Schema(
 		complainedAt: { type: Date },
 		// When the address joined the list it was imported from.
 		importedCreatedAt: { type: Date },
+		// Set by an import run whose admin asked for confirmation emails: the
+		// newsletter's tick sends this reader one and then clears it.
+		importConfirmQueuedAt: { type: Date },
 	},
 	{ timestamps: true }
 );
@@ -66,6 +69,11 @@ newsletterSubscriberSchema.index(
 newsletterSubscriberSchema.index(
 	{ confirmProviderIds: 1 },
 	{ partialFilterExpression: { confirmProviderIds: { $exists: true } } }
+);
+// The readers of imports whose confirmation email the tick still sends.
+newsletterSubscriberSchema.index(
+	{ importConfirmQueuedAt: 1 },
+	{ partialFilterExpression: { importConfirmQueuedAt: { $exists: true } } }
 );
 // The subscriber chart: who joined and who left, by day.
 newsletterSubscriberSchema.index({ confirmedAt: 1 });

@@ -15,11 +15,7 @@ import type {
 	NewsletterKind,
 } from "@updatenight/types/newsletter";
 import { safeUrl } from "./select-urls.ts";
-import {
-	type DigestProps,
-	digestProps,
-	type ReaderPicks,
-} from "./template-props.ts";
+import { type DigestProps, digestProps } from "./template-props.ts";
 import { digestText } from "./template-text.ts";
 
 export const TEMPLATE_VERSION = "newsletter-2026-12-05.1";
@@ -48,8 +44,6 @@ export interface RenderedIssue {
 
 export interface RenderableIssue {
 	content: IssueContent;
-	/** One reader's own picks, for "Picked for you". Left out, none. */
-	forYou?: ReaderPicks;
 	kind: NewsletterKind;
 	periodKey: string;
 }

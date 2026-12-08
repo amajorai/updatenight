@@ -44,8 +44,8 @@ export const MAX_UNAVAILABLE_IN_A_ROW = 5;
 /**
  * Emails in a row that the provider refuses before the issue stops. One
  * refused email is about that reader. This many in a row is about the mail
- * itself: useSend answers 400, not 403, for a sender on a domain it does not
- * know, and going on would mark every reader failed.
+ * itself (a sending setup the provider refuses with a code this list does
+ * not know as one), and going on would mark every reader failed.
  */
 export const MAX_REFUSED_IN_A_ROW = 5;
 

@@ -76,6 +76,12 @@ export function buildLlmsTxt(siteUrl: string): string {
 		link(siteUrl, "News", "/news", LIST_PAGES.news.description),
 		link(
 			siteUrl,
+			"Newsletter",
+			"/newsletter",
+			"A short weekly email with the best new tools and news, and the archive of past issues."
+		),
+		link(
+			siteUrl,
 			"Publishers",
 			"/publishers",
 			"Companies and organizations behind the entries."

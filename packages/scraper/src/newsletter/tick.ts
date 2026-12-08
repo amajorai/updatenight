@@ -5,7 +5,8 @@
  *   ahead of time (DRAFT_LEAD_MS), so an admin can read and edit it, and
  *   makes the draft of the send that is due if there is none yet.
  * - When the send path is open (automation.ts) it starts the due draft,
- *   and picks up sends that a restart or a failing provider left behind.
+ *   picks up sends that a restart or a failing provider left behind, and
+ *   sends a batch of the confirmation emails that import runs queued.
  *
  * Off unless NEWSLETTER_ENABLED or NEWSLETTER_SEND_ENABLED is true. A wrong
  * setting is logged once and the timer stays off. This file holds the rules
@@ -50,6 +51,8 @@ export interface TickIssue {
 
 export interface TickDeps {
 	build: (input: BuildIssueInput) => Promise<BuildIssueResult>;
+	/** Sends a batch of queued import confirmations; answers how many went. */
+	confirmImports: () => Promise<number>;
 	findIssue: (
 		kind: NewsletterKind,
 		periodKey: string
@@ -60,6 +63,8 @@ export interface TickDeps {
 }
 
 export interface TickReport {
+	/** Confirmation emails of import runs sent by this tick. */
+	importConfirmations: number;
 	/** Drafts made by this tick, by slug. */
 	made: string[];
 	/** Sends picked up again, by issue id. */
@@ -133,6 +138,7 @@ export async function runNewsletterTick(
 	deps: TickDeps
 ): Promise<TickReport> {
 	const report: TickReport = {
+		importConfirmations: 0,
 		made: [],
 		resumed: [],
 		skippedEmpty: [],
@@ -158,6 +164,7 @@ export async function runNewsletterTick(
 	}
 	if (tick.sendOpen) {
 		report.resumed = await deps.resume();
+		report.importConfirmations = await deps.confirmImports();
 	}
 	return report;
 }

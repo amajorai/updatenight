@@ -26,7 +26,7 @@ import type { IssuePeriod } from "./schedule.ts";
 import { selectCandidates } from "./select.ts";
 import type { IssueCandidates } from "./select-score.ts";
 import { safeUrl } from "./select-urls.ts";
-import { digestProps, type ReaderPicks } from "./template-props.ts";
+import { digestProps } from "./template-props.ts";
 
 export interface BuildIssueInput {
 	now: Date;
@@ -150,11 +150,6 @@ function possiblePicks(
 }
 
 export interface CollectLinkOptions {
-	/**
-	 * One reader's own picks. Their links follow the issue's links, so the
-	 * list of a reader starts with the issue's list unchanged.
-	 */
-	forYou?: ReaderPicks;
 	kind: NewsletterKind;
 	/** "weekly-2026-12-05", for the browser link of the issue. */
 	slug: string;
@@ -179,7 +174,6 @@ export function collectIssueLinks(
 			content,
 			kind: options.kind,
 			periodKey,
-			...(options.forYou ? { forYou: options.forYou } : {}),
 		},
 		{
 			siteUrl,

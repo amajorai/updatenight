@@ -1,7 +1,7 @@
 /**
  * Fixtures of the send tests: an in-memory send store with the same rules
  * as the database one (conditional moves, one row per reader, claims), a
- * provider that keeps one email per idempotency key like useSend does, a
+ * provider that keeps one email per idempotency key like Resend does, a
  * clock the tests move by hand, and a sample issue.
  */
 import {
@@ -395,7 +395,7 @@ export class MemorySendStore implements SendStore {
 }
 
 /**
- * Keeps one email per idempotency key, as useSend does for 24 hours: the
+ * Keeps one email per idempotency key, as Resend does for 24 hours: the
  * same key again answers the first id and delivers nothing. `handovers`
  * counts every request, `delivered` every email a reader would get.
  */

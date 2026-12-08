@@ -22,11 +22,6 @@ export const DIGEST_COPY = {
 		reason:
 			"You get the daily as a member of Update Night. Thank you for keeping it running.",
 	},
-	forYou: {
-		title: "Picked for you",
-		basis: "From what you save and read on Update Night.",
-		change: "Change topics",
-	},
 	upgrade: {
 		kicker: "Update Night Daily",
 		title: "Get it every evening.",

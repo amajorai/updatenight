@@ -10,9 +10,7 @@ import type {
 } from "@updatenight/types/newsletter";
 import type { NewsletterSettings } from "./config.ts";
 import type { NewsletterMessage } from "./provider.ts";
-import { hasPicks } from "./reader-picks.ts";
 import { type RenderLinks, renderIssue } from "./template.ts";
-import type { ReaderPicks } from "./template-props.ts";
 
 /** The value of List-Unsubscribe-Post that asks for one-click (RFC 8058). */
 export const ONE_CLICK_POST = "List-Unsubscribe=One-Click";
@@ -22,11 +20,6 @@ export interface IssueMessageInput {
 	idempotencyKey: string;
 	issue: {
 		content: IssueContent;
-		/**
-		 * The reader's own "Picked for you" picks. Absent or empty, the
-		 * block is left out of the html and the plain text.
-		 */
-		forYou?: ReaderPicks;
 		kind: NewsletterKind;
 		periodKey: string;
 	};
@@ -58,16 +51,8 @@ export function unsubscribeHeaders(
 export async function issueMessage(
 	input: IssueMessageInput
 ): Promise<NewsletterMessage> {
-	const { content, forYou, kind, periodKey } = input.issue;
-	const rendered = await renderIssue(
-		{
-			content,
-			kind,
-			periodKey,
-			...(hasPicks(forYou) ? { forYou } : {}),
-		},
-		input.links
-	);
+	const { content, kind, periodKey } = input.issue;
+	const rendered = await renderIssue({ content, kind, periodKey }, input.links);
 	const subject = content.subject;
 	return {
 		from: input.settings.from,

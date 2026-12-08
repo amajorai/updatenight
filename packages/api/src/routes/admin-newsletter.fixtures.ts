@@ -30,6 +30,23 @@ export const answers: {
 	testError: Error | null;
 } = { halt: true, importError: null, send: { started: true }, testError: null };
 
+/** The counts the faked import answers: every row new. */
+function importCounts(
+	rows: number,
+	options: { dryRun: boolean; mail: string }
+) {
+	return {
+		dryRun: options.dryRun,
+		mail: options.mail,
+		total: rows,
+		added: rows,
+		existing: 0,
+		unsubscribed: 0,
+		invalid: 0,
+		confirmationsQueued: options.mail === "confirm" ? rows : 0,
+	};
+}
+
 /** True when no faked function ran (the guard tests). */
 export function nothingCalled(): boolean {
 	return calls.length === 0;
@@ -180,24 +197,20 @@ mock.module("@updatenight/scraper", () => ({
 		}
 		return text.split("\n").map((email) => ({ email, disabled: false }));
 	},
-	importSubscribers: (rows: unknown[], source: string) => {
-		record("importSubscribers", rows, source);
-		return Promise.resolve({
-			total: rows.length,
-			imported: rows.length,
-			existing: 0,
-			invalid: 0,
-			skipped: 0,
-		});
+	importSubscribers: (
+		rows: unknown[],
+		source: string,
+		options: { dryRun: boolean; mail: string }
+	) => {
+		record("importSubscribers", rows, source, options);
+		return Promise.resolve(importCounts(rows.length, options));
 	},
-	importWaitlist: () => {
-		record("importWaitlist");
+	importWaitlist: (options: { dryRun: boolean }) => {
+		record("importWaitlist", options);
 		return Promise.resolve({
-			total: 4,
-			imported: 1,
+			...importCounts(4, { ...options, mail: "none" }),
+			added: 1,
 			existing: 3,
-			invalid: 0,
-			skipped: 0,
 		});
 	},
 }));

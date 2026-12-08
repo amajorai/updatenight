@@ -84,58 +84,60 @@ describe("tracking links", () => {
 
 describe("provider webhook", () => {
 	const body = JSON.stringify({
-		id: "call_1",
 		type: "email.delivered",
-		attempt: 1,
-		data: { id: "p-1" },
+		data: { email_id: "p-1" },
 	});
-	/** Headers as useSend signs them: hex HMAC of "<ms>.<body>", "v1=" first. */
-	function signedHeaders(payload: string, at = Date.now(), prefix = "v1=") {
-		const signature = createHmac("sha256", WEBHOOK_SECRET)
-			.update(`${at}.${payload}`)
-			.digest("hex");
+	const KEY = Buffer.from(WEBHOOK_SECRET.slice("whsec_".length), "base64");
+	/** Headers as Resend signs them (Svix): base64 HMAC of "<id>.<s>.<body>". */
+	function signedHeaders(
+		payload: string,
+		at = Math.floor(Date.now() / 1000),
+		id = "msg_1"
+	) {
+		const signature = createHmac("sha256", KEY)
+			.update(`${id}.${at}.${payload}`)
+			.digest("base64");
 		return {
-			"X-UseSend-Signature": `${prefix}${signature}`,
-			"X-UseSend-Timestamp": String(at),
-			"X-UseSend-Event": "email.delivered",
+			"svix-id": id,
+			"svix-timestamp": String(at),
+			"svix-signature": `v1,${signature}`,
 			"Content-Type": "application/json",
 		};
 	}
 	const send = (payload: string, headers: Record<string, string>) =>
 		request("/newsletter/events", { method: "POST", headers, body: payload });
 
-	it("applies a signed event, with or without the v1= prefix", async () => {
+	it("applies a signed event with the call id", async () => {
 		answers.applyProviderEvent = true;
 		const response = await send(body, signedHeaders(body));
 		expect(await response.json()).toEqual({ ok: true, applied: true });
 		expect(called("applyProviderEvent")[0]?.args[0]).toEqual({
-			eventId: "call_1",
+			eventId: "msg_1",
 			kind: "delivered",
 			providerId: "p-1",
 			hard: true,
 			readerStatus: null,
 		});
-		expect((await send(body, signedHeaders(body, Date.now(), ""))).status).toBe(
-			200
-		);
 	});
 
-	it("refuses a bad, stale, future, seconds-based or missing signature and a changed body", async () => {
-		const now = Date.now();
+	it("refuses a bad, stale, future or missing signature and a changed body", async () => {
+		const now = Math.floor(Date.now() / 1000);
 		const wrong = {
 			...signedHeaders(body),
-			"X-UseSend-Signature": `v1=${"0".repeat(64)}`,
+			"svix-signature": `v1,${Buffer.alloc(32).toString("base64")}`,
 		};
-		const { "X-UseSend-Signature": _, ...unsigned } = signedHeaders(body);
-		const { "X-UseSend-Timestamp": __, ...untimed } = signedHeaders(body);
+		const { "svix-signature": _, ...unsigned } = signedHeaders(body);
+		const { "svix-timestamp": __, ...untimed } = signedHeaders(body);
+		const { "svix-id": ___, ...noId } = signedHeaders(body);
 		for (const [payload, headers] of [
-			[body, signedHeaders(body, now - 6 * 60 * 1000)],
-			[body, signedHeaders(body, now + 6 * 60 * 1000)],
-			[body, signedHeaders(body, Math.floor(now / 1000))],
+			[body, signedHeaders(body, now - 6 * 60)],
+			[body, signedHeaders(body, now + 6 * 60)],
+			[body, signedHeaders(body, now * 1000)],
 			[body, wrong],
 			[body.replace("p-1", "p-2"), signedHeaders(body)],
 			[body, unsigned],
 			[body, untimed],
+			[body, noId],
 		] as const) {
 			const response = await send(payload, headers);
 			expect(response.status).toBe(400);
@@ -153,11 +155,11 @@ describe("provider webhook", () => {
 		}
 	});
 
-	it("passes a replayed event on with its event id, which applies it once", async () => {
+	it("passes a replayed event on with its call id, which applies it once", async () => {
 		const headers = signedHeaders(body);
 		answers.applyProviderEvent = true;
 		await send(body, headers);
-		// The id is remembered now (events.ts): the same call changes nothing.
+		// The id is remembered now (webhook-events.ts): the same call changes nothing.
 		answers.applyProviderEvent = false;
 		const again = await send(body, headers);
 		expect(again.status).toBe(200);
@@ -166,13 +168,14 @@ describe("provider webhook", () => {
 			called("applyProviderEvent").map(
 				(call) => (call.args[0] as { eventId: string }).eventId
 			)
-		).toEqual(["call_1", "call_1"]);
+		).toEqual(["msg_1", "msg_1"]);
 		const other = JSON.stringify({
-			id: "call_2",
 			type: "email.opened",
-			data: { id: "p-1" },
+			data: { email_id: "p-1" },
 		});
-		expect(await (await send(other, signedHeaders(other))).json()).toEqual({
+		expect(
+			await (await send(other, signedHeaders(other, undefined, "msg_2"))).json()
+		).toEqual({
 			ok: true,
 			applied: false,
 		});
@@ -181,7 +184,7 @@ describe("provider webhook", () => {
 	it("refuses a body over the size limit", async () => {
 		const big = JSON.stringify({
 			type: "email.delivered",
-			data: { id: "p-1", pad: "x".repeat(70_000) },
+			data: { email_id: "p-1", pad: "x".repeat(70_000) },
 		});
 		expect((await send(big, signedHeaders(big))).status).toBe(413);
 	});

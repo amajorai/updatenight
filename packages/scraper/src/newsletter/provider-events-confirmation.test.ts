@@ -51,7 +51,7 @@ async function subscribe(email: string, now: Date): Promise<void> {
 	await later.settle();
 }
 
-/** The same webhook call each time: useSend keeps the id on every try. */
+/** The same webhook call each time: Resend keeps the svix-id on every try. */
 const report = (
 	kind: ProviderEvent["kind"],
 	providerId: string,
@@ -139,7 +139,7 @@ describe("a spam report on a confirmation email", () => {
 			expect((await rowOf(email))?.status).toBe("pending");
 			await subscribe("halfway+other@gmail.com", at(APART_MS));
 			expect(provider.messages).toHaveLength(1);
-			// useSend sends the same call again.
+			// Resend sends the same call again.
 			expect(await report("complained", "kept-1")).toBe(true);
 			expect((await rowOf(email))?.status).toBe("complained");
 		}

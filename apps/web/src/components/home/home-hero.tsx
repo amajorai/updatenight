@@ -4,9 +4,8 @@ import {
 	githubAvatarUrl,
 	githubRepoFromImage,
 } from "@updatenight/ui/components/entry-card-media";
-import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { SubscribeField } from "@/src/components/newsletter/subscribe-field";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 
 export interface HeroShelf {
@@ -29,79 +28,6 @@ function chipThumb(entry: DiscoveryEntry | undefined): string | undefined {
 	return src
 		? `/_next/image?url=${encodeURIComponent(src)}&w=64&q=70`
 		: undefined;
-}
-
-export function SubscribeField({ className }: { className?: string }) {
-	const [state, setState] = useState<"idle" | "sending" | "done" | "error">(
-		"idle"
-	);
-
-	async function onSubmit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const email = new FormData(event.currentTarget).get("email");
-		if (typeof email !== "string") {
-			return;
-		}
-		setState("sending");
-		try {
-			const response = await fetch(
-				`${process.env.NEXT_PUBLIC_SERVER_URL}/api/waitlist`,
-				{
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ email, source: "directory" }),
-				}
-			);
-			setState(response.ok ? "done" : "error");
-		} catch {
-			setState("error");
-		}
-	}
-
-	if (state === "done") {
-		return (
-			<p className="mt-7 text-[15px] text-foreground/70" role="status">
-				You're in. The next digest lands in your inbox.
-			</p>
-		);
-	}
-
-	return (
-		<>
-			<form
-				className={cn(
-					"mx-auto mt-7 flex h-12 w-full max-w-md items-center rounded-full bg-frame pr-1.5 pl-5",
-					className
-				)}
-				onSubmit={onSubmit}
-			>
-				<label className="sr-only" htmlFor="hero-email">
-					Email
-				</label>
-				<input
-					autoComplete="email"
-					className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-foreground/40"
-					id="hero-email"
-					name="email"
-					placeholder="name@email.com"
-					required
-					type="email"
-				/>
-				<button
-					className="h-9 shrink-0 rounded-full bg-foreground px-4 font-medium text-[14px] text-background transition-opacity hover:opacity-85 disabled:opacity-60"
-					disabled={state === "sending"}
-					type="submit"
-				>
-					{state === "sending" ? "Joining" : "Get the digest"}
-				</button>
-			</form>
-			{state === "error" && (
-				<p className="mt-2 text-destructive text-sm" role="alert">
-					That didn't go through. Try again in a moment.
-				</p>
-			)}
-		</>
-	);
 }
 
 export function HomeHero({
@@ -135,7 +61,7 @@ export function HomeHero({
 				Tools, agent skills, MCP servers and components shared by the Update
 				Night community. One short email a week with the best of them.
 			</p>
-			<SubscribeField />
+			<SubscribeField source="home-hero" />
 			<nav
 				aria-label="Browse the catalog"
 				className="mx-auto mt-6 flex max-w-2xl flex-wrap justify-center gap-2"

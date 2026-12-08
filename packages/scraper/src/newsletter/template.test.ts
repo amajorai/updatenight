@@ -149,49 +149,6 @@ describe("renderIssue", () => {
 		}
 	});
 
-	it("shows a reader's own picks and tracks their links after the issue's", async () => {
-		const content = weeklyContentFixture();
-		const plain = trackedLinks("w");
-		await renderIssue(weekly(content), plain.links);
-		const personal = trackedLinks("w");
-		const extra = {
-			...(content.tools[0] as IssueContent["tools"][number]),
-			entryId: "e-extra",
-			name: "Extra pick",
-			url: `${SITE}/tools/extra`,
-			reason: "Matches AI agents",
-		};
-		const { html, text } = await renderIssue(
-			{
-				...weekly(content),
-				forYou: {
-					basis: "From AI agents and what you save.",
-					stories: [
-						{
-							...(content.news[2] as IssueContent["news"][number]),
-							reason: "Because you saved Cursor",
-						},
-					],
-					tools: [extra],
-				},
-			},
-			personal.links
-		);
-		expect(html).toContain("Picked for you");
-		expect(html).toContain("Matches AI agents");
-		expect(text).toContain("Because you saved Cursor");
-		expect(text).toContain("Change topics");
-		// The issue's links keep their places; the reader's own come after.
-		expect(personal.order.slice(0, plain.order.length)).toEqual(plain.order);
-		expect(personal.order.slice(plain.order.length)).toEqual([
-			`${SITE}/tools/extra`,
-			`${SITE}/account/interests`,
-		]);
-		for (const href of hrefs(html)) {
-			expect(text).toContain(href);
-		}
-	});
-
 	it("throws when a template part fails instead of sending React's stub", async () => {
 		await expect(renderWeeklyDigest({} as WeeklyDigestInput)).rejects.toThrow(
 			"failed to render"

@@ -57,7 +57,6 @@ export const SITE_LINK_LABELS = {
 	directory: "The directory",
 	upgrade: "Go daily",
 	web: "Read on the web",
-	topics: "Change topics",
 } as const;
 
 /** How the digest cards name each kind of entry. */
@@ -215,74 +214,13 @@ function sponsor(
 }
 
 /**
- * One reader's own picks for the "Picked for you" block, as pickForReader
- * (for-you.ts) gives them: picks of the issue's kind, each with why it
- * suits the reader.
- */
-export interface ReaderPicks {
-	/** What the picks lean on: "From AI agents and what you save." */
-	basis?: string;
-	stories: (IssueContent["news"][number] & { reason?: string })[];
-	tools: (IssueContent["tools"][number] & { reason?: string })[];
-}
-
-/** The page where a reader changes the topics behind their picks. */
-export function topicsPageUrl(siteUrl: string): string {
-	return `${siteUrl}/account/interests`;
-}
-
-function withReason<T>(row: T, reason: string | undefined): T {
-	const clean = cleanText(reason);
-	return clean ? { ...row, reason: clean } : row;
-}
-
-function forYouBlock(
-	picks: ReaderPicks,
-	siteUrl: string,
-	link: LinkFn
-): WeeklyDigestInput["forYou"] {
-	const forYouStories: Story[] = [];
-	for (const pick of picks.stories) {
-		const [story] = stories([pick], link);
-		if (story) {
-			forYouStories.push(withReason(story, pick.reason));
-		}
-	}
-	const forYouTools: Tool[] = [];
-	for (const pick of picks.tools) {
-		const [tool] = tools([pick], link);
-		if (tool) {
-			forYouTools.push(withReason(tool, pick.reason));
-		}
-	}
-	if (forYouStories.length + forYouTools.length === 0) {
-		return;
-	}
-	const topicsUrl = link(
-		topicsPageUrl(siteUrl),
-		SITE_LINK_LABELS.topics,
-		"site"
-	);
-	const basis = cleanText(picks.basis);
-	return {
-		stories: forYouStories,
-		tools: forYouTools,
-		...(basis ? { basis } : {}),
-		...(topicsUrl ? { topicsUrl } : {}),
-	};
-}
-
-/**
  * Calls `link` for the pick links of the issue in the order the template
  * shows them, then for the site links, and returns the template props.
- * The browser link is in the footer, so it comes last. A reader's own
- * picks come after that: they repeat links of the issue, so the issue's
- * link list is the same for every reader.
+ * The browser link is in the footer, so it comes last.
  */
 export function digestProps(
 	issue: {
 		content: IssueContent;
-		forYou?: ReaderPicks;
 		kind: NewsletterKind;
 		periodKey: string;
 	},
@@ -315,11 +253,7 @@ export function digestProps(
 			: null;
 	const webUrl = link(links.webViewUrl, SITE_LINK_LABELS.web, "site") ?? "";
 	const pixelUrl = links.openPixelUrl ? safeUrl(links.openPixelUrl) : null;
-	const forYou = issue.forYou
-		? forYouBlock(issue.forYou, links.siteUrl, link)
-		: undefined;
 	const base = {
-		...(forYou ? { forYou } : {}),
 		headline: cleanText(content.subject),
 		preview: cleanText(content.preheader),
 		stories: listed,

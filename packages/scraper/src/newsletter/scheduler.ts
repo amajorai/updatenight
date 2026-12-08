@@ -11,6 +11,7 @@ import type {
 	IssueStatus,
 	NewsletterKind,
 } from "@updatenight/types/newsletter";
+import { sendImportConfirmations } from "./import-confirmations.ts";
 import { buildIssue } from "./issue.ts";
 import {
 	acquireLease,
@@ -18,6 +19,7 @@ import {
 	type LeaseCollection,
 	releaseLease,
 } from "./lease.ts";
+import { readerServices } from "./readers.ts";
 import { resumeSends, startIssueSend } from "./run.ts";
 import {
 	NEWSLETTER_TICK_MS,
@@ -57,6 +59,28 @@ function leaseCollection(): LeaseCollection {
 /** Who this process is, for the lease. */
 export const LEASE_HOLDER = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
 
+const sleep = (ms: number) =>
+	new Promise<void>((resolve) => {
+		setTimeout(resolve, ms);
+	});
+
+/** A batch of the confirmation emails import runs queued; 0 without a provider. */
+async function confirmImports(
+	env: Env,
+	log: (line: string) => void
+): Promise<number> {
+	const services = readerServices({ env });
+	if (!services) {
+		return 0;
+	}
+	return await sendImportConfirmations({
+		services,
+		log,
+		now: () => new Date(),
+		sleep,
+	});
+}
+
 /** The tick on the database, when this process holds (or takes) the lease. */
 export async function newsletterTick(
 	env: Env = process.env,
@@ -74,6 +98,7 @@ export async function newsletterTick(
 	}
 	return await runNewsletterTick(now, env, {
 		build: buildIssue,
+		confirmImports: () => confirmImports(env, log),
 		findIssue,
 		log,
 		resume: () => resumeSends({ env, log }),

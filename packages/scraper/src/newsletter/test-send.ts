@@ -8,8 +8,8 @@
  */
 import { randomUUID } from "node:crypto";
 import { errorText } from "../error-text.ts";
+import { isValidAddress, normalizeAddress } from "./addresses.ts";
 import { deliveryBlockers, readSettings } from "./automation.ts";
-import { isValidAddress, normalizeAddress } from "./import-rows.ts";
 import { plainLinks } from "./links.ts";
 import {
 	type NewsletterProvider,

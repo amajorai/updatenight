@@ -3,6 +3,7 @@ import { ANON_QUOTAS } from "@updatenight/config";
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { UPDATE_REQUEST_REASONS } from "@updatenight/types";
 import { z } from "zod";
+import { clientAddress, clientNetwork } from "./client-address.ts";
 
 export class PublicWriteLimitError extends Error {}
 export const entryIdSchema = z.string().regex(/^[a-fA-F0-9]{24}$/);
@@ -42,6 +43,24 @@ export function publicWriteIdentity(
 			? `user:${userId}`
 			: `ip:${(headers.get("x-forwarded-for")?.split(",")[0] ?? headers.get("x-real-ip") ?? "unknown").trim().slice(0, 200)}`
 	);
+}
+// Who a request is counted for on a route the browser calls directly: the
+// account when signed in, otherwise the address our own proxy saw
+// (client-address.ts), which the caller cannot write. Not for a route the
+// web server calls on behalf of a visitor: all of its calls come from one
+// address and would share one budget.
+export function visitorIdentity(
+	headers: Headers,
+	userId?: string | null
+): string {
+	return hash(userId ? `user:${userId}` : `ip:${clientAddress(headers)}`);
+}
+// The wider network of an IPv6 visitor (its /48), or null for IPv4. One
+// site holds 65,536 networks of the /64 size that visitorIdentity counts,
+// so a budget that must hold against such a caller counts this as well.
+export function visitorNetwork(headers: Headers): string | null {
+	const network = clientNetwork(headers);
+	return network ? hash(`network:${network}`) : null;
 }
 let initialization: Promise<unknown> | undefined;
 // The database package loads on first use, as in the route handlers, so
@@ -98,7 +117,13 @@ async function reserve(key: string, limit: number, expiresAt: Date) {
 	throw new PublicWriteLimitError("Too many requests");
 }
 // Each kind of write has its own budget: so many per identity per hour, and
-// so many per day across all callers.
+// so many per day across all callers. A kind with perNetworkPerHour also
+// counts the wider network of the caller, when the route names one.
+interface WriteBudget {
+	globalPerDay: number;
+	perIdentityPerHour: number;
+	perNetworkPerHour?: number;
+}
 const WRITE_BUDGETS = {
 	view: { perIdentityPerHour: 120, globalPerDay: 10_000 },
 	request: { perIdentityPerHour: 10, globalPerDay: 500 },
@@ -127,31 +152,72 @@ const WRITE_BUDGETS = {
 	// Closing the welcome banner of the home feed: once per account, so a
 	// handful of tries is plenty. The browser cookie hides it regardless.
 	"welcome-close": { perIdentityPerHour: 10, globalPerDay: 20_000 },
-} as const;
+	// The newsletter form of visitors. Each one may send a confirmation
+	// email, so it is narrow per visitor and capped for the day. An IPv6
+	// visitor is one /64, and one site holds 65,536 of those (a /48): without
+	// the budget per network, one such caller could use up the day's budget
+	// for everybody.
+	"newsletter-subscribe": {
+		perIdentityPerHour: 10,
+		perNetworkPerHour: 30,
+		globalPerDay: 3000,
+	},
+	// Requests with a newsletter link (confirm, change settings) and the
+	// settings of members. A token cannot be guessed; this only stops a
+	// caller from hammering the database.
+	"newsletter-link": { perIdentityPerHour: 60, globalPerDay: 50_000 },
+} as const satisfies Record<string, WriteBudget>;
 type WriteKind = keyof typeof WRITE_BUDGETS;
-async function admission(kind: WriteKind, identity: string) {
-	const budget = WRITE_BUDGETS[kind];
+// Gives one reserved place back: the request was refused by a later budget.
+async function release(key: string) {
+	const quotas = await collections();
+	await quotas.updateOne(
+		{ _id: key, count: { $gt: 0 } },
+		{ $inc: { count: -1 } }
+	);
+}
+async function admission(
+	kind: WriteKind,
+	identity: string,
+	network: string | null = null
+) {
+	const budget: WriteBudget = WRITE_BUDGETS[kind];
 	const hour = Math.floor(Date.now() / 3_600_000);
 	const day = Math.floor(hour / 24);
-	await reserve(
-		`${kind}:global:${day}`,
-		budget.globalPerDay,
-		new Date((day + 2) * 86_400_000)
-	);
+	const hourEnd = new Date((hour + 2) * 3_600_000);
+	// The widest budget first, the narrowest last.
+	const places: { expiresAt: Date; key: string; limit: number }[] = [
+		{
+			key: `${kind}:global:${day}`,
+			limit: budget.globalPerDay,
+			expiresAt: new Date((day + 2) * 86_400_000),
+		},
+	];
+	if (network && budget.perNetworkPerHour) {
+		places.push({
+			key: `${kind}:network:${network}:${hour}`,
+			limit: budget.perNetworkPerHour,
+			expiresAt: hourEnd,
+		});
+	}
+	places.push({
+		key: `${kind}:identity:${identity}:${hour}`,
+		limit: budget.perIdentityPerHour,
+		expiresAt: hourEnd,
+	});
+	const reserved: string[] = [];
 	try {
-		await reserve(
-			`${kind}:identity:${identity}:${hour}`,
-			budget.perIdentityPerHour,
-			new Date((hour + 2) * 3_600_000)
-		);
+		for (const place of places) {
+			await reserve(place.key, place.limit, place.expiresAt);
+			reserved.push(place.key);
+		}
 	} catch (error) {
-		// A rejected identity consumes no shared capacity. The global reservation
+		// A rejected request consumes no wider capacity: the places it took
+		// before the budget that refused it go back. The global reservation
 		// still bounds allocations when callers rotate their identities.
-		const quotas = await collections();
-		await quotas.updateOne(
-			{ _id: `${kind}:global:${day}`, count: { $gt: 0 } },
-			{ $inc: { count: -1 } }
-		);
+		for (const key of reserved) {
+			await release(key);
+		}
 		throw error;
 	}
 }
@@ -297,6 +363,21 @@ export async function admitWelcomeClose(userId: string): Promise<void> {
 		throw new Error("Authentication required");
 	}
 	await admission("welcome-close", hash(`user:${userId}`));
+}
+// Admits one newsletter request: a subscribe, or a request with a link or
+// of a member. The identity is visitorIdentity: each subscribe may send an
+// email, so a visitor must not get a new budget by writing a new header,
+// and the route passes no account for a subscribe, so a new account is not
+// a new budget either. The network is visitorNetwork: a subscribe of an
+// IPv6 visitor is also counted for its /48 (the link budget has no such
+// count and ignores it). Nothing here reads a header. Unsubscribes and the
+// tracking links never come here: an unsubscribe must not be turned away.
+export async function admitNewsletterWrite(
+	kind: "link" | "subscribe",
+	identity: string,
+	network: string | null = null
+): Promise<void> {
+	await admission(`newsletter-${kind}`, identity, network);
 }
 export type CommunityWriteKind =
 	| "post"

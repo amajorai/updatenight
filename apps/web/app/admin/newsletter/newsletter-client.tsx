@@ -1,6 +1,9 @@
 "use client";
 
-import type { SubscriberImportResult } from "@updatenight/types/newsletter";
+import type {
+	SubscriberImportRequest,
+	SubscriberImportResult,
+} from "@updatenight/types/newsletter";
 import { IssueView } from "@updatenight/ui/components/admin/newsletter/issue-view";
 import {
 	type ImportWriteResult,
@@ -27,14 +30,13 @@ const PAGE = "/admin/newsletter";
  * a list may be larger than a server action takes).
  */
 async function importCsv(
-	csv: string,
-	source: "admin" | "substack"
+	request: SubscriberImportRequest
 ): Promise<ImportWriteResult> {
 	try {
 		const response = await fetch(`${PAGE}/import`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ csv, source }),
+			body: JSON.stringify(request),
 		});
 		const body = (await response.json()) as
 			| SubscriberImportResult

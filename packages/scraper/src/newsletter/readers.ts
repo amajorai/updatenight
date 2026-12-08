@@ -21,6 +21,7 @@ import {
 	verifyNewsletterToken,
 } from "@updatenight/db/newsletter-tokens";
 import type { SubscriberPreferences } from "@updatenight/types/newsletter";
+import { isValidAddress, normalizeAddress } from "./addresses.ts";
 import {
 	loadNewsletterSettings,
 	NewsletterConfigError,
@@ -30,7 +31,6 @@ import {
 	type ConfirmationServices,
 	requestConfirmation,
 } from "./confirmation-requests.ts";
-import { isValidAddress, normalizeAddress } from "./import-rows.ts";
 import { mailboxOpen, reopenMailbox } from "./mailbox-limits.ts";
 import { type NewsletterProvider, newsletterProvider } from "./provider.ts";
 import {

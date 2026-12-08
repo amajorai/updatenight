@@ -7,7 +7,8 @@
  * - GET  /u/:token      the List-Unsubscribe address opened in a browser:
  *                       leads on to the unsubscribe page, changes nothing
  * - POST /u/:token      the one-click unsubscribe of mail programs (RFC 8058)
- * - POST /events        useSend's delivery events, signed (usesend-webhook.ts)
+ * - POST /events        Resend's delivery events, signed with the Svix
+ *                       scheme (lib/email-webhook.ts)
  *
  * Mounted in front of the session lookup: none of them reads a session, and
  * every pixel load would otherwise cost one. A bad token gets the same
@@ -20,10 +21,7 @@ import {
 } from "@updatenight/db/newsletter-tokens";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import {
-	isSignedUseSendDelivery,
-	useSendDeliveryOf,
-} from "../lib/usesend-webhook.ts";
+import { deliveryOf, isSignedDelivery } from "../lib/email-webhook.ts";
 import type { AppEnv } from "../types.ts";
 
 const newsletterTracking = new Hono<AppEnv>();
@@ -149,19 +147,17 @@ newsletterTracking.post(
 			applyProviderEvent,
 			providerEventOf,
 		} = await scraper();
-		const signed = isSignedUseSendDelivery(
-			useSendDeliveryOf(
-				c.req.raw.headers,
-				body,
-				process.env[NEWSLETTER_WEBHOOK_SECRET_ENV],
-				new Date()
-			)
+		const delivery = deliveryOf(
+			c.req.raw.headers,
+			body,
+			process.env[NEWSLETTER_WEBHOOK_SECRET_ENV],
+			new Date()
 		);
-		if (!signed) {
+		if (!isSignedDelivery(delivery)) {
 			// Fail closed, and the same answer for every reason.
 			return c.json({ error: "Invalid signature" }, 400);
 		}
-		const event = providerEventOf(body);
+		const event = providerEventOf(body, delivery.id ?? null);
 		if (!event) {
 			return c.json({ ok: true, applied: false });
 		}

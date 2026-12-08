@@ -17,7 +17,7 @@
 import { NewsletterMailbox } from "@updatenight/db";
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { CONFIRM_TOKEN_DAYS } from "@updatenight/db/newsletter-tokens";
-import { mailboxKey } from "./import-rows.ts";
+import { mailboxKey } from "./addresses.ts";
 
 /** At most one confirmation email per address and per mailbox in this time. */
 export const CONFIRM_REPEAT_MS = 10 * 60 * 1000;

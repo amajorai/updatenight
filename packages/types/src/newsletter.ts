@@ -305,13 +305,43 @@ export interface AdminSubscriber {
 	weekly: boolean;
 }
 
+/**
+ * The mail an import sends. "none": the new readers join as confirmed
+ * readers of the old list, and nobody gets an email. "confirm": each new
+ * reader gets a confirmation email and joins only after the click (the
+ * newsletter's tick sends them at the send rate). Chosen per run.
+ */
+export const IMPORT_MAIL_CHOICES = ["none", "confirm"] as const;
+export type ImportMailChoice = (typeof IMPORT_MAIL_CHOICES)[number];
+
+/** What the admin page sends for one import run of a file. */
+export interface SubscriberImportRequest {
+	csv: string;
+	/** True: count and write nothing. False: write. */
+	dryRun: boolean;
+	mail: ImportMailChoice;
+	source: "admin" | "substack";
+}
+
+/** The counts of one import run, or of what it would do (a dry run). */
 export interface SubscriberImportResult {
-	/** Rows that were already subscribers and stayed as they were. */
+	/** New readers, added or (on a dry run) to be added. */
+	added: number;
+	/** Confirmation emails queued for the new readers; 0 unless "confirm". */
+	confirmationsQueued: number;
+	/** True when nothing was written: the counts are what a run would do. */
+	dryRun: boolean;
+	/** Rows already on the list, or repeated in the file; left as they are. */
 	existing: number;
-	imported: number;
 	/** Rows without a usable address. */
 	invalid: number;
-	/** Rows of readers that had left the old list; never imported. */
-	skipped: number;
+	/** The mail choice of the run. */
+	mail: ImportMailChoice;
+	/** Rows of the file. */
 	total: number;
+	/**
+	 * Rows of readers who had left the old list (unsubscribed or bounced):
+	 * stored as unsubscribed, or kept so, and never mailed.
+	 */
+	unsubscribed: number;
 }

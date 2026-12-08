@@ -27,7 +27,7 @@ export async function runNewsletterCommand(
 		return 0;
 	}
 	console.log(
-		`newsletter: drafts made ${list(report.made)}, skipped for too few picks ${list(report.skippedEmpty)}, sends started ${list(report.started)}, resumed ${list(report.resumed)}`
+		`newsletter: drafts made ${list(report.made)}, skipped for too few picks ${list(report.skippedEmpty)}, sends started ${list(report.started)}, resumed ${list(report.resumed)}, import confirmations sent ${report.importConfirmations}`
 	);
 	const blockers = sendBlockers();
 	if (blockers.length > 0) {

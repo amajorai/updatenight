@@ -1,5 +1,5 @@
 /**
- * What the provider's delivery events of an email (useSend: delivered,
+ * What the provider's delivery events of an email (Resend: delivered,
  * bounced, complained, failed) change: the delivery row, the issue numbers
  * and, for bounces and complaints, the reader. The route checks the
  * signature first and reads the body with provider-event-body.ts. The

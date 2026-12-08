@@ -17,7 +17,7 @@ import { sendIssueTest } from "./test-send.ts";
 const ENV = {
 	NODE_ENV: "test",
 	NEWSLETTER_TOKEN_SECRET: TOKEN_SECRET,
-	USESEND_API_KEY: "us_test",
+	RESEND_KEY: "re_test",
 };
 
 function setup() {
@@ -74,7 +74,7 @@ describe("sendIssueTest", () => {
 
 	it("refuses without the token secret", async () => {
 		const { issue, deps } = setup();
-		const env = { NODE_ENV: "test", USESEND_API_KEY: "us_test" };
+		const env = { NODE_ENV: "test", RESEND_KEY: "re_test" };
 		expect(
 			await failure(
 				sendIssueTest(issue.id, "owner@example.com", { ...deps, env })
@@ -95,13 +95,15 @@ describe("sendIssueTest", () => {
 	it("turns provider errors into plain words", async () => {
 		const { issue, provider, deps } = setup();
 		provider.failures.push(
-			new ProviderKeyError("useSend refused the key (403 FORBIDDEN)")
+			new ProviderKeyError(
+				"Resend refused the key or the sending domain (invalid_api_key)"
+			)
 		);
 		expect(
 			await failure(sendIssueTest(issue.id, "owner@example.com", deps))
 		).toBe("The email provider refused the key or the sending domain");
 		provider.failures.push(
-			new ProviderUnavailableError("useSend answered 500")
+			new ProviderUnavailableError("Resend answered internal_server_error")
 		);
 		expect(
 			await failure(sendIssueTest(issue.id, "owner@example.com", deps))
@@ -113,7 +115,7 @@ describe("sendIssueTest", () => {
 		// Every test email has a new key, so a blind second try could put two
 		// in the inbox.
 		provider.failures.push(
-			new ProviderAnswerLostError("useSend did not answer in time")
+			new ProviderAnswerLostError("Resend did not answer in time")
 		);
 		expect(
 			await failure(sendIssueTest(issue.id, "owner@example.com", deps))

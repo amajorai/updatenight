@@ -7,6 +7,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { isObjectId } from "@updatenight/db/object-id";
 import {
+	IMPORT_MAIL_CHOICES,
 	NEWSLETTER_KINDS,
 	SUBSCRIBER_STATUSES,
 } from "@updatenight/types/newsletter";
@@ -89,8 +90,14 @@ const importSchema = z
 	.object({
 		csv: z.string().min(1).max(MAX_IMPORT_CHARS),
 		source: z.enum(["substack", "admin"]),
+		// A dry run counts and writes nothing; a run without it writes.
+		dryRun: z.boolean(),
+		// No email unless the admin asks for confirmation emails on this run.
+		mail: z.enum(IMPORT_MAIL_CHOICES).default("none"),
 	})
 	.strict();
+
+const waitlistImportSchema = z.object({ dryRun: z.boolean() }).strict();
 
 const idParamSchema = z.object({
 	id: z.string().refine(isObjectId, "Not an id"),
@@ -359,10 +366,19 @@ adminNewsletter.post(
 		await connectedDb();
 		const { importSubscribers, parseSubscriberCsv, SubscriberImportError } =
 			await import("@updatenight/scraper");
-		const { csv, source } = c.req.valid("json");
+		const { csv, dryRun, mail, source } = c.req.valid("json");
 		try {
-			const result = await importSubscribers(parseSubscriberCsv(csv), source);
-			await audit(c, "import", undefined, { source, ...result });
+			const result = await importSubscribers(parseSubscriberCsv(csv), source, {
+				dryRun,
+				mail,
+			});
+			// One line per run, dry or not: who, when, from where and the
+			// counts. Never an address.
+			await audit(c, dryRun ? "import.dry-run" : "import", undefined, {
+				source,
+				bytes: csv.length,
+				...result,
+			});
 			return c.json(result);
 		} catch (error) {
 			if (error instanceof SubscriberImportError) {
@@ -373,12 +389,20 @@ adminNewsletter.post(
 	}
 );
 
-adminNewsletter.post("/newsletter/import/waitlist", async (c) => {
-	await connectedDb();
-	const { importWaitlist } = await import("@updatenight/scraper");
-	const result = await importWaitlist();
-	await audit(c, "import", undefined, { source: "waitlist", ...result });
-	return c.json(result);
-});
+adminNewsletter.post(
+	"/newsletter/import/waitlist",
+	zValidator("json", waitlistImportSchema),
+	async (c) => {
+		await connectedDb();
+		const { importWaitlist } = await import("@updatenight/scraper");
+		const { dryRun } = c.req.valid("json");
+		const result = await importWaitlist({ dryRun });
+		await audit(c, dryRun ? "import.dry-run" : "import", undefined, {
+			source: "waitlist",
+			...result,
+		});
+		return c.json(result);
+	}
+);
 
 export { adminNewsletter };

@@ -10,6 +10,9 @@
     "./client": {
       "default": "./src/client.ts"
     },
+    "./resend": {
+      "default": "./src/resend.ts"
+    },
     "./*": {
       "default": "./src/*.tsx"
     }
