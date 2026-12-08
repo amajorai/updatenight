@@ -129,12 +129,14 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 		>
 			<Link
 				aria-label="Update Night home"
-				className="ml-2 flex size-10 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring"
+				// The titan.tf rail's proportions: a mark of about two thirds of a
+				// 48px row, its left edge on the words' left edge.
+				className="ml-2 flex size-12 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring"
 				href={HOME_HREF}
 			>
 				{/* biome-ignore lint/performance/noImgElement: SVG logo, no Next/Image needed */}
 				{/* biome-ignore lint/correctness/useImageSize: SVG logo scales via CSS */}
-				<img alt="" className="size-6 invert dark:invert-0" src="/logo.svg" />
+				<img alt="" className="size-8 invert dark:invert-0" src="/logo.svg" />
 			</Link>
 
 			{/* The list and its action sit in the middle of the rail as one
