@@ -78,7 +78,7 @@ function Frame({ children }: { children: ReactNode }) {
 function Logo({ publisher }: { publisher: Publisher }) {
 	return (
 		<EntryLogoTile
-			className="relative size-20 rounded-[22px] font-medium text-3xl shadow-[0_1px_2px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.35)] sm:size-24"
+			className="relative size-20 rounded-[22px] font-display text-4xl shadow-[0_1px_2px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.35)] sm:size-24"
 			logo={publisher.logo}
 			name={publisher.name}
 		/>

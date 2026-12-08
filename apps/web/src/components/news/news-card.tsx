@@ -54,7 +54,7 @@ function StoryPicture({
 				size={48}
 				story={story}
 			/>
-			<span className="line-clamp-2 font-medium text-frame-ink/80 text-xl leading-[1.1] tracking-[-0.03em]">
+			<span className="line-clamp-2 font-display text-2xl text-frame-ink/80 leading-none">
 				{outletName(story)}
 			</span>
 		</div>
@@ -145,7 +145,7 @@ export function NewsCard({
 }
 
 /**
- * The top story: the picture edge to edge beside a large headline, no
+ * The top story: the picture edge to edge beside a serif headline, no
  * panel. The top stories carousel shows several of these, one at a time.
  */
 export function NewsLead({
@@ -179,7 +179,7 @@ export function NewsLead({
 				<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
 					{label}
 				</p>
-				<h2 className="mt-3 font-medium text-[24px] text-foreground leading-[1.12] tracking-[-0.03em] sm:text-[32px]">
+				<h2 className="mt-3 font-display font-normal text-[30px] text-foreground leading-[1.05] tracking-[-0.01em] sm:text-[40px]">
 					<StoryLink story={story} />
 				</h2>
 				{story.summary && (

@@ -1,9 +1,19 @@
 import { Toaster } from "@updatenight/ui/components/sonner";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
+import { Instrument_Serif } from "next/font/google";
 import Script from "next/script";
 
 import "./globals.css";
+
+// Display serif for page headlines only; the interface stays in Geist.
+const displaySerif = Instrument_Serif({
+	subsets: ["latin"],
+	weight: "400",
+	style: ["normal", "italic"],
+	variable: "--font-display-serif",
+	display: "swap",
+});
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +95,11 @@ export default async function RootLayout({
 }) {
 	const signedInHint = await hasSessionCookie();
 	return (
-		<html className={GeistSans.variable} lang="en" suppressHydrationWarning>
+		<html
+			className={`${GeistSans.variable} ${displaySerif.variable}`}
+			lang="en"
+			suppressHydrationWarning
+		>
 			<head>
 				{process.env.NODE_ENV === "production" && (
 					<Script

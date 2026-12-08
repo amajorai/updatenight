@@ -3,8 +3,8 @@ import { cn } from "@updatenight/ui/lib/utils";
 /**
  * Class names of the gallery look, shared by the catalog pages, the community
  * and the signed-in pages so they all read as one site: soft frames instead of
- * bordered cards, pills for navigation, filters and actions, and Geist Medium
- * for headlines. The tokens themselves live in styles/gallery.css.
+ * bordered cards, pills for navigation, filters and actions, and the display
+ * serif for headlines. The tokens themselves live in styles/gallery.css.
  */
 
 /** A pill link or button: filters, sort tabs, pagers. */
@@ -40,9 +40,9 @@ export const PANEL = "rounded-2xl bg-frame p-5 sm:p-6";
 export const MEMBER_PANEL =
 	"mx-4 rounded-3xl bg-frame p-5 sm:mx-8 sm:p-8 min-[1152px]:mx-auto min-[1152px]:max-w-[1088px]";
 
-/** Headline of a member-only block. */
+/** Display serif headline of a member-only block. */
 export const MEMBER_PANEL_TITLE =
-	"font-medium text-[26px] text-foreground leading-[1.08] tracking-[-0.035em] sm:text-[32px]";
+	"font-display text-[32px] text-foreground leading-none sm:text-[40px]";
 
 /** A soft frame that reacts to the pointer, for a card that is a link. */
 export const PANEL_HOVER =

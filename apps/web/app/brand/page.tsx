@@ -142,7 +142,7 @@ export default function BrandKitPage() {
 			<KitSection
 				id="lockups"
 				index="3"
-				intro="The mark with the name set in Geist Medium. Use it where people may not know us yet."
+				intro="The mark with the name set in Instrument Serif. Use it where people may not know us yet."
 				title="Lockups"
 			>
 				<div className="grid gap-3 lg:grid-cols-3">
@@ -173,22 +173,22 @@ export default function BrandKitPage() {
 			<KitSection
 				id="type"
 				index="5"
-				intro="One typeface in two weights: Geist Medium for headlines and the name, Geist Regular for everything else. It is free."
+				intro="A serif for headlines and the name, a plain sans for everything else. Both are free."
 				title="Type"
 			>
 				<div className="grid gap-3 lg:grid-cols-2">
 					<a
 						className="group flex flex-col justify-between gap-12 rounded-3xl bg-frame p-6 outline-none transition hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring sm:p-8"
-						href="https://vercel.com/font"
+						href="https://fonts.google.com/specimen/Instrument+Serif"
 						rel="noopener noreferrer"
 						target="_blank"
 					>
-						<span className="font-medium text-[52px] text-foreground leading-[0.95] tracking-[-0.045em] sm:text-[72px]">
-							For <span className="text-foreground/55">builders.</span>
+						<span className="font-display text-[64px] text-foreground leading-[0.9] tracking-[-0.02em] sm:text-[88px]">
+							For <em className="text-foreground/55">builders.</em>
 						</span>
 						<span className="flex items-center justify-between gap-4 text-[14px]">
 							<span>
-								<span className="block text-foreground">Geist Medium</span>
+								<span className="block text-foreground">Instrument Serif</span>
 								<span className="block text-foreground/50">
 									Headlines and the name. Open Font License.
 								</span>
@@ -205,12 +205,12 @@ export default function BrandKitPage() {
 						rel="noopener noreferrer"
 						target="_blank"
 					>
-						<span className="text-[40px] text-foreground leading-[1.02] tracking-[-0.03em] sm:text-[54px]">
+						<span className="font-medium text-[40px] text-foreground leading-[1.02] tracking-[-0.03em] sm:text-[54px]">
 							Show what you're building.
 						</span>
 						<span className="flex items-center justify-between gap-4 text-[14px]">
 							<span>
-								<span className="block text-foreground">Geist Regular</span>
+								<span className="block text-foreground">Geist</span>
 								<span className="block text-foreground/50">
 									Everything else. Open Font License.
 								</span>
@@ -292,7 +292,7 @@ export default function BrandKitPage() {
 			>
 				<div className="grid gap-3 md:grid-cols-2">
 					<div className="rounded-3xl bg-frame p-6 sm:p-8">
-						<h3 className="font-medium text-[24px] text-foreground leading-[1.1] tracking-[-0.03em]">
+						<h3 className="font-display text-[30px] text-foreground leading-none">
 							Please do
 						</h3>
 						<ul className="mt-6 flex flex-col gap-3.5">
@@ -311,7 +311,7 @@ export default function BrandKitPage() {
 						</ul>
 					</div>
 					<div className="rounded-3xl bg-frame p-6 sm:p-8">
-						<h3 className="font-medium text-[24px] text-foreground leading-[1.1] tracking-[-0.03em]">
+						<h3 className="font-display text-[30px] text-foreground leading-none">
 							Please don't
 						</h3>
 						<ul className="mt-6 flex flex-col gap-3.5">
@@ -333,7 +333,7 @@ export default function BrandKitPage() {
 
 				<div className="mt-3 flex flex-col items-start justify-between gap-6 rounded-3xl bg-[#FFDF70] p-6 text-[#181409] sm:flex-row sm:items-center sm:p-8">
 					<div>
-						<p className="font-medium text-[28px] leading-[1.05] tracking-[-0.035em] sm:text-[34px]">
+						<p className="font-display text-[34px] leading-none sm:text-[42px]">
 							Need something else?
 						</p>
 						<p className="mt-2 max-w-md text-[15px] opacity-70">

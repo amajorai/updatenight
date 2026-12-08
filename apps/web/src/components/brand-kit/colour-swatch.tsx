@@ -38,7 +38,7 @@ export function ColourSwatch({
 			type="button"
 		>
 			<span className="flex items-start justify-between gap-3">
-				<span className="font-medium text-[28px] leading-none tracking-[-0.035em] sm:text-[32px]">
+				<span className="font-display text-[34px] leading-none sm:text-[40px]">
 					{name}
 				</span>
 				<span
