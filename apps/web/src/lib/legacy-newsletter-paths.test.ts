@@ -1,12 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { NextRequest } from "next/server";
 import nextConfig from "../../next.config";
+import { proxy } from "../../proxy";
 
 // The old Substack paths on updatenight.com answer 301 to the newsletter's own
 // host after the app moves there (legacy-newsletter-paths.json). That only
 // works while the app owns nothing under them: no page or route handler, no
-// redirect or rewrite in next.config.ts, no file in public/.
+// redirect or rewrite in next.config.ts, no file in public/, and no redirect,
+// rewrite or own response from proxy.ts.
 
 const WEB_ROOT = join(import.meta.dirname, "../..");
 const APP_DIR = join(WEB_ROOT, "app");
@@ -36,6 +39,11 @@ const METADATA_ROUTES: Record<string, string[][]> = {
 
 function segmentsOf(path: string): string[] {
 	return path.split("/").filter(Boolean);
+}
+
+/** The address of URL segments, for example "/p/a-post". */
+function pathOf(segments: string[]): string {
+	return `/${segments.join("/")}`;
 }
 
 /** The URL segments of an app/ directory, or null when it is no address. */
@@ -206,7 +214,7 @@ describe("old newsletter paths", () => {
 		for (const legacy of LEGACY.redirect) {
 			for (const sample of samplesOf(legacy)) {
 				const owners = routes.filter((route) => routeMatches(route, sample));
-				expect(owners, `${legacy} (/${sample.join("/")})`).toEqual([]);
+				expect(owners, `${legacy} (${pathOf(sample)})`).toEqual([]);
 			}
 		}
 	});
@@ -219,7 +227,7 @@ describe("old newsletter paths", () => {
 				const owners = patterns
 					.filter(({ pattern }) => routeMatches(pattern, sample))
 					.map(({ kind }) => kind);
-				expect(owners, `${legacy} (/${sample.join("/")})`).toEqual([]);
+				expect(owners, `${legacy} (${pathOf(sample)})`).toEqual([]);
 			}
 		}
 	});
@@ -230,6 +238,31 @@ describe("old newsletter paths", () => {
 		for (const legacy of LEGACY.redirect) {
 			const owned = files.filter((file) => coveredBy(legacy, file));
 			expect(owned, legacy).toEqual([]);
+		}
+	});
+
+	test("proxy.ts lets every one of them through untouched", async () => {
+		// The proxy's matcher takes every path but _next/static, _next/image and
+		// favicon.ico, so it runs on all of them; it must only pass them on.
+		for (const legacy of LEGACY.redirect) {
+			for (const sample of samplesOf(legacy)) {
+				const address = pathOf(sample);
+				const response = await proxy(
+					new NextRequest(new URL(address, "https://updatenight.com"))
+				);
+				const handled = {
+					status: response.status,
+					next: response.headers.get("x-middleware-next"),
+					location: response.headers.get("location"),
+					rewrite: response.headers.get("x-middleware-rewrite"),
+				};
+				expect(handled, `${legacy} (${address})`).toEqual({
+					status: 200,
+					next: "1",
+					location: null,
+					rewrite: null,
+				});
+			}
 		}
 	});
 
