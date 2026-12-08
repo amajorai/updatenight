@@ -413,6 +413,19 @@
         "typescript": "^6",
       },
     },
+    "packages/carousel": {
+      "name": "@updatenight/carousel",
+      "version": "0.0.0",
+      "dependencies": {
+        "@takumi-rs/image-response": "^1.1.2",
+        "react": "^19.2.5",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/react": "^19.2.14",
+        "typescript": "^6",
+      },
+    },
     "packages/config": {
       "name": "@updatenight/config",
       "version": "0.0.0",
@@ -1992,6 +2005,8 @@
     "@updatenight/auth": ["@updatenight/auth@workspace:packages/auth"],
 
     "@updatenight/billing": ["@updatenight/billing@workspace:packages/billing"],
+
+    "@updatenight/carousel": ["@updatenight/carousel@workspace:packages/carousel"],
 
     "@updatenight/config": ["@updatenight/config@workspace:packages/config"],
 
