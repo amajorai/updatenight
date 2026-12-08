@@ -1,0 +1,59 @@
+/*
+ * The timed indicator under the top stories, the same pill as the
+ * morph slider's: the current story's dot widens and fills over the time
+ * it stays up, and the fill pauses while the carousel is hovered, has
+ * focus, or the tab is hidden. The fill's animationend turns the story.
+ */
+.news-top-dot {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	width: 8px;
+	height: 8px;
+	border-radius: 999px;
+	background: color-mix(in oklab, var(--foreground) 16%, transparent);
+	transition:
+		width 420ms cubic-bezier(0.16, 1, 0.3, 1),
+		background-color 240ms ease;
+}
+
+.news-top-dot[data-state="past"] {
+	background: color-mix(in oklab, var(--foreground) 42%, transparent);
+}
+
+.news-top-dot[data-state="active"] {
+	width: 32px;
+}
+
+.news-top-fill {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: var(--foreground);
+	transform-origin: left;
+	animation: news-top-progress var(--news-top-delay, 7s) linear forwards;
+}
+
+.news-top[data-paused="true"] .news-top-fill {
+	animation-play-state: paused;
+}
+
+@keyframes news-top-progress {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.news-top-dot {
+		transition: none;
+	}
+
+	/* No turning by itself: the current dot is simply full. */
+	.news-top-fill {
+		animation: none;
+	}
+}
