@@ -142,10 +142,19 @@ export interface ConfirmationOrigin {
 
 /**
  * The row a confirmation email may go to, or the row as it is (or null)
- * when none may. Nothing is made or changed for a mailbox that cannot get
- * an email now (its owner said no, it is full, or it was mailed a moment
- * ago under any spelling): a caller could otherwise pile up one row per
- * spelling of a mailbox that will never hear of them.
+ * when none may.
+ *
+ * A row the list already has is never changed here, whatever its source: a
+ * reader who unsubscribed, bounced or complained gets no email because
+ * somebody typed their address into a form that is open to everybody. They
+ * come back only with proof of the address: a manage link from an email
+ * they already have (updateReaderPreferences), or as the signed-in owner of
+ * the verified address (members.ts).
+ *
+ * Nothing is made for a mailbox that cannot get an email now (its owner
+ * said no, it is full, or it was mailed a moment ago under any spelling):
+ * a caller could otherwise pile up one row per spelling of a mailbox that
+ * will never hear of them.
  */
 async function pendingRowFor(
 	email: string,
@@ -155,27 +164,8 @@ async function pendingRowFor(
 	const existing = await NewsletterSubscriber.findOne({ email })
 		.select(READER_FIELDS)
 		.lean<ReaderRow | null>();
-	// A reader who said no from a confirmation email is left alone: the
-	// form is open to everybody, and their no must outlast it.
-	if (
-		existing &&
-		(existing.status !== "unsubscribed" || existing.confirmRefusedAt)
-	) {
+	if (existing || !(await mailboxOpen(email, now))) {
 		return existing;
-	}
-	if (!(await mailboxOpen(email, now))) {
-		return existing;
-	}
-	if (existing) {
-		// Subscribing again is allowed after an unsubscribe, through the
-		// same confirmation as a new address.
-		return NewsletterSubscriber.findOneAndUpdate(
-			{ _id: existing._id, status: "unsubscribed", confirmRefusedAt: null },
-			{ $set: { status: "pending", weekly: true } },
-			{ new: true }
-		)
-			.select(READER_FIELDS)
-			.lean<ReaderRow | null>();
 	}
 	try {
 		const created = await NewsletterSubscriber.create({
@@ -207,9 +197,10 @@ async function pendingRowFor(
 /**
  * Asks the owner of an address to confirm the weekly digest, for a caller
  * who did not prove the address is theirs (the form, and an account whose
- * address is not verified). A new or unsubscribed address becomes pending
- * and gets the confirmation email; an active, bounced or complained one,
- * and one that refused a confirmation email, is left alone.
+ * address is not verified). A new address becomes pending and gets the
+ * confirmation email, and one that is still pending gets it again within
+ * the limits. Every other address the list has is left alone and gets no
+ * email: active, unsubscribed, bounced or complained.
  *
  * Nothing comes back, and the email is not waited for: the provider call
  * takes seconds, and a slow or failed one would tell the caller that the

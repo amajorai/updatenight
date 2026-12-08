@@ -67,12 +67,25 @@ describe("cadence changes", () => {
 			unsubscribedIssueId: "",
 			confirmRefusedAt: "",
 		});
+		// Without that proof a reader who left stays out: nothing is written,
+		// so no confirmation email goes to an address that unsubscribed.
 		const asked = cadenceUpdate(
 			row("unsubscribed"),
 			{ weekly: true, daily: false },
 			{ ...options, mayActivate: false }
 		);
-		expect(asked.set).toMatchObject({ status: "pending" });
+		expect(asked).toEqual({ mailbox: null, set: null, unset: null });
+		// A reader who never left and never confirmed stays pending.
+		const waiting = cadenceUpdate(
+			row("pending"),
+			{ weekly: true, daily: false },
+			{ ...options, mayActivate: false }
+		);
+		expect(waiting).toEqual({
+			mailbox: null,
+			set: { weekly: true, daily: false },
+			unset: null,
+		});
 	});
 
 	it("keeps the no of a reader who never confirmed", () => {

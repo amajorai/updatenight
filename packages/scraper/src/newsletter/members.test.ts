@@ -146,7 +146,7 @@ describe("member settings", () => {
 	);
 
 	integration(
-		"an unverified account asks the inbox owner when the row is unsubscribed",
+		"an unverified account never brings back or mails a row that is unsubscribed",
 		async () => {
 			const email = address();
 			const id = await reader({ email, status: "unsubscribed" });
@@ -156,13 +156,14 @@ describe("member settings", () => {
 				{ weekly: true, daily: false },
 				deps()
 			);
+			// The one fixed answer of an account without a verified address.
 			expect(result).toEqual({
 				ok: true,
 				value: { confirmationSent: true, preferences: null },
 			});
 			await later.settle();
-			expect((await readerRow(id))?.status).toBe("pending");
-			expect(provider.messages[0]?.to).toBe(email);
+			expect((await readerRow(id))?.status).toBe("unsubscribed");
+			expect(provider.messages).toHaveLength(0);
 		}
 	);
 

@@ -10,8 +10,8 @@ import { sendingStopped } from "./subscription-status";
  * readers apart, because leaving means something else for each:
  *
  * - A reader who confirmed the address unsubscribes. They can come back by
- *   the settings link of any email, by their account, or by the signup
- *   form, which asks them to confirm the address again.
+ *   the settings link of any email or by an account that has the address
+ *   verified. The signup form sends nothing to an address that left.
  * - An address that is not confirmed says no to a confirmation email
  *   ("Never send to this address" in that email). The server keeps that no:
  *   the signup form is open to everybody, so it sends nothing to the

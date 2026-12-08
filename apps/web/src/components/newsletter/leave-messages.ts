@@ -5,14 +5,14 @@ import { subscriptionNote } from "./subscription-status";
  * The words of the unsubscribe page for each step (leave-state.ts). They
  * live here, away from the form, because what is true differs by reader:
  *
- * - After an unsubscribe the signup form works again: it asks the reader to
- *   confirm the address once more.
- * - After the no of an address that never confirmed the signup form sends
- *   nothing more, whoever fills it in. The ways back are the settings link
- *   that was mailed to the address (the link in the confirmation email
- *   opens this page, and it never expires) and an account that has the
- *   address verified. The page must say so, or a reader who said no by
- *   mistake waits for an email that never comes.
+ * - After an unsubscribe the signup form sends nothing more to the address,
+ *   whoever fills it in, as after the no of an address that never
+ *   confirmed. The ways back are the settings link that was mailed to the
+ *   address (the link in every email opens this page, and it never expires)
+ *   and an account that has the address verified. The page must say so, or
+ *   a reader who left by mistake waits for an email that never comes.
+ * - The no of an address that never confirmed says the same, with the
+ *   words of the confirmation email it came from.
  */
 export interface LeaveCopy {
 	/**
@@ -35,11 +35,13 @@ export interface LeaveCopy {
 const AT_ONCE = "This took effect at once.";
 /** The button an address that never confirmed says no with, and the title above it. */
 const NEVER_SEND = "Never send to this address";
-/** The two things that are true after such a no, each written once. */
+/** The things that are true after any way of leaving, each written once. */
 const FORM_STAYS_CLOSED =
 	"The signup form will not bring this address back, because anybody can fill it in.";
 const ACCOUNT_WAY_BACK =
 	"An Update Night account that has this address verified can turn the digest on too.";
+const LINK_KEEPS_WORKING =
+	"The link that brought you here keeps working, so you can also do this later from the email.";
 
 /**
  * The line of the confirm page under its signup field. A reader who said
@@ -76,8 +78,7 @@ export function leaveCopy(state: LeaveState): LeaveCopy {
 				back: {
 					before: "Changed your mind, or want fewer emails instead?",
 					link: "Open your email settings",
-					after:
-						"to come back or pick the weekly or daily digest. You can also subscribe again on the newsletter page and confirm the address once more.",
+					after: `to come back or pick the weekly or daily digest. ${LINK_KEEPS_WORKING} ${FORM_STAYS_CLOSED} ${ACCOUNT_WAY_BACK}`,
 					to: "settings",
 				},
 			};
@@ -89,7 +90,7 @@ export function leaveCopy(state: LeaveState): LeaveCopy {
 				back: {
 					before: `Want the digest after all? ${FORM_STAYS_CLOSED}`,
 					link: "Open your email settings",
-					after: `and turn the weekly digest on. The link that brought you here keeps working, so you can also do this later from the email. ${ACCOUNT_WAY_BACK}`,
+					after: `and turn the weekly digest on. ${LINK_KEEPS_WORKING} ${ACCOUNT_WAY_BACK}`,
 					to: "settings",
 				},
 			};
@@ -101,8 +102,7 @@ export function leaveCopy(state: LeaveState): LeaveCopy {
 				back: {
 					before: "To get the digest again,",
 					link: "open your email settings",
-					after:
-						"and turn a digest on. If this address was never confirmed, the signup form will not send it a new confirmation email, so use this link.",
+					after: `and turn a digest on. ${FORM_STAYS_CLOSED} ${ACCOUNT_WAY_BACK}`,
 					to: "settings",
 				},
 			};

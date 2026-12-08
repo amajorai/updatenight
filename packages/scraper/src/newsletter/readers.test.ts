@@ -118,7 +118,7 @@ describe("subscribe", () => {
 	);
 
 	integration(
-		"lets an unsubscribed address back in through a new confirmation",
+		"lets an unsubscribed address back in only with a link of an email it has",
 		async () => {
 			const email = address();
 			const id = await reader({
@@ -126,20 +126,24 @@ describe("subscribe", () => {
 				status: "unsubscribed",
 				unsubscribedAt: NOW,
 			});
+			// The form is open to everybody: it changes nothing and mails nobody
+			// (signup-never-mails.test.ts has every state and source).
 			await subscribeReader({ email }, deps());
 			await later.settle();
-			expect((await readerRow(id))?.status).toBe("pending");
-			const confirm = tokenOf(
-				linkIn(
-					provider.messages[0]?.text ?? "",
-					"https://app.updatenight.com/newsletter/confirm"
-				)
+			expect((await readerRow(id))?.status).toBe("unsubscribed");
+			expect(provider.messages).toHaveLength(0);
+			// The settings link of an email the reader already has proves the
+			// address: turning the weekly on there brings them back at once.
+			const back = await updateReaderPreferences(
+				signManageToken(KEYS, { subscriberId: id }),
+				{ weekly: true, daily: false },
+				deps()
 			);
-			const confirmed = await confirmReader(confirm, deps());
-			expect(confirmed.ok).toBe(true);
+			expect(back.ok && back.value.status).toBe("active");
 			const row = await readerRow(id);
 			expect(row?.status).toBe("active");
 			expect(row?.unsubscribedAt).toBeUndefined();
+			expect(provider.messages).toHaveLength(0);
 		}
 	);
 

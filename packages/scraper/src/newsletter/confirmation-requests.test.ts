@@ -118,15 +118,15 @@ describe("the cap on confirmation emails per address", () => {
 	);
 
 	integration(
-		"keeps counting when the address leaves and is subscribed again",
+		"sends nothing to an address that left, however often it is typed in",
 		async () => {
 			const email = address();
 			const id = await reader({ email, status: "unsubscribed" });
 			for (let ask = 0; ask < 5; ask++) {
 				await subscribe(email, at(ask * APART_MS));
 			}
-			expect(provider.messages).toHaveLength(MAX_PER_WINDOW);
-			expect((await readerRow(id))?.status).toBe("pending");
+			expect(provider.messages).toHaveLength(0);
+			expect((await readerRow(id))?.status).toBe("unsubscribed");
 		}
 	);
 
@@ -282,12 +282,13 @@ describe("an address that said no from the confirmation email", () => {
 				weekly: true,
 			});
 			expect((await rowOf(email))?.confirmRefusedAt).toBeUndefined();
-			// From here it is a reader like any other: leaving and asking
-			// again by the form sends a confirmation email.
+			// From here it is a reader like any other: leaving keeps them out
+			// of the form too, which never mails an address that left.
 			await unsubscribeReader(token, deps(at(3 * MINUTE)));
 			expect((await rowOf(email))?.confirmRefusedAt).toBeUndefined();
 			await subscribe(email, at(APART_MS));
-			expect(provider.messages).toHaveLength(2);
+			expect(provider.messages).toHaveLength(1);
+			expect((await rowOf(email))?.status).toBe("unsubscribed");
 		}
 	);
 

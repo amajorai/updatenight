@@ -43,13 +43,14 @@ describe("leaveCopy", () => {
 		}
 	});
 
-	test("an unsubscribed reader is told of the settings link and of the signup form", () => {
+	test("an unsubscribed reader is told of the settings link, and that the form stays closed", () => {
 		expect(copy("left").title).toBe("You are unsubscribed");
 		expect(copy("left").text).toContain(EMAIL);
 		expect(copy("left").back?.to).toBe("settings");
 		expect(wayBack("left")).toBe(
-			"Changed your mind, or want fewer emails instead? Open your email settings to come back or pick the weekly or daily digest. You can also subscribe again on the newsletter page and confirm the address once more."
+			"Changed your mind, or want fewer emails instead? Open your email settings to come back or pick the weekly or daily digest. The link that brought you here keeps working, so you can also do this later from the email. The signup form will not bring this address back, because anybody can fill it in. An Update Night account that has this address verified can turn the digest on too."
 		);
+		expect(wayBack("left")).not.toMatch(FORM_SENDS_AGAIN);
 	});
 
 	test("after a no the page names the ways back that work, and not the signup form", () => {
@@ -92,14 +93,13 @@ describe("leaveCopy", () => {
 	});
 
 	test("a link that was unsubscribed before promises nothing of the signup form", () => {
-		// The server does not say whether such an address confirmed or said
-		// no, so the words must hold for both.
+		// The form sends nothing to an address that left, however it left,
+		// so the words hold for a reader who confirmed and one who said no.
 		const back = wayBack("left-before");
 		expect(copy("left-before").back?.to).toBe("settings");
 		expect(back).toContain("open your email settings");
-		expect(back).toContain(
-			"If this address was never confirmed, the signup form will not send it a new confirmation email"
-		);
+		expect(back).toContain("The signup form will not bring this address back");
+		expect(back).toContain("account that has this address verified");
 		expect(back).not.toMatch(FORM_SENDS_AGAIN);
 	});
 

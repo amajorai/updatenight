@@ -88,7 +88,7 @@ describe("an admin removes a reader", () => {
 	);
 
 	integration(
-		"removes a confirmed reader without a no: they may subscribe again",
+		"removes a confirmed reader without a no, and the form mails them nothing",
 		async () => {
 			const email = "confirmed.reader@example.com";
 			const id = await reader({ email });
@@ -99,9 +99,11 @@ describe("an admin removes a reader", () => {
 				unsubscribedAt: at(MINUTE),
 			});
 			expect(removed?.confirmRefusedAt).toBeUndefined();
+			// An address that left is never mailed by the form (rule A4); the
+			// reader comes back by a link of an email they have, or an account.
 			await subscribe(email, at(APART_MS));
-			expect(provider.messages).toHaveLength(1);
-			expect((await readerRow(id))?.status).toBe("pending");
+			expect(provider.messages).toHaveLength(0);
+			expect((await readerRow(id))?.status).toBe("unsubscribed");
 		}
 	);
 

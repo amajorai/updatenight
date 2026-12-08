@@ -78,14 +78,15 @@ describe("an account whose address is not verified", () => {
 					`${name}: {"ok":true,"value":{"confirmationSent":true,"preferences":null}}`
 				);
 			}
-			// Only an address that can still say yes got an email: the new
-			// one and the one that left on its own.
-			expect(provider.messages).toHaveLength(2);
+			// Only the new address got an email. One that left stays out,
+			// however it left: it is not mailed again because an account was
+			// made with it.
+			expect(provider.messages).toHaveLength(1);
 			// Nobody else's row moved, and none was linked to the new account.
 			const kept: Record<string, string> = {
 				active: "active",
 				"waiting for a confirmation": "pending",
-				unsubscribed: "pending",
+				unsubscribed: "unsubscribed",
 				"refused a confirmation email": "unsubscribed",
 				bounced: "bounced",
 				"reported as spam": "complained",

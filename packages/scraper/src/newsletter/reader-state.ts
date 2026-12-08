@@ -138,9 +138,9 @@ const NO_CHANGE: CadenceUpdate = { mailbox: null, set: null, unset: null };
  * one leaves it off. Both off is an unsubscribe. A cadence turned on makes
  * a pending or unsubscribed reader active when `mayActivate` (the caller
  * proved the reader owns the address: a link mailed to it, or a verified
- * account address), else pending (the reader must confirm first). A reader
- * who refused a confirmation email stays as they are for everybody but the
- * owner of the address.
+ * account address). Without that proof a pending reader stays pending (the
+ * reader must confirm first) and an unsubscribed one stays as they are: an
+ * address that left is not mailed again, not even a confirmation email.
  */
 export function cadenceUpdate(
 	row: ReaderRow,
@@ -177,10 +177,9 @@ export function cadenceUpdate(
 				},
 			};
 		}
-		if (row.confirmRefusedAt) {
+		if (row.status === "unsubscribed") {
 			return { ...NO_CHANGE };
 		}
-		set.status = "pending";
 	}
 	return { mailbox: null, set, unset: null };
 }
