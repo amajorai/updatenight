@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import { SITE_URL } from "./site.ts";
+import { SITE_URL } from "./site";
 
 interface ToolResult {
 	content?: Array<{ type: string; text?: string }>;
@@ -132,7 +132,7 @@ Object.defineProperty(globalThis, "document", {
 });
 
 mock.module("@modelcontextprotocol/ext-apps", () => ({ App: FakeApp }));
-await import("./search.ts");
+await import("./search");
 
 afterAll(() => {
 	if (originalDocument) {

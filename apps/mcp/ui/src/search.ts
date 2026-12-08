@@ -3,8 +3,8 @@ import {
 	parseSearchResponse,
 	renderSearchResponse,
 	type SearchResponse,
-} from "./search-render.ts";
-import { entryUrl } from "./site.ts";
+} from "./search-render";
+import { entryUrl } from "./site";
 
 let currentResponse: SearchResponse | null = null;
 const selectedEntryIds = new Set<string>();

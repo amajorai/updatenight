@@ -1,4 +1,4 @@
-import { entryUrl } from "./site.ts";
+import { entryUrl } from "./site";
 
 export type SearchKind =
 	| "tool"

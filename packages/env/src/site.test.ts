@@ -5,7 +5,7 @@ import {
 	serverSiteUrl,
 	siteHostOf,
 	siteUrlFrom,
-} from "./site.ts";
+} from "./site";
 
 describe("site address", () => {
 	test("the default is the address the app answers on today", () => {
