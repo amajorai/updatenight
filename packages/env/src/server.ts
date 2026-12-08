@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
+import { DEFAULT_SITE_URL } from "./site.ts";
 
 export const env = createEnv({
 	skipValidation: !!process.env.SKIP_ENV_VALIDATION,
@@ -13,6 +14,10 @@ export const env = createEnv({
 			.enum(["development", "production", "test"])
 			.default("development"),
 		CORS_ORIGIN: z.string().url().default("http://localhost:3000"),
+		// Public address of the web app, for the links the server builds
+		// (sitemaps, feeds, emails, deal invites). Read through serverSiteUrl
+		// in ./site.ts; listed here so a wrong value stops the server at start.
+		SITE_URL: z.string().url().default(DEFAULT_SITE_URL),
 
 		// OAuth providers — optional; each provider requires both values
 		GITHUB_CLIENT_ID: z.string().min(1).optional(),

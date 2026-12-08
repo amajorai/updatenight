@@ -1,4 +1,5 @@
 import sizes from "@/src/lib/brand-kit-files.json";
+import { SITE_HOST } from "@/src/lib/site";
 
 /**
  * What the brand kit page shows. The files live in public/brand-kit and are
@@ -169,7 +170,7 @@ export const DOS = [
 	"Use the mark in one colour on a plain fill.",
 	"Keep clear space around it as wide as the arrow's stem.",
 	"Write the name as Update Night: two words, capital U and N.",
-	"Link to app.updatenight.com when you can.",
+	`Link to ${SITE_HOST} when you can.`,
 ] as const;
 
 export const DONTS = [

@@ -6,10 +6,10 @@ import {
 	Eyebrow,
 	FootRow,
 	NUMERAL,
-	SITE_HOST,
 	Sky,
 	Tile,
 } from "./og-parts";
+import { SITE_HOST } from "@/src/lib/site";
 import { CLAMP, Clock } from "./og-templates-shared";
 import { fitTitle, hueFor, INK, oklch } from "./og-theme";
 

@@ -17,7 +17,7 @@ import { ShellFrame } from "@/src/components/shell/shell-frame";
 import { SiteRail } from "@/src/components/shell/site-rail";
 import { isOfflineSwitchedOff, OFFLINE_SWITCH } from "@/src/lib/offline/config";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
-import { SITE_URL } from "@/src/lib/site";
+import { SITE_HOST, SITE_URL } from "@/src/lib/site";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
@@ -89,7 +89,7 @@ export default async function RootLayout({
 			<head>
 				{process.env.NODE_ENV === "production" && (
 					<Script
-						data-domain="app.updatenight.com"
+						data-domain={SITE_HOST}
 						defer
 						src="https://data.amajor.ai/js/script.outbound-links.js"
 						strategy="afterInteractive"

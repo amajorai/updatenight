@@ -16,7 +16,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readDealTokenKeys } from "@updatenight/db/deal-tokens";
 import type { OutboundEmailKind } from "@updatenight/types/deals";
-import { readLinkOrigins, signedInviteLinks } from "./links.ts";
+import {
+	DEALS_SITE_URL_ENV,
+	publicOrigin,
+	readLinkOrigins,
+	signedInviteLinks,
+} from "./links.ts";
 import { dryRunProviders, type EmailProviders } from "./provider.ts";
 import { DEALS_RESEND_KEY_ENV, sendProviders } from "./resend-provider.ts";
 import { type DealInviteRunResult, runDealInvites } from "./run.ts";
@@ -89,13 +94,17 @@ export function isLocalMongoUrl(url: string): boolean {
 }
 
 /**
- * Stand-in links for the dry run. The signed form and unsubscribe links
- * come with the send path; these only show where they go in the email.
+ * Stand-in links for the dry run, on the same site address as the signed
+ * ones. The signed form and unsubscribe links come with the send path; these
+ * only show where they go in the email.
  */
-export const DRY_RUN_LINKS: InviteLinks = (contact, campaign) => ({
-	formUrl: `https://updatenight.com/deals/submit?campaign=${encodeURIComponent(campaign.slug)}&token=DRY-RUN-${contact._id}`,
-	unsubscribeUrl: `https://updatenight.com/deals/unsubscribe?token=DRY-RUN-${contact._id}`,
-});
+export function dryRunLinks(siteUrl: string): InviteLinks {
+	const site = publicOrigin(DEALS_SITE_URL_ENV, siteUrl);
+	return (contact, campaign) => ({
+		formUrl: `${site}/deals/submit?campaign=${encodeURIComponent(campaign.slug)}&token=DRY-RUN-${contact._id}`,
+		unsubscribeUrl: `${site}/deals/unsubscribe?token=DRY-RUN-${contact._id}`,
+	});
+}
 
 export interface DealInvitesCommandOptions {
 	campaign: string;
@@ -230,9 +239,8 @@ export function planDealInvitesCommand(
 ): CommandPlan {
 	const gate = options.deliver === true ? readSendGate(env) : DRY_RUN_FLAG_GATE;
 	const keys = readDealTokenKeys(env);
-	const signed = keys
-		? signedInviteLinks({ keys, ...readLinkOrigins(env) })
-		: null;
+	const origins = readLinkOrigins(env);
+	const signed = keys ? signedInviteLinks({ keys, ...origins }) : null;
 	if (!gate.open) {
 		if (!isLocalMongoUrl(env.DATABASE_URL ?? "")) {
 			throw new Error(
@@ -242,7 +250,7 @@ export function planDealInvitesCommand(
 		return {
 			mode: "dry run",
 			gate,
-			links: signed ?? DRY_RUN_LINKS,
+			links: signed ?? dryRunLinks(origins.siteUrl),
 			providers: dryRunProviders(out),
 			notes: [
 				`deal-invites: sending is OFF (${gate.closedBy.join("; ")}). Dry run only.`,

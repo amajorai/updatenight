@@ -9,13 +9,43 @@ import {
 	Text,
 } from "@react-email/components";
 import type { Entry } from "@updatenight/types";
+import { entryPagePath } from "@updatenight/types/entry-path";
+import { siteLink } from "../site-link.ts";
+
+export type DigestItem = Pick<
+	Entry,
+	| "name"
+	| "tagline"
+	| "kind"
+	| "slug"
+	| "homepageUrl"
+	| "componentLibrarySlug"
+	| "componentSlug"
+>;
 
 interface DigestEmailProps {
-	items: Pick<Entry, "name" | "tagline" | "kind" | "slug" | "homepageUrl">[];
+	items: DigestItem[];
+	/** The site address, from the sender (serverSiteUrl). */
+	siteUrl: string;
 	user: { name?: string; email: string };
 }
 
-export function DigestEmail({ user, items }: DigestEmailProps) {
+const ITEM_NAME_STYLE = { color: "#fff", fontWeight: "600", fontSize: "14px" };
+
+/** The item's name, linked to its page on the site when it has one. */
+function ItemName({ item, siteUrl }: { item: DigestItem; siteUrl: string }) {
+	const path = entryPagePath(item);
+	if (!path) {
+		return <Text style={{ ...ITEM_NAME_STYLE, margin: 0 }}>{item.name}</Text>;
+	}
+	return (
+		<Link href={siteLink(siteUrl, path)} style={ITEM_NAME_STYLE}>
+			{item.name}
+		</Link>
+	);
+}
+
+export function DigestEmail({ user, items, siteUrl }: DigestEmailProps) {
 	return (
 		<Html>
 			<Head />
@@ -47,12 +77,7 @@ export function DigestEmail({ user, items }: DigestEmailProps) {
 						</Text>
 						{items.map((item) => (
 							<Section key={item.slug} style={{ marginBottom: "16px" }}>
-								<Link
-									href={`https://updatenight.com/${item.kind}s/${item.slug}?ref=updatenight`}
-									style={{ color: "#fff", fontWeight: "600", fontSize: "14px" }}
-								>
-									{item.name}
-								</Link>
+								<ItemName item={item} siteUrl={siteUrl} />
 								<Text
 									style={{ color: "#aaa", fontSize: "13px", margin: "4px 0 0" }}
 								>

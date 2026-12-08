@@ -22,6 +22,9 @@
     "./entry": {
       "default": "./src/entry.ts"
     },
+    "./entry-path": {
+      "default": "./src/entry-path.ts"
+    },
     "./landings": {
       "default": "./src/landings.ts"
     },

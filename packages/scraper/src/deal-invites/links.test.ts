@@ -3,13 +3,13 @@ import {
 	type DealTokenKeys,
 	verifyDealToken,
 } from "@updatenight/db/deal-tokens";
+import { DEFAULT_SITE_URL } from "@updatenight/env/site";
 import {
 	type DealInvitesCommandOptions,
 	planDealInvitesCommand,
 } from "./command.ts";
 import {
 	DEFAULT_API_URL,
-	DEFAULT_SITE_URL,
 	publicOrigin,
 	readLinkOrigins,
 	signedInviteLinks,
@@ -198,6 +198,22 @@ describe("publicOrigin", () => {
 			siteUrl: "https://staging.example.org",
 			apiUrl: DEFAULT_API_URL,
 		});
+	});
+
+	it("falls back to the server's SITE_URL when DEALS_PUBLIC_SITE_URL is not set", () => {
+		expect(readLinkOrigins({ SITE_URL: "https://updatenight.com/" })).toEqual({
+			siteUrl: "https://updatenight.com",
+			apiUrl: DEFAULT_API_URL,
+		});
+		expect(
+			readLinkOrigins({
+				SITE_URL: "https://updatenight.com",
+				DEALS_PUBLIC_SITE_URL: "https://deals.example.org",
+			}).siteUrl
+		).toBe("https://deals.example.org");
+		expect(readLinkOrigins({ DEALS_PUBLIC_SITE_URL: " " }).siteUrl).toBe(
+			DEFAULT_SITE_URL
+		);
 	});
 });
 

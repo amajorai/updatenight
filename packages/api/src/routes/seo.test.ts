@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { fakeQuery, type QueryLog } from "@updatenight/db/testing/fake-query";
+import { DEFAULT_SITE_URL } from "@updatenight/env/site";
 
 let entryFilter: Record<string, unknown> | undefined;
 let newsFilter: Record<string, unknown> | undefined;
@@ -313,5 +314,53 @@ describe("sitemap JSON for the web host", () => {
 		expect(parseSitemapPage("3")).toBe(3);
 		expect(parseSitemapPage("-1")).toBeNull();
 		expect(parseSitemapPage("2.5")).toBeNull();
+	});
+});
+
+describe("the site address in the SEO files", () => {
+	async function withSiteUrl(
+		value: string | undefined,
+		read: () => Promise<string>
+	): Promise<string> {
+		const saved = process.env.SITE_URL;
+		if (value === undefined) {
+			delete process.env.SITE_URL;
+		} else {
+			process.env.SITE_URL = value;
+		}
+		try {
+			return await read();
+		} finally {
+			if (saved === undefined) {
+				delete process.env.SITE_URL;
+			} else {
+				process.env.SITE_URL = saved;
+			}
+		}
+	}
+
+	it("names the default address while SITE_URL is not set", async () => {
+		const robots = await withSiteUrl(undefined, async () =>
+			(await seo.request("/robots.txt")).text()
+		);
+		expect(robots).toContain(`Sitemap: ${DEFAULT_SITE_URL}/sitemap.xml`);
+	});
+
+	it("follows SITE_URL in the robots file, the sitemap and the news feed", async () => {
+		const site = "https://updatenight.com";
+		const robots = await withSiteUrl(`${site}/`, async () =>
+			(await seo.request("/robots.txt")).text()
+		);
+		expect(robots).toContain(`Sitemap: ${site}/sitemap.xml`);
+		const sitemap = await withSiteUrl(site, async () =>
+			(await seo.request("/sitemap.xml")).text()
+		);
+		expect(sitemap).toContain(`<loc>${site}/tools/vector-atlas</loc>`);
+		expect(sitemap).not.toContain(DEFAULT_SITE_URL);
+		const feed = await withSiteUrl(site, async () =>
+			(await seo.request("/news.xml")).text()
+		);
+		expect(feed).toContain(site);
+		expect(feed).not.toContain(DEFAULT_SITE_URL);
 	});
 });

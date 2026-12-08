@@ -1,3 +1,8 @@
+import { serverSiteUrl } from "@updatenight/env/site";
+import {
+	type EntryPathFields,
+	entryPagePath,
+} from "@updatenight/types/entry-path";
 import { Hono } from "hono";
 import { connectedDb } from "../lib/connected-db.ts";
 
@@ -6,54 +11,20 @@ const seo = new Hono();
 /** Sitemap and feed hold only public catalog data, never viewer data. */
 export const SEO_CACHE_CONTROL = "public, max-age=3600, s-maxage=3600";
 
-const TRAILING_SLASHES = /\/+$/;
-
-/**
- * Public origin of the web app. The API host serves these files too, but every
- * URL inside them points at the web host.
- */
-export function siteUrl(): string {
-	return (
-		process.env.SITE_URL ||
-		process.env.NEXT_PUBLIC_SITE_URL ||
-		"https://app.updatenight.com"
-	).replace(TRAILING_SLASHES, "");
-}
-
 export interface SitemapPath {
 	lastmod?: string;
 	path: string;
 	priority: string;
 }
 
-interface SitemapEntryDoc {
-	componentLibrarySlug?: string;
-	componentSlug?: string;
-	kind: string;
-	slug: string;
+interface SitemapEntryDoc extends EntryPathFields {
 	updatedAt?: Date;
 }
 
-const KIND_PREFIX: Record<string, string> = {
-	tool: "/tools",
-	skill: "/skills",
-	mcp: "/mcp",
-	"component-library": "/libraries",
-};
-
 export function entrySitemapPath(entry: SitemapEntryDoc): SitemapPath | null {
-	let path: string;
-	if (entry.kind === "component") {
-		if (!(entry.componentLibrarySlug && entry.componentSlug)) {
-			return null;
-		}
-		path = `/libraries/${encodeURIComponent(entry.componentLibrarySlug)}/${encodeURIComponent(entry.componentSlug)}`;
-	} else {
-		const prefix = KIND_PREFIX[entry.kind];
-		if (!prefix) {
-			return null;
-		}
-		path = `${prefix}/${encodeURIComponent(entry.slug)}`;
+	const path = entryPagePath(entry);
+	if (!path) {
+		return null;
 	}
 	return {
 		path,
@@ -315,7 +286,7 @@ seo.get("/sitemap.json", async (c) => {
 
 seo.get("/sitemap.xml", async (c) => {
 	const { entries, publishers } = await loadSitemapPaths();
-	const base = siteUrl();
+	const base = serverSiteUrl();
 	const now = new Date().toISOString();
 	const allUrls = [...STATIC_SITEMAP_PATHS, ...entries, ...publishers];
 
@@ -344,7 +315,7 @@ Allow: /
 Disallow: /admin
 Disallow: /account
 
-Sitemap: ${siteUrl()}/sitemap.xml
+Sitemap: ${serverSiteUrl()}/sitemap.xml
 `)
 );
 
@@ -357,7 +328,7 @@ seo.get("/news.xml", async (c) => {
 		.select("title summary sourceUrl sourceName postedAt")
 		.lean();
 
-	const base = siteUrl();
+	const base = serverSiteUrl();
 	const now = new Date().toISOString();
 	const feedEntries = items
 		.map(

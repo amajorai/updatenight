@@ -31,6 +31,7 @@ import {
 	MAX_CART_INSTRUCTIONS_LENGTH,
 	MAX_CART_ITEM_INSTRUCTIONS_LENGTH,
 } from "@/src/lib/catalog-cart";
+import { SITE_URL } from "@/src/lib/site";
 
 const KIND_LABELS: Record<CatalogCartItem["kind"], string> = {
 	component: "Component",
@@ -64,7 +65,7 @@ export function CatalogCartPage() {
 	const [previewOpen, setPreviewOpen] = useState(false);
 	const [copied, setCopied] = useState(false);
 	const [copyError, setCopyError] = useState(false);
-	const [siteUrl, setSiteUrl] = useState("https://updatenight.com");
+	const [siteUrl, setSiteUrl] = useState(SITE_URL);
 	const selectedCount = items.filter((item) => item.selected).length;
 	const allSelected = items.length > 0 && selectedCount === items.length;
 	const prompt = buildCatalogCartPrompt({
