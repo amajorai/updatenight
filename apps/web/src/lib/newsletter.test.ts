@@ -52,14 +52,14 @@ describe("newsletter API client", () => {
 	test("subscribe posts the address and the form it came from, without cookies", async () => {
 		answer(() => Response.json({ ok: true }));
 
-		expect(await subscribe("ada@example.com", "home-hero")).toEqual({
+		expect(await subscribe("ada@example.com", "home-rail")).toEqual({
 			ok: true,
 			data: true,
 		});
 		expect(calls[0]?.url).toBe(`${SERVER}/api/newsletter/subscribe`);
 		expect(calls[0]?.init?.method).toBe("POST");
 		expect(calls[0]?.init?.body).toBe(
-			JSON.stringify({ email: "ada@example.com", source: "home-hero" })
+			JSON.stringify({ email: "ada@example.com", source: "home-rail" })
 		);
 		expect(calls[0]?.init?.credentials).toBe("omit");
 		expect(calls[0]?.init?.referrerPolicy).toBe("no-referrer");

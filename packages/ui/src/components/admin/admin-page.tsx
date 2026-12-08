@@ -172,14 +172,15 @@ export function AdminNotice({
 			)}
 		>
 			{tone === "info" && <InfoIcon aria-hidden className="size-5 shrink-0" />}
-			<p className="min-w-0 flex-1">
+			{/* A div, not a p: a notice may hold block content such as a list. */}
+			<div className="min-w-0 flex-1">
 				{children}
 				{action && (
 					<span className="ml-2 font-medium underline underline-offset-4">
 						{action}
 					</span>
 				)}
-			</p>
+			</div>
 		</div>
 	);
 }

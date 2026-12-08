@@ -49,7 +49,7 @@ export type NewsletterResult<T> =
 
 /** Which form a signup came from, so the admin pages can count them. */
 export type SubscribeSource =
-	| "home-hero"
+	| "home-rail"
 	| "home-spotlight"
 	| "footer"
 	| "newsletter-page"

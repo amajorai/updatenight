@@ -136,7 +136,7 @@ function findReader(id: unknown): Promise<ReaderRow | null> {
 export interface ConfirmationOrigin {
 	/** The form of the site, or the settings of an account. */
 	source: "account" | "site";
-	/** Which form of the site, "home-hero" and so on. */
+	/** Which form of the site, "home-rail" and so on. */
 	sourceDetail?: string;
 }
 

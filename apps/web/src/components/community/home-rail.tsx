@@ -10,6 +10,7 @@ import {
 	QUIET_LINK,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
+import { SubscribeField } from "@/src/components/newsletter/subscribe-field";
 
 interface ToolItem {
 	name: string;
@@ -76,6 +77,17 @@ export function HomeRail({
 }) {
 	return (
 		<div className="space-y-4">
+			<RailSection href="/newsletter" linkLabel="Past issues" title="Digest">
+				<p className="px-2 text-[13px] text-foreground/55 leading-relaxed">
+					The best new tools and news, one short email a week.
+				</p>
+				<SubscribeField
+					className="mt-3 max-w-none text-[13.5px]"
+					fieldClassName="h-11 bg-background pl-4"
+					source="home-rail"
+				/>
+			</RailSection>
+
 			{profiles.length > 0 && (
 				<RailSection href="/talent" linkLabel="View all" title="People">
 					{profiles.slice(0, 3).map((profile) => (

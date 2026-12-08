@@ -25,7 +25,7 @@ const newsletterSubscriberSchema = new Schema(
 		// signed-in request or from an account whose address is verified.
 		userId: { type: Schema.Types.ObjectId, ref: "User" },
 		source: { type: String, enum: SUBSCRIBER_SOURCES, required: true },
-		// Which form or page of the source, "home-hero" and so on.
+		// Which form or page of the source, "home-rail" and so on.
 		sourceDetail: { type: String },
 		// When the reader confirmed the address (or the old list said so).
 		confirmedAt: { type: Date },

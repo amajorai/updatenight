@@ -101,19 +101,15 @@ export default async function HomePage({
 			name,
 		}));
 
-	const hasRightRailContent =
-		events.items.length > 0 ||
-		talent.items.length > 0 ||
-		projects.items.length > 0 ||
-		railTools.length > 0;
-	const rightRail: ReactNode = hasRightRailContent ? (
+	// The rail always holds the digest signup, so it always shows.
+	const rightRail: ReactNode = (
 		<HomeRail
 			events={events.items}
 			profiles={talent.items}
 			projects={projects.items}
 			tools={railTools}
 		/>
-	) : null;
+	);
 
 	return (
 		<NetworkLayout active="home" rightRail={rightRail}>
