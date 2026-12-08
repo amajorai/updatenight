@@ -44,7 +44,6 @@ export function DailyDigestEmail({
 					<StoryList stories={stories} />
 				</>
 			) : null}
-			{/* A reader's own picks come after the stories everyone gets. */}
 			{sponsor ? <SponsorBlock sponsor={sponsor} /> : null}
 			{tools.length > 0 ? (
 				<>

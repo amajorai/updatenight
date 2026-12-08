@@ -14,6 +14,7 @@ mock.module("@updatenight/analytics", () => ({ trackServer: () => undefined }));
 mock.module("@updatenight/api", () => ({
 	app: new Hono(),
 	startAutoScrapeInServer: () => Promise.resolve(),
+	startNewsletterInServer: () => Promise.resolve(),
 }));
 mock.module("@updatenight/api/quota", () => quota.module);
 mock.module("@updatenight/auth", () => ({

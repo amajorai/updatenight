@@ -58,7 +58,7 @@ describe("sendIssueTest", () => {
 		expect(provider.delivered.size).toBe(2);
 	});
 
-	it("says plainly that no provider key is set", async () => {
+	it("says plainly that RESEND_KEY is not set", async () => {
 		const { issue, deps } = setup();
 		const env = { NODE_ENV: "test", NEWSLETTER_TOKEN_SECRET: TOKEN_SECRET };
 		expect(
@@ -69,7 +69,7 @@ describe("sendIssueTest", () => {
 					provider: undefined,
 				})
 			)
-		).toBe("no provider key is set");
+		).toBe("RESEND_KEY is not set");
 	});
 
 	it("refuses without the token secret", async () => {

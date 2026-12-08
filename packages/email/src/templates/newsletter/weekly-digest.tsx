@@ -70,7 +70,6 @@ export function WeeklyDigestEmail({
 				tone="yellow"
 			/>
 			{lead ? <LeadStory kicker={DIGEST_COPY.leadKicker} story={lead} /> : null}
-			{/* A reader's own picks come right after the big story. */}
 			{stories.length > 0 ? (
 				<>
 					<PartTitle

@@ -25,7 +25,7 @@ describe("sendBlockers", () => {
 	it("names every missing piece in plain words", () => {
 		expect(sendBlockers({ NODE_ENV: "test" })).toEqual([
 			SEND_SWITCH_OFF,
-			"no provider key is set",
+			"RESEND_KEY is not set",
 			NO_TOKEN_SECRET,
 		]);
 	});

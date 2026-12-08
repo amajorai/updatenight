@@ -75,7 +75,7 @@ describe("startIssueSend", () => {
 			...deps,
 			env: { ...OPEN, NEWSLETTER_PROVIDER: "" },
 		});
-		expect(noKey.reason).toBe("no provider key is set");
+		expect(noKey.reason).toBe("RESEND_KEY is not set");
 		const noSecret = await startIssueSend(issue.id, {
 			...deps,
 			env: { ...OPEN, NEWSLETTER_TOKEN_SECRET: "" },
