@@ -4,9 +4,10 @@ import type { ReactElement } from "react";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 /**
- * The newsletter pages and the sitemap with the public newsletter switch
- * off and on. Off, every page but unsubscribe is a 404 with the metadata of
- * a missing page, and the sitemap names no newsletter path. The data the
+ * The newsletter pages, the sitemap and the email section of the account
+ * page with the public newsletter switch off and on. Off, every page but
+ * unsubscribe is a 404 with the metadata of a missing page, the sitemap
+ * names no newsletter path and the account page has no email section. The data the
  * pages read is a stand-in: these tests are about the switch, and the API
  * is not asked for anything while it is off.
  */
@@ -20,6 +21,11 @@ const ISSUE = {
 	subject: "The week in tools",
 };
 const fetched: string[] = [];
+/** The API paths the account page asked for. */
+const asked: string[] = [];
+const MEMBER_SETTINGS = { dailyAvailable: false, preferences: null };
+/** The session of the account page; the newsletter pages are read signed out. */
+let session: { user: { email: string; name: string } } | null = null;
 
 mock.module("@/src/components/newsletter/issue-data", () => ({
 	fetchArchivePage: () => {
@@ -33,7 +39,18 @@ mock.module("@/src/components/newsletter/issue-data", () => ({
 	},
 }));
 mock.module("@/src/lib/auth-server", () => ({
-	getServerSession: () => Promise.resolve(null),
+	getServerSession: () => Promise.resolve(session),
+}));
+mock.module("@/src/lib/server-api", () => ({
+	serverFetch: (path: string) => {
+		asked.push(path);
+		if (path === "/api/newsletter/me") {
+			return Promise.resolve(MEMBER_SETTINGS);
+		}
+		return Promise.resolve(
+			path.endsWith("subscription") ? { tier: "free" } : null
+		);
+	},
 }));
 mock.module("@/src/components/newsletter/sitemap-paths", () => ({
 	loadNewsletterSitemap: () => {
@@ -48,6 +65,10 @@ const confirm = await import("./confirm/page");
 const preferences = await import("./preferences/page");
 const unsubscribe = await import("./unsubscribe/page");
 const sitemap = (await import("../sitemap")).default;
+const account = (await import("../account/page")).default;
+const { EmailSettings } = await import(
+	"@/src/components/newsletter/email-settings"
+);
 
 const original = process.env[NEWSLETTER_PUBLIC_ENV];
 
@@ -61,6 +82,8 @@ function setSwitch(on: boolean): void {
 
 beforeEach(() => {
 	fetched.length = 0;
+	asked.length = 0;
+	session = null;
 	setSwitch(false);
 });
 afterAll(() => {
@@ -143,7 +166,22 @@ describe("while the newsletter is not public", () => {
 		expect(items.length).toBeGreaterThan(0);
 		expect(fetched).toEqual([]);
 	});
+
+	test("the account page has no email section and asks nothing of it", async () => {
+		const page = await accountPage();
+		expect(page.props.newsletter).toBeNull();
+		expect(asked).not.toContain("/api/newsletter/me");
+		expect(asked).toContain("/api/billing/subscription");
+	});
 });
+
+type AccountElement = ReactElement<{ newsletter: ReactElement | null }>;
+
+/** The account page as a signed-in member sees it. */
+async function accountPage(): Promise<AccountElement> {
+	session = { user: { email: "member@example.com", name: "Member" } };
+	return (await account()) as AccountElement;
+}
 
 describe("once the newsletter is public", () => {
 	test("every newsletter page renders", async () => {
@@ -176,5 +214,13 @@ describe("once the newsletter is public", () => {
 		const items = await sitemap({ id: Promise.resolve("static") });
 		expect(JSON.stringify(items)).toContain("/newsletter");
 		expect(fetched).toEqual(["sitemap"]);
+	});
+
+	test("the account page shows the member's email settings", async () => {
+		setSwitch(true);
+		const section = (await accountPage()).props.newsletter;
+		expect(section?.type).toBe(EmailSettings);
+		expect(section?.props).toEqual({ initial: MEMBER_SETTINGS });
+		expect(asked).toContain("/api/newsletter/me");
 	});
 });

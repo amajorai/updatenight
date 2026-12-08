@@ -5,7 +5,7 @@ import { Input } from "@updatenight/ui/components/input";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	PANEL,
@@ -108,9 +108,12 @@ function getUsageBarClass(pct: number): string {
 }
 
 export function AccountClient({
+	newsletter,
 	user,
 	usage,
 }: {
+	/** The newsletter settings section; null while the newsletter is not public. */
+	newsletter: ReactNode;
 	user: UserData;
 	usage: UsageData | null;
 }) {
@@ -212,7 +215,11 @@ export function AccountClient({
 		<PageShell className="space-y-5" width="narrow">
 			<PageHeader
 				className="mb-6"
-				subtitle="Your profile, plan and usage."
+				subtitle={
+					newsletter
+						? "Your profile, plan, usage and email."
+						: "Your profile, plan and usage."
+				}
 				title="Account"
 			/>
 
@@ -402,6 +409,8 @@ export function AccountClient({
 					)}
 				</div>
 			</div>
+
+			{newsletter}
 		</PageShell>
 	);
 }
