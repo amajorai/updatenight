@@ -8,9 +8,10 @@
  */
 import "./select-test-env.ts";
 import { afterAll, describe, expect, it } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { removeTempFolder } from "@updatenight/config/testing/temp-folder";
 import type { NewsletterKind } from "@updatenight/types/newsletter";
 import {
 	newsletterAutomation,
@@ -35,7 +36,7 @@ const { resumeSends, settleSends, startIssueSend } = await import("./run.ts");
 
 const outbox = await mkdtemp(join(tmpdir(), "newsletter-switches-test-"));
 afterAll(async () => {
-	await rm(outbox, { recursive: true, force: true });
+	await removeTempFolder(outbox);
 });
 
 const BASE = {

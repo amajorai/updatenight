@@ -6,9 +6,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { removeTempFolder } from "@updatenight/config/testing/temp-folder";
 import { fakeDeps, payloadOf } from "./fake-store.ts";
 import { runIngest } from "./ingest.ts";
-import { removeTempFolder } from "./temp-folder.fixtures.ts";
 
 /** For the tests that write a temp file: a loaded disk can pass the default 5 s. */
 const TEMP_FILE_TIMEOUT_MS = 30_000;

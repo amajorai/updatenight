@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { removeTempFolder } from "@updatenight/config/testing/temp-folder";
 import { SEND_SWITCH_OFF } from "./automation.ts";
 import { healthHaltReason } from "./send-rules.ts";
 import { MemorySendStore, TOKEN_SECRET } from "./send-store.fixtures.ts";
@@ -17,7 +18,7 @@ const { haltIssue, resumeSends, settleSends, startIssueSend } = await import(
 
 const outbox = await mkdtemp(join(tmpdir(), "newsletter-run-test-"));
 afterAll(async () => {
-	await rm(outbox, { recursive: true, force: true });
+	await removeTempFolder(outbox);
 });
 
 const OPEN = {
