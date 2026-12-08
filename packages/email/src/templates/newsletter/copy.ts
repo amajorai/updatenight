@@ -13,7 +13,9 @@ export const DIGEST_COPY = {
 		alsoTitle: "Also this week",
 		storiesTitle: "This week",
 		toolsTitle: "Tools of the week",
-		reason: "You get the weekly because you signed up at updatenight.com.",
+		// True of every reader of the weekly: those who joined on the site and
+		// those imported from the Substack list, who subscribed there.
+		reason: "You get the weekly because you subscribed to Update Night.",
 	},
 	daily: {
 		edition: "Daily",
