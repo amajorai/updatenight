@@ -8,7 +8,11 @@ export const defaultAppUrl = "https://app.updatenight.com";
 /**
  * The main web app, which publishes these docs, without a trailing slash.
  * NEXT_PUBLIC_SITE_URL (a build argument of the Dockerfile) sets it, as it
- * does for the web app itself.
+ * does for the web app itself. defaultAppUrl and this rule copy
+ * DEFAULT_SITE_URL and siteUrlFrom of packages/env/src/site.ts because
+ * fumadocs-mdx compiles source.config.ts, which loads this file through
+ * remark-app-url.ts, with esbuild packages "external", so a workspace import
+ * would stay a bare import of a raw .ts file at build time.
  */
 export const appUrl = (
   process.env.NEXT_PUBLIC_SITE_URL?.trim() || defaultAppUrl

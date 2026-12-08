@@ -12,7 +12,12 @@ export interface EntryLinkFields {
 	slug: string;
 }
 
-/** The page of a catalog entry on the web app. */
+/**
+ * The page of a catalog entry on the web app. The paths follow entryPagePath
+ * (packages/types/src/entry-path.ts), copied because this package has its own
+ * bun.lock outside the root workspaces (apps/*, packages/*) and so cannot
+ * depend on @updatenight/types.
+ */
 export function entryUrl(item: EntryLinkFields): string {
 	if (
 		item.kind === "component" &&
