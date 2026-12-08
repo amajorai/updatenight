@@ -102,8 +102,11 @@ newsletterTracking.get("/u/:token", async (c) => {
 		"manage",
 		new Date()
 	);
+	// A link that does not verify opens the unsubscribe page without a
+	// token, which says what to do next. That page is served whether or not
+	// the newsletter is public; the archive is not.
 	if (!(verdict.ok && token)) {
-		return c.redirect(`${site}/newsletter`, 302);
+		return c.redirect(`${site}/newsletter/unsubscribe`, 302);
 	}
 	// Only a token that verified goes into the address of the page.
 	const { unsubscribePageUrl } = await scraper();

@@ -69,7 +69,9 @@ describe("tracking links", () => {
 			`${SITE}/newsletter/unsubscribe?token=${token}`
 		);
 		const forged = await request("/newsletter/u/n1.m.forged");
-		expect(forged.headers.get("location")).toBe(`${SITE}/newsletter`);
+		expect(forged.headers.get("location")).toBe(
+			`${SITE}/newsletter/unsubscribe`
+		);
 		expect(called("unsubscribeReader")).toHaveLength(0);
 		answers.unsubscribeReader = { ok: true, value: { unsubscribed: true } };
 		const oneClick = await request(`/newsletter/u/${token}`, {

@@ -17,6 +17,7 @@ const ENV_KEYS = [
 	"NEWSLETTER_TOKEN_SECRET",
 	"NEWSLETTER_EMAIL_WEBHOOK_SECRET",
 	"CORS_ORIGIN",
+	"NEWSLETTER_PUBLIC_ENABLED",
 ] as const;
 const originalEnv = Object.fromEntries(
 	ENV_KEYS.map((key) => [key, process.env[key]])
@@ -39,6 +40,9 @@ export const SITE = "https://app.updatenight.com";
 process.env.NEWSLETTER_TOKEN_SECRET = TOKEN_SECRET;
 process.env.NEWSLETTER_EMAIL_WEBHOOK_SECRET = WEBHOOK_SECRET;
 process.env.CORS_ORIGIN = SITE;
+// The routes are tested as they are once the newsletter is public;
+// newsletter-public.test.ts turns it off.
+process.env.NEWSLETTER_PUBLIC_ENABLED = "true";
 
 const calls: Call[] = [];
 /** What each stand-in answers, by function name. */

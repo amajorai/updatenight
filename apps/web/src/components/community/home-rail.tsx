@@ -11,6 +11,7 @@ import {
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
 import { SubscribeField } from "@/src/components/newsletter/subscribe-field";
+import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 
 interface ToolItem {
 	name: string;
@@ -64,6 +65,26 @@ function RowText({ line, name }: { line: string; name: string }) {
 	);
 }
 
+/** The weekly digest signup, first in the rail. */
+function DigestSection() {
+	return (
+		<RailSection href="/newsletter" linkLabel="Past issues" title="Digest">
+			<p className="px-2 text-[13px] text-foreground/55 leading-relaxed">
+				The best new tools and news, one short email a week.
+			</p>
+			<SubscribeField
+				className="mt-3 max-w-none text-[13.5px]"
+				fieldClassName="h-11 bg-background pl-4"
+				source="home-rail"
+			/>
+		</RailSection>
+	);
+}
+
+/**
+ * The right rail of the home feed. The digest signup shows only while the
+ * newsletter is public; with nothing to list the rail renders nothing.
+ */
 export function HomeRail({
 	events,
 	profiles,
@@ -75,18 +96,15 @@ export function HomeRail({
 	projects: ShowcaseProject[];
 	tools: ToolItem[];
 }) {
+	const digest = isNewsletterPublic();
+	const listed =
+		profiles.length + events.length + tools.length + projects.length > 0;
+	if (!(digest || listed)) {
+		return null;
+	}
 	return (
 		<div className="space-y-4">
-			<RailSection href="/newsletter" linkLabel="Past issues" title="Digest">
-				<p className="px-2 text-[13px] text-foreground/55 leading-relaxed">
-					The best new tools and news, one short email a week.
-				</p>
-				<SubscribeField
-					className="mt-3 max-w-none text-[13.5px]"
-					fieldClassName="h-11 bg-background pl-4"
-					source="home-rail"
-				/>
-			</RailSection>
+			{digest && <DigestSection />}
 
 			{profiles.length > 0 && (
 				<RailSection href="/talent" linkLabel="View all" title="People">

@@ -54,10 +54,18 @@ export const COMMUNITY_NAV: readonly NavItem[] = [
 	{ label: "Challenges", href: "/events" },
 ];
 
-export const FOOTER_COLUMNS: readonly {
-	title: string;
+export interface FooterColumn {
 	items: readonly (NavItem & { external?: boolean })[];
-}[] = [
+	title: string;
+}
+
+/** The newsletter and its archive. In the footer only while the newsletter is public. */
+export const NEWSLETTER_NAV: NavItem = {
+	label: "Newsletter",
+	href: "/newsletter",
+};
+
+const FOOTER_COLUMNS: readonly FooterColumn[] = [
 	{
 		title: "Catalog",
 		items: [
@@ -71,7 +79,7 @@ export const FOOTER_COLUMNS: readonly {
 		title: "Company",
 		items: [
 			{ label: "Pricing", href: "/pricing" },
-			{ label: "Newsletter", href: "/newsletter" },
+			NEWSLETTER_NAV,
 			{ label: "Advertise", href: "/advertise" },
 			{ label: "Brand kit", href: "/brand" },
 			{
@@ -83,6 +91,25 @@ export const FOOTER_COLUMNS: readonly {
 	},
 	{ title: "Community", items: COMMUNITY_NAV },
 ];
+
+/**
+ * The link lists of the footer. `newsletter` is the public newsletter
+ * switch (src/lib/newsletter-public.ts): while it is off the Newsletter
+ * link is left out, because its page is not served.
+ */
+export function footerColumns({
+	newsletter,
+}: {
+	newsletter: boolean;
+}): readonly FooterColumn[] {
+	if (newsletter) {
+		return FOOTER_COLUMNS;
+	}
+	return FOOTER_COLUMNS.map((column) => ({
+		...column,
+		items: column.items.filter((item) => item !== NEWSLETTER_NAV),
+	}));
+}
 
 const QUERY_OR_HASH = /[?#]/;
 

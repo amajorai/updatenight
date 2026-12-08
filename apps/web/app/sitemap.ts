@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { loadNewsletterSitemap } from "@/src/components/newsletter/sitemap-paths";
+import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import {
 	extraSitemapPaths,
 	parseSitemapId,
@@ -32,7 +33,12 @@ async function sitemapPaths(id: string): Promise<SitemapPath[]> {
 		return [];
 	}
 	if (parsed.kind === "static") {
-		return [...STATIC_SITEMAP_PATHS, ...(await loadNewsletterSitemap())];
+		// The newsletter and its issues only while the newsletter is public.
+		// A rebuild of this file (hourly) follows a change of the switch.
+		const newsletter = isNewsletterPublic()
+			? await loadNewsletterSitemap()
+			: [];
+		return [...STATIC_SITEMAP_PATHS, ...newsletter];
 	}
 	if (parsed.kind === "extra") {
 		return extraSitemapPaths(await loadSitemapExtra(), parsed.page);

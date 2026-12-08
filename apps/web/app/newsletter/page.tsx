@@ -17,18 +17,24 @@ import { SubscribeField } from "@/src/components/newsletter/subscribe-field";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import type { IssuePage } from "@/src/lib/newsletter";
+import {
+	newsletterPageMetadata,
+	requireNewsletterPublic,
+} from "@/src/lib/newsletter-public";
 import type { SearchParams } from "@/src/lib/seo/metadata";
 import { listPageMetadata } from "@/src/lib/seo/pages";
 import { itemListJsonLd } from "@/src/lib/seo/structured-data";
 
 const PAGE_TITLE = "Newsletter";
 
-export const generateMetadata = listPageMetadata({
-	title: "The Update Night newsletter",
-	description:
-		"A short weekly email with the best new AI tools, agent skills, MCP servers and developer news, free every Saturday. Past issues are here to read.",
-	path: NEWSLETTER_PATH,
-});
+export const generateMetadata = newsletterPageMetadata(
+	listPageMetadata({
+		title: "The Update Night newsletter",
+		description:
+			"A short weekly email with the best new AI tools, agent skills, MCP servers and developer news, free every Saturday. Past issues are here to read.",
+		path: NEWSLETTER_PATH,
+	})
+);
 
 /** The weekly issues of the first page as an ItemList; daily issues are for paid plans. */
 function ArchiveJsonLd({ page }: { page: IssuePage }) {
@@ -61,6 +67,7 @@ export default async function NewsletterPage({
 }: {
 	searchParams: Promise<SearchParams>;
 }) {
+	requireNewsletterPublic();
 	const kind = archiveKind((await searchParams).kind);
 	const [page, dailyAvailable] = await Promise.all([
 		fetchArchivePage(kind),

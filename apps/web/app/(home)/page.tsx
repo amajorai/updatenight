@@ -101,7 +101,8 @@ export default async function HomePage({
 			name,
 		}));
 
-	// The rail always holds the digest signup, so it always shows.
+	// The rail holds the digest signup while the newsletter is public, and
+	// people, challenges and tools when there are any.
 	const rightRail: ReactNode = (
 		<HomeRail
 			events={events.items}

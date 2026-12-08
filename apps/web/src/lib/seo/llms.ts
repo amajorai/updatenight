@@ -39,7 +39,18 @@ export const LLMS_SECTIONS = [
 	},
 ] as const;
 
-export function buildLlmsTxt(siteUrl: string): string {
+export interface LlmsOptions {
+	/**
+	 * The public newsletter switch (src/lib/newsletter-public.ts): the
+	 * newsletter is listed only while it is on.
+	 */
+	newsletter: boolean;
+}
+
+export function buildLlmsTxt(
+	siteUrl: string,
+	{ newsletter }: LlmsOptions
+): string {
 	return [
 		`# ${SITE_NAME}`,
 		"",
@@ -74,12 +85,16 @@ export function buildLlmsTxt(siteUrl: string): string {
 			LIST_PAGES.libraries.description
 		),
 		link(siteUrl, "News", "/news", LIST_PAGES.news.description),
-		link(
-			siteUrl,
-			"Newsletter",
-			"/newsletter",
-			"A short weekly email with the best new tools and news, and the archive of past issues."
-		),
+		...(newsletter
+			? [
+					link(
+						siteUrl,
+						"Newsletter",
+						"/newsletter",
+						"A short weekly email with the best new tools and news, and the archive of past issues."
+					),
+				]
+			: []),
 		link(
 			siteUrl,
 			"Publishers",

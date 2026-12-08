@@ -9,6 +9,11 @@
  * GET never changes anything: mail scanners open every link of an email,
  * so the confirm and unsubscribe pages ask, then POST. No handler here logs
  * a token, an address or a body.
+ *
+ * Every route that takes a signup or serves the archive answers 404 while
+ * the newsletter is not public (newsletterPublicOnly). Unsubscribing, and
+ * the read of a reader's settings that the unsubscribe page makes, never
+ * depend on that switch.
  */
 import {
 	type NewsletterTokenPurpose,
@@ -26,9 +31,11 @@ import {
 	visitorNetwork,
 } from "../lib/public-writes.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
+import { newsletterPublicOnly } from "../middleware/newsletter-public.ts";
 import type { AppEnv } from "../types.ts";
 
 const newsletter = new Hono<AppEnv>();
+const publicOnly = newsletterPublicOnly();
 
 type Ctx = Context<AppEnv>;
 type Failure = "bad_address" | "expired" | "invalid" | "plan" | "unavailable";
@@ -157,7 +164,7 @@ newsletter.use("*", async (c, next) => {
 });
 
 // The answer is the same whether or not the address was known.
-newsletter.post("/subscribe", async (c) => {
+newsletter.post("/subscribe", publicOnly, async (c) => {
 	if (!saysJson(c)) {
 		return c.json({ error: "Send the request as JSON." }, 415);
 	}
@@ -174,7 +181,7 @@ newsletter.post("/subscribe", async (c) => {
 	return result.ok ? c.json({ ok: true }) : refuse(c, result.reason);
 });
 
-newsletter.post("/confirm", async (c) => {
+newsletter.post("/confirm", publicOnly, async (c) => {
 	const input = confirmInput.safeParse(await jsonBody(c));
 	if (!input.success) {
 		return refuse(c, "invalid");
@@ -194,6 +201,8 @@ newsletter.post("/confirm", async (c) => {
 		: refuse(c, result.reason);
 });
 
+// Only reads. The unsubscribe page asks it too, so it is served while the
+// newsletter is not public; the change below is a signup and is not.
 newsletter.get("/preferences", async (c) => {
 	const token = tokenField.safeParse(c.req.query("token"));
 	if (!token.success) {
@@ -204,7 +213,7 @@ newsletter.get("/preferences", async (c) => {
 	return result.ok ? c.json(result.value) : refuse(c, result.reason);
 });
 
-newsletter.post("/preferences", async (c) => {
+newsletter.post("/preferences", publicOnly, async (c) => {
 	const input = readerCadencesInput.safeParse(await jsonBody(c));
 	if (!input.success) {
 		return c.json({ error: "Invalid request" }, 400);
@@ -273,6 +282,7 @@ newsletter.post("/unsubscribe", async (c) => {
 
 // The member's own settings. The guard answers 401 without a session and
 // 403 for a change from an untrusted origin.
+newsletter.use("/me", publicOnly);
 newsletter.use("/me", requireUserMiddleware());
 
 newsletter.get("/me", async (c) => {
@@ -308,7 +318,7 @@ newsletter.put("/me", async (c) => {
 	return c.json(result.value);
 });
 
-newsletter.get("/issues", async (c) => {
+newsletter.get("/issues", publicOnly, async (c) => {
 	const query = archiveQuery.safeParse(c.req.query());
 	if (!query.success) {
 		return c.json({ error: "Invalid request" }, 400);
@@ -324,7 +334,7 @@ newsletter.get("/issues", async (c) => {
 	);
 });
 
-newsletter.get("/issues/:slug", async (c) => {
+newsletter.get("/issues/:slug", publicOnly, async (c) => {
 	const { publicIssue } = await scraper();
 	const issue = await publicIssue(
 		c.req.param("slug"),

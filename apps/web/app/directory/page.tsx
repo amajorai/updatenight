@@ -33,6 +33,7 @@ import {
 	toEntry,
 	toListedComponent,
 } from "@/src/lib/directory-entries";
+import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import { directoryPageMetadata } from "@/src/lib/seo/pages";
 import type { ListJsonLdKind } from "@/src/lib/seo/structured-data";
 import { serverFetch } from "@/src/lib/server-api";
@@ -261,6 +262,7 @@ export default async function DirectoryPage({
 			{listJsonLd && <CatalogListJsonLd kind={listJsonLd} />}
 			{landing ? (
 				<HomeSpotlight
+					digest={isNewsletterPublic()}
 					items={data.spotlight}
 					subtitle={SUBTITLES.all}
 					total={data.counts.all}

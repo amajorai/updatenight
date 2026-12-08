@@ -80,7 +80,11 @@ function WayBack({
 	);
 }
 
-export function UnsubscribeForm() {
+/**
+ * `wayBack` is false while the newsletter is not public: the settings and
+ * signup pages the way back links to are not served then.
+ */
+export function UnsubscribeForm({ wayBack }: { wayBack: boolean }) {
 	const token = useEmailToken();
 	const [loaded, setLoaded] = useTokenLoad(token, loadLeaveState);
 	const [working, setWorking] = useState(false);
@@ -129,7 +133,9 @@ export function UnsubscribeForm() {
 	}
 
 	const state = loaded.data;
-	const { back, button, text, title } = leaveCopy(state);
+	const copy = leaveCopy(state);
+	const { button, text, title } = copy;
+	const back = wayBack ? copy.back : null;
 	if (!(button || back)) {
 		return <NewsletterNotice text={text} title={title} />;
 	}
