@@ -1,15 +1,18 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import { NEWSLETTER_PUBLIC_ENV } from "@updatenight/config/newsletter";
 import type { ReactElement } from "react";
+import {
+	keepNewsletterSwitch,
+	turnNewsletterSwitch,
+} from "@/src/lib/newsletter-public.fixtures";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 /**
  * The newsletter pages, the sitemap and the email section of the account
  * page with the public newsletter switch off and on. Off, every page but
  * unsubscribe is a 404 with the metadata of a missing page, the sitemap
- * names no newsletter path and the account page has no email section. The data the
- * pages read is a stand-in: these tests are about the switch, and the API
- * is not asked for anything while it is off.
+ * names no newsletter path and the account page has no email section. The
+ * data the pages read is a stand-in: these tests are about the switch, and
+ * the API is not asked for anything while it is off.
  */
 
 const ISSUE = {
@@ -70,28 +73,12 @@ const { EmailSettings } = await import(
 	"@/src/components/newsletter/email-settings"
 );
 
-const original = process.env[NEWSLETTER_PUBLIC_ENV];
-
-function setSwitch(on: boolean): void {
-	if (on) {
-		process.env[NEWSLETTER_PUBLIC_ENV] = "true";
-	} else {
-		delete process.env[NEWSLETTER_PUBLIC_ENV];
-	}
-}
-
+afterAll(keepNewsletterSwitch());
 beforeEach(() => {
 	fetched.length = 0;
 	asked.length = 0;
 	session = null;
-	setSwitch(false);
-});
-afterAll(() => {
-	if (original === undefined) {
-		delete process.env[NEWSLETTER_PUBLIC_ENV];
-	} else {
-		process.env[NEWSLETTER_PUBLIC_ENV] = original;
-	}
+	turnNewsletterSwitch(false);
 });
 
 const NOT_FOUND = "NEXT_HTTP_ERROR_FALLBACK;404";
@@ -185,7 +172,7 @@ async function accountPage(): Promise<AccountElement> {
 
 describe("once the newsletter is public", () => {
 	test("every newsletter page renders", async () => {
-		setSwitch(true);
+		turnNewsletterSwitch(true);
 		for (const page of GATED_PAGES) {
 			expect(await thrown(page.render)).toBeNull();
 		}
@@ -193,7 +180,7 @@ describe("once the newsletter is public", () => {
 	});
 
 	test("every newsletter page has its own metadata", async () => {
-		setSwitch(true);
+		turnNewsletterSwitch(true);
 		for (const page of GATED_METADATA) {
 			const metadata = (await page.read()) as { title?: unknown };
 			expect(metadata).not.toEqual(NOT_FOUND_METADATA);
@@ -202,7 +189,7 @@ describe("once the newsletter is public", () => {
 	});
 
 	test("the unsubscribe page shows the ways back", () => {
-		setSwitch(true);
+		turnNewsletterSwitch(true);
 		const page = unsubscribe.default() as ReactElement<{
 			children: ReactElement<{ wayBack: boolean }>;
 		}>;
@@ -210,14 +197,14 @@ describe("once the newsletter is public", () => {
 	});
 
 	test("the sitemap lists the newsletter", async () => {
-		setSwitch(true);
+		turnNewsletterSwitch(true);
 		const items = await sitemap({ id: Promise.resolve("static") });
 		expect(JSON.stringify(items)).toContain("/newsletter");
 		expect(fetched).toEqual(["sitemap"]);
 	});
 
 	test("the account page shows the member's email settings", async () => {
-		setSwitch(true);
+		turnNewsletterSwitch(true);
 		const section = (await accountPage()).props.newsletter;
 		expect(section?.type).toBe(EmailSettings);
 		expect(section?.props).toEqual({ initial: MEMBER_SETTINGS });

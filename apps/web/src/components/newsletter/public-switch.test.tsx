@@ -1,10 +1,13 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { NEWSLETTER_PUBLIC_ENV } from "@updatenight/config/newsletter";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomeRail } from "@/src/components/community/home-rail";
 import Footer from "@/src/components/footer";
 import { HomeSpotlight } from "@/src/components/home/home-spotlight";
 import { footerColumns, NEWSLETTER_NAV } from "@/src/lib/nav";
+import {
+	keepNewsletterSwitch,
+	turnNewsletterSwitch,
+} from "@/src/lib/newsletter-public.fixtures";
 
 /**
  * Every signup surface outside the newsletter pages, with the public
@@ -12,24 +15,8 @@ import { footerColumns, NEWSLETTER_NAV } from "@/src/lib/nav";
  * subscribe button or a link to the newsletter.
  */
 
-const original = process.env[NEWSLETTER_PUBLIC_ENV];
-
-function setSwitch(on: boolean): void {
-	if (on) {
-		process.env[NEWSLETTER_PUBLIC_ENV] = "true";
-	} else {
-		delete process.env[NEWSLETTER_PUBLIC_ENV];
-	}
-}
-
-beforeEach(() => setSwitch(false));
-afterAll(() => {
-	if (original === undefined) {
-		delete process.env[NEWSLETTER_PUBLIC_ENV];
-	} else {
-		process.env[NEWSLETTER_PUBLIC_ENV] = original;
-	}
-});
+afterAll(keepNewsletterSwitch());
+beforeEach(() => turnNewsletterSwitch(false));
 
 /** True when the markup holds any piece of a newsletter surface. */
 function hasNewsletter(markup: string): boolean {
@@ -62,7 +49,7 @@ describe("the footer", () => {
 	});
 
 	test("has the signup and the Newsletter link while it is on", () => {
-		setSwitch(true);
+		turnNewsletterSwitch(true);
 		const markup = renderToStaticMarkup(<Footer />);
 		expect(markup).toContain('type="email"');
 		expect(markup).toContain("The weekly digest");
@@ -94,7 +81,7 @@ describe("the home rail", () => {
 	});
 
 	test("opens with the digest signup while it is on", () => {
-		setSwitch(true);
+		turnNewsletterSwitch(true);
 		const markup = rail([]);
 		expect(markup).toContain('type="email"');
 		expect(markup).toContain('href="/newsletter"');
