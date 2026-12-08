@@ -227,8 +227,6 @@ export function resetMockState() {
 	state.searchRequests = [];
 	state.aiRequests = [];
 	state.publicUpdateRequests = [];
-	state.waitlistSignups = [];
-	state.waitlistFailure = false;
 	state.billingCheckouts = [];
 	state.sponsorshipOnboardings = [];
 	state.sponsorshipCheckouts = [];

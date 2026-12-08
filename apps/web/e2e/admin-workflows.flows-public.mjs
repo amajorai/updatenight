@@ -322,45 +322,33 @@ export function registerPublicFlows() {
 	);
 
 	flow(
-		"subscribes to the directory digest and shows a retryable server error",
+		"shows no digest signup on the directory while the newsletter is not public",
 		async () => {
+			// The fixture starts Next with NEWSLETTER_PUBLIC_ENABLED off, the
+			// default, so the directory, its spotlight and the footer carry no
+			// signup field and no Subscribe button.
 			const page = await pageForRole(undefined);
-			await page.goto(`${webUrl}/`, { waitUntil: "domcontentloaded" });
-			await page.waitForLoadState("networkidle");
-			await page
-				.getByRole("banner")
-				.getByRole("link", { name: "Update Night home" })
-				.click();
-			await page.waitForURL(`${webUrl}/directory`);
-			await page
-				.getByRole("heading", {
-					name: "Tools, skills, MCP servers and components",
-				})
-				.waitFor();
-			const email = page.getByPlaceholder("your@email.com");
-			await email.fill("subscriber@example.test");
-			await page.getByRole("button", { name: "Subscribe" }).click();
-			await waitForMockState(
-				"the newsletter address to persist",
-				() => state.waitlistSignups.length === 1
-			);
-			await page
-				.getByRole("status")
-				.getByText("You're on the list. We'll send the weekly digest.")
-				.waitFor();
-			assert.deepEqual(state.waitlistSignups[0], {
-				email: "subscriber@example.test",
-				source: "directory",
+			await page.goto(`${webUrl}/directory`, {
+				waitUntil: "domcontentloaded",
 			});
-
-			state.waitlistFailure = true;
-			await email.fill("retry@example.test");
-			await page.getByRole("button", { name: "Subscribe" }).click();
-			await page
-				.getByRole("alert")
-				.getByText("Could not subscribe right now. Please try again.")
+			await page.waitForLoadState("networkidle");
+			const spotlight = page.getByRole("region", { name: "Directory" });
+			await spotlight
+				.getByRole("heading", { name: "favourite tool" })
 				.waitFor();
-			assert.equal(state.waitlistSignups.length, 1);
+			assert.equal(await page.locator('input[type="email"]').count(), 0);
+			assert.equal(
+				await page.getByRole("button", { name: "Subscribe" }).count(),
+				0
+			);
+			assert.equal(
+				await spotlight.getByText("One short email a week").count(),
+				0
+			);
+			assert.equal(
+				state.apiCalls.some((call) => call.includes("/api/newsletter/")),
+				false
+			);
 		}
 	);
 
