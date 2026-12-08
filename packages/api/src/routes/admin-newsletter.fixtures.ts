@@ -28,12 +28,21 @@ export class SubscriberImportStoppedError extends Error {
 export const issues: Row[] = [];
 export const readers: Row[] = [];
 export const audits: Record<string, unknown>[] = [];
+/**
+ * The audit log as it was each time a faked import started to write: a
+ * copy per call, so a test sees that the line was there first.
+ */
+export const auditsAtImport: Record<string, unknown>[][] = [];
+/** The lines of `audits` by the id the faked audit log gave them. */
+const auditIds = new Map<string, Record<string, unknown>>();
 const calls: { name: string; args: unknown[] }[] = [];
 
 /** What the faked send and import functions answer; each test sets its own. */
 export const answers: {
 	/** Thrown by the faked audit log when a line is written. */
 	auditError: Error | null;
+	/** Thrown by the faked audit log when a line is completed. */
+	auditUpdateError: Error | null;
 	/** Thrown by the faked database connection. */
 	dbError: Error | null;
 	halt: boolean;
@@ -44,6 +53,7 @@ export const answers: {
 	testError: Error | null;
 } = {
 	auditError: null,
+	auditUpdateError: null,
 	dbError: null,
 	halt: true,
 	importError: null,
@@ -128,7 +138,23 @@ mock.module("@updatenight/db", () => ({
 				return Promise.reject(answers.auditError);
 			}
 			audits.push(doc);
-			return Promise.resolve(doc);
+			const _id = `audit-${audits.length}`;
+			auditIds.set(_id, doc);
+			return Promise.resolve({ ...doc, _id });
+		},
+		// Completes a line that was written before its work.
+		updateOne: (
+			filter: { _id: string },
+			update: { $set: Record<string, unknown> }
+		) => {
+			if (answers.auditUpdateError) {
+				return Promise.reject(answers.auditUpdateError);
+			}
+			const line = auditIds.get(filter._id);
+			if (line) {
+				Object.assign(line, update.$set);
+			}
+			return Promise.resolve({ modifiedCount: line ? 1 : 0 });
 		},
 	},
 	NewsletterIssue: {
@@ -230,6 +256,7 @@ mock.module("@updatenight/scraper", () => ({
 		options: { dryRun: boolean; mail: string }
 	) => {
 		record("importSubscribers", rows, source, options);
+		auditsAtImport.push(structuredClone(audits));
 		return answers.importStopped
 			? Promise.reject(answers.importStopped)
 			: Promise.resolve(importCounts(rows.length, options));
@@ -238,6 +265,7 @@ mock.module("@updatenight/scraper", () => ({
 	// confirmation email for it (import-waitlist.test.ts in the scraper).
 	importWaitlist: (options: { dryRun: boolean }) => {
 		record("importWaitlist", options);
+		auditsAtImport.push(structuredClone(audits));
 		return answers.importStopped
 			? Promise.reject(answers.importStopped)
 			: Promise.resolve({
@@ -300,5 +328,8 @@ export function resetAdminNewsletter() {
 	answers.importError = null;
 	answers.importStopped = null;
 	answers.auditError = null;
+	answers.auditUpdateError = null;
 	answers.dbError = null;
+	auditsAtImport.length = 0;
+	auditIds.clear();
 }

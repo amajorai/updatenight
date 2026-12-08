@@ -105,7 +105,7 @@ function FileImport({ api }: { api: NewsletterApi }) {
 						setFileName(null);
 					}}
 					placeholder={
-						"email,active_subscription,expiry,email_disabled,prefer_digests,created_at"
+						"email,active_subscription,expiry,plan,email_disabled,created_at,first_payment_at"
 					}
 					spellCheck={false}
 					value={text}

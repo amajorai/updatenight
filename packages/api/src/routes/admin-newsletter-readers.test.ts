@@ -139,7 +139,7 @@ describe("imports", () => {
 		]);
 		expect(audits[0]).toMatchObject({
 			action: "newsletter.import.dry-run",
-			meta: { source: "substack", added: 2, bytes: csv.length },
+			meta: { source: "substack", added: 2, characters: csv.length },
 		});
 		const run = await call("/newsletter/import", {
 			method: "POST",
@@ -209,7 +209,7 @@ describe("imports", () => {
 				action: "newsletter.import.stopped",
 				meta: {
 					source: "substack",
-					bytes: address.length,
+					characters: address.length,
 					dryRun: false,
 					mail: "none",
 					written: 3,
