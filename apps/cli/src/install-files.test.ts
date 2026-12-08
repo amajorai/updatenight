@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { removeTempFolder } from "@updatenight/config/testing/temp-folder";
 import { writeInstallFileBundle } from "./install-files.ts";
 
 const temporaryDirectories: string[] = [];
@@ -14,7 +15,7 @@ async function createDirectory(): Promise<string> {
 
 afterEach(async () => {
 	for (const directory of temporaryDirectories.splice(0)) {
-		await rm(directory, { force: true, recursive: true });
+		await removeTempFolder(directory);
 	}
 });
 

@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -7,13 +7,14 @@ import {
 	assertAiLogin,
 	NoClaudeLoginError,
 } from "./claude-login.ts";
+import { removeTempFolder } from "./temp-folder.fixtures.ts";
 
 // A config folder without a login, so the machine's own login is not seen.
 const emptyDir = mkdtempSync(join(tmpdir(), "no-claude-login-"));
 const noLogin = { CLAUDE_CONFIG_DIR: emptyDir };
 
-afterAll(() => {
-	rmSync(emptyDir, { recursive: true, force: true });
+afterAll(async () => {
+	await removeTempFolder(emptyDir);
 });
 
 describe("AI login check", () => {

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { removeTempFolder } from "@updatenight/config/testing/temp-folder";
 import type { CatalogStoreEntry } from "@updatenight/types/catalog-store";
 import {
 	addCatalogEntry,
@@ -51,7 +52,7 @@ async function writeManifest(
 
 afterEach(async () => {
 	for (const directory of directories.splice(0)) {
-		await rm(directory, { force: true, recursive: true });
+		await removeTempFolder(directory);
 	}
 });
 

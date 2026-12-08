@@ -383,6 +383,11 @@ export class FakeLimitError extends Error {
 
 export const FIXED_NOW = new Date("2026-11-30T12:00:00.000Z");
 
+/** The raw payload a stored source row keeps, or an empty one. */
+export function payloadOf(row: Doc | undefined): Doc {
+	return (row?.rawPayload ?? {}) as Doc;
+}
+
 export interface AskedPrompt {
 	model?: string;
 	prompt: string;

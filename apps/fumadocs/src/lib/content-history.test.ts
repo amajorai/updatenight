@@ -11,8 +11,36 @@ import {
   staleEntries,
 } from "./content-history";
 
+// The same rule as removeTempFolder in @updatenight/config (testing/temp-folder):
+// the docs app does not depend on that package, and adding it would change the
+// lockfile, so this test keeps a local copy. It deletes the folder only when
+// the path is not empty, lies inside the temp folder and is not the current
+// folder or one of its parents; otherwise it throws and deletes nothing.
+function isSameOrInside(parent: string, child: string): boolean {
+  const rel = path.relative(parent, child);
+  return !(
+    rel === ".." ||
+    rel.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(rel)
+  );
+}
+
+function removeTempFolder(folder: string): void {
+  const target = path.resolve(folder);
+  const temp = path.resolve(tmpdir());
+  if (
+    folder.trim() === "" ||
+    target === temp ||
+    !isSameOrInside(temp, target) ||
+    isSameOrInside(target, process.cwd())
+  ) {
+    throw new Error(`Refusing to delete ${JSON.stringify(folder)}.`);
+  }
+  rmSync(target, { recursive: true, force: true });
+}
+
 const copyDir = mkdtempSync(path.join(tmpdir(), "docs-copy-"));
-afterAll(() => rmSync(copyDir, { recursive: true, force: true }));
+afterAll(() => removeTempFolder(copyDir));
 
 describe("staleEntries", () => {
   const git = { "content/docs/a.mdx": "2026-12-01T10:00:00+08:00" };

@@ -4,13 +4,13 @@ import {
 	mkdir,
 	mkdtemp,
 	readFile,
-	rm,
 	stat,
 	symlink,
 	writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { removeTempFolder } from "@updatenight/config/testing/temp-folder";
 import { createConfigStore, getConfigPath, parseConfig } from "./config.ts";
 
 const PERMISSION_BITS = 0o777;
@@ -22,7 +22,7 @@ const withTempConfig = async (
 	try {
 		await run(join(directory, "updatenight", "config.json"));
 	} finally {
-		await rm(directory, { recursive: true, force: true });
+		await removeTempFolder(directory);
 	}
 };
 
