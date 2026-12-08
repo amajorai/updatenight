@@ -16,7 +16,7 @@ import {
 
 const message: NewsletterMessage = {
 	from: "Update Night <hello@updatenight.com>",
-	to: "auth-test@updatenight.com",
+	to: "auth-test@example.com",
 	replyTo: "hello@updatenight.com",
 	subject: "This week",
 	html: "<p>Hi</p>",
@@ -147,7 +147,7 @@ describe("ResendNewsletterProvider", () => {
 
 	it("sends nothing for a message no provider should get", async () => {
 		const cases: Partial<NewsletterMessage>[] = [
-			{ to: "two@updatenight.com, three@updatenight.com" },
+			{ to: "two@example.com, three@example.com" },
 			{ subject: " " },
 			{ headers: {} },
 			// RFC 8058: the web address and the one-click post, both.
@@ -159,7 +159,7 @@ describe("ResendNewsletterProvider", () => {
 			},
 			{
 				headers: {
-					"List-Unsubscribe": "<mailto:leave@updatenight.com>",
+					"List-Unsubscribe": "<mailto:leave@example.com>",
 					"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
 				},
 			},

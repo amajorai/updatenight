@@ -1,6 +1,7 @@
 // The limits of confirmation-requests.ts hold per mailbox, not per spelling:
 // "name+1@gmail.com", "name+2@gmail.com" and "n.ame@gmail.com" are three
-// addresses to the list and one inbox to their owner.
+// addresses to the list and one inbox to their owner. The addresses stay at
+// gmail.com: the test is about Gmail's own dot and plus rules.
 import {
 	afterAll,
 	beforeAll,

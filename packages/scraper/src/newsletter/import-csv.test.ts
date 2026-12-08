@@ -26,10 +26,10 @@ describe("parseCsv", () => {
 	});
 
 	it("reads CRLF, a lone CR and a byte order mark", () => {
-		expect(parseCsv(`${BOM}email\r\na@b.co\rc@d.co`)).toEqual([
+		expect(parseCsv(`${BOM}email\r\na@example.com\rc@example.org`)).toEqual([
 			["email"],
-			["a@b.co"],
-			["c@d.co"],
+			["a@example.com"],
+			["c@example.org"],
 		]);
 	});
 

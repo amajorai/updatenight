@@ -156,7 +156,7 @@ function periodAt(
 
 /**
  * The send of a kind `offset` sends away from the last one at or before
- * `now`: 0 is that last send, 1 the one after it.
+ * `now`. 0 is that last send, 1 the one after it.
  */
 function periodNear(
 	kind: NewsletterKind,
@@ -203,8 +203,8 @@ export function nextPeriod(
 }
 
 /**
- * The send that is due at `now`: the last one, while it is not later than
- * its grace time. Null when the last send is too long ago.
+ * The send that is due at `now`, which is the last one while it is not
+ * later than its grace time. Null when the last send is too long ago.
  */
 export function duePeriod(
 	kind: NewsletterKind,

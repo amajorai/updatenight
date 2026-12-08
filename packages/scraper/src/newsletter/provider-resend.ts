@@ -97,7 +97,7 @@ function codeOf(error: ResendSendError): string {
 	return ERROR_NAME_RE.test(error.name ?? "") ? error.name : "an error";
 }
 
-/** The wait before try `attempt + 1`: doubling from one second. */
+/** The wait before try `attempt + 1`, doubling from one second. */
 export function retryDelay(attempt: number): number {
 	return Math.min(DEFAULT_RETRY_MS * 2 ** (attempt - 1), MAX_RETRY_MS);
 }

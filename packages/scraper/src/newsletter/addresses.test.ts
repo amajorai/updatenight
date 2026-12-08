@@ -9,9 +9,9 @@ describe("addresses", () => {
 	it("takes ordinary addresses", () => {
 		for (const address of [
 			"ann@example.com",
-			"ann.lee+news@mail.example.co.uk",
-			"o'brien@example.ie",
-			"x_y-z@sub-domain.example.io",
+			"ann.lee+news@mail.example.org",
+			"o'brien@example.net",
+			"x_y-z@sub-domain.example.net",
 		]) {
 			expect(isValidAddress(address)).toBe(true);
 		}
@@ -26,7 +26,7 @@ describe("addresses", () => {
 			"ann@example",
 			"ann@@example.com",
 			"ann lee@example.com",
-			"ann@example.com\r\nbcc: x@y.com",
+			"ann@example.com\r\nbcc: x@example.net",
 			"<ann@example.com>",
 			"ann@-example.com",
 			"ann@example.c",
@@ -45,14 +45,14 @@ describe("the mailbox of an address", () => {
 	it("is the address itself for a plain one", () => {
 		expect(mailboxKey("ann@example.com")).toBe("ann@example.com");
 		expect(mailboxKey("ann.lee@example.com")).toBe("ann.lee@example.com");
-		expect(mailboxKey("o'brien@example.ie")).toBe("o'brien@example.ie");
+		expect(mailboxKey("o'brien@example.net")).toBe("o'brien@example.net");
 	});
 
 	it("drops what follows the first plus sign", () => {
 		expect(mailboxKey("ann+news@example.com")).toBe("ann@example.com");
 		expect(mailboxKey("ann+1+2@example.com")).toBe("ann@example.com");
-		expect(mailboxKey("ann.lee+x@mail.example.co.uk")).toBe(
-			"ann.lee@mail.example.co.uk"
+		expect(mailboxKey("ann.lee+x@mail.example.org")).toBe(
+			"ann.lee@mail.example.org"
 		);
 		// The same name at another domain is another mailbox.
 		expect(mailboxKey("ann+news@example.org")).toBe("ann@example.org");
@@ -63,6 +63,10 @@ describe("the mailbox of an address", () => {
 		expect(mailboxKey("+@example.com")).toBe("+@example.com");
 	});
 
+	// From here on the real domains of Gmail, iCloud, Proton, Fastmail and
+	// Outlook stay: each test is about that provider's own rules (dots, plus
+	// tags, its other domains), which apply at those domains only. Lookalikes
+	// such as notgmail.com and me.com.au check that the rules stop there.
 	it("folds the dots and both names of Gmail into one", () => {
 		for (const spelling of [
 			"annlee@gmail.com",
@@ -180,7 +184,7 @@ describe("the mailbox of an address", () => {
 
 	it("is its own key: a key is never cut a second time", () => {
 		for (const address of [
-			"x_y-z@sub-domain.example.io",
+			"x_y-z@sub-domain.example.net",
 			"a+b@gmail.com",
 			"a.b.c+d.e@googlemail.com",
 			"+ann@example.com",

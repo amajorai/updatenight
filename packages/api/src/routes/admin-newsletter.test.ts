@@ -119,7 +119,9 @@ describe("overview and issues", () => {
 	it("refuses a subject with a line break, too long words and empty edits", async () => {
 		const patch = (body: unknown) =>
 			call(`/newsletter/issues/${ISSUE_ID}`, { method: "PATCH", body });
-		expect((await patch({ subject: "Hi\r\nBcc: x@y.com" })).status).toBe(400);
+		expect((await patch({ subject: "Hi\r\nBcc: x@example.net" })).status).toBe(
+			400
+		);
 		expect((await patch({ preheader: "a\tb" })).status).toBe(400);
 		expect((await patch({ subject: "x".repeat(151) })).status).toBe(400);
 		expect((await patch({ intro: "x".repeat(1501) })).status).toBe(400);
@@ -177,7 +179,7 @@ describe("test, send and stop", () => {
 	it("refuses any other address taken from the request", async () => {
 		const response = await call(`/newsletter/issues/${ISSUE_ID}/test`, {
 			method: "POST",
-			body: { to: "someone@else.example" },
+			body: { to: "someone@example.org" },
 		});
 		expect(response.status).toBe(409);
 		expect(await response.json()).toEqual({ error: NOT_A_TEST_RECIPIENT });

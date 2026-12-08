@@ -45,15 +45,15 @@ describe("newsletterOrigin", () => {
 	});
 
 	it("refuses a path, a user name or a query", () => {
-		expect(() => newsletterOrigin("X", "https://a.com/p", true)).toThrow(
+		expect(() => newsletterOrigin("X", "https://example.com/p", true)).toThrow(
 			"X must not hold a path"
 		);
-		expect(() => newsletterOrigin("X", "https://u:p@a.com", true)).toThrow(
-			"X must be an origin only"
-		);
-		expect(() => newsletterOrigin("X", "https://a.com?x=1", true)).toThrow(
-			"X must be an origin only"
-		);
+		expect(() =>
+			newsletterOrigin("X", "https://u:p@example.com", true)
+		).toThrow("X must be an origin only");
+		expect(() =>
+			newsletterOrigin("X", "https://example.com?x=1", true)
+		).toThrow("X must be an origin only");
 	});
 });
 

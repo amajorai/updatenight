@@ -1,5 +1,7 @@
 // Leaving the list, by the reader's own link and by an admin: a reader who
 // never confirmed leaves a no behind that the form cannot undo.
+// The addresses stay at gmail.com and googlemail.com: one mailbox under
+// several spellings exists only by Gmail's own dot and plus rules.
 import {
 	afterAll,
 	afterEach,

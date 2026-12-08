@@ -17,7 +17,7 @@ function message(test = false) {
 		links: plainLinks(SETTINGS, "weekly-2026-12-05"),
 		oneClickUnsubscribeUrl: ONE_CLICK_URL,
 		settings: SETTINGS,
-		to: "auth-test@updatenight.com",
+		to: "auth-test@example.com",
 		...(test ? { test } : {}),
 	});
 }

@@ -1,6 +1,8 @@
 // The provider's events of a confirmation email. It has no delivery row, so
 // the reader is found by the provider's id of the email, and a spam report
 // is a no for the whole mailbox, whatever email it was pressed on.
+// The addresses stay at gmail.com and googlemail.com: one mailbox under
+// several spellings exists only by Gmail's own dot and plus rules.
 import {
 	afterAll,
 	afterEach,
