@@ -1,13 +1,13 @@
 import { Toaster } from "@updatenight/ui/components/sonner";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
 
 import AdminSidebar from "@/src/components/admin-sidebar";
+import { AnalyticsScript } from "@/src/components/analytics-script";
 import BottomNav from "@/src/components/bottom-nav";
 import Footer from "@/src/components/footer";
 import { FooterGate } from "@/src/components/footer-gate";
@@ -87,14 +87,8 @@ export default async function RootLayout({
 	return (
 		<html className={GeistSans.variable} lang="en" suppressHydrationWarning>
 			<head>
-				{process.env.NODE_ENV === "production" && (
-					<Script
-						data-domain="app.updatenight.com"
-						defer
-						src="https://data.amajor.ai/js/script.outbound-links.js"
-						strategy="afterInteractive"
-					/>
-				)}
+				{/* Never on a page whose address holds a reader's token. */}
+				<AnalyticsScript />
 			</head>
 			<body className="bg-background text-foreground antialiased">
 				<Providers offlineEnabled={isOfflineEnabled()}>

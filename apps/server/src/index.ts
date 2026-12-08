@@ -15,11 +15,12 @@ import {
 	type BetterAuthInstance,
 	createAuthMiddleware,
 } from "evlog/better-auth";
-import { type EvlogVariables, evlog } from "evlog/hono";
+import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { aiChat } from "./ai.ts";
 import { createMcpApplication } from "./mcp.ts";
+import { loggedPath, requestLog } from "./request-log.ts";
 import { startVectorStore } from "./vector-store.ts";
 
 initLogger({
@@ -74,10 +75,11 @@ server.use("/api/*", async (c, next) => {
 	await next();
 });
 
-server.use(evlog());
+// The request log never holds a reader's token (request-log.ts).
+server.use(requestLog());
 server.use("*", async (c, next) => {
 	await catalogStoreReady;
-	await identifyUser(c.get("log"), c.req.raw.headers, c.req.path);
+	await identifyUser(c.get("log"), c.req.raw.headers, loggedPath(c.req.path));
 	await next();
 });
 
