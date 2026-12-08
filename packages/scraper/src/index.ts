@@ -49,6 +49,7 @@ export { recordClick, recordOpen } from "./newsletter/events.ts";
 export {
 	importSubscribers,
 	importWaitlist,
+	SubscriberImportStoppedError,
 } from "./newsletter/import.ts";
 export {
 	parseSubscriberCsv,

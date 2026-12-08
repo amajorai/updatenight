@@ -359,14 +359,26 @@ adminNewsletter.patch(
 	}
 );
 
+// The uploaded list is read in memory and never stored: not the file, not a
+// row, not an address, in no file, log, audit line or error. A refused body
+// is answered without the validator's details, which can quote a value.
 adminNewsletter.post(
 	"/newsletter/import",
-	zValidator("json", importSchema),
+	zValidator("json", importSchema, (result, c) => {
+		if (!result.success) {
+			return c.json({ error: "Invalid request" }, 400);
+		}
+	}),
 	async (c) => {
 		await connectedDb();
-		const { importSubscribers, parseSubscriberCsv, SubscriberImportError } =
-			await import("@updatenight/scraper");
+		const {
+			importSubscribers,
+			parseSubscriberCsv,
+			SubscriberImportError,
+			SubscriberImportStoppedError,
+		} = await import("@updatenight/scraper");
 		const { csv, dryRun, mail, source } = c.req.valid("json");
+		const run = { source, bytes: csv.length, dryRun, mail };
 		try {
 			const result = await importSubscribers(parseSubscriberCsv(csv), source, {
 				dryRun,
@@ -375,14 +387,21 @@ adminNewsletter.post(
 			// One line per run, dry or not: who, when, from where and the
 			// counts. Never an address.
 			await audit(c, dryRun ? "import.dry-run" : "import", undefined, {
-				source,
-				bytes: csv.length,
+				...run,
 				...result,
 			});
 			return c.json(result);
 		} catch (error) {
 			if (error instanceof SubscriberImportError) {
 				return c.json({ error: error.message }, 400);
+			}
+			if (error instanceof SubscriberImportStoppedError) {
+				// The run's one line, with what surely went in.
+				await audit(c, "import.stopped", undefined, {
+					...run,
+					written: error.written,
+				});
+				return c.json({ error: error.message }, 503);
 			}
 			throw error;
 		}

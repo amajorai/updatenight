@@ -4,104 +4,50 @@
  * Only newsletter readers are written, never accounts. A dry run reads the
  * list and answers the counts a run would give, writing nothing. Running
  * an import twice adds nothing the second time.
+ *
+ * The rows live in memory only: nothing of an uploaded list is written to
+ * a file, a log or an error message. A database failure is answered with
+ * counts (SubscriberImportStoppedError), never with the driver's words,
+ * which can quote an address.
  */
-import { NewsletterSubscriber, Waitlist } from "@updatenight/db";
+import { Waitlist } from "@updatenight/db";
 import type {
 	ImportMailChoice,
 	SubscriberImportResult,
 	SubscriberSource,
-	SubscriberStatus,
 } from "@updatenight/types/newsletter";
 import { MAX_IMPORT_ROWS, SubscriberImportError } from "./import-csv.ts";
 import {
 	countsAfterWrite,
-	type ImportedSubscriberDoc,
 	type ImportRow,
 	importWrites,
-	insertOutcome,
-	type KnownReader,
 	planSubscriberImport,
 } from "./import-rows.ts";
-
-/** Rows per read and per bulk write: quick, and small enough to retry. */
-const BATCH = 1000;
+import { type ImportStore, mongoImportStore } from "./import-store.ts";
 
 export interface ImportRunOptions {
 	dryRun?: boolean;
 	mail?: ImportMailChoice;
 	now?: Date;
-}
-
-interface KnownRow {
-	_id: unknown;
-	email: string;
-	source: SubscriberSource;
-	status: SubscriberStatus;
-}
-
-/** The readers the list has for these stored addresses. */
-async function knownReaders(
-	emails: readonly string[]
-): Promise<Map<string, KnownReader>> {
-	const known = new Map<string, KnownReader>();
-	for (let start = 0; start < emails.length; start += BATCH) {
-		const rows = await NewsletterSubscriber.find({
-			email: { $in: emails.slice(start, start + BATCH) },
-		})
-			.select("email source status")
-			.lean<KnownRow[]>();
-		for (const row of rows) {
-			known.set(row.email, {
-				id: String(row._id),
-				source: row.source,
-				status: row.status,
-			});
-		}
-	}
-	return known;
-}
-
-/** Writes the new readers in batches; answers the indexes that were written. */
-async function insertNew(
-	docs: readonly ImportedSubscriberDoc[]
-): Promise<Set<number>> {
-	const written = new Set<number>();
-	for (let start = 0; start < docs.length; start += BATCH) {
-		const batch = docs.slice(start, start + BATCH);
-		let failure: unknown = null;
-		try {
-			await NewsletterSubscriber.bulkWrite(
-				batch.map((document) => ({ insertOne: { document } })),
-				{ ordered: false }
-			);
-		} catch (error) {
-			failure = error;
-		}
-		for (const index of insertOutcome(failure, batch.length)) {
-			written.add(start + index);
-		}
-	}
-	return written;
+	/** The reader list; the database by default, the tests pass one in memory. */
+	store?: ImportStore;
 }
 
 /**
- * Moves readers of an earlier Substack import who left that list since to
- * unsubscribed. The filter holds the state, so a reader who changed in
- * between is left alone.
+ * The import stopped at the database. The words hold counts only; the
+ * driver's error is not kept, not even as the cause, because it can quote
+ * an address and an error handler logs what it gets.
  */
-async function unsubscribeLeft(
-	ids: readonly string[],
-	now: Date
-): Promise<void> {
-	for (let start = 0; start < ids.length; start += BATCH) {
-		await NewsletterSubscriber.updateMany(
-			{
-				_id: { $in: ids.slice(start, start + BATCH) },
-				source: "substack",
-				status: { $in: ["pending", "active"] },
-			},
-			{ $set: { status: "unsubscribed", unsubscribedAt: now } }
+export class SubscriberImportStoppedError extends Error {
+	/** New readers known to be written before it stopped. */
+	readonly written: number;
+
+	constructor(written: number, planned: number) {
+		super(
+			`The import stopped at the database with ${written} of ${planned} new readers surely written. Run it again: what is written stays, and nobody is added twice`
 		);
+		this.name = "SubscriberImportStoppedError";
+		this.written = written;
 	}
 }
 
@@ -120,11 +66,14 @@ export async function importSubscribers(
 			`One import takes at most ${MAX_IMPORT_ROWS} rows`
 		);
 	}
+	const store = options.store ?? mongoImportStore;
 	const now = options.now ?? new Date();
 	const plan = planSubscriberImport(rows);
-	const known = await knownReaders(
-		plan.addresses.map((address) => address.email)
-	);
+	const known = await store
+		.knownReaders(plan.addresses.map((address) => address.email))
+		.catch(() => {
+			throw new SubscriberImportStoppedError(0, plan.addresses.length);
+		});
 	const writes = importWrites(plan, known, {
 		dryRun: options.dryRun === true,
 		mail: options.mail ?? "none",
@@ -134,8 +83,19 @@ export async function importSubscribers(
 	if (options.dryRun) {
 		return writes.counts;
 	}
-	await unsubscribeLeft(writes.unsubscribeIds, now);
-	return countsAfterWrite(writes, await insertNew(writes.inserts));
+	try {
+		await store.unsubscribeLeft(writes.unsubscribeIds, now);
+	} catch {
+		throw new SubscriberImportStoppedError(0, writes.inserts.length);
+	}
+	const written = await store.insertNew(writes.inserts);
+	if (written.failed) {
+		throw new SubscriberImportStoppedError(
+			written.indexes.size,
+			writes.inserts.length
+		);
+	}
+	return countsAfterWrite(writes, written.indexes);
 }
 
 interface WaitlistRow {

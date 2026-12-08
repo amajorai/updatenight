@@ -16,6 +16,14 @@ export const ADMIN_EMAIL = "admin@example.com";
 
 export class NewsletterSendError extends Error {}
 export class SubscriberImportError extends Error {}
+export class SubscriberImportStoppedError extends Error {
+	readonly written: number;
+
+	constructor(written: number) {
+		super(`The import stopped at the database with ${written} written`);
+		this.written = written;
+	}
+}
 
 export const issues: Row[] = [];
 export const readers: Row[] = [];
@@ -26,9 +34,17 @@ const calls: { name: string; args: unknown[] }[] = [];
 export const answers: {
 	halt: boolean;
 	importError: Error | null;
+	/** Thrown by the faked import run, after the file was read. */
+	importStopped: Error | null;
 	send: { started: boolean; reason?: string };
 	testError: Error | null;
-} = { halt: true, importError: null, send: { started: true }, testError: null };
+} = {
+	halt: true,
+	importError: null,
+	importStopped: null,
+	send: { started: true },
+	testError: null,
+};
 
 /** The counts the faked import answers: every row new. */
 function importCounts(
@@ -149,6 +165,7 @@ function issueOf(id: string) {
 mock.module("@updatenight/scraper", () => ({
 	NewsletterSendError,
 	SubscriberImportError,
+	SubscriberImportStoppedError,
 	newsletterOverview: (now: Date) => {
 		record("newsletterOverview", now);
 		return Promise.resolve({ counts: { active: 3 }, growth: [], issues: [] });
@@ -203,7 +220,9 @@ mock.module("@updatenight/scraper", () => ({
 		options: { dryRun: boolean; mail: string }
 	) => {
 		record("importSubscribers", rows, source, options);
-		return Promise.resolve(importCounts(rows.length, options));
+		return answers.importStopped
+			? Promise.reject(answers.importStopped)
+			: Promise.resolve(importCounts(rows.length, options));
 	},
 	importWaitlist: (options: { dryRun: boolean }) => {
 		record("importWaitlist", options);
@@ -264,4 +283,5 @@ export function resetAdminNewsletter() {
 	answers.testError = null;
 	answers.halt = true;
 	answers.importError = null;
+	answers.importStopped = null;
 }

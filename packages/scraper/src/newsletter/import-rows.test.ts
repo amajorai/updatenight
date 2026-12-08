@@ -104,6 +104,8 @@ describe("importWrites", () => {
 				daily: false,
 				source: "substack",
 				unsubscribedAt: NOW,
+				// Never mailed again, not even by the form's confirmation.
+				confirmRefusedAt: NOW,
 			},
 		]);
 		// A reader of an earlier Substack import who left is moved; a reader

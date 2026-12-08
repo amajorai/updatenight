@@ -11,6 +11,7 @@ import {
 	readers,
 	resetAdminNewsletter,
 	SubscriberImportError,
+	SubscriberImportStoppedError,
 	UNKNOWN_ID,
 } from "./admin-newsletter.fixtures.ts";
 
@@ -184,6 +185,38 @@ describe("imports", () => {
 			expect(refused.status).toBe(400);
 		}
 		expect(called("importSubscribers")).toBeUndefined();
+	});
+
+	it("never answers or logs an address of the file", async () => {
+		const address = "made-up.reader@example.com";
+		// A refused body: the validator's own answer would quote the value.
+		const refused = await call("/newsletter/import", {
+			method: "POST",
+			body: { csv: address, source: address, dryRun: true },
+		});
+		expect(refused.status).toBe(400);
+		expect(await refused.text()).toBe('{"error":"Invalid request"}');
+		// A run that stops at the database: one audit line, counts only.
+		answers.importStopped = new SubscriberImportStoppedError(3);
+		const stopped = await call("/newsletter/import", {
+			method: "POST",
+			body: { csv: address, source: "substack", dryRun: false },
+		});
+		expect(stopped.status).toBe(503);
+		expect(await stopped.text()).not.toContain(address);
+		expect(audits).toEqual([
+			expect.objectContaining({
+				action: "newsletter.import.stopped",
+				meta: {
+					source: "substack",
+					bytes: address.length,
+					dryRun: false,
+					mail: "none",
+					written: 3,
+				},
+			}),
+		]);
+		expect(JSON.stringify(audits)).not.toContain(address);
 	});
 
 	it("imports the site's old waitlist, dry or not", async () => {

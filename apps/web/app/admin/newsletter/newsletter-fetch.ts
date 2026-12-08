@@ -28,12 +28,16 @@ const STATUS_MESSAGES: Record<number, string> = {
 	413: "The file is too large for one import.",
 };
 
-/** Refusals (4xx) carry words for the admin; a server failure does not. */
+/**
+ * Refusals (4xx) carry words for the admin; a server failure does not,
+ * except a 503 of the API, which says in counts how far an import got.
+ */
 const SERVER_FAILURE = 500;
+const UNAVAILABLE = 503;
 
 /** The API's own message of a refusal, or a plain one for its status. */
 export async function refusalMessage(response: Response): Promise<string> {
-	if (response.status < SERVER_FAILURE) {
+	if (response.status < SERVER_FAILURE || response.status === UNAVAILABLE) {
 		try {
 			const body = (await response.json()) as { error?: unknown };
 			if (typeof body.error === "string" && body.error.trim() !== "") {

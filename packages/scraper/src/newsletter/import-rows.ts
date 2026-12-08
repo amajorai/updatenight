@@ -8,10 +8,12 @@
  *   already on the list; when any of its rows says the reader left the old
  *   list, the address counts as left;
  * - a reader who left the old list (Substack's email_disabled: unsubscribed
- *   or bounced) is stored as unsubscribed when the address is new, so the
- *   list knows never to mail it. A reader the list already has from an
- *   earlier Substack import is moved to unsubscribed; a reader who joined
- *   on this site keeps the choice they made here;
+ *   or bounced) is stored as unsubscribed and refused for the form
+ *   (confirmRefusedAt) when the address is new, so the list never mails it,
+ *   not even a confirmation email when somebody types the address into the
+ *   form. A reader the list already has from an earlier Substack import is
+ *   moved to the same state; a reader who joined on this site keeps the
+ *   choice they made here;
  * - any other address the list has stays exactly as it is, so an import
  *   never brings back a reader who left;
  * - the rest are new readers: confirmed readers of the weekly, or, when the
@@ -92,6 +94,8 @@ export interface KnownReader {
 /** A reader an import writes. */
 export interface ImportedSubscriberDoc {
 	confirmedAt?: Date;
+	/** Set for a reader who left the old list: the form never mails them. */
+	confirmRefusedAt?: Date;
 	daily: false;
 	email: string;
 	/** Set when the run asked for confirmation emails: the tick sends them. */
@@ -136,6 +140,7 @@ function newDoc(
 				daily: false,
 				source,
 				unsubscribedAt: now,
+				confirmRefusedAt: now,
 			}
 		: {
 				email: address.email,
