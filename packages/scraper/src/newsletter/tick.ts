@@ -1,0 +1,222 @@
+/**
+ * The newsletter's clock. On each tick, for each kind:
+ *
+ * - With NEWSLETTER_ENABLED it makes the draft of the next send a little
+ *   ahead of time (DRAFT_LEAD_MS), so an admin can read and edit it, and
+ *   makes the draft of the send that is due if there is none yet.
+ * - When the send path is open (automation.ts) it starts the due draft,
+ *   and picks up sends that a restart or a failing provider left behind.
+ *
+ * Off unless NEWSLETTER_ENABLED or NEWSLETTER_SEND_ENABLED is true. A wrong
+ * setting is logged once and the timer stays off. This file holds the rules
+ * only; scheduler.ts runs them on the database under the lease.
+ */
+import type {
+	IssueStatus,
+	NewsletterKind,
+} from "@updatenight/types/newsletter";
+import { NEWSLETTER_KINDS } from "@updatenight/types/newsletter";
+import { errorText } from "../error-text.ts";
+import { readSettings, sendBlockers } from "./automation.ts";
+import type { NewsletterSettings } from "./config.ts";
+import type { BuildIssueInput, BuildIssueResult } from "./issue.ts";
+import {
+	duePeriod,
+	HOUR_MS,
+	type IssuePeriod,
+	nextPeriod,
+} from "./schedule.ts";
+
+type Env = Record<string, string | undefined>;
+
+/** How often the server looks whether something is due. */
+export const NEWSLETTER_TICK_MS = 5 * 60 * 1000;
+/** Wait after server start before the first look, so a deploy settles. */
+export const NEWSLETTER_FIRST_TICK_MS = 60 * 1000;
+
+/**
+ * How long before its send a draft is made. The weekly a day ahead, so the
+ * owner can read it; the daily an hour ahead, so it misses little news.
+ */
+export const DRAFT_LEAD_MS: Record<NewsletterKind, number> = {
+	weekly: 24 * HOUR_MS,
+	daily: HOUR_MS,
+};
+
+export interface TickIssue {
+	id: string;
+	status: IssueStatus;
+}
+
+export interface TickDeps {
+	build: (input: BuildIssueInput) => Promise<BuildIssueResult>;
+	findIssue: (
+		kind: NewsletterKind,
+		periodKey: string
+	) => Promise<TickIssue | null>;
+	log: (line: string) => void;
+	resume: () => Promise<string[]>;
+	start: (issueId: string) => Promise<{ reason?: string; started: boolean }>;
+}
+
+export interface TickReport {
+	/** Drafts made by this tick, by slug. */
+	made: string[];
+	/** Sends picked up again, by issue id. */
+	resumed: string[];
+	/** Due periods with too few picks, stored as skipped, by slug. */
+	skippedEmpty: string[];
+	/** Sends started, by slug. */
+	started: string[];
+}
+
+/** Makes the issue of a period when it has none; answers it as stored. */
+async function draftOf(
+	period: IssuePeriod,
+	input: { now: Date; settings: NewsletterSettings },
+	deps: TickDeps,
+	report: TickReport
+): Promise<TickIssue | null> {
+	const found = await deps.findIssue(period.kind, period.periodKey);
+	if (found) {
+		return found;
+	}
+	const built = await deps.build({ ...input, period });
+	if (built.status === "made") {
+		report.made.push(period.slug);
+	} else if (built.status === "empty") {
+		report.skippedEmpty.push(period.slug);
+	}
+	return await deps.findIssue(period.kind, period.periodKey);
+}
+
+interface KindTick {
+	deps: TickDeps;
+	now: Date;
+	report: TickReport;
+	sendOpen: boolean;
+	settings: NewsletterSettings;
+}
+
+/** The due send of a kind: made when missing, started when it may go. */
+async function tickDue(kind: NewsletterKind, tick: KindTick): Promise<void> {
+	const { deps, now, report, settings } = tick;
+	const due = duePeriod(kind, settings, now);
+	if (!due) {
+		return;
+	}
+	const issue = await draftOf(due, { now, settings }, deps, report);
+	if (!(tick.sendOpen && issue?.status === "draft")) {
+		return;
+	}
+	const result = await deps.start(issue.id);
+	if (result.started) {
+		report.started.push(due.slug);
+	} else {
+		deps.log(`newsletter ${due.slug}: not started, ${result.reason}`);
+	}
+}
+
+/** The next send of a kind: its draft, once it is close enough. */
+async function tickNext(kind: NewsletterKind, tick: KindTick): Promise<void> {
+	const { deps, now, report, settings } = tick;
+	const next = nextPeriod(kind, settings, now);
+	if (next.scheduledAt.getTime() - now.getTime() <= DRAFT_LEAD_MS[kind]) {
+		await draftOf(next, { now, settings }, deps, report);
+	}
+}
+
+/** One look at the clock. The caller holds the lease. */
+export async function runNewsletterTick(
+	now: Date,
+	env: Env,
+	deps: TickDeps
+): Promise<TickReport> {
+	const report: TickReport = {
+		made: [],
+		resumed: [],
+		skippedEmpty: [],
+		started: [],
+	};
+	const read = readSettings(env);
+	if (!read.ok) {
+		deps.log(`newsletter: nothing done, ${read.error}`);
+		return report;
+	}
+	const tick: KindTick = {
+		deps,
+		now,
+		report,
+		settings: read.settings,
+		sendOpen: sendBlockers(env).length === 0,
+	};
+	if (read.settings.enabled) {
+		for (const kind of NEWSLETTER_KINDS) {
+			await tickDue(kind, tick);
+			await tickNext(kind, tick);
+		}
+	}
+	if (tick.sendOpen) {
+		report.resumed = await deps.resume();
+	}
+	return report;
+}
+
+export interface NewsletterSchedulerDeps {
+	clearTimer: (timer: unknown) => void;
+	log: (line: string) => void;
+	setTimer: (work: () => void, ms: number) => { unref?: () => void };
+	/** One tick: newsletterTick on the database in the server. */
+	tick: () => Promise<unknown>;
+}
+
+export interface NewsletterScheduler {
+	stop: () => void;
+	tick: () => Promise<void>;
+}
+
+/** Starts the tick timer; null when the newsletter is off. */
+export function startTickTimer(
+	source: Env,
+	deps: NewsletterSchedulerDeps
+): NewsletterScheduler | null {
+	const read = readSettings(source);
+	if (!read.ok) {
+		deps.log(`newsletter: scheduler off, ${read.error}`);
+		return null;
+	}
+	if (!(read.settings.enabled || read.settings.sendEnabled)) {
+		return null;
+	}
+	const work = deps.tick;
+	let timer: unknown = null;
+	let stopped = false;
+	const tick = async () => {
+		try {
+			await work();
+		} catch (error) {
+			deps.log(`newsletter: ${errorText(error, 300)}`);
+		}
+	};
+	const schedule = (ms: number) => {
+		if (stopped) {
+			return;
+		}
+		const handle = deps.setTimer(() => {
+			tick().finally(() => schedule(NEWSLETTER_TICK_MS));
+		}, ms);
+		handle.unref?.();
+		timer = handle;
+	};
+	schedule(NEWSLETTER_FIRST_TICK_MS);
+	deps.log(
+		`newsletter: scheduler on (drafts ${read.settings.enabled ? "on" : "off"}, sending ${read.settings.sendEnabled ? "on" : "off"})`
+	);
+	return {
+		tick,
+		stop: () => {
+			stopped = true;
+			deps.clearTimer(timer);
+		},
+	};
+}

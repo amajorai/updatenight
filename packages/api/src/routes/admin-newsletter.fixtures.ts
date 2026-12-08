@@ -1,0 +1,254 @@
+// The fakes and the app the admin newsletter route tests share: the database
+// models and the scraper functions are replaced, the route itself is real.
+import { mock } from "bun:test";
+import { Hono } from "hono";
+import type { AppEnv } from "../types.ts";
+
+type Row = Record<string, unknown> & { _id: string };
+
+export const ISSUE_ID = "a00000000000000000000001";
+export const SENT_ID = "a00000000000000000000002";
+export const READER_ID = "b00000000000000000000001";
+export const GONE_ID = "b00000000000000000000002";
+export const PENDING_ID = "b00000000000000000000003";
+export const UNKNOWN_ID = "f00000000000000000000009";
+export const ADMIN_EMAIL = "admin@example.com";
+
+export class NewsletterSendError extends Error {}
+export class SubscriberImportError extends Error {}
+
+export const issues: Row[] = [];
+export const readers: Row[] = [];
+export const audits: Record<string, unknown>[] = [];
+const calls: { name: string; args: unknown[] }[] = [];
+
+/** What the faked send and import functions answer; each test sets its own. */
+export const answers: {
+	halt: boolean;
+	importError: Error | null;
+	send: { started: boolean; reason?: string };
+	testError: Error | null;
+} = { halt: true, importError: null, send: { started: true }, testError: null };
+
+/** True when no faked function ran (the guard tests). */
+export function nothingCalled(): boolean {
+	return calls.length === 0;
+}
+
+function record(name: string, ...args: unknown[]) {
+	calls.push({ name, args });
+}
+
+export function called(name: string): unknown[] | undefined {
+	return calls.find((call) => call.name === name)?.args;
+}
+
+/** A findOneAndUpdate on rows: the first row the filter picks gets the $set. */
+function updateOne(rows: Row[]) {
+	return (
+		filter: { _id: string; status: string | { $in: string[] } },
+		update: { $set: Record<string, unknown> }
+	) => {
+		const allowed =
+			typeof filter.status === "string" ? [filter.status] : filter.status.$in;
+		const row = rows.find(
+			(item) =>
+				item._id === filter._id && allowed.includes(item.status as string)
+		);
+		if (row) {
+			Object.assign(row, update.$set);
+		}
+		return { lean: () => Promise.resolve(row ?? null) };
+	};
+}
+
+function exists(rows: Row[]) {
+	return (filter: { _id: string }) =>
+		Promise.resolve(
+			rows.some((row) => row._id === filter._id) ? { _id: filter._id } : null
+		);
+}
+
+// The rest of the database package stays real (and unconnected), so route
+// tests that run in the same process after this one still find its exports.
+// A test database on the test port, never the dev database.
+process.env.DATABASE_URL ??=
+	"mongodb://127.0.0.1:27018/updatenight-admin-tests";
+process.env.BETTER_AUTH_SECRET ??=
+	"admin-route-test-secret-with-more-than-32-characters";
+process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
+const realDb = await import("@updatenight/db");
+
+mock.module("@updatenight/db", () => ({
+	...realDb,
+	connectMongo: () => Promise.resolve(),
+	AuditLog: {
+		create: (doc: Record<string, unknown>) => {
+			audits.push(doc);
+			return Promise.resolve(doc);
+		},
+	},
+	NewsletterIssue: {
+		findOneAndUpdate: updateOne(issues),
+		exists: exists(issues),
+	},
+}));
+
+/**
+ * Stands in for the scraper's removal of a reader (reader-writes.ts, tested
+ * there against a database) and writes what it writes: a reader who never
+ * confirmed leaves with the refusal set.
+ */
+function removeReader(id: string): Promise<"kept" | "missing" | "removed"> {
+	record("removeReader", id);
+	const row = readers.find((item) => item._id === id);
+	if (!row) {
+		return Promise.resolve("missing");
+	}
+	if (row.status !== "active" && row.status !== "pending") {
+		return Promise.resolve("kept");
+	}
+	const now = new Date();
+	Object.assign(row, {
+		...(row.status === "pending" ? { confirmRefusedAt: now } : {}),
+		status: "unsubscribed",
+		unsubscribedAt: now,
+	});
+	return Promise.resolve("removed");
+}
+
+function issueOf(id: string) {
+	const row = issues.find((item) => item._id === id);
+	return row
+		? {
+				id,
+				kind: "weekly",
+				status: row.status,
+				content: { subject: row["content.subject"] ?? "Seven tools" },
+			}
+		: null;
+}
+
+mock.module("@updatenight/scraper", () => ({
+	NewsletterSendError,
+	SubscriberImportError,
+	newsletterOverview: (now: Date) => {
+		record("newsletterOverview", now);
+		return Promise.resolve({ counts: { active: 3 }, growth: [], issues: [] });
+	},
+	newsletterAutomation: () => ({ enabled: false, sendBlockedBy: ["off"] }),
+	nextSendTimes: () => ({
+		weekly: "2026-12-12T02:00:00.000Z",
+		daily: "2026-12-05T12:00:00.000Z",
+	}),
+	issueDetail: (id: string) => Promise.resolve(issueOf(id)),
+	// Rendering the email is async (the template renders React email).
+	previewIssueHtml: (issue: { id: string }) =>
+		Promise.resolve(`<html>${issue.id}</html>`),
+	ensureIssueDraft: (kind: string, options: unknown) => {
+		record("ensureIssueDraft", kind, options);
+		return Promise.resolve({ issueId: ISSUE_ID, status: "made" });
+	},
+	sendIssueTest: (id: string, to: string) => {
+		record("sendIssueTest", id, to);
+		return answers.testError
+			? Promise.reject(answers.testError)
+			: Promise.resolve({ providerId: "p1" });
+	},
+	startIssueSend: (id: string) => {
+		record("startIssueSend", id);
+		return Promise.resolve(answers.send);
+	},
+	haltIssue: (id: string, reason: string) => {
+		record("haltIssue", id, reason);
+		return Promise.resolve(answers.halt);
+	},
+	removeReader,
+	listSubscribers: (query: unknown) => {
+		record("listSubscribers", query);
+		return Promise.resolve({ subscribers: [], total: 0, page: 1 });
+	},
+	async *subscribersCsv() {
+		yield "address,status\r\n";
+		// The next line comes from the next batch of the cursor.
+		await Promise.resolve();
+		yield "ann@example.com,active\r\n";
+	},
+	parseSubscriberCsv: (text: string) => {
+		if (answers.importError) {
+			throw answers.importError;
+		}
+		return text.split("\n").map((email) => ({ email, disabled: false }));
+	},
+	importSubscribers: (rows: unknown[], source: string) => {
+		record("importSubscribers", rows, source);
+		return Promise.resolve({
+			total: rows.length,
+			imported: rows.length,
+			existing: 0,
+			invalid: 0,
+			skipped: 0,
+		});
+	},
+	importWaitlist: () => {
+		record("importWaitlist");
+		return Promise.resolve({
+			total: 4,
+			imported: 1,
+			existing: 3,
+			invalid: 0,
+			skipped: 0,
+		});
+	},
+}));
+
+const route = await import("./admin-newsletter.ts");
+export const { streamOf } = route;
+
+// The real API sets the user from the session; here a header picks the role.
+const app = new Hono<AppEnv>();
+app.use("*", async (c, next) => {
+	const role = c.req.header("x-test-role");
+	c.set("user", role ? { id: "u1", email: ADMIN_EMAIL, role } : null);
+	await next();
+});
+app.route("/", route.adminNewsletter);
+
+export function call(
+	path: string,
+	init: { method?: string; body?: unknown; role?: string } = {}
+) {
+	const headers: Record<string, string> = {
+		"Content-Type": "application/json",
+	};
+	const role = init.role === undefined ? "admin" : init.role;
+	if (role) {
+		headers["x-test-role"] = role;
+	}
+	return app.request(path, {
+		method: init.method ?? "GET",
+		headers,
+		body: init.body === undefined ? undefined : JSON.stringify(init.body),
+	});
+}
+
+/** Puts the rows and answers back before each test. */
+export function resetAdminNewsletter() {
+	issues.length = 0;
+	issues.push(
+		{ _id: ISSUE_ID, status: "draft" },
+		{ _id: SENT_ID, status: "sent" }
+	);
+	readers.length = 0;
+	readers.push(
+		{ _id: READER_ID, status: "active" },
+		{ _id: GONE_ID, status: "bounced" },
+		{ _id: PENDING_ID, status: "pending" }
+	);
+	audits.length = 0;
+	calls.length = 0;
+	answers.send = { started: true };
+	answers.testError = null;
+	answers.halt = true;
+	answers.importError = null;
+}

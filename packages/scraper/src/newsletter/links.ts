@@ -1,0 +1,111 @@
+/**
+ * The links of one email. Every reader gets their own: clicks go through
+ * the tracking address of their delivery, and the unsubscribe and settings
+ * links carry a token signed for them alone. Without a usable signing
+ * secret this throws, so an email never goes out with a link that does
+ * not work.
+ */
+import {
+	type NewsletterTokenKeys,
+	signClickToken,
+	signManageToken,
+	signOpenToken,
+} from "@updatenight/db/newsletter-tokens";
+import type { NewsletterSettings } from "./config.ts";
+import type { RenderLinks } from "./template.ts";
+
+type Origins = Pick<NewsletterSettings, "apiUrl" | "siteUrl">;
+
+export interface RecipientLinks extends RenderLinks {
+	/** Where a mail program posts the one-click unsubscribe (RFC 8058). */
+	oneClickUnsubscribeUrl: string;
+}
+
+export interface RecipientLinkInput {
+	deliveryId: string;
+	/** The stored links of the issue, in the order of the tracking indexes. */
+	issueLinks: readonly { url: string }[];
+	keys: NewsletterTokenKeys | null;
+	settings: Origins;
+	slug: string;
+	subscriberId: string;
+}
+
+/** The pages every email points to, whoever reads it. */
+function sharedLinks(settings: Origins, slug: string) {
+	return {
+		siteUrl: settings.siteUrl,
+		webViewUrl: `${settings.siteUrl}/newsletter/${slug}`,
+		upgradeUrl: `${settings.siteUrl}/pricing`,
+	};
+}
+
+/** Links with real signed tokens, for an email that goes to a reader. */
+export function recipientLinks(input: RecipientLinkInput): RecipientLinks {
+	const { deliveryId, keys, settings, subscriberId } = input;
+	const manage = signManageToken(keys, { subscriberId, deliveryId });
+	const open = signOpenToken(keys, { deliveryId });
+	const indexes = new Map<string, number>();
+	for (const [index, link] of input.issueLinks.entries()) {
+		if (!indexes.has(link.url)) {
+			indexes.set(link.url, index);
+		}
+	}
+	const api = `${settings.apiUrl}/api/newsletter`;
+	return {
+		...sharedLinks(settings, input.slug),
+		openPixelUrl: `${api}/o/${open}.gif`,
+		unsubscribeUrl: unsubscribePageUrl(settings, manage),
+		preferencesUrl: `${settings.siteUrl}/newsletter/preferences?token=${manage}`,
+		oneClickUnsubscribeUrl: oneClickUnsubscribeUrl(settings, manage),
+		// An address that is not a stored link of the issue is not tracked.
+		track: (url) => {
+			const linkIndex = indexes.get(url);
+			return linkIndex === undefined
+				? url
+				: `${api}/c/${signClickToken(keys, { deliveryId, linkIndex })}`;
+		},
+	};
+}
+
+/**
+ * Links without tokens and without tracking, for the admin preview and a
+ * test email. Unsubscribe and settings lead to the newsletter page, where
+ * nothing can be changed without a token.
+ */
+export function plainLinks(settings: Origins, slug: string): RenderLinks {
+	return {
+		...sharedLinks(settings, slug),
+		openPixelUrl: null,
+		unsubscribeUrl: `${settings.siteUrl}/newsletter`,
+		preferencesUrl: `${settings.siteUrl}/newsletter`,
+		track: (url) => url,
+	};
+}
+
+/** The confirmation page of one subscriber. */
+export function confirmUrl(settings: Origins, token: string): string {
+	return `${settings.siteUrl}/newsletter/confirm?token=${token}`;
+}
+
+/** The unsubscribe page of a manage token. It asks before it changes anything. */
+export function unsubscribePageUrl(
+	settings: Pick<Origins, "siteUrl">,
+	manageToken: string
+): string {
+	return `${settings.siteUrl}/newsletter/unsubscribe?token=${manageToken}`;
+}
+
+/**
+ * The List-Unsubscribe address of a manage token. A mail program posts to
+ * it to unsubscribe in one click (RFC 8058). One that cannot post opens it
+ * in a browser instead, and that GET only leads on to the unsubscribe page,
+ * so a person sees a page and not an API answer, and a link scanner changes
+ * nothing.
+ */
+export function oneClickUnsubscribeUrl(
+	settings: Origins,
+	manageToken: string
+): string {
+	return `${settings.apiUrl}/api/newsletter/u/${manageToken}`;
+}
