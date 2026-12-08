@@ -1,3 +1,4 @@
+import { SITE_HOST } from "@/src/lib/site";
 import { LOGO_DATA_URI } from "./logo";
 import {
 	AccentText,
@@ -10,7 +11,6 @@ import {
 	Sky,
 	Tile,
 } from "./og-parts";
-import { SITE_HOST } from "@/src/lib/site";
 import { CLAMP, Clock } from "./og-templates-shared";
 import { fitTitle, hueFor, INK, oklch } from "./og-theme";
 

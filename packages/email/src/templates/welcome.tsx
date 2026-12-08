@@ -56,10 +56,7 @@ export function WelcomeEmail({ name, siteUrl }: WelcomeEmailProps) {
 						<Text
 							style={{ color: "#aaa", fontSize: "14px", marginTop: "24px" }}
 						>
-							<Link
-								href={siteLink(siteUrl)}
-								style={{ color: "#F5C518" }}
-							>
+							<Link href={siteLink(siteUrl)} style={{ color: "#F5C518" }}>
 								Browse the catalog
 							</Link>
 						</Text>

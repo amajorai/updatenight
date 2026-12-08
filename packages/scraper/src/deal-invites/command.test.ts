@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
 import {
-	dryRunLinks,
 	defaultOutDir,
+	dryRunLinks,
 	formatRunResult,
 	isLocalMongoUrl,
 	LOCAL_MONGO_PORT,

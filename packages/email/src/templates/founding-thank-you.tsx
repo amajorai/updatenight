@@ -16,7 +16,10 @@ interface FoundingThankYouEmailProps {
 	siteUrl: string;
 }
 
-export function FoundingThankYouEmail({ name, siteUrl }: FoundingThankYouEmailProps) {
+export function FoundingThankYouEmail({
+	name,
+	siteUrl,
+}: FoundingThankYouEmailProps) {
 	return (
 		<Html>
 			<Head />
@@ -55,10 +58,7 @@ export function FoundingThankYouEmail({ name, siteUrl }: FoundingThankYouEmailPr
 						<Text
 							style={{ color: "#aaa", fontSize: "14px", marginTop: "24px" }}
 						>
-							<Link
-								href={siteLink(siteUrl)}
-								style={{ color: "#F5C518" }}
-							>
+							<Link href={siteLink(siteUrl)} style={{ color: "#F5C518" }}>
 								Start browsing
 							</Link>
 						</Text>
