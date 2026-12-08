@@ -119,6 +119,7 @@ describe("provider webhook", () => {
 			providerId: "p-1",
 			hard: true,
 			readerStatus: null,
+			recipients: [],
 		});
 	});
 

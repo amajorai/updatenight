@@ -8,6 +8,8 @@
  * A confirmation email has no delivery row. Its reader is found by the
  * provider's id of the email, which confirmation-requests.ts keeps on the
  * reader row, and only what the event means for the reader is written.
+ * When no row has the id at all, a bounce, spam report or suppression finds
+ * the reader by the event's recipient address.
  *
  * Every count moves on a change of the row only (a filter on the old
  * value), so a replayed webhook event counts once.
@@ -226,7 +228,38 @@ async function applyToConfirmation(
 	})
 		.select("_id")
 		.lean<{ _id: unknown } | null>();
-	return reader ? markReader(reader._id, status, now) : false;
+	if (reader) {
+		return markReader(reader._id, status, now);
+	}
+	return await applyToRecipients(event.recipients, status, now);
+}
+
+/**
+ * The last way to the reader: by the address the event names. A delivery
+ * the provider already had when it was handed over again is marked sent
+ * without the provider's id, and a test email has no delivery row, so a
+ * bounce or spam report of either matches no id. The reader with that
+ * address (stored normalised) is marked all the same. True when one
+ * changed.
+ */
+async function applyToRecipients(
+	recipients: readonly string[],
+	status: "bounced" | "complained",
+	now: Date
+): Promise<boolean> {
+	if (recipients.length === 0) {
+		return false;
+	}
+	const readers = await NewsletterSubscriber.find({
+		email: { $in: [...recipients] },
+	})
+		.select("_id")
+		.lean<{ _id: unknown }[]>();
+	let changed = false;
+	for (const row of readers) {
+		changed = (await markReader(row._id, status, now)) || changed;
+	}
+	return changed;
 }
 
 /**

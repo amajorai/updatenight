@@ -1,6 +1,10 @@
 "use client";
 
-import type { IssueLink, IssueStats } from "@updatenight/types/newsletter";
+import {
+	type IssueLink,
+	type IssueStats,
+	UNANSWERED_LEFT_OUT_REASON,
+} from "@updatenight/types/newsletter";
 import { AdminSection } from "@updatenight/ui/components/admin/admin-page";
 import {
 	clickRate,
@@ -44,6 +48,15 @@ export function IssueNumbers({ stats }: { stats: IssueStats }) {
 				<Row label="Bounced" value={formatCount(stats.bounced)} />
 				<Row label="Marked as spam" value={formatCount(stats.complained)} />
 				<Row label="Failed" value={formatCount(stats.failed)} />
+				<Row
+					label="Left out after no answer"
+					value={formatCount(stats.leftOut)}
+				/>
+				{stats.leftOut > 0 ? (
+					<p className="pb-2 text-[13px] text-foreground/55">
+						{UNANSWERED_LEFT_OUT_REASON}.
+					</p>
+				) : null}
 			</RowsPanel>
 		</AdminSection>
 	);

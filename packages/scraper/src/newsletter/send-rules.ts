@@ -19,6 +19,21 @@ export const LOCK_TTL_MS = 5 * 60 * 1000;
 /** A claimed row older than this belongs to a run that died; it is sent again. */
 export const CLAIM_STALE_MS = LOCK_TTL_MS;
 
+/**
+ * How long after a first try with no answer a row may still be tried.
+ * Resend keeps an idempotency key for 24 hours (provider-resend.ts), so a
+ * later try with the same key could deliver the email a second time; an
+ * hour is kept as a margin for clocks and a try in flight.
+ */
+export const UNANSWERED_RETRY_MS = 23 * 60 * 60 * 1000;
+
+/** Whether a row whose first unanswered try was at `triedAt` is past retrying. */
+export function pastRetryWindow(triedAt: Date | null, now: Date): boolean {
+	return (
+		triedAt !== null && now.getTime() - triedAt.getTime() >= UNANSWERED_RETRY_MS
+	);
+}
+
 /** The bounce and complaint limits count only after this many emails. */
 export const HEALTH_MIN_SENT = 200;
 /** More hard bounces than this share of the emails sent stops the issue. */

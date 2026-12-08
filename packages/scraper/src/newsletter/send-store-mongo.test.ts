@@ -6,6 +6,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
 import { randomBytes } from "node:crypto";
+import { UNANSWERED_LEFT_OUT_REASON } from "@updatenight/types/newsletter";
 import {
 	acquireLease,
 	LEASE_COLLECTION,
@@ -196,6 +197,57 @@ describe("mongoSendStore", () => {
 		expect(stored?.providerId).toBe("em_1");
 		expect(stored?.claimedAt).toBeUndefined();
 	});
+
+	integration(
+		"keeps the earliest unanswered try and leaves a row out once",
+		async () => {
+			const issueId = await issue();
+			await reader();
+			await store.queueDeliveries(
+				issueId,
+				await store.recipientPage("weekly", null, 50)
+			);
+			const stale = later(-LOCK_TTL_MS);
+			const first = await store.claimDelivery(issueId, NOW, stale);
+			expect(first?.triedAt).toBeNull();
+			if (!first) {
+				return;
+			}
+			// A refused try is not a try with no answer.
+			await store.releaseDelivery(first.id, "not-sent");
+			const again = await store.claimDelivery(issueId, later(MINUTE), stale);
+			expect(again?.triedAt).toBeNull();
+			await store.releaseDelivery(first.id, "unanswered");
+			// A run that claims it later and dies leaves a later claim behind.
+			await store.claimDelivery(issueId, later(2 * MINUTE), stale);
+			const retaken = await store.claimDelivery(
+				issueId,
+				later(2 * MINUTE + LOCK_TTL_MS + 1),
+				later(2 * MINUTE + 1)
+			);
+			expect(retaken?.triedAt).toEqual(later(MINUTE));
+			if (!retaken) {
+				return;
+			}
+			await store.leaveOutUnanswered(retaken, issueId);
+			await store.leaveOutUnanswered(retaken, issueId);
+			const row = await NewsletterIssue.findById(issueId).lean<{
+				stats: { leftOut: number };
+			}>();
+			expect(row?.stats.leftOut).toBe(1);
+			const stored = await NewsletterDelivery.findById(first.id).lean<{
+				claimedAt?: Date;
+				error: string;
+				status: string;
+			}>();
+			expect(stored).toMatchObject({
+				status: "left-out",
+				error: UNANSWERED_LEFT_OUT_REASON,
+			});
+			expect(stored?.claimedAt).toBeUndefined();
+			expect(await store.pendingDeliveries(issueId)).toBe(0);
+		}
+	);
 
 	integration("moves an issue only from the state it is in", async () => {
 		const draft = await issue("draft");

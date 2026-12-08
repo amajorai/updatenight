@@ -18,7 +18,7 @@ function event(
 			email_id: emailId,
 			created_at: NOW.toISOString(),
 			from: "Update Night <hello@updatenight.com>",
-			to: ["auth-test@updatenight.com"],
+			to: ["Reader@Example.com"],
 			subject: "This week",
 			...extra,
 		},
@@ -34,6 +34,7 @@ const read = (
 	providerId: "e1",
 	hard: true,
 	readerStatus: null,
+	recipients: ["reader@example.com"],
 	...extra,
 });
 
@@ -77,6 +78,19 @@ describe("provider event bodies", () => {
 		expect(of("not json")).toBeNull();
 		expect(of(JSON.stringify({ type: "email.bounced", data: {} }))).toBeNull();
 		expect(of(event("email.bounced", "x".repeat(201)))).toBeNull();
+	});
+
+	it("reads the recipients as valid normalised addresses, whatever their shape", () => {
+		const recipients = (to: unknown) =>
+			of(event("email.bounced", "e1", { to }))?.recipients;
+		expect(recipients(" One@Example.com ")).toEqual(["one@example.com"]);
+		expect(
+			recipients(["a@example.com", "A@example.com", "not an address", 7])
+		).toEqual(["a@example.com"]);
+		expect(recipients({ address: "a@example.com" })).toEqual([]);
+		expect(recipients(undefined)).toEqual([]);
+		// An odd recipient list never costs the event its email id.
+		expect(of(event("email.bounced", "e1", { to: 42 }))?.providerId).toBe("e1");
 	});
 
 	it("keeps the call id only when there is a usable one", () => {

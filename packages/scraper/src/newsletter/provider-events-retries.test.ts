@@ -49,6 +49,7 @@ const tryOf = (
 			providerId,
 			hard: true,
 			readerStatus,
+			recipients: [],
 		},
 		deps
 	);

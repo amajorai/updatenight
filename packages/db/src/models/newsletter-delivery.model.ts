@@ -23,6 +23,10 @@ const newsletterDeliverySchema = new Schema(
 		// Set by the run that is about to send this row, so two runs never
 		// hand the same email over.
 		claimedAt: { type: Date },
+		// The first try that got no answer: a run that died after the claim,
+		// or a provider that did not answer. The provider keeps its key for
+		// 24 hours, so 23 hours after this the row is left out, not tried.
+		triedAt: { type: Date },
 		provider: { type: String },
 		providerId: { type: String },
 		sentAt: { type: Date },

@@ -101,6 +101,7 @@ const newsletterIssueSchema = new Schema(
 			sent: { type: Number, default: 0 },
 			delivered: { type: Number, default: 0 },
 			failed: { type: Number, default: 0 },
+			leftOut: { type: Number, default: 0 },
 			opened: { type: Number, default: 0 },
 			opens: { type: Number, default: 0 },
 			clicked: { type: Number, default: 0 },

@@ -64,7 +64,19 @@ export interface ClaimedDelivery {
 	id: string;
 	subscriberId: string;
 	to: string;
+	/**
+	 * The first try of this row that got no answer, or null: the claim of a
+	 * run that died, or a handover the provider did not answer.
+	 */
+	triedAt: Date | null;
 }
+
+/**
+ * Why a claimed row is given back. "unanswered": it was handed over and no
+ * answer came, so it may have gone out and its try is kept. "not-sent": it
+ * did not go out (not made, or refused before delivery).
+ */
+export type ReleaseOutcome = "not-sent" | "unanswered";
 
 export interface SendStore {
 	/**
@@ -72,7 +84,10 @@ export interface SendStore {
 	 * on) to "sending". False when the issue is in another state by now.
 	 */
 	beginSend(issueId: string, from: IssueStatus, now: Date): Promise<boolean>;
-	/** Takes the next queued row whose claim is missing or older than `staleBefore`. */
+	/**
+	 * Takes the next queued row whose claim is missing or older than
+	 * `staleBefore`. A stale claim counts as a try with no answer (triedAt).
+	 */
 	claimDelivery(
 		issueId: string,
 		now: Date,
@@ -85,6 +100,11 @@ export interface SendStore {
 	finishIssue(issueId: string, held: Date, now: Date): Promise<boolean>;
 	/** "sending" to "halted" with a reason; the lock is let go. */
 	haltIssue(issueId: string, reason: string): Promise<boolean>;
+	/**
+	 * Closes a queued row past its retry window as "left-out" with
+	 * UNANSWERED_LEFT_OUT_REASON, and counts it in stats.leftOut, once.
+	 */
+	leaveOutUnanswered(delivery: ClaimedDelivery, issueId: string): Promise<void>;
 	loadIssue(issueId: string): Promise<SendIssue | null>;
 	/**
 	 * Takes the send lock of a "sending" issue when nobody holds it. The
@@ -121,8 +141,11 @@ export interface SendStore {
 		afterId: string | null,
 		limit: number
 	): Promise<RecipientRow[]>;
-	/** Gives a claimed row back, untouched, for a later try. */
-	releaseDelivery(deliveryId: string): Promise<void>;
+	/**
+	 * Gives a claimed row back for a later try. After an "unanswered" try
+	 * the claim time becomes triedAt unless an earlier try set it.
+	 */
+	releaseDelivery(deliveryId: string, outcome: ReleaseOutcome): Promise<void>;
 	releaseIssue(issueId: string, held: Date): Promise<void>;
 	/**
 	 * Moves the lock on and answers the issue's numbers; null when the lock

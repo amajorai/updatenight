@@ -10,7 +10,12 @@
  * idempotency key, and writes the answer on the row. A run that dies between
  * the handover and the answer leaves the row queued; the next run sends it
  * with the same key, and the provider does not deliver it twice.
-
+ *
+ * The provider keeps that key for 24 hours only. A row whose first try got
+ * no answer (a run that died, a provider that did not answer) is tried
+ * again only within 23 hours of that try; after that it is closed as left
+ * out, with a reason the admin's issue report shows (send-rules.ts,
+ * pastRetryWindow).
  */
 import type { NewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
 import { errorText } from "../error-text.ts";
@@ -32,6 +37,7 @@ import {
 	LOCK_TTL_MS,
 	MAX_REFUSED_IN_A_ROW,
 	MAX_UNAVAILABLE_IN_A_ROW,
+	pastRetryWindow,
 	retryDelayMs,
 	sendIntervalMs,
 } from "./send-rules.ts";
@@ -63,7 +69,10 @@ export type SendOutcome =
 	| "sent";
 
 export interface SendRunResult {
-	/** Queued readers who left the list (or lost the plan) before their email. */
+	/**
+	 * Queued readers left out: they left the list or lost the plan before
+	 * their email, or their first try got no answer for 23 hours.
+	 */
 	dropped: number;
 	failed: number;
 	outcome: SendOutcome;
@@ -185,6 +194,11 @@ class SendRun {
 	private async sendOne(delivery: ClaimedDelivery): Promise<boolean> {
 		const { store } = this.deps;
 		const now = this.deps.clock();
+		if (pastRetryWindow(delivery.triedAt, now)) {
+			await store.leaveOutUnanswered(delivery, this.issue.id);
+			this.result.dropped++;
+			return true;
+		}
 		const reader = await stillReceives(
 			store,
 			delivery.subscriberId,
@@ -202,7 +216,7 @@ class SendRun {
 		} catch (error) {
 			// The same template and secret make every reader's email: when
 			// one cannot be made, none can.
-			await store.releaseDelivery(delivery.id);
+			await store.releaseDelivery(delivery.id, "not-sent");
 			await this.halt(`${HALT_REASONS.render} (${errorText(error, 200)})`);
 			return false;
 		}
@@ -226,7 +240,7 @@ class SendRun {
 				if (this.refusedInRow >= MAX_REFUSED_IN_A_ROW) {
 					// Not this reader's fault: the row stays queued for when
 					// the mail is fixed.
-					await store.releaseDelivery(delivery.id);
+					await store.releaseDelivery(delivery.id, "not-sent");
 					await this.halt(`${HALT_REASONS.refusedInRow} (${answer.error})`);
 					return false;
 				}
@@ -237,11 +251,12 @@ class SendRun {
 				this.result.failed++;
 				return true;
 			case "halt":
-				await store.releaseDelivery(delivery.id);
+				await store.releaseDelivery(delivery.id, "not-sent");
 				await this.halt(answer.reason);
 				return false;
 			default:
-				await store.releaseDelivery(delivery.id);
+				// No answer: the provider may have the email, so the try counts.
+				await store.releaseDelivery(delivery.id, "unanswered");
 				this.unavailableInRow++;
 				if (this.unavailableInRow >= MAX_UNAVAILABLE_IN_A_ROW) {
 					this.result.outcome = "paused";

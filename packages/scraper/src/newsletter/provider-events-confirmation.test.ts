@@ -64,6 +64,7 @@ const report = (
 			providerId,
 			hard: true,
 			readerStatus: null,
+			recipients: [],
 			...extra,
 		},
 		{ now: at(MINUTE) }
@@ -156,6 +157,7 @@ describe("a spam report that comes again", () => {
 				providerId,
 				hard: true,
 				readerStatus: null,
+				recipients: [],
 			},
 			{ now }
 		);

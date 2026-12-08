@@ -10,6 +10,7 @@ import {
 	type IssueStatus,
 	type NewsletterKind,
 	type SubscriberStatus,
+	UNANSWERED_LEFT_OUT_REASON,
 } from "@updatenight/types/newsletter";
 import { loadNewsletterSettings } from "./config.ts";
 import type { NewsletterMessage, NewsletterProvider } from "./provider.ts";
@@ -18,6 +19,7 @@ import type {
 	ClaimedDelivery,
 	ReaderNow,
 	RecipientRow,
+	ReleaseOutcome,
 	SendIssue,
 	SendStore,
 } from "./send-store.ts";
@@ -26,6 +28,14 @@ export const TOKEN_SECRET = "send-loop-test-secret-0123456789abcdefghij";
 export const KEYS = { current: TOKEN_SECRET };
 export const SETTINGS = loadNewsletterSettings({ NODE_ENV: "test" });
 export const NOW = new Date("2026-12-05T02:00:00.000Z");
+
+/** The earlier of two times, as Mongo's $min of a field and a missing one. */
+function earlier(a: Date | null | undefined, b: Date | null): Date | null {
+	if (!(a && b)) {
+		return a ?? b;
+	}
+	return a.getTime() <= b.getTime() ? a : b;
+}
 
 let nextId = 0;
 /** A fresh lower-case 24 character id, in creation order. */
@@ -77,9 +87,11 @@ export interface MemoryDelivery {
 	provider?: string;
 	providerId?: string | null;
 	sentAt?: Date;
-	status: "failed" | "queued" | "sent";
+	status: "failed" | "left-out" | "queued" | "sent";
 	subscriberId: string;
 	to: string;
+	/** The first try with no answer, as the database keeps it. */
+	triedAt?: Date | null;
 }
 
 export interface MemoryPlan {
@@ -307,11 +319,14 @@ export class MemorySendStore implements SendStore {
 		if (!row) {
 			return Promise.resolve(null);
 		}
+		// A stale claim was a try whose answer never came.
+		row.triedAt = earlier(row.triedAt, row.claimedAt);
 		row.claimedAt = now;
 		const claimed: ClaimedDelivery = {
 			id: row.id,
 			subscriberId: row.subscriberId,
 			to: row.to,
+			triedAt: row.triedAt,
 		};
 		return Promise.resolve(claimed);
 	}
@@ -365,10 +380,24 @@ export class MemorySendStore implements SendStore {
 		return Promise.resolve();
 	}
 
-	releaseDelivery(deliveryId: string) {
+	releaseDelivery(deliveryId: string, outcome: ReleaseOutcome) {
 		const row = this.queued(deliveryId);
 		if (row) {
+			if (outcome === "unanswered") {
+				row.triedAt = earlier(row.triedAt, row.claimedAt);
+			}
 			row.claimedAt = null;
+		}
+		return Promise.resolve();
+	}
+
+	leaveOutUnanswered(delivery: ClaimedDelivery, issueId: string) {
+		const row = this.queued(delivery.id);
+		if (row) {
+			row.status = "left-out";
+			row.claimedAt = null;
+			row.error = UNANSWERED_LEFT_OUT_REASON;
+			this.issue(issueId).stats.leftOut++;
 		}
 		return Promise.resolve();
 	}

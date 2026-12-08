@@ -76,6 +76,7 @@ mock.module("@updatenight/scraper", () => ({
 					providerId: parsed.data.email_id,
 					hard: true,
 					readerStatus: null,
+					recipients: [],
 				}
 			: null;
 	},

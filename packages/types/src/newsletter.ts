@@ -51,7 +51,11 @@ export const ISSUE_STATUSES = [
 ] as const;
 export type IssueStatus = (typeof ISSUE_STATUSES)[number];
 
-/** "queued": not handed to the provider yet. "failed": the provider refused it. */
+/**
+ * "queued": not handed to the provider yet. "failed": the provider refused
+ * it. "left-out": its first try had no answer and a day nearly passed, so it
+ * is not tried again (UNANSWERED_LEFT_OUT_REASON).
+ */
 export const DELIVERY_STATUSES = [
 	"queued",
 	"sent",
@@ -59,8 +63,18 @@ export const DELIVERY_STATUSES = [
 	"bounced",
 	"complained",
 	"failed",
+	"left-out",
 ] as const;
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+
+/**
+ * Why an email is left out after its first try got no answer. The provider
+ * keeps the key that stops a second email for 24 hours only, so after 23
+ * hours another try could put the email in the inbox twice. The admin's
+ * issue report shows these words with the count (IssueStats.leftOut).
+ */
+export const UNANSWERED_LEFT_OUT_REASON =
+	"The email provider gave no clear answer to the first try, and after 23 hours another try could send the email twice, so it was not tried again";
 
 /** Who wrote the words of an issue: the model, or the fixed fallback. */
 export const ISSUE_WRITERS = ["ai", "rules"] as const;
@@ -158,6 +172,8 @@ export interface IssueStats {
 	complained: number;
 	delivered: number;
 	failed: number;
+	/** Emails not tried again a day after a first try with no answer. */
+	leftOut: number;
 	/** Readers that opened at least once. */
 	opened: number;
 	opens: number;
@@ -172,6 +188,7 @@ export const EMPTY_ISSUE_STATS: IssueStats = {
 	sent: 0,
 	delivered: 0,
 	failed: 0,
+	leftOut: 0,
 	opened: 0,
 	opens: 0,
 	clicked: 0,

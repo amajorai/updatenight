@@ -4,21 +4,28 @@
  * event changes for the newsletter is in provider-events.ts.
  *
  * Resend's bodies (resend.com/docs/webhooks/emails/bounced and the pages
- * next to it) carry `type` and `data.email_id`; a bounce has
- * `data.bounce.type` ("Permanent", "Temporary" and so on). The id of the
+ * next to it) carry `type`, `data.email_id` and the recipients in `data.to`;
+ * a bounce has `data.bounce.type` ("Permanent", "Temporary" and so on). The id of the
  * event is not in the body: it is the `svix-id` header, the same on each of
  * Resend's tries, and the route passes it in.
  */
 import { z } from "zod";
+import { isValidAddress, normalizeAddress } from "./addresses.ts";
 
 const MAX_PROVIDER_ID_LENGTH = 200;
 const MAX_TYPE_LENGTH = 100;
 const MAX_EVENT_ID_LENGTH = 256;
+const MAX_ADDRESS_LENGTH = 320;
+/** A newsletter email has one recipient; more than this are not read. */
+const MAX_RECIPIENTS = 10;
 
 const providerEventSchema = z.object({
 	type: z.string().max(MAX_TYPE_LENGTH),
 	data: z.object({
 		email_id: z.string().min(1).max(MAX_PROVIDER_ID_LENGTH),
+		// Read by recipientsOf: a recipient list of an odd shape must not
+		// cost the event its email id.
+		to: z.unknown().optional(),
 		bounce: z
 			.object({ type: z.string().max(MAX_TYPE_LENGTH) })
 			.partial()
@@ -51,6 +58,13 @@ export interface ProviderEvent {
 	 * are.
 	 */
 	readerStatus: "bounced" | "complained" | null;
+	/**
+	 * The addresses the email went to, normalised and valid only. When no
+	 * delivery and no confirmation email has the provider's id (a delivery
+	 * marked sent after the provider already had it, a test email), a
+	 * bounce or a spam report finds the reader by these.
+	 */
+	recipients: string[];
 }
 
 const EVENT_KINDS: Record<string, ProviderEventKind> = {
@@ -62,6 +76,28 @@ const EVENT_KINDS: Record<string, ProviderEventKind> = {
 };
 // Only a permanent bounce takes the reader off the list.
 const PERMANENT_BOUNCE = "permanent";
+
+/**
+ * The valid recipients of `data.to` (an address or a list of them),
+ * normalised, each once. Anything else reads as none.
+ */
+function recipientsOf(to: unknown): string[] {
+	if (typeof to === "string") {
+		return recipientsOf([to]);
+	}
+	if (!Array.isArray(to)) {
+		return [];
+	}
+	const addresses = to
+		.slice(0, MAX_RECIPIENTS)
+		.filter(
+			(value): value is string =>
+				typeof value === "string" && value.length <= MAX_ADDRESS_LENGTH
+		)
+		.map(normalizeAddress)
+		.filter(isValidAddress);
+	return [...new Set(addresses)];
+}
 
 function eventIdOf(value: string | null | undefined): string | null {
 	const id = value?.trim();
@@ -97,6 +133,7 @@ export function providerEventOf(
 		eventId: eventIdOf(eventId),
 		kind,
 		providerId: data.email_id,
+		recipients: recipientsOf(data.to),
 		hard:
 			kind !== "bounced" ||
 			data.bounce?.type?.toLowerCase() === PERMANENT_BOUNCE,

@@ -20,6 +20,7 @@ import {
 	type IssueStatus,
 	type NewsletterKind,
 	type SubscriberStatus,
+	UNANSWERED_LEFT_OUT_REASON,
 } from "@updatenight/types/newsletter";
 import { dailyIncluded } from "./recipients.ts";
 import type {
@@ -59,6 +60,7 @@ interface DeliveryRow {
 	_id: unknown;
 	subscriberId: unknown;
 	to: string;
+	triedAt?: Date | null;
 }
 
 /** A lock that is missing, empty or past: nobody holds the issue. */
@@ -236,11 +238,17 @@ async function claimDelivery(
 				{ claimedAt: { $lt: staleBefore } },
 			],
 		},
-		{ $set: { claimedAt: now } },
+		// A stale claim was a try whose answer never came: the earlier of it
+		// and a try before becomes triedAt ($min passes over a missing one).
+		[
+			{
+				$set: { triedAt: { $min: ["$triedAt", "$claimedAt"] }, claimedAt: now },
+			},
+		],
 		{
 			sort: { _id: 1 },
 			new: true,
-			projection: { subscriberId: 1, to: 1 },
+			projection: { subscriberId: 1, to: 1, triedAt: 1 },
 		}
 	).lean<DeliveryRow | null>();
 	if (!row) {
@@ -250,6 +258,7 @@ async function claimDelivery(
 		id: String(row._id),
 		subscriberId: String(row.subscriberId),
 		to: row.to,
+		triedAt: row.triedAt ?? null,
 	};
 }
 
@@ -258,7 +267,7 @@ async function settleDelivery(
 	deliveryId: string,
 	issueId: string,
 	set: Record<string, unknown>,
-	counter: "stats.failed" | "stats.sent"
+	counter: "stats.failed" | "stats.leftOut" | "stats.sent"
 ): Promise<void> {
 	const result = await NewsletterDelivery.updateOne(
 		{ _id: deliveryId, status: "queued" },
@@ -365,10 +374,24 @@ export const mongoSendStore: SendStore = {
 		);
 	},
 
-	async releaseDelivery(deliveryId) {
+	async leaveOutUnanswered(delivery, issueId) {
+		await settleDelivery(
+			delivery.id,
+			issueId,
+			{ status: "left-out", error: UNANSWERED_LEFT_OUT_REASON },
+			"stats.leftOut"
+		);
+	},
+
+	async releaseDelivery(deliveryId, outcome) {
 		await NewsletterDelivery.updateOne(
 			{ _id: deliveryId, status: "queued" },
-			{ $unset: { claimedAt: 1 } }
+			outcome === "unanswered"
+				? [
+						{ $set: { triedAt: { $min: ["$triedAt", "$claimedAt"] } } },
+						{ $unset: "claimedAt" },
+					]
+				: { $unset: { claimedAt: 1 } }
 		);
 	},
 

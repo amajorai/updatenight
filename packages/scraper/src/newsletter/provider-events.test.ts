@@ -41,6 +41,7 @@ function fire(
 			providerId,
 			hard: true,
 			readerStatus: null,
+			recipients: [],
 			...extra,
 		},
 		deps
@@ -77,6 +78,7 @@ describe("provider events", () => {
 						providerId: "p-retry",
 						hard: true,
 						readerStatus: null,
+						recipients: [],
 					},
 					deps
 				);
@@ -111,6 +113,7 @@ describe("provider events", () => {
 						providerId: "p-early",
 						hard: true,
 						readerStatus: null,
+						recipients: [],
 					},
 					deps
 				);
