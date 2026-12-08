@@ -9,7 +9,7 @@ The public address of the web app is one setting per runtime. Unset, each one me
 | `NEXT_PUBLIC_SITE_URL` | Web (`apps/web/Dockerfile` build argument): canonical URLs, og:url, the sitemap, the Plausible domain | Build time, so a new address needs a new image |
 | `NEXT_PUBLIC_SITE_URL` | Docs (`apps/fumadocs/Dockerfile` build argument): links from the docs to the app | Build time |
 | `SITE_URL` | Server: sitemap, robots, news feed, IndexNow, links in mails | Run time, on every use |
-| `DEALS_PUBLIC_SITE_URL` | `bun run bulk deal-invites`: deal invite links | Run time; unset falls back to `SITE_URL` |
+| `DEALS_PUBLIC_SITE_URL` | Deal invite links of the operator command `bun run bulk deal-invites` | Run time; unset falls back to `SITE_URL` |
 | `CORS_ORIGIN` | Server: the allowed browser origin, the device sign-in page, the return address of deal and sponsorship checkouts | Run time |
 | `POLAR_SUCCESS_URL` | Server: the page Polar returns to after a checkout | Run time |
 | `VITE_SITE_URL`, `EXPO_PUBLIC_SITE_URL` | web-tanstack and the phone app | Build time |
