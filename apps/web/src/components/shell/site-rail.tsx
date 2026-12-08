@@ -194,7 +194,7 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 							className="font-medium text-foreground outline-none hover:underline focus-visible:underline"
 							href="/signup"
 						>
-							Create an account
+							Sign up
 						</Link>
 					</p>
 				)}
