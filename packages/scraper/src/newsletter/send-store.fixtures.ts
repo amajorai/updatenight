@@ -65,6 +65,8 @@ export const SAMPLE_CONTENT: IssueContent = {
 
 export interface MemoryReader extends ReaderNow {
 	id: string;
+	/** Unsubscribed by the reader, or a no to a confirmation email. */
+	left?: boolean;
 }
 
 export interface MemoryDelivery {
@@ -393,14 +395,16 @@ export class MemorySendStore implements SendStore {
 		);
 	}
 
-	testReaderId(email: string) {
+	testReader(email: string) {
 		const found = this.readers.find((row) => row.email === email);
-		if (found) {
-			return Promise.resolve(found.id);
-		}
-		const reader = this.addReader({ status: "unsubscribed", weekly: false });
+		const reader =
+			found ?? this.addReader({ status: "unsubscribed", weekly: false });
 		reader.email = email;
-		return Promise.resolve(reader.id);
+		return Promise.resolve({
+			id: reader.id,
+			left: reader.left === true,
+			status: reader.status,
+		});
 	}
 }
 

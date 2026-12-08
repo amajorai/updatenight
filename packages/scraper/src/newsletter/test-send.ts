@@ -1,11 +1,16 @@
 /**
- * A test email of an issue to one address (the admin's own), for an admin
- * to read the issue in a real mail program before it goes out. It has no
- * delivery row, no open pixel and no tracked links. Like every email of the
- * list it carries the one-click unsubscribe headers and footer links, signed
- * for the reader row of its address (send-store.ts, testReaderId), so they
- * work. It needs the token secret: an issue that could not go to readers is
- * not worth a test.
+ * A test email of an issue to one address (the admin's own, or an internal
+ * test address, internal-test-send.ts), for an admin to read the issue in a
+ * real mail program before it goes out. It has no delivery row, no open
+ * pixel and no tracked links. Like every email of the list it carries the
+ * one-click unsubscribe headers and footer links, signed for the reader row
+ * of its address (send-store.ts, testReader), so they work. It needs the
+ * token secret and the provider: an issue that could not go to readers is
+ * not worth a test. It needs neither switch (automation.ts).
+ *
+ * An address that bounced, was marked as spam or left by its own hand gets
+ * no test email either. The row made for a test address (unsubscribed, but
+ * it never left) is no reason to refuse.
  */
 import { randomUUID } from "node:crypto";
 import { readNewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
@@ -23,7 +28,7 @@ import {
 } from "./provider.ts";
 import { NewsletterSendError } from "./send-error.ts";
 import { issueMessage } from "./send-message.ts";
-import type { SendStore } from "./send-store.ts";
+import type { SendStore, TestReader } from "./send-store.ts";
 import { mongoSendStore } from "./send-store-mongo.ts";
 
 type Env = Record<string, string | undefined>;
@@ -32,7 +37,18 @@ export interface TestSendDeps {
 	env?: Env;
 	/** The provider; by default the one the settings name. */
 	provider?: NewsletterProvider;
-	store?: Pick<SendStore, "loadIssue" | "testReaderId">;
+	store?: Pick<SendStore, "loadIssue" | "testReader">;
+}
+
+export const TEST_ADDRESS_REFUSED =
+	"This address bounced, was marked as spam or unsubscribed, so it gets no test email";
+
+/** Whether the reader row of an address keeps a test email from it. */
+export function refusesTestMail(reader: TestReader): boolean {
+	if (reader.status === "bounced" || reader.status === "complained") {
+		return true;
+	}
+	return reader.status === "unsubscribed" && reader.left;
 }
 
 /** What an admin reads when the provider did not take the test email. */
@@ -80,11 +96,15 @@ export async function sendIssueTest(
 	if (!issue) {
 		throw new NewsletterSendError("There is no such issue");
 	}
+	const reader = await store.testReader(address);
+	if (refusesTestMail(reader)) {
+		throw new NewsletterSendError(TEST_ADDRESS_REFUSED);
+	}
 	const links = testLinks({
 		keys: readNewsletterTokenKeys(env),
 		settings: read.settings,
 		slug: issue.slug,
-		subscriberId: await store.testReaderId(address),
+		subscriberId: reader.id,
 	});
 	const message = await issueMessage({
 		issue,

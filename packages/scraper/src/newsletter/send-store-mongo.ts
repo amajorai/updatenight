@@ -387,14 +387,27 @@ export const mongoSendStore: SendStore = {
 		return rows.map((row) => String(row._id));
 	},
 
-	async testReaderId(email) {
-		const find = () =>
-			NewsletterSubscriber.findOne({ email })
-				.select("_id")
-				.lean<{ _id: unknown } | null>();
+	async testReader(email) {
+		const find = async () => {
+			const row = await NewsletterSubscriber.findOne({ email })
+				.select("_id status unsubscribedAt confirmRefusedAt")
+				.lean<{
+					_id: unknown;
+					confirmRefusedAt?: Date;
+					status: SubscriberStatus;
+					unsubscribedAt?: Date;
+				} | null>();
+			return row
+				? {
+						id: String(row._id),
+						left: Boolean(row.unsubscribedAt || row.confirmRefusedAt),
+						status: row.status,
+					}
+				: null;
+		};
 		const found = await find();
 		if (found) {
-			return String(found._id);
+			return found;
 		}
 		try {
 			// No unsubscribedAt: the address never left the list, it was
@@ -407,13 +420,13 @@ export const mongoSendStore: SendStore = {
 				source: "admin",
 				sourceDetail: TEST_READER_DETAIL,
 			});
-			return String(created._id);
+			return { id: String(created._id), left: false, status: "unsubscribed" };
 		} catch (error) {
 			const raced = isDuplicateKeyError(error) ? await find() : null;
 			if (!raced) {
 				throw error;
 			}
-			return String(raced._id);
+			return raced;
 		}
 	},
 };

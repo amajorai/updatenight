@@ -48,6 +48,17 @@ export interface ReaderNow {
 	weekly: boolean;
 }
 
+/**
+ * The reader row of an address a test email goes to. `left` is true when
+ * the reader said no themselves: an unsubscribe (unsubscribedAt) or a no
+ * to a confirmation email (confirmRefusedAt).
+ */
+export interface TestReader {
+	id: string;
+	left: boolean;
+	status: SubscriberStatus;
+}
+
 /** A delivery row the loop took to send. */
 export interface ClaimedDelivery {
 	id: string;
@@ -126,10 +137,11 @@ export interface SendStore {
 	resumableIssueIds(now: Date): Promise<string[]>;
 	setRecipients(issueId: string, recipients: number): Promise<void>;
 	/**
-	 * The reader row of the address a test email goes to (the admin's own),
-	 * so its unsubscribe links work like a reader's. An address the list
-	 * does not have yet is added as one that gets nothing: unsubscribed,
-	 * from the admin, with no cadence on.
+	 * The reader row of the address a test email goes to (the admin's own,
+	 * or an internal test address), so its unsubscribe links work like a
+	 * reader's. An address the list does not have yet is added as one that
+	 * gets nothing: unsubscribed, from the admin, with no cadence on, and
+	 * without unsubscribedAt (it never left).
 	 */
-	testReaderId(email: string): Promise<string>;
+	testReader(email: string): Promise<TestReader>;
 }
