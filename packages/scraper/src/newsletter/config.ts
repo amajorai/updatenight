@@ -5,7 +5,10 @@
  *
  * - NEWSLETTER_ENABLED=true          the server makes each issue when it is due
  * - NEWSLETTER_SEND_ENABLED=true     due issues are delivered to readers; while
- *                                    it is off they stay drafts an admin can read
+ *                                    it is off they stay drafts an admin can read.
+ *                                    Reader mail also needs
+ *                                    NEWSLETTER_PUBLIC_ENABLED=true (the public
+ *                                    pages its links open, automation.ts)
  * - NEWSLETTER_TIMEZONE=Asia/Singapore   the clock the send times are in
  * - NEWSLETTER_WEEKLY_DAY=6          day of the weekly digest, 0 is Sunday
  * - NEWSLETTER_WEEKLY_HOUR=10        hour of the weekly digest (0 to 23)

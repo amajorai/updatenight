@@ -25,6 +25,7 @@ import {
 	recentRates,
 	SOURCE_LABEL,
 	SUBSCRIBER_STATUS_LABEL,
+	TEST_MAIL_PUBLIC_OFF,
 	weekdayName,
 	zoneName,
 } from "./newsletter-format";
@@ -159,6 +160,9 @@ function automationNotice(automation: NewsletterAutomation) {
 				<span className="mt-1 block">
 					{automation.sendBlockedBy.map(asSentence).join(" ")}
 				</span>
+				{!automation.publicEnabled && (
+					<span className="mt-1 block">{TEST_MAIL_PUBLIC_OFF}</span>
+				)}
 			</AdminNotice>
 		);
 	}

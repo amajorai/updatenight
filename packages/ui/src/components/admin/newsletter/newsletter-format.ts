@@ -353,6 +353,13 @@ export function sendRefusal(reason: string | undefined): string {
 	return `${lead} ${asSentence(text)}`;
 }
 
+/**
+ * What a test email is while the public pages are off: made exactly like a
+ * reader's, so its view in browser and settings links open those pages.
+ */
+export const TEST_MAIL_PUBLIC_OFF =
+	'The public newsletter pages are off (NEWSLETTER_PUBLIC_ENABLED), so the view in browser and settings links of a test email answer "Page not found" until they are on. Its unsubscribe link works.';
+
 /** A reason as a sentence: a capital first letter and a full stop. */
 export function asSentence(reason: string): string {
 	const text = reason.trim();

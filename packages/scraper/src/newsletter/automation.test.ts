@@ -4,6 +4,7 @@ import {
 	NO_TOKEN_SECRET,
 	newsletterAutomation,
 	nextSendTimes,
+	PUBLIC_SWITCH_OFF,
 	SEND_SWITCH_OFF,
 	sendBlockers,
 } from "./automation.ts";
@@ -13,18 +14,20 @@ const OPEN = {
 	NODE_ENV: "test",
 	NEWSLETTER_ENABLED: "true",
 	NEWSLETTER_SEND_ENABLED: "true",
+	NEWSLETTER_PUBLIC_ENABLED: "true",
 	NEWSLETTER_TOKEN_SECRET: SECRET,
 	RESEND_KEY: "re_test",
 };
 
 describe("sendBlockers", () => {
-	it("is empty when the switch, the provider and the secret are set", () => {
+	it("is empty when both switches, the provider and the secret are set", () => {
 		expect(sendBlockers(OPEN)).toEqual([]);
 	});
 
 	it("names every missing piece in plain words", () => {
 		expect(sendBlockers({ NODE_ENV: "test" })).toEqual([
 			SEND_SWITCH_OFF,
+			PUBLIC_SWITCH_OFF,
 			"RESEND_KEY is not set",
 			NO_TOKEN_SECRET,
 		]);
@@ -62,6 +65,7 @@ describe("newsletterAutomation", () => {
 			weeklyDay: 5,
 			weeklyHour: 10,
 			dailyHour: 7,
+			publicEnabled: true,
 			sendBlockedBy: [],
 		});
 	});

@@ -17,7 +17,11 @@ const DRAFTS_ONLY = {
 	NEWSLETTER_TOKEN_SECRET: SECRET,
 	RESEND_KEY: "re_test",
 };
-const SENDING = { ...DRAFTS_ONLY, NEWSLETTER_SEND_ENABLED: "true" };
+const SENDING = {
+	...DRAFTS_ONLY,
+	NEWSLETTER_SEND_ENABLED: "true",
+	NEWSLETTER_PUBLIC_ENABLED: "true",
+};
 
 /** Saturday 5 Dec 2026 in Singapore at the given local hour and minute. */
 function sgt(hour: number, minute = 0): Date {

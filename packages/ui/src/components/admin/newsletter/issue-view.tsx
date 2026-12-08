@@ -118,6 +118,7 @@ function IssueBody({
 				<IssueActions
 					api={api}
 					issue={issue}
+					publicEnabled={overview?.automation.publicEnabled ?? null}
 					readers={readersOf(overview, issue.kind)}
 					rebuildable={isNextDraft(issue, overview)}
 				/>

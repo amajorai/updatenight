@@ -1,9 +1,18 @@
 /**
  * How the newsletter is set and whether it may deliver right now, for the
- * admin page and for every send. A send to readers needs all of: the send
- * switch, a provider, and the token secret (no email goes out with links
- * that do not work). A wrong setting is shown as it is, never guessed.
+ * admin page and for every send. Mail to readers (the digests, a send an
+ * admin starts or one a restart left behind, and the confirmation emails
+ * that imports queue) needs all of: the send switch, the public switch, a
+ * provider, and the token secret. No email goes out with links that do not
+ * work: while the public pages are off, the view in browser, settings and
+ * confirm links of a reader's email would open a missing page. A test send
+ * to the admin or to an internal address needs neither switch. A wrong
+ * setting is shown as it is, never guessed.
  */
+import {
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+} from "@updatenight/config/newsletter";
 import { readNewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
 import type {
 	NewsletterAutomation,
@@ -24,6 +33,7 @@ type Env = Record<string, string | undefined>;
 export const NO_TOKEN_SECRET =
 	"NEWSLETTER_TOKEN_SECRET is not set or is shorter than 32 characters";
 export const SEND_SWITCH_OFF = "NEWSLETTER_SEND_ENABLED is not true";
+export const PUBLIC_SWITCH_OFF = `${NEWSLETTER_PUBLIC_ENV} is not true, so mail to readers waits until the public newsletter pages are on. Its view in browser, settings and confirm links would open a missing page before that. Issues stay drafts, a send that was going out stays paused and import confirmation emails stay queued`;
 
 /** The schedule when the settings cannot be read: the documented defaults. */
 const DEFAULT_SCHEDULE = {
@@ -67,14 +77,20 @@ export function deliveryBlockers(env: Env = process.env): string[] {
 	return blockers;
 }
 
-/** Everything that stops a send to readers; empty when the path is open. */
+/**
+ * Everything that stops mail to readers; empty when the path is open. The
+ * switches come first, the send switch before the public one.
+ */
 export function sendBlockers(env: Env = process.env): string[] {
 	const read = readSettings(env);
-	const blockers = deliveryBlockers(env);
+	const switches: string[] = [];
 	if (!(read.ok && read.settings.sendEnabled)) {
-		blockers.unshift(SEND_SWITCH_OFF);
+		switches.push(SEND_SWITCH_OFF);
 	}
-	return blockers;
+	if (!newsletterPublicEnabled(env)) {
+		switches.push(PUBLIC_SWITCH_OFF);
+	}
+	return [...switches, ...deliveryBlockers(env)];
 }
 
 export function newsletterAutomation(
@@ -89,6 +105,7 @@ export function newsletterAutomation(
 		weeklyDay: schedule.weeklyDay,
 		weeklyHour: schedule.weeklyHour,
 		dailyHour: schedule.dailyHour,
+		publicEnabled: newsletterPublicEnabled(env),
 		sendBlockedBy: sendBlockers(env),
 	};
 }

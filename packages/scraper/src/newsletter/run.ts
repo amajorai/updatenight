@@ -4,8 +4,9 @@
  * sends a restart left behind. A send runs in the background of the server
  * (send-loop.ts); this file only decides whether it may start.
  *
- * Nothing reaches a reader unless NEWSLETTER_SEND_ENABLED is true, a
- * provider is set and the token secret is usable (automation.ts).
+ * Nothing reaches a reader unless NEWSLETTER_SEND_ENABLED and
+ * NEWSLETTER_PUBLIC_ENABLED are true, a provider is set and the token secret
+ * is usable (automation.ts).
  */
 import { readNewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
 import type {

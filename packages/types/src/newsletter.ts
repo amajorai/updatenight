@@ -273,6 +273,12 @@ export interface NewsletterAutomation {
 	dailyHour: number;
 	enabled: boolean;
 	from: string;
+	/**
+	 * Whether the public newsletter pages are on (NEWSLETTER_PUBLIC_ENABLED).
+	 * Off, a test email still goes out, but its view in browser and settings
+	 * links open a missing page.
+	 */
+	publicEnabled: boolean;
 	/** Why nothing is delivered right now; empty when the send path is open. */
 	sendBlockedBy: string[];
 	timezone: string;

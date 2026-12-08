@@ -19,6 +19,7 @@ import {
 	plural,
 	REBUILD_NOTES,
 	sendRefusal,
+	TEST_MAIL_PUBLIC_OFF,
 	type IssueWords as Words,
 } from "./newsletter-format";
 import { useNewsletterWrite } from "./newsletter-parts";
@@ -130,16 +131,19 @@ function WordsForm({
  * What an admin can do with an issue: edit, test, rebuild and send a
  * draft, or stop one that is going out. `readers` is how many readers have
  * the issue's digest on, for the send dialog. `rebuildable` is false for a
- * draft of a send that is not the next one.
+ * draft of a send that is not the next one. `publicEnabled` is false while
+ * the public pages are off, and null before the overview is read.
  */
 export function IssueActions({
 	api,
 	issue,
+	publicEnabled,
 	readers,
 	rebuildable,
 }: {
 	api: NewsletterApi;
 	issue: AdminIssueDetail;
+	publicEnabled: boolean | null;
 	readers: number | null;
 	rebuildable: boolean;
 }) {
@@ -285,6 +289,9 @@ export function IssueActions({
 					{busy === "send" ? "Starting…" : "Send now"}
 				</Button>
 			</div>
+			{publicEnabled === false && (
+				<p className="text-[14px] text-foreground/55">{TEST_MAIL_PUBLIC_OFF}</p>
+			)}
 			{!rebuildable && (
 				<p className="text-[14px] text-foreground/55">
 					Rebuild works on the draft of the next {kind} send only.

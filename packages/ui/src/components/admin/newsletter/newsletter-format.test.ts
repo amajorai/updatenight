@@ -25,10 +25,13 @@ import {
 	readerDay,
 	recentRates,
 	sendRefusal,
+	TEST_MAIL_PUBLIC_OFF,
 	topLinks,
 	weekdayName,
 	zoneName,
 } from "./newsletter-format";
+
+const EM_DASH = /—/;
 
 function stats(fields: Partial<IssueStats>): IssueStats {
 	return { ...EMPTY_ISSUE_STATS, ...fields };
@@ -228,6 +231,15 @@ describe("labels", () => {
 		expect(
 			importCounts({ ...counts, dryRun: true }).map((count) => count.value)
 		).toEqual([6, 2, 1, 1]);
+	});
+
+	it("says what a test email's links do while the public pages are off", () => {
+		expect(TEST_MAIL_PUBLIC_OFF).toContain("NEWSLETTER_PUBLIC_ENABLED");
+		expect(TEST_MAIL_PUBLIC_OFF).toContain(
+			'view in browser and settings links of a test email answer "Page not found" until they are on'
+		);
+		expect(TEST_MAIL_PUBLIC_OFF).toContain("Its unsubscribe link works.");
+		expect(TEST_MAIL_PUBLIC_OFF).not.toMatch(EM_DASH);
 	});
 
 	it("names why a send did not start", () => {
