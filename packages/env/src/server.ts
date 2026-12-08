@@ -13,6 +13,13 @@ export const env = createEnv({
 			.enum(["development", "production", "test"])
 			.default("development"),
 		CORS_ORIGIN: z.string().url().default("http://localhost:3000"),
+		// Until when the old web address https://app.updatenight.com stays a
+		// trusted origin of the auth server after the move to updatenight.com:
+		// an ISO 8601 date and time with a zone, at most 8 days ahead when the
+		// server starts. Optional. Kept a plain string so a bad value turns
+		// the old address off with a warning instead of stopping the server
+		// (packages/config/src/security.ts, readLegacyWebOriginUntil).
+		LEGACY_WEB_ORIGIN_UNTIL: z.string().optional(),
 
 		// OAuth providers — optional; each provider requires both values
 		GITHUB_CLIENT_ID: z.string().min(1).optional(),

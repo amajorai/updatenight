@@ -71,7 +71,7 @@ export interface AuthOptions {
 			user: { email: string };
 		}) => Promise<void>;
 	};
-	trustedOrigins: string[];
+	trustedOrigins: (request?: Request) => string[];
 }
 let authOptions: AuthOptions | undefined;
 
