@@ -392,6 +392,16 @@ export class MemorySendStore implements SendStore {
 				.map((issue) => issue.id)
 		);
 	}
+
+	testReaderId(email: string) {
+		const found = this.readers.find((row) => row.email === email);
+		if (found) {
+			return Promise.resolve(found.id);
+		}
+		const reader = this.addReader({ status: "unsubscribed", weekly: false });
+		reader.email = email;
+		return Promise.resolve(reader.id);
+	}
 }
 
 /**

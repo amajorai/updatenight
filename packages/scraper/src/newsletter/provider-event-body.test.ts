@@ -17,7 +17,7 @@ function event(
 		data: {
 			email_id: emailId,
 			created_at: NOW.toISOString(),
-			from: "Update Night <digest@updatenight.com>",
+			from: "Update Night <hello@updatenight.com>",
 			to: ["auth-test@updatenight.com"],
 			subject: "This week",
 			...extra,

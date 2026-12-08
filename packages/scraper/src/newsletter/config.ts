@@ -10,7 +10,8 @@
  * - NEWSLETTER_WEEKLY_DAY=6          day of the weekly digest, 0 is Sunday
  * - NEWSLETTER_WEEKLY_HOUR=10        hour of the weekly digest (0 to 23)
  * - NEWSLETTER_DAILY_HOUR=20         hour of the daily digest (0 to 23)
- * - NEWSLETTER_FROM="Update Night <digest@updatenight.com>"
+ * - NEWSLETTER_FROM="Update Night <hello@updatenight.com>"   the sender; its
+ *                                    domain must be verified in Resend
  * - NEWSLETTER_REPLY_TO=hello@updatenight.com
  * - NEWSLETTER_SEND_PER_SECOND=1     emails handed to Resend per second. The
  *                                    account's API limit is shared with the
@@ -60,7 +61,7 @@ export const NEWSLETTER_RESEND_KEY_ENV = "RESEND_KEY";
 export const NEWSLETTER_WEBHOOK_SECRET_ENV = "NEWSLETTER_EMAIL_WEBHOOK_SECRET";
 export const DEFAULT_SITE_URL = "https://app.updatenight.com";
 export const DEFAULT_API_URL = "https://api.updatenight.com";
-export const DEFAULT_FROM = "Update Night <digest@updatenight.com>";
+export const DEFAULT_FROM = "Update Night <hello@updatenight.com>";
 export const DEFAULT_REPLY_TO = "hello@updatenight.com";
 export const DEFAULT_TIMEZONE = "Asia/Singapore";
 
@@ -83,7 +84,11 @@ export const MIN_ISSUE_PICKS: Record<NewsletterKind, number> = {
 };
 
 const TRAILING_SLASHES_RE = /\/+$/;
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+/** Hosts of this machine: the only ones a link may reach over plain http. */
+export const LOCAL_HOSTS: ReadonlySet<string> = new Set([
+	"localhost",
+	"127.0.0.1",
+]);
 const FROM_RE = /^[^<>\r\n]{1,80}<[^\s@<>"',;]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+>$/i;
 const ADDRESS_RE = /^[^\s@<>"',;]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
 

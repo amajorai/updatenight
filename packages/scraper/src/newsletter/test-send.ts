@@ -1,16 +1,18 @@
 /**
- * A test email of an issue to one address, for an admin to read the issue
- * in a real mail program before it goes out. It has no delivery row, no
- * open pixel and no tracked links, and its unsubscribe links lead to the
- * newsletter page, where nothing changes without a token. It still needs
- * the token secret: an issue that could not go to readers is not worth a
- * test.
+ * A test email of an issue to one address (the admin's own), for an admin
+ * to read the issue in a real mail program before it goes out. It has no
+ * delivery row, no open pixel and no tracked links. Like every email of the
+ * list it carries the one-click unsubscribe headers and footer links, signed
+ * for the reader row of its address (send-store.ts, testReaderId), so they
+ * work. It needs the token secret: an issue that could not go to readers is
+ * not worth a test.
  */
 import { randomUUID } from "node:crypto";
+import { readNewsletterTokenKeys } from "@updatenight/db/newsletter-tokens";
 import { errorText } from "../error-text.ts";
 import { isValidAddress, normalizeAddress } from "./addresses.ts";
 import { deliveryBlockers, readSettings } from "./automation.ts";
-import { plainLinks } from "./links.ts";
+import { testLinks } from "./links.ts";
 import {
 	type NewsletterProvider,
 	newsletterProvider,
@@ -30,7 +32,7 @@ export interface TestSendDeps {
 	env?: Env;
 	/** The provider; by default the one the settings name. */
 	provider?: NewsletterProvider;
-	store?: Pick<SendStore, "loadIssue">;
+	store?: Pick<SendStore, "loadIssue" | "testReaderId">;
 }
 
 /** What an admin reads when the provider did not take the test email. */
@@ -73,15 +75,21 @@ export async function sendIssueTest(
 	if (blockers.length > 0 || !read.ok || !provider) {
 		throw new NewsletterSendError(blockers.join("; "));
 	}
-	const issue = await (deps.store ?? mongoSendStore).loadIssue(issueId);
+	const store = deps.store ?? mongoSendStore;
+	const issue = await store.loadIssue(issueId);
 	if (!issue) {
 		throw new NewsletterSendError("There is no such issue");
 	}
-	const links = plainLinks(read.settings, issue.slug);
+	const links = testLinks({
+		keys: readNewsletterTokenKeys(env),
+		settings: read.settings,
+		slug: issue.slug,
+		subscriberId: await store.testReaderId(address),
+	});
 	const message = await issueMessage({
 		issue,
 		links,
-		oneClickUnsubscribeUrl: null,
+		oneClickUnsubscribeUrl: links.oneClickUnsubscribeUrl,
 		settings: read.settings,
 		to: address,
 		test: true,

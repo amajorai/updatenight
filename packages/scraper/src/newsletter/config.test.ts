@@ -74,7 +74,7 @@ describe("loadNewsletterSettings", () => {
 		expect(fault({ NEWSLETTER_WEEKLY_HOUR: "24" })).toBe(
 			"NEWSLETTER_WEEKLY_HOUR must be a whole number from 0 to 23"
 		);
-		expect(fault({ NEWSLETTER_FROM: "digest@updatenight.com" })).toBe(
+		expect(fault({ NEWSLETTER_FROM: "hello@updatenight.com" })).toBe(
 			'NEWSLETTER_FROM must look like "Name <address@domain>"'
 		);
 		expect(fault({ NEWSLETTER_TIMEZONE: "Mars/Base" })).toBe(

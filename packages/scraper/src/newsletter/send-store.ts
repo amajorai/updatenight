@@ -125,4 +125,11 @@ export interface SendStore {
 	/** "sending" issues nobody holds the lock of, oldest first. */
 	resumableIssueIds(now: Date): Promise<string[]>;
 	setRecipients(issueId: string, recipients: number): Promise<void>;
+	/**
+	 * The reader row of the address a test email goes to (the admin's own),
+	 * so its unsubscribe links work like a reader's. An address the list
+	 * does not have yet is added as one that gets nothing: unsubscribed,
+	 * from the admin, with no cadence on.
+	 */
+	testReaderId(email: string): Promise<string>;
 }

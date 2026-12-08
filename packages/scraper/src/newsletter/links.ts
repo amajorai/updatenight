@@ -40,6 +40,15 @@ function sharedLinks(settings: Origins, slug: string) {
 	};
 }
 
+/** The footer links and the one-click address of one manage token. */
+function manageLinks(settings: Origins, manageToken: string) {
+	return {
+		unsubscribeUrl: unsubscribePageUrl(settings, manageToken),
+		preferencesUrl: `${settings.siteUrl}/newsletter/preferences?token=${manageToken}`,
+		oneClickUnsubscribeUrl: oneClickUnsubscribeUrl(settings, manageToken),
+	};
+}
+
 /** Links with real signed tokens, for an email that goes to a reader. */
 export function recipientLinks(input: RecipientLinkInput): RecipientLinks {
 	const { deliveryId, keys, settings, subscriberId } = input;
@@ -54,10 +63,8 @@ export function recipientLinks(input: RecipientLinkInput): RecipientLinks {
 	const api = `${settings.apiUrl}/api/newsletter`;
 	return {
 		...sharedLinks(settings, input.slug),
+		...manageLinks(settings, manage),
 		openPixelUrl: `${api}/o/${open}.gif`,
-		unsubscribeUrl: unsubscribePageUrl(settings, manage),
-		preferencesUrl: `${settings.siteUrl}/newsletter/preferences?token=${manage}`,
-		oneClickUnsubscribeUrl: oneClickUnsubscribeUrl(settings, manage),
 		// An address that is not a stored link of the issue is not tracked.
 		track: (url) => {
 			const linkIndex = indexes.get(url);
@@ -69,9 +76,31 @@ export function recipientLinks(input: RecipientLinkInput): RecipientLinks {
 }
 
 /**
- * Links without tokens and without tracking, for the admin preview and a
- * test email. Unsubscribe and settings lead to the newsletter page, where
- * nothing can be changed without a token.
+ * Links of a test email: signed for the reader row of the address it goes
+ * to, like a reader's, so its unsubscribe link, settings link and one-click
+ * header work, but without a delivery, an open pixel or tracked links.
+ */
+export function testLinks(input: {
+	keys: NewsletterTokenKeys | null;
+	settings: Origins;
+	slug: string;
+	subscriberId: string;
+}): RecipientLinks {
+	const manage = signManageToken(input.keys, {
+		subscriberId: input.subscriberId,
+	});
+	return {
+		...sharedLinks(input.settings, input.slug),
+		...manageLinks(input.settings, manage),
+		openPixelUrl: null,
+		track: (url) => url,
+	};
+}
+
+/**
+ * Links without tokens and without tracking, for the admin preview, which
+ * is never mailed. Unsubscribe and settings lead to the newsletter page,
+ * where nothing can be changed without a token.
  */
 export function plainLinks(settings: Origins, slug: string): RenderLinks {
 	return {

@@ -19,6 +19,7 @@ import {
 	oneClickUnsubscribeUrl,
 	unsubscribePageUrl,
 } from "./links.ts";
+import { unsubscribeHeaders } from "./list-headers.ts";
 import type { NewsletterMessage, NewsletterProvider } from "./provider.ts";
 
 export const CONFIRM_SUBJECT = "Confirm your Update Night subscription";
@@ -95,10 +96,7 @@ export function confirmationMessage(
 		subject: CONFIRM_SUBJECT,
 		text: textOf(confirm, unsubscribePageUrl(settings, manage)),
 		html: htmlOf(confirm, unsubscribePageUrl(settings, manage)),
-		headers: {
-			"List-Unsubscribe": `<${oneClickUnsubscribeUrl(settings, manage)}>`,
-			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-		},
+		headers: unsubscribeHeaders(oneClickUnsubscribeUrl(settings, manage)),
 		// One key per reader and send time: a retried request of the same
 		// email is not delivered twice, a later one is a new email.
 		idempotencyKey: `newsletter-confirm-${subscriberId}-${now.getTime()}`,

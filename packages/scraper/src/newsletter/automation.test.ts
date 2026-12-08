@@ -57,7 +57,7 @@ describe("newsletterAutomation", () => {
 			})
 		).toEqual({
 			enabled: true,
-			from: "Update Night <digest@updatenight.com>",
+			from: "Update Night <hello@updatenight.com>",
 			timezone: "Asia/Singapore",
 			weeklyDay: 5,
 			weeklyHour: 10,

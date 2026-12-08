@@ -25,7 +25,7 @@ class MemoryFiles implements OutboxFiles {
 }
 
 const message: NewsletterMessage = {
-	from: "Update Night <digest@updatenight.com>",
+	from: "Update Night <hello@updatenight.com>",
 	to: "reader@example.com",
 	replyTo: "hello@updatenight.com",
 	subject: "This week",
@@ -33,6 +33,7 @@ const message: NewsletterMessage = {
 	text: "Hi",
 	headers: {
 		"List-Unsubscribe": "<https://api.updatenight.com/api/newsletter/u/t>",
+		"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
 	},
 	idempotencyKey: "6b140cd6415d7ca1483db726",
 };
@@ -66,6 +67,16 @@ describe("OutboxNewsletterProvider", () => {
 		expect(
 			files.files.get(join("/out", `${message.idempotencyKey}.html`))
 		).toBe(message.html);
+	});
+
+	it("refuses an email without one-click unsubscribe, as Resend does", async () => {
+		const files = new MemoryFiles();
+		const outbox = new OutboxNewsletterProvider("/out", files);
+		const { "List-Unsubscribe-Post": _post, ...noPost } = message.headers;
+		await expect(outbox.send({ ...message, headers: noPost })).rejects.toThrow(
+			"The message does not ask for one-click unsubscribe"
+		);
+		expect(files.files.size).toBe(0);
 	});
 
 	it("makes a safe file name of any key", () => {

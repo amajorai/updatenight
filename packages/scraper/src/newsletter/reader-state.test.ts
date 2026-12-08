@@ -131,7 +131,7 @@ describe("confirmation email", () => {
 	const settings = {
 		apiUrl: "https://api.updatenight.com",
 		siteUrl: "https://app.updatenight.com",
-		from: "Update Night <digest@updatenight.com>",
+		from: "Update Night <hello@updatenight.com>",
 		replyTo: "hello@updatenight.com",
 	};
 

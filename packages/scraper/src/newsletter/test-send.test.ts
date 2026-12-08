@@ -1,5 +1,6 @@
 import "./select-test-env.ts";
 import { describe, expect, it } from "bun:test";
+import { verifyNewsletterToken } from "@updatenight/db/newsletter-tokens";
 import { NO_TOKEN_SECRET } from "./automation.ts";
 import {
 	ProviderAnswerLostError,
@@ -44,11 +45,42 @@ describe("sendIssueTest", () => {
 		expect(message?.html).not.toContain("/api/newsletter/o/");
 		expect(message?.html).not.toContain("/api/newsletter/c/");
 		expect(message?.html).toContain("https://news.example.com/story");
-		expect(message?.headers).toEqual({
-			"List-Unsubscribe": "<https://app.updatenight.com/newsletter>",
-		});
 		expect(store.deliveries).toHaveLength(0);
 		expect(store.issue(issue.id).stats.sent).toBe(0);
+	});
+
+	it("signs its unsubscribe for the address's reader row, made as one that gets nothing", async () => {
+		const { store, issue, provider, deps } = setup();
+		await sendIssueTest(issue.id, "owner@example.com", deps);
+		const reader = store.readers.find(
+			(row) => row.email === "owner@example.com"
+		);
+		expect(reader).toMatchObject({ status: "unsubscribed", weekly: false });
+		const [message] = [...provider.delivered.values()];
+		const header = message?.headers["List-Unsubscribe"] ?? "";
+		expect(header).toStartWith(
+			"<https://api.updatenight.com/api/newsletter/u/"
+		);
+		expect(message?.headers["List-Unsubscribe-Post"]).toBe(
+			"List-Unsubscribe=One-Click"
+		);
+		const token = header.slice(header.lastIndexOf("/") + 1, -1);
+		expect(
+			verifyNewsletterToken(
+				{ current: TOKEN_SECRET },
+				token,
+				"manage",
+				new Date()
+			)
+		).toMatchObject({ ok: true, claims: { id: reader?.id, deliveryId: null } });
+		expect(message?.html).toContain(
+			`https://app.updatenight.com/newsletter/unsubscribe?token=${token}`
+		);
+		// A second test to the same address uses the same row.
+		await sendIssueTest(issue.id, "owner@example.com", deps);
+		expect(
+			store.readers.filter((row) => row.email === "owner@example.com")
+		).toHaveLength(1);
 	});
 
 	it("gives each test email its own key", async () => {

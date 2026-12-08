@@ -1,11 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { plainLinks } from "./links.ts";
-import { issueMessage, ONE_CLICK_POST } from "./send-message.ts";
+import { ONE_CLICK_POST } from "./list-headers.ts";
+import { issueMessage } from "./send-message.ts";
 import { SAMPLE_CONTENT, SETTINGS } from "./send-store.fixtures.ts";
 
 const ONE_CLICK_URL = `${SETTINGS.apiUrl}/api/newsletter/u/token`;
 
-function message(oneClickUnsubscribeUrl: string | null, test = false) {
+function message(test = false) {
 	return issueMessage({
 		idempotencyKey: "key-1",
 		issue: {
@@ -14,7 +15,7 @@ function message(oneClickUnsubscribeUrl: string | null, test = false) {
 			periodKey: "2026-12-05",
 		},
 		links: plainLinks(SETTINGS, "weekly-2026-12-05"),
-		oneClickUnsubscribeUrl,
+		oneClickUnsubscribeUrl: ONE_CLICK_URL,
 		settings: SETTINGS,
 		to: "auth-test@updatenight.com",
 		...(test ? { test } : {}),
@@ -23,7 +24,7 @@ function message(oneClickUnsubscribeUrl: string | null, test = false) {
 
 describe("issueMessage", () => {
 	it("carries the one-click unsubscribe headers of RFC 8058", async () => {
-		const sent = await message(ONE_CLICK_URL);
+		const sent = await message();
 		expect(sent.headers).toEqual({
 			"List-Unsubscribe": `<${ONE_CLICK_URL}>`,
 			"List-Unsubscribe-Post": ONE_CLICK_POST,
@@ -36,10 +37,11 @@ describe("issueMessage", () => {
 		expect(sent.text).toContain(SAMPLE_CONTENT.subject);
 	});
 
-	it("asks for no post on a test email, and marks its subject", async () => {
-		const sent = await message(null, true);
+	it("marks the subject of a test email and keeps its headers", async () => {
+		const sent = await message(true);
 		expect(sent.headers).toEqual({
-			"List-Unsubscribe": `<${SETTINGS.siteUrl}/newsletter>`,
+			"List-Unsubscribe": `<${ONE_CLICK_URL}>`,
+			"List-Unsubscribe-Post": ONE_CLICK_POST,
 		});
 		expect(sent.subject).toBe(`[Test] ${SAMPLE_CONTENT.subject}`);
 	});

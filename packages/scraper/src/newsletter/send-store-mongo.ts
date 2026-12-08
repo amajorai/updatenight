@@ -11,6 +11,7 @@ import {
 	NewsletterSubscriber,
 	Subscription,
 } from "@updatenight/db";
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { isObjectId } from "@updatenight/db/object-id";
 import {
 	EMPTY_ISSUE_STATS,
@@ -50,6 +51,9 @@ interface ReaderRow {
 	userId?: unknown;
 	weekly?: boolean;
 }
+
+/** The form a reader row made for a test email comes from. */
+export const TEST_READER_DETAIL = "test-email";
 
 interface DeliveryRow {
 	_id: unknown;
@@ -381,5 +385,35 @@ export const mongoSendStore: SendStore = {
 			.select("_id")
 			.lean<{ _id: unknown }[]>();
 		return rows.map((row) => String(row._id));
+	},
+
+	async testReaderId(email) {
+		const find = () =>
+			NewsletterSubscriber.findOne({ email })
+				.select("_id")
+				.lean<{ _id: unknown } | null>();
+		const found = await find();
+		if (found) {
+			return String(found._id);
+		}
+		try {
+			// No unsubscribedAt: the address never left the list, it was
+			// never on it, so the chart of who left does not count it.
+			const created = await NewsletterSubscriber.create({
+				email,
+				status: "unsubscribed",
+				weekly: false,
+				daily: false,
+				source: "admin",
+				sourceDetail: TEST_READER_DETAIL,
+			});
+			return String(created._id);
+		} catch (error) {
+			const raced = isDuplicateKeyError(error) ? await find() : null;
+			if (!raced) {
+				throw error;
+			}
+			return String(raced._id);
+		}
 	},
 };

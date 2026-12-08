@@ -10,7 +10,12 @@
  */
 import { mkdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { NewsletterMessage, NewsletterProvider } from "./provider.ts";
+import { listHeaderFault } from "./list-headers.ts";
+import {
+	type NewsletterMessage,
+	type NewsletterProvider,
+	ProviderRejectError,
+} from "./provider.ts";
 
 const UNSAFE_NAME_RE = /[^a-z0-9-]+/gi;
 const MAX_NAME_LENGTH = 120;
@@ -58,6 +63,12 @@ export class OutboxNewsletterProvider implements NewsletterProvider {
 	}
 
 	async send(message: NewsletterMessage): Promise<string> {
+		// The outbox shows what a reader would get, so it takes only what
+		// the real provider takes: every email has one-click unsubscribe.
+		const headerFault = listHeaderFault(message.headers);
+		if (headerFault) {
+			throw new ProviderRejectError(headerFault);
+		}
 		const name = outboxName(message.idempotencyKey);
 		const id = `outbox-${name}`;
 		const htmlPath = join(this.dir, `${name}.html`);

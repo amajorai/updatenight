@@ -13,6 +13,7 @@ import {
 	type ResendSendError,
 	resendClient,
 } from "@updatenight/email/resend";
+import { listHeaderFault } from "./list-headers.ts";
 import {
 	type NewsletterMessage,
 	type NewsletterProvider,
@@ -149,8 +150,9 @@ export class ResendNewsletterProvider implements NewsletterProvider {
 		if (!(message.from.trim() && message.subject.trim())) {
 			throw new ProviderRejectError("The message has no sender or subject");
 		}
-		if (!message.headers["List-Unsubscribe"]) {
-			throw new ProviderRejectError("The message has no unsubscribe header");
+		const headerFault = listHeaderFault(message.headers);
+		if (headerFault) {
+			throw new ProviderRejectError(headerFault);
 		}
 		const key = message.idempotencyKey;
 		if (!key || key.length > MAX_IDEMPOTENCY_KEY_LENGTH) {
