@@ -61,15 +61,54 @@ interface ImportRun {
 }
 
 /**
- * Runs an import and answers it: the counts, or an import error's own
- * words, which hold counts and never a row. One audit line per run.
+ * The answer for a failure that is not one of the scraper's import errors.
+ * Fixed words and a count: the failure's own message is never passed on,
+ * logged or kept, because a database error can quote an address of the
+ * list. `written` is null when the failure came while the list was written.
+ */
+export function unexpectedStopWords(written: number | null): string {
+	const count = written === null ? "an unknown number of" : String(written);
+	return `The import stopped at an unexpected error with ${count} new readers written. Run it again: what is written stays, and nobody is added twice`;
+}
+
+/**
+ * The audit line of a run that stopped. When the line itself cannot be
+ * written, the log says so in fixed words and the answer goes out anyway.
+ */
+async function auditStopped(
+	c: Context<AppEnv>,
+	spec: ImportRun,
+	written: number | null
+): Promise<void> {
+	try {
+		await audit(c, "import.stopped", undefined, { ...spec.meta, written });
+	} catch {
+		// Fixed words: the failure's own are not logged either.
+		console.error(
+			"[newsletter] the audit line of a stopped import could not be written"
+		);
+	}
+}
+
+/**
+ * Runs an import and answers it: the counts, or words that hold counts and
+ * never a row. Whatever fails, the answer and the audit line are made here;
+ * nothing of an import reaches the server's error handler, which answers
+ * and logs an error's own message. One audit line per run.
  */
 async function answerImport(c: Context<AppEnv>, spec: ImportRun) {
 	const { SubscriberImportError, SubscriberImportStoppedError } = await import(
 		"@updatenight/scraper"
 	);
+	// What is surely known of the new readers written, for an unexpected
+	// failure: none before the run, unknown during a run that writes, the
+	// run's own count after it.
+	let written: number | null = 0;
 	try {
+		await connectedDb();
+		written = spec.dryRun ? 0 : null;
 		const result = await spec.run();
+		written = spec.dryRun ? 0 : result.added;
 		await audit(c, spec.dryRun ? "import.dry-run" : "import", undefined, {
 			...spec.meta,
 			...result,
@@ -77,17 +116,16 @@ async function answerImport(c: Context<AppEnv>, spec: ImportRun) {
 		return c.json(result);
 	} catch (error) {
 		if (error instanceof SubscriberImportError) {
+			// A list that cannot be read: its words name the fault, never a row.
 			return c.json({ error: error.message }, 400);
 		}
 		if (error instanceof SubscriberImportStoppedError) {
 			// The run's one line, with what surely went in.
-			await audit(c, "import.stopped", undefined, {
-				...spec.meta,
-				written: error.written,
-			});
+			await auditStopped(c, spec, error.written);
 			return c.json({ error: error.message }, 503);
 		}
-		throw error;
+		await auditStopped(c, spec, written);
+		return c.json({ error: unexpectedStopWords(written) }, 503);
 	}
 }
 
@@ -95,7 +133,6 @@ adminNewsletterImport.post(
 	"/newsletter/import",
 	zValidator("json", importSchema, refusedBody),
 	async (c) => {
-		await connectedDb();
 		const { csv, dryRun, mail, source } = c.req.valid("json");
 		return await answerImport(c, {
 			dryRun,
@@ -119,7 +156,6 @@ adminNewsletterImport.post(
 	"/newsletter/import/waitlist",
 	zValidator("json", waitlistImportSchema, refusedBody),
 	async (c) => {
-		await connectedDb();
 		const { dryRun } = c.req.valid("json");
 		return await answerImport(c, {
 			dryRun,

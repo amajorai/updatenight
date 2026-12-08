@@ -32,6 +32,10 @@ const calls: { name: string; args: unknown[] }[] = [];
 
 /** What the faked send and import functions answer; each test sets its own. */
 export const answers: {
+	/** Thrown by the faked audit log when a line is written. */
+	auditError: Error | null;
+	/** Thrown by the faked database connection. */
+	dbError: Error | null;
 	halt: boolean;
 	importError: Error | null;
 	/** Thrown by the faked import run, after the file was read. */
@@ -39,6 +43,8 @@ export const answers: {
 	send: { started: boolean; reason?: string };
 	testError: Error | null;
 } = {
+	auditError: null,
+	dbError: null,
 	halt: true,
 	importError: null,
 	importStopped: null,
@@ -114,9 +120,13 @@ const realDb = await import("@updatenight/db");
 
 mock.module("@updatenight/db", () => ({
 	...realDb,
-	connectMongo: () => Promise.resolve(),
+	connectMongo: () =>
+		answers.dbError ? Promise.reject(answers.dbError) : Promise.resolve(),
 	AuditLog: {
 		create: (doc: Record<string, unknown>) => {
+			if (answers.auditError) {
+				return Promise.reject(answers.auditError);
+			}
 			audits.push(doc);
 			return Promise.resolve(doc);
 		},
@@ -289,4 +299,6 @@ export function resetAdminNewsletter() {
 	answers.halt = true;
 	answers.importError = null;
 	answers.importStopped = null;
+	answers.auditError = null;
+	answers.dbError = null;
 }

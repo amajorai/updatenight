@@ -8,6 +8,7 @@ import fsp from "node:fs/promises";
 import { NewsletterSubscriber } from "@updatenight/db";
 import { importSubscribers, SubscriberImportStoppedError } from "./import.ts";
 import { parseSubscriberCsv, SubscriberImportError } from "./import-csv.ts";
+import { memoryImportStore } from "./import-store.fixtures.ts";
 
 /** Substack's subscriber export, its seven columns, with made-up readers. */
 const MADE_UP_CSV = [
@@ -234,6 +235,36 @@ describe("an import of a Substack export", () => {
 		);
 		expect(error.cause).toBeUndefined();
 		expect(quotesAnAddress(`${error.message} ${error.stack}`)).toBe(false);
+		expect(diskWrites).toEqual([]);
+		expect(printed).toEqual([]);
+	});
+});
+
+describe("a reader list that fails in any call", () => {
+	/** What MongoDB says of a duplicate key: it quotes the value. */
+	const E11000 =
+		'E11000 duplicate key error collection: updatenight.newslettersubscribers index: email_1 dup key: { email: "ada.reader@example.com" }';
+
+	it("is answered in counts, never with the failure's words", async () => {
+		for (const failing of ["knownReaders", "unsubscribeLeft", "insertNew"]) {
+			const store = memoryImportStore([
+				// A reader of an earlier Substack import who left since.
+				{ email: "cy.left@example.com", source: "substack", status: "active" },
+			]);
+			store[failing as "insertNew"] = () => Promise.reject(new Error(E11000));
+			const error = await failureOf(() =>
+				importSubscribers(parseSubscriberCsv(MADE_UP_CSV), "substack", {
+					dryRun: false,
+					store,
+				})
+			);
+			expect(error).toBeInstanceOf(SubscriberImportStoppedError);
+			expect((error as SubscriberImportStoppedError).written).toBe(0);
+			expect(error.cause).toBeUndefined();
+			expect(quotesAnAddress(`${error.message} ${error.stack}`)).toBe(false);
+			expect(error.message).not.toContain("E11000");
+			expect(store.written).toEqual([]);
+		}
 		expect(diskWrites).toEqual([]);
 		expect(printed).toEqual([]);
 	});
