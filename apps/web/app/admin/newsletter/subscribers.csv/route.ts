@@ -1,11 +1,17 @@
+import { adminRouteRefusal } from "../admin-route";
 import { adminApiRequest, refusalMessage } from "../newsletter-fetch";
 
 /**
  * The CSV of every reader, streamed from the admin API to the browser as a
  * download. A route and not a server action because an action cannot hand
- * a file to the browser. The API checks the admin role.
+ * a file to the browser. Only a signed-in admin gets past the first line;
+ * the API checks the admin role again.
  */
 export async function GET(): Promise<Response> {
+	const refused = await adminRouteRefusal("text");
+	if (refused) {
+		return refused;
+	}
 	const answer = await adminApiRequest("/api/admin/newsletter/subscribers.csv");
 	if (!(answer.ok && answer.body)) {
 		return new Response(await refusalMessage(answer), {

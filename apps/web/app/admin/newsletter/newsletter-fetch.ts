@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { statusMessage } from "./refusal-words";
 
 /**
  * Calls of the admin newsletter API from the web server, with the admin's
@@ -18,15 +19,6 @@ export class NewsletterApiError extends Error {
 		this.status = status;
 	}
 }
-
-const STATUS_MESSAGES: Record<number, string> = {
-	400: "The server refused these values. Check them and try again.",
-	401: "Your session has ended. Sign in again with an admin account.",
-	403: "This account cannot do this. Sign in with an admin account.",
-	404: "Not found. It may have been removed.",
-	409: "This cannot be done in the state the issue is in.",
-	413: "The file is too large for one import.",
-};
 
 /**
  * Refusals (4xx) carry words for the admin; a server failure does not,
@@ -47,10 +39,7 @@ export async function refusalMessage(response: Response): Promise<string> {
 			// Not JSON (a proxy error page, say): the status speaks for it.
 		}
 	}
-	return (
-		STATUS_MESSAGES[response.status] ??
-		"The server could not do this right now. Try again in a minute."
-	);
+	return statusMessage(response.status);
 }
 
 /** A request to the API as the signed-in admin; the answer as it came. */
