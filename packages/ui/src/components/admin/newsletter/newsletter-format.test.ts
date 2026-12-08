@@ -31,7 +31,7 @@ import {
 	zoneName,
 } from "./newsletter-format";
 
-const EM_DASH = /—/;
+const EM_DASH = /\u2014/;
 
 function stats(fields: Partial<IssueStats>): IssueStats {
 	return { ...EMPTY_ISSUE_STATS, ...fields };
