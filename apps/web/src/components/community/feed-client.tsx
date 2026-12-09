@@ -256,7 +256,7 @@ export function FeedClient({
 	const empty = posts.items.length === 0 && news.items.length === 0;
 
 	return (
-		<div className="relative mx-auto max-w-[640px]">
+		<div className="relative">
 			{/* `relative` keeps the hidden labels of the cards inside the scroll
 			    area of the page; without it they add a second scrollbar. */}
 			<h1 className="sr-only">Update Night</h1>
