@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	ANON_QUOTAS,
 	PURCHASABLE_TIERS,
 	QUOTAS,
 	TIER_PRICES,
@@ -8,6 +9,7 @@ import {
 import {
 	LIFETIME_CAP,
 	LIFETIME_SUMMARY,
+	PRICING_FAQ,
 	PRICING_TIERS,
 	PRO_FROM_PER_DAY,
 	YEARLY_SAVING_PERCENT,
@@ -66,5 +68,24 @@ describe("pricing tiers", () => {
 		expect(LIFETIME_SUMMARY).toBe(
 			`$${TIER_PRICES.foundingLifetime.oneTime} one-time · Pro limits (2,000 searches/day · 60 AI chats/day) · Founding badge`
 		);
+	});
+});
+
+describe("pricing questions", () => {
+	const answers = PRICING_FAQ.map((item) => item.a).join("\n");
+
+	test("quote the same saving and limits as the plans", () => {
+		expect(answers).toContain(
+			`US$${TIER_PRICES.pro.yearly} instead of US$108 for twelve months, ${YEARLY_SAVING_PERCENT}% less`
+		);
+		expect(answers).toContain("60 AI chats/day instead of 5/week");
+		expect(answers).toContain("2,000 searches/day instead of 300");
+		expect(answers).toContain(
+			`up to ${ANON_QUOTAS.searchPerHourPerIp} searches an hour`
+		);
+	});
+
+	test("drop the old saving, the old limits and other currencies", () => {
+		expect(answers).not.toMatch(/~25%|3\/day|5\/day|S\$|studio|\bV2\b/i);
 	});
 });

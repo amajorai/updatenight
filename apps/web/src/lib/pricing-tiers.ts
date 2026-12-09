@@ -1,4 +1,9 @@
-import { QUOTAS, TIER_PRICES, TIER_QUOTAS } from "@updatenight/config";
+import {
+	ANON_QUOTAS,
+	QUOTAS,
+	TIER_PRICES,
+	TIER_QUOTAS,
+} from "@updatenight/config";
 
 const DAYS_PER_MONTH = 30;
 const DAYS_PER_YEAR = 365;
@@ -78,5 +83,37 @@ export const PRICING_TIERS: readonly PricingTier[] = [
 		],
 		cta: "Get Pro",
 		accent: true,
+	},
+];
+
+export interface PricingFaqItem {
+	a: string;
+	q: string;
+}
+
+/**
+ * The common questions under the plans. Numbers come from the same config as
+ * the cards, so an answer can never promise other limits than the plans.
+ */
+export const PRICING_FAQ: readonly PricingFaqItem[] = [
+	{
+		q: "Monthly vs yearly: what's the difference?",
+		a: `Same features either way. Yearly is US$${pro.yearly} instead of US$${pro.monthly * MONTHS_PER_YEAR} for twelve months, ${YEARLY_SAVING_PERCENT}% less. Monthly is flexible with no long-term commitment.`,
+	},
+	{
+		q: "What is the refund policy?",
+		a: "Full refund within 7 days, no questions asked. Email hello@updatenight.com.",
+	},
+	{
+		q: "Will the catalog ever go behind a paywall?",
+		a: `No. The catalog and news timeline are always free and public. Pro pays for what costs us per use: ${TIER_QUOTAS.pro.chatPerDay} AI chats/day instead of ${TIER_QUOTAS.free.chatPerWeek}/week, ${count.format(TIER_QUOTAS.pro.searchPerDay)} searches/day instead of ${count.format(TIER_QUOTAS.free.searchPerDay)}, and unlimited library folders.`,
+	},
+	{
+		q: "Can I cancel any time?",
+		a: "Yes. Cancel from your account page. Access continues until the end of the billing period.",
+	},
+	{
+		q: "Do I need an account to browse?",
+		a: `No. The catalog is fully public, and search works without an account up to ${ANON_QUOTAS.searchPerHourPerIp} searches an hour. A free account adds your library and AI chat.`,
 	},
 ];
