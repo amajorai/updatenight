@@ -133,3 +133,14 @@
 	color: var(--foreground);
 	background: var(--muted);
 }
+
+/*
+ * The bottom bar shows below 1024px, and its round home button stands a third
+ * above the bar. Sonner only lifts toasts at 600px and narrower, so tablet
+ * widths take the same lift here (the Toaster sets --mobile-offset-bottom).
+ */
+@media (min-width: 601px) and (max-width: 1023.98px) {
+	[data-sonner-toaster][data-sonner-theme][data-y-position="bottom"] {
+		bottom: var(--mobile-offset-bottom);
+	}
+}
