@@ -1,7 +1,7 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { Button } from "@updatenight/ui/components/button";
+import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
 	Sheet,
 	SheetContent,
@@ -10,7 +10,8 @@ import {
 } from "@updatenight/ui/components/sheet";
 import { DefaultChatTransport } from "ai";
 import { Fingerprint, PanelRight, Sparkles } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { AgentActivityPanel } from "@/src/components/agent-activity-panel";
 import { NextAgentImage } from "@/src/components/next-agent-image";
 import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
@@ -25,7 +26,14 @@ import {
 	getAgentActivityStorageKey,
 	parseAgentActivity,
 } from "@/src/lib/agent-activity";
+import {
+	CHAT_SIGN_IN_MESSAGE,
+	describeChatError,
+} from "@/src/lib/ai-chat-error";
+import { authClient } from "@/src/lib/auth-client";
 import { requireConnection } from "@/src/lib/offline/use-online";
+
+const signInHref = `/login?redirect=${encodeURIComponent("/ai")}`;
 
 const AgentChat = lazy(() =>
 	import("@updatenight/ui/components/agent-elements/agent-chat").then((m) => ({
@@ -80,6 +88,20 @@ export default function AiPage() {
 			settlePendingActivity({ kind: "failed", reason: "request-failed" });
 		},
 	});
+
+	// AI chat is for members. A visitor sees why and a sign-in link up front,
+	// and a failed request shows a plain sentence, never the raw answer body.
+	const { data: session, isPending: sessionPending } = authClient.useSession();
+	const chatError = useMemo(
+		() => (error ? describeChatError(error) : null),
+		[error]
+	);
+	const shownError = useMemo(
+		() => (chatError ? new Error(chatError.message) : undefined),
+		[chatError]
+	);
+	const askSignIn =
+		!(sessionPending || session?.user) || Boolean(chatError?.signIn);
 
 	useEffect(() => {
 		try {
@@ -171,12 +193,26 @@ export default function AiPage() {
 					</div>
 				</header>
 				<ConnectionNotice className="mx-4 mt-3" what="AI chat" />
+				{askSignIn ? (
+					<div
+						className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
+						data-testid="ai-sign-in-notice"
+						role="status"
+					>
+						<p className="min-w-0 text-muted-foreground text-sm">
+							{CHAT_SIGN_IN_MESSAGE}
+						</p>
+						<Link className={buttonVariants({ size: "sm" })} href={signInHref}>
+							Sign in
+						</Link>
+					</div>
+				) : null}
 				<div className="min-h-0 flex-1">
 					<Suspense>
 						<AgentChat
 							className="h-full px-4 py-4"
 							emptyStatePosition="center"
-							error={error}
+							error={shownError}
 							imageComponent={NextAgentImage}
 							messages={messages}
 							onSend={handleSend}

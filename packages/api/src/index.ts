@@ -24,6 +24,7 @@ import { adminReferrals, referrals } from "./routes/referrals.ts";
 import { search } from "./routes/search.ts";
 import { seo } from "./routes/seo.ts";
 import { share } from "./routes/share.ts";
+import { signInProviders } from "./routes/sign-in-providers.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
 import { toolRequests } from "./routes/tool-requests.ts";
 import { waitlist } from "./routes/waitlist.ts";
@@ -35,6 +36,7 @@ app.use("*", bodyLimit({ maxSize: 8 * 1024 * 1024 }));
 // Public and the same for everybody, so it sits in front of the session
 // lookup.
 app.route("/capabilities", capabilities);
+app.route("/sign-in-providers", signInProviders);
 
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {

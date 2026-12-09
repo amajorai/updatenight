@@ -5,6 +5,7 @@ import { emailAuthCallbacks } from "@updatenight/ui/lib/email-auth-callbacks";
 import { sonnerNotifier } from "@updatenight/ui/lib/sonner-notifier";
 import Link from "next/link";
 import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
+import { useSignInProvider } from "@/src/hooks/use-sign-in-provider";
 import { authClient } from "@/src/lib/auth-client";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
@@ -16,16 +17,21 @@ import { VerifyEmailNotice } from "./verify-email-notice";
 /** Web signup form: shared view, Better Auth calls, offline guard, GitHub sign in. */
 export default function SignUpForm() {
 	const { online, pending, redirect, returnPath } = useAuthPage();
+	// Shown only when the server registers GitHub, so it never ends in
+	// "Provider not found".
+	const github = useSignInProvider("github");
 
 	return (
 		<SignUpFormView
 			alternative={
-				<GitHubSignInButton
-					errorMessage="Unable to continue with GitHub"
-					errorPage="/signup"
-					online={online}
-					returnPath={returnPath}
-				/>
+				github ? (
+					<GitHubSignInButton
+						errorMessage="Unable to continue with GitHub"
+						errorPage="/signup"
+						online={online}
+						returnPath={returnPath}
+					/>
+				) : undefined
 			}
 			header={
 				<PageHeader subtitle="Join Update Night" title="Create Account" />
