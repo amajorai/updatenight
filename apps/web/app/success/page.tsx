@@ -9,6 +9,7 @@ import {
 import { CheckCircle, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
@@ -69,6 +70,11 @@ const NEXT_STEPS = [
 ] as const;
 
 export default async function SuccessPage() {
+	// Checkout brings a signed-in buyer here. A visitor has paid for nothing,
+	// so "Payment received" would be false: sign in first, then come back.
+	if (!(await getServerSession())) {
+		redirect("/login?redirect=%2Fsuccess");
+	}
 	const confirmation = await fetchSubscription();
 	const tier = confirmation.status === "active" ? confirmation.tier : null;
 	const tierLabel = tier ? (TIER_LABEL[tier] ?? tier) : "Pending activation";

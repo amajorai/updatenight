@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { isNotFoundError } from "@/src/lib/api-error";
+import { getServerSession } from "@/src/lib/auth-server";
 import { utilityPageMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 import { ClaimForm } from "./claim-form";
@@ -53,6 +54,14 @@ export default async function ClaimPublisherPage({ params }: Props) {
 
 	if (brand.orgId) {
 		redirect(`/publishers/${slug}`);
+	}
+
+	// A claim needs an account and an organization: send a visitor to sign in
+	// first and bring them back here, instead of showing a form that cannot send.
+	if (!(await getServerSession())) {
+		redirect(
+			`/login?redirect=${encodeURIComponent(`/publishers/${slug}/claim`)}`
+		);
 	}
 
 	return (
