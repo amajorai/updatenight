@@ -13,10 +13,14 @@ const signInProviders = new Hono();
 // name leaves this route.
 signInProviders.get("/", (c) => {
 	c.header("Cache-Control", "public, max-age=300");
+	const settings = {
+		GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID,
+		GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET,
+		GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+		GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+	};
 	return c.json({
-		providers: configuredSocialProviderIds(
-			socialProviderEnvironment(process.env)
-		),
+		providers: configuredSocialProviderIds(socialProviderEnvironment(settings)),
 	});
 });
 
