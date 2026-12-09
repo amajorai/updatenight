@@ -16,7 +16,7 @@ const LINKS = [...PRIMARY_NAV, PUBLISHERS_NAV];
 
 export default function NotFound() {
 	return (
-		<PageShell width="narrow">
+		<PageShell>
 			<EmptyState
 				action={
 					<div className="flex w-full max-w-sm flex-col items-center gap-5">

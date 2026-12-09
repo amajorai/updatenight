@@ -8,6 +8,7 @@ import { HomeSpotlight } from "@/src/components/home/home-spotlight";
 import { InfiniteList } from "@/src/components/infinite-list";
 import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
+import { PAGE_FRAME } from "@/src/components/page-shell";
 import { CatalogListJsonLd } from "@/src/components/seo/list-json-ld";
 import { ListShare } from "@/src/components/share/list-share";
 import {
@@ -257,7 +258,7 @@ export default async function DirectoryPage({
 	const countLine = `${data.total.toLocaleString("en-US")} ${noun}`;
 
 	return (
-		<div className="mx-auto w-full max-w-[1440px] px-4 pb-20 sm:px-8">
+		<div className={`${PAGE_FRAME} pb-20`}>
 			{listJsonLd && <CatalogListJsonLd kind={listJsonLd} />}
 			{landing ? (
 				<HomeSpotlight
