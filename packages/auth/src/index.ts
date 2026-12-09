@@ -35,7 +35,10 @@ import { polarClient, withAccountMetadata } from "./lib/payments";
 import { planCheckoutProducts } from "./plan-products";
 import { syncPolarCustomer } from "./polar-customer";
 import { recordSignupReferral, requestHeadersOf } from "./referral-signup";
-import { getConfiguredSocialProviders } from "./social-providers";
+import {
+	getConfiguredSocialProviders,
+	socialProviderEnvironment,
+} from "./social-providers";
 import { createTrustedOrigins } from "./trusted-origins";
 
 // What the cleanup at verification needs of the auth server's internal
@@ -105,12 +108,9 @@ async function secureNewlyVerifiedAccount(
 }
 
 export function createAuth() {
-	const socialProviders = getConfiguredSocialProviders({
-		githubClientId: env.GITHUB_CLIENT_ID,
-		githubClientSecret: env.GITHUB_CLIENT_SECRET,
-		googleClientId: env.GOOGLE_CLIENT_ID,
-		googleClientSecret: env.GOOGLE_CLIENT_SECRET,
-	});
+	const socialProviders = getConfiguredSocialProviders(
+		socialProviderEnvironment(env)
+	);
 
 	return betterAuth({
 		database: mongodbAdapter(client.db()),
