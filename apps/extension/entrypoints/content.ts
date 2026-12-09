@@ -3,10 +3,67 @@ import {
 	getCatalogEntryUrl,
 	normalizeCatalogUrl,
 } from "@/lib/catalog";
+import { readPageMeta } from "@/lib/page-meta";
+import {
+  type ContextTarget,
+  READ_CONTEXT_TARGET,
+  READ_PAGE_META,
+  type SaveToastMessage,
+} from "@/lib/save-messages";
+import { showSaveToast } from "@/lib/save-toast";
+
+let lastContextTarget: ContextTarget = { linkText: null, imageAlt: null };
+
+function listenForSaves() {
+  // Remember what was under the pointer at the last right-click, so a saved
+  // link keeps its words and a saved image keeps its alt text.
+  document.addEventListener(
+    "contextmenu",
+    (event) => {
+      const node = event.target instanceof Element ? event.target : null;
+      const link = node?.closest("a[href]");
+      const image = node?.closest("img");
+      lastContextTarget = {
+        linkText: link?.textContent?.replace(/\s+/g, " ").trim().slice(0, 300) || link?.getAttribute("aria-label") || null,
+        imageAlt: image?.getAttribute("alt")?.trim().slice(0, 300) || null,
+      };
+    },
+    true
+  );
+
+  browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg?.type === READ_PAGE_META) {
+      try {
+        sendResponse({ meta: readPageMeta() });
+      } catch {
+        sendResponse({ meta: null });
+      }
+      return false;
+    }
+    if (msg?.type === READ_CONTEXT_TARGET) {
+      sendResponse(lastContextTarget);
+      return false;
+    }
+    if (msg?.type === "UN_SAVE_TOAST") {
+      // Only the top frame draws the toast.
+      if (window !== window.top) return false;
+      try {
+        showSaveToast(msg as SaveToastMessage);
+        sendResponse({ shown: true });
+      } catch {
+        sendResponse({ shown: false });
+      }
+      return false;
+    }
+    return false;
+  });
+}
 
 export default defineContentScript({
   matches: ["<all_urls>"],
   main() {
+    listenForSaves();
+
     const currentUrl = normalizeCatalogUrl(window.location.href);
 
     // 1. Check if this page is in the catalog

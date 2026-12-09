@@ -258,8 +258,8 @@ describe("extension browser workflows", () => {
 			{ authenticated: false },
 		);
 		try {
-			await page.getByRole("button", { name: "Sign in to Update Night" }).click();
-			await page.getByText("Waiting for authorization in browser…").waitFor();
+			await page.getByRole("button", { name: "Sign in", exact: true }).click();
+			await page.getByText("Waiting for you to approve").waitFor();
 
 			const startedFlow = await page.evaluate(() => ({
 				openedTabs: window.__extensionTest.openedTabs,
@@ -282,8 +282,8 @@ describe("extension browser workflows", () => {
 					listener({ type: "AUTH_COMPLETE", token: "approved-device-token" });
 				}
 			});
-			await page.getByRole("button", { name: "Browser ↩" }).waitFor();
-			await page.getByRole("button", { name: "Sign in to Update Night" }).waitFor({
+			await page.getByRole("button", { name: "Sign out Browser" }).waitFor();
+			await page.getByRole("button", { name: "Sign in", exact: true }).waitFor({
 				state: "detached",
 			});
 
@@ -306,18 +306,18 @@ describe("extension browser workflows", () => {
 			{ authenticated: false },
 		);
 		try {
-			await page.getByRole("button", { name: "Sign in to Update Night" }).click();
-			await page.getByText("Waiting for authorization in browser…").waitFor();
+			await page.getByRole("button", { name: "Sign in", exact: true }).click();
+			await page.getByText("Waiting for you to approve").waitFor();
 			await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
-			await page.getByRole("button", { name: "Sign in to Update Night" }).waitFor();
-			await page.getByText("Waiting for authorization in browser…").waitFor({ state: "detached" });
+			await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
+			await page.getByText("Waiting for you to approve").waitFor({ state: "detached" });
 			const stopMessage = await page.evaluate(() =>
 				window.__extensionTest.messages.find((message) => message.type === "STOP_POLL"),
 			);
 			assert.deepEqual(stopMessage, { type: "STOP_POLL", deviceCode: "device-browser-1" });
 			assert.equal(
-				await page.getByRole("button", { name: "Sign in to Update Night" }).isEnabled(),
+				await page.getByRole("button", { name: "Sign in", exact: true }).isEnabled(),
 				true,
 			);
 		} finally {
@@ -332,8 +332,8 @@ describe("extension browser workflows", () => {
 			{ authenticated: false },
 		);
 		try {
-			await page.getByRole("button", { name: "Sign in to Update Night" }).click();
-			await page.getByText("Waiting for authorization in browser…").waitFor();
+			await page.getByRole("button", { name: "Sign in", exact: true }).click();
+			await page.getByText("Waiting for you to approve").waitFor();
 			await page.evaluate(() => {
 				for (const listener of window.__extensionTest.runtimeListeners) {
 					listener({ type: "AUTH_FAILED", message: "Device authorization was denied." });
@@ -341,9 +341,9 @@ describe("extension browser workflows", () => {
 			});
 
 			await page.getByRole("alert").getByText("Device authorization was denied.").waitFor();
-			await page.getByText("Waiting for authorization in browser…").waitFor({ state: "detached" });
+			await page.getByText("Waiting for you to approve").waitFor({ state: "detached" });
 			assert.equal(
-				await page.getByRole("button", { name: "Sign in to Update Night" }).isEnabled(),
+				await page.getByRole("button", { name: "Sign in", exact: true }).isEnabled(),
 				true,
 			);
 		} finally {
@@ -380,6 +380,8 @@ describe("extension browser workflows", () => {
 	it("shows recoverable errors when popup search, news, and library requests fail", async () => {
 		const page = await openExtensionPage("/popup.html", { width: 380, height: 600 });
 		try {
+			// The popup opens on Save when signed in; search is one tab over.
+			await page.getByRole("button", { name: "Search", exact: true }).click();
 			const search = page.getByPlaceholder("Search tools, skills, MCPs…");
 			await search.waitFor();
 			await page.evaluate(() => { window.__extensionTest.fail.search = true; });
@@ -391,14 +393,14 @@ describe("extension browser workflows", () => {
 			await page.getByText("Pixel Editor").waitFor();
 
 			await page.evaluate(() => { window.__extensionTest.fail.news = true; });
-			await page.getByRole("button", { name: "news", exact: true }).click();
+			await page.getByRole("button", { name: "News", exact: true }).click();
 			await page.getByRole("alert").getByText("News failed to load. Try again.").waitFor();
 			await page.evaluate(() => { window.__extensionTest.fail.news = false; });
 			await page.getByRole("button", { name: "Try again" }).click();
 			await page.getByText("A useful AI update").waitFor();
 
 			await page.evaluate(() => { window.__extensionTest.fail.library = true; });
-			await page.getByRole("button", { name: "library", exact: true }).click();
+			await page.getByRole("button", { name: "Library", exact: true }).click();
 			await page.getByRole("alert").getByText("Library failed to load. Try again.").waitFor();
 			await page.evaluate(() => { window.__extensionTest.fail.library = false; });
 			await page.getByRole("button", { name: "Try again" }).click();
@@ -411,6 +413,8 @@ describe("extension browser workflows", () => {
 	it("saves an entry, removes it, and reloads the library from the changed saved state", async () => {
 		const page = await openExtensionPage("/popup.html", { width: 380, height: 600 });
 		try {
+			// The popup opens on Save when signed in; search is one tab over.
+			await page.getByRole("button", { name: "Search", exact: true }).click();
 			const search = page.getByPlaceholder("Search tools, skills, MCPs…");
 			await search.fill("catalog entries");
 			await search.press("Enter");
@@ -429,15 +433,15 @@ describe("extension browser workflows", () => {
 			assert.ok(savedEntry.request, "save request reaches the library endpoint");
 			assert.equal(JSON.parse(savedEntry.request.body).entryId, "mcp-1");
 
-			await page.getByRole("button", { name: "library", exact: true }).click();
+			await page.getByRole("button", { name: "Library", exact: true }).click();
 			await page.getByText("Pixel Editor", { exact: true }).waitFor();
 			await page.getByText("GitHub Server", { exact: true }).waitFor();
 			await page.getByTitle("Remove from library").last().click();
 			await page.getByText("GitHub Server", { exact: true }).waitFor({ state: "detached" });
 			await page.getByText("Pixel Editor", { exact: true }).waitFor();
 
-			await page.getByRole("button", { name: "search", exact: true }).click();
-			await page.getByRole("button", { name: "library", exact: true }).click();
+			await page.getByRole("button", { name: "Search", exact: true }).click();
+			await page.getByRole("button", { name: "Library", exact: true }).click();
 			await page.getByText("Pixel Editor", { exact: true }).waitFor();
 			await page.getByText("GitHub Server", { exact: true }).waitFor({ state: "detached" });
 			const removedEntry = await page.evaluate(() => ({
@@ -457,7 +461,7 @@ describe("extension browser workflows", () => {
 	it("sends a chat prompt and shows the catalog answer", async () => {
 		const page = await openExtensionPage("/popup.html", { width: 380, height: 600 });
 		try {
-			await page.getByRole("button", { name: "chat", exact: true }).click();
+			await page.getByRole("button", { name: "Chat", exact: true }).click();
 			const prompt = "How do I connect GitHub?";
 			const input = page.getByPlaceholder("Ask about tools, frameworks, MCPs…");
 			await input.fill(prompt);
@@ -480,7 +484,7 @@ describe("extension browser workflows", () => {
 	it("keeps the prompt visible and shows a useful error when chat fails", async () => {
 		const page = await openExtensionPage("/popup.html", { width: 380, height: 600 });
 		try {
-			await page.getByRole("button", { name: "chat", exact: true }).click();
+			await page.getByRole("button", { name: "Chat", exact: true }).click();
 			await page.evaluate(() => { window.__extensionTest.fail.chat = true; });
 			const prompt = "Find me a database MCP";
 			const input = page.getByPlaceholder("Ask about tools, frameworks, MCPs…");
