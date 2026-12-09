@@ -45,13 +45,13 @@ export function ListingPromote({
 	summary = "Is this yours? Add a badge or a card to your site",
 }: ListingPromoteProps) {
 	return (
-		<details className={cn("group/promote", className)} open={defaultOpen}>
+		<details
+			className={cn("group/promote motion-details", className)}
+			open={defaultOpen}
+		>
 			<summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full px-1 py-1 font-medium text-foreground/60 text-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/40 [&::-webkit-details-marker]:hidden">
 				{summary}
-				<ChevronDown
-					aria-hidden="true"
-					className="size-4 transition-transform group-open/promote:rotate-180"
-				/>
+				<ChevronDown aria-hidden="true" className="motion-chevron size-4" />
 			</summary>
 			<div className="mt-4 grid gap-4 lg:grid-cols-2">
 				<BadgePanel
