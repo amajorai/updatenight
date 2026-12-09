@@ -20,6 +20,10 @@ const SEARCH_UI_MIME_TYPE = "text/html;profile=mcp-app";
 // both limits leave ample room.
 export const MCP_MAX_REQUEST_BODY_BYTES = 64 * 1024;
 export const MCP_MAX_TOOL_INPUT_ELEMENTS = 100;
+// Requests one address may send to the hosted endpoint per minute. A session
+// of an agent opens with a few calls (initialize, the tool list) and then one
+// per tool use, so this leaves room for a busy agent and stops a flood.
+export const MCP_REQUESTS_PER_MINUTE = 120;
 // The page is apps/mcp/src/ui/search.html. The source file and a local build sit
 // two folders below the apps folder (apps/server/src, apps/server/dist). In the
 // server image the bundle is /app/dist/index.mjs, next to the apps folder.
