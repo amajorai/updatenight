@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+@import "../../../../packages/ui/src/styles/springs.css";
 
 html {
   scrollbar-gutter: stable;
@@ -9,4 +10,62 @@ html {
 html > body[data-scroll-locked] {
   margin-right: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;
+}
+
+/*
+ * Accordions (the API reference's responses and examples, and fumadocs'
+ * <Accordions>) open and close on the springs of beui's bouncy accordion,
+ * shared with the web app (packages/ui springs.css). Only the motion
+ * changes: borders, colours, type and radius stay fumadocs'. They are Radix
+ * accordions: the panel is the region right after the h3 header, Radix
+ * measures it into --radix-accordion-content-height and hides it once its
+ * animation ends. The answer fades on its own short curve: its opacity
+ * stops sit at --spring-fade-dur into each spring (180 of 588ms and of
+ * 552ms), and a keyframe without height leaves the height's spring whole.
+ */
+h3[data-orientation] + [role="region"][data-state="open"] {
+  animation: un-accordion-open var(--spring-open-dur) var(--spring-open);
+}
+
+h3[data-orientation] + [role="region"][data-state="closed"] {
+  animation: un-accordion-close var(--spring-close-dur) var(--spring-close);
+}
+
+@keyframes un-accordion-open {
+  0% {
+    height: 0;
+    opacity: 0;
+  }
+  30.6% {
+    opacity: 1;
+  }
+  100% {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes un-accordion-close {
+  0% {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+  32.6% {
+    opacity: 0;
+  }
+  100% {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+/* Closing, the rows below are pulled up past the rest point and settle. The
+   header carries the pull, so Radix times the panel by its own animation. */
+h3[data-orientation]:has(+ [role="region"][data-state="closed"]:not([hidden])) {
+  animation: spring-close-pull var(--spring-close-dur) linear;
+}
+
+/* The chevron turns on a spring. */
+h3[data-orientation] > [data-radix-collection-item] > svg:first-child {
+  transition-duration: var(--spring-chevron-dur);
+  transition-timing-function: var(--spring-chevron);
 }
