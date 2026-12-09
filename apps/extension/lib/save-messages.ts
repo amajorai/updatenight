@@ -1,0 +1,54 @@
+// Messages between the background worker and the in-page save toast.
+
+export type SaveKind = "page" | "link" | "image" | "selection";
+
+export type ToastPhase =
+  | "saving"
+  | "saved"
+  | "already"
+  | "error"
+  | "offline"
+  | "signed-out"
+  | "removed"
+  | "undo-failed";
+
+export interface SaveToastMessage {
+  type: "UN_SAVE_TOAST";
+  requestId: string;
+  phase: ToastPhase;
+  kind: SaveKind;
+  title: string;
+  /** The cover, the saved image, or the page's favicon. */
+  thumb?: string | null;
+  favicon?: string | null;
+  folderName?: string | null;
+  itemId?: string;
+  /** Plain words under the heading (errors, already saved). */
+  detail?: string;
+  /** The saved selection, for selection saves. */
+  quote?: string;
+}
+
+/** Background to page: read the page's metadata. */
+export const READ_PAGE_META = "READ_PAGE_META";
+/** Background to page: what was under the pointer at the last right-click. */
+export const READ_CONTEXT_TARGET = "READ_CONTEXT_TARGET";
+
+export interface ContextTarget {
+  linkText: string | null;
+  imageAlt: string | null;
+}
+
+/** Page to background. */
+export type ToastActionMessage =
+  | { type: "UN_TOAST_UNDO"; requestId: string; itemId: string }
+  | { type: "UN_TOAST_RETRY"; requestId: string }
+  | { type: "UN_TOAST_OPEN_LIBRARY" }
+  | { type: "UN_TOAST_SIGN_IN" };
+
+export const TOAST_HEADINGS: Record<SaveKind, string> = {
+  page: "Saved to your library",
+  link: "Link saved to your library",
+  image: "Image saved to your library",
+  selection: "Selection saved to your library",
+};

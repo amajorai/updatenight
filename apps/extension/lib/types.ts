@@ -49,4 +49,4 @@ export interface ChatResult {
   entries?: Entry[];
 }
 
-export type ViewTab = "search" | "news" | "chat" | "library";
+export type ViewTab = "save" | "search" | "news" | "chat" | "library";

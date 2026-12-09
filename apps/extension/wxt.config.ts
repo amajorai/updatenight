@@ -7,8 +7,8 @@ export default defineConfig({
   },
   manifest: {
     name: "Update Night",
-    description: "Discover AI tools, skills, and MCPs — right from your browser",
-    permissions: ["storage", "contextMenus", "activeTab", "tabs"],
+    description: "Save what you find to your private Update Night library, and discover AI tools, skills and MCPs.",
+    permissions: ["storage", "contextMenus", "activeTab", "tabs", "scripting"],
     host_permissions: [
       "https://server.updatenight.com/*",
       "https://updatenight.com/*",
@@ -19,5 +19,17 @@ export default defineConfig({
       default_popup: "popup.html",
       default_title: "Update Night",
     },
+    commands: {
+      "save-page": {
+        suggested_key: { default: "Alt+Shift+S" },
+        description: "Save this page to Update Night",
+      },
+    },
+    web_accessible_resources: [
+      {
+        resources: ["fonts/*"],
+        matches: ["<all_urls>"],
+      },
+    ],
   },
 });

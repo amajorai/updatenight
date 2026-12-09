@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import "./style.css";
-import { clearAuth, getToken, setToken, setUser } from "@/lib/storage";
+import { clearAuth, getToken, getUser, setToken, setUser } from "@/lib/storage";
 import { getSession } from "@/lib/api";
 import { startDeviceFlow } from "@/lib/auth";
 import type { User, ViewTab } from "@/lib/types";
@@ -9,11 +9,12 @@ import { SearchView } from "./views/SearchView";
 import { NewsView } from "./views/NewsView";
 import { ChatView } from "./views/ChatView";
 import { LibraryView } from "./views/LibraryView";
+import { SaveView } from "./views/SaveView";
 
 export default function App() {
   const [loading, setLoading] = useState(true);
   const [user, setUserState] = useState<User | null>(null);
-  const [tab, setTab] = useState<ViewTab>("search");
+  const [tab, setTab] = useState<ViewTab>("save");
   const [deviceCode, setDeviceCode] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -48,8 +49,16 @@ export default function App() {
       } else {
         await clearAuth();
       }
-    } catch {
-      await clearAuth();
+    } catch (error) {
+      // No network (offline, server unreachable): keep the person signed in
+      // with what was stored last time, so the Save view can say so. Any
+      // answer from the server that is not a session still signs out.
+      const cached = await getUser();
+      if (error instanceof TypeError && cached) {
+        setUserState(cached);
+      } else {
+        await clearAuth();
+      }
     } finally {
       setLoading(false);
     }
@@ -96,7 +105,7 @@ export default function App() {
   if (loading) {
     return (
       <div className="popup centered">
-        <div className="spinner" />
+        <div className="spinner" role="status" aria-label="Loading" />
       </div>
     );
   }
@@ -105,29 +114,46 @@ export default function App() {
     return <AuthView error={authError} onCancel={handleCancelLogin} onLogin={handleLogin} />;
   }
 
-  const tabs: ViewTab[] = ["search", "news", "chat", "library"];
+  const tabs: { id: ViewTab; label: string }[] = [
+    { id: "save", label: "Save" },
+    { id: "search", label: "Search" },
+    { id: "news", label: "News" },
+    { id: "chat", label: "Chat" },
+    { id: "library", label: "Library" },
+  ];
+  const displayName = user.name?.split(" ")[0] ?? user.email.split("@")[0];
 
   return (
     <div className="popup">
       <header className="popup-header">
-        <span className="logo-mark">UN</span>
-        <nav className="tab-bar">
+        <div className="popup-brand">
+          <img className="brand-logo" src="/logo.svg" alt="" width={16} height={16} />
+          <span className="brand-name">Update Night</span>
+          <button
+            type="button"
+            className="user-btn"
+            onClick={handleLogout}
+            title={`Signed in as ${user.email}`}
+          >
+            Sign out {displayName}
+          </button>
+        </div>
+        <nav className="tab-bar" aria-label="Sections">
           {tabs.map((t) => (
             <button
-              key={t}
+              key={t.id}
               type="button"
-              className={`tab-btn ${tab === t ? "active" : ""}`}
-              onClick={() => setTab(t)}
+              className={`tab-btn ${tab === t.id ? "active" : ""}`}
+              aria-current={tab === t.id ? "page" : undefined}
+              onClick={() => setTab(t.id)}
             >
-              {t}
+              {t.label}
             </button>
           ))}
         </nav>
-        <button type="button" className="user-btn" onClick={handleLogout} title="Sign out">
-          {user.name?.split(" ")[0] ?? user.email.split("@")[0]} ↩
-        </button>
       </header>
-      <div className="popup-body">
+      <div className={`popup-body ${tab === "save" ? "is-save" : ""}`}>
+        {tab === "save" && <SaveView />}
         {tab === "search" && <SearchView />}
         {tab === "news" && <NewsView />}
         {tab === "chat" && <ChatView />}

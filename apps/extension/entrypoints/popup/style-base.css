@@ -1,43 +1,126 @@
+/* Geist, bundled with the extension (public/fonts, from the geist package).
+   No font is loaded from the network. */
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+/* The site's tokens (packages/ui/src/styles/globals.css), light and dark
+   following the system setting. */
 :root {
-  --bg: #0a0a0a;
-  --surface: #111111;
-  --surface2: #1a1a1a;
-  --border: #2a2a2a;
-  --text: #ffffff;
-  --text2: #a1a1aa;
-  --text3: #52525b;
-  --accent: #7c3aed;
-  --accent-hover: #6d28d9;
-  --accent-light: rgba(124, 58, 237, 0.15);
-  --success: #10b981;
-  --error: #ef4444;
-  --warning: #f59e0b;
-  --radius: 8px;
-  --radius-sm: 4px;
+  color-scheme: light dark;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --ring: oklch(0.708 0 0);
+  --input: oklch(0.922 0 0);
+  --radius: 0.625rem;
+
+  /* Fills, as the site uses them: foreground at a low strength. */
+  --fill: color-mix(in oklch, var(--foreground) 5%, transparent);
+  --fill-strong: color-mix(in oklch, var(--foreground) 9%, transparent);
+  --text-soft: color-mix(in oklch, var(--foreground) 62%, transparent);
+
+  /* Names the older views use, mapped onto the tokens. */
+  --bg: var(--background);
+  --surface: var(--fill);
+  --surface2: var(--fill-strong);
+  --border: transparent;
+  --text: var(--foreground);
+  --text2: var(--text-soft);
+  --text3: var(--muted-foreground);
+  --success: var(--foreground);
+  --error: var(--destructive);
+  --warning: var(--foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --popover: oklch(0.205 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --ring: oklch(0.556 0 0);
+    --input: oklch(1 0 0 / 15%);
+    --fill: color-mix(in oklch, var(--foreground) 7%, transparent);
+    --fill-strong: color-mix(in oklch, var(--foreground) 12%, transparent);
+  }
+}
+
+html, body {
+  width: 360px;
+  height: 600px;
 }
 
 body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
   font-size: 13px;
-  line-height: 1.5;
-  width: 380px;
-  min-height: 500px;
+  line-height: 1.45;
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
 }
+
+#root { height: 100%; }
+
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in oklch, var(--ring) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.icon { flex-shrink: 0; }
 
 .popup {
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 500px;
 }
 
 .popup.centered {
@@ -47,74 +130,149 @@ body {
 
 /* Spinner */
 .spinner {
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--fill-strong);
+  border-top-color: var(--foreground);
   border-radius: 50%;
-  animation: spin 0.6s linear infinite;
+  animation: spin 0.7s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* Header */
 .popup-header {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 12px 10px;
+  background: var(--background);
 }
 
-.logo-mark {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--accent);
-  text-transform: uppercase;
+.popup-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 16px;
+  height: 16px;
+  filter: invert(1);
+}
+@media (prefers-color-scheme: dark) {
+  .brand-logo { filter: none; }
+}
+
+.brand-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
+
+.user-btn {
+  margin-left: auto;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.user-btn:hover { background: var(--fill); color: var(--foreground); }
 
 .tab-bar {
   display: flex;
   gap: 2px;
-  flex: 1;
+  padding: 3px;
+  background: var(--fill);
+  border-radius: 999px;
 }
 
 .tab-btn {
+  flex: 1;
   background: none;
   border: none;
-  color: var(--text2);
-  font-size: 11px;
+  color: var(--text-soft);
+  font-size: 12.5px;
   font-weight: 500;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
+  height: 28px;
+  border-radius: 999px;
   cursor: pointer;
-  text-transform: capitalize;
   transition: color 0.15s, background 0.15s;
 }
-.tab-btn:hover { color: var(--text); background: var(--surface2); }
-.tab-btn.active { color: var(--accent); background: var(--accent-light); }
-
-.user-btn {
-  background: none;
-  border: none;
-  color: var(--text2);
-  font-size: 11px;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
-  transition: color 0.15s;
+.tab-btn:hover { color: var(--foreground); }
+.tab-btn.active {
+  color: var(--foreground);
+  background: var(--background);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
-.user-btn:hover { color: var(--text); }
+@media (prefers-color-scheme: dark) {
+  .tab-btn.active { background: var(--muted); box-shadow: none; }
+}
 
 /* Main content area */
 .popup-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+  scrollbar-color: var(--fill-strong) transparent;
+}
+.popup-body.is-save { overflow: hidden; }
+
+/* Buttons, as the site's: pills, filled, no borders. */
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s, transform 0.05s;
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.btn-primary:hover:not(:disabled) { background: color-mix(in oklch, var(--primary) 82%, var(--background)); }
+.btn-secondary {
+  background: var(--fill-strong);
+  color: var(--foreground);
+}
+.btn-secondary:hover:not(:disabled) { background: color-mix(in oklch, var(--foreground) 14%, transparent); }
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled) { transform: translateY(1px); }
+.btn-primary:disabled,
+.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-small { height: 30px; padding: 0 12px; font-size: 12px; }
+
+.btn-spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in oklch, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  animation: spin 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner, .btn-spinner { animation-duration: 2s; }
+  * { transition: none !important; }
 }
