@@ -422,3 +422,7 @@ the place of the facts line while it shows.
 - `/onboarding`: no index, no footer.
 - Sign-up without an explicit redirect goes to `/onboarding`.
 - The onboarding ends on `/?sort=trending`, the For you tab.
+
+## Part B
+
+The browser extension save contract is in `self-library-contract-extension.md`.
