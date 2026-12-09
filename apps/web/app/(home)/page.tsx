@@ -7,6 +7,7 @@ import type {
 } from "@updatenight/types";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { AgentOnboardingCard } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { FeedClient } from "@/src/components/community/feed-client";
 import { HomeRail } from "@/src/components/community/home-rail";
 import { NetworkLayout } from "@/src/components/network-layout";
@@ -106,17 +107,25 @@ export default async function HomePage({
 		talent.items.length > 0 ||
 		projects.items.length > 0 ||
 		railTools.length > 0;
-	const rightRail: ReactNode = hasRightRailContent ? (
-		<HomeRail
-			events={events.items}
-			profiles={talent.items}
-			projects={projects.items}
-			tools={railTools}
-		/>
-	) : null;
+	const rightRail: ReactNode = (
+		<>
+			<AgentOnboardingCard />
+			{hasRightRailContent && (
+				<HomeRail
+					events={events.items}
+					profiles={talent.items}
+					projects={projects.items}
+					tools={railTools}
+				/>
+			)}
+		</>
+	);
 
 	return (
 		<NetworkLayout active="home" rightRail={rightRail}>
+			{/* Under 1024px there is no rail and no right column: the
+			    invitation to onboard an agent sits over the feed. */}
+			<AgentOnboardingCard className="mb-4 lg:hidden" layout="row" />
 			<FeedClient
 				initialPosts={feed.items}
 				initialSort={sort}

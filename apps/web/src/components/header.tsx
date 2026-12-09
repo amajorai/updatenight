@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { CartNavLink } from "@/src/components/cart-action-button";
 import { HOME_HREF } from "@/src/lib/nav";
 import { OPEN_SEARCH_EVENT } from "@/src/lib/search-events";
+import { AgentOnboardingDialog } from "./agent-onboarding/agent-onboarding-dialog";
 import { OfflineIndicator } from "./offline/offline-indicator";
 import { SearchDialog } from "./search-dialog";
 import { SeasonalHeaderEffects } from "./seasonal-header-effects";
@@ -13,7 +14,7 @@ import UserMenu from "./user-menu";
 
 /**
  * The top of the frame. The search dialog and its shortcut live here for
- * every page. Only the admin gets a header bar: the site has its rail on the
+ * every page, and so does the "Onboard your agent" dialog. Only the admin gets a header bar: the site has its rail on the
  * left and the tab bar on small screens, so there the top holds nothing but
  * the seasonal particles and the offline notice, which take no room.
  */
@@ -44,6 +45,7 @@ export default function Header() {
 		return (
 			<>
 				<SearchDialog onOpenChange={setSearchOpen} open={searchOpen} />
+				<AgentOnboardingDialog />
 				<div
 					className="pointer-events-none absolute inset-x-0 top-0 z-30 h-16"
 					data-site-top=""
