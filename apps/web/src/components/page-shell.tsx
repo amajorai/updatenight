@@ -1,16 +1,27 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 
-const WIDTHS = {
-	/** Forms, news, account and settings. */
-	narrow: "max-w-3xl",
-	/** Catalog, search, libraries, detail pages and publishers. */
-	default: "max-w-6xl",
-	/** Admin. */
-	wide: "max-w-7xl",
-} as const;
+/**
+ * The one page frame of the site. Every page, the feed and the footer start
+ * and end on the same two lines: at most 1152px wide, 16px of side room on a
+ * phone and 32px from 640px up. Use this (or `PageShell`) for the outer box
+ * of a page; never a width of its own.
+ */
+export const PAGE_FRAME = "mx-auto w-full max-w-6xl px-4 sm:px-8";
 
-export type PageShellWidth = keyof typeof WIDTHS;
+/**
+ * The reading width inside the frame, for forms, account, settings and
+ * other text pages. It sits on the left line of the frame, so its heading
+ * lines up with every other page.
+ */
+export const PAGE_MEASURE = "max-w-3xl";
+
+/**
+ * `default`: the full frame (catalog, feed, news, detail pages, messages).
+ * `narrow`: the frame with the reading width inside, on its left line.
+ * `wide` is kept for old callers and is the full frame too.
+ */
+export type PageShellWidth = "default" | "narrow" | "wide";
 
 /**
  * The page container. The root layout already renders `<main>`, so this is a
@@ -25,15 +36,12 @@ export function PageShell({
 	className?: string;
 	width?: PageShellWidth;
 }) {
-	return (
-		<div
-			className={cn(
-				"mx-auto w-full px-4 py-8 sm:px-6",
-				WIDTHS[width],
-				className
-			)}
-		>
-			{children}
-		</div>
-	);
+	if (width === "narrow") {
+		return (
+			<div className={cn(PAGE_FRAME, "py-8")}>
+				<div className={cn(PAGE_MEASURE, className)}>{children}</div>
+			</div>
+		);
+	}
+	return <div className={cn(PAGE_FRAME, "py-8", className)}>{children}</div>;
 }

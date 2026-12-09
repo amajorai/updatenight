@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { OfflineSearchResults } from "@/src/components/offline/offline-catalog";
+import { PAGE_FRAME } from "@/src/components/page-shell";
 import { useOnline } from "@/src/lib/offline/use-online";
 import type { SearchEntry } from "./types";
 
@@ -84,7 +85,7 @@ export function SearchClient({
 	}
 
 	return (
-		<div className="container mx-auto max-w-6xl px-4 py-8">
+		<div className={`${PAGE_FRAME} py-8`}>
 			<form className="mb-2 flex gap-2" onSubmit={handleSubmit}>
 				<Input
 					className="flex-1 border-0 bg-frame shadow-none focus-visible:border-transparent focus-visible:ring-0"

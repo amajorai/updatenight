@@ -28,7 +28,7 @@ export default async function AdminLayout({
 
 	if (!canAccessAdmin(role)) {
 		return (
-			<PageShell width="narrow">
+			<PageShell>
 				<EmptyState
 					action={
 						<Link className={buttonVariants({ size: "sm" })} href="/login">

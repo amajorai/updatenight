@@ -4,6 +4,7 @@ import {
 } from "@updatenight/types/landings";
 import Link from "next/link";
 import { JsonLd } from "@/src/components/json-ld";
+import { PAGE_FRAME } from "@/src/components/page-shell";
 import { kindListingPath } from "@/src/lib/kind-path";
 import {
 	type AlternativesData,
@@ -95,7 +96,7 @@ export function CategoryLandingView({ data }: { data: CategoryLandingData }) {
 	const labels = LANDING_LABELS[data.kind];
 	const listPath = kindListingPath(data.kind);
 	return (
-		<div className="container mx-auto max-w-4xl px-4 py-8">
+		<div className={`${PAGE_FRAME} py-8`}>
 			{categoryLandingJsonLd(data).map((item) => (
 				<JsonLd data={item} key={item["@type"]} />
 			))}
@@ -173,7 +174,7 @@ export function AlternativesView({ data }: { data: AlternativesData }) {
 	const entryPath = landingEntryPath(data.kind, data.entry.slug);
 	const rows = [data.entry, ...data.items];
 	return (
-		<div className="container mx-auto max-w-4xl px-4 py-8">
+		<div className={`${PAGE_FRAME} py-8`}>
 			{alternativesJsonLd(data).map((item) => (
 				<JsonLd data={item} key={item["@type"]} />
 			))}

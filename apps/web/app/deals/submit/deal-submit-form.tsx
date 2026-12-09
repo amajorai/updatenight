@@ -13,6 +13,7 @@ import { Label } from "@updatenight/ui/components/label";
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { PageHeader } from "@/src/components/page-header";
+import { PAGE_FRAME } from "@/src/components/page-shell";
 import {
 	type DealFormContext,
 	type DealFormState,
@@ -27,7 +28,8 @@ import {
 import { DealFields, HINT } from "./deal-submit-fields";
 
 const API = process.env.NEXT_PUBLIC_SERVER_URL;
-const SHELL = "container mx-auto max-w-xl px-4 py-12";
+// The frame of the site with the reading width on its left line, for each block.
+const SHELL = `${PAGE_FRAME} py-8 *:max-w-3xl`;
 
 type Loaded =
 	| { state: "loading" }

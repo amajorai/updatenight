@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PAGE_FRAME } from "@/src/components/page-shell";
 import { FOOTER_COLUMNS, HOME_HREF } from "@/src/lib/nav";
 import { RequestToolDialog } from "./request-tool-dialog";
 
@@ -11,8 +12,8 @@ const pillClass =
 /** The site footer: one soft panel with the sign-off line and the link lists. */
 export default function Footer() {
 	return (
-		<footer className="mt-auto w-full px-3 pt-16 pb-3 sm:px-8 sm:pb-8">
-			<div className="mx-auto w-full max-w-[1440px] rounded-3xl bg-frame px-6 py-10 sm:px-12 sm:py-14">
+		<footer className={`${PAGE_FRAME} mt-auto pt-16 pb-3 sm:pb-8`}>
+			<div className="w-full rounded-3xl bg-frame px-6 py-10 sm:px-12 sm:py-14">
 				<div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
 					<div>
 						<Link

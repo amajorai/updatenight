@@ -2,19 +2,13 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
-import {
-	AlignCenter,
-	Columns2,
-	GalleryHorizontal,
-	LayoutGrid,
-	List,
-	X,
-} from "lucide-react";
+import { Columns2, GalleryHorizontal, LayoutGrid, List, X } from "lucide-react";
 import Link from "next/link";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { DiscoveryRow } from "@/src/components/discovery-row";
 import { PageHeader } from "@/src/components/page-header";
+import { PAGE_FRAME } from "@/src/components/page-shell";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import type { ViewMode } from "@/src/lib/discovery-settings";
 import {
@@ -100,13 +94,9 @@ export const VIEW_MODE_LABELS: Record<ViewMode, string> = {
 export function ViewModeToggle({
 	mode,
 	onChange,
-	centered,
-	onCenteredToggle,
 }: {
 	mode: ViewMode;
 	onChange: (m: ViewMode) => void;
-	centered: boolean;
-	onCenteredToggle: () => void;
 }) {
 	const modes = VIEW_MODES;
 	return (
@@ -129,28 +119,12 @@ export function ViewModeToggle({
 					{VIEW_MODE_ICONS[m]}
 				</Button>
 			))}
-			<div className="mx-1 h-4 w-px bg-border/60" />
-			<Button
-				aria-label="Toggle centered layout"
-				aria-pressed={centered}
-				className={`rounded-full ${
-					centered
-						? "bg-foreground text-background shadow-sm hover:bg-foreground hover:text-background dark:hover:bg-foreground dark:hover:text-background"
-						: "text-foreground/50"
-				}`}
-				onClick={onCenteredToggle}
-				size="icon-sm"
-				title="Centered layout"
-				variant="ghost"
-			>
-				<AlignCenter className="h-4 w-4" />
-			</Button>
 		</div>
 	);
 }
 
-// Owns the shared browse chrome: view-mode + centered-layout state (persisted to
-// localStorage), the floating ViewModeToggle, and the centered container. Every
+// Owns the shared browse chrome: the view mode (persisted to localStorage), the
+// floating ViewModeToggle, and the one page frame of the site. Every
 // browse surface (home, library, publishers, tools/skills/mcp) renders through
 // this so the toolbar logic lives in exactly one place.
 export function DiscoveryShell({
@@ -188,23 +162,10 @@ export function DiscoveryShell({
 		storeDiscoveryPreferences(storageKey, { centered, viewMode: m });
 	};
 
-	const handleCenteredToggle = () => {
-		const next = !centered;
-		setCentered(next);
-		storeDiscoveryPreferences(storageKey, { centered: next, viewMode });
-	};
-
 	return (
-		<div
-			className={`mx-auto w-full px-4 pb-16 sm:px-8 ${centered ? "max-w-6xl" : "max-w-[1440px]"}`}
-		>
+		<div className={`${PAGE_FRAME} pb-16`}>
 			<div className="hidden justify-end pt-5 sm:flex">
-				<ViewModeToggle
-					centered={centered}
-					mode={viewMode}
-					onCenteredToggle={handleCenteredToggle}
-					onChange={handleViewMode}
-				/>
+				<ViewModeToggle mode={viewMode} onChange={handleViewMode} />
 			</div>
 			{children({ centered, viewMode })}
 		</div>

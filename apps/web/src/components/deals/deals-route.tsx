@@ -17,7 +17,7 @@ import { ErrorState } from "@/src/components/error-state";
 import { JsonLd } from "@/src/components/json-ld";
 import { ListingError } from "@/src/components/listing-error";
 import { PageHeader } from "@/src/components/page-header";
-import { PageShell } from "@/src/components/page-shell";
+import { PAGE_FRAME, PageShell } from "@/src/components/page-shell";
 import {
 	type CampaignView,
 	canonicalDealsPath,
@@ -306,7 +306,7 @@ export async function DealsRoute(input: DealsRouteInput) {
 	const filtered = Boolean(filters.kind || filters.category);
 
 	return (
-		<div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-16 sm:px-6 sm:pt-6">
+		<div className={`${PAGE_FRAME} pt-4 pb-16 sm:pt-6`}>
 			{page && (
 				<JsonLd
 					data={dealsJsonLd({
