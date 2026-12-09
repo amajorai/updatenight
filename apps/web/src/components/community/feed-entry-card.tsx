@@ -1,0 +1,134 @@
+"use client";
+
+import { githubAvatarUrl } from "@updatenight/ui/components/entry-card-media";
+import { cn } from "@updatenight/ui/lib/utils";
+import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
+import {
+	CardFeedbackMenu,
+	feedbackMotion,
+	MoreLikeThisNote,
+	useCardFeedback,
+} from "@/src/components/card-feedback/card-feedback";
+import { PickLogo } from "@/src/components/onboarding/pick-tile";
+import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
+import type { CardFeedbackSurface } from "@/src/lib/self-library";
+import {
+	FEED_ROW,
+	FEED_ROW_HEAD,
+	FEED_ROW_MENU,
+	FeedReason,
+} from "./feed-news-card";
+
+/** What a catalog entry is, in a word, on its feed row. */
+const KIND_WORD: Record<DiscoveryEntry["kind"], string> = {
+	component: "Component",
+	"component-library": "Components",
+	mcp: "MCP server",
+	skill: "Skill",
+	tool: "Tool",
+};
+
+/** The logo of an entry: its maker's, else the owner of its repository. */
+export function entryLogoUrl(entry: DiscoveryEntry): string | undefined {
+	if (entry.brand?.logo) {
+		return entry.brand.logo;
+	}
+	return entry.github
+		? githubAvatarUrl(entry.github.repo.owner, 96)
+		: undefined;
+}
+
+/**
+ * A catalog entry in the For you feed, as a row like a story: the logo where
+ * a person's picture would be, the name, what it is and its tagline, and its
+ * own picture beside them. The whole row opens its page; the "..." takes
+ * "Not interested" and "More like this".
+ */
+export function FeedEntryCard({
+	entry,
+	reason,
+	surface = "for-you",
+}: {
+	entry: DiscoveryEntry;
+	/** Why For you shows it, e.g. "Because you love Cursor". */
+	reason?: string;
+	surface?: CardFeedbackSurface;
+}) {
+	const feedback = useCardFeedback(
+		{
+			categories: entry.categories,
+			id: entry._id,
+			kind: entry.kind,
+			name: entry.name,
+			type: "entry",
+		},
+		surface
+	);
+	const [broken, setBroken] = useState(false);
+	if (feedback.gone) {
+		return null;
+	}
+	const logo = entryLogoUrl(entry);
+	const picture = broken ? undefined : entry.ogImage;
+	return (
+		<article
+			className={cn(
+				FEED_ROW,
+				"group/row transition-colors duration-200 hover:bg-frame/60",
+				feedbackMotion(feedback)
+			)}
+		>
+			{logo ? (
+				<PickLogo candidate={{ logo }} className="size-10 rounded-[10px]" />
+			) : (
+				<span
+					aria-hidden="true"
+					className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-frame font-medium text-foreground/60"
+				>
+					{entry.name.charAt(0).toUpperCase()}
+				</span>
+			)}
+			<div className="min-w-0 flex-1">
+				<FeedReason reason={reason} />
+				<div className={FEED_ROW_HEAD}>
+					<h3 className="min-w-0 truncate font-semibold text-foreground">
+						<Link
+							className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+							href={entryHref(entry)}
+						>
+							{entry.name}
+						</Link>
+					</h3>
+					<span className="inline-flex h-5 shrink-0 items-center rounded-full bg-frame px-2 font-medium text-[11.5px] text-foreground/65 transition-colors duration-200 group-hover/row:bg-frame-hover">
+						{KIND_WORD[entry.kind]}
+					</span>
+					<CardFeedbackMenu
+						className={FEED_ROW_MENU}
+						feedback={feedback}
+						label={`More for ${entry.name}`}
+					/>
+				</div>
+				<div className="mt-1.5 flex items-start gap-3.5">
+					<p className="line-clamp-3 min-w-0 flex-1 text-[14px] text-foreground/60 leading-[1.45] sm:line-clamp-2">
+						{entry.tagline}
+					</p>
+					{picture && (
+						<div className="relative h-[52px] w-[88px] shrink-0 overflow-hidden rounded-xl bg-frame sm:h-[60px] sm:w-28">
+							<Image
+								alt=""
+								className="object-cover object-top"
+								fill
+								onError={() => setBroken(true)}
+								sizes="112px"
+								src={picture}
+							/>
+						</div>
+					)}
+				</div>
+				<MoreLikeThisNote className="mt-2.5" feedback={feedback} />
+			</div>
+		</article>
+	);
+}

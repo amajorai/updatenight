@@ -9,15 +9,27 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+	CardFeedbackMenu,
+	feedbackMotion,
+	MoreLikeThisNote,
+	useCardFeedback,
+} from "@/src/components/card-feedback/card-feedback";
 import { TAG } from "@/src/components/gallery/gallery-classes";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { TimeAgo } from "@/src/components/time-ago";
 import { apiPost } from "@/src/lib/api";
 import { hashtagsOf } from "@/src/lib/post-markdown";
+import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
-import { FEED_ROW, FEED_ROW_HEAD } from "./feed-news-card";
+import {
+	FEED_ROW,
+	FEED_ROW_HEAD,
+	FEED_ROW_MENU,
+	FeedReason,
+} from "./feed-news-card";
 import { FeedReply } from "./feed-reply";
 import { PostBody } from "./post-body";
 
@@ -37,14 +49,45 @@ const LONG_LINES = 10;
  */
 type FeedPost = CommunityPost & { attachments?: CarouselPhoto[] };
 
+/** The tags of a post that its words do not already show. */
+function PostTags({ tags }: { tags: string[] }) {
+	if (tags.length === 0) {
+		return null;
+	}
+	return (
+		<div className="mt-2.5 flex flex-wrap gap-1.5">
+			{tags.map((tag) => (
+				<span className={TAG} key={tag}>
+					#{tag}
+				</span>
+			))}
+		</div>
+	);
+}
+
 export function FeedPostCard({
 	authenticated,
 	initialPost,
+	reason,
+	surface = "feed",
 }: {
 	authenticated: boolean;
 	initialPost: FeedPost;
+	/** Why For you shows the post. */
+	reason?: string;
+	/** Where the row is, for the card actions. */
+	surface?: CardFeedbackSurface;
 }) {
 	const router = useRouter();
+	const feedback = useCardFeedback(
+		{
+			categories: initialPost.tags,
+			id: initialPost.id,
+			name: initialPost.author.name,
+			type: "post",
+		},
+		surface
+	);
 	const photos = initialPost.attachments ?? [];
 	const [liked, setLiked] = useState(initialPost.liked);
 	const [likeCount, setLikeCount] = useState(initialPost.likeCount);
@@ -131,8 +174,12 @@ export function FeedPostCard({
 		setReplyOpen((current) => !current);
 	}
 
+	if (feedback.gone) {
+		return null;
+	}
+
 	return (
-		<article className={FEED_ROW}>
+		<article className={cn(FEED_ROW, feedbackMotion(feedback))}>
 			<Link
 				aria-label={`View ${initialPost.author.name}'s profile`}
 				className="size-10 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -141,7 +188,8 @@ export function FeedPostCard({
 				<UserAvatar className="size-10" name={initialPost.author.name} />
 			</Link>
 			<div className="min-w-0 flex-1">
-				<p className={FEED_ROW_HEAD}>
+				<FeedReason reason={reason} />
+				<div className={FEED_ROW_HEAD}>
 					<Link
 						className="truncate font-semibold text-foreground hover:underline"
 						href={`/people/${initialPost.author.handle}`}
@@ -158,7 +206,12 @@ export function FeedPostCard({
 						className="text-[14px] text-foreground/45"
 						value={initialPost.createdAt}
 					/>
-				</p>
+					<CardFeedbackMenu
+						className={FEED_ROW_MENU}
+						feedback={feedback}
+						label={`More for ${initialPost.author.name}'s post`}
+					/>
+				</div>
 
 				{photos.length > 0 && (
 					<div className="mt-2.5 mb-1">
@@ -206,15 +259,7 @@ export function FeedPostCard({
 					</Link>
 				)}
 
-				{extraTags.length > 0 && (
-					<div className="mt-2.5 flex flex-wrap gap-1.5">
-						{extraTags.map((tag) => (
-							<span className={TAG} key={tag}>
-								#{tag}
-							</span>
-						))}
-					</div>
-				)}
+				<PostTags tags={extraTags} />
 
 				<div className="mt-2 -ml-2.5 flex items-center gap-1">
 					<Button
@@ -251,6 +296,7 @@ export function FeedPostCard({
 						{typeLabel}
 					</span>
 				</div>
+				<MoreLikeThisNote className="mt-1" feedback={feedback} />
 
 				{replyOpen && (
 					<div className="mt-2 rounded-2xl bg-frame p-3.5">

@@ -28,6 +28,13 @@ import Image from "next/image";
 import Link from "next/link";
 import type * as React from "react";
 import { useState } from "react";
+import {
+	type CardFeedback,
+	CardFeedbackItems,
+	feedbackMotion,
+	useCardFeedback,
+} from "@/src/components/card-feedback/card-feedback";
+import { EntryCardFrame } from "@/src/components/card-feedback/entry-card-frame";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
 import {
 	LibraryShots,
@@ -44,6 +51,7 @@ import {
 	isComponentPage,
 } from "@/src/lib/catalog-entry";
 import { storyCountLabel } from "@/src/lib/publisher-counts";
+import type { CardFeedbackSurface } from "@/src/lib/self-library";
 
 const ComponentPreview = dynamic(
 	() =>
@@ -161,18 +169,29 @@ function CardMenuItems({ entry }: { entry: DiscoveryEntry }) {
 	);
 }
 
-/** Secondary card actions. Holds the Stack toggle so it stays off the card face. */
-function CardMenu({ entry }: { entry: DiscoveryEntry }) {
+/**
+ * Secondary card actions. Holds the Stack toggle so it stays off the card
+ * face and, where the card takes them, "Not interested" and "More like this".
+ */
+function CardMenu({
+	entry,
+	feedback,
+}: {
+	entry: DiscoveryEntry;
+	feedback?: CardFeedback;
+}) {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				aria-label={`More actions for ${entry.name}`}
 				className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground/10"
+				data-feedback-trigger={feedback?.triggerKey}
 			>
 				<MoreHorizontal aria-hidden="true" className="size-4" />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-48">
+			<DropdownMenuContent align="end" className={feedback ? "w-60" : "w-48"}>
 				<CardMenuItems entry={entry} />
+				{feedback && <CardFeedbackItems feedback={feedback} />}
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
@@ -208,6 +227,7 @@ export function CatalogEntryCard({
 	badges,
 	className,
 	entry,
+	feedback,
 	headingLevel,
 	layout = "grid",
 	showChanged = false,
@@ -216,6 +236,12 @@ export function CatalogEntryCard({
 	badges?: React.ReactNode;
 	className?: string;
 	entry: DiscoveryEntry;
+	/**
+	 * Where the card is, when it takes "Not interested" and "More like this"
+	 * in its menu (the directory and For you). Left out, it has neither: a
+	 * card in the reader's own saved list is not something to hide.
+	 */
+	feedback?: CardFeedbackSurface;
 	headingLevel?: "h2" | "h3" | "h4";
 	layout?: EntryCardLayout;
 	/**
@@ -244,16 +270,62 @@ export function CatalogEntryCard({
 		);
 	}
 
+	const props = {
+		badges,
+		className,
+		entry,
+		headingLevel,
+		href,
+		layout,
+		showChanged,
+		sizes,
+	};
+	return feedback ? (
+		<ToolCardWithFeedback {...props} surface={feedback} />
+	) : (
+		<ToolCard {...props} />
+	);
+}
+
+interface ToolCardProps {
+	badges?: React.ReactNode;
+	className?: string;
+	entry: DiscoveryEntry;
+	feedback?: CardFeedback;
+	headingLevel?: "h2" | "h3" | "h4";
+	href: string;
+	layout: EntryCardLayout;
+	showChanged: boolean;
+	sizes: string;
+}
+
+/**
+ * A tool card that takes the two card actions: it folds away on "Not
+ * interested" (and stays away), and says "More like this" under itself.
+ */
+function ToolCardWithFeedback({
+	surface,
+	...props
+}: Omit<ToolCardProps, "feedback"> & { surface: CardFeedbackSurface }) {
+	const { entry } = props;
+	const feedback = useCardFeedback(
+		{
+			categories: entry.categories,
+			id: entry._id,
+			kind: entry.kind,
+			name: entry.name,
+			type: "entry",
+		},
+		surface
+	);
+	if (feedback.gone) {
+		return null;
+	}
 	return (
 		<ToolCard
-			badges={badges}
-			className={className}
-			entry={entry}
-			headingLevel={headingLevel}
-			href={href}
-			layout={layout}
-			showChanged={showChanged}
-			sizes={sizes}
+			{...props}
+			className={cn(props.className, feedbackMotion(feedback))}
+			feedback={feedback}
 		/>
 	);
 }
@@ -300,21 +372,13 @@ function ToolCard({
 	badges,
 	className,
 	entry,
+	feedback,
 	headingLevel,
 	href,
 	layout,
 	showChanged,
 	sizes,
-}: {
-	badges?: React.ReactNode;
-	className?: string;
-	entry: DiscoveryEntry;
-	headingLevel?: "h2" | "h3" | "h4";
-	href: string;
-	layout: EntryCardLayout;
-	showChanged: boolean;
-	sizes: string;
-}) {
+}: ToolCardProps) {
 	const maker = entry.brand ?? null;
 	const stars = entry.github?.stars;
 	const hasStars = stars !== undefined;
@@ -333,7 +397,7 @@ function ToolCard({
 			actions={
 				<>
 					<SavePopover entryId={entry._id} />
-					<CardMenu entry={entry} />
+					<CardMenu entry={entry} feedback={feedback} />
 				</>
 			}
 			badges={
@@ -365,20 +429,21 @@ function ToolCard({
 			sharedAt={entry.sharedAt}
 		/>
 	);
-	if (!underCard) {
-		return card;
-	}
 	return (
-		<div className={cn("flex flex-col", className)}>
-			{card}
-			<div className="flex min-w-0 items-center gap-2 pt-1 pl-[50px]">
-				{facts.flatMap((fact, index) =>
-					index === 0
-						? [fact]
-						: [<FactDot key={`dot-${String(index)}`} />, fact]
-				)}
-			</div>
-		</div>
+		<EntryCardFrame
+			card={card}
+			className={className}
+			facts={
+				underCard
+					? facts.flatMap((fact, index) =>
+							index === 0
+								? [fact]
+								: [<FactDot key={`dot-${String(index)}`} />, fact]
+						)
+					: null
+			}
+			feedback={feedback}
+		/>
 	);
 }
 
