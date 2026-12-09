@@ -14,15 +14,32 @@ export interface Capabilities {
 	semanticSearch: boolean;
 }
 
+/**
+ * The model provider of AI chat: the OpenCode Go plan when its key is set
+ * (the plan is already paid for the ingest jobs), else Google when its key is
+ * set, else none and chat is off. Server side only, never sent to clients.
+ */
+export type ChatProvider = "google" | "opencode";
+
 type EnvSource = Record<string, string | undefined>;
 
 function isSet(value: string | undefined): boolean {
 	return typeof value === "string" && value.trim() !== "";
 }
 
+/** Which provider answers chat, or null when no chat key is set. */
+export function chatProvider(
+	source: EnvSource = process.env
+): ChatProvider | null {
+	if (isSet(source.OPENCODE_API_KEY)) {
+		return "opencode";
+	}
+	return isSet(source.GOOGLE_GENERATIVE_AI_API_KEY) ? "google" : null;
+}
+
 /** True when a chat model can be called. */
 export function chatAvailable(source: EnvSource = process.env): boolean {
-	return isSet(source.GOOGLE_GENERATIVE_AI_API_KEY);
+	return chatProvider(source) !== null;
 }
 
 /**

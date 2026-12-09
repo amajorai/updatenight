@@ -1,6 +1,6 @@
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 import { google } from "@ai-sdk/google";
-import { CHAT_UNAVAILABLE, chatAvailable } from "@updatenight/api/capabilities";
+import { CHAT_UNAVAILABLE, chatProvider } from "@updatenight/api/capabilities";
 import {
 	checkAndConsumeQuota,
 	getOrCreatePersonalOrg,
@@ -21,6 +21,7 @@ import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import { openCodeAnswerResponse } from "./ai-opencode.ts";
 import { chatInput, reserveChatStream } from "./ai-security.ts";
 
 const MAX_CHAT_MESSAGES = 40;
@@ -157,7 +158,8 @@ aiChat.post(
 		}
 		// Chat is off without a provider key. Answered before the session, the
 		// stream slot and the quota, so nothing is charged for it.
-		if (!chatAvailable()) {
+		const provider = chatProvider();
+		if (!provider) {
 			return c.json(CHAT_UNAVAILABLE, 503);
 		}
 
@@ -214,6 +216,24 @@ aiChat.post(
 
 			const query = latestUserQuery(messages);
 			const catalogEntries = await findCatalogContext(query);
+			const abortSignal = AbortSignal.any([
+				c.req.raw.signal,
+				AbortSignal.timeout(CHAT_STREAM_TIMEOUT_MS),
+			]);
+			if (provider === "opencode") {
+				const response = await openCodeAnswerResponse({
+					system: createSystemPrompt(catalogEntries),
+					messages: messages.map((message) => ({
+						role: message.role,
+						content: message.parts.map((part) => part.text).join("\n"),
+					})),
+					maxOutputTokens: MAX_OUTPUT_TOKENS,
+					signal: abortSignal,
+					onDone: releaseStream,
+				});
+				streaming = true;
+				return response;
+			}
 			const ai = createAILogger(c.get("log"));
 			const baseModel = google("gemini-3.1-flash-lite");
 			const model =
@@ -228,10 +248,7 @@ aiChat.post(
 				system: createSystemPrompt(catalogEntries),
 				messages: await convertToModelMessages(validatedMessages),
 				maxOutputTokens: MAX_OUTPUT_TOKENS,
-				abortSignal: AbortSignal.any([
-					c.req.raw.signal,
-					AbortSignal.timeout(CHAT_STREAM_TIMEOUT_MS),
-				]),
+				abortSignal,
 				onFinish: releaseStream,
 				onError: ({ error }) => {
 					console.error("[/ai] stream error:", error);
