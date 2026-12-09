@@ -68,7 +68,7 @@ function gridSlots(
 
 function countLabel(count: number): string {
 	if (count === 0) {
-		return "Tap what you love";
+		return "No picks yet";
 	}
 	return count === 1 ? "1 pick" : `${count} picks`;
 }
@@ -94,7 +94,13 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 	const last = index === pools.length - 1;
 	const copy = STEP_COPY[current.step];
 
-	const dropped = useMemo(() => new Set(library.dropped), [library.dropped]);
+	// A logo that does not load takes its tile out, as a removed one would,
+	// without counting against the entry on the account.
+	const [broken, setBroken] = useState<Set<string>>(new Set());
+	const dropped = useMemo(
+		() => new Set([...library.dropped, ...broken]),
+		[library.dropped, broken]
+	);
 	const picked = useMemo(
 		() => new Set(library.picks.map(candidateKey)),
 		[library.picks]
@@ -258,7 +264,7 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 
 				<ul
 					aria-label={copy.title}
-					className="mt-7 grid grid-cols-3 gap-2 sm:mt-8 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6"
+					className="mt-7 grid grid-cols-2 gap-2 sm:mt-8 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6 min-[360px]:grid-cols-3"
 					ref={grid}
 				>
 					{slots.map((candidate, slot) => {
@@ -268,6 +274,11 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 								candidate={candidate}
 								fresh={fresh.has(key)}
 								key={key}
+								onBroken={() =>
+									setBroken((prev) =>
+										prev.has(key) ? prev : new Set(prev).add(key)
+									)
+								}
 								onRemove={() => remove(candidate, slot)}
 								onToggle={() => togglePick(candidate)}
 								picked={picked.has(key)}
@@ -279,7 +290,12 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 			</div>
 
 			<div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 mt-6 lg:bottom-6">
-				<div className="flex items-center gap-2 rounded-full bg-frame p-1.5 pl-4 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.35)] sm:gap-3 sm:pl-2">
+				<div
+					className={cn(
+						"flex items-center gap-2 rounded-full bg-frame p-1.5 pl-4 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.35)] sm:gap-3",
+						stack.length > 0 && "sm:pl-2"
+					)}
+				>
 					{stack.length > 0 && (
 						<span aria-hidden="true" className="hidden shrink-0 sm:flex">
 							{stack.map((pick, at) => (

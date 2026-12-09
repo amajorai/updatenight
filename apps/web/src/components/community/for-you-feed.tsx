@@ -8,13 +8,13 @@ import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { PickLogo } from "@/src/components/onboarding/pick-tile";
 import { apiGet } from "@/src/lib/api";
-import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import {
-	type ApiEntry,
-	type ApiList,
-	entriesQuery,
-	toEntry,
-} from "@/src/lib/directory-entries";
+	type DiscoveryEntry,
+	entryGithub,
+	entryMaker,
+} from "@/src/lib/catalog-entry";
+// Types only: the module itself reads the API on the server.
+import type { ApiEntry, ApiList } from "@/src/lib/directory-entries";
 import {
 	candidateKey,
 	feedbackKey,
@@ -41,6 +41,35 @@ type ApiForYouItem =
 	| { entry: ApiEntry; kind: "entry"; reason: string }
 	| { kind: "news"; reason: string; story: NewsStory }
 	| { kind: "post"; post: CommunityPost; reason?: string };
+
+/** An entry of the list API as a card reads it, in the browser. */
+function toEntry(raw: ApiEntry): DiscoveryEntry {
+	return {
+		_id: String(raw._id),
+		brand: entryMaker(raw),
+		categories: raw.categories ?? [],
+		featured: raw.featured ?? false,
+		github: entryGithub(raw),
+		kind: raw.kind,
+		name: raw.name,
+		ogImage: raw.ogImage,
+		pricing: raw.pricing,
+		slug: raw.slug,
+		sponsored: raw.sponsored ?? false,
+		tagline: raw.tagline,
+	};
+}
+
+/** The most starred entries of a category, as GET /api/entries gives them. */
+function categoryQuery(category: string): string {
+	const params = new URLSearchParams({
+		category,
+		limit: "12",
+		sort: "stars",
+		withTotal: "false",
+	});
+	return `/api/entries?${params.toString()}`;
+}
 
 /** Rows For you puts over the feed, at most. */
 const SEEDED_ROWS = 12;
@@ -87,9 +116,7 @@ async function relatedEntries(
 	const categories = seedCategories(state).slice(0, SEED_CATEGORIES);
 	const lists = await Promise.all(
 		categories.map((category) =>
-			apiGet<ApiList>(
-				entriesQuery({ category, limit: 12, sort: "stars", withTotal: false })
-			)
+			apiGet<ApiList>(categoryQuery(category))
 				.then((list) => ({ category, items: list.items }))
 				.catch(() => ({ category, items: [] as ApiEntry[] }))
 		)
@@ -219,14 +246,15 @@ function PicksStrip({ picks }: { picks: SelfLibraryPick[] }) {
 						candidate={pick}
 						className={cn(
 							"size-8 rounded-full ring-2 ring-frame",
-							at > 0 && "-ml-2.5"
+							at > 0 && "-ml-2.5",
+							at > 2 && "hidden sm:flex"
 						)}
 						key={candidateKey(pick)}
 					/>
 				))}
 			</span>
 			<p className="min-w-0 flex-1 text-[14px] leading-snug">
-				<span className="font-medium text-foreground">
+				<span className="block truncate font-medium text-foreground">
 					Shaped by your {picks.length === 1 ? "pick" : `${picks.length} picks`}
 				</span>
 				<span className="block truncate text-[13px] text-foreground/55">

@@ -98,7 +98,13 @@ async function entriesOfKind(kind: EntryKind): Promise<OnboardingCandidate[]> {
 				withTotal: false,
 			})
 		);
-		return list.items
+		// A maker's own logo first: a GitHub owner picture is often a person's
+		// face, which says less about the tool than its mark does.
+		const ranked = [
+			...list.items.filter((entry) => entry.brand?.logo),
+			...list.items.filter((entry) => !entry.brand?.logo),
+		];
+		return ranked
 			.map(fromEntry)
 			.filter((item): item is OnboardingCandidate => item !== null);
 	} catch {

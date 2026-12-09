@@ -1,0 +1,424 @@
+# Self library contract
+
+The self library is what a person tells Update Night they love (the picks of
+the onboarding) and what they say about single cards ("Not interested",
+"More like this"). This file is the contract between the web app and the API.
+
+## Part A: onboarding, For you seeded from the picks, card actions
+
+Part A ships in the web app only. Every route below is called by name. Where
+the API does not answer yet (404, network error, any non-2xx), the web app
+falls back as described under each route, so the whole flow works today.
+
+### Where it is kept
+
+- Browser: `localStorage["un_self_library_v1"]`, a `SelfLibraryState`
+  (`apps/web/src/lib/self-library.ts`). Visitors only ever use this copy.
+- Account: the routes below, only when signed in (`authClient.getSession()`
+  has a user). A failed call keeps the browser copy and never shows an error.
+
+```ts
+type PickKind = "tool" | "mcp" | "skill" | "component-library" | "outlet";
+type OnboardingStepId = "tools" | "build" | "news";
+
+interface OnboardingCandidate {
+  categories: string[];
+  href: string;        // entry page, or publisher page for an outlet
+  id: string;          // entry _id, or brand _id for an outlet
+  kind: PickKind;
+  logo: string;        // required: tiles without a real logo are not offered
+  name: string;
+  slug: string;
+  tagline?: string;
+}
+
+interface SelfLibraryPick extends OnboardingCandidate {
+  pickedAt: string;    // ISO date
+}
+
+interface CardFeedbackTarget {
+  categories?: string[];   // entries: For you leans towards or away from them
+  id: string;
+  kind?: string;           // entries: catalog kind
+  name: string;            // what the confirmation says
+  outletSlug?: string;     // news: the publisher
+  type: "entry" | "news" | "post";
+}
+
+type CardFeedbackAction = "not-interested" | "more-like-this";
+type CardFeedbackSurface = "feed" | "for-you" | "directory";
+
+interface SelfLibraryState {
+  completedAt: string | null;
+  dropped: string[];       // candidateKey of tiles removed with the cross
+  feedback: Record<string, {   // key: `${type}:${id}`
+    action: CardFeedbackAction;
+    at: string;
+    serverId?: string;     // the id POST /api/me/feedback returned
+    target: CardFeedbackTarget;
+  }>;
+  picks: SelfLibraryPick[];
+  skipped: OnboardingStepId[];
+}
+```
+
+`candidateKey` is `outlet:<id>` for an outlet and `entry:<id>` for anything
+else.
+
+### Endpoints
+
+All paths are on the API host (`NEXT_PUBLIC_SERVER_URL`), with the session
+cookie (`credentials: "include"`). JSON in and out.
+
+#### 1. `GET /api/onboarding/candidates`
+
+Query: `step=tools|build|news` (required), `limit` (default 48, max 60),
+`exclude` (comma separated ids already shown, optional).
+
+Auth: none needed. Signed in, the API may leave out what the account already
+picked or dropped.
+
+Step kinds: `tools` = `tool` + `mcp`; `build` = `skill` + `component-library`;
+`news` = `outlet`.
+
+Response 200:
+
+```json
+{
+  "step": "tools",
+  "items": [
+    {
+      "id": "6b091ce761e4a21e2900acf1",
+      "kind": "tool",
+      "name": "Shotgun",
+      "slug": "shotgun",
+      "href": "/tools/shotgun",
+      "logo": "https://github.com/glebkudr.png?size=96",
+      "categories": ["Developer Tools", "Coding Assistants"],
+      "tagline": "..."
+    }
+  ]
+}
+```
+
+Every item must have a real `logo`. Items without one are dropped by the web
+app.
+
+Called from:
+- `/onboarding`, server side, `limit=48` per step;
+- the browser, with `limit=24&exclude=...`, when two or fewer tiles wait
+  behind the grid.
+
+Fallback: the server composes each step from the lists the API has now.
+- `GET /api/entries?kind=<kind>&limit=60&sort=stars&withTotal=false` for each
+  kind of the step. Entries with a maker logo come first, then GitHub owner
+  avatars.
+- `GET /api/brands?kind=outlets`, sorted by `newsCount`.
+- The kinds take turns, there is one tile per logo, and each step keeps at
+  most 48.
+- A step with no candidates is left out. With none at all the page shows an
+  error state with a retry.
+
+#### 2. `GET /api/me/picks`
+
+Auth: signed in (401 otherwise).
+
+Response 200:
+
+```json
+{
+  "picks": [
+    {
+      "id": "6b091ce761e4a21e2900acf1",
+      "kind": "tool",
+      "name": "Shotgun",
+      "slug": "shotgun",
+      "href": "/tools/shotgun",
+      "logo": "https://github.com/glebkudr.png?size=96",
+      "categories": ["Developer Tools"],
+      "tagline": "...",
+      "pickedAt": "2026-12-09T05:09:18.450Z"
+    }
+  ],
+  "completedAt": "2026-12-09T05:09:19.705Z"
+}
+```
+
+`picks` are full `SelfLibraryPick` objects, so For you can draw them without
+a second read. `completedAt` is null until the onboarding was finished or
+skipped to the end.
+
+Called when For you mounts, signed in. A 2xx with an array replaces the
+browser's picks and `completedAt`, so a second device shows the same For you.
+Fallback: the browser copy.
+
+#### 3. `PUT /api/me/picks`
+
+Auth: signed in (401 otherwise).
+
+Request:
+
+```json
+{
+  "picks": [{ "id": "6b091ce761e4a21e2900acf1", "kind": "tool" }],
+  "dropped": ["entry:6b091ce761e4a21e2900acf9"],
+  "skipped": ["news"],
+  "completed": true
+}
+```
+
+The request replaces the whole set. The API sets `pickedAt` for new picks and
+keeps it for old ones. When `completed` is true and the account has no
+`completedAt`, the API sets it.
+
+Response 200: the same shape as `GET /api/me/picks`.
+
+Called:
+- on Continue at every step;
+- at the end of the onboarding (the last Continue, Skip on the last step, or
+  "Not now").
+
+Fallback: the browser copy. Nothing is shown to the person.
+
+#### 4. `GET /api/feed/for-you`
+
+Query: `page` (1-based), `limit` (12 from the web app).
+
+Auth: signed in reads the account's picks and feedback. A visitor gets 401
+or an empty list.
+
+Response 200:
+
+```json
+{
+  "items": [
+    { "kind": "entry", "reason": "Because you love Shotgun", "entry": { "...": "an item of GET /api/entries" } },
+    { "kind": "news", "reason": "From The Verge, one of your sources", "story": { "...": "an item of GET /api/news" } },
+    { "kind": "post", "reason": "Because you follow Ada", "post": { "...": "an item of the community feed" } }
+  ],
+  "page": 1,
+  "limit": 12,
+  "more": true
+}
+```
+
+- `entry` has the shape of an item of `GET /api/entries`: `_id`, `kind`,
+  `slug`, `name`, `tagline`, `pricing`, `categories`, `ogImage`, embedded
+  `brand`, `repoUrl` and `github`.
+- `reason` is required for `entry` and `news`, and optional for `post`. It is
+  one short line in plain words.
+- The API leaves out anything the account marked not interested, and its
+  picks themselves.
+
+Fallback (an error or empty `items`): the browser builds up to 12 rows.
+- Entries: for the top 3 categories of the picks, with "More like this"
+  counted twice, `GET /api/entries?category=<c>&limit=12&sort=stars&withTotal=false`.
+  The categories take turns.
+- News: the stories of picked outlets from `GET /api/news?limit=50`, plus
+  `GET /api/news?q=<name>&limit=3` for the first 2 non-outlet picks.
+- Two entries, then a story. Hidden cards and the picks themselves are
+  skipped.
+- Reasons it writes:
+  - "Because you love X"
+  - "More like X, as you asked"
+  - "More in {category}"
+  - "From X, one of your sources"
+  - "About X, which you love"
+
+#### 5. `POST /api/me/feedback`
+
+Auth: signed in (401 otherwise).
+
+Request:
+
+```json
+{
+  "action": "not-interested",
+  "surface": "for-you",
+  "target": { "type": "entry", "id": "6b091cf361e4a21e2900ad0a" }
+}
+```
+
+`action` is `not-interested` or `more-like-this`. `surface` is `feed`,
+`for-you` or `directory`. `target.type` is `entry`, `news` or `post`.
+
+Response 201:
+
+```json
+{ "id": "fb_01HF...", "action": "not-interested", "createdAt": "2026-12-09T05:12:00.000Z" }
+```
+
+A second signal for the same target replaces the first: one signal per target
+per account.
+
+Called on either card action, signed in. The web app keeps `id` as
+`serverId` for the undo.
+
+Fallback: kept in the browser only. The card leaves, or the note shows, at
+once in any case.
+
+#### 6. `DELETE /api/me/feedback/:id`
+
+Auth: signed in, owner only (404 for anyone else's id).
+
+Response: 204, no body.
+
+Called on Undo, from the snackbar after "Not interested" or the inline note
+after "More like this", when the signal has a `serverId`. The browser copy is
+removed either way.
+
+### Components
+
+All props are exact. `?` marks an optional prop.
+
+#### `OnboardingFlow`
+`apps/web/src/components/onboarding/onboarding-flow.tsx`
+
+```ts
+{ pools: { items: OnboardingCandidate[]; step: OnboardingStepId }[] }
+```
+
+- Up to three steps, each a grid of 18 tiles.
+- A removed tile is replaced in its own place from the waiting pool, and focus
+  stays in that place.
+- A tile whose logo fails to load is swapped the same way, without being
+  recorded as dropped.
+- The header has step progress and "Not now". "Not now" skips the rest and
+  opens For you.
+- A sticky bar has the picked logos, a live count ("No picks yet", "1 pick",
+  "N picks"), Skip and Continue. On the last step Continue reads "Show my
+  feed".
+- The end goes to `/?sort=trending` (For you).
+
+#### `PickTile`
+`apps/web/src/components/onboarding/pick-tile.tsx`
+
+```ts
+{
+  candidate: OnboardingCandidate;
+  fresh: boolean;          // came in for a removed tile: rises in
+  onBroken: () => void;    // its logo did not load
+  onRemove: () => void;
+  onToggle: () => void;
+  picked: boolean;
+  slot: number;            // place in the grid, data-slot
+}
+```
+
+- The tile is a `<button aria-pressed>`. Picked, it is solid (`bg-foreground`)
+  with a check.
+- The cross is a separate button: "Hide {name} and show another". It shows on
+  hover, keyboard focus, or always on touch.
+
+#### `PickLogo`
+`apps/web/src/components/onboarding/pick-tile.tsx`
+
+```ts
+{ candidate: Pick<OnboardingCandidate, "logo">; className?: string; onBroken?: () => void }
+```
+
+The logo on a white chip. GitHub avatars fill the chip; maker logos keep a
+margin.
+
+#### `ForYouFeed`
+`apps/web/src/components/community/for-you-feed.tsx`
+
+```ts
+{ authenticated: boolean; onStories?: (ids: Set<string>) => void }
+```
+
+- Rendered at the top of the For you tab.
+- With picks: a "Shaped by your N picks" strip with "Edit picks", then the
+  seeded rows.
+- Without picks: one invite row, "Pick what you love", linking to
+  `/onboarding`.
+- `onStories` passes the ids of the news it shows, so the feed below does not
+  repeat them.
+
+#### `FeedEntryCard`
+`apps/web/src/components/community/feed-entry-card.tsx`
+
+```ts
+{ entry: DiscoveryEntry; reason?: string; surface?: CardFeedbackSurface /* default "for-you" */ }
+```
+
+A catalog entry as a feed row: its logo, the reason, the name, a kind pill,
+the tagline and its picture, plus the card actions menu.
+
+#### `FeedNewsCard` and `FeedPostCard` (changed)
+
+New props: `reason?: string` and `surface?: CardFeedbackSurface` (default
+`"feed"`). Both take the card actions menu.
+
+#### `CatalogEntryCard` and `ComponentListCard` (changed)
+
+New prop: `feedback?: CardFeedbackSurface`.
+- When set, the card's "..." menu also has "Not interested" and "More like
+  this".
+- The directory passes `"directory"`.
+- Library and profile cards do not pass it, on purpose.
+
+#### `useCardFeedback`
+`apps/web/src/components/card-feedback/card-feedback.tsx`
+
+```ts
+useCardFeedback(target: CardFeedbackTarget, surface: CardFeedbackSurface): CardFeedback
+
+interface CardFeedback {
+  gone: boolean;          // not interested and done leaving: render nothing
+  leaving: boolean;       // folding away
+  more: boolean;          // "more like this" is on
+  moreLikeThis: () => void;
+  notInterested: () => void;
+  noting: boolean;        // the inline note shows right now
+  returned: boolean;      // came back with Undo
+  target: CardFeedbackTarget;
+  triggerKey: string;     // data-feedback-trigger of the menu button
+  undoMore: () => void;
+}
+```
+
+- "Not interested" folds the card away and shows a Sonner snackbar with Undo
+  (7 s). Focus goes to Undo, then back to the card's menu button.
+- "More like this" keeps the card and shows an inline note with Undo.
+
+#### Card action pieces
+`apps/web/src/components/card-feedback/card-feedback.tsx`
+
+- `CardFeedbackMenu`: `{ className?: string; feedback: CardFeedback; label: string }`.
+  The "..." button and its menu, for cards that have no menu of their own.
+- `CardFeedbackItems`: `{ feedback: CardFeedback; separated?: boolean }`. The
+  two items, for a card's existing menu.
+- `MoreLikeThisNote`: `{ className?: string; feedback: CardFeedback }`. The
+  inline confirmation.
+- `UnlessHidden`: `{ children: ReactNode; target: Pick<CardFeedbackTarget, "id" | "type"> }`.
+  Renders nothing once that target is not interested.
+- `feedbackMotion(feedback: CardFeedback): string`. The leave and return
+  classes.
+- `CARD_MENU_TRIGGER: string`. The classes of the "..." button.
+
+#### `EntryCardFrame`
+`apps/web/src/components/card-feedback/entry-card-frame.tsx`
+
+```ts
+{ card: ReactNode; className?: string; facts: ReactNode | null; feedback?: CardFeedback }
+```
+
+A catalog card with its facts line under it. The "More like this" note takes
+the place of the facts line while it shows.
+
+### Keyboard and touch
+
+- Every tile, cross, menu and Undo can be reached with Tab and has a visible
+  focus ring.
+- Menus open with Enter or Space, move with the arrow keys and close with
+  Esc, returning focus to the "..." button.
+- After a swap, focus stays in the same grid place. A new step focuses its
+  heading.
+- On touch screens the tile cross always shows.
+
+### Routing
+
+- `/onboarding`: no index, no footer.
+- Sign-up without an explicit redirect goes to `/onboarding`.
+- The onboarding ends on `/?sort=trending`, the For you tab.

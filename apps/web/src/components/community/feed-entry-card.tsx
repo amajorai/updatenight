@@ -67,10 +67,11 @@ export function FeedEntryCard({
 		surface
 	);
 	const [broken, setBroken] = useState(false);
+	const [logoBroken, setLogoBroken] = useState(false);
 	if (feedback.gone) {
 		return null;
 	}
-	const logo = entryLogoUrl(entry);
+	const logo = logoBroken ? undefined : entryLogoUrl(entry);
 	const picture = broken ? undefined : entry.ogImage;
 	return (
 		<article
@@ -81,7 +82,11 @@ export function FeedEntryCard({
 			)}
 		>
 			{logo ? (
-				<PickLogo candidate={{ logo }} className="size-10 rounded-[10px]" />
+				<PickLogo
+					candidate={{ logo }}
+					className="size-10 rounded-[10px]"
+					onBroken={() => setLogoBroken(true)}
+				/>
 			) : (
 				<span
 					aria-hidden="true"

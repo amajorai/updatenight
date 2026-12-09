@@ -2,6 +2,7 @@
 
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import {
 	type OnboardingCandidate,
 	PICK_KIND_LABEL,
@@ -19,11 +20,22 @@ function isAvatar(logo: string): boolean {
 export function PickLogo({
 	candidate,
 	className,
+	onBroken,
 }: {
 	candidate: Pick<OnboardingCandidate, "logo">;
 	className?: string;
+	/** The logo did not load. */
+	onBroken?: () => void;
 }) {
 	const avatar = isAvatar(candidate.logo);
+	const image = useRef<HTMLImageElement>(null);
+	// A logo that failed before the page came alive never fires onError.
+	useEffect(() => {
+		const node = image.current;
+		if (node?.complete && node.naturalWidth === 0) {
+			onBroken?.();
+		}
+	}, [onBroken]);
 	return (
 		<span
 			aria-hidden="true"
@@ -32,7 +44,7 @@ export function PickLogo({
 				className
 			)}
 		>
-			{/* biome-ignore lint/performance/noImgElement: a small logo from the maker's or GitHub's host */}
+			{/* biome-ignore lint/performance/noImgElement lint/a11y/noNoninteractiveElementInteractions: a small logo from the maker's or GitHub's host; onError only reports a logo that did not load */}
 			<img
 				alt=""
 				className={cn(
@@ -42,6 +54,8 @@ export function PickLogo({
 				decoding="async"
 				height={56}
 				loading="lazy"
+				onError={onBroken}
+				ref={image}
 				src={candidate.logo}
 				width={56}
 			/>
@@ -57,6 +71,7 @@ export function PickLogo({
 export function PickTile({
 	candidate,
 	fresh,
+	onBroken,
 	onRemove,
 	onToggle,
 	picked,
@@ -65,6 +80,8 @@ export function PickTile({
 	candidate: OnboardingCandidate;
 	/** The tile just came in for a removed one: rise in. */
 	fresh: boolean;
+	/** Its logo did not load: the grid swaps it for another. */
+	onBroken: () => void;
 	onRemove: () => void;
 	onToggle: () => void;
 	picked: boolean;
@@ -88,7 +105,11 @@ export function PickTile({
 				onClick={onToggle}
 				type="button"
 			>
-				<PickLogo candidate={candidate} className="size-11 sm:size-14" />
+				<PickLogo
+					candidate={candidate}
+					className="size-11 sm:size-14"
+					onBroken={onBroken}
+				/>
 				<span className="flex w-full min-w-0 flex-col gap-0.5">
 					<span className="line-clamp-2 break-words font-medium text-[13.5px] leading-snug tracking-[-0.01em] sm:text-[14.5px]">
 						{candidate.name}
