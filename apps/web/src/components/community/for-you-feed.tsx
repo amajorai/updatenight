@@ -247,14 +247,14 @@ function PicksStrip({ picks }: { picks: SelfLibraryPick[] }) {
 						className={cn(
 							"size-8 rounded-full ring-2 ring-frame",
 							at > 0 && "-ml-2.5",
-							at > 2 && "hidden sm:flex"
+							at > 1 && "hidden sm:flex"
 						)}
 						key={candidateKey(pick)}
 					/>
 				))}
 			</span>
 			<p className="min-w-0 flex-1 text-[14px] leading-snug">
-				<span className="block truncate font-medium text-foreground">
+				<span className="block text-pretty font-medium text-foreground">
 					Shaped by your {picks.length === 1 ? "pick" : `${picks.length} picks`}
 				</span>
 				<span className="block truncate text-[13px] text-foreground/55">

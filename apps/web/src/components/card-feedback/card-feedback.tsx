@@ -290,13 +290,14 @@ export function MoreLikeThisNote({
 	return (
 		<p
 			className={cn(
-				"un-arrive relative z-10 inline-flex max-w-full items-center gap-2 rounded-full bg-foreground py-1 pr-1 pl-2.5 text-[13px] text-background",
+				"un-arrive relative z-10 inline-flex max-w-full items-center gap-2 rounded-[16px] bg-foreground py-1 pr-1 pl-2.5 text-[13px] text-background leading-snug",
 				className
 			)}
 			role="status"
 		>
 			<Check aria-hidden="true" className="size-3.5 shrink-0" />
-			<span className="min-w-0 truncate">{what} in For you</span>
+			{/* Wraps on a narrow card rather than cutting the name off. */}
+			<span className="min-w-0 text-pretty py-0.5">{what} in For you</span>
 			<button
 				className="h-6 shrink-0 cursor-pointer rounded-full bg-background/15 px-2.5 font-medium text-[12.5px] outline-none transition-colors hover:bg-background/25 focus-visible:ring-2 focus-visible:ring-background"
 				onClick={feedback.undoMore}
