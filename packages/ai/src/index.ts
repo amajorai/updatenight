@@ -1,4 +1,5 @@
 export type { AiBackend, AiBackendKind } from "./ai-backend.ts";
+export { OPENCODE_DEFAULT_MODEL } from "./ai-backend.ts";
 export type { ChatCitation } from "./chat.ts";
 export { chat, chatWithCatalog } from "./chat.ts";
 export type { QueryOptions, QueryUsage } from "./claude-query.ts";
@@ -51,5 +52,10 @@ export {
 	isR2Configured,
 	uploadToR2,
 } from "./images.ts";
+export type {
+	OpenCodeChatMessage,
+	OpenCodeChatRequest,
+} from "./opencode-chat.ts";
+export { streamOpenCodeChat } from "./opencode-chat.ts";
 export type { SemanticSearchOptions, SemanticSearchResult } from "./search.ts";
 export { semanticSearch } from "./search.ts";

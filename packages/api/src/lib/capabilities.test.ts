@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	CHAT_UNAVAILABLE,
 	chatAvailable,
+	chatProvider,
 	getCapabilities,
 	semanticSearchAvailable,
 } from "./capabilities.ts";
@@ -13,6 +14,26 @@ describe("capabilities of a deployment", () => {
 
 	it("turns chat on with a provider key", () => {
 		expect(chatAvailable({ GOOGLE_GENERATIVE_AI_API_KEY: "key" })).toBe(true);
+	});
+
+	it("asks OpenCode for chat when its key is set, Google only without it", () => {
+		expect(chatProvider({})).toBeNull();
+		expect(chatProvider({ GOOGLE_GENERATIVE_AI_API_KEY: "key" })).toBe(
+			"google"
+		);
+		expect(chatProvider({ OPENCODE_API_KEY: "key" })).toBe("opencode");
+		expect(
+			chatProvider({
+				GOOGLE_GENERATIVE_AI_API_KEY: "key",
+				OPENCODE_API_KEY: "key",
+			})
+		).toBe("opencode");
+		expect(
+			chatProvider({
+				GOOGLE_GENERATIVE_AI_API_KEY: "key",
+				OPENCODE_API_KEY: " ",
+			})
+		).toBe("google");
 	});
 
 	it("needs both the provider key and the vector store for semantic search", () => {
@@ -30,14 +51,15 @@ describe("capabilities of a deployment", () => {
 		).toEqual({ chat: true, semanticSearch: true });
 	});
 
-	it("takes the OpenCode key as the embedding provider, and chat stays off", () => {
+	it("takes the OpenCode key as the provider of embeddings and chat", () => {
 		expect(semanticSearchAvailable({ OPENCODE_API_KEY: "key" })).toBe(false);
+		expect(chatAvailable({ OPENCODE_API_KEY: "key" })).toBe(true);
 		expect(
 			getCapabilities({
 				OPENCODE_API_KEY: "key",
 				POSTGRES_URL: "postgres://x/y",
 			})
-		).toEqual({ chat: false, semanticSearch: true });
+		).toEqual({ chat: true, semanticSearch: true });
 		expect(
 			getCapabilities({
 				OPENCODE_API_KEY: "  ",
