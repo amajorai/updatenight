@@ -107,7 +107,23 @@ function Slide({
 	thumbs: boolean;
 	total: number;
 }) {
-	const size = viewerSize(item);
+	// Feed photos arrive without a stored size, and a carousel slide whose
+	// thumbnail has not loaded has none either, so the picture's own size wins
+	// once the file is here. Until then the stored size, or 16:9, holds the box.
+	const [measured, setMeasured] = useState<{
+		height: number;
+		width: number;
+	} | null>(null);
+	const measure = (img: HTMLImageElement | null) => {
+		if (img?.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+			setMeasured((last) =>
+				last?.width === img.naturalWidth && last.height === img.naturalHeight
+					? last
+					: { height: img.naturalHeight, width: img.naturalWidth }
+			);
+		}
+	};
+	const size = measured ?? viewerSize(item);
 	return (
 		<Lightbox.Slide className="un-lb-slide">
 			<Lightbox.Item
@@ -128,6 +144,8 @@ function Slide({
 									alt={item.alt}
 									draggable={false}
 									height={size.height}
+									onLoad={(event) => measure(event.currentTarget)}
+									ref={measure}
 									src={item.src}
 									width={size.width}
 								/>
