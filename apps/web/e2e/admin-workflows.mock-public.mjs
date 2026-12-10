@@ -390,6 +390,29 @@ async function handleAIChatApi(request, response, url) {
 	return true;
 }
 
+// The agent popup reads its activity and settings when it opens.
+async function handleAgentApi(request, response, url) {
+	if (!url.pathname.startsWith("/api/agent/")) {
+		return false;
+	}
+	if (!mockSession(request)) {
+		sendJson(request, response, { error: "unauthorized" }, 401);
+		return true;
+	}
+	if (request.method === "GET" && url.pathname === "/api/agent/activity") {
+		sendJson(request, response, { items: [], nextCursor: null });
+		return true;
+	}
+	if (url.pathname === "/api/agent/settings") {
+		const body = request.method === "PATCH" ? await readJson(request) : {};
+		sendJson(request, response, {
+			askBeforeWrites: body?.askBeforeWrites !== false,
+		});
+		return true;
+	}
+	return false;
+}
+
 export async function handlePublicMockApi(request, response, url) {
 	if (request.method === "OPTIONS") {
 		sendOptions(request, response);
@@ -418,6 +441,7 @@ export async function handlePublicMockApi(request, response, url) {
 		handleSponsorshipCheckoutApi,
 		handleSponsorshipOnboardingApi,
 		handleAIChatApi,
+		handleAgentApi,
 		handleWaitlistApi,
 	];
 	for (const handler of handlers) {

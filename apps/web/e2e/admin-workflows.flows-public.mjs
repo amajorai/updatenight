@@ -92,7 +92,7 @@ export function registerPublicFlows() {
 	);
 
 	flow(
-		"sends an AI chat message, records completion, and clears local activity",
+		"opens the agent popup from the AI chat link and sends a message",
 		async () => {
 			const page = await pageForRole("user");
 			await page.goto(`${webUrl}/`, { waitUntil: "domcontentloaded" });
@@ -101,16 +101,19 @@ export function registerPublicFlows() {
 				.getByRole("navigation", { name: "Catalog" })
 				.getByRole("link", { name: "AI chat" })
 				.click();
-			await page.waitForURL(`${webUrl}/ai`);
-			await page.getByRole("heading", { name: "AI chat" }).waitFor();
-			const composer = page.getByPlaceholder("Send a message...");
+			// /ai sends members to the home page with the popup open, and the
+			// launcher takes ?agent=open off the address again.
+			const popup = page.getByRole("dialog", { name: "Ask Update Night" });
+			await popup.waitFor();
+			await page.waitForURL(`${webUrl}/`);
+			const composer = popup.getByPlaceholder("Ask Update Night");
 			await composer.fill("Find a tool with vector search");
 			await composer.press("Enter");
 			await waitForMockState(
 				"the AI chat request to reach the server",
 				() => state.aiRequests.length === 1
 			);
-			await page
+			await popup
 				.getByText("The Vector Atlas recommendation is available.", {
 					exact: true,
 				})
@@ -120,25 +123,19 @@ export function registerPublicFlows() {
 				submittedMessages?.at(-1)?.parts?.[0]?.text,
 				"Find a tool with vector search"
 			);
-
-			const activityKey = "updatenight:agent-activity:v1:updatenight-ai";
-			const activity = await page.evaluate((key) => {
-				const raw = localStorage.getItem(key);
-				return raw ? JSON.parse(raw) : [];
-			}, activityKey);
-			assert.equal(activity[0]?.title, "Find a tool with vector search");
-			assert.equal(activity[0]?.outcome.kind, "completed");
-
-			await page.getByRole("tab", { name: "Data" }).click();
-			await page.getByRole("button", { name: "Clear agent activity" }).click();
-			await page.getByRole("tab", { name: "Activity" }).click();
-			await page.getByText("No activity yet", { exact: true }).waitFor();
-			assert.equal(
-				await page.evaluate((key) => localStorage.getItem(key), activityKey),
-				"[]"
-			);
 		}
 	);
+
+	flow("sends signed-out visitors from /ai to sign in first", async () => {
+		const page = await pageForRole();
+		await page.goto(`${webUrl}/ai`, { waitUntil: "domcontentloaded" });
+		await page.waitForURL(
+			`${webUrl}/login?redirect=${encodeURIComponent("/?agent=open")}`
+		);
+		await page
+			.getByRole("button", { name: "Ask Update Night" })
+			.waitFor({ state: "detached" });
+	});
 
 	flow(
 		"returns event guests after sign-in and persists join and leave actions",
