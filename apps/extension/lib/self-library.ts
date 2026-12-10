@@ -3,7 +3,8 @@
 // Nothing here pretends to succeed: a missing route (404), a server error or
 // no network all come back as a LibraryApiError.
 
-import { API_BASE, WEB_BASE } from "./api";
+import { API_BASE } from "./api";
+import { WEB_BASE } from "./site";
 import type { SaveType } from "./page-meta";
 import { getToken } from "./storage";
 
