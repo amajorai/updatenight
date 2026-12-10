@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Update Night Documentation",
+  description:
+    "Set up, use and self-host the Update Night AI developer tools catalog.",
+};
 
 export default function HomePage() {
   return (
