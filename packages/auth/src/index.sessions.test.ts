@@ -33,13 +33,28 @@ describe("session cookies and trusted origins", () => {
 		});
 	});
 
-	it("shares the session cookie with the web app's host in production", () => {
-		const { auth } = configure({ NODE_ENV: "production" });
+	it("shares the session cookie with the web app's host when the API runs under it", () => {
+		const { auth } = configure({
+			BETTER_AUTH_URL: "https://api.app.updatenight.test",
+			NODE_ENV: "production",
+		});
 
 		expect(auth.advanced.crossSubDomainCookies).toEqual({
-			domain: "updatenight.test",
+			domain: "app.updatenight.test",
 			enabled: true,
 		});
+	});
+
+	it("never scopes the session cookie to the apex when the API and the web app are siblings", () => {
+		// api.updatenight.test and app.updatenight.test share only the apex,
+		// whose other hosts may be third parties.
+		expect(
+			configure({ NODE_ENV: "production" }).auth.advanced.crossSubDomainCookies
+		).toBeUndefined();
+		expect(
+			configure({ AUTH_COOKIE_DOMAIN: "updatenight.test" }).auth.advanced
+				.crossSubDomainCookies
+		).toBeUndefined();
 	});
 
 	it("keeps the session cookie on the auth host in development and when turned off", () => {

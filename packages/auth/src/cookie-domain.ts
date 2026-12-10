@@ -1,7 +1,7 @@
 export interface CookieDomainSettings {
-	/** Optional override: a bare host such as updatenight.com, or "off". */
+	/** Optional override: a bare host such as app.updatenight.com, or "off". */
 	readonly AUTH_COOKIE_DOMAIN?: string;
-	/** The auth server, such as https://api.updatenight.com. */
+	/** The auth server, such as https://api.app.updatenight.com. */
 	readonly BETTER_AUTH_URL: string;
 	/** The web app, such as https://app.updatenight.com. */
 	readonly CORS_ORIGIN: string;
@@ -14,6 +14,22 @@ const HOST =
 	/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
+// Second-level labels under which country code domains are registered
+// (example.co.uk, example.com.sg): the domain right under one of them is a
+// registrable apex too.
+const COUNTRY_SECOND_LEVEL = new Set([
+	"ac",
+	"co",
+	"com",
+	"edu",
+	"gov",
+	"ltd",
+	"net",
+	"org",
+	"plc",
+	"sch",
+]);
+
 function hostOf(url: string): string | null {
 	try {
 		const host = new URL(url).hostname.toLowerCase();
@@ -21,6 +37,35 @@ function hostOf(url: string): string | null {
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * True when `domain` is a registrable apex (example.com, example.co.uk) or a
+ * public suffix. A cookie on it goes to every host of the site, and some of
+ * those can be third parties: on updatenight.com the apex is served by
+ * Substack and links.updatenight.com by Resend's click tracker.
+ */
+export function isRegistrableApex(domain: string): boolean {
+	const labels = domain.split(".");
+	if (labels.length <= 2) {
+		return true;
+	}
+	const tld = labels.at(-1) ?? "";
+	const second = labels.at(-2) ?? "";
+	return (
+		labels.length === 3 && tld.length === 2 && COUNTRY_SECOND_LEVEL.has(second)
+	);
+}
+
+// A cookie domain is safe only when it is the web app's or the auth server's
+// own host, so it covers that host and the hosts under it (all ours), and is
+// not a registrable apex, whose other hosts may belong to third parties.
+function isOwnHost(
+	domain: string,
+	auth: string | null,
+	web: string | null
+): boolean {
+	return (domain === auth || domain === web) && !isRegistrableApex(domain);
 }
 
 // The longest domain that both hosts are equal to or end in on a label
@@ -42,18 +87,25 @@ function sharedParent(a: string, b: string): string | null {
  * The domain the session cookie is scoped to, or null for a host-only cookie
  * on the auth server.
  *
- * The web app and the auth server run on different hosts in production
- * (app.updatenight.com and api.updatenight.com). A host-only cookie of the
- * auth server never reaches the web host, so the web server cannot read the
- * session and every page that checks it on the server sends a signed-in
- * member back to /login. Scoping the cookie to the domain both hosts share
- * fixes that; the cookie stays httpOnly and secure.
+ * The web app's server reads the session from the cookie, so in production
+ * the cookie must reach the web host as well as the auth server. That works
+ * only when the auth server runs under the web app's host, such as
+ * api.app.updatenight.com under app.updatenight.com: the cookie is then
+ * scoped to app.updatenight.com and the hosts under it, all of them ours.
  *
- * AUTH_COOKIE_DOMAIN wins when set: a bare host that both hosts are under,
- * or "off". Otherwise production derives the shared parent of the two hosts;
- * development, IP addresses and a shared host keep the host-only cookie. A
- * refused value logs one warning without the value and falls back to
- * host-only, never stopping the server.
+ * The cookie is never scoped to a domain that is neither host, and never to
+ * the registrable apex (updatenight.com): the browser would send the session
+ * token to every host under it, including Substack on the apex and Resend's
+ * click tracker on links.updatenight.com. With the auth server and the web
+ * app as siblings (api. and app.) the cookie stays host-only on the auth
+ * server and one warning says how to fix the setup.
+ *
+ * AUTH_COOKIE_DOMAIN wins when set: one of the two hosts that both hosts are
+ * under and that is not an apex, or "off". Otherwise production derives the
+ * shared parent of the two hosts under the same rules; development, IP
+ * addresses and a shared host keep the host-only cookie. A refused value
+ * logs one warning without the value and falls back to host-only, never
+ * stopping the server.
  */
 export function sessionCookieDomain(
 	settings: CookieDomainSettings
@@ -68,11 +120,16 @@ export function sessionCookieDomain(
 		}
 		const covers = (host: string | null) =>
 			host !== null && (host === override || host.endsWith(`.${override}`));
-		if (HOST.test(override) && covers(auth) && covers(web)) {
+		if (
+			HOST.test(override) &&
+			covers(auth) &&
+			covers(web) &&
+			isOwnHost(override, auth, web)
+		) {
 			return override;
 		}
 		console.warn(
-			"AUTH_COOKIE_DOMAIN is not a bare domain that both the auth server and the web app are under; the session cookie stays host-only."
+			"AUTH_COOKIE_DOMAIN must be the web app's or the auth server's own host, cover both, and not be the site's apex domain; the session cookie stays host-only."
 		);
 		return null;
 	}
@@ -80,5 +137,15 @@ export function sessionCookieDomain(
 	if (settings.NODE_ENV !== "production" || !(auth && web) || auth === web) {
 		return null;
 	}
-	return sharedParent(auth, web);
+	const parent = sharedParent(auth, web);
+	if (parent === null) {
+		return null;
+	}
+	if (!isOwnHost(parent, auth, web)) {
+		console.warn(
+			"The auth server and the web app share only a domain that is neither of them or is the site's apex, so the session cookie stays host-only and the web app cannot read the session. Run the auth server under the web app's host (BETTER_AUTH_URL such as https://api.app.example.com for https://app.example.com)."
+		);
+		return null;
+	}
+	return parent;
 }

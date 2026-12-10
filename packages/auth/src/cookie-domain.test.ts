@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import {
 	type CookieDomainSettings,
+	isRegistrableApex,
 	sessionCookieDomain,
 } from "./cookie-domain";
 
+// The production setup: the auth server runs under the web app's host.
 const prod: CookieDomainSettings = {
-	BETTER_AUTH_URL: "https://api.updatenight.com",
+	BETTER_AUTH_URL: "https://api.app.updatenight.com",
 	CORS_ORIGIN: "https://app.updatenight.com",
 	NODE_ENV: "production",
 };
@@ -13,15 +15,73 @@ const prod: CookieDomainSettings = {
 const warn = spyOn(console, "warn").mockImplementation(() => undefined);
 afterEach(() => warn.mockClear());
 
-describe("sessionCookieDomain", () => {
-	it("scopes the cookie to the domain the API and the web app share in production", () => {
-		expect(sessionCookieDomain(prod)).toBe("updatenight.com");
+describe("isRegistrableApex", () => {
+	it("flags apex domains and public suffixes", () => {
+		for (const domain of [
+			"com",
+			"updatenight.com",
+			"updatenight.test",
+			"example.co.uk",
+			"example.com.sg",
+			"co.uk",
+		]) {
+			expect(isRegistrableApex(domain)).toBe(true);
+		}
 	});
 
-	it("covers a web app on the bare domain too", () => {
+	it("passes hosts under an apex", () => {
+		for (const domain of [
+			"app.updatenight.com",
+			"api.app.updatenight.com",
+			"app.example.co.uk",
+			"app.example.io",
+		]) {
+			expect(isRegistrableApex(domain)).toBe(false);
+		}
+	});
+});
+
+describe("sessionCookieDomain", () => {
+	it("scopes the cookie to the web app's host when the API runs under it", () => {
+		expect(sessionCookieDomain(prod)).toBe("app.updatenight.com");
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it("never scopes the cookie to the apex: api. and app. siblings stay host-only", () => {
 		expect(
-			sessionCookieDomain({ ...prod, CORS_ORIGIN: "https://updatenight.com" })
-		).toBe("updatenight.com");
+			sessionCookieDomain({
+				...prod,
+				BETTER_AUTH_URL: "https://api.updatenight.com",
+			})
+		).toBe(null);
+		expect(warn).toHaveBeenCalledTimes(1);
+	});
+
+	it("never scopes the cookie to the apex when the web app is on it", () => {
+		expect(
+			sessionCookieDomain({
+				BETTER_AUTH_URL: "https://api.updatenight.com",
+				CORS_ORIGIN: "https://updatenight.com",
+				NODE_ENV: "production",
+			})
+		).toBe(null);
+		expect(
+			sessionCookieDomain({
+				BETTER_AUTH_URL: "https://api.example.co.uk",
+				CORS_ORIGIN: "https://example.co.uk",
+				NODE_ENV: "production",
+			})
+		).toBe(null);
+	});
+
+	it("never scopes the cookie to a parent that is neither host", () => {
+		expect(
+			sessionCookieDomain({
+				BETTER_AUTH_URL: "https://api.un.example.com",
+				CORS_ORIGIN: "https://app.un.example.com",
+				NODE_ENV: "production",
+			})
+		).toBe(null);
 	});
 
 	it("keeps the cookie host-only in development and test", () => {
@@ -59,7 +119,7 @@ describe("sessionCookieDomain", () => {
 		expect(
 			sessionCookieDomain({
 				...prod,
-				CORS_ORIGIN: "https://api.updatenight.com",
+				CORS_ORIGIN: "https://api.app.updatenight.com",
 			})
 		).toBe(null);
 		expect(
@@ -74,12 +134,11 @@ describe("sessionCookieDomain", () => {
 	it("takes a valid AUTH_COOKIE_DOMAIN in any environment", () => {
 		expect(
 			sessionCookieDomain({
-				AUTH_COOKIE_DOMAIN: "updatenight.com",
-				BETTER_AUTH_URL: "https://api.updatenight.com",
-				CORS_ORIGIN: "https://app.updatenight.com",
+				...prod,
+				AUTH_COOKIE_DOMAIN: "app.updatenight.com",
 				NODE_ENV: "development",
 			})
-		).toBe("updatenight.com");
+		).toBe("app.updatenight.com");
 	});
 
 	it("turns the shared cookie off with AUTH_COOKIE_DOMAIN=off", () => {
@@ -89,23 +148,38 @@ describe("sessionCookieDomain", () => {
 		expect(warn).not.toHaveBeenCalled();
 	});
 
-	it("refuses an AUTH_COOKIE_DOMAIN that is not a bare domain over both hosts", () => {
-		for (const value of [
+	it("refuses an AUTH_COOKIE_DOMAIN that is the apex, does not cover both hosts or is not a bare domain", () => {
+		const values = [
+			// The apex: covers Substack on updatenight.com and Resend on links.
+			"updatenight.com",
 			".updatenight.com",
 			"*.updatenight.com",
 			"https://updatenight.com",
 			"updatenight.com:443",
 			"UpdateNight.com",
 			"evil.test",
-			"app.updatenight.com",
+			// The web app is not under the auth server's host.
+			"api.app.updatenight.com",
 			"com",
-		]) {
+		];
+		for (const value of values) {
 			expect(sessionCookieDomain({ ...prod, AUTH_COOKIE_DOMAIN: value })).toBe(
 				null
 			);
 		}
-		expect(warn).toHaveBeenCalledTimes(8);
+		expect(warn).toHaveBeenCalledTimes(values.length);
 		// The warning never repeats the value.
-		expect(String(warn.mock.calls[0]?.[0])).not.toContain(".updatenight.com");
+		expect(String(warn.mock.calls[0]?.[0])).not.toContain("updatenight.com");
+	});
+
+	it("refuses the apex override with the old sibling hosts too", () => {
+		expect(
+			sessionCookieDomain({
+				AUTH_COOKIE_DOMAIN: "updatenight.com",
+				BETTER_AUTH_URL: "https://api.updatenight.com",
+				CORS_ORIGIN: "https://app.updatenight.com",
+				NODE_ENV: "production",
+			})
+		).toBe(null);
 	});
 });
