@@ -10,9 +10,14 @@ import {
 	sheetHeights,
 } from "./reply-thread-model";
 
-/** The sheet's slide, as long as the iOS one. */
+/** The sheet's slide, as long as the iOS one; it leaves a little faster. */
 const SLIDE_MS = 320;
+const CLOSE_MS = 240;
 const SLIDE_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+
+/** The list fades out at its top and bottom edges instead of a divider line. */
+const EDGE_FADE =
+	"linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 16px), transparent)";
 
 interface Viewport {
 	height: number;
@@ -148,7 +153,7 @@ export function BottomSheet({
 				dialog.current?.close();
 				onClose();
 			},
-			reduced ? 0 : SLIDE_MS
+			reduced ? 0 : CLOSE_MS
 		);
 	}, [onClose]);
 
@@ -279,9 +284,10 @@ export function BottomSheet({
 	}, [begin, end, move]);
 
 	const dragging = dragged !== null;
+	const slideMs = shown ? SLIDE_MS : CLOSE_MS;
 	const transition = dragging
 		? "none"
-		: `height ${SLIDE_MS}ms ${SLIDE_EASE}, transform ${SLIDE_MS}ms ${SLIDE_EASE}`;
+		: `height ${slideMs}ms ${SLIDE_EASE}, transform ${slideMs}ms ${SLIDE_EASE}`;
 	const fade = shown ? Math.min(1, height / Math.max(1, heights.half)) : 0;
 
 	return (
@@ -305,11 +311,11 @@ export function BottomSheet({
 		>
 			<div
 				aria-hidden="true"
-				className="absolute inset-0 bg-black/45"
+				className="absolute inset-0 bg-black/40"
 				onClick={close}
 				style={{
 					opacity: fade,
-					transition: dragging ? "none" : `opacity ${SLIDE_MS}ms ${SLIDE_EASE}`,
+					transition: dragging ? "none" : `opacity ${slideMs}ms ${SLIDE_EASE}`,
 				}}
 			/>
 			<div
@@ -317,7 +323,7 @@ export function BottomSheet({
 				style={{ height: viewport.height, top: viewport.top }}
 			>
 				<section
-					className="pointer-events-auto relative mx-auto flex w-full max-w-xl flex-col overflow-hidden rounded-t-[1.75rem] bg-background shadow-[0_-12px_40px_-16px_rgb(0_0_0/0.35)] motion-reduce:transition-none!"
+					className="pointer-events-auto relative mx-auto flex w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-popover text-popover-foreground shadow-[0_-12px_40px_-16px_rgb(0_0_0/0.35)] motion-reduce:transition-none!"
 					style={{
 						height,
 						transform: shown ? "none" : "translateY(100%)",
@@ -365,14 +371,15 @@ export function BottomSheet({
 						</button>
 					</header>
 					<div
-						className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-foreground/[0.06] border-t px-4 pt-3 pb-4"
+						className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-4"
 						ref={list}
+						style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
 					>
 						{children}
 					</div>
 					<div
 						className={cn(
-							"shrink-0 border-foreground/[0.06] border-t bg-background px-3 pt-2.5",
+							"shrink-0 bg-popover px-3 pt-1.5",
 							viewport.keyboard > 0
 								? "pb-2.5"
 								: "pb-[max(0.75rem,env(safe-area-inset-bottom))]"

@@ -13,7 +13,7 @@ import type { PostThread } from "./use-post-thread";
 
 /** The text button that opens or folds the answers of a reply. */
 const FOLD_BUTTON =
-	"relative flex items-center gap-3 rounded-full font-semibold text-[12.5px] text-foreground/50 outline-none transition-colors before:h-px before:w-6 before:bg-foreground/25 after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+	"relative flex items-center gap-3 rounded-full font-semibold text-[13px] text-foreground/50 outline-none transition-colors before:h-px before:w-6 before:bg-foreground/25 after:absolute after:-inset-y-3 after:inset-x-0 after:content-[''] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The shape the skeleton is measured from while the replies load; its words never show. */
 const SAMPLE: ThreadReply[] = [1, 2, 3].map((n) => ({

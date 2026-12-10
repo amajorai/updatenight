@@ -102,8 +102,8 @@ describe("mentionParts", () => {
 
 describe("the bottom sheet", () => {
 	test("rests at 60% and near the top of the visible screen", () => {
-		expect(sheetHeights(800)).toEqual({ full: 752, half: 480 });
-		expect(sheetHeights(300)).toEqual({ full: 276, half: 180 });
+		expect(sheetHeights(800)).toEqual({ full: 760, half: 480 });
+		expect(sheetHeights(300)).toEqual({ full: 260, half: 180 });
 	});
 
 	test("follows the finger and gives way slowly past full", () => {

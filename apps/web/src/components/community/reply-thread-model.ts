@@ -109,7 +109,8 @@ export type SheetSnap = "full" | "half";
 export function sheetHeights(
 	viewportHeight: number
 ): Record<SheetSnap, number> {
-	const full = Math.round(viewportHeight - Math.max(24, viewportHeight * 0.06));
+	// A 40px strip of the page stays in sight above it, as on titan.tf.
+	const full = Math.max(0, Math.round(viewportHeight - 40));
 	return { full, half: Math.min(full, Math.round(viewportHeight * 0.6)) };
 }
 

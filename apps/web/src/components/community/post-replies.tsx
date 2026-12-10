@@ -61,11 +61,18 @@ function useComposer(thread: PostThread) {
 	return { answer, field, submit };
 }
 
-function repliesTitle(count: number): string {
-	if (count === 0) {
-		return "Replies";
-	}
-	return count === 1 ? "1 reply" : `${count} replies`;
+/** "Replies", then the count in a quieter tone, as the titan.tf sheet does. */
+function RepliesTitle({ count }: { count: number }) {
+	return (
+		<>
+			Replies
+			{count > 0 ? (
+				<span className="ml-1.5 font-medium text-foreground/45 tabular-nums">
+					{count}
+				</span>
+			) : null}
+		</>
+	);
 }
 
 /** The replies of a post in a sheet over the feed, on a phone. */
@@ -92,16 +99,20 @@ export function PostRepliesSheet({
 					replyTo={thread.replyTo?.author}
 					saving={thread.sending}
 					value={thread.draft}
+					variant="sheet"
 				/>
 			}
 			label={`Replies to ${postAuthor.name}'s post`}
 			onClose={onClose}
-			title={repliesTitle(thread.count)}
+			title={<RepliesTitle count={thread.count} />}
 		>
 			{empty ? (
-				<p className="py-10 text-center text-[14px] text-foreground/55">
-					No replies yet. Start the conversation.
-				</p>
+				<div className="py-10 text-center">
+					<p className="font-semibold text-[15px]">No replies yet</p>
+					<p className="mt-1 text-[14px] text-foreground/55">
+						Start the conversation.
+					</p>
+				</div>
 			) : (
 				<ReplyThread
 					authenticated={authenticated}

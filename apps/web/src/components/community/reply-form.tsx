@@ -1,15 +1,19 @@
 "use client";
 
 import type { CommunityAuthor } from "@updatenight/types";
-import { Button } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUp, X } from "lucide-react";
 import Link from "next/link";
 import { useLayoutEffect } from "react";
 import { fitTextarea, REPLY_MAX_HEIGHT } from "./reply-float";
 
-const SURFACE =
-	"rounded-3xl bg-popover text-popover-foreground shadow-[0_0_0_1px_color-mix(in_oklch,var(--foreground)_8%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.22)]";
+const SURFACES = {
+	/** Over the page on a wide screen, it needs its lift to read as a box. */
+	float:
+		"rounded-3xl bg-popover text-popover-foreground shadow-[0_0_0_1px_color-mix(in_oklch,var(--foreground)_8%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.22)]",
+	/** Pinned in the phone sheet: a filled pill, its tone alone sets it apart. */
+	sheet: "rounded-3xl bg-muted text-foreground",
+};
 
 /**
  * The box that writes a reply: one line that grows with the words, and the
@@ -29,7 +33,10 @@ export function ReplyForm({
 	replyTo,
 	saving,
 	value,
+	variant = "float",
 }: {
+	/** "sheet" in the phone sheet, "float" over the page on a wide screen. */
+	variant?: keyof typeof SURFACES;
 	authenticated: boolean;
 	className?: string;
 	/** Why the last reply did not go, shown above the box. */
@@ -68,7 +75,7 @@ export function ReplyForm({
 		return (
 			<div
 				className={cn(
-					SURFACE,
+					SURFACES[variant],
 					"flex items-center justify-between gap-3 py-2 pr-2 pl-5",
 					className
 				)}
@@ -111,8 +118,10 @@ export function ReplyForm({
 			)}
 			<form
 				className={cn(
-					SURFACE,
-					"flex items-end gap-2 py-2 pr-2 pl-4 focus-within:shadow-[0_0_0_2px_color-mix(in_oklch,var(--foreground)_22%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.22)]"
+					SURFACES[variant],
+					"flex min-h-11 items-end gap-2 py-1.5 pr-1.5 pl-4",
+					variant === "float" &&
+						"focus-within:shadow-[0_0_0_2px_color-mix(in_oklch,var(--foreground)_22%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.22)]"
 				)}
 				onSubmit={onSubmit}
 			>
@@ -141,15 +150,14 @@ export function ReplyForm({
 					style={{ maxHeight: REPLY_MAX_HEIGHT }}
 					value={value}
 				/>
-				<Button
+				<button
 					aria-label="Post reply"
-					className="pointer-coarse:size-11 rounded-full"
+					className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background outline-none transition-opacity after:absolute after:-inset-1.5 after:content-[''] hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
 					disabled={!value.trim() || saving}
-					size="icon"
 					type="submit"
 				>
 					<ArrowUp className="size-4" strokeWidth={2.25} />
-				</Button>
+				</button>
 			</form>
 		</div>
 	);
