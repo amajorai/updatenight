@@ -11,12 +11,23 @@
  * One photo or video stands on its own, the full width of the post column.
  * Two to six stand on a ring, like Ryu's chat carousel. Either way the frame takes its shape from
  * the first one before it loads, and a click on the one in front opens it
- * whole in the entry sheet. A video plays muted while it is on screen and in
- * front, and with sound once opened.
+ * whole in the site's one viewer (components/media-lightbox). A video plays
+ * muted while it is on screen and in front, and with its own controls once
+ * opened.
  */
 
 import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
+import {
+	MediaLightbox,
+	useViewerHandle,
+	type ViewerHandle,
+	ViewerTrigger,
+} from "@/src/components/media-lightbox/media-lightbox";
+import {
+	feedItemId,
+	feedViewerItems,
+} from "@/src/components/media-lightbox/viewer-items";
 import "./attachment-carousel.css";
 import { CarouselCard } from "./carousel-card";
 import {
@@ -27,37 +38,38 @@ import {
 } from "./carousel-geometry";
 import { useInView, useReducedMotion } from "./carousel-motion";
 import { CarouselRing } from "./carousel-ring";
-import { PhotoSheet } from "./photo-sheet";
 
 function SinglePhoto({
 	eager,
+	handle,
 	onBroken,
-	onOpen,
 	photo,
 }: {
 	eager: boolean;
+	handle: ViewerHandle;
 	onBroken: () => void;
-	onOpen: () => void;
 	photo: CarouselPhoto;
 }) {
 	const still = useReducedMotion();
 	const button = useRef<HTMLButtonElement | null>(null);
 	const inView = useInView(button);
 	return (
-		<button
-			aria-haspopup="dialog"
+		<ViewerTrigger
 			className="un-car-single"
-			onClick={onOpen}
+			handle={handle}
+			itemId={feedItemId(0)}
 			ref={button}
-			type="button"
 		>
-			<CarouselCard
-				eager={eager}
-				onBroken={onBroken}
-				photo={photo}
-				playing={inView && !still}
-			/>
-		</button>
+			{({ imageRef }) => (
+				<CarouselCard
+					eager={eager}
+					imageRef={isMoving(photo) ? undefined : imageRef}
+					onBroken={onBroken}
+					photo={photo}
+					playing={inView && !still}
+				/>
+			)}
+		</ViewerTrigger>
 	);
 }
 
@@ -73,7 +85,7 @@ export function AttachmentCarousel({
 	/** Photos, videos or both, first one first. */
 	photos: CarouselPhoto[];
 }) {
-	const [open, setOpen] = useState<number | null>(null);
+	const handle = useViewerHandle();
 	// A picture that fails to load leaves the stack, rather than an empty
 	// frame or a broken-image mark.
 	const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set());
@@ -89,9 +101,7 @@ export function AttachmentCarousel({
 	if (!first) {
 		return null;
 	}
-	const shown = open === null ? undefined : described[open];
 	const moving = described.some(isMoving);
-	const noun = (one: CarouselPhoto) => (isMoving(one) ? "Video" : "Photo");
 	const frame = {
 		"--un-car-ratio": frameRatio(first.width, first.height),
 	} as CSSProperties;
@@ -101,8 +111,8 @@ export function AttachmentCarousel({
 			{count === 1 ? (
 				<SinglePhoto
 					eager={eager}
+					handle={handle}
 					onBroken={drop(first.url)}
-					onOpen={() => setOpen(0)}
 					photo={first}
 				/>
 			) : (
@@ -110,19 +120,17 @@ export function AttachmentCarousel({
 					eager={eager}
 					label={`${moving ? "Photos and videos" : "Photos"} from ${author}`}
 					onBroken={(url) => drop(url)()}
-					onOpen={setOpen}
+					onOpen={(index) => handle.open(feedItemId(index))}
 					photos={described}
 				/>
 			)}
-			{shown && open !== null && (
-				<PhotoSheet
-					label={
-						count > 1 ? `${noun(shown)} ${open + 1} of ${count}` : shown.alt
-					}
-					onClose={() => setOpen(null)}
-					photo={shown}
-				/>
-			)}
+			<MediaLightbox
+				handle={handle}
+				items={feedViewerItems(
+					described,
+					kept.map((photo) => photo.alt)
+				)}
+			/>
 		</div>
 	);
 }

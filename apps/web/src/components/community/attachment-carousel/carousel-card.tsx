@@ -13,12 +13,15 @@ import { MovingPicture } from "./moving-picture";
 
 export function CarouselCard({
 	eager = false,
+	imageRef,
 	onBroken,
 	photo,
 	playing = false,
 }: {
 	/** Load the picture at once: the first one of the first story on screen. */
 	eager?: boolean;
+	/** Lets the viewer grow out of this picture when it opens. */
+	imageRef?: (node: HTMLImageElement | null) => void;
 	/** The picture failed to load, so the stack can leave it out. */
 	onBroken?: () => void;
 	photo: CarouselPhoto;
@@ -39,6 +42,7 @@ export function CarouselCard({
 					height={photo.height || undefined}
 					loading={eager ? "eager" : "lazy"}
 					onError={onBroken}
+					ref={imageRef}
 					src={photo.url}
 					width={photo.width || undefined}
 				/>

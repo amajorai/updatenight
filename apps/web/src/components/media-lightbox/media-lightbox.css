@@ -1,0 +1,388 @@
+/*
+ * The look of the one viewer (media-lightbox.tsx), per the Designer's guide:
+ * a solid page-dark backdrop, bare media, round 40 px glass buttons with
+ * the app's own icons, a counter and caption in the body font, and a row of
+ * thumbnails from four items up. Colours are the app's tokens; the portal
+ * carries the `dark` class, so they are the dark ones in light mode too.
+ *
+ * Mechanics (gestures, the morph, snap, zoom) belong to ramka and are
+ * styled only through its documented data attributes and variables.
+ */
+
+.un-lb-portal {
+	--un-lb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+	--un-lb-fade: 240ms;
+	--un-lb-button: 2.5rem;
+	--un-lb-edge: 1rem;
+	--un-lb-ink: rgb(255 255 255 / 0.8);
+	font-family: inherit;
+	/* Above the header, the rail and the sheets, which sit at 50. */
+	position: relative;
+	z-index: 100;
+}
+
+/* ---------- Trigger: the thumbnail on the page ---------- */
+
+.un-lb-trigger {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: zoom-in;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.un-lb-trigger img {
+	transition: transform 200ms ease-out;
+}
+
+@media (hover: hover) {
+	.un-lb-trigger:hover img {
+		transform: scale(1.02);
+	}
+}
+
+.un-lb-trigger:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: -2px;
+}
+
+/* ---------- Backdrop and surface ---------- */
+
+.un-lb-backdrop {
+	position: fixed;
+	inset: 0;
+	opacity: 0;
+	/* The page's own darkest surface, 93 percent, no blur. */
+	background-color: color-mix(in oklab, var(--background) 93%, transparent);
+	transition: opacity var(--lightbox-pull-snap-duration, var(--un-lb-fade))
+		var(--lightbox-pull-snap-easing, var(--un-lb-ease));
+}
+
+.un-lb-backdrop[data-open] {
+	opacity: calc(1 - var(--lightbox-pull-progress, 0) * 0.6);
+}
+
+@starting-style {
+	.un-lb-backdrop[data-open] {
+		opacity: 0;
+	}
+}
+
+.un-lb-backdrop[data-pulling] {
+	transition: none;
+}
+
+.un-lb-content {
+	/* Room around the media: 24 px on a desktop, none on a phone. */
+	--un-lb-top: 0px;
+	--un-lb-bottom: 0px;
+	--un-lb-side: 0px;
+	position: fixed;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	overscroll-behavior: contain;
+	outline: none;
+	color: var(--foreground);
+	opacity: 0;
+	transition: opacity var(--un-lb-fade) var(--un-lb-ease);
+}
+
+.un-lb-content[data-open] {
+	opacity: 1;
+}
+
+@starting-style {
+	.un-lb-content[data-open] {
+		opacity: 0;
+	}
+}
+
+@media (min-width: 768px) {
+	.un-lb-content {
+		--un-lb-top: 1.5rem;
+		--un-lb-side: 1.5rem;
+		/* The caption and counter under the media. */
+		--un-lb-bottom: 4.5rem;
+	}
+
+	/* And the row of thumbnails under those. */
+	.un-lb-content[data-thumbs] {
+		--un-lb-bottom: 9.25rem;
+	}
+}
+
+/* ---------- Slides and media ---------- */
+
+.un-lb-slides {
+	flex: 1;
+	scrollbar-width: none;
+}
+
+.un-lb-slide {
+	flex: 0 0 100%;
+	min-width: 100%;
+	height: 100%;
+	padding-block: var(--un-lb-top) var(--un-lb-bottom);
+	padding-inline: var(--un-lb-side);
+}
+
+.un-lb-zoom {
+	cursor: zoom-in;
+}
+
+.un-lb-stage {
+	display: grid;
+	width: 100%;
+	height: 100%;
+	place-items: center;
+	container-type: size;
+}
+
+/* Bare: no frame, border, shadow or glow. Round only where the site's own
+   pictures are, which is not edge to edge on a phone. */
+.un-lb-media {
+	overflow: hidden;
+}
+
+@media (min-width: 768px) {
+	.un-lb-media {
+		border-radius: var(--radius-lg);
+	}
+}
+
+.un-lb-media img {
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.un-lb-video,
+.un-lb-embed {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	object-fit: contain;
+	background: transparent;
+}
+
+/* ---------- Buttons ---------- */
+
+.un-lb-button {
+	position: relative;
+	display: inline-grid;
+	width: var(--un-lb-button);
+	height: var(--un-lb-button);
+	flex: none;
+	place-items: center;
+	padding: 0;
+	border: 0;
+	border-radius: 9999px;
+	background-color: rgb(255 255 255 / 0.12);
+	color: #fff;
+	cursor: pointer;
+	transition: background-color 160ms ease-out;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* A 44 px tap area on a phone, around the 40 px circle. */
+.un-lb-button::after {
+	content: "";
+	position: absolute;
+	inset: -2px;
+	border-radius: 9999px;
+}
+
+.un-lb-button:hover {
+	background-color: rgb(255 255 255 / 0.2);
+}
+
+.un-lb-button:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+
+.un-lb-button[data-disabled],
+.un-lb-button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.un-lb-button svg {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+.un-lb-top {
+	position: absolute;
+	top: calc(var(--un-lb-edge) + env(safe-area-inset-top, 0px));
+	inset-inline-end: var(--un-lb-edge);
+	z-index: 2;
+	display: flex;
+	gap: 0.5rem;
+}
+
+.un-lb-arrow {
+	position: absolute;
+	top: 50%;
+	z-index: 2;
+	display: none;
+	transform: translateY(-50%);
+}
+
+.un-lb-previous {
+	inset-inline-start: var(--un-lb-edge);
+}
+
+.un-lb-next {
+	inset-inline-end: var(--un-lb-edge);
+}
+
+/* A phone swipes; the arrows are for a pointer. */
+@media (min-width: 768px) {
+	.un-lb-arrow {
+		display: inline-grid;
+	}
+}
+
+/* ---------- Counter, caption, thumbnails ---------- */
+
+.un-lb-bottom {
+	position: absolute;
+	inset-inline: 0;
+	bottom: 0;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+	/* Clicks fall through to the media; the thumbnails opt back in. */
+	pointer-events: none;
+}
+
+.un-lb-caption,
+.un-lb-counter {
+	max-width: min(100%, 48rem);
+	color: var(--un-lb-ink);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	text-align: center;
+	/* Legible where the text lies over a picture on a phone. */
+	text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+.un-lb-caption:empty {
+	display: none;
+}
+
+.un-lb-counter {
+	font-variant-numeric: tabular-nums;
+}
+
+.un-lb-thumbs {
+	display: none;
+	max-width: 100%;
+	margin-top: 0.5rem;
+	padding-block: 0 0.5rem;
+	overflow-x: auto;
+	scrollbar-width: none;
+	pointer-events: auto;
+}
+
+@media (min-width: 768px) {
+	.un-lb-thumbs {
+		display: flex;
+		gap: 0.5rem;
+	}
+}
+
+.un-lb-thumb {
+	position: relative;
+	flex: none;
+	height: 3.5rem;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: none;
+	cursor: pointer;
+	opacity: 0.55;
+	transition: opacity 160ms ease-out;
+}
+
+.un-lb-thumb:hover {
+	opacity: 0.8;
+}
+
+.un-lb-thumb[data-active] {
+	opacity: 1;
+}
+
+/* The active one carries a 2 px line in the accent under it. */
+.un-lb-thumb[data-active]::after {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	bottom: -0.4375rem;
+	height: 2px;
+	background: var(--primary);
+}
+
+.un-lb-thumb:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+
+.un-lb-thumb img {
+	display: block;
+	width: auto;
+	height: 100%;
+	border-radius: inherit;
+	object-fit: cover;
+}
+
+.un-lb-thumb-play {
+	display: block;
+	width: 3.5rem;
+	height: 3.5rem;
+	padding: 1rem;
+	border-radius: inherit;
+	background: rgb(255 255 255 / 0.12);
+	color: #fff;
+}
+
+/* The chrome steps back while the viewer is pulled down to close. */
+.un-lb-top,
+.un-lb-arrow,
+.un-lb-bottom {
+	transition: opacity 160ms ease-out;
+}
+
+.un-lb-content:is([data-pulling], [data-pull-dismissing]) :is(.un-lb-top, .un-lb-arrow, .un-lb-bottom) {
+	opacity: 0;
+}
+
+/* ---------- Less motion: a plain, short fade ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.un-lb-portal {
+		--un-lb-fade: 120ms;
+	}
+
+	.un-lb-trigger img,
+	.un-lb-button,
+	.un-lb-thumb,
+	.un-lb-top,
+	.un-lb-arrow,
+	.un-lb-bottom {
+		transition: none;
+	}
+
+	.un-lb-trigger:hover img {
+		transform: none;
+	}
+}

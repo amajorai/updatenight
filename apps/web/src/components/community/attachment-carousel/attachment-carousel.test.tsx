@@ -90,7 +90,7 @@ describe("AttachmentCarousel", () => {
 		);
 		expect(html.match(/<img /g)?.length).toBe(1);
 		expect(html).toContain('alt="Photo 1 of 1 from Ada"');
-		expect(html).toContain('class="un-car-single"');
+		expect(html).toContain("un-car-single");
 		expect(html).toContain('aria-haspopup="dialog"');
 		expect(html).toContain("--un-car-ratio:1.5");
 		expect(html).not.toContain("aria-roledescription");
