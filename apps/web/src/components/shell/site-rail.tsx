@@ -3,6 +3,7 @@
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import {
 	Bookmark,
+	BookOpen,
 	Folder,
 	House,
 	Layers,
@@ -28,14 +29,24 @@ import {
 	isItemActive,
 	type NavItem,
 	PRIMARY_NAV,
+	RAIL_ACTION,
+	RAIL_ASIDE,
+	RAIL_ICON_BOX,
+	RAIL_ITEM,
+	RAIL_LOGO,
+	RAIL_SECONDARY,
+	railIconClass,
+	railIconStroke,
 	SAVED_HREF,
 	SIGN_IN_HREF,
 } from "@/src/lib/nav";
 import { openSearch } from "@/src/lib/search-events";
+import { DOCS_URL } from "@/src/lib/site";
 import { useViewer } from "@/src/lib/use-viewer";
 
 const HOME_NAV: NavItem = { label: "Home", href: HOME_HREF };
 const SAVED_NAV: NavItem = { label: "Saved", href: SAVED_HREF };
+const DOCS_NAV: NavItem = { label: "Docs", href: DOCS_URL };
 const PROFILE_NAV: NavItem = {
 	label: "Profile",
 	href: "/profile",
@@ -54,23 +65,8 @@ const ICONS: Record<string, LucideIcon> = {
 	[SAVED_HREF]: Bookmark,
 	"/profile": User,
 	"/cart": Layers,
+	[DOCS_URL]: BookOpen,
 };
-
-/**
- * One line of the rail, set like the titan.tf rail (its nav-row.tsx and
- * rail.css): a 48px box with the icon in its middle, then the word, 19px in
- * full ink on a 48px row. Hover is the pill at 60%; the current page is bold
- * on the full pill.
- */
-const RAIL_ITEM =
-	"flex h-12 w-fit max-w-full shrink-0 cursor-pointer items-center rounded-full pr-5 text-[19px] text-foreground leading-6 outline-none transition-colors duration-150 hover:bg-frame/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:bg-frame aria-[current=page]:font-bold";
-
-/** A second action under the main one, quieter, in the frame colour. */
-const RAIL_SECONDARY =
-	"mt-2 flex h-11 w-full max-w-[220px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-frame px-3 font-medium text-[15px] text-foreground outline-none transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
-
-const RAIL_ACTION =
-	"flex h-12 w-full max-w-[220px] items-center justify-center rounded-full bg-foreground px-6 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /**
  * The icon of a row, as titan.tf draws it: 24px in a 48px box, stroke 1.8 in
@@ -79,13 +75,11 @@ const RAIL_ACTION =
 function RailIcon({ active, href }: { active: boolean; href: string }) {
 	const Icon = ICONS[href] ?? LayoutGrid;
 	return (
-		<span className="grid w-12 shrink-0 place-items-center self-stretch">
+		<span className={RAIL_ICON_BOX}>
 			<Icon
 				aria-hidden="true"
-				className={
-					active ? "size-6 text-foreground" : "size-6 text-foreground/85"
-				}
-				strokeWidth={active ? 2.4 : 1.8}
+				className={railIconClass(active)}
+				strokeWidth={railIconStroke(active)}
 			/>
 		</span>
 	);
@@ -177,16 +171,12 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 	}
 
 	return (
-		<aside
-			className="sticky top-0 hidden h-[var(--rail-height,100svh)] w-[216px] shrink-0 flex-col items-stretch self-start px-3 pt-3 pb-4 lg:flex xl:w-[275px] xl:px-4"
-			data-site-rail=""
-			ref={rail}
-		>
+		<aside className={RAIL_ASIDE} data-site-rail="" ref={rail}>
 			<Link
 				aria-label="Update Night home"
 				// The titan.tf rail's proportions: a mark of about two thirds of a
 				// 48px row, centred over the column of icons.
-				className="flex size-12 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring"
+				className={RAIL_LOGO}
 				href={HOME_HREF}
 			>
 				{/* biome-ignore lint/performance/noImgElement: SVG logo, no Next/Image needed */}
@@ -215,6 +205,7 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 						<RailIcon active={searching} href="/search" />
 						Search
 					</button>
+					<RailLink item={DOCS_NAV} pathname={pathname} />
 					{signedIn && (
 						<>
 							<RailLink item={SAVED_NAV} pathname={pathname} />

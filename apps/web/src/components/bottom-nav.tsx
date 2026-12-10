@@ -28,12 +28,14 @@ import {
 	PRIMARY_NAV,
 	PUBLISHERS_NAV,
 	SIGN_IN_HREF,
+	TAB_HOME,
+	TAB_ITEM,
 } from "@/src/lib/nav";
 import { openSearch } from "@/src/lib/search-events";
+import { DOCS_URL } from "@/src/lib/site";
 import { useViewer } from "@/src/lib/use-viewer";
 
-const itemClass =
-	"flex cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/75 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-foreground data-[active=true]:text-foreground";
+const itemClass = TAB_ITEM;
 
 // The Browse sheet holds every section that is not a tab of the bar: small
 // screens have no header, so this is the way to all of them.
@@ -46,6 +48,7 @@ const MORE_ITEMS: readonly NavItem[] = [
 	{ label: "AI chat", href: "/ai", description: "Ask about tools and news" },
 	{ label: "Stack", href: "/cart", description: "The tools you picked" },
 	{ label: "Pricing", href: "/pricing", description: "Update Night Pro" },
+	{ label: "Docs", href: DOCS_URL, description: "Guides and the API" },
 ];
 // News has its own tab, so it does not light Browse.
 const BROWSE_ITEMS = [...CATALOG_ITEMS, ...COMMUNITY_NAV, ...MORE_ITEMS].filter(
@@ -276,7 +279,7 @@ export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
 				<Link
 					aria-current={home ? "page" : undefined}
 					aria-label="Home"
-					className="absolute top-0 left-1/2 flex size-14 -translate-x-1/2 -translate-y-1/3 items-center justify-center rounded-full bg-foreground text-background shadow-[0_10px_30px_-8px_rgb(0_0_0/0.45)] outline-none transition-transform duration-150 [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95"
+					className={TAB_HOME}
 					href={HOME_HREF}
 				>
 					<Home

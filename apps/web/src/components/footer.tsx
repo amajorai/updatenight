@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { PAGE_FRAME } from "@/src/components/page-shell";
-import { FOOTER_COLUMNS, HOME_HREF } from "@/src/lib/nav";
+import { FOOTER_COLUMNS, FOOTER_LINK, HOME_HREF } from "@/src/lib/nav";
 import { RequestToolDialog } from "./request-tool-dialog";
 
-const linkClass =
-	"rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+const linkClass = FOOTER_LINK;
 
 const pillClass =
 	"inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-medium text-[14px] outline-none transition focus-visible:ring-2 focus-visible:ring-ring";

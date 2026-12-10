@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+	DEFAULT_DOCS_URL,
 	DEFAULT_SITE_URL,
+	docsUrlFrom,
 	SITE_URL_ENV,
 	serverSiteUrl,
 	siteHostOf,
@@ -22,6 +24,13 @@ describe("site address", () => {
 		expect(siteUrlFrom(" https://updatenight.com ")).toBe(
 			"https://updatenight.com"
 		);
+	});
+
+	test("the docs address falls back to the public docs site", () => {
+		expect(DEFAULT_DOCS_URL).toBe("https://docs.updatenight.com");
+		expect(docsUrlFrom(undefined)).toBe(DEFAULT_DOCS_URL);
+		expect(docsUrlFrom("  ")).toBe(DEFAULT_DOCS_URL);
+		expect(docsUrlFrom("http://localhost:4000/")).toBe("http://localhost:4000");
 	});
 
 	test("the host of the address names the analytics domain", () => {

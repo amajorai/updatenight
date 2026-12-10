@@ -33,6 +33,7 @@ import {
 	SIGN_OUT_FAILED_TOAST_MS,
 	signOutFailedMessage,
 } from "@/src/lib/offline/online";
+import { DOCS_URL } from "@/src/lib/site";
 import type { Viewer } from "@/src/lib/use-viewer";
 import { OrgSubmenu } from "./org-switcher";
 
@@ -58,7 +59,7 @@ function menuSections(isAdmin: boolean): UserMenuItem<string>[][] {
 			},
 		],
 		account,
-		updateNightToolLinks(process.env.NEXT_PUBLIC_DOCS_URL),
+		updateNightToolLinks(DOCS_URL),
 	];
 }
 

@@ -1,0 +1,192 @@
+// Navigation config shared by the web app and the docs site: the rail, the
+// mobile bottom nav, the Browse sheet and the footer. The hub (catalog and
+// news) comes first everywhere; the community pages are grouped under one
+// "Community" entry.
+
+// Where the logo points: the home feed at `/`, which has no tab of its own.
+export const HOME_HREF = "/";
+
+export const SAVED_HREF = "/library";
+export const SIGN_IN_HREF = "/login";
+
+export interface NavItem {
+	/** Short description shown in the Browse sheet. */
+	description?: string;
+	href: string;
+	label: string;
+	/** Extra route prefixes that also light this item up. */
+	match?: readonly string[];
+}
+
+/**
+ * Tools, skills, MCP servers and components are one directory with a type
+ * filter, so the nav has one item for all of them. Their entry pages still
+ * live under the old prefixes and light it up too.
+ */
+export const DIRECTORY_NAV: NavItem = {
+	label: "Directory",
+	href: "/directory",
+	description: "Tools, skills, MCP servers and components",
+	match: ["/tools", "/skills", "/mcp", "/libraries"],
+};
+
+export const PRIMARY_NAV: readonly NavItem[] = [
+	DIRECTORY_NAV,
+	{ label: "News", href: "/news", description: "AI developer news" },
+];
+
+export const PUBLISHERS_NAV: NavItem = {
+	label: "Publishers",
+	href: "/publishers",
+	description: "Companies and makers",
+};
+
+/** Seasonal software and shop deals. In the footer next to the catalog. */
+export const DEALS_NAV: NavItem = {
+	label: "Deals",
+	href: "/deals",
+	description: "Software and shop deals",
+};
+
+// The home feed is the logo, so it has no item here.
+export const COMMUNITY_NAV: readonly NavItem[] = [
+	{ label: "Projects", href: "/projects" },
+	{ label: "People", href: "/talent", match: ["/people"] },
+	{ label: "Challenges", href: "/events" },
+];
+
+export interface FooterColumn {
+	items: readonly (NavItem & { external?: boolean })[];
+	title: string;
+}
+
+/** The footer's link lists. `docsHref` is where the docs site lives. */
+export function footerColumns(docsHref: string): readonly FooterColumn[] {
+	return [
+		{
+			title: "Catalog",
+			items: [
+				...PRIMARY_NAV,
+				PUBLISHERS_NAV,
+				DEALS_NAV,
+				{ label: "AI chat", href: "/ai" },
+			],
+		},
+		{
+			title: "Company",
+			items: [
+				{ label: "Pricing", href: "/pricing" },
+				{ label: "Advertise", href: "/advertise" },
+				{ label: "Brand kit", href: "/brand" },
+				{ label: "Docs", href: docsHref },
+				{
+					label: "Telegram",
+					href: "https://t.me/updatenight?ref=updatenight",
+					external: true,
+				},
+			],
+		},
+		{ title: "Community", items: COMMUNITY_NAV },
+	];
+}
+
+const QUERY_OR_HASH = /[?#]/;
+
+function matchesPrefix(pathname: string, prefix: string): boolean {
+	if (prefix === "/") {
+		return pathname === "/";
+	}
+	const base = prefix.endsWith("/") ? prefix.slice(0, -1) : prefix;
+	return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+/**
+ * True when `href` (or one of the item's extra prefixes) is the current
+ * section. Prefix matching on whole segments, so `/tools/foo` lights Tools
+ * but `/toolsy` does not; `/` only matches itself.
+ */
+export function isActive(
+	pathname: string | null | undefined,
+	href: string,
+	match: readonly string[] = []
+): boolean {
+	if (!pathname) {
+		return false;
+	}
+	const path = pathname.split(QUERY_OR_HASH)[0] || "/";
+	return [href, ...match].some((prefix) => matchesPrefix(path, prefix));
+}
+
+export function isItemActive(
+	pathname: string | null | undefined,
+	item: NavItem
+): boolean {
+	return isActive(pathname, item.href, item.match);
+}
+
+/** True when any of the given items is the current section. */
+export function isAnyActive(
+	pathname: string | null | undefined,
+	items: readonly NavItem[]
+): boolean {
+	return items.some((item) => isItemActive(pathname, item));
+}
+
+/*
+ * The shell's class strings, shared by the web app and the docs site so the
+ * rail, the tab bar and the footer look the same in both. Tailwind finds them
+ * here through the @source lines of each app's stylesheet.
+ */
+
+/**
+ * One line of the rail, set like the titan.tf rail: a 48px box with the icon
+ * in its middle, then the word, 19px in full ink on a 48px row. Hover is the
+ * pill at 60%; the current page is bold on the full pill.
+ */
+export const RAIL_ITEM =
+	"flex h-12 w-fit max-w-full shrink-0 cursor-pointer items-center rounded-full pr-5 text-[19px] text-foreground leading-6 outline-none transition-colors duration-150 hover:bg-frame/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:bg-frame aria-[current=page]:font-bold";
+
+/** The 48px box that holds a rail line's icon. */
+export const RAIL_ICON_BOX =
+	"grid w-12 shrink-0 place-items-center self-stretch";
+
+/** A rail icon: 24px, the ink at 85%, full ink on the current page. */
+export function railIconClass(active: boolean): string {
+	return active ? "size-6 text-foreground" : "size-6 text-foreground/85";
+}
+
+/** A rail icon's stroke: 1.8, and 2.4 on the current page. */
+export function railIconStroke(active: boolean): number {
+	return active ? 2.4 : 1.8;
+}
+
+/** A second action under the main one, quieter, in the frame colour. */
+export const RAIL_SECONDARY =
+	"mt-2 flex h-11 w-full max-w-[220px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-frame px-3 font-medium text-[15px] text-foreground outline-none transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The rail's main action (Post, Sign in). */
+export const RAIL_ACTION =
+	"flex h-12 w-full max-w-[220px] items-center justify-center rounded-full bg-foreground px-6 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+/** The rail itself: sticky on the left from 1024px. */
+export const RAIL_ASIDE =
+	"sticky top-0 hidden h-[var(--rail-height,100svh)] w-[216px] shrink-0 flex-col items-stretch self-start px-3 pt-3 pb-4 lg:flex xl:w-[275px] xl:px-4";
+
+/** The round logo button at the top of the rail. */
+export const RAIL_LOGO =
+	"flex size-12 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring";
+
+/** A tab of the phone bar. */
+export const TAB_ITEM =
+	"flex cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/75 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-foreground data-[active=true]:text-foreground";
+
+/** The raised round Home button of the phone bar. */
+export const TAB_HOME =
+	"absolute top-0 left-1/2 flex size-14 -translate-x-1/2 -translate-y-1/3 items-center justify-center rounded-full bg-foreground text-background shadow-[0_10px_30px_-8px_rgb(0_0_0/0.45)] outline-none transition-transform duration-150 [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95";
+
+/** A link of the footer's lists. */
+export const FOOTER_LINK =
+	"rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The page width of the app's content and footer. */
+export const PAGE_FRAME = "mx-auto w-full max-w-6xl px-4 sm:px-8";

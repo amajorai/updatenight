@@ -1,3 +1,4 @@
+import { PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
 import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -7,7 +8,7 @@ import type { ReactNode } from "react";
  * phone and 32px from 640px up. Use this (or `PageShell`) for the outer box
  * of a page; never a width of its own.
  */
-export const PAGE_FRAME = "mx-auto w-full max-w-6xl px-4 sm:px-8";
+export { PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
 
 /**
  * The reading width inside the frame, for forms, account, settings and

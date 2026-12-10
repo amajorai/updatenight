@@ -2,24 +2,10 @@
  * Gallery look, taken from the owner's references (Curated Supply, Macfolio,
  * Toolfolio, Mobbin, Details, Layers): a quiet neutral page, every entry led by
  * a real picture sitting in a soft frame, and the colour comes from the
- * pictures, not from the interface.
+ * pictures, not from the interface. The frame colours live in the shared
+ * tokens (packages/ui/src/styles/tokens.css).
  */
-:root {
-	--frame: oklch(0.968 0.003 84);
-	--frame-hover: oklch(0.944 0.004 84);
-	--frame-ink: oklch(0.2 0.005 84);
-}
-
-.dark {
-	--frame: oklch(0.2 0.003 84);
-	--frame-hover: oklch(0.235 0.004 84);
-	--frame-ink: oklch(0.96 0.003 84);
-}
-
 @theme inline {
-	--color-frame: var(--frame);
-	--color-frame-hover: var(--frame-hover);
-	--color-frame-ink: var(--frame-ink);
 	--font-display: var(--font-display-serif), "Times New Roman", serif;
 	/*
 	 * The shared UI theme sets --font-sans to itself, which leaves `font-sans`

@@ -10,6 +10,9 @@
  */
 export const DEFAULT_SITE_URL = "https://app.updatenight.com";
 
+/** The public address of the docs site, which the web app links to. */
+export const DEFAULT_DOCS_URL = "https://docs.updatenight.com";
+
 /** The server-side setting. packages/env/src/server.ts validates it at start. */
 export const SITE_URL_ENV = "SITE_URL";
 
@@ -22,6 +25,15 @@ const TRAILING_SLASHES = /\/+$/;
 export function siteUrlFrom(value: string | null | undefined): string {
 	const text = value?.trim();
 	return (text || DEFAULT_SITE_URL).replace(TRAILING_SLASHES, "");
+}
+
+/**
+ * The docs address without trailing slashes: the given value when it is set
+ * (NEXT_PUBLIC_DOCS_URL), else the default. A blank value counts as not set.
+ */
+export function docsUrlFrom(value: string | null | undefined): string {
+	const text = value?.trim();
+	return (text || DEFAULT_DOCS_URL).replace(TRAILING_SLASHES, "");
 }
 
 /** The host name of a site address, for example for the analytics domain. */
