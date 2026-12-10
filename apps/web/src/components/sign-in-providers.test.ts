@@ -39,23 +39,81 @@ function sourceFiles(): string[] {
 	return files;
 }
 
-/** Every `provider: "<id>"` inside a `signIn.social(...)` call. */
+const SOCIAL_CALL = "signIn.social(";
+const PROVIDER_OPTION = /provider:\s*["'`]([^"'`]+)["'`]/g;
+// The GitHub button sits behind the answer of the server.
+const GITHUB_BUTTON_GATE = /github \? \(\s*<GitHubSignInButton/;
+
+/**
+ * The text of one call, from its name to the bracket that closes it. Brackets
+ * are counted, so the result does not depend on how the formatter lays the
+ * arguments out; a call that never closes runs to the end of the file.
+ */
+function callText(text: string, at: number): string {
+	let depth = 0;
+	for (let i = text.indexOf("(", at); i !== -1 && i < text.length; i++) {
+		if (text[i] === "(") {
+			depth++;
+		} else if (text[i] === ")") {
+			depth--;
+			if (depth === 0) {
+				return text.slice(at, i + 1);
+			}
+		}
+	}
+	return text.slice(at);
+}
+
+/** Every `provider: "<id>"` inside a `signIn.social(...)` call of one file. */
+function socialProvidersIn(text: string): string[] {
+	const providers: string[] = [];
+	let at = text.indexOf(SOCIAL_CALL);
+	while (at !== -1) {
+		const call = callText(text, at);
+		for (const match of call.matchAll(PROVIDER_OPTION)) {
+			providers.push(match[1] ?? "");
+		}
+		at = text.indexOf(SOCIAL_CALL, at + 1);
+	}
+	return providers;
+}
+
 function socialProvidersUsed(): { file: string; provider: string }[] {
 	const used: { file: string; provider: string }[] = [];
 	for (const file of sourceFiles()) {
-		const text = readFileSync(file, "utf8");
-		let at = text.indexOf("signIn.social(");
-		while (at !== -1) {
-			// The options object of one call: up to its first closing "})".
-			const call = text.slice(at, text.indexOf("})", at) + 2);
-			for (const match of call.matchAll(/provider:\s*["'`]([^"'`]+)["'`]/g)) {
-				used.push({ file: relative(ROOT, file), provider: match[1] ?? "" });
-			}
-			at = text.indexOf("signIn.social(", at + 1);
+		for (const provider of socialProvidersIn(readFileSync(file, "utf8"))) {
+			used.push({ file: relative(ROOT, file), provider });
 		}
 	}
 	return used;
 }
+
+describe("reading the provider of a sign-in call", () => {
+	it("finds it however the call is laid out", () => {
+		const oneLine = `authClient.signIn.social({ provider: "github" })`;
+		const twoArguments = [
+			"await authClient.signIn.social(",
+			"\t{",
+			"\t\tcallbackURL: origin + encodeURIComponent(path),",
+			'\t\tprovider: "github",',
+			"\t},",
+			"\t{ onError: (error) => show(error.error.message) }",
+			");",
+		].join("\n");
+		expect(socialProvidersIn(oneLine)).toEqual(["github"]);
+		expect(socialProvidersIn(twoArguments)).toEqual(["github"]);
+	});
+
+	it("keeps each call's provider apart and stops at the call's end", () => {
+		const text = [
+			'signIn.social({ provider: "github" });',
+			'const other = { provider: "not-a-call" };',
+			'signIn.social({ provider: "google" }, {});',
+		].join("\n");
+		expect(socialProvidersIn(text)).toEqual(["github", "google"]);
+		expect(callText(text, 0)).toBe('signIn.social({ provider: "github" })');
+	});
+});
 
 describe("sign-in buttons", () => {
 	it("only name providers the server can register", () => {
@@ -74,7 +132,7 @@ describe("sign-in buttons", () => {
 				"utf8"
 			);
 			expect(text).toContain('useSignInProvider("github")');
-			expect(text).toMatch(/github \? \(\s*<GitHubSignInButton/);
+			expect(text).toMatch(GITHUB_BUTTON_GATE);
 		}
 	});
 });

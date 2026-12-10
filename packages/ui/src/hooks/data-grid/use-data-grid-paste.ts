@@ -182,6 +182,7 @@ function useDataGridPaste<TData>({
 			}
 		},
 		[
+			dataGridRef,
 			store,
 			getRowCount,
 			navigableColumnIds,
