@@ -13,13 +13,13 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-	/* The app sets its interface in Geist and loads no mono face. */
-	--font-sans: var(--font-geist-sans), sans-serif;
+  /* The app sets its interface in Geist and loads no mono face. */
+  --font-sans: var(--font-geist-sans), sans-serif;
 }
 
 #nd-sidebar {
-	background: transparent;
-	border-inline-end-color: transparent;
+  background: transparent;
+  border-inline-end-color: transparent;
 }
 
 /*
@@ -30,57 +30,57 @@
 :root,
 .dark,
 .dark #nd-sidebar {
-	--color-fd-background: var(--background);
-	--color-fd-foreground: var(--foreground);
-	--color-fd-muted: var(--muted);
-	--color-fd-muted-foreground: var(--muted-foreground);
-	--color-fd-popover: var(--popover);
-	--color-fd-popover-foreground: var(--popover-foreground);
-	--color-fd-card: var(--frame);
-	--color-fd-card-foreground: var(--foreground);
-	--color-fd-border: var(--border);
-	--color-fd-primary: var(--primary);
-	--color-fd-primary-foreground: var(--primary-foreground);
-	--color-fd-secondary: var(--secondary);
-	--color-fd-secondary-foreground: var(--secondary-foreground);
-	--color-fd-accent: var(--accent);
-	--color-fd-accent-foreground: var(--accent-foreground);
-	--color-fd-ring: var(--ring);
+  --color-fd-background: var(--background);
+  --color-fd-foreground: var(--foreground);
+  --color-fd-muted: var(--muted);
+  --color-fd-muted-foreground: var(--muted-foreground);
+  --color-fd-popover: var(--popover);
+  --color-fd-popover-foreground: var(--popover-foreground);
+  --color-fd-card: var(--frame);
+  --color-fd-card-foreground: var(--foreground);
+  --color-fd-border: var(--border);
+  --color-fd-primary: var(--primary);
+  --color-fd-primary-foreground: var(--primary-foreground);
+  --color-fd-secondary: var(--secondary);
+  --color-fd-secondary-foreground: var(--secondary-foreground);
+  --color-fd-accent: var(--accent);
+  --color-fd-accent-foreground: var(--accent-foreground);
+  --color-fd-ring: var(--ring);
 }
 
 @layer base {
-	* {
-		@apply border-border outline-ring/50;
-	}
+  * {
+    @apply border-border outline-ring/50;
+  }
 
-	body {
-		font-family: var(--font-geist-sans), sans-serif;
-	}
+  body {
+    font-family: var(--font-geist-sans), sans-serif;
+  }
 
-	h1,
-	h2,
-	h3,
-	h4,
-	h5,
-	h6 {
-		font-family: var(--font-geist-sans), sans-serif;
-		letter-spacing: -0.03em;
-	}
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-geist-sans), sans-serif;
+    letter-spacing: -0.03em;
+  }
 
-	img {
-		-webkit-user-drag: none;
-	}
+  img {
+    -webkit-user-drag: none;
+  }
 }
 
 /* Reserve the scrollbar's room on every page, so the shell does not jump
    sideways between short and long pages (the app does the same). */
 html {
-	scrollbar-gutter: stable;
+  scrollbar-gutter: stable;
 }
 
 html > body[data-scroll-locked] {
-	margin-right: 0px !important;
-	--removed-body-scroll-bar-size: 0px !important;
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
 }
 
 /*
@@ -89,21 +89,21 @@ html > body[data-scroll-locked] {
  * contents column drop their panel look for the app's quiet one.
  */
 #nd-docs-layout {
-	--fd-layout-width: 100rem;
+  --fd-layout-width: 100rem;
 }
 
 #nd-sidebar a[data-active="true"] {
-	background: var(--frame);
-	color: var(--foreground);
-	font-weight: 600;
+  background: var(--frame);
+  color: var(--foreground);
+  font-weight: 600;
 }
 
 #nd-sidebar a[data-active="true"]::before {
-	display: none;
+  display: none;
 }
 
 #nd-subnav {
-	border-color: transparent;
+  border-color: transparent;
 }
 
 /* Keys (<kbd>) are set in the text face, not Tailwind's monospace. */
@@ -174,12 +174,12 @@ h3[data-orientation] > [data-radix-collection-item] > svg:first-child {
  * contents column beside the page, so it waits for the wide screen.
  */
 @media (max-width: 1439.98px) {
-	#nd-docs-layout {
-		--fd-toc-width: 0px !important;
-	}
+  #nd-docs-layout {
+    --fd-toc-width: 0px !important;
+  }
 
-	#nd-toc,
-	#nd-toc-placeholder {
-		display: none;
-	}
+  #nd-toc,
+  #nd-toc-placeholder {
+    display: none;
+  }
 }
