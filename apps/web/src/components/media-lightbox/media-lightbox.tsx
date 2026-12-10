@@ -12,7 +12,7 @@
  * control), and render one `<MediaLightbox handle items />` beside them.
  */
 
-// biome-ignore lint/style/noNamespaceImport: ramka documents its parts as a namespace (Lightbox.Root, Lightbox.Slide)
+// biome-ignore lint/performance/noNamespaceImport: ramka documents its parts as a namespace (Lightbox.Root, Lightbox.Slide)
 import * as Lightbox from "@ramka/react/lightbox";
 import {
 	ChevronLeft,
@@ -166,7 +166,13 @@ function ThumbnailRow({ items }: { items: readonly ViewerItem[] }) {
 					>
 						{thumb ? (
 							// biome-ignore lint/performance/noImgElement: a 56 px preview of the same file the page shows
-							<img alt="" draggable={false} height={56} src={thumb} width={56} />
+							<img
+								alt=""
+								draggable={false}
+								height={56}
+								src={thumb}
+								width={56}
+							/>
 						) : (
 							<Play aria-hidden="true" className="un-lb-thumb-play" />
 						)}
