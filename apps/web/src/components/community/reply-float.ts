@@ -29,9 +29,18 @@ export function keyboardInset(viewport: {
 /**
  * The box's own distance from the bottom edge while the keyboard is up, or
  * null when the stylesheet's resting distance (above the tab bar) applies.
+ *
+ * A sticky box measures from the inner edge of the page's scroll area, which
+ * on a phone already stops `scrollerPadding` px above the screen's edge, so
+ * that padding comes off.
  */
-export function keyboardBottom(inset: number): number | null {
-	return inset >= KEYBOARD_MIN_INSET ? inset + KEYBOARD_GAP : null;
+export function keyboardBottom(
+	inset: number,
+	scrollerPadding = 0
+): number | null {
+	return inset >= KEYBOARD_MIN_INSET
+		? Math.max(0, inset + KEYBOARD_GAP - scrollerPadding)
+		: null;
 }
 
 /** The height the textarea takes for its content, and whether it scrolls. */
