@@ -15,6 +15,7 @@ import type { NewsStory } from "@/src/components/news/news-card";
 import { getServerSession } from "@/src/lib/auth-server";
 import { type ApiEntry, toEntry } from "@/src/lib/directory-entries";
 import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
+import { FOR_YOU_COOKIE, feedSort } from "@/src/lib/feed-sort";
 import {
 	type ActiveSponsorship,
 	type NewsOutlet,
@@ -79,13 +80,17 @@ export default async function HomePage({
 	searchParams: Promise<{ sort?: string }>;
 }) {
 	const params = await searchParams;
-	const sort = params.sort === "trending" ? "trending" : "recent";
+	const cookieStore = await cookies();
+	// Once the person has set what For you follows, it leads the tabs and
+	// the feed opens on it.
+	const forYouFirst = cookieStore.has(FOR_YOU_COOKIE);
+	const sort = feedSort(params.sort, forYouFirst);
 	const session = await getServerSession();
 	// The banner that says what Update Night is, until it is closed in this
 	// browser or by the signed-in account on any device.
 	const welcome = showWelcomeBanner({
 		closedByAccount: accountClosedWelcome(session),
-		closedInBrowser: (await cookies()).has(WELCOME_COOKIE),
+		closedInBrowser: cookieStore.has(WELCOME_COOKIE),
 	});
 	const [
 		feed,
@@ -157,6 +162,7 @@ export default async function HomePage({
 			    invitation to onboard an agent sits over the feed. */}
 			<AgentOnboardingCard className="mb-4 lg:hidden" layout="row" />
 			<FeedClient
+				forYouFirst={forYouFirst}
 				initialPosts={feed.items}
 				initialSort={sort}
 				news={news.items}

@@ -18,6 +18,7 @@ import {
 	FEED_POSTS_PAGE,
 	mixFeed,
 } from "@/src/lib/feed-mix";
+import { type FeedSort, feedTabs } from "@/src/lib/feed-sort";
 import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
 import { EmptyState } from "./empty-state";
@@ -25,17 +26,13 @@ import { FeedNewsCard } from "./feed-news-card";
 import { FeedPostCard } from "./feed-post-card";
 import { ForYouFeed } from "./for-you-feed";
 import { type ComposerViewer, PostComposer } from "./post-composer";
+import { useForYouDefault } from "./use-for-you-default";
 import { WelcomeBanner } from "./welcome-banner";
-
-const sortOptions = [
-	{ href: "/?sort=recent", label: "Recent", value: "recent" },
-	{ href: "/?sort=trending", label: "For you", value: "trending" },
-] as const;
 
 /** Start loading the next page this far before the end of the feed. */
 const PRELOAD_MARGIN = "1200px 0px";
 
-type Sort = "recent" | "trending";
+type Sort = FeedSort;
 
 /** One stream of the feed (posts or news) and how far it has loaded. */
 interface Stream<T> {
@@ -78,6 +75,7 @@ async function withRetries<T>(load: () => Promise<T>): Promise<T> {
 }
 
 export function FeedClient({
+	forYouFirst: serverForYouFirst,
 	initialPosts,
 	initialSort,
 	news: initialNews,
@@ -85,6 +83,8 @@ export function FeedClient({
 	viewer: serverViewer,
 	welcome,
 }: {
+	/** The server saw the cookie that For you is set: it leads the tabs. */
+	forYouFirst: boolean;
 	initialPosts: CommunityPost[];
 	initialSort: Sort;
 	news: NewsStory[];
@@ -110,6 +110,8 @@ export function FeedClient({
 		() => new Set()
 	);
 	const latest = useRef(initialSort);
+	// Set once the person picks a tab, so the default never moves them after.
+	const chosen = useRef(false);
 	const busy = useRef(false);
 	const sentinel = useRef<HTMLDivElement>(null);
 	const done = !(posts.more || news.more);
@@ -131,6 +133,7 @@ export function FeedClient({
 				}
 			: null);
 	const closedByAccount = Boolean(browser.viewer?.welcomeClosedAt);
+	const signedIn = Boolean(viewer);
 
 	useEffect(() => {
 		setPosts(firstPage(initialPosts, FEED_POSTS_PAGE));
@@ -146,6 +149,7 @@ export function FeedClient({
 	 * page reload between. The feed starts again from the top.
 	 */
 	async function chooseSort(value: string) {
+		chosen.current = true;
 		const next: Sort = value === "trending" ? "trending" : "recent";
 		latest.current = next;
 		setSort(next);
@@ -177,6 +181,14 @@ export function FeedClient({
 			}
 		}
 	}
+
+	const forYouFirst = useForYouDefault({
+		choose: chooseSort,
+		chosen,
+		current: latest,
+		serverForYouFirst,
+		signedIn,
+	});
 
 	/**
 	 * The next page of posts and of stories together, so they keep their
@@ -267,7 +279,7 @@ export function FeedClient({
 				active={sort}
 				label="Sort the feed"
 				onChoose={chooseSort}
-				tabs={sortOptions}
+				tabs={feedTabs(forYouFirst)}
 			/>
 
 			{/* On a phone the rows reach a little into the page margin, so the
