@@ -5,12 +5,12 @@
  * light and dark both follow the theme; Bencho's token sheet is not loaded.
  *
  * Every picture keeps its own shape (--un-car-own) and is never cut. The
- * pictures of a post share one box (--un-car-ratio): as tall as the tallest,
- * no taller than 4:5. A picture that comes with no size is read when it
- * loads, so its box can settle once then; one with a size never moves.
- * One photo's box is the full width of the post column; on the ring each
- * card's box is 60% of it. A wider picture is shorter than its box, a taller
- * one narrower.
+ * pictures of a post share one box (--un-car-ratio): the widest picture's
+ * shape, kept between 4:5 and 2:1. A picture that comes with no size is read
+ * when it loads, so its box can settle once then; one with a size never
+ * moves. One photo's box is the full width of the post column; on the ring
+ * each card's box is 60% of it, so the cards are all as tall as each other
+ * and only their widths differ. A picture taller than 4:5 is drawn narrower.
  */
 
 .un-car {

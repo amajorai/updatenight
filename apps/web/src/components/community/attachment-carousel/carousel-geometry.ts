@@ -153,6 +153,8 @@ export const FALLBACK_RATIO = 16 / 9;
  * makes the feed a screen long.
  */
 const TALLEST_BOX = 4 / 5;
+/** The widest box, 2:1. A wider panorama fills the width and is shorter. */
+const WIDEST_BOX = 2;
 
 /** A picture's own shape, width over height, or null when it is unknown. */
 export function photoRatio(width: number, height: number): number | null {
@@ -160,14 +162,15 @@ export function photoRatio(width: number, height: number): number | null {
 }
 
 /**
- * The box every picture of a post is drawn in: as tall as its tallest
- * picture, never taller than 4:5. Each picture keeps its own shape inside it
- * and is never cut: a wider one is shorter, a taller one narrower. Worked
- * out before anything loads, so the feed does not jump.
+ * The box every picture of a post is drawn in: the shape of its widest
+ * picture, kept between 4:5 and 2:1. Each picture keeps its own shape inside
+ * it and is never cut. The box's height is the pictures' common height, so
+ * on the ring every card is as tall as the others and only the widths
+ * differ: the cards behind always show over the front one's top, with no gap.
  */
 export function boxRatio(ratios: readonly number[]): number {
 	if (ratios.length === 0) {
 		return FALLBACK_RATIO;
 	}
-	return Math.max(Math.min(...ratios), TALLEST_BOX);
+	return clamp(Math.max(...ratios), TALLEST_BOX, WIDEST_BOX);
 }

@@ -69,7 +69,7 @@ describe("AttachmentCarousel", () => {
 		expect(html).toContain('aria-label="Next photo"');
 	});
 
-	test("every photo keeps its own shape in a box as tall as the tallest", () => {
+	test("every photo keeps its own shape, all as tall as each other", () => {
 		const html = renderToStaticMarkup(
 			<AttachmentCarousel
 				author="Ada"
@@ -80,7 +80,7 @@ describe("AttachmentCarousel", () => {
 				]}
 			/>
 		);
-		expect(html).toContain("--un-car-ratio:0.8");
+		expect(html).toContain(`--un-car-ratio:${16 / 9}`);
 		expect(html).toContain(`--un-car-own:${16 / 9}`);
 		expect(html).toContain("--un-car-own:0.75");
 		expect(html).toContain("--un-car-own:1");
@@ -174,10 +174,12 @@ describe("turning the carousel", () => {
 		expect(photoRatio(0, 0)).toBeNull();
 	});
 
-	test("the box is as tall as the tallest photo, no taller than 4:5", () => {
-		expect(boxRatio([1.5, 16 / 9])).toBe(1.5);
-		expect(boxRatio([4, 3])).toBe(3);
-		expect(boxRatio([1.5, 1 / 3])).toBe(0.8);
+	test("the box takes the widest photo's shape, between 4:5 and 2:1", () => {
+		expect(boxRatio([1.5, 16 / 9])).toBe(16 / 9);
+		expect(boxRatio([1.5, 2 / 3, 1])).toBe(1.5);
+		expect(boxRatio([4, 3])).toBe(2);
+		expect(boxRatio([1 / 3, 9 / 16])).toBe(0.8);
+		expect(boxRatio([0.75])).toBe(0.8);
 		expect(boxRatio([])).toBe(16 / 9);
 	});
 });
