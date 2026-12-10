@@ -1,0 +1,53 @@
+/*
+ * Scrollbars: a thin rounded thumb on a clear track, in the colour of the
+ * text, for the page and every inner scroll area. The thumb darkens a little
+ * on hover. Places that hide their bar ([scrollbar-width:none]) keep doing so.
+ *
+ * Chrome and Edge 121+ drop the ::-webkit-scrollbar rules as soon as an
+ * element sets scrollbar-width or scrollbar-color, so the standard properties
+ * only go to browsers without the webkit ones (Firefox). Chrome, Edge and
+ * Safari draw the rounded thumb below.
+ */
+:root {
+	--scrollbar-thumb: color-mix(in oklab, var(--foreground) 20%, transparent);
+	--scrollbar-thumb-hover: color-mix(
+		in oklab,
+		var(--foreground) 36%,
+		transparent
+	);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+	* {
+		scrollbar-color: var(--scrollbar-thumb) transparent;
+		scrollbar-width: thin;
+	}
+}
+
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+	background: transparent;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+	background: transparent;
+}
+
+/* The clear border keeps a 4px thumb off the edge of the window. */
+::-webkit-scrollbar-thumb {
+	min-height: 40px;
+	border: 3px solid transparent;
+	border-radius: 9999px;
+	background-color: var(--scrollbar-thumb);
+	background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background-color: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-button {
+	display: none;
+}
