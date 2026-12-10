@@ -52,10 +52,10 @@ export {
 	isR2Configured,
 	uploadToR2,
 } from "./images.ts";
-export type {
-	OpenCodeChatMessage,
-	OpenCodeChatRequest,
-} from "./opencode-chat.ts";
-export { streamOpenCodeChat } from "./opencode-chat.ts";
+export type { OpenCodeModelSettings } from "./opencode-language-model.ts";
+export {
+	OPENCODE_CHAT_USER_AGENT,
+	openCodeLanguageModel,
+} from "./opencode-language-model.ts";
 export type { SemanticSearchOptions, SemanticSearchResult } from "./search.ts";
 export { semanticSearch } from "./search.ts";
