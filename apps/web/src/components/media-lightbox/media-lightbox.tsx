@@ -181,10 +181,14 @@ function Slide({
 	);
 }
 
+/** Room between the picture and the caption's first line. */
+const CHROME_GAP_PX = 16;
+
 /**
- * Hands the height of the caption, counter and thumbnails to the viewer as
- * `--un-lb-chrome`, so the room under the media grows with a caption that
- * wraps instead of the caption sitting on the picture.
+ * Hands the room the caption, counter and thumbnails need to the viewer as
+ * `--un-lb-chrome`: their height plus 16 px, or 0 when none of them shows
+ * (one item with no caption). The media sits above that row, so a caption
+ * that wraps pushes the picture up instead of lying on it.
  */
 function measureChrome(bottom: HTMLDivElement | null) {
 	const content = bottom?.closest<HTMLElement>(".un-lb-content");
@@ -192,7 +196,11 @@ function measureChrome(bottom: HTMLDivElement | null) {
 		return;
 	}
 	const write = () => {
-		content.style.setProperty("--un-lb-chrome", `${bottom.offsetHeight}px`);
+		const shows = Array.from(bottom.children).some(
+			(child) => child instanceof HTMLElement && child.offsetHeight > 0
+		);
+		const room = shows ? bottom.offsetHeight + CHROME_GAP_PX : 0;
+		content.style.setProperty("--un-lb-chrome", `${room}px`);
 	};
 	write();
 	const observer = new ResizeObserver(write);
