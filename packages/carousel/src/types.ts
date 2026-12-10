@@ -83,7 +83,7 @@ export interface EndSlide {
 	/** An account name such as "@updatenight", once one exists. */
 	handle?: string;
 	type: "end";
-	/** The address to show. Defaults to updatenight.com. */
+	/** The address to show. Defaults to app.updatenight.com. */
 	url?: string;
 }
 

@@ -12,7 +12,8 @@ import type { ImageData, SlidePlace } from "../types";
 // hierarchy.
 
 export const SITE_NAME = "Update Night";
-export const SITE_HOST = "updatenight.com";
+// The app's address: updatenight.com itself is still the old newsletter.
+export const SITE_HOST = "app.updatenight.com";
 
 /** One or more lines that end in an ellipsis when the text is too long. */
 export function clamp(lines: number): CSSProperties {
