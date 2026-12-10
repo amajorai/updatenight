@@ -45,12 +45,14 @@ export function AgentOnboardingCard({
 	return (
 		<section
 			className={cn(
-				"rounded-2xl bg-frame p-4",
-				row && "flex items-center justify-between gap-3 py-3",
+				row
+					? "flex items-center justify-between gap-3 rounded-2xl bg-frame p-4 py-3"
+					: // The same thin-edged frame as the cards of the home rail below it.
+						"rounded-[22px] bg-frame p-1.5",
 				className
 			)}
 		>
-			<div className={cn("min-w-0", !row && "px-2")}>
+			<div className={cn("min-w-0", !row && "px-2.5 pt-2.5")}>
 				<h2 className={SECTION_TITLE}>Onboard your agent</h2>
 				<p className="mt-0.5 text-[13px] text-foreground/55 leading-5">
 					{row

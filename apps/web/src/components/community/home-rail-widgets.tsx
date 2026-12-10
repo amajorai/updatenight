@@ -1,9 +1,6 @@
 import { ArrowUpRight, Star } from "lucide-react";
 import Link from "next/link";
-import {
-	QUIET_LINK,
-	SECTION_TITLE,
-} from "@/src/components/gallery/gallery-classes";
+import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
 import { newsHref } from "@/src/components/news/news-filters";
 import { directoryHref } from "@/src/lib/directory";
 import {
@@ -17,12 +14,16 @@ import {
 	railEntryStars,
 } from "@/src/lib/home-rail-data";
 import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
-import { RailSection, ROW, RowText } from "./home-rail-parts";
+import {
+	CARD,
+	CARD_ACTION,
+	CARD_TEXT,
+	CardHeader,
+	RailSection,
+	ROW,
+	RowText,
+} from "./home-rail-parts";
 import { RailLogo } from "./rail-logo";
-
-/** The one action of a card, as a small pill on the frame. */
-const CARD_ACTION =
-	"mt-3 inline-flex h-8 items-center gap-1 rounded-full bg-background px-3.5 font-medium text-[13px] text-foreground outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The page that sells the home page placement. */
 const ADVERTISE_HREF = "/advertise";
@@ -34,30 +35,27 @@ const ADVERTISE_HREF = "/advertise";
 export function SponsorCard({ sponsor }: { sponsor: RailSponsor | null }) {
 	if (!sponsor) {
 		return (
-			<section className="rounded-2xl bg-frame p-4">
-				<div className="px-2">
-					<p className="text-[12px] text-foreground/50">Sponsor</p>
-					<h2 className={`${SECTION_TITLE} mt-1`}>Advertise on Update Night</h2>
+			<section className={CARD}>
+				<div className={`${CARD_TEXT} pt-2.5`}>
+					<p className="text-[12px] text-foreground/45">Sponsor</p>
+					<h2 className={`${SECTION_TITLE} mt-0.5`}>
+						Advertise on Update Night
+					</h2>
 					<p className="mt-1 text-[13px] text-foreground/60 leading-5">
 						Put your tool in front of developers and technical founders choosing
 						AI tools, SDKs and infrastructure.
 					</p>
-					<Link className={CARD_ACTION} href={ADVERTISE_HREF}>
-						See plans
-					</Link>
 				</div>
+				<Link className={CARD_ACTION} href={ADVERTISE_HREF}>
+					See plans
+				</Link>
 			</section>
 		);
 	}
 	return (
-		<section className="rounded-2xl bg-frame p-4">
-			<div className="mb-2 flex items-baseline justify-between gap-3 px-2">
-				<h2 className={SECTION_TITLE}>Sponsor</h2>
-				<Link className={QUIET_LINK} href={ADVERTISE_HREF}>
-					Advertise
-				</Link>
-			</div>
-			<div className="px-2">
+		<section className={CARD}>
+			<CardHeader href={ADVERTISE_HREF} linkLabel="Advertise" title="Sponsor" />
+			<div className={`${CARD_TEXT} pt-1`}>
 				<div className="flex items-center gap-3">
 					<RailLogo name={sponsor.name} src={sponsor.logo} />
 					<span className="min-w-0 flex-1 truncate font-medium text-[13.5px]">
@@ -69,16 +67,16 @@ export function SponsorCard({ sponsor }: { sponsor: RailSponsor | null }) {
 						{sponsor.copy}
 					</p>
 				)}
-				<a
-					className={CARD_ACTION}
-					href={sponsor.href}
-					rel="sponsored noopener noreferrer"
-					target="_blank"
-				>
-					{sponsor.cta}
-					<ArrowUpRight aria-hidden="true" className="size-3.5" />
-				</a>
 			</div>
+			<a
+				className={CARD_ACTION}
+				href={sponsor.href}
+				rel="sponsored noopener noreferrer"
+				target="_blank"
+			>
+				{sponsor.cta}
+				<ArrowUpRight aria-hidden="true" className="size-3.5" />
+			</a>
 		</section>
 	);
 }
@@ -90,7 +88,7 @@ export function NewsTopicsCard({ topics }: { topics: NewsTopic[] }) {
 	}
 	return (
 		<RailSection href="/news" linkLabel="All news" title="This week in news">
-			<div className="flex flex-wrap gap-1.5 px-2 pb-1">
+			<div className="flex flex-wrap gap-1.5 px-1 pt-0.5 pb-1">
 				{topics.map((topic) => (
 					<Link
 						className="inline-flex h-8 items-center gap-1.5 rounded-full bg-background px-3 text-[13px] text-foreground/80 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
@@ -157,8 +155,8 @@ export function MostStarredCard({ entries }: { entries: RailEntry[] }) {
 					>
 						<RailLogo name={entry.name} src={railEntryLogo(entry)} />
 						<RowText line={entry.tagline} name={entry.name} />
-						<span className="flex shrink-0 items-center gap-1 text-[12px] text-foreground/50 tabular-nums">
-							<Star aria-hidden="true" className="size-3" />
+						<span className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-background px-2 text-[12px] text-foreground/60 tabular-nums">
+							<Star aria-hidden="true" className="size-3 fill-current" />
 							<span className="sr-only">GitHub stars: </span>
 							{compactCount(stars)}
 						</span>

@@ -1,15 +1,53 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import {
-	QUIET_LINK,
-	SECTION_TITLE,
-} from "@/src/components/gallery/gallery-classes";
+import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
 
-/** One row of a rail block: a picture, then the name and a line. */
+/**
+ * The frame of a rail card. It keeps only a thin edge, so the rows and the
+ * buttons inside reach almost to it, and their corners (16px) sit in step
+ * with the frame's (22px less the 6px edge).
+ */
+export const CARD = "rounded-[22px] bg-frame p-1.5";
+
+/** The inset of a card's own words, the same as a row's, so they line up. */
+export const CARD_TEXT = "px-2.5";
+
+/** One row of a rail card: a picture, then the name and a line. */
 export const ROW =
-	"flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-frame-hover";
+	"flex items-center gap-3 rounded-2xl px-2.5 py-2 outline-none transition-colors hover:bg-frame-hover focus-visible:bg-frame-hover";
 
-/** One block of the rail: a soft frame with a title and a link to all. */
+/** The one action of a card, as wide as the card, a soft pill on the frame. */
+export const CARD_ACTION =
+	"mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-background font-medium text-[13.5px] text-foreground outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The title row of a card, with the quiet link to all on the right. */
+export function CardHeader({
+	href,
+	linkLabel,
+	title,
+}: {
+	href: string;
+	linkLabel: string;
+	title: string;
+}) {
+	return (
+		<div
+			className={`${CARD_TEXT} flex items-center justify-between gap-3 pt-2.5 pb-1.5`}
+		>
+			<h2 className={SECTION_TITLE}>{title}</h2>
+			<Link
+				className="-mr-1 inline-flex items-center gap-0.5 rounded-full py-0.5 pr-0.5 pl-1 text-[13px] text-foreground/45 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				href={href}
+			>
+				{linkLabel}
+				<ChevronRight aria-hidden="true" className="size-3.5" />
+			</Link>
+		</div>
+	);
+}
+
+/** One card of the rail: a title, a link to all, and its rows. */
 export function RailSection({
 	children,
 	href,
@@ -22,13 +60,8 @@ export function RailSection({
 	title: string;
 }) {
 	return (
-		<section className="rounded-2xl bg-frame p-4">
-			<div className="mb-2 flex items-baseline justify-between gap-3 px-2">
-				<h2 className={SECTION_TITLE}>{title}</h2>
-				<Link className={QUIET_LINK} href={href}>
-					{linkLabel}
-				</Link>
-			</div>
+		<section className={CARD}>
+			<CardHeader href={href} linkLabel={linkLabel} title={title} />
 			{children}
 		</section>
 	);
@@ -38,8 +71,10 @@ export function RailSection({
 export function RowText({ line, name }: { line: string; name: string }) {
 	return (
 		<span className="min-w-0 flex-1">
-			<span className="block truncate font-medium text-[13.5px]">{name}</span>
-			<span className="mt-0.5 block truncate text-[12px] text-foreground/50">
+			<span className="block truncate font-medium text-[13.5px] leading-5">
+				{name}
+			</span>
+			<span className="block truncate text-[12.5px] text-foreground/50 leading-[18px]">
 				{line}
 			</span>
 		</span>
