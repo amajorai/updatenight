@@ -32,6 +32,7 @@ const DENT = 0.22;
 export function CarouselCard({
 	asleep,
 	eager = false,
+	imageRef,
 	off = false,
 	onBroken,
 	photo,
@@ -42,6 +43,8 @@ export function CarouselCard({
 	asleep: boolean;
 	/** Load the picture at once: the first one of the first story on screen. */
 	eager?: boolean;
+	/** Lets the viewer grow out of this picture when it opens. */
+	imageRef?: (node: HTMLImageElement | null) => void;
 	/** The picture failed to load, so the stack can leave it out. */
 	onBroken?: () => void;
 	/** True while a finger turns the carousel: carried, not pressed. */
@@ -116,6 +119,7 @@ export function CarouselCard({
 					height={photo.height || undefined}
 					loading={eager ? "eager" : "lazy"}
 					onError={onBroken}
+					ref={imageRef}
 					src={photo.url}
 					width={photo.width || undefined}
 				/>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	embedOf,
 	embedPlayerUrl,
+	embedViewerUrl,
 	isVideoFile,
 	linkedVideos,
 	MEDIA_MAX,
@@ -57,6 +58,20 @@ describe("embedPlayerUrl", () => {
 		expect(url.searchParams.get("mute")).toBe("0");
 		expect(url.searchParams.get("controls")).toBe("1");
 		expect(url.searchParams.has("playlist")).toBe(false);
+	});
+});
+
+describe("embedViewerUrl", () => {
+	it("shows controls and never starts by itself", () => {
+		const youtube = new URL(
+			embedViewerUrl({ id: "dQw4w9WgXcQ", provider: "youtube" })
+		);
+		expect(youtube.pathname).toBe("/embed/dQw4w9WgXcQ");
+		expect(youtube.searchParams.get("autoplay")).toBe("0");
+		expect(youtube.searchParams.get("controls")).toBe("1");
+		const vimeo = new URL(embedViewerUrl({ id: "123456", provider: "vimeo" }));
+		expect(vimeo.hostname).toBe("player.vimeo.com");
+		expect(vimeo.searchParams.get("autoplay")).toBe("0");
 	});
 });
 

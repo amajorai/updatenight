@@ -1,0 +1,267 @@
+"use client";
+
+/*
+ * The one viewer for pictures, screenshots and video on the site, built on
+ * ramka (https://ramka.dev, MIT): zoom, swipe, pull down to close, the
+ * keyboard, and a morph from the thumbnail that is a plain fade when the
+ * reader asks for less motion. ramka ships no look and no words, so the
+ * look is in media-lightbox.css and the words are here.
+ *
+ * Usage: make a handle with `useViewerHandle()`, wrap each thumbnail in
+ * `<ViewerTrigger handle itemId>` (or call `handle.open(id)` from your own
+ * control), and render one `<MediaLightbox handle items />` beside them.
+ */
+
+import * as Lightbox from "@ramka/react/lightbox";
+import { ChevronLeft, ChevronRight, Play, X, ZoomIn, ZoomOut } from "lucide-react";
+import type { ComponentProps } from "react";
+import { useEffect, useRef, useState } from "react";
+import "./media-lightbox.css";
+import {
+	counterLabel,
+	showThumbnails,
+	slidesLabel,
+	thumbnailLabel,
+	thumbOf,
+	type ViewerItem,
+	viewerLabel,
+	viewerSize,
+} from "./viewer-items";
+
+export type ViewerHandle = ReturnType<typeof Lightbox.createHandle>;
+
+/** A handle that stays the same for the life of the component. */
+export function useViewerHandle(): ViewerHandle {
+	const [handle] = useState(() => Lightbox.createHandle());
+	return handle;
+}
+
+/**
+ * A thumbnail that opens the viewer at one item. Give the picture the
+ * `imageRef` it hands to its children so the viewer can grow out of it.
+ */
+export function ViewerTrigger({
+	className,
+	...props
+}: ComponentProps<typeof Lightbox.Trigger>) {
+	return (
+		<Lightbox.Trigger
+			className={className ? `un-lb-trigger ${className}` : "un-lb-trigger"}
+			{...props}
+		/>
+	);
+}
+
+function ViewerVideo({ active, item }: { active: boolean; item: ViewerItem }) {
+	const video = useRef<HTMLVideoElement | null>(null);
+	// A video that is swiped away from stops, so nothing plays out of sight.
+	useEffect(() => {
+		if (!active) {
+			video.current?.pause();
+		}
+	}, [active]);
+	return (
+		// biome-ignore lint/a11y/useMediaCaption: the posts carry no caption tracks
+		<video
+			aria-label={item.alt || undefined}
+			className="un-lb-video"
+			controls
+			playsInline
+			poster={item.poster}
+			preload="metadata"
+			ref={video}
+			src={item.src}
+		/>
+	);
+}
+
+function ViewerEmbed({ item }: { item: ViewerItem }) {
+	return (
+		<iframe
+			allow="encrypted-media; fullscreen; picture-in-picture"
+			allowFullScreen
+			className="un-lb-embed"
+			referrerPolicy="strict-origin-when-cross-origin"
+			src={item.src}
+			title={item.alt || "Video"}
+		/>
+	);
+}
+
+function Slide({
+	index,
+	item,
+	thumbs,
+	total,
+}: {
+	index: number;
+	item: ViewerItem;
+	thumbs: boolean;
+	total: number;
+}) {
+	const size = viewerSize(item);
+	return (
+		<Lightbox.Slide className="un-lb-slide">
+			<Lightbox.Item
+				aria-label={thumbs ? undefined : (counterLabel(index + 1, total) ?? undefined)}
+				aria-roledescription={total > 1 ? "slide" : undefined}
+				caption={item.caption}
+				index={index}
+				itemId={item.id}
+			>
+				{({ active }: { active: boolean }) =>
+					item.kind === "image" ? (
+						<Lightbox.Zoom className="un-lb-zoom" maxZoom={6}>
+							<Lightbox.Media className="un-lb-media" {...size}>
+								{/* biome-ignore lint/performance/noImgElement: the viewer shows the original file at full size, which is what zoom needs; the pictures come from the public bucket and the catalog on their own domains */}
+								<img
+									alt={item.alt}
+									draggable={false}
+									height={size.height}
+									src={item.src}
+									width={size.width}
+								/>
+							</Lightbox.Media>
+						</Lightbox.Zoom>
+					) : (
+						<div className="un-lb-stage">
+							<Lightbox.Media className="un-lb-media" {...size}>
+								{item.kind === "video" ? (
+									<ViewerVideo active={active} item={item} />
+								) : (
+									// Only the item on show holds a player, so a swiped-away
+									// video is not left playing behind it.
+									active && <ViewerEmbed item={item} />
+								)}
+							</Lightbox.Media>
+						</div>
+					)
+				}
+			</Lightbox.Item>
+		</Lightbox.Slide>
+	);
+}
+
+function ThumbnailRow({ items }: { items: readonly ViewerItem[] }) {
+	return (
+		<Lightbox.ThumbnailGroup
+			aria-label="Thumbnails"
+			className="un-lb-thumbs"
+		>
+			{items.map((item, index) => {
+				const thumb = thumbOf(item);
+				return (
+					<Lightbox.Thumbnail
+						aria-label={thumbnailLabel(index, items.length)}
+						className="un-lb-thumb"
+						index={index}
+						key={item.id}
+					>
+						{thumb ? (
+							// biome-ignore lint/performance/noImgElement: a 56 px preview of the same file the page shows
+							<img alt="" draggable={false} height={56} src={thumb} />
+						) : (
+							<Play aria-hidden="true" className="un-lb-thumb-play" />
+						)}
+					</Lightbox.Thumbnail>
+				);
+			})}
+		</Lightbox.ThumbnailGroup>
+	);
+}
+
+/** The viewer. Renders nothing until it is opened from its handle. */
+export function MediaLightbox({
+	handle,
+	items,
+}: {
+	handle: ViewerHandle;
+	items: readonly ViewerItem[];
+}) {
+	if (items.length === 0) {
+		return null;
+	}
+	const total = items.length;
+	const thumbs = showThumbnails(total);
+	const zoomable = items.some((item) => item.kind === "image");
+	return (
+		<Lightbox.Root handle={handle} viewTransition="snappy">
+			{/* The viewer is dark in light mode too, so it takes the dark tokens. */}
+			<Lightbox.Portal className="un-lb-portal dark">
+				<Lightbox.Backdrop className="un-lb-backdrop" />
+				<Lightbox.Content
+					aria-label={viewerLabel(items)}
+					className="un-lb-content"
+					data-thumbs={thumbs ? "" : undefined}
+				>
+					<div className="un-lb-top">
+						{zoomable && (
+							<>
+								<Lightbox.ZoomOut
+									aria-label="Zoom out"
+									className="un-lb-button un-lb-zoom-button"
+								>
+									<ZoomOut aria-hidden="true" />
+								</Lightbox.ZoomOut>
+								<Lightbox.ZoomIn
+									aria-label="Zoom in"
+									className="un-lb-button un-lb-zoom-button"
+								>
+									<ZoomIn aria-hidden="true" />
+								</Lightbox.ZoomIn>
+							</>
+						)}
+						<Lightbox.Close aria-label="Close" className="un-lb-button">
+							<X aria-hidden="true" />
+						</Lightbox.Close>
+					</div>
+
+					<Lightbox.Slides
+						aria-label={slidesLabel(items)}
+						aria-roledescription={total > 1 ? "carousel" : undefined}
+						className="un-lb-slides"
+					>
+						{items.map((item, index) => (
+							<Slide
+								index={index}
+								item={item}
+								key={item.id}
+								thumbs={thumbs}
+								total={total}
+							/>
+						))}
+					</Lightbox.Slides>
+
+					{total > 1 && (
+						<>
+							<Lightbox.Previous
+								aria-label="Previous"
+								className="un-lb-button un-lb-arrow un-lb-previous"
+							>
+								<ChevronLeft aria-hidden="true" />
+							</Lightbox.Previous>
+							<Lightbox.Next
+								aria-label="Next"
+								className="un-lb-button un-lb-arrow un-lb-next"
+							>
+								<ChevronRight aria-hidden="true" />
+							</Lightbox.Next>
+						</>
+					)}
+
+					<div className="un-lb-bottom">
+						<Lightbox.Caption className="un-lb-caption" />
+						{total > 1 && (
+							<Lightbox.Counter className="un-lb-counter">
+								{({ current, total: count }: { current: number; total: number }) =>
+									counterLabel(current, count)
+								}
+							</Lightbox.Counter>
+						)}
+						{thumbs && <ThumbnailRow items={items} />}
+					</div>
+				</Lightbox.Content>
+			</Lightbox.Portal>
+		</Lightbox.Root>
+	);
+}

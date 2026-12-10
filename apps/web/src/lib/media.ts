@@ -118,6 +118,32 @@ export function embedPlayerUrl(embed: Embed, opened: boolean): string {
 	return `https://player.vimeo.com/video/${embed.id}?${params}`;
 }
 
+/**
+ * The player address for the viewer: its own controls, and nothing plays
+ * until the reader presses play, so no sound starts by itself.
+ */
+export function embedViewerUrl(embed: Embed): string {
+	if (embed.provider === "youtube") {
+		const params = new URLSearchParams({
+			autoplay: "0",
+			controls: "1",
+			playsinline: "1",
+			rel: "0",
+			modestbranding: "1",
+			iv_load_policy: "3",
+		});
+		return `https://www.youtube-nocookie.com/embed/${embed.id}?${params}`;
+	}
+	const params = new URLSearchParams({
+		autoplay: "0",
+		dnt: "1",
+		title: "0",
+		byline: "0",
+		portrait: "0",
+	});
+	return `https://player.vimeo.com/video/${embed.id}?${params}`;
+}
+
 /** The still of an embed when nothing better is stored. */
 export function embedPoster(embed: Embed): string | undefined {
 	return embed.provider === "youtube"
