@@ -68,6 +68,11 @@ describe("keyboardBottom", () => {
 	test("sits just above an open keyboard", () => {
 		expect(keyboardBottom(300)).toBe(308);
 	});
+
+	test("takes off the scroll area's bottom padding, since the box sticks to it", () => {
+		expect(keyboardBottom(300, 96)).toBe(212);
+		expect(keyboardBottom(KEYBOARD_MIN_INSET, 500)).toBe(0);
+	});
 });
 
 describe("fitTextarea", () => {

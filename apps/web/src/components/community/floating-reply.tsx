@@ -13,6 +13,7 @@ import {
 } from "./reply-float";
 
 const LIFT_VAR = "--un-reply-lift";
+const SCROLLS = /(auto|scroll)/;
 /** The height of each box in view; the page lifts the Ask button and the toasts by the tallest. */
 const visibleHeights = new Map<string, number>();
 
@@ -21,6 +22,22 @@ function publishLift() {
 		LIFT_VAR,
 		`${replyLift(visibleHeights.values())}px`
 	);
+}
+
+/**
+ * The bottom padding of the nearest scrolling ancestor. A sticky box measures
+ * its `bottom` from inside that padding, not from the screen's edge.
+ */
+function scrollerPadding(element: HTMLElement | null): number {
+	let node = element?.parentElement ?? null;
+	while (node) {
+		const style = getComputedStyle(node);
+		if (SCROLLS.test(style.overflowY)) {
+			return Number.parseFloat(style.paddingBottom) || 0;
+		}
+		node = node.parentElement;
+	}
+	return 0;
 }
 
 /** The distance the on-screen keyboard covers, kept up to date. */
@@ -77,7 +94,10 @@ export function FloatingReply({
 	const box = useRef<HTMLDivElement>(null);
 	const field = useRef<HTMLTextAreaElement>(null);
 	const inset = useKeyboardInset();
-	const bottom = keyboardBottom(inset);
+	const bottom = keyboardBottom(
+		inset,
+		inset > 0 ? scrollerPadding(box.current) : 0
+	);
 
 	// The field is one line tall until the words need more, then scrolls.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the value is what changes the height
@@ -122,9 +142,13 @@ export function FloatingReply({
 		};
 	}, [id]);
 
+	// Below lg the page's scroll area (main, pb-24) already ends 96px above the
+	// screen's edge, and a sticky box measures from there. The tab bar, the Ask
+	// button and the toasts sit at 86px + the safe area, so the box comes down
+	// by the 10px difference to stand on the same line, under the Ask button.
 	return (
 		<div
-			className="sticky bottom-[calc(86px+max(14px,env(safe-area-inset-bottom,0px)))] z-30 mx-auto mt-3.5 w-full max-w-xl lg:bottom-6"
+			className="sticky bottom-[calc(max(14px,env(safe-area-inset-bottom,0px))-10px)] z-30 mx-auto mt-3.5 w-full max-w-xl lg:bottom-6"
 			ref={box}
 			style={bottom === null ? undefined : { bottom }}
 		>
