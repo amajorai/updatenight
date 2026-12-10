@@ -18,6 +18,7 @@ import {
 	FEED_POSTS_PAGE,
 	mixFeed,
 } from "@/src/lib/feed-mix";
+import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
 import { EmptyState } from "./empty-state";
 import { FeedNewsCard } from "./feed-news-card";
@@ -58,20 +59,6 @@ const postsPath = (sort: Sort, page: number) =>
 	`/api/community/feed?sort=${sort}&limit=${FEED_POSTS_PAGE}&page=${page}`;
 const newsPath = (page: number) =>
 	`/api/news?limit=${FEED_NEWS_PAGE}&page=${page}`;
-
-/** The nearest box that scrolls the element, or null for the window. */
-function scrollArea(element: HTMLElement): HTMLElement | null {
-	for (let box = element.parentElement; box; box = box.parentElement) {
-		const { overflowY } = getComputedStyle(box);
-		if (
-			(overflowY === "auto" || overflowY === "scroll") &&
-			box.scrollHeight > box.clientHeight
-		) {
-			return box;
-		}
-	}
-	return null;
-}
 
 const postKey = (post: CommunityPost) => post.id;
 const storyKey = (story: NewsStory) => story._id;
@@ -245,15 +232,17 @@ export function FeedClient({
 		if (!target || done || status !== "idle") {
 			return;
 		}
+		// The page scrolls inside its own area, not the window. Watching from
+		// that area lets the margin start the next page early.
+		const root = scrollArea(target);
 		const observer = new IntersectionObserver(
 			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) {
+				const top = viewTopOf(root);
+				if (entries.some((entry) => nearsEnd(entry, top))) {
 					loadMore();
 				}
 			},
-			// The page scrolls inside its own area, not the window. Watching from
-			// that area lets the margin start the next page early.
-			{ root: scrollArea(target), rootMargin: PRELOAD_MARGIN }
+			{ root, rootMargin: PRELOAD_MARGIN }
 		);
 		observer.observe(target);
 		return () => observer.disconnect();

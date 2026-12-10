@@ -11,6 +11,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 
 /** Start loading the next page this far before the end of the list. */
 const PRELOAD_MARGIN = "1200px 0px";
@@ -88,13 +89,19 @@ export function InfiniteList({
 		if (!target || done || status === "error") {
 			return;
 		}
+		// The page scrolls inside its own area, not the window. Watching from
+		// that area lets the margin start the next page early; from the window
+		// the area clips the margin away and the next page waited for the
+		// reader to reach the end.
+		const root = scrollArea(target);
 		const observer = new IntersectionObserver(
 			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) {
+				const top = viewTopOf(root);
+				if (entries.some((entry) => nearsEnd(entry, top))) {
 					loadNext();
 				}
 			},
-			{ rootMargin: PRELOAD_MARGIN }
+			{ root, rootMargin: PRELOAD_MARGIN }
 		);
 		observer.observe(target);
 		return () => observer.disconnect();
