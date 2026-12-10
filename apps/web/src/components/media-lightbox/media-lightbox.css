@@ -56,8 +56,9 @@
 	position: fixed;
 	inset: 0;
 	opacity: 0;
-	/* The page's own darkest surface, 93 percent, no blur. */
-	background-color: color-mix(in oklab, var(--background) 93%, transparent);
+	/* The page's own darkest surface, solid, no blur: anything less lets the
+	   post text and the nav show through behind the caption. */
+	background-color: var(--background);
 	transition: opacity var(--lightbox-pull-snap-duration, var(--un-lb-fade))
 		var(--lightbox-pull-snap-easing, var(--un-lb-ease));
 }
@@ -156,6 +157,8 @@
 }
 
 .un-lb-media img {
+	/* A wrong size can only letterbox the picture, never stretch it. */
+	object-fit: contain;
 	user-select: none;
 	-webkit-user-select: none;
 }

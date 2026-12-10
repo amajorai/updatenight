@@ -23,7 +23,7 @@ import {
 	ZoomOut,
 } from "lucide-react";
 import type { ComponentProps } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./media-lightbox.css";
 import {
 	counterLabel,
@@ -107,7 +107,35 @@ function Slide({
 	thumbs: boolean;
 	total: number;
 }) {
-	const size = viewerSize(item);
+	// Feed photos arrive without a stored size, and a carousel slide whose
+	// thumbnail has not loaded has none either, so the picture's own size wins
+	// once the file is here. Until then the stored size, or 16:9, holds the box.
+	const [measured, setMeasured] = useState<{
+		height: number;
+		width: number;
+	} | null>(null);
+	// Read the size now when the file came from cache (no load event), and on
+	// load otherwise.
+	const measure = useCallback((img: HTMLImageElement | null) => {
+		if (!img) {
+			return;
+		}
+		const read = () => {
+			if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+				setMeasured((last) =>
+					last?.width === img.naturalWidth && last.height === img.naturalHeight
+						? last
+						: { height: img.naturalHeight, width: img.naturalWidth }
+				);
+			}
+		};
+		if (img.complete) {
+			read();
+		}
+		img.addEventListener("load", read);
+		return () => img.removeEventListener("load", read);
+	}, []);
+	const size = measured ?? viewerSize(item);
 	return (
 		<Lightbox.Slide className="un-lb-slide">
 			<Lightbox.Item
@@ -128,6 +156,7 @@ function Slide({
 									alt={item.alt}
 									draggable={false}
 									height={size.height}
+									ref={measure}
 									src={item.src}
 									width={size.width}
 								/>
