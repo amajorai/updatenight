@@ -181,6 +181,28 @@ function Slide({
 	);
 }
 
+/**
+ * Hands the height of the caption, counter and thumbnails to the viewer as
+ * `--un-lb-chrome`, so the room under the media grows with a caption that
+ * wraps instead of the caption sitting on the picture.
+ */
+function measureChrome(bottom: HTMLDivElement | null) {
+	const content = bottom?.closest<HTMLElement>(".un-lb-content");
+	if (!(bottom && content) || typeof ResizeObserver === "undefined") {
+		return;
+	}
+	const write = () => {
+		content.style.setProperty("--un-lb-chrome", `${bottom.offsetHeight}px`);
+	};
+	write();
+	const observer = new ResizeObserver(write);
+	observer.observe(bottom);
+	return () => {
+		observer.disconnect();
+		content.style.removeProperty("--un-lb-chrome");
+	};
+}
+
 function ThumbnailRow({ items }: { items: readonly ViewerItem[] }) {
 	return (
 		<Lightbox.ThumbnailGroup aria-label="Thumbnails" className="un-lb-thumbs">
@@ -291,7 +313,7 @@ export function MediaLightbox({
 						</>
 					)}
 
-					<div className="un-lb-bottom">
+					<div className="un-lb-bottom" ref={measureChrome}>
 						<Lightbox.Caption className="un-lb-caption" />
 						{total > 1 && (
 							<Lightbox.Counter className="un-lb-counter">

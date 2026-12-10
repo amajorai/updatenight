@@ -107,13 +107,17 @@
 	.un-lb-content {
 		--un-lb-top: 1.5rem;
 		--un-lb-side: 1.5rem;
-		/* The caption and counter under the media. */
-		--un-lb-bottom: 4.5rem;
+		/* The caption and counter under the media. The room grows with them:
+		   `--un-lb-chrome` is their measured height (media-lightbox.tsx), and
+		   1 rem more keeps the caption's first line off the picture's edge.
+		   A fixed reserve fit one line only, so a caption that wrapped sat on
+		   the picture. */
+		--un-lb-bottom: max(4.5rem, calc(var(--un-lb-chrome, 0px) + 1rem));
 	}
 
 	/* And the row of thumbnails under those. */
 	.un-lb-content[data-thumbs] {
-		--un-lb-bottom: 9.25rem;
+		--un-lb-bottom: max(9.25rem, calc(var(--un-lb-chrome, 0px) + 1rem));
 	}
 }
 
@@ -277,6 +281,22 @@
 	text-align: center;
 	/* Legible where the text lies over a picture on a phone. */
 	text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+/* Two lines at most on a phone, three on a desktop, then an ellipsis. */
+.un-lb-caption:not(:empty) {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+@media (min-width: 768px) {
+	.un-lb-caption:not(:empty) {
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+	}
 }
 
 .un-lb-caption:empty {
