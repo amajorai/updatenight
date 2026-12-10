@@ -1,0 +1,259 @@
+/*
+ * The agent launcher and popup: only what Tailwind can't say. The surface is
+ * the one of the toasts and popovers (popover fill, a soft ring, never a
+ * border, a lifted shadow), and the only gradient is the 2026 accent dot of
+ * the launcher while a change waits for approval.
+ */
+:root {
+	--un-agent-ring: color-mix(in oklch, var(--foreground) 6%, transparent);
+	--un-agent-shadow:
+		0 16px 40px -12px rgb(0 0 0 / 0.18), 0 4px 10px -4px rgb(0 0 0 / 0.08);
+	--un-agent-success: oklch(0.596 0.145 163.225);
+	/* The launcher's own lift; below 1024px it clears the bottom bar and its
+	   raised home button, the same lift the toasts use. */
+	--un-agent-launcher-right: 16px;
+	--un-agent-launcher-bottom: calc(
+		86px + max(14px, env(safe-area-inset-bottom, 0px))
+	);
+}
+
+.dark {
+	--un-agent-ring: color-mix(in oklch, var(--foreground) 10%, transparent);
+	--un-agent-shadow:
+		0 16px 40px -12px rgb(0 0 0 / 0.7), 0 4px 10px -4px rgb(0 0 0 / 0.5);
+	--un-agent-success: oklch(0.765 0.177 163.223);
+}
+
+@media (min-width: 1024px) {
+	:root {
+		--un-agent-launcher-right: 24px;
+		--un-agent-launcher-bottom: 24px;
+	}
+}
+
+.un-agent-surface {
+	background: var(--popover);
+	color: var(--popover-foreground);
+	box-shadow:
+		0 0 0 1px var(--un-agent-ring),
+		var(--un-agent-shadow);
+}
+
+/* Launcher ----------------------------------------------------------------- */
+
+.un-agent-launcher {
+	position: fixed;
+	right: var(--un-agent-launcher-right);
+	bottom: var(--un-agent-launcher-bottom);
+	z-index: 40;
+	transition:
+		transform 150ms ease,
+		opacity 150ms ease;
+}
+
+/* On phones the launcher steps aside while a sheet or a dialog is up, the
+   agent's own sheet included. */
+@media (max-width: 639.98px) {
+	body:has([role="dialog"], [role="alertdialog"]) .un-agent-launcher {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
+.un-agent-launcher-icon {
+	position: relative;
+	display: block;
+	width: 22px;
+	height: 22px;
+}
+
+.un-agent-launcher-icon > svg {
+	position: absolute;
+	inset: 0;
+	width: 22px;
+	height: 22px;
+	transition:
+		opacity 150ms ease,
+		transform 150ms ease;
+}
+
+.un-agent-x {
+	opacity: 0;
+	transform: rotate(-90deg) scale(0.6);
+}
+
+.un-agent-launcher[data-open="true"] .un-agent-mark {
+	opacity: 0;
+	transform: rotate(90deg) scale(0.6);
+}
+
+.un-agent-launcher[data-open="true"] .un-agent-x {
+	opacity: 1;
+	transform: none;
+}
+
+/* Working: a 2px arc runs round the edge of the button. */
+.un-agent-working {
+	position: absolute;
+	inset: -4px;
+	width: calc(100% + 8px);
+	height: calc(100% + 8px);
+	color: var(--muted-foreground);
+	pointer-events: none;
+	animation: un-agent-spin 1.1s linear infinite;
+}
+
+@keyframes un-agent-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* Waiting for approval: the 2026 accent dot, its colours drifting slowly so
+   one or two show at a time. */
+.un-agent-dot {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	width: 8px;
+	height: 8px;
+	border-radius: 9999px;
+	box-shadow: 0 0 0 2px var(--background);
+	background-image:
+		radial-gradient(
+			120% 95% at 50% 12%,
+			rgba(255, 255, 255, 0.32) 0%,
+			rgba(255, 255, 255, 0.08) 40%,
+			rgba(255, 255, 255, 0) 58%
+		),
+		linear-gradient(
+			90deg in oklch,
+			oklch(0.831 0.139 72) 0%,
+			oklch(0.699 0.226 351.9) 14%,
+			oklch(0.674 0.289 320.6) 29%,
+			oklch(0.649 0.189 276) 43%,
+			oklch(0.878 0.138 202.9) 57%,
+			oklch(0.896 0.184 152.9) 71%,
+			oklch(0.938 0.2 122.8) 86%,
+			oklch(0.831 0.139 72) 100%
+		);
+	background-size:
+		100% 100%,
+		400% 100%;
+	background-position:
+		0 0,
+		0% 0;
+	animation: un-agent-drift 16s ease-in-out infinite alternate;
+}
+
+@keyframes un-agent-drift {
+	to {
+		background-position:
+			0 0,
+			100% 0;
+	}
+}
+
+/* Popup (640px and wider) ------------------------------------------------- */
+
+.un-agent-popup {
+	position: fixed;
+	z-index: 40;
+	right: var(--un-agent-launcher-right);
+	/* 12px above the launcher. */
+	bottom: calc(var(--un-agent-launcher-bottom) + 64px);
+	width: min(400px, calc(100vw - 32px));
+	height: min(640px, calc(100dvh - var(--un-agent-launcher-bottom) - 96px));
+	border-radius: calc(var(--radius) + 12px);
+	transform-origin: bottom right;
+	opacity: 0;
+	transform: scale(0.96);
+	visibility: hidden;
+	pointer-events: none;
+	transition:
+		opacity 120ms ease-in,
+		transform 120ms ease-in,
+		visibility 0s linear 120ms;
+}
+
+.un-agent-popup[data-open="true"] {
+	opacity: 1;
+	transform: none;
+	visibility: visible;
+	pointer-events: auto;
+	transition:
+		opacity 180ms ease-out,
+		transform 180ms ease-out,
+		visibility 0s;
+}
+
+/* The chat inside: user messages in a muted bubble with an 18px corner,
+   answers as plain text on the surface, the full width of the panel. */
+.un-agent-panel {
+	--an-user-message-bg: var(--muted);
+	--an-user-message-text: var(--foreground);
+	--an-message-border-radius: 18px;
+	--an-max-width: 100%;
+	--an-background: var(--popover);
+}
+
+.un-agent-chat .an-message-list > div {
+	padding: 4px 16px 12px;
+}
+
+/* State chips (28px), the same tints as the toasts. */
+.un-agent-chip[data-look="neutral"] {
+	color: var(--foreground);
+	background: color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
+.un-agent-chip[data-look="destructive"] {
+	color: var(--destructive);
+	background: color-mix(in oklch, var(--destructive) 14%, transparent);
+}
+
+.un-agent-chip[data-look="success"] {
+	color: var(--un-agent-success);
+	background: color-mix(in oklch, var(--un-agent-success) 16%, transparent);
+}
+
+/* Phone sheet: the site's Drawer, full width, 22px top corners and a 36 by
+   4px grab handle in the muted fill. */
+.un-agent-sheet > div:first-child {
+	width: 36px;
+	height: 4px;
+	margin-top: 8px;
+	margin-bottom: 0;
+	background: var(--muted);
+}
+
+.un-agent-sheet::before {
+	background: var(--popover);
+	box-shadow: 0 0 0 1px var(--un-agent-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.un-agent-launcher,
+	.un-agent-launcher-icon > svg,
+	.un-agent-popup,
+	.un-agent-popup[data-open="true"] {
+		transition: none;
+	}
+
+	.un-agent-working {
+		animation-duration: 3s;
+	}
+
+	.un-agent-dot {
+		animation: none;
+	}
+}
+
+/* Toasts ------------------------------------------------------------------- */
+
+/* While the launcher shows, bottom toasts stand above it (52px button and a
+   12px gap) instead of sitting on top of it, at every width. */
+body[data-agent-launcher]
+	[data-sonner-toaster][data-sonner-theme][data-y-position="bottom"] {
+	bottom: calc(var(--un-agent-launcher-bottom) + 64px);
+}

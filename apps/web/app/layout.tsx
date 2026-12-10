@@ -18,6 +18,7 @@ const displaySerif = Instrument_Serif({
 export const dynamic = "force-dynamic";
 
 import AdminSidebar from "@/src/components/admin-sidebar";
+import { AgentLauncher } from "@/src/components/agent-popup/launcher";
 import BottomNav from "@/src/components/bottom-nav";
 import Footer from "@/src/components/footer";
 import { FooterGate } from "@/src/components/footer-gate";
@@ -139,6 +140,7 @@ export default async function RootLayout({
 								</div>
 							</div>
 							<BottomNav signedInHint={signedInHint} />
+							<AgentLauncher signedInHint={signedInHint} />
 						</ShellFrame>
 					</div>
 					{modal}
