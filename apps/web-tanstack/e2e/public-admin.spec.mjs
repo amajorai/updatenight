@@ -368,21 +368,25 @@ test("AI chat sends the user prompt and renders the fixture response", async ({ 
 	expect(runtimeErrors).toEqual([]);
 });
 
-test("pricing billing choice starts the selected studio checkout", async ({ page }) => {
+test("pricing billing choice starts the selected pro checkout", async ({ page }) => {
+	// The fixture member is on Pro. Put them on Free so the Pro card offers the upgrade.
+	e2eState.subscriptions = e2eState.subscriptions.map((subscription) => ({ ...subscription, tier: "free" }));
 	await addSessionCookie(page, "member");
 	await page.goto("/pricing");
 	await waitForReactHydration(page);
 	await expect(page.getByRole("heading", { name: "Start free. Upgrade when it clicks." })).toBeVisible();
+	await expect(page.getByText("Studio")).toHaveCount(0);
+	await expect(page.getByText("Project Pack")).toHaveCount(0);
 	const monthlyButton = page.getByRole("button", { name: "Monthly", exact: true });
 	const yearlyButtonClass = await monthlyButton.getAttribute("class");
 	await monthlyButton.click();
 	await expect.poll(() => monthlyButton.getAttribute("class")).not.toBe(yearlyButtonClass);
 	await page.getByRole("button", { name: "Upgrade", exact: true }).click();
-	await expect(page).toHaveURL(/\/checkout\?tier=studio&period=monthly$/);
+	await expect(page).toHaveURL(/\/checkout\?tier=pro&period=monthly$/);
 	await expect(page.getByRole("heading", { name: "E2E checkout" })).toBeVisible();
-	await expect(page.getByText("studio monthly", { exact: true })).toBeVisible();
+	await expect(page.getByText("pro monthly", { exact: true })).toBeVisible();
 	await expect(e2eState.checkoutRequests).toEqual([
-		{ userId: "e2e-user", tier: "studio", period: "monthly" },
+		{ userId: "e2e-user", tier: "pro", period: "monthly" },
 	]);
 });
 

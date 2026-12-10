@@ -1,3 +1,4 @@
+import { freePlanUpgradeReason } from "@updatenight/config/pricing-tiers";
 import { cn } from "../lib/utils";
 import { Button } from "./button";
 
@@ -27,8 +28,7 @@ export function UpgradeCard({
 				</p>
 			)}
 			<p className="mb-4 text-foreground/40 text-xs">
-				{reason ??
-					"Free plan: 3 searches per day. S$0.27/day billed yearly to unlock all."}
+				{reason ?? freePlanUpgradeReason()}
 			</p>
 			<div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
 				{onUpgrade && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { FREE_LIMITS_SUMMARY } from "@updatenight/config/pricing-tiers";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
@@ -370,7 +371,7 @@ export function AccountClient({
 							</p>
 							{user.tier === "free" && (
 								<p className="mt-0.5 text-muted-foreground text-xs">
-									3 searches/day · 5 chats/day
+									{FREE_LIMITS_SUMMARY}
 								</p>
 							)}
 						</div>

@@ -3,7 +3,6 @@ import { PageShell } from "@/src/components/page-shell";
 import { PricingClient } from "@/src/components/pricing-client";
 import { SeasonalDealBanner } from "@/src/components/seasonal-deal-banner";
 import { getServerSession } from "@/src/lib/auth-server";
-import { isProjectPackAvailable } from "@/src/lib/pricing-offers";
 import { pricingMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -19,8 +18,6 @@ interface LifetimeAvailability {
 }
 
 async function fetchPricingData() {
-	const projectPackAvailable = isProjectPackAvailable();
-	let isAuthenticated = false;
 	let count: number | null = null;
 	try {
 		const availability = await serverFetch<LifetimeAvailability>(
@@ -35,24 +32,22 @@ async function fetchPricingData() {
 
 	try {
 		const session = await getServerSession();
-		isAuthenticated = Boolean(session);
 		if (!session) {
-			return { count, isAuthenticated, projectPackAvailable, userTier: null };
+			return { count, userTier: null };
 		}
 		const sub = await serverFetch<ApiSubscription>("/api/billing/subscription");
 		const userTier =
 			sub?.status === "active" && sub?.tier
 				? (sub.tier as "free" | "pro" | "studio" | "lifetime" | null)
 				: null;
-		return { count, isAuthenticated, projectPackAvailable, userTier };
+		return { count, userTier };
 	} catch {
-		return { count, isAuthenticated, projectPackAvailable, userTier: null };
+		return { count, userTier: null };
 	}
 }
 
 export default async function PricingPage() {
-	const { count, isAuthenticated, projectPackAvailable, userTier } =
-		await fetchPricingData();
+	const { count, userTier } = await fetchPricingData();
 
 	return (
 		<PageShell>
@@ -69,12 +64,7 @@ export default async function PricingPage() {
 				}
 			/>
 			<SeasonalDealBanner audience="members" />
-			<PricingClient
-				count={count}
-				isAuthenticated={isAuthenticated}
-				projectPackAvailable={projectPackAvailable}
-				userTier={userTier}
-			/>
+			<PricingClient count={count} userTier={userTier} />
 		</PageShell>
 	);
 }

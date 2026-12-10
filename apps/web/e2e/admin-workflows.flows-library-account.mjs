@@ -221,7 +221,7 @@ export function registerLibraryAccountFlows() {
 			await page.getByRole("heading", { name: "Account" }).waitFor();
 			await page.getByText("free", { exact: true }).waitFor();
 			await page
-				.getByText("3 searches/day · 5 chats/day", { exact: true })
+				.getByText("300 searches/day · 5 AI chats/week", { exact: true })
 				.waitFor();
 			await page.getByText("Heavy usage", { exact: true }).waitFor();
 			await page.getByText(USAGE_RESET_DESCRIPTION).waitFor();

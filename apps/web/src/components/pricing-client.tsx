@@ -1,5 +1,15 @@
 "use client";
 
+import {
+	LIFETIME_CAP,
+	LIFETIME_SUMMARY,
+	type PlanCta,
+	PRICING_TIERS,
+	PRO_FROM_PER_DAY,
+	type PricingTier,
+	planCta,
+	YEARLY_SAVING_PERCENT,
+} from "@updatenight/config/pricing-tiers";
 import type { Tier } from "@updatenight/types";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
@@ -18,98 +28,10 @@ import { useState } from "react";
 import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
 import { PricingFaq } from "@/src/components/pricing-faq";
 import { connectionMessage } from "@/src/lib/offline/online";
-import {
-	createProjectPackCheckout,
-	createTierCheckout,
-} from "@/src/lib/pricing-actions";
-
-const TIERS = [
-	{
-		name: "Free",
-		monthly: { price: 0, subtext: null },
-		yearly: { price: 0, subtext: null },
-		description: "Browse the full catalog. No account needed.",
-		features: [
-			"Full catalog browse",
-			"News timeline",
-			"3 searches/day",
-			"5 AI chats/day",
-			"5 library saves",
-		],
-		cta: "Start free",
-		accent: false,
-	},
-	{
-		name: "Pro",
-		monthly: { price: 11, subtext: "$0.36/day" },
-		yearly: { price: 99, subtext: "$0.27/day · save 25%" },
-		description: "More search. More AI. Stack your tools.",
-		features: [
-			"Everything in Free",
-			"100 searches/day (33x Free)",
-			"50 AI chats/day (10x Free)",
-			"Unlimited library saves",
-			"Full comparisons (when V2 ships)",
-			"Stack alerts (V2)",
-		],
-		cta: "Get Pro",
-		accent: true,
-	},
-	{
-		name: "Studio",
-		monthly: { price: 33, subtext: "$1.09/day" },
-		yearly: { price: 299, subtext: "$0.82/day · save 24%" },
-		description: "Pro plus API access and advanced filters.",
-		features: [
-			"Everything in Pro",
-			"500 searches/day (5x Pro)",
-			"200 AI chats/day (4x Pro)",
-			"API access",
-			"Advanced filters and exports",
-			"Early access to new directories",
-		],
-		cta: "Get Studio",
-		accent: false,
-	},
-] as const;
-
-const TIER_ORDER: Record<string, number> = {
-	free: 0,
-	pro: 1,
-	lifetime: 1,
-	studio: 2,
-};
-const TIER_KEY: Record<string, string> = {
-	Free: "free",
-	Pro: "pro",
-	Studio: "studio",
-};
-
-function tierCta(
-	tierName: string,
-	userTier: string | null
-): { label: string; disabled: boolean } {
-	if (!userTier) {
-		return {
-			label: TIERS.find((t) => t.name === tierName)?.cta ?? "Get started",
-			disabled: false,
-		};
-	}
-	const cardOrder = TIER_ORDER[TIER_KEY[tierName] ?? ""] ?? 0;
-	const userOrder = TIER_ORDER[userTier] ?? 0;
-	if (cardOrder === userOrder) {
-		return { label: "Current plan", disabled: true };
-	}
-	if (cardOrder > userOrder) {
-		return { label: "Upgrade", disabled: false };
-	}
-	return { label: "Downgrade", disabled: false };
-}
+import { createTierCheckout } from "@/src/lib/pricing-actions";
 
 interface PricingClientProps {
 	count: number | null;
-	isAuthenticated: boolean;
-	projectPackAvailable: boolean;
 	userTier: "free" | "pro" | "studio" | "lifetime" | null;
 }
 
@@ -117,7 +39,7 @@ interface TierCtaButtonProps {
 	accent: boolean;
 	billing: "monthly" | "yearly";
 	checkoutLoading: string | null;
-	cta: { label: string; disabled: boolean };
+	cta: PlanCta;
 	loadingKey: string;
 	onCheckout: (tier: Tier, period: "monthly" | "yearly") => void;
 	tierKey: Tier;
@@ -181,7 +103,7 @@ interface TierCardProps {
 	billing: "monthly" | "yearly";
 	checkoutLoading: string | null;
 	onCheckout: (tier: Tier, period: "monthly" | "yearly") => void;
-	tier: (typeof TIERS)[number];
+	tier: PricingTier;
 	userTier: string | null;
 }
 
@@ -197,8 +119,8 @@ function TierCard({
 	if (tier.name !== "Free") {
 		periodLabel = billing === "monthly" ? "/mo" : "/yr";
 	}
-	const cta = tierCta(tier.name, userTier);
-	const tierKey = TIER_KEY[tier.name] as Tier;
+	const cta = planCta(tier, userTier);
+	const tierKey: Tier = tier.key;
 	const loadingKey = `${tierKey}-${billing}`;
 
 	return (
@@ -274,19 +196,16 @@ function LifetimeBanner({
 		<Card className="mb-8 text-center">
 			<CardHeader>
 				<CardTitle>Founding Lifetime</CardTitle>
-				<CardDescription>
-					$149 one-time · Pro-level limits (100 searches/day · 50 AI chats/day)
-					· Founding badge
-				</CardDescription>
+				<CardDescription>{LIFETIME_SUMMARY}</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<p className="mb-3 text-muted-foreground text-sm">
 					Only <span className="text-foreground tabular-nums">{remaining}</span>{" "}
-					of <span className="tabular-nums">500</span> spots left.
+					of <span className="tabular-nums">{LIFETIME_CAP}</span> spots left.
 				</p>
 				<Progress
 					className="mb-4"
-					value={Math.max(1, ((500 - remaining) / 500) * 100)}
+					value={Math.max(1, ((LIFETIME_CAP - remaining) / LIFETIME_CAP) * 100)}
 				/>
 				{userTier ? (
 					<Button
@@ -308,57 +227,8 @@ function LifetimeBanner({
 	);
 }
 
-interface ProjectPackActionProps {
-	checkoutLoading: string | null;
-	isAuthenticated: boolean;
-	onCheckout: () => void;
-	userTier: string | null;
-}
-
-function ProjectPackAction({
-	checkoutLoading,
-	isAuthenticated,
-	onCheckout,
-	userTier,
-}: ProjectPackActionProps) {
-	if (!isAuthenticated) {
-		return (
-			<a
-				className={buttonVariants({ size: "sm" })}
-				href="/login?redirect=/pricing"
-			>
-				Sign in to buy
-			</a>
-		);
-	}
-
-	if (userTier && userTier !== "free") {
-		return (
-			<Button disabled size="sm" type="button" variant="outline">
-				Included with your plan
-			</Button>
-		);
-	}
-
-	return (
-		<Button
-			disabled={checkoutLoading === "project-pack"}
-			onClick={onCheckout}
-			size="sm"
-			type="button"
-		>
-			{checkoutLoading === "project-pack" ? "Redirecting…" : "Buy now"}
-		</Button>
-	);
-}
-
-export function PricingClient({
-	count,
-	isAuthenticated,
-	projectPackAvailable,
-	userTier,
-}: PricingClientProps) {
-	const remaining = count === null ? null : Math.max(0, 500 - count);
+export function PricingClient({ count, userTier }: PricingClientProps) {
+	const remaining = count === null ? null : Math.max(0, LIFETIME_CAP - count);
 	const [billing, setBilling] = useState<"monthly" | "yearly">("yearly");
 	const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 	const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -369,23 +239,6 @@ export function PricingClient({
 		setCheckoutError(null);
 		try {
 			const result = await createTierCheckout(tier, period);
-			if (!result.url) {
-				throw new Error("Checkout response did not include a URL.");
-			}
-			window.location.href = result.url;
-		} catch {
-			setCheckoutError(
-				connectionMessage("Checkout could not start. Please try again.")
-			);
-			setCheckoutLoading(null);
-		}
-	}
-
-	async function handleProjectPackCheckout() {
-		setCheckoutLoading("project-pack");
-		setCheckoutError(null);
-		try {
-			const result = await createProjectPackCheckout();
 			if (!result.url) {
 				throw new Error("Checkout response did not include a URL.");
 			}
@@ -420,7 +273,7 @@ export function PricingClient({
 					>
 						Yearly
 						<Badge className="ml-1" variant="secondary">
-							save ~25%
+							save {YEARLY_SAVING_PERCENT}%
 						</Badge>
 					</Button>
 				</div>
@@ -443,8 +296,8 @@ export function PricingClient({
 				/>
 			)}
 
-			<div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-				{TIERS.map((tier) => (
+			<div className="mx-auto mb-8 grid max-w-3xl grid-cols-1 gap-4 md:grid-cols-2">
+				{PRICING_TIERS.map((tier) => (
 					<TierCard
 						billing={billing}
 						checkoutLoading={checkoutLoading}
@@ -456,31 +309,12 @@ export function PricingClient({
 				))}
 			</div>
 
-			{projectPackAvailable && (
-				<Card className="mb-8">
-					<CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-						<div>
-							<p className="mb-1 font-medium text-foreground text-sm">
-								Project Pack
-							</p>
-							<p className="text-muted-foreground text-xs">
-								$19 one-time · 30 days of Pro · No auto-renew · Good for project
-								sprints.
-							</p>
-						</div>
-						<ProjectPackAction
-							checkoutLoading={checkoutLoading}
-							isAuthenticated={isAuthenticated}
-							onCheckout={handleProjectPackCheckout}
-							userTier={userTier}
-						/>
-					</CardContent>
-				</Card>
-			)}
-
 			<p className="mb-8 text-center text-muted-foreground text-sm">
-				Unlimited semantic search, personal library, and more from{" "}
-				<span className="text-foreground tabular-nums">S$0.27/day</span>.
+				Pro starts at{" "}
+				<span className="text-foreground tabular-nums">
+					US{PRO_FROM_PER_DAY}
+				</span>
+				, billed yearly.
 			</p>
 
 			<PricingFaq />

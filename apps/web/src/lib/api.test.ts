@@ -49,7 +49,7 @@ describe("browser API client", () => {
 		await apiPost("/api/library/saves", { entryId: "e1" });
 		await apiPatch("/api/library/saves/s1", { collectionIds: [] });
 		await apiPut("/api/profile", { name: "Ada" });
-		await apiPost("/api/billing/project-pack/checkout");
+		await apiPost("/api/community/feed/p1/like");
 		await apiDelete("/api/library/saves/s1");
 
 		expect(calls.map((call) => call.init?.method)).toEqual([
