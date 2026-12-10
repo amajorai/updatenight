@@ -277,7 +277,15 @@ describe("AI chat stream route", () => {
 		});
 		expect(findEntries).toHaveBeenCalledWith(
 			{ _id: { $in: ["entry-1"] }, status: "published" },
-			{ _id: 1, kind: 1, name: 1, slug: 1, tagline: 1 }
+			{
+				_id: 1,
+				componentLibrarySlug: 1,
+				componentSlug: 1,
+				kind: 1,
+				name: 1,
+				slug: 1,
+				tagline: 1,
+			}
 		);
 		expect(google).toHaveBeenCalledWith("gemini-3.1-flash-lite");
 		const call = modelCalls[0];
