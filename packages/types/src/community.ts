@@ -65,6 +65,8 @@ export interface CommunityComment {
 	likeCount?: number;
 	/** The viewer liked this reply. */
 	liked?: boolean;
+	/** The first reply of the thread this one answers; none for a reply to the post. */
+	parentId?: string;
 }
 
 export interface CommunityPost {

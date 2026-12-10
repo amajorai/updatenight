@@ -1,6 +1,6 @@
 "use client";
 
-import type { CommunityComment, CommunityPost } from "@updatenight/types";
+import type { CommunityPost } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -25,21 +25,30 @@ import { hashtagsOf } from "@/src/lib/post-markdown";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
+import { DoubleTapLike } from "./double-tap-like";
 import {
 	FEED_ROW,
 	FEED_ROW_HEAD,
 	FEED_ROW_MENU,
 	FeedReason,
 } from "./feed-news-card";
-import { FeedReply } from "./feed-reply";
-import { FloatingReply } from "./floating-reply";
 import { PostBody } from "./post-body";
+import {
+	PostRepliesPanel,
+	PostRepliesSheet,
+	useRepliesInSheet,
+} from "./post-replies";
+import { usePostThread } from "./use-post-thread";
 
 const postTypeLabels: Record<CommunityPost["type"], string> = {
 	launch: "Just launched",
 	"build-update": "Build update",
 	discussion: "Open discussion",
 };
+
+/** The buttons under a post, a finger wide on a touch screen. */
+const POST_ACTION =
+	"pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:px-3";
 
 /** A post longer than this, in letters or in lines, starts folded. */
 const LONG_LETTERS = 560;
@@ -97,18 +106,16 @@ export function FeedPostCard({
 	);
 	const [liked, setLiked] = useState(initialPost.liked);
 	const [likeCount, setLikeCount] = useState(initialPost.likeCount);
-	const [commentCount, setCommentCount] = useState(initialPost.commentCount);
-	const [comments, setComments] = useState<CommunityComment[]>(
-		initialPost.comments
-	);
+	const thread = usePostThread({ authenticated, post: initialPost });
+	const inSheet = useRepliesInSheet();
 	const [replyOpen, setReplyOpen] = useState(false);
-	const [reply, setReply] = useState("");
-	const [saving, setSaving] = useState(false);
+	const [sheetOpen, setSheetOpen] = useState(false);
 	const [expanded, setExpanded] = useState(false);
+	const loginHref = `/login?redirect=${encodeURIComponent("/")}`;
 
 	async function toggleLike() {
 		if (!authenticated) {
-			router.push(`/login?redirect=${encodeURIComponent("/")}`);
+			router.push(loginHref);
 			return;
 		}
 
@@ -129,33 +136,10 @@ export function FeedPostCard({
 		}
 	}
 
-	async function submitReply(event: React.FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const body = reply.trim();
-		if (!body || saving) {
-			return;
-		}
-		if (!authenticated) {
-			router.push(`/login?redirect=${encodeURIComponent("/")}`);
-			return;
-		}
-
-		setSaving(true);
-		try {
-			const result = await apiPost<{
-				comment: CommunityComment;
-				commentCount: number;
-			}>(`/api/community/feed/${initialPost.id}/comments`, { body });
-			setComments((current) => [...current, result.comment].slice(-5));
-			setCommentCount(result.commentCount);
-			setReply("");
-			toast.success("Reply posted");
-		} catch (error) {
-			toast.error(
-				error instanceof Error ? error.message : "Could not post reply."
-			);
-		} finally {
-			setSaving(false);
+	/** A double tap only ever likes; taking it back stays on the heart. */
+	function likeOnce() {
+		if (!liked) {
+			toggleLike();
 		}
 	}
 
@@ -173,8 +157,14 @@ export function FeedPostCard({
 	function openReplies() {
 		// A visitor can read replies; with none to read, the button leads to
 		// signing in instead of opening an empty thread.
-		if (!authenticated && comments.length === 0) {
-			router.push(`/login?redirect=${encodeURIComponent("/")}`);
+		if (!authenticated && thread.count === 0) {
+			router.push(loginHref);
+			return;
+		}
+		thread.fetchAll();
+		// On a phone the thread slides up over the feed, which keeps its place.
+		if (inSheet) {
+			setSheetOpen(true);
 			return;
 		}
 		setReplyOpen((current) => !current);
@@ -228,11 +218,10 @@ export function FeedPostCard({
 					</div>
 				)}
 
-				<div
-					className={cn(
-						"relative mt-1",
-						folded && "max-h-[13.5rem] overflow-hidden"
-					)}
+				<DoubleTapLike
+					className={cn("mt-1", folded && "max-h-[13.5rem] overflow-hidden")}
+					disabled={!authenticated}
+					onLike={likeOnce}
 				>
 					<PostBody
 						body={initialPost.body}
@@ -244,7 +233,7 @@ export function FeedPostCard({
 							className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent"
 						/>
 					)}
-				</div>
+				</DoubleTapLike>
 				{long && (
 					<button
 						aria-expanded={!folded}
@@ -267,14 +256,15 @@ export function FeedPostCard({
 
 				<PostTags tags={extraTags} />
 
-				<div className="mt-2 -ml-2.5 flex items-center gap-1">
+				<div className="mt-2 -ml-2.5 pointer-coarse:-ml-3 flex items-center gap-1">
 					<Button
 						aria-pressed={liked}
-						className={
+						className={cn(
+							POST_ACTION,
 							liked
 								? "text-rose-600 hover:text-rose-600"
 								: "text-foreground/50 hover:text-foreground"
-						}
+						)}
 						onClick={toggleLike}
 						size="sm"
 						variant="ghost"
@@ -286,16 +276,20 @@ export function FeedPostCard({
 						</span>
 					</Button>
 					<Button
-						aria-expanded={replyOpen}
-						className="text-foreground/50 hover:text-foreground"
+						aria-expanded={inSheet ? sheetOpen : replyOpen}
+						aria-haspopup={inSheet ? "dialog" : undefined}
+						className={cn(
+							POST_ACTION,
+							"text-foreground/50 hover:text-foreground"
+						)}
 						onClick={openReplies}
 						size="sm"
 						variant="ghost"
 					>
 						<MessageCircle className="size-4" />
-						{commentCount > 0 && <RollingCount value={commentCount} />}
+						{thread.count > 0 && <RollingCount value={thread.count} />}
 						<span className="sr-only">
-							{commentCount === 1 ? "reply" : "replies"}
+							{thread.count === 1 ? "reply" : "replies"}
 						</span>
 					</Button>
 					<span className="ml-auto text-[12.5px] text-foreground/40">
@@ -304,31 +298,24 @@ export function FeedPostCard({
 				</div>
 				<MoreLikeThisNote className="mt-1" feedback={feedback} />
 
-				{replyOpen && (
-					<div className="mt-2 rounded-2xl bg-frame p-3.5">
-						{comments.length > 0 && (
-							<ul className="space-y-3.5">
-								{comments.map((comment) => (
-									<FeedReply
-										authenticated={authenticated}
-										initialReply={comment}
-										key={comment.id}
-										postAuthor={initialPost.author}
-										postId={initialPost.id}
-									/>
-								))}
-							</ul>
-						)}
-						<FloatingReply
-							authenticated={authenticated}
-							id={`reply-${initialPost.id}`}
-							loginHref={`/login?redirect=${encodeURIComponent("/")}`}
-							onChange={setReply}
-							onSubmit={submitReply}
-							saving={saving}
-							value={reply}
-						/>
-					</div>
+				{replyOpen && !inSheet && (
+					<PostRepliesPanel
+						authenticated={authenticated}
+						loginHref={loginHref}
+						postAuthor={initialPost.author}
+						postId={initialPost.id}
+						thread={thread}
+					/>
+				)}
+				{sheetOpen && (
+					<PostRepliesSheet
+						authenticated={authenticated}
+						loginHref={loginHref}
+						onClose={() => setSheetOpen(false)}
+						postAuthor={initialPost.author}
+						postId={initialPost.id}
+						thread={thread}
+					/>
 				)}
 			</div>
 		</article>

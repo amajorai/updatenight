@@ -88,6 +88,11 @@ export const postInputSchema = z.object({
 
 export const commentInputSchema = z.object({
 	body: z.string().trim().min(1).max(800),
+	/** The reply this one answers, when it answers a reply. */
+	parentId: z
+		.string()
+		.regex(/^[a-f0-9]{24}$/i)
+		.optional(),
 });
 
 const eventFieldsSchema = z.object({

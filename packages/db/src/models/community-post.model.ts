@@ -11,6 +11,9 @@ const commentSchema = new Schema(
 		createdAt: { type: Date, default: Date.now },
 		// Replies saved before reply likes have no list; they read as liked by nobody.
 		likedBy: { type: [String], default: [] },
+		// The reply this one answers. Threads are one level deep, as on
+		// Instagram: an answer to an answer joins the first reply's thread.
+		parentId: { type: String },
 	},
 	{ _id: true, versionKey: false }
 );
