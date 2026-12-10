@@ -20,7 +20,9 @@ export function keyboardInset(viewport: {
 	viewportOffsetTop: number;
 }): number {
 	const covered =
-		viewport.layoutHeight - viewport.viewportHeight - viewport.viewportOffsetTop;
+		viewport.layoutHeight -
+		viewport.viewportHeight -
+		viewport.viewportOffsetTop;
 	return Number.isFinite(covered) ? Math.max(0, Math.round(covered)) : 0;
 }
 

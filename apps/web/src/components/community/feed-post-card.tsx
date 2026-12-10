@@ -307,9 +307,7 @@ export function FeedPostCard({
 				{replyOpen && (
 					<div className="mt-2 rounded-2xl bg-frame p-3.5">
 						{comments.length > 0 && (
-							<ul
-								className="space-y-3.5"
-							>
+							<ul className="space-y-3.5">
 								{comments.map((comment) => (
 									<FeedReply
 										authenticated={authenticated}
