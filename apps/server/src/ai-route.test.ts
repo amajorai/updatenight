@@ -1,4 +1,5 @@
 import { afterAll, expect, mock, test } from "bun:test";
+import { fakeAgentChat } from "@updatenight/api/test-fixtures/agent-chat";
 import {
 	CHAT_UNAVAILABLE,
 	fakeChatQuota,
@@ -9,6 +10,7 @@ import { Hono } from "hono";
 let signedIn = false;
 let providerCalls = 0;
 const quota = fakeChatQuota("personal-user");
+const agent = fakeAgentChat();
 const reservations = () => quota.checkAndConsumeQuota.mock.calls.length;
 mock.module("@updatenight/analytics", () => ({ trackServer: () => undefined }));
 mock.module("@updatenight/api", () => ({
@@ -16,6 +18,7 @@ mock.module("@updatenight/api", () => ({
 	startAutoScrapeInServer: () => Promise.resolve(),
 }));
 mock.module("@updatenight/api/quota", () => quota.module);
+mock.module("@updatenight/api/agent", () => agent.module);
 mock.module("@updatenight/auth", () => ({
 	auth: {
 		api: {
@@ -59,13 +62,18 @@ mock.module("ai", () => ({
 		onFinish: () => void;
 	}) => {
 		providerCalls++;
-		expect(options.maxOutputTokens).toBe(800);
+		expect(options.maxOutputTokens).toBe(1200);
 		expect(options.abortSignal).toBeInstanceOf(AbortSignal);
 		return {
-			toUIMessageStreamResponse: () => {
-				options.onFinish();
-				return new Response("stream");
-			},
+			toUIMessageStream: () =>
+				new ReadableStream({
+					start(controller) {
+						controller.enqueue({ type: "start" });
+						controller.enqueue({ type: "finish" });
+						controller.close();
+						options.onFinish();
+					},
+				}),
 		};
 	},
 }));
@@ -113,7 +121,7 @@ test("AI provider is reached only after authentication, origin, input and quota 
 		Origin: "https://frontend.example",
 	});
 	expect(response.status).toBe(200);
-	expect(await response.text()).toBe("stream");
+	expect(await response.text()).toContain('"type":"finish"');
 	expect(providerCalls).toBe(1);
 });
 
