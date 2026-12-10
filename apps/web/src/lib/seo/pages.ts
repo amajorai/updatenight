@@ -1,3 +1,4 @@
+import { PRICING_DESCRIPTION } from "@updatenight/config/pricing-tiers";
 import type { Metadata } from "next";
 import {
 	type BuildMetadataInput,
@@ -156,8 +157,7 @@ export const STATIC_PAGES = {
 	},
 	pricing: {
 		title: "Pricing",
-		description:
-			"The catalog is always free. Pro unlocks unlimited semantic search, personal library, and more from $0.27/day.",
+		description: PRICING_DESCRIPTION,
 		path: "/pricing",
 	},
 	advertise: {

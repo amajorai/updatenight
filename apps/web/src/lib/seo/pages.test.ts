@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { NOINDEX_FOLLOW } from "./metadata";
+import {
+	PRICING_DESCRIPTION,
+	PRO_FROM_PER_DAY,
+} from "@updatenight/config/pricing-tiers";
+import { DESCRIPTION_MAX, NOINDEX_FOLLOW } from "./metadata";
 import {
 	homeMetadata,
 	pricingMetadata,
@@ -29,6 +33,12 @@ describe("page metadata", () => {
 	test("static pages carry their own canonical and og url", () => {
 		expect(pricingMetadata.alternates?.canonical).toBe("/pricing");
 		expect(pricingMetadata.openGraph?.url).toBe("/pricing");
+	});
+
+	test("the pricing description quotes the price from config", () => {
+		expect(PRICING_DESCRIPTION.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+		expect(pricingMetadata.description).toBe(PRICING_DESCRIPTION);
+		expect(pricingMetadata.description).toContain(`US${PRO_FROM_PER_DAY}`);
 	});
 
 	test("a publisher without entries is noindex, with entries indexed", () => {

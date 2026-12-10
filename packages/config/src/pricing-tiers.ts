@@ -1,9 +1,11 @@
 import {
 	ANON_QUOTAS,
+	isPlanTier,
+	type PlanTier,
 	QUOTAS,
 	TIER_PRICES,
 	TIER_QUOTAS,
-} from "@updatenight/config";
+} from "./constants.ts";
 
 const DAYS_PER_MONTH = 30;
 const DAYS_PER_YEAR = 365;
@@ -30,6 +32,23 @@ export const LIFETIME_CAP = QUOTAS.foundingLifetimeCap;
 
 export const LIFETIME_SUMMARY = `$${TIER_PRICES.foundingLifetime.oneTime} one-time · Pro limits (${count.format(TIER_QUOTAS.lifetime.searchPerDay)} searches/day · ${TIER_QUOTAS.lifetime.chatPerDay} AI chats/day) · Founding badge`;
 
+const FREE_SEARCHES = `${count.format(TIER_QUOTAS.free.searchPerDay)} searches/day`;
+const FREE_CHATS = `${TIER_QUOTAS.free.chatPerWeek} AI chats/week`;
+
+/** The limits of a free account in one line, as the account page shows them. */
+export const FREE_LIMITS_SUMMARY = `${FREE_SEARCHES} · ${FREE_CHATS}`;
+
+/** The search description of the pricing page, for meta tags. */
+export const PRICING_DESCRIPTION = `The catalog is always free. Pro raises search to ${count.format(TIER_QUOTAS.pro.searchPerDay)} a day and adds ${TIER_QUOTAS.pro.chatPerDay} AI chats a day, from US${PRO_FROM_PER_DAY}.`;
+
+/**
+ * The line an upgrade prompt shows when no other reason is given: the free
+ * search limit and what Pro costs at its lowest.
+ */
+export function freePlanUpgradeReason(): string {
+	return `Free plan: ${count.format(TIER_QUOTAS.free.searchPerDay)} searches per day. Pro gives ${count.format(TIER_QUOTAS.pro.searchPerDay)} from US${PRO_FROM_PER_DAY}, billed yearly.`;
+}
+
 export interface PricingTier {
 	accent: boolean;
 	cta: string;
@@ -43,7 +62,7 @@ export interface PricingTier {
 
 /**
  * The plans on the pricing page. Only plans that are sold today appear, and
- * every price and limit comes from @updatenight/config, so the page cannot
+ * every price and limit comes from constants.ts, so the page cannot
  * drift from what checkout charges and what the quotas allow.
  */
 export const PRICING_TIERS: readonly PricingTier[] = [
@@ -55,8 +74,8 @@ export const PRICING_TIERS: readonly PricingTier[] = [
 		description: "Browse the full catalog. No account needed.",
 		features: [
 			"Full catalog and news",
-			`${count.format(TIER_QUOTAS.free.searchPerDay)} searches/day`,
-			`${TIER_QUOTAS.free.chatPerWeek} AI chats/week`,
+			FREE_SEARCHES,
+			FREE_CHATS,
 			"Unlimited library saves",
 			`${QUOTAS.freeFolderMax} library folders`,
 		],
@@ -85,6 +104,44 @@ export const PRICING_TIERS: readonly PricingTier[] = [
 		accent: true,
 	},
 ];
+
+// Studio and Team are not sold any more, but people who kept them still rank
+// above Pro, so a plan card never offers them an "upgrade" to Pro.
+const PLAN_RANK: Record<PlanTier, number> = {
+	free: 0,
+	pro: 1,
+	lifetime: 1,
+	studio: 2,
+	team: 3,
+};
+
+export interface PlanCta {
+	disabled: boolean;
+	label: string;
+}
+
+/**
+ * The button label of a plan card. `userTier` is the plan of the signed-in
+ * visitor, or null when nobody is signed in. An unknown plan name ranks as
+ * Free, the same rule the quotas follow.
+ */
+export function planCta(
+	tier: Pick<PricingTier, "cta" | "key">,
+	userTier: string | null
+): PlanCta {
+	if (!userTier) {
+		return { label: tier.cta, disabled: false };
+	}
+	const cardRank = PLAN_RANK[tier.key];
+	const userRank = isPlanTier(userTier) ? PLAN_RANK[userTier] : PLAN_RANK.free;
+	if (cardRank === userRank) {
+		return { label: "Current plan", disabled: true };
+	}
+	if (cardRank > userRank) {
+		return { label: "Upgrade", disabled: false };
+	}
+	return { label: "Downgrade", disabled: false };
+}
 
 export interface PricingFaqItem {
 	a: string;

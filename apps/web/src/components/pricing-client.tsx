@@ -1,5 +1,15 @@
 "use client";
 
+import {
+	LIFETIME_CAP,
+	LIFETIME_SUMMARY,
+	type PlanCta,
+	PRICING_TIERS,
+	PRO_FROM_PER_DAY,
+	type PricingTier,
+	planCta,
+	YEARLY_SAVING_PERCENT,
+} from "@updatenight/config/pricing-tiers";
 import type { Tier } from "@updatenight/types";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
@@ -18,49 +28,10 @@ import { useState } from "react";
 import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
 import { PricingFaq } from "@/src/components/pricing-faq";
 import { connectionMessage } from "@/src/lib/offline/online";
-import {
-	createProjectPackCheckout,
-	createTierCheckout,
-} from "@/src/lib/pricing-actions";
-import {
-	LIFETIME_CAP,
-	LIFETIME_SUMMARY,
-	PRICING_TIERS,
-	PRO_FROM_PER_DAY,
-	type PricingTier,
-	YEARLY_SAVING_PERCENT,
-} from "@/src/lib/pricing-tiers";
-
-// Studio is no longer sold, but people who kept it still rank above Pro.
-const TIER_ORDER: Record<string, number> = {
-	free: 0,
-	pro: 1,
-	lifetime: 1,
-	studio: 2,
-};
-
-function tierCta(
-	tier: PricingTier,
-	userTier: string | null
-): { label: string; disabled: boolean } {
-	if (!userTier) {
-		return { label: tier.cta, disabled: false };
-	}
-	const cardOrder = TIER_ORDER[tier.key] ?? 0;
-	const userOrder = TIER_ORDER[userTier] ?? 0;
-	if (cardOrder === userOrder) {
-		return { label: "Current plan", disabled: true };
-	}
-	if (cardOrder > userOrder) {
-		return { label: "Upgrade", disabled: false };
-	}
-	return { label: "Downgrade", disabled: false };
-}
+import { createTierCheckout } from "@/src/lib/pricing-actions";
 
 interface PricingClientProps {
 	count: number | null;
-	isAuthenticated: boolean;
-	projectPackAvailable: boolean;
 	userTier: "free" | "pro" | "studio" | "lifetime" | null;
 }
 
@@ -68,7 +39,7 @@ interface TierCtaButtonProps {
 	accent: boolean;
 	billing: "monthly" | "yearly";
 	checkoutLoading: string | null;
-	cta: { label: string; disabled: boolean };
+	cta: PlanCta;
 	loadingKey: string;
 	onCheckout: (tier: Tier, period: "monthly" | "yearly") => void;
 	tierKey: Tier;
@@ -148,7 +119,7 @@ function TierCard({
 	if (tier.name !== "Free") {
 		periodLabel = billing === "monthly" ? "/mo" : "/yr";
 	}
-	const cta = tierCta(tier, userTier);
+	const cta = planCta(tier, userTier);
 	const tierKey: Tier = tier.key;
 	const loadingKey = `${tierKey}-${billing}`;
 
@@ -256,56 +227,7 @@ function LifetimeBanner({
 	);
 }
 
-interface ProjectPackActionProps {
-	checkoutLoading: string | null;
-	isAuthenticated: boolean;
-	onCheckout: () => void;
-	userTier: string | null;
-}
-
-function ProjectPackAction({
-	checkoutLoading,
-	isAuthenticated,
-	onCheckout,
-	userTier,
-}: ProjectPackActionProps) {
-	if (!isAuthenticated) {
-		return (
-			<a
-				className={buttonVariants({ size: "sm" })}
-				href="/login?redirect=/pricing"
-			>
-				Sign in to buy
-			</a>
-		);
-	}
-
-	if (userTier && userTier !== "free") {
-		return (
-			<Button disabled size="sm" type="button" variant="outline">
-				Included with your plan
-			</Button>
-		);
-	}
-
-	return (
-		<Button
-			disabled={checkoutLoading === "project-pack"}
-			onClick={onCheckout}
-			size="sm"
-			type="button"
-		>
-			{checkoutLoading === "project-pack" ? "Redirecting…" : "Buy now"}
-		</Button>
-	);
-}
-
-export function PricingClient({
-	count,
-	isAuthenticated,
-	projectPackAvailable,
-	userTier,
-}: PricingClientProps) {
+export function PricingClient({ count, userTier }: PricingClientProps) {
 	const remaining = count === null ? null : Math.max(0, LIFETIME_CAP - count);
 	const [billing, setBilling] = useState<"monthly" | "yearly">("yearly");
 	const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
@@ -317,23 +239,6 @@ export function PricingClient({
 		setCheckoutError(null);
 		try {
 			const result = await createTierCheckout(tier, period);
-			if (!result.url) {
-				throw new Error("Checkout response did not include a URL.");
-			}
-			window.location.href = result.url;
-		} catch {
-			setCheckoutError(
-				connectionMessage("Checkout could not start. Please try again.")
-			);
-			setCheckoutLoading(null);
-		}
-	}
-
-	async function handleProjectPackCheckout() {
-		setCheckoutLoading("project-pack");
-		setCheckoutError(null);
-		try {
-			const result = await createProjectPackCheckout();
 			if (!result.url) {
 				throw new Error("Checkout response did not include a URL.");
 			}
@@ -403,28 +308,6 @@ export function PricingClient({
 					/>
 				))}
 			</div>
-
-			{projectPackAvailable && (
-				<Card className="mb-8">
-					<CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-						<div>
-							<p className="mb-1 font-medium text-foreground text-sm">
-								Project Pack
-							</p>
-							<p className="text-muted-foreground text-xs">
-								$19 one-time · 30 days of Pro · No auto-renew · Good for project
-								sprints.
-							</p>
-						</div>
-						<ProjectPackAction
-							checkoutLoading={checkoutLoading}
-							isAuthenticated={isAuthenticated}
-							onCheckout={handleProjectPackCheckout}
-							userTier={userTier}
-						/>
-					</CardContent>
-				</Card>
-			)}
 
 			<p className="mb-8 text-center text-muted-foreground text-sm">
 				Pro starts at{" "}

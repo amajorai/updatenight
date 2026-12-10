@@ -1,5 +1,5 @@
+import { PRICING_FAQ } from "@updatenight/config/pricing-tiers";
 import { Card, CardContent } from "@updatenight/ui/components/card";
-import { PRICING_FAQ } from "@/src/lib/pricing-tiers";
 
 /** The common questions at the foot of the pricing page. */
 export function PricingFaq() {

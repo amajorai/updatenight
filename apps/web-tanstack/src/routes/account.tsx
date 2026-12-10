@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import { FREE_LIMITS_SUMMARY } from "@updatenight/config/pricing-tiers";
 import { env } from "@updatenight/env/web";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
@@ -452,7 +453,7 @@ function AccountPage() {
 							<p className="text-sm text-foreground capitalize">{user.tier}</p>
 							{user.tier === "free" && (
 								<p className="mt-0.5 text-muted-foreground text-xs">
-									3 searches/day · 5 chats/day
+									{FREE_LIMITS_SUMMARY}
 								</p>
 							)}
 						</div>
