@@ -9,6 +9,8 @@ const PAGE_EXTENSIONS = ["tsx", "ts", "jsx", "js"];
 // name, so a production build has no /dev route and bundles none of it.
 const DEV_ONLY_PAGE_EXTENSIONS = ["dev.tsx"];
 
+const TRAILING_SLASHES = /\/+$/;
+
 // A service worker file must never come from an HTTP cache, or a new version
 // could not replace a stuck one.
 const WORKER_SCRIPT_HEADERS = [
@@ -132,7 +134,7 @@ const nextConfig: NextConfig = {
 	// OAuth callback that reached its own host here too (apps/server/src/
 	// web-handoff.ts).
 	rewrites() {
-		const api = process.env.NEXT_PUBLIC_SERVER_URL?.replace(/\/+$/, "");
+		const api = process.env.NEXT_PUBLIC_SERVER_URL?.replace(TRAILING_SLASHES, "");
 		return Promise.resolve({
 			beforeFiles: [],
 			afterFiles: [
