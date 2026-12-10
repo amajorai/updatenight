@@ -23,7 +23,7 @@ import {
 	ZoomOut,
 } from "lucide-react";
 import type { ComponentProps } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./media-lightbox.css";
 import {
 	counterLabel,
@@ -114,15 +114,27 @@ function Slide({
 		height: number;
 		width: number;
 	} | null>(null);
-	const measure = (img: HTMLImageElement | null) => {
-		if (img?.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
-			setMeasured((last) =>
-				last?.width === img.naturalWidth && last.height === img.naturalHeight
-					? last
-					: { height: img.naturalHeight, width: img.naturalWidth }
-			);
+	// Read the size now when the file came from cache (no load event), and on
+	// load otherwise.
+	const measure = useCallback((img: HTMLImageElement | null) => {
+		if (!img) {
+			return;
 		}
-	};
+		const read = () => {
+			if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+				setMeasured((last) =>
+					last?.width === img.naturalWidth && last.height === img.naturalHeight
+						? last
+						: { height: img.naturalHeight, width: img.naturalWidth }
+				);
+			}
+		};
+		if (img.complete) {
+			read();
+		}
+		img.addEventListener("load", read);
+		return () => img.removeEventListener("load", read);
+	}, []);
 	const size = measured ?? viewerSize(item);
 	return (
 		<Lightbox.Slide className="un-lb-slide">
@@ -144,7 +156,6 @@ function Slide({
 									alt={item.alt}
 									draggable={false}
 									height={size.height}
-									onLoad={(event) => measure(event.currentTarget)}
 									ref={measure}
 									src={item.src}
 									width={size.width}
