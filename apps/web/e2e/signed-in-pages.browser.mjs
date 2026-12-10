@@ -356,13 +356,16 @@ describe("signed-in pages, web app and API on two hosts", () => {
 		const page = await newPage();
 		await signIn(page, "/profile");
 
-		// The session cookie is scoped to the shared domain, so the web
-		// app's server sees it too.
+		// The session cookie is scoped to the web app's host, which the auth
+		// server is under, so the web app's server sees it too.
 		const sessionCookie = (await page.context().cookies(webUrl)).find(
 			(cookie) => cookie.name.endsWith("better-auth.session_token")
 		);
 		assert.ok(sessionCookie, "the web host must receive the session cookie");
-		assert.equal(sessionCookie.domain.replace(LEADING_DOT, ""), DOMAIN);
+		assert.equal(
+			sessionCookie.domain.replace(LEADING_DOT, ""),
+			`app.${DOMAIN}`
+		);
 
 		const bounced = [];
 		for (const path of SIGNED_IN_PAGES) {
