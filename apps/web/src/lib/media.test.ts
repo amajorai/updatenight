@@ -137,7 +137,14 @@ describe("linkedVideos and postMedia", () => {
 
 	it("puts a post's photos first, then its videos", () => {
 		const items = postMedia(
-			[{ alt: "Map", height: 600, url: "https://cdn.example.com/a.png", width: 800 }],
+			[
+				{
+					alt: "Map",
+					height: 600,
+					url: "https://cdn.example.com/a.png",
+					width: 800,
+				},
+			],
 			"Clip: https://youtu.be/dQw4w9WgXcQ"
 		);
 		expect(items.map((item) => item.kind)).toEqual(["image", "embed"]);

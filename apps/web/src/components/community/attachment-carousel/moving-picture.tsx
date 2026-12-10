@@ -89,7 +89,7 @@ function EmbeddedPlayer({
 	return (
 		<>
 			{photo.poster && (
-				// biome-ignore lint/performance/noImgElement: a still from the video provider's own image host
+				// biome-ignore lint/performance/noImgElement lint/correctness/useImageSize: a still from the video provider's own image host, sized by the card
 				<img
 					alt=""
 					className="un-car-photo"
@@ -100,6 +100,7 @@ function EmbeddedPlayer({
 				/>
 			)}
 			{embed && playing && (
+				// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad only shows the player once it has loaded
 				<iframe
 					allow="autoplay; encrypted-media; picture-in-picture"
 					className="un-car-embed"

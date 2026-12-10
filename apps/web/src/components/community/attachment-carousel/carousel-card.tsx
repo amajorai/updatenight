@@ -107,7 +107,7 @@ export function CarouselCard({
 			{isMoving(photo) ? (
 				<MovingPicture photo={photo} playing={playing} />
 			) : (
-				// biome-ignore lint/performance/noImgElement: feed photos are served from the public bucket on its own domain
+				// biome-ignore lint/performance/noImgElement lint/a11y/noNoninteractiveElementInteractions: feed photos are served from the public bucket on its own domain, and onError only drops a picture that fails to load
 				<img
 					alt={photo.alt}
 					className="un-car-photo"
