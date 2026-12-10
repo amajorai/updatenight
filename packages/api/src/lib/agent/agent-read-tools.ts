@@ -1,4 +1,5 @@
 import { CATALOG_ENTRY_KINDS, type CatalogEntryKind } from "@updatenight/types";
+import { entryPagePath } from "@updatenight/types/entry-path";
 import { z } from "zod";
 import { connectedDb } from "../connected-db.ts";
 import { runKeywordSearch, TEXT_SCORE } from "../keyword-search.ts";
@@ -17,6 +18,8 @@ const SAVED_WINDOW = 200;
 export interface CatalogItem {
 	kind: string;
 	name: string;
+	/** The entry's page on the web app, null when it has none. */
+	path: string | null;
 	slug: string;
 	tagline: string;
 }
@@ -38,6 +41,8 @@ export const findSavedToolsInput = z.strictObject({
 });
 
 interface EntryRow {
+	componentLibrarySlug?: string;
+	componentSlug?: string;
 	kind?: string;
 	name?: string;
 	slug?: string;
@@ -45,15 +50,31 @@ interface EntryRow {
 }
 
 function catalogItem(entry: EntryRow): CatalogItem {
+	const kind = entry.kind ?? "";
+	const slug = entry.slug ?? "";
 	return {
-		kind: entry.kind ?? "",
+		kind,
 		name: entry.name ?? "",
-		slug: entry.slug ?? "",
+		path: entryPagePath({
+			componentLibrarySlug: entry.componentLibrarySlug,
+			componentSlug: entry.componentSlug,
+			kind,
+			slug,
+		}),
+		slug,
 		tagline: entry.tagline ?? "",
 	};
 }
 
-const ENTRY_FIELDS = { _id: 0, kind: 1, name: 1, slug: 1, tagline: 1 } as const;
+const ENTRY_FIELDS = {
+	_id: 0,
+	componentLibrarySlug: 1,
+	componentSlug: 1,
+	kind: 1,
+	name: 1,
+	slug: 1,
+	tagline: 1,
+} as const;
 
 /** Published catalog entries that match the words of `query`. */
 export async function searchCatalog(input: {
@@ -98,7 +119,7 @@ export async function findSavedTools(
 	)
 		.sort({ createdAt: -1, _id: -1 })
 		.limit(SAVED_WINDOW)
-		.populate({ path: "entryId", select: "kind name slug tagline" })
+		.populate({ path: "entryId", select: "componentLibrarySlug componentSlug kind name slug tagline" })
 		.lean()) as { entryId?: EntryRow | null }[];
 	const words = (input.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
 	return saves

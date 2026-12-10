@@ -301,6 +301,7 @@ describe("AI chat stream route", () => {
 			"user",
 		]);
 		expect(systemPrompt(call)).toContain('"slug":"vector-atlas"');
+		expect(systemPrompt(call)).toContain('"path":"/tools/vector-atlas"');
 		expect(systemPrompt(call)).toContain("/account");
 		expect(agent.service.describeActions).not.toHaveBeenCalled();
 	});
