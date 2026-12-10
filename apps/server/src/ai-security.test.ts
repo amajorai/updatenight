@@ -1,27 +1,28 @@
 import { expect, test } from "bun:test";
-import { convertToModelMessages } from "ai";
+import { convertToModelMessages, type UIMessage } from "ai";
 import { chatInput, reserveChatStream } from "./ai-security";
 
 test("ordinary streamed UI history remains convertible and privileged or oversized representations are rejected", async () => {
-	const parsed = chatInput.parse({
-		messages: [
-			{ id: "user", role: "user", parts: [{ type: "text", text: "Hello" }] },
-			{
-				id: "assistant",
-				role: "assistant",
-				parts: [
-					{ type: "step-start" },
-					{
-						type: "text",
-						text: "Hi",
-						state: "done",
-						providerMetadata: { google: { thoughtSignature: "signature" } },
-					},
-				],
-			},
-		],
-	});
-	const converted = await convertToModelMessages(parsed.messages);
+	const history: UIMessage[] = [
+		{ id: "user", role: "user", parts: [{ type: "text", text: "Hello" }] },
+		{
+			id: "assistant",
+			role: "assistant",
+			parts: [
+				{ type: "step-start" },
+				{
+					type: "text",
+					text: "Hi",
+					state: "done",
+					providerMetadata: { google: { thoughtSignature: "signature" } },
+				},
+			],
+		},
+	];
+	// The gate keeps an ordinary streamed history as it is, so it still
+	// converts to model messages.
+	expect(chatInput.parse({ messages: history }).messages).toEqual(history);
+	const converted = await convertToModelMessages(history);
 	expect(converted.map((message) => message.role)).toEqual([
 		"user",
 		"assistant",

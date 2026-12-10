@@ -36,11 +36,11 @@ const WRITE_FAILED: AgentWriteToolOutput = {
  * Runs a tool, logging an unexpected error on the server and handing the
  * model a fixed answer instead, so no internal detail reaches the chat.
  */
-async function guarded<T>(
+async function guarded<T, F>(
 	name: string,
 	run: () => Promise<T>,
-	fallback: T
-): Promise<T> {
+	fallback: F
+): Promise<T | F> {
 	try {
 		return await run();
 	} catch (error) {
