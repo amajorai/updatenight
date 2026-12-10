@@ -1,7 +1,7 @@
 "use client";
 
-import { IconChevronLeft, IconChevronRight, IconX } from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
+import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AgentImage } from "./agent-image";
@@ -120,7 +120,7 @@ export function ImageLightbox({
 				onClick={onClose}
 				type="button"
 			>
-				<IconX className="size-5" />
+				<XIcon className="size-5" />
 			</button>
 
 			{hasMultipleImages && (
@@ -130,7 +130,7 @@ export function ImageLightbox({
 					onClick={goToPrevious}
 					type="button"
 				>
-					<IconChevronLeft className="size-6" />
+					<ChevronLeftIcon className="size-6" />
 				</button>
 			)}
 
@@ -156,7 +156,7 @@ export function ImageLightbox({
 					onClick={goToNext}
 					type="button"
 				>
-					<IconChevronRight className="size-6" />
+					<ChevronRightIcon className="size-6" />
 				</button>
 			)}
 

@@ -1,8 +1,7 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { IconChevronRight, IconDots } from "@tabler/icons-react";
-
 import { cn } from "@updatenight/ui/lib/utils";
+import { ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import type * as React from "react";
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
@@ -85,7 +84,7 @@ function BreadcrumbSeparator({
 			role="presentation"
 			{...props}
 		>
-			{children ?? <IconChevronRight />}
+			{children ?? <ChevronRightIcon />}
 		</li>
 	);
 }
@@ -105,7 +104,7 @@ function BreadcrumbEllipsis({
 			role="presentation"
 			{...props}
 		>
-			<IconDots />
+			<EllipsisIcon />
 			<span className="sr-only">More</span>
 		</span>
 	);

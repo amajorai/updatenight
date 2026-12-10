@@ -1,10 +1,10 @@
 "use client";
 
 import {
-	IconChevronDown,
-	IconChevronUp,
-	IconMessageCircleQuestion,
-} from "@tabler/icons-react";
+	ChevronDownIcon,
+	ChevronUpIcon,
+	MessageCircleQuestionMarkIcon,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { QuestionAnswer, QuestionConfig } from "./question-prompt";
 import { QuestionPrompt } from "./question-prompt";
@@ -147,7 +147,7 @@ export function QuestionTool({ part }: QuestionToolProps) {
 		<div className="overflow-hidden rounded-an-tool-border-radius border border-border bg-an-tool-background">
 			<div className="flex h-7 items-center justify-between border-border border-b px-3 text-an-tool-color-muted text-xs">
 				<div className="inline-flex items-center gap-1.5">
-					<IconMessageCircleQuestion className="h-3.5 w-3.5" />
+					<MessageCircleQuestionMarkIcon className="h-3.5 w-3.5" />
 					Question
 				</div>
 				{showNavigation && (
@@ -159,7 +159,7 @@ export function QuestionTool({ part }: QuestionToolProps) {
 							onClick={goPrev}
 							type="button"
 						>
-							<IconChevronUp className="h-3.5 w-3.5" />
+							<ChevronUpIcon className="h-3.5 w-3.5" />
 						</button>
 						<span>
 							{clampedIndex} of {totalQuestions}
@@ -171,7 +171,7 @@ export function QuestionTool({ part }: QuestionToolProps) {
 							onClick={goNext}
 							type="button"
 						>
-							<IconChevronDown className="h-3.5 w-3.5" />
+							<ChevronDownIcon className="h-3.5 w-3.5" />
 						</button>
 					</div>
 				)}

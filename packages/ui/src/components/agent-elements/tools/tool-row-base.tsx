@@ -1,6 +1,6 @@
 import { Collapsible } from "@base-ui/react/collapsible";
-import { IconChevronRight } from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
+import { ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { TextShimmer } from "../text-shimmer";
 
@@ -70,7 +70,7 @@ export function ToolRowBase({
 			</div>
 			{expandable && (isComplete || isExpanded || isAnimating) && (
 				<div>
-					<IconChevronRight
+					<ChevronRightIcon
 						className={cn(
 							"shrink-0 text-muted-foreground transition-transform duration-150 ease-out",
 							"size-3",

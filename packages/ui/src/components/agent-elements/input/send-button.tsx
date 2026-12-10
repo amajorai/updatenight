@@ -1,5 +1,5 @@
-import { IconArrowUp, IconPlayerStopFilled } from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
+import { ArrowUpIcon, SquareIcon } from "lucide-react";
 
 export interface SendButtonProps {
 	state: "idle" | "typing" | "streaming";
@@ -12,7 +12,7 @@ export function SendButton({ state }: SendButtonProps) {
 	if (isStreaming) {
 		return (
 			<div className="flex size-7 cursor-pointer items-center justify-center rounded-full bg-foreground">
-				<IconPlayerStopFilled className="size-4 text-background" />
+				<SquareIcon className="size-4 text-background" fill="currentColor" />
 			</div>
 		);
 	}
@@ -26,7 +26,7 @@ export function SendButton({ state }: SendButtonProps) {
 					: "cursor-default bg-muted"
 			)}
 		>
-			<IconArrowUp
+			<ArrowUpIcon
 				className={cn(
 					"size-4",
 					isTyping

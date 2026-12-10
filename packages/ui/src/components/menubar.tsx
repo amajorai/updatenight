@@ -2,7 +2,6 @@
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { Menubar as MenubarPrimitive } from "@base-ui/react/menubar";
-import { IconCheck } from "@tabler/icons-react";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -19,6 +18,7 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { cn } from "@updatenight/ui/lib/utils";
+import { CheckIcon } from "lucide-react";
 import type * as React from "react";
 
 function Menubar({ className, ...props }: MenubarPrimitive.Props) {
@@ -127,7 +127,7 @@ function MenubarCheckboxItem({
 		>
 			<span className="pointer-events-none absolute left-3 flex size-4 items-center justify-center [&_svg:not([class*='size-'])]:size-4">
 				<MenuPrimitive.CheckboxItemIndicator>
-					<IconCheck />
+					<CheckIcon />
 				</MenuPrimitive.CheckboxItemIndicator>
 			</span>
 			{children}
@@ -161,7 +161,7 @@ function MenubarRadioItem({
 		>
 			<span className="pointer-events-none absolute left-3 flex size-4 items-center justify-center [&_svg:not([class*='size-'])]:size-4">
 				<MenuPrimitive.RadioItemIndicator>
-					<IconCheck />
+					<CheckIcon />
 				</MenuPrimitive.RadioItemIndicator>
 			</span>
 			{children}

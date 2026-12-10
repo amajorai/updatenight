@@ -1,5 +1,5 @@
 import { type FileContents, MultiFileDiff } from "@pierre/diffs/react";
-import { IconChevronDown } from "@tabler/icons-react";
+import { ChevronDownIcon } from "lucide-react";
 import React, { memo } from "react";
 import { useToolComplete } from "../hooks/use-tool-complete";
 import { FileExtIcon } from "../icons/file-ext-icon";
@@ -245,7 +245,7 @@ export function EditToolDiffCard({
 								onClick={() => setIsExpanded((prev) => !prev)}
 								type="button"
 							>
-								<IconChevronDown
+								<ChevronDownIcon
 									className={
 										"h-4 w-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100" +
 										(isExpanded ? "rotate-180" : "rotate-0")

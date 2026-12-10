@@ -1,12 +1,11 @@
 "use client";
 
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { Button } from "@updatenight/ui/components/button";
-
 import { cn } from "@updatenight/ui/lib/utils";
 import useEmblaCarousel, {
 	type UseEmblaCarouselType,
 } from "embla-carousel-react";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import {
 	type ComponentProps,
 	createContext,
@@ -222,7 +221,7 @@ function CarouselPrevious({
 			variant={variant}
 			{...props}
 		>
-			<IconChevronLeft />
+			<ChevronLeftIcon />
 			<span className="sr-only">Previous slide</span>
 		</Button>
 	);
@@ -252,7 +251,7 @@ function CarouselNext({
 			variant={variant}
 			{...props}
 		>
-			<IconChevronRight />
+			<ChevronRightIcon />
 			<span className="sr-only">Next slide</span>
 		</Button>
 	);

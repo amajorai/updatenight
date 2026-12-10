@@ -1,7 +1,7 @@
 "use client";
 
-import { IconCheck, IconCopy } from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
+import { CheckIcon, CopyIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 function CopyButton({
@@ -42,13 +42,13 @@ function CopyButton({
 			type="button"
 		>
 			<div className="relative h-3.5 w-3.5">
-				<IconCopy
+				<CopyIcon
 					className={cn(
 						"absolute inset-0 h-3.5 w-3.5 text-an-foreground-muted transition-[opacity,transform] duration-150 ease-out",
 						copied ? "scale-50 opacity-0" : "scale-100 opacity-100"
 					)}
 				/>
-				<IconCheck
+				<CheckIcon
 					className={cn(
 						"absolute inset-0 h-3.5 w-3.5 text-an-foreground-muted transition-[opacity,transform] duration-150 ease-out",
 						copied ? "scale-100 opacity-100" : "scale-50 opacity-0"

@@ -5,7 +5,7 @@ import {
 	toggleSave,
 	updateSaveCollections,
 } from "@/lib/save-actions";
-import { IconCheck, IconFolder, IconFolderPlus, IconHeart, IconHeartFilled, IconSparkles, IconX } from "@tabler/icons-react";
+import { CheckIcon, FolderIcon, FolderPlusIcon, HeartIcon, SparklesIcon, XIcon } from "lucide-react";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@updatenight/ui/components/popover";
@@ -187,9 +187,9 @@ export function SavePopover({
 					/>
 				)}
 				{saved ? (
-					<IconHeartFilled className={cn(iconSize, "relative")} />
+					<HeartIcon fill="currentColor" className={cn(iconSize, "relative")} />
 				) : (
-					<IconHeart className={cn(iconSize, "relative")} />
+					<HeartIcon className={cn(iconSize, "relative")} />
 				)}
 			</PopoverTrigger>
 			</div>
@@ -227,10 +227,10 @@ export function SavePopover({
 										key={col._id}
 										onClick={() => handleToggleCollection(col._id)}
 									>
-										<IconFolder className="size-3.5 shrink-0 text-foreground/50" />
+										<FolderIcon className="size-3.5 shrink-0 text-foreground/50" />
 										<span className="flex-1 truncate text-foreground/80">{col.name}</span>
 										{active && (
-											<IconCheck className="size-3.5 shrink-0 text-primary" />
+											<CheckIcon className="size-3.5 shrink-0 text-primary" />
 										)}
 									</Button>
 								);
@@ -238,7 +238,7 @@ export function SavePopover({
 
 							{newFolderMode && (
 								<div className="flex items-center gap-1.5 px-2 py-1.5">
-									<IconFolder className="size-3.5 shrink-0 text-foreground/40" />
+									<FolderIcon className="size-3.5 shrink-0 text-foreground/40" />
 									<Input
 										ref={newFolderInputRef}
 										className="h-7 flex-1 rounded-sm border-0 bg-foreground/8 text-sm placeholder:text-foreground/30 focus-visible:ring-1 focus-visible:ring-ring"
@@ -267,7 +267,7 @@ export function SavePopover({
 										disabled={creatingFolder || !newFolderName.trim()}
 										onClick={handleCreateFolder}
 									>
-										<IconCheck className="size-3.5" />
+										<CheckIcon className="size-3.5" />
 									</Button>
 									<Button
 										variant="ghost"
@@ -278,7 +278,7 @@ export function SavePopover({
 											setNewFolderName("");
 										}}
 									>
-										<IconX className="size-3.5" />
+										<XIcon className="size-3.5" />
 									</Button>
 								</div>
 							)}
@@ -291,7 +291,7 @@ export function SavePopover({
 									className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-foreground/60 text-xs h-auto justify-start hover:text-foreground/80"
 									onClick={() => setNewFolderMode(true)}
 								>
-									<IconFolderPlus className="size-3.5 shrink-0" />
+									<FolderPlusIcon className="size-3.5 shrink-0" />
 									New folder
 								</Button>
 							)}
@@ -300,7 +300,7 @@ export function SavePopover({
 								className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-red-400 text-xs h-auto justify-start hover:bg-red-500/10 hover:text-red-500"
 								onClick={handleUnsave}
 							>
-								<IconX className="size-3.5 shrink-0" />
+								<XIcon className="size-3.5 shrink-0" />
 								Remove from library
 							</Button>
 						</div>
@@ -309,7 +309,7 @@ export function SavePopover({
 					<>
 						<div className="px-3 py-3">
 							<div className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
-								<IconSparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
+								<SparklesIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
 								<p className="text-foreground/60 text-xs leading-relaxed">
 									Organise your saves into folders. Your existing folder data is preserved — just upgrade to access it.
 								</p>
@@ -328,7 +328,7 @@ export function SavePopover({
 								className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-red-400 text-xs h-auto justify-start hover:bg-red-500/10 hover:text-red-500"
 								onClick={handleUnsave}
 							>
-								<IconX className="size-3.5 shrink-0" />
+								<XIcon className="size-3.5 shrink-0" />
 								Remove from library
 							</Button>
 						</div>

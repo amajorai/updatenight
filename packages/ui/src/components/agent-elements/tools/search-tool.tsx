@@ -1,5 +1,5 @@
-import { IconFileText } from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
+import { FileTextIcon } from "lucide-react";
 import { memo } from "react";
 import { useToolComplete } from "../hooks/use-tool-complete";
 import type { SourceType } from "../icons/source-icons";
@@ -90,7 +90,7 @@ export function SearchGroupRich({
 									key={`${result.source}-${result.title}`}
 								>
 									<div className="flex h-4 w-4 shrink-0 items-center justify-center text-muted-foreground">
-										<IconFileText className="h-4 w-4" />
+										<FileTextIcon className="h-4 w-4" />
 									</div>
 									<span className="min-w-0 flex-1 truncate text-foreground/90 text-sm">
 										{result.title}

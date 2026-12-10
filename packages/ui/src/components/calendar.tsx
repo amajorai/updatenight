@@ -1,11 +1,10 @@
-import {
-	IconChevronDown,
-	IconChevronLeft,
-	IconChevronRight,
-} from "@tabler/icons-react";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
-
 import { cn } from "@updatenight/ui/lib/utils";
+import {
+	ChevronDownIcon,
+	ChevronLeftIcon,
+	ChevronRightIcon,
+} from "lucide-react";
 import {
 	type ComponentProps,
 	type ReactNode,
@@ -41,14 +40,14 @@ function CalendarChevron({
 	...props
 }: ComponentProps<"svg"> & { orientation?: string }) {
 	if (orientation === "left") {
-		return <IconChevronLeft className={cn("size-4", className)} {...props} />;
+		return <ChevronLeftIcon className={cn("size-4", className)} {...props} />;
 	}
 
 	if (orientation === "right") {
-		return <IconChevronRight className={cn("size-4", className)} {...props} />;
+		return <ChevronRightIcon className={cn("size-4", className)} {...props} />;
 	}
 
-	return <IconChevronDown className={cn("size-4", className)} {...props} />;
+	return <ChevronDownIcon className={cn("size-4", className)} {...props} />;
 }
 
 function CalendarWeekNumber({

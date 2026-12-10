@@ -1,11 +1,7 @@
 "use client";
 
-import {
-	IconChevronsDown,
-	IconChevronsUp,
-	IconFileDescription,
-} from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
+import { ChevronsDownIcon, ChevronsUpIcon, FileTextIcon } from "lucide-react";
 import { memo, useState } from "react";
 import { IconSpinner } from "../icons";
 import { Markdown } from "../markdown";
@@ -84,7 +80,7 @@ export const PlanTool = memo(function PlanTool({
 					{isPending ? (
 						<IconSpinner className="h-3 w-3 shrink-0 animate-spin text-an-tool-color-muted" />
 					) : (
-						<IconFileDescription className="h-3.5 w-3.5 shrink-0 text-an-tool-color-muted" />
+						<FileTextIcon className="h-3.5 w-3.5 shrink-0 text-an-tool-color-muted" />
 					)}
 					<span className="truncate text-an-tool-color-muted text-xs">
 						{fileName}
@@ -97,9 +93,9 @@ export const PlanTool = memo(function PlanTool({
 					type="button"
 				>
 					{isExpanded ? (
-						<IconChevronsUp className="h-3.5 w-3.5" />
+						<ChevronsUpIcon className="h-3.5 w-3.5" />
 					) : (
-						<IconChevronsDown className="h-3.5 w-3.5" />
+						<ChevronsDownIcon className="h-3.5 w-3.5" />
 					)}
 				</button>
 			</div>

@@ -1,10 +1,6 @@
-import {
-	IconChevronLeft,
-	IconChevronRight,
-	IconDots,
-} from "@tabler/icons-react";
 import { Button } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
+import { ChevronLeftIcon, ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import type * as React from "react";
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
@@ -76,7 +72,7 @@ function PaginationPrevious({
 			size="default"
 			{...props}
 		>
-			<IconChevronLeft data-icon="inline-start" />
+			<ChevronLeftIcon data-icon="inline-start" />
 			<span className="hidden sm:block">{text}</span>
 		</PaginationLink>
 	);
@@ -95,7 +91,7 @@ function PaginationNext({
 			{...props}
 		>
 			<span className="hidden sm:block">{text}</span>
-			<IconChevronRight data-icon="inline-end" />
+			<ChevronRightIcon data-icon="inline-end" />
 		</PaginationLink>
 	);
 }
@@ -114,7 +110,7 @@ function PaginationEllipsis({
 			data-slot="pagination-ellipsis"
 			{...props}
 		>
-			<IconDots />
+			<EllipsisIcon />
 			<span className="sr-only">More pages</span>
 		</span>
 	);

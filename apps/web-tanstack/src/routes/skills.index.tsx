@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { IconX } from "@tabler/icons-react";
+import { XIcon } from "lucide-react";
 import { DiscoveryView } from "@/components/discovery";
 import type { DiscoveryData, DiscoveryEntry } from "@/components/discovery";
 import { PageHeader } from "@/components/page-header";
@@ -131,7 +131,7 @@ function SkillsPage() {
 							className="flex items-center gap-1 text-foreground/40 text-xs hover:text-foreground transition-colors"
 							to="/skills/"
 						>
-							<IconX className="size-3" />
+							<XIcon className="size-3" />
 							Clear
 						</Link>
 					</div>

@@ -17,7 +17,6 @@
     "@polar-sh/better-auth": "catalog:",
     "@radix-ui/react-direction": "^1.1.1",
     "@streamdown/code": "^1.1.1",
-    "@tabler/icons-react": "^3.44.0",
     "@tailwindcss/vite": "^4.2.2",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "^5.99.0",

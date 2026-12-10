@@ -1,17 +1,17 @@
 import {
-	IconEye as Eye,
-	IconFileCode as FileCode2,
-	IconFilePlus as FilePlus,
-	IconFolderSearch as FolderSearch,
-	IconGitBranch as GitBranch,
-	IconGlobe as Globe,
-	IconChecklist as ListTodo,
-	IconLogout as LogOut,
-	IconSearch as Search,
-	IconSparkles as Sparkles,
-	IconTerminal2 as Terminal,
-	IconCircleX as XCircle,
-} from "@tabler/icons-react";
+	EyeIcon as Eye,
+	FileCodeIcon as FileCode2,
+	FilePlusIcon as FilePlus,
+	FolderSearchIcon as FolderSearch,
+	GitBranchIcon as GitBranch,
+	GlobeIcon as Globe,
+	ListChecksIcon as ListTodo,
+	LogOutIcon as LogOut,
+	SearchIcon as Search,
+	SparklesIcon as Sparkles,
+	TerminalIcon as Terminal,
+	CircleXIcon as XCircle,
+} from "lucide-react";
 import type React from "react";
 import { isPartPending } from "../utils/format-tool";
 

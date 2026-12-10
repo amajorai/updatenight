@@ -1,13 +1,13 @@
 "use client";
 
-import {
-	IconFileCode as FileCode,
-	IconFileTypeJs as FileJson,
-	IconFileText as FileText,
-	IconPhoto as ImageIcon,
-	IconX as X,
-} from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
+import {
+	FileCodeIcon as FileCode,
+	FileCodeIcon as FileJson,
+	FileTextIcon as FileText,
+	ImageIcon,
+	XIcon as X,
+} from "lucide-react";
 import { useState } from "react";
 import { AgentImage } from "../agent-image";
 import { ImageLightbox } from "../image-lightbox";

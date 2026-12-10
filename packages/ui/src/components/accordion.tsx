@@ -1,6 +1,6 @@
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
-import { IconChevronDown } from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
+import { ChevronDownIcon } from "lucide-react";
 
 function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
 	return (
@@ -42,7 +42,7 @@ function AccordionTrigger({
 			>
 				{children}
 				{/* One chevron that turns over on a spring (fold-outs.css). */}
-				<IconChevronDown
+				<ChevronDownIcon
 					className="pointer-events-none shrink-0"
 					data-slot="accordion-trigger-icon"
 				/>

@@ -1,9 +1,8 @@
 "use client";
 
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
-import { IconCheck, IconChevronRight } from "@tabler/icons-react";
-
 import { cn } from "@updatenight/ui/lib/utils";
+import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import type * as React from "react";
 
 function ContextMenu({ ...props }: ContextMenuPrimitive.Root.Props) {
@@ -137,7 +136,7 @@ function ContextMenuSubTrigger({
 			{...props}
 		>
 			{children}
-			<IconChevronRight className="ml-auto" />
+			<ChevronRightIcon className="ml-auto" />
 		</ContextMenuPrimitive.SubmenuTrigger>
 	);
 }
@@ -177,7 +176,7 @@ function ContextMenuCheckboxItem({
 		>
 			<span className="pointer-events-none absolute right-2">
 				<ContextMenuPrimitive.CheckboxItemIndicator>
-					<IconCheck />
+					<CheckIcon />
 				</ContextMenuPrimitive.CheckboxItemIndicator>
 			</span>
 			{children}
@@ -216,7 +215,7 @@ function ContextMenuRadioItem({
 		>
 			<span className="pointer-events-none absolute right-2">
 				<ContextMenuPrimitive.RadioItemIndicator>
-					<IconCheck />
+					<CheckIcon />
 				</ContextMenuPrimitive.RadioItemIndicator>
 			</span>
 			{children}

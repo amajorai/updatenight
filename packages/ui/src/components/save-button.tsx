@@ -1,4 +1,4 @@
-import { IconHeart, IconHeartFilled } from "@tabler/icons-react";
+import { HeartIcon } from "lucide-react";
 import { cn } from "../lib/utils";
 import { Button } from "./button";
 
@@ -33,9 +33,9 @@ export function SaveButton({
 			variant="ghost"
 		>
 			{saved ? (
-				<IconHeartFilled className="size-4" />
+				<HeartIcon className="size-4" fill="currentColor" />
 			) : (
-				<IconHeart className="size-4" />
+				<HeartIcon className="size-4" />
 			)}
 		</Button>
 	);

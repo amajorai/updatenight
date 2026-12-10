@@ -1,4 +1,4 @@
-import { IconPaperclip, IconPlus } from "@tabler/icons-react";
+import { PaperclipIcon, PlusIcon } from "lucide-react";
 import { memo, type ReactNode } from "react";
 
 export type AttachmentButtonIcon = "plus" | "paperclip";
@@ -25,9 +25,9 @@ export const AttachmentButton = memo(function AttachmentButton({
 	if (isIconName(icon)) {
 		iconNode =
 			icon === "paperclip" ? (
-				<IconPaperclip className={iconClassName} strokeWidth={2} />
+				<PaperclipIcon className={iconClassName} strokeWidth={2} />
 			) : (
-				<IconPlus className={iconClassName} strokeWidth={2} />
+				<PlusIcon className={iconClassName} strokeWidth={2} />
 			);
 	} else {
 		iconNode = icon;

@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { EntryCard } from "@updatenight/ui/components/entry-card";
-import { IconCheck, IconWorld } from "@tabler/icons-react";
+import { CheckIcon, GlobeIcon } from "lucide-react";
 
 const fetchBrand = createServerFn({ method: "GET" })
 	.inputValidator((data: { slug: string }) => data)
@@ -84,7 +84,7 @@ function BrandPage() {
 						<h1 className="font-semibold text-2xl text-foreground">{brand.name}</h1>
 						{brand.verified && (
 							<span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-primary text-xs">
-								<IconCheck className="size-3" />
+								<CheckIcon className="size-3" />
 								Verified
 							</span>
 						)}
@@ -99,7 +99,7 @@ function BrandPage() {
 							rel="noopener noreferrer"
 							target="_blank"
 						>
-							<IconWorld className="size-3" />
+							<GlobeIcon className="size-3" />
 							{brand.website.replace(/^https?:\/\//, "")}
 						</a>
 					)}

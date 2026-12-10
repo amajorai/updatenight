@@ -2,7 +2,6 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { IconLayoutSidebar } from "@tabler/icons-react";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { Separator } from "@updatenight/ui/components/separator";
@@ -18,6 +17,7 @@ import {
 	useSidebar,
 } from "@updatenight/ui/components/sidebar-context";
 import { cn } from "@updatenight/ui/lib/utils";
+import { PanelLeftIcon } from "lucide-react";
 import type { ComponentProps, CSSProperties } from "react";
 
 export {
@@ -158,7 +158,7 @@ function SidebarTrigger({
 			variant="ghost"
 			{...props}
 		>
-			<IconLayoutSidebar />
+			<PanelLeftIcon />
 			<span className="sr-only">Toggle Sidebar</span>
 		</Button>
 	);

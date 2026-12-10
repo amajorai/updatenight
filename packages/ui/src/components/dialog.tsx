@@ -1,7 +1,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { IconX } from "@tabler/icons-react";
 import { Button } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
+import { XIcon } from "lucide-react";
 import type * as React from "react";
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
@@ -67,7 +67,7 @@ function DialogContent({
 							/>
 						}
 					>
-						<IconX />
+						<XIcon />
 						<span className="sr-only">Close</span>
 					</DialogPrimitive.Close>
 				)}

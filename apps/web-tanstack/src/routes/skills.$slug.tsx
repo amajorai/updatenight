@@ -9,7 +9,8 @@ import { RequestUpdateButton } from "@/components/request-update-button";
 import { SavePopover } from "@/components/save-popover";
 import { fetchSaveStatus } from "@/lib/save-actions";
 
-import { IconBrandGithub, IconChevronLeft } from "@tabler/icons-react";
+import { ChevronLeftIcon } from "lucide-react";
+import { GithubMark } from "@updatenight/icons/github";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
 import { SITE_URL } from "@/lib/site";
@@ -145,7 +146,7 @@ function EntryDetailPage() {
 				className="mb-6 gap-1 px-0 text-foreground/50 hover:text-foreground hover:bg-transparent"
 				onClick={() => router.history.back()}
 			>
-				<IconChevronLeft className="size-4" />
+				<ChevronLeftIcon className="size-4" />
 				Back
 			</Button>
 			<div className="mb-8">
@@ -175,7 +176,7 @@ function EntryDetailPage() {
 							rel="noopener noreferrer"
 							target="_blank"
 						>
-							<IconBrandGithub className="size-4" />
+							<GithubMark className="size-4" />
 							GitHub
 						</a>
 					)}

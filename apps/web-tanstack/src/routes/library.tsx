@@ -8,7 +8,7 @@ import { authMiddleware } from "@/middleware/auth";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { deleteCollection, createCollection } from "@/lib/save-actions";
-import { IconFolder, IconFolderPlus, IconSparkles, IconX } from "@tabler/icons-react";
+import { FolderIcon, FolderPlusIcon, SparklesIcon, XIcon } from "lucide-react";
 import { cn } from "@updatenight/ui/lib/utils";
 import { DiscoveryRow, ViewModeToggle } from "@/components/discovery";
 import type { DiscoveryEntry, ViewMode } from "@/components/discovery";
@@ -270,7 +270,7 @@ function LibraryPage() {
 											setActiveCollection(activeCollection === col._id ? null : col._id)
 										}
 									>
-										<IconFolder className="size-3 shrink-0" />
+										<FolderIcon className="size-3 shrink-0" />
 										{col.name}
 										<span className="opacity-60">{count}</span>
 									</Button>
@@ -281,7 +281,7 @@ function LibraryPage() {
 									className="pointer-events-none size-7 shrink-0 p-0 opacity-0 transition-opacity text-foreground/30 hover:text-red-400 group-hover/col:pointer-events-auto group-hover/col:opacity-100"
 										onClick={() => handleDeleteCollection(col._id)}
 									>
-										<IconX className="size-3" />
+										<XIcon className="size-3" />
 									</Button>
 								</div>
 							);
@@ -337,7 +337,7 @@ function LibraryPage() {
 									disabled={creating || !newFolderName.trim()}
 									onClick={handleCreateFolder}
 								>
-									<IconFolderPlus className="size-3.5" />
+									<FolderPlusIcon className="size-3.5" />
 								</Button>
 								<Button
 									variant="ghost"
@@ -348,7 +348,7 @@ function LibraryPage() {
 										setNewFolderName("");
 									}}
 								>
-									<IconX className="size-3.5" />
+									<XIcon className="size-3.5" />
 								</Button>
 							</div>
 						) : (
@@ -357,7 +357,7 @@ function LibraryPage() {
 								className="gap-1 rounded-full px-3 py-1 text-foreground/40 text-xs h-auto hover:bg-foreground/8 hover:text-foreground/60"
 								onClick={() => setNewFolderMode(true)}
 							>
-								<IconFolderPlus className="size-3" />
+								<FolderPlusIcon className="size-3" />
 								New folder
 							</Button>
 						)}
@@ -365,7 +365,7 @@ function LibraryPage() {
 				) : (
 					<div className="mb-6 flex items-center justify-between rounded-lg border border-border bg-muted/50 px-4 py-3">
 						<div className="flex items-center gap-2.5">
-							<IconSparkles className="size-4 shrink-0 text-primary" />
+							<SparklesIcon className="size-4 shrink-0 text-primary" />
 							<p className="text-foreground/70 text-sm">
 								Organise your library into folders with a Pro plan.
 							</p>

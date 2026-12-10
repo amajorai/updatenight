@@ -1,8 +1,8 @@
 "use client";
 
-import { IconCheck, IconFolder, IconX } from "@tabler/icons-react";
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
+import { CheckIcon, FolderIcon, XIcon } from "lucide-react";
 import type { RefObject } from "react";
 import type { SaveFailure } from "@/src/actions/save-actions";
 
@@ -67,18 +67,18 @@ export function SaveFolderList({
 						onClick={() => handleToggleCollection(col._id)}
 						variant="ghost"
 					>
-						<IconFolder className="size-3.5 shrink-0 text-foreground/50" />
+						<FolderIcon className="size-3.5 shrink-0 text-foreground/50" />
 						<span className="flex-1 truncate text-foreground/80">
 							{col.name}
 						</span>
-						{active && <IconCheck className="size-3.5 shrink-0 text-primary" />}
+						{active && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
 					</Button>
 				);
 			})}
 
 			{newFolderMode && (
 				<div className="flex items-center gap-1.5 px-2 py-1.5">
-					<IconFolder className="size-3.5 shrink-0 text-foreground/40" />
+					<FolderIcon className="size-3.5 shrink-0 text-foreground/40" />
 					<Input
 						className="h-7 flex-1 rounded-sm border-0 bg-foreground/8 text-sm placeholder:text-foreground/30 focus-visible:ring-1 focus-visible:ring-ring"
 						disabled={creatingFolder || collectionUpdating}
@@ -109,7 +109,7 @@ export function SaveFolderList({
 						size="icon-xs"
 						variant="ghost"
 					>
-						<IconCheck className="size-3.5" />
+						<CheckIcon className="size-3.5" />
 					</Button>
 					<Button
 						className="text-foreground/50 hover:text-foreground/80"
@@ -120,7 +120,7 @@ export function SaveFolderList({
 						size="icon-xs"
 						variant="ghost"
 					>
-						<IconX className="size-3.5" />
+						<XIcon className="size-3.5" />
 					</Button>
 				</div>
 			)}

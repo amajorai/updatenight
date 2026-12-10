@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
-import { IconBrandGithub } from "@tabler/icons-react";
+import { GithubMark } from "@updatenight/icons/github";
 import { ImageCarousel } from "@updatenight/ui/components/image-carousel";
 import { SavePopover } from "@/components/save-popover";
 import { buttonVariants } from "@updatenight/ui/components/button";
@@ -71,7 +71,7 @@ export function EntryDetailContent({
 								rel="noopener noreferrer"
 								target="_blank"
 							>
-								<IconBrandGithub className="size-4" />
+								<GithubMark className="size-4" />
 								GitHub
 							</a>
 						)}

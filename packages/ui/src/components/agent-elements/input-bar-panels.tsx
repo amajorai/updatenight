@@ -1,12 +1,12 @@
 "use client";
 
-import {
-	IconChevronDown,
-	IconChevronUp,
-	IconMessageCircleQuestion,
-	IconX,
-} from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
+import {
+	ChevronDownIcon,
+	ChevronUpIcon,
+	MessageCircleQuestionMarkIcon,
+	XIcon,
+} from "lucide-react";
 import type {
 	QuestionAnswer,
 	QuestionConfig,
@@ -68,7 +68,7 @@ export function InfoBarPanel({
 						onClick={onClose}
 						type="button"
 					>
-						<IconX className="h-3.5 w-3.5" strokeWidth={2} />
+						<XIcon className="h-3.5 w-3.5" strokeWidth={2} />
 					</button>
 				)}
 			</div>
@@ -123,7 +123,7 @@ export function QuestionBarPanel({
 		>
 			<div className="flex h-7 items-center justify-between border-border border-b px-3 text-an-tool-color-muted text-xs">
 				<div className="inline-flex items-center gap-1.5">
-					<IconMessageCircleQuestion className="h-3.5 w-3.5" />
+					<MessageCircleQuestionMarkIcon className="h-3.5 w-3.5" />
 					Question
 				</div>
 				{showNav && (
@@ -135,7 +135,7 @@ export function QuestionBarPanel({
 							onClick={onPrev}
 							type="button"
 						>
-							<IconChevronUp className="h-3.5 w-3.5" />
+							<ChevronUpIcon className="h-3.5 w-3.5" />
 						</button>
 						<span>
 							{clampedIndex} of {totalQuestions}
@@ -147,7 +147,7 @@ export function QuestionBarPanel({
 							onClick={onNext}
 							type="button"
 						>
-							<IconChevronDown className="h-3.5 w-3.5" />
+							<ChevronDownIcon className="h-3.5 w-3.5" />
 						</button>
 					</div>
 				)}

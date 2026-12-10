@@ -1,12 +1,5 @@
 "use client";
 
-import {
-	IconFolderPlus,
-	IconHeart,
-	IconHeartFilled,
-	IconSparkles,
-	IconX,
-} from "@tabler/icons-react";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
 	Popover,
@@ -14,6 +7,7 @@ import {
 	PopoverTrigger,
 } from "@updatenight/ui/components/popover";
 import { cn } from "@updatenight/ui/lib/utils";
+import { FolderPlusIcon, HeartIcon, SparklesIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -337,9 +331,13 @@ export function SavePopover({
 				onClick={(e) => e.stopPropagation()}
 			>
 				{saved ? (
-					<IconHeartFilled aria-hidden="true" className={iconSize} />
+					<HeartIcon
+						aria-hidden="true"
+						className={iconSize}
+						fill="currentColor"
+					/>
 				) : (
-					<IconHeart aria-hidden="true" className={iconSize} />
+					<HeartIcon aria-hidden="true" className={iconSize} />
 				)}
 			</PopoverTrigger>
 
@@ -382,7 +380,7 @@ export function SavePopover({
 								onClick={handleUnsave}
 								variant="ghost"
 							>
-								<IconX className="size-3.5 shrink-0" />
+								<XIcon className="size-3.5 shrink-0" />
 								Remove from library
 							</Button>
 						</div>
@@ -413,7 +411,7 @@ export function SavePopover({
 									onClick={() => setNewFolderMode(true)}
 									variant="ghost"
 								>
-									<IconFolderPlus className="size-3.5 shrink-0" />
+									<FolderPlusIcon className="size-3.5 shrink-0" />
 									New folder
 								</Button>
 							)}
@@ -422,7 +420,7 @@ export function SavePopover({
 								onClick={handleUnsave}
 								variant="ghost"
 							>
-								<IconX className="size-3.5 shrink-0" />
+								<XIcon className="size-3.5 shrink-0" />
 								Remove from library
 							</Button>
 						</div>
@@ -432,7 +430,7 @@ export function SavePopover({
 					<>
 						<div className="px-3 py-3">
 							<div className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
-								<IconSparkles className="mt-0.5 size-3.5 shrink-0 text-primary" />
+								<SparklesIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
 								<p className="text-foreground/60 text-xs leading-relaxed">
 									Organise your saves into folders. Your existing folder data is
 									preserved. Upgrade to access it.
@@ -455,7 +453,7 @@ export function SavePopover({
 								onClick={handleUnsave}
 								variant="ghost"
 							>
-								<IconX className="size-3.5 shrink-0" />
+								<XIcon className="size-3.5 shrink-0" />
 								Remove from library
 							</Button>
 						</div>
