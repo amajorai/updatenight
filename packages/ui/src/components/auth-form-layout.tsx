@@ -15,6 +15,8 @@ export interface AuthSwitchLinkProps {
 export interface AuthFormFrameProps {
 	/** Another way in (for example a GitHub button), drawn below an OR line. */
 	alternative?: ReactNode;
+	/** A short line under the form (for example a "Forgot password?" link). */
+	footnote?: ReactNode;
 	/** The page title block; each app has its own page header. */
 	header: ReactNode;
 	/** Shown above the form (for example a connection notice). */
@@ -30,6 +32,7 @@ export interface AuthFormFrameProps {
 export function AuthFormLayout({
 	alternative,
 	children,
+	footnote,
 	header,
 	notice,
 	onSubmit,
@@ -64,6 +67,10 @@ export function AuthFormLayout({
 				>
 					{children}
 				</form>
+
+				{footnote ? (
+					<div className="mt-3 text-right text-sm">{footnote}</div>
+				) : null}
 
 				{alternative ? (
 					<>

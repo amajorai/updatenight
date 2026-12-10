@@ -31,8 +31,13 @@ import {
 	username,
 } from "better-auth/plugins";
 
+import {
+	accountLinkingOptions,
+	validateSocialUserInfo,
+} from "./account-linking";
 import { sessionCookieDomain } from "./cookie-domain";
 import { polarClient, withAccountMetadata } from "./lib/payments";
+import { passwordResetOptions } from "./password-reset";
 import { planCheckoutProducts } from "./plan-products";
 import { syncPolarCustomer } from "./polar-customer";
 import { recordSignupReferral, requestHeadersOf } from "./referral-signup";
@@ -41,71 +46,15 @@ import {
 	socialProviderEnvironment,
 } from "./social-providers";
 import { createTrustedOrigins } from "./trusted-origins";
+import { verifiedAddressHooks } from "./verified-address";
 
-// What the cleanup at verification needs of the auth server's internal
-// adapter, and the session a request has just set, if any.
-interface VerificationContext {
-	context: {
-		internalAdapter: {
-			deleteAccount: (accountId: string) => Promise<unknown>;
-			deleteSessions: (tokens: string[]) => Promise<unknown>;
-			findAccounts: (
-				userId: string
-			) => Promise<{ id: string; providerId: string }[]>;
-			listSessions: (userId: string) => Promise<{ token: string }[]>;
-			updateUser: (
-				userId: string,
-				data: { emailVerified: boolean }
-			) => Promise<unknown>;
-		};
-		newSession?: { session?: { token?: string; userId?: string } } | null;
-	};
-}
-
-// Requests that write emailVerified true. The before hook of a user update
-// sees the data but not the user, the after hook sees the user but not the
-// data; better-auth hands both the same context object of the request.
-const verifyingRequests = new WeakSet<object>();
-
-// An account made with email and password is not verified, so its password
-// and its sessions may belong to anybody who typed the address. When the
-// address is proven (the link in the verification email, or a provider
-// sign-in that vouches for it), that password is removed and every session
-// is revoked except the one this request has just given to whoever proved
-// it. If that fails, the account is set back to unverified and the request
-// fails, so it is never left verified with the old password valid.
-async function secureNewlyVerifiedAccount(
-	userId: string,
-	request: VerificationContext
-): Promise<void> {
-	const adapter = request.context.internalAdapter;
-	const kept = request.context.newSession?.session;
-	const keptToken = kept?.userId === userId ? kept.token : undefined;
-	try {
-		for (const account of await adapter.findAccounts(userId)) {
-			if (account.providerId === "credential") {
-				await adapter.deleteAccount(account.id);
-			}
-		}
-		const revoked = (await adapter.listSessions(userId))
-			.map((session) => session.token)
-			.filter((token) => token !== keptToken);
-		if (revoked.length > 0) {
-			await adapter.deleteSessions(revoked);
-		}
-	} catch (error) {
-		console.error(
-			`[auth] removing the password and sessions of user ${userId} at email verification failed; setting the account back to unverified`
-		);
-		try {
-			await adapter.updateUser(userId, { emailVerified: false });
-		} catch {
-			console.error(
-				`[auth] user ${userId} could not be set back to unverified after a failed cleanup at email verification; check the account by hand`
-			);
-		}
-		throw error;
-	}
+/** The one database write of the auth adapter the options below need. */
+interface UserWriter {
+	update: (input: {
+		model: "user";
+		update: Record<string, unknown>;
+		where: { field: string; value: string }[];
+	}) => Promise<unknown>;
 }
 
 export function createAuth() {
@@ -114,7 +63,16 @@ export function createAuth() {
 	);
 	const cookieDomain = sessionCookieDomain(env);
 
-	return betterAuth({
+	// The database of the server made below, for the callbacks in its options.
+	let serverContext: (() => Promise<{ adapter: UserWriter }>) | undefined;
+	const contextOfServer = () => {
+		if (!serverContext) {
+			throw new Error("The auth server is not made yet");
+		}
+		return serverContext();
+	};
+
+	const instance = betterAuth({
 		database: mongodbAdapter(client.db()),
 		user: {
 			// No field here may come from a request: POST /update-user and
@@ -127,6 +85,9 @@ export function createAuth() {
 			// itself; it is declared here so the session of that account
 			// carries it and the home page leaves the welcome banner out on
 			// every device.
+			// A provider creates or joins an account only with an address it
+			// has verified (account-linking.ts).
+			validateUserInfo: validateSocialUserInfo,
 			additionalFields: {
 				role: {
 					type: "string",
@@ -145,6 +106,12 @@ export function createAuth() {
 					input: false,
 				},
 			},
+		},
+		// One address is one account: GitHub or Google joins the account of
+		// its verified address, whichever way that account was made
+		// (account-linking.ts).
+		account: {
+			accountLinking: accountLinkingOptions,
 		},
 		databaseHooks: {
 			user: {
@@ -215,57 +182,12 @@ export function createAuth() {
 						}
 					},
 				},
-				update: {
-					// better-auth 1.7.16 writes emailVerified true only for an
-					// account that is not verified yet: the link in the
-					// verification email (updateUserByEmail) and a provider
-					// sign-in that vouches for the address (updateUser, in
-					// oauth2/link-account). Since 1.6.11 a provider sign-in that
-					// would link itself to an unverified account is refused
-					// (account_not_linked; requireLocalEmailVerified is left at
-					// its default), so the provider path is reached by a provider
-					// account linked before, or one linked from a signed-in
-					// account. An
-					// admin edit that sends emailVerified true is treated the
-					// same way. Outside a request there is nothing to clean up
-					// with, so such a write is refused.
-					before: (data, context) => {
-						if (data?.emailVerified !== true) {
-							return Promise.resolve();
-						}
-						if (!context?.context?.internalAdapter) {
-							return Promise.reject(
-								new Error(
-									"An address can only be marked verified inside an auth request"
-								)
-							);
-						}
-						verifyingRequests.add(context);
-						return Promise.resolve();
-					},
-					// The moment an address becomes verified. Only then may the
-					// account be linked to a Polar customer that existed before
-					// it, and only after what was set before is removed.
-					after: async (user, context) => {
-						if (
-							user?.emailVerified === true &&
-							user.id &&
-							context &&
-							verifyingRequests.has(context)
-						) {
-							verifyingRequests.delete(context);
-							await secureNewlyVerifiedAccount(user.id, context);
-						}
-						if (!(user?.emailVerified === true && user.email && user.id)) {
-							return;
-						}
-						try {
-							await syncPolarCustomer(user, { createMissing: false });
-						} catch {
-							// failing Polar must not break email verification or sign-in
-						}
-					},
-				},
+				// Removes an unproven password and the sessions when an address
+				// becomes verified (verified-address.ts).
+				update: verifiedAddressHooks({
+					syncCustomer: (user) =>
+						syncPolarCustomer(user, { createMissing: false }),
+				}),
 			},
 		},
 		trustedOrigins: createTrustedOrigins({
@@ -276,6 +198,24 @@ export function createAuth() {
 		}),
 		emailAndPassword: {
 			enabled: true,
+			// The emailed link of "Forgot password" and of "Set a password"
+			// for an account made with a provider (password-reset.ts).
+			...passwordResetOptions({
+				markVerified: async (userId) => {
+					const { adapter } = await contextOfServer();
+					await adapter.update({
+						model: "user",
+						where: [{ field: "id", value: userId }],
+						update: { emailVerified: true, updatedAt: new Date() },
+					});
+				},
+				sendLink: async (user, url) => {
+					const { sendPasswordLink } = await import("@updatenight/email");
+					await sendPasswordLink(user, url);
+				},
+				syncCustomer: (user) =>
+					syncPolarCustomer(user, { createMissing: false }),
+			}),
 		},
 		socialProviders: {
 			...socialProviders,
@@ -289,7 +229,7 @@ export function createAuth() {
 				await sendAccountVerification({ email: user.email }, url);
 			},
 			// Verifying removes the password set before and revokes the
-			// sessions (see secureNewlyVerifiedAccount). Signing in whoever
+			// sessions (verified-address.ts). Signing in whoever
 			// clicked the link gives that person the one session that is
 			// kept; without it the owner of the address would be left
 			// without any way in.
@@ -453,6 +393,8 @@ export function createAuth() {
 			}),
 		],
 	});
+	serverContext = () => instance.$context;
+	return instance;
 }
 
 export const auth = createAuth();

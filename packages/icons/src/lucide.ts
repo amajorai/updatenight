@@ -20,6 +20,7 @@ export {
 	Filter,
 	GitFork,
 	Globe,
+	KeyRound,
 	LayoutGrid,
 	List,
 	Loader2,

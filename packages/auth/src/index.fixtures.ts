@@ -54,6 +54,7 @@ export const getSession = mock(
 );
 
 export interface AuthOptions {
+	account: { accountLinking: Row };
 	advanced: {
 		crossSubDomainCookies?: { domain: string; enabled: boolean };
 		defaultCookieAttributes: Row;
@@ -67,6 +68,14 @@ export interface AuthOptions {
 			};
 		};
 	};
+	emailAndPassword: {
+		enabled: boolean;
+		revokeSessionsOnPasswordReset?: boolean;
+		sendResetPassword: (input: {
+			url: string;
+			user: { email: string; id: string };
+		}) => Promise<void>;
+	};
 	emailVerification: {
 		autoSignInAfterVerification?: boolean;
 		sendVerificationEmail: (input: {
@@ -75,6 +84,7 @@ export interface AuthOptions {
 		}) => Promise<void>;
 	};
 	trustedOrigins: (request?: Request) => string[];
+	user: { validateUserInfo: unknown };
 }
 let authOptions: AuthOptions | undefined;
 
@@ -120,6 +130,9 @@ export const sendMagicLink = mock(async (_to: Row, _url: string) => undefined);
 export const sendAccountVerification = mock(
 	async (_to: Row, _url: string) => undefined
 );
+export const sendPasswordLink = mock(
+	async (_to: Row, _url: string) => undefined
+);
 export let sentEmail: { html: string; subject: string; to: string } | undefined;
 
 mock.module("@updatenight/db", () => ({
@@ -130,6 +143,7 @@ mock.module("@updatenight/env/server", () => ({ env }));
 mock.module("@updatenight/email", () => ({
 	sendAccountVerification,
 	sendMagicLink,
+	sendPasswordLink,
 	sendWelcome,
 }));
 mock.module("@updatenight/email/client", () => ({
@@ -270,6 +284,7 @@ beforeEach(() => {
 	sendWelcome.mockClear();
 	sendMagicLink.mockClear();
 	sendAccountVerification.mockClear();
+	sendPasswordLink.mockClear();
 });
 
 afterEach(() => {

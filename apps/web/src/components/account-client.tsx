@@ -6,8 +6,9 @@ import { Input } from "@updatenight/ui/components/input";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AuthErrorNotice } from "@/src/components/auth-error-notice";
 import {
 	PANEL,
 	PRIMARY_ACTION,
@@ -15,6 +16,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { SignInMethods } from "@/src/components/sign-in-methods";
 import { updateProfileAction } from "@/src/lib/profile-actions";
 
 interface UserData {
@@ -213,9 +215,15 @@ export function AccountClient({
 		<PageShell className="space-y-5" width="narrow">
 			<PageHeader
 				className="mb-6"
-				subtitle="Your profile, plan and usage."
+				subtitle="Your profile, sign-in methods, plan and usage."
 				title="Account"
 			/>
+
+			{/* Why a GitHub or Google sign-in was not connected, if it was not.
+			    No margin of its own: the page's space-y-5 spaces it. */}
+			<Suspense>
+				<AuthErrorNotice className="" />
+			</Suspense>
 
 			<div className={PANEL}>
 				<h2 className={`${SECTION_TITLE} mb-4`}>Profile</h2>
@@ -359,6 +367,10 @@ export function AccountClient({
 					ref={fileInputRef}
 					type="file"
 				/>
+			</div>
+
+			<div className={PANEL}>
+				<SignInMethods email={user.email} />
 			</div>
 
 			<div className={PANEL}>

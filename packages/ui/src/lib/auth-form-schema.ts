@@ -18,5 +18,16 @@ export const signUpSchema = z.object({
 	password,
 });
 
+/** "Forgot password": the address the password link is mailed to. */
+export const passwordLinkSchema = z.object({ email });
+
+/** The page the password link opens: the new password, typed twice. */
+export const newPasswordSchema = z
+	.object({ password, repeat: z.string() })
+	.refine((value) => value.password === value.repeat, {
+		message: "The two passwords are not the same",
+		path: ["repeat"],
+	});
+
 export type SignInValues = z.infer<typeof signInSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;

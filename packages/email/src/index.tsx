@@ -4,6 +4,7 @@ import { resend } from "./client.ts";
 import { DigestEmail } from "./templates/digest.tsx";
 import { FoundingThankYouEmail } from "./templates/founding-thank-you.tsx";
 import { MagicLinkEmail } from "./templates/magic-link.tsx";
+import { PasswordLinkEmail } from "./templates/password-link.tsx";
 import { VerifyAccountEmail } from "./templates/verify-account.tsx";
 import { WelcomeEmail } from "./templates/welcome.tsx";
 
@@ -48,6 +49,22 @@ export async function sendAccountVerification(
 		from: FROM,
 		to: user.email,
 		subject: "Did you create an Update Night account?",
+		html,
+	});
+}
+
+// The link of "Forgot password" and of "Set a password". Anybody can ask for
+// it for any address, so it says that a password was asked for and that
+// nothing changes unless the reader opens it.
+export async function sendPasswordLink(
+	user: Pick<User, "email">,
+	url: string
+): Promise<void> {
+	const html = await render(<PasswordLinkEmail email={user.email} url={url} />);
+	await resend.emails.send({
+		from: FROM,
+		to: user.email,
+		subject: "Set your Update Night password",
 		html,
 	});
 }

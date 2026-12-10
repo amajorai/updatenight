@@ -5,6 +5,7 @@ import { Button } from "@updatenight/ui/components/button";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { authClient } from "@/src/lib/auth-client";
+import { authRequestError, PROVIDER_PARAM } from "@/src/lib/auth-errors";
 import { requireConnection } from "@/src/lib/offline/use-online";
 
 /** "Continue with GitHub" on the login and signup pages. */
@@ -45,12 +46,13 @@ export function GitHubSignInButton({
 			await authClient.signIn.social(
 				{
 					callbackURL: `${window.location.origin}${returnPath}`,
-					errorCallbackURL: `${window.location.origin}${errorPage}?redirect=${encodeURIComponent(returnPath)}`,
+					// On failure the page says why (auth-error-notice.tsx).
+					errorCallbackURL: `${window.location.origin}${errorPage}?redirect=${encodeURIComponent(returnPath)}&${PROVIDER_PARAM}=github`,
 					provider: "github",
 				},
 				{
 					onError: (error) => {
-						showError(error.error.message || errorMessage);
+						showError(authRequestError(error.error, errorMessage));
 					},
 				}
 			);

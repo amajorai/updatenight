@@ -1,7 +1,13 @@
 import type { Notifier } from "./notifier";
 
+interface AuthError {
+	code?: string;
+	message?: string;
+	statusText: string;
+}
+
 interface AuthErrorContext {
-	error: { message?: string; statusText: string };
+	error: AuthError;
 }
 
 /**
@@ -10,19 +16,24 @@ interface AuthErrorContext {
  */
 export function emailAuthCallbacks({
 	beforeRedirect,
+	describeError,
 	notify,
 	returnPath,
 	successMessage,
 }: {
 	/** Runs after the success toast and before the page changes. */
 	beforeRedirect?: () => Promise<unknown>;
+	/** The app's own words for a failed request; without it the server's message is shown. */
+	describeError?: (error: AuthError) => string;
 	notify: Notifier;
 	returnPath: string;
 	successMessage: string;
 }) {
 	return {
 		onError: ({ error }: AuthErrorContext) => {
-			notify.error(error.message || error.statusText);
+			notify.error(
+				describeError?.(error) ?? (error.message || error.statusText)
+			);
 		},
 		onSuccess: async () => {
 			notify.success(successMessage);
