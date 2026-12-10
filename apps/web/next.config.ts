@@ -141,7 +141,11 @@ const nextConfig: NextConfig = {
 			],
 			fallback: api
 				? [
-						{ source: "/api/:path*", destination: `${api}/api/:path*` },
+						// Not /api/v1: the old newsletter's paths (legacy-newsletter-paths.json).
+						{
+							source: "/api/:group((?!v1(?:/|$))[^/]+)/:path*",
+							destination: `${api}/api/:group/:path*`,
+						},
 					]
 				: [],
 		});

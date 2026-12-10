@@ -1,15 +1,15 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { savedEnv, setEnv } from "@updatenight/config/testing/saved-env";
 import { fakeFetch } from "../testing/fake-fetch";
 import { isOfflineError } from "./api-error";
 import { resetOnlineForTest } from "./offline/online";
 
 const SERVER = "https://api.example.test";
-// The client reads the API host when it is loaded.
+// The client reads the API host on each call (src/lib/api-base.ts).
 const serverEnv = savedEnv("NEXT_PUBLIC_SERVER_URL");
 setEnv("NEXT_PUBLIC_SERVER_URL", SERVER);
 const { apiDelete, apiGet, apiPatch, apiPost, apiPut } = await import("./api");
-serverEnv.restore();
+afterAll(() => serverEnv.restore());
 
 const { answer, calls } = fakeFetch();
 const realNavigator = globalThis.navigator;

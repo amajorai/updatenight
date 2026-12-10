@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { apiBase } from "@/src/lib/api-base";
 import { authClient } from "@/src/lib/auth-client";
 import { refreshCatalogWhenIdle } from "@/src/lib/offline/catalog-store";
 import { shouldRegister } from "@/src/lib/offline/config";
