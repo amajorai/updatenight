@@ -134,7 +134,10 @@ const nextConfig: NextConfig = {
 	// OAuth callback that reached its own host here too (apps/server/src/
 	// web-handoff.ts).
 	rewrites() {
-		const api = process.env.NEXT_PUBLIC_SERVER_URL?.replace(TRAILING_SLASHES, "");
+		const api = process.env.NEXT_PUBLIC_SERVER_URL?.replace(
+			TRAILING_SLASHES,
+			""
+		);
 		return Promise.resolve({
 			beforeFiles: [],
 			afterFiles: [
