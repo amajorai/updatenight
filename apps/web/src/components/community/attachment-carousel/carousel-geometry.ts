@@ -17,13 +17,24 @@
 
 import { clamp, mix } from "./carousel-motion";
 
-/** One photo as the feed gives it. */
+/**
+ * One piece of media as the feed gives it: a photo unless `kind` says it is
+ * a video file or an embedded player (YouTube, Vimeo). Width and height are
+ * 0 when unknown.
+ */
 export interface CarouselPhoto {
 	alt: string;
 	height: number;
+	kind?: "embed" | "image" | "video";
+	/** The still of a video or an embed, shown until it plays. */
+	poster?: string;
 	url: string;
 	width: number;
 }
+
+/** Whether a piece of media moves: a video file or an embedded player. */
+export const isMoving = (photo: CarouselPhoto) =>
+	photo.kind === "video" || photo.kind === "embed";
 
 /** Full: the photos lean and shrink behind. Plain: less motion, a flat slide. */
 export type CarouselMotion = "full" | "plain";
@@ -190,7 +201,8 @@ const FRAME_RATIO_MAX = 16 / 9;
  */
 export function frameRatio(width: number, height: number): number {
 	if (!(width > 0 && height > 0)) {
-		return 1;
+		// Unknown, as for a story's picture: the shape most link pictures have.
+		return FRAME_RATIO_MAX;
 	}
 	return clamp(width / height, FRAME_RATIO_MIN, FRAME_RATIO_MAX);
 }

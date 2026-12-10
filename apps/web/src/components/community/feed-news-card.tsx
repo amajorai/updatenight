@@ -2,8 +2,7 @@
 
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, Newspaper } from "lucide-react";
-import Image from "next/image";
-import { useState } from "react";
+import { useMemo } from "react";
 import {
 	CARD_MENU_TRIGGER,
 	CardFeedbackMenu,
@@ -15,11 +14,14 @@ import type { NewsStory } from "@/src/components/news/news-card";
 import {
 	OutletLink,
 	OutletPicture,
+	outletName,
 	outletPictureUrl,
 } from "@/src/components/news/outlet-link";
 import { TimeAgo } from "@/src/components/time-ago";
+import { storyMedia } from "@/src/lib/media";
 import { sourceHost, withRef } from "@/src/lib/news";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
+import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 
 /**
  * One row of the home feed: who on the left, what they say on the right.
@@ -83,9 +85,10 @@ function SourceTile({ story }: { story: NewsStory }) {
 
 /**
  * A news story in the home feed, as a row like a post: the source where a
- * person's picture would be, then the story as plain words (its headline
- * and two lines of summary) with a small picture beside them and the site
- * it links to under them. No box around it. The whole row opens it.
+ * person's picture would be, then the story's pictures and videos on top
+ * (a stack, like a post's photos, where a video plays muted while it is in
+ * front), then its headline, two lines of summary and the site it links to.
+ * No box around it. The rest of the row opens the story.
  */
 export function FeedNewsCard({
 	priority,
@@ -93,7 +96,7 @@ export function FeedNewsCard({
 	story,
 	surface = "feed",
 }: {
-	/** Load the picture at once: for the first story, which is on screen. */
+	/** Load the first picture at once: for the first story, which is on screen. */
 	priority?: boolean;
 	/** Why For you shows the story, e.g. "From The Verge, which you follow". */
 	reason?: string;
@@ -111,10 +114,7 @@ export function FeedNewsCard({
 		},
 		surface
 	);
-	// A picture that fails to load leaves the clipping as words only, not
-	// a broken-image mark.
-	const [broken, setBroken] = useState(false);
-	const picture = broken ? undefined : story.image;
+	const media = useMemo(() => storyMedia(story), [story]);
 	const host = sourceHost(story.sourceUrl);
 	if (feedback.gone) {
 		return null;
@@ -143,68 +143,39 @@ export function FeedNewsCard({
 						label="More for this story"
 					/>
 				</div>
-				<div className="mt-1.5">
-					<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3.5 gap-y-2">
-						<h3
-							className={cn(
-								"line-clamp-3 min-w-0 text-pretty font-semibold text-[16px] text-foreground leading-snug",
-								// On a phone the headline takes the whole width, and the
-								// picture sits beside the summary under it.
-								picture && story.summary && "col-span-2 sm:col-span-1",
-								!picture && "col-span-2"
-							)}
-						>
-							<a
-								className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
-								href={withRef(story.sourceUrl)}
-								rel="noopener noreferrer"
-								target="_blank"
-							>
-								{story.title}
-								<span className="sr-only"> (opens in a new tab)</span>
-							</a>
-						</h3>
-						{picture && (
-							<div
-								className={cn(
-									"relative col-start-2 h-[66px] w-[88px] shrink-0 self-start overflow-hidden rounded-xl bg-frame sm:h-[84px] sm:w-28",
-									story.summary
-										? "row-start-2 sm:row-span-2 sm:row-start-1"
-										: "row-start-1"
-								)}
-							>
-								<Image
-									alt=""
-									className="object-cover"
-									fill
-									onError={() => setBroken(true)}
-									priority={priority}
-									sizes="112px"
-									src={picture}
-								/>
-							</div>
-						)}
-						{story.summary && (
-							<p
-								className={cn(
-									"self-start text-[14px] text-foreground/55 leading-[1.45]",
-									picture
-										? "col-start-1 row-start-2 line-clamp-3 sm:line-clamp-2"
-										: "col-span-2 line-clamp-2"
-								)}
-							>
-								{story.summary}
-							</p>
-						)}
+				{media.length > 0 && (
+					// Over the row's link, so a tap on the media opens the media.
+					<div className="relative z-[1] mt-2.5 mb-1">
+						<AttachmentCarousel
+							author={outletName(story)}
+							eager={priority}
+							photos={media}
+						/>
 					</div>
-					{host && (
-						<p className="mt-2.5 flex items-center gap-1 font-medium text-[13px] text-foreground/55 transition-colors duration-200 group-hover/row:text-foreground">
-							<ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
-							<span className="truncate">{host}</span>
-						</p>
-					)}
-					<MoreLikeThisNote className="mt-2.5" feedback={feedback} />
-				</div>
+				)}
+				<h3 className="mt-1.5 line-clamp-3 min-w-0 text-pretty font-semibold text-[16px] text-foreground leading-snug">
+					<a
+						className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+						href={withRef(story.sourceUrl)}
+						rel="noopener noreferrer"
+						target="_blank"
+					>
+						{story.title}
+						<span className="sr-only"> (opens in a new tab)</span>
+					</a>
+				</h3>
+				{story.summary && (
+					<p className="mt-1 line-clamp-2 text-[14px] text-foreground/55 leading-[1.45]">
+						{story.summary}
+					</p>
+				)}
+				{host && (
+					<p className="mt-2.5 flex items-center gap-1 font-medium text-[13px] text-foreground/55 transition-colors duration-200 group-hover/row:text-foreground">
+						<ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
+						<span className="truncate">{host}</span>
+					</p>
+				)}
+				<MoreLikeThisNote className="mt-2.5" feedback={feedback} />
 			</div>
 		</article>
 	);

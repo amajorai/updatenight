@@ -161,6 +161,6 @@ describe("turning the carousel", () => {
 		expect(frameRatio(1200, 800)).toBe(1.5);
 		expect(frameRatio(1000, 3000)).toBe(0.8);
 		expect(frameRatio(4000, 1000)).toBe(16 / 9);
-		expect(frameRatio(0, 0)).toBe(1);
+		expect(frameRatio(0, 0)).toBe(16 / 9);
 	});
 });

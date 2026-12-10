@@ -9,7 +9,9 @@
 import type { PointerEvent } from "react";
 import { useRef, useState } from "react";
 import type { CarouselPhoto } from "./carousel-geometry";
+import { isMoving } from "./carousel-geometry";
 import { clamp, useSpring } from "./carousel-motion";
+import { MovingPicture } from "./moving-picture";
 
 /**
  * How far the photo leans at its edge under the pointer, in degrees. Kept
@@ -29,15 +31,24 @@ const DENT = 0.22;
  */
 export function CarouselCard({
 	asleep,
+	eager = false,
 	off = false,
+	onBroken,
 	photo,
+	playing = false,
 	still,
 }: {
 	/** Off screen: springs settle at once and run no frame loop. */
 	asleep: boolean;
+	/** Load the picture at once: the first one of the first story on screen. */
+	eager?: boolean;
+	/** The picture failed to load, so the stack can leave it out. */
+	onBroken?: () => void;
 	/** True while a finger turns the carousel: carried, not pressed. */
 	off?: boolean;
 	photo: CarouselPhoto;
+	/** A video or an embed plays, muted and looped: on screen and in front. */
+	playing?: boolean;
 	/** Less motion asked for: no lean and no spring. */
 	still: boolean;
 }) {
@@ -93,17 +104,22 @@ export function CarouselCard({
 						}
 			}
 		>
-			{/* biome-ignore lint/performance/noImgElement: feed photos are served from the public bucket on its own domain */}
-			<img
-				alt={photo.alt}
-				className="un-car-photo"
-				decoding="async"
-				draggable={false}
-				height={photo.height}
-				loading="lazy"
-				src={photo.url}
-				width={photo.width}
-			/>
+			{isMoving(photo) ? (
+				<MovingPicture photo={photo} playing={playing} />
+			) : (
+				// biome-ignore lint/performance/noImgElement: feed photos are served from the public bucket on its own domain
+				<img
+					alt={photo.alt}
+					className="un-car-photo"
+					decoding="async"
+					draggable={false}
+					height={photo.height || undefined}
+					loading={eager ? "eager" : "lazy"}
+					onError={onBroken}
+					src={photo.url}
+					width={photo.width || undefined}
+				/>
+			)}
 			{!resting && (
 				<span
 					aria-hidden="true"

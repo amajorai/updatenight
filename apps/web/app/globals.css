@@ -9,6 +9,20 @@
 @import "../src/styles/scrollbars.css";
 @source "../../node_modules/streamdown/dist/*.js";
 
+/* The video player (src/components/video-player, videoCn): its scrim and the
+   backdrop behind a letterboxed video. Black in both themes. */
+:root {
+	--player-scrim: oklch(0 0 0 / 60%);
+	--player-backdrop: oklch(0 0 0);
+}
+.dark {
+	--player-scrim: oklch(0 0 0 / 70%);
+}
+@theme inline {
+	--color-player-scrim: var(--player-scrim);
+	--color-player-backdrop: var(--player-backdrop);
+}
+
 @layer base {
 	body {
 		font-family: var(--font-geist-sans), sans-serif;

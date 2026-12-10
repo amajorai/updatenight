@@ -31,6 +31,7 @@
       "!apps/extension",
       "!apps/cli",
       "!apps/mcp/src/ui",
+      "!apps/web/src/components/video-player",
       "!.claude",
       "!**/*.css"
     ]

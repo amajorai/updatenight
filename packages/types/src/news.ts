@@ -49,6 +49,27 @@ export const NEWS_IMAGE_SKIPS = [
 
 export type NewsImageSkip = (typeof NEWS_IMAGE_SKIPS)[number];
 
+/** What one piece of a story's media is. */
+export const NEWS_MEDIA_KINDS = ["image", "video", "embed"] as const;
+
+export type NewsMediaKind = (typeof NEWS_MEDIA_KINDS)[number];
+
+/**
+ * One picture or video of a news story, in the order the story shows them.
+ * An image is our own stored copy. A video is a file the source serves
+ * (mp4, webm or an HLS playlist). An embed is a player page the source is
+ * on, such as a YouTube or Vimeo video, played in the provider's own frame.
+ */
+export interface NewsMedia {
+	alt?: string;
+	height?: number;
+	kind: NewsMediaKind;
+	/** The still shown before a video or an embed plays. */
+	poster?: string;
+	url: string;
+	width?: number;
+}
+
 /** The publisher profile of the outlet a story comes from. */
 export interface NewsOutlet {
 	logo?: string;
@@ -62,6 +83,11 @@ export interface NewsItem {
 	/** Absolute https URL of the story's picture, a copy in our storage. */
 	image?: string;
 	ingestedAt: Date;
+	/**
+	 * Every picture and video of the story, first one first. Unset on stories
+	 * stored before stories had more than one; `image` is then the only one.
+	 */
+	media?: NewsMedia[];
 	/** Unset when the story's address names no outlet, or before it is linked. */
 	outlet?: NewsOutlet;
 	postedAt: Date;

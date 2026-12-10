@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Two to four photos on a turntable seen from the front: the front photo
+ * Two to six photos or videos on a turntable seen from the front: the front photo
  * fills the frame, the others lean behind it. A drag, a flick, the arrow keys
  * or the arrows on hover turn it. Adapted from Bencho's Carousel block (MIT,
  * Lorenzo Cabra, https://github.com/cabralorenzo/bencho, see LICENSE in this
@@ -21,6 +21,7 @@ import {
 	type CarouselMotion,
 	type CarouselPhoto,
 	frontIndex,
+	isMoving,
 	keyStep,
 	PULL_PER_FRAME,
 	slotTransform,
@@ -62,10 +63,16 @@ function photoUnder(target: EventTarget): number | null {
 }
 
 export function CarouselRing({
+	eager = false,
 	label,
+	onBroken,
 	onOpen,
 	photos,
 }: {
+	/** Load the front picture at once. */
+	eager?: boolean;
+	/** A picture failed to load. */
+	onBroken?: (url: string) => void;
 	/** Names the group for screen readers, such as whose photos these are. */
 	label: string;
 	/** The front photo was clicked or Enter was pressed on it. */
@@ -225,6 +232,7 @@ export function CarouselRing({
 	}
 
 	const shape = { "--un-car-depth": count - 1 } as CSSProperties;
+	const photosOnly = !photos.some(isMoving);
 
 	return (
 		<div className="un-car-ring" ref={root} style={shape}>
@@ -264,8 +272,11 @@ export function CarouselRing({
 						>
 							<CarouselCard
 								asleep={!inView}
+								eager={eager && index === 0}
 								off={held}
+								onBroken={() => onBroken?.(photo.url)}
 								photo={photo}
+								playing={inView && !held && !still && index === front}
 								still={still}
 							/>
 						</div>
@@ -274,7 +285,7 @@ export function CarouselRing({
 			</div>
 			{/* Pointer shortcuts on a desktop; the keyboard has the arrow keys. */}
 			<button
-				aria-label="Previous photo"
+				aria-label={photosOnly ? "Previous photo" : "Previous"}
 				className="un-car-arrow"
 				data-side="previous"
 				onClick={() => step(-1)}
@@ -284,7 +295,7 @@ export function CarouselRing({
 				<ChevronLeft aria-hidden="true" className="size-4" />
 			</button>
 			<button
-				aria-label="Next photo"
+				aria-label={photosOnly ? "Next photo" : "Next"}
 				className="un-car-arrow"
 				data-side="next"
 				onClick={() => step(1)}
@@ -303,7 +314,8 @@ export function CarouselRing({
 				))}
 			</div>
 			<p aria-live="polite" className="sr-only">
-				Photo {front + 1} of {count}
+				{photosOnly ? "Photo " : ""}
+				{front + 1} of {count}
 			</p>
 		</div>
 	);

@@ -2,6 +2,7 @@ import {
 	NEWS_CATEGORIES,
 	NEWS_IMAGE_SKIPS,
 	NEWS_IMAGE_SOURCES,
+	NEWS_MEDIA_KINDS,
 } from "@updatenight/types/news";
 import mongoose from "mongoose";
 
@@ -71,6 +72,23 @@ const newsSchema = new Schema(
 		// The address the picture was taken from. A site that gives the same
 		// picture to 5 or more stories gives its default, not a story picture.
 		imageOrigin: { type: String },
+		// Every picture and video of the story, first one first (images are
+		// our own copies, videos and embeds play from the source). Unset on
+		// stories stored before this; `image` is then the only picture.
+		media: {
+			type: [
+				{
+					_id: false,
+					kind: { type: String, enum: NEWS_MEDIA_KINDS, required: true },
+					url: { type: String, required: true },
+					poster: { type: String },
+					width: { type: Number },
+					height: { type: Number },
+					alt: { type: String },
+				},
+			],
+			default: undefined,
+		},
 	},
 	{ timestamps: true }
 );

@@ -1,7 +1,9 @@
+import type { NewsMedia } from "@updatenight/types/news";
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import { cn } from "@updatenight/ui/lib/utils";
 import Image from "next/image";
 import { TimeAgo } from "@/src/components/time-ago";
+import { storyMedia } from "@/src/lib/media";
 import { NEWS_CATEGORY_LABELS, withRef } from "@/src/lib/news";
 import {
 	OutletLink,
@@ -9,11 +11,14 @@ import {
 	outletName,
 	type StorySource,
 } from "./outlet-link";
+import { StoryMotion } from "./story-motion";
 
 export interface NewsStory extends StorySource {
 	_id: string;
 	category?: string;
 	image?: string;
+	/** Every picture and video of the story; older stories have only `image`. */
+	media?: NewsMedia[];
 	postedAt: string;
 	summary: string;
 	title: string;
@@ -34,7 +39,12 @@ function StoryPicture({
 	sizes: string;
 	story: NewsStory;
 }) {
-	if (story.image) {
+	// The story's first picture or video; the feed shows all of them.
+	const first = storyMedia(story)[0];
+	if (first && first.kind !== "image") {
+		return <StoryMotion photo={first} />;
+	}
+	if (first) {
 		return (
 			<Image
 				alt=""
@@ -42,7 +52,7 @@ function StoryPicture({
 				fill
 				priority={priority}
 				sizes={sizes}
-				src={story.image}
+				src={first.url}
 			/>
 		);
 	}

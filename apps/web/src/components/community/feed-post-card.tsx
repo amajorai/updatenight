@@ -7,7 +7,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, MessageCircle, Send } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
 	CardFeedbackMenu,
@@ -20,6 +20,7 @@ import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { TimeAgo } from "@/src/components/time-ago";
 import { apiPost } from "@/src/lib/api";
+import { postMedia } from "@/src/lib/media";
 import { hashtagsOf } from "@/src/lib/post-markdown";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
@@ -88,7 +89,11 @@ export function FeedPostCard({
 		},
 		surface
 	);
-	const photos = initialPost.attachments ?? [];
+	// Its photos, then the YouTube and Vimeo videos its text links to.
+	const photos = useMemo(
+		() => postMedia(initialPost.attachments ?? [], initialPost.body),
+		[initialPost.attachments, initialPost.body]
+	);
 	const [liked, setLiked] = useState(initialPost.liked);
 	const [likeCount, setLikeCount] = useState(initialPost.likeCount);
 	const [commentCount, setCommentCount] = useState(initialPost.commentCount);

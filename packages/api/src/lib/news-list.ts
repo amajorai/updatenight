@@ -14,7 +14,7 @@ export const PUBLISHED_NEWS: Filter = { status: "published" };
 
 /** Fields a news list item carries by default; `fields=full` returns all. */
 export const NEWS_LIST_FIELDS =
-	"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters image";
+	"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters image media";
 
 // What a list query reads: the list fields and the reference to the outlet,
 // which the answer swaps for the outlet's profile.
