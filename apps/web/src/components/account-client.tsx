@@ -218,9 +218,10 @@ export function AccountClient({
 				title="Account"
 			/>
 
-			{/* Why a GitHub or Google sign-in was not connected, if it was not. */}
+			{/* Why a GitHub or Google sign-in was not connected, if it was not.
+			    No margin of its own: the page's space-y-5 spaces it. */}
 			<Suspense>
-				<AuthErrorNotice className="mb-0" />
+				<AuthErrorNotice className="" />
 			</Suspense>
 
 			<div className={PANEL}>

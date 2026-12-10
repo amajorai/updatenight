@@ -42,13 +42,22 @@ function methodName(id: SignInMethodId): string {
 	return id === PASSWORD_METHOD ? "Email and password" : PROVIDER_NAMES[id];
 }
 
-function methodState(row: SignInMethodRow, email: string): string {
+function methodState(row: SignInMethodRow): string {
 	if (row.id === PASSWORD_METHOD) {
-		return row.connected
-			? `Sign in with ${email} and your password`
-			: "No password yet. We email you a link to choose one.";
+		return row.connected ? "Password set" : "No password yet";
 	}
 	return row.connected ? "Connected" : "Not connected";
+}
+
+/** The button words: `short` on phones, `full` from the sm breakpoint. */
+function actionLabel(row: SignInMethodRow): { full: string; short: string } {
+	if (row.id === PASSWORD_METHOD) {
+		return row.connected
+			? { full: "Change password", short: "Change" }
+			: { full: "Set a password", short: "Set" };
+	}
+	const words = row.connected ? "Disconnect" : "Connect";
+	return { full: words, short: words };
 }
 
 /** Why the button of a connected provider is off, if it is. */
@@ -56,7 +65,34 @@ function lockedReason(row: SignInMethodRow): string | undefined {
 	if (row.id === PASSWORD_METHOD || !row.connected || row.canDisconnect) {
 		return;
 	}
-	return "This is the only way into your account. Add another before you disconnect it.";
+	return "Your only way in. Add another first.";
+}
+
+/** One sign-in of the account, as GET /list-accounts returns it. */
+interface LinkedAccount {
+	/** better-auth's own id of the sign-in, which /unlink-account takes. */
+	id: string;
+	providerId: string;
+}
+
+/**
+ * Removes every sign-in of `provider` from the account. Returns the first
+ * error, or null when all are gone.
+ */
+async function unlinkProvider(
+	accounts: readonly LinkedAccount[],
+	provider: SignInMethodId
+): Promise<{ code?: string; message?: string } | null> {
+	const answers = await Promise.all(
+		accounts
+			.filter((account) => account.providerId === provider)
+			.map((account) =>
+				authClient
+					.unlinkAccount({ accountId: account.id })
+					.catch(() => ({ error: { message: "Try again in a moment." } }))
+			)
+	);
+	return answers.find((answer) => answer.error)?.error ?? null;
 }
 
 /**
@@ -72,7 +108,7 @@ function lockedReason(row: SignInMethodRow): string | undefined {
  */
 export function SignInMethods({ email }: { email: string }) {
 	const online = useOnline();
-	const [linked, setLinked] = useState<string[] | null>(null);
+	const [accounts, setAccounts] = useState<LinkedAccount[] | null>(null);
 	const [registered, setRegistered] = useState<
 		Awaited<ReturnType<typeof loadSignInProviders>>
 	>([]);
@@ -81,16 +117,16 @@ export function SignInMethods({ email }: { email: string }) {
 
 	const load = useCallback(async () => {
 		setLoadError(false);
-		const [accounts, providers] = await Promise.all([
+		const [answer, providers] = await Promise.all([
 			authClient.listAccounts().catch(() => null),
 			loadSignInProviders(),
 		]);
 		setRegistered(providers);
-		if (!accounts || accounts.error || !Array.isArray(accounts.data)) {
+		if (!answer || answer.error || !Array.isArray(answer.data)) {
 			setLoadError(true);
 			return;
 		}
-		setLinked(accounts.data.map((account) => account.providerId));
+		setAccounts(answer.data.map(({ id, providerId }) => ({ id, providerId })));
 	}, []);
 
 	useEffect(() => {
@@ -136,9 +172,7 @@ export function SignInMethods({ email }: { email: string }) {
 
 	async function disconnect(provider: Exclude<SignInMethodId, "credential">) {
 		setBusy(provider);
-		const { error } = await authClient
-			.unlinkAccount({ providerId: provider })
-			.catch(() => ({ error: { message: "Try again in a moment." } }));
+		const error = await unlinkProvider(accounts ?? [], provider);
 		setBusy(null);
 		if (error) {
 			toast.error(`${PROVIDER_NAMES[provider]} was not disconnected`, {
@@ -157,14 +191,12 @@ export function SignInMethods({ email }: { email: string }) {
 		return row.connected ? disconnect(row.id) : connect(row.id);
 	}
 
-	function actionLabel(row: SignInMethodRow): string {
-		if (row.id === PASSWORD_METHOD) {
-			return row.connected ? "Change password" : "Set a password";
-		}
-		return row.connected ? "Disconnect" : "Connect";
-	}
-
-	const rows = linked ? signInMethodRows(linked, registered) : [];
+	const rows = accounts
+		? signInMethodRows(
+				accounts.map((account) => account.providerId),
+				registered
+			)
+		: [];
 
 	return (
 		<section
@@ -186,12 +218,14 @@ export function SignInMethods({ email }: { email: string }) {
 					</Button>
 				</div>
 			)}
-			{!(loadError || linked) && (
+			{!(loadError || accounts) && (
 				<p className="text-muted-foreground text-sm">Loading…</p>
 			)}
 			<ul className="divide-y divide-border/60">
 				{rows.map((row) => {
 					const reason = lockedReason(row);
+					const label = actionLabel(row);
+					const working = busy === row.id;
 					return (
 						<li
 							className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
@@ -206,17 +240,25 @@ export function SignInMethods({ email }: { email: string }) {
 									{methodName(row.id)}
 								</p>
 								<p className="text-muted-foreground text-xs">
-									{reason ?? methodState(row, email)}
+									{reason ?? methodState(row)}
 								</p>
 							</div>
 							<Button
+								aria-label={working ? undefined : label.full}
 								disabled={!online || busy !== null || reason !== undefined}
 								onClick={() => onAction(row)}
 								size="sm"
 								type="button"
 								variant={row.connected ? "outline" : "default"}
 							>
-								{busy === row.id ? "Working…" : actionLabel(row)}
+								{working ? (
+									"Working…"
+								) : (
+									<>
+										<span className="sm:hidden">{label.short}</span>
+										<span className="max-sm:hidden">{label.full}</span>
+									</>
+								)}
 							</Button>
 						</li>
 					);
