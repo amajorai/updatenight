@@ -21,6 +21,7 @@ import { useViewer } from "@/src/lib/use-viewer";
 import { EmptyState } from "./empty-state";
 import { FeedNewsCard } from "./feed-news-card";
 import { FeedPostCard } from "./feed-post-card";
+import { ForYouFeed } from "./for-you-feed";
 import { type ComposerViewer, PostComposer } from "./post-composer";
 import { WelcomeBanner, type WelcomePick } from "./welcome-banner";
 
@@ -116,6 +117,10 @@ export function FeedClient({
 	const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
 	// A new number each time switched posts arrive, so they rise in again.
 	const [arrival, setArrival] = useState(0);
+	// Stories For you already shows over the feed.
+	const [forYouStories, setForYouStories] = useState<Set<string>>(
+		() => new Set()
+	);
 	const latest = useRef(initialSort);
 	const busy = useRef(false);
 	const sentinel = useRef<HTMLDivElement>(null);
@@ -254,6 +259,11 @@ export function FeedClient({
 	}, [done, loadMore, status]);
 
 	const empty = posts.items.length === 0 && news.items.length === 0;
+	const forYou = sort === "trending";
+	const surface = forYou ? "for-you" : "feed";
+	const feedNews = forYou
+		? news.items.filter((story) => !forYouStories.has(story._id))
+		: news.items;
 
 	return (
 		<div className="relative">
@@ -276,6 +286,15 @@ export function FeedClient({
 				{/* Visitors read the feed. Only a signed-in person gets the composer. */}
 				{viewer && <PostComposer projects={projects} viewer={viewer} />}
 
+				{forYou && (
+					<div className={cn(viewer && "mt-3")}>
+						<ForYouFeed
+							authenticated={Boolean(viewer)}
+							onStories={setForYouStories}
+						/>
+					</div>
+				)}
+
 				<div
 					aria-busy={switching || status === "loading" || undefined}
 					className={cn(
@@ -286,13 +305,14 @@ export function FeedClient({
 					)}
 					key={arrival}
 				>
-					{mixFeed(posts.items, news.items).map((item) => {
+					{mixFeed(posts.items, feedNews).map((item) => {
 						if (item.kind === "post") {
 							return (
 								<FeedPostCard
 									authenticated={Boolean(viewer)}
 									initialPost={item.post}
 									key={item.post.id}
+									surface={surface}
 								/>
 							);
 						}
@@ -301,6 +321,7 @@ export function FeedClient({
 								key={`news-${item.story._id}`}
 								priority={item.story === news.items[0]}
 								story={item.story}
+								surface={surface}
 							/>
 						);
 					})}

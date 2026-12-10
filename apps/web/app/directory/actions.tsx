@@ -52,6 +52,7 @@ export async function loadDirectoryPage(
 		});
 		return components.map((component) => (
 			<ComponentListCard
+				feedback="directory"
 				key={component.entry._id}
 				showChanged={showChanged}
 				{...component}
@@ -66,6 +67,11 @@ export async function loadDirectoryPage(
 		type: type.id,
 	});
 	return items.map((entry) => (
-		<CatalogEntryCard entry={entry} key={entry._id} showChanged={showChanged} />
+		<CatalogEntryCard
+			entry={entry}
+			feedback="directory"
+			key={entry._id}
+			showChanged={showChanged}
+		/>
 	));
 }

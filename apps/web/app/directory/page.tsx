@@ -359,12 +359,14 @@ export default async function DirectoryPage({
 					{data.items.map((entry) => (
 						<CatalogEntryCard
 							entry={entry}
+							feedback="directory"
 							key={entry._id}
 							showChanged={showChanged}
 						/>
 					))}
 					{data.components.map((component) => (
 						<ComponentListCard
+							feedback="directory"
 							key={component.entry._id}
 							showChanged={showChanged}
 							{...component}

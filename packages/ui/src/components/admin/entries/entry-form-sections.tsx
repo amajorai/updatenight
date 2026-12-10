@@ -190,7 +190,7 @@ export function EntryComponentFields({
 
 export function EntryBodyFields({ form, set }: EntryFormSectionProps) {
 	return (
-		<details className="group rounded-xl bg-foreground/[0.04]">
+		<details className="group motion-details rounded-xl bg-foreground/[0.04]">
 			<summary className="cursor-pointer select-none px-3 py-2 font-medium text-foreground/50 text-xs hover:text-foreground/70">
 				Body (detailed write-up)
 			</summary>

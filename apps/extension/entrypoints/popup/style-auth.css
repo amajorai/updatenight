@@ -2,93 +2,111 @@
 .auth-view {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 32px 24px;
-  gap: 20px;
-  min-height: 500px;
-  text-align: center;
+  height: 100%;
+  padding: 16px;
+  gap: 16px;
 }
 
-.auth-logo {
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  background: linear-gradient(135deg, #7c3aed, #a78bfa);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.auth-tagline {
-  font-size: 12px;
-  color: var(--text2);
-  max-width: 260px;
-  line-height: 1.6;
-}
-
-.auth-btn {
-  background: var(--accent);
-  border: none;
-  color: white;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 10px 24px;
-  border-radius: var(--radius);
-  cursor: pointer;
-  transition: background 0.15s;
-  width: 100%;
-  max-width: 240px;
-}
-.auth-btn:hover:not(:disabled) { background: var(--accent-hover); }
-.auth-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.auth-status {
-  font-size: 11px;
-  color: var(--text2);
+.auth-brand {
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 8px;
 }
+.auth-brand .brand-logo { width: 18px; height: 18px; }
 
-.auth-code {
-  font-family: monospace;
-  font-size: 18px;
-  letter-spacing: 0.15em;
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--accent-light);
-  padding: 8px 16px;
-  border-radius: var(--radius);
+.auth-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 4px;
 }
 
-/* Buttons */
+.auth-title {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.auth-tagline {
+  font-size: 13px;
+  color: var(--text-soft);
+  line-height: 1.55;
+  max-width: 300px;
+}
+
+.auth-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  background: var(--fill);
+  border-radius: calc(var(--radius) + 4px);
+}
+.auth-status .spinner { width: 18px; height: 18px; flex-shrink: 0; }
+.auth-status-title { font-weight: 500; }
+.auth-status-text { font-size: 12px; color: var(--muted-foreground); }
+
+.auth-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: color-mix(in oklch, var(--destructive) 10%, transparent);
+  color: var(--destructive);
+  font-size: 12px;
+}
+.auth-error .icon { margin-top: 1px; }
+
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.auth-btn { width: 100%; height: 40px; font-size: 14px; }
+
+.auth-fine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* Older views' buttons */
 .btn {
-  background: var(--accent);
+  background: var(--primary);
   border: none;
-  color: white;
+  color: var(--primary-foreground);
   font-size: 12px;
   font-weight: 500;
   padding: 6px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: opacity 0.15s;
 }
-.btn:hover:not(:disabled) { background: var(--accent-hover); }
+.btn:hover:not(:disabled) { opacity: 0.85; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .btn-ghost {
-  background: none;
-  border: 1px solid var(--border);
-  color: var(--text2);
-  font-size: 11px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
+  background: var(--fill-strong);
+  border: none;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 999px;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition: background 0.15s;
 }
-.btn-ghost:hover { border-color: var(--text2); color: var(--text); }
+.btn-ghost:hover { background: color-mix(in oklch, var(--foreground) 14%, transparent); }
 
 .loading-row {
   display: flex;
@@ -99,11 +117,10 @@
 
 .blurred-notice {
   padding: 12px;
-  background: var(--accent-light);
-  border: 1px solid var(--accent);
+  background: var(--fill);
   border-radius: var(--radius);
-  margin: 8px;
-  font-size: 11px;
-  color: var(--text2);
+  margin: 8px 12px;
+  font-size: 12px;
+  color: var(--text-soft);
   text-align: center;
 }

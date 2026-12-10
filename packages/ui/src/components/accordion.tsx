@@ -1,5 +1,5 @@
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
-import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
+import { IconChevronDown } from "@tabler/icons-react";
 import { cn } from "@updatenight/ui/lib/utils";
 
 function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
@@ -41,12 +41,9 @@ function AccordionTrigger({
 				{...props}
 			>
 				{children}
+				{/* One chevron that turns over on a spring (fold-outs.css). */}
 				<IconChevronDown
-					className="pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden"
-					data-slot="accordion-trigger-icon"
-				/>
-				<IconChevronUp
-					className="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline"
+					className="pointer-events-none shrink-0"
 					data-slot="accordion-trigger-icon"
 				/>
 			</AccordionPrimitive.Trigger>
@@ -61,7 +58,7 @@ function AccordionContent({
 }: AccordionPrimitive.Panel.Props) {
 	return (
 		<AccordionPrimitive.Panel
-			className="h-(--accordion-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0"
+			className="h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0"
 			data-slot="accordion-content"
 			{...props}
 		>

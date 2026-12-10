@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "./agent-ui.css";
 @import "./toast.css";
+@import "./springs.css";
+@import "./fold-outs.css";
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
 

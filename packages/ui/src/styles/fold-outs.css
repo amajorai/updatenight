@@ -1,0 +1,87 @@
+/*
+ * Fold-outs open and close on the springs of beui's bouncy accordion
+ * (springs.css) while each keeps its own look: only the motion lives here.
+ * Reduced motion makes every spring instant (springs.css).
+ */
+
+@layer components {
+	/*
+	 * Accordion panels (accordion.tsx) spring open to the height of their
+	 * content, a little past it and back, as beui's do. Base UI measures that
+	 * height into --accordion-panel-height and times the panel by these
+	 * transitions. The answer fades in and out on its own short curve.
+	 */
+	[data-slot="accordion-content"] {
+		transition:
+			height var(--spring-open-dur) var(--spring-open),
+			opacity var(--spring-fade-dur) var(--spring-fade);
+	}
+	[data-slot="accordion-content"][data-starting-style],
+	[data-slot="accordion-content"][data-ending-style] {
+		opacity: 0;
+	}
+	[data-slot="accordion-content"][data-ending-style] {
+		transition:
+			height var(--spring-close-dur) var(--spring-close),
+			opacity var(--spring-fade-dur) var(--spring-fade);
+	}
+
+	/* Closing, the rows below are pulled up past the rest point and settle.
+	   The header above the panel carries the pull: Base UI warns when a
+	   panel has an animation as well as its transitions. */
+	[data-slot="accordion-item"]
+		> :has(+ [data-slot="accordion-content"][data-ending-style]) {
+		animation: spring-close-pull var(--spring-close-dur) linear;
+	}
+
+	/* The chevron turns from a "v" to a "^" on a spring. */
+	[data-slot="accordion-trigger-icon"],
+	.motion-chevron {
+		transition: rotate var(--spring-chevron-dur) var(--spring-chevron);
+	}
+	[aria-expanded="true"] > [data-slot="accordion-trigger-icon"],
+	.motion-details[open] > summary .motion-chevron {
+		rotate: 180deg;
+	}
+}
+
+/*
+ * A hand-rolled <details> with the `motion-details` class springs open and
+ * shut like an accordion panel. The browser animates ::details-content to
+ * its `auto` height (interpolate-size); the content clips only while it
+ * moves. Browsers without interpolate-size open and close it at once, as
+ * before. Closed content stays content-visibility: hidden, so find in page
+ * still finds it.
+ */
+@supports (interpolate-size: allow-keywords) {
+	@layer components {
+		.motion-details {
+			interpolate-size: allow-keywords;
+		}
+
+		/* flow-root keeps the content's own top margin (mt-4 and the like)
+		   inside the moving box, so it grows with it instead of jumping. */
+		.motion-details::details-content {
+			display: flow-root;
+			block-size: 0;
+			overflow-y: clip;
+			opacity: 0;
+			transition:
+				block-size var(--spring-close-dur) var(--spring-close),
+				opacity var(--spring-fade-dur) var(--spring-fade),
+				overflow var(--spring-close-dur) step-start allow-discrete,
+				content-visibility var(--spring-close-dur) allow-discrete;
+		}
+
+		.motion-details[open]::details-content {
+			block-size: auto;
+			overflow-y: visible;
+			opacity: 1;
+			transition:
+				block-size var(--spring-open-dur) var(--spring-open),
+				opacity var(--spring-fade-dur) var(--spring-fade),
+				overflow var(--spring-open-dur) step-end allow-discrete,
+				content-visibility var(--spring-open-dur) allow-discrete;
+		}
+	}
+}

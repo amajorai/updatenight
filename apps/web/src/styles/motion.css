@@ -241,6 +241,42 @@
 }
 
 /* ---------------------------------------------------------------------------
+ * A card the reader is not interested in: it fades and settles 4px before
+ * it leaves the list, so the cards under it close the gap after it is gone.
+ */
+.un-card-leave {
+	animation: un-card-leave 220ms var(--motion-ease) both;
+	pointer-events: none;
+}
+@keyframes un-card-leave {
+	0% {
+		opacity: 1;
+		transform: scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(0.97) translateY(4px);
+	}
+}
+
+/* ---------------------------------------------------------------------------
+ * A loved tile of the onboarding: its check pops in once.
+ */
+.un-pick-check {
+	animation: un-pick-check 260ms var(--motion-ease) both;
+}
+@keyframes un-pick-check {
+	0% {
+		opacity: 0;
+		transform: scale(0.4);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+/* ---------------------------------------------------------------------------
  * "See more" links (transitions.dev learn-more hover): the arrow at the end
  * leans 2px the way it points while the link is hovered.
  */
@@ -275,6 +311,8 @@
 	.un-like-icon,
 	.un-like-particles i,
 	.un-arrive,
+	.un-card-leave,
+	.un-pick-check,
 	.un-digits .un-digit {
 		animation: none !important;
 	}

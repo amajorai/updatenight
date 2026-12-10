@@ -4,6 +4,13 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, Newspaper } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
+import {
+	CARD_MENU_TRIGGER,
+	CardFeedbackMenu,
+	feedbackMotion,
+	MoreLikeThisNote,
+	useCardFeedback,
+} from "@/src/components/card-feedback/card-feedback";
 import type { NewsStory } from "@/src/components/news/news-card";
 import {
 	OutletLink,
@@ -12,6 +19,7 @@ import {
 } from "@/src/components/news/outlet-link";
 import { TimeAgo } from "@/src/components/time-ago";
 import { sourceHost, withRef } from "@/src/lib/news";
+import type { CardFeedbackSurface } from "@/src/lib/self-library";
 
 /**
  * One row of the home feed: who on the left, what they say on the right.
@@ -22,6 +30,21 @@ export const FEED_ROW = "relative flex gap-3 rounded-2xl px-4 py-4 sm:px-5";
 /** The first line of a row: a name, then quieter facts after it. */
 export const FEED_ROW_HEAD =
 	"flex min-w-0 items-center gap-1.5 text-[15px] leading-5";
+
+/** Why For you shows a row, in a quiet line over it; nothing without one. */
+export function FeedReason({ reason }: { reason?: string }) {
+	if (!reason) {
+		return null;
+	}
+	return (
+		<p className="mb-1 truncate text-[12.5px] text-foreground/50 leading-5">
+			{reason}
+		</p>
+	);
+}
+
+/** The "..." of a feed row, at the end of its first line, over the row link. */
+export const FEED_ROW_MENU = `${CARD_MENU_TRIGGER} relative z-10 -my-1.5 -mr-1.5 ml-auto`;
 
 /** The word that says a row is news, with the drifting accent dot. */
 function NewsMark() {
@@ -66,31 +89,60 @@ function SourceTile({ story }: { story: NewsStory }) {
  */
 export function FeedNewsCard({
 	priority,
+	reason,
 	story,
+	surface = "feed",
 }: {
 	/** Load the picture at once: for the first story, which is on screen. */
 	priority?: boolean;
+	/** Why For you shows the story, e.g. "From The Verge, which you follow". */
+	reason?: string;
 	story: NewsStory;
+	/** Where the row is, for the card actions. */
+	surface?: CardFeedbackSurface;
 }) {
+	const feedback = useCardFeedback(
+		{
+			categories: story.category ? [story.category] : undefined,
+			id: story._id,
+			name: story.title,
+			outletSlug: story.outlet?.slug,
+			type: "news",
+		},
+		surface
+	);
 	// A picture that fails to load leaves the clipping as words only, not
 	// a broken-image mark.
 	const [broken, setBroken] = useState(false);
 	const picture = broken ? undefined : story.image;
 	const host = sourceHost(story.sourceUrl);
+	if (feedback.gone) {
+		return null;
+	}
 	return (
 		<article
-			className={`${FEED_ROW} group/row transition-colors duration-200 hover:bg-frame/60`}
+			className={cn(
+				FEED_ROW,
+				"group/row transition-colors duration-200 hover:bg-frame/60",
+				feedbackMotion(feedback)
+			)}
 		>
 			<SourceTile story={story} />
 			<div className="min-w-0 flex-1">
-				<p className={FEED_ROW_HEAD}>
+				<FeedReason reason={reason} />
+				<div className={FEED_ROW_HEAD}>
 					<OutletLink className="font-semibold text-foreground" story={story} />
 					<NewsMark />
 					<TimeAgo
 						className="text-[14px] text-foreground/45"
 						value={story.postedAt}
 					/>
-				</p>
+					<CardFeedbackMenu
+						className={FEED_ROW_MENU}
+						feedback={feedback}
+						label="More for this story"
+					/>
+				</div>
 				<div className="mt-1.5">
 					<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3.5 gap-y-2">
 						<h3
@@ -151,6 +203,7 @@ export function FeedNewsCard({
 							<span className="truncate">{host}</span>
 						</p>
 					)}
+					<MoreLikeThisNote className="mt-2.5" feedback={feedback} />
 				</div>
 			</div>
 		</article>
