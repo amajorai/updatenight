@@ -10,8 +10,8 @@ export default defineConfig({
     description: "Save what you find to your private Update Night library, and discover AI tools, skills and MCPs.",
     permissions: ["storage", "contextMenus", "activeTab", "tabs", "scripting"],
     host_permissions: [
-      "https://server.updatenight.com/*",
-      "https://updatenight.com/*",
+      "https://api.updatenight.com/*",
+      "https://app.updatenight.com/*",
     ],
     omnibox: { keyword: "un" },
     chrome_url_overrides: { newtab: "newtab.html" },

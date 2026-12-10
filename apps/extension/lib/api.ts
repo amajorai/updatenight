@@ -1,7 +1,7 @@
 import { getToken } from "./storage";
 import type { ChatResult, Entry, NewsItem, SavedEntry } from "./types";
 
-export const API_BASE = "https://server.updatenight.com";
+export const API_BASE = "https://api.updatenight.com";
 
 async function request<T>(
   path: string,

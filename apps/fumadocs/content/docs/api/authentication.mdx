@@ -38,7 +38,7 @@ CLI tools and programmatic integrations use the **Device Authorization Flow** ([
     **Request a device code**
 
     ```bash
-    curl -X POST https://server.updatenight.com/api/auth/device/code \
+    curl -X POST https://api.updatenight.com/api/auth/device/code \
       -H "Content-Type: application/json" \
       -d '{"client_id": "updatenight-cli"}'
     ```
@@ -66,7 +66,7 @@ CLI tools and programmatic integrations use the **Device Authorization Flow** ([
     Poll every `interval` seconds using the `device_code`:
 
     ```bash
-    curl -X POST https://server.updatenight.com/api/auth/device/token \
+    curl -X POST https://api.updatenight.com/api/auth/device/token \
       -H "Content-Type: application/json" \
       -d '{
         "device_code": "GmRhmhcxhwAzkoEqiMEg_DnyEIvmamNpM...",
@@ -96,7 +96,7 @@ CLI tools and programmatic integrations use the **Device Authorization Flow** ([
     Include the token in all subsequent API requests:
 
     ```bash
-    curl https://server.updatenight.com/api/entries \
+    curl https://api.updatenight.com/api/entries \
       -H "Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
     ```
   </Step>
@@ -133,13 +133,13 @@ Some endpoints are available without authentication:
   <Tab value="curl">
     ```bash
     # Authenticated request
-    curl https://server.updatenight.com/api/entries \
+    curl https://api.updatenight.com/api/entries \
       -H "Authorization: Bearer <your_token>"
     ```
   </Tab>
   <Tab value="JavaScript">
     ```ts
-    const res = await fetch("https://server.updatenight.com/api/entries", {
+    const res = await fetch("https://api.updatenight.com/api/entries", {
       headers: {
         Authorization: `Bearer ${process.env.UPDATENIGHT_API_KEY}`,
       },
@@ -155,7 +155,7 @@ Some endpoints are available without authentication:
     token = os.environ["UPDATENIGHT_API_KEY"]
     headers = {"Authorization": f"Bearer {token}"}
 
-    res = httpx.get("https://server.updatenight.com/api/entries", headers=headers)
+    res = httpx.get("https://api.updatenight.com/api/entries", headers=headers)
     data = res.json()
     ```
   </Tab>

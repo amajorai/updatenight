@@ -71,7 +71,7 @@ The Search tab uses text search when signed out and semantic search when signed 
 
 ## Configuration and authentication
 
-Set `UPDATENIGHT_API_URL` to use another API host. The default is `https://server.updatenight.com`. Local HTTP URLs are allowed for localhost; other hosts must use HTTPS.
+Set `UPDATENIGHT_API_URL` to use another API host. The default is `https://api.updatenight.com`. Local HTTP URLs are allowed for localhost; other hosts must use HTTPS.
 
 Run `un login` to authorize in a browser. The token is saved in:
 

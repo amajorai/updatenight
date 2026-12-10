@@ -13,11 +13,11 @@ fn server(base: &str) -> UpdateNightMcp {
 fn entry_requests_cannot_escape_the_entry_route() {
     assert!(is_entry_reference("tool", "ordinary-tool"));
     assert_eq!(
-        server("https://server.updatenight.com")
+        server("https://api.updatenight.com")
             .api_url(&["entries", "tool", "ordinary-tool"], &[])
             .unwrap()
             .as_str(),
-        "https://server.updatenight.com/api/entries/tool/ordinary-tool"
+        "https://api.updatenight.com/api/entries/tool/ordinary-tool"
     );
     for slug in [
         "..",

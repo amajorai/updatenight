@@ -41,13 +41,13 @@ Returns all entries saved by the current user or organization.
 <Tabs items={["curl", "JavaScript", "Python"]}>
   <Tab value="curl">
     ```bash
-    curl "https://server.updatenight.com/api/library" \
+    curl "https://api.updatenight.com/api/library" \
       -H "Authorization: Bearer <your_token>"
     ```
   </Tab>
   <Tab value="JavaScript">
     ```ts
-    const res = await fetch("https://server.updatenight.com/api/library", {
+    const res = await fetch("https://api.updatenight.com/api/library", {
       headers: {
         Authorization: `Bearer ${process.env.UPDATENIGHT_API_KEY}`,
       },
@@ -62,7 +62,7 @@ Returns all entries saved by the current user or organization.
 
     token = os.environ["UPDATENIGHT_API_KEY"]
     res = httpx.get(
-      "https://server.updatenight.com/api/library",
+      "https://api.updatenight.com/api/library",
       headers={"Authorization": f"Bearer {token}"},
     )
     entries = res.json()["entries"]
@@ -101,7 +101,7 @@ Adds an entry to the current user's library.
 <Tabs items={["curl", "JavaScript", "Python"]}>
   <Tab value="curl">
     ```bash
-    curl -X POST "https://server.updatenight.com/api/library" \
+    curl -X POST "https://api.updatenight.com/api/library" \
       -H "Authorization: Bearer <your_token>" \
       -H "Content-Type: application/json" \
       -d '{"entryId": "abc123"}'
@@ -109,7 +109,7 @@ Adds an entry to the current user's library.
   </Tab>
   <Tab value="JavaScript">
     ```ts
-    const res = await fetch("https://server.updatenight.com/api/library", {
+    const res = await fetch("https://api.updatenight.com/api/library", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${process.env.UPDATENIGHT_API_KEY}`,
@@ -127,7 +127,7 @@ Adds an entry to the current user's library.
 
     token = os.environ["UPDATENIGHT_API_KEY"]
     res = httpx.post(
-      "https://server.updatenight.com/api/library",
+      "https://api.updatenight.com/api/library",
       headers={"Authorization": f"Bearer {token}"},
       json={"entryId": "abc123"},
     )
@@ -169,14 +169,14 @@ Removes an entry from the current user's library.
 <Tabs items={["curl", "JavaScript", "Python"]}>
   <Tab value="curl">
     ```bash
-    curl -X DELETE "https://server.updatenight.com/api/library/abc123" \
+    curl -X DELETE "https://api.updatenight.com/api/library/abc123" \
       -H "Authorization: Bearer <your_token>"
     ```
   </Tab>
   <Tab value="JavaScript">
     ```ts
     const res = await fetch(
-      "https://server.updatenight.com/api/library/abc123",
+      "https://api.updatenight.com/api/library/abc123",
       {
         method: "DELETE",
         headers: {
@@ -194,7 +194,7 @@ Removes an entry from the current user's library.
 
     token = os.environ["UPDATENIGHT_API_KEY"]
     res = httpx.delete(
-      "https://server.updatenight.com/api/library/abc123",
+      "https://api.updatenight.com/api/library/abc123",
       headers={"Authorization": f"Bearer {token}"},
     )
     data = res.json()

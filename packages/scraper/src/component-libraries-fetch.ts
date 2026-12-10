@@ -248,7 +248,7 @@ function requestPublicHtml(
 				headers: {
 					...extraHeaders,
 					Accept: accept,
-					"User-Agent": "UpdateNightBot/1.0 (+https://updatenight.com)",
+					"User-Agent": "UpdateNightBot/1.0 (+https://app.updatenight.com)",
 				},
 				lookup: pinnedLookup(address),
 				signal: AbortSignal.timeout(10_000),

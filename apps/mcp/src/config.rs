@@ -246,7 +246,7 @@ mod round_trip_tests {
         let path = directory.path().join("updatenight/mcp-config.json");
         let config = Config {
             access_token: Some("test-access-token".to_string()),
-            issuer: Some("https://server.updatenight.com".to_string()),
+            issuer: Some("https://api.updatenight.com".to_string()),
         };
 
         save_to(&path, &config).expect("config is saved");

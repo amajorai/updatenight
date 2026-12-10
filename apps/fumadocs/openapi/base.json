@@ -8,7 +8,7 @@
   },
   "servers": [
     {
-      "url": "https://server.updatenight.com",
+      "url": "https://api.updatenight.com",
       "description": "Production"
     }
   ],

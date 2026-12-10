@@ -28,7 +28,7 @@ const DECODED_HEADERS = new Set([
 	"transfer-encoding",
 ]);
 const USER_AGENT =
-	"Mozilla/5.0 (compatible; UpdateNightBot/1.0; +https://updatenight.com)";
+	"Mozilla/5.0 (compatible; UpdateNightBot/1.0; +https://app.updatenight.com)";
 
 export interface PinnedTarget {
 	address: LookupAddress;

@@ -169,8 +169,8 @@ async function openExtensionPage(
 				return response({
 					device_code: "device-browser-1",
 					user_code: "ABCD-EFGH",
-					verification_uri: "https://updatenight.com/device",
-					verification_uri_complete: "https://updatenight.com/device?user_code=ABCD-EFGH",
+					verification_uri: "https://app.updatenight.com/device",
+					verification_uri_complete: "https://app.updatenight.com/device?user_code=ABCD-EFGH",
 					interval: 5,
 					expires_in: 600,
 				});
@@ -270,7 +270,7 @@ describe("extension browser workflows", () => {
 				),
 			}));
 			assert.deepEqual(startedFlow.openedTabs, [
-				"https://updatenight.com/device?user_code=ABCD-EFGH",
+				"https://app.updatenight.com/device?user_code=ABCD-EFGH",
 			]);
 			assert.deepEqual(startedFlow.startMessages, [{
 				type: "START_POLL",

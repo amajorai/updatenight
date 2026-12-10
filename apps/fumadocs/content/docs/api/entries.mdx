@@ -44,16 +44,16 @@ Returns a paginated list of catalog entries. Supports text search and filtering.
   <Tab value="curl">
     ```bash
     # All published entries
-    curl "https://server.updatenight.com/api/entries"
+    curl "https://api.updatenight.com/api/entries"
 
     # Search for agent frameworks
-    curl "https://server.updatenight.com/api/entries?q=agent+framework&kind=tool"
+    curl "https://api.updatenight.com/api/entries?q=agent+framework&kind=tool"
 
     # Browse MCP servers in the database category
-    curl "https://server.updatenight.com/api/entries?kind=mcp&category=database"
+    curl "https://api.updatenight.com/api/entries?kind=mcp&category=database"
 
     # Free tools, page 2
-    curl "https://server.updatenight.com/api/entries?pricing=free&page=2&limit=10"
+    curl "https://api.updatenight.com/api/entries?pricing=free&page=2&limit=10"
     ```
   </Tab>
   <Tab value="JavaScript">
@@ -65,7 +65,7 @@ Returns a paginated list of catalog entries. Supports text search and filtering.
     });
 
     const res = await fetch(
-      `https://server.updatenight.com/api/entries?${params}`
+      `https://api.updatenight.com/api/entries?${params}`
     );
     const { entries, total } = await res.json();
     ```
@@ -75,7 +75,7 @@ Returns a paginated list of catalog entries. Supports text search and filtering.
     import httpx
 
     res = httpx.get(
-      "https://server.updatenight.com/api/entries",
+      "https://api.updatenight.com/api/entries",
       params={"q": "agent framework", "kind": "tool", "limit": 10},
     )
     data = res.json()
@@ -111,14 +111,14 @@ Returns the full entry object (see schema below).
 <Tabs items={["curl", "JavaScript", "Python"]}>
   <Tab value="curl">
     ```bash
-    curl "https://server.updatenight.com/api/entries/tool/langgraph"
-    curl "https://server.updatenight.com/api/entries/mcp/browserbase-mcp"
+    curl "https://api.updatenight.com/api/entries/tool/langgraph"
+    curl "https://api.updatenight.com/api/entries/mcp/browserbase-mcp"
     ```
   </Tab>
   <Tab value="JavaScript">
     ```ts
     const res = await fetch(
-      "https://server.updatenight.com/api/entries/tool/langgraph"
+      "https://api.updatenight.com/api/entries/tool/langgraph"
     );
     const entry = await res.json();
     ```
@@ -127,7 +127,7 @@ Returns the full entry object (see schema below).
     ```python
     import httpx
 
-    res = httpx.get("https://server.updatenight.com/api/entries/tool/langgraph")
+    res = httpx.get("https://api.updatenight.com/api/entries/tool/langgraph")
     entry = res.json()
     ```
   </Tab>

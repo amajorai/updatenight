@@ -184,7 +184,7 @@ describe("catalog API client", () => {
 		expect(
 			resolveApiBase({ UPDATENIGHT_API_URL: "https://api.example/" }),
 		).toBe("https://api.example");
-		expect(resolveApiBase({})).toBe("https://server.updatenight.com");
+		expect(resolveApiBase({})).toBe("https://api.updatenight.com");
 		expect(
 			resolveApiBase({ UPDATENIGHT_API_URL: "http://localhost:3000" }),
 		).toBe("http://localhost:3000");

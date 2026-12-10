@@ -286,7 +286,7 @@ Open Raycast, run "Manage MCP Servers", press Cmd+N to add a new server, or open
 
 ## Configuration
 
-`UPDATENIGHT_API_URL` — API host to connect to. Defaults to `https://server.updatenight.com` if not set.
+`UPDATENIGHT_API_URL` — API host to connect to. Defaults to `https://api.updatenight.com` if not set.
 
 For local development, set it to your local server (port 3000 by default). You can do this in the `.env` file next to the binary, or pass it via your host's MCP env config:
 

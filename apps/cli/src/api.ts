@@ -4,7 +4,7 @@ import {
 } from "@updatenight/types/entry";
 import { z } from "zod";
 
-const DEFAULT_API_URL = "https://server.updatenight.com";
+const DEFAULT_API_URL = "https://api.updatenight.com";
 const REQUEST_TIMEOUT_MS = 15_000;
 
 const entrySchema = z

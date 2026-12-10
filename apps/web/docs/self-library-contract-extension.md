@@ -7,7 +7,7 @@ The browser extension (`apps/extension`) saves any web page, link, image or
 selection into the person's private library. It saves from the popup's Save
 view, from four right-click menu items and from the Alt+Shift+S shortcut.
 
-All routes below are on `API_BASE` (`https://server.updatenight.com` in
+All routes below are on `API_BASE` (`https://api.updatenight.com` in
 `apps/extension/lib/api.ts`). They need the bearer token from the device
 sign-in (`lib/storage.ts` `getToken`), sent as `Authorization: Bearer <token>`.
 None of them exist in the API yet. The extension does not pretend they do:
@@ -195,7 +195,7 @@ Library stay as tabs. States:
   directory page.";
 - saving: fields locked, the button says "Saving" (`aria-busy`);
 - saved: "Saved to your library", the facts, Undo and Open in library
-  (`https://updatenight.com/library`);
+  (`https://app.updatenight.com/library`);
 - undone: back to the form with "Removed from your library. Nothing was
   kept.";
 - already: "Already in your library", when it was saved, its folder and Open

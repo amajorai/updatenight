@@ -48,7 +48,7 @@ This flow lets a device with limited UI (a terminal, a server) get authorization
     The CLI or MCP server sends a POST request to the Update Night authorization endpoint:
 
     ```
-    POST https://server.updatenight.com/api/auth/device/code
+    POST https://api.updatenight.com/api/auth/device/code
     { "client_id": "updatenight-cli" }
     ```
 
@@ -78,7 +78,7 @@ This flow lets a device with limited UI (a terminal, a server) get authorization
     While you're completing step 3, the client polls:
 
     ```
-    POST https://server.updatenight.com/api/auth/device/token
+    POST https://api.updatenight.com/api/auth/device/token
     {
       "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
       "device_code": "<device_code>",
@@ -163,4 +163,4 @@ Or in your MCP host config:
 }
 ```
 
-The default is `https://server.updatenight.com`.
+The default is `https://api.updatenight.com`.

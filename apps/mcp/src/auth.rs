@@ -25,7 +25,7 @@ struct TokenResponse {
 
 pub fn api_base() -> String {
     std::env::var("UPDATENIGHT_API_URL")
-        .unwrap_or_else(|_| "https://server.updatenight.com".to_string())
+        .unwrap_or_else(|_| "https://api.updatenight.com".to_string())
 }
 
 pub async fn ensure_token(client: &Client, base: &str) -> anyhow::Result<String> {

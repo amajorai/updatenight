@@ -21,7 +21,7 @@ import { readCapped } from "./read-capped.ts";
 const MAX_REDIRECTS = 4;
 const TIMEOUT_MS = 10_000;
 const BRACKETS_RE = /^\[|\]$/g;
-const USER_AGENT = "UpdateNightBot/1.0 (+https://updatenight.com)";
+const USER_AGENT = "UpdateNightBot/1.0 (+https://app.updatenight.com)";
 
 export interface PublicBytes {
 	bytes: Uint8Array;

@@ -31,7 +31,7 @@ With `q` the answer holds the published news that match the words, best match fi
 A search is limited to 120 per minute per caller, shared with keyword search of the catalog. Above that the answer is `429` with a `Retry-After` header and `{ "error": "...", "reason": "rate_limit", "retryAfterSeconds": 30 }`. The list without `q` is not limited this way.
 
 ```bash
-curl "https://server.updatenight.com/api/news?q=open%20source%20model&limit=10"
+curl "https://api.updatenight.com/api/news?q=open%20source%20model&limit=10"
 ```
 
 ### Response
@@ -82,19 +82,19 @@ curl "https://server.updatenight.com/api/news?q=open%20source%20model&limit=10"
   <Tab value="curl">
     ```bash
     # Last 7 days of news (default)
-    curl "https://server.updatenight.com/api/news"
+    curl "https://api.updatenight.com/api/news"
 
     # Last 3 days, max 20 items
-    curl "https://server.updatenight.com/api/news?days=3&limit=20"
+    curl "https://api.updatenight.com/api/news?days=3&limit=20"
 
     # Last 24 hours
-    curl "https://server.updatenight.com/api/news?days=1"
+    curl "https://api.updatenight.com/api/news?days=1"
     ```
   </Tab>
   <Tab value="JavaScript">
     ```ts
     // Last 7 days
-    const res = await fetch("https://server.updatenight.com/api/news");
+    const res = await fetch("https://api.updatenight.com/api/news");
     const { items } = await res.json();
 
     for (const item of items) {
@@ -110,7 +110,7 @@ curl "https://server.updatenight.com/api/news?q=open%20source%20model&limit=10"
     import httpx
 
     res = httpx.get(
-      "https://server.updatenight.com/api/news",
+      "https://api.updatenight.com/api/news",
       params={"days": 3, "limit": 20},
     )
     items = res.json()["items"]

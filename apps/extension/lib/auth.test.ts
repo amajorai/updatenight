@@ -67,7 +67,7 @@ describe("extension device authorization API", () => {
 			status: "slow_down",
 		});
 		expect(fetchMock).toHaveBeenCalledWith(
-			"https://server.updatenight.com/api/auth/device/token",
+			"https://api.updatenight.com/api/auth/device/token",
 			expect.objectContaining({
 				method: "POST",
 				body: JSON.stringify({

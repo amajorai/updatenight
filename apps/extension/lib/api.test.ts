@@ -40,7 +40,7 @@ describe("extension API workflows", () => {
 		expect(response.items[0]?._id).toBe("entry-1");
 		expect(response.items[0]?.homepageUrl).toBe("https://pixels.example");
 		expect(fetchMock).toHaveBeenCalledWith(
-			"https://server.updatenight.com/api/search",
+			"https://api.updatenight.com/api/search",
 			expect.objectContaining({
 				method: "POST",
 				headers: {
@@ -78,7 +78,7 @@ describe("extension API workflows", () => {
 
 		expect(await saveEntry("entry-1")).toEqual(save);
 		expect(fetchMock).toHaveBeenCalledWith(
-			"https://server.updatenight.com/api/library/saves",
+			"https://api.updatenight.com/api/library/saves",
 			expect.objectContaining({
 				method: "POST",
 				body: JSON.stringify({ entryId: "entry-1", tags: [] }),
