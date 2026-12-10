@@ -127,6 +127,9 @@ const WRITE_BUDGETS = {
 	// Closing the welcome banner of the home feed: once per account, so a
 	// handful of tries is plenty. The browser cookie hides it regardless.
 	"welcome-close": { perIdentityPerHour: 10, globalPerDay: 20_000 },
+	// A change the chat agent proposes, or an undo of one. Each proposal
+	// stores a waiting action; the change itself still meets its own budget.
+	"agent-action": { perIdentityPerHour: 60, globalPerDay: 5000 },
 } as const;
 type WriteKind = keyof typeof WRITE_BUDGETS;
 async function admission(kind: WriteKind, identity: string) {
@@ -297,6 +300,13 @@ export async function admitWelcomeClose(userId: string): Promise<void> {
 		throw new Error("Authentication required");
 	}
 	await admission("welcome-close", hash(`user:${userId}`));
+}
+// Admits one proposal or undo of the chat agent for a signed-in user.
+export async function admitAgentWrite(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("agent-action", hash(`user:${userId}`));
 }
 export type CommunityWriteKind =
 	| "post"

@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { displayNameSchema } from "../lib/profile-name.ts";
 import {
 	admitWelcomeClose,
 	PublicWriteLimitError,
@@ -45,7 +46,7 @@ function ownAvatarKey(
 
 profile.patch(
 	"/",
-	zValidator("json", z.object({ name: z.string().min(1).max(100) })),
+	zValidator("json", z.object({ name: displayNameSchema })),
 	async (c) => {
 		const user = c.get("user") as { id: string };
 		const { User } = await import("@updatenight/db");

@@ -7,6 +7,9 @@
     ".": {
       "default": "./src/index.ts"
     },
+    "./agent": {
+      "default": "./src/agent.ts"
+    },
     "./catalog-store": {
       "default": "./src/catalog-store.ts"
     },

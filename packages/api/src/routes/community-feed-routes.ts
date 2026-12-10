@@ -3,6 +3,10 @@ import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import {
+	createCommunityPost,
+	PostWriteError,
+} from "../lib/community-posts.ts";
+import {
 	commentInputSchema,
 	feedQuerySchema,
 	MAX_COMMENTS_PER_POST,
@@ -64,36 +68,23 @@ community.post(
 			return c.json({ error: "Unauthorized" }, 401);
 		}
 
-		const input = c.req.valid("json");
-		const { CommunityPost, ShowcaseProject } = await import("@updatenight/db");
-		const profile = await publicProfileOf(user.id);
-		if (!profile) {
-			return c.json({ error: "Create a public profile before posting." }, 409);
-		}
-		if (input.projectId) {
-			const project = await ShowcaseProject.findOne({
-				_id: input.projectId,
-				...LISTED,
-			}).select("_id");
-			if (!project) {
-				return c.json({ error: "Project not found." }, 404);
+		try {
+			return c.json(
+				await createCommunityPost(user.id, c.req.valid("json")),
+				201
+			);
+		} catch (error) {
+			if (!(error instanceof PostWriteError)) {
+				throw error;
 			}
+			if (error.reason === "too_many_writes") {
+				return c.json(TOO_MANY_WRITES, 429);
+			}
+			return c.json(
+				{ error: error.message },
+				error.reason === "no_profile" ? 409 : 404
+			);
 		}
-		if (await overWriteBudget("post", user.id)) {
-			return c.json(TOO_MANY_WRITES, 429);
-		}
-
-		const post = await CommunityPost.create({
-			authorId: user.id,
-			authorHandle: profile.handle,
-			authorName: profile.displayName,
-			ownerPublic: profile.isPublic,
-			body: input.body,
-			projectId: input.projectId,
-			tags: input.tags,
-			type: input.type,
-		});
-		return c.json({ id: post._id.toString() }, 201);
 	}
 );
 

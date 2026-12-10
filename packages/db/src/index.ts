@@ -49,6 +49,11 @@ export {
 	initialDealStatus,
 	normalizeDealCountries,
 } from "./deals.ts";
+export type { AgentActivityRecord } from "./models/agent-activity.model.ts";
+export { AgentActivity } from "./models/agent-activity.model.ts";
+export type { AgentPendingActionRecord } from "./models/agent-pending-action.model.ts";
+export { AgentPendingAction } from "./models/agent-pending-action.model.ts";
+export { AgentSettings } from "./models/agent-settings.model.ts";
 export { AuditLog } from "./models/audit-log.model.ts";
 export { Account, Session, User, Verification } from "./models/auth.model.ts";
 export { Brand } from "./models/brand.model.ts";
