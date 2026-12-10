@@ -36,6 +36,9 @@ ENV HOSTNAME=0.0.0.0
 # --chown on COPY instead of a later `chown -R`, which would store every file twice.
 COPY --from=builder --chown=node:node /app/apps/fumadocs/.next/standalone ./
 COPY --from=builder --chown=node:node /app/apps/fumadocs/.next/static ./apps/fumadocs/.next/static
+# The standalone server serves public/ from next to server.js, but next build does
+# not copy it into .next/standalone: without this line every /images/... is a 404.
+COPY --from=builder --chown=node:node /app/apps/fumadocs/public ./apps/fumadocs/public
 EXPOSE 3002
 USER node
 CMD ["node", "apps/fumadocs/server.js"]
