@@ -22,10 +22,13 @@ import { AgentLauncher } from "@/src/components/agent-popup/launcher";
 import BottomNav from "@/src/components/bottom-nav";
 import Footer from "@/src/components/footer";
 import { FooterGate } from "@/src/components/footer-gate";
+import { FreshBuild } from "@/src/components/fresh-build";
 import Header from "@/src/components/header";
 import { ReferralRoot } from "@/src/components/referral/referral-root";
 import { ShellFrame } from "@/src/components/shell/shell-frame";
 import { SiteRail } from "@/src/components/shell/site-rail";
+import { BUILD_ID } from "@/src/lib/fresh/build-id";
+import { staleCodeGuardScript } from "@/src/lib/fresh/stale-code-guard";
 import { isOfflineSwitchedOff, OFFLINE_SWITCH } from "@/src/lib/offline/config";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { SITE_HOST, SITE_URL } from "@/src/lib/site";
@@ -102,6 +105,12 @@ export default async function RootLayout({
 			suppressHydrationWarning
 		>
 			<head>
+				{/* First in the page: code of a build that is gone loads the page
+				    again once (src/lib/fresh/stale-code-guard.ts). */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, the build id escaped
+					dangerouslySetInnerHTML={{ __html: staleCodeGuardScript(BUILD_ID) }}
+				/>
 				{process.env.NODE_ENV === "production" && (
 					<Script
 						data-domain={SITE_HOST}
@@ -145,6 +154,7 @@ export default async function RootLayout({
 					</div>
 					{modal}
 					<Toaster />
+					<FreshBuild />
 				</Providers>
 			</body>
 		</html>

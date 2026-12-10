@@ -22,7 +22,22 @@ const WORKER_SCRIPT_HEADERS = [
 	},
 ];
 
+/**
+ * This build's id: Next's own build id (generateBuildId) and the id in the
+ * page and in /version.json (src/lib/fresh/build-id.ts). A build can pass
+ * one as UN_BUILD_ID; without it every build makes a random one, so every
+ * deploy still reaches open tabs. Set in the environment the first time this
+ * file is read, so the build workers Next starts later read the same id.
+ */
+process.env.UN_BUILD_ID ||= `${Date.now().toString(36)}${Math.random()
+	.toString(36)
+	.slice(2, 8)}`;
+const BUILD_ID = process.env.UN_BUILD_ID;
+
 const nextConfig: NextConfig = {
+	// Inlined into the code at build time (src/lib/fresh/build-id.ts).
+	env: { UN_BUILD_ID: BUILD_ID },
+	generateBuildId: () => BUILD_ID,
 	output: "standalone",
 	pageExtensions: PAGE_EXTENSIONS,
 	// The dev-only Next.js badge sits in the bottom left corner, on top of the
