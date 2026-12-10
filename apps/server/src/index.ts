@@ -17,7 +17,8 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { aiChat } from "./ai.ts";
-import { createMcpApplication } from "./mcp.ts";
+import { createMcpApplication, MCP_REQUESTS_PER_MINUTE } from "./mcp.ts";
+import { createWindowLimiter, rateLimit } from "./rate-limit.ts";
 import { startVectorStore } from "./vector-store.ts";
 import { webHandoffLocation } from "./web-handoff.ts";
 
@@ -168,8 +169,13 @@ const mcpHttp = createMcpApplication({
 	allowedOrigins: mcpAllowedHosts,
 	requestApi: (request) => apiApp.fetch(request),
 });
-server.all("/mcp", (c) => mcpHttp.fetch(c.req.raw));
-server.all("/mcp/", (c) => mcpHttp.fetch(c.req.raw));
+// The hosted MCP endpoint is open to anyone: each address gets so many
+// requests a minute, and over that a 429 with Retry-After.
+const mcpRateLimit = rateLimit(
+	createWindowLimiter({ limit: MCP_REQUESTS_PER_MINUTE, windowMs: 60_000 })
+);
+server.all("/mcp", mcpRateLimit, (c) => mcpHttp.fetch(c.req.raw));
+server.all("/mcp/", mcpRateLimit, (c) => mcpHttp.fetch(c.req.raw));
 
 server.route("/ai", aiChat);
 

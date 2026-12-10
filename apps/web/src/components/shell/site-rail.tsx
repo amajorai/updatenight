@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
+import { AgentOnboardingButton } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
 import { AccountMenu } from "@/src/components/user-menu";
 import { COMPOSE_HREF, requestCompose } from "@/src/lib/compose-events";
@@ -61,6 +62,10 @@ const ICONS: Record<string, LucideIcon> = {
  */
 const RAIL_ITEM =
 	"flex h-12 w-fit max-w-full shrink-0 cursor-pointer items-center gap-3.5 rounded-full pr-5 pl-3.5 text-[20px] text-foreground/60 tracking-[-0.015em] outline-none transition-colors duration-150 hover:bg-frame hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-frame aria-[current=page]:font-semibold aria-[current=page]:text-foreground";
+
+/** A second action under the main one, quieter, in the frame colour. */
+const RAIL_SECONDARY =
+	"mt-2 flex h-11 w-full max-w-[220px] cursor-pointer items-center justify-center rounded-full bg-frame px-6 font-medium text-[15px] text-foreground outline-none transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
 
 const RAIL_ACTION =
 	"flex h-12 w-full max-w-[220px] items-center justify-center rounded-full bg-foreground px-6 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -218,6 +223,7 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 							Sign in
 						</Link>
 					)}
+					<AgentOnboardingButton className={RAIL_SECONDARY} />
 				</div>
 			</div>
 

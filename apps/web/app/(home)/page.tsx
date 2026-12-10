@@ -7,6 +7,7 @@ import type {
 } from "@updatenight/types";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { AgentOnboardingCard } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { FeedClient } from "@/src/components/community/feed-client";
 import { HomeRail } from "@/src/components/community/home-rail";
 import { NetworkLayout } from "@/src/components/network-layout";
@@ -139,20 +140,26 @@ export default async function HomePage({
 	// Every block of the right column leaves itself out when its list is
 	// empty; the sponsor card always shows, as the offer of the place.
 	const rightRail: ReactNode = (
-		<HomeRail
-			events={events.items}
-			outlets={topOutlets(asList(outlets), RAIL_ROWS)}
-			profiles={talent.items}
-			projects={projects.items}
-			sponsor={pickRailSponsor(asList(sponsorships))}
-			starred={starredEntries(asList(starred.items), RAIL_ROWS)}
-			tools={railTools}
-			topics={weekTopics(asList(topics.items))}
-		/>
+		<>
+			<AgentOnboardingCard />
+			<HomeRail
+				events={events.items}
+				outlets={topOutlets(asList(outlets), RAIL_ROWS)}
+				profiles={talent.items}
+				projects={projects.items}
+				sponsor={pickRailSponsor(asList(sponsorships))}
+				starred={starredEntries(asList(starred.items), RAIL_ROWS)}
+				tools={railTools}
+				topics={weekTopics(asList(topics.items))}
+			/>
+		</>
 	);
 
 	return (
 		<NetworkLayout active="home" rightRail={rightRail}>
+			{/* Under 1024px there is no rail and no right column: the
+			    invitation to onboard an agent sits over the feed. */}
+			<AgentOnboardingCard className="mb-4 lg:hidden" layout="row" />
 			<FeedClient
 				initialPosts={feed.items}
 				initialSort={sort}

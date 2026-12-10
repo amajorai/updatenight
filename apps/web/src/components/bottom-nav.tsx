@@ -11,10 +11,12 @@ import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { Home, LayoutGrid, Newspaper, Search, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ElementType } from "react";
+import type { ElementType, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
+import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { AccountMenu } from "@/src/components/user-menu";
+import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
 import {
 	COMMUNITY_NAV,
 	DEALS_NAV,
@@ -73,11 +75,18 @@ function NavLink({
 	);
 }
 
+const SHEET_ROW =
+	"flex min-h-12 w-full items-baseline justify-between gap-4 rounded-2xl px-3 py-2.5 text-left text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-frame aria-[current=page]:bg-frame aria-[current=page]:font-semibold";
+const SHEET_ROW_NOTE =
+	"min-w-0 truncate font-normal text-[13.5px] text-foreground/45 tracking-normal";
+
 function SheetLinks({
+	children,
 	items,
 	pathname,
 	title,
 }: {
+	children?: ReactNode;
 	items: readonly NavItem[];
 	pathname: string;
 	title: string;
@@ -88,18 +97,17 @@ function SheetLinks({
 			{items.map((item) => (
 				<Link
 					aria-current={isItemActive(pathname, item) ? "page" : undefined}
-					className="flex min-h-12 items-baseline justify-between gap-4 rounded-2xl px-3 py-2.5 text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-frame aria-[current=page]:bg-frame aria-[current=page]:font-semibold"
+					className={SHEET_ROW}
 					href={item.href}
 					key={item.href}
 				>
 					{item.label}
 					{item.description && (
-						<span className="min-w-0 truncate font-normal text-[13.5px] text-foreground/45 tracking-normal">
-							{item.description}
-						</span>
+						<span className={SHEET_ROW_NOTE}>{item.description}</span>
 					)}
 				</Link>
 			))}
+			{children}
 		</section>
 	);
 }
@@ -150,7 +158,20 @@ function BrowseSheet({ pathname }: { pathname: string }) {
 							pathname={pathname}
 							title="Community"
 						/>
-						<SheetLinks items={MORE_ITEMS} pathname={pathname} title="More" />
+						<SheetLinks items={MORE_ITEMS} pathname={pathname} title="More">
+							<button
+								aria-haspopup="dialog"
+								className={SHEET_ROW}
+								onClick={() => {
+									setOpen(false);
+									openAgentOnboarding();
+								}}
+								type="button"
+							>
+								{ONBOARD_AGENT_LABEL}
+								<span className={SHEET_ROW_NOTE}>MCP for your AI agent</span>
+							</button>
+						</SheetLinks>
 					</nav>
 				</SheetContent>
 			</Sheet>
