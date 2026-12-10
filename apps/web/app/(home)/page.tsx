@@ -13,6 +13,17 @@ import { NetworkLayout } from "@/src/components/network-layout";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { getServerSession } from "@/src/lib/auth-server";
 import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
+import {
+	type ActiveSponsorship,
+	type NewsOutlet,
+	type NewsTopic,
+	pickRailSponsor,
+	publicJson,
+	type RailEntry,
+	starredEntries,
+	topOutlets,
+	weekTopics,
+} from "@/src/lib/home-rail-data";
 import { homeMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
 import {
@@ -23,16 +34,15 @@ import {
 
 export const generateMetadata = homeMetadata;
 
-interface ToolItem {
-	name: string;
+interface ToolItem extends RailEntry {
 	ogImage?: string;
-	slug: string;
-	tagline: string;
 }
 
 /** How many tools the rail lists; the banner shows pictures of the next ones. */
 const RAIL_TOOLS = 4;
 const BANNER_TOOLS = 4;
+/** Rows of the news sources and most starred blocks of the right column. */
+const RAIL_ROWS = 3;
 
 function emptyPageResult<T>(): PageResult<T> {
 	return { items: [], limit: 0, page: 1, total: 0 };
@@ -44,6 +54,11 @@ async function fetchPage<T>(path: string): Promise<PageResult<T>> {
 	} catch {
 		return emptyPageResult<T>();
 	}
+}
+
+/** A list answer as a list, whatever came back. */
+function asList<T>(value: T[] | undefined): T[] {
+	return Array.isArray(value) ? value : [];
 }
 
 async function fetchPortfolio(): Promise<ShowcaseProject[]> {
@@ -71,22 +86,42 @@ export default async function HomePage({
 		closedByAccount: accountClosedWelcome(session),
 		closedInBrowser: (await cookies()).has(WELCOME_COOKIE),
 	});
-	const [feed, news, projects, talent, events, tools, portfolio] =
-		await Promise.all([
-			fetchPage<CommunityPost>(
-				`/api/community/feed?sort=${sort}&limit=${FEED_POSTS_PAGE}`
-			),
-			fetchPage<NewsStory>(`/api/news?limit=${FEED_NEWS_PAGE}`),
-			fetchPage<ShowcaseProject>("/api/community/projects?limit=4"),
-			fetchPage<PublicBuilderProfile>(
-				"/api/community/talent?limit=3&openToWork=true"
-			),
-			fetchPage<BuildEvent>("/api/community/events?limit=3&window=upcoming"),
-			fetchPage<ToolItem>(
-				`/api/entries?kind=tool&limit=${RAIL_TOOLS + BANNER_TOOLS * 2}`
-			),
-			session ? fetchPortfolio() : Promise.resolve([]),
-		]);
+	const [
+		feed,
+		news,
+		projects,
+		talent,
+		events,
+		tools,
+		portfolio,
+		sponsorships,
+		outlets,
+		topics,
+		starred,
+	] = await Promise.all([
+		fetchPage<CommunityPost>(
+			`/api/community/feed?sort=${sort}&limit=${FEED_POSTS_PAGE}`
+		),
+		fetchPage<NewsStory>(`/api/news?limit=${FEED_NEWS_PAGE}`),
+		fetchPage<ShowcaseProject>("/api/community/projects?limit=4"),
+		fetchPage<PublicBuilderProfile>(
+			"/api/community/talent?limit=3&openToWork=true"
+		),
+		fetchPage<BuildEvent>("/api/community/events?limit=3&window=upcoming"),
+		fetchPage<ToolItem>(
+			`/api/entries?kind=tool&limit=${RAIL_TOOLS + BANNER_TOOLS * 2}`
+		),
+		session ? fetchPortfolio() : Promise.resolve([]),
+		publicJson<ActiveSponsorship[]>("/api/sponsorships/active", []),
+		publicJson<NewsOutlet[]>("/api/brands?kind=outlets", []),
+		publicJson<{ items: NewsTopic[] }>("/api/news/categories?days=7", {
+			items: [],
+		}),
+		publicJson<PageResult<RailEntry>>(
+			`/api/entries?sort=stars&limit=${RAIL_ROWS * 2}`,
+			emptyPageResult<RailEntry>()
+		),
+	]);
 
 	const railTools = tools.items.slice(0, RAIL_TOOLS);
 	// The banner shows real tools with a real picture, never the ones the rail
@@ -101,19 +136,20 @@ export default async function HomePage({
 			name,
 		}));
 
-	const hasRightRailContent =
-		events.items.length > 0 ||
-		talent.items.length > 0 ||
-		projects.items.length > 0 ||
-		railTools.length > 0;
-	const rightRail: ReactNode = hasRightRailContent ? (
+	// Every block of the right column leaves itself out when its list is
+	// empty; the sponsor card always shows, as the offer of the place.
+	const rightRail: ReactNode = (
 		<HomeRail
 			events={events.items}
+			outlets={topOutlets(asList(outlets), RAIL_ROWS)}
 			profiles={talent.items}
 			projects={projects.items}
+			sponsor={pickRailSponsor(asList(sponsorships))}
+			starred={starredEntries(asList(starred.items), RAIL_ROWS)}
 			tools={railTools}
+			topics={weekTopics(asList(topics.items))}
 		/>
-	) : null;
+	);
 
 	return (
 		<NetworkLayout active="home" rightRail={rightRail}>

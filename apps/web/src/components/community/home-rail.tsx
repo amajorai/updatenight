@@ -4,21 +4,22 @@ import type {
 	ShowcaseProject,
 } from "@updatenight/types";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { AVATAR } from "@/src/components/gallery/gallery-classes";
 import {
-	AVATAR,
-	QUIET_LINK,
-	SECTION_TITLE,
-} from "@/src/components/gallery/gallery-classes";
-
-interface ToolItem {
-	name: string;
-	slug: string;
-	tagline: string;
-}
-
-const ROW =
-	"flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-frame-hover";
+	type NewsOutlet,
+	type NewsTopic,
+	type RailEntry,
+	type RailSponsor,
+	railEntryLogo,
+} from "@/src/lib/home-rail-data";
+import { RailSection, ROW, RowText } from "./home-rail-parts";
+import {
+	MostStarredCard,
+	NewsSourcesCard,
+	NewsTopicsCard,
+	SponsorCard,
+} from "./home-rail-widgets";
+import { RailLogo } from "./rail-logo";
 
 const DAY = new Intl.DateTimeFormat("en-SG", { day: "numeric" });
 const DAY_MONTH = new Intl.DateTimeFormat("en-SG", {
@@ -26,53 +27,30 @@ const DAY_MONTH = new Intl.DateTimeFormat("en-SG", {
 	month: "short",
 });
 
-/** One block of the rail: a soft frame with a title and a link to all. */
-function RailSection({
-	children,
-	href,
-	linkLabel,
-	title,
-}: {
-	children: ReactNode;
-	href: string;
-	linkLabel: string;
-	title: string;
-}) {
-	return (
-		<section className="rounded-2xl bg-frame p-4">
-			<div className="mb-2 flex items-baseline justify-between gap-3 px-2">
-				<h2 className={SECTION_TITLE}>{title}</h2>
-				<Link className={QUIET_LINK} href={href}>
-					{linkLabel}
-				</Link>
-			</div>
-			{children}
-		</section>
-	);
-}
-
-/** Name and one line under it, for a row of the rail. */
-function RowText({ line, name }: { line: string; name: string }) {
-	return (
-		<span className="min-w-0 flex-1">
-			<span className="block truncate font-medium text-[13.5px]">{name}</span>
-			<span className="mt-0.5 block truncate text-[12px] text-foreground/50">
-				{line}
-			</span>
-		</span>
-	);
-}
-
+/**
+ * The right column of the home feed, under the search: the community lists
+ * while they hold someone, the newest tools with their logos, the sponsor of
+ * the home page (or the offer of the place), and the news and directory
+ * blocks. Every block leaves itself out when its list is empty.
+ */
 export function HomeRail({
 	events,
+	outlets,
 	profiles,
 	projects,
+	sponsor,
+	starred,
 	tools,
+	topics,
 }: {
 	events: BuildEvent[];
+	outlets: NewsOutlet[];
 	profiles: PublicBuilderProfile[];
 	projects: ShowcaseProject[];
-	tools: ToolItem[];
+	sponsor: RailSponsor | null;
+	starred: RailEntry[];
+	tools: RailEntry[];
+	topics: NewsTopic[];
 }) {
 	return (
 		<div className="space-y-4">
@@ -116,6 +94,7 @@ export function HomeRail({
 				<RailSection href="/directory" linkLabel="Browse all" title="Tools">
 					{tools.slice(0, 4).map((tool) => (
 						<Link className={ROW} href={`/tools/${tool.slug}`} key={tool.slug}>
+							<RailLogo name={tool.name} src={railEntryLogo(tool)} />
 							<RowText line={tool.tagline} name={tool.name} />
 						</Link>
 					))}
@@ -125,11 +104,17 @@ export function HomeRail({
 							href={`/projects/${project.id}`}
 							key={project.id}
 						>
+							<RailLogo name={project.title} />
 							<RowText line={project.tagline} name={project.title} />
 						</Link>
 					))}
 				</RailSection>
 			)}
+
+			<SponsorCard sponsor={sponsor} />
+			<NewsTopicsCard topics={topics} />
+			<NewsSourcesCard outlets={outlets} />
+			<MostStarredCard entries={starred} />
 		</div>
 	);
 }
