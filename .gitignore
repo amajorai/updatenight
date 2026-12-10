@@ -64,3 +64,13 @@ apps/skill/
 
 # Local test logins for agents; never commit
 .claude/test-credentials*
+
+# Agent and tool residue: keep it out of the repo
+.claude/*.lock
+.claude/settings.local.json
+skills-lock.json
+*.bak
+*.orig
+*.rej
+/scratch/
+/evidence/
