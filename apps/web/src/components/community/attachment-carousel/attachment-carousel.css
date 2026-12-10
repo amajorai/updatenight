@@ -4,9 +4,14 @@
  * Only the app's own font and colours are used (foreground, frame, ring), so
  * light and dark both follow the theme; Bencho's token sheet is not loaded.
  *
- * One photo is the full width of the post column; on the ring each card is
- * 60% of it. Both take their height from the first photo's shape (4:5 to 16:9, set as --un-car-ratio), so its size
- * is known before any photo loads and the feed never jumps.
+ * Every picture keeps its own shape (--un-car-own) and is never cut. The
+ * pictures of a post share one box (--un-car-ratio, see boxRatio): as tall
+ * as the tallest, kept between 4:5 and 2:1, and never so tall that a wide
+ * front card leaves a gap under the cards behind. A picture that comes with
+ * no size is read when it loads, so its box can settle once then; one with
+ * a size never moves. One photo's box is the full width of the post column;
+ * on the ring each card's box is 60% of it. A wider picture is shorter than
+ * its box, a taller one narrower; each stands on the box's floor.
  */
 
 .un-car {
@@ -24,8 +29,8 @@
 
 .un-car-single {
 	display: block;
-	width: 100%;
-	aspect-ratio: var(--un-car-ratio, 1);
+	width: min(100%, calc(var(--un-car-h) * var(--un-car-own, 1)));
+	aspect-ratio: var(--un-car-own, 1);
 	padding: 0;
 	border: 0;
 	border-radius: var(--un-car-radius);
@@ -77,6 +82,10 @@
  * Flat: no perspective, no tilt.
  */
 .un-car-slot {
+	/* The card stands on the box's floor, so the cards behind show over it. */
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
 	position: absolute;
 	left: 50%;
 	top: calc(var(--un-car-ch) * 0.615 + 4px);
@@ -101,6 +110,10 @@
 }
 
 .un-car-slot .un-car-card {
+	flex: none;
+	width: min(100%, calc(var(--un-car-ch) * var(--un-car-own, 1)));
+	height: auto;
+	aspect-ratio: var(--un-car-own, 1);
 	box-shadow: 0 6px 24px -8px rgb(0 0 0 / 0.28);
 }
 

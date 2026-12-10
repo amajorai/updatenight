@@ -145,19 +145,41 @@ export function photoAlt(
 	return alt.trim() || `Photo ${index + 1} of ${count} from ${author}`;
 }
 
-/** Tallest and widest shape the frame takes: 4:5 portrait to 16:9. */
-const FRAME_RATIO_MIN = 4 / 5;
-const FRAME_RATIO_MAX = 16 / 9;
+/** The shape a picture is drawn in until its own is known: most link pictures. */
+export const FALLBACK_RATIO = 16 / 9;
+/**
+ * The tallest box a picture is drawn in, 4:5 portrait. A taller picture
+ * keeps its own shape and is drawn narrower, so a phone screenshot never
+ * makes the feed a screen long.
+ */
+const TALLEST_BOX = 4 / 5;
+/** The widest box, 2:1. A wider panorama fills the width and is shorter. */
+const WIDEST_BOX = 2;
+/**
+ * How much wider than the box the widest picture may be. A card behind
+ * stands about half the box's height up, so a front card at least 1 / 1.8
+ * of the box's height still reaches it: no gap opens between them.
+ */
+const WIDE_SLACK = 1.8;
+
+/** A picture's own shape, width over height, or null when it is unknown. */
+export function photoRatio(width: number, height: number): number | null {
+	return width > 0 && height > 0 ? width / height : null;
+}
 
 /**
- * The frame keeps the photo's own shape within the range feeds use, worked
- * out before the photo loads so the feed never jumps. Past either end the
- * photo is cropped to fit. A carousel takes the shape of its first photo.
+ * The box every picture of a post is drawn in, kept between 4:5 and 2:1.
+ * Each picture keeps its own shape inside it and is never cut: a wider one
+ * is shorter than the box, a taller one narrower. The box is as tall as the
+ * tallest picture, so a portrait next to a panorama stays a good size, but
+ * no taller than lets the widest picture, in front, still reach the cards
+ * behind it.
  */
-export function frameRatio(width: number, height: number): number {
-	if (!(width > 0 && height > 0)) {
-		// Unknown, as for a story's picture: the shape most link pictures have.
-		return FRAME_RATIO_MAX;
+export function boxRatio(ratios: readonly number[]): number {
+	if (ratios.length === 0) {
+		return FALLBACK_RATIO;
 	}
-	return clamp(width / height, FRAME_RATIO_MIN, FRAME_RATIO_MAX);
+	const tallest = Math.min(...ratios);
+	const widest = Math.max(...ratios) / WIDE_SLACK;
+	return clamp(Math.max(tallest, widest), TALLEST_BOX, WIDEST_BOX);
 }

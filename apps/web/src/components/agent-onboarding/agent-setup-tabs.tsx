@@ -8,30 +8,36 @@ import {
 } from "@updatenight/ui/components/tabs";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { AGENT_CLIENTS, agentSetup } from "@/src/lib/agent-onboarding";
+import { AgentLogo } from "./agent-logo";
 import { CopyBlock } from "./copy-block";
 
-/** One tab per agent client, each with its setup in that client's format. */
+/**
+ * One tab per agent client, each with the client's mark and its setup in that
+ * client's format. The row of tabs scrolls inside itself on a narrow screen,
+ * so it never widens the dialog.
+ */
 export function AgentSetupTabs({ url }: { url: string }) {
 	const setups = AGENT_CLIENTS.map((client) => ({
 		client,
 		...agentSetup(client, url),
 	}));
 	return (
-		<Tabs defaultValue={AGENT_CLIENTS[0]}>
-			<TabsList className="w-full max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
+		<Tabs className="min-w-0" defaultValue={AGENT_CLIENTS[0]}>
+			<TabsList className="w-full min-w-0 max-w-full justify-start overflow-x-auto [scrollbar-width:none]">
 				{setups.map((setup) => (
 					<TabsTrigger
-						className="flex-none"
+						className="flex-none gap-1.5"
 						key={setup.client}
 						value={setup.client}
 					>
+						<AgentLogo client={setup.client} />
 						{setup.label}
 					</TabsTrigger>
 				))}
 			</TabsList>
 			{setups.map((setup) => (
 				<TabsContent
-					className="grid gap-2 pt-1"
+					className="grid min-w-0 gap-2 pt-1"
 					key={setup.client}
 					value={setup.client}
 				>

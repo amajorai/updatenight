@@ -9,8 +9,10 @@
  * are kept with all copies or substantial portions.
  *
  * One photo or video stands on its own, the full width of the post column.
- * Two to six stand on a ring, like Ryu's chat carousel. Either way the frame takes its shape from
- * the first one before it loads, and a click on the one in front opens it
+ * Two to six stand on a ring, like Ryu's chat carousel. Every picture keeps
+ * its own shape and is never cut: they share one box, as tall as the tallest
+ * (no taller than 4:5), worked out before they load. A click on the one in
+ * front opens it
  * whole in the site's one viewer (components/media-lightbox). A video plays
  * muted while it is on screen and in front, and with its own controls once
  * opened.
@@ -31,10 +33,12 @@ import {
 import "./attachment-carousel.css";
 import { CarouselCard } from "./carousel-card";
 import {
+	boxRatio,
 	type CarouselPhoto,
-	frameRatio,
+	FALLBACK_RATIO,
 	isMoving,
 	photoAlt,
+	photoRatio,
 } from "./carousel-geometry";
 import { useInView, useReducedMotion } from "./carousel-motion";
 import { CarouselRing } from "./carousel-ring";
@@ -43,13 +47,18 @@ function SinglePhoto({
 	eager,
 	handle,
 	onBroken,
+	onMeasure,
 	photo,
+	ratio,
 }: {
 	eager: boolean;
 	handle: ViewerHandle;
 	onBroken: () => void;
+	onMeasure: (ratio: number) => void;
 	photo: CarouselPhoto;
+	ratio: number;
 }) {
+	const shape = { "--un-car-own": ratio } as CSSProperties;
 	const still = useReducedMotion();
 	const button = useRef<HTMLButtonElement | null>(null);
 	const inView = useInView(button);
@@ -59,14 +68,17 @@ function SinglePhoto({
 			handle={handle}
 			itemId={feedItemId(0)}
 			ref={button}
+			style={shape}
 		>
 			{({ imageRef }) => (
 				<CarouselCard
 					eager={eager}
 					imageRef={isMoving(photo) ? undefined : imageRef}
 					onBroken={onBroken}
+					onMeasure={onMeasure}
 					photo={photo}
 					playing={inView && !still}
+					ratio={ratio}
 				/>
 			)}
 		</ViewerTrigger>
@@ -91,6 +103,14 @@ export function AttachmentCarousel({
 	const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set());
 	const drop = (url: string) => () =>
 		setBroken((current) => new Set(current).add(url));
+	// The shape of a picture that came with no size, read once it loads.
+	const [measured, setMeasured] = useState<Readonly<Record<string, number>>>(
+		{}
+	);
+	const measure = (url: string, ratio: number) =>
+		setMeasured((current) =>
+			current[url] === ratio ? current : { ...current, [url]: ratio }
+		);
 	const kept = photos.filter((photo) => !broken.has(photo.url));
 	const count = kept.length;
 	const described = kept.map((photo, index) => ({
@@ -102,9 +122,13 @@ export function AttachmentCarousel({
 		return null;
 	}
 	const moving = described.some(isMoving);
-	const frame = {
-		"--un-car-ratio": frameRatio(first.width, first.height),
-	} as CSSProperties;
+	const ratios = described.map(
+		(photo) =>
+			photoRatio(photo.width, photo.height) ??
+			measured[photo.url] ??
+			FALLBACK_RATIO
+	);
+	const frame = { "--un-car-ratio": boxRatio(ratios) } as CSSProperties;
 
 	return (
 		<div className="un-car" style={frame}>
@@ -113,15 +137,19 @@ export function AttachmentCarousel({
 					eager={eager}
 					handle={handle}
 					onBroken={drop(first.url)}
+					onMeasure={(ratio) => measure(first.url, ratio)}
 					photo={first}
+					ratio={ratios[0] ?? FALLBACK_RATIO}
 				/>
 			) : (
 				<CarouselRing
 					eager={eager}
 					label={`${moving ? "Photos and videos" : "Photos"} from ${author}`}
 					onBroken={(url) => drop(url)()}
+					onMeasure={measure}
 					onOpen={(index) => handle.open(feedItemId(index))}
 					photos={described}
+					ratios={ratios}
 				/>
 			)}
 			<MediaLightbox

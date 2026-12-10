@@ -65,7 +65,7 @@ const RAIL_ITEM =
 
 /** A second action under the main one, quieter, in the frame colour. */
 const RAIL_SECONDARY =
-	"mt-2 flex h-11 w-full max-w-[220px] cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-frame px-3 font-medium text-[15px] text-foreground outline-none transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
+	"mt-2 flex h-11 w-full max-w-[220px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-frame px-3 font-medium text-[15px] text-foreground outline-none transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
 
 const RAIL_ACTION =
 	"flex h-12 w-full max-w-[220px] items-center justify-center rounded-full bg-foreground px-6 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -223,7 +223,10 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 							Sign in
 						</Link>
 					)}
-					<AgentOnboardingButton className={RAIL_SECONDARY} />
+					<AgentOnboardingButton
+						className={RAIL_SECONDARY}
+						logos="ring-frame group-hover/onboard:ring-frame-hover"
+					/>
 				</div>
 			</div>
 
