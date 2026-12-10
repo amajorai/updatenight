@@ -106,43 +106,124 @@ export default function AdminSidebar() {
 	);
 }
 
-// Phones: the sidebar is hidden, so admin pages get a horizontal, scrollable
-// tab strip with every admin section instead.
-export function AdminMobileNav() {
-	const pathname = usePathname();
-	const links = adminGroups.flatMap((group) => group.links);
-	const navRef = useRef<HTMLElement>(null);
+// Phones (under md, where the sidebar is hidden): a tab bar fixed to the foot
+// of the screen. Four tabs for the sections used most, and More for the rest.
+const ADMIN_TABS: { href: string; label: string; icon: LucideIcon }[] = [
+	{ label: "Overview", href: "/admin/", icon: LayoutDashboard },
+	{ label: "Entries", href: "/admin/entries", icon: Rows3 },
+	{ label: "News", href: "/admin/news", icon: Newspaper },
+	{ label: "Publishers", href: "/admin/brands", icon: Building2 },
+];
 
-	// Bring the current section's tab into view; later tabs start off-screen.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: re-centre on every page change.
+const TAB_HREFS = new Set(ADMIN_TABS.map((tab) => tab.href));
+
+// Every section that is not a tab, in its sidebar group.
+const MORE_GROUPS = adminGroups
+	.map((group) => ({
+		label: group.label ?? "Admin",
+		links: group.links.filter((link) => !TAB_HREFS.has(link.href)),
+	}))
+	.filter((group) => group.links.length > 0);
+
+const MORE_LINKS = MORE_GROUPS.flatMap((group) => group.links);
+
+const tabClass =
+	"flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-foreground/45 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-foreground data-[active=true]:text-foreground";
+
+function AdminMoreSheet({ pathname }: { pathname: string }) {
+	const [open, setOpen] = useState(false);
+
+	// A link of the sheet closes it once it has gone to its page.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the page changes, whatever it is
 	useEffect(() => {
-		const nav = navRef.current;
-		const active = nav?.querySelector<HTMLElement>("[aria-current=page]");
-		if (!(nav && active)) {
-			return;
-		}
-		const navBox = nav.getBoundingClientRect();
-		const tabBox = active.getBoundingClientRect();
-		nav.scrollLeft +=
-			tabBox.left - navBox.left - (navBox.width - tabBox.width) / 2;
+		setOpen(false);
 	}, [pathname]);
+
+	return (
+		<>
+			<button
+				aria-expanded={open}
+				aria-haspopup="dialog"
+				className={tabClass}
+				data-active={
+					open || MORE_LINKS.some((link) => isAdminActive(pathname, link.href))
+				}
+				onClick={() => setOpen(true)}
+				type="button"
+			>
+				<Ellipsis aria-hidden="true" className="size-5" />
+				<span className="max-w-full truncate font-medium text-[10px]">
+					More
+				</span>
+			</button>
+			<Sheet onOpenChange={setOpen} open={open}>
+				<SheetContent
+					className="max-h-[85svh] overflow-y-auto rounded-t-3xl data-[side=bottom]:border-t-0"
+					side="bottom"
+					style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}
+				>
+					<SheetHeader className="px-6 pt-6 pb-3">
+						<SheetTitle className="text-[19px]">Admin</SheetTitle>
+						<SheetDescription>Every other admin section.</SheetDescription>
+					</SheetHeader>
+					<nav aria-label="More admin sections" className="px-3">
+						{MORE_GROUPS.map((group) => (
+							<section className="pt-4 first:pt-0" key={group.label}>
+								<h3 className="px-3 pb-1 text-[13px] text-foreground/45">
+									{group.label}
+								</h3>
+								{group.links.map(({ label, href }) => (
+									<Link
+										aria-current={
+											isAdminActive(pathname, href) ? "page" : undefined
+										}
+										className="flex min-h-12 items-center rounded-2xl px-3 py-2.5 text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/[0.06] aria-[current=page]:bg-foreground/[0.06] aria-[current=page]:font-semibold"
+										href={href}
+										key={href}
+									>
+										{label}
+									</Link>
+								))}
+							</section>
+						))}
+						<Link
+							className="mt-4 flex min-h-12 items-center rounded-2xl px-3 py-2.5 text-[17px] text-foreground/55 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+							href="/"
+						>
+							Back to Update Night
+						</Link>
+					</nav>
+				</SheetContent>
+			</Sheet>
+		</>
+	);
+}
+
+export function AdminMobileNav() {
+	const pathname = usePathname() ?? "/admin";
 
 	return (
 		<nav
 			aria-label="Admin sections"
-			className="-mx-4 mb-6 flex shrink-0 gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:hidden"
-			ref={navRef}
+			className="fixed inset-x-0 bottom-0 z-40 border-foreground/[0.08] border-t bg-background/95 backdrop-blur md:hidden"
+			style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
 		>
-			{links.map(({ label, href }) => (
-				<Link
-					aria-current={isAdminActive(pathname, href) ? "page" : undefined}
-					className="shrink-0 rounded-full bg-foreground/[0.05] px-3.5 py-1.5 font-medium text-foreground/65 text-sm outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-foreground aria-[current=page]:text-background"
-					href={href}
-					key={href}
-				>
-					{label}
-				</Link>
-			))}
+			<div className="mx-auto grid max-w-xl grid-cols-5 gap-1 px-2 pt-1.5 pb-1.5">
+				{ADMIN_TABS.map(({ label, href, icon: Icon }) => (
+					<Link
+						aria-current={isAdminActive(pathname, href) ? "page" : undefined}
+						className={tabClass}
+						href={href}
+						key={href}
+					>
+						<Icon aria-hidden="true" className="size-5" />
+						<span className="max-w-full truncate font-medium text-[10px]">
+							{label}
+						</span>
+					</Link>
+				))}
+				<AdminMoreSheet pathname={pathname} />
+			</div>
 		</nav>
 	);
 }
