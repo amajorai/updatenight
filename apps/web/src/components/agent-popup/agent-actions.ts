@@ -1,8 +1,9 @@
 /**
  * The pure half of the agent popup: reading the pending actions the chat
- * stream carries, the answers of the action route, the activity log and the
- * setting, and the state a spent action settles into. Nothing here touches
- * the page, so all of it is tested on its own (agent-actions.test.ts).
+ * stream carries, the answers of the action route and the setting, and the
+ * state a spent action settles into. The activity log is read next door, in
+ * agent-activity.ts. Nothing here touches the page, so all of it is tested
+ * on its own (agent-actions.test.ts).
  */
 
 import {
@@ -18,7 +19,10 @@ import {
 	PENDING_ACTION_PART,
 } from "@updatenight/types/agent";
 
-export { ACTION_RESULT_PART, PENDING_ACTION_PART };
+export {
+	ACTION_RESULT_PART,
+	PENDING_ACTION_PART,
+} from "@updatenight/types/agent";
 /** The tool part a pending action becomes, so it renders where tools sit. */
 export const PENDING_ACTION_TOOL = "tool-un-pending-action";
 
@@ -62,11 +66,11 @@ export interface SettledLine {
 
 export const EXPIRED_LINE = "This request expired. Ask again.";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function text(value: unknown): string | undefined {
+export function text(value: unknown): string | undefined {
 	if (typeof value === "string") {
 		return value;
 	}
@@ -76,7 +80,7 @@ function text(value: unknown): string | undefined {
 	return;
 }
 
-function isoDate(value: unknown): string | null {
+export function isoDate(value: unknown): string | null {
 	if (typeof value !== "string" && typeof value !== "number") {
 		return null;
 	}
@@ -416,97 +420,6 @@ export function parseUndoResult(value: unknown): AgentUndoResult | null {
 		return null;
 	}
 	return { status: value.status, summary: text(value.summary)?.trim() ?? "" };
-}
-
-// Activity log ---------------------------------------------------------------
-
-export interface ActivityItem {
-	createdAt: string;
-	id: string;
-	kind: ActionKind;
-	summary: string;
-	undo: boolean;
-	undone: boolean;
-}
-
-export interface ActivityPage {
-	items: ActivityItem[];
-	nextCursor: string | null;
-}
-
-function parseActivityItem(value: unknown): ActivityItem | null {
-	if (!isRecord(value)) {
-		return null;
-	}
-	const id = text(value.id ?? value._id)?.trim();
-	const summary = text(value.summary ?? value.sentence ?? value.title)?.trim();
-	const createdAt = isoDate(value.createdAt ?? value.at);
-	const kind = value.kind;
-	if (!(id && summary && createdAt)) {
-		return null;
-	}
-	return {
-		createdAt,
-		id,
-		kind: (ACTION_KINDS as readonly unknown[]).includes(kind)
-			? (kind as ActionKind)
-			: "update",
-		summary,
-		undo:
-			value.canUndo === true || value.undo === true || value.undoable === true,
-		undone: value.undone === true || isoDate(value.undoneAt) !== null,
-	};
-}
-
-/** GET /api/agent/activity; an array or `{ items, nextCursor }` both read. */
-export function parseActivityPage(value: unknown): ActivityPage {
-	const list = Array.isArray(value)
-		? value
-		: isRecord(value) && Array.isArray(value.items)
-			? value.items
-			: [];
-	const cursor = isRecord(value) ? text(value.nextCursor ?? value.cursor) : "";
-	return {
-		items: list
-			.map(parseActivityItem)
-			.filter((item): item is ActivityItem => item !== null),
-		nextCursor: cursor ? cursor : null,
-	};
-}
-
-export interface ActivityGroup {
-	items: ActivityItem[];
-	label: "Today" | "Earlier";
-}
-
-function sameDay(a: Date, b: Date): boolean {
-	return (
-		a.getFullYear() === b.getFullYear() &&
-		a.getMonth() === b.getMonth() &&
-		a.getDate() === b.getDate()
-	);
-}
-
-/** Newest first, in Today and Earlier; empty groups are left out. */
-export function groupActivity(
-	items: ActivityItem[],
-	now: number
-): ActivityGroup[] {
-	const today = new Date(now);
-	const sorted = [...items].sort(
-		(a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
-	);
-	const groups: ActivityGroup[] = [
-		{
-			label: "Today",
-			items: sorted.filter((item) => sameDay(new Date(item.createdAt), today)),
-		},
-		{
-			label: "Earlier",
-			items: sorted.filter((item) => !sameDay(new Date(item.createdAt), today)),
-		},
-	];
-	return groups.filter((group) => group.items.length > 0);
 }
 
 /** GET /api/agent/settings. Asking is the default, also when unreadable. */

@@ -4,8 +4,9 @@
  * at a time, low priority, each checked against its own rules) and stores them
  * in the user scoped caches, which are purged when the signed-in user changes.
  */
-import { apiBase } from "../api-base";
+
 import { apiGet } from "../api";
+import { apiBase } from "../api-base";
 import { sendToWorker, type WarmItem } from "./messages";
 import { isOfflineNow } from "./online";
 

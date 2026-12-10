@@ -281,55 +281,52 @@ export default function AgentPopup({
 	}, [onOpenChange, open, phone]);
 
 	const empty = shown.length === 0 && !shownError;
+	const chat = empty ? (
+		<>
+			<div className="flex min-h-0 flex-1 flex-col justify-end gap-3 px-4 pb-2">
+				<p className="font-medium text-[15px]">What can I do for you?</p>
+				<p className="text-[13px] text-muted-foreground">
+					I can post for you, find what you saved and edit your profile.
+				</p>
+				<div className="flex flex-wrap gap-2">
+					{STARTERS.map((starter) => (
+						<button
+							className="inline-flex h-9 items-center rounded-full bg-muted px-3.5 text-[14px] text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+							disabled={busy}
+							key={starter.label}
+							onClick={() => send({ role: "user", content: starter.prompt })}
+							type="button"
+						>
+							{starter.label}
+						</button>
+					))}
+				</div>
+			</div>
+			<Composer
+				onChange={setDraft}
+				onSend={send}
+				onStop={stop}
+				status={status}
+				value={draft}
+			/>
+		</>
+	) : (
+		<AgentActionsContext.Provider value={actions}>
+			<AgentChat
+				className="un-agent-chat min-h-0 flex-1"
+				error={shownError}
+				imageComponent={NextAgentImage}
+				messages={shown}
+				onSend={send}
+				onStop={stop}
+				slots={SLOTS}
+				status={status}
+			/>
+		</AgentActionsContext.Provider>
+	);
 	const body = (
 		<div className="flex min-h-0 flex-1 flex-col" data-vaul-no-drag="">
-			{tab === "activity" ? (
-				<ActivityList />
-			) : empty ? (
-				<>
-					<div className="flex min-h-0 flex-1 flex-col justify-end gap-3 px-4 pb-2">
-						<p className="font-medium text-[15px]">What can I do for you?</p>
-						<p className="text-[13px] text-muted-foreground">
-							I can post for you, find what you saved and edit your profile.
-						</p>
-						<div className="flex flex-wrap gap-2">
-							{STARTERS.map((starter) => (
-								<button
-									className="inline-flex h-9 items-center rounded-full bg-muted px-3.5 text-[14px] text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-									disabled={busy}
-									key={starter.label}
-									onClick={() =>
-										send({ role: "user", content: starter.prompt })
-									}
-									type="button"
-								>
-									{starter.label}
-								</button>
-							))}
-						</div>
-					</div>
-					<Composer
-						onChange={setDraft}
-						onSend={send}
-						onStop={stop}
-						status={status}
-						value={draft}
-					/>
-				</>
-			) : (
-				<AgentActionsContext.Provider value={actions}>
-					<AgentChat
-						className="un-agent-chat min-h-0 flex-1"
-						error={shownError}
-						imageComponent={NextAgentImage}
-						messages={shown}
-						onSend={send}
-						onStop={stop}
-						slots={SLOTS}
-						status={status}
-					/>
-				</AgentActionsContext.Provider>
-			)}
+			{tab === "activity" ? <ActivityList /> : chat}
 		</div>
 	);
 
@@ -400,6 +397,7 @@ export default function AgentPopup({
 	}
 
 	return (
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: the dialog hears Escape from the controls inside it, and closes
 		<section
 			aria-labelledby={titleId}
 			className="un-agent-popup un-agent-panel un-agent-surface flex flex-col overflow-hidden"

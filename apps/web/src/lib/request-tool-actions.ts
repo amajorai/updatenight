@@ -6,15 +6,12 @@ export async function fetchOgPreview(url: string): Promise<{
 	ogImage: string | null;
 }> {
 	try {
-		const res = await fetch(
-			`${apiBase()}/api/tool-requests/og-preview`,
-			{
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				credentials: "include",
-				body: JSON.stringify({ url }),
-			}
-		);
+		const res = await fetch(`${apiBase()}/api/tool-requests/og-preview`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			credentials: "include",
+			body: JSON.stringify({ url }),
+		});
 		if (!res.ok) {
 			return { ogTitle: null, ogDescription: null, ogImage: null };
 		}
@@ -35,15 +32,12 @@ export async function submitToolRequest(data: {
 	ogImage?: string | null;
 	note?: string;
 }): Promise<void> {
-	const res = await fetch(
-		`${apiBase()}/api/tool-requests`,
-		{
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			credentials: "include",
-			body: JSON.stringify(data),
-		}
-	);
+	const res = await fetch(`${apiBase()}/api/tool-requests`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		credentials: "include",
+		body: JSON.stringify(data),
+	});
 	if (!res.ok) {
 		throw new Error("Tool request could not be saved");
 	}

@@ -138,14 +138,11 @@ export function AccountClient({
 		try {
 			const formData = new FormData();
 			formData.append("avatar", file);
-			const res = await fetch(
-				`${apiBase()}/api/profile/avatar`,
-				{
-					method: "POST",
-					credentials: "include",
-					body: formData,
-				}
-			);
+			const res = await fetch(`${apiBase()}/api/profile/avatar`, {
+				method: "POST",
+				credentials: "include",
+				body: formData,
+			});
 			if (!res.ok) {
 				const msg = await parseErrorMessage(res, "Upload failed");
 				toast.error("Upload failed", { description: msg });
@@ -170,13 +167,10 @@ export function AccountClient({
 	async function handleAvatarRemove() {
 		setAvatarUploading(true);
 		try {
-			const res = await fetch(
-				`${apiBase()}/api/profile/avatar`,
-				{
-					method: "DELETE",
-					credentials: "include",
-				}
-			);
+			const res = await fetch(`${apiBase()}/api/profile/avatar`, {
+				method: "DELETE",
+				credentials: "include",
+			});
 			if (!res.ok) {
 				const msg = await parseErrorMessage(res, "Remove failed");
 				toast.error("Remove failed", { description: msg });

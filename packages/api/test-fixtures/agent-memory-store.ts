@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/useAwait: every method of an AgentStore returns a promise, as the MongoDB store's do, and none here has anything to wait for
 import type { AgentSettings } from "@updatenight/types/agent";
 import type {
 	ActionResult,

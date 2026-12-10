@@ -12,7 +12,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { TimeAgo } from "@/src/components/time-ago";
-import { type ActivityItem, groupActivity } from "./agent-actions";
+import { type ActivityItem, groupActivity } from "./agent-activity";
 import {
 	AgentApiError,
 	fetchActivity,

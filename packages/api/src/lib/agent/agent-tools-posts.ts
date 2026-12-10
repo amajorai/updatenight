@@ -30,6 +30,7 @@ const NO_PROFILE =
 	"Set up your public builder profile at /portfolio before posting.";
 // How many of the member's newest posts a "find" looks through.
 const FIND_WINDOW = 50;
+const SPACES = /\s+/;
 
 const TYPE_LABELS: Record<CommunityPostType, string> = {
 	launch: "Launch",
@@ -127,7 +128,7 @@ async function targetPost(
 		return post;
 	}
 	const posts = await listOwnPosts(userId, FIND_WINDOW);
-	const words = (target.find ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+	const words = (target.find ?? "").toLowerCase().split(SPACES).filter(Boolean);
 	const post = posts.find((candidate) => {
 		const body = candidate.body.toLowerCase();
 		return words.every((word) => body.includes(word));

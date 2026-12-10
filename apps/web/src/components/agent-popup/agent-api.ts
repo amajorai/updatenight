@@ -3,15 +3,14 @@ import type {
 	AgentSettings,
 	AgentUndoResult,
 } from "@updatenight/types/agent";
+import { apiBase } from "@/src/lib/api-base";
 import {
 	type ActionResult,
-	type ActivityPage,
 	parseActionResult,
-	parseActivityPage,
 	parseAgentSettings,
 	parseUndoResult,
 } from "./agent-actions";
-import { apiBase } from "@/src/lib/api-base";
+import { type ActivityPage, parseActivityPage } from "./agent-activity";
 
 /**
  * The agent routes live on the API server next to the chat route, with the

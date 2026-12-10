@@ -4,13 +4,11 @@ import {
 	actionResultParts,
 	cardState,
 	EXPIRED_LINE,
-	groupActivity,
 	isActionResultMessage,
 	isWaitingForApproval,
 	PENDING_ACTION_PART,
 	PENDING_ACTION_TOOL,
 	parseActionResult,
-	parseActivityPage,
 	parseAgentSettings,
 	parsePendingAction,
 	parseSettledStore,
@@ -23,6 +21,7 @@ import {
 	shouldTellModel,
 	withPendingActionParts,
 } from "./agent-actions";
+import { groupActivity, parseActivityPage } from "./agent-activity";
 
 const NOW = Date.parse("2026-12-10T05:00:00.000Z");
 

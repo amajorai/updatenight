@@ -83,14 +83,11 @@ export function GeneralTab({
 		try {
 			const formData = new FormData();
 			formData.append("logo", file);
-			const res = await fetch(
-				`${apiBase()}/api/organizations/${org.id}/logo`,
-				{
-					method: "POST",
-					credentials: "include",
-					body: formData,
-				}
-			);
+			const res = await fetch(`${apiBase()}/api/organizations/${org.id}/logo`, {
+				method: "POST",
+				credentials: "include",
+				body: formData,
+			});
 			if (!res.ok) {
 				const body = (await res.json().catch(() => ({}))) as {
 					error?: string;
@@ -119,13 +116,10 @@ export function GeneralTab({
 	async function handleLogoRemove() {
 		setLogoUploading(true);
 		try {
-			const res = await fetch(
-				`${apiBase()}/api/organizations/${org.id}/logo`,
-				{
-					method: "DELETE",
-					credentials: "include",
-				}
-			);
+			const res = await fetch(`${apiBase()}/api/organizations/${org.id}/logo`, {
+				method: "DELETE",
+				credentials: "include",
+			});
 			if (!res.ok) {
 				toast.error("Remove failed");
 				return;

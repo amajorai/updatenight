@@ -68,6 +68,7 @@ function outputText(output: ToolResultOutput): string {
 }
 
 /** The AI SDK prompt as the messages of an OpenAI style chat request. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one pass over every role and part kind of the prompt
 export function openCodeMessages(
 	prompt: CallOptions["prompt"]
 ): OpenCodeWireMessage[] {
@@ -253,21 +254,30 @@ function usageOf(usage: WireChunk["usage"]): FinishPart["usage"] {
 	};
 }
 
+function unifiedReason(
+	raw: string | undefined,
+	calledTools: boolean
+): FinishPart["finishReason"]["unified"] {
+	switch (raw) {
+		case "stop":
+			return "stop";
+		case "length":
+			return "length";
+		case "content_filter":
+			return "content-filter";
+		case "tool_calls":
+		case "function_call":
+			return "tool-calls";
+		default:
+			return calledTools ? "tool-calls" : "other";
+	}
+}
+
 function finishReasonOf(
 	raw: string | undefined,
 	calledTools: boolean
 ): FinishPart["finishReason"] {
-	const unified =
-		raw === "stop"
-			? "stop"
-			: raw === "length"
-				? "length"
-				: raw === "content_filter"
-					? "content-filter"
-					: raw === "tool_calls" || raw === "function_call" || calledTools
-						? "tool-calls"
-						: "other";
-	return { unified, raw };
+	return { unified: unifiedReason(raw, calledTools), raw };
 }
 
 interface PendingCall {
@@ -277,6 +287,7 @@ interface PendingCall {
 }
 
 /** The AI SDK stream parts of one OpenAI style SSE answer. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one loop keeps the text, the tool calls and the finish of a stream in step
 export async function* openCodeStreamParts(
 	body: ReadableStream<Uint8Array>
 ): AsyncGenerator<StreamPart> {
@@ -397,6 +408,7 @@ export function openCodeLanguageModel(
 		return { stream: readableOf(openCodeStreamParts(response.body)) };
 	}
 
+	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one branch per kind of stream part
 	async function doGenerate(options: CallOptions): Promise<GenerateResult> {
 		const { stream } = await doStream(options);
 		const content: GenerateResult["content"] = [];

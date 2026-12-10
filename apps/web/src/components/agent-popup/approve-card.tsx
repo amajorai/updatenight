@@ -60,6 +60,12 @@ const KIND_ICONS: Record<ActionKind, ReactNode> = {
 	update: <Pencil strokeWidth={2.25} />,
 };
 
+/** The approve button of a kind that asks once more before it acts. */
+const APPROVE_LABELS: Partial<Record<ActionKind, string>> = {
+	account: "Change…",
+	delete: "Delete…",
+};
+
 const TONE_ICONS: Record<SettledTone, ReactNode> = {
 	cancelled: <X strokeWidth={2.5} />,
 	done: <Check strokeWidth={2.5} />,
@@ -75,12 +81,8 @@ export function ActionChip({
 	kind?: ActionKind;
 	tone?: SettledTone;
 }) {
-	const look =
-		tone === "done"
-			? "success"
-			: kind === "delete" && !tone
-				? "destructive"
-				: "neutral";
+	const waiting = kind === "delete" && !tone ? "destructive" : "neutral";
+	const look = tone === "done" ? "success" : waiting;
 	return (
 		<span
 			aria-hidden="true"
@@ -382,11 +384,7 @@ export function ApproveCard({ action }: { action: PendingAction }) {
 					type="button"
 				>
 					{busy === "approve" ? <Spinner /> : null}
-					{action.kind === "delete"
-						? "Delete…"
-						: action.kind === "account"
-							? "Change…"
-							: "Approve"}
+					{APPROVE_LABELS[action.kind] ?? "Approve"}
 				</button>
 			</div>
 			{dialog}

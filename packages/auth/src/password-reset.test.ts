@@ -9,12 +9,9 @@ function setUp(syncFails = false) {
 	const sendLink = mock((_user: { email: string }, _url: string) =>
 		Promise.resolve(0)
 	);
-	const syncCustomer = mock(async (_user: unknown) => {
-		if (syncFails) {
-			throw new Error("Polar is down");
-		}
-		return 0;
-	});
+	const syncCustomer = mock((_user: unknown) =>
+		syncFails ? Promise.reject(new Error("Polar is down")) : Promise.resolve(0)
+	);
 	const options = passwordResetOptions({
 		markVerified,
 		sendLink,
