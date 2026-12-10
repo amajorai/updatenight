@@ -183,7 +183,6 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 				<>
 					<PageHeader
 						className="mb-6 pt-8"
-						subtitle="Your saved tools, skills, MCP servers, and component pages."
 						title="Saved"
 					/>
 

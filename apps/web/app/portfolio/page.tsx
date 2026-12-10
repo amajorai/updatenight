@@ -44,7 +44,6 @@ export default async function PortfolioPage() {
 		<PageShell>
 			<PageHeader
 				className="mb-6"
-				subtitle="Your public profile and the projects on it."
 				title="Your portfolio"
 			/>
 			<PortfolioStudio

@@ -97,7 +97,6 @@ export default async function ProjectsPage({
 							Add a project
 						</Link>
 					}
-					subtitle="Apps and tools people are building."
 					title="Projects"
 				/>
 

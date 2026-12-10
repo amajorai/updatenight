@@ -43,7 +43,7 @@ export default function SignInForm() {
 				</Link>
 			}
 			header={
-				<PageHeader subtitle="Sign in to your account" title="Welcome Back" />
+				<PageHeader title="Welcome Back" />
 			}
 			notice={
 				<>

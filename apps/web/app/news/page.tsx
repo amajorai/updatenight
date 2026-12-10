@@ -30,9 +30,6 @@ import { loadNewsPage } from "./actions";
 
 export const generateMetadata = newsListMetadata;
 
-const SUBTITLE =
-	"What shipped, what changed and what people are arguing about. Newest first.";
-
 interface NewsPageData {
 	categories: NewsCategoryCount[];
 	stories: NewsStory[];
@@ -72,7 +69,7 @@ export default async function NewsPage({
 	const page = listPage(params.page);
 	const data = await fetchNews(category, page);
 	if (!data) {
-		return <ListingError subtitle={SUBTITLE} title="News" />;
+		return <ListingError title="News" />;
 	}
 
 	const { categories, stories, total } = data;
@@ -82,7 +79,7 @@ export default async function NewsPage({
 
 	return (
 		<PageShell>
-			<PageHeader className="mb-7" subtitle={SUBTITLE} title="News" />
+			<PageHeader className="mb-7" title="News" />
 			{categories.length > 0 && (
 				<NewsFilters active={category} categories={categories} total={all} />
 			)}

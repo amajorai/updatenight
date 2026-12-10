@@ -189,17 +189,6 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 						<Skeleton className="h-4 w-24 rounded-full" />
 					</div>
 				)}
-				{!signedIn && (
-					<p className="px-4 pb-2 text-[14px] text-foreground/50 leading-5">
-						New here?{" "}
-						<Link
-							className="font-medium text-foreground outline-none hover:underline focus-visible:underline"
-							href="/signup"
-						>
-							Sign up
-						</Link>
-					</p>
-				)}
 			</div>
 		</aside>
 	);

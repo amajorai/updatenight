@@ -247,7 +247,6 @@ export async function DealsRoute(input: DealsRouteInput) {
 	if (resolved.state === "error") {
 		return (
 			<ListingError
-				subtitle="Software and shop deals, with their codes, countries and end dates."
 				title="Deals"
 			/>
 		);
@@ -257,7 +256,6 @@ export async function DealsRoute(input: DealsRouteInput) {
 			<PageShell>
 				<PageHeader
 					className="mb-8"
-					subtitle="Software and shop deals, with their codes, countries and end dates."
 					title="Deals"
 				/>
 				<EmptyState

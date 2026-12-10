@@ -38,7 +38,7 @@ export default function SignUpForm() {
 				) : undefined
 			}
 			header={
-				<PageHeader subtitle="Join Update Night" title="Create Account" />
+				<PageHeader title="Create Account" />
 			}
 			notice={
 				<>

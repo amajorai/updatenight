@@ -36,7 +36,6 @@ export default async function AdvertisePage() {
 		<PageShell>
 			<PageHeader
 				className="mb-10"
-				subtitle="Put your product in front of developers choosing AI tools."
 				title="Advertise on Update Night"
 			/>
 

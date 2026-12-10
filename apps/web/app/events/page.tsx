@@ -86,7 +86,6 @@ export default async function EventsPage({
 			<div>
 				<PageHeader
 					actions={<EventComposer initiallyOpen={params.host === "true"} />}
-					subtitle="Prompts and sprints to build for."
 					title="Challenges"
 				/>
 

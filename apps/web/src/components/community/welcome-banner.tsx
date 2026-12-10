@@ -27,8 +27,8 @@ function closedInThisBrowser(): boolean {
 
 /**
  * What Update Night is, for someone who lands on the feed: one frame over
- * the tabs, in the look of the top of the Directory (the frame colour, the
- * small pill with the accent dot, a short headline, one action and, where
+ * the tabs, in the look of the top of the Directory (the frame colour, a
+ * short headline, one action and, where
  * the column is wide enough, pictures of real tools from the Directory). The
  * cross closes it for good in this browser. The server leaves it out once
  * the cookie is set, so it does not flash on the next visit.
@@ -73,14 +73,7 @@ export function WelcomeBanner({
 		>
 			<div className="flex items-center gap-6">
 				<div className="min-w-0 flex-1 @[34rem]:pr-0 pr-10">
-					<p className="inline-flex h-8 w-fit items-center gap-2 rounded-full bg-background/70 px-3.5 text-[13px] text-foreground/65">
-						<span
-							aria-hidden="true"
-							className="size-2 rounded-full accent-drift"
-						/>
-						New here?
-					</p>
-					<h2 className="mt-4 font-medium text-[28px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[32px]">
+					<h2 className="font-medium text-[28px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[32px]">
 						The social network{" "}
 						<span className="whitespace-nowrap text-foreground/55">
 							for builders.

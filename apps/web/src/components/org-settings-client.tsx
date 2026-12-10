@@ -121,7 +121,6 @@ export function OrgSettingsClient() {
 		<PageShell className="space-y-4" width="narrow">
 			<PageHeader
 				className="mb-6"
-				subtitle="Organization settings"
 				title={
 					<span className="flex items-center gap-3">
 						<OrgAvatar logo={org.logo} name={org.name} size="sm" />

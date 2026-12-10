@@ -17,21 +17,19 @@ export function publishersHref(kind: PublisherKind): string {
 	return kind === "outlets" ? "/publishers?kind=outlets" : "/publishers";
 }
 
-/** The words of each list: its subtitle and what it says when empty. */
+/** What each list says when empty. */
 export const PUBLISHER_LIST_COPY: Record<
 	PublisherKind,
-	{ empty: string; emptyTitle: string; subtitle: string }
+	{ empty: string; emptyTitle: string }
 > = {
 	makers: {
 		empty:
 			"Companies and makers appear here once their tools are in the catalog.",
 		emptyTitle: "No publishers yet",
-		subtitle: "Companies and organizations behind the tools in our catalog.",
 	},
 	outlets: {
 		empty: "Sites and accounts appear here once their stories are in the news.",
 		emptyTitle: "No news outlets yet",
-		subtitle: "The sites and accounts our news stories come from.",
 	},
 };
 

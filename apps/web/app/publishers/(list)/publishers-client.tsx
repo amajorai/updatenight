@@ -26,7 +26,6 @@ export function PublishersClient({ kind, publishers }: Props) {
 				<>
 					<PageHeader
 						className="mb-6 pt-8"
-						subtitle={copy.subtitle}
 						title="Publishers"
 					/>
 					<PublisherKindFilter active={kind} />

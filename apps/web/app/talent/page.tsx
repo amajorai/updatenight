@@ -82,7 +82,6 @@ export default async function TalentPage({
 		<NetworkLayout active="talent" rightRail={<TalentRail />}>
 			<div>
 				<PageHeader
-					subtitle="People who build software, their projects, and who is open to work."
 					title="People"
 				/>
 

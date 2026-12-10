@@ -61,12 +61,7 @@ export default async function PublishersPage({
 	const kind = publisherKind((await searchParams).kind);
 	const publishers = await fetchPublishers(kind);
 	if (!publishers) {
-		return (
-			<ListingError
-				subtitle={PUBLISHER_LIST_COPY[kind].subtitle}
-				title="Publishers"
-			/>
-		);
+		return <ListingError title="Publishers" />;
 	}
 
 	return (

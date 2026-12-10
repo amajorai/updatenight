@@ -47,7 +47,6 @@ export default async function OrganizationsPage() {
 	return (
 		<PageShell className="space-y-6" width="narrow">
 			<PageHeader
-				subtitle="Create a shared workspace or open one you already belong to."
 				title="Organizations"
 			/>
 

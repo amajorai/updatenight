@@ -53,17 +53,10 @@ const LIST_JSON_LD: Partial<Record<DirectoryTypeId, ListJsonLdKind>> = {
 	components: "library",
 };
 
-const SUBTITLES: Record<DirectoryTypeId, string> = {
-	all: "Tools, agent skills, MCP servers and component libraries shared by the Update Night community.",
-	tools: "Apps, frameworks, SDKs and APIs for developers.",
-	skills: "Agent skills and reusable prompt packages for coding agents.",
-	mcp: "MCP servers and Model Context Protocol integrations for AI agents.",
-	components: "UI kits and component libraries, each with a live gallery.",
-};
+/** The landing spotlight's line under the heading. */
+const LANDING_SUBTITLE =
+	"Tools, agent skills, MCP servers and component libraries shared by the Update Night community.";
 
-/** The Components type as one list of every component of every library. */
-const EVERY_COMPONENT_SUBTITLE =
-	"Every component of every library in one list, each with its live picture.";
 
 function first(value: string | string[] | undefined): string | undefined {
 	const raw = Array.isArray(value) ? value[0] : value;
@@ -235,9 +228,6 @@ export default async function DirectoryPage({
 	const everyComponent = view === "all";
 	// In the order of the last change, each card says when that was.
 	const showChanged = sort === "updated";
-	const subtitle = everyComponent
-		? EVERY_COMPONENT_SUBTITLE
-		: SUBTITLES[type.id];
 
 	const data = await fetchDirectory({
 		category: everyComponent ? undefined : category,
@@ -249,7 +239,7 @@ export default async function DirectoryPage({
 		view,
 	}).catch(() => null);
 	if (!data) {
-		return <ListingError subtitle={subtitle} title={title} />;
+		return <ListingError title={title} />;
 	}
 
 	const noun = listNoun(type, view);
@@ -263,15 +253,11 @@ export default async function DirectoryPage({
 			{landing ? (
 				<HomeSpotlight
 					items={data.spotlight}
-					subtitle={SUBTITLES.all}
+					subtitle={LANDING_SUBTITLE}
 					total={data.counts.all}
 				/>
 			) : (
-				<PageHeader
-					className="mb-8 pt-8 sm:pt-10"
-					subtitle={subtitle}
-					title={title}
-				/>
+				<PageHeader className="mb-8 pt-8 sm:pt-10" title={title} />
 			)}
 
 			<DirectoryFilters

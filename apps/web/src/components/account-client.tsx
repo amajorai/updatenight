@@ -215,7 +215,6 @@ export function AccountClient({
 		<PageShell className="space-y-5" width="narrow">
 			<PageHeader
 				className="mb-6"
-				subtitle="Your profile, sign-in methods, plan and usage."
 				title="Account"
 			/>
 
