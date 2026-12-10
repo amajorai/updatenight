@@ -107,11 +107,12 @@ const TOOLS: Tool[] = [
 ];
 
 /**
- * Shown only while the editor has focus. Out of the layout when idle, so a
+ * Shown only while the editor has focus, or while a list of choices opened
+ * from the row is up (`data-held`). Out of the layout when idle, so a
  * blurred composer with text has no empty row; it fades in on focus.
  */
 const WHILE_WRITING =
-	"hidden items-center opacity-0 transition-[opacity,display] transition-discrete duration-200 ease-out group-focus-within/editor:flex group-focus-within/editor:opacity-100 motion-reduce:transition-none group-focus-within/editor:starting:opacity-0";
+	"hidden items-center opacity-0 transition-[opacity,display] transition-discrete duration-200 ease-out group-focus-within/editor:flex group-focus-within/editor:opacity-100 group-data-held/editor:flex group-data-held/editor:opacity-100 motion-reduce:transition-none group-focus-within/editor:starting:opacity-0";
 
 function ToolButton({ tool }: { tool: Tool }) {
 	const editor = useEditorRef();
@@ -146,6 +147,7 @@ function ToolButton({ tool }: { tool: Tool }) {
 export default function PostEditor({
 	actions,
 	extras,
+	held = false,
 	label,
 	media,
 	onChange,
@@ -159,6 +161,8 @@ export default function PostEditor({
 	actions: ReactNode;
 	/** Choices next to the styling tools, such as the kind of post. */
 	extras?: ReactNode;
+	/** Keeps the row up while focus is away in a list opened from it. */
+	held?: boolean;
 	label: string;
 	/** Shown under the words at all times, such as the photos of the post. */
 	media?: ReactNode;
@@ -249,7 +253,7 @@ export default function PostEditor({
 
 	return (
 		<Plate editor={editor} onValueChange={handleValueChange}>
-			<div className="group/editor">
+			<div className="group/editor" data-held={held || undefined}>
 				<PlateContent
 					aria-label={label}
 					className={cn(
@@ -264,14 +268,14 @@ export default function PostEditor({
 				<div
 					className={cn(
 						"grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
-						open
+						open || held
 							? "grid-rows-[1fr]"
 							: "grid-rows-[0fr] group-focus-within/editor:grid-rows-[1fr]"
 					)}
 				>
 					{/* The negative margin leaves room for the focus rings. */}
 					<div className="-mx-1 -mb-1 min-h-0 overflow-hidden px-1 pb-1">
-						<div className="flex flex-wrap items-center gap-x-2 gap-y-2 pt-3">
+						<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pt-2">
 							{/* On a phone the tools take a row of their own, and the
 							    choices share the next one with Post. */}
 							<div

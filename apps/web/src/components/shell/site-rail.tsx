@@ -1,6 +1,19 @@
 "use client";
 
 import { Skeleton } from "@updatenight/ui/components/skeleton";
+import {
+	Bookmark,
+	FolderKanban,
+	House,
+	Layers,
+	LayoutGrid,
+	type LucideIcon,
+	Newspaper,
+	Search,
+	Trophy,
+	User,
+	Users,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
@@ -28,15 +41,40 @@ const PROFILE_NAV: NavItem = {
 	match: ["/portfolio"],
 };
 
+/** The picture of each section, by its address: the rail's icons until 8 Dec. */
+const ICONS: Record<string, LucideIcon> = {
+	[HOME_HREF]: House,
+	"/directory": LayoutGrid,
+	"/news": Newspaper,
+	"/projects": FolderKanban,
+	"/talent": Users,
+	"/events": Trophy,
+	"/search": Search,
+	[SAVED_HREF]: Bookmark,
+	"/profile": User,
+	"/cart": Layers,
+};
+
 /**
- * One line of the rail: the word alone, large, with no icon. The current
- * page is bold on a pill in the frame colour.
+ * One line of the rail: the icon and the word, large. The current page is
+ * bold on a pill in the frame colour, its icon drawn thicker.
  */
 const RAIL_ITEM =
-	"flex h-12 w-fit max-w-full shrink-0 cursor-pointer items-center gap-2.5 rounded-full px-4 text-[20px] text-foreground/60 tracking-[-0.015em] outline-none transition-colors duration-150 hover:bg-frame hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-frame aria-[current=page]:font-semibold aria-[current=page]:text-foreground";
+	"flex h-12 w-fit max-w-full shrink-0 cursor-pointer items-center gap-3.5 rounded-full pr-5 pl-3.5 text-[20px] text-foreground/60 tracking-[-0.015em] outline-none transition-colors duration-150 hover:bg-frame hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-frame aria-[current=page]:font-semibold aria-[current=page]:text-foreground";
 
 const RAIL_ACTION =
 	"flex h-12 w-full max-w-[220px] items-center justify-center rounded-full bg-foreground px-6 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+function RailIcon({ active, href }: { active: boolean; href: string }) {
+	const Icon = ICONS[href] ?? LayoutGrid;
+	return (
+		<Icon
+			aria-hidden="true"
+			className="size-6 shrink-0"
+			strokeWidth={active ? 2.4 : 1.75}
+		/>
+	);
+}
 
 function RailLink({
 	children,
@@ -54,6 +92,7 @@ function RailLink({
 			className={RAIL_ITEM}
 			href={item.href}
 		>
+			<RailIcon active={active} href={item.href} />
 			<span className="truncate">{item.label}</span>
 			{children}
 		</Link>
@@ -81,7 +120,7 @@ function StackLink({ pathname }: { pathname: string }) {
 
 /**
  * The left rail of the site: a small logo at the top, then in the middle of
- * the rail every section as one large word with no icon and the main action
+ * the rail every section as its icon and one large word, and the main action
  * right under them, and the account at the foot. It shows from
  * 1024px; under that the tab bar takes over. It lives inside the
  * scrolling area and sticks to its top, so it never leaves with the page and
@@ -111,6 +150,7 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 	if (pathname.startsWith("/admin")) {
 		return null;
 	}
+	const searching = isActive(pathname, "/search");
 
 	// On the feed the button puts the cursor in the composer; from any other
 	// page the link goes to the feed and the composer takes it there.
@@ -152,11 +192,12 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 						<RailLink item={item} key={item.href} pathname={pathname} />
 					))}
 					<button
-						aria-current={isActive(pathname, "/search") ? "page" : undefined}
+						aria-current={searching ? "page" : undefined}
 						className={RAIL_ITEM}
 						onClick={openSearch}
 						type="button"
 					>
+						<RailIcon active={searching} href="/search" />
 						Search
 					</button>
 					{signedIn && (
