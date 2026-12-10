@@ -44,11 +44,14 @@
 .un-agent-launcher {
 	position: fixed;
 	right: var(--un-agent-launcher-right);
-	bottom: var(--un-agent-launcher-bottom);
+	/* --un-reply-lift is set while a floating reply box is on screen, so the
+	   launcher stands above it. */
+	bottom: calc(var(--un-agent-launcher-bottom) + var(--un-reply-lift, 0px));
 	z-index: 40;
 	transition:
 		transform 150ms ease,
-		opacity 150ms ease;
+		opacity 150ms ease,
+		bottom 150ms ease;
 }
 
 /* On phones the launcher steps aside while a sheet or a dialog is up, the

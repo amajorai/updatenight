@@ -24,8 +24,12 @@ const Toaster = () => {
 			// 59px of bar, 19px of button above it and an 8px gap, plus the bar's
 			// own bottom padding. toast.css uses the same lift up to 1023px wide.
 			mobileOffset={{
-				bottom: "calc(86px + max(14px, env(safe-area-inset-bottom, 0px)))",
+				bottom:
+					"calc(86px + max(14px, env(safe-area-inset-bottom, 0px)) + var(--un-reply-lift, 0px))",
 			}}
+			// While a floating reply box is on screen (the web app sets
+			// --un-reply-lift), toasts stand above it.
+			offset={{ bottom: "calc(24px + var(--un-reply-lift, 0px))" }}
 			position="bottom-right"
 			theme={resolvedTheme === "dark" ? "dark" : "light"}
 		/>

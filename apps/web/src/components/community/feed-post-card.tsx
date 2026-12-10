@@ -4,7 +4,7 @@ import type { CommunityComment, CommunityPost } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowUpRight, MessageCircle, Send } from "lucide-react";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -32,6 +32,7 @@ import {
 	FeedReason,
 } from "./feed-news-card";
 import { FeedReply } from "./feed-reply";
+import { FloatingReply } from "./floating-reply";
 import { PostBody } from "./post-body";
 
 const postTypeLabels: Record<CommunityPost["type"], string> = {
@@ -306,9 +307,7 @@ export function FeedPostCard({
 				{replyOpen && (
 					<div className="mt-2 rounded-2xl bg-frame p-3.5">
 						{comments.length > 0 && (
-							<ul
-								className={authenticated ? "space-y-3.5 pb-3.5" : "space-y-3.5"}
-							>
+							<ul className="space-y-3.5">
 								{comments.map((comment) => (
 									<FeedReply
 										authenticated={authenticated}
@@ -320,30 +319,15 @@ export function FeedPostCard({
 								))}
 							</ul>
 						)}
-						{authenticated && (
-							<form className="flex items-center gap-2" onSubmit={submitReply}>
-								<label className="sr-only" htmlFor={`reply-${initialPost.id}`}>
-									Write a reply
-								</label>
-								<input
-									className="h-10 min-w-0 flex-1 rounded-full bg-background px-4 text-[14px] outline-none placeholder:text-foreground/35 focus-visible:ring-2 focus-visible:ring-foreground/20"
-									id={`reply-${initialPost.id}`}
-									maxLength={800}
-									onChange={(event) => setReply(event.target.value)}
-									placeholder="Write a reply"
-									value={reply}
-								/>
-								<Button
-									aria-label="Post reply"
-									className="rounded-full"
-									disabled={!reply.trim() || saving}
-									size="icon"
-									type="submit"
-								>
-									<Send className="size-4" />
-								</Button>
-							</form>
-						)}
+						<FloatingReply
+							authenticated={authenticated}
+							id={`reply-${initialPost.id}`}
+							loginHref={`/login?redirect=${encodeURIComponent("/")}`}
+							onChange={setReply}
+							onSubmit={submitReply}
+							saving={saving}
+							value={reply}
+						/>
 					</div>
 				)}
 			</div>
