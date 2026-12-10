@@ -1,12 +1,18 @@
 "use client";
 
+import { Select as SelectPrimitive } from "@base-ui/react/select";
 import type { CommunityPost, ShowcaseProject } from "@updatenight/types";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+} from "@updatenight/ui/components/select";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ChevronDown, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import type { ComponentProps, DragEvent } from "react";
+import type { DragEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { apiPost } from "@/src/lib/api";
@@ -32,6 +38,8 @@ const POST_MAX_LENGTH = 2000;
 const COUNT_FROM = POST_MAX_LENGTH * 0.8;
 const PLACEHOLDER = "What are you working on?";
 const EMPTY_DRAFT: PostDraft = { markdown: "", text: "" };
+/** The choice of no project; a list choice cannot be empty. */
+const NO_PROJECT = "none";
 
 const POST_TYPES: { label: string; value: PostType }[] = [
 	{ label: "Build update", value: "build-update" },
@@ -50,24 +58,97 @@ const PostEditor = dynamic(() => import("./post-editor"), {
 	ssr: false,
 });
 
-/** A quiet pill that opens the list of choices of the system. */
+interface PillChoice {
+	label: string;
+	value: string;
+}
+
+/**
+ * A quiet pill that opens the site's own list of choices, the same menu as
+ * everywhere else on Update Night. `onHeldChange` lets the composer keep its
+ * row unfolded while the list, which sits outside the card, is open, and until
+ * it has fully closed and handed the focus back to the pill.
+ */
 function PillSelect({
+	choices,
 	className,
 	label,
-	...props
-}: ComponentProps<"select"> & { label: string }) {
+	onHeldChange,
+	onValueChange,
+	value,
+}: {
+	choices: PillChoice[];
+	className?: string;
+	label: string;
+	onHeldChange: (held: boolean) => void;
+	onValueChange: (value: string) => void;
+	value: string;
+}) {
+	const trigger = useRef<HTMLButtonElement>(null);
+	const giveBack = useRef(false);
 	return (
-		<span className={cn("relative inline-flex min-w-0", className)}>
-			<select
+		<Select
+			items={choices}
+			onOpenChange={(open, details) => {
+				if (open) {
+					onHeldChange(true);
+				} else {
+					// A click elsewhere or a Tab away means the person moved on; a
+					// pick, Escape or a second press on the pill means they stay.
+					giveBack.current =
+						details.reason !== "outside-press" &&
+						details.reason !== "focus-out";
+				}
+			}}
+			onOpenChangeComplete={(open) => {
+				if (!open) {
+					// The list is gone, so the focus would fall to the page and fold
+					// the row; hand it back to the pill first.
+					if (giveBack.current) {
+						trigger.current?.focus({ preventScroll: true });
+					}
+					giveBack.current = false;
+					onHeldChange(false);
+				}
+			}}
+			onValueChange={(next) => {
+				if (typeof next === "string") {
+					onValueChange(next);
+				}
+			}}
+			value={value}
+		>
+			<SelectPrimitive.Trigger
 				aria-label={label}
-				className="h-8 min-w-0 max-w-full cursor-pointer appearance-none truncate rounded-full bg-background py-0 pr-7 pl-3 text-[13px] text-foreground/65 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-				{...props}
-			/>
-			<ChevronDown
-				aria-hidden="true"
-				className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-foreground/40"
-			/>
-		</span>
+				className={cn(
+					"inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-background pr-2.5 pl-3 text-[13px] text-foreground/65 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:text-foreground",
+					className
+				)}
+				ref={trigger}
+			>
+				<SelectPrimitive.Value className="truncate" />
+				<ChevronDown
+					aria-hidden="true"
+					className="size-3.5 shrink-0 text-foreground/40"
+				/>
+			</SelectPrimitive.Trigger>
+			<SelectContent
+				align="start"
+				alignItemWithTrigger={false}
+				// As wide as the longest choice, so a long project name is not cut.
+				className="w-max min-w-44 max-w-(--available-width) rounded-2xl p-1"
+			>
+				{choices.map((choice) => (
+					<SelectItem
+						className="rounded-xl py-1.5 font-normal text-[13.5px]"
+						key={choice.value}
+						value={choice.value}
+					>
+						{choice.label}
+					</SelectItem>
+				))}
+			</SelectContent>
+		</Select>
 	);
 }
 
@@ -115,6 +196,17 @@ export function PostComposer({
 	const [projectId, setProjectId] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [dropping, setDropping] = useState(false);
+	// Which list of choices is open, if any. It sits outside the card, so the
+	// row it came from must not fold while it is open. Kept per pill, so one
+	// list closing late cannot fold the row under the next one.
+	const [choosing, setChoosing] = useState<string | null>(null);
+	const hold = (pill: string) => (held: boolean) =>
+		setChoosing((current) => {
+			if (held) {
+				return pill;
+			}
+			return current === pill ? null : current;
+		});
 	// A new key gives a new, empty editor after a post or a cancel.
 	const [editorKey, setEditorKey] = useState(0);
 	const photos = usePostPhotos();
@@ -215,7 +307,7 @@ export function PostComposer({
 		<section
 			aria-label="Write a post"
 			className={cn(
-				"flex gap-3 rounded-2xl bg-frame p-4 transition-shadow sm:gap-3.5 sm:p-5",
+				"flex gap-3 rounded-2xl bg-frame px-3.5 py-3 transition-shadow sm:px-4 sm:py-3.5",
 				dropping && "ring-2 ring-foreground/25"
 			)}
 			id={COMPOSE_ID}
@@ -229,7 +321,7 @@ export function PostComposer({
 				image={viewer.image}
 				name={viewer.name}
 			/>
-			<div className="min-w-0 flex-1 pt-1.5">
+			<div className="min-w-0 flex-1 pt-1">
 				<PostEditor
 					actions={
 						<>
@@ -269,37 +361,37 @@ export function PostComposer({
 					extras={
 						<>
 							<PillSelect
+								choices={POST_TYPES}
 								label="Kind of post"
-								onChange={(event) => {
-									if (isPostType(event.target.value)) {
-										setType(event.target.value);
+								onHeldChange={hold("type")}
+								onValueChange={(value) => {
+									if (isPostType(value)) {
+										setType(value);
 									}
 								}}
 								value={type}
-							>
-								{POST_TYPES.map(({ label, value }) => (
-									<option key={value} value={value}>
-										{label}
-									</option>
-								))}
-							</PillSelect>
+							/>
 							{projects.length > 0 && (
 								<PillSelect
+									choices={[
+										{ label: "No project", value: NO_PROJECT },
+										...projects.map((project) => ({
+											label: project.title,
+											value: project.id,
+										})),
+									]}
 									className="max-w-44"
 									label="Attach a project"
-									onChange={(event) => setProjectId(event.target.value)}
-									value={projectId}
-								>
-									<option value="">No project</option>
-									{projects.map((project) => (
-										<option key={project.id} value={project.id}>
-											{project.title}
-										</option>
-									))}
-								</PillSelect>
+									onHeldChange={hold("project")}
+									onValueChange={(value) =>
+										setProjectId(value === NO_PROJECT ? "" : value)
+									}
+									value={projectId || NO_PROJECT}
+								/>
 							)}
 						</>
 					}
+					held={choosing !== null}
 					key={editorKey}
 					label="Write a post"
 					media={
