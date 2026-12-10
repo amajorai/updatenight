@@ -216,6 +216,7 @@ export function resetMockState() {
 	state.imageStats = { missingOg: 3, missingShot: 2, total: 5 };
 	state.impersonatedBy = undefined;
 	state.scrapeStatus = {
+		candidates: { pending: 1 },
 		entries: { draft: 2 },
 		news: { draft: 1 },
 		rawSources: { github: { processed: 4, unprocessed: 2 } },

@@ -53,6 +53,7 @@ export const state = {
 	accountUsage: { ...seedAccountUsage },
 	subscriptionTier: "free",
 	scrapeStatus: {
+		candidates: { pending: 1 },
 		entries: { draft: 2 },
 		news: { draft: 1 },
 		rawSources: { github: { processed: 4, unprocessed: 2 } },
