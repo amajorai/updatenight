@@ -145,19 +145,29 @@ export function photoAlt(
 	return alt.trim() || `Photo ${index + 1} of ${count} from ${author}`;
 }
 
-/** Tallest and widest shape the frame takes: 4:5 portrait to 16:9. */
-const FRAME_RATIO_MIN = 4 / 5;
-const FRAME_RATIO_MAX = 16 / 9;
+/** The shape a picture is drawn in until its own is known: most link pictures. */
+export const FALLBACK_RATIO = 16 / 9;
+/**
+ * The tallest box a picture is drawn in, 4:5 portrait. A taller picture
+ * keeps its own shape and is drawn narrower, so a phone screenshot never
+ * makes the feed a screen long.
+ */
+const TALLEST_BOX = 4 / 5;
+
+/** A picture's own shape, width over height, or null when it is unknown. */
+export function photoRatio(width: number, height: number): number | null {
+	return width > 0 && height > 0 ? width / height : null;
+}
 
 /**
- * The frame keeps the photo's own shape within the range feeds use, worked
- * out before the photo loads so the feed never jumps. Past either end the
- * photo is cropped to fit. A carousel takes the shape of its first photo.
+ * The box every picture of a post is drawn in: as tall as its tallest
+ * picture, never taller than 4:5. Each picture keeps its own shape inside it
+ * and is never cut: a wider one is shorter, a taller one narrower. Worked
+ * out before anything loads, so the feed does not jump.
  */
-export function frameRatio(width: number, height: number): number {
-	if (!(width > 0 && height > 0)) {
-		// Unknown, as for a story's picture: the shape most link pictures have.
-		return FRAME_RATIO_MAX;
+export function boxRatio(ratios: readonly number[]): number {
+	if (ratios.length === 0) {
+		return FALLBACK_RATIO;
 	}
-	return clamp(width / height, FRAME_RATIO_MIN, FRAME_RATIO_MAX);
+	return Math.max(Math.min(...ratios), TALLEST_BOX);
 }

@@ -3,10 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AttachmentCarousel } from "./attachment-carousel";
 import {
 	CARD_WIDTH,
+	boxRatio,
 	type CarouselPhoto,
-	frameRatio,
 	frontIndex,
 	keyStep,
+	photoRatio,
 	spotOf,
 	stepsToFront,
 } from "./carousel-geometry";
@@ -68,17 +69,21 @@ describe("AttachmentCarousel", () => {
 		expect(html).toContain('aria-label="Next photo"');
 	});
 
-	test("the frame takes the first photo's shape before anything loads", () => {
+	test("every photo keeps its own shape in a box as tall as the tallest", () => {
 		const html = renderToStaticMarkup(
 			<AttachmentCarousel
 				author="Ada"
 				photos={[
 					photo(1, "Wide", { height: 900, width: 1600 }),
 					photo(2, "Tall"),
+					photo(3, "Square", { height: 1000, width: 1000 }),
 				]}
 			/>
 		);
-		expect(html).toContain(`--un-car-ratio:${16 / 9}`);
+		expect(html).toContain("--un-car-ratio:0.8");
+		expect(html).toContain(`--un-car-own:${16 / 9}`);
+		expect(html).toContain("--un-car-own:0.75");
+		expect(html).toContain("--un-car-own:1");
 	});
 
 	test("one photo stands on its own, full width, with no carousel or dots", () => {
@@ -93,6 +98,7 @@ describe("AttachmentCarousel", () => {
 		expect(html).toContain("un-car-single");
 		expect(html).toContain('aria-haspopup="dialog"');
 		expect(html).toContain("--un-car-ratio:1.5");
+		expect(html).toContain("--un-car-own:1.5");
 		expect(html).not.toContain("aria-roledescription");
 		expect(html).not.toContain("un-car-dot");
 	});
@@ -161,10 +167,17 @@ describe("turning the carousel", () => {
 		}
 	});
 
-	test("the frame keeps the photo's shape within 4:5 and 16:9", () => {
-		expect(frameRatio(1200, 800)).toBe(1.5);
-		expect(frameRatio(1000, 3000)).toBe(0.8);
-		expect(frameRatio(4000, 1000)).toBe(16 / 9);
-		expect(frameRatio(0, 0)).toBe(16 / 9);
+	test("a photo's own shape is kept, whatever it is", () => {
+		expect(photoRatio(1200, 800)).toBe(1.5);
+		expect(photoRatio(1000, 3000)).toBe(1 / 3);
+		expect(photoRatio(4000, 1000)).toBe(4);
+		expect(photoRatio(0, 0)).toBeNull();
+	});
+
+	test("the box is as tall as the tallest photo, no taller than 4:5", () => {
+		expect(boxRatio([1.5, 16 / 9])).toBe(1.5);
+		expect(boxRatio([4, 3])).toBe(3);
+		expect(boxRatio([1.5, 1 / 3])).toBe(0.8);
+		expect(boxRatio([])).toBe(16 / 9);
 	});
 });

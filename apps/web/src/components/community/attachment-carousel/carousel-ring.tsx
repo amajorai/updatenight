@@ -66,18 +66,24 @@ export function CarouselRing({
 	eager = false,
 	label,
 	onBroken,
+	onMeasure,
 	onOpen,
 	photos,
+	ratios,
 }: {
 	/** Load the front picture at once. */
 	eager?: boolean;
 	/** A picture failed to load. */
 	onBroken?: (url: string) => void;
+	/** A picture with no size given loaded: its own shape. */
+	onMeasure?: (url: string, ratio: number) => void;
 	/** Names the group for screen readers, such as whose photos these are. */
 	label: string;
 	/** The front photo was clicked or Enter was pressed on it. */
 	onOpen: (index: number) => void;
 	photos: CarouselPhoto[];
+	/** Each photo's own shape, in the same order. */
+	ratios: number[];
 }) {
 	const count = photos.length;
 	const still = useReducedMotion();
@@ -271,8 +277,10 @@ export function CarouselRing({
 							<CarouselCard
 								eager={eager && index === 0}
 								onBroken={() => onBroken?.(photo.url)}
+								onMeasure={(ratio) => onMeasure?.(photo.url, ratio)}
 								photo={photo}
 								playing={inView && !held && !still && index === front}
+								ratio={ratios[index] ?? 1}
 							/>
 						</div>
 					);
