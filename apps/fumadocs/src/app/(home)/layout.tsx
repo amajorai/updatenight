@@ -1,28 +1,8 @@
-import { HomeLayout } from "fumadocs-ui/layouts/home";
-
-import { GithubLink } from "@/components/github-link";
-import { getGithubStars } from "@/lib/github-stars";
-import { baseOptions } from "@/lib/layout.shared";
-
-export default async function Layout({ children }: LayoutProps<"/">) {
-  const stars = await getGithubStars();
-
-  return (
-    <HomeLayout
-      {...baseOptions()}
-      links={
-        stars === null
-          ? []
-          : [
-              {
-                children: <GithubLink stars={stars} />,
-                secondary: true,
-                type: "custom",
-              },
-            ]
-      }
-    >
-      {children}
-    </HomeLayout>
-  );
+/*
+ * The docs home sits in the app's shell like every docs page: the rail, the
+ * footer and the tab bar come from the root layout, so this layout adds
+ * nothing of its own.
+ */
+export default function Layout({ children }: LayoutProps<"/">) {
+  return children;
 }
