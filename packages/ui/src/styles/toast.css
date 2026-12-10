@@ -1,0 +1,146 @@
+/*
+ * Toasts (Sonner) in the site's own look, for both apps.
+ * Same surface as popovers and menus: the popover fill, a soft ring instead of
+ * a border, the large corner of cards and popovers, a soft lifted shadow, and
+ * the page font (Sonner sets a system font by default). The state shows as a
+ * small round chip tinted in its colour; the text stays the normal text colour.
+ * Selectors carry the toaster's own attribute so they win over Sonner's CSS,
+ * which it adds to the page at run time.
+ */
+[data-sonner-toaster][data-sonner-theme] {
+	--normal-bg: var(--popover);
+	--normal-text: var(--popover-foreground);
+	--normal-border: transparent;
+	--border-radius: calc(var(--radius) + 12px);
+	--un-toast-ring: color-mix(in oklch, var(--foreground) 6%, transparent);
+	--un-toast-shadow:
+		0 16px 40px -12px rgb(0 0 0 / 0.18), 0 4px 10px -4px rgb(0 0 0 / 0.08);
+	--un-toast-success: oklch(0.596 0.145 163.225);
+	--un-toast-error: var(--destructive);
+	font-family: inherit;
+}
+
+.dark [data-sonner-toaster][data-sonner-theme],
+[data-sonner-toaster][data-sonner-theme="dark"] {
+	--un-toast-ring: color-mix(in oklch, var(--foreground) 10%, transparent);
+	--un-toast-shadow:
+		0 16px 40px -12px rgb(0 0 0 / 0.7), 0 4px 10px -4px rgb(0 0 0 / 0.5);
+	--un-toast-success: oklch(0.765 0.177 163.223);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+	gap: 12px;
+	padding: 14px 16px;
+	font-size: 14px;
+	line-height: 1.4;
+	border: 0;
+	box-shadow:
+		0 0 0 1px var(--un-toast-ring),
+		var(--un-toast-shadow);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"]:focus-visible {
+	box-shadow:
+		0 0 0 1px var(--un-toast-ring),
+		var(--un-toast-shadow),
+		0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
+	font-weight: 500;
+	line-height: 1.4;
+}
+
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"]
+	[data-description] {
+	font-size: 13px;
+	color: var(--muted-foreground);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-content] {
+	gap: 2px;
+}
+
+/* State chip: a 28px round fill in the state's colour, icon centred. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	margin: 0;
+	color: var(--foreground);
+	background: var(--muted);
+	border-radius: 9999px;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] svg {
+	width: 16px;
+	height: 16px;
+	margin: 0;
+}
+
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"][data-type="success"]
+	[data-icon] {
+	color: var(--un-toast-success);
+	background: color-mix(in oklch, var(--un-toast-success) 16%, transparent);
+}
+
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"][data-type="error"]
+	[data-icon] {
+	color: var(--un-toast-error);
+	background: color-mix(in oklch, var(--un-toast-error) 14%, transparent);
+}
+
+[data-sonner-toaster] .sonner-loading-wrapper {
+	inset: 6px;
+}
+
+[data-sonner-toaster] .sonner-loading-bar {
+	background: var(--muted-foreground);
+}
+
+/* Action and cancel: the site's pill buttons. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+	height: 30px;
+	padding: 0 14px;
+	font-size: 13px;
+	color: var(--primary-foreground);
+	background: var(--primary);
+	border-radius: 9999px;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-cancel] {
+	color: var(--foreground);
+	background: var(--muted);
+}
+
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"]
+	[data-close-button] {
+	color: var(--muted-foreground);
+	background: var(--popover);
+	border: 0;
+	box-shadow:
+		0 0 0 1px var(--un-toast-ring),
+		0 2px 6px rgb(0 0 0 / 0.12);
+}
+
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"]
+	[data-close-button]:hover {
+	color: var(--foreground);
+	background: var(--muted);
+}
+
+/*
+ * The bottom bar shows below 1024px, and its round home button stands a third
+ * above the bar. Sonner only lifts toasts at 600px and narrower, so tablet
+ * widths take the same lift here (the Toaster sets --mobile-offset-bottom).
+ */
+@media (min-width: 601px) and (max-width: 1023.98px) {
+	[data-sonner-toaster][data-sonner-theme][data-y-position="bottom"] {
+		bottom: var(--mobile-offset-bottom);
+	}
+}
