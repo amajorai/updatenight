@@ -21,7 +21,8 @@ test("ordinary streamed UI history remains convertible and privileged or oversiz
 	];
 	// The gate keeps an ordinary streamed history as it is, so it still
 	// converts to model messages.
-	expect(chatInput.parse({ messages: history }).messages).toEqual(history);
+	const kept: unknown[] = chatInput.parse({ messages: history }).messages;
+	expect(kept).toEqual(history);
 	const converted = await convertToModelMessages(history);
 	expect(converted.map((message) => message.role)).toEqual([
 		"user",
