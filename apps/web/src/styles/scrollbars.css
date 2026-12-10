@@ -1,7 +1,8 @@
 /*
  * Scrollbars: a thin rounded thumb on a clear track, in the colour of the
  * text, for the page and every inner scroll area. The thumb darkens a little
- * on hover. Places that hide their bar ([scrollbar-width:none]) keep doing so.
+ * on hover and while dragged. The kit's ScrollArea uses the same two colours.
+ * Places that hide their bar ([scrollbar-width:none]) keep doing so.
  *
  * Chrome and Edge 121+ drop the ::-webkit-scrollbar rules as soon as an
  * element sets scrollbar-width or scrollbar-color, so the standard properties
@@ -44,7 +45,8 @@
 	background-clip: padding-box;
 }
 
-::-webkit-scrollbar-thumb:hover {
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
 	background-color: var(--scrollbar-thumb-hover);
 }
 
