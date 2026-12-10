@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { sessionMiddleware } from "./middleware/auth.ts";
 import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { admin } from "./routes/admin.ts";
+import { agent } from "./routes/agent.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
 import { capabilities } from "./routes/capabilities.ts";
@@ -68,6 +69,7 @@ app.route("/organizations", organizations);
 app.route("/profile", profile);
 app.route("/search", search);
 app.route("/chat", chat);
+app.route("/agent", agent);
 app.route("/community", community);
 // Mounted in front of the admin routes; it carries the same admin guard.
 app.route("/admin/referrals", adminReferrals);

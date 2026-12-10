@@ -21,18 +21,22 @@ export async function currentDisplayName(
 /**
  * Sets the display name, but only while it still reads `expected`, so a
  * change or an undo never overwrites a rename made since. Returns false when
- * the name has changed or the account is gone.
+ * the name has changed or the account is gone. A new name is checked with
+ * displayNameSchema by the caller; an undo puts back the stored name as it
+ * was, whatever its length.
  */
 export async function replaceDisplayName(
 	userId: string,
 	expected: string,
 	next: string
 ): Promise<boolean> {
-	const name = displayNameSchema.parse(next);
+	if (!next) {
+		throw new Error("A display name cannot be empty");
+	}
 	const { User } = await import("@updatenight/db");
 	const result = await User.updateOne(
 		{ _id: userId, name: expected },
-		{ $set: { name, updatedAt: new Date() } }
+		{ $set: { name: next, updatedAt: new Date() } }
 	);
 	return result.matchedCount === 1;
 }

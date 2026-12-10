@@ -25,6 +25,9 @@
     "./ai-stream-security": {
       "default": "./src/lib/ai-stream-security.ts"
     },
+    "./agent": {
+      "default": "./src/lib/agent/index.ts"
+    },
     "./test-fixtures/*": {
       "default": "./test-fixtures/*.ts"
     }
