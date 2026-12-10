@@ -12,6 +12,11 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0px !important;
 }
 
+/* Keys (<kbd>) are set in the text face, not Tailwind's monospace. */
+kbd {
+  font-family: inherit;
+}
+
 /*
  * Accordions (the API reference's responses and examples, and fumadocs'
  * <Accordions>) open and close on the springs of beui's bouncy accordion,

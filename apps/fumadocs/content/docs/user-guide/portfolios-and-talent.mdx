@@ -11,6 +11,27 @@ Add an app, developer tool, website, or open-source project to your portfolio. E
 
 Use the project form to explain what the software does and who it helps. Links must use http or https.
 
+This is what happens when you press **Add project**:
+
+```mermaid
+flowchart TD
+    open(["Open My portfolio"]) -->|"Signed out"| login["Sign in and<br/>come back"]
+    open -->|"Signed in"| add("Fill in the form,<br/>press Add project")
+    login --> add
+    add --> fields{{"Fields filled in,<br/>links on http(s)?"}}
+    fields -- No --> fix["Not added<br/>until fixed"]
+    fields -- Yes --> profile{{"Is your profile public?"}}
+    profile -- No --> noprofile["Save a public<br/>profile first"]
+    profile -- Yes --> budget{{"Under 10 projects<br/>this hour?"}}
+    budget -- No --> later["Too many requests,<br/>try later"]
+    budget -- Yes --> live(["Published at once<br/>on Projects and your profile"])
+    live -.->|"Discovery turned off"| hidden["Hidden until it<br/>is back on"]
+    class live done
+    class fix,noprofile,later stop
+```
+
+There is no review step: a project goes live as soon as it is added. The limit of 10 an hour is per person, and Update Night also caps how many projects everyone can add in a day.
+
 ## Choose your visibility
 
 Profiles appear in People search when **Show my profile in public discovery** is enabled. Public profiles may include your handle, display name, headline, bio, location, skills, website, and published work.
