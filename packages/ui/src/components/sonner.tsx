@@ -20,9 +20,11 @@ const Toaster = () => {
 	return (
 		<SonnerToaster
 			icons={TOAST_ICONS}
-			// Keep phone toasts above the bottom navigation bar of the web app.
+			// Keep toasts above the web app's bottom bar and its raised home button:
+			// 59px of bar, 19px of button above it and an 8px gap, plus the bar's
+			// own bottom padding. toast.css uses the same lift up to 1023px wide.
 			mobileOffset={{
-				bottom: "calc(4.5rem + env(safe-area-inset-bottom, 0px))",
+				bottom: "calc(86px + max(14px, env(safe-area-inset-bottom, 0px)))",
 			}}
 			position="bottom-right"
 			theme={resolvedTheme === "dark" ? "dark" : "light"}
