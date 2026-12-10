@@ -41,7 +41,9 @@ describe("oEmbed XML answer", () => {
 		const xml = oembedXml(answer);
 		expect(xml).not.toContain("<script>");
 		expect(xml).not.toContain("<iframe");
-		expect(xml).toContain("<html>&lt;iframe src=&quot;https://hub.example/embed/tool/a&quot;");
+		expect(xml).toContain(
+			"<html>&lt;iframe src=&quot;https://hub.example/embed/tool/a&quot;"
+		);
 	});
 
 	test("errors come back as one escaped error element", () => {

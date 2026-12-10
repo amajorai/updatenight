@@ -7,9 +7,9 @@
 
 import {
 	ACTION_RESULT_PART,
+	type ActionResultData,
 	AGENT_ACTION_KINDS,
 	AGENT_DECISION_STATUSES,
-	type ActionResultData,
 	type AgentActionKind,
 	type AgentChange,
 	type AgentDecisionResult,
@@ -343,7 +343,9 @@ export function withPendingActionParts<M extends MessageLike>(
 }
 
 function partType(part: unknown): string | undefined {
-	return isRecord(part) && typeof part.type === "string" ? part.type : undefined;
+	return isRecord(part) && typeof part.type === "string"
+		? part.type
+		: undefined;
 }
 
 /** Every pending action in the chat, latest part per action id. */
@@ -370,7 +372,8 @@ export function isWaitingForApproval(
 	now: number
 ): boolean {
 	return pendingActionsIn(messages).some(
-		(action) => cardState(action, settled[action.actionId], now).phase === "pending"
+		(action) =>
+			cardState(action, settled[action.actionId], now).phase === "pending"
 	);
 }
 
@@ -406,7 +409,10 @@ export function isActionResultMessage(message: { parts: unknown[] }): boolean {
 
 /** The answer of POST /api/agent/activity/:id/undo, or null when it is not one. */
 export function parseUndoResult(value: unknown): AgentUndoResult | null {
-	if (!isRecord(value) || (value.status !== "undone" && value.status !== "used")) {
+	if (
+		!isRecord(value) ||
+		(value.status !== "undone" && value.status !== "used")
+	) {
 		return null;
 	}
 	return { status: value.status, summary: text(value.summary)?.trim() ?? "" };
@@ -497,16 +503,16 @@ export function groupActivity(
 		},
 		{
 			label: "Earlier",
-			items: sorted.filter(
-				(item) => !sameDay(new Date(item.createdAt), today)
-			),
+			items: sorted.filter((item) => !sameDay(new Date(item.createdAt), today)),
 		},
 	];
 	return groups.filter((group) => group.items.length > 0);
 }
 
 /** GET /api/agent/settings. Asking is the default, also when unreadable. */
-export function parseAgentSettings(value: unknown): { askBeforeWrites: boolean } {
+export function parseAgentSettings(value: unknown): {
+	askBeforeWrites: boolean;
+} {
 	return {
 		askBeforeWrites: !(isRecord(value) && value.askBeforeWrites === false),
 	};

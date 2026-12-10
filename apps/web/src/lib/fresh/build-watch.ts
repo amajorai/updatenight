@@ -35,12 +35,12 @@ export interface WatchPage {
 	build: string;
 	/** The answer of /version.json, read as JSON. */
 	deployed: () => Promise<unknown>;
+	/** Whether a field that takes typing has the keyboard. */
+	editing: () => boolean;
 	/** Whether the page holds off a reload (an answer still streaming). */
 	held: () => boolean;
 	/** Whether the tab is not shown. */
 	hidden: () => boolean;
-	/** Whether a field that takes typing has the keyboard. */
-	editing: () => boolean;
 	/** The reload marks of this tab (sessionStorage). */
 	marks: ReloadMarks;
 	now: () => number;
@@ -52,15 +52,15 @@ export interface WatchPage {
 export interface BuildWatch {
 	/** Asks which build is deployed (focus, tab shown, timer). */
 	check: () => Promise<void>;
+	/** The tab was hidden: a waiting reload may happen now. */
+	hidden: () => void;
 	/** The reader typed, clicked or scrolled: the tab is not idle. */
 	input: () => void;
 	/** The reader moved to another screen of the site. */
 	navigated: () => void;
-	/** The tab was hidden: a waiting reload may happen now. */
-	hidden: () => void;
+	stop: () => void;
 	/** Another service worker took over the page (controllerchange). */
 	workerChanged: () => void;
-	stop: () => void;
 }
 
 /**

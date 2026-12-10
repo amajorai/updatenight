@@ -7,7 +7,9 @@ import { safeRedirect } from "@updatenight/config/security";
  * the shared guard rejects backslashes and control characters, then the URL
  * parse confirms a same-origin path.
  */
-export function authReturnPath(redirect: string | string[] | undefined): string {
+export function authReturnPath(
+	redirect: string | string[] | undefined
+): string {
 	const value = Array.isArray(redirect) ? redirect[0] : redirect;
 	return getSafeRedirectPath(safeRedirect(value));
 }

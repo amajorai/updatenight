@@ -73,7 +73,11 @@ describe("parsePendingAction", () => {
 	});
 
 	it("treats a missing or bad expiry as none and undo as false unless true", () => {
-		const parsed = parsePendingAction({ ...raw, expiresAt: "soon", undo: "yes" });
+		const parsed = parsePendingAction({
+			...raw,
+			expiresAt: "soon",
+			undo: "yes",
+		});
 		expect(parsed?.expiresAt).toBeNull();
 		expect(parsed?.undo).toBe(false);
 	});
@@ -146,7 +150,10 @@ describe("settled state", () => {
 
 	it("done without a summary or undo says Done", () => {
 		const settled = settleFromResult({ status: "done", summary: "" }, NOW);
-		expect(settledLine(settled, action)).toEqual({ text: "Done", tone: "done" });
+		expect(settledLine(settled, action)).toEqual({
+			text: "Done",
+			tone: "done",
+		});
 	});
 
 	it("cancelled says Cancelled", () => {
@@ -199,9 +206,9 @@ describe("telling the model", () => {
 		expect(
 			resultMessageText(action, { status: "done", summary: "Name changed." })
 		).toBe('I approved "Change your display name". Name changed.');
-		expect(resultMessageText(action, { status: "cancelled", summary: "" })).toBe(
-			'I cancelled "Change your display name".'
-		);
+		expect(
+			resultMessageText(action, { status: "cancelled", summary: "" })
+		).toBe('I cancelled "Change your display name".');
 	});
 
 	it("sends the result as text plus a data-action-result part", () => {
@@ -234,15 +241,15 @@ describe("telling the model", () => {
 				parts: actionResultParts(action, { status: "cancelled", summary: "" }),
 			})
 		).toBe(true);
-		expect(isActionResultMessage({ parts: [{ type: "text", text: "hi" }] })).toBe(
-			false
-		);
+		expect(
+			isActionResultMessage({ parts: [{ type: "text", text: "hi" }] })
+		).toBe(false);
 	});
 
 	it("reads the undo answer", () => {
-		expect(parseUndoResult({ status: "undone", summary: " Name restored. " })).toEqual(
-			{ status: "undone", summary: "Name restored." }
-		);
+		expect(
+			parseUndoResult({ status: "undone", summary: " Name restored. " })
+		).toEqual({ status: "undone", summary: "Name restored." });
 		expect(parseUndoResult({ status: "used" })).toEqual({
 			status: "used",
 			summary: "",
@@ -313,7 +320,10 @@ describe("withPendingActionParts", () => {
 		const plain = message("m1", [{ type: "text", text: "hi" }]);
 		const messages = [plain];
 		expect(withPendingActionParts(messages)).toBe(messages);
-		const mixed = [plain, message("m2", [{ type: PENDING_ACTION_PART, data: raw }])];
+		const mixed = [
+			plain,
+			message("m2", [{ type: PENDING_ACTION_PART, data: raw }]),
+		];
 		const out = withPendingActionParts(mixed);
 		expect(out).not.toBe(mixed);
 		expect(out[0]).toBe(plain);
@@ -330,9 +340,9 @@ describe("isWaitingForApproval", () => {
 	it("is false once settled or expired", () => {
 		const settled = settleFromResult({ status: "done", summary: "" }, NOW);
 		expect(isWaitingForApproval(messages, { act_1: settled }, NOW)).toBe(false);
-		expect(isWaitingForApproval(messages, {}, Date.parse(raw.expiresAt) + 1)).toBe(
-			false
-		);
+		expect(
+			isWaitingForApproval(messages, {}, Date.parse(raw.expiresAt) + 1)
+		).toBe(false);
 		expect(isWaitingForApproval([], {}, NOW)).toBe(false);
 	});
 });
@@ -387,7 +397,10 @@ describe("activity", () => {
 	});
 
 	it("drops rows missing an id, summary or date", () => {
-		const page = parseActivityPage([{ ...item, id: "" }, { ...item, createdAt: "x" }]);
+		const page = parseActivityPage([
+			{ ...item, id: "" },
+			{ ...item, createdAt: "x" },
+		]);
 		expect(page.items).toEqual([]);
 	});
 

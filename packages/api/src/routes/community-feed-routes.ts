@@ -2,10 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
-import {
-	createCommunityPost,
-	PostWriteError,
-} from "../lib/community-posts.ts";
+import { createCommunityPost, PostWriteError } from "../lib/community-posts.ts";
 import {
 	commentInputSchema,
 	feedQuerySchema,

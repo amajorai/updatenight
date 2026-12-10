@@ -62,7 +62,10 @@ export const AGENT_WRITE_TOOL_NAMES = [
 export type AgentWriteToolName = (typeof AGENT_WRITE_TOOL_NAMES)[number];
 
 /** The tools that only read, and run without asking. */
-export const AGENT_READ_TOOL_NAMES = ["searchCatalog", "findSavedTools"] as const;
+export const AGENT_READ_TOOL_NAMES = [
+	"searchCatalog",
+	"findSavedTools",
+] as const;
 export type AgentReadToolName = (typeof AGENT_READ_TOOL_NAMES)[number];
 
 export const AGENT_TOOL_NAMES = [

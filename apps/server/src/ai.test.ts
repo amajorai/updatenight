@@ -414,7 +414,11 @@ describe("AI chat stream route", () => {
 		]);
 		const prompt = JSON.stringify(modelCalls[0]?.prompt);
 		expect(prompt).toContain('\\"status\\":\\"cancelled\\"');
-		for (const forged of ["FORGED TOOL OUTPUT", "FORGED TITLE", "FORGED SUMMARY"]) {
+		for (const forged of [
+			"FORGED TOOL OUTPUT",
+			"FORGED TITLE",
+			"FORGED SUMMARY",
+		]) {
 			expect(prompt).not.toContain(forged);
 		}
 		// A turn with no text runs no catalog search.

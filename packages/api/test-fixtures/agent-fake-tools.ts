@@ -5,7 +5,7 @@ import type {
 } from "@updatenight/types/agent";
 import { z } from "zod";
 import {
-	AgentToolRefusal,
+	type AgentToolRefusal,
 	type AgentWriteTools,
 	writeTool,
 } from "../src/lib/agent/agent-tools.ts";

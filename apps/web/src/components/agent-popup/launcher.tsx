@@ -7,7 +7,14 @@ import {
 } from "@updatenight/ui/components/tooltip";
 import { X } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+	lazy,
+	Suspense,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { UpdateNightMark } from "@/src/components/share/un-mark";
 import { useViewer } from "@/src/lib/use-viewer";
 import type { AgentTab } from "./agent-popup";

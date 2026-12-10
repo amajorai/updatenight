@@ -40,11 +40,11 @@ import {
 	PENDING_ACTION_TOOL,
 	type PendingAction,
 	parsePendingAction,
+	parseSettledStore,
 	putSettled,
 	SETTLED_STORAGE_KEY,
 	type SettledAction,
 	type SettledStore,
-	parseSettledStore,
 	shouldTellModel,
 	withPendingActionParts,
 } from "./agent-actions";
@@ -167,8 +167,15 @@ export default function AgentPopup({
 			}),
 		[]
 	);
-	const { clearError, error, messages, sendMessage, setMessages, status, stop } =
-		useChat({ transport });
+	const {
+		clearError,
+		error,
+		messages,
+		sendMessage,
+		setMessages,
+		status,
+		stop,
+	} = useChat({ transport });
 	const queued = useRef<ReturnType<typeof actionResultParts>[]>([]);
 	const panel = useRef<HTMLElement>(null);
 
@@ -291,7 +298,9 @@ export default function AgentPopup({
 									className="inline-flex h-9 items-center rounded-full bg-muted px-3.5 text-[14px] text-foreground outline-none transition-colors hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
 									disabled={busy}
 									key={starter.label}
-									onClick={() => send({ role: "user", content: starter.prompt })}
+									onClick={() =>
+										send({ role: "user", content: starter.prompt })
+									}
 									type="button"
 								>
 									{starter.label}
@@ -326,7 +335,10 @@ export default function AgentPopup({
 
 	const header = (
 		<header className="flex h-14 shrink-0 items-center gap-2 px-4">
-			<h2 className="min-w-0 flex-1 truncate font-medium text-[15px]" id={titleId}>
+			<h2
+				className="min-w-0 flex-1 truncate font-medium text-[15px]"
+				id={titleId}
+			>
 				Ask Update Night
 			</h2>
 			<SlidingTabs
@@ -342,7 +354,7 @@ export default function AgentPopup({
 					</PopoverTrigger>
 					<PopoverContent
 						align="end"
-						className="w-72 rounded-[calc(var(--radius)+6px)] shadow-none ring-0 un-agent-surface"
+						className="un-agent-surface w-72 rounded-[calc(var(--radius)+6px)] shadow-none ring-0"
 					>
 						<AskSetting />
 					</PopoverContent>
@@ -370,9 +382,7 @@ export default function AgentPopup({
 	if (phone) {
 		return (
 			<Drawer onOpenChange={onOpenChange} open={open}>
-				<DrawerContent
-					className="un-agent-sheet data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:h-[92dvh] data-[vaul-drawer-direction=bottom]:max-h-[92dvh] p-0 before:inset-0 before:rounded-t-[22px] before:rounded-b-none before:border-0 before:shadow-none"
-				>
+				<DrawerContent className="un-agent-sheet p-0 before:inset-0 before:rounded-t-[22px] before:rounded-b-none before:border-0 before:shadow-none data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:h-[92dvh] data-[vaul-drawer-direction=bottom]:max-h-[92dvh]">
 					<DrawerTitle className="sr-only">Ask Update Night</DrawerTitle>
 					<DrawerDescription className="sr-only">
 						Chat with the Update Night agent and see what it changed for you.
@@ -396,7 +406,6 @@ export default function AgentPopup({
 			data-open={open}
 			data-testid="agent-popup"
 			inert={!open}
-			ref={panel}
 			onKeyDown={(event) => {
 				// Escape in a portalled dialog of a card bubbles here too; only
 				// one pressed inside the panel itself closes it.
@@ -409,6 +418,7 @@ export default function AgentPopup({
 					onOpenChange(false);
 				}
 			}}
+			ref={panel}
 			role="dialog"
 		>
 			{header}

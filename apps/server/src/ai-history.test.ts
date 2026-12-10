@@ -54,15 +54,11 @@ describe("chat request schema", () => {
 	});
 
 	it("keeps each role to its own parts", () => {
+		expect(accepts([user({ type: "data-pending-action", data: card })])).toBe(
+			false
+		);
 		expect(
-			accepts([user({ type: "data-pending-action", data: card })])
-		).toBe(false);
-		expect(
-			accepts([
-				user(text("Hi")),
-				assistant(result()),
-				user(text("Done?")),
-			])
+			accepts([user(text("Hi")), assistant(result()), user(text("Done?"))])
 		).toBe(false);
 		expect(
 			accepts([
@@ -94,7 +90,11 @@ describe("chat request schema", () => {
 		).toBe(false);
 		expect(accepts([user(text("Hi")), assistant(text("Hello"))])).toBe(false);
 		expect(
-			accepts([user(text("Hi")), assistant(text("x".repeat(8001))), user(text("Hi"))])
+			accepts([
+				user(text("Hi")),
+				assistant(text("x".repeat(8001))),
+				user(text("Hi")),
+			])
 		).toBe(false);
 	});
 
@@ -174,6 +174,8 @@ describe("model history", () => {
 					},
 				])
 			)
-		).toEqual([{ actionId, kind: "delete", title: "Delete", status: "pending" }]);
+		).toEqual([
+			{ actionId, kind: "delete", title: "Delete", status: "pending" },
+		]);
 	});
 });

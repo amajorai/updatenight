@@ -91,7 +91,10 @@ describe("isBuiltCodeUrl", () => {
 	const origin = "https://app.updatenight.com";
 	test("only the site's own built code", () => {
 		expect(
-			isBuiltCodeUrl("https://app.updatenight.com/_next/static/chunks/a.js", origin)
+			isBuiltCodeUrl(
+				"https://app.updatenight.com/_next/static/chunks/a.js",
+				origin
+			)
 		).toBe(true);
 		expect(isBuiltCodeUrl("/_next/static/css/b.css", origin)).toBe(true);
 		expect(isBuiltCodeUrl("https://data.amajor.ai/js/script.js", origin)).toBe(

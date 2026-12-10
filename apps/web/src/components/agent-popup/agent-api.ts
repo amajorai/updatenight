@@ -63,10 +63,13 @@ export async function decideAction(
 }
 
 export async function undoActivity(id: string): Promise<AgentUndoResult> {
-	const body = await call(`/api/agent/activity/${encodeURIComponent(id)}/undo`, {
-		method: "POST",
-		body: "{}",
-	});
+	const body = await call(
+		`/api/agent/activity/${encodeURIComponent(id)}/undo`,
+		{
+			method: "POST",
+			body: "{}",
+		}
+	);
 	const result = parseUndoResult(body);
 	if (!result) {
 		throw new AgentApiError("Couldn't reach Update Night. Try again.", 502);

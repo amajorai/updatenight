@@ -210,7 +210,10 @@ export function createAgentService(deps: AgentServiceDeps) {
 			throw error;
 		}
 		if (!(await admit(userId))) {
-			return { card: null, output: { status: "refused", message: OVER_BUDGET } };
+			return {
+				card: null,
+				output: { status: "refused", message: OVER_BUDGET },
+			};
 		}
 		const action = await store.createAction({
 			userId,

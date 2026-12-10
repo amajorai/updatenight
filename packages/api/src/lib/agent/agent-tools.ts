@@ -3,7 +3,7 @@ import type {
 	AgentChange,
 	AgentWriteToolName,
 } from "@updatenight/types/agent";
-import { type z, ZodError } from "zod";
+import { ZodError, type z } from "zod";
 import {
 	agentChangesSchema,
 	MAX_CHANGE_TEXT,

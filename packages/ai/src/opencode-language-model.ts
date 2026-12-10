@@ -316,7 +316,8 @@ export async function* openCodeStreamParts(
 					continue;
 				}
 				call = {
-					id: typeof delta.id === "string" && delta.id ? delta.id : randomUUID(),
+					id:
+						typeof delta.id === "string" && delta.id ? delta.id : randomUUID(),
 					name,
 					arguments: "",
 				};
@@ -371,7 +372,9 @@ export interface OpenCodeModelSettings {
 }
 
 /** The OpenCode Go chat model `model` as an AI SDK language model. */
-export function openCodeLanguageModel(settings: OpenCodeModelSettings): ModelV3 {
+export function openCodeLanguageModel(
+	settings: OpenCodeModelSettings
+): ModelV3 {
 	async function doStream(options: CallOptions): Promise<StreamResult> {
 		const response = await fetch(
 			openCodeUrl(settings.connection.baseUrl, "/chat/completions"),

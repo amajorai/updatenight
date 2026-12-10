@@ -143,9 +143,7 @@ export const unsaveToolTool = writeTool({
 		}
 		return {
 			args: { entryId: entry.entryId, name: entry.name },
-			changes: [
-				{ label: "Saved tools", before: entry.name, after: "Removed" },
-			],
+			changes: [{ label: "Saved tools", before: entry.name, after: "Removed" }],
 			title: `Remove ${entry.name} from saved tools`,
 			undo: true,
 		};

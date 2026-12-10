@@ -45,7 +45,10 @@ beforeEach(() => {
 	});
 });
 
-async function pending(tool: AgentWriteToolName = "postUpdate", userId = OWNER) {
+async function pending(
+	tool: AgentWriteToolName = "postUpdate",
+	userId = OWNER
+) {
 	const proposal = await service.proposeWrite(userId, tool, { text: "Notes" });
 	if (!proposal.card) {
 		throw new Error("Expected an approve card");
@@ -75,8 +78,9 @@ describe("proposals", () => {
 		const bad = await service.proposeWrite(OWNER, "postUpdate", { text: 1 });
 		expect(bad.output.status).toBe("refused");
 		fake.state.prepareRefusal = new AgentToolRefusal("Not yours.");
-		expect((await service.proposeWrite(OWNER, "editPost", { text: "x" })).output)
-			.toEqual({ status: "refused", message: "Not yours." });
+		expect(
+			(await service.proposeWrite(OWNER, "editPost", { text: "x" })).output
+		).toEqual({ status: "refused", message: "Not yours." });
 		fake.state.prepareRefusal = null;
 		budget = false;
 		expect(
@@ -113,8 +117,12 @@ describe("decisions", () => {
 				service.decide(OWNER, card.actionId, "approve")
 			)
 		);
-		expect(results.filter((result) => result.status === "done")).toHaveLength(1);
-		expect(results.filter((result) => result.status === "used")).toHaveLength(4);
+		expect(results.filter((result) => result.status === "done")).toHaveLength(
+			1
+		);
+		expect(results.filter((result) => result.status === "used")).toHaveLength(
+			4
+		);
 		expect(applied).toHaveBeenCalledTimes(1);
 	});
 
@@ -194,7 +202,9 @@ describe("the ask-before-changes setting", () => {
 	it("defaults to asking and is kept per member", async () => {
 		expect(await service.getSettings(OWNER)).toEqual({ askBeforeWrites: true });
 		await service.setSettings(OWNER, { askBeforeWrites: false });
-		expect(await service.getSettings(OWNER)).toEqual({ askBeforeWrites: false });
+		expect(await service.getSettings(OWNER)).toEqual({
+			askBeforeWrites: false,
+		});
 		expect(await service.getSettings(OTHER)).toEqual({ askBeforeWrites: true });
 	});
 
@@ -204,10 +214,17 @@ describe("the ask-before-changes setting", () => {
 			text: "Notes",
 		});
 		expect(created.card).toBeNull();
-		expect(created.output).toMatchObject({ status: "done", summary: "postUpdate done" });
+		expect(created.output).toMatchObject({
+			status: "done",
+			summary: "postUpdate done",
+		});
 		expect(applied).toHaveBeenCalledTimes(1);
 
-		for (const tool of ["deletePost", "unsaveTool", "changeDisplayName"] as const) {
+		for (const tool of [
+			"deletePost",
+			"unsaveTool",
+			"changeDisplayName",
+		] as const) {
 			const proposal = await service.proposeWrite(OWNER, tool, { text: "x" });
 			expect(proposal.card).not.toBeNull();
 			expect(proposal.output.status).toBe("pending");
@@ -217,8 +234,9 @@ describe("the ask-before-changes setting", () => {
 
 	it("still asks another member who did not turn it off", async () => {
 		await service.setSettings(OWNER, { askBeforeWrites: false });
-		expect((await service.proposeWrite(OTHER, "postUpdate", { text: "x" })).card)
-			.not.toBeNull();
+		expect(
+			(await service.proposeWrite(OTHER, "postUpdate", { text: "x" })).card
+		).not.toBeNull();
 		expect(applied).not.toHaveBeenCalled();
 	});
 });

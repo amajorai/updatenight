@@ -75,7 +75,12 @@ export function ActionChip({
 	kind?: ActionKind;
 	tone?: SettledTone;
 }) {
-	const look = tone === "done" ? "success" : kind === "delete" && !tone ? "destructive" : "neutral";
+	const look =
+		tone === "done"
+			? "success"
+			: kind === "delete" && !tone
+				? "destructive"
+				: "neutral";
 	return (
 		<span
 			aria-hidden="true"
@@ -244,7 +249,10 @@ function SettledRow({
 			) : null}
 			{line.undoId ? (
 				<button
-					className={cn(pill, "bg-background text-foreground hover:bg-background/70")}
+					className={cn(
+						pill,
+						"bg-background text-foreground hover:bg-background/70"
+					)}
 					disabled={undoing}
 					onClick={undo}
 					type="button"
@@ -351,7 +359,10 @@ export function ApproveCard({ action }: { action: PendingAction }) {
 			<ChangeRows changes={action.changes} />
 			<div className="flex items-center justify-end gap-2">
 				<button
-					className={cn(pill, "bg-background text-foreground hover:bg-background/70")}
+					className={cn(
+						pill,
+						"bg-background text-foreground hover:bg-background/70"
+					)}
 					disabled={busy !== null}
 					onClick={() => decide("cancel")}
 					type="button"

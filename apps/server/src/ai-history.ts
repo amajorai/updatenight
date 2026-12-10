@@ -1,6 +1,6 @@
 import type { ActionRecord } from "@updatenight/api/agent";
 import type { ModelMessage } from "ai";
-import { z } from "zod";
+import type { z } from "zod";
 import { type ChatInput, chatInput } from "./ai-security.ts";
 
 /**

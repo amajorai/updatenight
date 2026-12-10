@@ -100,10 +100,7 @@ export async function findSavedTools(
 		.limit(SAVED_WINDOW)
 		.populate({ path: "entryId", select: "kind name slug tagline" })
 		.lean()) as { entryId?: EntryRow | null }[];
-	const words = (input.query ?? "")
-		.toLowerCase()
-		.split(/\s+/)
-		.filter(Boolean);
+	const words = (input.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
 	return saves
 		.map((save) => save.entryId)
 		.filter((entry): entry is EntryRow => Boolean(entry?.slug))
