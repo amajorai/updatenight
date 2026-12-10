@@ -54,7 +54,10 @@ export const getSession = mock(
 );
 
 export interface AuthOptions {
-	advanced: { defaultCookieAttributes: Row };
+	advanced: {
+		crossSubDomainCookies?: { domain: string; enabled: boolean };
+		defaultCookieAttributes: Row;
+	};
 	databaseHooks: {
 		user: {
 			create: { after: (user: Row) => Promise<void> };
