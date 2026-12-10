@@ -157,11 +157,7 @@ describe("feedViewerItems", () => {
 
 	it("captions only what the author wrote and drops unknown players", () => {
 		const items = feedViewerItems(media, ["A desk", "", "", ""]);
-		expect(items.map((item) => item.kind)).toEqual([
-			"image",
-			"video",
-			"embed",
-		]);
+		expect(items.map((item) => item.kind)).toEqual(["image", "video", "embed"]);
 		expect(items[0]?.caption).toBe("A desk");
 		expect(items[1]?.caption).toBeUndefined();
 		expect(items[1]?.alt).toBe("Photo 2 of 4 from Ada");

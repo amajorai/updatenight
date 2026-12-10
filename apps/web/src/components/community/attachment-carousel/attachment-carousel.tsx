@@ -20,9 +20,9 @@ import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
 import {
 	MediaLightbox,
-	ViewerTrigger,
-	type ViewerHandle,
 	useViewerHandle,
+	type ViewerHandle,
+	ViewerTrigger,
 } from "@/src/components/media-lightbox/media-lightbox";
 import {
 	feedItemId,

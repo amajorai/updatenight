@@ -12,8 +12,16 @@
  * control), and render one `<MediaLightbox handle items />` beside them.
  */
 
+// biome-ignore lint/style/noNamespaceImport: ramka documents its parts as a namespace (Lightbox.Root, Lightbox.Slide)
 import * as Lightbox from "@ramka/react/lightbox";
-import { ChevronLeft, ChevronRight, Play, X, ZoomIn, ZoomOut } from "lucide-react";
+import {
+	ChevronLeft,
+	ChevronRight,
+	Play,
+	X,
+	ZoomIn,
+	ZoomOut,
+} from "lucide-react";
 import type { ComponentProps } from "react";
 import { useEffect, useRef, useState } from "react";
 import "./media-lightbox.css";
@@ -103,7 +111,9 @@ function Slide({
 	return (
 		<Lightbox.Slide className="un-lb-slide">
 			<Lightbox.Item
-				aria-label={thumbs ? undefined : (counterLabel(index + 1, total) ?? undefined)}
+				aria-label={
+					thumbs ? undefined : (counterLabel(index + 1, total) ?? undefined)
+				}
 				aria-roledescription={total > 1 ? "slide" : undefined}
 				caption={item.caption}
 				index={index}
@@ -144,10 +154,7 @@ function Slide({
 
 function ThumbnailRow({ items }: { items: readonly ViewerItem[] }) {
 	return (
-		<Lightbox.ThumbnailGroup
-			aria-label="Thumbnails"
-			className="un-lb-thumbs"
-		>
+		<Lightbox.ThumbnailGroup aria-label="Thumbnails" className="un-lb-thumbs">
 			{items.map((item, index) => {
 				const thumb = thumbOf(item);
 				return (
@@ -159,7 +166,7 @@ function ThumbnailRow({ items }: { items: readonly ViewerItem[] }) {
 					>
 						{thumb ? (
 							// biome-ignore lint/performance/noImgElement: a 56 px preview of the same file the page shows
-							<img alt="" draggable={false} height={56} src={thumb} />
+							<img alt="" draggable={false} height={56} src={thumb} width={56} />
 						) : (
 							<Play aria-hidden="true" className="un-lb-thumb-play" />
 						)}
@@ -253,9 +260,13 @@ export function MediaLightbox({
 						<Lightbox.Caption className="un-lb-caption" />
 						{total > 1 && (
 							<Lightbox.Counter className="un-lb-counter">
-								{({ current, total: count }: { current: number; total: number }) =>
-									counterLabel(current, count)
-								}
+								{({
+									current,
+									total: count,
+								}: {
+									current: number;
+									total: number;
+								}) => counterLabel(current, count)}
 							</Lightbox.Counter>
 						)}
 						{thumbs && <ThumbnailRow items={items} />}

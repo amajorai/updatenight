@@ -8,12 +8,12 @@ import { embedOf, embedPoster, embedViewerUrl } from "@/src/lib/media";
 
 /** One thing the viewer shows. */
 export interface ViewerItem {
+	/** Names the item for a screen reader. */
+	alt: string;
 	/** The author's own words for it, shown under it. Never made up. */
 	caption?: string;
 	/** Pixels, 0 when unknown. */
 	height: number;
-	/** Names the item for a screen reader. */
-	alt: string;
 	id: string;
 	kind: "embed" | "image" | "video";
 	/** The still of a video or an embed. */
