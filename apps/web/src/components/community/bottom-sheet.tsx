@@ -293,8 +293,10 @@ export function BottomSheet({
 				close();
 			}}
 			onClose={() => {
-				// Closed by the browser itself, as a second Escape can do.
-				if (!closing.current) {
+				// Closed by the browser itself, as a second Escape can do. A close
+				// queued by an unmount that React then undid (Strict Mode mounts
+				// twice) lands while the sheet is open again, and is ignored.
+				if (!(closing.current || dialog.current?.open)) {
 					closing.current = true;
 					onClose();
 				}
