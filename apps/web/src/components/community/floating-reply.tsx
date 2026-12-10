@@ -13,6 +13,7 @@ import {
 } from "./reply-float";
 
 const LIFT_VAR = "--un-reply-lift";
+const SCROLLS = /(auto|scroll)/;
 /** The height of each box in view; the page lifts the Ask button and the toasts by the tallest. */
 const visibleHeights = new Map<string, number>();
 
@@ -31,7 +32,7 @@ function scrollerPadding(element: HTMLElement | null): number {
 	let node = element?.parentElement ?? null;
 	while (node) {
 		const style = getComputedStyle(node);
-		if (/(auto|scroll)/.test(style.overflowY)) {
+		if (SCROLLS.test(style.overflowY)) {
 			return Number.parseFloat(style.paddingBottom) || 0;
 		}
 		node = node.parentElement;
