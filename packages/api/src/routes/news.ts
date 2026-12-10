@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { planKeywordSearch, TEXT_SCORE } from "../lib/keyword-search.ts";
 import {
+	NEWS_ITEM_SELECT,
 	newsPage,
 	newsPageParams,
 	PUBLISHED_NEWS as PUBLISHED,
@@ -170,5 +171,29 @@ news.get(
 		});
 	}
 );
+
+const STORY_ID = /^[a-f\d]{24}$/i;
+const STORY_NOT_FOUND = "News story not found.";
+
+// One published story with its outlet, for the story's own page on the web
+// host. A draft, a missing story and an id that is no ObjectId all answer
+// 404 alike.
+news.get("/:id", async (c) => {
+	const id = c.req.param("id");
+	if (!STORY_ID.test(id)) {
+		return c.json({ error: STORY_NOT_FOUND }, 404);
+	}
+	const { News } = await import("@updatenight/db");
+	const stories = (await News.find({ ...PUBLISHED, _id: id })
+		.select(NEWS_ITEM_SELECT)
+		.limit(1)
+		.lean()) as Record<string, unknown>[];
+	const [story] = await withOutlets(stories);
+	if (!story) {
+		return c.json({ error: STORY_NOT_FOUND }, 404);
+	}
+	c.header("Cache-Control", "public, max-age=300, s-maxage=300");
+	return c.json(story);
+});
 
 export { news };
