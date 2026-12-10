@@ -24,64 +24,66 @@ const INTRO_S = 10;
 /** How many pictures the intro shows as a way into the slides after it. */
 const INTRO_PICTURES = 4;
 
+/** The intro has more to read than an entry. */
+export const spotlightPace = (index: number) =>
+	index === 0 ? INTRO_S : ADVANCE_S;
+
 const onPlayer = (target: EventTarget) =>
 	target instanceof Element && target.closest("[data-step-player]") !== null;
 
-function picture(entry: DiscoveryEntry): string | undefined {
+export function spotlightPicture(entry: DiscoveryEntry): string | undefined {
 	return entry.ogImage ?? entry.screenshots?.[0];
 }
 
 /**
- * The top of the Directory: one frame that opens on the intro (the headline,
- * the count and the digest signup) and then turns through picked entries.
- * Only entries with a real picture belong here. All slides share one grid
- * cell, so the frame keeps the height of the tallest and slides fade.
+ * The carousel at the top of a page: one frame whose slides share one grid
+ * cell, so the frame keeps the height of the tallest and slides fade, with
+ * the step player under it. Reading a slide holds its clock. The Directory
+ * and the feed's welcome banner both use it, so they turn the same way.
  */
-export function HomeSpotlight({
-	items,
-	subtitle,
-	total,
+export function SpotlightCarousel({
+	children,
+	className,
+	frameClassName,
+	index,
+	label,
+	labelFor,
+	onIndexChange,
+	pace,
+	slides,
 }: {
-	items: DiscoveryEntry[];
-	subtitle: string;
-	total?: number;
+	/** Drawn over the frame, above every slide, such as a close button. */
+	children?: ReactNode;
+	className?: string;
+	frameClassName?: string;
+	index: number;
+	label: string;
+	labelFor: (index: number) => string;
+	onIndexChange: (index: number) => void;
+	/** Seconds slide `index` stays up. */
+	pace: (index: number) => number;
+	slides: { id: string; node: ReactNode }[];
 }) {
-	const [index, setIndex] = useState(0);
 	const [paused, setPaused] = useState(false);
-	const count = items.length + 1;
-
-	const slides: { id: string; node: ReactNode }[] = [
-		{
-			id: "intro",
-			node: (
-				<IntroSlide
-					items={items}
-					onPick={(i) => setIndex(i + 1)}
-					subtitle={subtitle}
-					total={total}
-				/>
-			),
-		},
-		...items.map((entry) => ({
-			id: entry._id,
-			node: <EntrySlide entry={entry} />,
-		})),
-	];
-
 	return (
 		// Reading a slide holds its clock: hover or focus on the frame, not on
 		// the player, so pressing play is never held by its own hover.
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: only holds the rotation; the links, field and player inside are the interactive parts
 		<section
-			aria-label="Directory"
+			aria-label={label}
 			aria-roledescription="carousel"
-			className="mb-16 pt-6 sm:pt-8"
+			className={className}
 			onBlur={() => setPaused(false)}
 			onFocus={(e) => setPaused(!onPlayer(e.target))}
 			onPointerLeave={() => setPaused(false)}
 			onPointerOver={(e) => setPaused(!onPlayer(e.target))}
 		>
-			<div className="grid grid-cols-1 overflow-hidden rounded-3xl bg-frame">
+			<div
+				className={cn(
+					"relative grid grid-cols-1 overflow-hidden rounded-3xl bg-frame",
+					frameClassName
+				)}
+			>
 				{slides.map(({ id, node }, i) => (
 					<div
 						aria-hidden={i === index ? undefined : true}
@@ -95,21 +97,65 @@ export function HomeSpotlight({
 						{node}
 					</div>
 				))}
+				{children}
 			</div>
-			{count > 1 && (
+			{slides.length > 1 && (
 				<StepPlayer
 					className="mt-4"
-					count={count}
+					count={slides.length}
 					index={index}
-					labelFor={(i) =>
-						i === 0 ? "Show the intro" : `Show ${items[i - 1]?.name}`
-					}
-					onIndexChange={setIndex}
-					pace={(i) => (i === 0 ? INTRO_S : ADVANCE_S)}
+					labelFor={labelFor}
+					onIndexChange={onIndexChange}
+					pace={pace}
 					paused={paused}
 				/>
 			)}
 		</section>
+	);
+}
+
+/**
+ * The top of the Directory: the intro (the headline, the count and the digest
+ * signup), then picked entries. Only entries with a real picture belong here.
+ */
+export function HomeSpotlight({
+	items,
+	subtitle,
+	total,
+}: {
+	items: DiscoveryEntry[];
+	subtitle: string;
+	total?: number;
+}) {
+	const [index, setIndex] = useState(0);
+	return (
+		<SpotlightCarousel
+			className="mb-16 pt-6 sm:pt-8"
+			index={index}
+			label="Directory"
+			labelFor={(i) =>
+				i === 0 ? "Show the intro" : `Show ${items[i - 1]?.name}`
+			}
+			onIndexChange={setIndex}
+			pace={spotlightPace}
+			slides={[
+				{
+					id: "intro",
+					node: (
+						<IntroSlide
+							items={items}
+							onPick={(i) => setIndex(i + 1)}
+							subtitle={subtitle}
+							total={total}
+						/>
+					),
+				},
+				...items.map((entry) => ({
+					id: entry._id,
+					node: <EntrySlide entry={entry} />,
+				})),
+			]}
+		/>
 	);
 }
 
@@ -157,7 +203,7 @@ function IntroSlide({
 			{pictures.length > 0 && (
 				<ul className="grid grid-cols-2 gap-3 self-center">
 					{pictures.map((entry, i) => {
-						const src = picture(entry);
+						const src = spotlightPicture(entry);
 						return (
 							<li key={entry._id}>
 								<button
@@ -188,8 +234,9 @@ function IntroSlide({
 	);
 }
 
+/** One picked entry on the Directory: its logo, name, tagline and a big picture. */
 function EntrySlide({ entry }: { entry: DiscoveryEntry }) {
-	const src = picture(entry);
+	const src = spotlightPicture(entry);
 	const meta = [KIND_LABEL[entry.kind], ...entry.categories.slice(0, 2)].filter(
 		Boolean
 	);
@@ -219,10 +266,7 @@ function EntrySlide({ entry }: { entry: DiscoveryEntry }) {
 					<p className="truncate text-[13px] text-foreground/45">
 						{meta.join("  ·  ")}
 					</p>
-					<span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 font-medium text-[13.5px] text-background">
-						Open
-						<ArrowUpRight aria-hidden="true" className="size-4" />
-					</span>
+					<OpenPill />
 				</div>
 			</div>
 			<div className="relative order-1 aspect-[40/21] overflow-hidden md:order-2 md:aspect-auto md:min-h-[440px]">
@@ -235,6 +279,95 @@ function EntrySlide({ entry }: { entry: DiscoveryEntry }) {
 						src={src}
 					/>
 				)}
+			</div>
+		</Link>
+	);
+}
+
+function OpenPill() {
+	return (
+		<span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 font-medium text-[13.5px] text-background">
+			Open
+			<ArrowUpRight aria-hidden="true" className="size-4" />
+		</span>
+	);
+}
+
+/**
+ * One picked entry in a narrow column such as the feed's. The picture is
+ * shown whole, never cut to fit, since a tool's picture is drawn for one
+ * shape. It is laid out by the frame's width (it needs an @container around
+ * it): in a wide frame the words sit beside the picture; in a narrow one a
+ * short row of words leads and the picture follows, so the frame stays low.
+ */
+export function ColumnEntrySlide({ entry }: { entry: DiscoveryEntry }) {
+	const src = spotlightPicture(entry);
+	const meta = [KIND_LABEL[entry.kind], entry.categories[0]].filter(Boolean);
+	const logo = entry.brand?.logo;
+	return (
+		<Link
+			className="group/spot flex h-full @[34rem]:flex-row flex-col @[34rem]:items-center @[34rem]:gap-7 @[34rem]:p-7 outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+			href={entryHref(entry)}
+		>
+			<div className="relative order-2 @[34rem]:m-0 mx-3 mb-3 aspect-[40/21] @[34rem]:w-[54%] shrink-0 overflow-hidden @[34rem]:rounded-2xl rounded-xl bg-background">
+				{src && (
+					<Image
+						alt=""
+						className="object-cover object-top transition-transform duration-700 ease-out group-hover/spot:scale-[1.02]"
+						fill
+						sizes="(min-width: 640px) 360px, 100vw"
+						src={src}
+					/>
+				)}
+			</div>
+
+			{/* A wide frame: the words beside the picture. */}
+			<div className="@[34rem]:flex hidden min-w-0 flex-1 flex-col self-stretch">
+				<div className="flex items-center gap-3">
+					{logo && (
+						<EntryLogoTile
+							className="size-10 rounded-xl"
+							logo={logo}
+							name={entry.name}
+						/>
+					)}
+					<p className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
+						Spotlight
+					</p>
+				</div>
+				<h2 className="mt-4 line-clamp-2 font-display font-normal text-[32px] text-foreground leading-none tracking-[-0.01em]">
+					{entry.name}
+				</h2>
+				<p className="mt-2.5 line-clamp-3 text-[14.5px] text-foreground/65 leading-relaxed">
+					{entry.tagline}
+				</p>
+				<div className="mt-auto flex items-center justify-between gap-3 pt-5">
+					<p className="truncate text-[13px] text-foreground/45">
+						{meta.join("  ·  ")}
+					</p>
+					<OpenPill />
+				</div>
+			</div>
+
+			{/* A narrow frame: one row over the picture. Its right end stays
+			    free for a control that the frame may carry in that corner, so
+			    nothing lies on the picture. */}
+			<div className="flex @[34rem]:hidden min-w-0 flex-1 items-center gap-3 py-3.5 pr-16 pl-4">
+				{logo && (
+					<EntryLogoTile
+						className="size-10 shrink-0 rounded-xl"
+						logo={logo}
+						name={entry.name}
+					/>
+				)}
+				<div className="min-w-0 flex-1">
+					<h2 className="truncate font-medium text-[16px] text-foreground leading-tight tracking-[-0.01em]">
+						{entry.name}
+					</h2>
+					<p className="mt-0.5 truncate text-[13.5px] text-foreground/60">
+						{entry.tagline}
+					</p>
+				</div>
 			</div>
 		</Link>
 	);

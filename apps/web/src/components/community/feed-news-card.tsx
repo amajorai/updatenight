@@ -59,21 +59,23 @@ function NewsMark() {
 }
 
 /**
- * The picture of a source in a soft square: news is square, people round.
+ * The picture of a source in a soft square, edge to edge with no margin round
+ * it, as a person's picture fills its circle: news is square, people round.
  * Like a person's picture it opens the profile, for the mouse only; the name
  * beside it is the link for the keyboard and screen readers.
  */
 function SourceTile({ story }: { story: NewsStory }) {
 	return (
 		<OutletLink
-			className="flex size-10 shrink-0 justify-center rounded-[10px] bg-frame transition-colors duration-200 before:hidden group-hover/row:bg-frame-hover"
+			className="flex size-10 shrink-0 justify-center overflow-hidden rounded-[10px] bg-frame transition-colors duration-200 before:hidden group-hover/row:bg-frame-hover"
 			mouseOnly
 			story={story}
 		>
 			{outletPictureUrl(story) ? (
 				<OutletPicture
-					className="size-5 rounded-[5px] dark:bg-white"
-					size={20}
+					className="size-10 rounded-[10px] bg-white object-cover"
+					iconSize={128}
+					size={40}
 					story={story}
 				/>
 			) : (

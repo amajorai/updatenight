@@ -1,24 +1,24 @@
 "use client";
 
 /*
- * Two to six photos or videos on a turntable seen from the front: the front photo
- * fills the frame, the others lean behind it. A drag, a flick, the arrow keys
- * or the arrows on hover turn it. Adapted from Bencho's Carousel block (MIT,
- * Lorenzo Cabra, https://github.com/cabralorenzo/bencho, see LICENSE in this
- * folder).
+ * Two to six photos or videos on a ring, like the image carousel in Ryu's
+ * chat: the front photo in the middle, the others out to its sides and
+ * behind it, smaller and higher. A drag, a flick, the arrow keys or the
+ * arrows on hover turn it; a click on a photo at the side brings it round.
+ * Adapted from Bencho's Carousel block (MIT, Lorenzo Cabra,
+ * https://github.com/cabralorenzo/bencho, see LICENSE in this folder), with
+ * its tilt taken out: the cards stand straight, never lean under the pointer
+ * and never drift.
  *
- * Two motions, two nested elements, one transform each: the slot holds the
- * place on the turntable (written straight to the node on every frame of a
- * drag, so it never trails the finger) and the card holds the lean under the
- * pointer (springs). There is no idle drift in the feed.
+ * The slot holds the place on the ring, written straight to the node on
+ * every frame of a drag, so it never trails the finger.
  */
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CarouselCard } from "./carousel-card";
 import {
-	type CarouselMotion,
 	type CarouselPhoto,
 	frontIndex,
 	isMoving,
@@ -37,8 +37,8 @@ const SETTLE_MS = 620;
 const SLIDE_MS = 240;
 /** A pointer that moves less than this, in pixels, is a tap, not a drag. */
 const TAP_SLOP = 3;
-/** Width of the frame when nothing has been measured yet, in pixels. */
-const FALLBACK_FRAME_WIDTH = 320;
+/** Width of a card when nothing has been measured yet, in pixels. */
+const FALLBACK_CARD_WIDTH = 320;
 
 const easeOut = (t: number) => 1 - (1 - t) ** 4;
 
@@ -81,7 +81,6 @@ export function CarouselRing({
 }) {
 	const count = photos.length;
 	const still = useReducedMotion();
-	const motion: CarouselMotion = still ? "plain" : "full";
 	const root = useRef<HTMLDivElement | null>(null);
 	const inView = useInView(root);
 	const slots = useRef<(HTMLDivElement | null)[]>([]);
@@ -97,11 +96,11 @@ export function CarouselRing({
 			if (!el) {
 				continue;
 			}
-			const spot = spotOf(index, turn.current, count, motion);
+			const spot = spotOf(index, turn.current, count);
 			el.style.transform = slotTransform(spot);
 			el.style.zIndex = String(spot.z);
 		}
-	}, [count, motion]);
+	}, [count]);
 
 	// Redrawn when less motion is asked for or given up. Off screen, a turn
 	// that was still settling lands at once where it was going.
@@ -150,12 +149,12 @@ export function CarouselRing({
 			return;
 		}
 		cancelAnimationFrame(settle.current);
-		const frameWidth = slots.current[0]?.offsetWidth || FALLBACK_FRAME_WIDTH;
+		const cardWidth = slots.current[0]?.offsetWidth || FALLBACK_CARD_WIDTH;
 		drag.current = {
 			hit: photoUnder(event.target),
 			last: event.clientX,
 			moved: false,
-			pull: frameWidth * PULL_PER_FRAME,
+			pull: cardWidth * PULL_PER_FRAME,
 			time: event.timeStamp,
 			turn0: turn.current,
 			velocity: 0,
@@ -231,11 +230,10 @@ export function CarouselRing({
 		step(by);
 	}
 
-	const shape = { "--un-car-depth": count - 1 } as CSSProperties;
 	const photosOnly = !photos.some(isMoving);
 
 	return (
-		<div className="un-car-ring" ref={root} style={shape}>
+		<div className="un-car-ring" ref={root}>
 			{/* biome-ignore lint/a11y/useSemanticElements lint/a11y/noNoninteractiveElementInteractions: the WAI-ARIA carousel pattern, a group of photos (not form fields) that the arrow keys and a drag turn */}
 			<div
 				aria-label={label}
@@ -253,9 +251,9 @@ export function CarouselRing({
 			>
 				{photos.map((photo, index) => {
 					// The resting place before any turn, so the server draws the
-					// pile the way the browser will. Later turns write the node
+					// ring the way the browser will. Later turns write the node
 					// directly and this never changes, so React never undoes them.
-					const spot = spotOf(index, 0, count, "full");
+					const spot = spotOf(index, 0, count);
 					return (
 						// biome-ignore lint/a11y/useSemanticElements: one slide of the carousel pattern
 						<div
@@ -271,13 +269,10 @@ export function CarouselRing({
 							style={{ transform: slotTransform(spot), zIndex: spot.z }}
 						>
 							<CarouselCard
-								asleep={!inView}
 								eager={eager && index === 0}
-								off={held}
 								onBroken={() => onBroken?.(photo.url)}
 								photo={photo}
 								playing={inView && !held && !still && index === front}
-								still={still}
 							/>
 						</div>
 					);

@@ -13,6 +13,7 @@ import { HomeRail } from "@/src/components/community/home-rail";
 import { NetworkLayout } from "@/src/components/network-layout";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { getServerSession } from "@/src/lib/auth-server";
+import { type ApiEntry, toEntry } from "@/src/lib/directory-entries";
 import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import {
 	type ActiveSponsorship,
@@ -35,11 +36,10 @@ import {
 
 export const generateMetadata = homeMetadata;
 
-interface ToolItem extends RailEntry {
-	ogImage?: string;
-}
+/** A tool as the list API gives it: a rail row and a carousel slide. */
+type ToolItem = ApiEntry & RailEntry;
 
-/** How many tools the rail lists; the banner shows pictures of the next ones. */
+/** How many tools the rail lists; the banner turns through the next ones. */
 const RAIL_TOOLS = 4;
 const BANNER_TOOLS = 4;
 /** Rows of the news sources and most starred blocks of the right column. */
@@ -131,11 +131,7 @@ export default async function HomePage({
 		.slice(RAIL_TOOLS)
 		.filter((tool) => tool.ogImage)
 		.slice(0, BANNER_TOOLS)
-		.map(({ name, ogImage, slug }) => ({
-			href: `/tools/${slug}`,
-			image: ogImage as string,
-			name,
-		}));
+		.map(toEntry);
 
 	// Every block of the right column leaves itself out when its list is
 	// empty; the sponsor card always shows, as the offer of the place.

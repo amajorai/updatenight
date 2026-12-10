@@ -4,8 +4,8 @@
  * Only the app's own font and colours are used (foreground, frame, ring), so
  * light and dark both follow the theme; Bencho's token sheet is not loaded.
  *
- * The frame is the full width of the post column and takes its height from
- * the first photo's shape (4:5 to 16:9, set as --un-car-ratio), so its size
+ * One photo is the full width of the post column; on the ring each card is
+ * 60% of it. Both take their height from the first photo's shape (4:5 to 16:9, set as --un-car-ratio), so its size
  * is known before any photo loads and the feed never jumps.
  */
 
@@ -15,6 +15,8 @@
 	/* The radius of the pictures on the feed's news cards (rounded-xl). */
 	--un-car-radius: calc(var(--radius) + 4px);
 	container-type: inline-size;
+	/* The cards' own order stays in here, under the app's bars. */
+	isolation: isolate;
 	font-family: inherit;
 }
 
@@ -29,7 +31,6 @@
 	border-radius: var(--un-car-radius);
 	background: none;
 	cursor: zoom-in;
-	perspective: 1200px;
 	-webkit-tap-highlight-color: transparent;
 }
 
@@ -37,26 +38,23 @@
 
 .un-car-ring {
 	/*
-	 * Room above the frame for the photos behind: each step back shows 2.5%
-	 * of the frame height over the front photo, plus the corner a small turn
-	 * lifts.
+	 * Each card is 60% of the column wide, like Ryu's chat carousel, so the
+	 * cards on the sides of the ring stay inside the column.
 	 */
-	--un-car-peek: calc(
-		var(--un-car-h) * 0.025 * var(--un-car-depth, 1) + var(--un-car-w) *
-		0.025
-	);
+	--un-car-cw: calc(var(--un-car-w) * 0.6);
+	--un-car-ch: calc(var(--un-car-cw) / var(--un-car-ratio, 1));
 	position: relative;
 }
 
 /*
- * The stage clips only its sides: a photo on its way round leaves the frame
- * to the left and comes back behind the pile. Above, the pile shows freely.
+ * The stage: the front card at the bottom, the cards behind it smaller and
+ * raised, so their tops show over it. Nothing leaves the column, so nothing
+ * is clipped.
  */
 .un-car-track {
 	position: relative;
 	width: 100%;
-	height: calc(var(--un-car-h) + var(--un-car-peek));
-	overflow-x: clip;
+	height: calc(var(--un-car-ch) * 1.115 + 8px);
 	touch-action: pan-y;
 	cursor: grab;
 	user-select: none;
@@ -74,24 +72,25 @@
 }
 
 /*
- * Where on the turntable, written per frame by the component, so no
- * transition here: an easing on top of the drag would show the easing, not
- * the finger. The perspective is per photo, so each leans toward the finger
- * on it.
+ * Where on the ring, written per frame by the component, so no transition
+ * here: an easing on top of the drag would show the easing, not the finger.
+ * Flat: no perspective, no tilt.
  */
 .un-car-slot {
 	position: absolute;
 	left: 50%;
-	top: calc(var(--un-car-peek) + var(--un-car-h) / 2);
-	width: 100%;
-	height: var(--un-car-h);
+	top: calc(var(--un-car-ch) * 0.615 + 4px);
+	width: var(--un-car-cw);
+	height: var(--un-car-ch);
 	transform-origin: center;
-	perspective: 1200px;
 }
 
 /* ---------- One photo card ---------- */
 
-/* No border, no shadow, no blur. The fill shows until the photo loads. */
+/*
+ * No border, no blur. A soft shadow parts a card from the one behind it; the
+ * fill shows until the photo loads.
+ */
 .un-car-card {
 	position: relative;
 	width: 100%;
@@ -99,6 +98,10 @@
 	overflow: hidden;
 	border-radius: var(--un-car-radius);
 	background: var(--frame, var(--muted));
+}
+
+.un-car-slot .un-car-card {
+	box-shadow: 0 6px 24px -8px rgb(0 0 0 / 0.28);
 }
 
 .un-car-photo {
@@ -150,13 +153,6 @@
 	pointer-events: none;
 }
 
-.un-car-dent {
-	position: absolute;
-	inset: 0;
-	display: block;
-	pointer-events: none;
-}
-
 /* ---------- Position and arrows ---------- */
 
 .un-car-dots {
@@ -187,7 +183,7 @@
 	.un-car-arrow {
 		position: absolute;
 		z-index: 200;
-		top: calc(var(--un-car-peek) + var(--un-car-h) / 2);
+		top: calc(var(--un-car-ch) * 0.615 + 4px);
 		display: grid;
 		place-items: center;
 		width: 32px;

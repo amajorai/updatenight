@@ -9,7 +9,7 @@
  * are kept with all copies or substantial portions.
  *
  * One photo or video stands on its own, the full width of the post column.
- * Two to six stand on a turntable. Either way the frame takes its shape from
+ * Two to six stand on a ring, like Ryu's chat carousel. Either way the frame takes its shape from
  * the first one before it loads, and a click on the one in front opens it
  * whole in the entry sheet. A video plays muted while it is on screen and in
  * front, and with sound once opened.
@@ -52,12 +52,10 @@ function SinglePhoto({
 			type="button"
 		>
 			<CarouselCard
-				asleep={!inView}
 				eager={eager}
 				onBroken={onBroken}
 				photo={photo}
 				playing={inView && !still}
-				still={still}
 			/>
 		</button>
 	);

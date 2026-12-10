@@ -83,6 +83,7 @@ export function FeedEntryCard({
 		>
 			{logo ? (
 				<PickLogo
+					bleed
 					candidate={{ logo }}
 					className="size-10 rounded-[10px]"
 					onBroken={() => setLogoBroken(true)}

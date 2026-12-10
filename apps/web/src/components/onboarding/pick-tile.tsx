@@ -16,12 +16,18 @@ function isAvatar(logo: string): boolean {
 	);
 }
 
-/** The logo of a candidate on a small white chip, as on the catalog cards. */
+/**
+ * The logo of a candidate on a small white chip, as on the catalog cards.
+ * `bleed` drops the margin round a maker's logo so it fills the chip edge to
+ * edge, as the feed shows a source's picture.
+ */
 export function PickLogo({
+	bleed = false,
 	candidate,
 	className,
 	onBroken,
 }: {
+	bleed?: boolean;
 	candidate: Pick<OnboardingCandidate, "logo">;
 	className?: string;
 	/** The logo did not load. */
@@ -49,7 +55,7 @@ export function PickLogo({
 				alt=""
 				className={cn(
 					"size-full",
-					avatar ? "object-cover" : "object-contain p-[14%]"
+					avatar || bleed ? "object-cover" : "object-contain p-[14%]"
 				)}
 				decoding="async"
 				height={56}

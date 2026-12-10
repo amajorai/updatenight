@@ -243,6 +243,7 @@ function PicksStrip({ picks }: { picks: SelfLibraryPick[] }) {
 			<span aria-hidden="true" className="flex shrink-0">
 				{stack.map((pick, at) => (
 					<PickLogo
+						bleed
 						candidate={pick}
 						className={cn(
 							"size-8 rounded-full ring-2 ring-frame",

@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SlidingTabs } from "@/src/components/motion/sliding-tabs";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { apiGet } from "@/src/lib/api";
+import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import {
 	appendNew,
 	FEED_NEWS_PAGE,
@@ -23,7 +24,7 @@ import { FeedNewsCard } from "./feed-news-card";
 import { FeedPostCard } from "./feed-post-card";
 import { ForYouFeed } from "./for-you-feed";
 import { type ComposerViewer, PostComposer } from "./post-composer";
-import { WelcomeBanner, type WelcomePick } from "./welcome-banner";
+import { WelcomeBanner } from "./welcome-banner";
 
 const sortOptions = [
 	{ href: "/?sort=recent", label: "Recent", value: "recent" },
@@ -104,7 +105,7 @@ export function FeedClient({
 	/** The signed-in person, or null for a visitor. */
 	viewer: ComposerViewer | null;
 	/** The banner that says what Update Night is, or null once it is closed. */
-	welcome: { picks: WelcomePick[] } | null;
+	welcome: { picks: DiscoveryEntry[] } | null;
 }) {
 	const [posts, setPosts] = useState(() =>
 		firstPage(initialPosts, FEED_POSTS_PAGE)

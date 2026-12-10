@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AttachmentCarousel } from "./attachment-carousel";
 import {
+	CARD_WIDTH,
 	type CarouselPhoto,
 	frameRatio,
 	frontIndex,
@@ -78,7 +79,6 @@ describe("AttachmentCarousel", () => {
 			/>
 		);
 		expect(html).toContain(`--un-car-ratio:${16 / 9}`);
-		expect(html).toContain("--un-car-depth:1");
 	});
 
 	test("one photo stands on its own, full width, with no carousel or dots", () => {
@@ -120,41 +120,45 @@ describe("turning the carousel", () => {
 		expect(stepsToFront(0, 5, 4)).toBe(-1);
 	});
 
-	test("the front photo fills the frame, straight, over the others", () => {
-		const front = spotOf(0, 0, 4, "full");
+	test("the front photo is full size, in the middle, over the others", () => {
+		const front = spotOf(0, 0, 4);
 		expect(front.scale).toBe(1);
-		expect(front.angle).toBeCloseTo(0);
 		expect(front.x).toBeCloseTo(0);
 		expect(front.y).toBeCloseTo(0);
 		for (const index of [1, 2, 3]) {
-			expect(spotOf(index, 0, 4, "full").z).toBeLessThan(front.z);
+			expect(spotOf(index, 0, 4).z).toBeLessThan(front.z);
 		}
 	});
 
-	test("the photos behind lean and show over the front photo's top edge", () => {
-		for (const count of [2, 3, 4]) {
-			const back = spotOf(count - 1, 0, count, "full");
+	test("no photo is tilted: a spot has no angle", () => {
+		for (const turn of [0, 0.3, 1.5]) {
+			expect(Object.keys(spotOf(1, turn, 3)).sort()).toEqual([
+				"scale",
+				"x",
+				"y",
+				"z",
+			]);
+		}
+	});
+
+	test("the photo at the back shows over the front photo's top edge", () => {
+		for (const count of [2, 3, 4, 5, 6]) {
+			const back = spotOf(Math.floor(count / 2), 0, count);
 			expect(back.y - back.scale / 2).toBeLessThan(-0.5);
-			expect(back.angle).not.toBe(0);
 		}
 	});
 
-	test("half way round, a photo is wholly outside the frame", () => {
-		// Photo 0 of 3 at turn 0.5 is half way out on its way to the back.
-		const leaving = spotOf(0, 0.5, 3, "full");
-		expect(leaving.x + leaving.scale / 2).toBeLessThan(-0.5);
-	});
-
-	test("with less motion the photos stand flat and only slide", () => {
-		for (const index of [1, 2]) {
-			const spot = spotOf(index, 0, 3, "plain");
-			expect(spot.angle).toBe(0);
-			expect(spot.scale).toBe(1);
-			expect(spot.y).toBe(0);
+	test("every photo stays inside the column all the way round", () => {
+		for (const count of [2, 3, 4, 5, 6]) {
+			for (let step = 0; step <= count * 10; step++) {
+				for (let index = 0; index < count; index++) {
+					const spot = spotOf(index, step / 10, count);
+					const reach =
+						Math.abs(spot.x * CARD_WIDTH) + (spot.scale * CARD_WIDTH) / 2;
+					expect(reach).toBeLessThanOrEqual(0.5 + 1e-6);
+				}
+			}
 		}
-		const sliding = spotOf(0, 0.25, 3, "plain");
-		expect(sliding.scale).toBe(1);
-		expect(sliding.x).toBeLessThan(0);
 	});
 
 	test("the frame keeps the photo's shape within 4:5 and 16:9", () => {
