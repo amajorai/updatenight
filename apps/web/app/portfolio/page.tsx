@@ -42,10 +42,7 @@ export default async function PortfolioPage() {
 	const defaultHandle = toHandle(session.user.username ?? defaultName);
 	return (
 		<PageShell>
-			<PageHeader
-				className="mb-6"
-				title="Your portfolio"
-			/>
+			<PageHeader className="mb-6" title="Your portfolio" />
 			<PortfolioStudio
 				defaultHandle={initialData.profile?.handle ?? defaultHandle}
 				defaultName={initialData.profile?.displayName ?? defaultName}

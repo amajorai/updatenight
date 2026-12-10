@@ -213,10 +213,7 @@ export function AccountClient({
 
 	return (
 		<PageShell className="space-y-5" width="narrow">
-			<PageHeader
-				className="mb-6"
-				title="Account"
-			/>
+			<PageHeader className="mb-6" title="Account" />
 
 			{/* Why a GitHub or Google sign-in was not connected, if it was not.
 			    No margin of its own: the page's space-y-5 spaces it. */}

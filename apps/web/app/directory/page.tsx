@@ -57,7 +57,6 @@ const LIST_JSON_LD: Partial<Record<DirectoryTypeId, ListJsonLdKind>> = {
 const LANDING_SUBTITLE =
 	"Tools, agent skills, MCP servers and component libraries shared by the Update Night community.";
 
-
 function first(value: string | string[] | undefined): string | undefined {
 	const raw = Array.isArray(value) ? value[0] : value;
 	const trimmed = raw?.trim();

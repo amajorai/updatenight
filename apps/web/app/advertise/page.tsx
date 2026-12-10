@@ -34,10 +34,7 @@ export default async function AdvertisePage() {
 
 	return (
 		<PageShell>
-			<PageHeader
-				className="mb-10"
-				title="Advertise on Update Night"
-			/>
+			<PageHeader className="mb-10" title="Advertise on Update Night" />
 
 			<SeasonalDealBanner audience="sponsors" />
 			<AdvertiseClient serverUrl={SERVER_URL} slots={slots} />

@@ -119,9 +119,7 @@ export function OnboardForm() {
 	return (
 		<div className="container mx-auto max-w-lg px-4 py-12">
 			<div className="mb-6">
-				<PageHeader
-					title="Sponsorship setup"
-				/>
+				<PageHeader title="Sponsorship setup" />
 			</div>
 
 			<Card>

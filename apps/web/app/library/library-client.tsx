@@ -181,10 +181,7 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 		<DiscoveryShell defaultCentered defaultMode="grid" storageKey="library">
 			{({ viewMode }) => (
 				<>
-					<PageHeader
-						className="mb-6 pt-8"
-						title="Saved"
-					/>
+					<PageHeader className="mb-6 pt-8" title="Saved" />
 
 					{isPro ? (
 						<div className="mb-6 flex flex-wrap items-center gap-1.5">

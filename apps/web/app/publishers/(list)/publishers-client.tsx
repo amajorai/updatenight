@@ -24,10 +24,7 @@ export function PublishersClient({ kind, publishers }: Props) {
 		<DiscoveryShell storageKey="discovery">
 			{({ viewMode }) => (
 				<>
-					<PageHeader
-						className="mb-6 pt-8"
-						title="Publishers"
-					/>
+					<PageHeader className="mb-6 pt-8" title="Publishers" />
 					<PublisherKindFilter active={kind} />
 
 					{publishers.length === 0 ? (

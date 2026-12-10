@@ -3,11 +3,7 @@ import { ListingError } from "@/src/components/listing-error";
 import { ListShare } from "@/src/components/share/list-share";
 import { publishersListMetadata } from "@/src/lib/seo/pages";
 import { serverFetch } from "@/src/lib/server-api";
-import {
-	PUBLISHER_LIST_COPY,
-	type PublisherKind,
-	publisherKind,
-} from "./publisher-kind-filter";
+import { type PublisherKind, publisherKind } from "./publisher-kind-filter";
 import { PublishersClient } from "./publishers-client";
 
 export const generateMetadata = publishersListMetadata;

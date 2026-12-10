@@ -42,9 +42,7 @@ export default function SignInForm() {
 					Forgot password?
 				</Link>
 			}
-			header={
-				<PageHeader title="Welcome Back" />
-			}
+			header={<PageHeader title="Welcome Back" />}
 			notice={
 				<>
 					<AuthErrorNotice />

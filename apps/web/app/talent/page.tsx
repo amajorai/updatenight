@@ -81,9 +81,7 @@ export default async function TalentPage({
 	return (
 		<NetworkLayout active="talent" rightRail={<TalentRail />}>
 			<div>
-				<PageHeader
-					title="People"
-				/>
+				<PageHeader title="People" />
 
 				<search className="mt-8 block">
 					<form action="/talent" className="space-y-3">

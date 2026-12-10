@@ -46,9 +46,7 @@ export default async function OrganizationsPage() {
 
 	return (
 		<PageShell className="space-y-6" width="narrow">
-			<PageHeader
-				title="Organizations"
-			/>
+			<PageHeader title="Organizations" />
 
 			<section
 				aria-label="Organization management"

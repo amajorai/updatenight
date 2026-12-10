@@ -245,19 +245,12 @@ export async function DealsRoute(input: DealsRouteInput) {
 		notFound();
 	}
 	if (resolved.state === "error") {
-		return (
-			<ListingError
-				title="Deals"
-			/>
-		);
+		return <ListingError title="Deals" />;
 	}
 	if (resolved.state === "none") {
 		return (
 			<PageShell>
-				<PageHeader
-					className="mb-8"
-					title="Deals"
-				/>
+				<PageHeader className="mb-8" title="Deals" />
 				<EmptyState
 					action={
 						<Link

@@ -37,9 +37,7 @@ export default function SignUpForm() {
 					/>
 				) : undefined
 			}
-			header={
-				<PageHeader title="Create Account" />
-			}
+			header={<PageHeader title="Create Account" />}
 			notice={
 				<>
 					<AuthErrorNotice />
