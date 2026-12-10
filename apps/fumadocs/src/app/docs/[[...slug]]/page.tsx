@@ -14,8 +14,10 @@ import { notFound } from "next/navigation";
 import { APIPage } from "@/components/api-page";
 import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx";
+import { githubSourceUrl } from "@/lib/github";
+import { getGithubRepo } from "@/lib/github-stars";
 import { docsPageJsonLd } from "@/lib/json-ld";
-import { appName, gitConfig } from "@/lib/shared";
+import { appName } from "@/lib/shared";
 import { getPageImage, getPageMarkdownUrl, source } from "@/lib/source";
 
 export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
@@ -25,6 +27,8 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 
   const MDX = page.data.body;
   const markdownUrl = getPageMarkdownUrl(page).url;
+  // "Open in GitHub" only while visitors can open the repository.
+  const repo = await getGithubRepo();
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
@@ -45,7 +49,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover
           markdownUrl={markdownUrl}
-          githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/content/docs/${page.path}`}
+          githubUrl={repo?.visible ? githubSourceUrl(page.path) : undefined}
         />
       </div>
       <DocsBody>
