@@ -15,6 +15,8 @@ import { apiGet } from "@/src/lib/api";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import { mergeHeld } from "@/src/lib/feed-live";
 import { appendNew, FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
+import { type FeedSort, feedTabs } from "@/src/lib/feed-sort";
+import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
 import { EmptyState } from "./empty-state";
 import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
@@ -23,17 +25,13 @@ import { PullToRefresh } from "./feed-live/pull-to-refresh";
 import { useNewPosts } from "./feed-live/use-new-posts";
 import { ForYouFeed } from "./for-you-feed";
 import { type ComposerViewer, PostComposer } from "./post-composer";
+import { useForYouDefault } from "./use-for-you-default";
 import { WelcomeBanner } from "./welcome-banner";
-
-const sortOptions = [
-	{ href: "/?sort=recent", label: "Recent", value: "recent" },
-	{ href: "/?sort=trending", label: "For you", value: "trending" },
-] as const;
 
 /** Start loading the next page this far before the end of the feed. */
 const PRELOAD_MARGIN = "1200px 0px";
 
-type Sort = "recent" | "trending";
+type Sort = FeedSort;
 
 /** One stream of the feed (posts or news) and how far it has loaded. */
 interface Stream<T> {
@@ -80,20 +78,6 @@ const postsPath = (sort: Sort, page: number) =>
 const newsPath = (page: number) =>
 	`/api/news?limit=${FEED_NEWS_PAGE}&page=${page}`;
 
-/** The nearest box that scrolls the element, or null for the window. */
-function scrollArea(element: HTMLElement): HTMLElement | null {
-	for (let box = element.parentElement; box; box = box.parentElement) {
-		const { overflowY } = getComputedStyle(box);
-		if (
-			(overflowY === "auto" || overflowY === "scroll") &&
-			box.scrollHeight > box.clientHeight
-		) {
-			return box;
-		}
-	}
-	return null;
-}
-
 /** Back to the top of the feed, at once for people who turn motion off. */
 function scrollToTop(element: HTMLElement | null) {
 	const area = element ? scrollArea(element) : null;
@@ -121,6 +105,7 @@ async function withRetries<T>(load: () => Promise<T>): Promise<T> {
 }
 
 export function FeedClient({
+	forYouFirst: serverForYouFirst,
 	initialPosts,
 	initialSort,
 	news: initialNews,
@@ -128,6 +113,8 @@ export function FeedClient({
 	viewer: serverViewer,
 	welcome,
 }: {
+	/** The server saw the cookie that For you is set: it leads the tabs. */
+	forYouFirst: boolean;
 	initialPosts: CommunityPost[];
 	initialSort: Sort;
 	news: NewsStory[];
@@ -158,6 +145,8 @@ export function FeedClient({
 	// A new number each time the feed starts again from page 1, so a page
 	// asked for before it lands nowhere.
 	const restarts = useRef(0);
+	// Set once the person picks a tab, so the default never moves them after.
+	const chosen = useRef(false);
 	const busy = useRef(false);
 	const root = useRef<HTMLDivElement>(null);
 	const sentinel = useRef<HTMLDivElement>(null);
@@ -185,6 +174,7 @@ export function FeedClient({
 				}
 			: null);
 	const closedByAccount = Boolean(browser.viewer?.welcomeClosedAt);
+	const signedIn = Boolean(viewer);
 
 	useEffect(() => {
 		setPosts(firstPage(initialPosts, FEED_POSTS_PAGE));
@@ -200,6 +190,7 @@ export function FeedClient({
 	 * page reload between. The feed starts again from the top.
 	 */
 	async function chooseSort(value: string) {
+		chosen.current = true;
 		const next: Sort = value === "trending" ? "trending" : "recent";
 		latest.current = next;
 		setSort(next);
@@ -276,6 +267,14 @@ export function FeedClient({
 		}
 	}
 
+	const forYouFirst = useForYouDefault({
+		choose: chooseSort,
+		chosen,
+		current: latest,
+		serverForYouFirst,
+		signedIn,
+	});
+
 	/**
 	 * The next page of posts and of stories together, so they keep their
 	 * mix (a story after every two posts) and land under what is read.
@@ -331,15 +330,17 @@ export function FeedClient({
 		if (!target || done || status !== "idle") {
 			return;
 		}
+		// The page scrolls inside its own area, not the window. Watching from
+		// that area lets the margin start the next page early.
+		const root = scrollArea(target);
 		const observer = new IntersectionObserver(
 			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) {
+				const top = viewTopOf(root);
+				if (entries.some((entry) => nearsEnd(entry, top))) {
 					loadMore();
 				}
 			},
-			// The page scrolls inside its own area, not the window. Watching from
-			// that area lets the margin start the next page early.
-			{ root: scrollArea(target), rootMargin: PRELOAD_MARGIN }
+			{ root, rootMargin: PRELOAD_MARGIN }
 		);
 		observer.observe(target);
 		return () => observer.disconnect();
@@ -365,7 +366,7 @@ export function FeedClient({
 				active={sort}
 				label="Sort the feed"
 				onChoose={chooseSort}
-				tabs={sortOptions}
+				tabs={feedTabs(forYouFirst)}
 			/>
 			{!forYou && (
 				<NewPostsPill onShow={showNewPosts} posts={newPosts.waiting} />

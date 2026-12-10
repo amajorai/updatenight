@@ -35,8 +35,10 @@ export function SlidingTabs({
 	const bar = useRef<HTMLElement>(null);
 	const pill = useRef<HTMLSpanElement>(null);
 	const placed = useRef(false);
+	// The tabs in their order: the pill moves when they swap places too.
+	const order = tabs.map((tab) => tab.value).join(" ");
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the pill moves when the chosen tab changes
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the pill moves when the chosen tab or the order of the tabs changes
 	useLayoutEffect(() => {
 		const row = bar.current;
 		const mark = pill.current;
@@ -76,7 +78,7 @@ export function SlidingTabs({
 		});
 		resize.observe(row);
 		return () => resize.disconnect();
-	}, [active]);
+	}, [active, order]);
 
 	return (
 		<nav
