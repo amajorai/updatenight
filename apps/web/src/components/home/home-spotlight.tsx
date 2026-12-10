@@ -28,6 +28,9 @@ const INTRO_PICTURES = 4;
 export const spotlightPace = (index: number) =>
 	index === 0 ? INTRO_S : ADVANCE_S;
 
+/** Every slide is an entry, so each stays up as long. */
+export const entryPace = () => ADVANCE_S;
+
 const onPlayer = (target: EventTarget) =>
 	target instanceof Element && target.closest("[data-step-player]") !== null;
 
@@ -45,17 +48,21 @@ export function SpotlightCarousel({
 	children,
 	className,
 	frameClassName,
+	header,
 	index,
 	label,
 	labelFor,
 	onIndexChange,
 	pace,
 	slides,
+	slidesClassName,
 }: {
 	/** Drawn over the frame, above every slide, such as a close button. */
 	children?: ReactNode;
 	className?: string;
 	frameClassName?: string;
+	/** Fixed at the top of the frame, above the slides, while they turn. */
+	header?: ReactNode;
 	index: number;
 	label: string;
 	labelFor: (index: number) => string;
@@ -63,6 +70,8 @@ export function SpotlightCarousel({
 	/** Seconds slide `index` stays up. */
 	pace: (index: number) => number;
 	slides: { id: string; node: ReactNode }[];
+	/** Wraps the slides, such as an inset tile under a header. */
+	slidesClassName?: string;
 }) {
 	const [paused, setPaused] = useState(false);
 	return (
@@ -80,23 +89,31 @@ export function SpotlightCarousel({
 		>
 			<div
 				className={cn(
-					"relative grid grid-cols-1 overflow-hidden rounded-3xl bg-frame",
+					"relative overflow-hidden rounded-3xl bg-frame",
 					frameClassName
 				)}
 			>
-				{slides.map(({ id, node }, i) => (
-					<div
-						aria-hidden={i === index ? undefined : true}
-						className={cn(
-							"col-start-1 row-start-1 min-w-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
-							i === index ? "opacity-100" : "pointer-events-none opacity-0"
-						)}
-						inert={i !== index}
-						key={id}
-					>
-						{node}
-					</div>
-				))}
+				{header}
+				<div
+					className={cn(
+						"relative grid grid-cols-1 overflow-hidden",
+						slidesClassName
+					)}
+				>
+					{slides.map(({ id, node }, i) => (
+						<div
+							aria-hidden={i === index ? undefined : true}
+							className={cn(
+								"col-start-1 row-start-1 min-w-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
+								i === index ? "opacity-100" : "pointer-events-none opacity-0"
+							)}
+							inert={i !== index}
+							key={id}
+						>
+							{node}
+						</div>
+					))}
+				</div>
 				{children}
 			</div>
 			{slides.length > 1 && (

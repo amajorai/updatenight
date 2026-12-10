@@ -1,16 +1,14 @@
 "use client";
 
 import { X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AgentOnboardingButton } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import {
 	ColumnEntrySlide,
+	entryPace,
 	SpotlightCarousel,
-	spotlightPace,
-	spotlightPicture,
 } from "@/src/components/home/home-spotlight";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import { requestCompose } from "@/src/lib/compose-events";
@@ -31,13 +29,12 @@ function closedInThisBrowser(): boolean {
 }
 
 /**
- * What Update Night is, for someone who lands on the feed: the carousel of
- * the top of the Directory, in the feed's column. It opens on the welcome
- * (a short headline, one action and, where the column is wide enough,
- * pictures of real tools), then turns through those tools, one slide each,
- * with the step player under it. The cross closes it for good in this
- * browser. The server leaves it out once the cookie is set, so it does not
- * flash on the next visit.
+ * What Update Night is, for someone who lands on the feed. The explainer (a
+ * short headline, one line and the actions) stays fixed at the top of the
+ * frame; under it the carousel of the Directory turns through real tools, one
+ * slide each, with the step player under the frame. The cross closes it for
+ * good in this browser. The server leaves it out once the cookie is set, so
+ * it does not flash on the next visit.
  */
 export function WelcomeBanner({
 	picks,
@@ -74,29 +71,19 @@ export function WelcomeBanner({
 		<div className="-mx-2 mb-5 sm:mx-0" data-welcome-banner="">
 			<SpotlightCarousel
 				frameClassName="@container"
+				header={<WelcomeHeader signedIn={signedIn} />}
 				index={index}
 				label="About Update Night"
-				labelFor={(i) =>
-					i === 0 ? "Show the welcome" : `Show ${picks[i - 1]?.name}`
-				}
+				labelFor={(i) => `Show ${picks[i]?.name}`}
 				onIndexChange={setIndex}
-				pace={spotlightPace}
-				slides={[
-					{
-						id: "welcome",
-						node: (
-							<WelcomeSlide
-								onPick={(i) => setIndex(i + 1)}
-								picks={picks}
-								signedIn={signedIn}
-							/>
-						),
-					},
-					...picks.map((entry) => ({
-						id: entry._id,
-						node: <ColumnEntrySlide entry={entry} />,
-					})),
-				]}
+				pace={entryPace}
+				slides={picks.map((entry) => ({
+					id: entry._id,
+					node: <ColumnEntrySlide entry={entry} />,
+				}))}
+				slidesClassName={
+					picks.length > 0 ? "mx-2 mb-2 rounded-[20px] bg-background/55" : ""
+				}
 			>
 				<button
 					aria-label="Close and do not show again"
@@ -113,83 +100,41 @@ export function WelcomeBanner({
 }
 
 /**
- * The first slide: what Update Night is and one action. Where the column is
- * wide enough, pictures of the tools that follow; a click on one turns to its
- * slide, as the Directory's intro does.
+ * The explainer at the top of the banner: what Update Night is and the two
+ * ways in. It stays put while the spotlights under it turn.
  */
-function WelcomeSlide({
-	onPick,
-	picks,
-	signedIn,
-}: {
-	onPick: (index: number) => void;
-	picks: DiscoveryEntry[];
-	signedIn: boolean;
-}) {
-	// Two or four pictures fill the grid; one or three would leave a hole.
-	const shown = picks.slice(0, picks.length >= 4 ? 4 : 2);
+function WelcomeHeader({ signedIn }: { signedIn: boolean }) {
 	return (
-		<div className="flex h-full items-center gap-6 p-5 sm:p-7">
-			<div className="min-w-0 flex-1 @[34rem]:pr-0 pr-10">
-				<h2 className="font-medium text-[28px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[32px]">
-					The social network{" "}
-					<span className="whitespace-nowrap text-foreground/55">
-						for builders.
-					</span>
-				</h2>
-				<p className="mt-3 max-w-[22rem] text-[15px] text-foreground/60 leading-relaxed">
-					Show what you're building. See what others ship.
-				</p>
-				<div className="mt-5 flex flex-wrap items-center gap-2">
-					{signedIn ? (
-						<button
-							className={`${PRIMARY_ACTION} cursor-pointer`}
-							onClick={requestCompose}
-							type="button"
-						>
-							Post an update
-						</button>
-					) : (
-						<Link className={PRIMARY_ACTION} href="/signup">
-							Join Update Night
-						</Link>
-					)}
-					<AgentOnboardingButton
-						className={ONBOARD_ACTION}
-						logoChip="bg-frame"
-						logos="ring-background group-hover/onboard:ring-background/70"
-					/>
-				</div>
+		<div className="px-5 pt-5 pr-14 pb-5 sm:px-7 sm:pt-7 sm:pr-16 sm:pb-6">
+			<h2 className="font-medium text-[28px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[32px]">
+				The social network{" "}
+				<span className="whitespace-nowrap text-foreground/55">
+					for builders.
+				</span>
+			</h2>
+			<p className="mt-2.5 max-w-[26rem] text-[15px] text-foreground/60 leading-relaxed">
+				Show what you're building. See what others ship.
+			</p>
+			<div className="mt-4 flex flex-wrap items-center gap-2">
+				{signedIn ? (
+					<button
+						className={`${PRIMARY_ACTION} cursor-pointer`}
+						onClick={requestCompose}
+						type="button"
+					>
+						Post an update
+					</button>
+				) : (
+					<Link className={PRIMARY_ACTION} href="/signup">
+						Join Update Night
+					</Link>
+				)}
+				<AgentOnboardingButton
+					className={ONBOARD_ACTION}
+					logoChip="bg-frame"
+					logos="ring-background group-hover/onboard:ring-background/70"
+				/>
 			</div>
-			{shown.length >= 2 && (
-				<ul className="@[34rem]:grid hidden w-[46%] shrink-0 grid-cols-2 gap-2.5">
-					{shown.map((entry, i) => {
-						const src = spotlightPicture(entry);
-						return (
-							<li key={entry._id}>
-								<button
-									className="group/pick relative block aspect-[40/21] w-full cursor-pointer overflow-hidden rounded-xl bg-background text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-									onClick={() => onPick(i)}
-									type="button"
-								>
-									{src && (
-										<Image
-											alt=""
-											className="object-cover object-top transition-transform duration-500 ease-out group-hover/pick:scale-[1.04]"
-											fill
-											sizes="160px"
-											src={src}
-										/>
-									)}
-									<span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2.5 pt-4 pb-1.5 font-medium text-[12px] text-white">
-										{entry.name}
-									</span>
-								</button>
-							</li>
-						);
-					})}
-				</ul>
-			)}
 		</div>
 	);
 }
