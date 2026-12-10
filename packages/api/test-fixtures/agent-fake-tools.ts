@@ -14,7 +14,7 @@ import {
 // its card "<tool> <text>", and records apply and undo calls in `applied` and
 // `undone`. Set a refusal in `state` to make prepare, apply or undo refuse.
 // The kinds and undo support match the real tools: deletePost cannot be
-// undone; deletePost, unsaveTool and changeDisplayName always ask.
+// undone. Only saveTool may skip the card (NO_ASK_WRITE_TOOLS).
 
 export function fakeAgentTools() {
 	const state: {
@@ -22,9 +22,11 @@ export function fakeAgentTools() {
 		prepareRefusal: AgentToolRefusal | null;
 		undoRefusal: AgentToolRefusal | null;
 	} = { applyRefusal: null, prepareRefusal: null, undoRefusal: null };
-	const applied = mock(async (_userId: string, _args: { text: string }) => {});
-	const undone = mock(
-		async (_userId: string, _payload: { text: string }) => {}
+	const applied = mock((_userId: string, _args: { text: string }) =>
+		Promise.resolve()
+	);
+	const undone = mock((_userId: string, _payload: { text: string }) =>
+		Promise.resolve()
 	);
 	const text = z.strictObject({ text: z.string().max(50) });
 
@@ -40,16 +42,16 @@ export function fakeAgentTools() {
 			inputSchema: text,
 			argsSchema: text,
 			undoSchema: text,
-			async prepare(_userId, input) {
+			prepare(_userId, input) {
 				if (state.prepareRefusal) {
-					throw state.prepareRefusal;
+					return Promise.reject(state.prepareRefusal);
 				}
-				return {
+				return Promise.resolve({
 					args: { text: input.text },
 					changes: [{ label: "Text", after: input.text }],
 					title: `${name} ${input.text}`,
 					undo: canUndo,
-				};
+				});
 			},
 			async apply(userId, args) {
 				if (state.applyRefusal) {

@@ -208,19 +208,21 @@ describe("the ask-before-changes setting", () => {
 		expect(await service.getSettings(OTHER)).toEqual({ askBeforeWrites: true });
 	});
 
-	it("applies creates and updates at once when off, but deletes and account changes still ask", async () => {
+	it("saves a tool at once when off, but every other change still asks", async () => {
 		await service.setSettings(OWNER, { askBeforeWrites: false });
-		const created = await service.proposeWrite(OWNER, "postUpdate", {
+		const saved = await service.proposeWrite(OWNER, "saveTool", {
 			text: "Notes",
 		});
-		expect(created.card).toBeNull();
-		expect(created.output).toMatchObject({
+		expect(saved.card).toBeNull();
+		expect(saved.output).toMatchObject({
 			status: "done",
-			summary: "postUpdate done",
+			summary: "saveTool done",
 		});
 		expect(applied).toHaveBeenCalledTimes(1);
 
 		for (const tool of [
+			"postUpdate",
+			"editPost",
 			"deletePost",
 			"unsaveTool",
 			"changeDisplayName",
@@ -301,16 +303,16 @@ describe("undo and the activity log", () => {
 		await service.setSettings(OWNER, { askBeforeWrites: false });
 		await service.setSettings(OTHER, { askBeforeWrites: false });
 		for (let index = 0; index < 25; index++) {
-			await service.proposeWrite(OWNER, "postUpdate", { text: `n${index}` });
+			await service.proposeWrite(OWNER, "saveTool", { text: `n${index}` });
 		}
-		await service.proposeWrite(OTHER, "postUpdate", { text: "theirs" });
+		await service.proposeWrite(OTHER, "saveTool", { text: "theirs" });
 		const first = await service.listActivity(OWNER);
 		expect(first.items).toHaveLength(20);
-		expect(first.items[0]?.sentence).toBe("Did postUpdate n24");
+		expect(first.items[0]?.sentence).toBe("Did saveTool n24");
 		expect(first.nextCursor).toBe(first.items.at(-1)?.id ?? null);
 		const second = await service.listActivity(OWNER, first.nextCursor ?? "");
 		expect(second.items.map((item) => item.sentence)).toEqual(
-			[4, 3, 2, 1, 0].map((index) => `Did postUpdate n${index}`)
+			[4, 3, 2, 1, 0].map((index) => `Did saveTool n${index}`)
 		);
 		expect(second.nextCursor).toBeNull();
 		const theirs = (await service.listActivity(OTHER)).items[0]?.id ?? "";

@@ -14,6 +14,7 @@ import {
 import { type EvlogVariables, evlog } from "evlog/hono";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { HTTPException } from "hono/http-exception";
 import { aiChat } from "./ai.ts";
 import { createMcpApplication } from "./mcp.ts";
 import { startVectorStore } from "./vector-store.ts";
@@ -48,14 +49,22 @@ const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 
 const server = new Hono<EvlogVariables>();
 
+// The log keeps the details; the client gets a plain answer, so error
+// names and messages from the database or a library never reach a browser.
 server.onError((err, c) => {
+	if (err instanceof HTTPException) {
+		return err.getResponse();
+	}
 	console.error(
 		"[server] unhandled error:",
 		err.constructor.name,
 		err.message,
 		err.stack
 	);
-	return c.json({ error: err.constructor.name, message: err.message }, 500);
+	return c.json(
+		{ error: "internal_error", message: "Something went wrong. Try again." },
+		500
+	);
 });
 
 server.get("/ping", (c) => c.text("pong"));

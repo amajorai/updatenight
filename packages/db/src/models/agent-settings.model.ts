@@ -4,8 +4,8 @@ const { Schema } = mongoose;
 
 /**
  * The agent settings of one member. A member without a row asks before
- * every change (askBeforeWrites true). Deletes and account changes ask
- * whatever this says.
+ * every change (askBeforeWrites true). Turned off, only saving a tool runs
+ * without a card; every other change asks whatever this says.
  */
 const agentSettingsSchema = new Schema(
 	{
