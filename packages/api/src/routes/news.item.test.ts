@@ -47,7 +47,12 @@ describe("one news story", () => {
 	});
 
 	it("answers 404 for an id that is no ObjectId without a query", async () => {
-		for (const id of ["news-1", "abc", `${STORY_ID}0`, "zz191bdc2ce3e58ec802e448"]) {
+		for (const id of [
+			"news-1",
+			"abc",
+			`${STORY_ID}0`,
+			"zz191bdc2ce3e58ec802e448",
+		]) {
 			expect((await news.request(`/${id}`)).status).toBe(404);
 		}
 		expect(findNews).not.toHaveBeenCalled();

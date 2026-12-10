@@ -44,8 +44,8 @@ export function AgentOnboardingDialog() {
 					</DialogTitle>
 					<DialogDescription>
 						Give Claude, Codex, Cursor or any AI agent the Update Night catalog
-						and news through our hosted MCP server. It is read only and needs
-						no key.
+						and news through our hosted MCP server. It is read only and needs no
+						key.
 					</DialogDescription>
 				</DialogHeader>
 

@@ -95,7 +95,10 @@ describe("callerKey", () => {
 describe("rateLimit", () => {
 	test("answers 429 with Retry-After once a caller is over the limit", async () => {
 		const app = new Hono();
-		app.use("*", rateLimit(createWindowLimiter({ limit: 1, windowMs: 60_000 })));
+		app.use(
+			"*",
+			rateLimit(createWindowLimiter({ limit: 1, windowMs: 60_000 }))
+		);
 		app.get("/", (c) => c.text("ok"));
 		const headers = { "cf-connecting-ip": "203.0.113.9" };
 		expect((await app.request("/", { headers })).status).toBe(200);
