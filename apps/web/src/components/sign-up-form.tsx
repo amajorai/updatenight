@@ -7,12 +7,13 @@ import Link from "next/link";
 import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
 import { useSignInProvider } from "@/src/hooks/use-sign-in-provider";
 import { authClient } from "@/src/lib/auth-client";
+import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
+import { AuthErrorNotice } from "./auth-error-notice";
 import { GitHubSignInButton } from "./github-sign-in-button";
 import { ConnectionNotice } from "./offline/offline-indicator";
 import { PageHeader } from "./page-header";
-import { VerifyEmailNotice } from "./verify-email-notice";
 
 /** Web signup form: shared view, Better Auth calls, offline guard, GitHub sign in. */
 export default function SignUpForm() {
@@ -38,7 +39,7 @@ export default function SignUpForm() {
 			}
 			notice={
 				<>
-					<VerifyEmailNotice returnPath={returnPath} />
+					<AuthErrorNotice />
 					<ConnectionNotice className="mb-3" what="Sign up" />
 				</>
 			}
@@ -52,6 +53,8 @@ export default function SignUpForm() {
 					emailAuthCallbacks({
 						// What was kept for offline use belongs to the visitor before.
 						beforeRedirect: purgeUserData,
+						describeError: (error) =>
+							authRequestError(error, "Unable to sign up"),
 						notify: sonnerNotifier,
 						returnPath,
 						successMessage: "Sign up successful",

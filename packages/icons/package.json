@@ -12,6 +12,9 @@
     },
     "./github": {
       "default": "./src/github.tsx"
+    },
+    "./google": {
+      "default": "./src/google.tsx"
     }
   },
   "scripts": {

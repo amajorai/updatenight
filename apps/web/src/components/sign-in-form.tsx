@@ -7,12 +7,13 @@ import Link from "next/link";
 import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
 import { useSignInProvider } from "@/src/hooks/use-sign-in-provider";
 import { authClient } from "@/src/lib/auth-client";
+import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
+import { AuthErrorNotice } from "./auth-error-notice";
 import { GitHubSignInButton } from "./github-sign-in-button";
 import { ConnectionNotice } from "./offline/offline-indicator";
 import { PageHeader } from "./page-header";
-import { VerifyEmailNotice } from "./verify-email-notice";
 
 /** Web login form: shared view, Better Auth calls, offline guard, GitHub sign in. */
 export default function SignInForm() {
@@ -33,12 +34,20 @@ export default function SignInForm() {
 					/>
 				) : undefined
 			}
+			footnote={
+				<Link
+					className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+					href="/forgot-password"
+				>
+					Forgot password?
+				</Link>
+			}
 			header={
 				<PageHeader subtitle="Sign in to your account" title="Welcome Back" />
 			}
 			notice={
 				<>
-					<VerifyEmailNotice returnPath={returnPath} />
+					<AuthErrorNotice />
 					<ConnectionNotice className="mb-3" what="Sign in" />
 				</>
 			}
@@ -52,6 +61,8 @@ export default function SignInForm() {
 					emailAuthCallbacks({
 						// What was kept for offline use belongs to the visitor before.
 						beforeRedirect: purgeUserData,
+						describeError: (error) =>
+							authRequestError(error, "Unable to sign in"),
 						notify: sonnerNotifier,
 						returnPath,
 						successMessage: "Sign in successful",
