@@ -58,7 +58,12 @@ describe("home rail data", () => {
 		});
 		expect(
 			pickRailSponsor([
-				{ ...home, ctaText: "Try it", ctaUrl: undefined, websiteUrl: "https://acme.dev" },
+				{
+					...home,
+					ctaText: "Try it",
+					ctaUrl: undefined,
+					websiteUrl: "https://acme.dev",
+				},
 			])?.href
 		).toBe("https://acme.dev/");
 	});
@@ -89,8 +94,20 @@ describe("home rail data", () => {
 		const rows = [
 			{ ...entry, github: { stars: 549_779 }, repoUrl: repo, slug: "awesome" },
 			{ ...entry, slug: "no-stars" },
-			{ ...entry, github: { stars: 10 }, kind: "odd", repoUrl: repo, slug: "x" },
-			{ ...entry, github: { stars: 66_201 }, kind: "mcp", repoUrl: repo, slug: "context7" },
+			{
+				...entry,
+				github: { stars: 10 },
+				kind: "odd",
+				repoUrl: repo,
+				slug: "x",
+			},
+			{
+				...entry,
+				github: { stars: 66_201 },
+				kind: "mcp",
+				repoUrl: repo,
+				slug: "context7",
+			},
 		];
 		expect(starredEntries(rows, 3).map((row) => row.slug)).toEqual([
 			"awesome",
