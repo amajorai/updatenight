@@ -52,10 +52,6 @@ tmp
 temp
 .gstack/
 
-# Deployment docs with secrets — keep local only
-DEPLOYMENT.md
-SETUP.md
-
 # Rust CLI build artifacts
 apps/cli/target/
 
@@ -74,3 +70,19 @@ skills-lock.json
 *.rej
 /scratch/
 /evidence/
+/verification/
+/proof/
+/screenshots/
+*.tmp
+TRAIN*.md
+WAVE*.md
+HANDOFF*.md
+STATUS*.md
+*-report.md
+.agents/
+.codex/
+.cursor/
+.windsurf/
+.claude/skills/
+.claude/commands/
+.claude/agents/
