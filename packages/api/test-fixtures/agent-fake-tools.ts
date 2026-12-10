@@ -14,7 +14,7 @@ import {
 // its card "<tool> <text>", and records apply and undo calls in `applied` and
 // `undone`. Set a refusal in `state` to make prepare, apply or undo refuse.
 // The kinds and undo support match the real tools: deletePost cannot be
-// undone; deletePost, unsaveTool and changeDisplayName always ask.
+// undone. Only saveTool may skip the card (NO_ASK_WRITE_TOOLS).
 
 export function fakeAgentTools() {
 	const state: {

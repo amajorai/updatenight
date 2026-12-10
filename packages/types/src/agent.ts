@@ -16,15 +16,6 @@ export const AGENT_ACTION_KINDS = [
 export type AgentActionKind = (typeof AGENT_ACTION_KINDS)[number];
 
 /**
- * Kinds that always wait for the member's approval, even when "Don't ask
- * before changes" is on.
- */
-export const ALWAYS_ASK_KINDS: readonly AgentActionKind[] = [
-	"delete",
-	"account",
-];
-
-/**
  * The life of a pending action in the database. "failed" is internal: the
  * change ran into an unexpected error after it was approved.
  */
@@ -60,6 +51,14 @@ export const AGENT_WRITE_TOOL_NAMES = [
 	"changeDisplayName",
 ] as const;
 export type AgentWriteToolName = (typeof AGENT_WRITE_TOOL_NAMES)[number];
+
+/**
+ * The only changes that "Don't ask before changes" lets run without a card:
+ * private to the member and easy to undo. Everything else, including posts
+ * other members see, always waits for the member's approval, so text the
+ * agent reads in the catalog cannot publish in the member's name.
+ */
+export const NO_ASK_WRITE_TOOLS: readonly AgentWriteToolName[] = ["saveTool"];
 
 /** The tools that only read, and run without asking. */
 export const AGENT_READ_TOOL_NAMES = [

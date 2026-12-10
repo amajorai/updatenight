@@ -9,7 +9,7 @@ import {
 	type AgentUndoResult,
 	type AgentWriteToolName,
 	type AgentWriteToolOutput,
-	ALWAYS_ASK_KINDS,
+	NO_ASK_WRITE_TOOLS,
 	type PendingActionData,
 } from "@updatenight/types/agent";
 import {
@@ -30,8 +30,8 @@ import { AgentToolRefusal, type AgentWriteTools } from "./agent-tools.ts";
  * The agent's write flow, on top of a store and the write tools:
  * - proposeWrite: a tool call of the model. The tool prepares the change and
  *   the service stores it as a pending action for the member to approve, or
- *   applies it at once when the member turned asking off and the kind is
- *   not one that always asks (delete, account).
+ *   applies it at once when the member turned asking off and the tool is
+ *   one of NO_ASK_WRITE_TOOLS (saving a tool). Posts and edits always ask.
  * - decide: the member's answer. A single conditional claim makes it single
  *   use; only then does the change run.
  * - undo: reverses a change once, from the activity log.
@@ -225,7 +225,7 @@ export function createAgentService(deps: AgentServiceDeps) {
 			undo: prepared.undo,
 			expiresAt: new Date(now().getTime() + ACTION_TTL_MS),
 		});
-		if (!(settings.askBeforeWrites || ALWAYS_ASK_KINDS.includes(tool.kind))) {
+		if (!settings.askBeforeWrites && NO_ASK_WRITE_TOOLS.includes(toolName)) {
 			try {
 				const done = await decide(userId, action.id, "approve");
 				return {

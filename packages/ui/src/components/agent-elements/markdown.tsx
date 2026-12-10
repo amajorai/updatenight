@@ -4,6 +4,7 @@ import { createCodePlugin } from "@streamdown/code";
 import { cn } from "@updatenight/ui/lib/utils";
 import { type Components, Streamdown } from "streamdown";
 import { firstSegment } from "./utils/first-segment";
+import { isSafeHref } from "./utils/safe-href";
 
 const NUMBERED_LIST_BREAK_RE = /^(\d+)\.\s*\n+\s*\n*/gm;
 
@@ -115,7 +116,7 @@ export function Markdown({ content, className }: MarkdownProps) {
 			</strong>
 		),
 		a: ({ href, children, ...props }) => {
-			if (!href) {
+			if (!(href && isSafeHref(href))) {
 				return <span>{children}</span>;
 			}
 			const isExternal = href.startsWith("http") || href.startsWith("mailto:");
@@ -131,6 +132,10 @@ export function Markdown({ content, className }: MarkdownProps) {
 				</a>
 			);
 		},
+		// Chat answers never load images. Model text can carry injected catalog
+		// text, and an image loads with no click, so its URL could carry the
+		// chat away. The alt text stays readable.
+		img: ({ alt }) => (alt ? <span>{alt}</span> : null),
 		blockquote: ({ children, ...props }) => (
 			<blockquote
 				className="an-md-blockquote mb-2 border-an-border-color border-l-2 pl-3 text-an-foreground/70 text-sm italic"

@@ -152,7 +152,7 @@ export function ActivityList() {
 
 /**
  * "Don't ask before changes": the server's askBeforeWrites, turned round.
- * Deletes and account changes ask whatever it says.
+ * Only saving a tool skips the card; every other change asks whatever it says.
  */
 export function AskSetting() {
 	const id = useId();
@@ -195,7 +195,7 @@ export function AskSetting() {
 			<p className="text-[13px] text-muted-foreground">
 				{settings.isError
 					? errorText(settings.error, "Couldn't load this setting.")
-					: "Deletes and account changes always ask."}
+					: "Saving a tool runs at once. Posts, edits, deletes and account changes always ask."}
 			</p>
 		</div>
 	);
