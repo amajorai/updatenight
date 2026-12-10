@@ -33,6 +33,25 @@ describe("session cookies and trusted origins", () => {
 		});
 	});
 
+	it("shares the session cookie with the web app's host in production", () => {
+		const { auth } = configure({ NODE_ENV: "production" });
+
+		expect(auth.advanced.crossSubDomainCookies).toEqual({
+			domain: "updatenight.test",
+			enabled: true,
+		});
+	});
+
+	it("keeps the session cookie on the auth host in development and when turned off", () => {
+		expect(
+			configure({ NODE_ENV: "development" }).auth.advanced.crossSubDomainCookies
+		).toBeUndefined();
+		expect(
+			configure({ AUTH_COOKIE_DOMAIN: "off" }).auth.advanced
+				.crossSubDomainCookies
+		).toBeUndefined();
+	});
+
 	it("trusts only the web origin, the app scheme and configured extensions in production", () => {
 		process.env.CORS_EXTENSION_ORIGINS = [
 			"chrome-extension://abcdefghijklmnopabcdefghijklmnop",

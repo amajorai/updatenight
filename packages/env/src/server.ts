@@ -20,6 +20,14 @@ export const env = createEnv({
 		// the old address off with a warning instead of stopping the server
 		// (packages/config/src/security.ts, readLegacyWebOriginUntil).
 		LEGACY_WEB_ORIGIN_UNTIL: z.string().optional(),
+		// The domain the session cookie is scoped to, so the web app can read
+		// the session on its own host: a bare domain that both BETTER_AUTH_URL
+		// and CORS_ORIGIN are under, or "off" for a host-only cookie. Optional;
+		// production derives the domain the two hosts share (packages/auth/src/
+		// cookie-domain.ts). Set "off" when the two hosts only share a public
+		// hosting domain such as vercel.app, which browsers refuse as a cookie
+		// domain.
+		AUTH_COOKIE_DOMAIN: z.string().optional(),
 
 		// OAuth providers — optional; each provider requires both values
 		GITHUB_CLIENT_ID: z.string().min(1).optional(),

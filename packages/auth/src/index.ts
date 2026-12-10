@@ -31,6 +31,7 @@ import {
 	username,
 } from "better-auth/plugins";
 
+import { sessionCookieDomain } from "./cookie-domain";
 import { polarClient, withAccountMetadata } from "./lib/payments";
 import { planCheckoutProducts } from "./plan-products";
 import { syncPolarCustomer } from "./polar-customer";
@@ -111,6 +112,7 @@ export function createAuth() {
 	const socialProviders = getConfiguredSocialProviders(
 		socialProviderEnvironment(env)
 	);
+	const cookieDomain = sessionCookieDomain(env);
 
 	return betterAuth({
 		database: mongodbAdapter(client.db()),
@@ -301,6 +303,10 @@ export function createAuth() {
 				secure: env.NODE_ENV === "production",
 				httpOnly: true,
 			},
+			// The web app reads the session on its own host (cookie-domain.ts).
+			...(cookieDomain && {
+				crossSubDomainCookies: { enabled: true, domain: cookieDomain },
+			}),
 		},
 		plugins: [
 			admin({
