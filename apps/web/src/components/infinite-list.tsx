@@ -4,6 +4,8 @@ import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import {
 	type ReactNode,
+	Suspense,
+	startTransition,
 	useCallback,
 	useEffect,
 	useRef,
@@ -65,9 +67,15 @@ export function InfiniteList({
 		setStatus("loading");
 		try {
 			const node = await loadPage(next);
-			setLoaded((list) => [...list, { key: next, node }]);
-			setNext(next + 1);
-			setStatus("idle");
+			// A new page can suspend while its client code loads. As a
+			// transition, React keeps the cards on screen meanwhile instead of
+			// showing the route's loading skeleton, which shrank the list to one
+			// screen and threw the reader back to the top.
+			startTransition(() => {
+				setLoaded((list) => [...list, { key: next, node }]);
+				setNext(next + 1);
+				setStatus("idle");
+			});
 		} catch {
 			setStatus("error");
 		} finally {
@@ -136,7 +144,15 @@ export function InfiniteList({
 	);
 }
 
-/** One loaded page; `display: contents` keeps its cards in the parent grid. */
+/**
+ * One loaded page; `display: contents` keeps its cards in the parent grid.
+ * Its own boundary keeps a page that suspends from reaching the route's
+ * loading skeleton.
+ */
 function InfinitePage({ children }: { children: ReactNode }) {
-	return <div className="contents">{children}</div>;
+	return (
+		<div className="contents">
+			<Suspense fallback={null}>{children}</Suspense>
+		</div>
+	);
 }
