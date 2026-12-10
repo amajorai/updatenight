@@ -53,6 +53,12 @@ export function ReplyForm({
 			return;
 		}
 		textarea.style.height = "auto";
+		// Not laid out yet (a sheet before it opens): keep the one-row height
+		// rather than pinning it to nothing, which hides the placeholder.
+		if (textarea.scrollHeight === 0) {
+			textarea.style.height = "";
+			return;
+		}
 		const { height, scrolls } = fitTextarea(textarea.scrollHeight);
 		textarea.style.height = `${height}px`;
 		textarea.style.overflowY = scrolls ? "auto" : "hidden";

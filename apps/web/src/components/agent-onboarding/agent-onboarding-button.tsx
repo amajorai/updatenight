@@ -6,24 +6,35 @@ import {
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
+import { AgentLogoRow } from "./agent-logo";
 
 export const ONBOARD_AGENT_LABEL = "Onboard your agent";
 
-/** A button that opens the "Onboard your agent" dialog. */
+/**
+ * A button that opens the "Onboard your agent" dialog. With `logos`, the
+ * marks of a few agents lead the label; it names the colour behind them
+ * (the button's own fill), so each mark is cut out of the button.
+ */
 export function AgentOnboardingButton({
 	children = ONBOARD_AGENT_LABEL,
 	className,
+	logoChip,
+	logos,
 }: {
 	children?: string;
 	className?: string;
+	/** The fill of each mark's chip, when the button's fill is the default one. */
+	logoChip?: string;
+	logos?: string;
 }) {
 	return (
 		<button
 			aria-haspopup="dialog"
-			className={className}
+			className={cn("group/onboard", className)}
 			onClick={openAgentOnboarding}
 			type="button"
 		>
+			{logos && <AgentLogoRow chip={logoChip} ring={logos} small />}
 			{children}
 		</button>
 	);
@@ -53,7 +64,11 @@ export function AgentOnboardingCard({
 			)}
 		>
 			<div className={cn("min-w-0", !row && "px-2.5 pt-2.5")}>
-				<h2 className={SECTION_TITLE}>Onboard your agent</h2>
+				{!row && <AgentLogoRow className="mb-2.5" />}
+				<h2 className={cn(SECTION_TITLE, row && "flex items-center gap-2")}>
+					{row && <AgentLogoRow small />}
+					Onboard your agent
+				</h2>
 				<p className="mt-0.5 text-[13px] text-foreground/55 leading-5">
 					{row
 						? "Our catalog and news in Claude, Codex or Cursor."

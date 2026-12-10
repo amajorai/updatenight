@@ -78,9 +78,13 @@
 }
 
 .un-lb-content {
-	/* Room around the media: 24 px on a desktop, none on a phone. */
+	/* Room around the media: 24 px on a desktop, none at the sides and top on
+	   a phone. Below it, the caption and counter get their own row on every
+	   screen: `--un-lb-chrome` is that row's measured height plus 16 px, or 0
+	   when it shows nothing (media-lightbox.tsx). A fixed reserve fit one
+	   line only, so a caption that wrapped sat on the picture. */
 	--un-lb-top: 0px;
-	--un-lb-bottom: 0px;
+	--un-lb-bottom: var(--un-lb-chrome, 0px);
 	--un-lb-side: 0px;
 	position: fixed;
 	inset: 0;
@@ -107,17 +111,13 @@
 	.un-lb-content {
 		--un-lb-top: 1.5rem;
 		--un-lb-side: 1.5rem;
-		/* The caption and counter under the media. The room grows with them:
-		   `--un-lb-chrome` is their measured height (media-lightbox.tsx), and
-		   1 rem more keeps the caption's first line off the picture's edge.
-		   A fixed reserve fit one line only, so a caption that wrapped sat on
-		   the picture. */
-		--un-lb-bottom: max(4.5rem, calc(var(--un-lb-chrome, 0px) + 1rem));
+		/* Never less than the old reserve, so the media keeps its place. */
+		--un-lb-bottom: max(4.5rem, var(--un-lb-chrome, 0px));
 	}
 
 	/* And the row of thumbnails under those. */
 	.un-lb-content[data-thumbs] {
-		--un-lb-bottom: max(9.25rem, calc(var(--un-lb-chrome, 0px) + 1rem));
+		--un-lb-bottom: max(9.25rem, var(--un-lb-chrome, 0px));
 	}
 }
 
@@ -279,8 +279,6 @@
 	font-size: 0.875rem;
 	line-height: 1.25rem;
 	text-align: center;
-	/* Legible where the text lies over a picture on a phone. */
-	text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
 
 /* Two lines at most on a phone, three on a desktop, then an ellipsis. */
