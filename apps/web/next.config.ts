@@ -172,5 +172,7 @@ export default function config(phase: string): NextConfig {
 	return {
 		...nextConfig,
 		pageExtensions: [...DEV_ONLY_PAGE_EXTENSIONS, ...PAGE_EXTENSIONS],
+		// The signed-in pages test serves the app as app.updatenight-e2e.localhost.
+		allowedDevOrigins: ["*.updatenight-e2e.localhost"],
 	};
 }
