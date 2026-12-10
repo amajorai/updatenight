@@ -14,6 +14,7 @@ export const CATALOG_RESULTS = 8;
 export const SAVED_RESULTS = 20;
 // How many of the newest saves a filtered listing looks through.
 const SAVED_WINDOW = 200;
+const WHITESPACE = /\s+/;
 
 export interface CatalogItem {
 	kind: string;
@@ -119,9 +120,15 @@ export async function findSavedTools(
 	)
 		.sort({ createdAt: -1, _id: -1 })
 		.limit(SAVED_WINDOW)
-		.populate({ path: "entryId", select: "componentLibrarySlug componentSlug kind name slug tagline" })
+		.populate({
+			path: "entryId",
+			select: "componentLibrarySlug componentSlug kind name slug tagline",
+		})
 		.lean()) as { entryId?: EntryRow | null }[];
-	const words = (input.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+	const words = (input.query ?? "")
+		.toLowerCase()
+		.split(WHITESPACE)
+		.filter(Boolean);
 	return saves
 		.map((save) => save.entryId)
 		.filter((entry): entry is EntryRow => Boolean(entry?.slug))

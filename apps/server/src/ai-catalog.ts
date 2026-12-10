@@ -60,7 +60,12 @@ export async function findCatalogContext(
 					{
 						kind: entry.kind,
 						name: entry.name,
-						path: entryPagePath(entry),
+						path: entryPagePath({
+							componentLibrarySlug: entry.componentLibrarySlug,
+							componentSlug: entry.componentSlug,
+							kind: entry.kind,
+							slug: entry.slug,
+						}),
 						slug: entry.slug,
 						tagline: entry.tagline,
 					},
