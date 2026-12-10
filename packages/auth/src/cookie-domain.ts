@@ -149,3 +149,51 @@ export function sessionCookieDomain(
 	}
 	return parent;
 }
+
+/** The registrable apex a host sits under, such as updatenight.com. */
+function registrableApexOf(host: string): string | null {
+	const labels = host.split(".");
+	const three = labels.slice(-3).join(".");
+	if (labels.length >= 3 && isRegistrableApex(three)) {
+		return three;
+	}
+	return labels.length >= 2 ? labels.slice(-2).join(".") : null;
+}
+
+// Better Auth's cookies, with or without the __Secure- prefix.
+const AUTH_COOKIE = /^(__Secure-)?better-auth\.[\w.-]+$/;
+
+/**
+ * Set-Cookie values that expire the auth cookies an older release scoped to
+ * the site's apex (Domain=updatenight.com), for each one the request carries.
+ *
+ * Those cookies outlive the fix in sessionCookieDomain and keep going to every
+ * host under the apex, Substack and Resend's click tracker among them. An
+ * expiry with the same Domain removes only that copy; the host-only cookie of
+ * the current release has no Domain and stays. Empty outside production and
+ * when the request carries no auth cookie.
+ */
+export function legacyApexCookieClears(
+	settings: CookieDomainSettings,
+	cookieHeader: string | undefined
+): string[] {
+	if (settings.NODE_ENV !== "production" || !cookieHeader) {
+		return [];
+	}
+	const web = hostOf(settings.CORS_ORIGIN);
+	const apex = web ? registrableApexOf(web) : null;
+	if (!apex) {
+		return [];
+	}
+	const names = new Set<string>();
+	for (const part of cookieHeader.split(";")) {
+		const name = part.split("=")[0]?.trim() ?? "";
+		if (AUTH_COOKIE.test(name)) {
+			names.add(name);
+		}
+	}
+	return [...names].map(
+		(name) =>
+			`${name}=; Domain=${apex}; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; HttpOnly; SameSite=None`
+	);
+}

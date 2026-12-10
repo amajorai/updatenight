@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { trackServer } from "@updatenight/analytics";
 import { app as apiApp, startAutoScrapeInServer } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
+import { legacyApexCookieClears } from "@updatenight/auth/cookie-domain";
 import { configuredExtensionOrigins } from "@updatenight/config/security";
 import { bootstrapPg, connectMongo, syncCatalogStore } from "@updatenight/db";
 import { env } from "@updatenight/env/server";
@@ -104,6 +105,28 @@ server.use(
 		credentials: true,
 	})
 );
+
+// Expire the auth cookies an older release scoped to the site's apex, so the
+// session token stops reaching the third-party hosts under it
+// (legacyApexCookieClears in @updatenight/auth/cookie-domain).
+server.use("/*", async (c, next) => {
+	await next();
+	const clears = legacyApexCookieClears(env, c.req.header("cookie"));
+	if (clears.length === 0) {
+		return;
+	}
+	try {
+		for (const value of clears) {
+			c.res.headers.append("Set-Cookie", value);
+		}
+	} catch {
+		// A response with immutable headers, such as a proxied fetch: copy it.
+		c.res = new Response(c.res.body, c.res);
+		for (const value of clears) {
+			c.res.headers.append("Set-Cookie", value);
+		}
+	}
+});
 
 // An OAuth callback or verification link that reached this host continues on
 // the web host, where the session cookie belongs (./web-handoff.ts).

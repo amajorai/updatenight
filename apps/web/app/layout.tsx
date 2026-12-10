@@ -134,8 +134,9 @@ export default async function RootLayout({
 								<div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
 									{/* Bottom room for the tab bar where it shows: the site's under lg, the admin's under md.
 									    The scrollbar keeps its room on short pages too, so the frame does not jump
-									    sideways between pages. */}
-									<main className="flex w-full flex-1 flex-col overflow-y-auto pb-24 [scrollbar-gutter:stable] group-data-[shell=admin]/shell:pt-16 group-data-[shell=site]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=admin]/shell:md:pb-0 group-data-[shell=site]/shell:lg:pb-0">
+									    sideways between pages. The page never scrolls sideways: wide rows such
+									    as the carousels scroll inside themselves. */}
+									<main className="flex w-full flex-1 flex-col overflow-y-auto overflow-x-hidden pb-24 [scrollbar-gutter:stable] group-data-[shell=admin]/shell:pt-16 group-data-[shell=site]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=admin]/shell:md:pb-0 group-data-[shell=site]/shell:lg:pb-0">
 										{/* The rail and the page share one centred row, so the
 										    rail sits beside the content, not at the window edge. */}
 										<div className="mx-auto flex w-full flex-1 group-data-[shell=site]/shell:max-w-[1440px]">

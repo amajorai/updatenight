@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import {
 	type CookieDomainSettings,
 	isRegistrableApex,
+	legacyApexCookieClears,
 	sessionCookieDomain,
 } from "./cookie-domain";
 
@@ -181,5 +182,49 @@ describe("sessionCookieDomain", () => {
 				NODE_ENV: "production",
 			})
 		).toBe(null);
+	});
+});
+
+describe("legacyApexCookieClears", () => {
+	const live: CookieDomainSettings = {
+		BETTER_AUTH_URL: "https://api.updatenight.com",
+		CORS_ORIGIN: "https://app.updatenight.com",
+		NODE_ENV: "production",
+	};
+
+	it("expires each auth cookie on the apex, once per name", () => {
+		const clears = legacyApexCookieClears(
+			live,
+			"__Secure-better-auth.session_token=a; theme=dark; __Secure-better-auth.session_token=b; __Secure-better-auth.session_data=c"
+		);
+		expect(clears).toEqual([
+			"__Secure-better-auth.session_token=; Domain=updatenight.com; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; HttpOnly; SameSite=None",
+			"__Secure-better-auth.session_data=; Domain=updatenight.com; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; HttpOnly; SameSite=None",
+		]);
+	});
+
+	it("uses the apex under a country code second level", () => {
+		const clears = legacyApexCookieClears(
+			{ ...live, CORS_ORIGIN: "https://app.example.co.uk" },
+			"better-auth.session_token=a"
+		);
+		expect(clears[0]).toContain("Domain=example.co.uk;");
+	});
+
+	it("leaves other cookies, development and cookieless requests alone", () => {
+		expect(legacyApexCookieClears(live, "theme=dark; sid=1")).toEqual([]);
+		expect(legacyApexCookieClears(live, undefined)).toEqual([]);
+		expect(
+			legacyApexCookieClears(
+				{ ...live, NODE_ENV: "development" },
+				"better-auth.session_token=a"
+			)
+		).toEqual([]);
+		expect(
+			legacyApexCookieClears(
+				{ ...live, CORS_ORIGIN: "http://127.0.0.1:3000" },
+				"better-auth.session_token=a"
+			)
+		).toEqual([]);
 	});
 });
