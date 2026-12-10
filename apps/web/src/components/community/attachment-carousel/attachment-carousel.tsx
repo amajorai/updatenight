@@ -33,8 +33,8 @@ import {
 import "./attachment-carousel.css";
 import { CarouselCard } from "./carousel-card";
 import {
-	type CarouselPhoto,
 	boxRatio,
+	type CarouselPhoto,
 	FALLBACK_RATIO,
 	isMoving,
 	photoAlt,

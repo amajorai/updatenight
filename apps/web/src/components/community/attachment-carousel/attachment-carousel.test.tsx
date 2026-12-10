@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AttachmentCarousel } from "./attachment-carousel";
 import {
-	CARD_WIDTH,
 	boxRatio,
+	CARD_WIDTH,
 	type CarouselPhoto,
 	frontIndex,
 	keyStep,
