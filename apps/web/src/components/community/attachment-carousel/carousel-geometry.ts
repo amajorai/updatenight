@@ -155,6 +155,12 @@ export const FALLBACK_RATIO = 16 / 9;
 const TALLEST_BOX = 4 / 5;
 /** The widest box, 2:1. A wider panorama fills the width and is shorter. */
 const WIDEST_BOX = 2;
+/**
+ * How much wider than the box the widest picture may be. A card behind
+ * stands about half the box's height up, so a front card at least 1 / 1.8
+ * of the box's height still reaches it: no gap opens between them.
+ */
+const WIDE_SLACK = 1.8;
 
 /** A picture's own shape, width over height, or null when it is unknown. */
 export function photoRatio(width: number, height: number): number | null {
@@ -162,15 +168,18 @@ export function photoRatio(width: number, height: number): number | null {
 }
 
 /**
- * The box every picture of a post is drawn in: the shape of its widest
- * picture, kept between 4:5 and 2:1. Each picture keeps its own shape inside
- * it and is never cut. The box's height is the pictures' common height, so
- * on the ring every card is as tall as the others and only the widths
- * differ: the cards behind always show over the front one's top, with no gap.
+ * The box every picture of a post is drawn in, kept between 4:5 and 2:1.
+ * Each picture keeps its own shape inside it and is never cut: a wider one
+ * is shorter than the box, a taller one narrower. The box is as tall as the
+ * tallest picture, so a portrait next to a panorama stays a good size, but
+ * no taller than lets the widest picture, in front, still reach the cards
+ * behind it.
  */
 export function boxRatio(ratios: readonly number[]): number {
 	if (ratios.length === 0) {
 		return FALLBACK_RATIO;
 	}
-	return clamp(Math.max(...ratios), TALLEST_BOX, WIDEST_BOX);
+	const tallest = Math.min(...ratios);
+	const widest = Math.max(...ratios) / WIDE_SLACK;
+	return clamp(Math.max(tallest, widest), TALLEST_BOX, WIDEST_BOX);
 }
