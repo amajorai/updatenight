@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
-import { Send } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -184,7 +184,7 @@ export function FloatingReply({
 						size="icon"
 						type="submit"
 					>
-						<Send className="size-4" />
+						<ArrowUp className="size-4" strokeWidth={2.25} />
 					</Button>
 				</form>
 			) : (
