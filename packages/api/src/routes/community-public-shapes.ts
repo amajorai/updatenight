@@ -84,6 +84,7 @@ export function publicComment(
 		createdAt: comment.createdAt,
 		liked: viewerId ? likedBy.includes(viewerId) : false,
 		likeCount: likedBy.length,
+		parentId: comment.parentId ?? undefined,
 	};
 }
 

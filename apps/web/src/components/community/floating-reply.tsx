@@ -1,16 +1,9 @@
 "use client";
 
-import { Button } from "@updatenight/ui/components/button";
-import { ArrowUp } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-	fitTextarea,
-	keyboardBottom,
-	keyboardInset,
-	REPLY_MAX_HEIGHT,
-	replyLift,
-} from "./reply-float";
+import type { CommunityAuthor } from "@updatenight/types";
+import { useEffect, useRef, useState } from "react";
+import { keyboardBottom, keyboardInset, replyLift } from "./reply-float";
+import { ReplyForm } from "./reply-form";
 
 const LIFT_VAR = "--un-reply-lift";
 const SCROLLS = /(auto|scroll)/;
@@ -71,46 +64,41 @@ function useKeyboardInset(): number {
  * The reply box at the foot of a thread. It sticks to the bottom of the
  * screen while the thread runs below it, like the input of an AI chat, and
  * rests at the end of the thread once that is in view, so the last reply is
- * never covered. On a phone it stands above the tab bar and above the
- * on-screen keyboard.
+ * never covered. It serves the thread under a post on a wide screen; a
+ * phone answers in the bottom sheet. Should a narrow window show it, it
+ * still stands above the tab bar and the on-screen keyboard.
  */
 export function FloatingReply({
 	authenticated,
+	error,
+	fieldRef,
 	id,
 	loginHref,
+	onCancelReplyTo,
 	onChange,
 	onSubmit,
+	replyTo,
 	saving,
 	value,
 }: {
 	authenticated: boolean;
+	error?: string | null;
+	fieldRef: React.RefObject<HTMLTextAreaElement | null>;
 	id: string;
 	loginHref: string;
+	onCancelReplyTo?: () => void;
 	onChange: (value: string) => void;
 	onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+	replyTo?: CommunityAuthor | null;
 	saving: boolean;
 	value: string;
 }) {
 	const box = useRef<HTMLDivElement>(null);
-	const field = useRef<HTMLTextAreaElement>(null);
 	const inset = useKeyboardInset();
 	const bottom = keyboardBottom(
 		inset,
 		inset > 0 ? scrollerPadding(box.current) : 0
 	);
-
-	// The field is one line tall until the words need more, then scrolls.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the value is what changes the height
-	useLayoutEffect(() => {
-		const textarea = field.current;
-		if (!textarea) {
-			return;
-		}
-		textarea.style.height = "auto";
-		const { height, scrolls } = fitTextarea(textarea.scrollHeight);
-		textarea.style.height = `${height}px`;
-		textarea.style.overflowY = scrolls ? "auto" : "hidden";
-	}, [value]);
 
 	// While the box is on screen, the Ask button and the toasts stand above it.
 	useEffect(() => {
@@ -152,52 +140,19 @@ export function FloatingReply({
 			ref={box}
 			style={bottom === null ? undefined : { bottom }}
 		>
-			{authenticated ? (
-				<form
-					className="flex items-end gap-2 rounded-3xl bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-[0_0_0_1px_color-mix(in_oklch,var(--foreground)_8%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.22)] focus-within:shadow-[0_0_0_2px_color-mix(in_oklch,var(--foreground)_22%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.22)]"
-					onSubmit={onSubmit}
-				>
-					<label className="sr-only" htmlFor={id}>
-						Write a reply
-					</label>
-					<textarea
-						className="min-w-0 flex-1 resize-none self-center bg-transparent py-1 text-[14px] leading-6 outline-none placeholder:text-foreground/40"
-						id={id}
-						maxLength={800}
-						onChange={(event) => onChange(event.target.value)}
-						onKeyDown={(event) => {
-							if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-								event.preventDefault();
-								event.currentTarget.form?.requestSubmit();
-							}
-						}}
-						placeholder="Write a reply"
-						ref={field}
-						rows={1}
-						style={{ maxHeight: REPLY_MAX_HEIGHT }}
-						value={value}
-					/>
-					<Button
-						aria-label="Post reply"
-						className="rounded-full"
-						disabled={!value.trim() || saving}
-						size="icon"
-						type="submit"
-					>
-						<ArrowUp className="size-4" strokeWidth={2.25} />
-					</Button>
-				</form>
-			) : (
-				<div className="flex items-center justify-between gap-3 rounded-3xl bg-popover py-2 pr-2 pl-5 text-popover-foreground shadow-[0_0_0_1px_color-mix(in_oklch,var(--foreground)_8%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.22)]">
-					<p className="text-[14px] text-foreground/65">Sign in to reply</p>
-					<Link
-						className="inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-foreground px-5 font-medium text-[14px] text-background outline-none transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring"
-						href={loginHref}
-					>
-						Sign in
-					</Link>
-				</div>
-			)}
+			<ReplyForm
+				authenticated={authenticated}
+				error={error}
+				fieldRef={fieldRef}
+				id={id}
+				loginHref={loginHref}
+				onCancelReplyTo={onCancelReplyTo}
+				onChange={onChange}
+				onSubmit={onSubmit}
+				replyTo={replyTo}
+				saving={saving}
+				value={value}
+			/>
 		</div>
 	);
 }

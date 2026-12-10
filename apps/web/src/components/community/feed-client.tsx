@@ -8,22 +8,21 @@ import type {
 import { cn } from "@updatenight/ui/lib/utils";
 import { BriefcaseBusiness } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { SlidingTabs } from "@/src/components/motion/sliding-tabs";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { apiGet } from "@/src/lib/api";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
-import {
-	appendNew,
-	FEED_NEWS_PAGE,
-	FEED_POSTS_PAGE,
-	mixFeed,
-} from "@/src/lib/feed-mix";
+import { mergeHeld } from "@/src/lib/feed-live";
+import { appendNew, FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import { type FeedSort, feedTabs } from "@/src/lib/feed-sort";
 import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
 import { EmptyState } from "./empty-state";
-import { FeedNewsCard } from "./feed-news-card";
-import { FeedPostCard } from "./feed-post-card";
+import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
+import { NewPostsPill } from "./feed-live/new-posts-pill";
+import { PullToRefresh } from "./feed-live/pull-to-refresh";
+import { useNewPosts } from "./feed-live/use-new-posts";
 import { ForYouFeed } from "./for-you-feed";
 import { type ComposerViewer, PostComposer } from "./post-composer";
 import { useForYouDefault } from "./use-for-you-default";
@@ -52,10 +51,41 @@ function hasMore<T>(result: PageResult<T>, size: number): boolean {
 	return result.total > 0 ? result.page * size < result.total : true;
 }
 
+/**
+ * The news back at its first page, as the feed starts again from the top:
+ * a fresh first page when there is one, else the first stories loaded.
+ */
+function newsFromTop(
+	current: Stream<NewsStory>,
+	page: PageResult<NewsStory> | null
+): Stream<NewsStory> {
+	if (page) {
+		return {
+			items: page.items,
+			more: hasMore(page, FEED_NEWS_PAGE),
+			page: 1,
+		};
+	}
+	return {
+		items: current.items.slice(0, FEED_NEWS_PAGE),
+		more: current.more || current.items.length > FEED_NEWS_PAGE,
+		page: 1,
+	};
+}
+
 const postsPath = (sort: Sort, page: number) =>
 	`/api/community/feed?sort=${sort}&limit=${FEED_POSTS_PAGE}&page=${page}`;
 const newsPath = (page: number) =>
 	`/api/news?limit=${FEED_NEWS_PAGE}&page=${page}`;
+
+/** Back to the top of the feed, at once for people who turn motion off. */
+function scrollToTop(element: HTMLElement | null) {
+	const area = element ? scrollArea(element) : null;
+	const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		? "instant"
+		: "smooth";
+	(area ?? window).scrollTo({ behavior, top: 0 });
+}
 
 const postKey = (post: CommunityPost) => post.id;
 const storyKey = (story: NewsStory) => story._id;
@@ -102,19 +132,30 @@ export function FeedClient({
 	);
 	const [sort, setSort] = useState(initialSort);
 	const [switching, setSwitching] = useState(false);
-	const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+	const [status, setStatus] = useState<FeedStatus>("idle");
 	// A new number each time switched posts arrive, so they rise in again.
 	const [arrival, setArrival] = useState(0);
 	// Stories For you already shows over the feed.
 	const [forYouStories, setForYouStories] = useState<Set<string>>(
 		() => new Set()
 	);
+	// A new number on each pull to refresh, so For you loads again too.
+	const [refreshes, setRefreshes] = useState(0);
 	const latest = useRef(initialSort);
+	// A new number each time the feed starts again from page 1, so a page
+	// asked for before it lands nowhere.
+	const restarts = useRef(0);
 	// Set once the person picks a tab, so the default never moves them after.
 	const chosen = useRef(false);
 	const busy = useRef(false);
+	const root = useRef<HTMLDivElement>(null);
 	const sentinel = useRef<HTMLDivElement>(null);
 	const done = !(posts.more || news.more);
+	const newPosts = useNewPosts({
+		enabled: sort === "recent" && !switching,
+		path: postsPath("recent", 1),
+		shown: posts.items,
+	});
 	// The page server does not always see the session: the cookie can belong
 	// to the API host alone. The browser session does, so a signed-in person
 	// gets the composer and the right banner from it. Until it has loaded,
@@ -164,11 +205,7 @@ export function FeedClient({
 					page: 1,
 				});
 				// Back to the first stories too, so new posts slot in above them.
-				setNews((current) => ({
-					items: current.items.slice(0, FEED_NEWS_PAGE),
-					more: current.more || current.items.length > FEED_NEWS_PAGE,
-					page: 1,
-				}));
+				setNews((current) => newsFromTop(current, null));
 				setStatus("idle");
 				setArrival((count) => count + 1);
 			}
@@ -179,6 +216,54 @@ export function FeedClient({
 			if (latest.current === next) {
 				setSwitching(false);
 			}
+		}
+	}
+
+	/** The new posts held above the feed go on top; `scroll` also goes there. */
+	function showNewPosts(scroll: boolean) {
+		const waiting = newPosts.waiting;
+		if (waiting.length > 0) {
+			setPosts((current) => ({
+				...current,
+				items: mergeHeld(current.items, waiting),
+			}));
+			newPosts.clear();
+		}
+		if (scroll) {
+			scrollToTop(root.current);
+		}
+	}
+
+	/**
+	 * Pull to refresh: page 1 of the sort shown and of the news again, with
+	 * any new posts held above it, and the pages below start over.
+	 */
+	async function refresh() {
+		const forSort = latest.current;
+		// Held only on Recent; For you has none.
+		const waiting = newPosts.waiting;
+		try {
+			const [postPage, newsPage] = await Promise.all([
+				apiGet<PageResult<CommunityPost>>(postsPath(forSort, 1)),
+				// The posts matter most: without fresh news the first stories stay.
+				apiGet<PageResult<NewsStory>>(newsPath(1)).catch(() => null),
+			]);
+			if (latest.current !== forSort) {
+				return;
+			}
+			restarts.current++;
+			setPosts({
+				items: mergeHeld(postPage.items, waiting),
+				more: hasMore(postPage, FEED_POSTS_PAGE),
+				page: 1,
+			});
+			setNews((current) => newsFromTop(current, newsPage));
+			newPosts.clear();
+			setStatus("idle");
+			setArrival((count) => count + 1);
+			setRefreshes((count) => count + 1);
+		} catch {
+			toast.error("Could not refresh the feed. Try again.");
 		}
 	}
 
@@ -200,6 +285,7 @@ export function FeedClient({
 		}
 		busy.current = true;
 		const forSort = latest.current;
+		const restart = restarts.current;
 		setStatus("loading");
 		try {
 			const [postPage, newsPage] = await withRetries(() =>
@@ -214,7 +300,7 @@ export function FeedClient({
 						: null,
 				])
 			);
-			if (latest.current !== forSort) {
+			if (latest.current !== forSort || restarts.current !== restart) {
 				return;
 			}
 			if (postPage) {
@@ -268,10 +354,11 @@ export function FeedClient({
 		: news.items;
 
 	return (
-		<div className="relative">
+		<div className="relative" ref={root}>
 			{/* `relative` keeps the hidden labels of the cards inside the scroll
 			    area of the page; without it they add a second scrollbar. */}
 			<h1 className="sr-only">Update Night</h1>
+			<PullToRefresh disabled={switching} onRefresh={refresh} />
 			{welcome && !closedByAccount && (
 				<WelcomeBanner picks={welcome.picks} signedIn={Boolean(viewer)} />
 			)}
@@ -281,6 +368,9 @@ export function FeedClient({
 				onChoose={chooseSort}
 				tabs={feedTabs(forYouFirst)}
 			/>
+			{!forYou && (
+				<NewPostsPill onShow={showNewPosts} posts={newPosts.waiting} />
+			)}
 
 			{/* On a phone the rows reach a little into the page margin, so the
 			    words keep their width beside the pictures. */}
@@ -292,77 +382,31 @@ export function FeedClient({
 					<div className={cn(viewer && "mt-3")}>
 						<ForYouFeed
 							authenticated={Boolean(viewer)}
+							key={refreshes}
 							onStories={setForYouStories}
 						/>
 					</div>
 				)}
 
-				<div
-					aria-busy={switching || status === "loading" || undefined}
-					className={cn(
-						"space-y-1 transition-opacity duration-200",
-						viewer && "mt-3",
-						switching && "opacity-45",
-						arrival > 0 && "un-arrive"
-					)}
-					key={arrival}
-				>
-					{mixFeed(posts.items, feedNews).map((item) => {
-						if (item.kind === "post") {
-							return (
-								<FeedPostCard
-									authenticated={Boolean(viewer)}
-									initialPost={item.post}
-									key={item.post.id}
-									surface={surface}
-								/>
-							);
-						}
-						return (
-							<FeedNewsCard
-								key={`news-${item.story._id}`}
-								priority={item.story === news.items[0]}
-								story={item.story}
-								surface={surface}
-							/>
-						);
-					})}
-				</div>
+				<FeedRows
+					arrival={arrival}
+					authenticated={Boolean(viewer)}
+					news={feedNews}
+					posts={posts.items}
+					priorityStory={news.items[0]}
+					spaced={Boolean(viewer)}
+					status={status}
+					surface={surface}
+					switching={switching}
+				/>
 
-				{!empty && (
-					<div
-						aria-live="polite"
-						className="flex min-h-20 items-center justify-center pt-6 pb-10"
-						ref={sentinel}
-					>
-						{status === "error" && (
-							<button
-								className="inline-flex h-9 items-center rounded-full bg-frame px-4 text-[13.5px] text-foreground transition-colors hover:bg-frame-hover"
-								onClick={loadMore}
-								type="button"
-							>
-								Could not load more. Try again
-							</button>
-						)}
-						{status === "loading" && (
-							<span className="flex items-center gap-1.5" role="status">
-								<span className="sr-only">Loading more of the feed</span>
-								{[0, 1, 2].map((dot) => (
-									<span
-										aria-hidden="true"
-										className="size-1.5 animate-pulse rounded-full bg-foreground/30"
-										key={dot}
-										style={{ animationDelay: `${dot * 160}ms` }}
-									/>
-								))}
-							</span>
-						)}
-						{status === "idle" && done && (
-							<p className="text-[13.5px] text-foreground/45">
-								You're all caught up. More lands every night.
-							</p>
-						)}
-					</div>
+				{!(empty || switching) && (
+					<FeedFoot
+						done={done}
+						onRetry={loadMore}
+						sentinel={sentinel}
+						status={status}
+					/>
 				)}
 
 				{empty && (

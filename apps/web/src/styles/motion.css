@@ -317,3 +317,48 @@
 		animation: none !important;
 	}
 }
+
+/* ---------------------------------------------------------------------------
+ * Double tap to like (Instagram): a big heart pops where the finger was,
+ * settles, then floats off. Under reduced motion it only shows and fades.
+ */
+.un-double-like {
+	translate: -50% -50%;
+	animation: un-double-like 850ms var(--motion-ease) forwards;
+}
+@keyframes un-double-like {
+	0% {
+		opacity: 0;
+		transform: scale(0.3) rotate(-12deg);
+	}
+	15% {
+		opacity: 1;
+		transform: scale(1.15) rotate(-6deg);
+	}
+	30% {
+		transform: scale(0.95) rotate(0deg);
+	}
+	45%,
+	75% {
+		opacity: 1;
+		transform: scale(1) translateY(0);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(0.85) translateY(-48px);
+	}
+}
+@keyframes un-double-like-fade {
+	0%,
+	70% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.un-double-like {
+		animation: un-double-like-fade 600ms linear forwards;
+	}
+}

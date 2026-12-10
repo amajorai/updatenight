@@ -121,6 +121,29 @@ community.post("/feed/:postId/like", requireUserMiddleware(), async (c) => {
 	});
 });
 
+// Every reply of a post, oldest first, so the thread view can group answers
+// under the reply they answer. The feed itself carries only the last five.
+community.get("/feed/:postId/comments", async (c) => {
+	const postId = c.req.param("postId");
+	if (!isObjectId(postId)) {
+		return c.json({ error: "Invalid post ID." }, 400);
+	}
+	const { CommunityPost } = await import("@updatenight/db");
+	const post = await CommunityPost.findOne({ _id: postId, ...LISTED })
+		.select("authorId comments")
+		.lean<Pick<CommunityPostRecord, "authorId" | "comments"> | null>();
+	if (!post) {
+		return c.json({ error: "Post not found." }, 404);
+	}
+	const viewerId = c.get("user")?.id;
+	return c.json({
+		commentCount: post.comments.length,
+		items: post.comments.map((comment) =>
+			publicComment(comment, post.authorId, viewerId)
+		),
+	});
+});
+
 community.post(
 	"/feed/:postId/comments",
 	requireUserMiddleware(),
@@ -144,8 +167,26 @@ community.post(
 			return c.json(TOO_MANY_WRITES, 429);
 		}
 
-		// The cap is part of the write itself, so racing replies cannot pass it.
+		const { body, parentId } = c.req.valid("json");
 		const openPost = { _id: postId, ...LISTED };
+		let threadId: string | undefined;
+		if (parentId) {
+			// An answer to an answer joins the first reply's thread, so threads
+			// stay one level deep.
+			const parent = await CommunityPost.findOne({
+				...openPost,
+				"comments._id": parentId,
+			})
+				.select({ "comments.$": 1 })
+				.lean<Pick<CommunityPostRecord, "comments"> | null>();
+			const answered = parent?.comments[0];
+			if (!answered) {
+				return c.json({ error: "Reply not found." }, 404);
+			}
+			threadId = answered.parentId ?? answered._id.toString();
+		}
+
+		// The cap is part of the write itself, so racing replies cannot pass it.
 		const updated = await CommunityPost.findOneAndUpdate(
 			{
 				...openPost,
@@ -157,7 +198,8 @@ community.post(
 						authorId: user.id,
 						authorHandle: profile.handle,
 						authorName: profile.displayName,
-						body: c.req.valid("json").body,
+						body,
+						...(threadId ? { parentId: threadId } : {}),
 					},
 				},
 			},
