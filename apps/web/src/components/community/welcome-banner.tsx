@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AgentOnboardingButton } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import {
 	ColumnEntrySlide,
@@ -18,6 +19,10 @@ import {
 	WELCOME_COOKIE,
 	WELCOME_MAX_AGE,
 } from "@/src/lib/welcome";
+
+/** The second action on the welcome: a quiet pill that reads on the frame. */
+const ONBOARD_ACTION =
+	"inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-background pr-4 pl-2.5 font-medium text-[14px] text-foreground outline-none transition-colors hover:bg-background/70 focus-visible:ring-2 focus-visible:ring-ring";
 
 function closedInThisBrowser(): boolean {
 	return document.cookie
@@ -135,19 +140,26 @@ function WelcomeSlide({
 				<p className="mt-3 max-w-[22rem] text-[15px] text-foreground/60 leading-relaxed">
 					Show what you're building. See what others ship.
 				</p>
-				{signedIn ? (
-					<button
-						className={`${PRIMARY_ACTION} mt-5 cursor-pointer`}
-						onClick={requestCompose}
-						type="button"
-					>
-						Post an update
-					</button>
-				) : (
-					<Link className={`${PRIMARY_ACTION} mt-5`} href="/signup">
-						Join Update Night
-					</Link>
-				)}
+				<div className="mt-5 flex flex-wrap items-center gap-2">
+					{signedIn ? (
+						<button
+							className={`${PRIMARY_ACTION} cursor-pointer`}
+							onClick={requestCompose}
+							type="button"
+						>
+							Post an update
+						</button>
+					) : (
+						<Link className={PRIMARY_ACTION} href="/signup">
+							Join Update Night
+						</Link>
+					)}
+					<AgentOnboardingButton
+						className={ONBOARD_ACTION}
+						logoChip="bg-frame"
+						logos="ring-background group-hover/onboard:ring-background/70"
+					/>
+				</div>
 			</div>
 			{shown.length >= 2 && (
 				<ul className="@[34rem]:grid hidden w-[46%] shrink-0 grid-cols-2 gap-2.5">

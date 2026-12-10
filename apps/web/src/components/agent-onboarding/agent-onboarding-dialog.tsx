@@ -15,6 +15,7 @@ import {
 	mcpUrl,
 } from "@/src/lib/agent-onboarding";
 import { OPEN_AGENT_ONBOARDING_EVENT } from "@/src/lib/agent-onboarding-events";
+import { AgentLogoRow } from "./agent-logo";
 import { AgentSetupTabs } from "./agent-setup-tabs";
 import { CopyBlock } from "./copy-block";
 
@@ -37,8 +38,15 @@ export function AgentOnboardingDialog() {
 
 	return (
 		<Dialog onOpenChange={setOpen} open={open}>
-			<DialogContent className="max-h-[calc(100svh-2rem)] gap-5 overflow-y-auto sm:max-w-xl">
+			{/* One column that never grows past the dialog: the row of client tabs
+			    scrolls inside itself instead of widening the dialog sideways. */}
+			<DialogContent className="max-h-[calc(100svh-2rem)] grid-cols-[minmax(0,1fr)] gap-5 overflow-y-auto overflow-x-hidden sm:max-w-xl">
 				<DialogHeader>
+					<AgentLogoRow
+						className="mb-2"
+						clients={["claude-code", "codex", "cursor", "gemini", "windsurf"]}
+						ring="ring-popover"
+					/>
 					<DialogTitle className="pr-10 text-[20px] tracking-[-0.015em]">
 						Onboard your agent to Update Night
 					</DialogTitle>
@@ -49,17 +57,17 @@ export function AgentOnboardingDialog() {
 					</DialogDescription>
 				</DialogHeader>
 
-				<section className="grid gap-2">
+				<section className="grid min-w-0 gap-2">
 					<h3 className={SECTION_TITLE}>Paste this into your agent</h3>
 					<CopyBlock label="Copy prompt" mono={false} text={PROMPT} />
 				</section>
 
-				<section className="grid gap-2">
+				<section className="grid min-w-0 gap-2">
 					<h3 className={SECTION_TITLE}>Or add it yourself</h3>
 					<AgentSetupTabs url={MCP_URL} />
 				</section>
 
-				<section className="grid gap-2">
+				<section className="grid min-w-0 gap-2">
 					<h3 className={SECTION_TITLE}>What your agent can do</h3>
 					<ul className="grid list-disc gap-1 pl-5 text-[13.5px] text-foreground/70 leading-5">
 						{AGENT_ABILITIES.map((ability) => (
