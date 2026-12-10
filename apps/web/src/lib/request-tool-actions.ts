@@ -1,3 +1,5 @@
+import { apiBase } from "./api-base";
+
 export async function fetchOgPreview(url: string): Promise<{
 	ogTitle: string | null;
 	ogDescription: string | null;
@@ -5,7 +7,7 @@ export async function fetchOgPreview(url: string): Promise<{
 }> {
 	try {
 		const res = await fetch(
-			`${process.env.NEXT_PUBLIC_SERVER_URL}/api/tool-requests/og-preview`,
+			`${apiBase()}/api/tool-requests/og-preview`,
 			{
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
@@ -34,7 +36,7 @@ export async function submitToolRequest(data: {
 	note?: string;
 }): Promise<void> {
 	const res = await fetch(
-		`${process.env.NEXT_PUBLIC_SERVER_URL}/api/tool-requests`,
+		`${apiBase()}/api/tool-requests`,
 		{
 			method: "POST",
 			headers: { "Content-Type": "application/json" },

@@ -17,6 +17,7 @@ import { cors } from "hono/cors";
 import { aiChat } from "./ai.ts";
 import { createMcpApplication } from "./mcp.ts";
 import { startVectorStore } from "./vector-store.ts";
+import { webHandoffLocation } from "./web-handoff.ts";
 
 initLogger({
 	env: { service: "updatenight-server" },
@@ -94,6 +95,23 @@ server.use(
 		credentials: true,
 	})
 );
+
+// An OAuth callback or verification link that reached this host continues on
+// the web host, where the session cookie belongs (./web-handoff.ts).
+server.use("/api/auth/*", async (c, next) => {
+	const location = webHandoffLocation(
+		{
+			cookie: c.req.header("cookie"),
+			method: c.req.method,
+			url: c.req.url,
+		},
+		env.CORS_ORIGIN
+	);
+	if (location) {
+		return c.redirect(location, 302);
+	}
+	await next();
+});
 
 // Mount the API package routes
 server.route("/api", apiApp);

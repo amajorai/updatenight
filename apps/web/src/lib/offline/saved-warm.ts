@@ -4,6 +4,7 @@
  * at a time, low priority, each checked against its own rules) and stores them
  * in the user scoped caches, which are purged when the signed-in user changes.
  */
+import { apiBase } from "../api-base";
 import { apiGet } from "../api";
 import { sendToWorker, type WarmItem } from "./messages";
 import { isOfflineNow } from "./online";
@@ -118,7 +119,7 @@ function saveDataIsOn(): boolean {
 
 function apiOrigin(): string | null {
 	try {
-		const value = process.env.NEXT_PUBLIC_SERVER_URL;
+		const value = apiBase();
 		return value ? new URL(value).origin : null;
 	} catch {
 		return null;

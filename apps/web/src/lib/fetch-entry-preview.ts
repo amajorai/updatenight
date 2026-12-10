@@ -1,3 +1,5 @@
+import { apiBase } from "./api-base";
+
 export interface FullEntry {
 	_id: string;
 	body: {
@@ -36,7 +38,7 @@ async function fetchBrandById(
 	}
 	try {
 		const res = await fetch(
-			`${process.env.NEXT_PUBLIC_SERVER_URL}/api/brands/by-id/${encodeURIComponent(brandId)}`,
+			`${apiBase()}/api/brands/by-id/${encodeURIComponent(brandId)}`,
 			{ credentials: "include" }
 		);
 		if (!res.ok) {
@@ -60,7 +62,7 @@ export async function fetchEntryPreview(
 ): Promise<FullEntry | null> {
 	try {
 		const res = await fetch(
-			`${process.env.NEXT_PUBLIC_SERVER_URL}/api/entries/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}`,
+			`${apiBase()}/api/entries/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}`,
 			{ credentials: "include" }
 		);
 		if (!res.ok) {

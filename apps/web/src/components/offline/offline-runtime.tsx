@@ -94,7 +94,7 @@ function useServiceWorker(enabled: boolean): boolean {
 			return;
 		}
 		let cancelled = false;
-		registerServiceWorker(process.env.NEXT_PUBLIC_SERVER_URL, {
+		registerServiceWorker(apiBase(), {
 			onUpdateReady: showUpdateToast,
 		})
 			.then((registration) =>

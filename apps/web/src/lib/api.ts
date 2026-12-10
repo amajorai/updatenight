@@ -1,7 +1,6 @@
+import { apiBase } from "./api-base";
 import { ApiError, OfflineError } from "./api-error";
 import { isBrowserOffline, isOfflineNow } from "./offline/online";
-
-const SERVER_URL = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
 
 /** HTTP status of an answer that has no body, such as a done DELETE. */
 const NO_CONTENT = 204;
@@ -17,7 +16,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 	}
 	let res: Response;
 	try {
-		res = await fetch(`${SERVER_URL}${path}`, {
+		res = await fetch(`${apiBase()}${path}`, {
 			credentials: "include",
 			...init,
 		});
@@ -67,7 +66,7 @@ export function apiUpload<T>(
 	form.append(field, file);
 	return new Promise<T>((resolve, reject) => {
 		const request = new XMLHttpRequest();
-		request.open("POST", `${SERVER_URL}${path}`);
+		request.open("POST", `${apiBase()}${path}`);
 		request.withCredentials = true;
 		request.responseType = "json";
 		request.upload.addEventListener("progress", (event) => {

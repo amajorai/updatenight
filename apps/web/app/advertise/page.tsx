@@ -37,7 +37,7 @@ export default async function AdvertisePage() {
 			<PageHeader className="mb-10" title="Advertise on Update Night" />
 
 			<SeasonalDealBanner audience="sponsors" />
-			<AdvertiseClient serverUrl={SERVER_URL} slots={slots} />
+			<AdvertiseClient slots={slots} />
 
 			<div className="mt-8 space-y-3">
 				<h2 className="font-medium text-base text-foreground">

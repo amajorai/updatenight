@@ -43,6 +43,9 @@ const nextConfig: NextConfig = {
 	// The dev-only Next.js badge sits in the bottom left corner, on top of the
 	// phone tab bar and of cards. Build and runtime errors still show without it.
 	devIndicators: false,
+	// The /ai chat streams through the API proxy below and can pause longer
+	// than the default 30 seconds while a tool runs.
+	experimental: { proxyTimeout: 300_000 },
 	outputFileTracingRoot: path.join(import.meta.dirname, "../../"),
 	// takumi's native rendering core must not be bundled, and its platform
 	// .node binary has to be traced into the standalone output for the og routes.
@@ -120,10 +123,28 @@ const nextConfig: NextConfig = {
 	// app/sitemap.ts serves the sitemap files (/sitemap/<id>.xml) and the
 	// index that lists them lives at app/sitemap-index.xml, under the usual
 	// address.
+	//
+	// The browser reaches the API through this host: /api goes on to the API
+	// server when no route of the web app matches (fallback). The session
+	// cookie is then set on the web host, where the web app's server reads it to
+	// render signed-in pages (src/lib/api-base.ts). /ai is a page of the web
+	// app, so the chat goes through /api/ai-chat. The API server sends an
+	// OAuth callback that reached its own host here too (apps/server/src/
+	// web-handoff.ts).
 	rewrites() {
-		return Promise.resolve([
-			{ source: "/sitemap.xml", destination: "/sitemap-index.xml" },
-		]);
+		const api = process.env.NEXT_PUBLIC_SERVER_URL?.replace(/\/+$/, "");
+		return Promise.resolve({
+			beforeFiles: [],
+			afterFiles: [
+				{ source: "/sitemap.xml", destination: "/sitemap-index.xml" },
+				...(api ? [{ source: "/api/ai-chat", destination: `${api}/ai` }] : []),
+			],
+			fallback: api
+				? [
+						{ source: "/api/:path*", destination: `${api}/api/:path*` },
+					]
+				: [],
+		});
 	},
 	images: {
 		// Covers come from other hosts (GitHub share cards above all), and those

@@ -99,8 +99,8 @@ describe("saved warm-up run", () => {
 		expect(apiGet).toHaveBeenCalledWith("/api/library");
 		expect(sentItems()).toEqual([
 			{ kind: "page", url: `${ORIGIN}/library` },
-			{ kind: "data", url: "https://api.example.test/api/library" },
-			{ kind: "data", url: "https://api.example.test/api/library/collections" },
+			{ kind: "data", url: `${ORIGIN}/api/library` },
+			{ kind: "data", url: `${ORIGIN}/api/library/collections` },
 			{ kind: "saved", url: `${ORIGIN}/tools/cursor` },
 			{ kind: "saved", url: `${ORIGIN}/skills/pdf` },
 		]);
@@ -109,7 +109,8 @@ describe("saved warm-up run", () => {
 
 	test("without a usable API address only the Saved page and entries are asked for", async () => {
 		memoryStorage();
-		process.env.NEXT_PUBLIC_SERVER_URL = "not a url";
+		// An opaque origin (a file:// page) has no address for the API.
+		g.window = { location: { origin: "null" } };
 		apiGet.mockResolvedValueOnce([
 			{ entryId: { kind: "mcp", slug: "github" } },
 		]);

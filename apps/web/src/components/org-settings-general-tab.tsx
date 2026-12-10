@@ -28,6 +28,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { apiBase } from "@/src/lib/api-base";
 import { authClient } from "@/src/lib/auth-client";
 import type { FullOrg } from "./org-settings-types";
 
@@ -83,7 +84,7 @@ export function GeneralTab({
 			const formData = new FormData();
 			formData.append("logo", file);
 			const res = await fetch(
-				`${process.env.NEXT_PUBLIC_SERVER_URL}/api/organizations/${org.id}/logo`,
+				`${apiBase()}/api/organizations/${org.id}/logo`,
 				{
 					method: "POST",
 					credentials: "include",
@@ -119,7 +120,7 @@ export function GeneralTab({
 		setLogoUploading(true);
 		try {
 			const res = await fetch(
-				`${process.env.NEXT_PUBLIC_SERVER_URL}/api/organizations/${org.id}/logo`,
+				`${apiBase()}/api/organizations/${org.id}/logo`,
 				{
 					method: "DELETE",
 					credentials: "include",

@@ -11,14 +11,19 @@ import {
 	parseAgentSettings,
 	parseUndoResult,
 } from "./agent-actions";
+import { apiBase } from "@/src/lib/api-base";
 
 /**
  * The agent routes live on the API server next to the chat route, with the
  * same origin rules and the member's session cookie.
  */
-const SERVER = process.env.NEXT_PUBLIC_SERVER_URL ?? "";
-
-export const AGENT_CHAT_URL = `${SERVER}/ai`;
+export function agentChatUrl(): string {
+	// In the browser /ai is the web app's own page; next.config.ts forwards
+	// /api/ai-chat to the API server's /ai.
+	return typeof window === "undefined"
+		? `${apiBase()}/ai`
+		: `${apiBase()}/api/ai-chat`;
+}
 
 /** A failed call; `signIn` when the session is gone. */
 export class AgentApiError extends Error {
@@ -31,7 +36,7 @@ export class AgentApiError extends Error {
 }
 
 async function call(path: string, init?: RequestInit): Promise<unknown> {
-	const response = await fetch(`${SERVER}${path}`, {
+	const response = await fetch(`${apiBase()}${path}`, {
 		...init,
 		credentials: "include",
 		headers: init?.body ? { "Content-Type": "application/json" } : undefined,

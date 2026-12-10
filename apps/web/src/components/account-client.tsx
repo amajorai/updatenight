@@ -17,6 +17,7 @@ import {
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { SignInMethods } from "@/src/components/sign-in-methods";
+import { apiBase } from "@/src/lib/api-base";
 import { updateProfileAction } from "@/src/lib/profile-actions";
 
 interface UserData {
@@ -138,7 +139,7 @@ export function AccountClient({
 			const formData = new FormData();
 			formData.append("avatar", file);
 			const res = await fetch(
-				`${process.env.NEXT_PUBLIC_SERVER_URL}/api/profile/avatar`,
+				`${apiBase()}/api/profile/avatar`,
 				{
 					method: "POST",
 					credentials: "include",
@@ -170,7 +171,7 @@ export function AccountClient({
 		setAvatarUploading(true);
 		try {
 			const res = await fetch(
-				`${process.env.NEXT_PUBLIC_SERVER_URL}/api/profile/avatar`,
+				`${apiBase()}/api/profile/avatar`,
 				{
 					method: "DELETE",
 					credentials: "include",

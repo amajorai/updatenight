@@ -13,6 +13,7 @@ import {
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { apiBase } from "@/src/lib/api-base";
 import type { SlotsResponse } from "@/src/types/sponsorship";
 
 const TIERS = [
@@ -71,17 +72,16 @@ const TIERS = [
 ] as const;
 
 interface AdvertiseClientProps {
-	serverUrl: string;
 	slots: SlotsResponse;
 }
 
-export function AdvertiseClient({ slots, serverUrl }: AdvertiseClientProps) {
+export function AdvertiseClient({ slots }: AdvertiseClientProps) {
 	const [loading, setLoading] = useState<string | null>(null);
 
 	async function handleCheckout(slot: string) {
 		setLoading(slot);
 		try {
-			const res = await fetch(`${serverUrl}/api/sponsorships/checkout`, {
+			const res = await fetch(`${apiBase()}/api/sponsorships/checkout`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				credentials: "include",

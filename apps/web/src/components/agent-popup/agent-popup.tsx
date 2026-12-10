@@ -48,7 +48,7 @@ import {
 	shouldTellModel,
 	withPendingActionParts,
 } from "./agent-actions";
-import { AGENT_CHAT_URL } from "./agent-api";
+import { agentChatUrl } from "./agent-api";
 import { AgentActionsContext, ApproveCard } from "./approve-card";
 import { Composer, ComposerSlot } from "./composer";
 
@@ -162,7 +162,7 @@ export default function AgentPopup({
 	const transport = useMemo(
 		() =>
 			new DefaultChatTransport({
-				api: AGENT_CHAT_URL,
+				api: agentChatUrl(),
 				credentials: "include",
 			}),
 		[]
