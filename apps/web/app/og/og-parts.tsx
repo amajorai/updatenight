@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { SITE_URL } from "@/src/lib/site";
+import { SITE_HOST } from "@/src/lib/site";
 import { LOGO_DATA_URI } from "./logo";
 import { citySvg, starsSvg, svgUri } from "./og-art";
 import { accentWindow, INK, OG_SIZE, oklch } from "./og-theme";
@@ -8,7 +8,6 @@ import { accentWindow, INK, OG_SIZE, oklch } from "./og-theme";
 // on each box and reads inline styles only.
 
 export const SITE_NAME = "Update Night";
-export const SITE_HOST = new URL(SITE_URL).host;
 
 /** Bricolage Grotesque, condensed and heavy: names, numerals and prices. */
 export const DISPLAY: CSSProperties = {

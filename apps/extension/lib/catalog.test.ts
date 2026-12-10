@@ -4,6 +4,7 @@ import {
 	getCatalogEntryUrl,
 	normalizeCatalogUrl,
 } from "./catalog";
+import { WEB_BASE } from "./site";
 
 describe("extension catalog links", () => {
 	it("normalizes tracking queries and fragments while preserving non-default ports", () => {
@@ -14,20 +15,20 @@ describe("extension catalog links", () => {
 
 	it("opens the plural web route for each catalog kind", () => {
 		expect(getCatalogEntryUrl("tool", "pixel-editor")).toBe(
-			"https://updatenight.com/tools/pixel-editor"
+			`${WEB_BASE}/tools/pixel-editor`
 		);
 		expect(getCatalogEntryUrl("skill", "code-helper")).toBe(
-			"https://updatenight.com/skills/code-helper"
+			`${WEB_BASE}/skills/code-helper`
 		);
 		expect(getCatalogEntryUrl("mcp", "github-server")).toBe(
-			"https://updatenight.com/mcp/github-server"
+			`${WEB_BASE}/mcp/github-server`
 		);
 		expect(getCatalogEntryUrl("other", "slug")).toBeNull();
 	});
 
 	it("encodes a slug as one route segment", () => {
 		expect(getCatalogEntryUrl("tool", "one/two ?" )).toBe(
-			"https://updatenight.com/tools/one%2Ftwo%20%3F"
+			`${WEB_BASE}/tools/one%2Ftwo%20%3F`
 		);
 	});
 

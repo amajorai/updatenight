@@ -13,6 +13,7 @@ import { Container } from "@/components/container";
 import { SignIn } from "@/components/sign-in";
 import { SignUp } from "@/components/sign-up";
 import { authClient } from "@/lib/auth-client";
+import { SITE_URL } from "@/lib/site";
 
 function ProfileHeader({ name, email }: { name: string; email: string }) {
 	const accentColor = useThemeColor("accent");
@@ -62,7 +63,7 @@ export default function ProfileScreen() {
 	};
 
 	const handleManageSubscription = () => {
-		Linking.openURL("https://updatenight.com/account");
+		Linking.openURL(`${SITE_URL}/account`);
 	};
 
 	if (!session?.user) {

@@ -1,0 +1,17 @@
+{
+  "about": "Paths of the old Substack newsletter on updatenight.com. When the web app moves to updatenight.com, Infra answers each of them with a 301 to the same path and query on the fixed host below (Cloudflare redirect rule; never a host taken from the request). \"/x\" is that one path, with or without a trailing slash; \"/x/*\" is every path under /x/. Sources: Infra's list (Shared/updatenight-cutover/PLAN.md, D1 = B), the brief, and the live page source of https://updatenight.com read on 8 Dec 2026 (same-host paths: /feed and the form action /api/v1/free; every asset is on substackcdn.com). legacy-newsletter-paths.test.ts checks that the app owns no route, redirect, rewrite or public file under any redirected path.",
+  "target": "https://updatenight.substack.com",
+  "redirect": [
+    "/p/*",
+    "/s/*",
+    "/api/v1/*",
+    "/archive",
+    "/about",
+    "/podcast",
+    "/feed",
+    "/subscribe"
+  ],
+  "keptByApp": {
+    "/account": "The app's own account pages (apps/web/app/account). Substack's /account page is not redirected; a reader who needs it uses updatenight.substack.com/account."
+  }
+}

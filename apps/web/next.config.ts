@@ -9,6 +9,19 @@ const PAGE_EXTENSIONS = ["tsx", "ts", "jsx", "js"];
 // name, so a production build has no /dev route and bundles none of it.
 const DEV_ONLY_PAGE_EXTENSIONS = ["dev.tsx"];
 
+// A service worker file must never come from an HTTP cache, or a new version
+// could not replace a stuck one.
+const WORKER_SCRIPT_HEADERS = [
+	{
+		key: "Cache-Control",
+		value: "no-cache, no-store, must-revalidate",
+	},
+	{
+		key: "Content-Type",
+		value: "application/javascript; charset=utf-8",
+	},
+];
+
 const nextConfig: NextConfig = {
 	output: "standalone",
 	pageExtensions: PAGE_EXTENSIONS,
@@ -28,23 +41,13 @@ const nextConfig: NextConfig = {
 		"@updatenight/analytics",
 		"@updatenight/icons",
 	],
-	// The service worker file must never come from an HTTP cache, or a new
-	// version could not replace a stuck one.
 	headers() {
 		return Promise.resolve([
-			{
-				source: "/sw.js",
-				headers: [
-					{
-						key: "Cache-Control",
-						value: "no-cache, no-store, must-revalidate",
-					},
-					{
-						key: "Content-Type",
-						value: "application/javascript; charset=utf-8",
-					},
-				],
-			},
+			// The offline worker.
+			{ source: "/sw.js", headers: WORKER_SCRIPT_HEADERS },
+			// The worker that removes it, served at the old address after the
+			// move (public/sw-remove.js, SITE-ADDRESS.md at the repo root).
+			{ source: "/sw-remove.js", headers: WORKER_SCRIPT_HEADERS },
 			// Share cards are for social previews, not image search. Crawlers may
 			// still fetch them (robots.txt leaves /og open for card previews).
 			{

@@ -38,7 +38,7 @@ const news: NewsItem = {
 	title: "The latest in AI developer tools",
 	summary: "A concise update from across the developer ecosystem.",
 	sourceName: "Update Night",
-	sourceUrl: "https://updatenight.com",
+	sourceUrl: "https://app.updatenight.com/news",
 	topics: ["AI", "Developer tools"],
 	postedAt: "2026-09-25T10:00:00.000Z",
 };

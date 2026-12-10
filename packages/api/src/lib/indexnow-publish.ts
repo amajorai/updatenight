@@ -1,4 +1,5 @@
-import { entrySitemapPath, siteUrl } from "../routes/seo.ts";
+import { serverSiteUrl } from "@updatenight/env/site";
+import { entrySitemapPath } from "../routes/seo.ts";
 import { indexNowKey, pingIndexNow } from "./indexnow.ts";
 
 /**
@@ -29,7 +30,7 @@ export async function notifyEntriesPublished(
 		})
 			.select("kind slug componentLibrarySlug componentSlug")
 			.lean<PublishedEntryDoc[]>();
-		const base = siteUrl();
+		const base = serverSiteUrl();
 		const urls = entries.flatMap((entry) => {
 			const item = entrySitemapPath(entry);
 			return item ? [`${base}${item.path}`] : [];
@@ -46,6 +47,6 @@ export async function notifyNewsPublished(): Promise<void> {
 	if (!indexNowKey()) {
 		return;
 	}
-	const base = siteUrl();
+	const base = serverSiteUrl();
 	await pingIndexNow([`${base}/news`], { siteUrl: base });
 }

@@ -8,12 +8,15 @@ import {
 	Section,
 	Text,
 } from "@react-email/components";
+import { siteLink } from "../site-link.ts";
 
 interface WelcomeEmailProps {
 	name?: string;
+	/** The site address, from the sender (serverSiteUrl). */
+	siteUrl: string;
 }
 
-export function WelcomeEmail({ name }: WelcomeEmailProps) {
+export function WelcomeEmail({ name, siteUrl }: WelcomeEmailProps) {
 	return (
 		<Html>
 			<Head />
@@ -53,10 +56,7 @@ export function WelcomeEmail({ name }: WelcomeEmailProps) {
 						<Text
 							style={{ color: "#aaa", fontSize: "14px", marginTop: "24px" }}
 						>
-							<Link
-								href="https://updatenight.com?ref=updatenight"
-								style={{ color: "#F5C518" }}
-							>
+							<Link href={siteLink(siteUrl)} style={{ color: "#F5C518" }}>
 								Browse the catalog
 							</Link>
 						</Text>

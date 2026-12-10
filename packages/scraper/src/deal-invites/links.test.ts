@@ -3,13 +3,13 @@ import {
 	type DealTokenKeys,
 	verifyDealToken,
 } from "@updatenight/db/deal-tokens";
+import { DEFAULT_SITE_URL } from "@updatenight/env/site";
 import {
 	type DealInvitesCommandOptions,
 	planDealInvitesCommand,
 } from "./command.ts";
 import {
 	DEFAULT_API_URL,
-	DEFAULT_SITE_URL,
 	publicOrigin,
 	readLinkOrigins,
 	signedInviteLinks,
@@ -199,6 +199,22 @@ describe("publicOrigin", () => {
 			apiUrl: DEFAULT_API_URL,
 		});
 	});
+
+	it("falls back to the server's SITE_URL when DEALS_PUBLIC_SITE_URL is not set", () => {
+		expect(readLinkOrigins({ SITE_URL: "https://updatenight.com/" })).toEqual({
+			siteUrl: "https://updatenight.com",
+			apiUrl: DEFAULT_API_URL,
+		});
+		expect(
+			readLinkOrigins({
+				SITE_URL: "https://updatenight.com",
+				DEALS_PUBLIC_SITE_URL: "https://deals.example.org",
+			}).siteUrl
+		).toBe("https://deals.example.org");
+		expect(readLinkOrigins({ DEALS_PUBLIC_SITE_URL: " " }).siteUrl).toBe(
+			DEFAULT_SITE_URL
+		);
+	});
 });
 
 describe("planDealInvitesCommand", () => {
@@ -289,6 +305,37 @@ describe("planDealInvitesCommand", () => {
 		const fake = await standIn.links(owner, campaign);
 		expect(fake.formUrl).toContain("token=DRY-RUN-");
 		expect(standIn.notes.join(" ")).toContain("stand-in");
+	});
+
+	// runDealInvitesCommand passes process.env to this plan, so these are the
+	// links a real run writes or sends.
+	it("points the links at DEALS_PUBLIC_SITE_URL, else SITE_URL, else the default", async () => {
+		const formOf = async (env: Record<string, string>) =>
+			(
+				await planDealInvitesCommand(DELIVER, env, "/out").links(
+					owner,
+					campaign
+				)
+			).formUrl;
+		expect(await formOf(OPEN)).toStartWith(`${DEFAULT_SITE_URL}/deals/submit?`);
+		expect(
+			await formOf({ ...OPEN, SITE_URL: "https://updatenight.com" })
+		).toStartWith("https://updatenight.com/deals/submit?");
+		expect(
+			await formOf({
+				...OPEN,
+				SITE_URL: "https://updatenight.com",
+				DEALS_PUBLIC_SITE_URL: "https://deals.example.org",
+			})
+		).toStartWith("https://deals.example.org/deals/submit?");
+		const dry = planDealInvitesCommand(
+			DRY,
+			{ DATABASE_URL: LOCAL_DB, SITE_URL: "https://updatenight.com" },
+			"/out"
+		);
+		expect((await dry.links(owner, campaign)).unsubscribeUrl).toStartWith(
+			"https://updatenight.com/deals/unsubscribe?"
+		);
 	});
 
 	it("sends only with both switches, the secret and the key: Resend delivers, cold stays dry", () => {

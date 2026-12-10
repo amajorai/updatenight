@@ -1,10 +1,14 @@
+import { siteHostOf, siteUrlFrom } from "@updatenight/env/site";
 import type { Metadata } from "next";
 
-// Public origin of the web app. Used for metadataBase, canonical URLs and
-// structured data. Override per deployment with NEXT_PUBLIC_SITE_URL.
-export const SITE_URL = (
-	process.env.NEXT_PUBLIC_SITE_URL || "https://app.updatenight.com"
-).replace(/\/+$/, "");
+// Public origin of the web app. Used for metadataBase, canonical URLs,
+// structured data and the analytics domain. Set per deployment with
+// NEXT_PUBLIC_SITE_URL, a build argument of apps/web/Dockerfile: Next.js
+// writes the value into the build, so a change needs a new build.
+export const SITE_URL = siteUrlFrom(process.env.NEXT_PUBLIC_SITE_URL);
+
+/** The host of SITE_URL, for example the Plausible data-domain. */
+export const SITE_HOST = siteHostOf(SITE_URL);
 
 /**
  * Metadata for a detail route whose entry does not exist. The route streams

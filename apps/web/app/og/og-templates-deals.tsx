@@ -1,3 +1,4 @@
+import { SITE_HOST } from "@/src/lib/site";
 import { moonsSvg, singaporeSvg, svgUri } from "./og-art";
 import {
 	AccentText,
@@ -6,7 +7,6 @@ import {
 	Eyebrow,
 	FootRow,
 	NUMERAL,
-	SITE_HOST,
 	Sky,
 	Tile,
 } from "./og-parts";

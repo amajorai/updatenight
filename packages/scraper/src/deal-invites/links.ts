@@ -13,13 +13,17 @@ import {
 	signDealFormToken,
 	signUnsubscribeToken,
 } from "@updatenight/db/deal-tokens";
+import { serverSiteUrl } from "@updatenight/env/site";
 import type { InviteLinks } from "./template.ts";
 
-/** The env names of the public addresses the links point to. */
+/**
+ * The env names of the public addresses the links point to. The site address
+ * of an invite is DEALS_PUBLIC_SITE_URL when it is set, else the server's
+ * one site address (SITE_URL, packages/env/src/site.ts).
+ */
 export const DEALS_SITE_URL_ENV = "DEALS_PUBLIC_SITE_URL";
 export const DEALS_API_URL_ENV = "DEALS_PUBLIC_API_URL";
 
-export const DEFAULT_SITE_URL = "https://app.updatenight.com";
 export const DEFAULT_API_URL = "https://api.updatenight.com";
 
 const TRAILING_SLASHES_RE = /\/+$/;
@@ -75,13 +79,16 @@ export function signedInviteLinks(options: SignedLinkOptions): InviteLinks {
 	};
 }
 
-/** The public addresses from the environment, with the live defaults. */
+/**
+ * The public addresses from the environment, with the live defaults. The
+ * site address falls back to the server's SITE_URL, then to its default.
+ */
 export function readLinkOrigins(env: Record<string, string | undefined>): {
 	apiUrl: string;
 	siteUrl: string;
 } {
 	return {
-		siteUrl: env[DEALS_SITE_URL_ENV]?.trim() || DEFAULT_SITE_URL,
+		siteUrl: env[DEALS_SITE_URL_ENV]?.trim() || serverSiteUrl(env),
 		apiUrl: env[DEALS_API_URL_ENV]?.trim() || DEFAULT_API_URL,
 	};
 }

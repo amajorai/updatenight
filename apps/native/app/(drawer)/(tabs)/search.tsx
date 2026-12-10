@@ -15,6 +15,7 @@ import { EntryCard } from "@/components/entry-card";
 import { Container } from "@/components/container";
 import { type EntryKind, searchEntries } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { SITE_URL } from "@/lib/site";
 
 const KIND_FILTERS: { value: EntryKind | "all"; label: string }[] = [
 	{ value: "all", label: "All" },
@@ -148,7 +149,7 @@ export default function SearchScreen() {
 							</Text>
 							<Button
 								onPress={() => {
-									Linking.openURL("https://updatenight.com/pricing");
+									Linking.openURL(`${SITE_URL}/pricing`);
 								}}
 								size="sm"
 								variant="primary"

@@ -1,3 +1,4 @@
+import { SITE_HOST } from "@/src/lib/site";
 import { LOGO_DATA_URI } from "./logo";
 import {
 	AccentText,
@@ -6,7 +7,6 @@ import {
 	Eyebrow,
 	Fact,
 	FootRow,
-	SITE_HOST,
 	SITE_NAME,
 	Sky,
 	Tile,

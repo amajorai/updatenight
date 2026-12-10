@@ -26,8 +26,8 @@ import {
   type SaveSource,
   saveLibraryItem,
 } from "@/lib/self-library";
+import { WEB_BASE } from "@/lib/site";
 
-const WEB_BASE = "https://updatenight.com";
 const activePolls = new Map<string, AbortController>();
 
 function waitWithAbort(milliseconds: number, signal: AbortSignal): Promise<void> {

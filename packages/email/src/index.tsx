@@ -1,7 +1,8 @@
 import { render } from "@react-email/components";
-import type { Entry, User } from "@updatenight/types";
+import { serverSiteUrl } from "@updatenight/env/site";
+import type { User } from "@updatenight/types";
 import { resend } from "./client.ts";
-import { DigestEmail } from "./templates/digest.tsx";
+import { DigestEmail, type DigestItem } from "./templates/digest.tsx";
 import { FoundingThankYouEmail } from "./templates/founding-thank-you.tsx";
 import { MagicLinkEmail } from "./templates/magic-link.tsx";
 import { PasswordLinkEmail } from "./templates/password-link.tsx";
@@ -10,10 +11,15 @@ import { WelcomeEmail } from "./templates/welcome.tsx";
 
 const FROM = "Update Night <hello@updatenight.com>";
 
+// Every mail that links to the site gets the site address from the server's
+// one setting (SITE_URL), read when the mail is sent.
+
 export async function sendWelcome(
 	user: Pick<User, "email" | "name">
 ): Promise<void> {
-	const html = await render(<WelcomeEmail name={user.name} />);
+	const html = await render(
+		<WelcomeEmail name={user.name} siteUrl={serverSiteUrl()} />
+	);
 	await resend.emails.send({
 		from: FROM,
 		to: user.email,
@@ -71,9 +77,11 @@ export async function sendPasswordLink(
 
 export async function sendDigest(
 	user: Pick<User, "email" | "name">,
-	items: Pick<Entry, "name" | "tagline" | "kind" | "slug" | "homepageUrl">[]
+	items: DigestItem[]
 ): Promise<void> {
-	const html = await render(<DigestEmail items={items} user={user} />);
+	const html = await render(
+		<DigestEmail items={items} siteUrl={serverSiteUrl()} user={user} />
+	);
 	await resend.emails.send({
 		from: FROM,
 		to: user.email,
@@ -85,7 +93,9 @@ export async function sendDigest(
 export async function sendFoundingThankYou(
 	user: Pick<User, "email" | "name">
 ): Promise<void> {
-	const html = await render(<FoundingThankYouEmail name={user.name} />);
+	const html = await render(
+		<FoundingThankYouEmail name={user.name} siteUrl={serverSiteUrl()} />
+	);
 	await resend.emails.send({
 		from: FROM,
 		to: user.email,

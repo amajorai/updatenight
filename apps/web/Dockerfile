@@ -2,6 +2,12 @@ FROM oven/bun:1.4.4 AS builder
 WORKDIR /app
 ARG NEXT_PUBLIC_SERVER_URL
 ENV NEXT_PUBLIC_SERVER_URL=$NEXT_PUBLIC_SERVER_URL
+# The public address of the site (canonical URLs, og:url, sitemap, robots,
+# the Plausible domain). Next.js writes it into the build, so a new address
+# needs a new build. Unset or empty means https://app.updatenight.com
+# (DEFAULT_SITE_URL in packages/env/src/site.ts).
+ARG NEXT_PUBLIC_SITE_URL
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV SKIP_ENV_VALIDATION=1
 COPY . .
 RUN bun install --frozen-lockfile

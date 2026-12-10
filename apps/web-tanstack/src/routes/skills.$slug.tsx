@@ -12,6 +12,7 @@ import { fetchSaveStatus } from "@/lib/save-actions";
 import { IconBrandGithub, IconChevronLeft } from "@tabler/icons-react";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
+import { SITE_URL } from "@/lib/site";
 
 const fetchEntry = createServerFn({ method: "GET" })
 	.inputValidator(
@@ -109,7 +110,7 @@ export const Route = createFileRoute("/skills/$slug")({
 							"@type": "SoftwareApplication",
 							name: loaderData.entry.name,
 							description: loaderData.entry.tagline,
-							url: `https://updatenight.com/skills/${loaderData.entry.slug}`,
+							url: `${SITE_URL}/skills/${loaderData.entry.slug}`,
 							applicationCategory: "DeveloperApplication",
 						}),
 					},

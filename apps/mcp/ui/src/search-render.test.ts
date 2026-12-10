@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseSearchResponse, renderSearchResponse } from "./search-render.ts";
+import { parseSearchResponse, renderSearchResponse } from "./search-render";
 
 test("search response parsing accepts component entries with safe optional slugs", () => {
 	const parsed = parseSearchResponse({

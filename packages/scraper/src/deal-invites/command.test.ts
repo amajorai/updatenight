@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
 import {
-	DRY_RUN_LINKS,
 	defaultOutDir,
+	dryRunLinks,
 	formatRunResult,
 	isLocalMongoUrl,
 	LOCAL_MONGO_PORT,
@@ -154,9 +154,20 @@ describe("dry-run command output", () => {
 
 	it("uses clearly fake links until the send path brings signed ones", async () => {
 		const c = contact("a.io");
-		const links = await DRY_RUN_LINKS(c, campaign12());
+		const links = await dryRunLinks("https://updatenight.com/")(
+			c,
+			campaign12()
+		);
+		expect(links.formUrl).toStartWith(
+			"https://updatenight.com/deals/submit?campaign="
+		);
 		expect(links.formUrl).toContain("token=DRY-RUN-");
-		expect(links.unsubscribeUrl).toContain("token=DRY-RUN-");
+		expect(links.unsubscribeUrl).toStartWith(
+			"https://updatenight.com/deals/unsubscribe?token=DRY-RUN-"
+		);
+		expect(() => dryRunLinks("http://updatenight.com")).toThrow(
+			"DEALS_PUBLIC_SITE_URL"
+		);
 	});
 });
 

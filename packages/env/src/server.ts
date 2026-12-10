@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
+import { DEFAULT_SITE_URL } from "./site";
 
 export const env = createEnv({
 	skipValidation: !!process.env.SKIP_ENV_VALIDATION,
@@ -34,6 +35,11 @@ export const env = createEnv({
 		GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
 		GOOGLE_CLIENT_ID: z.string().min(1).optional(),
 		GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+
+		// Public address of the web app, for the links the server builds
+		// (sitemaps, feeds, emails, deal invites). Read through serverSiteUrl
+		// in ./site.ts; listed here so a wrong value stops the server at start.
+		SITE_URL: z.string().url().default(DEFAULT_SITE_URL),
 
 		// GitHub stars scraping — optional, only needed for admin import feature
 		GITHUB_USERNAME: z.string().optional(),
