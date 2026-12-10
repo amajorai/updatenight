@@ -38,8 +38,8 @@ export function AgentLogo({
 	const logo = LOGOS[client];
 	const size = cn("size-4 shrink-0 object-contain", className);
 	if (!logo.dark) {
-		// biome-ignore lint/performance/noImgElement: a tiny SVG mark gains nothing from the image optimiser
 		return (
+			// biome-ignore lint/performance/noImgElement: a tiny SVG mark gains nothing from the image optimiser
 			<img alt="" className={size} height={16} src={logo.light} width={16} />
 		);
 	}
