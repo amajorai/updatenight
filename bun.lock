@@ -282,6 +282,7 @@
         "@updatenight/db": "workspace:*",
         "@updatenight/env": "workspace:*",
         "@updatenight/icons": "workspace:*",
+        "@updatenight/payments": "workspace:*",
         "@updatenight/scraper": "workspace:*",
         "@updatenight/types": "workspace:*",
         "@updatenight/ui": "workspace:*",
