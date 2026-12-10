@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { Hono } from "hono";
 import { callerKey, createWindowLimiter, rateLimit } from "./rate-limit.ts";
 
+const SHA256_HEX = /^[a-f0-9]{64}$/;
+
 function clock(start = 0) {
 	let time = start;
 	return {
@@ -73,7 +75,7 @@ describe("createWindowLimiter", () => {
 describe("callerKey", () => {
 	test("hashes the address and never returns it", () => {
 		const key = callerKey(new Headers({ "cf-connecting-ip": "203.0.113.9" }));
-		expect(key).toMatch(/^[a-f0-9]{64}$/);
+		expect(key).toMatch(SHA256_HEX);
 		expect(key).not.toContain("203.0.113.9");
 	});
 
