@@ -376,10 +376,11 @@ describe("signed-in pages, web app and API on two hosts", () => {
 			}
 			assert.ok(
 				(answer?.status() ?? 0) < 400,
-				`${path} answered ${answer?.status()}
-${state.apiCalls.slice(-12).join("
-")}
-${nextOutput.slice(-4000)}`
+				[
+					`${path} answered ${answer?.status()}`,
+					...state.apiCalls.slice(-12),
+					nextOutput.slice(-4000),
+				].join("\n")
 			);
 			await page.reload();
 			if (pathOf(page) !== path) {
