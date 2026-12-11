@@ -47,6 +47,11 @@ export interface MigrationOptions {
 }
 
 export interface UpReport {
+	/**
+	 * Containers whose `comments` changed while the run read them; they keep
+	 * the array, and a second run moves the replies added since.
+	 */
+	changedSince: number;
 	/** Replies made into posts (or that would be, in a dry run). */
 	created: number;
 	/** Item reactions whose `comments` were read. */
@@ -181,7 +186,12 @@ async function recountReplies(
 		}
 		changed += 1;
 		if (options.apply) {
-			await posts.updateOne({ _id: row._id }, { $set: { replyCount: want } });
+			// Only over the count that was read; a reply written meanwhile
+			// moved it already, and a second run counts again.
+			await posts.updateOne(
+				{ _id: row._id, replyCount: row.replyCount ?? null },
+				{ $set: { replyCount: want } }
+			);
 		}
 	}
 	return changed;
@@ -219,6 +229,7 @@ export async function migrateUp(
 	);
 
 	const report: UpReport = {
+		changedSince: 0,
 		created: 0,
 		itemContainers: containers.filter(({ kind }) => kind === "item").length,
 		postContainers: containers.filter(({ kind }) => kind === "post").length,
@@ -232,17 +243,37 @@ export async function migrateUp(
 				report.skipped += 1;
 				continue;
 			}
-			report.created += 1;
-			if (options.apply) {
-				await posts.insertOne(reply);
-			} else {
+			if (!options.apply) {
+				report.created += 1;
 				planned.push(reply);
+				continue;
+			}
+			// Written only where no post has the id yet, so two runs at once
+			// cannot write a reply twice or over a post.
+			const { _id, ...fields } = reply;
+			const written = await posts.updateOne(
+				{ _id },
+				{ $setOnInsert: fields },
+				{ upsert: true }
+			);
+			if (written.upsertedCount) {
+				report.created += 1;
+			} else {
+				report.skipped += 1;
 			}
 		}
-		// The array goes only once every reply in it is a post.
+		// The array goes only once every reply in it is a post, and only while
+		// it is the array that was read: a reply added since keeps it, for the
+		// next run to move.
 		if (options.apply) {
 			const from = kind === "post" ? posts : reactions;
-			await from.updateOne({ _id: row._id }, { $unset: { comments: "" } });
+			const cleared = await from.updateOne(
+				{ _id: row._id, comments: row.comments },
+				{ $unset: { comments: "" } }
+			);
+			if (!cleared.matchedCount) {
+				report.changedSince += 1;
+			}
 		}
 	}
 	report.recounted = await recountReplies(posts, {

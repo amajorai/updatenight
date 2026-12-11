@@ -249,6 +249,7 @@ describe("replies migration up", () => {
 		const after = snapshot();
 
 		expect(await migrateUp(collections, { apply: true })).toEqual({
+			changedSince: 0,
 			created: 0,
 			itemContainers: 0,
 			postContainers: 0,
@@ -265,6 +266,40 @@ describe("replies migration up", () => {
 		expect(again).toMatchObject({ created: 0, postContainers: 1, skipped: 2 });
 		expect(byId(POST)).not.toHaveProperty("comments");
 		expect(db.posts.rows).toHaveLength(after.posts.length);
+	});
+
+	it("keeps an array a reply joined during the run, for the next run", async () => {
+		const update = db.posts.updateOne;
+		let joined = false;
+		db.posts.updateOne = (filter, change, options) => {
+			// The old code adds a reply after the run read the post.
+			if (!joined && "$unset" in change) {
+				joined = true;
+				const row = byId(POST) as Row;
+				row.comments = [
+					...(row.comments as Row[]),
+					comment(hex(0x18), "u2", 8),
+				];
+			}
+			return update(filter, change, options);
+		};
+		const first = await migrateUp(collections, { apply: true });
+
+		expect(first).toMatchObject({ changedSince: 1, created: 7 });
+		expect(byId(POST)?.comments).toHaveLength(5);
+
+		db.posts.updateOne = update;
+		const second = await migrateUp(collections, { apply: true });
+
+		expect(second).toMatchObject({
+			changedSince: 0,
+			created: 1,
+			postContainers: 1,
+			skipped: 4,
+		});
+		expect(byId(POST)).not.toHaveProperty("comments");
+		expect(byId(hex(0x18))).toMatchObject({ replyToId: POST, rootId: POST });
+		expect(byId(POST)?.replyCount).toBe(4);
 	});
 });
 

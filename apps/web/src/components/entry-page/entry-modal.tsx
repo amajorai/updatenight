@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ItemReplies } from "@/src/components/community/thread/item-replies";
 import { ENTRY_SAVE } from "@/src/components/entry-page/entry-header";
 import { EntryPage } from "@/src/components/entry-page/entry-page";
 import { InterceptedModal } from "@/src/components/intercepted-modal";
@@ -42,7 +43,15 @@ export async function EntryModal({
 				]}
 				entry={entry}
 				kind={kind}
-			/>
+			>
+				{/* The feed's reply button opens here, at the replies. */}
+				<ItemReplies
+					className="mt-14"
+					id={String(entry._id)}
+					itemType="entry"
+					label={entry.name}
+				/>
+			</EntryPage>
 		</InterceptedModal>
 	);
 }

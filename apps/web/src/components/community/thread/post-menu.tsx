@@ -3,13 +3,13 @@
 import type { CommunityPost } from "@updatenight/types";
 import { Button } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -45,16 +45,16 @@ function DeleteDialog({
 	working: boolean;
 }) {
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="gap-4 sm:max-w-sm">
-				<DialogHeader>
-					<DialogTitle>Delete this {noun}?</DialogTitle>
-					<DialogDescription>
+		<Credenza onOpenChange={onOpenChange} open={open}>
+			<CredenzaContent className="gap-4 sm:max-w-sm">
+				<CredenzaHeader>
+					<CredenzaTitle>Delete this {noun}?</CredenzaTitle>
+					<CredenzaDescription>
 						It goes for good. Replies to it stay, under a note that it was
 						deleted.
-					</DialogDescription>
-				</DialogHeader>
-				<DialogFooter>
+					</CredenzaDescription>
+				</CredenzaHeader>
+				<CredenzaFooter>
 					<Button
 						onClick={() => onOpenChange(false)}
 						type="button"
@@ -70,9 +70,9 @@ function DeleteDialog({
 					>
 						Delete
 					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
 	);
 }
 
