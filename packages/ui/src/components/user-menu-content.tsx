@@ -79,6 +79,7 @@ export function UserMenuContent<THref extends string>({
 	profileHref,
 	sections,
 	side,
+	sideOffset,
 	signOutLabel = "Sign out",
 	user,
 }: {
@@ -96,6 +97,8 @@ export function UserMenuContent<THref extends string>({
 	sections: UserMenuItem<THref>[][];
 	/** Where the menu opens: over a trigger that sits at the foot of the page. */
 	side?: "bottom" | "top";
+	/** The gap between the trigger and the menu, in pixels. */
+	sideOffset?: number;
 	signOutLabel?: string;
 	user: {
 		email?: string | null;
@@ -106,7 +109,12 @@ export function UserMenuContent<THref extends string>({
 	};
 }) {
 	return (
-		<DropdownMenuContent align={align} className={className} side={side}>
+		<DropdownMenuContent
+			align={align}
+			className={className}
+			side={side}
+			sideOffset={sideOffset}
+		>
 			{profileHref !== undefined && (
 				<DropdownMenuItem
 					className="cursor-pointer gap-2.5 py-2"

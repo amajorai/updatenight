@@ -84,6 +84,9 @@ function menuSections(
 	];
 }
 
+/** Lifts the phone menu over the Home button, which rises above the bar. */
+const PHONE_MENU_GAP = 40;
+
 const TRIGGER: Record<AccountMenuVariant, string> = {
 	avatar:
 		"flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring",
@@ -193,6 +196,9 @@ export function AccountMenu({
 				profileHref={variant === "chip" ? undefined : "/profile"}
 				sections={menuSections(isAdmin, variant)}
 				side={variant === "avatar" ? undefined : "top"}
+				// The round Home button of the phone bar stands higher than the tabs:
+				// the menu of the "You" tab opens clear of it.
+				sideOffset={variant === "tab" ? PHONE_MENU_GAP : undefined}
 				signOutLabel={signOutLabel(user)}
 				user={{ ...user, handle: user.username }}
 			/>
