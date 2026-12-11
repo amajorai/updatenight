@@ -170,6 +170,19 @@ Used for storing images and file assets. Create a bucket and API token at [dash.
 
 Enable public access on your R2 bucket and configure a custom domain or use the default `r2.dev` URL.
 
+### Admin mail addresses (Cloudflare Email Routing)
+
+Lets each admin pick an address on the site's domain that Cloudflare forwards to their own inbox. Until the three Cloudflare values are set, the admin page and its link are hidden and `/api/admin/mail` answers 503.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `CLOUDFLARE_EMAIL_ROUTING_TOKEN` | No | API token with Zone > Email Routing Rules > Edit on the zone and Account > Email Routing Addresses > Edit on the account |
+| `CLOUDFLARE_ZONE_ID` | No | ID of the zone whose mail is routed |
+| `CLOUDFLARE_ACCOUNT_ID` | No | ID of the account that owns the zone |
+| `MAIL_OWNER_EMAILS` | No | Comma-separated emails of the admins who manage every admin's address. Other admins manage only their own |
+
+The page only changes routing rules it created (named `un-admin-mail:<handle>`). It never deletes a destination address, since those are shared across the account.
+
 ### Analytics
 
 | Variable | Required | Description |

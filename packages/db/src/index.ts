@@ -32,6 +32,13 @@ export function connectMongo(): Promise<typeof mongoose> {
 	return connectPromise;
 }
 
+export type {
+	AdminMailChange,
+	AdminMailRecord,
+	AdminMailStore,
+	AdminMailUser,
+} from "./admin-mail.ts";
+export { HandleTakenError, mongoAdminMailStore } from "./admin-mail.ts";
 export type { CatalogStoreSyncResult } from "./catalog-store-sync.ts";
 export { syncCatalogStore } from "./catalog-store-sync.ts";
 export type {
@@ -49,6 +56,7 @@ export {
 	initialDealStatus,
 	normalizeDealCountries,
 } from "./deals.ts";
+export { AdminMailAddress } from "./models/admin-mail-address.model.ts";
 export type { AgentActivityRecord } from "./models/agent-activity.model.ts";
 export { AgentActivity } from "./models/agent-activity.model.ts";
 export type { AgentPendingActionRecord } from "./models/agent-pending-action.model.ts";
@@ -105,6 +113,8 @@ export {
 	UPDATE_REQUEST_REASONS,
 	UpdateRequest,
 } from "./models/update-request.model.ts";
+export type { UsageDayRecord } from "./models/usage-day.model.ts";
+export { UsageDay } from "./models/usage-day.model.ts";
 export { View } from "./models/view.model.ts";
 export { Waitlist } from "./models/waitlist.model.ts";
 export {

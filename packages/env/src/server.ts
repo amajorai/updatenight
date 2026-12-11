@@ -96,6 +96,19 @@ export const env = createEnv({
 		R2_BUCKET: z.string().optional(),
 		R2_PUBLIC_URL: z.string().url().optional(),
 
+		// Admin mail addresses (Cloudflare Email Routing), optional. Until all
+		// three Cloudflare values are set, the admin Mail addresses page and its
+		// link are hidden and /api/admin/mail answers 503. The token needs
+		// Zone > Email Routing Rules > Edit on the zone and Account > Email
+		// Routing Addresses > Edit on the account, nothing more.
+		CLOUDFLARE_EMAIL_ROUTING_TOKEN: z.string().min(1).optional(),
+		// The updatenight.com zone and the account that owns it.
+		CLOUDFLARE_ZONE_ID: z.string().min(1).optional(),
+		CLOUDFLARE_ACCOUNT_ID: z.string().min(1).optional(),
+		// Comma-separated emails of the admins who manage every admin's mail
+		// address. Other admins manage only their own.
+		MAIL_OWNER_EMAILS: z.string().optional(),
+
 		// Observability — optional
 		POSTHOG_KEY: z.string().optional(),
 		CRON_SECRET: z.string().min(1).optional(),

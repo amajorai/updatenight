@@ -20,9 +20,11 @@ import {
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
 import { TimeAgo } from "@/src/components/time-ago";
+import { UsageCard } from "@/src/components/usage/usage-card";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 import { getThreadViewer } from "@/src/lib/thread-viewer";
+import { hasUsage, type PublicUsage } from "@/src/lib/usage";
 
 export const metadata: Metadata = {
 	robots: NO_INDEX,
@@ -39,19 +41,32 @@ async function getPerson(handle: string): Promise<PublicPersonResult | null> {
 	}
 }
 
+/** Their token usage, or null when they do not share it (the API's 404). */
+async function getUsage(handle: string): Promise<PublicUsage | null> {
+	try {
+		return await serverFetch<PublicUsage>(
+			`/api/usage/users/${encodeURIComponent(handle)}`
+		);
+	} catch {
+		return null;
+	}
+}
+
 export default async function PersonPage({
 	params,
 }: {
 	params: Promise<{ handle: string }>;
 }) {
 	const { handle } = await params;
-	const [result, viewer] = await Promise.all([
+	const [result, viewer, usage] = await Promise.all([
 		getPerson(handle),
 		getThreadViewer(),
+		getUsage(handle),
 	]);
 	if (!result) {
 		notFound();
 	}
+	const usageSummary = usage?.summary ?? null;
 	const { profile, projects, posts, replies } = result;
 
 	const facts = [
@@ -141,6 +156,12 @@ export default async function PersonPage({
 						</span>
 					))}
 				</div>
+
+				{hasUsage(usageSummary) && (
+					<div className="mt-10">
+						<UsageCard summary={usageSummary} />
+					</div>
+				)}
 
 				<div className="mt-12 flex items-baseline justify-between gap-3">
 					<h2 className={SECTION_TITLE}>Work by {profile.displayName}</h2>

@@ -21,6 +21,7 @@ import {
 } from "./output.ts";
 import { terminalBlock, terminalJson } from "./security.ts";
 import { CatalogApp } from "./tui.tsx";
+import { runUsage } from "./usage/run.ts";
 
 const VERSION = "0.1.0";
 
@@ -101,6 +102,9 @@ const run = async (): Promise<void> => {
 			writeLine(formatNewsOutput(result, command.json));
 			return;
 		}
+		case "usage":
+			await runUsage(command, writeLine);
+			return;
 		case "item-files": {
 			const api = createApiClient();
 			const bundle = await api.getEntryFiles({
@@ -237,6 +241,15 @@ const run = async (): Promise<void> => {
 		}
 	}
 };
+
+// A reader such as `un usage --json | head` may close the pipe early. That
+// ends the output; it is not a failure.
+process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+	if (error.code === "EPIPE") {
+		process.exit(0);
+	}
+	throw error;
+});
 
 run().catch((error: unknown) => {
 	const message = error instanceof Error ? error.message : String(error);

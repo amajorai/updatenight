@@ -74,6 +74,10 @@ cargo binstall updatenight-mcp
 
 **list_news** — fetch recent news items from the Update Night news timeline. Accepts a `days` parameter (default 7). Returns titles, summaries, sources, and timestamps.
 
+**get_usage_leaderboard** — the public token usage leaderboard of builders who opted in. Rank by `tokens` (default) or `spend` over `day` (today, UTC), `week` (default) or `all`, with a `limit` of 1 to 100.
+
+**get_user_usage** — one builder's public token usage by profile handle: totals, the last 90 days, tools, models, top projects by spend and streaks. Only for people who share usage on their profile.
+
 ## Authentication
 
 On first run the server starts a device authorization flow, prints a verification URL and code to stderr, and opens your browser. Once approved, the token is saved and subsequent runs start immediately.

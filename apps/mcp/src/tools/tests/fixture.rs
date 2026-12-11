@@ -188,6 +188,25 @@ fn fixture_response(request: &FixtureRequest) -> (u16, String) {
             .to_string(),
         );
     }
+    if request.target.starts_with("/api/usage/leaderboard?") {
+        return (
+            200,
+            json!({
+                "count": 1,
+                "items": [{"handle": "ada", "rank": 1, "tokens": 1200, "costUsd": 0.5}],
+                "period": "day",
+                "rank": "spend"
+            })
+            .to_string(),
+        );
+    }
+    if request.target == "/api/usage/users/ada" {
+        return (
+            200,
+            json!({"profile": {"handle": "ada"}, "summary": {"totals": {"tokens": 1200}}})
+                .to_string(),
+        );
+    }
     if request.target.starts_with("/api/news?") {
         let url = reqwest::Url::parse(&format!("http://fixture{}", request.target))
             .expect("news request target is a URL");

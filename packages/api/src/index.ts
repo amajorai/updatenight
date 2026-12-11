@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { sessionMiddleware } from "./middleware/auth.ts";
 import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { admin } from "./routes/admin.ts";
+import { adminMail } from "./routes/admin-mail.ts";
 import { agent } from "./routes/agent.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
@@ -31,6 +32,7 @@ import { signInProviders } from "./routes/sign-in-providers.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
 import { stacks } from "./routes/stacks.ts";
 import { toolRequests } from "./routes/tool-requests.ts";
+import { usage } from "./routes/usage.ts";
 import { waitlist } from "./routes/waitlist.ts";
 import type { AppEnv } from "./types.ts";
 
@@ -79,6 +81,9 @@ app.route("/feed", forYouFeed);
 app.route("/me", me);
 // Mounted in front of the admin routes; it carries the same admin guard.
 app.route("/admin/referrals", adminReferrals);
+// Mounted in front of the admin routes; it carries the admin guard itself,
+// behind its own "not configured" answer.
+app.route("/admin/mail", adminMail);
 app.route("/admin", admin);
 app.route("/billing", billing);
 app.route("/ingest", ingest);
@@ -88,6 +93,8 @@ app.route("/stacks", stacks);
 app.route("/tool-requests", toolRequests);
 app.route("/referrals", referrals);
 app.route("/reports", reports);
+// Token usage from `un usage --sync`, the profile card and the leaderboard.
+app.route("/usage", usage);
 app.route("/waitlist", waitlist);
 app.route("/", share);
 app.route("/", seo);

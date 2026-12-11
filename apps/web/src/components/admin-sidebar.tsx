@@ -18,14 +18,22 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAdminMailEnabled } from "@/src/lib/admin-mail/use-admin-mail-enabled";
 import { isActive } from "@/src/lib/nav";
 
 interface AdminLink {
+	/** Shown only while the server can serve it (see visibleGroups). */
+	feature?: "mail";
 	href: string;
 	label: string;
 }
 
-const adminGroups: { label: string | null; links: AdminLink[] }[] = [
+interface AdminGroup {
+	label: string | null;
+	links: AdminLink[];
+}
+
+const adminGroups: AdminGroup[] = [
 	{
 		label: null,
 		links: [{ label: "Overview", href: "/admin/" }],
@@ -70,7 +78,23 @@ const adminGroups: { label: string | null; links: AdminLink[] }[] = [
 			{ label: "Referrals", href: "/admin/referrals" },
 		],
 	},
+	{
+		label: "Team",
+		links: [{ label: "Mail addresses", href: "/admin/mail", feature: "mail" }],
+	},
 ];
+
+// The groups with the links this server can serve; a group left empty goes.
+function visibleGroups(mailEnabled: boolean): AdminGroup[] {
+	return adminGroups
+		.map((group) => ({
+			...group,
+			links: group.links.filter(
+				(link) => link.feature !== "mail" || mailEnabled
+			),
+		}))
+		.filter((group) => group.links.length > 0);
+}
 
 function isAdminActive(pathname: string, href: string): boolean {
 	// The dashboard only lights up on itself, not on every admin page.
@@ -81,8 +105,10 @@ function isAdminActive(pathname: string, href: string): boolean {
 
 export default function AdminSidebar() {
 	const pathname = usePathname();
+	const inAdmin = pathname.startsWith("/admin");
+	const mailEnabled = useAdminMailEnabled(inAdmin);
 
-	if (!pathname.startsWith("/admin")) {
+	if (!inAdmin) {
 		return null;
 	}
 
@@ -90,7 +116,7 @@ export default function AdminSidebar() {
 	return (
 		<aside className="hidden w-64 shrink-0 flex-col overflow-y-auto px-3 pt-18 pb-5 md:flex">
 			<nav aria-label="Admin" className="flex flex-col gap-4">
-				{adminGroups.map((group) => (
+				{visibleGroups(mailEnabled).map((group) => (
 					<div className="flex flex-col" key={group.label ?? "overview"}>
 						{group.label && (
 							<span className="px-3 pb-1 text-[13px] text-foreground/45">
@@ -134,20 +160,22 @@ const ADMIN_TABS: { href: string; label: string; icon: LucideIcon }[] = [
 const TAB_HREFS = new Set(ADMIN_TABS.map((tab) => tab.href));
 
 // Every section that is not a tab, in its sidebar group.
-const MORE_GROUPS = adminGroups
-	.map((group) => ({
-		label: group.label ?? "Admin",
-		links: group.links.filter((link) => !TAB_HREFS.has(link.href)),
-	}))
-	.filter((group) => group.links.length > 0);
-
-const MORE_LINKS = MORE_GROUPS.flatMap((group) => group.links);
+function moreGroups(mailEnabled: boolean) {
+	return visibleGroups(mailEnabled)
+		.map((group) => ({
+			label: group.label ?? "Admin",
+			links: group.links.filter((link) => !TAB_HREFS.has(link.href)),
+		}))
+		.filter((group) => group.links.length > 0);
+}
 
 const tabClass =
 	"flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-foreground/45 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-foreground data-[active=true]:text-foreground";
 
 function AdminMoreSheet({ pathname }: { pathname: string }) {
 	const [open, setOpen] = useState(false);
+	const groups = moreGroups(useAdminMailEnabled(true));
+	const links = groups.flatMap((group) => group.links);
 
 	// A link of the sheet closes it once it has gone to its page.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the page changes, whatever it is
@@ -162,7 +190,7 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 				aria-haspopup="dialog"
 				className={tabClass}
 				data-active={
-					open || MORE_LINKS.some((link) => isAdminActive(pathname, link.href))
+					open || links.some((link) => isAdminActive(pathname, link.href))
 				}
 				onClick={() => setOpen(true)}
 				type="button"
@@ -182,7 +210,7 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 						<SheetDescription>Every other admin section.</SheetDescription>
 					</SheetHeader>
 					<nav aria-label="More admin sections" className="px-3">
-						{MORE_GROUPS.map((group) => (
+						{groups.map((group) => (
 							<section className="pt-4 first:pt-0" key={group.label}>
 								<h3 className="px-3 pb-1 text-[13px] text-foreground/45">
 									{group.label}
