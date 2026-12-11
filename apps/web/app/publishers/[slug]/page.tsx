@@ -16,7 +16,7 @@ import { PageShare } from "@/src/components/share/page-share";
 import { PublisherShare } from "@/src/components/share/publisher-share";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
-import { entryGithub } from "@/src/lib/catalog-entry";
+import { entryGithub, entryMaker } from "@/src/lib/catalog-entry";
 import { publisherCountLabels, storyPages } from "@/src/lib/publisher-counts";
 import { outboundRel } from "@/src/lib/seo/links";
 import { listPageNumber, type SearchParams } from "@/src/lib/seo/metadata";
@@ -72,6 +72,11 @@ const fetchPublisher = cache(async function fetchPublisher(slug: string) {
 			serverFetch<ApiEntry[]>(`/api/brands/${slug}/entries`),
 		]);
 
+		// Every entry here is this publisher's, so its cards carry the publisher
+		// as maker. A gallery card's logo tile shows the maker's logo, and an
+		// entry without one would otherwise fall back to a letter.
+		const maker = entryMaker({ brand });
+
 		return {
 			publisher: {
 				_id: brand._id,
@@ -97,6 +102,7 @@ const fetchPublisher = cache(async function fetchPublisher(slug: string) {
 					github: entryGithub(e),
 					sponsored: e.sponsored,
 					featured: e.featured,
+					brand: maker,
 				})
 			),
 		};
