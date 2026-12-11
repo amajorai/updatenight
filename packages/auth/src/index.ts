@@ -40,6 +40,7 @@ import { polarClient, withAccountMetadata } from "./lib/payments";
 import { passwordResetOptions } from "./password-reset";
 import { planCheckoutProducts } from "./plan-products";
 import { syncPolarCustomer } from "./polar-customer";
+import { clientIpOptions, rateLimitOptions } from "./rate-limit";
 import { recordSignupReferral, requestHeadersOf } from "./referral-signup";
 import {
 	getConfiguredSocialProviders,
@@ -237,7 +238,9 @@ export function createAuth() {
 		},
 		secret: env.BETTER_AUTH_SECRET,
 		baseURL: env.BETTER_AUTH_URL,
+		rateLimit: rateLimitOptions,
 		advanced: {
+			ipAddress: clientIpOptions,
 			defaultCookieAttributes: {
 				sameSite: env.NODE_ENV === "production" ? "none" : "lax",
 				secure: env.NODE_ENV === "production",
