@@ -12,12 +12,12 @@ use rmcp::{
 
 use super::responses::{paginated_news_response, search_ui_response};
 use super::validation::{
-    bounded_days, bounded_limit, bounded_offset, is_entry_reference, is_safe_slug,
+    bounded_days, bounded_limit, bounded_offset, is_entry_reference, is_safe_handle, is_safe_slug,
 };
 use super::{
     GetEntryFilesParams, GetEntryParams, ListByCategoryParams, ListNewsParams, SearchParams,
-    UpdateNightMcp, CATEGORIES, CATEGORY_LIST_MAX, ENTRY_KINDS, NEWS_PAGE_SIZE, SEARCH_UI_HTML,
-    SEARCH_UI_URI,
+    UpdateNightMcp, UsageLeaderboardParams, UserUsageParams, CATEGORIES, CATEGORY_LIST_MAX,
+    ENTRY_KINDS, NEWS_PAGE_SIZE, SEARCH_UI_HTML, SEARCH_UI_URI, USAGE_PERIODS, USAGE_RANKS,
 };
 
 #[tool_router]
@@ -156,6 +156,47 @@ impl UpdateNightMcp {
         ];
         let response = self.get_api(&["news"], &query).await;
         paginated_news_response(&response, offset, limit)
+    }
+
+    #[tool(
+        description = "The public token usage leaderboard of Update Night builders who opted in: tokens and US dollar spend of Claude Code, Codex and Gemini CLI. Rank by tokens or spend over today (UTC), the last 7 days or all time."
+    )]
+    async fn get_usage_leaderboard(
+        &self,
+        Parameters(params): Parameters<UsageLeaderboardParams>,
+    ) -> String {
+        let rank = params.rank.unwrap_or_else(|| "tokens".to_string());
+        let period = params.period.unwrap_or_else(|| "week".to_string());
+        if !USAGE_RANKS.contains(&rank.as_str()) {
+            return "Error: rank must be tokens or spend".to_string();
+        }
+        if !USAGE_PERIODS.contains(&period.as_str()) {
+            return "Error: period must be day, week or all".to_string();
+        }
+        let query = [
+            ("rank", rank),
+            ("period", period),
+            (
+                "limit",
+                params.limit.unwrap_or(25).clamp(1, 100).to_string(),
+            ),
+        ];
+        self.get_api(&["usage", "leaderboard"], &query).await
+    }
+
+    #[tool(
+        description = "A builder's public token usage by profile handle: totals, the last 90 days, tools, models, top projects by spend and streaks. Only for people who share usage on their profile."
+    )]
+    async fn get_user_usage(&self, Parameters(params): Parameters<UserUsageParams>) -> String {
+        let handle = params
+            .handle
+            .trim()
+            .trim_start_matches('@')
+            .to_ascii_lowercase();
+        if !is_safe_handle(&handle) {
+            return "Error: invalid profile handle".to_string();
+        }
+        self.get_api(&["usage", "users", &handle], &[]).await
     }
 }
 

@@ -133,6 +133,9 @@ const WRITE_BUDGETS = {
 	// Sharing a stack, or changing a shared one. A person shares a few and
 	// edits them now and then; each write reads up to a hundred entries.
 	"stack-share": { perIdentityPerHour: 30, globalPerDay: 2000 },
+	// `un usage --sync` and the two usage switches. A sync replaces whole
+	// days, so a few an hour is plenty even when a hook runs it often.
+	"usage-write": { perIdentityPerHour: 30, globalPerDay: 50_000 },
 } as const;
 type WriteKind = keyof typeof WRITE_BUDGETS;
 async function admission(kind: WriteKind, identity: string) {
@@ -319,6 +322,14 @@ export async function admitStackShare(userId: string): Promise<void> {
 		throw new Error("Authentication required");
 	}
 	await admission("stack-share", hash(`user:${userId}`));
+}
+// Admits one usage sync or one change of the usage switches by a signed-in
+// user, or throws PublicWriteLimitError when a budget is used up.
+export async function admitUsageWrite(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("usage-write", hash(`user:${userId}`));
 }
 export type CommunityWriteKind =
 	| "post"

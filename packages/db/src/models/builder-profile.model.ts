@@ -26,6 +26,11 @@ const builderProfileSchema = new Schema(
 		skills: { type: [String], default: [] },
 		openToWork: { type: Boolean, default: false },
 		websiteUrl: { type: String },
+		// Token usage (`un usage --sync`): off until the owner turns it on. With
+		// sharing on, the CLI may sync and the profile shows a usage card. The
+		// leaderboard is a second, separate choice and needs sharing as well.
+		usageSharing: { type: Boolean, default: false },
+		usageOnLeaderboard: { type: Boolean, default: false },
 	},
 	{ timestamps: true }
 );

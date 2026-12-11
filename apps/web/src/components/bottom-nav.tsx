@@ -24,6 +24,7 @@ import {
 	isActive,
 	isAnyActive,
 	isItemActive,
+	LEADERBOARD_NAV,
 	type NavItem,
 	PRIMARY_NAV,
 	PUBLISHERS_NAV,
@@ -51,9 +52,13 @@ const MORE_ITEMS: readonly NavItem[] = [
 	{ label: "Docs", href: DOCS_URL, description: "Guides and the API" },
 ];
 // News has its own tab, so it does not light Browse.
-const BROWSE_ITEMS = [...CATALOG_ITEMS, ...COMMUNITY_NAV, ...MORE_ITEMS].filter(
-	(item) => item.href !== "/news"
-);
+const BROWSE_ITEMS = [
+	...CATALOG_ITEMS,
+	...COMMUNITY_NAV,
+	LEADERBOARD_NAV,
+	...MORE_ITEMS,
+].filter((item) => item.href !== "/news");
+const COMMUNITY_WITH_LEADERBOARD = [...COMMUNITY_NAV, LEADERBOARD_NAV];
 
 function NavLink({
 	href,
@@ -137,7 +142,13 @@ function SheetLinks({
 }
 
 /** The Browse tab: a sheet from the foot of the screen with every section. */
-function BrowseSheet({ pathname }: { pathname: string }) {
+function BrowseSheet({
+	leaderboardOpen,
+	pathname,
+}: {
+	leaderboardOpen: boolean;
+	pathname: string;
+}) {
 	const [open, setOpen] = useState(false);
 	const active = open || isAnyActive(pathname, BROWSE_ITEMS);
 
@@ -179,7 +190,9 @@ function BrowseSheet({ pathname }: { pathname: string }) {
 							title="Catalog"
 						/>
 						<SheetLinks
-							items={COMMUNITY_NAV}
+							items={
+								leaderboardOpen ? COMMUNITY_WITH_LEADERBOARD : COMMUNITY_NAV
+							}
 							pathname={pathname}
 							title="Community"
 						/>
@@ -211,7 +224,14 @@ function BrowseSheet({ pathname }: { pathname: string }) {
  * out under it, so it needs no line on top. Browse opens every section and
  * the last tab is the account menu, so these screens need no header.
  */
-export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
+export default function BottomNav({
+	leaderboardOpen = false,
+	signedInHint,
+}: {
+	/** Whether anybody is on the token leaderboard; no link until then. */
+	leaderboardOpen?: boolean;
+	signedInHint: boolean;
+}) {
 	const pathname = usePathname() ?? "/";
 	const { signedIn, viewer } = useViewer(signedInHint);
 
@@ -234,7 +254,7 @@ export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
 				className="pointer-events-auto relative mx-auto grid max-w-xl grid-cols-5 items-center px-4 pt-3"
 				style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
 			>
-				<BrowseSheet pathname={pathname} />
+				<BrowseSheet leaderboardOpen={leaderboardOpen} pathname={pathname} />
 				<NavLink
 					active={isActive(pathname, "/news")}
 					href="/news"

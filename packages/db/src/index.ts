@@ -103,6 +103,8 @@ export {
 	UPDATE_REQUEST_REASONS,
 	UpdateRequest,
 } from "./models/update-request.model.ts";
+export type { UsageDayRecord } from "./models/usage-day.model.ts";
+export { UsageDay } from "./models/usage-day.model.ts";
 export { View } from "./models/view.model.ts";
 export { Waitlist } from "./models/waitlist.model.ts";
 export {
