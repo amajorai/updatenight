@@ -280,6 +280,7 @@ export function CardFeedbackMenu({
 }) {
 	const reasonId = useId();
 	const [reporting, setReporting] = useState(false);
+	const [everReported, setEverReported] = useState(false);
 	return (
 		<>
 			<DropdownMenu>
@@ -310,7 +311,10 @@ export function CardFeedbackMenu({
 							<DropdownMenuSeparator />
 							<DropdownMenuItem
 								data-report-item=""
-								onClick={() => setReporting(true)}
+								onClick={() => {
+									setEverReported(true);
+									setReporting(true);
+								}}
 								variant="destructive"
 							>
 								<Flag aria-hidden="true" />
@@ -320,7 +324,10 @@ export function CardFeedbackMenu({
 					)}
 				</DropdownMenuContent>
 			</DropdownMenu>
-			{report && (
+			{/* Mounted on the first "Report", not with every card: a feed has many
+			    cards, and the dialog's router hooks need a mounted app router. It
+			    stays mounted after, so it can animate closed. */}
+			{report && everReported && (
 				<ReportDialog
 					onOpenChange={setReporting}
 					onReported={feedback.hideReported}
