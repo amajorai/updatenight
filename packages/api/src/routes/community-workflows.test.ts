@@ -12,9 +12,16 @@ const publicProfile = {
 };
 let activeProfile: typeof publicProfile | null = publicProfile;
 const findProfile = mock(() => ({ lean: async () => activeProfile }));
-const createPost = mock(async (_post: Record<string, unknown>) => ({
-	_id: { toString: () => "post-1" },
-}));
+const createPost = mock((post: Record<string, unknown>) => {
+	const saved = {
+		_id: { toString: () => "post-1" },
+		createdAt: new Date("2026-06-01T12:00:00.000Z"),
+		likedBy: [],
+		replyCount: 0,
+		...post,
+	};
+	return Promise.resolve({ ...saved, toObject: () => saved });
+});
 const eventResult = { participantIds: ["user-1", "user-2"] };
 const selectEventResult = mock(() => ({ lean: async () => eventResult }));
 const findAndUpdateEvent = mock(() => ({ select: selectEventResult }));
@@ -64,7 +71,23 @@ describe("community publishing workflows", () => {
 		);
 
 		expect(response.status).toBe(201);
-		expect(await response.json()).toEqual({ id: "post-1" });
+		expect(await response.json()).toEqual({
+			id: "post-1",
+			post: {
+				author: { handle: "ada-builds", name: "Ada" },
+				body: "Shipped the first mobile preview.",
+				createdAt: "2026-06-01T12:00:00.000Z",
+				id: "post-1",
+				liked: false,
+				likeCount: 0,
+				replyCount: 0,
+				replyToId: null,
+				rootId: null,
+				tags: ["ai"],
+				target: null,
+				type: "build-update",
+			},
+		});
 		expect(createPost).toHaveBeenCalledWith({
 			authorId: "user-1",
 			authorHandle: "ada-builds",

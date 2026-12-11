@@ -11,19 +11,16 @@ import type { AppEnv } from "../types.ts";
 export const REPORTS_PER_HOUR = 30;
 const HOUR_MS = 3_600_000;
 
-export const reportInputSchema = z
-	.object({
-		targetType: z.enum(REPORT_TARGETS),
-		targetId: z.string().min(1).max(64),
-		// The post that holds the reply; required for a reply.
-		postId: z.string().min(1).max(64).optional(),
-		reason: z.enum(REPORT_REASONS),
-		note: z.string().trim().max(500).optional(),
-	})
-	.refine((input) => input.targetType !== "reply" || Boolean(input.postId), {
-		message: "postId is required for a reply.",
-		path: ["postId"],
-	});
+export const reportInputSchema = z.object({
+	// A reply is a post, so its report names it as a post. "reply" stays for
+	// the reports filed before replies became posts.
+	targetType: z.enum(REPORT_TARGETS),
+	targetId: z.string().min(1).max(64),
+	// The post a reply answers, kept with older reply reports.
+	postId: z.string().min(1).max(64).optional(),
+	reason: z.enum(REPORT_REASONS),
+	note: z.string().trim().max(500).optional(),
+});
 
 type ReportInput = z.infer<typeof reportInputSchema>;
 
@@ -68,7 +65,7 @@ reports.post(
 		if (recent >= REPORTS_PER_HOUR) {
 			return c.json({ error: "Too many requests" }, 429);
 		}
-		if (input.targetType === "post") {
+		if (input.targetType === "post" || input.targetType === "reply") {
 			const post = isObjectId(input.targetId)
 				? await CommunityPost.findById(input.targetId).select("_id").lean()
 				: null;

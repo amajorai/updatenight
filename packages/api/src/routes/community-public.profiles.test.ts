@@ -54,9 +54,18 @@ describe("public people pages", () => {
 		});
 		expect(calls["CommunityPost.find"]?.[0]?.[0]).toEqual({
 			authorId: "user-1",
+			deletedAt: null,
 			ownerPublic: true,
 			status: "published",
+			type: { $ne: "reply" },
 		});
+		// The person's replies come from a second read of their own.
+		expect(calls["CommunityPost.find"]?.[1]?.[0]).toMatchObject({
+			authorId: "user-1",
+			status: "published",
+			type: "reply",
+		});
+		expect(JSON.parse(text)).toHaveProperty("replies");
 		expect(text).not.toContain("ada@example.test");
 		expect(text).not.toContain('"userId"');
 	});

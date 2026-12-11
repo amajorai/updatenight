@@ -4,47 +4,48 @@ import { appWithViewer } from "../../test-fixtures/test-app.ts";
 
 const budgets = fakeBudgetDatabase();
 const POST_ID = "66db00000000000000000000";
-const COMMENT_ID = "66db00000000000000000001";
 
 let currentUserId = "user-1";
 let hasProfile = true;
-let storedComments: { _id: string; body: string }[] | null = [];
 let postExists = true;
 
-const createPost = mock(async (_post: Record<string, unknown>) => ({
-	_id: { toString: () => "post-1" },
-}));
+const createPost = mock((post: Record<string, unknown>) => {
+	const saved = {
+		_id: { toString: () => "66db000000000000000000aa" },
+		createdAt: new Date(),
+		likedBy: [],
+		replyCount: 0,
+		...post,
+	};
+	return Promise.resolve({ ...saved, toObject: () => saved });
+});
 const createProject = mock(async (_project: Record<string, unknown>) => ({
 	_id: { toString: () => "project-1" },
 }));
 const createEvent = mock(async (_event: Record<string, unknown>) => ({
 	_id: { toString: () => "event-1" },
 }));
-const pushComment = mock(
+// The post a reply or a like names, as the routes read it.
+const findPost = mock((_filter: Record<string, unknown>) => ({
+	select: () => ({
+		lean: async () =>
+			postExists
+				? { _id: POST_ID, likedBy: [], rootId: null, target: null }
+				: null,
+	}),
+}));
+const likePost = mock(
 	(_filter: Record<string, unknown>, _update: Record<string, unknown>) => ({
-		select: () => ({
-			lean: async () => (storedComments ? { comments: storedComments } : null),
-		}),
+		select: () => ({ lean: async () => ({ likedBy: [currentUserId] }) }),
 	})
 );
-const likeReply = mock(
+const countReply = mock(
 	async (
 		_filter: Record<string, unknown>,
 		_update: Record<string, unknown>
 	) => ({
 		modifiedCount: 1,
 	})
-);
-const findReply = mock((_filter: Record<string, unknown>) => ({
-	select: () => ({
-		lean: async () => ({
-			authorId: "author-1",
-			comments: [{ _id: COMMENT_ID, likedBy: [] }],
-		}),
-	}),
-}));
-const postLookup = mock(async (_filter: Record<string, unknown>) =>
-	postExists ? { _id: POST_ID } : null
 );
 
 mock.module("@updatenight/db", () => ({
@@ -59,10 +60,9 @@ mock.module("@updatenight/db", () => ({
 	},
 	CommunityPost: {
 		create: createPost,
-		exists: postLookup,
-		findOne: findReply,
-		findOneAndUpdate: pushComment,
-		updateOne: likeReply,
+		findOne: findPost,
+		findOneAndUpdate: likePost,
+		updateOne: countReply,
 	},
 	connectMongo: budgets.connectMongo,
 	ShowcaseProject: { create: createProject },
@@ -86,12 +86,11 @@ function post(path: string, body: unknown): Response | Promise<Response> {
 }
 
 // Not in writes: a like needs no public profile and answers 200, not 201.
-const likeReplyWrite = () =>
-	post(`/feed/${POST_ID}/comments/${COMMENT_ID}/like`, {});
+const likeWrite = () => post(`/feed/${POST_ID}/like`, {});
 
 const writes = {
 	post: () => post("/feed", { body: "Shipped it.", type: "build-update" }),
-	comment: () => post(`/feed/${POST_ID}/comments`, { body: "Nice work." }),
+	comment: () => post("/feed", { body: "Nice work.", replyToId: POST_ID }),
 	project: () =>
 		post("/projects", {
 			category: "Developer tools",
@@ -122,19 +121,20 @@ async function statuses(
 	return seen;
 }
 
+const replyCreates = () =>
+	createPost.mock.calls.filter(([row]) => row.type === "reply").length;
+
 beforeEach(() => {
 	budgets.reset();
 	currentUserId = "user-1";
 	hasProfile = true;
-	storedComments = [{ _id: "comment-1", body: "Nice work." }];
 	postExists = true;
 	createPost.mockClear();
 	createProject.mockClear();
 	createEvent.mockClear();
-	pushComment.mockClear();
-	postLookup.mockClear();
-	likeReply.mockClear();
-	findReply.mockClear();
+	findPost.mockClear();
+	likePost.mockClear();
+	countReply.mockClear();
 });
 
 describe("community write budgets", () => {
@@ -153,15 +153,13 @@ describe("community write budgets", () => {
 		expect((await writes.post()).status).toBe(201);
 	});
 
-	it("admits 120 reply likes per user per hour and answers 429 for the next", async () => {
-		expect(await statuses(likeReplyWrite, 120)).toEqual(
-			new Array(120).fill(200)
-		);
+	it("admits 120 likes per user per hour and answers 429 for the next", async () => {
+		expect(await statuses(likeWrite, 120)).toEqual(new Array(120).fill(200));
 
-		const refused = await likeReplyWrite();
+		const refused = await likeWrite();
 
 		expect(refused.status).toBe(429);
-		expect(likeReply).toHaveBeenCalledTimes(120);
+		expect(likePost).toHaveBeenCalledTimes(120);
 		expect(budgets.globalCount("community-like")).toBe(120);
 	});
 
@@ -180,12 +178,19 @@ describe("community write budgets", () => {
 		expect((await writes.post()).status).toBe(201);
 	});
 
-	it("admits thirty replies per user per hour and answers 429 for the next", async () => {
+	it("admits thirty replies per user per hour, apart from posts, and answers 429 for the next", async () => {
 		expect(await statuses(writes.comment, 31)).toEqual([
 			...new Array(30).fill(201),
 			429,
 		]);
-		expect(pushComment).toHaveBeenCalledTimes(30);
+		expect(replyCreates()).toBe(30);
+		expect(countReply).toHaveBeenCalledTimes(30);
+		expect(countReply.mock.calls[0]).toEqual([
+			{ _id: POST_ID },
+			{ $inc: { replyCount: 1 } },
+		]);
+		// Replies leave the post budget alone.
+		expect((await writes.post()).status).toBe(201);
 	});
 
 	it("stops every user once the global daily budget of a kind is used up", async () => {
@@ -209,10 +214,10 @@ describe("community write budgets", () => {
 		for (const [kind, limit] of Object.entries(globalPerDay)) {
 			expect(budgets.globalCount(kind)).toBe(limit);
 		}
-		expect(createPost).toHaveBeenCalledTimes(1);
+		expect(createPost).toHaveBeenCalledTimes(2);
+		expect(replyCreates()).toBe(1);
 		expect(createProject).toHaveBeenCalledTimes(1);
 		expect(createEvent).toHaveBeenCalledTimes(1);
-		expect(pushComment).toHaveBeenCalledTimes(1);
 	});
 
 	it("spends no budget on requests that fail validation or have no public profile", async () => {
@@ -227,29 +232,19 @@ describe("community write budgets", () => {
 	});
 });
 
-describe("community text and reply caps", () => {
-	it("caps the replies of one post inside the write itself", async () => {
-		const reply = await writes.comment();
+describe("community text caps", () => {
+	it("answers 404 for a reply to a post that is gone, and spends nothing", async () => {
+		postExists = false;
+		const gone = await writes.comment();
 
-		expect(reply.status).toBe(201);
-		expect(pushComment.mock.calls[0]?.[0]).toEqual({
+		expect(gone.status).toBe(404);
+		expect(findPost.mock.calls[0]?.[0]).toEqual({
 			_id: POST_ID,
 			status: "published",
-			ownerPublic: true,
-			"comments.499": { $exists: false },
+			deletedAt: null,
 		});
-
-		// The conditional push matched nothing although the post is there.
-		storedComments = null;
-		const full = await writes.comment();
-
-		expect(full.status).toBe(409);
-		expect(await full.json()).toEqual({
-			error: "This post has reached its reply limit.",
-		});
-
-		postExists = false;
-		expect((await writes.comment()).status).toBe(404);
+		expect(createPost).not.toHaveBeenCalled();
+		expect(budgets.counts.size).toBe(0);
 	});
 
 	it("refuses text fields and URLs over their length caps", async () => {
@@ -263,7 +258,7 @@ describe("community text and reply caps", () => {
 		};
 		const oversized = [
 			post("/feed", { body: "x".repeat(2001), type: "build-update" }),
-			post(`/feed/${POST_ID}/comments`, { body: "x".repeat(801) }),
+			post("/feed", { body: "x".repeat(2001), replyToId: POST_ID }),
 			post("/projects", { ...project, description: "x".repeat(2401) }),
 			post("/projects", { ...project, title: "x".repeat(101) }),
 			post("/projects", { ...project, demoUrl: longUrl }),

@@ -2,6 +2,7 @@ import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
 import { publicPost } from "../routes/community-public-shapes.ts";
 import { LISTED } from "../routes/community-visibility.ts";
+import { THREAD_STARTS } from "./community-threads.ts";
 import { entryBrandsOf, withEntryBrandsFrom } from "./entry-brands.ts";
 import { ENTRY_LIST_FIELDS } from "./entry-list-query.ts";
 import {
@@ -145,6 +146,18 @@ async function resolveTargets(
 	return out;
 }
 
+const when = (value: unknown) =>
+	value instanceof Date ? value : new Date(String(value));
+
+/** A reply as a signal on what its thread hangs from: a post or an item. */
+function repliedSignal(row: Row): SignalRef[] {
+	const at = when(row.createdAt);
+	const item = row.target as { itemId: string; itemType: "entry" | "news" };
+	const id = item?.itemId ?? row.rootId ?? row.replyToId;
+	const type = item?.itemType ?? "post";
+	return id ? [{ action: "comment", at, id: String(id), type }] : [];
+}
+
 /** What the account did: saves, entry page views, likes, replies, card signals. */
 async function accountSignals(userId: string): Promise<SignalRef[]> {
 	const { CommunityPost, FeedSignal, Save, View } = await import(
@@ -171,10 +184,11 @@ async function accountSignals(userId: string): Promise<SignalRef[]> {
 			.limit(100)
 			.select("_id updatedAt")
 			.lean() as Promise<Row[]>,
-		CommunityPost.find({ "comments.authorId": userId })
-			.sort({ updatedAt: -1 })
+		// The person's replies, each a sign of interest in what it answers.
+		CommunityPost.find({ authorId: userId, type: "reply" })
+			.sort({ createdAt: -1 })
 			.limit(50)
-			.select("_id updatedAt")
+			.select("createdAt replyToId rootId target")
 			.lean() as Promise<Row[]>,
 		FeedSignal.find({ userId })
 			.sort({ createdAt: -1 })
@@ -182,8 +196,6 @@ async function accountSignals(userId: string): Promise<SignalRef[]> {
 			.select("action targetType targetId createdAt")
 			.lean() as Promise<Row[]>,
 	]);
-	const when = (value: unknown) =>
-		value instanceof Date ? value : new Date(String(value));
 	return [
 		...saves.map((row) => ({
 			action: "save" as const,
@@ -203,12 +215,7 @@ async function accountSignals(userId: string): Promise<SignalRef[]> {
 			id: String(row._id),
 			type: "post" as const,
 		})),
-		...replied.map((row) => ({
-			action: "comment" as const,
-			at: when(row.updatedAt),
-			id: String(row._id),
-			type: "post" as const,
-		})),
+		...replied.flatMap(repliedSignal),
 		...stored.map((row) => ({
 			action: row.action as ForYouAction,
 			at: when(row.createdAt),
@@ -370,7 +377,7 @@ async function newsCandidates(now: Date) {
 /** Recent community posts, not the person's own. */
 async function postCandidates(now: Date, userId?: string) {
 	const { CommunityPost } = await import("@updatenight/db");
-	const posts = await CommunityPost.find(LISTED)
+	const posts = await CommunityPost.find({ ...LISTED, ...THREAD_STARTS })
 		.sort({ createdAt: -1 })
 		.limit(120)
 		.lean<CommunityPostRecord[]>();
@@ -383,7 +390,7 @@ async function postCandidates(now: Date, userId?: string) {
 				freshness: freshness(post.createdAt, now, 72),
 				key: `post:${post._id.toString()}`,
 				payload: post as unknown as Row,
-				popularity: postPopularity(post.likedBy.length, post.comments.length),
+				popularity: postPopularity(post.likedBy.length, post.replyCount ?? 0),
 				type: "post",
 			})
 		);

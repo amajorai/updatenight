@@ -1,0 +1,398 @@
+import { beforeEach, describe, expect, it, mock } from "bun:test";
+import type { Doc } from "@updatenight/db/testing/memory-mongo";
+import { memoryModel } from "../../test-fixtures/memory-model.ts";
+import { fakeBudgetDatabase } from "../../test-fixtures/public-write-budgets.ts";
+import { appWithViewer } from "../../test-fixtures/test-app.ts";
+import type { AppEnv } from "../types.ts";
+
+// Replies are posts: a reply to a post, to a reply, or to a news story or a
+// tool, its thread page, its counts and its delete, followed through an
+// in-memory store.
+
+const NEWS_ID = "aa0000000000000000000001";
+const ENTRY_ID = "aa0000000000000000000002";
+
+const POST_DEFAULTS: Doc = {
+	deletedAt: null,
+	likedBy: [],
+	ownerPublic: true,
+	replyCount: 0,
+	replyToId: null,
+	rootId: null,
+	status: "published",
+	tags: [],
+	target: null,
+};
+
+const budgets = fakeBudgetDatabase();
+const posts = memoryModel([], POST_DEFAULTS);
+const profiles = memoryModel([]);
+const news = memoryModel([]);
+const entries = memoryModel([]);
+const reactions = memoryModel([], { likedBy: [] });
+const reports = memoryModel([]);
+
+mock.module("@updatenight/db", () => ({
+	BuildEvent: memoryModel([]),
+	BuilderProfile: profiles,
+	CommunityPost: posts,
+	connectMongo: budgets.connectMongo,
+	Entry: entries,
+	ItemReaction: reactions,
+	News: news,
+	Report: reports,
+	ShowcaseProject: memoryModel([]),
+	View: budgets.View,
+}));
+
+const { community } = await import("./community.ts");
+
+type Viewer = AppEnv["Variables"]["user"];
+const session = { viewer: null as Viewer };
+const app = appWithViewer("/community", community, () => session.viewer);
+
+const ADA = { id: "user-1", email: "ada@example.test", name: "Ada" } as Viewer;
+const BEN = { id: "user-2", email: "ben@example.test", name: "Ben" } as Viewer;
+
+function reset() {
+	for (const model of [posts, profiles, news, entries, reactions, reports]) {
+		model.rows.length = 0;
+	}
+	budgets.reset();
+	session.viewer = ADA;
+	profiles.rows.push(
+		{
+			_id: "cc0000000000000000000001",
+			handle: "ada",
+			displayName: "Ada",
+			isPublic: true,
+			userId: "user-1",
+		},
+		{
+			_id: "cc0000000000000000000002",
+			handle: "ben",
+			displayName: "Ben",
+			isPublic: true,
+			userId: "user-2",
+		}
+	);
+	news.rows.push({
+		_id: NEWS_ID,
+		postedAt: new Date("2026-06-01T00:00:00.000Z"),
+		sourceName: "Example News",
+		sourceUrl: "https://news.example/story",
+		status: "published",
+		summary: "A model shipped.",
+		title: "A model shipped",
+	});
+	entries.rows.push({
+		_id: ENTRY_ID,
+		kind: "tool",
+		name: "Bun",
+		slug: "bun",
+		status: "published",
+		tagline: "A fast runtime",
+	});
+}
+
+async function send(method: string, path: string, body?: unknown) {
+	const response = await app.request(`/community${path}`, {
+		method,
+		...(body === undefined
+			? {}
+			: {
+					body: JSON.stringify(body),
+					headers: { "Content-Type": "application/json" },
+				}),
+	});
+	const text = await response.text();
+	return { body: text ? JSON.parse(text) : null, status: response.status };
+}
+
+async function post(body: Record<string, unknown>): Promise<string> {
+	const answer = await send("POST", "/feed", body);
+	expect(answer.status).toBe(201);
+	return answer.body.id;
+}
+
+function stored(id: string) {
+	return posts.rows.find((row) => row._id === id);
+}
+
+beforeEach(reset);
+
+describe("a reply to a post", () => {
+	it("is a post of type reply in the post's thread, and counts on its parent", async () => {
+		const root = await post({ body: "Shipped v1", type: "launch" });
+		session.viewer = BEN;
+		const first = await send("POST", "/feed", {
+			body: "Congrats",
+			replyToId: root,
+			type: "launch",
+		});
+		expect(first.status).toBe(201);
+		expect(first.body.post).toMatchObject({
+			author: { handle: "ben", name: "Ben" },
+			body: "Congrats",
+			replyCount: 0,
+			replyToId: root,
+			rootId: root,
+			target: null,
+			type: "reply",
+		});
+		session.viewer = ADA;
+		const answer = await post({ body: "Thanks", replyToId: first.body.id });
+
+		expect(stored(root)?.replyCount).toBe(1);
+		expect(stored(first.body.id)?.replyCount).toBe(1);
+		expect(stored(answer)).toMatchObject({
+			replyToId: first.body.id,
+			rootId: root,
+			type: "reply",
+		});
+	});
+
+	it("stays out of the feed, which lists only posts that start threads", async () => {
+		const root = await post({ body: "Shipped v1", type: "launch" });
+		await post({ body: "Nice", replyToId: root });
+		const feed = await send("GET", "/feed");
+		expect(feed.body.total).toBe(1);
+		expect(feed.body.items.map((item: { id: string }) => item.id)).toEqual([
+			root,
+		]);
+		expect(feed.body.items[0].replyCount).toBe(1);
+	});
+
+	it("refuses a missing parent, a post and an item at once, and no profile", async () => {
+		const missing = await send("POST", "/feed", {
+			body: "Hi",
+			replyToId: "bb0000000000000000000009",
+		});
+		expect(missing.status).toBe(404);
+		const both = await send("POST", "/feed", {
+			body: "Hi",
+			replyToId: "bb0000000000000000000009",
+			target: { itemId: NEWS_ID, itemType: "news" },
+		});
+		expect(both.status).toBe(400);
+		session.viewer = {
+			id: "user-9",
+			email: "x@example.test",
+			name: "X",
+		} as Viewer;
+		const root = posts.rows.length;
+		const noProfile = await send("POST", "/feed", {
+			body: "Hi",
+			target: { itemId: NEWS_ID, itemType: "news" },
+		});
+		expect(noProfile.status).toBe(409);
+		expect(posts.rows.length).toBe(root);
+	});
+});
+
+describe("a reply to a news story or a tool", () => {
+	it("hangs from the item, counts on it and lists under it", async () => {
+		const first = await post({
+			body: "Big news",
+			target: { itemId: NEWS_ID, itemType: "news" },
+		});
+		session.viewer = BEN;
+		const answer = await post({ body: "Agreed", replyToId: first });
+		expect(stored(first)).toMatchObject({
+			replyToId: null,
+			rootId: null,
+			target: { itemId: NEWS_ID, itemType: "news" },
+		});
+		// An answer in an item's thread keeps the item, not a post, as its root.
+		expect(stored(answer)).toMatchObject({
+			replyToId: first,
+			rootId: null,
+			target: { itemId: NEWS_ID, itemType: "news" },
+		});
+
+		const counts = await send(
+			"GET",
+			`/items/reactions?ids=news:${NEWS_ID},entry:${ENTRY_ID}`
+		);
+		expect(counts.body.items).toEqual({
+			[`news:${NEWS_ID}`]: { likeCount: 0, liked: false, replyCount: 1 },
+		});
+
+		const thread = await send("GET", `/items/news/${NEWS_ID}/replies`);
+		expect(thread.status).toBe(200);
+		expect(thread.body.item).toMatchObject({
+			path: `/news/${NEWS_ID}`,
+			source: "Example News",
+			target: { itemId: NEWS_ID, itemType: "news" },
+			title: "A model shipped",
+		});
+		expect(thread.body.replies.total).toBe(1);
+		expect(thread.body.replies.items[0]).toMatchObject({
+			moreReplies: 0,
+			post: { id: first, replyCount: 1 },
+			preview: [{ id: answer, body: "Agreed" }],
+		});
+	});
+
+	it("names the entry's page and refuses an item that is not published", async () => {
+		await post({
+			body: "Love it",
+			target: { itemId: ENTRY_ID, itemType: "entry" },
+		});
+		const thread = await send("GET", `/items/entry/${ENTRY_ID}/replies`);
+		expect(thread.body.item).toMatchObject({
+			kind: "tool",
+			path: "/tools/bun",
+		});
+		const missing = await send("POST", "/feed", {
+			body: "Hi",
+			target: { itemId: "aa0000000000000000000099", itemType: "entry" },
+		});
+		expect(missing.status).toBe(404);
+		const page = await send(
+			"GET",
+			"/items/entry/aa0000000000000000000099/replies"
+		);
+		expect(page.status).toBe(404);
+	});
+});
+
+describe("a post's page", () => {
+	it("has the chain above the post, the post and its replies with previews", async () => {
+		const root = await post({ body: "Root", type: "discussion" });
+		const first = await post({ body: "First", replyToId: root });
+		const answers: string[] = [];
+		for (const body of ["A1", "A2", "A3"]) {
+			answers.push(await post({ body, replyToId: first }));
+		}
+		const second = await post({ body: "Second", replyToId: root });
+
+		const page = await send("GET", `/posts/${root}`);
+		expect(page.status).toBe(200);
+		expect(page.body.ancestors).toEqual([]);
+		expect(page.body.item).toBeNull();
+		expect(page.body.post).toMatchObject({ id: root, replyCount: 2 });
+		expect(page.body.replies.total).toBe(2);
+		const [one, two] = page.body.replies.items;
+		expect(one.post.id).toBe(first);
+		expect(one.preview.map((p: { body: string }) => p.body)).toEqual([
+			"A1",
+			"A2",
+		]);
+		expect(one.moreReplies).toBe(1);
+		expect(two).toMatchObject({
+			moreReplies: 0,
+			post: { id: second },
+			preview: [],
+		});
+
+		const deep = await send("GET", `/posts/${answers[2]}`);
+		expect(deep.body.ancestors.map((p: { id: string }) => p.id)).toEqual([
+			root,
+			first,
+		]);
+		expect(deep.body.post).toMatchObject({ body: "A3", type: "reply" });
+
+		const more = await send("GET", `/posts/${first}/replies?limit=2&page=2`);
+		expect(
+			more.body.items.map((r: { post: { body: string } }) => r.post.body)
+		).toEqual(["A3"]);
+		expect(JSON.stringify(page.body)).not.toContain("user-1");
+	});
+
+	it("is 404 for a missing or hidden post, and shows a hidden parent as unavailable", async () => {
+		const root = await post({ body: "Root" });
+		const reply = await post({ body: "Reply", replyToId: root });
+		expect((await send("GET", "/posts/bb0000000000000000000009")).status).toBe(
+			404
+		);
+		expect((await send("GET", "/posts/not-an-id")).status).toBe(404);
+		const row = stored(root);
+		if (row) {
+			row.status = "hidden";
+		}
+		expect((await send("GET", `/posts/${root}`)).status).toBe(404);
+		const page = await send("GET", `/posts/${reply}`);
+		expect(page.body.ancestors).toEqual([
+			expect.objectContaining({ gone: "unavailable", id: root }),
+		]);
+	});
+
+	it("lets anyone like a reply", async () => {
+		const root = await post({ body: "Root" });
+		const reply = await post({ body: "Reply", replyToId: root });
+		session.viewer = BEN;
+		const like = await send("POST", `/feed/${reply}/like`);
+		expect(like.body).toEqual({ liked: true, likeCount: 1 });
+		const page = await send("GET", `/posts/${root}`);
+		expect(page.body.replies.items[0].post).toMatchObject({
+			liked: true,
+			likeCount: 1,
+		});
+	});
+});
+
+describe("deleting a post", () => {
+	it("removes a reply without answers and takes it off its parent's count", async () => {
+		const root = await post({ body: "Root" });
+		const reply = await post({ body: "Oops", replyToId: root });
+		session.viewer = BEN;
+		expect((await send("DELETE", `/posts/${reply}`)).status).toBe(404);
+		session.viewer = ADA;
+		expect((await send("DELETE", `/posts/${reply}`)).body).toEqual({
+			deleted: true,
+		});
+		expect(stored(reply)).toBeUndefined();
+		expect(stored(root)?.replyCount).toBe(0);
+	});
+
+	it("keeps a post with replies as a deleted mark, removed with its last reply", async () => {
+		const root = await post({ body: "Root" });
+		session.viewer = BEN;
+		const reply = await post({ body: "Answer", replyToId: root });
+		session.viewer = ADA;
+		await send("DELETE", `/posts/${root}`);
+
+		const page = await send("GET", `/posts/${root}`);
+		expect(page.status).toBe(200);
+		expect(page.body.post).toMatchObject({
+			author: { handle: "", name: "" },
+			body: "",
+			gone: "deleted",
+			likeCount: 0,
+		});
+		expect(page.body.replies.items[0].post.id).toBe(reply);
+		expect((await send("GET", "/feed")).body.total).toBe(0);
+
+		session.viewer = BEN;
+		await send("DELETE", `/posts/${reply}`);
+		expect(stored(root)).toBeUndefined();
+		expect((await send("GET", `/posts/${root}`)).status).toBe(404);
+	});
+});
+
+describe("a profile's replies", () => {
+	it("lists the person's replies under what each answers", async () => {
+		const root = await post({ body: "Root" });
+		session.viewer = BEN;
+		const reply = await post({ body: "Nice", replyToId: root });
+		const itemReply = await post({
+			body: "On the news",
+			target: { itemId: NEWS_ID, itemType: "news" },
+		});
+		const person = await send("GET", "/people/ben");
+		expect(person.body.posts).toEqual([]);
+		expect(person.body.replies).toEqual([
+			expect.objectContaining({
+				item: expect.objectContaining({ title: "A model shipped" }),
+				parent: null,
+				reply: expect.objectContaining({ id: itemReply }),
+			}),
+			expect.objectContaining({
+				item: null,
+				parent: expect.objectContaining({ body: "Root", id: root }),
+				reply: expect.objectContaining({ id: reply }),
+			}),
+		]);
+	});
+});

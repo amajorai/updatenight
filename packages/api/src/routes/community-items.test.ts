@@ -10,21 +10,17 @@ import {
 import { parseItemKeys } from "./community-item-routes.ts";
 import {
 	calls,
-	comment,
 	id,
 	NOW,
-	publicProfile,
 	resetCommunityFixtures,
 	results,
 	send,
-	sequence,
 	session,
 	signedIn,
 } from "./community-public.fixtures.ts";
 
 const STORY = "66db00000000000000000101";
 const TOOL = "66db00000000000000000102";
-const FIRST_REPLY = "66db00000000000000000110";
 
 beforeAll(() => {
 	setSystemTime(NOW);
@@ -52,9 +48,12 @@ describe("the rows a count request names", () => {
 describe("likes and replies on news and tools in the feed", () => {
 	it("gives the counts of the rows on screen, with the viewer's like, and no ids", async () => {
 		session.viewer = signedIn;
+		results["CommunityPost.aggregate"] = [
+			{ _id: { itemId: STORY, itemType: "news" }, count: 2 },
+			{ _id: { itemId: TOOL, itemType: "entry" }, count: 1 },
+		];
 		results["ItemReaction.find"] = [
 			{
-				comments: [comment(1), comment(2)],
 				itemId: STORY,
 				itemType: "news",
 				likedBy: ["user-1", "user-9"],
@@ -69,7 +68,29 @@ describe("likes and replies on news and tools in the feed", () => {
 		expect(response.status).toBe(200);
 		expect(JSON.parse(text)).toEqual({
 			items: {
-				[`news:${STORY}`]: { commentCount: 2, liked: true, likeCount: 2 },
+				[`news:${STORY}`]: { liked: true, likeCount: 2, replyCount: 2 },
+				[`entry:${TOOL}`]: { liked: false, likeCount: 0, replyCount: 1 },
+			},
+		});
+		const [pipeline] = calls["CommunityPost.aggregate"]?.[0] as [
+			Record<string, unknown>[],
+		];
+		expect(pipeline[0]).toEqual({
+			$match: {
+				$or: [
+					{
+						"target.itemId": STORY,
+						"target.itemType": "news",
+						replyToId: null,
+					},
+					{
+						"target.itemId": TOOL,
+						"target.itemType": "entry",
+						replyToId: null,
+					},
+				],
+				deletedAt: null,
+				status: "published",
 			},
 		});
 		expect(calls["ItemReaction.find"]?.[0]?.[0]).toEqual({
@@ -125,124 +146,15 @@ describe("likes and replies on news and tools in the feed", () => {
 		expect(calls["ItemReaction.findOneAndUpdate"]).toBeUndefined();
 	});
 
-	it("lists the replies of a story, and none for a row nobody answered", async () => {
-		session.viewer = signedIn;
-		results["ItemReaction.findOne"] = sequence(
-			{
-				comments: [
-					{ ...comment(1), _id: id(FIRST_REPLY), likedBy: ["user-1"] },
-					comment(2),
-				],
-			},
-			null
+	it("refuses replies of a wrong kind or id, and of a row that is not published", async () => {
+		expect((await send("GET", `/items/post/${STORY}/replies`)).status).toBe(
+			400
 		);
-		const answered = await send("GET", `/items/news/${STORY}/comments`);
-		const body = (await answered.json()) as {
-			commentCount: number;
-			items: Record<string, unknown>[];
-		};
-
-		expect(body.commentCount).toBe(2);
-		expect(body.items[0]).toMatchObject({
-			authorLiked: false,
-			byAuthor: false,
-			id: FIRST_REPLY,
-			liked: true,
-			likeCount: 1,
-		});
-		expect(
-			await (await send("GET", `/items/entry/${TOOL}/comments`)).json()
-		).toEqual({ commentCount: 0, items: [] });
-	});
-
-	it("saves a reply to a tool under the replier's public profile", async () => {
-		session.viewer = signedIn;
-		results["BuilderProfile.findOne"] = publicProfile;
-		results["Entry.exists"] = { _id: id(TOOL) };
-		results["ItemReaction.findOneAndUpdate"] = {
-			comments: [
-				comment(1),
-				{
-					_id: id("66db00000000000000000111"),
-					authorHandle: "ada-builds",
-					authorId: "user-1",
-					authorName: "Ada",
-					body: "Using it daily",
-					createdAt: NOW,
-				},
-			],
-		};
-		const response = await send("POST", `/items/entry/${TOOL}/comments`, {
-			body: "Using it daily",
-		});
-		const body = (await response.json()) as {
-			comment: Record<string, unknown>;
-			commentCount: number;
-		};
-
-		expect(response.status).toBe(201);
-		expect(body.commentCount).toBe(2);
-		expect(body.comment).toMatchObject({
-			author: { handle: "ada-builds", name: "Ada" },
-			body: "Using it daily",
-		});
-		expect(calls["ItemReaction.updateOne"]?.[0]).toEqual([
-			{ itemId: TOOL, itemType: "entry" },
-			{ $setOnInsert: { comments: [], likedBy: [] } },
-			{ upsert: true },
-		]);
-		const [filter, update] = calls["ItemReaction.findOneAndUpdate"]?.[0] ?? [];
-		expect(filter).toEqual({
-			"comments.499": { $exists: false },
-			itemId: TOOL,
-			itemType: "entry",
-		});
-		expect(update).toEqual({
-			$push: {
-				comments: {
-					authorHandle: "ada-builds",
-					authorId: "user-1",
-					authorName: "Ada",
-					body: "Using it daily",
-				},
-			},
-		});
-	});
-
-	it("asks for a public profile before a reply", async () => {
-		session.viewer = signedIn;
-		results["BuilderProfile.findOne"] = null;
-		const response = await send("POST", `/items/news/${STORY}/comments`, {
-			body: "Hi",
-		});
-
-		expect(response.status).toBe(409);
-		expect(calls["ItemReaction.findOneAndUpdate"]).toBeUndefined();
-	});
-
-	it("likes a reply under a story", async () => {
-		session.viewer = signedIn;
-		results["ItemReaction.findOne"] = sequence(
-			{ comments: [{ ...comment(1), likedBy: [] }] },
-			{ comments: [{ ...comment(1), likedBy: ["user-1"] }] }
+		expect((await send("GET", "/items/news/nope/replies")).status).toBe(400);
+		results["News.findOne"] = null;
+		expect((await send("GET", `/items/news/${STORY}/replies`)).status).toBe(
+			404
 		);
-		const response = await send(
-			"POST",
-			`/items/news/${STORY}/comments/${FIRST_REPLY}/like`
-		);
-
-		expect(await response.json()).toEqual({
-			authorLiked: false,
-			liked: true,
-			likeCount: 1,
-		});
-		expect(calls["ItemReaction.updateOne"]?.[0]).toEqual([
-			{
-				"comments._id": FIRST_REPLY,
-				itemId: STORY,
-				itemType: "news",
-			},
-			{ $addToSet: { "comments.$.likedBy": "user-1" } },
-		]);
+		expect(calls["CommunityPost.find"]).toBeUndefined();
 	});
 });

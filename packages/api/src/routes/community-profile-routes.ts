@@ -7,6 +7,7 @@ import type {
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { Hono } from "hono";
 import { publicProfileInputSchema } from "../lib/community-schemas.ts";
+import { profileReplies, THREAD_STARTS } from "../lib/community-threads.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import {
@@ -136,6 +137,9 @@ community.put(
 	}
 );
 
+/** The latest replies a profile shows, each under what it answers. */
+const PROFILE_REPLIES = 10;
+
 community.get("/people/:handle", async (c) => {
 	const handle = c.req.param("handle").toLowerCase();
 	const { BuilderProfile, CommunityPost, ShowcaseProject } = await import(
@@ -148,7 +152,8 @@ community.get("/people/:handle", async (c) => {
 	if (!profile) {
 		return c.json({ error: "Profile not found." }, 404);
 	}
-	const [projects, posts] = await Promise.all([
+	const viewerId = c.get("user")?.id;
+	const [projects, posts, replies] = await Promise.all([
 		ShowcaseProject.find({
 			ownerId: profile.userId,
 			...LISTED,
@@ -159,15 +164,18 @@ community.get("/people/:handle", async (c) => {
 		CommunityPost.find({
 			authorId: profile.userId,
 			...LISTED,
+			...THREAD_STARTS,
 		})
 			.sort({ createdAt: -1 })
 			.limit(6)
 			.lean<CommunityPostRecord[]>(),
+		profileReplies(profile.userId, PROFILE_REPLIES, viewerId),
 	]);
 	return c.json({
 		profile: publicProfile(profile),
 		projects: projects.map(publicProject),
-		posts: posts.map((post) => publicPost(post)),
+		posts: posts.map((post) => publicPost(post, viewerId)),
+		replies,
 	});
 });
 

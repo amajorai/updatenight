@@ -16,7 +16,8 @@ export async function reportedPostIds(
 		const { Report } = await import("@updatenight/db");
 		const ids = (await Report.distinct("targetId", {
 			reporterId: userId,
-			targetType: "post",
+			// "reply" reports predate replies as posts and name the reply's id.
+			targetType: { $in: ["post", "reply"] },
 		})) as unknown[];
 		return ids.filter(
 			(id): id is string => typeof id === "string" && isObjectId(id)

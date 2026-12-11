@@ -24,34 +24,34 @@ const resolveSchema = z.object({
 	action: z.enum(["dismiss", "resolve", "hide"]),
 });
 
-// Hides a reported post or removes a reported reply from its post. News
+// Hides a reported post or reply (a reply is a post; an older "reply" report
+// names it by the same id) and takes it off its parent's reply count. News
 // stories and catalog entries are edited by hand, so they stay as they are.
 async function hideTarget(
 	targetType: ReportTarget,
-	targetId: string,
-	postId: string | null | undefined
+	targetId: string
 ): Promise<boolean> {
-	const { CommunityPost } = await import("@updatenight/db");
-	if (targetType === "post" && isObjectId(targetId)) {
-		const result = await CommunityPost.updateOne(
-			{ _id: targetId },
-			{ $set: { status: "hidden" } }
-		);
-		return result.matchedCount > 0;
-	}
 	if (
-		targetType === "reply" &&
-		postId &&
-		isObjectId(postId) &&
-		isObjectId(targetId)
+		!((targetType === "post" || targetType === "reply") && isObjectId(targetId))
 	) {
-		const result = await CommunityPost.updateOne(
-			{ _id: postId },
-			{ $pull: { comments: { _id: targetId } } }
-		);
-		return result.modifiedCount > 0;
+		return false;
 	}
-	return false;
+	const { CommunityPost } = await import("@updatenight/db");
+	const shown = await CommunityPost.findOneAndUpdate(
+		{ _id: targetId, status: "published" },
+		{ $set: { status: "hidden" } }
+	)
+		.select("deletedAt replyToId")
+		.lean<{ deletedAt?: Date | null; replyToId?: string | null } | null>();
+	if (shown?.replyToId && !shown.deletedAt) {
+		await CommunityPost.updateOne(
+			{ _id: shown.replyToId },
+			{ $inc: { replyCount: -1 } }
+		);
+	}
+	return (
+		Boolean(shown) || Boolean(await CommunityPost.exists({ _id: targetId }))
+	);
 }
 
 /**
@@ -94,9 +94,7 @@ adminReports.post(
 			return c.json({ error: "No open reports for this target" }, 404);
 		}
 		const hidden =
-			action === "hide"
-				? await hideTarget(targetType, targetId, open.postId)
-				: false;
+			action === "hide" ? await hideTarget(targetType, targetId) : false;
 		const result = await Report.updateMany(where, {
 			$set: {
 				status: action === "dismiss" ? "dismissed" : "resolved",
