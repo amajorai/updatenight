@@ -6,7 +6,6 @@ import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
 import { forYouPage, type SignalRef } from "../lib/for-you-data.ts";
 import { reportedPostIds } from "../lib/reported-posts.ts";
-import { trendingPage } from "../lib/trending-feed.ts";
 import {
 	MAX_PICKS,
 	mergePicks,
@@ -15,6 +14,7 @@ import {
 	resolvePicks,
 	type StoredPick,
 } from "../lib/self-library-picks.ts";
+import { trendingPage } from "../lib/trending-feed.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
