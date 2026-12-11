@@ -52,7 +52,7 @@ function Prose({ title, children }: { title: string; children: ReactNode }) {
 			<h2 className="mb-2.5 font-medium text-[15px] text-foreground tracking-[-0.01em]">
 				{title}
 			</h2>
-			<div className="text-[15.5px] text-foreground/70 leading-[1.7]">
+			<div className="break-words text-[15.5px] text-foreground/70 leading-[1.7]">
 				{children}
 			</div>
 		</section>
@@ -110,8 +110,10 @@ function Facts({ entry }: { entry: EntryDetail }) {
 		<dl className="divide-y divide-border rounded-2xl border border-border text-[14px]">
 			{rows.map(([label, value]) => (
 				<div className="flex justify-between gap-4 px-4 py-3" key={label}>
-					<dt className="text-foreground/50">{label}</dt>
-					<dd className="truncate text-right text-foreground">{value}</dd>
+					<dt className="shrink-0 text-foreground/50">{label}</dt>
+					<dd className="min-w-0 truncate text-right text-foreground">
+						{value}
+					</dd>
 				</div>
 			))}
 		</dl>
@@ -201,8 +203,8 @@ export function EntryPage({
 
 			<Showcase entry={entry} />
 
-			<div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
-				<div className="max-w-[680px] space-y-9">
+			<div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16">
+				<div className="min-w-0 max-w-[680px] space-y-9">
 					{entry.description && (
 						<Prose title="About">
 							<p className="whitespace-pre-wrap">{entry.description}</p>
@@ -253,7 +255,7 @@ export function EntryPage({
 						</div>
 					)}
 				</div>
-				<aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+				<aside className="min-w-0 space-y-5 lg:sticky lg:top-6 lg:self-start">
 					<Facts entry={entry} />
 					{entry.categories.length > 0 && (
 						<div className="flex flex-wrap gap-1.5">
