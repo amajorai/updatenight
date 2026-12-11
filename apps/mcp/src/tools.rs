@@ -9,6 +9,8 @@ mod validation;
 const SEARCH_UI_HTML: &str = include_str!("ui/search.html");
 const SEARCH_UI_URI: &str = "ui://updatenight/search";
 const NEWS_PAGE_SIZE: u32 = 200;
+const USAGE_RANKS: &[&str] = &["tokens", "spend"];
+const USAGE_PERIODS: &[&str] = &["day", "week", "all"];
 const CATEGORY_LIST_MAX: u32 = 100;
 const ENTRY_KINDS: &[&str] = &["tool", "skill", "mcp", "component-library", "component"];
 const CATEGORIES: &[&str] = &[
@@ -71,6 +73,22 @@ pub struct ListByCategoryParams {
     pub category: String,
     pub limit: Option<u32>,
     pub offset: Option<u32>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct UsageLeaderboardParams {
+    /// "tokens" (default) or "spend".
+    pub rank: Option<String>,
+    /// "day" (today, UTC), "week" (default, the last 7 days) or "all".
+    pub period: Option<String>,
+    /// Rows to return, 1 to 100 (default 25).
+    pub limit: Option<u32>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct UserUsageParams {
+    /// The profile handle, as in updatenight.com/people/<handle>.
+    pub handle: String,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]

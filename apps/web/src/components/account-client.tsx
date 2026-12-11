@@ -20,8 +20,10 @@ import {
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { SignInMethods } from "@/src/components/sign-in-methods";
+import { TokenUsageSettings } from "@/src/components/usage/token-usage-settings";
 import { apiBase } from "@/src/lib/api-base";
 import { updateProfileAction } from "@/src/lib/profile-actions";
+import type { MyUsage } from "@/src/lib/usage";
 
 /** The small label over a field of the profile form. */
 const FIELD_LABEL = "mb-1.5 block text-[13px] text-muted-foreground";
@@ -118,9 +120,12 @@ function getUsageBarClass(pct: number): string {
 }
 
 export function AccountClient({
+	tokenUsage = null,
 	user,
 	usage,
 }: {
+	/** Token usage sharing; null when the API could not say. */
+	tokenUsage?: MyUsage | null;
 	user: UserData;
 	usage: UsageData | null;
 }) {
@@ -439,6 +444,8 @@ export function AccountClient({
 					)}
 				</section>
 			</div>
+
+			{tokenUsage && <TokenUsageSettings initial={tokenUsage} />}
 		</PageShell>
 	);
 }

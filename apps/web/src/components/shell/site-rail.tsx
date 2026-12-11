@@ -5,6 +5,7 @@ import {
 	Blocks,
 	Bookmark,
 	BookOpen,
+	ChartColumn,
 	Folder,
 	House,
 	Layers,
@@ -27,6 +28,7 @@ import {
 	HOME_HREF,
 	isActive,
 	isItemActive,
+	LEADERBOARD_NAV,
 	type NavItem,
 	PRIMARY_NAV,
 	RAIL_ACTION,
@@ -61,6 +63,7 @@ const ICONS: Record<string, LucideIcon> = {
 	"/talent": Users,
 	"/stacks": Blocks,
 	"/events": Trophy,
+	[LEADERBOARD_NAV.href]: ChartColumn,
 	"/search": Search,
 	[SAVED_HREF]: Bookmark,
 	"/profile": User,
@@ -136,7 +139,14 @@ function StackLink({ pathname }: { pathname: string }) {
  * the wheel still scrolls the page while the pointer is over it. It takes
  * the height of that area, which is the window less the invite banner.
  */
-export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
+export function SiteRail({
+	leaderboardOpen = false,
+	signedInHint,
+}: {
+	/** Whether anybody is on the token leaderboard; no link until then. */
+	leaderboardOpen?: boolean;
+	signedInHint: boolean;
+}) {
 	const pathname = usePathname() ?? "/";
 	const { signedIn, viewer } = useViewer(signedInHint);
 	const rail = useRef<HTMLElement>(null);
@@ -196,6 +206,9 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 					{[...PRIMARY_NAV, ...COMMUNITY_NAV].map((item) => (
 						<RailLink item={item} key={item.href} pathname={pathname} />
 					))}
+					{leaderboardOpen && (
+						<RailLink item={LEADERBOARD_NAV} pathname={pathname} />
+					)}
 					<button
 						aria-current={searching ? "page" : undefined}
 						className={RAIL_ITEM}
