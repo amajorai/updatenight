@@ -1,7 +1,9 @@
 "use client";
 
+import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowRight, Gift, X } from "lucide-react";
 import Link from "next/link";
+import { PAGE_FRAME } from "@/src/components/page-shell";
 import "./referral.css";
 
 /**
@@ -21,7 +23,7 @@ export function InviteBanner({
 			aria-label="Invitation from a friend"
 			className="un-invite-banner relative shrink-0 text-white"
 		>
-			<div className="mx-auto flex h-11 max-w-6xl items-center gap-3 px-4 sm:px-6">
+			<div className={cn(PAGE_FRAME, "flex h-11 items-center gap-3")}>
 				<span
 					aria-hidden="true"
 					className="grid size-6 shrink-0 place-items-center rounded-full bg-white/12"

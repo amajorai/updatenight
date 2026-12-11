@@ -15,6 +15,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
 
 interface FormState {
 	adCopy: string;
@@ -86,7 +87,7 @@ export function OnboardForm() {
 
 	if (!token) {
 		return (
-			<div className="container mx-auto max-w-lg px-4 py-12">
+			<PageShell className="max-w-lg" width="narrow">
 				<Card>
 					<CardHeader>
 						<CardTitle>Invalid link</CardTitle>
@@ -96,13 +97,13 @@ export function OnboardForm() {
 						</CardDescription>
 					</CardHeader>
 				</Card>
-			</div>
+			</PageShell>
 		);
 	}
 
 	if (done) {
 		return (
-			<div className="container mx-auto max-w-lg px-4 py-12">
+			<PageShell className="max-w-lg" width="narrow">
 				<Card>
 					<CardHeader>
 						<CardTitle>You&apos;re set!</CardTitle>
@@ -112,12 +113,12 @@ export function OnboardForm() {
 						</CardDescription>
 					</CardHeader>
 				</Card>
-			</div>
+			</PageShell>
 		);
 	}
 
 	return (
-		<div className="container mx-auto max-w-lg px-4 py-12">
+		<PageShell className="max-w-lg" width="narrow">
 			<div className="mb-6">
 				<PageHeader title="Sponsorship setup" />
 			</div>
@@ -247,6 +248,6 @@ export function OnboardForm() {
 					</form>
 				</CardContent>
 			</Card>
-		</div>
+		</PageShell>
 	);
 }

@@ -2,9 +2,11 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
+import { cn } from "@updatenight/ui/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/src/components/page-header";
+import { PAGE_FRAME } from "@/src/components/page-shell";
 import { authClient } from "@/src/lib/auth-client";
 
 export function DeviceContent() {
@@ -49,8 +51,10 @@ export function DeviceContent() {
 	}
 
 	return (
-		<div className="flex h-full items-center justify-center">
-			<div className="w-full max-w-md p-6">
+		<div
+			className={cn(PAGE_FRAME, "flex h-full items-center justify-center py-6")}
+		>
+			<div className="w-full max-w-md">
 				<div className="mb-6">
 					<PageHeader
 						subtitle="Enter the code shown in your terminal"

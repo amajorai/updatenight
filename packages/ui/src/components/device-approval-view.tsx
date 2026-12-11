@@ -1,5 +1,7 @@
 import { Button } from "@updatenight/ui/components/button";
 import type { DeviceRequest } from "@updatenight/ui/lib/device-approval";
+import { PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
+import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 
 /**
@@ -34,8 +36,10 @@ export function DeviceApprovalView({
 		actionError ?? (request.state === "refused" ? request.message : null);
 
 	return (
-		<div className="flex h-full items-center justify-center">
-			<div className="w-full max-w-md p-6">
+		<div
+			className={cn(PAGE_FRAME, "flex h-full items-center justify-center py-6")}
+		>
+			<div className="w-full max-w-md">
 				<div className="mb-6">{header}</div>
 				<div className="mb-6">
 					<p className="text-center font-bold font-mono text-lg tracking-widest">

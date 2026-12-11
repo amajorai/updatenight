@@ -3,6 +3,8 @@
 import { Button } from "@updatenight/ui/components/button";
 import Loader from "@updatenight/ui/components/loader";
 import { Separator } from "@updatenight/ui/components/separator";
+import { PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
+import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 
 /** Props of the link to the other auth page; each app renders its own router link. */
@@ -28,7 +30,10 @@ export interface AuthFormFrameProps {
 	renderSwitchLink: (props: AuthSwitchLinkProps) => ReactNode;
 }
 
-/** Page frame of the sign in and sign up forms. */
+/**
+ * Page frame of the sign in and sign up forms: the site's one page frame,
+ * with the form centred in it at a reading width.
+ */
 export function AuthFormLayout({
 	alternative,
 	children,
@@ -51,8 +56,10 @@ export function AuthFormLayout({
 	}
 
 	return (
-		<div className="flex h-full items-center justify-center">
-			<div className="w-full max-w-md p-6">
+		<div
+			className={cn(PAGE_FRAME, "flex h-full items-center justify-center py-6")}
+		>
+			<div className="w-full max-w-md">
 				<div className="mb-6">{header}</div>
 
 				{notice}

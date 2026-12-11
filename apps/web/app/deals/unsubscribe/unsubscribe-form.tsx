@@ -10,9 +10,9 @@ import {
 } from "@updatenight/ui/components/card";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
+import { PageShell } from "@/src/components/page-shell";
 
 const API = process.env.NEXT_PUBLIC_SERVER_URL;
-const SHELL = "container mx-auto max-w-lg px-4 py-12";
 
 interface Contact {
 	email: string | null;
@@ -36,7 +36,7 @@ function Notice({
 	title: string;
 }) {
 	return (
-		<div className={SHELL}>
+		<PageShell className="max-w-lg" width="narrow">
 			<Card>
 				<CardHeader>
 					<CardTitle>{title}</CardTitle>
@@ -44,7 +44,7 @@ function Notice({
 				</CardHeader>
 				{children && <CardContent>{children}</CardContent>}
 			</Card>
-		</div>
+		</PageShell>
 	);
 }
 
