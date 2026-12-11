@@ -236,7 +236,8 @@ describe("arrange", () => {
 		const at = rows
 			.map((row, index) => (row.key.startsWith("news:d") ? index : -1))
 			.filter((index) => index >= 0);
-		expect(at).toEqual([0, 4, 8]);
+		// Four other rows between each, then the outlet comes back first.
+		expect(at).toEqual([0, 5, 10]);
 	});
 
 	it("gives every fifth row to something outside the taste", () => {
