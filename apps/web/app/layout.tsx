@@ -32,6 +32,7 @@ import { staleCodeGuardScript } from "@/src/lib/fresh/stale-code-guard";
 import { isOfflineSwitchedOff, OFFLINE_SWITCH } from "@/src/lib/offline/config";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { SITE_HOST, SITE_URL } from "@/src/lib/site";
+import { isLeaderboardOpen } from "@/src/lib/usage-server";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
@@ -97,7 +98,10 @@ export default async function RootLayout({
 	children: React.ReactNode;
 	modal: React.ReactNode;
 }) {
-	const signedInHint = await hasSessionCookie();
+	const [signedInHint, leaderboardOpen] = await Promise.all([
+		hasSessionCookie(),
+		isLeaderboardOpen(),
+	]);
 	return (
 		<html
 			className={`${GeistSans.variable} ${displaySerif.variable}`}
@@ -140,7 +144,10 @@ export default async function RootLayout({
 										{/* The rail and the page share one centred row, so the
 										    rail sits beside the content, not at the window edge. */}
 										<div className="mx-auto flex w-full flex-1 group-data-[shell=site]/shell:max-w-[1440px]">
-											<SiteRail signedInHint={signedInHint} />
+											<SiteRail
+												leaderboardOpen={leaderboardOpen}
+												signedInHint={signedInHint}
+											/>
 											<div className="flex min-w-0 flex-1 flex-col">
 												{children}
 												<FooterGate>
@@ -151,7 +158,10 @@ export default async function RootLayout({
 									</main>
 								</div>
 							</div>
-							<BottomNav signedInHint={signedInHint} />
+							<BottomNav
+								leaderboardOpen={leaderboardOpen}
+								signedInHint={signedInHint}
+							/>
 							<AgentLauncher signedInHint={signedInHint} />
 						</ShellFrame>
 					</div>

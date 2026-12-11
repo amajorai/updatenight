@@ -1,6 +1,7 @@
 import type { CatalogStoreEntry } from "@updatenight/types/catalog-store";
 import type { CatalogEntryKind } from "@updatenight/types/entry";
 import type { EntryFilters, Pagination } from "./api.ts";
+import type { UsageGrouping } from "./usage/report.ts";
 
 /** One parsed command line: what to run and with which settings. */
 export type CliCommand =
@@ -29,6 +30,13 @@ export type CliCommand =
 			readonly limit: number;
 			readonly page: number;
 			readonly json: boolean;
+	  }
+	| {
+			readonly command: "usage";
+			readonly by: UsageGrouping | null;
+			readonly days: number;
+			readonly json: boolean;
+			readonly sync: boolean;
 	  }
 	| {
 			readonly command: "item-files";
