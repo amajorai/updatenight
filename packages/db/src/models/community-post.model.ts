@@ -2,7 +2,8 @@ import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
-const commentSchema = new Schema(
+/** A reply, as posts and the automatic feed rows (news, tools) keep them. */
+export const commentSchema = new Schema(
 	{
 		authorId: { type: String, required: true },
 		authorHandle: { type: String, required: true },

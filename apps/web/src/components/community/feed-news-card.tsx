@@ -23,6 +23,7 @@ import { storyMedia } from "@/src/lib/media";
 import { sourceHost, withRef } from "@/src/lib/news";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
+import { ItemActions } from "./item-actions";
 
 /**
  * One row of the home feed: who on the left, what they say on the right.
@@ -82,11 +83,17 @@ function SourceTile({ story }: { story: NewsStory }) {
  * No box around it. The rest of the row opens the story.
  */
 export function FeedNewsCard({
+	authenticated,
 	priority,
 	reason,
 	story,
 	surface = "feed",
 }: {
+	/**
+	 * Whether the viewer is signed in. Given in the feed, where a story takes
+	 * likes and replies like a post; left out, the row has no actions.
+	 */
+	authenticated?: boolean;
 	/** Load the first picture at once: for the first story, which is on screen. */
 	priority?: boolean;
 	/** Why For you shows the story, said in the row's menu. */
@@ -168,6 +175,15 @@ export function FeedNewsCard({
 						<ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
 						<span className="truncate">{host}</span>
 					</p>
+				)}
+				{authenticated !== undefined && (
+					<ItemActions
+						authenticated={authenticated}
+						author={{ handle: "", name: outletName(story) }}
+						id={story._id}
+						title={story.title}
+						type="news"
+					/>
 				)}
 				<MoreLikeThisNote className="mt-2.5" feedback={feedback} />
 			</div>

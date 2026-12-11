@@ -26,6 +26,8 @@ export function useRepliesInSheet(): boolean {
 
 interface RepliesProps {
 	authenticated: boolean;
+	/** What the sheet is called for a screen reader; the post's by default. */
+	label?: string;
 	loginHref: string;
 	postAuthor: CommunityAuthor;
 	postId: string;
@@ -80,7 +82,7 @@ export function PostRepliesSheet({
 	onClose,
 	...props
 }: RepliesProps & { onClose: () => void }) {
-	const { authenticated, loginHref, postAuthor, postId, thread } = props;
+	const { authenticated, label, loginHref, postAuthor, postId, thread } = props;
 	const composer = useComposer(thread);
 	const empty = thread.load === "done" && thread.replies.length === 0;
 
@@ -102,7 +104,7 @@ export function PostRepliesSheet({
 					variant="sheet"
 				/>
 			}
-			label={`Replies to ${postAuthor.name}'s post`}
+			label={label ?? `Replies to ${postAuthor.name}'s post`}
 			onClose={onClose}
 			title={<RepliesTitle count={thread.count} />}
 		>
@@ -119,7 +121,6 @@ export function PostRepliesSheet({
 					onError={thread.setError}
 					onReply={authenticated ? composer.answer : undefined}
 					postAuthor={postAuthor}
-					postId={postId}
 					thread={thread}
 				/>
 			)}
@@ -140,7 +141,6 @@ export function PostRepliesPanel(props: RepliesProps) {
 					authenticated={authenticated}
 					onReply={authenticated ? composer.answer : undefined}
 					postAuthor={postAuthor}
-					postId={postId}
 					thread={thread}
 				/>
 			) : null}

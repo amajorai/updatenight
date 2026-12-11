@@ -178,7 +178,7 @@ export function FeedReply({
 	onError = (message) => toast.error(message),
 	onReply,
 	postAuthor,
-	postId,
+	threadBase,
 }: {
 	authenticated: boolean;
 	initialReply: ThreadReply;
@@ -189,7 +189,8 @@ export function FeedReply({
 	/** Answers this reply. Without it the reply cannot be answered. */
 	onReply?: (reply: CommunityComment) => void;
 	postAuthor: CommunityAuthor;
-	postId: string;
+	/** Where the thread lives on the API, e.g. /api/community/feed/<post>. */
+	threadBase: string;
 }) {
 	const router = useRouter();
 	const reply = initialReply;
@@ -235,7 +236,7 @@ export function FeedReply({
 				authorLiked: boolean;
 				liked: boolean;
 				likeCount: number;
-			}>(`/api/community/feed/${postId}/comments/${reply.id}/like`);
+			}>(`${threadBase}/comments/${reply.id}/like`);
 			setLiked(result.liked);
 			setLikeCount(result.likeCount);
 			setAuthorLiked(result.authorLiked);

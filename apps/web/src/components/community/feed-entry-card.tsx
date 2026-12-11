@@ -16,6 +16,7 @@ import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
 import { useCardSignals } from "@/src/lib/for-you-signals";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
+import { ItemActions } from "./item-actions";
 
 /** What a catalog entry is, in a word, on its feed row. */
 const KIND_WORD: Record<DiscoveryEntry["kind"], string> = {
@@ -43,10 +44,16 @@ export function entryLogoUrl(entry: DiscoveryEntry): string | undefined {
  * "Not interested" and "More like this".
  */
 export function FeedEntryCard({
+	authenticated,
 	entry,
 	reason,
 	surface = "for-you",
 }: {
+	/**
+	 * Whether the viewer is signed in. Given in the feed, where an entry takes
+	 * likes and replies like a post; left out, the row has no actions.
+	 */
+	authenticated?: boolean;
 	entry: DiscoveryEntry;
 	/** Why For you shows it, e.g. "Because you love Cursor": in the row's menu. */
 	reason?: string;
@@ -132,6 +139,15 @@ export function FeedEntryCard({
 						</div>
 					)}
 				</div>
+				{authenticated !== undefined && (
+					<ItemActions
+						authenticated={authenticated}
+						author={{ handle: "", name: entry.name }}
+						id={entry._id}
+						title={entry.name}
+						type="entry"
+					/>
+				)}
 				<MoreLikeThisNote className="mt-2.5" feedback={feedback} />
 			</div>
 		</article>
