@@ -33,7 +33,7 @@ import { openSearch } from "@/src/lib/search-events";
 import { useViewer } from "@/src/lib/use-viewer";
 
 const itemClass =
-	"flex cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/45 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-foreground data-[active=true]:text-foreground";
+	"flex cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/75 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-foreground data-[active=true]:text-foreground";
 
 // The Browse sheet holds every section that is not a tab of the bar: small
 // screens have no header, so this is the way to all of them.
@@ -69,9 +69,30 @@ function NavLink({
 			className={itemClass}
 			href={href}
 		>
-			<Icon aria-hidden="true" className="size-5" />
+			<TabIcon active={active} icon={Icon} />
 			<span className="font-medium text-[10px]">{label}</span>
 		</Link>
+	);
+}
+
+/**
+ * A tab's icon, as the titan.tf phone bar draws it: 24px, stroke 1.8, and 2.4
+ * on the current page. The colour comes from the tab: the ink at 75%, full
+ * on the current page.
+ */
+function TabIcon({
+	active,
+	icon: Icon,
+}: {
+	active: boolean;
+	icon: ElementType;
+}) {
+	return (
+		<Icon
+			aria-hidden="true"
+			className="size-6"
+			strokeWidth={active ? 2.4 : 1.8}
+		/>
 	);
 }
 
@@ -115,6 +136,7 @@ function SheetLinks({
 /** The Browse tab: a sheet from the foot of the screen with every section. */
 function BrowseSheet({ pathname }: { pathname: string }) {
 	const [open, setOpen] = useState(false);
+	const active = open || isAnyActive(pathname, BROWSE_ITEMS);
 
 	// A link of the sheet closes it once it has gone to its page.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the page changes, whatever it is
@@ -128,11 +150,11 @@ function BrowseSheet({ pathname }: { pathname: string }) {
 				aria-expanded={open}
 				aria-haspopup="dialog"
 				className={itemClass}
-				data-active={open || isAnyActive(pathname, BROWSE_ITEMS)}
+				data-active={active}
 				onClick={() => setOpen(true)}
 				type="button"
 			>
-				<LayoutGrid aria-hidden="true" className="size-5" />
+				<TabIcon active={active} icon={LayoutGrid} />
 				<span className="font-medium text-[10px]">Browse</span>
 			</button>
 			<Sheet onOpenChange={setOpen} open={open}>
@@ -226,7 +248,7 @@ export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
 					onClick={openSearch}
 					type="button"
 				>
-					<Search aria-hidden="true" className="size-5" />
+					<TabIcon active={isActive(pathname, "/search")} icon={Search} />
 					<span className="font-medium text-[10px]">Search</span>
 				</button>
 				{viewer && <AccountMenu user={viewer} variant="tab" />}
@@ -236,8 +258,8 @@ export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
 						aria-hidden="true"
 						className="flex flex-col items-center gap-1 py-1"
 					>
-						<Skeleton className="size-5 rounded-full" />
-						<span className="font-medium text-[10px] text-foreground/45">
+						<Skeleton className="size-6 rounded-full" />
+						<span className="font-medium text-[10px] text-foreground/75">
 							You
 						</span>
 					</span>
@@ -257,7 +279,11 @@ export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
 					className="absolute top-0 left-1/2 flex size-14 -translate-x-1/2 -translate-y-1/3 items-center justify-center rounded-full bg-foreground text-background shadow-[0_10px_30px_-8px_rgb(0_0_0/0.45)] outline-none transition-transform duration-150 [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95"
 					href={HOME_HREF}
 				>
-					<Home aria-hidden="true" className="size-6" />
+					<Home
+						aria-hidden="true"
+						className="size-6"
+						strokeWidth={home ? 2.2 : 2}
+					/>
 				</Link>
 			</div>
 		</nav>
