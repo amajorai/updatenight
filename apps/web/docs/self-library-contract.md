@@ -6,9 +6,9 @@ the onboarding) and what they say about single cards ("Not interested",
 
 ## Part A: onboarding, For you seeded from the picks, card actions
 
-Part A ships in the web app only. Every route below is called by name. Where
-the API does not answer yet (404, network error, any non-2xx), the web app
-falls back as described under each route, so the whole flow works today.
+Every route below is on the API server and called by name. When a call fails
+(network error, any non-2xx), the web app falls back as described under each
+route, so the flow keeps working.
 
 ### Where it is kept
 
@@ -70,54 +70,35 @@ else.
 All paths are on the API host (`NEXT_PUBLIC_SERVER_URL`), with the session
 cookie (`credentials: "include"`). JSON in and out.
 
-#### 1. `GET /api/onboarding/candidates`
+#### 1. Onboarding candidates (no route of their own)
 
-Query: `step=tools|build|news` (required), `limit` (default 48, max 60),
-`exclude` (comma separated ids already shown, optional).
+The `/onboarding` page builds its steps on the server from the catalog lists
+(`apps/web/src/lib/onboarding-candidates.ts`):
 
-Auth: none needed. Signed in, the API may leave out what the account already
-picked or dropped.
+- `GET /api/entries?kind=<kind>&limit=60&sort=stars&withTotal=false` for each
+  kind of the step. Entries with a maker logo come first, then GitHub owner
+  avatars. Entries without any logo are not offered.
+- `GET /api/brands?kind=outlets`, sorted by `newsCount`. Outlets without a
+  logo are not offered.
+- The kinds take turns, there is one tile per logo, and each step keeps at
+  most 48. A removed tile is replaced from the rest of those 48; when they
+  run out the grid gets one tile shorter.
+- A step with no candidates is left out. With none at all the page shows an
+  error state with a retry.
 
 Step kinds: `tools` = `tool` + `mcp`; `build` = `skill` + `component-library`;
 `news` = `outlet`.
 
-Response 200:
-
-```json
-{
-  "step": "tools",
-  "items": [
-    {
-      "id": "6b091ce761e4a21e2900acf1",
-      "kind": "tool",
-      "name": "Shotgun",
-      "slug": "shotgun",
-      "href": "/tools/shotgun",
-      "logo": "https://github.com/glebkudr.png?size=96",
-      "categories": ["Developer Tools", "Coding Assistants"],
-      "tagline": "..."
-    }
-  ]
-}
-```
-
-Every item must have a real `logo`. Items without one are dropped by the web
-app.
-
-Called from:
-- `/onboarding`, server side, `limit=48` per step;
-- the browser, with `limit=24&exclude=...`, when two or fewer tiles wait
-  behind the grid.
-
-Fallback: the server composes each step from the lists the API has now.
-- `GET /api/entries?kind=<kind>&limit=60&sort=stars&withTotal=false` for each
-  kind of the step. Entries with a maker logo come first, then GitHub owner
-  avatars.
-- `GET /api/brands?kind=outlets`, sorted by `newsCount`.
-- The kinds take turns, there is one tile per logo, and each step keeps at
-  most 48.
-- A step with no candidates is left out. With none at all the page shows an
-  error state with a retry.
+A tile is built from a list item like this, and the API builds a pick (route
+2) the same way:
+- `href`: `/tools/<slug>`, `/mcp/<slug>`, `/skills/<slug>`,
+  `/libraries/<slug>` (URL-encoded) for an entry; `/publishers/<slug>`
+  (URL-encoded) for an outlet.
+- `logo` of an entry: its maker's logo, else its own `https://` logo, else
+  `https://github.com/<owner>.png?size=96` for the owner of its GitHub
+  repository. Of an outlet: its logo.
+- `tagline`: the entry's tagline, or the outlet's description.
+- `categories`: the entry's categories; `[]` for an outlet.
 
 #### 2. `GET /api/me/picks`
 
@@ -145,8 +126,13 @@ Response 200:
 ```
 
 `picks` are full `SelfLibraryPick` objects, so For you can draw them without
-a second read. `completedAt` is null until the onboarding was finished or
-skipped to the end.
+a second read, in the order they were saved. The account keeps only each
+pick's `id`, `kind` and `pickedAt`; the rest is read from the published entry
+or the news outlet on every answer (see route 1 for the rules), so a pick
+whose entry was unpublished or deleted since, or that has no logo any more,
+is left out. `completedAt` is null until the onboarding was finished or
+skipped to the end. An account that never saved answers
+`{ "picks": [], "completedAt": null }`.
 
 Called when For you mounts, signed in. A 2xx with an array replaces the
 browser's picks and `completedAt`, so a second device shows the same For you.
@@ -169,7 +155,23 @@ Request:
 
 The request replaces the whole set. The API sets `pickedAt` for new picks and
 keeps it for old ones. When `completed` is true and the account has no
-`completedAt`, the API sets it.
+`completedAt`, the API sets it; it never changes or clears it after.
+
+Each pick is looked up: an `outlet` among the news outlets, any other kind
+among the published entries of the kinds `tool`, `mcp`, `skill` and
+`component-library` (the entry's own kind is kept). An id that is not found
+there, or has no logo, is dropped; so is a second copy of the same pick.
+
+Checked:
+- `picks`: required, at most 200, each `{ id, kind }` with `kind` one of
+  `tool`, `mcp`, `skill`, `component-library`, `outlet`;
+- `dropped`: optional, at most 500 `entry:<id>` or `outlet:<id>`;
+- `skipped`: optional, at most 3 of `tools`, `build`, `news`;
+- `completed`: optional boolean.
+
+Anything else answers 400 and stores nothing. `dropped` and `skipped` are
+checked but not kept: no client reads them back from the account, the
+browser copy keeps them.
 
 Response 200: the same shape as `GET /api/me/picks`.
 
