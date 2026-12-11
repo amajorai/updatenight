@@ -1,20 +1,27 @@
 /*
  * Toasts (Sonner) in the site's own look, for both apps.
- * Same surface as popovers and menus: the popover fill, a soft ring instead of
- * a border, the large corner of cards and popovers, a soft lifted shadow, and
- * the page font (Sonner sets a system font by default). The state shows as a
- * small round chip tinted in its colour; the text stays the normal text colour.
- * Selectors carry the toaster's own attribute so they win over Sonner's CSS,
- * which it adds to the page at run time.
+ * The popover's own surface (components/popover.tsx: rounded-3xl bg-popover
+ * p-4 text-sm shadow-lg ring-1 ring-foreground/5, /10 in dark): the popover
+ * fill, the same faint ring instead of a border, the same corner, Tailwind's
+ * shadow-lg and the popover's 16px padding, in the page font (Sonner sets a
+ * system font by default). The state shows as a small round chip tinted in
+ * its colour; the text stays the normal text colour. Selectors carry the
+ * toaster's own attribute so they win over Sonner's CSS, which it adds to the
+ * page at run time.
  */
 [data-sonner-toaster][data-sonner-theme] {
 	--normal-bg: var(--popover);
 	--normal-text: var(--popover-foreground);
 	--normal-border: transparent;
+	/* rounded-3xl */
 	--border-radius: calc(var(--radius) + 12px);
-	--un-toast-ring: color-mix(in oklch, var(--foreground) 6%, transparent);
+	/* ring-foreground/5 */
+	--un-toast-ring: color-mix(in oklch, var(--foreground) 5%, transparent);
+	/* shadow-lg, the same in light and dark */
 	--un-toast-shadow:
-		0 16px 40px -12px rgb(0 0 0 / 0.18), 0 4px 10px -4px rgb(0 0 0 / 0.08);
+		0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+	/* p-4 */
+	--un-toast-padding: 16px;
 	--un-toast-success: oklch(0.596 0.145 163.225);
 	--un-toast-error: var(--destructive);
 	font-family: inherit;
@@ -22,17 +29,17 @@
 
 .dark [data-sonner-toaster][data-sonner-theme],
 [data-sonner-toaster][data-sonner-theme="dark"] {
+	/* dark:ring-foreground/10 */
 	--un-toast-ring: color-mix(in oklch, var(--foreground) 10%, transparent);
-	--un-toast-shadow:
-		0 16px 40px -12px rgb(0 0 0 / 0.7), 0 4px 10px -4px rgb(0 0 0 / 0.5);
 	--un-toast-success: oklch(0.765 0.177 163.223);
 }
 
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
 	gap: 12px;
-	padding: 14px 16px;
+	padding: var(--un-toast-padding);
+	/* text-sm */
 	font-size: 14px;
-	line-height: 1.4;
+	line-height: 20px;
 	border: 0;
 	box-shadow:
 		0 0 0 1px var(--un-toast-ring),

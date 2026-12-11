@@ -66,7 +66,11 @@ function focusLater(selector: string) {
 	}, 60);
 }
 
-/** The Undo snackbar of a hidden card, in the colours of the site. */
+/**
+ * The Undo snackbar of a hidden card, drawn like every other toast
+ * (packages/ui/src/styles/toast.css): the popover's surface, a muted chip for
+ * the icon and the site's pill for the action.
+ */
 function UndoSnackbar({
 	message,
 	onUndo,
@@ -77,11 +81,13 @@ function UndoSnackbar({
 	undoKey: string;
 }) {
 	return (
-		<div className="flex w-full items-center gap-3 rounded-2xl bg-foreground py-2 pr-2 pl-4 text-[14px] text-background shadow-[0_18px_40px_-16px_rgb(0_0_0/0.45)] sm:w-[356px]">
-			<EyeOff aria-hidden="true" className="size-4 shrink-0 opacity-60" />
-			<p className="min-w-0 flex-1 leading-snug">{message}</p>
+		<div className="flex w-full items-center gap-3 rounded-3xl bg-popover py-3 pr-3 pl-4 text-popover-foreground text-sm shadow-lg ring-1 ring-foreground/5 sm:w-[356px] dark:ring-foreground/10">
+			<span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+				<EyeOff aria-hidden="true" className="size-4" />
+			</span>
+			<p className="min-w-0 flex-1 font-medium leading-5">{message}</p>
 			<button
-				className="h-9 shrink-0 cursor-pointer rounded-full bg-background/15 px-4 font-medium text-background outline-none transition-colors hover:bg-background/25 focus-visible:ring-2 focus-visible:ring-background"
+				className="h-9 shrink-0 cursor-pointer rounded-full bg-primary px-4 font-medium text-[13px] text-primary-foreground outline-none transition-colors hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-popover"
 				data-undo-for={undoKey}
 				onClick={onUndo}
 				type="button"
