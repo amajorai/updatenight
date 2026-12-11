@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { fetchSaveStatus } from "@/src/actions/save-actions";
+import { ItemReplies } from "@/src/components/community/thread/item-replies";
 import { EntryDetailClient } from "@/src/components/entry-detail-client";
 import {
 	ENTRY_SAVE,
@@ -120,6 +121,12 @@ export default async function ToolPage({
 				<Suspense fallback={null}>
 					<EntryLinks entry={entry} kind="tool" />
 				</Suspense>
+				<ItemReplies
+					className="mt-14"
+					id={String(entry._id)}
+					itemType="entry"
+					label={entry.name}
+				/>
 				<ListingShareExtras
 					className="mt-10 border-border/60 border-t pt-6"
 					kind="tool"

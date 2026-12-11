@@ -56,11 +56,9 @@ function targetHref(row: ReportGroupRow): string | null {
 	}
 	switch (row.targetType) {
 		case "post":
-			return preview.authorHandle ? `/people/${preview.authorHandle}` : null;
 		case "reply":
-			return preview.postAuthorHandle
-				? `/people/${preview.postAuthorHandle}`
-				: null;
+			// A reply is a post, with its own page.
+			return `/posts/${row.targetId}`;
 		case "news":
 			return preview.sourceUrl ?? null;
 		case "entry":

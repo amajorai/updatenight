@@ -27,7 +27,7 @@ beforeEach(() => {
 describe("the like and reply counts of news and tools in the feed", () => {
 	it("asks once for all the rows that come on screen together", async () => {
 		answer = async () => ({
-			items: { [STORY]: { commentCount: 2, liked: true, likeCount: 5 } },
+			items: { [STORY]: { replyCount: 2, liked: true, likeCount: 5 } },
 		});
 		requestItemReaction(STORY);
 		requestItemReaction(TOOL);
@@ -39,13 +39,13 @@ describe("the like and reply counts of news and tools in the feed", () => {
 			`/api/community/items/reactions?ids=${STORY},${TOOL}`
 		);
 		expect(itemReactionOf(STORY)).toEqual({
-			commentCount: 2,
+			replyCount: 2,
 			liked: true,
 			likeCount: 5,
 		});
 		// Nobody reacted to the tool yet: zero, not unknown.
 		expect(itemReactionOf(TOOL)).toEqual({
-			commentCount: 0,
+			replyCount: 0,
 			liked: false,
 			likeCount: 0,
 		});
@@ -63,7 +63,7 @@ describe("the like and reply counts of news and tools in the feed", () => {
 			});
 		requestItemReaction(STORY);
 		await settle();
-		setItemReaction(STORY, { commentCount: 0, liked: true, likeCount: 1 });
+		setItemReaction(STORY, { replyCount: 0, liked: true, likeCount: 1 });
 		release({ items: {} });
 		await settle();
 

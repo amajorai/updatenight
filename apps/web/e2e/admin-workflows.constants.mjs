@@ -61,8 +61,7 @@ export const PUBLIC_ENTRY_UPDATE_REQUEST_PATH =
 export const PUBLIC_PERSON_PATH = /^\/api\/community\/people\/([^/]+)$/;
 export const COMMUNITY_POST_LIKE_PATH =
 	/^\/api\/community\/feed\/([^/]+)\/like$/;
-export const COMMUNITY_POST_COMMENTS_PATH =
-	/^\/api\/community\/feed\/([^/]+)\/comments$/;
+export const COMMUNITY_POST_THREAD_PATH = /^\/api\/community\/posts\/([^/]+)$/;
 export const ORGANIZATION_TOOLS_PATH = /^\/api\/organizations\/([^/]+)\/tools$/;
 export const ORGANIZATION_TOOL_PATH =
 	/^\/api\/organizations\/([^/]+)\/tools\/([^/]+)$/;

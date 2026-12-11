@@ -8,6 +8,8 @@ import { EmptyState } from "@/src/components/community/empty-state";
 import { CARD, CARD_TEXT } from "@/src/components/community/home-rail-parts";
 import { PostBody } from "@/src/components/community/post-body";
 import { ProjectCard } from "@/src/components/community/project-card";
+import { ProfileReplies } from "@/src/components/community/thread/profile-replies";
+import { postPath } from "@/src/components/community/thread/thread-model";
 import {
 	QUIET_LINK,
 	RULED,
@@ -20,6 +22,7 @@ import { PageShare } from "@/src/components/share/page-share";
 import { TimeAgo } from "@/src/components/time-ago";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
+import { getThreadViewer } from "@/src/lib/thread-viewer";
 
 export const metadata: Metadata = {
 	robots: NO_INDEX,
@@ -42,11 +45,14 @@ export default async function PersonPage({
 	params: Promise<{ handle: string }>;
 }) {
 	const { handle } = await params;
-	const result = await getPerson(handle);
+	const [result, viewer] = await Promise.all([
+		getPerson(handle),
+		getThreadViewer(),
+	]);
 	if (!result) {
 		notFound();
 	}
-	const { profile, projects, posts } = result;
+	const { profile, projects, posts, replies } = result;
 
 	const facts = [
 		profile.accountType === "employer" ? "Employer" : "Builder",
@@ -175,14 +181,43 @@ export default async function PersonPage({
 											className="text-[14.5px] text-foreground/80 [&_blockquote]:bg-frame"
 										/>
 										<p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-foreground/45">
-											<TimeAgo value={post.createdAt} />
+											<Link
+												className="hover:underline"
+												href={postPath(post.id)}
+											>
+												<TimeAgo
+													className="cursor-pointer"
+													value={post.createdAt}
+												/>
+											</Link>
 											<span aria-hidden="true">·</span>
 											<span>{post.likeCount} appreciations</span>
+											{post.replyCount > 0 && (
+												<>
+													<span aria-hidden="true">·</span>
+													<Link
+														className="hover:underline"
+														href={postPath(post.id)}
+													>
+														{post.replyCount}{" "}
+														{post.replyCount === 1 ? "reply" : "replies"}
+													</Link>
+												</>
+											)}
 										</p>
 									</div>
 								</li>
 							))}
 						</ol>
+					</section>
+				)}
+
+				{replies.length > 0 && (
+					<section className="mt-12">
+						<h2 className={SECTION_TITLE}>Replies</h2>
+						<div className="mt-4">
+							<ProfileReplies replies={replies} viewer={viewer} />
+						</div>
 					</section>
 				)}
 			</div>

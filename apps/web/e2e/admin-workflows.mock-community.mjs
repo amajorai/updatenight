@@ -1,8 +1,8 @@
 // Mock community event, feed, portfolio and talent API handlers.
 
 import {
-	COMMUNITY_POST_COMMENTS_PATH,
 	COMMUNITY_POST_LIKE_PATH,
+	COMMUNITY_POST_THREAD_PATH,
 	COMMUNITY_PROJECT_PATH,
 	PUBLIC_EVENT_DETAIL_PATH,
 	PUBLIC_EVENT_PARTICIPATION_PATH,
@@ -138,6 +138,92 @@ export async function handleCommunityEventApi(request, response, url) {
 	);
 }
 
+/** A post id the web app takes for a real one: 24 hex digits. */
+function mockPostId() {
+	const n = state.communityPosts.length + state.communityReplies.length + 1;
+	return `c0ffee${String(n).padStart(18, "0")}`;
+}
+
+function newMockPost(payload) {
+	return {
+		author: {
+			handle: state.publicProfile?.handle ?? "e2e-user",
+			name: state.publicProfile?.displayName ?? "E2E User",
+		},
+		body: payload?.body,
+		createdAt: new Date().toISOString(),
+		id: mockPostId(),
+		likeCount: 0,
+		liked: false,
+		replyCount: 0,
+		replyToId: null,
+		rootId: null,
+		tags: Array.isArray(payload?.tags) ? payload.tags : [],
+		target: null,
+	};
+}
+
+function findMockPost(id) {
+	return [...state.communityPosts, ...state.communityReplies].find(
+		(item) => item.id === id
+	);
+}
+
+/** A reply is a post that answers another; it stays out of the feed. */
+function sendMockReply(request, response, payload) {
+	const parent = findMockPost(payload.replyToId);
+	if (!parent) {
+		sendJson(request, response, { error: "Post not found." }, 404);
+		return true;
+	}
+	const reply = {
+		...newMockPost(payload),
+		replyToId: parent.id,
+		rootId: parent.rootId ?? parent.id,
+		type: "reply",
+	};
+	state.communityReplies.push(reply);
+	parent.replyCount += 1;
+	sendJson(request, response, { id: reply.id, post: reply }, 201);
+	return true;
+}
+
+/** A post's page: the posts above it, the post, its direct replies. */
+function sendMockThread(request, response, id) {
+	const post = findMockPost(id);
+	if (!post) {
+		sendJson(request, response, { error: "Post not found." }, 404);
+		return true;
+	}
+	const ancestors = [];
+	for (
+		let above = findMockPost(post.replyToId);
+		above;
+		above = findMockPost(above.replyToId)
+	) {
+		ancestors.unshift(above);
+	}
+	const replies = state.communityReplies.filter(
+		(item) => item.replyToId === post.id
+	);
+	sendJson(request, response, {
+		ancestors,
+		item: null,
+		post,
+		replies: {
+			items: replies.map((item) => ({
+				moreReplies: item.replyCount,
+				post: item,
+				preview: [],
+			})),
+			limit: 20,
+			page: 1,
+			total: replies.length,
+		},
+	});
+	return true;
+}
+
 async function handleCommunityFeedCollectionApi(request, response, url) {
 	if (url.pathname === "/api/community/feed" && request.method === "GET") {
 		sendJson(request, response, {
@@ -153,33 +239,25 @@ async function handleCommunityFeedCollectionApi(request, response, url) {
 			return true;
 		}
 		const payload = await readJson(request);
+		if (payload?.replyToId) {
+			return sendMockReply(request, response, payload);
+		}
 		const post = {
-			author: {
-				handle: state.publicProfile.handle,
-				name: state.publicProfile.displayName,
-			},
-			body: payload?.body,
-			commentCount: 0,
-			comments: [],
-			createdAt: new Date().toISOString(),
-			id: `community-post-${state.communityPosts.length + 1}`,
-			likeCount: 0,
-			liked: false,
+			...newMockPost(payload),
 			projectId: payload?.projectId,
-			tags: Array.isArray(payload?.tags) ? payload.tags : [],
 			type: payload?.type ?? "build-update",
 		};
 		state.communityPosts.unshift(post);
-		sendJson(request, response, post, 201);
+		sendJson(request, response, { id: post.id, post }, 201);
 		return true;
 	}
 	return false;
 }
 
-async function handleCommunityPostInteractionApi(request, response, url) {
+function handleCommunityPostInteractionApi(request, response, url) {
 	const likeMatch = url.pathname.match(COMMUNITY_POST_LIKE_PATH);
 	if (likeMatch && request.method === "POST") {
-		const post = state.communityPosts.find((item) => item.id === likeMatch[1]);
+		const post = findMockPost(likeMatch[1]);
 		if (!post) {
 			sendJson(request, response, { error: "Post not found" }, 404);
 			return true;
@@ -192,32 +270,9 @@ async function handleCommunityPostInteractionApi(request, response, url) {
 		});
 		return true;
 	}
-	const commentsMatch = url.pathname.match(COMMUNITY_POST_COMMENTS_PATH);
-	if (commentsMatch && request.method === "POST") {
-		const post = state.communityPosts.find(
-			(item) => item.id === commentsMatch[1]
-		);
-		if (!post) {
-			sendJson(request, response, { error: "Post not found" }, 404);
-			return true;
-		}
-		const payload = await readJson(request);
-		const comment = {
-			author: {
-				handle: state.publicProfile?.handle ?? "e2e-user",
-				name: state.publicProfile?.displayName ?? "E2E User",
-			},
-			body: payload?.body,
-			createdAt: new Date().toISOString(),
-			id: `community-comment-${post.comments.length + 1}`,
-		};
-		post.comments.push(comment);
-		post.commentCount += 1;
-		sendJson(request, response, {
-			comment,
-			commentCount: post.commentCount,
-		});
-		return true;
+	const threadMatch = url.pathname.match(COMMUNITY_POST_THREAD_PATH);
+	if (threadMatch && request.method === "GET") {
+		return sendMockThread(request, response, threadMatch[1]);
 	}
 	return false;
 }
@@ -226,7 +281,7 @@ export async function handleCommunityFeedApi(request, response, url) {
 	if (await handleCommunityFeedCollectionApi(request, response, url)) {
 		return true;
 	}
-	return await handleCommunityPostInteractionApi(request, response, url);
+	return handleCommunityPostInteractionApi(request, response, url);
 }
 
 async function handlePortfolioProfileApi(request, response, url) {

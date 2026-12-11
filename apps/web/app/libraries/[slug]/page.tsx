@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ItemReplies } from "@/src/components/community/thread/item-replies";
 import { ComponentMasonryGallery } from "@/src/components/component-gallery";
 import { DirectorySortMenu } from "@/src/components/directory/directory-sort-menu";
 import {
@@ -193,6 +194,12 @@ export default async function ComponentLibraryPage({
 				// The list API answers newest first and last changed first itself.
 				order={sort === "pictures" || sort === "name" ? sort : "given"}
 				showChanged={sort === "updated"}
+			/>
+			<ItemReplies
+				className="mt-14"
+				id={String(library._id)}
+				itemType="entry"
+				label={library.name}
 			/>
 			<ListingShareExtras
 				className="mt-10 border-border/60 border-t pt-6"

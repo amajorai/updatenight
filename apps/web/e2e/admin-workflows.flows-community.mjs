@@ -14,6 +14,9 @@ import {
 } from "./admin-workflows.seeds.mjs";
 import { state } from "./admin-workflows.state.mjs";
 
+/** The reply button of a post: a link to its page, whatever the count. */
+const OPEN_THREAD = /replies?, open the thread/;
+
 // The listing link of a showcase project, named by its exact title.
 function projectLink(page, project) {
 	return page.getByRole("link", { name: project.title, exact: true });
@@ -406,24 +409,31 @@ export function registerCommunityFlows() {
 				.getByRole("button", { name: "1 likes", pressed: true })
 				.waitFor();
 
-			await page.getByRole("button", { name: "0 replies" }).click();
+			// The reply button opens the post's own page, where the replies are.
+			const postId = state.communityPosts[0]?.id;
+			await page.getByRole("link", { name: OPEN_THREAD }).first().click();
+			await page.waitForURL(`**/posts/${postId}`);
 			await page
-				.getByPlaceholder("Add something useful...")
+				.getByLabel(`Reply to @${state.publicProfile.handle}`)
 				.fill("Useful reply");
-			await page.getByRole("button", { name: "Post reply" }).click();
+			await page.getByRole("button", { exact: true, name: "Reply" }).click();
 			await waitForMockState(
-				"the post reply to persist",
-				() => state.communityPosts[0]?.commentCount === 1
+				"the reply to persist as a post",
+				() => state.communityPosts[0]?.replyCount === 1
 			);
 			await waitForText(page, "Useful reply");
-			assert.equal(state.communityPosts[0]?.comments[0]?.body, "Useful reply");
+			assert.deepEqual(
+				{
+					body: state.communityReplies[0]?.body,
+					replyToId: state.communityReplies[0]?.replyToId,
+					type: state.communityReplies[0]?.type,
+				},
+				{ body: "Useful reply", replyToId: postId, type: "reply" }
+			);
 
 			await page.reload({ waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
-			await page
-				.getByText("Regression build update", { exact: true })
-				.waitFor();
-			await page.getByRole("button", { name: "1 replies" }).click();
+			await waitForText(page, "Regression build update");
 			await waitForText(page, "Useful reply");
 		}
 	);

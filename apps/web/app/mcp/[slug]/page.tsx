@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ItemReplies } from "@/src/components/community/thread/item-replies";
 import { EntryDetailClient } from "@/src/components/entry-detail-client";
 import { ENTRY_SHARE } from "@/src/components/entry-page/entry-header";
 import { EntryPage } from "@/src/components/entry-page/entry-page";
@@ -88,6 +89,12 @@ export default async function McpPage({
 				<Suspense fallback={null}>
 					<EntryLinks entry={entry} kind="mcp" />
 				</Suspense>
+				<ItemReplies
+					className="mt-14"
+					id={String(entry._id)}
+					itemType="entry"
+					label={entry.name}
+				/>
 				<ListingShareExtras
 					className="mt-10 border-border/60 border-t pt-6"
 					kind="mcp"

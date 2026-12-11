@@ -192,7 +192,7 @@ and "Not interested" do not fade):
 | More like this | 5 | browser body and the account |
 | Save | 4 | account (`Save`) |
 | Like a post | 3 | account (`CommunityPost.likedBy`) |
-| Reply to a post | 3 | account (comments) |
+| Reply to a post | 3 | account (a `CommunityPost` with `replyToId`) |
 | Share | 3 | browser signals and the account |
 | Read (4 s mostly on screen) | 2 | browser signals and the account |
 | Open (a link in the card) | 1.5 | browser signals and the account |
