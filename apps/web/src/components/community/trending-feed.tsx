@@ -1,14 +1,12 @@
 "use client";
 
 import type { CommunityPost } from "@updatenight/types";
-import { TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { apiGet } from "@/src/lib/api";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import type { ApiEntry } from "@/src/lib/directory-entries";
 import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
-import { EmptyState } from "./empty-state";
 import { FeedEntryCard } from "./feed-entry-card";
 import { FeedFoot, type FeedStatus } from "./feed-live/feed-rows";
 import { FeedSkeleton } from "./feed-live/feed-skeleton";
@@ -45,9 +43,11 @@ function keyOf(item: TrendingItem): string {
 }
 
 async function loadPage(page: number) {
-	const answer = await apiGet<{ items: ApiTrendingItem[]; more?: boolean }>(
-		trendingPath(page)
-	);
+	const answer = await apiGet<{
+		items: ApiTrendingItem[];
+		more?: boolean;
+		ready?: boolean;
+	}>(trendingPath(page));
 	if (!Array.isArray(answer.items)) {
 		throw new Error("No rows");
 	}
@@ -57,21 +57,32 @@ async function loadPage(page: number) {
 				item.kind === "entry" ? { ...item, entry: toEntry(item.entry) } : item
 		),
 		more: answer.more ?? false,
+		ready: answer.ready === true,
 	};
 }
 
 /**
  * The Trending tab: what is hot on Update Night now, the same for everyone.
  * Tools on GitHub trending and Show HN that YouTube talks about, tools people
- * open most this week, the news most covered, and the busiest posts.
+ * open most this week, the news most covered, and the busiest posts. The tab
+ * shows only when the API ranks enough; if the first page says otherwise,
+ * `onUnavailable` takes the tab away instead of showing an empty list.
  */
-export function TrendingFeed({ authenticated }: { authenticated: boolean }) {
+export function TrendingFeed({
+	authenticated,
+	onUnavailable,
+}: {
+	authenticated: boolean;
+	onUnavailable: () => void;
+}) {
 	const [items, setItems] = useState<TrendingItem[] | null>(null);
 	const [page, setPage] = useState(0);
 	const [more, setMore] = useState(true);
 	const [status, setStatus] = useState<FeedStatus>("loading");
 	const sentinel = useRef<HTMLDivElement>(null);
 	const busy = useRef(false);
+	const unavailable = useRef(onUnavailable);
+	unavailable.current = onUnavailable;
 
 	const load = useCallback(async (next: number) => {
 		if (busy.current) {
@@ -81,6 +92,10 @@ export function TrendingFeed({ authenticated }: { authenticated: boolean }) {
 		setStatus("loading");
 		try {
 			const answer = await loadPage(next);
+			if (next === 1 && !(answer.ready && answer.items.length > 0)) {
+				unavailable.current();
+				return;
+			}
 			setItems((current) => {
 				const shown = new Set((current ?? []).map(keyOf));
 				return [
@@ -133,18 +148,6 @@ export function TrendingFeed({ authenticated }: { authenticated: boolean }) {
 			/>
 		) : (
 			<FeedSkeleton label="Loading what is trending" rows={4} />
-		);
-	}
-
-	if (items.length === 0) {
-		return (
-			<EmptyState
-				actionHref="/directory"
-				actionLabel="Browse the directory"
-				description="Tools, news and posts show here as people open, cover and talk about them."
-				icon={TrendingUp}
-				title="Nothing trending yet"
-			/>
 		);
 	}
 

@@ -16,7 +16,13 @@ import { ONBOARD_CARD_COOKIE } from "@/src/lib/agent-onboarding-card";
 import { getServerSession } from "@/src/lib/auth-server";
 import { type ApiEntry, toEntry } from "@/src/lib/directory-entries";
 import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
-import { FOR_YOU_COOKIE, feedSort, postsSort } from "@/src/lib/feed-sort";
+import {
+	FOR_YOU_COOKIE,
+	feedSort,
+	postsSort,
+	TRENDING_STATUS_PATH,
+	trendingShown,
+} from "@/src/lib/feed-sort";
 import {
 	type ActiveSponsorship,
 	type NewsOutlet,
@@ -85,8 +91,13 @@ export default async function HomePage({
 	// Once the person has set what For you follows, it leads the tabs and
 	// the feed opens on it.
 	const forYouFirst = cookieStore.has(FOR_YOU_COOKIE);
-	const sort = feedSort(params.sort, forYouFirst);
-	const session = await getServerSession();
+	// Trending shows only when the API ranks enough to fill it. Decided here,
+	// so the tab never flashes in or out; when the API cannot say, it hides.
+	const [session, trending] = await Promise.all([
+		getServerSession(),
+		publicJson<unknown>(TRENDING_STATUS_PATH, null).then(trendingShown),
+	]);
+	const sort = feedSort(params.sort, forYouFirst, trending);
 	// The banner that says what Update Night is, until it is closed in this
 	// browser or by the signed-in account on any device.
 	const welcome = showWelcomeBanner({
@@ -172,6 +183,7 @@ export default async function HomePage({
 				initialSort={sort}
 				news={news.items}
 				projects={portfolio}
+				trending={trending}
 				viewer={
 					session
 						? {

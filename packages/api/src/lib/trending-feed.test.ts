@@ -5,7 +5,9 @@ import {
 	newsScore,
 	postScore,
 	type Ranked,
+	TRENDING_MIN_ITEMS,
 	toolScore,
+	trendingReady,
 } from "./trending-feed.ts";
 
 const now = new Date("2026-12-11T00:00:00Z");
@@ -101,6 +103,27 @@ describe("arrangeTrending", () => {
 			row("news", 1 - at / 10, String(at))
 		);
 		expect(arrangeTrending(rows, 3)).toHaveLength(3);
+	});
+});
+
+describe("trendingReady", () => {
+	it("needs 5 ranked rows to show the tab", () => {
+		expect(TRENDING_MIN_ITEMS).toBe(5);
+		expect(trendingReady(0)).toBe(false);
+		expect(trendingReady(4)).toBe(false);
+		expect(trendingReady(5)).toBe(true);
+		expect(trendingReady(120)).toBe(true);
+	});
+
+	it("does not count rows that scored 0", () => {
+		const rows = [
+			row("news", 0.4, "1"),
+			row("entry", 0.3, "2"),
+			row("post", 0, "3"),
+			row("post", 0, "4"),
+			row("post", 0, "5"),
+		];
+		expect(trendingReady(arrangeTrending(rows, 10).length)).toBe(false);
 	});
 });
 

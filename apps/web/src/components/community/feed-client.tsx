@@ -111,6 +111,7 @@ export function FeedClient({
 	initialSort,
 	news: initialNews,
 	projects,
+	trending: serverTrending,
 	viewer: serverViewer,
 	welcome,
 }: {
@@ -120,6 +121,8 @@ export function FeedClient({
 	initialSort: Sort;
 	news: NewsStory[];
 	projects: ShowcaseProject[];
+	/** The API ranks enough for Trending: the tab shows. */
+	trending: boolean;
 	/** The signed-in person, or null for a visitor. */
 	viewer: ComposerViewer | null;
 	/** The banner that says what Update Night is, or null once it is closed. */
@@ -132,6 +135,8 @@ export function FeedClient({
 		firstPage(initialNews, FEED_NEWS_PAGE)
 	);
 	const [sort, setSort] = useState(initialSort);
+	// Trending as the server saw it; gone for this visit if it comes back empty.
+	const [trendingOn, setTrendingOn] = useState(serverTrending);
 	const [switching, setSwitching] = useState(false);
 	const [status, setStatus] = useState<FeedStatus>("idle");
 	// A new number each time switched posts arrive, so they rise in again.
@@ -182,8 +187,9 @@ export function FeedClient({
 		setNews(firstPage(initialNews, FEED_NEWS_PAGE));
 		setSort(initialSort);
 		setStatus("idle");
+		setTrendingOn(serverTrending);
 		latest.current = initialSort;
-	}, [initialPosts, initialNews, initialSort]);
+	}, [initialPosts, initialNews, initialSort, serverTrending]);
 
 	/**
 	 * Change the sort in place, like the tabs on X: the pill slides, the
@@ -218,6 +224,17 @@ export function FeedClient({
 			if (latest.current === next) {
 				setSwitching(false);
 			}
+		}
+	}
+
+	/**
+	 * Trending came back with too little to show: the tab goes for this
+	 * visit and the feed moves to the tab it would open on.
+	 */
+	function leaveTrending() {
+		setTrendingOn(false);
+		if (latest.current === "trending") {
+			chooseSort(forYouFirst ? "for-you" : "recent");
 		}
 	}
 
@@ -369,7 +386,7 @@ export function FeedClient({
 				active={sort}
 				label="Sort the feed"
 				onChoose={chooseSort}
-				tabs={feedTabs(forYouFirst)}
+				tabs={feedTabs(forYouFirst, trendingOn)}
 			/>
 			{sort === "recent" && (
 				<NewPostsPill onShow={showNewPosts} posts={newPosts.waiting} />
@@ -393,7 +410,11 @@ export function FeedClient({
 
 				{trending && (
 					<div className={cn(viewer && "mt-3")}>
-						<TrendingFeed authenticated={Boolean(viewer)} key={refreshes} />
+						<TrendingFeed
+							authenticated={Boolean(viewer)}
+							key={refreshes}
+							onUnavailable={leaveTrending}
+						/>
 					</div>
 				)}
 

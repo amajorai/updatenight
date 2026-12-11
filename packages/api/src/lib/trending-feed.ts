@@ -12,7 +12,9 @@ import { withOutlets } from "./news-outlets.ts";
  * Tools on GitHub trending or Show HN (checked against YouTube by the daily
  * scrape) and tools people open most this week; news by how new it is and
  * how many stories cover the same tool; posts by their likes and replies.
- * Scores fade with time instead of cutting off, so the tab is never empty.
+ * Scores fade with time instead of cutting off. With fewer than
+ * TRENDING_MIN_ITEMS ranked rows the answer says it is not ready, and the
+ * web leaves the tab out instead of showing a short or empty list.
  */
 
 type Row = Record<string, unknown> & { _id: unknown };
@@ -28,6 +30,13 @@ const VIEW_DAYS = 7;
 export const TRENDING_ROWS = 120;
 /** A ranked list is kept this long, then built again. */
 const CACHE_MS = 5 * 60_000;
+/** Fewest ranked rows for Trending to show at all; below it the tab is hidden. */
+export const TRENDING_MIN_ITEMS = 5;
+
+/** Whether this many ranked rows are enough to show the Trending tab. */
+export function trendingReady(ranked: number): boolean {
+	return ranked >= TRENDING_MIN_ITEMS;
+}
 
 /** 0 to 1 for a news story: new, covered by several stories, with a picture. */
 export function newsScore(
@@ -355,6 +364,10 @@ export async function trendingPage(input: {
 	limit: number;
 	more: boolean;
 	page: number;
+	/** How many rows rank now, for this person. */
+	ranked: number;
+	/** Whether there are enough to show the tab (see TRENDING_MIN_ITEMS). */
+	ready: boolean;
 }> {
 	const hidden = new Set((input.hidden ?? []).map((id) => `post:${id}`));
 	const rows = (await trendingRows()).filter((row) => !hidden.has(row.key));
@@ -381,5 +394,7 @@ export async function trendingPage(input: {
 		limit: input.limit,
 		more: start + input.limit < rows.length,
 		page: input.page,
+		ranked: rows.length,
+		ready: trendingReady(rows.length),
 	};
 }

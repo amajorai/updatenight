@@ -339,7 +339,8 @@ All props are exact. `?` marks an optional prop.
 - A sticky bar has the picked logos, a live count ("No picks yet", "1 pick",
   "N picks"), Skip and Continue. On the last step Continue reads "Show my
   feed".
-- The end goes to `/?sort=trending` (For you).
+- The end goes to `/?sort=for-you` (For you). The old `/?sort=trending`
+  now opens the Trending tab, or For you while Trending is hidden.
 
 #### `PickTile`
 `apps/web/src/components/onboarding/pick-tile.tsx`
@@ -475,7 +476,7 @@ the place of the facts line while it shows.
 
 - `/onboarding`: no index, no footer.
 - Sign-up without an explicit redirect goes to `/onboarding`.
-- The onboarding ends on `/?sort=trending`, the For you tab.
+- The onboarding ends on `/?sort=for-you`, the For you tab.
 
 ## Part B
 
