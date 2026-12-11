@@ -29,6 +29,7 @@ import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { DoubleTapLike } from "./double-tap-like";
 import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
+import { ROW_ACTION, ROW_ACTIONS } from "./item-actions";
 import { PostBody } from "./post-body";
 import {
 	PostRepliesPanel,
@@ -42,10 +43,6 @@ const postTypeLabels: Record<CommunityPost["type"], string> = {
 	"build-update": "Build update",
 	discussion: "Open discussion",
 };
-
-/** The buttons under a post, a finger wide on a touch screen. */
-const POST_ACTION =
-	"pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:px-3";
 
 /** A post longer than this, in letters or in lines, starts folded. */
 const LONG_LETTERS = 560;
@@ -266,11 +263,11 @@ export function FeedPostCard({
 
 				<PostTags tags={extraTags} />
 
-				<div className="mt-2 -ml-2.5 pointer-coarse:-ml-3 flex items-center gap-1">
+				<div className={ROW_ACTIONS}>
 					<Button
 						aria-pressed={liked}
 						className={cn(
-							POST_ACTION,
+							ROW_ACTION,
 							liked
 								? "text-rose-600 hover:text-rose-600"
 								: "text-foreground/50 hover:text-foreground"
@@ -289,7 +286,7 @@ export function FeedPostCard({
 						aria-expanded={inSheet ? sheetOpen : replyOpen}
 						aria-haspopup={inSheet ? "dialog" : undefined}
 						className={cn(
-							POST_ACTION,
+							ROW_ACTION,
 							"text-foreground/50 hover:text-foreground"
 						)}
 						onClick={openReplies}

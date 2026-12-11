@@ -3,6 +3,7 @@ import { formatSharedAt } from "@updatenight/ui/components/entry-card";
 import {
 	cartItemForEntry,
 	type DiscoveryEntry,
+	entryFeedPicture,
 	entryHref,
 	entryOwnLogo,
 	isComponentPage,
@@ -86,6 +87,34 @@ describe("isComponentPage", () => {
 				componentSlug: "b",
 			})
 		).toBe(true);
+	});
+});
+
+describe("entryFeedPicture", () => {
+	const githubCard =
+		"https://opengraph.githubassets.com/0a1b2c/github/spec-kit";
+	const cardCopy = "https://cdn.example.com/covers/tool/spec-kit-card.png";
+	const share = "https://cdn.example.com/covers/tool/cursor.png";
+	const shot = "https://cdn.example.com/shots/cursor-1.png";
+
+	test("leads with the share image, else the first screenshot", () => {
+		expect(entryFeedPicture({ ogImage: share, screenshots: [shot] })).toBe(
+			share
+		);
+		expect(entryFeedPicture({ screenshots: [shot] })).toBe(shot);
+		expect(entryFeedPicture({})).toBe(undefined);
+		expect(entryFeedPicture({ ogImage: "", screenshots: [] })).toBe(undefined);
+	});
+
+	test("skips GitHub's preview card and our stored copy of it", () => {
+		expect(entryFeedPicture({ ogImage: githubCard })).toBe(undefined);
+		expect(entryFeedPicture({ ogImage: cardCopy })).toBe(undefined);
+		expect(entryFeedPicture({ ogImage: githubCard, screenshots: [shot] })).toBe(
+			shot
+		);
+		expect(
+			entryFeedPicture({ ogImage: cardCopy, screenshots: [githubCard] })
+		).toBe(undefined);
 	});
 });
 

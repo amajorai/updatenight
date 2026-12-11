@@ -4,7 +4,11 @@ import type {
 	PricingTier,
 } from "@updatenight/types";
 import { resolveEntryHref } from "@updatenight/ui/components/entry-card";
-import type { GithubRepoRef } from "@updatenight/ui/components/entry-card-media";
+import {
+	type GithubRepoRef,
+	githubRepoFromImage,
+	isGithubCardCopy,
+} from "@updatenight/ui/components/entry-card-media";
 import type { NewCatalogCartItem } from "@/src/lib/catalog-cart";
 
 /** A photo of one component's live demo, on the colour around it. */
@@ -139,6 +143,21 @@ export function entryHref(
 		return entry.href;
 	}
 	return resolveEntryHref(entry);
+}
+
+/**
+ * The picture an entry leads with in the feed: its share image, else its
+ * first screenshot. GitHub's generated preview card (or our stored copy of
+ * it) is a wall of tiny numbers, not a picture, so an entry that has nothing
+ * else shows none, as in the directory.
+ */
+export function entryFeedPicture(
+	entry: Pick<DiscoveryEntry, "ogImage" | "screenshots">
+): string | undefined {
+	return [entry.ogImage, ...(entry.screenshots ?? [])].find(
+		(src): src is string =>
+			Boolean(src) && !(githubRepoFromImage(src) || isGithubCardCopy(src))
+	);
 }
 
 /** The Stack item for an entry card. */
