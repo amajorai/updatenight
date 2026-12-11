@@ -282,6 +282,7 @@ export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
 					<Home
 						aria-hidden="true"
 						className="size-6"
+						data-stroke="kept"
 						strokeWidth={home ? 2.2 : 2}
 					/>
 				</Link>

@@ -141,4 +141,13 @@
 	html {
 		@apply font-sans;
 	}
+	/*
+	 * Lucide icons at the titan.tf stroke the rail and phone bar use at rest:
+	 * 1.8 where the library would draw 2. An icon that sets its own
+	 * strokeWidth (the rail's 2.4 on the current page, small bold checks)
+	 * keeps it; data-stroke keeps a deliberate 2.
+	 */
+	svg.lucide[stroke-width="2"]:not([data-stroke]) {
+		stroke-width: 1.8;
+	}
 }
