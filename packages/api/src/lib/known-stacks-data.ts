@@ -1,10 +1,12 @@
 import type { CatalogEntryKind } from "@updatenight/types/entry";
 import type { KnownStackPerson, StackSource } from "@updatenight/types/stack";
+import { VIDEO_STACKS } from "./known-stacks-video.ts";
+import { VIDEO_SOURCES } from "./known-stacks-video-sources.ts";
 
 /**
  * Known stacks: what well-known builders said in public that they build
  * with, put together by Update Night. Every tool here comes from one of the
- * stack's sources (the person's own repo, docs, post, talk or interview);
+ * stack's sources (the person's own repo, docs, post, talk, interview or video);
  * nothing is guessed. They are kept in code, so a change goes through review
  * like any other, and they are read as shared stacks under ids of their own.
  */
@@ -32,7 +34,7 @@ export interface KnownStackDefinition {
 
 // The sources of each stack are the public pages a reader can check it
 // against. known-stacks.ts reads the tools against the catalog.
-export const KNOWN_STACKS: readonly KnownStackDefinition[] = [
+const WRITTEN_STACKS: readonly KnownStackDefinition[] = [
 	{
 		id: "knownkarpthy",
 		title: "Andrej Karpathy's AI coding setup",
@@ -461,4 +463,16 @@ export const KNOWN_STACKS: readonly KnownStackDefinition[] = [
 		],
 		checkedAt: "2026-12-11",
 	},
+];
+
+/**
+ * Every known stack: the written ones, each with the videos that back it,
+ * then the ones taken from videos (known-stacks-video.ts).
+ */
+export const KNOWN_STACKS: readonly KnownStackDefinition[] = [
+	...WRITTEN_STACKS.map((stack) => ({
+		...stack,
+		sources: [...stack.sources, ...(VIDEO_SOURCES[stack.id] ?? [])],
+	})),
+	...VIDEO_STACKS,
 ];

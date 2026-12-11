@@ -20,9 +20,12 @@ import {
 	TOOL_ID,
 } from "../../test-fixtures/stacks-harness.ts";
 import { KNOWN_STACKS } from "../lib/known-stacks-data.ts";
+import { VIDEO_STACKS } from "../lib/known-stacks-video.ts";
+import { VIDEO_SOURCES } from "../lib/known-stacks-video-sources.ts";
 
 beforeEach(resetStacks);
 
+const YOUTUBE_WATCH = /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const SQLITE_ID = "64b0000000000000000000aa";
@@ -77,6 +80,25 @@ describe("the known stacks", () => {
 				expect(tool.url).toStartWith("https://");
 			}
 			expect(stack.checkedAt).toMatch(DAY);
+		}
+	});
+
+	it("take the video stacks from YouTube and add each extra video to a written stack", () => {
+		const byId = new Map(KNOWN_STACKS.map((stack) => [stack.id, stack]));
+		for (const stack of VIDEO_STACKS) {
+			expect(byId.get(stack.id)).toEqual(stack);
+			for (const source of stack.sources) {
+				expect(source.url).toMatch(YOUTUBE_WATCH);
+				expect(source.label).toStartWith("YouTube");
+			}
+		}
+		for (const [id, videos] of Object.entries(VIDEO_SOURCES)) {
+			const sources = byId.get(id)?.sources ?? [];
+			expect(videos.length).toBeGreaterThan(0);
+			for (const video of videos) {
+				expect(video.url).toMatch(YOUTUBE_WATCH);
+				expect(sources).toContainEqual(video);
+			}
 		}
 	});
 });

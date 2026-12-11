@@ -85,8 +85,8 @@ export default async function StacksPage({
 						Known builders
 					</h2>
 					<p className="mt-1 text-[13px] text-foreground/55">
-						Gathered from their own posts, talks and setup pages. Each stack
-						links its sources.
+						Gathered from their own videos, posts, talks and setup pages. Each
+						stack links its sources.
 					</p>
 					<div className={`mt-4 ${CARD_GRID}`}>
 						{known.map((stack) => (
