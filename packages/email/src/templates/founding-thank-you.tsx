@@ -1,70 +1,51 @@
 import {
-	Body,
-	Container,
-	Head,
-	Html,
-	Link,
-	Preview,
-	Section,
-	Text,
-} from "@react-email/components";
+	ActionButton,
+	EmailLayout,
+	Eyebrow,
+	ListItem,
+	Paragraph,
+} from "../components/layout.tsx";
+import { copyFor, type Locale } from "../copy.ts";
+import { renderEmail } from "../render.ts";
 import { siteLink } from "../site-link.ts";
 
-interface FoundingThankYouEmailProps {
+export interface FoundingThankYouEmailProps {
+	locale?: Locale;
 	name?: string;
-	/** The site address, from the sender (serverSiteUrl). */
 	siteUrl: string;
 }
 
+/** Sent once, when a Founding Lifetime purchase lands. */
 export function FoundingThankYouEmail({
+	locale,
 	name,
 	siteUrl,
 }: FoundingThankYouEmailProps) {
+	const copy = copyFor(locale).founding;
 	return (
-		<Html>
-			<Head />
-			<Preview>You are a founding member of Update Night</Preview>
-			<Body
-				style={{
-					backgroundColor: "#0a0a0a",
-					fontFamily: "system-ui, sans-serif",
-				}}
-			>
-				<Container
-					style={{ maxWidth: "560px", margin: "0 auto", padding: "40px 20px" }}
-				>
-					<Section>
-						<Text
-							style={{
-								color: "#F5C518",
-								fontSize: "20px",
-								fontWeight: "600",
-								marginBottom: "8px",
-							}}
-						>
-							Update Night
-						</Text>
-						<Text
-							style={{ color: "#fff", fontSize: "14px", marginBottom: "16px" }}
-						>
-							{name ? `Hi ${name},` : "Hi,"} you are now a founding member.
-						</Text>
-						<Text
-							style={{ color: "#aaa", fontSize: "14px", lineHeight: "1.6" }}
-						>
-							Lifetime Pro access. A founding badge when public profiles launch.
-							Thank you for being here early. This catalog grows with you.
-						</Text>
-						<Text
-							style={{ color: "#aaa", fontSize: "14px", marginTop: "24px" }}
-						>
-							<Link href={siteLink(siteUrl)} style={{ color: "#F5C518" }}>
-								Start browsing
-							</Link>
-						</Text>
-					</Section>
-				</Container>
-			</Body>
-		</Html>
+		<EmailLayout
+			heading={copy.heading(name)}
+			locale={locale}
+			preview={copy.preview}
+			reason={copy.reason}
+			siteUrl={siteUrl}
+		>
+			<Paragraph>{copy.intro}</Paragraph>
+			<Eyebrow>{copy.perksTitle}</Eyebrow>
+			{copy.perks.map((perk) => (
+				<ListItem key={perk} title={perk} />
+			))}
+			<ActionButton href={siteLink(siteUrl, "/account")}>
+				{copy.button}
+			</ActionButton>
+			<Paragraph>{copy.outro}</Paragraph>
+		</EmailLayout>
+	);
+}
+
+export function renderFoundingThankYou(props: FoundingThankYouEmailProps) {
+	return renderEmail(
+		copyFor(props.locale).founding.subject,
+		<FoundingThankYouEmail {...props} />
 	);
 }

@@ -251,18 +251,21 @@ Set `GITHUB_WATCH_ENABLED=true` to turn the GitHub watch on (it is off by defaul
 
 ---
 
-## 7. Resend (RESEND_KEY)
+## 7. Email through useSend (USESEND_API_KEY)
 
-Used for transactional email.
+Account mail (welcome, sign-in link, verification, password link, founding thank-you, digest, organization invitation) goes through [useSend](https://usesend.com), self-hosted at `https://send.amajor.ai`. Without the key a mail is skipped and logged, so sign-up still works.
 
-1. Create an account at [resend.com](https://resend.com).
-2. Add your sending domain (e.g. `updatenight.com`) and verify it by adding the DNS records shown.
-3. Go to **API Keys** and create a new key with full access.
-4. The from address used in code is `Update Night <hello@updatenight.com>`. Make sure `hello@updatenight.com` is authorized on your verified domain.
+1. In useSend, verify your sending domain (e.g. `updatenight.com`) and create an API key.
+2. Set the sender and the reply address. Replies go to `EMAIL_REPLY_TO`, and every mail invites them.
 
 ```
-RESEND_KEY=re_your_key
+USESEND_API_KEY=us_your_key
+USESEND_URL=https://send.amajor.ai
+EMAIL_FROM="Update Night <no-reply@updatenight.com>"
+EMAIL_REPLY_TO=hello@updatenight.com
 ```
+
+The templates live in `packages/email/src/templates`, all on one layout (`packages/email/src/components/layout.tsx`), with every word in `packages/email/src/copy.ts`. `bun run --cwd packages/email preview [out-dir]` renders each one to HTML, plain text and screenshots at desktop and phone width, light and dark.
 
 ---
 
@@ -424,8 +427,11 @@ POLAR_PRODUCT_SPONSOR_SPOTLIGHT=your_product_id
 POLAR_PRODUCT_SPONSOR_STARTER=your_product_id
 POLAR_PRODUCT_SPONSOR_PLATINUM=your_product_id
 
-# Email
-RESEND_KEY=re_your_key
+# Email (useSend)
+USESEND_API_KEY=us_your_key
+USESEND_URL=https://send.amajor.ai
+EMAIL_FROM="Update Night <no-reply@updatenight.com>"
+EMAIL_REPLY_TO=hello@updatenight.com
 
 # AI (optional: without the key AI chat is off and search answers by keyword)
 GOOGLE_GENERATIVE_AI_API_KEY=your_key
