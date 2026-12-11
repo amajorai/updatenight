@@ -220,7 +220,7 @@ export function FeedPostCard({
 				</div>
 
 				{photos.length > 0 && (
-					<div className="mt-2.5 mb-1">
+					<div className="mt-3 mb-3">
 						<AttachmentCarousel
 							author={initialPost.author.name}
 							photos={photos}
