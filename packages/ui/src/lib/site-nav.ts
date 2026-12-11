@@ -160,17 +160,24 @@ export function railIconStroke(active: boolean): number {
 	return active ? 2.4 : 1.8;
 }
 
-/** A second action under the main one, quieter, in the frame colour. */
+/**
+ * A second action under the main one, quieter, in the frame colour. In the
+ * 216px rail the marks in front (its first span) are left out, so the words
+ * fit and are not cut off.
+ */
 export const RAIL_SECONDARY =
-	"mt-2 flex h-11 w-full max-w-[220px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-frame px-3 font-medium text-[15px] text-foreground outline-none transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
+	"mt-2 flex h-11 w-full max-w-[220px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-frame px-3 font-medium text-[15px] text-foreground outline-none [&>span:first-child]:hidden min-[1400px]:[&>span:first-child]:flex transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The rail's main action (Post, Sign in). */
 export const RAIL_ACTION =
 	"flex h-12 w-full max-w-[220px] items-center justify-center rounded-full bg-foreground px-6 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-/** The rail itself: sticky on the left from 1024px. */
+/**
+ * The rail itself: sticky on the left from 1024px. It stays 216px wide until
+ * 1400px, so on a laptop the right column keeps its full 350px.
+ */
 export const RAIL_ASIDE =
-	"sticky top-0 hidden h-[var(--rail-height,100svh)] w-[216px] shrink-0 flex-col items-stretch self-start px-3 pt-3 pb-4 lg:flex xl:w-[275px] xl:px-4";
+	"sticky top-0 hidden h-[var(--rail-height,100svh)] w-[216px] shrink-0 flex-col items-stretch self-start px-3 pt-3 pb-4 lg:flex min-[1400px]:w-[275px] min-[1400px]:px-4";
 
 /** The round logo button at the top of the rail. */
 export const RAIL_LOGO =
