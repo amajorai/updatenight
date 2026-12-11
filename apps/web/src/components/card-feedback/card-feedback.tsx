@@ -9,7 +9,7 @@ import {
 } from "@updatenight/ui/components/dropdown-menu";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, EyeOff, MoreHorizontal, ThumbsUp } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	type CardFeedbackSurface,
@@ -239,17 +239,24 @@ export const CARD_MENU_TRIGGER =
  * A card menu of its own, for the feed rows: a quiet "..." that is always
  * there (a phone has no hover), with the two actions. The menu takes the
  * arrow keys, and Esc closes it and gives the focus back to the button.
+ *
+ * Why For you shows the row is said here, once, for the person who asks:
+ * the same line over every row of the feed was noise.
  */
 export function CardFeedbackMenu({
 	className,
 	feedback,
 	label,
+	reason,
 }: {
 	className?: string;
 	feedback: CardFeedback;
 	/** What the button says to a screen reader, e.g. "More for this story". */
 	label: string;
+	/** Why For you shows the row, e.g. "Because you saved Zed". */
+	reason?: string;
 }) {
+	const reasonId = useId();
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
@@ -259,7 +266,20 @@ export function CardFeedbackMenu({
 			>
 				<MoreHorizontal aria-hidden="true" className="size-4" />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-60">
+			<DropdownMenuContent
+				align="end"
+				aria-describedby={reason ? reasonId : undefined}
+				className="w-60"
+			>
+				{reason && (
+					<p
+						className="text-pretty px-3 pt-2 pb-1.5 text-[12.5px] text-foreground/55 leading-snug"
+						data-feed-reason=""
+						id={reasonId}
+					>
+						{reason}
+					</p>
+				)}
 				<CardFeedbackItems feedback={feedback} separated={false} />
 			</DropdownMenuContent>
 		</DropdownMenu>

@@ -34,18 +34,6 @@ export const FEED_ROW = "relative flex gap-3 rounded-2xl px-4 py-4 sm:px-5";
 export const FEED_ROW_HEAD =
 	"flex min-w-0 items-center gap-1.5 text-[15px] leading-5";
 
-/** Why For you shows a row, in a quiet line over it; nothing without one. */
-export function FeedReason({ reason }: { reason?: string }) {
-	if (!reason) {
-		return null;
-	}
-	return (
-		<p className="mb-1 truncate text-[12.5px] text-foreground/50 leading-5">
-			{reason}
-		</p>
-	);
-}
-
 /** The "..." of a feed row, at the end of its first line, over the row link. */
 export const FEED_ROW_MENU = `${CARD_MENU_TRIGGER} relative z-10 -my-1.5 -mr-1.5 ml-auto`;
 
@@ -101,7 +89,7 @@ export function FeedNewsCard({
 }: {
 	/** Load the first picture at once: for the first story, which is on screen. */
 	priority?: boolean;
-	/** Why For you shows the story, e.g. "From The Verge, which you follow". */
+	/** Why For you shows the story, said in the row's menu. */
 	reason?: string;
 	story: NewsStory;
 	/** Where the row is, for the card actions. */
@@ -135,7 +123,6 @@ export function FeedNewsCard({
 		>
 			<SourceTile story={story} />
 			<div className="min-w-0 flex-1">
-				<FeedReason reason={reason} />
 				<div className={FEED_ROW_HEAD}>
 					<OutletLink className="font-semibold text-foreground" story={story} />
 					<NewsMark />
@@ -147,6 +134,7 @@ export function FeedNewsCard({
 						className={FEED_ROW_MENU}
 						feedback={feedback}
 						label="More for this story"
+						reason={reason}
 					/>
 				</div>
 				{media.length > 0 && (

@@ -125,7 +125,7 @@ export function HomeHero({
 					</>
 				)}
 			</p>
-			<h1 className="mx-auto mt-6 max-w-4xl font-medium text-[36px] text-foreground leading-[1.02] tracking-[-0.04em] sm:text-[60px]">
+			<h1 className="mx-auto mt-6 max-w-4xl font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[76px]">
 				Find your next <br className="hidden sm:block" />
 				<em className="font-sans text-foreground/55 not-italic tracking-[-0.045em]">
 					favourite tool.

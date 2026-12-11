@@ -120,7 +120,7 @@ export default async function EventPage({
 					</span>
 					{typeLabel}
 				</nav>
-				<h1 className="mt-6 break-words font-medium text-[32px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[44px]">
+				<h1 className="mt-6 break-words font-display font-normal text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[60px]">
 					{event.title}
 				</h1>
 				<p className="mt-3 max-w-xl text-[16px] text-foreground/60 leading-relaxed">

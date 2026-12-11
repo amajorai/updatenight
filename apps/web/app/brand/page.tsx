@@ -65,7 +65,7 @@ export default function BrandKitPage() {
 				<p className="font-medium text-foreground/45 text-xs uppercase tracking-wider">
 					Press and partners
 				</p>
-				<h1 className="mt-3 max-w-3xl font-medium text-[38px] text-foreground leading-[1.02] tracking-[-0.04em] sm:text-[60px]">
+				<h1 className="mt-3 max-w-3xl font-display font-normal text-[48px] text-foreground leading-[0.95] tracking-[-0.02em] sm:text-[76px]">
 					Brand kit
 				</h1>
 				<div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">

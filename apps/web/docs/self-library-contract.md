@@ -246,7 +246,8 @@ GET adds `"page": 1`.
   `slug`, `name`, `tagline`, `pricing`, `categories`, `ogImage`, embedded
   `brand`, `repoUrl` and `github`.
 - `reason` is required for `entry` and `news`, and optional for `post`. It is
-  one short line in plain words.
+  one short line in plain words. The feed does not print it on the row: it
+  is the first line of the row's "..." menu, for the person who asks why.
 - The API leaves out anything the account marked not interested, and its
   picks themselves.
 
@@ -395,13 +396,13 @@ margin.
 { entry: DiscoveryEntry; reason?: string; surface?: CardFeedbackSurface /* default "for-you" */ }
 ```
 
-A catalog entry as a feed row: its logo, the reason, the name, a kind pill,
-the tagline and its picture, plus the card actions menu.
+A catalog entry as a feed row: its logo, the name, a kind pill, the tagline
+and its picture, plus the card actions menu, which says the reason.
 
 #### `FeedNewsCard` and `FeedPostCard` (changed)
 
 New props: `reason?: string` and `surface?: CardFeedbackSurface` (default
-`"feed"`). Both take the card actions menu.
+`"feed"`). Both take the card actions menu, which says the reason.
 
 #### `CatalogEntryCard` and `ComponentListCard` (changed)
 

@@ -321,6 +321,7 @@ export function DealSubmitForm() {
 			<div className="mb-6">
 				<PageHeader
 					eyebrow={context.campaign.name}
+					face="sans"
 					subtitle={`Free to list. Runs ${formatCampaignInstant(context.campaign.startsAt)} to ${formatCampaignInstant(context.campaign.endsAt)}, Singapore time.`}
 					title={`List your ${context.campaign.name} deal`}
 				/>

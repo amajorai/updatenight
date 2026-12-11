@@ -27,12 +27,7 @@ import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { DoubleTapLike } from "./double-tap-like";
-import {
-	FEED_ROW,
-	FEED_ROW_HEAD,
-	FEED_ROW_MENU,
-	FeedReason,
-} from "./feed-news-card";
+import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
 import { PostBody } from "./post-body";
 import {
 	PostRepliesPanel,
@@ -85,7 +80,7 @@ export function FeedPostCard({
 }: {
 	authenticated: boolean;
 	initialPost: FeedPost;
-	/** Why For you shows the post. */
+	/** Why For you shows the post, said in the row's menu. */
 	reason?: string;
 	/** Where the row is, for the card actions. */
 	surface?: CardFeedbackSurface;
@@ -191,7 +186,6 @@ export function FeedPostCard({
 				<UserAvatar className="size-10" name={initialPost.author.name} />
 			</Link>
 			<div className="min-w-0 flex-1">
-				<FeedReason reason={reason} />
 				<div className={FEED_ROW_HEAD}>
 					<Link
 						className="truncate font-semibold text-foreground hover:underline"
@@ -213,6 +207,7 @@ export function FeedPostCard({
 						className={FEED_ROW_MENU}
 						feedback={feedback}
 						label={`More for ${initialPost.author.name}'s post`}
+						reason={reason}
 					/>
 				</div>
 

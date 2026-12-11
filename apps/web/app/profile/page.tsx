@@ -121,7 +121,7 @@ export default async function ProfilePage() {
 							/>
 						</div>
 						<div className="min-w-0">
-							<h1 className="break-words font-medium text-[30px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[40px]">
+							<h1 className="break-words font-display font-normal text-[40px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[52px]">
 								{profile.name ?? "No name set"}
 							</h1>
 							<p className="mt-2 flex flex-wrap items-center gap-2 text-[14px] text-foreground/45">

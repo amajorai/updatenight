@@ -250,7 +250,7 @@ export async function DealsRoute(input: DealsRouteInput) {
 	if (resolved.state === "none") {
 		return (
 			<PageShell>
-				<PageHeader className="mb-8" title="Deals" />
+				<PageHeader className="mb-8" face="sans" title="Deals" />
 				<EmptyState
 					action={
 						<Link

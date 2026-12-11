@@ -29,7 +29,7 @@ export default function Footer() {
 								src="/logo.svg"
 							/>
 						</Link>
-						<p className="mt-6 max-w-md font-medium text-[30px] text-foreground leading-[1.04] tracking-[-0.035em] sm:text-[38px]">
+						<p className="mt-6 max-w-md font-display text-[36px] text-foreground leading-none tracking-[-0.01em] sm:text-[48px]">
 							The social network{" "}
 							<span className="whitespace-nowrap text-foreground/55">
 								for builders.

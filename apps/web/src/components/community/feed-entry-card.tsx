@@ -15,12 +15,7 @@ import { PickLogo } from "@/src/components/onboarding/pick-tile";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
 import { useCardSignals } from "@/src/lib/for-you-signals";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
-import {
-	FEED_ROW,
-	FEED_ROW_HEAD,
-	FEED_ROW_MENU,
-	FeedReason,
-} from "./feed-news-card";
+import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
 
 /** What a catalog entry is, in a word, on its feed row. */
 const KIND_WORD: Record<DiscoveryEntry["kind"], string> = {
@@ -53,7 +48,7 @@ export function FeedEntryCard({
 	surface = "for-you",
 }: {
 	entry: DiscoveryEntry;
-	/** Why For you shows it, e.g. "Because you love Cursor". */
+	/** Why For you shows it, e.g. "Because you love Cursor": in the row's menu. */
 	reason?: string;
 	surface?: CardFeedbackSurface;
 }) {
@@ -101,7 +96,6 @@ export function FeedEntryCard({
 				</span>
 			)}
 			<div className="min-w-0 flex-1">
-				<FeedReason reason={reason} />
 				<div className={FEED_ROW_HEAD}>
 					<h3 className="min-w-0 truncate font-semibold text-foreground">
 						<Link
@@ -118,6 +112,7 @@ export function FeedEntryCard({
 						className={FEED_ROW_MENU}
 						feedback={feedback}
 						label={`More for ${entry.name}`}
+						reason={reason}
 					/>
 				</div>
 				<div className="mt-1.5 flex items-start gap-3.5">

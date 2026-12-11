@@ -1,11 +1,32 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 
+// The serif draws smaller and lighter than Geist at one size, so its sizes
+// are a step up, with looser tracking and a tighter line.
+const TITLE_SERIF_START =
+	"text-[40px] leading-none tracking-[-0.01em] sm:text-[52px]";
+const TITLE_SERIF_CENTER =
+	"text-[44px] leading-[0.98] tracking-[-0.02em] sm:text-[68px]";
+const TITLE_SANS_START =
+	"text-[30px] leading-[1.04] tracking-[-0.035em] sm:text-[40px]";
+const TITLE_SANS_CENTER =
+	"text-[36px] leading-[1.02] tracking-[-0.04em] sm:text-[56px]";
+
+function titleSize(serif: boolean, centered: boolean): string {
+	if (serif) {
+		return centered ? TITLE_SERIF_CENTER : TITLE_SERIF_START;
+	}
+	return centered ? TITLE_SANS_CENTER : TITLE_SANS_START;
+}
+
 /**
- * The one page heading style: a title in the site's sans with a muted subtitle,
- * an optional eyebrow above, breadcrumbs above that and actions on the right.
- * `align="center"` is the larger, centred heading of a landing page such as
- * pricing; its actions sit under the subtitle.
+ * The one page heading style: a title in the display serif, upright, with a
+ * muted subtitle, an optional eyebrow above, breadcrumbs above that and
+ * actions on the right. `align="center"` is the larger, centred heading of a
+ * landing page such as pricing; its actions sit under the subtitle.
+ *
+ * `face="sans"` keeps the title in Geist: for the deals pages, whose display
+ * face is their own and is kept for campaign names, discounts and prices.
  */
 export function PageHeader({
 	actions,
@@ -13,6 +34,7 @@ export function PageHeader({
 	breadcrumbs,
 	className,
 	eyebrow,
+	face = "serif",
 	subtitle,
 	title,
 }: {
@@ -21,10 +43,12 @@ export function PageHeader({
 	breadcrumbs?: ReactNode;
 	className?: string;
 	eyebrow?: ReactNode;
+	face?: "sans" | "serif";
 	subtitle?: ReactNode;
 	title: ReactNode;
 }) {
 	const centered = align === "center";
+	const serif = face === "serif";
 	return (
 		<div className={cn(centered && "text-center", className)}>
 			{breadcrumbs && <div className="mb-3">{breadcrumbs}</div>}
@@ -49,10 +73,10 @@ export function PageHeader({
 					)}
 					<h1
 						className={cn(
-							"text-balance font-medium text-foreground",
-							centered
-								? "mx-auto max-w-3xl text-[36px] leading-[1.02] tracking-[-0.04em] sm:text-[56px]"
-								: "text-[30px] leading-[1.04] tracking-[-0.035em] sm:text-[40px]"
+							"text-balance text-foreground",
+							serif ? "font-display font-normal" : "font-medium",
+							centered && "mx-auto max-w-3xl",
+							titleSize(serif, centered)
 						)}
 					>
 						{title}
