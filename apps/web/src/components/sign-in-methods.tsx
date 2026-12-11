@@ -3,10 +3,12 @@
 import { GithubMark } from "@updatenight/icons/github";
 import { GoogleMark } from "@updatenight/icons/google";
 import { KeyRound } from "@updatenight/icons/lucide";
-import { Button } from "@updatenight/ui/components/button";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
+import {
+	PANEL_ACTION,
+	SECTION_TITLE,
+} from "@/src/components/gallery/gallery-classes";
 import { loadSignInProviders } from "@/src/hooks/use-sign-in-provider";
 import { authClient } from "@/src/lib/auth-client";
 import {
@@ -206,50 +208,50 @@ export function SignInMethods({ email }: { email: string }) {
 			<h2 className={`${SECTION_TITLE} mb-1`} id="sign-in-methods-title">
 				Sign-in methods
 			</h2>
-			<p className="mb-4 text-muted-foreground text-xs">
+			<p className="mb-5 text-[14px] text-muted-foreground">
 				Every method opens this same account. GitHub and Google connect when
 				they use {email}.
 			</p>
 			{loadError && (
-				<div className="flex items-center justify-between gap-3 text-sm">
+				<div className="flex flex-wrap items-center justify-between gap-3 text-[14px]">
 					<p className="text-muted-foreground">{LOAD_FAILED}</p>
-					<Button onClick={load} size="sm" type="button" variant="outline">
+					<button className={PANEL_ACTION} onClick={load} type="button">
 						Try again
-					</Button>
+					</button>
 				</div>
 			)}
 			{!(loadError || accounts) && (
-				<p className="text-muted-foreground text-sm">Loading…</p>
+				<p className="text-[14px] text-muted-foreground">Loading…</p>
 			)}
-			<ul className="divide-y divide-border/60">
+			{/* Rows are set apart by room alone: no rules between them. */}
+			<ul className="space-y-4">
 				{rows.map((row) => {
 					const reason = lockedReason(row);
 					const label = actionLabel(row);
 					const working = busy === row.id;
 					return (
 						<li
-							className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+							className="flex items-center gap-3"
 							data-method={row.id}
 							key={row.id}
 						>
-							<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-background text-foreground">
+							<span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-foreground">
 								<MethodIcon id={row.id} />
 							</span>
 							<div className="min-w-0 flex-1">
-								<p className="font-medium text-foreground text-sm">
+								<p className="font-medium text-[14px] text-foreground">
 									{methodName(row.id)}
 								</p>
-								<p className="text-muted-foreground text-xs">
+								<p className="text-[13px] text-muted-foreground">
 									{reason ?? methodState(row)}
 								</p>
 							</div>
-							<Button
+							<button
 								aria-label={working ? undefined : label.full}
+								className={PANEL_ACTION}
 								disabled={!online || busy !== null || reason !== undefined}
 								onClick={() => onAction(row)}
-								size="sm"
 								type="button"
-								variant={row.connected ? "outline" : "default"}
 							>
 								{working ? (
 									"Working…"
@@ -259,7 +261,7 @@ export function SignInMethods({ email }: { email: string }) {
 										<span className="max-sm:hidden">{label.full}</span>
 									</>
 								)}
-							</Button>
+							</button>
 						</li>
 					);
 				})}

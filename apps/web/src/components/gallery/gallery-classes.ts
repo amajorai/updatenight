@@ -33,6 +33,25 @@ export const SECONDARY_ACTION =
 /** A soft frame around a group of things, in place of a bordered card. */
 export const PANEL = "rounded-2xl bg-frame p-5 sm:p-6";
 
+const PANEL_ACTION_BASE =
+	"inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 font-medium text-[13.5px] outline-none transition-[background-color,opacity] focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50";
+
+/**
+ * An action inside a PANEL: one pill shape and size for every button of the
+ * frame, in the page colour so it reads against the frame without a border.
+ */
+export const PANEL_ACTION = `${PANEL_ACTION_BASE} bg-background text-foreground hover:bg-background/60`;
+
+/** The one action of a PANEL that matters most, as the same pill, solid. */
+export const PANEL_ACTION_SOLID = `${PANEL_ACTION_BASE} bg-foreground text-background hover:opacity-85`;
+
+/** A text field inside a PANEL: the site's pill field in the page colour. */
+export const PANEL_FIELD = "h-10 bg-background px-4 dark:bg-background";
+
+/** The main words of a PANEL in the display serif: a name, a plan. */
+export const PANEL_HEADLINE =
+	"font-display font-normal text-[30px] text-foreground leading-none tracking-[-0.01em] sm:text-[36px]";
+
 /**
  * A wide soft frame for a member-only block under a page, such as a
  * publisher's private tools and its share tools, kept to the page width.

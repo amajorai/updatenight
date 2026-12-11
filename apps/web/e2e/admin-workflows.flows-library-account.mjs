@@ -253,7 +253,9 @@ export function registerLibraryAccountFlows() {
 		await page.goto(`${webUrl}/account`, { waitUntil: "domcontentloaded" });
 		await page.waitForLoadState("networkidle");
 		await page.getByRole("heading", { name: "Account" }).waitFor();
-		await page.getByRole("button", { name: "Edit", exact: true }).click();
+		await page
+			.getByRole("button", { name: "Edit profile", exact: true })
+			.click();
 		await page.locator("#account-name").fill("Regression Builder");
 		await page.locator("#account-username").fill("Regression_Handle");
 		await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -268,7 +270,7 @@ export function registerLibraryAccountFlows() {
 
 		const [fileChooser] = await Promise.all([
 			page.waitForEvent("filechooser"),
-			page.getByRole("button", { name: "Change" }).click(),
+			page.getByRole("button", { name: "Change photo", exact: true }).click(),
 		]);
 		await fileChooser.setFiles({
 			buffer: Buffer.from("e2e avatar image"),
@@ -286,7 +288,9 @@ export function registerLibraryAccountFlows() {
 			state.profile.image
 		);
 
-		await page.getByRole("button", { name: "Remove" }).click();
+		await page
+			.getByRole("button", { name: "Remove photo", exact: true })
+			.click();
 		await waitForMockState(
 			"the avatar removal to persist",
 			() => state.profile.image === null

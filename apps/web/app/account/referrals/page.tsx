@@ -23,7 +23,7 @@ export default async function AccountReferralsPage() {
 	}
 	if (!summary) {
 		return (
-			<PageShell width="narrow">
+			<PageShell>
 				<EmptyState
 					description="Your invite link could not be loaded. Reload the page in a moment."
 					title="Invite friends"

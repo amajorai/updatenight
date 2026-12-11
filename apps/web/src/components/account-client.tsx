@@ -1,9 +1,9 @@
 "use client";
 
 import { FREE_LIMITS_SUMMARY } from "@updatenight/config/pricing-tiers";
-import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
@@ -11,7 +11,10 @@ import { toast } from "sonner";
 import { AuthErrorNotice } from "@/src/components/auth-error-notice";
 import {
 	PANEL,
-	PRIMARY_ACTION,
+	PANEL_ACTION,
+	PANEL_ACTION_SOLID,
+	PANEL_FIELD,
+	PANEL_HEADLINE,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";
@@ -19,6 +22,9 @@ import { PageShell } from "@/src/components/page-shell";
 import { SignInMethods } from "@/src/components/sign-in-methods";
 import { apiBase } from "@/src/lib/api-base";
 import { updateProfileAction } from "@/src/lib/profile-actions";
+
+/** The small label over a field of the profile form. */
+const FIELD_LABEL = "mb-1.5 block text-[13px] text-muted-foreground";
 
 interface UserData {
 	email: string;
@@ -206,21 +212,106 @@ export function AccountClient({
 			)
 		: "";
 
+	const profileForm = (
+		<form
+			className="min-w-0 flex-1"
+			onSubmit={async (e) => {
+				e.preventDefault();
+				setSaving(true);
+				try {
+					await updateProfileAction({
+						name: nameValue,
+						username: usernameValue,
+					});
+					setEditing(false);
+					router.refresh();
+					toast.success("Profile updated");
+				} catch (err) {
+					toast.error("Profile update failed", {
+						description:
+							err instanceof Error ? err.message : "Please try again.",
+					});
+				} finally {
+					setSaving(false);
+				}
+			}}
+		>
+			<div className="grid gap-3 sm:grid-cols-2">
+				<div>
+					<label className={FIELD_LABEL} htmlFor="account-name">
+						Name
+					</label>
+					<Input
+						className={PANEL_FIELD}
+						id="account-name"
+						onChange={(e) => setNameValue(e.target.value)}
+						placeholder="Name"
+						type="text"
+						value={nameValue}
+					/>
+				</div>
+				<div>
+					<label className={FIELD_LABEL} htmlFor="account-username">
+						Username
+					</label>
+					<div className="relative">
+						<span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted-foreground text-sm">
+							@
+						</span>
+						<Input
+							className={cn(PANEL_FIELD, "pl-8")}
+							id="account-username"
+							onChange={(e) => setUsernameValue(e.target.value.toLowerCase())}
+							placeholder="username"
+							type="text"
+							value={usernameValue}
+						/>
+					</div>
+				</div>
+			</div>
+			<div className="mt-4 flex flex-wrap gap-2">
+				<button className={PANEL_ACTION_SOLID} disabled={saving} type="submit">
+					Save
+				</button>
+				<button
+					className={PANEL_ACTION}
+					onClick={() => {
+						setNameValue(user.name ?? "");
+						setUsernameValue(user.username ?? "");
+						setEditing(false);
+					}}
+					type="button"
+				>
+					Cancel
+				</button>
+			</div>
+		</form>
+	);
+
 	return (
-		<PageShell className="space-y-5" width="narrow">
+		<PageShell className="space-y-4">
 			<PageHeader className="mb-6" title="Account" />
 
 			{/* Why a GitHub or Google sign-in was not connected, if it was not.
-			    No margin of its own: the page's space-y-5 spaces it. */}
+			    No margin of its own: the page's space-y-4 spaces it. */}
 			<Suspense>
 				<AuthErrorNotice className="" />
 			</Suspense>
 
-			<div className={PANEL}>
-				<h2 className={`${SECTION_TITLE} mb-4`}>Profile</h2>
-				<div className="flex items-start gap-4">
-					<div className="relative shrink-0">
-						<div className="relative h-14 w-14 overflow-hidden rounded-full ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+			{/* The page fills the frame: the profile is one band across it, and
+			    the two smaller blocks share the row under it at one height. */}
+			<section aria-labelledby="account-profile-title" className={PANEL}>
+				<h2 className={`${SECTION_TITLE} mb-4`} id="account-profile-title">
+					Profile
+				</h2>
+				<div className="flex flex-wrap items-center gap-x-6 gap-y-5">
+					<div
+						className={cn(
+							"flex min-w-0 flex-1 basis-72 gap-4 sm:gap-6",
+							editing ? "flex-col sm:flex-row sm:items-start" : "items-center"
+						)}
+					>
+						<div className="relative size-16 shrink-0 overflow-hidden rounded-full ring-1 ring-black/[0.06] sm:size-24 dark:ring-white/[0.08]">
 							{/* biome-ignore lint/performance/noImgElement: external/dynamic avatar URL */}
 							{/* biome-ignore lint/correctness/useImageSize: size controlled via className prop */}
 							<img
@@ -230,125 +321,59 @@ export function AccountClient({
 							/>
 							{avatarUploading && (
 								<div className="absolute inset-0 flex items-center justify-center bg-black/40">
-									<span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+									<span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
 								</div>
 							)}
 						</div>
-						<div className="mt-2 flex gap-1">
-							<Button
-								disabled={avatarUploading}
-								onClick={() => fileInputRef.current?.click()}
-								size="xs"
-								type="button"
-								variant="ghost"
-							>
-								Change
-							</Button>
-							{localImage && (
-								<Button
-									className="text-destructive hover:text-destructive"
-									disabled={avatarUploading}
-									onClick={handleAvatarRemove}
-									size="xs"
-									type="button"
-									variant="ghost"
-								>
-									Remove
-								</Button>
-							)}
-						</div>
-					</div>
 
-					<div className="flex-1">
 						{editing ? (
-							<form
-								onSubmit={async (e) => {
-									e.preventDefault();
-									setSaving(true);
-									try {
-										await updateProfileAction({
-											name: nameValue,
-											username: usernameValue,
-										});
-										setEditing(false);
-										router.refresh();
-										toast.success("Profile updated");
-									} catch (err) {
-										toast.error("Profile update failed", {
-											description:
-												err instanceof Error
-													? err.message
-													: "Please try again.",
-										});
-									} finally {
-										setSaving(false);
-									}
-								}}
-							>
-								<div className="space-y-3">
-									<Input
-										aria-label="Name"
-										id="account-name"
-										onChange={(e) => setNameValue(e.target.value)}
-										placeholder="Name"
-										type="text"
-										value={nameValue}
-									/>
-									<div className="relative">
-										<span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground text-sm">
-											@
-										</span>
-										<Input
-											aria-label="Username"
-											className="pl-7"
-											id="account-username"
-											onChange={(e) =>
-												setUsernameValue(e.target.value.toLowerCase())
-											}
-											placeholder="username"
-											type="text"
-											value={usernameValue}
-										/>
-									</div>
-								</div>
-								<div className="mt-4 flex gap-2">
-									<Button disabled={saving} size="sm" type="submit">
-										Save
-									</Button>
-									<Button
-										onClick={() => setEditing(false)}
-										size="sm"
-										type="button"
-										variant="ghost"
-									>
-										Cancel
-									</Button>
-								</div>
-							</form>
+							profileForm
 						) : (
-							<div className="flex items-start justify-between">
-								<div className="space-y-0.5">
-									<p className="font-medium text-foreground text-sm">
-										{user.name ?? "No name set"}
+							<div className="min-w-0">
+								<p className={`${PANEL_HEADLINE} truncate pb-1`}>
+									{user.name ?? "No name set"}
+								</p>
+								{user.username && (
+									<p className="mt-1.5 truncate text-[14px] text-foreground/70">
+										@{user.username}
 									</p>
-									{user.username && (
-										<p className="text-muted-foreground text-xs">
-											@{user.username}
-										</p>
-									)}
-									<p className="text-muted-foreground text-xs">{user.email}</p>
-								</div>
-								<Button
-									onClick={() => setEditing(true)}
-									size="sm"
-									type="button"
-									variant="outline"
-								>
-									Edit
-								</Button>
+								)}
+								<p className="mt-0.5 truncate text-[14px] text-muted-foreground">
+									{user.email}
+								</p>
 							</div>
 						)}
 					</div>
+
+					{!editing && (
+						<div className="flex flex-wrap gap-2">
+							<button
+								className={PANEL_ACTION}
+								onClick={() => setEditing(true)}
+								type="button"
+							>
+								Edit profile
+							</button>
+							<button
+								className={PANEL_ACTION}
+								disabled={avatarUploading}
+								onClick={() => fileInputRef.current?.click()}
+								type="button"
+							>
+								Change photo
+							</button>
+							{localImage && (
+								<button
+									className={cn(PANEL_ACTION, "text-destructive")}
+									disabled={avatarUploading}
+									onClick={handleAvatarRemove}
+									type="button"
+								>
+									Remove photo
+								</button>
+							)}
+						</div>
+					)}
 				</div>
 
 				<input
@@ -358,40 +383,43 @@ export function AccountClient({
 					ref={fileInputRef}
 					type="file"
 				/>
-			</div>
+			</section>
 
-			<div className={PANEL}>
-				<SignInMethods email={user.email} />
-			</div>
+			<div className="grid gap-4 lg:grid-cols-2">
+				<div className={PANEL}>
+					<SignInMethods email={user.email} />
+				</div>
 
-			<div className={PANEL}>
-				<h2 className={`${SECTION_TITLE} mb-4`}>Plan</h2>
-				<div className="space-y-4">
-					<div className="flex items-center justify-between">
-						<div>
-							<p className="text-foreground text-sm capitalize">
+				<section
+					aria-labelledby="account-plan-title"
+					className={`${PANEL} flex flex-col`}
+				>
+					<h2 className={`${SECTION_TITLE} mb-4`} id="account-plan-title">
+						Plan
+					</h2>
+					<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+						<div className="min-w-0">
+							<p className={`${PANEL_HEADLINE} pb-1 capitalize`}>
 								{user.tier === "unavailable" ? "Plan unavailable" : user.tier}
 							</p>
 							{user.tier === "free" && (
-								<p className="mt-0.5 text-muted-foreground text-xs">
+								<p className="mt-1.5 text-[14px] text-muted-foreground">
 									{FREE_LIMITS_SUMMARY}
 								</p>
 							)}
 						</div>
 						{user.tier === "free" && (
-							<Link className={PRIMARY_ACTION} href="/pricing">
+							<Link className={PANEL_ACTION_SOLID} href="/pricing">
 								Upgrade
 							</Link>
 						)}
 					</div>
 
 					{usage && (
-						<div className="space-y-1.5">
-							<div className="flex items-center justify-between">
-								<p className="text-muted-foreground text-xs">Usage</p>
-								<p className="text-muted-foreground text-xs">
-									{usageLabel(pct)}
-								</p>
+						<div className="mt-auto space-y-2 pt-8">
+							<div className="flex items-center justify-between text-[14px]">
+								<p className="font-medium text-foreground">Usage</p>
+								<p className="text-muted-foreground">{usageLabel(pct)}</p>
 							</div>
 							<div className="h-2 w-full overflow-hidden rounded-full bg-background">
 								<div
@@ -399,12 +427,17 @@ export function AccountClient({
 									style={{ width: `${pct}%` }}
 								/>
 							</div>
-							<p className="text-muted-foreground/60 text-xs">
+							{/* The time left is worked out on each side, so the minute
+							    can differ between the server and the browser. */}
+							<p
+								className="text-[13px] text-muted-foreground"
+								suppressHydrationWarning
+							>
 								{resetLabel} · searches + AI chats
 							</p>
 						</div>
 					)}
-				</div>
+				</section>
 			</div>
 		</PageShell>
 	);

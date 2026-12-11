@@ -275,9 +275,7 @@ export function ReferralDashboard({
 	const total = joined + counts.rejected;
 
 	return (
-		<div
-			className={`${PAGE_FRAME} flex flex-col gap-6 py-6 *:max-w-3xl sm:py-10`}
-		>
+		<div className={`${PAGE_FRAME} flex flex-col gap-6 py-6 sm:py-10`}>
 			{/* The invitation: a night sky in both themes, like the share image. */}
 			<section className="un-invite-banner relative overflow-hidden rounded-[28px] px-5 pt-7 pb-5 text-white sm:px-8 sm:pt-9 sm:pb-7">
 				<div

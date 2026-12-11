@@ -45,7 +45,7 @@ export default async function OrganizationsPage() {
 	}
 
 	return (
-		<PageShell className="space-y-6" width="narrow">
+		<PageShell className="space-y-6">
 			<PageHeader title="Organizations" />
 
 			<section
