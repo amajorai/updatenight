@@ -33,7 +33,7 @@ type ApiForYouItem =
 	| { kind: "post"; post: CommunityPost; reason?: string };
 
 /** An entry of the list API as a card reads it, in the browser. */
-function toEntry(raw: ApiEntry): DiscoveryEntry {
+export function toEntry(raw: ApiEntry): DiscoveryEntry {
 	return {
 		_id: String(raw._id),
 		brand: entryMaker(raw),

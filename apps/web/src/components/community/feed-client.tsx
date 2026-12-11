@@ -15,7 +15,7 @@ import { apiGet } from "@/src/lib/api";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import { mergeHeld } from "@/src/lib/feed-live";
 import { appendNew, FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
-import { type FeedSort, feedTabs } from "@/src/lib/feed-sort";
+import { type FeedSort, feedTabs, postsSort } from "@/src/lib/feed-sort";
 import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
 import { EmptyState } from "./empty-state";
@@ -25,6 +25,7 @@ import { PullToRefresh } from "./feed-live/pull-to-refresh";
 import { useNewPosts } from "./feed-live/use-new-posts";
 import { ForYouFeed } from "./for-you-feed";
 import { type ComposerViewer, PostComposer } from "./post-composer";
+import { TrendingFeed } from "./trending-feed";
 import { useForYouDefault } from "./use-for-you-default";
 import { WelcomeBanner } from "./welcome-banner";
 
@@ -74,7 +75,7 @@ function newsFromTop(
 }
 
 const postsPath = (sort: Sort, page: number) =>
-	`/api/community/feed?sort=${sort}&limit=${FEED_POSTS_PAGE}&page=${page}`;
+	`/api/community/feed?sort=${postsSort(sort)}&limit=${FEED_POSTS_PAGE}&page=${page}`;
 const newsPath = (page: number) =>
 	`/api/news?limit=${FEED_NEWS_PAGE}&page=${page}`;
 
@@ -191,7 +192,8 @@ export function FeedClient({
 	 */
 	async function chooseSort(value: string) {
 		chosen.current = true;
-		const next: Sort = value === "trending" ? "trending" : "recent";
+		const next: Sort =
+			value === "for-you" || value === "trending" ? value : "recent";
 		latest.current = next;
 		setSort(next);
 		setSwitching(true);
@@ -347,7 +349,8 @@ export function FeedClient({
 	}, [done, loadMore, status]);
 
 	const empty = posts.items.length === 0 && news.items.length === 0;
-	const forYou = sort === "trending";
+	const forYou = sort === "for-you";
+	const trending = sort === "trending";
 	const surface = forYou ? "for-you" : "feed";
 	const feedNews = forYou
 		? news.items.filter((story) => !forYouStories.has(story._id))
@@ -368,7 +371,7 @@ export function FeedClient({
 				onChoose={chooseSort}
 				tabs={feedTabs(forYouFirst)}
 			/>
-			{!forYou && (
+			{sort === "recent" && (
 				<NewPostsPill onShow={showNewPosts} posts={newPosts.waiting} />
 			)}
 
@@ -388,19 +391,27 @@ export function FeedClient({
 					</div>
 				)}
 
-				<FeedRows
-					arrival={arrival}
-					authenticated={Boolean(viewer)}
-					news={feedNews}
-					posts={posts.items}
-					priorityStory={news.items[0]}
-					spaced={Boolean(viewer)}
-					status={status}
-					surface={surface}
-					switching={switching}
-				/>
+				{trending && (
+					<div className={cn(viewer && "mt-3")}>
+						<TrendingFeed authenticated={Boolean(viewer)} key={refreshes} />
+					</div>
+				)}
 
-				{!(empty || switching) && (
+				{!trending && (
+					<FeedRows
+						arrival={arrival}
+						authenticated={Boolean(viewer)}
+						news={feedNews}
+						posts={posts.items}
+						priorityStory={news.items[0]}
+						spaced={Boolean(viewer)}
+						status={status}
+						surface={surface}
+						switching={switching}
+					/>
+				)}
+
+				{!(trending || empty || switching) && (
 					<FeedFoot
 						done={done}
 						onRetry={loadMore}
@@ -409,7 +420,7 @@ export function FeedClient({
 					/>
 				)}
 
-				{empty && (
+				{empty && !trending && (
 					<EmptyState
 						actionHref="/portfolio"
 						actionLabel="Create profile"
