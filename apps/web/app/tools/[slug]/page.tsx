@@ -105,6 +105,7 @@ export default async function ToolPage({
 							<PageShare
 								count={{ kind: "tool", slug: entry.slug }}
 								kind="tool"
+								learnEntryId={String(entry._id)}
 								path={`/tools/${entry.slug}`}
 								tagline={entry.tagline}
 								title={entry.name}

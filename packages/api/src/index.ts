@@ -15,6 +15,7 @@ import { cron } from "./routes/cron.ts";
 import { campaigns, deals } from "./routes/deals.ts";
 import { dealsOwner } from "./routes/deals-owner.ts";
 import { entries } from "./routes/entries.ts";
+import { forYouFeed, me } from "./routes/for-you.ts";
 import { ingest } from "./routes/ingest.ts";
 import { landings } from "./routes/landings.ts";
 import { library } from "./routes/library.ts";
@@ -71,6 +72,9 @@ app.route("/search", search);
 app.route("/chat", chat);
 app.route("/agent", agent);
 app.route("/community", community);
+// For you and the signals it learns from.
+app.route("/feed", forYouFeed);
+app.route("/me", me);
 // Mounted in front of the admin routes; it carries the same admin guard.
 app.route("/admin/referrals", adminReferrals);
 app.route("/admin", admin);

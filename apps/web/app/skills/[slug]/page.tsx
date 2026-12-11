@@ -73,6 +73,7 @@ export default async function SkillPage({
 							<PageShare
 								count={{ kind: "skill", slug: entry.slug }}
 								kind="skill"
+								learnEntryId={String(entry._id)}
 								path={`/skills/${entry.slug}`}
 								tagline={entry.tagline}
 								title={entry.name}

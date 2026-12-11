@@ -73,6 +73,7 @@ export default async function McpPage({
 							<PageShare
 								count={{ kind: "mcp", slug: entry.slug }}
 								kind="mcp"
+								learnEntryId={String(entry._id)}
 								path={`/mcp/${entry.slug}`}
 								tagline={entry.tagline}
 								title={entry.name}

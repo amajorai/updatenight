@@ -180,12 +180,50 @@ Called:
 
 Fallback: the browser copy. Nothing is shown to the person.
 
-#### 4. `GET /api/feed/for-you`
+#### 4. `POST /api/feed/for-you` (what the web app calls) and `GET /api/feed/for-you`
 
-Query: `page` (1-based), `limit` (12 from the web app).
+For you learns by itself, per person. Every page is ranked from what the
+person did, each signal weighted and fading with a 21-day half-life (picks
+and "Not interested" do not fade):
 
-Auth: signed in reads the account's picks and feedback. A visitor gets 401
-or an empty list.
+| Signal | Weight | From |
+| --- | --- | --- |
+| Pick (onboarding) | 6 | browser body, lasting |
+| More like this | 5 | browser body and the account |
+| Save | 4 | account (`Save`) |
+| Like a post | 3 | account (`CommunityPost.likedBy`) |
+| Reply to a post | 3 | account (comments) |
+| Share | 3 | browser signals and the account |
+| Read (4 s mostly on screen) | 2 | browser signals and the account |
+| Open (a link in the card) | 1.5 | browser signals and the account |
+| Entry page view | 1 | account (`View`, 90 days) |
+| Not interested | -8 | browser body and the account, lasting |
+
+Each signal adds weight to the features of its card (maker, category, kind,
+tag, topic, author); a candidate scores its taste match plus popularity and
+freshness. Rows are spread out (no maker or source twice in 4 rows, no run of
+3 of one kind of card) and every 5th row explores outside the taste. The
+reason line names the signal that weighed most. Polls do not exist yet; a
+vote would be one more row of this table.
+
+POST body (a visitor may call it too; signed in, the account's signals are
+added):
+
+```json
+{
+  "limit": 12,
+  "exclude": ["entry:6b09...", "news:6b0a..."],
+  "picks": [{ "id": "6b09...", "kind": "tool", "name": "Cursor", "categories": ["Code Editors"] }],
+  "feedback": [{ "action": "more-like-this", "type": "entry", "id": "6b09..." }],
+  "signals": [{ "action": "dwell", "type": "news", "id": "6b0a...", "at": "2026-12-11T09:00:00.000Z" }]
+}
+```
+
+`exclude` holds the rows already shown (for "More for you" and the re-rank
+under a card). The answer adds `learned`, the count of signals it used.
+
+GET: query `page` (1-based), `limit`; signed in only (401 otherwise), from the
+account's signals alone.
 
 Response 200:
 
@@ -196,11 +234,13 @@ Response 200:
     { "kind": "news", "reason": "From The Verge, one of your sources", "story": { "...": "an item of GET /api/news" } },
     { "kind": "post", "reason": "Because you follow Ada", "post": { "...": "an item of the community feed" } }
   ],
-  "page": 1,
+  "learned": 23,
   "limit": 12,
   "more": true
 }
 ```
+
+GET adds `"page": 1`.
 
 - `entry` has the shape of an item of `GET /api/entries`: `_id`, `kind`,
   `slug`, `name`, `tagline`, `pricing`, `categories`, `ogImage`, embedded
@@ -256,6 +296,16 @@ Called on either card action, signed in. The web app keeps `id` as
 
 Fallback: kept in the browser only. The card leaves, or the note shows, at
 once in any case.
+
+#### 5b. `POST /api/me/signals`
+
+Auth: signed in (401 otherwise). Body: `{ "signals": [...] }`, 1 to 50 items
+of the `signals` shape above (`open`, `dwell` or `share`). Response 202
+`{ "stored": n }`. At most 120 per person per minute are kept; the rest are
+dropped quietly. Kept 180 days.
+
+The web app keeps the last 300 in `un_for_you_signals_v1` (one open or read
+of a card per half hour) and, signed in, sends them in batches every 2.5 s.
 
 #### 6. `DELETE /api/me/feedback/:id`
 
@@ -328,10 +378,13 @@ margin.
 ```
 
 - Rendered at the top of the For you tab.
-- With picks: a "Shaped by your N picks" strip with "Edit picks", then the
-  seeded rows.
+- With picks: a "Shaped by your N picks" strip ("Learning from M things you
+  did" once there are signals) with "Edit picks", then the ranked rows.
 - Without picks: one invite row, "Pick what you love", linking to
-  `/onboarding`.
+  `/onboarding`, then the ranked rows when it has anything to learn from
+  (signed in, or a signal in this browser).
+- "More like this" or "Not interested" on a row keeps the rows above it and
+  ranks the ones under it again. "More for you" adds 12 more (up to 96).
 - `onStories` passes the ids of the news it shows, so the feed below does not
   repeat them.
 

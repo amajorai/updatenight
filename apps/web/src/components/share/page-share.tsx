@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { recordSignal } from "@/src/lib/for-you-signals";
 import { useShareRef } from "@/src/lib/referral/use-share-ref";
 import type { ShareEvent, ShareEventNetwork } from "@/src/lib/share/events";
 import {
@@ -19,6 +20,8 @@ export interface PageShareProps {
 	/** Count shares of this listing. Leave out for pages that are not counted. */
 	count?: Pick<ShareEvent, "kind" | "slug">;
 	kind: SharePageKind;
+	/** The catalog entry shared, so For you learns from the share. */
+	learnEntryId?: string;
 	/** Path on this site, such as `/tools/fernwright`. */
 	path: string;
 	/** A tagline for the prefilled post. */
@@ -44,6 +47,7 @@ export function PageShare({
 	className,
 	count,
 	kind,
+	learnEntryId,
 	path,
 	tagline,
 	text,
@@ -67,6 +71,9 @@ export function PageShare({
 	}, []);
 
 	const countShare = (network: ShareEventNetwork) => {
+		if (learnEntryId) {
+			recordSignal("share", { id: learnEntryId, type: "entry" });
+		}
 		if (count) {
 			recordShare({ ...count, network }).catch(() => {
 				// counting never gets in the way of sharing

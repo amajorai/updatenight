@@ -18,6 +18,7 @@ import {
 	outletPictureUrl,
 } from "@/src/components/news/outlet-link";
 import { TimeAgo } from "@/src/components/time-ago";
+import { useCardSignals } from "@/src/lib/for-you-signals";
 import { storyMedia } from "@/src/lib/media";
 import { sourceHost, withRef } from "@/src/lib/news";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
@@ -116,6 +117,7 @@ export function FeedNewsCard({
 		},
 		surface
 	);
+	const signals = useCardSignals({ id: story._id, type: "news" });
 	const media = useMemo(() => storyMedia(story), [story]);
 	const host = sourceHost(story.sourceUrl);
 	if (feedback.gone) {
@@ -128,6 +130,8 @@ export function FeedNewsCard({
 				"group/row transition-colors duration-200 hover:bg-frame/60",
 				feedbackMotion(feedback)
 			)}
+			onClickCapture={signals.onClickCapture}
+			ref={signals.ref}
 		>
 			<SourceTile story={story} />
 			<div className="min-w-0 flex-1">

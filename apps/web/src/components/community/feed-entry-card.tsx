@@ -13,6 +13,7 @@ import {
 } from "@/src/components/card-feedback/card-feedback";
 import { PickLogo } from "@/src/components/onboarding/pick-tile";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
+import { useCardSignals } from "@/src/lib/for-you-signals";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import {
 	FEED_ROW,
@@ -66,6 +67,7 @@ export function FeedEntryCard({
 		},
 		surface
 	);
+	const signals = useCardSignals({ id: entry._id, type: "entry" });
 	const [broken, setBroken] = useState(false);
 	const [logoBroken, setLogoBroken] = useState(false);
 	if (feedback.gone) {
@@ -80,6 +82,8 @@ export function FeedEntryCard({
 				"group/row transition-colors duration-200 hover:bg-frame/60",
 				feedbackMotion(feedback)
 			)}
+			onClickCapture={signals.onClickCapture}
+			ref={signals.ref}
 		>
 			{logo ? (
 				<PickLogo

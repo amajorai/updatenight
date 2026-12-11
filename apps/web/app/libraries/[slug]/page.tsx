@@ -123,6 +123,7 @@ export default async function ComponentLibraryPage({
 							<PageShare
 								count={{ kind: "library", slug: library.slug }}
 								kind="library"
+								learnEntryId={String(library._id)}
 								path={path}
 								tagline={library.tagline}
 								title={library.name}
