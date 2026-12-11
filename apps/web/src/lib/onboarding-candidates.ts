@@ -8,7 +8,6 @@ import {
 	type OnboardingCandidate,
 	type OnboardingStepId,
 	type PickKind,
-	SELF_LIBRARY_API,
 	STEP_COPY,
 } from "@/src/lib/self-library";
 import { serverFetch } from "@/src/lib/server-api";
@@ -159,9 +158,9 @@ function onePerLogo(items: OnboardingCandidate[]): OnboardingCandidate[] {
 }
 
 /**
- * The candidates of a step from the lists the API has today: the most starred
- * entries of its kinds with a real logo, or the news outlets with the most
- * stories. Used while GET /api/onboarding/candidates is not there.
+ * The candidates of a step from the catalog lists of the API: the most
+ * starred entries of its kinds with a real logo, or the news outlets with the
+ * most stories.
  */
 async function composeStep(
 	step: OnboardingStepId
@@ -173,29 +172,13 @@ async function composeStep(
 	return onePerLogo(takeTurns(lists)).slice(0, STEP_POOL);
 }
 
-async function loadStep(
-	step: OnboardingStepId
-): Promise<OnboardingCandidate[]> {
-	try {
-		const answer = await serverFetch<{ items: OnboardingCandidate[] }>(
-			`${SELF_LIBRARY_API.candidates}?step=${step}&limit=${STEP_POOL}`
-		);
-		if (Array.isArray(answer.items) && answer.items.length > 0) {
-			return answer.items.filter((item) => Boolean(item.logo));
-		}
-	} catch {
-		// Not on the API yet: build them from the catalog lists.
-	}
-	return composeStep(step);
-}
-
 /** Every step with its candidates. A step without any is left out. */
 export async function loadOnboardingPools(): Promise<
 	{ items: OnboardingCandidate[]; step: OnboardingStepId }[]
 > {
 	const pools = await Promise.all(
 		ONBOARDING_STEPS.map(async (step) => ({
-			items: await loadStep(step),
+			items: await composeStep(step),
 			step,
 		}))
 	);

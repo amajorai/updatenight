@@ -10,13 +10,11 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { PickLogo, PickTile } from "@/src/components/onboarding/pick-tile";
 import { PAGE_FRAME } from "@/src/components/page-shell";
-import { apiGet } from "@/src/lib/api";
 import {
 	candidateKey,
 	FOR_YOU_PATH,
 	type OnboardingCandidate,
 	type OnboardingStepId,
-	SELF_LIBRARY_API,
 	STEP_COPY,
 } from "@/src/lib/self-library";
 import {
@@ -83,10 +81,8 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 	const router = useRouter();
 	const library = useSelfLibrary();
 	const [index, setIndex] = useState(0);
-	const [extra, setExtra] = useState<Record<string, OnboardingCandidate[]>>({});
 	const [fresh, setFresh] = useState<Set<string>>(new Set());
 	const [leaving, setLeaving] = useState(false);
-	const asked = useRef<Set<string>>(new Set());
 	const focusSlot = useRef<number | null>(null);
 	const heading = useRef<HTMLHeadingElement>(null);
 	const grid = useRef<HTMLUListElement>(null);
@@ -106,16 +102,10 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 		() => new Set(library.picks.map(candidateKey)),
 		[library.picks]
 	);
-	const pool = useMemo(
-		() => [...current.items, ...(extra[current.step] ?? [])],
-		[current, extra]
-	);
+	// The server sends each step with enough candidates to refill the grid;
+	// when they run out, a removed tile leaves the grid one shorter.
+	const pool = current.items;
 	const slots = useMemo(() => gridSlots(pool, dropped), [pool, dropped]);
-	const waiting = Math.max(
-		0,
-		pool.filter((item) => !dropped.has(candidateKey(item))).length -
-			slots.length
-	);
 
 	// After a swap the focus goes to the tile that came in, in the same place.
 	useEffect(() => {
@@ -129,33 +119,6 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 		const target = tiles[Math.min(slot, tiles.length - 1)];
 		(target ?? heading.current)?.focus();
 	});
-
-	/** Asks the API for more of this step when the waiting ones run out. */
-	function askForMore(step: OnboardingStepId) {
-		if (asked.current.has(step)) {
-			return;
-		}
-		asked.current.add(step);
-		const exclude = pool.map((item) => item.id).join(",");
-		apiGet<{ items: OnboardingCandidate[] }>(
-			`${SELF_LIBRARY_API.candidates}?step=${step}&limit=24&exclude=${encodeURIComponent(exclude)}`
-		)
-			.then((answer) => {
-				const known = new Set(pool.map(candidateKey));
-				const more = (answer.items ?? []).filter(
-					(item) => item.logo && !known.has(candidateKey(item))
-				);
-				if (more.length > 0) {
-					setExtra((prev) => ({
-						...prev,
-						[step]: [...(prev[step] ?? []), ...more],
-					}));
-				}
-			})
-			.catch(() => {
-				// Not on the API yet: the grid gets one tile shorter instead.
-			});
-	}
 
 	function remove(candidate: OnboardingCandidate, slot: number) {
 		const incoming = pool
@@ -172,9 +135,6 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 		}
 		focusSlot.current = slot;
 		dropCandidate(candidate);
-		if (waiting <= 2) {
-			askForMore(current.step);
-		}
 	}
 
 	function finish() {

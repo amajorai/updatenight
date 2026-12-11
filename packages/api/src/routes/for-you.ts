@@ -1,16 +1,27 @@
 import { zValidator } from "@hono/zod-validator";
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import { z } from "zod";
+import { connectedDb } from "../lib/connected-db.ts";
 import { forYouPage, type SignalRef } from "../lib/for-you-data.ts";
 import { reportedPostIds } from "../lib/reported-posts.ts";
 import { trendingPage } from "../lib/trending-feed.ts";
+import {
+	MAX_PICKS,
+	mergePicks,
+	PICK_KINDS,
+	picksAnswer,
+	resolvePicks,
+	type StoredPick,
+} from "../lib/self-library-picks.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
 /**
- * For you (`/feed/for-you`) and the signals it learns from (`/me/signals`,
- * `/me/feedback`). See apps/web/docs/self-library-contract.md.
+ * For you (`/feed/for-you`) and what it learns from: the picks of the
+ * onboarding (`/me/picks`) and the signals (`/me/signals`, `/me/feedback`).
+ * See apps/web/docs/self-library-contract.md.
  */
 
 const TARGET = z.enum(["entry", "news", "post"]);
@@ -251,6 +262,87 @@ me.delete("/feedback/:id", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 	return c.body(null, 204);
+});
+
+const ONBOARDING_STEPS = ["tools", "build", "news"] as const;
+
+/** A tile the person took out of the grid: `entry:<id>` or `outlet:<id>`. */
+const CANDIDATE_KEY = /^(?:entry|outlet):[0-9a-fA-F]{24}$/;
+
+const picksBody = z.object({
+	completed: z.boolean().default(false),
+	// Sent by the web app with the picks. Checked, not kept: no client reads
+	// them back from the account.
+	dropped: z.array(z.string().regex(CANDIDATE_KEY)).max(500).default([]),
+	picks: z
+		.array(z.object({ id: z.string().max(64), kind: z.enum(PICK_KINDS) }))
+		.max(MAX_PICKS),
+	skipped: z
+		.array(z.enum(ONBOARDING_STEPS))
+		.max(ONBOARDING_STEPS.length)
+		.default([]),
+});
+
+interface StoredSelfLibrary {
+	completedAt?: Date | null;
+	picks?: StoredPick[];
+}
+
+async function storedSelfLibrary(
+	userId: string
+): Promise<StoredSelfLibrary | null> {
+	const { SelfLibrary } = await connectedDb();
+	return (await SelfLibrary.findOne({ userId })
+		.select("picks completedAt")
+		.lean()) as StoredSelfLibrary | null;
+}
+
+// The picks of the account, each as a full pick, and when the onboarding
+// was done.
+me.get("/picks", async (c) => {
+	const user = c.get("user");
+	if (!user) {
+		return c.json({ error: "Unauthorized" }, 401);
+	}
+	const stored = await storedSelfLibrary(user.id);
+	const picks = stored?.picks ?? [];
+	return c.json(
+		picksAnswer(picks, await resolvePicks(picks), stored?.completedAt)
+	);
+});
+
+// Replaces the whole set of picks. Ids that are no real entry or news outlet
+// are dropped; a pick the account had keeps its pickedAt; completedAt is set
+// the first time `completed` is true and never moves after.
+me.put("/picks", zValidator("json", picksBody), async (c) => {
+	const user = c.get("user");
+	if (!user) {
+		return c.json({ error: "Unauthorized" }, 401);
+	}
+	const body = c.req.valid("json");
+	const now = new Date();
+	const stored = await storedSelfLibrary(user.id);
+	const resolved = await resolvePicks(body.picks);
+	const picks = mergePicks(body.picks, resolved, stored?.picks ?? [], now);
+	const completedAt = stored?.completedAt ?? (body.completed ? now : null);
+	const { SelfLibrary } = await connectedDb();
+	const save = () =>
+		SelfLibrary.updateOne(
+			{ userId: user.id },
+			{ $set: { completedAt, picks } },
+			{ upsert: true }
+		);
+	try {
+		await save();
+	} catch (error) {
+		// Two first saves at once: the other one made the document, so this
+		// one updates it.
+		if (!isDuplicateKeyError(error)) {
+			throw error;
+		}
+		await save();
+	}
+	return c.json(picksAnswer(picks, resolved, completedAt));
 });
 
 export { feed as forYouFeed, me };
