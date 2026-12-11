@@ -137,7 +137,14 @@ function SheetLinks({
 }
 
 /** The Browse tab: a sheet from the foot of the screen with every section. */
-function BrowseSheet({ pathname }: { pathname: string }) {
+function BrowseSheet({
+	pathname,
+	signedIn,
+}: {
+	pathname: string;
+	/** A signed-in person finds "Onboard your agent" in the "You" menu. */
+	signedIn: boolean;
+}) {
 	const [open, setOpen] = useState(false);
 	const active = open || isAnyActive(pathname, BROWSE_ITEMS);
 
@@ -184,18 +191,20 @@ function BrowseSheet({ pathname }: { pathname: string }) {
 							title="Community"
 						/>
 						<SheetLinks items={MORE_ITEMS} pathname={pathname} title="More">
-							<button
-								aria-haspopup="dialog"
-								className={SHEET_ROW}
-								onClick={() => {
-									setOpen(false);
-									openAgentOnboarding();
-								}}
-								type="button"
-							>
-								{ONBOARD_AGENT_LABEL}
-								<span className={SHEET_ROW_NOTE}>MCP for your AI agent</span>
-							</button>
+							{!signedIn && (
+								<button
+									aria-haspopup="dialog"
+									className={SHEET_ROW}
+									onClick={() => {
+										setOpen(false);
+										openAgentOnboarding();
+									}}
+									type="button"
+								>
+									{ONBOARD_AGENT_LABEL}
+									<span className={SHEET_ROW_NOTE}>MCP for your AI agent</span>
+								</button>
+							)}
 						</SheetLinks>
 					</nav>
 				</SheetContent>
@@ -234,7 +243,7 @@ export default function BottomNav({ signedInHint }: { signedInHint: boolean }) {
 				className="pointer-events-auto relative mx-auto grid max-w-xl grid-cols-5 items-center px-4 pt-3"
 				style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
 			>
-				<BrowseSheet pathname={pathname} />
+				<BrowseSheet pathname={pathname} signedIn={signedIn} />
 				<NavLink
 					active={isActive(pathname, "/news")}
 					href="/news"

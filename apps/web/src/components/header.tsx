@@ -14,7 +14,8 @@ import UserMenu from "./user-menu";
 
 /**
  * The top of the frame. The search dialog and its shortcut live here for
- * every page, and so does the "Onboard your agent" dialog. Only the admin gets a header bar: the site has its rail on the
+ * every page, and so does the "Onboard your agent" dialog, which the account
+ * menu opens. Only the admin gets a header bar: the site has its rail on the
  * left and the tab bar on small screens, so there the top holds nothing but
  * the seasonal particles and the offline notice, which take no room.
  */
@@ -65,6 +66,7 @@ export default function Header() {
 	return (
 		<>
 			<SearchDialog onOpenChange={setSearchOpen} open={searchOpen} />
+			<AgentOnboardingDialog />
 			<header className="absolute inset-x-0 top-0 z-30">
 				<div aria-hidden="true" className="un-header-blur" />
 				<SeasonalHeaderEffects />
