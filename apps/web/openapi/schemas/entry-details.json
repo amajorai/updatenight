@@ -1,0 +1,392 @@
+{
+  "EntryDetail": {
+    "type": "object",
+    "description": "The full public record of one entry. A few internal fields are left out.",
+    "properties": {
+      "_id": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "A 24 character hexadecimal id."
+      },
+      "kind": {
+        "type": "string",
+        "description": "The kind of entry.",
+        "enum": ["tool", "skill", "mcp", "component-library", "component"]
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-safe identifier, unique within its kind."
+      },
+      "name": {
+        "type": "string"
+      },
+      "tagline": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "homepageUrl": {
+        "type": "string",
+        "description": "Homepage of the tool, skill, server or library."
+      },
+      "repoUrl": {
+        "type": "string",
+        "description": "Source repository, when known."
+      },
+      "docsUrl": {
+        "type": "string",
+        "description": "Documentation page, when known."
+      },
+      "installSnippet": {
+        "type": "string",
+        "description": "Shell command or config snippet that installs or adds the entry, when available."
+      },
+      "categories": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Category slugs, for example `agent-framework` or `vector-db`."
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "pricing": {
+        "type": "string",
+        "description": "Billing model at the time of cataloging.",
+        "enum": ["free", "freemium", "paid", "open-source", "unknown"]
+      },
+      "ogImage": {
+        "type": "string",
+        "description": "URL of the share image."
+      },
+      "sponsored": {
+        "type": "boolean",
+        "description": "True while a sponsorship of the entry runs."
+      },
+      "featured": {
+        "type": "boolean"
+      },
+      "status": {
+        "type": "string",
+        "description": "Only published entries are returned by the public routes.",
+        "enum": ["published"]
+      },
+      "brandId": {
+        "type": "string",
+        "description": "Id of the publisher that makes the entry."
+      },
+      "publishedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "sharedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "parentLibraryId": {
+        "type": "string",
+        "description": "On a component: the id of its component library."
+      },
+      "componentLibrarySlug": {
+        "type": "string",
+        "description": "On a component: the slug of its component library."
+      },
+      "componentSlug": {
+        "type": "string",
+        "description": "On a component: its slug inside the library."
+      },
+      "componentPreview": {
+        "$ref": "#/components/schemas/ComponentPreview"
+      },
+      "componentChangedAt": {
+        "type": "string",
+        "description": "On a component: when the sync last saw it appear or change.",
+        "format": "date-time"
+      },
+      "body": {
+        "type": "object",
+        "description": "Long form text of the entry.",
+        "properties": {
+          "overview": {
+            "type": "string"
+          },
+          "useCases": {
+            "type": "string"
+          },
+          "keyFeatures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limitations": {
+            "type": "string"
+          },
+          "gettingStarted": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "screenshots": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Screenshot URLs."
+      },
+      "github": {
+        "type": "object",
+        "description": "The GitHub record of the entry, when the repository was checked.",
+        "properties": {
+          "owner": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "stars": {
+            "type": "integer"
+          },
+          "pushedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": true
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "brand": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EntryBrand"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "componentCount": {
+        "type": "integer",
+        "description": "On a component library: the number of components in `components`."
+      },
+      "components": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LibraryComponent"
+        },
+        "description": "On a component library: its published components by name, at most 400."
+      }
+    },
+    "required": ["_id", "kind", "slug", "name", "homepageUrl", "brand"],
+    "additionalProperties": true
+  },
+  "ComponentEntry": {
+    "type": "object",
+    "description": "The full record of one component page, as stored: unlike the entry detail route there is no projection, so internal fields are returned too, and there is no `brand`. `componentLibrarySlug` is the library slug from the path.",
+    "properties": {
+      "_id": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "A 24 character hexadecimal id."
+      },
+      "kind": {
+        "type": "string",
+        "description": "The kind of entry.",
+        "enum": ["tool", "skill", "mcp", "component-library", "component"]
+      },
+      "slug": {
+        "type": "string",
+        "description": "URL-safe identifier, unique within its kind."
+      },
+      "name": {
+        "type": "string"
+      },
+      "tagline": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "homepageUrl": {
+        "type": "string",
+        "description": "Homepage of the tool, skill, server or library."
+      },
+      "repoUrl": {
+        "type": "string",
+        "description": "Source repository, when known."
+      },
+      "docsUrl": {
+        "type": "string",
+        "description": "Documentation page, when known."
+      },
+      "installSnippet": {
+        "type": "string",
+        "description": "Shell command or config snippet that installs or adds the entry, when available."
+      },
+      "categories": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Category slugs, for example `agent-framework` or `vector-db`."
+      },
+      "tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "pricing": {
+        "type": "string",
+        "description": "Billing model at the time of cataloging.",
+        "enum": ["free", "freemium", "paid", "open-source", "unknown"]
+      },
+      "ogImage": {
+        "type": "string",
+        "description": "URL of the share image."
+      },
+      "sponsored": {
+        "type": "boolean",
+        "description": "True while a sponsorship of the entry runs."
+      },
+      "featured": {
+        "type": "boolean"
+      },
+      "status": {
+        "type": "string",
+        "description": "Only published entries are returned by the public routes.",
+        "enum": ["published"]
+      },
+      "brandId": {
+        "type": "string",
+        "description": "Id of the publisher that makes the entry."
+      },
+      "publishedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "sharedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "parentLibraryId": {
+        "type": "string",
+        "description": "On a component: the id of its component library."
+      },
+      "componentLibrarySlug": {
+        "type": "string",
+        "description": "On a component: the slug of its component library."
+      },
+      "componentSlug": {
+        "type": "string",
+        "description": "On a component: its slug inside the library."
+      },
+      "componentPreview": {
+        "$ref": "#/components/schemas/ComponentPreview"
+      },
+      "componentChangedAt": {
+        "type": "string",
+        "description": "On a component: when the sync last saw it appear or change.",
+        "format": "date-time"
+      },
+      "body": {
+        "type": "object",
+        "description": "Long form text of the entry.",
+        "properties": {
+          "overview": {
+            "type": "string"
+          },
+          "useCases": {
+            "type": "string"
+          },
+          "keyFeatures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limitations": {
+            "type": "string"
+          },
+          "gettingStarted": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "screenshots": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Screenshot URLs."
+      },
+      "github": {
+        "type": "object",
+        "description": "The GitHub record of the entry, when the repository was checked.",
+        "properties": {
+          "owner": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "stars": {
+            "type": "integer"
+          },
+          "pushedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": true
+      },
+      "createdAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "_id",
+      "kind",
+      "slug",
+      "name",
+      "homepageUrl",
+      "componentLibrarySlug"
+    ],
+    "additionalProperties": true
+  }
+}

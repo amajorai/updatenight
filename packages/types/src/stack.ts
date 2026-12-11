@@ -16,6 +16,13 @@ export const SHARED_STACK_DESCRIPTION_MAX = 280;
 /** The public id of a shared stack: 12 lowercase letters and digits. */
 export const SHARED_STACK_ID_PATTERN = /^[a-z0-9]{12}$/;
 
+/** The Stacks directory on the web app: known stacks and listed ones. */
+export const STACKS_PATH = "/stacks";
+/** Most listed stacks one page of the directory shows. */
+export const STACK_DIRECTORY_PAGE = 48;
+/** Most logos a stack's card in the directory shows. */
+export const STACK_CARD_LOGOS = 6;
+
 /** The page of a shared stack on the web app. */
 export function sharedStackPath(id: string): string {
 	return `/stacks/${id}`;
@@ -49,12 +56,47 @@ export interface SharedStackItem<Entry = Record<string, unknown>> {
 	tagline: string;
 }
 
+/** The well-known builder a known stack belongs to. */
+export interface KnownStackPerson {
+	name: string;
+	/** A few words on who they are, such as "Creator of the T3 stack". */
+	role: string;
+	/** Their own site or profile. */
+	url: string;
+}
+
+/** A public page where the person said what they use. */
+export interface StackSource {
+	label: string;
+	url: string;
+}
+
+/** A tool of a known stack that the catalog does not list yet. */
+export interface StackOffCatalogTool {
+	name: string;
+	url: string;
+}
+
+/**
+ * What a known stack has on top of a shared one: whose it is, the public
+ * sources it was read from, and the tools of it the catalog does not list.
+ */
+export interface KnownStackInfo {
+	elsewhere: StackOffCatalogTool[];
+	person: KnownStackPerson;
+	sources: StackSource[];
+}
+
 /** A shared stack as its public page reads it. */
 export interface SharedStack<Entry = Record<string, unknown>> {
 	createdAt: string;
 	description: string;
 	id: string;
 	items: SharedStackItem<Entry>[];
+	/** Set on a known stack, one Update Night put together from public sources. */
+	known?: KnownStackInfo;
+	/** True when the stack shows in the Stacks directory. */
+	listed: boolean;
 	/** True when the signed-in reader owns the stack. */
 	mine: boolean;
 	owner: SharedStackOwner;
@@ -68,6 +110,37 @@ export interface SharedStackSummary {
 	description: string;
 	id: string;
 	itemCount: number;
+	/** True when the stack shows in the Stacks directory. */
+	listed: boolean;
 	title: string;
 	updatedAt: string;
+}
+
+/** One logo on a stack's card: an entry of the stack. */
+export interface StackCardLogo {
+	logo?: string;
+	name: string;
+}
+
+/** A stack as the Stacks directory lists it. */
+export interface StackCard {
+	description: string;
+	id: string;
+	itemCount: number;
+	/** Set on a known stack: whose it is. */
+	known?: KnownStackPerson;
+	logos: StackCardLogo[];
+	owner: SharedStackOwner;
+	title: string;
+	updatedAt: string;
+}
+
+/**
+ * The Stacks directory: the known stacks, then the stacks people chose to
+ * list, last changed first. `nextBefore` reads the page after this one.
+ */
+export interface StackDirectory {
+	community: StackCard[];
+	known: StackCard[];
+	nextBefore?: string;
 }

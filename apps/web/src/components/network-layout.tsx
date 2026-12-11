@@ -8,7 +8,12 @@ import { StickyRail } from "@/src/components/shell/sticky-rail";
 import { openSearch } from "@/src/lib/search-events";
 
 /** The section a page belongs to: the feed, or one of the community lists. */
-export type NetworkSection = "events" | "home" | "projects" | "talent";
+export type NetworkSection =
+	| "events"
+	| "home"
+	| "projects"
+	| "stacks"
+	| "talent";
 
 /** The search of the site, as the first thing of the right column. */
 function RailSearch() {

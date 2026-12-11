@@ -454,5 +454,4 @@ CRON_SECRET=your_cron_secret
 ```dotenv
 # apps/web/.env.local
 NEXT_PUBLIC_SERVER_URL=http://localhost:3000
-NEXT_PUBLIC_DOCS_URL=http://localhost:4000
 ```

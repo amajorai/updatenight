@@ -10,8 +10,11 @@
  */
 export const DEFAULT_SITE_URL = "https://app.updatenight.com";
 
-/** The public address of the docs site, which the web app links to. */
-export const DEFAULT_DOCS_URL = "https://docs.updatenight.com";
+/**
+ * The public address of the docs, which other apps link to: they are pages of
+ * the web app (/docs).
+ */
+export const DEFAULT_DOCS_URL = "https://app.updatenight.com/docs";
 
 /** The server-side setting. packages/env/src/server.ts validates it at start. */
 export const SITE_URL_ENV = "SITE_URL";

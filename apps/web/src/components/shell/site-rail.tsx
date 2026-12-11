@@ -2,6 +2,7 @@
 
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import {
+	Blocks,
 	Bookmark,
 	BookOpen,
 	Folder,
@@ -18,7 +19,6 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
-import { AgentOnboardingButton } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
 import { AccountMenu } from "@/src/components/user-menu";
 import { COMPOSE_HREF, requestCompose } from "@/src/lib/compose-events";
@@ -34,7 +34,6 @@ import {
 	RAIL_ICON_BOX,
 	RAIL_ITEM,
 	RAIL_LOGO,
-	RAIL_SECONDARY,
 	railIconClass,
 	railIconStroke,
 	SAVED_HREF,
@@ -60,6 +59,7 @@ const ICONS: Record<string, LucideIcon> = {
 	"/news": Newspaper,
 	"/projects": Folder,
 	"/talent": Users,
+	"/stacks": Blocks,
 	"/events": Trophy,
 	"/search": Search,
 	[SAVED_HREF]: Bookmark,
@@ -224,10 +224,6 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 							Sign in
 						</Link>
 					)}
-					<AgentOnboardingButton
-						className={RAIL_SECONDARY}
-						logos="ring-frame group-hover/onboard:ring-frame-hover"
-					/>
 				</div>
 			</div>
 

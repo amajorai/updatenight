@@ -1,0 +1,243 @@
+{
+  "/api/community/talent": {
+    "get": {
+      "operationId": "listTalent",
+      "tags": ["Community"],
+      "summary": "List builder profiles",
+      "description": "Returns public profiles with `accountType` `builder` (employer profiles are not listed), the ones open to work first, then the most recently updated. `q` matches display name, handle, headline, bio and skills. Each profile has the count of its listed projects.",
+      "security": [],
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Text to find, matched as one case-insensitive substring (not split into words).",
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "example": "typescript"
+        },
+        {
+          "name": "skill",
+          "in": "query",
+          "required": false,
+          "description": "Only profiles with this skill.",
+          "schema": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "example": "typescript"
+        },
+        {
+          "name": "openToWork",
+          "in": "query",
+          "required": false,
+          "description": "`true` keeps only profiles open to work.",
+          "schema": {
+            "type": "string",
+            "enum": ["true", "false"]
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "Page number, from 1 to 500.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 1
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Rows per page, from 1 to 30. Default 24.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 24
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "One page of profiles.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TalentList"
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        }
+      }
+    }
+  },
+  "/api/community/people/{handle}": {
+    "get": {
+      "operationId": "getPerson",
+      "tags": ["Community"],
+      "summary": "Get a public profile",
+      "description": "Returns one public profile with its listed projects and recent posts. Email addresses are never included.",
+      "security": [],
+      "parameters": [
+        {
+          "name": "handle",
+          "in": "path",
+          "required": true,
+          "description": "Handle of the profile. Matched in lower case.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "ada"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The profile page.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonPage"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "No public profile with this handle.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Profile not found."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/community/profile/self": {
+    "get": {
+      "operationId": "getOwnProfile",
+      "tags": ["Community"],
+      "summary": "Get your profile",
+      "description": "Returns the caller's profile, public or not, and every project of the caller. `profile` is null when the caller has none.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "The caller's profile and projects.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnProfile"
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        }
+      }
+    },
+    "put": {
+      "operationId": "upsertOwnProfile",
+      "tags": ["Community"],
+      "summary": "Create or update your profile",
+      "description": "Creates or updates the caller's profile. Fields left out are reset to their defaults, except `websiteUrl`, which keeps its stored value when omitted and cannot be cleared. The handle and display name are also written to the caller's posts, projects and events. Setting `isPublic` to false hides the caller's published projects, posts and hosted events; setting it back restores them.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BuilderProfileInput"
+            },
+            "example": {
+              "accountType": "builder",
+              "displayName": "Ada Example",
+              "handle": "ada",
+              "headline": "TypeScript builder",
+              "skills": ["typescript"],
+              "openToWork": true,
+              "isPublic": true
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "The saved profile.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuilderProfile"
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "409": {
+          "description": "The handle belongs to another profile.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "That handle is already taken."
+              }
+            }
+          }
+        },
+        "500": {
+          "description": "The profile could not be read back after saving.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Could not save profile."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

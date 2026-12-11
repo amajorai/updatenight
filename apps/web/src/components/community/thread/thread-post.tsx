@@ -236,7 +236,7 @@ export function ThreadPost({
 					small={small}
 				/>
 				{media.length > 0 && (
-					<div className="mt-2.5 mb-1">
+					<div className="mt-3 mb-3">
 						<AttachmentCarousel author={post.author.name} photos={media} />
 					</div>
 				)}
@@ -259,7 +259,7 @@ export function ThreadPost({
 						View the project
 					</Link>
 				)}
-				<div className="mt-1.5 -ml-2.5 pointer-coarse:-ml-3 flex items-center gap-1">
+				<div className="mt-1.5 -ml-2 pointer-coarse:-ml-2.5 flex items-center">
 					<LikeButton like={like} />
 					<ReplyLink
 						count={post.replyCount}

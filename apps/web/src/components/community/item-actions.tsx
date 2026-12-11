@@ -16,7 +16,7 @@ import {
 	setItemReaction,
 	useItemReaction,
 } from "@/src/lib/item-reactions";
-import { POST_ACTION, ReplyLink } from "./thread/post-actions";
+import { POST_ACTION, ReplyLink, ROW_ACTIONS } from "./thread/post-actions";
 import { loginHref, REPLIES_ID } from "./thread/thread-model";
 
 /**
@@ -81,7 +81,7 @@ export function ItemActions({
 
 	return (
 		// Over the row's link, so the buttons take their own taps.
-		<div className="relative z-[1] mt-2 -ml-2.5 pointer-coarse:-ml-3 flex items-center gap-1">
+		<div className={cn("relative z-[1]", ROW_ACTIONS)}>
 			<button
 				aria-pressed={liked}
 				className={cn(

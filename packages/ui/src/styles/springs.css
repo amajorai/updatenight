@@ -3,7 +3,7 @@
  * (beui.dev/components/motion/bouncy-accordion), as CSS `linear()` easings,
  * so an accordion moves like beui's while it keeps its own site's look.
  * Shared by the app's accordions and details (packages/ui fold-outs.css)
- * and by the docs accordions (apps/fumadocs/src/app/global.css).
+ * and by the docs accordions (apps/web/src/docs/docs.css).
  *
  * Sampled every 12ms from motion's spring generator (motion-dom 14.14):
  * open { duration: 0.58, bounce: 0.32 }, close { duration: 0.55,

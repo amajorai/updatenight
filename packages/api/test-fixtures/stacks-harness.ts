@@ -74,10 +74,13 @@ export const CATALOG: Row[] = [
 	},
 ];
 
+const ADA_ID = "user-ada";
+
 export interface Stored {
 	createdAt: Date;
 	description: string;
 	items: Record<string, unknown>[];
+	listed?: boolean;
 	ownerId: string;
 	publicId: string;
 	title: string;
@@ -115,8 +118,9 @@ export const Entry = {
 		const log: FindLog = { filter };
 		state.finds.push(log);
 		return fakeQuery(() => {
-			// By id: the entries of a stack. By slug: the libraries of its
-			// single components.
+			// By id: the entries of a stack. By slug and kind: the libraries
+			// of its single components. By slug alone: the tools of the known
+			// stacks.
 			if (filter._id) {
 				const ids = idsOf(filter);
 				return state.catalog.filter(
@@ -125,7 +129,10 @@ export const Entry = {
 			}
 			const slugs = (filter.slug as { $in: string[] }).$in;
 			return state.catalog.filter(
-				(row) => row.kind === filter.kind && slugs.includes(row.slug as string)
+				(row) =>
+					(filter.kind === undefined || row.kind === filter.kind) &&
+					(filter.status === undefined || row.status === filter.status) &&
+					slugs.includes(row.slug as string)
 			);
 		}, log);
 	},
@@ -155,13 +162,29 @@ export const SharedStack = {
 				)
 		);
 	},
-	find: (filter: { ownerId: string }) => {
+	find: (filter: {
+		listed?: boolean;
+		ownerId?: string;
+		updatedAt?: { $lt: Date };
+	}) => {
 		const log: FindLog = { filter };
 		state.finds.push(log);
-		return fakeQuery(
-			() => state.stacks.filter((stack) => stack.ownerId === filter.ownerId),
-			log
-		);
+		// By owner: the owner's own list. By `listed`: the Stacks directory,
+		// last changed first, as many as the query asks for.
+		return fakeQuery((built) => {
+			if (filter.listed === undefined) {
+				return state.stacks.filter((stack) => stack.ownerId === filter.ownerId);
+			}
+			const before = filter.updatedAt?.$lt;
+			return state.stacks
+				.filter(
+					(stack) =>
+						stack.listed === filter.listed &&
+						(!before || stack.updatedAt < before)
+				)
+				.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+				.slice(0, built.limit);
+		}, log);
 	},
 	findOne: (filter: { publicId: string }) => {
 		state.lookups.push(filter.publicId);
@@ -196,13 +219,30 @@ mock.module("@updatenight/db", () => ({
 				[ACME].filter((brand) => filter._id.$in.includes(brand._id))
 			),
 	},
-	BuilderProfile: { findOne: () => fakeQuery(() => state.profile) },
+	// The profile and the account in the state are Ada's.
+	BuilderProfile: {
+		find: (filter: { userId: { $in: string[] } }) =>
+			fakeQuery(() =>
+				state.profile && filter.userId.$in.includes(ADA_ID)
+					? [{ ...state.profile, userId: ADA_ID }]
+					: []
+			),
+		findOne: () => fakeQuery(() => state.profile),
+	},
 	connectMongo: budgets.connectMongo,
 	Entry,
 	SharedStack,
 	User: {
 		// Stands in for the check of an account id: only "legacy-" ids fail it.
 		base: { isValidObjectId: (id: string) => !id.startsWith("legacy-") },
+		find: (filter: { _id: { $in: string[] } }) => {
+			state.accountLookups.push(...filter._id.$in);
+			return fakeQuery(() =>
+				state.account && filter._id.$in.includes(ADA_ID)
+					? [{ ...state.account, _id: ADA_ID }]
+					: []
+			);
+		},
 		findById: (id: string) => {
 			state.accountLookups.push(id);
 			return fakeQuery(() => state.account);

@@ -167,6 +167,23 @@ function coveredBy(legacy: string, url: string[]): boolean {
 		: url.length === base.length;
 }
 
+// The newsletter paths matter on updatenight.com only: a rule kept to another
+// another host (the old docs host, for one) never answers them there.
+const APP_HOSTS = new Set([
+	"updatenight.com",
+	"www.updatenight.com",
+	"app.updatenight.com",
+]);
+
+function forOtherHost(rule: { has?: { type: string; value?: string }[] }) {
+	return (
+		rule.has?.some(
+			(condition) =>
+				condition.type === "host" && !APP_HOSTS.has(condition.value ?? "")
+		) ?? false
+	);
+}
+
 async function configPatterns(): Promise<
 	{ kind: string; pattern: string[] }[]
 > {
@@ -177,14 +194,18 @@ async function configPatterns(): Promise<
 		? rewrites
 		: [...rewrites.beforeFiles, ...rewrites.afterFiles, ...rewrites.fallback];
 	return [
-		...redirects.map((rule) => ({
-			kind: `redirect ${rule.source}`,
-			pattern: configSourceSegments(rule.source),
-		})),
-		...rewriteList.map((rule) => ({
-			kind: `rewrite ${rule.source}`,
-			pattern: configSourceSegments(rule.source),
-		})),
+		...redirects
+			.filter((rule) => !forOtherHost(rule))
+			.map((rule) => ({
+				kind: `redirect ${rule.source}`,
+				pattern: configSourceSegments(rule.source),
+			})),
+		...rewriteList
+			.filter((rule) => !forOtherHost(rule))
+			.map((rule) => ({
+				kind: `rewrite ${rule.source}`,
+				pattern: configSourceSegments(rule.source),
+			})),
 	];
 }
 

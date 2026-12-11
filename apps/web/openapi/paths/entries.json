@@ -1,0 +1,344 @@
+{
+  "/api/entries": {
+    "get": {
+      "operationId": "listEntries",
+      "tags": ["Entries"],
+      "summary": "List entries",
+      "description": "Returns one page of published catalog entries, newest first by default. Supports text search and filters. A list without `kind` leaves single components out unless `includeComponents=true`. With a `kind`, the first page also carries the running category sponsors of that kind in `sponsored`. Component libraries carry `componentCount` and `previewShots`; components in a list across libraries carry `library`.",
+      "security": [],
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Text search on the catalog text index.",
+          "schema": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "example": "agent framework"
+        },
+        {
+          "name": "kind",
+          "in": "query",
+          "required": false,
+          "description": "Only entries of this kind.",
+          "schema": {
+            "type": "string",
+            "enum": ["tool", "skill", "mcp", "component-library", "component"]
+          }
+        },
+        {
+          "name": "category",
+          "in": "query",
+          "required": false,
+          "description": "Category slug, or several separated by commas.",
+          "schema": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "example": "vector-db"
+        },
+        {
+          "name": "componentLibrarySlug",
+          "in": "query",
+          "required": false,
+          "description": "Only the components of this library slug.",
+          "schema": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        {
+          "name": "library",
+          "in": "query",
+          "required": false,
+          "description": "Short alias of `componentLibrarySlug`.",
+          "schema": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        {
+          "name": "includeComponents",
+          "in": "query",
+          "required": false,
+          "description": "Include single components in a list without `kind`.",
+          "schema": {
+            "type": "string",
+            "enum": ["true", "false"],
+            "default": "false"
+          }
+        },
+        {
+          "name": "pricing",
+          "in": "query",
+          "required": false,
+          "description": "Pricing type, for example `free`, `freemium`, `paid` or `open-source`.",
+          "schema": {
+            "type": "string",
+            "maxLength": 50
+          }
+        },
+        {
+          "name": "picture",
+          "in": "query",
+          "required": false,
+          "description": "`real` keeps only entries with a real picture, not a GitHub link preview.",
+          "schema": {
+            "type": "string",
+            "enum": ["real"]
+          }
+        },
+        {
+          "name": "tags",
+          "in": "query",
+          "required": false,
+          "description": "Tag, or several separated by commas.",
+          "schema": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "Page number.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "default": 1
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Results per page, from 1 to 200.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 24
+          }
+        },
+        {
+          "name": "offset",
+          "in": "query",
+          "required": false,
+          "description": "Rows to skip. Takes the place of `page` when set.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        {
+          "name": "fields",
+          "in": "query",
+          "required": false,
+          "description": "`full` returns every stored field, including heavy ones such as `body` and `screenshots`.",
+          "schema": {
+            "type": "string",
+            "enum": ["list", "full"],
+            "default": "list"
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "description": "`newest` in the catalog first, `updated` last changed first, `stars` most GitHub stars first. `mix` takes turns between libraries and only applies with `kind=component`; other lists answer it newest first.",
+          "schema": {
+            "type": "string",
+            "enum": ["newest", "updated", "stars", "mix"],
+            "default": "newest"
+          }
+        },
+        {
+          "name": "withTotal",
+          "in": "query",
+          "required": false,
+          "description": "`false` skips the count, so `total` and `pages` are left out.",
+          "schema": {
+            "type": "string",
+            "enum": ["true", "false"],
+            "default": "true"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "One page of entries.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryList"
+              },
+              "example": {
+                "items": [
+                  {
+                    "_id": "66db00000000000000000000",
+                    "kind": "tool",
+                    "slug": "example-tool",
+                    "name": "Example Tool",
+                    "tagline": "A useful tool",
+                    "description": "Example Tool builds agents with tool calling.",
+                    "homepageUrl": "https://example.com",
+                    "categories": ["agent-framework"],
+                    "tags": ["typescript"],
+                    "pricing": "free",
+                    "status": "published",
+                    "publishedAt": "2026-11-02T09:00:00.000Z"
+                  }
+                ],
+                "sponsored": [],
+                "total": 1,
+                "page": 1,
+                "limit": 24,
+                "offset": 0,
+                "pages": 1
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        }
+      }
+    }
+  },
+  "/api/entries/{kind}/{slug}": {
+    "get": {
+      "operationId": "getEntry",
+      "tags": ["Entries"],
+      "summary": "Get an entry",
+      "description": "Returns the full public record of one published entry, with its maker in `brand` (null when it has none). A component library also carries its published components in `components`. Single components are best read with `GET /api/entries/component/{librarySlug}/{componentSlug}`, because a component slug is only unique within its library.",
+      "security": [],
+      "parameters": [
+        {
+          "name": "kind",
+          "in": "path",
+          "required": true,
+          "description": "Entry kind.",
+          "schema": {
+            "type": "string",
+            "enum": ["tool", "skill", "mcp", "component-library", "component"]
+          },
+          "example": "tool"
+        },
+        {
+          "name": "slug",
+          "in": "path",
+          "required": true,
+          "description": "Entry slug.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "example-tool"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The entry.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryDetail"
+              },
+              "example": {
+                "_id": "66db00000000000000000000",
+                "kind": "tool",
+                "slug": "example-tool",
+                "name": "Example Tool",
+                "tagline": "A useful tool",
+                "description": "Example Tool builds agents with tool calling.",
+                "homepageUrl": "https://example.com",
+                "categories": ["agent-framework"],
+                "tags": ["typescript"],
+                "pricing": "free",
+                "status": "published",
+                "publishedAt": "2026-11-02T09:00:00.000Z",
+                "brand": null,
+                "body": {
+                  "overview": "Example Tool is a framework for agents."
+                }
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "No published entry of this kind and slug.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Not found"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/entries/component/{librarySlug}/{componentSlug}": {
+    "get": {
+      "operationId": "getComponent",
+      "tags": ["Entries"],
+      "summary": "Get a component page",
+      "description": "Returns one published component of a published component library. The library slug and the component slug are used together, so the same component name can appear in several libraries. For example, `GET /api/entries/component/shadcn-ui/button` returns the `Button` page of the shadcn/ui library.",
+      "security": [],
+      "parameters": [
+        {
+          "name": "librarySlug",
+          "in": "path",
+          "required": true,
+          "description": "Slug of the component library.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "shadcn-ui"
+        },
+        {
+          "name": "componentSlug",
+          "in": "path",
+          "required": true,
+          "description": "Slug of the component in the library.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "button"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The component.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComponentEntry"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "No such published library, or no such published component in it.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Not found"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

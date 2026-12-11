@@ -5,6 +5,7 @@ import {
 	sharedStackPath,
 } from "@updatenight/types/stack";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
+import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,6 +47,16 @@ const CARD_GRID =
 	"grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 // How many entry names the description of the page lists.
 const NAMES_IN_DESCRIPTION = 4;
+const WWW = /^www\./;
+
+/** "example.com" for a link, without "www.". */
+function hostOf(url: string): string {
+	try {
+		return new URL(url).hostname.replace(WWW, "");
+	} catch {
+		return "";
+	}
+}
 
 /** The stack behind a link, or null when there is none. Read once per request. */
 const getStack = cache(async (id: string): Promise<Stack | null> => {
@@ -64,6 +75,10 @@ const getStack = cache(async (id: string): Promise<Stack | null> => {
 
 const isListed = (item: StackItem): item is ListedItem => Boolean(item.entry);
 
+/** Every tool of a stack: its items, and for a known stack the tools the catalog has not. */
+const totalCount = (stack: Stack) =>
+	stack.items.length + (stack.known?.elsewhere.length ?? 0);
+
 /** The catalog entry of an item as its card shows it, components with their slugs. */
 function cardEntry(item: ListedItem) {
 	return item.kind === "component"
@@ -79,7 +94,7 @@ function describeStack(stack: Stack): string {
 		.slice(0, NAMES_IN_DESCRIPTION)
 		.map((item) => item.name)
 		.join(", ");
-	return `${stackItemCount(stack.items.length)} picked by ${stack.owner.name} on Update Night: ${names}.`;
+	return `${stackItemCount(totalCount(stack))} picked by ${stack.owner.name} on Update Night: ${names}.`;
 }
 
 export async function generateMetadata({
@@ -135,7 +150,7 @@ export default async function SharedStackPage({
 							kind="stack"
 							path={path}
 							text={stackShareText({
-								itemCount: stack.items.length,
+								itemCount: totalCount(stack),
 								ownerName: stack.owner.name,
 								title: stack.title,
 							})}
@@ -146,27 +161,32 @@ export default async function SharedStackPage({
 							<StackOwnerActions
 								description={stack.description}
 								id={stack.id}
+								listed={stack.listed}
 								title={stack.title}
 							/>
 						)}
 					</>
 				}
-				eyebrow="Shared stack"
+				eyebrow={stack.known ? "Known stack" : "Shared stack"}
 				subtitle={
 					<>
-						<span className="flex items-center gap-2 text-[14px] text-foreground/70">
+						<span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-foreground/70">
 							by
-							<StackOwner owner={stack.owner} />
+							{stack.known ? (
+								<KnownPerson person={stack.known.person} />
+							) : (
+								<StackOwner owner={stack.owner} />
+							)}
 						</span>
 						{stack.description && (
 							<span className="mt-3 block">{stack.description}</span>
 						)}
 						<span className="mt-3 block text-[13.5px] text-foreground/50 tabular-nums">
-							{stackItemCount(stack.items.length)}
+							{stackItemCount(totalCount(stack))}
 							<span aria-hidden="true" className="px-1.5 text-foreground/30">
 								/
 							</span>
-							Updated {stackDate(stack.updatedAt)}
+							{stack.known ? "Checked" : "Updated"} {stackDate(stack.updatedAt)}
 						</span>
 					</>
 				}
@@ -186,6 +206,39 @@ export default async function SharedStackPage({
 					<StackItems items={group.items} />
 				</section>
 			))}
+
+			{stack.known && stack.known.elsewhere.length > 0 && (
+				<section aria-labelledby="stack-elsewhere" className="mt-12">
+					<h2 className={`${SECTION_TITLE} mb-1`} id="stack-elsewhere">
+						Also uses
+						<span className="ml-2 font-normal text-foreground/45 tabular-nums">
+							{stack.known.elsewhere.length}
+						</span>
+					</h2>
+					<p className="mb-4 text-[13px] text-foreground/55">
+						Not in the directory yet. Each opens the tool's own site.
+					</p>
+					<ExternalList links={stack.known.elsewhere} />
+				</section>
+			)}
+
+			{stack.known && (
+				<section aria-labelledby="stack-sources" className="mt-12">
+					<h2 className={`${SECTION_TITLE} mb-1`} id="stack-sources">
+						Sources
+					</h2>
+					<p className="mb-4 text-[13px] text-foreground/55">
+						Where {stack.known.person.name} named these tools. Setups change, so
+						check the source for the latest.
+					</p>
+					<ExternalList
+						links={stack.known.sources.map((source) => ({
+							name: source.label,
+							url: source.url,
+						}))}
+					/>
+				</section>
+			)}
 		</PageShell>
 	);
 }
@@ -207,6 +260,58 @@ function StackOwner({ owner }: { owner: Stack["owner"] }) {
 		</Link>
 	) : (
 		<span className="inline-flex min-w-0 items-center gap-1.5">{who}</span>
+	);
+}
+
+/** The person behind a known stack: their own site, and what they do. */
+function KnownPerson({
+	person,
+}: {
+	person: NonNullable<Stack["known"]>["person"];
+}) {
+	return (
+		<>
+			<a
+				className="inline-flex min-w-0 items-center gap-1.5 rounded-full outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+				href={person.url}
+				rel="noopener noreferrer"
+				target="_blank"
+			>
+				<UserAvatar className="size-5" name={person.name} />
+				<span className="font-medium text-foreground">{person.name}</span>
+				<ArrowUpRight
+					aria-hidden="true"
+					className="size-3.5 text-foreground/45"
+				/>
+			</a>
+			<span className="text-foreground/55">{person.role}</span>
+		</>
+	);
+}
+
+/** Links to other sites, as a list of rows that open in a new tab. */
+function ExternalList({ links }: { links: { name: string; url: string }[] }) {
+	return (
+		<ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+			{links.map((link) => (
+				<li key={`${link.name}-${link.url}`}>
+					<a
+						className="flex items-center justify-between gap-3 rounded-2xl bg-frame px-4 py-3 outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring"
+						href={link.url}
+						rel="noopener noreferrer"
+						target="_blank"
+					>
+						<span className="min-w-0 truncate text-[14px] text-foreground/80">
+							{link.name}
+						</span>
+						<span className="flex shrink-0 items-center gap-1 text-[12.5px] text-foreground/45">
+							{hostOf(link.url)}
+							<ArrowUpRight aria-hidden="true" className="size-3.5" />
+						</span>
+					</a>
+				</li>
+			))}
+		</ul>
 	);
 }
 

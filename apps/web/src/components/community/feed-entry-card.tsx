@@ -2,9 +2,8 @@
 
 import { entryLogoSrc } from "@updatenight/ui/lib/entry-logo";
 import { cn } from "@updatenight/ui/lib/utils";
-import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
 	CardFeedbackMenu,
 	feedbackMotion,
@@ -13,9 +12,15 @@ import {
 } from "@/src/components/card-feedback/card-feedback";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { PickLogo } from "@/src/components/onboarding/pick-tile";
-import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
+import {
+	type DiscoveryEntry,
+	entryFeedPicture,
+	entryHref,
+} from "@/src/lib/catalog-entry";
 import { useCardSignals } from "@/src/lib/for-you-signals";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
+import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
+import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
 import { ItemActions } from "./item-actions";
 
@@ -44,10 +49,21 @@ export function entryLogoUrl(entry: DiscoveryEntry): string | undefined {
 }
 
 /**
+ * An entry's picture comes from its maker's own site, so it is fetched and
+ * resized by the image optimizer, as on the directory's cards: twice the
+ * feed column, for a sharp screen.
+ */
+function feedPictureUrl(src: string): string {
+	return `/_next/image?url=${encodeURIComponent(src)}&w=1200&q=75`;
+}
+
+/**
  * A catalog entry in the For you feed, as a row like a story: the logo where
- * a person's picture would be, the name, what it is and its tagline, and its
- * own picture beside them. The whole row opens its page; the "..." takes
- * "Not interested" and "More like this".
+ * a person's picture would be, the name and what it is, then its own picture
+ * the width of the column (the same stack a story's pictures stand in, so
+ * the same tallest height and the same space round it), then its tagline.
+ * The whole row opens its page; the picture opens whole in the viewer; the
+ * "..." takes "Not interested" and "More like this".
  */
 export function FeedEntryCard({
 	authenticated,
@@ -76,13 +92,27 @@ export function FeedEntryCard({
 		surface
 	);
 	const signals = useCardSignals({ id: entry._id, type: "entry" });
-	const [broken, setBroken] = useState(false);
 	const [logoBroken, setLogoBroken] = useState(false);
+	const picture = entryFeedPicture(entry);
+	// No size comes with the picture: the stack reads its shape as it loads.
+	const photos = useMemo<CarouselPhoto[]>(
+		() =>
+			picture
+				? [
+						{
+							alt: `A picture of ${entry.name}`,
+							height: 0,
+							url: feedPictureUrl(picture),
+							width: 0,
+						},
+					]
+				: [],
+		[entry.name, picture]
+	);
 	if (feedback.gone) {
 		return null;
 	}
 	const logo = logoBroken ? undefined : entryLogoUrl(entry);
-	const picture = broken ? undefined : entry.ogImage;
 	return (
 		<article
 			className={cn(
@@ -141,23 +171,15 @@ export function FeedEntryCard({
 						}}
 					/>
 				</div>
-				<div className="mt-1.5 flex items-start gap-3.5">
-					<p className="line-clamp-3 min-w-0 flex-1 text-[14px] text-foreground/60 leading-[1.45] sm:line-clamp-2">
-						{entry.tagline}
-					</p>
-					{picture && (
-						<div className="relative h-[52px] w-[88px] shrink-0 overflow-hidden rounded-xl bg-frame sm:h-[60px] sm:w-28">
-							<Image
-								alt=""
-								className="object-cover object-top"
-								fill
-								onError={() => setBroken(true)}
-								sizes="112px"
-								src={picture}
-							/>
-						</div>
-					)}
-				</div>
+				{photos.length > 0 && (
+					// Over the row's link, so a tap on the picture opens the picture.
+					<div className="relative z-[1] mt-3 mb-3">
+						<AttachmentCarousel author={entry.name} photos={photos} />
+					</div>
+				)}
+				<p className="mt-1.5 line-clamp-3 min-w-0 text-[14px] text-foreground/60 leading-[1.45] sm:line-clamp-2">
+					{entry.tagline}
+				</p>
 				{authenticated !== undefined && (
 					<ItemActions
 						authenticated={authenticated}

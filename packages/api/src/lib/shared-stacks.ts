@@ -18,6 +18,7 @@ import { z } from "zod";
 import { withComponentLibraries } from "./component-libraries.ts";
 import { entryBrandsOf, withEntryBrandsFrom } from "./entry-brands.ts";
 import { ENTRY_LIST_FIELDS } from "./entry-list-query.ts";
+import { knownStackDefinition, resolveKnownStacks } from "./known-stacks.ts";
 import { withLibraryStats } from "./library-stats.ts";
 import { entryIdSchema } from "./public-writes.ts";
 
@@ -47,10 +48,13 @@ const itemsInput = z
 // The whole request: entries are named by id and kind only. A note, a name
 // or a link sent along is dropped, so nothing private of a Stack and no text
 // of the caller's own ends up on a public page.
+// `listed` puts the stack in the Stacks directory. A request without it
+// makes a link only, as sharing did before the directory.
 export const sharedStackInput = z.object({
 	title: titleInput,
 	description: descriptionInput.optional(),
 	items: itemsInput,
+	listed: z.boolean().optional(),
 });
 
 export const sharedStackUpdate = z
@@ -58,12 +62,14 @@ export const sharedStackUpdate = z
 		title: titleInput.optional(),
 		description: descriptionInput.optional(),
 		items: itemsInput.optional(),
+		listed: z.boolean().optional(),
 	})
 	.refine(
 		(value) =>
 			value.title !== undefined ||
 			value.description !== undefined ||
-			value.items !== undefined,
+			value.items !== undefined ||
+			value.listed !== undefined,
 		{ message: "Nothing to change" }
 	);
 
@@ -98,6 +104,8 @@ export interface StoredStack {
 	createdAt: Date;
 	description?: string;
 	items: StoredStackItem[];
+	/** Shown in the Stacks directory. Missing on stacks shared before it. */
+	listed?: boolean;
 	ownerId: string;
 	publicId: string;
 	title: string;
@@ -162,6 +170,7 @@ export function toStackSummary(stack: StoredStack): SharedStackSummary {
 		description: stack.description ?? "",
 		id: stack.publicId,
 		itemCount: stack.items.length,
+		listed: stack.listed === true,
 		title: stack.title,
 		updatedAt: new Date(stack.updatedAt).toISOString(),
 	};
@@ -225,6 +234,25 @@ async function stackOwner(ownerId: string): Promise<SharedStackOwner> {
 			? User.findById(ownerId).select("name").lean<{ name?: string } | null>()
 			: null,
 	]);
+	return ownerFrom(profile, account);
+}
+
+/** A stack owner's profile, as far as the owner line reads it. */
+export interface OwnerProfileRow {
+	displayName?: string;
+	handle?: string;
+	isPublic?: boolean;
+}
+
+/**
+ * Who shared a stack, from the owner's profile and account: the name of the
+ * profile (or of the account), and the handle only while the profile is
+ * public.
+ */
+export function ownerFrom(
+	profile: OwnerProfileRow | null | undefined,
+	account: { name?: string } | null | undefined
+): SharedStackOwner {
 	const name =
 		profile?.displayName?.trim() || account?.name?.trim() || NAMELESS_OWNER;
 	return profile?.isPublic && profile.handle
@@ -232,29 +260,13 @@ async function stackOwner(ownerId: string): Promise<SharedStackOwner> {
 		: { name };
 }
 
-/**
- * A shared stack as its public page reads it, or null when there is none
- * under this id. `viewerId` is the signed-in reader, only to say whether the
- * stack is theirs.
- */
-export async function readSharedStack(
-	publicId: string,
-	viewerId: string | null
-): Promise<SharedStackView | null> {
-	if (!isSharedStackId(publicId)) {
-		return null;
-	}
-	const { SharedStack } = await import("@updatenight/db");
-	const stack = await SharedStack.findOne({
-		publicId,
-	}).lean<StoredStack | null>();
-	if (!stack) {
-		return null;
-	}
-	const [entries, owner] = await Promise.all([
-		listedEntries(stack.items),
-		stackOwner(stack.ownerId),
-	]);
+/** A stored stack as its public page reads it, with its entries and owner. */
+async function stackView(
+	stack: StoredStack,
+	owner: SharedStackOwner,
+	mine: boolean
+): Promise<SharedStackView> {
+	const entries = await listedEntries(stack.items);
 	return {
 		createdAt: new Date(stack.createdAt).toISOString(),
 		description: stack.description ?? "",
@@ -271,9 +283,50 @@ export async function readSharedStack(
 				tagline: item.tagline ?? "",
 			};
 		}),
-		mine: viewerId !== null && viewerId === stack.ownerId,
+		listed: stack.listed === true,
+		mine,
 		owner,
 		title: stack.title,
 		updatedAt: new Date(stack.updatedAt).toISOString(),
 	};
+}
+
+/**
+ * A shared stack as its public page reads it, or null when there is none
+ * under this id. `viewerId` is the signed-in reader, only to say whether the
+ * stack is theirs. A known stack is read from its definition in code.
+ */
+export async function readSharedStack(
+	publicId: string,
+	viewerId: string | null
+): Promise<SharedStackView | null> {
+	if (!isSharedStackId(publicId)) {
+		return null;
+	}
+	const definition = knownStackDefinition(publicId);
+	if (definition) {
+		const [known] = await resolveKnownStacks([definition]);
+		if (!known) {
+			return null;
+		}
+		const view = await stackView(
+			known.stack,
+			{ name: definition.person.name },
+			false
+		);
+		return { ...view, known: known.info };
+	}
+	const { SharedStack } = await import("@updatenight/db");
+	const stack = await SharedStack.findOne({
+		publicId,
+	}).lean<StoredStack | null>();
+	if (!stack) {
+		return null;
+	}
+	const owner = await stackOwner(stack.ownerId);
+	return stackView(
+		stack,
+		owner,
+		viewerId !== null && viewerId === stack.ownerId
+	);
 }

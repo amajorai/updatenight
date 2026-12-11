@@ -1,10 +1,9 @@
 /**
- * The app's theme, carried to the docs site. next-themes keeps the choice in
- * localStorage, which each origin has to itself, so docs.updatenight.com
- * cannot read what app.updatenight.com stored. The app also writes the
- * choice into this cookie on the shared parent domain, and the docs copy it
- * into their own localStorage before next-themes reads it
- * (THEME_FROM_COOKIE_SCRIPT, in the docs' <head>, apps/fumadocs/src/app/layout.tsx).
+ * The app's theme, carried to its other sites. next-themes keeps the choice
+ * in localStorage, which each origin has to itself. The app also writes the
+ * choice into this cookie on the shared parent domain, so a site on another
+ * subdomain can copy it into its own localStorage before next-themes reads
+ * it (THEME_FROM_COOKIE_SCRIPT, in that site's <head>).
  */
 export const THEME_COOKIE = "un-theme";
 

@@ -1,0 +1,177 @@
+/*
+ * The docs (/docs, app/docs) are pages of this app: they sit in the app's own
+ * shell, beside the app's rail, under the app's session. fumadocs draws the
+ * page tree, the article and the table of contents. globals.css imports this
+ * file after the app's tokens, so these rules only add the docs' own parts.
+ *
+ * fumadocs' base layer sets the border colour and the body colours from its
+ * --color-fd-* names; below they point at the app's tokens, so the rest of
+ * the app looks the same with it as without it.
+ */
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+/*
+ * fumadocs' colour names, pointed at the app's tokens. Cards, code blocks
+ * and the sidebar sit on the app's soft frame colour, as the app's panels do.
+ * The overlay, the callout colours and the diff colours stay fumadocs'.
+ */
+:root,
+.dark,
+.dark #nd-sidebar {
+	--color-fd-background: var(--background);
+	--color-fd-foreground: var(--foreground);
+	--color-fd-muted: var(--muted);
+	--color-fd-muted-foreground: var(--muted-foreground);
+	--color-fd-popover: var(--popover);
+	--color-fd-popover-foreground: var(--popover-foreground);
+	--color-fd-card: var(--frame);
+	--color-fd-card-foreground: var(--foreground);
+	--color-fd-border: var(--border);
+	--color-fd-primary: var(--primary);
+	--color-fd-primary-foreground: var(--primary-foreground);
+	--color-fd-secondary: var(--secondary);
+	--color-fd-secondary-foreground: var(--secondary-foreground);
+	--color-fd-accent: var(--accent);
+	--color-fd-accent-foreground: var(--accent-foreground);
+	--color-fd-ring: var(--ring);
+}
+
+/* Docs headings are set in the interface face, not the display serif. */
+#nd-docs-layout :is(h1, h2, h3, h4, h5, h6) {
+	font-family: var(--font-geist-sans), sans-serif;
+	letter-spacing: -0.03em;
+}
+
+/* Keys (<kbd>) are set in the text face, not Tailwind's monospace. */
+#nd-docs-layout kbd {
+	font-family: inherit;
+}
+
+#nd-sidebar {
+	background: transparent;
+	border-inline-end-color: transparent;
+}
+
+/*
+ * The docs grid lives inside the shell, beside the rail, and takes the width
+ * the shell gives it (app/docs/layout.tsx). The sidebar and the contents
+ * column drop their panel look for the app's quiet one.
+ */
+#nd-sidebar a[data-active="true"] {
+	background: var(--frame);
+	color: var(--foreground);
+	font-weight: 600;
+}
+
+#nd-sidebar a[data-active="true"]::before {
+	display: none;
+}
+
+#nd-subnav {
+	border-color: transparent;
+}
+
+/*
+ * Accordions (the API reference's responses and examples, and fumadocs'
+ * <Accordions>) open and close on the springs of beui's bouncy accordion
+ * (packages/ui springs.css). Only the motion changes: borders, colours, type
+ * and radius stay fumadocs'. They are Radix accordions: the panel is the
+ * region right after the h3 header, Radix measures it into
+ * --radix-accordion-content-height and hides it once its animation ends.
+ * The answer fades on its own short curve: its opacity stops sit at
+ * --spring-fade-dur into each spring (180 of 588ms and of 552ms), and a
+ * keyframe without height leaves the height's spring whole.
+ */
+#nd-page h3[data-orientation] + [role="region"][data-state="open"] {
+	animation: un-accordion-open var(--spring-open-dur) var(--spring-open);
+}
+
+#nd-page h3[data-orientation] + [role="region"][data-state="closed"] {
+	animation: un-accordion-close var(--spring-close-dur) var(--spring-close);
+}
+
+@keyframes un-accordion-open {
+	0% {
+		height: 0;
+		opacity: 0;
+	}
+	30.6% {
+		opacity: 1;
+	}
+	100% {
+		height: var(--radix-accordion-content-height);
+	}
+}
+
+@keyframes un-accordion-close {
+	0% {
+		height: var(--radix-accordion-content-height);
+		opacity: 1;
+	}
+	32.6% {
+		opacity: 0;
+	}
+	100% {
+		height: 0;
+		opacity: 0;
+	}
+}
+
+/* Closing, the rows below are pulled up past the rest point and settle. The
+   header carries the pull, so Radix times the panel by its own animation. */
+#nd-page
+	h3[data-orientation]:has(
+		+ [role="region"][data-state="closed"]:not([hidden])
+	) {
+	animation: spring-close-pull var(--spring-close-dur) linear;
+}
+
+/* The chevron turns on a spring. */
+#nd-page h3[data-orientation] > [data-radix-collection-item] > svg:first-child {
+	transition-duration: var(--spring-chevron-dur);
+	transition-timing-function: var(--spring-chevron);
+}
+
+/*
+ * Under 1440px the rail and the sidebar leave too little room for the
+ * contents column beside the page, so it waits for the wide screen.
+ */
+@media (max-width: 1439.98px) {
+	#nd-docs-layout {
+		--fd-toc-width: 0px !important;
+	}
+
+	#nd-toc,
+	#nd-toc-placeholder {
+		display: none;
+	}
+}
+
+/* The phone page list floats as a card, as every Update Night drawer does:
+   8px from the screen's edges (12px from 640px up), clear of the home bar,
+   every corner rounded with the app's sheet radius. */
+#nd-sidebar-mobile {
+  top: calc(0.5rem + env(safe-area-inset-top));
+  bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  inset-inline-end: 0.5rem;
+  width: calc(85% - 0.5rem);
+  overflow: hidden;
+  border: 1px solid var(--color-fd-border);
+  border-radius: calc(var(--radius) + 12px);
+}
+
+@media (width >= 40rem) {
+  #nd-sidebar-mobile {
+    top: calc(0.75rem + env(safe-area-inset-top));
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    inset-inline-end: 0.75rem;
+  }
+}
+
+/* The app's bottom bar sits on the same layer as the phone page list and
+   comes later in the page, so it covered the card's foot. While the list
+   is open the bar steps aside, as it does behind every other drawer. */
+body:has(#nd-sidebar-mobile[data-state="open"]) nav[aria-label="Mobile navigation"] {
+  visibility: hidden;
+}

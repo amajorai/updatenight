@@ -1,12 +1,12 @@
 "use client";
 
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { useEffect, useState } from "react";
 import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
 import {
@@ -37,25 +37,25 @@ export function AgentOnboardingDialog() {
 	}, []);
 
 	return (
-		<Dialog onOpenChange={setOpen} open={open}>
+		<Credenza onOpenChange={setOpen} open={open}>
 			{/* One column that never grows past the dialog: the row of client tabs
 			    scrolls inside itself instead of widening the dialog sideways. */}
-			<DialogContent className="max-h-[calc(100svh-2rem)] grid-cols-[minmax(0,1fr)] gap-5 overflow-y-auto overflow-x-hidden sm:max-w-xl">
-				<DialogHeader>
+			<CredenzaContent className="max-h-[calc(100svh-2rem)] grid-cols-[minmax(0,1fr)] gap-5 overflow-y-auto overflow-x-hidden sm:max-w-xl">
+				<CredenzaHeader>
 					<AgentLogoRow
 						className="mb-2"
 						clients={["claude-code", "codex", "cursor", "gemini", "windsurf"]}
 						ring="ring-popover"
 					/>
-					<DialogTitle className="pr-10 text-[20px] tracking-[-0.015em]">
+					<CredenzaTitle className="pr-10 text-[20px] tracking-[-0.015em]">
 						Onboard your agent to Update Night
-					</DialogTitle>
-					<DialogDescription>
+					</CredenzaTitle>
+					<CredenzaDescription>
 						Give Claude, Codex, Cursor or any AI agent the Update Night catalog
 						and news through our hosted MCP server. It is read only and needs no
 						key.
-					</DialogDescription>
-				</DialogHeader>
+					</CredenzaDescription>
+				</CredenzaHeader>
 
 				<section className="grid min-w-0 gap-2">
 					<h3 className={SECTION_TITLE}>Paste this into your agent</h3>
@@ -75,7 +75,7 @@ export function AgentOnboardingDialog() {
 						))}
 					</ul>
 				</section>
-			</DialogContent>
-		</Dialog>
+			</CredenzaContent>
+		</Credenza>
 	);
 }

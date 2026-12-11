@@ -25,7 +25,6 @@
       "!**/wrangler.jsonc",
       "!**/.source",
       "!**/convex/_generated",
-      "!apps/fumadocs",
       "!apps/extension",
       "!apps/cli",
       "!apps/mcp/src/ui",

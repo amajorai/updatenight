@@ -8,12 +8,12 @@ import {
 	CardTitle,
 } from "@updatenight/ui/components/card";
 import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -236,11 +236,11 @@ export function GeneralTab({
 				</Card>
 			)}
 
-			<Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>Delete publisher team</DialogTitle>
-					</DialogHeader>
+			<Credenza open={deleteOpen} onOpenChange={setDeleteOpen}>
+				<CredenzaContent>
+					<CredenzaHeader>
+						<CredenzaTitle>Delete publisher team</CredenzaTitle>
+					</CredenzaHeader>
 					<div className="space-y-3">
 						<p className="text-sm text-muted-foreground">
 							This action cannot be undone. Type <strong className="text-foreground">{org.name}</strong> to confirm.
@@ -251,7 +251,7 @@ export function GeneralTab({
 							onChange={(e) => setDeleteConfirm(e.target.value)}
 						/>
 					</div>
-					<DialogFooter>
+					<CredenzaFooter>
 						<Button variant="outline" onClick={() => setDeleteOpen(false)}>Cancel</Button>
 						<Button
 							disabled={deleteConfirm !== org.name || deleting}
@@ -260,9 +260,9 @@ export function GeneralTab({
 						>
 							{deleting ? "Deleting…" : "Delete publisher team"}
 						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+					</CredenzaFooter>
+				</CredenzaContent>
+			</Credenza>
 		</div>
 	);
 }

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { docsMarkdownRewrite } from "@/src/docs/lib/markdown-proxy";
 import {
 	isOfflinePage,
 	OFFLINE_MARKER_HEADER,
@@ -13,9 +14,12 @@ import { frameHeadersFor } from "@/src/lib/share/frame-policy";
  * frame protection headers. Both decisions come from the path and the query
  * of the URL alone (a fail closed allow list), never from anything else the
  * request carries.
+ *
+ * The docs are pages of this app (/docs): a docs page asked for as Markdown
+ * serves its Markdown copy (src/docs/lib/markdown-proxy.ts).
  */
 export async function proxy(request: NextRequest) {
-	const response = NextResponse.next();
+	const response = docsMarkdownRewrite(request) ?? NextResponse.next();
 	const { pathname, search } = request.nextUrl;
 	if (request.method === "GET" && isOfflinePage(pathname, search)) {
 		response.headers.set(OFFLINE_MARKER_HEADER, OFFLINE_MARKER_VALUE);

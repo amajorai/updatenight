@@ -1,4 +1,0 @@
-{
-  "title": "API Reference",
-  "pages": ["index", "authentication", "entries", "search", "ai-chat", "news", "library", "community", "billing", "webhooks", "reference"]
-}

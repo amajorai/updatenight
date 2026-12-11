@@ -46,7 +46,7 @@
 	@starting-style {
 		.un-share-panel {
 			opacity: 1;
-			transform: translateY(100%);
+			transform: translateY(calc(100% + 1rem + env(safe-area-inset-bottom)));
 		}
 	}
 	.un-share-scrim {

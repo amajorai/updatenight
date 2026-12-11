@@ -148,7 +148,7 @@ export function FeedNewsCard({
 				</div>
 				{media.length > 0 && (
 					// Over the row's link, so a tap on the media opens the media.
-					<div className="relative z-[1] mt-2.5 mb-1">
+					<div className="relative z-[1] mt-3 mb-3">
 						<AttachmentCarousel
 							author={outletName(story)}
 							eager={priority}

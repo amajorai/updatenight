@@ -2,6 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { SHARED_STACK_MAX_PER_OWNER } from "@updatenight/types/stack";
 import { Hono } from "hono";
+import { z } from "zod";
 import {
 	admitStackShare,
 	PublicWriteLimitError,
@@ -16,6 +17,7 @@ import {
 	stackItemsFor,
 	toStackSummary,
 } from "../lib/shared-stacks.ts";
+import { readStackDirectory } from "../lib/stack-directory.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -23,6 +25,8 @@ import type { AppEnv } from "../types.ts";
  * Shared stacks: a list of catalog entries somebody published from their
  * Stack under a link of its own.
  *
+ * - GET /stacks: the Stacks directory, the known stacks and the stacks
+ *   their owners listed. Open to everybody.
  * - POST /stacks: share the entries named in the request. Signed in only.
  * - GET /stacks/mine: the caller's own shared stacks, last changed first.
  * - GET /stacks/:id: the public page of one stack. Open to everybody.
@@ -114,6 +118,7 @@ stacks.post(
 					title: input.title,
 					description: input.description ?? "",
 					items,
+					listed: input.listed === true,
 				});
 				return c.json(
 					toStackSummary(created.toObject() as unknown as StoredStack),
@@ -127,6 +132,21 @@ stacks.post(
 		}
 	}
 );
+
+const directoryQuery = z.object({
+	// The page after one that ended with a stack changed at this time.
+	before: z.iso.datetime().optional(),
+});
+
+stacks.get("/", zValidator("query", directoryQuery), async (c) => {
+	const { before } = c.req.valid("query");
+	const directory = await readStackDirectory(
+		before ? new Date(before) : undefined
+	);
+	// The same for every reader: nothing in it depends on who asks.
+	c.header("Cache-Control", "public, max-age=60");
+	return c.json(directory);
+});
 
 stacks.get("/mine", requireUserMiddleware(), async (c) => {
 	const user = c.get("user") as { id: string };
@@ -167,8 +187,11 @@ stacks.patch(
 			return c.json(TOO_MANY_WRITES, 429);
 		}
 		const change: Partial<
-			Pick<StoredStack, "description" | "items" | "title">
+			Pick<StoredStack, "description" | "items" | "listed" | "title">
 		> = {};
+		if (input.listed !== undefined) {
+			change.listed = input.listed;
+		}
 		if (input.title !== undefined) {
 			change.title = input.title;
 		}

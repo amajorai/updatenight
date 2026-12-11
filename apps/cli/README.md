@@ -65,7 +65,7 @@ Kinds are `tool`, `skill`, `mcp`, `component-library`, and `component`. Use eith
 
 ## GitHub catalog workflow
 
-The canonical public catalog source is `catalog-store/manifest.json` in the Update Night repository. Create an entry with `un catalog init`, validate it with `un catalog validate`, and submit it for review with `un catalog publish --draft`. The publish command uses Git and GitHub CLI; add-ons such as installable files are authored in the manifest. See the [catalog authoring guide](../../apps/fumadocs/content/docs/cli/catalog.mdx).
+The canonical public catalog source is `catalog-store/manifest.json` in the Update Night repository. Create an entry with `un catalog init`, validate it with `un catalog validate`, and submit it for review with `un catalog publish --draft`. The publish command uses Git and GitHub CLI; add-ons such as installable files are authored in the manifest. See the [catalog authoring guide](../../apps/web/content/docs/cli/catalog.mdx).
 
 The Search tab uses text search when signed out and semantic search when signed in. Headless `un search` always uses text search so it can be used in scripts.
 
@@ -80,4 +80,4 @@ Run `un login` to authorize in a browser. The token is saved in:
 
 The CLI keeps the config file and its directory private to your user account: owner-only permissions on Unix, and access for your account alone on Windows. It replaces the file in one step when it saves, and it refuses to read or write through a symbolic link. Run `un logout` to clear the saved token.
 
-See the [CLI documentation](https://docs.updatenight.com/docs/cli) for installation, command, and configuration details.
+See the [CLI documentation](https://app.updatenight.com/docs/cli) for installation, command, and configuration details.

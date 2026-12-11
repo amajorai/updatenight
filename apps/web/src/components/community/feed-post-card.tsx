@@ -24,7 +24,12 @@ import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { DoubleTapLike } from "./double-tap-like";
 import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
 import { PostBody } from "./post-body";
-import { LikeButton, ReplyLink, usePostLike } from "./thread/post-actions";
+import {
+	LikeButton,
+	ReplyLink,
+	ROW_ACTIONS,
+	usePostLike,
+} from "./thread/post-actions";
 import { postPath } from "./thread/thread-model";
 
 const postTypeLabels: Record<CommunityPost["type"], string> = {
@@ -156,7 +161,7 @@ export function FeedPostCard({
 				</div>
 
 				{photos.length > 0 && (
-					<div className="mt-2.5 mb-1">
+					<div className="mt-3 mb-3">
 						<AttachmentCarousel
 							author={initialPost.author.name}
 							photos={photos}
@@ -202,7 +207,7 @@ export function FeedPostCard({
 
 				<PostTags tags={extraTags} />
 
-				<div className="mt-2 -ml-2.5 pointer-coarse:-ml-3 flex items-center gap-1">
+				<div className={ROW_ACTIONS}>
 					<LikeButton like={like} />
 					<ReplyLink
 						count={initialPost.replyCount}

@@ -1,0 +1,227 @@
+---
+title: Environment Variables
+description: Complete reference for every environment variable used by the Update Night server and web app.
+---
+
+Copy the example files and fill in the values before starting any services:
+
+```sh
+cp apps/server/.env.example apps/server/.env
+cp apps/web/.env.example apps/web/.env.local
+```
+
+The API server (`apps/server`) holds the majority of configuration. It also syncs the Git-backed catalog manifest on startup. The web app (`apps/web`) only needs to know where the server is.
+
+<Callout type="warn">
+  Never commit `.env` files to version control. They contain secrets. The `.env.example` files are safe to commit — they contain placeholder values only.
+</Callout>
+
+---
+
+## API Server (`apps/server/.env`)
+
+### Core
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `NODE_ENV` | Yes | `development` or `production` |
+| `CORS_ORIGIN` | Yes | URL of the frontend app (e.g. `http://localhost:3001`) |
+| `BETTER_AUTH_URL` | Yes | URL of this server (e.g. `http://localhost:3000`) |
+| `BETTER_AUTH_SECRET` | Yes | 32+ character random secret used to sign sessions |
+
+Generate a secure `BETTER_AUTH_SECRET`:
+
+```sh
+openssl rand -hex 32
+```
+
+### Databases
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_URL` | Yes | MongoDB connection string |
+| `POSTGRES_URL` | Yes | PostgreSQL + pgvector connection string |
+
+**MongoDB format:**
+```
+mongodb+srv://username:password@cluster.mongodb.net/updatenight
+```
+
+**PostgreSQL format:**
+```
+postgresql://username:password@host:5432/database
+```
+
+### GitHub OAuth
+
+Used for "Sign in with GitHub". Create an OAuth App at [github.com/settings/developers](https://github.com/settings/developers). The web app requests `read:user` and `user:email`.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `GITHUB_CLIENT_ID` | Yes | OAuth App Client ID |
+| `GITHUB_CLIENT_SECRET` | Yes | OAuth App Client Secret |
+
+Set the callback URL in GitHub to:
+```
+{BETTER_AUTH_URL}/api/auth/callback/github
+```
+
+For local development: `http://localhost:3000/api/auth/callback/github`
+
+### Google OAuth
+
+Used for "Sign in with Google". Create credentials at [console.cloud.google.com](https://console.cloud.google.com) under **APIs & Services → Credentials**.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `GOOGLE_CLIENT_ID` | Yes | OAuth 2.0 Client ID |
+| `GOOGLE_CLIENT_SECRET` | Yes | OAuth 2.0 Client Secret |
+
+Set the authorized redirect URI in Google Cloud Console to:
+```
+{BETTER_AUTH_URL}/api/auth/callback/google
+```
+
+### Billing (Polar)
+
+Used for checkout, subscription management, and webhooks. Create an account at [polar.sh](https://polar.sh).
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `POLAR_ACCESS_TOKEN` | Yes | Polar API token from **Settings → API Tokens** |
+| `POLAR_SANDBOX` | Yes | `true` to use the sandbox environment, `false` for production. One switch for every Polar client of the server: the sign-in plugin (customer portal, plan checkout, customer link) and the billing routes and webhooks. Without a value the server uses live Polar only when `NODE_ENV` is `production`, and the sandbox otherwise. The access token and webhook secret must belong to the same Polar server. |
+| `POLAR_ORGANIZATION_ID` | No | Only with a personal access token. Organization tokens do not need it. |
+| `POLAR_WEBHOOK_SECRET` | Yes | Secret from the webhook endpoint in Polar settings |
+| `POLAR_SUCCESS_URL` | Yes | URL to redirect users to after successful checkout |
+| `POLAR_PRODUCT_PRO` | Yes | Polar product ID for Pro, yearly ($99 per year) |
+| `POLAR_PRODUCT_PRO_MONTHLY` | Yes | Polar product ID for Pro, monthly ($9 per month) |
+| `POLAR_PRODUCT_LIFETIME` | Yes | Polar product ID for Lifetime access ($149 once, 500 accounts) |
+| `POLAR_PRODUCT_FAST_TRACK` | No | Optional feature. One-time product for the fast-track review of a submitted tool ($19). Fast-track turns on when this and `POLAR_ACCESS_TOKEN` are set; while either is empty, `POST /api/tool-requests/:id/fast-track` is not served and answers `404` like any unknown route. |
+| `POLAR_PRODUCT_STUDIO` | No | Legacy. Studio (yearly) is no longer sold. Keep it set while Studio subscribers exist, so their renewals are recognized. |
+| `POLAR_PRODUCT_STUDIO_MONTHLY` | No | Legacy. Studio (monthly), as above. |
+| `POLAR_PRODUCT_TEAM` | No | Legacy. Team is no longer sold. Keep it set while Team subscribers exist. |
+| `POLAR_PRODUCT_PROJECT_PACK` | No | Legacy. The Project Pack is no longer sold and has no checkout. The webhook reads it only for pack orders that were paid earlier. |
+| `POLAR_PRODUCT_SPONSOR_SPOTLIGHT` | No | Polar product ID for the Featured listing ($99 once, 30 days) |
+| `POLAR_PRODUCT_SPONSOR_STARTER` | No | Polar product ID for the Category sponsor ($199 per month, 5 places per kind of entry) |
+| `POLAR_PRODUCT_SPONSOR_PLATINUM` | No | Polar product ID for the Homepage sponsor ($499 per month, 1 place) |
+| `POLAR_PRODUCT_SPONSOR_NEWSLETTER` | No | Polar product ID for the Newsletter sponsor. Not sold at the moment; keep it for sponsorships that already run. |
+
+The Black Friday and Cyber Monday codes (`BF30`, `CM30`) need the token scopes `discounts:read` and `discounts:write`. The server creates both codes in Polar on first use and moves them to the new dates every year. Without the scopes checkout still works, at list price.
+
+<Callout type="info">
+  Product IDs are found in your Polar dashboard under **Products**. Each product has a unique UUID. Sponsorship product IDs are only needed if you enable the sponsorship feature. A checkout whose product ID is missing answers `503` and sells nothing. The price a buyer pays is the price of the Polar product; the prices the site shows come from `TIER_PRICES` and `SPONSORSHIP_TIERS` in `packages/config/src/constants.ts`, so keep the two equal.
+</Callout>
+
+Set up a Polar webhook at:
+```
+{BETTER_AUTH_URL}/api/billing/webhook
+```
+
+Subscribe to `subscription.created`, `subscription.updated`, `subscription.canceled`, and `order.paid`. Plans, Lifetime, the fast-track fee and sponsorships start on a confirmed payment only.
+
+Sponsorships end on their own date. Call `POST /api/cron/sponsorships-expire` once a day with the header `x-cron-secret` set to `CRON_SECRET`, so ended placements are closed and their entries are no longer marked.
+
+### Email (Resend)
+
+Used for transactional email (magic links, notifications). Create an account at [resend.com](https://resend.com).
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `RESEND_KEY` | Yes | Resend API key from the dashboard |
+
+### AI
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `GOOGLE_GENERATIVE_AI_API_KEY` | No | Google Gemini API key for AI chat and for the embeddings of semantic search. Without it AI chat is switched off (its routes answer `503`, nothing is counted) and `POST /api/search` answers by keyword from the MongoDB text index instead of by meaning. `GET /api/capabilities` reports both as off. Browsing and keyword search do not need it. |
+| `OPENCODE_API_KEY` | No | OpenCode Go key. When set, the embeddings of semantic search are made through OpenCode and not with the Google key. With `POSTGRES_URL` it turns semantic search on by itself. AI chat still needs `GOOGLE_GENERATIVE_AI_API_KEY`. |
+| `OPENCODE_BASE_URL` | No | Base URL of the OpenAI style endpoint used with `OPENCODE_API_KEY`. Defaults to `https://opencode.ai/inference/go/openai/v1` |
+| `EMBEDDING_MODEL` | No | Embedding model name. Defaults to `gemini-embedding-2`. Vectors are stored with 768 dimensions. After a change of the model, run the embed backfill again, because vectors of two models cannot be compared |
+
+The Gemini API key is obtained from [Google AI Studio](https://aistudio.google.com) or Google Cloud Console under **Generative Language API**. AI chat is the one feature with a cost per use, which is why it is the metered one. Semantic search also needs `POSTGRES_URL` and embedded entries; without them search answers by keyword.
+
+Entry extraction and the JSON chat endpoint `POST /api/chat` run on Claude subscription logins of the machine that runs them (`CLAUDE_ACCOUNT_DIRS`, `CLAUDE_ACCOUNTS_ROOT`, `CLAUDE_CODE_OAUTH_TOKEN` or the default login), never on an API key. A server without such a login answers `503` on `POST /api/chat`.
+
+### Scrapers (Optional)
+
+These variables enable the automated data ingestion pipeline. All are optional — the catalog can be populated manually via the admin UI without them.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `GITHUB_TOKEN` | No | GitHub Personal Access Token for scraping repository star counts and metadata |
+| `DISCORD_BOT_TOKEN` | No | Discord bot token for reading messages from configured channels |
+| `DISCORD_CHANNELS` | No | Comma-separated list of Discord channel IDs to scrape |
+| `TG_RELAY_URL` | No | URL of the Telegram relay worker that forwards messages to the scraper |
+| `TG_RELAY_TOKEN` | No | Auth token for the Telegram relay worker |
+
+The GitHub token needs `public_repo` scope at minimum. For private repos, add the `repo` scope.
+
+### Storage (Cloudflare R2)
+
+Used for storing images and file assets. Create a bucket and API token at [dash.cloudflare.com](https://dash.cloudflare.com).
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `R2_ACCOUNT_ID` | Yes | Cloudflare account ID (found in the right sidebar on the dashboard) |
+| `R2_ACCESS_KEY_ID` | Yes | R2 API token Access Key ID |
+| `R2_SECRET_ACCESS_KEY` | Yes | R2 API token Secret Access Key |
+| `R2_BUCKET` | Yes | Name of the R2 bucket |
+| `R2_PUBLIC_URL` | Yes | Public URL for the bucket (e.g. `https://assets.updatenight.com`) |
+
+Enable public access on your R2 bucket and configure a custom domain or use the default `r2.dev` URL.
+
+### Analytics
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `POSTHOG_KEY` | No | PostHog project API key (starts with `phc_`) |
+
+PostHog is used for server-side analytics. If omitted, analytics events are silently dropped.
+
+### Internal
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `CRON_SECRET` | Yes | Arbitrary secret string that authorizes calls to the `/api/cron` endpoint |
+| `UPDATENIGHT_CATALOG_STORE_DIR` | No | Directory containing `manifest.json`. Defaults to the repository's `catalog-store` directory; relative paths are resolved from the server process working directory. |
+
+The cron endpoint is called by external schedulers (e.g. Vercel Cron, GitHub Actions). Set this to a long random string and send it in the `x-cron-secret` header of your cron caller.
+
+---
+
+## Web App (`apps/web/.env.local`)
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `NEXT_PUBLIC_SERVER_URL` | Yes | URL of the API server (e.g. `http://localhost:3000`) |
+| `NEXT_PUBLIC_DOCS_URL` | No | URL of the Fumadocs site shown in the user menu |
+| `NEXT_PUBLIC_OFFLINE` | No | Set to `0` to switch offline support off. See [Offline Support](/docs/self-hosting/offline) |
+
+The web app is a Next.js application. `NEXT_PUBLIC_` variables are embedded into the client bundle at build time — do not put secrets here.
+
+---
+
+## Minimum Viable Configuration
+
+To get the API server running locally with core functionality (auth, catalog browsing, semantic search), you need at minimum:
+
+```sh
+# apps/server/.env
+NODE_ENV=development
+CORS_ORIGIN=http://localhost:3001
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_SECRET=<output of: openssl rand -hex 32>
+DATABASE_URL=mongodb+srv://...
+POSTGRES_URL=postgresql://...
+GITHUB_CLIENT_ID=<from GitHub OAuth App>
+GITHUB_CLIENT_SECRET=<from GitHub OAuth App>
+GOOGLE_GENERATIVE_AI_API_KEY=<from Google AI Studio>
+CRON_SECRET=<any random string>
+```
+
+```sh
+# apps/web/.env.local
+NEXT_PUBLIC_SERVER_URL=http://localhost:3000
+```
+
+Billing, email, storage, and analytics can be configured later once the core stack is running.

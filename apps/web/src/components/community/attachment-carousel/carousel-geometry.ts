@@ -150,7 +150,8 @@ export const FALLBACK_RATIO = 16 / 9;
 /**
  * The tallest box a picture is drawn in, 4:5 portrait. A taller picture
  * keeps its own shape and is drawn narrower, so a phone screenshot never
- * makes the feed a screen long.
+ * makes the feed a screen long. On a wide column 4:5 is still very tall, so
+ * the style sheet also stops the box at a height (--un-car-max-h).
  */
 const TALLEST_BOX = 4 / 5;
 /** The widest box, 2:1. A wider panorama fills the width and is shorter. */

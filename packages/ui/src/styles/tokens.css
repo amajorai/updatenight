@@ -1,8 +1,7 @@
 /*
  * The Update Night design tokens: colours, radius and the soft "frame" panel
- * colour, for light and dark (the .dark class, set by next-themes). Shared by
- * the web app (through globals.css) and the docs site (apps/fumadocs), so both
- * read one set of values. Tokens only: no tailwind import, no base styles.
+ * colour, for light and dark (the .dark class, set by next-themes). Read by
+ * the web app (through globals.css), its docs pages included. Tokens only: no tailwind import, no base styles.
  */
 
 :root {

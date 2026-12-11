@@ -2,13 +2,13 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { cn } from "@updatenight/ui/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -135,15 +135,15 @@ export function ReportDialog({
 	}
 
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="gap-4 sm:max-w-md" data-report-dialog="">
-				<DialogHeader>
-					<DialogTitle>Report this {target.noun}</DialogTitle>
-					<DialogDescription>
+		<Credenza onOpenChange={onOpenChange} open={open}>
+			<CredenzaContent className="gap-4 sm:max-w-md" data-report-dialog="">
+				<CredenzaHeader>
+					<CredenzaTitle>Report this {target.noun}</CredenzaTitle>
+					<CredenzaDescription>
 						Why are you reporting it? Admins check every report. The person who
 						posted it is not told who reported.
-					</DialogDescription>
-				</DialogHeader>
+					</CredenzaDescription>
+				</CredenzaHeader>
 				<fieldset className="-mx-2 max-h-[46vh] space-y-0.5 overflow-y-auto">
 					<legend className="sr-only">Reason</legend>
 					{REPORT_REASONS.map((option) => (
@@ -185,7 +185,7 @@ export function ReportDialog({
 						value={note}
 					/>
 				</label>
-				<DialogFooter>
+				<CredenzaFooter>
 					<Button
 						onClick={() => onOpenChange(false)}
 						type="button"
@@ -201,8 +201,8 @@ export function ReportDialog({
 					>
 						{sending ? "Sending…" : "Report"}
 					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
 	);
 }

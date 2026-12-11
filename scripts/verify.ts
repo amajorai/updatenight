@@ -5,8 +5,7 @@ import { fileURLToPath } from "node:url";
 // The repository runs no hosted CI: GitHub bills hosted runners for a private
 // repository. These are the checks that gate a deploy instead. They run in two
 // places:
-//   * inside the Docker builds (`--image server`, `--image web`,
-//     `--image fumadocs`), on the host that builds the images, so a failed
+//   * inside the Docker builds (`--image server`, `--image web`), on the host that builds the images, so a failed
 //     check fails the build and the running version stays up;
 //   * on a developer machine before a merge to master (`bun run verify`, or
 //     `bun run verify:full` with the browser tests).
@@ -28,10 +27,10 @@ const WORKSPACE: Step[] = [
 	{ name: "Format and lint rules", command: ["bun", "run", "check"] },
 	{ name: "Workspace types", command: ["bun", "run", "check-types"] },
 	{ name: "Workspace tests", command: ["bun", "run", "test"] },
-	// The page dates the docs image reads instead of the Git history.
+	// The docs page dates the web image reads instead of the Git history.
 	{
 		name: "Docs page dates",
-		command: ["bun", "apps/fumadocs/scripts/content-timestamps.ts", "--check"],
+		command: ["bun", "apps/web/scripts/docs-content-timestamps.ts", "--check"],
 	},
 ];
 
@@ -55,14 +54,6 @@ const PROFILES: Record<string, Step[]> = {
 		{
 			name: "Web tests",
 			command: ["bun", "test", "--isolate", "./apps/web"],
-		},
-	],
-	// apps/fumadocs/Dockerfile. `next build` checks the docs types itself.
-	"image:fumadocs": [
-		VERSION_PINS,
-		{
-			name: "Docs tests",
-			command: ["bun", "test", "--isolate", "./apps/fumadocs"],
 		},
 	],
 	workspace: WORKSPACE,
@@ -107,7 +98,7 @@ const steps = PROFILES[name];
 
 if (steps === undefined) {
 	process.stderr.write(
-		`verify: unknown profile "${name}". Use no flag, --full, --image server, --image web or --image fumadocs.\n`
+		`verify: unknown profile "${name}". Use no flag, --full, --image server or --image web.\n`
 	);
 	process.exit(2);
 }

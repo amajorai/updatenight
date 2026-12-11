@@ -1,0 +1,154 @@
+{
+  "/api/search": {
+    "post": {
+      "operationId": "searchCatalog",
+      "tags": ["Search"],
+      "summary": "Search the catalog",
+      "description": "Finds published catalog entries. It always answers: by meaning when the server has an embedding provider and embedded entries, and by keyword otherwise or when a call to the provider fails. The answer says which `mode` was used. No account is needed. In semantic mode a request with a session or Bearer token is counted against the plan of the account (Free 300, Pro and Lifetime 2,000 per 24 hours); a request without one is counted against its network address (60 per hour), and visitors share a budget of 20,000 new query embeddings per day. Keyword mode is free and only limited to 120 searches per minute per caller. A limited request gets `429`, never a `200` with hidden results.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SearchRequest"
+            },
+            "example": {
+              "q": "TypeScript agent framework with tool calling",
+              "kind": "tool",
+              "limit": 10
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "The found entries.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchResponse"
+              },
+              "example": {
+                "items": [
+                  {
+                    "_id": "66db00000000000000000000",
+                    "entryId": "66db00000000000000000000",
+                    "score": 0.91,
+                    "kind": "tool",
+                    "slug": "example-tool",
+                    "name": "Example Tool",
+                    "tagline": "A useful tool",
+                    "categories": ["agent-framework"],
+                    "pricing": "free",
+                    "homepageUrl": "https://example.com",
+                    "status": "published"
+                  }
+                ],
+                "total": 1,
+                "query": "TypeScript agent framework with tool calling",
+                "mode": "semantic",
+                "blurred": false
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
+        "403": {
+          "$ref": "#/components/responses/ForbiddenOrigin"
+        },
+        "429": {
+          "description": "A limit was reached. `reason` says which: `anonymous_limit` (visitor used the 60 searches of this hour), `global_budget` (the shared daily budget of visitors is used up), `daily_limit` (the account used the searches of its plan for this 24 hour window) or `rate_limit` (keyword mode, more than 120 searches in this minute).",
+          "headers": {
+            "Retry-After": {
+              "$ref": "#/components/headers/RetryAfter"
+            }
+          },
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchLimitError"
+              },
+              "examples": {
+                "anonymous_limit": {
+                  "summary": "Visitor limit",
+                  "value": {
+                    "error": "Search limit for visitors reached. Sign in for a higher limit or try again later.",
+                    "reason": "anonymous_limit",
+                    "retryAfterSeconds": 1800
+                  }
+                },
+                "global_budget": {
+                  "summary": "Shared visitor budget",
+                  "value": {
+                    "error": "Search for visitors is busy right now. Sign in or try again later.",
+                    "reason": "global_budget",
+                    "retryAfterSeconds": 3600
+                  }
+                },
+                "daily_limit": {
+                  "summary": "Plan limit",
+                  "value": {
+                    "error": "Daily search limit of your plan reached.",
+                    "reason": "daily_limit",
+                    "retryAfterSeconds": 7200
+                  }
+                },
+                "rate_limit": {
+                  "summary": "Keyword rate limit",
+                  "value": {
+                    "error": "Too many searches in a short time. Try again in a minute.",
+                    "reason": "rate_limit",
+                    "retryAfterSeconds": 30
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/capabilities": {
+    "get": {
+      "operationId": "getCapabilities",
+      "tags": ["Capabilities"],
+      "summary": "Get server capabilities",
+      "description": "Tells a client up front whether AI chat is on and whether search answers by meaning. Public, the same for every caller, and may be cached for five minutes. It returns the two booleans and nothing else.",
+      "security": [],
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "The capabilities.",
+          "headers": {
+            "Cache-Control": {
+              "$ref": "#/components/headers/CacheControl"
+            }
+          },
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Capabilities"
+              },
+              "example": {
+                "chat": true,
+                "semanticSearch": true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

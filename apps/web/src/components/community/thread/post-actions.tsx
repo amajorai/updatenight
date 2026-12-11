@@ -15,9 +15,18 @@ import { PageShare } from "@/src/components/share/page-share";
 import { apiPost } from "@/src/lib/api";
 import { loginHref, postExcerpt, postPath } from "./thread-model";
 
-/** The buttons under a post, a finger wide on a touch screen. */
-export const POST_ACTION =
-	"pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:px-3";
+/**
+ * A button under a post, a reply or a feed row (like, reply, share): close
+ * to its neighbour, and a finger tall on a touch screen.
+ */
+export const POST_ACTION = "px-2 pointer-coarse:h-11 pointer-coarse:px-2.5";
+
+/**
+ * The line those buttons stand on. It starts a button's padding to the left,
+ * so the first icon lines up with the text above it.
+ */
+export const ROW_ACTIONS =
+	"mt-2 -ml-2 pointer-coarse:-ml-2.5 flex items-center";
 
 const QUIET = "text-foreground/50 hover:text-foreground";
 

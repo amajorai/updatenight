@@ -2,14 +2,14 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+	CredenzaTrigger,
+} from "@updatenight/ui/components/credenza";
 import { Input } from "@updatenight/ui/components/input";
 import type { Notifier } from "@updatenight/ui/lib/notifier";
 import {
@@ -160,8 +160,8 @@ export function RequestToolDialog({
 		preview && (preview.ogTitle || preview.ogDescription || preview.ogImage);
 
 	return (
-		<Dialog onOpenChange={setOpen} open={open}>
-			<DialogTrigger
+		<Credenza onOpenChange={setOpen} open={open}>
+			<CredenzaTrigger
 				className={
 					triggerRender
 						? undefined
@@ -170,14 +170,14 @@ export function RequestToolDialog({
 				render={triggerRender}
 			>
 				{triggerLabel}
-			</DialogTrigger>
-			<DialogContent className="sm:max-w-lg">
-				<DialogHeader>
-					<DialogTitle>Request a tool</DialogTitle>
-					<DialogDescription>
+			</CredenzaTrigger>
+			<CredenzaContent className="sm:max-w-lg">
+				<CredenzaHeader>
+					<CredenzaTitle>Request a tool</CredenzaTitle>
+					<CredenzaDescription>
 						Paste a link to a tool you'd like to see added to the directory.
-					</DialogDescription>
-				</DialogHeader>
+					</CredenzaDescription>
+				</CredenzaHeader>
 
 				<div className="flex flex-col gap-3">
 					<div className="flex flex-col gap-1.5">
@@ -246,15 +246,15 @@ export function RequestToolDialog({
 
 				{footerNotice}
 
-				<DialogFooter showCloseButton>
+				<CredenzaFooter showCloseButton>
 					<Button
 						disabled={!(isValidUrl(url) && online) || submitting}
 						onClick={handleSubmit}
 					>
 						{submitting ? "Submitting…" : "Submit request"}
 					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
 	);
 }
