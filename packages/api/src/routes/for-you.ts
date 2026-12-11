@@ -45,7 +45,9 @@ const browserSignal = z.object({
 const forYouBody = z.object({
 	exclude: z.array(z.string().max(40)).max(400).default([]),
 	feedback: z
-		.array(z.object({ action: z.enum(CARD_ACTIONS), id: objectId, type: TARGET }))
+		.array(
+			z.object({ action: z.enum(CARD_ACTIONS), id: objectId, type: TARGET })
+		)
 		.max(300)
 		.default([]),
 	limit: z.coerce.number().int().min(1).max(24).default(12),
@@ -136,7 +138,10 @@ const SIGNALS_PER_MINUTE = 120;
 
 me.post(
 	"/signals",
-	zValidator("json", z.object({ signals: z.array(browserSignal).min(1).max(50) })),
+	zValidator(
+		"json",
+		z.object({ signals: z.array(browserSignal).min(1).max(50) })
+	),
 	async (c) => {
 		const user = c.get("user");
 		if (!user) {

@@ -1,7 +1,7 @@
 import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
-import { LISTED } from "../routes/community-visibility.ts";
 import { publicPost } from "../routes/community-public-shapes.ts";
+import { LISTED } from "../routes/community-visibility.ts";
 import { entryBrandsOf, withEntryBrandsFrom } from "./entry-brands.ts";
 import { ENTRY_LIST_FIELDS } from "./entry-list-query.ts";
 import {
@@ -99,7 +99,8 @@ async function resolveTargets(
 	refs: readonly { id: string; type: ForYouTargetType }[]
 ): Promise<Map<string, Resolved>> {
 	const { CommunityPost, News } = await import("@updatenight/db");
-	const of = (type: ForYouTargetType) => ids(refs.filter((ref) => ref.type === type));
+	const of = (type: ForYouTargetType) =>
+		ids(refs.filter((ref) => ref.type === type));
 	const [entries, stories, posts] = await Promise.all([
 		entryFacts(of("entry")),
 		of("news").length > 0
@@ -456,14 +457,25 @@ export async function forYouPage(input: {
 	const items = rows.map((row): ForYouItem => {
 		const id = row.key.slice(row.key.indexOf(":") + 1);
 		if (row.type === "entry") {
-			return { entry: branded.get(id) ?? row.payload, kind: "entry", reason: row.reason };
+			return {
+				entry: branded.get(id) ?? row.payload,
+				kind: "entry",
+				reason: row.reason,
+			};
 		}
 		if (row.type === "news") {
-			return { kind: "news", reason: row.reason, story: outlined.get(id) ?? row.payload };
+			return {
+				kind: "news",
+				reason: row.reason,
+				story: outlined.get(id) ?? row.payload,
+			};
 		}
 		return {
 			kind: "post",
-			post: publicPost(row.payload as unknown as CommunityPostRecord, input.userId),
+			post: publicPost(
+				row.payload as unknown as CommunityPostRecord,
+				input.userId
+			),
 			reason: row.reason,
 		};
 	});

@@ -52,7 +52,13 @@ export const HALF_LIFE_DAYS = 21;
  */
 export type FeatureKey = string;
 
-export type FeatureGroup = "cat" | "kind" | "brand" | "tag" | "topic" | "author";
+export type FeatureGroup =
+	| "cat"
+	| "kind"
+	| "brand"
+	| "tag"
+	| "topic"
+	| "author";
 
 /** How much a match in each group counts. */
 export const GROUP_WEIGHT: Record<FeatureGroup, number> = {
@@ -78,7 +84,10 @@ const LEADING_HASH = /^#/;
  * Trimmed. Tags, topics and kinds are lowercased; categories and ids keep
  * their case, since the catalog is looked up by them as stored.
  */
-export function feature(group: FeatureGroup, value: unknown): FeatureKey | null {
+export function feature(
+	group: FeatureGroup,
+	value: unknown
+): FeatureKey | null {
 	if (value === undefined || value === null) {
 		return null;
 	}
@@ -114,10 +123,10 @@ export interface ForYouSignal {
 	features: FeatureKey[];
 	/** What the reason line calls the card: a tool, an outlet, a person. */
 	label: string;
-	/** `${type}:${id}` of the card. */
-	target: string;
 	/** For a pick: whether it is a news source. */
 	outlet?: boolean;
+	/** `${type}:${id}` of the card. */
+	target: string;
 	/** The type of the card, for the wording of the reason. */
 	type?: ForYouTargetType;
 }
@@ -168,7 +177,10 @@ export interface ForYouProfile {
 const DAY_MS = 86_400_000;
 
 /** Weight of a signal at `now`: halves every HALF_LIFE_DAYS, unless lasting. */
-export function signalWeight(signal: Pick<ForYouSignal, "action" | "at">, now: Date) {
+export function signalWeight(
+	signal: Pick<ForYouSignal, "action" | "at">,
+	now: Date
+) {
 	const base = ACTION_WEIGHT[signal.action];
 	if (LASTING.has(signal.action)) {
 		return base;
@@ -222,6 +234,8 @@ export function topFeatures(
 
 /** A card that could be shown. */
 export interface ForYouCandidate<Payload = unknown> {
+	/** The plain reason when no taste is behind it, e.g. "Popular in Coding". */
+	fallbackReason: string;
 	features: FeatureKey[];
 	/** 0 to 1: how fresh it is (news and posts), 0 for catalog entries. */
 	freshness: number;
@@ -230,18 +244,16 @@ export interface ForYouCandidate<Payload = unknown> {
 	payload: Payload;
 	/** 0 to 1: how popular it is on the site. */
 	popularity: number;
-	/** The plain reason when no taste is behind it, e.g. "Popular in Coding". */
-	fallbackReason: string;
 	type: ForYouTargetType;
 }
 
 export interface ScoredCandidate<Payload = unknown>
 	extends ForYouCandidate<Payload> {
 	affinity: number;
-	reason: string;
-	score: number;
 	/** The feature that put it there, for spreading rows out. */
 	lead?: FeatureKey;
+	reason: string;
+	score: number;
 }
 
 /**

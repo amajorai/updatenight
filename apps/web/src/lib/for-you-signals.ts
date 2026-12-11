@@ -219,7 +219,9 @@ export function useCardSignals(target: {
 	const onClickCapture = useCallback(
 		(event: { target: EventTarget | null }) => {
 			const link =
-				event.target instanceof Element ? event.target.closest("a[href]") : null;
+				event.target instanceof Element
+					? event.target.closest("a[href]")
+					: null;
 			if (link) {
 				recordSignal("open", { id, type });
 			}

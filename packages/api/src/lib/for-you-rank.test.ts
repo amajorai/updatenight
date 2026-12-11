@@ -94,9 +94,9 @@ describe("reasons", () => {
 		expect(reasonFor({ action: "pick", label: "Cursor" })).toBe(
 			"Because you love Cursor"
 		);
-		expect(reasonFor({ action: "pick", label: "The Verge", outlet: true })).toBe(
-			"From The Verge, one of your sources"
-		);
+		expect(
+			reasonFor({ action: "pick", label: "The Verge", outlet: true })
+		).toBe("From The Verge, one of your sources");
 		expect(reasonFor({ action: "more-like-this", label: "Zed" })).toBe(
 			"More like Zed, as you asked"
 		);
@@ -138,13 +138,7 @@ describe("reasons", () => {
 describe("scoring", () => {
 	it("leaves out a card marked not interested, and cards like it sink", () => {
 		const profile = buildProfile(
-			[
-				signal(
-					"not-interested",
-					{ brand: "spam" },
-					{ target: "entry:bad" }
-				),
-			],
+			[signal("not-interested", { brand: "spam" }, { target: "entry:bad" })],
 			NOW
 		);
 		const scored = scoreCandidates(

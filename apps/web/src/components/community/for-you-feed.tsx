@@ -421,7 +421,6 @@ function PickInvite() {
 	);
 }
 
-
 /** The rows For you shows, one card each. */
 function ForYouRows({
 	authenticated,
