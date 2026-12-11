@@ -79,7 +79,8 @@ function newsFeatures(story: Row, related: Map<string, Row>): FeatureKey[] {
 		.filter((row): row is Row => Boolean(row));
 	return [
 		// The outlet first: it is the source that should not repeat too close.
-		...featuresOf({ brand: story.brandId, kind: "news" }),
+		// Most outlets have no brand yet, so their name stands in for one.
+		...featuresOf({ brand: story.brandId ?? story.sourceName, kind: "news" }),
 		...featuresOf({ topics: story.topics as unknown[] }),
 		...linked.flatMap((row) =>
 			featuresOf({

@@ -211,6 +211,34 @@ describe("arrange", () => {
 		]);
 	});
 
+	it("keeps a loved outlet four rows apart, however strong the taste", () => {
+		const profile = buildProfile(
+			[
+				signal("share", { brand: "The Decoder", topics: ["gemini"] }),
+				signal("dwell", { brand: "The Decoder", topics: ["gemini"] }),
+			],
+			NOW
+		);
+		const decoder = Array.from({ length: 4 }, (_, at) =>
+			candidate(
+				`news:d${at}`,
+				{ brand: "The Decoder", topics: ["gemini"] },
+				{ freshness: 1, popularity: 1 }
+			)
+		);
+		const others = Array.from({ length: 9 }, (_, at) =>
+			candidate(`news:o${at}`, { brand: `outlet${at}` }, { popularity: 0 })
+		);
+		const scored = scoreCandidates(profile, [...decoder, ...others], {
+			random: still,
+		});
+		const rows = arrange(scored, 12, { explore: false });
+		const at = rows
+			.map((row, index) => (row.key.startsWith("news:d") ? index : -1))
+			.filter((index) => index >= 0);
+		expect(at).toEqual([0, 4, 8]);
+	});
+
 	it("gives every fifth row to something outside the taste", () => {
 		const fits = Array.from({ length: 8 }, (_, at) =>
 			candidate(

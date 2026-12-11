@@ -351,6 +351,12 @@ function sourceOf(candidate: ScoredCandidate): FeatureKey | undefined {
 	);
 }
 
+/**
+ * Far above any score: a source seen in the last four rows only comes back
+ * when nothing else is left, however strong the taste for it.
+ */
+const SPACED_OUT = 100;
+
 /** What a card is worth in the next slot, after the spacing rules. */
 function spacedValue<Payload>(
 	candidate: ScoredCandidate<Payload>,
@@ -362,7 +368,7 @@ function spacedValue<Payload>(
 		: candidate.score;
 	const source = sourceOf(candidate);
 	if (source && out.slice(-4).some((row) => sourceOf(row) === source)) {
-		value -= 2.5;
+		value -= SPACED_OUT;
 	}
 	const lastThree = out.slice(-3);
 	if (candidate.lead && lastThree.some((row) => row.lead === candidate.lead)) {
