@@ -1,0 +1,146 @@
+"use client";
+
+import type { CommunityPost } from "@updatenight/types";
+import { buttonVariants } from "@updatenight/ui/components/button";
+import { cn } from "@updatenight/ui/lib/utils";
+import { MessageCircle, Send } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { MouseEvent } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { LikeHeart } from "@/src/components/motion/like-heart";
+import { RollingCount } from "@/src/components/motion/rolling-count";
+import { PageShare } from "@/src/components/share/page-share";
+import { apiPost } from "@/src/lib/api";
+import { loginHref, postExcerpt, postPath } from "./thread-model";
+
+/** The buttons under a post, a finger wide on a touch screen. */
+export const POST_ACTION =
+	"pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:px-3";
+
+const QUIET = "text-foreground/50 hover:text-foreground";
+
+/**
+ * The heart of a post: it answers the tap at once and the server's count
+ * settles it. A visitor is sent to sign in, back to `returnTo`.
+ */
+export function usePostLike(
+	post: Pick<CommunityPost, "id" | "likeCount" | "liked">,
+	authenticated: boolean,
+	returnTo: string
+) {
+	const router = useRouter();
+	const [liked, setLiked] = useState(post.liked);
+	const [likeCount, setLikeCount] = useState(post.likeCount);
+
+	async function toggle() {
+		if (!authenticated) {
+			router.push(loginHref(returnTo));
+			return;
+		}
+		const before = { liked, likeCount };
+		setLiked(!liked);
+		setLikeCount(likeCount + (liked ? -1 : 1));
+		try {
+			const result = await apiPost<{ liked: boolean; likeCount: number }>(
+				`/api/community/feed/${post.id}/like`
+			);
+			setLiked(result.liked);
+			setLikeCount(result.likeCount);
+		} catch (error) {
+			setLiked(before.liked);
+			setLikeCount(before.likeCount);
+			toast.error(error instanceof Error ? error.message : "Could not react.");
+		}
+	}
+
+	/** A double tap only ever likes; taking it back stays on the heart. */
+	function likeOnce() {
+		if (!liked) {
+			toggle();
+		}
+	}
+
+	return { liked, likeCount, likeOnce, toggle };
+}
+
+export function LikeButton({ like }: { like: ReturnType<typeof usePostLike> }) {
+	return (
+		<button
+			aria-pressed={like.liked}
+			className={cn(
+				buttonVariants({ size: "sm", variant: "ghost" }),
+				POST_ACTION,
+				like.liked ? "text-rose-600 hover:text-rose-600" : QUIET
+			)}
+			onClick={like.toggle}
+			type="button"
+		>
+			<LikeHeart className="size-4" liked={like.liked} />
+			{like.likeCount > 0 && <RollingCount value={like.likeCount} />}
+			<span className="sr-only">{like.likeCount === 1 ? "like" : "likes"}</span>
+		</button>
+	);
+}
+
+/** The speech bubble with the reply count; it opens where the replies are. */
+export function ReplyLink({
+	count,
+	href,
+	onOpen,
+}: {
+	count: number;
+	href: string;
+	onOpen?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+	return (
+		<Link
+			className={cn(
+				buttonVariants({ size: "sm", variant: "ghost" }),
+				POST_ACTION,
+				QUIET
+			)}
+			href={href}
+			onClick={onOpen}
+		>
+			<MessageCircle className="size-4" />
+			{count > 0 && <RollingCount value={count} />}
+			<span className="sr-only">
+				{count === 1 ? "reply" : "replies"}, open the thread
+			</span>
+		</Link>
+	);
+}
+
+/** Share a post or a reply: its own page, with the words as the text. */
+export function PostShareButton({
+	post,
+}: {
+	post: Pick<CommunityPost, "author" | "body" | "id">;
+}) {
+	const excerpt = postExcerpt(post.body, 120);
+	return (
+		<PageShare
+			align="start"
+			kind="post"
+			path={postPath(post.id)}
+			text={
+				excerpt
+					? `"${excerpt}" ${post.author.name} on Update Night`
+					: `${post.author.name} on Update Night`
+			}
+			title={`${post.author.name} on Update Night`}
+			trigger={
+				<>
+					<Send aria-hidden="true" className="size-4" />
+					<span className="sr-only">Share</span>
+				</>
+			}
+			triggerClassName={cn(
+				"h-8 bg-transparent px-3 font-normal text-foreground/50 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
+				POST_ACTION
+			)}
+		/>
+	);
+}

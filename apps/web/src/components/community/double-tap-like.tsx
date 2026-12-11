@@ -3,7 +3,7 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { Heart } from "lucide-react";
 import { useRef, useState } from "react";
-import { isDoubleTap } from "./reply-thread-model";
+import { isDoubleTap } from "./thread/thread-model";
 
 interface Burst {
 	id: number;
