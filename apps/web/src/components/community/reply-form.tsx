@@ -8,9 +8,9 @@ import { useLayoutEffect } from "react";
 import { fitTextarea, REPLY_MAX_HEIGHT } from "./reply-float";
 
 const SURFACES = {
-	/** Over the page on a wide screen, it needs its lift to read as a box. */
+	/** Over the page on a wide screen: a soft lift, no outline, reads as a box. */
 	float:
-		"rounded-3xl bg-popover text-popover-foreground shadow-[0_0_0_1px_color-mix(in_oklch,var(--foreground)_8%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.22)]",
+		"rounded-3xl bg-popover text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.22)] dark:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.6)]",
 	/** Pinned in the phone sheet: a filled pill, its tone alone sets it apart. */
 	sheet: "rounded-3xl bg-muted text-foreground",
 };
@@ -121,7 +121,7 @@ export function ReplyForm({
 					SURFACES[variant],
 					"flex min-h-11 items-end gap-2 py-1.5 pr-1.5 pl-4",
 					variant === "float" &&
-						"focus-within:shadow-[0_0_0_2px_color-mix(in_oklch,var(--foreground)_22%,transparent),0_12px_32px_-12px_rgb(0_0_0/0.22)]"
+						"transition-shadow focus-within:shadow-[0_18px_44px_-14px_rgb(0_0_0/0.34)] dark:focus-within:shadow-[0_18px_44px_-14px_rgb(0_0_0/0.8)]"
 				)}
 				onSubmit={onSubmit}
 			>

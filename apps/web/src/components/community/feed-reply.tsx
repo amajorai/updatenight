@@ -24,7 +24,7 @@ const REPLY_ACTION =
 
 /** An action in the row a long press opens. */
 const PRESS_ACTION =
-	"inline-flex h-11 items-center rounded-full bg-background px-4 font-medium text-[13.5px] text-foreground outline-none ring-1 ring-foreground/10 transition-colors active:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
+	"inline-flex h-11 items-center rounded-full bg-muted px-4 font-medium text-[13.5px] text-foreground outline-none transition-colors active:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * The post author's photo with a small heart on its corner, as on Threads and
