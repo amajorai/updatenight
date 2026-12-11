@@ -161,18 +161,25 @@ export function reasonFor(
 interface Taste {
 	/** Reason of the strongest positive signal behind the feature. */
 	reason?: string;
+	/** The card that reason is about, so that card does not cite itself. */
+	reasonTarget?: string;
 	reasonWeight: number;
 	score: number;
 }
 
 /** The taste of one person: a score per feature, with its best reason. */
 export interface ForYouProfile {
-	/** Cards the person said no to, by `${type}:${id}`. */
+	/** Cards the person said no to, or already used, by `${type}:${id}`. */
 	hidden: Set<string>;
+	/** Cards that were only on screen a while: they sink, they do not go. */
+	seen: Set<string>;
 	/** How many signals went into it. */
 	signals: number;
 	taste: Map<FeatureKey, Taste>;
 }
+
+/** Only looked at: the card may come again, lower down. */
+const GLANCES: ReadonlySet<ForYouAction> = new Set(["dwell", "view"]);
 
 const DAY_MS = 86_400_000;
 
@@ -195,8 +202,13 @@ export function buildProfile(
 ): ForYouProfile {
 	const taste = new Map<FeatureKey, Taste>();
 	const hidden = new Set<string>();
+	const seen = new Set<string>();
 	for (const signal of signals) {
-		if (signal.action === "not-interested") {
+		// Said no, opened, saved, shared, liked or replied: For you is for
+		// what comes next, so that card does not come again.
+		if (GLANCES.has(signal.action)) {
+			seen.add(signal.target);
+		} else {
 			hidden.add(signal.target);
 		}
 		const weight = signalWeight(signal, now);
@@ -206,12 +218,13 @@ export function buildProfile(
 			current.score += weight;
 			if (reason && weight > current.reasonWeight) {
 				current.reason = reason;
+				current.reasonTarget = signal.target;
 				current.reasonWeight = weight;
 			}
 			taste.set(key, current);
 		}
 	}
-	return { hidden, signals: signals.length, taste };
+	return { hidden, seen, signals: signals.length, taste };
 }
 
 /** Taste saturates: ten saves of one category do not drown everything else. */
@@ -262,7 +275,9 @@ export interface ScoredCandidate<Payload = unknown>
  */
 export function affinityOf(
 	profile: ForYouProfile,
-	features: readonly FeatureKey[]
+	features: readonly FeatureKey[],
+	/** The card itself, which a reason never names ("because you saw this"). */
+	self?: string
 ): { affinity: number; lead?: FeatureKey; reason?: string } {
 	const best = new Map<FeatureGroup, { key: FeatureKey; value: number }>();
 	let negative = 0;
@@ -291,15 +306,19 @@ export function affinityOf(
 			lead = match;
 		}
 	}
+	const taste = lead ? profile.taste.get(lead.key) : undefined;
 	return {
 		affinity,
 		lead: lead?.key,
-		reason: lead ? profile.taste.get(lead.key)?.reason : undefined,
+		reason: taste && taste.reasonTarget !== self ? taste.reason : undefined,
 	};
 }
 
 /** A card at or under this taste is cut. */
 const DISLIKED = -4;
+
+/** What a card already on screen a while loses: new cards go first. */
+const SEEN_SINK = 6;
 
 /** A card with taste under this is one to explore, not one that fits. */
 const FITS = 0.5;
@@ -321,7 +340,11 @@ export function scoreCandidates<Payload>(
 			continue;
 		}
 		seen.add(candidate.key);
-		const { affinity, lead, reason } = affinityOf(profile, candidate.features);
+		const { affinity, lead, reason } = affinityOf(
+			profile,
+			candidate.features,
+			candidate.key
+		);
 		if (affinity <= DISLIKED) {
 			continue;
 		}
@@ -335,7 +358,8 @@ export function scoreCandidates<Payload>(
 				affinity +
 				2 * candidate.popularity +
 				3 * candidate.freshness +
-				0.6 * random(),
+				0.6 * random() -
+				(profile.seen.has(candidate.key) ? SEEN_SINK : 0),
 		});
 	}
 	return out.sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));

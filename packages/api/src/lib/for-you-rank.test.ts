@@ -173,6 +173,30 @@ describe("scoring", () => {
 		expect(first?.key).toBe("entry:rusty");
 	});
 
+	it("drops a card already opened, sinks one only seen, and never cites a card to itself", () => {
+		const coding = { categories: ["Coding"] };
+		const profile = buildProfile(
+			[
+				signal("open", coding, { label: "Zed", target: "entry:zed" }),
+				signal("dwell", coding, { label: "Orca", target: "entry:orca" }),
+			],
+			NOW
+		);
+		const scored = scoreCandidates(
+			profile,
+			[
+				candidate("entry:zed", coding, { popularity: 1 }),
+				candidate("entry:orca", coding, { popularity: 1 }),
+				candidate("entry:new", coding, { popularity: 0.2 }),
+			],
+			{ random: still }
+		);
+		expect(scored.map((row) => row.key)).toEqual(["entry:new", "entry:orca"]);
+		expect(scored[0]?.reason).toBe("Because you looked at Orca");
+		// Orca's own dwell is the strongest signal: it falls back, not "you looked at Orca".
+		expect(scored[1]?.reason).toBe("Popular now");
+	});
+
 	it("skips excluded and repeated cards", () => {
 		const profile = buildProfile([], NOW);
 		const scored = scoreCandidates(
