@@ -27,6 +27,8 @@ import { withOutlets } from "./news-outlets.ts";
  */
 
 type Row = Record<string, unknown> & { _id: unknown };
+/** A row that may name its maker or outlet, so the brand helpers accept it. */
+type Linked = Row & { brandId?: unknown };
 
 /** A signal as the browser or the signal store names it: a card and when. */
 export interface SignalRef {
@@ -426,11 +428,15 @@ export async function forYouPage(input: {
 		limit: input.limit,
 		now,
 	});
-	const entryRows = rows.filter((row) => row.type === "entry").map((row) => row.payload);
-	const storyRows = rows.filter((row) => row.type === "news").map((row) => {
-		const { relatedEntries: _related, ...story } = row.payload;
-		return story;
-	});
+	const entryRows = rows
+		.filter((row) => row.type === "entry")
+		.map((row): Linked => row.payload);
+	const storyRows = rows
+		.filter((row) => row.type === "news")
+		.map((row): Linked => {
+			const { relatedEntries: _related, ...story } = row.payload;
+			return story;
+		});
 	const [makers, stories] = await Promise.all([
 		entryBrandsOf(entryRows),
 		withOutlets(storyRows),
@@ -441,7 +447,12 @@ export async function forYouPage(input: {
 			entry,
 		])
 	);
-	const outlined = new Map(stories.map((story) => [String(story._id), story as Row]));
+	const outlined = new Map(
+		stories.map((story) => {
+			const row = story as Row;
+			return [String(row._id), row] as const;
+		})
+	);
 	const items = rows.map((row): ForYouItem => {
 		const id = row.key.slice(row.key.indexOf(":") + 1);
 		if (row.type === "entry") {

@@ -157,8 +157,7 @@ me.post(
 					targetId: signal.id,
 					targetType: signal.type,
 					userId: user.id,
-				})),
-				{ timestamps: false }
+				}))
 			);
 		}
 		return c.json({ stored: signals.length }, 202);
