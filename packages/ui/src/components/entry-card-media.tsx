@@ -1,5 +1,6 @@
 import type * as React from "react";
 import { cn } from "../lib/utils";
+import { EntryLogoImage } from "./entry-logo-image";
 
 /**
  * Gallery media for catalog cards. GitHub's generated link previews are walls
@@ -147,20 +148,7 @@ export function EntryLogoTile({
 		"size-9 shrink-0 overflow-hidden rounded-[10px] bg-frame ring-1 ring-black/[0.06] dark:ring-white/[0.08]",
 		className
 	);
-	if (src) {
-		return (
-			<img
-				alt=""
-				aria-hidden="true"
-				className={cn(base, "object-cover")}
-				height={36}
-				loading="lazy"
-				src={src}
-				width={36}
-			/>
-		);
-	}
-	return (
+	const letter = (
 		<span
 			aria-hidden="true"
 			className={cn(
@@ -171,6 +159,17 @@ export function EntryLogoTile({
 			{name.trim().charAt(0).toUpperCase() || "?"}
 		</span>
 	);
+	if (src) {
+		// A dead logo URL shows the letter tile, not a broken image.
+		return (
+			<EntryLogoImage
+				className={cn(base, "object-cover")}
+				fallback={letter}
+				src={src}
+			/>
+		);
+	}
+	return letter;
 }
 
 /** Small pill on the picture, for Featured and Sponsored. */

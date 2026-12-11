@@ -2,6 +2,25 @@ const GITHUB_ORG_RE = /^https?:\/\/github\.com\/([^/]+)/;
 const PROTOCOL_RE = /^https?:\/\//;
 const URL_PATH_RE = /\/.*$/;
 
+/**
+ * True when the URL answers with an image. A site can answer /favicon.ico
+ * with an HTML page (a CDN challenge), and a GitHub owner can be gone; such
+ * a URL saved as a logo shows as a broken image.
+ */
+async function isImageUrl(url: string): Promise<boolean> {
+	try {
+		const res = await fetch(url, {
+			method: "HEAD",
+			redirect: "follow",
+			signal: AbortSignal.timeout(5000),
+		});
+		const type = res.headers.get("content-type") ?? "";
+		return res.ok && type.toLowerCase().startsWith("image/");
+	} catch {
+		return false;
+	}
+}
+
 export async function resolveBrandLogo(
 	brandWebsite?: string,
 	repoUrl?: string
@@ -9,8 +28,9 @@ export async function resolveBrandLogo(
 	// GitHub org avatar takes priority when we have a repo URL
 	if (repoUrl) {
 		const m = GITHUB_ORG_RE.exec(repoUrl);
-		if (m) {
-			return `https://github.com/${m[1]}.png`;
+		const avatar = m ? `https://github.com/${m[1]}.png` : undefined;
+		if (avatar && (await isImageUrl(avatar))) {
+			return avatar;
 		}
 	}
 	if (!brandWebsite) {
@@ -20,15 +40,10 @@ export async function resolveBrandLogo(
 	// Strip protocol to get domain
 	const domain = brandWebsite.replace(PROTOCOL_RE, "").replace(URL_PATH_RE, "");
 
-	// Try favicon.ico first
 	for (const path of ["/favicon.ico", "/apple-touch-icon.png"]) {
-		try {
-			const res = await fetch(`https://${domain}${path}`, { method: "HEAD" });
-			if (res.ok) {
-				return `https://${domain}${path}`;
-			}
-		} catch {
-			// try next
+		const url = `https://${domain}${path}`;
+		if (await isImageUrl(url)) {
+			return url;
 		}
 	}
 	return;
