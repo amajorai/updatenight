@@ -16,7 +16,7 @@ import { PageShare } from "@/src/components/share/page-share";
 import { PublisherShare } from "@/src/components/share/publisher-share";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
-import { entryGithub, entryMaker } from "@/src/lib/catalog-entry";
+import { entryGithub, entryMaker, entryOwnLogo } from "@/src/lib/catalog-entry";
 import { publisherCountLabels, storyPages } from "@/src/lib/publisher-counts";
 import { outboundRel } from "@/src/lib/seo/links";
 import { listPageNumber, type SearchParams } from "@/src/lib/seo/metadata";
@@ -99,6 +99,7 @@ const fetchPublisher = cache(async function fetchPublisher(slug: string) {
 					pricing: e.pricing as DiscoveryEntry["pricing"],
 					categories: e.categories,
 					ogImage: e.ogImage,
+					logo: entryOwnLogo(e),
 					github: entryGithub(e),
 					sponsored: e.sponsored,
 					featured: e.featured,

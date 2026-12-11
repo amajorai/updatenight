@@ -79,6 +79,16 @@ export function entryGithub(raw: object): EntryGithub | undefined {
 	};
 }
 
+/**
+ * The entry's own logo from any API item shape (list, search, saves), or
+ * undefined when it has none. Only an https address is kept.
+ */
+export function entryOwnLogo(raw: object): string | undefined {
+	const logo = (raw as { logo?: unknown }).logo;
+	const trimmed = typeof logo === "string" ? logo.trim() : "";
+	return trimmed.startsWith("https://") ? trimmed : undefined;
+}
+
 /** The shape every catalog listing maps API entries into before rendering cards. */
 export interface DiscoveryEntry {
 	_id: string;
@@ -100,6 +110,8 @@ export interface DiscoveryEntry {
 	kind: CatalogEntryKind;
 	/** A library's component photos (list API `previewShots`); shown instead of its share image. */
 	libraryShots?: LibraryPreviewShot[];
+	/** The entry's own logo, drawn when its maker has none. */
+	logo?: string;
 	name: string;
 	/** A publisher's published news stories, shown on its card when any. */
 	newsCount?: number;

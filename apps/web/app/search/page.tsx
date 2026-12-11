@@ -5,6 +5,7 @@ import {
 	type EntryMaker,
 	entryGithub,
 	entryMaker,
+	entryOwnLogo,
 } from "@/src/lib/catalog-entry";
 import { NO_INDEX } from "@/src/lib/site";
 import { searchRequestHeaders } from "./request-headers";
@@ -119,6 +120,7 @@ async function doSearch(
 				| "unknown",
 			categories: e.categories,
 			ogImage: e.ogImage,
+			logo: entryOwnLogo(e),
 			github: entryGithub(e),
 			componentLibrarySlug: e.componentLibrarySlug,
 			componentPreview: e.componentPreview,

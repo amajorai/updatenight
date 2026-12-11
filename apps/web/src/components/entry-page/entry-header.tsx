@@ -36,6 +36,7 @@ export function EntryHeader({
 	actions = [],
 	crumbs,
 	docsUrl,
+	entryLogo,
 	homepageUrl,
 	imageSrc,
 	linkRel,
@@ -48,16 +49,22 @@ export function EntryHeader({
 	actions?: OverflowItem[];
 	crumbs: Crumb[];
 	docsUrl?: string | null;
+	/** The entry's own logo, shown when its maker has none. */
+	entryLogo?: string;
 	homepageUrl?: string | null;
 	imageSrc?: string | null;
 	/** rel of the links out (see outboundRel in lib/seo/links). */
 	linkRel: string;
+	/** The maker's logo. */
 	logo?: string;
 	name: string;
 	repoUrl?: string | null;
 	tagline?: string;
 }) {
-	const hasLogo = Boolean(logo) || Boolean(githubRepoFromImage(imageSrc));
+	const hasLogo =
+		Boolean(logo) ||
+		Boolean(entryLogo) ||
+		Boolean(githubRepoFromImage(imageSrc));
 	const links: OverflowItem[] = [];
 	if (homepageUrl) {
 		links.push({
@@ -130,6 +137,7 @@ export function EntryHeader({
 					{hasLogo && (
 						<EntryLogoTile
 							className="size-16 rounded-[18px] sm:size-[72px]"
+							entryLogo={entryLogo}
 							imageSrc={imageSrc ?? undefined}
 							logo={logo}
 							name={name}

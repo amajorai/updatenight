@@ -5,6 +5,7 @@ import {
 	type DiscoveryEntry,
 	entryGithub,
 	entryMaker,
+	entryOwnLogo,
 } from "@/src/lib/catalog-entry";
 // Types only: the module itself reads the API on the server.
 import type { ApiEntry, ApiList } from "@/src/lib/directory-entries";
@@ -42,6 +43,7 @@ function toEntry(raw: ApiEntry): DiscoveryEntry {
 		kind: raw.kind,
 		name: raw.name,
 		ogImage: raw.ogImage,
+		logo: entryOwnLogo(raw),
 		pricing: raw.pricing,
 		slug: raw.slug,
 		sponsored: raw.sponsored ?? false,

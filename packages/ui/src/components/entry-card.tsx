@@ -23,6 +23,8 @@ export interface EntryCardEntry {
 	componentSlug?: string;
 	featured?: boolean;
 	kind: CatalogEntryKind;
+	/** The entry's own logo, drawn when its publisher has none. */
+	logo?: string;
 	name: string;
 	ogImage?: string;
 	pricing?: PricingTier;
@@ -421,6 +423,7 @@ export function EntryCard({
 			</div>
 			<div className="flex items-center gap-3 px-0.5 pt-3">
 				<EntryLogoTile
+					entryLogo={entry.logo}
 					imageSrc={entry.ogImage}
 					logo={publisher?.logo}
 					name={entry.name}

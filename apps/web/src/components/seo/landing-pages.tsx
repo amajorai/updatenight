@@ -105,6 +105,7 @@ function cardEntry(
 		featured: card.featured,
 		github: { pushedAt: card.pushedAt, stars: card.stars },
 		kind,
+		logo: card.logo,
 		name: item.name,
 		ogImage: card.ogImage,
 		pricing: item.pricing as ApiEntry["pricing"],

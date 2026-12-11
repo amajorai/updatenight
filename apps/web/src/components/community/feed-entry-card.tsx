@@ -1,6 +1,6 @@
 "use client";
 
-import { githubAvatarUrl } from "@updatenight/ui/components/entry-card-media";
+import { entryLogoSrc } from "@updatenight/ui/lib/entry-logo";
 import { cn } from "@updatenight/ui/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
@@ -27,14 +27,19 @@ const KIND_WORD: Record<DiscoveryEntry["kind"], string> = {
 	tool: "Tool",
 };
 
-/** The logo of an entry: its maker's, else the owner of its repository. */
+/**
+ * The logo of an entry: its maker's, else its own, else the owner of its
+ * repository.
+ */
 export function entryLogoUrl(entry: DiscoveryEntry): string | undefined {
-	if (entry.brand?.logo) {
-		return entry.brand.logo;
-	}
-	return entry.github
-		? githubAvatarUrl(entry.github.repo.owner, 96)
-		: undefined;
+	return entryLogoSrc(
+		{
+			brandLogo: entry.brand?.logo,
+			entryLogo: entry.logo,
+			githubOwner: entry.github?.repo.owner,
+		},
+		96
+	);
 }
 
 /**

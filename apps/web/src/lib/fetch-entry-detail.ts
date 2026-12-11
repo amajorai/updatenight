@@ -1,6 +1,10 @@
 import { cache } from "react";
 import { isNotFoundError } from "@/src/lib/api-error";
-import { type EntryGithub, entryGithub } from "@/src/lib/catalog-entry";
+import {
+	type EntryGithub,
+	entryGithub,
+	entryOwnLogo,
+} from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 
 export interface EntryDetail {
@@ -24,6 +28,8 @@ export interface EntryDetail {
 	homepageUrl: string;
 	installSnippet?: string;
 	kind: string;
+	/** The entry's own logo, drawn when its maker has none. */
+	logo?: string;
 	name: string;
 	ogImage?: string | null;
 	priceEstimate?: string;
@@ -146,6 +152,7 @@ async function loadEntryDetail(
 		discountValue: raw.discountValue,
 		screenshots: raw.screenshots,
 		ogImage: raw.ogImage ?? null,
+		logo: entryOwnLogo(raw),
 		body: raw.body ?? null,
 		sponsored: raw.sponsored,
 		featured: raw.featured,

@@ -4,6 +4,7 @@ import {
 	type EntryMaker,
 	entryGithub,
 	entryMaker,
+	entryOwnLogo,
 } from "@/src/lib/catalog-entry";
 import {
 	DIRECTORY_TYPES,
@@ -120,6 +121,7 @@ export function toEntry(e: ApiEntry): DiscoveryEntry {
 		pricing: e.pricing,
 		categories: e.categories ?? [],
 		ogImage: e.ogImage,
+		logo: entryOwnLogo(e),
 		github: entryGithub(e),
 		libraryShots: e.previewShots,
 		sharedAt: e.sharedAt,

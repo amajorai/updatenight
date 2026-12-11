@@ -6,6 +6,7 @@ import {
 	type EntryMaker,
 	entryGithub,
 	entryMaker,
+	entryOwnLogo,
 } from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 import { LibraryClient } from "./library-client";
@@ -79,6 +80,7 @@ async function fetchLibraryData(): Promise<{
 					name: s.entryId.name,
 					tagline: s.entryId.tagline,
 					ogImage: s.entryId.ogImage,
+					logo: entryOwnLogo(s.entryId),
 					github: entryGithub(s.entryId),
 					pricing: s.entryId.pricing ?? "free",
 					categories: s.entryId.categories ?? [],

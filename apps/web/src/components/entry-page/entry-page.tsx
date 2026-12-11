@@ -192,6 +192,7 @@ export function EntryPage({
 				actions={actions}
 				crumbs={crumbs}
 				docsUrl={entry.docsUrl}
+				entryLogo={entry.logo}
 				homepageUrl={entry.homepageUrl}
 				imageSrc={entry.ogImage}
 				linkRel={outboundRel(entry)}

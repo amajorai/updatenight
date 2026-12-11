@@ -6,9 +6,10 @@ import { EmptyState } from "@updatenight/ui/components/empty";
 import { Boxes, FolderOpen } from "lucide-react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { usableLibraryShots } from "@/src/components/library-shots";
-import type {
-	DiscoveryEntry,
-	LibraryPreviewShot,
+import {
+	type DiscoveryEntry,
+	entryOwnLogo,
+	type LibraryPreviewShot,
 } from "@/src/lib/catalog-entry";
 import { hasComponentPicture } from "@/src/lib/component-media";
 
@@ -25,6 +26,8 @@ export interface ComponentLibraryCardData extends CardFacts {
 	categories: string[];
 	componentCount: number;
 	description?: string;
+	/** The library's own logo. */
+	logo?: string;
 	name: string;
 	ogImage?: string;
 	/** Up to three photos of the library's components, from the list API. */
@@ -45,6 +48,8 @@ export interface ComponentCardData extends CardFacts {
 	description?: string;
 	docsUrl?: string;
 	homepageUrl?: string;
+	/** The component's own logo, or its library's. */
+	logo?: string;
 	name: string;
 	ogImage?: string;
 	repoUrl?: string;
@@ -74,6 +79,7 @@ function libraryEntry(library: ComponentLibraryCardData): DiscoveryEntry {
 		libraryShots: library.previewShots,
 		name: library.name,
 		ogImage: library.ogImage,
+		logo: entryOwnLogo(library),
 		pricing: toPricing(library.pricing),
 		sharedAt: library.sharedAt,
 		slug: library.slug,
@@ -94,6 +100,7 @@ function componentEntry(component: ComponentCardData): DiscoveryEntry {
 		kind: "component",
 		name: component.name,
 		ogImage: component.ogImage,
+		logo: entryOwnLogo(component),
 		pricing: toPricing(component.pricing),
 		screenshots: component.screenshots,
 		sharedAt: component.sharedAt,

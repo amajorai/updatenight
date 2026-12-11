@@ -4,8 +4,24 @@ import {
 	cartItemForEntry,
 	type DiscoveryEntry,
 	entryHref,
+	entryOwnLogo,
 	isComponentPage,
 } from "./catalog-entry";
+
+describe("entryOwnLogo", () => {
+	test("reads an https logo and nothing else", () => {
+		expect(entryOwnLogo({ logo: " https://cdn.example.com/a.png " })).toBe(
+			"https://cdn.example.com/a.png"
+		);
+		expect(entryOwnLogo({ logo: "http://cdn.example.com/a.png" })).toBe(
+			undefined
+		);
+		expect(entryOwnLogo({ logo: "javascript:alert(1)" })).toBe(undefined);
+		expect(entryOwnLogo({ logo: "" })).toBe(undefined);
+		expect(entryOwnLogo({ logo: 7 })).toBe(undefined);
+		expect(entryOwnLogo({})).toBe(undefined);
+	});
+});
 
 const base: DiscoveryEntry = {
 	_id: "abc",

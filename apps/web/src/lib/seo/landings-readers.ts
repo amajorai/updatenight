@@ -13,6 +13,7 @@ import {
 	type LandingKind,
 	selectAlternatives,
 } from "@updatenight/types/landings";
+import { entryOwnLogo } from "../catalog-entry";
 import { isRecord } from "../is-record";
 
 export interface LandingPublisher {
@@ -34,6 +35,8 @@ export interface LandingCard {
 		verified?: boolean;
 	} | null;
 	featured: boolean;
+	/** The entry's own logo, drawn when its maker has none. */
+	logo?: string;
 	ogImage?: string;
 	/** When its GitHub repository was last pushed to (ISO date). */
 	pushedAt?: string;
@@ -158,6 +161,7 @@ function cardOf(value: Record<string, unknown>): LandingCard | undefined {
 		return;
 	}
 	const github = isRecord(value.github) ? value.github : {};
+	const logo = entryOwnLogo(value);
 	const ogImage = text(value.ogImage);
 	const repoUrl = text(value.repoUrl);
 	const pushedAt = isoDate(github.pushedAt);
@@ -167,6 +171,7 @@ function cardOf(value: Record<string, unknown>): LandingCard | undefined {
 		brand: makerOf(value.brand) ?? makerOf(value.publisher),
 		featured: value.featured === true,
 		sponsored: value.sponsored === true,
+		...(logo ? { logo } : {}),
 		...(ogImage ? { ogImage } : {}),
 		...(repoUrl ? { repoUrl } : {}),
 		...(pushedAt ? { pushedAt } : {}),

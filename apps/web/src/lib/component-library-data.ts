@@ -120,6 +120,7 @@ export function mapComponentRecord(
 		homepageUrl: entry.homepageUrl,
 		name: entry.name,
 		ogImage: entry.ogImage,
+		logo: entry.logo,
 		pricing: entry.pricing,
 		repoUrl: entry.repoUrl,
 		screenshots: entry.screenshots ?? [],

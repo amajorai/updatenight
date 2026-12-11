@@ -14,6 +14,7 @@ import {
 	type EntryMaker,
 	entryGithub,
 	entryMaker,
+	entryOwnLogo,
 } from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
@@ -68,6 +69,7 @@ async function fetchSaveData(
 			name: s.entryId.name,
 			tagline: s.entryId.tagline,
 			ogImage: s.entryId.ogImage,
+			logo: entryOwnLogo(s.entryId),
 			github: entryGithub(s.entryId),
 			pricing: (s.entryId.pricing ?? "free") as DiscoveryEntry["pricing"],
 			categories: s.entryId.categories ?? [],

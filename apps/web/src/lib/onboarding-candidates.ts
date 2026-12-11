@@ -1,6 +1,6 @@
 import { resolveEntryHref } from "@updatenight/ui/components/entry-card";
-import { githubAvatarUrl } from "@updatenight/ui/components/entry-card-media";
-import { entryGithub } from "@/src/lib/catalog-entry";
+import { entryLogoSrc } from "@updatenight/ui/lib/entry-logo";
+import { entryGithub, entryOwnLogo } from "@/src/lib/catalog-entry";
 import { entriesQuery } from "@/src/lib/directory-entries";
 import { publisherHref } from "@/src/lib/publisher-counts";
 import {
@@ -30,6 +30,7 @@ interface ListedEntry {
 	brand?: { logo?: string; name?: string } | null;
 	categories?: string[];
 	kind: EntryKind;
+	logo?: string;
 	name: string;
 	repoUrl?: string;
 	slug: string;
@@ -46,13 +47,19 @@ interface ListedOutlet {
 	slug: string;
 }
 
-/** The real logo of an entry: its maker's, else the owner of its GitHub repository. */
+/**
+ * The real logo of an entry: its maker's, else its own, else the owner of its
+ * GitHub repository.
+ */
 function entryLogo(entry: ListedEntry): string | undefined {
-	if (entry.brand?.logo) {
-		return entry.brand.logo;
-	}
-	const github = entryGithub(entry);
-	return github ? githubAvatarUrl(github.repo.owner, 96) : undefined;
+	return entryLogoSrc(
+		{
+			brandLogo: entry.brand?.logo,
+			entryLogo: entryOwnLogo(entry),
+			githubOwner: entryGithub(entry)?.repo.owner,
+		},
+		96
+	);
 }
 
 function fromEntry(entry: ListedEntry): OnboardingCandidate | null {

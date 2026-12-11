@@ -1,6 +1,6 @@
 import type { CatalogEntryKind } from "@updatenight/types";
-import { githubAvatarUrl } from "@updatenight/ui/components/entry-card-media";
-import { entryGithub, entryHref } from "@/src/lib/catalog-entry";
+import { entryLogoSrc } from "@updatenight/ui/lib/entry-logo";
+import { entryGithub, entryHref, entryOwnLogo } from "@/src/lib/catalog-entry";
 import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
 
 /**
@@ -19,6 +19,7 @@ export interface RailEntry {
 	componentSlug?: string;
 	github?: { stars?: unknown } | null;
 	kind?: string;
+	logo?: string | null;
 	name: string;
 	repoUrl?: string | null;
 	slug: string;
@@ -97,14 +98,19 @@ export function webUrl(value: string | null | undefined): string | undefined {
 	}
 }
 
-/** The logo of an entry: its maker's, else the owner of its repository. */
+/**
+ * The logo of an entry: its maker's, else its own, else the owner of its
+ * repository.
+ */
 export function railEntryLogo(entry: RailEntry): string | undefined {
-	const brandLogo = webUrl(entry.brand?.logo);
-	if (brandLogo) {
-		return brandLogo;
-	}
-	const github = entryGithub(entry);
-	return github ? githubAvatarUrl(github.repo.owner, 96) : undefined;
+	return entryLogoSrc(
+		{
+			brandLogo: webUrl(entry.brand?.logo),
+			entryLogo: entryOwnLogo(entry),
+			githubOwner: entryGithub(entry)?.repo.owner,
+		},
+		96
+	);
 }
 
 const PAGE_KINDS = new Set(["tool", "skill", "mcp", "component-library"]);

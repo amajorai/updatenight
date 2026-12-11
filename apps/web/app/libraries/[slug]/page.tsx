@@ -12,6 +12,7 @@ import { PageShell } from "@/src/components/page-shell";
 import { SavePopover } from "@/src/components/save-popover";
 import { ListingShareExtras } from "@/src/components/share/listing-share-extras";
 import { PageShare } from "@/src/components/share/page-share";
+import { entryOwnLogo } from "@/src/lib/catalog-entry";
 import {
 	fetchComponentLibrary,
 	fetchComponentsForLibrary,
@@ -134,6 +135,7 @@ export default async function ComponentLibraryPage({
 				]}
 				crumbs={[{ href: "/libraries", label: "Components" }]}
 				docsUrl={library.docsUrl}
+				entryLogo={entryOwnLogo(library)}
 				homepageUrl={library.homepageUrl}
 				imageSrc={library.ogImage}
 				linkRel={outboundRel()}

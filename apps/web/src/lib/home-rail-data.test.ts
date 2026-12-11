@@ -31,6 +31,21 @@ describe("home rail data", () => {
 		).toBe("https://github.com/vectorize-io.png?size=96");
 		expect(railEntryLogo(entry)).toBeUndefined();
 		expect(
+			railEntryLogo({
+				...entry,
+				brand: { logo: null },
+				logo: "https://cdn.example.com/own.png",
+				repoUrl: "https://github.com/vectorize-io/hindsight",
+			})
+		).toBe("https://cdn.example.com/own.png");
+		expect(
+			railEntryLogo({
+				...entry,
+				brand: { logo: "https://x.dev/logo.png" },
+				logo: "https://cdn.example.com/own.png",
+			})
+		).toBe("https://x.dev/logo.png");
+		expect(
 			railEntryLogo({ ...entry, brand: { logo: "javascript:alert(1)" } })
 		).toBeUndefined();
 	});

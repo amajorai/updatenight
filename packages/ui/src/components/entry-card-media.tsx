@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { entryLogoSrc, githubAvatarUrl } from "../lib/entry-logo";
 import { cn } from "../lib/utils";
 import { EntryLogoImage } from "./entry-logo-image";
 
@@ -75,9 +76,7 @@ export function StarIcon({ className }: { className?: string }) {
 	);
 }
 
-export function githubAvatarUrl(owner: string, size = 160): string {
-	return `https://github.com/${encodeURIComponent(owner)}.png?size=${size}`;
-}
+export { githubAvatarUrl } from "../lib/entry-logo";
 
 /** Picture tile for a GitHub-only entry. Plain img: avatars are tiny. */
 export function RepoTile({
@@ -130,20 +129,30 @@ export function RepoTile({
 	);
 }
 
-/** Small square logo next to the card title: publisher logo, avatar or letter. */
+/**
+ * Small square logo next to the card title: the publisher's logo, else the
+ * entry's own logo, else the GitHub owner's avatar, else the letter.
+ */
 export function EntryLogoTile({
+	entryLogo,
 	logo,
 	name,
 	imageSrc,
 	className,
 }: {
+	/** The entry's own logo, after the publisher's. */
+	entryLogo?: string;
+	/** The publisher's logo. */
 	logo?: string;
 	name: string;
 	imageSrc?: string;
 	className?: string;
 }) {
-	const repo = githubRepoFromImage(imageSrc);
-	const src = logo ?? (repo ? githubAvatarUrl(repo.owner, 64) : undefined);
+	const src = entryLogoSrc({
+		brandLogo: logo,
+		entryLogo,
+		githubOwner: githubRepoFromImage(imageSrc)?.owner,
+	});
 	const base = cn(
 		"size-9 shrink-0 overflow-hidden rounded-[10px] bg-frame ring-1 ring-black/[0.06] dark:ring-white/[0.08]",
 		className

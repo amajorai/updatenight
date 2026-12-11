@@ -9,6 +9,7 @@ import {
 	type EntryMaker,
 	entryGithub,
 	entryMaker,
+	entryOwnLogo,
 } from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 
@@ -78,6 +79,7 @@ function mapEntry(e: ApiEntry): DiscoveryEntry {
 		pricing: e.pricing,
 		categories: e.categories ?? [],
 		ogImage: e.ogImage,
+		logo: entryOwnLogo(e),
 		github: entryGithub(e),
 		sponsored: e.sponsored ?? false,
 		featured: e.featured ?? false,
