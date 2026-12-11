@@ -78,7 +78,6 @@ export interface SelfLibraryState {
 
 /** The routes of the API (see the contract). */
 export const SELF_LIBRARY_API = {
-	candidates: "/api/onboarding/candidates",
 	feedback: "/api/me/feedback",
 	forYou: "/api/feed/for-you",
 	picks: "/api/me/picks",

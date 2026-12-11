@@ -101,6 +101,11 @@ export type { ReportRecord } from "./models/report.model.ts";
 export { Report } from "./models/report.model.ts";
 export { Save } from "./models/save.model.ts";
 export { ScrapeJob } from "./models/scrape-job.model.ts";
+export type { SelfLibraryRecord } from "./models/self-library.model.ts";
+export {
+	SELF_LIBRARY_PICK_KINDS,
+	SelfLibrary,
+} from "./models/self-library.model.ts";
 export type { SharedStackRecord } from "./models/shared-stack.model.ts";
 export { SharedStack } from "./models/shared-stack.model.ts";
 export type { ShowcaseProjectRecord } from "./models/showcase-project.model.ts";
