@@ -1,5 +1,6 @@
 "use client";
 
+import { FLOAT_BOTTOM } from "@updatenight/ui/lib/floating-sheet";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Ellipsis, Share2, X } from "lucide-react";
 import {
@@ -172,7 +173,8 @@ export function ShareMenu({
 			<div
 				aria-label={`Share ${title}`}
 				className={cn(
-					"un-share-panel fixed inset-x-0 bottom-0 z-50 flex flex-col gap-3.5 rounded-t-[28px] bg-popover px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-left text-popover-foreground shadow-[0_-12px_40px_-12px_rgb(0_0_0/0.35)]",
+					FLOAT_BOTTOM,
+					"un-share-panel fixed z-50 flex flex-col gap-3.5 rounded-[28px] bg-popover px-4 pt-2.5 pb-5 text-left text-popover-foreground shadow-[0_-12px_40px_-12px_rgb(0_0_0/0.35)]",
 					"sm:absolute sm:inset-x-auto sm:top-full sm:bottom-auto sm:mt-2 sm:w-[348px] sm:gap-3 sm:rounded-[20px] sm:p-3.5 sm:shadow-[0_18px_50px_-18px_rgb(0_0_0/0.35)] sm:ring-1 sm:ring-foreground/10",
 					align === "end" ? "sm:right-0" : "sm:left-0"
 				)}

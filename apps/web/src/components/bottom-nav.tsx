@@ -169,9 +169,8 @@ function BrowseSheet({
 			</button>
 			<Sheet onOpenChange={setOpen} open={open}>
 				<SheetContent
-					className="max-h-[85svh] overflow-y-auto rounded-t-3xl data-[side=bottom]:border-t-0"
+					className="max-h-[85svh] overflow-y-auto pb-5"
 					side="bottom"
-					style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}
 				>
 					<SheetHeader className="px-6 pt-6 pb-3">
 						<SheetTitle className="text-[19px]">Browse</SheetTitle>

@@ -1,5 +1,6 @@
 "use client";
 
+import { FLOAT_BOTTOM_PAD } from "@updatenight/ui/lib/floating-sheet";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KEYBOARD_MIN_INSET } from "./reply-float";
@@ -319,14 +320,20 @@ export function BottomSheet({
 				}}
 			/>
 			<div
-				className="pointer-events-none fixed inset-x-0 flex flex-col justify-end"
+				className={cn(
+					"pointer-events-none fixed inset-x-0 flex flex-col justify-end",
+					// It floats as a card; above the keyboard it needs no home-bar gap.
+					viewport.keyboard > 0 ? "px-2 pb-2 sm:px-3 sm:pb-3" : FLOAT_BOTTOM_PAD
+				)}
 				style={{ height: viewport.height, top: viewport.top }}
 			>
 				<section
-					className="pointer-events-auto relative mx-auto flex w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-popover text-popover-foreground shadow-[0_-12px_40px_-16px_rgb(0_0_0/0.35)] motion-reduce:transition-none!"
+					className="pointer-events-auto relative mx-auto flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-3xl bg-popover text-popover-foreground shadow-[0_-12px_40px_-16px_rgb(0_0_0/0.35)] motion-reduce:transition-none!"
 					style={{
 						height,
-						transform: shown ? "none" : "translateY(100%)",
+						transform: shown
+							? "none"
+							: "translateY(calc(100% + 1rem + env(safe-area-inset-bottom)))",
 						transition,
 					}}
 				>
@@ -380,9 +387,7 @@ export function BottomSheet({
 					<div
 						className={cn(
 							"shrink-0 bg-popover px-3 pt-1.5",
-							viewport.keyboard > 0
-								? "pb-2.5"
-								: "pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+							viewport.keyboard > 0 ? "pb-2.5" : "pb-3"
 						)}
 						onFocusCapture={() => setSnap("full")}
 					>
