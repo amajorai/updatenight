@@ -4,11 +4,11 @@ import { submitUpdateRequest } from "@/lib/update-request-actions";
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { Label } from "@updatenight/ui/components/label";
 import { Textarea } from "@updatenight/ui/components/textarea";
 
@@ -86,11 +86,11 @@ export function RequestUpdateButton({
 				Request update
 			</Button>
 
-			<Dialog open={open} onOpenChange={handleOpenChange}>
-				<DialogContent className="sm:max-w-md">
-					<DialogHeader>
-						<DialogTitle>Request an update</DialogTitle>
-					</DialogHeader>
+			<Credenza open={open} onOpenChange={handleOpenChange}>
+				<CredenzaContent className="sm:max-w-md">
+					<CredenzaHeader>
+						<CredenzaTitle>Request an update</CredenzaTitle>
+					</CredenzaHeader>
 
 					{submitted ? (
 						<div className="space-y-4 py-2">
@@ -165,8 +165,8 @@ export function RequestUpdateButton({
 							</div>
 						</form>
 					)}
-				</DialogContent>
-			</Dialog>
+				</CredenzaContent>
+			</Credenza>
 		</>
 	);
 }

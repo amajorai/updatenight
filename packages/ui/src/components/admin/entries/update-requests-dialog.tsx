@@ -2,12 +2,12 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import {
 	REASON_LABELS,
 	type UpdateRequestResolution,
@@ -65,7 +65,7 @@ export function UpdateRequestsDialog({
 	}
 
 	return (
-		<Dialog
+		<Credenza
 			onOpenChange={(next) => {
 				if (!next) {
 					onClose();
@@ -73,10 +73,10 @@ export function UpdateRequestsDialog({
 			}}
 			open={open}
 		>
-			<DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-lg">
-				<DialogHeader>
-					<DialogTitle>Update requests for {entryName}</DialogTitle>
-				</DialogHeader>
+			<CredenzaContent className="max-h-[80vh] overflow-y-auto sm:max-w-lg">
+				<CredenzaHeader>
+					<CredenzaTitle>Update requests for {entryName}</CredenzaTitle>
+				</CredenzaHeader>
 				{requests.length === 0 ? (
 					<p className="py-4 text-center text-muted-foreground text-sm">
 						No update requests for this entry.
@@ -139,12 +139,12 @@ export function UpdateRequestsDialog({
 						))}
 					</div>
 				)}
-				<DialogFooter>
+				<CredenzaFooter>
 					<Button onClick={onClose} type="button" variant="ghost">
 						Close
 					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
 	);
 }

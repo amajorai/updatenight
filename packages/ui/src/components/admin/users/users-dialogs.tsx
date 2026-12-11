@@ -2,13 +2,13 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import {
@@ -45,14 +45,14 @@ export function BanUserDialog({
 	setBanTarget,
 }: BanUserDialogProps) {
 	return (
-		<Dialog onOpenChange={(o) => !o && setBanTarget(null)} open={!!banTarget}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Ban user</DialogTitle>
-					<DialogDescription>
+		<Credenza onOpenChange={(o) => !o && setBanTarget(null)} open={!!banTarget}>
+			<CredenzaContent>
+				<CredenzaHeader>
+					<CredenzaTitle>Ban user</CredenzaTitle>
+					<CredenzaDescription>
 						{banTarget?.email} will be banned and their sessions revoked.
-					</DialogDescription>
-				</DialogHeader>
+					</CredenzaDescription>
+				</CredenzaHeader>
 				<div className="space-y-3">
 					<div className="space-y-1">
 						<Label htmlFor="ban-reason">Reason (optional)</Label>
@@ -77,16 +77,16 @@ export function BanUserDialog({
 						/>
 					</div>
 				</div>
-				<DialogFooter>
+				<CredenzaFooter>
 					<Button onClick={() => setBanTarget(null)} variant="secondary">
 						Cancel
 					</Button>
 					<Button onClick={handleBan} variant="destructive">
 						Ban user
 					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
 	);
 }
 
@@ -102,28 +102,28 @@ export function DeleteUserDialog({
 	setDeleteTarget,
 }: DeleteUserDialogProps) {
 	return (
-		<Dialog
+		<Credenza
 			onOpenChange={(o) => !o && setDeleteTarget(null)}
 			open={!!deleteTarget}
 		>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Delete user</DialogTitle>
-					<DialogDescription>
+			<CredenzaContent>
+				<CredenzaHeader>
+					<CredenzaTitle>Delete user</CredenzaTitle>
+					<CredenzaDescription>
 						Permanently delete <strong>{deleteTarget?.email}</strong>? This
 						cannot be undone.
-					</DialogDescription>
-				</DialogHeader>
-				<DialogFooter>
+					</CredenzaDescription>
+				</CredenzaHeader>
+				<CredenzaFooter>
 					<Button onClick={() => setDeleteTarget(null)} variant="secondary">
 						Cancel
 					</Button>
 					<Button onClick={handleDelete} variant="destructive">
 						Delete
 					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
 	);
 }
 
@@ -143,15 +143,15 @@ export function SessionsDialog({
 	setSessionsTarget,
 }: SessionsDialogProps) {
 	return (
-		<Dialog
+		<Credenza
 			onOpenChange={(o) => !o && setSessionsTarget(null)}
 			open={!!sessionsTarget}
 		>
-			<DialogContent className="max-w-xl">
-				<DialogHeader>
-					<DialogTitle>Sessions</DialogTitle>
-					<DialogDescription>{sessionsTarget?.email}</DialogDescription>
-				</DialogHeader>
+			<CredenzaContent className="max-w-xl">
+				<CredenzaHeader>
+					<CredenzaTitle>Sessions</CredenzaTitle>
+					<CredenzaDescription>{sessionsTarget?.email}</CredenzaDescription>
+				</CredenzaHeader>
 				<div className="max-h-80 space-y-2 overflow-y-auto">
 					{sessionsLoading && (
 						<p className="text-center text-foreground/40 text-sm">Loading…</p>
@@ -189,13 +189,13 @@ export function SessionsDialog({
 						</div>
 					))}
 				</div>
-				<DialogFooter>
+				<CredenzaFooter>
 					<Button onClick={() => setSessionsTarget(null)} variant="secondary">
 						Close
 					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
 	);
 }
 
@@ -215,14 +215,14 @@ export function CreateUserDialog({
 	setCreateOpen,
 }: CreateUserDialogProps) {
 	return (
-		<Dialog onOpenChange={setCreateOpen} open={createOpen}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Create user</DialogTitle>
-					<DialogDescription>
+		<Credenza onOpenChange={setCreateOpen} open={createOpen}>
+			<CredenzaContent>
+				<CredenzaHeader>
+					<CredenzaTitle>Create user</CredenzaTitle>
+					<CredenzaDescription>
 						Create a new user with email and password.
-					</DialogDescription>
-				</DialogHeader>
+					</CredenzaDescription>
+				</CredenzaHeader>
 				<div className="space-y-3">
 					<Input
 						onChange={(e) =>
@@ -262,7 +262,7 @@ export function CreateUserDialog({
 						))}
 					</NativeSelect>
 				</div>
-				<DialogFooter>
+				<CredenzaFooter>
 					<Button onClick={() => setCreateOpen(false)} variant="secondary">
 						Cancel
 					</Button>
@@ -274,8 +274,8 @@ export function CreateUserDialog({
 					>
 						Create
 					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
 	);
 }

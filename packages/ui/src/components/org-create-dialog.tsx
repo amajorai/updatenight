@@ -2,12 +2,12 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import { useState } from "react";
@@ -81,11 +81,11 @@ export function CreateOrgDialog({
 	};
 
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Create publisher</DialogTitle>
-				</DialogHeader>
+		<Credenza onOpenChange={onOpenChange} open={open}>
+			<CredenzaContent>
+				<CredenzaHeader>
+					<CredenzaTitle>Create publisher</CredenzaTitle>
+				</CredenzaHeader>
 				<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
 					<div className="flex flex-col gap-1.5">
 						<Label className="font-medium text-sm" htmlFor="org-name">
@@ -104,7 +104,7 @@ export function CreateOrgDialog({
 						)}
 					</div>
 					{error && <p className="text-destructive text-xs">{error}</p>}
-					<DialogFooter>
+					<CredenzaFooter>
 						<Button
 							onClick={() => onOpenChange(false)}
 							type="button"
@@ -115,9 +115,9 @@ export function CreateOrgDialog({
 						<Button disabled={!slug || loading} type="submit">
 							{loading ? "Creating…" : "Create"}
 						</Button>
-					</DialogFooter>
+					</CredenzaFooter>
 				</form>
-			</DialogContent>
-		</Dialog>
+			</CredenzaContent>
+		</Credenza>
 	);
 }

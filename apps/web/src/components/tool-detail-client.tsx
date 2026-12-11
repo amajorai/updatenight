@@ -8,11 +8,11 @@ import {
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { Label } from "@updatenight/ui/components/label";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { FlagIcon } from "lucide-react";
@@ -104,11 +104,11 @@ export function ToolDetailClient({
 				Request update
 			</button>
 
-			<Dialog onOpenChange={handleOpenChange} open={open}>
-				<DialogContent className="sm:max-w-md">
-					<DialogHeader>
-						<DialogTitle>Request an update</DialogTitle>
-					</DialogHeader>
+			<Credenza onOpenChange={handleOpenChange} open={open}>
+				<CredenzaContent className="sm:max-w-md">
+					<CredenzaHeader>
+						<CredenzaTitle>Request an update</CredenzaTitle>
+					</CredenzaHeader>
 
 					{submitted ? (
 						<div className="space-y-4 py-2">
@@ -185,8 +185,8 @@ export function ToolDetailClient({
 							</div>
 						</form>
 					)}
-				</DialogContent>
-			</Dialog>
+				</CredenzaContent>
+			</Credenza>
 		</>
 	);
 }

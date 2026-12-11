@@ -2,13 +2,13 @@
 
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import {
@@ -291,28 +291,28 @@ export function CatalogCartPage() {
 				/>
 			</div>
 
-			<Dialog onOpenChange={setPreviewOpen} open={previewOpen}>
-				<DialogContent className="gap-4 sm:max-w-2xl">
-					<DialogHeader>
-						<DialogTitle>Prompt preview</DialogTitle>
-						<DialogDescription>
+			<Credenza onOpenChange={setPreviewOpen} open={previewOpen}>
+				<CredenzaContent className="gap-4 sm:max-w-2xl">
+					<CredenzaHeader>
+						<CredenzaTitle>Prompt preview</CredenzaTitle>
+						<CredenzaDescription>
 							Only selected stack items appear in this prompt.
-						</DialogDescription>
-					</DialogHeader>
+						</CredenzaDescription>
+					</CredenzaHeader>
 					<Textarea
 						aria-label="Generated stack prompt"
 						className="min-h-72 rounded-xl text-[13px] leading-relaxed"
 						readOnly
 						value={prompt}
 					/>
-					<DialogFooter>
+					<CredenzaFooter>
 						<Button onClick={copyPrompt} type="button">
 							<Clipboard aria-hidden="true" className="size-4" />
 							Copy prompt
 						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+					</CredenzaFooter>
+				</CredenzaContent>
+			</Credenza>
 		</PageShell>
 	);
 }

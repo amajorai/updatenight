@@ -4,13 +4,13 @@ import { AdminFormDialog } from "@updatenight/ui/components/admin/admin-form-dia
 import { BrandForm } from "@updatenight/ui/components/admin/brands/brand-form";
 import { Button } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import type { BrandInput, BrandRow } from "@updatenight/ui/lib/admin/brands";
 
 /** The create and the edit dialog: a BrandForm while `initial` is set. */
@@ -62,7 +62,7 @@ export function DeleteBrandDialog({
 	onConfirm: () => void;
 }) {
 	return (
-		<Dialog
+		<Credenza
 			onOpenChange={(open) => {
 				if (!open) {
 					onClose();
@@ -70,23 +70,23 @@ export function DeleteBrandDialog({
 			}}
 			open={brand !== null}
 		>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Delete brand</DialogTitle>
-					<DialogDescription>
+			<CredenzaContent>
+				<CredenzaHeader>
+					<CredenzaTitle>Delete brand</CredenzaTitle>
+					<CredenzaDescription>
 						Permanently delete <strong>{brand?.name}</strong>? This cannot be
 						undone.
-					</DialogDescription>
-				</DialogHeader>
-				<DialogFooter>
+					</CredenzaDescription>
+				</CredenzaHeader>
+				<CredenzaFooter>
 					<Button onClick={onClose} variant="secondary">
 						Cancel
 					</Button>
 					<Button onClick={onConfirm} variant="destructive">
 						Delete
 					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
 	);
 }

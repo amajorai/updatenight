@@ -4,9 +4,9 @@ import { EntryDetailContent } from "@/components/entry-detail-content";
 import { fetchEntryPreview } from "@/lib/fetch-entry-preview";
 import type { FullEntry } from "@/lib/fetch-entry-preview";
 import {
-	Dialog,
-	DialogContent,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+} from "@updatenight/ui/components/credenza";
 
 export type PreviewEntry = {
 	_id: string;
@@ -46,8 +46,8 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
 	return (
 		<PreviewContext.Provider value={openPreview}>
 			{children}
-			<Dialog onOpenChange={(o) => setOpen(o)} open={open}>
-				<DialogContent className="max-h-[88vh] sm:max-w-3xl overflow-y-auto p-0">
+			<Credenza onOpenChange={(o) => setOpen(o)} open={open}>
+				<CredenzaContent className="max-h-[88vh] sm:max-w-3xl overflow-y-auto p-0">
 					{base && (
 						<EntryDetailContent
 							entry={full ?? base}
@@ -55,8 +55,8 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
 							loading={loading}
 						/>
 					)}
-				</DialogContent>
-			</Dialog>
+				</CredenzaContent>
+			</Credenza>
 		</PreviewContext.Provider>
 	);
 }
