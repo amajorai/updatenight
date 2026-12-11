@@ -4,11 +4,11 @@
 set -e
 
 # Docs page dates for the Docker build, which has no Git history
-# (apps/fumadocs/content-timestamps.json). Deleted pages count too, so this
+# (apps/web/content-timestamps.json). Deleted pages count too, so this
 # runs before the exit below that skips commits with only deletions staged.
-if git diff --cached --name-only | grep -q '^apps/fumadocs/content/'; then
-  bun apps/fumadocs/scripts/content-timestamps.ts --staged
-  git add apps/fumadocs/content-timestamps.json
+if git diff --cached --name-only | grep -q '^apps/web/content/'; then
+  (cd apps/web && bun scripts/docs-content-timestamps.ts --staged)
+  git add apps/web/content-timestamps.json
 fi
 
 # Check if there are any staged files

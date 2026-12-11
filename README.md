@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://app.updatenight.com"><img src="https://shieldcn.dev/badge/Open-app.updatenight.com-FFDF70.svg" alt="Open Update Night" /></a>&nbsp;
-  <a href="https://docs.updatenight.com"><img src="https://shieldcn.dev/badge/Docs-docs.updatenight.com-181409.svg?logo=readthedocs&logoColor=white" alt="Docs" /></a>&nbsp;
+  <a href="https://app.updatenight.com/docs"><img src="https://shieldcn.dev/badge/Docs-app.updatenight.com%2Fdocs-181409.svg?logo=readthedocs&logoColor=white" alt="Docs" /></a>&nbsp;
   <a href="https://updatenight.substack.com"><img src="https://shieldcn.dev/badge/Newsletter-Weekly-FFDF70.svg?logo=substack&logoColor=181409" alt="Newsletter" /></a>&nbsp;
   <a href="https://t.me/updatenight"><img src="https://shieldcn.dev/badge/Telegram-@updatenight-181409.svg?logo=telegram&logoColor=white" alt="Telegram" /></a>&nbsp;
   <a href="https://app.updatenight.com/brand"><img src="https://shieldcn.dev/badge/Brand-kit-FFDF70.svg" alt="Brand kit" /></a>
@@ -77,13 +77,12 @@ Sign-in, payments, email, AI and the nightly collectors each need their own keys
 ```
 updatenight/
 ├── apps/
-│   ├── web/          The site at app.updatenight.com (Next.js)
+│   ├── web/          The site and its docs at app.updatenight.com (Next.js)
 │   ├── server/       The API (Hono on Bun)
 │   ├── native/       The mobile app (Expo)
 │   ├── cli/          The un command line tool
 │   ├── mcp/          The MCP server (Rust)
-│   ├── extension/    The browser extension (WXT)
-│   └── fumadocs/     The docs at docs.updatenight.com
+│   └── extension/    The browser extension (WXT)
 └── packages/
     ├── db/           Models and queries (Mongoose)
     ├── scraper/      The nightly collectors for tools and news

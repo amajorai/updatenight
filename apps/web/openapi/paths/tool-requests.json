@@ -1,0 +1,106 @@
+{
+  "/api/tool-requests": {
+    "post": {
+      "operationId": "createToolRequest",
+      "tags": ["Billing"],
+      "summary": "Submit a tool request",
+      "description": "Asks the team to add a tool to the catalog. The answer has the id of the request.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ToolRequestInput"
+            },
+            "example": {
+              "url": "https://example.com",
+              "note": "An agent framework for TypeScript."
+            }
+          }
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "The request was stored.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolRequestCreated"
+              },
+              "example": {
+                "ok": true,
+                "id": "66db00000000000000000000"
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "429": {
+          "$ref": "#/components/responses/TooManyWrites"
+        }
+      }
+    }
+  },
+  "/api/tool-requests/mine": {
+    "get": {
+      "operationId": "listOwnToolRequests",
+      "tags": ["Billing"],
+      "summary": "List your tool requests",
+      "description": "Returns the caller's own tool requests, newest first, at most 100, as a JSON array.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "The requests.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ToolRequestSummary"
+                }
+              },
+              "example": [
+                {
+                  "_id": "66db00000000000000000000",
+                  "url": "https://example.com",
+                  "ogTitle": "Example Tool",
+                  "status": "pending",
+                  "priority": false,
+                  "createdAt": "2026-11-20T10:00:00.000Z"
+                }
+              ]
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        }
+      }
+    }
+  }
+}

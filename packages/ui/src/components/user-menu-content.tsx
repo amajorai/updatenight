@@ -33,7 +33,7 @@ export interface UserMenuLinkProps {
 
 const itemClass = "cursor-pointer gap-2";
 
-/** The CLI, MCP server and agent skill repositories, plus the docs when the app has a docs URL. */
+/** The CLI, MCP server and agent skill repositories, plus the docs site when an app passes its address (it opens in a new tab). */
 export function updateNightToolLinks(docsUrl?: string): UserMenuItem<never>[] {
 	const links: UserMenuItem<never>[] = [
 		{

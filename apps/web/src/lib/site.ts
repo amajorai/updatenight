@@ -1,4 +1,4 @@
-import { docsUrlFrom, siteHostOf, siteUrlFrom } from "@updatenight/env/site";
+import { siteHostOf, siteUrlFrom } from "@updatenight/env/site";
 import type { Metadata } from "next";
 
 // Public origin of the web app. Used for metadataBase, canonical URLs,
@@ -8,11 +8,11 @@ import type { Metadata } from "next";
 export const SITE_URL = siteUrlFrom(process.env.NEXT_PUBLIC_SITE_URL);
 
 /**
- * Public origin of the docs site, which the nav, the footer and the account
- * menu link to. NEXT_PUBLIC_DOCS_URL overrides it for a staging or
- * self-hosted docs site.
+ * The docs, which the nav, the footer and the account menu link to. They are
+ * pages of this app (app/docs), so a link to them stays in the same tab and
+ * under the same session.
  */
-export const DOCS_URL = docsUrlFrom(process.env.NEXT_PUBLIC_DOCS_URL);
+export const DOCS_URL = "/docs";
 
 /** The host of SITE_URL, for example the Plausible data-domain. */
 export const SITE_HOST = siteHostOf(SITE_URL);

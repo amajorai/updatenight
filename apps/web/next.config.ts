@@ -1,6 +1,9 @@
 import path from "node:path";
+import { createMDX } from "fumadocs-mdx/next";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+import { legacyDocsRedirects } from "./src/docs/lib/legacy-redirects";
+import { appUrl } from "./src/docs/lib/shared";
 
 const PAGE_EXTENSIONS = ["tsx", "ts", "jsx", "js"];
 
@@ -36,6 +39,10 @@ process.env.UN_BUILD_ID ||= `${Date.now().toString(36)}${Math.random()
 	.slice(2, 8)}`;
 const BUILD_ID = process.env.UN_BUILD_ID;
 
+// The docs (content/docs, app/docs) are MDX pages compiled by fumadocs-mdx
+// (source.config.ts), which writes the collections into .source.
+const withMDX = createMDX();
+
 const nextConfig: NextConfig = {
 	// Inlined into the code at build time (src/lib/fresh/build-id.ts).
 	env: { UN_BUILD_ID: BUILD_ID },
@@ -51,7 +58,12 @@ const nextConfig: NextConfig = {
 	outputFileTracingRoot: path.join(import.meta.dirname, "../../"),
 	// takumi's native rendering core must not be bundled, and its platform
 	// .node binary has to be traced into the standalone output for the og routes.
-	serverExternalPackages: ["@takumi-rs/image-response", "@takumi-rs/core"],
+	// fumadocs-ui/og/takumi (the docs' cards, app/og/docs) imports takumi-js.
+	serverExternalPackages: [
+		"@takumi-rs/image-response",
+		"@takumi-rs/core",
+		"takumi-js",
+	],
 	outputFileTracingIncludes: {
 		"/og/**": ["../../node_modules/.bun/@takumi-rs+core*/**"],
 	},
@@ -91,6 +103,9 @@ const nextConfig: NextConfig = {
 	// category landings and the tools feed keep their own paths.
 	redirects() {
 		return Promise.resolve([
+			// The old docs host (docs.updatenight.com) moves to the docs here,
+			// first, so its /mcp is not the directory's.
+			...legacyDocsRedirects(appUrl),
 			// Every A Major product keeps its brand kit at /brand.
 			{ source: "/brand-kit", destination: "/brand", permanent: true },
 			{
@@ -172,12 +187,12 @@ const nextConfig: NextConfig = {
 
 export default function config(phase: string): NextConfig {
 	if (phase !== PHASE_DEVELOPMENT_SERVER) {
-		return nextConfig;
+		return withMDX(nextConfig);
 	}
-	return {
+	return withMDX({
 		...nextConfig,
 		pageExtensions: [...DEV_ONLY_PAGE_EXTENSIONS, ...PAGE_EXTENSIONS],
 		// The signed-in pages test serves the app as app.updatenight-e2e.localhost.
 		allowedDevOrigins: ["*.updatenight-e2e.localhost"],
-	};
+	});
 }

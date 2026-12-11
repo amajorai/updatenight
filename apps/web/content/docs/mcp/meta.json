@@ -1,0 +1,11 @@
+{
+  "title": "MCP Server",
+  "pages": [
+    "index",
+    "installation",
+    "tools",
+    "authentication",
+    "configuration",
+    "hosts"
+  ]
+}

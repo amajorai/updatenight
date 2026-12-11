@@ -80,7 +80,13 @@ function menuSections(
 			{ href: "/advertise", icon: Megaphone, label: "Advertise" },
 			{ href: "/account/referrals", icon: Gift, label: "Invite friends" },
 		],
-		updateNightToolLinks(variant === "avatar" ? DOCS_URL : undefined),
+		[
+			...updateNightToolLinks(),
+			// The docs are pages of this app, so they open in the same tab.
+			...(variant === "avatar"
+				? [{ href: DOCS_URL, icon: BookMarked, label: "Docs" }]
+				: []),
+		],
 	];
 }
 

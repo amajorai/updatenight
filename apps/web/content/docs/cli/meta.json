@@ -1,0 +1,11 @@
+{
+  "title": "CLI",
+  "pages": [
+    "index",
+    "installation",
+    "authentication",
+    "usage",
+    "catalog",
+    "configuration"
+  ]
+}

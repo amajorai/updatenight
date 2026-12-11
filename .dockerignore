@@ -19,6 +19,6 @@ node_modules
 coverage
 **/coverage
 
-# No image reads Git: the docs image takes its page dates from
-# apps/fumadocs/content-timestamps.json (see src/lib/content-history.ts).
+# No image reads Git: the web image takes the docs page dates from
+# apps/web/content-timestamps.json (see src/docs/lib/content-history.ts).
 .git

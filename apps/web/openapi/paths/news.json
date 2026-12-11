@@ -1,0 +1,149 @@
+{
+  "/api/news": {
+    "get": {
+      "operationId": "listNews",
+      "tags": ["News"],
+      "summary": "List or search news",
+      "description": "Returns published AI developer news, newest first. Without `q` the list covers the last 7 days unless `days` is given. With `q` it is a keyword search in title, topics and summary, best match first, over the whole archive unless `days` is given; the answer then also has `query` and `mode`. When no word matches, news whose title starts with the query are returned. A query of only common words or symbols gives an empty list. A search is limited to 120 per minute per caller, shared with keyword search of the catalog; the list without `q` is not limited this way.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "days",
+          "in": "query",
+          "required": false,
+          "description": "How many days back to look. Default 7 without `q`; with `q` and no `days` the whole archive is searched.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "Page number.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "default": 1
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Items per page, from 1 to 200.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 50
+          }
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Keyword search. A blank value is ignored.",
+          "schema": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "example": "open source model"
+        },
+        {
+          "name": "fields",
+          "in": "query",
+          "required": false,
+          "description": "`full` returns every stored field of a story. Applies to the list without `q`.",
+          "schema": {
+            "type": "string",
+            "enum": ["list", "full"],
+            "default": "list"
+          }
+        },
+        {
+          "name": "category",
+          "in": "query",
+          "required": false,
+          "description": "Only news of this category.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "launch",
+              "research",
+              "acquisition",
+              "update",
+              "deprecation",
+              "funding",
+              "community",
+              "other"
+            ]
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "One page of news.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewsList"
+              },
+              "example": {
+                "items": [
+                  {
+                    "_id": "66db00000000000000000000",
+                    "title": "Example Labs releases a new open model",
+                    "summary": "Example Labs released an open model with a longer context window.",
+                    "sourceUrl": "https://example.com/news/open-model",
+                    "sourceName": "Example News",
+                    "postedAt": "2026-11-14T09:00:00.000Z",
+                    "topics": ["llm", "open-source"],
+                    "category": "launch"
+                  }
+                ],
+                "total": 1,
+                "page": 1,
+                "limit": 50
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
+        "429": {
+          "description": "Too many searches with `q` in this minute.",
+          "headers": {
+            "Retry-After": {
+              "$ref": "#/components/headers/RetryAfter"
+            }
+          },
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchLimitError"
+              },
+              "example": {
+                "error": "Too many searches in a short time. Try again in a minute.",
+                "reason": "rate_limit",
+                "retryAfterSeconds": 30
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "/api/billing/webhook": {
+    "post": {
+      "operationId": "receivePolarWebhook",
+      "tags": ["Webhooks"],
+      "summary": "Receive a Polar event",
+      "description": "Polar calls this endpoint. The server verifies the raw body and the Standard Webhooks headers with Polar's TypeScript SDK and the secret `POLAR_WEBHOOK_SECRET` before it handles an event. Subscription events update the plan status. A paid order grants Lifetime, starts a one-time sponsorship, or honours a Project Pack that was sold earlier. Configure Polar to send `subscription.created`, `subscription.updated`, `subscription.canceled` and `order.paid`. An event of an older purchase never cancels or downgrades a newer plan, and an event for a product the server does not know never starts a plan.",
+      "security": [],
+      "parameters": [
+        {
+          "name": "webhook-id",
+          "in": "header",
+          "required": true,
+          "description": "Standard Webhooks message id.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "webhook-timestamp",
+          "in": "header",
+          "required": true,
+          "description": "Standard Webhooks timestamp, in seconds since 1970.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "webhook-signature",
+          "in": "header",
+          "required": true,
+          "description": "Standard Webhooks signature of the raw body.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PolarWebhookEvent"
+            },
+            "example": {
+              "type": "subscription.updated",
+              "data": {
+                "id": "sub_example",
+                "status": "active"
+              }
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "The event was handled.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ok"
+              },
+              "example": {
+                "ok": true
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "The secret is not set, a header is missing, the signature is not valid, or the event could not be handled. No billing change is applied.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "examples": {
+                "signature": {
+                  "summary": "Signature not valid",
+                  "value": {
+                    "error": "Invalid signature"
+                  }
+                },
+                "rejected": {
+                  "summary": "Event not handled",
+                  "value": {
+                    "error": "Webhook rejected"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

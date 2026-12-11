@@ -12,7 +12,6 @@ import {
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import {
-	ArrowUpRight,
 	Check,
 	Clipboard,
 	FolderOpen,
@@ -44,7 +43,7 @@ const KIND_LABELS: Record<CatalogCartItem["kind"], string> = {
 	skill: "Skill",
 	tool: "Tool",
 };
-const CART_GUIDE_URL = `${DOCS_URL}/docs/user-guide/cart`;
+const CART_GUIDE_URL = `${DOCS_URL}/user-guide/cart`;
 
 export function CatalogCartPage() {
 	const {
@@ -274,15 +273,12 @@ export function CatalogCartPage() {
 										signedIn={shared.signedIn}
 									/>
 								</div>
-								<a
+								<Link
 									className="mt-4 flex items-center justify-center gap-1 text-muted-foreground text-xs underline-offset-4 hover:text-foreground hover:underline"
 									href={CART_GUIDE_URL}
-									rel="noopener noreferrer"
-									target="_blank"
 								>
 									How the stack works
-									<ArrowUpRight aria-hidden="true" className="size-3" />
-								</a>
+								</Link>
 							</div>
 						</aside>
 					</div>

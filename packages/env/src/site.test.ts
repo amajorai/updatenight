@@ -27,7 +27,7 @@ describe("site address", () => {
 	});
 
 	test("the docs address falls back to the public docs site", () => {
-		expect(DEFAULT_DOCS_URL).toBe("https://docs.updatenight.com");
+		expect(DEFAULT_DOCS_URL).toBe("https://app.updatenight.com/docs");
 		expect(docsUrlFrom(undefined)).toBe(DEFAULT_DOCS_URL);
 		expect(docsUrlFrom("  ")).toBe(DEFAULT_DOCS_URL);
 		expect(docsUrlFrom("http://localhost:4000/")).toBe("http://localhost:4000");
