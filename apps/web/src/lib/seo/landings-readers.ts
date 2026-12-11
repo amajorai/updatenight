@@ -20,7 +20,31 @@ export interface LandingPublisher {
 	slug: string;
 }
 
+/**
+ * What a directory card needs of an entry on top of its landing fields: the
+ * fields of a catalog list item. Only an entry with an id has it, since a
+ * card saves and shares by that id.
+ */
+export interface LandingCard {
+	_id: string;
+	brand: {
+		logo?: string;
+		name: string;
+		slug: string;
+		verified?: boolean;
+	} | null;
+	featured: boolean;
+	ogImage?: string;
+	/** When its GitHub repository was last pushed to (ISO date). */
+	pushedAt?: string;
+	repoUrl?: string;
+	sponsored: boolean;
+	stars?: number;
+}
+
 export interface LandingEntry {
+	/** The fields of its directory card, when the API answers them. */
+	card?: LandingCard;
 	categories: string[];
 	hasRepo: boolean;
 	name: string;
@@ -110,6 +134,48 @@ function outletOf(value: unknown): NewsOutlet | undefined {
 	return logo && HTTP_URL.test(logo) ? { ...publisher, logo } : publisher;
 }
 
+/** The maker of a card: a publisher with its logo and its verified mark. */
+function makerOf(value: unknown): LandingCard["brand"] {
+	const publisher = publisherOf(value);
+	if (!(publisher && isRecord(value))) {
+		return null;
+	}
+	const logo = text(value.logo);
+	return {
+		...publisher,
+		...(logo && HTTP_URL.test(logo) ? { logo } : {}),
+		...(value.verified === true ? { verified: true } : {}),
+	};
+}
+
+/**
+ * The card fields of an API row (the landing API and the catalog lists name
+ * them alike), or undefined for a row without an id.
+ */
+function cardOf(value: Record<string, unknown>): LandingCard | undefined {
+	const id = text(value._id);
+	if (!id) {
+		return;
+	}
+	const github = isRecord(value.github) ? value.github : {};
+	const ogImage = text(value.ogImage);
+	const repoUrl = text(value.repoUrl);
+	const pushedAt = isoDate(github.pushedAt);
+	const stars = github.stars;
+	return {
+		_id: id,
+		brand: makerOf(value.brand) ?? makerOf(value.publisher),
+		featured: value.featured === true,
+		sponsored: value.sponsored === true,
+		...(ogImage ? { ogImage } : {}),
+		...(repoUrl ? { repoUrl } : {}),
+		...(pushedAt ? { pushedAt } : {}),
+		...(typeof stars === "number" && Number.isFinite(stars) && stars >= 0
+			? { stars }
+			: {}),
+	};
+}
+
 /**
  * One entry card from an API row: the landing API shape (publisher,
  * openSource, hasRepo) or a plain catalog row (brand, pricing, repoUrl).
@@ -125,7 +191,9 @@ export function readLandingEntry(value: unknown): LandingEntry | null {
 		return null;
 	}
 	const pricing = text(value.pricing) || "unknown";
+	const card = cardOf(value);
 	return {
+		...(card ? { card } : {}),
 		slug,
 		name,
 		tagline: text(value.tagline),
