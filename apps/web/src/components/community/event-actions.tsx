@@ -6,6 +6,7 @@ import { Check, ExternalLink, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { CARD, CARD_TEXT } from "@/src/components/community/home-rail-parts";
 import {
 	PRIMARY_ACTION,
 	SECONDARY_ACTION,
@@ -67,22 +68,24 @@ export function EventActions({
 	}
 
 	return (
-		<div className="rounded-2xl bg-frame p-5">
-			<p className={SECTION_TITLE}>Take part</p>
-			<p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-foreground/50">
-				<Users className="size-3.5" />
-				{participantCount} {participantCount === 1 ? "builder" : "builders"}{" "}
-				joined
-			</p>
+		<div className={CARD}>
+			<div className={`${CARD_TEXT} pt-2.5`}>
+				<p className={SECTION_TITLE}>Take part</p>
+				<p className="mt-1 flex items-center gap-1.5 text-[13px] text-foreground/60 leading-5">
+					<Users className="size-3.5" />
+					{participantCount} {participantCount === 1 ? "builder" : "builders"}{" "}
+					joined
+				</p>
+			</div>
 			{isPast && (
-				<div className="mt-4 rounded-full bg-background px-3 py-2.5 text-center text-[13px] text-foreground/50">
+				<div className="mt-3 flex h-10 items-center justify-center rounded-full bg-background text-[13px] text-foreground/50">
 					This event has ended
 				</div>
 			)}
 			{!isPast && authenticated && (
 				<button
 					className={cn(
-						"mt-4 w-full",
+						"mt-3 w-full",
 						joined ? SECONDARY_ACTION : PRIMARY_ACTION,
 						joined && "bg-background"
 					)}
@@ -96,7 +99,7 @@ export function EventActions({
 			)}
 			{!(isPast || authenticated) && (
 				<Link
-					className={cn("mt-4 w-full", PRIMARY_ACTION)}
+					className={cn("mt-3 w-full", PRIMARY_ACTION)}
 					href={`/login?redirect=${encodeURIComponent(`/events/${event.id}`)}`}
 				>
 					Sign in to join
@@ -104,7 +107,7 @@ export function EventActions({
 			)}
 			{event.registrationUrl && (
 				<a
-					className="mt-3 inline-flex w-full items-center justify-center gap-1.5 text-[13px] text-foreground/55 hover:text-foreground"
+					className="mt-2.5 mb-1.5 inline-flex w-full items-center justify-center gap-1.5 text-[13px] text-foreground/55 hover:text-foreground"
 					href={event.registrationUrl}
 					rel="noopener noreferrer"
 					target="_blank"

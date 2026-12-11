@@ -34,6 +34,7 @@ export const SHARE_PAGE_KINDS = [
 	"project",
 	"news",
 	"list",
+	"stack",
 ] as const;
 
 export type SharePageKind = (typeof SHARE_PAGE_KINDS)[number];

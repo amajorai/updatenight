@@ -130,6 +130,9 @@ const WRITE_BUDGETS = {
 	// A change the chat agent proposes, or an undo of one. Each proposal
 	// stores a waiting action; the change itself still meets its own budget.
 	"agent-action": { perIdentityPerHour: 60, globalPerDay: 5000 },
+	// Sharing a stack, or changing a shared one. A person shares a few and
+	// edits them now and then; each write reads up to a hundred entries.
+	"stack-share": { perIdentityPerHour: 30, globalPerDay: 2000 },
 } as const;
 type WriteKind = keyof typeof WRITE_BUDGETS;
 async function admission(kind: WriteKind, identity: string) {
@@ -307,6 +310,15 @@ export async function admitAgentWrite(userId: string): Promise<void> {
 		throw new Error("Authentication required");
 	}
 	await admission("agent-action", hash(`user:${userId}`));
+}
+// Admits one write of a shared stack (sharing one, or changing one) by a
+// signed-in user, or throws PublicWriteLimitError when the user's hourly
+// budget or the global daily budget is used up.
+export async function admitStackShare(userId: string): Promise<void> {
+	if (!userId) {
+		throw new Error("Authentication required");
+	}
+	await admission("stack-share", hash(`user:${userId}`));
 }
 export type CommunityWriteKind =
 	| "post"

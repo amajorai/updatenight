@@ -70,6 +70,19 @@ describe("category intro", () => {
 		);
 	});
 
+	test("does not name publishers that have one entry each", () => {
+		const intro = buildCategoryIntro(
+			landing({
+				count: 21,
+				publishers: [
+					{ name: "Acme", slug: "acme", count: 1 },
+					{ name: "Beta", slug: "beta", count: 1 },
+				],
+			})
+		);
+		expect(intro).not.toContain("with the most of them");
+	});
+
 	test("no superlatives or invented claims", () => {
 		const intro = buildCategoryIntro(
 			landing({ publishers: [{ name: "Acme", slug: "acme", count: 9 }] })

@@ -37,6 +37,9 @@
     "./referral": {
       "default": "./src/referral.ts"
     },
+    "./stack": {
+      "default": "./src/stack.ts"
+    },
     "./taxonomy": {
       "default": "./src/taxonomy.ts"
     }

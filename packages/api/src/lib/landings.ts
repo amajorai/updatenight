@@ -1,3 +1,4 @@
+import type { EntryBrand } from "@updatenight/types/entry";
 import {
 	ALTERNATIVES_LIMIT,
 	alternativesPath,
@@ -11,6 +12,7 @@ import {
 	type LandingKind,
 	selectAlternatives,
 } from "@updatenight/types/landings";
+import { toEntryBrand } from "./entry-brands.ts";
 
 /**
  * Data of the programmatic landing pages, built from published entries only.
@@ -25,24 +27,39 @@ export const CATEGORY_LANDING_TOP = 5;
 export const CATEGORY_LANDING_RELATED = 8;
 export const CATEGORY_LANDING_NEWEST = 3;
 
+/**
+ * What the card of an entry shows on top of the landing fields: its picture,
+ * its GitHub stars and its marks. The same fields a catalog list answers.
+ */
+const LANDING_CARD_FIELDS =
+	"ogImage sponsored featured github.pushedAt github.stars";
+
 /** Fields a category landing reads of each entry. */
-export const CATEGORY_LANDING_FIELDS =
-	"kind slug name tagline pricing repoUrl brandId categories tags publishedAt uniqueViewCount";
+export const CATEGORY_LANDING_FIELDS = `kind slug name tagline pricing repoUrl brandId categories tags publishedAt uniqueViewCount ${LANDING_CARD_FIELDS}`;
 
 /** Fields an alternatives page reads of each entry. */
-export const ALTERNATIVES_FIELDS =
-	"kind slug name tagline pricing repoUrl brandId categories tags publishedAt status";
+export const ALTERNATIVES_FIELDS = `kind slug name tagline pricing repoUrl brandId categories tags publishedAt status ${LANDING_CARD_FIELDS}`;
+
+/** Fields a landing page reads of each publisher: its name and its card. */
+export const LANDING_BRAND_FIELDS = "name slug logo verified";
 
 export interface LandingEntryRow {
 	_id?: unknown;
 	brandId?: unknown;
 	categories?: string[] | null;
+	featured?: boolean | null;
+	github?: {
+		pushedAt?: Date | string | null;
+		stars?: number | null;
+	} | null;
 	kind?: string;
 	name?: string;
+	ogImage?: string | null;
 	pricing?: string;
 	publishedAt?: Date | string | null;
 	repoUrl?: string | null;
 	slug?: string;
+	sponsored?: boolean | null;
 	status?: string;
 	tagline?: string | null;
 	tags?: string[] | null;
@@ -51,19 +68,33 @@ export interface LandingEntryRow {
 
 export interface LandingBrandRow {
 	_id: unknown;
+	logo?: string | null;
 	name?: string;
 	slug?: string;
+	verified?: boolean | null;
 }
 
+/**
+ * An entry of a landing page. The fields from `_id` to `sponsored` are the
+ * ones of a catalog list item, so the page draws the same card as the
+ * directory; each is left out when the entry does not have it.
+ */
 export interface LandingEntry {
+	_id?: string;
+	brand?: EntryBrand;
 	categories: string[];
+	featured?: boolean;
+	github?: { pushedAt?: string; stars?: number };
 	hasRepo: boolean;
 	name: string;
+	ogImage?: string;
 	openSource: boolean;
 	pricing: string;
 	publishedAt: string | null;
 	publisher: Publisher;
+	repoUrl?: string;
 	slug: string;
+	sponsored?: boolean;
 	tagline: string;
 }
 
@@ -120,15 +151,74 @@ export function publisherLookup(
 		row.brandId ? (byId.get(String(row.brandId)) ?? null) : null;
 }
 
+/** The maker of a row as a card shows it, from the brands loaded with it. */
+export function makerLookup(
+	brands: LandingBrandRow[]
+): (row: LandingEntryRow) => EntryBrand | undefined {
+	const byId = new Map(
+		brands.flatMap((brand) =>
+			brand.name && brand.slug
+				? [
+						[
+							String(brand._id),
+							toEntryBrand({ ...brand, name: brand.name, slug: brand.slug }),
+						] as const,
+					]
+				: []
+		)
+	);
+	return (row) => (row.brandId ? byId.get(String(row.brandId)) : undefined);
+}
+
+/** The GitHub facts of a row that a card shows; undefined without any. */
+function githubOf(row: LandingEntryRow): LandingEntry["github"] {
+	const pushedAt = isoOf(row.github?.pushedAt);
+	const stars = row.github?.stars;
+	const hasStars =
+		typeof stars === "number" && Number.isFinite(stars) && stars >= 0;
+	if (!(pushedAt || hasStars)) {
+		return;
+	}
+	return {
+		...(pushedAt ? { pushedAt } : {}),
+		...(hasStars ? { stars } : {}),
+	};
+}
+
+/**
+ * The fields of a catalog list item a card needs on top of the landing
+ * fields. Empty for a row without an id, which no card can save or share.
+ */
+function cardFields(
+	row: LandingEntryRow,
+	maker: EntryBrand | undefined
+): Partial<LandingEntry> {
+	if (!row._id) {
+		return {};
+	}
+	const github = githubOf(row);
+	return {
+		_id: String(row._id),
+		...(maker ? { brand: maker } : {}),
+		...(row.featured ? { featured: true } : {}),
+		...(github ? { github } : {}),
+		...(row.ogImage ? { ogImage: row.ogImage } : {}),
+		...(row.repoUrl ? { repoUrl: row.repoUrl } : {}),
+		...(row.sponsored ? { sponsored: true } : {}),
+	};
+}
+
 /**
  * The public card of an entry on a landing page: only fields the entry
  * really has. Categories outside the taxonomy are left out.
  */
 export function toLandingEntry(
 	row: LandingEntryRow,
-	publisher: Publisher
+	publisher: Publisher,
+	maker?: EntryBrand
 ): LandingEntry {
 	return {
+		...cardFields(row, maker),
 		slug: row.slug as string,
 		name: row.name as string,
 		tagline: row.tagline ?? "",
@@ -175,6 +265,7 @@ export function buildCategoryLanding(input: {
 			(row.categories ?? []).includes(input.category.name)
 	);
 	const publisherOf = publisherLookup(input.brands);
+	const makerOf = makerLookup(input.brands);
 
 	const publisherCounts = new Map<string, LandingCount>();
 	const relatedCounts = new Map<string, LandingCount>();
@@ -215,7 +306,7 @@ export function buildCategoryLanding(input: {
 
 	const items = rankLandingRows(rows)
 		.slice(0, CATEGORY_LANDING_LIMIT)
-		.map((row) => toLandingEntry(row, publisherOf(row)));
+		.map((row) => toLandingEntry(row, publisherOf(row), makerOf(row)));
 
 	return {
 		kind: input.kind,
@@ -254,6 +345,7 @@ export function buildAlternativesLanding(input: {
 	rows: LandingEntryRow[];
 }): AlternativesLanding {
 	const publisherOf = publisherLookup(input.brands);
+	const makerOf = makerLookup(input.brands);
 	const target = { ...input.entry, kind: input.kind };
 	const all = selectAlternatives(
 		target,
@@ -262,12 +354,16 @@ export function buildAlternativesLanding(input: {
 	);
 	return {
 		kind: input.kind,
-		entry: toLandingEntry(input.entry, publisherOf(input.entry)),
+		entry: toLandingEntry(
+			input.entry,
+			publisherOf(input.entry),
+			makerOf(input.entry)
+		),
 		count: all.length,
 		indexable: isAlternativesIndexable(all.length),
 		items: all
 			.slice(0, ALTERNATIVES_LIMIT)
-			.map((row) => toLandingEntry(row, publisherOf(row))),
+			.map((row) => toLandingEntry(row, publisherOf(row), makerOf(row))),
 	};
 }
 

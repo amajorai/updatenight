@@ -13,6 +13,7 @@ import {
 	buildAlternativesLanding,
 	buildCategoryLanding,
 	CATEGORY_LANDING_FIELDS,
+	LANDING_BRAND_FIELDS,
 	LANDING_SITEMAP_FIELDS,
 	type LandingBrandRow,
 	type LandingEntryRow,
@@ -34,11 +35,11 @@ const LANDING_CACHE_CONTROL = "public, max-age=300, s-maxage=300";
 /** The most related news an entry page lists. */
 export const ENTRY_NEWS_LIMIT = 5;
 
-/** Name and slug of every brand the rows belong to, each brand once. */
+/** Every brand the rows belong to, each brand once, as a card shows it. */
 function landingBrands(
 	rows: readonly LandingEntryRow[]
 ): Promise<LandingBrandRow[]> {
-	return brandsOfRows<LandingBrandRow>(rows, "name slug");
+	return brandsOfRows<LandingBrandRow>(rows, LANDING_BRAND_FIELDS);
 }
 
 // GET /landings/category?kind=tool&category=ai-agents

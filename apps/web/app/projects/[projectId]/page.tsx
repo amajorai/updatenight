@@ -3,13 +3,18 @@ import { ArrowUpRight, Code2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+	CARD,
+	CARD_ACTION,
+	CARD_TEXT,
+	ROW,
+	RowText,
+} from "@/src/components/community/home-rail-parts";
 import { ProjectArtwork } from "@/src/components/community/project-card";
 import { RailNote } from "@/src/components/community/rail-note";
 import {
 	AVATAR,
-	EYEBROW,
 	PRIMARY_ACTION,
-	QUIET_LINK,
 	RULED,
 	SECONDARY_ACTION,
 	SECTION_TITLE,
@@ -53,26 +58,21 @@ export default async function ProjectPage({
 			active="projects"
 			rightRail={
 				<div className="space-y-4">
-					<section className="rounded-2xl bg-frame p-5">
-						<p className={EYEBROW}>Built by</p>
-						<Link
-							className="mt-3 flex items-center gap-3"
-							href={`/people/${project.owner.handle}`}
-						>
+					<section className={CARD}>
+						<h2 className={`${SECTION_TITLE} ${CARD_TEXT} pt-2.5 pb-1.5`}>
+							Built by
+						</h2>
+						<Link className={ROW} href={`/people/${project.owner.handle}`}>
 							<span className={`${AVATAR} size-10 bg-background text-sm`}>
 								{project.owner.name.slice(0, 1).toUpperCase()}
 							</span>
-							<span className="min-w-0">
-								<span className="block truncate font-medium text-[14px]">
-									{project.owner.name}
-								</span>
-								<span className="mt-0.5 block truncate text-[12.5px] text-foreground/45">
-									@{project.owner.handle}
-								</span>
-							</span>
+							<RowText
+								line={`@${project.owner.handle}`}
+								name={project.owner.name}
+							/>
 						</Link>
 						<Link
-							className={`${QUIET_LINK} mt-4`}
+							className={CARD_ACTION}
 							href={`/people/${project.owner.handle}`}
 						>
 							See their other work

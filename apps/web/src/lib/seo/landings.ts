@@ -79,7 +79,11 @@ export function buildCategoryIntro(data: CategoryLandingData): string {
 			? `Update Night lists no published ${LANDING_LABELS[data.kind].plural} in ${data.category.name} yet.`
 			: `Update Night lists ${countOf(data.count, data.kind)} in ${data.category.name}.`,
 	];
-	const publishers = data.publishers.slice(0, 3);
+	// A publisher with one entry does not "have the most": naming three of
+	// them with (1) each reads as filler, so only real leads are listed.
+	const publishers = data.publishers
+		.filter((item) => item.count > 1)
+		.slice(0, 3);
 	if (publishers.length > 0) {
 		sentences.push(
 			`${publishers.length === 1 ? "The publisher" : "Publishers"} with the most of them: ${joinNames(
