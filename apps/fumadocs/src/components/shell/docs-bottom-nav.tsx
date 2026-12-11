@@ -93,14 +93,13 @@ function BrowseSheet({ inDocs }: { inDocs: boolean }) {
       </button>
       <dialog
         aria-labelledby="browse-title"
-        className="m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-popover p-0 text-popover-foreground shadow-lg backdrop:bg-black/50"
+        className="mx-2 mt-auto mb-[calc(0.5rem+env(safe-area-inset-bottom))] max-h-[85svh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-3xl border bg-popover p-0 pb-5 text-popover-foreground shadow-lg backdrop:bg-black/50 sm:mx-3 sm:mb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:w-[calc(100%-1.5rem)]"
         onClick={(event) => {
           if (event.target === event.currentTarget) {
             event.currentTarget.close();
           }
         }}
         ref={dialog}
-        style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom))" }}
       >
         <div className="px-6 pt-6 pb-3">
           <h2 className="font-semibold text-[19px]" id="browse-title">
