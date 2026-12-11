@@ -3,13 +3,13 @@
 import type { TableMeta } from "@tanstack/react-table";
 import { Button } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { Label } from "@updatenight/ui/components/label";
 import {
 	RadioGroup,
@@ -91,16 +91,16 @@ function PasteDialogImpl({
 	}, [propsRef]);
 
 	return (
-		<Dialog onOpenChange={onOpenChange} open={pasteDialog.open}>
-			<DialogContent data-grid-popover="">
-				<DialogHeader>
-					<DialogTitle>Do you want to add more rows?</DialogTitle>
-					<DialogDescription>
+		<Credenza onOpenChange={onOpenChange} open={pasteDialog.open}>
+			<CredenzaContent data-grid-popover="">
+				<CredenzaHeader>
+					<CredenzaTitle>Do you want to add more rows?</CredenzaTitle>
+					<CredenzaDescription>
 						We need <strong>{pasteDialog.rowsNeeded}</strong> additional row
 						{pasteDialog.rowsNeeded === 1 ? "" : "s"} to paste everything from
 						your clipboard.
-					</DialogDescription>
-				</DialogHeader>
+					</CredenzaDescription>
+				</CredenzaHeader>
 				<RadioGroup
 					className="flex flex-col gap-3 py-1"
 					defaultValue="expand"
@@ -147,13 +147,13 @@ function PasteDialogImpl({
 						</Label>
 					</div>
 				</RadioGroup>
-				<DialogFooter>
+				<CredenzaFooter>
 					<Button onClick={onCancel} variant="outline">
 						Cancel
 					</Button>
 					<Button onClick={onContinue}>Continue</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
 	);
 }

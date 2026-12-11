@@ -4,13 +4,13 @@ import type { SharedStackSummary } from "@updatenight/types/stack";
 import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { ArrowRight, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -194,16 +194,16 @@ function EditStackDialog({
 	}
 
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="gap-5">
+		<Credenza onOpenChange={onOpenChange} open={open}>
+			<CredenzaContent className="gap-5">
 				<form className="grid gap-5" onSubmit={save}>
-					<DialogHeader>
-						<DialogTitle>Edit shared stack</DialogTitle>
-						<DialogDescription>
+					<CredenzaHeader>
+						<CredenzaTitle>Edit shared stack</CredenzaTitle>
+						<CredenzaDescription>
 							The link stays the same. To change the items, use Update with
 							current Stack on your Stack page.
-						</DialogDescription>
-					</DialogHeader>
+						</CredenzaDescription>
+					</CredenzaHeader>
 					<StackFields
 						description={description}
 						onDescriptionChange={setDescription}
@@ -215,13 +215,13 @@ function EditStackDialog({
 							{error}
 						</p>
 					)}
-					<DialogFooter>
+					<CredenzaFooter>
 						<Button disabled={saving || !title.trim()} type="submit">
 							{saving ? "Saving..." : "Save changes"}
 						</Button>
-					</DialogFooter>
+					</CredenzaFooter>
 				</form>
-			</DialogContent>
-		</Dialog>
+			</CredenzaContent>
+		</Credenza>
 	);
 }

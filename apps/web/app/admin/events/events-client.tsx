@@ -3,11 +3,11 @@
 import { AdminPageHeader as PageHeader } from "@updatenight/ui/components/admin/admin-page";
 import { Button } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { CalendarPlus, Pencil, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
@@ -190,7 +190,7 @@ export function AdminEventsClient({
 				)}
 			</div>
 
-			<Dialog
+			<Credenza
 				onOpenChange={(open) => {
 					if (!open) {
 						closeEditor();
@@ -198,12 +198,12 @@ export function AdminEventsClient({
 				}}
 				open={editorOpen}
 			>
-				<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-					<DialogHeader>
-						<DialogTitle>
+				<CredenzaContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+					<CredenzaHeader>
+						<CredenzaTitle>
 							{editingEvent ? "Edit event" : "Create a challenge or event"}
-						</DialogTitle>
-					</DialogHeader>
+						</CredenzaTitle>
+					</CredenzaHeader>
 					{error && (
 						<p className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm">
 							{error}
@@ -216,8 +216,8 @@ export function AdminEventsClient({
 						saving={saving}
 						submitLabel={editingEvent ? "Save changes" : "Publish event"}
 					/>
-				</DialogContent>
-			</Dialog>
+				</CredenzaContent>
+			</Credenza>
 		</div>
 	);
 }

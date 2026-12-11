@@ -1,7 +1,7 @@
 /*
  * Admin follows Kinde's dashboard: controls are soft rounded rectangles, not
- * the pills the public site uses. Dialogs, sheets and popovers render outside
- * the admin root, so they are matched while an admin page is on screen.
+ * the pills the public site uses. Dialogs, drawers, sheets and popovers render
+ * outside the admin root, so they are matched while an admin page is on screen.
  * Kept outside any layer so it wins over the components' own radius classes.
  */
 :is(
@@ -9,6 +9,7 @@
 		body:has([data-admin-root])
 			:is(
 				[data-slot="dialog-content"],
+				[data-slot="drawer-content"],
 				[data-slot="sheet-content"],
 				[data-slot="popover-content"]
 			)

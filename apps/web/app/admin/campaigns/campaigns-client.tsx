@@ -4,12 +4,12 @@ import type { CampaignStatus } from "@updatenight/types";
 import { AdminPageHeader as PageHeader } from "@updatenight/ui/components/admin/admin-page";
 import { Button } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Input } from "@updatenight/ui/components/input";
 import {
@@ -442,7 +442,7 @@ export function AdminCampaignsClient({
 				)}
 			</div>
 
-			<Dialog
+			<Credenza
 				onOpenChange={(open) => {
 					if (!open) {
 						closeEditor();
@@ -450,16 +450,16 @@ export function AdminCampaignsClient({
 				}}
 				open={editorOpen}
 			>
-				<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-					<DialogHeader>
-						<DialogTitle>
+				<CredenzaContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+					<CredenzaHeader>
+						<CredenzaTitle>
 							{editing ? "Edit campaign" : "Create a campaign"}
-						</DialogTitle>
-						<DialogDescription>
+						</CredenzaTitle>
+						<CredenzaDescription>
 							Invites and reminders must go out before the start. Leave them
 							empty for 30 and 7 days before.
-						</DialogDescription>
-					</DialogHeader>
+						</CredenzaDescription>
+					</CredenzaHeader>
 					{error && (
 						<p className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm">
 							{error}
@@ -475,8 +475,8 @@ export function AdminCampaignsClient({
 							saving={saving}
 						/>
 					)}
-				</DialogContent>
-			</Dialog>
+				</CredenzaContent>
+			</Credenza>
 		</div>
 	);
 }

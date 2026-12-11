@@ -7,14 +7,14 @@ import {
 } from "@updatenight/types/stack";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaClose,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaFooter,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { ArrowUpRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
@@ -76,17 +76,17 @@ export function ShareStackDialog({
 	}
 
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="gap-5">
+		<Credenza onOpenChange={onOpenChange} open={open}>
+			<CredenzaContent className="gap-5">
 				{created ? (
 					<>
-						<DialogHeader>
-							<DialogTitle>Your stack is shared</DialogTitle>
-							<DialogDescription>
+						<CredenzaHeader>
+							<CredenzaTitle>Your stack is shared</CredenzaTitle>
+							<CredenzaDescription>
 								Anyone with this link can see {created.title} and add its{" "}
 								{created.itemCount === 1 ? "item" : "items"} to their own Stack.
-							</DialogDescription>
-						</DialogHeader>
+							</CredenzaDescription>
+						</CredenzaHeader>
 						<StackLinkPanel
 							id={created.id}
 							text={stackShareText({
@@ -96,10 +96,10 @@ export function ShareStackDialog({
 							})}
 							title={created.title}
 						/>
-						<DialogFooter>
-							<DialogClose render={<Button variant="ghost" />}>
+						<CredenzaFooter>
+							<CredenzaClose render={<Button variant="ghost" />}>
 								Done
-							</DialogClose>
+							</CredenzaClose>
 							<Link
 								className={buttonVariants()}
 								href={sharedStackPath(created.id)}
@@ -107,17 +107,17 @@ export function ShareStackDialog({
 								Open page
 								<ArrowUpRight aria-hidden="true" className="size-4" />
 							</Link>
-						</DialogFooter>
+						</CredenzaFooter>
 					</>
 				) : (
 					<form className="grid gap-5" onSubmit={create}>
-						<DialogHeader>
-							<DialogTitle>Share your stack</DialogTitle>
-							<DialogDescription>
+						<CredenzaHeader>
+							<CredenzaTitle>Share your stack</CredenzaTitle>
+							<CredenzaDescription>
 								Make a public page with the {stackItemCount(items.length)} you
 								selected. Anyone with the link can add them to their own Stack.
-							</DialogDescription>
-						</DialogHeader>
+							</CredenzaDescription>
+						</CredenzaHeader>
 						<StackFields
 							description={description}
 							onDescriptionChange={setDescription}
@@ -134,14 +134,14 @@ export function ShareStackDialog({
 								{error}
 							</p>
 						)}
-						<DialogFooter>
+						<CredenzaFooter>
 							<Button disabled={saving || !title.trim()} type="submit">
 								{saving ? "Creating link..." : "Create link"}
 							</Button>
-						</DialogFooter>
+						</CredenzaFooter>
 					</form>
 				)}
-			</DialogContent>
-		</Dialog>
+			</CredenzaContent>
+		</Credenza>
 	);
 }

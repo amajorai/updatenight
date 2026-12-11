@@ -1,11 +1,11 @@
 "use client";
 
 import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-} from "@updatenight/ui/components/dialog";
+	Credenza,
+	CredenzaContent,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import type { ReactNode } from "react";
 
 /** A titled dialog around an admin create or edit form; closing calls `onClose`. */
@@ -23,7 +23,7 @@ export function AdminFormDialog({
 	title: ReactNode;
 }) {
 	return (
-		<Dialog
+		<Credenza
 			onOpenChange={(next) => {
 				if (!next) {
 					onClose();
@@ -31,12 +31,12 @@ export function AdminFormDialog({
 			}}
 			open={open}
 		>
-			<DialogContent className={className}>
-				<DialogHeader>
-					<DialogTitle>{title}</DialogTitle>
-				</DialogHeader>
+			<CredenzaContent className={className}>
+				<CredenzaHeader>
+					<CredenzaTitle>{title}</CredenzaTitle>
+				</CredenzaHeader>
 				{children}
-			</DialogContent>
-		</Dialog>
+			</CredenzaContent>
+		</Credenza>
 	);
 }
