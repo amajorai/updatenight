@@ -14,9 +14,9 @@ import { apiPost } from "@/src/lib/api";
 import { mentionParts, type ThreadReply } from "./reply-thread-model";
 import { useReplyGestures } from "./use-reply-gestures";
 
-/** The small solid label after the name of a reply by the post's author. */
+/** The small label after the name of a reply by the post's author: solid in light, a soft tint in dark. */
 export const AUTHOR_BADGE =
-	"inline-flex h-[18px] shrink-0 items-center rounded-full bg-foreground px-1.5 font-semibold text-[10.5px] text-background leading-none tracking-[0.01em]";
+	"inline-flex h-[18px] shrink-0 items-center rounded-full bg-foreground px-1.5 font-semibold text-[10.5px] text-background leading-none tracking-[0.01em] dark:bg-foreground/12 dark:text-foreground/80";
 
 /** A small text button under a reply, with a finger-sized hit area. */
 const REPLY_ACTION =
