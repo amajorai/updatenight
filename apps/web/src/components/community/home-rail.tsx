@@ -5,6 +5,7 @@ import type {
 } from "@updatenight/types";
 import Link from "next/link";
 import { AVATAR } from "@/src/components/gallery/gallery-classes";
+import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import {
 	type NewsOutlet,
 	type NewsTopic,
@@ -57,10 +58,12 @@ export function HomeRail({
 			{profiles.length > 0 && (
 				<RailSection href="/talent" linkLabel="View all" title="People">
 					{profiles.slice(0, 3).map((profile) => (
-						<Link
+						<HoverPreview
 							className={ROW}
 							href={`/people/${profile.handle}`}
 							key={profile.handle}
+							side="left"
+							target={{ handle: profile.handle, type: "person" }}
 						>
 							<span className={`${AVATAR} size-9 bg-background text-[13px]`}>
 								{profile.displayName.slice(0, 1).toUpperCase()}
@@ -69,7 +72,7 @@ export function HomeRail({
 								line={profile.headline || "Software builder"}
 								name={profile.displayName}
 							/>
-						</Link>
+						</HoverPreview>
 					))}
 				</RailSection>
 			)}
@@ -93,10 +96,16 @@ export function HomeRail({
 			{(tools.length > 0 || projects.length > 0) && (
 				<RailSection href="/directory" linkLabel="Browse all" title="Tools">
 					{tools.slice(0, 4).map((tool) => (
-						<Link className={ROW} href={`/tools/${tool.slug}`} key={tool.slug}>
+						<HoverPreview
+							className={ROW}
+							href={`/tools/${tool.slug}`}
+							key={tool.slug}
+							side="left"
+							target={{ kind: "tool", slug: tool.slug, type: "entry" }}
+						>
 							<RailLogo name={tool.name} src={railEntryLogo(tool)} />
 							<RowText line={tool.tagline} name={tool.name} />
-						</Link>
+						</HoverPreview>
 					))}
 					{projects.slice(0, 1).map((project) => (
 						<Link

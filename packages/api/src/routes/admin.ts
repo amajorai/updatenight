@@ -23,6 +23,7 @@ import { adminAutoScrape } from "./admin-auto-scrape.ts";
 import { adminBrands } from "./admin-brands.ts";
 import { adminDeals } from "./admin-deals.ts";
 import { adminNews } from "./admin-news.ts";
+import { adminReports } from "./admin-reports.ts";
 import { assertOrgMember } from "./organizations.ts";
 
 const admin = new Hono<AppEnv>();
@@ -1609,5 +1610,6 @@ admin.route("/", adminDeals);
 admin.route("/", adminAutoScrape);
 admin.route("/", adminBrands);
 admin.route("/", adminNews);
+admin.route("/", adminReports);
 
 export { admin };
