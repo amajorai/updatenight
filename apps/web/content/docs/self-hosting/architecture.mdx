@@ -11,10 +11,9 @@ The repository is a [Turborepo](https://turbo.build) monorepo managed with Bun w
 updatenight/
 ├── apps/           # Deployable applications
 │   ├── server/     # Hono API server (Node/Bun)
-│   ├── web/        # Next.js 16 + React 19 web app
+│   ├── web/        # Next.js 16 + React 19 web app, with these docs
 │   ├── cli/        # Rust TUI (un)
 │   ├── mcp/        # Rust MCP server (updatenight-mcp)
-│   ├── fumadocs/   # Next.js documentation site
 │   ├── native/     # React Native / Expo app
 │   ├── extension/  # Browser extension
 │   └── skill/      # Claude Code skill package
@@ -73,9 +72,9 @@ A terminal UI built with [Ratatui](https://ratatui.rs). Three tabs: **Search**, 
 
 A [Model Context Protocol](https://modelcontextprotocol.io) server in Rust. Communicates over stdio. Exposes four tools: `search`, `get_entry`, `list_by_category`, `list_news`. Also uses device authorization for auth, storing tokens in the system keychain.
 
-### `apps/fumadocs` — Documentation Site
+### Documentation (`apps/web`, `/docs`)
 
-This site. Built with [Fumadocs](https://fumadocs.vercel.app) on Next.js 16 App Router.
+This site. The pages are part of the web app (`apps/web/content/docs`, served at `/docs`), built with [Fumadocs](https://fumadocs.vercel.app), so they share the app's navigation and sign-in.
 
 ## Shared Packages
 

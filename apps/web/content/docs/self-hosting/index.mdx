@@ -7,13 +7,12 @@ This guide covers running Update Night on your own infrastructure. Self-hosting 
 
 ## What You're Running
 
-A self-hosted deployment consists of three services:
+A self-hosted deployment consists of two services:
 
 | Service | Default Port | What it does |
 |---------|-------------|--------------|
 | **API server** (`apps/server`) | `3000` | Hono backend — auth, catalog, search, scraping, billing |
-| **Web app** (`apps/web`) | `3001` | Next.js frontend for browsing and managing entries |
-| **Docs** (`apps/fumadocs`) | `3002` | This documentation site (optional) |
+| **Web app** (`apps/web`) | `3001` | Next.js frontend for browsing and managing entries, and this documentation at `/docs` |
 
 The CLI (`un`) and MCP server (`updatenight-mcp`) are Rust binaries that communicate with the API server. They work against any deployment — set `UPDATENIGHT_API_URL` to point them at your instance.
 

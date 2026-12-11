@@ -70,10 +70,9 @@ Install Node.js 20.14 or newer and Chromium on a fresh machine with `bunx playwr
 ```sh
 bun run check
 bun run check-types
-bun run --filter fumadocs types:check
 ```
 
-`test:all` includes the Fumadocs type check. The workspace lint and type checks remain separate commands. `check-types` covers the workspace, including native TypeScript, and runs the Next app type generation needed by the workspace.
+`next build` of the web app type-checks the docs pages with the rest of the app. The workspace lint and type checks remain separate commands. `check-types` covers the workspace, including native TypeScript, and runs the Next app type generation needed by the workspace.
 
 ## Coverage boundaries
 
