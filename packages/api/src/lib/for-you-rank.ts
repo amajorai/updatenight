@@ -72,6 +72,8 @@ export function groupOf(key: FeatureKey): FeatureGroup | null {
 /** Free-text groups, lowercased so "#AI" and "ai" are one feature. */
 const FOLDED: ReadonlySet<FeatureGroup> = new Set(["kind", "tag", "topic"]);
 
+const LEADING_HASH = /^#/;
+
 /**
  * Trimmed. Tags, topics and kinds are lowercased; categories and ids keep
  * their case, since the catalog is looked up by them as stored.
@@ -80,7 +82,7 @@ export function feature(group: FeatureGroup, value: unknown): FeatureKey | null 
 	if (value === undefined || value === null) {
 		return null;
 	}
-	const trimmed = String(value).trim().replace(/^#/, "");
+	const trimmed = String(value).trim().replace(LEADING_HASH, "");
 	const text = FOLDED.has(group) ? trimmed.toLowerCase() : trimmed;
 	return text ? `${group}:${text}` : null;
 }
@@ -337,6 +339,53 @@ function sourceOf(candidate: ScoredCandidate): FeatureKey | undefined {
 	);
 }
 
+/** What a card is worth in the next slot, after the spacing rules. */
+function spacedValue<Payload>(
+	candidate: ScoredCandidate<Payload>,
+	out: readonly ScoredCandidate<Payload>[],
+	exploring: boolean
+): number {
+	let value = exploring
+		? 2 * candidate.popularity + 3 * candidate.freshness
+		: candidate.score;
+	const source = sourceOf(candidate);
+	if (source && out.slice(-4).some((row) => sourceOf(row) === source)) {
+		value -= 2.5;
+	}
+	const lastThree = out.slice(-3);
+	if (candidate.lead && lastThree.some((row) => row.lead === candidate.lead)) {
+		value -= 1.5;
+	}
+	if (
+		lastThree.length === 3 &&
+		lastThree.every((row) => row.type === candidate.type)
+	) {
+		value -= 1;
+	}
+	return value;
+}
+
+/** The index of the card for the next slot, or -1 when none may take it. */
+function bestNext<Payload>(
+	pool: readonly ScoredCandidate<Payload>[],
+	out: readonly ScoredCandidate<Payload>[],
+	exploring: boolean
+): number {
+	let bestIndex = -1;
+	let bestValue = Number.NEGATIVE_INFINITY;
+	pool.forEach((candidate, index) => {
+		if (exploring && candidate.affinity > FITS) {
+			return;
+		}
+		const value = spacedValue(candidate, out, exploring);
+		if (value > bestValue) {
+			bestValue = value;
+			bestIndex = index;
+		}
+	});
+	return bestIndex;
+}
+
 /**
  * The rows in order: best first, but a maker, outlet or author waits four
  * rows before it comes again, a lead feature three, and a run of one card
@@ -353,38 +402,7 @@ export function arrange<Payload>(
 	while (out.length < limit && pool.length > 0) {
 		const slot = out.length;
 		const exploring = explore && slot % EXPLORE_EVERY === EXPLORE_EVERY - 1;
-		let bestIndex = -1;
-		let bestValue = Number.NEGATIVE_INFINITY;
-		for (let index = 0; index < pool.length; index++) {
-			const candidate = pool[index] as ScoredCandidate<Payload>;
-			if (exploring && candidate.affinity > FITS) {
-				continue;
-			}
-			let value = exploring
-				? 2 * candidate.popularity + 3 * candidate.freshness
-				: candidate.score;
-			const source = sourceOf(candidate);
-			if (source && out.slice(-4).some((row) => sourceOf(row) === source)) {
-				value -= 2.5;
-			}
-			if (
-				candidate.lead &&
-				out.slice(-3).some((row) => row.lead === candidate.lead)
-			) {
-				value -= 1.5;
-			}
-			const lastThree = out.slice(-3);
-			if (
-				lastThree.length === 3 &&
-				lastThree.every((row) => row.type === candidate.type)
-			) {
-				value -= 1;
-			}
-			if (value > bestValue) {
-				bestValue = value;
-				bestIndex = index;
-			}
-		}
+		const bestIndex = bestNext(pool, out, exploring);
 		if (bestIndex === -1) {
 			// Nothing outside the taste: the slot goes to the best fit instead.
 			if (exploring) {
