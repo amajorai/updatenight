@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { commentSchema } from "./community-post.model.ts";
 
 const { Schema } = mongoose;
 
@@ -7,16 +6,16 @@ const { Schema } = mongoose;
 export const ITEM_REACTION_TYPES = ["news", "entry"] as const;
 
 /**
- * The likes and replies of one automatic feed row: a news story or a catalog
- * entry (a tool, an MCP server, a skill). The row itself belongs to the
- * catalog, so its reactions live here, made on the first like or reply.
+ * The likes of one automatic feed row: a news story or a catalog entry (a
+ * tool, an MCP server, a skill). The row itself belongs to the catalog, so
+ * its likes live here, made on the first like. Its replies are posts whose
+ * `target` names the row.
  */
 const itemReactionSchema = new Schema(
 	{
 		itemType: { type: String, enum: ITEM_REACTION_TYPES, required: true },
 		itemId: { type: String, required: true },
 		likedBy: { type: [String], default: [] },
-		comments: { type: [commentSchema], default: [] },
 	},
 	{ timestamps: true }
 );

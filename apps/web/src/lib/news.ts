@@ -18,6 +18,11 @@ export function sourceIconUrl(url: string, size = 64): string | undefined {
 	}
 }
 
+/** A story's own page on Update Night, with its replies. */
+export function newsItemPath(id: string): string {
+	return `/news/${encodeURIComponent(id)}`;
+}
+
 const WWW_RE = /^www\./;
 
 /** The site a story is on, as people say it: "techcrunch.com". */

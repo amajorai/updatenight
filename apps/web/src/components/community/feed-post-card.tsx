@@ -1,14 +1,11 @@
 "use client";
 
 import type { CommunityPost } from "@updatenight/types";
-import { Button } from "@updatenight/ui/components/button";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowUpRight, MessageCircle } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 import {
 	CardFeedbackMenu,
 	feedbackMotion,
@@ -17,10 +14,7 @@ import {
 } from "@/src/components/card-feedback/card-feedback";
 import { TAG } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
-import { LikeHeart } from "@/src/components/motion/like-heart";
-import { RollingCount } from "@/src/components/motion/rolling-count";
 import { TimeAgo } from "@/src/components/time-ago";
-import { apiPost } from "@/src/lib/api";
 import { recordSignal, useCardSignals } from "@/src/lib/for-you-signals";
 import { postMedia } from "@/src/lib/media";
 import { hashtagsOf } from "@/src/lib/post-markdown";
@@ -29,19 +23,20 @@ import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { DoubleTapLike } from "./double-tap-like";
 import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
-import { ROW_ACTION, ROW_ACTIONS } from "./item-actions";
 import { PostBody } from "./post-body";
 import {
-	PostRepliesPanel,
-	PostRepliesSheet,
-	useRepliesInSheet,
-} from "./post-replies";
-import { usePostThread } from "./use-post-thread";
+	LikeButton,
+	ReplyLink,
+	ROW_ACTIONS,
+	usePostLike,
+} from "./thread/post-actions";
+import { postPath } from "./thread/thread-model";
 
 const postTypeLabels: Record<CommunityPost["type"], string> = {
 	launch: "Just launched",
 	"build-update": "Build update",
 	discussion: "Open discussion",
+	reply: "Reply",
 };
 
 /** A post longer than this, in letters or in lines, starts folded. */
@@ -83,7 +78,6 @@ export function FeedPostCard({
 	/** Where the row is, for the card actions. */
 	surface?: CardFeedbackSurface;
 }) {
-	const router = useRouter();
 	const feedback = useCardFeedback(
 		{
 			categories: initialPost.tags,
@@ -99,44 +93,9 @@ export function FeedPostCard({
 		() => postMedia(initialPost.attachments ?? [], initialPost.body),
 		[initialPost.attachments, initialPost.body]
 	);
-	const [liked, setLiked] = useState(initialPost.liked);
-	const [likeCount, setLikeCount] = useState(initialPost.likeCount);
-	const thread = usePostThread({ authenticated, post: initialPost });
-	const inSheet = useRepliesInSheet();
-	const [replyOpen, setReplyOpen] = useState(false);
-	const [sheetOpen, setSheetOpen] = useState(false);
+	const like = usePostLike(initialPost, authenticated, "/");
 	const [expanded, setExpanded] = useState(false);
-	const loginHref = `/login?redirect=${encodeURIComponent("/")}`;
-
-	async function toggleLike() {
-		if (!authenticated) {
-			router.push(loginHref);
-			return;
-		}
-
-		// The heart answers the tap at once; the server's count settles it.
-		const before = { liked, likeCount };
-		setLiked(!liked);
-		setLikeCount(likeCount + (liked ? -1 : 1));
-		try {
-			const result = await apiPost<{ liked: boolean; likeCount: number }>(
-				`/api/community/feed/${initialPost.id}/like`
-			);
-			setLiked(result.liked);
-			setLikeCount(result.likeCount);
-		} catch (error) {
-			setLiked(before.liked);
-			setLikeCount(before.likeCount);
-			toast.error(error instanceof Error ? error.message : "Could not react.");
-		}
-	}
-
-	/** A double tap only ever likes; taking it back stays on the heart. */
-	function likeOnce() {
-		if (!liked) {
-			toggleLike();
-		}
-	}
+	const path = postPath(initialPost.id);
 
 	const typeLabel = postTypeLabels[initialPost.type];
 	// A hashtag written in the post already shows there, so only the tags
@@ -148,23 +107,6 @@ export function FeedPostCard({
 		initialPost.body.length > LONG_LETTERS ||
 		initialPost.body.split("\n").length > LONG_LINES;
 	const folded = long && !expanded;
-
-	function openReplies() {
-		// A visitor can read replies; with none to read, the button leads to
-		// signing in instead of opening an empty thread.
-		if (!authenticated && thread.count === 0) {
-			router.push(loginHref);
-			return;
-		}
-		thread.fetchAll();
-		recordSignal("open", { id: initialPost.id, type: "post" });
-		// On a phone the thread slides up over the feed, which keeps its place.
-		if (inSheet) {
-			setSheetOpen(true);
-			return;
-		}
-		setReplyOpen((current) => !current);
-	}
 
 	if (feedback.gone) {
 		return null;
@@ -199,10 +141,12 @@ export function FeedPostCard({
 					<span aria-hidden="true" className="text-foreground/30">
 						·
 					</span>
-					<TimeAgo
-						className="text-[14px] text-foreground/45"
-						value={initialPost.createdAt}
-					/>
+					<Link
+						className="shrink-0 rounded-sm text-[14px] text-foreground/45 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+						href={path}
+					>
+						<TimeAgo className="cursor-pointer" value={initialPost.createdAt} />
+					</Link>
 					<CardFeedbackMenu
 						className={FEED_ROW_MENU}
 						feedback={feedback}
@@ -228,7 +172,7 @@ export function FeedPostCard({
 				<DoubleTapLike
 					className={cn("mt-1", folded && "max-h-[13.5rem] overflow-hidden")}
 					disabled={!authenticated}
-					onLike={likeOnce}
+					onLike={like.likeOnce}
 				>
 					<PostBody
 						body={initialPost.body}
@@ -264,66 +208,19 @@ export function FeedPostCard({
 				<PostTags tags={extraTags} />
 
 				<div className={ROW_ACTIONS}>
-					<Button
-						aria-pressed={liked}
-						className={cn(
-							ROW_ACTION,
-							liked
-								? "text-rose-600 hover:text-rose-600"
-								: "text-foreground/50 hover:text-foreground"
-						)}
-						onClick={toggleLike}
-						size="sm"
-						variant="ghost"
-					>
-						<LikeHeart className="size-4" liked={liked} />
-						{likeCount > 0 && <RollingCount value={likeCount} />}
-						<span className="sr-only">
-							{likeCount === 1 ? "like" : "likes"}
-						</span>
-					</Button>
-					<Button
-						aria-expanded={inSheet ? sheetOpen : replyOpen}
-						aria-haspopup={inSheet ? "dialog" : undefined}
-						className={cn(
-							ROW_ACTION,
-							"text-foreground/50 hover:text-foreground"
-						)}
-						onClick={openReplies}
-						size="sm"
-						variant="ghost"
-					>
-						<MessageCircle className="size-4" />
-						{thread.count > 0 && <RollingCount value={thread.count} />}
-						<span className="sr-only">
-							{thread.count === 1 ? "reply" : "replies"}
-						</span>
-					</Button>
+					<LikeButton like={like} />
+					<ReplyLink
+						count={initialPost.replyCount}
+						href={path}
+						onOpen={() =>
+							recordSignal("open", { id: initialPost.id, type: "post" })
+						}
+					/>
 					<span className="ml-auto text-[12.5px] text-foreground/40">
 						{typeLabel}
 					</span>
 				</div>
 				<MoreLikeThisNote className="mt-1" feedback={feedback} />
-
-				{replyOpen && !inSheet && (
-					<PostRepliesPanel
-						authenticated={authenticated}
-						loginHref={loginHref}
-						postAuthor={initialPost.author}
-						postId={initialPost.id}
-						thread={thread}
-					/>
-				)}
-				{sheetOpen && (
-					<PostRepliesSheet
-						authenticated={authenticated}
-						loginHref={loginHref}
-						onClose={() => setSheetOpen(false)}
-						postAuthor={initialPost.author}
-						postId={initialPost.id}
-						thread={thread}
-					/>
-				)}
 			</div>
 		</article>
 	);

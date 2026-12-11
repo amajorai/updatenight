@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { fakeQuery } from "@updatenight/db/testing/fake-query";
+import { matchesFilter } from "@updatenight/db/testing/memory-mongo";
+import { memoryModel } from "../../test-fixtures/memory-model.ts";
 import {
 	appWithViewer,
 	jsonInit,
@@ -17,12 +19,11 @@ type Doc = Record<string, unknown>;
 
 let viewer: Viewer = null;
 let reports: Doc[] = [];
-let posts: Doc[] = [];
+const posts: Doc[] = [];
 let recentReports = 0;
 let clock = 0;
 
-const matches = (doc: Doc, filter: Doc) =>
-	Object.entries(filter).every(([key, value]) => doc[key] === value);
+const matches = (doc: Doc, filter: Doc) => matchesFilter(doc, filter);
 
 function apply(doc: Doc, update: Doc) {
 	Object.assign(doc, update.$set ?? {});
@@ -80,23 +81,14 @@ const Report = {
 	}),
 };
 
+// Posts and replies alike: a reply is a post that names its parent.
+const postModel = memoryModel(posts);
 const CommunityPost = {
-	find: mock((filter: { _id: { $in: string[] } }) =>
-		fakeQuery(() =>
-			posts.filter((post) => filter._id.$in.includes(String(post._id)))
-		)
-	),
-	findById: mock((id: string) =>
-		fakeQuery(() => posts.find((post) => post._id === id) ?? null)
-	),
-	updateOne: mock((filter: Doc, update: Doc) => {
-		const post = posts.find((item) => item._id === filter._id);
-		if (post) {
-			apply(post, update);
-		}
-		const count = post ? 1 : 0;
-		return Promise.resolve({ matchedCount: count, modifiedCount: count });
-	}),
+	exists: mock(postModel.exists),
+	find: mock(postModel.find),
+	findById: mock(postModel.findById),
+	findOneAndUpdate: mock(postModel.findOneAndUpdate),
+	updateOne: mock(postModel.updateOne),
 };
 
 const AuditLog = { create: mock(async (entry: Doc) => entry) };
@@ -137,31 +129,44 @@ beforeEach(() => {
 	reports = [];
 	recentReports = 0;
 	clock = 0;
-	posts = [
+	posts.splice(
+		0,
+		posts.length,
 		{
 			_id: POST_ID,
 			authorHandle: "ada-builds",
 			authorName: "Ada",
 			body: "x".repeat(400),
-			comments: [
-				{
-					_id: REPLY_ID,
-					authorHandle: "bob",
-					authorName: "Bob",
-					body: "rude reply",
-				},
-			],
+			deletedAt: null,
+			replyCount: 1,
+			replyToId: null,
 			status: "published",
+			type: "discussion",
+		},
+		{
+			_id: REPLY_ID,
+			authorHandle: "bob",
+			authorName: "Bob",
+			body: "rude reply",
+			deletedAt: null,
+			replyCount: 0,
+			replyToId: POST_ID,
+			rootId: POST_ID,
+			status: "published",
+			type: "reply",
 		},
 		{
 			_id: OTHER_POST_ID,
 			authorHandle: "cy",
 			authorName: "Cy",
 			body: "other",
-			comments: [],
+			deletedAt: null,
+			replyCount: 0,
+			replyToId: null,
 			status: "published",
-		},
-	];
+			type: "discussion",
+		}
+	);
 	for (const fn of [
 		...Object.values(Report),
 		...Object.values(CommunityPost),
@@ -193,14 +198,27 @@ describe("POST /reports", () => {
 		expect(Report.updateOne).not.toHaveBeenCalled();
 	});
 
-	it("answers 400 for a reply without its post", async () => {
+	it("takes a reply on its own id, since a reply is a post", async () => {
 		const response = await report({
 			targetType: "reply",
 			targetId: REPLY_ID,
 			reason: "harassment",
 		});
-		expect(response.status).toBe(400);
-		expect(Report.updateOne).not.toHaveBeenCalled();
+		expect(response.status).toBe(201);
+		expect(reports[0]).toMatchObject({
+			targetId: REPLY_ID,
+			targetType: "reply",
+		});
+	});
+
+	it("answers 404 for a reply that does not exist", async () => {
+		const response = await report({
+			targetType: "reply",
+			targetId: "66db0000000000000000fffe",
+			reason: "harassment",
+		});
+		expect(response.status).toBe(404);
+		expect(reports).toHaveLength(0);
 	});
 
 	it("stores a new report with a trimmed note and answers 201", async () => {
@@ -267,7 +285,8 @@ describe("POST /reports", () => {
 	it("lists the posts a person reported for the feeds", async () => {
 		await report({ targetType: "post", targetId: POST_ID, reason: "spam" });
 		await report({ targetType: "news", targetId: "story-1", reason: "spam" });
-		expect(await reportedPostIds("user-1")).toEqual([POST_ID]);
+		await report({ targetType: "reply", targetId: REPLY_ID, reason: "spam" });
+		expect(await reportedPostIds("user-1")).toEqual([POST_ID, REPLY_ID]);
 		expect(await reportedPostIds(null)).toEqual([]);
 	});
 });
@@ -328,7 +347,7 @@ describe("admin review", () => {
 				authorHandle: "bob",
 				authorName: "Bob",
 				body: "rude reply",
-				postAuthorHandle: "ada-builds",
+				status: "published",
 			},
 		});
 		expect(groups[1]).toMatchObject({
@@ -389,7 +408,7 @@ describe("admin review", () => {
 		]);
 	});
 
-	it("removes a hidden reply from its post", async () => {
+	it("hides a reported reply and takes it off its parent's count", async () => {
 		await fileReports();
 		const response = await app.request(
 			"/admin/reports/resolve",
@@ -400,10 +419,20 @@ describe("admin review", () => {
 			})
 		);
 		expect(await response.json()).toEqual({ ok: true, hidden: true });
-		expect(CommunityPost.updateOne).toHaveBeenCalledWith(
-			{ _id: POST_ID },
-			{ $pull: { comments: { _id: REPLY_ID } } }
+		expect(posts[1]?.status).toBe("hidden");
+		expect(posts[0]?.replyCount).toBe(0);
+
+		// Hiding it again changes no count.
+		const again = await app.request(
+			"/admin/reports/resolve",
+			jsonInit("POST", {
+				targetType: "reply",
+				targetId: REPLY_ID,
+				action: "hide",
+			})
 		);
+		expect(again.status).toBe(404);
+		expect(posts[0]?.replyCount).toBe(0);
 	});
 
 	it("dismisses without hiding, and answers 404 when nothing is open", async () => {

@@ -63,45 +63,101 @@ export function publicEvent(event: BuildEventRecord, viewerId?: string) {
 	};
 }
 
-type StoredComment = CommunityPostRecord["comments"][number];
+/** The fields of a stored post that its public shape reads. */
+export type PostShapeFields = Pick<
+	CommunityPostRecord,
+	| "_id"
+	| "authorHandle"
+	| "authorName"
+	| "body"
+	| "createdAt"
+	| "likedBy"
+	| "projectId"
+	| "tags"
+	| "type"
+> &
+	Partial<
+		Pick<
+			CommunityPostRecord,
+			"deletedAt" | "replyCount" | "replyToId" | "rootId" | "target"
+		>
+	>;
 
 /**
- * A reply as the public sees it. Who liked it stays private; the reply only
- * says whether the viewer and the post's author are among them.
+ * A post (or a reply) as the public sees it. Who liked it stays private; the
+ * post only says how many did and whether the viewer is among them. A post
+ * its author deleted while replies hang from it keeps only its place.
  */
-export function publicComment(
-	comment: StoredComment,
-	postAuthorId: string,
+export interface PublicPost {
+	author: { handle: string; name: string };
+	body: string;
+	createdAt: Date;
+	gone?: "deleted" | "unavailable";
+	id: string;
+	likeCount: number;
+	liked: boolean;
+	projectId?: string;
+	replyCount: number;
+	replyToId: string | null;
+	rootId: string | null;
+	tags: string[];
+	target: { itemId: string; itemType: "entry" | "news" } | null;
+	type: PostShapeFields["type"];
+}
+
+export function publicPost(
+	post: PostShapeFields,
 	viewerId?: string
-) {
-	const likedBy = comment.likedBy ?? [];
+): PublicPost {
+	const base = {
+		id: post._id.toString(),
+		createdAt: post.createdAt,
+		replyCount: post.replyCount ?? 0,
+		replyToId: post.replyToId ?? null,
+		rootId: post.rootId ?? null,
+		target: post.target
+			? { itemId: post.target.itemId, itemType: post.target.itemType }
+			: null,
+	};
+	if (post.deletedAt) {
+		return {
+			...base,
+			author: { handle: "", name: "" },
+			body: "",
+			gone: "deleted",
+			liked: false,
+			likeCount: 0,
+			tags: [],
+			type: post.type,
+		};
+	}
 	return {
-		id: comment._id.toString(),
-		author: { handle: comment.authorHandle, name: comment.authorName },
-		authorLiked: likedBy.includes(postAuthorId),
-		body: comment.body,
-		byAuthor: comment.authorId === postAuthorId,
-		createdAt: comment.createdAt,
-		liked: viewerId ? likedBy.includes(viewerId) : false,
-		likeCount: likedBy.length,
-		parentId: comment.parentId ?? undefined,
+		...base,
+		author: { handle: post.authorHandle, name: post.authorName },
+		body: post.body,
+		liked: viewerId ? post.likedBy.includes(viewerId) : false,
+		likeCount: post.likedBy.length,
+		projectId: post.projectId ?? undefined,
+		tags: post.tags,
+		type: post.type,
 	};
 }
 
-export function publicPost(post: CommunityPostRecord, viewerId?: string) {
+/** The place of a post that is hidden or gone, in the chain above a reply. */
+export function unavailablePost(id: string): PublicPost {
 	return {
-		id: post._id.toString(),
-		author: { handle: post.authorHandle, name: post.authorName },
-		body: post.body,
-		comments: post.comments
-			.slice(-5)
-			.map((comment) => publicComment(comment, post.authorId, viewerId)),
-		commentCount: post.comments.length,
-		createdAt: post.createdAt,
-		liked: viewerId ? post.likedBy.includes(viewerId) : false,
-		likeCount: post.likedBy.length,
-		projectId: post.projectId,
-		tags: post.tags,
-		type: post.type,
+		id,
+		author: { handle: "", name: "" },
+		body: "",
+		createdAt: new Date(0),
+		gone: "unavailable",
+		liked: false,
+		likeCount: 0,
+		replyCount: 0,
+		replyToId: null,
+		rootId: null,
+		tags: [],
+		target: null,
+		type: "reply",
 	};
 }

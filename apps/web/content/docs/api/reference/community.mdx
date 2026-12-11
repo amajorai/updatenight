@@ -10,14 +10,23 @@ _openapi:
       title: List feed posts
       url: '#list-feed-posts'
     - depth: 2
-      title: Create a post
-      url: '#create-a-post'
+      title: Create a post or a reply
+      url: '#create-a-post-or-a-reply'
     - depth: 2
       title: Like or unlike a post
       url: '#like-or-unlike-a-post'
     - depth: 2
-      title: Reply to a post
-      url: '#reply-to-a-post'
+      title: Get a post and its thread
+      url: '#get-a-post-and-its-thread'
+    - depth: 2
+      title: Delete your post or reply
+      url: '#delete-your-post-or-reply'
+    - depth: 2
+      title: List replies to a post
+      url: '#list-replies-to-a-post'
+    - depth: 2
+      title: List replies to a news story or entry
+      url: '#list-replies-to-a-news-story-or-entry'
     - depth: 2
       title: List projects
       url: '#list-projects'
@@ -58,12 +67,18 @@ _openapi:
     headings:
       - content: List feed posts
         id: list-feed-posts
-      - content: Create a post
-        id: create-a-post
+      - content: Create a post or a reply
+        id: create-a-post-or-a-reply
       - content: Like or unlike a post
         id: like-or-unlike-a-post
-      - content: Reply to a post
-        id: reply-to-a-post
+      - content: Get a post and its thread
+        id: get-a-post-and-its-thread
+      - content: Delete your post or reply
+        id: delete-your-post-or-reply
+      - content: List replies to a post
+        id: list-replies-to-a-post
+      - content: List replies to a news story or entry
+        id: list-replies-to-a-news-story-or-entry
       - content: List projects
         id: list-projects
       - content: Create a project
@@ -90,24 +105,55 @@ _openapi:
         id: leave-an-event
     contents:
       - content: >-
-          Returns published posts of public profiles. `recent` gives the newest
-          first; `trending` ranks by likes plus replies. Each post has the
-          author's handle and name, the text, tags, reaction counts and the
-          latest five replies. With a session, `liked` says whether the viewer
-          liked each post.
+          Returns published posts of public profiles that start threads. Replies
+          are not listed here; read them with `GET
+          /api/community/posts/{postId}`. `recent` gives the newest first;
+          `trending` ranks by likes plus direct replies. Each post has the
+          author's handle and name, the text, tags, the like count and
+          `replyCount`. With a session, `liked` says whether the viewer liked
+          each post, and posts the viewer reported are left out.
         heading: list-feed-posts
       - content: >-
           Publishes a post under the caller's public profile. The caller needs a
-          public profile first.
-        heading: create-a-post
+          public profile first. With `replyToId` or `target` the post is a
+          reply: its type is `reply` and `projectId` is ignored. A reply to a
+          post joins that post's thread and adds one to its `replyCount`. A
+          reply with `target` goes straight under the news story or catalog
+          entry.
+        heading: create-a-post-or-a-reply
       - content: >-
-          Toggles the caller's like on a listed post and returns the new state.
-          No body is read.
+          Toggles the caller's like on a published post or reply and returns the
+          new state. No body is read.
         heading: like-or-unlike-a-post
       - content: >-
-          Adds a reply to a listed post. The caller needs a public profile. A
-          post holds at most 500 replies.
-        heading: reply-to-a-post
+          Returns a post or reply with the posts above it, the news story or
+          catalog entry its thread hangs from, and the first page of its direct
+          replies, oldest first. Each reply comes with its oldest two answers. A
+          reply is shown wherever its thread is. A post that starts a thread is
+          shown only while its author's profile is public, or to its author.
+          With a session, `liked` says whether the viewer liked each post, and
+          replies the viewer reported are left out.
+        heading: get-a-post-and-its-thread
+      - content: >-
+          Deletes one of the caller's own posts or replies. A post that replies
+          hang from stays in its thread with `gone` set to `deleted` and no
+          content; any other post is removed. The parent's `replyCount` drops by
+          one.
+        heading: delete-your-post-or-reply
+      - content: >-
+          Returns one page of a post's direct replies, oldest first, each with
+          its oldest two answers. Use it for more replies of a post, or for the
+          rest of the answers to a reply. With a session, `liked` says whether
+          the viewer liked each reply, and replies the viewer reported are left
+          out.
+        heading: list-replies-to-a-post
+      - content: >-
+          Returns a published news story or catalog entry as the head of its
+          thread, with one page of its direct replies, oldest first. Each reply
+          comes with its oldest two answers. To reply, send `target` to `POST
+          /api/community/feed`. With a session, `liked` says whether the viewer
+          liked each reply, and replies the viewer reported are left out.
+        heading: list-replies-to-a-news-story-or-entry
       - content: >-
           Returns published projects of public profiles, newest first. `q`
           matches title, tagline, description and tags.
@@ -125,8 +171,10 @@ _openapi:
           skills. Each profile has the count of its listed projects.
         heading: list-builder-profiles
       - content: >-
-          Returns one public profile with its listed projects and recent posts.
-          Email addresses are never included.
+          Returns one public profile with its listed projects, recent posts and
+          recent replies. Each reply comes with the post or item it answers.
+          With a session, `liked` says whether the viewer liked each post. Email
+          addresses are never included.
         heading: get-a-public-profile
       - content: >-
           Returns the caller's profile, public or not, and every project of the
@@ -173,7 +221,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/community/feed","method":"get"},{"path":"/api/community/feed","method":"post"},{"path":"/api/community/feed/{postId}/like","method":"post"},{"path":"/api/community/feed/{postId}/comments","method":"post"},{"path":"/api/community/projects","method":"get"},{"path":"/api/community/projects","method":"post"},{"path":"/api/community/projects/{projectId}","method":"get"},{"path":"/api/community/talent","method":"get"},{"path":"/api/community/people/{handle}","method":"get"},{"path":"/api/community/profile/self","method":"get"},{"path":"/api/community/profile/self","method":"put"},{"path":"/api/community/events","method":"get"},{"path":"/api/community/events","method":"post"},{"path":"/api/community/events/{eventId}","method":"get"},{"path":"/api/community/events/{eventId}/join","method":"post"},{"path":"/api/community/events/{eventId}/leave","method":"post"}]} showTitle showDescription />
+      <Comp document="updatenight-public" webhooks={[]} operations={[{"path":"/api/community/feed","method":"get"},{"path":"/api/community/feed","method":"post"},{"path":"/api/community/feed/{postId}/like","method":"post"},{"path":"/api/community/posts/{postId}","method":"get"},{"path":"/api/community/posts/{postId}","method":"delete"},{"path":"/api/community/posts/{postId}/replies","method":"get"},{"path":"/api/community/items/{type}/{id}/replies","method":"get"},{"path":"/api/community/projects","method":"get"},{"path":"/api/community/projects","method":"post"},{"path":"/api/community/projects/{projectId}","method":"get"},{"path":"/api/community/talent","method":"get"},{"path":"/api/community/people/{handle}","method":"get"},{"path":"/api/community/profile/self","method":"get"},{"path":"/api/community/profile/self","method":"put"},{"path":"/api/community/events","method":"get"},{"path":"/api/community/events","method":"post"},{"path":"/api/community/events/{eventId}","method":"get"},{"path":"/api/community/events/{eventId}/join","method":"post"},{"path":"/api/community/events/{eventId}/leave","method":"post"}]} showTitle showDescription />
     </>
   );
 }

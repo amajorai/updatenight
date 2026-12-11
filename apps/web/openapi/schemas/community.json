@@ -11,27 +11,25 @@
     },
     "required": ["handle", "name"]
   },
-  "CommunityComment": {
+  "ReplyTarget": {
     "type": "object",
+    "description": "The news story or catalog entry a thread hangs from.",
     "properties": {
-      "id": {
-        "type": "string"
-      },
-      "author": {
-        "$ref": "#/components/schemas/CommunityAuthor"
-      },
-      "body": {
-        "type": "string"
-      },
-      "createdAt": {
+      "itemId": {
         "type": "string",
-        "format": "date-time"
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "Id of the news story or catalog entry."
+      },
+      "itemType": {
+        "type": "string",
+        "enum": ["news", "entry"]
       }
     },
-    "required": ["id", "author", "body", "createdAt"]
+    "required": ["itemId", "itemType"]
   },
   "CommunityPost": {
     "type": "object",
+    "description": "A post or a reply. A reply is a post with type `reply`.",
     "properties": {
       "id": {
         "type": "string"
@@ -42,19 +40,14 @@
       "body": {
         "type": "string"
       },
-      "comments": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/CommunityComment"
-        },
-        "description": "The latest five replies."
-      },
-      "commentCount": {
-        "type": "integer"
-      },
       "createdAt": {
         "type": "string",
         "format": "date-time"
+      },
+      "gone": {
+        "type": "string",
+        "enum": ["deleted", "unavailable"],
+        "description": "Set only in threads, on a post that shows no content. `deleted`: its author deleted it, but replies still hang from it. `unavailable`: it is hidden, gone or not the viewer's to see. Such a post has an empty author, body and tags, and no likes."
       },
       "liked": {
         "type": "boolean",
@@ -65,7 +58,19 @@
       },
       "projectId": {
         "type": "string",
-        "description": "The project the post is about, when set."
+        "description": "The project the post is about, when set. Replies have none."
+      },
+      "replyCount": {
+        "type": "integer",
+        "description": "Direct replies to this post."
+      },
+      "replyToId": {
+        "type": ["string", "null"],
+        "description": "The post this one answers. Null for a post that starts a thread and for a reply straight to a news story or catalog entry."
+      },
+      "rootId": {
+        "type": ["string", "null"],
+        "description": "The first post of the thread. Null for a thread's first post and for any reply in a thread under a news story or catalog entry."
       },
       "tags": {
         "type": "array",
@@ -73,21 +78,34 @@
           "type": "string"
         }
       },
+      "target": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ReplyTarget"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The news story or catalog entry the reply's thread hangs from. Null otherwise."
+      },
       "type": {
         "type": "string",
-        "enum": ["launch", "build-update", "discussion"]
+        "enum": ["launch", "build-update", "discussion", "reply"]
       }
     },
     "required": [
       "id",
       "author",
       "body",
-      "comments",
-      "commentCount",
       "createdAt",
       "liked",
       "likeCount",
+      "replyCount",
+      "replyToId",
+      "rootId",
       "tags",
+      "target",
       "type"
     ]
   },
@@ -114,10 +132,13 @@
   },
   "CommunityPostInput": {
     "type": "object",
+    "description": "A new post, or a reply. `replyToId` answers a published post, in that post's thread. `target` answers a published news story or catalog entry, straight under it. Send at most one of the two.",
     "properties": {
       "type": {
         "type": "string",
-        "enum": ["launch", "build-update", "discussion"]
+        "enum": ["launch", "build-update", "discussion"],
+        "default": "discussion",
+        "description": "Ignored for a reply, which always has type `reply`."
       },
       "body": {
         "type": "string",
@@ -138,33 +159,32 @@
       "projectId": {
         "type": "string",
         "pattern": "^[a-fA-F0-9]{24}$",
-        "description": "A published project the post is about."
-      }
-    },
-    "required": ["type", "body"]
-  },
-  "CommunityCommentInput": {
-    "type": "object",
-    "properties": {
-      "body": {
+        "description": "A listed project the post is about. Ignored for a reply."
+      },
+      "replyToId": {
         "type": "string",
-        "minLength": 1,
-        "maxLength": 800
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "The published post to answer. Makes the post a reply in that post's thread."
+      },
+      "target": {
+        "$ref": "#/components/schemas/ReplyTarget"
       }
     },
     "required": ["body"]
   },
-  "CommunityCommentResult": {
+  "CommunityPostCreated": {
     "type": "object",
     "properties": {
-      "commentCount": {
-        "type": "integer"
+      "id": {
+        "type": "string",
+        "pattern": "^[a-fA-F0-9]{24}$",
+        "description": "Id of the new post."
       },
-      "comment": {
-        "$ref": "#/components/schemas/CommunityComment"
+      "post": {
+        "$ref": "#/components/schemas/CommunityPost"
       }
     },
-    "required": ["commentCount", "comment"]
+    "required": ["id", "post"]
   },
   "LikeResult": {
     "type": "object",
@@ -178,6 +198,158 @@
       }
     },
     "required": ["liked", "likeCount"]
+  },
+  "ThreadItem": {
+    "type": "object",
+    "description": "A news story or catalog entry, as the head of its replies.",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "description": "The entry's kind, such as tool, MCP server or skill. Entries only."
+      },
+      "path": {
+        "type": "string",
+        "description": "The item's own page on Update Night."
+      },
+      "publishedAt": {
+        "type": "string",
+        "format": "date-time",
+        "description": "When the story was posted. News only, when known."
+      },
+      "source": {
+        "type": "string",
+        "description": "The story's source name, or its host name. News only."
+      },
+      "summary": {
+        "type": "string"
+      },
+      "target": {
+        "$ref": "#/components/schemas/ReplyTarget"
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": ["path", "target", "title"]
+  },
+  "ThreadReply": {
+    "type": "object",
+    "description": "A direct reply in a thread, with the first answers to it.",
+    "properties": {
+      "moreReplies": {
+        "type": "integer",
+        "description": "Answers to the reply that are not in `preview`."
+      },
+      "post": {
+        "$ref": "#/components/schemas/CommunityPost"
+      },
+      "preview": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CommunityPost"
+        },
+        "description": "The oldest two answers to the reply, at most."
+      }
+    },
+    "required": ["moreReplies", "post", "preview"]
+  },
+  "ThreadRepliesPage": {
+    "type": "object",
+    "description": "One page of direct replies, oldest first. A deleted reply keeps its place while it has answers.",
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ThreadReply"
+        }
+      },
+      "limit": {
+        "type": "integer"
+      },
+      "page": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": ["items", "limit", "page", "total"]
+  },
+  "PostThreadResult": {
+    "type": "object",
+    "description": "A post's own page: the posts above it, the post and its replies.",
+    "properties": {
+      "ancestors": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CommunityPost"
+        },
+        "description": "The posts above this one, the thread's first post first. At most 30. When a post above cannot be shown, the list starts at it, with `gone` set to `unavailable`."
+      },
+      "item": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ThreadItem"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The news story or catalog entry the thread hangs from. Null when there is none or it is no longer published."
+      },
+      "post": {
+        "$ref": "#/components/schemas/CommunityPost"
+      },
+      "replies": {
+        "$ref": "#/components/schemas/ThreadRepliesPage"
+      }
+    },
+    "required": ["ancestors", "item", "post", "replies"]
+  },
+  "ItemRepliesResult": {
+    "type": "object",
+    "description": "The replies under a news story or catalog entry.",
+    "properties": {
+      "item": {
+        "$ref": "#/components/schemas/ThreadItem"
+      },
+      "replies": {
+        "$ref": "#/components/schemas/ThreadRepliesPage"
+      }
+    },
+    "required": ["item", "replies"]
+  },
+  "ProfileReply": {
+    "type": "object",
+    "description": "A reply as a profile lists it, with the post or item it answers.",
+    "properties": {
+      "item": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ThreadItem"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The news story or catalog entry the reply answers, when it answers one directly and it is still published."
+      },
+      "parent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CommunityPost"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The post the reply answers. Null when it answers an item. A post that cannot be shown has `gone` set."
+      },
+      "reply": {
+        "$ref": "#/components/schemas/CommunityPost"
+      }
+    },
+    "required": ["item", "parent", "reply"]
   },
   "CommunityProject": {
     "type": "object",

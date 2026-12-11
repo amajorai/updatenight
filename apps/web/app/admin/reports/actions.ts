@@ -17,9 +17,10 @@ export interface ReportPreview {
 	authorName?: string;
 	body?: string;
 	componentSlug?: string;
+	/** A post or reply its author deleted while replies hang from it. */
+	deleted?: boolean;
 	kind?: string;
 	name?: string;
-	postAuthorHandle?: string;
 	slug?: string;
 	sourceUrl?: string;
 	status?: string;

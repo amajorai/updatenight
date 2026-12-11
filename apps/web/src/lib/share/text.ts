@@ -49,6 +49,7 @@ const VISITOR_LEADS: Record<SharePageKind, (name: string) => string> = {
 	news: (name) => `${name}, via Update Night`,
 	list: (name) => `${name} on Update Night`,
 	stack: (name) => `${name}, a stack on Update Night`,
+	post: (name) => `${name} on Update Night`,
 };
 
 /**
@@ -66,7 +67,10 @@ export function shareText({
 	tagline?: string | null;
 }): string {
 	const lead = VISITOR_LEADS[kind](cleanShareLine(name));
-	return kind === "list" || kind === "news" || kind === "person"
+	return kind === "list" ||
+		kind === "news" ||
+		kind === "person" ||
+		kind === "post"
 		? clampText(`${lead}.`, SHARE_TEXT_MAX)
 		: withTagline(lead, tagline);
 }
@@ -108,4 +112,5 @@ export const SHARE_KIND_LABELS: Record<SharePageKind, string> = {
 	news: "story",
 	list: "list",
 	stack: "stack",
+	post: "post",
 };

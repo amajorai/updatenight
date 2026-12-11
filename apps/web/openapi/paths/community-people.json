@@ -86,8 +86,16 @@
       "operationId": "getPerson",
       "tags": ["Community"],
       "summary": "Get a public profile",
-      "description": "Returns one public profile with its listed projects and recent posts. Email addresses are never included.",
-      "security": [],
+      "description": "Returns one public profile with its listed projects, recent posts and recent replies. Each reply comes with the post or item it answers. With a session, `liked` says whether the viewer liked each post. Email addresses are never included.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
       "parameters": [
         {
           "name": "handle",

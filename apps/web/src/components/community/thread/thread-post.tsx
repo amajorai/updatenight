@@ -1,0 +1,275 @@
+"use client";
+
+import type { CommunityPost } from "@updatenight/types";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
+import { cn } from "@updatenight/ui/lib/utils";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { MouseEvent, ReactNode } from "react";
+import { useMemo } from "react";
+import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
+import { TimeAgo } from "@/src/components/time-ago";
+import { postMedia } from "@/src/lib/media";
+import { AttachmentCarousel } from "../attachment-carousel/attachment-carousel";
+import { DoubleTapLike } from "../double-tap-like";
+import { PostBody } from "../post-body";
+import {
+	LikeButton,
+	PostShareButton,
+	ReplyLink,
+	usePostLike,
+} from "./post-actions";
+import { PostMenu } from "./post-menu";
+import { postPath, REPLY_EVENT, THREAD_LINE } from "./thread-model";
+
+/** Who reads the thread: null for a visitor. */
+export interface ThreadViewer {
+	/** Their public handle; null until they set up a builder profile. */
+	handle: string | null;
+	image?: string | null;
+	name: string;
+}
+
+/**
+ * How a post sits in a thread: above the focused post, as the focused post,
+ * as a direct reply, or as an answer to a reply, one step in.
+ */
+export type ThreadPostVariant = "ancestor" | "focused" | "reply" | "nested";
+
+const INTERACTIVE = "a, button, summary, input, textarea, [role='menuitem']";
+
+/**
+ * A tap on the row, away from its links and buttons and not the end of a
+ * text selection, opens the post's page, as on Threads and X.
+ */
+function useOpenOnTap(href: string, enabled: boolean) {
+	const router = useRouter();
+	if (!enabled) {
+		return;
+	}
+	return (event: MouseEvent<HTMLElement>) => {
+		const target = event.target as Element;
+		if (target.closest(INTERACTIVE) || window.getSelection()?.toString()) {
+			return;
+		}
+		// An answer sits inside the reply it answers: only the answer opens.
+		event.stopPropagation();
+		if (event.metaKey || event.ctrlKey) {
+			window.open(href, "_blank", "noopener");
+			return;
+		}
+		router.push(href);
+	};
+}
+
+/** The reply button of the focused post brings the reply box up. */
+function askForReply(event: MouseEvent<HTMLAnchorElement>) {
+	event.preventDefault();
+	window.dispatchEvent(new Event(REPLY_EVENT));
+}
+
+/** The place of a post that was deleted or is hidden, in its thread. */
+function GonePost({
+	children,
+	gone,
+	line,
+	variant,
+}: {
+	children?: ReactNode;
+	gone: NonNullable<CommunityPost["gone"]>;
+	line: boolean;
+	variant: ThreadPostVariant;
+}) {
+	const small = variant === "nested";
+	return (
+		<div className="flex gap-3">
+			<div className="flex shrink-0 flex-col items-center">
+				<span
+					aria-hidden="true"
+					className={cn("rounded-full bg-frame", small ? "size-8" : "size-10")}
+				/>
+				{line && <span aria-hidden="true" className={THREAD_LINE} />}
+			</div>
+			<div className={cn("min-w-0 flex-1", line ? "pb-6" : "pb-2")}>
+				<p
+					className={cn(
+						"text-[14px] text-foreground/45",
+						small ? "pt-1.5" : "pt-2.5"
+					)}
+				>
+					{gone === "deleted"
+						? "This post was deleted."
+						: "This post isn't available."}
+				</p>
+				{children}
+			</div>
+		</div>
+	);
+}
+
+function PostHead({
+	menu,
+	post,
+	small,
+}: {
+	menu: ReactNode;
+	post: CommunityPost;
+	small: boolean;
+}) {
+	const person = `/people/${post.author.handle}`;
+	return (
+		<div
+			className={cn(
+				"flex min-w-0 items-center gap-1.5 leading-5",
+				small ? "text-[14px]" : "text-[15px]"
+			)}
+		>
+			<HoverPreview
+				className="truncate font-semibold text-foreground hover:underline"
+				href={person}
+				target={{ handle: post.author.handle, type: "person" }}
+			>
+				{post.author.name}
+			</HoverPreview>
+			<span className="min-w-8 shrink-[9999] truncate text-[14px] text-foreground/45">
+				@{post.author.handle}
+			</span>
+			<span aria-hidden="true" className="text-foreground/30">
+				·
+			</span>
+			<Link
+				className="shrink-0 rounded-sm text-[14px] text-foreground/45 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+				href={postPath(post.id)}
+			>
+				<TimeAgo className="cursor-pointer" value={post.createdAt} />
+			</Link>
+			{menu}
+		</div>
+	);
+}
+
+/**
+ * One post in a thread, as Threads shows it: the picture on the left with
+ * a thin line down to the next post when they belong together, the name,
+ * the words and the buttons on the right. No box: the line and the space
+ * hold the thread together. Every post here is a whole post, with likes,
+ * replies, sharing and its own page.
+ */
+export function ThreadPost({
+	children,
+	line = false,
+	onGone,
+	post,
+	variant,
+	viewer,
+}: {
+	/** Shown under the buttons, in the same column: the first answers. */
+	children?: ReactNode;
+	/** Draws the line from the picture down to the next post. */
+	line?: boolean;
+	/** The post was deleted or reported here. */
+	onGone?: () => void;
+	post: CommunityPost;
+	variant: ThreadPostVariant;
+	viewer: ThreadViewer | null;
+}) {
+	const href = postPath(post.id);
+	const focused = variant === "focused";
+	const small = variant === "nested";
+	const like = usePostLike(post, viewer !== null, href);
+	const openOnTap = useOpenOnTap(href, !(focused || post.gone));
+	const media = useMemo(() => postMedia([], post.body), [post.body]);
+
+	if (post.gone) {
+		return (
+			<GonePost gone={post.gone} line={line} variant={variant}>
+				{children}
+			</GonePost>
+		);
+	}
+
+	const mine = Boolean(viewer?.handle && viewer.handle === post.author.handle);
+	const body = (
+		<PostBody
+			body={post.body}
+			className={cn(
+				"text-foreground/85 [&_blockquote]:bg-frame",
+				focused && "text-[17px] leading-relaxed",
+				small && "text-[14.5px]"
+			)}
+		/>
+	);
+
+	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: the time is the keyboard's link to the same page
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: a tap on the row is a shortcut to the time's link
+		<article
+			className={cn("flex gap-3", openOnTap && "cursor-pointer")}
+			data-post-id={post.id}
+			onClick={openOnTap}
+		>
+			<div className="flex shrink-0 flex-col items-center">
+				<HoverPreview
+					aria-label={`View ${post.author.name}'s profile`}
+					className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					href={`/people/${post.author.handle}`}
+					target={{ handle: post.author.handle, type: "person" }}
+				>
+					<UserAvatar
+						className={small ? "size-8" : "size-10"}
+						name={post.author.name}
+					/>
+				</HoverPreview>
+				{line && <span aria-hidden="true" className={THREAD_LINE} />}
+			</div>
+			<div className={cn("min-w-0 flex-1", line ? "pb-5" : "pb-1")}>
+				<PostHead
+					menu={
+						<PostMenu
+							className="-my-1.5 -mr-1.5 ml-auto"
+							mine={mine}
+							onGone={onGone ?? (() => undefined)}
+							post={post}
+						/>
+					}
+					post={post}
+					small={small}
+				/>
+				{media.length > 0 && (
+					<div className="mt-3 mb-3">
+						<AttachmentCarousel author={post.author.name} photos={media} />
+					</div>
+				)}
+				{focused ? (
+					<DoubleTapLike
+						className="mt-1.5"
+						disabled={viewer === null}
+						onLike={like.likeOnce}
+					>
+						{body}
+					</DoubleTapLike>
+				) : (
+					<div className="mt-1">{body}</div>
+				)}
+				{post.projectId && (
+					<Link
+						className="mt-2.5 inline-flex h-8 items-center rounded-full bg-frame px-3.5 font-medium text-[13.5px] outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring"
+						href={`/projects/${post.projectId}`}
+					>
+						View the project
+					</Link>
+				)}
+				<div className="mt-1.5 -ml-2 pointer-coarse:-ml-2.5 flex items-center">
+					<LikeButton like={like} />
+					<ReplyLink
+						count={post.replyCount}
+						href={focused ? "#reply" : href}
+						onOpen={focused ? askForReply : undefined}
+					/>
+					<PostShareButton post={post} />
+				</div>
+				{children}
+			</div>
+		</article>
+	);
+}

@@ -183,9 +183,8 @@ export function FeedEntryCard({
 				{authenticated !== undefined && (
 					<ItemActions
 						authenticated={authenticated}
-						author={{ handle: "", name: entry.name }}
+						href={entryHref(entry)}
 						id={entry._id}
-						title={entry.name}
 						type="entry"
 					/>
 				)}

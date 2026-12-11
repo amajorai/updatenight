@@ -1,0 +1,357 @@
+{
+  "/api/community/posts/{postId}": {
+    "get": {
+      "operationId": "getPostThread",
+      "tags": ["Community"],
+      "summary": "Get a post and its thread",
+      "description": "Returns a post or reply with the posts above it, the news story or catalog entry its thread hangs from, and the first page of its direct replies, oldest first. Each reply comes with its oldest two answers. A reply is shown wherever its thread is. A post that starts a thread is shown only while its author's profile is public, or to its author. With a session, `liked` says whether the viewer liked each post, and replies the viewer reported are left out.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the post or reply.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "Page of direct replies, from 1 to 500.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 1
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Direct replies per page, from 1 to 30. Default 20.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 20
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The post's thread.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostThreadResult"
+              }
+            }
+          }
+        },
+        "400": {
+          "$ref": "#/components/responses/ValidationFailed"
+        },
+        "404": {
+          "description": "No post with this id that the caller may see. A deleted post with no replies left is not found either.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Post not found."
+              }
+            }
+          }
+        }
+      }
+    },
+    "delete": {
+      "operationId": "deleteOwnPost",
+      "tags": ["Community"],
+      "summary": "Delete your post or reply",
+      "description": "Deletes one of the caller's own posts or replies. A post that replies hang from stays in its thread with `gone` set to `deleted` and no content; any other post is removed. The parent's `replyCount` drops by one.",
+      "security": [
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the post or reply.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The post was deleted.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deleted": {
+                    "type": "boolean",
+                    "enum": [true]
+                  }
+                },
+                "required": ["deleted"]
+              },
+              "example": {
+                "deleted": true
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/UntrustedOrigin"
+        },
+        "404": {
+          "description": "The id is not valid, or names no post of the caller that is not already deleted.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Post not found."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/community/posts/{postId}/replies": {
+    "get": {
+      "operationId": "listPostReplies",
+      "tags": ["Community"],
+      "summary": "List replies to a post",
+      "description": "Returns one page of a post's direct replies, oldest first, each with its oldest two answers. Use it for more replies of a post, or for the rest of the answers to a reply. With a session, `liked` says whether the viewer liked each reply, and replies the viewer reported are left out.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "postId",
+          "in": "path",
+          "required": true,
+          "description": "Id of the post or reply.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "Page number, from 1 to 500.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 1
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Rows per page, from 1 to 30. Default 20.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 20
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "One page of direct replies.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThreadRepliesPage"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "The query does not match the schema, or the post id is not valid.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                ]
+              },
+              "example": {
+                "error": "Invalid post ID."
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "No published post with this id.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Post not found."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/community/items/{type}/{id}/replies": {
+    "get": {
+      "operationId": "listItemReplies",
+      "tags": ["Community"],
+      "summary": "List replies to a news story or entry",
+      "description": "Returns a published news story or catalog entry as the head of its thread, with one page of its direct replies, oldest first. Each reply comes with its oldest two answers. To reply, send `target` to `POST /api/community/feed`. With a session, `liked` says whether the viewer liked each reply, and replies the viewer reported are left out.",
+      "security": [
+        {},
+        {
+          "bearerAuth": []
+        },
+        {
+          "sessionCookie": []
+        }
+      ],
+      "parameters": [
+        {
+          "name": "type",
+          "in": "path",
+          "required": true,
+          "description": "`news` for a news story, `entry` for a catalog entry.",
+          "schema": {
+            "type": "string",
+            "enum": ["news", "entry"]
+          },
+          "example": "news"
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Id of the news story or catalog entry.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "66db00000000000000000000"
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "Page number, from 1 to 500.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 1
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Rows per page, from 1 to 30. Default 20.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 20
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "The item and one page of its direct replies.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemRepliesResult"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "The query does not match the schema, or the type or id is not valid.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ValidationError"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                ]
+              },
+              "example": {
+                "error": "Invalid item."
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "No published news story or catalog entry with this id.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Error"
+              },
+              "example": {
+                "error": "Not found."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

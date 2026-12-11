@@ -1,0 +1,162 @@
+import { ArrowUpRight } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { AttachmentCarousel } from "@/src/components/community/attachment-carousel/attachment-carousel";
+import { ItemActions } from "@/src/components/community/item-actions";
+import { ItemReplies } from "@/src/components/community/thread/item-replies";
+import { NetworkLayout } from "@/src/components/network-layout";
+import type { NewsStory } from "@/src/components/news/news-card";
+import { OutletLink, outletName } from "@/src/components/news/outlet-link";
+import { TimeAgo } from "@/src/components/time-ago";
+import { isNotFoundError } from "@/src/lib/api-error";
+import { getServerSession } from "@/src/lib/auth-server";
+import { storyMedia } from "@/src/lib/media";
+import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
+import { buildMetadata } from "@/src/lib/seo/metadata";
+import { serverFetch } from "@/src/lib/server-api";
+import { NO_INDEX } from "@/src/lib/site";
+
+type StoryPage = NewsStory & { keyTakeaways?: string[] };
+
+const STORY_ID = /^[a-f\d]{24}$/i;
+
+const getStory = cache(async (id: string): Promise<StoryPage | null> => {
+	if (!STORY_ID.test(id)) {
+		return null;
+	}
+	try {
+		return await serverFetch<StoryPage>(`/api/news/${id}`);
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return null;
+		}
+		throw error;
+	}
+});
+
+export async function generateMetadata({
+	params,
+}: {
+	params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+	const { id } = await params;
+	const story = await getStory(id);
+	if (!story) {
+		return { robots: NO_INDEX, title: "Story not found" };
+	}
+	return {
+		...buildMetadata({
+			description: story.summary,
+			noindex: true,
+			path: newsItemPath(story._id),
+			publishedTime: story.postedAt,
+			title: story.title,
+			type: "article",
+		}),
+		// The story is the source's; its page here is for the talk about it,
+		// so it stays out of search and the news sitemap.
+		robots: NO_INDEX,
+	};
+}
+
+/**
+ * A news story's page on Update Night: the story as the feed shows it, a
+ * little larger, with the link to read it at its source, then what people
+ * here said about it.
+ */
+export default async function NewsStoryPage({
+	params,
+}: {
+	params: Promise<{ id: string }>;
+}) {
+	const { id } = await params;
+	const [story, session] = await Promise.all([
+		getStory(id),
+		getServerSession(),
+	]);
+	if (!story) {
+		notFound();
+	}
+	const media = storyMedia(story);
+	const host = sourceHost(story.sourceUrl);
+	const path = newsItemPath(story._id);
+	const takeaways = story.keyTakeaways?.filter(Boolean) ?? [];
+
+	return (
+		<NetworkLayout active="home">
+			<article className="max-w-[680px]">
+				<p className="flex min-w-0 items-center gap-1.5 text-[14px] text-foreground/45 leading-5">
+					<Link
+						className="shrink-0 font-medium text-foreground/60 hover:text-foreground"
+						href="/news"
+					>
+						News
+					</Link>
+					<span aria-hidden="true" className="text-foreground/30">
+						/
+					</span>
+					<OutletLink
+						className="min-w-0 gap-1.5 font-medium text-foreground"
+						icon={{ className: "rounded-[5px]", size: 18 }}
+						story={story}
+					/>
+					<span aria-hidden="true" className="text-foreground/30">
+						·
+					</span>
+					<TimeAgo className="shrink-0" value={story.postedAt} />
+				</p>
+				<h1 className="mt-3 text-pretty font-semibold text-[26px] text-foreground leading-[1.2] tracking-[-0.01em] sm:text-[30px]">
+					{story.title}
+				</h1>
+				{media.length > 0 && (
+					<div className="mt-4">
+						<AttachmentCarousel
+							author={outletName(story)}
+							eager
+							photos={media}
+						/>
+					</div>
+				)}
+				{story.summary && (
+					<p className="mt-4 text-[16.5px] text-foreground/75 leading-relaxed">
+						{story.summary}
+					</p>
+				)}
+				{takeaways.length > 0 && (
+					<ul className="mt-4 space-y-2 text-[15.5px] text-foreground/70 leading-relaxed">
+						{takeaways.map((point) => (
+							<li className="flex gap-3" key={point}>
+								<span className="mt-[0.7em] size-1.5 shrink-0 rounded-full bg-foreground/30" />
+								{point}
+							</li>
+						))}
+					</ul>
+				)}
+				<a
+					className="un-more-out mt-5 inline-flex h-9 max-w-full items-center gap-1.5 rounded-full bg-frame px-4 font-medium text-[14px] text-foreground outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring"
+					href={withRef(story.sourceUrl)}
+					rel="noopener noreferrer"
+					target="_blank"
+				>
+					<span className="truncate">Read on {host ?? outletName(story)}</span>
+					<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+				</a>
+				<ItemActions
+					authenticated={session !== null}
+					href={path}
+					id={story._id}
+					returnTo={path}
+					type="news"
+				/>
+			</article>
+			<ItemReplies
+				className="mt-8 border-border border-t pt-6"
+				id={story._id}
+				itemType="news"
+				label={outletName(story)}
+			/>
+		</NetworkLayout>
+	);
+}

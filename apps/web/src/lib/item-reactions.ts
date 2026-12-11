@@ -5,14 +5,14 @@ import { apiGet } from "@/src/lib/api";
 export type ReactionItemType = "news" | "entry";
 
 export interface ItemReactionSummary {
-	commentCount: number;
 	likeCount: number;
 	liked: boolean;
+	replyCount: number;
 }
 
 /** A row nobody liked or answered yet: the API leaves it out. */
 const UNTOUCHED: ItemReactionSummary = {
-	commentCount: 0,
+	replyCount: 0,
 	liked: false,
 	likeCount: 0,
 };

@@ -4,14 +4,13 @@ import {
 	BUILD_PROJECT_TYPES,
 	BUILDER_ACCOUNT_TYPES,
 	COMMUNITY_POST_TYPES,
+	REPLY_TARGET_TYPES,
 } from "@updatenight/types";
 import { z } from "zod";
 
 const MAX_TAGS = 8;
 const MAX_SKILLS = 12;
 const MAX_URL_LENGTH = 2048;
-// Replies live inside the post document, so their number is capped.
-export const MAX_COMMENTS_PER_POST = 500;
 
 const webUrlSchema = z
 	.string()
@@ -86,13 +85,33 @@ export const postInputSchema = z.object({
 	type: z.enum(COMMUNITY_POST_TYPES),
 });
 
-export const commentInputSchema = z.object({
-	body: z.string().trim().min(1).max(800),
-	/** The reply this one answers, when it answers a reply. */
-	parentId: z
-		.string()
-		.regex(/^[a-f0-9]{24}$/i)
-		.optional(),
+const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
+
+/**
+ * A new post on the feed, or a reply: a post that answers another post
+ * (`replyToId`) or a news story or catalog entry (`target`). A reply takes
+ * the type "reply", whatever type the request names.
+ */
+export const newPostInputSchema = postInputSchema
+	.extend({
+		replyToId: objectIdSchema.optional(),
+		target: z
+			.object({
+				itemId: objectIdSchema,
+				itemType: z.enum(REPLY_TARGET_TYPES),
+			})
+			.optional(),
+		type: z.enum(COMMUNITY_POST_TYPES).default("discussion"),
+	})
+	.refine((input) => !(input.replyToId && input.target), {
+		message: "A reply answers a post or an item, not both.",
+		path: ["target"],
+	});
+
+/** One page of a thread's direct replies. */
+export const threadQuerySchema = z.object({
+	limit: z.coerce.number().int().min(1).max(30).default(20),
+	page: z.coerce.number().int().min(1).max(500).default(1),
 });
 
 const eventFieldsSchema = z.object({
@@ -178,5 +197,6 @@ export const eventQuerySchema = z.object({
 export type PublicProfileInput = z.infer<typeof publicProfileInputSchema>;
 export type ProjectInput = z.infer<typeof projectInputSchema>;
 export type PostInput = z.infer<typeof postInputSchema>;
+export type NewPostInput = z.infer<typeof newPostInputSchema>;
 export type EventInput = z.infer<typeof eventInputSchema>;
 export type AdminEventPatch = z.infer<typeof adminEventPatchSchema>;

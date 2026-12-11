@@ -18,6 +18,7 @@ export const state = {
 	sponsorshipSlots: {},
 	communityEvents: [],
 	communityPosts: [],
+	communityReplies: [],
 	publicNews: [],
 	brands: [],
 	claims: [],

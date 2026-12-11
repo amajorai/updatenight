@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { sessionMiddleware } from "./middleware/auth.ts";
 import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { admin } from "./routes/admin.ts";
+import { adminMail } from "./routes/admin-mail.ts";
 import { agent } from "./routes/agent.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
@@ -80,6 +81,9 @@ app.route("/feed", forYouFeed);
 app.route("/me", me);
 // Mounted in front of the admin routes; it carries the same admin guard.
 app.route("/admin/referrals", adminReferrals);
+// Mounted in front of the admin routes; it carries the admin guard itself,
+// behind its own "not configured" answer.
+app.route("/admin/mail", adminMail);
 app.route("/admin", admin);
 app.route("/billing", billing);
 app.route("/ingest", ingest);

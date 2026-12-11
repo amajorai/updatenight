@@ -4,6 +4,7 @@ import { ArrowLeft, Code2, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ItemReplies } from "@/src/components/community/thread/item-replies";
 import { ComponentPreview } from "@/src/components/component-preview";
 import { JsonLd } from "@/src/components/json-ld";
 import { PageHeader } from "@/src/components/page-header";
@@ -262,6 +263,12 @@ export default async function ComponentPage({
 					)}
 				</aside>
 			</div>
+			<ItemReplies
+				className="mt-14"
+				id={String(component._id)}
+				itemType="entry"
+				label={component.name}
+			/>
 		</PageShell>
 	);
 }

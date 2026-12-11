@@ -123,30 +123,22 @@ export const publicProfile = {
 	websiteUrl: "https://ada.example",
 };
 
-export function comment(n: number) {
-	return {
-		_id: id(`comment-${n}`),
-		authorHandle: `h${n}`,
-		authorId: `author-${n}`,
-		authorName: `N${n}`,
-		body: `reply ${n}`,
-		createdAt: NOW,
-	};
-}
-
 export const storedPost = {
 	_id: id(POST_ID),
 	authorHandle: "ada-builds",
 	authorId: "user-1",
 	authorName: "Ada",
 	body: "Shipped",
-	comments: [1, 2, 3, 4, 5, 6, 7].map(comment),
 	createdAt: NOW,
 	likedBy: ["user-1", "user-2"],
 	ownerPublic: true,
 	projectId: undefined,
+	replyCount: 7,
+	replyToId: null,
+	rootId: null,
 	status: "published",
 	tags: ["ai"],
+	target: null,
 	type: "build-update",
 };
 

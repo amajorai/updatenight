@@ -21,18 +21,18 @@ export interface StoredReport {
 	targetType: ReportTarget;
 }
 
+/**
+ * What a review shows of a reported target. Posts and replies share a shape:
+ * a reply is a post, and a reply reported before replies became posts keeps
+ * its id, so its report finds it as a post.
+ */
 export type ReportPreview =
 	| {
 			authorHandle: string;
 			authorName: string;
 			body: string;
+			deleted?: boolean;
 			status: string;
-	  }
-	| {
-			authorHandle: string;
-			authorName: string;
-			body: string;
-			postAuthorHandle: string;
 	  }
 	| { sourceUrl: string; title: string }
 	| { componentSlug?: string; kind: string; name: string; slug: string };
@@ -102,19 +102,12 @@ export function groupReports(
 	);
 }
 
-interface StoredComment {
-	_id: { toString(): string };
-	authorHandle: string;
-	authorName: string;
-	body: string;
-}
-
 interface StoredPost {
 	_id: { toString(): string };
 	authorHandle: string;
 	authorName: string;
 	body: string;
-	comments?: StoredComment[];
+	deletedAt?: Date | null;
 	status: string;
 }
 
@@ -140,9 +133,8 @@ function idsOf(groups: ReportGroup[], types: ReportTarget[]): string[] {
 		if (!types.includes(group.targetType)) {
 			continue;
 		}
-		const id = group.targetType === "reply" ? group.postId : group.targetId;
-		if (id && isObjectId(id)) {
-			ids.add(id);
+		if (isObjectId(group.targetId)) {
+			ids.add(group.targetId);
 		}
 	}
 	return [...ids];
@@ -153,28 +145,15 @@ function previewOf(
 	posts: Map<string, StoredPost>,
 	others: Map<string, ReportPreview>
 ): ReportPreview | null {
-	if (group.targetType === "post") {
+	if (group.targetType === "post" || group.targetType === "reply") {
 		const post = posts.get(group.targetId);
 		return post
 			? {
 					authorHandle: post.authorHandle,
 					authorName: post.authorName,
 					body: clip(post.body),
+					...(post.deletedAt ? { deleted: true } : {}),
 					status: post.status,
-				}
-			: null;
-	}
-	if (group.targetType === "reply") {
-		const post = group.postId ? posts.get(group.postId) : undefined;
-		const reply = post?.comments?.find(
-			(comment) => comment._id.toString() === group.targetId
-		);
-		return post && reply
-			? {
-					authorHandle: reply.authorHandle,
-					authorName: reply.authorName,
-					body: clip(reply.body),
-					postAuthorHandle: post.authorHandle,
 				}
 			: null;
 	}
@@ -195,7 +174,7 @@ export async function withPreviews(
 	const [posts, stories, entries] = await Promise.all([
 		postIds.length > 0
 			? CommunityPost.find({ _id: { $in: postIds } })
-					.select("authorName authorHandle body status comments")
+					.select("authorName authorHandle body deletedAt status")
 					.lean<StoredPost[]>()
 			: [],
 		newsIds.length > 0

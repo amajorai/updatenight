@@ -1,16 +1,26 @@
 import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
-import type { CommunityPostType } from "@updatenight/types";
+import type { CommunityPostType, ReplyTargetType } from "@updatenight/types";
+import {
+	type PublicPost,
+	publicPost,
+} from "../routes/community-public-shapes.ts";
 import { LISTED, publicProfileOf } from "../routes/community-visibility.ts";
 import { overWriteBudget } from "../routes/community-write-budget.ts";
-import { type PostInput, postInputSchema } from "./community-schemas.ts";
+import {
+	type NewPostInput,
+	type PostInput,
+	postInputSchema,
+} from "./community-schemas.ts";
+import { THREAD_STARTS, threadItemOf } from "./community-threads.ts";
 
 /**
  * The writes of a member's own community posts, shared by the feed route
  * (`POST /community/feed`) and the agent tools. Every rule of a post lives
  * here once: the public profile, the listed project, the write budget and
  * the input schema. Edits and deletes only ever reach posts whose author is
- * the given user.
+ * the given user. A reply is a post too; the own-post edits reach only
+ * posts that start a thread, while a delete reaches replies as well.
  */
 
 export type PostWriteRefusal =
@@ -47,15 +57,67 @@ function ownPost(
 		id: post._id.toString(),
 		body: post.body,
 		tags: [...post.tags],
-		type: post.type,
+		// Own-post reads keep to thread starts, which never have type "reply".
+		type: post.type as CommunityPostType,
 	};
 }
 
-/** Creates a post by the user, as the feed composer does. */
+/** What a new post answers, read from the post or item it names. */
+interface ReplyPlace {
+	parentId: string | null;
+	rootId: string | null;
+	target: { itemId: string; itemType: ReplyTargetType } | null;
+}
+
+/**
+ * Where a reply goes: under the post it answers, in that post's thread, or
+ * straight under a news story or catalog entry. Throws when the post or
+ * item is gone. Deleted posts take no new replies.
+ */
+async function replyPlaceOf(
+	input: Pick<Partial<NewPostInput>, "replyToId" | "target">
+): Promise<ReplyPlace | null> {
+	if (input.target) {
+		const { itemId, itemType } = input.target;
+		if (!(await threadItemOf(itemType, itemId))) {
+			throw new PostWriteError("not_found", "Not found.");
+		}
+		return { parentId: null, rootId: null, target: { itemId, itemType } };
+	}
+	if (!input.replyToId) {
+		return null;
+	}
+	const { CommunityPost } = await import("@updatenight/db");
+	const parent = await CommunityPost.findOne({
+		_id: input.replyToId,
+		status: "published",
+		deletedAt: null,
+	})
+		.select("_id rootId target")
+		.lean<Pick<CommunityPostRecord, "_id" | "rootId" | "target"> | null>();
+	if (!parent) {
+		throw new PostWriteError("not_found", "Post not found.");
+	}
+	const parentId = parent._id.toString();
+	const target = parent.target
+		? { itemId: parent.target.itemId, itemType: parent.target.itemType }
+		: null;
+	// A thread under an item has the item, not a post, at its root.
+	return {
+		parentId,
+		rootId: target ? null : (parent.rootId ?? parentId),
+		target,
+	};
+}
+
+/**
+ * Creates a post by the user, as the feed composer does, or a reply when
+ * the input names a post or an item to answer.
+ */
 export async function createCommunityPost(
 	userId: string,
-	input: PostInput
-): Promise<{ id: string }> {
+	input: PostInput | NewPostInput
+): Promise<{ id: string; post: PublicPost }> {
 	const { CommunityPost, ShowcaseProject } = await import("@updatenight/db");
 	const profile = await publicProfileOf(userId);
 	if (!profile) {
@@ -64,7 +126,8 @@ export async function createCommunityPost(
 			"Create a public profile before posting."
 		);
 	}
-	if (input.projectId) {
+	const place = await replyPlaceOf(input as Partial<NewPostInput>);
+	if (input.projectId && !place) {
 		const project = await ShowcaseProject.findOne({
 			_id: input.projectId,
 			...LISTED,
@@ -73,7 +136,8 @@ export async function createCommunityPost(
 			throw new PostWriteError("project_not_found", "Project not found.");
 		}
 	}
-	if (await overWriteBudget("post", userId)) {
+	// Replies spend the reply budget, posts the post budget.
+	if (await overWriteBudget(place ? "comment" : "post", userId)) {
 		throw new PostWriteError("too_many_writes", "Too many requests");
 	}
 	const post = await CommunityPost.create({
@@ -82,11 +146,24 @@ export async function createCommunityPost(
 		authorName: profile.displayName,
 		ownerPublic: profile.isPublic,
 		body: input.body,
-		projectId: input.projectId,
 		tags: input.tags,
-		type: input.type,
+		...(place
+			? {
+					replyToId: place.parentId,
+					rootId: place.rootId,
+					target: place.target,
+					type: "reply",
+				}
+			: { projectId: input.projectId, type: input.type ?? "discussion" }),
 	});
-	return { id: post._id.toString() };
+	if (place?.parentId) {
+		await CommunityPost.updateOne(
+			{ _id: place.parentId },
+			{ $inc: { replyCount: 1 } }
+		);
+	}
+	const saved = post.toObject() as CommunityPostRecord;
+	return { id: saved._id.toString(), post: publicPost(saved, userId) };
 }
 
 /** One of the user's own posts, or null when it is not theirs or is gone. */
@@ -99,7 +176,7 @@ export async function findOwnPost(
 	}
 	const { CommunityPost } = await import("@updatenight/db");
 	const post = await CommunityPost.findOne(
-		{ _id: postId, authorId: userId },
+		{ _id: postId, authorId: userId, ...THREAD_STARTS },
 		OWN_POST_FIELDS
 	).lean<Pick<CommunityPostRecord, "_id" | "body" | "tags" | "type"> | null>();
 	return post ? ownPost(post) : null;
@@ -111,7 +188,10 @@ export async function listOwnPosts(
 	limit: number
 ): Promise<OwnPost[]> {
 	const { CommunityPost } = await import("@updatenight/db");
-	const posts = await CommunityPost.find({ authorId: userId }, OWN_POST_FIELDS)
+	const posts = await CommunityPost.find(
+		{ authorId: userId, ...THREAD_STARTS },
+		OWN_POST_FIELDS
+	)
 		.sort({ createdAt: -1, _id: -1 })
 		.limit(limit)
 		.lean<Pick<CommunityPostRecord, "_id" | "body" | "tags" | "type">[]>();
@@ -153,6 +233,7 @@ export async function replaceOwnPostContent(
 		{
 			_id: postId,
 			authorId: userId,
+			...THREAD_STARTS,
 			body: expected.body,
 			tags: expected.tags,
 			type: expected.type,
@@ -162,7 +243,42 @@ export async function replaceOwnPostContent(
 	return result.matchedCount === 1;
 }
 
-/** Deletes one of the user's posts. False when it is not theirs or gone. */
+type ThreadLinks = Pick<
+	CommunityPostRecord,
+	"_id" | "deletedAt" | "replyToId" | "status"
+>;
+
+/**
+ * Takes one reply off its parent's count, then removes the parent when it is
+ * a deleted post whose last reply this was, and so on up the thread.
+ */
+async function releaseParent(parentId: string | null | undefined) {
+	const { CommunityPost } = await import("@updatenight/db");
+	let nextId = parentId ?? null;
+	while (nextId && isObjectId(nextId)) {
+		const parent = await CommunityPost.findOneAndUpdate(
+			{ _id: nextId },
+			{ $inc: { replyCount: -1 } },
+			{ new: true }
+		)
+			.select("_id deletedAt replyToId status")
+			.lean<ThreadLinks | null>();
+		if (!parent?.deletedAt) {
+			return;
+		}
+		if (await CommunityPost.exists({ replyToId: nextId })) {
+			return;
+		}
+		await CommunityPost.deleteOne({ _id: nextId });
+		nextId = parent.status === "published" ? (parent.replyToId ?? null) : null;
+	}
+}
+
+/**
+ * Deletes one of the user's posts or replies. A post that replies hang from
+ * stays as a "deleted" mark, so the thread keeps its shape; any other post is
+ * removed. False when it is not theirs or is gone.
+ */
 export async function deleteOwnPost(
 	userId: string,
 	postId: string
@@ -171,9 +287,30 @@ export async function deleteOwnPost(
 		return false;
 	}
 	const { CommunityPost } = await import("@updatenight/db");
-	const result = await CommunityPost.deleteOne({
+	const post = await CommunityPost.findOne({
 		_id: postId,
 		authorId: userId,
-	});
-	return result.deletedCount === 1;
+		deletedAt: null,
+	})
+		.select("_id deletedAt replyToId status")
+		.lean<ThreadLinks | null>();
+	if (!post) {
+		return false;
+	}
+	if (await CommunityPost.exists({ replyToId: postId })) {
+		await CommunityPost.updateOne(
+			{ _id: postId },
+			{
+				$set: { body: "", deletedAt: new Date(), likedBy: [], tags: [] },
+				$unset: { projectId: 1 },
+			}
+		);
+	} else {
+		await CommunityPost.deleteOne({ _id: postId });
+	}
+	// A hidden reply was already taken off its parent's count.
+	if (post.status === "published") {
+		await releaseParent(post.replyToId);
+	}
+	return true;
 }

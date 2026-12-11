@@ -8,9 +8,7 @@ import {
 	setSystemTime,
 } from "bun:test";
 import {
-	budgets,
 	calls,
-	comment,
 	findLog,
 	id,
 	NOW,
@@ -20,7 +18,6 @@ import {
 	resetCommunityFixtures,
 	results,
 	send,
-	sequence,
 	session,
 	signedIn,
 	storedPost,
@@ -37,8 +34,10 @@ afterAll(() => {
 
 beforeEach(resetCommunityFixtures);
 
+const THREAD_STARTS = { type: { $ne: "reply" }, deletedAt: null };
+
 describe("community feed", () => {
-	it("lists only published posts of public owners, newest first, paged", async () => {
+	it("lists only published posts of public owners that start threads, newest first, paged", async () => {
 		results["CommunityPost.find"] = [storedPost];
 		results["CommunityPost.countDocuments"] = 41;
 		const response = await send("GET", "/feed?limit=20&page=3");
@@ -48,12 +47,13 @@ describe("community feed", () => {
 		expect(calls["CommunityPost.find"]?.[0]?.[0]).toEqual({
 			status: "published",
 			ownerPublic: true,
+			...THREAD_STARTS,
 		});
 		expect(findLog).toEqual({ limit: 20, skip: 40, sort: { createdAt: -1 } });
 		expect(body).toMatchObject({ limit: 20, page: 3, total: 41 });
 	});
 
-	it("shows the last five replies and the counts, and no account ids", async () => {
+	it("shows the reply and like counts, no replies, and no account ids", async () => {
 		results["CommunityPost.find"] = [storedPost];
 		results["CommunityPost.countDocuments"] = 1;
 		const response = await send("GET", "/feed");
@@ -64,14 +64,15 @@ describe("community feed", () => {
 		expect(post).toMatchObject({
 			id: POST_ID,
 			author: { handle: "ada-builds", name: "Ada" },
-			commentCount: 7,
 			likeCount: 2,
 			liked: false,
+			replyCount: 7,
+			replyToId: null,
+			rootId: null,
+			target: null,
 		});
-		expect(
-			(post?.comments as { body: string }[]).map((reply) => reply.body)
-		).toEqual(["reply 3", "reply 4", "reply 5", "reply 6", "reply 7"]);
-		for (const privateValue of ["user-1", "user-2", "author-1", "author-7"]) {
+		expect(post).not.toHaveProperty("comments");
+		for (const privateValue of ["user-1", "user-2"]) {
 			expect(text).not.toContain(privateValue);
 		}
 	});
@@ -96,7 +97,14 @@ describe("community feed", () => {
 		];
 
 		expect(pipeline[0]).toEqual({
-			$match: { status: "published", ownerPublic: true },
+			$match: { status: "published", ownerPublic: true, ...THREAD_STARTS },
+		});
+		expect(pipeline).toContainEqual({
+			$addFields: {
+				engagement: {
+					$add: [{ $size: "$likedBy" }, { $ifNull: ["$replyCount", 0] }],
+				},
+			},
 		});
 		expect(pipeline).toContainEqual({
 			$sort: { engagement: -1, createdAt: -1 },
@@ -108,6 +116,8 @@ describe("community feed", () => {
 });
 
 describe("likes", () => {
+	const open = { _id: POST_ID, status: "published", deletedAt: null };
+
 	it("needs a signed-in user and a valid post id", async () => {
 		expect((await send("POST", `/feed/${POST_ID}/like`)).status).toBe(401);
 		session.viewer = signedIn;
@@ -115,212 +125,36 @@ describe("likes", () => {
 		expect(calls["CommunityPost.findOne"]).toBeUndefined();
 	});
 
-	it("answers 404 for a post that is not public", async () => {
+	it("answers 404 for a post or reply that is not published or was deleted", async () => {
 		session.viewer = signedIn;
 		const response = await send("POST", `/feed/${POST_ID}/like`);
 
 		expect(response.status).toBe(404);
-		expect(calls["CommunityPost.findOne"]?.[0]?.[0]).toEqual({
-			_id: POST_ID,
-			status: "published",
-			ownerPublic: true,
-		});
-		expect(calls["CommunityPost.findByIdAndUpdate"]).toBeUndefined();
+		expect(calls["CommunityPost.findOne"]?.[0]?.[0]).toEqual(open);
+		expect(calls["CommunityPost.findOneAndUpdate"]).toBeUndefined();
 	});
 
 	it("likes a post the user has not liked and unlikes one they have", async () => {
 		session.viewer = signedIn;
 		results["CommunityPost.findOne"] = { likedBy: ["user-2"] };
-		results["CommunityPost.findByIdAndUpdate"] = {
+		results["CommunityPost.findOneAndUpdate"] = {
 			likedBy: ["user-2", "user-1"],
 		};
 		const liked = await send("POST", `/feed/${POST_ID}/like`);
 
 		expect(await liked.json()).toEqual({ liked: true, likeCount: 2 });
-		expect(calls["CommunityPost.findByIdAndUpdate"]?.[0]?.[1]).toEqual({
-			$addToSet: { likedBy: "user-1" },
-		});
+		expect(calls["CommunityPost.findOneAndUpdate"]?.[0]?.slice(0, 2)).toEqual([
+			open,
+			{ $addToSet: { likedBy: "user-1" } },
+		]);
 
 		results["CommunityPost.findOne"] = { likedBy: ["user-2", "user-1"] };
-		results["CommunityPost.findByIdAndUpdate"] = { likedBy: ["user-2"] };
+		results["CommunityPost.findOneAndUpdate"] = { likedBy: ["user-2"] };
 		const unliked = await send("POST", `/feed/${POST_ID}/like`);
 
 		expect(await unliked.json()).toEqual({ liked: false, likeCount: 1 });
-		expect(calls["CommunityPost.findByIdAndUpdate"]?.[1]?.[1]).toEqual({
+		expect(calls["CommunityPost.findOneAndUpdate"]?.[1]?.[1]).toEqual({
 			$pull: { likedBy: "user-1" },
-		});
-	});
-});
-
-describe("replies", () => {
-	const reply = { body: "  Nice work  " };
-
-	it("needs a public profile before replying, and spends no budget without one", async () => {
-		session.viewer = signedIn;
-		const response = await send("POST", `/feed/${POST_ID}/comments`, reply);
-
-		expect(response.status).toBe(409);
-		expect(budgets.counts.size).toBe(0);
-		expect(calls["CommunityPost.findOneAndUpdate"]).toBeUndefined();
-	});
-
-	it("adds a trimmed reply under the profile name, with the cap in the write", async () => {
-		session.viewer = signedIn;
-		results["BuilderProfile.findOne"] = publicProfile;
-		results["CommunityPost.findOneAndUpdate"] = {
-			comments: [
-				{
-					...comment(1),
-					authorHandle: "ada-builds",
-					authorName: "Ada",
-					body: "Nice work",
-				},
-			],
-		};
-		const response = await send("POST", `/feed/${POST_ID}/comments`, reply);
-		const [filter, update] = calls["CommunityPost.findOneAndUpdate"]?.[0] as [
-			Record<string, unknown>,
-			{ $push: { comments: Record<string, unknown> } },
-		];
-
-		expect(response.status).toBe(201);
-		expect(await response.json()).toMatchObject({
-			commentCount: 1,
-			comment: { author: { handle: "ada-builds", name: "Ada" } },
-		});
-		expect(filter).toMatchObject({
-			_id: POST_ID,
-			ownerPublic: true,
-			status: "published",
-		});
-		const capKey = Object.keys(filter).find((key) =>
-			key.startsWith("comments.")
-		);
-		expect(capKey).toBeDefined();
-		expect(filter[capKey as string]).toEqual({ $exists: false });
-		expect(update.$push.comments).toEqual({
-			authorHandle: "ada-builds",
-			authorId: "user-1",
-			authorName: "Ada",
-			body: "Nice work",
-		});
-	});
-
-	it("answers 409 at the reply limit and 404 for a post that is gone", async () => {
-		session.viewer = signedIn;
-		results["BuilderProfile.findOne"] = publicProfile;
-		results["CommunityPost.exists"] = { _id: POST_ID };
-		const full = await send("POST", `/feed/${POST_ID}/comments`, reply);
-		expect(full.status).toBe(409);
-
-		results["CommunityPost.exists"] = null;
-		const gone = await send("POST", `/feed/${POST_ID}/comments`, reply);
-		expect(gone.status).toBe(404);
-	});
-});
-
-describe("reply likes and the author marks", () => {
-	const COMMENT_ID = "66db00000000000000000009";
-	const path = `/feed/${POST_ID}/comments/${COMMENT_ID}/like`;
-
-	it("marks the replies of the post's author and the ones the author liked, without ids", async () => {
-		session.viewer = { ...signedIn, id: "user-2" } as typeof signedIn;
-		results["CommunityPost.find"] = [
-			{
-				...storedPost,
-				comments: [
-					{ ...comment(1), authorId: "user-1", likedBy: [] },
-					{ ...comment(2), likedBy: ["user-1", "user-2"] },
-					comment(3),
-				],
-			},
-		];
-		const response = await send("GET", "/feed");
-		const text = await response.text();
-		const [post] = (JSON.parse(text) as { items: Record<string, unknown>[] })
-			.items;
-		const replies = post?.comments as Record<string, unknown>[];
-
-		expect(replies[0]).toMatchObject({
-			byAuthor: true,
-			authorLiked: false,
-			likeCount: 0,
-		});
-		expect(replies[1]).toMatchObject({
-			byAuthor: false,
-			authorLiked: true,
-			liked: true,
-			likeCount: 2,
-		});
-		expect(replies[2]).toMatchObject({ authorLiked: false, likeCount: 0 });
-		for (const privateValue of ["user-1", "user-2", "author-2"]) {
-			expect(text).not.toContain(privateValue);
-		}
-	});
-
-	it("needs a signed-in user and valid ids", async () => {
-		expect((await send("POST", path)).status).toBe(401);
-		session.viewer = signedIn;
-		expect(
-			(await send("POST", `/feed/${POST_ID}/comments/nope/like`)).status
-		).toBe(400);
-		expect(calls["CommunityPost.findOne"]).toBeUndefined();
-	});
-
-	it("answers 404 for a reply that is not on a public post", async () => {
-		session.viewer = signedIn;
-		const response = await send("POST", path);
-
-		expect(response.status).toBe(404);
-		expect(calls["CommunityPost.findOne"]?.[0]?.[0]).toEqual({
-			_id: POST_ID,
-			status: "published",
-			ownerPublic: true,
-			"comments._id": COMMENT_ID,
-		});
-		expect(calls["CommunityPost.updateOne"]).toBeUndefined();
-	});
-
-	it("likes and unlikes a reply, and says when the post's author liked it", async () => {
-		session.viewer = signedIn;
-		results["CommunityPost.findOne"] = sequence(
-			{ authorId: "user-1", comments: [{ likedBy: ["user-2"] }] },
-			{ comments: [{ likedBy: ["user-2", "user-1"] }] }
-		);
-		const liked = await send("POST", path);
-
-		expect(await liked.json()).toEqual({
-			authorLiked: true,
-			liked: true,
-			likeCount: 2,
-		});
-		const [filter, like] = calls["CommunityPost.updateOne"]?.[0] as [
-			Record<string, unknown>,
-			unknown,
-		];
-		expect(filter).toEqual({
-			_id: POST_ID,
-			status: "published",
-			ownerPublic: true,
-			"comments._id": COMMENT_ID,
-		});
-		expect(like).toEqual({ $addToSet: { "comments.$.likedBy": "user-1" } });
-
-		resetCommunityFixtures();
-		session.viewer = signedIn;
-		results["CommunityPost.findOne"] = sequence(
-			{ authorId: "user-1", comments: [{ likedBy: ["user-2", "user-1"] }] },
-			{ comments: [{ likedBy: ["user-2"] }] }
-		);
-		const unliked = await send("POST", path);
-
-		expect(await unliked.json()).toEqual({
-			authorLiked: false,
-			liked: false,
-			likeCount: 1,
-		});
-		expect(calls["CommunityPost.updateOne"]?.[0]?.[1]).toEqual({
-			$pull: { "comments.$.likedBy": "user-1" },
 		});
 	});
 });

@@ -21,7 +21,7 @@ import {
 import { TimeAgo } from "@/src/components/time-ago";
 import { useCardSignals } from "@/src/lib/for-you-signals";
 import { storyMedia } from "@/src/lib/media";
-import { sourceHost, withRef } from "@/src/lib/news";
+import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 import { ItemActions } from "./item-actions";
@@ -183,9 +183,8 @@ export function FeedNewsCard({
 				{authenticated !== undefined && (
 					<ItemActions
 						authenticated={authenticated}
-						author={{ handle: "", name: outletName(story) }}
+						href={newsItemPath(story._id)}
 						id={story._id}
-						title={story.title}
 						type="news"
 					/>
 				)}

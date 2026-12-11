@@ -133,6 +133,7 @@ export function resetMockState() {
 		{ ...seedCommunityEvent, tags: [...seedCommunityEvent.tags] },
 	];
 	state.communityPosts = [];
+	state.communityReplies = [];
 	state.publicNews = [
 		{
 			...seedNews,

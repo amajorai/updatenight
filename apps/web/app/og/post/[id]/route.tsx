@@ -1,0 +1,47 @@
+import type { PostThreadResult } from "@updatenight/types";
+import { notFound } from "next/navigation";
+import { postExcerpt } from "@/src/components/community/thread/thread-model";
+import { isNotFoundError } from "@/src/lib/api-error";
+import { publicFetch } from "@/src/lib/public-api";
+import { renderSiteImage } from "../../og-image";
+
+// Native takumi core can only run on the Node.js runtime.
+export const runtime = "nodejs";
+// A post can be edited away or deleted, so its card is rebuilt every hour.
+export const revalidate = 3600;
+
+const OBJECT_ID = /^[a-f\d]{24}$/i;
+
+async function fetchPost(id: string) {
+	if (!OBJECT_ID.test(id)) {
+		return null;
+	}
+	try {
+		const result = await publicFetch<PostThreadResult>(
+			`/api/community/posts/${id}?limit=1`,
+			{ revalidate }
+		);
+		return result.post;
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return null;
+		}
+		throw error;
+	}
+}
+
+/** The share card of a post or a reply: who wrote it and its first words. */
+export async function GET(
+	_req: Request,
+	{ params }: { params: Promise<{ id: string }> }
+) {
+	const { id } = await params;
+	const post = await fetchPost(id);
+	if (!post || post.gone) {
+		notFound();
+	}
+	return renderSiteImage({
+		subtitle: postExcerpt(post.body, 140) || `@${post.author.handle}`,
+		title: post.author.name,
+	});
+}
