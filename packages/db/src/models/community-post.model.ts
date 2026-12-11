@@ -2,23 +2,37 @@ import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
-/** A reply, as posts and the automatic feed rows (news, tools) keep them. */
-export const commentSchema = new Schema(
+/** Every value a post's `type` can hold; replies are posts of type "reply". */
+export const COMMUNITY_POST_RECORD_TYPES = [
+	"launch",
+	"build-update",
+	"discussion",
+	"reply",
+] as const;
+
+/** The automatic feed rows (news, catalog entries) a thread can hang from. */
+const replyTargetSchema = new Schema(
 	{
-		authorId: { type: String, required: true },
-		authorHandle: { type: String, required: true },
-		authorName: { type: String, required: true },
-		body: { type: String, required: true, trim: true, maxlength: 800 },
-		createdAt: { type: Date, default: Date.now },
-		// Replies saved before reply likes have no list; they read as liked by nobody.
-		likedBy: { type: [String], default: [] },
-		// The reply this one answers. Threads are one level deep, as on
-		// Instagram: an answer to an answer joins the first reply's thread.
-		parentId: { type: String },
+		itemType: { type: String, enum: ["news", "entry"], required: true },
+		itemId: { type: String, required: true },
 	},
-	{ _id: true, versionKey: false }
+	{ _id: false, versionKey: false }
 );
 
+/** Where a post came from, for the replies the replies migration moved in. */
+const migratedFromSchema = new Schema(
+	{
+		kind: { type: String, enum: ["post", "item"], required: true },
+		containerId: { type: String, required: true },
+	},
+	{ _id: false, versionKey: false }
+);
+
+/**
+ * A post on the community feed. A reply is a post too: it names the post it
+ * answers (`replyToId`) and its thread's first post (`rootId`), or, in a
+ * thread under a news story or a tool, the item it hangs from (`target`).
+ */
 const communityPostSchema = new Schema(
 	{
 		authorId: { type: String, required: true, index: true },
@@ -27,14 +41,21 @@ const communityPostSchema = new Schema(
 		ownerPublic: { type: Boolean, required: true, default: true },
 		type: {
 			type: String,
-			enum: ["launch", "build-update", "discussion"],
+			enum: COMMUNITY_POST_RECORD_TYPES,
 			required: true,
 		},
-		body: { type: String, required: true, trim: true, maxlength: 2000 },
+		// Empty only on a deleted post kept so its replies stay in their thread.
+		body: { type: String, default: "", trim: true, maxlength: 2000 },
 		projectId: { type: String },
 		tags: { type: [String], default: [] },
 		likedBy: { type: [String], default: [] },
-		comments: { type: [commentSchema], default: [] },
+		replyToId: { type: String, default: null },
+		rootId: { type: String, default: null },
+		target: { type: replyTargetSchema, default: null },
+		// Direct replies that are published and not deleted.
+		replyCount: { type: Number, default: 0 },
+		deletedAt: { type: Date, default: null },
+		migratedFrom: { type: migratedFromSchema, default: undefined },
 		status: {
 			type: String,
 			enum: ["published", "hidden"],
@@ -50,6 +71,13 @@ communityPostSchema.index({
 	ownerPublic: 1,
 	likedBy: 1,
 	createdAt: -1,
+});
+communityPostSchema.index({ rootId: 1, createdAt: 1 });
+communityPostSchema.index({ replyToId: 1, createdAt: 1 });
+communityPostSchema.index({
+	"target.itemType": 1,
+	"target.itemId": 1,
+	createdAt: 1,
 });
 
 const CommunityPost =

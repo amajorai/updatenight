@@ -53,34 +53,98 @@ export interface ShowcaseProject {
 	type: BuildProjectType;
 }
 
-export interface CommunityComment {
-	author: CommunityAuthor;
-	/** The author of the post liked this reply. */
-	authorLiked?: boolean;
-	body: string;
-	/** The reply was written by the author of the post. */
-	byAuthor?: boolean;
-	createdAt: string;
-	id: string;
-	likeCount?: number;
-	/** The viewer liked this reply. */
-	liked?: boolean;
-	/** The first reply of the thread this one answers; none for a reply to the post. */
-	parentId?: string;
+/** What a post is: one of the composer's kinds, or a reply in a thread. */
+export type CommunityPostKind = CommunityPostType | "reply";
+
+/** The automatic feed rows a thread can hang from. */
+export const REPLY_TARGET_TYPES = ["news", "entry"] as const;
+export type ReplyTargetType = (typeof REPLY_TARGET_TYPES)[number];
+
+/** The news story or catalog entry a thread hangs from. */
+export interface ReplyTarget {
+	itemId: string;
+	itemType: ReplyTargetType;
 }
 
 export interface CommunityPost {
 	author: CommunityAuthor;
 	body: string;
-	commentCount: number;
-	comments: CommunityComment[];
 	createdAt: string;
+	/**
+	 * Why the post shows no content: its author deleted it but replies still
+	 * hang from it, or it is hidden or gone. Only threads carry such posts.
+	 */
+	gone?: "deleted" | "unavailable";
 	id: string;
 	likeCount: number;
 	liked: boolean;
 	projectId?: string;
+	/** Direct replies to this post. */
+	replyCount: number;
+	/** The post this one answers; null for a post that starts a thread. */
+	replyToId: string | null;
+	/** The first post of the thread; null for a thread's first post. */
+	rootId: string | null;
 	tags: string[];
-	type: CommunityPostType;
+	/** The item a reply's thread hangs from, when it hangs from one. */
+	target: ReplyTarget | null;
+	type: CommunityPostKind;
+}
+
+/** A news story or catalog entry, as the head of its replies. */
+export interface ThreadItem {
+	/** The entry's kind (tool, MCP server, skill); entries only. */
+	kind?: string;
+	/** The item's own page on Update Night. */
+	path: string;
+	publishedAt?: string;
+	/** The story's source, as a host name; news only. */
+	source?: string;
+	summary?: string;
+	target: ReplyTarget;
+	title: string;
+}
+
+/** A direct reply in a thread, with the first answers to it. */
+export interface ThreadReply {
+	/** Answers to the reply not in `preview`. */
+	moreReplies: number;
+	post: CommunityPost;
+	/** The oldest one or two answers to the reply. */
+	preview: CommunityPost[];
+}
+
+/** One page of a post's (or an item's) direct replies, oldest first. */
+export interface ThreadRepliesPage {
+	items: ThreadReply[];
+	limit: number;
+	page: number;
+	total: number;
+}
+
+/** A post's own page: the chain above it, the post, its replies. */
+export interface PostThreadResult {
+	/** The posts above the focused one, the thread's first post first. */
+	ancestors: CommunityPost[];
+	/** The item the thread hangs from, when it hangs from one. */
+	item: ThreadItem | null;
+	post: CommunityPost;
+	replies: ThreadRepliesPage;
+}
+
+/** The replies under a news story or catalog entry. */
+export interface ItemRepliesResult {
+	item: ThreadItem;
+	replies: ThreadRepliesPage;
+}
+
+/** A reply as a profile lists it: under the post it answers. */
+export interface ProfileReply {
+	/** The item the reply answers, when it answers one directly. */
+	item: ThreadItem | null;
+	/** The post the reply answers; null when it answers an item. */
+	parent: CommunityPost | null;
+	reply: CommunityPost;
 }
 
 export interface BuildEvent {
@@ -116,4 +180,6 @@ export interface PublicPersonResult {
 	posts: CommunityPost[];
 	profile: PublicBuilderProfile;
 	projects: ShowcaseProject[];
+	/** The person's latest replies, each under the post it answers. */
+	replies: ProfileReply[];
 }
