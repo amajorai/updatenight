@@ -1,0 +1,267 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CatalogEntryKind } from "@updatenight/types";
+import {
+	AdminPageHeader as PageHeader,
+	AdminPageMeta as PageMeta,
+} from "@updatenight/ui/components/admin/admin-page";
+import { Badge } from "@updatenight/ui/components/badge";
+import { Button } from "@updatenight/ui/components/button";
+import { EmptyState } from "@updatenight/ui/components/empty";
+import { useState } from "react";
+import { toast } from "sonner";
+import { entryHref } from "@/src/lib/catalog-entry";
+import type {
+	ReportAction,
+	ReportGroupRow,
+	ReportStatus,
+	ReportTargetType,
+} from "./actions";
+import { fetchReportsAction, resolveReportAction } from "./actions";
+
+const REPORTS_QUERY_KEY = ["admin", "reports"] as const;
+
+const STATUSES: { label: string; value: ReportStatus }[] = [
+	{ label: "Open", value: "open" },
+	{ label: "Resolved", value: "resolved" },
+	{ label: "Dismissed", value: "dismissed" },
+];
+
+const TYPE_LABELS: Record<ReportTargetType, string> = {
+	post: "Post",
+	reply: "Reply",
+	news: "News",
+	entry: "Entry",
+};
+
+const TYPE_COLORS: Record<ReportTargetType, string> = {
+	post: "bg-sky-500/15 text-sky-400",
+	reply: "bg-violet-500/15 text-violet-400",
+	news: "bg-amber-500/15 text-amber-400",
+	entry: "bg-emerald-500/15 text-emerald-400",
+};
+
+const DONE_MESSAGES: Record<ReportAction, string> = {
+	dismiss: "Reports dismissed.",
+	resolve: "Reports resolved.",
+	hide: "Hidden and resolved.",
+};
+
+/** Where the admin can see the reported target, or null when it is gone. */
+function targetHref(row: ReportGroupRow): string | null {
+	const preview = row.preview;
+	if (!preview) {
+		return null;
+	}
+	switch (row.targetType) {
+		case "post":
+			return preview.authorHandle ? `/people/${preview.authorHandle}` : null;
+		case "reply":
+			return preview.postAuthorHandle
+				? `/people/${preview.postAuthorHandle}`
+				: null;
+		case "news":
+			return preview.sourceUrl ?? null;
+		case "entry":
+			return preview.kind && preview.slug
+				? entryHref({
+						kind: preview.kind as CatalogEntryKind,
+						slug: preview.slug,
+						componentSlug: preview.componentSlug,
+					})
+				: null;
+		default:
+			return null;
+	}
+}
+
+/** The line that names the reported target. */
+function previewTitle(row: ReportGroupRow): string {
+	const preview = row.preview;
+	if (!preview) {
+		return "Target no longer exists";
+	}
+	if (row.targetType === "news") {
+		return preview.title ?? "Untitled story";
+	}
+	if (row.targetType === "entry") {
+		return `${preview.name ?? preview.slug ?? row.targetId} (${preview.kind ?? "entry"})`;
+	}
+	const hidden = preview.status === "hidden" ? " · hidden" : "";
+	return `${preview.authorName ?? "Unknown"} @${preview.authorHandle ?? "?"}${hidden}`;
+}
+
+function ReportCard({
+	onAction,
+	row,
+}: {
+	onAction: (row: ReportGroupRow, action: ReportAction) => void;
+	row: ReportGroupRow;
+}) {
+	const href = targetHref(row);
+	const canHide = row.targetType === "post" || row.targetType === "reply";
+	const external = row.targetType === "news";
+	return (
+		<li className="flex flex-col gap-3 rounded-2xl border border-border p-4">
+			<div className="flex flex-wrap items-center gap-2">
+				<Badge
+					className={`border-transparent ${TYPE_COLORS[row.targetType]}`}
+					variant="outline"
+				>
+					{TYPE_LABELS[row.targetType]}
+				</Badge>
+				<span className="font-medium text-sm">
+					{row.count} {row.count === 1 ? "report" : "reports"}
+				</span>
+				{Object.entries(row.reasons).map(([reason, count]) => (
+					<Badge key={reason} variant="outline">
+						{reason}
+						{count > 1 ? ` ×${count}` : ""}
+					</Badge>
+				))}
+				<span className="ml-auto text-muted-foreground text-xs">
+					{new Date(row.lastReportedAt).toLocaleString()}
+				</span>
+			</div>
+			<div className="flex flex-col gap-1">
+				{href ? (
+					<a
+						className="text-sm hover:underline"
+						href={href}
+						rel="noopener noreferrer"
+						target="_blank"
+					>
+						{previewTitle(row)}
+						{external ? " ↗" : ""}
+					</a>
+				) : (
+					<span className="text-muted-foreground text-sm">
+						{previewTitle(row)}
+					</span>
+				)}
+				{row.preview?.body && (
+					<p className="whitespace-pre-wrap text-muted-foreground text-sm">
+						{row.preview.body}
+					</p>
+				)}
+			</div>
+			{row.notes.length > 0 && (
+				<ul className="flex flex-col gap-1 border-border border-l-2 pl-3">
+					{row.notes.map((note) => (
+						<li className="text-xs" key={`${note.at}-${note.note}`}>
+							<span className="text-muted-foreground">{note.reason}: </span>
+							{note.note}
+						</li>
+					))}
+				</ul>
+			)}
+			{row.status === "open" && (
+				<div className="flex flex-wrap gap-2">
+					<Button
+						onClick={() => onAction(row, "dismiss")}
+						size="sm"
+						variant="outline"
+					>
+						Dismiss
+					</Button>
+					<Button
+						onClick={() => onAction(row, "resolve")}
+						size="sm"
+						variant="secondary"
+					>
+						Resolve
+					</Button>
+					{canHide && (
+						<Button
+							onClick={() => onAction(row, "hide")}
+							size="sm"
+							variant="destructive"
+						>
+							Hide
+						</Button>
+					)}
+				</div>
+			)}
+		</li>
+	);
+}
+
+export function ReportsList({ items }: { items: ReportGroupRow[] }) {
+	const queryClient = useQueryClient();
+	const [status, setStatus] = useState<ReportStatus>("open");
+	const queryKey = [...REPORTS_QUERY_KEY, status];
+
+	const { data = [], isPending } = useQuery({
+		queryKey,
+		queryFn: () => fetchReportsAction(status),
+		initialData: status === "open" ? items : undefined,
+	});
+
+	async function act(row: ReportGroupRow, action: ReportAction) {
+		const sameTarget = (other: ReportGroupRow) =>
+			other.targetType === row.targetType && other.targetId === row.targetId;
+		queryClient.setQueryData<ReportGroupRow[]>(queryKey, (prev) =>
+			(prev ?? []).filter((other) => !sameTarget(other))
+		);
+		const result = await resolveReportAction(
+			row.targetType,
+			row.targetId,
+			action
+		);
+		queryClient.invalidateQueries({ queryKey: REPORTS_QUERY_KEY });
+		if (!result.ok) {
+			toast.error(result.error ?? "Update failed.");
+			return;
+		}
+		if (action === "hide" && !result.hidden) {
+			toast.success("Resolved. Nothing was hidden: edit the target by hand.");
+			return;
+		}
+		toast.success(DONE_MESSAGES[action]);
+	}
+
+	const total = data.reduce((sum, row) => sum + row.count, 0);
+
+	return (
+		<div className="flex min-h-0 flex-1 flex-col gap-6">
+			<PageHeader
+				actions={
+					<PageMeta>
+						{data.length} {data.length === 1 ? "target" : "targets"} · {total}{" "}
+						{total === 1 ? "report" : "reports"}
+					</PageMeta>
+				}
+				title="Reports"
+			/>
+			<div className="flex items-center gap-2">
+				{STATUSES.map((option) => (
+					<Button
+						aria-pressed={status === option.value}
+						key={option.value}
+						onClick={() => setStatus(option.value)}
+						size="sm"
+						variant={status === option.value ? "secondary" : "ghost"}
+					>
+						{option.label}
+					</Button>
+				))}
+			</div>
+			{isPending && <p className="text-muted-foreground text-sm">Loading…</p>}
+			{!isPending && data.length === 0 && (
+				<EmptyState title="No reports to review" />
+			)}
+			{data.length > 0 && (
+				<ul className="flex flex-col gap-3">
+					{data.map((row) => (
+						<ReportCard
+							key={`${row.targetType}:${row.targetId}`}
+							onAction={act}
+							row={row}
+						/>
+					))}
+				</ul>
+			)}
+		</div>
+	);
+}

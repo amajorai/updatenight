@@ -4,10 +4,10 @@ import type { CommunityAuthor, CommunityComment } from "@updatenight/types";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Heart, Reply } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { TimeAgo } from "@/src/components/time-ago";
 import { apiPost } from "@/src/lib/api";
@@ -61,14 +61,15 @@ function ReplyBody({
 		<p className="whitespace-pre-wrap break-words text-[14px] text-foreground/75 leading-relaxed">
 			{mentionParts(body, known).map((part, index) =>
 				part.kind === "mention" ? (
-					<Link
+					<HoverPreview
 						className="font-medium text-foreground hover:underline"
 						href={`/people/${part.handle}`}
 						// biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
 						key={index}
+						target={{ handle: part.handle, type: "person" }}
 					>
 						{part.text}
-					</Link>
+					</HoverPreview>
 				) : (
 					part.text
 				)
@@ -99,13 +100,14 @@ function ReplyAvatar({ reply }: { reply: ThreadReply }) {
 		return <UserAvatar className="size-7 shrink-0" name={reply.author.name} />;
 	}
 	return (
-		<Link
+		<HoverPreview
 			aria-label={`View ${reply.author.name}'s profile`}
 			className="size-7 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			href={`/people/${reply.author.handle}`}
+			target={{ handle: reply.author.handle, type: "person" }}
 		>
 			<UserAvatar className="size-7" name={reply.author.name} />
-		</Link>
+		</HoverPreview>
 	);
 }
 
@@ -122,12 +124,13 @@ function ReplyHead({ reply }: { reply: ThreadReply }) {
 						{reply.author.name}
 					</span>
 				) : (
-					<Link
+					<HoverPreview
 						className="truncate font-semibold text-foreground hover:underline"
 						href={`/people/${reply.author.handle}`}
+						target={{ handle: reply.author.handle, type: "person" }}
 					>
 						{reply.author.name}
-					</Link>
+					</HoverPreview>
 				)}
 				{reply.byAuthor && <span className={AUTHOR_BADGE}>Author</span>}
 			</span>

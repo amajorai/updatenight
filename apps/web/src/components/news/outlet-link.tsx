@@ -1,8 +1,8 @@
 import type { NewsOutlet } from "@updatenight/types";
 import { cn } from "@updatenight/ui/lib/utils";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { CARD_INLINE_LINK } from "@/src/components/card-inline-link";
+import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { sourceIconUrl } from "@/src/lib/news";
 import { publisherHref } from "@/src/lib/publisher-counts";
 
@@ -111,13 +111,14 @@ export function OutletLink({
 		);
 	}
 	return (
-		<Link
+		<HoverPreview
 			aria-hidden={mouseOnly || undefined}
 			className={cn(CARD_INLINE_LINK, layout)}
 			href={outletHref(story.outlet)}
 			tabIndex={mouseOnly ? -1 : undefined}
+			target={{ slug: story.outlet.slug, type: "publisher" }}
 		>
 			{content}
-		</Link>
+		</HoverPreview>
 	);
 }

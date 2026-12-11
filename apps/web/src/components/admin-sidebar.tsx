@@ -64,6 +64,7 @@ const adminGroups: { label: string | null; links: AdminLink[] }[] = [
 		label: "Community",
 		links: [
 			{ label: "Challenges", href: "/admin/events" },
+			{ label: "Reports", href: "/admin/reports" },
 			{ label: "Requests", href: "/admin/requests" },
 			{ label: "Users", href: "/admin/users" },
 			{ label: "Referrals", href: "/admin/referrals" },

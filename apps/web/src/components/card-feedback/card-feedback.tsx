@@ -8,7 +8,7 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { cn } from "@updatenight/ui/lib/utils";
-import { Check, EyeOff, MoreHorizontal, ThumbsUp } from "lucide-react";
+import { Check, EyeOff, Flag, MoreHorizontal, ThumbsUp } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -21,6 +21,7 @@ import {
 	undoFeedback,
 	useSelfLibrary,
 } from "@/src/lib/self-library-store";
+import { ReportDialog, type ReportTarget } from "./report-dialog";
 
 /** How long a leaving card takes to fold away, as in the CSS below. */
 const LEAVE_MS = 220;
@@ -34,6 +35,8 @@ const UNDO_MS = 7000;
 export interface CardFeedback {
 	/** Said "not interested" and done leaving: draw nothing. */
 	gone: boolean;
+	/** Reported: fold the card away for good, with no Undo. */
+	hideReported: () => void;
 	/** The card is on its way out: fold it, then it is gone. */
 	leaving: boolean;
 	/** The person asked for more like it (shown in the menu). */
@@ -156,6 +159,15 @@ export function useCardFeedback(
 		focusLater(`[data-undo-for="${key}"]`);
 	}
 
+	function hideReported() {
+		setNoting(false);
+		setLeaving(true);
+		later(() => {
+			recordFeedback(target, "not-interested", surface);
+			setLeaving(false);
+		}, LEAVE_MS);
+	}
+
 	function moreLikeThis() {
 		recordFeedback(target, "more-like-this", surface);
 		setNoting(true);
@@ -170,6 +182,7 @@ export function useCardFeedback(
 
 	return {
 		gone: record?.action === "not-interested" && !leaving,
+		hideReported,
 		leaving,
 		more: record?.action === "more-like-this",
 		moreLikeThis,
@@ -254,6 +267,7 @@ export function CardFeedbackMenu({
 	feedback,
 	label,
 	reason,
+	report,
 }: {
 	className?: string;
 	feedback: CardFeedback;
@@ -261,34 +275,60 @@ export function CardFeedbackMenu({
 	label: string;
 	/** Why For you shows the row, e.g. "Because you saved Zed". */
 	reason?: string;
+	/** Adds "Report ..." under the two actions, as X and Threads do. */
+	report?: ReportTarget;
 }) {
 	const reasonId = useId();
+	const [reporting, setReporting] = useState(false);
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				aria-label={label}
-				className={cn(CARD_MENU_TRIGGER, className)}
-				data-feedback-trigger={feedback.triggerKey}
-			>
-				<MoreHorizontal aria-hidden="true" className="size-4" />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent
-				align="end"
-				aria-describedby={reason ? reasonId : undefined}
-				className="w-60"
-			>
-				{reason && (
-					<p
-						className="text-pretty px-3 pt-2 pb-1.5 text-[12.5px] text-foreground/55 leading-snug"
-						data-feed-reason=""
-						id={reasonId}
-					>
-						{reason}
-					</p>
-				)}
-				<CardFeedbackItems feedback={feedback} separated={false} />
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<>
+			<DropdownMenu>
+				<DropdownMenuTrigger
+					aria-label={label}
+					className={cn(CARD_MENU_TRIGGER, className)}
+					data-feedback-trigger={feedback.triggerKey}
+				>
+					<MoreHorizontal aria-hidden="true" className="size-4" />
+				</DropdownMenuTrigger>
+				<DropdownMenuContent
+					align="end"
+					aria-describedby={reason ? reasonId : undefined}
+					className="w-60"
+				>
+					{reason && (
+						<p
+							className="text-pretty px-3 pt-2 pb-1.5 text-[12.5px] text-foreground/55 leading-snug"
+							data-feed-reason=""
+							id={reasonId}
+						>
+							{reason}
+						</p>
+					)}
+					<CardFeedbackItems feedback={feedback} separated={false} />
+					{report && (
+						<>
+							<DropdownMenuSeparator />
+							<DropdownMenuItem
+								data-report-item=""
+								onClick={() => setReporting(true)}
+								variant="destructive"
+							>
+								<Flag aria-hidden="true" />
+								Report {report.noun}
+							</DropdownMenuItem>
+						</>
+					)}
+				</DropdownMenuContent>
+			</DropdownMenu>
+			{report && (
+				<ReportDialog
+					onOpenChange={setReporting}
+					onReported={feedback.hideReported}
+					open={reporting}
+					target={report}
+				/>
+			)}
+		</>
 	);
 }
 

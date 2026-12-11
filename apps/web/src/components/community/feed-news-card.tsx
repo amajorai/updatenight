@@ -10,6 +10,7 @@ import {
 	MoreLikeThisNote,
 	useCardFeedback,
 } from "@/src/components/card-feedback/card-feedback";
+import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import type { NewsStory } from "@/src/components/news/news-card";
 import {
 	OutletLink,
@@ -142,6 +143,7 @@ export function FeedNewsCard({
 						feedback={feedback}
 						label="More for this story"
 						reason={reason}
+						report={{ noun: "story", targetId: story._id, targetType: "news" }}
 					/>
 				</div>
 				{media.length > 0 && (
@@ -161,7 +163,9 @@ export function FeedNewsCard({
 						rel="noopener noreferrer"
 						target="_blank"
 					>
-						{story.title}
+						<HoverPreview target={{ id: story._id, type: "news" }}>
+							{story.title}
+						</HoverPreview>
 						<span className="sr-only"> (opens in a new tab)</span>
 					</a>
 				</h3>

@@ -16,6 +16,7 @@ import {
 	useCardFeedback,
 } from "@/src/components/card-feedback/card-feedback";
 import { TAG } from "@/src/components/gallery/gallery-classes";
+import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { TimeAgo } from "@/src/components/time-ago";
@@ -178,21 +179,23 @@ export function FeedPostCard({
 			onClickCapture={signals.onClickCapture}
 			ref={signals.ref}
 		>
-			<Link
+			<HoverPreview
 				aria-label={`View ${initialPost.author.name}'s profile`}
 				className="size-10 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				href={`/people/${initialPost.author.handle}`}
+				target={{ handle: initialPost.author.handle, type: "person" }}
 			>
 				<UserAvatar className="size-10" name={initialPost.author.name} />
-			</Link>
+			</HoverPreview>
 			<div className="min-w-0 flex-1">
 				<div className={FEED_ROW_HEAD}>
-					<Link
+					<HoverPreview
 						className="truncate font-semibold text-foreground hover:underline"
 						href={`/people/${initialPost.author.handle}`}
+						target={{ handle: initialPost.author.handle, type: "person" }}
 					>
 						{initialPost.author.name}
-					</Link>
+					</HoverPreview>
 					<span className="min-w-8 shrink-[9999] truncate text-[14px] text-foreground/45">
 						@{initialPost.author.handle}
 					</span>
@@ -208,6 +211,11 @@ export function FeedPostCard({
 						feedback={feedback}
 						label={`More for ${initialPost.author.name}'s post`}
 						reason={reason}
+						report={{
+							noun: "post",
+							targetId: initialPost.id,
+							targetType: "post",
+						}}
 					/>
 				</div>
 

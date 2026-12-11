@@ -10,6 +10,7 @@ import {
 	postInputSchema,
 } from "../lib/community-schemas.ts";
 import { pageSkip } from "../lib/paged-find.ts";
+import { notReported, reportedPostIds } from "../lib/reported-posts.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { publicComment, publicPost } from "./community-public-shapes.ts";
@@ -23,7 +24,12 @@ community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
 	const { limit, page, sort } = c.req.valid("query");
 	const { CommunityPost } = await import("@updatenight/db");
 	const skip = pageSkip({ limit, page });
-	const filter = { ...LISTED };
+	const viewer = c.get("user");
+	// A post the viewer reported does not come back to them.
+	const filter = {
+		...LISTED,
+		...notReported(await reportedPostIds(viewer?.id)),
+	};
 	const [posts, total] = await Promise.all([
 		sort === "trending"
 			? CommunityPost.aggregate<CommunityPostRecord>([
@@ -46,7 +52,6 @@ community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
 					.lean<CommunityPostRecord[]>(),
 		CommunityPost.countDocuments(filter),
 	]);
-	const viewer = c.get("user");
 	return c.json({
 		items: posts.map((post) => publicPost(post, viewer?.id)),
 		limit,

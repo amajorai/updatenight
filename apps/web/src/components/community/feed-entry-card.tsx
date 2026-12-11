@@ -11,6 +11,7 @@ import {
 	MoreLikeThisNote,
 	useCardFeedback,
 } from "@/src/components/card-feedback/card-feedback";
+import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { PickLogo } from "@/src/components/onboarding/pick-tile";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
 import { useCardSignals } from "@/src/lib/for-you-signals";
@@ -114,7 +115,15 @@ export function FeedEntryCard({
 							className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
 							href={entryHref(entry)}
 						>
-							{entry.name}
+							{entry.kind === "component" ? (
+								entry.name
+							) : (
+								<HoverPreview
+									target={{ kind: entry.kind, slug: entry.slug, type: "entry" }}
+								>
+									{entry.name}
+								</HoverPreview>
+							)}
 						</Link>
 					</h3>
 					<span className="inline-flex h-5 shrink-0 items-center rounded-full bg-frame px-2 font-medium text-[11.5px] text-foreground/65 transition-colors duration-200 group-hover/row:bg-frame-hover">
@@ -125,6 +134,11 @@ export function FeedEntryCard({
 						feedback={feedback}
 						label={`More for ${entry.name}`}
 						reason={reason}
+						report={{
+							noun: entry.kind === "tool" ? "tool" : "listing",
+							targetId: entry._id,
+							targetType: "entry",
+						}}
 					/>
 				</div>
 				<div className="mt-1.5 flex items-start gap-3.5">
