@@ -178,7 +178,7 @@ export function MembersTab({
 														onClick={() => handleRemove(member)}
 													>
 														<UserMinus className="h-3.5 w-3.5" />
-														{isSelf ? "Leave organization" : "Remove member"}
+														{isSelf ? "Leave publisher team" : "Remove member"}
 													</DropdownMenuItem>
 												)}
 											</DropdownMenuGroup>

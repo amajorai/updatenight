@@ -80,7 +80,7 @@ export default async function ClaimPublisherPage({ params }: Props) {
 					</Link>
 				}
 				className="mb-8"
-				subtitle="Your organization manages this page, submits tools and gets a verified badge. A team member reviews each request."
+				subtitle="Your publisher team manages this page, submits tools and gets a verified badge. A team member reviews each request."
 				title={`Claim ${brand.name}`}
 			/>
 			<ClaimForm publisherSlug={slug} />

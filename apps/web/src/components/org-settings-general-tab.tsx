@@ -71,7 +71,7 @@ export function GeneralTab({
 			return;
 		}
 		onOrgUpdated({ name: name.trim() });
-		toast.success("Organization name updated");
+		toast.success("Publisher name updated");
 	}
 
 	async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -147,7 +147,7 @@ export function GeneralTab({
 			toast.error("Failed to delete", { description: error.message });
 			return;
 		}
-		toast.success("Organization deleted");
+		toast.success("Publisher team deleted");
 		await authClient.organization.setActive({ organizationId: null });
 		router.push("/");
 	}
@@ -162,7 +162,7 @@ export function GeneralTab({
 					<div className="flex items-center gap-4">
 						<DropdownMenu>
 							<DropdownMenuTrigger
-								aria-label="Organization logo actions"
+								aria-label="Publisher logo actions"
 								className="shrink-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								disabled={!canManage || logoUploading}
 							>
@@ -216,14 +216,14 @@ export function GeneralTab({
 
 			<Card className="bg-frame" size="sm">
 				<CardHeader>
-					<CardTitle>Organization Name</CardTitle>
+					<CardTitle>Publisher name</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<form className="flex gap-2" onSubmit={handleNameSave}>
 						<Input
 							disabled={!canManage}
 							onChange={(e) => setName(e.target.value)}
-							placeholder="Organization name"
+							placeholder="Publisher name"
 							value={name}
 						/>
 						{canManage && (
@@ -247,9 +247,9 @@ export function GeneralTab({
 					<CardContent>
 						<div className="flex items-center justify-between">
 							<div>
-								<p className="font-medium text-sm">Delete organization</p>
+								<p className="font-medium text-sm">Delete publisher team</p>
 								<p className="mt-0.5 text-muted-foreground text-xs">
-									Permanently deletes the org and all associated data.
+									Permanently deletes this publisher team and all its data.
 								</p>
 							</div>
 							<Button
@@ -268,7 +268,7 @@ export function GeneralTab({
 			<Dialog onOpenChange={setDeleteOpen} open={deleteOpen}>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle>Delete Organization</DialogTitle>
+						<DialogTitle>Delete publisher team</DialogTitle>
 					</DialogHeader>
 					<div className="space-y-3">
 						<p className="text-muted-foreground text-sm">
@@ -291,7 +291,7 @@ export function GeneralTab({
 							onClick={handleDelete}
 							variant="destructive"
 						>
-							{deleting ? "Deleting…" : "Delete Organization"}
+							{deleting ? "Deleting…" : "Delete publisher team"}
 						</Button>
 					</DialogFooter>
 				</DialogContent>

@@ -66,7 +66,7 @@ function menuSections(
 		{
 			href: "/settings/organizations",
 			icon: Building2,
-			label: "Organizations",
+			label: "Publishers",
 		},
 		{ href: "/account", icon: Settings, label: "Settings" }
 	);

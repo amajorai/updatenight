@@ -1,4 +1,4 @@
-import { Check, Globe } from "lucide-react";
+import { Check, Globe, Settings } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -126,7 +126,14 @@ export async function generateMetadata({
 	});
 }
 
-async function checkIsMember(orgId: string): Promise<boolean> {
+/**
+ * The signed-in user's team that runs this publisher, or null. The publisher
+ * and its organization are one publisher: the organization is its team. One
+ * lookup per render serves both the Manage link and the member dashboard.
+ */
+const memberTeam = cache(async function memberTeam(
+	orgId: string
+): Promise<{ id: string; slug: string } | null> {
 	try {
 		const requestHeaders = await headers();
 		const cookie = requestHeaders.get("cookie") ?? "";
@@ -134,11 +141,25 @@ async function checkIsMember(orgId: string): Promise<boolean> {
 		const result = await (authClient.organization as any).list({
 			fetchOptions: { headers: { cookie } },
 		});
-		const orgs = (result?.data ?? []) as { id: string }[];
-		return orgs.some((o) => o.id === orgId);
+		const orgs = (result?.data ?? []) as { id: string; slug: string }[];
+		return orgs.find((o) => o.id === orgId) ?? null;
 	} catch {
-		return false;
+		return null;
 	}
+});
+
+/** "Manage" in the publisher's header, for its team only. */
+async function ManageLink({ orgId }: { orgId: string }) {
+	const team = await memberTeam(orgId);
+	return team ? (
+		<a
+			className={SECONDARY_ACTION}
+			href={`/org/${encodeURIComponent(team.slug)}`}
+		>
+			<Settings aria-hidden="true" className="size-4" />
+			Manage
+		</a>
+	) : null;
 }
 
 async function MemberDashboard({
@@ -148,7 +169,7 @@ async function MemberDashboard({
 	orgId: string;
 	share: Parameters<typeof PublisherShare>[0];
 }) {
-	const isMember = await checkIsMember(orgId);
+	const isMember = !!(await memberTeam(orgId));
 	return isMember ? (
 		<>
 			<PublisherDashboard orgId={orgId} />
@@ -236,6 +257,11 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 							>
 								Claim this publisher
 							</a>
+						)}
+						{publisher.orgId && (
+							<Suspense fallback={null}>
+								<ManageLink orgId={publisher.orgId} />
+							</Suspense>
 						)}
 						<PageShare
 							count={{ kind: "publisher", slug: publisher.slug }}

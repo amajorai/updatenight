@@ -64,7 +64,7 @@ export function GeneralTab({
 			return;
 		}
 		onOrgUpdated({ name: name.trim() });
-		sileo.success({ title: "Organization name updated" });
+		sileo.success({ title: "Publisher name updated" });
 	}
 
 	async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -126,7 +126,7 @@ export function GeneralTab({
 			sileo.error({ title: "Failed to delete", description: error.message });
 			return;
 		}
-		sileo.success({ title: "Organization deleted" });
+		sileo.success({ title: "Publisher team deleted" });
 		await authClient.organization.setActive({ organizationId: null });
 		navigate({ to: "/" });
 	}
@@ -194,13 +194,13 @@ export function GeneralTab({
 			{/* Name */}
 			<Card size="sm">
 				<CardHeader>
-					<CardTitle>Organization Name</CardTitle>
+					<CardTitle>Publisher name</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<form className="flex gap-2" onSubmit={handleNameSave}>
 						<Input
 							disabled={!canEdit}
-							placeholder="Organization name"
+							placeholder="Publisher name"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 						/>
@@ -239,7 +239,7 @@ export function GeneralTab({
 			<Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
 				<DialogContent>
 					<DialogHeader>
-						<DialogTitle>Delete Organization</DialogTitle>
+						<DialogTitle>Delete publisher team</DialogTitle>
 					</DialogHeader>
 					<div className="space-y-3">
 						<p className="text-sm text-muted-foreground">
@@ -258,7 +258,7 @@ export function GeneralTab({
 							variant="destructive"
 							onClick={handleDelete}
 						>
-							{deleting ? "Deleting…" : "Delete Organization"}
+							{deleting ? "Deleting…" : "Delete publisher team"}
 						</Button>
 					</DialogFooter>
 				</DialogContent>

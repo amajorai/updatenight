@@ -217,7 +217,7 @@ export function registerAccessFlows() {
 		await page
 			.getByRole("heading", { name: "Claim Example Publisher" })
 			.waitFor();
-		await page.getByLabel("Organization").selectOption("organization-1");
+		await page.getByLabel("Publisher team").selectOption("organization-1");
 		await page
 			.getByLabel("Note (optional)")
 			.fill("Our team maintains the Example Publisher tools.");
@@ -263,15 +263,15 @@ export function registerAccessFlows() {
 			await page.getByRole("link", { name: "Create one first." }).click();
 			await page.waitForURL(`${webUrl}/settings/organizations`);
 			await page
-				.getByRole("heading", { name: "Organizations", exact: true })
+				.getByRole("heading", { name: "Publishers", exact: true })
 				.waitFor();
-			await page.getByText("No organizations yet", { exact: true }).waitFor();
+			await page.getByText("No publishers yet", { exact: true }).waitFor();
 
 			const organizationMenu = page.getByTestId("organization-index-switcher");
 			await organizationMenu.getByRole("button").click();
-			await page.getByRole("menuitem", { name: "Create Organization" }).click();
+			await page.getByRole("menuitem", { name: "Create publisher" }).click();
 			const createDialog = page.getByRole("dialog", {
-				name: "Create Organization",
+				name: "Create publisher",
 			});
 			await createDialog.getByLabel("Name").fill("Regression Organization");
 			await page.getByText("Slug: regression-organization").waitFor();
@@ -283,7 +283,7 @@ export function registerAccessFlows() {
 			);
 			await createDialog.waitFor({ state: "hidden" });
 			const organizationsList = page.getByRole("region", {
-				name: "Your organizations",
+				name: "Your publishers",
 			});
 			await page.getByRole("link", { name: "Manage", exact: true }).waitFor();
 			await organizationsList

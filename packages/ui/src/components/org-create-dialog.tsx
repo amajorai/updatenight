@@ -70,7 +70,7 @@ export function CreateOrgDialog({
 		});
 		setLoading(false);
 		if (err) {
-			setError(err.message ?? "Failed to create organization");
+			setError(err.message ?? "Failed to create publisher");
 			return;
 		}
 		if (data) {
@@ -84,7 +84,7 @@ export function CreateOrgDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Create Organization</DialogTitle>
+					<DialogTitle>Create publisher</DialogTitle>
 				</DialogHeader>
 				<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
 					<div className="flex flex-col gap-1.5">

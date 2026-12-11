@@ -13,7 +13,7 @@ import { InvitationsTab, MembersTab } from "@/components/org-settings/org-member
 import { type FullOrg, OrgAvatar } from "@/components/org-settings/org-shared";
 
 export const Route = createFileRoute("/org/$slug")({
-	head: () => ({ meta: [{ title: "Organization Settings — Update Night" }] }),
+	head: () => ({ meta: [{ title: "Publisher settings — Update Night" }] }),
 	component: OrgSettingsPage,
 });
 
@@ -58,7 +58,7 @@ function OrgSettingsPage() {
 	if (notFound || !org) {
 		return (
 			<div className="container mx-auto max-w-2xl px-4 py-16 text-center">
-				<p className="text-sm text-muted-foreground">Organization not found.</p>
+				<p className="text-sm text-muted-foreground">Publisher not found.</p>
 			</div>
 		);
 	}
@@ -84,7 +84,7 @@ function OrgSettingsPage() {
 				<OrgAvatar logo={org.logo} name={org.name} size="sm" />
 				<div>
 					<h1 className="font-semibold text-2xl">{org.name}</h1>
-					<p className="text-muted-foreground text-sm">Organization Settings</p>
+					<p className="text-muted-foreground text-sm">Publisher settings</p>
 				</div>
 			</div>
 

@@ -88,7 +88,7 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 		const confirmed = await confirm({
 			title: `Remove ${tool.name ?? tool.url}?`,
 			description:
-				"It is removed from your organization's private list. You can add the URL again later.",
+				"It is removed from your team's private list. You can add the URL again later.",
 			actionLabel: "Remove tool",
 			destructive: true,
 		});
@@ -131,11 +131,11 @@ export function PublisherDashboard({ orgId }: PublisherDashboardProps) {
 	return (
 		<section className={`${MEMBER_PANEL} mt-8 mb-6`}>
 			{confirmDialog}
-			<p className={EYEBROW}>Your organization</p>
+			<p className={EYEBROW}>Your publisher team</p>
 			<h2 className={`${MEMBER_PANEL_TITLE} mt-2`}>Private tools</h2>
 			<p className="mt-3 mb-6 max-w-xl text-[15px] text-foreground/55 leading-relaxed">
-				Tools only visible to your organization. Submit any of them publicly to
-				add to the directory.
+				Tools only visible to your team. Submit any of them publicly to add to
+				the directory.
 			</p>
 
 			<form className="mb-6 flex items-end gap-2" onSubmit={handleAdd}>

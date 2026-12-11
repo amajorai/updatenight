@@ -10,13 +10,22 @@ import {
 	TabsTrigger,
 } from "@updatenight/ui/components/tabs";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
+import { ArrowUpRight, Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { PageHeader } from "@/src/components/page-header";
+import {
+	PRIMARY_ACTION,
+	SECONDARY_ACTION,
+	TAG,
+} from "@/src/components/gallery/gallery-classes";
 import { PageShell } from "@/src/components/page-shell";
 import { authClient } from "@/src/lib/auth-client";
+import {
+	fetchOrgPublishersAction,
+	type OrgPublisherPage,
+} from "@/src/lib/org-publishers";
 import { GeneralTab } from "./org-settings-general-tab";
 import { InvitationsTab, MembersTab } from "./org-settings-members-tab";
 import type { FullOrg } from "./org-settings-types";
@@ -48,6 +57,7 @@ export function OrgSettingsClient() {
 	const slug = params.slug;
 	const { data: session } = authClient.useSession();
 	const [org, setOrg] = useState<FullOrg | null>(null);
+	const [pages, setPages] = useState<OrgPublisherPage[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [notFound, setNotFound] = useState(false);
 
@@ -63,6 +73,9 @@ export function OrgSettingsClient() {
 					setNotFound(true);
 				} else {
 					setOrg(data as FullOrg);
+					fetchOrgPublishersAction((data as FullOrg).id)
+						.then(setPages)
+						.catch(() => setPages([]));
 				}
 			})
 			.finally(() => setLoading(false));
@@ -77,7 +90,7 @@ export function OrgSettingsClient() {
 							Sign in
 						</Link>
 					}
-					description="Sign in to manage organizations."
+					description="Sign in to manage your publisher."
 					title="Sign in required"
 				/>
 			</PageShell>
@@ -93,7 +106,7 @@ export function OrgSettingsClient() {
 			<PageShell width="narrow">
 				<EmptyState
 					description="It may have been deleted, or the link is wrong."
-					title="Organization not found"
+					title="Publisher not found"
 				/>
 			</PageShell>
 		);
@@ -104,8 +117,8 @@ export function OrgSettingsClient() {
 		return (
 			<PageShell width="narrow">
 				<EmptyState
-					description="Ask an owner of this organization to invite you."
-					title="You are not a member of this organization"
+					description="Ask an owner of this publisher to invite you."
+					title="You are not on this publisher's team"
 				/>
 			</PageShell>
 		);
@@ -119,15 +132,7 @@ export function OrgSettingsClient() {
 
 	return (
 		<PageShell className="space-y-4" width="narrow">
-			<PageHeader
-				className="mb-6"
-				title={
-					<span className="flex items-center gap-3">
-						<OrgAvatar logo={org.logo} name={org.name} size="sm" />
-						{org.name}
-					</span>
-				}
-			/>
+			<PublisherHeader org={org} pages={pages} />
 
 			<Tabs defaultValue="general">
 				<TabsList variant="line">
@@ -162,5 +167,71 @@ export function OrgSettingsClient() {
 				</TabsContent>
 			</Tabs>
 		</PageShell>
+	);
+}
+
+/**
+ * The head of the settings page, drawn like the public publisher page: the
+ * organization is the team behind that page, not a separate thing. With a
+ * linked page it shows that page and links to it; without one it offers to
+ * claim one.
+ */
+function PublisherHeader({
+	org,
+	pages,
+}: {
+	org: FullOrg;
+	pages: OrgPublisherPage[];
+}) {
+	const page = pages[0];
+	const name = page?.name ?? org.name;
+	return (
+		<header
+			className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
+			data-testid="publisher-settings-header"
+		>
+			<div className="flex min-w-0 items-center gap-4">
+				<OrgAvatar logo={page?.logo ?? org.logo} name={name} size="lg" />
+				<div className="min-w-0">
+					<h1 className="break-words font-display font-normal text-[36px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[44px]">
+						{name}
+					</h1>
+					<p className="mt-2 flex flex-wrap items-center gap-2 text-[14px] text-foreground/45">
+						{page ? (
+							<>
+								<span>@{page.slug}</span>
+								<span aria-hidden="true">·</span>
+								<span>Publisher settings</span>
+								{page.verified && (
+									<span className={`${TAG} h-6`}>
+										<Check aria-hidden="true" className="size-3" />
+										Verified
+									</span>
+								)}
+							</>
+						) : (
+							<span>Publisher settings · no public page linked yet</span>
+						)}
+					</p>
+				</div>
+			</div>
+			<div className="flex flex-wrap items-center gap-2">
+				{pages.map((p) => (
+					<Link
+						className={SECONDARY_ACTION}
+						href={`/publishers/${encodeURIComponent(p.slug)}`}
+						key={p._id}
+					>
+						{pages.length > 1 ? p.name : "View public page"}
+						<ArrowUpRight aria-hidden="true" className="size-4" />
+					</Link>
+				))}
+				{!page && (
+					<Link className={PRIMARY_ACTION} href="/publishers">
+						Find your page to claim
+					</Link>
+				)}
+			</div>
+		</header>
 	);
 }

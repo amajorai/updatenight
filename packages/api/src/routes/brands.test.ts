@@ -29,7 +29,7 @@ const countPublishedStories = mock(
 let brandListSelect: string | undefined;
 let brandEntriesSelect: string | undefined;
 let brandEntriesFilter: Record<string, unknown> | undefined;
-const listBrands = mock(() => ({
+const listBrands = mock((_filter?: Record<string, unknown>) => ({
 	select(value: string) {
 		brandListSelect = value;
 		return { sort: () => ({ lean: async () => [currentBrand] }) };
@@ -197,6 +197,25 @@ describe("publisher directory workflows", () => {
 		expect(response.status).toBe(401);
 		expect(findBrand).not.toHaveBeenCalled();
 		expect(createClaim).not.toHaveBeenCalled();
+	});
+});
+
+describe("publisher pages of a team", () => {
+	it("lists the pages a team runs for its members", async () => {
+		const response = await brands.request("/by-org/org-1");
+
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual([currentBrand]);
+		expect(listBrands.mock.calls.at(-1)?.[0]).toEqual({ orgId: "org-1" });
+		expect(brandListSelect).toContain("website");
+	});
+
+	it("refuses anyone outside the team, and visitors", async () => {
+		currentMembership = null;
+		expect((await brands.request("/by-org/org-1")).status).toBe(403);
+		currentUser = null;
+		expect((await brands.request("/by-org/org-1")).status).toBe(401);
+		expect(listBrands).not.toHaveBeenCalled();
 	});
 });
 

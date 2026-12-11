@@ -81,6 +81,23 @@ brands.get("/by-id/:id", async (c) => {
 	return c.json(brand);
 });
 
+// GET /brands/by-org/:orgId lists the publisher pages a team runs, for its
+// members. An organization is the team behind a publisher: an approved claim
+// points the publisher's orgId at it.
+brands.get("/by-org/:orgId", requireUserMiddleware(), async (c) => {
+	const user = c.get("user") as { id: string };
+	const { orgId } = c.req.param();
+	if (!(await assertOrgMember(user.id, orgId))) {
+		return c.json({ error: "Forbidden" }, 403);
+	}
+	const { Brand } = await connectedDb();
+	const pages = await Brand.find({ orgId })
+		.select(`${BRAND_LIST_FIELDS} website`)
+		.sort({ name: 1 })
+		.lean();
+	return c.json(pages);
+});
+
 // GET /brands/:slug answers the brand with its published entry and news
 // story counts
 brands.get("/:slug", async (c) => {

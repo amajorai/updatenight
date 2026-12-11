@@ -21,7 +21,7 @@ export function registerOrganizationFlows() {
 				.waitFor();
 
 			await page
-				.getByPlaceholder("Organization name")
+				.getByPlaceholder("Publisher name")
 				.fill("Regression Organization");
 			await page.getByRole("button", { name: "Save", exact: true }).click();
 			await page
@@ -34,7 +34,7 @@ export function registerOrganizationFlows() {
 			);
 
 			await page
-				.getByRole("button", { name: "Organization logo actions" })
+				.getByRole("button", { name: "Publisher logo actions" })
 				.click();
 			await page.getByRole("menuitem", { name: "Change logo" }).click();
 			await page.locator('input[type="file"]').setInputFiles({
@@ -48,7 +48,7 @@ export function registerOrganizationFlows() {
 			);
 			assert.equal(state.organizationLogoUploads.length, 1);
 			await page
-				.getByRole("button", { name: "Organization logo actions" })
+				.getByRole("button", { name: "Publisher logo actions" })
 				.click();
 			await page.getByRole("menuitem", { name: "Remove logo" }).click();
 			await waitForMockState(
@@ -132,10 +132,10 @@ export function registerOrganizationFlows() {
 			await page.getByRole("tab", { name: "General" }).click();
 			await page.getByRole("button", { name: "Delete", exact: true }).click();
 			const deleteDialog = page.getByRole("dialog", {
-				name: "Delete Organization",
+				name: "Delete publisher team",
 			});
 			const deleteButton = deleteDialog.getByRole("button", {
-				name: "Delete Organization",
+				name: "Delete publisher team",
 			});
 			assert.equal(await deleteButton.isDisabled(), true);
 			await deleteDialog
@@ -195,24 +195,26 @@ export function registerOrganizationFlows() {
 			});
 			await page.getByRole("heading", { name: organization.name }).waitFor();
 			assert.equal(
-				await page.getByPlaceholder("Organization name").isDisabled(),
+				await page.getByPlaceholder("Publisher name").isDisabled(),
 				true
 			);
 			assert.equal(
-				await page.getByText("Delete organization", { exact: true }).count(),
+				await page.getByText("Delete publisher team", { exact: true }).count(),
 				0
 			);
 
 			await page.getByRole("tab", { name: "Members" }).click();
 			await page.getByRole("button", { name: "Actions for E2E User" }).click();
 			await page
-				.getByRole("menuitem", { name: "Leave organization" })
+				.getByRole("menuitem", { name: "Leave publisher team" })
 				.waitFor();
 			assert.equal(
 				await page.getByRole("menuitem", { name: "Make admin" }).count(),
 				0
 			);
-			await page.getByRole("menuitem", { name: "Leave organization" }).click();
+			await page
+				.getByRole("menuitem", { name: "Leave publisher team" })
+				.click();
 			await waitForMockState(
 				"the current member to leave",
 				() =>

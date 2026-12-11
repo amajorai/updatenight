@@ -73,14 +73,14 @@ export function ClaimForm({ publisherSlug }: ClaimFormProps) {
 					className="font-medium text-foreground text-sm"
 					htmlFor="org-select"
 				>
-					Organization
+					Publisher team
 				</label>
 				{orgsLoading && (
 					<div className="h-9 animate-pulse rounded-md bg-foreground/5" />
 				)}
 				{!orgsLoading && orgs.length === 0 && (
 					<p className="text-foreground/50 text-sm">
-						You don&apos;t have any organizations yet.{" "}
+						You don&apos;t have a publisher team yet.{" "}
 						<a
 							className="text-foreground underline underline-offset-2"
 							href="/settings/organizations"

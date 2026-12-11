@@ -319,9 +319,9 @@ test("organization creation, activation, and settings rename persist", async ({ 
 	const orgButton = page.getByRole("button", { name: /E2E Member/ }).first();
 	await expect(orgButton).toBeVisible();
 	await orgButton.click();
-	await page.getByRole("menuitem", { name: "Create Organization" }).click();
-	await page.getByRole("dialog", { name: "Create Organization" }).getByLabel("Name").fill("E2E Research Group");
-	await page.getByRole("dialog", { name: "Create Organization" }).getByRole("button", { name: "Create" }).click();
+	await page.getByRole("menuitem", { name: "Create publisher" }).click();
+	await page.getByRole("dialog", { name: "Create publisher" }).getByLabel("Name").fill("E2E Research Group");
+	await page.getByRole("dialog", { name: "Create publisher" }).getByRole("button", { name: "Create" }).click();
 	await expect(page.getByRole("button", { name: /E2E Research Group/ }).first()).toBeVisible();
 	await page.getByRole("button", { name: /E2E Research Group/ }).first().click();
 	await page.getByRole("menuitem", { name: "Organization Settings" }).click();

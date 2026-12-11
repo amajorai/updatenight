@@ -76,7 +76,7 @@ export default function OrgSwitcher() {
 							<DropdownMenuSeparator />
 							<DropdownMenuGroup>
 								<DropdownMenuLabel className="px-2 py-1 text-xs text-muted-foreground font-normal">
-									Organizations
+									Publishers
 								</DropdownMenuLabel>
 								{orgs.map((org) => (
 									<DropdownMenuItem
@@ -103,7 +103,7 @@ export default function OrgSwitcher() {
 									onClick={() => navigate({ to: "/org/$slug", params: { slug: activeOrg.slug } })}
 								>
 									<Settings className="h-3.5 w-3.5 text-muted-foreground" />
-									Organization Settings
+									Publisher settings
 								</DropdownMenuItem>
 							</DropdownMenuGroup>
 						</>
@@ -114,7 +114,7 @@ export default function OrgSwitcher() {
 						onClick={() => setCreateOpen(true)}
 					>
 						<Plus className="h-3.5 w-3.5" />
-						Create Organization
+						Create publisher
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
