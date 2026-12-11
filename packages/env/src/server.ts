@@ -66,8 +66,12 @@ export const env = createEnv({
 		POLAR_PRODUCT_SPONSOR_PLATINUM: z.string().min(1).optional(),
 		POLAR_PRODUCT_SPONSOR_SPOTLIGHT: z.string().min(1).optional(),
 
-		// Email (Resend) — optional, emails silently skipped when absent
-		RESEND_KEY: z.string().min(1).optional(),
+		// Email, sent through useSend (never Resend). Optional: without the key
+		// a mail is skipped and logged, so sign-up and webhooks still work.
+		USESEND_API_KEY: z.string().min(1).optional(),
+		USESEND_URL: z.string().url().optional(),
+		EMAIL_FROM: z.string().min(1).optional(),
+		EMAIL_REPLY_TO: z.string().min(1).optional(),
 
 		// AI — optional, falls back to Claude Code OAuth if configured
 		GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),

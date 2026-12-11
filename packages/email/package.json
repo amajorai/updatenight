@@ -7,22 +7,20 @@
     ".": {
       "default": "./src/index.tsx"
     },
-    "./client": {
-      "default": "./src/client.ts"
-    },
     "./*": {
       "default": "./src/*.tsx"
     }
   },
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "preview": "bun scripts/preview.ts",
+    "test": "bun test"
   },
   "dependencies": {
     "@updatenight/env": "workspace:*",
     "@updatenight/types": "workspace:*",
     "@react-email/components": "^0.0.36",
-    "react": "^19.2.3",
-    "resend": "^4.5.1"
+    "react": "^19.2.3"
   },
   "devDependencies": {
     "@types/react": "^19.2.10",

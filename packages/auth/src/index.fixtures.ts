@@ -133,7 +133,9 @@ export const sendAccountVerification = mock(
 export const sendPasswordLink = mock(
 	async (_to: Row, _url: string) => undefined
 );
-export let sentEmail: { html: string; subject: string; to: string } | undefined;
+export const sendOrganizationInvitation = mock(
+	async (_invite: Row) => undefined
+);
 
 mock.module("@updatenight/db", () => ({
 	client: { db: () => database },
@@ -143,18 +145,9 @@ mock.module("@updatenight/env/server", () => ({ env }));
 mock.module("@updatenight/email", () => ({
 	sendAccountVerification,
 	sendMagicLink,
+	sendOrganizationInvitation,
 	sendPasswordLink,
 	sendWelcome,
-}));
-mock.module("@updatenight/email/client", () => ({
-	resend: {
-		emails: {
-			send: (value: { html: string; subject: string; to: string }) => {
-				sentEmail = value;
-				return Promise.resolve({});
-			},
-		},
-	},
 }));
 mock.module("@polar-sh/sdk", () => ({ Polar: TestPolar }));
 mock.module("@polar-sh/better-auth", () => ({
@@ -271,7 +264,6 @@ beforeEach(() => {
 	stubs.storedSubscription = null;
 	stubs.currentSession = null;
 	stubs.polarCustomers = [];
-	sentEmail = undefined;
 	for (const key of ENV_KEYS) {
 		delete process.env[key];
 	}
@@ -285,6 +277,7 @@ beforeEach(() => {
 	sendMagicLink.mockClear();
 	sendAccountVerification.mockClear();
 	sendPasswordLink.mockClear();
+	sendOrganizationInvitation.mockClear();
 });
 
 afterEach(() => {

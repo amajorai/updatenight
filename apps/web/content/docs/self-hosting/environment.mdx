@@ -121,13 +121,16 @@ Subscribe to `subscription.created`, `subscription.updated`, `subscription.cance
 
 Sponsorships end on their own date. Call `POST /api/cron/sponsorships-expire` once a day with the header `x-cron-secret` set to `CRON_SECRET`, so ended placements are closed and their entries are no longer marked.
 
-### Email (Resend)
+### Email (useSend)
 
-Used for transactional email (magic links, notifications). Create an account at [resend.com](https://resend.com).
+Used for account mail: welcome, sign-in link, verification, password link, founding thank-you, digest and organization invitations. Without the key a mail is skipped and logged.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `RESEND_KEY` | Yes | Resend API key from the dashboard |
+| `USESEND_API_KEY` | No | useSend API key |
+| `USESEND_URL` | No | useSend address (default `https://send.amajor.ai`) |
+| `EMAIL_FROM` | No | Sender (default `Update Night <no-reply@updatenight.com>`) |
+| `EMAIL_REPLY_TO` | No | Where replies go, such as `hello@updatenight.com` |
 
 ### AI
 
