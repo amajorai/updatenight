@@ -421,22 +421,28 @@ export function EntryCard({
 					<ArrowUpRight className="size-4" />
 				</span>
 			</div>
-			<div className="flex items-center gap-3 px-0.5 pt-3">
-				<EntryLogoTile
-					entryLogo={entry.logo}
-					imageSrc={entry.ogImage}
-					logo={publisher?.logo}
-					name={entry.name}
-				/>
-				<div className="min-w-0 flex-1">
-					<Heading className="truncate font-medium text-[14.5px] text-foreground leading-5 tracking-[-0.01em]">
+			<div className="px-0.5 pt-3">
+				<div className="flex items-center gap-3">
+					<EntryLogoTile
+						entryLogo={entry.logo}
+						imageSrc={entry.ogImage}
+						logo={publisher?.logo}
+						name={entry.name}
+					/>
+					<Heading className="min-w-0 flex-1 truncate font-medium text-[14.5px] text-foreground leading-5 tracking-[-0.01em]">
 						{title}
 					</Heading>
-					<p className="truncate text-[13px] text-muted-foreground leading-5">
-						{entry.tagline || publisher?.name || " "}
-					</p>
+					{actionSlot}
 				</div>
-				{actionSlot}
+				{/* What it does, in two full lines under the name rather than a few
+				    cut-off words beside it. Two lines tall on every card, so the
+				    lines under the cards stay level across a row. */}
+				<p
+					className="mt-1 line-clamp-2 min-h-10 text-pretty pl-12 text-[13px] text-muted-foreground leading-5"
+					data-card-tagline=""
+				>
+					{entry.tagline || publisher?.name || " "}
+				</p>
 			</div>
 		</article>
 	);
