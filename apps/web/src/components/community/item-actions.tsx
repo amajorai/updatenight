@@ -30,14 +30,14 @@ import { usePostThread } from "./use-post-thread";
  * A button under a feed row (like, reply), for posts, stories and entries
  * alike: close to its neighbour, and a finger tall on a touch screen.
  */
-export const ROW_ACTION =
-	"px-2 pointer-coarse:h-11 pointer-coarse:min-w-10 pointer-coarse:px-3";
+export const ROW_ACTION = "px-2 pointer-coarse:h-11 pointer-coarse:px-2.5";
 
 /**
  * The line those buttons stand on. It starts a button's padding to the left,
  * so the first icon lines up with the text above it.
  */
-export const ROW_ACTIONS = "mt-2 -ml-2 pointer-coarse:-ml-3 flex items-center";
+export const ROW_ACTIONS =
+	"mt-2 -ml-2 pointer-coarse:-ml-2.5 flex items-center";
 
 const LOGIN_HREF = `/login?redirect=${encodeURIComponent("/")}`;
 
