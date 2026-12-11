@@ -3,7 +3,7 @@
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import {
 	Bookmark,
-	FolderKanban,
+	Folder,
 	House,
 	Layers,
 	LayoutGrid,
@@ -47,7 +47,7 @@ const ICONS: Record<string, LucideIcon> = {
 	[HOME_HREF]: House,
 	"/directory": LayoutGrid,
 	"/news": Newspaper,
-	"/projects": FolderKanban,
+	"/projects": Folder,
 	"/talent": Users,
 	"/events": Trophy,
 	"/search": Search,
@@ -57,11 +57,13 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 /**
- * One line of the rail: the icon and the word, large. The current page is
- * bold on a pill in the frame colour, its icon drawn thicker.
+ * One line of the rail, set like the titan.tf rail (its nav-row.tsx and
+ * rail.css): a 48px box with the icon in its middle, then the word, 19px in
+ * full ink on a 48px row. Hover is the pill at 60%; the current page is bold
+ * on the full pill.
  */
 const RAIL_ITEM =
-	"flex h-12 w-fit max-w-full shrink-0 cursor-pointer items-center gap-5 rounded-full pr-6 pl-3.5 text-[20px] text-foreground/60 tracking-[-0.015em] outline-none transition-colors duration-150 hover:bg-frame hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-frame aria-[current=page]:font-semibold aria-[current=page]:text-foreground";
+	"flex h-12 w-fit max-w-full shrink-0 cursor-pointer items-center rounded-full pr-5 text-[19px] text-foreground leading-6 outline-none transition-colors duration-150 hover:bg-frame/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:bg-frame aria-[current=page]:font-bold";
 
 /** A second action under the main one, quieter, in the frame colour. */
 const RAIL_SECONDARY =
@@ -70,14 +72,22 @@ const RAIL_SECONDARY =
 const RAIL_ACTION =
 	"flex h-12 w-full max-w-[220px] items-center justify-center rounded-full bg-foreground px-6 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
+/**
+ * The icon of a row, as titan.tf draws it: 24px in a 48px box, stroke 1.8 in
+ * the ink at 85%, and 2.4 in full ink on the current page.
+ */
 function RailIcon({ active, href }: { active: boolean; href: string }) {
 	const Icon = ICONS[href] ?? LayoutGrid;
 	return (
-		<Icon
-			aria-hidden="true"
-			className="size-6 shrink-0"
-			strokeWidth={active ? 2.4 : 1.75}
-		/>
+		<span className="grid w-12 shrink-0 place-items-center self-stretch">
+			<Icon
+				aria-hidden="true"
+				className={
+					active ? "size-6 text-foreground" : "size-6 text-foreground/85"
+				}
+				strokeWidth={active ? 2.4 : 1.8}
+			/>
+		</span>
 	);
 }
 
@@ -112,7 +122,7 @@ function StackLink({ pathname }: { pathname: string }) {
 	}
 	return (
 		<RailLink item={{ label: "Stack", href: "/cart" }} pathname={pathname}>
-			<span className="shrink-0 rounded-full bg-foreground px-2 py-0.5 font-semibold text-[12px] text-background leading-4">
+			<span className="ml-2.5 shrink-0 rounded-full bg-foreground px-2 py-0.5 font-semibold text-[12px] text-background leading-4">
 				<span className="sr-only">, </span>
 				{items.length > 99 ? "99+" : items.length}
 				<span className="sr-only">
@@ -175,8 +185,8 @@ export function SiteRail({ signedInHint }: { signedInHint: boolean }) {
 			<Link
 				aria-label="Update Night home"
 				// The titan.tf rail's proportions: a mark of about two thirds of a
-				// 48px row, its left edge on the words' left edge.
-				className="ml-2 flex size-12 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring"
+				// 48px row, centred over the column of icons.
+				className="flex size-12 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring"
 				href={HOME_HREF}
 			>
 				{/* biome-ignore lint/performance/noImgElement: SVG logo, no Next/Image needed */}

@@ -72,7 +72,7 @@ const TRIGGER: Record<AccountMenuVariant, string> = {
 	avatar:
 		"flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring",
 	chip: "flex w-full cursor-pointer items-center gap-3 rounded-full p-2 text-left outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-frame",
-	tab: "flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/45 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground",
+	tab: "flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/75 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground",
 };
 
 function TriggerFace({
@@ -104,7 +104,7 @@ function TriggerFace({
 	if (variant === "tab") {
 		return (
 			<>
-				<UserAvatar className="size-5" image={user.image} name={user.name} />
+				<UserAvatar className="size-6" image={user.image} name={user.name} />
 				<span className="font-medium text-[10px]">You</span>
 			</>
 		);
