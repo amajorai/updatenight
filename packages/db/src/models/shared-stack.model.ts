@@ -28,6 +28,9 @@ const sharedStackSchema = new Schema(
 		title: { type: String, required: true, trim: true, maxlength: 80 },
 		description: { type: String, default: "", trim: true, maxlength: 280 },
 		items: { type: [sharedStackItemSchema], default: [] },
+		// Shown in the Stacks directory. Off for stacks shared before the
+		// directory: their owners only ever made a link.
+		listed: { type: Boolean, default: false },
 	},
 	{ timestamps: true }
 );
@@ -35,6 +38,8 @@ const sharedStackSchema = new Schema(
 // The owner's own list, last changed first, and the count behind the limit
 // of stacks per account.
 sharedStackSchema.index({ ownerId: 1, updatedAt: -1 });
+// The Stacks directory: listed stacks, last changed first.
+sharedStackSchema.index({ listed: 1, updatedAt: -1 });
 
 const SharedStack =
 	mongoose.models.SharedStack ??

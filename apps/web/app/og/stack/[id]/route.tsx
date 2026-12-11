@@ -54,7 +54,9 @@ export async function GET(
 
 	return renderOg(
 		<OgStack
-			count={stackItemCount(stack.items.length)}
+			count={stackItemCount(
+				stack.items.length + (stack.known?.elsewhere.length ?? 0)
+			)}
 			items={items}
 			owner={stack.owner.name}
 			title={stack.title}

@@ -28,7 +28,7 @@ import {
 	planAddAll,
 	stackErrorMessage,
 } from "@/src/lib/shared-stacks";
-import { StackFields } from "./stack-fields";
+import { ListedField, StackFields } from "./stack-fields";
 
 /**
  * "Add all to my Stack" on a shared stack: puts every item the catalog still
@@ -78,10 +78,12 @@ export function AddAllToStack({ items }: { items: NewCatalogCartItem[] }) {
 export function StackOwnerActions({
 	description,
 	id,
+	listed,
 	title,
 }: {
 	description: string;
 	id: string;
+	listed: boolean;
 	title: string;
 }) {
 	const router = useRouter();
@@ -139,6 +141,7 @@ export function StackOwnerActions({
 				description={description}
 				id={id}
 				key={round}
+				listed={listed}
 				onOpenChange={setEditing}
 				onSaved={() => {
 					setEditing(false);
@@ -155,6 +158,7 @@ export function StackOwnerActions({
 function EditStackDialog({
 	description: savedDescription,
 	id,
+	listed: savedListed,
 	onOpenChange,
 	onSaved,
 	open,
@@ -162,6 +166,7 @@ function EditStackDialog({
 }: {
 	description: string;
 	id: string;
+	listed: boolean;
 	onOpenChange: (open: boolean) => void;
 	onSaved: () => void;
 	open: boolean;
@@ -169,6 +174,7 @@ function EditStackDialog({
 }) {
 	const [title, setTitle] = useState(savedTitle);
 	const [description, setDescription] = useState(savedDescription);
+	const [listed, setListed] = useState(savedListed);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
 
@@ -182,6 +188,7 @@ function EditStackDialog({
 		try {
 			await apiPatch<SharedStackSummary>(`/api/stacks/${id}`, {
 				description,
+				listed,
 				title,
 			});
 			toast.success("Shared stack updated.");
@@ -210,6 +217,7 @@ function EditStackDialog({
 						onTitleChange={setTitle}
 						title={title}
 					/>
+					<ListedField listed={listed} onListedChange={setListed} />
 					{error && (
 						<p className="text-[13px] text-destructive" role="alert">
 							{error}

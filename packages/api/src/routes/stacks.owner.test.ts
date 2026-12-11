@@ -54,6 +54,7 @@ describe("changing a shared stack", () => {
 			description: "",
 			id: "abcdefgh1234",
 			itemCount: 2,
+			listed: false,
 			title: "Ada's weekend stack",
 			updatedAt: LATER.toISOString(),
 		});

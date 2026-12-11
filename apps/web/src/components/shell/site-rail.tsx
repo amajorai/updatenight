@@ -2,6 +2,7 @@
 
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import {
+	Blocks,
 	Bookmark,
 	BookOpen,
 	Folder,
@@ -58,6 +59,7 @@ const ICONS: Record<string, LucideIcon> = {
 	"/news": Newspaper,
 	"/projects": Folder,
 	"/talent": Users,
+	"/stacks": Blocks,
 	"/events": Trophy,
 	"/search": Search,
 	[SAVED_HREF]: Bookmark,
