@@ -89,6 +89,8 @@ export { OrgTool } from "./models/org-tool.model.ts";
 export { OutboundEmail } from "./models/outbound-email.model.ts";
 export { RawSource } from "./models/raw-source.model.ts";
 export { Referral, ReferralCode } from "./models/referral.model.ts";
+export type { ReportRecord } from "./models/report.model.ts";
+export { Report } from "./models/report.model.ts";
 export { Save } from "./models/save.model.ts";
 export { ScrapeJob } from "./models/scrape-job.model.ts";
 export type { SharedStackRecord } from "./models/shared-stack.model.ts";

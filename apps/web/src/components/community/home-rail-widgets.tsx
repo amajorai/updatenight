@@ -1,6 +1,7 @@
 import { ArrowUpRight, Star } from "lucide-react";
 import Link from "next/link";
 import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
+import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { newsHref } from "@/src/components/news/news-filters";
 import { directoryHref } from "@/src/lib/directory";
 import {
@@ -118,17 +119,19 @@ export function NewsSourcesCard({ outlets }: { outlets: NewsOutlet[] }) {
 			title="Top news sources"
 		>
 			{outlets.map((outlet) => (
-				<Link
+				<HoverPreview
 					className={ROW}
 					href={`/publishers/${outlet.slug}`}
 					key={outlet.slug}
+					side="left"
+					target={{ slug: outlet.slug, type: "publisher" }}
 				>
 					<RailLogo name={outlet.name} src={outlet.logo ?? undefined} />
 					<RowText
 						line={`${outlet.newsCount} ${outlet.newsCount === 1 ? "story" : "stories"}`}
 						name={outlet.name}
 					/>
-				</Link>
+				</HoverPreview>
 			))}
 		</RailSection>
 	);
@@ -147,12 +150,10 @@ export function MostStarredCard({ entries }: { entries: RailEntry[] }) {
 		>
 			{entries.map((entry) => {
 				const stars = railEntryStars(entry) ?? 0;
-				return (
-					<Link
-						className={ROW}
-						href={railEntryHref(entry) ?? "/directory"}
-						key={`${entry.kind}:${entry.slug}`}
-					>
+				const href = railEntryHref(entry);
+				const key = `${entry.kind}:${entry.slug}`;
+				const row = (
+					<>
 						<RailLogo name={entry.name} src={railEntryLogo(entry)} />
 						<RowText line={entry.tagline} name={entry.name} />
 						<span className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-background px-2 text-[12px] text-foreground/60 tabular-nums">
@@ -160,7 +161,25 @@ export function MostStarredCard({ entries }: { entries: RailEntry[] }) {
 							<span className="sr-only">GitHub stars: </span>
 							{compactCount(stars)}
 						</span>
-					</Link>
+					</>
+				);
+				if (!(href && entry.kind)) {
+					return (
+						<Link className={ROW} href="/directory" key={key}>
+							{row}
+						</Link>
+					);
+				}
+				return (
+					<HoverPreview
+						className={ROW}
+						href={href}
+						key={key}
+						side="left"
+						target={{ kind: entry.kind, slug: entry.slug, type: "entry" }}
+					>
+						{row}
+					</HoverPreview>
 				);
 			})}
 		</RailSection>

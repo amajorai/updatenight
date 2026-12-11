@@ -1,0 +1,63 @@
+"use server";
+
+import {
+	type ActionResult,
+	fetchListOrEmpty,
+	runActionWith,
+	sendJson,
+} from "@/src/lib/server-action";
+
+export type ReportStatus = "open" | "resolved" | "dismissed";
+export type ReportTargetType = "post" | "reply" | "news" | "entry";
+export type ReportAction = "dismiss" | "resolve" | "hide";
+
+/** What the API shows of a reported target; null when it is gone. */
+export interface ReportPreview {
+	authorHandle?: string;
+	authorName?: string;
+	body?: string;
+	componentSlug?: string;
+	kind?: string;
+	name?: string;
+	postAuthorHandle?: string;
+	slug?: string;
+	sourceUrl?: string;
+	status?: string;
+	title?: string;
+}
+
+/** The reports of one target, as GET /admin/reports groups them. */
+export interface ReportGroupRow {
+	count: number;
+	firstReportedAt: string;
+	lastReportedAt: string;
+	notes: { at: string; note: string; reason: string }[];
+	postId: string | null;
+	preview: ReportPreview | null;
+	reasons: Record<string, number>;
+	status: ReportStatus;
+	targetId: string;
+	targetType: ReportTargetType;
+}
+
+export async function fetchReportsAction(
+	status: ReportStatus = "open"
+): Promise<ReportGroupRow[]> {
+	return await fetchListOrEmpty<ReportGroupRow>(
+		`/api/admin/reports?status=${status}`
+	);
+}
+
+export async function resolveReportAction(
+	targetType: ReportTargetType,
+	targetId: string,
+	action: ReportAction
+): Promise<ActionResult & { hidden?: boolean }> {
+	return await runActionWith("Update failed.", () =>
+		sendJson<{ hidden: boolean }>("/api/admin/reports/resolve", "POST", {
+			targetType,
+			targetId,
+			action,
+		})
+	);
+}

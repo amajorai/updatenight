@@ -23,6 +23,7 @@ import { news } from "./routes/news.ts";
 import { organizations } from "./routes/organizations.ts";
 import { profile } from "./routes/profile.ts";
 import { adminReferrals, referrals } from "./routes/referrals.ts";
+import { reports } from "./routes/reports.ts";
 import { search } from "./routes/search.ts";
 import { seo } from "./routes/seo.ts";
 import { share } from "./routes/share.ts";
@@ -87,6 +88,7 @@ app.route("/sponsorships", sponsorships);
 app.route("/stacks", stacks);
 app.route("/tool-requests", toolRequests);
 app.route("/referrals", referrals);
+app.route("/reports", reports);
 // Token usage from `un usage --sync`, the profile card and the leaderboard.
 app.route("/usage", usage);
 app.route("/waitlist", waitlist);

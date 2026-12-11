@@ -3,6 +3,7 @@ import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import { z } from "zod";
 import { forYouPage, type SignalRef } from "../lib/for-you-data.ts";
+import { reportedPostIds } from "../lib/reported-posts.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -79,6 +80,11 @@ function browserRefs(body: ForYouBody): SignalRef[] {
 	];
 }
 
+/** The For you keys of the posts a person reported; they are not shown again. */
+async function reportedKeys(userId: string | undefined): Promise<string[]> {
+	return (await reportedPostIds(userId)).map((id) => `post:${id}`);
+}
+
 const feed = new Hono<AppEnv>();
 
 // The browser sends what it holds (picks, card actions, what was opened and
@@ -90,7 +96,7 @@ feed.post("/for-you", zValidator("json", forYouBody), async (c) => {
 	return c.json(
 		await forYouPage({
 			browser: browserRefs(body),
-			exclude: body.exclude,
+			exclude: [...body.exclude, ...(await reportedKeys(user?.id))],
 			limit: body.limit,
 			picks: body.picks,
 			userId: user?.id,
@@ -116,7 +122,7 @@ feed.get(
 		const { limit, page } = c.req.valid("query");
 		const answer = await forYouPage({
 			browser: [],
-			exclude: [],
+			exclude: await reportedKeys(user.id),
 			limit: limit * page,
 			picks: [],
 			userId: user.id,
