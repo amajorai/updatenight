@@ -1,6 +1,7 @@
 import type { CommunityPostRecord } from "@updatenight/db";
 import { publicPost } from "../routes/community-public-shapes.ts";
 import { LISTED } from "../routes/community-visibility.ts";
+import { THREAD_STARTS } from "./community-threads.ts";
 import { entryBrandsOf, withEntryBrandsFrom } from "./entry-brands.ts";
 import { ENTRY_LIST_FIELDS } from "./entry-list-query.ts";
 import { freshness, postPopularity } from "./for-you-rank.ts";
@@ -310,6 +311,7 @@ async function postRows(now: Date): Promise<Ranked<Row>[]> {
 	const { CommunityPost } = await import("@updatenight/db");
 	const posts = await CommunityPost.find({
 		...LISTED,
+		...THREAD_STARTS,
 		createdAt: { $gte: new Date(now.getTime() - LOOKBACK_DAYS * DAY_MS) },
 	})
 		.sort({ createdAt: -1 })
@@ -322,7 +324,7 @@ async function postRows(now: Date): Promise<Ranked<Row>[]> {
 			{
 				createdAt: post.createdAt,
 				likes: post.likedBy.length,
-				replies: post.comments.length,
+				replies: post.replyCount ?? 0,
 			},
 			now
 		),
