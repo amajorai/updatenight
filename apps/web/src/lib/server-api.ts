@@ -1,6 +1,14 @@
 import { headers } from "next/headers";
 import { ApiError } from "./api-error";
 
+/**
+ * How long a server render waits for an API read. The reads take well under a
+ * second; when the API stalls, the route shows its error state after this
+ * instead of holding the page. Writes (server actions) keep no limit, since
+ * stopping one would not undo it on the API.
+ */
+export const SERVER_READ_TIMEOUT_MS = 8000;
+
 export async function serverFetch<T>(
 	path: string,
 	init?: RequestInit
@@ -13,10 +21,15 @@ export async function serverFetch<T>(
 	if (origin) {
 		requestHeaders.set("origin", origin);
 	}
+	const method = (init?.method ?? "GET").toUpperCase();
+	const isRead = method === "GET" || method === "HEAD";
 	const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}${path}`, {
 		...init,
 		headers: requestHeaders,
 		cache: "no-store",
+		signal:
+			init?.signal ??
+			(isRead ? AbortSignal.timeout(SERVER_READ_TIMEOUT_MS) : undefined),
 	});
 	if (!res.ok) {
 		throw new ApiError(res.status, path);

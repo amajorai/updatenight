@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { type EntryGithub, entryGithub } from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
@@ -79,7 +80,7 @@ interface RawBrand {
 	slug: string;
 }
 
-export async function fetchEntryDetail(
+async function loadEntryDetail(
 	kind: "tool" | "skill" | "mcp",
 	slug: string
 ): Promise<EntryDetail | null> {
@@ -155,3 +156,10 @@ export async function fetchEntryDetail(
 		brand,
 	};
 }
+
+/**
+ * One entry, read once per request: the page and its generateMetadata both
+ * ask for it, and serverFetch does not cache, so without this every view
+ * called the API twice.
+ */
+export const fetchEntryDetail = cache(loadEntryDetail);
