@@ -168,3 +168,10 @@
     inset-inline-end: 0.75rem;
   }
 }
+
+/* The app's bottom bar sits on the same layer as the phone page list and
+   comes later in the page, so it covered the card's foot. While the list
+   is open the bar steps aside, as it does behind every other drawer. */
+body:has(#nd-sidebar-mobile[data-state="open"]) nav[aria-label="Mobile navigation"] {
+  visibility: hidden;
+}
