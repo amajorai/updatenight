@@ -68,7 +68,7 @@ export function useForYouDefault({
 		const forYouSet = hasSetForYou(selfLibraryNow());
 		syncForYouCookie(forYouSet);
 		if (!forYouSet) {
-			if (signedIn && current.current !== "trending") {
+			if (signedIn && current.current !== "for-you") {
 				// The account may have picks from another device.
 				loadAccountPicks();
 			}
@@ -77,7 +77,7 @@ export function useForYouDefault({
 		const named = new URLSearchParams(window.location.search).has("sort");
 		if (!(named || chosen.current) && current.current === "recent") {
 			chosen.current = true;
-			chooseLatest.current("trending");
+			chooseLatest.current("for-you");
 		}
 	}, [forYouFirst, signedIn]);
 

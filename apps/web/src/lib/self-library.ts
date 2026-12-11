@@ -86,7 +86,7 @@ export const SELF_LIBRARY_API = {
 
 /** The onboarding page, and where it ends: the For you tab of the feed. */
 export const ONBOARDING_PATH = "/onboarding";
-export const FOR_YOU_PATH = "/?sort=trending";
+export const FOR_YOU_PATH = "/?sort=for-you";
 
 export const STORAGE_KEY = "un_self_library_v1";
 

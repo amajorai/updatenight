@@ -15,7 +15,7 @@ import type { NewsStory } from "@/src/components/news/news-card";
 import { getServerSession } from "@/src/lib/auth-server";
 import { type ApiEntry, toEntry } from "@/src/lib/directory-entries";
 import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
-import { FOR_YOU_COOKIE, feedSort } from "@/src/lib/feed-sort";
+import { FOR_YOU_COOKIE, feedSort, postsSort } from "@/src/lib/feed-sort";
 import {
 	type ActiveSponsorship,
 	type NewsOutlet,
@@ -106,7 +106,7 @@ export default async function HomePage({
 		starred,
 	] = await Promise.all([
 		fetchPage<CommunityPost>(
-			`/api/community/feed?sort=${sort}&limit=${FEED_POSTS_PAGE}`
+			`/api/community/feed?sort=${postsSort(sort)}&limit=${FEED_POSTS_PAGE}`
 		),
 		fetchPage<NewsStory>(`/api/news?limit=${FEED_NEWS_PAGE}`),
 		fetchPage<ShowcaseProject>("/api/community/projects?limit=4"),

@@ -3,6 +3,7 @@ import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
 import { z } from "zod";
 import { forYouPage, type SignalRef } from "../lib/for-you-data.ts";
+import { trendingPage } from "../lib/trending-feed.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -127,6 +128,29 @@ feed.get(
 			limit,
 			page,
 		});
+	}
+);
+
+/** Trending: the same list for everyone, ranked by what is hot right now. */
+feed.get(
+	"/trending",
+	zValidator(
+		"query",
+		z.object({
+			limit: z.coerce.number().int().min(1).max(30).default(20),
+			page: z.coerce.number().int().min(1).max(10).default(1),
+		})
+	),
+	async (c) => {
+		const user = c.get("user");
+		const { limit, page } = c.req.valid("query");
+		return c.json(
+			await trendingPage({
+				limit,
+				page,
+				userId: user?.id,
+			})
+		);
 	}
 );
 
