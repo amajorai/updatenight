@@ -158,7 +158,9 @@ export function registerCheckoutFlows() {
 		const page = await pageForRole("user");
 		await page.goto(`${webUrl}/tools`, { waitUntil: "domcontentloaded" });
 		await page.getByRole("heading", { name: "Tools" }).waitFor();
-		await page.getByRole("button", { exact: true, name: "E2E User" }).click();
+		await page
+			.getByRole("button", { exact: true, name: "Account menu" })
+			.click();
 		await page.getByRole("menuitem", { name: "Sign out" }).click();
 		await page.waitForURL(`${webUrl}/`);
 		await page.getByRole("link", { name: "Sign in", exact: true }).waitFor();
@@ -187,7 +189,7 @@ export function registerCheckoutFlows() {
 			await page.goto(`${webUrl}/tools`, { waitUntil: "domcontentloaded" });
 			const accountMenu = page.getByRole("button", {
 				exact: true,
-				name: "E2E User",
+				name: "Account menu",
 			});
 
 			await accountMenu.click();
@@ -203,7 +205,9 @@ export function registerCheckoutFlows() {
 
 			await accountMenu.click();
 			const skillPagePromise = page.waitForEvent("popup");
-			await page.getByRole("menuitem", { name: "Skill", exact: true }).click();
+			await page
+				.getByRole("menuitem", { name: "Agent skill", exact: true })
+				.click();
 			const skillPage = await skillPagePromise;
 			await skillPage.waitForURL(
 				"https://github.com/amajorai/updatenight-skill"

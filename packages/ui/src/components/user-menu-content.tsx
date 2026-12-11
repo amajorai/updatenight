@@ -15,7 +15,7 @@ import {
 	type LucideIcon,
 	TerminalSquare,
 } from "lucide-react";
-import { Fragment, type ReactElement, type ReactNode } from "react";
+import { Fragment, type ReactElement } from "react";
 
 /** One menu row. Internal rows use the app's router; external rows open a new tab. */
 export type UserMenuItem<THref extends string> = {
@@ -67,11 +67,11 @@ export function updateNightToolLinks(docsUrl?: string): UserMenuItem<never>[] {
 }
 
 /**
- * The signed in user's dropdown: profile row, the app's sections of links,
- * theme picker and sign out. Each app passes its own rows and router.
+ * The signed in user's dropdown: the app's sections of links, theme picker
+ * and sign out, under a profile row when the trigger itself does not already
+ * show who is signed in. Each app passes its own rows and router.
  */
 export function UserMenuContent<THref extends string>({
-	afterProfile,
 	align = "end",
 	className = "w-60 p-1.5",
 	linkProps,
@@ -82,45 +82,56 @@ export function UserMenuContent<THref extends string>({
 	signOutLabel = "Sign out",
 	user,
 }: {
-	/** Shown right under the profile row (for example the organization submenu). */
-	afterProfile?: ReactNode;
 	/** Which edge of the trigger the menu lines up with. */
 	align?: "center" | "end" | "start";
 	className?: string;
 	linkProps: (href: THref) => UserMenuLinkProps;
 	onSignOut: () => void;
-	profileHref: THref;
-	/** Groups of rows, drawn with a separator before each group. */
+	/**
+	 * Where the profile row at the top leads. Leave it out where the trigger
+	 * already shows the name and the navigation has the profile link.
+	 */
+	profileHref?: THref;
+	/** Groups of rows, drawn with a separator between groups. */
 	sections: UserMenuItem<THref>[][];
 	/** Where the menu opens: over a trigger that sits at the foot of the page. */
 	side?: "bottom" | "top";
 	signOutLabel?: string;
-	user: { email?: string | null; image?: string | null; name?: string | null };
+	user: {
+		email?: string | null;
+		/** The @username, shown under the name in place of the email. */
+		handle?: string | null;
+		image?: string | null;
+		name?: string | null;
+	};
 }) {
 	return (
 		<DropdownMenuContent align={align} className={className} side={side}>
-			<DropdownMenuItem
-				className="cursor-pointer gap-2.5 py-2"
-				{...linkProps(profileHref)}
-			>
-				<UserAvatar
-					className="h-7 w-7 shrink-0"
-					image={user.image}
-					name={user.name}
-				/>
-				<div className="min-w-0">
-					<p className="truncate font-medium text-sm leading-none">
-						{user.name}
-					</p>
-					<p className="mt-1 truncate text-muted-foreground text-xs leading-none">
-						{user.email}
-					</p>
-				</div>
-			</DropdownMenuItem>
-			{afterProfile}
-			{sections.map((section) => (
+			{profileHref !== undefined && (
+				<DropdownMenuItem
+					className="cursor-pointer gap-2.5 py-2"
+					{...linkProps(profileHref)}
+				>
+					<UserAvatar
+						className="h-7 w-7 shrink-0"
+						image={user.image}
+						name={user.name}
+					/>
+					<div className="min-w-0">
+						<p className="truncate font-medium text-sm leading-none">
+							{user.name}
+						</p>
+						<p className="mt-1 truncate text-muted-foreground text-xs leading-none">
+							{user.handle ? `@${user.handle}` : user.email}
+						</p>
+					</div>
+				</DropdownMenuItem>
+			)}
+			{sections.map((section, index) => (
 				<Fragment key={section.map((item) => item.href).join(" ")}>
-					<DropdownMenuSeparator />
+					{(index > 0 || profileHref !== undefined) && (
+						<DropdownMenuSeparator />
+					)}
 					{section.map((item) => (
 						<DropdownMenuItem
 							className={itemClass}

@@ -15,8 +15,9 @@ import {
 import {
 	BookMarked,
 	BriefcaseBusiness,
+	Building2,
+	Ellipsis,
 	Gift,
-	Layers,
 	Megaphone,
 	MessageSquare,
 	Settings,
@@ -27,6 +28,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
 import { authClient } from "@/src/lib/auth-client";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import {
@@ -35,33 +37,6 @@ import {
 } from "@/src/lib/offline/online";
 import { DOCS_URL } from "@/src/lib/site";
 import type { Viewer } from "@/src/lib/use-viewer";
-import { OrgSubmenu } from "./org-switcher";
-
-function menuSections(isAdmin: boolean): UserMenuItem<string>[][] {
-	const account: UserMenuItem<string>[] = [
-		{ href: "/pricing", icon: Sparkles, label: "Get Pro", strong: true },
-		{ href: "/advertise", icon: Megaphone, label: "Advertise" },
-		{ href: "/account/referrals", icon: Gift, label: "Invite friends" },
-		{ href: "/account", icon: Settings, label: "Account settings" },
-	];
-	if (isAdmin) {
-		account.push({ href: "/admin", icon: Shield, label: "Admin" });
-	}
-	return [
-		[
-			{ href: "/library", icon: BookMarked, label: "Saved" },
-			{ href: "/cart", icon: Layers, label: "Stack" },
-			{ href: "/ai", icon: MessageSquare, label: "AI chat" },
-			{
-				href: "/portfolio",
-				icon: BriefcaseBusiness,
-				label: "Builder portfolio",
-			},
-		],
-		account,
-		updateNightToolLinks(DOCS_URL),
-	];
-}
 
 /**
  * How the menu is opened: the small picture of the admin header, the account
@@ -69,10 +44,50 @@ function menuSections(isAdmin: boolean): UserMenuItem<string>[][] {
  */
 export type AccountMenuVariant = "avatar" | "chip" | "tab";
 
+/**
+ * The rows of the menu in one place. A row that the navigation of that place
+ * already shows is left out: the rail has Saved, Profile, Stack and Docs, the
+ * phone has Stack and Docs under Browse, and the chat button sits on every
+ * page but the admin, whose header has neither the rail nor the chat button.
+ */
+function menuSections(
+	isAdmin: boolean,
+	variant: AccountMenuVariant
+): UserMenuItem<string>[][] {
+	const own: UserMenuItem<string>[] = [];
+	if (variant !== "chip") {
+		own.push({ href: "/library", icon: BookMarked, label: "Saved" });
+	}
+	if (variant === "avatar") {
+		own.push({ href: "/ai", icon: MessageSquare, label: "AI chat" });
+	}
+	own.push(
+		{ href: "/portfolio", icon: BriefcaseBusiness, label: "Builder portfolio" },
+		{
+			href: "/settings/organizations",
+			icon: Building2,
+			label: "Organizations",
+		},
+		{ href: "/account", icon: Settings, label: "Settings" }
+	);
+	if (isAdmin && variant !== "avatar") {
+		own.push({ href: "/admin", icon: Shield, label: "Admin" });
+	}
+	return [
+		own,
+		[
+			{ href: "/pricing", icon: Sparkles, label: "Get Pro", strong: true },
+			{ href: "/advertise", icon: Megaphone, label: "Advertise" },
+			{ href: "/account/referrals", icon: Gift, label: "Invite friends" },
+		],
+		updateNightToolLinks(variant === "avatar" ? DOCS_URL : undefined),
+	];
+}
+
 const TRIGGER: Record<AccountMenuVariant, string> = {
 	avatar:
 		"flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring",
-	chip: "flex w-full cursor-pointer items-center gap-3 rounded-full p-2 text-left outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-frame",
+	chip: "flex w-full cursor-pointer items-center gap-3 rounded-full p-2 pr-3.5 text-left outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-frame",
 	tab: "flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/75 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground",
 };
 
@@ -84,6 +99,7 @@ function TriggerFace({
 	variant: AccountMenuVariant;
 }) {
 	if (variant === "chip") {
+		const { note, title } = accountIdentity(user);
 		return (
 			<>
 				<UserAvatar
@@ -93,12 +109,18 @@ function TriggerFace({
 				/>
 				<span className="block min-w-0 flex-1">
 					<span className="block truncate font-semibold text-[15px] text-foreground leading-5">
-						{user.name || "Your account"}
+						{title}
 					</span>
-					<span className="block truncate text-[13.5px] text-foreground/50 leading-5">
-						{user.username ? `@${user.username}` : "Account and settings"}
-					</span>
+					{note && (
+						<span className="block truncate text-[13.5px] text-foreground/50 leading-5">
+							{note}
+						</span>
+					)}
 				</span>
+				<Ellipsis
+					aria-hidden="true"
+					className="size-[18px] shrink-0 text-foreground"
+				/>
 			</>
 		);
 	}
@@ -157,20 +179,22 @@ export function AccountMenu({
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
-				aria-label={variant === "tab" ? undefined : "Your account"}
+				aria-label={variant === "tab" ? undefined : "Account menu"}
 				className={TRIGGER[variant]}
 			>
 				<TriggerFace user={user} variant={variant} />
 			</DropdownMenuTrigger>
 			<UserMenuContent
-				afterProfile={<OrgSubmenu />}
 				align={variant === "chip" ? "start" : "end"}
 				linkProps={(href) => ({ render: <Link href={href} /> })}
 				onSignOut={handleSignOut}
-				profileHref="/profile"
-				sections={menuSections(isAdmin)}
+				// The chip already shows who is signed in, right under the menu, and
+				// the rail has the Profile link: no second copy on top of the menu.
+				profileHref={variant === "chip" ? undefined : "/profile"}
+				sections={menuSections(isAdmin, variant)}
 				side={variant === "avatar" ? undefined : "top"}
-				user={user}
+				signOutLabel={signOutLabel(user)}
+				user={{ ...user, handle: user.username }}
 			/>
 		</DropdownMenu>
 	);

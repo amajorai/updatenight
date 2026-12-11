@@ -235,7 +235,9 @@ export function registerDiscoveryFlows() {
 			const page = await pageForRole("user");
 			await page.goto(`${webUrl}/tools`, { waitUntil: "domcontentloaded" });
 			await page.getByRole("heading", { name: "Tools" }).waitFor();
-			await page.getByRole("button", { exact: true, name: "E2E User" }).click();
+			await page
+				.getByRole("button", { exact: true, name: "Account menu" })
+				.click();
 			await page.getByText("Theme", { exact: true }).waitFor();
 
 			await page.getByRole("button", { name: "Dark", exact: true }).click();
