@@ -11,6 +11,7 @@ import { openSearch } from "@/src/lib/search-events";
 export type NetworkSection =
 	| "events"
 	| "home"
+	| "leaderboard"
 	| "projects"
 	| "stacks"
 	| "talent";

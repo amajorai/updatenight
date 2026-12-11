@@ -379,15 +379,12 @@ export default function AgentPopup({
 	if (phone) {
 		return (
 			<Drawer onOpenChange={onOpenChange} open={open}>
-				<DrawerContent className="un-agent-sheet p-0 before:inset-0 before:rounded-t-[22px] before:rounded-b-none before:border-0 before:shadow-none data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:h-[92dvh] data-[vaul-drawer-direction=bottom]:max-h-[92dvh]">
+				<DrawerContent className="un-agent-sheet overflow-hidden rounded-[22px] p-0 before:rounded-[22px] before:border-0 before:shadow-none data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] data-[vaul-drawer-direction=bottom]:max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))]">
 					<DrawerTitle className="sr-only">Ask Update Night</DrawerTitle>
 					<DrawerDescription className="sr-only">
 						Chat with the Update Night agent and see what it changed for you.
 					</DrawerDescription>
-					<div
-						className="un-agent-panel flex min-h-0 flex-1 flex-col"
-						style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-					>
+					<div className="un-agent-panel flex min-h-0 flex-1 flex-col">
 						{header}
 						{body}
 					</div>

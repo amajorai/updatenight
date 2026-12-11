@@ -1,5 +1,5 @@
 use super::responses::{paginated_news_response, search_ui_response};
-use super::validation::is_safe_slug;
+use super::validation::{is_safe_handle, is_safe_slug};
 use fixture::start_api_fixture;
 use rmcp::{
     model::{CallToolRequestParams, CallToolResult},
@@ -88,7 +88,7 @@ fn paginates_news_using_the_api_page_size() {
 
 #[tokio::test]
 async fn advertised_tools_call_the_public_api_and_preserve_failure_contracts() {
-    let fixture = start_api_fixture(9).await;
+    let fixture = start_api_fixture(11).await;
     let base = fixture.base_url.clone();
 
     let (server_transport, client_transport) = tokio::io::duplex(65_536);
@@ -121,6 +121,8 @@ async fn advertised_tools_call_the_public_api_and_preserve_failure_contracts() {
         [
             "get_entry",
             "get_entry_files",
+            "get_usage_leaderboard",
+            "get_user_usage",
             "list_by_category",
             "list_categories",
             "list_news",
@@ -257,12 +259,38 @@ async fn advertised_tools_call_the_public_api_and_preserve_failure_contracts() {
     assert_eq!(clamped_news["limit"], 1);
     assert_eq!(clamped_news["nextOffset"], 100_001);
 
+    let leaderboard = json_content(
+        call_tool(
+            client.peer(),
+            "get_usage_leaderboard",
+            json!({"rank": "spend", "period": "day", "limit": 500}),
+        )
+        .await,
+    );
+    assert_eq!(leaderboard["items"][0]["handle"], "ada");
+    let bad_rank = text_content(
+        call_tool(
+            client.peer(),
+            "get_usage_leaderboard",
+            json!({"rank": "cost"}),
+        )
+        .await,
+    );
+    assert_eq!(bad_rank, "Error: rank must be tokens or spend");
+
+    let usage =
+        json_content(call_tool(client.peer(), "get_user_usage", json!({"handle": "@Ada"})).await);
+    assert_eq!(usage["summary"]["totals"]["tokens"], 1200);
+    let bad_handle =
+        text_content(call_tool(client.peer(), "get_user_usage", json!({"handle": "../me"})).await);
+    assert_eq!(bad_handle, "Error: invalid profile handle");
+
     client.cancel().await.expect("MCP client shuts down");
     server_task.await.expect("MCP server task completes");
     fixture.task.await.expect("API fixture completes");
 
     let requests = fixture.requests.lock().expect("request collection lock");
-    assert_eq!(requests.len(), 9);
+    assert_eq!(requests.len(), 11);
     assert!(
         requests.iter().all(|request| request
             .headers
@@ -325,4 +353,24 @@ async fn advertised_tools_call_the_public_api_and_preserve_failure_contracts() {
             ("page".to_string(), "501".to_string()),
         ])
     );
+    assert_eq!(
+        query_pairs(&requests[9].target),
+        BTreeMap::from([
+            ("rank".to_string(), "spend".to_string()),
+            ("period".to_string(), "day".to_string()),
+            ("limit".to_string(), "100".to_string()),
+        ])
+    );
+    assert_eq!(requests[10].target, "/api/usage/users/ada");
+}
+
+#[test]
+fn accepts_only_profile_handles() {
+    assert!(is_safe_handle("ada"));
+    assert!(is_safe_handle("ada_l-9"));
+    assert!(!is_safe_handle("ad"));
+    assert!(!is_safe_handle("-ada"));
+    assert!(!is_safe_handle("Ada"));
+    assert!(!is_safe_handle("../me"));
+    assert!(!is_safe_handle("a".repeat(25).as_str()));
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { FLOAT_BOTTOM_PAD } from "@updatenight/ui/lib/floating-sheet";
+import { cn } from "@updatenight/ui/lib/utils";
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -42,7 +44,12 @@ export function InterceptedModal({
 	const close = () => (onClose ? onClose() : router.back());
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-end justify-center">
+		<div
+			className={cn(
+				"fixed inset-0 z-50 flex items-end justify-center",
+				FLOAT_BOTTOM_PAD
+			)}
+		>
 			{/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click-to-dismiss */}
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: backdrop click-to-dismiss */}
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: backdrop click-to-dismiss */}
@@ -53,7 +60,7 @@ export function InterceptedModal({
 			<div
 				aria-label={label}
 				aria-modal="true"
-				className="fade-in slide-in-from-bottom-10 relative z-10 h-[calc(100svh-1rem)] w-full max-w-[1280px] animate-in overflow-y-auto rounded-t-[28px] bg-background shadow-2xl duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none sm:h-[calc(100svh-2rem)]"
+				className="fade-in slide-in-from-bottom-10 relative z-10 h-[calc(100svh-1rem-env(safe-area-inset-bottom))] w-full max-w-[1280px] animate-in overflow-y-auto rounded-[28px] bg-background shadow-2xl duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none sm:h-[calc(100svh-2.75rem-env(safe-area-inset-bottom))]"
 				role="dialog"
 			>
 				{/* No height of its own, so the page below starts at the top. */}
