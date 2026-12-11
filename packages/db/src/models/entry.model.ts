@@ -74,6 +74,10 @@ const entrySchema = new Schema(
 		discountValue: { type: String },
 		screenshots: { type: [String], default: [] },
 		ogImage: { type: String },
+		// The entry's own logo (an https image URL), for an entry whose maker
+		// has no logo and that has no GitHub owner to show. A component takes
+		// its library's logo when it has none (see the component sync).
+		logo: { type: String },
 		// Where the cover (ogImage and the first screenshot) came from, and
 		// when the covers stage last checked it. Old documents have neither.
 		coverSource: { type: String, enum: COVER_SOURCES },

@@ -2,7 +2,7 @@ import { brandFinder, brandsOfRows } from "./row-brands.ts";
 
 /** The library of a single component, as a card names it. */
 export interface ComponentLibraryRef {
-	/** The logo of the library's maker, when it has one. */
+	/** The logo of the library's maker, else the library's own logo. */
 	logo?: string;
 	name: string;
 	slug: string;
@@ -11,6 +11,7 @@ export interface ComponentLibraryRef {
 interface LibraryRow {
 	_id: unknown;
 	brandId?: unknown;
+	logo?: string | null;
 	name: string;
 	slug: string;
 }
@@ -47,7 +48,7 @@ export async function withComponentLibraries<
 		status: "published",
 		slug: { $in: slugs },
 	})
-		.select("name slug brandId")
+		.select("name slug brandId logo")
 		.lean()) as unknown as LibraryRow[];
 	const logoOf = brandFinder(
 		await brandsOfRows<MakerLogoRow>(libraries, "logo"),
@@ -55,7 +56,7 @@ export async function withComponentLibraries<
 	);
 	const bySlug = new Map(
 		libraries.map((library): [string, ComponentLibraryRef] => {
-			const logo = logoOf(library.brandId);
+			const logo = logoOf(library.brandId) ?? (library.logo || undefined);
 			return [
 				library.slug,
 				{ name: library.name, slug: library.slug, ...(logo ? { logo } : {}) },

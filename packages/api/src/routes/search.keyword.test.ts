@@ -152,6 +152,17 @@ describe("keyword search without an embedding provider", () => {
 		expect(findCalls[0]?.projection).not.toHaveProperty("source");
 	});
 
+	it("reads and answers the entry's own logo, for its card", async () => {
+		withoutProvider();
+		const logo = "https://cdn.example.com/pixel-logo.png";
+		stubs.textRows = [{ ...entry, score: 3, logo }];
+		const response = await visitorSearch();
+		const data = (await response.json()) as SearchAnswer;
+
+		expect(findCalls[0]?.projection?.logo).toBe(1);
+		expect(data.items[0]).toMatchObject({ logo });
+	});
+
 	it("falls back to a name match, escaped and capped, when the text index finds nothing", async () => {
 		withoutProvider();
 		stubs.textRows = [];

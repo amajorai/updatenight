@@ -2,9 +2,14 @@ import { expect, test } from "bun:test";
 import {
 	buildEntryListFilter,
 	buildEntryListPage,
+	ENTRY_LIST_FIELDS,
 	entryListSort,
 	GITHUB_PREVIEW_IMAGE,
 } from "./entry-list-query.ts";
+
+test("a list item carries the entry's own logo for its card", () => {
+	expect(ENTRY_LIST_FIELDS.split(" ")).toContain("logo");
+});
 
 test("a list is newest first unless another order is asked for", () => {
 	expect(entryListSort("newest")).toEqual({ publishedAt: -1 });

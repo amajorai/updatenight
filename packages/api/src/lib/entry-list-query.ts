@@ -39,7 +39,7 @@ export interface EntryListPage {
  * `body` and `screenshots` and internal fields need `fields=full`.
  */
 export const ENTRY_LIST_FIELDS =
-	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage sponsored featured status brandId publishedAt sharedAt parentLibraryId componentLibrarySlug componentSlug componentPreview componentChangedAt github.changedAt github.pushedAt github.stars";
+	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage logo sponsored featured status brandId publishedAt sharedAt parentLibraryId componentLibrarySlug componentSlug componentPreview componentChangedAt github.changedAt github.pushedAt github.stars";
 
 /** Internal fields the public detail response leaves out. */
 export const ENTRY_DETAIL_EXCLUDED_FIELDS =

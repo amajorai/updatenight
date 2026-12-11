@@ -119,6 +119,30 @@ describe("the library of a single component in a list", () => {
 		});
 	});
 
+	it("names the library's own logo when its maker has none", async () => {
+		libraries = [
+			{
+				_id: "l1",
+				name: "Magic UI",
+				slug: "magic-ui",
+				brandId: "m1",
+				logo: "https://cdn.example.com/own-magic.png",
+			},
+			{
+				_id: "l2",
+				name: "Kinetics",
+				slug: "kinetics",
+				logo: "https://cdn.example.com/kinetics.png",
+			},
+		];
+		const answer = await list("kind=component");
+		expect(answer.items.map((item) => item.library?.logo)).toEqual([
+			"https://cdn.example.com/magic.png",
+			"https://cdn.example.com/magic.png",
+			"https://cdn.example.com/kinetics.png",
+		]);
+	});
+
 	it("answers a component without one when its library is not published", async () => {
 		libraries = libraries.filter((library) => library.slug !== "kinetics");
 		const answer = await list("kind=component");

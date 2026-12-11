@@ -78,6 +78,7 @@ const LIST_FIELDS = {
 	tags: 1,
 	pricing: 1,
 	ogImage: 1,
+	logo: 1,
 	homepageUrl: 1,
 	repoUrl: 1,
 	"github.stars": 1,
@@ -111,6 +112,7 @@ function toItem(entry: EntryRow, score: number): EntryRow {
 		tags: entry.tags,
 		pricing: entry.pricing,
 		ogImage: entry.ogImage,
+		logo: entry.logo,
 		homepageUrl: entry.homepageUrl,
 		repoUrl: entry.repoUrl,
 		// Only the star count of the GitHub watch is public.

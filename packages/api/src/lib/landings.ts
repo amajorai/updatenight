@@ -32,7 +32,7 @@ export const CATEGORY_LANDING_NEWEST = 3;
  * its GitHub stars and its marks. The same fields a catalog list answers.
  */
 const LANDING_CARD_FIELDS =
-	"ogImage sponsored featured github.pushedAt github.stars";
+	"ogImage logo sponsored featured github.pushedAt github.stars";
 
 /** Fields a category landing reads of each entry. */
 export const CATEGORY_LANDING_FIELDS = `kind slug name tagline pricing repoUrl brandId categories tags publishedAt uniqueViewCount ${LANDING_CARD_FIELDS}`;
@@ -53,6 +53,7 @@ export interface LandingEntryRow {
 		stars?: number | null;
 	} | null;
 	kind?: string;
+	logo?: string | null;
 	name?: string;
 	ogImage?: string | null;
 	pricing?: string;
@@ -86,6 +87,7 @@ export interface LandingEntry {
 	featured?: boolean;
 	github?: { pushedAt?: string; stars?: number };
 	hasRepo: boolean;
+	logo?: string;
 	name: string;
 	ogImage?: string;
 	openSource: boolean;
@@ -202,6 +204,7 @@ function cardFields(
 		...(maker ? { brand: maker } : {}),
 		...(row.featured ? { featured: true } : {}),
 		...(github ? { github } : {}),
+		...(row.logo ? { logo: row.logo } : {}),
 		...(row.ogImage ? { ogImage: row.ogImage } : {}),
 		...(row.repoUrl ? { repoUrl: row.repoUrl } : {}),
 		...(row.sponsored ? { sponsored: true } : {}),

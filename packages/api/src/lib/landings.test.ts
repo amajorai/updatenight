@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+	ALTERNATIVES_FIELDS,
 	buildAlternativesLanding,
 	buildCategoryLanding,
+	CATEGORY_LANDING_FIELDS,
 	CATEGORY_LANDING_LIMIT,
 	type LandingEntryRow,
 	landingSitemapPaths,
@@ -100,6 +102,23 @@ describe("category landing data", () => {
 		expect(d?.publisher).toBeNull();
 		expect(d?.pricing).toBe("unknown");
 		expect(d?.publishedAt).toBeNull();
+	});
+
+	test("an entry's own logo is read and carried to its card", () => {
+		expect(CATEGORY_LANDING_FIELDS.split(" ")).toContain("logo");
+		expect(ALTERNATIVES_FIELDS.split(" ")).toContain("logo");
+		const logo = "https://cdn.example.com/a.png";
+		const withLogo = buildCategoryLanding({
+			kind: "tool",
+			category: AGENTS,
+			kindTotal: 40,
+			rows: [row("a", { _id: "e1", logo }), row("b", { _id: "e2" })],
+			brands: [],
+		});
+		const bySlug = (slug: string) =>
+			withLogo.items.find((item) => item.slug === slug);
+		expect(bySlug("a")?.logo).toBe(logo);
+		expect(bySlug("b")).not.toHaveProperty("logo");
 	});
 
 	test("thin below five entries", () => {
