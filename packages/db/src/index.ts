@@ -86,6 +86,8 @@ export { RawSource } from "./models/raw-source.model.ts";
 export { Referral, ReferralCode } from "./models/referral.model.ts";
 export { Save } from "./models/save.model.ts";
 export { ScrapeJob } from "./models/scrape-job.model.ts";
+export type { SharedStackRecord } from "./models/shared-stack.model.ts";
+export { SharedStack } from "./models/shared-stack.model.ts";
 export type { ShowcaseProjectRecord } from "./models/showcase-project.model.ts";
 export { ShowcaseProject } from "./models/showcase-project.model.ts";
 export { Sponsorship } from "./models/sponsorship.model.ts";

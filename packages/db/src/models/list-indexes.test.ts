@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { Brand } from "./brand.model";
 import { Entry } from "./entry.model";
 import { News } from "./news.model";
+import { SharedStack } from "./shared-stack.model";
 
 const keysOf = (model: typeof Entry) =>
 	model.schema.indexes().map(([keys]) => JSON.stringify(keys));
@@ -40,5 +41,17 @@ describe("indexes behind the public list queries", () => {
 			unique: true,
 			partialFilterExpression: { outletKey: { $type: "string" } },
 		});
+	});
+
+	it("finds a shared stack by the id in its link, and an owner's stacks last changed first", () => {
+		const indexes = SharedStack.schema.indexes();
+		const publicId = indexes.find(
+			([keys]) => JSON.stringify(keys) === JSON.stringify({ publicId: 1 })
+		);
+
+		expect(publicId?.[1]).toMatchObject({ unique: true });
+		expect(indexes.map(([keys]) => JSON.stringify(keys))).toContain(
+			JSON.stringify({ ownerId: 1, updatedAt: -1 })
+		);
 	});
 });

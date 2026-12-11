@@ -48,6 +48,7 @@ const VISITOR_LEADS: Record<SharePageKind, (name: string) => string> = {
 	project: (name) => `${name}, a project on Update Night`,
 	news: (name) => `${name}, via Update Night`,
 	list: (name) => `${name} on Update Night`,
+	stack: (name) => `${name}, a stack on Update Night`,
 };
 
 /**
@@ -106,4 +107,5 @@ export const SHARE_KIND_LABELS: Record<SharePageKind, string> = {
 	project: "project",
 	news: "story",
 	list: "list",
+	stack: "stack",
 };

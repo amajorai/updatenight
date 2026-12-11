@@ -21,16 +21,20 @@ import {
 	Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { ShareStackAction } from "@/src/components/stacks/share-stack-action";
+import { SharedStacksSection } from "@/src/components/stacks/shared-stacks-section";
+import { useSharedStacks } from "@/src/components/stacks/use-shared-stacks";
 import {
 	buildCatalogCartPrompt,
 	type CatalogCartItem,
 	MAX_CART_INSTRUCTIONS_LENGTH,
 	MAX_CART_ITEM_INSTRUCTIONS_LENGTH,
 } from "@/src/lib/catalog-cart";
+import { sharedStackItemsFromCart } from "@/src/lib/shared-stacks";
 import { DOCS_URL, SITE_URL } from "@/src/lib/site";
 
 const KIND_LABELS: Record<CatalogCartItem["kind"], string> = {
@@ -63,6 +67,9 @@ export function CatalogCartPage() {
 	const [copied, setCopied] = useState(false);
 	const [copyError, setCopyError] = useState(false);
 	const [siteUrl, setSiteUrl] = useState(SITE_URL);
+	const shared = useSharedStacks();
+	// What sharing passes on: the selected items, without any instructions.
+	const shareItems = useMemo(() => sharedStackItemsFromCart(items), [items]);
 	const selectedCount = items.filter((item) => item.selected).length;
 	const allSelected = items.length > 0 && selectedCount === items.length;
 	const prompt = buildCatalogCartPrompt({
@@ -146,7 +153,7 @@ export function CatalogCartPage() {
 				) : (
 					<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
 						<section aria-label="Stack items" className="min-w-0">
-							<div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-border border-b px-1 pb-3">
+							<div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-1">
 								<p aria-live="polite" className="text-muted-foreground text-sm">
 									<span className="font-medium text-foreground">
 										{selectedCount}
@@ -256,6 +263,17 @@ export function CatalogCartPage() {
 										instead.
 									</p>
 								)}
+								<div className="mt-5">
+									<ShareStackAction
+										items={shareItems}
+										onCreated={(stack) =>
+											shared.setStacks((current) => [stack, ...current])
+										}
+										ownerName={shared.ownerName}
+										ready={shared.ready}
+										signedIn={shared.signedIn}
+									/>
+								</div>
 								<a
 									className="mt-4 flex items-center justify-center gap-1 text-muted-foreground text-xs underline-offset-4 hover:text-foreground hover:underline"
 									href={CART_GUIDE_URL}
@@ -269,6 +287,12 @@ export function CatalogCartPage() {
 						</aside>
 					</div>
 				)}
+				<SharedStacksSection
+					className="mt-12"
+					onChange={shared.setStacks}
+					selected={shareItems}
+					stacks={shared.stacks}
+				/>
 			</div>
 
 			<Dialog onOpenChange={setPreviewOpen} open={previewOpen}>
@@ -281,7 +305,7 @@ export function CatalogCartPage() {
 					</DialogHeader>
 					<Textarea
 						aria-label="Generated stack prompt"
-						className="min-h-72 rounded-xl font-mono text-xs leading-relaxed"
+						className="min-h-72 rounded-xl text-[13px] leading-relaxed"
 						readOnly
 						value={prompt}
 					/>
