@@ -3,39 +3,55 @@
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  APP_HOME,
+  APP_SIGN_IN,
+  ONBOARD_AGENT_HREF,
+  ONBOARD_AGENT_LABEL,
+  RAIL_LINKS,
+} from "@/lib/app-links";
 import { docsRoute } from "@/lib/shared";
 import {
-  COMMUNITY_NAV,
-  HOME_HREF,
   isActive,
-  PRIMARY_NAV,
   RAIL_ACTION,
   RAIL_ASIDE,
+  RAIL_ICON_BOX,
   RAIL_ITEM,
   RAIL_LOGO,
-  SIGN_IN_HREF,
+  RAIL_SECONDARY,
+  railIconClass,
+  railIconStroke,
 } from "@/lib/site-nav";
-import { NavIcon } from "./icons";
+import { navIcon } from "./icons";
+
+/** The icon of a rail row, in the app's 48px box. */
+function RailIcon({ active, path }: { active: boolean; path: string }) {
+  const Icon = navIcon(path);
+  return (
+    <span className={RAIL_ICON_BOX}>
+      <Icon
+        aria-hidden="true"
+        className={railIconClass(active)}
+        strokeWidth={railIconStroke(active)}
+      />
+    </span>
+  );
+}
 
 /**
- * The left rail of the docs: the app's rail (logo, the same sections, search,
- * and the sign-in action), with Docs lit as the current section. The app's
- * sections are pages of the app, so they are plain links to it; Docs and
- * Search stay here.
+ * The left rail of the docs: the app's signed-out rail (logo, the same
+ * sections, Search, Docs, Sign in and the agent action), with Docs lit as
+ * the current section. The app's sections are pages of the app, so they are
+ * plain links to it; Search, Docs and the MCP guide stay here.
  */
-export function DocsRail({ appUrl }: { appUrl: string }) {
+export function DocsRail() {
   const pathname = usePathname() ?? "/";
   const { setOpenSearch } = useSearchContext();
   const inDocs = isActive(pathname, docsRoute) || pathname === "/";
-  const sections = [...PRIMARY_NAV, ...COMMUNITY_NAV];
 
   return (
-    <aside aria-label="Update Night" className={RAIL_ASIDE} data-site-rail="">
-      <a
-        aria-label="Update Night home"
-        className={RAIL_LOGO}
-        href={`${appUrl}${HOME_HREF}`}
-      >
+    <aside className={RAIL_ASIDE} data-site-rail="">
+      <a aria-label="Update Night home" className={RAIL_LOGO} href={APP_HOME}>
         {/* biome-ignore lint/performance/noImgElement: SVG logo, no Next/Image needed */}
         <img
           alt=""
@@ -51,25 +67,9 @@ export function DocsRail({ appUrl }: { appUrl: string }) {
           aria-label="Main navigation"
           className="mt-auto flex flex-col items-stretch gap-0.5 pt-2"
         >
-          <a className={RAIL_ITEM} href={`${appUrl}${HOME_HREF}`}>
-            <NavIcon
-              active={false}
-              className="size-6 shrink-0"
-              href={HOME_HREF}
-            />
-            <span className="truncate">Home</span>
-          </a>
-          {sections.map((item) => (
-            <a
-              className={RAIL_ITEM}
-              href={`${appUrl}${item.href}`}
-              key={item.href}
-            >
-              <NavIcon
-                active={false}
-                className="size-6 shrink-0"
-                href={item.href}
-              />
+          {RAIL_LINKS.map((item) => (
+            <a className={RAIL_ITEM} href={item.href} key={item.path}>
+              <RailIcon active={false} path={item.path} />
               <span className="truncate">{item.label}</span>
             </a>
           ))}
@@ -78,11 +78,7 @@ export function DocsRail({ appUrl }: { appUrl: string }) {
             onClick={() => setOpenSearch(true)}
             type="button"
           >
-            <NavIcon
-              active={false}
-              className="size-6 shrink-0"
-              href="/search"
-            />
+            <RailIcon active={false} path="/search" />
             Search
           </button>
           <Link
@@ -90,18 +86,17 @@ export function DocsRail({ appUrl }: { appUrl: string }) {
             className={RAIL_ITEM}
             href={docsRoute}
           >
-            <NavIcon
-              active={inDocs}
-              className="size-6 shrink-0"
-              href={docsRoute}
-            />
+            <RailIcon active={inDocs} path={docsRoute} />
             <span className="truncate">Docs</span>
           </Link>
         </nav>
         <div className="mb-auto px-1 pt-4 pb-2">
-          <a className={RAIL_ACTION} href={`${appUrl}${SIGN_IN_HREF}`}>
+          <a className={RAIL_ACTION} href={APP_SIGN_IN}>
             Sign in
           </a>
+          <Link className={RAIL_SECONDARY} href={ONBOARD_AGENT_HREF}>
+            {ONBOARD_AGENT_LABEL}
+          </Link>
         </div>
       </div>
     </aside>

@@ -31,7 +31,8 @@ function solid(
 
 /**
  * The site's colours for Mermaid's base theme, read from fumadocs' tokens
- * when the diagram renders. Boxes sit on the soft panel without borders.
+ * when the diagram renders. The panel is the app's frame colour, and boxes
+ * sit on it in the page colour, without borders.
  * Flowcharts also get two node kinds: `class id done` for where a flow ends
  * well (the primary colour) and `class id stop` for where it is refused.
  */
@@ -46,7 +47,7 @@ function palette() {
   }
   const page = solid(paint, token("--color-fd-background"), "#ffffff");
   const panel = solid(paint, token("--color-fd-card"), page);
-  const box = solid(paint, token("--color-fd-accent"), panel);
+  const box = page;
   const text = solid(paint, token("--color-fd-foreground"), panel);
   const line = solid(paint, token("--color-fd-muted-foreground"), panel);
   const done = solid(paint, token("--color-fd-primary"), panel);

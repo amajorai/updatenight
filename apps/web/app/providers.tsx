@@ -8,6 +8,7 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 import { CatalogCartProvider } from "@/src/components/catalog-cart-provider";
 import { OfflineRuntime } from "@/src/components/offline/offline-runtime";
+import { ThemeCookieSync } from "@/src/components/theme-cookie-sync";
 
 // Offline first: the service worker answers the first request from its stored
 // copy, retries wait until the connection is back.
@@ -29,6 +30,7 @@ export function Providers({
 					defaultTheme="dark"
 					disableTransitionOnChange
 				>
+					<ThemeCookieSync />
 					<CatalogCartProvider>
 						<TooltipProvider>{children}</TooltipProvider>
 						<OfflineRuntime enabled={offlineEnabled} />

@@ -31,7 +31,7 @@ import {
 	MAX_CART_INSTRUCTIONS_LENGTH,
 	MAX_CART_ITEM_INSTRUCTIONS_LENGTH,
 } from "@/src/lib/catalog-cart";
-import { SITE_URL } from "@/src/lib/site";
+import { DOCS_URL, SITE_URL } from "@/src/lib/site";
 
 const KIND_LABELS: Record<CatalogCartItem["kind"], string> = {
 	component: "Component",
@@ -40,10 +40,7 @@ const KIND_LABELS: Record<CatalogCartItem["kind"], string> = {
 	skill: "Skill",
 	tool: "Tool",
 };
-const TRAILING_SLASHES = /\/+$/u;
-const CART_GUIDE_URL = process.env.NEXT_PUBLIC_DOCS_URL
-	? `${process.env.NEXT_PUBLIC_DOCS_URL.replace(TRAILING_SLASHES, "")}/docs/user-guide/cart`
-	: undefined;
+const CART_GUIDE_URL = `${DOCS_URL}/docs/user-guide/cart`;
 
 export function CatalogCartPage() {
 	const {
@@ -259,17 +256,15 @@ export function CatalogCartPage() {
 										instead.
 									</p>
 								)}
-								{CART_GUIDE_URL && (
-									<a
-										className="mt-4 flex items-center justify-center gap-1 text-muted-foreground text-xs underline-offset-4 hover:text-foreground hover:underline"
-										href={CART_GUIDE_URL}
-										rel="noopener noreferrer"
-										target="_blank"
-									>
-										How the stack works
-										<ArrowUpRight aria-hidden="true" className="size-3" />
-									</a>
-								)}
+								<a
+									className="mt-4 flex items-center justify-center gap-1 text-muted-foreground text-xs underline-offset-4 hover:text-foreground hover:underline"
+									href={CART_GUIDE_URL}
+									rel="noopener noreferrer"
+									target="_blank"
+								>
+									How the stack works
+									<ArrowUpRight aria-hidden="true" className="size-3" />
+								</a>
 							</div>
 						</aside>
 					</div>

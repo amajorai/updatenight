@@ -1,6 +1,6 @@
 import {
   BookOpen,
-  FolderKanban,
+  Folder,
   House,
   LayoutGrid,
   type LucideIcon,
@@ -11,12 +11,15 @@ import {
   Users,
 } from "lucide-react";
 
-/** The picture of each section, by its address, as the app's rail draws them. */
+/**
+ * The picture of each section, by its app path, as the app's rail and tab
+ * bar draw them (apps/web/src/components/shell/site-rail.tsx).
+ */
 const ICONS: Record<string, LucideIcon> = {
   "/": House,
   "/directory": LayoutGrid,
   "/news": Newspaper,
-  "/projects": FolderKanban,
+  "/projects": Folder,
   "/talent": Users,
   "/events": Trophy,
   "/search": Search,
@@ -24,21 +27,6 @@ const ICONS: Record<string, LucideIcon> = {
   "/login": User,
 };
 
-export function NavIcon({
-  active,
-  className,
-  href,
-}: {
-  active: boolean;
-  className: string;
-  href: string;
-}) {
-  const Icon = ICONS[href] ?? LayoutGrid;
-  return (
-    <Icon
-      aria-hidden="true"
-      className={className}
-      strokeWidth={active ? 2.4 : 1.75}
-    />
-  );
+export function navIcon(path: string): LucideIcon {
+  return ICONS[path] ?? LayoutGrid;
 }

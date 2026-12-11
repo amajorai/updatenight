@@ -1,18 +1,14 @@
 import Link from "next/link";
 
+import { APP_HOME, FOOTER_LINKS } from "@/lib/app-links";
 import { appName, docsRoute } from "@/lib/shared";
-import {
-  FOOTER_LINK,
-  footerColumns,
-  HOME_HREF,
-  PAGE_FRAME,
-} from "@/lib/site-nav";
+import { FOOTER_LINK, PAGE_FRAME } from "@/lib/site-nav";
 
 /**
  * The app's footer, link for link: one soft panel with the sign-off line and
  * the link lists. The app's pages link to the app; Docs is here.
  */
-export function DocsFooter({ appUrl }: { appUrl: string }) {
+export function DocsFooter() {
   return (
     <footer className={`${PAGE_FRAME} mt-auto pt-16 pb-3 sm:pb-8`}>
       <div className="w-full rounded-3xl bg-frame px-6 py-10 sm:px-12 sm:py-14">
@@ -21,7 +17,7 @@ export function DocsFooter({ appUrl }: { appUrl: string }) {
             <a
               aria-label={`${appName} home`}
               className={`inline-flex ${FOOTER_LINK}`}
-              href={`${appUrl}${HOME_HREF}`}
+              href={APP_HOME}
             >
               {/* biome-ignore lint/performance/noImgElement: SVG logo, no Next/Image needed */}
               <img
@@ -43,7 +39,7 @@ export function DocsFooter({ appUrl }: { appUrl: string }) {
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
-            {footerColumns(docsRoute).map((column) => (
+            {FOOTER_LINKS.map((column) => (
               <nav aria-label={column.title} key={column.title}>
                 <h2 className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
                   {column.title}
@@ -65,10 +61,7 @@ export function DocsFooter({ appUrl }: { appUrl: string }) {
                           {item.label}
                         </Link>
                       ) : (
-                        <a
-                          className={FOOTER_LINK}
-                          href={`${appUrl}${item.href}`}
-                        >
+                        <a className={FOOTER_LINK} href={item.href}>
                           {item.label}
                         </a>
                       )}

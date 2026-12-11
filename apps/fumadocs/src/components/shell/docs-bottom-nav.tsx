@@ -1,74 +1,76 @@
 "use client";
 
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { House, LayoutGrid, Newspaper, Search, User } from "lucide-react";
+import { House, LayoutGrid, type LucideIcon, Search, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-
-import { docsRoute } from "@/lib/shared";
 import {
-  COMMUNITY_NAV,
-  DEALS_NAV,
-  HOME_HREF,
-  type NavItem,
-  PRIMARY_NAV,
-  PUBLISHERS_NAV,
-  SIGN_IN_HREF,
-  TAB_HOME,
-  TAB_ITEM,
-} from "@/lib/site-nav";
+  APP_HOME,
+  APP_NEWS,
+  APP_SIGN_IN,
+  type AppLink,
+  BROWSE_GROUPS,
+} from "@/lib/app-links";
+import { docsRoute } from "@/lib/shared";
+import { isActive, TAB_HOME, TAB_ITEM } from "@/lib/site-nav";
+import { navIcon } from "./icons";
 
-const CATALOG_ITEMS: readonly NavItem[] = [
-  ...PRIMARY_NAV,
-  PUBLISHERS_NAV,
-  DEALS_NAV,
-];
+const SHEET_ROW =
+  "flex min-h-12 w-full items-baseline justify-between gap-4 rounded-2xl px-3 py-2.5 text-left text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-frame aria-[current=page]:bg-frame aria-[current=page]:font-semibold";
+const SHEET_ROW_NOTE =
+  "min-w-0 truncate font-normal text-[13.5px] text-foreground/45 tracking-normal";
 
-const MORE_ITEMS: readonly NavItem[] = [
-  { label: "AI chat", href: "/ai", description: "Ask about tools and news" },
-  { label: "Pricing", href: "/pricing", description: "Update Night Pro" },
-];
-
-const SHEET_LINK =
-  "flex min-h-12 items-baseline justify-between gap-4 rounded-2xl px-3 py-2.5 text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-frame aria-[current=page]:bg-frame aria-[current=page]:font-semibold";
-
-function SheetLinks({
-  appUrl,
-  items,
-  title,
+/** A tab's icon, as the app draws it: 24px, stroke 1.8, 2.4 when current. */
+function TabIcon({
+  active,
+  icon: Icon,
 }: {
-  appUrl: string;
-  items: readonly NavItem[];
-  title: string;
+  active: boolean;
+  icon: LucideIcon;
 }) {
   return (
-    <section className="pt-4 first:pt-0">
-      <h3 className="px-3 pb-1 text-[13px] text-foreground/45">{title}</h3>
-      {items.map((item) => (
-        <a
-          className={SHEET_LINK}
-          href={`${appUrl}${item.href}`}
-          key={item.href}
-        >
-          {item.label}
-          {item.description && (
-            <span className="min-w-0 truncate font-normal text-[13.5px] text-foreground/45 tracking-normal">
-              {item.description}
-            </span>
-          )}
-        </a>
-      ))}
-    </section>
+    <Icon
+      aria-hidden="true"
+      className="size-6"
+      strokeWidth={active ? 2.4 : 1.8}
+    />
+  );
+}
+
+function SheetRow({ inDocs, item }: { inDocs: boolean; item: AppLink }) {
+  const children = (
+    <>
+      {item.label}
+      {item.description && (
+        <span className={SHEET_ROW_NOTE}>{item.description}</span>
+      )}
+    </>
+  );
+  if (item.href.startsWith(docsRoute)) {
+    return (
+      <Link
+        aria-current={inDocs && item.href === docsRoute ? "page" : undefined}
+        className={SHEET_ROW}
+        href={item.href}
+      >
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a className={SHEET_ROW} href={item.href}>
+      {children}
+    </a>
   );
 }
 
 /**
  * The Browse tab: a sheet from the foot of the screen with every section of
- * the app, and the docs. A native dialog gives it the focus trap, the Escape
- * key and the backdrop.
+ * the app, as the app's, and the docs. A native dialog gives it the focus
+ * trap, the Escape key and the backdrop.
  */
-function BrowseSheet({ appUrl }: { appUrl: string }) {
+function BrowseSheet({ inDocs }: { inDocs: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
 
@@ -82,10 +84,11 @@ function BrowseSheet({ appUrl }: { appUrl: string }) {
       <button
         aria-haspopup="dialog"
         className={TAB_ITEM}
+        data-active={inDocs}
         onClick={() => dialog.current?.showModal()}
         type="button"
       >
-        <LayoutGrid aria-hidden="true" className="size-5" />
+        <TabIcon active={inDocs} icon={LayoutGrid} />
         <span className="font-medium text-[10px]">Browse</span>
       </button>
       <dialog
@@ -108,18 +111,16 @@ function BrowseSheet({ appUrl }: { appUrl: string }) {
           </p>
         </div>
         <nav aria-label="Browse" className="px-3">
-          <SheetLinks appUrl={appUrl} items={CATALOG_ITEMS} title="Catalog" />
-          <SheetLinks appUrl={appUrl} items={COMMUNITY_NAV} title="Community" />
-          <SheetLinks appUrl={appUrl} items={MORE_ITEMS} title="More" />
-          <section className="pt-4">
-            <h3 className="px-3 pb-1 text-[13px] text-foreground/45">Docs</h3>
-            <Link aria-current="page" className={SHEET_LINK} href={docsRoute}>
-              Documentation
-              <span className="min-w-0 truncate font-normal text-[13.5px] text-foreground/45 tracking-normal">
-                Guides and the API
-              </span>
-            </Link>
-          </section>
+          {BROWSE_GROUPS.map((group) => (
+            <section className="pt-4 first:pt-0" key={group.title}>
+              <h3 className="px-3 pb-1 text-[13px] text-foreground/45">
+                {group.title}
+              </h3>
+              {group.items.map((item) => (
+                <SheetRow inDocs={inDocs} item={item} key={item.href} />
+              ))}
+            </section>
+          ))}
         </nav>
       </dialog>
     </>
@@ -129,10 +130,13 @@ function BrowseSheet({ appUrl }: { appUrl: string }) {
 /**
  * The tab bar of phones (under 1024px, like the app's): Browse, News, a
  * raised round Home button that opens the app, Search and Sign in. It floats
- * over the page, which fades out under it.
+ * over the page, which fades out under it. The docs are a Browse section,
+ * so Browse is lit here.
  */
-export function DocsBottomNav({ appUrl }: { appUrl: string }) {
+export function DocsBottomNav() {
   const { setOpenSearch } = useSearchContext();
+  const pathname = usePathname() ?? "/";
+  const inDocs = isActive(pathname, docsRoute) || pathname === "/";
 
   return (
     <nav
@@ -147,9 +151,9 @@ export function DocsBottomNav({ appUrl }: { appUrl: string }) {
         className="pointer-events-auto relative mx-auto grid max-w-xl grid-cols-5 items-center px-4 pt-3"
         style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
       >
-        <BrowseSheet appUrl={appUrl} />
-        <a className={TAB_ITEM} href={`${appUrl}/news`}>
-          <Newspaper aria-hidden="true" className="size-5" />
+        <BrowseSheet inDocs={inDocs} />
+        <a className={TAB_ITEM} href={APP_NEWS}>
+          <TabIcon active={false} icon={navIcon("/news")} />
           <span className="font-medium text-[10px]">News</span>
         </a>
 
@@ -161,20 +165,16 @@ export function DocsBottomNav({ appUrl }: { appUrl: string }) {
           onClick={() => setOpenSearch(true)}
           type="button"
         >
-          <Search aria-hidden="true" className="size-5" />
+          <TabIcon active={false} icon={Search} />
           <span className="font-medium text-[10px]">Search</span>
         </button>
-        <a className={TAB_ITEM} href={`${appUrl}${SIGN_IN_HREF}`}>
-          <User aria-hidden="true" className="size-5" />
+        <a className={TAB_ITEM} href={APP_SIGN_IN}>
+          <TabIcon active={false} icon={User} />
           <span className="font-medium text-[10px]">Sign in</span>
         </a>
 
-        <a
-          aria-label="Home"
-          className={TAB_HOME}
-          href={`${appUrl}${HOME_HREF}`}
-        >
-          <House aria-hidden="true" className="size-6" />
+        <a aria-label="Home" className={TAB_HOME} href={APP_HOME}>
+          <House aria-hidden="true" className="size-6" strokeWidth={2} />
         </a>
       </div>
     </nav>

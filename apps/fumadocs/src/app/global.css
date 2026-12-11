@@ -84,14 +84,10 @@ html > body[data-scroll-locked] {
 }
 
 /*
- * The docs grid lives inside the shell, beside the rail: it takes the width
- * the shell gives it instead of fumadocs' own 97rem, and the sidebar and the
- * contents column drop their panel look for the app's quiet one.
+ * The docs grid lives inside the shell, beside the rail, and takes the width
+ * the shell gives it (app/docs/layout.tsx). The sidebar and the contents
+ * column drop their panel look for the app's quiet one.
  */
-#nd-docs-layout {
-  --fd-layout-width: 100rem;
-}
-
 #nd-sidebar a[data-active="true"] {
   background: var(--frame);
   color: var(--foreground);
