@@ -17,13 +17,20 @@ import {
 } from "lucide-react";
 import { Fragment, type ReactElement } from "react";
 
-/** One menu row. Internal rows use the app's router; external rows open a new tab. */
+/**
+ * One menu row. Internal rows use the app's router, external rows open a new
+ * tab, and a row with `onSelect` runs it (it opens a dialog, for example).
+ */
 export type UserMenuItem<THref extends string> = {
 	icon: LucideIcon;
 	label: string;
 	/** Draws the icon in the text colour instead of muted (Get Pro). */
 	strong?: boolean;
-} & ({ external?: false; href: THref } | { external: true; href: string });
+} & (
+	| { external?: false; href: THref; onSelect?: undefined }
+	| { external: true; href: string; onSelect?: undefined }
+	| { external?: undefined; href?: undefined; onSelect: () => void }
+);
 
 /** How a menu row navigates: a router link to render as, or a click handler. */
 export interface UserMenuLinkProps {
@@ -32,6 +39,25 @@ export interface UserMenuLinkProps {
 }
 
 const itemClass = "cursor-pointer gap-2";
+
+/** How one row acts: its action, a new tab, or the app's router. */
+function rowProps<THref extends string>(
+	item: UserMenuItem<THref>,
+	linkProps: (href: THref) => UserMenuLinkProps
+): UserMenuLinkProps {
+	if (item.onSelect) {
+		return { onClick: item.onSelect };
+	}
+	if (item.external) {
+		return {
+			render: (
+				// biome-ignore lint/a11y/useAnchorContent: content is passed as menu item children
+				<a href={item.href} rel="noopener noreferrer" target="_blank" />
+			),
+		};
+	}
+	return linkProps(item.href);
+}
 
 /** The CLI, MCP server and agent skill repositories, plus the docs site when an app passes its address (it opens in a new tab). */
 export function updateNightToolLinks(docsUrl?: string): UserMenuItem<never>[] {
@@ -136,26 +162,15 @@ export function UserMenuContent<THref extends string>({
 				</DropdownMenuItem>
 			)}
 			{sections.map((section, index) => (
-				<Fragment key={section.map((item) => item.href).join(" ")}>
+				<Fragment key={section.map((item) => item.label).join(" ")}>
 					{(index > 0 || profileHref !== undefined) && (
 						<DropdownMenuSeparator />
 					)}
 					{section.map((item) => (
 						<DropdownMenuItem
 							className={itemClass}
-							key={item.href}
-							{...(item.external
-								? {
-										render: (
-											// biome-ignore lint/a11y/useAnchorContent: content is passed as menu item children
-											<a
-												href={item.href}
-												rel="noopener noreferrer"
-												target="_blank"
-											/>
-										),
-									}
-								: linkProps(item.href))}
+							key={item.label}
+							{...rowProps(item, linkProps)}
 						>
 							<item.icon
 								className={

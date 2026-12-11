@@ -14,6 +14,7 @@ import {
 } from "@updatenight/ui/components/user-menu-content";
 import {
 	BookMarked,
+	Bot,
 	BriefcaseBusiness,
 	Building2,
 	Ellipsis,
@@ -28,7 +29,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
+import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
 import { authClient } from "@/src/lib/auth-client";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import {
@@ -49,6 +52,8 @@ export type AccountMenuVariant = "avatar" | "chip" | "tab";
  * already shows is left out: the rail has Saved, Profile, Stack and Docs, the
  * phone has Stack and Docs under Browse, and the chat button sits on every
  * page but the admin, whose header has neither the rail nor the chat button.
+ * "Onboard your agent" opens its dialog from here in every place: the menu is
+ * its home for a signed-in person.
  */
 function menuSections(
 	isAdmin: boolean,
@@ -81,6 +86,7 @@ function menuSections(
 			{ href: "/account/referrals", icon: Gift, label: "Invite friends" },
 		],
 		[
+			{ icon: Bot, label: ONBOARD_AGENT_LABEL, onSelect: openAgentOnboarding },
 			...updateNightToolLinks(),
 			// The docs are pages of this app, so they open in the same tab.
 			...(variant === "avatar"

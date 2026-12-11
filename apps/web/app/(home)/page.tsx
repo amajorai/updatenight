@@ -12,6 +12,7 @@ import { FeedClient } from "@/src/components/community/feed-client";
 import { HomeRail } from "@/src/components/community/home-rail";
 import { NetworkLayout } from "@/src/components/network-layout";
 import type { NewsStory } from "@/src/components/news/news-card";
+import { ONBOARD_CARD_COOKIE } from "@/src/lib/agent-onboarding-card";
 import { getServerSession } from "@/src/lib/auth-server";
 import { type ApiEntry, toEntry } from "@/src/lib/directory-entries";
 import { FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
@@ -92,6 +93,8 @@ export default async function HomePage({
 		closedByAccount: accountClosedWelcome(session),
 		closedInBrowser: cookieStore.has(WELCOME_COOKIE),
 	});
+	// The "Onboard your agent" card, until it is hidden in this browser.
+	const onboardCard = !cookieStore.has(ONBOARD_CARD_COOKIE);
 	const [
 		feed,
 		news,
@@ -142,7 +145,7 @@ export default async function HomePage({
 	// empty; the sponsor card always shows, as the offer of the place.
 	const rightRail: ReactNode = (
 		<>
-			<AgentOnboardingCard />
+			{onboardCard && <AgentOnboardingCard />}
 			<HomeRail
 				events={events.items}
 				outlets={topOutlets(asList(outlets), RAIL_ROWS)}
@@ -160,7 +163,9 @@ export default async function HomePage({
 		<NetworkLayout active="home" rightRail={rightRail}>
 			{/* Under 1024px there is no rail and no right column: the
 			    invitation to onboard an agent sits over the feed. */}
-			<AgentOnboardingCard className="mb-4 lg:hidden" layout="row" />
+			{onboardCard && (
+				<AgentOnboardingCard className="mb-4 lg:hidden" layout="row" />
+			)}
 			<FeedClient
 				forYouFirst={forYouFirst}
 				initialPosts={feed.items}
