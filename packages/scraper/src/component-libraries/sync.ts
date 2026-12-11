@@ -11,6 +11,7 @@ import {
 } from "./rules.ts";
 import {
 	type EntryModel,
+	inheritedLogo,
 	isDuplicateKey,
 	type LibraryRow,
 	type Row,
@@ -25,6 +26,7 @@ export {
 } from "./sync-legacy.ts";
 export {
 	type EntryModel,
+	inheritedLogo,
 	LIBRARY_FIELDS,
 	type LibraryRow,
 } from "./sync-rows.ts";
@@ -242,6 +244,7 @@ async function upsertComponent(
 	if (!row) {
 		await Entry.create({
 			...values,
+			...inheritedLogo(row, library),
 			kind: "component",
 			slug: buildComponentEntrySlug(String(library._id), component.slug),
 			pricing: library.pricing ?? "unknown",
@@ -258,7 +261,10 @@ async function upsertComponent(
 		await Entry.updateOne(
 			{ _id: row._id },
 			{
-				$set: ownedPatch(row, values, status, now),
+				$set: {
+					...ownedPatch(row, values, status, now),
+					...inheritedLogo(row, library),
+				},
 				$unset: { componentSyncNote: "" },
 			}
 		);
@@ -270,6 +276,7 @@ async function upsertComponent(
 			{
 				$set: {
 					...fillMissing(row, values),
+					...inheritedLogo(row, library),
 					...(promote ? statusPatch(row, status, now) : {}),
 				},
 			}

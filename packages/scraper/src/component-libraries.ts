@@ -1,6 +1,7 @@
 import type { EntryDocument } from "@updatenight/db/models/entry.model";
 import { buildComponentEntrySlug } from "@updatenight/types/component-library";
 import { z } from "zod";
+import { inheritedLogo } from "./component-libraries/sync-rows.ts";
 import {
 	assertPublicHttpsUrl,
 	type ComponentLibraryNetwork,
@@ -191,6 +192,7 @@ async function upsertComponentPage(
 		...(metadata.image
 			? { ogImage: metadata.image, screenshots: [metadata.image] }
 			: {}),
+		...inheritedLogo(existing, library),
 	};
 
 	if (existing) {
