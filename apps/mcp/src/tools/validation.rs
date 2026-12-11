@@ -26,3 +26,16 @@ pub(super) fn is_safe_slug(value: &str) -> bool {
         && !value.ends_with('-')
         && !value.contains("--")
 }
+
+/// A builder profile handle: 3 to 24 of a-z, 0-9, "_" and "-", starting and
+/// ending with a letter or digit.
+pub(super) fn is_safe_handle(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    let edge = |byte: &u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
+    (3..=24).contains(&bytes.len())
+        && bytes.first().is_some_and(edge)
+        && bytes.last().is_some_and(edge)
+        && bytes
+            .iter()
+            .all(|byte| edge(byte) || *byte == b'_' || *byte == b'-')
+}

@@ -31,6 +31,7 @@ import { signInProviders } from "./routes/sign-in-providers.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
 import { stacks } from "./routes/stacks.ts";
 import { toolRequests } from "./routes/tool-requests.ts";
+import { usage } from "./routes/usage.ts";
 import { waitlist } from "./routes/waitlist.ts";
 import type { AppEnv } from "./types.ts";
 
@@ -88,6 +89,8 @@ app.route("/stacks", stacks);
 app.route("/tool-requests", toolRequests);
 app.route("/referrals", referrals);
 app.route("/reports", reports);
+// Token usage from `un usage --sync`, the profile card and the leaderboard.
+app.route("/usage", usage);
 app.route("/waitlist", waitlist);
 app.route("/", share);
 app.route("/", seo);

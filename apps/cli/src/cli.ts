@@ -10,6 +10,7 @@ import {
 	readKindAndSlug,
 	readStringOption,
 } from "./cli-options.ts";
+import { usageCommand } from "./usage/command.ts";
 
 const searchCommand = (args: readonly string[]): CliCommand => {
 	const options = parseOptions(args, {
@@ -179,6 +180,8 @@ export const parseCliArgs = (args: readonly string[]): CliCommand => {
 			return entryCommand(commandArgs);
 		case "news":
 			return newsCommand(commandArgs);
+		case "usage":
+			return usageCommand(commandArgs);
 		case "item-files":
 			return itemFilesCommand(commandArgs);
 		case "add":
