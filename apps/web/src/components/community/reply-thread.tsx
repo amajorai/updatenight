@@ -38,7 +38,6 @@ export function ReplyThread({
 	onError,
 	onReply,
 	postAuthor,
-	postId,
 	thread,
 }: {
 	authenticated: boolean;
@@ -46,7 +45,6 @@ export function ReplyThread({
 	/** Answers a reply; left out for a visitor, who cannot answer. */
 	onReply?: (reply: CommunityComment) => void;
 	postAuthor: CommunityAuthor;
-	postId: string;
 	thread: PostThread;
 }) {
 	const known = useMemo(
@@ -73,7 +71,6 @@ export function ReplyThread({
 					onError={onError}
 					onReply={onReply}
 					postAuthor={postAuthor}
-					postId={postId}
 					replies={replies}
 					thread={thread}
 				/>
@@ -88,7 +85,6 @@ function ReplyGroups({
 	onError,
 	onReply,
 	postAuthor,
-	postId,
 	replies,
 	thread,
 }: {
@@ -97,7 +93,6 @@ function ReplyGroups({
 	onError?: (message: string) => void;
 	onReply?: (reply: CommunityComment) => void;
 	postAuthor: CommunityAuthor;
-	postId: string;
 	replies: ThreadReply[];
 	thread: PostThread;
 }) {
@@ -111,7 +106,7 @@ function ReplyGroups({
 			onError={onError}
 			onReply={onReply}
 			postAuthor={postAuthor}
-			postId={postId}
+			threadBase={thread.base}
 		/>
 	);
 

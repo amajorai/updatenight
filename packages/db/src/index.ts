@@ -78,6 +78,11 @@ export {
 	FEED_SIGNAL_TARGETS,
 	FeedSignal,
 } from "./models/feed-signal.model.ts";
+export type { ItemReactionRecord } from "./models/item-reaction.model.ts";
+export {
+	ITEM_REACTION_TYPES,
+	ItemReaction,
+} from "./models/item-reaction.model.ts";
 export { MerchantContact } from "./models/merchant-contact.model.ts";
 export { NEWS_TEXT_INDEX, News } from "./models/news.model.ts";
 export { OrgTool } from "./models/org-tool.model.ts";

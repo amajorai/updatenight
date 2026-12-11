@@ -26,17 +26,27 @@ function messageOf(error: unknown, fallback: string): string {
  */
 export function usePostThread({
 	authenticated,
+	base,
+	fresh = false,
 	post,
 }: {
 	authenticated: boolean;
-	post: CommunityPost;
+	/**
+	 * Where the thread lives on the API; a post's by default. A news story or
+	 * a catalog entry in the feed keeps its own under /api/community/items.
+	 */
+	base?: string;
+	/** Load the whole thread when it opens, whatever the counts say. */
+	fresh?: boolean;
+	post: Pick<CommunityPost, "commentCount" | "comments" | "id">;
 }) {
+	const path = base ?? `/api/community/feed/${post.id}`;
 	const { viewer } = useViewer(authenticated);
 	const [replies, setReplies] = useState<ThreadReply[]>(post.comments);
 	const [count, setCount] = useState(post.commentCount);
 	// With every reply already in the feed, there is nothing more to load.
 	const [load, setLoad] = useState<LoadState>(
-		post.commentCount <= post.comments.length ? "done" : "idle"
+		!fresh && post.commentCount <= post.comments.length ? "done" : "idle"
 	);
 	const [draft, setDraft] = useState("");
 	const [replyTo, setReplyTo] = useState<CommunityComment | null>(null);
@@ -55,7 +65,7 @@ export function usePostThread({
 			const result = await apiGet<{
 				commentCount: number;
 				items: CommunityComment[];
-			}>(`/api/community/feed/${post.id}/comments`);
+			}>(`${path}/comments`);
 			// A reply still being sent stays at the end.
 			setReplies((current) => [
 				...result.items,
@@ -66,7 +76,7 @@ export function usePostThread({
 		} catch {
 			setLoad("error");
 		}
-	}, [load, post.id]);
+	}, [load, path]);
 
 	const openThread = useCallback((id: string, shown = true) => {
 		setOpen((current) => {
@@ -122,7 +132,7 @@ export function usePostThread({
 			const result = await apiPost<{
 				comment: CommunityComment;
 				commentCount: number;
-			}>(`/api/community/feed/${post.id}/comments`, {
+			}>(`${path}/comments`, {
 				body,
 				...(answering ? { parentId: answering.id } : {}),
 			});
@@ -147,6 +157,7 @@ export function usePostThread({
 	}
 
 	return {
+		base: path,
 		cancelReply,
 		count,
 		draft,

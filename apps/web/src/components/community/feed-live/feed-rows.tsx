@@ -65,6 +65,7 @@ export function FeedRows({
 					/>
 				) : (
 					<FeedNewsCard
+						authenticated={authenticated}
 						key={`news-${item.story._id}`}
 						priority={item.story === priorityStory}
 						story={item.story}

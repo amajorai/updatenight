@@ -88,6 +88,9 @@ mock.module("@updatenight/db", () => ({
 	BuilderProfile: model("BuilderProfile", [...READS, ...WRITES]),
 	CommunityPost: model("CommunityPost", [...READS, ...WRITES]),
 	connectMongo: budgets.connectMongo,
+	Entry: model("Entry", READS),
+	ItemReaction: model("ItemReaction", [...READS, ...WRITES]),
+	News: model("News", READS),
 	ShowcaseProject: model("ShowcaseProject", [...READS, ...WRITES]),
 	View: budgets.View,
 }));
