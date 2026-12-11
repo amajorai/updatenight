@@ -7,6 +7,7 @@ import communityEventsPaths from "../../../openapi/paths/community-events.json";
 import communityFeedPaths from "../../../openapi/paths/community-feed.json";
 import communityPeoplePaths from "../../../openapi/paths/community-people.json";
 import communityProjectsPaths from "../../../openapi/paths/community-projects.json";
+import communityThreadsPaths from "../../../openapi/paths/community-threads.json";
 import entriesPaths from "../../../openapi/paths/entries.json";
 import libraryCollectionsPaths from "../../../openapi/paths/library-collections.json";
 import librarySavesPaths from "../../../openapi/paths/library-saves.json";
@@ -48,6 +49,7 @@ export const PATH_PARTS: readonly Part[] = [
 	libraryCollectionsPaths,
 	librarySavesPaths,
 	communityFeedPaths,
+	communityThreadsPaths,
 	communityProjectsPaths,
 	communityPeoplePaths,
 	communityEventsPaths,

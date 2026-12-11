@@ -110,10 +110,17 @@
         "items": {
           "$ref": "#/components/schemas/CommunityPost"
         },
-        "description": "Up to 6 listed posts, newest first. `liked` is always false on this endpoint, also for a signed-in caller."
+        "description": "Up to 6 listed posts that start threads, newest first. Replies are in `replies`."
+      },
+      "replies": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ProfileReply"
+        },
+        "description": "Up to 10 published replies, newest first, each with the post or item it answers."
       }
     },
-    "required": ["profile", "projects", "posts"]
+    "required": ["profile", "projects", "posts", "replies"]
   },
   "OwnProfile": {
     "type": "object",

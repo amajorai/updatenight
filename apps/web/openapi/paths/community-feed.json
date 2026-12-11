@@ -4,7 +4,7 @@
       "operationId": "listFeedPosts",
       "tags": ["Community"],
       "summary": "List feed posts",
-      "description": "Returns published posts of public profiles. `recent` gives the newest first; `trending` ranks by likes plus replies. Each post has the author's handle and name, the text, tags, reaction counts and the latest five replies. With a session, `liked` says whether the viewer liked each post.",
+      "description": "Returns published posts of public profiles that start threads. Replies are not listed here; read them with `GET /api/community/posts/{postId}`. `recent` gives the newest first; `trending` ranks by likes plus direct replies. Each post has the author's handle and name, the text, tags, the like count and `replyCount`. With a session, `liked` says whether the viewer liked each post, and posts the viewer reported are left out.",
       "security": [
         {},
         {
@@ -70,8 +70,8 @@
     "post": {
       "operationId": "createFeedPost",
       "tags": ["Community"],
-      "summary": "Create a post",
-      "description": "Publishes a post under the caller's public profile. The caller needs a public profile first.",
+      "summary": "Create a post or a reply",
+      "description": "Publishes a post under the caller's public profile. The caller needs a public profile first. With `replyToId` or `target` the post is a reply: its type is `reply` and `projectId` is ignored. A reply to a post joins that post's thread and adds one to its `replyCount`. A reply with `target` goes straight under the news story or catalog entry.",
       "security": [
         {
           "bearerAuth": []
@@ -88,11 +88,33 @@
             "schema": {
               "$ref": "#/components/schemas/CommunityPostInput"
             },
-            "example": {
-              "type": "build-update",
-              "body": "We shipped the first working version today.",
-              "tags": ["indie", "web"],
-              "projectId": "66db00000000000000000000"
+            "examples": {
+              "post": {
+                "summary": "A post",
+                "value": {
+                  "type": "build-update",
+                  "body": "We shipped the first working version today.",
+                  "tags": ["indie", "web"],
+                  "projectId": "66db00000000000000000000"
+                }
+              },
+              "replyToPost": {
+                "summary": "A reply to a post",
+                "value": {
+                  "body": "Congratulations on the launch.",
+                  "replyToId": "66db00000000000000000000"
+                }
+              },
+              "replyToItem": {
+                "summary": "A reply to a news story",
+                "value": {
+                  "body": "This changes how we ship.",
+                  "target": {
+                    "itemId": "66db00000000000000000000",
+                    "itemType": "news"
+                  }
+                }
+              }
             }
           }
         }
@@ -103,10 +125,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreatedId"
-              },
-              "example": {
-                "id": "66db00000000000000000000"
+                "$ref": "#/components/schemas/CommunityPostCreated"
               }
             }
           }
@@ -121,14 +140,31 @@
           "$ref": "#/components/responses/UntrustedOrigin"
         },
         "404": {
-          "description": "`projectId` names no listed project.",
+          "description": "`projectId` names no listed project, `replyToId` names no published post, or `target` names no published news story or catalog entry.",
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Error"
               },
-              "example": {
-                "error": "Project not found."
+              "examples": {
+                "project": {
+                  "summary": "No such project",
+                  "value": {
+                    "error": "Project not found."
+                  }
+                },
+                "post": {
+                  "summary": "No such post",
+                  "value": {
+                    "error": "Post not found."
+                  }
+                },
+                "item": {
+                  "summary": "No such item",
+                  "value": {
+                    "error": "Not found."
+                  }
+                }
               }
             }
           }
@@ -157,7 +193,7 @@
       "operationId": "toggleFeedPostLike",
       "tags": ["Community"],
       "summary": "Like or unlike a post",
-      "description": "Toggles the caller's like on a listed post and returns the new state. No body is read.",
+      "description": "Toggles the caller's like on a published post or reply and returns the new state. No body is read.",
       "security": [
         {
           "bearerAuth": []
@@ -171,7 +207,7 @@
           "name": "postId",
           "in": "path",
           "required": true,
-          "description": "Id of the post.",
+          "description": "Id of the post or reply.",
           "schema": {
             "type": "string"
           },
@@ -213,7 +249,7 @@
           "$ref": "#/components/responses/UntrustedOrigin"
         },
         "404": {
-          "description": "No listed post with this id.",
+          "description": "No published post with this id, or it was deleted.",
           "content": {
             "application/json": {
               "schema": {
@@ -221,141 +257,12 @@
               },
               "example": {
                 "error": "Post not found."
-              }
-            }
-          }
-        }
-      }
-    }
-  },
-  "/api/community/feed/{postId}/comments": {
-    "post": {
-      "operationId": "createFeedComment",
-      "tags": ["Community"],
-      "summary": "Reply to a post",
-      "description": "Adds a reply to a listed post. The caller needs a public profile. A post holds at most 500 replies.",
-      "security": [
-        {
-          "bearerAuth": []
-        },
-        {
-          "sessionCookie": []
-        }
-      ],
-      "parameters": [
-        {
-          "name": "postId",
-          "in": "path",
-          "required": true,
-          "description": "Id of the post.",
-          "schema": {
-            "type": "string"
-          },
-          "example": "66db00000000000000000000"
-        }
-      ],
-      "requestBody": {
-        "required": true,
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CommunityCommentInput"
-            },
-            "example": {
-              "body": "Congratulations on the launch."
-            }
-          }
-        }
-      },
-      "responses": {
-        "201": {
-          "description": "The reply was added.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CommunityCommentResult"
-              }
-            }
-          }
-        },
-        "400": {
-          "description": "The body does not match the schema, or the post id is not valid.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/ValidationError"
-                  },
-                  {
-                    "$ref": "#/components/schemas/Error"
-                  }
-                ]
-              },
-              "example": {
-                "error": "Invalid post ID."
-              }
-            }
-          }
-        },
-        "401": {
-          "$ref": "#/components/responses/Unauthorized"
-        },
-        "403": {
-          "$ref": "#/components/responses/UntrustedOrigin"
-        },
-        "404": {
-          "description": "No listed post with this id.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Error"
-              },
-              "example": {
-                "error": "Post not found."
-              }
-            }
-          }
-        },
-        "409": {
-          "description": "The caller has no public profile, or the post reached its reply limit.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Error"
-              },
-              "examples": {
-                "profile": {
-                  "summary": "No public profile",
-                  "value": {
-                    "error": "Create a public profile before replying."
-                  }
-                },
-                "limit": {
-                  "summary": "Reply limit reached",
-                  "value": {
-                    "error": "This post has reached its reply limit."
-                  }
-                }
               }
             }
           }
         },
         "429": {
           "$ref": "#/components/responses/TooManyWrites"
-        },
-        "500": {
-          "description": "The reply could not be read back after saving.",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Error"
-              },
-              "example": {
-                "error": "Could not save reply."
-              }
-            }
-          }
         }
       }
     }

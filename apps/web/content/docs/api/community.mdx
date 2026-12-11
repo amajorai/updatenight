@@ -3,7 +3,7 @@ title: Community
 description: REST endpoints for public portfolios, projects, the builder feed, talent search, and events.
 ---
 
-Community endpoints are prefixed with /api/community. Public reads do not require authentication. Creating or changing a profile, project, post, comment, reaction, event, or registration requires a bearer token or signed-in web session.
+Community endpoints are prefixed with /api/community. Public reads do not require authentication. Creating or changing a profile, project, post, reply, reaction, event, or registration requires a bearer token or signed-in web session.
 
 All list endpoints accept page and limit. The default page size is 20 or 24 depending on the endpoint. The maximum limit is 30.
 
@@ -15,9 +15,11 @@ All list endpoints accept page and limit. The default page size is 20 or 24 depe
 GET /api/community/feed?sort=recent&page=1&limit=20
 ~~~
 
-Use sort=recent for newest posts or sort=trending to rank posts by likes and replies. The response includes the author's public handle and name, post text, tags, reaction counts, and the latest five comments.
+The feed lists only posts that start threads. Replies are posts too, with type reply. Use sort=recent for newest posts or sort=trending to rank posts by likes and direct replies. Each post includes the author's public handle and name, post text, tags, likeCount, and replyCount.
 
-### Create a post
+Every post and reply also has replyToId (the post it answers), rootId (the first post of its thread), and target (the news story or catalog entry its thread hangs from). Each is null when it does not apply.
+
+### Create a post or a reply
 
 Requires authentication and a public profile.
 
@@ -31,12 +33,32 @@ POST /api/community/feed
 }
 ~~~
 
-type is launch, build-update, or discussion. body is limited to 2,000 characters. Tags are limited to eight.
+type is launch, build-update, or discussion. The default is discussion. body is limited to 2,000 characters. Tags are limited to eight.
 
-### React and reply
+To reply, send the same request with replyToId to answer a post, or target to answer a news story or catalog entry. Send one, not both. A reply always has type reply and ignores projectId.
 
-- POST /api/community/feed/:postId/like toggles the signed-in user's like.
-- POST /api/community/feed/:postId/comments adds a reply. The body field is limited to 800 characters.
+~~~json
+POST /api/community/feed
+{
+  "body": "This changes how we ship.",
+  "target": { "itemType": "news", "itemId": "66db00000000000000000000" }
+}
+~~~
+
+The response is 201 with the new post's id and the post.
+
+### Threads
+
+- GET /api/community/posts/:postId returns a post, the posts above it, the item its thread hangs from, and the first page of its direct replies.
+- GET /api/community/posts/:postId/replies returns more direct replies of a post or reply.
+- GET /api/community/items/:type/:id/replies returns a news story (type news) or catalog entry (type entry) with its direct replies.
+
+Replies come oldest first, each with its oldest two answers and a moreReplies count. These endpoints accept page and limit.
+
+### React and delete
+
+- POST /api/community/feed/:postId/like toggles the signed-in user's like on a post or reply.
+- DELETE /api/community/posts/:postId deletes one of the signed-in user's posts or replies. A post that still has replies stays in its thread with gone set to deleted and no content.
 
 ## Projects
 
@@ -58,7 +80,7 @@ Create requests accept title, tagline, description, type, category, tags, coverS
 ## Profiles and talent
 
 - GET /api/community/talent?q=typescript&skill=typescript&openToWork=true lists public builder profiles.
-- GET /api/community/people/:handle returns one public profile, its projects, and recent posts.
+- GET /api/community/people/:handle returns one public profile, its projects, recent posts, and recent replies. Each reply comes with the post or item it answers.
 - GET /api/community/profile/self returns the signed-in user's profile and projects.
 - PUT /api/community/profile/self creates or updates that user's public profile.
 
@@ -103,5 +125,5 @@ PATCH accepts the same event fields plus `status: "cancelled"` or `status: "publ
 |--------|---------|
 | 400 | Invalid input, event dates, or identifier |
 | 401 | Authentication required |
-| 404 | Project, post, event, or profile not found |
+| 404 | Project, post, news story, entry, event, or profile not found |
 | 409 | Public profile required, handle taken, or registration closed |
