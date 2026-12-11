@@ -7,7 +7,10 @@
  * Every picture keeps its own shape (--un-car-own) and is never cut. The
  * pictures of a post share one box (--un-car-ratio, see boxRatio): as tall
  * as the tallest, kept between 4:5 and 2:1, and never so tall that a wide
- * front card leaves a gap under the cards behind. A picture that comes with
+ * front card leaves a gap under the cards behind. On a wide column that box
+ * would still be a screen tall, so it also has a tallest height
+ * (--un-car-max-h): a picture that reaches it is drawn narrower, in its own
+ * shape, and a post stays a good size to scroll past. A picture that comes with
  * no size is read when it loads, so its box can settle once then; one with
  * a size never moves. One photo's box is the full width of the post column;
  * on the ring each card's box is 60% of it. A wider picture is shorter than
@@ -15,8 +18,13 @@
  */
 
 .un-car {
+	/* The tallest a picture stands in the feed, and never most of a low screen. */
+	--un-car-max-h: min(30rem, 72svh);
 	--un-car-w: 100cqi;
-	--un-car-h: calc(100cqi / var(--un-car-ratio, 1));
+	--un-car-h: min(
+		calc(100cqi / var(--un-car-ratio, 1)),
+		var(--un-car-max-h)
+	);
 	/* The radius of the pictures on the feed's news cards (rounded-xl). */
 	--un-car-radius: calc(var(--radius) + 4px);
 	container-type: inline-size;
@@ -43,12 +51,23 @@
 
 .un-car-ring {
 	/*
-	 * Each card is 60% of the column wide, like Ryu's chat carousel, so the
-	 * cards on the sides of the ring stay inside the column.
+	 * Each card is 60% of the ring wide, like Ryu's chat carousel, so the
+	 * cards on the sides of the ring stay inside it. The ring is the column
+	 * wide, or narrower when its stage (the front card and the tops of the
+	 * cards behind, see .un-car-track) would pass the tallest height: then
+	 * the whole ring is smaller, with its arrows and dots, from the same edge
+	 * as a single picture.
 	 */
-	--un-car-cw: calc(var(--un-car-w) * 0.6);
+	--un-car-rw: min(
+		var(--un-car-w),
+		calc(
+			(var(--un-car-max-h) - 8px) / 1.115 * var(--un-car-ratio, 1) / 0.6
+		)
+	);
+	--un-car-cw: calc(var(--un-car-rw) * 0.6);
 	--un-car-ch: calc(var(--un-car-cw) / var(--un-car-ratio, 1));
 	position: relative;
+	width: var(--un-car-rw);
 }
 
 /*

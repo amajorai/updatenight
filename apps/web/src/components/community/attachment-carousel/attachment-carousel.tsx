@@ -11,8 +11,9 @@
  * One photo or video stands on its own, the full width of the post column.
  * Two to six stand on a ring, like Ryu's chat carousel. Every picture keeps
  * its own shape and is never cut: they share one box, as tall as the tallest
- * (no taller than 4:5), worked out before they load. A click on the one in
- * front opens it
+ * (no taller than 4:5, and no taller than the feed's tallest picture: see
+ * --un-car-max-h in the style sheet), worked out before they load. A click
+ * on the one in front opens it
  * whole in the site's one viewer (components/media-lightbox). A video plays
  * muted while it is on screen and in front, and with its own controls once
  * opened.
