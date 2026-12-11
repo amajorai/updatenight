@@ -163,6 +163,10 @@ function SharedStackRow({
 						/
 					</span>
 					Updated {stackDate(stack.updatedAt)}
+					<span aria-hidden="true" className="px-1.5 text-foreground/30">
+						/
+					</span>
+					{stack.listed ? "In the Stacks directory" : "Link only"}
 				</p>
 			</div>
 			<div className="flex flex-wrap items-center gap-2">

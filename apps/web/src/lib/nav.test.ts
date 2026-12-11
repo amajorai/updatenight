@@ -38,6 +38,11 @@ describe("isActive", () => {
 		const people = COMMUNITY_NAV.find((item) => item.label === "People");
 		expect(people && isItemActive("/people/ada", people)).toBe(true);
 	});
+
+	test("a shared stack lights Stacks", () => {
+		const stacks = COMMUNITY_NAV.find((item) => item.label === "Stacks");
+		expect(stacks && isItemActive("/stacks/abcdefgh1234", stacks)).toBe(true);
+	});
 });
 
 describe("isAnyActive", () => {

@@ -48,6 +48,7 @@ describe("sharing a stack", () => {
 			description: "What I build with",
 			id: expect.stringMatching(SHARED_STACK_ID_PATTERN),
 			itemCount: 3,
+			listed: false,
 			title: "My agent stack",
 			updatedAt: NOW.toISOString(),
 		});
@@ -81,6 +82,7 @@ describe("sharing a stack", () => {
 						tagline: "Query your databases",
 					},
 				],
+				listed: false,
 				ownerId: "user-ada",
 				publicId: body.id as string,
 				title: "My agent stack",
@@ -268,6 +270,7 @@ describe("my shared stacks", () => {
 					description: "What I build with",
 					id: "abcdefgh1234",
 					itemCount: 2,
+					listed: false,
 					title: "Ada's stack",
 					updatedAt: NOW.toISOString(),
 				},
