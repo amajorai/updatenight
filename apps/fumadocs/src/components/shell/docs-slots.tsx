@@ -10,7 +10,15 @@ import { twMerge } from "tailwind-merge";
 
 import { ICON_BUTTON, SEARCH_FIELD } from "./classes";
 
-type TriggerProps = ComponentProps<"button"> & { hideIfDisabled?: boolean };
+/*
+ * What fumadocs hands both search slots. The small one also gets its button
+ * variant (`color`, `size`), which these buttons do not use.
+ */
+type TriggerProps = Omit<ComponentProps<"button">, "color"> & {
+  color?: string | null;
+  hideIfDisabled?: boolean;
+  size?: string | null;
+};
 
 /**
  * The search field of the sidebar, drawn as the app's search (RailSearch in
@@ -18,7 +26,9 @@ type TriggerProps = ComponentProps<"button"> & { hideIfDisabled?: boolean };
  */
 export function SearchField({
   className,
+  color: _color,
   hideIfDisabled,
+  size: _size,
   ...props
 }: TriggerProps) {
   const { enabled, setOpenSearch } = useSearchContext();
@@ -40,7 +50,9 @@ export function SearchField({
 /** The search as a round icon, where there is no room for the field. */
 export function SearchIcon({
   className,
+  color: _color,
   hideIfDisabled,
+  size: _size,
   ...props
 }: TriggerProps) {
   const { enabled, setOpenSearch } = useSearchContext();
