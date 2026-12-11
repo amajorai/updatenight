@@ -4,9 +4,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventActions } from "@/src/components/community/event-actions";
 import {
+	CARD,
+	CARD_ACTION,
+	CARD_TEXT,
+	RowText,
+} from "@/src/components/community/home-rail-parts";
+import {
 	AVATAR,
-	EYEBROW,
-	QUIET_LINK,
 	RULED,
 	SECTION_TITLE,
 	TAG,
@@ -79,30 +83,27 @@ export default async function EventPage({
 						event={event}
 						isPast={new Date(event.endsAt).getTime() < Date.now()}
 					/>
-					<section className="rounded-2xl bg-frame p-5">
-						<p className={EYEBROW}>Hosted by</p>
-						<div className="mt-3 flex items-center gap-3">
+					<section className={CARD}>
+						<h2 className={`${SECTION_TITLE} ${CARD_TEXT} pt-2.5 pb-1.5`}>
+							Hosted by
+						</h2>
+						<div className="flex items-center gap-3 px-2.5 py-2">
 							<span className={`${AVATAR} size-10 bg-background text-sm`}>
 								{event.organizer.name.slice(0, 1).toUpperCase()}
 							</span>
-							<span className="min-w-0">
-								<span className="block truncate font-medium text-[14px]">
-									{event.organizer.name}
-								</span>
-								<span className="mt-0.5 block truncate text-[12.5px] text-foreground/45">
-									@{event.organizer.handle}
-								</span>
-							</span>
+							<RowText
+								line={`@${event.organizer.handle}`}
+								name={event.organizer.name}
+							/>
 						</div>
 						{organizerProfileHref ? (
-							<Link
-								className={`${QUIET_LINK} mt-4`}
-								href={organizerProfileHref}
-							>
+							<Link className={CARD_ACTION} href={organizerProfileHref}>
 								See organizer profile
 							</Link>
 						) : (
-							<p className="mt-4 text-[13px] text-foreground/45">
+							<p
+								className={`${CARD_TEXT} pt-1 pb-2.5 text-[13px] text-foreground/45`}
+							>
 								Official Update Night challenge
 							</p>
 						)}

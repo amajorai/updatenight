@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/src/components/community/empty-state";
+import { CARD, CARD_TEXT } from "@/src/components/community/home-rail-parts";
 import { PostBody } from "@/src/components/community/post-body";
 import { ProjectCard } from "@/src/components/community/project-card";
 import {
@@ -58,22 +59,20 @@ export default async function PersonPage({
 			active="talent"
 			rightRail={
 				<div className="space-y-4">
-					<section className="rounded-2xl bg-frame p-5">
-						<h2 className={SECTION_TITLE}>Skills</h2>
-						<div className="mt-3 flex flex-wrap gap-1.5">
-							{profile.skills.length > 0 ? (
-								profile.skills.map((skill) => (
-									<span className={`${TAG} bg-background`} key={skill}>
-										{skill}
-									</span>
-								))
-							) : (
-								<span className="text-[13px] text-foreground/45">
-									Skills not added yet.
-								</span>
-							)}
-						</div>
-					</section>
+					{profile.skills.length > 0 && (
+						<section className={CARD}>
+							<div className={`${CARD_TEXT} py-2.5`}>
+								<h2 className={SECTION_TITLE}>Skills</h2>
+								<div className="mt-2.5 flex flex-wrap gap-1.5">
+									{profile.skills.map((skill) => (
+										<span className={`${TAG} bg-background`} key={skill}>
+											{skill}
+										</span>
+									))}
+								</div>
+							</div>
+						</section>
+					)}
 					{profile.websiteUrl && (
 						<a
 							className={`${SECONDARY_ACTION} w-full justify-between`}

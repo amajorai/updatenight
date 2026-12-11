@@ -1,11 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
-	QUIET_LINK,
-	SECTION_TITLE,
-} from "@/src/components/gallery/gallery-classes";
+	CARD,
+	CARD_ACTION,
+	CARD_TEXT,
+} from "@/src/components/community/home-rail-parts";
+import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
 
-/** A short note in the right rail of the builder network, in a soft frame. */
+/**
+ * A short note in the right rail of the builder network: the card of the
+ * home rail, with the same edge, inset and full-width action.
+ */
 export function RailNote({
 	children,
 	href,
@@ -17,17 +22,21 @@ export function RailNote({
 	linkLabel?: string;
 	title: string;
 }) {
+	const action =
+		href && linkLabel ? (
+			<Link className={CARD_ACTION} href={href}>
+				{linkLabel}
+			</Link>
+		) : null;
 	return (
-		<section className="rounded-2xl bg-frame p-5">
-			<h2 className={SECTION_TITLE}>{title}</h2>
-			<p className="mt-1.5 text-[13.5px] text-foreground/55 leading-relaxed">
-				{children}
-			</p>
-			{href && linkLabel && (
-				<Link className={`${QUIET_LINK} mt-3`} href={href}>
-					{linkLabel}
-				</Link>
-			)}
+		<section className={CARD}>
+			<div className={`${CARD_TEXT} pt-2.5 ${action ? "" : "pb-2.5"}`}>
+				<h2 className={SECTION_TITLE}>{title}</h2>
+				<p className="mt-1 text-[13px] text-foreground/60 leading-5">
+					{children}
+				</p>
+			</div>
+			{action}
 		</section>
 	);
 }
