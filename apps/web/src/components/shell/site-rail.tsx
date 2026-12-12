@@ -4,7 +4,6 @@ import { Skeleton } from "@updatenight/ui/components/skeleton";
 import {
 	Blocks,
 	Bookmark,
-	BookOpen,
 	ChartColumn,
 	Folder,
 	House,
@@ -15,7 +14,6 @@ import {
 	Plus,
 	Search,
 	Trophy,
-	User,
 	Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -46,7 +44,6 @@ import {
 	RAIL_ACTION,
 	RAIL_ASIDE,
 	RAIL_FOOT,
-	RAIL_GROUP,
 	RAIL_ICON_BOX,
 	RAIL_ITEM,
 	RAIL_LIST,
@@ -59,18 +56,11 @@ import {
 } from "@/src/lib/nav";
 import { useShellPathname } from "@/src/lib/page-under-dialog";
 import { openSearch } from "@/src/lib/search-events";
-import { DOCS_URL } from "@/src/lib/site";
 import { STACKS_PATH } from "@/src/lib/stack-redirects";
 import { useViewer } from "@/src/lib/use-viewer";
 
 const HOME_NAV: NavItem = { label: "Home", href: HOME_HREF };
 const SAVED_NAV: NavItem = { label: "Saved", href: SAVED_HREF };
-const DOCS_NAV: NavItem = { label: "Docs", href: DOCS_URL };
-const PROFILE_NAV: NavItem = {
-	label: "Profile",
-	href: "/profile",
-	match: ["/portfolio"],
-};
 
 /** The picture of each section, by its address: the rail's icons until 8 Dec. */
 const ICONS: Record<string, LucideIcon> = {
@@ -84,8 +74,6 @@ const ICONS: Record<string, LucideIcon> = {
 	[LEADERBOARD_NAV.href]: ChartColumn,
 	"/search": Search,
 	[SAVED_HREF]: Bookmark,
-	"/profile": User,
-	[DOCS_URL]: BookOpen,
 };
 
 /**
@@ -256,8 +244,10 @@ export function SiteRail({
 		...PRIMARY_NAV,
 		...visibleNav(COMMUNITY_NAV, communityOpen),
 	];
-	// Each row's place in the column, counted down the list.
-	const toolsAt = sections.length + (leaderboardOpen ? 2 : 1);
+	// Each row's place in the column, counted down the list: Home, Search,
+	// the sections, the leaderboard while it is open, then Saved.
+	const leaderboardAt = sections.length + 2;
+	const savedAt = leaderboardAt + (leaderboardOpen ? 1 : 0);
 
 	return (
 		<aside className={RAIL_ASIDE} data-site-rail="" ref={rail}>
@@ -293,70 +283,49 @@ export function SiteRail({
 				    window too short for all of it, only the list scrolls
 				    (RAIL_LIST), so the action under it is never cut off or hidden. */}
 				<div className="flex min-h-0 w-full flex-1 flex-col items-stretch justify-center py-3">
-					{/* Three runs with a gap between them: the sections, then the
-					    tools, then what is the viewer's own. */}
+					{/* One even list, as on titan.tf: no runs and no gaps between
+					    them. Search comes right after Home. Your profile and the docs
+					    are in the account menu at the foot (user-menu.tsx). */}
 					<nav aria-label="Main navigation" className={RAIL_LIST}>
-						<div className={RAIL_GROUP}>
-							<RailLink index={0} item={HOME_NAV} pathname={pathname} />
-							{sections.map((item, at) =>
-								item.href === STACKS_PATH ? (
-									<StacksLink
-										index={at + 1}
-										item={item}
-										key={item.href}
-										pathname={pathname}
-									/>
-								) : (
-									<RailLink
-										index={at + 1}
-										item={item}
-										key={item.href}
-										pathname={pathname}
-									/>
-								)
-							)}
-							{leaderboardOpen && (
-								<RailLink
-									index={sections.length + 1}
-									item={LEADERBOARD_NAV}
+						<RailLink index={0} item={HOME_NAV} pathname={pathname} />
+						<button
+							aria-current={searching ? "page" : undefined}
+							className={RAIL_ITEM}
+							onClick={openSearch}
+							type="button"
+						>
+							<RailIcon active={searching} href="/search" />
+							<span className="rail-label" style={place(1)}>
+								Search
+							</span>
+						</button>
+						{sections.map((item, at) =>
+							item.href === STACKS_PATH ? (
+								<StacksLink
+									index={at + 2}
+									item={item}
+									key={item.href}
 									pathname={pathname}
 								/>
-							)}
-						</div>
-						<div className={RAIL_GROUP}>
-							<button
-								aria-current={searching ? "page" : undefined}
-								className={RAIL_ITEM}
-								onClick={openSearch}
-								type="button"
-							>
-								<RailIcon active={searching} href="/search" />
-								<span className="rail-label" style={place(toolsAt)}>
-									Search
-								</span>
-							</button>
+							) : (
+								<RailLink
+									index={at + 2}
+									item={item}
+									key={item.href}
+									pathname={pathname}
+								/>
+							)
+						)}
+						{leaderboardOpen && (
 							<RailLink
-								index={toolsAt + 1}
-								item={DOCS_NAV}
+								index={leaderboardAt}
+								item={LEADERBOARD_NAV}
 								pathname={pathname}
 							/>
-						</div>
-						<div className={RAIL_GROUP}>
-							{signedIn && (
-								<>
-									<RailLink
-										index={toolsAt + 2}
-										item={SAVED_NAV}
-										pathname={pathname}
-									/>
-									<RailLink
-										index={toolsAt + 3}
-										item={PROFILE_NAV}
-										pathname={pathname}
-									/>
-								</>
-							)}
-						</div>
+						)}
+						{signedIn && (
+							<RailLink index={savedAt} item={SAVED_NAV} pathname={pathname} />
+						)}
 					</nav>
 					<div className="shrink-0 pt-4 pb-2 [@media(min-height:860px)]:pt-5">
 						{signedIn ? (
