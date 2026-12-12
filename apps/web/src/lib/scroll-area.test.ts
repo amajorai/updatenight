@@ -1,5 +1,27 @@
 import { describe, expect, test } from "bun:test";
-import { nearsEnd } from "./scroll-area";
+import { listTopScroll, nearsEnd } from "./scroll-area";
+
+describe("listTopScroll", () => {
+	test("goes up to the top of the list for a reader further down", () => {
+		// The list starts 1800px above the view: scroll from 2400 to 600.
+		expect(listTopScroll({ listTop: -1800, scrollTop: 2400 })).toBe(600);
+		expect(listTopScroll({ gap: 12, listTop: -1800, scrollTop: 2400 })).toBe(
+			588
+		);
+	});
+
+	test("counts from the top of the scroll area", () => {
+		expect(
+			listTopScroll({ listTop: -1736, scrollTop: 2400, viewTop: 64 })
+		).toBe(600);
+	});
+
+	test("never scrolls down to the list, and never past the page top", () => {
+		expect(listTopScroll({ listTop: 600, scrollTop: 0 })).toBe(0);
+		expect(listTopScroll({ listTop: 300, scrollTop: 100 })).toBe(100);
+		expect(listTopScroll({ gap: 40, listTop: 10, scrollTop: 20 })).toBe(0);
+	});
+});
 
 const entry = (top: number, isIntersecting = true) => ({
 	boundingClientRect: { top },

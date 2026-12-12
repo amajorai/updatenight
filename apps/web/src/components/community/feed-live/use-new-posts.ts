@@ -6,6 +6,7 @@ import { apiGet } from "@/src/lib/api";
 import {
 	NEW_POSTS_LOAD,
 	NEW_POSTS_POLL_MS,
+	newestTime,
 	newPostsSince,
 	nextCheckIn,
 } from "@/src/lib/feed-live";
@@ -59,12 +60,16 @@ export function useNewPosts({
 	const shownNow = useRef(shown);
 	// The server time the tab started counting at, when it counts from then.
 	const floor = useRef<number | null>(null);
+	// A new number each time the pill is cleared, so a check that was on its
+	// way then cannot bring back the count of posts already shown.
+	const round = useRef(0);
 
 	useEffect(() => {
 		shownNow.current = shown;
 	}, [shown]);
 
 	const clear = useCallback(() => {
+		round.current++;
 		setCount(0);
 		setAuthors([]);
 	}, []);
@@ -94,9 +99,10 @@ export function useNewPosts({
 				new Date().toISOString();
 			checking = true;
 			last = Date.now();
+			const asked = round.current;
 			try {
 				const answer = await apiGet<NewPostsAnswer>(countPath(since));
-				if (stopped) {
+				if (stopped || asked !== round.current) {
 					return;
 				}
 				failures = 0;
@@ -143,6 +149,12 @@ export function useNewPosts({
 			return null;
 		}
 		const page = await apiGet<PageResult<CommunityPost>>(loadPath(since));
+		// What was loaded is never counted again, even when For you, sorted
+		// by activity, starts over without some of it on its first page.
+		const newest = newestTime(page.items);
+		if (Number.isFinite(newest)) {
+			floor.current = Math.max(floor.current ?? newest, newest);
+		}
 		clear();
 		return page.total > page.items.length
 			? { restart: true }

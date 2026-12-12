@@ -16,7 +16,12 @@ import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import { mergeNew } from "@/src/lib/feed-live";
 import { appendNew, FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import { type FeedSort, feedTabs, postsSort } from "@/src/lib/feed-sort";
-import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
+import {
+	nearsEnd,
+	scrollArea,
+	scrollToListTop,
+	viewTopOf,
+} from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
 import { EmptyState } from "./empty-state";
 import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
@@ -74,15 +79,6 @@ const postsPath = (sort: Sort, page: number) =>
 	`/api/community/feed?sort=${postsSort(sort)}&limit=${FEED_POSTS_PAGE}&page=${page}`;
 const newsPath = (page: number) =>
 	`/api/news?limit=${FEED_NEWS_PAGE}&page=${page}`;
-
-/** Back to the top of the feed, at once for people who turn motion off. */
-function scrollToTop(element: HTMLElement | null) {
-	const area = element ? scrollArea(element) : null;
-	const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-		? "instant"
-		: "smooth";
-	(area ?? window).scrollTo({ behavior, top: 0 });
-}
 
 const postKey = (post: CommunityPost) => post.id;
 const storyKey = (story: NewsStory) => story._id;
@@ -156,6 +152,8 @@ export function FeedClient({
 	const chosen = useRef(comeBack.restored);
 	const busy = useRef(false);
 	const root = useRef<HTMLDivElement>(null);
+	// Where the tabs start: the pill brings the reader back up to here.
+	const listTop = useRef<HTMLDivElement>(null);
 	const sentinel = useRef<HTMLDivElement>(null);
 	const done = !(posts.more || news.more);
 	// The pill on the tabs that list posts by time or for this person;
@@ -267,7 +265,10 @@ export function FeedClient({
 					items: mergeNew(current.items, fresh.items),
 				}));
 			}
-			scrollToTop(root.current);
+			const top = listTop.current ?? root.current;
+			if (top) {
+				scrollToListTop(top);
+			}
 		} catch {
 			toast.error("Could not load the new posts. Try again.");
 		} finally {
@@ -405,6 +406,7 @@ export function FeedClient({
 			{welcome && !closedByAccount && (
 				<WelcomeBanner picks={welcome.picks} signedIn={Boolean(viewer)} />
 			)}
+			<div aria-hidden="true" ref={listTop} />
 			<SlidingTabs
 				active={sort}
 				label="Sort the feed"
