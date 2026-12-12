@@ -20,7 +20,6 @@ import {
 	Users,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
 	type CSSProperties,
 	type MouseEvent,
@@ -54,6 +53,7 @@ import {
 	SAVED_HREF,
 	SIGN_IN_HREF,
 } from "@/src/lib/nav";
+import { useShellPathname } from "@/src/lib/page-under-dialog";
 import { openSearch } from "@/src/lib/search-events";
 import { DOCS_URL } from "@/src/lib/site";
 import { useViewer } from "@/src/lib/use-viewer";
@@ -207,7 +207,7 @@ export function SiteRail({
 	leaderboardOpen?: boolean;
 	signedInHint: boolean;
 }) {
-	const pathname = usePathname() ?? "/";
+	const pathname = useShellPathname();
 	const { signedIn, viewer } = useViewer(signedInHint);
 	const rail = useRef<HTMLElement>(null);
 

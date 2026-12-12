@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif } from "next/font/google";
 import Script from "next/script";
+import { Suspense } from "react";
 
 import "./globals.css";
 
@@ -30,6 +31,7 @@ import { SiteRail } from "@/src/components/shell/site-rail";
 import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import { staleCodeGuardScript } from "@/src/lib/fresh/stale-code-guard";
 import { isOfflineSwitchedOff, OFFLINE_SWITCH } from "@/src/lib/offline/config";
+import { PageUnderDialogTracker } from "@/src/lib/page-under-dialog";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { SITE_HOST, SITE_URL } from "@/src/lib/site";
 import { isLeaderboardOpen } from "@/src/lib/usage-server";
@@ -174,6 +176,10 @@ export default async function RootLayout({
 						</ShellFrame>
 					</div>
 					{modal}
+					{/* Notes the page under a sign in dialog (it reads the query). */}
+					<Suspense fallback={null}>
+						<PageUnderDialogTracker />
+					</Suspense>
 					<Toaster />
 					<FreshBuild />
 				</Providers>

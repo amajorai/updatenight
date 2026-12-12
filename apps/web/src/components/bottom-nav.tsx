@@ -10,7 +10,6 @@ import {
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { Home, LayoutGrid, Newspaper, Search, User } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ElementType, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
@@ -33,6 +32,7 @@ import {
 	TAB_HOME,
 	TAB_ITEM,
 } from "@/src/lib/nav";
+import { useShellPathname } from "@/src/lib/page-under-dialog";
 import { openSearch } from "@/src/lib/search-events";
 import { DOCS_URL } from "@/src/lib/site";
 import { useViewer } from "@/src/lib/use-viewer";
@@ -237,7 +237,7 @@ export default function BottomNav({
 	leaderboardOpen?: boolean;
 	signedInHint: boolean;
 }) {
-	const pathname = usePathname() ?? "/";
+	const pathname = useShellPathname();
 	const { signedIn, viewer } = useViewer(signedInHint);
 
 	if (pathname.startsWith("/admin") || isBarePage(pathname)) {

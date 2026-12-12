@@ -6,7 +6,7 @@ import {
 	TooltipTrigger,
 } from "@updatenight/ui/components/tooltip";
 import { X } from "lucide-react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
 	lazy,
 	Suspense,
@@ -17,6 +17,7 @@ import {
 } from "react";
 import { UpdateNightMark } from "@/src/components/share/un-mark";
 import { isBarePage } from "@/src/lib/nav";
+import { useShellPathname } from "@/src/lib/page-under-dialog";
 import { useViewer } from "@/src/lib/use-viewer";
 import type { AgentTab } from "./agent-popup";
 import "./agent-popup.css";
@@ -59,7 +60,7 @@ function AgentQueryOpener({ onOpen }: { onOpen: (tab: AgentTab) => void }) {
  * shows the accent dot while a change waits for approval.
  */
 export function AgentLauncher({ signedInHint }: { signedInHint: boolean }) {
-	const pathname = usePathname() ?? "/";
+	const pathname = useShellPathname();
 	const { signedIn } = useViewer(signedInHint);
 	const shown =
 		signedIn && !pathname.startsWith("/admin") && !isBarePage(pathname);

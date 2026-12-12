@@ -8,12 +8,12 @@ import {
 } from "@updatenight/ui/components/auth-form-layout";
 import { Button } from "@updatenight/ui/components/button";
 import { passwordLinkSchema } from "@updatenight/ui/lib/auth-form-schema";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
 import { requireConnection } from "@/src/lib/offline/use-online";
 import { requestPasswordLink } from "@/src/lib/password-link";
+import { AuthLink } from "./auth-dialog";
 import { BarePageHeader } from "./bare-page-header";
 import { ConnectionNotice } from "./offline/offline-indicator";
 
@@ -60,7 +60,7 @@ export default function ForgotPasswordForm() {
 			onSubmit={() => form.handleSubmit()}
 			pending={pending}
 			renderSwitchLink={(props) => (
-				<Link href={authPageHref("/login", redirect)} {...props} />
+				<AuthLink href={authPageHref("/login", redirect)} {...props} />
 			)}
 			switchLabel="Sign in"
 			switchPrompt="Remembered it?"
