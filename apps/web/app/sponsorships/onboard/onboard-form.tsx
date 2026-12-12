@@ -16,14 +16,24 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { apiErrorText } from "@/src/lib/sponsor-checkout";
 
-interface FormState {
+export interface FormState {
 	adCopy: string;
 	companyName: string;
 	ctaText: string;
 	ctaUrl: string;
 	logoUrl: string;
 	websiteUrl: string;
+}
+
+/** The fields that were filled in, trimmed. An empty field is not sent. */
+export function filledFields(form: FormState): Partial<FormState> {
+	return Object.fromEntries(
+		Object.entries(form)
+			.map(([key, value]) => [key, value.trim()] as const)
+			.filter(([, value]) => value !== "")
+	);
 }
 
 export function OnboardForm() {
@@ -65,14 +75,11 @@ export function OnboardForm() {
 				{
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ token, ...form }),
+					body: JSON.stringify({ token, ...filledFields(form) }),
 				}
 			);
 			if (!res.ok) {
-				const err = await res.json().catch(() => ({}));
-				throw new Error(
-					(err as { message?: string }).message ?? "Submission failed"
-				);
+				throw new Error(await apiErrorText(res, "Submission failed"));
 			}
 			setDone(true);
 		} catch (err) {
@@ -92,8 +99,8 @@ export function OnboardForm() {
 					<CardHeader>
 						<CardTitle>Invalid link</CardTitle>
 						<CardDescription>
-							This onboarding link is missing a token. Please use the link from
-							your post-checkout email.
+							This setup link is missing its token. Open the page checkout sent
+							you to after paying.
 						</CardDescription>
 					</CardHeader>
 				</Card>
@@ -106,10 +113,10 @@ export function OnboardForm() {
 			<PageShell className="max-w-lg" width="narrow">
 				<Card>
 					<CardHeader>
-						<CardTitle>You&apos;re set!</CardTitle>
+						<CardTitle>Thanks, we have your details</CardTitle>
 						<CardDescription>
-							We&apos;ll review and activate your sponsorship within 24 hours.
-							Check your email for confirmation.
+							We review every sponsorship within 24 hours. Questions go to
+							hello@updatenight.com.
 						</CardDescription>
 					</CardHeader>
 				</Card>
@@ -223,7 +230,7 @@ export function OnboardForm() {
 								maxLength={150}
 								name="adCopy"
 								onChange={handleChange}
-								placeholder="For newsletter sponsors: provide your ad copy (max 150 chars)"
+								placeholder="A line or two about your product"
 								rows={3}
 								value={form.adCopy}
 							/>
