@@ -21,6 +21,15 @@ describe("listTopScroll", () => {
 		expect(listTopScroll({ listTop: 300, scrollTop: 100 })).toBe(100);
 		expect(listTopScroll({ gap: 40, listTop: 10, scrollTop: 20 })).toBe(0);
 	});
+
+	test("goes down to the list when upOnly is off", () => {
+		expect(
+			listTopScroll({ gap: 12, listTop: 600, scrollTop: 0, upOnly: false })
+		).toBe(588);
+		expect(
+			listTopScroll({ gap: 12, listTop: 5, scrollTop: 0, upOnly: false })
+		).toBe(0);
+	});
 });
 
 const entry = (top: number, isIntersecting = true) => ({
