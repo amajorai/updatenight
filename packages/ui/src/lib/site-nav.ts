@@ -202,11 +202,14 @@ export const RAIL_ACTION =
 	"flex h-12 w-fit min-w-[148px] items-center justify-center rounded-full bg-foreground px-9 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /**
- * The rail itself: sticky on the left from 1024px. It stays 216px wide until
- * 1400px, so on a laptop the right column keeps its full 350px.
+ * The rail itself: sticky on the left from 1024px, at the left edge of the
+ * window. It stays 216px wide until 1400px, so on a laptop the right column
+ * keeps its full 350px. From 1700px it stands 40px in from the edge, as on
+ * titan.tf, so it does not hug the glass of a big screen, and is 24px wider
+ * to keep the same room for its rows and the account name.
  */
 export const RAIL_ASIDE =
-	"sticky top-0 hidden h-[var(--rail-height,100svh)] w-[216px] shrink-0 flex-col items-stretch self-start px-3 pt-3 pb-4 lg:flex min-[1400px]:w-[275px] min-[1400px]:px-4";
+	"sticky top-0 hidden h-[var(--rail-height,100svh)] w-[216px] shrink-0 flex-col items-stretch self-start px-3 pt-3 pb-4 lg:flex min-[1400px]:w-[275px] min-[1400px]:px-4 min-[1700px]:w-[299px] min-[1700px]:pl-10";
 
 /** The round logo button at the top of the rail. */
 export const RAIL_LOGO =
