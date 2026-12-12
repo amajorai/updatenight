@@ -225,9 +225,20 @@ export const RAIL_ASIDE =
  * The rail: icons at rest, and its words while the pointer or the keyboard is
  * in it (`rail`, apps/web/src/styles/rail.css). From 1700px it stands 40px in
  * from the edge, as on titan.tf, so it does not hug the glass of a big screen.
+ * In a window of 940px or taller, the logo mark starts on the line
+ * every page starts on (PAGE_TOP, 56px); in a shorter one it keeps 32px, so
+ * the list has the room.
  */
 export const RAIL_PANEL =
-	"rail absolute inset-y-0 left-0 flex flex-col items-stretch pt-6 pb-6";
+	"rail absolute inset-y-0 left-0 flex flex-col items-stretch pt-6 pb-6 [@media(min-height:940px)]:pt-12";
+
+/**
+ * The foot of the rail, where the account sits at the bottom edge. It takes
+ * the same room as the logo at the top, so the list between them is in the
+ * middle of the window.
+ */
+export const RAIL_FOOT =
+	"flex min-h-12 w-full shrink-0 flex-col justify-end [@media(min-height:940px)]:min-h-[4.5rem]";
 
 /**
  * The logo at the top of the rail: the mark in a 48px box over the column of

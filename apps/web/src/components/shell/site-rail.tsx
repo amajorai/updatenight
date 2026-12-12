@@ -42,6 +42,7 @@ import {
 	PRIMARY_NAV,
 	RAIL_ACTION,
 	RAIL_ASIDE,
+	RAIL_FOOT,
 	RAIL_GROUP,
 	RAIL_ICON_BOX,
 	RAIL_ITEM,
@@ -369,9 +370,9 @@ export function SiteRail({
 					</div>
 				</div>
 
-				{/* Always as tall as the account chip, signed in or not, so the
-				    middle stays the middle. */}
-				<div className="min-h-12 w-full shrink-0">
+				{/* Always as tall as the logo's room at the top, signed in or not,
+				    so the middle stays the middle. */}
+				<div className={RAIL_FOOT}>
 					{viewer && <AccountMenu user={viewer} variant="chip" />}
 					{signedIn && !viewer && (
 						// The room of the account chip while the session loads.
