@@ -64,8 +64,8 @@ export function groupStackItems<T extends { kind: CatalogEntryKind }>(
 }
 
 /**
- * What "Add all to my Stack" does for a stack: which items go in, how many
- * are in the Stack already and how many do not fit under its limit.
+ * What "Add all to your stack" does for a stack: which items go in, how many
+ * are in the stack already and how many do not fit under its limit.
  */
 export function planAddAll(
 	wanted: readonly NewCatalogCartItem[],
@@ -97,7 +97,7 @@ export function stackItemCount(count: number): string {
 	return plural(count, "item");
 }
 
-/** What the visitor reads after "Add all to my Stack". */
+/** What the visitor reads after "Add all to your stack". */
 export function addAllMessage(plan: {
 	add: readonly unknown[];
 	already: number;
@@ -105,18 +105,18 @@ export function addAllMessage(plan: {
 }): string {
 	const parts: string[] = [];
 	if (plan.add.length > 0) {
-		parts.push(`Added ${plural(plan.add.length, "item")} to your Stack.`);
+		parts.push(`Added ${plural(plan.add.length, "item")} to your stack.`);
 	}
 	if (plan.already > 0) {
 		parts.push(
 			plan.add.length === 0 && plan.noRoom === 0
-				? "Everything here is in your Stack already."
+				? "Everything here is in your stack already."
 				: `${plan.already} already there.`
 		);
 	}
 	if (plan.noRoom > 0) {
 		parts.push(
-			`Your Stack is full, so ${plural(plan.noRoom, "item")} did not fit.`
+			`Your stack is full, so ${plural(plan.noRoom, "item")} did not fit.`
 		);
 	}
 	return parts.join(" ");

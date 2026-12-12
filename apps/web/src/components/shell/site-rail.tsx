@@ -8,7 +8,6 @@ import {
 	ChartColumn,
 	Folder,
 	House,
-	Layers,
 	LayoutGrid,
 	LogIn,
 	type LucideIcon,
@@ -29,6 +28,10 @@ import {
 	useRef,
 } from "react";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
+import {
+	StackCountChip,
+	stackCountLabel,
+} from "@/src/components/stacks/stacks-header";
 import { AccountMenu } from "@/src/components/user-menu";
 import { COMPOSE_HREF, requestCompose } from "@/src/lib/compose-events";
 import {
@@ -56,6 +59,7 @@ import {
 } from "@/src/lib/nav";
 import { openSearch } from "@/src/lib/search-events";
 import { DOCS_URL } from "@/src/lib/site";
+import { STACKS_PATH } from "@/src/lib/stack-redirects";
 import { useViewer } from "@/src/lib/use-viewer";
 
 const HOME_NAV: NavItem = { label: "Home", href: HOME_HREF };
@@ -80,7 +84,6 @@ const ICONS: Record<string, LucideIcon> = {
 	"/search": Search,
 	[SAVED_HREF]: Bookmark,
 	"/profile": User,
-	"/cart": Layers,
 	[DOCS_URL]: BookOpen,
 };
 
@@ -155,17 +158,28 @@ function RailLink({
 	);
 }
 
-/** The stack only gets a line once it holds something, with how many. */
-function StackLink({ index, pathname }: { index: number; pathname: string }) {
+/**
+ * The Stacks row. Once your stack holds something it carries how many, and
+ * like every row it stays lit on the pages under it, your stack included.
+ */
+function StacksLink({
+	index,
+	item,
+	pathname,
+}: {
+	index: number;
+	item: NavItem;
+	pathname: string;
+}) {
 	const { items } = useCatalogCart();
 	if (items.length === 0) {
-		return null;
+		return <RailLink index={index} item={item} pathname={pathname} />;
 	}
-	const count = items.length > 99 ? "99+" : items.length;
+	const count = stackCountLabel(items.length);
 	return (
 		<RailLink
 			index={index}
-			item={{ label: "Stack", href: "/cart" }}
+			item={item}
 			// The closed rail keeps the count, small, on the icon's corner.
 			mark={
 				<span
@@ -177,13 +191,7 @@ function StackLink({ index, pathname }: { index: number; pathname: string }) {
 			}
 			pathname={pathname}
 		>
-			<span className="ml-2.5 shrink-0 rounded-full bg-foreground px-2 py-0.5 font-semibold text-[12px] text-background leading-4">
-				<span className="sr-only">, </span>
-				{count}
-				<span className="sr-only">
-					{items.length === 1 ? " item" : " items"}
-				</span>
-			</span>
+			<StackCountChip className="ml-2.5" count={items.length} />
 		</RailLink>
 	);
 }
@@ -283,14 +291,23 @@ export function SiteRail({
 					<nav aria-label="Main navigation" className={RAIL_LIST}>
 						<div className={RAIL_GROUP}>
 							<RailLink index={0} item={HOME_NAV} pathname={pathname} />
-							{sections.map((item, at) => (
-								<RailLink
-									index={at + 1}
-									item={item}
-									key={item.href}
-									pathname={pathname}
-								/>
-							))}
+							{sections.map((item, at) =>
+								item.href === STACKS_PATH ? (
+									<StacksLink
+										index={at + 1}
+										item={item}
+										key={item.href}
+										pathname={pathname}
+									/>
+								) : (
+									<RailLink
+										index={at + 1}
+										item={item}
+										key={item.href}
+										pathname={pathname}
+									/>
+								)
+							)}
 							{leaderboardOpen && (
 								<RailLink
 									index={sections.length + 1}
@@ -332,7 +349,6 @@ export function SiteRail({
 									/>
 								</>
 							)}
-							<StackLink index={toolsAt + 4} pathname={pathname} />
 						</div>
 					</nav>
 					<div className="shrink-0 pt-4 pb-2 [@media(min-height:860px)]:pt-5">

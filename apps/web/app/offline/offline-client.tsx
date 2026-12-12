@@ -2,7 +2,7 @@
 
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { formatDistanceToNow } from "date-fns";
-import { BookMarked, Layers, RefreshCw, Search, WifiOff } from "lucide-react";
+import { Blocks, BookMarked, RefreshCw, Search, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { OfflineCatalogView } from "@/src/components/offline/offline-catalog";
 import { PageHeader } from "@/src/components/page-header";
@@ -14,7 +14,7 @@ import { useOnline } from "@/src/lib/offline/use-online";
 
 const SHORTCUTS = [
 	{ href: "/library", icon: BookMarked, label: "Saved" },
-	{ href: "/cart", icon: Layers, label: "Stack" },
+	{ href: "/stacks/yours", icon: Blocks, label: "Your stack" },
 	{ href: "/search", icon: Search, label: "Search" },
 ] as const;
 

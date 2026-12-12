@@ -15,6 +15,8 @@ import type { ElementType, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
+import { useCatalogCart } from "@/src/components/catalog-cart-provider";
+import { StackCountChip } from "@/src/components/stacks/stacks-header";
 import { AccountMenu } from "@/src/components/user-menu";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
 import {
@@ -35,6 +37,7 @@ import {
 } from "@/src/lib/nav";
 import { openSearch } from "@/src/lib/search-events";
 import { DOCS_URL } from "@/src/lib/site";
+import { STACKS_PATH } from "@/src/lib/stack-redirects";
 import { useViewer } from "@/src/lib/use-viewer";
 
 const itemClass = TAB_ITEM;
@@ -48,7 +51,6 @@ const CATALOG_ITEMS: readonly NavItem[] = [
 ];
 const MORE_ITEMS: readonly NavItem[] = [
 	{ label: "AI chat", href: "/ai", description: "Ask about tools and news" },
-	{ label: "Stack", href: "/cart", description: "The tools you picked" },
 	{ label: "Pricing", href: "/pricing", description: "Update Night Pro" },
 	{ label: "Docs", href: DOCS_URL, description: "Guides and the API" },
 ];
@@ -112,11 +114,14 @@ const SHEET_ROW_NOTE =
 
 function SheetLinks({
 	children,
+	counts,
 	items,
 	pathname,
 	title,
 }: {
 	children?: ReactNode;
+	/** A count to show after a row's word, by the row's address. */
+	counts?: Readonly<Record<string, number>>;
 	items: readonly NavItem[];
 	pathname: string;
 	title: string;
@@ -131,7 +136,12 @@ function SheetLinks({
 					href={item.href}
 					key={item.href}
 				>
-					{item.label}
+					<span className="flex shrink-0 items-center gap-2 self-center">
+						{item.label}
+						{(counts?.[item.href] ?? 0) > 0 && (
+							<StackCountChip count={counts?.[item.href] ?? 0} />
+						)}
+					</span>
 					{item.description && (
 						<span className={SHEET_ROW_NOTE}>{item.description}</span>
 					)}
@@ -155,6 +165,9 @@ function BrowseSheet({
 }) {
 	const [open, setOpen] = useState(false);
 	const active = open || isAnyActive(pathname, BROWSE_ITEMS);
+	// Stacks carries how many items your stack holds, as the rail does.
+	const { items: stackItems } = useCatalogCart();
+	const counts = { [STACKS_PATH]: stackItems.length };
 
 	// A link of the sheet closes it once it has gone to its page.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the page changes, whatever it is
@@ -193,6 +206,7 @@ function BrowseSheet({
 							title="Catalog"
 						/>
 						<SheetLinks
+							counts={counts}
 							items={
 								leaderboardOpen ? COMMUNITY_WITH_LEADERBOARD : COMMUNITY_NAV
 							}

@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CartNavLink } from "@/src/components/cart-action-button";
 import { HOME_HREF } from "@/src/lib/nav";
 import { OPEN_SEARCH_EVENT } from "@/src/lib/search-events";
 import { AgentOnboardingDialog } from "./agent-onboarding/agent-onboarding-dialog";
 import { OfflineIndicator } from "./offline/offline-indicator";
 import { SearchDialog } from "./search-dialog";
 import { SeasonalHeaderEffects } from "./seasonal-header-effects";
+import { StackNavLink } from "./stack-nav-link";
 import UserMenu from "./user-menu";
 
 /**
@@ -89,7 +89,7 @@ export default function Header() {
 					</span>
 					<OfflineIndicator className="ml-2" />
 					<div className="ml-auto flex shrink-0 items-center gap-1">
-						<CartNavLink />
+						<StackNavLink />
 						<UserMenu />
 					</div>
 				</div>

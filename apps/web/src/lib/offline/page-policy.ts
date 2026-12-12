@@ -41,7 +41,7 @@ const BASE_PAGE_PREFIXES: readonly string[] = [
 	// The visitor's own lists. They are personal, which is why un-pages is
 	// purged on every change of who is signed in.
 	"/library",
-	"/cart",
+	"/stacks/yours",
 	// The offline page itself.
 	"/offline",
 ];
