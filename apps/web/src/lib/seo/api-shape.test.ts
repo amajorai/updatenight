@@ -62,6 +62,7 @@ describe("sitemapCountsOf", () => {
 			"libraries-0",
 			"components-0",
 			"publishers-0",
+			"news-0",
 		]);
 	});
 });

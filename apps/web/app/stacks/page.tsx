@@ -11,12 +11,14 @@ import { NetworkLayout } from "@/src/components/network-layout";
 import { StackCard } from "@/src/components/stacks/stack-card";
 import { StacksHeader } from "@/src/components/stacks/stacks-header";
 import { StacksRail } from "@/src/components/stacks/stacks-rail";
+import { COMMUNITY_INDEXABLE } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 import { YOUR_STACK_PATH } from "@/src/lib/stack-redirects";
 
 export const metadata: Metadata = {
-	robots: NO_INDEX,
+	// Listed in the sitemap and indexed once COMMUNITY_INDEXABLE is on.
+	robots: COMMUNITY_INDEXABLE ? undefined : NO_INDEX,
 	title: "Stacks",
 	description:
 		"The tools well-known builders use, and the stacks Update Night members share.",
