@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { PickLogo } from "@/src/components/onboarding/pick-tile";
+import { keepFeedPart } from "@/src/lib/feed-spot";
 import { useForYouSignals } from "@/src/lib/for-you-signals";
 import {
 	candidateKey,
@@ -192,16 +193,20 @@ function ForYouRows({
  */
 export function ForYouFeed({
 	authenticated,
+	initial,
 	onStories,
 }: {
 	authenticated: boolean;
+	/** The rows it had when the reader left the feed, brought back by Back. */
+	initial?: ForYouPage;
 	/** Gets the ids of the stories For you shows, so the feed under it skips them. */
 	onStories?: (ids: Set<string>) => void;
 }) {
 	const library = useSelfLibrary();
 	const signals = useForYouSignals();
-	const [mounted, setMounted] = useState(false);
-	const [page, setPage] = useState<ForYouPage | null>(null);
+	// Back brings rows that were already shown in this tab: they show at once.
+	const [mounted, setMounted] = useState(Boolean(initial));
+	const [page, setPage] = useState<ForYouPage | null>(initial ?? null);
 	const [loadingMore, setLoadingMore] = useState(false);
 	// The rows, for the card actions, which read them after a render.
 	const shown = useRef<ForYouItem[]>([]);
@@ -226,13 +231,20 @@ export function ForYouFeed({
 		() => JSON.stringify(library.picks.map(candidateKey)),
 		[library.picks]
 	);
+	// The picks the rows Back brought were ranked for: until they change, those
+	// rows stay, in the order the reader left them.
+	const restoredFor = useRef<string | null>(initial ? seed : null);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the seed stands for the picks here
 	useEffect(() => {
 		if (!(mounted && active)) {
+			restoredFor.current = null;
 			setPage(null);
 			return;
 		}
+		if (restoredFor.current === seed) {
+			return;
+		}
+		restoredFor.current = null;
 		let live = true;
 		loadForYou(selfLibraryNow()).then((next) => {
 			if (live) {
@@ -304,6 +316,12 @@ export function ForYouFeed({
 			setLoadingMore(false);
 		}
 	}
+
+	useEffect(() => {
+		if (page) {
+			keepFeedPart("forYou", page);
+		}
+	}, [page]);
 
 	// The stories shown up here are left out of the feed under it.
 	useEffect(() => {
