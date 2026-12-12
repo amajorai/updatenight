@@ -19,6 +19,7 @@ import {
 	stopBrowserFixture,
 	webUrl,
 } from "./admin-workflows.fixture.mjs";
+import { resetMockState } from "./admin-workflows.mock-events.mjs";
 
 const SHOTS = process.env.DRAWER_SHOTS;
 if (SHOTS) {
@@ -75,10 +76,11 @@ const CASES = [
 	{
 		name: "agent-chat",
 		role: "user",
-		path: "/",
+		// The launcher opens the chat from this address, as in the AI chat link.
+		path: "/?agent=open",
 		on: ["phone"],
 		open: (page) =>
-			page.getByRole("button", { name: "Ask Update Night" }).first().click(),
+			page.getByRole("dialog", { name: "Ask Update Night" }).waitFor(),
 	},
 	{
 		name: "admin-more-sheet",
@@ -172,6 +174,7 @@ function scrollToEnd(selector) {
 
 /** Opens the drawer of one case and measures it, opened and scrolled. */
 async function openAndMeasure(item, viewportName, theme, label) {
+	resetMockState();
 	const page = await pageForRole(item.role ?? undefined);
 	try {
 		await page.setViewportSize(VIEWPORTS[viewportName]);
@@ -180,12 +183,15 @@ async function openAndMeasure(item, viewportName, theme, label) {
 			.addInitScript((value) => localStorage.setItem("theme", value), theme);
 		page.setDefaultTimeout(30_000);
 		await page.goto(`${webUrl}${item.path}`, { waitUntil: "load" });
-		await page.waitForTimeout(800);
+		await page.waitForLoadState("networkidle").catch(() => undefined);
 		await item.open(page);
 		await page.locator(SURFACE).last().waitFor({ state: "visible" });
 		// Let the slide-in finish before measuring.
 		await page.waitForTimeout(900);
 		const opened = await page.evaluate(measure, SURFACE);
+		if (SHOTS && !opened) {
+			await page.screenshot({ path: join(SHOTS, `${label}-failed.png`) });
+		}
 		assert.ok(opened, `${label}: no drawer opened`);
 		if (SHOTS) {
 			await page.screenshot({ path: join(SHOTS, `${label}.png`) });
