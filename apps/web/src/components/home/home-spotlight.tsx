@@ -223,9 +223,9 @@ function IntroSlide({
 				</p>
 				<h1 className="mt-6 font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[60px] lg:text-[68px]">
 					Find your next <br className="hidden sm:block" />
-					<em className="font-sans text-foreground/55 not-italic tracking-[-0.045em]">
+					<span className="whitespace-nowrap text-foreground/55">
 						favourite tool.
-					</em>
+					</span>
 				</h1>
 				<p className="mt-5 max-w-md text-[15px] text-foreground/60 leading-relaxed sm:text-base">
 					{subtitle} One short email a week with the best of them.
@@ -239,21 +239,25 @@ function IntroSlide({
 						return (
 							<li key={entry._id}>
 								<button
-									className="group/pick relative block aspect-[40/21] w-full overflow-hidden rounded-2xl bg-background text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									className="group/pick block w-full overflow-hidden rounded-2xl bg-background text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 									onClick={() => onPick(i)}
 									type="button"
 								>
-									{src && (
-										<Image
-											alt=""
-											className="object-cover object-top transition-transform duration-500 ease-out group-hover/pick:scale-[1.04]"
-											fill
-											priority
-											sizes="(min-width: 768px) 22vw, 45vw"
-											src={src}
-										/>
-									)}
-									<span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pt-5 pb-2 font-medium text-[12.5px] text-white sm:pt-8 sm:pb-2.5 sm:text-[13px]">
+									{/* The name stands under the picture, never on it: a
+									    tool's picture has words of its own. */}
+									<span className="relative block aspect-[40/21] overflow-hidden">
+										{src && (
+											<Image
+												alt=""
+												className="object-cover object-top transition-transform duration-500 ease-out group-hover/pick:scale-[1.04]"
+												fill
+												priority
+												sizes="(min-width: 768px) 22vw, 45vw"
+												src={src}
+											/>
+										)}
+									</span>
+									<span className="block truncate px-3 py-2 font-medium text-[12.5px] text-foreground/75 transition-colors group-hover/pick:text-foreground sm:text-[13px]">
 										{entry.name}
 									</span>
 								</button>

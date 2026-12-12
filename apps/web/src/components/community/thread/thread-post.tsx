@@ -260,7 +260,7 @@ export function ThreadPost({
 						View the project
 					</Link>
 				)}
-				<div className="mt-1.5 -ml-2 pointer-coarse:-ml-2.5 flex items-center">
+				<div className="mt-2 pointer-coarse:mt-1.5 -ml-1 pointer-coarse:-ml-1.5 flex items-center">
 					<LikeButton like={like} />
 					<ReplyLink
 						count={post.replyCount}
