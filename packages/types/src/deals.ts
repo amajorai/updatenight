@@ -63,7 +63,7 @@ export const CAMPAIGN_REMINDER_DAYS_BEFORE = 7;
  * How a merchant opted in to campaign mail: it submitted a deal, claimed
  * its listing, bought a deal slot, or ticked "invite me to future sales".
  * Only a contact with a consent source and time may get mail through
- * Resend; scraped addresses without one go through the cold provider.
+ * useSend; scraped addresses without one go through the cold provider.
  */
 export const MERCHANT_CONSENT_SOURCES = [
 	"deal_submitted",

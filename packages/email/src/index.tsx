@@ -1,43 +1,61 @@
-import { render } from "@react-email/components";
 import { serverSiteUrl } from "@updatenight/env/site";
 import type { User } from "@updatenight/types";
-import { resend } from "./client.ts";
-import { DigestEmail, type DigestItem } from "./templates/digest.tsx";
-import { FoundingThankYouEmail } from "./templates/founding-thank-you.tsx";
-import { MagicLinkEmail } from "./templates/magic-link.tsx";
-import { PasswordLinkEmail } from "./templates/password-link.tsx";
-import { VerifyAccountEmail } from "./templates/verify-account.tsx";
-import { WelcomeEmail } from "./templates/welcome.tsx";
+import {
+	type ProviderDeps,
+	sendWithUseSend,
+	stableKey,
+	type UseSendConfig,
+} from "./provider.ts";
+import {
+	deliver,
+	readUseSendConfig,
+	type SendOptions,
+	type SendResult,
+} from "./send.ts";
+import { type DigestItem, renderDigest } from "./templates/digest.tsx";
+import { renderFoundingThankYou } from "./templates/founding-thank-you.tsx";
+import { renderMagicLink } from "./templates/magic-link.tsx";
+import { renderOrganizationInvitation } from "./templates/organization-invitation.tsx";
+import { renderPasswordLink } from "./templates/password-link.tsx";
+import { renderVerifyAccount } from "./templates/verify-account.tsx";
+import { renderWelcome } from "./templates/welcome.tsx";
 
-const FROM = "Update Night <hello@updatenight.com>";
+export type { SendOptions, SendResult } from "./send.ts";
+export type { DigestItem } from "./templates/digest.tsx";
 
-// Every mail that links to the site gets the site address from the server's
-// one setting (SITE_URL), read when the mail is sent.
+// Every mail goes out through useSend (send.ts), with a plain-text twin and a
+// stable idempotency key, so a retried request never mails twice. Every link
+// to the site takes the address from the server's one setting (SITE_URL),
+// read when the mail is sent.
 
 export async function sendWelcome(
-	user: Pick<User, "email" | "name">
-): Promise<void> {
-	const html = await render(
-		<WelcomeEmail name={user.name} siteUrl={serverSiteUrl()} />
-	);
-	await resend.emails.send({
-		from: FROM,
-		to: user.email,
-		subject: "Welcome to Update Night",
-		html,
+	user: Pick<User, "email" | "name">,
+	options: SendOptions = {}
+): Promise<SendResult> {
+	const email = await renderWelcome({
+		name: user.name,
+		siteUrl: serverSiteUrl(),
+	});
+	return deliver(user.email, email, {
+		idempotencyKey: options.idempotencyKey ?? stableKey("welcome", user.email),
+		template: "welcome",
 	});
 }
 
 export async function sendMagicLink(
 	user: Pick<User, "email">,
-	url: string
-): Promise<void> {
-	const html = await render(<MagicLinkEmail email={user.email} url={url} />);
-	await resend.emails.send({
-		from: FROM,
-		to: user.email,
-		subject: "Your Update Night sign-in link",
-		html,
+	url: string,
+	options: SendOptions = {}
+): Promise<SendResult> {
+	const email = await renderMagicLink({
+		email: user.email,
+		siteUrl: serverSiteUrl(),
+		url,
+	});
+	return deliver(user.email, email, {
+		idempotencyKey:
+			options.idempotencyKey ?? stableKey("magic-link", user.email, url),
+		template: "magic-link",
 	});
 }
 
@@ -46,16 +64,18 @@ export async function sendMagicLink(
 // asks the reader to click only if that was them.
 export async function sendAccountVerification(
 	user: Pick<User, "email">,
-	url: string
-): Promise<void> {
-	const html = await render(
-		<VerifyAccountEmail email={user.email} url={url} />
-	);
-	await resend.emails.send({
-		from: FROM,
-		to: user.email,
-		subject: "Did you create an Update Night account?",
-		html,
+	url: string,
+	options: SendOptions = {}
+): Promise<SendResult> {
+	const email = await renderVerifyAccount({
+		email: user.email,
+		siteUrl: serverSiteUrl(),
+		url,
+	});
+	return deliver(user.email, email, {
+		idempotencyKey:
+			options.idempotencyKey ?? stableKey("verify", user.email, url),
+		template: "verify-account",
 	});
 }
 
@@ -64,43 +84,83 @@ export async function sendAccountVerification(
 // nothing changes unless the reader opens it.
 export async function sendPasswordLink(
 	user: Pick<User, "email">,
-	url: string
-): Promise<void> {
-	const html = await render(<PasswordLinkEmail email={user.email} url={url} />);
-	await resend.emails.send({
-		from: FROM,
-		to: user.email,
-		subject: "Set your Update Night password",
-		html,
+	url: string,
+	options: SendOptions = {}
+): Promise<SendResult> {
+	const email = await renderPasswordLink({
+		email: user.email,
+		siteUrl: serverSiteUrl(),
+		url,
+	});
+	return deliver(user.email, email, {
+		idempotencyKey:
+			options.idempotencyKey ?? stableKey("password", user.email, url),
+		template: "password-link",
 	});
 }
 
 export async function sendDigest(
 	user: Pick<User, "email" | "name">,
-	items: DigestItem[]
-): Promise<void> {
-	const html = await render(
-		<DigestEmail items={items} siteUrl={serverSiteUrl()} user={user} />
-	);
-	await resend.emails.send({
-		from: FROM,
-		to: user.email,
-		subject: "Update Night digest",
-		html,
+	items: DigestItem[],
+	options: SendOptions = {}
+): Promise<SendResult> {
+	const email = await renderDigest({
+		items,
+		name: user.name,
+		siteUrl: serverSiteUrl(),
+	});
+	return deliver(user.email, email, {
+		idempotencyKey:
+			options.idempotencyKey ??
+			stableKey(
+				"digest",
+				user.email,
+				...items.map(
+					(item) =>
+						`${item.kind}:${item.componentLibrarySlug ?? ""}:${item.slug}`
+				)
+			),
+		template: "digest",
 	});
 }
 
 export async function sendFoundingThankYou(
-	user: Pick<User, "email" | "name">
-): Promise<void> {
-	const html = await render(
-		<FoundingThankYouEmail name={user.name} siteUrl={serverSiteUrl()} />
-	);
-	await resend.emails.send({
-		from: FROM,
-		to: user.email,
-		subject: "You are a founding member of Update Night",
-		html,
+	user: Pick<User, "email" | "name">,
+	options: SendOptions = {}
+): Promise<SendResult> {
+	const email = await renderFoundingThankYou({
+		name: user.name,
+		siteUrl: serverSiteUrl(),
+	});
+	return deliver(user.email, email, {
+		idempotencyKey: options.idempotencyKey ?? stableKey("founding", user.email),
+		template: "founding-thank-you",
+	});
+}
+
+/** An invitation to an organization; the names are only ever text. */
+export async function sendOrganizationInvitation(
+	invite: {
+		email: string;
+		inviterName: string;
+		organizationName: string;
+		role: string;
+		url: string;
+	},
+	options: SendOptions = {}
+): Promise<SendResult> {
+	const email = await renderOrganizationInvitation({
+		inviterName: invite.inviterName,
+		organizationName: invite.organizationName,
+		role: invite.role,
+		siteUrl: serverSiteUrl(),
+		url: invite.url,
+	});
+	return deliver(invite.email, email, {
+		idempotencyKey:
+			options.idempotencyKey ??
+			stableKey("invitation", invite.email, invite.url),
+		template: "organization-invitation",
 	});
 }
 
@@ -111,22 +171,37 @@ export async function sendFoundingThankYou(
 export const TEAM_INBOX = "hello@updatenight.com";
 
 /**
- * A plain text notice to the team, such as a new sponsor to review. A reply
- * goes to `replyTo` when one is given. Throws when the mail was not sent.
+ * A plain text notice to the team, such as a new sponsor to review, sent
+ * through useSend like every other mail (USESEND_API_KEY, USESEND_URL,
+ * EMAIL_FROM). A reply goes to `replyTo` when one is given, else to
+ * EMAIL_REPLY_TO. Throws when the mail was not sent, also when no key is set.
  */
-export async function sendTeamNotice(notice: {
-	replyTo?: string;
-	subject: string;
-	text: string;
-}): Promise<void> {
-	const { error } = await resend.emails.send({
-		from: FROM,
-		to: TEAM_INBOX,
-		subject: notice.subject,
-		text: notice.text,
-		...(notice.replyTo ? { replyTo: notice.replyTo } : {}),
-	});
-	if (error) {
-		throw new Error(`The notice was not sent: ${error.name}`);
+export async function sendTeamNotice(
+	notice: {
+		replyTo?: string;
+		subject: string;
+		text: string;
+	},
+	{
+		config = readUseSendConfig(),
+		...deps
+	}: ProviderDeps & {
+		config?: UseSendConfig;
+	} = {}
+): Promise<void> {
+	const result = await sendWithUseSend(
+		{
+			idempotencyKey: stableKey("team-notice", notice.subject, notice.text),
+			subject: notice.subject,
+			template: "team-notice",
+			text: notice.text,
+			to: TEAM_INBOX,
+			...(notice.replyTo ? { replyTo: notice.replyTo } : {}),
+		},
+		config,
+		deps
+	);
+	if (result.status !== "sent") {
+		throw new Error(`The notice was not sent: ${result.reason}`);
 	}
 }

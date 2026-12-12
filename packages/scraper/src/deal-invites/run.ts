@@ -9,7 +9,7 @@
  * before it reads anything. The cold route is a dry run whatever the gate
  * says: its provider is not chosen.
  *
- * Every message goes through sendRouted, which picks Resend only for a
+ * Every message goes through sendRouted, which picks useSend only for a
  * contact that opted in and the cold route for the rest. While the cold
  * path is off, contacts without consent are skipped.
  */
@@ -70,7 +70,7 @@ export interface DealInviteRunResult {
 	failed: number;
 	/** Rows written by this run (dry-run rows and delivered ones). */
 	planned: number;
-	/** Rows written per route: Resend for opted-in contacts, else cold. */
+	/** Rows written per route: useSend for opted-in contacts, else cold. */
 	plannedByRoute: Record<ProviderRoute, number>;
 	/** Emails this run handed to a provider that delivers. */
 	sent: number;
@@ -90,7 +90,7 @@ function emptyResult(): DealInviteRunResult {
 	return {
 		eligible: 0,
 		planned: 0,
-		plannedByRoute: { resend: 0, cold: 0 },
+		plannedByRoute: { optin: 0, cold: 0 },
 		capped: 0,
 		failed: 0,
 		dailyCap: 0,

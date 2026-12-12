@@ -122,13 +122,24 @@ Subscribe to `subscription.created`, `subscription.updated`, `subscription.cance
 
 Sponsorships end on their own date. Call `POST /api/cron/sponsorships-expire` once a day with the header `x-cron-secret` set to `CRON_SECRET`, so ended placements are closed and their entries are no longer marked.
 
-### Email (Resend)
+### Email (useSend)
 
-Used for transactional email (magic links, notifications). Create an account at [resend.com](https://resend.com).
+Every mail goes through useSend. The account mail (welcome, sign-in link, verification, password link, founding thank-you, digest and organization invitations) and the notice to the team inbox when a sponsor sends the form use these. Without the key a mail is skipped and logged.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `RESEND_KEY` | Yes | Resend API key from the dashboard |
+| `USESEND_API_KEY` | No | useSend API key |
+| `USESEND_URL` | No | useSend address (default `https://send.amajor.ai`) |
+| `EMAIL_FROM` | No | Sender (default `Update Night <no-reply@updatenight.com>`) |
+| `EMAIL_REPLY_TO` | No | Where replies go, such as `hello@updatenight.com` |
+
+Deal invites to merchants that opted in use their own useSend key:
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `OUTREACH_USESEND_API_KEY` | No | useSend API key for deal invites. Without it a run can not send |
+| `OUTREACH_USESEND_URL` | No | useSend address (default `https://send.amajor.ai`) |
+| `OUTREACH_EMAIL_FROM` | No | Sender of deal invites (default `Update Night Deals <deals@hello.updatenight.com>`) |
 
 ### AI
 

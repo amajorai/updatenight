@@ -1,7 +1,7 @@
 /**
  * The email provider seam. There are two routes behind it:
- * - "resend": only for contacts that opted in (consentAt and consentSource
- *   set). Resend's rules forbid mail to scraped addresses.
+ * - "optin": only for contacts that opted in (consentAt and consentSource
+ *   set). Mail to scraped addresses never goes through useSend.
  * - "cold": first invites to scraped addresses, through a separate provider
  *   on its own domain. That provider is not chosen yet; the path is off.
  *
@@ -10,7 +10,7 @@
  * refuses any provider whose dryRun is not true. The real providers, the
  * send switches and the webhooks come with the send path (deals-owner),
  * and every send goes through sendRouted (route.ts), which keeps a contact
- * without consent away from Resend.
+ * without consent away from useSend.
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -19,7 +19,7 @@ import type {
 	OutboundEmailKind,
 } from "@updatenight/types/deals";
 
-export const PROVIDER_ROUTES = ["resend", "cold"] as const;
+export const PROVIDER_ROUTES = ["optin", "cold"] as const;
 export type ProviderRoute = (typeof PROVIDER_ROUTES)[number];
 
 /** The stored opt-in of a contact, as a provider gets it. */
@@ -32,8 +32,8 @@ export interface MessageConsent {
 export interface OutboundMessage {
 	campaignSlug: string;
 	/**
-	 * The contact's opt-in. Set by sendRouted for the Resend route, from the
-	 * stored contact and never from the caller; the Resend provider refuses
+	 * The contact's opt-in. Set by sendRouted for the useSend route, from the
+	 * stored contact and never from the caller; the useSend provider refuses
 	 * a message without it.
 	 */
 	consent?: MessageConsent;
@@ -66,7 +66,7 @@ export interface EmailProvider {
 /** One provider per route. */
 export interface EmailProviders {
 	cold: EmailProvider;
-	resend: EmailProvider;
+	optin: EmailProvider;
 }
 
 export interface FileWriter {
@@ -130,7 +130,7 @@ export function dryRunProviders(
 	files: FileWriter = nodeFiles
 ): EmailProviders {
 	return {
-		resend: new DryRunProvider(dir, "resend", files),
+		optin: new DryRunProvider(dir, "optin", files),
 		cold: new DryRunProvider(dir, "cold", files),
 	};
 }

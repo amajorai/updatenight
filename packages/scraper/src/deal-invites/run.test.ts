@@ -90,14 +90,14 @@ class SpyProvider implements EmailProvider {
 }
 
 function spies() {
-	const resend = new SpyProvider("resend");
+	const optin = new SpyProvider("optin");
 	const cold = new SpyProvider("cold");
-	return { resend, cold, providers: { resend, cold } };
+	return { optin, cold, providers: { optin, cold } };
 }
 
 describe("runDealInvites", () => {
 	it("refuses a provider on either route that is not a dry run, before reading", async () => {
-		for (const route of ["resend", "cold"] as const) {
+		for (const route of ["optin", "cold"] as const) {
 			const { store, files } = setup(1);
 			let sent = 0;
 			const real: EmailProvider = {
@@ -322,7 +322,7 @@ describe("runDealInvites", () => {
 });
 
 describe("runDealInvites routing", () => {
-	it("with the default config skips scraped contacts and plans opted-in ones through Resend", async () => {
+	it("with the default config skips scraped contacts and plans opted-in ones through useSend", async () => {
 		const store = new MemoryStore(NOW);
 		store.campaigns.push(campaign12());
 		const owner = consentedContact("owner.io");
@@ -331,23 +331,23 @@ describe("runDealInvites routing", () => {
 			owner,
 			contact("scraped-b.io")
 		);
-		const { resend, cold, providers } = spies();
+		const { optin, cold, providers } = spies();
 		const result = await run(store, providers, {
 			config: DEFAULT_DEAL_INVITE_CONFIG,
 		});
 		expect(DEFAULT_DEAL_INVITE_CONFIG.coldPathEnabled).toBe(false);
 		expect(result.skipped).toEqual({ "no consent, cold path off": 2 });
-		expect(result.plannedByRoute).toEqual({ resend: 1, cold: 0 });
+		expect(result.plannedByRoute).toEqual({ optin: 1, cold: 0 });
 		expect(cold.messages).toHaveLength(0);
-		expect(resend.messages.map((m) => m.to)).toEqual(["hello@owner.io"]);
-		expect(resend.messages[0]).toMatchObject({
-			route: "resend",
-			from: DEFAULT_DEAL_INVITE_CONFIG.fromByRoute.resend,
+		expect(optin.messages.map((m) => m.to)).toEqual(["hello@owner.io"]);
+		expect(optin.messages[0]).toMatchObject({
+			route: "optin",
+			from: DEFAULT_DEAL_INVITE_CONFIG.fromByRoute.optin,
 		});
-		expect(store.emails.map((e) => e.provider)).toEqual(["spy-resend"]);
+		expect(store.emails.map((e) => e.provider)).toEqual(["spy-optin"]);
 	});
 
-	it("never hands a scraped contact without consent to Resend", async () => {
+	it("never hands a scraped contact without consent to useSend", async () => {
 		const store = new MemoryStore(NOW);
 		store.campaigns.push(campaign12());
 		const scraped = [
@@ -361,26 +361,26 @@ describe("runDealInvites routing", () => {
 			}),
 		];
 		store.contacts.push(...scraped, consentedContact("owner.io"));
-		const { resend, cold, providers } = spies();
+		const { optin, cold, providers } = spies();
 		const result = await run(store, providers);
 		expect(result.failed).toBe(0);
-		expect(resend.messages.map((m) => m.to)).toEqual(["hello@owner.io"]);
+		expect(optin.messages.map((m) => m.to)).toEqual(["hello@owner.io"]);
 		expect(cold.messages.map((m) => m.to).sort()).toEqual(
 			scraped.map((c) => c.email).sort()
 		);
 		expect(cold.messages.every((m) => m.route === "cold")).toBe(true);
 	});
 
-	it("refuses a Resend provider put in the cold slot, so a scraped contact still cannot reach it", async () => {
+	it("refuses a useSend provider put in the cold slot, so a scraped contact still cannot reach it", async () => {
 		const store = new MemoryStore(NOW);
 		store.campaigns.push(campaign12());
 		store.contacts.push(contact("a.io"));
-		const resend = new SpyProvider("resend");
-		const result = await run(store, { resend, cold: resend });
-		expect(resend.messages).toHaveLength(0);
+		const optin = new SpyProvider("optin");
+		const result = await run(store, { optin, cold: optin });
+		expect(optin.messages).toHaveLength(0);
 		expect(result.failed).toBe(1);
 		expect(store.emails[0]).toMatchObject({ status: "failed" });
-		expect(store.emails[0]?.error).toContain("serves the resend route");
+		expect(store.emails[0]?.error).toContain("serves the optin route");
 	});
 
 	it("honours an unsubscribe that comes in during the run", async () => {
@@ -392,11 +392,11 @@ describe("runDealInvites routing", () => {
 			consentedContact("c.io")
 		);
 		const laterId = store.contacts[1]?._id;
-		const resend = new SpyProvider("resend");
+		const optin = new SpyProvider("optin");
 		const unsubscribing: EmailProvider = {
 			dryRun: true,
-			name: "spy-resend",
-			route: "resend",
+			name: "spy-optin",
+			route: "optin",
 			send: (message) => {
 				// The second merchant clicks unsubscribe while the first
 				// email goes out.
@@ -404,17 +404,17 @@ describe("runDealInvites routing", () => {
 				if (target) {
 					target.optedOut = true;
 				}
-				return resend.send(message);
+				return optin.send(message);
 			},
 		};
 		const result = await run(store, {
-			resend: unsubscribing,
+			optin: unsubscribing,
 			cold: new SpyProvider("cold"),
 		});
 		expect(result.eligible).toBe(3);
 		expect(result.withdrawn).toBe(1);
 		expect(result.planned).toBe(2);
-		expect(resend.messages.map((m) => m.to)).toEqual([
+		expect(optin.messages.map((m) => m.to)).toEqual([
 			"hello@a.io",
 			"hello@c.io",
 		]);
@@ -425,8 +425,8 @@ describe("runDealInvites routing", () => {
 describe("DryRunProvider", () => {
 	it("names the file by route and refuses an id that is not safe as a file name", async () => {
 		const files = new MemoryFiles();
-		const provider = new DryRunProvider("/out", "resend", files);
-		expect(provider.name).toBe("dry-run-resend");
+		const provider = new DryRunProvider("/out", "optin", files);
+		expect(provider.name).toBe("dry-run-optin");
 		const message: OutboundMessage = {
 			outboundEmailId: "row7",
 			campaignSlug: "c",
@@ -435,12 +435,12 @@ describe("DryRunProvider", () => {
 			to: "t",
 			subject: "<ADV> s",
 			headers: {},
-			route: "resend",
+			route: "optin",
 			text: "t",
 			html: "h",
 			templateVersion: "v",
 		};
-		expect(await provider.send(message)).toBe("dry-run:resend-row7.json");
+		expect(await provider.send(message)).toBe("dry-run:optin-row7.json");
 		files.files.clear();
 		await expect(
 			provider.send({ ...message, outboundEmailId: "../escape" })

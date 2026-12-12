@@ -1,13 +1,3 @@
-function escapeInvitationHtml(value: unknown): string {
-	return String(value).replace(
-		/[&<>"']/g,
-		(character) =>
-			({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-				character
-			] ?? character
-	);
-}
-
 import { expo } from "@better-auth/expo";
 import { isDeviceClient } from "@updatenight/config/device-clients";
 import {
@@ -358,12 +348,17 @@ export function createAuth() {
 						role,
 						invitationUrl,
 					} = params;
-					const { resend } = await import("@updatenight/email/client");
-					await resend.emails.send({
-						from: "Update Night <hello@updatenight.com>",
-						to: email,
-						subject: `${inviter.user.name} invited you to ${org.name} on Update Night`,
-						html: `<p>${escapeInvitationHtml(inviter.user.name)} has invited you to join <strong>${escapeInvitationHtml(org.name)}</strong> as ${escapeInvitationHtml(role)}.</p><p><a href="${escapeInvitationHtml(invitationUrl)}">Accept invitation</a></p>`,
+					// The names are only ever text in the mail: the template escapes
+					// them and puts none of them into a link.
+					const { sendOrganizationInvitation } = await import(
+						"@updatenight/email"
+					);
+					await sendOrganizationInvitation({
+						email,
+						inviterName: String(inviter.user.name),
+						organizationName: String(org.name),
+						role: String(role),
+						url: invitationUrl,
 					});
 				},
 			}),

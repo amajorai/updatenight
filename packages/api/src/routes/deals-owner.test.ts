@@ -994,7 +994,7 @@ describe("email events webhook", () => {
 				_id: "b00000000000000000000002",
 				merchantContactId: OTHER_CONTACT,
 				campaignId: CAMPAIGN,
-				providerId: "dry-run:resend-b00000000000000000000002.json",
+				providerId: "dry-run:optin-b00000000000000000000002.json",
 				status: "dry-run",
 			},
 		];
@@ -1052,7 +1052,7 @@ describe("email events webhook", () => {
 			{ type: "email.bounced", data: { email_id: "re_unknown" } },
 			{
 				type: "email.bounced",
-				data: { email_id: "dry-run:resend-b00000000000000000000002.json" },
+				data: { email_id: "dry-run:optin-b00000000000000000000002.json" },
 			},
 			{ type: "email.delivered", data: { email_id: "re_sent_1" } },
 			{ type: "email.opened", data: { email_id: "re_sent_1" } },
