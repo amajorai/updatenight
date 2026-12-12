@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "bun:test";
+import { HandleTakenError } from "@updatenight/db/admin-mail";
 import {
 	type MemoryAdminMailStore,
 	memoryAdminMailStore,
@@ -292,9 +293,88 @@ describe("saveMail", () => {
 		expect(cf.rules.has("hand-all")).toBe(true);
 		expect(store.records).toHaveLength(1);
 	});
+
+	it("keeps the stored address when Cloudflare refuses the update", async () => {
+		await saveMail(as(ADA), ADA.id, {
+			handle: "ada",
+			destination: "ada@gmail.com",
+		});
+		cf.client.updateRule = () =>
+			Promise.reject(new CloudflareError("Cloudflare: rate limited", 429));
+		const result = await saveMail(as(ADA), ADA.id, {
+			handle: "ada.l",
+			destination: "ada@gmail.com",
+		});
+
+		expect(result).toEqual({
+			ok: false,
+			status: 502,
+			error: "Cloudflare: rate limited",
+		});
+		expect(store.records[0]).toMatchObject({ handle: "ada", ruleId: "own-1" });
+		expect(store.changes).toHaveLength(1);
+	});
+
+	it("puts an updated rule back when the handle is taken while saving", async () => {
+		await saveMail(as(BEN), BEN.id, {
+			handle: "ben",
+			destination: "ben@gmail.com",
+		});
+		// Another admin saves the same handle between the check and the write.
+		store.save = () => Promise.reject(new HandleTakenError());
+		const result = await saveMail(as(BEN), BEN.id, {
+			handle: "ops",
+			destination: "ben@gmail.com",
+		});
+
+		expect(result).toEqual({
+			ok: false,
+			status: 409,
+			error: "That handle is taken.",
+		});
+		expect(cf.rules.get("own-1")).toMatchObject({
+			name: "un-admin-mail:ben",
+			address: "ben@updatenight.com",
+		});
+		expect(store.records[0]?.handle).toBe("ben");
+	});
+
+	it("shows a new inbox as waiting until Cloudflare verifies it", async () => {
+		const saved = await saveMail(as(ADA), ADA.id, {
+			handle: "ada",
+			destination: "fresh@gmail.com",
+		});
+		expect(saved.ok && saved.value.verified).toBe(false);
+		expect((await listMail(as(ADA))).rows[0]?.verified).toBe(false);
+
+		// The admin opens the link Cloudflare sent.
+		cf.verified.set("fresh@gmail.com", true);
+
+		expect((await listMail(as(ADA))).rows[0]?.verified).toBe(true);
+	});
 });
 
 describe("removeMail", () => {
+	it("keeps the address when Cloudflare refuses the delete", async () => {
+		await saveMail(as(ADA), ADA.id, {
+			handle: "ada",
+			destination: "ada@gmail.com",
+		});
+		cf.client.deleteRule = () =>
+			Promise.reject(new CloudflareError("Cloudflare answered 500.", 500));
+		const result = await removeMail(as(ADA), ADA.id);
+
+		expect(result).toEqual({
+			ok: false,
+			status: 502,
+			error: "Cloudflare answered 500.",
+		});
+		expect(store.records).toHaveLength(1);
+		expect(store.changes.map((change) => change.action)).toEqual([
+			"admin_mail.save",
+		]);
+	});
+
 	it("deletes the rule and the record, but not the destination", async () => {
 		await saveMail(as(ADA), ADA.id, {
 			handle: "ada",
