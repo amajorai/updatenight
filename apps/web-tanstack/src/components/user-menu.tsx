@@ -89,7 +89,7 @@ export default function UserMenu({
 		}
 		return (
 			<Link to="/login">
-				<Button size="sm">Sign In</Button>
+				<Button size="sm">Sign in</Button>
 			</Link>
 		);
 	}

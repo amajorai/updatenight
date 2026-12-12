@@ -4,7 +4,7 @@ import SignInForm from "@/src/components/sign-in-form";
 import { redirectIfSignedIn } from "@/src/lib/redirect-if-signed-in";
 import { utilityPageMetadata } from "@/src/lib/seo/pages";
 
-export const metadata = utilityPageMetadata("Login", "/login");
+export const metadata = utilityPageMetadata("Sign in", "/login");
 
 export default async function LoginPage({
 	searchParams,
