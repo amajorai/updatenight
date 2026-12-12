@@ -33,6 +33,7 @@ import {
 	stackCountLabel,
 } from "@/src/components/stacks/stacks-header";
 import { AccountMenu } from "@/src/components/user-menu";
+import { visibleNav } from "@/src/lib/community-sections";
 import { COMPOSE_HREF, requestCompose } from "@/src/lib/compose-events";
 import {
 	COMMUNITY_NAV,
@@ -208,9 +209,12 @@ function StacksLink({
  * the height of that area, which is the window less the invite banner.
  */
 export function SiteRail({
+	communityOpen = [],
 	leaderboardOpen = false,
 	signedInHint,
 }: {
+	/** Community sections with enough real entries; the others have no link. */
+	communityOpen?: readonly string[];
 	/** Whether anybody is on the token leaderboard; no link until then. */
 	leaderboardOpen?: boolean;
 	signedInHint: boolean;
@@ -248,7 +252,10 @@ export function SiteRail({
 		}
 	}
 
-	const sections = [...PRIMARY_NAV, ...COMMUNITY_NAV];
+	const sections = [
+		...PRIMARY_NAV,
+		...visibleNav(COMMUNITY_NAV, communityOpen),
+	];
 	// Each row's place in the column, counted down the list.
 	const toolsAt = sections.length + (leaderboardOpen ? 2 : 1);
 

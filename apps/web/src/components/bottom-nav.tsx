@@ -19,6 +19,7 @@ import { useCatalogCart } from "@/src/components/catalog-cart-provider";
 import { StackCountChip } from "@/src/components/stacks/stacks-header";
 import { AccountMenu } from "@/src/components/user-menu";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
+import { visibleNav } from "@/src/lib/community-sections";
 import {
 	COMMUNITY_NAV,
 	DEALS_NAV,
@@ -61,7 +62,6 @@ const BROWSE_ITEMS = [
 	LEADERBOARD_NAV,
 	...MORE_ITEMS,
 ].filter((item) => item.href !== "/news");
-const COMMUNITY_WITH_LEADERBOARD = [...COMMUNITY_NAV, LEADERBOARD_NAV];
 
 function NavLink({
 	href,
@@ -154,10 +154,12 @@ function SheetLinks({
 
 /** The Browse tab: a sheet from the foot of the screen with every section. */
 function BrowseSheet({
+	communityOpen,
 	leaderboardOpen,
 	pathname,
 	signedIn,
 }: {
+	communityOpen: readonly string[];
 	leaderboardOpen: boolean;
 	pathname: string;
 	/** A signed-in person finds "Onboard your agent" in the "You" menu. */
@@ -168,6 +170,8 @@ function BrowseSheet({
 	// Stacks carries how many items your stack holds, as the rail does.
 	const { items: stackItems } = useCatalogCart();
 	const counts = { [STACKS_PATH]: stackItems.length };
+	// Only the community sections with enough real entries have a row.
+	const community = visibleNav(COMMUNITY_NAV, communityOpen);
 
 	// A link of the sheet closes it once it has gone to its page.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the page changes, whatever it is
@@ -208,7 +212,7 @@ function BrowseSheet({
 						<SheetLinks
 							counts={counts}
 							items={
-								leaderboardOpen ? COMMUNITY_WITH_LEADERBOARD : COMMUNITY_NAV
+								leaderboardOpen ? [...community, LEADERBOARD_NAV] : community
 							}
 							pathname={pathname}
 							title="Community"
@@ -244,9 +248,12 @@ function BrowseSheet({
  * the last tab is the account menu, so these screens need no header.
  */
 export default function BottomNav({
+	communityOpen = [],
 	leaderboardOpen = false,
 	signedInHint,
 }: {
+	/** Community sections with enough real entries; the others have no link. */
+	communityOpen?: readonly string[];
 	/** Whether anybody is on the token leaderboard; no link until then. */
 	leaderboardOpen?: boolean;
 	signedInHint: boolean;
@@ -274,6 +281,7 @@ export default function BottomNav({
 				style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
 			>
 				<BrowseSheet
+					communityOpen={communityOpen}
 					leaderboardOpen={leaderboardOpen}
 					pathname={pathname}
 					signedIn={signedIn}

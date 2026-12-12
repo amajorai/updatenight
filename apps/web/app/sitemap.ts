@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
+import { ADS_ENABLED } from "@/src/lib/ads-flag";
+import { loadOpenCommunityPaths } from "@/src/lib/community-sections-data";
 import {
 	extraSitemapPaths,
 	parseSitemapId,
 	type SitemapPath,
-	STATIC_SITEMAP_PATHS,
+	staticSitemapPaths,
 	toSitemapItems,
 } from "@/src/lib/seo/sitemap";
 import {
@@ -34,7 +36,8 @@ async function sitemapPaths(id: string): Promise<SitemapPath[]> {
 		return [];
 	}
 	if (parsed.kind === "static") {
-		return STATIC_SITEMAP_PATHS;
+		// The community sections that have enough real entries to be indexed.
+		return staticSitemapPaths(ADS_ENABLED, await loadOpenCommunityPaths());
 	}
 	if (parsed.kind === "extra") {
 		return extraSitemapPaths(await loadSitemapExtra(), parsed.page);

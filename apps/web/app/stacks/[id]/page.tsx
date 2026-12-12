@@ -26,6 +26,8 @@ import {
 import { isNotFoundError } from "@/src/lib/api-error";
 import type { NewCatalogCartItem } from "@/src/lib/catalog-cart";
 import { cartItemForEntry } from "@/src/lib/catalog-entry";
+import { stackHasContent } from "@/src/lib/community-sections";
+import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
 import {
 	type ApiEntry,
 	toEntry,
@@ -111,17 +113,20 @@ export async function generateMetadata({
 	if (!stack) {
 		return { robots: NO_INDEX, title: "Stack not found" };
 	}
+	// Indexed only while Stacks is open to search and this stack has real
+	// content: a known stack, or a listed one with a few tools in it.
+	const indexed =
+		stackHasContent(stack) && (await isCommunitySectionOpen("stacks"));
 	return {
 		...buildMetadata({
 			description: describeStack(stack),
 			image: `/og/stack/${stack.id}`,
 			imageAlt: `${stack.title} by ${stack.owner.name}`,
-			noindex: true,
+			noindex: !indexed,
 			path: sharedStackPath(stack.id),
 			title: stack.title,
 		}),
-		// Shared stacks stay out of search for now.
-		robots: NO_INDEX,
+		...(indexed ? {} : { robots: NO_INDEX }),
 	};
 }
 

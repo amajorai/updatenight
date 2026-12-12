@@ -2,6 +2,7 @@ import type { BuildEvent } from "@updatenight/types";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { EventActions } from "@/src/components/community/event-actions";
 import {
 	CARD,
@@ -16,13 +17,10 @@ import {
 	TAG,
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { eventHasContent } from "@/src/lib/community-sections";
+import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
-
-export const metadata: Metadata = {
-	robots: NO_INDEX,
-	title: "Community event",
-};
 
 const eventTypeLabels = {
 	challenge: "Build challenge",
@@ -30,12 +28,30 @@ const eventTypeLabels = {
 	meetup: "Community event",
 } as const;
 
-async function getEvent(eventId: string): Promise<BuildEvent | null> {
+const getEvent = cache(async (eventId: string): Promise<BuildEvent | null> => {
 	try {
 		return await serverFetch<BuildEvent>(`/api/community/events/${eventId}`);
 	} catch {
 		return null;
 	}
+});
+
+// Indexed only while the section is open to search and this page has real
+// content (src/lib/community-sections.ts).
+export async function generateMetadata({
+	params,
+}: {
+	params: Promise<{ eventId: string }>;
+}): Promise<Metadata> {
+	const { eventId } = await params;
+	const found = await getEvent(eventId);
+	const indexed =
+		found !== null &&
+		eventHasContent(found) &&
+		(await isCommunitySectionOpen("events"));
+	return indexed
+		? { title: found.title }
+		: { robots: NO_INDEX, title: found?.title ?? "Community event" };
 }
 
 function dateLabel(value: string): string {
