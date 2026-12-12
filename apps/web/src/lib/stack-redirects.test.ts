@@ -58,7 +58,9 @@ describe("stack routes", () => {
 			if (redirect.source.startsWith("/docs/")) {
 				continue;
 			}
-			expect(existsSync(path.join(APP, redirect.source.slice(1)))).toBe(false);
+			const route = path.join(APP, redirect.source.slice(1));
+			expect(existsSync(path.join(route, "page.tsx"))).toBe(false);
+			expect(existsSync(path.join(route, "route.ts"))).toBe(false);
 		}
 	});
 
