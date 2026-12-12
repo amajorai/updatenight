@@ -136,6 +136,18 @@
 	box-shadow: 0 6px 24px -8px rgb(0 0 0 / 0.28);
 }
 
+/*
+ * One picture alone: a soft shadow lifts it off the page, so a white picture
+ * (a site's screenshot, GitHub's card for a repository) keeps its shape on
+ * the white page. On the dark page the shadow does not show, and is not
+ * needed.
+ */
+.un-car-single .un-car-card {
+	box-shadow:
+		0 1px 2px rgb(0 0 0 / 0.06),
+		0 6px 20px -10px rgb(0 0 0 / 0.22);
+}
+
 .un-car-photo {
 	position: absolute;
 	inset: 0;
