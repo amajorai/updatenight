@@ -59,6 +59,25 @@ describe("home rail", () => {
 		expect(html).not.toContain('href="/advertise"');
 	});
 
+	test("with the plans off and no paid sponsor, the place is not drawn", () => {
+		expect(
+			renderToStaticMarkup(<SponsorCard adsEnabled={false} sponsor={null} />)
+		).toBe("");
+	});
+
+	test("with the plans off, a paid sponsor shows without a link to the plans", () => {
+		const html = renderToStaticMarkup(
+			<SponsorCard
+				adsEnabled={false}
+				sponsor={{ cta: "Try Acme", href: "https://acme.dev/", name: "Acme" }}
+			/>
+		);
+		expect(html).toContain("Sponsor");
+		expect(html).toContain('href="https://acme.dev/"');
+		expect(html).not.toContain("/advertise");
+		expect(html).not.toContain("Advertise");
+	});
+
 	test("with the plans on, the empty place offers itself", () => {
 		const html = renderToStaticMarkup(
 			<SponsorCard adsEnabled sponsor={null} />

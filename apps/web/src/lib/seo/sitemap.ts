@@ -40,8 +40,7 @@ const COMMUNITY_PARTS: readonly ApiSitemapPart[] = ["people"];
 
 export type SitemapCounts = Partial<Record<ApiSitemapPart, number>>;
 
-/** Indexable pages that exist without any data. */
-export const STATIC_SITEMAP_PATHS: SitemapPath[] = [
+const BASE_STATIC_PATHS: SitemapPath[] = [
 	{ path: "/", priority: "1.0" },
 	// One directory, one URL per type (the old list pages redirect here).
 	{ path: "/directory", priority: "0.9" },
@@ -53,10 +52,22 @@ export const STATIC_SITEMAP_PATHS: SitemapPath[] = [
 	{ path: "/publishers", priority: "0.8" },
 	{ path: "/deals", priority: "0.8" },
 	{ path: "/pricing", priority: "0.7" },
-	// The plans page answers 404 while advertising is switched off.
-	...(ADS_ENABLED ? [{ path: "/advertise", priority: "0.5" }] : []),
-	{ path: "/brand", priority: "0.4" },
 ];
+
+/**
+ * Indexable pages that exist without any data. The advertising plans are
+ * listed only while they are on (ads-flag); off, /advertise redirects home.
+ */
+export function staticSitemapPaths(ads: boolean): SitemapPath[] {
+	return [
+		...BASE_STATIC_PATHS,
+		...(ads ? [{ path: "/advertise", priority: "0.5" }] : []),
+		{ path: "/brand", priority: "0.4" },
+	];
+}
+
+export const STATIC_SITEMAP_PATHS: SitemapPath[] =
+	staticSitemapPaths(ADS_ENABLED);
 
 /** Parts listed when the API cannot say how many URLs each part has. */
 const FALLBACK_PARTS: readonly ApiSitemapPart[] = [
