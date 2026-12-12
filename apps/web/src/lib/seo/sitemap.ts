@@ -59,8 +59,8 @@ const BASE_STATIC_PATHS: SitemapPath[] = [
 ];
 
 /**
- * Community section pages. They are noindex until the community launches, so
- * they are listed only while COMMUNITY_INDEXABLE is on, like people pages.
+ * Community section pages. Each is listed only while it is open, with enough
+ * real entries (src/lib/community-sections.ts); a closed one is noindex.
  */
 export const COMMUNITY_SITEMAP_PATHS: SitemapPath[] = [
 	{ path: "/stacks", priority: "0.7" },
@@ -72,20 +72,23 @@ export const COMMUNITY_SITEMAP_PATHS: SitemapPath[] = [
 /**
  * Indexable pages that exist without any data. The advertising plans are
  * listed only while they are on (ads-flag); off, /advertise redirects home.
- * The community sections only while COMMUNITY_INDEXABLE is on.
+ * The community sections only while open (`openCommunity`, their list pages).
  */
 export function staticSitemapPaths(
 	ads: boolean,
-	communityIndexable = COMMUNITY_INDEXABLE
+	openCommunity: readonly string[] = []
 ): SitemapPath[] {
 	return [
 		...BASE_STATIC_PATHS,
-		...(communityIndexable ? COMMUNITY_SITEMAP_PATHS : []),
+		...COMMUNITY_SITEMAP_PATHS.filter((item) =>
+			openCommunity.includes(item.path)
+		),
 		...(ads ? [{ path: "/advertise", priority: "0.5" }] : []),
 		{ path: "/brand", priority: "0.4" },
 	];
 }
 
+/** The static part with every community section closed. */
 export const STATIC_SITEMAP_PATHS: SitemapPath[] =
 	staticSitemapPaths(ADS_ENABLED);
 /** Parts listed when the API cannot say how many URLs each part has. */

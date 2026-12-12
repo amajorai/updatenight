@@ -146,22 +146,22 @@ describe("planAddAll", () => {
 
 describe("addAllMessage", () => {
 	it.each([
-		[{ add: [1, 2], already: 0, noRoom: 0 }, "Added 2 items to your Stack."],
+		[{ add: [1, 2], already: 0, noRoom: 0 }, "Added 2 items to your stack."],
 		[
 			{ add: [1], already: 2, noRoom: 0 },
-			"Added 1 item to your Stack. 2 already there.",
+			"Added 1 item to your stack. 2 already there.",
 		],
 		[
 			{ add: [], already: 3, noRoom: 0 },
-			"Everything here is in your Stack already.",
+			"Everything here is in your stack already.",
 		],
 		[
 			{ add: [1], already: 0, noRoom: 1 },
-			"Added 1 item to your Stack. Your Stack is full, so 1 item did not fit.",
+			"Added 1 item to your stack. Your stack is full, so 1 item did not fit.",
 		],
 		[
 			{ add: [], already: 1, noRoom: 2 },
-			"1 already there. Your Stack is full, so 2 items did not fit.",
+			"1 already there. Your stack is full, so 2 items did not fit.",
 		],
 	])("says what happened for %j", (plan, message) => {
 		expect(addAllMessage(plan)).toBe(message);

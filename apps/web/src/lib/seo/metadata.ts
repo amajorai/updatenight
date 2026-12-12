@@ -13,9 +13,10 @@ export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 export const DESCRIPTION_MAX = 160;
 
 /**
- * Community pages (people, stacks, projects, events, talent) are not launched yet, so
- * they stay out of the index. Setting this to true opens them to search
- * engines and the sitemap in one place.
+ * People pages and posts are not launched yet, so they stay out of the index.
+ * Setting this to true opens them to search engines and the sitemap in one
+ * place. The stacks, projects, talent and events sections open on their own
+ * once they have real content (src/lib/community-sections.ts).
  */
 export const COMMUNITY_INDEXABLE = false;
 
