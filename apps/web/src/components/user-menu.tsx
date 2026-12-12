@@ -102,7 +102,9 @@ const PHONE_MENU_GAP = 40;
 const TRIGGER: Record<AccountMenuVariant, string> = {
 	avatar:
 		"flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring",
-	chip: "flex w-full cursor-pointer items-center gap-3 rounded-full p-2 pr-3.5 text-left outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-frame",
+	// The closed rail shows the picture alone, in a 48px circle; the name and
+	// the dots beside it come in with the open rail (`rail-label`).
+	chip: "flex w-full cursor-pointer items-center rounded-full p-1 text-left outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-frame",
 	tab: "flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl py-1 text-foreground/75 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground",
 };
 
@@ -122,7 +124,7 @@ function TriggerFace({
 					image={user.image}
 					name={user.name}
 				/>
-				<span className="block min-w-0 flex-1">
+				<span className="rail-label block min-w-0 flex-1 pl-2.5 [--i:8]">
 					<span className="block truncate font-semibold text-[15px] text-foreground leading-5">
 						{title}
 					</span>
@@ -134,7 +136,7 @@ function TriggerFace({
 				</span>
 				<Ellipsis
 					aria-hidden="true"
-					className="size-[18px] shrink-0 text-foreground"
+					className="rail-label mr-2.5 ml-2 size-[18px] shrink-0 text-foreground [--i:8]"
 				/>
 			</>
 		);

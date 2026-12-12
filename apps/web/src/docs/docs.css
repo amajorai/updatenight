@@ -175,3 +175,15 @@
 body:has(#nd-sidebar-mobile[data-state="open"]) nav[aria-label="Mobile navigation"] {
   visibility: hidden;
 }
+
+/*
+ * The docs start on the same line as every other page of the site (PAGE_TOP:
+ * 56px from 1024px up). The sidebar, the page and the contents column all
+ * hang from the layout's first row, so the room goes there; the sticky
+ * sidebar and contents then keep it too, and their height still fits.
+ */
+@media (min-width: 1024px) {
+	#nd-docs-layout {
+		--fd-banner-height: 2.25rem;
+	}
+}
