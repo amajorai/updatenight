@@ -37,6 +37,7 @@ import {
 	RAIL_GROUP,
 	RAIL_ICON_BOX,
 	RAIL_ITEM,
+	RAIL_LIST,
 	RAIL_LOGO,
 	railIconClass,
 	railIconStroke,
@@ -133,8 +134,8 @@ function StackLink({ pathname }: { pathname: string }) {
 }
 
 /**
- * The left rail of the site: a small logo at the top, then in the middle of
- * the rail every section as its icon and one large word, and the main action
+ * The left rail of the site: a small logo at the top, then right under it
+ * every section as its icon and one large word, and the main action
  * right under them, and the account at the foot. It shows from
  * 1024px; under that the tab bar takes over. It lives inside the
  * scrolling area and sticks to its top, so it never leaves with the page and
@@ -196,16 +197,14 @@ export function SiteRail({
 				<img alt="" className="size-8 invert dark:invert-0" src="/logo.svg" />
 			</Link>
 
-			{/* The list and its action sit in the middle of the rail as one
-			    group. A short window scrolls the group, not the logo or the
-			    account. */}
-			<div className="flex min-h-0 w-full flex-1 flex-col items-stretch overflow-y-auto [scrollbar-width:none]">
+			{/* The list and its action start right under the logo, as on
+			    titan.tf, so a row keeps its place whether or not the viewer is
+			    signed in. In a window too short for both, only the list scrolls
+			    (RAIL_LIST), so the action under it is never cut off or hidden. */}
+			<div className="flex min-h-0 w-full flex-1 flex-col items-stretch">
 				{/* Three runs with a gap between them: the sections, then the
 				    tools, then what is the viewer's own. */}
-				<nav
-					aria-label="Main navigation"
-					className="mt-auto flex flex-col items-stretch gap-2.5 pt-2 [@media(min-height:860px)]:gap-3.5"
-				>
+				<nav aria-label="Main navigation" className={RAIL_LIST}>
 					<div className={RAIL_GROUP}>
 						<RailLink item={HOME_NAV} pathname={pathname} />
 						{[...PRIMARY_NAV, ...COMMUNITY_NAV].map((item) => (
@@ -237,7 +236,7 @@ export function SiteRail({
 						<StackLink pathname={pathname} />
 					</div>
 				</nav>
-				<div className="mb-auto px-1 pt-4 pb-2 [@media(min-height:860px)]:pt-5">
+				<div className="shrink-0 px-1 pt-4 pb-2 [@media(min-height:860px)]:pt-5">
 					{signedIn ? (
 						<Link className={RAIL_ACTION} href={COMPOSE_HREF} onClick={compose}>
 							Post
