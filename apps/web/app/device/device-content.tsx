@@ -2,11 +2,10 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
-import { cn } from "@updatenight/ui/lib/utils";
+import { CENTERED_PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/src/components/page-header";
-import { PAGE_FRAME } from "@/src/components/page-shell";
 import { authClient } from "@/src/lib/auth-client";
 
 export function DeviceContent() {
@@ -51,9 +50,7 @@ export function DeviceContent() {
 	}
 
 	return (
-		<div
-			className={cn(PAGE_FRAME, "flex h-full items-center justify-center py-6")}
-		>
+		<div className={CENTERED_PAGE_FRAME}>
 			<div className="w-full max-w-md">
 				<div className="mb-6">
 					<PageHeader
@@ -64,7 +61,7 @@ export function DeviceContent() {
 				<form className="space-y-3" onSubmit={handleSubmit}>
 					<div className="space-y-1">
 						<Input
-							className="text-center font-mono uppercase tracking-widest"
+							className="text-center uppercase tabular-nums tracking-widest"
 							inputSize="xl"
 							maxLength={12}
 							onChange={(e) => setCode(e.target.value)}
