@@ -226,6 +226,8 @@ const fixtureAddress = fixtureApi.address();
 if (!fixtureAddress || typeof fixtureAddress === "string") {
 	throw new Error("Could not bind the TanStack E2E fixture API");
 }
+// The advertising plans are off by default; the e2e flows test them.
+process.env.VITE_ADS_ENABLED = "true";
 process.env.VITE_SERVER_URL = `http://127.0.0.1:${fixtureAddress.port}`;
 
 // Workspace modules the fixture app gets from e2e/ instead: import name,
