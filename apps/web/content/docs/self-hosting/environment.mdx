@@ -105,6 +105,7 @@ Used for checkout, subscription management, and webhooks. Create an account at [
 | `POLAR_PRODUCT_SPONSOR_STARTER` | No | Polar product ID for the Category sponsor ($199 per month, 5 places per kind of entry) |
 | `POLAR_PRODUCT_SPONSOR_PLATINUM` | No | Polar product ID for the Homepage sponsor ($499 per month, 1 place) |
 | `POLAR_PRODUCT_SPONSOR_NEWSLETTER` | No | Polar product ID for the Newsletter sponsor. Not sold at the moment; keep it for sponsorships that already run. |
+| `ADS_ENABLED` | No | On unless set to `false`, `0` or `off`. Switches the sale of sponsorships off: while it is off, `POST /api/sponsorships/checkout` answers `404` for the sponsor placements and sells nothing. Paid sponsorships keep running. Set it together with `NEXT_PUBLIC_ADS_ENABLED` in the web app (the server also reads that name when `ADS_ENABLED` is empty). |
 
 The Black Friday and Cyber Monday codes (`BF30`, `CM30`) need the token scopes `discounts:read` and `discounts:write`. The server creates both codes in Polar on first use and moves them to the new dates every year. Without the scopes checkout still works, at list price.
 
@@ -214,6 +215,7 @@ The cron endpoint is called by external schedulers (e.g. Vercel Cron, GitHub Act
 | `NEXT_PUBLIC_SERVER_URL` | Yes | URL of the API server (e.g. `http://localhost:3000`) |
 | `NEXT_PUBLIC_DOCS_URL` | No | URL of the Fumadocs site shown in the user menu |
 | `NEXT_PUBLIC_OFFLINE` | No | Set to `0` to switch offline support off. See [Offline Support](/docs/self-hosting/offline) |
+| `NEXT_PUBLIC_ADS_ENABLED` | No | On unless set to `false`, `0` or `off`, read at build time. Turns the advertising plans off as one unit: the `/advertise` page, the Advertise links of the user menu and the footer, its sitemap entry, the offer of the empty home sponsor place, and the makers part of the pricing docs. While it is off, `/advertise` redirects to the home page and a paid sponsor still shows on the home page, without a link to the plans. Set `ADS_ENABLED` on the API server to match. |
 
 The web app is a Next.js application. `NEXT_PUBLIC_` variables are embedded into the client bundle at build time — do not put secrets here.
 

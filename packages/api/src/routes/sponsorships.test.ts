@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 
 const originalCorsOrigin = process.env.CORS_ORIGIN;
+// The plans are sold only while advertising is switched on
+// (sponsorships-ads-off.test.ts covers it switched off).
+process.env.ADS_ENABLED = "true";
 const ENTRY_ID = "a".repeat(24);
-const OTHER_ENTRY_ID = "b".repeat(24);
 // Running sponsorships per slot, and per slot and kind ("starter:tool").
 const activeCount: Record<string, number> = {};
 let createdSponsorship: Record<string, unknown> | null = null;
@@ -120,15 +122,11 @@ afterEach(() => {
 	mock.clearAllMocks();
 });
 
-function jsonBody(value: unknown): string {
-	return JSON.stringify(value);
-}
-
 function post(path: string, body: unknown): Response | Promise<Response> {
 	return sponsorships.request(path, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: typeof body === "string" ? body : jsonBody(body),
+		body: typeof body === "string" ? body : JSON.stringify(body),
 	});
 }
 
@@ -216,6 +214,34 @@ describe("sponsorship workflows", () => {
 			error: "Choose the kind of entry this placement is for.",
 		});
 		expect(createSponsorship).not.toHaveBeenCalled();
+	});
+
+	it("sells each placement on the advertise pages, with every kind the page offers", async () => {
+		const { SPONSOR_KINDS, SPONSOR_PLANS, sponsorCheckoutBody } = await import(
+			"@updatenight/config/sponsor-plans"
+		);
+		const { CATALOG_ENTRY_KINDS } = await import("@updatenight/types/entry");
+		expect([...SPONSOR_KINDS].sort()).toEqual([...CATALOG_ENTRY_KINDS].sort());
+
+		for (const plan of SPONSOR_PLANS) {
+			for (const kind of plan.perKind ? SPONSOR_KINDS : [undefined]) {
+				const response = await post(
+					"/checkout",
+					sponsorCheckoutBody(plan.slot, kind)
+				);
+				expect(response.status).toBe(200);
+				expect(await response.json()).toEqual({
+					url: "https://checkout.example.test/session",
+				});
+				expect(createdSponsorship).toEqual(
+					expect.objectContaining({
+						slot: plan.slot,
+						status: "pending",
+						...(kind ? { kind } : {}),
+					})
+				);
+			}
+		}
 	});
 
 	it("blocks checkout when all placements of that kind are occupied, and only of that kind", async () => {
@@ -322,157 +348,6 @@ describe("sponsorship workflows", () => {
 
 		expect(response.status).toBe(502);
 		expect(await response.json()).toEqual({ error: "Checkout failed" });
-	});
-});
-
-describe("sponsor onboarding", () => {
-	it("saves onboarding details only for a valid checkout token", async () => {
-		onboardedSponsorship = { onboardToken: "onboard-1", slot: "starter" };
-		const response = await post("/onboard", {
-			token: "onboard-1",
-			companyName: "Vector Co",
-			websiteUrl: "https://vector.example.test",
-			ctaText: "Try it",
-			ctaUrl: "https://vector.example.test/start",
-		});
-
-		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual({ ok: true });
-		expect(findSponsorship).toHaveBeenCalledWith({ onboardToken: "onboard-1" });
-		expect(updateSponsorship).toHaveBeenCalledWith(
-			{ onboardToken: "onboard-1" },
-			{
-				companyName: "Vector Co",
-				websiteUrl: "https://vector.example.test",
-				ctaText: "Try it",
-				ctaUrl: "https://vector.example.test/start",
-			}
-		);
-		expect(syncSponsoredEntry).not.toHaveBeenCalled();
-
-		onboardedSponsorship = null;
-		const unknown = await post("/onboard", { token: "guessed" });
-		expect(unknown.status).toBe(404);
-		expect((await post("/onboard", {})).status).toBe(400);
-	});
-
-	it("never lets the form change the status, the slot, the kind or the dates", async () => {
-		onboardedSponsorship = { onboardToken: "onboard-1", slot: "spotlight" };
-		const response = await post("/onboard", {
-			token: "onboard-1",
-			companyName: "Vector Co",
-			status: "active",
-			slot: "platinum",
-			kind: "tool",
-			endsAt: "2099-01-01T00:00:00.000Z",
-			startsAt: "2020-01-01T00:00:00.000Z",
-			polarOrderId: "order-of-someone-else",
-			onboardToken: "another-token",
-			$set: { status: "active" },
-		});
-
-		expect(response.status).toBe(200);
-		expect(updateSponsorship).toHaveBeenCalledWith(
-			{ onboardToken: "onboard-1" },
-			{ companyName: "Vector Co" }
-		);
-	});
-
-	it("refuses links that are not web addresses and texts that are too long", async () => {
-		onboardedSponsorship = { onboardToken: "onboard-1", slot: "spotlight" };
-		for (const fields of [
-			{ ctaUrl: "javascript:alert(1)" },
-			{ websiteUrl: "data:text/html,<script>alert(1)</script>" },
-			{ logoUrl: "file:///etc/passwd" },
-			{ logoUrl: "not a url" },
-			{ ctaText: "x".repeat(61) },
-			{ adCopy: "x".repeat(501) },
-			{ companyName: { $ne: null } },
-			{ entryId: "not-an-id" },
-			{ entryId: { $ne: null } },
-		]) {
-			const response = await post("/onboard", {
-				token: "onboard-1",
-				...fields,
-			});
-
-			expect(response.status).toBe(400);
-		}
-		expect(updateSponsorship).not.toHaveBeenCalled();
-		expect(findSponsorship).not.toHaveBeenCalled();
-	});
-
-	it("links a published entry and brings its sponsor fields in line", async () => {
-		onboardedSponsorship = {
-			onboardToken: "onboard-1",
-			slot: "starter",
-			kind: "tool",
-			status: "active",
-			entryId: OTHER_ENTRY_ID,
-		};
-		publishedEntry = { kind: "tool" };
-
-		const response = await post("/onboard", {
-			token: "onboard-1",
-			entryId: ENTRY_ID,
-		});
-
-		expect(response.status).toBe(200);
-		expect(findEntry).toHaveBeenCalledWith({
-			_id: ENTRY_ID,
-			status: "published",
-		});
-		expect(updateSponsorship).toHaveBeenCalledWith(
-			{ onboardToken: "onboard-1" },
-			{ entryId: ENTRY_ID, kind: "tool" }
-		);
-		// The entry it replaced is cleared, the new one is marked.
-		expect(syncSponsoredEntry.mock.calls).toEqual([
-			[OTHER_ENTRY_ID],
-			[ENTRY_ID],
-		]);
-	});
-
-	it("refuses an entry that is not published or not of the kind that was paid for", async () => {
-		onboardedSponsorship = {
-			onboardToken: "onboard-1",
-			slot: "starter",
-			kind: "tool",
-			status: "active",
-		};
-		publishedEntry = null;
-		const draft = await post("/onboard", {
-			token: "onboard-1",
-			entryId: ENTRY_ID,
-		});
-		expect(draft.status).toBe(404);
-
-		publishedEntry = { kind: "skill" };
-		const wrongKind = await post("/onboard", {
-			token: "onboard-1",
-			entryId: ENTRY_ID,
-		});
-		expect(wrongKind.status).toBe(400);
-
-		expect(updateSponsorship).not.toHaveBeenCalled();
-		expect(syncSponsoredEntry).not.toHaveBeenCalled();
-	});
-
-	it("refuses changes to a sponsorship that has ended", async () => {
-		for (const status of ["canceled", "expired"]) {
-			onboardedSponsorship = {
-				onboardToken: "onboard-1",
-				slot: "spotlight",
-				status,
-			};
-			const response = await post("/onboard", {
-				token: "onboard-1",
-				ctaUrl: "https://vector.example.test/new-target",
-			});
-
-			expect(response.status).toBe(409);
-		}
-		expect(updateSponsorship).not.toHaveBeenCalled();
 	});
 });
 

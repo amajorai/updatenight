@@ -344,6 +344,7 @@
         "@updatenight/auth": "workspace:*",
         "@updatenight/billing": "workspace:*",
         "@updatenight/db": "workspace:*",
+        "@updatenight/email": "workspace:*",
         "@updatenight/env": "workspace:*",
         "@updatenight/payments": "workspace:*",
         "@updatenight/scraper": "workspace:*",

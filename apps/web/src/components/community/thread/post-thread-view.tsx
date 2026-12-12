@@ -1,9 +1,9 @@
 "use client";
 
 import type { CommunityPost, PostThreadResult } from "@updatenight/types";
-import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BackButton } from "@/src/components/back-button";
 import { ThreadItemHead } from "./thread-item-head";
 import { postPath } from "./thread-model";
 import { ThreadPost, type ThreadViewer } from "./thread-post";
@@ -16,27 +16,6 @@ function pageAbove(result: PostThreadResult): string {
 		return postPath(post.replyToId);
 	}
 	return result.item?.path ?? "/";
-}
-
-/** Back where the reader came from, or up the thread when they came in here. */
-function BackButton({ fallback }: { fallback: string }) {
-	const router = useRouter();
-	return (
-		<button
-			aria-label="Back"
-			className="-ml-2 flex size-9 items-center justify-center rounded-full text-foreground/70 outline-none transition-colors hover:bg-frame hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-			onClick={() => {
-				if (window.history.length > 1) {
-					router.back();
-					return;
-				}
-				router.push(fallback);
-			}}
-			type="button"
-		>
-			<ArrowLeft className="size-[18px]" />
-		</button>
-	);
 }
 
 /**

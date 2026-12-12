@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { SubscribeField } from "@/src/components/home/home-hero";
+import { useSwipeTurn } from "@/src/hooks/use-swipe-turn";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
 
 const KIND_LABEL: Record<string, string> = {
@@ -74,6 +75,10 @@ export function SpotlightCarousel({
 	slidesClassName?: string;
 }) {
 	const [paused, setPaused] = useState(false);
+	const count = slides.length;
+	const swipe = useSwipeTurn((step) =>
+		onIndexChange((index + step + count) % count)
+	);
 	return (
 		// Reading a slide holds its clock: hover or focus on the frame, not on
 		// the player, so pressing play is never held by its own hover.
@@ -94,21 +99,31 @@ export function SpotlightCarousel({
 				)}
 			>
 				{header}
+				{/* Drag or swipe the slides sideways to turn them. */}
 				<div
 					className={cn(
 						"relative grid grid-cols-1 overflow-hidden",
+						count > 1 && "touch-pan-y",
+						swipe.dragging && "cursor-grabbing select-none",
 						slidesClassName
 					)}
+					{...(count > 1 ? swipe.handlers : {})}
 				>
 					{slides.map(({ id, node }, i) => (
 						<div
 							aria-hidden={i === index ? undefined : true}
 							className={cn(
-								"col-start-1 row-start-1 min-w-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
+								"col-start-1 row-start-1 min-w-0 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none",
+								swipe.dragging && "transition-none",
 								i === index ? "opacity-100" : "pointer-events-none opacity-0"
 							)}
 							inert={i !== index}
 							key={id}
+							style={
+								swipe.offset
+									? { transform: `translateX(${swipe.offset}px)` }
+									: undefined
+							}
 						>
 							{node}
 						</div>

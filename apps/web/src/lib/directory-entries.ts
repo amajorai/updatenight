@@ -61,7 +61,27 @@ export interface ApiEntry {
 export interface ApiList {
 	items: ApiEntry[];
 	pages?: number;
+	/** The category sponsors of the kind, on its first page only. */
+	sponsored?: ApiEntry[];
 	total?: number;
+}
+
+/**
+ * The paid category sponsors to show above the list: those the list API sent
+ * for the first page of one kind, while the reader neither searches nor
+ * filters by category. They are a block of their own, so the ordinary list
+ * and its order stay as the API answered them.
+ */
+export function categorySponsorsOf(
+	list: ApiList,
+	view: { category?: string; q?: string }
+): DiscoveryEntry[] {
+	if (view.q || view.category) {
+		return [];
+	}
+	return (list.sponsored ?? []).map((entry) =>
+		toEntry({ ...entry, sponsored: true })
+	);
 }
 
 export function entriesQuery(input: {

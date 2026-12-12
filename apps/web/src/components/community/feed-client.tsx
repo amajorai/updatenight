@@ -22,6 +22,13 @@ import { EmptyState } from "./empty-state";
 import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
 import { NewPostsPill } from "./feed-live/new-posts-pill";
 import { PullToRefresh } from "./feed-live/pull-to-refresh";
+import {
+	firstPage,
+	type Stream,
+	useFeedReturn,
+	useKeepFeed,
+} from "./feed-live/use-feed-return";
+import { useFeedSpot } from "./feed-live/use-feed-spot";
 import { useNewPosts } from "./feed-live/use-new-posts";
 import { ForYouFeed } from "./for-you-feed";
 import { type ComposerViewer, PostComposer } from "./post-composer";
@@ -33,17 +40,6 @@ import { WelcomeBanner } from "./welcome-banner";
 const PRELOAD_MARGIN = "1200px 0px";
 
 type Sort = FeedSort;
-
-/** One stream of the feed (posts or news) and how far it has loaded. */
-interface Stream<T> {
-	items: T[];
-	more: boolean;
-	page: number;
-}
-
-function firstPage<T>(items: T[], size: number): Stream<T> {
-	return { items, more: items.length >= size, page: 1 };
-}
 
 function hasMore<T>(result: PageResult<T>, size: number): boolean {
 	if (result.items.length < size) {
@@ -128,15 +124,19 @@ export function FeedClient({
 	/** The banner that says what Update Night is, or null once it is closed. */
 	welcome: { picks: DiscoveryEntry[] } | null;
 }) {
-	const [posts, setPosts] = useState(() =>
-		firstPage(initialPosts, FEED_POSTS_PAGE)
-	);
-	const [news, setNews] = useState(() =>
-		firstPage(initialNews, FEED_NEWS_PAGE)
-	);
-	const [sort, setSort] = useState(initialSort);
+	// Back to the feed: the rows that were loaded and the spot, as they were.
+	const comeBack = useFeedReturn({
+		initialNews,
+		initialPosts,
+		initialSort,
+		serverTrending,
+	});
+	const { keepsRows, start } = comeBack;
+	const [posts, setPosts] = useState(start.posts);
+	const [news, setNews] = useState(start.news);
+	const [sort, setSort] = useState(start.sort);
 	// Trending as the server saw it; gone for this visit if it comes back empty.
-	const [trendingOn, setTrendingOn] = useState(serverTrending);
+	const [trendingOn, setTrendingOn] = useState(start.trendingOn);
 	const [switching, setSwitching] = useState(false);
 	const [status, setStatus] = useState<FeedStatus>("idle");
 	// A new number each time switched posts arrive, so they rise in again.
@@ -147,12 +147,13 @@ export function FeedClient({
 	);
 	// A new number on each pull to refresh, so For you loads again too.
 	const [refreshes, setRefreshes] = useState(0);
-	const latest = useRef(initialSort);
+	const latest = useRef(start.sort);
 	// A new number each time the feed starts again from page 1, so a page
 	// asked for before it lands nowhere.
 	const restarts = useRef(0);
 	// Set once the person picks a tab, so the default never moves them after.
-	const chosen = useRef(false);
+	// Coming Back counts as chosen: the tab they left on stays.
+	const chosen = useRef(comeBack.restored);
 	const busy = useRef(false);
 	const root = useRef<HTMLDivElement>(null);
 	const sentinel = useRef<HTMLDivElement>(null);
@@ -183,13 +184,18 @@ export function FeedClient({
 	const signedIn = Boolean(viewer);
 
 	useEffect(() => {
+		// Back brought the rows the reader had; the same first page from the
+		// server must not start them over.
+		if (keepsRows(initialPosts, initialNews)) {
+			return;
+		}
 		setPosts(firstPage(initialPosts, FEED_POSTS_PAGE));
 		setNews(firstPage(initialNews, FEED_NEWS_PAGE));
 		setSort(initialSort);
 		setStatus("idle");
 		setTrendingOn(serverTrending);
 		latest.current = initialSort;
-	}, [initialPosts, initialNews, initialSort, serverTrending]);
+	}, [initialPosts, initialNews, initialSort, serverTrending, keepsRows]);
 
 	/**
 	 * Change the sort in place, like the tabs on X: the pill slides, the
@@ -365,6 +371,9 @@ export function FeedClient({
 		return () => observer.disconnect();
 	}, [done, loadMore, status]);
 
+	useFeedSpot(root, comeBack.back, sort);
+	useKeepFeed({ news, posts, sort, trendingOn });
+
 	const empty = posts.items.length === 0 && news.items.length === 0;
 	const forYou = sort === "for-you";
 	const trending = sort === "trending";
@@ -402,6 +411,7 @@ export function FeedClient({
 					<div className={cn(viewer && "mt-3")}>
 						<ForYouFeed
 							authenticated={Boolean(viewer)}
+							initial={comeBack.forYou}
 							key={refreshes}
 							onStories={setForYouStories}
 						/>
@@ -412,6 +422,7 @@ export function FeedClient({
 					<div className={cn(viewer && "mt-3")}>
 						<TrendingFeed
 							authenticated={Boolean(viewer)}
+							initial={comeBack.trending}
 							key={refreshes}
 							onUnavailable={leaveTrending}
 						/>

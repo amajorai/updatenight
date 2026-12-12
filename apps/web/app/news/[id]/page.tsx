@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { BackButton } from "@/src/components/back-button";
 import { AttachmentCarousel } from "@/src/components/community/attachment-carousel/attachment-carousel";
 import { ItemActions } from "@/src/components/community/item-actions";
 import { ItemReplies } from "@/src/components/community/thread/item-replies";
@@ -91,37 +92,40 @@ export default async function NewsStoryPage({
 		<NetworkLayout active="home">
 			<ContentViewTracker id={story._id} kind="news" />
 			<article className="max-w-[680px]">
-				<p className="flex min-w-0 items-center gap-1.5 text-[14px] text-foreground/45 leading-5">
-					<Link
-						className="shrink-0 font-medium text-foreground/60 hover:text-foreground"
-						href="/news"
-					>
-						News
-					</Link>
-					<span aria-hidden="true" className="text-foreground/30">
-						/
-					</span>
-					<OutletLink
-						className="min-w-0 gap-1.5 font-medium text-foreground"
-						icon={{ className: "rounded-[5px]", size: 18 }}
-						story={story}
-					/>
-					<span aria-hidden="true" className="text-foreground/30">
-						·
-					</span>
-					<TimeAgo className="shrink-0" value={story.postedAt} />
-					{views > 0 && (
-						<>
-							<span aria-hidden="true" className="text-foreground/30">
-								·
-							</span>
-							<span className="shrink-0 tabular-nums">
-								{compactCount(views)} {views === 1 ? "view" : "views"}
-							</span>
-						</>
-					)}
-				</p>
-				<h1 className="mt-3 text-pretty font-semibold text-[26px] text-foreground leading-[1.2] tracking-[-0.01em] sm:text-[30px]">
+				<div className="flex min-w-0 items-center gap-2">
+					<BackButton fallback="/" />
+					<p className="flex min-w-0 items-center gap-1.5 text-[14px] text-foreground/45 leading-5">
+						<Link
+							className="shrink-0 font-medium text-foreground/60 hover:text-foreground"
+							href="/news"
+						>
+							News
+						</Link>
+						<span aria-hidden="true" className="text-foreground/30">
+							/
+						</span>
+						<OutletLink
+							className="min-w-0 gap-1.5 font-medium text-foreground"
+							icon={{ className: "rounded-[5px]", size: 18 }}
+							story={story}
+						/>
+						<span aria-hidden="true" className="text-foreground/30">
+							·
+						</span>
+						<TimeAgo className="shrink-0" value={story.postedAt} />
+						{views > 0 && (
+							<>
+								<span aria-hidden="true" className="text-foreground/30">
+									·
+								</span>
+								<span className="shrink-0 tabular-nums">
+									{compactCount(views)} {views === 1 ? "view" : "views"}
+								</span>
+							</>
+						)}
+					</p>
+				</div>
+				<h1 className="mt-2 text-pretty font-semibold text-[26px] text-foreground leading-[1.2] tracking-[-0.01em] sm:text-[30px]">
 					{story.title}
 				</h1>
 				{media.length > 0 && (
