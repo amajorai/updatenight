@@ -165,10 +165,17 @@ function pageFields(defaultLimit: number) {
 	};
 }
 
+/** A point in time as an ISO date; the feed counts posts written after it. */
+const sinceField = z.iso.datetime({ offset: true }).pipe(z.coerce.date());
+
 export const feedQuerySchema = z.object({
 	...pageFields(20),
+	/** Only the posts written after this time: the ones the new posts pill counts. */
+	since: sinceField.optional(),
 	sort: z.enum(["recent", "trending"]).default("recent"),
 });
+
+export const newPostsQuerySchema = z.object({ since: sinceField });
 
 export const projectQuerySchema = z.object({
 	category: z.string().trim().max(48).optional(),

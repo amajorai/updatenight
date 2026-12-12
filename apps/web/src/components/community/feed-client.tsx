@@ -13,7 +13,7 @@ import { SlidingTabs } from "@/src/components/motion/sliding-tabs";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { apiGet } from "@/src/lib/api";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
-import { mergeHeld } from "@/src/lib/feed-live";
+import { mergeNew } from "@/src/lib/feed-live";
 import { appendNew, FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import { type FeedSort, feedTabs, postsSort } from "@/src/lib/feed-sort";
 import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
@@ -157,11 +157,14 @@ export function FeedClient({
 	const root = useRef<HTMLDivElement>(null);
 	const sentinel = useRef<HTMLDivElement>(null);
 	const done = !(posts.more || news.more);
+	// The pill on the tabs that list posts by time or for this person;
+	// Trending is a ranked mix with no "newer" to count.
 	const newPosts = useNewPosts({
-		enabled: sort === "recent" && !switching,
-		path: postsPath("recent", 1),
+		enabled: sort !== "trending" && !switching,
+		fromNow: sort === "for-you",
 		shown: posts.items,
 	});
+	const [loadingNew, setLoadingNew] = useState(false);
 	// The page server does not always see the session: the cookie can belong
 	// to the API host alone. The browser session does, so a signed-in person
 	// gets the composer and the right banner from it. Until it has loaded,
@@ -238,29 +241,40 @@ export function FeedClient({
 		}
 	}
 
-	/** The new posts held above the feed go on top; `scroll` also goes there. */
-	function showNewPosts(scroll: boolean) {
-		const waiting = newPosts.waiting;
-		if (waiting.length > 0) {
-			setPosts((current) => ({
-				...current,
-				items: mergeHeld(current.items, waiting),
-			}));
-			newPosts.clear();
-		}
-		if (scroll) {
+	/**
+	 * The pill: the new posts go on top, each once, and the feed goes up to
+	 * them. More than one load of them starts the feed again from the top.
+	 */
+	async function showNewPosts() {
+		const forSort = latest.current;
+		setLoadingNew(true);
+		try {
+			const fresh = await newPosts.load();
+			if (!fresh || latest.current !== forSort) {
+				return;
+			}
+			if (fresh.restart) {
+				await refresh();
+			} else {
+				setPosts((current) => ({
+					...current,
+					items: mergeNew(current.items, fresh.items),
+				}));
+			}
 			scrollToTop(root.current);
+		} catch {
+			toast.error("Could not load the new posts. Try again.");
+		} finally {
+			setLoadingNew(false);
 		}
 	}
 
 	/**
-	 * Pull to refresh: page 1 of the sort shown and of the news again, with
-	 * any new posts held above it, and the pages below start over.
+	 * Pull to refresh: page 1 of the sort shown and of the news again, which
+	 * has the new posts the pill counted, and the pages below start over.
 	 */
 	async function refresh() {
 		const forSort = latest.current;
-		// Held only on Recent; For you has none.
-		const waiting = newPosts.waiting;
 		try {
 			const [postPage, newsPage] = await Promise.all([
 				apiGet<PageResult<CommunityPost>>(postsPath(forSort, 1)),
@@ -272,7 +286,7 @@ export function FeedClient({
 			}
 			restarts.current++;
 			setPosts({
-				items: mergeHeld(postPage.items, waiting),
+				items: postPage.items,
 				more: hasMore(postPage, FEED_POSTS_PAGE),
 				page: 1,
 			});
@@ -388,9 +402,12 @@ export function FeedClient({
 				onChoose={chooseSort}
 				tabs={feedTabs(forYouFirst, trendingOn)}
 			/>
-			{sort === "recent" && (
-				<NewPostsPill onShow={showNewPosts} posts={newPosts.waiting} />
-			)}
+			<NewPostsPill
+				authors={newPosts.authors}
+				busy={loadingNew}
+				count={trending ? 0 : newPosts.count}
+				onShow={showNewPosts}
+			/>
 
 			{/* On a phone the rows reach a little into the page margin, so the
 			    words keep their width beside the pictures. */}
