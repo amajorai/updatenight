@@ -4,23 +4,49 @@
 /** The domain every admin address is on. */
 export const MAIL_DOMAIN = "updatenight.com";
 
-/** Role and system names that no admin may take as a handle. */
+/**
+ * Role and system names that no admin may take as a handle: the RFC 2142
+ * mailboxes, the addresses mail systems and the site use, and shared inboxes.
+ */
 export const RESERVED_HANDLES: ReadonlySet<string> = new Set([
 	"abuse",
 	"admin",
+	"administrator",
 	"billing",
+	"bounce",
+	"bounces",
+	"contact",
+	"dmarc",
+	"ftp",
 	"hello",
+	"help",
 	"hostmaster",
 	"info",
+	"legal",
 	"mail",
+	"mailer-daemon",
+	"marketing",
+	"news",
+	"newsletter",
 	"no-reply",
+	"noc",
 	"noreply",
+	"notifications",
+	"outreach",
 	"postmaster",
+	"press",
+	"privacy",
 	"root",
+	"sales",
 	"security",
+	"sponsors",
 	"support",
 	"team",
+	"updatenight",
+	"usenet",
+	"uucp",
 	"webmaster",
+	"www",
 ]);
 
 export const HANDLE_MIN = 2;
