@@ -351,16 +351,16 @@ export async function admitCommunityWrite(
 }
 // One thing whose opens are counted: an entry, a community post or a story.
 export interface ViewTarget {
-	// Names the thing in the dedup and uniqueness keys.
-	key: string;
+	// Adds the open to the counters of the thing.
+	count: (unique: boolean) => Promise<unknown>;
 	// Whether the thing may be counted now (published, visible).
 	countable: () => Promise<boolean>;
+	// Names the thing in the dedup and uniqueness keys.
+	key: string;
 	// Whether an open with this dedup key is already stored.
 	seen: (dedupKey: string) => Promise<boolean>;
 	// Stores the open; a duplicate key error means another request won.
 	store: (dedupKey: string) => Promise<unknown>;
-	// Adds the open to the counters of the thing.
-	count: (unique: boolean) => Promise<unknown>;
 }
 // Counts one open: at most one per identity per hour, charged to the view
 // budget, and unique once per identity per 90 days. False when the thing

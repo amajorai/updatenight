@@ -74,7 +74,9 @@ interface Counters {
 }
 const counters = async (kind: "post" | "news", id: string) =>
 	(kind === "post"
-		? await CommunityPost.findById(id).select("viewCount uniqueViewCount").lean()
+		? await CommunityPost.findById(id)
+				.select("viewCount uniqueViewCount")
+				.lean()
 		: await News.findById(id)
 				.select("viewCount uniqueViewCount")
 				.lean()) as unknown as Counters;

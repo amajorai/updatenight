@@ -25,8 +25,8 @@ import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 import { publicPost } from "./community-public-shapes.ts";
 import { LISTED } from "./community-visibility.ts";
-import { contentViewHandler } from "./content-view-route.ts";
 import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
+import { contentViewHandler } from "./content-view-route.ts";
 
 // Feed routes: posts, replies (which are posts) and likes. Mounted at "/" by
 // community.ts. The feed lists only the posts that start threads; replies

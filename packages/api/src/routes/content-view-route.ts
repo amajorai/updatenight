@@ -1,6 +1,9 @@
 import { isObjectId } from "@updatenight/db/object-id";
 import type { Context } from "hono";
-import { type ContentViewKind, recordContentView } from "../lib/content-views.ts";
+import {
+	type ContentViewKind,
+	recordContentView,
+} from "../lib/content-views.ts";
 import {
 	PublicWriteLimitError,
 	publicWriteIdentity,

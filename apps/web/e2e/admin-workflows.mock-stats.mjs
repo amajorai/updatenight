@@ -13,8 +13,7 @@ export const STATS_POST_BODY = "Shipped view counts on posts and news today.";
 export const STATS_STORY_TITLE = "Stats story with view counts";
 
 const NEWS_ITEM_PATH = /^\/api\/news\/([a-f\d]{24})$/i;
-const VIEW_PATH =
-	/^\/api\/(?:community\/posts|news)\/([a-f\d]{24})\/view$/i;
+const VIEW_PATH = /^\/api\/(?:community\/posts|news)\/([a-f\d]{24})\/view$/i;
 const DAY_MS = 86_400_000;
 // The last day of every range, a day in Singapore.
 const LAST_DAY = Date.UTC(2030, 0, 1);
@@ -139,7 +138,9 @@ export function statsFor(days) {
 	return {
 		daily,
 		days,
-		from: new Date(LAST_DAY - (days - 1) * DAY_MS - 8 * 3_600_000).toISOString(),
+		from: new Date(
+			LAST_DAY - (days - 1) * DAY_MS - 8 * 3_600_000
+		).toISOString(),
 		timeZone: "Asia/Singapore",
 		to: new Date(LAST_DAY + 4 * 3_600_000).toISOString(),
 		top: topOf(days),

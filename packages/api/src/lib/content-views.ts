@@ -51,9 +51,7 @@ export async function recordContentView(
 	userId?: string | null
 ): Promise<ContentViewResult> {
 	entryIdSchema.parse(targetId);
-	const { CommunityPost, ContentView, News } = await import(
-		"@updatenight/db"
-	);
+	const { CommunityPost, ContentView, News } = await import("@updatenight/db");
 	if (kind === "post") {
 		const author = await postAuthor(targetId);
 		if (author === null) {
@@ -77,8 +75,7 @@ export async function recordContentView(
 		{
 			key: `${kind}:${targetId.toLowerCase()}`,
 			countable: async () => Boolean(await exists()),
-			seen: async (dedupKey) =>
-				Boolean(await ContentView.exists({ dedupKey })),
+			seen: async (dedupKey) => Boolean(await ContentView.exists({ dedupKey })),
 			store: (dedupKey) =>
 				ContentView.create({
 					kind,

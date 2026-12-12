@@ -93,9 +93,10 @@ async function viewsSince(from: Date, kind: StatsKind | null, tail: Stage[]) {
 		return View.aggregate([...entryRows, ...tail]).allowDiskUse(true);
 	}
 	if (kind) {
-		return ContentView.aggregate([...contentRows([kind]), ...tail]).allowDiskUse(
-			true
-		);
+		return ContentView.aggregate([
+			...contentRows([kind]),
+			...tail,
+		]).allowDiskUse(true);
 	}
 	return View.aggregate([
 		...entryRows,
@@ -113,7 +114,9 @@ const distinct = (by: Record<string, string>): Stage[] => [
 	{ $group: { _id: { ...by, viewer: "$viewer" } } },
 	{
 		$group: {
-			_id: Object.fromEntries(Object.keys(by).map((key) => [key, `$_id.${key}`])),
+			_id: Object.fromEntries(
+				Object.keys(by).map((key) => [key, `$_id.${key}`])
+			),
 			count: { $sum: 1 },
 		},
 	},

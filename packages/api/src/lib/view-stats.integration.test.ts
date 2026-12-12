@@ -106,7 +106,14 @@ beforeAll(async () => {
 		targetId: unknown,
 		ipHash: string,
 		createdAt: Date
-	) => ({ kind, targetId, ipHash, userId: null, createdAt, updatedAt: createdAt });
+	) => ({
+		kind,
+		targetId,
+		ipHash,
+		userId: null,
+		createdAt,
+		updatedAt: createdAt,
+	});
 	await ContentView.collection.insertMany([
 		contentView("post", ids.post, "a", at(6)),
 		contentView("post", ids.post, "d", at(6)),

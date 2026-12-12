@@ -213,7 +213,9 @@ function DailyChart({ data }: { data: AdminStatsData }) {
 							<ChartTooltipContent
 								{...props}
 								labelFormatter={(_, payload) => {
-									const day = payload?.[0]?.payload as AdminStatsDay | undefined;
+									const day = payload?.[0]?.payload as
+										| AdminStatsDay
+										| undefined;
 									return day
 										? `${dayLong.format(asDay(day.date))}, ${plural(day.uniqueViewers, "unique viewer", "unique viewers")}`
 										: null;
@@ -274,7 +276,11 @@ function TopList({
 										{item.title}
 									</Link>
 									<p className="mt-0.5 text-foreground/55 text-sm tabular-nums">
-										{plural(item.uniqueViewers, "unique viewer", "unique viewers")}
+										{plural(
+											item.uniqueViewers,
+											"unique viewer",
+											"unique viewers"
+										)}
 										, {n(item.allTimeViews)} all time
 									</p>
 								</div>

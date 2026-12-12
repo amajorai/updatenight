@@ -35,8 +35,6 @@ export async function trackContentView(
 		return;
 	}
 	await postView(
-		kind === "post"
-			? `/api/community/posts/${id}/view`
-			: `/api/news/${id}/view`
+		kind === "post" ? `/api/community/posts/${id}/view` : `/api/news/${id}/view`
 	);
 }

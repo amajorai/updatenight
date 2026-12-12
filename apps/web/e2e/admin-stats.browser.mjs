@@ -43,6 +43,8 @@ const VIEWPORTS = {
 const THEMES = ["light", "dark"];
 const number = new Intl.NumberFormat("en-US");
 const POST_VIEWS_TITLE = `${STATS_POST_VIEWS} views`;
+// 1234 views read "1.2K" next to the eye.
+const COMPACT_POST_VIEWS = /^1\.2K\b/;
 
 /** Opens a page of one role in one viewport and theme, and keeps its errors. */
 async function openPage(role, viewportName, theme, path) {
@@ -91,7 +93,10 @@ async function assertNoSideScroll(page, label) {
 	const overflow = await page.evaluate(
 		() => document.documentElement.scrollWidth - window.innerWidth
 	);
-	assert.ok(overflow <= 1, `${label}: the page scrolls sideways by ${overflow}px`);
+	assert.ok(
+		overflow <= 1,
+		`${label}: the page scrolls sideways by ${overflow}px`
+	);
 }
 
 async function waitForViewCall(call, label) {
@@ -190,7 +195,7 @@ const CASES = [
 				.locator(`span[title="${POST_VIEWS_TITLE}"]:visible`)
 				.first();
 			await count.waitFor();
-			assert.match(await count.innerText(), /^1\.2K\b/);
+			assert.match(await count.innerText(), COMPACT_POST_VIEWS);
 			await waitForViewCall(`post ${STATS_POST_ID}`, label);
 			await assertNoSideScroll(page, label);
 			await shoot(page, label);
@@ -221,7 +226,7 @@ const CASES = [
 				.first();
 			await count.waitFor();
 			await count.scrollIntoViewIfNeeded();
-			assert.match(await count.innerText(), /^1\.2K\b/);
+			assert.match(await count.innerText(), COMPACT_POST_VIEWS);
 			await assertNoSideScroll(page, label);
 			await settle(page);
 			await shoot(page, label);
