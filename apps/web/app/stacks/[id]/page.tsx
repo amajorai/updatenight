@@ -5,16 +5,19 @@ import {
 	sharedStackPath,
 } from "@updatenight/types/stack";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { ComponentListCard } from "@/src/components/directory/component-list-card";
-import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
+import {
+	QUIET_LINK,
+	SECTION_TITLE,
+} from "@/src/components/gallery/gallery-classes";
+import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
-import { PageShell } from "@/src/components/page-shell";
 import { PageShare } from "@/src/components/share/page-share";
 import {
 	AddAllToStack,
@@ -23,6 +26,8 @@ import {
 import { isNotFoundError } from "@/src/lib/api-error";
 import type { NewCatalogCartItem } from "@/src/lib/catalog-cart";
 import { cartItemForEntry } from "@/src/lib/catalog-entry";
+import { stackHasContent } from "@/src/lib/community-sections";
+import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
 import {
 	type ApiEntry,
 	toEntry,
@@ -37,14 +42,15 @@ import {
 	stackShareText,
 } from "@/src/lib/shared-stacks";
 import { NO_INDEX } from "@/src/lib/site";
+import { STACKS_PATH, YOUR_STACK_PATH } from "@/src/lib/stack-redirects";
 
 type Stack = SharedStack<ApiEntry>;
 type StackItem = SharedStackItem<ApiEntry>;
 type ListedItem = StackItem & { entry: ApiEntry };
 
-// The directory's card grid, so a shared stack reads like a page of it.
-const CARD_GRID =
-	"grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+// The directory's cards, two across in the Stacks column beside the right rail.
+const CARD_GRID = "grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2";
+const LINK_GRID = "grid grid-cols-1 gap-2 sm:grid-cols-2";
 // How many entry names the description of the page lists.
 const NAMES_IN_DESCRIPTION = 4;
 const WWW = /^www\./;
@@ -107,17 +113,20 @@ export async function generateMetadata({
 	if (!stack) {
 		return { robots: NO_INDEX, title: "Stack not found" };
 	}
+	// Indexed only while Stacks is open to search and this stack has real
+	// content: a known stack, or a listed one with a few tools in it.
+	const indexed =
+		stackHasContent(stack) && (await isCommunitySectionOpen("stacks"));
 	return {
 		...buildMetadata({
 			description: describeStack(stack),
 			image: `/og/stack/${stack.id}`,
 			imageAlt: `${stack.title} by ${stack.owner.name}`,
-			noindex: true,
+			noindex: !indexed,
 			path: sharedStackPath(stack.id),
 			title: stack.title,
 		}),
-		// Shared stacks stay out of search for now.
-		robots: NO_INDEX,
+		...(indexed ? {} : { robots: NO_INDEX }),
 	};
 }
 
@@ -133,15 +142,15 @@ export default async function SharedStackPage({
 	}
 
 	const groups = groupStackItems(stack.items);
-	// What "Add all to my Stack" adds: the items the catalog still lists, as
-	// the same Stack items their cards add one by one.
+	// What "Add all to your stack" adds: the items the catalog still lists, as
+	// the same stack items their cards add one by one.
 	const cartItems: NewCatalogCartItem[] = stack.items
 		.filter(isListed)
 		.map((item) => cartItemForEntry(cardEntry(item)));
 	const path = sharedStackPath(stack.id);
 
 	return (
-		<PageShell>
+		<NetworkLayout active="stacks">
 			<PageHeader
 				actions={
 					<>
@@ -167,7 +176,15 @@ export default async function SharedStackPage({
 						)}
 					</>
 				}
-				eyebrow={stack.known ? "Known stack" : "Shared stack"}
+				breadcrumbs={
+					<Link
+						className={QUIET_LINK}
+						href={stack.mine ? YOUR_STACK_PATH : STACKS_PATH}
+					>
+						<ArrowLeft aria-hidden="true" className="size-3.5" />
+						Stacks
+					</Link>
+				}
 				subtitle={
 					<>
 						<span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-foreground/70">
@@ -239,7 +256,7 @@ export default async function SharedStackPage({
 					/>
 				</section>
 			)}
-		</PageShell>
+		</NetworkLayout>
 	);
 }
 
@@ -292,7 +309,7 @@ function KnownPerson({
 /** Links to other sites, as a list of rows that open in a new tab. */
 function ExternalList({ links }: { links: { name: string; url: string }[] }) {
 	return (
-		<ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+		<ul className={LINK_GRID}>
 			{links.map((link) => (
 				<li key={`${link.name}-${link.url}`}>
 					<a
@@ -342,9 +359,7 @@ function StackItems({ items }: { items: StackItem[] }) {
 				</div>
 			)}
 			{gone.length > 0 && (
-				<ul
-					className={`grid gap-2 sm:grid-cols-2 lg:grid-cols-3 ${listed.length > 0 ? "mt-8" : ""}`}
-				>
+				<ul className={`${LINK_GRID} ${listed.length > 0 ? "mt-8" : ""}`}>
 					{gone.map((item) => (
 						<li
 							className="flex items-center justify-between gap-3 rounded-2xl bg-frame px-4 py-3"

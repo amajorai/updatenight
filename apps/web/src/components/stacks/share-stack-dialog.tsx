@@ -29,7 +29,7 @@ import { ListedField, StackFields } from "./stack-fields";
 import { StackLinkPanel } from "./stack-link";
 
 /**
- * "Share stack" on the Stack page: name the stack, make its public link,
+ * "Share as a page" on Your stack: name the stack, make its public link,
  * then pass the link on. Mount it with a new `key` each time it opens, so it
  * starts from the default title again.
  */
@@ -40,7 +40,7 @@ export function ShareStackDialog({
 	open,
 	ownerName,
 }: {
-	/** The selected Stack items, as the entries they stand for. */
+	/** The selected stack items, as the entries they stand for. */
 	items: SharedStackItemInput[];
 	onCreated: (stack: SharedStackSummary) => void;
 	onOpenChange: (open: boolean) => void;
@@ -86,8 +86,8 @@ export function ShareStackDialog({
 							<CredenzaTitle>Your stack is shared</CredenzaTitle>
 							<CredenzaDescription>
 								Anyone with this link can see {created.title} and add its{" "}
-								{created.itemCount === 1 ? "item" : "items"} to their own Stack.
-								{created.listed && " It is in the Stacks directory too."}
+								{created.itemCount === 1 ? "item" : "items"} to their own stack.
+								{created.listed && " It is listed in All stacks too."}
 							</CredenzaDescription>
 						</CredenzaHeader>
 						<StackLinkPanel
@@ -118,7 +118,7 @@ export function ShareStackDialog({
 							<CredenzaTitle>Share your stack</CredenzaTitle>
 							<CredenzaDescription>
 								Make a public page with the {stackItemCount(items.length)} you
-								selected. Anyone who opens it can add them to their own Stack.
+								selected. Anyone who opens it can add them to their own stack.
 							</CredenzaDescription>
 						</CredenzaHeader>
 						<StackFields

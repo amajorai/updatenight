@@ -28,15 +28,17 @@ import {
 	planAddAll,
 	stackErrorMessage,
 } from "@/src/lib/shared-stacks";
+import { YOUR_STACK_PATH } from "@/src/lib/stack-redirects";
 import { ListedField, StackFields } from "./stack-fields";
 
 /**
- * "Add all to my Stack" on a shared stack: puts every item the catalog still
- * lists into the visitor's own Stack, leaves the ones already there, and then
- * becomes the way to that Stack. Nothing is drawn for a stack with no listed
+ * "Add all to your stack" on a shared stack: puts every item the catalog still
+ * lists into the visitor's own stack, leaves the ones already there, and then
+ * becomes the way to that stack. Nothing is drawn for a stack with no listed
  * item.
  */
 export function AddAllToStack({ items }: { items: NewCatalogCartItem[] }) {
+	const router = useRouter();
 	const { addItem, hydrated, items: cart } = useCatalogCart();
 	const plan = useMemo(() => planAddAll(items, cart), [items, cart]);
 
@@ -45,8 +47,8 @@ export function AddAllToStack({ items }: { items: NewCatalogCartItem[] }) {
 	}
 	if (hydrated && plan.add.length === 0 && plan.noRoom === 0) {
 		return (
-			<Link className={PRIMARY_ACTION} href="/cart">
-				Open my Stack
+			<Link className={PRIMARY_ACTION} href={YOUR_STACK_PATH}>
+				Open your stack
 				<ArrowRight aria-hidden="true" className="size-4" />
 			</Link>
 		);
@@ -61,7 +63,12 @@ export function AddAllToStack({ items }: { items: NewCatalogCartItem[] }) {
 				}
 				const message = addAllMessage(plan);
 				if (plan.add.length > 0) {
-					toast.success(message);
+					toast.success(message, {
+						action: {
+							label: "Open",
+							onClick: () => router.push(YOUR_STACK_PATH),
+						},
+					});
 				} else {
 					toast.error(message);
 				}
@@ -69,7 +76,7 @@ export function AddAllToStack({ items }: { items: NewCatalogCartItem[] }) {
 			type="button"
 		>
 			<Plus aria-hidden="true" className="size-4" />
-			Add all to my Stack
+			Add all to your stack
 		</button>
 	);
 }
@@ -97,7 +104,7 @@ export function StackOwnerActions({
 		const confirmed = await confirm({
 			actionLabel: "Delete stack",
 			description:
-				"Its link stops working for everyone. Your own Stack is not changed.",
+				"Its link stops working for everyone. Your own stack is not changed.",
 			destructive: true,
 			title: `Delete ${title}?`,
 		});
@@ -108,7 +115,7 @@ export function StackOwnerActions({
 		try {
 			await apiDelete(`/api/stacks/${id}`);
 			toast.success("Shared stack deleted.");
-			router.replace("/cart");
+			router.replace(YOUR_STACK_PATH);
 		} catch (error) {
 			toast.error(stackErrorMessage(error, "Could not delete the stack."));
 			setDeleting(false);
@@ -207,8 +214,8 @@ function EditStackDialog({
 					<CredenzaHeader>
 						<CredenzaTitle>Edit shared stack</CredenzaTitle>
 						<CredenzaDescription>
-							The link stays the same. To change the items, use Update with
-							current Stack on your Stack page.
+							The link stays the same. To change the items, use Update from your
+							stack on Your stack.
 						</CredenzaDescription>
 					</CredenzaHeader>
 					<StackFields

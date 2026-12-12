@@ -12,17 +12,20 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
-import { COMMUNITY_INDEXABLE } from "@/src/lib/seo/metadata";
+import { sectionRobots } from "@/src/lib/community-sections-data";
 import { serverFetch } from "@/src/lib/server-api";
-import { NO_INDEX } from "@/src/lib/site";
 
-export const metadata: Metadata = {
-	// Listed in the sitemap and indexed once COMMUNITY_INDEXABLE is on.
-	robots: COMMUNITY_INDEXABLE ? undefined : NO_INDEX,
+const PAGE_METADATA: Metadata = {
 	title: "Find builders",
 	description:
 		"Discover software builders by skill, experience, and availability.",
 };
+
+// Indexed and listed in the sitemap once the section has 3 or more real
+// entries (src/lib/community-sections.ts).
+export async function generateMetadata(): Promise<Metadata> {
+	return { ...PAGE_METADATA, robots: await sectionRobots("talent") };
+}
 
 const skillOptions = [
 	"TypeScript",

@@ -60,7 +60,7 @@ describe("isBarePage", () => {
 	test("the sign in pages and the device code have no shell", () => {
 		for (const path of [
 			"/login",
-			"/login?redirect=%2Fcart",
+			"/login?redirect=%2Fstacks%2Fyours",
 			"/signup",
 			"/forgot-password",
 			"/reset-password",

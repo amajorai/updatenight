@@ -26,7 +26,7 @@ import {
 import { useStackLink } from "./stack-link";
 
 /**
- * The stacks the signed-in person has shared, under their Stack: each with
+ * The stacks the signed-in person has shared, under their stack: each with
  * its link, and the ways to bring it up to date or take it down. Nothing is
  * drawn without a shared stack.
  */
@@ -38,7 +38,7 @@ export function SharedStacksSection({
 }: {
 	className?: string;
 	onChange: (stacks: SharedStackSummary[]) => void;
-	/** The selected Stack items, which "Update with current Stack" shares. */
+	/** The selected stack items, which "Update from your stack" shares. */
 	selected: SharedStackItemInput[];
 	stacks: SharedStackSummary[];
 }) {
@@ -54,7 +54,7 @@ export function SharedStacksSection({
 	async function update(stack: SharedStackSummary) {
 		const confirmed = await confirm({
 			actionLabel: "Update stack",
-			description: `Its ${stackItemCount(stack.itemCount)} will be replaced by the ${stackItemCount(selected.length)} selected in your Stack. The link stays the same.`,
+			description: `Its ${stackItemCount(stack.itemCount)} will be replaced by the ${stackItemCount(selected.length)} selected in your stack. The link stays the same.`,
 			title: `Update ${stack.title}?`,
 		});
 		if (!confirmed) {
@@ -82,7 +82,7 @@ export function SharedStacksSection({
 		const confirmed = await confirm({
 			actionLabel: "Delete stack",
 			description:
-				"Its link stops working for everyone. Your own Stack is not changed.",
+				"Its link stops working for everyone. Your own stack is not changed.",
 			destructive: true,
 			title: `Delete ${stack.title}?`,
 		});
@@ -108,12 +108,12 @@ export function SharedStacksSection({
 	return (
 		<section aria-labelledby="shared-stacks-title" className={className}>
 			<h2 className={SECTION_TITLE} id="shared-stacks-title">
-				Shared stacks
+				Shared from your stack
 			</h2>
 			<p className="mt-1 text-[13px] text-foreground/55">
 				{selected.length === 0
-					? "Public pages you made from your Stack. Select items above to update one with them."
-					: "Public pages you made from your Stack."}
+					? "Pages you made from your stack. Select items above to update one with them."
+					: "Pages you made from your stack."}
 			</p>
 			<ul className="mt-4 flex flex-col gap-3">
 				{stacks.map((stack) => (
@@ -166,7 +166,7 @@ function SharedStackRow({
 					<span aria-hidden="true" className="px-1.5 text-foreground/30">
 						/
 					</span>
-					{stack.listed ? "In the Stacks directory" : "Link only"}
+					{stack.listed ? "Listed" : "Link only"}
 				</p>
 			</div>
 			<div className="flex flex-wrap items-center gap-2">
@@ -189,7 +189,7 @@ function SharedStackRow({
 					type="button"
 				>
 					<RefreshCw aria-hidden="true" className="size-3.5" />
-					Update with current Stack
+					Update from your stack
 				</button>
 				<button
 					className={cn(PANEL_ACTION, "text-destructive")}

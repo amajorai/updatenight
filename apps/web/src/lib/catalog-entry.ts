@@ -9,7 +9,10 @@ import {
 	githubRepoFromImage,
 	isGithubCardCopy,
 } from "@updatenight/ui/components/entry-card-media";
-import type { NewCatalogCartItem } from "@/src/lib/catalog-cart";
+import {
+	MAX_CART_ITEM_LOGO_LENGTH,
+	type NewCatalogCartItem,
+} from "@/src/lib/catalog-cart";
 
 /** A photo of one component's live demo, on the colour around it. */
 export interface LibraryPreviewShot {
@@ -172,9 +175,16 @@ export function cartItemForEntry(entry: DiscoveryEntry): NewCatalogCartItem {
 		href: entryHref(entry),
 		id: `${entry.kind}:${entry._id}`,
 		kind: entry.kind,
+		...(cartLogo(entry) ? { logo: cartLogo(entry) } : {}),
 		name: entry.name,
 		tagline: entry.tagline,
 	};
+}
+
+/** The picture a stack row shows for an entry: its maker's logo, else its own. */
+function cartLogo(entry: DiscoveryEntry): string | undefined {
+	const logo = entry.brand?.logo || entry.logo;
+	return logo && logo.length <= MAX_CART_ITEM_LOGO_LENGTH ? logo : undefined;
 }
 
 /** True for a component entry that has its own page (and a live preview). */

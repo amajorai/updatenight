@@ -91,7 +91,7 @@ describe("isOfflinePage", () => {
 			"/news",
 			"/search",
 			"/library",
-			"/cart",
+			"/stacks/yours",
 			"/offline",
 			"/publishers/acme",
 			"/Tools/Cursor/",

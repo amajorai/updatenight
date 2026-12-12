@@ -364,7 +364,7 @@ export function registerPublicFlows() {
 	);
 
 	flow(
-		"searches results, builds a cart prompt, and persists cart changes",
+		"searches results, builds a stack prompt, and persists stack changes",
 		async () => {
 			const page = await pageForRole("user");
 			await page
@@ -398,21 +398,25 @@ export function registerPublicFlows() {
 				.waitFor();
 			assert.equal(state.searchRequests[1], "Second query");
 
-			await page.getByRole("button", { name: "Add to cart" }).click();
-			await page.getByRole("link", { name: "Stack, 1 item" }).click();
-			await page.getByRole("heading", { exact: true, name: "Stack" }).waitFor();
+			await page.getByRole("button", { name: "Add to stack" }).click();
+			await page.getByRole("link", { name: "Your stack, 1 item" }).click();
+			await page
+				.getByRole("heading", { exact: true, name: "Stacks" })
+				.waitFor();
 			await page
 				.getByRole("link", { name: "Second Search Result" })
 				.first()
 				.waitFor();
 
-			await page.getByRole("button", { name: "Add instructions" }).click();
+			await page.getByRole("button", { name: "Note for your agent" }).click();
 			await page
-				.getByLabel("Instructions for Second Search Result")
+				.getByLabel("Note for your agent about Second Search Result")
 				.fill("Keep the integration small.");
-			await page.getByLabel("Add instructions for the whole cart").check();
 			await page
-				.getByRole("textbox", { name: "Instructions for the whole cart" })
+				.getByRole("checkbox", { exact: true, name: "Note for the stack" })
+				.check();
+			await page
+				.getByRole("textbox", { name: "Your note for the stack" })
 				.fill("Use the existing design system.");
 			await page.getByRole("button", { name: "Deselect all" }).click();
 			assert.equal(
