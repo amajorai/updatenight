@@ -27,6 +27,7 @@ import {
 	COMMUNITY_NAV,
 	HOME_HREF,
 	isActive,
+	isBarePage,
 	isItemActive,
 	LEADERBOARD_NAV,
 	type NavItem,
@@ -166,7 +167,7 @@ export function SiteRail({
 		return () => observer.disconnect();
 	}, []);
 
-	if (pathname.startsWith("/admin")) {
+	if (pathname.startsWith("/admin") || isBarePage(pathname)) {
 		return null;
 	}
 	const searching = isActive(pathname, "/search");

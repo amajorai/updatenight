@@ -5,7 +5,7 @@ import { Input } from "@updatenight/ui/components/input";
 import { CENTERED_PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { PageHeader } from "@/src/components/page-header";
+import { BarePageHeader } from "@/src/components/bare-page-header";
 import { authClient } from "@/src/lib/auth-client";
 
 export function DeviceContent() {
@@ -53,7 +53,7 @@ export function DeviceContent() {
 		<div className={CENTERED_PAGE_FRAME}>
 			<div className="w-full max-w-md">
 				<div className="mb-6">
-					<PageHeader
+					<BarePageHeader
 						subtitle="Enter the code shown in your terminal"
 						title="Device Authorization"
 					/>

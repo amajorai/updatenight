@@ -16,8 +16,8 @@ import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
 import { AuthErrorPanel } from "./auth-error-notice";
+import { BarePageHeader } from "./bare-page-header";
 import { ConnectionNotice } from "./offline/offline-indicator";
-import { PageHeader } from "./page-header";
 
 const LINK_CLASS = "text-primary underline-offset-4 hover:underline";
 
@@ -63,7 +63,7 @@ export default function ResetPasswordForm() {
 	return (
 		<AuthFormLayout
 			header={
-				<PageHeader
+				<BarePageHeader
 					subtitle="It replaces the old one and signs out every device."
 					title="Choose a Password"
 				/>

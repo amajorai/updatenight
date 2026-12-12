@@ -23,6 +23,7 @@ import {
 	HOME_HREF,
 	isActive,
 	isAnyActive,
+	isBarePage,
 	isItemActive,
 	LEADERBOARD_NAV,
 	type NavItem,
@@ -239,7 +240,7 @@ export default function BottomNav({
 	const pathname = usePathname() ?? "/";
 	const { signedIn, viewer } = useViewer(signedInHint);
 
-	if (pathname.startsWith("/admin")) {
+	if (pathname.startsWith("/admin") || isBarePage(pathname)) {
 		return null;
 	}
 

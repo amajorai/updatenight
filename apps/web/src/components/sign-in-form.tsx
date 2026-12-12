@@ -11,9 +11,9 @@ import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
 import { AuthErrorNotice } from "./auth-error-notice";
+import { BarePageHeader } from "./bare-page-header";
 import { GitHubSignInButton } from "./github-sign-in-button";
 import { ConnectionNotice } from "./offline/offline-indicator";
-import { PageHeader } from "./page-header";
 
 /** Web login form: shared view, Better Auth calls, offline guard, GitHub sign in. */
 export default function SignInForm() {
@@ -42,7 +42,7 @@ export default function SignInForm() {
 					Forgot password?
 				</Link>
 			}
-			header={<PageHeader title="Welcome Back" />}
+			header={<BarePageHeader title="Welcome Back" />}
 			notice={
 				<>
 					<AuthErrorNotice />

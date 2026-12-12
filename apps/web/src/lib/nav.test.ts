@@ -3,6 +3,7 @@ import {
 	COMMUNITY_NAV,
 	isActive,
 	isAnyActive,
+	isBarePage,
 	isItemActive,
 	PRIMARY_NAV,
 } from "./nav";
@@ -49,5 +50,28 @@ describe("isAnyActive", () => {
 	test("spots a kind page", () => {
 		expect(isAnyActive("/skills/foo", PRIMARY_NAV)).toBe(true);
 		expect(isAnyActive("/pricing", PRIMARY_NAV)).toBe(false);
+	});
+});
+
+describe("isBarePage", () => {
+	test("the sign in pages and the device code have no shell", () => {
+		for (const path of [
+			"/login",
+			"/login?redirect=%2Fcart",
+			"/signup",
+			"/forgot-password",
+			"/reset-password",
+			"/device",
+			"/device/approve",
+		]) {
+			expect(isBarePage(path)).toBe(true);
+		}
+	});
+
+	test("every other page keeps it", () => {
+		for (const path of ["/", "/pricing", "/onboarding", "/devices", "/admin"]) {
+			expect(isBarePage(path)).toBe(false);
+		}
+		expect(isBarePage(null)).toBe(false);
 	});
 });

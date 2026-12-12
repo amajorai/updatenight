@@ -16,6 +16,7 @@ import {
 	useState,
 } from "react";
 import { UpdateNightMark } from "@/src/components/share/un-mark";
+import { isBarePage } from "@/src/lib/nav";
 import { useViewer } from "@/src/lib/use-viewer";
 import type { AgentTab } from "./agent-popup";
 import "./agent-popup.css";
@@ -60,7 +61,8 @@ function AgentQueryOpener({ onOpen }: { onOpen: (tab: AgentTab) => void }) {
 export function AgentLauncher({ signedInHint }: { signedInHint: boolean }) {
 	const pathname = usePathname() ?? "/";
 	const { signedIn } = useViewer(signedInHint);
-	const shown = signedIn && !pathname.startsWith("/admin");
+	const shown =
+		signedIn && !pathname.startsWith("/admin") && !isBarePage(pathname);
 	const [open, setOpen] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const [state, setState] = useState({ waiting: false, working: false });

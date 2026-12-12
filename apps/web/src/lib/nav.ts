@@ -1,4 +1,8 @@
-import { footerColumns, type NavItem } from "@updatenight/ui/lib/site-nav";
+import {
+	footerColumns,
+	isActive,
+	type NavItem,
+} from "@updatenight/ui/lib/site-nav";
 import { DOCS_URL } from "@/src/lib/site";
 
 export * from "@updatenight/ui/lib/site-nav";
@@ -14,3 +18,20 @@ export const LEADERBOARD_NAV: NavItem = {
 	href: "/leaderboard",
 	description: "Who builds with the most tokens",
 };
+
+/**
+ * The pages that are one small form and nothing else: sign in, sign up, the
+ * password pages and the device code. They have no rail, no tab bar and no
+ * footer; the logo over the form is the way back to the site.
+ */
+const BARE_PAGES = [
+	"/login",
+	"/signup",
+	"/forgot-password",
+	"/reset-password",
+	"/device",
+] as const;
+
+export function isBarePage(pathname: string | null | undefined): boolean {
+	return BARE_PAGES.some((page) => isActive(pathname, page));
+}

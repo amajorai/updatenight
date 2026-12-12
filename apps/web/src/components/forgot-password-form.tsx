@@ -14,8 +14,8 @@ import { toast } from "sonner";
 import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
 import { requireConnection } from "@/src/lib/offline/use-online";
 import { requestPasswordLink } from "@/src/lib/password-link";
+import { BarePageHeader } from "./bare-page-header";
 import { ConnectionNotice } from "./offline/offline-indicator";
-import { PageHeader } from "./page-header";
 
 /**
  * "Forgot password": mails a link to choose a new password. It is also how
@@ -44,7 +44,7 @@ export default function ForgotPasswordForm() {
 	return (
 		<AuthFormLayout
 			header={
-				<PageHeader
+				<BarePageHeader
 					subtitle="We email you a link to choose a new one."
 					title="Forgot Password"
 				/>
