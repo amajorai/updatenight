@@ -1,18 +1,16 @@
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowDown } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { FileDownloadButton } from "@/src/components/download-button/file-download-button";
 import {
+	fileBytes,
 	fileSize,
 	fileUrl,
 	type KitAsset,
 	type KitFormat,
 } from "./brand-kit-data";
 
-const pillClass =
-	"inline-flex h-8 items-center gap-1 rounded-full px-3 font-medium text-[13px] outline-none transition focus-visible:ring-2 focus-visible:ring-ring";
-
-/** Download links for one asset: "SVG 2 KB", "PNG 24 KB". */
+/** Download buttons for one asset: "SVG 2 KB", "PNG 24 KB". */
 export function DownloadPills({
 	className,
 	formats,
@@ -25,22 +23,17 @@ export function DownloadPills({
 	return (
 		<div className={cn("flex flex-wrap gap-1.5", className)}>
 			{formats.map((format) => (
-				<a
-					aria-label={`Download ${name}, ${format.label}, ${fileSize(format.file)}`}
-					className={cn(
-						pillClass,
-						"bg-background text-foreground hover:bg-frame-hover"
-					)}
-					download
+				<FileDownloadButton
+					accessibleName={`${name}, ${format.label}, ${fileSize(format.file)}`}
+					busyLabel={format.label}
 					href={fileUrl(format.file)}
 					key={format.file}
-				>
-					<ArrowDown aria-hidden="true" className="size-3.5" />
-					{format.label}
-					<span className="text-foreground/45 tabular-nums">
-						{fileSize(format.file)}
-					</span>
-				</a>
+					label={format.label}
+					meta={fileSize(format.file)}
+					size="sm"
+					sizeBytes={fileBytes(format.file)}
+					width={128}
+				/>
 			))}
 		</div>
 	);

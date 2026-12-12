@@ -23,9 +23,14 @@ export function fileUrl(name: string): string {
 	return `${BRAND_KIT_BASE}/${name}`;
 }
 
+/** The size of one kit file in bytes, undefined when it is not listed. */
+export function fileBytes(name: string): number | undefined {
+	return (sizes as Record<string, number>)[name] || undefined;
+}
+
 /** "1.6 MB", "24 KB": the size of one kit file, empty when it is not listed. */
 export function fileSize(name: string): string {
-	const bytes = (sizes as Record<string, number>)[name];
+	const bytes = fileBytes(name);
 	if (!bytes) {
 		return "";
 	}
