@@ -40,13 +40,16 @@ export interface UseSendConfig {
 }
 
 export interface OutgoingEmail {
-	html: string;
+	/** The HTML part; a plain text notice has none. */
+	html?: string;
 	/**
 	 * A stable key for this one mail, for example `verify:<userId>:<hash>`.
 	 * Never a raw token or link: it is hashed before it leaves the process, but
 	 * it should not carry a secret in the first place.
 	 */
 	idempotencyKey: string;
+	/** Where a reply to this one mail goes, instead of the config's replyTo. */
+	replyTo?: string;
 	subject: string;
 	/** Template name, for logs. */
 	template: string;
@@ -168,14 +171,15 @@ function buildRequest(
 	config: UseSendConfig & { apiKey: string }
 ): UseSendRequest {
 	const base = (config.url || DEFAULT_USESEND_URL).replace(TRAILING_SLASH, "");
+	const replyTo = email.replyTo || config.replyTo;
 	return {
 		body: JSON.stringify({
 			from: config.from || DEFAULT_FROM,
-			html: email.html,
+			...(email.html ? { html: email.html } : {}),
 			subject: email.subject,
 			text: email.text,
 			to: email.to,
-			...(config.replyTo ? { replyTo: config.replyTo } : {}),
+			...(replyTo ? { replyTo } : {}),
 		}),
 		endpoint: `${base}/api/v1/emails`,
 		headers: {

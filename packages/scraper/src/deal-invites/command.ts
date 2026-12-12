@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readDealTokenKeys } from "@updatenight/db/deal-tokens";
 import type { OutboundEmailKind } from "@updatenight/types/deals";
+import { DEFAULT_DEAL_INVITE_CONFIG, type DealInviteConfig } from "./config.ts";
 import {
 	DEALS_SITE_URL_ENV,
 	publicOrigin,
@@ -23,15 +24,16 @@ import {
 	signedInviteLinks,
 } from "./links.ts";
 import { dryRunProviders, type EmailProviders } from "./provider.ts";
-import {
-	sendProviders,
-	USESEND_KEY_ENV,
-	USESEND_URL_ENV,
-} from "./usesend-provider.ts";
 import { type DealInviteRunResult, runDealInvites } from "./run.ts";
 import { readSendGate, type SendGate } from "./send-gate.ts";
 import { createMongoStore } from "./store.ts";
 import type { InviteLinks } from "./template.ts";
+import {
+	sendProviders,
+	USESEND_FROM_ENV,
+	USESEND_KEY_ENV,
+	USESEND_URL_ENV,
+} from "./usesend-provider.ts";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 const MONGO_URL_HOSTS_RE = /^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)/i;
@@ -215,6 +217,8 @@ export function formatRunResult(
 export type RunMode = "dry run" | "send";
 
 export interface CommandPlan {
+	/** The run's settings: the defaults, with the From of OUTREACH_EMAIL_FROM. */
+	config: DealInviteConfig;
 	gate: SendGate;
 	links: InviteLinks;
 	mode: RunMode;
@@ -230,10 +234,28 @@ const DRY_RUN_FLAG_GATE: SendGate = {
 };
 
 /**
+ * The run's settings. OUTREACH_EMAIL_FROM, when set, is the From of the
+ * opted-in route (the address on the domain the outreach key may send from).
+ */
+export function dealInviteConfig(
+	env: Record<string, string | undefined>
+): DealInviteConfig {
+	const from = env[USESEND_FROM_ENV]?.trim();
+	if (!from) {
+		return DEFAULT_DEAL_INVITE_CONFIG;
+	}
+	return {
+		...DEFAULT_DEAL_INVITE_CONFIG,
+		fromByRoute: { ...DEFAULT_DEAL_INVITE_CONFIG.fromByRoute, optin: from },
+	};
+}
+
+/**
  * Decides what a run does before anything is read: a dry run, or a send.
  * A send needs every one of these, and anything missing is a refusal, never
  * a quiet fallback to something weaker: no --dry-run, both switches of the
- * send gate, a signing secret for the links and the useSend key. A dry run
+ * send gate, a signing secret for the links and the outreach useSend key
+ * (OUTREACH_USESEND_API_KEY). A dry run
  * needs the local database on port 27018.
  */
 export function planDealInvitesCommand(
@@ -252,6 +274,7 @@ export function planDealInvitesCommand(
 			);
 		}
 		return {
+			config: dealInviteConfig(env),
 			mode: "dry run",
 			gate,
 			links: signed ?? dryRunLinks(origins.siteUrl),
@@ -270,6 +293,7 @@ export function planDealInvitesCommand(
 		);
 	}
 	return {
+		config: dealInviteConfig(env),
 		mode: "send",
 		gate,
 		links: signed,
@@ -303,6 +327,7 @@ export async function runDealInvitesCommand(
 	await db.connectMongo();
 	const result = await runDealInvites({
 		campaignSlug: options.campaign,
+		config: plan.config,
 		kind: options.kind,
 		now,
 		gate: plan.gate,

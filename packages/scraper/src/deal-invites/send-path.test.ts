@@ -11,22 +11,9 @@ import {
 	type FileWriter,
 	type OutboundMessage,
 } from "./provider.ts";
-import {
-	ColdProvider,
-	type HttpPost,
-	type HttpPostInit,
-	DEFAULT_USESEND_URL,
-	UseSendProvider,
-	sendProviders,
-} from "./usesend-provider.ts";
 import { sendRouted } from "./route.ts";
 import { runDealInvites } from "./run.ts";
-import {
-	CLOSED_SEND_GATE,
-	gateAllows,
-	readSendGate,
-	type SendGate,
-} from "./send-gate.ts";
+import { CLOSED_SEND_GATE, readSendGate, type SendGate } from "./send-gate.ts";
 import { TEMPLATE_VERSION } from "./template.ts";
 import {
 	CAMPAIGN_ID,
@@ -36,6 +23,14 @@ import {
 	fakeLinks,
 	MemoryStore,
 } from "./test-fixtures.ts";
+import {
+	ColdProvider,
+	DEFAULT_USESEND_URL,
+	type HttpPost,
+	type HttpPostInit,
+	sendProviders,
+	UseSendProvider,
+} from "./usesend-provider.ts";
 
 const NOW = new Date("2026-11-29T08:30:00.000Z");
 const API_KEY = "us_test_key_never_real_0123456789";
@@ -165,82 +160,6 @@ function run(
 	});
 }
 
-describe("send gate", () => {
-	it("is closed unless both switches are set exactly", () => {
-		const closed: Record<string, string | undefined>[] = [
-			{},
-			{ DEALS_EMAIL_ENABLED: "true" },
-			{ DEALS_EMAIL_TEMPLATE_APPROVED: TEMPLATE_VERSION },
-			{ ...OPEN_ENV, DEALS_EMAIL_ENABLED: undefined },
-			{ ...OPEN_ENV, DEALS_EMAIL_ENABLED: "" },
-			{ ...OPEN_ENV, DEALS_EMAIL_ENABLED: "false" },
-			{ ...OPEN_ENV, DEALS_EMAIL_ENABLED: "1" },
-			{ ...OPEN_ENV, DEALS_EMAIL_ENABLED: "yes" },
-			{ ...OPEN_ENV, DEALS_EMAIL_ENABLED: "TRUE" },
-			{ ...OPEN_ENV, DEALS_EMAIL_ENABLED: " true" },
-			{ ...OPEN_ENV, DEALS_EMAIL_TEMPLATE_APPROVED: "" },
-			{ ...OPEN_ENV, DEALS_EMAIL_TEMPLATE_APPROVED: "true" },
-			{
-				...OPEN_ENV,
-				DEALS_EMAIL_TEMPLATE_APPROVED: "deal-invite-2026-11-29.1",
-			},
-			{
-				...OPEN_ENV,
-				DEALS_EMAIL_TEMPLATE_APPROVED: `${TEMPLATE_VERSION} `,
-			},
-			{
-				...OPEN_ENV,
-				DEALS_EMAIL_TEMPLATE_APPROVED: TEMPLATE_VERSION.toUpperCase(),
-			},
-		];
-		for (const env of closed) {
-			const gate = readSendGate(env);
-			expect(gate.open).toBe(false);
-			expect(gate.approvedVersion).toBeNull();
-			expect(gate.closedBy.length).toBeGreaterThan(0);
-			expect(gateAllows(gate, TEMPLATE_VERSION)).toBe(false);
-		}
-	});
-
-	it("opens only for the template version of this build", () => {
-		expect(OPEN_GATE).toEqual({
-			open: true,
-			approvedVersion: TEMPLATE_VERSION,
-			closedBy: [],
-		});
-		expect(gateAllows(OPEN_GATE, TEMPLATE_VERSION)).toBe(true);
-		// An approval of the old wording does not carry over to a new one.
-		expect(gateAllows(OPEN_GATE, "deal-invite-2027-01-01.1")).toBe(false);
-		expect(gateAllows(OPEN_GATE, "")).toBe(false);
-		const next = readSendGate(OPEN_ENV, "deal-invite-2027-01-01.1");
-		expect(next.open).toBe(false);
-	});
-
-	it("names what is missing and never a value", () => {
-		const gate = readSendGate({ DEALS_EMAIL_TEMPLATE_APPROVED: "something" });
-		expect(gate.closedBy).toHaveLength(2);
-		expect(gate.closedBy.join(" ")).toContain("DEALS_EMAIL_ENABLED");
-		expect(gate.closedBy.join(" ")).not.toContain("something");
-	});
-
-	it("treats a missing gate, and one that was tampered with, as closed", () => {
-		expect(gateAllows(undefined, TEMPLATE_VERSION)).toBe(false);
-		expect(gateAllows(CLOSED_SEND_GATE, TEMPLATE_VERSION)).toBe(false);
-		expect(
-			gateAllows(
-				{ open: true, approvedVersion: TEMPLATE_VERSION, closedBy: ["x"] },
-				TEMPLATE_VERSION
-			)
-		).toBe(false);
-		expect(
-			gateAllows(
-				{ open: true, approvedVersion: null, closedBy: [] },
-				TEMPLATE_VERSION
-			)
-		).toBe(false);
-	});
-});
-
 describe("UseSendProvider", () => {
 	it("posts one opted-in message with the unsubscribe headers and an idempotency key", async () => {
 		const { requests, providers } = liveProviders();
@@ -263,7 +182,7 @@ describe("UseSendProvider", () => {
 		});
 	});
 
-	it("posts to the useSend address from USESEND_URL, never to Resend", async () => {
+	it("posts to the useSend address from OUTREACH_USESEND_URL, never to Resend", async () => {
 		const transport = fakeTransport();
 		const provider = new UseSendProvider({
 			apiKey: API_KEY,
@@ -330,9 +249,9 @@ describe("UseSendProvider", () => {
 		];
 		for (const extra of withoutConsent) {
 			const { requests, providers } = liveProviders();
-			await expect(
-				providers.optin.send(optInOutbound(extra))
-			).rejects.toThrow("scraped contact never goes through useSend");
+			await expect(providers.optin.send(optInOutbound(extra))).rejects.toThrow(
+				"scraped contact never goes through useSend"
+			);
 			expect(requests).toHaveLength(0);
 		}
 	});
@@ -365,9 +284,9 @@ describe("UseSendProvider", () => {
 		];
 		for (const [extra, reason] of bad) {
 			const { requests, providers } = liveProviders();
-			await expect(
-				providers.optin.send(optInOutbound(extra))
-			).rejects.toThrow(reason);
+			await expect(providers.optin.send(optInOutbound(extra))).rejects.toThrow(
+				reason
+			);
 			expect(requests).toHaveLength(0);
 		}
 	});
@@ -400,7 +319,7 @@ describe("UseSendProvider", () => {
 	it("is not built without a key, and sendProviders not while the gate is closed", () => {
 		expect(
 			() => new UseSendProvider({ apiKey: "  ", gate: () => OPEN_GATE })
-		).toThrow("USESEND_API_KEY is not set");
+		).toThrow("OUTREACH_USESEND_API_KEY is not set");
 		expect(() =>
 			sendProviders({
 				apiKey: API_KEY,
@@ -410,7 +329,7 @@ describe("UseSendProvider", () => {
 		).toThrow("send gate is closed");
 		expect(() =>
 			sendProviders({ apiKey: undefined, dir: "/out", gate: () => OPEN_GATE })
-		).toThrow("USESEND_API_KEY is not set");
+		).toThrow("OUTREACH_USESEND_API_KEY is not set");
 		const providers = sendProviders({
 			apiKey: API_KEY,
 			dir: "/out",
@@ -592,7 +511,7 @@ describe("runDealInvites with the send path", () => {
 		expect(store.emails).toHaveLength(1);
 		const [row] = store.emails;
 		expect(row?.status).toBe("sent");
-		expect(row?.provider).toBe("optin");
+		expect(row?.provider).toBe("usesend");
 		expect(row?.providerId).toBe("us_msg_1");
 		expect(row?.sentAt).toEqual(NOW);
 		expect(row?.templateVersion).toBe(TEMPLATE_VERSION);

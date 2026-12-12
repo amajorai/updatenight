@@ -29,11 +29,19 @@ import {
 } from "./route.ts";
 import { gateAllows, type SendGate } from "./send-gate.ts";
 
-/** The env name of the useSend key: the same key as every other mail. */
-export const USESEND_KEY_ENV = "USESEND_API_KEY";
-/** The env name of the useSend address. */
-export const USESEND_URL_ENV = "USESEND_URL";
-/** The self-hosted useSend instance, used when USESEND_URL is not set. */
+/**
+ * The env name of the useSend key of outreach mail. It is its own key, not
+ * the key of account mail, scoped to the outreach domain.
+ */
+export const USESEND_KEY_ENV = "OUTREACH_USESEND_API_KEY";
+/** The env name of the useSend address of outreach mail. */
+export const USESEND_URL_ENV = "OUTREACH_USESEND_URL";
+/**
+ * The env name of the From line of outreach mail (on hello.updatenight.com).
+ * When set it replaces the route's default From.
+ */
+export const USESEND_FROM_ENV = "OUTREACH_EMAIL_FROM";
+/** The self-hosted useSend instance, used when OUTREACH_USESEND_URL is not set. */
 export const DEFAULT_USESEND_URL = "https://send.amajor.ai";
 /** The send endpoint, under the useSend address. */
 export const USESEND_EMAILS_PATH = "/api/v1/emails";
@@ -41,7 +49,7 @@ export const USESEND_EMAILS_PATH = "/api/v1/emails";
 const TRAILING_SLASHES = /\/+$/;
 
 /** The full send URL for a useSend address (blank means the default). */
-export function useSendEmailsUrl(url?: string): string {
+export function sendEmailsUrl(url?: string): string {
 	const base = (url?.trim() || DEFAULT_USESEND_URL).replace(
 		TRAILING_SLASHES,
 		""
@@ -79,7 +87,7 @@ export interface UseSendProviderOptions {
 	/** Read again before every send, so closing a switch stops a run. */
 	gate: () => SendGate;
 	post?: HttpPost;
-	/** The useSend address (USESEND_URL); blank means the default. */
+	/** The useSend address (OUTREACH_USESEND_URL); blank means the default. */
 	url?: string;
 }
 
@@ -108,7 +116,7 @@ export class UseSendProvider implements EmailProvider {
 			throw new Error(`${USESEND_KEY_ENV} is not set`);
 		}
 		this.apiKey = apiKey;
-		this.endpoint = useSendEmailsUrl(options.url);
+		this.endpoint = sendEmailsUrl(options.url);
 		this.gate = options.gate;
 		this.post = options.post ?? networkPost;
 	}
@@ -196,7 +204,7 @@ export interface SendProviderOptions {
 	files?: FileWriter;
 	gate: () => SendGate;
 	post?: HttpPost;
-	/** The useSend address (USESEND_URL); blank means the default. */
+	/** The useSend address (OUTREACH_USESEND_URL); blank means the default. */
 	url?: string;
 }
 

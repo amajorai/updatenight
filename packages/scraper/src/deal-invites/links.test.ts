@@ -8,6 +8,7 @@ import {
 	type DealInvitesCommandOptions,
 	planDealInvitesCommand,
 } from "./command.ts";
+import { DEFAULT_DEAL_INVITE_CONFIG } from "./config.ts";
 import {
 	DEFAULT_API_URL,
 	publicOrigin,
@@ -231,7 +232,7 @@ describe("planDealInvitesCommand", () => {
 		DEALS_EMAIL_ENABLED: "true",
 		DEALS_EMAIL_TEMPLATE_APPROVED: TEMPLATE_VERSION,
 		DEALS_TOKEN_SECRET: SECRET,
-		USESEND_API_KEY: "us_test_key_never_real_0123456789",
+		OUTREACH_USESEND_API_KEY: "us_test_key_never_real_0123456789",
 		DATABASE_URL: LOCAL_DB,
 	};
 
@@ -365,10 +366,38 @@ describe("planDealInvitesCommand", () => {
 		expect(() =>
 			planDealInvitesCommand(
 				DELIVER,
-				{ ...OPEN, USESEND_API_KEY: "" },
+				{ ...OPEN, OUTREACH_USESEND_API_KEY: "" },
 				"/out"
 			)
-		).toThrow("USESEND_API_KEY");
+		).toThrow("OUTREACH_USESEND_API_KEY is not set");
+		// The key of account mail is not the outreach key.
+		const { OUTREACH_USESEND_API_KEY: outreachKey, ...withoutOutreach } = OPEN;
+		expect(() =>
+			planDealInvitesCommand(
+				DELIVER,
+				{ ...withoutOutreach, USESEND_API_KEY: outreachKey },
+				"/out"
+			)
+		).toThrow("OUTREACH_USESEND_API_KEY is not set");
+	});
+
+	it("sends from OUTREACH_EMAIL_FROM when it is set, else the default", () => {
+		const from = "Update Night <deals@hello.updatenight.com>";
+		expect(
+			planDealInvitesCommand(DELIVER, OPEN, "/out").config.fromByRoute.optin
+		).toBe(DEFAULT_DEAL_INVITE_CONFIG.fromByRoute.optin);
+		const plan = planDealInvitesCommand(
+			DELIVER,
+			{ ...OPEN, OUTREACH_EMAIL_FROM: ` ${from} ` },
+			"/out"
+		);
+		expect(plan.config.fromByRoute.optin).toBe(from);
+		expect(plan.config.fromByRoute.cold).toBe(
+			DEFAULT_DEAL_INVITE_CONFIG.fromByRoute.cold
+		);
+		expect(DEFAULT_DEAL_INVITE_CONFIG.fromByRoute.optin).toContain(
+			"@hello.updatenight.com>"
+		);
 	});
 
 	it("never prints a secret in its notes", () => {
@@ -377,7 +406,7 @@ describe("planDealInvitesCommand", () => {
 				" "
 			);
 			expect(notes).not.toContain(SECRET);
-			expect(notes).not.toContain(OPEN.USESEND_API_KEY);
+			expect(notes).not.toContain(OPEN.OUTREACH_USESEND_API_KEY);
 		}
 	});
 });

@@ -1,7 +1,17 @@
 import { serverSiteUrl } from "@updatenight/env/site";
 import type { User } from "@updatenight/types";
-import { stableKey } from "./provider.ts";
-import { deliver, type SendOptions, type SendResult } from "./send.ts";
+import {
+	type ProviderDeps,
+	sendWithUseSend,
+	stableKey,
+	type UseSendConfig,
+} from "./provider.ts";
+import {
+	deliver,
+	readUseSendConfig,
+	type SendOptions,
+	type SendResult,
+} from "./send.ts";
 import { type DigestItem, renderDigest } from "./templates/digest.tsx";
 import { renderFoundingThankYou } from "./templates/founding-thank-you.tsx";
 import { renderMagicLink } from "./templates/magic-link.tsx";
@@ -161,22 +171,37 @@ export async function sendOrganizationInvitation(
 export const TEAM_INBOX = "hello@updatenight.com";
 
 /**
- * A plain text notice to the team, such as a new sponsor to review. A reply
- * goes to `replyTo` when one is given. Throws when the mail was not sent.
+ * A plain text notice to the team, such as a new sponsor to review, sent
+ * through useSend like every other mail (USESEND_API_KEY, USESEND_URL,
+ * EMAIL_FROM). A reply goes to `replyTo` when one is given, else to
+ * EMAIL_REPLY_TO. Throws when the mail was not sent, also when no key is set.
  */
-export async function sendTeamNotice(notice: {
-	replyTo?: string;
-	subject: string;
-	text: string;
-}): Promise<void> {
-	const { error } = await resend.emails.send({
-		from: FROM,
-		to: TEAM_INBOX,
-		subject: notice.subject,
-		text: notice.text,
-		...(notice.replyTo ? { replyTo: notice.replyTo } : {}),
-	});
-	if (error) {
-		throw new Error(`The notice was not sent: ${error.name}`);
+export async function sendTeamNotice(
+	notice: {
+		replyTo?: string;
+		subject: string;
+		text: string;
+	},
+	{
+		config = readUseSendConfig(),
+		...deps
+	}: ProviderDeps & {
+		config?: UseSendConfig;
+	} = {}
+): Promise<void> {
+	const result = await sendWithUseSend(
+		{
+			idempotencyKey: stableKey("team-notice", notice.subject, notice.text),
+			subject: notice.subject,
+			template: "team-notice",
+			text: notice.text,
+			to: TEAM_INBOX,
+			...(notice.replyTo ? { replyTo: notice.replyTo } : {}),
+		},
+		config,
+		deps
+	);
+	if (result.status !== "sent") {
+		throw new Error(`The notice was not sent: ${result.reason}`);
 	}
 }
