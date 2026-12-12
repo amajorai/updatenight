@@ -35,9 +35,9 @@ function NewPostsPill({ authors, busy, count, onShow }: PillProps) {
 			}}
 			type="button"
 		>
-			<ArrowUp aria-hidden="true" className="size-4" />
+			<ArrowUp aria-hidden="true" className="size-4 shrink-0" />
 			{authors.length > 0 && (
-				<span aria-hidden="true" className="flex -space-x-1.5">
+				<span aria-hidden="true" className="flex shrink-0 -space-x-1.5">
 					{authors.map((author) => (
 						<UserAvatar
 							className="size-6 ring-2 ring-foreground"
@@ -88,7 +88,7 @@ export function TabsWithNewPosts({
 			<div className="relative w-fit" ref={row}>
 				{children}
 				{placement === "beside" && (
-					<div className="absolute top-0 left-[calc(100%+16px)] flex h-10 items-center">
+					<div className="absolute top-0 left-[calc(100%+16px)] flex h-10 w-max items-center">
 						{pill}
 					</div>
 				)}
