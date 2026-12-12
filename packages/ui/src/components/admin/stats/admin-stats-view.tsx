@@ -144,10 +144,11 @@ function Summary({
 				{dot && <span className={cn("size-2 shrink-0 rounded-full", dot)} />}
 				{label}
 			</span>
-			<span className="mt-1 text-[15px] text-foreground/55 tabular-nums">
+			<span className="mt-1 text-foreground/55 text-sm tabular-nums sm:text-[15px]">
 				{plural(totals.uniqueViewers, "unique viewer", "unique viewers")}
 			</span>
-			<span className="mt-4 text-[34px] text-foreground tabular-nums leading-none tracking-[-0.03em] sm:text-[40px]">
+			{/* At the bottom, so the figures of a row line up when a line wraps. */}
+			<span className="mt-auto pt-4 text-[34px] text-foreground tabular-nums leading-none tracking-[-0.03em] sm:text-[40px]">
 				{n(totals.views)}
 			</span>
 		</div>
@@ -298,12 +299,17 @@ function TopList({
 										{item.title}
 									</Link>
 									<p className="mt-0.5 text-foreground/55 text-sm tabular-nums">
-										{plural(
-											item.uniqueViewers,
-											"unique viewer",
-											"unique viewers"
-										)}
-										, {n(item.allTimeViews)} all time
+										<span className="whitespace-nowrap">
+											{plural(
+												item.uniqueViewers,
+												"unique viewer",
+												"unique viewers"
+											)}
+											,
+										</span>{" "}
+										<span className="whitespace-nowrap">
+											{n(item.allTimeViews)} all time
+										</span>
 									</p>
 								</div>
 								<span className="shrink-0 pt-px text-right text-[15px] text-foreground tabular-nums">

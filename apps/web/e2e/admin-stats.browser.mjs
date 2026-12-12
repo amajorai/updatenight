@@ -195,6 +195,7 @@ const CASES = [
 				await shoot(page, `${label}-${days}`, true);
 				if (days === 30) {
 					await assertDayTooltip(page, `${label}-${days}`);
+					await settle(page);
 					await shoot(page, `${label}-${days}-tooltip`);
 				}
 				await shootLists(page, `${label}-${days}`);
