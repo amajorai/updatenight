@@ -10,8 +10,14 @@ describe("oEmbed format", () => {
 		expect(parseOEmbedFormat("")).toBe("json");
 		expect(parseOEmbedFormat("json")).toBe("json");
 		expect(parseOEmbedFormat("xml")).toBe("xml");
-		expect(parseOEmbedFormat("XML")).toBeNull();
 		expect(parseOEmbedFormat("yaml")).toBeNull();
+		expect(parseOEmbedFormat("xmlx")).toBeNull();
+	});
+
+	test("ignores case and surrounding spaces", () => {
+		expect(parseOEmbedFormat("XML")).toBe("xml");
+		expect(parseOEmbedFormat(" Xml ")).toBe("xml");
+		expect(parseOEmbedFormat("JSON")).toBe("json");
 	});
 });
 

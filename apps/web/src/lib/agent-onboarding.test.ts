@@ -3,6 +3,7 @@ import {
 	AGENT_CLIENTS,
 	agentPrompt,
 	agentSetup,
+	llmsTxtUrl,
 	MCP_SERVER_NAME,
 	mcpUrl,
 } from "./agent-onboarding";
@@ -19,6 +20,14 @@ describe("mcpUrl", () => {
 	test("falls back to the public API host", () => {
 		expect(mcpUrl("")).toBe(URL_);
 		expect(mcpUrl("  ")).toBe(URL_);
+	});
+});
+
+describe("llmsTxtUrl", () => {
+	test("is the site's /llms.txt without a doubled slash", () => {
+		const llms = "https://app.updatenight.com/llms.txt";
+		expect(llmsTxtUrl("https://app.updatenight.com")).toBe(llms);
+		expect(llmsTxtUrl("https://app.updatenight.com/")).toBe(llms);
 	});
 });
 

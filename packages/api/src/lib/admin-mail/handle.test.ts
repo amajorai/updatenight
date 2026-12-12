@@ -22,6 +22,14 @@ const REQUIRED_RESERVED = [
 	"hello",
 	"team",
 	"billing",
+	"mailer-daemon",
+	"dmarc",
+	"sales",
+	"marketing",
+	"press",
+	"contact",
+	"outreach",
+	"www",
 ];
 
 describe("checkHandle", () => {

@@ -216,9 +216,19 @@ export async function saveMail(
 			ruleId,
 		});
 	} catch (error) {
-		// Another admin took the handle in the meantime: the new rule goes.
+		// Another admin took the handle in the meantime. Cloudflare goes back
+		// to what is stored: a new rule goes, an updated one is put back.
 		if (created) {
 			await client.deleteRule(ruleId).catch(() => undefined);
+		} else if (existing) {
+			await client
+				.updateRule(
+					ruleId,
+					existing.handle,
+					mailAddress(existing.handle),
+					existing.destination
+				)
+				.catch(() => undefined);
 		}
 		if (error instanceof HandleTakenError) {
 			return { ok: false, status: 409, error: error.message };
