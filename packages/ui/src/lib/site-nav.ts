@@ -61,8 +61,14 @@ export interface FooterColumn {
 	title: string;
 }
 
-/** The footer's link lists. `docsHref` is where the docs site lives. */
-export function footerColumns(docsHref: string): readonly FooterColumn[] {
+/**
+ * The footer's link lists. `docsHref` is where the docs site lives; `ads`
+ * shows the Advertise link, off while the advertising plans are switched off.
+ */
+export function footerColumns(
+	docsHref: string,
+	{ ads = false }: { ads?: boolean } = {}
+): readonly FooterColumn[] {
 	return [
 		{
 			title: "Catalog",
@@ -77,7 +83,7 @@ export function footerColumns(docsHref: string): readonly FooterColumn[] {
 			title: "Company",
 			items: [
 				{ label: "Pricing", href: "/pricing" },
-				{ label: "Advertise", href: "/advertise" },
+				...(ads ? [{ label: "Advertise", href: "/advertise" }] : []),
 				{ label: "Brand kit", href: "/brand" },
 				{ label: "Docs", href: docsHref },
 				{

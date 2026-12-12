@@ -130,6 +130,8 @@ describe("sitemap items", () => {
 		const paths = STATIC_SITEMAP_PATHS.map((item) => item.path);
 		expect(paths).toContain("/");
 		expect(paths).toContain("/directory");
+		// The advertising plans are off unless their flag is set.
+		expect(paths).not.toContain("/advertise");
 		for (const path of ["/search", "/admin", "/account", "/login", "/ai"]) {
 			expect(paths).not.toContain(path);
 		}

@@ -31,6 +31,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
+import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
 import { authClient } from "@/src/lib/auth-client";
 import { purgeUserData } from "@/src/lib/offline/messages";
@@ -82,7 +83,9 @@ function menuSections(
 		own,
 		[
 			{ href: "/pricing", icon: Sparkles, label: "Get Pro", strong: true },
-			{ href: "/advertise", icon: Megaphone, label: "Advertise" },
+			...(ADS_ENABLED
+				? [{ href: "/advertise", icon: Megaphone, label: "Advertise" }]
+				: []),
 			{ href: "/account/referrals", icon: Gift, label: "Invite friends" },
 		],
 		[

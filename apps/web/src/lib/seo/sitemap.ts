@@ -1,3 +1,4 @@
+import { ADS_ENABLED } from "../ads-flag";
 import { COMMUNITY_INDEXABLE } from "./metadata";
 import { SITEMAP_EXTRA, type SitemapExtraEntry } from "./sitemap-extra";
 import { escapeXml } from "./xml";
@@ -52,7 +53,8 @@ export const STATIC_SITEMAP_PATHS: SitemapPath[] = [
 	{ path: "/publishers", priority: "0.8" },
 	{ path: "/deals", priority: "0.8" },
 	{ path: "/pricing", priority: "0.7" },
-	{ path: "/advertise", priority: "0.5" },
+	// The plans page answers 404 while advertising is switched off.
+	...(ADS_ENABLED ? [{ path: "/advertise", priority: "0.5" }] : []),
 	{ path: "/brand", priority: "0.4" },
 ];
 

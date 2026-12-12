@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomeRail } from "./home-rail";
+import { SponsorCard } from "./home-rail-widgets";
 
 const EMPTY = {
 	events: [],
@@ -14,10 +15,10 @@ const EMPTY = {
 };
 
 describe("home rail", () => {
-	test("with no data it shows only the offer of the sponsor place", () => {
+	test("with no data and the plans off it shows nothing", () => {
 		const html = renderToStaticMarkup(<HomeRail {...EMPTY} />);
-		expect(html).toContain("Advertise on Update Night");
-		expect(html).toContain('href="/advertise"');
+		expect(html).not.toContain("Advertise on Update Night");
+		expect(html).not.toContain('href="/advertise"');
 		expect(html).not.toContain("Tools");
 		expect(html).not.toContain("Top news sources");
 		expect(html).not.toContain("Most starred");
@@ -54,6 +55,27 @@ describe("home rail", () => {
 		expect(html).not.toContain("Advertise on Update Night");
 		expect(html).toContain('href="https://acme.dev/"');
 		expect(html).toContain('rel="sponsored noopener noreferrer"');
+		// The plans are off, so the paid card has no link to them.
+		expect(html).not.toContain('href="/advertise"');
+	});
+
+	test("with the plans on, the empty place offers itself", () => {
+		const html = renderToStaticMarkup(
+			<SponsorCard adsEnabled sponsor={null} />
+		);
+		expect(html).toContain("Advertise on Update Night");
+		expect(html).toContain('href="/advertise"');
+	});
+
+	test("with the plans on, a paid sponsor links to the plans too", () => {
+		const html = renderToStaticMarkup(
+			<SponsorCard
+				adsEnabled
+				sponsor={{ cta: "Try Acme", href: "https://acme.dev/", name: "Acme" }}
+			/>
+		);
+		expect(html).toContain('href="/advertise"');
+		expect(html).toContain('href="https://acme.dev/"');
 	});
 
 	test("the news and directory blocks link to their pages", () => {
