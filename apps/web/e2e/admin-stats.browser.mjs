@@ -45,6 +45,7 @@ const number = new Intl.NumberFormat("en-US");
 const POST_VIEWS_TITLE = `${STATS_POST_VIEWS} views`;
 // 1234 views read "1.2K" next to the eye.
 const COMPACT_POST_VIEWS = /^1\.2K\b/;
+const UNIQUE_VIEWERS = /^[\d,]+ unique viewers?$/;
 
 /** Opens a page of one role in one viewport and theme, and keeps its errors. */
 async function openPage(role, viewportName, theme, path) {
@@ -145,6 +146,34 @@ async function assertStatsPage(page, days, label) {
 	await assertNoSideScroll(page, label);
 }
 
+/** Hovering the chart shows the day with its views per kind. */
+async function assertDayTooltip(page, label) {
+	const chart = page.locator('[data-slot="chart"][role="img"]');
+	await chart.scrollIntoViewIfNeeded();
+	const box = await chart.boundingBox();
+	assert.ok(box, `${label}: chart box`);
+	await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5);
+	const tooltip = page.locator(".recharts-tooltip-wrapper");
+	await tooltip.getByText(UNIQUE_VIEWERS).waitFor();
+	for (const kind of ["Entries", "Posts", "News"]) {
+		await tooltip.getByText(kind, { exact: true }).waitFor();
+	}
+}
+
+/** The top lists are below the fold: one shot of each end. */
+async function shootLists(page, label) {
+	if (!SHOTS) {
+		return;
+	}
+	await page.mouse.move(0, 0);
+	await page.getByText("Top entries", { exact: true }).scrollIntoViewIfNeeded();
+	await settle(page);
+	await shoot(page, `${label}-lists`);
+	await page.getByText("Top news", { exact: true }).scrollIntoViewIfNeeded();
+	await settle(page);
+	await shoot(page, `${label}-lists-end`);
+}
+
 const CASES = [
 	{
 		name: "admin-stats",
@@ -154,6 +183,7 @@ const CASES = [
 			await assertStatsPage(page, 7, `${label}-7`);
 			await settle(page);
 			await shoot(page, `${label}-7`, true);
+			await shootLists(page, `${label}-7`);
 			for (const days of [30, 90]) {
 				await page
 					.locator('nav[aria-label="Range"]')
@@ -163,6 +193,11 @@ const CASES = [
 				await assertStatsPage(page, days, `${label}-${days}`);
 				await settle(page);
 				await shoot(page, `${label}-${days}`, true);
+				if (days === 30) {
+					await assertDayTooltip(page, `${label}-${days}`);
+					await shoot(page, `${label}-${days}-tooltip`);
+				}
+				await shootLists(page, `${label}-${days}`);
 			}
 		},
 	},
