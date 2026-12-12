@@ -25,3 +25,20 @@ describe("the account menu and the advertising plans", () => {
 		}
 	});
 });
+
+describe("the account menu and the rail", () => {
+	test("the rail's menu has the Profile and Docs rows the rail left out", () => {
+		const rows = hrefs(false, "chip", false);
+		expect(rows[0]).toBe("/profile");
+		expect(rows).toContain("/docs");
+		// Saved is a row of the rail, so its menu does not repeat it.
+		expect(rows).not.toContain("/library");
+	});
+
+	test("the other menus keep Saved; only the phone's leaves Docs to Browse", () => {
+		expect(hrefs(false, "avatar", false)).toContain("/library");
+		expect(hrefs(false, "tab", false)).toContain("/library");
+		expect(hrefs(false, "avatar", false)).toContain("/docs");
+		expect(hrefs(false, "tab", false)).not.toContain("/docs");
+	});
+});

@@ -154,7 +154,7 @@ export function isAnyActive(
  * which is heavier too.
  *
  * A window under 860px tall (most laptops) gets 44px rows, so the whole list
- * and its action fit with room between the runs and nothing is cut off.
+ * and its action fit and nothing is cut off.
  *
  * The word is 18px semibold where titan.tf has 19px bold. Geist's small
  * letters are about 7% taller than Hanken Grotesk's and its bold is wider and
@@ -187,21 +187,14 @@ export const RAIL_SECONDARY =
 	"mt-2 flex h-11 w-full max-w-[220px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-frame px-3 font-medium text-[15px] text-foreground outline-none [&>span:first-child]:hidden min-[1400px]:[&>span:first-child]:flex transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
- * A run of rail lines that belong together (the sections, the tools, what is
- * yours). The gaps between the runs break the list up, so it does not read
- * as one block of a dozen equal lines. A run with nothing in it takes no room.
- */
-export const RAIL_GROUP =
-	"flex shrink-0 flex-col items-stretch gap-0.5 empty:hidden";
-
-/**
- * The rail's list of runs. When the window is too short for it, the list
+ * The rail's list: one even column of lines, 2px apart, with no runs and no
+ * wider gaps between them. When the window is too short for it, the list
  * scrolls by itself, with no bar, and its edges fade where rows go on past
  * them (`rail-list`, apps/web/src/styles/rail.css). It never scrolls
  * sideways: the words of the closed rail wait past its right edge.
  */
 export const RAIL_LIST =
-	"rail-list flex min-h-0 flex-col items-stretch gap-2.5 overflow-y-auto overflow-x-hidden pt-2 [scrollbar-width:none] [@media(min-height:860px)]:gap-3.5";
+	"rail-list flex min-h-0 flex-col items-stretch gap-0.5 overflow-y-auto overflow-x-hidden pt-2 [scrollbar-width:none]";
 
 /**
  * The rail's main action (Post, Sign in): an ink circle with its icon at
