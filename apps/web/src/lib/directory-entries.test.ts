@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
 	type ApiEntry,
+	categorySponsorsOf,
 	componentsQuery,
 	entriesQuery,
 	sortDirectoryPage,
@@ -107,5 +108,30 @@ describe("the list of every component", () => {
 		expect(
 			toListedComponent({ ...component, library: { name: "Magic UI" } }).library
 		).toBeNull();
+	});
+});
+
+describe("the category sponsors of a kind", () => {
+	const sponsor: ApiEntry = {
+		_id: "s1",
+		kind: "tool",
+		slug: "vector",
+		name: "Vector",
+		tagline: "Search for agents",
+		pricing: "free",
+	};
+
+	it("are shown, marked as sponsored, on the plain list of the kind", () => {
+		const shown = categorySponsorsOf({ items: [], sponsored: [sponsor] }, {});
+		expect(shown.map((entry) => [entry._id, entry.sponsored])).toEqual([
+			["s1", true],
+		]);
+	});
+
+	it("are not shown over a search or a category", () => {
+		const list = { items: [], sponsored: [sponsor] };
+		expect(categorySponsorsOf(list, { q: "vector" })).toEqual([]);
+		expect(categorySponsorsOf(list, { category: "voice" })).toEqual([]);
+		expect(categorySponsorsOf({ items: [] }, {})).toEqual([]);
 	});
 });
