@@ -141,8 +141,11 @@ export function isAnyActive(
 
 /**
  * One line of the rail, set like the titan.tf rail: a 48px box with the icon
- * in its middle, then the word in full ink on a 48px row. Hover is the pill
- * at 60%; the current page is heavier on the full pill.
+ * in its middle, then the word in full ink on a 48px row. The word only shows
+ * in the open rail (`rail-label`). The row's shape (`rail-row`,
+ * apps/web/src/styles/rail.css) is a circle around the icon at rest and a
+ * pill around the row when open: 60% on hover, full on the current page,
+ * which is heavier too.
  *
  * A window under 860px tall (most laptops) gets 44px rows, so the whole list
  * and its action fit with room between the runs and nothing is cut off.
@@ -153,7 +156,7 @@ export function isAnyActive(
  * the letters are the height of titan.tf's and the row keeps its air.
  */
 export const RAIL_ITEM =
-	"flex h-11 w-fit max-w-full shrink-0 cursor-pointer [@media(min-height:860px)]:h-12 items-center rounded-full pr-5 text-[18px] text-foreground leading-6 outline-none transition-colors duration-150 hover:bg-frame/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:bg-frame aria-[current=page]:font-semibold";
+	"rail-row h-11 shrink-0 cursor-pointer [@media(min-height:860px)]:h-12 text-[18px] text-foreground leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:font-semibold";
 
 /** The 48px box that holds a rail line's icon. */
 export const RAIL_ICON_BOX =
@@ -188,32 +191,44 @@ export const RAIL_GROUP =
 /**
  * The rail's list of runs. When the window is too short for it, the list
  * scrolls by itself, with no bar, and its edges fade where rows go on past
- * them (`rail-list`, apps/web/src/styles/rail.css).
+ * them (`rail-list`, apps/web/src/styles/rail.css). It never scrolls
+ * sideways: the words of the closed rail wait past its right edge.
  */
 export const RAIL_LIST =
-	"rail-list flex min-h-0 flex-col items-stretch gap-2.5 overflow-y-auto pt-2 [scrollbar-width:none] [@media(min-height:860px)]:gap-3.5";
+	"rail-list flex min-h-0 flex-col items-stretch gap-2.5 overflow-y-auto overflow-x-hidden pt-2 [scrollbar-width:none] [@media(min-height:860px)]:gap-3.5";
 
 /**
- * The rail's main action (Post, Sign in). As wide as its word needs, not as
- * wide as the rail: a full-width white bar marked the column's right edge and
+ * The rail's main action (Post, Sign in): an ink circle with its icon at
+ * rest, which opens into a pill with its word. As wide as its word needs, not
+ * as wide as the rail: a full-width bar marked the column's right edge and
  * boxed the list in.
  */
 export const RAIL_ACTION =
-	"flex h-12 w-fit min-w-[148px] items-center justify-center rounded-full bg-foreground px-9 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+	"flex h-12 w-fit max-w-full items-center overflow-hidden rounded-full bg-foreground font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /**
- * The rail itself: sticky on the left from 1024px, at the left edge of the
- * window. It stays 216px wide until 1400px, so on a laptop the right column
- * keeps its full 350px. From 1700px it stands 40px in from the edge, as on
- * titan.tf, so it does not hug the glass of a big screen, and is 24px wider
- * to keep the same room for its rows and the account name.
+ * The rail's place in the page: a column as wide as the closed rail (the
+ * icons and the gap to the screen edge, `--rail-pad`), sticky at the left
+ * edge of the window from 1024px. The rail itself (RAIL_PANEL) lies in it and
+ * opens over the page, so the page never moves when it does.
  */
 export const RAIL_ASIDE =
-	"sticky top-0 hidden h-[var(--rail-height,100svh)] w-[216px] shrink-0 flex-col items-stretch self-start px-3 pt-3 pb-4 lg:flex min-[1400px]:w-[275px] min-[1400px]:px-4 min-[1700px]:w-[299px] min-[1700px]:pl-10";
+	"sticky top-0 z-40 hidden h-[var(--rail-height,100svh)] w-[calc(var(--rail-pad,1rem)+4rem)] shrink-0 self-start lg:block";
 
-/** The round logo button at the top of the rail. */
+/**
+ * The rail: icons at rest, and its words while the pointer or the keyboard is
+ * in it (`rail`, apps/web/src/styles/rail.css). From 1700px it stands 40px in
+ * from the edge, as on titan.tf, so it does not hug the glass of a big screen.
+ */
+export const RAIL_PANEL =
+	"rail absolute inset-y-0 left-0 flex flex-col items-stretch pt-3 pb-4";
+
+/**
+ * The logo at the top of the rail: the mark in a 48px box over the column of
+ * icons, with the name beside it in the open rail.
+ */
 export const RAIL_LOGO =
-	"flex size-12 shrink-0 items-center justify-center rounded-full outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring";
+	"flex h-12 w-fit max-w-full shrink-0 items-center rounded-full outline-none transition-colors hover:bg-frame focus-visible:ring-2 focus-visible:ring-ring";
 
 /** A tab of the phone bar. */
 export const TAB_ITEM =

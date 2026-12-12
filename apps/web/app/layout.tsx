@@ -143,19 +143,20 @@ export default async function RootLayout({
 									    so it only keeps clear of the phone's own edges, and no scrollbar room,
 									    so its form is in the exact middle of the window. */}
 									<main className="flex w-full flex-1 flex-col overflow-y-auto overflow-x-hidden pb-24 [scrollbar-gutter:stable] group-data-[shell=admin]/shell:pt-16 group-data-[shell=bare]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=site]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=bare]/shell:pb-[env(safe-area-inset-bottom)] group-data-[shell=admin]/shell:md:pb-0 group-data-[shell=site]/shell:lg:pb-0 group-data-[shell=bare]/shell:[scrollbar-gutter:auto]">
-										{/* The rail sits at the left edge of the window, as on
-										    titan.tf, and the page keeps its own width (1165px
-										    from 1400px). In a window wider than rail plus page,
-										    the row keeps room on the right, up to the rail's
-										    own width (275px, 299px from 1700px), so the page
-										    comes to rest in the middle of the window and not
-										    off to the right of it. */}
-										<div className="flex w-full flex-1 [--rail:275px] group-data-[shell=site]/shell:lg:pr-[clamp(0px,calc(100%_-_1165px_-_var(--rail)),var(--rail))] min-[1700px]:[--rail:299px]">
+										{/* The rail sits at the left edge of the window and hides
+										    itself as on titan.tf: at rest it is a column of
+										    icons (`--rail`: 64px and its gap to the edge,
+										    `--rail-pad`, 16px and 40px from 1700px), and it
+										    opens over the page. The page keeps its own width
+										    (1165px at most). In a window wider than rail plus
+										    page, the row keeps the same room on the right, so
+										    the page rests in the middle of the window. */}
+										<div className="flex w-full flex-1 [--rail-pad:1rem] [--rail:calc(var(--rail-pad)+4rem)] group-data-[shell=site]/shell:lg:pr-[clamp(0px,calc(100%_-_1165px_-_var(--rail)),var(--rail))] min-[1700px]:[--rail-pad:2.5rem]">
 											<SiteRail
 												leaderboardOpen={leaderboardOpen}
 												signedInHint={signedInHint}
 											/>
-											<div className="flex min-w-0 flex-1 flex-col group-data-[shell=site]/shell:mx-auto group-data-[shell=site]/shell:min-[1400px]:max-w-[1165px]">
+											<div className="flex min-w-0 flex-1 flex-col group-data-[shell=site]/shell:mx-auto group-data-[shell=site]/shell:lg:max-w-[1165px]">
 												{children}
 												<FooterGate>
 													<Footer />
