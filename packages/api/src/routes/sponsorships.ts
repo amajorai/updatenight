@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { SponsorshipSlot } from "@updatenight/config";
-import { isDealSlot, SPONSORSHIP_TIERS } from "@updatenight/config";
+import { adsEnabled, isDealSlot, SPONSORSHIP_TIERS } from "@updatenight/config";
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -118,6 +118,11 @@ sponsorships.post("/checkout", async (c) => {
 		// The paid positions of a deal: sold to the merchant of a signed form
 		// link, and only while their own switch is on.
 		return dealSlotCheckout(c, raw);
+	}
+	if (!adsEnabled(process.env)) {
+		// The plans are switched off: nothing new is sold. Paid sponsorships
+		// keep running, and their onboarding form keeps working.
+		return c.json({ error: "Advertising is not open" }, 404);
 	}
 	const input = checkoutInput.safeParse(raw);
 	if (!input.success) {

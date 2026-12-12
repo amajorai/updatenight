@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { ADS_ENABLED } from "./ads-flag";
 import {
 	COMMUNITY_NAV,
+	FOOTER_COLUMNS,
+	footerColumns,
 	isActive,
 	isAnyActive,
 	isBarePage,
@@ -73,5 +76,30 @@ describe("isBarePage", () => {
 			expect(isBarePage(path)).toBe(false);
 		}
 		expect(isBarePage(null)).toBe(false);
+	});
+});
+
+describe("the footer and the advertising plans", () => {
+	function footerHrefs(columns: ReturnType<typeof footerColumns>) {
+		return columns.flatMap((column) => column.items.map((item) => item.href));
+	}
+
+	test("has no Advertise link while the plans are off", () => {
+		expect(footerHrefs(footerColumns("/docs"))).not.toContain("/advertise");
+		expect(footerHrefs(footerColumns("/docs", { ads: false }))).not.toContain(
+			"/advertise"
+		);
+	});
+
+	test("links to the plans while they are on", () => {
+		expect(footerHrefs(footerColumns("/docs", { ads: true }))).toContain(
+			"/advertise"
+		);
+	});
+
+	test("the footer in use follows the flag of this build", () => {
+		expect(footerHrefs(FOOTER_COLUMNS).includes("/advertise")).toBe(
+			ADS_ENABLED
+		);
 	});
 });

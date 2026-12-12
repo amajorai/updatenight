@@ -3,11 +3,12 @@ import {
 	isActive,
 	type NavItem,
 } from "@updatenight/ui/lib/site-nav";
+import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { DOCS_URL } from "@/src/lib/site";
 
 export * from "@updatenight/ui/lib/site-nav";
 
-export const FOOTER_COLUMNS = footerColumns(DOCS_URL);
+export const FOOTER_COLUMNS = footerColumns(DOCS_URL, { ads: ADS_ENABLED });
 
 /**
  * The token usage leaderboard. Only in the rail and the Browse sheet while

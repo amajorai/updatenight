@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 
 const originalCorsOrigin = process.env.CORS_ORIGIN;
+// The plans are sold only while advertising is switched on
+// (sponsorships-ads-off.test.ts covers it switched off).
+process.env.ADS_ENABLED = "true";
 const ENTRY_ID = "a".repeat(24);
 const OTHER_ENTRY_ID = "b".repeat(24);
 // Running sponsorships per slot, and per slot and kind ("starter:tool").
@@ -120,15 +123,11 @@ afterEach(() => {
 	mock.clearAllMocks();
 });
 
-function jsonBody(value: unknown): string {
-	return JSON.stringify(value);
-}
-
 function post(path: string, body: unknown): Response | Promise<Response> {
 	return sponsorships.request(path, {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: typeof body === "string" ? body : jsonBody(body),
+		body: typeof body === "string" ? body : JSON.stringify(body),
 	});
 }
 

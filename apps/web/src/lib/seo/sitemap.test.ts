@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { ADS_ENABLED } from "../ads-flag";
 import {
 	buildNewsSitemapXml,
 	NEWS_ITEM_PATH,
@@ -11,6 +12,7 @@ import {
 	parseSitemapId,
 	STATIC_SITEMAP_PATHS,
 	sitemapIds,
+	staticSitemapPaths,
 	toSitemapItems,
 } from "./sitemap";
 import { escapeXml } from "./xml";
@@ -130,9 +132,20 @@ describe("sitemap items", () => {
 		const paths = STATIC_SITEMAP_PATHS.map((item) => item.path);
 		expect(paths).toContain("/");
 		expect(paths).toContain("/directory");
+		// The advertising plans follow the flag of this build (off by default).
+		expect(paths.includes("/advertise")).toBe(ADS_ENABLED);
 		for (const path of ["/search", "/admin", "/account", "/login", "/ai"]) {
 			expect(paths).not.toContain(path);
 		}
+	});
+
+	test("the advertising plans are listed only while their flag is on", () => {
+		const off = staticSitemapPaths(false).map((item) => item.path);
+		const on = staticSitemapPaths(true).map((item) => item.path);
+		expect(off).not.toContain("/advertise");
+		expect(on).toContain("/advertise");
+		// Nothing else changes with the flag.
+		expect(on.filter((path) => path !== "/advertise")).toEqual(off);
 	});
 
 	test("SITEMAP_EXTRA entries keep their date and priority, paged", () => {

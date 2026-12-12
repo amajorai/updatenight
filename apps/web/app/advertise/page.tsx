@@ -1,8 +1,10 @@
 import { Card, CardContent } from "@updatenight/ui/components/card";
+import { redirect } from "next/navigation";
 import { AdvertiseClient } from "@/src/components/advertise-client";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { SeasonalDealBanner } from "@/src/components/seasonal-deal-banner";
+import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { advertiseMetadata } from "@/src/lib/seo/pages";
 import type { SlotsResponse } from "@/src/types/sponsorship";
 
@@ -30,6 +32,13 @@ async function fetchSlots(): Promise<SlotsResponse> {
 }
 
 export default async function AdvertisePage() {
+	// The plans are off until NEXT_PUBLIC_ADS_ENABLED is on (see ads-flag).
+	// Nothing on the site links here then, so an old bookmark or search
+	// result lands on the home page. The redirect is temporary, so the page
+	// can come back when the flag is turned on.
+	if (!ADS_ENABLED) {
+		redirect("/");
+	}
 	const slots = await fetchSlots();
 
 	return (

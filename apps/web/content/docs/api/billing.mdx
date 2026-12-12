@@ -139,6 +139,8 @@ POST /api/sponsorships/checkout
 
 The answer is `{ "url": "..." }`. Errors: `400` for an unknown or unsold placement or a missing `kind`, `409` when no place is free, `429` when too many checkouts were started, `502` `{ "error": "Checkout failed" }` when Polar did not start the checkout, and `503` `{ "error": "Checkout is not configured for this placement.", "reason": "not_configured" }`.
 
+The sponsor placements are sold only while `ADS_ENABLED` is on for the API. While it is off, a checkout for one of them answers `404` `{ "error": "Advertising is not open" }`. Deal placements are not affected.
+
 `GET /api/entries?kind=tool` returns the running category sponsors of that kind in a separate `sponsored` array on the first page. Each has `sponsored: true` and `sponsorLabel: "Sponsored"`. The organic `items` and their order are not changed by it.
 
 ## Polar webhook

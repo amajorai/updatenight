@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -13,6 +13,7 @@ import {
 	CardDescription,
 } from "@updatenight/ui/components/card";
 import { toast } from "sonner";
+import { ADS_ENABLED } from "@/lib/ads-flag";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -59,6 +60,13 @@ const fetchSlots = createServerFn({ method: "GET" }).handler(
 // ---------------------------------------------------------------------------
 
 export const Route = createFileRoute("/advertise")({
+	// The plans are off until VITE_ADS_ENABLED is on (ads-flag). Nothing
+	// links here then, so an old link lands on the home page.
+	beforeLoad: () => {
+		if (!ADS_ENABLED) {
+			throw redirect({ to: "/" });
+		}
+	},
 	loader: () => fetchSlots(),
 	head: () => ({
 		meta: [
