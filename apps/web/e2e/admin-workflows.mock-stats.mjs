@@ -167,15 +167,14 @@ export function handleStatsMockApi(request, response, url) {
 		sendJson(request, response, statsFor(days));
 		return true;
 	}
+	// Only the seeded story; every other story stays with the public mock.
 	const storyMatch = url.pathname.match(NEWS_ITEM_PATH);
-	if (request.method === "GET" && storyMatch) {
-		const story = state.publicNews.find((item) => item._id === storyMatch[1]);
+	if (request.method === "GET" && storyMatch?.[1] === STATS_STORY_ID) {
+		const story = state.publicNews.find((item) => item._id === STATS_STORY_ID);
 		if (story) {
 			sendJson(request, response, story);
-		} else {
-			sendJson(request, response, { error: "Not found" }, 404);
+			return true;
 		}
-		return true;
 	}
 	const viewMatch = url.pathname.match(VIEW_PATH);
 	if (request.method === "POST" && viewMatch) {
