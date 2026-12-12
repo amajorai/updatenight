@@ -271,11 +271,12 @@ export function SiteRail({
 					</span>
 				</Link>
 
-				{/* The list and its action start right under the logo, as on
-				    titan.tf, so a row keeps its place whether or not the viewer is
-				    signed in. In a window too short for both, only the list scrolls
+				{/* The list and its action sit in the middle of the height; the
+				    logo keeps the top and the account the foot. Both ends take the
+				    same room, so the middle is the middle of the window. In a
+				    window too short for all of it, only the list scrolls
 				    (RAIL_LIST), so the action under it is never cut off or hidden. */}
-				<div className="flex min-h-0 w-full flex-1 flex-col items-stretch">
+				<div className="flex min-h-0 w-full flex-1 flex-col items-stretch justify-center py-3">
 					{/* Three runs with a gap between them: the sections, then the
 					    tools, then what is the viewer's own. */}
 					<nav aria-label="Main navigation" className={RAIL_LIST}>
@@ -368,7 +369,9 @@ export function SiteRail({
 					</div>
 				</div>
 
-				<div className="w-full shrink-0 pt-3">
+				{/* Always as tall as the account chip, signed in or not, so the
+				    middle stays the middle. */}
+				<div className="min-h-12 w-full shrink-0">
 					{viewer && <AccountMenu user={viewer} variant="chip" />}
 					{signedIn && !viewer && (
 						// The room of the account chip while the session loads.
