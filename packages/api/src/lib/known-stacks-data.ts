@@ -1,5 +1,6 @@
 import type { CatalogEntryKind } from "@updatenight/types/entry";
 import type { KnownStackPerson, StackSource } from "@updatenight/types/stack";
+import { AISTACK_STACKS, STACKSHARE_STACKS } from "./known-stacks-shared.ts";
 import { VIDEO_STACKS } from "./known-stacks-video.ts";
 import { VIDEO_SOURCES } from "./known-stacks-video-sources.ts";
 
@@ -467,7 +468,8 @@ const WRITTEN_STACKS: readonly KnownStackDefinition[] = [
 
 /**
  * Every known stack: the written ones, each with the videos that back it,
- * then the ones taken from videos (known-stacks-video.ts).
+ * then the ones taken from videos (known-stacks-video.ts), then the ones from
+ * aistack.to and StackShare (known-stacks-shared.ts).
  */
 export const KNOWN_STACKS: readonly KnownStackDefinition[] = [
 	...WRITTEN_STACKS.map((stack) => ({
@@ -475,4 +477,6 @@ export const KNOWN_STACKS: readonly KnownStackDefinition[] = [
 		sources: [...stack.sources, ...(VIDEO_SOURCES[stack.id] ?? [])],
 	})),
 	...VIDEO_STACKS,
+	...AISTACK_STACKS,
+	...STACKSHARE_STACKS,
 ];

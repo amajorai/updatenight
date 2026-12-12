@@ -197,7 +197,7 @@ function LibraryContent({
 		<DiscoveryShell defaultCentered defaultMode="grid" storageKey="library">
 			{({ viewMode }) => (
 				<>
-					<PageHeader className="mb-6 pt-8" title="Saved" />
+					<PageHeader className="mb-6" title="Saved" />
 
 					{hasPages ? <LibraryPagesSection initial={pages} /> : null}
 
