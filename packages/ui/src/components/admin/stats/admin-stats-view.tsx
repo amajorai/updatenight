@@ -11,7 +11,6 @@ import {
 	type ChartConfig,
 	ChartContainer,
 	ChartTooltip,
-	ChartTooltipContent,
 } from "@updatenight/ui/components/chart";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -155,6 +154,39 @@ function Summary({
 	);
 }
 
+/** The tooltip of one day of the chart: views per kind and unique viewers. */
+function DayTooltip({
+	active,
+	payload,
+}: {
+	active?: boolean;
+	payload?: readonly { payload?: unknown }[];
+}) {
+	const day = payload?.[0]?.payload as AdminStatsDay | undefined;
+	if (!(active && day)) {
+		return null;
+	}
+	return (
+		<div className="grid min-w-40 gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
+			<p className="font-medium text-foreground">
+				{dayLong.format(asDay(day.date))}
+			</p>
+			{KINDS.map((kind) => (
+				<p className="flex items-center gap-2" key={kind.key}>
+					<span className={cn("size-2 shrink-0 rounded-full", kind.dot)} />
+					<span className="flex-1 text-foreground/60">{kind.label}</span>
+					<span className="font-medium text-foreground tabular-nums">
+						{n(day[kind.key])}
+					</span>
+				</p>
+			))}
+			<p className="text-foreground/60 tabular-nums">
+				{plural(day.uniqueViewers, "unique viewer", "unique viewers")}
+			</p>
+		</div>
+	);
+}
+
 function DailyChart({ data }: { data: AdminStatsData }) {
 	const peakUnique = data.daily.reduce(
 		(best, day) => Math.max(best, day.uniqueViewers),
@@ -210,17 +242,7 @@ function DailyChart({ data }: { data: AdminStatsData }) {
 					/>
 					<ChartTooltip
 						content={(props) => (
-							<ChartTooltipContent
-								{...props}
-								labelFormatter={(_, payload) => {
-									const day = payload?.[0]?.payload as
-										| AdminStatsDay
-										| undefined;
-									return day
-										? `${dayLong.format(asDay(day.date))}, ${plural(day.uniqueViewers, "unique viewer", "unique viewers")}`
-										: null;
-								}}
-							/>
+							<DayTooltip active={props.active} payload={props.payload} />
 						)}
 						cursor={{ fillOpacity: 0.5 }}
 					/>
