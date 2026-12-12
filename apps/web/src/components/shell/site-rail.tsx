@@ -34,6 +34,7 @@ import {
 	PRIMARY_NAV,
 	RAIL_ACTION,
 	RAIL_ASIDE,
+	RAIL_GROUP,
 	RAIL_ICON_BOX,
 	RAIL_ITEM,
 	RAIL_LOGO,
@@ -199,36 +200,44 @@ export function SiteRail({
 			    group. A short window scrolls the group, not the logo or the
 			    account. */}
 			<div className="flex min-h-0 w-full flex-1 flex-col items-stretch overflow-y-auto [scrollbar-width:none]">
+				{/* Three runs with a gap between them: the sections, then the
+				    tools, then what is the viewer's own. */}
 				<nav
 					aria-label="Main navigation"
-					className="mt-auto flex flex-col items-stretch gap-0.5 pt-2"
+					className="mt-auto flex flex-col items-stretch gap-2.5 pt-2 [@media(min-height:860px)]:gap-3.5"
 				>
-					<RailLink item={HOME_NAV} pathname={pathname} />
-					{[...PRIMARY_NAV, ...COMMUNITY_NAV].map((item) => (
-						<RailLink item={item} key={item.href} pathname={pathname} />
-					))}
-					{leaderboardOpen && (
-						<RailLink item={LEADERBOARD_NAV} pathname={pathname} />
-					)}
-					<button
-						aria-current={searching ? "page" : undefined}
-						className={RAIL_ITEM}
-						onClick={openSearch}
-						type="button"
-					>
-						<RailIcon active={searching} href="/search" />
-						Search
-					</button>
-					<RailLink item={DOCS_NAV} pathname={pathname} />
-					{signedIn && (
-						<>
-							<RailLink item={SAVED_NAV} pathname={pathname} />
-							<RailLink item={PROFILE_NAV} pathname={pathname} />
-						</>
-					)}
-					<StackLink pathname={pathname} />
+					<div className={RAIL_GROUP}>
+						<RailLink item={HOME_NAV} pathname={pathname} />
+						{[...PRIMARY_NAV, ...COMMUNITY_NAV].map((item) => (
+							<RailLink item={item} key={item.href} pathname={pathname} />
+						))}
+						{leaderboardOpen && (
+							<RailLink item={LEADERBOARD_NAV} pathname={pathname} />
+						)}
+					</div>
+					<div className={RAIL_GROUP}>
+						<button
+							aria-current={searching ? "page" : undefined}
+							className={RAIL_ITEM}
+							onClick={openSearch}
+							type="button"
+						>
+							<RailIcon active={searching} href="/search" />
+							Search
+						</button>
+						<RailLink item={DOCS_NAV} pathname={pathname} />
+					</div>
+					<div className={RAIL_GROUP}>
+						{signedIn && (
+							<>
+								<RailLink item={SAVED_NAV} pathname={pathname} />
+								<RailLink item={PROFILE_NAV} pathname={pathname} />
+							</>
+						)}
+						<StackLink pathname={pathname} />
+					</div>
 				</nav>
-				<div className="mb-auto px-1 pt-4 pb-2">
+				<div className="mb-auto px-1 pt-4 pb-2 [@media(min-height:860px)]:pt-5">
 					{signedIn ? (
 						<Link className={RAIL_ACTION} href={COMPOSE_HREF} onClick={compose}>
 							Post
