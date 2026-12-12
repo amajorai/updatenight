@@ -3,13 +3,13 @@
 import { SignInFormView } from "@updatenight/ui/components/sign-in-form-view";
 import { emailAuthCallbacks } from "@updatenight/ui/lib/email-auth-callbacks";
 import { sonnerNotifier } from "@updatenight/ui/lib/sonner-notifier";
-import Link from "next/link";
 import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
 import { useSignInProvider } from "@/src/hooks/use-sign-in-provider";
 import { authClient } from "@/src/lib/auth-client";
 import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
+import { AuthLink } from "./auth-dialog";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { BarePageHeader } from "./bare-page-header";
 import { GitHubSignInButton } from "./github-sign-in-button";
@@ -17,7 +17,7 @@ import { ConnectionNotice } from "./offline/offline-indicator";
 
 /** Web login form: shared view, Better Auth calls, offline guard, GitHub sign in. */
 export default function SignInForm() {
-	const { online, pending, redirect, returnPath } = useAuthPage();
+	const { inDialog, online, pending, redirect, returnPath } = useAuthPage();
 	// Shown only when the server registers GitHub, so it never ends in
 	// "Provider not found".
 	const github = useSignInProvider("github");
@@ -35,14 +35,14 @@ export default function SignInForm() {
 				) : undefined
 			}
 			footnote={
-				<Link
+				<AuthLink
 					className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
 					href="/forgot-password"
 				>
 					Forgot password?
-				</Link>
+				</AuthLink>
 			}
-			header={<BarePageHeader title="Welcome Back" />}
+			header={<BarePageHeader title="Welcome back" />}
 			notice={
 				<>
 					<AuthErrorNotice />
@@ -62,6 +62,8 @@ export default function SignInForm() {
 						describeError: (error) =>
 							authRequestError(error, "Unable to sign in"),
 						notify: sonnerNotifier,
+						// From the dialog, Back after signing in does not reopen it.
+						replace: inDialog,
 						returnPath,
 						successMessage: "Sign in successful",
 					})
@@ -69,7 +71,7 @@ export default function SignInForm() {
 			}}
 			pending={pending}
 			renderSwitchLink={(props) => (
-				<Link href={authPageHref("/signup", redirect)} {...props} />
+				<AuthLink href={authPageHref("/signup", redirect)} {...props} />
 			)}
 		/>
 	);

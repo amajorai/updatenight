@@ -170,7 +170,7 @@ export function registerCheckoutFlows() {
 		);
 		await page.goto(`${webUrl}/account`, { waitUntil: "domcontentloaded" });
 		await page.waitForURL(`${webUrl}/login`);
-		await page.getByRole("heading", { name: "Welcome Back" }).waitFor();
+		await page.getByRole("heading", { name: "Welcome back" }).waitFor();
 	});
 
 	flow(
@@ -262,7 +262,7 @@ export function registerCheckoutFlows() {
 		await page.waitForURL(`${webUrl}/directory`);
 		await navigation.getByRole("link", { name: "Sign in" }).click();
 		await page.waitForURL(`${webUrl}/login`);
-		await page.getByRole("heading", { name: "Welcome Back" }).waitFor();
+		await page.getByRole("heading", { name: "Welcome back" }).waitFor();
 	});
 
 	flow("loads the personalized dashboard and its catalog action", async () => {
@@ -380,12 +380,12 @@ export function registerCheckoutFlows() {
 			const page = await pageForRole(undefined);
 			await page.goto(`${webUrl}/signup`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
-			await page.getByRole("heading", { name: "Create Account" }).waitFor();
+			await page.getByRole("heading", { name: "Create account" }).waitFor();
 			await page.getByPlaceholder("Full name").fill("A");
 			await page.getByPlaceholder("yourhandle").fill("bad-handle");
 			await page.getByPlaceholder("Email").fill("valid@example.test");
 			await page.getByPlaceholder("Password").fill("short");
-			const submitButton = page.getByRole("button", { name: "Create Account" });
+			const submitButton = page.getByRole("button", { name: "Create account" });
 			assert.equal(await submitButton.isDisabled(), false);
 			await submitButton.click();
 			await waitForText(page, "Name must be at least 2 characters");
@@ -408,7 +408,7 @@ export function registerCheckoutFlows() {
 			await page.getByPlaceholder("yourhandle").fill("taken_account");
 			await emailField.fill("taken@example.test");
 			await page.getByPlaceholder("Password").fill("valid-password-123");
-			await page.getByRole("button", { name: "Create Account" }).click();
+			await page.getByRole("button", { name: "Create account" }).click();
 			const duplicateAccountNotice = page
 				.locator("[data-sonner-toast]")
 				.filter({ hasText: "Email is already registered" });

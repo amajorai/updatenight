@@ -128,12 +128,12 @@ test("login failure stays on the form and valid credentials reach the requested 
 	await page.goto("/login?redirect=%2Fprofile");
 	await page.getByPlaceholder("Email").fill("member@example.test");
 	await page.getByPlaceholder("Password").fill("wrong-password");
-	await page.getByRole("main").getByRole("button", { name: "Sign In" }).click();
+	await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
 	await expect(page.getByText("Invalid email or password")).toBeVisible();
 	await expect(page).toHaveURL(/\/login\?/);
 
 	await page.getByPlaceholder("Password").fill("correct-password");
-	await page.getByRole("main").getByRole("button", { name: "Sign In" }).click();
+	await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
 	await expect(page).toHaveURL(/\/profile$/);
 	await expect(page.getByRole("heading", { name: "E2E Member" })).toBeVisible();
 	await expect(page.getByText("@e2e_member", { exact: true })).toBeVisible();
@@ -141,7 +141,7 @@ test("login failure stays on the form and valid credentials reach the requested 
 
 test("signup validation blocks invalid details and a valid signup creates the profile", async ({ page }) => {
 	await page.goto("/signup?redirect=%2Fprofile");
-	const submit = page.getByRole("button", { name: "Create Account" });
+	const submit = page.getByRole("button", { name: "Create account" });
 	await page.getByPlaceholder("Full name").fill("A");
 	await page.getByPlaceholder("yourhandle").fill("bad.handle");
 	await page.getByPlaceholder("Email").fill("not-an-email");

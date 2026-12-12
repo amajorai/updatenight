@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { isBarePage } from "@/src/lib/nav";
+import { useShellPathname } from "@/src/lib/page-under-dialog";
 
 function shellOf(pathname: string): "admin" | "bare" | "site" {
 	if (pathname.startsWith("/admin")) {
@@ -18,7 +18,7 @@ function shellOf(pathname: string): "admin" | "bare" | "site" {
  * and `bare` is a page that is one form with nothing around it.
  */
 export function ShellFrame({ children }: { children: ReactNode }) {
-	const pathname = usePathname() ?? "/";
+	const pathname = useShellPathname();
 	return (
 		<div
 			className="group/shell relative flex flex-1 flex-col overflow-hidden"

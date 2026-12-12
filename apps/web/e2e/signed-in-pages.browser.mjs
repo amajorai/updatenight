@@ -333,7 +333,7 @@ async function signIn(page, returnPath) {
 	await page.goto(`${webUrl}/login?redirect=${encodeURIComponent(returnPath)}`);
 	await page.locator('input[type="email"]').fill(MEMBER.email);
 	await page.locator('input[type="password"]').fill(MEMBER.password);
-	await page.getByRole("button", { exact: true, name: "Sign In" }).click();
+	await page.getByRole("button", { exact: true, name: "Sign in" }).click();
 	await page.waitForURL((url) => url.pathname === returnPath, {
 		timeout: 60_000,
 	});
