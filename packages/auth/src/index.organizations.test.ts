@@ -7,7 +7,7 @@ import {
 	organizationOptions,
 	parseUserInput,
 	type Row,
-	sentEmail,
+	sendOrganizationInvitation,
 	stubs,
 	toZodSchema,
 } from "./index.fixtures.ts";
@@ -128,38 +128,23 @@ describe("organization invitation email", () => {
 	const invite = (params: Row) =>
 		configure().organization.sendInvitationEmail(params);
 
-	it("escapes the inviter, the organization, the role and the link", async () => {
+	it("hands the names to the invitation template as text", async () => {
 		await invite({
 			email: "member@example.com",
 			inviter: { user: { name: '<img src=x onerror="alert(1)">' } },
 			organization: { name: "<script>attack</script>" },
 			role: "owner & editor",
-			invitationUrl: 'https://site.test/invite?q=" onclick="alert(1)',
-		});
-
-		expect(sentEmail?.to).toBe("member@example.com");
-		expect(sentEmail?.html).not.toContain("<img");
-		expect(sentEmail?.html).not.toContain("<script>");
-		expect(sentEmail?.html).toContain("&lt;img");
-		expect(sentEmail?.html).toContain("&lt;script&gt;attack&lt;/script&gt;");
-		expect(sentEmail?.html).toContain("owner &amp; editor");
-		expect(sentEmail?.html).toContain("q=&quot; onclick=&quot;alert(1)");
-	});
-
-	it("sends a plain invitation unchanged", async () => {
-		await invite({
-			email: "member@example.com",
-			inviter: { user: { name: "Alice" } },
-			organization: { name: "Workspace" },
-			role: "member",
 			invitationUrl: "https://site.test/invite/123",
 		});
 
-		expect(sentEmail?.html).toBe(
-			'<p>Alice has invited you to join <strong>Workspace</strong> as member.</p><p><a href="https://site.test/invite/123">Accept invitation</a></p>'
-		);
-		expect(sentEmail?.subject).toBe(
-			"Alice invited you to Workspace on Update Night"
-		);
+		// The template escapes them; its own test covers that.
+		expect(sendOrganizationInvitation).toHaveBeenCalledTimes(1);
+		expect(sendOrganizationInvitation.mock.calls[0]?.[0]).toEqual({
+			email: "member@example.com",
+			inviterName: '<img src=x onerror="alert(1)">',
+			organizationName: "<script>attack</script>",
+			role: "owner & editor",
+			url: "https://site.test/invite/123",
+		});
 	});
 });
