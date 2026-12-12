@@ -8,7 +8,7 @@
  * given. A dry run writes OutboundEmail rows with status "dry-run" and one
  * JSON file per planned email, and sends nothing.
  *
- * With both switches set, opted-in contacts go through Resend. The cold
+ * With both switches set, opted-in contacts go through useSend. The cold
  * route (scraped addresses without consent) is a dry run always and its
  * path stays off, so those contacts show as skipped.
  */
@@ -23,7 +23,11 @@ import {
 	signedInviteLinks,
 } from "./links.ts";
 import { dryRunProviders, type EmailProviders } from "./provider.ts";
-import { DEALS_RESEND_KEY_ENV, sendProviders } from "./resend-provider.ts";
+import {
+	sendProviders,
+	USESEND_KEY_ENV,
+	USESEND_URL_ENV,
+} from "./usesend-provider.ts";
 import { type DealInviteRunResult, runDealInvites } from "./run.ts";
 import { readSendGate, type SendGate } from "./send-gate.ts";
 import { createMongoStore } from "./store.ts";
@@ -197,7 +201,7 @@ export function formatRunResult(
 		lines.push(`deal-invites (send): delivered ${result.sent ?? 0}`);
 	}
 	lines.push(
-		`deal-invites (${mode}): eligible ${result.eligible}, planned ${result.planned} (resend ${result.plannedByRoute.resend}, cold ${result.plannedByRoute.cold}), capped ${result.capped}, withdrawn ${result.withdrawn}, failed ${result.failed}, daily cap ${result.dailyCap}, counted today ${result.sentToday}`
+		`deal-invites (${mode}): eligible ${result.eligible}, planned ${result.planned} (optin ${result.plannedByRoute.optin}, cold ${result.plannedByRoute.cold}), capped ${result.capped}, withdrawn ${result.withdrawn}, failed ${result.failed}, daily cap ${result.dailyCap}, counted today ${result.sentToday}`
 	);
 	const skipped = Object.entries(result.skipped);
 	lines.push(
@@ -229,7 +233,7 @@ const DRY_RUN_FLAG_GATE: SendGate = {
  * Decides what a run does before anything is read: a dry run, or a send.
  * A send needs every one of these, and anything missing is a refusal, never
  * a quiet fallback to something weaker: no --dry-run, both switches of the
- * send gate, a signing secret for the links and the Resend key. A dry run
+ * send gate, a signing secret for the links and the useSend key. A dry run
  * needs the local database on port 27018.
  */
 export function planDealInvitesCommand(
@@ -271,12 +275,13 @@ export function planDealInvitesCommand(
 		links: signed,
 		// Reads both switches again before every email.
 		providers: sendProviders({
-			apiKey: env[DEALS_RESEND_KEY_ENV],
+			apiKey: env[USESEND_KEY_ENV],
+			url: env[USESEND_URL_ENV],
 			dir: out,
 			gate: () => readSendGate(env),
 		}),
 		notes: [
-			"deal-invites: sending is ON for opted-in contacts through Resend. The cold route is a dry run.",
+			"deal-invites: sending is ON for opted-in contacts through useSend. The cold route is a dry run.",
 		],
 	};
 }

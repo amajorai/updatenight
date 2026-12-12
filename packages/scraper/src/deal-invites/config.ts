@@ -2,7 +2,7 @@
  * Deal invite settings: the ramp-up caps, the bounce and complaint stop,
  * the sender line and the address rules.
  *
- * This branch has no provider that sends. Both routes (Resend for opted-in
+ * This branch has no provider that sends. Both routes (useSend for opted-in
  * contacts, cold for scraped ones) use the dry-run provider that writes
  * files, and runDealInvites refuses any other.
  */
@@ -23,7 +23,7 @@ export interface DealInviteConfig {
 	/** Rate of complaints above which a campaign stops (0.001 is 0.1%). */
 	complaintStopRate: number;
 	/**
-	 * The From header per route. Resend mail uses a sending subdomain, never
+	 * The From header per route. useSend mail uses a sending subdomain, never
 	 * the main domain; cold mail uses its own domain, never updatenight.com.
 	 */
 	fromByRoute: Record<ProviderRoute, string>;
@@ -46,7 +46,7 @@ export const DEFAULT_DEAL_INVITE_CONFIG: DealInviteConfig = {
 	stopMinSample: 20,
 	coldPathEnabled: false,
 	fromByRoute: {
-		resend: "Update Night Deals <deals@deals.updatenight.com>",
+		optin: "Update Night Deals <deals@deals.updatenight.com>",
 		// Placeholder until the owner picks the cold provider and its domain.
 		cold: "Update Night Deals <deals@cold-domain.invalid>",
 	},

@@ -231,7 +231,7 @@ describe("planDealInvitesCommand", () => {
 		DEALS_EMAIL_ENABLED: "true",
 		DEALS_EMAIL_TEMPLATE_APPROVED: TEMPLATE_VERSION,
 		DEALS_TOKEN_SECRET: SECRET,
-		DEALS_RESEND_API_KEY: "re_test_key_never_real_0123456789",
+		USESEND_API_KEY: "us_test_key_never_real_0123456789",
 		DATABASE_URL: LOCAL_DB,
 	};
 
@@ -243,7 +243,7 @@ describe("planDealInvitesCommand", () => {
 		);
 		expect(plan.mode).toBe("dry run");
 		expect(plan.gate.open).toBe(false);
-		expect(plan.providers.resend.dryRun).toBe(true);
+		expect(plan.providers.optin.dryRun).toBe(true);
 		expect(plan.providers.cold.dryRun).toBe(true);
 		expect(plan.notes[0]).toContain("sending is OFF");
 	});
@@ -264,7 +264,7 @@ describe("planDealInvitesCommand", () => {
 		for (const [options, env] of cases) {
 			const plan = planDealInvitesCommand(options, env, "/out");
 			expect(plan.mode).toBe("dry run");
-			expect(plan.providers.resend.dryRun).toBe(true);
+			expect(plan.providers.optin.dryRun).toBe(true);
 			expect(plan.providers.cold.dryRun).toBe(true);
 		}
 	});
@@ -338,12 +338,12 @@ describe("planDealInvitesCommand", () => {
 		);
 	});
 
-	it("sends only with both switches, the secret and the key: Resend delivers, cold stays dry", () => {
+	it("sends only with both switches, the secret and the key: useSend delivers, cold stays dry", () => {
 		const plan = planDealInvitesCommand(DELIVER, OPEN, "/out");
 		expect(plan.mode).toBe("send");
 		expect(plan.gate.open).toBe(true);
-		expect(plan.providers.resend.dryRun).toBe(false);
-		expect(plan.providers.resend.name).toBe("resend");
+		expect(plan.providers.optin.dryRun).toBe(false);
+		expect(plan.providers.optin.name).toBe("usesend");
 		expect(plan.providers.cold.dryRun).toBe(true);
 	});
 
@@ -365,10 +365,10 @@ describe("planDealInvitesCommand", () => {
 		expect(() =>
 			planDealInvitesCommand(
 				DELIVER,
-				{ ...OPEN, DEALS_RESEND_API_KEY: "" },
+				{ ...OPEN, USESEND_API_KEY: "" },
 				"/out"
 			)
-		).toThrow("DEALS_RESEND_API_KEY");
+		).toThrow("USESEND_API_KEY");
 	});
 
 	it("never prints a secret in its notes", () => {
@@ -377,7 +377,7 @@ describe("planDealInvitesCommand", () => {
 				" "
 			);
 			expect(notes).not.toContain(SECRET);
-			expect(notes).not.toContain(OPEN.DEALS_RESEND_API_KEY);
+			expect(notes).not.toContain(OPEN.USESEND_API_KEY);
 		}
 	});
 });

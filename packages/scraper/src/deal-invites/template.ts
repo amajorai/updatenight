@@ -10,7 +10,7 @@
  *
  * Every email carries the one-click unsubscribe headers (List-Unsubscribe
  * and List-Unsubscribe-Post, RFC 8058) on the same unsubscribe link, and a
- * line that says why the merchant gets it: its opt-in for Resend mail, or
+ * line that says why the merchant gets it: its opt-in for useSend mail, or
  * the public page of its business address for cold mail.
  */
 import {
