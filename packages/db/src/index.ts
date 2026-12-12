@@ -56,6 +56,10 @@ export {
 	initialDealStatus,
 	normalizeDealCountries,
 } from "./deals.ts";
+export {
+	LIBRARY_ITEM_SOURCES,
+	LIBRARY_ITEM_TYPES,
+} from "./library-item-kinds.ts";
 export { AdminMailAddress } from "./models/admin-mail-address.model.ts";
 export type { AgentActivityRecord } from "./models/agent-activity.model.ts";
 export { AgentActivity } from "./models/agent-activity.model.ts";
@@ -91,6 +95,8 @@ export {
 	ITEM_REACTION_TYPES,
 	ItemReaction,
 } from "./models/item-reaction.model.ts";
+export type { LibraryItemRecord } from "./models/library-item.model.ts";
+export { LibraryItem } from "./models/library-item.model.ts";
 export { MerchantContact } from "./models/merchant-contact.model.ts";
 export { NEWS_TEXT_INDEX, News } from "./models/news.model.ts";
 export { OrgTool } from "./models/org-tool.model.ts";

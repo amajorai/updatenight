@@ -20,6 +20,7 @@ import { forYouFeed, me } from "./routes/for-you.ts";
 import { ingest } from "./routes/ingest.ts";
 import { landings } from "./routes/landings.ts";
 import { library } from "./routes/library.ts";
+import { meLibrary } from "./routes/me-library.ts";
 import { news } from "./routes/news.ts";
 import { organizations } from "./routes/organizations.ts";
 import { profile } from "./routes/profile.ts";
@@ -79,6 +80,7 @@ app.route("/community", community);
 // For you and the signals it learns from.
 app.route("/feed", forYouFeed);
 app.route("/me", me);
+app.route("/me", meLibrary);
 // Mounted in front of the admin routes; it carries the same admin guard.
 app.route("/admin/referrals", adminReferrals);
 // Mounted in front of the admin routes; it carries the admin guard itself,

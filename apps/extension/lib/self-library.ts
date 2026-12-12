@@ -1,7 +1,8 @@
-// Client of the private library routes (contract: apps/web/docs/self-library-contract.md,
-// "Part B: extension save"). Used by the popup and by the background worker.
-// Nothing here pretends to succeed: a missing route (404), a server error or
-// no network all come back as a LibraryApiError.
+// Client of the private library routes (contract:
+// apps/web/docs/self-library-contract-extension.md; API:
+// packages/api/src/routes/me-library.ts). Used by the popup and by the
+// background worker. Nothing here pretends to succeed: a 404, a server error
+// or no network all come back as a LibraryApiError.
 
 import { API_BASE } from "./api";
 import { WEB_BASE } from "./site";
@@ -213,7 +214,7 @@ export function describeLibraryError(error: unknown): { title: string; detail: s
     case "not-found":
       return {
         title: "Could not save",
-        detail: "The library is not open for saves yet (404). Nothing was saved.",
+        detail: "Update Night could not find what this save needs (404). Nothing was saved.",
       };
     case "unauthorized":
       return { title: "Sign in again", detail: "Your sign-in has ended. Nothing was saved." };
