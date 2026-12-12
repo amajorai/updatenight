@@ -29,7 +29,7 @@
 "use client";
 
 import { cn } from "@updatenight/ui/lib/utils";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, type Transition } from "motion/react";
 import { EASE_IN, EASE_OUT, SPRING_PRESS } from "./ease";
 import { TextMorph } from "./text-morph";
 
@@ -52,12 +52,12 @@ export const FADE = { duration: 0.16, ease: EASE_OUT } as const;
 const DRAW = { duration: 0.32, ease: EASE_OUT, delay: 0.22 } as const;
 const POP = { ...SPRING_PRESS, delay: 0.18 } as const;
 // While it works, an arrow keeps dropping into the tray.
-const DROP = {
+const DROP: Transition = {
 	duration: 0.9,
 	ease: EASE_IN,
 	repeat: Number.POSITIVE_INFINITY,
 	times: [0, 0.6, 1],
-} as const;
+};
 // The stripes drift evenly; easing would make them pulse.
 const DRIFT = {
 	duration: 0.7,
