@@ -41,3 +41,23 @@ export function feedHeaders(contentType: string): Record<string, string> {
 		"Cache-Control": "public, max-age=3600, s-maxage=3600",
 	};
 }
+
+/** Seconds a crawler should wait before asking for a failed sitemap again. */
+export const SITEMAP_RETRY_AFTER = 300;
+
+/**
+ * The answer of a sitemap whose data could not be read: 503 that nobody
+ * caches, so crawlers retry and no empty sitemap is ever kept. The error is
+ * logged so the failure is seen.
+ */
+export function sitemapUnavailable(name: string, error: unknown): Response {
+	console.error(`[sitemap] ${name}: data unavailable`, error);
+	return new Response("Sitemap data is unavailable. Try again later.\n", {
+		status: 503,
+		headers: {
+			"Content-Type": "text/plain; charset=utf-8",
+			"Cache-Control": "no-store",
+			"Retry-After": String(SITEMAP_RETRY_AFTER),
+		},
+	});
+}

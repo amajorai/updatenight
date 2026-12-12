@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { assertWellFormedXml } from "../../testing/well-formed-xml";
 import { ADS_ENABLED } from "../ads-flag";
+import { newsItemPath } from "../news";
+import { COMMUNITY_INDEXABLE } from "./metadata";
 import {
 	buildNewsSitemapXml,
 	NEWS_ITEM_PATH,
@@ -72,7 +75,33 @@ describe("sitemap ids", () => {
 			"libraries-0",
 			"components-0",
 			"publishers-0",
+			"news-0",
 		]);
+	});
+
+	test("news item pages get their own files, paged like the other parts", () => {
+		expect(
+			sitemapIds(
+				{ tools: 1, publishers: 1, news: 7 },
+				{ pageSize: 3, extraCount: 0, communityIndexable: false }
+			)
+		).toEqual([
+			"static",
+			"tools-0",
+			"publishers-0",
+			"news-0",
+			"news-1",
+			"news-2",
+		]);
+		expect(
+			sitemapIds({ news: 2500 }, { extraCount: 0, communityIndexable: false })
+		).toEqual(["static", "news-0"]);
+	});
+
+	test("news files are left out while news pages are not indexable", () => {
+		const options = { extraCount: 0, newsIndexable: false };
+		expect(sitemapIds({ news: 2500 }, options)).toEqual(["static"]);
+		expect(sitemapIds(null, options)).not.toContain("news-0");
 	});
 
 	test("every id it makes parses back to its part and page", () => {
@@ -83,6 +112,11 @@ describe("sitemap ids", () => {
 			page: 2,
 		});
 		expect(parseSitemapId("extra-0")).toEqual({ kind: "extra", page: 0 });
+		expect(parseSitemapId("news-1")).toEqual({
+			kind: "part",
+			part: "news",
+			page: 1,
+		});
 		expect(parseSitemapId("drafts-0")).toBeNull();
 		expect(parseSitemapId("tools")).toBeNull();
 		expect(parseSitemapId("tools--1")).toBeNull();
@@ -148,6 +182,21 @@ describe("sitemap items", () => {
 		expect(on.filter((path) => path !== "/advertise")).toEqual(off);
 	});
 
+	test("community sections are listed only while they are indexable", () => {
+		const sections = ["/stacks", "/projects", "/talent", "/events"];
+		const closed = staticSitemapPaths(false, false).map((item) => item.path);
+		const open = staticSitemapPaths(false, true).map((item) => item.path);
+		for (const path of sections) {
+			expect(closed).not.toContain(path);
+			expect(open).toContain(path);
+		}
+		// Nothing else changes with the flag.
+		expect(open.filter((path) => !sections.includes(path))).toEqual(closed);
+		expect(STATIC_SITEMAP_PATHS).toEqual(
+			staticSitemapPaths(ADS_ENABLED, COMMUNITY_INDEXABLE)
+		);
+	});
+
 	test("SITEMAP_EXTRA entries keep their date and priority, paged", () => {
 		const extra = [
 			{ path: "/a", lastModified: "2026-01-01", priority: 0.8 },
@@ -193,12 +242,48 @@ describe("Google News sitemap", () => {
 		expect(articles[0]?.publishedAt).toBe(hoursAgo(1));
 	});
 
-	test("is empty while news items have no page on the site", () => {
-		expect(NEWS_ITEM_PATH).toBeNull();
-		expect(newsSitemapArticles(items, NOW, NEWS_ITEM_PATH)).toEqual([]);
+	test("lists each story's own page on the site", () => {
+		expect(NEWS_ITEM_PATH).toBe(newsItemPath);
+		const articles = newsSitemapArticles(items, NOW, NEWS_ITEM_PATH);
+		expect(articles.map((article) => article.path)).toEqual([
+			"/news/new",
+			"/news/mid",
+		]);
+	});
+
+	test("is empty only when news items have no page on the site", () => {
+		expect(newsSitemapArticles(items, NOW, null)).toEqual([]);
 		const xml = buildNewsSitemapXml(SITE, []);
 		expect(xml).toContain("<urlset");
 		expect(xml).not.toContain("<url>");
+		assertWellFormedXml(xml);
+	});
+
+	test("lists nothing older than 48 hours, even after a quiet two days", () => {
+		const quiet = [
+			{ id: "edge", postedAt: hoursAgo(48), title: "Just in" },
+			{ id: "days", postedAt: hoursAgo(72), title: "Three days ago" },
+			{ id: "week", postedAt: hoursAgo(24 * 7), title: "Last week" },
+		];
+		expect(
+			newsSitemapArticles(quiet, NOW, pathFor).map((article) => article.path)
+		).toEqual(["/news/edge"]);
+		expect(newsSitemapArticles(quiet.slice(1), NOW, pathFor)).toEqual([]);
+	});
+
+	test("skips items without an id, a date or a title", () => {
+		const odd: unknown[] = [
+			null,
+			"story",
+			{ id: "", postedAt: hoursAgo(1), title: "No id" },
+			{ id: "no-date", title: "No date" },
+			{ id: "bad-date", postedAt: "yesterday", title: "Bad date" },
+			{ id: "no-title", postedAt: hoursAgo(1) },
+			{ id: "ok", postedAt: hoursAgo(3), title: " Kept " },
+		];
+		expect(newsSitemapArticles(odd, NOW, pathFor)).toEqual([
+			{ path: "/news/ok", publishedAt: hoursAgo(3), title: "Kept" },
+		]);
 	});
 
 	test("caps at 1,000 articles", () => {
@@ -229,6 +314,47 @@ describe("Google News sitemap", () => {
 		expect(xml).toContain(
 			"<news:title>Fresh &lt;story&gt; &amp; more</news:title>"
 		);
+		assertWellFormedXml(xml);
+	});
+
+	test("stays well-formed XML whatever the titles hold", () => {
+		const titles = [
+			`Quotes "double" and 'single'`,
+			"Tags <b>bold</b> & </news:title> tricks",
+			"Control\u0007 chars\u001b and \u{1F680} emoji",
+			"&amp; already escaped &#38;",
+		];
+		const xml = buildNewsSitemapXml(
+			SITE,
+			titles.map((title, i) => ({
+				path: `/news/${i}?a=1&b=2`,
+				publishedAt: hoursAgo(i + 1),
+				title,
+			}))
+		);
+		assertWellFormedXml(xml);
+		expect(xml.match(/<url>/g)).toHaveLength(titles.length);
+		expect(xml).toContain(`<loc>${SITE}/news/0?a=1&amp;b=2</loc>`);
+	});
+
+	test("the XML check catches broken documents", () => {
+		expect(() => assertWellFormedXml("<urlset></urlset>")).toThrow();
+		expect(() =>
+			assertWellFormedXml('<?xml version="1.0"?>\n<a><b></a></b>')
+		).toThrow();
+		expect(() =>
+			assertWellFormedXml('<?xml version="1.0"?>\n<a>x & y</a>')
+		).toThrow();
+		expect(() =>
+			assertWellFormedXml('<?xml version="1.0"?>\n<a></a><b></b>')
+		).toThrow();
+		expect(() =>
+			assertWellFormedXml('<?xml version="1.0"?>\n<a x="1" x="2"></a>')
+		).toThrow();
+		expect(() =>
+			assertWellFormedXml('<?xml version="1.0"?>\n<a>\u0001</a>')
+		).toThrow();
+		expect(() => assertWellFormedXml('<?xml version="1.0"?>\n<a>')).toThrow();
 	});
 });
 

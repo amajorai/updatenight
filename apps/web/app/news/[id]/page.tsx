@@ -7,6 +7,7 @@ import { BackButton } from "@/src/components/back-button";
 import { AttachmentCarousel } from "@/src/components/community/attachment-carousel/attachment-carousel";
 import { ItemActions } from "@/src/components/community/item-actions";
 import { ItemReplies } from "@/src/components/community/thread/item-replies";
+import { JsonLd } from "@/src/components/json-ld";
 import { NetworkLayout } from "@/src/components/network-layout";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { OutletLink, outletName } from "@/src/components/news/outlet-link";
@@ -17,11 +18,16 @@ import { getServerSession } from "@/src/lib/auth-server";
 import { compactCount } from "@/src/lib/home-rail-data";
 import { storyMedia } from "@/src/lib/media";
 import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
-import { buildMetadata } from "@/src/lib/seo/metadata";
+import { buildMetadata, NEWS_ITEMS_INDEXABLE } from "@/src/lib/seo/metadata";
+import { newsItemJsonLd, storyImageUrls } from "@/src/lib/seo/news-article";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
-type StoryPage = NewsStory & { keyTakeaways?: string[]; viewCount?: number };
+type StoryPage = NewsStory & {
+	keyTakeaways?: string[];
+	updatedAt?: string;
+	viewCount?: number;
+};
 
 const STORY_ID = /^[a-f\d]{24}$/i;
 
@@ -49,19 +55,16 @@ export async function generateMetadata({
 	if (!story) {
 		return { robots: NO_INDEX, title: "Story not found" };
 	}
-	return {
-		...buildMetadata({
-			description: story.summary,
-			noindex: true,
-			path: newsItemPath(story._id),
-			publishedTime: story.postedAt,
-			title: story.title,
-			type: "article",
-		}),
-		// The story is the source's; its page here is for the talk about it,
-		// so it stays out of search and the news sitemap.
-		robots: NO_INDEX,
-	};
+	// Canonical is the story's page here; indexed while NEWS_ITEMS_INDEXABLE.
+	return buildMetadata({
+		description: story.summary,
+		modifiedTime: story.updatedAt,
+		noindex: !NEWS_ITEMS_INDEXABLE,
+		path: newsItemPath(story._id),
+		publishedTime: story.postedAt,
+		title: story.title,
+		type: "article",
+	});
 }
 
 /**
@@ -90,6 +93,18 @@ export default async function NewsStoryPage({
 
 	return (
 		<NetworkLayout active="home">
+			<JsonLd
+				data={newsItemJsonLd({
+					images: storyImageUrls(media),
+					outletName: outletName(story),
+					path,
+					postedAt: story.postedAt,
+					sourceUrl: story.sourceUrl,
+					summary: story.summary,
+					title: story.title,
+					updatedAt: story.updatedAt,
+				})}
+			/>
 			<ContentViewTracker id={story._id} kind="news" />
 			<article className="max-w-[680px]">
 				<div className="flex min-w-0 items-center gap-2">
