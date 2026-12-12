@@ -4,7 +4,7 @@ import { DeviceApprovalView } from "@updatenight/ui/components/device-approval-v
 import { useDeviceApproval } from "@updatenight/ui/hooks/use-device-approval";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { PageHeader } from "@/src/components/page-header";
+import { BarePageHeader } from "@/src/components/bare-page-header";
 import { authClient } from "@/src/lib/auth-client";
 
 export function ApproveContent() {
@@ -33,7 +33,7 @@ export function ApproveContent() {
 		<DeviceApprovalView
 			actionError={approval.actionError}
 			header={
-				<PageHeader
+				<BarePageHeader
 					subtitle={`Signed in as ${session.data.user.email}`}
 					title="Authorize Device"
 				/>

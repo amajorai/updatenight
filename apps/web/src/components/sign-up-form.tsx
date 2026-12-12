@@ -12,9 +12,9 @@ import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
 import { ONBOARDING_PATH } from "@/src/lib/self-library";
 import { AuthErrorNotice } from "./auth-error-notice";
+import { BarePageHeader } from "./bare-page-header";
 import { GitHubSignInButton } from "./github-sign-in-button";
 import { ConnectionNotice } from "./offline/offline-indicator";
-import { PageHeader } from "./page-header";
 
 /** Web signup form: shared view, Better Auth calls, offline guard, GitHub sign in. */
 export default function SignUpForm() {
@@ -37,7 +37,7 @@ export default function SignUpForm() {
 					/>
 				) : undefined
 			}
-			header={<PageHeader title="Create Account" />}
+			header={<BarePageHeader title="Create Account" />}
 			notice={
 				<>
 					<AuthErrorNotice />
