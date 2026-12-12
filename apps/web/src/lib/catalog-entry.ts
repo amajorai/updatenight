@@ -147,16 +147,22 @@ export function entryHref(
 
 /**
  * The picture an entry leads with in the feed: its share image, else its
- * first screenshot. GitHub's generated preview card (or our stored copy of
- * it) is a wall of tiny numbers, not a picture, so an entry that has nothing
- * else shows none, as in the directory.
+ * first screenshot. A picture of the entry itself comes before GitHub's
+ * generated preview card (or our stored copy of it); the card is shown only
+ * when the entry has nothing else, so that every row that has any picture
+ * shows one. At the width of the feed column the card reads well, unlike on
+ * the directory's small tiles.
  */
 export function entryFeedPicture(
 	entry: Pick<DiscoveryEntry, "ogImage" | "screenshots">
 ): string | undefined {
-	return [entry.ogImage, ...(entry.screenshots ?? [])].find(
-		(src): src is string =>
-			Boolean(src) && !(githubRepoFromImage(src) || isGithubCardCopy(src))
+	const pictures = [entry.ogImage, ...(entry.screenshots ?? [])].filter(
+		(src): src is string => Boolean(src)
+	);
+	return (
+		pictures.find(
+			(src) => !(githubRepoFromImage(src) || isGithubCardCopy(src))
+		) ?? pictures[0]
 	);
 }
 

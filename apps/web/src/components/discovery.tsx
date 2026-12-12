@@ -8,7 +8,7 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { DiscoveryRow } from "@/src/components/discovery-row";
 import { PageHeader } from "@/src/components/page-header";
-import { PAGE_FRAME } from "@/src/components/page-shell";
+import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import type { ViewMode } from "@/src/lib/discovery-settings";
 import {
@@ -163,8 +163,8 @@ export function DiscoveryShell({
 	};
 
 	return (
-		<div className={`${PAGE_FRAME} pb-16`}>
-			<div className="hidden justify-end pt-5 sm:flex">
+		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-16`}>
+			<div className="hidden justify-end sm:flex">
 				<ViewModeToggle mode={viewMode} onChange={handleViewMode} />
 			</div>
 			{children({ centered, viewMode })}

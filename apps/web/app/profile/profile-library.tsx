@@ -11,7 +11,7 @@ import {
 	PRIMARY_ACTION,
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
-import { PAGE_FRAME } from "@/src/components/page-shell";
+import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 
 interface Props {
 	entries: DiscoveryEntry[];
@@ -21,7 +21,7 @@ interface Props {
 function ProfileLibraryContent({ entries, saveCount }: Props) {
 	if (entries.length === 0) {
 		return (
-			<div className={`${PAGE_FRAME} pt-6 pb-16`}>
+			<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-16`}>
 				<EmptyState
 					action={
 						<Link className={PRIMARY_ACTION} href="/directory">

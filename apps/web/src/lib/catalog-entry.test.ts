@@ -106,15 +106,24 @@ describe("entryFeedPicture", () => {
 		expect(entryFeedPicture({ ogImage: "", screenshots: [] })).toBe(undefined);
 	});
 
-	test("skips GitHub's preview card and our stored copy of it", () => {
-		expect(entryFeedPicture({ ogImage: githubCard })).toBe(undefined);
-		expect(entryFeedPicture({ ogImage: cardCopy })).toBe(undefined);
+	test("puts a picture of the entry before GitHub's preview card", () => {
 		expect(entryFeedPicture({ ogImage: githubCard, screenshots: [shot] })).toBe(
 			shot
 		);
+		expect(entryFeedPicture({ ogImage: cardCopy, screenshots: [shot] })).toBe(
+			shot
+		);
+	});
+
+	test("shows GitHub's preview card when the entry has nothing else", () => {
+		expect(entryFeedPicture({ ogImage: githubCard })).toBe(githubCard);
+		expect(entryFeedPicture({ ogImage: cardCopy })).toBe(cardCopy);
 		expect(
 			entryFeedPicture({ ogImage: cardCopy, screenshots: [githubCard] })
-		).toBe(undefined);
+		).toBe(cardCopy);
+		expect(entryFeedPicture({ screenshots: ["", githubCard] })).toBe(
+			githubCard
+		);
 	});
 });
 

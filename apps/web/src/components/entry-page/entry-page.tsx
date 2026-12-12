@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { EntryHeader } from "@/src/components/entry-page/entry-header";
 import type { OverflowItem } from "@/src/components/entry-page/overflow-row";
 import { ImageCarousel } from "@/src/components/image-carousel";
-import { PAGE_FRAME } from "@/src/components/page-shell";
+import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
 import { categoryChipHref } from "@/src/lib/seo/landings";
 import { outboundRel } from "@/src/lib/seo/links";
@@ -187,7 +187,7 @@ export function EntryPage({
 			: []),
 	];
 	return (
-		<div className={`${PAGE_FRAME} pt-6 pb-20 sm:pt-10`}>
+		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>
 			<EntryHeader
 				actions={actions}
 				crumbs={crumbs}

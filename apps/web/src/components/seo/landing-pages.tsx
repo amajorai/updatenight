@@ -16,7 +16,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { JsonLd } from "@/src/components/json-ld";
 import { PageHeader } from "@/src/components/page-header";
-import { PAGE_FRAME } from "@/src/components/page-shell";
+import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { ListShare } from "@/src/components/share/list-share";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import { type ApiEntry, toEntry } from "@/src/lib/directory-entries";
@@ -181,7 +181,7 @@ export function CategoryLandingView({ data }: { data: CategoryLandingData }) {
 	const noun = data.count === 1 ? labels.singular : labels.plural;
 	const hasMore = data.count > data.items.length;
 	return (
-		<div className={`${PAGE_FRAME} pb-20`}>
+		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>
 			{categoryLandingJsonLd(data).map((item) => (
 				<JsonLd data={item} key={item["@type"]} />
 			))}
@@ -365,7 +365,7 @@ export function AlternativesView({ data }: { data: AlternativesData }) {
 	const noun = data.count === 1 ? labels.singular : labels.plural;
 	const total = data.count.toLocaleString("en-US");
 	return (
-		<div className={`${PAGE_FRAME} pb-20`}>
+		<div className={`${PAGE_FRAME} ${PAGE_TOP} pb-20`}>
 			{alternativesJsonLd(data).map((item) => (
 				<JsonLd data={item} key={item["@type"]} />
 			))}
