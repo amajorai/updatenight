@@ -27,6 +27,7 @@ import {
 import {
 	type ApiEntry,
 	type ApiList,
+	categorySponsorsOf,
 	componentsQuery,
 	DIRECTORY_PAGE_SIZE,
 	entriesQuery,
@@ -193,6 +194,7 @@ async function fetchDirectory(input: {
 			? []
 			: sortDirectoryPage(type.id, list.items.map(toEntry), sort),
 		components: everyComponent ? list.items.map(toListedComponent) : [],
+		sponsors: everyComponent ? [] : categorySponsorsOf(list, { category, q }),
 		total: list.total ?? list.items.length,
 		pages: list.pages ?? 1,
 		counts,
@@ -306,6 +308,21 @@ export default async function DirectoryPage({
 						/>
 					)}
 				</div>
+			)}
+
+			{data.sponsors.length > 0 && (
+				<section
+					aria-label="Sponsored"
+					className="mb-9 grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+				>
+					{data.sponsors.map((entry) => (
+						<CatalogEntryCard
+							entry={entry}
+							feedback="directory"
+							key={`sponsor-${entry._id}`}
+						/>
+					))}
+				</section>
 			)}
 
 			{shown === 0 ? (

@@ -103,3 +103,30 @@ export async function sendFoundingThankYou(
 		html,
 	});
 }
+
+/**
+ * The site's own inbox: the contact address the site gives, which the team
+ * reads. Notices that need someone on the team go here.
+ */
+export const TEAM_INBOX = "hello@updatenight.com";
+
+/**
+ * A plain text notice to the team, such as a new sponsor to review. A reply
+ * goes to `replyTo` when one is given. Throws when the mail was not sent.
+ */
+export async function sendTeamNotice(notice: {
+	replyTo?: string;
+	subject: string;
+	text: string;
+}): Promise<void> {
+	const { error } = await resend.emails.send({
+		from: FROM,
+		to: TEAM_INBOX,
+		subject: notice.subject,
+		text: notice.text,
+		...(notice.replyTo ? { replyTo: notice.replyTo } : {}),
+	});
+	if (error) {
+		throw new Error(`The notice was not sent: ${error.name}`);
+	}
+}

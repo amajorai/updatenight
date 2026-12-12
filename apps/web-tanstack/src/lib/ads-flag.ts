@@ -1,7 +1,7 @@
 import { adsFlagOn } from "@updatenight/config/ads";
 
 /**
- * The advertising plans are off unless VITE_ADS_ENABLED is "true" or "1".
+ * The advertising plans are on unless VITE_ADS_ENABLED is "false", "0" or "off".
  * While off, /advertise sends visitors to the home page and the user menu
  * does not offer it. Same switch as NEXT_PUBLIC_ADS_ENABLED in apps/web.
  */
