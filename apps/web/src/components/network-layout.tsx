@@ -35,7 +35,8 @@ function RailSearch() {
  * it, as on X. With the rail of the site on the left that makes three
  * columns. Both sit in the one page frame, so the feed starts on the same
  * line as every other page and the right column ends on its right line.
- * The right column shows from 1280px; under that the centre column keeps
+ * The right column shows from 1280px at one width, 350px, so its cards are
+ * as wide on a laptop as on a big screen; under that the centre column keeps
  * the reading width on the left line of the frame.
  */
 export function NetworkLayout({
@@ -55,7 +56,7 @@ export function NetworkLayout({
 			<div className="w-full min-w-0 max-w-3xl flex-1 xl:max-w-none">
 				{children}
 			</div>
-			<aside className="hidden w-[300px] shrink-0 xl:block min-[1400px]:w-[350px]">
+			<aside className="hidden w-[350px] shrink-0 xl:block">
 				<StickyRail className="space-y-4">
 					<RailSearch />
 					{rightRail}
