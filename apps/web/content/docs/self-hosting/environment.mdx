@@ -183,6 +183,8 @@ Lets each admin pick an address on the site's domain that Cloudflare forwards to
 
 The page only changes routing rules it created (named `un-admin-mail:<handle>`). It never deletes a destination address, since those are shared across the account.
 
+Before you set the Cloudflare values, build the unique indexes that keep one address per admin and one admin per handle: `DATABASE_URL=... bun packages/db/scripts/migrate-admin-mail.ts --apply`. Without `--apply` it only prints the plan. It can run again safely.
+
 ### Analytics
 
 | Variable | Required | Description |
