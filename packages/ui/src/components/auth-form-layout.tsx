@@ -1,10 +1,9 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
-import Loader from "@updatenight/ui/components/loader";
 import { Separator } from "@updatenight/ui/components/separator";
-import { PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
-import { cn } from "@updatenight/ui/lib/utils";
+import { CENTERED_PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
+import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** Props of the link to the other auth page; each app renders its own router link. */
@@ -32,7 +31,7 @@ export interface AuthFormFrameProps {
 
 /**
  * Page frame of the sign in and sign up forms: the site's one page frame,
- * with the form centred in it at a reading width.
+ * with the form in the middle of the page, both ways, at a reading width.
  */
 export function AuthFormLayout({
 	alternative,
@@ -51,14 +50,17 @@ export function AuthFormLayout({
 	switchLabel: string;
 	switchPrompt: string;
 }) {
+	// The spinner waits where the form will be, so nothing jumps when it comes.
 	if (pending) {
-		return <Loader />;
+		return (
+			<div className={CENTERED_PAGE_FRAME}>
+				<Loader2 className="animate-spin" />
+			</div>
+		);
 	}
 
 	return (
-		<div
-			className={cn(PAGE_FRAME, "flex h-full items-center justify-center py-6")}
-		>
+		<div className={CENTERED_PAGE_FRAME}>
 			<div className="w-full max-w-md">
 				<div className="mb-6">{header}</div>
 

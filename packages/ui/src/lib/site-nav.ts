@@ -191,3 +191,10 @@ export const FOOTER_LINK =
 
 /** The page width of the app's content and footer. */
 export const PAGE_FRAME = "mx-auto w-full max-w-6xl px-4 sm:px-8";
+
+/**
+ * The frame of a page that is one small form (sign in, sign up, password,
+ * device code): it takes all the height the page has left and holds the form
+ * in the middle of it. Those pages have no footer under them.
+ */
+export const CENTERED_PAGE_FRAME = `${PAGE_FRAME} flex min-h-full flex-1 items-center justify-center py-6`;
