@@ -141,11 +141,19 @@ export function isAnyActive(
 
 /**
  * One line of the rail, set like the titan.tf rail: a 48px box with the icon
- * in its middle, then the word, 19px in full ink on a 48px row. Hover is the
- * pill at 60%; the current page is bold on the full pill.
+ * in its middle, then the word in full ink on a 48px row. Hover is the pill
+ * at 60%; the current page is heavier on the full pill.
+ *
+ * A window under 860px tall (most laptops) gets 44px rows, so the whole list
+ * and its action fit with room between the runs and nothing is cut off.
+ *
+ * The word is 18px semibold where titan.tf has 19px bold. Geist's small
+ * letters are about 7% taller than Hanken Grotesk's and its bold is wider and
+ * darker, so the same numbers filled the row and read as cramped. At 18px
+ * the letters are the height of titan.tf's and the row keeps its air.
  */
 export const RAIL_ITEM =
-	"flex h-12 w-fit max-w-full shrink-0 cursor-pointer items-center rounded-full pr-5 text-[19px] text-foreground leading-6 outline-none transition-colors duration-150 hover:bg-frame/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:bg-frame aria-[current=page]:font-bold";
+	"flex h-11 w-fit max-w-full shrink-0 cursor-pointer [@media(min-height:860px)]:h-12 items-center rounded-full pr-5 text-[18px] text-foreground leading-6 outline-none transition-colors duration-150 hover:bg-frame/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:bg-frame aria-[current=page]:font-semibold";
 
 /** The 48px box that holds a rail line's icon. */
 export const RAIL_ICON_BOX =
@@ -161,17 +169,44 @@ export function railIconStroke(active: boolean): number {
 	return active ? 2.4 : 1.8;
 }
 
-/** A second action under the main one, quieter, in the frame colour. */
+/**
+ * A second action under the main one, quieter, in the frame colour. In the
+ * 216px rail the marks in front (its first span) are left out, so the words
+ * fit and are not cut off.
+ */
 export const RAIL_SECONDARY =
-	"mt-2 flex h-11 w-full max-w-[220px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-frame px-3 font-medium text-[15px] text-foreground outline-none transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
+	"mt-2 flex h-11 w-full max-w-[220px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-frame px-3 font-medium text-[15px] text-foreground outline-none [&>span:first-child]:hidden min-[1400px]:[&>span:first-child]:flex transition-colors duration-150 hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring";
 
-/** The rail's main action (Post, Sign in). */
+/**
+ * A run of rail lines that belong together (the sections, the tools, what is
+ * yours). The gaps between the runs break the list up, so it does not read
+ * as one block of a dozen equal lines. A run with nothing in it takes no room.
+ */
+export const RAIL_GROUP =
+	"flex shrink-0 flex-col items-stretch gap-0.5 empty:hidden";
+
+/**
+ * The rail's list of runs. When the window is too short for it, the list
+ * scrolls by itself, with no bar, and its edges fade where rows go on past
+ * them (`rail-list`, apps/web/src/styles/rail.css).
+ */
+export const RAIL_LIST =
+	"rail-list flex min-h-0 flex-col items-stretch gap-2.5 overflow-y-auto pt-2 [scrollbar-width:none] [@media(min-height:860px)]:gap-3.5";
+
+/**
+ * The rail's main action (Post, Sign in). As wide as its word needs, not as
+ * wide as the rail: a full-width white bar marked the column's right edge and
+ * boxed the list in.
+ */
 export const RAIL_ACTION =
-	"flex h-12 w-full max-w-[220px] items-center justify-center rounded-full bg-foreground px-6 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+	"flex h-12 w-fit min-w-[148px] items-center justify-center rounded-full bg-foreground px-9 font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-/** The rail itself: sticky on the left from 1024px. */
+/**
+ * The rail itself: sticky on the left from 1024px. It stays 216px wide until
+ * 1400px, so on a laptop the right column keeps its full 350px.
+ */
 export const RAIL_ASIDE =
-	"sticky top-0 hidden h-[var(--rail-height,100svh)] w-[216px] shrink-0 flex-col items-stretch self-start px-3 pt-3 pb-4 lg:flex xl:w-[275px] xl:px-4";
+	"sticky top-0 hidden h-[var(--rail-height,100svh)] w-[216px] shrink-0 flex-col items-stretch self-start px-3 pt-3 pb-4 lg:flex min-[1400px]:w-[275px] min-[1400px]:px-4";
 
 /** The round logo button at the top of the rail. */
 export const RAIL_LOGO =
