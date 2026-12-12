@@ -1,4 +1,5 @@
 import { entryPagePath } from "@updatenight/types/entry-path";
+import type { PipelineStage } from "mongoose";
 
 // The view stats of the admin Stats page: opens of entry pages (View) and
 // of post and story pages (ContentView), per kind and per day. Both
@@ -77,6 +78,10 @@ const row = (kind: unknown) => ({
 
 type Stage = Record<string, unknown>;
 
+// The stages are built as plain objects; mongoose's stage types do not take
+// a $unionWith pipeline built from the same helpers.
+const pipeline = (stages: Stage[]) => stages as unknown as PipelineStage[];
+
 async function viewsSince(from: Date, kind: StatsKind | null, tail: Stage[]) {
 	const { ContentView, View } = await import("@updatenight/db");
 	const since = { createdAt: { $gte: from } };
@@ -90,24 +95,27 @@ async function viewsSince(from: Date, kind: StatsKind | null, tail: Stage[]) {
 		row("$kind"),
 	];
 	if (kind === "entry") {
-		return View.aggregate([...entryRows, ...tail]).allowDiskUse(true);
+		return View.aggregate(pipeline([...entryRows, ...tail])).allowDiskUse(
+			true
+		);
 	}
 	if (kind) {
-		return ContentView.aggregate([
-			...contentRows([kind]),
-			...tail,
-		]).allowDiskUse(true);
+		return ContentView.aggregate(
+			pipeline([...contentRows([kind]), ...tail])
+		).allowDiskUse(true);
 	}
-	return View.aggregate([
-		...entryRows,
-		{
-			$unionWith: {
-				coll: ContentView.collection.name,
-				pipeline: contentRows(["post", "news"]),
+	return View.aggregate(
+		pipeline([
+			...entryRows,
+			{
+				$unionWith: {
+					coll: ContentView.collection.name,
+					pipeline: contentRows(["post", "news"]),
+				},
 			},
-		},
-		...tail,
-	]).allowDiskUse(true);
+			...tail,
+		])
+	).allowDiskUse(true);
 }
 
 const distinct = (by: Record<string, string>): Stage[] => [
