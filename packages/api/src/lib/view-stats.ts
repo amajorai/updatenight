@@ -95,9 +95,7 @@ async function viewsSince(from: Date, kind: StatsKind | null, tail: Stage[]) {
 		row("$kind"),
 	];
 	if (kind === "entry") {
-		return View.aggregate(pipeline([...entryRows, ...tail])).allowDiskUse(
-			true
-		);
+		return View.aggregate(pipeline([...entryRows, ...tail])).allowDiskUse(true);
 	}
 	if (kind) {
 		return ContentView.aggregate(
