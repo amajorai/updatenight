@@ -12,20 +12,24 @@ import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
 import {
 	AGENT_ABILITIES,
 	agentPrompt,
+	llmsTxtUrl,
 	mcpUrl,
 } from "@/src/lib/agent-onboarding";
 import { OPEN_AGENT_ONBOARDING_EVENT } from "@/src/lib/agent-onboarding-events";
+import { SITE_URL } from "@/src/lib/site";
 import { AgentLogoRow } from "./agent-logo";
 import { AgentSetupTabs } from "./agent-setup-tabs";
 import { CopyBlock } from "./copy-block";
 
 const MCP_URL = mcpUrl();
 const PROMPT = agentPrompt(MCP_URL);
+const LLMS_TXT_URL = llmsTxtUrl(SITE_URL);
 
 /**
- * "Onboard your agent to Update Night": a prompt to paste into any agent, the
- * setup for each client, and what the agent can then do. Mounted once by the
- * header; any button opens it with openAgentOnboarding().
+ * "Onboard your agent to Update Night": the hosted MCP server's address
+ * first, then the setup for each client, a prompt to paste into any agent,
+ * what the agent can then do, and the llms.txt for an agent without MCP.
+ * Mounted once by the header; any button opens it with openAgentOnboarding().
  */
 export function AgentOnboardingDialog() {
 	const [open, setOpen] = useState(false);
@@ -58,13 +62,21 @@ export function AgentOnboardingDialog() {
 				</CredenzaHeader>
 
 				<section className="grid min-w-0 gap-2">
-					<h3 className={SECTION_TITLE}>Paste this into your agent</h3>
-					<CopyBlock label="Copy prompt" mono={false} text={PROMPT} />
+					<h3 className={SECTION_TITLE}>MCP server URL</h3>
+					<CopyBlock label="Copy MCP server URL" text={MCP_URL} />
+					<p className="text-[13px] text-foreground/60 leading-5">
+						Transport: streamable HTTP.
+					</p>
 				</section>
 
 				<section className="grid min-w-0 gap-2">
-					<h3 className={SECTION_TITLE}>Or add it yourself</h3>
+					<h3 className={SECTION_TITLE}>Add it to your client</h3>
 					<AgentSetupTabs url={MCP_URL} />
+				</section>
+
+				<section className="grid min-w-0 gap-2">
+					<h3 className={SECTION_TITLE}>Or paste this into your agent</h3>
+					<CopyBlock label="Copy prompt" mono={false} text={PROMPT} />
 				</section>
 
 				<section className="grid min-w-0 gap-2">
@@ -74,6 +86,15 @@ export function AgentOnboardingDialog() {
 							<li key={ability}>{ability}</li>
 						))}
 					</ul>
+				</section>
+
+				<section className="grid min-w-0 gap-2">
+					<h3 className={SECTION_TITLE}>Without MCP</h3>
+					<p className="text-[13px] text-foreground/60 leading-5">
+						An agent that reads the web can start from our llms.txt, a map of
+						the site in plain text.
+					</p>
+					<CopyBlock label="Copy llms.txt URL" text={LLMS_TXT_URL} />
 				</section>
 			</CredenzaContent>
 		</Credenza>

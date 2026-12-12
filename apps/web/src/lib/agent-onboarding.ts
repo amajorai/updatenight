@@ -2,8 +2,9 @@
  * "Onboard your agent": what an AI agent needs to use Update Night. Today
  * that is the hosted MCP server (read only, no key). Each client's setup is
  * in the format of that client's own docs (Claude Code, Codex, Gemini CLI,
- * VS Code, Cursor, Windsurf, Claude connectors). Later channels (CLI, API
- * keys, Skill) join this list on the day each one works.
+ * VS Code, Cursor, Windsurf, Claude connectors). For an agent without MCP
+ * there is the site's llms.txt. Later channels (CLI, API keys, Skill) join
+ * this list on the day each one works.
  */
 
 const TRAILING_SLASHES = /\/+$/;
@@ -19,6 +20,11 @@ export function mcpUrl(
 		""
 	);
 	return `${origin}/mcp`;
+}
+
+/** The site's llms.txt: the map of the site for an agent that reads the web. */
+export function llmsTxtUrl(siteUrl: string): string {
+	return `${siteUrl.trim().replace(TRAILING_SLASHES, "")}/llms.txt`;
 }
 
 /** The prompt a person pastes into any agent so it sets itself up. */
