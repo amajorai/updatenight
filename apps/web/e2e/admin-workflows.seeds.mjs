@@ -273,8 +273,20 @@ export const seedAccountUsage = {
 	searchWindowUsed: 2,
 };
 export const seedSponsorshipSlots = {
-	starter: { activeCount: 4, available: true, maxSlots: 5 },
-	newsletter: { activeCount: 2, available: true, maxSlots: 3 },
+	starter: {
+		activeCount: 9,
+		available: true,
+		maxSlots: 5,
+		perKind: true,
+		byKind: {
+			tool: { activeCount: 5, available: false },
+			skill: { activeCount: 4, available: true },
+			mcp: { activeCount: 0, available: true },
+			"component-library": { activeCount: 0, available: true },
+			component: { activeCount: 0, available: true },
+		},
+	},
+	newsletter: { activeCount: 2, available: false, hidden: true, maxSlots: 3 },
 	platinum: { activeCount: 1, available: false, maxSlots: 1 },
 	spotlight: { activeCount: 0, available: true, maxSlots: null },
 };

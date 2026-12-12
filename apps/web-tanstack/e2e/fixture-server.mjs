@@ -46,9 +46,21 @@ const fixtureApi = createHttpServer(async (request, response) => {
 	}
 	if (request.method === "GET" && requestUrl.pathname === "/api/sponsorships/slots") {
 		const maxSlots = { starter: 5, newsletter: 3, platinum: 1, spotlight: null };
+		const kinds = ["tool", "skill", "mcp", "component-library", "component"];
+		const running = (slot) => state.sponsorships.filter((sponsorship) => sponsorship.slot === slot && sponsorship.status === "active");
 		const slots = Object.fromEntries(Object.entries(maxSlots).map(([slot, max]) => {
-			const activeCount = state.sponsorships.filter((sponsorship) => sponsorship.slot === slot && sponsorship.status === "active").length;
-			return [slot, { maxSlots: max, activeCount, available: max === null || activeCount < max }];
+			const activeCount = running(slot).length;
+			const hidden = slot === "newsletter";
+			const summary = { maxSlots: max, activeCount, hidden, available: !hidden && (max === null || activeCount < max) };
+			if (slot !== "starter") {
+				return [slot, summary];
+			}
+			// Sold per kind: a running row without a kind counts as a tool.
+			const byKind = Object.fromEntries(kinds.map((kind) => {
+				const count = running(slot).filter((sponsorship) => (sponsorship.kind ?? "tool") === kind).length;
+				return [kind, { activeCount: count, available: count < max }];
+			}));
+			return [slot, { ...summary, perKind: true, byKind }];
 		}));
 		sendJson(response, 200, slots);
 		return;
@@ -63,7 +75,11 @@ const fixtureApi = createHttpServer(async (request, response) => {
 			sendJson(response, 400, { message: "Unknown sponsorship slot" });
 			return;
 		}
-		state.sponsorshipCheckoutRequests.push({ slot: payload.slot });
+		if (payload.slot === "starter" && !payload.kind) {
+			sendJson(response, 400, { error: "Choose the kind of entry this placement is for." });
+			return;
+		}
+		state.sponsorshipCheckoutRequests.push(payload.kind ? { slot: payload.slot, kind: payload.kind } : { slot: payload.slot });
 		sendJson(response, 200, {
 			url: `${process.env.VITE_SERVER_URL}/checkout?sponsorshipSlot=${encodeURIComponent(payload.slot)}`,
 		});
