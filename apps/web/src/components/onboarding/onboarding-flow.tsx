@@ -9,7 +9,7 @@ import {
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
 import { PickLogo, PickTile } from "@/src/components/onboarding/pick-tile";
-import { PAGE_FRAME } from "@/src/components/page-shell";
+import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import {
 	candidateKey,
 	FOR_YOU_PATH,
@@ -179,7 +179,7 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 	const stack = library.picks.slice(-STACK).reverse();
 
 	return (
-		<div className={cn(PAGE_FRAME, "pt-5 pb-8 sm:pt-8")}>
+		<div className={cn(PAGE_FRAME, PAGE_TOP, "pb-8")}>
 			<div className="flex items-center gap-4">
 				<ol aria-label="Steps" className="flex flex-1 items-center gap-1.5">
 					{pools.map((each, at) => (

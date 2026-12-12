@@ -3,7 +3,7 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { Search } from "lucide-react";
 import type { ReactNode } from "react";
-import { PAGE_FRAME } from "@/src/components/page-shell";
+import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import { StickyRail } from "@/src/components/shell/sticky-rail";
 import { openSearch } from "@/src/lib/search-events";
 
@@ -50,7 +50,7 @@ export function NetworkLayout({
 }) {
 	return (
 		<div
-			className={cn(PAGE_FRAME, "flex gap-8 pt-4 pb-16 lg:pt-6 xl:gap-10")}
+			className={cn(PAGE_FRAME, PAGE_TOP, "flex gap-8 pb-16 xl:gap-10")}
 			data-section={active}
 		>
 			<div className="w-full min-w-0 max-w-3xl flex-1 xl:max-w-none">
