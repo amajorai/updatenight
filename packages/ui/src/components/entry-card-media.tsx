@@ -6,7 +6,7 @@ import { EntryLogoImage } from "./entry-logo-image";
 /**
  * Gallery media for catalog cards. GitHub's generated link previews are walls
  * of tiny text, so entries that only have one get a picture tile instead: the
- * owner's avatar as an app-icon style tile on a soft wash of its own colours.
+ * name in big type on a soft wash of the owner's colours.
  */
 
 const GITHUB_OG_HOST = "opengraph.githubassets.com";
@@ -78,7 +78,11 @@ export function StarIcon({ className }: { className?: string }) {
 
 export { githubAvatarUrl } from "../lib/entry-logo";
 
-/** Picture tile for a GitHub-only entry. Plain img: avatars are tiny. */
+/**
+ * Picture tile for a GitHub-only entry: the name in big type on a soft wash of
+ * the owner's colours. The avatar itself is not drawn here, because the card
+ * already shows it next to the name and on the maker line.
+ */
 export function RepoTile({
 	repo,
 	name,
@@ -96,10 +100,11 @@ export function RepoTile({
 		<div
 			aria-hidden="true"
 			className={cn(
-				"relative flex size-full flex-col items-center justify-center gap-3 overflow-hidden bg-frame",
+				"relative flex size-full flex-col items-center justify-center gap-2 overflow-hidden bg-frame px-6 text-center",
 				className
 			)}
 		>
+			{/* Only the colours of the avatar, blurred into a wash. */}
 			{/* biome-ignore lint/correctness/useImageSize: fills the tile */}
 			<img
 				alt=""
@@ -107,24 +112,20 @@ export function RepoTile({
 				loading="lazy"
 				src={avatar}
 			/>
-			<img
-				alt=""
-				className="relative size-16 rounded-[22%] bg-background object-cover shadow-[0_1px_2px_rgb(0_0_0/0.08),0_12px_28px_-10px_rgb(0_0_0/0.35)] ring-1 ring-black/5 transition-transform duration-500 ease-out group-hover/card:scale-105 sm:size-[72px]"
-				height={72}
-				loading="lazy"
-				src={avatar}
-				width={72}
-			/>
-			<span className="relative max-w-[85%] truncate font-medium text-[13px] text-frame-ink/70">
-				{repo.owner}/<span className="text-frame-ink">{repo.repo}</span>
+			<span className="relative line-clamp-2 text-balance font-display text-[28px] text-frame-ink leading-[1.05] tracking-[-0.015em] transition-transform duration-500 ease-out group-hover/card:scale-[1.02] sm:text-3xl">
+				{name}
 			</span>
-			{stars !== undefined && (
-				<span className="relative -mt-1.5 inline-flex items-center gap-1 font-medium text-[12px] text-frame-ink/60 tabular-nums">
-					<StarIcon className="size-3" />
-					{formatStars(stars)}
+			<span className="relative flex max-w-full items-center gap-2 font-medium text-[12px] text-frame-ink/60">
+				<span className="truncate">
+					{repo.owner}/{repo.repo}
 				</span>
-			)}
-			<span className="sr-only">{name}</span>
+				{stars !== undefined && (
+					<span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+						<StarIcon className="size-3" />
+						{formatStars(stars)}
+					</span>
+				)}
+			</span>
 		</div>
 	);
 }
