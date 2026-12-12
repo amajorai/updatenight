@@ -8,12 +8,17 @@ import { escapeHtml } from "./embed";
 
 export type OEmbedFormat = "json" | "xml";
 
-/** The format asked for, or null for one this site does not answer. */
+/**
+ * The format asked for, or null for one this site does not answer (the
+ * route sends 501 for those). Case and surrounding spaces are ignored, so
+ * `format=XML` is answered in XML rather than refused.
+ */
 export function parseOEmbedFormat(value: string | null): OEmbedFormat | null {
-	if (value === null || value === "" || value === "json") {
+	const format = value?.trim().toLowerCase() ?? "";
+	if (format === "" || format === "json") {
 		return "json";
 	}
-	return value === "xml" ? "xml" : null;
+	return format === "xml" ? "xml" : null;
 }
 
 export function oembedXml(
