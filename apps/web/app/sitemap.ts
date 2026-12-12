@@ -13,12 +13,15 @@ import {
 } from "@/src/lib/seo/sitemap-data";
 import { SITE_URL } from "@/src/lib/site";
 
-// Rebuild each sitemap file at most once an hour.
-export const revalidate = 3600;
+// Built per request, never at build time: a build without the API must not
+// bake in empty files. The API answers themselves are cached for an hour.
+export const dynamic = "force-dynamic";
 
 /**
  * One sitemap file per part and page, served at /sitemap/<id>.xml. The index
  * that lists them is app/sitemap-index.xml (rewritten from /sitemap.xml).
+ * When the API cannot answer for a part, the file errors (5xx) instead of
+ * going out empty (fetchSitemapPart throws).
  */
 export async function generateSitemaps(): Promise<{ id: string }[]> {
 	const ids = await loadSitemapIds();

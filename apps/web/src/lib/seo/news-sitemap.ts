@@ -1,4 +1,6 @@
-import { SITE_NAME } from "./metadata";
+import { isRecord } from "../is-record";
+import { newsItemPath } from "../news";
+import { NEWS_ITEMS_INDEXABLE, SITE_NAME } from "./metadata";
 import { siteUrlFor } from "./sitemap";
 import { escapeXml } from "./xml";
 
@@ -6,6 +8,8 @@ import { escapeXml } from "./xml";
 export const NEWS_SITEMAP_WINDOW_MS = 48 * 60 * 60 * 1000;
 /** A Google News sitemap holds at most 1,000 articles. */
 export const NEWS_SITEMAP_LIMIT = 1000;
+/** Language of every story on the site (ISO 639). */
+export const NEWS_SITEMAP_LANGUAGE = "en";
 
 /** A recent published news item as /api/sitemap.json?part=news sends it. */
 export interface RecentNewsItem {
@@ -15,13 +19,12 @@ export interface RecentNewsItem {
 }
 
 /**
- * Site path of a news item's own page. Google News only takes articles on
- * the site's own host, and news items today link out to their source with
- * no page of their own, so this is null and the news sitemap stays empty.
- * When news item pages exist, set it (for example `(id) => "/news/" + id`)
- * and the sitemap fills itself.
+ * Site path of a news item's own page (app/news/[id]), or null while those
+ * pages are kept out of search (NEWS_ITEMS_INDEXABLE). Null also leaves the
+ * news sitemap out of robots.txt.
  */
-export const NEWS_ITEM_PATH: ((id: string) => string) | null = null;
+export const NEWS_ITEM_PATH: ((id: string) => string) | null =
+	NEWS_ITEMS_INDEXABLE ? newsItemPath : null;
 
 export interface NewsSitemapArticle {
 	path: string;
@@ -29,12 +32,25 @@ export interface NewsSitemapArticle {
 	title: string;
 }
 
+/** True for an item with the fields a news sitemap entry needs. */
+function isRecentNewsItem(value: unknown): value is RecentNewsItem {
+	return (
+		isRecord(value) &&
+		typeof value.id === "string" &&
+		value.id !== "" &&
+		typeof value.postedAt === "string" &&
+		typeof value.title === "string"
+	);
+}
+
 /**
  * Articles for the news sitemap: items posted in the 48 hours before `now`
  * (never in the future), that have a page on the site, newest first, capped.
+ * Google News takes nothing older, so a quiet two days is an empty list.
+ * Items without an id, date or title are skipped.
  */
 export function newsSitemapArticles(
-	items: readonly RecentNewsItem[],
+	items: readonly unknown[],
 	now: Date,
 	pathFor: ((id: string) => string) | null
 ): NewsSitemapArticle[] {
@@ -44,6 +60,7 @@ export function newsSitemapArticles(
 	const end = now.getTime();
 	const start = end - NEWS_SITEMAP_WINDOW_MS;
 	return items
+		.filter(isRecentNewsItem)
 		.filter((item) => {
 			const posted = Date.parse(item.postedAt);
 			return posted >= start && posted <= end && item.title.trim() !== "";
@@ -61,7 +78,7 @@ export function newsSitemapArticles(
 export function buildNewsSitemapXml(
 	siteUrl: string,
 	articles: readonly NewsSitemapArticle[],
-	language = "en"
+	language = NEWS_SITEMAP_LANGUAGE
 ): string {
 	const publication = `      <news:publication>\n        <news:name>${escapeXml(SITE_NAME)}</news:name>\n        <news:language>${language}</news:language>\n      </news:publication>`;
 	const urls = articles
