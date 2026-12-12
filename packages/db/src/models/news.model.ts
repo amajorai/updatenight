@@ -57,6 +57,9 @@ const newsSchema = new Schema(
 		},
 		category: { type: String, enum: NEWS_CATEGORIES },
 		keyTakeaways: { type: [String], default: [] },
+		// Opens of the story page, kept by recordContentView.
+		viewCount: { type: Number, default: 0 },
+		uniqueViewCount: { type: Number, default: 0 },
 		tweetableInsight: { type: String },
 		relatedTech: { type: [String], default: [] },
 		aiProcessed: { type: Boolean, default: false },

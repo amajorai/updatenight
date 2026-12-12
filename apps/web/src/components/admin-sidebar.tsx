@@ -36,7 +36,10 @@ interface AdminGroup {
 const adminGroups: AdminGroup[] = [
 	{
 		label: null,
-		links: [{ label: "Overview", href: "/admin/" }],
+		links: [
+			{ label: "Overview", href: "/admin/" },
+			{ label: "Stats", href: "/admin/stats" },
+		],
 	},
 	{
 		label: "Content",

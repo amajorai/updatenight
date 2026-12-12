@@ -8,6 +8,7 @@ import {
 	postPath,
 } from "@/src/components/community/thread/thread-model";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { ContentViewTracker } from "@/src/components/view-tracker";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { buildMetadata, COMMUNITY_INDEXABLE } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
@@ -79,6 +80,7 @@ export default async function PostPage({
 	}
 	return (
 		<NetworkLayout active="home">
+			<ContentViewTracker id={result.post.id} kind="post" />
 			<PostThreadView key={result.post.id} result={result} viewer={viewer} />
 		</NetworkLayout>
 	);

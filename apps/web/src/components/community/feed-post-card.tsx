@@ -29,6 +29,7 @@ import {
 	ReplyLink,
 	ROW_ACTIONS,
 	usePostLike,
+	ViewCount,
 } from "./thread/post-actions";
 import { postPath } from "./thread/thread-model";
 
@@ -216,6 +217,7 @@ export function FeedPostCard({
 							recordSignal("open", { id: initialPost.id, type: "post" })
 						}
 					/>
+					<ViewCount count={initialPost.viewCount} />
 					<span className="ml-auto text-[12.5px] text-foreground/40">
 						{typeLabel}
 					</span>
