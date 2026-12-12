@@ -12,11 +12,13 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
+import { COMMUNITY_INDEXABLE } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
 export const metadata: Metadata = {
-	robots: NO_INDEX,
+	// Listed in the sitemap and indexed once COMMUNITY_INDEXABLE is on.
+	robots: COMMUNITY_INDEXABLE ? undefined : NO_INDEX,
 	title: "Find builders",
 	description:
 		"Discover software builders by skill, experience, and availability.",
