@@ -18,6 +18,7 @@ import {
 } from "../lib/public-writes.ts";
 import { logSearchFailure } from "../lib/search-mode.ts";
 import type { AppEnv } from "../types.ts";
+import { contentViewHandler } from "./content-view-route.ts";
 
 const news = new Hono<AppEnv>();
 
@@ -195,5 +196,8 @@ news.get("/:id", async (c) => {
 	c.header("Cache-Control", "public, max-age=300, s-maxage=300");
 	return c.json(story);
 });
+
+// One open of a story's page, for its view count.
+news.post("/:id/view", contentViewHandler("news", "id"));
 
 export { news };

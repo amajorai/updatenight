@@ -89,6 +89,8 @@ export interface CommunityPost {
 	/** The item a reply's thread hangs from, when it hangs from one. */
 	target: ReplyTarget | null;
 	type: CommunityPostKind;
+	/** Opens of the post's page in all time; left out while there are none. */
+	viewCount?: number;
 }
 
 /** A news story or catalog entry, as the head of its replies. */

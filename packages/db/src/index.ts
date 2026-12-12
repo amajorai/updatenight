@@ -79,6 +79,11 @@ export { Candidate } from "./models/candidate.model.ts";
 export { Collection } from "./models/collection.model.ts";
 export type { CommunityPostRecord } from "./models/community-post.model.ts";
 export { CommunityPost } from "./models/community-post.model.ts";
+export type { ContentViewKind } from "./models/content-view.model.ts";
+export {
+	CONTENT_VIEW_KINDS,
+	ContentView,
+} from "./models/content-view.model.ts";
 export { Deal } from "./models/deal.model.ts";
 export { ENTRY_TEXT_INDEX, Entry } from "./models/entry.model.ts";
 export type { EntryFileBundleRecord } from "./models/entry-file-bundle.model.ts";

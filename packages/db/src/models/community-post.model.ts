@@ -54,6 +54,9 @@ const communityPostSchema = new Schema(
 		target: { type: replyTargetSchema, default: null },
 		// Direct replies that are published and not deleted.
 		replyCount: { type: Number, default: 0 },
+		// Opens of the post page, kept by recordContentView.
+		viewCount: { type: Number, default: 0 },
+		uniqueViewCount: { type: Number, default: 0 },
 		deletedAt: { type: Date, default: null },
 		migratedFrom: { type: migratedFromSchema, default: undefined },
 		status: {

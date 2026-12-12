@@ -79,7 +79,12 @@ export type PostShapeFields = Pick<
 	Partial<
 		Pick<
 			CommunityPostRecord,
-			"deletedAt" | "replyCount" | "replyToId" | "rootId" | "target"
+			| "deletedAt"
+			| "replyCount"
+			| "replyToId"
+			| "rootId"
+			| "target"
+			| "viewCount"
 		>
 	>;
 
@@ -103,6 +108,8 @@ export interface PublicPost {
 	tags: string[];
 	target: { itemId: string; itemType: "entry" | "news" } | null;
 	type: PostShapeFields["type"];
+	// Opens of the post's page in all time; left out while there are none.
+	viewCount?: number;
 }
 
 export function publicPost(
@@ -140,6 +147,7 @@ export function publicPost(
 		projectId: post.projectId ?? undefined,
 		tags: post.tags,
 		type: post.type,
+		...(post.viewCount ? { viewCount: post.viewCount } : {}),
 	};
 }
 

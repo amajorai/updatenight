@@ -10,15 +10,17 @@ import { NetworkLayout } from "@/src/components/network-layout";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { OutletLink, outletName } from "@/src/components/news/outlet-link";
 import { TimeAgo } from "@/src/components/time-ago";
+import { ContentViewTracker } from "@/src/components/view-tracker";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { getServerSession } from "@/src/lib/auth-server";
+import { compactCount } from "@/src/lib/home-rail-data";
 import { storyMedia } from "@/src/lib/media";
 import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
 import { buildMetadata } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
-type StoryPage = NewsStory & { keyTakeaways?: string[] };
+type StoryPage = NewsStory & { keyTakeaways?: string[]; viewCount?: number };
 
 const STORY_ID = /^[a-f\d]{24}$/i;
 
@@ -83,9 +85,11 @@ export default async function NewsStoryPage({
 	const host = sourceHost(story.sourceUrl);
 	const path = newsItemPath(story._id);
 	const takeaways = story.keyTakeaways?.filter(Boolean) ?? [];
+	const views = story.viewCount ?? 0;
 
 	return (
 		<NetworkLayout active="home">
+			<ContentViewTracker id={story._id} kind="news" />
 			<article className="max-w-[680px]">
 				<p className="flex min-w-0 items-center gap-1.5 text-[14px] text-foreground/45 leading-5">
 					<Link
@@ -106,6 +110,16 @@ export default async function NewsStoryPage({
 						·
 					</span>
 					<TimeAgo className="shrink-0" value={story.postedAt} />
+					{views > 0 && (
+						<>
+							<span aria-hidden="true" className="text-foreground/30">
+								·
+							</span>
+							<span className="shrink-0 tabular-nums">
+								{compactCount(views)} {views === 1 ? "view" : "views"}
+							</span>
+						</>
+					)}
 				</p>
 				<h1 className="mt-3 text-pretty font-semibold text-[26px] text-foreground leading-[1.2] tracking-[-0.01em] sm:text-[30px]">
 					{story.title}

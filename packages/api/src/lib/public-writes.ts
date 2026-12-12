@@ -349,31 +349,40 @@ export async function admitCommunityWrite(
 	}
 	await admission(`community-${kind}`, hash(`user:${userId}`));
 }
-export async function recordPublicView(
-	entryId: string,
-	identity: string,
-	userId?: string | null
+// One thing whose opens are counted: an entry, a community post or a story.
+export interface ViewTarget {
+	// Adds the open to the counters of the thing.
+	count: (unique: boolean) => Promise<unknown>;
+	// Whether the thing may be counted now (published, visible).
+	countable: () => Promise<boolean>;
+	// Names the thing in the dedup and uniqueness keys.
+	key: string;
+	// Whether an open with this dedup key is already stored.
+	seen: (dedupKey: string) => Promise<boolean>;
+	// Stores the open; a duplicate key error means another request won.
+	store: (dedupKey: string) => Promise<unknown>;
+}
+// Counts one open: at most one per identity per hour, charged to the view
+// budget, and unique once per identity per 90 days. False when the thing
+// may not be counted.
+export async function recordViewOf(
+	target: ViewTarget,
+	identity: string
 ): Promise<boolean> {
-	entryIdSchema.parse(entryId);
-	const { connectMongo, Entry, View } = await import("@updatenight/db");
+	const { connectMongo } = await import("@updatenight/db");
 	await collections();
-	if (!(await Entry.exists({ _id: entryId, status: "published" }))) {
+	if (!(await target.countable())) {
 		return false;
 	}
 	const dedupKey = hash(
-		`${entryId.toLowerCase()}:${identity}:${Math.floor(Date.now() / 3_600_000)}`
+		`${target.key}:${identity}:${Math.floor(Date.now() / 3_600_000)}`
 	);
-	if (await View.exists({ dedupKey })) {
+	if (await target.seen(dedupKey)) {
 		return true;
 	}
 	await admission("view", identity);
 	try {
-		await View.create({
-			entryId,
-			userId: userId ?? null,
-			ipHash: identity,
-			dedupKey,
-		});
+		await target.store(dedupKey);
 	} catch (error) {
 		if (isDuplicateKeyError(error)) {
 			return true;
@@ -386,20 +395,41 @@ export async function recordPublicView(
 		.db()
 		.collection<{ _id: string; expiresAt: Date }>("public_view_uniqueness")
 		.updateOne(
-			{ _id: hash(`${entryId.toLowerCase()}:${identity}`) },
+			{ _id: hash(`${target.key}:${identity}`) },
 			{ $setOnInsert: { expiresAt: new Date(Date.now() + 7_776_000_000) } },
 			{ upsert: true }
 		);
-	await Entry.updateOne(
-		{ _id: entryId, status: "published" },
-		{
-			$inc: {
-				viewCount: 1,
-				...(uniqueness.upsertedCount ? { uniqueViewCount: 1 } : {}),
-			},
-		}
-	);
+	await target.count(Boolean(uniqueness.upsertedCount));
 	return true;
+}
+// The counter update of one open, unique or not.
+export const viewIncrement = (unique: boolean) => ({
+	$inc: { viewCount: 1, ...(unique ? { uniqueViewCount: 1 } : {}) },
+});
+export async function recordPublicView(
+	entryId: string,
+	identity: string,
+	userId?: string | null
+): Promise<boolean> {
+	entryIdSchema.parse(entryId);
+	const { Entry, View } = await import("@updatenight/db");
+	const published = { _id: entryId, status: "published" };
+	return recordViewOf(
+		{
+			key: entryId.toLowerCase(),
+			countable: async () => Boolean(await Entry.exists(published)),
+			seen: async (dedupKey) => Boolean(await View.exists({ dedupKey })),
+			store: (dedupKey) =>
+				View.create({
+					entryId,
+					userId: userId ?? null,
+					ipHash: identity,
+					dedupKey,
+				}),
+			count: (unique) => Entry.updateOne(published, viewIncrement(unique)),
+		},
+		identity
+	);
 }
 export async function submitPublicUpdate(
 	input: z.input<typeof updateRequestInput>,

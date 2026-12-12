@@ -3,7 +3,7 @@
 import type { CommunityPost } from "@updatenight/types";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
-import { MessageCircle, Send } from "lucide-react";
+import { Eye, MessageCircle, Send } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
@@ -13,6 +13,7 @@ import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { PageShare } from "@/src/components/share/page-share";
 import { apiPost } from "@/src/lib/api";
+import { compactCount } from "@/src/lib/home-rail-data";
 import { loginHref, postExcerpt, postPath } from "./thread-model";
 
 /**
@@ -119,6 +120,30 @@ export function ReplyLink({
 				{count === 1 ? "reply" : "replies"}, open the thread
 			</span>
 		</Link>
+	);
+}
+
+/**
+ * The eye with how often the post's page was opened. Not a button: it sits
+ * in the row of the buttons with their size and colour, and only once there
+ * is a view.
+ */
+export function ViewCount({ count }: { count?: number }) {
+	if (!count || count <= 0) {
+		return null;
+	}
+	return (
+		<span
+			className={cn(
+				"inline-flex h-8 shrink-0 select-none items-center gap-1 whitespace-nowrap font-medium text-foreground/50 text-sm",
+				POST_ACTION
+			)}
+			title={`${count} ${count === 1 ? "view" : "views"}`}
+		>
+			<Eye aria-hidden="true" className="size-4" />
+			<span className="tabular-nums">{compactCount(count)}</span>
+			<span className="sr-only">{count === 1 ? "view" : "views"}</span>
+		</span>
 	);
 }
 

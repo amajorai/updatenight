@@ -26,6 +26,7 @@ import type { AppEnv } from "../types.ts";
 import { publicPost } from "./community-public-shapes.ts";
 import { LISTED } from "./community-visibility.ts";
 import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
+import { contentViewHandler } from "./content-view-route.ts";
 
 // Feed routes: posts, replies (which are posts) and likes. Mounted at "/" by
 // community.ts. The feed lists only the posts that start threads; replies
@@ -160,6 +161,9 @@ community.get(
 		return c.json(thread);
 	}
 );
+
+// One open of a post's page, for its view count.
+community.post("/posts/:postId/view", contentViewHandler("post", "postId"));
 
 // More direct replies of a post, or the rest of the answers to a reply.
 community.get(

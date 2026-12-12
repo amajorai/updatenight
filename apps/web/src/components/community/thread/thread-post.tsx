@@ -18,6 +18,7 @@ import {
 	PostShareButton,
 	ReplyLink,
 	usePostLike,
+	ViewCount,
 } from "./post-actions";
 import { PostMenu } from "./post-menu";
 import { postPath, REPLY_EVENT, THREAD_LINE } from "./thread-model";
@@ -266,6 +267,7 @@ export function ThreadPost({
 						href={focused ? "#reply" : href}
 						onOpen={focused ? askForReply : undefined}
 					/>
+					<ViewCount count={post.viewCount} />
 					<PostShareButton post={post} />
 				</div>
 				{children}

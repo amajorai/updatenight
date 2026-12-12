@@ -10,6 +10,7 @@ import { handleAdminMockApi } from "./admin-workflows.mock-admin-people.mjs";
 import { sendJson } from "./admin-workflows.mock-core.mjs";
 import { resetMockState } from "./admin-workflows.mock-events.mjs";
 import { handlePublicMockApi } from "./admin-workflows.mock-public.mjs";
+import { handleStatsMockApi } from "./admin-workflows.mock-stats.mjs";
 import { state } from "./admin-workflows.state.mjs";
 
 let browser;
@@ -31,6 +32,9 @@ export const pageErrors = new WeakMap();
 async function handleMockApi(request, response) {
 	const url = new URL(request.url ?? "/", apiUrl);
 	state.apiCalls.push(`${request.method} ${url.pathname}${url.search}`);
+	if (handleStatsMockApi(request, response, url)) {
+		return;
+	}
 	if (await handlePublicMockApi(request, response, url)) {
 		return;
 	}
