@@ -1,12 +1,10 @@
 import Link from "next/link";
+import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { PAGE_FRAME } from "@/src/components/page-shell";
 import { FOOTER_COLUMNS, FOOTER_LINK, HOME_HREF } from "@/src/lib/nav";
 import { RequestToolDialog } from "./request-tool-dialog";
 
 const linkClass = FOOTER_LINK;
-
-const pillClass =
-	"inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-medium text-[14px] outline-none transition focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The site footer: one soft panel with the sign-off line and the link lists. */
 export default function Footer() {
@@ -39,7 +37,7 @@ export default function Footer() {
 						</p>
 						<div className="mt-7 flex flex-wrap gap-2">
 							<RequestToolDialog
-								triggerClassName={`${pillClass} cursor-pointer bg-background text-foreground hover:bg-frame-hover`}
+								triggerClassName={`${PRIMARY_ACTION} cursor-pointer`}
 							/>
 						</div>
 					</div>

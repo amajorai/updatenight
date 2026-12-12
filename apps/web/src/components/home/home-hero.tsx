@@ -127,9 +127,9 @@ export function HomeHero({
 			</p>
 			<h1 className="mx-auto mt-6 max-w-4xl font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[76px]">
 				Find your next <br className="hidden sm:block" />
-				<em className="font-sans text-foreground/55 not-italic tracking-[-0.045em]">
+				<span className="whitespace-nowrap text-foreground/55">
 					favourite tool.
-				</em>
+				</span>
 			</h1>
 			<p className="mx-auto mt-5 max-w-md text-[15px] text-foreground/60 leading-relaxed sm:text-base">
 				Tools, agent skills, MCP servers and components shared by the Update

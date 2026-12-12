@@ -6,6 +6,7 @@ import type { NewsStory } from "@/src/components/news/news-card";
 import { apiGet } from "@/src/lib/api";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import type { ApiEntry } from "@/src/lib/directory-entries";
+import { keepFeedPart } from "@/src/lib/feed-spot";
 import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 import { FeedEntryCard } from "./feed-entry-card";
 import { FeedFoot, type FeedStatus } from "./feed-live/feed-rows";
@@ -25,6 +26,13 @@ type ApiTrendingItem =
 	| { entry: ApiEntry; kind: "entry" }
 	| { kind: "news"; story: NewsStory }
 	| { kind: "post"; post: CommunityPost };
+
+/** What Trending had loaded, kept for Back to the feed. */
+export interface TrendingKept {
+	items: TrendingItem[];
+	more: boolean;
+	page: number;
+}
 
 const PAGE = 20;
 const PRELOAD_MARGIN = "1200px 0px";
@@ -70,15 +78,23 @@ async function loadPage(page: number) {
  */
 export function TrendingFeed({
 	authenticated,
+	initial,
 	onUnavailable,
 }: {
 	authenticated: boolean;
+	/** The rows it had when the reader left the feed, brought back by Back. */
+	initial?: TrendingKept;
 	onUnavailable: () => void;
 }) {
-	const [items, setItems] = useState<TrendingItem[] | null>(null);
-	const [page, setPage] = useState(0);
-	const [more, setMore] = useState(true);
-	const [status, setStatus] = useState<FeedStatus>("loading");
+	const [items, setItems] = useState<TrendingItem[] | null>(
+		initial?.items ?? null
+	);
+	const [page, setPage] = useState(initial?.page ?? 0);
+	const [more, setMore] = useState(initial?.more ?? true);
+	const [status, setStatus] = useState<FeedStatus>(
+		initial ? "idle" : "loading"
+	);
+	const restored = useRef(Boolean(initial));
 	const sentinel = useRef<HTMLDivElement>(null);
 	const busy = useRef(false);
 	const unavailable = useRef(onUnavailable);
@@ -114,8 +130,16 @@ export function TrendingFeed({
 	}, []);
 
 	useEffect(() => {
-		load(1);
+		if (!restored.current) {
+			load(1);
+		}
 	}, [load]);
+
+	useEffect(() => {
+		if (items) {
+			keepFeedPart("trending", { items, more, page } satisfies TrendingKept);
+		}
+	}, [items, more, page]);
 
 	const done = !more;
 	useEffect(() => {

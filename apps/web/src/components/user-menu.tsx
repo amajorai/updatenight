@@ -31,6 +31,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
+import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
 import { authClient } from "@/src/lib/auth-client";
 import { purgeUserData } from "@/src/lib/offline/messages";
@@ -53,11 +54,13 @@ export type AccountMenuVariant = "avatar" | "chip" | "tab";
  * phone has Stack and Docs under Browse, and the chat button sits on every
  * page but the admin, whose header has neither the rail nor the chat button.
  * "Onboard your agent" opens its dialog from here in every place: the menu is
- * its home for a signed-in person.
+ * its home for a signed-in person. "Advertise" shows only while the
+ * advertising plans are on (ads-flag).
  */
-function menuSections(
+export function menuSections(
 	isAdmin: boolean,
-	variant: AccountMenuVariant
+	variant: AccountMenuVariant,
+	ads = ADS_ENABLED
 ): UserMenuItem<string>[][] {
 	const own: UserMenuItem<string>[] = [];
 	if (variant !== "chip") {
@@ -82,7 +85,9 @@ function menuSections(
 		own,
 		[
 			{ href: "/pricing", icon: Sparkles, label: "Get Pro", strong: true },
-			{ href: "/advertise", icon: Megaphone, label: "Advertise" },
+			...(ads
+				? [{ href: "/advertise", icon: Megaphone, label: "Advertise" }]
+				: []),
 			{ href: "/account/referrals", icon: Gift, label: "Invite friends" },
 		],
 		[

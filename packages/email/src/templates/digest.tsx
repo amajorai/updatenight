@@ -1,15 +1,13 @@
-import {
-	Body,
-	Container,
-	Head,
-	Html,
-	Link,
-	Preview,
-	Section,
-	Text,
-} from "@react-email/components";
 import type { Entry } from "@updatenight/types";
 import { entryPagePath } from "@updatenight/types/entry-path";
+import {
+	ActionButton,
+	EmailLayout,
+	ListItem,
+	Paragraph,
+} from "../components/layout.tsx";
+import { copyFor, type Locale } from "../copy.ts";
+import { renderEmail } from "../render.ts";
 import { siteLink } from "../site-link.ts";
 
 export type DigestItem = Pick<
@@ -23,71 +21,53 @@ export type DigestItem = Pick<
 	| "componentSlug"
 >;
 
-interface DigestEmailProps {
+export interface DigestEmailProps {
 	items: DigestItem[];
+	locale?: Locale;
+	name?: string;
 	/** The site address, from the sender (serverSiteUrl). */
 	siteUrl: string;
-	user: { name?: string; email: string };
 }
 
-const ITEM_NAME_STYLE = { color: "#fff", fontWeight: "600", fontSize: "14px" };
-
-/** The item's name, linked to its page on the site when it has one. */
-function ItemName({ item, siteUrl }: { item: DigestItem; siteUrl: string }) {
-	const path = entryPagePath(item);
-	if (!path) {
-		return <Text style={{ ...ITEM_NAME_STYLE, margin: 0 }}>{item.name}</Text>;
-	}
+/** The newest picks, each linked to its page on the site when it has one. */
+export function DigestEmail({
+	items,
+	locale,
+	name,
+	siteUrl,
+}: DigestEmailProps) {
+	const copy = copyFor(locale).digest;
 	return (
-		<Link href={siteLink(siteUrl, path)} style={ITEM_NAME_STYLE}>
-			{item.name}
-		</Link>
+		<EmailLayout
+			heading={copy.heading}
+			locale={locale}
+			preview={copy.preview(items.length)}
+			reason={copy.reason}
+			siteUrl={siteUrl}
+		>
+			<Paragraph>{copy.intro(name)}</Paragraph>
+			{items.map((item) => {
+				const path = entryPagePath(item);
+				return (
+					<ListItem
+						body={item.tagline}
+						href={path ? siteLink(siteUrl, path) : undefined}
+						key={`${item.kind}:${item.componentLibrarySlug ?? ""}:${item.slug}`}
+						label={copy.kind[item.kind] ?? item.kind}
+						title={item.name}
+					/>
+				);
+			})}
+			<ActionButton href={siteLink(siteUrl, "/tools")}>
+				{copy.button}
+			</ActionButton>
+		</EmailLayout>
 	);
 }
 
-export function DigestEmail({ user, items, siteUrl }: DigestEmailProps) {
-	return (
-		<Html>
-			<Head />
-			<Preview>Your Update Night digest</Preview>
-			<Body
-				style={{
-					backgroundColor: "#0a0a0a",
-					fontFamily: "system-ui, sans-serif",
-				}}
-			>
-				<Container
-					style={{ maxWidth: "560px", margin: "0 auto", padding: "40px 20px" }}
-				>
-					<Section>
-						<Text
-							style={{
-								color: "#F5C518",
-								fontSize: "20px",
-								fontWeight: "600",
-								marginBottom: "8px",
-							}}
-						>
-							Update Night
-						</Text>
-						<Text
-							style={{ color: "#fff", fontSize: "14px", marginBottom: "24px" }}
-						>
-							{user.name ? `Hi ${user.name},` : "Hi,"} here is what is new.
-						</Text>
-						{items.map((item) => (
-							<Section key={item.slug} style={{ marginBottom: "16px" }}>
-								<ItemName item={item} siteUrl={siteUrl} />
-								<Text
-									style={{ color: "#aaa", fontSize: "13px", margin: "4px 0 0" }}
-								>
-									{item.tagline}
-								</Text>
-							</Section>
-						))}
-					</Section>
-				</Container>
-			</Body>
-		</Html>
+export function renderDigest(props: DigestEmailProps) {
+	return renderEmail(
+		copyFor(props.locale).digest.subject,
+		<DigestEmail {...props} />
 	);
 }

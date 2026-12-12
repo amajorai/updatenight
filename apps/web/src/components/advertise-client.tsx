@@ -1,5 +1,14 @@
 "use client";
 
+import {
+	firstOpenKind,
+	placesLeft,
+	SPONSOR_KIND_LABELS,
+	SPONSOR_KINDS,
+	SPONSOR_PLANS,
+	type SponsorKind,
+	type SponsorPlan,
+} from "@updatenight/config/sponsor-plans";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import {
@@ -10,184 +19,127 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@updatenight/ui/components/card";
+import { Label } from "@updatenight/ui/components/label";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { apiBase } from "@/src/lib/api-base";
+import { requestSponsorCheckout } from "@/src/lib/sponsor-checkout";
 import type { SlotsResponse } from "@/src/types/sponsorship";
 
-const TIERS = [
-	{
-		slot: "starter",
-		name: "Starter",
-		price: "$149",
-		period: "/mo",
-		tagline: "Directory Listing Badge",
-		features: [
-			"Sponsored badge on listing",
-			"Higher in search results",
-			"Monthly renewal",
-		],
-		accent: false,
-	},
-	{
-		slot: "newsletter",
-		name: "Newsletter",
-		price: "$349",
-		period: "/mo",
-		tagline: "Newsletter Feature",
-		features: [
-			"Everything in Starter",
-			"Weekly newsletter placement",
-			"Dedicated section header",
-		],
-		accent: true,
-	},
-	{
-		slot: "platinum",
-		name: "Platinum",
-		price: "$749",
-		period: "/mo",
-		tagline: "Homepage Hero",
-		features: [
-			"Everything in Newsletter",
-			"Homepage hero banner",
-			"Max visibility",
-		],
-		accent: false,
-	},
-	{
-		slot: "spotlight",
-		name: "Spotlight",
-		price: "$299",
-		period: " one-time",
-		tagline: "30-Day Spotlight",
-		features: [
-			"30-day featured badge",
-			"One newsletter shoutout",
-			"No renewal required",
-		],
-		accent: false,
-	},
-] as const;
-
 interface AdvertiseClientProps {
-	slots: SlotsResponse;
+	/** Null when the open places could not be read: no counts are shown. */
+	slots: SlotsResponse | null;
 }
+
+const KIND_SELECT_ID = "sponsor-kind";
 
 export function AdvertiseClient({ slots }: AdvertiseClientProps) {
 	const [loading, setLoading] = useState<string | null>(null);
+	const [kind, setKind] = useState<SponsorKind>(() =>
+		firstOpenKind(slots?.starter)
+	);
 
-	async function handleCheckout(slot: string) {
-		setLoading(slot);
+	async function handleCheckout(plan: SponsorPlan) {
+		setLoading(plan.slot);
 		try {
-			const res = await fetch(`${apiBase()}/api/sponsorships/checkout`, {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				credentials: "include",
-				body: JSON.stringify({ slot }),
+			window.location.href = await requestSponsorCheckout({
+				base: apiBase(),
+				kind,
+				slot: plan.slot,
 			});
-			if (!res.ok) {
-				const err = await res.json().catch(() => ({}));
-				throw new Error(
-					(err as { message?: string }).message ?? "Checkout failed"
-				);
-			}
-			const result = (await res.json()) as { url: string };
-			window.location.href = result.url;
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : "Something went wrong");
+			toast.error(err instanceof Error ? err.message : "Checkout failed");
 			setLoading(null);
 		}
 	}
 
-	function getAvailability(slot: string) {
-		const info = slots[slot as keyof SlotsResponse];
-		if (!info) {
-			return { available: true, label: null };
-		}
-		if (slot === "spotlight") {
-			return { available: true, label: "Unlimited slots" };
-		}
-		const remaining =
-			info.maxSlots === null ? null : info.maxSlots - info.activeCount;
-		return {
-			available: info.available,
-			label: info.available
-				? `${remaining} slot${remaining === 1 ? "" : "s"} available`
-				: "Sold out",
-		};
-	}
-
 	return (
-		<div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-			{TIERS.map((tier) => {
-				const { available, label } = getAvailability(tier.slot);
-				const isLoading = loading === tier.slot;
+		<div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+			{SPONSOR_PLANS.map((plan) => {
+				const info = slots?.[plan.slot];
+				const places = placesLeft(info, plan.perKind ? kind : null);
+				const soldOut = places ? !places.available : false;
+				const isLoading = loading === plan.slot;
 				let buttonLabel = "Get started";
 				if (isLoading) {
-					buttonLabel = "Redirecting…";
-				} else if (!available) {
+					buttonLabel = "Opening checkout…";
+				} else if (soldOut) {
 					buttonLabel = "Sold out";
 				}
 
 				return (
-					<Card
-						className={
-							tier.accent
-								? "border border-foreground/30 ring-2 ring-foreground/10"
-								: ""
-						}
-						key={tier.slot}
-					>
+					<Card className="flex flex-col" key={plan.slot}>
 						<CardHeader>
 							<div className="mb-1 flex items-start justify-between gap-2">
-								<CardTitle>{tier.name}</CardTitle>
-								{label && (
+								<CardTitle>{plan.name}</CardTitle>
+								{places && (
 									<Badge
 										className={
-											available
-												? "shrink-0 border-transparent bg-emerald-500/15 text-emerald-400"
-												: "shrink-0 border-transparent bg-foreground/10 text-foreground/40"
+											places.available
+												? "shrink-0 border-transparent bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+												: "shrink-0 border-transparent bg-foreground/10 text-foreground/50"
 										}
 										variant="outline"
 									>
-										{label}
+										{places.label}
 									</Badge>
 								)}
 							</div>
-							<CardDescription>{tier.tagline}</CardDescription>
+							<CardDescription>{plan.summary}</CardDescription>
 						</CardHeader>
-						<CardContent>
+						<CardContent className="flex-1">
 							<div className="mb-4 flex items-baseline gap-0.5">
 								<span className="font-semibold text-2xl text-foreground tabular-nums">
-									{tier.price}
+									{plan.price}
 								</span>
 								<span className="text-muted-foreground text-sm">
-									{tier.period}
+									{plan.period}
 								</span>
 							</div>
 							<ul className="space-y-1.5">
-								{tier.features.map((f) => (
+								{plan.features.map((feature) => (
 									<li
 										className="flex items-start gap-2 text-muted-foreground text-xs"
-										key={f}
+										key={feature}
 									>
 										<Check className="mt-0.5 size-3 shrink-0 text-foreground" />
-										{f}
+										{feature}
 									</li>
 								))}
 							</ul>
+							{plan.perKind && (
+								<div className="mt-4 space-y-2">
+									<Label htmlFor={KIND_SELECT_ID}>Kind of entry</Label>
+									<NativeSelect
+										className="w-full"
+										id={KIND_SELECT_ID}
+										onChange={(event) =>
+											setKind(event.target.value as SponsorKind)
+										}
+										size="sm"
+										value={kind}
+									>
+										{SPONSOR_KINDS.map((option) => (
+											<NativeSelectOption key={option} value={option}>
+												{SPONSOR_KIND_LABELS[option]}
+											</NativeSelectOption>
+										))}
+									</NativeSelect>
+								</div>
+							)}
 						</CardContent>
 						<CardFooter>
 							<Button
 								className="w-full"
-								disabled={
-									(!available && tier.slot !== "spotlight") || isLoading
-								}
-								onClick={() => handleCheckout(tier.slot)}
+								disabled={soldOut || loading !== null}
+								onClick={() => handleCheckout(plan)}
 								size="sm"
-								variant={tier.accent ? "default" : "outline"}
+								variant={plan.perKind ? "default" : "outline"}
 							>
 								{buttonLabel}
 							</Button>

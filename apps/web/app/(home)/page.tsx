@@ -153,7 +153,8 @@ export default async function HomePage({
 		.map(toEntry);
 
 	// Every block of the right column leaves itself out when its list is
-	// empty; the sponsor card always shows, as the offer of the place.
+	// empty. The sponsor card shows a paid sponsor; with no sponsor it offers
+	// the place only while the advertising plans are on (ads-flag).
 	const rightRail: ReactNode = (
 		<>
 			{onboardCard && <AgentOnboardingCard />}

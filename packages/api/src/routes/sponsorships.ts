@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { SponsorshipSlot } from "@updatenight/config";
-import { isDealSlot, SPONSORSHIP_TIERS } from "@updatenight/config";
+import { adsEnabled, isDealSlot, SPONSORSHIP_TIERS } from "@updatenight/config";
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types/entry";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -10,6 +10,10 @@ import {
 	PublicWriteLimitError,
 	publicWriteIdentity,
 } from "../lib/public-writes.ts";
+import {
+	notifySponsorOnboarded,
+	type OnboardedSponsor,
+} from "../lib/sponsor-notice.ts";
 import type { AppEnv } from "../types.ts";
 import { dealSlotCheckout } from "./deals-owner.ts";
 
@@ -119,6 +123,11 @@ sponsorships.post("/checkout", async (c) => {
 		// link, and only while their own switch is on.
 		return dealSlotCheckout(c, raw);
 	}
+	if (!adsEnabled(process.env)) {
+		// The plans are switched off: nothing new is sold. Paid sponsorships
+		// keep running, and their onboarding form keeps working.
+		return c.json({ error: "Advertising is not open" }, 404);
+	}
 	const input = checkoutInput.safeParse(raw);
 	if (!input.success) {
 		return c.json({ error: "Invalid slot" }, 400);
@@ -197,11 +206,43 @@ sponsorships.post("/checkout", async (c) => {
 	}
 });
 
-interface OnboardedSponsorship {
-	entryId?: unknown;
-	kind?: string;
-	slot: SponsorshipSlot;
-	status?: string;
+type OnboardedSponsorship = OnboardedSponsor;
+
+const NOTICE_FIELDS = [
+	"adCopy",
+	"buyerEmail",
+	"companyName",
+	"ctaText",
+	"ctaUrl",
+	"entryId",
+	"kind",
+	"logoUrl",
+	"status",
+	"websiteUrl",
+] as const;
+
+// The row as it is after the form: what it held, with what was just sent.
+function afterUpdate(
+	sponsorship: OnboardedSponsorship,
+	update: Record<string, unknown>
+): OnboardedSponsor {
+	const merged: OnboardedSponsor = { slot: sponsorship.slot };
+	for (const field of NOTICE_FIELDS) {
+		const value = field in update ? update[field] : sponsorship[field];
+		if (value !== undefined && value !== null) {
+			Object.assign(merged, { [field]: value });
+		}
+	}
+	return merged;
+}
+
+// A field the form left empty is the same as a field it did not send.
+function withoutBlanks(raw: Record<string, unknown>): Record<string, unknown> {
+	return Object.fromEntries(
+		Object.entries(raw).filter(
+			([, value]) => !(typeof value === "string" && value.trim() === "")
+		)
+	);
 }
 
 // Checks the entry a sponsor wants to link. Only a published entry can be
@@ -242,7 +283,7 @@ sponsorships.post("/onboard", async (c) => {
 	if (!raw?.token) {
 		return c.json({ error: "Missing token" }, 400);
 	}
-	const input = onboardInput.safeParse(raw);
+	const input = onboardInput.safeParse(withoutBlanks(raw));
 	if (!input.success) {
 		return c.json({ error: "Invalid sponsorship details" }, 400);
 	}
@@ -288,6 +329,9 @@ sponsorships.post("/onboard", async (c) => {
 		}
 		await syncSponsoredEntry(fields.entryId);
 	}
+
+	// The page promises a review within 24 hours, so the team is told now.
+	await notifySponsorOnboarded(afterUpdate(sponsorship, update));
 
 	return c.json({ ok: true });
 });

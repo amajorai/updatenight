@@ -12,6 +12,8 @@
  * page-policy.test.ts pins that the two lists do not overlap.
  */
 
+import { ADS_ENABLED } from "../ads-flag";
+
 /** Response header set by proxy.ts. The worker reads it from the response only. */
 export const OFFLINE_MARKER_HEADER = "X-UN-Offline";
 export const OFFLINE_MARKER_VALUE = "1";
@@ -19,8 +21,7 @@ export const OFFLINE_MARKER_VALUE = "1";
 /** Allowed as this exact path only. */
 export const OFFLINE_PAGE_EXACT: readonly string[] = ["/"];
 
-/** Allowed with everything below, matched on whole path segments. */
-export const OFFLINE_PAGE_PREFIXES: readonly string[] = [
+const BASE_PAGE_PREFIXES: readonly string[] = [
 	// Catalog and news.
 	"/tools",
 	"/skills",
@@ -31,7 +32,6 @@ export const OFFLINE_PAGE_PREFIXES: readonly string[] = [
 	"/brands",
 	"/publishers",
 	"/pricing",
-	"/advertise",
 	// Community pages.
 	"/directory",
 	"/events",
@@ -45,6 +45,19 @@ export const OFFLINE_PAGE_PREFIXES: readonly string[] = [
 	// The offline page itself.
 	"/offline",
 ];
+
+/**
+ * Allowed with everything below, matched on whole path segments. The
+ * advertising plans only while they are on (ads-flag): off, /advertise is a
+ * redirect, and a redirect is not a page to keep.
+ */
+export function offlinePagePrefixes(ads: boolean): readonly string[] {
+	return [...BASE_PAGE_PREFIXES, ...(ads ? ["/advertise"] : [])];
+}
+
+/** The list in use, for the flag this build was made with. */
+export const OFFLINE_PAGE_PREFIXES: readonly string[] =
+	offlinePagePrefixes(ADS_ENABLED);
 
 /**
  * Never allowed, whatever the lists above say. This repeats the page part of

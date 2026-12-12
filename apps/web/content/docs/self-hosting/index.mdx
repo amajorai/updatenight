@@ -27,7 +27,7 @@ The CLI (`un`) and MCP server (`updatenight-mcp`) are Rust binaries that communi
 | Vector database | PostgreSQL + pgvector |
 | Authentication | Better-Auth |
 | Billing | Polar |
-| Email | Resend |
+| Email | useSend |
 | AI — extraction | Google Gemini (gemini-2.5-flash-lite) |
 | AI — chat | Google Gemini |
 | AI — embeddings | gemini-embedding-2 (768 dims) |
@@ -60,7 +60,7 @@ The CLI (`un`) and MCP server (`updatenight-mcp`) are Rust binaries that communi
         ▼
 ┌───────────────────────────────────────┐
 │           External Services           │
-│  Google AI · Cloudflare R2 · Resend   │
+│  Google AI · Cloudflare R2 · useSend  │
 │  Polar · PostHog · GitHub · Discord   │
 └───────────────────────────────────────┘
 ```
@@ -76,7 +76,7 @@ Self-hosting requires accounts with several external services. Most have generou
 | GitHub OAuth App | Sign in with GitHub | Free |
 | Google Cloud Console | Sign in with Google + Gemini API | Free credits |
 | Polar | Billing and subscriptions | Free for sandbox |
-| Resend | Transactional email | 3,000 emails/month free |
+| useSend | Transactional email | Self-hosted |
 | Cloudflare R2 | Object storage (images, assets) | 10 GB free |
 | PostHog | Analytics | 1 M events/month free |
 | GitHub Personal Access Token | Star scraping (optional) | Free |

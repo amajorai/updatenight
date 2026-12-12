@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { newsHref } from "@/src/components/news/news-filters";
+import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { directoryHref } from "@/src/lib/directory";
 import {
 	compactCount,
@@ -31,10 +32,21 @@ const ADVERTISE_HREF = "/advertise";
 
 /**
  * The sponsor of the home page while one is booked and live; otherwise the
- * site's own card that offers the place, linked to the advertise page.
+ * site's own card that offers the place, linked to the advertise page. With
+ * the advertising plans off (ADS_ENABLED), a paid sponsor still shows, but
+ * nothing offers the place or links to the plans.
  */
-export function SponsorCard({ sponsor }: { sponsor: RailSponsor | null }) {
+export function SponsorCard({
+	adsEnabled = ADS_ENABLED,
+	sponsor,
+}: {
+	adsEnabled?: boolean;
+	sponsor: RailSponsor | null;
+}) {
 	if (!sponsor) {
+		if (!adsEnabled) {
+			return null;
+		}
 		return (
 			<section className={CARD}>
 				<div className={`${CARD_TEXT} pt-2.5`}>
@@ -55,7 +67,17 @@ export function SponsorCard({ sponsor }: { sponsor: RailSponsor | null }) {
 	}
 	return (
 		<section className={CARD}>
-			<CardHeader href={ADVERTISE_HREF} linkLabel="Advertise" title="Sponsor" />
+			{adsEnabled ? (
+				<CardHeader
+					href={ADVERTISE_HREF}
+					linkLabel="Advertise"
+					title="Sponsor"
+				/>
+			) : (
+				<div className={`${CARD_TEXT} pt-2.5 pb-1.5`}>
+					<h2 className={SECTION_TITLE}>Sponsor</h2>
+				</div>
+			)}
 			<div className={`${CARD_TEXT} pt-1`}>
 				<div className="flex items-center gap-3">
 					<RailLogo name={sponsor.name} src={sponsor.logo} />

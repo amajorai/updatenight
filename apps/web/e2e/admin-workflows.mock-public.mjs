@@ -348,7 +348,7 @@ async function handleSponsorshipCheckoutApi(request, response, url) {
 		sendJson(
 			request,
 			response,
-			{ message: "No slots available for this tier" },
+			{ error: "No slots available for this tier" },
 			409
 		);
 		return true;

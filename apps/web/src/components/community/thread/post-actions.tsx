@@ -20,14 +20,14 @@ import { loginHref, postExcerpt, postPath } from "./thread-model";
  * A button under a post, a reply or a feed row (like, reply, share): close
  * to its neighbour, and a finger tall on a touch screen.
  */
-export const POST_ACTION = "px-2 pointer-coarse:h-11 pointer-coarse:px-2.5";
+export const POST_ACTION = "h-7 px-1 pointer-coarse:h-11 pointer-coarse:px-1.5";
 
 /**
  * The line those buttons stand on. It starts a button's padding to the left,
  * so the first icon lines up with the text above it.
  */
 export const ROW_ACTIONS =
-	"mt-2 -ml-2 pointer-coarse:-ml-2.5 flex items-center";
+	"mt-2.5 -ml-1 pointer-coarse:mt-2 pointer-coarse:-ml-1.5 flex items-center";
 
 const QUIET = "text-foreground/50 hover:text-foreground";
 
