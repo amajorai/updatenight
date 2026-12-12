@@ -13,11 +13,18 @@ export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 export const DESCRIPTION_MAX = 160;
 
 /**
- * Community pages (people, projects, events, talent) are not launched yet, so
+ * Community pages (people, stacks, projects, events, talent) are not launched yet, so
  * they stay out of the index. Setting this to true opens them to search
  * engines and the sitemap in one place.
  */
 export const COMMUNITY_INDEXABLE = false;
+
+/**
+ * News item pages (app/news/[id]) are indexed, listed in the sitemap index
+ * (news-<page>.xml) and, for the last 48 hours, in the Google News sitemap.
+ * Setting this to false takes them out of all three in one place.
+ */
+export const NEWS_ITEMS_INDEXABLE = true;
 
 /** Robots value of a page that must not be indexed but whose links count. */
 export const NOINDEX_FOLLOW: NonNullable<Metadata["robots"]> = {

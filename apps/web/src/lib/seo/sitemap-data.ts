@@ -1,7 +1,7 @@
+import { isRecord } from "@/src/lib/is-record";
 import { publicFetch } from "@/src/lib/public-api";
 import { itemsOf, sitemapCountsOf } from "./api-shape";
 import { fetchLandingSitemap } from "./landings-data";
-import type { RecentNewsItem } from "./news-sitemap";
 import {
 	type ApiSitemapPart,
 	type SitemapCounts,
@@ -49,31 +49,41 @@ export async function loadSitemapIds(): Promise<string[]> {
 	return sitemapIds(counts, { extraCount: Math.max(1, extra.length) });
 }
 
-/** One page of one part; empty when the API cannot answer. */
+/**
+ * The `items` of a sitemap answer. An answer without an items list is an
+ * error, like a failed request: a sitemap file must never go out empty
+ * because the data could not be read.
+ */
+export function sitemapItemsOf<T>(data: unknown, path: string): T[] {
+	if (!(isRecord(data) && Array.isArray(data.items))) {
+		throw new Error(`Sitemap data without items from ${path}`);
+	}
+	return itemsOf<T>(data);
+}
+
+/**
+ * One page of one part. Throws when the API cannot answer, so the sitemap
+ * file answers 5xx (and crawlers retry) instead of an empty list.
+ */
 export async function fetchSitemapPart(
 	part: ApiSitemapPart,
 	page: number
 ): Promise<SitemapPath[]> {
-	try {
-		const data = await publicFetch<unknown>(
-			`/api/sitemap.json?part=${part}&page=${page}`,
-			{ revalidate: SEO_REVALIDATE }
-		);
-		return itemsOf<SitemapPath>(data);
-	} catch {
-		// API down: serve an empty file now; the next revalidation fills it.
-		return [];
-	}
+	const path = `/api/sitemap.json?part=${part}&page=${page}`;
+	const data = await publicFetch<unknown>(path, {
+		revalidate: SEO_REVALIDATE,
+	});
+	return sitemapItemsOf<SitemapPath>(data, path);
 }
 
-/** Published news of the last 48 hours; empty when the API cannot answer. */
-export async function fetchRecentNews(): Promise<RecentNewsItem[]> {
-	try {
-		const data = await publicFetch<unknown>("/api/sitemap.json?part=news", {
-			revalidate: SEO_REVALIDATE,
-		});
-		return itemsOf<RecentNewsItem>(data);
-	} catch {
-		return [];
-	}
+/**
+ * Published news of the last 48 hours. Throws when the API cannot answer, so
+ * the news sitemap answers 5xx instead of an empty list.
+ */
+export async function fetchRecentNews(): Promise<unknown[]> {
+	const path = "/api/sitemap.json?part=news";
+	const data = await publicFetch<unknown>(path, {
+		revalidate: SEO_REVALIDATE,
+	});
+	return sitemapItemsOf<unknown>(data, path);
 }

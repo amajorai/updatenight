@@ -5,6 +5,7 @@ import {
 } from "@updatenight/types/entry-path";
 import { Hono } from "hono";
 import { connectedDb } from "../lib/connected-db.ts";
+import { PUBLISHED_NEWS } from "../lib/news-list.ts";
 
 const seo = new Hono();
 
@@ -86,6 +87,7 @@ export const SITEMAP_PARTS = [
 	"libraries",
 	"components",
 	"publishers",
+	"news",
 	"people",
 ] as const;
 export type SitemapPart = (typeof SITEMAP_PARTS)[number];
@@ -115,6 +117,26 @@ export const PART_ENTRY_FILTER: Record<EntryPart, Record<string, unknown>> = {
 		componentSlug: NON_EMPTY,
 	},
 };
+
+/**
+ * Published news, the same stories /api/news/:id answers; each has its own
+ * page (/news/<id>) on the web host.
+ */
+export const PUBLISHED_NEWS_FILTER = PUBLISHED_NEWS;
+
+/** Site path of a news story's own page, as the web host builds it. */
+export function newsItemSitemapPath(story: {
+	_id: unknown;
+	postedAt?: Date;
+	updatedAt?: Date;
+}): SitemapPath {
+	const lastmod = story.updatedAt ?? story.postedAt;
+	return {
+		path: `/news/${encodeURIComponent(String(story._id))}`,
+		lastmod: lastmod?.toISOString(),
+		priority: "0.5",
+	};
+}
 
 /** Only profiles their owner made public have a public page. */
 export const PUBLIC_PROFILE_FILTER = { isPublic: true };
@@ -177,13 +199,23 @@ async function publishedBrandFilter() {
 
 /** How many URLs each part has, so the web host knows its sitemap files. */
 async function loadSitemapCounts(): Promise<Record<SitemapPart, number>> {
-	const { Brand, BuilderProfile, Entry } = await connectedDb();
+	const { Brand, BuilderProfile, Entry, News } = await connectedDb();
 	const [tools, skills, mcp, libraries, components] = await Promise.all(
 		ENTRY_PARTS.map((part) => Entry.countDocuments(PART_ENTRY_FILTER[part]))
 	);
 	const publishers = await Brand.countDocuments(await publishedBrandFilter());
+	const news = await News.countDocuments(PUBLISHED_NEWS_FILTER);
 	const people = await BuilderProfile.countDocuments(PUBLIC_PROFILE_FILTER);
-	return { tools, skills, mcp, libraries, components, publishers, people };
+	return {
+		tools,
+		skills,
+		mcp,
+		libraries,
+		components,
+		publishers,
+		news,
+		people,
+	};
 }
 
 /** One page of one part, in a stable order (by id) so pages never overlap. */
@@ -191,7 +223,7 @@ async function loadSitemapPart(
 	part: SitemapPart,
 	page: number
 ): Promise<SitemapPath[]> {
-	const { Brand, BuilderProfile, Entry } = await connectedDb();
+	const { Brand, BuilderProfile, Entry, News } = await connectedDb();
 	const skip = page * SITEMAP_PAGE_SIZE;
 	if (isEntryPart(part)) {
 		const entries = await Entry.find(PART_ENTRY_FILTER[part])
@@ -217,6 +249,15 @@ async function loadSitemapPart(
 			lastmod: brand.updatedAt?.toISOString(),
 			priority: "0.5",
 		}));
+	}
+	if (part === "news") {
+		const stories = await News.find(PUBLISHED_NEWS_FILTER)
+			.sort({ _id: 1 })
+			.skip(skip)
+			.limit(SITEMAP_PAGE_SIZE)
+			.select("postedAt updatedAt")
+			.lean<{ _id: unknown; postedAt?: Date; updatedAt?: Date }[]>();
+		return stories.map(newsItemSitemapPath);
 	}
 	const profiles = await BuilderProfile.find(PUBLIC_PROFILE_FILTER)
 		.sort({ _id: 1 })
@@ -257,6 +298,7 @@ async function loadRecentNews(now: Date): Promise<RecentNewsItem[]> {
 //   ?part=index: URL count of each part and the page size
 //   ?part=<part>&page=<n>: one page of a part, SITEMAP_PAGE_SIZE URLs
 //   ?part=news: published news of the last 48 hours (Google News)
+//   ?part=news&page=<n>: one page of every published story's page URL
 seo.get("/sitemap.json", async (c) => {
 	const part = c.req.query("part");
 	if (part === undefined) {
@@ -268,7 +310,9 @@ seo.get("/sitemap.json", async (c) => {
 		const counts = await loadSitemapCounts();
 		return c.json({ pageSize: SITEMAP_PAGE_SIZE, counts }, 200, headers);
 	}
-	if (part === "news") {
+	// Without a page, news is the Google News list (the web host's
+	// news-sitemap.xml); with one, it is a paged part like the others.
+	if (part === "news" && c.req.query("page") === undefined) {
 		const items = await loadRecentNews(new Date());
 		return c.json({ items }, 200, headers);
 	}
