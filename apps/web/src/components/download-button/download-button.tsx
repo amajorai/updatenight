@@ -135,9 +135,12 @@ function labelFor(phase: Phase, t: DownloadButtonMessages) {
 	return phase === "downloading" ? t.downloading : t.downloaded;
 }
 
+/**
+ * The name screen readers hear. The visible label can be a short word such
+ * as "SVG", so the name always leads with the plain verb.
+ */
 function nameFor(
 	phase: Phase,
-	t: DownloadButtonMessages,
 	doneText: string,
 	accessibleName: string | undefined
 ) {
@@ -147,7 +150,7 @@ function nameFor(
 	if (!accessibleName) {
 		return;
 	}
-	return `${phase === "downloading" ? t.downloading : t.download} ${accessibleName}`;
+	return `${phase === "downloading" ? MESSAGES.downloading : MESSAGES.download} ${accessibleName}`;
 }
 
 /**
@@ -258,7 +261,7 @@ export function DownloadButton({
 
 	const idle = phase === "idle";
 	const working = phase === "downloading";
-	const name = nameFor(phase, t, doneText, accessibleName);
+	const name = nameFor(phase, doneText, accessibleName);
 	const contentProps = {
 		dims,
 		label: labelFor(phase, t),
