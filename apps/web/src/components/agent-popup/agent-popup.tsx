@@ -379,7 +379,7 @@ export default function AgentPopup({
 	if (phone) {
 		return (
 			<Drawer onOpenChange={onOpenChange} open={open}>
-				<DrawerContent className="un-agent-sheet overflow-hidden rounded-[22px] p-0 before:rounded-[22px] before:border-0 before:shadow-none data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:h-[calc(92dvh-1rem-env(safe-area-inset-bottom))] data-[vaul-drawer-direction=bottom]:max-h-[calc(92dvh-1rem-env(safe-area-inset-bottom))]">
+				<DrawerContent className="un-agent-sheet overflow-hidden rounded-[22px] p-0 before:rounded-[22px] before:border-0 before:shadow-none data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:h-[50dvh] data-[vaul-drawer-direction=bottom]:max-h-[50dvh]">
 					<DrawerTitle className="sr-only">Ask Update Night</DrawerTitle>
 					<DrawerDescription className="sr-only">
 						Chat with the Update Night agent and see what it changed for you.

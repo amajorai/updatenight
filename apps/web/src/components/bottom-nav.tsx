@@ -175,17 +175,17 @@ function BrowseSheet({
 				<span className="font-medium text-[10px]">Browse</span>
 			</button>
 			<Sheet onOpenChange={setOpen} open={open}>
-				<SheetContent
-					className="max-h-[85svh] overflow-y-auto pb-5"
-					side="bottom"
-				>
+				<SheetContent side="bottom">
 					<SheetHeader className="px-6 pt-6 pb-3">
 						<SheetTitle className="text-[19px]">Browse</SheetTitle>
 						<SheetDescription>
 							The directory, the community and the rest of Update Night.
 						</SheetDescription>
 					</SheetHeader>
-					<nav aria-label="Browse" className="px-3">
+					<nav
+						aria-label="Browse"
+						className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-5"
+					>
 						<SheetLinks
 							items={CATALOG_ITEMS}
 							pathname={pathname}

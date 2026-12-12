@@ -2,6 +2,7 @@
 
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
+import { CredenzaFooter } from "@updatenight/ui/components/credenza";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import type { BrandInput } from "@updatenight/ui/lib/admin/brands";
@@ -118,14 +119,14 @@ export function BrandForm({
 					Verified brand
 				</Label>
 			</div>
-			<div className="flex justify-end gap-2 pt-2">
+			<CredenzaFooter className="flex-row justify-end pt-2">
 				<Button onClick={onCancel} type="button" variant="ghost">
 					Cancel
 				</Button>
 				<Button disabled={saving} type="submit" variant="default">
 					{saving ? "Saving…" : submitLabel}
 				</Button>
-			</div>
+			</CredenzaFooter>
 		</form>
 	);
 }

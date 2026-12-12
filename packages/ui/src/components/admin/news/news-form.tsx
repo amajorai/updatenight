@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@updatenight/ui/components/button";
+import { CredenzaFooter } from "@updatenight/ui/components/credenza";
 import { Input } from "@updatenight/ui/components/input";
 import {
 	NativeSelect,
@@ -155,14 +156,14 @@ export function NewsForm({
 					value={form.topics}
 				/>
 			</div>
-			<div className="flex gap-2 pt-1">
+			<CredenzaFooter className="flex-row justify-start pt-1 sm:justify-start">
 				<Button disabled={saving} type="submit">
 					{saving ? "Saving…" : submitLabel}
 				</Button>
 				<Button onClick={onCancel} type="button" variant="ghost">
 					Cancel
 				</Button>
-			</div>
+			</CredenzaFooter>
 		</form>
 	);
 }

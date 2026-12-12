@@ -33,6 +33,9 @@ import {
  *
  * Both halves are Base UI (Dialog and Drawer), so selects, menus and
  * comboboxes inside keep working on phones.
+ *
+ * On phones the drawer is at most half the screen. Its content scrolls inside
+ * it, while the handle, CredenzaHeader and CredenzaFooter stay in place.
  */
 
 const PhoneContext = createContext(false);
@@ -171,7 +174,7 @@ function CredenzaDrawerContent({
 				data-slot="drawer-overlay"
 			/>
 			{/* The card floats 8px from the screen's edges, clear of the home
-			    bar, and never grows into the status bar. */}
+			    bar, and is never taller than half the screen. */}
 			<DrawerPrimitive.Viewport
 				className="fixed inset-0 z-50 flex items-end justify-center px-2 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
 				data-slot="drawer-viewport"
@@ -179,7 +182,7 @@ function CredenzaDrawerContent({
 			>
 				<DrawerPrimitive.Popup
 					className={cn(
-						"relative flex max-h-full w-full flex-col overflow-hidden rounded-4xl bg-popover text-popover-foreground text-sm shadow-xl outline-none ring-1 ring-foreground/5 transition-transform duration-[450ms] will-change-transform data-swiping:select-none data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] data-swiping:duration-0 dark:ring-foreground/10",
+						"relative flex max-h-[min(100%,50dvh)] w-full flex-col overflow-hidden rounded-4xl bg-popover text-popover-foreground text-sm shadow-xl outline-none ring-1 ring-foreground/5 transition-transform duration-[450ms] will-change-transform data-swiping:select-none data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] data-swiping:duration-0 dark:ring-foreground/10",
 						DRAWER_EASE,
 						DRAWER_SLIDE
 					)}
@@ -197,7 +200,11 @@ function CredenzaDrawerContent({
 					/>
 					<DrawerPrimitive.Content
 						className={cn(
-							"grid min-h-0 flex-1 gap-6 overflow-y-auto overscroll-contain px-5 pt-4 pb-5",
+							"grid min-h-0 flex-1 gap-6 overflow-y-auto overscroll-contain px-5",
+							// The header and footer carry the top and bottom space, so
+							// they stick flush to the drawer's edges; other content
+							// first or last keeps the same space as a margin.
+							"[&>:first-child:not([data-slot=dialog-header]):not(:has([data-slot=dialog-header]))]:mt-4 [&>:last-child:not([data-slot=dialog-footer]):not(:has([data-slot=dialog-footer]))]:mb-5",
 							className,
 							// A dialog's own width cap is for the desktop dialog only.
 							"max-w-none!"
@@ -236,8 +243,17 @@ function CredenzaContent({
 	);
 }
 
-function CredenzaHeader(props: ComponentProps<"div">) {
-	return <DialogHeader {...props} />;
+/** Pinned to the top of the phone drawer while its content scrolls. */
+const PHONE_HEADER = "sticky top-0 z-10 -mx-5 bg-popover px-5 pt-4 pb-1";
+
+/** Pinned to the bottom of the phone drawer while its content scrolls. */
+const PHONE_FOOTER = "sticky bottom-0 z-10 -mx-5 bg-popover px-5 pt-3 pb-5";
+
+function CredenzaHeader({ className, ...props }: ComponentProps<"div">) {
+	const phone = useContext(PhoneContext);
+	return (
+		<DialogHeader className={cn(className, phone && PHONE_HEADER)} {...props} />
+	);
 }
 
 /** The part between header and footer, for callers that want one wrapper. */
@@ -259,11 +275,13 @@ function CredenzaFooter({
 }: ComponentProps<"div"> & {
 	showCloseButton?: boolean;
 }) {
+	const phone = useContext(PhoneContext);
 	return (
 		<div
 			className={cn(
 				"flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-				className
+				className,
+				phone && PHONE_FOOTER
 			)}
 			data-slot="dialog-footer"
 			{...props}

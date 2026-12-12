@@ -7,6 +7,7 @@ import {
 	Credenza,
 	CredenzaContent,
 	CredenzaDescription,
+	CredenzaFooter,
 	CredenzaHeader,
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
@@ -289,14 +290,14 @@ function CampaignEditor({
 					</NativeSelect>
 				</div>
 			</div>
-			<div className="flex justify-end gap-2 pt-2">
+			<CredenzaFooter className="flex-row justify-end pt-2">
 				<Button onClick={onCancel} type="button" variant="secondary">
 					Cancel
 				</Button>
 				<Button disabled={saving} type="submit">
 					{saving ? "Saving..." : submitLabel}
 				</Button>
-			</div>
+			</CredenzaFooter>
 		</form>
 	);
 }

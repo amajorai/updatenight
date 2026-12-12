@@ -174,8 +174,8 @@ export function ShareMenu({
 				aria-label={`Share ${title}`}
 				className={cn(
 					FLOAT_BOTTOM,
-					"un-share-panel fixed z-50 flex flex-col gap-3.5 rounded-[28px] bg-popover px-4 pt-2.5 pb-5 text-left text-popover-foreground shadow-[0_-12px_40px_-12px_rgb(0_0_0/0.35)]",
-					"sm:absolute sm:inset-x-auto sm:top-full sm:bottom-auto sm:mt-2 sm:w-[348px] sm:gap-3 sm:rounded-[20px] sm:p-3.5 sm:shadow-[0_18px_50px_-18px_rgb(0_0_0/0.35)] sm:ring-1 sm:ring-foreground/10",
+					"un-share-panel fixed z-50 flex max-h-[50dvh] flex-col gap-3.5 rounded-[28px] bg-popover px-4 pt-2.5 pb-5 text-left text-popover-foreground shadow-[0_-12px_40px_-12px_rgb(0_0_0/0.35)]",
+					"sm:absolute sm:inset-x-auto sm:top-full sm:bottom-auto sm:mt-2 sm:max-h-none sm:w-[348px] sm:gap-3 sm:rounded-[20px] sm:p-3.5 sm:shadow-[0_18px_50px_-18px_rgb(0_0_0/0.35)] sm:ring-1 sm:ring-foreground/10",
 					align === "end" ? "sm:right-0" : "sm:left-0"
 				)}
 				role="dialog"
@@ -187,10 +187,10 @@ export function ShareMenu({
 			>
 				<span
 					aria-hidden="true"
-					className="mx-auto h-1 w-9 rounded-full bg-foreground/15 sm:hidden"
+					className="mx-auto h-1 w-9 shrink-0 rounded-full bg-foreground/15 sm:hidden"
 				/>
 
-				<div className="flex items-start gap-3">
+				<div className="flex shrink-0 items-start gap-3">
 					<div className="min-w-0 flex-1">
 						<p className="font-medium text-[11px] text-foreground/45 uppercase tracking-[0.1em]">
 							Share this {kindLabel}
@@ -209,28 +209,32 @@ export function ShareMenu({
 					</button>
 				</div>
 
-				<CopyLink onCopy={onCopy} url={url} />
+				{/* On phones the sheet is at most half the screen: this part
+				    scrolls, the title, Close and More apps stay put. */}
+				<div className="-mx-4 flex min-h-0 flex-col gap-3.5 overflow-y-auto overscroll-contain px-4 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
+					<CopyLink onCopy={onCopy} url={url} />
 
-				<ul className="grid grid-cols-5 gap-x-1 gap-y-3">
-					{links.map((link) => (
-						<li className="min-w-0" key={link.network}>
-							<ShareTile link={link} onShare={onShare} />
-						</li>
-					))}
-				</ul>
+					<ul className="grid grid-cols-5 gap-x-1 gap-y-3">
+						{links.map((link) => (
+							<li className="min-w-0" key={link.network}>
+								<ShareTile link={link} onShare={onShare} />
+							</li>
+						))}
+					</ul>
 
-				{text && (
-					<p className="rounded-xl bg-foreground/[0.035] px-3 py-2.5 text-[12.5px] text-foreground/70 leading-snug">
-						<span className="mr-1.5 font-medium text-[10.5px] text-foreground/40 uppercase tracking-[0.1em]">
-							Post says
-						</span>
-						{text}
-					</p>
-				)}
+					{text && (
+						<p className="rounded-xl bg-foreground/[0.035] px-3 py-2.5 text-[12.5px] text-foreground/70 leading-snug">
+							<span className="mr-1.5 font-medium text-[10.5px] text-foreground/40 uppercase tracking-[0.1em]">
+								Post says
+							</span>
+							{text}
+						</p>
+					)}
+				</div>
 
 				{onNativeShare && (
 					<button
-						className="flex h-11 items-center justify-center gap-2 rounded-xl bg-foreground/[0.06] font-medium text-[14px] text-foreground sm:hidden"
+						className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground/[0.06] font-medium text-[14px] text-foreground sm:hidden"
 						onClick={onNativeShare}
 						type="button"
 					>

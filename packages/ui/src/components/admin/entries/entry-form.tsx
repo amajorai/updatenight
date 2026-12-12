@@ -8,6 +8,7 @@ import {
 } from "@updatenight/ui/components/admin/entries/entry-form-sections";
 import { Button } from "@updatenight/ui/components/button";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
+import { CredenzaFooter } from "@updatenight/ui/components/credenza";
 import { Input } from "@updatenight/ui/components/input";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import {
@@ -296,14 +297,14 @@ export function EntryForm({
 
 			<EntryBodyFields form={form} set={set} />
 
-			<div className="flex gap-2 pt-1">
+			<CredenzaFooter className="flex-row justify-start pt-1 sm:justify-start">
 				<Button disabled={saving} type="submit">
 					{saving ? "Saving…" : submitLabel}
 				</Button>
 				<Button onClick={onCancel} type="button" variant="ghost">
 					Cancel
 				</Button>
-			</div>
+			</CredenzaFooter>
 		</form>
 	);
 }

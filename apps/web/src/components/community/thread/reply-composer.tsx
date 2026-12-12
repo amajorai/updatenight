@@ -361,7 +361,7 @@ export function PhoneReplyBar(props: ReplyFormProps) {
 				<div
 					className={cn(
 						BAR_SURFACE,
-						"flex max-h-[min(60vh,420px)] gap-3 overflow-y-auto rounded-3xl px-3.5 py-3"
+						"flex max-h-[min(50dvh,420px)] gap-3 overflow-y-auto overscroll-contain rounded-3xl px-3.5 py-3"
 					)}
 					ref={box}
 				>

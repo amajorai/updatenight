@@ -45,12 +45,14 @@ function SheetContent({
 	side?: "top" | "right" | "bottom" | "left";
 	showCloseButton?: boolean;
 }) {
+	// A bottom or top sheet is at most half the screen. Its header and close
+	// button stay put; the part that grows goes in SheetBody, which scrolls.
 	return (
 		<SheetPortal>
 			<SheetOverlay />
 			<SheetPrimitive.Popup
 				className={cn(
-					"fixed z-50 flex h-auto flex-col rounded-3xl border bg-popover bg-clip-padding text-popover-foreground text-sm shadow-xl transition duration-200 ease-in-out data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=bottom]:inset-x-2 data-[side=top]:inset-x-2 data-[side=left]:top-[calc(0.5rem+env(safe-area-inset-top))] data-[side=right]:top-[calc(0.5rem+env(safe-area-inset-top))] data-[side=top]:top-[calc(0.5rem+env(safe-area-inset-top))] data-[side=right]:right-2 data-[side=bottom]:bottom-[calc(0.5rem+env(safe-area-inset-bottom))] data-[side=left]:bottom-[calc(0.5rem+env(safe-area-inset-bottom))] data-[side=right]:bottom-[calc(0.5rem+env(safe-area-inset-bottom))] data-[side=left]:left-2 data-[side=left]:w-3/4 data-[side=right]:w-3/4 data-ending-style:opacity-0 data-starting-style:opacity-0 sm:data-[side=bottom]:inset-x-3 sm:data-[side=top]:inset-x-3 sm:data-[side=left]:top-[calc(0.75rem+env(safe-area-inset-top))] sm:data-[side=right]:top-[calc(0.75rem+env(safe-area-inset-top))] sm:data-[side=top]:top-[calc(0.75rem+env(safe-area-inset-top))] sm:data-[side=right]:right-3 sm:data-[side=bottom]:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:data-[side=left]:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:data-[side=right]:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:data-[side=left]:left-3 data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
+					"fixed z-50 flex h-auto flex-col rounded-3xl border bg-popover bg-clip-padding text-popover-foreground text-sm shadow-xl transition duration-200 ease-in-out data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=bottom]:inset-x-2 data-[side=top]:inset-x-2 data-[side=left]:top-[calc(0.5rem+env(safe-area-inset-top))] data-[side=right]:top-[calc(0.5rem+env(safe-area-inset-top))] data-[side=top]:top-[calc(0.5rem+env(safe-area-inset-top))] data-[side=right]:right-2 data-[side=bottom]:bottom-[calc(0.5rem+env(safe-area-inset-bottom))] data-[side=left]:bottom-[calc(0.5rem+env(safe-area-inset-bottom))] data-[side=right]:bottom-[calc(0.5rem+env(safe-area-inset-bottom))] data-[side=left]:left-2 data-[side=bottom]:max-h-[50dvh] data-[side=top]:max-h-[50dvh] data-[side=left]:w-3/4 data-[side=right]:w-3/4 data-[side=bottom]:overflow-hidden data-[side=top]:overflow-hidden data-ending-style:opacity-0 data-starting-style:opacity-0 sm:data-[side=bottom]:inset-x-3 sm:data-[side=top]:inset-x-3 sm:data-[side=left]:top-[calc(0.75rem+env(safe-area-inset-top))] sm:data-[side=right]:top-[calc(0.75rem+env(safe-area-inset-top))] sm:data-[side=top]:top-[calc(0.75rem+env(safe-area-inset-top))] sm:data-[side=right]:right-3 sm:data-[side=bottom]:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:data-[side=left]:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:data-[side=right]:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] sm:data-[side=left]:left-3 data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
 					className
 				)}
 				data-side={side}
@@ -81,8 +83,22 @@ function SheetContent({
 function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
-			className={cn("flex flex-col gap-1.5 p-6", className)}
+			className={cn("flex shrink-0 flex-col gap-1.5 p-6", className)}
 			data-slot="sheet-header"
+			{...props}
+		/>
+	);
+}
+
+/** The part between header and footer; it scrolls inside the sheet. */
+function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
+	return (
+		<div
+			className={cn(
+				"min-h-0 flex-1 overflow-y-auto overscroll-contain",
+				className
+			)}
+			data-slot="sheet-body"
 			{...props}
 		/>
 	);
@@ -91,7 +107,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
-			className={cn("mt-auto flex flex-col gap-2 p-6", className)}
+			className={cn("mt-auto flex shrink-0 flex-col gap-2 p-6", className)}
 			data-slot="sheet-footer"
 			{...props}
 		/>
@@ -126,6 +142,7 @@ function SheetDescription({
 
 export {
 	Sheet,
+	SheetBody,
 	SheetClose,
 	SheetContent,
 	SheetDescription,

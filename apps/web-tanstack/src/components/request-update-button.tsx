@@ -6,6 +6,7 @@ import { Checkbox } from "@updatenight/ui/components/checkbox";
 import {
 	Credenza,
 	CredenzaContent,
+	CredenzaFooter,
 	CredenzaHeader,
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
@@ -150,7 +151,7 @@ export function RequestUpdateButton({
 								<p className="text-sm text-red-400">{error}</p>
 							)}
 
-							<div className="flex gap-2">
+							<CredenzaFooter className="flex-row justify-start pt-0 sm:justify-start">
 								<Button disabled={submitting} size="sm" type="submit">
 									{submitting ? "Submitting…" : "Submit request"}
 								</Button>
@@ -162,7 +163,7 @@ export function RequestUpdateButton({
 								>
 									Cancel
 								</Button>
-							</div>
+							</CredenzaFooter>
 						</form>
 					)}
 				</CredenzaContent>
