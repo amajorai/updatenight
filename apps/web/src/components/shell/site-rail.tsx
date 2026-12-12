@@ -10,8 +10,10 @@ import {
 	House,
 	Layers,
 	LayoutGrid,
+	LogIn,
 	type LucideIcon,
 	Newspaper,
+	Plus,
 	Search,
 	Trophy,
 	User,
@@ -19,7 +21,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
+import {
+	type CSSProperties,
+	type MouseEvent,
+	type ReactNode,
+	useEffect,
+	useRef,
+} from "react";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
 import { AccountMenu } from "@/src/components/user-menu";
 import { COMPOSE_HREF, requestCompose } from "@/src/lib/compose-events";
@@ -39,6 +47,7 @@ import {
 	RAIL_ITEM,
 	RAIL_LIST,
 	RAIL_LOGO,
+	RAIL_PANEL,
 	railIconClass,
 	railIconStroke,
 	SAVED_HREF,
@@ -75,29 +84,56 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 /**
- * The icon of a row, as titan.tf draws it: 24px in a 48px box, stroke 1.8 in
- * the ink at 85%, and 2.4 in full ink on the current page.
+ * A row's place in the column. The words of the open rail come in one after
+ * the other by it (`--i`, src/styles/rail.css).
  */
-function RailIcon({ active, href }: { active: boolean; href: string }) {
+function place(index: number): CSSProperties {
+	return { "--i": index } as CSSProperties;
+}
+
+/** The action and the account come in with the last rows of the list. */
+const LATE = place(8);
+
+/**
+ * The icon of a row, as titan.tf draws it: 24px in a 48px box, stroke 1.8 in
+ * the ink at 85%, and 2.4 in full ink on the current page. `children` is what
+ * the closed rail shows on the icon's corner, such as a count.
+ */
+function RailIcon({
+	active,
+	children,
+	href,
+}: {
+	active: boolean;
+	children?: ReactNode;
+	href: string;
+}) {
 	const Icon = ICONS[href] ?? LayoutGrid;
 	return (
-		<span className={RAIL_ICON_BOX}>
+		<span className={`relative ${RAIL_ICON_BOX}`}>
 			<Icon
 				aria-hidden="true"
 				className={railIconClass(active)}
 				strokeWidth={railIconStroke(active)}
 			/>
+			{children}
 		</span>
 	);
 }
 
 function RailLink({
 	children,
+	index,
 	item,
+	mark,
 	pathname,
 }: {
+	/** What follows the word in the open rail. */
 	children?: ReactNode;
+	index: number;
 	item: NavItem;
+	/** What the closed rail shows on the icon's corner. */
+	mark?: ReactNode;
 	pathname: string;
 }) {
 	const active = isItemActive(pathname, item);
@@ -107,24 +143,42 @@ function RailLink({
 			className={RAIL_ITEM}
 			href={item.href}
 		>
-			<RailIcon active={active} href={item.href} />
-			<span className="truncate">{item.label}</span>
-			{children}
+			<RailIcon active={active} href={item.href}>
+				{mark}
+			</RailIcon>
+			<span className="rail-label flex items-center" style={place(index)}>
+				{item.label}
+				{children}
+			</span>
 		</Link>
 	);
 }
 
 /** The stack only gets a line once it holds something, with how many. */
-function StackLink({ pathname }: { pathname: string }) {
+function StackLink({ index, pathname }: { index: number; pathname: string }) {
 	const { items } = useCatalogCart();
 	if (items.length === 0) {
 		return null;
 	}
+	const count = items.length > 99 ? "99+" : items.length;
 	return (
-		<RailLink item={{ label: "Stack", href: "/cart" }} pathname={pathname}>
+		<RailLink
+			index={index}
+			item={{ label: "Stack", href: "/cart" }}
+			// The closed rail keeps the count, small, on the icon's corner.
+			mark={
+				<span
+					aria-hidden="true"
+					className="rail-closed-only absolute top-1 right-0 min-w-[18px] rounded-full bg-foreground px-1 text-center font-semibold text-[11px] text-background leading-[18px]"
+				>
+					{count}
+				</span>
+			}
+			pathname={pathname}
+		>
 			<span className="ml-2.5 shrink-0 rounded-full bg-foreground px-2 py-0.5 font-semibold text-[12px] text-background leading-4">
 				<span className="sr-only">, </span>
-				{items.length > 99 ? "99+" : items.length}
+				{count}
 				<span className="sr-only">
 					{items.length === 1 ? " item" : " items"}
 				</span>
@@ -134,9 +188,11 @@ function StackLink({ pathname }: { pathname: string }) {
 }
 
 /**
- * The left rail of the site: a small logo at the top, then right under it
- * every section as its icon and one large word, and the main action
- * right under them, and the account at the foot. It shows from
+ * The left rail of the site, hiding itself as the titan.tf rail does. At
+ * rest it is a column of icons: the logo, every section, the main action as
+ * an ink circle, and the account's picture at the foot. With the pointer or
+ * the keyboard in it, it opens over the page and each icon gets its word
+ * (src/styles/rail.css); the page under it does not move. It shows from
  * 1024px; under that the tab bar takes over. It lives inside the
  * scrolling area and sticks to its top, so it never leaves with the page and
  * the wheel still scrolls the page while the pointer is over it. It takes
@@ -183,81 +239,147 @@ export function SiteRail({
 		}
 	}
 
+	const sections = [...PRIMARY_NAV, ...COMMUNITY_NAV];
+	// Each row's place in the column, counted down the list.
+	const toolsAt = sections.length + (leaderboardOpen ? 2 : 1);
+
 	return (
 		<aside className={RAIL_ASIDE} data-site-rail="" ref={rail}>
-			<Link
-				aria-label="Update Night home"
-				// The titan.tf rail's proportions: a mark of about two thirds of a
-				// 48px row, centred over the column of icons.
-				className={RAIL_LOGO}
-				href={HOME_HREF}
-			>
-				{/* biome-ignore lint/performance/noImgElement: SVG logo, no Next/Image needed */}
-				{/* biome-ignore lint/correctness/useImageSize: SVG logo scales via CSS */}
-				<img alt="" className="size-8 invert dark:invert-0" src="/logo.svg" />
-			</Link>
+			<div className={RAIL_PANEL}>
+				<div aria-hidden="true" className="rail-backdrop" />
+				<Link
+					aria-label="Update Night home"
+					// The titan.tf rail's proportions: a mark of about two thirds of
+					// a 48px row, centred over the column of icons.
+					className={RAIL_LOGO}
+					href={HOME_HREF}
+				>
+					<span className="grid size-12 shrink-0 place-items-center">
+						{/* biome-ignore lint/performance/noImgElement: SVG logo, no Next/Image needed */}
+						{/* biome-ignore lint/correctness/useImageSize: SVG logo scales via CSS */}
+						<img
+							alt=""
+							className="size-8 invert dark:invert-0"
+							src="/logo.svg"
+						/>
+					</span>
+					<span
+						aria-hidden="true"
+						className="rail-label pr-4 pl-1 font-semibold text-[18px] text-foreground leading-6"
+					>
+						Update Night
+					</span>
+				</Link>
 
-			{/* The list and its action start right under the logo, as on
-			    titan.tf, so a row keeps its place whether or not the viewer is
-			    signed in. In a window too short for both, only the list scrolls
-			    (RAIL_LIST), so the action under it is never cut off or hidden. */}
-			<div className="flex min-h-0 w-full flex-1 flex-col items-stretch">
-				{/* Three runs with a gap between them: the sections, then the
-				    tools, then what is the viewer's own. */}
-				<nav aria-label="Main navigation" className={RAIL_LIST}>
-					<div className={RAIL_GROUP}>
-						<RailLink item={HOME_NAV} pathname={pathname} />
-						{[...PRIMARY_NAV, ...COMMUNITY_NAV].map((item) => (
-							<RailLink item={item} key={item.href} pathname={pathname} />
-						))}
-						{leaderboardOpen && (
-							<RailLink item={LEADERBOARD_NAV} pathname={pathname} />
+				{/* The list and its action start right under the logo, as on
+				    titan.tf, so a row keeps its place whether or not the viewer is
+				    signed in. In a window too short for both, only the list scrolls
+				    (RAIL_LIST), so the action under it is never cut off or hidden. */}
+				<div className="flex min-h-0 w-full flex-1 flex-col items-stretch">
+					{/* Three runs with a gap between them: the sections, then the
+					    tools, then what is the viewer's own. */}
+					<nav aria-label="Main navigation" className={RAIL_LIST}>
+						<div className={RAIL_GROUP}>
+							<RailLink index={0} item={HOME_NAV} pathname={pathname} />
+							{sections.map((item, at) => (
+								<RailLink
+									index={at + 1}
+									item={item}
+									key={item.href}
+									pathname={pathname}
+								/>
+							))}
+							{leaderboardOpen && (
+								<RailLink
+									index={sections.length + 1}
+									item={LEADERBOARD_NAV}
+									pathname={pathname}
+								/>
+							)}
+						</div>
+						<div className={RAIL_GROUP}>
+							<button
+								aria-current={searching ? "page" : undefined}
+								className={RAIL_ITEM}
+								onClick={openSearch}
+								type="button"
+							>
+								<RailIcon active={searching} href="/search" />
+								<span className="rail-label" style={place(toolsAt)}>
+									Search
+								</span>
+							</button>
+							<RailLink
+								index={toolsAt + 1}
+								item={DOCS_NAV}
+								pathname={pathname}
+							/>
+						</div>
+						<div className={RAIL_GROUP}>
+							{signedIn && (
+								<>
+									<RailLink
+										index={toolsAt + 2}
+										item={SAVED_NAV}
+										pathname={pathname}
+									/>
+									<RailLink
+										index={toolsAt + 3}
+										item={PROFILE_NAV}
+										pathname={pathname}
+									/>
+								</>
+							)}
+							<StackLink index={toolsAt + 4} pathname={pathname} />
+						</div>
+					</nav>
+					<div className="shrink-0 pt-4 pb-2 [@media(min-height:860px)]:pt-5">
+						{signedIn ? (
+							<Link
+								className={RAIL_ACTION}
+								href={COMPOSE_HREF}
+								onClick={compose}
+							>
+								<span className="grid size-12 shrink-0 place-items-center">
+									<Plus
+										aria-hidden="true"
+										className="size-6"
+										strokeWidth={2.2}
+									/>
+								</span>
+								<span className="rail-label pr-7" style={LATE}>
+									Post
+								</span>
+							</Link>
+						) : (
+							<Link className={RAIL_ACTION} href={SIGN_IN_HREF}>
+								<span className="grid size-12 shrink-0 place-items-center">
+									<LogIn
+										aria-hidden="true"
+										className="size-[22px]"
+										strokeWidth={2.2}
+									/>
+								</span>
+								<span className="rail-label pr-7" style={LATE}>
+									Sign in
+								</span>
+							</Link>
 						)}
 					</div>
-					<div className={RAIL_GROUP}>
-						<button
-							aria-current={searching ? "page" : undefined}
-							className={RAIL_ITEM}
-							onClick={openSearch}
-							type="button"
-						>
-							<RailIcon active={searching} href="/search" />
-							Search
-						</button>
-						<RailLink item={DOCS_NAV} pathname={pathname} />
-					</div>
-					<div className={RAIL_GROUP}>
-						{signedIn && (
-							<>
-								<RailLink item={SAVED_NAV} pathname={pathname} />
-								<RailLink item={PROFILE_NAV} pathname={pathname} />
-							</>
-						)}
-						<StackLink pathname={pathname} />
-					</div>
-				</nav>
-				<div className="shrink-0 px-1 pt-4 pb-2 [@media(min-height:860px)]:pt-5">
-					{signedIn ? (
-						<Link className={RAIL_ACTION} href={COMPOSE_HREF} onClick={compose}>
-							Post
-						</Link>
-					) : (
-						<Link className={RAIL_ACTION} href={SIGN_IN_HREF}>
-							Sign in
-						</Link>
+				</div>
+
+				<div className="w-full shrink-0 pt-3">
+					{viewer && <AccountMenu user={viewer} variant="chip" />}
+					{signedIn && !viewer && (
+						// The room of the account chip while the session loads.
+						<div aria-hidden="true" className="flex items-center gap-2.5 p-1">
+							<Skeleton className="size-10 shrink-0 rounded-full" />
+							<span className="rail-label" style={LATE}>
+								<Skeleton className="h-4 w-24 rounded-full" />
+							</span>
+						</div>
 					)}
 				</div>
-			</div>
-
-			<div className="w-full shrink-0 pt-3">
-				{viewer && <AccountMenu user={viewer} variant="chip" />}
-				{signedIn && !viewer && (
-					// The room of the account chip while the session loads.
-					<div aria-hidden="true" className="flex items-center gap-3 p-2">
-						<Skeleton className="size-10 shrink-0 rounded-full" />
-						<Skeleton className="h-4 w-24 rounded-full" />
-					</div>
-				)}
 			</div>
 		</aside>
 	);
