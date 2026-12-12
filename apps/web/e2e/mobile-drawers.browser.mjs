@@ -38,6 +38,22 @@ const THEMES = ["light", "dark"];
 const SURFACE =
 	"[data-slot=drawer-content], [data-slot=sheet-content], .un-share-panel, [data-slot=dialog-content]";
 
+/**
+ * Clicks an entry action. On a phone the narrow action row folds Request
+ * update and Share into its "More actions" menu, so that opens first.
+ */
+async function clickEntryAction(page, selector, text) {
+	const target = page.locator(`${selector}:visible`, { hasText: text });
+	if ((await target.count()) === 0) {
+		await page
+			.getByRole("button", { name: "More actions" })
+			.locator("visible=true")
+			.first()
+			.click();
+	}
+	await target.first().click();
+}
+
 const CASES = [
 	{
 		name: "browse-sheet",
@@ -62,16 +78,14 @@ const CASES = [
 		role: "user",
 		path: "/tools/example-tool",
 		on: ["phone", "ipad", "desktop"],
-		open: (page) =>
-			page.getByRole("button", { name: "Request update" }).first().click(),
+		open: (page) => clickEntryAction(page, "button", "Request update"),
 	},
 	{
 		name: "share-sheet",
 		role: null,
 		path: "/tools/example-tool",
 		on: ["phone"],
-		open: (page) =>
-			page.locator("summary", { hasText: "Share" }).first().click(),
+		open: (page) => clickEntryAction(page, "summary", "Share"),
 	},
 	{
 		name: "agent-chat",

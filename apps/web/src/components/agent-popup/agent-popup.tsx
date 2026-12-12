@@ -261,22 +261,31 @@ export default function AgentPopup({
 	};
 
 	// The phone sheet closes with the back gesture: opening it adds a history
-	// entry, and closing it any other way takes that entry off again.
+	// entry, and closing it any other way takes that entry off again. The
+	// entry comes off only once the sheet is really closed, not when this
+	// effect merely runs again (React's dev double run, a new callback):
+	// going back then would land in the new listener and close the sheet.
+	const sheetOpen = useRef(false);
+	sheetOpen.current = phone && open;
 	useEffect(() => {
 		if (!(phone && open)) {
 			return;
 		}
-		window.history.pushState(
-			{ ...window.history.state, unAgentSheet: true },
-			""
-		);
+		if (!window.history.state?.unAgentSheet) {
+			window.history.pushState(
+				{ ...window.history.state, unAgentSheet: true },
+				""
+			);
+		}
 		const onPop = () => onOpenChange(false);
 		window.addEventListener("popstate", onPop);
 		return () => {
 			window.removeEventListener("popstate", onPop);
-			if (window.history.state?.unAgentSheet) {
-				window.history.back();
-			}
+			window.setTimeout(() => {
+				if (!sheetOpen.current && window.history.state?.unAgentSheet) {
+					window.history.back();
+				}
+			}, 0);
 		};
 	}, [onOpenChange, open, phone]);
 
