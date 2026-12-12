@@ -10,6 +10,7 @@ import {
 import {
 	feedQuerySchema,
 	newPostInputSchema,
+	newPostsQuerySchema,
 	threadQuerySchema,
 } from "../lib/community-schemas.ts";
 import {
@@ -19,6 +20,7 @@ import {
 	repliesPage,
 	THREAD_STARTS,
 } from "../lib/community-threads.ts";
+import { NEW_POSTS_MAX_AGE, newPostsSince } from "../lib/new-posts.ts";
 import { pageSkip } from "../lib/paged-find.ts";
 import { notReported, reportedPostIds } from "../lib/reported-posts.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
@@ -34,7 +36,7 @@ import { contentViewHandler } from "./content-view-route.ts";
 const community = new Hono<AppEnv>();
 
 community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
-	const { limit, page, sort } = c.req.valid("query");
+	const { limit, page, since, sort } = c.req.valid("query");
 	const { CommunityPost } = await import("@updatenight/db");
 	const skip = pageSkip({ limit, page });
 	const viewer = c.get("user");
@@ -43,6 +45,7 @@ community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
 		...LISTED,
 		...THREAD_STARTS,
 		...notReported(await reportedPostIds(viewer?.id)),
+		...(since ? { createdAt: { $gt: since } } : {}),
 	};
 	const [posts, total] = await Promise.all([
 		sort === "trending"
@@ -73,6 +76,26 @@ community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
 		total,
 	});
 });
+
+// How many feed posts were written after `since`, with a few of their
+// authors, for the new posts pill. Readers poll it, so it is one capped
+// count, reused for a few seconds on the server and in the browser.
+community.get(
+	"/feed/new",
+	zValidator("query", newPostsQuerySchema),
+	async (c) => {
+		const viewer = c.get("user");
+		const answer = await newPostsSince(
+			c.req.valid("query").since,
+			await reportedPostIds(viewer?.id)
+		);
+		c.header(
+			"Cache-Control",
+			`${viewer ? "private" : "public"}, max-age=${NEW_POSTS_MAX_AGE}`
+		);
+		return c.json(answer);
+	}
+);
 
 // A new post, or a reply: a post that names the post (`replyToId`) or the
 // news story or catalog entry (`target`) it answers.

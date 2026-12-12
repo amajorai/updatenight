@@ -1,37 +1,78 @@
 "use client";
 
 import type { CommunityPost, PageResult } from "@updatenight/types";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiGet } from "@/src/lib/api";
 import {
-	heldPosts,
+	NEW_POSTS_LOAD,
 	NEW_POSTS_POLL_MS,
-	waitingPosts,
+	newestTime,
+	newPostsSince,
+	nextCheckIn,
 } from "@/src/lib/feed-live";
 
+export interface NewPostsAuthor {
+	handle: string;
+	name: string;
+}
+
+interface NewPostsAnswer {
+	authors: NewPostsAuthor[];
+	count: number;
+	/** The server clock when it counted. */
+	now: string;
+}
+
 /**
- * Posts written since the feed loaded, held back instead of pushing the
- * rows someone is reading, as Threads and X do. While `enabled` and the page
- * is in view, the first page is fetched every NEW_POSTS_POLL_MS; a page that
- * comes back into view after longer than that checks at once.
+ * What tapping the pill brings: the new posts, or `restart` when there were
+ * more than one load, so the feed starts again from the top instead of
+ * leaving a gap.
+ */
+export type NewPostsLoad =
+	| { items: CommunityPost[]; restart: false }
+	| { restart: true };
+
+const countPath = (since: string) =>
+	`/api/community/feed/new?since=${encodeURIComponent(since)}`;
+const loadPath = (since: string) =>
+	`/api/community/feed?sort=recent&limit=${NEW_POSTS_LOAD}&since=${encodeURIComponent(since)}`;
+
+/**
+ * How many posts were written since the newest one the feed shows, as X and
+ * Threads tell it: a cheap count every NEW_POSTS_POLL_MS while `enabled` and
+ * the page is in view, never moving the rows someone is reading. Checks
+ * pause while the tab is hidden and run at once when it comes back late.
+ * With `fromNow` (For you, sorted by activity) or an empty feed, the first
+ * answer only sets the clock, so the count starts when the tab opened.
  */
 export function useNewPosts({
 	enabled,
-	path,
+	fromNow,
 	shown,
 }: {
 	enabled: boolean;
-	/** The first page of the feed, newest first. */
-	path: string;
+	fromNow: boolean;
 	/** The posts the feed shows now. */
 	shown: CommunityPost[];
 }) {
-	const [held, setHeld] = useState<CommunityPost[]>([]);
+	const [count, setCount] = useState(0);
+	const [authors, setAuthors] = useState<NewPostsAuthor[]>([]);
 	const shownNow = useRef(shown);
+	// The server time the tab started counting at, when it counts from then.
+	const floor = useRef<number | null>(null);
+	// A new number each time the pill is cleared, so a check that was on its
+	// way then cannot bring back the count of posts already shown.
+	const round = useRef(0);
 
 	useEffect(() => {
 		shownNow.current = shown;
 	}, [shown]);
+
+	const clear = useCallback(() => {
+		round.current++;
+		setCount(0);
+		setAuthors([]);
+	}, []);
 
 	useEffect(() => {
 		if (!enabled) {
@@ -39,47 +80,86 @@ export function useNewPosts({
 		}
 		let stopped = false;
 		let checking = false;
-		let last = Date.now();
-		const check = async () => {
-			if (checking || document.visibilityState !== "visible") {
+		let failures = 0;
+		let last = 0;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let started = !fromNow && shownNow.current.length > 0;
+		floor.current = null;
+
+		const schedule = (wait: number) => {
+			clearTimeout(timer);
+			timer = setTimeout(check, wait);
+		};
+		async function check() {
+			if (stopped || checking || document.visibilityState !== "visible") {
 				return;
 			}
+			const since =
+				newPostsSince(shownNow.current, floor.current) ??
+				new Date().toISOString();
 			checking = true;
 			last = Date.now();
+			const asked = round.current;
 			try {
-				const page = await apiGet<PageResult<CommunityPost>>(path);
-				if (!stopped) {
-					setHeld((current) =>
-						heldPosts(shownNow.current, current, page.items)
-					);
+				const answer = await apiGet<NewPostsAnswer>(countPath(since));
+				if (stopped || asked !== round.current) {
+					return;
+				}
+				failures = 0;
+				if (started) {
+					setCount(answer.count);
+					setAuthors(answer.authors);
+				} else {
+					floor.current = Date.parse(answer.now);
+					started = true;
 				}
 			} catch {
-				// A missed check is fine: the next one asks again.
+				// Missed checks wait longer each time, so a busy API gets room.
+				failures++;
 			} finally {
 				checking = false;
+				if (!stopped) {
+					schedule(nextCheckIn(failures));
+				}
 			}
-		};
-		const timer = setInterval(check, NEW_POSTS_POLL_MS);
+		}
 		const onVisibility = () => {
-			if (
-				document.visibilityState === "visible" &&
-				Date.now() - last >= NEW_POSTS_POLL_MS
-			) {
-				check();
+			if (document.visibilityState === "visible") {
+				schedule(Math.max(0, last + nextCheckIn(failures) - Date.now()));
+			} else {
+				clearTimeout(timer);
 			}
 		};
+
+		schedule(started ? NEW_POSTS_POLL_MS : 0);
 		document.addEventListener("visibilitychange", onVisibility);
 		return () => {
 			stopped = true;
-			clearInterval(timer);
+			clearTimeout(timer);
 			document.removeEventListener("visibilitychange", onVisibility);
-			// Another sort, or none: what was held belongs to the old one.
-			setHeld([]);
+			// Another tab, or none: what was counted belongs to the old one.
+			clear();
 		};
-	}, [enabled, path]);
+	}, [clear, enabled, fromNow]);
 
-	const waiting = useMemo(() => waitingPosts(shown, held), [shown, held]);
-	const clear = useCallback(() => setHeld([]), []);
+	/** Fetches the posts the pill counts, and the pill goes. */
+	const load = useCallback(async (): Promise<NewPostsLoad | null> => {
+		const since = newPostsSince(shownNow.current, floor.current);
+		if (!since) {
+			return null;
+		}
+		const page = await apiGet<PageResult<CommunityPost>>(loadPath(since));
+		// What was loaded is never counted again, even when For you, sorted
+		// by activity, starts over without some of it on its first page.
+		const newest = newestTime(page.items);
+		if (Number.isFinite(newest)) {
+			floor.current = Math.max(floor.current ?? newest, newest);
+		}
+		clear();
+		return page.total > page.items.length
+			? { restart: true }
+			: { items: page.items, restart: false };
+	}, [clear]);
 
-	return { clear, waiting };
+	return { authors, clear, count, load };
 }

@@ -1,8 +1,14 @@
-/** How often the Recent feed asks for posts newer than the ones shown. */
-export const NEW_POSTS_POLL_MS = 60_000;
+/** How often the feed asks how many posts are newer than the ones shown. */
+export const NEW_POSTS_POLL_MS = 45_000;
 
-/** How many author faces the new posts pill shows. */
-export const PILL_AVATARS = 3;
+/** The longest wait between checks after failed ones (a 429 or a blip). */
+export const NEW_POSTS_MAX_WAIT_MS = 5 * 60_000;
+
+/** Over this count the pill says "99+" (the API stops counting there). */
+export const NEW_POSTS_SHOWN_MAX = 99;
+
+/** The most new posts loaded in place; past it the feed starts again from the top. */
+export const NEW_POSTS_LOAD = 30;
 
 /** How far the spinner moves for each pixel the finger travels. */
 export const PULL_RESISTANCE = 0.5;
@@ -14,7 +20,6 @@ export const PULL_MAX = 80;
 export const PULL_THRESHOLD = 64;
 
 interface LivePost {
-	author: { handle: string };
 	createdAt: string;
 	id: string;
 }
@@ -34,70 +39,50 @@ export function newestTime(posts: readonly LivePost[]): number {
 }
 
 /**
- * The posts to hold back from a fresh first page: the ones the feed does not
- * show yet and that are newer than its newest post. Older unseen posts are
- * left to the pages below. Posts held from an earlier check stay held, after
- * the new ones, so nothing waiting is lost when more than a page arrives.
+ * The time to count new posts from: the newest post shown, or `floor` (the
+ * server time the tab started at) when that is later. For you sorts by
+ * activity, so its newest post can be older than posts it never meant to
+ * show; counting from when it opened keeps those out of the pill. Null
+ * while there is nothing to count from.
  */
-export function heldPosts<T extends LivePost>(
-	shown: readonly T[],
-	held: readonly T[],
-	page: readonly T[]
-): T[] {
-	const shownIds = new Set(shown.map((post) => post.id));
-	const newest = newestTime(shown);
-	const fresh = page.filter(
-		(post) => !shownIds.has(post.id) && timeOf(post) > newest
-	);
-	const freshIds = new Set(fresh.map((post) => post.id));
-	return [
-		...fresh,
-		...held.filter((post) => !(freshIds.has(post.id) || shownIds.has(post.id))),
-	];
-}
-
-/** The held posts the feed still does not show, say after a reload. */
-export function waitingPosts<T extends LivePost>(
-	shown: readonly T[],
-	held: readonly T[]
-): T[] {
-	const shownIds = new Set(shown.map((post) => post.id));
-	return held.filter((post) => !shownIds.has(post.id));
+export function newPostsSince(
+	shown: readonly LivePost[],
+	floor: number | null
+): string | null {
+	const since = Math.max(newestTime(shown), floor ?? Number.NEGATIVE_INFINITY);
+	return Number.isFinite(since) ? new Date(since).toISOString() : null;
 }
 
 /**
- * The held posts on top of the list, newest first, with nothing repeated:
+ * The new posts on top of the list, newest first, with nothing repeated:
  * a post already in the list keeps its place.
  */
-export function mergeHeld<T extends LivePost>(
+export function mergeNew<T extends LivePost>(
 	list: readonly T[],
-	held: readonly T[]
+	fresh: readonly T[]
 ): T[] {
 	const listIds = new Set(list.map((post) => post.id));
-	return [...held.filter((post) => !listIds.has(post.id)), ...list];
-}
-
-/** The people behind the held posts, each once, for the faces on the pill. */
-export function pillAuthors<T extends LivePost>(
-	held: readonly T[],
-	max = PILL_AVATARS
-): T["author"][] {
 	const seen = new Set<string>();
-	const authors: T["author"][] = [];
-	for (const post of held) {
-		if (authors.length >= max) {
-			break;
-		}
-		if (!seen.has(post.author.handle)) {
-			seen.add(post.author.handle);
-			authors.push(post.author);
+	const top: T[] = [];
+	for (const post of fresh) {
+		if (!(listIds.has(post.id) || seen.has(post.id))) {
+			seen.add(post.id);
+			top.push(post);
 		}
 	}
-	return authors;
+	return [...top.toSorted((a, b) => timeOf(b) - timeOf(a)), ...list];
 }
 
-/** "1 new post", "4 new posts". */
+/** How long to wait before the next check after `failures` failed in a row. */
+export function nextCheckIn(failures: number): number {
+	return Math.min(NEW_POSTS_POLL_MS * 2 ** failures, NEW_POSTS_MAX_WAIT_MS);
+}
+
+/** "1 new post", "4 new posts", "99+ new posts". */
 export function newPostsLabel(count: number): string {
+	if (count > NEW_POSTS_SHOWN_MAX) {
+		return `${NEW_POSTS_SHOWN_MAX}+ new posts`;
+	}
 	return count === 1 ? "1 new post" : `${count} new posts`;
 }
 
