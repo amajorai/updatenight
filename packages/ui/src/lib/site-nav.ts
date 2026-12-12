@@ -246,6 +246,14 @@ export const FOOTER_LINK =
 export const PAGE_FRAME = "mx-auto w-full max-w-6xl px-4 sm:px-8";
 
 /**
+ * The room above the first thing on a page: 32px on a phone, 56px from
+ * 1024px up. Every page of the site starts on this one line, so no page
+ * hugs the top of the window. Use it on the outer box of a page, with the
+ * frame; never a top padding of its own.
+ */
+export const PAGE_TOP = "pt-8 lg:pt-14";
+
+/**
  * The frame of a page that is one small form (sign in, sign up, password,
  * device code): it takes all the height the page has left and holds the form
  * in the middle of it. Those pages have no footer under them.

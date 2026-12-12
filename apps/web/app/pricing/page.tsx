@@ -53,7 +53,7 @@ export default async function PricingPage() {
 		<PageShell>
 			<PageHeader
 				align="center"
-				className="mb-10 pt-4 sm:mb-14 sm:pt-10"
+				className="mb-10 sm:mb-14 sm:pt-4"
 				eyebrow="Pricing"
 				subtitle="The catalog is always free. Pro unlocks everything else."
 				title={

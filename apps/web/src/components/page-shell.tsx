@@ -1,4 +1,4 @@
-import { PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
+import { PAGE_FRAME, PAGE_TOP } from "@updatenight/ui/lib/site-nav";
 import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
  * phone and 32px from 640px up. Use this (or `PageShell`) for the outer box
  * of a page; never a width of its own.
  */
-export { PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
+export { PAGE_FRAME, PAGE_TOP } from "@updatenight/ui/lib/site-nav";
 
 /**
  * The reading width inside the frame, for forms, account, settings and
@@ -39,10 +39,14 @@ export function PageShell({
 }) {
 	if (width === "narrow") {
 		return (
-			<div className={cn(PAGE_FRAME, "py-8")}>
+			<div className={cn(PAGE_FRAME, PAGE_TOP, "pb-8")}>
 				<div className={cn(PAGE_MEASURE, className)}>{children}</div>
 			</div>
 		);
 	}
-	return <div className={cn(PAGE_FRAME, "py-8", className)}>{children}</div>;
+	return (
+		<div className={cn(PAGE_FRAME, PAGE_TOP, "pb-8", className)}>
+			{children}
+		</div>
+	);
 }

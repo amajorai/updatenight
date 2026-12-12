@@ -19,7 +19,7 @@ import {
 	referralCopy,
 } from "@/src/lib/referral/program";
 import "./referral.css";
-import { PAGE_FRAME } from "@/src/components/page-shell";
+import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 
 const DISPLAY_FONT = "[font-family:var(--font-display),var(--font-geist-sans)]";
 const MOON_STEP = 52;
@@ -275,7 +275,9 @@ export function ReferralDashboard({
 	const total = joined + counts.rejected;
 
 	return (
-		<div className={`${PAGE_FRAME} flex flex-col gap-6 py-6 sm:py-10`}>
+		<div
+			className={`${PAGE_FRAME} ${PAGE_TOP} flex flex-col gap-6 pb-6 sm:pb-10`}
+		>
 			{/* The invitation: a night sky in both themes, like the share image. */}
 			<section className="un-invite-banner relative overflow-hidden rounded-[28px] px-5 pt-7 pb-5 text-white sm:px-8 sm:pt-9 sm:pb-7">
 				<div
