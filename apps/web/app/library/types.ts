@@ -29,3 +29,43 @@ export interface CollectionItem {
 	_id: string;
 	name: string;
 }
+
+/** The kinds of page the browser extension saves, as the library names them. */
+export const PAGE_TYPE_LABELS = {
+	tool: "Tool",
+	repo: "Repo",
+	mcp: "MCP server",
+	skill: "Skill",
+	component: "Component",
+	article: "Article",
+	news: "News",
+	video: "Video",
+} as const;
+
+/** A page saved from the browser extension (GET /api/me/library/items). */
+export interface LibraryPage {
+	_id: string;
+	cover: string | null;
+	createdAt: string;
+	description: string;
+	entry: {
+		_id: string;
+		kind: string;
+		slug: string;
+		name: string;
+		logo: string | null;
+	} | null;
+	favicon: string | null;
+	folder: { _id: string; name: string } | null;
+	note: string;
+	siteName: string | null;
+	tags: string[];
+	title: string;
+	type: keyof typeof PAGE_TYPE_LABELS;
+	url: string;
+}
+
+export interface LibraryPages {
+	items: LibraryPage[];
+	nextBefore: string | null;
+}

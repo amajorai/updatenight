@@ -20,7 +20,8 @@ import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { entryGithub, entryOwnLogo } from "@/src/lib/catalog-entry";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
-import type { CollectionItem, SavedEntry } from "./types";
+import { LibraryPagesSection } from "./library-pages";
+import type { CollectionItem, LibraryPages, SavedEntry } from "./types";
 
 function toDiscoveryEntry(save: SavedEntry): DiscoveryEntry {
 	return {
@@ -55,6 +56,7 @@ interface Props {
 	authenticated: boolean;
 	initialCollections: CollectionItem[];
 	isPro: boolean;
+	pages: LibraryPages;
 	saves: SavedEntry[];
 }
 
@@ -77,7 +79,13 @@ function LibraryUnauthenticated() {
 	);
 }
 
-function LibraryEmpty({ inFolder }: { inFolder: boolean }) {
+function LibraryEmpty({
+	inFolder,
+	hasPages,
+}: {
+	hasPages: boolean;
+	inFolder: boolean;
+}) {
 	if (inFolder) {
 		return (
 			<EmptyState
@@ -98,7 +106,7 @@ function LibraryEmpty({ inFolder }: { inFolder: boolean }) {
 			className="bg-frame"
 			description="Save tools, skills and MCP servers with the bookmark button to find them here."
 			icon={<Bookmark aria-hidden="true" className="size-5" />}
-			title="Nothing saved yet"
+			title={hasPages ? "No directory saves yet" : "Nothing saved yet"}
 		/>
 	);
 }
@@ -106,10 +114,17 @@ function LibraryEmpty({ inFolder }: { inFolder: boolean }) {
 interface ContentProps {
 	initialCollections: CollectionItem[];
 	isPro: boolean;
+	pages: LibraryPages;
 	saves: SavedEntry[];
 }
 
-function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
+function LibraryContent({
+	saves,
+	initialCollections,
+	isPro,
+	pages,
+}: ContentProps) {
+	const hasPages = pages.items.length > 0;
 	const [collections, setCollections] =
 		useState<CollectionItem[]>(initialCollections);
 	const [activeCollection, setActiveCollection] = useState<string | null>(null);
@@ -183,6 +198,8 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 			{({ viewMode }) => (
 				<>
 					<PageHeader className="mb-6 pt-8" title="Saved" />
+
+					{hasPages ? <LibraryPagesSection initial={pages} /> : null}
 
 					{isPro ? (
 						<div className="mb-6 flex flex-wrap items-center gap-1.5">
@@ -328,11 +345,14 @@ function LibraryContent({ saves, initialCollections, isPro }: ContentProps) {
 					)}
 
 					{discoveryItems.length === 0 ? (
-						<LibraryEmpty inFolder={activeCollection !== null} />
+						<LibraryEmpty
+							hasPages={hasPages}
+							inFolder={activeCollection !== null}
+						/>
 					) : (
 						<DiscoveryRow
 							items={discoveryItems}
-							title="Saved"
+							title={hasPages ? "Saved from the directory" : "Saved"}
 							viewMode={viewMode}
 						/>
 					)}
@@ -347,6 +367,7 @@ export function LibraryClient({
 	saves,
 	initialCollections,
 	isPro,
+	pages,
 }: Props) {
 	if (!authenticated) {
 		return <LibraryUnauthenticated />;
@@ -355,6 +376,7 @@ export function LibraryClient({
 		<LibraryContent
 			initialCollections={initialCollections}
 			isPro={isPro}
+			pages={pages}
 			saves={saves}
 		/>
 	);

@@ -10,9 +10,13 @@ view, from four right-click menu items and from the Alt+Shift+S shortcut.
 All routes below are on `API_BASE` (`https://api.updatenight.com` in
 `apps/extension/lib/api.ts`). They need the bearer token from the device
 sign-in (`lib/storage.ts` `getToken`), sent as `Authorization: Bearer <token>`.
-None of them exist in the API yet. The extension does not pretend they do:
-- a 404 shows the error state ("The library is not open for saves yet (404).
-  Nothing was saved.") with Retry;
+They are on the API in `packages/api/src/routes/me-library.ts` (tests in
+`me-library.test.ts`). Every query filters on the signed-in user, and an item
+id that is someone else's answers 404. The web library lists the same items
+on `/library` under "Saved pages" through `GET /api/me/library/items`
+(`?q=&type=&folderId=&before=&limit=`, answers `{ items, nextBefore }`).
+The extension does not pretend a call worked:
+- a 404 shows the error state with Retry;
 - 401 and 403 show "Sign in again";
 - 402 and 429 show "Library is full" with the server's `error` text;
 - any other non-2xx, a network failure or a body without an item shows "Could

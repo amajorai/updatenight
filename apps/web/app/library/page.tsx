@@ -10,7 +10,8 @@ import {
 } from "@/src/lib/catalog-entry";
 import { serverFetch } from "@/src/lib/server-api";
 import { LibraryClient } from "./library-client";
-import type { CollectionItem, SavedEntry } from "./types";
+import { listPagesAction } from "./pages-actions";
+import type { CollectionItem, LibraryPages, SavedEntry } from "./types";
 
 export const metadata: Metadata = {
 	title: "Saved",
@@ -105,6 +106,16 @@ async function fetchLibraryData(): Promise<{
 	}
 }
 
+const NO_PAGES: LibraryPages = { items: [], nextBefore: null };
+
+/** The first saved pages from the browser extension; none when the call fails. */
+async function fetchSavedPages(): Promise<LibraryPages> {
+	const answer = await listPagesAction({});
+	return answer.ok
+		? { items: answer.items, nextBefore: answer.nextBefore }
+		: NO_PAGES;
+}
+
 export default async function LibraryPage() {
 	const session = await getServerSession();
 
@@ -114,18 +125,23 @@ export default async function LibraryPage() {
 				authenticated={false}
 				initialCollections={[]}
 				isPro={false}
+				pages={NO_PAGES}
 				saves={[]}
 			/>
 		);
 	}
 
-	const { saves, collections, isPro } = await fetchLibraryData();
+	const [{ saves, collections, isPro }, pages] = await Promise.all([
+		fetchLibraryData(),
+		fetchSavedPages(),
+	]);
 
 	return (
 		<LibraryClient
 			authenticated={true}
 			initialCollections={collections}
 			isPro={isPro}
+			pages={pages}
 			saves={saves}
 		/>
 	);
