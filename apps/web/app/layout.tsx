@@ -142,15 +142,20 @@ export default async function RootLayout({
 									    as the carousels scroll inside themselves. A bare page has no tab bar,
 									    so it only keeps clear of the phone's own edges, and no scrollbar room,
 									    so its form is in the exact middle of the window. */}
-									<main className="flex w-full flex-1 flex-col overflow-y-auto overflow-x-hidden pb-24 [scrollbar-gutter:stable] group-data-[shell=admin]/shell:pt-16 group-data-[shell=bare]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=bare]/shell:pb-[env(safe-area-inset-bottom)] group-data-[shell=bare]/shell:[scrollbar-gutter:auto] group-data-[shell=site]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=admin]/shell:md:pb-0 group-data-[shell=site]/shell:lg:pb-0">
-										{/* The rail and the page share one centred row, so the
-										    rail sits beside the content, not at the window edge. */}
-										<div className="mx-auto flex w-full flex-1 group-data-[shell=site]/shell:max-w-[1440px]">
+									<main className="flex w-full flex-1 flex-col overflow-y-auto overflow-x-hidden pb-24 [scrollbar-gutter:stable] group-data-[shell=admin]/shell:pt-16 group-data-[shell=bare]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=site]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=bare]/shell:pb-[env(safe-area-inset-bottom)] group-data-[shell=admin]/shell:md:pb-0 group-data-[shell=site]/shell:lg:pb-0 group-data-[shell=bare]/shell:[scrollbar-gutter:auto]">
+										{/* The rail sits at the left edge of the window, as on
+										    titan.tf, and the page keeps its own width (1165px
+										    from 1400px). In a window wider than rail plus page,
+										    the row keeps room on the right, up to the rail's
+										    own width (275px, 299px from 1700px), so the page
+										    comes to rest in the middle of the window and not
+										    off to the right of it. */}
+										<div className="flex w-full flex-1 [--rail:275px] group-data-[shell=site]/shell:lg:pr-[clamp(0px,calc(100%_-_1165px_-_var(--rail)),var(--rail))] min-[1700px]:[--rail:299px]">
 											<SiteRail
 												leaderboardOpen={leaderboardOpen}
 												signedInHint={signedInHint}
 											/>
-											<div className="flex min-w-0 flex-1 flex-col">
+											<div className="flex min-w-0 flex-1 flex-col group-data-[shell=site]/shell:mx-auto group-data-[shell=site]/shell:min-[1400px]:max-w-[1165px]">
 												{children}
 												<FooterGate>
 													<Footer />
