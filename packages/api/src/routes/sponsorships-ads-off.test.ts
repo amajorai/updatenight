@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it, mock } from "bun:test";
 
 const originalAdsEnabled = process.env.ADS_ENABLED;
 const originalPublicAdsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED;
-delete process.env.ADS_ENABLED;
+process.env.ADS_ENABLED = "false";
 delete process.env.NEXT_PUBLIC_ADS_ENABLED;
 
 const createSponsorship = mock((value: Record<string, unknown>) => value);
