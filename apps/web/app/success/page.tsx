@@ -15,6 +15,7 @@ import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
 import {
 	getPurchaseConfirmation,
+	getSuccessPageState,
 	type PurchaseConfirmation,
 } from "@/src/lib/purchase-confirmation";
 import { serverFetch } from "@/src/lib/server-api";
@@ -69,27 +70,11 @@ const NEXT_STEPS = [
 	},
 ] as const;
 
-export default async function SuccessPage() {
-	// Checkout brings a signed-in buyer here. A visitor has paid for nothing,
-	// so "Payment received" would be false: sign in first, then come back.
-	if (!(await getServerSession())) {
-		redirect("/login?redirect=%2Fsuccess");
-	}
-	const confirmation = await fetchSubscription();
-	const tier = confirmation.status === "active" ? confirmation.tier : null;
-	const tierLabel = tier ? (TIER_LABEL[tier] ?? tier) : "Pending activation";
+function ActiveHeader({ tier }: { tier: string }) {
+	const tierLabel = TIER_LABEL[tier] ?? tier;
 	const isLifetime = tier === "lifetime";
-	let confirmationMessage =
-		"We're confirming your payment. Refresh this page in a moment to check your plan.";
-	if (isLifetime) {
-		confirmationMessage =
-			"Your lifetime access is active. Welcome to the founding cohort.";
-	} else if (tier) {
-		confirmationMessage = `Your ${tierLabel} plan is active and ready to use.`;
-	}
-
 	return (
-		<PageShell width="narrow">
+		<>
 			<PageHeader
 				className="mb-4"
 				eyebrow={
@@ -98,13 +83,85 @@ export default async function SuccessPage() {
 						Payment confirmed
 					</span>
 				}
-				subtitle={confirmationMessage}
-				title={tier ? "You're in." : "Payment received."}
+				subtitle={
+					isLifetime
+						? "Your lifetime access is active. Welcome to the founding cohort."
+						: `Your ${tierLabel} plan is active and ready to use.`
+				}
+				title="You're in."
 			/>
 			<div className="mb-8 flex items-center gap-2">
 				<Badge variant="secondary">{tierLabel}</Badge>
 				{isLifetime && <Badge variant="outline">Founding Member</Badge>}
 			</div>
+		</>
+	);
+}
+
+function ConfirmingHeader({ refreshHref }: { refreshHref: string }) {
+	return (
+		<>
+			<PageHeader
+				className="mb-4"
+				eyebrow="Confirming your payment"
+				subtitle="We're confirming your payment. Refresh this page in a moment to check your plan."
+				title="Almost there."
+			/>
+			<div className="mb-8 flex items-center gap-2">
+				{/* A full page load, so the server reads the plan again. */}
+				<a
+					className={buttonVariants({ size: "sm", variant: "outline" })}
+					href={refreshHref}
+				>
+					Refresh
+				</a>
+			</div>
+		</>
+	);
+}
+
+function NoPurchaseHeader() {
+	return (
+		<>
+			<PageHeader
+				className="mb-4"
+				subtitle="Your account is on the Free plan. See plans to upgrade."
+				title="No purchase to confirm"
+			/>
+			<div className="mb-8 flex items-center gap-2">
+				<Badge variant="secondary">Free</Badge>
+				<Link
+					className={buttonVariants({ size: "sm", variant: "outline" })}
+					href="/pricing"
+				>
+					See plans
+				</Link>
+			</div>
+		</>
+	);
+}
+
+export default async function SuccessPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ checkout_id?: string | string[] }>;
+}) {
+	// Checkout brings a signed-in buyer here. A visitor has paid for nothing,
+	// so "Payment received" would be false: sign in first, then come back.
+	if (!(await getServerSession())) {
+		redirect("/login?redirect=%2Fsuccess");
+	}
+	const { checkout_id: checkoutId } = await searchParams;
+	const state = getSuccessPageState(await fetchSubscription(), checkoutId);
+	const isLifetime = state.kind === "active" && state.tier === "lifetime";
+
+	return (
+		<PageShell width="narrow">
+			{state.kind === "active" && <ActiveHeader tier={state.tier} />}
+			{state.kind === "confirming" && (
+				<ConfirmingHeader refreshHref={state.refreshHref} />
+			)}
+			{state.kind === "no-purchase" && <NoPurchaseHeader />}
 
 			{isLifetime && (
 				<Card className="mb-6 border-foreground/20">
