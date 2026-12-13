@@ -7,13 +7,14 @@ import { Eye, MessageCircle, Send } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { toast } from "sonner";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { PageShare } from "@/src/components/share/page-share";
 import { apiPost } from "@/src/lib/api";
 import { compactCount } from "@/src/lib/home-rail-data";
+import { postLikes, useLiveState } from "@/src/lib/live-state";
 import type { ShareSubject } from "@/src/lib/share/captions";
 import { postShareSubject } from "@/src/lib/share/subjects";
 import { loginHref, postExcerpt, postPath } from "./thread-model";
@@ -43,8 +44,11 @@ export function usePostLike(
 	returnTo: string
 ) {
 	const router = useRouter();
-	const [liked, setLiked] = useState(post.liked);
-	const [likeCount, setLikeCount] = useState(post.likeCount);
+	// The like set in this tab wins over a page Back replays from before it,
+	// and every copy of the post (feed row, thread, profile) shows it.
+	const live = useLiveState(postLikes, post.id);
+	const liked = live?.liked ?? post.liked;
+	const likeCount = live?.likeCount ?? post.likeCount;
 
 	async function toggle() {
 		if (!authenticated) {
@@ -52,17 +56,20 @@ export function usePostLike(
 			return;
 		}
 		const before = { liked, likeCount };
-		setLiked(!liked);
-		setLikeCount(likeCount + (liked ? -1 : 1));
+		postLikes.set(post.id, {
+			liked: !liked,
+			likeCount: Math.max(0, likeCount + (liked ? -1 : 1)),
+		});
 		try {
 			const result = await apiPost<{ liked: boolean; likeCount: number }>(
 				`/api/community/feed/${post.id}/like`
 			);
-			setLiked(result.liked);
-			setLikeCount(result.likeCount);
+			postLikes.set(post.id, {
+				liked: result.liked,
+				likeCount: result.likeCount,
+			});
 		} catch (error) {
-			setLiked(before.liked);
-			setLikeCount(before.likeCount);
+			postLikes.set(post.id, before);
 			toast.error(error instanceof Error ? error.message : "Could not react.");
 		}
 	}

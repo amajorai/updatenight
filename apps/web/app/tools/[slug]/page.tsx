@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { fetchSaveStatus } from "@/src/actions/save-actions";
 import { ItemReplies } from "@/src/components/community/thread/item-replies";
 import { EntryDetailClient } from "@/src/components/entry-detail-client";
 import {
@@ -17,6 +16,7 @@ import { PageShare } from "@/src/components/share/page-share";
 import { ToolDetailClient } from "@/src/components/tool-detail-client";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
 import { catalogEntryJsonLd } from "@/src/lib/json-ld";
+import { serverSaveStatus } from "@/src/lib/save-status-server";
 import { entryShareSubject } from "@/src/lib/share/subjects";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
@@ -69,7 +69,7 @@ export default async function ToolPage({
 		notFound();
 	}
 
-	const { saved, saveId, collectionIds } = await fetchSaveStatus(entry._id);
+	const status = await serverSaveStatus(entry._id);
 
 	return (
 		<>
@@ -84,9 +84,9 @@ export default async function ToolPage({
 							<SavePopover
 								className={ENTRY_SAVE}
 								entryId={entry._id}
-								initialCollectionIds={collectionIds}
-								initialSaved={saved}
-								initialSaveId={saveId}
+								initialCollectionIds={status?.collectionIds}
+								initialSaved={status?.saved}
+								initialSaveId={status?.saveId}
 								size="md"
 							/>
 						),

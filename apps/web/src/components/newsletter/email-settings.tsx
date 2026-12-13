@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { PANEL, SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
 import { authClient } from "@/src/lib/auth-client";
+import { myNewsletter, useLiveState } from "@/src/lib/live-state";
 import {
 	getMyNewsletter,
 	type MyNewsletter,
@@ -21,7 +22,10 @@ const LINK =
  * render; null means it could not be read, and the section offers a retry.
  */
 export function EmailSettings({ initial }: { initial: MyNewsletter | null }) {
-	const [data, setData] = useState(initial);
+	const [loaded, setLoaded] = useState(initial);
+	// A save made in this tab wins over the page Back replays from before it.
+	const data = useLiveState(myNewsletter, "me") ?? loaded;
+	const setData = (next: MyNewsletter) => myNewsletter.set("me", next);
 	const [retrying, setRetrying] = useState(false);
 	const [retryFailed, setRetryFailed] = useState(false);
 	// The server decides by the stored account whether a save may change the
@@ -34,7 +38,7 @@ export function EmailSettings({ initial }: { initial: MyNewsletter | null }) {
 		const result = await getMyNewsletter();
 		setRetrying(false);
 		if (result.ok) {
-			setData(result.data);
+			setLoaded(result.data);
 			setRetryFailed(false);
 			return;
 		}

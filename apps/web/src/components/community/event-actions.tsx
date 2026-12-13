@@ -14,6 +14,13 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { apiPost } from "@/src/lib/api";
 import { authClient } from "@/src/lib/auth-client";
+import { eventJoins, useLiveState } from "@/src/lib/live-state";
+
+/** How many joined, with a join or leave made in this tab counted in. */
+export function EventJoinedCount({ count, id }: { count: number; id: string }) {
+	const live = useLiveState(eventJoins, id);
+	return <>{live?.participantCount ?? count} joined</>;
+}
 
 export function EventActions({
 	event,
@@ -24,10 +31,10 @@ export function EventActions({
 }) {
 	const { data: session } = authClient.useSession();
 	const [mounted, setMounted] = useState(false);
-	const [joined, setJoined] = useState(event.joined);
-	const [participantCount, setParticipantCount] = useState(
-		event.participantCount
-	);
+	// A join made in this tab wins over the page Back replays from before it.
+	const live = useLiveState(eventJoins, event.id);
+	const joined = live?.joined ?? event.joined;
+	const participantCount = live?.participantCount ?? event.participantCount;
 	const [saving, setSaving] = useState(false);
 	const joinLabel = joined ? "You're going" : "Join this event";
 	const authenticated = mounted && Boolean(session?.user);
@@ -51,8 +58,10 @@ export function EventActions({
 				joined: boolean;
 				participantCount: number;
 			}>(`/api/community/events/${event.id}/${action}`);
-			setJoined(result.joined);
-			setParticipantCount(result.participantCount);
+			eventJoins.set(event.id, {
+				joined: result.joined,
+				participantCount: result.participantCount,
+			});
 			toast.success(
 				result.joined ? "You're on the list" : "You left this event"
 			);

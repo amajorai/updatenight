@@ -7,10 +7,11 @@ import {
 	PopoverDrawerTrigger,
 } from "@updatenight/ui/components/popover-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
-import { FolderPlusIcon, HeartIcon, SparklesIcon, XIcon } from "lucide-react";
+import { FolderPlusIcon, HeartIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { forgetKeptPagesAction } from "@/src/actions/kept-pages";
 import type { SaveFailure } from "@/src/actions/save-actions";
 import {
 	createCollection,
@@ -21,12 +22,19 @@ import {
 } from "@/src/actions/save-actions";
 import {
 	type CollectionItem,
+	RemoveFromLibrary,
 	SaveFolderList,
 } from "@/src/components/save-popover-folders";
 import {
 	getSaveErrorMessage,
 	getSavePopoverDescription,
 } from "@/src/components/save-popover-messages";
+import {
+	knownSaveStatus,
+	showPendingSave,
+	showServerSave,
+	useEntrySaveStatus,
+} from "@/src/components/save-popover-status";
 import { persistCollectionUpdate } from "@/src/lib/collection-updates";
 import { isOfflineNow } from "@/src/lib/offline/online";
 import {
@@ -60,13 +68,22 @@ export function SavePopover({
 	size = "sm",
 }: SavePopoverProps) {
 	const [open, setOpen] = useState(false);
-	const [saved, setSaved] = useState(initialSaved ?? false);
-	const [saveId, setSaveId] = useState<string | null>(initialSaveId ?? null);
-	const [collectionIds, setCollectionIds] = useState<string[]>(
-		initialCollectionIds ?? []
-	);
+	const {
+		collectionIds,
+		saved,
+		saveId,
+		setCollectionIds,
+		setSaved,
+		setSaveId,
+	} = useEntrySaveStatus(entryId, {
+		initialCollectionIds,
+		initialSaved,
+		initialSaveId,
+	});
 	const [collections, setCollections] = useState<CollectionItem[]>([]);
-	const [statusLoaded, setStatusLoaded] = useState(initialSaved !== undefined);
+	const [statusLoaded, setStatusLoaded] = useState(() =>
+		knownSaveStatus(entryId, initialSaved)
+	);
 	const [saveError, setSaveError] = useState<SaveFailure | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [collectionUpdating, setCollectionUpdating] = useState(false);
@@ -95,11 +112,7 @@ export function SavePopover({
 			setPendingSync(waiting);
 			if (waiting) {
 				hadPending.current = true;
-				setSaved(waiting === "save");
-				if (waiting === "unsave") {
-					setSaveId(null);
-					setCollectionIds([]);
-				}
+				showPendingSave(entryId, waiting);
 				setStatusLoaded(false);
 				return;
 			}
@@ -108,9 +121,7 @@ export function SavePopover({
 				hadPending.current = false;
 				const status = await fetchSaveStatus(entryId);
 				if (alive) {
-					setSaved(status.saved);
-					setSaveId(status.saveId ?? null);
-					setCollectionIds(status.collectionIds ?? []);
+					showServerSave(entryId, status);
 					setStatusLoaded(true);
 				}
 			}
@@ -188,6 +199,7 @@ export function SavePopover({
 			if (saveResult.saved) {
 				// Keep the page of the new save ready for offline.
 				warmSavedItemsWhenIdle(true);
+				forgetKeptPagesAction().catch(() => undefined);
 			}
 		} catch {
 			setSaved(false);
@@ -252,7 +264,9 @@ export function SavePopover({
 				setSaveId(prevSaveId);
 				setSaveError(result.error);
 				setOpen(true);
+				return;
 			}
+			forgetKeptPagesAction().catch(() => undefined);
 		} catch {
 			setSaved(true);
 			setSaveId(prevSaveId);
@@ -378,14 +392,7 @@ export function SavePopover({
 							</p>
 						)}
 						<div className="border-foreground/8 border-t px-2 py-1.5">
-							<Button
-								className="flex h-auto w-full items-center justify-start gap-2 rounded px-2 py-1.5 text-left text-red-400 text-xs hover:bg-red-500/10 hover:text-red-500"
-								onClick={handleUnsave}
-								variant="ghost"
-							>
-								<XIcon className="size-3.5 shrink-0" />
-								Remove from library
-							</Button>
+							<RemoveFromLibrary onClick={handleUnsave} />
 						</div>
 					</>
 				)}
@@ -418,14 +425,7 @@ export function SavePopover({
 									New folder
 								</Button>
 							)}
-							<Button
-								className="flex h-auto w-full items-center justify-start gap-2 rounded px-2 py-1.5 text-left text-red-400 text-xs hover:bg-red-500/10 hover:text-red-500"
-								onClick={handleUnsave}
-								variant="ghost"
-							>
-								<XIcon className="size-3.5 shrink-0" />
-								Remove from library
-							</Button>
+							<RemoveFromLibrary onClick={handleUnsave} />
 						</div>
 					</>
 				)}
@@ -451,14 +451,7 @@ export function SavePopover({
 							</Link>
 						</div>
 						<div className="border-foreground/8 border-t px-2 py-1.5">
-							<Button
-								className="flex h-auto w-full items-center justify-start gap-2 rounded px-2 py-1.5 text-left text-red-400 text-xs hover:bg-red-500/10 hover:text-red-500"
-								onClick={handleUnsave}
-								variant="ghost"
-							>
-								<XIcon className="size-3.5 shrink-0" />
-								Remove from library
-							</Button>
+							<RemoveFromLibrary onClick={handleUnsave} />
 						</div>
 					</>
 				)}

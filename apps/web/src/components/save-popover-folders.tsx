@@ -3,7 +3,7 @@
 import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { CheckIcon, FolderIcon, XIcon } from "lucide-react";
-import type { RefObject } from "react";
+import type { MouseEvent, RefObject } from "react";
 import type { SaveFailure } from "@/src/actions/save-actions";
 
 export interface CollectionItem {
@@ -125,5 +125,23 @@ export function SaveFolderList({
 				</div>
 			)}
 		</div>
+	);
+}
+
+/** The row that takes the entry out of the library. */
+export function RemoveFromLibrary({
+	onClick,
+}: {
+	onClick: (e: MouseEvent) => void;
+}) {
+	return (
+		<Button
+			className="flex h-auto w-full items-center justify-start gap-2 rounded px-2 py-1.5 text-left text-red-400 text-xs hover:bg-red-500/10 hover:text-red-500"
+			onClick={onClick}
+			variant="ghost"
+		>
+			<XIcon className="size-3.5 shrink-0" />
+			Remove from library
+		</Button>
 	);
 }
