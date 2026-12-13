@@ -1,7 +1,7 @@
 "use client";
 
-import { Heart } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { HeartIcon } from "@/src/components/community/thread/action-icons";
 
 /** Eight dots around the heart, each with its own way, size and pace. */
 function sprayDots() {
@@ -58,7 +58,7 @@ export function LikeHeart({
 			data-pop={burst ? "" : undefined}
 			key={burst?.key ?? 0}
 		>
-			<Heart className={className} fill={liked ? "currentColor" : "none"} />
+			<HeartIcon className={className} fill={liked ? "currentColor" : "none"} />
 			{burst && (
 				<span aria-hidden="true" className="un-like-particles" data-burst="">
 					{burst.dots.map((style, index) => (

@@ -3,7 +3,7 @@
 import type { CommunityPost } from "@updatenight/types";
 import { buttonVariants } from "@updatenight/ui/components/button";
 import { cn } from "@updatenight/ui/lib/utils";
-import { Eye, MessageCircle, Send } from "lucide-react";
+import { Eye } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
@@ -17,6 +17,7 @@ import { compactCount } from "@/src/lib/home-rail-data";
 import { postLikes, useLiveState } from "@/src/lib/live-state";
 import type { ShareSubject } from "@/src/lib/share/captions";
 import { postShareSubject } from "@/src/lib/share/subjects";
+import { ReplyIcon, ShareIcon } from "./action-icons";
 import { loginHref, postExcerpt, postPath } from "./thread-model";
 
 /**
@@ -123,7 +124,7 @@ export function ReplyLink({
 			href={href}
 			onClick={onOpen}
 		>
-			<MessageCircle className="size-4" />
+			<ReplyIcon className="size-4" />
 			{count > 0 && <RollingCount value={count} />}
 			<span className="sr-only">
 				{count === 1 ? "reply" : "replies"}, open the thread
@@ -156,16 +157,20 @@ export function ViewCount({ count }: { count?: number }) {
 	);
 }
 
-/** The paper plane of a row's share menu, quiet like the buttons beside it. */
+/**
+ * The paper plane of a row's share menu, quiet like the buttons beside it,
+ * and their size: the same clear edge, and a box of its own (`flex`), so no
+ * line of text under it lifts it above the heart and the bubble.
+ */
 const SHARE_TRIGGER = {
 	trigger: (
 		<>
-			<Send aria-hidden="true" className="size-4" />
+			<ShareIcon className="size-4" />
 			<span className="sr-only">Share</span>
 		</>
 	),
 	triggerClassName: cn(
-		"h-8 bg-transparent px-3 font-normal text-foreground/50 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
+		"flex h-8 border border-transparent bg-transparent px-3 font-normal text-foreground/50 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
 		POST_ACTION
 	),
 };
