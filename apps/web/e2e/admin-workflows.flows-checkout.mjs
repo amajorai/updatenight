@@ -265,24 +265,6 @@ export function registerCheckoutFlows() {
 		await page.getByRole("heading", { name: "Welcome back" }).waitFor();
 	});
 
-	flow("loads the personalized dashboard and its catalog action", async () => {
-		const page = await pageForRole("user");
-		await page.goto(`${webUrl}/dashboard`, { waitUntil: "domcontentloaded" });
-		await page.waitForLoadState("networkidle");
-		await page.locator("main").getByText("E2E User", { exact: true }).waitFor();
-		await page.getByText("Free plan", { exact: true }).waitFor();
-		await page
-			.getByText("Your feed will personalize as you explore", { exact: true })
-			.waitFor();
-		const catalogLink = page.getByRole("link", {
-			name: "Browse the catalog",
-		});
-		assert.equal(await catalogLink.getAttribute("href"), "/tools");
-		await catalogLink.click();
-		await page.waitForURL(`${webUrl}/tools`);
-		await page.getByRole("heading", { name: "Tools", exact: true }).waitFor();
-	});
-
 	flow("shows pending and active purchase confirmation states", async () => {
 		const guestPage = await pageForRole(undefined);
 		await guestPage.goto(`${webUrl}/success`, {

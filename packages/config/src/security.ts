@@ -131,7 +131,7 @@ export function safeRedirect(value: string | undefined): string {
 			return code === 92 || code <= 31 || code === 127;
 		})
 	) {
-		return "/dashboard";
+		return "/";
 	}
 	return value;
 }

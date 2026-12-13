@@ -11,15 +11,13 @@ describe("getSafeRedirectPath", () => {
 	});
 
 	test("falls back for missing or external destinations", () => {
-		expect(getSafeRedirectPath(null)).toBe("/dashboard");
-		expect(getSafeRedirectPath(undefined)).toBe("/dashboard");
-		expect(getSafeRedirectPath("")).toBe("/dashboard");
-		expect(getSafeRedirectPath("dashboard")).toBe("/dashboard");
-		expect(getSafeRedirectPath("//evil.example/login")).toBe("/dashboard");
-		expect(getSafeRedirectPath("https://evil.example/login")).toBe(
-			"/dashboard"
-		);
-		expect(getSafeRedirectPath("/\\evil.example/login")).toBe("/dashboard");
+		expect(getSafeRedirectPath(null)).toBe("/");
+		expect(getSafeRedirectPath(undefined)).toBe("/");
+		expect(getSafeRedirectPath("")).toBe("/");
+		expect(getSafeRedirectPath("dashboard")).toBe("/");
+		expect(getSafeRedirectPath("//evil.example/login")).toBe("/");
+		expect(getSafeRedirectPath("https://evil.example/login")).toBe("/");
+		expect(getSafeRedirectPath("/\\evil.example/login")).toBe("/");
 	});
 
 	test("falls back for schemes and for anything in front of the first slash", () => {
@@ -31,7 +29,7 @@ describe("getSafeRedirectPath", () => {
 			"\\\\evil.example",
 			"\\/evil.example",
 		]) {
-			expect(getSafeRedirectPath(destination)).toBe("/dashboard");
+			expect(getSafeRedirectPath(destination)).toBe("/");
 		}
 	});
 
@@ -44,14 +42,14 @@ describe("getSafeRedirectPath", () => {
 			"/\r\n/evil.example",
 			"/\t\\evil.example",
 		]) {
-			expect(getSafeRedirectPath(destination)).toBe("/dashboard");
+			expect(getSafeRedirectPath(destination)).toBe("/");
 		}
 	});
 
 	// A backslash after the first slash starts a host for the URL parser, and
 	// a host that cannot be read makes the parser throw.
 	test("falls back for a destination that cannot be read as a URL", () => {
-		expect(getSafeRedirectPath("/\\[::1")).toBe("/dashboard");
+		expect(getSafeRedirectPath("/\\[::1")).toBe("/");
 		expect(getSafeRedirectPath("/\\[evil.example]/login", "/login")).toBe(
 			"/login"
 		);
