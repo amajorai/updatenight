@@ -2,6 +2,7 @@ import type { BuildEvent } from "@updatenight/types";
 import { MediaPill } from "@updatenight/ui/components/entry-card-media";
 import { MapPin, Trophy, Users } from "lucide-react";
 import Link from "next/link";
+import { EventJoinedCount } from "@/src/components/community/event-actions";
 
 const eventTypeLabels = {
 	challenge: "Build challenge",
@@ -68,7 +69,7 @@ export function EventCard({ event }: { event: BuildEvent }) {
 				)}
 				<span className="inline-flex items-center gap-1.5">
 					<Users aria-hidden="true" className="size-3.5" />
-					{event.participantCount} joined
+					<EventJoinedCount count={event.participantCount} id={event.id} />
 				</span>
 			</div>
 			<p className="relative mt-2 truncate px-0.5 text-[12.5px] text-foreground/45">

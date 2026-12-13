@@ -2,6 +2,7 @@
 
 import {
 	type ActionResult,
+	forgetKeptPages,
 	runAction,
 	sendJson,
 } from "@/src/lib/server-action";
@@ -17,6 +18,7 @@ export async function createCollectionAction(
 			"POST",
 			{ name }
 		);
+		forgetKeptPages();
 		return { _id: col._id, name: col.name };
 	} catch {
 		return null;

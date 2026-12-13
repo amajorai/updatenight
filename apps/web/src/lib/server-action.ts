@@ -1,4 +1,19 @@
+import { revalidatePath } from "next/cache";
 import { serverFetch } from "@/src/lib/server-api";
+
+/**
+ * After a change, drops the pages the browser's router kept, so Back and
+ * Forward ask the server again instead of showing them from before the
+ * change. Only works inside a server action; elsewhere (tests) it does
+ * nothing.
+ */
+export function forgetKeptPages() {
+	try {
+		revalidatePath("/", "layout");
+	} catch {
+		// Not in a server action: there is no router to tell.
+	}
+}
 
 /** What an admin server action hands back to the page. */
 export interface ActionResult {
@@ -25,7 +40,9 @@ export async function runActionWith<Extra extends object>(
 	formatError: FormatError = errorMessage
 ): Promise<ActionResult & Partial<Extra>> {
 	try {
-		return { ok: true, ...(await call()) };
+		const extra = await call();
+		forgetKeptPages();
+		return { ok: true, ...extra };
 	} catch (error) {
 		return { ok: false, error: formatError(error, fallback) } as ActionResult &
 			Partial<Extra>;
