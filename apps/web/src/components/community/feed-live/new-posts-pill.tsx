@@ -88,7 +88,7 @@ export function TabsWithNewPosts({
 			<div className="relative w-fit" ref={row}>
 				{children}
 				{placement === "beside" && (
-					<div className="absolute top-0 left-[calc(100%+16px)] flex h-10 w-max items-center">
+					<div className="absolute inset-y-0 left-[calc(100%+16px)] flex w-max items-center">
 						{pill}
 					</div>
 				)}
