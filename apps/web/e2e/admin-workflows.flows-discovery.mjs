@@ -342,6 +342,7 @@ export function registerDiscoveryFlows() {
 			]);
 			assert.deepEqual(state.publicToolRequests, [
 				{
+					kind: "tool",
 					ogDescription: "A focused tool for vector search workflows.",
 					ogImage: "https://preview.example.test/tool.png",
 					ogTitle: "Vector Atlas",
