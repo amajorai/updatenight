@@ -119,6 +119,7 @@ export function PhoneRow({
 		defaultTagName: "button",
 		props: {
 			...rest,
+			children,
 			"aria-checked": checked,
 			"aria-disabled": disabled || undefined,
 			className: cn(

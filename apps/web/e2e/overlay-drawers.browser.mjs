@@ -27,8 +27,16 @@ if (SHOTS) {
 }
 
 const VIEWPORTS = {
-	phone: { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } },
-	ipad: { hasTouch: true, isMobile: true, viewport: { width: 820, height: 1180 } },
+	phone: {
+		hasTouch: true,
+		isMobile: true,
+		viewport: { width: 390, height: 844 },
+	},
+	ipad: {
+		hasTouch: true,
+		isMobile: true,
+		viewport: { width: 820, height: 1180 },
+	},
 	desktop: { viewport: { width: 1440, height: 900 } },
 };
 const THEMES = ["light", "dark"];
@@ -37,6 +45,7 @@ const DRAWER = "[data-slot=drawer-content]";
 const MENU = "[data-slot=dropdown-menu-content]";
 const POPOVER = "[data-slot=popover-content]";
 const DIALOG = "[data-slot=dialog-content]";
+const MORE_ACTIONS = /^More actions for /;
 
 /** Pages opened with touch, so their triggers are tapped, not clicked. */
 const touchPages = new WeakSet();
@@ -58,20 +67,24 @@ const CASES = [
 		role: "user",
 		path: "/",
 		desktop: MENU,
+		// The bottom bar's You tab below 1024px (phones and iPads), the header's
+		// account button on a desktop.
 		open: (page, viewport) =>
-			viewport === "phone"
-				? press(page, page.locator("nav button", { hasText: "You" }))
-				: press(page, page.getByRole("button", { name: "Account menu" })),
+			viewport === "desktop"
+				? press(page, page.getByRole("button", { name: "Account menu" }))
+				: press(page, page.locator("nav button", { hasText: "You" })),
 	},
 	{
 		name: "account-menu-staff",
 		role: "admin",
 		path: "/",
 		desktop: MENU,
+		// The bottom bar's You tab below 1024px (phones and iPads), the header's
+		// account button on a desktop.
 		open: (page, viewport) =>
-			viewport === "phone"
-				? press(page, page.locator("nav button", { hasText: "You" }))
-				: press(page, page.getByRole("button", { name: "Account menu" })),
+			viewport === "desktop"
+				? press(page, page.getByRole("button", { name: "Account menu" }))
+				: press(page, page.locator("nav button", { hasText: "You" })),
 	},
 	{
 		name: "search",
@@ -92,7 +105,7 @@ const CASES = [
 		path: "/tools",
 		desktop: MENU,
 		open: (page) =>
-			press(page, page.getByRole("button", { name: /^More actions for / })),
+			press(page, page.getByRole("button", { name: MORE_ACTIONS })),
 	},
 	{
 		name: "save-popover",
@@ -133,8 +146,10 @@ const CASES = [
 		role: "admin",
 		path: "/admin/entries",
 		desktop: POPOVER,
+		// The column picker shows from 1024px up, like the grid's wide layout.
+		viewports: ["desktop"],
 		open: (page) =>
-			press(page, page.getByRole("button", { name: "Toggle columns" })),
+			press(page, page.getByRole("combobox", { name: "Toggle columns" })),
 	},
 ];
 
@@ -164,11 +179,21 @@ function measure({ drawer, kinds }) {
 	const box = card.getBoundingClientRect();
 	const body = card.querySelector("[data-slot=drawer-body]");
 	const bodyStyle = body ? getComputedStyle(body) : null;
+	// Menu rows that draw no words or label: an empty row is a dead button.
+	const blankRows = [
+		...card.querySelectorAll(
+			"[data-slot^=drop-drawer-item], [data-slot=drop-drawer-checkbox-item], [data-slot=drop-drawer-radio-item], [data-slot=drop-drawer-sub-trigger]"
+		),
+	].filter(
+		(row) => !(row.innerText.trim() || row.getAttribute("aria-label"))
+	).length;
 	return {
 		counts,
 		drawer: {
+			blankRows,
 			bottom: box.bottom,
 			height: box.height,
+			text: card.innerText.trim().slice(0, 200),
 			overflowY: bodyStyle?.overflowY ?? null,
 			overscroll: bodyStyle?.overscrollBehaviorY ?? null,
 			top: box.top,
@@ -178,7 +203,10 @@ function measure({ drawer, kinds }) {
 
 async function openAndMeasure(item, viewportName, theme, label) {
 	resetMockState();
-	const page = await pageForRole(item.role ?? undefined, VIEWPORTS[viewportName]);
+	const page = await pageForRole(
+		item.role ?? undefined,
+		VIEWPORTS[viewportName]
+	);
 	if (VIEWPORTS[viewportName].hasTouch) {
 		touchPages.add(page);
 	}
@@ -198,7 +226,10 @@ async function openAndMeasure(item, viewportName, theme, label) {
 				.waitFor({ state: "visible", timeout: 10_000 });
 		} catch (error) {
 			if (SHOTS) {
-				await page.screenshot({ path: join(SHOTS, `${label}-failed.jpg`), quality: 60 });
+				await page.screenshot({
+					path: join(SHOTS, `${label}-failed.jpg`),
+					quality: 60,
+				});
 			}
 			throw error;
 		}
@@ -219,22 +250,43 @@ async function openAndMeasure(item, viewportName, theme, label) {
 
 function assertOverlay(label, viewportName, result) {
 	if (viewportName !== "phone") {
-		assert.equal(result.counts.drawer, 0, `${label}: a drawer opened off a phone`);
+		assert.equal(
+			result.counts.drawer,
+			0,
+			`${label}: a drawer opened off a phone`
+		);
 		return;
 	}
 	const { drawer } = result;
 	assert.ok(drawer, `${label}: no drawer opened`);
 	assert.equal(result.counts.menu, 0, `${label}: a dropdown opened on a phone`);
-	assert.equal(result.counts.popover, 0, `${label}: a popover opened on a phone`);
+	assert.equal(
+		result.counts.popover,
+		0,
+		`${label}: a popover opened on a phone`
+	);
 	const height = VIEWPORTS.phone.viewport.height;
 	assert.ok(
 		drawer.height <= height * 0.5 + 1,
 		`${label}: ${Math.round(drawer.height)}px is taller than half the screen`
 	);
-	assert.ok(drawer.top >= 0 && drawer.bottom <= height + 1, `${label}: cut off`);
+	assert.ok(
+		drawer.top >= 0 && drawer.bottom <= height + 1,
+		`${label}: cut off`
+	);
+	assert.ok(drawer.text.length > 0, `${label}: the drawer shows no words`);
+	assert.equal(
+		drawer.blankRows,
+		0,
+		`${label}: ${drawer.blankRows} rows show no words`
+	);
 	if (drawer.overflowY !== null) {
 		assert.equal(drawer.overflowY, "auto", `${label}: content does not scroll`);
-		assert.equal(drawer.overscroll, "contain", `${label}: scroll leaks to the page`);
+		assert.equal(
+			drawer.overscroll,
+			"contain",
+			`${label}: scroll leaks to the page`
+		);
 	}
 }
 
@@ -243,7 +295,7 @@ describe("menus, popovers and dialogs on phones, iPads and desktops", () => {
 	after(stopBrowserFixture);
 
 	for (const item of CASES) {
-		for (const viewportName of Object.keys(VIEWPORTS)) {
+		for (const viewportName of item.viewports ?? Object.keys(VIEWPORTS)) {
 			for (const theme of THEMES) {
 				const label = `${viewportName}-${theme}-${item.name}`;
 				it(label, { timeout: 120_000 }, async () => {
