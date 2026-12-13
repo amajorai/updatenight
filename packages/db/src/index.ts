@@ -117,6 +117,14 @@ export { NewsletterMailbox } from "./models/newsletter-mailbox.model.ts";
 export { NewsletterSubscriber } from "./models/newsletter-subscriber.model.ts";
 export { OrgTool } from "./models/org-tool.model.ts";
 export { OutboundEmail } from "./models/outbound-email.model.ts";
+export {
+	OutreachApiToken,
+	OutreachReply,
+	OutreachSuppression,
+} from "./models/outreach-inbox.model.ts";
+export { OutreachMessage } from "./models/outreach-message.model.ts";
+export { OutreachEvent, OutreachState } from "./models/outreach-state.model.ts";
+export { OutreachTarget } from "./models/outreach-target.model.ts";
 export { RawSource } from "./models/raw-source.model.ts";
 export { Referral, ReferralCode } from "./models/referral.model.ts";
 export type { ReportRecord } from "./models/report.model.ts";

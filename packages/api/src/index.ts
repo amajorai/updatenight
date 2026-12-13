@@ -5,6 +5,7 @@ import { sessionMiddleware } from "./middleware/auth.ts";
 import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { admin } from "./routes/admin.ts";
 import { adminMail } from "./routes/admin-mail.ts";
+import { adminOutreach } from "./routes/admin-outreach.ts";
 import { agent } from "./routes/agent.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
@@ -26,6 +27,7 @@ import { news } from "./routes/news.ts";
 import { newsletter } from "./routes/newsletter.ts";
 import { newsletterTracking } from "./routes/newsletter-tracking.ts";
 import { organizations } from "./routes/organizations.ts";
+import { outreachWebhooks } from "./routes/outreach-webhooks.ts";
 import { profile } from "./routes/profile.ts";
 import { adminReferrals, referrals } from "./routes/referrals.ts";
 import { reports } from "./routes/reports.ts";
@@ -78,6 +80,8 @@ app.route("/deals", deals);
 app.route("/deals", dealsOwner);
 app.route("/library", library);
 app.route("/organizations", organizations);
+// Signed delivery feedback and replies for outreach (useSend, SES via SNS).
+app.route("/outreach/webhooks", outreachWebhooks);
 app.route("/profile", profile);
 app.route("/search", search);
 app.route("/chat", chat);
@@ -92,6 +96,7 @@ app.route("/admin/referrals", adminReferrals);
 // Mounted in front of the admin routes; it carries the admin guard itself,
 // behind its own "not configured" answer.
 app.route("/admin/mail", adminMail);
+app.route("/admin/outreach", adminOutreach);
 app.route("/admin", admin);
 app.route("/billing", billing);
 app.route("/ingest", ingest);
@@ -110,5 +115,6 @@ app.route("/", seo);
 
 export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";
 export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
+export { startOutreachInServer } from "./lib/outreach/scheduler.ts";
 export { app };
 export type AppType = typeof app;

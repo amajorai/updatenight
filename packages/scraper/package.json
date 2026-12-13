@@ -9,6 +9,9 @@
     },
     "./newsletter-test-send": {
       "default": "./src/newsletter/internal-test-send.ts"
+    },
+    "./outreach/*": {
+      "default": "./src/outreach/*.ts"
     }
   },
   "scripts": {

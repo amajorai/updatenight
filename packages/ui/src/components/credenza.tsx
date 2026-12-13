@@ -45,6 +45,15 @@ const KEYBOARD_MIN_INSET = 120;
 
 const DRAWER_EASE = "ease-[cubic-bezier(0.32,0.72,0,1)]";
 /**
+ * The drawer's scrolling body. Its one column is the drawer's width
+ * (minmax(0,1fr)), never the width of its widest child: a row that does not
+ * fit (a strip of pills, a long link) scrolls or truncates inside the drawer
+ * instead of pushing the whole body past the screen's edge.
+ */
+const DRAWER_BODY =
+	"grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto overscroll-contain px-5";
+
+/**
  * Closed, the card sits past its own height and the gap under it, so it
  * fully leaves the screen. Open, it follows the finger while swiped.
  */
@@ -200,7 +209,7 @@ function CredenzaDrawerContent({
 					/>
 					<DrawerPrimitive.Content
 						className={cn(
-							"grid min-h-0 flex-1 gap-6 overflow-y-auto overscroll-contain px-5",
+							DRAWER_BODY,
 							// The header and footer carry the top and bottom space, so
 							// they stick flush to the drawer's edges; other content
 							// first or last keeps the same space as a margin.
@@ -341,4 +350,5 @@ export {
 	CredenzaHeader,
 	CredenzaTitle,
 	CredenzaTrigger,
+	DRAWER_BODY,
 };

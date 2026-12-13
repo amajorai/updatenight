@@ -5,6 +5,7 @@ import {
 	app as apiApp,
 	startAutoScrapeInServer,
 	startNewsletterInServer,
+	startOutreachInServer,
 } from "@updatenight/api";
 import { auth } from "@updatenight/auth";
 import { legacyApexCookieClears } from "@updatenight/auth/cookie-domain";
@@ -51,6 +52,8 @@ startAutoScrapeInServer().catch(console.error);
 // Newsletter drafts and sends at their times, when NEWSLETTER_ENABLED or
 // NEWSLETTER_SEND_ENABLED is set; picks up a send a restart left behind.
 startNewsletterInServer().catch(console.error);
+// Outreach send tick and daily finder, only when OUTREACH_SCHEDULER_ENABLED.
+startOutreachInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],

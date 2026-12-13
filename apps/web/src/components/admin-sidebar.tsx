@@ -59,6 +59,7 @@ const adminGroups: AdminGroup[] = [
 				label: "Sponsorships",
 				href: "/admin/sponsorships",
 			},
+			{ label: "Outreach", href: "/admin/outreach" },
 		],
 	},
 	{
