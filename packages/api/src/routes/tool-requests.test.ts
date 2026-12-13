@@ -12,6 +12,7 @@ import {
 	nativeFetch,
 	resetToolRequestFixtures,
 	restoreToolRequestFixtures,
+	scheduleReview,
 	stubs,
 	toolRequests,
 	updateRequests,
@@ -74,6 +75,18 @@ describe("tool request workflows", () => {
 			userId: "request-user",
 			status: "pending",
 			url: "https://vectors.example.test",
+			urlKey: "vectors.example.test",
+			draft: {
+				kind: "tool",
+				name: "Vector Search",
+				tagline: "",
+				description: "",
+				homepageUrl: "https://vectors.example.test",
+				categories: [],
+				tags: [],
+				pricing: "unknown",
+			},
+			draftSource: "request",
 		});
 	});
 
@@ -308,11 +321,16 @@ describe("tool requests of the caller", () => {
 		expect(response.status).toBe(201);
 		expect(await response.json()).toEqual({ ok: true, id: REQUEST_ID });
 		// A priority flag in the body is dropped.
-		expect(createRequest).toHaveBeenCalledWith({
+		expect(createRequest).toHaveBeenCalledWith(
+			expect.not.objectContaining({ priority: expect.anything() })
+		);
+		expect(createRequest.mock.calls[0]?.[0]).toMatchObject({
 			userId: "request-user",
 			status: "pending",
 			url: "https://vectors.example.test",
 		});
+		// The AI check of the new request starts in the background.
+		expect(scheduleReview).toHaveBeenCalledWith(REQUEST_ID);
 	});
 
 	it("answers 400, not a server error, for a URL that is not a web address", async () => {
@@ -341,7 +359,8 @@ describe("tool requests of the caller", () => {
 		expect(finds).toEqual([
 			{
 				filter: { userId: "request-user" },
-				select: "url ogTitle status priority priorityPaidAt createdAt",
+				select:
+					"url name kind ogTitle status priority priorityPaidAt createdAt decidedAt entry rejectionReason",
 				sort: { createdAt: -1 },
 				limit: 100,
 			},
