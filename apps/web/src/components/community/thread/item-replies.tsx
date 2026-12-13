@@ -21,7 +21,7 @@ async function fetchReplies(
 /**
  * The replies under a news story or a catalog entry, on its page: the same
  * list and reply box as under a post. With none yet, only the reply box.
- * The feed's reply buttons open the page here. On a phone the reply bar
+ * The feed's reply buttons open the page here. The floating composer
  * sticks to the foot of the screen while the replies are in view.
  */
 export async function ItemReplies({
@@ -33,7 +33,7 @@ export async function ItemReplies({
 	className?: string;
 	id: string;
 	itemType: ReplyTargetType;
-	/** The item's name, as the reply box says it. */
+	/** The item's name, as the composer says it. */
 	label: string;
 }) {
 	const [result, viewer] = await Promise.all([
@@ -63,7 +63,12 @@ export async function ItemReplies({
 			</h2>
 			<ThreadReplies
 				initial={replies}
-				label={label}
+				place={{
+					id: item.target.itemId,
+					itemType,
+					kind: "item",
+					label,
+				}}
 				returnTo={`${item.path}#${REPLIES_ID}`}
 				source={{ id: item.target.itemId, itemType, kind: "item" }}
 				viewer={viewer}

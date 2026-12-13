@@ -22,7 +22,6 @@ export function FeedRows({
 	news,
 	posts,
 	priorityStory,
-	spaced,
 	status,
 	surface,
 	switching,
@@ -34,25 +33,17 @@ export function FeedRows({
 	posts: CommunityPost[];
 	/** The story whose picture may be the largest paint of the page. */
 	priorityStory: NewsStory | undefined;
-	/** Room above the rows, under the composer. */
-	spaced: boolean;
 	status: FeedStatus;
 	surface: CardFeedbackSurface;
 	switching: boolean;
 }) {
 	if (switching) {
-		return (
-			<FeedSkeleton
-				className={cn(spaced && "mt-3")}
-				label="Loading the feed"
-				rows={3}
-			/>
-		);
+		return <FeedSkeleton label="Loading the feed" rows={3} />;
 	}
 	return (
 		<div
 			aria-busy={status === "loading" || undefined}
-			className={cn("space-y-1", spaced && "mt-3", arrival > 0 && "un-arrive")}
+			className={cn("space-y-1", arrival > 0 && "un-arrive")}
 			key={arrival}
 		>
 			{mixFeed(posts, news).map((item) =>

@@ -414,3 +414,56 @@ export function parsePost(markdown: string): BlockToken[] {
 	}
 	return blocks;
 }
+
+interface Marks {
+	bold?: boolean;
+	italic?: boolean;
+	strikethrough?: boolean;
+}
+
+function inlineNodes(tokens: InlineToken[], marks: Marks = {}): RichText[] {
+	const out: RichText[] = [];
+	for (const token of tokens) {
+		if (token.kind === "text") {
+			out.push({ ...marks, text: token.text });
+		} else if (token.kind === "link") {
+			// The editor has no links: an address stays the words it was typed as.
+			out.push(...inlineNodes(token.children, marks));
+		} else {
+			const mark = token.kind === "strike" ? "strikethrough" : token.kind;
+			out.push(...inlineNodes(token.children, { ...marks, [mark]: true }));
+		}
+	}
+	return out.length > 0 ? out : [{ ...marks, text: "" }];
+}
+
+function listNode(type: "ol" | "ul", items: InlineToken[][]): RichElement {
+	return {
+		children: items.map((item) => ({
+			children: [{ children: inlineNodes(item), type: "lic" }],
+			type: "li",
+		})),
+		type,
+	};
+}
+
+/**
+ * The editor's content for a post's Markdown, the way back from
+ * `toPostMarkdown`: a saved draft or an inserted answer opens in the editor
+ * as it was written.
+ */
+export function fromPostMarkdown(markdown: string): RichNode[] {
+	const nodes: RichNode[] = parsePost(markdown).map((block) => {
+		if (block.kind === "bullets") {
+			return listNode("ul", block.items);
+		}
+		if (block.kind === "numbers") {
+			return listNode("ol", block.items);
+		}
+		return {
+			children: inlineNodes(block.children),
+			type: block.kind === "quote" ? "blockquote" : "p",
+		};
+	});
+	return nodes.length > 0 ? nodes : [{ children: [{ text: "" }], type: "p" }];
+}

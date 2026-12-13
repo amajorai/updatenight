@@ -7,8 +7,11 @@ import {
 	nextPageNumber,
 	postExcerpt,
 	postPath,
+	REPLY_EVENT,
 	repliesLeft,
+	replyRequestOf,
 	withNextPage,
+	withSentAnswer,
 	withSentReply,
 } from "./thread-model";
 
@@ -89,5 +92,46 @@ describe("isDoubleTap", () => {
 		expect(isDoubleTap(first, { time: 1250, x: 110, y: 105 })).toBe(true);
 		expect(isDoubleTap(first, { time: 1400, x: 100, y: 100 })).toBe(false);
 		expect(isDoubleTap(first, { time: 1200, x: 160, y: 100 })).toBe(false);
+	});
+});
+
+describe("an answer to a reply", () => {
+	test("shows among the reply's first answers, once", () => {
+		const answer = { ...post("c"), replyToId: "a" };
+		const sent = withSentAnswer(page(["a", "b"], 2), answer);
+		expect(sent.items[0]?.preview.map((item) => item.id)).toEqual(["c"]);
+		expect(sent.items[0]?.post.replyCount).toBe(1);
+		expect(withSentAnswer(sent, answer)).toBe(sent);
+	});
+
+	test("an answer to an answer counts on that answer", () => {
+		const first = withSentAnswer(page(["a"], 1), {
+			...post("c"),
+			replyToId: "a",
+		});
+		const deeper = withSentAnswer(first, { ...post("d"), replyToId: "c" });
+		expect(deeper.items[0]?.preview[0]?.replyCount).toBe(1);
+		expect(deeper.items[0]?.preview).toHaveLength(1);
+	});
+
+	test("an answer to a reply not in the list changes nothing", () => {
+		const start = page(["a"], 1);
+		expect(withSentAnswer(start, { ...post("z"), replyToId: "q" })).toBe(start);
+	});
+});
+
+describe("reply requests", () => {
+	test("reads the post a reply button asks to answer", () => {
+		const event = new CustomEvent(REPLY_EVENT, {
+			detail: { handle: "ada", id: "p1" },
+		});
+		expect(replyRequestOf(event)).toEqual({ handle: "ada", id: "p1" });
+	});
+
+	test("a bare event asks for no post", () => {
+		expect(replyRequestOf(new Event(REPLY_EVENT))).toBeNull();
+		expect(
+			replyRequestOf(new CustomEvent(REPLY_EVENT, { detail: { id: 1 } }))
+		).toBeNull();
 	});
 });

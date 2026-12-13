@@ -11,14 +11,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { apiGet } from "@/src/lib/api";
-import { InlineReplyComposer, PhoneReplyBar } from "./reply-composer";
+import type { DockPlace } from "../../composer/composer-model";
+import { FloatingComposer } from "../../composer/floating-composer";
 import {
 	moreRepliesLabel,
 	nextPageNumber,
 	postPath,
-	type ReplyTo,
 	repliesLeft,
 	withNextPage,
+	withSentAnswer,
 	withSentReply,
 } from "./thread-model";
 import { ThreadPost, type ThreadViewer } from "./thread-post";
@@ -48,10 +49,11 @@ async function loadPage(
 	return result.replies;
 }
 
-function replyToOf(source: RepliesSource): ReplyTo {
+/** Whether a sent post answers the post or item itself, not one reply. */
+function answersSource(source: RepliesSource, post: CommunityPost): boolean {
 	return source.kind === "post"
-		? { replyToId: source.id }
-		: { target: { itemId: source.id, itemType: source.itemType } };
+		? post.replyToId === source.id
+		: !post.replyToId;
 }
 
 /**
@@ -79,6 +81,7 @@ function ReplyRow({
 				line={answered}
 				onGone={() => setGone(true)}
 				post={reply.post}
+				replyInDock
 				variant="reply"
 				viewer={viewer}
 			>
@@ -89,6 +92,7 @@ function ReplyRow({
 								<ThreadPost
 									onGone={() => setHidden((ids) => [...ids, answer.id])}
 									post={answer}
+									replyInDock
 									variant="nested"
 									viewer={viewer}
 								/>
@@ -111,24 +115,23 @@ function ReplyRow({
 
 /**
  * The replies of a post or an item, as Threads lists them: flat, oldest
- * first, each with its first answers one step in. A wide screen writes at
- * the top of the list; a phone writes in the bar at the foot of the screen.
- * With no replies only the reply box shows. Put it last in its column, so
- * the phone's bar sticks.
+ * first, each with its first answers one step in, and the floating composer
+ * at the foot of the screen. A reply button on any of them answers that one
+ * in the composer. Put it last in its column, so the composer sticks.
  */
 export function ThreadReplies({
 	initial,
-	label,
 	onSent,
+	place,
 	returnTo,
 	source,
 	viewer,
 }: {
 	initial: ThreadRepliesPage;
-	/** Whom the replies answer, as the reply box says it: "@ada", a title. */
-	label: string;
 	/** A reply was sent from here. */
 	onSent?: (post: CommunityPost) => void;
+	/** Where the composer writes: the post of the page, or the item. */
+	place: DockPlace;
 	returnTo: string;
 	source: RepliesSource;
 	viewer: ThreadViewer | null;
@@ -136,16 +139,15 @@ export function ThreadReplies({
 	const [page, setPage] = useState(initial);
 	const [loading, setLoading] = useState(false);
 	const left = repliesLeft(page);
-	const form = {
-		label,
-		onSent: (post: CommunityPost) => {
-			setPage((current) => withSentReply(current, post));
-			onSent?.(post);
-		},
-		returnTo,
-		to: replyToOf(source),
-		viewer,
-	};
+
+	function sent(post: CommunityPost) {
+		setPage((current) =>
+			answersSource(source, post)
+				? withSentReply(current, post)
+				: withSentAnswer(current, post)
+		);
+		onSent?.(post);
+	}
 
 	async function showMore() {
 		setLoading(true);
@@ -165,9 +167,8 @@ export function ThreadReplies({
 
 	return (
 		<>
-			<InlineReplyComposer {...form} />
 			{page.items.length > 0 && (
-				<ol aria-label="Replies" className="mt-6 space-y-6 max-[768px]:mt-2">
+				<ol aria-label="Replies" className="mt-2 space-y-6">
 					{page.items.map((reply) => (
 						<ReplyRow key={reply.post.id} reply={reply} viewer={viewer} />
 					))}
@@ -183,7 +184,12 @@ export function ThreadReplies({
 					{loading ? "Loading..." : moreRepliesLabel(left)}
 				</button>
 			)}
-			<PhoneReplyBar {...form} />
+			<FloatingComposer
+				onSent={sent}
+				place={place}
+				returnTo={returnTo}
+				viewer={viewer}
+			/>
 		</>
 	);
 }
