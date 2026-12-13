@@ -25,7 +25,7 @@ const ENV = {
 	NODE_ENV: "test",
 	NEWSLETTER_TOKEN_SECRET: TOKEN_SECRET,
 	NEWSLETTER_TEST_RECIPIENTS: ` ${LISTED.toUpperCase()} , ops@example.org`,
-	RESEND_KEY: "re_test",
+	USESEND_API_KEY: "us_test",
 };
 
 /** A run on the in-memory store and provider, with what it printed. */
@@ -116,7 +116,7 @@ describe("the internal test send", () => {
 		// Nothing secret is printed.
 		expect(lines.join("\n")).not.toContain(TOKEN_SECRET);
 		expect(lines.join("\n")).not.toContain(token);
-		expect(lines.join("\n")).not.toContain("re_test");
+		expect(lines.join("\n")).not.toContain("us_test");
 	});
 
 	it("refuses a listed address whose reader bounced", async () => {
@@ -150,7 +150,7 @@ describe("the internal test send", () => {
 
 	it("needs the token secret and the provider as any send does", async () => {
 		const { loaded, run } = setup();
-		const { RESEND_KEY: _key, ...noKey } = ENV;
+		const { USESEND_API_KEY: _key, ...noKey } = ENV;
 		const { NEWSLETTER_TOKEN_SECRET: _secret, ...noSecret } = ENV;
 		expect(await run(["--to", LISTED], noKey)).toBe(1);
 		expect(await run(["--to", LISTED], noSecret)).toBe(1);

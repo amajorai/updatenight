@@ -73,7 +73,10 @@ export interface FooterColumn {
  */
 export function footerColumns(
 	docsHref: string,
-	{ ads = false, newsletter = false }: { ads?: boolean; newsletter?: boolean } = {}
+	{
+		ads = false,
+		newsletter = false,
+	}: { ads?: boolean; newsletter?: boolean } = {}
 ): readonly FooterColumn[] {
 	return [
 		{

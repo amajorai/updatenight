@@ -1,7 +1,7 @@
 /**
  * The internal test send: ONE test email of the newest issue to ONE address
  * of NEWSLETTER_TEST_RECIPIENTS (test-recipients.ts), so the mail of the API
- * host can be checked in a real inbox (DKIM, SPF) without the Resend key
+ * host can be checked in a real inbox (DKIM, SPF) without the useSend key
  * leaving that host. Two ways to run it:
  *
  *   docker exec <server container> bun run dist/newsletter-test-send.mjs --to auth-test@updatenight.com

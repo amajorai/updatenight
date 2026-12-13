@@ -18,7 +18,7 @@ import { sendIssueTest, TEST_ADDRESS_REFUSED } from "./test-send.ts";
 const ENV = {
 	NODE_ENV: "test",
 	NEWSLETTER_TOKEN_SECRET: TOKEN_SECRET,
-	RESEND_KEY: "re_test",
+	USESEND_API_KEY: "us_test",
 };
 
 function setup() {
@@ -113,7 +113,7 @@ describe("sendIssueTest", () => {
 		expect(provider.delivered.size).toBe(2);
 	});
 
-	it("says plainly that RESEND_KEY is not set", async () => {
+	it("says plainly that USESEND_API_KEY is not set", async () => {
 		const { issue, deps } = setup();
 		const env = { NODE_ENV: "test", NEWSLETTER_TOKEN_SECRET: TOKEN_SECRET };
 		expect(
@@ -124,12 +124,12 @@ describe("sendIssueTest", () => {
 					provider: undefined,
 				})
 			)
-		).toBe("RESEND_KEY is not set");
+		).toBe("USESEND_API_KEY is not set");
 	});
 
 	it("refuses without the token secret", async () => {
 		const { issue, deps } = setup();
-		const env = { NODE_ENV: "test", RESEND_KEY: "re_test" };
+		const env = { NODE_ENV: "test", USESEND_API_KEY: "us_test" };
 		expect(
 			await failure(
 				sendIssueTest(issue.id, "owner@example.com", { ...deps, env })

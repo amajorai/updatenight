@@ -1,15 +1,19 @@
 /**
- * The email provider seam of the newsletter. One provider delivers: Resend,
- * through the client of packages/email (provider-resend.ts), and only to
- * readers who confirmed their address (the send loop picks them). The tests
+ * The email provider seam of the newsletter. One provider delivers: useSend
+ * (provider-usesend.ts), never Resend, and only to readers who confirmed
+ * their address (the send loop picks them). The tests
  * pass a fake. Outside production the outbox provider (provider-outbox.ts)
  * writes each email to a folder instead.
  */
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { newsletterProviderKey } from "./config.ts";
+import {
+	NEWSLETTER_USESEND_KEY_ENV,
+	newsletterProviderKey,
+	newsletterProviderUrl,
+} from "./config.ts";
 import { OutboxNewsletterProvider } from "./provider-outbox.ts";
-import { ResendNewsletterProvider } from "./provider-resend.ts";
+import { UseSendNewsletterProvider } from "./provider-usesend.ts";
 
 export interface NewsletterMessage {
 	from: string;
@@ -54,8 +58,8 @@ export class ProviderKeyError extends Error {
 }
 
 /**
- * The provider already has an email with this idempotency key (Resend's
- * invalid_idempotent_request). The key is the delivery id, so the email was handed over
+ * The provider already has an email with this idempotency key (useSend's
+ * 409 NOT_UNIQUE for a key used with another body). The key is the delivery id, so the email was handed over
  * before, by a run that stopped before it wrote down the answer. It must
  * never be sent again.
  */
@@ -93,7 +97,7 @@ export class ProviderAnswerLostError extends ProviderUnavailableError {
 
 type Env = Record<string, string | undefined>;
 
-/** NEWSLETTER_PROVIDER: "resend" (the default) or "outbox" (development only). */
+/** NEWSLETTER_PROVIDER: "usesend" (the default) or "outbox" (development only). */
 export const NEWSLETTER_PROVIDER_ENV = "NEWSLETTER_PROVIDER";
 /** Where the outbox provider writes; the temp folder when unset. */
 export const NEWSLETTER_OUTBOX_DIR_ENV = "NEWSLETTER_OUTBOX_DIR";
@@ -104,16 +108,18 @@ const OUTBOX_FOLDER = "updatenight-newsletter-outbox";
  * The words are shown to an admin as they are.
  */
 export function providerBlocker(env: Env = process.env): string | null {
-	const choice = env[NEWSLETTER_PROVIDER_ENV]?.trim() || "resend";
+	const choice = env[NEWSLETTER_PROVIDER_ENV]?.trim() || "usesend";
 	if (choice === "outbox") {
 		return env.NODE_ENV?.trim() === "production"
 			? `${NEWSLETTER_PROVIDER_ENV}=outbox only works outside production`
 			: null;
 	}
-	if (choice !== "resend") {
-		return `${NEWSLETTER_PROVIDER_ENV} must be resend or outbox`;
+	if (choice !== "usesend") {
+		return `${NEWSLETTER_PROVIDER_ENV} must be usesend or outbox`;
 	}
-	return newsletterProviderKey(env) ? null : "RESEND_KEY is not set";
+	return newsletterProviderKey(env)
+		? null
+		: `${NEWSLETTER_USESEND_KEY_ENV} is not set`;
 }
 
 /**
@@ -132,5 +138,8 @@ export function newsletterProvider(
 			env[NEWSLETTER_OUTBOX_DIR_ENV]?.trim() || join(tmpdir(), OUTBOX_FOLDER)
 		);
 	}
-	return new ResendNewsletterProvider({ apiKey: newsletterProviderKey(env) });
+	return new UseSendNewsletterProvider({
+		apiKey: newsletterProviderKey(env),
+		url: newsletterProviderUrl(env),
+	});
 }

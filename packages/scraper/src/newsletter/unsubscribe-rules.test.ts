@@ -23,7 +23,7 @@ import { sendIssueTest } from "./test-send.ts";
 const ENV = {
 	NODE_ENV: "test",
 	NEWSLETTER_TOKEN_SECRET: TOKEN_SECRET,
-	RESEND_KEY: "re_test",
+	USESEND_API_KEY: "us_test",
 };
 const PAID_USER = "c00000000000000000000001";
 const UNSUBSCRIBE_PAGE = `${SETTINGS.siteUrl}/newsletter/unsubscribe?token=`;

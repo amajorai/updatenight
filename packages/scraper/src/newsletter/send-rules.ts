@@ -21,7 +21,7 @@ export const CLAIM_STALE_MS = LOCK_TTL_MS;
 
 /**
  * How long after a first try with no answer a row may still be tried.
- * Resend keeps an idempotency key for 24 hours (provider-resend.ts), so a
+ * useSend keeps an idempotency key for 24 hours (provider-usesend.ts), so a
  * later try with the same key could deliver the email a second time; an
  * hour is kept as a margin for clocks and a try in flight.
  */

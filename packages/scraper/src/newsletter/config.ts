@@ -14,23 +14,25 @@
  * - NEWSLETTER_WEEKLY_HOUR=10        hour of the weekly digest (0 to 23)
  * - NEWSLETTER_DAILY_HOUR=20         hour of the daily digest (0 to 23)
  * - NEWSLETTER_FROM="Update Night <hello@updatenight.com>"   the sender; its
- *                                    domain must be verified in Resend
+ *                                    domain must be verified in useSend
  * - NEWSLETTER_REPLY_TO=hello@updatenight.com
- * - NEWSLETTER_SEND_PER_SECOND=1     emails handed to Resend per second. The
- *                                    account's API limit is shared with the
- *                                    sign-in mail, so a higher rate would hold
- *                                    that mail up
+ * - NEWSLETTER_SEND_PER_SECOND=1     emails handed to useSend per second. Its
+ *                                    limit (2 a second) is shared by the whole
+ *                                    team, sign-in mail included, so a higher
+ *                                    rate would hold that mail up
  * - NEWSLETTER_WRITER=ai             "ai" lets the model write the words (with
  *                                    the fixed wording as fallback), "rules"
  *                                    never asks a model
  * - NEWSLETTER_PUBLIC_SITE_URL, NEWSLETTER_PUBLIC_API_URL   where links point
- * - RESEND_KEY                       the Resend key, the one the account mail
+ * - USESEND_API_KEY                  the useSend key, the one the account mail
  *                                    uses (packages/email)
+ * - USESEND_URL                      the useSend address, https://send.amajor.ai
+ *                                    when unset
  * - NEWSLETTER_TOKEN_SECRET          signs every link (newsletter-tokens)
- * - NEWSLETTER_EMAIL_WEBHOOK_SECRET  checks Resend's event webhook (the
+ * - NEWSLETTER_EMAIL_WEBHOOK_SECRET  checks useSend's event webhook (the
  *                                    whsec_ signing secret of the webhook)
  *
- * Opens and clicks are counted by our own pixel and links, so Resend's open
+ * Opens and clicks are counted by our own pixel and links, so useSend's open
  * and click tracking stays off for the sending domain (it would rewrite our
  * links a second time).
  */
@@ -60,7 +62,8 @@ export class NewsletterConfigError extends Error {
 
 type Env = Record<string, string | undefined>;
 
-export const NEWSLETTER_RESEND_KEY_ENV = "RESEND_KEY";
+export const NEWSLETTER_USESEND_KEY_ENV = "USESEND_API_KEY";
+export const NEWSLETTER_USESEND_URL_ENV = "USESEND_URL";
 export const NEWSLETTER_WEBHOOK_SECRET_ENV = "NEWSLETTER_EMAIL_WEBHOOK_SECRET";
 export const DEFAULT_SITE_URL = "https://app.updatenight.com";
 export const DEFAULT_API_URL = "https://api.updatenight.com";
@@ -236,7 +239,12 @@ export function loadNewsletterSettings(
 	};
 }
 
-/** The Resend key of the newsletter: the one the account mail uses. */
+/** The useSend key of the newsletter: the one the account mail uses. */
 export function newsletterProviderKey(source: Env = process.env): string {
-	return setting(source, NEWSLETTER_RESEND_KEY_ENV);
+	return setting(source, NEWSLETTER_USESEND_KEY_ENV);
+}
+
+/** The useSend address of the newsletter; blank means the default. */
+export function newsletterProviderUrl(source: Env = process.env): string {
+	return setting(source, NEWSLETTER_USESEND_URL_ENV);
 }

@@ -1,12 +1,12 @@
 /**
- * The Resend webhook events already applied, by their id. The id is the
- * `svix-id` header of the call: it stays the same on each of Resend's tries
- * and on a replay from its dashboard, while the timestamp and the signature
+ * The useSend webhook events already applied, by their id. The id is the
+ * `id` of the call's body (also its X-UseSend-Call header): it stays the
+ * same on each of useSend's tries, while the timestamp and the signature
  * are new each time. An id that changed something once is never applied
  * again.
  *
  * The id is written after the event was applied, not before: a server that
- * stops half-way leaves no id behind, so Resend's next try applies the
+ * stops half-way leaves no id behind, so useSend's next try applies the
  * event again. provider-events.ts takes the reader off the list before it
  * moves the delivery row, so a try that stops in between never leaves a
  * bounced or reported address on the list; the state filters make the half
@@ -14,7 +14,7 @@
  * the issue numbers. An id that changed nothing is not kept either, so a
  * later try can still apply it.
  *
- * An id is kept for a week (a TTL index removes it), far past Resend's
+ * An id is kept for a week (a TTL index removes it), far past useSend's
  * last try and the 5 minute signature window.
  */
 import { NewsletterDelivery } from "@updatenight/db";

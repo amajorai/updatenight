@@ -26,12 +26,10 @@ const originalEnv = Object.fromEntries(
 const TOKEN_SECRET = "newsletter-route-test-secret-0123456789abcd";
 export const KEYS = { current: TOKEN_SECRET };
 /**
- * The Resend (Svix) signing secret of the tests: "whsec_" and the base64
- * of the HMAC key.
+ * The useSend signing secret of the tests: "whsec_" and 64 hex characters,
+ * the shape useSend makes. The whole string is the HMAC key.
  */
-export const WEBHOOK_SECRET = `whsec_${Buffer.from(
-	"newsletter-webhook-test-key-0123456789"
-).toString("base64")}`;
+export const WEBHOOK_SECRET = `whsec_${"5e7d".repeat(16)}`;
 export const READER = "a00000000000000000000001";
 export const DELIVERY = "d00000000000000000000001";
 export const USER = "b00000000000000000000001";
@@ -64,16 +62,17 @@ mock.module("@updatenight/scraper", () => ({
 	}),
 	unsubscribePageUrl: (settings: { siteUrl: string }, token: string) =>
 		`${settings.siteUrl}/newsletter/unsubscribe?token=${token}`,
-	providerEventOf: (body: string, eventId: string | null) => {
+	providerEventOf: (body: string) => {
 		const parsed = JSON.parse(body) as {
-			data: { email_id: string };
+			data: { id: string };
+			id: string;
 			type: string;
 		};
 		return parsed.type === "email.delivered"
 			? {
-					eventId,
+					eventId: parsed.id,
 					kind: "delivered",
-					providerId: parsed.data.email_id,
+					providerId: parsed.data.id,
 					hard: true,
 					readerStatus: null,
 					recipients: [],

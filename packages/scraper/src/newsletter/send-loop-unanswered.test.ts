@@ -1,5 +1,5 @@
 // A row whose first try got no answer is tried again only within 23 hours
-// (send-rules.ts UNANSWERED_RETRY_MS): Resend keeps its idempotency key for
+// (send-rules.ts UNANSWERED_RETRY_MS): useSend keeps its idempotency key for
 // 24 hours, so a later try could deliver the email twice.
 import "./select-test-env.ts";
 import { describe, expect, it } from "bun:test";

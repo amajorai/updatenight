@@ -15,7 +15,7 @@ const DRAFTS_ONLY = {
 	NODE_ENV: "test",
 	NEWSLETTER_ENABLED: "true",
 	NEWSLETTER_TOKEN_SECRET: SECRET,
-	RESEND_KEY: "re_test",
+	USESEND_API_KEY: "us_test",
 };
 const SENDING = {
 	...DRAFTS_ONLY,

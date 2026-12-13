@@ -16,7 +16,7 @@ const OPEN = {
 	NEWSLETTER_SEND_ENABLED: "true",
 	NEWSLETTER_PUBLIC_ENABLED: "true",
 	NEWSLETTER_TOKEN_SECRET: SECRET,
-	RESEND_KEY: "re_test",
+	USESEND_API_KEY: "us_test",
 };
 
 describe("sendBlockers", () => {
@@ -28,7 +28,7 @@ describe("sendBlockers", () => {
 		expect(sendBlockers({ NODE_ENV: "test" })).toEqual([
 			SEND_SWITCH_OFF,
 			PUBLIC_SWITCH_OFF,
-			"RESEND_KEY is not set",
+			"USESEND_API_KEY is not set",
 			NO_TOKEN_SECRET,
 		]);
 	});

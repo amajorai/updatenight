@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
-import type { ResendClient } from "@updatenight/email/resend";
 import {
 	ProviderAnswerLostError,
 	ProviderRejectError,
 	ProviderUnavailableError,
 } from "./provider.ts";
-import { ResendNewsletterProvider } from "./provider-resend.ts";
+import { UseSendNewsletterProvider } from "./provider-usesend.ts";
 import {
 	address,
 	clearTestDb,
@@ -191,22 +190,17 @@ describe("the cap on confirmation emails per address", () => {
 	});
 
 	integration(
-		"counts an email a silent Resend took, not one a Resend that is gone never got",
+		"counts an email a silent useSend took, not one a useSend that is gone never got",
 		async () => {
-			// The real provider, with a client that takes the mail and never
-			// answers, then with one whose network call fails.
+			// The real provider, with a transport that takes the mail and
+			// never answers, then with one whose network call fails.
 			let asked = 0;
-			const silentClient = {
-				emails: {
-					send: () => {
-						asked++;
-						return new Promise<never>(() => undefined);
-					},
+			const silent = new UseSendNewsletterProvider({
+				apiKey: "us_test_key",
+				post: () => {
+					asked++;
+					return new Promise<never>(() => undefined);
 				},
-			} as unknown as ResendClient;
-			const silent = new ResendNewsletterProvider({
-				apiKey: "re_test_key",
-				client: silentClient,
 				timeoutMs: 300,
 			});
 			const taken = address();
@@ -218,16 +212,11 @@ describe("the cap on confirmation emails per address", () => {
 			await subscribe(taken, at(MINUTE));
 			expect(provider.messages).toHaveLength(0);
 
-			// The call fails before it reaches Resend: the mail never left, and
+			// The call fails before it reaches useSend: the mail never left, and
 			// the place is free at once.
-			const goneClient = {
-				emails: {
-					send: () => Promise.reject(new Error("fetch failed")),
-				},
-			} as unknown as ResendClient;
-			const gone = new ResendNewsletterProvider({
-				apiKey: "re_test_key",
-				client: goneClient,
+			const gone = new UseSendNewsletterProvider({
+				apiKey: "us_test_key",
+				post: () => Promise.reject(new Error("fetch failed")),
 			});
 			const unsent = address();
 			await subscribeReader({ email: unsent }, { ...deps(), provider: gone });

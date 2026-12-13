@@ -1,7 +1,7 @@
 /**
  * The internal newsletter test send, built as a second entry of the server
  * bundle (tsdown.config.ts), so it runs inside the server container where
- * the Resend key is:
+ * the useSend key is:
  *
  *   docker exec <server container> bun run dist/newsletter-test-send.mjs --to auth-test@updatenight.com
  *

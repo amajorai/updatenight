@@ -69,7 +69,7 @@ describe("OutboxNewsletterProvider", () => {
 		).toBe(message.html);
 	});
 
-	it("refuses an email without one-click unsubscribe, as Resend does", async () => {
+	it("refuses an email without one-click unsubscribe, as the useSend sender does", async () => {
 		const files = new MemoryFiles();
 		const outbox = new OutboxNewsletterProvider("/out", files);
 		const { "List-Unsubscribe-Post": _post, ...noPost } = message.headers;
