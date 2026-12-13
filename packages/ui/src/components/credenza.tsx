@@ -246,6 +246,8 @@ function CredenzaDescription({
 	);
 }
 
+/** Kept here too, for code that reads it from Credenza. */
+export { DRAWER_BODY } from "@updatenight/ui/components/phone-drawer";
 export {
 	Credenza,
 	CredenzaBody,
@@ -257,6 +259,3 @@ export {
 	CredenzaTitle,
 	CredenzaTrigger,
 };
-
-/** Kept here too, for code that reads it from Credenza. */
-export { DRAWER_BODY } from "@updatenight/ui/components/phone-drawer";
