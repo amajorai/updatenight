@@ -13,10 +13,11 @@ import {
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
 import { sectionRobots } from "@/src/lib/community-sections-data";
+import { placeName } from "@/src/lib/names";
 import { serverFetch } from "@/src/lib/server-api";
 
 const PAGE_METADATA: Metadata = {
-	title: "Find builders",
+	title: placeName("/talent"),
 	description:
 		"Discover software builders by skill, experience, and availability.",
 };
@@ -55,7 +56,7 @@ function TalentRail() {
 			</RailNote>
 			<RailNote
 				href="/portfolio"
-				linkLabel="Create your profile"
+				linkLabel="Create your public profile"
 				title="Open to work?"
 			>
 				Add your skills and say you are available.
@@ -86,12 +87,12 @@ export default async function TalentPage({
 	return (
 		<NetworkLayout active="talent" rightRail={<TalentRail />}>
 			<div>
-				<PageHeader title="People" />
+				<PageHeader title={placeName("/talent")} />
 
 				<search className="mt-8 block">
 					<form action="/talent" className="space-y-3">
 						<label className="sr-only" htmlFor="talent-search">
-							Search builders
+							Search people
 						</label>
 						<div className="flex h-11 items-center gap-2.5 rounded-full bg-frame pr-1.5 pl-4 transition-colors focus-within:ring-2 focus-within:ring-ring hover:bg-frame-hover">
 							<Search
@@ -180,7 +181,7 @@ export default async function TalentPage({
 							actionLabel="Create a public profile"
 							description="Make yours public and it shows up here."
 							icon={UsersRound}
-							title="No public profiles yet"
+							title="No people yet"
 						/>
 					</div>
 				)}

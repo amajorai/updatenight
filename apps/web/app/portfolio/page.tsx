@@ -8,14 +8,14 @@ import { SECONDARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
+import { placeName } from "@/src/lib/names";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
 export const metadata: Metadata = {
 	robots: NO_INDEX,
-	title: "Your portfolio",
-	description:
-		"Edit your public builder profile and add projects to your portfolio.",
+	title: placeName("/portfolio"),
+	description: "Edit your public profile and add projects to your portfolio.",
 };
 
 function toHandle(value: string): string {
@@ -55,7 +55,7 @@ export default async function PortfolioPage() {
 					) : undefined
 				}
 				className="mb-6"
-				title="Your portfolio"
+				title={placeName("/portfolio")}
 			/>
 			<PortfolioStudio
 				defaultHandle={initialData.profile?.handle ?? defaultHandle}

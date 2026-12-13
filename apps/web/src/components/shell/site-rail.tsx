@@ -32,6 +32,7 @@ import {
 import { AccountMenu } from "@/src/components/user-menu";
 import { visibleNav } from "@/src/lib/community-sections";
 import { COMPOSE_HREF, requestCompose } from "@/src/lib/compose-events";
+import { placeName } from "@/src/lib/names";
 import {
 	COMMUNITY_NAV,
 	HOME_HREF,
@@ -60,7 +61,7 @@ import { STACKS_PATH } from "@/src/lib/stack-redirects";
 import { useViewer } from "@/src/lib/use-viewer";
 
 const HOME_NAV: NavItem = { label: "Home", href: HOME_HREF };
-const SAVED_NAV: NavItem = { label: "Saved", href: SAVED_HREF };
+const SAVED_NAV: NavItem = { label: placeName("/library"), href: SAVED_HREF };
 
 /** The picture of each section, by its address: the rail's icons until 8 Dec. */
 const ICONS: Record<string, LucideIcon> = {

@@ -58,12 +58,12 @@ const NEXT_STEPS = [
 		description: "Semantic search across the full catalog.",
 	},
 	{
-		label: "Build your library",
+		label: "Go to Saved",
 		href: "/library",
 		description: "Save tools, track what you use.",
 	},
 	{
-		label: "Explore the catalog",
+		label: "Browse the directory",
 		href: "/directory",
 		description: "Browse everything in one place.",
 	},

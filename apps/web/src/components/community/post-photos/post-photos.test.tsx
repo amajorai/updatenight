@@ -154,7 +154,7 @@ describe("upload problems", () => {
 		expect(uploadProblem(new ApiError(400, "/x"))).toContain(
 			"could not be used"
 		);
-		expect(uploadProblem(new ApiError(409, "/x"))).toContain("builder profile");
+		expect(uploadProblem(new ApiError(409, "/x"))).toContain("public profile");
 		expect(uploadProblem(new ApiError(429, "/x"))).toContain("Try again later");
 		expect(uploadProblem(new ApiError(503, "/x"))).toContain("not available");
 		expect(uploadProblem(new Error("network"))).toContain("did not upload");
