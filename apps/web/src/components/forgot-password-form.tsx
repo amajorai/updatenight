@@ -11,6 +11,7 @@ import { passwordLinkSchema } from "@updatenight/ui/lib/auth-form-schema";
 import { useState } from "react";
 import { toast } from "sonner";
 import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
+import { AUTH_DIALOG_LABELS } from "@/src/lib/auth-dialog-route";
 import { requireConnection } from "@/src/lib/offline/use-online";
 import { requestPasswordLink } from "@/src/lib/password-link";
 import { AuthLink } from "./auth-dialog";
@@ -46,7 +47,7 @@ export default function ForgotPasswordForm() {
 			header={
 				<BarePageHeader
 					subtitle="We email you a link to choose a new one."
-					title="Forgot Password"
+					title={AUTH_DIALOG_LABELS["forgot-password"]}
 				/>
 			}
 			notice={

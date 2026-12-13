@@ -6,6 +6,8 @@ import {
 	closeAuthDialogOnOpenChange,
 } from "./auth-dialog-route";
 
+const SENTENCE_CASE = /^[A-Z][^A-Z]*$/;
+
 describe("authDialogPage", () => {
 	test("finds the auth page the @modal slot intercepted", () => {
 		expect(authDialogPage(["(.)login"])).toBe("login");
@@ -31,6 +33,14 @@ describe("authDialogPage", () => {
 		for (const page of AUTH_DIALOG_PAGES) {
 			expect(AUTH_DIALOG_LABELS[page].length).toBeGreaterThan(0);
 		}
+	});
+
+	test("the names are in sentence case, as the forms show them as their titles", () => {
+		expect(
+			Object.values(AUTH_DIALOG_LABELS).filter(
+				(label) => !SENTENCE_CASE.test(label)
+			)
+		).toEqual([]);
 	});
 });
 
