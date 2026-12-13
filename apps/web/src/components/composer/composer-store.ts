@@ -3,7 +3,7 @@
 /**
  * The docked composer's shared state, readable from anywhere in the app.
  *
- * - `mode`: which tab of the composer is showing (post or reply, search, AI).
+ * - `mode`: which tab of the composer is showing (post or reply, or search).
  * - `insertDraft(text)`: put text into the post or reply draft from outside
  *   the composer, for example the AI chat's "Insert into reply". The text
  *   waits in `pendingInsert` until the mounted composer takes it.
@@ -15,18 +15,18 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-export const COMPOSER_MODES = ["post", "search", "ai"] as const;
+export const COMPOSER_MODES = ["post", "search"] as const;
 export type ComposerMode = (typeof COMPOSER_MODES)[number];
 
 /** Where the composer is docked, as the page that mounts it describes it. */
 export interface ComposerContextValue {
-	/** The kind of page: the feed, one post's page, or a forum. */
-	kind: "feed" | "post" | "forum";
+	/** The kind of page: the feed, one post's page, or an item's. */
+	kind: "feed" | "post" | "item";
 	/** The post or comment being replied to, or null for a new post. */
 	postId: string | null;
 	/** The thread the composer replies in (the root post id), or null on the feed. */
 	threadId: string | null;
-	/** A short title for the place: the post's first line, the forum's name. */
+	/** A short title for the place: the post's first line, the item's name. */
 	title: string | null;
 }
 
@@ -38,7 +38,7 @@ export interface PendingInsert {
 
 export interface ComposerState {
 	context: ComposerContextValue | null;
-	/** Whether the panel above the bar (search results, AI) is open. */
+	/** Whether the panel above the bar (search results) is open. */
 	expanded: boolean;
 	mode: ComposerMode;
 	pendingInsert: PendingInsert | null;
@@ -149,7 +149,8 @@ export function useComposerStore<T>(selector: (store: ComposerStore) => T): T;
 export function useComposerStore<T>(
 	selector?: (store: ComposerStore) => T
 ): T | ComposerStore {
-	const select = selector ?? ((store: ComposerStore) => store);
+	const select: (store: ComposerStore) => T | ComposerStore =
+		selector ?? ((store: ComposerStore) => store);
 	return useSyncExternalStore(
 		subscribe,
 		() => selectFrom(getSnapshot(), select),

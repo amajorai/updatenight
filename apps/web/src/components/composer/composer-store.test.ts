@@ -27,7 +27,7 @@ describe("composer store", () => {
 	});
 
 	test("insertDraft queues the text and switches to post mode", () => {
-		composerStore.setMode("ai");
+		composerStore.setMode("search");
 		composerStore.insertDraft("Try the v2 API");
 		const { mode, pendingInsert } = composerStore.getState();
 		expect(mode).toBe("post");

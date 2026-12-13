@@ -5,7 +5,6 @@ import type {
 	PageResult,
 	ShowcaseProject,
 } from "@updatenight/types";
-import { cn } from "@updatenight/ui/lib/utils";
 import { BriefcaseBusiness } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -23,6 +22,8 @@ import {
 	viewTopOf,
 } from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
+import type { ComposerViewer } from "../composer/composer-model";
+import { FloatingComposer } from "../composer/floating-composer";
 import { EmptyState } from "./empty-state";
 import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
 import { NewPostsPill } from "./feed-live/new-posts-pill";
@@ -36,10 +37,12 @@ import {
 import { useFeedSpot } from "./feed-live/use-feed-spot";
 import { useNewPosts } from "./feed-live/use-new-posts";
 import { ForYouFeed } from "./for-you-feed";
-import { type ComposerViewer, PostComposer } from "./post-composer";
 import { TrendingFeed } from "./trending-feed";
 import { useForYouDefault } from "./use-for-you-default";
 import { WelcomeBanner } from "./welcome-banner";
+
+/** The floating composer writes new posts on the feed. */
+const FEED_PLACE = { kind: "feed" } as const;
 
 /** Start loading the next page this far before the end of the feed. */
 const PRELOAD_MARGIN = "1200px 0px";
@@ -423,29 +426,22 @@ export function FeedClient({
 			{/* On a phone the rows reach a little into the page margin, so the
 			    words keep their width beside the pictures. */}
 			<div className="-mx-2 mt-5 sm:mx-0">
-				{/* Visitors read the feed. Only a signed-in person gets the composer. */}
-				{viewer && <PostComposer projects={projects} viewer={viewer} />}
-
 				{forYou && (
-					<div className={cn(viewer && "mt-3")}>
-						<ForYouFeed
-							authenticated={Boolean(viewer)}
-							initial={comeBack.forYou}
-							key={refreshes}
-							onStories={setForYouStories}
-						/>
-					</div>
+					<ForYouFeed
+						authenticated={Boolean(viewer)}
+						initial={comeBack.forYou}
+						key={refreshes}
+						onStories={setForYouStories}
+					/>
 				)}
 
 				{trending && (
-					<div className={cn(viewer && "mt-3")}>
-						<TrendingFeed
-							authenticated={Boolean(viewer)}
-							initial={comeBack.trending}
-							key={refreshes}
-							onUnavailable={leaveTrending}
-						/>
-					</div>
+					<TrendingFeed
+						authenticated={Boolean(viewer)}
+						initial={comeBack.trending}
+						key={refreshes}
+						onUnavailable={leaveTrending}
+					/>
 				)}
 
 				{!trending && (
@@ -455,7 +451,6 @@ export function FeedClient({
 						news={feedNews}
 						posts={posts.items}
 						priorityStory={news.items[0]}
-						spaced={Boolean(viewer)}
 						status={status}
 						surface={surface}
 						switching={switching}
@@ -481,6 +476,15 @@ export function FeedClient({
 					/>
 				)}
 			</div>
+			{/* Visitors read the feed. Only a signed-in person gets the composer. */}
+			{viewer && (
+				<FloatingComposer
+					place={FEED_PLACE}
+					projects={projects}
+					returnTo="/"
+					viewer={viewer}
+				/>
+			)}
 		</div>
 	);
 }

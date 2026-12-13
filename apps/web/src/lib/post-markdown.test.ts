@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	fromPostMarkdown,
 	hashtagsOf,
 	type InlineToken,
 	parseInline,
@@ -188,5 +189,25 @@ describe("toPlainText", () => {
 		expect(
 			toPlainText([p({ text: "a" }, { text: "b" }), p({ text: "c" })])
 		).toBe("ab\nc");
+	});
+});
+
+describe("fromPostMarkdown", () => {
+	test("gives back the Markdown it was made from", () => {
+		const samples = [
+			"Shipped **v2** today, _finally_.",
+			"> a quote\n\nthen words",
+			"- one\n- **two**\n\n1. first\n2. second",
+			"Line one\nline two ~~gone~~ https://example.com/a",
+		];
+		for (const markdown of samples) {
+			expect(toPostMarkdown(fromPostMarkdown(markdown))).toBe(markdown);
+		}
+	});
+
+	test("an empty draft is one empty paragraph", () => {
+		expect(fromPostMarkdown("")).toEqual([
+			{ children: [{ text: "" }], type: "p" },
+		]);
 	});
 });

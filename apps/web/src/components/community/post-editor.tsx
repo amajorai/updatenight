@@ -28,6 +28,7 @@ import {
 	Strikethrough,
 	TextQuote,
 } from "lucide-react";
+import type { Value } from "platejs";
 import {
 	Plate,
 	PlateContent,
@@ -37,8 +38,9 @@ import {
 	usePlateEditor,
 } from "platejs/react";
 import type { ClipboardEvent, KeyboardEvent, ReactNode } from "react";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import {
+	fromPostMarkdown,
 	type RichNode,
 	toPlainText,
 	toPostMarkdown,
@@ -146,11 +148,16 @@ function ToolButton({ tool }: { tool: Tool }) {
  */
 export default function PostEditor({
 	actions,
+	autoFocus = false,
+	bodyClassName,
+	className,
 	extras,
 	held = false,
+	initialMarkdown = "",
 	label,
 	media,
 	onChange,
+	onKeyDown,
 	onPasteFiles,
 	onSubmit,
 	open,
@@ -159,14 +166,24 @@ export default function PostEditor({
 }: {
 	/** Buttons at the right end of the row, such as Post. */
 	actions: ReactNode;
+	/** Puts the cursor at the end of the words once the editor is up. */
+	autoFocus?: boolean;
+	/** The box around the words and media, as when it scrolls on its own. */
+	bodyClassName?: string;
+	/** The editor's own box, around the words and the row under them. */
+	className?: string;
 	/** Choices next to the styling tools, such as the kind of post. */
 	extras?: ReactNode;
 	/** Keeps the row up while focus is away in a list opened from it. */
 	held?: boolean;
+	/** The words the editor starts with, as a post's Markdown. */
+	initialMarkdown?: string;
 	label: string;
 	/** Shown under the words at all times, such as the photos of the post. */
 	media?: ReactNode;
 	onChange: (draft: PostDraft) => void;
+	/** Runs first on a key in the words; preventDefault stops the editor's own. */
+	onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
 	/** Files pasted into the text, such as a screenshot. */
 	onPasteFiles?: (files: File[]) => void;
 	/** Ctrl or Cmd with Enter. */
@@ -178,6 +195,9 @@ export default function PostEditor({
 	tools?: ReactNode;
 }) {
 	const editor = usePlateEditor({
+		value: initialMarkdown
+			? (fromPostMarkdown(initialMarkdown) as Value)
+			: undefined,
 		plugins: [
 			BoldPlugin.configure({
 				inputRules: [
@@ -214,14 +234,14 @@ export default function PostEditor({
 	// rewires the editor. So the handler stays the same function, reads the
 	// latest props through a ref, and only tells the composer when the words
 	// really changed.
-	const latest = useRef({ onChange, onPasteFiles, onSubmit });
-	latest.current = { onChange, onPasteFiles, onSubmit };
-	const lastDraft = useRef<PostDraft>({ markdown: "", text: "" });
+	const latest = useRef({ onChange, onKeyDown, onPasteFiles, onSubmit });
+	latest.current = { onChange, onKeyDown, onPasteFiles, onSubmit };
+	const lastDraft = useRef<PostDraft | null>(null);
 	const handleValueChange = useCallback(({ value }: { value: unknown }) => {
 		const nodes = value as RichNode[];
 		const draft = { markdown: toPostMarkdown(nodes), text: toPlainText(nodes) };
 		if (
-			draft.markdown === lastDraft.current.markdown &&
+			draft.markdown === lastDraft.current?.markdown &&
 			draft.text === lastDraft.current.text
 		) {
 			return;
@@ -230,7 +250,20 @@ export default function PostEditor({
 		latest.current.onChange(draft);
 	}, []);
 
+	useEffect(() => {
+		if (autoFocus) {
+			editor.tf.focus({ edge: "endEditor" });
+		}
+	}, [autoFocus, editor]);
+
 	function submitOnModEnter(event: KeyboardEvent<HTMLDivElement>) {
+		latest.current.onKeyDown?.(event);
+		if (event.defaultPrevented) {
+			return;
+		}
+		if (event.nativeEvent.isComposing || event.keyCode === 229) {
+			return;
+		}
 		if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
 			event.preventDefault();
 			latest.current.onSubmit();
@@ -253,21 +286,26 @@ export default function PostEditor({
 
 	return (
 		<Plate editor={editor} onValueChange={handleValueChange}>
-			<div className="group/editor" data-held={held || undefined}>
-				<PlateContent
-					aria-label={label}
-					className={cn(
-						POST_TEXT,
-						"min-h-7 break-words py-0.5 text-foreground outline-none"
-					)}
-					onKeyDown={submitOnModEnter}
-					onPaste={pasteFiles}
-					placeholder={placeholder}
-				/>
-				{media}
+			<div
+				className={cn("group/editor", className)}
+				data-held={held || undefined}
+			>
+				<div className={bodyClassName}>
+					<PlateContent
+						aria-label={label}
+						className={cn(
+							POST_TEXT,
+							"min-h-7 break-words py-0.5 text-foreground outline-none"
+						)}
+						onKeyDown={submitOnModEnter}
+						onPaste={pasteFiles}
+						placeholder={placeholder}
+					/>
+					{media}
+				</div>
 				<div
 					className={cn(
-						"grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
+						"grid shrink-0 transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
 						open || held
 							? "grid-rows-[1fr]"
 							: "grid-rows-[0fr] group-focus-within/editor:grid-rows-[1fr]"
