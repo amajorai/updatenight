@@ -9,6 +9,9 @@ The public address of the web app is one setting per runtime. Unset, each one me
 | `NEXT_PUBLIC_SITE_URL` | Web (`apps/web/Dockerfile` build argument): canonical URLs, og:url, the sitemap, the Plausible domain, and the docs pages (`/docs`) | Build time, so a new address needs a new image |
 | `SITE_URL` | Server: sitemap, robots, news feed, IndexNow, links in mails | Run time, on every use |
 | `DEALS_PUBLIC_SITE_URL` | Deal invite links of the operator command `bun run bulk deal-invites` | Run time; unset falls back to `SITE_URL` |
+| `NEWSLETTER_PUBLIC_SITE_URL` | Server: every link in newsletter mails (issue pages, confirm, unsubscribe) and where a broken newsletter link lands (`packages/scraper/src/newsletter/config.ts`) | Run time; unset falls back to `SITE_URL`, so leave it unset to follow the move |
+| `OUTREACH_PUBLIC_SITE_URL` | Server: links in outreach mails (`packages/scraper/src/outreach/config.ts`) | Run time; unset means `https://updatenight.com` already, so it needs no change at the switch |
+| `LEGACY_WEB_ORIGIN_UNTIL` | Server: the time (ISO 8601 with a zone, such as `2026-12-20T12:30:00Z`) until which the auth server still trusts the old address `https://app.updatenight.com` for callback links in mails sent before the move (Security condition C1, `packages/config/src/security.ts`). It names a time, never a host; more than 8 days ahead is refused | Run time; set at the switch to switch time + 7 days, unset after those 7 days |
 | `CORS_ORIGIN` | Server: the allowed browser origin, the device sign-in page, the return address of deal and sponsorship checkouts | Run time |
 | `POLAR_SUCCESS_URL` | Server: the page Polar returns to after a checkout | Run time |
 | `VITE_SITE_URL`, `EXPO_PUBLIC_SITE_URL` | web-tanstack and the phone app | Build time |

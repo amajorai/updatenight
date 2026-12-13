@@ -169,9 +169,22 @@ const AUTH_COOKIE = /^(__Secure-)?better-auth\.[\w.-]+$/;
  *
  * Those cookies outlive the fix in sessionCookieDomain and keep going to every
  * host under the apex, Substack and Resend's click tracker among them. An
- * expiry with the same Domain removes only that copy; the host-only cookie of
- * the current release has no Domain and stays. Empty outside production and
- * when the request carries no auth cookie.
+ * expiry with the same Domain removes only that copy while our responses
+ * reach the browser on hosts below the apex (app.updatenight.com,
+ * api.updatenight.com): the host-only cookie of the current release lives on
+ * such a host, has no Domain and stays.
+ *
+ * Once the web app or the auth server runs on the apex itself (CORS_ORIGIN or
+ * BETTER_AUTH_URL https://updatenight.com), the live session cookie is
+ * host-only on updatenight.com. RFC 6265 (section 5.3) keys a cookie by name,
+ * domain and path, so an expiry with Domain=updatenight.com names that very
+ * cookie, and a browser that follows the RFC to the letter would sign the
+ * reader out on every request. No expiry is sent then. The old apex cookies
+ * stopped being renewed when sessionCookieDomain stopped scoping to the apex,
+ * so they run out with their session lifetime.
+ *
+ * Empty outside production, when the request carries no auth cookie, and
+ * when either host is the apex.
  */
 export function legacyApexCookieClears(
 	settings: CookieDomainSettings,
@@ -182,7 +195,7 @@ export function legacyApexCookieClears(
 	}
 	const web = hostOf(settings.CORS_ORIGIN);
 	const apex = web ? registrableApexOf(web) : null;
-	if (!apex) {
+	if (!apex || web === apex || hostOf(settings.BETTER_AUTH_URL) === apex) {
 		return [];
 	}
 	const names = new Set<string>();
