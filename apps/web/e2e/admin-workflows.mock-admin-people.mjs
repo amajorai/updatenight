@@ -11,6 +11,7 @@ import {
 	PUBLIC_BRAND_CLAIM_PATH,
 	PUBLIC_BRAND_ENTRIES_PATH,
 	PUBLIC_BRAND_PATH,
+	TOOL_REQUEST_DECISION_PATH,
 	TOOL_REQUEST_REVIEW_PATH,
 } from "./admin-workflows.constants.mjs";
 import {
@@ -180,6 +181,15 @@ async function handleToolRequests(request, response, pathname) {
 		sendJson(request, response, { ok: true });
 		return true;
 	}
+	const decision = pathname.match(TOOL_REQUEST_DECISION_PATH);
+	if (decision && request.method === "POST") {
+		return await handleToolRequestDecision(
+			request,
+			response,
+			decision[1],
+			decision[2]
+		);
+	}
 	const match = pathname.match(TOOL_REQUEST_REVIEW_PATH);
 	if (!match || request.method !== "POST") {
 		return false;
@@ -191,6 +201,41 @@ async function handleToolRequests(request, response, pathname) {
 	}
 	item.status = "reviewed";
 	sendJson(request, response, { ok: true });
+	return true;
+}
+
+// Approve, reject, reopen, save the draft or rerun the AI check of a request.
+async function handleToolRequestDecision(request, response, id, action) {
+	const item = state.toolRequests.find((entry) => entry._id === id);
+	if (!item) {
+		sendJson(request, response, { error: "Request not found" }, 404);
+		return true;
+	}
+	const payload = await readJson(request);
+	state.lastPayload = payload;
+	if (action === "approve") {
+		const draft = payload?.draft ?? item.draft;
+		const entry = {
+			entryId: `entry-${id}`,
+			kind: draft.kind,
+			name: draft.name,
+			slug: draft.name.toLowerCase().replaceAll(" ", "-"),
+		};
+		Object.assign(item, { status: "approved", draft, entry });
+		sendJson(request, response, { ok: true, entry });
+		return true;
+	}
+	if (action === "reject") {
+		Object.assign(item, {
+			status: "rejected",
+			rejectionReason: payload?.reason,
+		});
+	} else if (action === "reopen") {
+		Object.assign(item, { status: "pending", entry: null });
+	} else if (action === "draft") {
+		item.draft = payload;
+	}
+	sendJson(request, response, { ok: true, request: {} });
 	return true;
 }
 

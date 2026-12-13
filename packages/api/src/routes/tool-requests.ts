@@ -11,10 +11,16 @@ import {
 	toolRequestInput,
 } from "../lib/public-writes.ts";
 import {
+	checkDuplicate,
+	type DuplicateCheck,
+} from "../lib/tool-request-dedupe.ts";
+import { scheduleReview } from "../lib/tool-request-review-run.ts";
+import {
 	requireRoleMiddleware,
 	requireUserMiddleware,
 } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
+import { toolRequestQueue } from "./tool-request-queue.ts";
 
 const toolRequests = new Hono<AppEnv>();
 
@@ -113,6 +119,23 @@ toolRequests.post(
 	}
 );
 
+/** Why a link cannot be asked for again, as the requester reads it. */
+function duplicateAnswer(repeat: Exclude<DuplicateCheck, { kind: "new" }>) {
+	if (repeat.kind === "listed") {
+		return {
+			error: "This is already in the directory.",
+			reason: "listed",
+			entry: repeat.entry,
+		};
+	}
+	return {
+		error: repeat.own
+			? "You already asked for this link. It is waiting for review."
+			: "Someone already asked for this link. It is waiting for review.",
+		reason: "requested",
+	};
+}
+
 // POST /tool-requests — submit a tool request (authenticated)
 toolRequests.post(
 	"/",
@@ -121,6 +144,12 @@ toolRequests.post(
 	async (c) => {
 		const user = c.get("user") as { id: string };
 		const body = c.req.valid("json");
+		// One request per link: a listed entry or a waiting request answers
+		// 409 and stores nothing.
+		const repeat = await checkDuplicate(body, user.id);
+		if (repeat.kind !== "new") {
+			return c.json(duplicateAnswer(repeat), 409);
+		}
 		let created: { _id?: unknown } | null;
 		try {
 			created = await submitPublicTool(body, user.id);
@@ -132,6 +161,11 @@ toolRequests.post(
 		}
 		// The id lets the submitter buy a fast-track review for this request.
 		const id = created?._id == null ? undefined : String(created._id);
+		if (id) {
+			// The AI check runs after the answer. Without a model it marks the
+			// request as not reviewed; it never fails the submit.
+			scheduleReview(id);
+		}
 		return c.json(id ? { ok: true, id } : { ok: true }, 201);
 	}
 );
@@ -141,7 +175,9 @@ toolRequests.get("/mine", requireUserMiddleware(), async (c) => {
 	const user = c.get("user") as { id: string };
 	const { ToolRequest } = await import("@updatenight/db");
 	const requests = await ToolRequest.find({ userId: user.id })
-		.select("url ogTitle status priority priorityPaidAt createdAt")
+		.select(
+			"url name kind ogTitle status priority priorityPaidAt createdAt decidedAt entry rejectionReason"
+		)
 		.sort({ createdAt: -1 })
 		.limit(100)
 		.lean();
@@ -221,28 +257,7 @@ toolRequests.use(
 	requireRoleMiddleware("admin")
 );
 
-const ADMIN_LIST_LIMIT = 500;
-// Paid fast-track requests that still wait for review.
-const WAITING_FAST_TRACK = { priority: true, status: "pending" } as const;
-
-// GET /tool-requests/admin — list all tool requests. Fast-track requests
-// that still wait come first, the one paid longest ago on top, then every
-// other request, newest first.
-toolRequests.get("/admin", async (c) => {
-	const { ToolRequest } = await import("@updatenight/db");
-	const fastTrack = await ToolRequest.find(WAITING_FAST_TRACK)
-		.sort({ priorityPaidAt: 1 })
-		.limit(ADMIN_LIST_LIMIT)
-		.lean();
-	const rest =
-		fastTrack.length < ADMIN_LIST_LIMIT
-			? await ToolRequest.find({ $nor: [WAITING_FAST_TRACK] })
-					.sort({ createdAt: -1 })
-					.limit(ADMIN_LIST_LIMIT - fastTrack.length)
-					.lean()
-			: [];
-	return c.json([...fastTrack, ...rest]);
-});
+toolRequests.route("/admin", toolRequestQueue);
 
 // POST /tool-requests/admin/:id/reviewed
 toolRequests.post("/admin/:id/reviewed", async (c) => {
