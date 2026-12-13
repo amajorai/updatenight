@@ -16,6 +16,7 @@ import { cron } from "./routes/cron.ts";
 import { campaigns, deals } from "./routes/deals.ts";
 import { dealsOwner } from "./routes/deals-owner.ts";
 import { entries } from "./routes/entries.ts";
+import { follows } from "./routes/follows.ts";
 import { forYouFeed, me } from "./routes/for-you.ts";
 import { ingest } from "./routes/ingest.ts";
 import { landings } from "./routes/landings.ts";
@@ -99,6 +100,8 @@ app.route("/reports", reports);
 app.route("/usage", usage);
 app.route("/waitlist", waitlist);
 app.route("/", share);
+// Follows of people and publishers, and their owners' stats.
+app.route("/", follows);
 app.route("/", seo);
 
 export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";

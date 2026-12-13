@@ -1,0 +1,197 @@
+import type { FollowStats } from "@updatenight/types";
+import {
+	FollowersChart,
+	ViewsChart,
+} from "@updatenight/ui/components/follows/follow-stats-charts";
+import { cn } from "@updatenight/ui/lib/utils";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import {
+	PANEL,
+	pillClass,
+	QUIET_LINK,
+	SECTION_TITLE,
+} from "@/src/components/gallery/gallery-classes";
+import { PageHeader } from "@/src/components/page-header";
+import { PageShell } from "@/src/components/page-shell";
+import {
+	FOLLOW_STATS_DAYS,
+	followersPath,
+	followPagePath,
+} from "@/src/lib/follows";
+
+const number = new Intl.NumberFormat("en-US");
+const n = (value: number) => number.format(value);
+
+function Figure({
+	label,
+	note,
+	value,
+}: {
+	label: string;
+	note?: string;
+	value: string;
+}) {
+	return (
+		<div className="flex min-w-0 flex-col">
+			<span className="font-medium text-[14px] text-foreground">{label}</span>
+			{note && (
+				<span className="mt-0.5 text-[13px] text-foreground/50 tabular-nums">
+					{note}
+				</span>
+			)}
+			<span className="mt-auto pt-3 text-[32px] text-foreground tabular-nums leading-none tracking-[-0.03em] sm:text-[38px]">
+				{value}
+			</span>
+		</div>
+	);
+}
+
+function Section({ children, title }: { children: ReactNode; title: string }) {
+	return (
+		<section className="mt-8">
+			<h2 className={cn(SECTION_TITLE, "mb-3")}>{title}</h2>
+			{children}
+		</section>
+	);
+}
+
+/**
+ * The stats a person or a publisher's team sees: followers over time, the
+ * page views of their posts (or entries and stories), and what was viewed
+ * most. The charts start on the first day with a follow or a view.
+ */
+export function FollowStatsView({
+	basePath,
+	stats,
+}: {
+	/** This page, without the range. */
+	basePath: string;
+	stats: FollowStats;
+}) {
+	const pagesWord =
+		stats.kind === "person" ? "your posts" : "its entries and stories";
+	const firstDay = stats.daily[0]?.date;
+	const started =
+		firstDay && stats.daily.length < stats.days
+			? `Counted from ${new Intl.DateTimeFormat("en-GB", {
+					day: "numeric",
+					month: "short",
+					timeZone: "UTC",
+				}).format(new Date(`${firstDay}T00:00:00Z`))}, when tracking began.`
+			: null;
+
+	return (
+		<PageShell width="narrow">
+			<PageHeader
+				actions={
+					<nav aria-label="Range" className="flex gap-1.5">
+						{FOLLOW_STATS_DAYS.map((days) => (
+							<Link
+								aria-current={days === stats.days ? "page" : undefined}
+								className={pillClass(days === stats.days, "tabular-nums")}
+								href={days === 30 ? basePath : `${basePath}?days=${days}`}
+								key={days}
+							>
+								{days} days
+							</Link>
+						))}
+					</nav>
+				}
+				breadcrumbs={
+					<Link
+						className={QUIET_LINK}
+						href={followPagePath(stats.kind, stats.key)}
+					>
+						<ArrowLeft aria-hidden="true" className="size-4" />
+						{stats.name}
+					</Link>
+				}
+				className="mb-6"
+				subtitle={`Followers, and page views of ${pagesWord}. Days are in Singapore time.`}
+				title="Stats"
+			/>
+
+			<div
+				className={cn(PANEL, "grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4")}
+			>
+				<Figure
+					label="Followers"
+					note="Now"
+					value={n(stats.totals.followers)}
+				/>
+				<Figure
+					label="New followers"
+					note={`${n(stats.totals.lost)} left`}
+					value={`+${n(stats.totals.gained)}`}
+				/>
+				<Figure label="Views" value={n(stats.totals.views)} />
+				<Figure label="Unique viewers" value={n(stats.totals.uniqueViewers)} />
+			</div>
+			<p className="mt-3 text-[13.5px] text-foreground/50">
+				{stats.daily.length === 0
+					? `No follows or views in the last ${stats.days} days yet. The charts start on the first day with one.`
+					: (started ?? `The last ${stats.days} days.`)}
+			</p>
+
+			{stats.daily.length > 0 && (
+				<>
+					<Section title="Followers">
+						<div className={PANEL}>
+							<FollowersChart daily={stats.daily} />
+						</div>
+					</Section>
+					<Section title="Views per day">
+						<div className={PANEL}>
+							<ViewsChart daily={stats.daily} />
+						</div>
+					</Section>
+				</>
+			)}
+
+			{stats.top.length > 0 && (
+				<Section title="Most viewed">
+					<ol className={cn(PANEL, "flex flex-col gap-1 p-2 sm:p-3")}>
+						{stats.top.map((item, index) => (
+							<li className="flex items-start gap-3 px-3 py-2.5" key={item.id}>
+								<span className="w-5 shrink-0 text-[14px] text-foreground/40 tabular-nums">
+									{index + 1}
+								</span>
+								<span className="min-w-0 flex-1">
+									<Link
+										className="line-clamp-2 break-words font-medium text-[14.5px] text-foreground underline-offset-4 outline-none hover:underline focus-visible:underline"
+										href={item.path}
+									>
+										{item.title}
+									</Link>
+									<span className="mt-0.5 block text-[13px] text-foreground/50 tabular-nums">
+										{n(item.uniqueViewers)}{" "}
+										{item.uniqueViewers === 1
+											? "unique viewer"
+											: "unique viewers"}
+									</span>
+								</span>
+								<span className="shrink-0 text-[14px] text-foreground tabular-nums">
+									{n(item.views)}
+									<span className="text-foreground/45">
+										{item.views === 1 ? " view" : " views"}
+									</span>
+								</span>
+							</li>
+						))}
+					</ol>
+				</Section>
+			)}
+
+			<p className="mt-8">
+				<Link
+					className={QUIET_LINK}
+					href={followersPath(stats.kind, stats.key)}
+				>
+					See all followers
+				</Link>
+			</p>
+		</PageShell>
+	);
+}

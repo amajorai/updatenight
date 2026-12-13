@@ -1,9 +1,11 @@
+import type { FollowState } from "@updatenight/types";
 import { Check, Globe, Settings } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Fragment, Suspense } from "react";
 import type { DiscoveryEntry } from "@/src/components/discovery";
+import { FollowBar } from "@/src/components/follows/follow-bar";
 import {
 	PRIMARY_ACTION,
 	SECONDARY_ACTION,
@@ -17,12 +19,14 @@ import { PublisherShare } from "@/src/components/share/publisher-share";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { authClient } from "@/src/lib/auth-client";
 import { entryGithub, entryMaker, entryOwnLogo } from "@/src/lib/catalog-entry";
+import { followApiPath } from "@/src/lib/follows";
 import { publisherCountLabels, storyPages } from "@/src/lib/publisher-counts";
 import { outboundRel } from "@/src/lib/seo/links";
 import { listPageNumber, type SearchParams } from "@/src/lib/seo/metadata";
 import { publisherMetadata } from "@/src/lib/seo/pages";
 import { publisherJsonLd } from "@/src/lib/seo/structured-data";
 import { serverFetch } from "@/src/lib/server-api";
+import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 import { BrandEntries } from "./brand-entries";
 import { BrandStories } from "./brand-stories";
@@ -169,6 +173,15 @@ async function ManageLink({ orgId }: { orgId: string }) {
 	) : null;
 }
 
+/** The publisher's follower count, null when it could not load. */
+async function getFollows(slug: string): Promise<FollowState | null> {
+	try {
+		return await serverFetch<FollowState>(followApiPath("publisher", slug));
+	} catch {
+		return null;
+	}
+}
+
 async function MemberDashboard({
 	orgId,
 	share,
@@ -187,7 +200,11 @@ async function MemberDashboard({
 
 export default async function PublisherPage({ params, searchParams }: Props) {
 	const [{ slug }, query] = await Promise.all([params, searchParams]);
-	const data = await fetchPublisher(slug);
+	const [data, follows, signedInHint] = await Promise.all([
+		fetchPublisher(slug),
+		getFollows(slug),
+		hasSessionCookie(),
+	]);
 	if (!data) {
 		notFound();
 	}
@@ -244,6 +261,13 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 								{publisher.description}
 							</p>
 						)}
+						<FollowBar
+							className="mt-5"
+							initial={follows}
+							kind="publisher"
+							signedInHint={signedInHint}
+							targetKey={publisher.slug}
+						/>
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
 						{websiteHref && (

@@ -1,7 +1,10 @@
 import type { BuilderPortfolioResult } from "@updatenight/types";
+import { BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PortfolioStudio } from "@/src/components/community/portfolio-studio";
+import { SECONDARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
@@ -42,7 +45,18 @@ export default async function PortfolioPage() {
 	const defaultHandle = toHandle(session.user.username ?? defaultName);
 	return (
 		<PageShell>
-			<PageHeader className="mb-6" title="Your portfolio" />
+			<PageHeader
+				actions={
+					initialData.profile ? (
+						<Link className={SECONDARY_ACTION} href="/portfolio/stats">
+							<BarChart3 aria-hidden="true" className="size-4" />
+							Stats
+						</Link>
+					) : undefined
+				}
+				className="mb-6"
+				title="Your portfolio"
+			/>
 			<PortfolioStudio
 				defaultHandle={initialData.profile?.handle ?? defaultHandle}
 				defaultName={initialData.profile?.displayName ?? defaultName}
