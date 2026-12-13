@@ -13,7 +13,7 @@ export default async function AccountLayout({
 }) {
 	const session = await getServerSession();
 	if (!session) {
-		redirect("/login");
+		redirect("/login?redirect=%2Faccount");
 	}
 	return <>{children}</>;
 }

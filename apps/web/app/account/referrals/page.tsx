@@ -8,7 +8,8 @@ import type { ReferralSummary } from "@/src/lib/referral/program";
 import { serverFetch } from "@/src/lib/server-api";
 import { SITE_URL } from "@/src/lib/site";
 
-// Private page: the account layout redirects a signed-out visitor to /login
+// Private page: the account layout sends a signed-out visitor to sign in,
+// then back to /account,
 // and marks everything under /account as noindex.
 export const metadata: Metadata = {
 	title: "Invite friends",
