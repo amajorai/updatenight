@@ -36,3 +36,10 @@ export function pillPlacement({
  */
 export const PILL_MOTION =
 	"transition-[opacity,translate] duration-200 starting:opacity-0 motion-safe:starting:-translate-y-2 motion-reduce:transition-opacity";
+
+/**
+ * The layer of the pill pinned on phones: over the feed and its banners
+ * (up to z-30), under the scrims (z-40) and the sheets, drawers and menus
+ * (z-50) that open over the page.
+ */
+export const PILL_LAYER = "z-[35]";

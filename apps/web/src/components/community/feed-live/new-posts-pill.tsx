@@ -6,7 +6,7 @@ import { ArrowUp } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { createPortal } from "react-dom";
 import { newPostsLabel } from "@/src/lib/feed-live";
-import { PILL_MOTION } from "@/src/lib/new-posts-place";
+import { PILL_LAYER, PILL_MOTION } from "@/src/lib/new-posts-place";
 import { scrollToListTop } from "@/src/lib/scroll-area";
 import type { NewPostsAuthor } from "./use-new-posts";
 import { usePillPlacement } from "./use-pill-placement";
@@ -104,9 +104,12 @@ export function TabsWithNewPosts({
 			{placement === "fixed" &&
 				pill &&
 				createPortal(
-					// Over the banners, under sheets, drawers and menus (z-50).
+					// Over the banners, under sheets, drawers, menus and their scrims.
 					<div
-						className="pointer-events-none fixed inset-x-0 z-40 flex justify-center"
+						className={cn(
+							"pointer-events-none fixed inset-x-0 flex justify-center",
+							PILL_LAYER
+						)}
 						style={{ top: "max(12px, calc(env(safe-area-inset-top) + 8px))" }}
 					>
 						{pill}

@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
+	PILL_LAYER,
 	PILL_MOTION,
 	PILL_PHONE_MAX,
 	PILL_PHONE_QUERY,
 	pillPlacement,
 } from "./new-posts-place";
+
+const DIGITS = /\d+/;
 
 describe("pillPlacement", () => {
 	test("phones pin it to the screen from the start, scrolled or not", () => {
@@ -58,5 +61,13 @@ describe("PILL_MOTION", () => {
 		expect(classes).not.toContain("starting:-translate-y-2");
 		expect(classes).toContain("motion-reduce:transition-opacity");
 		expect(classes).not.toContain("motion-reduce:transition-none");
+	});
+});
+
+describe("PILL_LAYER", () => {
+	test("sits over the feed (z-30) and under scrims (z-40) and sheets (z-50)", () => {
+		const z = Number(PILL_LAYER.match(DIGITS)?.[0]);
+		expect(z).toBeGreaterThan(30);
+		expect(z).toBeLessThan(40);
 	});
 });
