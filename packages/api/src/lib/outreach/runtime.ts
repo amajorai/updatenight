@@ -12,6 +12,7 @@ import {
 } from "@updatenight/scraper/outreach/config";
 import type { OutreachDirectory } from "@updatenight/scraper/outreach/directory";
 import type { FinderSource } from "@updatenight/scraper/outreach/finder";
+import { guardProvider } from "@updatenight/scraper/outreach/kill-switch";
 import { createOutreachPageReader } from "@updatenight/scraper/outreach/page-reader";
 import type { OutreachStore } from "@updatenight/scraper/outreach/store";
 import {
@@ -74,7 +75,10 @@ export async function outreachRuntime(
 		directory,
 		finderSource,
 		pages: createOutreachPageReader(),
-		provider: config.usesend ? createUseSendProvider(config.usesend) : null,
+		// Every send through this provider reads the kill switch first.
+		provider: config.usesend
+			? guardProvider(createUseSendProvider(config.usesend), { config, store })
+			: null,
 		store,
 	};
 }

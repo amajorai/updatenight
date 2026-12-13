@@ -9,6 +9,7 @@
 import { maskAddresses } from "./address.ts";
 import type { OutreachRuntimeConfig } from "./config.ts";
 import type { OutreachDirectory } from "./directory.ts";
+import { killSwitchReason } from "./kill-switch.ts";
 import { checkRendered } from "./render-check.ts";
 import type { InboxReply, OutreachStore } from "./store.ts";
 import { type Rendered, renderReply, targetFillIns } from "./templates.ts";
@@ -111,8 +112,9 @@ export async function sendApprovedReply(
 		templateId: ReplyId;
 	}
 ): Promise<ReplySendResult> {
-	if (!deps.config.sendingApproved) {
-		return { ok: false, reason: "the first send is not approved yet" };
+	const switched = killSwitchReason(deps.config, await deps.store.getState());
+	if (switched) {
+		return { ok: false, reason: switched };
 	}
 	if (!deps.provider) {
 		return { ok: false, reason: "useSend secrets are not set" };

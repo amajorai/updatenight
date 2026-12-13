@@ -21,6 +21,7 @@ import {
 } from "./config.ts";
 import { readSendCounts } from "./counts.ts";
 import type { OutreachDirectory } from "./directory.ts";
+import { killSwitchReason } from "./kill-switch.ts";
 import type { MxResolver } from "./mx.ts";
 import { enforceAutoPause } from "./pause-check.ts";
 import { inSendWindow } from "./send-window.ts";
@@ -114,11 +115,9 @@ async function refreshRamp(store: OutreachStore, now: Date): Promise<number> {
 /** Why nothing may be sent right now, or null when a send may go. */
 async function gateReason(deps: SendDeps, now: Date): Promise<string | null> {
 	const state = await deps.store.getState();
-	if (!deps.config.sendingApproved) {
-		return "the first send is not approved yet";
-	}
-	if (!state.sendingEnabled) {
-		return "kill switch is on";
+	const switched = killSwitchReason(deps.config, state);
+	if (switched) {
+		return switched;
 	}
 	if (state.paused) {
 		return `paused: ${state.pauseReason ?? "no reason"}`;

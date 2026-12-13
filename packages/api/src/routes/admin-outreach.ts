@@ -13,11 +13,17 @@ import {
 import { MAX_IMPORT_ROWS } from "@updatenight/scraper/outreach/csv";
 import { importCandidates } from "@updatenight/scraper/outreach/csv-import";
 import { runFinder } from "@updatenight/scraper/outreach/finder";
+import {
+	previewReply,
+	type ReplyDeps,
+	sendApprovedReply,
+} from "@updatenight/scraper/outreach/inbox-reply";
 import { resumeSending } from "@updatenight/scraper/outreach/pause-check";
 import {
 	suppressAddress,
 	suppressDomain,
 } from "@updatenight/scraper/outreach/suppression";
+import { REPLY_IDS } from "@updatenight/scraper/outreach/templates-data";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import {
@@ -32,6 +38,7 @@ import type { AppEnv } from "../types.ts";
 const DOMAIN_RE =
 	/^(?=.{3,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const MAX_CSV_CHARS = 400_000;
+const MAX_REPLY_CHARS = 5000;
 
 export interface AdminOutreachDeps {
 	audit(
@@ -61,6 +68,21 @@ const suppressBody = z.object({
 	reason: z.enum(["manual", "legal", "opt-out"]).default("manual"),
 });
 const importBody = z.object({ csv: z.string().min(1).max(MAX_CSV_CHARS) });
+const replyBody = z.object({
+	templateId: z.enum(REPLY_IDS),
+	/** The edited text; null or missing sends the template as filled in. */
+	body: z.string().trim().min(1).max(MAX_REPLY_CHARS).nullable().default(null),
+});
+
+function replyDeps(runtime: OutreachRuntime, now: Date): ReplyDeps {
+	return {
+		config: runtime.config,
+		directory: runtime.directory,
+		now,
+		provider: runtime.provider,
+		store: runtime.store,
+	};
+}
 
 function actorId(c: Context<AppEnv>): string {
 	return (c.get("user") as { id: string }).id;
@@ -265,6 +287,46 @@ export function createAdminOutreach(deps: AdminOutreachDeps = defaultDeps) {
 			});
 		await deps.audit(actor, "outreach.finder", {});
 		return c.json({ ok: true, started: true }, 202);
+	});
+
+	// GTM's approved replies (R1 to R6): the filled-in text, then the send.
+	route.post("/replies/:id/preview", async (c) => {
+		const parsed = replyBody.safeParse(await body(c));
+		if (!parsed.success) {
+			return c.json({ error: "Pick one of the approved replies." }, 400);
+		}
+		const runtime = await deps.runtime();
+		const preview = await previewReply(replyDeps(runtime, deps.now()), {
+			replyId: c.req.param("id"),
+			templateId: parsed.data.templateId,
+		});
+		if (!preview.ok) {
+			return c.json({ error: preview.reason }, 409);
+		}
+		return c.json({ subject: preview.subject, body: preview.body });
+	});
+
+	route.post("/replies/:id/send", async (c) => {
+		const parsed = replyBody.safeParse(await body(c));
+		if (!parsed.success) {
+			return c.json({ error: "Pick one of the approved replies." }, 400);
+		}
+		const runtime = await deps.runtime();
+		const actor = actorId(c);
+		const result = await sendApprovedReply(replyDeps(runtime, deps.now()), {
+			actorId: actor,
+			body: parsed.data.body,
+			replyId: c.req.param("id"),
+			templateId: parsed.data.templateId,
+		});
+		if (!result.ok) {
+			return c.json({ error: result.reason }, 409);
+		}
+		await deps.audit(actor, "outreach.reply_sent", {
+			replyId: c.req.param("id"),
+			templateId: parsed.data.templateId,
+		});
+		return c.json({ ok: true });
 	});
 
 	route.post("/replies/:id/handled", async (c) => {
