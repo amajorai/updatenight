@@ -5,6 +5,7 @@ import { communityFeedRoutes } from "./community-feed-routes.ts";
 import { communityItemRoutes } from "./community-item-routes.ts";
 import { communityProfileRoutes } from "./community-profile-routes.ts";
 import { communityProjectRoutes } from "./community-project-routes.ts";
+import { communityQuickSearchRoutes } from "./community-quick-search.ts";
 import { communitySectionRoutes } from "./community-section-routes.ts";
 
 const community = new Hono<AppEnv>();
@@ -20,5 +21,7 @@ community.route("/", communityEventRoutes);
 community.route("/", communityItemRoutes);
 // How many real entries each section has, for search and the nav.
 community.route("/", communitySectionRoutes);
+// The search of the composer: posts, replies, people and projects.
+community.route("/", communityQuickSearchRoutes);
 
 export { community };
