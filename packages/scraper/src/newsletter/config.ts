@@ -23,7 +23,12 @@
  * - NEWSLETTER_WRITER=ai             "ai" lets the model write the words (with
  *                                    the fixed wording as fallback), "rules"
  *                                    never asks a model
- * - NEWSLETTER_PUBLIC_SITE_URL, NEWSLETTER_PUBLIC_API_URL   where links point
+ * - NEWSLETTER_PUBLIC_SITE_URL, NEWSLETTER_PUBLIC_API_URL   where links point.
+ *                                    The site address falls back to SITE_URL,
+ *                                    the one site address of the server
+ *                                    (packages/env/src/site.ts), so mails
+ *                                    follow a move of the site without a
+ *                                    setting of their own
  * - NEWSLETTER_USESEND_API_KEY       the useSend sending key of the newsletter,
  *                                    scoped to updatenight.com, a key of its
  *                                    own and not the account mail key
@@ -37,6 +42,7 @@
  * and click tracking stays off for the sending domain (it would rewrite our
  * links a second time).
  */
+import { SITE_URL_ENV, serverSiteUrl } from "@updatenight/env/site";
 import type { NewsletterKind } from "@updatenight/types/newsletter";
 
 export interface NewsletterSettings {
@@ -66,7 +72,6 @@ type Env = Record<string, string | undefined>;
 export const NEWSLETTER_USESEND_KEY_ENV = "NEWSLETTER_USESEND_API_KEY";
 export const NEWSLETTER_USESEND_URL_ENV = "USESEND_URL";
 export const NEWSLETTER_WEBHOOK_SECRET_ENV = "NEWSLETTER_EMAIL_WEBHOOK_SECRET";
-export const DEFAULT_SITE_URL = "https://app.updatenight.com";
 export const DEFAULT_API_URL = "https://api.updatenight.com";
 export const DEFAULT_FROM = "Update Night <hello@updatenight.com>";
 export const DEFAULT_REPLY_TO = "hello@updatenight.com";
@@ -200,6 +205,16 @@ function writer(source: Env): "ai" | "rules" {
 	return raw;
 }
 
+// NEWSLETTER_PUBLIC_SITE_URL when it is set, else the server's one site
+// address (SITE_URL, https://app.updatenight.com when unset). A fault names
+// the setting the value came from.
+function siteUrl(source: Env, production: boolean): string {
+	const own = setting(source, "NEWSLETTER_PUBLIC_SITE_URL");
+	return own
+		? newsletterOrigin("NEWSLETTER_PUBLIC_SITE_URL", own, production)
+		: newsletterOrigin(SITE_URL_ENV, serverSiteUrl(source), production);
+}
+
 export function loadNewsletterSettings(
 	source: Env = process.env
 ): NewsletterSettings {
@@ -227,11 +242,7 @@ export function loadNewsletterSettings(
 			max: 20,
 		}),
 		writer: writer(source),
-		siteUrl: newsletterOrigin(
-			"NEWSLETTER_PUBLIC_SITE_URL",
-			setting(source, "NEWSLETTER_PUBLIC_SITE_URL") || DEFAULT_SITE_URL,
-			production
-		),
+		siteUrl: siteUrl(source, production),
 		apiUrl: newsletterOrigin(
 			"NEWSLETTER_PUBLIC_API_URL",
 			setting(source, "NEWSLETTER_PUBLIC_API_URL") || DEFAULT_API_URL,

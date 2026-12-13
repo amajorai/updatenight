@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { DEFAULT_SITE_URL } from "@updatenight/env/site";
 import {
-	DEFAULT_SITE_URL,
 	loadNewsletterSettings,
 	NewsletterConfigError,
 	newsletterOrigin,
@@ -69,6 +69,50 @@ describe("loadNewsletterSettings", () => {
 		expect(settings.siteUrl).toBe(DEFAULT_SITE_URL);
 		expect(settings.weeklyDay).toBe(6);
 		expect(settings.sendPerSecond).toBe(1);
+	});
+
+	it("links to the one site address (SITE_URL) when NEWSLETTER_PUBLIC_SITE_URL is unset", () => {
+		expect(
+			loadNewsletterSettings({
+				NODE_ENV: "production",
+				SITE_URL: "https://updatenight.com/",
+			}).siteUrl
+		).toBe("https://updatenight.com");
+		// A blank setting counts as unset.
+		expect(
+			loadNewsletterSettings({
+				NEWSLETTER_PUBLIC_SITE_URL: "  ",
+				SITE_URL: "https://updatenight.com",
+			}).siteUrl
+		).toBe("https://updatenight.com");
+		// Neither set: the default site address of today.
+		expect(loadNewsletterSettings({ SITE_URL: " " }).siteUrl).toBe(
+			DEFAULT_SITE_URL
+		);
+	});
+
+	it("keeps NEWSLETTER_PUBLIC_SITE_URL first when it is set", () => {
+		expect(
+			loadNewsletterSettings({
+				NEWSLETTER_PUBLIC_SITE_URL: "https://news.example.com",
+				SITE_URL: "https://updatenight.com",
+			}).siteUrl
+		).toBe("https://news.example.com");
+	});
+
+	it("checks a site address from SITE_URL like its own and names SITE_URL", () => {
+		expect(
+			fault({ NODE_ENV: "production", SITE_URL: "http://updatenight.com" })
+		).toBe("SITE_URL must start with https://");
+		expect(fault({ SITE_URL: "https://updatenight.com/news" })).toBe(
+			"SITE_URL must not hold a path"
+		);
+		expect(
+			fault({
+				NEWSLETTER_PUBLIC_SITE_URL: "https://updatenight.com/news",
+				SITE_URL: "https://updatenight.com",
+			})
+		).toBe("NEWSLETTER_PUBLIC_SITE_URL must not hold a path");
 	});
 
 	it("names the setting that is wrong", () => {

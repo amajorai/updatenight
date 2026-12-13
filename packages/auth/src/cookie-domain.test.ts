@@ -1,10 +1,18 @@
-import { afterEach, describe, expect, it, spyOn } from "bun:test";
+import {
+	afterEach,
+	describe,
+	expect,
+	it,
+	setSystemTime,
+	spyOn,
+} from "bun:test";
 import {
 	type CookieDomainSettings,
 	isRegistrableApex,
 	legacyApexCookieClears,
 	sessionCookieDomain,
 } from "./cookie-domain";
+import { createTrustedOrigins } from "./trusted-origins";
 
 // The production setup: the auth server runs under the web app's host.
 const prod: CookieDomainSettings = {
@@ -191,6 +199,11 @@ describe("legacyApexCookieClears", () => {
 		CORS_ORIGIN: "https://app.updatenight.com",
 		NODE_ENV: "production",
 	};
+	// After the switch: the web app on the apex, the auth server unchanged.
+	const atApex: CookieDomainSettings = {
+		...live,
+		CORS_ORIGIN: "https://updatenight.com",
+	};
 
 	it("expires each auth cookie on the apex, once per name", () => {
 		const clears = legacyApexCookieClears(
@@ -211,6 +224,52 @@ describe("legacyApexCookieClears", () => {
 		expect(clears[0]).toContain("Domain=example.co.uk;");
 	});
 
+	it("keeps clearing the apex copies while the web app is on app.updatenight.com", () => {
+		const cookie =
+			"__Secure-better-auth.session_token=a; __Secure-better-auth.session_data=b";
+		const clears = legacyApexCookieClears(live, cookie);
+		expect(clears).toHaveLength(2);
+		for (const clear of clears) {
+			expect(clear).toContain("; Domain=updatenight.com; ");
+			expect(clear).toContain("; Max-Age=0; ");
+		}
+		// The setup with the auth server under the web app's host clears too.
+		expect(legacyApexCookieClears(prod, cookie)).toEqual(clears);
+	});
+
+	it("sends no expiry that could delete the live cookie once the web app is on the apex", () => {
+		const cookie =
+			"__Secure-better-auth.session_token=a; __Secure-better-auth.session_data=b; better-auth.state=c";
+		// The live session cookie is then host-only on updatenight.com, and an
+		// expiry with Domain=updatenight.com names the same cookie (RFC 6265).
+		expect(legacyApexCookieClears(atApex, cookie)).toEqual([]);
+		expect(
+			legacyApexCookieClears(
+				{ ...atApex, CORS_ORIGIN: "https://updatenight.com/" },
+				cookie
+			)
+		).toEqual([]);
+		expect(
+			legacyApexCookieClears(
+				{
+					BETTER_AUTH_URL: "https://api.example.co.uk",
+					CORS_ORIGIN: "https://example.co.uk",
+					NODE_ENV: "production",
+				},
+				"better-auth.session_token=a"
+			)
+		).toEqual([]);
+	});
+
+	it("sends no expiry when the auth server is on the apex", () => {
+		expect(
+			legacyApexCookieClears(
+				{ ...live, BETTER_AUTH_URL: "https://updatenight.com" },
+				"__Secure-better-auth.session_token=a"
+			)
+		).toEqual([]);
+	});
+
 	it("leaves other cookies, development and cookieless requests alone", () => {
 		expect(legacyApexCookieClears(live, "theme=dark; sid=1")).toEqual([]);
 		expect(legacyApexCookieClears(live, undefined)).toEqual([]);
@@ -226,5 +285,48 @@ describe("legacyApexCookieClears", () => {
 				"better-auth.session_token=a"
 			)
 		).toEqual([]);
+	});
+});
+
+// Security condition C1: for 7 days after the switch the auth server still
+// trusts the old address (old mailed links), whatever the cookie clean-up does.
+describe("the switch settings and the old address (C1)", () => {
+	const SWITCH = new Date("2026-12-13T12:30:00.000Z");
+	const DAY = 24 * 60 * 60 * 1000;
+	const OLD = "https://app.updatenight.com";
+	const switchSettings = {
+		BETTER_AUTH_URL: "https://api.updatenight.com",
+		CORS_ORIGIN: "https://updatenight.com",
+		LEGACY_WEB_ORIGIN_UNTIL: new Date(SWITCH.getTime() + 7 * DAY).toISOString(),
+		NODE_ENV: "production",
+	};
+	const request = () =>
+		new Request("https://api.updatenight.com/api/auth/verify-email");
+
+	afterEach(() => setSystemTime());
+
+	it("trusts the old address for exactly 7 days, and sends no apex expiry", () => {
+		setSystemTime(SWITCH);
+		const origins = createTrustedOrigins(switchSettings);
+		expect(
+			legacyApexCookieClears(
+				switchSettings,
+				"__Secure-better-auth.session_token=a"
+			)
+		).toEqual([]);
+
+		expect(origins(request())).toEqual([
+			"https://updatenight.com",
+			"updatenight://",
+			OLD,
+		]);
+		setSystemTime(new Date(SWITCH.getTime() + 7 * DAY - 1));
+		expect(origins(request())).toContain(OLD);
+		setSystemTime(new Date(SWITCH.getTime() + 7 * DAY));
+		expect(origins(request())).toEqual([
+			"https://updatenight.com",
+			"updatenight://",
+		]);
+		expect(warn).not.toHaveBeenCalled();
 	});
 });

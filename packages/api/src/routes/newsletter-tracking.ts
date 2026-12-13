@@ -20,6 +20,7 @@ import {
 	readNewsletterTokenKeys,
 	verifyNewsletterToken,
 } from "@updatenight/db/newsletter-tokens";
+import { serverSiteUrl } from "@updatenight/env/site";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import {
@@ -35,7 +36,6 @@ const NO_REFERRER = "no-referrer";
 const MAX_TOKEN_LENGTH = 200;
 const MAX_EVENT_BYTES = 64 * 1024;
 const GIF_SUFFIX = ".gif";
-const DEFAULT_SITE_URL = "https://app.updatenight.com";
 
 /** The smallest transparent GIF, 43 bytes. */
 export const TRANSPARENT_GIF = Uint8Array.from(
@@ -58,7 +58,7 @@ async function siteUrl(): Promise<string> {
 	try {
 		return loadNewsletterSettings().siteUrl;
 	} catch {
-		return DEFAULT_SITE_URL;
+		return serverSiteUrl();
 	}
 }
 
