@@ -76,11 +76,13 @@ export function FollowStatsView({
 	const firstDay = stats.daily[0]?.date;
 	const started =
 		firstDay && stats.daily.length < stats.days
-			? `Counted from ${new Intl.DateTimeFormat("en-GB", {
+			? `From ${new Intl.DateTimeFormat("en-GB", {
 					day: "numeric",
 					month: "short",
 					timeZone: "UTC",
-				}).format(new Date(`${firstDay}T00:00:00Z`))}, when tracking began.`
+				}).format(
+					new Date(`${firstDay}T00:00:00Z`)
+				)}, the first day with a follow or a view.`
 			: null;
 	// A figure or chart shows only once it has something to count.
 	const hasFollows = stats.daily.some(
