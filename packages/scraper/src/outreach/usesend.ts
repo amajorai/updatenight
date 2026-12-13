@@ -46,7 +46,7 @@ export class UseSendError extends Error {
 	}
 }
 
-type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
+export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
 async function errorFrom(response: Response): Promise<UseSendError> {
 	const body = (await response.json().catch(() => null)) as {

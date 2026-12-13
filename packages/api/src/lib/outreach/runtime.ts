@@ -12,13 +12,10 @@ import {
 } from "@updatenight/scraper/outreach/config";
 import type { OutreachDirectory } from "@updatenight/scraper/outreach/directory";
 import type { FinderSource } from "@updatenight/scraper/outreach/finder";
-import { guardProvider } from "@updatenight/scraper/outreach/kill-switch";
+import { outreachMailProvider } from "@updatenight/scraper/outreach/kill-switch";
 import { createOutreachPageReader } from "@updatenight/scraper/outreach/page-reader";
 import type { OutreachStore } from "@updatenight/scraper/outreach/store";
-import {
-	createUseSendProvider,
-	type MailProvider,
-} from "@updatenight/scraper/outreach/usesend";
+import type { MailProvider } from "@updatenight/scraper/outreach/usesend";
 import { connectedDb } from "../connected-db.ts";
 import { mongoOutreachDirectory } from "./mongo-directory.ts";
 import {
@@ -75,10 +72,8 @@ export async function outreachRuntime(
 		directory,
 		finderSource,
 		pages: createOutreachPageReader(),
-		// Every send through this provider reads the kill switch first.
-		provider: config.usesend
-			? guardProvider(createUseSendProvider(config.usesend), { config, store })
-			: null,
+		// useSend only, and every send reads the kill switch first.
+		provider: outreachMailProvider({ config, store }),
 		store,
 	};
 }

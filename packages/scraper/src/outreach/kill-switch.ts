@@ -8,7 +8,11 @@
 import type { OutreachRuntimeConfig } from "./config.ts";
 import type { OutreachStore } from "./store.ts";
 import type { OutreachState } from "./types.ts";
-import type { MailProvider } from "./usesend.ts";
+import {
+	createUseSendProvider,
+	type FetchLike,
+	type MailProvider,
+} from "./usesend.ts";
 
 export const NOT_APPROVED_REASON = "the first send is not approved yet";
 export const KILL_SWITCH_REASON = "kill switch is on";
@@ -58,4 +62,25 @@ export function guardProvider(
 			return await provider.send(email);
 		},
 	};
+}
+
+/**
+ * The only mail provider outreach has: our useSend server with the kill
+ * switch in front, or null while either useSend value is missing. There is
+ * no other provider and no fallback, so outreach mail never goes through
+ * Resend.
+ */
+export function outreachMailProvider(input: {
+	config: Pick<OutreachRuntimeConfig, "sendingApproved" | "usesend">;
+	fetchImpl?: FetchLike;
+	store: Pick<OutreachStore, "getState">;
+}): MailProvider | null {
+	const { config, fetchImpl, store } = input;
+	if (!config.usesend) {
+		return null;
+	}
+	return guardProvider(
+		createUseSendProvider({ ...config.usesend, fetchImpl }),
+		{ config, store }
+	);
 }
