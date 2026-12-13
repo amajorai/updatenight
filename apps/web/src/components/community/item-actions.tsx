@@ -16,20 +16,27 @@ import {
 	setItemReaction,
 	useItemReaction,
 } from "@/src/lib/item-reactions";
-import { POST_ACTION, ReplyLink, ROW_ACTIONS } from "./thread/post-actions";
+import type { ShareSubject } from "@/src/lib/share/captions";
+import {
+	ItemShareButton,
+	POST_ACTION,
+	ReplyLink,
+	ROW_ACTIONS,
+} from "./thread/post-actions";
 import { loginHref, REPLIES_ID } from "./thread/thread-model";
 
 /**
  * Like and reply on a news story or a catalog entry, as on a post: the
  * heart with its count, and the reply bubble with its count, which opens
  * the replies on the item's own page. Saved on the server against the
- * story or entry.
+ * story or entry. Given a `share` subject, a share button follows.
  */
 export function ItemActions({
 	authenticated,
 	href,
 	id,
 	returnTo = "/",
+	share,
 	type,
 }: {
 	authenticated: boolean;
@@ -38,6 +45,8 @@ export function ItemActions({
 	id: string;
 	/** Where a visitor comes back to after signing in to like. */
 	returnTo?: string;
+	/** What the share button shares; no button without it. */
+	share?: ShareSubject;
 	type: ReactionItemType;
 }) {
 	const router = useRouter();
@@ -103,6 +112,7 @@ export function ItemActions({
 				href={`${href}#${REPLIES_ID}`}
 				onOpen={() => recordSignal("open", { id, type })}
 			/>
+			{share && <ItemShareButton subject={share} />}
 		</div>
 	);
 }
