@@ -59,6 +59,14 @@ function useCardFile(
 	return file;
 }
 
+/**
+ * Card and caption: one column on phones that is never wider than the drawer
+ * (so the pill row scrolls sideways inside it), card left and caption right
+ * from 640px.
+ */
+export const STUDIO_GRID =
+	"grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:items-start sm:gap-6";
+
 /** A caption network as the share counter knows it: plain text is a copy. */
 function eventNetwork(network: CaptionNetwork): ShareEventNetwork {
 	return network === "plain" ? "copy" : network;
@@ -119,7 +127,7 @@ export function ShareStudio({
 					</CredenzaDescription>
 				</CredenzaHeader>
 
-				<div className="grid gap-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:items-start sm:gap-6">
+				<div className={STUDIO_GRID}>
 					{card === "failed" ? (
 						<p className="rounded-xl bg-frame px-4 py-6 text-center text-[13px] text-foreground/55">
 							The image did not load. The captions and link still work.
