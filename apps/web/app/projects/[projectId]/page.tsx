@@ -26,6 +26,7 @@ import { PageShare } from "@/src/components/share/page-share";
 import { projectHasContent } from "@/src/lib/community-sections";
 import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
 import { serverFetch } from "@/src/lib/server-api";
+import { projectShareSubject } from "@/src/lib/share/subjects";
 import { NO_INDEX } from "@/src/lib/site";
 
 const getProject = cache(
@@ -157,6 +158,7 @@ export default async function ProjectPage({
 						<PageShare
 							kind="project"
 							path={`/projects/${encodeURIComponent(projectId)}`}
+							studio={projectShareSubject({ ...project, id: projectId })}
 							tagline={project.tagline}
 							title={project.title}
 							triggerClassName="h-10"

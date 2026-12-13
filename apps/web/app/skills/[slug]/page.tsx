@@ -11,6 +11,7 @@ import { ListingShareExtras } from "@/src/components/share/listing-share-extras"
 import { PageShare } from "@/src/components/share/page-share";
 import { fetchEntryDetail } from "@/src/lib/fetch-entry-detail";
 import { catalogEntryJsonLd } from "@/src/lib/json-ld";
+import { entryShareSubject } from "@/src/lib/share/subjects";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 export async function generateMetadata({
@@ -76,6 +77,7 @@ export default async function SkillPage({
 								kind="skill"
 								learnEntryId={String(entry._id)}
 								path={`/skills/${entry.slug}`}
+								studio={entryShareSubject("skill", entry)}
 								tagline={entry.tagline}
 								title={entry.name}
 								triggerClassName={ENTRY_SHARE}
