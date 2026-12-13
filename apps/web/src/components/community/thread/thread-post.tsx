@@ -21,7 +21,7 @@ import {
 	ViewCount,
 } from "./post-actions";
 import { PostMenu } from "./post-menu";
-import { postPath, REPLY_EVENT, THREAD_LINE } from "./thread-model";
+import { postPath, requestReply, THREAD_LINE } from "./thread-model";
 
 /** Who reads the thread: null for a visitor. */
 export interface ThreadViewer {
@@ -63,10 +63,12 @@ function useOpenOnTap(href: string, enabled: boolean) {
 	};
 }
 
-/** The reply button of the focused post brings the reply box up. */
-function askForReply(event: MouseEvent<HTMLAnchorElement>) {
-	event.preventDefault();
-	window.dispatchEvent(new Event(REPLY_EVENT));
+/** On a page with the composer dock, a reply button brings the dock up. */
+function askForReply(post: CommunityPost) {
+	return (event: MouseEvent<HTMLAnchorElement>) => {
+		event.preventDefault();
+		requestReply({ handle: post.author.handle, id: post.id });
+	};
 }
 
 /** The place of a post that was deleted or is hidden, in its thread. */
@@ -161,6 +163,7 @@ export function ThreadPost({
 	line = false,
 	onGone,
 	post,
+	replyInDock = false,
 	variant,
 	viewer,
 }: {
@@ -171,11 +174,18 @@ export function ThreadPost({
 	/** The post was deleted or reported here. */
 	onGone?: () => void;
 	post: CommunityPost;
+	/**
+	 * The page has the composer dock: the reply button answers this post in
+	 * the dock instead of opening the post's page. Always so for the focused
+	 * post.
+	 */
+	replyInDock?: boolean;
 	variant: ThreadPostVariant;
 	viewer: ThreadViewer | null;
 }) {
 	const href = postPath(post.id);
 	const focused = variant === "focused";
+	const inDock = focused || replyInDock;
 	const small = variant === "nested";
 	const like = usePostLike(post, viewer !== null, href);
 	const openOnTap = useOpenOnTap(href, !(focused || post.gone));
@@ -264,8 +274,8 @@ export function ThreadPost({
 					<LikeButton like={like} />
 					<ReplyLink
 						count={post.replyCount}
-						href={focused ? "#reply" : href}
-						onOpen={focused ? askForReply : undefined}
+						href={inDock ? "#reply" : href}
+						onOpen={inDock ? askForReply(post) : undefined}
 					/>
 					<ViewCount count={post.viewCount} />
 					<PostShareButton post={post} />

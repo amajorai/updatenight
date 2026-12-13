@@ -21,7 +21,7 @@ function pageAbove(result: PostThreadResult): string {
 /**
  * A post's own page, as Threads and X lay it out: what it answers above it
  * joined by the thread line, the post itself a little larger, then its
- * replies with the reply box.
+ * replies, with the floating composer to answer them.
  */
 export function PostThreadView({
 	result,
@@ -81,8 +81,15 @@ export function PostThreadView({
 			<div className="mt-3 border-border border-t pt-5 max-[768px]:pt-3" />
 			<ThreadReplies
 				initial={result.replies}
-				label={`@${post.author.handle}`}
 				onSent={counted}
+				place={{
+					focused: {
+						handle: post.author.handle,
+						id: post.id,
+						isReply: post.type === "reply",
+					},
+					kind: "post",
+				}}
 				returnTo={path}
 				source={{ id: post.id, kind: "post" }}
 				viewer={viewer}

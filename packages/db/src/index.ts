@@ -78,7 +78,10 @@ export { Campaign } from "./models/campaign.model.ts";
 export { Candidate } from "./models/candidate.model.ts";
 export { Collection } from "./models/collection.model.ts";
 export type { CommunityPostRecord } from "./models/community-post.model.ts";
-export { CommunityPost } from "./models/community-post.model.ts";
+export {
+	COMMUNITY_POST_TEXT_INDEX,
+	CommunityPost,
+} from "./models/community-post.model.ts";
 export type { ContentViewKind } from "./models/content-view.model.ts";
 export {
 	CONTENT_VIEW_KINDS,

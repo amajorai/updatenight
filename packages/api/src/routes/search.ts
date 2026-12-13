@@ -19,38 +19,11 @@ import {
 	getOrCreatePersonalOrg,
 	getUserTier,
 } from "../lib/quota.ts";
+import { searchLimited } from "../lib/search-limit-answer.ts";
 import { logSearchFailure, semanticSearchReady } from "../lib/search-mode.ts";
 import type { AppEnv } from "../types.ts";
 
 const search = new Hono<AppEnv>();
-
-type LimitReason =
-	| "anonymous_limit"
-	| "daily_limit"
-	| "global_budget"
-	| "rate_limit";
-
-const LIMIT_MESSAGES: Record<LimitReason, string> = {
-	anonymous_limit:
-		"Search limit for visitors reached. Sign in for a higher limit or try again later.",
-	daily_limit: "Daily search limit of your plan reached.",
-	global_budget:
-		"Search for visitors is busy right now. Sign in or try again later.",
-	rate_limit: "Too many searches in a short time. Try again in a minute.",
-};
-
-// The one answer of a limited search: 429 with a reason a client can act on.
-function limited(
-	c: Context<AppEnv>,
-	reason: LimitReason,
-	retryAfterSeconds: number
-) {
-	c.header("Retry-After", String(retryAfterSeconds));
-	return c.json(
-		{ error: LIMIT_MESSAGES[reason], reason, retryAfterSeconds },
-		429
-	);
-}
 
 type SearchMode = "keyword" | "semantic";
 type EntryRow = Record<string, unknown>;
@@ -152,7 +125,7 @@ async function chargeSemanticSearch(
 		const decision = await consumeQuota(orgId, tier, "search");
 		return decision.allowed
 			? null
-			: limited(c, "daily_limit", decision.retryAfterSeconds);
+			: searchLimited(c, "daily_limit", decision.retryAfterSeconds);
 	}
 	// Visitor: a limit per address. The address comes from the same helper
 	// as the other public writes.
@@ -160,7 +133,7 @@ async function chargeSemanticSearch(
 		await admitAnonymousSearch(publicWriteIdentity(c.req.raw.headers, null));
 	} catch (error) {
 		if (error instanceof SearchLimitError) {
-			return limited(c, error.reason, error.retryAfterSeconds);
+			return searchLimited(c, error.reason, error.retryAfterSeconds);
 		}
 		throw error;
 	}
@@ -192,7 +165,7 @@ async function semanticAnswer(
 		});
 	} catch (error) {
 		if (error instanceof SearchLimitError) {
-			return limited(c, error.reason, error.retryAfterSeconds);
+			return searchLimited(c, error.reason, error.retryAfterSeconds);
 		}
 		// The text of the query is kept out of the log.
 		logSearchFailure(
@@ -320,7 +293,7 @@ search.post(
 			);
 		} catch (error) {
 			if (error instanceof SearchLimitError) {
-				return limited(c, error.reason, error.retryAfterSeconds);
+				return searchLimited(c, error.reason, error.retryAfterSeconds);
 			}
 			throw error;
 		}

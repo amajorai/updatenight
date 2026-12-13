@@ -185,3 +185,42 @@ export interface PublicPersonResult {
 	/** The person's latest replies, each under the post it answers. */
 	replies: ProfileReply[];
 }
+
+/** A person in the composer's quick search: never an email or a user id. */
+export interface QuickSearchPerson {
+	handle: string;
+	image?: string | null;
+	name: string;
+}
+
+/** A post in the composer's quick search, as a short excerpt. */
+export interface QuickSearchPost {
+	author: QuickSearchPerson;
+	createdAt: string;
+	excerpt: string;
+	id: string;
+}
+
+/** A reply in the composer's quick search. */
+export interface QuickSearchReply extends QuickSearchPost {
+	/** First line of the post it answers, max 60 chars. */
+	onTitle: string;
+}
+
+/** A catalog project in the composer's quick search. */
+export interface QuickSearchProject {
+	href: string;
+	id: string;
+	logo?: string | null;
+	name: string;
+	stars?: number;
+}
+
+/** The answer of GET /api/community/quick-search: at most 3 rows a group. */
+export interface QuickSearchResult {
+	people: QuickSearchPerson[];
+	posts: QuickSearchPost[];
+	projects: QuickSearchProject[];
+	q: string;
+	replies: QuickSearchReply[];
+}
