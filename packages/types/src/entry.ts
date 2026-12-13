@@ -1,3 +1,5 @@
+import type { ItemOrigin } from "./origin.ts";
+
 export const ENTRY_KINDS = ["tool", "skill", "mcp"] as const;
 export const COMPONENT_ENTRY_KINDS = [
 	"component-library",
@@ -198,6 +200,11 @@ export interface Entry {
 	kind: CatalogEntryKind;
 	name: string;
 	ogImage?: string;
+	/**
+	 * Public lists and the detail page: "curated" when a person picked the
+	 * entry, "auto" when the automation found it. `source` is never sent.
+	 */
+	origin?: ItemOrigin;
 	parentLibraryId?: string;
 	priceEstimate?: string;
 	pricing: PricingTier;

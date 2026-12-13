@@ -18,6 +18,7 @@ import {
 	outletName,
 	outletPictureUrl,
 } from "@/src/components/news/outlet-link";
+import { OriginMark } from "@/src/components/origin-mark";
 import { TimeAgo } from "@/src/components/time-ago";
 import { useCardSignals } from "@/src/lib/for-you-signals";
 import { storyMedia } from "@/src/lib/media";
@@ -136,6 +137,7 @@ export function FeedNewsCard({
 				<div className={FEED_ROW_HEAD}>
 					<OutletLink className="font-semibold text-foreground" story={story} />
 					<NewsMark />
+					<OriginMark origin={story.origin} variant="pill" />
 					<TimeAgo
 						className="text-[14px] text-foreground/45"
 						value={story.postedAt}

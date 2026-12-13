@@ -1,3 +1,4 @@
+import type { ItemOrigin } from "@updatenight/types/origin";
 import { usableLibraryShots } from "@/src/components/library-shots";
 import {
 	type DiscoveryEntry,
@@ -49,6 +50,8 @@ export interface ApiEntry {
 	library?: Partial<ComponentLibraryRef> | null;
 	name: string;
 	ogImage?: string;
+	/** "curated" when a person picked it, "auto" when the automation found it. */
+	origin?: ItemOrigin;
 	/** Component libraries: photos of their components' live demos. */
 	previewShots?: DiscoveryEntry["libraryShots"];
 	pricing: DiscoveryEntry["pricing"];
@@ -149,6 +152,7 @@ export function toEntry(e: ApiEntry): DiscoveryEntry {
 		sponsored: e.sponsored ?? false,
 		featured: e.featured ?? false,
 		brand: entryMaker(e),
+		origin: e.origin,
 	};
 }
 

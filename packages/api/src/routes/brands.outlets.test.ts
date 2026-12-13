@@ -259,7 +259,7 @@ describe("the stories of a publisher", () => {
 				{
 					limit: 24,
 					select:
-						"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters image media brandId",
+						"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters image media source.kind brandId",
 					skip: 0,
 					sort: { postedAt: -1 },
 				},

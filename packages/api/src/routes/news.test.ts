@@ -118,6 +118,7 @@ describe("public news list payload and bounds", () => {
 				"category",
 				"postedAt",
 				"sentiment",
+				"source.kind",
 				"sourceName",
 				"sourceUrl",
 				"summary",

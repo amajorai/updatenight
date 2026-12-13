@@ -48,6 +48,7 @@ export function toEntry(raw: ApiEntry): DiscoveryEntry {
 		slug: raw.slug,
 		sponsored: raw.sponsored ?? false,
 		tagline: raw.tagline,
+		origin: raw.origin,
 	};
 }
 

@@ -3,6 +3,7 @@ import type {
 	ComponentPreview,
 	PricingTier,
 } from "@updatenight/types";
+import type { ItemOrigin } from "@updatenight/types/origin";
 import { resolveEntryHref } from "@updatenight/ui/components/entry-card";
 import {
 	type GithubRepoRef,
@@ -123,6 +124,8 @@ export interface DiscoveryEntry {
 	/** A publisher's published news stories, shown on its card when any. */
 	newsCount?: number;
 	ogImage?: string;
+	/** "curated" when a person picked it, "auto" when the automation found it. */
+	origin?: ItemOrigin;
 	pricing: PricingTier;
 	screenshots?: string[];
 	/** When the community shared the entry (ISO date). */

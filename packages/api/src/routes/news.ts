@@ -2,6 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { NEWS_CATEGORIES } from "@updatenight/types/news";
 import { Hono } from "hono";
 import { z } from "zod";
+import { ITEM_ORIGINS, originFilter } from "../lib/item-origin.ts";
 import { planKeywordSearch, TEXT_SCORE } from "../lib/keyword-search.ts";
 import {
 	NEWS_ITEM_SELECT,
@@ -86,11 +87,13 @@ news.get(
 			q: z.string().max(500).optional(),
 			fields: z.enum(["list", "full"]).default("list"),
 			category: z.enum(NEWS_CATEGORIES).optional(),
+			// "curated": stories a person shared; "auto": the automation's finds.
+			origin: z.enum(ITEM_ORIGINS).optional(),
 		})
 	),
 	async (c) => {
 		const query = c.req.valid("query");
-		const { page, limit, fields, category } = query;
+		const { page, limit, fields, category, origin } = query;
 		// A blank `q` is no search: the list is returned as without it.
 		const q = query.q?.trim() ? query.q : undefined;
 		const days = query.days ?? (q === undefined ? DEFAULT_DAYS : null);
@@ -99,6 +102,7 @@ news.get(
 			...PUBLISHED,
 			...(days === null ? {} : postedSince(days)),
 			...(category ? { category } : {}),
+			...originFilter(origin),
 		};
 		if (q !== undefined) {
 			// A search costs more than the list, so it shares the plain limit
@@ -150,16 +154,18 @@ news.get(
 		"query",
 		z.object({
 			days: z.coerce.number().int().min(1).max(3650).optional(),
+			origin: z.enum(ITEM_ORIGINS).optional(),
 		})
 	),
 	async (c) => {
-		const { days } = c.req.valid("query");
+		const { days, origin } = c.req.valid("query");
 		const { News } = await import("@updatenight/db");
 		const rows = (await News.aggregate([
 			{
 				$match: {
 					...PUBLISHED,
 					...(days === undefined ? {} : postedSince(days)),
+					...originFilter(origin),
 					category: { $in: [...NEWS_CATEGORIES] },
 				},
 			},

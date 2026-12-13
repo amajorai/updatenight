@@ -1,4 +1,6 @@
 import type { NewsOutlet } from "@updatenight/types/news";
+import type { ItemOrigin } from "@updatenight/types/origin";
+import { withOrigin } from "./item-origin.ts";
 import { brandFinder, brandsOfRows } from "./row-brands.ts";
 
 /** What a story shows of its outlet: the fields of NewsOutlet. */
@@ -17,8 +19,12 @@ interface LinkedStory {
 	brandId?: unknown;
 }
 
-/** A story as the public lists answer it: the outlet, never its reference. */
-export type StoryWithOutlet<Story> = Omit<Story, "brandId"> & {
+/**
+ * A story as the public lists answer it: the outlet, never its reference,
+ * and its `origin` in place of the internal `source`.
+ */
+export type StoryWithOutlet<Story> = Omit<Story, "brandId" | "source"> & {
+	origin?: ItemOrigin;
 	outlet?: NewsOutlet;
 };
 
@@ -40,7 +46,8 @@ export function withOutletsFrom<Story extends LinkedStory>(
 	brands: readonly OutletBrandRow[]
 ): StoryWithOutlet<Story>[] {
 	const outletOf = brandFinder(brands, toOutlet);
-	return stories.map(({ brandId, ...story }) => {
+	return stories.map(({ brandId, ...stored }) => {
+		const story = withOrigin(stored) as StoryWithOutlet<Story>;
 		const outlet = outletOf(brandId);
 		return outlet ? { ...story, outlet } : story;
 	});

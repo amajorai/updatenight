@@ -31,6 +31,9 @@
     "./landings": {
       "default": "./src/landings.ts"
     },
+    "./origin": {
+      "default": "./src/origin.ts"
+    },
     "./news": {
       "default": "./src/news.ts"
     },

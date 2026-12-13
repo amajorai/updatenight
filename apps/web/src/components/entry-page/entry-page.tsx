@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { EntryHeader } from "@/src/components/entry-page/entry-header";
 import type { OverflowItem } from "@/src/components/entry-page/overflow-row";
 import { ImageCarousel } from "@/src/components/image-carousel";
+import { OriginMark } from "@/src/components/origin-mark";
 import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
 import type { EntryDetail } from "@/src/lib/fetch-entry-detail";
 import { categoryChipHref } from "@/src/lib/seo/landings";
@@ -79,6 +80,17 @@ function Facts({ entry }: { entry: EntryDetail }) {
 	}
 	if (entry.priceEstimate) {
 		rows.push(["Cost", entry.priceEstimate]);
+	}
+	if (entry.origin) {
+		rows.push([
+			"Found by",
+			<OriginMark
+				className="justify-end"
+				key="o"
+				origin={entry.origin}
+				variant="full"
+			/>,
+		]);
 	}
 	if (entry.publishedAt) {
 		rows.push(["Added", MONTH.format(new Date(entry.publishedAt))]);

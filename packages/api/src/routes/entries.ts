@@ -21,6 +21,7 @@ import {
 	type EntryListPage,
 	entryListSort,
 } from "../lib/entry-list-query.ts";
+import { ITEM_ORIGINS, withOrigin } from "../lib/item-origin.ts";
 import { withComponentCounts, withLibraryStats } from "../lib/library-stats.ts";
 import {
 	PublicWriteLimitError,
@@ -124,6 +125,8 @@ entries.get(
 			pricing: z.string().max(50).optional(),
 			// "real" keeps only entries with a real picture (no GitHub preview).
 			picture: z.enum(["real"]).optional(),
+			// "curated": entries a person picked; "auto": the automation's finds.
+			origin: z.enum(ITEM_ORIGINS).optional(),
 			q: z.string().max(500).optional(),
 			tags: z.string().max(500).optional(),
 			page: z.coerce.number().int().min(1).max(1_000_000).default(1),
@@ -149,6 +152,7 @@ entries.get(
 			componentLibrarySlug: librarySlug,
 			hideComponents: params.includeComponents !== "true",
 			kind: params.kind,
+			origin: params.origin,
 			picture: params.picture,
 			pricing: params.pricing,
 			q: params.q,
@@ -195,13 +199,21 @@ entries.get(
 entries.get("/:kind/:slug", async (c) => {
 	const { kind, slug } = c.req.param();
 	const { Brand, Entry } = await import("@updatenight/db");
-	const entry = await Entry.findOne({ kind, slug, status: "published" })
+	const stored = await Entry.findOne({ kind, slug, status: "published" })
 		.select(ENTRY_DETAIL_EXCLUDED_FIELDS)
 		.lean();
-	if (!entry) {
+	if (!stored) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	const { brandId } = entry as { brandId?: unknown };
+	// `origin` ("curated" or "auto") in place of the internal `source`.
+	const entry = withOrigin(
+		stored as unknown as {
+			_id: unknown;
+			brandId?: unknown;
+			source?: { kind?: string };
+		}
+	);
+	const { brandId } = entry;
 	const maker = brandId
 		? ((await Brand.findById(brandId)
 				.select(ENTRY_BRAND_FIELDS)
@@ -210,9 +222,7 @@ entries.get("/:kind/:slug", async (c) => {
 	// The same shape of a maker as in the lists; null when there is none.
 	const brand = maker ? toEntryBrand(maker) : null;
 	if (kind === "component-library") {
-		const components = await publishedLibraryComponents(
-			(entry as { _id: unknown })._id
-		);
+		const components = await publishedLibraryComponents(entry._id);
 		return c.json({
 			...entry,
 			brand,

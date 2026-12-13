@@ -1,4 +1,6 @@
 import type { CatalogEntryKind } from "@updatenight/types/entry";
+import type { ItemOrigin } from "@updatenight/types/origin";
+import { originFilter } from "./item-origin.ts";
 import { pageSkip } from "./paged-find.ts";
 
 export interface EntryListFilters {
@@ -10,6 +12,8 @@ export interface EntryListFilters {
 	 */
 	hideComponents?: boolean;
 	kind?: CatalogEntryKind;
+	/** "curated": entries a person picked; "auto": the automation's finds. */
+	origin?: ItemOrigin;
 	/**
 	 * "real": only entries whose picture is a real image, not GitHub's
 	 * generated link preview. Galleries use it to lead with pictures.
@@ -34,16 +38,21 @@ export interface EntryListPage {
 }
 
 /**
- * Fields a catalog list response carries by default. Every field here is read
+ * Fields a catalog list response carries by default. `source.kind` is read
+ * only to answer the entry's `origin`; `source` itself is never sent. Every
+ * other field here is read
  * by at least one list caller (web, CLI, native, MCP). Heavy fields such as
  * `body` and `screenshots` and internal fields need `fields=full`.
  */
 export const ENTRY_LIST_FIELDS =
-	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage logo sponsored featured status brandId publishedAt sharedAt parentLibraryId componentLibrarySlug componentSlug componentPreview componentChangedAt github.changedAt github.pushedAt github.stars";
+	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage logo sponsored featured status brandId publishedAt sharedAt parentLibraryId componentLibrarySlug componentSlug componentPreview componentChangedAt github.changedAt github.pushedAt github.stars source.kind";
 
-/** Internal fields the public detail response leaves out. */
+/**
+ * Internal fields the public detail response leaves out. `source.kind` stays
+ * only to answer the entry's `origin`, and is dropped before sending.
+ */
 export const ENTRY_DETAIL_EXCLUDED_FIELDS =
-	"-source -addedBy -aiModel -aiProcessed -aiProcessedAt -componentSyncNote -github.error";
+	"-source.ref -addedBy -aiModel -aiProcessed -aiProcessedAt -componentSyncNote -github.error";
 
 /** GitHub's generated link previews: text cards, not real pictures. */
 export const GITHUB_PREVIEW_IMAGE = /^https:\/\/opengraph\.githubassets\.com\//;
@@ -57,7 +66,10 @@ const splitFilterValues = (value: string): string[] =>
 export const buildEntryListFilter = (
 	filters: EntryListFilters
 ): Record<string, unknown> => {
-	const filter: Record<string, unknown> = { status: "published" };
+	const filter: Record<string, unknown> = {
+		status: "published",
+		...originFilter(filters.origin),
+	};
 
 	if (filters.kind) {
 		filter.kind = filters.kind;

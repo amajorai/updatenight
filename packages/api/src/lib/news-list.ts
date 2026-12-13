@@ -12,9 +12,13 @@ type Filter = Record<string, unknown>;
 // Only published news are ever returned or counted by the public routes.
 export const PUBLISHED_NEWS: Filter = { status: "published" };
 
-/** Fields a news list item carries by default; `fields=full` returns all. */
+/**
+ * Fields a news list item carries by default; `fields=full` returns all.
+ * `source.kind` is read only to answer the story's `origin`; `source` itself
+ * is never sent.
+ */
 export const NEWS_LIST_FIELDS =
-	"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters image media";
+	"title summary sourceUrl sourceName postedAt topics category sentiment whyItMatters image media source.kind";
 
 // What a list query reads: the list fields and the reference to the outlet,
 // which the answer swaps for the outlet's profile.

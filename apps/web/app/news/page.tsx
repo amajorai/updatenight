@@ -1,3 +1,4 @@
+import type { ItemOrigin } from "@updatenight/types/origin";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Newspaper } from "lucide-react";
 import { InfiniteList } from "@/src/components/infinite-list";
@@ -10,6 +11,7 @@ import {
 import {
 	type NewsCategoryCount,
 	NewsFilters,
+	NewsOriginSwitch,
 	newsHref,
 } from "@/src/components/news/news-filters";
 import { NewsTopStories } from "@/src/components/news/news-top-stories";
@@ -22,6 +24,7 @@ import {
 	NEWS_DAYS,
 	NEWS_PAGE_SIZE,
 	newsCategory,
+	newsOrigin,
 } from "@/src/lib/news-list";
 import { splitTopStories } from "@/src/lib/news-top";
 import { newsListMetadata } from "@/src/lib/seo/pages";
@@ -38,14 +41,15 @@ interface NewsPageData {
 
 async function fetchNews(
 	category: string | undefined,
-	page: number
+	page: number,
+	origin: ItemOrigin | undefined
 ): Promise<NewsPageData | null> {
 	try {
 		const [list, counts] = await Promise.all([
-			fetchNewsPage(category, page),
+			fetchNewsPage(category, page, origin),
 			// The filter is extra: the page still shows the news without it.
 			serverFetch<{ items: NewsCategoryCount[] }>(
-				`/api/news/categories?days=${NEWS_DAYS}`
+				`/api/news/categories?days=${NEWS_DAYS}${origin ? `&origin=${origin}` : ""}`
 			).catch(() => ({ items: [] })),
 		]);
 		return {
@@ -62,12 +66,13 @@ async function fetchNews(
 export default async function NewsPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ category?: string; page?: string }>;
+	searchParams: Promise<{ category?: string; origin?: string; page?: string }>;
 }) {
 	const params = await searchParams;
 	const category = newsCategory(params.category);
+	const origin = newsOrigin(params.origin);
 	const page = listPage(params.page);
-	const data = await fetchNews(category, page);
+	const data = await fetchNews(category, page, origin);
 	if (!data) {
 		return <ListingError title="News" />;
 	}
@@ -79,9 +84,18 @@ export default async function NewsPage({
 
 	return (
 		<PageShell>
-			<PageHeader className="mb-7" title="News" />
+			<PageHeader
+				actions={<NewsOriginSwitch category={category} origin={origin} />}
+				className="mb-7"
+				title="News"
+			/>
 			{categories.length > 0 && (
-				<NewsFilters active={category} categories={categories} total={all} />
+				<NewsFilters
+					active={category}
+					categories={categories}
+					origin={origin}
+					total={all}
+				/>
 			)}
 
 			{stories.length === 0 ? (
@@ -99,8 +113,8 @@ export default async function NewsPage({
 					)}
 					<InfiniteList
 						className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3"
-						loadPage={loadNewsPage.bind(null, category)}
-						nextHref={newsHref(category, page + 1)}
+						loadPage={loadNewsPage.bind(null, category, origin)}
+						nextHref={newsHref(category, page + 1, origin)}
 						noun="news"
 						page={page}
 						pages={Math.ceil(total / NEWS_PAGE_SIZE)}

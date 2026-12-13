@@ -73,6 +73,16 @@
           }
         },
         {
+          "name": "origin",
+          "in": "query",
+          "required": false,
+          "description": "`curated` keeps only items a person picked, `auto` only what Update Night's automation found.",
+          "schema": {
+            "type": "string",
+            "enum": ["curated", "auto"]
+          }
+        },
+        {
           "name": "category",
           "in": "query",
           "required": false,

@@ -1,3 +1,5 @@
+import type { ItemOrigin } from "./origin.ts";
+
 export type NewsStatus = "draft" | "published";
 
 export type NewsSourceKind =
@@ -88,6 +90,11 @@ export interface NewsItem {
 	 * stored before stories had more than one; `image` is then the only one.
 	 */
 	media?: NewsMedia[];
+	/**
+	 * Public lists and the story page: "curated" when a person shared the
+	 * story, "auto" when the news automation found it. `source` is never sent.
+	 */
+	origin?: ItemOrigin;
 	/** Unset when the story's address names no outlet, or before it is linked. */
 	outlet?: NewsOutlet;
 	postedAt: Date;

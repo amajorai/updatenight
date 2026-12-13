@@ -1,7 +1,9 @@
 import type { NewsMedia } from "@updatenight/types/news";
+import type { ItemOrigin } from "@updatenight/types/origin";
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import { cn } from "@updatenight/ui/lib/utils";
 import Image from "next/image";
+import { OriginMark } from "@/src/components/origin-mark";
 import { TimeAgo } from "@/src/components/time-ago";
 import { storyMedia } from "@/src/lib/media";
 import { NEWS_CATEGORY_LABELS, withRef } from "@/src/lib/news";
@@ -19,6 +21,8 @@ export interface NewsStory extends StorySource {
 	image?: string;
 	/** Every picture and video of the story; older stories have only `image`. */
 	media?: NewsMedia[];
+	/** "curated" when a person shared it, "auto" when the automation found it. */
+	origin?: ItemOrigin;
 	postedAt: string;
 	summary: string;
 	title: string;
@@ -92,6 +96,12 @@ function StoryMeta({
 			/>
 			<span aria-hidden="true">·</span>
 			<TimeAgo value={story.postedAt} />
+			{story.origin && (
+				<>
+					<span aria-hidden="true">·</span>
+					<OriginMark origin={story.origin} />
+				</>
+			)}
 		</p>
 	);
 }

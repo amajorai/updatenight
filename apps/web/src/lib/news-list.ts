@@ -1,3 +1,4 @@
+import type { ItemOrigin } from "@updatenight/types/origin";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
 import { serverFetch } from "@/src/lib/server-api";
@@ -17,10 +18,16 @@ export function newsCategory(value: unknown): string | undefined {
 		: undefined;
 }
 
+/** "curated" or "auto" when the value is one, else undefined (all news). */
+export function newsOrigin(value: unknown): ItemOrigin | undefined {
+	return value === "curated" || value === "auto" ? value : undefined;
+}
+
 /** One page of the news list, newest first. Throws when the API fails. */
 export function fetchNewsPage(
 	category: string | undefined,
-	page: number
+	page: number,
+	origin?: ItemOrigin
 ): Promise<{ items: NewsStory[]; total: number }> {
 	const query = new URLSearchParams({
 		days: String(NEWS_DAYS),
@@ -29,6 +36,9 @@ export function fetchNewsPage(
 	});
 	if (category) {
 		query.set("category", category);
+	}
+	if (origin) {
+		query.set("origin", origin);
 	}
 	return serverFetch<{ items: NewsStory[]; total: number }>(
 		`/api/news?${query}`

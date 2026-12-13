@@ -1,4 +1,6 @@
 import type { EntryBrand } from "@updatenight/types/entry";
+import type { ItemOrigin } from "@updatenight/types/origin";
+import { withOrigin } from "./item-origin.ts";
 import { brandFinder, brandsOfRows } from "./row-brands.ts";
 
 /** What an entry shows of its maker: the fields of EntryBrand. */
@@ -18,8 +20,14 @@ interface OwnedEntry {
 	brandId?: unknown;
 }
 
-/** An entry as the lists answer it: with its maker when it has one. */
-export type EntryWithBrand<Entry> = Entry & { brand?: EntryBrand };
+/**
+ * An entry as the lists answer it: with its maker when it has one, and its
+ * `origin` in place of the internal `source`.
+ */
+export type EntryWithBrand<Entry> = Entry & {
+	brand?: EntryBrand;
+	origin?: ItemOrigin;
+};
 
 /** The one shape of a maker, in the entry lists and in the entry detail. */
 export function toEntryBrand(brand: EntryBrandRow): EntryBrand {
@@ -45,15 +53,16 @@ export function entryBrandsOf(
 /**
  * Gives each entry its maker from `brands` as `brand`. An entry without a
  * maker, or whose publisher is gone, is answered without one. `brandId`
- * stays: clients read it.
+ * stays: clients read it. The internal `source` is swapped for `origin`.
  */
 export function withEntryBrandsFrom<Entry extends OwnedEntry>(
 	entries: readonly Entry[],
 	brands: readonly EntryBrandRow[]
 ): EntryWithBrand<Entry>[] {
 	const makerOf = brandFinder(brands, toEntryBrand);
-	return entries.map((entry) => {
-		const brand = makerOf(entry.brandId);
+	return entries.map((stored) => {
+		const entry = withOrigin(stored) as EntryWithBrand<Entry>;
+		const brand = makerOf(stored.brandId);
 		return brand ? { ...entry, brand } : entry;
 	});
 }
@@ -87,6 +96,7 @@ export async function withHeldEntryBrands<Row extends { entryId?: unknown }>(
 			return row;
 		}
 		const brand = makerOf(entry.brandId);
-		return brand ? { ...row, entryId: { ...entry, brand } } : row;
+		const held = withOrigin(entry);
+		return { ...row, entryId: brand ? { ...held, brand } : held };
 	});
 }

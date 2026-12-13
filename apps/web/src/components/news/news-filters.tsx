@@ -1,6 +1,10 @@
+import type { ItemOrigin } from "@updatenight/types/origin";
 import { cn } from "@updatenight/ui/lib/utils";
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { PILL } from "@/src/components/gallery/gallery-classes";
+import { CuratorAvatar, ORIGIN_LABELS } from "@/src/components/origin-mark";
 import { NEWS_CATEGORY_LABELS } from "@/src/lib/news";
 
 export interface NewsCategoryCount {
@@ -8,11 +12,18 @@ export interface NewsCategoryCount {
 	name: string;
 }
 
-/** Address of the news page for a category and a page number. */
-export function newsHref(category?: string, page = 1): string {
+/** Address of the news page for a category, a page number and an origin. */
+export function newsHref(
+	category?: string,
+	page = 1,
+	origin?: ItemOrigin
+): string {
 	const params = new URLSearchParams();
 	if (category) {
 		params.set("category", category);
+	}
+	if (origin) {
+		params.set("origin", origin);
 	}
 	if (page > 1) {
 		params.set("page", String(page));
@@ -25,21 +36,29 @@ export function newsHref(category?: string, page = 1): string {
 export function NewsFilters({
 	active,
 	categories,
+	origin,
 	total,
 }: {
 	active?: string;
 	categories: NewsCategoryCount[];
+	/** The chosen origin: the category pills keep it. */
+	origin?: ItemOrigin;
 	total: number;
 }) {
 	const pills = [
-		{ count: total, href: newsHref(), label: "All", on: !active },
+		{
+			count: total,
+			href: newsHref(undefined, 1, origin),
+			label: "All",
+			on: !active,
+		},
 		...categories
 			.filter((c) => NEWS_CATEGORY_LABELS[c.name])
 			// "Other" is the catch-all, so it goes last however many it holds.
 			.sort((a, b) => Number(a.name === "other") - Number(b.name === "other"))
 			.map((c) => ({
 				count: c.count,
-				href: newsHref(c.name),
+				href: newsHref(c.name, 1, origin),
 				label: NEWS_CATEGORY_LABELS[c.name],
 				on: active === c.name,
 			})),
@@ -72,6 +91,68 @@ export function NewsFilters({
 					</span>
 				</Link>
 			))}
+		</nav>
+	);
+}
+
+/**
+ * Who found the news: everything, only what the curator shared, or only what
+ * the automation found. A small segmented control beside the page title; the
+ * chosen category stays.
+ */
+export function NewsOriginSwitch({
+	category,
+	origin,
+}: {
+	category?: string;
+	origin?: ItemOrigin;
+}) {
+	const options: {
+		icon?: ReactNode;
+		label: string;
+		title?: string;
+		value?: ItemOrigin;
+	}[] = [
+		{ label: "All" },
+		{
+			icon: <CuratorAvatar className="size-4" />,
+			label: "Curated",
+			title: ORIGIN_LABELS.curated,
+			value: "curated",
+		},
+		{
+			icon: <Sparkles aria-hidden="true" className="size-3.5" />,
+			label: "Auto",
+			title: ORIGIN_LABELS.auto,
+			value: "auto",
+		},
+	];
+	return (
+		<nav
+			aria-label="Who found the news"
+			className="inline-flex h-9 items-center gap-0.5 rounded-full bg-frame p-0.5"
+		>
+			{options.map((option) => {
+				const on = option.value === origin;
+				return (
+					<Link
+						aria-current={on ? "page" : undefined}
+						className={cn(
+							"inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+							option.value === "curated" && "pl-1.5",
+							on
+								? "bg-background font-medium text-foreground shadow-sm"
+								: "text-foreground/60 hover:text-foreground"
+						)}
+						href={newsHref(category, 1, option.value)}
+						key={option.label}
+						title={option.title}
+					>
+						{option.icon}
+						{option.label}
+					</Link>
+				);
+			})}
 		</nav>
 	);
 }

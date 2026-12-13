@@ -40,6 +40,7 @@ import {
 	usableLibraryShots,
 } from "@/src/components/library-shots";
 import { MakerLink } from "@/src/components/maker-link";
+import { OriginMark } from "@/src/components/origin-mark";
 import { SavePopover } from "@/src/components/save-popover";
 import { TimeAgo } from "@/src/components/time-ago";
 import {
@@ -343,14 +344,25 @@ function ToolCard({
 	const stars = entry.github?.stars;
 	const hasStars = stars !== undefined;
 	const changedAt = showChanged ? entry.changedAt : undefined;
+	const origin = entry.origin;
 	const underCard =
-		(maker !== null || hasStars || changedAt !== undefined) &&
+		(maker !== null ||
+			hasStars ||
+			changedAt !== undefined ||
+			origin !== undefined) &&
 		layout === "grid";
 	// What the line under the card says, in order, with a dot between each.
 	const facts = [
 		maker && <MakerLink className="min-w-0" key="maker" maker={maker} />,
 		stars !== undefined && <StarCount key="stars" stars={stars} />,
 		changedAt !== undefined && <ChangedAgo key="changed" value={changedAt} />,
+		origin && (
+			<OriginMark
+				className="text-muted-foreground text-xs"
+				key="origin"
+				origin={origin}
+			/>
+		),
 	].filter(Boolean);
 	const card = (
 		<EntryCard
@@ -361,12 +373,18 @@ function ToolCard({
 				</>
 			}
 			badges={
-				(maker || hasStars) && !underCard ? (
+				(maker || hasStars || origin) && !underCard ? (
 					<>
 						{badges}
 						{maker && <MakerLink className="ml-1" maker={maker} />}
 						{stars !== undefined && (
 							<StarCount className="ml-1" stars={stars} />
+						)}
+						{origin && (
+							<OriginMark
+								className="ml-1 text-muted-foreground text-xs"
+								origin={origin}
+							/>
 						)}
 					</>
 				) : (

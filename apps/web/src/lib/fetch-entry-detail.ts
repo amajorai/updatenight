@@ -1,3 +1,4 @@
+import type { ItemOrigin } from "@updatenight/types/origin";
 import { cache } from "react";
 import { isNotFoundError } from "@/src/lib/api-error";
 import {
@@ -32,6 +33,8 @@ export interface EntryDetail {
 	logo?: string;
 	name: string;
 	ogImage?: string | null;
+	/** "curated" when a person picked it, "auto" when the automation found it. */
+	origin?: ItemOrigin;
 	priceEstimate?: string;
 	pricing: string;
 	pricingNotes?: string;
@@ -64,6 +67,8 @@ interface RawEntry {
 	kind: string;
 	name: string;
 	ogImage?: string | null;
+	/** "curated" when a person picked it, "auto" when the automation found it. */
+	origin?: ItemOrigin;
 	priceEstimate?: string;
 	pricing: string;
 	pricingNotes?: string;
@@ -156,6 +161,7 @@ async function loadEntryDetail(
 		body: raw.body ?? null,
 		sponsored: raw.sponsored,
 		featured: raw.featured,
+		origin: raw.origin,
 		publishedAt: raw.publishedAt,
 		updatedAt: raw.updatedAt,
 		viewCount: raw.viewCount,

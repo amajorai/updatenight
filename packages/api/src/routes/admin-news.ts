@@ -33,7 +33,12 @@ adminNews.post(
 		const { News, AuditLog } = await import("@updatenight/db");
 		const user = c.get("user") as { id: string };
 		const body = c.req.valid("json");
-		const item = await News.create({ ...body, ingestedAt: new Date() });
+		// A story from the admin form is curated: a person picked it.
+		const item = await News.create({
+			...body,
+			source: { kind: "manual" },
+			ingestedAt: new Date(),
+		});
 		// After the story is stored, so a refused story makes no outlet profile.
 		await linkCreatedStory(item);
 		await AuditLog.create({

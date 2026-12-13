@@ -2,6 +2,7 @@ import type {
 	ComponentPreview as PreviewDefinition,
 	PricingTier,
 } from "@updatenight/types";
+import type { ItemOrigin } from "@updatenight/types/origin";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import { Boxes, FolderOpen } from "lucide-react";
 import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
@@ -16,6 +17,8 @@ import { hasComponentPicture } from "@/src/lib/component-media";
 /** Entry facts the API sends with every catalog row; shown as card badges. */
 interface CardFacts {
 	featured?: boolean;
+	/** "curated" when a person picked it, "auto" when the automation found it. */
+	origin?: ItemOrigin;
 	pricing?: PricingTier | string;
 	sharedAt?: string;
 	sponsored?: boolean;
@@ -80,6 +83,7 @@ function libraryEntry(library: ComponentLibraryCardData): DiscoveryEntry {
 		name: library.name,
 		ogImage: library.ogImage,
 		logo: entryOwnLogo(library),
+		origin: library.origin,
 		pricing: toPricing(library.pricing),
 		sharedAt: library.sharedAt,
 		slug: library.slug,
@@ -101,6 +105,7 @@ function componentEntry(component: ComponentCardData): DiscoveryEntry {
 		name: component.name,
 		ogImage: component.ogImage,
 		logo: entryOwnLogo(component),
+		origin: component.origin,
 		pricing: toPricing(component.pricing),
 		screenshots: component.screenshots,
 		sharedAt: component.sharedAt,

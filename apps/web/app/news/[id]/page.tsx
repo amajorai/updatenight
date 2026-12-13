@@ -11,6 +11,7 @@ import { JsonLd } from "@/src/components/json-ld";
 import { NetworkLayout } from "@/src/components/network-layout";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { OutletLink, outletName } from "@/src/components/news/outlet-link";
+import { OriginMark } from "@/src/components/origin-mark";
 import { TimeAgo } from "@/src/components/time-ago";
 import { ContentViewTracker } from "@/src/components/view-tracker";
 import { isNotFoundError } from "@/src/lib/api-error";
@@ -129,6 +130,14 @@ export default async function NewsStoryPage({
 							·
 						</span>
 						<TimeAgo className="shrink-0" value={story.postedAt} />
+						{story.origin && (
+							<>
+								<span aria-hidden="true" className="text-foreground/30">
+									·
+								</span>
+								<OriginMark origin={story.origin} />
+							</>
+						)}
 						{views > 0 && (
 							<>
 								<span aria-hidden="true" className="text-foreground/30">

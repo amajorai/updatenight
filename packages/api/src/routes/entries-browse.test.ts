@@ -309,7 +309,7 @@ describe("published catalog browsing", () => {
 describe("catalog list payload", () => {
 	// Every field a list answers, in the order of the alphabet.
 	const listFields =
-		"brandId categories componentChangedAt componentLibrarySlug componentPreview componentSlug description docsUrl featured github.changedAt github.pushedAt github.stars homepageUrl installSnippet kind logo name ogImage parentLibraryId pricing publishedAt repoUrl sharedAt slug sponsored status tagline tags".split(
+		"brandId categories componentChangedAt componentLibrarySlug componentPreview componentSlug description docsUrl featured github.changedAt github.pushedAt github.stars homepageUrl installSnippet kind logo name ogImage parentLibraryId pricing publishedAt repoUrl sharedAt slug source.kind sponsored status tagline tags".split(
 			" "
 		);
 
@@ -392,7 +392,7 @@ describe("catalog detail payload", () => {
 			"-aiProcessedAt",
 			"-componentSyncNote",
 			"-github.error",
-			"-source",
+			"-source.ref",
 		]);
 		expect(findOneEntry).toHaveBeenCalledWith({
 			kind: "tool",

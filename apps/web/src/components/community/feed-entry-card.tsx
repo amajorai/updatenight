@@ -12,6 +12,7 @@ import {
 } from "@/src/components/card-feedback/card-feedback";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { PickLogo } from "@/src/components/onboarding/pick-tile";
+import { OriginMark } from "@/src/components/origin-mark";
 import {
 	type DiscoveryEntry,
 	entryFeedPicture,
@@ -175,6 +176,7 @@ export function FeedEntryCard({
 					<span className="inline-flex h-5 shrink-0 items-center rounded-full bg-frame px-2 font-medium text-[11.5px] text-foreground/65 transition-colors duration-200 group-hover/row:bg-frame-hover">
 						{KIND_WORD[entry.kind]}
 					</span>
+					<OriginMark origin={entry.origin} variant="pill" />
 					<CardFeedbackMenu
 						className={FEED_ROW_MENU}
 						feedback={feedback}

@@ -244,6 +244,11 @@
         "type": "string",
         "format": "date-time"
       },
+      "origin": {
+        "type": "string",
+        "enum": ["curated", "auto"],
+        "description": "`curated` when a person picked it, `auto` when Update Night's automation found it."
+      },
       "parentLibraryId": {
         "type": "string",
         "description": "On a component: the id of its component library."

@@ -104,6 +104,7 @@ describe("POST /admin/news", () => {
 		expect(Object.keys(fields).sort()).toEqual([
 			"ingestedAt",
 			"postedAt",
+			"source",
 			"sourceName",
 			"sourceUrl",
 			"status",
@@ -111,6 +112,7 @@ describe("POST /admin/news", () => {
 			"title",
 			"topics",
 		]);
+		expect(fields.source).toEqual({ kind: "manual" });
 		expect(fields.topics).toEqual(["ai", "agents"]);
 		expect(fields.postedAt).toEqual(new Date("2026-12-06"));
 		expect((fields.ingestedAt as Date).getFullYear()).toBeGreaterThan(2000);
