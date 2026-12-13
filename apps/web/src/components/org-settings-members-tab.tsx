@@ -8,12 +8,12 @@ import {
 	CardTitle,
 } from "@updatenight/ui/components/card";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerGroup,
+	DropDrawerItem,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { Input } from "@updatenight/ui/components/input";
 import {
 	NativeSelect,
@@ -141,49 +141,49 @@ export function MembersTab({
 								</div>
 								<RoleBadge role={member.role} />
 								{(canChangeRole || canRemove) && (
-									<DropdownMenu>
-										<DropdownMenuTrigger
+									<DropDrawer>
+										<DropDrawerTrigger
 											aria-label={`Actions for ${member.user.name}`}
 											className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground"
 										>
 											<MoreHorizontal className="h-4 w-4" />
-										</DropdownMenuTrigger>
-										<DropdownMenuContent align="end">
-											<DropdownMenuGroup>
+										</DropDrawerTrigger>
+										<DropDrawerContent align="end">
+											<DropDrawerGroup>
 												{canChangeRole && (
 													<>
 														{member.role !== "admin" && (
-															<DropdownMenuItem
+															<DropDrawerItem
 																onClick={() =>
 																	handleRoleChange(member.id, "admin")
 																}
 															>
 																Make admin
-															</DropdownMenuItem>
+															</DropDrawerItem>
 														)}
 														{member.role !== "member" && (
-															<DropdownMenuItem
+															<DropDrawerItem
 																onClick={() =>
 																	handleRoleChange(member.id, "member")
 																}
 															>
 																Make member
-															</DropdownMenuItem>
+															</DropDrawerItem>
 														)}
 													</>
 												)}
 												{canRemove && (
-													<DropdownMenuItem
+													<DropDrawerItem
 														className="text-destructive focus:text-destructive"
 														onClick={() => handleRemove(member)}
 													>
 														<UserMinus className="h-3.5 w-3.5" />
 														{isSelf ? "Leave publisher team" : "Remove member"}
-													</DropdownMenuItem>
+													</DropDrawerItem>
 												)}
-											</DropdownMenuGroup>
-										</DropdownMenuContent>
-									</DropdownMenu>
+											</DropDrawerGroup>
+										</DropDrawerContent>
+									</DropDrawer>
 								)}
 							</div>
 						);

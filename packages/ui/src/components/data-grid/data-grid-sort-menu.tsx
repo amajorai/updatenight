@@ -13,10 +13,10 @@ import {
 	CommandList,
 } from "@updatenight/ui/components/command";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerContent,
+	PopoverDrawerTrigger,
+} from "@updatenight/ui/components/popover-drawer";
 import {
 	Select,
 	SelectContent,
@@ -51,7 +51,7 @@ const SORT_ORDERS = [
 ];
 
 interface DataGridSortMenuProps<TData>
-	extends React.ComponentProps<typeof PopoverContent> {
+	extends React.ComponentProps<typeof PopoverDrawerContent> {
 	disabled?: boolean;
 	table: Table<TData>;
 }
@@ -179,8 +179,8 @@ export function DataGridSortMenu<TData>({
 			onValueChange={onSortingChange}
 			value={sorting}
 		>
-			<Popover onOpenChange={setOpen} open={open}>
-				<PopoverTrigger
+			<PopoverDrawer onOpenChange={setOpen} open={open}>
+				<PopoverDrawerTrigger
 					render={
 						<Button
 							className="font-normal"
@@ -202,8 +202,8 @@ export function DataGridSortMenu<TData>({
 							{sorting.length}
 						</Badge>
 					)}
-				</PopoverTrigger>
-				<PopoverContent
+				</PopoverDrawerTrigger>
+				<PopoverDrawerContent
 					align="start"
 					aria-describedby={descriptionId}
 					aria-labelledby={labelId}
@@ -267,8 +267,8 @@ export function DataGridSortMenu<TData>({
 							</Button>
 						)}
 					</div>
-				</PopoverContent>
-			</Popover>
+				</PopoverDrawerContent>
+			</PopoverDrawer>
 			<SortableOverlay>
 				<div className="flex items-center gap-2" dir={dir}>
 					<div className="h-8 w-44 rounded-sm bg-primary/10" />
@@ -338,8 +338,8 @@ function DataTableSortItem({
 			tabIndex={-1}
 			value={sort.id}
 		>
-			<Popover onOpenChange={setShowFieldSelector} open={showFieldSelector}>
-				<PopoverTrigger
+			<PopoverDrawer onOpenChange={setShowFieldSelector} open={showFieldSelector}>
+				<PopoverDrawerTrigger
 					render={
 						<Button
 							aria-controls={fieldListboxId}
@@ -352,8 +352,8 @@ function DataTableSortItem({
 				>
 					<span className="truncate">{columnLabels.get(sort.id)}</span>
 					<ChevronsUpDown className="opacity-50" />
-				</PopoverTrigger>
-				<PopoverContent
+				</PopoverDrawerTrigger>
+				<PopoverDrawerContent
 					className="w-(--radix-popover-trigger-width) p-0"
 					dir={dir}
 					id={fieldListboxId}
@@ -375,8 +375,8 @@ function DataTableSortItem({
 							</CommandGroup>
 						</CommandList>
 					</Command>
-				</PopoverContent>
-			</Popover>
+				</PopoverDrawerContent>
+			</PopoverDrawer>
 			<Select
 				onOpenChange={setShowDirectionSelector}
 				onValueChange={(value: string | null) => {

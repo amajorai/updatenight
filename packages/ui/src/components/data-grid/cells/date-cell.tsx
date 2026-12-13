@@ -3,10 +3,10 @@
 import { Calendar } from "@updatenight/ui/components/calendar";
 import { DataGridCellWrapper } from "@updatenight/ui/components/data-grid/cells/data-grid-cell-wrapper";
 import {
-	Popover,
-	PopoverAnchor,
-	PopoverContent,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerAnchor,
+	PopoverDrawerContent,
+} from "@updatenight/ui/components/popover-drawer";
 import {
 	useCellDraft,
 	useCellEditing,
@@ -56,12 +56,12 @@ export function DateCell<TData>(props: DataGridCellProps<TData>) {
 
 	return (
 		<DataGridCellWrapper<TData> {...props} onKeyDown={onWrapperKeyDown}>
-			<Popover onOpenChange={onOpenChange} open={isEditing}>
-				<PopoverAnchor render={<span data-slot="grid-cell-content" />}>
+			<PopoverDrawer onOpenChange={onOpenChange} open={isEditing}>
+				<PopoverDrawerAnchor render={<span data-slot="grid-cell-content" />}>
 					{formatDateForDisplay(value)}
-				</PopoverAnchor>
+				</PopoverDrawerAnchor>
 				{isEditing && (
-					<PopoverContent
+					<PopoverDrawerContent
 						align="start"
 						alignOffset={-8}
 						className="w-auto p-0"
@@ -75,9 +75,9 @@ export function DateCell<TData>(props: DataGridCellProps<TData>) {
 							onSelect={onDateSelect}
 							selected={selectedDate}
 						/>
-					</PopoverContent>
+					</PopoverDrawerContent>
 				)}
-			</Popover>
+			</PopoverDrawer>
 		</DataGridCellWrapper>
 	);
 }

@@ -1,11 +1,11 @@
 "use client";
 
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { Check, Link2, Share2 } from "lucide-react";
 import { useState } from "react";
 import { type ShareTarget, shareLinks } from "@/src/lib/deals";
@@ -55,8 +55,8 @@ export function DealShare({
 	}
 
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
+		<DropDrawer>
+			<DropDrawerTrigger
 				aria-label={label}
 				className={
 					variant === "icon"
@@ -66,14 +66,14 @@ export function DealShare({
 			>
 				<Share2 aria-hidden="true" className="size-4" />
 				{variant === "button" && <span>Share</span>}
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-52">
-				<DropdownMenuItem closeOnClick={false} onClick={copyLink}>
+			</DropDrawerTrigger>
+			<DropDrawerContent align="end" className="w-52">
+				<DropDrawerItem closeOnClick={false} onClick={copyLink}>
 					{copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
 					{copyLabel}
-				</DropdownMenuItem>
+				</DropDrawerItem>
 				{NETWORKS.map((network) => (
-					<DropdownMenuItem
+					<DropDrawerItem
 						key={network.target}
 						onClick={() =>
 							window.open(
@@ -84,9 +84,9 @@ export function DealShare({
 						}
 					>
 						{network.label}
-					</DropdownMenuItem>
+					</DropDrawerItem>
 				))}
-			</DropdownMenuContent>
-		</DropdownMenu>
+			</DropDrawerContent>
+		</DropDrawer>
 	);
 }

@@ -1,12 +1,12 @@
 "use client";
 
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerSeparator,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, EyeOff, Flag, MoreHorizontal, ThumbsUp } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -231,12 +231,12 @@ export function CardFeedbackItems({
 }) {
 	return (
 		<>
-			{separated && <DropdownMenuSeparator />}
-			<DropdownMenuItem onClick={feedback.notInterested}>
+			{separated && <DropDrawerSeparator />}
+			<DropDrawerItem onClick={feedback.notInterested}>
 				<EyeOff aria-hidden="true" />
 				Not interested
-			</DropdownMenuItem>
-			<DropdownMenuItem
+			</DropDrawerItem>
+			<DropDrawerItem
 				onClick={feedback.more ? feedback.undoMore : feedback.moreLikeThis}
 			>
 				{feedback.more ? (
@@ -245,7 +245,7 @@ export function CardFeedbackItems({
 					<ThumbsUp aria-hidden="true" />
 				)}
 				{feedback.more ? "Asked for more like this" : "More like this"}
-			</DropdownMenuItem>
+			</DropDrawerItem>
 		</>
 	);
 }
@@ -283,15 +283,15 @@ export function CardFeedbackMenu({
 	const [everReported, setEverReported] = useState(false);
 	return (
 		<>
-			<DropdownMenu>
-				<DropdownMenuTrigger
+			<DropDrawer>
+				<DropDrawerTrigger
 					aria-label={label}
 					className={cn(CARD_MENU_TRIGGER, className)}
 					data-feedback-trigger={feedback.triggerKey}
 				>
 					<MoreHorizontal aria-hidden="true" className="size-4" />
-				</DropdownMenuTrigger>
-				<DropdownMenuContent
+				</DropDrawerTrigger>
+				<DropDrawerContent
 					align="end"
 					aria-describedby={reason ? reasonId : undefined}
 					className="w-60"
@@ -308,8 +308,8 @@ export function CardFeedbackMenu({
 					<CardFeedbackItems feedback={feedback} separated={false} />
 					{report && (
 						<>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem
+							<DropDrawerSeparator />
+							<DropDrawerItem
 								data-report-item=""
 								onClick={() => {
 									setEverReported(true);
@@ -319,11 +319,11 @@ export function CardFeedbackMenu({
 							>
 								<Flag aria-hidden="true" />
 								Report {report.noun}
-							</DropdownMenuItem>
+							</DropDrawerItem>
 						</>
 					)}
-				</DropdownMenuContent>
-			</DropdownMenu>
+				</DropDrawerContent>
+			</DropDrawer>
 			{/* Mounted on the first "Report", not with every card: a feed has many
 			    cards, and the dialog's router hooks need a mounted app router. It
 			    stays mounted after, so it can animate closed. */}

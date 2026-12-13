@@ -1,14 +1,14 @@
 "use client";
 
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerGroup,
+	DropDrawerItem,
+	DropDrawerLabel,
+	DropDrawerSeparator,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { OrgAvatar } from "@updatenight/ui/components/org-avatar";
 import {
 	CreateOrgDialog,
@@ -87,18 +87,18 @@ export default function OrgSwitcher() {
 
 	return (
 		<>
-			<DropdownMenu>
-				<DropdownMenuTrigger className="flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-sm outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring">
+			<DropDrawer>
+				<DropDrawerTrigger className="flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-sm outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring">
 					<OrgAvatar logo={currentLogo} name={currentName} />
 					<span className="max-w-[120px] truncate">{currentName}</span>
 					<ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="start" className="w-52 p-1.5">
-					<DropdownMenuGroup>
-						<DropdownMenuLabel className="px-2 py-1 font-normal text-muted-foreground text-xs">
+				</DropDrawerTrigger>
+				<DropDrawerContent align="start" className="w-52 p-1.5">
+					<DropDrawerGroup>
+						<DropDrawerLabel className="px-2 py-1 font-normal text-muted-foreground text-xs">
 							Personal Account
-						</DropdownMenuLabel>
-						<DropdownMenuItem
+						</DropDrawerLabel>
+						<DropDrawerItem
 							className="cursor-pointer gap-2 rounded-lg"
 							onClick={() => handleSelect(null)}
 						>
@@ -113,17 +113,17 @@ export default function OrgSwitcher() {
 							{!activeOrg && (
 								<Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
 							)}
-						</DropdownMenuItem>
-					</DropdownMenuGroup>
+						</DropDrawerItem>
+					</DropDrawerGroup>
 					{orgs.length > 0 && (
 						<>
-							<DropdownMenuSeparator />
-							<DropdownMenuGroup>
-								<DropdownMenuLabel className="px-2 py-1 font-normal text-muted-foreground text-xs">
+							<DropDrawerSeparator />
+							<DropDrawerGroup>
+								<DropDrawerLabel className="px-2 py-1 font-normal text-muted-foreground text-xs">
 									Publishers
-								</DropdownMenuLabel>
+								</DropDrawerLabel>
 								{orgs.map((org) => (
-									<DropdownMenuItem
+									<DropDrawerItem
 										className="cursor-pointer gap-2 rounded-lg"
 										key={org.id}
 										onClick={() => handleSelect(org.id)}
@@ -133,35 +133,35 @@ export default function OrgSwitcher() {
 										{activeOrg?.id === org.id && (
 											<Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
 										)}
-									</DropdownMenuItem>
+									</DropDrawerItem>
 								))}
-							</DropdownMenuGroup>
+							</DropDrawerGroup>
 						</>
 					)}
 					{activeOrg && (
 						<>
-							<DropdownMenuSeparator />
-							<DropdownMenuGroup>
-								<DropdownMenuItem
+							<DropDrawerSeparator />
+							<DropDrawerGroup>
+								<DropDrawerItem
 									className="cursor-pointer gap-2 rounded-lg"
 									onClick={() => router.push(`/org/${activeOrg.slug}`)}
 								>
 									<Settings className="h-3.5 w-3.5 text-muted-foreground" />
 									Publisher settings
-								</DropdownMenuItem>
-							</DropdownMenuGroup>
+								</DropDrawerItem>
+							</DropDrawerGroup>
 						</>
 					)}
-					<DropdownMenuSeparator />
-					<DropdownMenuItem
+					<DropDrawerSeparator />
+					<DropDrawerItem
 						className="cursor-pointer gap-2 rounded-lg text-muted-foreground"
 						onClick={() => setCreateOpen(true)}
 					>
 						<Plus className="h-3.5 w-3.5" />
 						Create publisher
-					</DropdownMenuItem>
-				</DropdownMenuContent>
-			</DropdownMenu>
+					</DropDrawerItem>
+				</DropDrawerContent>
+			</DropDrawer>
 			<CreateOrgDialog
 				createOrganization={(input) => authClient.organization.create(input)}
 				onCreated={handleCreated}

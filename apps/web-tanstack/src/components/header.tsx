@@ -1,10 +1,10 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { Button } from "@updatenight/ui/components/button";
 import { MessageSquareIcon, SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -38,18 +38,18 @@ const navLinkClass =
 
 function DirectoryMenu() {
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger className={navLinkClass}>
+		<DropDrawer>
+			<DropDrawerTrigger className={navLinkClass}>
 				Directory
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-36">
+			</DropDrawerTrigger>
+			<DropDrawerContent align="start" className="w-36">
 				{directoryLinks.map(({ label, to }) => (
-					<DropdownMenuItem key={to} asChild className="cursor-pointer">
+					<DropDrawerItem key={to} asChild className="cursor-pointer">
 						<Link to={to}>{label}</Link>
-					</DropdownMenuItem>
+					</DropDrawerItem>
 				))}
-			</DropdownMenuContent>
-		</DropdownMenu>
+			</DropDrawerContent>
+		</DropDrawer>
 	);
 }
 

@@ -11,12 +11,12 @@ import {
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerSeparator,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Flag, Link2, MoreHorizontal, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -128,29 +128,29 @@ export function PostMenu({
 
 	return (
 		<>
-			<DropdownMenu>
-				<DropdownMenuTrigger
+			<DropDrawer>
+				<DropDrawerTrigger
 					aria-label={`More for ${post.author.name}'s ${noun}`}
 					className={cn(CARD_MENU_TRIGGER, className)}
 				>
 					<MoreHorizontal aria-hidden="true" className="size-4" />
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end" className="w-52">
-					<DropdownMenuItem onClick={copyLink}>
+				</DropDrawerTrigger>
+				<DropDrawerContent align="end" className="w-52">
+					<DropDrawerItem onClick={copyLink}>
 						<Link2 aria-hidden="true" />
 						Copy link
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
+					</DropDrawerItem>
+					<DropDrawerSeparator />
 					{mine ? (
-						<DropdownMenuItem
+						<DropDrawerItem
 							onClick={() => setDeleting(true)}
 							variant="destructive"
 						>
 							<Trash2 aria-hidden="true" />
 							Delete {noun}
-						</DropdownMenuItem>
+						</DropDrawerItem>
 					) : (
-						<DropdownMenuItem
+						<DropDrawerItem
 							data-report-item=""
 							onClick={() => {
 								setEverReported(true);
@@ -160,10 +160,10 @@ export function PostMenu({
 						>
 							<Flag aria-hidden="true" />
 							Report {noun}
-						</DropdownMenuItem>
+						</DropDrawerItem>
 					)}
-				</DropdownMenuContent>
-			</DropdownMenu>
+				</DropDrawerContent>
+			</DropDrawer>
 			{everReported && (
 				<ReportDialog
 					onOpenChange={setReporting}

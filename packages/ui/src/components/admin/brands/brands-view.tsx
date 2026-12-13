@@ -13,9 +13,9 @@ import {
 import { BRAND_COLUMNS } from "@updatenight/ui/components/admin/brands/brands-columns";
 import { Button } from "@updatenight/ui/components/button";
 import {
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawerItem,
+	DropDrawerSeparator,
+} from "@updatenight/ui/components/drop-drawer";
 import { useAdminFormSubmit } from "@updatenight/ui/hooks/admin/use-admin-form-submit";
 import { useAdminGrid } from "@updatenight/ui/hooks/admin/use-admin-grid";
 import { useAdminRows } from "@updatenight/ui/hooks/admin/use-admin-rows";
@@ -132,16 +132,16 @@ export function BrandsView({
 		}
 		return (
 			<>
-				<DropdownMenuItem onClick={() => openEditor(row)}>
+				<DropDrawerItem onClick={() => openEditor(row)}>
 					<PencilIcon className="mr-2 size-3.5" />
 					Edit
-				</DropdownMenuItem>
-				<DropdownMenuItem onClick={() => logo.pick(row.slug)}>
+				</DropDrawerItem>
+				<DropDrawerItem onClick={() => logo.pick(row.slug)}>
 					<UploadIcon className="mr-2 size-3.5" />
 					{logo.uploadingSlug === row.slug ? "Uploading…" : "Upload logo"}
-				</DropdownMenuItem>
+				</DropDrawerItem>
 				{!row.verified && (
-					<DropdownMenuItem
+					<DropDrawerItem
 						onClick={() =>
 							brands.write({
 								apply: (rows) =>
@@ -155,16 +155,16 @@ export function BrandsView({
 					>
 						<CheckIcon className="mr-2 size-3.5" />
 						Verify brand
-					</DropdownMenuItem>
+					</DropDrawerItem>
 				)}
-				<DropdownMenuSeparator />
-				<DropdownMenuItem
+				<DropDrawerSeparator />
+				<DropDrawerItem
 					onClick={() => setDeleteTarget(row)}
 					variant="destructive"
 				>
 					<TrashIcon className="mr-2 size-3.5" />
 					Delete
-				</DropdownMenuItem>
+				</DropDrawerItem>
 			</>
 		);
 	}

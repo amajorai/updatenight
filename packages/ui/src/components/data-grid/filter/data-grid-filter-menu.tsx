@@ -9,10 +9,10 @@ import {
 	REMOVE_FILTER_SHORTCUTS,
 } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-item";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerContent,
+	PopoverDrawerTrigger,
+} from "@updatenight/ui/components/popover-drawer";
 import {
 	Sortable,
 	SortableContent,
@@ -28,7 +28,7 @@ import * as React from "react";
 const FILTER_SHORTCUT_KEY = "f";
 
 interface DataGridFilterMenuProps<TData>
-	extends React.ComponentProps<typeof PopoverContent> {
+	extends React.ComponentProps<typeof PopoverDrawerContent> {
 	disabled?: boolean;
 	table: Table<TData>;
 }
@@ -169,8 +169,8 @@ export function DataGridFilterMenu<TData>({
 			onValueChange={table.setColumnFilters}
 			value={columnFilters}
 		>
-			<Popover onOpenChange={setOpen} open={open}>
-				<PopoverTrigger
+			<PopoverDrawer onOpenChange={setOpen} open={open}>
+				<PopoverDrawerTrigger
 					render={
 						<Button
 							className="font-normal"
@@ -192,8 +192,8 @@ export function DataGridFilterMenu<TData>({
 							{columnFilters.length}
 						</Badge>
 					)}
-				</PopoverTrigger>
-				<PopoverContent
+				</PopoverDrawerTrigger>
+				<PopoverDrawerContent
 					align="start"
 					aria-describedby={descriptionId}
 					aria-labelledby={labelId}
@@ -263,8 +263,8 @@ export function DataGridFilterMenu<TData>({
 							</Button>
 						)}
 					</div>
-				</PopoverContent>
-			</Popover>
+				</PopoverDrawerContent>
+			</PopoverDrawer>
 			<SortableOverlay>
 				<div className="flex items-center gap-2" dir={dir}>
 					<div className="h-8 min-w-[72px] rounded-sm bg-primary/10" />

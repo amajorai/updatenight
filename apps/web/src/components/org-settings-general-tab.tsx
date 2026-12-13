@@ -15,12 +15,12 @@ import {
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerGroup,
+	DropDrawerItem,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { Input } from "@updatenight/ui/components/input";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { Trash2 } from "lucide-react";
@@ -160,8 +160,8 @@ export function GeneralTab({
 				</CardHeader>
 				<CardContent>
 					<div className="flex items-center gap-4">
-						<DropdownMenu>
-							<DropdownMenuTrigger
+						<DropDrawer>
+							<DropDrawerTrigger
 								aria-label="Publisher logo actions"
 								className="shrink-0 cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								disabled={!canManage || logoUploading}
@@ -180,25 +180,25 @@ export function GeneralTab({
 										</div>
 									)}
 								</div>
-							</DropdownMenuTrigger>
+							</DropDrawerTrigger>
 							{canManage && (
-								<DropdownMenuContent align="start">
-									<DropdownMenuGroup>
-										<DropdownMenuItem onClick={() => fileRef.current?.click()}>
+								<DropDrawerContent align="start">
+									<DropDrawerGroup>
+										<DropDrawerItem onClick={() => fileRef.current?.click()}>
 											Change logo
-										</DropdownMenuItem>
+										</DropDrawerItem>
 										{localLogo && (
-											<DropdownMenuItem
+											<DropDrawerItem
 												className="text-destructive focus:text-destructive"
 												onClick={handleLogoRemove}
 											>
 												Remove logo
-											</DropdownMenuItem>
+											</DropDrawerItem>
 										)}
-									</DropdownMenuGroup>
-								</DropdownMenuContent>
+									</DropDrawerGroup>
+								</DropDrawerContent>
 							)}
-						</DropdownMenu>
+						</DropDrawer>
 						<div>
 							<p className="font-medium text-sm">{org.name}</p>
 							<p className="text-muted-foreground text-xs">/{org.slug}</p>

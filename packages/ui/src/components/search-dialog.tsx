@@ -1,7 +1,10 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
+import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { Input } from "@updatenight/ui/components/input";
+import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
+import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import {
 	type KeyboardEvent,
 	type ReactNode,
@@ -20,7 +23,10 @@ export interface SearchDialogProps {
 	renderResults?: (query: string) => ReactNode;
 }
 
-/** Quick search box over the page (header search button and keyboard shortcut). */
+/**
+ * Quick search box over the page (header search button and keyboard
+ * shortcut). On phones it is the bottom drawer, with the box at its top.
+ */
 export function SearchDialog({
 	onOpenChange,
 	onSearch,
@@ -30,6 +36,7 @@ export function SearchDialog({
 }: SearchDialogProps) {
 	const [value, setValue] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
+	const phone = useIsPhone();
 
 	useEffect(() => {
 		if (!open) {
@@ -57,6 +64,38 @@ export function SearchDialog({
 		}
 	}
 
+	const box = (
+		<Input
+			// No outline or ring: the panel already says where you type.
+			className="w-full border-0 bg-background shadow-none focus-visible:border-transparent focus-visible:ring-0"
+			enterKeyHint="search"
+			inputSize="xl"
+			onChange={(e) => setValue(e.target.value)}
+			onKeyDown={handleKeyDown}
+			placeholder={placeholder}
+			ref={inputRef}
+			type="search"
+			value={value}
+		/>
+	);
+
+	if (phone) {
+		return (
+			<DrawerPrimitive.Root onOpenChange={onOpenChange} open={open}>
+				<PhoneDrawerContent
+					aria-label="Search"
+					className="gap-2 px-3"
+					initialFocus={inputRef}
+				>
+					<div className="sticky top-0 z-10 -mx-3 bg-popover px-3 pb-1">
+						{box}
+					</div>
+					{renderResults?.(value)}
+				</PhoneDrawerContent>
+			</DrawerPrimitive.Root>
+		);
+	}
+
 	return (
 		<Dialog.Root onOpenChange={onOpenChange} open={open}>
 			<Dialog.Portal>
@@ -67,17 +106,7 @@ export function SearchDialog({
 					data-slot="dialog-content"
 				>
 					<div className="rounded-2xl bg-background/95 p-2 shadow-2xl backdrop-blur-xl">
-						<Input
-							// No outline or ring: the panel already says where you type.
-							className="w-full border-0 bg-background shadow-none focus-visible:border-transparent focus-visible:ring-0"
-							inputSize="xl"
-							onChange={(e) => setValue(e.target.value)}
-							onKeyDown={handleKeyDown}
-							placeholder={placeholder}
-							ref={inputRef}
-							type="search"
-							value={value}
-						/>
+						{box}
 						{renderResults?.(value)}
 					</div>
 				</Dialog.Popup>

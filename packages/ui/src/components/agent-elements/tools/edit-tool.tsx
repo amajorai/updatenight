@@ -247,7 +247,7 @@ export function EditToolDiffCard({
 							>
 								<ChevronDownIcon
 									className={
-										"h-4 w-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100" +
+										"h-4 w-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 pointer-coarse:opacity-100 " +
 										(isExpanded ? "rotate-180" : "rotate-0")
 									}
 								/>

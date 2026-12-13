@@ -1,9 +1,9 @@
 "use client";
 
 import {
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawerItem,
+	DropDrawerSeparator,
+} from "@updatenight/ui/components/drop-drawer";
 import type { NewsRow, NewsStatus } from "@updatenight/ui/lib/admin/news";
 import {
 	ArchiveIcon,
@@ -32,37 +32,37 @@ export function NewsRowMenuItems({
 	const processing = actions.processingId === row._id;
 	return (
 		<>
-			<DropdownMenuItem onClick={() => actions.edit(row)}>
+			<DropDrawerItem onClick={() => actions.edit(row)}>
 				<EditIcon className="mr-2 size-3.5" />
 				Edit
-			</DropdownMenuItem>
-			<DropdownMenuItem
+			</DropDrawerItem>
+			<DropDrawerItem
 				disabled={processing}
 				onClick={() => actions.process(row._id)}
 			>
 				<BotIcon className="mr-2 size-3.5" />
 				{processing ? "Processing…" : "Process AI"}
-			</DropdownMenuItem>
+			</DropDrawerItem>
 			{row.status === "draft" ? (
-				<DropdownMenuItem onClick={() => actions.setStatus(row, "published")}>
+				<DropDrawerItem onClick={() => actions.setStatus(row, "published")}>
 					<CheckCircleIcon className="mr-2 size-3.5" />
 					Publish
-				</DropdownMenuItem>
+				</DropDrawerItem>
 			) : (
-				<DropdownMenuItem onClick={() => actions.setStatus(row, "draft")}>
+				<DropDrawerItem onClick={() => actions.setStatus(row, "draft")}>
 					<ArchiveIcon className="mr-2 size-3.5" />
 					Unpublish
-				</DropdownMenuItem>
+				</DropDrawerItem>
 			)}
-			<DropdownMenuSeparator />
-			<DropdownMenuItem
+			<DropDrawerSeparator />
+			<DropDrawerItem
 				onClick={() => actions.remove(row)}
 				variant="destructive"
 			>
 				<TrashIcon className="mr-2 size-3.5" />
 				Delete
-			</DropdownMenuItem>
-			<DropdownMenuSeparator />
+			</DropDrawerItem>
+			<DropDrawerSeparator />
 		</>
 	);
 }

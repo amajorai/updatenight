@@ -203,7 +203,7 @@ export function FileAttachment({
 
 			{onRemove && (
 				<button
-					className="absolute -top-1.5 -right-1.5 z-10 flex size-4 items-center justify-center rounded-full border border-border bg-background text-muted-foreground opacity-0 transition-[opacity,transform] duration-150 ease-out hover:text-foreground active:scale-[0.97] group-hover/attachment:opacity-100"
+					className="absolute -top-1.5 -right-1.5 z-10 flex size-4 items-center justify-center rounded-full border border-border bg-background text-muted-foreground opacity-0 transition-[opacity,transform] duration-150 ease-out hover:text-foreground active:scale-[0.97] focus-visible:opacity-100 group-hover/attachment:opacity-100 pointer-coarse:opacity-100"
 					onClick={(e) => {
 						e.stopPropagation();
 						onRemove();

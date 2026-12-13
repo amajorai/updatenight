@@ -19,7 +19,7 @@ import {
 	ToolRequestReviewDialog,
 } from "@updatenight/ui/components/admin/requests/tool-request-review-dialog";
 import { Button } from "@updatenight/ui/components/button";
-import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
+import { DropDrawerItem } from "@updatenight/ui/components/drop-drawer";
 import { useAdminGrid } from "@updatenight/ui/hooks/admin/use-admin-grid";
 import { useAdminRows } from "@updatenight/ui/hooks/admin/use-admin-rows";
 import { useBulkRunner } from "@updatenight/ui/hooks/admin/use-bulk-runner";
@@ -149,23 +149,23 @@ export function ToolRequestsView({
 		return (
 			<>
 				{review && (
-					<DropdownMenuItem onClick={() => setReviewingId(row._id)}>
+					<DropDrawerItem onClick={() => setReviewingId(row._id)}>
 						<ListChecksIcon className="mr-2 size-3.5" />
 						Review
-					</DropdownMenuItem>
+					</DropDrawerItem>
 				)}
 				{row.status === "pending" && !review && (
-					<DropdownMenuItem onClick={() => handleMarkReviewed(row._id)}>
+					<DropDrawerItem onClick={() => handleMarkReviewed(row._id)}>
 						<CheckIcon className="mr-2 size-3.5" />
 						Mark reviewed
-					</DropdownMenuItem>
+					</DropDrawerItem>
 				)}
-				<DropdownMenuItem
+				<DropDrawerItem
 					onClick={() => window.open(row.url, "_blank", "noopener,noreferrer")}
 				>
 					<ExternalLinkIcon className="mr-2 size-3.5" />
 					Open URL
-				</DropdownMenuItem>
+				</DropDrawerItem>
 			</>
 		);
 	}

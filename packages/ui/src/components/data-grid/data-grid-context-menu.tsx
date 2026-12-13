@@ -2,12 +2,12 @@
 
 import type { ColumnDef, TableMeta } from "@tanstack/react-table";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerSeparator,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { useAsRef } from "@updatenight/ui/hooks/use-as-ref";
 import { parseCellKey } from "@updatenight/ui/lib/data-grid/cell-key";
 import type {
@@ -235,35 +235,35 @@ function ContextMenuImpl<TData>({
 	const focusedRowIndex = tableMeta?.focusedCell?.rowIndex ?? null;
 
 	return (
-		<DropdownMenu
+		<DropDrawer
 			onOpenChange={onContextMenuOpenChange}
 			open={contextMenu.open}
 		>
-			<DropdownMenuTrigger style={triggerStyle} />
-			<DropdownMenuContent align="start" className="w-48" data-grid-popover="">
+			<DropDrawerTrigger style={triggerStyle} />
+			<DropDrawerContent align="start" className="w-48" data-grid-popover="">
 				{extraItems?.(focusedRowIndex)}
-				<DropdownMenuItem onClick={onCopy}>
+				<DropDrawerItem onClick={onCopy}>
 					<CopyIcon />
 					Copy
-				</DropdownMenuItem>
-				<DropdownMenuItem disabled={tableMeta?.readOnly} onClick={onCut}>
+				</DropDrawerItem>
+				<DropDrawerItem disabled={tableMeta?.readOnly} onClick={onCut}>
 					<ScissorsIcon />
 					Cut
-				</DropdownMenuItem>
-				<DropdownMenuItem disabled={tableMeta?.readOnly} onClick={onClear}>
+				</DropDrawerItem>
+				<DropDrawerItem disabled={tableMeta?.readOnly} onClick={onClear}>
 					<EraserIcon />
 					Clear
-				</DropdownMenuItem>
+				</DropDrawerItem>
 				{onRowsDelete && (
 					<>
-						<DropdownMenuSeparator />
-						<DropdownMenuItem onClick={onDelete} variant="destructive">
+						<DropDrawerSeparator />
+						<DropDrawerItem onClick={onDelete} variant="destructive">
 							<Trash2Icon />
 							Delete rows
-						</DropdownMenuItem>
+						</DropDrawerItem>
 					</>
 				)}
-			</DropdownMenuContent>
-		</DropdownMenu>
+			</DropDrawerContent>
+		</DropDrawer>
 	);
 }

@@ -1,9 +1,9 @@
 "use client";
 
 import {
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawerItem,
+	DropDrawerSeparator,
+} from "@updatenight/ui/components/drop-drawer";
 import { USER_ROLES, type UserRow } from "@updatenight/ui/lib/admin/users";
 import {
 	KeyRoundIcon,
@@ -35,48 +35,48 @@ export function UserRowMenuItems({
 	return (
 		<>
 			{USER_ROLES.map((role) => (
-				<DropdownMenuItem
+				<DropDrawerItem
 					disabled={row.role === role}
 					key={role}
 					onClick={() => actions.setRole(row, role)}
 				>
 					<ShieldIcon className="mr-2 size-3.5" />
 					Set role to {role}
-				</DropdownMenuItem>
+				</DropDrawerItem>
 			))}
-			<DropdownMenuSeparator />
+			<DropDrawerSeparator />
 			{row.banned ? (
-				<DropdownMenuItem onClick={() => actions.unban(row.id)}>
+				<DropDrawerItem onClick={() => actions.unban(row.id)}>
 					<UserXIcon className="mr-2 size-3.5" />
 					Unban
-				</DropdownMenuItem>
+				</DropDrawerItem>
 			) : (
-				<DropdownMenuItem onClick={() => actions.ban(row)}>
+				<DropDrawerItem onClick={() => actions.ban(row)}>
 					<UserXIcon className="mr-2 size-3.5" />
 					Ban user
-				</DropdownMenuItem>
+				</DropDrawerItem>
 			)}
-			<DropdownMenuItem onClick={() => actions.revokeAllSessions(row.id)}>
+			<DropDrawerItem onClick={() => actions.revokeAllSessions(row.id)}>
 				<KeyRoundIcon className="mr-2 size-3.5" />
 				Revoke all sessions
-			</DropdownMenuItem>
-			<DropdownMenuItem onClick={() => actions.openSessions(row)}>
+			</DropDrawerItem>
+			<DropDrawerItem onClick={() => actions.openSessions(row)}>
 				<MonitorIcon className="mr-2 size-3.5" />
 				View sessions
-			</DropdownMenuItem>
-			<DropdownMenuItem onClick={() => actions.impersonate(row.id)}>
+			</DropDrawerItem>
+			<DropDrawerItem onClick={() => actions.impersonate(row.id)}>
 				<UserIcon className="mr-2 size-3.5" />
 				Impersonate
-			</DropdownMenuItem>
-			<DropdownMenuSeparator />
-			<DropdownMenuItem
+			</DropDrawerItem>
+			<DropDrawerSeparator />
+			<DropDrawerItem
 				onClick={() => actions.remove(row)}
 				variant="destructive"
 			>
 				<TrashIcon className="mr-2 size-3.5" />
 				Delete user
-			</DropdownMenuItem>
-			<DropdownMenuSeparator />
+			</DropDrawerItem>
+			<DropDrawerSeparator />
 		</>
 	);
 }

@@ -3,10 +3,10 @@
 import { getCellEditorSideOffset } from "@updatenight/ui/components/data-grid/cells/cell-editor-popover";
 import { DataGridCellWrapper } from "@updatenight/ui/components/data-grid/cells/data-grid-cell-wrapper";
 import {
-	Popover,
-	PopoverAnchor,
-	PopoverContent,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerAnchor,
+	PopoverDrawerContent,
+} from "@updatenight/ui/components/popover-drawer";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import {
 	getTabDirection,
@@ -111,8 +111,8 @@ export function LongTextCell<TData>(props: DataGridCellProps<TData>) {
 	);
 
 	return (
-		<Popover onOpenChange={onOpenChange} open={isEditing}>
-			<PopoverAnchor
+		<PopoverDrawer onOpenChange={onOpenChange} open={isEditing}>
+			<PopoverDrawerAnchor
 				render={
 					<DataGridCellWrapper
 						{...props}
@@ -122,8 +122,8 @@ export function LongTextCell<TData>(props: DataGridCellProps<TData>) {
 				}
 			>
 				<span data-slot="grid-cell-content">{value}</span>
-			</PopoverAnchor>
-			<PopoverContent
+			</PopoverDrawerAnchor>
+			<PopoverDrawerContent
 				align="start"
 				className="w-[400px] rounded-none p-0"
 				data-grid-cell-editor=""
@@ -139,7 +139,7 @@ export function LongTextCell<TData>(props: DataGridCellProps<TData>) {
 					ref={textareaRef}
 					value={value}
 				/>
-			</PopoverContent>
-		</Popover>
+			</PopoverDrawerContent>
+		</PopoverDrawer>
 	);
 }

@@ -10,10 +10,10 @@ import {
 	CommandList,
 } from "@updatenight/ui/components/command";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerContent,
+	PopoverDrawerTrigger,
+} from "@updatenight/ui/components/popover-drawer";
 import type { CellSelectOption } from "@updatenight/ui/lib/data-grid/types";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check } from "lucide-react";
@@ -55,8 +55,8 @@ export function DataGridFilterSelectInput({
 		);
 
 		return (
-			<Popover onOpenChange={setShowValueSelector} open={showValueSelector}>
-				<PopoverTrigger
+			<PopoverDrawer onOpenChange={setShowValueSelector} open={showValueSelector}>
+				<PopoverDrawerTrigger
 					render={
 						<Button
 							aria-controls={inputListboxId}
@@ -94,8 +94,8 @@ export function DataGridFilterSelectInput({
 							</span>
 						</>
 					)}
-				</PopoverTrigger>
-				<PopoverContent
+				</PopoverDrawerTrigger>
+				<PopoverDrawerContent
 					align="start"
 					className="w-48 p-0"
 					dir={dir}
@@ -140,8 +140,8 @@ export function DataGridFilterSelectInput({
 							</CommandGroup>
 						</CommandList>
 					</Command>
-				</PopoverContent>
-			</Popover>
+				</PopoverDrawerContent>
+			</PopoverDrawer>
 		);
 	}
 
@@ -150,8 +150,8 @@ export function DataGridFilterSelectInput({
 	);
 
 	return (
-		<Popover onOpenChange={setShowValueSelector} open={showValueSelector}>
-			<PopoverTrigger
+		<PopoverDrawer onOpenChange={setShowValueSelector} open={showValueSelector}>
+			<PopoverDrawerTrigger
 				render={
 					<Button
 						aria-controls={inputListboxId}
@@ -171,8 +171,8 @@ export function DataGridFilterSelectInput({
 				) : (
 					<span className="text-muted-foreground">{placeholder}</span>
 				)}
-			</PopoverTrigger>
-			<PopoverContent
+			</PopoverDrawerTrigger>
+			<PopoverDrawerContent
 				align="start"
 				className="w-[200px] p-0"
 				dir={dir}
@@ -210,7 +210,7 @@ export function DataGridFilterSelectInput({
 						</CommandGroup>
 					</CommandList>
 				</Command>
-			</PopoverContent>
-		</Popover>
+			</PopoverDrawerContent>
+		</PopoverDrawer>
 	);
 }
