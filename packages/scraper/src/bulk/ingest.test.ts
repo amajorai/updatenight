@@ -1,18 +1,10 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { type Doc, FIXED_NOW, fakeDeps } from "./fake-store.ts";
+import { describe, expect, test } from "bun:test";
+import { type Doc, FIXED_NOW, fakeDeps, payloadOf } from "./fake-store.ts";
 import {
 	type GithubStarredItem,
 	parseStarredItems,
 } from "./github-stars-source.ts";
-import {
-	ingestMessages,
-	reconcileLegacyRows,
-	runIngest,
-	upsertShares,
-} from "./ingest.ts";
+import { ingestMessages, reconcileLegacyRows, upsertShares } from "./ingest.ts";
 import { GITHUB_STARS_CHANNEL, type SourceMessage } from "./shares.ts";
 
 function message(
@@ -31,10 +23,6 @@ function message(
 		embeds: [],
 		...overrides,
 	};
-}
-
-function payloadOf(row: Doc | undefined): Doc {
-	return (row?.rawPayload ?? {}) as Doc;
 }
 
 function star(name: string, fields: Partial<GithubStarredItem["repo"]> = {}) {
@@ -401,97 +389,4 @@ describe("ingest of GitHub stars", () => {
 		expect(fake.RawSource.updates).toEqual([]);
 		expect(fake.RawSource.byId(legacy)?.rawText).toBe("old import");
 	});
-});
-
-/** For the tests that write a temp file: a loaded disk can pass the default 5 s. */
-const TEMP_FILE_TIMEOUT_MS = 30_000;
-
-describe("ingest stage runs", () => {
-	let dir = "";
-
-	beforeAll(async () => {
-		dir = await mkdtemp(join(tmpdir(), "un-ingest-test-"));
-	});
-
-	afterAll(async () => {
-		await rm(dir, { recursive: true, force: true });
-	});
-
-	test(
-		"a Telegram export file is stored and the job records the counts",
-		async () => {
-			const file = join(dir, "result.json");
-			await writeFile(
-				file,
-				JSON.stringify({
-					name: "Export name",
-					messages: [
-						{
-							id: 1,
-							type: "message",
-							date_unixtime: "1735689600",
-							text: "see https://acme.dev",
-						},
-						{ id: 2, type: "service", date_unixtime: "1735689600" },
-					],
-				})
-			);
-			const fake = fakeDeps();
-
-			const result = await runIngest(fake.deps, {
-				source: "telegram",
-				file,
-				channel: "builders",
-			});
-
-			expect(result).toMatchObject({ messages: 1, urls: 1, inserted: 1 });
-			expect(fake.counters.connects).toBe(1);
-			expect(fake.lines).toContain("telegram: 1 messages");
-			const row = fake.RawSource.one({ url: "https://acme.dev" });
-			expect(row).toMatchObject({
-				kind: "telegram",
-				sourceDate: new Date("2025-01-01T00:00:00.000Z"),
-			});
-			expect(payloadOf(row).channelName).toBe("builders");
-			expect(fake.ScrapeJob.all()[0]).toMatchObject({
-				status: "done",
-				stage: "ingest",
-				sourceKind: "telegram",
-				extractedCount: 1,
-				stats: { ingest: { inserted: 1, upserted: 1 } },
-			});
-		},
-		TEMP_FILE_TIMEOUT_MS
-	);
-
-	test("a source that cannot be read fails the job and the error is thrown", async () => {
-		const fake = fakeDeps();
-		await expect(
-			runIngest(fake.deps, {
-				source: "telegram",
-				file: join(dir, "missing.json"),
-			})
-		).rejects.toThrow();
-		const [job] = fake.ScrapeJob.all();
-		expect(job?.status).toBe("failed");
-		expect((job?.errors as string[])[0]).toContain("missing.json");
-		expect(fake.RawSource.docs).toEqual([]);
-	});
-
-	test(
-		"ingest of a full run keeps the run's job open",
-		async () => {
-			const file = join(dir, "empty.json");
-			await writeFile(file, JSON.stringify({ name: "Empty", messages: [] }));
-			const fake = fakeDeps();
-			fake.ScrapeJob.seed("run1", { status: "running", stats: {}, errors: [] });
-
-			await runIngest(fake.deps, { source: "telegram", file, jobId: "run1" });
-
-			const job = fake.ScrapeJob.get("run1");
-			expect(job).toMatchObject({ status: "running", stage: "ingest" });
-			expect(job.completedAt).toBeUndefined();
-		},
-		TEMP_FILE_TIMEOUT_MS
-	);
 });

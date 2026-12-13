@@ -1,6 +1,12 @@
 import Link from "next/link";
+<<<<<<< HEAD
 import { PAGE_FRAME } from "@/src/components/page-shell";
 import { FOOTER_COLUMNS, FOOTER_LINK, HOME_HREF } from "@/src/lib/nav";
+=======
+import { footerColumns, HOME_HREF } from "@/src/lib/nav";
+import { isNewsletterPublic } from "@/src/lib/newsletter-public";
+import { SubscribeField } from "./newsletter/subscribe-field";
+>>>>>>> 0a07be3e
 import { RequestToolDialog } from "./request-tool-dialog";
 
 const linkClass = FOOTER_LINK;
@@ -8,8 +14,35 @@ const linkClass = FOOTER_LINK;
 const pillClass =
 	"inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-medium text-[14px] outline-none transition focus-visible:ring-2 focus-visible:ring-ring";
 
-/** The site footer: one soft panel with the sign-off line and the link lists. */
+/** The weekly digest signup, with a link to the past issues. */
+function FooterDigest() {
+	return (
+		<div className="mt-8 max-w-md">
+			<h2 className="font-medium text-[14.5px] text-foreground">
+				The weekly digest
+			</h2>
+			<p className="mt-1 text-[13.5px] text-foreground/55 leading-relaxed">
+				The best new tools and news, one short email a week.{" "}
+				<Link className={`underline ${linkClass}`} href="/newsletter">
+					Read past issues
+				</Link>
+			</p>
+			<SubscribeField
+				className="mx-0 mt-4"
+				fieldClassName="bg-background"
+				source="footer"
+			/>
+		</div>
+	);
+}
+
+/**
+ * The site footer: one soft panel with the sign-off line and the link lists.
+ * The digest signup and the Newsletter link show only while the newsletter
+ * is public.
+ */
 export default function Footer() {
+	const newsletter = isNewsletterPublic();
 	return (
 		<footer className={`${PAGE_FRAME} mt-auto pt-16 pb-3 sm:pb-8`}>
 			<div className="w-full rounded-3xl bg-frame px-6 py-10 sm:px-12 sm:py-14">
@@ -37,6 +70,7 @@ export default function Footer() {
 						<p className="mt-4 max-w-sm text-[14.5px] text-foreground/55 leading-relaxed">
 							Show what you're building. See what others ship.
 						</p>
+						{newsletter && <FooterDigest />}
 						<div className="mt-7 flex flex-wrap gap-2">
 							<RequestToolDialog
 								triggerClassName={`${pillClass} cursor-pointer bg-background text-foreground hover:bg-frame-hover`}
@@ -44,7 +78,7 @@ export default function Footer() {
 						</div>
 					</div>
 					<div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
-						{FOOTER_COLUMNS.map((column) => (
+						{footerColumns({ newsletter }).map((column) => (
 							<nav aria-label={column.title} key={column.title}>
 								<h2 className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
 									{column.title}

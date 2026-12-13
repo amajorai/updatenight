@@ -23,8 +23,12 @@ import { adminAutoScrape } from "./admin-auto-scrape.ts";
 import { adminBrands } from "./admin-brands.ts";
 import { adminDeals } from "./admin-deals.ts";
 import { adminNews } from "./admin-news.ts";
+<<<<<<< HEAD
 import { adminReports } from "./admin-reports.ts";
 import { adminStats } from "./admin-stats.ts";
+=======
+import { adminNewsletter } from "./admin-newsletter.ts";
+>>>>>>> 0a07be3e
 import { assertOrgMember } from "./organizations.ts";
 
 const admin = new Hono<AppEnv>();
@@ -1609,6 +1613,7 @@ admin.post(
 // Deals campaigns and deals: /campaigns, /deals (behind the guard above).
 admin.route("/", adminDeals);
 admin.route("/", adminAutoScrape);
+admin.route("/", adminNewsletter);
 admin.route("/", adminBrands);
 admin.route("/", adminNews);
 admin.route("/", adminReports);

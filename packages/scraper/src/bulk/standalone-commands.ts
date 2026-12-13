@@ -54,6 +54,11 @@ export async function runStandaloneCommand(
 		await runDealInvitesCommand(parseDealInviteArgs(rest));
 		return 0;
 	}
+	if (command === "newsletter") {
+		// The newsletter tick of the server, once (newsletter/command.ts).
+		const { runNewsletterCommand } = await import("../newsletter/command.ts");
+		return await runNewsletterCommand(rest);
+	}
 	const sweep = Object.hasOwn(SWEEPS, command) ? SWEEPS[command] : undefined;
 	if (sweep) {
 		const result = await sweep(parseSweepArgs(command, rest));

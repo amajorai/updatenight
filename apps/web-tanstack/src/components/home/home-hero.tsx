@@ -5,20 +5,17 @@ import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { DiscoveryEntry } from "@/components/discovery";
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
-import { Input } from "@updatenight/ui/components/input";
 
 export const TOTAL_SLIDES_WITH_HERO = (itemCount: number) => itemCount + 1;
 
 export type HeroSlideProps = {
-	onInputFocus: () => void;
-	onInputBlur: () => void;
 	toolCount: number;
 	skillCount: number;
 	mcpCount: number;
 	newsCount: number;
 };
 
-export function HeroSlide({ onInputFocus, onInputBlur, toolCount, skillCount, mcpCount, newsCount }: HeroSlideProps) {
+export function HeroSlide({ toolCount, skillCount, mcpCount, newsCount }: HeroSlideProps) {
 	const { data: session } = authClient.useSession();
 
 	const stats = [
@@ -62,33 +59,6 @@ export function HeroSlide({ onInputFocus, onInputBlur, toolCount, skillCount, mc
 					</Link>
 				</div>
 			)}
-			<form
-				className="mt-5 mx-auto flex w-full max-w-sm flex-col items-center gap-2 sm:flex-row"
-				onSubmit={(e) => {
-					e.preventDefault();
-					const fd = new FormData(e.currentTarget);
-					const email = fd.get("email") as string;
-					fetch("/api/waitlist", {
-						method: "POST",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({ email }),
-					});
-				}}
-			>
-				<Input
-					className="flex-1 rounded-lg focus-visible:ring-foreground/20"
-					name="email"
-					onBlur={onInputBlur}
-					onFocus={onInputFocus}
-					placeholder="your@email.com"
-					required
-					type="email"
-				/>
-				<Button className="w-full rounded-lg sm:w-auto" type="submit" variant="default">
-					Subscribe
-				</Button>
-			</form>
-			<p className="mt-2 text-foreground/40 text-xs">Weekly digest, no noise.</p>
 		</div>
 	);
 }
@@ -105,20 +75,18 @@ export type HeroCarouselProps = {
 export function HeroCarousel({ items, centered, toolCount, skillCount, mcpCount, newsCount }: HeroCarouselProps) {
 	const total = TOTAL_SLIDES_WITH_HERO(items.length);
 	const [current, setCurrent] = useState(0);
-	const [paused, setPaused] = useState(false);
 	const currentOgImage = current > 0 ? items[current - 1]?.ogImage : undefined;
 
 	useEffect(() => {
-		if (paused) return;
 		const t = setInterval(
 			() => setCurrent((i) => (i + 1) % total),
 			8000,
 		);
 		return () => clearInterval(t);
-	}, [total, paused]);
+	}, [total]);
 
 	const renderSlide = () => {
-		if (current === 0) return <HeroSlide mcpCount={mcpCount} newsCount={newsCount} onInputBlur={() => setPaused(false)} onInputFocus={() => setPaused(true)} skillCount={skillCount} toolCount={toolCount} />;
+		if (current === 0) return <HeroSlide mcpCount={mcpCount} newsCount={newsCount} skillCount={skillCount} toolCount={toolCount} />;
 		const item = items[current - 1];
 		return (
 			<Link params={{ slug: item.slug }} to={`/${item.kind}s/$slug` as "/tools/$slug"} className="absolute inset-0">
@@ -227,10 +195,7 @@ export function HeroCarousel({ items, centered, toolCount, skillCount, mcpCount,
 									<div
 										key={current}
 										className="absolute inset-y-0 left-0 rounded-full bg-white"
-										style={{
-											animation: "carousel-fill 8s linear forwards",
-											animationPlayState: paused ? "paused" : "running",
-										}}
+										style={{ animation: "carousel-fill 8s linear forwards" }}
 									/>
 								</button>
 							) : (

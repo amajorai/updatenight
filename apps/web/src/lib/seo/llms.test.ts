@@ -5,7 +5,7 @@ import { AI_CRAWLERS, buildRobots, PRIVATE_PATHS } from "./robots";
 const SITE = "https://example.test";
 
 describe("llms.txt", () => {
-	const text = buildLlmsTxt(SITE);
+	const text = buildLlmsTxt(SITE, { newsletter: true });
 
 	test("starts with the site name and a one paragraph summary", () => {
 		const lines = text.split("\n");
@@ -32,6 +32,14 @@ describe("llms.txt", () => {
 		}
 		expect(text).not.toContain("/admin");
 		expect(text).not.toContain("/search");
+	});
+
+	test("lists the newsletter only while it is public", () => {
+		expect(text).toContain(`](${SITE}/newsletter)`);
+		const off = buildLlmsTxt(SITE, { newsletter: false });
+		expect(off).not.toContain("newsletter");
+		expect(off).not.toContain("Newsletter");
+		expect(off).toContain(`](${SITE}/news)`);
 	});
 });
 
@@ -75,7 +83,11 @@ describe("llms-full.txt", () => {
 
 describe("robots", () => {
 	test("AI crawlers get the same open rules as everyone, private paths closed", () => {
-		const robots = buildRobots({ siteUrl: SITE, newsSitemap: false });
+		const robots = buildRobots({
+			newsletter: false,
+			siteUrl: SITE,
+			newsSitemap: false,
+		});
 		const rules = Array.isArray(robots.rules) ? robots.rules : [robots.rules];
 		const ai = rules.find((rule) => Array.isArray(rule.userAgent));
 		expect(ai?.userAgent).toEqual(AI_CRAWLERS);
@@ -91,12 +103,13 @@ describe("robots", () => {
 	});
 
 	test("lists the news sitemap only while it can hold articles", () => {
-		expect(buildRobots({ siteUrl: SITE, newsSitemap: false }).sitemap).toEqual([
-			`${SITE}/sitemap.xml`,
-		]);
-		expect(buildRobots({ siteUrl: SITE, newsSitemap: true }).sitemap).toEqual([
-			`${SITE}/sitemap.xml`,
-			`${SITE}/news-sitemap.xml`,
-		]);
+		expect(
+			buildRobots({ newsletter: false, siteUrl: SITE, newsSitemap: false })
+				.sitemap
+		).toEqual([`${SITE}/sitemap.xml`]);
+		expect(
+			buildRobots({ newsletter: false, siteUrl: SITE, newsSitemap: true })
+				.sitemap
+		).toEqual([`${SITE}/sitemap.xml`, `${SITE}/news-sitemap.xml`]);
 	});
 });

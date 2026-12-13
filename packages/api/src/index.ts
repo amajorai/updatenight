@@ -22,6 +22,8 @@ import { landings } from "./routes/landings.ts";
 import { library } from "./routes/library.ts";
 import { meLibrary } from "./routes/me-library.ts";
 import { news } from "./routes/news.ts";
+import { newsletter } from "./routes/newsletter.ts";
+import { newsletterTracking } from "./routes/newsletter-tracking.ts";
 import { organizations } from "./routes/organizations.ts";
 import { profile } from "./routes/profile.ts";
 import { adminReferrals, referrals } from "./routes/referrals.ts";
@@ -33,8 +35,11 @@ import { signInProviders } from "./routes/sign-in-providers.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
 import { stacks } from "./routes/stacks.ts";
 import { toolRequests } from "./routes/tool-requests.ts";
+<<<<<<< HEAD
 import { usage } from "./routes/usage.ts";
 import { waitlist } from "./routes/waitlist.ts";
+=======
+>>>>>>> 0a07be3e
 import type { AppEnv } from "./types.ts";
 
 const app = new Hono<AppEnv>();
@@ -43,7 +48,13 @@ app.use("*", bodyLimit({ maxSize: 8 * 1024 * 1024 }));
 // Public and the same for everybody, so it sits in front of the session
 // lookup.
 app.route("/capabilities", capabilities);
+<<<<<<< HEAD
 app.route("/sign-in-providers", signInProviders);
+=======
+// The newsletter pixel, tracked links, one-click unsubscribe and the
+// provider webhook: no session is read, and every opened email loads one.
+app.route("/newsletter", newsletterTracking);
+>>>>>>> 0a07be3e
 
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {
@@ -64,6 +75,7 @@ app.route("/brands", brands);
 app.route("/catalog", catalog);
 app.route("/entries", entries);
 app.route("/news", news);
+app.route("/newsletter", newsletter);
 app.route("/landings", landings);
 app.route("/campaigns", campaigns);
 app.route("/deals", deals);
@@ -94,13 +106,17 @@ app.route("/sponsorships", sponsorships);
 app.route("/stacks", stacks);
 app.route("/tool-requests", toolRequests);
 app.route("/referrals", referrals);
+<<<<<<< HEAD
 app.route("/reports", reports);
 // Token usage from `un usage --sync`, the profile card and the leaderboard.
 app.route("/usage", usage);
 app.route("/waitlist", waitlist);
+=======
+>>>>>>> 0a07be3e
 app.route("/", share);
 app.route("/", seo);
 
 export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";
+export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
 export { app };
 export type AppType = typeof app;

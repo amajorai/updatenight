@@ -359,20 +359,6 @@ async function handleSponsorshipCheckoutApi(request, response, url) {
 	return true;
 }
 
-async function handleWaitlistApi(request, response, url) {
-	if (request.method !== "POST" || url.pathname !== "/api/waitlist") {
-		return false;
-	}
-	const payload = await readJson(request);
-	if (state.waitlistFailure) {
-		sendJson(request, response, { error: "Waitlist is unavailable" }, 500);
-		return true;
-	}
-	state.waitlistSignups.push(payload);
-	sendJson(request, response, { ok: true });
-	return true;
-}
-
 async function handleAIChatApi(request, response, url) {
 	if (request.method !== "POST" || url.pathname !== "/ai") {
 		return false;
@@ -441,8 +427,11 @@ export async function handlePublicMockApi(request, response, url) {
 		handleSponsorshipCheckoutApi,
 		handleSponsorshipOnboardingApi,
 		handleAIChatApi,
+<<<<<<< HEAD
 		handleAgentApi,
 		handleWaitlistApi,
+=======
+>>>>>>> 0a07be3e
 	];
 	for (const handler of handlers) {
 		if (await handler(request, response, url)) {

@@ -19,6 +19,16 @@ export const PRIVATE_PATHS = [
 ];
 
 /**
+ * The newsletter's link pages: they carry a reader's signed token. The
+ * archive (/newsletter) and the issues (/newsletter/<slug>) stay open.
+ */
+export const NEWSLETTER_PRIVATE_PATHS = [
+	"/newsletter/confirm",
+	"/newsletter/preferences",
+	"/newsletter/unsubscribe",
+];
+
+/**
  * AI search and assistant crawlers, named so that a default block somewhere
  * upstream never shuts them out: the catalog should be found and cited in AI
  * answers. They get the same rules as every other crawler.
@@ -43,20 +53,37 @@ export const AI_CRAWLERS = [
 ];
 
 export interface RobotsOptions {
+	/**
+	 * The public newsletter switch (src/lib/newsletter-public.ts). While it
+	 * is off robots.txt names no newsletter path; its token pages are noindex
+	 * on their own.
+	 */
+	newsletter: boolean;
 	/** List the Google News sitemap too (only once it has articles). */
 	newsSitemap: boolean;
 	siteUrl: string;
 }
 
-/** robots.txt: everything public is open, PRIVATE_PATHS are closed. */
+/** The paths robots.txt closes. */
+export function privatePaths({
+	newsletter,
+}: Pick<RobotsOptions, "newsletter">): string[] {
+	return newsletter
+		? [...PRIVATE_PATHS, ...NEWSLETTER_PRIVATE_PATHS].sort()
+		: [...PRIVATE_PATHS];
+}
+
+/** robots.txt: everything public is open, the private paths are closed. */
 export function buildRobots({
+	newsletter,
 	newsSitemap,
 	siteUrl,
 }: RobotsOptions): MetadataRoute.Robots {
+	const disallow = privatePaths({ newsletter });
 	return {
 		rules: [
-			{ userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
-			{ userAgent: AI_CRAWLERS, allow: "/", disallow: PRIVATE_PATHS },
+			{ userAgent: "*", allow: "/", disallow },
+			{ userAgent: AI_CRAWLERS, allow: "/", disallow },
 		],
 		sitemap: [
 			`${siteUrl}/sitemap.xml`,

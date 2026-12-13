@@ -1,7 +1,11 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { trackServer } from "@updatenight/analytics";
-import { app as apiApp, startAutoScrapeInServer } from "@updatenight/api";
+import {
+	app as apiApp,
+	startAutoScrapeInServer,
+	startNewsletterInServer,
+} from "@updatenight/api";
 import { auth } from "@updatenight/auth";
 import { legacyApexCookieClears } from "@updatenight/auth/cookie-domain";
 import { configuredExtensionOrigins } from "@updatenight/config/security";
@@ -12,13 +16,18 @@ import {
 	type BetterAuthInstance,
 	createAuthMiddleware,
 } from "evlog/better-auth";
-import { type EvlogVariables, evlog } from "evlog/hono";
+import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { aiChat } from "./ai.ts";
+<<<<<<< HEAD
 import { createMcpApplication, MCP_REQUESTS_PER_MINUTE } from "./mcp.ts";
 import { createWindowLimiter, rateLimit } from "./rate-limit.ts";
+=======
+import { createMcpApplication } from "./mcp.ts";
+import { loggedPath, requestLog } from "./request-log.ts";
+>>>>>>> 0a07be3e
 import { startVectorStore } from "./vector-store.ts";
 import { webHandoffLocation } from "./web-handoff.ts";
 
@@ -43,6 +52,9 @@ const catalogStoreReady = connectMongo()
 startVectorStore(process.env, bootstrapPg).catch(console.error);
 // News feeds and YouTube-checked trending tools, when AUTO_SCRAPE_ENABLED.
 startAutoScrapeInServer().catch(console.error);
+// Newsletter drafts and sends at their times, when NEWSLETTER_ENABLED or
+// NEWSLETTER_SEND_ENABLED is set; picks up a send a restart left behind.
+startNewsletterInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],
@@ -79,10 +91,11 @@ server.use("/api/*", async (c, next) => {
 	await next();
 });
 
-server.use(evlog());
+// The request log never holds a reader's token (request-log.ts).
+server.use(requestLog());
 server.use("*", async (c, next) => {
 	await catalogStoreReady;
-	await identifyUser(c.get("log"), c.req.raw.headers, c.req.path);
+	await identifyUser(c.get("log"), c.req.raw.headers, loggedPath(c.req.path));
 	await next();
 });
 

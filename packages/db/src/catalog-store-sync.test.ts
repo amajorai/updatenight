@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { removeTempFolder } from "@updatenight/config/testing/temp-folder";
 import { fakeQuery } from "./testing/fake-query.ts";
 import {
 	applyUpdate,
@@ -171,7 +172,7 @@ beforeEach(() => {
 
 afterEach(async () => {
 	if (catalogDirectory) {
-		await rm(catalogDirectory, { force: true, recursive: true });
+		await removeTempFolder(catalogDirectory);
 		catalogDirectory = "";
 	}
 });

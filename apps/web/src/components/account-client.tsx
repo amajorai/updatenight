@@ -6,7 +6,11 @@ import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+<<<<<<< HEAD
 import { Suspense, useRef, useState } from "react";
+=======
+import { type ReactNode, useRef, useState } from "react";
+>>>>>>> 0a07be3e
 import { toast } from "sonner";
 import { AuthErrorNotice } from "@/src/components/auth-error-notice";
 import {
@@ -120,12 +124,21 @@ function getUsageBarClass(pct: number): string {
 }
 
 export function AccountClient({
+<<<<<<< HEAD
 	tokenUsage = null,
 	user,
 	usage,
 }: {
 	/** Token usage sharing; null when the API could not say. */
 	tokenUsage?: MyUsage | null;
+=======
+	newsletter,
+	user,
+	usage,
+}: {
+	/** The newsletter settings section; null while the newsletter is not public. */
+	newsletter: ReactNode;
+>>>>>>> 0a07be3e
 	user: UserData;
 	usage: UsageData | null;
 }) {
@@ -217,6 +230,7 @@ export function AccountClient({
 			)
 		: "";
 
+<<<<<<< HEAD
 	const profileForm = (
 		<form
 			className="min-w-0 flex-1"
@@ -292,6 +306,19 @@ export function AccountClient({
 			</div>
 		</form>
 	);
+=======
+	return (
+		<PageShell className="space-y-5" width="narrow">
+			<PageHeader
+				className="mb-6"
+				subtitle={
+					newsletter
+						? "Your profile, plan, usage and email."
+						: "Your profile, plan and usage."
+				}
+				title="Account"
+			/>
+>>>>>>> 0a07be3e
 
 	return (
 		<PageShell className="space-y-4">
@@ -445,7 +472,11 @@ export function AccountClient({
 				</section>
 			</div>
 
+<<<<<<< HEAD
 			{tokenUsage && <TokenUsageSettings initial={tokenUsage} />}
+=======
+			{newsletter}
+>>>>>>> 0a07be3e
 		</PageShell>
 	);
 }
