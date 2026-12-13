@@ -80,7 +80,7 @@ export function registerLibraryAccountFlows() {
 			);
 
 			await page.getByRole("button", { name: "Save to library" }).click();
-			await page.getByText("Saved to library", { exact: true }).waitFor();
+			await page.getByText("Added to Saved", { exact: true }).waitFor();
 			await waitForMockState("the component save to persist", () =>
 				state.saves.some((save) => save.entryId._id === seedComponent._id)
 			);
@@ -180,7 +180,7 @@ export function registerLibraryAccountFlows() {
 			await updateDialog.waitFor({ state: "hidden" });
 
 			await page.getByRole("button", { name: "Save to library" }).click();
-			await page.getByText("Saved to library", { exact: true }).waitFor();
+			await page.getByText("Added to Saved", { exact: true }).waitFor();
 			await waitForMockState("the catalog save to persist", () =>
 				state.saves.some((save) => save.entryId._id === "entry-1")
 			);

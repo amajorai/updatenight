@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 import { ANON_QUOTAS } from "@updatenight/config";
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { UPDATE_REQUEST_REASONS } from "@updatenight/types";
+import { TOOL_REQUEST_KINDS } from "@updatenight/types/tool-request";
 import { z } from "zod";
+import { urlKey } from "./tool-request-dedupe.ts";
+import { requestDraft } from "./tool-request-state.ts";
 
 export class PublicWriteLimitError extends Error {}
 export const entryIdSchema = z.string().regex(/^[a-fA-F0-9]{24}$/);
@@ -28,6 +31,8 @@ export const toolRequestInput = z.object({
 	ogDescription: z.string().max(2000).nullable().optional(),
 	ogImage: webUrl.nullable().optional(),
 	note: z.string().max(1000).optional(),
+	name: z.string().trim().max(80).optional(),
+	kind: z.enum(TOOL_REQUEST_KINDS).optional(),
 });
 const hash = (value: string) =>
 	createHash("sha256").update(value).digest("hex");
@@ -110,6 +115,8 @@ const WRITE_BUDGETS = {
 	"community-like": { perIdentityPerHour: 120, globalPerDay: 10_000 },
 	"community-project": { perIdentityPerHour: 10, globalPerDay: 500 },
 	"community-event": { perIdentityPerHour: 10, globalPerDay: 500 },
+	// Following a person or publisher, or stopping. Cheap, like a like.
+	"community-follow": { perIdentityPerHour: 120, globalPerDay: 10_000 },
 	// Each one creates a checkout session at the payment provider.
 	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
 	// Open to visitors, and each one stores a waiting sponsorship as well.
@@ -336,7 +343,8 @@ export type CommunityWriteKind =
 	| "comment"
 	| "like"
 	| "project"
-	| "event";
+	| "event"
+	| "follow";
 // Admits one community write of a signed-in user, or throws
 // PublicWriteLimitError when the user's hourly budget or the global daily
 // budget for that kind of write is used up.
@@ -460,5 +468,15 @@ export async function submitPublicTool(
 	const body = toolRequestInput.parse(input);
 	await admission("request", hash(`user:${userId}`));
 	const { ToolRequest } = await import("@updatenight/db");
-	return ToolRequest.create({ ...body, userId, orgId, status: "pending" });
+	// The first draft comes from the request, so an admin can approve it
+	// even when the AI check never runs.
+	return ToolRequest.create({
+		...body,
+		urlKey: urlKey(body.url),
+		draft: requestDraft(body),
+		draftSource: "request",
+		userId,
+		orgId,
+		status: "pending",
+	});
 }

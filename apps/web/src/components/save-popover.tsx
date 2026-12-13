@@ -350,7 +350,7 @@ export function SavePopover({
 			>
 				<div className="border-foreground/8 border-b px-3 py-2.5">
 					<p className="font-medium text-foreground text-sm">
-						{saved ? "Saved to library" : "Save to your library"}
+						{saved ? "Added to Saved" : "Add to Saved"}
 					</p>
 					<p className="mt-0.5 text-foreground/50 text-xs">
 						{pendingSync
@@ -366,7 +366,7 @@ export function SavePopover({
 							data-testid="save-offline-note"
 						>
 							{pendingSync
-								? "Saved on this device. It is added to your library when you're back online."
+								? "Saved on this device. It is added to Saved when you're back online."
 								: "You're offline. Folders need a connection."}
 						</p>
 						{saveError === "offline" && (

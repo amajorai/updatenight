@@ -59,9 +59,7 @@ export function registerPublicFlows() {
 
 			await page.goto(`${webUrl}/device`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
-			await page
-				.getByRole("heading", { name: "Device Authorization" })
-				.waitFor();
+			await page.getByRole("heading", { name: "Connect a device" }).waitFor();
 			const codeInput = page.getByPlaceholder("ABCD-1234");
 			await codeInput.fill("bad-code");
 			await page.getByRole("button", { name: "Continue" }).click();
@@ -71,7 +69,9 @@ export function registerPublicFlows() {
 			await codeInput.fill("abcd-1234");
 			await page.getByRole("button", { name: "Continue" }).click();
 			await page.waitForURL(`${webUrl}/device/approve?user_code=ABCD1234`);
-			await page.getByRole("heading", { name: "Authorize Device" }).waitFor();
+			await page
+				.getByRole("heading", { name: "Approve this device" })
+				.waitFor();
 			assert.equal(deviceCalls[1]?.userCode, "ABCD1234");
 
 			await page.getByRole("button", { name: "Deny" }).click();
@@ -83,7 +83,9 @@ export function registerPublicFlows() {
 				waitUntil: "domcontentloaded",
 			});
 			await page.waitForLoadState("networkidle");
-			await page.getByRole("heading", { name: "Authorize Device" }).waitFor();
+			await page
+				.getByRole("heading", { name: "Approve this device" })
+				.waitFor();
 			await page.getByRole("button", { name: "Approve" }).click();
 			await page.waitForURL(`${webUrl}/`);
 			assert.equal(deviceCalls[3]?.pathname.endsWith("/approve"), true);
@@ -208,7 +210,7 @@ export function registerPublicFlows() {
 			await page
 				.getByRole("link", { name: seedCommunityEvent.title })
 				.waitFor();
-			await page.getByLabel("Search challenges and events").fill("Regression");
+			await page.getByLabel("Search challenges").fill("Regression");
 			await submitSearch(page.locator('form[action="/events"]'));
 			await page.waitForURL((currentUrl) => {
 				const parsedUrl = new URL(currentUrl.href);

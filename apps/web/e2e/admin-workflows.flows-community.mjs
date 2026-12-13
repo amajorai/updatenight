@@ -224,7 +224,7 @@ export function registerCommunityFlows() {
 			.filter({ hasText: "Regression Builder" })
 			.getByText("Open to work", { exact: true })
 			.waitFor();
-		await page.getByLabel("Search builders").fill("TypeScript");
+		await page.getByLabel("Search people").fill("TypeScript");
 		await submitSearch(talentSearchForm);
 		await waitForQuery(page, "q", "TypeScript");
 		await page.getByText("Regression Builder", { exact: true }).waitFor();

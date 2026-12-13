@@ -263,7 +263,7 @@ export function registerAccessFlows() {
 			await page.getByRole("link", { name: "Create one first." }).click();
 			await page.waitForURL(`${webUrl}/settings/organizations`);
 			await page
-				.getByRole("heading", { name: "Publishers", exact: true })
+				.getByRole("heading", { name: "Your publishers", exact: true })
 				.waitFor();
 			await page.getByText("No publishers yet", { exact: true }).waitFor();
 

@@ -45,6 +45,9 @@
     },
     "./taxonomy": {
       "default": "./src/taxonomy.ts"
+    },
+    "./tool-request": {
+      "default": "./src/tool-request.ts"
     }
   },
   "scripts": {

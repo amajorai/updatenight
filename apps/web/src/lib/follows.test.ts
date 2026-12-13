@@ -1,0 +1,94 @@
+import { describe, expect, it } from "bun:test";
+import {
+	followApiPath,
+	followersLabel,
+	followersPath,
+	followingLabel,
+	followingPath,
+	followStatsPath,
+	hiddenFollowersNote,
+	listPageOf,
+	listPages,
+	optimisticFollow,
+	statsDaysOf,
+} from "./follows";
+
+const STATE = { followed: false, followers: 4, following: 2, own: false };
+
+describe("follow paths", () => {
+	it("points at the person or publisher pages", () => {
+		expect(followersPath("person", "ada")).toBe("/people/ada/followers");
+		expect(followersPath("publisher", "acme")).toBe(
+			"/publishers/acme/followers"
+		);
+		expect(followingPath("ada")).toBe("/people/ada/following");
+		expect(followApiPath("publisher", "a b")).toBe(
+			"/api/follows/publisher/a%20b"
+		);
+	});
+
+	it("sends a person to their own stats and a publisher to its stats", () => {
+		expect(followStatsPath("person", "ada")).toBe("/portfolio/stats");
+		expect(followStatsPath("publisher", "acme")).toBe("/publishers/acme/stats");
+	});
+});
+
+describe("labels", () => {
+	it("counts followers and following", () => {
+		expect(followersLabel(1)).toBe("1 follower");
+		expect(followersLabel(1204)).toBe("1,204 followers");
+		expect(followersLabel(0)).toBe("0 followers");
+		expect(followingLabel(12)).toBe("12 following");
+	});
+
+	it("notes followers without a public profile", () => {
+		expect(hiddenFollowersNote(0)).toBeNull();
+		expect(hiddenFollowersNote(1)).toBe(
+			"1 more follower has no public profile."
+		);
+		expect(hiddenFollowersNote(3)).toBe(
+			"3 more followers have no public profile."
+		);
+	});
+});
+
+describe("optimisticFollow", () => {
+	it("follows and stops following with the count moved by one", () => {
+		const on = optimisticFollow(STATE, true);
+		expect(on).toEqual({ ...STATE, followed: true, followers: 5 });
+		expect(optimisticFollow(on, false)).toEqual(STATE);
+	});
+
+	it("changes nothing when the state is already so", () => {
+		expect(optimisticFollow(STATE, false)).toBe(STATE);
+	});
+
+	it("never counts below zero", () => {
+		const odd = { ...STATE, followed: true, followers: 0 };
+		expect(optimisticFollow(odd, false).followers).toBe(0);
+	});
+});
+
+describe("query parsing", () => {
+	it("reads the page of a list", () => {
+		expect(listPageOf("2")).toBe(2);
+		expect(listPageOf(["3", "4"])).toBe(3);
+		expect(listPageOf("0")).toBe(1);
+		expect(listPageOf("x")).toBe(1);
+		expect(listPageOf(undefined)).toBe(1);
+	});
+
+	it("counts the pages of a list", () => {
+		const list = { hidden: 0, items: [], limit: 30, name: "Ada", page: 1 };
+		expect(listPages({ ...list, total: 0 })).toBe(1);
+		expect(listPages({ ...list, total: 30 })).toBe(1);
+		expect(listPages({ ...list, total: 31 })).toBe(2);
+	});
+
+	it("reads the range of a stats page", () => {
+		expect(statsDaysOf("7")).toBe(7);
+		expect(statsDaysOf("90")).toBe(90);
+		expect(statsDaysOf("31")).toBe(30);
+		expect(statsDaysOf(undefined)).toBe(30);
+	});
+});

@@ -57,6 +57,11 @@ export function statsWindow(days: number, now = Date.now()) {
 	return { dates, from: new Date(first * DAY_MS - ZONE_OFFSET_MS) };
 }
 
+/** The day of a time in Singapore, as YYYY-MM-DD. */
+export function statsDayOf(time: number): string {
+	return new Date(time + ZONE_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 // Who viewed: the hashed identity of the view. Old views without one count
 // by their account, or each on its own.
 const VIEWER = {
@@ -82,16 +87,39 @@ type Stage = Record<string, unknown>;
 // a $unionWith pipeline built from the same helpers.
 const pipeline = (stages: Stage[]) => stages as unknown as PipelineStage[];
 
-async function viewsSince(from: Date, kind: StatsKind | null, tail: Stage[]) {
+/**
+ * Which pages' views count: the ids of the entries, posts and stories of one
+ * owner, for their own stats. Null counts every page (the admin page).
+ */
+export type ViewScope = Partial<Record<StatsKind, unknown[]>> | null;
+
+async function viewsSince(
+	from: Date,
+	kind: StatsKind | null,
+	tail: Stage[],
+	scope: ViewScope = null
+) {
 	const { ContentView, View } = await import("@updatenight/db");
 	const since = { createdAt: { $gte: from } };
 	const entryRows: Stage[] = [
-		{ $match: since },
+		{
+			$match: scope ? { ...since, entryId: { $in: scope.entry ?? [] } } : since,
+		},
 		{ $addFields: { targetId: "$entryId" } },
 		row({ $literal: "entry" }),
 	];
 	const contentRows = (kinds: string[]): Stage[] => [
-		{ $match: { ...since, kind: { $in: kinds } } },
+		{
+			$match: scope
+				? {
+						...since,
+						$or: kinds.map((name) => ({
+							kind: name,
+							targetId: { $in: scope[name as StatsKind] ?? [] },
+						})),
+					}
+				: { ...since, kind: { $in: kinds } },
+		},
 		row("$kind"),
 	];
 	if (kind === "entry") {
@@ -134,24 +162,29 @@ interface TopRow {
 	views: number;
 }
 
-async function topRows(from: Date, kind: StatsKind) {
-	return (await viewsSince(from, kind, [
-		{
-			$group: {
-				_id: { targetId: "$targetId", viewer: "$viewer" },
-				views: { $sum: 1 },
+async function topRows(from: Date, kind: StatsKind, scope: ViewScope) {
+	return (await viewsSince(
+		from,
+		kind,
+		[
+			{
+				$group: {
+					_id: { targetId: "$targetId", viewer: "$viewer" },
+					views: { $sum: 1 },
+				},
 			},
-		},
-		{
-			$group: {
-				_id: "$_id.targetId",
-				uniqueViewers: { $sum: 1 },
-				views: { $sum: "$views" },
+			{
+				$group: {
+					_id: "$_id.targetId",
+					uniqueViewers: { $sum: 1 },
+					views: { $sum: "$views" },
+				},
 			},
-		},
-		{ $sort: { views: -1, uniqueViewers: -1, _id: 1 } },
-		{ $limit: TOP_FETCH },
-	])) as TopRow[];
+			{ $sort: { views: -1, uniqueViewers: -1, _id: 1 } },
+			{ $limit: TOP_FETCH },
+		],
+		scope
+	)) as TopRow[];
 }
 
 type Doc = Record<string, unknown> & { _id: unknown; viewCount?: number };
@@ -203,8 +236,12 @@ async function pagesOf(kind: StatsKind, ids: unknown[]) {
 	return found;
 }
 
-async function topOf(from: Date, kind: StatsKind): Promise<StatsTopItem[]> {
-	const rows = await topRows(from, kind);
+async function topOf(
+	from: Date,
+	kind: StatsKind,
+	scope: ViewScope = null
+): Promise<StatsTopItem[]> {
+	const rows = await topRows(from, kind, scope);
 	const found = await pagesOf(
 		kind,
 		rows.map((item) => item._id)
@@ -232,14 +269,36 @@ interface CountRow {
 	count: number;
 }
 
-/** The numbers of the admin Stats page for the last `days` days. */
+/**
+ * The first day (YYYY-MM-DD in Singapore) with a view of the scope's pages
+ * in the last 90 days, or null when there is none.
+ */
+export async function firstViewDay(
+	scope: ViewScope,
+	now = Date.now()
+): Promise<string | null> {
+	const { from } = statsWindow(STATS_RANGES.at(-1) ?? 90, now);
+	const rows = (await viewsSince(
+		from,
+		null,
+		[{ $group: { _id: null, day: { $min: "$day" } } }],
+		scope
+	)) as { day?: string }[];
+	return rows[0]?.day ?? null;
+}
+
+/**
+ * The numbers of the admin Stats page for the last `days` days; with a
+ * scope, the same numbers for one owner's pages alone.
+ */
 export async function viewStats(
 	days: StatsRange,
-	now = Date.now()
+	now = Date.now(),
+	scope: ViewScope = null
 ): Promise<ViewStats> {
 	const { dates, from } = statsWindow(days, now);
 	const counts = (tail: Stage[]) =>
-		viewsSince(from, null, tail) as Promise<CountRow[]>;
+		viewsSince(from, null, tail, scope) as Promise<CountRow[]>;
 	const [perDayKind, uniquePerDay, uniquePerKind, uniqueAll, tops] =
 		await Promise.all([
 			counts([
@@ -253,7 +312,7 @@ export async function viewStats(
 			counts(distinct({ day: "$day" })),
 			counts(distinct({ kind: "$kind" })),
 			counts([{ $group: { _id: "$viewer" } }, { $count: "count" }]),
-			Promise.all(STATS_KINDS.map((kind) => topOf(from, kind))),
+			Promise.all(STATS_KINDS.map((kind) => topOf(from, kind, scope))),
 		]);
 
 	const daily = new Map<string, StatsDay>(

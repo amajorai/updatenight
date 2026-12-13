@@ -76,7 +76,7 @@ export function PublisherShare({
 		<section className={`${MEMBER_PANEL} mb-16`}>
 			<div className="mb-6 flex flex-wrap items-end justify-between gap-3">
 				<div>
-					<p className={EYEBROW}>Your organization</p>
+					<p className={EYEBROW}>Your publisher</p>
 					<h2 className={`${MEMBER_PANEL_TITLE} mt-2`}>Share and promote</h2>
 					<p className="mt-3 max-w-xl text-[15px] text-foreground/55 leading-relaxed">
 						{counts

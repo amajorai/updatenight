@@ -36,6 +36,7 @@ import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
 import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
 import { authClient } from "@/src/lib/auth-client";
+import { placeName } from "@/src/lib/names";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import {
 	SIGN_OUT_FAILED_TOAST_MS,
@@ -68,21 +69,30 @@ export function menuSections(
 ): UserMenuItem<string>[][] {
 	const own: UserMenuItem<string>[] = [];
 	if (variant === "chip") {
-		own.push({ href: "/profile", icon: User, label: "Profile" });
+		own.push({ href: "/profile", icon: User, label: placeName("/profile") });
 	} else {
-		own.push({ href: "/library", icon: BookMarked, label: "Saved" });
+		own.push({
+			href: "/library",
+			icon: BookMarked,
+			label: placeName("/library"),
+		});
 	}
 	if (variant === "avatar") {
 		own.push({ href: "/ai", icon: MessageSquare, label: "AI chat" });
 	}
 	own.push(
-		{ href: "/portfolio", icon: BriefcaseBusiness, label: "Builder portfolio" },
+		{
+			href: "/portfolio",
+			icon: BriefcaseBusiness,
+			label: placeName("/portfolio"),
+		},
 		{
 			href: "/settings/organizations",
 			icon: Building2,
-			label: "Publishers",
+			label: placeName("/settings/organizations"),
 		},
-		{ href: "/account", icon: Settings, label: "Settings" }
+		// The page is called Account, so its row is too; the gear stays.
+		{ href: "/account", icon: Settings, label: placeName("/account") }
 	);
 	if (isAdmin && variant !== "avatar") {
 		own.push({ href: "/admin", icon: Shield, label: "Admin" });
@@ -94,7 +104,11 @@ export function menuSections(
 			...(ads
 				? [{ href: "/advertise", icon: Megaphone, label: "Advertise" }]
 				: []),
-			{ href: "/account/referrals", icon: Gift, label: "Invite friends" },
+			{
+				href: "/account/referrals",
+				icon: Gift,
+				label: placeName("/account/referrals"),
+			},
 		],
 		[
 			{ icon: Bot, label: ONBOARD_AGENT_LABEL, onSelect: openAgentOnboarding },

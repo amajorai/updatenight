@@ -1,0 +1,208 @@
+import {
+	FOLLOW_STATS_RANGES,
+	FOLLOW_TARGET_KINDS,
+	type FollowState,
+	type FollowStatsRange,
+	type FollowTargetKind,
+} from "@updatenight/types";
+import { type Context, Hono } from "hono";
+import {
+	countFollowers,
+	countFollowing,
+	type FollowTarget,
+	findFollowTarget,
+	findOwnPerson,
+	followTarget,
+	isFollowing,
+	listFollowers,
+	listFollowing,
+	loadFollowStats,
+	unfollowTarget,
+} from "../lib/follows.ts";
+import { shareSlugSchema } from "../lib/share-events.ts";
+import { requireUserMiddleware } from "../middleware/guards.ts";
+import type { AppEnv } from "../types.ts";
+import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
+
+export interface FollowRouteDeps {
+	countFollowers: typeof countFollowers;
+	countFollowing: typeof countFollowing;
+	findTarget: typeof findFollowTarget;
+	follow: typeof followTarget;
+	isFollowing: typeof isFollowing;
+	isOrgMember: (userId: string, orgId: string) => Promise<boolean>;
+	listFollowers: typeof listFollowers;
+	listFollowing: typeof listFollowing;
+	loadStats: typeof loadFollowStats;
+	overBudget: (userId: string) => Promise<boolean>;
+	/** The user's own profile, public or not; null when they have none. */
+	selfPerson: typeof findOwnPerson;
+	unfollow: typeof unfollowTarget;
+}
+
+const defaultDeps: FollowRouteDeps = {
+	countFollowers,
+	countFollowing,
+	findTarget: findFollowTarget,
+	follow: followTarget,
+	isFollowing,
+	isOrgMember: async (userId, orgId) => {
+		const { assertOrgMember } = await import("./organizations.ts");
+		return (await assertOrgMember(userId, orgId)) !== null;
+	},
+	listFollowers,
+	listFollowing,
+	loadStats: loadFollowStats,
+	overBudget: (userId) => overWriteBudget("follow", userId),
+	selfPerson: findOwnPerson,
+	unfollow: unfollowTarget,
+};
+
+const isKind = (value: string): value is FollowTargetKind =>
+	(FOLLOW_TARGET_KINDS as readonly string[]).includes(value);
+
+/** The range of a stats request: 30 days unless 7 or 90 is asked for. */
+export function statsRange(value: string | undefined): FollowStatsRange {
+	const asked = Number(value);
+	return (FOLLOW_STATS_RANGES as readonly number[]).includes(asked)
+		? (asked as FollowStatsRange)
+		: 30;
+}
+
+/** The page of a list request, 1 when missing or not a page number. */
+export function listPage(value: string | undefined): number {
+	const asked = Number(value);
+	return Number.isInteger(asked) && asked >= 1 && asked <= 1000 ? asked : 1;
+}
+
+/**
+ * Follows of people and publishers.
+ *
+ * - GET /follows/:kind/:key: follower and following counts, and whether the
+ *   viewer follows it or owns it. Public.
+ * - PUT and DELETE /follows/:kind/:key: follow and stop following. Signed
+ *   in, never your own profile or your team's publisher, on a write budget.
+ * - GET /follows/:kind/:key/followers and /follows/person/:key/following:
+ *   the lists, a page at a time. Public.
+ * - GET /follow-stats/person and /follow-stats/publisher/:slug: followers
+ *   and page views per day, for the profile's owner and the publisher's team.
+ */
+export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
+	const routes = new Hono<AppEnv>();
+
+	async function owns(target: FollowTarget, userId: string) {
+		if (target.ownerUserId) {
+			return target.ownerUserId === userId;
+		}
+		return target.orgId ? await deps.isOrgMember(userId, target.orgId) : false;
+	}
+
+	async function resolve(kind: string, key: string) {
+		if (!(isKind(kind) && shareSlugSchema.safeParse(key).success)) {
+			return null;
+		}
+		return await deps.findTarget(kind, key);
+	}
+
+	async function state(
+		target: FollowTarget,
+		userId: string | null
+	): Promise<FollowState> {
+		const [followers, following, followed, own] = await Promise.all([
+			deps.countFollowers(target),
+			target.kind === "person" ? deps.countFollowing(target) : null,
+			userId ? deps.isFollowing(target, userId) : false,
+			userId ? owns(target, userId) : false,
+		]);
+		return { followed, followers, following, own };
+	}
+
+	routes.get("/follow-stats/person", async (c) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+		const target = await deps.selfPerson(user.id);
+		if (!target) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		c.header("Cache-Control", "private, no-store");
+		return c.json(
+			await deps.loadStats(target, statsRange(c.req.query("days")))
+		);
+	});
+
+	routes.get("/follow-stats/publisher/:slug", async (c) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+		const target = await resolve("publisher", c.req.param("slug"));
+		if (!target) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		if (!(await owns(target, user.id))) {
+			return c.json({ error: "Forbidden" }, 403);
+		}
+		c.header("Cache-Control", "private, no-store");
+		return c.json(
+			await deps.loadStats(target, statsRange(c.req.query("days")))
+		);
+	});
+
+	routes.get("/follows/:kind/:key/followers", async (c) => {
+		const target = await resolve(c.req.param("kind"), c.req.param("key"));
+		if (!target) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		return c.json(
+			await deps.listFollowers(target, listPage(c.req.query("page")))
+		);
+	});
+
+	routes.get("/follows/person/:key/following", async (c) => {
+		const target = await resolve("person", c.req.param("key"));
+		if (!target) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		return c.json(
+			await deps.listFollowing(target, listPage(c.req.query("page")))
+		);
+	});
+
+	routes.get("/follows/:kind/:key", async (c) => {
+		const target = await resolve(c.req.param("kind"), c.req.param("key"));
+		if (!target) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		const user = c.get("user");
+		c.header("Cache-Control", "private, no-store");
+		return c.json(await state(target, user?.id ?? null));
+	});
+
+	const change = (follow: boolean) => async (c: Context<AppEnv>) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+		const { kind = "", key = "" } = c.req.param() as Record<string, string>;
+		const target = await resolve(kind, key);
+		if (!target) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		if (await owns(target, user.id)) {
+			return c.json({ error: "You can not follow your own page." }, 400);
+		}
+		if (await deps.overBudget(user.id)) {
+			return c.json(TOO_MANY_WRITES, 429);
+		}
+		await (follow ? deps.follow : deps.unfollow)(target, user.id);
+		return c.json(await state(target, user.id));
+	};
+	routes.put("/follows/:kind/:key", requireUserMiddleware(), change(true));
+	routes.delete("/follows/:kind/:key", requireUserMiddleware(), change(false));
+
+	return routes;
+}
+
+export const follows = createFollowRoutes();

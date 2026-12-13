@@ -95,6 +95,10 @@ export {
 	FEED_SIGNAL_TARGETS,
 	FeedSignal,
 } from "./models/feed-signal.model.ts";
+export type { FollowRecord } from "./models/follow.model.ts";
+export { Follow } from "./models/follow.model.ts";
+export type { FollowDayRecord } from "./models/follow-day.model.ts";
+export { FollowDay } from "./models/follow-day.model.ts";
 export type { ItemReactionRecord } from "./models/item-reaction.model.ts";
 export {
 	ITEM_REACTION_TYPES,
