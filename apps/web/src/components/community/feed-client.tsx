@@ -16,16 +16,11 @@ import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
 import { mergeNew } from "@/src/lib/feed-live";
 import { appendNew, FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import { type FeedSort, feedTabs, postsSort } from "@/src/lib/feed-sort";
-import {
-	nearsEnd,
-	scrollArea,
-	scrollToListTop,
-	viewTopOf,
-} from "@/src/lib/scroll-area";
+import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
 import { EmptyState } from "./empty-state";
 import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
-import { NewPostsPill } from "./feed-live/new-posts-pill";
+import { TabsWithNewPosts } from "./feed-live/new-posts-pill";
 import { PullToRefresh } from "./feed-live/pull-to-refresh";
 import {
 	firstPage,
@@ -152,8 +147,6 @@ export function FeedClient({
 	const chosen = useRef(comeBack.restored);
 	const busy = useRef(false);
 	const root = useRef<HTMLDivElement>(null);
-	// Where the tabs start: the pill brings the reader back up to here.
-	const listTop = useRef<HTMLDivElement>(null);
 	const sentinel = useRef<HTMLDivElement>(null);
 	const done = !(posts.more || news.more);
 	// The pill on the tabs that list posts by time or for this person;
@@ -246,16 +239,17 @@ export function FeedClient({
 	}
 
 	/**
-	 * The pill: the new posts go on top, each once, and the feed goes up to
-	 * them. More than one load of them starts the feed again from the top.
+	 * The pill: the new posts go on top, each once; true once they are in,
+	 * so the pill can bring the feed to them. More than one load of them
+	 * starts the feed again from the top.
 	 */
-	async function showNewPosts() {
+	async function showNewPosts(): Promise<boolean> {
 		const forSort = latest.current;
 		setLoadingNew(true);
 		try {
 			const fresh = await newPosts.load();
 			if (!fresh || latest.current !== forSort) {
-				return;
+				return false;
 			}
 			if (fresh.restart) {
 				await refresh();
@@ -265,12 +259,10 @@ export function FeedClient({
 					items: mergeNew(current.items, fresh.items),
 				}));
 			}
-			const top = listTop.current ?? root.current;
-			if (top) {
-				scrollToListTop(top);
-			}
+			return true;
 		} catch {
 			toast.error("Could not load the new posts. Try again.");
+			return false;
 		} finally {
 			setLoadingNew(false);
 		}
@@ -406,19 +398,19 @@ export function FeedClient({
 			{welcome && !closedByAccount && (
 				<WelcomeBanner picks={welcome.picks} signedIn={Boolean(viewer)} />
 			)}
-			<div aria-hidden="true" ref={listTop} />
-			<SlidingTabs
-				active={sort}
-				label="Sort the feed"
-				onChoose={chooseSort}
-				tabs={feedTabs(forYouFirst, trendingOn)}
-			/>
-			<NewPostsPill
+			<TabsWithNewPosts
 				authors={newPosts.authors}
 				busy={loadingNew}
 				count={trending ? 0 : newPosts.count}
 				onShow={showNewPosts}
-			/>
+			>
+				<SlidingTabs
+					active={sort}
+					label="Sort the feed"
+					onChoose={chooseSort}
+					tabs={feedTabs(forYouFirst, trendingOn)}
+				/>
+			</TabsWithNewPosts>
 
 			{/* On a phone the rows reach a little into the page margin, so the
 			    words keep their width beside the pictures. */}

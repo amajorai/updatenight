@@ -11,8 +11,13 @@ import {
 	CredenzaTrigger,
 } from "@updatenight/ui/components/credenza";
 import { Input } from "@updatenight/ui/components/input";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
 import type { Notifier } from "@updatenight/ui/lib/notifier";
 import {
+	type ComponentType,
 	type ReactElement,
 	type ReactNode,
 	useEffect,
@@ -26,13 +31,47 @@ export interface OgPreview {
 	ogTitle: string | null;
 }
 
+export type ToolRequestKind = "mcp" | "skill" | "tool";
+
+const KIND_OPTIONS: { label: string; value: ToolRequestKind }[] = [
+	{ label: "Tool", value: "tool" },
+	{ label: "MCP server", value: "mcp" },
+	{ label: "Agent skill", value: "skill" },
+];
+
 export interface ToolRequestInput {
+	kind?: ToolRequestKind;
+	name?: string;
 	note?: string;
 	ogDescription?: string | null;
 	ogImage?: string | null;
 	ogTitle?: string | null;
 	url: string;
 }
+
+/**
+ * A request the API turned down without an error page: the link is listed
+ * already or waits for review. The dialog shows it and stays open.
+ */
+export interface ToolRequestRefusal {
+	/** The listed entry the link repeats. */
+	entry?: { href: string; name: string };
+	refused: string;
+}
+
+export function isRefusal(value: unknown): value is ToolRequestRefusal {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		typeof (value as { refused?: unknown }).refused === "string"
+	);
+}
+
+/** Wraps the dialog's form, for example to ask a visitor to sign in first. */
+export type RequestToolGate = ComponentType<{
+	children: ReactNode;
+	close: () => void;
+}>;
 
 export interface RequestToolDialogProps {
 	/** Return false to stop a submit (for example when offline). */
@@ -42,9 +81,11 @@ export interface RequestToolDialogProps {
 	footerNotice?: ReactNode;
 	/** Wraps the submit failure message (for example to mention being offline). */
 	formatSubmitError?: (message: string) => string;
+	Gate?: RequestToolGate;
 	notify: Notifier;
 	/** False disables the submit button. Defaults to true. */
 	online?: boolean;
+	/** Answers a ToolRequestRefusal when the API turned the link down. */
 	submitRequest: (input: ToolRequestInput) => Promise<unknown>;
 	triggerClassName?: string;
 	triggerLabel?: string;
@@ -70,11 +111,18 @@ export function isValidUrl(value: string): boolean {
 	}
 }
 
+function OpenGate({ children }: { children: ReactNode }) {
+	return children;
+}
+
+const FIELD_LABEL = "font-medium text-foreground/70 text-sm";
+
 export function RequestToolDialog({
 	canSubmit,
 	fetchPreview,
 	footerNotice,
 	formatSubmitError,
+	Gate = OpenGate,
 	notify,
 	online = true,
 	submitRequest,
@@ -85,6 +133,9 @@ export function RequestToolDialog({
 	const [open, setOpen] = useState(false);
 	const [url, setUrl] = useState("");
 	const [note, setNote] = useState("");
+	const [name, setName] = useState("");
+	const [kind, setKind] = useState<ToolRequestKind>("tool");
+	const [refusal, setRefusal] = useState<ToolRequestRefusal | null>(null);
 	const [preview, setPreview] = useState<OgPreview | null>(null);
 	const [previewing, setPreviewing] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
@@ -96,6 +147,9 @@ export function RequestToolDialog({
 		if (!open) {
 			setUrl("");
 			setNote("");
+			setName("");
+			setKind("tool");
+			setRefusal(null);
 			setPreview(null);
 			setPreviewing(false);
 		}
@@ -106,6 +160,7 @@ export function RequestToolDialog({
 			clearTimeout(debounceRef.current);
 		}
 
+		setRefusal(null);
 		if (!isValidUrl(url)) {
 			setPreview(null);
 			return;
@@ -139,14 +194,20 @@ export function RequestToolDialog({
 		}
 		setSubmitting(true);
 		try {
-			await submitRequest({
+			const answer = await submitRequest({
 				url,
+				kind,
+				name: name.trim() || undefined,
 				ogTitle: preview?.ogTitle,
 				ogDescription: preview?.ogDescription,
 				ogImage: preview?.ogImage,
 				note: note.trim() || undefined,
 			});
-			notify.success("Request submitted!", "We'll review it soon.");
+			if (isRefusal(answer)) {
+				setRefusal(answer);
+				return;
+			}
+			notify.success("Request sent", "An admin reviews it next.");
 			setOpen(false);
 		} catch {
 			const message = "Failed to submit. Please try again.";
@@ -175,85 +236,140 @@ export function RequestToolDialog({
 				<CredenzaHeader>
 					<CredenzaTitle>Request a tool</CredenzaTitle>
 					<CredenzaDescription>
-						Paste a link to a tool you'd like to see added to the directory.
+						Paste a link to a tool, MCP server or agent skill you want in the
+						directory. An admin reviews every request.
 					</CredenzaDescription>
 				</CredenzaHeader>
 
-				<div className="flex flex-col gap-3">
-					<div className="flex flex-col gap-1.5">
-						<label
-							className="font-medium text-foreground/70 text-sm"
-							htmlFor="request-url"
-						>
-							URL
-						</label>
-						<Input
-							autoComplete="off"
-							id="request-url"
-							onChange={(e) => setUrl(e.target.value)}
-							placeholder="https://example.com"
-							type="url"
-							value={url}
-						/>
-					</div>
+				<Gate close={() => setOpen(false)}>
+					<div className="flex flex-col gap-3">
+						<div className="flex flex-col gap-1.5">
+							<label className={FIELD_LABEL} htmlFor="request-url">
+								URL
+							</label>
+							<Input
+								autoComplete="off"
+								id="request-url"
+								onChange={(e) => setUrl(e.target.value)}
+								placeholder="https://example.com"
+								type="url"
+								value={url}
+							/>
+						</div>
 
-					{previewing && (
-						<div className="h-20 animate-pulse rounded-2xl bg-foreground/[0.03]" />
-					)}
+						{previewing && (
+							<div className="h-20 animate-pulse rounded-2xl bg-foreground/[0.03]" />
+						)}
 
-					{!previewing && hasPreview && (
-						<div className="flex gap-3 rounded-2xl bg-foreground/[0.03] p-3 ring-1 ring-foreground/5">
-							{preview.ogImage && (
-								// biome-ignore lint/correctness/useImageSize: dynamic external og:image URL; dimensions set via className
-								<img
-									alt={preview.ogTitle ?? "Preview"}
-									className="h-16 w-28 flex-shrink-0 rounded-xl object-cover"
-									src={preview.ogImage}
+						{!previewing && hasPreview && (
+							<div className="flex gap-3 rounded-2xl bg-foreground/[0.03] p-3 ring-1 ring-foreground/5">
+								{preview.ogImage && (
+									// biome-ignore lint/correctness/useImageSize: dynamic external og:image URL; dimensions set via className
+									<img
+										alt={preview.ogTitle ?? "Preview"}
+										className="h-16 w-28 flex-shrink-0 rounded-xl object-cover"
+										src={preview.ogImage}
+									/>
+								)}
+								<div className="flex min-w-0 flex-col gap-1">
+									{preview.ogTitle && (
+										<p className="truncate font-medium text-sm leading-tight">
+											{preview.ogTitle}
+										</p>
+									)}
+									{preview.ogDescription && (
+										<p className="line-clamp-2 text-foreground/50 text-xs leading-snug">
+											{preview.ogDescription}
+										</p>
+									)}
+								</div>
+							</div>
+						)}
+
+						<div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+							<div className="flex min-w-0 flex-col gap-1.5">
+								<label className={FIELD_LABEL} htmlFor="request-name">
+									Name{" "}
+									<span className="font-normal text-foreground/30">
+										(optional)
+									</span>
+								</label>
+								<Input
+									id="request-name"
+									maxLength={80}
+									onChange={(e) => setName(e.target.value)}
+									placeholder={preview?.ogTitle ?? "Example"}
+									value={name}
 								/>
-							)}
-							<div className="flex min-w-0 flex-col gap-1">
-								{preview.ogTitle && (
-									<p className="truncate font-medium text-sm leading-tight">
-										{preview.ogTitle}
-									</p>
-								)}
-								{preview.ogDescription && (
-									<p className="line-clamp-2 text-foreground/50 text-xs leading-snug">
-										{preview.ogDescription}
-									</p>
-								)}
+							</div>
+							<div className="flex flex-col gap-1.5">
+								<label className={FIELD_LABEL} htmlFor="request-kind">
+									Type
+								</label>
+								<NativeSelect
+									className="w-full sm:w-40"
+									id="request-kind"
+									onChange={(e) => setKind(e.target.value as ToolRequestKind)}
+									value={kind}
+								>
+									{KIND_OPTIONS.map((option) => (
+										<NativeSelectOption key={option.value} value={option.value}>
+											{option.label}
+										</NativeSelectOption>
+									))}
+								</NativeSelect>
 							</div>
 						</div>
-					)}
 
-					<div className="flex flex-col gap-1.5">
-						<label
-							className="font-medium text-foreground/70 text-sm"
-							htmlFor="request-note"
-						>
-							Note{" "}
-							<span className="font-normal text-foreground/30">(optional)</span>
-						</label>
-						<Input
-							id="request-note"
-							maxLength={300}
-							onChange={(e) => setNote(e.target.value)}
-							placeholder="Why should this be added?"
-							value={note}
-						/>
+						<div className="flex flex-col gap-1.5">
+							<label className={FIELD_LABEL} htmlFor="request-note">
+								Note{" "}
+								<span className="font-normal text-foreground/30">
+									(optional)
+								</span>
+							</label>
+							<Input
+								id="request-note"
+								maxLength={300}
+								onChange={(e) => setNote(e.target.value)}
+								placeholder="Why should this be added?"
+								value={note}
+							/>
+						</div>
+
+						{refusal && (
+							<p
+								className="rounded-2xl bg-foreground/[0.04] px-3 py-2 text-sm"
+								role="status"
+							>
+								{refusal.refused}
+								{refusal.entry && (
+									<>
+										{" "}
+										<a
+											className="font-medium underline underline-offset-3"
+											href={refusal.entry.href}
+										>
+											See {refusal.entry.name}
+										</a>
+										.
+									</>
+								)}
+							</p>
+						)}
 					</div>
-				</div>
 
-				{footerNotice}
+					{footerNotice}
 
-				<CredenzaFooter showCloseButton>
-					<Button
-						disabled={!(isValidUrl(url) && online) || submitting}
-						onClick={handleSubmit}
-					>
-						{submitting ? "Submitting…" : "Submit request"}
-					</Button>
-				</CredenzaFooter>
+					<CredenzaFooter showCloseButton>
+						<Button
+							disabled={!(isValidUrl(url) && online) || submitting}
+							onClick={handleSubmit}
+						>
+							{submitting ? "Submitting…" : "Submit request"}
+						</Button>
+					</CredenzaFooter>
+				</Gate>
 			</CredenzaContent>
 		</Credenza>
 	);
