@@ -72,7 +72,7 @@ export function StudioCaption({
 			>
 				<TabsPrimitive.List
 					aria-label="Caption for"
-					className="-mx-5 flex gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0"
+					className="-mx-5 flex gap-1.5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
 				>
 					{CAPTION_NETWORKS.map((item) => (
 						<NetworkPill key={item} network={item} />

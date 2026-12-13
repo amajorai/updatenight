@@ -89,8 +89,9 @@ export function ItemActions({
 	}
 
 	return (
-		// Over the row's link, so the buttons take their own taps.
-		<div className={cn("relative z-[1]", ROW_ACTIONS)}>
+		// Over the row's link, so the buttons take their own taps; with the
+		// share menu open, over the reply bar and the tab bar too.
+		<div className={cn("relative z-[1] has-[details[open]]:z-50", ROW_ACTIONS)}>
 			<button
 				aria-pressed={liked}
 				className={cn(
