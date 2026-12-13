@@ -5,6 +5,7 @@ import { communityFeedRoutes } from "./community-feed-routes.ts";
 import { communityItemRoutes } from "./community-item-routes.ts";
 import { communityProfileRoutes } from "./community-profile-routes.ts";
 import { communityProjectRoutes } from "./community-project-routes.ts";
+import { communitySectionRoutes } from "./community-section-routes.ts";
 
 const community = new Hono<AppEnv>();
 
@@ -17,5 +18,7 @@ community.route("/", communityProfileRoutes);
 community.route("/", communityEventRoutes);
 // Likes and replies on the news and catalog rows of the feed.
 community.route("/", communityItemRoutes);
+// How many real entries each section has, for search and the nav.
+community.route("/", communitySectionRoutes);
 
 export { community };

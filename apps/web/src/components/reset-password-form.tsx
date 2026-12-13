@@ -7,7 +7,6 @@ import {
 	AuthSubmitButton,
 } from "@updatenight/ui/components/auth-form-layout";
 import { newPasswordSchema } from "@updatenight/ui/lib/auth-form-schema";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useAuthPage } from "@/src/hooks/use-auth-page";
@@ -15,6 +14,7 @@ import { authClient } from "@/src/lib/auth-client";
 import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
+import { AuthLink } from "./auth-dialog";
 import { AuthErrorPanel } from "./auth-error-notice";
 import { BarePageHeader } from "./bare-page-header";
 import { ConnectionNotice } from "./offline/offline-indicator";
@@ -77,7 +77,7 @@ export default function ResetPasswordForm() {
 			}
 			onSubmit={() => form.handleSubmit()}
 			pending={pending}
-			renderSwitchLink={(props) => <Link href="/login" {...props} />}
+			renderSwitchLink={(props) => <AuthLink href="/login" {...props} />}
 			switchLabel="Sign in"
 			switchPrompt="Back to"
 		>
@@ -138,9 +138,9 @@ export function ExpiredPasswordLink() {
 				)}
 			/>
 			<p className="text-sm">
-				<Link className={LINK_CLASS} href="/forgot-password">
+				<AuthLink className={LINK_CLASS} href="/forgot-password">
 					Email me a new link
-				</Link>
+				</AuthLink>
 			</p>
 		</div>
 	);

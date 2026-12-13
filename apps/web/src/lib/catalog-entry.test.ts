@@ -65,7 +65,7 @@ describe("entryHref", () => {
 });
 
 describe("cartItemForEntry", () => {
-	test("builds a Stack item keyed by kind and id", () => {
+	test("builds a stack item keyed by kind and id", () => {
 		expect(cartItemForEntry(base)).toEqual({
 			href: "/tools/webwright",
 			id: "tool:abc",
@@ -73,6 +73,20 @@ describe("cartItemForEntry", () => {
 			name: "Webwright",
 			tagline: "Browser agent",
 		});
+	});
+
+	test("carries the logo its card draws: the maker's, else its own", () => {
+		const own = "https://cdn.example.com/webwright.png";
+		const maker = "https://cdn.example.com/acme.png";
+		expect(cartItemForEntry({ ...base, logo: own }).logo).toBe(own);
+		expect(
+			cartItemForEntry({
+				...base,
+				brand: { logo: maker, name: "Acme", slug: "acme" },
+				logo: own,
+			}).logo
+		).toBe(maker);
+		expect("logo" in cartItemForEntry(base)).toBe(false);
 	});
 });
 

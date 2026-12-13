@@ -128,12 +128,12 @@ test("login failure stays on the form and valid credentials reach the requested 
 	await page.goto("/login?redirect=%2Fprofile");
 	await page.getByPlaceholder("Email").fill("member@example.test");
 	await page.getByPlaceholder("Password").fill("wrong-password");
-	await page.getByRole("main").getByRole("button", { name: "Sign In" }).click();
+	await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
 	await expect(page.getByText("Invalid email or password")).toBeVisible();
 	await expect(page).toHaveURL(/\/login\?/);
 
 	await page.getByPlaceholder("Password").fill("correct-password");
-	await page.getByRole("main").getByRole("button", { name: "Sign In" }).click();
+	await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
 	await expect(page).toHaveURL(/\/profile$/);
 	await expect(page.getByRole("heading", { name: "E2E Member" })).toBeVisible();
 	await expect(page.getByText("@e2e_member", { exact: true })).toBeVisible();
@@ -141,7 +141,7 @@ test("login failure stays on the form and valid credentials reach the requested 
 
 test("signup validation blocks invalid details and a valid signup creates the profile", async ({ page }) => {
 	await page.goto("/signup?redirect=%2Fprofile");
-	const submit = page.getByRole("button", { name: "Create Account" });
+	const submit = page.getByRole("button", { name: "Create account" });
 	await page.getByPlaceholder("Full name").fill("A");
 	await page.getByPlaceholder("yourhandle").fill("bad.handle");
 	await page.getByPlaceholder("Email").fill("not-an-email");
@@ -393,12 +393,15 @@ test("pricing billing choice starts the selected pro checkout", async ({ page })
 test("advertising slots lead to a matching checkout and onboarding saves sponsor details", async ({ page }) => {
 	await page.goto("/advertise");
 	await waitForReactHydration(page);
-	await expect(page.getByRole("heading", { name: "Reach 10,000+ AI developers" })).toBeVisible();
-	await expect(page.getByText("4 slots available", { exact: true })).toBeVisible();
-	await page.getByRole("button", { name: "Get started" }).first().click();
+	await expect(page.getByRole("heading", { name: "Advertise on Update Night" })).toBeVisible();
+	await expect(page.getByText("$199", { exact: true })).toBeVisible();
+	await expect(page.getByLabel("Kind of entry")).toHaveValue("tool");
+	await expect(page.getByText("4 places left", { exact: true })).toBeVisible();
+	// The category sponsor is the second plan, after the featured listing.
+	await page.getByRole("button", { name: "Get started" }).nth(1).click();
 	await expect(page).toHaveURL(/\/checkout\?sponsorshipSlot=starter$/);
 	await expect(page.getByRole("heading", { name: "E2E checkout" })).toBeVisible();
-	await expect(e2eState.sponsorshipCheckoutRequests).toEqual([{ slot: "starter" }]);
+	await expect(e2eState.sponsorshipCheckoutRequests).toEqual([{ slot: "starter", kind: "tool" }]);
 
 	await page.goto("/sponsorships/onboard?token=fixture-onboarding-token");
 	const companyName = page.locator("#companyName");
@@ -411,7 +414,7 @@ test("advertising slots lead to a matching checkout and onboarding saves sponsor
 	await page.locator("#adCopy").fill("A deterministic sponsor message.");
 	await page.getByRole("button", { name: "Submit", exact: true }).click();
 	await expect.poll(() => e2eState.sponsorshipOnboardRequests).toHaveLength(1);
-	await expect(page.getByText("You're set!", { exact: true })).toBeVisible();
+	await expect(page.getByText("Thanks, we have your details", { exact: true })).toBeVisible();
 	await expect(e2eState.sponsorshipOnboardRequests[0]).toMatchObject({
 		token: "fixture-onboarding-token",
 		companyName: "E2E Sponsor Co",

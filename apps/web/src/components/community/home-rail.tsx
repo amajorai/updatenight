@@ -31,8 +31,9 @@ const DAY_MONTH = new Intl.DateTimeFormat("en-SG", {
 /**
  * The right column of the home feed, under the search: the community lists
  * while they hold someone, the newest tools with their logos, the sponsor of
- * the home page (or the offer of the place), and the news and directory
- * blocks. Every block leaves itself out when its list is empty.
+ * the home page (or, while the advertising plans are on, the offer of the
+ * place), and the news and directory blocks. Every block leaves itself out
+ * when it has nothing to show.
  */
 export function HomeRail({
 	events,

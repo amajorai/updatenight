@@ -2,7 +2,7 @@
  * The send boundary. Every invite or reminder reaches a provider only
  * through sendRouted, which picks the route from the contact's consent and
  * refuses anything that breaks the email rules:
- * - a contact without consentAt and consentSource never reaches Resend,
+ * - a contact without consentAt and consentSource never reaches useSend,
  *   whatever the caller passes (scraped addresses go the cold route);
  * - the cold route is refused while its off switch (coldPathEnabled) is off;
  * - an opted out, bounced or complained contact gets nothing;
@@ -54,9 +54,9 @@ export function hasConsent(contact: InviteContact): boolean {
 	);
 }
 
-/** Resend only for an opted-in contact that did not opt out; else cold. */
+/** useSend only for an opted-in contact that did not opt out; else cold. */
 export function routeFor(contact: InviteContact): ProviderRoute {
-	return !contact.optedOut && hasConsent(contact) ? "resend" : "cold";
+	return !contact.optedOut && hasConsent(contact) ? "optin" : "cold";
 }
 
 /** A message before routing: sendRouted sets the route and the From header. */
@@ -98,8 +98,8 @@ export interface RoutedSend {
 
 /**
  * The only way to hand an invite to a provider. The route comes from the
- * contact, never from the caller, and the Resend route checks consent again
- * on its own so a wrong route or a swapped provider cannot reach Resend.
+ * contact, never from the caller, and the useSend route checks consent again
+ * on its own so a wrong route or a swapped provider cannot reach useSend.
  */
 export async function sendRouted(
 	providers: EmailProviders,
@@ -126,15 +126,15 @@ export async function sendRouted(
 			`Provider ${provider.name} serves the ${provider.route} route, not ${route}`
 		);
 	}
-	if (provider.route === "resend" && !hasConsent(contact)) {
+	if (provider.route === "optin" && !hasConsent(contact)) {
 		throw new SendRefusedError(
-			"No consent: a scraped contact never goes through Resend"
+			"No consent: a scraped contact never goes through useSend"
 		);
 	}
-	// The opt-in travels with a Resend message, read from the stored contact
+	// The opt-in travels with a useSend message, read from the stored contact
 	// here. A cold message never carries one, whatever the caller passed.
 	const consent =
-		route === "resend" && contact.consentAt && contact.consentSource
+		route === "optin" && contact.consentAt && contact.consentSource
 			? {
 					at: contact.consentAt.toISOString(),
 					source: contact.consentSource,

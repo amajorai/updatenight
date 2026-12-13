@@ -14,15 +14,20 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
+import { sectionRobots } from "@/src/lib/community-sections-data";
 import { serverFetch } from "@/src/lib/server-api";
-import { NO_INDEX } from "@/src/lib/site";
 
-export const metadata: Metadata = {
-	robots: NO_INDEX,
+const PAGE_METADATA: Metadata = {
 	title: "Challenges and events",
 	description:
 		"Join software build challenges, hackathons, and events hosted by the community.",
 };
+
+// Indexed and listed in the sitemap once the section has 3 or more real
+// entries (src/lib/community-sections.ts).
+export async function generateMetadata(): Promise<Metadata> {
+	return { ...PAGE_METADATA, robots: await sectionRobots("events") };
+}
 
 const eventTypes = [
 	{ label: "Everything", value: "" },

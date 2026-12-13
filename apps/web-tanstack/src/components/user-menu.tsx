@@ -20,6 +20,7 @@ import {
 	Sparkles,
 	User,
 } from "lucide-react";
+import { ADS_ENABLED } from "@/lib/ads-flag";
 import { authClient } from "@/lib/auth-client";
 
 type MenuHref =
@@ -33,7 +34,10 @@ type MenuHref =
 function menuSections(isAdmin: boolean): UserMenuItem<MenuHref>[][] {
 	const links: UserMenuItem<MenuHref>[] = [
 		{ href: "/library", icon: BookMarked, label: "Library" },
-		{ href: "/advertise", icon: Megaphone, label: "Advertise" },
+		// Only while the advertising plans are on (ads-flag).
+		...(ADS_ENABLED
+			? [{ href: "/advertise" as const, icon: Megaphone, label: "Advertise" }]
+			: []),
 		{ href: "/account", icon: Settings, label: "Account Settings" },
 	];
 	if (isAdmin) {
@@ -85,7 +89,7 @@ export default function UserMenu({
 		}
 		return (
 			<Link to="/login">
-				<Button size="sm">Sign In</Button>
+				<Button size="sm">Sign in</Button>
 			</Link>
 		);
 	}

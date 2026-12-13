@@ -25,7 +25,7 @@ const merchantContactSchema = new Schema(
 		complained: { type: Boolean },
 		// Set when the merchant opts in (deal submitted, listing claimed,
 		// slot bought, invite box ticked). Only contacts with both may get
-		// mail through Resend; scraped ones without them never do.
+		// mail through useSend; scraped ones without them never do.
 		consentAt: { type: Date },
 		consentSource: { type: String, enum: MERCHANT_CONSENT_SOURCES },
 		// The end of a paid Deal Pass, set by the payment webhook. While it

@@ -155,14 +155,16 @@ export function registerPublicFlows() {
 				`/login?redirect=%2Fevents%2F${seedCommunityEvent.id}`
 			);
 			await signInLink.click();
-			await page.getByRole("heading", { name: "Welcome Back" }).waitFor();
-			await page.getByPlaceholder("Email").fill("returning@example.test");
-			await page.getByPlaceholder("Password").fill("valid-password-123");
-			await page
-				.getByRole("main")
-				.getByRole("button", { name: "Sign In", exact: true })
+			// A link in the app opens the login form as a dialog over the event.
+			const signIn = page.getByRole("dialog", { name: "Sign in" });
+			await signIn.getByRole("heading", { name: "Welcome back" }).waitFor();
+			await signIn.getByPlaceholder("Email").fill("returning@example.test");
+			await signIn.getByPlaceholder("Password").fill("valid-password-123");
+			await signIn
+				.getByRole("button", { name: "Sign in", exact: true })
 				.click();
 			await page.waitForURL(eventUrl);
+			await signIn.waitFor({ state: "detached" });
 			await page.getByRole("button", { name: "Join this event" }).waitFor();
 
 			await page.getByRole("button", { name: "Join this event" }).click();
@@ -362,7 +364,7 @@ export function registerPublicFlows() {
 	);
 
 	flow(
-		"searches results, builds a cart prompt, and persists cart changes",
+		"searches results, builds a stack prompt, and persists stack changes",
 		async () => {
 			const page = await pageForRole("user");
 			await page
@@ -396,21 +398,25 @@ export function registerPublicFlows() {
 				.waitFor();
 			assert.equal(state.searchRequests[1], "Second query");
 
-			await page.getByRole("button", { name: "Add to cart" }).click();
-			await page.getByRole("link", { name: "Stack, 1 item" }).click();
-			await page.getByRole("heading", { exact: true, name: "Stack" }).waitFor();
+			await page.getByRole("button", { name: "Add to stack" }).click();
+			await page.getByRole("link", { name: "Your stack, 1 item" }).click();
+			await page
+				.getByRole("heading", { exact: true, name: "Stacks" })
+				.waitFor();
 			await page
 				.getByRole("link", { name: "Second Search Result" })
 				.first()
 				.waitFor();
 
-			await page.getByRole("button", { name: "Add instructions" }).click();
+			await page.getByRole("button", { name: "Note for your agent" }).click();
 			await page
-				.getByLabel("Instructions for Second Search Result")
+				.getByLabel("Note for your agent about Second Search Result")
 				.fill("Keep the integration small.");
-			await page.getByLabel("Add instructions for the whole cart").check();
 			await page
-				.getByRole("textbox", { name: "Instructions for the whole cart" })
+				.getByRole("checkbox", { exact: true, name: "Note for the stack" })
+				.check();
+			await page
+				.getByRole("textbox", { name: "Your note for the stack" })
 				.fill("Use the existing design system.");
 			await page.getByRole("button", { name: "Deselect all" }).click();
 			assert.equal(

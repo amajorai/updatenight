@@ -53,7 +53,7 @@ export function contact(
 	};
 }
 
-/** An owner who opted in by submitting a deal: the Resend route. */
+/** An owner who opted in by submitting a deal: the useSend route. */
 export function consentedContact(
 	host: string,
 	extra: Partial<InviteContact> = {}

@@ -18,6 +18,7 @@ export function emailAuthCallbacks({
 	beforeRedirect,
 	describeError,
 	notify,
+	replace = false,
 	returnPath,
 	successMessage,
 }: {
@@ -26,6 +27,11 @@ export function emailAuthCallbacks({
 	/** The app's own words for a failed request; without it the server's message is shown. */
 	describeError?: (error: AuthError) => string;
 	notify: Notifier;
+	/**
+	 * Load the return path in place of the current history entry, so Back
+	 * does not lead to the form again (the sign in dialog).
+	 */
+	replace?: boolean;
 	returnPath: string;
 	successMessage: string;
 }) {
@@ -38,7 +44,11 @@ export function emailAuthCallbacks({
 		onSuccess: async () => {
 			notify.success(successMessage);
 			await beforeRedirect?.();
-			window.location.href = returnPath;
+			if (replace) {
+				window.location.replace(returnPath);
+			} else {
+				window.location.href = returnPath;
+			}
 		},
 	};
 }

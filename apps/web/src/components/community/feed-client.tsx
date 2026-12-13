@@ -13,15 +13,27 @@ import { SlidingTabs } from "@/src/components/motion/sliding-tabs";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { apiGet } from "@/src/lib/api";
 import type { DiscoveryEntry } from "@/src/lib/catalog-entry";
-import { mergeHeld } from "@/src/lib/feed-live";
+import { mergeNew } from "@/src/lib/feed-live";
 import { appendNew, FEED_NEWS_PAGE, FEED_POSTS_PAGE } from "@/src/lib/feed-mix";
 import { type FeedSort, feedTabs, postsSort } from "@/src/lib/feed-sort";
-import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
+import {
+	nearsEnd,
+	scrollArea,
+	scrollToListTop,
+	viewTopOf,
+} from "@/src/lib/scroll-area";
 import { useViewer } from "@/src/lib/use-viewer";
 import { EmptyState } from "./empty-state";
 import { FeedFoot, FeedRows, type FeedStatus } from "./feed-live/feed-rows";
 import { NewPostsPill } from "./feed-live/new-posts-pill";
 import { PullToRefresh } from "./feed-live/pull-to-refresh";
+import {
+	firstPage,
+	type Stream,
+	useFeedReturn,
+	useKeepFeed,
+} from "./feed-live/use-feed-return";
+import { useFeedSpot } from "./feed-live/use-feed-spot";
 import { useNewPosts } from "./feed-live/use-new-posts";
 import { ForYouFeed } from "./for-you-feed";
 import { type ComposerViewer, PostComposer } from "./post-composer";
@@ -33,17 +45,6 @@ import { WelcomeBanner } from "./welcome-banner";
 const PRELOAD_MARGIN = "1200px 0px";
 
 type Sort = FeedSort;
-
-/** One stream of the feed (posts or news) and how far it has loaded. */
-interface Stream<T> {
-	items: T[];
-	more: boolean;
-	page: number;
-}
-
-function firstPage<T>(items: T[], size: number): Stream<T> {
-	return { items, more: items.length >= size, page: 1 };
-}
 
 function hasMore<T>(result: PageResult<T>, size: number): boolean {
 	if (result.items.length < size) {
@@ -78,15 +79,6 @@ const postsPath = (sort: Sort, page: number) =>
 	`/api/community/feed?sort=${postsSort(sort)}&limit=${FEED_POSTS_PAGE}&page=${page}`;
 const newsPath = (page: number) =>
 	`/api/news?limit=${FEED_NEWS_PAGE}&page=${page}`;
-
-/** Back to the top of the feed, at once for people who turn motion off. */
-function scrollToTop(element: HTMLElement | null) {
-	const area = element ? scrollArea(element) : null;
-	const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-		? "instant"
-		: "smooth";
-	(area ?? window).scrollTo({ behavior, top: 0 });
-}
 
 const postKey = (post: CommunityPost) => post.id;
 const storyKey = (story: NewsStory) => story._id;
@@ -128,15 +120,19 @@ export function FeedClient({
 	/** The banner that says what Update Night is, or null once it is closed. */
 	welcome: { picks: DiscoveryEntry[] } | null;
 }) {
-	const [posts, setPosts] = useState(() =>
-		firstPage(initialPosts, FEED_POSTS_PAGE)
-	);
-	const [news, setNews] = useState(() =>
-		firstPage(initialNews, FEED_NEWS_PAGE)
-	);
-	const [sort, setSort] = useState(initialSort);
+	// Back to the feed: the rows that were loaded and the spot, as they were.
+	const comeBack = useFeedReturn({
+		initialNews,
+		initialPosts,
+		initialSort,
+		serverTrending,
+	});
+	const { keepsRows, start } = comeBack;
+	const [posts, setPosts] = useState(start.posts);
+	const [news, setNews] = useState(start.news);
+	const [sort, setSort] = useState(start.sort);
 	// Trending as the server saw it; gone for this visit if it comes back empty.
-	const [trendingOn, setTrendingOn] = useState(serverTrending);
+	const [trendingOn, setTrendingOn] = useState(start.trendingOn);
 	const [switching, setSwitching] = useState(false);
 	const [status, setStatus] = useState<FeedStatus>("idle");
 	// A new number each time switched posts arrive, so they rise in again.
@@ -147,21 +143,27 @@ export function FeedClient({
 	);
 	// A new number on each pull to refresh, so For you loads again too.
 	const [refreshes, setRefreshes] = useState(0);
-	const latest = useRef(initialSort);
+	const latest = useRef(start.sort);
 	// A new number each time the feed starts again from page 1, so a page
 	// asked for before it lands nowhere.
 	const restarts = useRef(0);
 	// Set once the person picks a tab, so the default never moves them after.
-	const chosen = useRef(false);
+	// Coming Back counts as chosen: the tab they left on stays.
+	const chosen = useRef(comeBack.restored);
 	const busy = useRef(false);
 	const root = useRef<HTMLDivElement>(null);
+	// Where the tabs start: the pill brings the reader back up to here.
+	const listTop = useRef<HTMLDivElement>(null);
 	const sentinel = useRef<HTMLDivElement>(null);
 	const done = !(posts.more || news.more);
+	// The pill on the tabs that list posts by time or for this person;
+	// Trending is a ranked mix with no "newer" to count.
 	const newPosts = useNewPosts({
-		enabled: sort === "recent" && !switching,
-		path: postsPath("recent", 1),
+		enabled: sort !== "trending" && !switching,
+		fromNow: sort === "for-you",
 		shown: posts.items,
 	});
+	const [loadingNew, setLoadingNew] = useState(false);
 	// The page server does not always see the session: the cookie can belong
 	// to the API host alone. The browser session does, so a signed-in person
 	// gets the composer and the right banner from it. Until it has loaded,
@@ -183,13 +185,18 @@ export function FeedClient({
 	const signedIn = Boolean(viewer);
 
 	useEffect(() => {
+		// Back brought the rows the reader had; the same first page from the
+		// server must not start them over.
+		if (keepsRows(initialPosts, initialNews)) {
+			return;
+		}
 		setPosts(firstPage(initialPosts, FEED_POSTS_PAGE));
 		setNews(firstPage(initialNews, FEED_NEWS_PAGE));
 		setSort(initialSort);
 		setStatus("idle");
 		setTrendingOn(serverTrending);
 		latest.current = initialSort;
-	}, [initialPosts, initialNews, initialSort, serverTrending]);
+	}, [initialPosts, initialNews, initialSort, serverTrending, keepsRows]);
 
 	/**
 	 * Change the sort in place, like the tabs on X: the pill slides, the
@@ -238,29 +245,43 @@ export function FeedClient({
 		}
 	}
 
-	/** The new posts held above the feed go on top; `scroll` also goes there. */
-	function showNewPosts(scroll: boolean) {
-		const waiting = newPosts.waiting;
-		if (waiting.length > 0) {
-			setPosts((current) => ({
-				...current,
-				items: mergeHeld(current.items, waiting),
-			}));
-			newPosts.clear();
-		}
-		if (scroll) {
-			scrollToTop(root.current);
+	/**
+	 * The pill: the new posts go on top, each once, and the feed goes up to
+	 * them. More than one load of them starts the feed again from the top.
+	 */
+	async function showNewPosts() {
+		const forSort = latest.current;
+		setLoadingNew(true);
+		try {
+			const fresh = await newPosts.load();
+			if (!fresh || latest.current !== forSort) {
+				return;
+			}
+			if (fresh.restart) {
+				await refresh();
+			} else {
+				setPosts((current) => ({
+					...current,
+					items: mergeNew(current.items, fresh.items),
+				}));
+			}
+			const top = listTop.current ?? root.current;
+			if (top) {
+				scrollToListTop(top);
+			}
+		} catch {
+			toast.error("Could not load the new posts. Try again.");
+		} finally {
+			setLoadingNew(false);
 		}
 	}
 
 	/**
-	 * Pull to refresh: page 1 of the sort shown and of the news again, with
-	 * any new posts held above it, and the pages below start over.
+	 * Pull to refresh: page 1 of the sort shown and of the news again, which
+	 * has the new posts the pill counted, and the pages below start over.
 	 */
 	async function refresh() {
 		const forSort = latest.current;
-		// Held only on Recent; For you has none.
-		const waiting = newPosts.waiting;
 		try {
 			const [postPage, newsPage] = await Promise.all([
 				apiGet<PageResult<CommunityPost>>(postsPath(forSort, 1)),
@@ -272,7 +293,7 @@ export function FeedClient({
 			}
 			restarts.current++;
 			setPosts({
-				items: mergeHeld(postPage.items, waiting),
+				items: postPage.items,
 				more: hasMore(postPage, FEED_POSTS_PAGE),
 				page: 1,
 			});
@@ -365,6 +386,9 @@ export function FeedClient({
 		return () => observer.disconnect();
 	}, [done, loadMore, status]);
 
+	useFeedSpot(root, comeBack.back, sort);
+	useKeepFeed({ news, posts, sort, trendingOn });
+
 	const empty = posts.items.length === 0 && news.items.length === 0;
 	const forYou = sort === "for-you";
 	const trending = sort === "trending";
@@ -382,15 +406,19 @@ export function FeedClient({
 			{welcome && !closedByAccount && (
 				<WelcomeBanner picks={welcome.picks} signedIn={Boolean(viewer)} />
 			)}
+			<div aria-hidden="true" ref={listTop} />
 			<SlidingTabs
 				active={sort}
 				label="Sort the feed"
 				onChoose={chooseSort}
 				tabs={feedTabs(forYouFirst, trendingOn)}
 			/>
-			{sort === "recent" && (
-				<NewPostsPill onShow={showNewPosts} posts={newPosts.waiting} />
-			)}
+			<NewPostsPill
+				authors={newPosts.authors}
+				busy={loadingNew}
+				count={trending ? 0 : newPosts.count}
+				onShow={showNewPosts}
+			/>
 
 			{/* On a phone the rows reach a little into the page margin, so the
 			    words keep their width beside the pictures. */}
@@ -402,6 +430,7 @@ export function FeedClient({
 					<div className={cn(viewer && "mt-3")}>
 						<ForYouFeed
 							authenticated={Boolean(viewer)}
+							initial={comeBack.forYou}
 							key={refreshes}
 							onStories={setForYouStories}
 						/>
@@ -412,6 +441,7 @@ export function FeedClient({
 					<div className={cn(viewer && "mt-3")}>
 						<TrendingFeed
 							authenticated={Boolean(viewer)}
+							initial={comeBack.trending}
 							key={refreshes}
 							onUnavailable={leaveTrending}
 						/>

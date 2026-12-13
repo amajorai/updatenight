@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { createDateLookup } from "./src/docs/lib/content-history";
 import { createContentTimestampReader } from "./src/docs/lib/content-timestamps";
+import { remarkAdsOnly } from "./src/docs/lib/remark-ads-only";
 import { remarkAppUrl } from "./src/docs/lib/remark-app-url";
 
 // The page's last commit date: from Git in a full clone, from the committed
@@ -47,7 +48,10 @@ export default defineConfig({
 		// list items and images get a stable id and data-block="feedback", so a
 		// link or a feedback form can point at one block. remarkAppUrl moves the
 		// web app's address in the pages to NEXT_PUBLIC_SITE_URL when it is set.
+		// remarkAdsOnly keeps the <AdsOnly> parts only while the advertising
+		// plans are on (NEXT_PUBLIC_ADS_ENABLED), and drops them otherwise.
 		remarkPlugins: [
+			remarkAdsOnly,
 			remarkAppUrl,
 			remarkMdxMermaid,
 			[remarkBlockId, { addDataAttribute: "feedback" }],

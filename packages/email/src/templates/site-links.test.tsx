@@ -1,58 +1,28 @@
 import { describe, expect, test } from "bun:test";
-import { render } from "@react-email/components";
 import { DEFAULT_SITE_URL } from "@updatenight/env/site";
-import { DigestEmail, type DigestItem } from "./digest.tsx";
-import { FoundingThankYouEmail } from "./founding-thank-you.tsx";
-import { WelcomeEmail } from "./welcome.tsx";
+import { type DigestItem, renderDigest } from "./digest.tsx";
+import { SAMPLE_DIGEST_ITEMS } from "./fixtures.ts";
+import { renderFoundingThankYou } from "./founding-thank-you.tsx";
+import { renderWelcome } from "./welcome.tsx";
 
-const HREF = /href="([^"]*)"/g;
+// The href of each <a> of a mail. The font stylesheet <link> of the head is
+// not a link the reader follows, so it is left out.
+const ANCHOR_HREF = /<a\b[^>]*\bhref="([^"]*)"/g;
 const SITES = [DEFAULT_SITE_URL, "https://updatenight.com"];
 
-const ITEMS: DigestItem[] = [
-	{
-		kind: "tool",
-		slug: "bun",
-		name: "Bun",
-		tagline: "A fast JavaScript runtime.",
-		homepageUrl: "https://bun.sh",
-	},
-	{
-		kind: "mcp",
-		slug: "github-server",
-		name: "GitHub MCP",
-		tagline: "Issues and pull requests.",
-		homepageUrl: "https://github.com",
-	},
-	{
-		kind: "component",
-		slug: "button",
-		componentLibrarySlug: "shadcn-ui",
-		componentSlug: "button",
-		name: "Button",
-		tagline: "A button.",
-		homepageUrl: "https://ui.shadcn.com",
-	},
-];
-
 function linksOf(html: string): string[] {
-	return [...html.matchAll(HREF)].map((match) =>
+	return [...html.matchAll(ANCHOR_HREF)].map((match) =>
 		(match[1] ?? "").replaceAll("&amp;", "&")
 	);
 }
 
 async function renderAll(siteUrl: string): Promise<Record<string, string>> {
 	return {
-		welcome: await render(<WelcomeEmail name="Ada" siteUrl={siteUrl} />),
-		founding: await render(
-			<FoundingThankYouEmail name="Ada" siteUrl={siteUrl} />
-		),
-		digest: await render(
-			<DigestEmail
-				items={ITEMS}
-				siteUrl={siteUrl}
-				user={{ name: "Ada", email: "ada@example.com" }}
-			/>
-		),
+		welcome: (await renderWelcome({ name: "Ada", siteUrl })).html,
+		founding: (await renderFoundingThankYou({ name: "Ada", siteUrl })).html,
+		digest: (
+			await renderDigest({ items: SAMPLE_DIGEST_ITEMS, name: "Ada", siteUrl })
+		).html,
 	};
 }
 
@@ -70,34 +40,49 @@ describe("the site links of the mail templates", () => {
 		});
 	}
 
-	test("the welcome and founding mails open the home page", async () => {
+	test("the welcome mail links its three first moves and the home page", async () => {
 		const mails = await renderAll("https://updatenight.com");
-		expect(linksOf(mails.welcome ?? "")).toEqual([
-			"https://updatenight.com/?ref=updatenight",
-		]);
-		expect(linksOf(mails.founding ?? "")).toEqual([
-			"https://updatenight.com/?ref=updatenight",
-		]);
+		expect(new Set(linksOf(mails.welcome ?? ""))).toEqual(
+			new Set([
+				"https://updatenight.com/?ref=updatenight",
+				"https://updatenight.com/stacks?ref=updatenight",
+				"https://updatenight.com/news?ref=updatenight",
+			])
+		);
+	});
+
+	test("the founding mail opens the account page", async () => {
+		const mails = await renderAll("https://updatenight.com");
+		expect(new Set(linksOf(mails.founding ?? ""))).toEqual(
+			new Set([
+				"https://updatenight.com/?ref=updatenight",
+				"https://updatenight.com/account?ref=updatenight",
+			])
+		);
 	});
 
 	test("each digest item links to its own page", async () => {
 		const mails = await renderAll(DEFAULT_SITE_URL);
-		expect(linksOf(mails.digest ?? "")).toEqual([
-			`${DEFAULT_SITE_URL}/tools/bun?ref=updatenight`,
-			`${DEFAULT_SITE_URL}/mcp/github-server?ref=updatenight`,
-			`${DEFAULT_SITE_URL}/libraries/shadcn-ui/button?ref=updatenight`,
-		]);
+		const links = linksOf(mails.digest ?? "");
+		for (const page of [
+			"/tools/bun",
+			"/mcp/github-server",
+			"/libraries/shadcn-ui/button",
+		]) {
+			expect(links).toContain(`${DEFAULT_SITE_URL}${page}?ref=updatenight`);
+		}
 	});
 
 	test("a digest item without a page is named without a link", async () => {
-		const html = await render(
-			<DigestEmail
-				items={[{ ...ITEMS[2], componentLibrarySlug: undefined } as DigestItem]}
-				siteUrl={DEFAULT_SITE_URL}
-				user={{ email: "ada@example.com" }}
-			/>
-		);
-		expect(linksOf(html)).toEqual([]);
+		const item = {
+			...SAMPLE_DIGEST_ITEMS[2],
+			componentLibrarySlug: undefined,
+		} as DigestItem;
+		const { html } = await renderDigest({
+			items: [item],
+			siteUrl: DEFAULT_SITE_URL,
+		});
+		expect(linksOf(html).some((link) => link.includes("button"))).toBe(false);
 		expect(html).toContain("Button");
 	});
 });

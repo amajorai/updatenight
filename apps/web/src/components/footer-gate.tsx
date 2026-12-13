@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { isBarePage } from "@/src/lib/nav";
+import { useShellPathname } from "@/src/lib/page-under-dialog";
 
 // Full-height app views (chat, admin) end at the viewport; the site footer
 // would only push their controls up, so it is left out there. The onboarding
@@ -11,7 +11,7 @@ import { isBarePage } from "@/src/lib/nav";
 const NO_FOOTER_PREFIXES = ["/ai", "/admin", "/onboarding"];
 
 export function FooterGate({ children }: { children: ReactNode }) {
-	const pathname = usePathname() ?? "/";
+	const pathname = useShellPathname();
 	const hidden =
 		isBarePage(pathname) ||
 		NO_FOOTER_PREFIXES.some(

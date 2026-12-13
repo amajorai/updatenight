@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { SubscribeField } from "@/src/components/home/home-hero";
+import { useSwipeTurn } from "@/src/hooks/use-swipe-turn";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
 
 const KIND_LABEL: Record<string, string> = {
@@ -74,6 +75,10 @@ export function SpotlightCarousel({
 	slidesClassName?: string;
 }) {
 	const [paused, setPaused] = useState(false);
+	const count = slides.length;
+	const swipe = useSwipeTurn((step) =>
+		onIndexChange((index + step + count) % count)
+	);
 	return (
 		// Reading a slide holds its clock: hover or focus on the frame, not on
 		// the player, so pressing play is never held by its own hover.
@@ -94,21 +99,31 @@ export function SpotlightCarousel({
 				)}
 			>
 				{header}
+				{/* Drag or swipe the slides sideways to turn them. */}
 				<div
 					className={cn(
 						"relative grid grid-cols-1 overflow-hidden",
+						count > 1 && "touch-pan-y",
+						swipe.dragging && "cursor-grabbing select-none",
 						slidesClassName
 					)}
+					{...(count > 1 ? swipe.handlers : {})}
 				>
 					{slides.map(({ id, node }, i) => (
 						<div
 							aria-hidden={i === index ? undefined : true}
 							className={cn(
-								"col-start-1 row-start-1 min-w-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
+								"col-start-1 row-start-1 min-w-0 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none",
+								swipe.dragging && "transition-none",
 								i === index ? "opacity-100" : "pointer-events-none opacity-0"
 							)}
 							inert={i !== index}
 							key={id}
+							style={
+								swipe.offset
+									? { transform: `translateX(${swipe.offset}px)` }
+									: undefined
+							}
 						>
 							{node}
 						</div>
@@ -208,9 +223,9 @@ function IntroSlide({
 				</p>
 				<h1 className="mt-6 font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[60px] lg:text-[68px]">
 					Find your next <br className="hidden sm:block" />
-					<em className="font-sans text-foreground/55 not-italic tracking-[-0.045em]">
+					<span className="whitespace-nowrap text-foreground/55">
 						favourite tool.
-					</em>
+					</span>
 				</h1>
 				<p className="mt-5 max-w-md text-[15px] text-foreground/60 leading-relaxed sm:text-base">
 					{subtitle} One short email a week with the best of them.
@@ -224,21 +239,25 @@ function IntroSlide({
 						return (
 							<li key={entry._id}>
 								<button
-									className="group/pick relative block aspect-[40/21] w-full overflow-hidden rounded-2xl bg-background text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									className="group/pick block w-full overflow-hidden rounded-2xl bg-background text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 									onClick={() => onPick(i)}
 									type="button"
 								>
-									{src && (
-										<Image
-											alt=""
-											className="object-cover object-top transition-transform duration-500 ease-out group-hover/pick:scale-[1.04]"
-											fill
-											priority
-											sizes="(min-width: 768px) 22vw, 45vw"
-											src={src}
-										/>
-									)}
-									<span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pt-5 pb-2 font-medium text-[12.5px] text-white sm:pt-8 sm:pb-2.5 sm:text-[13px]">
+									{/* The name stands under the picture, never on it: a
+									    tool's picture has words of its own. */}
+									<span className="relative block aspect-[40/21] overflow-hidden">
+										{src && (
+											<Image
+												alt=""
+												className="object-cover object-top transition-transform duration-500 ease-out group-hover/pick:scale-[1.04]"
+												fill
+												priority
+												sizes="(min-width: 768px) 22vw, 45vw"
+												src={src}
+											/>
+										)}
+									</span>
+									<span className="block truncate px-3 py-2 font-medium text-[12.5px] text-foreground/75 transition-colors group-hover/pick:text-foreground sm:text-[13px]">
 										{entry.name}
 									</span>
 								</button>
