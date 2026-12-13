@@ -8,6 +8,12 @@ ENV NEXT_PUBLIC_SERVER_URL=$NEXT_PUBLIC_SERVER_URL
 # (DEFAULT_SITE_URL in packages/env/src/site.ts).
 ARG NEXT_PUBLIC_SITE_URL
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+# The public Cloudflare Turnstile site key of the sign-in, sign-up and
+# password link forms (apps/web/src/lib/turnstile.ts). Next.js writes it into
+# the build. Unset or empty draws no widget and the forms send no token, so
+# set TURNSTILE_SECRET_KEY on the API server only together with this.
+ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
+ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
 ENV SKIP_ENV_VALIDATION=1
 COPY . .
 RUN bun install --frozen-lockfile

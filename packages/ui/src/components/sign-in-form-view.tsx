@@ -11,13 +11,17 @@ import {
 	type SignInValues,
 	signInSchema,
 } from "@updatenight/ui/lib/auth-form-schema";
+import type { ReactNode } from "react";
 
 /** Email and password sign in form; the app passes the auth call and its page parts. */
 export function SignInFormView({
+	captcha,
 	online = true,
 	onSubmit,
 	...frame
 }: AuthFormFrameProps & {
+	/** A bot check drawn above the submit button (the web app's Turnstile). */
+	captcha?: ReactNode;
 	onSubmit: (values: SignInValues) => Promise<unknown> | undefined;
 }) {
 	const form = useForm({
@@ -56,6 +60,8 @@ export function SignInFormView({
 					/>
 				)}
 			</form.Field>
+
+			{captcha}
 
 			<form.Subscribe
 				selector={(state) => ({

@@ -12,6 +12,7 @@ import {
 	SOCIAL_PROVIDER_IDS,
 	type SocialProviderId,
 } from "@updatenight/auth/social-providers";
+import { CAPTCHA_WORDS } from "./turnstile";
 
 /** The names of the sign-in services, as people know them. */
 export const PROVIDER_NAMES: Record<SocialProviderId, string> = {
@@ -119,6 +120,9 @@ const REQUEST_ERRORS = new Map<string, string>([
 		"SESSION_NOT_FRESH",
 		"For your safety, sign out and sign in again, then change your sign-in methods.",
 	],
+	// The Turnstile check of the email routes (packages/auth/src/captcha.ts).
+	["MISSING_RESPONSE", CAPTCHA_WORDS.missing],
+	["VERIFICATION_FAILED", CAPTCHA_WORDS.failed],
 	[
 		"FAILED_TO_UNLINK_LAST_ACCOUNT",
 		"This is the only way to sign in to the account, so it cannot be disconnected.",

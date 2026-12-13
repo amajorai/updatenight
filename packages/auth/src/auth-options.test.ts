@@ -1,4 +1,4 @@
-import { describe, expect, it, mock } from "bun:test";
+import { afterEach, describe, expect, it, mock } from "bun:test";
 
 // The options createAuth gives the organization and device sign-in plugins,
 // and the fields of an account that no request may set.
@@ -20,15 +20,16 @@ mock.module("@updatenight/db", () => ({
 	client: { db: () => ({}) },
 	Subscription: { findOne: () => ({ lean: async () => null }) },
 }));
-mock.module("@updatenight/env/server", () => ({
-	env: {
-		BETTER_AUTH_SECRET: "auth-test-secret-with-more-than-32-characters",
-		BETTER_AUTH_URL: "https://api.updatenight.test",
-		CORS_ORIGIN: "https://app.updatenight.test",
-		NODE_ENV: "production",
-		POLAR_ACCESS_TOKEN: "test-polar-token",
-	},
-}));
+// One object, so a test can set or clear TURNSTILE_SECRET_KEY before it
+// calls createAuth.
+const testEnv: Record<string, string | undefined> = {
+	BETTER_AUTH_SECRET: "auth-test-secret-with-more-than-32-characters",
+	BETTER_AUTH_URL: "https://api.updatenight.test",
+	CORS_ORIGIN: "https://app.updatenight.test",
+	NODE_ENV: "production",
+	POLAR_ACCESS_TOKEN: "test-polar-token",
+};
+mock.module("@updatenight/env/server", () => ({ env: testEnv }));
 mock.module("@polar-sh/sdk", () => ({
 	Polar: class {
 		checkouts = {};
@@ -129,5 +130,48 @@ describe("createAuth account fields", () => {
 			input: false,
 		});
 		expect(fields.welcomeClosedAt?.returned).not.toBe(false);
+	});
+});
+
+describe("createAuth captcha", () => {
+	const pluginsOf = () =>
+		(
+			createAuth() as unknown as {
+				options: {
+					plugins: { id?: string; options?: Record<string, unknown> }[];
+				};
+			}
+		).options.plugins;
+	const captchaOf = () => pluginsOf().filter((p) => p.id === "captcha");
+
+	afterEach(() => {
+		testEnv.TURNSTILE_SECRET_KEY = undefined;
+	});
+
+	// Merging before the key is set in production must not lock anybody out.
+	it("leaves the captcha plugin out while TURNSTILE_SECRET_KEY is not set", () => {
+		testEnv.TURNSTILE_SECRET_KEY = undefined;
+		expect(captchaOf()).toEqual([]);
+		testEnv.TURNSTILE_SECRET_KEY = "   ";
+		expect(captchaOf()).toEqual([]);
+	});
+
+	it("checks Turnstile on exactly the five password and email routes once the key is set", () => {
+		testEnv.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
+		const found = captchaOf();
+		expect(found).toHaveLength(1);
+		expect(found[0]?.options?.provider).toBe("cloudflare-turnstile");
+		expect(found[0]?.options?.secretKey).toBe("test-turnstile-secret");
+		expect(found[0]?.options?.endpoints).toEqual([
+			"/sign-up/email",
+			"/sign-in/email",
+			"/sign-in/username",
+			"/request-password-reset",
+			"/send-verification-email",
+		]);
+		expect(found[0]?.options?.allowedHostnames).toEqual([
+			"updatenight.com",
+			"app.updatenight.com",
+		]);
 	});
 });
