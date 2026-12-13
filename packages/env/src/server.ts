@@ -112,6 +112,27 @@ export const env = createEnv({
 		// Comma-separated emails of the admins who manage every admin's mail
 		// address. Other admins manage only their own.
 		MAIL_OWNER_EMAILS: z.string().optional(),
+		// Outreach (row OR): all optional. Without both useSend values
+		// nothing is sent; everything else (finder, import, queue, inbox,
+		// webhooks) still runs. Read by packages/scraper/src/outreach/config.ts.
+		OUTREACH_USESEND_URL: z.string().url().optional(),
+		OUTREACH_USESEND_API_KEY: z.string().min(1).optional(),
+		OUTREACH_USESEND_WEBHOOK_SECRET: z.string().min(1).optional(),
+		// Sender, for example "Jia Wei, Update Night" <jiawei@hello.updatenight.com>.
+		OUTREACH_FROM: z.string().min(3).optional(),
+		OUTREACH_PUBLIC_SITE_URL: z.string().url().optional(),
+		// Comma-separated SNS topic ARNs whose SES notifications are accepted.
+		OUTREACH_SNS_TOPIC_ARNS: z.string().optional(),
+		// The S3 bucket SES receiving writes raw replies to, and its region.
+		OUTREACH_INBOX_S3_BUCKET: z.string().min(3).optional(),
+		OUTREACH_INBOX_S3_REGION: z.string().min(1).optional(),
+		OUTREACH_INBOX_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+		OUTREACH_INBOX_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+		// "true" runs the send tick and the daily finder inside the server.
+		OUTREACH_SCHEDULER_ENABLED: z.enum(["true", "false"]).optional(),
+		// "true" only after Jia Wei approves the first send (through CEO).
+		// Until then the outreach kill switch stays on and nothing is sent.
+		OUTREACH_SENDING_APPROVED: z.enum(["true", "false"]).optional(),
 
 		// Observability — optional
 		POSTHOG_KEY: z.string().optional(),

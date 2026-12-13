@@ -1,7 +1,11 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { trackServer } from "@updatenight/analytics";
-import { app as apiApp, startAutoScrapeInServer } from "@updatenight/api";
+import {
+	app as apiApp,
+	startAutoScrapeInServer,
+	startOutreachInServer,
+} from "@updatenight/api";
 import { auth } from "@updatenight/auth";
 import { legacyApexCookieClears } from "@updatenight/auth/cookie-domain";
 import { configuredExtensionOrigins } from "@updatenight/config/security";
@@ -43,6 +47,8 @@ const catalogStoreReady = connectMongo()
 startVectorStore(process.env, bootstrapPg).catch(console.error);
 // News feeds and YouTube-checked trending tools, when AUTO_SCRAPE_ENABLED.
 startAutoScrapeInServer().catch(console.error);
+// Outreach send tick and daily finder, only when OUTREACH_SCHEDULER_ENABLED.
+startOutreachInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],

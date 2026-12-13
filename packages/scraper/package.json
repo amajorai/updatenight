@@ -6,6 +6,9 @@
   "exports": {
     ".": {
       "default": "./src/index.ts"
+    },
+    "./outreach/*": {
+      "default": "./src/outreach/*.ts"
     }
   },
   "scripts": {
