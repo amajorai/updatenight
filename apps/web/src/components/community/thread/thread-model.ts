@@ -16,8 +16,39 @@ export function postPath(id: string): string {
 	return `/posts/${id}`;
 }
 
-/** Sent by the reply button of the focused post: bring the reply box up. */
+/**
+ * Sent by a post's reply button on a page with the composer dock: bring the
+ * dock up, answering that post. Its detail is a ReplyRequest.
+ */
 export const REPLY_EVENT = "un:reply";
+
+/** The post a reply button asks the dock to answer. */
+export interface ReplyRequest {
+	/** Its author's handle, for the "Replying to @name" chip. */
+	handle: string;
+	id: string;
+}
+
+/** Ask the dock to answer a post. */
+export function requestReply(request: ReplyRequest): void {
+	window.dispatchEvent(
+		new CustomEvent<ReplyRequest>(REPLY_EVENT, { detail: request })
+	);
+}
+
+/** The post a REPLY_EVENT asks to answer, or null for a bare event. */
+export function replyRequestOf(event: Event): ReplyRequest | null {
+	const detail = (event as CustomEvent<unknown>).detail as ReplyRequest | null;
+	if (
+		typeof detail === "object" &&
+		detail !== null &&
+		typeof detail.id === "string" &&
+		typeof detail.handle === "string"
+	) {
+		return { handle: detail.handle, id: detail.id };
+	}
+	return null;
+}
 
 /** Where the replies of a news story or catalog entry start on its page. */
 export const REPLIES_ID = "replies";
@@ -49,6 +80,47 @@ export function withSentReply(
 	}
 	const sent: ThreadReply = { moreReplies: 0, post, preview: [] };
 	return { ...page, items: [...page.items, sent], total: page.total + 1 };
+}
+
+/**
+ * A reply the viewer sent to one of the replies in the list: it shows among
+ * that reply's first answers. An answer to an answer lives on the answer's
+ * page, so the list only counts it there.
+ */
+export function withSentAnswer(
+	page: ThreadRepliesPage,
+	post: CommunityPost
+): ThreadRepliesPage {
+	let changed = false;
+	const items = page.items.map((item) => {
+		if (item.post.id === post.replyToId) {
+			if (item.preview.some((answer) => answer.id === post.id)) {
+				return item;
+			}
+			changed = true;
+			return {
+				...item,
+				post: { ...item.post, replyCount: item.post.replyCount + 1 },
+				preview: [...item.preview, post],
+			};
+		}
+		const answered = item.preview.findIndex(
+			(answer) => answer.id === post.replyToId
+		);
+		if (answered === -1) {
+			return item;
+		}
+		changed = true;
+		return {
+			...item,
+			preview: item.preview.map((answer, index) =>
+				index === answered
+					? { ...answer, replyCount: answer.replyCount + 1 }
+					: answer
+			),
+		};
+	});
+	return changed ? { ...page, items } : page;
 }
 
 /** The next page of replies after the ones shown, without repeats. */

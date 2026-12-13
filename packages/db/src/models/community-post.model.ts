@@ -82,6 +82,15 @@ communityPostSchema.index({
 	"target.itemId": 1,
 	createdAt: 1,
 });
+// Keyword search of the composer: tags weigh more than the body. Exported so
+// the sync script (scripts/sync-text-indexes.ts) builds the same index.
+export const COMMUNITY_POST_TEXT_INDEX = {
+	fields: { body: "text", tags: "text" },
+	weights: { tags: 3, body: 1 },
+} as const;
+communityPostSchema.index(COMMUNITY_POST_TEXT_INDEX.fields, {
+	weights: COMMUNITY_POST_TEXT_INDEX.weights,
+});
 
 const CommunityPost =
 	mongoose.models.CommunityPost ??

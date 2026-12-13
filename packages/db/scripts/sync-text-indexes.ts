@@ -1,6 +1,6 @@
 /**
- * Brings the text indexes of the catalog entries and the news in line with
- * the weights the models define. Keyword search works on the old index too,
+ * Brings the text indexes of the catalog entries, the news and the community
+ * posts in line with the weights the models define. Keyword search works on the old index too,
  * with the old ranking, so this is a deploy step and not needed for a start.
  *
  * Dry run (reads only, prints the plan):
@@ -13,6 +13,10 @@
  * name match alone, so run it at a quiet time.
  */
 import { MongoClient } from "mongodb";
+import {
+	COMMUNITY_POST_TEXT_INDEX,
+	CommunityPost,
+} from "../src/models/community-post.model.ts";
 import { ENTRY_TEXT_INDEX, Entry } from "../src/models/entry.model.ts";
 import { NEWS_TEXT_INDEX, News } from "../src/models/news.model.ts";
 import {
@@ -24,6 +28,10 @@ import {
 const TARGETS: { collection: string; spec: TextIndexSpec }[] = [
 	{ collection: Entry.collection.collectionName, spec: ENTRY_TEXT_INDEX },
 	{ collection: News.collection.collectionName, spec: NEWS_TEXT_INDEX },
+	{
+		collection: CommunityPost.collection.collectionName,
+		spec: COMMUNITY_POST_TEXT_INDEX,
+	},
 ];
 
 const uri = process.env.DATABASE_URL;
