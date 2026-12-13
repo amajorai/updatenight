@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
+import { username } from "better-auth/plugins";
 import { CAPTCHA_ENDPOINTS, CAPTCHA_HEADER, captchaPlugins } from "./captcha";
 
 // captchaPlugins inside the real better-auth server (in memory): with a
-// Turnstile secret, the four email routes need a token that Cloudflare's
+// Turnstile secret, the five password and email routes need a token that Cloudflare's
 // siteverify accepts; without one, nothing changes. Cloudflare is replaced
 // by a stub of fetch, so no request leaves the test.
 
@@ -28,7 +29,8 @@ function makeAuth(secretKey: string | undefined) {
 		},
 		emailVerification: { sendVerificationEmail: async () => undefined },
 		logger: { disabled: true },
-		plugins: captchaPlugins(secretKey),
+		// username() as in createAuth: /sign-in/username is a password route too.
+		plugins: [username(), ...captchaPlugins(secretKey)],
 		secret: "captcha-test-secret-with-more-than-32-characters",
 	});
 }
@@ -42,6 +44,7 @@ const BODIES: Record<(typeof CAPTCHA_ENDPOINTS)[number], object> = {
 		password: "a-long-password",
 	},
 	"/sign-in/email": { email: "nobody@example.test", password: "wrong-pass" },
+	"/sign-in/username": { password: "wrong-pass", username: "nobody" },
 	"/request-password-reset": { email: "nobody@example.test" },
 	"/send-verification-email": { email: "nobody@example.test" },
 };
@@ -66,7 +69,7 @@ function post(
 }
 
 /** Answers siteverify with `success`, and records what was sent to it. */
-function stubSiteverify(success: boolean) {
+function stubSiteverify(success: boolean, hostname = "updatenight.com") {
 	const sent: { url: string; body: Record<string, unknown> }[] = [];
 	const spy = spyOn(globalThis, "fetch").mockImplementation(((
 		input: RequestInfo | URL,
@@ -77,7 +80,7 @@ function stubSiteverify(success: boolean) {
 		return Promise.resolve(
 			Response.json({
 				success,
-				...(success ? { hostname: "localhost" } : {}),
+				...(success ? { hostname } : {}),
 				"error-codes": success ? [] : ["invalid-input-response"],
 			})
 		);
@@ -98,7 +101,7 @@ describe("captchaPlugins", () => {
 		expect(captchaPlugins("  ")).toEqual([]);
 	});
 
-	test("is one Turnstile check on the four email routes with a key", () => {
+	test("is one Turnstile check on the five routes, for our hostnames only, with a key", () => {
 		const plugins = captchaPlugins(` ${TEST_SECRET} `);
 		expect(plugins).toHaveLength(1);
 		expect(plugins[0]?.id).toBe("captcha");
@@ -106,17 +109,24 @@ describe("captchaPlugins", () => {
 			endpoints: [
 				"/sign-up/email",
 				"/sign-in/email",
+				"/sign-in/username",
 				"/request-password-reset",
 				"/send-verification-email",
 			],
+			allowedHostnames: ["updatenight.com", "app.updatenight.com"],
 			provider: "cloudflare-turnstile",
 			secretKey: TEST_SECRET,
 		});
 	});
+
+	test("leaves the hostname check off for Cloudflare's test secrets", () => {
+		const plugins = captchaPlugins("1x0000000000000000000000000000000AA");
+		expect(plugins[0]?.options).not.toHaveProperty("allowedHostnames");
+	});
 });
 
 describe("Turnstile in the auth server", () => {
-	test("each of the four routes refuses a request without a token", async () => {
+	test("each of the five routes refuses a request without a token", async () => {
 		const { sent, spy } = stubSiteverify(true);
 		restore = () => spy.mockRestore();
 		const auth = makeAuth(TEST_SECRET);
@@ -168,6 +178,38 @@ describe("Turnstile in the auth server", () => {
 		expect(sent).toHaveLength(1);
 	});
 
+	test("a token Cloudflare accepts lets username sign-in through too", async () => {
+		const { sent, spy } = stubSiteverify(true);
+		restore = () => spy.mockRestore();
+		const auth = makeAuth(TEST_SECRET);
+		const answer = await post(
+			auth,
+			"/sign-in/username",
+			BODIES["/sign-in/username"],
+			TOKEN
+		);
+		// Past the check, better-auth answers as always: no such account.
+		expect(answer.status).toBe(401);
+		expect(sent).toHaveLength(1);
+	});
+
+	test("a token solved on another hostname is answered 403", async () => {
+		const { sent, spy } = stubSiteverify(true, "evil.example");
+		restore = () => spy.mockRestore();
+		const auth = makeAuth(TEST_SECRET);
+		const answer = await post(
+			auth,
+			"/sign-in/email",
+			BODIES["/sign-in/email"],
+			TOKEN
+		);
+		expect(answer.status).toBe(403);
+		expect(((await answer.json()) as { code?: string }).code).toBe(
+			"VERIFICATION_FAILED"
+		);
+		expect(sent).toHaveLength(1);
+	});
+
 	test("other routes need no token", async () => {
 		const { sent, spy } = stubSiteverify(false);
 		restore = () => spy.mockRestore();
@@ -179,7 +221,7 @@ describe("Turnstile in the auth server", () => {
 		expect(sent).toEqual([]);
 	});
 
-	test("without a key the four routes work as before and Cloudflare is never asked", async () => {
+	test("without a key the five routes work as before and Cloudflare is never asked", async () => {
 		const { sent, spy } = stubSiteverify(false);
 		restore = () => spy.mockRestore();
 		const auth = makeAuth(undefined);

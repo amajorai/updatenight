@@ -156,7 +156,7 @@ describe("createAuth captcha", () => {
 		expect(captchaOf()).toEqual([]);
 	});
 
-	it("checks Turnstile on exactly the four email routes once the key is set", () => {
+	it("checks Turnstile on exactly the five password and email routes once the key is set", () => {
 		testEnv.TURNSTILE_SECRET_KEY = "test-turnstile-secret";
 		const found = captchaOf();
 		expect(found).toHaveLength(1);
@@ -165,8 +165,13 @@ describe("createAuth captcha", () => {
 		expect(found[0]?.options?.endpoints).toEqual([
 			"/sign-up/email",
 			"/sign-in/email",
+			"/sign-in/username",
 			"/request-password-reset",
 			"/send-verification-email",
+		]);
+		expect(found[0]?.options?.allowedHostnames).toEqual([
+			"updatenight.com",
+			"app.updatenight.com",
 		]);
 	});
 });
