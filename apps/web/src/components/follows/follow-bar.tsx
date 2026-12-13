@@ -1,0 +1,158 @@
+"use client";
+
+import type { FollowState, FollowTargetKind } from "@updatenight/types";
+import { cn } from "@updatenight/ui/lib/utils";
+import { BarChart3, Check, Plus } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { loginHref } from "@/src/components/community/thread/thread-model";
+import {
+	PRIMARY_ACTION,
+	SECONDARY_ACTION,
+} from "@/src/components/gallery/gallery-classes";
+import { apiDelete, apiGet, apiPut } from "@/src/lib/api";
+import { ApiError } from "@/src/lib/api-error";
+import {
+	followApiPath,
+	followersLabel,
+	followersPath,
+	followingLabel,
+	followingPath,
+	followPagePath,
+	followStatsPath,
+	optimisticFollow,
+} from "@/src/lib/follows";
+import { useViewer } from "@/src/lib/use-viewer";
+
+const COUNT_LINK =
+	"text-foreground/55 tabular-nums underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:underline";
+
+/**
+ * The Follow button of a person's or publisher's page with its follower
+ * (and, for a person, following) counts. A visitor is sent to sign in. The
+ * owner sees a Stats link in place of the button.
+ */
+export function FollowBar({
+	className,
+	initial,
+	kind,
+	signedInHint,
+	targetKey,
+}: {
+	className?: string;
+	/** The state the page was rendered with, null when it could not load. */
+	initial: FollowState | null;
+	kind: FollowTargetKind;
+	signedInHint: boolean;
+	/** The handle of a person, the slug of a publisher. */
+	targetKey: string;
+}) {
+	const router = useRouter();
+	const { signedIn } = useViewer(signedInHint);
+	const [state, setState] = useState<FollowState | null>(initial);
+	const [busy, setBusy] = useState(false);
+	const path = followApiPath(kind, targetKey);
+
+	// The page may be cached without the viewer, so the viewer's own state
+	// (followed, own) is read from the browser once the session is known.
+	useEffect(() => {
+		let live = true;
+		apiGet<FollowState>(path)
+			.then((next) => {
+				if (live) {
+					setState(next);
+				}
+			})
+			.catch(() => {
+				// The rendered counts stay.
+			});
+		return () => {
+			live = false;
+		};
+	}, [path, signedIn]);
+
+	if (!state) {
+		return null;
+	}
+
+	async function toggle() {
+		if (!state || busy) {
+			return;
+		}
+		const returnTo = followPagePath(kind, targetKey);
+		if (!signedIn) {
+			router.push(loginHref(returnTo));
+			return;
+		}
+		const before = state;
+		const want = !before.followed;
+		setState(optimisticFollow(before, want));
+		setBusy(true);
+		try {
+			setState(
+				await (want ? apiPut<FollowState>(path) : apiDelete<FollowState>(path))
+			);
+		} catch (error) {
+			setState(before);
+			if (error instanceof ApiError && error.status === 401) {
+				router.push(loginHref(returnTo));
+				return;
+			}
+			toast.error(
+				error instanceof ApiError && error.status === 429
+					? "Too many follows for now. Try again in a while."
+					: "Could not change the follow. Try again."
+			);
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	return (
+		<div
+			className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", className)}
+		>
+			{state.own ? (
+				<Link
+					className={SECONDARY_ACTION}
+					href={followStatsPath(kind, targetKey)}
+				>
+					<BarChart3 aria-hidden="true" className="size-4" />
+					Stats
+				</Link>
+			) : (
+				<button
+					aria-pressed={state.followed}
+					className={state.followed ? SECONDARY_ACTION : PRIMARY_ACTION}
+					disabled={busy}
+					onClick={toggle}
+					type="button"
+				>
+					{state.followed ? (
+						<Check aria-hidden="true" className="size-4" />
+					) : (
+						<Plus aria-hidden="true" className="size-4" />
+					)}
+					{state.followed ? "Following" : "Follow"}
+				</button>
+			)}
+			{/* A count shows once it is above zero. */}
+			{(state.followers > 0 || (state.following ?? 0) > 0) && (
+				<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+					{state.followers > 0 && (
+						<Link className={COUNT_LINK} href={followersPath(kind, targetKey)}>
+							{followersLabel(state.followers)}
+						</Link>
+					)}
+					{(state.following ?? 0) > 0 && (
+						<Link className={COUNT_LINK} href={followingPath(targetKey)}>
+							{followingLabel(state.following ?? 0)}
+						</Link>
+					)}
+				</p>
+			)}
+		</div>
+	);
+}

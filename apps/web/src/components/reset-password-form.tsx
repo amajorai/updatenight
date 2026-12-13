@@ -11,6 +11,7 @@ import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useAuthPage } from "@/src/hooks/use-auth-page";
 import { authClient } from "@/src/lib/auth-client";
+import { AUTH_DIALOG_LABELS } from "@/src/lib/auth-dialog-route";
 import { authRequestError } from "@/src/lib/auth-errors";
 import { purgeUserData } from "@/src/lib/offline/messages";
 import { requireConnection } from "@/src/lib/offline/use-online";
@@ -65,7 +66,7 @@ export default function ResetPasswordForm() {
 			header={
 				<BarePageHeader
 					subtitle="It replaces the old one and signs out every device."
-					title="Choose a Password"
+					title={AUTH_DIALOG_LABELS["reset-password"]}
 				/>
 			}
 			notice={

@@ -154,7 +154,7 @@ export function registerAuthDialogFlows() {
 			// From a full auth page the other forms open as full pages too.
 			await main.getByRole("link", { name: "Forgot password?" }).click();
 			await page.waitForURL(`${webUrl}/forgot-password`);
-			await main.getByRole("heading", { name: "Forgot Password" }).waitFor();
+			await main.getByRole("heading", { name: "Forgot password" }).waitFor();
 			assert.equal(await page.getByTestId("auth-dialog").count(), 0);
 		}
 	);
