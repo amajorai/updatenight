@@ -116,7 +116,7 @@ export function uploadProblem(error: unknown): string {
 		case 401:
 			return "Sign in again to add photos.";
 		case 409:
-			return "Set up your public builder profile before adding photos.";
+			return "Set up your public profile before adding photos.";
 		case 429:
 			return "You have added many photos in a short time. Try again later.";
 		case 503:

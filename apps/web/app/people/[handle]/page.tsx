@@ -4,6 +4,7 @@ import { ArrowUpRight, Globe2, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { EmptyState } from "@/src/components/community/empty-state";
 import { CARD, CARD_TEXT } from "@/src/components/community/home-rail-parts";
 import { PostBody } from "@/src/components/community/post-body";
@@ -26,19 +27,33 @@ import { NO_INDEX } from "@/src/lib/site";
 import { getThreadViewer } from "@/src/lib/thread-viewer";
 import { hasUsage, type PublicUsage } from "@/src/lib/usage";
 
-export const metadata: Metadata = {
-	robots: NO_INDEX,
-	title: "Builder profile",
-};
+type PersonParams = Promise<{ handle: string }>;
 
-async function getPerson(handle: string): Promise<PublicPersonResult | null> {
-	try {
-		return await serverFetch<PublicPersonResult>(
-			`/api/community/people/${encodeURIComponent(handle)}`
-		);
-	} catch {
-		return null;
+/** One read per visit: the tab title and the page share it. */
+const getPerson = cache(
+	async (handle: string): Promise<PublicPersonResult | null> => {
+		try {
+			return await serverFetch<PublicPersonResult>(
+				`/api/community/people/${encodeURIComponent(handle)}`
+			);
+		} catch {
+			return null;
+		}
 	}
+);
+
+/** The tab says whose page it is, as the heading does. */
+export async function generateMetadata({
+	params,
+}: {
+	params: PersonParams;
+}): Promise<Metadata> {
+	const { handle } = await params;
+	const person = await getPerson(handle);
+	return {
+		robots: NO_INDEX,
+		title: person?.profile.displayName || "Page not found",
+	};
 }
 
 /** Their token usage, or null when they do not share it (the API's 404). */

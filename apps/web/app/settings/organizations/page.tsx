@@ -14,6 +14,7 @@ import OrgSwitcher from "@/src/components/org-switcher";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { getServerSession } from "@/src/lib/auth-server";
+import { placeName } from "@/src/lib/names";
 import {
 	fetchOrgPublishersAction,
 	type OrgPublisherPage,
@@ -30,7 +31,7 @@ interface OrganizationSummary {
 
 export const metadata: Metadata = {
 	robots: NO_INDEX,
-	title: "Publishers",
+	title: placeName("/settings/organizations"),
 	description: "The publisher pages your teams run, and their settings.",
 };
 
@@ -64,7 +65,7 @@ export default async function OrganizationsPage() {
 		<PageShell className="space-y-6">
 			<PageHeader
 				subtitle="The team behind a publisher page: its settings, members and private tools."
-				title="Publishers"
+				title={placeName("/settings/organizations")}
 			/>
 
 			<section
@@ -81,10 +82,7 @@ export default async function OrganizationsPage() {
 				<OrgSwitcher />
 			</section>
 
-			<section aria-labelledby="your-publishers-title" className="space-y-3">
-				<h2 className={SECTION_TITLE} id="your-publishers-title">
-					Your publishers
-				</h2>
+			<section aria-label="Publisher list" className="space-y-3">
 				{loadFailed && (
 					<ErrorState description="We could not load your publishers. Try again in a moment." />
 				)}

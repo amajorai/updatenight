@@ -12,6 +12,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
+import { placeName } from "@/src/lib/names";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 import {
@@ -28,7 +29,7 @@ import {
 
 export const metadata: Metadata = {
 	robots: NO_INDEX,
-	title: "Token leaderboard",
+	title: placeName("/leaderboard"),
 	description:
 		"Builders ranked by the tokens and money they spend with Claude Code, Codex and Gemini CLI.",
 };
@@ -141,7 +142,7 @@ export default async function LeaderboardPage({
 			<div>
 				<PageHeader
 					subtitle="Tokens and spend with Claude Code, Codex and Gemini CLI."
-					title="Leaderboard"
+					title={placeName("/leaderboard")}
 				/>
 
 				<nav

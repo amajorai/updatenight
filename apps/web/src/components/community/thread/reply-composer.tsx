@@ -127,7 +127,7 @@ function useReplyForm({ onSent, to }: Pick<ReplyFormProps, "onSent" | "to">) {
 			return true;
 		} catch (error) {
 			if (error instanceof ApiError && error.status === HTTP_NO_PROFILE) {
-				toast.error("Set up your public builder profile before replying.");
+				toast.error("Set up your public profile before replying.");
 				router.push("/portfolio");
 			} else if (
 				error instanceof ApiError &&
