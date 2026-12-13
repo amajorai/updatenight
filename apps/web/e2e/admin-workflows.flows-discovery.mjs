@@ -335,7 +335,7 @@ export function registerDiscoveryFlows() {
 				.getByLabel("Note")
 				.fill("Add this for vector search projects.");
 			await dialog.getByRole("button", { name: "Submit request" }).click();
-			await waitForText(page, "Request submitted!");
+			await waitForText(page, "Request sent");
 			await dialog.waitFor({ state: "hidden" });
 			assert.deepEqual(state.publicToolRequestPreviews, [
 				{ url: "https://candidate.example.test/vector-atlas" },
@@ -379,7 +379,7 @@ export function registerDiscoveryFlows() {
 
 			state.publicToolRequestFailure = false;
 			await dialog.getByRole("button", { name: "Submit request" }).click();
-			await waitForText(page, "Request submitted!");
+			await waitForText(page, "Request sent");
 			await dialog.waitFor({ state: "hidden" });
 			assert.equal(state.publicToolRequestSubmissions.length, 2);
 			assert.equal(state.publicToolRequests.length, 1);
