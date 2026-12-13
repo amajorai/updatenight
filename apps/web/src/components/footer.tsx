@@ -2,14 +2,40 @@ import Link from "next/link";
 import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { PAGE_FRAME } from "@/src/components/page-shell";
 import { visibleColumns } from "@/src/lib/community-sections";
-import { FOOTER_COLUMNS, FOOTER_LINK, HOME_HREF } from "@/src/lib/nav";
+import { FOOTER_LINK, HOME_HREF, siteFooterColumns } from "@/src/lib/nav";
+import { isNewsletterPublic } from "@/src/lib/newsletter-public";
+import { SubscribeField } from "./newsletter/subscribe-field";
 import { RequestToolDialog } from "./request-tool-dialog";
 
 const linkClass = FOOTER_LINK;
 
+/** The weekly digest signup, with a link to the past issues. */
+function FooterDigest() {
+	return (
+		<div className="mt-8 max-w-md">
+			<h2 className="font-medium text-[14.5px] text-foreground">
+				The weekly digest
+			</h2>
+			<p className="mt-1 text-[13.5px] text-foreground/55 leading-relaxed">
+				The best new tools and news, one short email a week.{" "}
+				<Link className={`underline ${linkClass}`} href="/newsletter">
+					Read past issues
+				</Link>
+			</p>
+			<SubscribeField
+				className="mx-0 mt-4"
+				fieldClassName="bg-background"
+				source="footer"
+			/>
+		</div>
+	);
+}
+
 /**
  * The site footer: one soft panel with the sign-off line and the link lists.
  * Community sections show only while open (src/lib/community-sections.ts).
+ * The digest signup and the Newsletter link show only while the newsletter
+ * is public.
  */
 export default function Footer({
 	communityOpen = [],
@@ -17,7 +43,11 @@ export default function Footer({
 	/** The list pages of the community sections with enough real entries. */
 	communityOpen?: readonly string[];
 }) {
-	const columns = visibleColumns(FOOTER_COLUMNS, communityOpen);
+	const newsletter = isNewsletterPublic();
+	const columns = visibleColumns(
+		siteFooterColumns({ newsletter }),
+		communityOpen
+	);
 	return (
 		<footer className={`${PAGE_FRAME} mt-auto pt-16 pb-3 sm:pb-8`}>
 			<div className="w-full rounded-3xl bg-frame px-6 py-10 sm:px-12 sm:py-14">
@@ -45,6 +75,7 @@ export default function Footer({
 						<p className="mt-4 max-w-sm text-[14.5px] text-foreground/55 leading-relaxed">
 							Show what you're building. See what others ship.
 						</p>
+						{newsletter && <FooterDigest />}
 						<div className="mt-7 flex flex-wrap gap-2">
 							<RequestToolDialog
 								triggerClassName={`${PRIMARY_ACTION} cursor-pointer`}

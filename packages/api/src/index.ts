@@ -24,6 +24,8 @@ import { landings } from "./routes/landings.ts";
 import { library } from "./routes/library.ts";
 import { meLibrary } from "./routes/me-library.ts";
 import { news } from "./routes/news.ts";
+import { newsletter } from "./routes/newsletter.ts";
+import { newsletterTracking } from "./routes/newsletter-tracking.ts";
 import { organizations } from "./routes/organizations.ts";
 import { outreachWebhooks } from "./routes/outreach-webhooks.ts";
 import { profile } from "./routes/profile.ts";
@@ -37,7 +39,6 @@ import { sponsorships } from "./routes/sponsorships.ts";
 import { stacks } from "./routes/stacks.ts";
 import { toolRequests } from "./routes/tool-requests.ts";
 import { usage } from "./routes/usage.ts";
-import { waitlist } from "./routes/waitlist.ts";
 import type { AppEnv } from "./types.ts";
 
 const app = new Hono<AppEnv>();
@@ -47,6 +48,9 @@ app.use("*", bodyLimit({ maxSize: 8 * 1024 * 1024 }));
 // lookup.
 app.route("/capabilities", capabilities);
 app.route("/sign-in-providers", signInProviders);
+// The newsletter pixel, tracked links, one-click unsubscribe and the
+// provider webhook: no session is read, and every opened email loads one.
+app.route("/newsletter", newsletterTracking);
 
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {
@@ -67,6 +71,7 @@ app.route("/brands", brands);
 app.route("/catalog", catalog);
 app.route("/entries", entries);
 app.route("/news", news);
+app.route("/newsletter", newsletter);
 app.route("/landings", landings);
 app.route("/campaigns", campaigns);
 app.route("/deals", deals);
@@ -103,13 +108,13 @@ app.route("/referrals", referrals);
 app.route("/reports", reports);
 // Token usage from `un usage --sync`, the profile card and the leaderboard.
 app.route("/usage", usage);
-app.route("/waitlist", waitlist);
 app.route("/", share);
 // Follows of people and publishers, and their owners' stats.
 app.route("/", follows);
 app.route("/", seo);
 
 export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";
+export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
 export { startOutreachInServer } from "./lib/outreach/scheduler.ts";
 export { app };
 export type AppType = typeof app;

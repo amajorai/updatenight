@@ -2,7 +2,6 @@ import { Toaster } from "@updatenight/ui/components/sonner";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif } from "next/font/google";
-import Script from "next/script";
 import { Suspense } from "react";
 
 import "./globals.css";
@@ -20,6 +19,7 @@ export const dynamic = "force-dynamic";
 
 import AdminSidebar from "@/src/components/admin-sidebar";
 import { AgentLauncher } from "@/src/components/agent-popup/launcher";
+import { AnalyticsScript } from "@/src/components/analytics-script";
 import BottomNav from "@/src/components/bottom-nav";
 import Footer from "@/src/components/footer";
 import { FooterGate } from "@/src/components/footer-gate";
@@ -120,14 +120,8 @@ export default async function RootLayout({
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, the build id escaped
 					dangerouslySetInnerHTML={{ __html: staleCodeGuardScript(BUILD_ID) }}
 				/>
-				{process.env.NODE_ENV === "production" && (
-					<Script
-						data-domain={SITE_HOST}
-						defer
-						src="https://data.amajor.ai/js/script.outbound-links.js"
-						strategy="afterInteractive"
-					/>
-				)}
+				{/* Never on a page whose address holds a reader's token. */}
+				<AnalyticsScript domain={SITE_HOST} />
 			</head>
 			<body className="bg-background text-foreground antialiased">
 				<Providers offlineEnabled={isOfflineEnabled()}>

@@ -28,6 +28,9 @@
     "./agent": {
       "default": "./src/lib/agent/index.ts"
     },
+    "./newsletter-test-send": {
+      "default": "./src/lib/newsletter-test-send.ts"
+    },
     "./test-fixtures/*": {
       "default": "./test-fixtures/*.ts"
     }

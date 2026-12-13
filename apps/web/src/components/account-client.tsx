@@ -5,7 +5,7 @@ import { Input } from "@updatenight/ui/components/input";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useRouter } from "next/navigation";
-import { Suspense, useRef, useState } from "react";
+import { type ReactNode, Suspense, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AuthErrorNotice } from "@/src/components/auth-error-notice";
 import {
@@ -120,10 +120,13 @@ function getUsageBarClass(pct: number): string {
 }
 
 export function AccountClient({
+	newsletter = null,
 	tokenUsage = null,
 	user,
 	usage,
 }: {
+	/** The Email panel; null while the newsletter is not public. */
+	newsletter?: ReactNode;
 	/** Token usage sharing; null when the API could not say. */
 	tokenUsage?: MyUsage | null;
 	user: UserData;
@@ -440,6 +443,8 @@ export function AccountClient({
 					)}
 				</section>
 			</div>
+
+			{newsletter}
 
 			{tokenUsage && <TokenUsageSettings initial={tokenUsage} />}
 		</PageShell>

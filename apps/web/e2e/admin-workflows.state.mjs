@@ -9,8 +9,6 @@ export const state = {
 	searchRequests: [],
 	aiRequests: [],
 	publicUpdateRequests: [],
-	waitlistSignups: [],
-	waitlistFailure: false,
 	billingCheckouts: [],
 	sponsorshipOnboardings: [],
 	sponsorshipCheckouts: [],

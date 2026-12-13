@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
 	assertSubscriptionAuth,
 	buildClaudeEnv,
@@ -17,6 +17,30 @@ import {
 	resetClaudeAccountPool,
 	withClaudeAccount,
 } from "./claude-accounts.ts";
+
+// The same rule as removeTempFolder in @updatenight/config (testing/temp-folder):
+// @updatenight/ai does not depend on that package, and adding it would change
+// the lockfile, so this test keeps a local copy. It deletes `path` only when it
+// is not empty, lies inside the temp folder and is not the current folder or
+// one of its parents; otherwise it throws and deletes nothing.
+function isSameOrInside(parent: string, child: string): boolean {
+	const rel = relative(parent, child);
+	return !(rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel));
+}
+
+function removeTempFolder(path: string): void {
+	const target = resolve(path);
+	const temp = resolve(tmpdir());
+	if (
+		path.trim() === "" ||
+		target === temp ||
+		!isSameOrInside(temp, target) ||
+		isSameOrInside(target, process.cwd())
+	) {
+		throw new Error(`Refusing to delete ${JSON.stringify(path)}.`);
+	}
+	rmSync(target, { force: true, recursive: true });
+}
 
 const HOUR_MS = 60 * 60 * 1000;
 const WEEKLY_REST_HOURS = 6;
@@ -143,8 +167,8 @@ describe("discoverAccountDirs", () => {
 			});
 			expect(dirs).toEqual([extra, join(root, "one"), join(root, "two")]);
 		} finally {
-			rmSync(extra, { force: true, recursive: true });
-			rmSync(root, { force: true, recursive: true });
+			removeTempFolder(extra);
+			removeTempFolder(root);
 		}
 	});
 
@@ -172,7 +196,7 @@ describe("claudeLoginAvailable", () => {
 				)
 			).toBe(false);
 		} finally {
-			rmSync(empty, { force: true, recursive: true });
+			removeTempFolder(empty);
 		}
 	});
 
@@ -197,8 +221,8 @@ describe("claudeLoginAvailable", () => {
 				claudeLoginAvailable({ CLAUDE_CONFIG_DIR: signedIn }, "linux")
 			).toBe(true);
 		} finally {
-			rmSync(signedIn, { force: true, recursive: true });
-			rmSync(empty, { force: true, recursive: true });
+			removeTempFolder(signedIn);
+			removeTempFolder(empty);
 		}
 	});
 
@@ -216,7 +240,7 @@ describe("claudeLoginAvailable", () => {
 				)
 			).toBe(false);
 		} finally {
-			rmSync(empty, { force: true, recursive: true });
+			removeTempFolder(empty);
 		}
 	});
 
@@ -227,7 +251,7 @@ describe("claudeLoginAvailable", () => {
 				true
 			);
 		} finally {
-			rmSync(empty, { force: true, recursive: true });
+			removeTempFolder(empty);
 		}
 	});
 });

@@ -7,7 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
-import { SubscribeField } from "@/src/components/home/home-hero";
+import { SubscribeField } from "@/src/components/newsletter/subscribe-field";
 import { useSwipeTurn } from "@/src/hooks/use-swipe-turn";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
 
@@ -149,12 +149,16 @@ export function SpotlightCarousel({
 /**
  * The top of the Directory: the intro (the headline, the count and the digest
  * signup), then picked entries. Only entries with a real picture belong here.
+ * `digest` is the public newsletter switch, read by the server page that
+ * renders this: while it is off the intro has no signup.
  */
 export function HomeSpotlight({
+	digest,
 	items,
 	subtitle,
 	total,
 }: {
+	digest: boolean;
 	items: DiscoveryEntry[];
 	subtitle: string;
 	total?: number;
@@ -175,6 +179,7 @@ export function HomeSpotlight({
 					id: "intro",
 					node: (
 						<IntroSlide
+							digest={digest}
 							items={items}
 							onPick={(i) => setIndex(i + 1)}
 							subtitle={subtitle}
@@ -192,11 +197,13 @@ export function HomeSpotlight({
 }
 
 function IntroSlide({
+	digest,
 	items,
 	onPick,
 	subtitle,
 	total,
 }: {
+	digest: boolean;
 	items: DiscoveryEntry[];
 	onPick: (index: number) => void;
 	subtitle: string;
@@ -228,9 +235,16 @@ function IntroSlide({
 					</span>
 				</h1>
 				<p className="mt-5 max-w-md text-[15px] text-foreground/60 leading-relaxed sm:text-base">
-					{subtitle} One short email a week with the best of them.
+					{subtitle}
+					{digest && " One short email a week with the best of them."}
 				</p>
-				<SubscribeField className="mx-0 bg-background" />
+				{digest && (
+					<SubscribeField
+						className="mx-0"
+						fieldClassName="bg-background"
+						source="home-spotlight"
+					/>
+				)}
 			</div>
 			{pictures.length > 0 && (
 				<ul className="grid grid-cols-2 gap-3 self-center">

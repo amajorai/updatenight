@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { ANON_QUOTAS } from "@updatenight/config";
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
 import { UPDATE_REQUEST_REASONS } from "@updatenight/types";
@@ -6,8 +5,19 @@ import { TOOL_REQUEST_KINDS } from "@updatenight/types/tool-request";
 import { z } from "zod";
 import { urlKey } from "./tool-request-dedupe.ts";
 import { requestDraft } from "./tool-request-state.ts";
+import {
+	admission,
+	collections,
+	hash,
+	PublicWriteLimitError,
+	reserve,
+} from "./write-budgets.ts";
 
-export class PublicWriteLimitError extends Error {}
+export {
+	PublicWriteLimitError,
+	visitorIdentity,
+	visitorNetwork,
+} from "./write-budgets.ts";
 export const entryIdSchema = z.string().regex(/^[a-fA-F0-9]{24}$/);
 export const updateRequestInput = z.object({
 	entryId: entryIdSchema,
@@ -34,8 +44,6 @@ export const toolRequestInput = z.object({
 	name: z.string().trim().max(80).optional(),
 	kind: z.enum(TOOL_REQUEST_KINDS).optional(),
 });
-const hash = (value: string) =>
-	createHash("sha256").update(value).digest("hex");
 export function publicWriteIdentity(
 	headers: Headers,
 	userId?: string | null
@@ -47,129 +55,6 @@ export function publicWriteIdentity(
 			? `user:${userId}`
 			: `ip:${(headers.get("x-forwarded-for")?.split(",")[0] ?? headers.get("x-real-ip") ?? "unknown").trim().slice(0, 200)}`
 	);
-}
-let initialization: Promise<unknown> | undefined;
-// The database package loads on first use, as in the route handlers, so
-// importing these schemas does not pull in every model or the env checks.
-async function collections() {
-	const { connectMongo, View } = await import("@updatenight/db");
-	const mongo = await connectMongo();
-	const db = mongo.connection.getClient().db();
-	const quotas = db.collection<{ _id: string; count: number; expiresAt: Date }>(
-		"public_write_budgets"
-	);
-	initialization ??= Promise.all([
-		quotas.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-		db
-			.collection("public_view_uniqueness")
-			.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-		View.collection.createIndex(
-			{ dedupKey: 1 },
-			{
-				unique: true,
-				partialFilterExpression: { dedupKey: { $type: "string" } },
-			}
-		),
-	]).catch((error) => {
-		initialization = undefined;
-		throw error;
-	});
-	await initialization;
-	return quotas;
-}
-async function reserve(key: string, limit: number, expiresAt: Date) {
-	const quotas = await collections();
-	try {
-		const result = await quotas.updateOne(
-			{ _id: key, count: { $lt: limit } },
-			{ $inc: { count: 1 }, $setOnInsert: { expiresAt } },
-			{ upsert: true }
-		);
-		if (result.modifiedCount || result.upsertedCount) {
-			return;
-		}
-	} catch (error) {
-		if (!isDuplicateKeyError(error)) {
-			throw error;
-		}
-		const retry = await quotas.updateOne(
-			{ _id: key, count: { $lt: limit } },
-			{ $inc: { count: 1 } }
-		);
-		if (retry.modifiedCount) {
-			return;
-		}
-	}
-	throw new PublicWriteLimitError("Too many requests");
-}
-// Each kind of write has its own budget: so many per identity per hour, and
-// so many per day across all callers.
-const WRITE_BUDGETS = {
-	view: { perIdentityPerHour: 120, globalPerDay: 10_000 },
-	request: { perIdentityPerHour: 10, globalPerDay: 500 },
-	// Community writes of signed-in users, in line with the request budget.
-	// Replies are short and frequent, so they get a wider one.
-	"community-post": { perIdentityPerHour: 10, globalPerDay: 500 },
-	"community-comment": { perIdentityPerHour: 30, globalPerDay: 2000 },
-	// A like on a reply, or taking it back. Cheap, but still a write.
-	"community-like": { perIdentityPerHour: 120, globalPerDay: 10_000 },
-	"community-project": { perIdentityPerHour: 10, globalPerDay: 500 },
-	"community-event": { perIdentityPerHour: 10, globalPerDay: 500 },
-	// Following a person or publisher, or stopping. Cheap, like a like.
-	"community-follow": { perIdentityPerHour: 120, globalPerDay: 10_000 },
-	// Each one creates a checkout session at the payment provider.
-	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
-	// Open to visitors, and each one stores a waiting sponsorship as well.
-	"sponsor-checkout": { perIdentityPerHour: 10, globalPerDay: 300 },
-	// A merchant with a valid form link; each one stores a draft deal.
-	"deal-submit": { perIdentityPerHour: 10, globalPerDay: 500 },
-	// Share counts: a share button press, from visitors as well. Generous per
-	// visitor, and the daily cap keeps a script from inflating counts.
-	share: { perIdentityPerHour: 30, globalPerDay: 20_000 },
-	// A visit of an invite link looks one referral code up. Wide enough for
-	// real visitors behind one address, narrow for somebody who guesses codes.
-	"referral-visit": { perIdentityPerHour: 60, globalPerDay: 20_000 },
-	// The attribution of a new account: a handful of tries per account.
-	"referral-claim": { perIdentityPerHour: 10, globalPerDay: 5000 },
-	// Closing the welcome banner of the home feed: once per account, so a
-	// handful of tries is plenty. The browser cookie hides it regardless.
-	"welcome-close": { perIdentityPerHour: 10, globalPerDay: 20_000 },
-	// A change the chat agent proposes, or an undo of one. Each proposal
-	// stores a waiting action; the change itself still meets its own budget.
-	"agent-action": { perIdentityPerHour: 60, globalPerDay: 5000 },
-	// Sharing a stack, or changing a shared one. A person shares a few and
-	// edits them now and then; each write reads up to a hundred entries.
-	"stack-share": { perIdentityPerHour: 30, globalPerDay: 2000 },
-	// `un usage --sync` and the two usage switches. A sync replaces whole
-	// days, so a few an hour is plenty even when a hook runs it often.
-	"usage-write": { perIdentityPerHour: 30, globalPerDay: 50_000 },
-} as const;
-type WriteKind = keyof typeof WRITE_BUDGETS;
-async function admission(kind: WriteKind, identity: string) {
-	const budget = WRITE_BUDGETS[kind];
-	const hour = Math.floor(Date.now() / 3_600_000);
-	const day = Math.floor(hour / 24);
-	await reserve(
-		`${kind}:global:${day}`,
-		budget.globalPerDay,
-		new Date((day + 2) * 86_400_000)
-	);
-	try {
-		await reserve(
-			`${kind}:identity:${identity}:${hour}`,
-			budget.perIdentityPerHour,
-			new Date((hour + 2) * 3_600_000)
-		);
-	} catch (error) {
-		// A rejected identity consumes no shared capacity. The global reservation
-		// still bounds allocations when callers rotate their identities.
-		const quotas = await collections();
-		await quotas.updateOne(
-			{ _id: `${kind}:global:${day}`, count: { $gt: 0 } },
-			{ $inc: { count: -1 } }
-		);
-		throw error;
-	}
 }
 export type SearchLimitReason =
 	| "anonymous_limit"
@@ -337,6 +222,21 @@ export async function admitUsageWrite(userId: string): Promise<void> {
 		throw new Error("Authentication required");
 	}
 	await admission("usage-write", hash(`user:${userId}`));
+}
+// Admits one newsletter request: a subscribe, or a request with a link or
+// of a member. The identity is visitorIdentity: each subscribe may send an
+// email, so a visitor must not get a new budget by writing a new header,
+// and the route passes no account for a subscribe, so a new account is not
+// a new budget either. The network is visitorNetwork: a subscribe of an
+// IPv6 visitor is also counted for its /48 (the link budget has no such
+// count and ignores it). Nothing here reads a header. Unsubscribes and the
+// tracking links never come here: an unsubscribe must not be turned away.
+export async function admitNewsletterWrite(
+	kind: "link" | "subscribe",
+	identity: string,
+	network: string | null = null
+): Promise<void> {
+	await admission(`newsletter-${kind}`, identity, network);
 }
 export type CommunityWriteKind =
 	| "post"

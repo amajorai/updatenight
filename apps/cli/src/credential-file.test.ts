@@ -5,13 +5,13 @@ import {
 	mkdtemp,
 	readdir,
 	readFile,
-	rm,
 	stat,
 	symlink,
 	writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { removeTempFolder } from "@updatenight/config/testing/temp-folder";
 import {
 	protectCredentialFile,
 	readCredentialFile,
@@ -29,7 +29,7 @@ const withTempRoot = async (
 	try {
 		await run(root);
 	} finally {
-		await rm(root, { recursive: true, force: true });
+		await removeTempFolder(root);
 	}
 };
 

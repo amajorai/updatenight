@@ -6,6 +6,7 @@ import type {
 import Link from "next/link";
 import { AVATAR } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
+import { SubscribeField } from "@/src/components/newsletter/subscribe-field";
 import {
 	type NewsOutlet,
 	type NewsTopic,
@@ -13,6 +14,7 @@ import {
 	type RailSponsor,
 	railEntryLogo,
 } from "@/src/lib/home-rail-data";
+import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import { RailSection, ROW, RowText } from "./home-rail-parts";
 import {
 	MostStarredCard,
@@ -28,11 +30,28 @@ const DAY_MONTH = new Intl.DateTimeFormat("en-SG", {
 	month: "short",
 });
 
+/** The weekly digest signup, first in the rail while the newsletter is public. */
+function DigestSection() {
+	return (
+		<RailSection href="/newsletter" linkLabel="Past issues" title="Digest">
+			<p className="px-2 text-[13px] text-foreground/55 leading-relaxed">
+				The best new tools and news, one short email a week.
+			</p>
+			<SubscribeField
+				className="mt-3 max-w-none text-[13.5px]"
+				fieldClassName="h-11 bg-background pl-4"
+				source="home-rail"
+			/>
+		</RailSection>
+	);
+}
+
 /**
  * The right column of the home feed, under the search: the community lists
  * while they hold someone, the newest tools with their logos, the sponsor of
  * the home page (or, while the advertising plans are on, the offer of the
- * place), and the news and directory blocks. Every block leaves itself out
+ * place), and the news and directory blocks. The digest signup leads while
+ * the newsletter is public. Every block leaves itself out
  * when it has nothing to show.
  */
 export function HomeRail({
@@ -56,6 +75,8 @@ export function HomeRail({
 }) {
 	return (
 		<div className="space-y-4">
+			{isNewsletterPublic() && <DigestSection />}
+
 			{profiles.length > 0 && (
 				<RailSection href="/talent" linkLabel="View all" title="People">
 					{profiles.slice(0, 3).map((profile) => (

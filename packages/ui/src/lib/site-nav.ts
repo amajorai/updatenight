@@ -48,6 +48,12 @@ export const DEALS_NAV: NavItem = {
 	description: "Software and shop deals",
 };
 
+/** The newsletter and its archive. In the footer only while it is public. */
+export const NEWSLETTER_NAV: NavItem = {
+	label: "Newsletter",
+	href: "/newsletter",
+};
+
 // The home feed is the logo, so it has no item here.
 export const COMMUNITY_NAV: readonly NavItem[] = [
 	{ label: "Projects", href: "/projects" },
@@ -67,7 +73,10 @@ export interface FooterColumn {
  */
 export function footerColumns(
 	docsHref: string,
-	{ ads = false }: { ads?: boolean } = {}
+	{
+		ads = false,
+		newsletter = false,
+	}: { ads?: boolean; newsletter?: boolean } = {}
 ): readonly FooterColumn[] {
 	return [
 		{
@@ -83,6 +92,7 @@ export function footerColumns(
 			title: "Company",
 			items: [
 				{ label: "Pricing", href: "/pricing" },
+				...(newsletter ? [NEWSLETTER_NAV] : []),
 				...(ads ? [{ label: "Advertise", href: "/advertise" }] : []),
 				{ label: "Brand kit", href: "/brand" },
 				{ label: "Docs", href: docsHref },

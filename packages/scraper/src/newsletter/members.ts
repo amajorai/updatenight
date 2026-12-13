@@ -1,0 +1,302 @@
+/**
+ * The newsletter settings of a member signed in to the site. The reader row
+ * is linked to the account by its id. A row with the account's address is
+ * only taken over (linked and changed) when the account's address is
+ * verified: anybody can make an account with somebody else's address, and
+ * that must never be enough to read or change that address's subscription.
+ *
+ * A member whose verified address is the row's address is active at once.
+ *
+ * An account whose address is not verified is treated as the form of the
+ * site is: the owner of the address gets the confirmation email, the row
+ * stays unlinked, and the answer is one fixed body. Sign-up needs no
+ * verified address, so any other answer would tell whoever asks whether
+ * an address they do not own is a reader. Such a member gets the weekly
+ * digest after confirming, not the daily one.
+ */
+import { NewsletterSubscriber, User } from "@updatenight/db";
+import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
+import { isObjectId } from "@updatenight/db/object-id";
+import type {
+	MemberNewsletter,
+	MemberNewsletterSaved,
+} from "@updatenight/types/newsletter";
+import { isValidAddress, normalizeAddress } from "./addresses.ts";
+import { requestConfirmation } from "./confirmation-requests.ts";
+import { reopenMailbox } from "./mailbox-limits.ts";
+import {
+	accountIncludesDaily,
+	type CadenceChange,
+	cadenceUpdate,
+	preferencesOf,
+	READER_FIELDS,
+	type ReaderRow,
+} from "./reader-state.ts";
+import { writeCadenceUpdate } from "./reader-writes.ts";
+import {
+	openConfirmation,
+	type ReaderDeps,
+	type ReaderResult,
+	readerServices,
+} from "./readers.ts";
+
+interface Account {
+	email: string;
+	id: string;
+	verified: boolean;
+}
+
+/** The answer of a request that changed nothing this account may see. */
+const UNCHANGED: MemberNewsletterSaved = {
+	confirmationSent: false,
+	preferences: null,
+};
+/**
+ * The one answer of an account without a verified address that turned the
+ * weekly digest on, whatever the list knows about the address.
+ */
+const OWNER_ASKED: MemberNewsletterSaved = {
+	confirmationSent: true,
+	preferences: null,
+};
+
+/** The account as it is stored now; the session copy may be old. */
+async function accountOf(userId: string): Promise<Account | null> {
+	if (!isObjectId(userId)) {
+		return null;
+	}
+	const user = await User.findById(userId)
+		.select("email emailVerified")
+		.lean<{ email?: string; emailVerified?: boolean } | null>();
+	if (!user?.email) {
+		return null;
+	}
+	return {
+		id: userId,
+		email: normalizeAddress(user.email),
+		verified: user.emailVerified === true,
+	};
+}
+
+interface MemberRow {
+	/** True when the row is linked to this account. */
+	linked: boolean;
+	row: ReaderRow;
+}
+
+/**
+ * The row of a member: the one linked to the account, else the unlinked
+ * one with the account's address. A row linked to another account is
+ * never the member's.
+ */
+async function memberRow(account: Account): Promise<MemberRow | null> {
+	const linked = await NewsletterSubscriber.findOne({ userId: account.id })
+		.select(READER_FIELDS)
+		.lean<ReaderRow | null>();
+	if (linked) {
+		return { linked: true, row: linked };
+	}
+	const byAddress = await NewsletterSubscriber.findOne({ email: account.email })
+		.select(READER_FIELDS)
+		.lean<ReaderRow | null>();
+	if (!byAddress || byAddress.userId) {
+		return null;
+	}
+	return { linked: false, row: byAddress };
+}
+
+/** The member's subscription for GET /me. Reads only. */
+export async function memberNewsletter(
+	userId: string,
+	deps: ReaderDeps = {}
+): Promise<MemberNewsletter | null> {
+	const account = await accountOf(userId);
+	if (!account) {
+		return null;
+	}
+	const now = deps.now ?? new Date();
+	const dailyAvailable = await accountIncludesDaily(account.id, now);
+	const found = await memberRow(account);
+	// An unlinked row is shown only to the verified owner of its address.
+	const visible = found && (found.linked || account.verified);
+	return {
+		dailyAvailable,
+		preferences: visible ? preferencesOf(found.row, dailyAvailable) : null,
+	};
+}
+
+/** Whether a confirmation must go out for a row after a change. */
+async function confirmIfPending(
+	rowId: unknown,
+	deps: ReaderDeps,
+	now: Date
+): Promise<boolean> {
+	const row = await NewsletterSubscriber.findById(rowId)
+		.select(READER_FIELDS)
+		.lean<ReaderRow | null>();
+	if (row?.status !== "pending") {
+		return false;
+	}
+	const services = readerServices(deps);
+	if (!services) {
+		return false;
+	}
+	try {
+		return await requestConfirmation(row, services, now);
+	} catch {
+		// Not sent, and the slot was freed: the answer says so with
+		// confirmationSent false, and the member can ask again.
+		return false;
+	}
+}
+
+async function changeOwnRow(
+	account: Account,
+	found: MemberRow,
+	change: CadenceChange,
+	context: { dailyAvailable: boolean; deps: ReaderDeps; now: Date }
+): Promise<MemberNewsletterSaved> {
+	const { row } = found;
+	const owner = account.verified && row.email === account.email;
+	const update = cadenceUpdate(row, change, {
+		dailyAvailable: context.dailyAvailable,
+		mayActivate: owner,
+		now: context.now,
+	});
+	await writeCadenceUpdate(row, update, {
+		// Linking only ever fills an empty account field.
+		filter: found.linked ? {} : { userId: { $exists: false } },
+		now: context.now,
+		set: { userId: account.id },
+	});
+	const confirmationSent = await confirmIfPending(
+		row._id,
+		context.deps,
+		context.now
+	);
+	const after = await NewsletterSubscriber.findById(row._id)
+		.select(READER_FIELDS)
+		.lean<ReaderRow | null>();
+	const visible = after && String(after.userId ?? "") === account.id;
+	return {
+		confirmationSent,
+		preferences: visible ? preferencesOf(after, context.dailyAvailable) : null,
+	};
+}
+
+/**
+ * The request of an account whose address is not verified. Turning the
+ * weekly digest on asks the owner of the address, as the form does
+ * (openConfirmation); the email is not waited for. Everything else changes
+ * nothing: there is no row this account may turn off, and the daily digest
+ * needs the verified account of the address. Both answers are fixed, and
+ * "unavailable" comes before the list is read, so none of them depends on
+ * the address.
+ */
+async function askAddressOwner(
+	account: Account,
+	change: CadenceChange,
+	deps: ReaderDeps,
+	now: Date
+): Promise<ReaderResult<MemberNewsletterSaved>> {
+	if (!change.weekly) {
+		return { ok: true, value: { ...UNCHANGED } };
+	}
+	const services = readerServices(deps);
+	if (!services) {
+		return { ok: false, reason: "unavailable" };
+	}
+	await openConfirmation(
+		account.email,
+		{ source: "account" },
+		{ deps, now, services }
+	);
+	return { ok: true, value: { ...OWNER_ASKED } };
+}
+
+/** The first row of a member whose address is verified: active at once. */
+async function createMemberRow(
+	account: Account,
+	change: CadenceChange,
+	context: { dailyAvailable: boolean; deps: ReaderDeps; now: Date }
+): Promise<MemberNewsletterSaved | "taken"> {
+	const daily = change.daily && context.dailyAvailable;
+	if (!(change.weekly || daily)) {
+		return { ...UNCHANGED };
+	}
+	try {
+		const created = await NewsletterSubscriber.create({
+			email: account.email,
+			userId: account.id,
+			source: "account",
+			weekly: change.weekly,
+			daily,
+			status: "active",
+			confirmedAt: context.now,
+		});
+		// The verified owner said yes: a no the mailbox got under another
+		// spelling of the address is taken back with it.
+		await reopenMailbox(account.email);
+		const row = await NewsletterSubscriber.findById(created._id)
+			.select(READER_FIELDS)
+			.lean<ReaderRow | null>();
+		return {
+			confirmationSent: false,
+			preferences: row ? preferencesOf(row, context.dailyAvailable) : null,
+		};
+	} catch (error) {
+		if (isDuplicateKeyError(error)) {
+			return "taken";
+		}
+		throw error;
+	}
+}
+
+/**
+ * Changes the member's cadences (PUT /me). The daily digest needs a plan
+ * that includes it: asking for it without one is refused with "plan".
+ */
+export async function updateMemberNewsletter(
+	userId: string,
+	change: CadenceChange,
+	deps: ReaderDeps = {}
+): Promise<ReaderResult<MemberNewsletterSaved>> {
+	const account = await accountOf(userId);
+	if (!account) {
+		return { ok: false, reason: "invalid" };
+	}
+	if (!isValidAddress(account.email)) {
+		return { ok: false, reason: "bad_address" };
+	}
+	const now = deps.now ?? new Date();
+	const dailyAvailable = await accountIncludesDaily(account.id, now);
+	if (change.daily && !dailyAvailable) {
+		return { ok: false, reason: "plan" };
+	}
+	const context = { dailyAvailable, deps, now };
+	// Two tries: a row made by another request between the read and the
+	// insert is read again and changed instead.
+	for (let attempt = 0; attempt < 2; attempt++) {
+		const found = await memberRow(account);
+		if (found && (found.linked || account.verified)) {
+			return {
+				ok: true,
+				value: await changeOwnRow(account, found, change, context),
+			};
+		}
+		// Only a verified address may take over or make the row of an
+		// address. Everybody else asks its owner.
+		if (!account.verified) {
+			return askAddressOwner(account, change, deps, now);
+		}
+		// The address is on a row of another account: not this member's.
+		if (await NewsletterSubscriber.exists({ email: account.email })) {
+			return { ok: true, value: { ...UNCHANGED } };
+		}
+		const created = await createMemberRow(account, change, context);
+		if (created !== "taken") {
+			return { ok: true, value: created };
+		}
+	}
+	return { ok: false, reason: "unavailable" };
+}

@@ -1,6 +1,7 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { removeTempFolder } from "@updatenight/config/testing/temp-folder";
 
 const repositoryRoot = resolve(import.meta.dir, "../../..");
 const binaryPath = join(
@@ -129,6 +130,5 @@ try {
 	);
 } finally {
 	server.stop();
-	assertPathInside(temporaryRoot, installationDirectory);
-	await rm(installationDirectory, { force: true, recursive: true });
+	await removeTempFolder(installationDirectory);
 }

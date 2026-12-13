@@ -1,4 +1,5 @@
 import {
+	type FooterColumn,
 	footerColumns,
 	isActive,
 	type NavItem,
@@ -9,6 +10,21 @@ import { DOCS_URL } from "@/src/lib/site";
 export * from "@updatenight/ui/lib/site-nav";
 
 export const FOOTER_COLUMNS = footerColumns(DOCS_URL, { ads: ADS_ENABLED });
+
+/**
+ * The footer link lists. `newsletter` is the public newsletter switch
+ * (src/lib/newsletter-public.ts): while it is off the Newsletter link is left
+ * out, because its page is not served.
+ */
+export function siteFooterColumns({
+	newsletter,
+}: {
+	newsletter: boolean;
+}): readonly FooterColumn[] {
+	return newsletter
+		? footerColumns(DOCS_URL, { ads: ADS_ENABLED, newsletter: true })
+		: FOOTER_COLUMNS;
+}
 
 /**
  * The token usage leaderboard. Only in the rail and the Browse sheet while

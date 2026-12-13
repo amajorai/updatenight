@@ -7,6 +7,9 @@
     ".": {
       "default": "./src/index.ts"
     },
+    "./newsletter-test-send": {
+      "default": "./src/newsletter/internal-test-send.ts"
+    },
     "./outreach/*": {
       "default": "./src/outreach/*.ts"
     }
@@ -16,7 +19,9 @@
   },
   "dependencies": {
     "@updatenight/ai": "workspace:*",
+    "@updatenight/config": "workspace:*",
     "@updatenight/db": "workspace:*",
+    "@updatenight/email": "workspace:*",
     "@updatenight/env": "workspace:*",
     "@updatenight/types": "workspace:*",
     "zod": "catalog:"

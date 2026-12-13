@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
+import { loadNewsletterSitemap } from "@/src/components/newsletter/sitemap-paths";
 import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { loadOpenCommunityPaths } from "@/src/lib/community-sections-data";
+import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import {
 	extraSitemapPaths,
 	parseSitemapId,
@@ -36,8 +38,15 @@ async function sitemapPaths(id: string): Promise<SitemapPath[]> {
 		return [];
 	}
 	if (parsed.kind === "static") {
-		// The community sections that have enough real entries to be indexed.
-		return staticSitemapPaths(ADS_ENABLED, await loadOpenCommunityPaths());
+		// The community sections that have enough real entries to be indexed,
+		// and the newsletter and its issues only while the newsletter is
+		// public. A rebuild of this file (hourly) follows a change of the
+		// switch.
+		const [community, newsletter] = await Promise.all([
+			loadOpenCommunityPaths(),
+			isNewsletterPublic() ? loadNewsletterSitemap() : [],
+		]);
+		return [...staticSitemapPaths(ADS_ENABLED, community), ...newsletter];
 	}
 	if (parsed.kind === "extra") {
 		return extraSitemapPaths(await loadSitemapExtra(), parsed.page);

@@ -235,6 +235,22 @@ describe("session of a request", () => {
 	});
 });
 
+describe("the old waitlist signup", () => {
+	// It took any address from anyone, with no confirmation and no limit.
+	// Signing up is /newsletter/subscribe only (double opt-in, behind the
+	// public switch); no route answers the old address any more.
+	it("is gone: POST /waitlist answers 404, signed in or not", async () => {
+		const body = { email: "made-up.reader@example.com", source: "home-hero" };
+		for (const session of [null, signedIn(), signedIn("admin")]) {
+			currentSession = session;
+			const response = await post("/waitlist", body);
+			expect(response.status).toBe(404);
+			expect(await response.text()).not.toContain("ok");
+		}
+		expect((await app.request(`${API}/waitlist`)).status).toBe(404);
+	});
+});
+
 describe("payment webhook", () => {
 	it("needs no session and is refused for its signature, not for sign-in", async () => {
 		const response = await app.request(`${API}/billing/webhook`, {

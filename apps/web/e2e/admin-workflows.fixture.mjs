@@ -164,6 +164,9 @@ export async function startBrowserFixture() {
 				NEXT_PUBLIC_ADS_ENABLED: "true",
 				NEXT_PUBLIC_SERVER_URL: apiUrl,
 				NEXT_TELEMETRY_DISABLED: "1",
+				// The newsletter stays off, its default, whatever the shell or an
+				// env file says: the flows expect no newsletter surface.
+				NEWSLETTER_PUBLIC_ENABLED: "",
 			},
 			stdio: "pipe",
 		}

@@ -111,6 +111,10 @@ export type { LibraryItemRecord } from "./models/library-item.model.ts";
 export { LibraryItem } from "./models/library-item.model.ts";
 export { MerchantContact } from "./models/merchant-contact.model.ts";
 export { NEWS_TEXT_INDEX, News } from "./models/news.model.ts";
+export { NewsletterDelivery } from "./models/newsletter-delivery.model.ts";
+export { NewsletterIssue } from "./models/newsletter-issue.model.ts";
+export { NewsletterMailbox } from "./models/newsletter-mailbox.model.ts";
+export { NewsletterSubscriber } from "./models/newsletter-subscriber.model.ts";
 export { OrgTool } from "./models/org-tool.model.ts";
 export { OutboundEmail } from "./models/outbound-email.model.ts";
 export {
