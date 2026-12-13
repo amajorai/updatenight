@@ -1,4 +1,4 @@
-import type { PublicPersonResult } from "@updatenight/types";
+import type { FollowState, PublicPersonResult } from "@updatenight/types";
 import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
 import { ArrowUpRight, Globe2, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
@@ -10,6 +10,7 @@ import { PostBody } from "@/src/components/community/post-body";
 import { ProjectCard } from "@/src/components/community/project-card";
 import { ProfileReplies } from "@/src/components/community/thread/profile-replies";
 import { postPath } from "@/src/components/community/thread/thread-model";
+import { FollowBar } from "@/src/components/follows/follow-bar";
 import {
 	QUIET_LINK,
 	RULED,
@@ -21,7 +22,9 @@ import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
 import { TimeAgo } from "@/src/components/time-ago";
 import { UsageCard } from "@/src/components/usage/usage-card";
+import { followApiPath } from "@/src/lib/follows";
 import { serverFetch } from "@/src/lib/server-api";
+import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { NO_INDEX } from "@/src/lib/site";
 import { getThreadViewer } from "@/src/lib/thread-viewer";
 import { hasUsage, type PublicUsage } from "@/src/lib/usage";
@@ -52,16 +55,27 @@ async function getUsage(handle: string): Promise<PublicUsage | null> {
 	}
 }
 
+/** Their follower and following counts, null when they could not load. */
+async function getFollows(handle: string): Promise<FollowState | null> {
+	try {
+		return await serverFetch<FollowState>(followApiPath("person", handle));
+	} catch {
+		return null;
+	}
+}
+
 export default async function PersonPage({
 	params,
 }: {
 	params: Promise<{ handle: string }>;
 }) {
 	const { handle } = await params;
-	const [result, viewer, usage] = await Promise.all([
+	const [result, viewer, usage, follows, signedInHint] = await Promise.all([
 		getPerson(handle),
 		getThreadViewer(),
 		getUsage(handle),
+		getFollows(handle),
+		hasSessionCookie(),
 	]);
 	if (!result) {
 		notFound();
@@ -156,6 +170,13 @@ export default async function PersonPage({
 						</span>
 					))}
 				</div>
+				<FollowBar
+					className="mt-5"
+					initial={follows}
+					kind="person"
+					signedInHint={signedInHint}
+					targetKey={profile.handle}
+				/>
 
 				{hasUsage(usageSummary) && (
 					<div className="mt-10">

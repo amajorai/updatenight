@@ -1,0 +1,94 @@
+import type {
+	FollowListResult,
+	FollowState,
+	FollowTargetKind,
+} from "@updatenight/types";
+
+/** The page of a person (by handle) or a publisher (by slug). */
+export function followPagePath(kind: FollowTargetKind, key: string): string {
+	const base = kind === "person" ? "/people" : "/publishers";
+	return `${base}/${encodeURIComponent(key)}`;
+}
+
+/** The page that lists a person's or publisher's followers. */
+export function followersPath(kind: FollowTargetKind, key: string): string {
+	return `${followPagePath(kind, key)}/followers`;
+}
+
+/** The page that lists who a person follows. */
+export function followingPath(handle: string): string {
+	return `${followPagePath("person", handle)}/following`;
+}
+
+/** The owner's stats page: your own at /portfolio, a publisher's under it. */
+export function followStatsPath(kind: FollowTargetKind, key: string): string {
+	return kind === "person"
+		? "/portfolio/stats"
+		: `${followPagePath(kind, key)}/stats`;
+}
+
+/** The API path of a person's or publisher's follows. */
+export function followApiPath(kind: FollowTargetKind, key: string): string {
+	return `/api/follows/${kind}/${encodeURIComponent(key)}`;
+}
+
+const number = new Intl.NumberFormat("en-US");
+
+/** "1 follower", "1,204 followers". */
+export function followersLabel(count: number): string {
+	return `${number.format(count)} ${count === 1 ? "follower" : "followers"}`;
+}
+
+/** "12 following". */
+export function followingLabel(count: number): string {
+	return `${number.format(count)} following`;
+}
+
+/**
+ * The state the Follow button shows at once, before the server answers:
+ * followed or not, with the follower count moved by one. A press that does
+ * not change anything leaves the state as it is.
+ */
+export function optimisticFollow(
+	state: FollowState,
+	followed: boolean
+): FollowState {
+	if (state.followed === followed) {
+		return state;
+	}
+	return {
+		...state,
+		followed,
+		followers: Math.max(0, state.followers + (followed ? 1 : -1)),
+	};
+}
+
+/** The note under a followers list for the ones without a public profile. */
+export function hiddenFollowersNote(hidden: number): string | null {
+	if (hidden <= 0) {
+		return null;
+	}
+	return hidden === 1
+		? "1 more follower has no public profile."
+		: `${number.format(hidden)} more followers have no public profile.`;
+}
+
+/** The number of pages of a list, at least 1. */
+export function listPages(list: FollowListResult): number {
+	return Math.max(1, Math.ceil(list.total / Math.max(1, list.limit)));
+}
+
+/** The `page` of a list page's query, 1 when missing or not a page. */
+export function listPageOf(value: string | string[] | undefined): number {
+	const page = Number(Array.isArray(value) ? value[0] : value);
+	return Number.isInteger(page) && page >= 1 && page <= 1000 ? page : 1;
+}
+
+/** The ranges of the stats pages. Kept here for server pages too. */
+export const FOLLOW_STATS_DAYS = [7, 30, 90] as const;
+
+/** The `days` of a stats page's query: 7, 30 or 90, else 30. */
+export function statsDaysOf(value: string | string[] | undefined): number {
+	const days = Number(Array.isArray(value) ? value[0] : value);
+	return (FOLLOW_STATS_DAYS as readonly number[]).includes(days) ? days : 30;
+}

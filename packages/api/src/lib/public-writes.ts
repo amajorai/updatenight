@@ -115,6 +115,8 @@ const WRITE_BUDGETS = {
 	"community-like": { perIdentityPerHour: 120, globalPerDay: 10_000 },
 	"community-project": { perIdentityPerHour: 10, globalPerDay: 500 },
 	"community-event": { perIdentityPerHour: 10, globalPerDay: 500 },
+	// Following a person or publisher, or stopping. Cheap, like a like.
+	"community-follow": { perIdentityPerHour: 120, globalPerDay: 10_000 },
 	// Each one creates a checkout session at the payment provider.
 	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
 	// Open to visitors, and each one stores a waiting sponsorship as well.
@@ -341,7 +343,8 @@ export type CommunityWriteKind =
 	| "comment"
 	| "like"
 	| "project"
-	| "event";
+	| "event"
+	| "follow";
 // Admits one community write of a signed-in user, or throws
 // PublicWriteLimitError when the user's hourly budget or the global daily
 // budget for that kind of write is used up.
