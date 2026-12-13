@@ -127,7 +127,7 @@ export function RequestToolDialog({
 	online = true,
 	submitRequest,
 	triggerClassName,
-	triggerLabel = "Submit a tool",
+	triggerLabel = "Request a tool",
 	triggerRender,
 }: RequestToolDialogProps) {
 	const [open, setOpen] = useState(false);

@@ -4,7 +4,7 @@ import { isBarePage } from "@/src/lib/nav";
 
 /**
  * Where the login and signup pages send a user: the `redirect` query value
- * when it is a same-origin path, else the dashboard. Both checks must pass:
+ * when it is a same-origin path, else home. Both checks must pass:
  * the shared guard rejects backslashes and control characters, then the URL
  * parse confirms a same-origin path.
  */

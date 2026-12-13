@@ -43,7 +43,7 @@ export async function listPagesAction(
 /** Deletes one of the viewer's saved pages. */
 export async function deletePageAction(id: string): Promise<ActionResult> {
 	if (!OBJECT_ID.test(id)) {
-		return { ok: false, error: "This page is not in your library." };
+		return { ok: false, error: "This page is not in Saved." };
 	}
 	return await runAction("Could not delete this page. Try again.", () =>
 		serverFetch(`/api/me/library/items/${id}`, { method: "DELETE" })

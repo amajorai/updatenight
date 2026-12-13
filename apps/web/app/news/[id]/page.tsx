@@ -21,6 +21,7 @@ import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
 import { buildMetadata, NEWS_ITEMS_INDEXABLE } from "@/src/lib/seo/metadata";
 import { newsItemJsonLd, storyImageUrls } from "@/src/lib/seo/news-article";
 import { serverFetch } from "@/src/lib/server-api";
+import { newsShareSubject } from "@/src/lib/share/subjects";
 import { NO_INDEX } from "@/src/lib/site";
 
 type StoryPage = NewsStory & {
@@ -181,6 +182,7 @@ export default async function NewsStoryPage({
 					href={path}
 					id={story._id}
 					returnTo={path}
+					share={newsShareSubject(story)}
 					type="news"
 				/>
 			</article>

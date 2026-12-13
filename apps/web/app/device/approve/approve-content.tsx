@@ -35,7 +35,7 @@ export function ApproveContent() {
 			header={
 				<BarePageHeader
 					subtitle={`Signed in as ${session.data.user.email}`}
-					title="Authorize Device"
+					title="Approve this device"
 				/>
 			}
 			onApprove={() => approval.act("approve")}

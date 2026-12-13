@@ -323,7 +323,7 @@ export function registerDiscoveryFlows() {
 			await page.goto(`${webUrl}/`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
 			await page
-				.getByRole("button", { name: "Submit a tool", exact: true })
+				.getByRole("button", { name: "Request a tool", exact: true })
 				.click();
 			const dialog = page.getByRole("dialog");
 			await dialog.getByRole("heading", { name: "Request a tool" }).waitFor();
@@ -361,7 +361,7 @@ export function registerDiscoveryFlows() {
 			await page.goto(`${webUrl}/`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
 			await page
-				.getByRole("button", { name: "Submit a tool", exact: true })
+				.getByRole("button", { name: "Request a tool", exact: true })
 				.click();
 			const dialog = page.getByRole("dialog");
 			await page

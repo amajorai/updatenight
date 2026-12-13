@@ -17,7 +17,7 @@ test("redirects stay on the application origin", () => {
 		"/\n/attacker.test",
 		"https://attacker.test",
 	]) {
-		expect(safeRedirect(target)).toBe("/dashboard");
+		expect(safeRedirect(target)).toBe("/");
 	}
 	expect(safeRedirect("/library?tab=saved")).toBe("/library?tab=saved");
 });

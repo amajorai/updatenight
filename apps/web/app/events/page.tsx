@@ -15,10 +15,11 @@ import {
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageHeader } from "@/src/components/page-header";
 import { sectionRobots } from "@/src/lib/community-sections-data";
+import { placeName } from "@/src/lib/names";
 import { serverFetch } from "@/src/lib/server-api";
 
 const PAGE_METADATA: Metadata = {
-	title: "Challenges and events",
+	title: placeName("/events"),
 	description:
 		"Join software build challenges, hackathons, and events hosted by the community.",
 };
@@ -91,13 +92,13 @@ export default async function EventsPage({
 			<div>
 				<PageHeader
 					actions={<EventComposer initiallyOpen={params.host === "true"} />}
-					title="Challenges"
+					title={placeName("/events")}
 				/>
 
 				<search className="mt-8 flex gap-2">
 					<form action="/events" className="flex w-full gap-2">
 						<label className="sr-only" htmlFor="event-search">
-							Search challenges and events
+							Search challenges
 						</label>
 						<input
 							className={`${SEARCH_FIELD} min-w-0 flex-1`}
@@ -162,11 +163,11 @@ export default async function EventsPage({
 
 				<div className="mt-10 flex items-baseline justify-between gap-3">
 					<h2 className={SECTION_TITLE}>
-						{window === "past" ? "Past events" : "Coming up"}
+						{window === "past" ? "Past challenges" : "Coming up"}
 					</h2>
 					<span className="flex items-center gap-1 text-[13px] text-foreground/45">
 						<span>{total}</span>
-						<span>{total === 1 ? "event" : "events"}</span>
+						<span>{total === 1 ? "challenge" : "challenges"}</span>
 					</span>
 				</div>
 				{events.length > 0 ? (
@@ -182,7 +183,7 @@ export default async function EventsPage({
 							actionLabel="Host the first challenge"
 							description="Host one and it shows up here."
 							icon={FlagTriangleRight}
-							title="No events yet"
+							title="No challenges yet"
 						/>
 					</div>
 				)}

@@ -8,13 +8,14 @@ import {
 	entryMaker,
 	entryOwnLogo,
 } from "@/src/lib/catalog-entry";
+import { placeName } from "@/src/lib/names";
 import { serverFetch } from "@/src/lib/server-api";
 import { LibraryClient } from "./library-client";
 import { listPagesAction } from "./pages-actions";
 import type { CollectionItem, LibraryPages, SavedEntry } from "./types";
 
 export const metadata: Metadata = {
-	title: "Saved",
+	title: placeName("/library"),
 };
 
 interface ApiSave {

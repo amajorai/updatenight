@@ -71,8 +71,8 @@ function showSendError(
 	if (error instanceof ApiError && error.status === HTTP_NO_PROFILE) {
 		toast.error(
 			reply
-				? "Set up your public builder profile before replying."
-				: "Set up your public builder profile before posting."
+				? "Set up your public profile before replying."
+				: "Set up your public profile before posting."
 		);
 		router.push("/portfolio");
 		return;
@@ -91,7 +91,7 @@ function showSendError(
 /**
  * The words, photos and sending of the dock, for a post or a reply. The
  * same rules as before the dock: 2000 characters, photos that have to finish
- * uploading, a builder profile to post, and signing in on a lapsed session.
+ * uploading, a public profile to post, and signing in on a lapsed session.
  */
 export function useComposeForm() {
 	const router = useRouter();

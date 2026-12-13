@@ -7,13 +7,15 @@ import { Eye, MessageCircle, Send } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { LikeHeart } from "@/src/components/motion/like-heart";
 import { RollingCount } from "@/src/components/motion/rolling-count";
 import { PageShare } from "@/src/components/share/page-share";
 import { apiPost } from "@/src/lib/api";
 import { compactCount } from "@/src/lib/home-rail-data";
+import type { ShareSubject } from "@/src/lib/share/captions";
+import { postShareSubject } from "@/src/lib/share/subjects";
 import { loginHref, postExcerpt, postPath } from "./thread-model";
 
 /**
@@ -147,6 +149,20 @@ export function ViewCount({ count }: { count?: number }) {
 	);
 }
 
+/** The paper plane of a row's share menu, quiet like the buttons beside it. */
+const SHARE_TRIGGER = {
+	trigger: (
+		<>
+			<Send aria-hidden="true" className="size-4" />
+			<span className="sr-only">Share</span>
+		</>
+	),
+	triggerClassName: cn(
+		"h-8 bg-transparent px-3 font-normal text-foreground/50 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
+		POST_ACTION
+	),
+};
+
 /** Share a post or a reply: its own page, with the words as the text. */
 export function PostShareButton({
 	post,
@@ -154,27 +170,41 @@ export function PostShareButton({
 	post: Pick<CommunityPost, "author" | "body" | "id">;
 }) {
 	const excerpt = postExcerpt(post.body, 120);
+	const { author, body, id } = post;
+	const studio = useMemo(
+		() => postShareSubject({ author, body, id }),
+		[author, body, id]
+	);
 	return (
 		<PageShare
 			align="start"
 			kind="post"
 			path={postPath(post.id)}
+			studio={studio}
 			text={
 				excerpt
 					? `"${excerpt}" ${post.author.name} on Update Night`
 					: `${post.author.name} on Update Night`
 			}
 			title={`${post.author.name} on Update Night`}
-			trigger={
-				<>
-					<Send aria-hidden="true" className="size-4" />
-					<span className="sr-only">Share</span>
-				</>
-			}
-			triggerClassName={cn(
-				"h-8 bg-transparent px-3 font-normal text-foreground/50 hover:bg-muted hover:text-foreground dark:hover:bg-muted/50",
-				POST_ACTION
-			)}
+			{...SHARE_TRIGGER}
+		/>
+	);
+}
+
+/**
+ * Share a news story or another item from its row: the menu with the
+ * item's links, led by "Share image" for its card and captions.
+ */
+export function ItemShareButton({ subject }: { subject: ShareSubject }) {
+	return (
+		<PageShare
+			align="start"
+			kind={subject.kind}
+			path={subject.path}
+			studio={subject}
+			title={subject.title}
+			{...SHARE_TRIGGER}
 		/>
 	);
 }

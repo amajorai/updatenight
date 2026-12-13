@@ -55,7 +55,7 @@ export function DeviceContent() {
 				<div className="mb-6">
 					<BarePageHeader
 						subtitle="Enter the code shown in your terminal"
-						title="Device Authorization"
+						title="Connect a device"
 					/>
 				</div>
 				<form className="space-y-3" onSubmit={handleSubmit}>

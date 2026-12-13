@@ -33,5 +33,5 @@ export function getSaveErrorMessage(error: SaveFailure | null): string {
 	if (error === "unavailable") {
 		return "The save request failed. Close this panel and try again.";
 	}
-	return "Sign in to keep components and other entries in your library.";
+	return "Sign in to keep components and other entries in Saved.";
 }
