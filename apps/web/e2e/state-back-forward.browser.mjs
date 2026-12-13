@@ -18,6 +18,11 @@ import { resetMockState } from "./admin-workflows.mock-events.mjs";
 import { waitForMockState } from "./admin-workflows.page-helpers.mjs";
 import { state } from "./admin-workflows.state.mjs";
 
+/** The first visible match, so copies hidden at this size are skipped. */
+function firstVisible(locator) {
+	return locator.locator("visible=true").first();
+}
+
 const LIKE = /^(\d+ )?likes?$/;
 const OPEN_THREAD = /replies?, open the thread/;
 const POST_ID = "c0ffee000000000000000001";
@@ -138,7 +143,10 @@ describe("changes survive Back, Forward and reload", () => {
 				waitUntil: "domcontentloaded",
 			});
 			await page.waitForLoadState("networkidle");
-			await page.getByRole("button", { name: "Save to library" }).click();
+			// The entry's own heart comes first; related cards below have theirs.
+			await firstVisible(
+				page.getByRole("button", { name: "Save to library" })
+			).click();
 			await page.getByText("Added to Saved", { exact: true }).waitFor();
 			await waitForMockState(
 				"the save to persist",
@@ -149,19 +157,23 @@ describe("changes survive Back, Forward and reload", () => {
 			await leaveByLink(page);
 			await page.goBack();
 			await page.waitForURL("**/tools/example-tool");
-			await page
-				.getByRole("button", { name: "Saved. Manage folders" })
-				.waitFor();
+			await firstVisible(
+				page.getByRole("button", { name: "Saved. Manage folders" })
+			).waitFor();
 
 			await page.reload({ waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
-			await page
-				.getByRole("button", { name: "Saved. Manage folders" })
-				.waitFor();
+			await firstVisible(
+				page.getByRole("button", { name: "Saved. Manage folders" })
+			).waitFor();
 
 			// Removed, left and come back to: it stays removed.
-			await page.getByRole("button", { name: "Saved. Manage folders" }).click();
-			await page.getByRole("button", { name: "Remove from library" }).click();
+			await firstVisible(
+				page.getByRole("button", { name: "Saved. Manage folders" })
+			).click();
+			await firstVisible(
+				page.getByRole("button", { name: "Remove from library" })
+			).click();
 			await waitForMockState(
 				"the unsave to persist",
 				() => state.saves.length === 0
@@ -169,7 +181,15 @@ describe("changes survive Back, Forward and reload", () => {
 			await leaveByLink(page);
 			await page.goBack();
 			await page.waitForURL("**/tools/example-tool");
-			await page.getByRole("button", { name: "Save to library" }).waitFor();
+			await firstVisible(
+				page.getByRole("button", { name: "Save to library" })
+			).waitFor();
+			assert.equal(
+				await page
+					.getByRole("button", { name: "Saved. Manage folders" })
+					.count(),
+				0
+			);
 		} finally {
 			await page.context().close();
 		}
