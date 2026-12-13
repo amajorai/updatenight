@@ -2,13 +2,25 @@ import { NEEDS_CONNECTION } from "./offline/online";
 
 /** An HTTP error answer from the Update Night API. */
 export class ApiError extends Error {
+	/** The JSON the API answered with, when it sent any. */
+	readonly body: unknown;
 	readonly status: number;
 
-	constructor(status: number, path: string) {
+	constructor(status: number, path: string, body?: unknown) {
 		super(`API error ${status}: ${path}`);
 		this.name = "ApiError";
 		this.status = status;
+		this.body = body;
 	}
+}
+
+/** The `error` text of an API error answer, if it has one. */
+export function apiErrorText(error: unknown): string | null {
+	if (!(error instanceof ApiError)) {
+		return null;
+	}
+	const text = (error.body as { error?: unknown } | null | undefined)?.error;
+	return typeof text === "string" && text ? text : null;
 }
 
 /**
