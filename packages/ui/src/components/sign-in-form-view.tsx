@@ -67,7 +67,7 @@ export function SignInFormView({
 					<AuthSubmitButton
 						busyLabel="Signing in..."
 						disabled={!(canSubmit && online) || isSubmitting}
-						label="Sign In"
+						label="Sign in"
 						submitting={isSubmitting}
 					/>
 				)}

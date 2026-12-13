@@ -78,14 +78,23 @@ function OnboardPage() {
 				{
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ token, ...form }),
+					body: JSON.stringify({
+						token,
+						// An empty field is not sent.
+						...Object.fromEntries(
+							Object.entries(form)
+								.map(([key, value]) => [key, value.trim()])
+								.filter(([, value]) => value !== ""),
+						),
+					}),
 				},
 			);
 			if (!res.ok) {
-				const err = await res.json().catch(() => ({}));
-				throw new Error(
-					(err as { message?: string }).message ?? "Submission failed",
-				);
+				const err = (await res.json().catch(() => ({}))) as {
+					error?: string;
+					message?: string;
+				};
+				throw new Error(err.error ?? err.message ?? "Submission failed");
 			}
 			setDone(true);
 		} catch (err) {
@@ -102,8 +111,8 @@ function OnboardPage() {
 					<CardHeader>
 						<CardTitle>Invalid link</CardTitle>
 						<CardDescription>
-							This onboarding link is missing a token. Please use the link from
-							your post-checkout email.
+							This setup link is missing its token. Open the page checkout sent
+							you to after paying.
 						</CardDescription>
 					</CardHeader>
 				</Card>
@@ -116,10 +125,10 @@ function OnboardPage() {
 			<div className="container mx-auto max-w-lg px-4 py-12">
 				<Card>
 					<CardHeader>
-						<CardTitle>You&apos;re set!</CardTitle>
+						<CardTitle>Thanks, we have your details</CardTitle>
 						<CardDescription>
-							We&apos;ll review and activate your sponsorship within 24 hours.
-							Check your email for confirmation.
+							We review every sponsorship within 24 hours. Questions go to
+							hello@updatenight.com.
 						</CardDescription>
 					</CardHeader>
 				</Card>
@@ -130,7 +139,7 @@ function OnboardPage() {
 	return (
 		<div className="container mx-auto max-w-lg px-4 py-12">
 			<div className="mb-6">
-				<PageHeader title="Sponsorship setup" subtitle="Fill in your details so we can activate your sponsorship." />
+				<PageHeader title="Sponsorship setup" subtitle="Fill in your details and we will review them within 24 hours." />
 			</div>
 
 			<Card>
@@ -233,7 +242,7 @@ function OnboardPage() {
 								maxLength={150}
 								name="adCopy"
 								onChange={handleChange}
-								placeholder="For newsletter sponsors: provide your ad copy (max 150 chars)"
+								placeholder="A line or two about your product"
 								rows={3}
 								value={form.adCopy}
 							/>

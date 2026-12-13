@@ -47,6 +47,48 @@ describe("catalog cart state", () => {
 		);
 	});
 
+	it("still reads a stack stored before items had a logo", () => {
+		const stored = JSON.stringify({
+			version: 1,
+			items: [
+				{
+					href: "/tools/astro",
+					id: "tool:astro",
+					instructions: "",
+					kind: "tool",
+					name: "Astro",
+					selected: true,
+					tagline: "A web framework",
+				},
+			],
+			projectInstructions: "",
+			projectInstructionsEnabled: false,
+		});
+		const state = parseCatalogCartState(stored);
+		expect(state.items).toHaveLength(1);
+		expect(state.items[0]?.name).toBe("Astro");
+		expect(state.items[0]?.logo).toBeUndefined();
+	});
+
+	it("keeps an item's logo across a save and a load", () => {
+		const withLogo = createCatalogCartItem({
+			href: "/tools/astro",
+			id: "tool:astro",
+			kind: "tool",
+			logo: "https://cdn.example.com/astro.png",
+			name: "Astro",
+			tagline: "A web framework",
+		});
+		const state = {
+			items: [withLogo],
+			projectInstructions: "",
+			projectInstructionsEnabled: false,
+		};
+		expect(parseCatalogCartState(serializeCatalogCartState(state))).toEqual(
+			state
+		);
+	});
+
 	it("returns an empty cart for malformed or unsafe stored data", () => {
 		expect(parseCatalogCartState("not json").items).toEqual([]);
 		expect(

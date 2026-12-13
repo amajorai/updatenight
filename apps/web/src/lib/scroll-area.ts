@@ -31,7 +31,45 @@ export function nearsEnd(entry: SentinelEntry, viewTop = 0): boolean {
 	return entry.isIntersecting && entry.boundingClientRect.top >= viewTop;
 }
 
+/**
+ * Where to scroll so the top of a list (`listTop`, on screen) sits `gap`
+ * below the top of the visible area (`viewTop`), from `scrollTop`. Only ever
+ * up: a reader above the list stays where they are.
+ */
+export function listTopScroll({
+	gap = 0,
+	listTop,
+	scrollTop,
+	viewTop = 0,
+}: {
+	gap?: number;
+	listTop: number;
+	scrollTop: number;
+	viewTop?: number;
+}): number {
+	return Math.max(0, Math.min(scrollTop, scrollTop + listTop - viewTop - gap));
+}
+
 /** The top edge of the visible area of `root`, the window when null. */
 export function viewTopOf(root: HTMLElement | null): number {
 	return root ? root.getBoundingClientRect().top : 0;
+}
+
+/**
+ * Up to the top of `list` (the feed tabs, with the new posts under them),
+ * smoothly, or at once for people who turn motion off. Banners and cards
+ * above the feed stay out of view, so the new posts are what shows.
+ */
+export function scrollToListTop(list: HTMLElement) {
+	const area = scrollArea(list);
+	const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		? "instant"
+		: "smooth";
+	const top = listTopScroll({
+		gap: 12,
+		listTop: list.getBoundingClientRect().top,
+		scrollTop: area ? area.scrollTop : window.scrollY,
+		viewTop: viewTopOf(area),
+	});
+	(area ?? window).scrollTo({ behavior, top });
 }

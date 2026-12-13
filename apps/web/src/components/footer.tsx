@@ -1,18 +1,13 @@
 import Link from "next/link";
-<<<<<<< HEAD
+import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
 import { PAGE_FRAME } from "@/src/components/page-shell";
-import { FOOTER_COLUMNS, FOOTER_LINK, HOME_HREF } from "@/src/lib/nav";
-=======
-import { footerColumns, HOME_HREF } from "@/src/lib/nav";
+import { visibleColumns } from "@/src/lib/community-sections";
+import { FOOTER_LINK, HOME_HREF, siteFooterColumns } from "@/src/lib/nav";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import { SubscribeField } from "./newsletter/subscribe-field";
->>>>>>> 0a07be3e
 import { RequestToolDialog } from "./request-tool-dialog";
 
 const linkClass = FOOTER_LINK;
-
-const pillClass =
-	"inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-medium text-[14px] outline-none transition focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The weekly digest signup, with a link to the past issues. */
 function FooterDigest() {
@@ -38,11 +33,21 @@ function FooterDigest() {
 
 /**
  * The site footer: one soft panel with the sign-off line and the link lists.
+ * Community sections show only while open (src/lib/community-sections.ts).
  * The digest signup and the Newsletter link show only while the newsletter
  * is public.
  */
-export default function Footer() {
+export default function Footer({
+	communityOpen = [],
+}: {
+	/** The list pages of the community sections with enough real entries. */
+	communityOpen?: readonly string[];
+}) {
 	const newsletter = isNewsletterPublic();
+	const columns = visibleColumns(
+		siteFooterColumns({ newsletter }),
+		communityOpen
+	);
 	return (
 		<footer className={`${PAGE_FRAME} mt-auto pt-16 pb-3 sm:pb-8`}>
 			<div className="w-full rounded-3xl bg-frame px-6 py-10 sm:px-12 sm:py-14">
@@ -73,12 +78,12 @@ export default function Footer() {
 						{newsletter && <FooterDigest />}
 						<div className="mt-7 flex flex-wrap gap-2">
 							<RequestToolDialog
-								triggerClassName={`${pillClass} cursor-pointer bg-background text-foreground hover:bg-frame-hover`}
+								triggerClassName={`${PRIMARY_ACTION} cursor-pointer`}
 							/>
 						</div>
 					</div>
 					<div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
-						{footerColumns({ newsletter }).map((column) => (
+						{columns.map((column) => (
 							<nav aria-label={column.title} key={column.title}>
 								<h2 className="text-[12.5px] text-foreground/45 uppercase tracking-[0.12em]">
 									{column.title}

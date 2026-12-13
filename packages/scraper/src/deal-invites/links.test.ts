@@ -8,6 +8,7 @@ import {
 	type DealInvitesCommandOptions,
 	planDealInvitesCommand,
 } from "./command.ts";
+import { DEFAULT_DEAL_INVITE_CONFIG } from "./config.ts";
 import {
 	DEFAULT_API_URL,
 	publicOrigin,
@@ -231,7 +232,7 @@ describe("planDealInvitesCommand", () => {
 		DEALS_EMAIL_ENABLED: "true",
 		DEALS_EMAIL_TEMPLATE_APPROVED: TEMPLATE_VERSION,
 		DEALS_TOKEN_SECRET: SECRET,
-		DEALS_RESEND_API_KEY: "re_test_key_never_real_0123456789",
+		OUTREACH_USESEND_API_KEY: "us_test_key_never_real_0123456789",
 		DATABASE_URL: LOCAL_DB,
 	};
 
@@ -243,7 +244,7 @@ describe("planDealInvitesCommand", () => {
 		);
 		expect(plan.mode).toBe("dry run");
 		expect(plan.gate.open).toBe(false);
-		expect(plan.providers.resend.dryRun).toBe(true);
+		expect(plan.providers.optin.dryRun).toBe(true);
 		expect(plan.providers.cold.dryRun).toBe(true);
 		expect(plan.notes[0]).toContain("sending is OFF");
 	});
@@ -264,7 +265,7 @@ describe("planDealInvitesCommand", () => {
 		for (const [options, env] of cases) {
 			const plan = planDealInvitesCommand(options, env, "/out");
 			expect(plan.mode).toBe("dry run");
-			expect(plan.providers.resend.dryRun).toBe(true);
+			expect(plan.providers.optin.dryRun).toBe(true);
 			expect(plan.providers.cold.dryRun).toBe(true);
 		}
 	});
@@ -338,12 +339,12 @@ describe("planDealInvitesCommand", () => {
 		);
 	});
 
-	it("sends only with both switches, the secret and the key: Resend delivers, cold stays dry", () => {
+	it("sends only with both switches, the secret and the key: useSend delivers, cold stays dry", () => {
 		const plan = planDealInvitesCommand(DELIVER, OPEN, "/out");
 		expect(plan.mode).toBe("send");
 		expect(plan.gate.open).toBe(true);
-		expect(plan.providers.resend.dryRun).toBe(false);
-		expect(plan.providers.resend.name).toBe("resend");
+		expect(plan.providers.optin.dryRun).toBe(false);
+		expect(plan.providers.optin.name).toBe("usesend");
 		expect(plan.providers.cold.dryRun).toBe(true);
 	});
 
@@ -365,10 +366,38 @@ describe("planDealInvitesCommand", () => {
 		expect(() =>
 			planDealInvitesCommand(
 				DELIVER,
-				{ ...OPEN, DEALS_RESEND_API_KEY: "" },
+				{ ...OPEN, OUTREACH_USESEND_API_KEY: "" },
 				"/out"
 			)
-		).toThrow("DEALS_RESEND_API_KEY");
+		).toThrow("OUTREACH_USESEND_API_KEY is not set");
+		// The key of account mail is not the outreach key.
+		const { OUTREACH_USESEND_API_KEY: outreachKey, ...withoutOutreach } = OPEN;
+		expect(() =>
+			planDealInvitesCommand(
+				DELIVER,
+				{ ...withoutOutreach, USESEND_API_KEY: outreachKey },
+				"/out"
+			)
+		).toThrow("OUTREACH_USESEND_API_KEY is not set");
+	});
+
+	it("sends from OUTREACH_EMAIL_FROM when it is set, else the default", () => {
+		const from = "Update Night <deals@hello.updatenight.com>";
+		expect(
+			planDealInvitesCommand(DELIVER, OPEN, "/out").config.fromByRoute.optin
+		).toBe(DEFAULT_DEAL_INVITE_CONFIG.fromByRoute.optin);
+		const plan = planDealInvitesCommand(
+			DELIVER,
+			{ ...OPEN, OUTREACH_EMAIL_FROM: ` ${from} ` },
+			"/out"
+		);
+		expect(plan.config.fromByRoute.optin).toBe(from);
+		expect(plan.config.fromByRoute.cold).toBe(
+			DEFAULT_DEAL_INVITE_CONFIG.fromByRoute.cold
+		);
+		expect(DEFAULT_DEAL_INVITE_CONFIG.fromByRoute.optin).toContain(
+			"@hello.updatenight.com>"
+		);
 	});
 
 	it("never prints a secret in its notes", () => {
@@ -377,7 +406,7 @@ describe("planDealInvitesCommand", () => {
 				" "
 			);
 			expect(notes).not.toContain(SECRET);
-			expect(notes).not.toContain(OPEN.DEALS_RESEND_API_KEY);
+			expect(notes).not.toContain(OPEN.OUTREACH_USESEND_API_KEY);
 		}
 	});
 });

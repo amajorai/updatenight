@@ -102,7 +102,7 @@ export function SignUpFormView({
 					<AuthSubmitButton
 						busyLabel="Creating account..."
 						disabled={isSubmitting || !online || (live && !canSubmit)}
-						label="Create Account"
+						label="Create account"
 						submitting={isSubmitting}
 					/>
 				)}

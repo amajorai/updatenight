@@ -3,6 +3,7 @@ import { ArrowUpRight, Code2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import {
 	CARD,
 	CARD_ACTION,
@@ -22,22 +23,39 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
+import { projectHasContent } from "@/src/lib/community-sections";
+import { isCommunitySectionOpen } from "@/src/lib/community-sections-data";
 import { serverFetch } from "@/src/lib/server-api";
 import { NO_INDEX } from "@/src/lib/site";
 
-export const metadata: Metadata = {
-	robots: NO_INDEX,
-	title: "Project",
-};
-
-async function getProject(projectId: string): Promise<ShowcaseProject | null> {
-	try {
-		return await serverFetch<ShowcaseProject>(
-			`/api/community/projects/${projectId}`
-		);
-	} catch {
-		return null;
+const getProject = cache(
+	async (projectId: string): Promise<ShowcaseProject | null> => {
+		try {
+			return await serverFetch<ShowcaseProject>(
+				`/api/community/projects/${projectId}`
+			);
+		} catch {
+			return null;
+		}
 	}
+);
+
+// Indexed only while the section is open to search and this page has real
+// content (src/lib/community-sections.ts).
+export async function generateMetadata({
+	params,
+}: {
+	params: Promise<{ projectId: string }>;
+}): Promise<Metadata> {
+	const { projectId } = await params;
+	const found = await getProject(projectId);
+	const indexed =
+		found !== null &&
+		projectHasContent(found) &&
+		(await isCommunitySectionOpen("projects"));
+	return indexed
+		? { title: found.title }
+		: { robots: NO_INDEX, title: found?.title ?? "Project" };
 }
 
 export default async function ProjectPage({

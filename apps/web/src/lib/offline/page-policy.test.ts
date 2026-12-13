@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ADS_ENABLED } from "../ads-flag";
 import {
 	isOfflinePage,
 	normalizeOfflinePath,
@@ -8,6 +9,7 @@ import {
 	OFFLINE_PAGE_BLOCKED,
 	OFFLINE_PAGE_EXACT,
 	OFFLINE_PAGE_PREFIXES,
+	offlinePagePrefixes,
 } from "./page-policy";
 import { loadServiceWorker, TEST_ORIGIN } from "./sw-harness";
 
@@ -89,7 +91,7 @@ describe("isOfflinePage", () => {
 			"/news",
 			"/search",
 			"/library",
-			"/cart",
+			"/stacks/yours",
 			"/offline",
 			"/publishers/acme",
 			"/Tools/Cursor/",
@@ -126,6 +128,13 @@ describe("isOfflinePage", () => {
 		expect(isOfflinePage("/")).toBe(true);
 		expect(isOfflinePage("//")).toBe(true);
 		expect(isOfflinePage("/x")).toBe(false);
+	});
+
+	test("the advertising plans are kept only while their flag is on", () => {
+		expect(offlinePagePrefixes(false)).not.toContain("/advertise");
+		expect(offlinePagePrefixes(true)).toContain("/advertise");
+		// The list in use follows the flag of this build.
+		expect(isOfflinePage("/advertise")).toBe(ADS_ENABLED);
 	});
 
 	test("a query parameter named after token, code or state blocks the page", () => {

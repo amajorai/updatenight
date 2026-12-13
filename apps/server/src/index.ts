@@ -21,13 +21,9 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { aiChat } from "./ai.ts";
-<<<<<<< HEAD
 import { createMcpApplication, MCP_REQUESTS_PER_MINUTE } from "./mcp.ts";
 import { createWindowLimiter, rateLimit } from "./rate-limit.ts";
-=======
-import { createMcpApplication } from "./mcp.ts";
 import { loggedPath, requestLog } from "./request-log.ts";
->>>>>>> 0a07be3e
 import { startVectorStore } from "./vector-store.ts";
 import { webHandoffLocation } from "./web-handoff.ts";
 

@@ -51,6 +51,7 @@ const findProfiles = mock((filter: Record<string, unknown>) => {
 	return fakeQuery([{ handle: "ada", updatedAt: undefined }], {});
 });
 const countProfiles = mock(async () => 4);
+const countNews = mock(async (_filter: Record<string, unknown>) => 2500);
 const findNews = mock((filter: Record<string, unknown>) => {
 	newsFilter = filter;
 	newsCalls = {};
@@ -59,6 +60,7 @@ const findNews = mock((filter: Record<string, unknown>) => {
 			{
 				_id: "news-1",
 				postedAt: new Date("2026-01-01T00:00:00.000Z"),
+				updatedAt: new Date("2026-01-02T00:00:00.000Z"),
 				sourceName: "Wire",
 				sourceUrl: "https://example.com/a",
 				summary: "Summary",
@@ -78,12 +80,15 @@ mock.module("@updatenight/db", () => ({
 		distinct: distinctEntries,
 		find: findEntries,
 	},
-	News: { distinct: distinctNews, find: findNews },
+	News: { countDocuments: countNews, distinct: distinctNews, find: findNews },
 }));
 
 const {
+	NEWS_SITEMAP_LIMIT,
 	NEWS_SITEMAP_WINDOW_MS,
+	newsItemSitemapPath,
 	PART_ENTRY_FILTER,
+	PUBLISHED_NEWS_FILTER,
 	parseSitemapPage,
 	recentNewsFilter,
 	SITEMAP_PAGE_SIZE,
@@ -217,9 +222,11 @@ describe("sitemap JSON for the web host", () => {
 				libraries: 2,
 				components: 2,
 				publishers: 1,
+				news: 2500,
 				people: 4,
 			},
 		});
+		expect(countNews).toHaveBeenCalledWith({ status: "published" });
 		for (const filter of Object.values(PART_ENTRY_FILTER)) {
 			expect(filter.status).toBe("published");
 			expect(countEntries).toHaveBeenCalledWith(filter);
@@ -286,6 +293,10 @@ describe("sitemap JSON for the web host", () => {
 		expect(response.status).toBe(200);
 		expect(newsFilter?.status).toBe("published");
 		expect(newsFilter?.postedAt).toBeDefined();
+		expect(newsCalls).toMatchObject({
+			sort: { postedAt: -1 },
+			limit: NEWS_SITEMAP_LIMIT,
+		});
 		expect(await response.json()).toEqual({
 			items: [
 				{
@@ -295,6 +306,45 @@ describe("sitemap JSON for the web host", () => {
 				},
 			],
 		});
+	});
+
+	it("pages every published story's own page for the sitemap index", async () => {
+		const response = await seo.request("/sitemap.json?part=news&page=1");
+		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toBe(PUBLIC_CACHE);
+		expect(newsFilter).toEqual({ status: "published" });
+		expect(newsCalls).toMatchObject({
+			sort: { _id: 1 },
+			skip: SITEMAP_PAGE_SIZE,
+			limit: SITEMAP_PAGE_SIZE,
+		});
+		expect(await response.json()).toEqual({
+			part: "news",
+			page: 1,
+			pageSize: SITEMAP_PAGE_SIZE,
+			items: [
+				{
+					path: "/news/news-1",
+					lastmod: "2026-01-02T00:00:00.000Z",
+					priority: "0.5",
+				},
+			],
+		});
+	});
+
+	it("lists the same stories the story page answers for", () => {
+		expect(PUBLISHED_NEWS_FILTER).toEqual({ status: "published" });
+	});
+
+	it("dates a story's URL by its last change, else its posting", () => {
+		const postedAt = new Date("2026-03-01T00:00:00.000Z");
+		expect(newsItemSitemapPath({ _id: "abc", postedAt })).toEqual({
+			path: "/news/abc",
+			lastmod: "2026-03-01T00:00:00.000Z",
+			priority: "0.5",
+		});
+		expect(newsItemSitemapPath({ _id: "a b" }).lastmod).toBeUndefined();
+		expect(newsItemSitemapPath({ _id: "a b" }).path).toBe("/news/a%20b");
 	});
 
 	it("bounds the news window to the 48 hours before now", () => {

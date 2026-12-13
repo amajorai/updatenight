@@ -348,7 +348,7 @@ async function handleSponsorshipCheckoutApi(request, response, url) {
 		sendJson(
 			request,
 			response,
-			{ message: "No slots available for this tier" },
+			{ error: "No slots available for this tier" },
 			409
 		);
 		return true;
@@ -427,11 +427,7 @@ export async function handlePublicMockApi(request, response, url) {
 		handleSponsorshipCheckoutApi,
 		handleSponsorshipOnboardingApi,
 		handleAIChatApi,
-<<<<<<< HEAD
 		handleAgentApi,
-		handleWaitlistApi,
-=======
->>>>>>> 0a07be3e
 	];
 	for (const handler of handlers) {
 		if (await handler(request, response, url)) {

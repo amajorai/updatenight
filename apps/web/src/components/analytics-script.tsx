@@ -15,14 +15,14 @@ import {
  * not loaded on a page whose address holds a token, and once it is there
  * it sends nothing from such a page.
  */
-export function AnalyticsScript() {
+export function AnalyticsScript({ domain }: { domain: string }) {
 	const pathname = usePathname();
 	if (process.env.NODE_ENV !== "production" || isTokenPage(pathname)) {
 		return null;
 	}
 	return (
 		<Script
-			data-domain="app.updatenight.com"
+			data-domain={domain}
 			data-exclude={ANALYTICS_EXCLUDE}
 			defer
 			// Runs after the script loaded and again each time this mounts.

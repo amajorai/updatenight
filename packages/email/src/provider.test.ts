@@ -108,6 +108,27 @@ describe("sendWithUseSend", () => {
 		expect(body.replyTo).toBe("hello@updatenight.com");
 	});
 
+	it("lets one mail set its own replyTo over the config's", async () => {
+		const { calls, deps } = harness([ok]);
+		await sendWithUseSend(
+			{ ...EMAIL, replyTo: "buyer@vector.example.test" },
+			{ apiKey: API_KEY, replyTo: "hello@updatenight.com" },
+			deps
+		);
+		const body = JSON.parse(String(calls[0]?.init.body));
+		expect(body.replyTo).toBe("buyer@vector.example.test");
+	});
+
+	it("sends a plain text mail without an html part", async () => {
+		const { calls, deps } = harness([ok]);
+		const { html: _html, ...plain } = EMAIL;
+		const result = await sendWithUseSend(plain, CONFIG, deps);
+		expect(result).toEqual({ id: "em_1", status: "sent" });
+		const body = JSON.parse(String(calls[0]?.init.body));
+		expect(body).not.toHaveProperty("html");
+		expect(body.text).toBe(EMAIL.text);
+	});
+
 	it("sends a hashed idempotency key and a timeout signal", async () => {
 		const { calls, deps } = harness([ok]);
 		await sendWithUseSend(EMAIL, CONFIG, deps);

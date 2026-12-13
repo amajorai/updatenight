@@ -160,6 +160,8 @@ export async function startBrowserFixture() {
 			cwd: webRoot,
 			env: {
 				...process.env,
+				// The advertising plans are off by default; these flows test them.
+				NEXT_PUBLIC_ADS_ENABLED: "true",
 				NEXT_PUBLIC_SERVER_URL: apiUrl,
 				NEXT_TELEMETRY_DISABLED: "1",
 				// The newsletter stays off, its default, whatever the shell or an

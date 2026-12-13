@@ -5,7 +5,6 @@ export const PRIVATE_PATHS = [
 	"/account",
 	"/admin",
 	"/api/",
-	"/cart",
 	"/dashboard",
 	"/dev",
 	"/device",
@@ -15,6 +14,7 @@ export const PRIVATE_PATHS = [
 	"/profile",
 	"/search",
 	"/settings",
+	"/stacks/yours",
 	"/success",
 ];
 

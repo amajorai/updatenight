@@ -1,4 +1,5 @@
-import { COMMUNITY_INDEXABLE } from "./metadata";
+import { ADS_ENABLED } from "../ads-flag";
+import { COMMUNITY_INDEXABLE, NEWS_ITEMS_INDEXABLE } from "./metadata";
 import { SITEMAP_EXTRA, type SitemapExtraEntry } from "./sitemap-extra";
 import { escapeXml } from "./xml";
 
@@ -27,6 +28,7 @@ export const API_SITEMAP_PARTS = [
 	"libraries",
 	"components",
 	"publishers",
+	"news",
 	"people",
 ] as const;
 export type ApiSitemapPart = (typeof API_SITEMAP_PARTS)[number];
@@ -37,10 +39,12 @@ export type ApiSitemapPart = (typeof API_SITEMAP_PARTS)[number];
  */
 const COMMUNITY_PARTS: readonly ApiSitemapPart[] = ["people"];
 
+/** News item pages, listed while NEWS_ITEMS_INDEXABLE is on. */
+const NEWS_PARTS: readonly ApiSitemapPart[] = ["news"];
+
 export type SitemapCounts = Partial<Record<ApiSitemapPart, number>>;
 
-/** Indexable pages that exist without any data. */
-export const STATIC_SITEMAP_PATHS: SitemapPath[] = [
+const BASE_STATIC_PATHS: SitemapPath[] = [
 	{ path: "/", priority: "1.0" },
 	// One directory, one URL per type (the old list pages redirect here).
 	{ path: "/directory", priority: "0.9" },
@@ -52,10 +56,41 @@ export const STATIC_SITEMAP_PATHS: SitemapPath[] = [
 	{ path: "/publishers", priority: "0.8" },
 	{ path: "/deals", priority: "0.8" },
 	{ path: "/pricing", priority: "0.7" },
-	{ path: "/advertise", priority: "0.5" },
-	{ path: "/brand", priority: "0.4" },
 ];
 
+/**
+ * Community section pages. Each is listed only while it is open, with enough
+ * real entries (src/lib/community-sections.ts); a closed one is noindex.
+ */
+export const COMMUNITY_SITEMAP_PATHS: SitemapPath[] = [
+	{ path: "/stacks", priority: "0.7" },
+	{ path: "/projects", priority: "0.7" },
+	{ path: "/talent", priority: "0.6" },
+	{ path: "/events", priority: "0.6" },
+];
+
+/**
+ * Indexable pages that exist without any data. The advertising plans are
+ * listed only while they are on (ads-flag); off, /advertise redirects home.
+ * The community sections only while open (`openCommunity`, their list pages).
+ */
+export function staticSitemapPaths(
+	ads: boolean,
+	openCommunity: readonly string[] = []
+): SitemapPath[] {
+	return [
+		...BASE_STATIC_PATHS,
+		...COMMUNITY_SITEMAP_PATHS.filter((item) =>
+			openCommunity.includes(item.path)
+		),
+		...(ads ? [{ path: "/advertise", priority: "0.5" }] : []),
+		{ path: "/brand", priority: "0.4" },
+	];
+}
+
+/** The static part with every community section closed. */
+export const STATIC_SITEMAP_PATHS: SitemapPath[] =
+	staticSitemapPaths(ADS_ENABLED);
 /** Parts listed when the API cannot say how many URLs each part has. */
 const FALLBACK_PARTS: readonly ApiSitemapPart[] = [
 	"tools",
@@ -64,16 +99,27 @@ const FALLBACK_PARTS: readonly ApiSitemapPart[] = [
 	"libraries",
 	"components",
 	"publishers",
+	"news",
 ];
 
 export interface SitemapIdOptions {
 	communityIndexable?: boolean;
 	extraCount?: number;
+	newsIndexable?: boolean;
 	pageSize?: number;
 }
 
-function partListed(part: ApiSitemapPart, communityIndexable: boolean) {
-	return communityIndexable || !COMMUNITY_PARTS.includes(part);
+function partListed(
+	part: ApiSitemapPart,
+	options: { communityIndexable: boolean; newsIndexable: boolean }
+) {
+	if (COMMUNITY_PARTS.includes(part)) {
+		return options.communityIndexable;
+	}
+	if (NEWS_PARTS.includes(part)) {
+		return options.newsIndexable;
+	}
+	return true;
 }
 
 /**
@@ -87,10 +133,13 @@ export function sitemapIds(
 	options: SitemapIdOptions = {}
 ): string[] {
 	const pageSize = options.pageSize ?? SITEMAP_PAGE_SIZE;
-	const communityIndexable = options.communityIndexable ?? COMMUNITY_INDEXABLE;
+	const listed = {
+		communityIndexable: options.communityIndexable ?? COMMUNITY_INDEXABLE,
+		newsIndexable: options.newsIndexable ?? NEWS_ITEMS_INDEXABLE,
+	};
 	const ids = ["static"];
 	for (const part of API_SITEMAP_PARTS) {
-		if (!partListed(part, communityIndexable)) {
+		if (!partListed(part, listed)) {
 			continue;
 		}
 		if (counts === null) {

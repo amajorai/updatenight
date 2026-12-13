@@ -100,9 +100,7 @@ export function registerCheckoutFlows() {
 			await page
 				.getByPlaceholder("https://acme.com/try")
 				.fill("https://sponsor.example.test/demo");
-			const adCopy = page.getByPlaceholder(
-				"For newsletter sponsors: provide your ad copy (max 150 chars)"
-			);
+			const adCopy = page.getByPlaceholder("A line or two about your product");
 			await adCopy.fill("S".repeat(160));
 			assert.equal((await adCopy.inputValue()).length, 150);
 			await page.getByText("150/150 characters", { exact: true }).waitFor();
@@ -111,7 +109,7 @@ export function registerCheckoutFlows() {
 				"the sponsorship onboarding data to persist",
 				() => state.sponsorshipOnboardings.length === 1
 			);
-			await waitForText(page, "You're set!");
+			await waitForText(page, "Thanks, we have your details");
 			assert.deepEqual(state.sponsorshipOnboardings[0], {
 				adCopy: "S".repeat(150),
 				companyName: "E2E Sponsor",
@@ -172,7 +170,7 @@ export function registerCheckoutFlows() {
 		);
 		await page.goto(`${webUrl}/account`, { waitUntil: "domcontentloaded" });
 		await page.waitForURL(`${webUrl}/login`);
-		await page.getByRole("heading", { name: "Welcome Back" }).waitFor();
+		await page.getByRole("heading", { name: "Welcome back" }).waitFor();
 	});
 
 	flow(
@@ -264,7 +262,7 @@ export function registerCheckoutFlows() {
 		await page.waitForURL(`${webUrl}/directory`);
 		await navigation.getByRole("link", { name: "Sign in" }).click();
 		await page.waitForURL(`${webUrl}/login`);
-		await page.getByRole("heading", { name: "Welcome Back" }).waitFor();
+		await page.getByRole("heading", { name: "Welcome back" }).waitFor();
 	});
 
 	flow("loads the personalized dashboard and its catalog action", async () => {
@@ -331,23 +329,30 @@ export function registerCheckoutFlows() {
 			await page.goto(`${webUrl}/advertise`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
 			await page
-				.getByRole("heading", { name: "Reach 10,000+ AI developers" })
+				.getByRole("heading", { name: "Advertise on Update Night" })
 				.waitFor();
-			assert.equal(
-				await page.getByText("1 slot available", { exact: true }).count(),
-				2
-			);
+			for (const price of ["$99", "$199", "$499"]) {
+				await page.getByText(price, { exact: true }).waitFor();
+			}
+			assert.equal(await page.getByText("Newsletter sponsor").count(), 0);
+			// Tools are full, so the kind picker opens on the first open kind.
+			const kind = page.getByLabel("Kind of entry");
+			assert.equal(await kind.inputValue(), "skill");
+			await page.getByText("1 place left", { exact: true }).waitFor();
 			await page.getByRole("button", { name: "Sold out" }).waitFor();
 			assert.equal(
 				await page.getByRole("button", { name: "Sold out" }).isDisabled(),
 				true
 			);
-			await page.getByText("Unlimited slots", { exact: true }).waitFor();
+			await kind.selectOption("mcp");
+			await page.getByText("5 places left", { exact: true }).waitFor();
 			await page.getByRole("button", { name: "Get started" }).nth(1).click();
 			await page.waitForURL(
-				"https://checkout.example.test/sponsorship-newsletter"
+				"https://checkout.example.test/sponsorship-starter"
 			);
-			assert.deepEqual(state.sponsorshipCheckouts, [{ slot: "newsletter" }]);
+			assert.deepEqual(state.sponsorshipCheckouts, [
+				{ slot: "starter", kind: "mcp" },
+			]);
 		}
 	);
 
@@ -366,7 +371,7 @@ export function registerCheckoutFlows() {
 		);
 		await waitForText(page, "No slots available for this tier");
 		await page.getByRole("button", { name: "Get started" }).first().waitFor();
-		assert.deepEqual(state.sponsorshipCheckouts, [{ slot: "starter" }]);
+		assert.deepEqual(state.sponsorshipCheckouts, [{ slot: "spotlight" }]);
 	});
 
 	flow(
@@ -375,12 +380,12 @@ export function registerCheckoutFlows() {
 			const page = await pageForRole(undefined);
 			await page.goto(`${webUrl}/signup`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
-			await page.getByRole("heading", { name: "Create Account" }).waitFor();
+			await page.getByRole("heading", { name: "Create account" }).waitFor();
 			await page.getByPlaceholder("Full name").fill("A");
 			await page.getByPlaceholder("yourhandle").fill("bad-handle");
 			await page.getByPlaceholder("Email").fill("valid@example.test");
 			await page.getByPlaceholder("Password").fill("short");
-			const submitButton = page.getByRole("button", { name: "Create Account" });
+			const submitButton = page.getByRole("button", { name: "Create account" });
 			assert.equal(await submitButton.isDisabled(), false);
 			await submitButton.click();
 			await waitForText(page, "Name must be at least 2 characters");
@@ -403,7 +408,7 @@ export function registerCheckoutFlows() {
 			await page.getByPlaceholder("yourhandle").fill("taken_account");
 			await emailField.fill("taken@example.test");
 			await page.getByPlaceholder("Password").fill("valid-password-123");
-			await page.getByRole("button", { name: "Create Account" }).click();
+			await page.getByRole("button", { name: "Create account" }).click();
 			const duplicateAccountNotice = page
 				.locator("[data-sonner-toast]")
 				.filter({ hasText: "Email is already registered" });

@@ -1,7 +1,7 @@
 /**
  * Checks the signature of an email provider webhook (bounces and
- * complaints). Resend signs with the Svix scheme, which is the same
- * Standard Webhooks scheme the Polar webhook uses: HMAC-SHA256 over
+ * complaints). It is signed with the Standard Webhooks (Svix) scheme, the
+ * same scheme the Polar webhook uses: HMAC-SHA256 over
  * `<id>.<timestamp>.<raw body>` with the base64 key behind the `whsec_`
  * prefix, sent as `v1,<base64 signature>`.
  *

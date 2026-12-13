@@ -132,7 +132,7 @@ describe("the root layout", () => {
 			join(import.meta.dir, "../../app/layout.tsx"),
 			"utf8"
 		);
-		expect(layout).toContain("<AnalyticsScript />");
+		expect(layout).toContain("<AnalyticsScript domain={SITE_HOST} />");
 		expect(layout).not.toContain("next/script");
 		expect(layout).not.toContain("data.amajor.ai");
 	});

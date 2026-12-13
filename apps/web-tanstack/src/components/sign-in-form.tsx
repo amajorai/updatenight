@@ -15,7 +15,7 @@ export default function SignInForm() {
 	return (
 		<SignInFormView
 			header={
-				<PageHeader subtitle="Sign in to your account" title="Welcome Back" />
+				<PageHeader subtitle="Sign in to your account" title="Welcome back" />
 			}
 			onSubmit={(value) =>
 				authClient.signIn.email(

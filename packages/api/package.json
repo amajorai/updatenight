@@ -25,13 +25,11 @@
     "./ai-stream-security": {
       "default": "./src/lib/ai-stream-security.ts"
     },
-<<<<<<< HEAD
     "./agent": {
       "default": "./src/lib/agent/index.ts"
-=======
+    },
     "./newsletter-test-send": {
       "default": "./src/lib/newsletter-test-send.ts"
->>>>>>> 0a07be3e
     },
     "./test-fixtures/*": {
       "default": "./test-fixtures/*.ts"
@@ -46,6 +44,7 @@
     "@updatenight/ai": "workspace:*",
     "@updatenight/auth": "workspace:*",
     "@updatenight/db": "workspace:*",
+    "@updatenight/email": "workspace:*",
     "@updatenight/env": "workspace:*",
     "@updatenight/payments": "workspace:*",
     "@updatenight/scraper": "workspace:*",

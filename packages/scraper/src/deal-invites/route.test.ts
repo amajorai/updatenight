@@ -40,9 +40,9 @@ class SpyProvider implements EmailProvider {
 }
 
 function spies() {
-	const resend = new SpyProvider("resend");
+	const optin = new SpyProvider("optin");
 	const cold = new SpyProvider("cold");
-	return { resend, cold, providers: { resend, cold } };
+	return { optin, cold, providers: { optin, cold } };
 }
 
 function message(
@@ -67,7 +67,7 @@ function message(
 }
 
 describe("routeFor", () => {
-	it("sends a scraped contact without consent the cold route, never Resend", () => {
+	it("sends a scraped contact without consent the cold route, never useSend", () => {
 		// Every way a scraped address can look: a contact page, a footer, an
 		// about page, a social profile. None of them is consent.
 		const sources = [
@@ -102,17 +102,17 @@ describe("routeFor", () => {
 			consentSource: "scraped",
 		} as unknown as InviteContact;
 		expect(routeFor(madeUp)).toBe("cold");
-		expect(routeFor(consentedContact("a.io"))).toBe("resend");
+		expect(routeFor(consentedContact("a.io"))).toBe("optin");
 	});
 
-	it("takes an opted out contact off Resend even with consent", () => {
+	it("takes an opted out contact off useSend even with consent", () => {
 		expect(routeFor(consentedContact("a.io", { optedOut: true }))).toBe("cold");
 	});
 });
 
 describe("sendRouted", () => {
-	it("hands a scraped contact to the cold provider and never to Resend", async () => {
-		const { resend, cold, providers } = spies();
+	it("hands a scraped contact to the cold provider and never to useSend", async () => {
+		const { optin, cold, providers } = spies();
 		const scraped = contact("a.io");
 		const sent = await sendRouted(
 			providers,
@@ -125,7 +125,7 @@ describe("sendRouted", () => {
 			provider: "spy-cold",
 			providerId: "spy-cold-1",
 		});
-		expect(resend.messages).toHaveLength(0);
+		expect(optin.messages).toHaveLength(0);
 		expect(cold.messages[0]).toMatchObject({
 			route: "cold",
 			from: COLD_ON.fromByRoute.cold,
@@ -133,20 +133,20 @@ describe("sendRouted", () => {
 		});
 	});
 
-	it("hands an opted-in owner to Resend with the Resend sender", async () => {
-		const { resend, cold, providers } = spies();
+	it("hands an opted-in owner to useSend with the useSend sender", async () => {
+		const { optin, cold, providers } = spies();
 		const owner = consentedContact("owner.io");
 		const sent = await sendRouted(providers, owner, message(owner), COLD_ON);
-		expect(sent.route).toBe("resend");
+		expect(sent.route).toBe("optin");
 		expect(cold.messages).toHaveLength(0);
-		expect(resend.messages[0]).toMatchObject({
-			route: "resend",
-			from: COLD_ON.fromByRoute.resend,
+		expect(optin.messages[0]).toMatchObject({
+			route: "optin",
+			from: COLD_ON.fromByRoute.optin,
 		});
 	});
 
 	it("refuses a scraped contact while the cold path is off", async () => {
-		const { resend, cold, providers } = spies();
+		const { optin, cold, providers } = spies();
 		const scraped = contact("a.io");
 		await expect(
 			sendRouted(providers, scraped, message(scraped), {
@@ -163,30 +163,30 @@ describe("sendRouted", () => {
 				DEFAULT_DEAL_INVITE_CONFIG
 			)
 		).rejects.toBeInstanceOf(SendRefusedError);
-		expect(resend.messages).toHaveLength(0);
+		expect(optin.messages).toHaveLength(0);
 		expect(cold.messages).toHaveLength(0);
 	});
 
-	it("refuses a Resend provider in the cold slot, so a scraped contact cannot reach it", async () => {
-		const resend = new SpyProvider("resend");
+	it("refuses a useSend provider in the cold slot, so a scraped contact cannot reach it", async () => {
+		const optin = new SpyProvider("optin");
 		const scraped = contact("a.io");
 		await expect(
-			sendRouted({ resend, cold: resend }, scraped, message(scraped), COLD_ON)
-		).rejects.toThrow("serves the resend route, not cold");
-		expect(resend.messages).toHaveLength(0);
+			sendRouted({ optin, cold: optin }, scraped, message(scraped), COLD_ON)
+		).rejects.toThrow("serves the optin route, not cold");
+		expect(optin.messages).toHaveLength(0);
 	});
 
-	it("refuses a cold provider in the Resend slot", async () => {
+	it("refuses a cold provider in the useSend slot", async () => {
 		const cold = new SpyProvider("cold");
 		const owner = consentedContact("owner.io");
 		await expect(
-			sendRouted({ resend: cold, cold }, owner, message(owner), COLD_ON)
-		).rejects.toThrow("serves the cold route, not resend");
+			sendRouted({ optin: cold, cold }, owner, message(owner), COLD_ON)
+		).rejects.toThrow("serves the cold route, not optin");
 		expect(cold.messages).toHaveLength(0);
 	});
 
 	it("never mails an opted out, bounced or complained contact", async () => {
-		const { resend, cold, providers } = spies();
+		const { optin, cold, providers } = spies();
 		for (const flags of [
 			{ optedOut: true },
 			{ bounced: true },
@@ -197,12 +197,12 @@ describe("sendRouted", () => {
 				sendRouted(providers, owner, message(owner), COLD_ON)
 			).rejects.toThrow("opted out, bounced or complained");
 		}
-		expect(resend.messages).toHaveLength(0);
+		expect(optin.messages).toHaveLength(0);
 		expect(cold.messages).toHaveLength(0);
 	});
 
 	it("sends only to the contact's own address", async () => {
-		const { resend, providers } = spies();
+		const { optin, providers } = spies();
 		const owner = consentedContact("owner.io");
 		await expect(
 			sendRouted(
@@ -218,7 +218,7 @@ describe("sendRouted", () => {
 			message(owner, { to: " HELLO@owner.io " }),
 			COLD_ON
 		);
-		expect(resend.messages).toHaveLength(1);
+		expect(optin.messages).toHaveLength(1);
 	});
 });
 
@@ -268,7 +268,7 @@ describe("assertCompliantMessage", () => {
 	});
 
 	it("is checked before any provider sees the message", async () => {
-		const { resend, providers } = spies();
+		const { optin, providers } = spies();
 		await expect(
 			sendRouted(
 				providers,
@@ -277,6 +277,6 @@ describe("assertCompliantMessage", () => {
 				COLD_ON
 			)
 		).rejects.toThrow("<ADV>");
-		expect(resend.messages).toHaveLength(0);
+		expect(optin.messages).toHaveLength(0);
 	});
 });

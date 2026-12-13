@@ -5,6 +5,7 @@ export const CATALOG_CART_STORAGE_KEY = "updatenight:catalog-cart:v1";
 export const MAX_CATALOG_CART_ITEMS = 100;
 export const MAX_CART_ITEM_INSTRUCTIONS_LENGTH = 2000;
 export const MAX_CART_INSTRUCTIONS_LENGTH = 5000;
+export const MAX_CART_ITEM_LOGO_LENGTH = 2000;
 
 const cartItemSchema = z
 	.object({
@@ -12,6 +13,8 @@ const cartItemSchema = z
 		id: z.string().min(1).max(200),
 		instructions: z.string().max(MAX_CART_ITEM_INSTRUCTIONS_LENGTH),
 		kind: z.enum(CATALOG_ENTRY_KINDS),
+		// Added on 13 Dec; stacks stored before that have none and still parse.
+		logo: z.string().max(MAX_CART_ITEM_LOGO_LENGTH).optional(),
 		name: z.string().min(1).max(200),
 		selected: z.boolean(),
 		tagline: z.string().max(500),
@@ -30,7 +33,7 @@ const cartStateSchema = z
 export type CatalogCartItem = z.infer<typeof cartItemSchema>;
 export type NewCatalogCartItem = Pick<
 	CatalogCartItem,
-	"href" | "id" | "kind" | "name" | "tagline"
+	"href" | "id" | "kind" | "logo" | "name" | "tagline"
 >;
 
 export interface CatalogCartState {

@@ -14,7 +14,7 @@ export default function SignUpForm() {
 
 	return (
 		<SignUpFormView
-			header={<PageHeader subtitle="Join Update Night" title="Create Account" />}
+			header={<PageHeader subtitle="Join Update Night" title="Create account" />}
 			onSubmit={(value) =>
 				authClient.signUp.email(
 					value,

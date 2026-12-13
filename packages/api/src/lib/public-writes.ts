@@ -152,7 +152,6 @@ const WRITE_BUDGETS = {
 	// Closing the welcome banner of the home feed: once per account, so a
 	// handful of tries is plenty. The browser cookie hides it regardless.
 	"welcome-close": { perIdentityPerHour: 10, globalPerDay: 20_000 },
-<<<<<<< HEAD
 	// A change the chat agent proposes, or an undo of one. Each proposal
 	// stores a waiting action; the change itself still meets its own budget.
 	"agent-action": { perIdentityPerHour: 60, globalPerDay: 5000 },
@@ -162,8 +161,6 @@ const WRITE_BUDGETS = {
 	// `un usage --sync` and the two usage switches. A sync replaces whole
 	// days, so a few an hour is plenty even when a hook runs it often.
 	"usage-write": { perIdentityPerHour: 30, globalPerDay: 50_000 },
-} as const;
-=======
 	// The newsletter form of visitors. Each one may send a confirmation
 	// email, so it is narrow per visitor and capped for the day. An IPv6
 	// visitor is one /64, and one site holds 65,536 of those (a /48): without
@@ -179,7 +176,6 @@ const WRITE_BUDGETS = {
 	// caller from hammering the database.
 	"newsletter-link": { perIdentityPerHour: 60, globalPerDay: 50_000 },
 } as const satisfies Record<string, WriteBudget>;
->>>>>>> 0a07be3e
 type WriteKind = keyof typeof WRITE_BUDGETS;
 // Gives one reserved place back: the request was refused by a later budget.
 async function release(key: string) {
@@ -377,7 +373,6 @@ export async function admitWelcomeClose(userId: string): Promise<void> {
 	}
 	await admission("welcome-close", hash(`user:${userId}`));
 }
-<<<<<<< HEAD
 // Admits one proposal or undo of the chat agent for a signed-in user.
 export async function admitAgentWrite(userId: string): Promise<void> {
 	if (!userId) {
@@ -401,7 +396,7 @@ export async function admitUsageWrite(userId: string): Promise<void> {
 		throw new Error("Authentication required");
 	}
 	await admission("usage-write", hash(`user:${userId}`));
-=======
+}
 // Admits one newsletter request: a subscribe, or a request with a link or
 // of a member. The identity is visitorIdentity: each subscribe may send an
 // email, so a visitor must not get a new budget by writing a new header,
@@ -416,7 +411,6 @@ export async function admitNewsletterWrite(
 	network: string | null = null
 ): Promise<void> {
 	await admission(`newsletter-${kind}`, identity, network);
->>>>>>> 0a07be3e
 }
 export type CommunityWriteKind =
 	| "post"

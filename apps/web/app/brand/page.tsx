@@ -1,5 +1,5 @@
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowDown, ArrowUpRight, Check, X } from "lucide-react";
+import { ArrowUpRight, Check, X } from "lucide-react";
 import Image from "next/image";
 import {
 	AssetTile,
@@ -10,6 +10,7 @@ import {
 	BRAND_KIT_ZIP,
 	DONTS,
 	DOS,
+	fileBytes,
 	fileSize,
 	fileUrl,
 	ICONS,
@@ -18,6 +19,7 @@ import {
 	SWATCHES,
 } from "@/src/components/brand-kit/brand-kit-data";
 import { ColourSwatch } from "@/src/components/brand-kit/colour-swatch";
+import { FileDownloadButton } from "@/src/components/download-button/file-download-button";
 import { PageShell } from "@/src/components/page-shell";
 import { brandKitMetadata } from "@/src/lib/seo/pages";
 
@@ -38,23 +40,18 @@ const CHAPTERS = [
 	{ id: "use", label: "Using it" },
 ] as const;
 
-function DownloadAll({ className }: { className?: string }) {
+function DownloadAll() {
 	return (
-		<a
-			className={cn(
-				bigPill,
-				"bg-foreground text-background hover:opacity-85",
-				className
-			)}
-			download
+		<FileDownloadButton
+			accessibleName={`the brand kit, ZIP, ${fileSize(BRAND_KIT_ZIP)}`}
 			href={fileUrl(BRAND_KIT_ZIP)}
-		>
-			<ArrowDown aria-hidden="true" className="size-4" />
-			Download the kit
-			<span className="tabular-nums opacity-55">
-				ZIP, {fileSize(BRAND_KIT_ZIP)}
-			</span>
-		</a>
+			label="Download the kit"
+			meta={`ZIP, ${fileSize(BRAND_KIT_ZIP)}`}
+			size="lg"
+			sizeBytes={fileBytes(BRAND_KIT_ZIP)}
+			variant="solid"
+			width={272}
+		/>
 	);
 }
 
