@@ -69,9 +69,9 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 			const review = row.original.aiReview;
 			const verdict = review?.state === "done" ? review.verdict : undefined;
 			return (
-				<span className="px-2">
+				<span className="block truncate px-2">
 					<span
-						className={`rounded-full px-1.5 py-0.5 font-medium text-xs ${verdict ? VERDICT_CLASSES[verdict] : "bg-foreground/10 text-muted-foreground"}`}
+						className={`whitespace-nowrap rounded-full px-1.5 py-0.5 font-medium text-xs ${verdict ? VERDICT_CLASSES[verdict] : "bg-foreground/10 text-muted-foreground"}`}
 					>
 						{verdictLabel(review)}
 					</span>
@@ -85,7 +85,9 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 		header: "Name",
 		size: 200,
 		cell: ({ getValue }) => (
-			<span className="px-2 text-sm">{getValue() as string}</span>
+			<span className="block truncate px-2 text-sm">
+				{getValue() as string}
+			</span>
 		),
 	},
 	{
@@ -94,7 +96,7 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 		header: "Type",
 		size: 110,
 		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
+			<span className="block truncate px-2 text-muted-foreground text-xs">
 				{getValue() as string}
 			</span>
 		),
@@ -111,7 +113,7 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 		header: "AI reason",
 		size: 280,
 		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
+			<span className="block truncate px-2 text-muted-foreground text-xs">
 				{(getValue() as string) || "None"}
 			</span>
 		),
@@ -123,7 +125,7 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 		header: "Asked by",
 		size: 150,
 		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
+			<span className="block truncate px-2 text-muted-foreground text-xs">
 				{(getValue() as string) || "None"}
 			</span>
 		),
@@ -133,7 +135,7 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 		header: "Publisher",
 		size: 140,
 		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
+			<span className="block truncate px-2 text-muted-foreground text-xs">
 				{(getValue() as string | undefined) ?? "None"}
 			</span>
 		),
@@ -143,7 +145,7 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 		header: "Note",
 		size: 200,
 		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
+			<span className="block truncate px-2 text-muted-foreground text-xs">
 				{(getValue() as string | undefined) ?? "None"}
 			</span>
 		),
@@ -153,7 +155,7 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 		header: "Submitted",
 		size: 130,
 		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
+			<span className="block truncate px-2 text-muted-foreground text-xs">
 				{new Date(getValue() as string).toLocaleString()}
 			</span>
 		),

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	aiCheckText,
 	draftForm,
 	draftProblem,
 	formDraft,
@@ -30,6 +31,18 @@ describe("admin tool request helpers", () => {
 			NOT_REVIEWED
 		);
 		expect(verdictLabel(null)).toBe(NOT_REVIEWED);
+	});
+
+	test("the AI box says the reason, or why there is none", () => {
+		expect(
+			aiCheckText({ state: "done", verdict: "add", reason: "Real tool." })
+		).toBe("Real tool.");
+		expect(aiCheckText({ state: "unavailable" })).toBe(
+			"The AI check could not run. Review this one by hand."
+		);
+		expect(aiCheckText(null)).toBe(
+			"The AI check has not run yet. It starts when a request comes in."
+		);
 	});
 
 	test("lists are trimmed, kept once and capped", () => {

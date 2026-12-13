@@ -335,13 +335,18 @@ export function ToolRequestReviewDialog({
 			}}
 			open
 		>
-			<CredenzaContent className="sm:max-w-2xl">
+			<CredenzaContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
 				<CredenzaHeader>
 					<CredenzaTitle>{requestTitle(current)}</CredenzaTitle>
 					<CredenzaDescription>
 						{STATUS_LABELS[status] ?? status}
 						{current.priority ? ", fast-tracked" : ""}.{" "}
-						<a href={current.url} rel="noopener noreferrer" target="_blank">
+						<a
+							className="break-all"
+							href={current.url}
+							rel="noopener noreferrer"
+							target="_blank"
+						>
 							{current.url}
 						</a>
 					</CredenzaDescription>

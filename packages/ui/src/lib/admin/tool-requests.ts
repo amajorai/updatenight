@@ -63,6 +63,16 @@ export function verdictLabel(review: AiReviewLike | null | undefined): string {
 	return NOT_REVIEWED;
 }
 
+/** What the review dialog's AI box says: the model's reason, or why none. */
+export function aiCheckText(review: AiReviewLike | null | undefined): string {
+	if (review?.reason) {
+		return review.reason;
+	}
+	return review?.state === "unavailable"
+		? "The AI check could not run. Review this one by hand."
+		: "The AI check has not run yet. It starts when a request comes in.";
+}
+
 /** "a, b , ,c" as ["a", "b", "c"], each once, at most `max`. */
 export function splitList(value: string, max: number): string[] {
 	const seen = new Set<string>();

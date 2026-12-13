@@ -19,6 +19,7 @@ import {
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import {
+	aiCheckText,
 	type DraftForm,
 	KIND_LABELS,
 	NOT_REVIEWED,
@@ -121,8 +122,7 @@ export function AiCheck({
 					)}
 				</div>
 				<p className="text-foreground/70 text-sm leading-relaxed">
-					{review?.reason ??
-						"The AI check has not run yet. It starts when a request comes in."}
+					{aiCheckText(review)}
 				</p>
 			</div>
 		</Section>
