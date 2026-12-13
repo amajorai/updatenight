@@ -5,6 +5,7 @@
  * secret this throws, so an email never goes out with a link that does
  * not work.
  */
+import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
 import {
 	type NewsletterTokenKeys,
 	signClickToken,
@@ -36,7 +37,8 @@ function sharedLinks(settings: Origins, slug: string) {
 	return {
 		siteUrl: settings.siteUrl,
 		webViewUrl: `${settings.siteUrl}/newsletter/${slug}`,
-		upgradeUrl: `${settings.siteUrl}/pricing`,
+		// The daily offer of the weekly, only while a plan sells the daily.
+		upgradeUrl: DAILY_DIGEST_SOLD ? `${settings.siteUrl}/pricing` : "",
 	};
 }
 

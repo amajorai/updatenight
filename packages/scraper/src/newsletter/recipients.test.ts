@@ -1,4 +1,8 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
+import {
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+} from "@updatenight/config/newsletter";
 import {
 	dailyIncluded,
 	mayReceive,
@@ -8,12 +12,26 @@ import {
 } from "./recipients.ts";
 import { MemorySendStore, NOW, newId } from "./send-store.fixtures.ts";
 
+// These tests cover the daily digest as it works once a paid plan sells it
+// (DAILY_DIGEST_SOLD). Bun runs each test file on its own (--isolate).
+mock.module("@updatenight/config/newsletter", () => ({
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+	DAILY_DIGEST_SOLD: true,
+}));
+
 const DAY_MS = 86_400_000;
 
 describe("dailyIncluded", () => {
 	it("is true for every paid plan, sold or legacy", () => {
 		for (const tier of ["pro", "lifetime", "studio", "team"]) {
 			expect(dailyIncluded(tier)).toBe(true);
+		}
+	});
+
+	it("is false for every plan while no plan sells the daily", () => {
+		for (const tier of ["pro", "lifetime", "studio", "team", "free"]) {
+			expect(dailyIncluded(tier, false)).toBe(false);
 		}
 	});
 

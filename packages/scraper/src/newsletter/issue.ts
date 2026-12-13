@@ -4,6 +4,7 @@
  * day; an issue that exists is left alone, except a draft that is asked
  * to be made again.
  */
+import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
 import { NewsletterIssue } from "@updatenight/db";
 import type {
 	IssueContent,
@@ -178,7 +179,8 @@ export function collectIssueLinks(
 		{
 			siteUrl,
 			webViewUrl: `${siteUrl}/newsletter/${options.slug}`,
-			upgradeUrl: `${siteUrl}/pricing`,
+			// The daily offer of the weekly, only while a plan sells the daily.
+			upgradeUrl: DAILY_DIGEST_SOLD ? `${siteUrl}/pricing` : "",
 			preferencesUrl: "",
 			unsubscribeUrl: "",
 			openPixelUrl: null,

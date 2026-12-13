@@ -4,8 +4,19 @@
  * NEWSLETTER_TEST_MONGO_URL set, in a throwaway database of their own
  * (readers.fixtures.ts), which is dropped at the end.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	mock,
+} from "bun:test";
 import { randomBytes } from "node:crypto";
+import {
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+} from "@updatenight/config/newsletter";
 import { UNANSWERED_LEFT_OUT_REASON } from "@updatenight/types/newsletter";
 import {
 	acquireLease,
@@ -32,6 +43,14 @@ import {
 	SETTINGS,
 } from "./send-store.fixtures.ts";
 import { mongoSendStore as store } from "./send-store-mongo.ts";
+
+// These tests cover the daily digest as it works once a paid plan sells it
+// (DAILY_DIGEST_SOLD). Bun runs each test file on its own (--isolate).
+mock.module("@updatenight/config/newsletter", () => ({
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+	DAILY_DIGEST_SOLD: true,
+}));
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;

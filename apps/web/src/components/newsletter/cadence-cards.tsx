@@ -1,3 +1,4 @@
+import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -6,6 +7,9 @@ import {
 	PANEL,
 	QUIET_LINK,
 } from "@/src/components/gallery/gallery-classes";
+
+const WEEKLY_TEXT =
+	"The tools and news of the week that are worth your time: the stories in order of how much they matter, a few picks from the directory and what people are talking about.";
 
 function CadenceCard({
 	children,
@@ -35,14 +39,24 @@ function CadenceCard({
 /**
  * What a reader gets: the weekly digest for everyone, the daily digest with
  * a paid plan. A member whose plan has the daily digest is sent to the
- * account page to turn it on; everyone else to the plans.
+ * account page to turn it on; everyone else to the plans. While no plan
+ * sells the daily (DAILY_DIGEST_SOLD), only the weekly card shows.
  */
 export function CadenceCards({ dailyAvailable }: { dailyAvailable: boolean }) {
+	if (!DAILY_DIGEST_SOLD) {
+		return (
+			<CadenceCard
+				eyebrow="Free · every Saturday"
+				text={WEEKLY_TEXT}
+				title="Weekly digest"
+			/>
+		);
+	}
 	return (
 		<div className="grid gap-4 sm:grid-cols-2">
 			<CadenceCard
 				eyebrow="Free · every Saturday"
-				text="The tools and news of the week that are worth your time: the stories in order of how much they matter, a few picks from the directory and what people are talking about."
+				text={WEEKLY_TEXT}
 				title="Weekly digest"
 			/>
 			<CadenceCard

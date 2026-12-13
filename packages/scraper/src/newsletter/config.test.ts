@@ -19,10 +19,11 @@ function fault(env: Record<string, string>): string {
 }
 
 describe("newsletterProviderKey", () => {
-	it("is the useSend key of the account mail, trimmed, never a Resend key", () => {
-		expect(newsletterProviderKey({ USESEND_API_KEY: " us_key " })).toBe(
-			"us_key"
-		);
+	it("is the newsletter useSend key, trimmed, never the account mail key or a Resend key", () => {
+		expect(
+			newsletterProviderKey({ NEWSLETTER_USESEND_API_KEY: " us_key " })
+		).toBe("us_key");
+		expect(newsletterProviderKey({ USESEND_API_KEY: "us_account" })).toBe("");
 		expect(newsletterProviderKey({ RESEND_KEY: "re_key" })).toBe("");
 		expect(newsletterProviderKey({})).toBe("");
 	});

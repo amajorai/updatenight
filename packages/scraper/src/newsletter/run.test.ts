@@ -77,7 +77,7 @@ describe("startIssueSend", () => {
 			...deps,
 			env: { ...OPEN, NEWSLETTER_PROVIDER: "" },
 		});
-		expect(noKey.reason).toBe("USESEND_API_KEY is not set");
+		expect(noKey.reason).toBe("NEWSLETTER_USESEND_API_KEY is not set");
 		const noSecret = await startIssueSend(issue.id, {
 			...deps,
 			env: { ...OPEN, NEWSLETTER_TOKEN_SECRET: "" },

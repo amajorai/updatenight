@@ -12,6 +12,8 @@
  * setting is logged once and the timer stays off. This file holds the rules
  * only; scheduler.ts runs them on the database under the lease.
  */
+
+import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
 import type {
 	IssueStatus,
 	NewsletterKind,
@@ -44,6 +46,18 @@ export const DRAFT_LEAD_MS: Record<NewsletterKind, number> = {
 	daily: HOUR_MS,
 };
 
+/**
+ * The kinds the tick makes and sends. The daily digest only while a paid
+ * plan sells it (DAILY_DIGEST_SOLD), so no daily draft is built for nobody.
+ */
+export function tickKinds(
+	sold: boolean = DAILY_DIGEST_SOLD
+): readonly NewsletterKind[] {
+	return sold
+		? NEWSLETTER_KINDS
+		: NEWSLETTER_KINDS.filter((k) => k !== "daily");
+}
+
 export interface TickIssue {
 	id: string;
 	status: IssueStatus;
@@ -57,6 +71,8 @@ export interface TickDeps {
 		kind: NewsletterKind,
 		periodKey: string
 	) => Promise<TickIssue | null>;
+	/** The kinds to look at; tickKinds() when left out. */
+	kinds?: readonly NewsletterKind[];
 	log: (line: string) => void;
 	resume: () => Promise<string[]>;
 	start: (issueId: string) => Promise<{ reason?: string; started: boolean }>;
@@ -157,7 +173,7 @@ export async function runNewsletterTick(
 		sendOpen: sendBlockers(env).length === 0,
 	};
 	if (read.settings.enabled) {
-		for (const kind of NEWSLETTER_KINDS) {
+		for (const kind of deps.kinds ?? tickKinds()) {
 			await tickDue(kind, tick);
 			await tickNext(kind, tick);
 		}

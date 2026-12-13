@@ -1,5 +1,9 @@
 import "./select-test-env.ts";
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
+import {
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+} from "@updatenight/config/newsletter";
 import type { IssueStatus } from "@updatenight/types/newsletter";
 import { loadNewsletterSettings } from "./config.ts";
 import type { WriteIssueInput, WrittenIssue } from "./editor.ts";
@@ -18,6 +22,14 @@ import {
 } from "./select-fixtures.ts";
 import type { IssueCandidates } from "./select-score.ts";
 import { renderIssue } from "./template.ts";
+
+// These tests cover the daily digest as it works once a paid plan sells it
+// (DAILY_DIGEST_SOLD). Bun runs each test file on its own (--isolate).
+mock.module("@updatenight/config/newsletter", () => ({
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+	DAILY_DIGEST_SOLD: true,
+}));
 
 const NOW = new Date("2026-12-05T03:00:00.000Z");
 const SETTINGS = loadNewsletterSettings({ NEWSLETTER_WRITER: "ai" });

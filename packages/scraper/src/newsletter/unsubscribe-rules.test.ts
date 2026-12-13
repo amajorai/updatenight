@@ -2,7 +2,11 @@
 // kind, the admin's test email and the confirmation email. One test for
 // each part of the rule.
 import "./select-test-env.ts";
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
+import {
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+} from "@updatenight/config/newsletter";
 import type { NewsletterKind } from "@updatenight/types/newsletter";
 import { confirmationMessage } from "./confirm-email.ts";
 import { importWrites, planSubscriberImport } from "./import-rows.ts";
@@ -20,10 +24,18 @@ import {
 } from "./send-store.fixtures.ts";
 import { sendIssueTest } from "./test-send.ts";
 
+// These tests cover the daily digest as it works once a paid plan sells it
+// (DAILY_DIGEST_SOLD). Bun runs each test file on its own (--isolate).
+mock.module("@updatenight/config/newsletter", () => ({
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+	DAILY_DIGEST_SOLD: true,
+}));
+
 const ENV = {
 	NODE_ENV: "test",
 	NEWSLETTER_TOKEN_SECRET: TOKEN_SECRET,
-	USESEND_API_KEY: "us_test",
+	NEWSLETTER_USESEND_API_KEY: "us_test",
 };
 const PAID_USER = "c00000000000000000000001";
 const UNSUBSCRIBE_PAGE = `${SETTINGS.siteUrl}/newsletter/unsubscribe?token=`;

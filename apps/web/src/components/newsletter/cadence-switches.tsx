@@ -1,5 +1,6 @@
 "use client";
 
+import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
 import { Switch } from "@updatenight/ui/components/switch";
 import { cn } from "@updatenight/ui/lib/utils";
 import Link from "next/link";
@@ -58,8 +59,9 @@ function CadenceRow({
 /**
  * The two cadences a reader can switch: the weekly digest for everyone and
  * the daily digest for paid plans. Without the plan the daily switch is off
- * and points at the pricing page. Used by the email settings page and the
- * account page.
+ * and points at the pricing page. While no plan sells the daily
+ * (DAILY_DIGEST_SOLD) only the weekly switch shows. Used by the email
+ * settings page and the account page.
  */
 export function CadenceSwitches({
 	className,
@@ -83,22 +85,24 @@ export function CadenceSwitches({
 				label="Weekly digest"
 				onCheckedChange={(weekly) => onChange({ ...value, weekly })}
 			/>
-			<CadenceRow
-				checked={dailyAvailable && value.daily}
-				description="The stories and new tools of the day, every evening."
-				disabled={disabled || !dailyAvailable}
-				label="Daily digest"
-				onCheckedChange={(daily) => onChange({ ...value, daily })}
-			>
-				{!dailyAvailable && (
-					<p className="mt-1.5 text-[13.5px] text-foreground/70">
-						The daily digest comes with a paid plan.{" "}
-						<Link className={UPGRADE_LINK} href="/pricing">
-							See plans
-						</Link>
-					</p>
-				)}
-			</CadenceRow>
+			{DAILY_DIGEST_SOLD && (
+				<CadenceRow
+					checked={dailyAvailable && value.daily}
+					description="The stories and new tools of the day, every evening."
+					disabled={disabled || !dailyAvailable}
+					label="Daily digest"
+					onCheckedChange={(daily) => onChange({ ...value, daily })}
+				>
+					{!dailyAvailable && (
+						<p className="mt-1.5 text-[13.5px] text-foreground/70">
+							The daily digest comes with a paid plan.{" "}
+							<Link className={UPGRADE_LINK} href="/pricing">
+								See plans
+							</Link>
+						</p>
+					)}
+				</CadenceRow>
+			)}
 		</div>
 	);
 }

@@ -1,3 +1,4 @@
+import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
 import {
 	NEWSLETTER_KINDS,
 	type NewsletterKind,
@@ -6,12 +7,19 @@ import Link from "next/link";
 import { pillClass } from "@/src/components/gallery/gallery-classes";
 import { archiveHref, KIND_FILTER_LABELS } from "./issue-format";
 
-/** All, Weekly and Daily as pills over the archive. */
+/**
+ * All, Weekly and Daily as pills over the archive. While no plan sells the
+ * daily (DAILY_DIGEST_SOLD) every issue is weekly, so there is nothing to
+ * pick and no pills show.
+ */
 export function ArchiveFilters({
 	active,
 }: {
 	active: NewsletterKind | undefined;
 }) {
+	if (!DAILY_DIGEST_SOLD) {
+		return null;
+	}
 	const pills = [
 		{ href: archiveHref(), label: "All", on: !active },
 		...NEWSLETTER_KINDS.map((kind) => ({

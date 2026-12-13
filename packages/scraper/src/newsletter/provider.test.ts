@@ -6,12 +6,14 @@ const KEY = "us_test_key";
 
 describe("newsletterProvider", () => {
 	it("is useSend by default and needs its key", () => {
-		expect(providerBlocker({})).toBe("USESEND_API_KEY is not set");
+		expect(providerBlocker({})).toBe("NEWSLETTER_USESEND_API_KEY is not set");
 		expect(newsletterProvider({})).toBeNull();
-		expect(newsletterProvider({ USESEND_API_KEY: KEY })?.name).toBe("usesend");
+		expect(newsletterProvider({ NEWSLETTER_USESEND_API_KEY: KEY })?.name).toBe(
+			"usesend"
+		);
 		expect(
 			newsletterProvider({
-				USESEND_API_KEY: KEY,
+				NEWSLETTER_USESEND_API_KEY: KEY,
 				NEWSLETTER_PROVIDER: "usesend",
 			})?.name
 		).toBe("usesend");
@@ -20,7 +22,10 @@ describe("newsletterProvider", () => {
 	it("never sends through Resend, whatever key is set", () => {
 		expect(newsletterProvider({ RESEND_KEY: KEY })).toBeNull();
 		expect(
-			providerBlocker({ NEWSLETTER_PROVIDER: "resend", USESEND_API_KEY: KEY })
+			providerBlocker({
+				NEWSLETTER_PROVIDER: "resend",
+				NEWSLETTER_USESEND_API_KEY: KEY,
+			})
 		).toBe("NEWSLETTER_PROVIDER must be usesend or outbox");
 	});
 
@@ -43,7 +48,10 @@ describe("newsletterProvider", () => {
 
 	it("names a provider it does not know", () => {
 		expect(
-			providerBlocker({ NEWSLETTER_PROVIDER: "mailgun", USESEND_API_KEY: KEY })
+			providerBlocker({
+				NEWSLETTER_PROVIDER: "mailgun",
+				NEWSLETTER_USESEND_API_KEY: KEY,
+			})
 		).toBe("NEWSLETTER_PROVIDER must be usesend or outbox");
 	});
 });

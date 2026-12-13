@@ -24,8 +24,9 @@
  *                                    the fixed wording as fallback), "rules"
  *                                    never asks a model
  * - NEWSLETTER_PUBLIC_SITE_URL, NEWSLETTER_PUBLIC_API_URL   where links point
- * - USESEND_API_KEY                  the useSend key, the one the account mail
- *                                    uses (packages/email)
+ * - NEWSLETTER_USESEND_API_KEY       the useSend sending key of the newsletter,
+ *                                    scoped to updatenight.com, a key of its
+ *                                    own and not the account mail key
  * - USESEND_URL                      the useSend address, https://send.amajor.ai
  *                                    when unset
  * - NEWSLETTER_TOKEN_SECRET          signs every link (newsletter-tokens)
@@ -62,7 +63,7 @@ export class NewsletterConfigError extends Error {
 
 type Env = Record<string, string | undefined>;
 
-export const NEWSLETTER_USESEND_KEY_ENV = "USESEND_API_KEY";
+export const NEWSLETTER_USESEND_KEY_ENV = "NEWSLETTER_USESEND_API_KEY";
 export const NEWSLETTER_USESEND_URL_ENV = "USESEND_URL";
 export const NEWSLETTER_WEBHOOK_SECRET_ENV = "NEWSLETTER_EMAIL_WEBHOOK_SECRET";
 export const DEFAULT_SITE_URL = "https://app.updatenight.com";

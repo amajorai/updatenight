@@ -248,7 +248,7 @@ export function digestProps(
 			: null;
 	const trendingLines = trending(content, link);
 	const upgradeUrl =
-		kind === "weekly"
+		kind === "weekly" && links.upgradeUrl
 			? link(links.upgradeUrl, SITE_LINK_LABELS.upgrade, "site")
 			: null;
 	const webUrl = link(links.webViewUrl, SITE_LINK_LABELS.web, "site") ?? "";

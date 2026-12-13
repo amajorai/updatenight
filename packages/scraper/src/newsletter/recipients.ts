@@ -7,6 +7,7 @@
  * account, through the same function as the rest of the site.
  */
 import { isPlanTier } from "@updatenight/config/constants";
+import { DAILY_DIGEST_SOLD } from "@updatenight/config/newsletter";
 import type { NewsletterKind } from "@updatenight/types/newsletter";
 import type { ReaderNow, RecipientRow, SendStore } from "./send-store.ts";
 
@@ -18,8 +19,11 @@ export const RECIPIENT_PAGE_SIZE = 500;
  * sale (Pro, Lifetime) and the legacy ones (Studio, Team). Anything else,
  * an unknown name included, is the free plan.
  */
-export function dailyIncluded(tier: string): boolean {
-	return isPlanTier(tier) && tier !== "free";
+export function dailyIncluded(
+	tier: string,
+	sold: boolean = DAILY_DIGEST_SOLD
+): boolean {
+	return sold && isPlanTier(tier) && tier !== "free";
 }
 
 /**

@@ -1,4 +1,15 @@
-import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	mock,
+} from "bun:test";
+import {
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+} from "@updatenight/config/newsletter";
 import {
 	signClickToken,
 	signConfirmToken,
@@ -32,6 +43,14 @@ import {
 	sentIssue,
 	tokenOf,
 } from "./readers.fixtures.ts";
+
+// These tests cover the daily digest as it works once a paid plan sells it
+// (DAILY_DIGEST_SOLD). Bun runs each test file on its own (--isolate).
+mock.module("@updatenight/config/newsletter", () => ({
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+	DAILY_DIGEST_SOLD: true,
+}));
 
 // Loaded after the fixtures, which point the database at the test one.
 const {

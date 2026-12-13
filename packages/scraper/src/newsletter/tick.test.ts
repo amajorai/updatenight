@@ -1,5 +1,12 @@
-import { describe, expect, it } from "bun:test";
-import type { NewsletterKind } from "@updatenight/types/newsletter";
+import { describe, expect, it, mock } from "bun:test";
+import {
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+} from "@updatenight/config/newsletter";
+import {
+	NEWSLETTER_KINDS,
+	type NewsletterKind,
+} from "@updatenight/types/newsletter";
 import type { BuildIssueInput } from "./issue.ts";
 import {
 	NEWSLETTER_FIRST_TICK_MS,
@@ -8,14 +15,23 @@ import {
 	startTickTimer,
 	type TickDeps,
 	type TickIssue,
+	tickKinds,
 } from "./tick.ts";
+
+// These tests cover the daily digest as it works once a paid plan sells it
+// (DAILY_DIGEST_SOLD). Bun runs each test file on its own (--isolate).
+mock.module("@updatenight/config/newsletter", () => ({
+	NEWSLETTER_PUBLIC_ENV,
+	newsletterPublicEnabled,
+	DAILY_DIGEST_SOLD: true,
+}));
 
 const SECRET = "scheduler-test-secret-0123456789abcdefghi";
 const DRAFTS_ONLY = {
 	NODE_ENV: "test",
 	NEWSLETTER_ENABLED: "true",
 	NEWSLETTER_TOKEN_SECRET: SECRET,
-	USESEND_API_KEY: "us_test",
+	NEWSLETTER_USESEND_API_KEY: "us_test",
 };
 const SENDING = {
 	...DRAFTS_ONLY,
@@ -68,6 +84,13 @@ function fakeDeps(existing: Record<string, TickIssue> = {}) {
 		confirmRuns: () => confirmations,
 	};
 }
+
+describe("tickKinds", () => {
+	it("leaves the daily out while no plan sells it", () => {
+		expect(tickKinds(false)).toEqual(["weekly"]);
+		expect(tickKinds(true)).toEqual([...NEWSLETTER_KINDS]);
+	});
+});
 
 describe("runNewsletterTick", () => {
 	it("makes the due weekly and starts it when the send path is open", async () => {
