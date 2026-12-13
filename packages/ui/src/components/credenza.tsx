@@ -12,24 +12,28 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@updatenight/ui/components/dialog";
+import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
+import {
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from "@updatenight/ui/components/sheet";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { cn } from "@updatenight/ui/lib/utils";
 import {
 	type ComponentProps,
-	type CSSProperties,
 	createContext,
 	type ReactNode,
-	type UIEvent,
 	useContext,
-	useEffect,
-	useRef,
 	useState,
 } from "react";
 
 /**
  * Credenza: one modal that is a centered dialog from 640px up and a drawer
  * that slides up from the bottom on phones. Same parts and props as Dialog,
- * so a dialog moves over by renaming its tags.
+ * so a dialog moves over by renaming its tags. With `side` on its content it
+ * is a sheet from that side on iPad and desktop instead of the dialog.
  *
  * Both halves are Base UI (Dialog and Drawer), so selects, menus and
  * comboboxes inside keep working on phones.
@@ -40,25 +44,14 @@ import {
 
 const PhoneContext = createContext(false);
 
-/** Below this, a shrunken visual viewport is browser chrome, not a keyboard. */
-const KEYBOARD_MIN_INSET = 120;
-
-const DRAWER_EASE = "ease-[cubic-bezier(0.32,0.72,0,1)]";
-/**
- * The drawer's scrolling body. Its one column is the drawer's width
- * (minmax(0,1fr)), never the width of its widest child: a row that does not
- * fit (a strip of pills, a long link) scrolls or truncates inside the drawer
- * instead of pushing the whole body past the screen's edge.
- */
-const DRAWER_BODY =
-	"grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto overscroll-contain px-5";
+/** The side of the screen a sheet slides in from, on iPad and desktop. */
+type CredenzaSide = "top" | "right" | "bottom" | "left";
 
 /**
- * Closed, the card sits past its own height and the gap under it, so it
- * fully leaves the screen. Open, it follows the finger while swiped.
+ * Set inside a CredenzaContent drawn as a sheet, so its header, footer,
+ * title and description take the sheet's look on iPad and desktop.
  */
-const DRAWER_SLIDE =
-	"[transform:translateY(var(--drawer-swipe-movement-y,0px))] data-ending-style:[transform:translateY(calc(100%_+_1rem_+_env(safe-area-inset-bottom)))] data-starting-style:[transform:translateY(calc(100%_+_1rem_+_env(safe-area-inset-bottom)))]";
+const SheetSideContext = createContext<CredenzaSide | null>(null);
 
 interface CredenzaProps {
 	children?: ReactNode;
@@ -115,141 +108,40 @@ function CredenzaClose(props: DialogPrimitive.Close.Props) {
 	);
 }
 
-/**
- * How much of the screen the on-screen keyboard covers, and how far the
- * browser scrolled the page to show the focused field. The keyboard covers
- * the bottom of the page without resizing it, so the drawer steps up by this.
- */
-function useKeyboardInset(): CSSProperties | undefined {
-	const [inset, setInset] = useState<CSSProperties | undefined>(undefined);
-	useEffect(() => {
-		const visual = window.visualViewport;
-		if (!visual) {
-			return;
-		}
-		const update = () => {
-			const covered = window.innerHeight - visual.height - visual.offsetTop;
-			setInset(
-				covered >= KEYBOARD_MIN_INSET
-					? { bottom: covered, top: visual.offsetTop }
-					: undefined
-			);
-		};
-		update();
-		visual.addEventListener("resize", update);
-		visual.addEventListener("scroll", update);
-		return () => {
-			visual.removeEventListener("resize", update);
-			visual.removeEventListener("scroll", update);
-		};
-	}, []);
-	return inset;
-}
-
-/**
- * While the drawer's content is scrolled down, a pull down scrolls it back up
- * and must not drag the drawer, also when the finger lands on an inner
- * scrolling box (a code sample, a list) that is itself at its top.
- */
-function keepPullsForScrolling(event: UIEvent<HTMLDivElement>) {
-	const body = event.currentTarget;
-	body.toggleAttribute("data-base-ui-swipe-ignore", body.scrollTop > 0);
-}
-
 type CredenzaContentProps = Omit<
 	DialogPrimitive.Popup.Props,
 	"className" | "render" | "style"
 > & {
 	className?: string;
 	showCloseButton?: boolean;
+	/**
+	 * Draw it as a sheet from this side on iPad and desktop, in place of the
+	 * centered dialog. On phones it is the bottom drawer either way.
+	 */
+	side?: CredenzaSide;
 };
-
-function CredenzaDrawerContent({
-	children,
-	className,
-	initialFocus,
-	showCloseButton,
-	...props
-}: CredenzaContentProps) {
-	const popupRef = useRef<HTMLDivElement>(null);
-	const keyboard = useKeyboardInset();
-	return (
-		<DrawerPrimitive.Portal data-slot="drawer-portal">
-			<DrawerPrimitive.Backdrop
-				className={cn(
-					"fixed inset-0 isolate z-50 bg-black/30 opacity-[calc(1_-_var(--drawer-swipe-progress,0))] transition-opacity duration-[450ms] data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] data-swiping:duration-0 supports-backdrop-filter:backdrop-blur-sm",
-					DRAWER_EASE
-				)}
-				data-slot="drawer-overlay"
-			/>
-			{/* The card floats 8px from the screen's edges, clear of the home
-			    bar, and is never taller than half the screen. */}
-			<DrawerPrimitive.Viewport
-				className="fixed inset-0 z-50 flex items-end justify-center px-2 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
-				data-slot="drawer-viewport"
-				style={keyboard}
-			>
-				<DrawerPrimitive.Popup
-					className={cn(
-						"relative flex max-h-[min(100%,50dvh)] w-full flex-col overflow-hidden rounded-4xl bg-popover text-popover-foreground text-sm shadow-xl outline-none ring-1 ring-foreground/5 transition-transform duration-[450ms] will-change-transform data-swiping:select-none data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] data-swiping:duration-0 dark:ring-foreground/10",
-						DRAWER_EASE,
-						DRAWER_SLIDE
-					)}
-					data-slot="drawer-content"
-					// Without a field asked for, focus stays on the drawer itself,
-					// so the keyboard does not jump up over it as it opens.
-					initialFocus={initialFocus ?? popupRef}
-					ref={popupRef}
-					{...props}
-				>
-					<div
-						aria-hidden="true"
-						className="mx-auto mt-3 h-1.5 w-[100px] shrink-0 rounded-full bg-foreground/15"
-						data-slot="drawer-handle"
-					/>
-					<DrawerPrimitive.Content
-						className={cn(
-							DRAWER_BODY,
-							// The header and footer carry the top and bottom space, so
-							// they stick flush to the drawer's edges; other content
-							// first or last keeps the same space as a margin.
-							"[&>:first-child:not([data-slot=dialog-header]):not(:has([data-slot=dialog-header]))]:mt-4 [&>:last-child:not([data-slot=dialog-footer]):not(:has([data-slot=dialog-footer]))]:mb-5",
-							className,
-							// A dialog's own width cap is for the desktop dialog only.
-							"max-w-none!"
-						)}
-						data-slot="drawer-body"
-						onScroll={keepPullsForScrolling}
-					>
-						{children}
-					</DrawerPrimitive.Content>
-					{/* No X on phones: swipe down, tap outside or use the buttons.
-					    Keyboard and screen reader users still get a Close. */}
-					{showCloseButton && (
-						<DrawerPrimitive.Close
-							className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-3 focus-visible:right-4"
-							data-slot="drawer-close"
-							render={<Button size="sm" variant="secondary" />}
-						>
-							Close
-						</DrawerPrimitive.Close>
-					)}
-				</DrawerPrimitive.Popup>
-			</DrawerPrimitive.Viewport>
-		</DrawerPrimitive.Portal>
-	);
-}
 
 function CredenzaContent({
 	showCloseButton = true,
+	side,
 	...props
 }: CredenzaContentProps) {
 	const phone = useContext(PhoneContext);
-	return phone ? (
-		<CredenzaDrawerContent showCloseButton={showCloseButton} {...props} />
-	) : (
-		<DialogContent showCloseButton={showCloseButton} {...props} />
-	);
+	if (phone) {
+		return <PhoneDrawerContent showCloseButton={showCloseButton} {...props} />;
+	}
+	if (side) {
+		return (
+			<SheetSideContext.Provider value={side}>
+				<SheetContent
+					showCloseButton={showCloseButton}
+					side={side}
+					{...props}
+				/>
+			</SheetSideContext.Provider>
+		);
+	}
+	return <DialogContent showCloseButton={showCloseButton} {...props} />;
 }
 
 /** Pinned to the top of the phone drawer while its content scrolls. */
@@ -260,6 +152,10 @@ const PHONE_FOOTER = "sticky bottom-0 z-10 -mx-5 bg-popover px-5 pt-3 pb-5";
 
 function CredenzaHeader({ className, ...props }: ComponentProps<"div">) {
 	const phone = useContext(PhoneContext);
+	const sheet = useContext(SheetSideContext);
+	if (sheet && !phone) {
+		return <SheetHeader className={className} {...props} />;
+	}
 	return (
 		<DialogHeader className={cn(className, phone && PHONE_HEADER)} {...props} />
 	);
@@ -285,10 +181,12 @@ function CredenzaFooter({
 	showCloseButton?: boolean;
 }) {
 	const phone = useContext(PhoneContext);
+	const sheet = useContext(SheetSideContext);
 	return (
 		<div
 			className={cn(
 				"flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+				sheet && !phone && "mt-auto shrink-0 p-6",
 				className,
 				phone && PHONE_FOOTER
 			)}
@@ -307,6 +205,10 @@ function CredenzaFooter({
 
 function CredenzaTitle({ className, ...props }: DialogPrimitive.Title.Props) {
 	const phone = useContext(PhoneContext);
+	const sheet = useContext(SheetSideContext);
+	if (sheet && !phone) {
+		return <SheetTitle className={className} {...props} />;
+	}
 	return phone ? (
 		<DrawerPrimitive.Title
 			className={cn(
@@ -326,6 +228,10 @@ function CredenzaDescription({
 	...props
 }: DialogPrimitive.Description.Props) {
 	const phone = useContext(PhoneContext);
+	const sheet = useContext(SheetSideContext);
+	if (sheet && !phone) {
+		return <SheetDescription className={className} {...props} />;
+	}
 	return phone ? (
 		<DrawerPrimitive.Description
 			className={cn(
@@ -340,6 +246,8 @@ function CredenzaDescription({
 	);
 }
 
+/** Kept here too, for code that reads it from Credenza. */
+export { DRAWER_BODY } from "@updatenight/ui/components/phone-drawer";
 export {
 	Credenza,
 	CredenzaBody,
@@ -350,5 +258,4 @@ export {
 	CredenzaHeader,
 	CredenzaTitle,
 	CredenzaTrigger,
-	DRAWER_BODY,
 };

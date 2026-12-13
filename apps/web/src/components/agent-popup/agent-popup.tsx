@@ -1,20 +1,17 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
+import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { useQueryClient } from "@tanstack/react-query";
 import { AgentChat } from "@updatenight/ui/components/agent-elements/agent-chat";
 import { ToolRenderer } from "@updatenight/ui/components/agent-elements/tools/tool-renderer";
+import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
 import {
-	Drawer,
-	DrawerContent,
-	DrawerDescription,
-	DrawerTitle,
-} from "@updatenight/ui/components/drawer";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerContent,
+	PopoverDrawerTrigger,
+} from "@updatenight/ui/components/popover-drawer";
+import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { DefaultChatTransport } from "ai";
 import { SlidersHorizontal, SquarePen, X } from "lucide-react";
 import {
@@ -25,7 +22,6 @@ import {
 	useMemo,
 	useRef,
 	useState,
-	useSyncExternalStore,
 } from "react";
 import { SlidingTabs } from "@/src/components/motion/sliding-tabs";
 import { NextAgentImage } from "@/src/components/next-agent-image";
@@ -72,20 +68,6 @@ const STARTERS = [
 		prompt: "I want to change my profile display name.",
 	},
 ] as const;
-
-export const PHONE_QUERY = "(max-width: 639.98px)";
-
-function useMediaQuery(query: string): boolean {
-	return useSyncExternalStore(
-		(onChange) => {
-			const list = window.matchMedia(query);
-			list.addEventListener("change", onChange);
-			return () => list.removeEventListener("change", onChange);
-		},
-		() => window.matchMedia(query).matches,
-		() => false
-	);
-}
 
 type Slots = NonNullable<ComponentProps<typeof AgentChat>["slots"]>;
 type SlotToolProps = ComponentProps<NonNullable<Slots["ToolRenderer"]>>;
@@ -153,7 +135,7 @@ export default function AgentPopup({
 	open,
 	tabRequest,
 }: AgentPopupProps) {
-	const phone = useMediaQuery(PHONE_QUERY);
+	const phone = useIsPhone();
 	const titleId = useId();
 	const queryClient = useQueryClient();
 	const [tab, setTab] = useState<AgentTab>("chat");
@@ -334,7 +316,8 @@ export default function AgentPopup({
 		</AgentActionsContext.Provider>
 	);
 	const body = (
-		<div className="flex min-h-0 flex-1 flex-col" data-vaul-no-drag="">
+		// The chat scrolls and takes swipes itself; the drawer moves by its header.
+		<div className="flex min-h-0 flex-1 flex-col" data-base-ui-swipe-ignore="">
 			{tab === "activity" ? <ActivityList /> : chat}
 		</div>
 	);
@@ -354,17 +337,21 @@ export default function AgentPopup({
 				tabs={TABS}
 			/>
 			<div className="flex shrink-0 items-center">
-				<Popover>
-					<PopoverTrigger aria-label="Agent settings" className={iconButton}>
+				<PopoverDrawer>
+					<PopoverDrawerTrigger
+						aria-label="Agent settings"
+						className={iconButton}
+					>
 						<SlidersHorizontal aria-hidden="true" />
-					</PopoverTrigger>
-					<PopoverContent
+					</PopoverDrawerTrigger>
+					<PopoverDrawerContent
 						align="end"
+						aria-label="Agent settings"
 						className="un-agent-surface w-72 rounded-[calc(var(--radius)+6px)] shadow-none ring-0"
 					>
 						<AskSetting />
-					</PopoverContent>
-				</Popover>
+					</PopoverDrawerContent>
+				</PopoverDrawer>
 				<button
 					aria-label="New chat"
 					className={iconButton}
@@ -387,18 +374,20 @@ export default function AgentPopup({
 
 	if (phone) {
 		return (
-			<Drawer onOpenChange={onOpenChange} open={open}>
-				<DrawerContent className="un-agent-sheet overflow-hidden rounded-[22px] p-0 before:rounded-[22px] before:border-0 before:shadow-none data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:h-[50dvh] data-[vaul-drawer-direction=bottom]:max-h-[50dvh]">
-					<DrawerTitle className="sr-only">Ask Update Night</DrawerTitle>
-					<DrawerDescription className="sr-only">
+			<DrawerPrimitive.Root onOpenChange={onOpenChange} open={open}>
+				<PhoneDrawerContent
+					aria-labelledby={titleId}
+					bare
+					className="un-agent-panel"
+					popupClassName="h-[50dvh]"
+				>
+					<DrawerPrimitive.Description className="sr-only">
 						Chat with the Update Night agent and see what it changed for you.
-					</DrawerDescription>
-					<div className="un-agent-panel flex min-h-0 flex-1 flex-col">
-						{header}
-						{body}
-					</div>
-				</DrawerContent>
-			</Drawer>
+					</DrawerPrimitive.Description>
+					{header}
+					{body}
+				</PhoneDrawerContent>
+			</DrawerPrimitive.Root>
 		);
 	}
 

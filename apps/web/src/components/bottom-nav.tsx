@@ -1,12 +1,12 @@
 "use client";
 
 import {
-	Sheet,
-	SheetContent,
-	SheetDescription,
-	SheetHeader,
-	SheetTitle,
-} from "@updatenight/ui/components/sheet";
+	Credenza,
+	CredenzaContent,
+	CredenzaDescription,
+	CredenzaHeader,
+	CredenzaTitle,
+} from "@updatenight/ui/components/credenza";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { Home, LayoutGrid, Newspaper, Search, User } from "lucide-react";
 import Link from "next/link";
@@ -192,17 +192,17 @@ function BrowseSheet({
 				<TabIcon active={active} icon={LayoutGrid} />
 				<span className="font-medium text-[10px]">Browse</span>
 			</button>
-			<Sheet onOpenChange={setOpen} open={open}>
-				<SheetContent side="bottom">
-					<SheetHeader className="px-6 pt-6 pb-3">
-						<SheetTitle className="text-[19px]">Browse</SheetTitle>
-						<SheetDescription>
+			<Credenza onOpenChange={setOpen} open={open}>
+				<CredenzaContent side="bottom">
+					<CredenzaHeader className="px-6 pt-6 pb-3">
+						<CredenzaTitle className="text-[19px]">Browse</CredenzaTitle>
+						<CredenzaDescription>
 							The directory, the community and the rest of Update Night.
-						</SheetDescription>
-					</SheetHeader>
+						</CredenzaDescription>
+					</CredenzaHeader>
 					<nav
 						aria-label="Browse"
-						className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-5"
+						className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-5 max-sm:-mx-3 max-sm:overflow-visible max-sm:p-0"
 					>
 						<SheetLinks
 							items={CATALOG_ITEMS}
@@ -234,8 +234,8 @@ function BrowseSheet({
 							)}
 						</SheetLinks>
 					</nav>
-				</SheetContent>
-			</Sheet>
+				</CredenzaContent>
+			</Credenza>
 		</>
 	);
 }

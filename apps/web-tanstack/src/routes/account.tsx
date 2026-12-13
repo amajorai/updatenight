@@ -10,11 +10,11 @@ import {
 	CardTitle,
 } from "@updatenight/ui/components/card";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { Input } from "@updatenight/ui/components/input";
 import { Progress } from "@updatenight/ui/components/progress";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
@@ -317,8 +317,8 @@ function AccountPage() {
 				<CardContent>
 					<div className="flex items-start gap-4">
 						{/* Avatar with dropdown */}
-						<DropdownMenu>
-							<DropdownMenuTrigger
+						<DropDrawer>
+							<DropDrawerTrigger
 								className="shrink-0 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								disabled={avatarUploading}
 							>
@@ -334,21 +334,21 @@ function AccountPage() {
 										</div>
 									)}
 								</div>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="start">
-								<DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+							</DropDrawerTrigger>
+							<DropDrawerContent align="start">
+								<DropDrawerItem onClick={() => fileInputRef.current?.click()}>
 									Change avatar
-								</DropdownMenuItem>
+								</DropDrawerItem>
 								{localImage && (
-									<DropdownMenuItem
+									<DropDrawerItem
 										className="text-destructive focus:text-destructive"
 										onClick={handleAvatarRemove}
 									>
 										Remove avatar
-									</DropdownMenuItem>
+									</DropDrawerItem>
 								)}
-							</DropdownMenuContent>
-						</DropdownMenu>
+							</DropDrawerContent>
+						</DropDrawer>
 
 						{/* Profile fields */}
 						<div className="flex-1">

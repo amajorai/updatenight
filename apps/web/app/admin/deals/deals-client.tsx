@@ -13,7 +13,7 @@ import { getDataGridSelectColumn } from "@updatenight/ui/components/data-grid/da
 import { DataGridSortMenu } from "@updatenight/ui/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@updatenight/ui/components/data-grid/data-grid-view-menu";
 import { DataGridFilterMenu } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-menu";
-import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
+import { DropDrawerItem } from "@updatenight/ui/components/drop-drawer";
 import { EmptyState } from "@updatenight/ui/components/empty";
 import {
 	NativeSelect,
@@ -327,15 +327,15 @@ export function AdminDealsClient({
 			}
 			return (
 				<>
-					<DropdownMenuItem onClick={() => runBulk("publish", [row._id])}>
+					<DropDrawerItem onClick={() => runBulk("publish", [row._id])}>
 						Publish
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => runBulk("draft", [row._id])}>
+					</DropDrawerItem>
+					<DropDrawerItem onClick={() => runBulk("draft", [row._id])}>
 						Reject to draft
-					</DropdownMenuItem>
-					<DropdownMenuItem onClick={() => runBulk("expired", [row._id])}>
+					</DropDrawerItem>
+					<DropDrawerItem onClick={() => runBulk("expired", [row._id])}>
 						Reject as expired
-					</DropdownMenuItem>
+					</DropDrawerItem>
 				</>
 			);
 		},

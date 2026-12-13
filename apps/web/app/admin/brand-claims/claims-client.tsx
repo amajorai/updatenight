@@ -12,7 +12,7 @@ import { getDataGridSelectColumn } from "@updatenight/ui/components/data-grid/da
 import { DataGridSortMenu } from "@updatenight/ui/components/data-grid/data-grid-sort-menu";
 import { DataGridViewMenu } from "@updatenight/ui/components/data-grid/data-grid-view-menu";
 import { DataGridFilterMenu } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-menu";
-import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
+import { DropDrawerItem } from "@updatenight/ui/components/drop-drawer";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import { useCallback } from "react";
 import { toast } from "sonner";
@@ -148,7 +148,7 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 				<>
 					{row.status === "pending" && (
 						<>
-							<DropdownMenuItem
+							<DropDrawerItem
 								onClick={async () => {
 									patchCache((prev) =>
 										prev.map((c) =>
@@ -165,8 +165,8 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 								}}
 							>
 								Approve
-							</DropdownMenuItem>
-							<DropdownMenuItem
+							</DropDrawerItem>
+							<DropDrawerItem
 								onClick={async () => {
 									patchCache((prev) =>
 										prev.map((c) =>
@@ -184,7 +184,7 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 								variant="destructive"
 							>
 								Reject
-							</DropdownMenuItem>
+							</DropDrawerItem>
 						</>
 					)}
 				</>

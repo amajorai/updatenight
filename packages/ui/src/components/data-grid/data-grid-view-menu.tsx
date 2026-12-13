@@ -12,10 +12,10 @@ import {
 	CommandList,
 } from "@updatenight/ui/components/command";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerContent,
+	PopoverDrawerTrigger,
+} from "@updatenight/ui/components/popover-drawer";
 import { getDataGridColumnLabel } from "@updatenight/ui/lib/data-grid/column-label";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Settings2 } from "lucide-react";
@@ -23,7 +23,7 @@ import { Check, Settings2 } from "lucide-react";
 import * as React from "react";
 
 interface DataGridViewMenuProps<TData>
-	extends React.ComponentProps<typeof PopoverContent> {
+	extends React.ComponentProps<typeof PopoverDrawerContent> {
 	disabled?: boolean;
 	table: Table<TData>;
 }
@@ -48,8 +48,8 @@ export function DataGridViewMenu<TData>({
 	);
 
 	return (
-		<Popover>
-			<PopoverTrigger
+		<PopoverDrawer>
+			<PopoverDrawerTrigger
 				render={
 					<Button
 						aria-label="Toggle columns"
@@ -64,8 +64,8 @@ export function DataGridViewMenu<TData>({
 			>
 				<Settings2 className="text-muted-foreground" />
 				View
-			</PopoverTrigger>
-			<PopoverContent
+			</PopoverDrawerTrigger>
+			<PopoverDrawerContent
 				align="end"
 				className={cn("w-44 p-0", className)}
 				dir={dir}
@@ -97,7 +97,7 @@ export function DataGridViewMenu<TData>({
 						</CommandGroup>
 					</CommandList>
 				</Command>
-			</PopoverContent>
-		</Popover>
+			</PopoverDrawerContent>
+		</PopoverDrawer>
 	);
 }

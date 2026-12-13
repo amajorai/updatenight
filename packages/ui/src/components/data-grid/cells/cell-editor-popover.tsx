@@ -1,10 +1,10 @@
 "use client";
 
 import {
-	Popover,
-	PopoverAnchor,
-	PopoverContent,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerAnchor,
+	PopoverDrawerContent,
+} from "@updatenight/ui/components/popover-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
 import type * as React from "react";
 
@@ -16,7 +16,10 @@ export function getCellEditorSideOffset(
 }
 
 interface CellEditorPopoverProps
-	extends Omit<React.ComponentProps<typeof PopoverContent>, "sideOffset"> {
+	extends Omit<
+		React.ComponentProps<typeof PopoverDrawerContent>,
+		"sideOffset"
+	> {
 	containerRef: React.RefObject<HTMLElement | null>;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
@@ -32,9 +35,9 @@ export function CellEditorPopover({
 	...contentProps
 }: CellEditorPopoverProps) {
 	return (
-		<Popover onOpenChange={onOpenChange} open={open}>
-			<PopoverAnchor render={<div className="absolute inset-0" />} />
-			<PopoverContent
+		<PopoverDrawer onOpenChange={onOpenChange} open={open}>
+			<PopoverDrawerAnchor render={<div className="absolute inset-0" />} />
+			<PopoverDrawerContent
 				align="start"
 				className={cn("rounded-none p-0", className)}
 				data-grid-cell-editor=""
@@ -42,7 +45,7 @@ export function CellEditorPopover({
 				{...contentProps}
 			>
 				{children}
-			</PopoverContent>
-		</Popover>
+			</PopoverDrawerContent>
+		</PopoverDrawer>
 	);
 }

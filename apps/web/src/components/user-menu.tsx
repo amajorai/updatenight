@@ -2,9 +2,9 @@
 
 import { buttonVariants } from "@updatenight/ui/components/button";
 import {
-	DropdownMenu,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import {
@@ -219,13 +219,13 @@ export function AccountMenu({
 	const isAdmin = role === "admin" || role === "editor";
 
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
+		<DropDrawer>
+			<DropDrawerTrigger
 				aria-label={variant === "tab" ? undefined : "Account menu"}
 				className={TRIGGER[variant]}
 			>
 				<TriggerFace user={user} variant={variant} />
-			</DropdownMenuTrigger>
+			</DropDrawerTrigger>
 			<UserMenuContent
 				align={variant === "chip" ? "start" : "end"}
 				linkProps={(href) => ({ render: <Link href={href} /> })}
@@ -241,7 +241,7 @@ export function AccountMenu({
 				signOutLabel={signOutLabel(user)}
 				user={{ ...user, handle: user.username }}
 			/>
-		</DropdownMenu>
+		</DropDrawer>
 	);
 }
 

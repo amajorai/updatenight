@@ -82,6 +82,8 @@ export function MessageToolbar({
 			aria-label="Message actions"
 			className={cn(
 				"pointer-events-none flex items-center gap-1 pt-1 text-an-foreground-muted/70 text-xs opacity-0 transition-opacity duration-100",
+				// No hover on touch screens: the actions always show there.
+				"pointer-coarse:pointer-events-auto pointer-coarse:opacity-100",
 				heightClass,
 				alignClass,
 				hoverClass,

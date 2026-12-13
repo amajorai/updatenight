@@ -12,10 +12,10 @@ import {
 } from "@updatenight/ui/components/command";
 import { DataGridFilterInput } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-input";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerContent,
+	PopoverDrawerTrigger,
+} from "@updatenight/ui/components/popover-drawer";
 import {
 	Select,
 	SelectContent,
@@ -169,8 +169,11 @@ export function DataGridFilterItem<TData>({
 					<span className="text-muted-foreground text-sm">And</span>
 				)}
 			</div>
-			<Popover onOpenChange={setShowFieldSelector} open={showFieldSelector}>
-				<PopoverTrigger
+			<PopoverDrawer
+				onOpenChange={setShowFieldSelector}
+				open={showFieldSelector}
+			>
+				<PopoverDrawerTrigger
 					render={
 						<Button
 							aria-controls={fieldListboxId}
@@ -184,8 +187,8 @@ export function DataGridFilterItem<TData>({
 				>
 					<span className="truncate">{columnLabels.get(filter.id)}</span>
 					<ChevronsUpDown className="opacity-50" />
-				</PopoverTrigger>
-				<PopoverContent
+				</PopoverDrawerTrigger>
+				<PopoverDrawerContent
 					align="start"
 					className="w-40 p-0"
 					dir={dir}
@@ -233,8 +236,8 @@ export function DataGridFilterItem<TData>({
 							</CommandGroup>
 						</CommandList>
 					</Command>
-				</PopoverContent>
-			</Popover>
+				</PopoverDrawerContent>
+			</PopoverDrawer>
 			<Select
 				onOpenChange={setShowOperatorSelector}
 				onValueChange={onOperatorChange}

@@ -8,13 +8,13 @@ import type {
 	Table,
 } from "@tanstack/react-table";
 import {
-	DropdownMenu,
-	DropdownMenuCheckboxItem,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerCheckboxItem,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerSeparator,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import {
 	Tooltip,
 	TooltipContent,
@@ -35,7 +35,7 @@ import {
 import * as React from "react";
 
 interface DataGridColumnHeaderProps<TData, TValue>
-	extends React.ComponentProps<typeof DropdownMenuTrigger> {
+	extends React.ComponentProps<typeof DropDrawerTrigger> {
 	header: Header<TData, TValue>;
 	table: Table<TData>;
 }
@@ -118,8 +118,8 @@ export function DataGridColumnHeader<TData, TValue>({
 
 	return (
 		<>
-			<DropdownMenu modal={false}>
-				<DropdownMenuTrigger
+			<DropDrawer modal={false}>
+				<DropDrawerTrigger
 					className={cn(
 						"flex size-full items-center justify-between gap-2 p-2 text-sm hover:bg-accent/40 data-[state=open]:bg-accent/40 [&_svg]:size-4",
 						isAnyColumnResizing && "pointer-events-none",
@@ -144,88 +144,88 @@ export function DataGridColumnHeader<TData, TValue>({
 						<span className="truncate">{label}</span>
 					</div>
 					<ChevronDownIcon className="shrink-0 text-muted-foreground" />
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="start" className="w-60" sideOffset={0}>
+				</DropDrawerTrigger>
+				<DropDrawerContent align="start" className="w-60" sideOffset={0}>
 					{column.getCanSort() && (
 						<>
-							<DropdownMenuCheckboxItem
+							<DropDrawerCheckboxItem
 								checked={column.getIsSorted() === "asc"}
 								className="relative ltr:pr-8 ltr:pl-2 rtl:pr-2 rtl:pl-8 [&>span:first-child]:ltr:right-2 [&>span:first-child]:ltr:left-auto [&>span:first-child]:rtl:right-auto [&>span:first-child]:rtl:left-2 [&_svg]:text-muted-foreground"
 								onClick={() => onSortingChange("asc")}
 							>
 								<ChevronUpIcon />
 								Sort asc
-							</DropdownMenuCheckboxItem>
-							<DropdownMenuCheckboxItem
+							</DropDrawerCheckboxItem>
+							<DropDrawerCheckboxItem
 								checked={column.getIsSorted() === "desc"}
 								className="relative ltr:pr-8 ltr:pl-2 rtl:pr-2 rtl:pl-8 [&>span:first-child]:ltr:right-2 [&>span:first-child]:ltr:left-auto [&>span:first-child]:rtl:right-auto [&>span:first-child]:rtl:left-2 [&_svg]:text-muted-foreground"
 								onClick={() => onSortingChange("desc")}
 							>
 								<ChevronDownIcon />
 								Sort desc
-							</DropdownMenuCheckboxItem>
+							</DropDrawerCheckboxItem>
 							{column.getIsSorted() && (
-								<DropdownMenuItem onClick={onSortRemove}>
+								<DropDrawerItem onClick={onSortRemove}>
 									<XIcon />
 									Remove sort
-								</DropdownMenuItem>
+								</DropDrawerItem>
 							)}
 						</>
 					)}
 					{column.getCanPin() && (
 						<>
-							{column.getCanSort() && <DropdownMenuSeparator />}
+							{column.getCanSort() && <DropDrawerSeparator />}
 
 							{isPinnedLeft ? (
-								<DropdownMenuItem
+								<DropDrawerItem
 									className="[&_svg]:text-muted-foreground"
 									onClick={onUnpin}
 								>
 									<PinOffIcon />
 									Unpin from left
-								</DropdownMenuItem>
+								</DropDrawerItem>
 							) : (
-								<DropdownMenuItem
+								<DropDrawerItem
 									className="[&_svg]:text-muted-foreground"
 									onClick={onLeftPin}
 								>
 									<PinIcon />
 									Pin to left
-								</DropdownMenuItem>
+								</DropDrawerItem>
 							)}
 							{isPinnedRight ? (
-								<DropdownMenuItem
+								<DropDrawerItem
 									className="[&_svg]:text-muted-foreground"
 									onClick={onUnpin}
 								>
 									<PinOffIcon />
 									Unpin from right
-								</DropdownMenuItem>
+								</DropDrawerItem>
 							) : (
-								<DropdownMenuItem
+								<DropDrawerItem
 									className="[&_svg]:text-muted-foreground"
 									onClick={onRightPin}
 								>
 									<PinIcon />
 									Pin to right
-								</DropdownMenuItem>
+								</DropDrawerItem>
 							)}
 						</>
 					)}
 					{column.getCanHide() && (
 						<>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem
+							<DropDrawerSeparator />
+							<DropDrawerItem
 								className="[&_svg]:text-muted-foreground"
 								onClick={() => column.toggleVisibility(false)}
 							>
 								<EyeOffIcon />
 								Hide column
-							</DropdownMenuItem>
+							</DropDrawerItem>
 						</>
 					)}
-				</DropdownMenuContent>
-			</DropdownMenu>
+				</DropDrawerContent>
+			</DropDrawer>
 			{header.column.getCanResize() && (
 				<DataGridColumnResizer header={header} label={label} table={table} />
 			)}

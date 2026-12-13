@@ -1,10 +1,10 @@
 "use client";
 
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { EntryBadge } from "@updatenight/ui/components/entry-badge";
 import {
 	EntryCard,
@@ -142,19 +142,19 @@ function CardMenu({
 	feedback?: CardFeedback;
 }) {
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
+		<DropDrawer>
+			<DropDrawerTrigger
 				aria-label={`More actions for ${entry.name}`}
 				className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground/10"
 				data-feedback-trigger={feedback?.triggerKey}
 			>
 				<MoreHorizontal aria-hidden="true" className="size-4" />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className={feedback ? "w-60" : "w-48"}>
+			</DropDrawerTrigger>
+			<DropDrawerContent align="end" className={feedback ? "w-60" : "w-48"}>
 				<CardStackMenuItems entry={entry} />
 				{feedback && <CardFeedbackItems feedback={feedback} />}
-			</DropdownMenuContent>
-		</DropdownMenu>
+			</DropDrawerContent>
+		</DropDrawer>
 	);
 }
 

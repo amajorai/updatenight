@@ -1,10 +1,10 @@
 "use client";
 
 import {
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerSeparator,
+} from "@updatenight/ui/components/drop-drawer";
 import { ThemePicker } from "@updatenight/ui/components/theme-picker";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import {
@@ -135,14 +135,14 @@ export function UserMenuContent<THref extends string>({
 	};
 }) {
 	return (
-		<DropdownMenuContent
+		<DropDrawerContent
 			align={align}
 			className={className}
 			side={side}
 			sideOffset={sideOffset}
 		>
 			{profileHref !== undefined && (
-				<DropdownMenuItem
+				<DropDrawerItem
 					className="cursor-pointer gap-2.5 py-2"
 					{...linkProps(profileHref)}
 				>
@@ -159,15 +159,13 @@ export function UserMenuContent<THref extends string>({
 							{user.handle ? `@${user.handle}` : user.email}
 						</p>
 					</div>
-				</DropdownMenuItem>
+				</DropDrawerItem>
 			)}
 			{sections.map((section, index) => (
 				<Fragment key={section.map((item) => item.label).join(" ")}>
-					{(index > 0 || profileHref !== undefined) && (
-						<DropdownMenuSeparator />
-					)}
+					{(index > 0 || profileHref !== undefined) && <DropDrawerSeparator />}
 					{section.map((item) => (
-						<DropdownMenuItem
+						<DropDrawerItem
 							className={itemClass}
 							key={item.label}
 							{...rowProps(item, linkProps)}
@@ -178,21 +176,21 @@ export function UserMenuContent<THref extends string>({
 								}
 							/>
 							{item.label}
-						</DropdownMenuItem>
+						</DropDrawerItem>
 					))}
 				</Fragment>
 			))}
-			<DropdownMenuSeparator />
+			<DropDrawerSeparator />
 			<ThemePicker />
-			<DropdownMenuSeparator />
-			<DropdownMenuItem
+			<DropDrawerSeparator />
+			<DropDrawerItem
 				className={itemClass}
 				onClick={onSignOut}
 				variant="destructive"
 			>
 				<LogOut className="size-3.5" />
 				{signOutLabel}
-			</DropdownMenuItem>
-		</DropdownMenuContent>
+			</DropDrawerItem>
+		</DropDrawerContent>
 	);
 }

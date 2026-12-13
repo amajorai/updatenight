@@ -1,9 +1,9 @@
 "use client";
 
 import {
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawerItem,
+	DropDrawerSeparator,
+} from "@updatenight/ui/components/drop-drawer";
 import type {
 	EntryRow,
 	EntryStatusChange,
@@ -35,11 +35,11 @@ export function EntryRowMenuItems({
 }) {
 	return (
 		<>
-			<DropdownMenuItem onClick={() => actions.edit(row)}>
+			<DropDrawerItem onClick={() => actions.edit(row)}>
 				<EditIcon className="mr-2 size-3.5" />
 				Edit full form
-			</DropdownMenuItem>
-			<DropdownMenuItem onClick={() => actions.openRequests(row)}>
+			</DropDrawerItem>
+			<DropDrawerItem onClick={() => actions.openRequests(row)}>
 				<FlagIcon className="mr-2 size-3.5" />
 				Update requests
 				{row.pendingRequests > 0 && (
@@ -47,34 +47,31 @@ export function EntryRowMenuItems({
 						{row.pendingRequests}
 					</span>
 				)}
-			</DropdownMenuItem>
-			<DropdownMenuItem
+			</DropDrawerItem>
+			<DropDrawerItem
 				disabled={row.status === "published"}
 				onClick={() => actions.setStatus(row._id, "published")}
 			>
 				<CheckCircleIcon className="mr-2 size-3.5" />
 				Publish
-			</DropdownMenuItem>
-			<DropdownMenuItem
+			</DropDrawerItem>
+			<DropDrawerItem
 				disabled={row.status === "archived"}
 				onClick={() => actions.setStatus(row._id, "archived")}
 			>
 				<ArchiveIcon className="mr-2 size-3.5" />
 				Archive
-			</DropdownMenuItem>
-			<DropdownMenuItem onClick={() => actions.process(row._id)}>
+			</DropDrawerItem>
+			<DropDrawerItem onClick={() => actions.process(row._id)}>
 				<BotIcon className="mr-2 size-3.5" />
 				Process AI
-			</DropdownMenuItem>
-			<DropdownMenuSeparator />
-			<DropdownMenuItem
-				onClick={() => actions.remove(row)}
-				variant="destructive"
-			>
+			</DropDrawerItem>
+			<DropDrawerSeparator />
+			<DropDrawerItem onClick={() => actions.remove(row)} variant="destructive">
 				<TrashIcon className="mr-2 size-3.5" />
 				Delete
-			</DropdownMenuItem>
-			<DropdownMenuSeparator />
+			</DropDrawerItem>
+			<DropDrawerSeparator />
 		</>
 	);
 }

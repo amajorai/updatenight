@@ -1,6 +1,6 @@
 "use client";
 
-import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
+import { DropDrawerItem } from "@updatenight/ui/components/drop-drawer";
 import { Blocks, Check, ExternalLink } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -43,14 +43,14 @@ export function CardStackMenuItems({ entry }: { entry: DiscoveryEntry }) {
 
 	return (
 		<>
-			<DropdownMenuItem
+			<DropDrawerItem
 				disabled={!hydrated || (full && !inStack)}
 				onClick={toggle}
 			>
 				{inStack ? <Check aria-hidden="true" /> : <Blocks aria-hidden="true" />}
 				{stackLabel}
-			</DropdownMenuItem>
-			<DropdownMenuItem
+			</DropDrawerItem>
+			<DropDrawerItem
 				render={
 					<a href={item.href} rel="noopener" target="_blank">
 						<ExternalLink aria-hidden="true" />

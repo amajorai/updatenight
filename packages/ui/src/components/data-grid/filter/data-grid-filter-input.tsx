@@ -6,10 +6,10 @@ import { Calendar } from "@updatenight/ui/components/calendar";
 import { DataGridFilterSelectInput } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-select-input";
 import { Input } from "@updatenight/ui/components/input";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerContent,
+	PopoverDrawerTrigger,
+} from "@updatenight/ui/components/popover-drawer";
 import { useDebouncedCallback } from "@updatenight/ui/hooks/use-debounced-callback";
 import type { FilterOperator } from "@updatenight/ui/lib/data-grid/types";
 import { formatDate } from "@updatenight/ui/lib/format";
@@ -166,8 +166,11 @@ export function DataGridFilterInput<TData>({
 			}
 
 			return (
-				<Popover onOpenChange={setShowValueSelector} open={showValueSelector}>
-					<PopoverTrigger
+				<PopoverDrawer
+					onOpenChange={setShowValueSelector}
+					open={showValueSelector}
+				>
+					<PopoverDrawerTrigger
 						render={
 							<Button
 								aria-controls={inputListboxId}
@@ -184,8 +187,8 @@ export function DataGridFilterInput<TData>({
 					>
 						<CalendarIcon />
 						<span className="truncate">{displayValue}</span>
-					</PopoverTrigger>
-					<PopoverContent
+					</PopoverDrawerTrigger>
+					<PopoverDrawerContent
 						align="start"
 						className="w-auto p-0"
 						dir={dir}
@@ -207,8 +210,8 @@ export function DataGridFilterInput<TData>({
 							}}
 							selected={calendarSelected}
 						/>
-					</PopoverContent>
-				</Popover>
+					</PopoverDrawerContent>
+				</PopoverDrawer>
 			);
 		}
 
@@ -218,8 +221,11 @@ export function DataGridFilterInput<TData>({
 				: undefined;
 
 		return (
-			<Popover onOpenChange={setShowValueSelector} open={showValueSelector}>
-				<PopoverTrigger
+			<PopoverDrawer
+				onOpenChange={setShowValueSelector}
+				open={showValueSelector}
+			>
+				<PopoverDrawerTrigger
 					render={
 						<Button
 							aria-controls={inputListboxId}
@@ -240,8 +246,8 @@ export function DataGridFilterInput<TData>({
 							? formatDate(dateValue, { month: "short" })
 							: "Pick a date"}
 					</span>
-				</PopoverTrigger>
-				<PopoverContent
+				</PopoverDrawerTrigger>
+				<PopoverDrawerContent
 					align="start"
 					className="w-auto p-0"
 					dir={dir}
@@ -259,8 +265,8 @@ export function DataGridFilterInput<TData>({
 						}}
 						selected={dateValue}
 					/>
-				</PopoverContent>
-			</Popover>
+				</PopoverDrawerContent>
+			</PopoverDrawer>
 		);
 	}
 

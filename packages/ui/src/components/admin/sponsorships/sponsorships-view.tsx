@@ -16,7 +16,7 @@ import {
 	type SponsorshipRow,
 } from "@updatenight/ui/components/admin/sponsorships/sponsorships-columns";
 import { Badge } from "@updatenight/ui/components/badge";
-import { DropdownMenuItem } from "@updatenight/ui/components/dropdown-menu";
+import { DropDrawerItem } from "@updatenight/ui/components/drop-drawer";
 import { useAdminGrid } from "@updatenight/ui/hooks/admin/use-admin-grid";
 import { useAdminRows } from "@updatenight/ui/hooks/admin/use-admin-rows";
 import { useBulkRunner } from "@updatenight/ui/hooks/admin/use-bulk-runner";
@@ -120,13 +120,13 @@ export function SponsorshipsView({
 		return (
 			<>
 				{approve && (
-					<DropdownMenuItem onClick={() => approve([row._id])}>
+					<DropDrawerItem onClick={() => approve([row._id])}>
 						Approve
-					</DropdownMenuItem>
+					</DropDrawerItem>
 				)}
-				<DropdownMenuItem onClick={() => cancel([row._id])}>
+				<DropDrawerItem onClick={() => cancel([row._id])}>
 					Cancel
-				</DropdownMenuItem>
+				</DropDrawerItem>
 			</>
 		);
 	}

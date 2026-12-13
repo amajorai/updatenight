@@ -2,9 +2,9 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { env } from "@updatenight/env/web";
 import { Button } from "@updatenight/ui/components/button";
 import {
-	DropdownMenu,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { Skeleton } from "@updatenight/ui/components/skeleton";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import {
@@ -98,19 +98,19 @@ export default function UserMenu({
 	const isAdmin = role === "admin" || role === "editor";
 
 	return (
-		<DropdownMenu>
+		<DropDrawer>
 			{variant === "nav" ? (
-				<DropdownMenuTrigger className="flex flex-1 items-center justify-center py-4 text-foreground/40 outline-none transition-colors hover:text-foreground">
+				<DropDrawerTrigger className="flex flex-1 items-center justify-center py-4 text-foreground/40 outline-none transition-colors hover:text-foreground">
 					<UserAvatar
 						className="h-5 w-5"
 						image={session.user.image}
 						name={session.user.name}
 					/>
-				</DropdownMenuTrigger>
+				</DropDrawerTrigger>
 			) : (
-				<DropdownMenuTrigger className="cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring">
+				<DropDrawerTrigger className="cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring">
 					<UserAvatar image={session.user.image} name={session.user.name} />
-				</DropdownMenuTrigger>
+				</DropDrawerTrigger>
 			)}
 			<UserMenuContent<MenuHref>
 				className="w-56 p-1.5"
@@ -121,6 +121,6 @@ export default function UserMenu({
 				signOutLabel="Sign Out"
 				user={session.user}
 			/>
-		</DropdownMenu>
+		</DropDrawer>
 	);
 }

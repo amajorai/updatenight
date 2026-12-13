@@ -2,10 +2,10 @@
 
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@updatenight/ui/components/popover";
+	PopoverDrawer,
+	PopoverDrawerContent,
+	PopoverDrawerTrigger,
+} from "@updatenight/ui/components/popover-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
 import { FolderPlusIcon, HeartIcon, SparklesIcon, XIcon } from "lucide-react";
 import Link from "next/link";
@@ -313,9 +313,9 @@ export function SavePopover({
 	const limited = Boolean(pendingSync) || !online;
 
 	return (
-		<Popover onOpenChange={handleOpenChange} open={open}>
+		<PopoverDrawer onOpenChange={handleOpenChange} open={open}>
 			{/* Always visible at rest, so touch and keyboard users can reach Save. */}
-			<PopoverTrigger
+			<PopoverDrawerTrigger
 				aria-label={saved ? "Saved. Manage folders" : "Save to library"}
 				className={cn(
 					"inline-flex shrink-0 items-center justify-center rounded-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
@@ -339,11 +339,14 @@ export function SavePopover({
 				) : (
 					<HeartIcon aria-hidden="true" className={iconSize} />
 				)}
-			</PopoverTrigger>
+			</PopoverDrawerTrigger>
 
-			<PopoverContent
+			<PopoverDrawerContent
 				align="start"
+				aria-label={saved ? "Added to Saved" : "Add to Saved"}
 				className="w-64 rounded-xl p-0"
+				// On phones the rows bring their own padding and lines.
+				drawerClassName="gap-0 px-2"
 				onClick={(e) => e.stopPropagation()}
 				side="bottom"
 				sideOffset={6}
@@ -478,7 +481,7 @@ export function SavePopover({
 						)}
 					</div>
 				)}
-			</PopoverContent>
-		</Popover>
+			</PopoverDrawerContent>
+		</PopoverDrawer>
 	);
 }

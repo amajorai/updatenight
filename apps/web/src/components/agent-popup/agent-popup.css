@@ -220,21 +220,6 @@
 	background: color-mix(in oklch, var(--un-agent-success) 16%, transparent);
 }
 
-/* Phone sheet: the site's floating Drawer, 22px corners and a 36 by 4px
-   grab handle in the muted fill. */
-.un-agent-sheet > div:first-child {
-	width: 36px;
-	height: 4px;
-	margin-top: 8px;
-	margin-bottom: 0;
-	background: var(--muted);
-}
-
-.un-agent-sheet::before {
-	background: var(--popover);
-	box-shadow: 0 0 0 1px var(--un-agent-ring);
-}
-
 @media (prefers-reduced-motion: reduce) {
 	.un-agent-launcher,
 	.un-agent-launcher-icon > svg,

@@ -1,11 +1,11 @@
 "use client";
 
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerTrigger,
+} from "@updatenight/ui/components/drop-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowDownWideNarrow, Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
@@ -37,8 +37,8 @@ export function DirectorySortMenu({
 		return null;
 	}
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
+		<DropDrawer>
+			<DropDrawerTrigger
 				aria-label={`Sort: ${chosen.label}`}
 				className={cn(
 					"group/sort inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-frame pr-3 pl-3.5 font-medium text-[14px] text-foreground outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-frame-hover",
@@ -54,12 +54,12 @@ export function DirectorySortMenu({
 					aria-hidden="true"
 					className="size-3.5 text-foreground/45 transition-transform duration-200 group-aria-expanded/sort:rotate-180"
 				/>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-56 bg-popover/90">
+			</DropDrawerTrigger>
+			<DropDrawerContent align="end" className="w-56 bg-popover/90">
 				{options.map((option) => {
 					const on = option.value === chosen.value;
 					return (
-						<DropdownMenuItem
+						<DropDrawerItem
 							key={option.value}
 							render={
 								<Link
@@ -71,10 +71,10 @@ export function DirectorySortMenu({
 						>
 							{option.label}
 							{on && <Check aria-hidden="true" className="ml-auto" />}
-						</DropdownMenuItem>
+						</DropDrawerItem>
 					);
 				})}
-			</DropdownMenuContent>
-		</DropdownMenu>
+			</DropDrawerContent>
+		</DropDrawer>
 	);
 }
