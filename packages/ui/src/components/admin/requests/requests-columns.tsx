@@ -1,17 +1,45 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import type {
+	ToolRequestAiReview,
+	ToolRequestDraft,
+	ToolRequestKind,
+	ToolRequestMatch,
+} from "@updatenight/types/tool-request";
+import {
+	KIND_LABELS,
+	VERDICT_CLASSES,
+	verdictLabel,
+} from "@updatenight/ui/lib/admin/tool-requests";
 
 export interface ToolRequestRow {
 	_id: string;
+	aiReview?: ToolRequestAiReview | null;
 	createdAt: string;
+	decidedAt?: string | null;
+	draft?: ToolRequestDraft | null;
+	/** The entry an approval created. */
+	entry?: ToolRequestMatch | null;
+	kind?: ToolRequestKind;
+	/** A listed entry with the same address or name. */
+	match?: ToolRequestMatch | null;
+	name?: string;
 	note?: string;
 	ogDescription?: string;
 	ogImage?: string;
 	ogTitle?: string;
 	orgId?: string;
+	priority?: boolean;
 	publisherName?: string;
+	rejectionReason?: string | null;
+	requester?: { email: string; name: string } | null;
 	status: string;
 	url: string;
 	userId?: string;
+}
+
+/** The name an admin knows a request by. */
+export function requestTitle(row: ToolRequestRow): string {
+	return row.draft?.name || row.name || row.ogTitle || row.url;
 }
 
 /** Columns of the tool requests grid, after the select column. */
@@ -24,67 +52,110 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 			cell: {
 				variant: "select",
 				options: [
-					{ value: "pending", label: "Pending" },
+					{ value: "pending", label: "Waiting" },
+					{ value: "approved", label: "Approved" },
+					{ value: "rejected", label: "Rejected" },
 					{ value: "reviewed", label: "Reviewed" },
 				],
 			},
 		},
 	},
 	{
-		accessorKey: "publisherName",
-		header: "Publisher",
-		size: 140,
+		id: "ai",
+		accessorFn: (row) => verdictLabel(row.aiReview),
+		header: "AI check",
+		size: 130,
+		cell: ({ row }) => {
+			const review = row.original.aiReview;
+			const verdict = review?.state === "done" ? review.verdict : undefined;
+			return (
+				<span className="block truncate px-2">
+					<span
+						className={`whitespace-nowrap rounded-full px-1.5 py-0.5 font-medium text-xs ${verdict ? VERDICT_CLASSES[verdict] : "bg-foreground/10 text-muted-foreground"}`}
+					>
+						{verdictLabel(review)}
+					</span>
+				</span>
+			);
+		},
+	},
+	{
+		id: "title",
+		accessorFn: requestTitle,
+		header: "Name",
+		size: 200,
 		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
-				{(getValue() as string | undefined) ?? "None"}
+			<span className="block truncate px-2 text-sm">
+				{getValue() as string}
 			</span>
 		),
 	},
 	{
-		accessorKey: "ogTitle",
-		header: "Title",
-		size: 220,
-		cell: ({ getValue, row }) => (
-			<span className="px-2 text-sm">
-				{(getValue() as string | undefined) ?? row.original.url}
+		id: "kind",
+		accessorFn: (row) => KIND_LABELS[row.draft?.kind ?? row.kind ?? "tool"],
+		header: "Type",
+		size: 110,
+		cell: ({ getValue }) => (
+			<span className="block truncate px-2 text-muted-foreground text-xs">
+				{getValue() as string}
 			</span>
 		),
 	},
 	{
 		accessorKey: "url",
 		header: "URL",
-		size: 260,
+		size: 240,
 		meta: { cell: { variant: "url" } },
+	},
+	{
+		id: "reason",
+		accessorFn: (row) => row.aiReview?.reason ?? "",
+		header: "AI reason",
+		size: 280,
+		cell: ({ getValue }) => (
+			<span className="block truncate px-2 text-muted-foreground text-xs">
+				{(getValue() as string) || "None"}
+			</span>
+		),
+	},
+	{
+		id: "requester",
+		accessorFn: (row) =>
+			row.requester?.name || row.requester?.email || row.userId || "",
+		header: "Asked by",
+		size: 150,
+		cell: ({ getValue }) => (
+			<span className="block truncate px-2 text-muted-foreground text-xs">
+				{(getValue() as string) || "None"}
+			</span>
+		),
+	},
+	{
+		accessorKey: "publisherName",
+		header: "Publisher",
+		size: 140,
+		cell: ({ getValue }) => (
+			<span className="block truncate px-2 text-muted-foreground text-xs">
+				{(getValue() as string | undefined) ?? "None"}
+			</span>
+		),
 	},
 	{
 		accessorKey: "note",
 		header: "Note",
 		size: 200,
 		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
+			<span className="block truncate px-2 text-muted-foreground text-xs">
 				{(getValue() as string | undefined) ?? "None"}
 			</span>
 		),
-	},
-	{
-		accessorKey: "userId",
-		header: "User",
-		size: 110,
-		cell: ({ getValue }) => {
-			const userId = getValue() as string | undefined;
-			return (
-				<span className="px-2 text-muted-foreground text-xs tabular-nums">
-					{userId ? userId.slice(-8) : "None"}
-				</span>
-			);
-		},
 	},
 	{
 		accessorKey: "createdAt",
 		header: "Submitted",
 		size: 130,
 		cell: ({ getValue }) => (
-			<span className="px-2 text-muted-foreground text-xs">
+			<span className="block truncate px-2 text-muted-foreground text-xs">
 				{new Date(getValue() as string).toLocaleString()}
 			</span>
 		),

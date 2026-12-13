@@ -47,6 +47,8 @@ export const NEWS_BULK_MUTATIONS = {
 };
 export const TOOL_REQUEST_REVIEW_PATH =
 	/^\/api\/tool-requests\/admin\/([^/]+)\/reviewed$/;
+export const TOOL_REQUEST_DECISION_PATH =
+	/^\/api\/tool-requests\/admin\/([^/]+)\/(approve|reject|reopen|draft|ai-review)$/;
 export const ADMIN_CLAIM_ACTION_PATH =
 	/^\/api\/admin\/brand-claims\/([^/]+)\/(approve|reject)$/;
 export const PUBLIC_EVENT_DETAIL_PATH = /^\/api\/community\/events\/([^/]+)$/;
