@@ -74,7 +74,6 @@ export interface NewsletterApi {
 	/** The newsletter page itself, for the way back from an issue. */
 	overviewHref: string;
 	removeSubscriber: (id: string) => Promise<NewsletterWriteResult>;
-	sendNow: (id: string) => Promise<NewsletterWriteResult>;
 	sendTest: (id: string) => Promise<NewsletterWriteResult>;
 	subscribers: (query: SubscriberQuery) => Promise<SubscriberPage>;
 }

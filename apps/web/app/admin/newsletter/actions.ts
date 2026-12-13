@@ -89,14 +89,6 @@ export async function sendNewsletterTest(
 	);
 }
 
-export async function sendNewsletterIssue(
-	id: string
-): Promise<NewsletterWriteResult> {
-	return await runAction("The send did not start", () =>
-		adminApiJson(issuePath(id, "send"), jsonInit("POST"))
-	);
-}
-
 export async function haltNewsletterIssue(
 	id: string
 ): Promise<NewsletterWriteResult> {

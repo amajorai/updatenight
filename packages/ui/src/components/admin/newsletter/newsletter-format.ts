@@ -343,16 +343,6 @@ export const REBUILD_NOTES: Record<DraftStatus, string> = {
 		"Too few new tools and stories, so the issue was stored as skipped and will not go out.",
 };
 
-/** The toast of a send that did not start, with the server's reason. */
-export function sendRefusal(reason: string | undefined): string {
-	const lead = "The send did not start.";
-	const text = reason?.trim() ?? "";
-	if (!text || text.startsWith(lead.slice(0, -1))) {
-		return text ? asSentence(text) : lead;
-	}
-	return `${lead} ${asSentence(text)}`;
-}
-
 /**
  * What a test email is while the public pages are off: made exactly like a
  * reader's, so its view in browser and settings links open those pages.

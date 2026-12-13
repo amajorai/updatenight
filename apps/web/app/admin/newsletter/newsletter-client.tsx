@@ -19,7 +19,6 @@ import {
 	importNewsletterWaitlist,
 	makeNewsletterDraft,
 	removeNewsletterSubscriber,
-	sendNewsletterIssue,
 	sendNewsletterTest,
 } from "./actions";
 
@@ -71,7 +70,6 @@ const newsletterApi: NewsletterApi = {
 	overview: fetchNewsletterOverview,
 	overviewHref: PAGE,
 	removeSubscriber: removeNewsletterSubscriber,
-	sendNow: sendNewsletterIssue,
 	sendTest: sendNewsletterTest,
 	subscribers: fetchNewsletterSubscribers,
 };

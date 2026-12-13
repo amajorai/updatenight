@@ -1,8 +1,9 @@
 /**
  * Admin routes of the newsletter: the numbers, the issues (read, edit a
- * draft, test, send, stop), the readers (list, remove, export) and the
- * imports (admin-newsletter-import.ts). Mounted under the admin router,
- * which checks the admin role. Every change writes an AuditLog row.
+ * draft, test, stop), the readers (list, remove, export) and the imports
+ * (admin-newsletter-import.ts). Mounted under the admin router, which
+ * checks the admin role. Every change writes an AuditLog row. No route
+ * sends an issue to readers: only the schedule does (scheduler.ts).
  */
 import { zValidator } from "@hono/zod-validator";
 import { isObjectId } from "@updatenight/db/object-id";
@@ -262,24 +263,6 @@ adminNewsletter.post("/newsletter/issues/:id/test", idParam, async (c) => {
 			to: to === undefined ? "admin" : "internal",
 		});
 		return c.json({ ok: true, providerId });
-	} catch (error) {
-		return await sendErrorAnswer(c, error);
-	}
-});
-
-adminNewsletter.post("/newsletter/issues/:id/send", idParam, async (c) => {
-	const { id } = c.req.valid("param");
-	if (!(await knownIssue(id))) {
-		return notFound(c);
-	}
-	const { startIssueSend } = await import("@updatenight/scraper");
-	try {
-		const result = await startIssueSend(id);
-		if (!result.started) {
-			return c.json({ error: result.reason ?? "The send did not start" }, 409);
-		}
-		await audit(c, "issue.send", id);
-		return c.json({ ok: true, started: true });
 	} catch (error) {
 		return await sendErrorAnswer(c, error);
 	}

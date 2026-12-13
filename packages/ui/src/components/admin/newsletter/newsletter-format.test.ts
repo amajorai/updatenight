@@ -24,7 +24,6 @@ import {
 	plural,
 	readerDay,
 	recentRates,
-	sendRefusal,
 	TEST_MAIL_PUBLIC_OFF,
 	topLinks,
 	weekdayName,
@@ -240,19 +239,6 @@ describe("labels", () => {
 		);
 		expect(TEST_MAIL_PUBLIC_OFF).toContain("Its unsubscribe link works.");
 		expect(TEST_MAIL_PUBLIC_OFF).not.toMatch(EM_DASH);
-	});
-
-	it("names why a send did not start", () => {
-		expect(sendRefusal("NEWSLETTER_SEND_ENABLED is not true")).toBe(
-			"The send did not start. NEWSLETTER_SEND_ENABLED is not true."
-		);
-		expect(sendRefusal("It was sent already")).toBe(
-			"The send did not start. It was sent already."
-		);
-		expect(sendRefusal("The send did not start")).toBe(
-			"The send did not start."
-		);
-		expect(sendRefusal(undefined)).toBe("The send did not start.");
 	});
 
 	it("shows the day a reader joined in the newsletter time zone", () => {

@@ -18,7 +18,6 @@ import {
 	KIND_LABEL,
 	plural,
 	REBUILD_NOTES,
-	sendRefusal,
 	TEST_MAIL_PUBLIC_OFF,
 	type IssueWords as Words,
 } from "./newsletter-format";
@@ -128,9 +127,10 @@ function WordsForm({
 }
 
 /**
- * What an admin can do with an issue: edit, test, rebuild and send a
- * draft, or stop one that is going out. `readers` is how many readers have
- * the issue's digest on, for the send dialog. `rebuildable` is false for a
+ * What an admin can do with an issue: edit, test and rebuild a draft, or
+ * stop one that is going out. Readers get a draft at its send time from the
+ * schedule (scheduler.ts); nobody sends one by hand. `readers` is how many
+ * readers have the issue's digest on. `rebuildable` is false for a
  * draft of a send that is not the next one. `publicEnabled` is false while
  * the public pages are off, and null before the overview is read.
  */
@@ -151,31 +151,6 @@ export function IssueActions({
 	const { notify } = useAdminKit();
 	const { busy, run } = useNewsletterWrite();
 	const kind = KIND_LABEL[issue.kind].toLowerCase();
-
-	async function sendNow() {
-		const audience =
-			readers === null
-				? `every reader with the ${kind} digest on`
-				: `${plural(readers, "reader")} with the ${kind} digest on`;
-		const ok = await confirm({
-			title: `Send this issue to ${readers === null ? "every reader" : plural(readers, "reader")}?`,
-			description: `"${issue.content.subject}" goes out now to ${audience}. Stop halts it part way, but emails already sent stay sent.`,
-			actionLabel: "Send now",
-		});
-		if (ok) {
-			// The server says why a send did not start; the toast names it.
-			await run(
-				"send",
-				async () => {
-					const result = await api.sendNow(issue.id);
-					return result.ok
-						? result
-						: { ok: false, error: sendRefusal(result.error) };
-				},
-				{ failure: sendRefusal(undefined), success: "Sending started" }
-			);
-		}
-	}
 
 	async function rebuild() {
 		const ok = await confirm({
@@ -251,8 +226,8 @@ export function IssueActions({
 	}
 	return (
 		<AdminSection
-			description="Only a draft can change. A test goes to your own address, with plain links that count nothing."
-			title="Edit and send"
+			description="Only a draft can change. A test goes to your own address, with plain links that count nothing. Readers get the issue from the schedule only."
+			title="Edit and test"
 		>
 			<AdminPanel>
 				<WordsForm
@@ -285,10 +260,12 @@ export function IssueActions({
 						{busy === "rebuild" ? "Rebuilding…" : "Rebuild"}
 					</Button>
 				)}
-				<Button disabled={busy !== null} onClick={sendNow} size="sm">
-					{busy === "send" ? "Starting…" : "Send now"}
-				</Button>
 			</div>
+			<p className="text-[14px] text-foreground/55">
+				{readers === null
+					? `Readers with the ${kind} digest on get it at its send time.`
+					: `${plural(readers, "reader")} with the ${kind} digest on get it at its send time.`}
+			</p>
 			{publicEnabled === false && (
 				<p className="text-[14px] text-foreground/55">{TEST_MAIL_PUBLIC_OFF}</p>
 			)}

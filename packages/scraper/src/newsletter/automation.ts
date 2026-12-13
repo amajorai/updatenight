@@ -1,8 +1,8 @@
 /**
  * How the newsletter is set and whether it may deliver right now, for the
- * admin page and for every send. Mail to readers (the digests, a send an
- * admin starts or one a restart left behind, and the confirmation emails
- * that imports queue) needs all of: the send switch, the public switch, a
+ * admin page and for every send. Mail to readers (the digests the schedule
+ * starts or a restart picks up again, and the confirmation emails that
+ * imports queue) needs all of: the send switch, the public switch, a
  * provider, and the token secret. No email goes out with links that do not
  * work: while the public pages are off, the view in browser, settings and
  * confirm links of a reader's email would open a missing page. A test send

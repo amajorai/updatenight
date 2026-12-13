@@ -1,4 +1,4 @@
-// The admin newsletter route: guard, overview, issues, test, send and stop.
+// The admin newsletter route: guard, overview, issues, test and stop.
 import { beforeEach, describe, expect, it } from "bun:test";
 import {
 	ADMIN_EMAIL,
@@ -28,7 +28,6 @@ describe("admin newsletter guard", () => {
 		["PATCH", `/newsletter/issues/${ISSUE_ID}`, { subject: "x" }],
 		["POST", "/newsletter/issues/draft", { kind: "weekly" }],
 		["POST", `/newsletter/issues/${ISSUE_ID}/test`],
-		["POST", `/newsletter/issues/${ISSUE_ID}/send`],
 		["POST", `/newsletter/issues/${ISSUE_ID}/halt`],
 		["GET", "/newsletter/subscribers"],
 		["GET", "/newsletter/subscribers.csv"],
@@ -154,7 +153,7 @@ describe("overview and issues", () => {
 	});
 });
 
-describe("test, send and stop", () => {
+describe("test and stop", () => {
 	it("sends the test to the signed-in admin when no address is named", async () => {
 		const response = await call(`/newsletter/issues/${ISSUE_ID}/test`, {
 			method: "POST",
@@ -207,24 +206,16 @@ describe("test, send and stop", () => {
 		expect(audits).toHaveLength(0);
 	});
 
-	it("starts a send, or says why it did not start", async () => {
-		const started = await call(`/newsletter/issues/${ISSUE_ID}/send`, {
-			method: "POST",
-		});
-		expect(started.status).toBe(200);
-		expect(audits[0]?.action).toBe("newsletter.issue.send");
-		answers.send = { started: false, reason: "Sending is off on this server" };
-		const refused = await call(`/newsletter/issues/${ISSUE_ID}/send`, {
-			method: "POST",
-		});
-		expect(refused.status).toBe(409);
-		expect(await refused.json()).toEqual({
-			error: "Sending is off on this server",
-		});
-		const unknown = await call(`/newsletter/issues/${UNKNOWN_ID}/send`, {
-			method: "POST",
-		});
-		expect(unknown.status).toBe(404);
+	it("has no route that sends an issue to readers by hand", async () => {
+		// Readers get an issue only from the schedule (scheduler.ts).
+		for (const id of [ISSUE_ID, UNKNOWN_ID]) {
+			const response = await call(`/newsletter/issues/${id}/send`, {
+				method: "POST",
+			});
+			expect(response.status).toBe(404);
+		}
+		expect(called("startIssueSend")).toBeUndefined();
+		expect(audits).toHaveLength(0);
 	});
 
 	it("stops an issue that is going out, 409 when it is not", async () => {

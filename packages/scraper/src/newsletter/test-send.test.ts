@@ -151,14 +151,14 @@ describe("sendIssueTest", () => {
 		const { issue, provider, deps } = setup();
 		provider.failures.push(
 			new ProviderKeyError(
-				"Resend refused the key or the sending domain (invalid_api_key)"
+				"useSend refused the key or the sending domain (403)"
 			)
 		);
 		expect(
 			await failure(sendIssueTest(issue.id, "owner@example.com", deps))
 		).toBe("The email provider refused the key or the sending domain");
 		provider.failures.push(
-			new ProviderUnavailableError("Resend answered internal_server_error")
+			new ProviderUnavailableError("useSend answered 500")
 		);
 		expect(
 			await failure(sendIssueTest(issue.id, "owner@example.com", deps))
@@ -170,7 +170,7 @@ describe("sendIssueTest", () => {
 		// Every test email has a new key, so a blind second try could put two
 		// in the inbox.
 		provider.failures.push(
-			new ProviderAnswerLostError("Resend did not answer in time")
+			new ProviderAnswerLostError("useSend did not answer in time")
 		);
 		expect(
 			await failure(sendIssueTest(issue.id, "owner@example.com", deps))

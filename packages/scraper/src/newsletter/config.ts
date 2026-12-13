@@ -240,7 +240,7 @@ export function loadNewsletterSettings(
 	};
 }
 
-/** The useSend key of the newsletter: the one the account mail uses. */
+/** The useSend sending key of the newsletter, NEWSLETTER_USESEND_API_KEY. */
 export function newsletterProviderKey(source: Env = process.env): string {
 	return setting(source, NEWSLETTER_USESEND_KEY_ENV);
 }
