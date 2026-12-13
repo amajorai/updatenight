@@ -121,7 +121,10 @@ export function findAddresses(html: string): FoundAddress[] {
 			continue;
 		}
 		const start = Math.max(0, match.index - CONTEXT_BEFORE);
-		const end = Math.min(text.length, match.index + match[0].length + CONTEXT_AFTER);
+		const end = Math.min(
+			text.length,
+			match.index + match[0].length + CONTEXT_AFTER
+		);
 		const before = text.slice(start, match.index);
 		const context = text.slice(start, end).replace(SPACE_RE, " ").trim();
 		found.set(email, {
@@ -136,7 +139,10 @@ export function findAddresses(html: string): FoundAddress[] {
 
 /** The page's visible text, for the exact-text re-check. */
 export function pageText(html: string): string {
-	return htmlToText(expandAddresses(html), MAX_PAGE_TEXT).replace(SPACE_RE, " ");
+	return htmlToText(expandAddresses(html), MAX_PAGE_TEXT).replace(
+		SPACE_RE,
+		" "
+	);
 }
 
 function comparable(text: string): string {
@@ -170,5 +176,8 @@ export function contactPageLinks(html: string, pageUrl: string): string[] {
 			(segments.length > 0 && CONTACT_TEXT_RE.test(link.text.trim()))
 		);
 	});
-	return [...new Set(links.map((link) => link.url))].slice(0, MAX_CONTACT_PAGES);
+	return [...new Set(links.map((link) => link.url))].slice(
+		0,
+		MAX_CONTACT_PAGES
+	);
 }

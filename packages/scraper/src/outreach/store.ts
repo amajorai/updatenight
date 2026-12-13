@@ -28,6 +28,7 @@ export type TargetPatch = Partial<
 	Pick<
 		OutreachTarget,
 		| "categoryUrl"
+		| "email"
 		| "emailReadAt"
 		| "emailSourceText"
 		| "firstProviderId"
@@ -49,9 +50,9 @@ export interface MessageCountFilter {
 
 export interface SuppressionEntry {
 	by: string | null;
-	kind: "address" | "domain";
 	/** The address hash, or the registrable domain. */
 	key: string;
+	kind: "address" | "domain";
 	masked: string;
 	reason: SuppressionReason;
 }
@@ -85,22 +86,22 @@ export interface OutreachStore {
 	addSuppression(entry: SuppressionEntry): Promise<void>;
 	countAngryRepliesSince(since: Date): Promise<number>;
 	countMessages(filter: MessageCountFilter): Promise<number>;
-	/** True when this pipeline sent a first email to the domain since then. */
-	domainContactedSince(domain: string, since: Date): Promise<boolean>;
 	/** True when the domain has claimed a publisher, org or brand. */
 	domainClaimed(domain: string): Promise<boolean>;
+	/** True when this pipeline sent a first email to the domain since then. */
+	domainContactedSince(domain: string, since: Date): Promise<boolean>;
 	/** True when an address at the domain is queued for its first email. */
 	domainQueued(domain: string): Promise<boolean>;
-	findReplyByInboundId(inboundId: string): Promise<InboxReply | null>;
-	findTargetByHash(emailHash: string): Promise<OutreachTarget | null>;
 	findMessageByProviderId(
 		providerId: string
 	): Promise<OutreachMessageRecord | null>;
+	findReplyByInboundId(inboundId: string): Promise<InboxReply | null>;
+	findTargetByHash(emailHash: string): Promise<OutreachTarget | null>;
 	getReply(id: string): Promise<InboxReply | null>;
-	/** True when the target answered by hand (not out-of-office or bounce). */
-	hasHumanReply(targetId: string): Promise<boolean>;
 	getState(): Promise<OutreachState>;
 	getTarget(id: string): Promise<OutreachTarget | null>;
+	/** True when the target answered by hand (not out-of-office or bounce). */
+	hasHumanReply(targetId: string): Promise<boolean>;
 	insertMessage(
 		message: Omit<OutreachMessageRecord, "id">
 	): Promise<OutreachMessageRecord>;
@@ -109,13 +110,17 @@ export interface OutreachStore {
 	/** True when the address belongs to an Update Night account. */
 	isMember(email: string): Promise<boolean>;
 	isSuppressed(emailHash: string, domain: string): Promise<boolean>;
-	/** The newest first emails and follow-ups, newest first. */
-	latestOutbound(limit: number): Promise<OutreachMessageRecord[]>;
 	/** The newest outbound message to an address hash. */
 	latestMessageTo(toHash: string): Promise<OutreachMessageRecord | null>;
+	/** The newest first emails and follow-ups, newest first. */
+	latestOutbound(limit: number): Promise<OutreachMessageRecord[]>;
 	listFollowUpsDue(sentBefore: Date, limit: number): Promise<OutreachTarget[]>;
 	listQueued(limit: number): Promise<OutreachTarget[]>;
-	logEvent(type: string, detail: string, actorId?: string | null): Promise<void>;
+	logEvent(
+		type: string,
+		detail: string,
+		actorId?: string | null
+	): Promise<void>;
 	/** Marks the address opted out for every other sender (deal invites). */
 	optOutShared(email: string): Promise<void>;
 	releaseLease(owner: string): Promise<void>;

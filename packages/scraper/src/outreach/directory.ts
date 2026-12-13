@@ -21,9 +21,9 @@ export interface DirectoryEntry {
 export interface OutreachDirectory {
 	/** One of our catalog categories, by its name or slug, or null. */
 	category(value: string): { name: string; slug: string } | null;
+	entryById(id: string): Promise<DirectoryEntry | null>;
 	/** The entry a listing URL points at, by its slug. */
 	entryByListingUrl(listingUrl: string): Promise<DirectoryEntry | null>;
-	entryById(id: string): Promise<DirectoryEntry | null>;
 	/** True when an entry already lists this site (P2 must not be listed). */
 	isListed(input: { domain: string; name: string }): Promise<boolean>;
 	/**
@@ -41,7 +41,10 @@ const KIND_PATHS: Record<string, string> = {
 };
 
 /** The entry slug of a listing URL on our own site, or null. */
-export function listingSlug(listingUrl: string, siteUrl: string): string | null {
+export function listingSlug(
+	listingUrl: string,
+	siteUrl: string
+): string | null {
 	try {
 		const url = new URL(listingUrl);
 		if (url.origin !== new URL(siteUrl).origin) {

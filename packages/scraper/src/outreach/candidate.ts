@@ -75,7 +75,10 @@ async function stopFollowUp(
 	target: OutreachTarget,
 	reason: string
 ): Promise<void> {
-	await deps.store.updateTarget(target.id, { status: "done", rejectReason: reason });
+	await deps.store.updateTarget(target.id, {
+		status: "done",
+		rejectReason: reason,
+	});
 	await deps.store.logEvent(
 		"follow-up-skipped",
 		`${target.emailMasked}: ${reason}`
@@ -93,7 +96,10 @@ async function rejectFirst(
 		rejectReason: reason,
 		email: target.emailMasked,
 	});
-	await deps.store.logEvent("first-skipped", `${target.emailMasked}: ${reason}`);
+	await deps.store.logEvent(
+		"first-skipped",
+		`${target.emailMasked}: ${reason}`
+	);
 }
 
 async function followUpCandidate(
@@ -117,7 +123,9 @@ async function followUpCandidate(
 		await stopFollowUp(deps, target, reason);
 		return null;
 	}
-	const rendered = renderFollowUp(target, { siteUrl: deps.config.publicSiteUrl });
+	const rendered = renderFollowUp(target, {
+		siteUrl: deps.config.publicSiteUrl,
+	});
 	if (!rendered.ok) {
 		await stopFollowUp(deps, target, rendered.reason);
 		return null;

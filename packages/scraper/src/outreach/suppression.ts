@@ -4,7 +4,12 @@
  * for replies, its domain) at once, cancels any queued follow-up, and
  * marks the address opted out for every other Update Night sender.
  */
-import { emailDomain, hashEmail, maskEmail, normalizeEmail } from "./address.ts";
+import {
+	emailDomain,
+	hashEmail,
+	maskEmail,
+	normalizeEmail,
+} from "./address.ts";
 import type { OutreachStore } from "./store.ts";
 import type { SuppressionReason } from "./types.ts";
 

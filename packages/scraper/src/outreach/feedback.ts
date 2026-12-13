@@ -5,7 +5,12 @@
  * suppresses the address; a complaint suppresses the address and its
  * domain. Either one then runs the auto-pause check.
  */
-import { hashEmail, isValidSyntax, maskEmail, normalizeEmail } from "./address.ts";
+import {
+	hashEmail,
+	isValidSyntax,
+	maskEmail,
+	normalizeEmail,
+} from "./address.ts";
 import { enforceAutoPause } from "./pause-check.ts";
 import type { OutreachStore } from "./store.ts";
 import { suppressAddress } from "./suppression.ts";
@@ -104,7 +109,7 @@ const USESEND_KINDS: Record<string, FeedbackKind> = {
 };
 
 /** The feedback in one useSend webhook envelope, or null for other events. */
-export function useSendFeedback(envelope: unknown): FeedbackEvent | null {
+export function feedbackFromUseSend(envelope: unknown): FeedbackEvent | null {
 	const body = record(envelope);
 	const kind = typeof body?.type === "string" ? USESEND_KINDS[body.type] : null;
 	const data = record(body?.data);
@@ -163,7 +168,11 @@ export async function applyFeedback(
 	let suppressed = 0;
 	for (const recipient of event.recipients) {
 		const message = await findMessage(store, event, recipient);
-		if (message && status && STATUS_RANK[status] > STATUS_RANK[message.status]) {
+		if (
+			message &&
+			status &&
+			STATUS_RANK[status] > STATUS_RANK[message.status]
+		) {
 			await store.updateMessage(message.id, { status });
 		}
 		if (message) {

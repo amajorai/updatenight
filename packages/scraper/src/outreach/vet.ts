@@ -7,6 +7,8 @@
  * rendering cleanly. Only P1 and P2 targets can be vetted: the other
  * segments' facts (advisories, launches, perks, jobs) have no checks here.
  */
+
+import { registrableDomain } from "../bulk/deals-rules.ts";
 import { addressRejection, hashEmail } from "./address.ts";
 import {
 	exclusionReason,
@@ -27,7 +29,6 @@ import { regionForCountry } from "./send-window.ts";
 import type { OutreachStore } from "./store.ts";
 import { renderFirst, renderFollowUp } from "./templates.ts";
 import type { OutreachState, OutreachTargetData } from "./types.ts";
-import { registrableDomain } from "../bulk/deals-rules.ts";
 
 const FIRST_NAME_RE = /^[A-Z][A-Za-z'-]{0,30}$/;
 
@@ -93,7 +94,10 @@ async function directoryFacts(
 	}
 	if (draft.segment === "P2") {
 		if (
-			await deps.directory.isListed({ domain: draft.domain, name: draft.project })
+			await deps.directory.isListed({
+				domain: draft.domain,
+				name: draft.project,
+			})
 		) {
 			return { reason: "P2 project is already listed" };
 		}
@@ -113,10 +117,15 @@ async function directoryFacts(
 			},
 		};
 	}
-	return { reason: `segment ${draft.segment} cannot be queued yet (P1 and P2 only)` };
+	return {
+		reason: `segment ${draft.segment} cannot be queued yet (P1 and P2 only)`,
+	};
 }
 
-function greetingReason(draft: OutreachTargetData, page: string): string | null {
+function greetingReason(
+	draft: OutreachTargetData,
+	page: string
+): string | null {
 	if (draft.greeting === `${draft.project} team`) {
 		return null;
 	}
@@ -148,7 +157,10 @@ export async function vetTarget(
 		return { ok: false, reason: excluded };
 	}
 	if (await deps.store.domainQueued(draft.domain)) {
-		return { ok: false, reason: "another address at this domain is already queued" };
+		return {
+			ok: false,
+			reason: "another address at this domain is already queued",
+		};
 	}
 	const source = await recheckSource(deps.pages, {
 		email: draft.email,
@@ -203,5 +215,9 @@ export async function vetTarget(
 	if (!followUp.ok) {
 		return { ok: false, reason: `follow-up: ${followUp.reason}` };
 	}
-	return { ok: true, data, preview: { subject: first.subject, body: first.body } };
+	return {
+		ok: true,
+		data,
+		preview: { subject: first.subject, body: first.body },
+	};
 }

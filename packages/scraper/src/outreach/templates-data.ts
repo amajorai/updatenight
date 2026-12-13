@@ -16,8 +16,7 @@ export interface EmailTemplate {
 
 const INTRO =
 	"I'm Jia Wei from Update Night, a directory and community where developers find tools and the people who build them.";
-const CLOSE_ONCE =
-	"If it's not for you, no problem, and I won't write again.";
+const CLOSE_ONCE = "If it's not for you, no problem, and I won't write again.";
 
 /** The footer of every email, word for word. */
 export const FOOTER_TEMPLATE = `Jia Wei, Update Night

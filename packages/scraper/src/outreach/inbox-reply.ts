@@ -78,7 +78,10 @@ export async function previewReply(
 	if (!context.ok) {
 		return { ok: false, reason: context.reason, templateId: input.templateId };
 	}
-	if (input.templateId === "R1" && !(await listingReady(deps, context.target))) {
+	if (
+		input.templateId === "R1" &&
+		!(await listingReady(deps, context.target))
+	) {
 		return {
 			ok: false,
 			reason: "add the listing first: the target has no published listing",
@@ -108,6 +111,9 @@ export async function sendApprovedReply(
 		templateId: ReplyId;
 	}
 ): Promise<ReplySendResult> {
+	if (!deps.config.sendingApproved) {
+		return { ok: false, reason: "the first send is not approved yet" };
+	}
 	if (!deps.provider) {
 		return { ok: false, reason: "useSend secrets are not set" };
 	}
@@ -123,7 +129,10 @@ export async function sendApprovedReply(
 	if (reply.answeredAt) {
 		return { ok: false, reason: "this reply was already answered" };
 	}
-	const suppressed = await deps.store.isSuppressed(target.emailHash, target.domain);
+	const suppressed = await deps.store.isSuppressed(
+		target.emailHash,
+		target.domain
+	);
 	if (suppressed && input.templateId !== "R4") {
 		return { ok: false, reason: "the address is suppressed; only R4 may go" };
 	}

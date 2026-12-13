@@ -130,6 +130,9 @@ export const env = createEnv({
 		OUTREACH_INBOX_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
 		// "true" runs the send tick and the daily finder inside the server.
 		OUTREACH_SCHEDULER_ENABLED: z.enum(["true", "false"]).optional(),
+		// "true" only after Jia Wei approves the first send (through CEO).
+		// Until then the outreach kill switch stays on and nothing is sent.
+		OUTREACH_SENDING_APPROVED: z.enum(["true", "false"]).optional(),
 
 		// Observability — optional
 		POSTHOG_KEY: z.string().optional(),

@@ -3,8 +3,9 @@
  * receives mail (MX records, not a null MX) and is not a disposable
  * mailbox service.
  */
-import { resolveMx } from "node:dns/promises";
+
 import type { MxRecord } from "node:dns";
+import { resolveMx } from "node:dns/promises";
 
 /** Disposable and throwaway mailbox services. */
 const DISPOSABLE_DOMAINS = new Set([

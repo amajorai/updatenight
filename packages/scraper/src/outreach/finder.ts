@@ -10,15 +10,20 @@
  * P2 targets (projects we do not list yet) come from GTM's CSV, because
  * their category must come from GTM's fixed list, not from a guess.
  */
+
+import { registrableDomain } from "../bulk/deals-rules.ts";
 import { addressRejection, emailDomain, siteCountry } from "./address.ts";
 import { sourceUrlRejection } from "./checks.ts";
-import { contactPageLinks, type FoundAddress, findAddresses } from "./contact-page.ts";
+import {
+	contactPageLinks,
+	type FoundAddress,
+	findAddresses,
+} from "./contact-page.ts";
 import { type DirectoryEntry, listingUrlFor } from "./directory.ts";
 import { saveTarget } from "./queue.ts";
 import { regionForCountry } from "./send-window.ts";
 import type { ContactPurpose, OutreachTargetData } from "./types.ts";
 import { type VetDeps, vetTarget } from "./vet.ts";
-import { registrableDomain } from "../bulk/deals-rules.ts";
 
 /** Contact first, then partnerships, then press (TEMPLATES footer order). */
 const PURPOSE_ORDER: ContactPurpose[] = ["contact", "partnerships", "press"];
@@ -26,9 +31,9 @@ export const FINDER_BATCH = 15;
 
 /** Published, unclaimed entries with a website, in id order after `cursor`. */
 export interface FinderSource {
-	p1Entries(cursor: string | null, limit: number): Promise<DirectoryEntry[]>;
 	/** True when the domain already has an outreach target of any status. */
 	domainTargeted(domain: string): Promise<boolean>;
+	p1Entries(cursor: string | null, limit: number): Promise<DirectoryEntry[]>;
 }
 
 export interface FinderResult {
@@ -63,7 +68,9 @@ async function findSiteAddress(
 	if (home === null) {
 		return null;
 	}
-	const pages: { html: string; url: string }[] = [{ html: home, url: site.href }];
+	const pages: { html: string; url: string }[] = [
+		{ html: home, url: site.href },
+	];
 	for (const link of contactPageLinks(home, site.href)) {
 		if (sourceUrlRejection(link, domain) === null) {
 			const html = await deps.pages.read(link).catch(() => null);

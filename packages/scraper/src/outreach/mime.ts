@@ -25,6 +25,7 @@ const TAG_RE = /<[^>]+>/g;
 const ENTITY_RE = /&(nbsp|amp|lt|gt|quot|#39);/g;
 const SPACES_RE = /[ \t]+/g;
 const BLANK_LINES_RE = /\n{3,}/g;
+const LEADING_BREAK_RE = /^\r?\n/;
 const ENTITIES: Record<string, string> = {
 	nbsp: " ",
 	amp: "&",
@@ -157,15 +158,20 @@ function childParts(part: Part, boundary: string): Part[] {
 		if (section.startsWith("--")) {
 			break;
 		}
-		children.push(splitPart(section.replace(/^\r?\n/, "")));
+		children.push(splitPart(section.replace(LEADING_BREAK_RE, "")));
 	}
 	return children;
 }
 
 /** The best text of a part: plain text first, then HTML, then reports. */
-function bestText(part: Part, depth: number): { html: boolean; text: string } | null {
+function bestText(
+	part: Part,
+	depth: number
+): { html: boolean; text: string } | null {
 	const { type, params } = contentType(part.headers.get("content-type"));
-	if ((part.headers.get("content-disposition") ?? "").startsWith("attachment")) {
+	if (
+		(part.headers.get("content-disposition") ?? "").startsWith("attachment")
+	) {
 		return null;
 	}
 	if (type.startsWith("multipart/") && params.boundary && depth < MAX_DEPTH) {

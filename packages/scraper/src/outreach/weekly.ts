@@ -21,8 +21,18 @@ export interface WeeklyNumbers {
 const MONDAY = 1;
 const DAYS_PER_WEEK = 7;
 const MONTHS = [
-	"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-	"Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec",
 ];
 
 /** Monday 00:00 SGT of the week containing `at`, and the next Monday. */

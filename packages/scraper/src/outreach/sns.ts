@@ -10,7 +10,8 @@ import { createVerify } from "node:crypto";
 const CERT_HOST_RE = /^sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?$/;
 const SUBSCRIBE_HOST_RE = /^sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?$/;
 const CERT_PATH_RE = /\.pem$/;
-const PEM_RE = /^-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----\s*$/;
+const PEM_RE =
+	/^-----BEGIN CERTIFICATE-----[\s\S]+-----END CERTIFICATE-----\s*$/;
 /** AWS signs with an hour of validity; older messages are replays. */
 const MAX_AGE_MS = 60 * 60 * 1000;
 const CERT_CACHE_LIMIT = 20;

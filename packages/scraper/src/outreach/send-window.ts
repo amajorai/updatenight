@@ -54,14 +54,70 @@ const COUNTRY_ZONES: Record<string, string> = {
 };
 
 const EUROPE = new Set([
-	"AL", "AT", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES",
-	"FI", "FR", "GB", "GR", "HR", "HU", "IE", "IS", "IT", "LI", "LT", "LU",
-	"LV", "MD", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE",
-	"SI", "SK", "UA", "UK",
+	"AL",
+	"AT",
+	"BA",
+	"BE",
+	"BG",
+	"CH",
+	"CY",
+	"CZ",
+	"DE",
+	"DK",
+	"EE",
+	"ES",
+	"FI",
+	"FR",
+	"GB",
+	"GR",
+	"HR",
+	"HU",
+	"IE",
+	"IS",
+	"IT",
+	"LI",
+	"LT",
+	"LU",
+	"LV",
+	"MD",
+	"ME",
+	"MK",
+	"MT",
+	"NL",
+	"NO",
+	"PL",
+	"PT",
+	"RO",
+	"RS",
+	"SE",
+	"SI",
+	"SK",
+	"UA",
+	"UK",
 ]);
 const AMERICAS = new Set([
-	"AR", "BO", "BR", "CA", "CL", "CO", "CR", "DO", "EC", "GT", "HN", "JM",
-	"MX", "NI", "PA", "PE", "PR", "PY", "SV", "US", "UY", "VE",
+	"AR",
+	"BO",
+	"BR",
+	"CA",
+	"CL",
+	"CO",
+	"CR",
+	"DO",
+	"EC",
+	"GT",
+	"HN",
+	"JM",
+	"MX",
+	"NI",
+	"PA",
+	"PE",
+	"PR",
+	"PY",
+	"SV",
+	"US",
+	"UY",
+	"VE",
 ]);
 
 /** The IANA zone of a single-zone country, or null. */
@@ -112,7 +168,11 @@ function localClock(
 /** True when `at` is inside the recipient's send window. */
 export function inSendWindow(
 	at: Date,
-	recipient: { country: string | null; region: SendRegion; timezone?: string | null }
+	recipient: {
+		country: string | null;
+		region: SendRegion;
+		timezone?: string | null;
+	}
 ): boolean {
 	const zone = recipient.timezone ?? zoneForCountry(recipient.country);
 	if (zone && isValidZone(zone)) {

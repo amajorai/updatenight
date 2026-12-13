@@ -5,7 +5,10 @@
  * run; a page read twice in that run is fetched once.
  */
 import { createPoliteFetcher } from "../bulk/deals-fetch.ts";
-import { fetchPublicHtml, fetchPublicText } from "../component-libraries-fetch.ts";
+import {
+	fetchPublicHtml,
+	fetchPublicText,
+} from "../component-libraries-fetch.ts";
 import type { PageReader } from "./checks.ts";
 
 const MAX_CACHED_PAGES = 200;

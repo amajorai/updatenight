@@ -49,8 +49,6 @@ export type SuppressionReason =
 	| "where-from";
 
 export interface OutreachTargetData {
-	/** Only for S, L, F and J: their segment fields (TARGETING section 10). */
-	extra: Record<string, string>;
 	category: string | null;
 	categoryUrl: string | null;
 	company: string | null;
@@ -64,6 +62,8 @@ export interface OutreachTargetData {
 	emailSourceUrl: string;
 	/** The directory entry for P1. */
 	entryId: string | null;
+	/** Only for S, L, F and J: their segment fields (TARGETING section 10). */
+	extra: Record<string, string>;
 	foundVia: FoundVia;
 	greeting: string;
 	listingUrl: string | null;
@@ -117,9 +117,9 @@ export interface OutreachState {
 	firstSendDay: string | null;
 	lastSendAt: Date | null;
 	nextSendAt: Date | null;
-	pauseReason: string | null;
 	paused: boolean;
 	pausedAt: Date | null;
+	pauseReason: string | null;
 	rampStep: number;
 	rampStepSince: string | null;
 	/** Complaints count from here: a resume starts a clean slate. */

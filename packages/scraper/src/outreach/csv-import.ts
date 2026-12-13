@@ -21,9 +21,9 @@ import {
 	type ContactPurpose,
 	FOUND_VIA,
 	type FoundVia,
+	type OutreachTargetData,
 	SEGMENTS,
 	type Segment,
-	type OutreachTargetData,
 } from "./types.ts";
 import { type VetDeps, vetTarget } from "./vet.ts";
 
@@ -78,7 +78,10 @@ export interface ImportReport {
 	rows: ImportRow[];
 }
 
-function isOneOf<T extends string>(list: readonly T[], value: string): value is T {
+function isOneOf<T extends string>(
+	list: readonly T[],
+	value: string
+): value is T {
 	return (list as readonly string[]).includes(value);
 }
 
@@ -195,7 +198,9 @@ async function importRecord(
 	}
 	const { draft } = parsed;
 	const known = await existingTargetReason(deps.store, draft.email);
-	const vetted = known ? { ok: false as const, reason: known } : await vetTarget(deps, draft);
+	const vetted = known
+		? { ok: false as const, reason: known }
+		: await vetTarget(deps, draft);
 	const saved = await saveTarget(deps.store, {
 		data: vetted.ok ? vetted.data : draft,
 		origin: "import",

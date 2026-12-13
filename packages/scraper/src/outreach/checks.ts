@@ -4,6 +4,8 @@
  * membership, claimed domains, hand exclusions, the 30-day domain rule,
  * and the source page still showing the address with the same text.
  */
+
+import { splitAddress } from "./address.ts";
 import { DAY_MS, DOMAIN_COOLDOWN_DAYS, SOURCE_MAX_AGE_DAYS } from "./config.ts";
 import {
 	type FoundAddress,
@@ -15,7 +17,6 @@ import {
 } from "./contact-page.ts";
 import { checkMx, isDisposableDomain, type MxResolver } from "./mx.ts";
 import type { OutreachStore } from "./store.ts";
-import { splitAddress } from "./address.ts";
 import type { OutreachState } from "./types.ts";
 
 /** Reads a public page through the SSRF-safe, robots-polite fetcher. */
@@ -29,7 +30,10 @@ const FORBIDDEN_SOURCE_HOST_RE =
 	/(?:^|\.)(?:github\.com|github\.io|githubusercontent\.com|gitlab\.com|bitbucket\.org|npmjs\.com|pypi\.org|linkedin\.com|crates\.io)$/i;
 
 /** Why a source URL may not be used, or null. */
-export function sourceUrlRejection(url: string, site: string | null): string | null {
+export function sourceUrlRejection(
+	url: string,
+	site: string | null
+): string | null {
 	let parsed: URL;
 	try {
 		parsed = new URL(url);
@@ -93,9 +97,7 @@ export async function exclusionReason(
 		return "domain excluded by hand";
 	}
 	if (input.firstEmail) {
-		const since = new Date(
-			input.now.getTime() - DOMAIN_COOLDOWN_DAYS * DAY_MS
-		);
+		const since = new Date(input.now.getTime() - DOMAIN_COOLDOWN_DAYS * DAY_MS);
 		if (await store.domainContactedSince(input.domain, since)) {
 			return "domain contacted in the last 30 days";
 		}
@@ -125,10 +127,16 @@ export async function recheckSource(
 		html = await pages.read(input.sourceUrl);
 	} catch (error) {
 		const detail = error instanceof Error ? error.message : "read failed";
-		return { ok: false, reason: `source page unreadable (${detail.slice(0, 120)})` };
+		return {
+			ok: false,
+			reason: `source page unreadable (${detail.slice(0, 120)})`,
+		};
 	}
 	if (pageForbidsOutreach(pageText(html))) {
-		return { ok: false, reason: "source page says no sales, marketing or unsolicited mail" };
+		return {
+			ok: false,
+			reason: "source page says no sales, marketing or unsolicited mail",
+		};
 	}
 	const found = findAddresses(html).find((item) => item.email === input.email);
 	if (!found) {

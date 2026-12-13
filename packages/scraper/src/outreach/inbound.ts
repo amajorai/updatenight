@@ -49,7 +49,13 @@ export type ReceivedMail =
 			spam: boolean;
 			virus: boolean;
 	  }
-	| { inboundId: string; kind: "inline"; raw: Uint8Array; spam: boolean; virus: boolean };
+	| {
+			inboundId: string;
+			kind: "inline";
+			raw: Uint8Array;
+			spam: boolean;
+			virus: boolean;
+	  };
 
 function record(value: unknown): Record<string, unknown> | null {
 	return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -175,11 +181,14 @@ export async function ingestReceived(
 		});
 		actions.push(`suppressed ${maskEmail(from)} and ${emailDomain(from)}`);
 	}
-	if (target && countsAsReply(category) && !SUPPRESSING_CATEGORIES.has(category)) {
-		if (target.status === "contacted") {
-			await store.updateTarget(target.id, { status: "done" });
-			actions.push("follow-up cancelled");
-		}
+	if (
+		target &&
+		countsAsReply(category) &&
+		!SUPPRESSING_CATEGORIES.has(category) &&
+		target.status === "contacted"
+	) {
+		await store.updateTarget(target.id, { status: "done" });
+		actions.push("follow-up cancelled");
 	}
 
 	const reply = await store.insertReply({

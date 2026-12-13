@@ -3,8 +3,9 @@
  * Runs before every send and after every bounce, complaint and reply.
  * Resuming is admin-only and logged with who and when (resumeSending).
  */
-import { AUTO_PAUSE } from "./config.ts";
+
 import { autoPauseReason, type PauseSignals } from "./auto-pause.ts";
+import { AUTO_PAUSE } from "./config.ts";
 import type { OutreachStore } from "./store.ts";
 import { startOfSgtDay } from "./time.ts";
 import type { OutreachState } from "./types.ts";
@@ -69,7 +70,11 @@ export async function enforceAutoPause(
 	}
 	const reason = autoPauseReason(await readPauseSignals(store, state, now));
 	if (reason) {
-		await store.updateState({ paused: true, pauseReason: reason, pausedAt: now });
+		await store.updateState({
+			paused: true,
+			pauseReason: reason,
+			pausedAt: now,
+		});
 		await store.logEvent("auto-paused", reason);
 	}
 	return reason;

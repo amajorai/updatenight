@@ -16,10 +16,10 @@ import { daysBetween, sgtDayStart } from "./time.ts";
 import type { Segment } from "./types.ts";
 
 export interface SendCounts {
-	/** Sent in the rolling 30 days. */
-	last30d: number;
 	/** Sent in the rolling 24 hours. */
 	last24h: number;
+	/** Sent in the rolling 30 days. */
+	last30d: number;
 	/** Sent this SGT day. */
 	today: number;
 	/** Sent this SGT day, per segment. */
@@ -28,7 +28,11 @@ export interface SendCounts {
 	year: number;
 }
 
-export type CapBlock = "ceiling-24h" | "ceiling-30d" | "ceiling-year" | "daily-cap";
+export type CapBlock =
+	| "ceiling-24h"
+	| "ceiling-30d"
+	| "ceiling-year"
+	| "daily-cap";
 
 /** The per-weekday cap at a ramp step (0 is week 1). */
 export function dailyCap(rampStep: number): number {
@@ -38,7 +42,10 @@ export function dailyCap(rampStep: number): number {
 }
 
 /** Which cap stops one more send now, or null when one more fits. */
-export function capBlock(counts: SendCounts, rampStep: number): CapBlock | null {
+export function capBlock(
+	counts: SendCounts,
+	rampStep: number
+): CapBlock | null {
 	if (counts.last24h >= OUTREACH_CEILINGS.per24h) {
 		return "ceiling-24h";
 	}

@@ -5,7 +5,12 @@
  * replaced by a fresh row that passes. A rejected address is kept only in
  * masked form, since it will not be emailed.
  */
-import { emailDomain, hashEmail, maskEmail, normalizeEmail } from "./address.ts";
+import {
+	emailDomain,
+	hashEmail,
+	maskEmail,
+	normalizeEmail,
+} from "./address.ts";
 import type { NewTarget, OutreachStore } from "./store.ts";
 import type { OutreachTarget, OutreachTargetData } from "./types.ts";
 

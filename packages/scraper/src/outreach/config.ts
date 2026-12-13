@@ -48,16 +48,16 @@ export const SEND_SPACING_MIN_MS = 3 * MINUTE_MS;
 export const SEND_SPACING_MAX_MS = 9 * MINUTE_MS;
 
 export interface AutoPauseThresholds {
+	/** This many angry replies in one SGT day pause. */
+	angryRepliesPerDay: number;
 	/** Bounce rate above this pauses (0.02 is 2%). */
 	bounceRate: number;
 	/** The bounce window: the last this many sends. */
 	bounceWindow: number;
-	/** A day's bounce rate counts once at least this many were sent. */
-	dayMinSample: number;
-	/** This many angry replies in one SGT day pause. */
-	angryRepliesPerDay: number;
 	/** This many complaints pause: any single one. */
 	complaints: number;
+	/** A day's bounce rate counts once at least this many were sent. */
+	dayMinSample: number;
 }
 
 export const AUTO_PAUSE: AutoPauseThresholds = {
@@ -108,6 +108,7 @@ export interface OutreachEnv {
 	OUTREACH_INBOX_S3_SECRET_ACCESS_KEY?: string;
 	OUTREACH_PUBLIC_SITE_URL?: string;
 	OUTREACH_SCHEDULER_ENABLED?: string;
+	OUTREACH_SENDING_APPROVED?: string;
 	OUTREACH_SNS_TOPIC_ARNS?: string;
 	OUTREACH_USESEND_API_KEY?: string;
 	OUTREACH_USESEND_URL?: string;
@@ -124,10 +125,15 @@ export interface OutreachInboxBucket {
 export interface OutreachRuntimeConfig {
 	/** Where SES receiving stores raw replies; null until Infra sets it. */
 	inbox: OutreachInboxBucket | null;
+	publicSiteUrl: string;
 	/** True runs the send tick and the daily finder inside the server. */
 	schedulerEnabled: boolean;
-	publicSiteUrl: string;
 	sender: OutreachSender;
+	/**
+	 * True only once the first real send is approved (Jia Wei, through CEO).
+	 * Until then the kill switch cannot be turned off and nothing is sent.
+	 */
+	sendingApproved: boolean;
 	/** SNS topics whose signed messages are accepted (bounces, complaints, inbound mail). */
 	snsTopicArns: string[];
 	/** Set only when both useSend secrets exist; sending is impossible without it. */
@@ -164,6 +170,7 @@ export function outreachConfigFromEnv(
 					}
 				: null,
 		schedulerEnabled: trimmed(source.OUTREACH_SCHEDULER_ENABLED) === "true",
+		sendingApproved: trimmed(source.OUTREACH_SENDING_APPROVED) === "true",
 		sender: parseSender(trimmed(source.OUTREACH_FROM) ?? DEFAULT_OUTREACH_FROM),
 		publicSiteUrl: new URL(site ?? DEFAULT_PUBLIC_SITE_URL).origin,
 		snsTopicArns: (source.OUTREACH_SNS_TOPIC_ARNS ?? "")
@@ -171,6 +178,7 @@ export function outreachConfigFromEnv(
 			.map((arn) => arn.trim())
 			.filter(Boolean),
 		usesend: baseUrl && apiKey ? { baseUrl, apiKey } : null,
-		usesendWebhookSecret: trimmed(source.OUTREACH_USESEND_WEBHOOK_SECRET) ?? null,
+		usesendWebhookSecret:
+			trimmed(source.OUTREACH_USESEND_WEBHOOK_SECRET) ?? null,
 	};
 }

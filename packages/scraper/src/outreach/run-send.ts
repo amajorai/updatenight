@@ -6,17 +6,26 @@
  * in their send window, and the address passes every check again.
  */
 import { maskAddresses } from "./address.ts";
-import { capBlock, nextRampStep, segmentHasRoom, sendSpacingMs } from "./caps.ts";
-import { DAY_MS, FOLLOW_UP_MIN_DAYS, type OutreachRuntimeConfig } from "./config.ts";
 import { pickCandidate } from "./candidate.ts";
-import { readSendCounts } from "./counts.ts";
-import { enforceAutoPause } from "./pause-check.ts";
+import {
+	capBlock,
+	nextRampStep,
+	segmentHasRoom,
+	sendSpacingMs,
+} from "./caps.ts";
 import type { PageReader } from "./checks.ts";
+import {
+	DAY_MS,
+	FOLLOW_UP_MIN_DAYS,
+	type OutreachRuntimeConfig,
+} from "./config.ts";
+import { readSendCounts } from "./counts.ts";
+import type { OutreachDirectory } from "./directory.ts";
+import type { MxResolver } from "./mx.ts";
+import { enforceAutoPause } from "./pause-check.ts";
 import { inSendWindow } from "./send-window.ts";
 import type { OutreachStore, TargetPatch } from "./store.ts";
 import { inHolidayPause, sgtDayKey, startOfSgtDay } from "./time.ts";
-import type { OutreachDirectory } from "./directory.ts";
-import type { MxResolver } from "./mx.ts";
 import { type MailProvider, UseSendError } from "./usesend.ts";
 
 export interface SendDeps {
@@ -35,7 +44,12 @@ export interface SendDeps {
 
 export type TickResult =
 	| { reason: string; sent: false }
-	| { kind: "first" | "followup"; masked: string; sent: true; templateId: string };
+	| {
+			kind: "first" | "followup";
+			masked: string;
+			sent: true;
+			templateId: string;
+	  };
 
 const LEASE_MS = 2 * 60 * 1000;
 /** useSend refused this one email (bad request, idempotency clash). */
@@ -81,11 +95,18 @@ async function refreshRamp(store: OutreachStore, now: Date): Promise<number> {
 		rampStep: state.rampStep,
 		rampStepSince: state.rampStepSince,
 		today,
-		week: { sent: sent ?? 0, bounced: bounced ?? 0, complaints: complaints ?? 0 },
+		week: {
+			sent: sent ?? 0,
+			bounced: bounced ?? 0,
+			complaints: complaints ?? 0,
+		},
 	});
 	if (step !== state.rampStep) {
 		await store.updateState({ rampStep: step, rampStepSince: today });
-		await store.logEvent("ramp-step", `daily cap step ${step + 1} from ${today}`);
+		await store.logEvent(
+			"ramp-step",
+			`daily cap step ${step + 1} from ${today}`
+		);
 	}
 	return step;
 }
@@ -93,8 +114,11 @@ async function refreshRamp(store: OutreachStore, now: Date): Promise<number> {
 /** Why nothing may be sent right now, or null when a send may go. */
 async function gateReason(deps: SendDeps, now: Date): Promise<string | null> {
 	const state = await deps.store.getState();
+	if (!deps.config.sendingApproved) {
+		return "the first send is not approved yet";
+	}
 	if (!state.sendingEnabled) {
-		return "kill switch is off";
+		return "kill switch is on";
 	}
 	if (state.paused) {
 		return `paused: ${state.pauseReason ?? "no reason"}`;
@@ -136,7 +160,13 @@ export async function runSendTick(deps: SendDeps): Promise<TickResult> {
 	if (!candidate) {
 		return { sent: false, reason: "nothing due in its send window" };
 	}
-	if (!(await deps.store.acquireLease(deps.owner, new Date(now.getTime() + LEASE_MS), now))) {
+	if (
+		!(await deps.store.acquireLease(
+			deps.owner,
+			new Date(now.getTime() + LEASE_MS),
+			now
+		))
+	) {
 		return { sent: false, reason: "another server holds the send lease" };
 	}
 	try {
@@ -199,7 +229,12 @@ async function sendOne(
 			suppressed ? "send-suppressed" : "sent",
 			`${rendered.templateId} to ${target.emailMasked}`
 		);
-		return { sent: true, kind, masked: target.emailMasked, templateId: rendered.templateId };
+		return {
+			sent: true,
+			kind,
+			masked: target.emailMasked,
+			templateId: rendered.templateId,
+		};
 	} catch (error) {
 		const detail = maskAddresses(
 			error instanceof Error ? error.message : String(error)
@@ -211,7 +246,10 @@ async function sendOne(
 				rejectReason: `useSend refused: ${error.code}`,
 			});
 		}
-		await store.logEvent("send-failed", `${rendered.templateId} to ${target.emailMasked}: ${detail.slice(0, 200)}`);
+		await store.logEvent(
+			"send-failed",
+			`${rendered.templateId} to ${target.emailMasked}: ${detail.slice(0, 200)}`
+		);
 		return { sent: false, reason: `send failed: ${detail.slice(0, 200)}` };
 	}
 }

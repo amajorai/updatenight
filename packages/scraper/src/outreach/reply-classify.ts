@@ -29,7 +29,8 @@ export interface ReplyInput {
 	text: string;
 }
 
-const QUOTE_HEADER_RE = /^(?:On .+wrote:|-{2,} ?Original Message ?-{2,}|From: .+)$/im;
+const QUOTE_HEADER_RE =
+	/^(?:On .+wrote:|-{2,} ?Original Message ?-{2,}|From: .+)$/im;
 const QUOTED_LINE_RE = /^>.*$/gm;
 
 const BOUNCE_LOCALS = new Set(["mailer-daemon", "postmaster"]);
@@ -50,7 +51,8 @@ const MONEY_RE =
 const PARTNERSHIP_RE =
 	/\b(?:partner\w*|integration|integrate|invest\w*|acqui\w*)\b/i;
 const PRESS_RE = /\b(?:journalist|reporter|press inquiry|article|interview)\b/i;
-const CLAIM_RE = /\b(?:claim|edit|update)\b.*\b(?:page|listing)\b|\bhow do i (?:claim|edit)\b/i;
+const CLAIM_RE =
+	/\b(?:claim|edit|update)\b.*\b(?:page|listing)\b|\bhow do i (?:claim|edit)\b/i;
 const WHAT_IS_RE =
 	/what is update night|what's update night|is (?:it|this|update night) free|what does it cost/i;
 const YES_RE =

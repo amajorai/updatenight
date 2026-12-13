@@ -9,12 +9,12 @@ import { AUTO_PAUSE } from "./config.ts";
 export interface PauseSignals {
 	/** Angry replies received this SGT day. */
 	angryRepliesToday: number;
+	/** A blocklist lists the sending domain or its IP. */
+	blocklisted: boolean;
 	/** Bounces among the last 100 sends. */
 	bouncesInWindow: number;
 	/** Bounces among this SGT day's sends. */
 	bouncesToday: number;
-	/** A blocklist lists the sending domain or its IP. */
-	blocklisted: boolean;
 	/** Complaints since sending last resumed. */
 	complaintsSinceResume: number;
 	/** Sends counted for the bounce window (at most 100). */
