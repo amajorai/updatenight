@@ -94,9 +94,11 @@ async function waitForNext() {
 	);
 }
 
-export async function pageForRole(role) {
+/** A page signed in as `role`; `contextOptions` can add touch or a phone screen. */
+export async function pageForRole(role, contextOptions = {}) {
 	const context = await browser.newContext({
 		viewport: { width: 1440, height: 900 },
+		...contextOptions,
 	});
 	openContexts.add(context);
 	if (role) {
