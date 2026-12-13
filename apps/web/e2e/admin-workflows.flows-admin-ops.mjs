@@ -53,28 +53,63 @@ async function openAdminUsers() {
 }
 
 export function registerAdminOperationFlows() {
-	flow("marks a tool request reviewed from its row context menu", async () => {
-		const page = await pageForRole("admin");
-		await page.goto(`${webUrl}/admin/requests`, { waitUntil: "load" });
-		await page.getByRole("heading", { name: "Tool Requests" }).waitFor();
-		await page.getByText(seedToolRequest.publisherName).waitFor();
-		await chooseRowAction(page, seedToolRequest.publisherName, "Mark reviewed");
-		await waitForMockState(
-			"the tool request review to persist",
-			() => state.toolRequests[0]?.status === "reviewed"
-		);
-		const requestRow = page
-			.getByRole("row")
-			.filter({ hasText: seedToolRequest.publisherName });
-		await requestRow.getByText("Reviewed", { exact: true }).waitFor();
-		assert.equal(state.toolRequests[0]?.status, "reviewed");
-		assert.equal(
-			state.apiCalls.includes(
-				"POST /api/tool-requests/admin/request-1/reviewed"
-			),
-			true
-		);
-	});
+	flow(
+		"rejects a tool request with a reason from the review dialog",
+		async () => {
+			const page = await pageForRole("admin");
+			await page.goto(`${webUrl}/admin/requests`, { waitUntil: "load" });
+			await page.getByRole("heading", { name: "Tool Requests" }).waitFor();
+			await page.getByText(seedToolRequest.publisherName).waitFor();
+			await chooseRowAction(page, seedToolRequest.publisherName, "Review");
+			const dialog = page.getByRole("dialog");
+			await dialog.getByText("Not reviewed", { exact: true }).waitFor();
+			await dialog.getByRole("button", { name: "Reject", exact: true }).click();
+			await dialog
+				.getByLabel("Why it is not added")
+				.fill("Not a developer tool.");
+			await dialog.getByRole("button", { name: "Reject request" }).click();
+			await waitForMockState(
+				"the rejection to persist",
+				() => state.toolRequests[0]?.status === "rejected"
+			);
+			assert.equal(
+				state.toolRequests[0]?.rejectionReason,
+				"Not a developer tool."
+			);
+			assert.equal(
+				state.apiCalls.includes(
+					"POST /api/tool-requests/admin/request-1/reject"
+				),
+				true
+			);
+			await dialog.waitFor({ state: "hidden" });
+			const requestRow = page
+				.getByRole("row")
+				.filter({ hasText: seedToolRequest.publisherName });
+			await requestRow.getByText("Rejected", { exact: true }).waitFor();
+		}
+	);
+
+	flow(
+		"approves a tool request into the directory from the review dialog",
+		async () => {
+			const page = await pageForRole("admin");
+			await page.goto(`${webUrl}/admin/requests`, { waitUntil: "load" });
+			await page.getByRole("button", { name: "Review next" }).click();
+			const dialog = page.getByRole("dialog");
+			await dialog.getByLabel("Tagline").fill("Finds what changed");
+			await dialog
+				.getByRole("button", { name: "Approve", exact: true })
+				.click();
+			await waitForMockState(
+				"the approval to persist",
+				() => state.toolRequests[0]?.status === "approved"
+			);
+			assert.equal(state.lastPayload?.draft?.tagline, "Finds what changed");
+			assert.equal(state.lastPayload?.draft?.name, seedToolRequest.ogTitle);
+			await dialog.waitFor({ state: "hidden" });
+		}
+	);
 
 	flow("runs the request bulk review and delete controls", async () => {
 		const page = await pageForRole("admin");
