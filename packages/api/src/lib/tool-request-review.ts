@@ -12,7 +12,10 @@ import {
 	type ToolRequestPricing,
 } from "@updatenight/types/tool-request";
 import { z } from "zod";
-import { type DirectoryCandidate, findDuplicate } from "./tool-request-dedupe.ts";
+import {
+	type DirectoryCandidate,
+	findDuplicate,
+} from "./tool-request-dedupe.ts";
 import {
 	cleanText,
 	DESCRIPTION_MAX,
@@ -88,7 +91,10 @@ const VERDICT_WORDS: Record<string, ToolRequestAiVerdict> = {
 function verdictOf(value: unknown): ToolRequestAiVerdict {
 	const word =
 		typeof value === "string"
-			? value.trim().toLowerCase().replace(/[\s-]+/g, "_")
+			? value
+					.trim()
+					.toLowerCase()
+					.replace(/[\s-]+/g, "_")
 			: "";
 	return VERDICT_WORDS[word] ?? "unsure";
 }
@@ -165,8 +171,7 @@ export function parseReview(
 	return {
 		verdict,
 		reason:
-			cleanText(answer.reason, REASON_CHARS) ||
-			"The AI check gave no reason.",
+			cleanText(answer.reason, REASON_CHARS) || "The AI check gave no reason.",
 		match,
 		draft: {
 			kind: oneOf(TOOL_REQUEST_KINDS, answer.kind, base.kind),
@@ -204,7 +209,10 @@ export function pageText(html: string): string {
 	return html
 		.replace(BLOCKS, " ")
 		.replace(TAGS, " ")
-		.replace(/&(amp|gt|lt|nbsp|quot|#39);/g, (entity) => ENTITIES[entity] ?? " ")
+		.replace(
+			/&(amp|gt|lt|nbsp|quot|#39);/g,
+			(entity) => ENTITIES[entity] ?? " "
+		)
 		.replace(/\s+/g, " ")
 		.trim()
 		.slice(0, PAGE_TEXT_MAX);
@@ -277,7 +285,10 @@ export interface ReviewUpdate {
 }
 
 export interface ReviewDeps {
-	ask(prompt: string, system: string): Promise<{ answer: unknown; model: string }>;
+	ask(
+		prompt: string,
+		system: string
+	): Promise<{ answer: unknown; model: string }>;
 	attemptsSince(since: Date): Promise<number>;
 	available(): Promise<boolean>;
 	candidates(request: ReviewRequest): Promise<DirectoryCandidate[]>;
@@ -311,7 +322,9 @@ export async function runToolRequestReview(
 		return "unavailable";
 	}
 	const now = deps.now();
-	if ((await deps.attemptsSince(new Date(now.getTime() - DAY_MS))) >= deps.cap) {
+	if (
+		(await deps.attemptsSince(new Date(now.getTime() - DAY_MS))) >= deps.cap
+	) {
 		await deps.save(id, {
 			aiReview: { state: "unavailable", reason: UNAVAILABLE_REASONS.cap },
 		});

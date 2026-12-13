@@ -1,6 +1,5 @@
 import { connectedDb } from "./connected-db.ts";
 import { fetchPreview } from "./preview.ts";
-import { submitPublicTool } from "./public-writes.ts";
 import { directoryCandidates } from "./tool-request-dedupe.ts";
 import {
 	dailyCap,
@@ -87,17 +86,6 @@ export function scheduleReview(id: string): void {
 			`[tool-request] AI check of ${id} stopped: ${error instanceof Error ? error.message : String(error)}`
 		);
 	});
-}
-
-/** Stores a request (see submitPublicTool), then starts its AI check. */
-export async function submitAndReview(
-	...args: Parameters<typeof submitPublicTool>
-) {
-	const created = (await submitPublicTool(...args)) as { _id?: unknown } | null;
-	if (created?._id != null) {
-		scheduleReview(String(created._id));
-	}
-	return created;
 }
 
 export function reviewNow(id: string): Promise<ReviewOutcome> {

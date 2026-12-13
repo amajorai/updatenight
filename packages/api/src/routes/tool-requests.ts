@@ -144,6 +144,12 @@ toolRequests.post(
 	async (c) => {
 		const user = c.get("user") as { id: string };
 		const body = c.req.valid("json");
+		// One request per link: a listed entry or a waiting request answers
+		// 409 and stores nothing.
+		const repeat = await checkDuplicate(body, user.id);
+		if (repeat.kind !== "new") {
+			return c.json(duplicateAnswer(repeat), 409);
+		}
 		let created: { _id?: unknown } | null;
 		try {
 			created = await submitPublicTool(body, user.id);
@@ -155,6 +161,11 @@ toolRequests.post(
 		}
 		// The id lets the submitter buy a fast-track review for this request.
 		const id = created?._id == null ? undefined : String(created._id);
+		if (id) {
+			// The AI check runs after the answer. Without a model it marks the
+			// request as not reviewed; it never fails the submit.
+			scheduleReview(id);
+		}
 		return c.json(id ? { ok: true, id } : { ok: true }, 201);
 	}
 );

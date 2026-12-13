@@ -1,5 +1,8 @@
 import { zValidator } from "@hono/zod-validator";
-import type { ToolRequestDraft, ToolRequestStatus } from "@updatenight/types/tool-request";
+import type {
+	ToolRequestDraft,
+	ToolRequestStatus,
+} from "@updatenight/types/tool-request";
 import { Hono } from "hono";
 import { z } from "zod";
 import { connectedDb } from "../lib/connected-db.ts";
@@ -49,7 +52,9 @@ interface StoredRequest {
 	url: string;
 }
 
-type Actor = { id: string };
+interface Actor {
+	id: string;
+}
 
 async function loadRequest(id: string): Promise<StoredRequest | null> {
 	if (!entryIdSchema.safeParse(id).success) {
@@ -95,7 +100,9 @@ queue.get("/", async (c) => {
 		...new Set(
 			rows
 				.map((row) => row.userId)
-				.filter((id): id is string => typeof id === "string" && OBJECT_ID.test(id))
+				.filter(
+					(id): id is string => typeof id === "string" && OBJECT_ID.test(id)
+				)
 		),
 	];
 	const users = userIds.length
@@ -153,7 +160,7 @@ async function takenSlugs(kind: string, name: string): Promise<Set<string>> {
 		slug: new RegExp(`^${root}(-\\d+)?$`),
 	})
 		.select("slug")
-		.lean()) as { slug: string }[];
+		.lean()) as unknown as { slug: string }[];
 	return new Set(rows.map((row) => row.slug));
 }
 
@@ -173,17 +180,35 @@ async function publishEntry(
 		.select("slug kind")
 		.lean()) as { _id: unknown; kind: string; slug: string } | null;
 	if (earlier && earlier.kind === draft.kind) {
-		const values = approvalEntry(draft, { id, ogImage: request.ogImage }, earlier.slug, now);
+		const values = approvalEntry(
+			draft,
+			{ id, ogImage: request.ogImage },
+			earlier.slug,
+			now
+		);
 		await Entry.updateOne({ _id: earlier._id }, { $set: values });
-		return { entryId: String(earlier._id), kind: draft.kind, name: draft.name, slug: earlier.slug };
+		return {
+			entryId: String(earlier._id),
+			kind: draft.kind,
+			name: draft.name,
+			slug: earlier.slug,
+		};
 	}
 	for (let attempt = 0; ; attempt++) {
-		const slug = uniqueSlug(draft.name, await takenSlugs(draft.kind, draft.name));
+		const slug = uniqueSlug(
+			draft.name,
+			await takenSlugs(draft.kind, draft.name)
+		);
 		try {
 			const entry = await Entry.create(
 				approvalEntry(draft, { id, ogImage: request.ogImage }, slug, now)
 			);
-			return { entryId: String(entry._id), kind: draft.kind, name: draft.name, slug };
+			return {
+				entryId: String(entry._id),
+				kind: draft.kind,
+				name: draft.name,
+				slug,
+			};
 		} catch (error) {
 			// Another entry took the slug meanwhile: pick the next one.
 			if ((error as { code?: number })?.code !== 11_000 || attempt >= 2) {
@@ -232,7 +257,14 @@ queue.post("/:id/approve", zValidator("json", approveInput), async (c) => {
 	// Claim the request first, so two admins cannot both add it.
 	const claimed = await ToolRequest.findOneAndUpdate(
 		{ _id: id, status: request.status },
-		{ $set: { status: "approved", draft, decidedAt: new Date(), decidedBy: actor.id } }
+		{
+			$set: {
+				status: "approved",
+				draft,
+				decidedAt: new Date(),
+				decidedBy: actor.id,
+			},
+		}
 	);
 	if (!claimed) {
 		return c.json({ error: "Someone else decided this request." }, 409);
@@ -243,7 +275,10 @@ queue.post("/:id/approve", zValidator("json", approveInput), async (c) => {
 	} catch (error) {
 		await ToolRequest.updateOne(
 			{ _id: id },
-			{ $set: { status: request.status }, $unset: { decidedAt: 1, decidedBy: 1 } }
+			{
+				$set: { status: request.status },
+				$unset: { decidedAt: 1, decidedBy: 1 },
+			}
 		);
 		throw error;
 	}
@@ -296,7 +331,11 @@ queue.post("/:id/reject", zValidator("json", rejectInput), async (c) => {
 	if (!updated) {
 		return c.json({ error: "Someone else decided this request." }, 409);
 	}
-	await audit(actor, "reject", id, { from: request.status, to: "rejected", reason });
+	await audit(actor, "reject", id, {
+		from: request.status,
+		to: "rejected",
+		reason,
+	});
 	return c.json({ ok: true });
 });
 

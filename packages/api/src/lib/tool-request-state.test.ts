@@ -12,8 +12,14 @@ import {
 
 describe("transition", () => {
 	it("lets an admin approve, reject or edit a waiting request", () => {
-		expect(transition("pending", "approve")).toEqual({ ok: true, to: "approved" });
-		expect(transition("pending", "reject")).toEqual({ ok: true, to: "rejected" });
+		expect(transition("pending", "approve")).toEqual({
+			ok: true,
+			to: "approved",
+		});
+		expect(transition("pending", "reject")).toEqual({
+			ok: true,
+			to: "rejected",
+		});
 		expect(transition("pending", "edit")).toEqual({ ok: true, to: "pending" });
 		// Requests closed before approve and reject existed can still be decided.
 		expect(transition("reviewed", "approve")).toEqual({
@@ -35,8 +41,14 @@ describe("transition", () => {
 	});
 
 	it("undoes a decision back to waiting, and only a decision", () => {
-		expect(transition("approved", "reopen")).toEqual({ ok: true, to: "pending" });
-		expect(transition("rejected", "reopen")).toEqual({ ok: true, to: "pending" });
+		expect(transition("approved", "reopen")).toEqual({
+			ok: true,
+			to: "pending",
+		});
+		expect(transition("rejected", "reopen")).toEqual({
+			ok: true,
+			to: "pending",
+		});
 		expect(transition("pending", "reopen")).toEqual({
 			ok: false,
 			error: "This request has not been decided.",
@@ -128,7 +140,9 @@ describe("draftInput and rejectInput", () => {
 	});
 
 	it("refuses a draft without a tagline or with a script link", () => {
-		expect(draftInput.safeParse({ ...draft, tagline: " " }).success).toBe(false);
+		expect(draftInput.safeParse({ ...draft, tagline: " " }).success).toBe(
+			false
+		);
 		expect(
 			draftInput.safeParse({ ...draft, homepageUrl: "javascript:alert(1)" })
 				.success

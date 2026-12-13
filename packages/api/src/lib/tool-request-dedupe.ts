@@ -1,4 +1,5 @@
 import type { ToolRequestMatch } from "@updatenight/types/tool-request";
+import { connectedDb } from "./connected-db.ts";
 
 // One request per link: a requested address is reduced to a key (host and
 // path) and compared with the directory and with requests that still wait.
@@ -49,11 +50,7 @@ export function urlKey(value: string): string | null {
 		.replace(INDEX_PAGE, "")
 		.replace(TRAILING_SLASHES, "");
 	if (REPO_HOSTS.has(host)) {
-		path = path
-			.split("/")
-			.slice(0, 3)
-			.join("/")
-			.replace(GIT_SUFFIX, "");
+		path = path.split("/").slice(0, 3).join("/").replace(GIT_SUFFIX, "");
 	}
 	return `${host}${path}`;
 }
@@ -120,7 +117,10 @@ function escapeRegex(value: string): string {
 export function linkPattern(key: string): RegExp {
 	const [host = "", ...rest] = key.split("/");
 	const prefix = REPO_HOSTS.has(host) && rest.length > 0 ? key : host;
-	return new RegExp(`^https?://(www\\.)?${escapeRegex(prefix)}(?=[/:?#.]|$)`, "i");
+	return new RegExp(
+		`^https?://(www\\.)?${escapeRegex(prefix)}(?=[/:?#.]|$)`,
+		"i"
+	);
 }
 
 /** Listed entries (not archived) on the same site or with the same slug. */
@@ -141,7 +141,7 @@ export async function directoryCandidates(request: {
 	if (or.length === 0) {
 		return [];
 	}
-	const { Entry } = await import("@updatenight/db");
+	const { Entry } = await connectedDb();
 	return (await Entry.find({
 		status: { $ne: "archived" },
 		kind: { $ne: "component" },
@@ -149,7 +149,7 @@ export async function directoryCandidates(request: {
 	})
 		.select("kind slug name homepageUrl repoUrl")
 		.limit(CANDIDATE_LIMIT)
-		.lean()) as DirectoryCandidate[];
+		.lean()) as unknown as DirectoryCandidate[];
 }
 
 export type DuplicateCheck =
@@ -173,7 +173,7 @@ export async function checkDuplicate(
 	if (!key) {
 		return { kind: "new" };
 	}
-	const { ToolRequest } = await import("@updatenight/db");
+	const { ToolRequest } = await connectedDb();
 	const waiting = (await ToolRequest.findOne({
 		urlKey: key,
 		status: "pending",

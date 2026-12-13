@@ -78,8 +78,9 @@ describe("findDuplicate", () => {
 
 	it("matches a listed repository", () => {
 		expect(
-			findDuplicate(listed, { url: "https://github.com/ACME/repo-server/issues" })
-				?.slug
+			findDuplicate(listed, {
+				url: "https://github.com/ACME/repo-server/issues",
+			})?.slug
 		).toBe("repo-server");
 	});
 
@@ -94,7 +95,10 @@ describe("findDuplicate", () => {
 
 	it("finds nothing for a new link with a new name", () => {
 		expect(
-			findDuplicate(listed, { name: "New Thing", url: "https://new.example.test" })
+			findDuplicate(listed, {
+				name: "New Thing",
+				url: "https://new.example.test",
+			})
 		).toBeNull();
 		expect(
 			findDuplicate(listed, { name: "V", url: "https://new.example.test" })

@@ -35,7 +35,7 @@ export function cleanText(value: unknown, max: number): string {
 /** An http(s) address, or undefined. */
 export function webLink(value: unknown): string | undefined {
 	if (typeof value !== "string" || !URL.canParse(value.trim())) {
-		return undefined;
+		return;
 	}
 	const url = new URL(value.trim());
 	return url.protocol === "http:" || url.protocol === "https:"
@@ -50,7 +50,7 @@ const optionalLink = z
 	.optional()
 	.transform((value, ctx) => {
 		if (!value) {
-			return undefined;
+			return;
 		}
 		const link = webLink(value);
 		if (!link) {
@@ -75,7 +75,10 @@ export const draftInput = z.object({
 		}),
 	repoUrl: optionalLink,
 	docsUrl: optionalLink,
-	categories: z.array(z.string().trim().min(1).max(60)).max(CATEGORY_MAX).default([]),
+	categories: z
+		.array(z.string().trim().min(1).max(60))
+		.max(CATEGORY_MAX)
+		.default([]),
 	tags: z.array(z.string().trim().min(1).max(40)).max(TAG_MAX).default([]),
 	pricing: z.enum(TOOL_REQUEST_PRICING).default("unknown"),
 });
@@ -84,8 +87,10 @@ export const rejectInput = z.object({
 	reason: z.string().trim().min(REASON_MIN).max(REASON_MAX),
 });
 
+const WWW = /^www\./;
+
 function hostOf(url: string): string {
-	return URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, "") : url;
+	return URL.canParse(url) ? new URL(url).hostname.replace(WWW, "") : url;
 }
 
 /**

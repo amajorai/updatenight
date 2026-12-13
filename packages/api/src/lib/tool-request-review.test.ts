@@ -173,8 +173,9 @@ describe("runToolRequestReview", () => {
 			log: mock(() => undefined),
 			now: () => now,
 			page: async () => "Vector Search finds similar items.",
-			save: async (_id, update) => {
+			save: (_id, update) => {
 				saved.push(update);
+				return Promise.resolve();
 			},
 			...overrides,
 		};
@@ -216,9 +217,7 @@ describe("runToolRequestReview", () => {
 
 	it("records a failed call as an attempt and logs the error, not the request", async () => {
 		const { deps, saved } = fakeDeps({
-			ask: async () => {
-				throw new Error("Timeout after 40000ms");
-			},
+			ask: () => Promise.reject(new Error("Timeout after 40000ms")),
 		});
 		expect(await runToolRequestReview("r1", deps)).toBe("unavailable");
 		expect(saved[0]?.aiReview).toEqual({
@@ -233,12 +232,15 @@ describe("runToolRequestReview", () => {
 
 	it("still asks the model when the page cannot be loaded", async () => {
 		const ask = mock(async (prompt: string) => ({
-			answer: { verdict: prompt.includes("could not be loaded") ? "not_real" : "add" },
+			answer: {
+				verdict: prompt.includes("could not be loaded") ? "not_real" : "add",
+			},
 			model: "m",
 		}));
 		const { deps, saved } = fakeDeps({
 			ask,
-			page: () => Promise.reject(new Error("Preview destination is not public")),
+			page: () =>
+				Promise.reject(new Error("Preview destination is not public")),
 		});
 		expect(await runToolRequestReview("r1", deps)).toBe("done");
 		expect(saved[0]?.aiReview.verdict).toBe("not_real");
