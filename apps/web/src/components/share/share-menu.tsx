@@ -2,7 +2,7 @@
 
 import { FLOAT_BOTTOM } from "@updatenight/ui/lib/floating-sheet";
 import { cn } from "@updatenight/ui/lib/utils";
-import { Ellipsis, Share2, X } from "lucide-react";
+import { Ellipsis, Image as ImageIcon, Share2, X } from "lucide-react";
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -87,6 +87,7 @@ export function ShareMenu({
 	onCopy,
 	onShare,
 	onNativeShare,
+	onStudio,
 	kindLabel = "page",
 	align = "end",
 	defaultOpen = false,
@@ -105,6 +106,8 @@ export function ShareMenu({
 	onShare?: (network: ShareNetwork) => void;
 	/** Pass this where `navigator.share` exists; the sheet then offers "More apps". */
 	onNativeShare?: () => void;
+	/** Pass this where the item has a share card; the menu then leads with "Share image". */
+	onStudio?: () => void;
 	/** Finishes "Share this ...": tool, story, deal. */
 	kindLabel?: string;
 	/** Which edge of the trigger the popover lines up with. */
@@ -212,6 +215,19 @@ export function ShareMenu({
 				{/* On phones the sheet is at most half the screen: this part
 				    scrolls, the title, Close and More apps stay put. */}
 				<div className="-mx-4 flex min-h-0 flex-col gap-3.5 overflow-y-auto overscroll-contain px-4 sm:mx-0 sm:gap-3 sm:overflow-visible sm:px-0">
+					{onStudio && (
+						<button
+							className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground/[0.06] font-medium text-[14px] text-foreground transition-colors hover:bg-foreground/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
+							onClick={() => {
+								setOpen(false);
+								onStudio();
+							}}
+							type="button"
+						>
+							<ImageIcon aria-hidden="true" className="size-4" />
+							Share image
+						</button>
+					)}
 					<CopyLink onCopy={onCopy} url={url} />
 
 					<ul className="grid grid-cols-5 gap-x-1 gap-y-3">
