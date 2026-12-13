@@ -1,15 +1,17 @@
-import type { PublicPersonResult } from "@updatenight/types";
+import type { FollowState, PublicPersonResult } from "@updatenight/types";
 import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
 import { ArrowUpRight, Globe2, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { EmptyState } from "@/src/components/community/empty-state";
 import { CARD, CARD_TEXT } from "@/src/components/community/home-rail-parts";
 import { PostBody } from "@/src/components/community/post-body";
 import { ProjectCard } from "@/src/components/community/project-card";
 import { ProfileReplies } from "@/src/components/community/thread/profile-replies";
 import { postPath } from "@/src/components/community/thread/thread-model";
+import { FollowBar } from "@/src/components/follows/follow-bar";
 import {
 	QUIET_LINK,
 	RULED,
@@ -21,24 +23,40 @@ import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
 import { TimeAgo } from "@/src/components/time-ago";
 import { UsageCard } from "@/src/components/usage/usage-card";
+import { followApiPath } from "@/src/lib/follows";
 import { serverFetch } from "@/src/lib/server-api";
+import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { NO_INDEX } from "@/src/lib/site";
 import { getThreadViewer } from "@/src/lib/thread-viewer";
 import { hasUsage, type PublicUsage } from "@/src/lib/usage";
 
-export const metadata: Metadata = {
-	robots: NO_INDEX,
-	title: "Builder profile",
-};
+type PersonParams = Promise<{ handle: string }>;
 
-async function getPerson(handle: string): Promise<PublicPersonResult | null> {
-	try {
-		return await serverFetch<PublicPersonResult>(
-			`/api/community/people/${encodeURIComponent(handle)}`
-		);
-	} catch {
-		return null;
+/** One read per visit: the tab title and the page share it. */
+const getPerson = cache(
+	async (handle: string): Promise<PublicPersonResult | null> => {
+		try {
+			return await serverFetch<PublicPersonResult>(
+				`/api/community/people/${encodeURIComponent(handle)}`
+			);
+		} catch {
+			return null;
+		}
 	}
+);
+
+/** The tab says whose page it is, as the heading does. */
+export async function generateMetadata({
+	params,
+}: {
+	params: PersonParams;
+}): Promise<Metadata> {
+	const { handle } = await params;
+	const person = await getPerson(handle);
+	return {
+		robots: NO_INDEX,
+		title: person?.profile.displayName || "Page not found",
+	};
 }
 
 /** Their token usage, or null when they do not share it (the API's 404). */
@@ -52,16 +70,27 @@ async function getUsage(handle: string): Promise<PublicUsage | null> {
 	}
 }
 
+/** Their follower and following counts, null when they could not load. */
+async function getFollows(handle: string): Promise<FollowState | null> {
+	try {
+		return await serverFetch<FollowState>(followApiPath("person", handle));
+	} catch {
+		return null;
+	}
+}
+
 export default async function PersonPage({
 	params,
 }: {
 	params: Promise<{ handle: string }>;
 }) {
 	const { handle } = await params;
-	const [result, viewer, usage] = await Promise.all([
+	const [result, viewer, usage, follows, signedInHint] = await Promise.all([
 		getPerson(handle),
 		getThreadViewer(),
 		getUsage(handle),
+		getFollows(handle),
+		hasSessionCookie(),
 	]);
 	if (!result) {
 		notFound();
@@ -156,6 +185,13 @@ export default async function PersonPage({
 						</span>
 					))}
 				</div>
+				<FollowBar
+					className="mt-5"
+					initial={follows}
+					kind="person"
+					signedInHint={signedInHint}
+					targetKey={profile.handle}
+				/>
 
 				{hasUsage(usageSummary) && (
 					<div className="mt-10">

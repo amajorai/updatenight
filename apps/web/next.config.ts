@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { legacyDocsRedirects } from "./src/docs/lib/legacy-redirects";
 import { appUrl } from "./src/docs/lib/shared";
+import { NAME_REDIRECTS } from "./src/lib/name-redirects";
 import { STACK_REDIRECTS } from "./src/lib/stack-redirects";
 
 const PAGE_EXTENSIONS = ["tsx", "ts", "jsx", "js"];
@@ -138,6 +139,9 @@ const nextConfig: NextConfig = {
 			},
 			// The working stack lives with the shared ones under /stacks.
 			...STACK_REDIRECTS,
+			// A list a person page or a setting sits under, and the names of a
+			// place, each lead to that place.
+			...NAME_REDIRECTS,
 		]);
 	},
 	// app/sitemap.ts serves the sitemap files (/sitemap/<id>.xml) and the

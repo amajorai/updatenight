@@ -26,6 +26,15 @@ export const stubs = {
 	// filter, selection, sort and limit, and answers from `storedRequests`.
 	storedRequests: (() => []) as (filter: Record<string, unknown>) => unknown[],
 	fastTrackIsConfigured: true,
+	// Listed directory entries the duplicate check sees.
+	listedEntries: [] as Record<string, unknown>[],
+	// The waiting request with the same link, if any.
+	waitingRequest: null as Record<string, unknown> | null,
+	// The request the admin queue routes load by id.
+	storedRequest: null as Record<string, unknown> | null,
+	// What a conditional decision update matches (null: someone else won).
+	claimResult: {} as Record<string, unknown> | null,
+	users: [] as Record<string, unknown>[],
 };
 export const nativeFetch = Object.assign(
 	mock((..._args: Parameters<typeof fetch>) =>
@@ -57,6 +66,46 @@ export const findRequests = mock((filter: Record<string, unknown>) => {
 	finds.push(query);
 	return fakeQuery(() => stubs.storedRequests(filter), query);
 });
+export const entryFinds: RecordedFind[] = [];
+export const findEntries = mock((filter: Record<string, unknown>) => {
+	const query: RecordedFind = { filter };
+	entryFinds.push(query);
+	return fakeQuery(() => stubs.listedEntries, query);
+});
+export const findWaitingRequest = mock((_filter: Record<string, unknown>) =>
+	fakeQuery(() => stubs.waitingRequest)
+);
+export const findRequestById = mock((_id: string) =>
+	fakeQuery(() => stubs.storedRequest)
+);
+export const updateRequest = mock(
+	(_filter: Record<string, unknown>, _update: Record<string, unknown>) =>
+		Promise.resolve({})
+);
+export const claimRequest = mock(
+	(_filter: Record<string, unknown>, _update: Record<string, unknown>) =>
+		Promise.resolve(stubs.claimResult)
+);
+export const createEntry = mock((value: Record<string, unknown>) =>
+	Promise.resolve({ ...value, _id: "64b7f0c2a1d3e4f5a6b7c8e0" })
+);
+export const findEntry = mock((_filter: Record<string, unknown>) =>
+	fakeQuery(() => null as Record<string, unknown> | null)
+);
+export const updateEntry = mock(
+	(_filter: Record<string, unknown>, _update: Record<string, unknown>) =>
+		Promise.resolve({})
+);
+export const audits: Record<string, unknown>[] = [];
+const createAudit = mock((value: Record<string, unknown>) => {
+	audits.push(value);
+	return Promise.resolve(value);
+});
+export const findUsers = mock((_filter: Record<string, unknown>) =>
+	fakeQuery(() => stubs.users)
+);
+export const scheduleReview = mock((_id: string) => undefined);
+export const reviewNow = mock((_id: string) => Promise.resolve("done"));
 export class CheckoutNotConfiguredError extends Error {}
 export class FastTrackRefusedError extends Error {
 	readonly reason: string;
@@ -86,14 +135,30 @@ mock.module("@updatenight/payments", () => ({
 	fastTrackConfigured: () => stubs.fastTrackIsConfigured,
 }));
 mock.module("@updatenight/db", () => ({
+	AuditLog: { create: createAudit },
 	connectMongo: budget.connectMongo,
+	Entry: {
+		create: createEntry,
+		find: findEntries,
+		findOne: findEntry,
+		updateOne: updateEntry,
+	},
 	ToolRequest: {
 		create: createRequest,
 		deleteMany: deleteRequests,
 		find: findRequests,
+		findById: findRequestById,
+		findOne: findWaitingRequest,
+		findOneAndUpdate: claimRequest,
 		updateMany: updateRequests,
+		updateOne: updateRequest,
 	},
+	User: { find: findUsers },
 	View: { collection: { createIndex: budget.createIndex } },
+}));
+mock.module("../lib/tool-request-review-run.ts", () => ({
+	reviewNow,
+	scheduleReview,
 }));
 
 export const { toolRequests } = await import("./tool-requests.ts");
@@ -116,6 +181,29 @@ export function resetToolRequestFixtures() {
 	finds.length = 0;
 	stubs.storedRequests = () => [];
 	stubs.fastTrackIsConfigured = true;
+	stubs.listedEntries = [];
+	stubs.waitingRequest = null;
+	stubs.storedRequest = null;
+	stubs.claimResult = {};
+	stubs.users = [];
+	entryFinds.length = 0;
+	audits.length = 0;
+	for (const fn of [
+		findEntries,
+		findWaitingRequest,
+		findRequestById,
+		updateRequest,
+		claimRequest,
+		createEntry,
+		findEntry,
+		updateEntry,
+		createAudit,
+		findUsers,
+		scheduleReview,
+		reviewNow,
+	]) {
+		fn.mockClear();
+	}
 	createFastTrackCheckout.mockClear();
 	createFastTrackCheckout.mockImplementation(async () => ({
 		url: "https://checkout.example.test/fast-track",

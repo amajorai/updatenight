@@ -33,21 +33,24 @@ export function nearsEnd(entry: SentinelEntry, viewTop = 0): boolean {
 
 /**
  * Where to scroll so the top of a list (`listTop`, on screen) sits `gap`
- * below the top of the visible area (`viewTop`), from `scrollTop`. Only ever
- * up: a reader above the list stays where they are.
+ * below the top of the visible area (`viewTop`), from `scrollTop`. Only up
+ * by default: a reader above the list stays where they are.
  */
 export function listTopScroll({
 	gap = 0,
 	listTop,
 	scrollTop,
+	upOnly = true,
 	viewTop = 0,
 }: {
 	gap?: number;
 	listTop: number;
 	scrollTop: number;
+	upOnly?: boolean;
 	viewTop?: number;
 }): number {
-	return Math.max(0, Math.min(scrollTop, scrollTop + listTop - viewTop - gap));
+	const target = Math.max(0, scrollTop + listTop - viewTop - gap);
+	return upOnly ? Math.min(scrollTop, target) : target;
 }
 
 /** The top edge of the visible area of `root`, the window when null. */
@@ -58,9 +61,13 @@ export function viewTopOf(root: HTMLElement | null): number {
 /**
  * Up to the top of `list` (the feed tabs, with the new posts under them),
  * smoothly, or at once for people who turn motion off. Banners and cards
- * above the feed stay out of view, so the new posts are what shows.
+ * above the feed stay out of view, so the new posts are what shows. With
+ * `upOnly` off it goes down to the list too.
  */
-export function scrollToListTop(list: HTMLElement) {
+export function scrollToListTop(
+	list: HTMLElement,
+	{ upOnly = true }: { upOnly?: boolean } = {}
+) {
 	const area = scrollArea(list);
 	const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 		? "instant"
@@ -69,6 +76,7 @@ export function scrollToListTop(list: HTMLElement) {
 		gap: 12,
 		listTop: list.getBoundingClientRect().top,
 		scrollTop: area ? area.scrollTop : window.scrollY,
+		upOnly,
 		viewTop: viewTopOf(area),
 	});
 	(area ?? window).scrollTo({ behavior, top });

@@ -66,7 +66,7 @@ export default function SignUpForm() {
 						// From the dialog, Back after signing in does not reopen it.
 						replace: inDialog,
 						returnPath,
-						successMessage: "Sign up successful",
+						successMessage: "Account created",
 					})
 				);
 			}}

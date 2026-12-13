@@ -21,7 +21,7 @@ export default async function AdminLayout({
 	const session = await getServerSession();
 
 	if (!session?.user) {
-		redirect("/login");
+		redirect("/login?redirect=%2Fadmin");
 	}
 
 	const role = session.user.role ?? "user";

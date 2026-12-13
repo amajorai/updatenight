@@ -323,7 +323,7 @@ export function registerDiscoveryFlows() {
 			await page.goto(`${webUrl}/`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
 			await page
-				.getByRole("button", { name: "Submit a tool", exact: true })
+				.getByRole("button", { name: "Request a tool", exact: true })
 				.click();
 			const dialog = page.getByRole("dialog");
 			await dialog.getByRole("heading", { name: "Request a tool" }).waitFor();
@@ -335,13 +335,14 @@ export function registerDiscoveryFlows() {
 				.getByLabel("Note")
 				.fill("Add this for vector search projects.");
 			await dialog.getByRole("button", { name: "Submit request" }).click();
-			await waitForText(page, "Request submitted!");
+			await waitForText(page, "Request sent");
 			await dialog.waitFor({ state: "hidden" });
 			assert.deepEqual(state.publicToolRequestPreviews, [
 				{ url: "https://candidate.example.test/vector-atlas" },
 			]);
 			assert.deepEqual(state.publicToolRequests, [
 				{
+					kind: "tool",
 					ogDescription: "A focused tool for vector search workflows.",
 					ogImage: "https://preview.example.test/tool.png",
 					ogTitle: "Vector Atlas",
@@ -360,7 +361,7 @@ export function registerDiscoveryFlows() {
 			await page.goto(`${webUrl}/`, { waitUntil: "domcontentloaded" });
 			await page.waitForLoadState("networkidle");
 			await page
-				.getByRole("button", { name: "Submit a tool", exact: true })
+				.getByRole("button", { name: "Request a tool", exact: true })
 				.click();
 			const dialog = page.getByRole("dialog");
 			await page
@@ -379,7 +380,7 @@ export function registerDiscoveryFlows() {
 
 			state.publicToolRequestFailure = false;
 			await dialog.getByRole("button", { name: "Submit request" }).click();
-			await waitForText(page, "Request submitted!");
+			await waitForText(page, "Request sent");
 			await dialog.waitFor({ state: "hidden" });
 			assert.equal(state.publicToolRequestSubmissions.length, 2);
 			assert.equal(state.publicToolRequests.length, 1);

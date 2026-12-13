@@ -23,6 +23,7 @@ import { useCardSignals } from "@/src/lib/for-you-signals";
 import { storyMedia } from "@/src/lib/media";
 import { newsItemPath, sourceHost, withRef } from "@/src/lib/news";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
+import { newsShareSubject } from "@/src/lib/share/subjects";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 import { ItemActions } from "./item-actions";
 
@@ -115,6 +116,7 @@ export function FeedNewsCard({
 	);
 	const signals = useCardSignals({ id: story._id, type: "news" });
 	const media = useMemo(() => storyMedia(story), [story]);
+	const share = useMemo(() => newsShareSubject(story), [story]);
 	const host = sourceHost(story.sourceUrl);
 	if (feedback.gone) {
 		return null;
@@ -185,6 +187,7 @@ export function FeedNewsCard({
 						authenticated={authenticated}
 						href={newsItemPath(story._id)}
 						id={story._id}
+						share={share}
 						type="news"
 					/>
 				)}

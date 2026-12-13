@@ -261,6 +261,83 @@ describe("admin server actions", () => {
 		expect(api.body(11)).toEqual({ ids: ["slot-2", "slot-3"] });
 	});
 
+	it("routes the directory request decisions and shows the API's refusal", async () => {
+		const { ApiError } = await import("../../src/lib/api-error");
+		const draft = {
+			categories: ["Testing"],
+			description: "Runs tests.",
+			homepageUrl: "https://example.test",
+			kind: "tool" as const,
+			name: "Example",
+			pricing: "free" as const,
+			tagline: "Runs tests",
+			tags: [],
+		};
+		const listed = {
+			entryId: "entry-9",
+			kind: "tool",
+			name: "Example",
+			slug: "example",
+		};
+		api.reset((path) =>
+			path.endsWith("/approve") ? { ok: true, entry: listed } : { ok: true }
+		);
+		await requests.fetchToolRequestsAction();
+		const approved = await requests.approveToolRequestAction("request-1", {
+			draft,
+		});
+		await requests.rejectToolRequestAction("request-2", "Not a dev tool");
+		await requests.reopenToolRequestAction("request-2");
+		await requests.saveToolRequestDraftAction("request-3", draft);
+		api.respond = () => ({
+			ok: true,
+			outcome: "done",
+			request: { aiReview: { state: "done", verdict: "add" } },
+		});
+		const rerun = await requests.rerunToolRequestAiAction("request-3");
+
+		expect(api.methods()).toEqual([
+			["/api/tool-requests/admin", "GET"],
+			["/api/tool-requests/admin/request-1/approve", "POST"],
+			["/api/tool-requests/admin/request-2/reject", "POST"],
+			["/api/tool-requests/admin/request-2/reopen", "POST"],
+			["/api/tool-requests/admin/request-3/draft", "POST"],
+			["/api/tool-requests/admin/request-3/ai-review", "POST"],
+		]);
+		expect(api.body(1)).toEqual({ draft });
+		expect(api.body(2)).toEqual({ reason: "Not a dev tool" });
+		expect(api.body(4)).toEqual(draft);
+		expect(approved).toEqual({ ok: true, entry: listed });
+		expect(rerun).toEqual({
+			ok: true,
+			request: { aiReview: { state: "done", verdict: "add" } },
+		});
+
+		api.reset(
+			() =>
+				new ApiError(409, "/api/tool-requests/admin/request-1/approve", {
+					error: "This is already in the directory.",
+					entry: listed,
+				})
+		);
+		expect(
+			await requests.approveToolRequestAction("request-1", { draft })
+		).toEqual({
+			ok: false,
+			error: "This is already in the directory.",
+			duplicate: listed,
+		});
+		expect(await requests.rejectToolRequestAction("request-1", "No")).toEqual({
+			ok: false,
+			error: "This is already in the directory.",
+		});
+		api.reset(() => new ApiError(500, "/api/tool-requests/admin/x/reopen"));
+		expect(await requests.reopenToolRequestAction("x")).toEqual({
+			ok: false,
+			error: "API error 500: /api/tool-requests/admin/x/reopen",
+		});
+	});
+
 	it("routes all user administration and session controls correctly", async () => {
 		api.reset();
 		const user = {

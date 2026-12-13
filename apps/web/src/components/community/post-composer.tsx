@@ -263,7 +263,7 @@ export function PostComposer({
 			router.refresh();
 		} catch (error) {
 			if (error instanceof Error && error.message.includes("409")) {
-				toast.error("Set up your public builder profile before posting.");
+				toast.error("Set up your public profile before posting.");
 				router.push("/portfolio");
 			} else {
 				toast.error(

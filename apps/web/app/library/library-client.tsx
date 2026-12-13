@@ -19,6 +19,7 @@ import {
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { entryGithub, entryOwnLogo } from "@/src/lib/catalog-entry";
+import { placeName } from "@/src/lib/names";
 import { createCollectionAction, deleteCollectionAction } from "./actions";
 import { LibraryPagesSection } from "./library-pages";
 import type { CollectionItem, LibraryPages, SavedEntry } from "./types";
@@ -63,7 +64,7 @@ interface Props {
 function LibraryUnauthenticated() {
 	return (
 		<PageShell width="narrow">
-			<PageHeader className="mb-8" title="Saved" />
+			<PageHeader className="mb-8" title={placeName("/library")} />
 			<EmptyState
 				action={
 					<Link className={PRIMARY_ACTION} href="/login">
@@ -197,7 +198,7 @@ function LibraryContent({
 		<DiscoveryShell defaultCentered defaultMode="grid" storageKey="library">
 			{({ viewMode }) => (
 				<>
-					<PageHeader className="mb-6" title="Saved" />
+					<PageHeader className="mb-6" title={placeName("/library")} />
 
 					{hasPages ? <LibraryPagesSection initial={pages} /> : null}
 

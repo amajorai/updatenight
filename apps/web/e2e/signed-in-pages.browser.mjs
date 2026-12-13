@@ -49,7 +49,6 @@ const MEMBER = {
 // visitor to /login (getServerSession in apps/web/app).
 const SIGNED_IN_PAGES = [
 	"/profile",
-	"/dashboard",
 	"/account",
 	"/account/referrals",
 	"/library",

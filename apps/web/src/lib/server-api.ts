@@ -9,6 +9,15 @@ import { ApiError } from "./api-error";
  */
 export const SERVER_READ_TIMEOUT_MS = 8000;
 
+/** The JSON of an error answer, or undefined when it is not JSON. */
+async function errorBody(res: Response): Promise<unknown> {
+	try {
+		return await res.json();
+	} catch {
+		return;
+	}
+}
+
 export async function serverFetch<T>(
 	path: string,
 	init?: RequestInit
@@ -32,7 +41,7 @@ export async function serverFetch<T>(
 			(isRead ? AbortSignal.timeout(SERVER_READ_TIMEOUT_MS) : undefined),
 	});
 	if (!res.ok) {
-		throw new ApiError(res.status, path);
+		throw new ApiError(res.status, path, await errorBody(res));
 	}
 	return res.json() as T;
 }

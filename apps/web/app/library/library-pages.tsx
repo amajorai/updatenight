@@ -228,7 +228,7 @@ export function LibraryPagesSection({ initial }: { initial: LibraryPages }) {
 	const remove = async (page: LibraryPage) => {
 		const confirmed = await confirm({
 			title: "Delete this page?",
-			description: `"${page.title}" leaves your library. This cannot be undone.`,
+			description: `"${page.title}" leaves Saved. This cannot be undone.`,
 			actionLabel: "Delete",
 			destructive: true,
 		});

@@ -92,7 +92,7 @@ async function fetchSaveData(
 export default async function ProfilePage() {
 	const session = await getServerSession();
 	if (!session) {
-		redirect("/login");
+		redirect("/login?redirect=%2Fprofile");
 	}
 
 	const { saveCount, recentSaves } = await fetchSaveData(session.user.id);

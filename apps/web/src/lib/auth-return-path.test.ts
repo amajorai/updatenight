@@ -14,9 +14,9 @@ describe("authReturnPath", () => {
 		expect(authReturnPath("/news?page=2#top")).toBe("/news?page=2#top");
 	});
 
-	it("falls back to the dashboard without a redirect", () => {
-		expect(authReturnPath(undefined)).toBe("/dashboard");
-		expect(authReturnPath("")).toBe("/dashboard");
+	it("falls back to home without a redirect", () => {
+		expect(authReturnPath(undefined)).toBe("/");
+		expect(authReturnPath("")).toBe("/");
 	});
 
 	it("uses the first value when the query repeats", () => {
@@ -25,7 +25,7 @@ describe("authReturnPath", () => {
 
 	it("never leaves the site", () => {
 		for (const value of OFF_SITE) {
-			expect(authReturnPath(value)).toBe("/dashboard");
+			expect(authReturnPath(value)).toBe("/");
 		}
 	});
 });
@@ -50,19 +50,19 @@ describe("authDialogReturnPath", () => {
 			"/forgot-password",
 			"/reset-password?token=x",
 		]) {
-			expect(authDialogReturnPath(undefined, page)).toBe("/dashboard");
+			expect(authDialogReturnPath(undefined, page)).toBe("/");
 		}
 	});
 
-	it("falls back to the dashboard with nothing to go back to", () => {
-		expect(authDialogReturnPath(undefined, null)).toBe("/dashboard");
-		expect(authDialogReturnPath(undefined, undefined)).toBe("/dashboard");
+	it("falls back to home with nothing to go back to", () => {
+		expect(authDialogReturnPath(undefined, null)).toBe("/");
+		expect(authDialogReturnPath(undefined, undefined)).toBe("/");
 	});
 
 	it("never leaves the site, whether asked or from the page under", () => {
 		for (const value of OFF_SITE) {
-			expect(authDialogReturnPath(value, "/tools")).toBe("/dashboard");
-			expect(authDialogReturnPath(undefined, value)).toBe("/dashboard");
+			expect(authDialogReturnPath(value, "/tools")).toBe("/");
+			expect(authDialogReturnPath(undefined, value)).toBe("/");
 		}
 	});
 });
@@ -107,6 +107,6 @@ describe("return paths stay on this site", () => {
 	});
 
 	it("an unsafe redirect is not swapped for the page under", () => {
-		expect(authDialogReturnPath("//evil.example", "/tools")).toBe("/dashboard");
+		expect(authDialogReturnPath("//evil.example", "/tools")).toBe("/");
 	});
 });

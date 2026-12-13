@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { recordSignal } from "@/src/lib/for-you-signals";
 import { useShareRef } from "@/src/lib/referral/use-share-ref";
+import type { ShareSubject } from "@/src/lib/share/captions";
 import type { ShareEvent, ShareEventNetwork } from "@/src/lib/share/events";
 import {
 	buildDirectShareUrl,
@@ -13,6 +14,7 @@ import { recordShare } from "@/src/lib/share/record-share";
 import { SHARE_KIND_LABELS, shareText } from "@/src/lib/share/text";
 import { ShareBar } from "./share-bar";
 import { ShareMenu } from "./share-menu";
+import { ShareStudio } from "./share-studio";
 
 export interface PageShareProps {
 	align?: "start" | "end";
@@ -24,6 +26,11 @@ export interface PageShareProps {
 	learnEntryId?: string;
 	/** Path on this site, such as `/tools/fernwright`. */
 	path: string;
+	/**
+	 * The item as Share Studio reads it. Given, the menu leads with "Share
+	 * image": the share card with a caption per network.
+	 */
+	studio?: ShareSubject;
 	/** A tagline for the prefilled post. */
 	tagline?: string | null;
 	/** The prefilled post. Defaults to the visitor line for the kind. */
@@ -49,6 +56,7 @@ export function PageShare({
 	kind,
 	learnEntryId,
 	path,
+	studio,
 	tagline,
 	text,
 	title,
@@ -57,6 +65,9 @@ export function PageShare({
 	variant = "menu",
 }: PageShareProps) {
 	const ref = useShareRef();
+	// The studio mounts on first open, so its card loads only when asked for.
+	const [studioOpen, setStudioOpen] = useState(false);
+	const [studioUsed, setStudioUsed] = useState(false);
 	const post = text ?? shareText({ kind, name: title, tagline });
 	const target = useMemo(
 		() => ({ path, campaign: kind, ref, text: post, title }),
@@ -107,13 +118,32 @@ export function PageShare({
 		url,
 	};
 
-	return variant === "bar" ? (
-		<ShareBar {...shared} />
-	) : (
-		<ShareMenu
-			{...shared}
-			trigger={trigger}
-			triggerClassName={triggerClassName}
-		/>
+	if (variant === "bar") {
+		return <ShareBar {...shared} />;
+	}
+	return (
+		<>
+			<ShareMenu
+				{...shared}
+				onStudio={
+					studio
+						? () => {
+								setStudioUsed(true);
+								setStudioOpen(true);
+							}
+						: undefined
+				}
+				trigger={trigger}
+				triggerClassName={triggerClassName}
+			/>
+			{studio && studioUsed && (
+				<ShareStudio
+					onOpenChange={setStudioOpen}
+					onShared={countShare}
+					open={studioOpen}
+					subject={studio}
+				/>
+			)}
+		</>
 	);
 }
