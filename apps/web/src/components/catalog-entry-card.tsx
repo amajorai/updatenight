@@ -3,7 +3,6 @@
 import {
 	DropdownMenu,
 	DropdownMenuContent,
-	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { EntryBadge } from "@updatenight/ui/components/entry-badge";
@@ -22,7 +21,7 @@ import {
 	StarIcon,
 } from "@updatenight/ui/components/entry-card-media";
 import { cn } from "@updatenight/ui/lib/utils";
-import { Check, ExternalLink, Layers, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -35,7 +34,7 @@ import {
 	useCardFeedback,
 } from "@/src/components/card-feedback/card-feedback";
 import { EntryCardFrame } from "@/src/components/card-feedback/entry-card-frame";
-import { useCatalogCart } from "@/src/components/catalog-cart-provider";
+import { CardStackMenuItems } from "@/src/components/card-stack-menu-items";
 import {
 	LibraryShots,
 	usableLibraryShots,
@@ -43,9 +42,7 @@ import {
 import { MakerLink } from "@/src/components/maker-link";
 import { SavePopover } from "@/src/components/save-popover";
 import { TimeAgo } from "@/src/components/time-ago";
-import { MAX_CATALOG_CART_ITEMS } from "@/src/lib/catalog-cart";
 import {
-	cartItemForEntry,
 	type DiscoveryEntry,
 	entryHref,
 	isComponentPage,
@@ -133,44 +130,7 @@ function EntryMedia({
 }
 
 /**
- * The menu items. They read the Stack only while the menu is open, so a page
- * of cards does not re-render every card when the Stack loads or changes.
- */
-function CardMenuItems({ entry }: { entry: DiscoveryEntry }) {
-	const { addItem, hydrated, items, removeItem } = useCatalogCart();
-	const item = cartItemForEntry(entry);
-	const inStack = items.some((cartItem) => cartItem.id === item.id);
-	const full = items.length >= MAX_CATALOG_CART_ITEMS;
-	let stackLabel = inStack ? "Remove from Stack" : "Add to Stack";
-	if (!(inStack || hydrated)) {
-		stackLabel = "Loading Stack";
-	} else if (full && !inStack) {
-		stackLabel = "Stack is full";
-	}
-
-	return (
-		<>
-			<DropdownMenuItem
-				disabled={!hydrated || (full && !inStack)}
-				onClick={() => (inStack ? removeItem(item.id) : addItem(item))}
-			>
-				{inStack ? <Check aria-hidden="true" /> : <Layers aria-hidden="true" />}
-				{stackLabel}
-			</DropdownMenuItem>
-			<DropdownMenuItem
-				render={
-					<a href={item.href} rel="noopener" target="_blank">
-						<ExternalLink aria-hidden="true" />
-						Open in new tab
-					</a>
-				}
-			/>
-		</>
-	);
-}
-
-/**
- * Secondary card actions. Holds the Stack toggle so it stays off the card
+ * Secondary card actions. Holds the stack toggle so it stays off the card
  * face and, where the card takes them, "Not interested" and "More like this".
  */
 function CardMenu({
@@ -190,7 +150,7 @@ function CardMenu({
 				<MoreHorizontal aria-hidden="true" className="size-4" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className={feedback ? "w-60" : "w-48"}>
-				<CardMenuItems entry={entry} />
+				<CardStackMenuItems entry={entry} />
 				{feedback && <CardFeedbackItems feedback={feedback} />}
 			</DropdownMenuContent>
 		</DropdownMenu>

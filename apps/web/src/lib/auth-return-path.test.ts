@@ -1,5 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { authReturnPath } from "./auth-return-path";
+import { authDialogReturnPath, authReturnPath } from "./auth-return-path";
+
+const OFF_SITE = [
+	"https://evil.example/",
+	"//evil.example",
+	"/\\evil.example",
+	"/\tevil",
+	"javascript:alert(1)",
+];
 
 describe("authReturnPath", () => {
 	it("keeps a same-origin path with its query and hash", () => {
@@ -16,14 +24,89 @@ describe("authReturnPath", () => {
 	});
 
 	it("never leaves the site", () => {
-		for (const value of [
-			"https://evil.example/",
-			"//evil.example",
-			"/\\evil.example",
-			"/\tevil",
-			"javascript:alert(1)",
-		]) {
+		for (const value of OFF_SITE) {
 			expect(authReturnPath(value)).toBe("/dashboard");
 		}
+	});
+});
+
+describe("authDialogReturnPath", () => {
+	it("goes back to the page under the dialog", () => {
+		expect(authDialogReturnPath(undefined, "/tools?sort=new")).toBe(
+			"/tools?sort=new"
+		);
+		expect(authDialogReturnPath("", "/news")).toBe("/news");
+	});
+
+	it("takes the redirect the link asked for first", () => {
+		expect(authDialogReturnPath("/events/1", "/events")).toBe("/events/1");
+		expect(authDialogReturnPath(["/cart", "/news"], "/tools")).toBe("/cart");
+	});
+
+	it("does not go back to a sign in page", () => {
+		for (const page of [
+			"/login",
+			"/signup?redirect=%2Fcart",
+			"/forgot-password",
+			"/reset-password?token=x",
+		]) {
+			expect(authDialogReturnPath(undefined, page)).toBe("/dashboard");
+		}
+	});
+
+	it("falls back to the dashboard with nothing to go back to", () => {
+		expect(authDialogReturnPath(undefined, null)).toBe("/dashboard");
+		expect(authDialogReturnPath(undefined, undefined)).toBe("/dashboard");
+	});
+
+	it("never leaves the site, whether asked or from the page under", () => {
+		for (const value of OFF_SITE) {
+			expect(authDialogReturnPath(value, "/tools")).toBe("/dashboard");
+			expect(authDialogReturnPath(undefined, value)).toBe("/dashboard");
+		}
+	});
+});
+
+describe("return paths stay on this site", () => {
+	const HOSTILE = [
+		...OFF_SITE,
+		"\\\\evil.example",
+		"/\\/evil.example",
+		" //evil.example",
+		"http:evil.example",
+		"https:/evil.example",
+		"data:text/html,hi",
+		"/\nevil",
+		"/\u007fevil",
+	];
+
+	const isLocalPath = (path: string) =>
+		path.startsWith("/") && !path.startsWith("//") && !path.includes("\\");
+
+	it("never gives an address on another host, asked or from the page under", () => {
+		for (const value of HOSTILE) {
+			for (const path of [
+				authReturnPath(value),
+				authDialogReturnPath(value, "/tools"),
+				authDialogReturnPath(undefined, value),
+				authDialogReturnPath([value, "/news"], "/tools"),
+			]) {
+				expect(isLocalPath(path)).toBe(true);
+				expect(new URL(path, "https://app.updatenight.com").host).toBe(
+					"app.updatenight.com"
+				);
+			}
+		}
+	});
+
+	it("keeps encoded characters as part of the path, not a new host", () => {
+		expect(authReturnPath("/%2F%2Fevil.example")).toBe("/%2F%2Fevil.example");
+		expect(authDialogReturnPath(undefined, "/%5C%5Cevil.example")).toBe(
+			"/%5C%5Cevil.example"
+		);
+	});
+
+	it("an unsafe redirect is not swapped for the page under", () => {
+		expect(authDialogReturnPath("//evil.example", "/tools")).toBe("/dashboard");
 	});
 });

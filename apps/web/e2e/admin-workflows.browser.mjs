@@ -7,6 +7,7 @@ import {
 } from "./admin-workflows.fixture.mjs";
 import { registerAccessFlows } from "./admin-workflows.flows-access.mjs";
 import { registerAdminOperationFlows } from "./admin-workflows.flows-admin-ops.mjs";
+import { registerAuthDialogFlows } from "./admin-workflows.flows-auth-dialog.mjs";
 import { registerCheckoutFlows } from "./admin-workflows.flows-checkout.mjs";
 import { registerCommunityFlows } from "./admin-workflows.flows-community.mjs";
 import { registerDiscoveryFlows } from "./admin-workflows.flows-discovery.mjs";
@@ -29,6 +30,7 @@ describe("admin controls", () => {
 	registerDiscoveryFlows();
 	registerLibraryAccountFlows();
 	registerPublicFlows();
+	registerAuthDialogFlows();
 	registerCheckoutFlows();
 
 	if (onlyFlows.length > 0 && selectedFlowCount === 0) {

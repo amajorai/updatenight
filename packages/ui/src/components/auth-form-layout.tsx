@@ -4,7 +4,24 @@ import { Button } from "@updatenight/ui/components/button";
 import { Separator } from "@updatenight/ui/components/separator";
 import { CENTERED_PAGE_FRAME } from "@updatenight/ui/lib/site-nav";
 import { Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
+
+/** Where an auth form sits: its frame, and what holds its title block. */
+export interface AuthFormFrame {
+	/** Class of the frame around the form. */
+	frame: string;
+	/** Wraps the title block; by default a plain block with room under it. */
+	renderHeader?: (header: ReactNode) => ReactNode;
+}
+
+/**
+ * The frame the auth forms sit in: the middle of the page by default. A
+ * dialog that shows the same form gives its own, so the form takes the
+ * dialog's size instead of the page's height, and its title can stay pinned.
+ */
+export const AuthFormFrameContext = createContext<AuthFormFrame>({
+	frame: CENTERED_PAGE_FRAME,
+});
 
 /** Props of the link to the other auth page; each app renders its own router link. */
 export interface AuthSwitchLinkProps {
@@ -50,19 +67,24 @@ export function AuthFormLayout({
 	switchLabel: string;
 	switchPrompt: string;
 }) {
+	const { frame, renderHeader } = useContext(AuthFormFrameContext);
 	// The spinner waits where the form will be, so nothing jumps when it comes.
 	if (pending) {
 		return (
-			<div className={CENTERED_PAGE_FRAME}>
+			<div className={frame}>
 				<Loader2 className="animate-spin" />
 			</div>
 		);
 	}
 
 	return (
-		<div className={CENTERED_PAGE_FRAME}>
+		<div className={frame}>
 			<div className="w-full max-w-md">
-				<div className="mb-6">{header}</div>
+				{renderHeader ? (
+					renderHeader(header)
+				) : (
+					<div className="mb-6">{header}</div>
+				)}
 
 				{notice}
 

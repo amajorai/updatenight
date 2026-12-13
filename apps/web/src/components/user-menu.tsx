@@ -14,6 +14,7 @@ import {
 } from "@updatenight/ui/components/user-menu-content";
 import {
 	BookMarked,
+	BookOpen,
 	Bot,
 	BriefcaseBusiness,
 	Building2,
@@ -24,6 +25,7 @@ import {
 	Settings,
 	Shield,
 	Sparkles,
+	User,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,9 +52,11 @@ export type AccountMenuVariant = "avatar" | "chip" | "tab";
 
 /**
  * The rows of the menu in one place. A row that the navigation of that place
- * already shows is left out: the rail has Saved, Profile, Stack and Docs, the
- * phone has Stack and Docs under Browse, and the chat button sits on every
- * page but the admin, whose header has neither the rail nor the chat button.
+ * already shows is left out: the rail has Saved, the phone has Docs under
+ * Browse, and the chat button sits on every page but the admin, whose header
+ * has neither the rail nor the chat button. The rail has no Profile and no
+ * Docs row of its own, so its menu (the chip) has both; the other two menus
+ * open on a profile row with the person's picture and name.
  * "Onboard your agent" opens its dialog from here in every place: the menu is
  * its home for a signed-in person. "Advertise" shows only while the
  * advertising plans are on (ads-flag).
@@ -63,7 +67,9 @@ export function menuSections(
 	ads = ADS_ENABLED
 ): UserMenuItem<string>[][] {
 	const own: UserMenuItem<string>[] = [];
-	if (variant !== "chip") {
+	if (variant === "chip") {
+		own.push({ href: "/profile", icon: User, label: "Profile" });
+	} else {
 		own.push({ href: "/library", icon: BookMarked, label: "Saved" });
 	}
 	if (variant === "avatar") {
@@ -94,9 +100,9 @@ export function menuSections(
 			{ icon: Bot, label: ONBOARD_AGENT_LABEL, onSelect: openAgentOnboarding },
 			...updateNightToolLinks(),
 			// The docs are pages of this app, so they open in the same tab.
-			...(variant === "avatar"
-				? [{ href: DOCS_URL, icon: BookMarked, label: "Docs" }]
-				: []),
+			...(variant === "tab"
+				? []
+				: [{ href: DOCS_URL, icon: BookOpen, label: "Docs" }]),
 		],
 	];
 }
@@ -210,8 +216,8 @@ export function AccountMenu({
 				align={variant === "chip" ? "start" : "end"}
 				linkProps={(href) => ({ render: <Link href={href} /> })}
 				onSignOut={handleSignOut}
-				// The chip already shows who is signed in, right under the menu, and
-				// the rail has the Profile link: no second copy on top of the menu.
+				// The chip already shows who is signed in, right under the menu: no
+				// second copy on top of it. Its Profile link is a row of the menu.
 				profileHref={variant === "chip" ? undefined : "/profile"}
 				sections={menuSections(isAdmin, variant)}
 				side={variant === "avatar" ? undefined : "top"}

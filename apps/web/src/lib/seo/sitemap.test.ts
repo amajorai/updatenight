@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { assertWellFormedXml } from "../../testing/well-formed-xml";
 import { ADS_ENABLED } from "../ads-flag";
 import { newsItemPath } from "../news";
-import { COMMUNITY_INDEXABLE } from "./metadata";
 import {
 	buildNewsSitemapXml,
 	NEWS_ITEM_PATH,
@@ -182,19 +181,24 @@ describe("sitemap items", () => {
 		expect(on.filter((path) => path !== "/advertise")).toEqual(off);
 	});
 
-	test("community sections are listed only while they are indexable", () => {
+	test("community sections are listed only while they are open", () => {
 		const sections = ["/stacks", "/projects", "/talent", "/events"];
-		const closed = staticSitemapPaths(false, false).map((item) => item.path);
-		const open = staticSitemapPaths(false, true).map((item) => item.path);
+		const closed = staticSitemapPaths(false).map((item) => item.path);
+		const open = staticSitemapPaths(false, sections).map((item) => item.path);
 		for (const path of sections) {
 			expect(closed).not.toContain(path);
 			expect(open).toContain(path);
 		}
-		// Nothing else changes with the flag.
+		// Nothing else changes with them.
 		expect(open.filter((path) => !sections.includes(path))).toEqual(closed);
-		expect(STATIC_SITEMAP_PATHS).toEqual(
-			staticSitemapPaths(ADS_ENABLED, COMMUNITY_INDEXABLE)
+		const some = staticSitemapPaths(false, ["/stacks", "/events"]).map(
+			(item) => item.path
 		);
+		expect(some).toContain("/stacks");
+		expect(some).toContain("/events");
+		expect(some).not.toContain("/projects");
+		expect(some).not.toContain("/talent");
+		expect(STATIC_SITEMAP_PATHS).toEqual(staticSitemapPaths(ADS_ENABLED, []));
 	});
 
 	test("SITEMAP_EXTRA entries keep their date and priority, paged", () => {

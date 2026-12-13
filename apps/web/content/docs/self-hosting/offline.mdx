@@ -3,7 +3,7 @@ title: Offline Support
 description: What the web app keeps on a visitor's device so it works without a connection, when that data is deleted, and how to switch it off.
 ---
 
-The web app (`apps/web`) registers a service worker, `public/sw.js`, in production builds. A visitor who has opened the site once can open it again without a connection, sees the pages they saw before, their saved items and their Stack, can search the catalog from a copy on the device, and can save and unsave while offline.
+The web app (`apps/web`) registers a service worker, `public/sw.js`, in production builds. A visitor who has opened the site once can open it again without a connection, sees the pages they saw before, their saved items and their stack, can search the catalog from a copy on the device, and can save and unsave while offline.
 
 The worker is plain JavaScript with no build step. Its rules are pure functions that are tested with `bun test apps/web/src/lib/offline/`.
 
@@ -18,7 +18,7 @@ The worker is plain JavaScript with no build step. Its rules are pure functions 
 | Cache `un-meta-v1` | One value: the SHA-256 hash of the signed-in user id | 1 entry | Every change of who is signed in |
 | IndexedDB `un-outbox` | Saves and unsaves made offline that wait to be sent, each bound to the hash of the user id | 500 actions, 7 days | Every change of who is signed in, and after each action is sent |
 | IndexedDB `un-catalog` | A compact public copy of the catalog for offline search: name, tagline, kind, slug, categories, tags and pricing of published entries, and title, link, source and date of the last 500 news items | Refreshed at most once a day | Only by the kill switch. It is the same for every visitor and is fetched without cookies, so it survives sign-out |
-| `localStorage` | The Stack (it was there before offline support) and the time of the last warm-up of saved items | | Not deleted by sign-out |
+| `localStorage` | Your stack (it was there before offline support) and the time of the last warm-up of saved items | | Not deleted by sign-out |
 
 The names carry a version (`v1`). When `VERSION` in `public/sw.js` changes, the new worker deletes every `un-` cache of the older version when it takes over.
 
@@ -53,7 +53,7 @@ Pages kept for offline use can be read by anybody who opens the browser profile,
 - Signing out deletes them: `un-pages`, `un-data`, the stored hash and the outbox are cleared on this device before the sign-out request is sent and again after it. Tell people who use a shared or public computer to sign out when they are done.
 - A sign-out without a connection can not end the session on the server. The offline copies are deleted all the same, and the app says "You're offline, so you are still signed in". The visitor has to sign out again once the connection is back.
 - A session that ends without a sign-out on this device (it ran out, or it was revoked from another device) leaves the copies in place until the app is next opened with a connection.
-- Two things stay after sign-out: the Stack in `localStorage`, which is not tied to an account, and the public catalog copy. Clearing the site data in the browser removes both.
+- Two things stay after sign-out: your stack in `localStorage`, which is not tied to an account, and the public catalog copy. Clearing the site data in the browser removes both.
 - Saves and unsaves that were made offline and not sent yet are dropped by a sign-out. They are not sent later under another account.
 
 ## Updates

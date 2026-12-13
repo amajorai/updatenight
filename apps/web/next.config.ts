@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import { legacyDocsRedirects } from "./src/docs/lib/legacy-redirects";
 import { appUrl } from "./src/docs/lib/shared";
+import { STACK_REDIRECTS } from "./src/lib/stack-redirects";
 
 const PAGE_EXTENSIONS = ["tsx", "ts", "jsx", "js"];
 
@@ -135,6 +136,8 @@ const nextConfig: NextConfig = {
 				destination: "/directory?type=mcp",
 				permanent: true,
 			},
+			// The working stack lives with the shared ones under /stacks.
+			...STACK_REDIRECTS,
 		]);
 	},
 	// app/sitemap.ts serves the sitemap files (/sitemap/<id>.xml) and the

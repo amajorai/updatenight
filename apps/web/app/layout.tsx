@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif } from "next/font/google";
 import Script from "next/script";
+import { Suspense } from "react";
 
 import "./globals.css";
 
@@ -27,9 +28,11 @@ import Header from "@/src/components/header";
 import { ReferralRoot } from "@/src/components/referral/referral-root";
 import { ShellFrame } from "@/src/components/shell/shell-frame";
 import { SiteRail } from "@/src/components/shell/site-rail";
+import { loadOpenCommunityPaths } from "@/src/lib/community-sections-data";
 import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import { staleCodeGuardScript } from "@/src/lib/fresh/stale-code-guard";
 import { isOfflineSwitchedOff, OFFLINE_SWITCH } from "@/src/lib/offline/config";
+import { PageUnderDialogTracker } from "@/src/lib/page-under-dialog";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { SITE_HOST, SITE_URL } from "@/src/lib/site";
 import { isLeaderboardOpen } from "@/src/lib/usage-server";
@@ -98,9 +101,11 @@ export default async function RootLayout({
 	children: React.ReactNode;
 	modal: React.ReactNode;
 }) {
-	const [signedInHint, leaderboardOpen] = await Promise.all([
+	// The community sections with too few real entries stay out of the nav.
+	const [signedInHint, leaderboardOpen, communityOpen] = await Promise.all([
 		hasSessionCookie(),
 		isLeaderboardOpen(),
+		loadOpenCommunityPaths(),
 	]);
 	return (
 		<html
@@ -153,13 +158,14 @@ export default async function RootLayout({
 										    the page rests in the middle of the window. */}
 										<div className="flex w-full flex-1 [--rail-pad:1rem] [--rail:calc(var(--rail-pad)+4rem)] group-data-[shell=site]/shell:lg:pr-[clamp(0px,calc(100%_-_1165px_-_var(--rail)),var(--rail))] min-[1700px]:[--rail-pad:2.5rem]">
 											<SiteRail
+												communityOpen={communityOpen}
 												leaderboardOpen={leaderboardOpen}
 												signedInHint={signedInHint}
 											/>
 											<div className="flex min-w-0 flex-1 flex-col group-data-[shell=site]/shell:mx-auto group-data-[shell=site]/shell:lg:max-w-[1165px]">
 												{children}
 												<FooterGate>
-													<Footer />
+													<Footer communityOpen={communityOpen} />
 												</FooterGate>
 											</div>
 										</div>
@@ -167,6 +173,7 @@ export default async function RootLayout({
 								</div>
 							</div>
 							<BottomNav
+								communityOpen={communityOpen}
 								leaderboardOpen={leaderboardOpen}
 								signedInHint={signedInHint}
 							/>
@@ -174,6 +181,10 @@ export default async function RootLayout({
 						</ShellFrame>
 					</div>
 					{modal}
+					{/* Notes the page under a sign in dialog (it reads the query). */}
+					<Suspense fallback={null}>
+						<PageUnderDialogTracker />
+					</Suspense>
 					<Toaster />
 					<FreshBuild />
 				</Providers>

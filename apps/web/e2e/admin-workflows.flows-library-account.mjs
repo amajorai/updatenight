@@ -17,7 +17,7 @@ import { state } from "./admin-workflows.state.mjs";
 
 export function registerLibraryAccountFlows() {
 	flow(
-		"browses a component preview, saves it, and builds a cart prompt",
+		"browses a component preview, saves it, and builds a stack prompt",
 		async () => {
 			state.saves = [];
 			state.collections = [];
@@ -45,8 +45,8 @@ export function registerLibraryAccountFlows() {
 			assert.equal(await gallerySwitch.isChecked(), true);
 			await gallerySwitch.click();
 			assert.equal(await gallerySwitch.isChecked(), false);
-			await componentCard.getByRole("button", { name: "Add to cart" }).click();
-			await page.getByRole("link", { name: "Stack, 1 item" }).waitFor();
+			await componentCard.getByRole("button", { name: "Add to stack" }).click();
+			await page.getByRole("link", { name: "Your stack, 1 item" }).waitFor();
 
 			await componentCard
 				.getByRole("link", { name: seedComponent.name, exact: true })
@@ -107,9 +107,9 @@ export function registerLibraryAccountFlows() {
 				true
 			);
 
-			await page.getByRole("link", { name: "Stack, 1 item" }).click();
-			await page.waitForURL(`${webUrl}/cart`);
-			const cartItems = page.getByRole("region", { name: "Cart items" });
+			await page.getByRole("link", { name: "Your stack, 1 item" }).click();
+			await page.waitForURL(`${webUrl}/stacks/yours`);
+			const cartItems = page.getByRole("region", { name: "Your stack items" });
 			const cartItem = cartItems
 				.getByRole("article")
 				.filter({ hasText: seedComponent.name });
@@ -117,14 +117,16 @@ export function registerLibraryAccountFlows() {
 				.getByRole("link", { name: seedComponent.name, exact: true })
 				.waitFor();
 			await cartItem.getByText("Component", { exact: true }).waitFor();
-			await cartItem.getByRole("button", { name: "Add instructions" }).click();
+			await cartItem
+				.getByRole("button", { name: "Note for your agent" })
+				.click();
 			const itemInstructions =
 				"Keep the notification setting keyboard accessible.";
 			await cartItem
-				.getByLabel(`Instructions for ${seedComponent.name}`)
+				.getByLabel(`Note for your agent about ${seedComponent.name}`)
 				.fill(itemInstructions);
 			await page.getByRole("button", { name: "Preview prompt" }).click();
-			const prompt = page.getByLabel("Generated cart prompt");
+			const prompt = page.getByLabel("Prompt for your coding agent");
 			assert.equal(
 				(await prompt.inputValue()).includes(seedComponent.name),
 				true
@@ -319,12 +321,12 @@ export function registerLibraryAccountFlows() {
 				waitUntil: "domcontentloaded",
 			});
 			await signup.waitForLoadState("networkidle");
-			await signup.getByRole("heading", { name: "Create Account" }).waitFor();
+			await signup.getByRole("heading", { name: "Create account" }).waitFor();
 			await signup.getByPlaceholder("Full name").fill("E2E Builder");
 			await signup.getByPlaceholder("yourhandle").fill("Regression_Handle");
 			await signup.getByPlaceholder("Email").fill("new-builder@example.test");
 			await signup.getByPlaceholder("Password").fill("signup-password-123");
-			await signup.getByRole("button", { name: "Create Account" }).click();
+			await signup.getByRole("button", { name: "Create account" }).click();
 			await signup.waitForURL(`${webUrl}/library`);
 			await signup.getByRole("heading", { level: 1, name: "Saved" }).waitFor();
 			await signup
@@ -343,12 +345,12 @@ export function registerLibraryAccountFlows() {
 				waitUntil: "domcontentloaded",
 			});
 			await login.waitForLoadState("networkidle");
-			await login.getByRole("heading", { name: "Welcome Back" }).waitFor();
+			await login.getByRole("heading", { name: "Welcome back" }).waitFor();
 			await login.getByPlaceholder("Email").fill("returning@example.test");
 			await login.getByPlaceholder("Password").fill("wrong-password-123");
 			await login
 				.getByRole("main")
-				.getByRole("button", { name: "Sign In", exact: true })
+				.getByRole("button", { name: "Sign in", exact: true })
 				.click();
 			await login
 				.getByText("Invalid email or password", { exact: true })
@@ -359,7 +361,7 @@ export function registerLibraryAccountFlows() {
 			await login.getByPlaceholder("Password").fill("valid-password-123");
 			await login
 				.getByRole("main")
-				.getByRole("button", { name: "Sign In", exact: true })
+				.getByRole("button", { name: "Sign in", exact: true })
 				.click();
 			await login.waitForURL(`${webUrl}/account`);
 			await login.getByRole("heading", { name: "Account" }).waitFor();

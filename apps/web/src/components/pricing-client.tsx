@@ -24,6 +24,7 @@ import {
 import { Progress } from "@updatenight/ui/components/progress";
 import { SlidingNumber } from "@updatenight/ui/components/sliding-number";
 import { Check } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { ConnectionNotice } from "@/src/components/offline/offline-indicator";
 import { PricingFaq } from "@/src/components/pricing-faq";
@@ -86,7 +87,7 @@ function TierCtaButton({
 		);
 	}
 	return (
-		<a
+		<Link
 			className={buttonVariants({
 				variant: accent ? "default" : "outline",
 				size: "sm",
@@ -95,7 +96,7 @@ function TierCtaButton({
 			href={tierName === "Free" ? "/login" : "/login?redirect=/pricing"}
 		>
 			{cta.label}
-		</a>
+		</Link>
 	);
 }
 
@@ -218,9 +219,9 @@ function LifetimeBanner({
 							: "Claim lifetime access"}
 					</Button>
 				) : (
-					<a className={buttonVariants()} href="/login?redirect=/pricing">
+					<Link className={buttonVariants()} href="/login?redirect=/pricing">
 						Claim lifetime access
-					</a>
+					</Link>
 				)}
 			</CardContent>
 		</Card>

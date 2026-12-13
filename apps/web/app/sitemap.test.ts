@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { resetCommunityCounts } from "@/src/lib/community-sections-data";
 import { STATIC_SITEMAP_PATHS, siteUrlFor } from "@/src/lib/seo/sitemap";
 import { SITE_URL } from "@/src/lib/site";
 import { fakeFetch } from "@/src/testing/fake-fetch";
@@ -54,6 +55,8 @@ describe("sitemap files", () => {
 	});
 
 	test("the static file lists the pages that exist without data", async () => {
+		resetCommunityCounts();
+		stubApi({});
 		const urls = (await sitemap({ id: Promise.resolve("static") })).map(
 			(item) => item.url
 		);
@@ -61,6 +64,25 @@ describe("sitemap files", () => {
 			STATIC_SITEMAP_PATHS.map((item) => siteUrlFor(SITE_URL, item.path))
 		);
 		expect(urls).toContain(`${SITE_URL}/news`);
+		// Without counts from the API, no community section is listed.
+		expect(urls).not.toContain(`${SITE_URL}/stacks`);
+	});
+
+	test("the static file lists the community sections with 3 or more real entries", async () => {
+		resetCommunityCounts();
+		stubApi({
+			"/api/community/sections": {
+				counts: { events: 0, projects: 3, stacks: 27, talent: 2 },
+			},
+		});
+		const urls = (await sitemap({ id: Promise.resolve("static") })).map(
+			(item) => item.url
+		);
+		expect(urls).toContain(`${SITE_URL}/stacks`);
+		expect(urls).toContain(`${SITE_URL}/projects`);
+		expect(urls).not.toContain(`${SITE_URL}/talent`);
+		expect(urls).not.toContain(`${SITE_URL}/events`);
+		resetCommunityCounts();
 	});
 
 	test("a part whose data cannot be read errors instead of going out empty", async () => {

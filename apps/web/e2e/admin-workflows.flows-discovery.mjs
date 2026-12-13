@@ -240,7 +240,9 @@ export function registerDiscoveryFlows() {
 				.click();
 			await page.getByText("Theme", { exact: true }).waitFor();
 
-			await page.getByRole("button", { name: "Dark", exact: true }).click();
+			await page
+				.getByRole("menuitemradio", { name: "Dark", exact: true })
+				.click();
 			await page.waitForFunction(
 				() =>
 					localStorage.getItem("theme") === "dark" &&
@@ -250,7 +252,9 @@ export function registerDiscoveryFlows() {
 				.locator("body")
 				.evaluate((element) => getComputedStyle(element).backgroundColor);
 
-			await page.getByRole("button", { name: "Light", exact: true }).click();
+			await page
+				.getByRole("menuitemradio", { name: "Light", exact: true })
+				.click();
 			await page.waitForFunction(
 				() =>
 					localStorage.getItem("theme") === "light" &&
@@ -261,7 +265,9 @@ export function registerDiscoveryFlows() {
 				.evaluate((element) => getComputedStyle(element).backgroundColor);
 			assert.notEqual(darkBackground, lightBackground);
 
-			await page.getByRole("button", { name: "System", exact: true }).click();
+			await page
+				.getByRole("menuitemradio", { name: "System", exact: true })
+				.click();
 			await page.waitForFunction(
 				() =>
 					localStorage.getItem("theme") === "system" &&
