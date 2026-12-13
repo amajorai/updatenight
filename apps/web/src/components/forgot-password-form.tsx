@@ -17,6 +17,7 @@ import { requestPasswordLink } from "@/src/lib/password-link";
 import { AuthLink } from "./auth-dialog";
 import { BarePageHeader } from "./bare-page-header";
 import { ConnectionNotice } from "./offline/offline-indicator";
+import { useTurnstile } from "./turnstile-widget";
 
 /**
  * "Forgot password": mails a link to choose a new password. It is also how
@@ -25,15 +26,24 @@ import { ConnectionNotice } from "./offline/offline-indicator";
 export default function ForgotPasswordForm() {
 	const { online, pending, redirect } = useAuthPage();
 	const [sentTo, setSentTo] = useState<string | null>(null);
+	// Cloudflare Turnstile; nothing in a build without a site key.
+	const captcha = useTurnstile();
 	const form = useForm({
 		defaultValues: { email: "" },
 		onSubmit: async ({ value }) => {
 			if (!requireConnection()) {
 				return;
 			}
+			const blocked = captcha.blocker();
+			if (blocked) {
+				toast.error(blocked);
+				return;
+			}
 			const email = value.email.trim();
-			const failure = await requestPasswordLink(email);
+			const failure = await requestPasswordLink(email, captcha.token());
 			if (failure) {
+				// A token works once: the next try needs a new check.
+				captcha.reset();
 				toast.error(failure);
 				return;
 			}
@@ -78,6 +88,8 @@ export default function ForgotPasswordForm() {
 							/>
 						)}
 					</form.Field>
+
+					{captcha.widget}
 
 					<form.Subscribe
 						selector={(state) => ({

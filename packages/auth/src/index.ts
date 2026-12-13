@@ -25,6 +25,7 @@ import {
 	accountLinkingOptions,
 	validateSocialUserInfo,
 } from "./account-linking";
+import { captchaPlugins } from "./captcha";
 import { sessionCookieDomain } from "./cookie-domain";
 import { polarClient, withAccountMetadata } from "./lib/payments";
 import { passwordResetOptions } from "./password-reset";
@@ -389,6 +390,10 @@ export function createAuth() {
 				verificationUri: `${env.CORS_ORIGIN}/device`,
 				schema: undefined,
 			}),
+			// Cloudflare Turnstile on email sign-up, email sign-in, the password
+			// link and the verification mail; left out while
+			// TURNSTILE_SECRET_KEY is not set (captcha.ts).
+			...captchaPlugins(env.TURNSTILE_SECRET_KEY),
 		],
 	});
 	serverContext = () => instance.$context;

@@ -9,6 +9,7 @@ import {
 	PANEL_ACTION,
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
+import { useTurnstile } from "@/src/components/turnstile-widget";
 import { loadSignInProviders } from "@/src/hooks/use-sign-in-provider";
 import { authClient } from "@/src/lib/auth-client";
 import {
@@ -116,6 +117,10 @@ export function SignInMethods({ email }: { email: string }) {
 	>([]);
 	const [loadError, setLoadError] = useState(false);
 	const [busy, setBusy] = useState<SignInMethodId | null>(null);
+	// "Set a password" and "Change password" go through the same Turnstile
+	// check as "Forgot password". Hidden unless Cloudflare needs a click;
+	// nothing in a build without a site key.
+	const captcha = useTurnstile({ appearance: "interaction-only" });
 
 	const load = useCallback(async () => {
 		setLoadError(false);
@@ -136,8 +141,15 @@ export function SignInMethods({ email }: { email: string }) {
 	}, [load]);
 
 	async function sendPasswordLink() {
+		const blocked = captcha.blocker();
+		if (blocked) {
+			toast.error("The email was not sent", { description: blocked });
+			return;
+		}
 		setBusy(PASSWORD_METHOD);
-		const failure = await requestPasswordLink(email);
+		const failure = await requestPasswordLink(email, captcha.token());
+		// A token works once: the next link needs a new check.
+		captcha.reset();
 		setBusy(null);
 		if (failure) {
 			toast.error("The email was not sent", { description: failure });
@@ -266,6 +278,7 @@ export function SignInMethods({ email }: { email: string }) {
 					);
 				})}
 			</ul>
+			{captcha.widget}
 		</section>
 	);
 }

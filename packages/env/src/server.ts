@@ -35,6 +35,11 @@ export const env = createEnv({
 		GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
 		GOOGLE_CLIENT_ID: z.string().min(1).optional(),
 		GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+		// Cloudflare Turnstile secret key. Optional: while it is unset the
+		// captcha check is off and sign-in works as before. When set, email
+		// sign-up, email sign-in, the password link and the verification mail
+		// need a Turnstile token (packages/auth/src/captcha.ts).
+		TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
 
 		// Public address of the web app, for the links the server builds
 		// (sitemaps, feeds, emails, deal invites). Read through serverSiteUrl
