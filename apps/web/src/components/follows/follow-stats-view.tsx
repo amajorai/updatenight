@@ -4,9 +4,10 @@ import {
 	ViewsChart,
 } from "@updatenight/ui/components/follows/follow-stats-charts";
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, BarChart3 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { EmptyState } from "@/src/components/community/empty-state";
 import {
 	PANEL,
 	pillClass,
@@ -81,6 +82,11 @@ export function FollowStatsView({
 					timeZone: "UTC",
 				}).format(new Date(`${firstDay}T00:00:00Z`))}, when tracking began.`
 			: null;
+	// A figure or chart shows only once it has something to count.
+	const hasFollows = stats.daily.some(
+		(day) => day.followers > 0 || day.gained > 0 || day.lost > 0
+	);
+	const hasViews = stats.totals.views > 0;
 
 	return (
 		<PageShell width="narrow">
@@ -113,41 +119,69 @@ export function FollowStatsView({
 				title="Stats"
 			/>
 
-			<div
-				className={cn(PANEL, "grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4")}
-			>
-				<Figure
-					label="Followers"
-					note="Now"
-					value={n(stats.totals.followers)}
-				/>
-				<Figure
-					label="New followers"
-					note={`${n(stats.totals.lost)} left`}
-					value={`+${n(stats.totals.gained)}`}
-				/>
-				<Figure label="Views" value={n(stats.totals.views)} />
-				<Figure label="Unique viewers" value={n(stats.totals.uniqueViewers)} />
-			</div>
-			<p className="mt-3 text-[13.5px] text-foreground/50">
-				{stats.daily.length === 0
-					? `No follows or views in the last ${stats.days} days yet. The charts start on the first day with one.`
-					: (started ?? `The last ${stats.days} days.`)}
-			</p>
-
-			{stats.daily.length > 0 && (
+			{hasFollows || hasViews ? (
 				<>
-					<Section title="Followers">
-						<div className={PANEL}>
-							<FollowersChart daily={stats.daily} />
-						</div>
-					</Section>
-					<Section title="Views per day">
-						<div className={PANEL}>
-							<ViewsChart daily={stats.daily} />
-						</div>
-					</Section>
+					<div
+						className={cn(
+							PANEL,
+							"grid grid-cols-2 gap-x-6 gap-y-8",
+							hasFollows && hasViews && "sm:grid-cols-4"
+						)}
+					>
+						{hasFollows && (
+							<>
+								<Figure
+									label="Followers"
+									note="Now"
+									value={n(stats.totals.followers)}
+								/>
+								<Figure
+									label="New followers"
+									note={`${n(stats.totals.lost)} left`}
+									value={`+${n(stats.totals.gained)}`}
+								/>
+							</>
+						)}
+						{hasViews && (
+							<>
+								<Figure label="Views" value={n(stats.totals.views)} />
+								<Figure
+									label="Unique viewers"
+									value={n(stats.totals.uniqueViewers)}
+								/>
+							</>
+						)}
+					</div>
+					<p className="mt-3 text-[13.5px] text-foreground/50">
+						{started ?? `The last ${stats.days} days.`}
+					</p>
+					{hasFollows && (
+						<Section title="Followers">
+							<div className={PANEL}>
+								<FollowersChart daily={stats.daily} />
+							</div>
+						</Section>
+					)}
+					{hasViews && (
+						<Section title="Views per day">
+							<div className={PANEL}>
+								<ViewsChart daily={stats.daily} />
+							</div>
+						</Section>
+					)}
 				</>
+			) : (
+				<EmptyState
+					actionHref={followPagePath(stats.kind, stats.key)}
+					actionLabel={`Back to ${stats.name}`}
+					description={
+						stats.kind === "person"
+							? "Your stats start on the first day someone follows you or views your posts."
+							: "Stats start on the first day someone follows this publisher or views its entries and stories."
+					}
+					icon={BarChart3}
+					title={`No follows or views in the last ${stats.days} days`}
+				/>
 			)}
 
 			{stats.top.length > 0 && (
@@ -184,14 +218,16 @@ export function FollowStatsView({
 				</Section>
 			)}
 
-			<p className="mt-8">
-				<Link
-					className={QUIET_LINK}
-					href={followersPath(stats.kind, stats.key)}
-				>
-					See all followers
-				</Link>
-			</p>
+			{stats.totals.followers > 0 && (
+				<p className="mt-8">
+					<Link
+						className={QUIET_LINK}
+						href={followersPath(stats.kind, stats.key)}
+					>
+						See all followers
+					</Link>
+				</p>
+			)}
 		</PageShell>
 	);
 }

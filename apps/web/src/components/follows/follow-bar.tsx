@@ -138,16 +138,21 @@ export function FollowBar({
 					{state.followed ? "Following" : "Follow"}
 				</button>
 			)}
-			<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
-				<Link className={COUNT_LINK} href={followersPath(kind, targetKey)}>
-					{followersLabel(state.followers)}
-				</Link>
-				{state.following !== null && (
-					<Link className={COUNT_LINK} href={followingPath(targetKey)}>
-						{followingLabel(state.following)}
-					</Link>
-				)}
-			</p>
+			{/* A count shows once it is above zero. */}
+			{(state.followers > 0 || (state.following ?? 0) > 0) && (
+				<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
+					{state.followers > 0 && (
+						<Link className={COUNT_LINK} href={followersPath(kind, targetKey)}>
+							{followersLabel(state.followers)}
+						</Link>
+					)}
+					{(state.following ?? 0) > 0 && (
+						<Link className={COUNT_LINK} href={followingPath(targetKey)}>
+							{followingLabel(state.following ?? 0)}
+						</Link>
+					)}
+				</p>
+			)}
 		</div>
 	);
 }
