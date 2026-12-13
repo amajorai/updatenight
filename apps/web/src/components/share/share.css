@@ -85,6 +85,29 @@ button:hover > .un-share-tile {
 	background: oklch(0.34 calc(var(--c, 0.06) * 1.5) var(--h, 0));
 }
 
+/*
+ * Share Studio's network pills: neutral, and the chosen one in its network's
+ * hue, with the same colours a share tile takes on hover.
+ */
+.un-studio-pill {
+	color: color-mix(in oklab, var(--foreground) 62%, transparent);
+	background: color-mix(in oklab, var(--foreground) 5%, transparent);
+	transition:
+		background-color 0.18s,
+		color 0.18s;
+}
+.un-studio-pill:hover {
+	color: var(--foreground);
+}
+.un-studio-pill[aria-selected="true"] {
+	color: oklch(0.42 calc(var(--c, 0.06) * 2.6) var(--h, 0));
+	background: oklch(0.93 var(--c, 0.06) var(--h, 0));
+}
+.dark .un-studio-pill[aria-selected="true"] {
+	color: oklch(0.92 calc(var(--c, 0.06) * 1.8) var(--h, 0));
+	background: oklch(0.34 calc(var(--c, 0.06) * 1.5) var(--h, 0));
+}
+
 /* The copied state of a link field: a short accent sweep under the address. */
 .un-copy-sweep {
 	background-image: linear-gradient(
