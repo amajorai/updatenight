@@ -134,7 +134,12 @@ export function PhoneDrawerContent({
 				style={keyboard}
 			>
 				<DrawerPrimitive.Popup
-					className={cn(DRAWER_POPUP, DRAWER_EASE, DRAWER_SLIDE, popupClassName)}
+					className={cn(
+						DRAWER_POPUP,
+						DRAWER_EASE,
+						DRAWER_SLIDE,
+						popupClassName
+					)}
 					data-slot="drawer-content"
 					// Without a field asked for, focus stays on the drawer itself,
 					// so the keyboard does not jump up over it as it opens.

@@ -3,11 +3,6 @@
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import type { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuTrigger,
-} from "@updatenight/ui/components/dropdown-menu";
-import {
 	type DrawerMenu,
 	DrawerMenuContext,
 	type Page,
@@ -15,6 +10,11 @@ import {
 	pickData,
 	useDrawerMenu,
 } from "@updatenight/ui/components/drop-drawer-shared";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuTrigger,
+} from "@updatenight/ui/components/dropdown-menu";
 import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { cn } from "@updatenight/ui/lib/utils";
@@ -149,8 +149,8 @@ function DropDrawerContent({
 	// The dropdown's width and padding are for the desktop menu only.
 	return (
 		<PhoneDrawerContent
-			aria-label={props["aria-label"] ?? page?.label ?? "Menu"}
 			aria-describedby={props["aria-describedby"]}
+			aria-label={props["aria-label"] ?? page?.label ?? "Menu"}
 			className="gap-0.5 px-2 [&>:first-child]:mt-2! [&>:last-child]:mb-3!"
 			{...pickData(props)}
 		>

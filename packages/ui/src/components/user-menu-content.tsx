@@ -163,9 +163,7 @@ export function UserMenuContent<THref extends string>({
 			)}
 			{sections.map((section, index) => (
 				<Fragment key={section.map((item) => item.label).join(" ")}>
-					{(index > 0 || profileHref !== undefined) && (
-						<DropDrawerSeparator />
-					)}
+					{(index > 0 || profileHref !== undefined) && <DropDrawerSeparator />}
 					{section.map((item) => (
 						<DropDrawerItem
 							className={itemClass}

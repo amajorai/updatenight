@@ -12,10 +12,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@updatenight/ui/components/dialog";
-import {
-	DRAWER_BODY,
-	PhoneDrawerContent,
-} from "@updatenight/ui/components/phone-drawer";
+import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
 import {
 	SheetContent,
 	SheetDescription,
@@ -136,7 +133,11 @@ function CredenzaContent({
 	if (side) {
 		return (
 			<SheetSideContext.Provider value={side}>
-				<SheetContent showCloseButton={showCloseButton} side={side} {...props} />
+				<SheetContent
+					showCloseButton={showCloseButton}
+					side={side}
+					{...props}
+				/>
 			</SheetSideContext.Provider>
 		);
 	}
@@ -255,5 +256,7 @@ export {
 	CredenzaHeader,
 	CredenzaTitle,
 	CredenzaTrigger,
-	DRAWER_BODY,
 };
+
+/** Kept here too, for code that reads it from Credenza. */
+export { DRAWER_BODY } from "@updatenight/ui/components/phone-drawer";

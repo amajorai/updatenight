@@ -67,10 +67,7 @@ export function EntryRowMenuItems({
 				Process AI
 			</DropDrawerItem>
 			<DropDrawerSeparator />
-			<DropDrawerItem
-				onClick={() => actions.remove(row)}
-				variant="destructive"
-			>
+			<DropDrawerItem onClick={() => actions.remove(row)} variant="destructive">
 				<TrashIcon className="mr-2 size-3.5" />
 				Delete
 			</DropDrawerItem>

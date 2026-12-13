@@ -209,7 +209,9 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 				<CredenzaContent side="bottom">
 					<CredenzaHeader className="px-6 pt-6 pb-3">
 						<CredenzaTitle className="text-[19px]">Admin</CredenzaTitle>
-						<CredenzaDescription>Every other admin section.</CredenzaDescription>
+						<CredenzaDescription>
+							Every other admin section.
+						</CredenzaDescription>
 					</CredenzaHeader>
 					<nav
 						aria-label="More admin sections"

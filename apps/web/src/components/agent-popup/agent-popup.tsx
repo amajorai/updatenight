@@ -317,10 +317,7 @@ export default function AgentPopup({
 	);
 	const body = (
 		// The chat scrolls and takes swipes itself; the drawer moves by its header.
-		<div
-			className="flex min-h-0 flex-1 flex-col"
-			data-base-ui-swipe-ignore=""
-		>
+		<div className="flex min-h-0 flex-1 flex-col" data-base-ui-swipe-ignore="">
 			{tab === "activity" ? <ActivityList /> : chat}
 		</div>
 	);
@@ -341,7 +338,10 @@ export default function AgentPopup({
 			/>
 			<div className="flex shrink-0 items-center">
 				<PopoverDrawer>
-					<PopoverDrawerTrigger aria-label="Agent settings" className={iconButton}>
+					<PopoverDrawerTrigger
+						aria-label="Agent settings"
+						className={iconButton}
+					>
 						<SlidersHorizontal aria-hidden="true" />
 					</PopoverDrawerTrigger>
 					<PopoverDrawerContent

@@ -55,7 +55,10 @@ export function DataGridFilterSelectInput({
 		);
 
 		return (
-			<PopoverDrawer onOpenChange={setShowValueSelector} open={showValueSelector}>
+			<PopoverDrawer
+				onOpenChange={setShowValueSelector}
+				open={showValueSelector}
+			>
 				<PopoverDrawerTrigger
 					render={
 						<Button

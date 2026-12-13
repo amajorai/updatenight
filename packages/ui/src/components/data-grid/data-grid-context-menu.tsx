@@ -235,10 +235,7 @@ function ContextMenuImpl<TData>({
 	const focusedRowIndex = tableMeta?.focusedCell?.rowIndex ?? null;
 
 	return (
-		<DropDrawer
-			onOpenChange={onContextMenuOpenChange}
-			open={contextMenu.open}
-		>
+		<DropDrawer onOpenChange={onContextMenuOpenChange} open={contextMenu.open}>
 			<DropDrawerTrigger style={triggerStyle} />
 			<DropDrawerContent align="start" className="w-48" data-grid-popover="">
 				{extraItems?.(focusedRowIndex)}

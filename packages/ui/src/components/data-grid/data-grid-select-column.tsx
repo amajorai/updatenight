@@ -80,7 +80,7 @@ function DataGridSelectCheckbox({
 					checked={checked}
 					className={cn(
 						"relative transition-[shadow,border,opacity] hover:border-primary/40",
-						"opacity-0 group-hover:opacity-100 data-[state=checked]:opacity-100 pointer-coarse:opacity-100",
+						"opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 data-[state=checked]:opacity-100",
 						className
 					)}
 					id={id}

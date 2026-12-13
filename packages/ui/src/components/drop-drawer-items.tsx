@@ -1,6 +1,18 @@
 "use client";
 
 import {
+	type ItemProps,
+	LevelContext,
+	PHONE_ROW,
+	PhoneRow,
+	pickAria,
+	pickData,
+	plainClass,
+	SubContext,
+	useDrawerMenu,
+	useOnPage,
+} from "@updatenight/ui/components/drop-drawer-shared";
+import {
 	DropdownMenuCheckboxItem,
 	DropdownMenuGroup,
 	DropdownMenuItem,
@@ -13,18 +25,6 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
-import {
-	type ItemProps,
-	LevelContext,
-	PHONE_ROW,
-	PhoneRow,
-	pickAria,
-	pickData,
-	plainClass,
-	SubContext,
-	useDrawerMenu,
-	useOnPage,
-} from "@updatenight/ui/components/drop-drawer-shared";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ChevronRightIcon } from "lucide-react";
 import {
@@ -301,7 +301,9 @@ function DropDrawerSeparator({
 }
 
 /** Keyboard shortcuts mean nothing on a phone, so the drawer leaves them out. */
-function DropDrawerShortcut(props: ComponentProps<typeof DropdownMenuShortcut>) {
+function DropDrawerShortcut(
+	props: ComponentProps<typeof DropdownMenuShortcut>
+) {
 	const menu = useDrawerMenu();
 	return menu ? null : <DropdownMenuShortcut {...props} />;
 }
@@ -315,7 +317,9 @@ function DropDrawerSub({
 	if (!menu) {
 		return <DropdownMenuSub {...props}>{children}</DropdownMenuSub>;
 	}
-	return <SubContext.Provider value={id}>{children}</SubContext.Provider>;
+	return (
+		<SubContext.Provider value={id}>{children as ReactNode}</SubContext.Provider>
+	);
 }
 
 /** On phones: a row that opens the submenu as the drawer's next page. */
@@ -365,7 +369,9 @@ function DropDrawerSubContent({
 	const menu = useDrawerMenu();
 	const id = useContext(SubContext);
 	if (!menu) {
-		return <DropdownMenuSubContent {...props}>{children}</DropdownMenuSubContent>;
+		return (
+			<DropdownMenuSubContent {...props}>{children}</DropdownMenuSubContent>
+		);
 	}
 	return (
 		<LevelContext.Provider value={id}>

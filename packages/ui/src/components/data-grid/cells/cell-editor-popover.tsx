@@ -16,7 +16,10 @@ export function getCellEditorSideOffset(
 }
 
 interface CellEditorPopoverProps
-	extends Omit<React.ComponentProps<typeof PopoverDrawerContent>, "sideOffset"> {
+	extends Omit<
+		React.ComponentProps<typeof PopoverDrawerContent>,
+		"sideOffset"
+	> {
 	containerRef: React.RefObject<HTMLElement | null>;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;

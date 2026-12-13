@@ -69,10 +69,7 @@ export function UserRowMenuItems({
 				Impersonate
 			</DropDrawerItem>
 			<DropDrawerSeparator />
-			<DropDrawerItem
-				onClick={() => actions.remove(row)}
-				variant="destructive"
-			>
+			<DropDrawerItem onClick={() => actions.remove(row)} variant="destructive">
 				<TrashIcon className="mr-2 size-3.5" />
 				Delete user
 			</DropDrawerItem>

@@ -24,6 +24,8 @@ const DESKTOP_ONLY: Record<string, string[]> = {
 	"@updatenight/ui/components/sheet": ["credenza.tsx", "sidebar.tsx"],
 };
 
+const SOURCE_FILE = /\.tsx?$/;
+
 /** Build output and installed packages are not the app's own code. */
 const SKIP = new Set([".next", ".output", ".turbo", "dist", "node_modules"]);
 
@@ -34,7 +36,7 @@ function sourceFiles(dir = "", files: string[] = []): string[] {
 			if (!(SKIP.has(entry.name) || entry.name.startsWith("."))) {
 				sourceFiles(path, files);
 			}
-		} else if (/\.tsx?$/.test(entry.name)) {
+		} else if (SOURCE_FILE.test(entry.name)) {
 			files.push(path);
 		}
 	}

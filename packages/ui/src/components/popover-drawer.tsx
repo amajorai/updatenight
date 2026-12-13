@@ -97,7 +97,9 @@ function PopoverDrawerTrigger({
 	);
 }
 
-function PopoverDrawerClose(props: ComponentProps<typeof PopoverPrimitive.Close>) {
+function PopoverDrawerClose(
+	props: ComponentProps<typeof PopoverPrimitive.Close>
+) {
 	const phone = useContext(PhoneContext);
 	return phone ? (
 		<DrawerPrimitive.Close
@@ -151,8 +153,14 @@ function PopoverDrawerContent({
 	return (
 		<PhoneDrawerContent
 			className={cn("gap-4", drawerClassName)}
-			finalFocus={finalFocus as ComponentProps<typeof DrawerPrimitive.Popup>["finalFocus"]}
-			initialFocus={initialFocus as ComponentProps<typeof DrawerPrimitive.Popup>["initialFocus"]}
+			finalFocus={
+				finalFocus as ComponentProps<typeof DrawerPrimitive.Popup>["finalFocus"]
+			}
+			initialFocus={
+				initialFocus as ComponentProps<
+					typeof DrawerPrimitive.Popup
+				>["initialFocus"]
+			}
 			{...(props as Omit<
 				ComponentProps<typeof DrawerPrimitive.Popup>,
 				"className" | "render" | "style"

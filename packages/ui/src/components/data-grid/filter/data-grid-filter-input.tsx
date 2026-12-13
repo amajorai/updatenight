@@ -166,7 +166,10 @@ export function DataGridFilterInput<TData>({
 			}
 
 			return (
-				<PopoverDrawer onOpenChange={setShowValueSelector} open={showValueSelector}>
+				<PopoverDrawer
+					onOpenChange={setShowValueSelector}
+					open={showValueSelector}
+				>
 					<PopoverDrawerTrigger
 						render={
 							<Button
@@ -218,7 +221,10 @@ export function DataGridFilterInput<TData>({
 				: undefined;
 
 		return (
-			<PopoverDrawer onOpenChange={setShowValueSelector} open={showValueSelector}>
+			<PopoverDrawer
+				onOpenChange={setShowValueSelector}
+				open={showValueSelector}
+			>
 				<PopoverDrawerTrigger
 					render={
 						<Button

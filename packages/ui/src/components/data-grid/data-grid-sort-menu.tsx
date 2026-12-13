@@ -338,7 +338,10 @@ function DataTableSortItem({
 			tabIndex={-1}
 			value={sort.id}
 		>
-			<PopoverDrawer onOpenChange={setShowFieldSelector} open={showFieldSelector}>
+			<PopoverDrawer
+				onOpenChange={setShowFieldSelector}
+				open={showFieldSelector}
+			>
 				<PopoverDrawerTrigger
 					render={
 						<Button

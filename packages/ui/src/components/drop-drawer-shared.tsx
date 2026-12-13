@@ -106,7 +106,8 @@ export function PhoneRow({
 	indicator?: boolean;
 	inset?: boolean;
 	onActivate?: (event: MouseEvent<HTMLElement>) => void;
-	render?: ItemProps["render"];
+	/** Like a menu item's render: the element the row is drawn as. */
+	render?: unknown;
 	role?: string;
 	style?: unknown;
 	variant?: "default" | "destructive";

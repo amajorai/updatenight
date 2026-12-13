@@ -169,7 +169,10 @@ export function DataGridFilterItem<TData>({
 					<span className="text-muted-foreground text-sm">And</span>
 				)}
 			</div>
-			<PopoverDrawer onOpenChange={setShowFieldSelector} open={showFieldSelector}>
+			<PopoverDrawer
+				onOpenChange={setShowFieldSelector}
+				open={showFieldSelector}
+			>
 				<PopoverDrawerTrigger
 					render={
 						<Button
