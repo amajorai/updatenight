@@ -265,16 +265,24 @@ export function registerCheckoutFlows() {
 		await page.getByRole("heading", { name: "Welcome back" }).waitFor();
 	});
 
-	flow("shows pending and active purchase confirmation states", async () => {
-		const guestPage = await pageForRole(undefined);
-		await guestPage.goto(`${webUrl}/success`, {
+	flow("shows free, confirming and active purchase states", async () => {
+		state.subscriptionTier = "free";
+		const freePage = await pageForRole("user");
+		await freePage.goto(`${webUrl}/success`, {
 			waitUntil: "domcontentloaded",
 		});
-		await guestPage
-			.getByRole("heading", { name: "Payment received." })
+		await freePage
+			.getByRole("heading", { name: "No purchase to confirm" })
 			.waitFor();
-		await guestPage.getByText("Pending activation", { exact: true }).waitFor();
-		await guestPage.getByRole("link", { name: "Go" }).first().waitFor();
+		await freePage.getByText("Free", { exact: true }).first().waitFor();
+		await freePage.getByRole("link", { name: "See plans" }).waitFor();
+		await freePage.getByRole("link", { name: "Go" }).first().waitFor();
+
+		await freePage.goto(`${webUrl}/success?checkout_id=fixture-checkout`, {
+			waitUntil: "domcontentloaded",
+		});
+		await freePage.getByRole("heading", { name: "Almost there." }).waitFor();
+		await freePage.getByRole("link", { name: "Refresh" }).waitFor();
 
 		state.subscriptionTier = "lifetime";
 		const memberPage = await pageForRole("user");
