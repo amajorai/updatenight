@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HomeRail } from "@/src/components/community/home-rail";
 import Footer from "@/src/components/footer";
 import { HomeSpotlight } from "@/src/components/home/home-spotlight";
-import { footerColumns, NEWSLETTER_NAV } from "@/src/lib/nav";
+import { NEWSLETTER_NAV, siteFooterColumns } from "@/src/lib/nav";
 import {
 	keepNewsletterSwitch,
 	turnNewsletterSwitch,
@@ -31,7 +31,16 @@ const TOOL = { name: "Tool A", slug: "tool-a", tagline: "Does a thing" };
 
 function rail(tools: (typeof TOOL)[]): string {
 	return renderToStaticMarkup(
-		<HomeRail events={[]} profiles={[]} projects={[]} tools={tools} />
+		<HomeRail
+			events={[]}
+			outlets={[]}
+			profiles={[]}
+			projects={[]}
+			sponsor={null}
+			starred={[]}
+			tools={tools}
+			topics={[]}
+		/>
 	);
 }
 
@@ -57,8 +66,8 @@ describe("the footer", () => {
 	});
 
 	test("its link lists drop only the Newsletter link while off", () => {
-		const on = footerColumns({ newsletter: true });
-		const off = footerColumns({ newsletter: false });
+		const on = siteFooterColumns({ newsletter: true });
+		const off = siteFooterColumns({ newsletter: false });
 		const hrefs = (columns: typeof on) =>
 			columns.flatMap((column) => column.items.map((item) => item.href));
 		expect(hrefs(on)).toContain(NEWSLETTER_NAV.href);
@@ -76,8 +85,8 @@ describe("the home rail", () => {
 		expect(markup).toContain("Tool A");
 	});
 
-	test("renders nothing at all while off and there is nothing to list", () => {
-		expect(rail([])).toBe("");
+	test("has no digest section while off and there is nothing to list", () => {
+		expect(hasNewsletter(rail([]))).toBe(false);
 	});
 
 	test("opens with the digest signup while it is on", () => {

@@ -6,8 +6,7 @@ import {
 	CardTitle,
 } from "@updatenight/ui/components/card";
 import type { ReactNode } from "react";
-
-const SHELL = "container mx-auto max-w-lg px-4 py-12";
+import { PageShell } from "@/src/components/page-shell";
 
 /**
  * One card in the middle of the page: what the pages behind an email link
@@ -24,7 +23,7 @@ export function NewsletterNotice({
 	title: string;
 }) {
 	return (
-		<div className={SHELL}>
+		<PageShell className="max-w-lg" width="narrow">
 			<Card>
 				<CardHeader>
 					<CardTitle>{title}</CardTitle>
@@ -32,7 +31,7 @@ export function NewsletterNotice({
 				</CardHeader>
 				{children && <CardContent>{children}</CardContent>}
 			</Card>
-		</div>
+		</PageShell>
 	);
 }
 
