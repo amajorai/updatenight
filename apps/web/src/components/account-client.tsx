@@ -4,7 +4,6 @@ import { FREE_LIMITS_SUMMARY } from "@updatenight/config/pricing-tiers";
 import { Input } from "@updatenight/ui/components/input";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { cn } from "@updatenight/ui/lib/utils";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -19,6 +18,7 @@ import {
 } from "@/src/components/gallery/gallery-classes";
 import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
+import { PlanAction } from "@/src/components/plan-action";
 import { SignInMethods } from "@/src/components/sign-in-methods";
 import { TokenUsageSettings } from "@/src/components/usage/token-usage-settings";
 import { apiBase } from "@/src/lib/api-base";
@@ -413,11 +413,7 @@ export function AccountClient({
 								</p>
 							)}
 						</div>
-						{user.tier === "free" && (
-							<Link className={PANEL_ACTION_SOLID} href="/pricing">
-								Upgrade
-							</Link>
-						)}
+						<PlanAction tier={user.tier} />
 					</div>
 
 					{usage && (

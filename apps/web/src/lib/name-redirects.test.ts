@@ -40,6 +40,11 @@ describe("NAME_REDIRECTS", () => {
 		expect(destinationOf("/sign-up")).toBe("/signup");
 	});
 
+	test("the old dashboard leads home, where sign in lands", () => {
+		expect(destinationOf("/dashboard")).toBe("/");
+		expect(hasPage("/dashboard")).toBe(false);
+	});
+
 	test("every destination is a page and no source is one", () => {
 		for (const redirect of NAME_REDIRECTS) {
 			expect(hasPage(redirect.destination)).toBe(true);

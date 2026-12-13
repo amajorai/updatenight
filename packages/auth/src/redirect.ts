@@ -2,7 +2,7 @@ const REDIRECT_VALIDATION_ORIGIN = "https://updatenight.invalid";
 
 export function getSafeRedirectPath(
 	redirect: string | null | undefined,
-	fallback = "/dashboard"
+	fallback = "/"
 ): string {
 	if (!redirect?.startsWith("/") || redirect.startsWith("//")) {
 		return fallback;
