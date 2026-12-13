@@ -117,7 +117,7 @@ export function FollowStatsView({
 					</Link>
 				}
 				className="mb-6"
-				subtitle={`Followers, and page views of ${pagesWord}. Days are in Singapore time.`}
+				subtitle={`Followers and page views of ${pagesWord}. Days are in Singapore time.`}
 				title="Stats"
 			/>
 
