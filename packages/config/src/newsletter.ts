@@ -21,3 +21,11 @@ export function newsletterPublicEnabled(
 ): boolean {
 	return env[NEWSLETTER_PUBLIC_ENV] === "true";
 }
+
+/**
+ * Whether a paid plan sells the daily digest. The pricing page
+ * (packages/config/src/pricing-tiers.ts) does not, so nothing daily is shown:
+ * no daily stat, schedule row, kind filter, cadence choice or "Go daily"
+ * block in the weekly mail. Turn it on only together with a plan that sells it.
+ */
+export const DAILY_DIGEST_SOLD = false;
