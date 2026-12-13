@@ -19,6 +19,10 @@ import {
 } from "@/src/lib/catalog-entry";
 import { useCardSignals } from "@/src/lib/for-you-signals";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
+import {
+	type EntryShareKind,
+	entryShareSubject,
+} from "@/src/lib/share/subjects";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
@@ -31,6 +35,14 @@ const KIND_WORD: Record<DiscoveryEntry["kind"], string> = {
 	mcp: "MCP server",
 	skill: "Skill",
 	tool: "Tool",
+};
+
+/** The entry kinds with a share card of their own; a single component has none. */
+const SHARE_KINDS: Partial<Record<DiscoveryEntry["kind"], EntryShareKind>> = {
+	"component-library": "library",
+	mcp: "mcp",
+	skill: "skill",
+	tool: "tool",
 };
 
 /**
@@ -109,6 +121,10 @@ export function FeedEntryCard({
 				: [],
 		[entry.name, picture]
 	);
+	const share = useMemo(() => {
+		const kind = entry.href ? undefined : SHARE_KINDS[entry.kind];
+		return kind ? entryShareSubject(kind, entry) : undefined;
+	}, [entry]);
 	if (feedback.gone) {
 		return null;
 	}
@@ -185,6 +201,7 @@ export function FeedEntryCard({
 						authenticated={authenticated}
 						href={entryHref(entry)}
 						id={entry._id}
+						share={share}
 						type="entry"
 					/>
 				)}

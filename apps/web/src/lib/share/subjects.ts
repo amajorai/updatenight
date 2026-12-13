@@ -24,6 +24,71 @@ export function postShareSubject(post: {
 	};
 }
 
+/** The catalog kinds with a card of their own at `/og/<kind>/<slug>`. */
+export type EntryShareKind = "library" | "mcp" | "skill" | "tool";
+
+const ENTRY_PATHS: Record<EntryShareKind, string> = {
+	library: "/libraries",
+	mcp: "/mcp",
+	skill: "/skills",
+	tool: "/tools",
+};
+
+/** A tool, skill, MCP server or library: its name, tagline and maker. */
+export function entryShareSubject(
+	kind: EntryShareKind,
+	entry: {
+		brand?: { name?: string } | null;
+		name: string;
+		slug: string;
+		tagline?: string;
+	}
+): ShareSubject {
+	const slug = encodeURIComponent(entry.slug);
+	return {
+		byline: entry.brand?.name,
+		card: `/og/${kind}/${slug}`,
+		kind,
+		path: `${ENTRY_PATHS[kind]}/${slug}`,
+		text: entry.tagline,
+		title: entry.name,
+	};
+}
+
+/** A project: its title and tagline, by the person who built it. */
+export function projectShareSubject(project: {
+	id: string;
+	owner: { name: string };
+	tagline?: string;
+	title: string;
+}): ShareSubject {
+	const id = encodeURIComponent(project.id);
+	return {
+		byline: project.owner.name,
+		card: `/og/project/${id}`,
+		kind: "project",
+		path: `/projects/${id}`,
+		text: project.tagline,
+		title: project.title,
+	};
+}
+
+/** A builder's profile: their name and the line they describe themselves with. */
+export function personShareSubject(profile: {
+	displayName: string;
+	handle: string;
+	headline?: string;
+}): ShareSubject {
+	const handle = encodeURIComponent(profile.handle);
+	return {
+		card: `/og/person/${handle}`,
+		kind: "person",
+		path: `/people/${handle}`,
+		text: profile.headline,
+		title: profile.displayName,
+	};
+}
+
 /** A news story in Share Studio: headline, summary and the outlet it is from. */
 export function newsShareSubject(story: {
 	_id: string;

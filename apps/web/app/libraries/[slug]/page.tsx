@@ -27,6 +27,7 @@ import {
 	parseLibrarySort,
 } from "@/src/lib/library-sort";
 import { outboundRel } from "@/src/lib/seo/links";
+import { entryShareSubject } from "@/src/lib/share/subjects";
 import { NOT_FOUND_METADATA } from "@/src/lib/site";
 
 export async function generateMetadata({
@@ -127,6 +128,7 @@ export default async function ComponentLibraryPage({
 								kind="library"
 								learnEntryId={String(library._id)}
 								path={path}
+								studio={entryShareSubject("library", library)}
 								tagline={library.tagline}
 								title={library.name}
 								triggerClassName={ENTRY_SHARE}

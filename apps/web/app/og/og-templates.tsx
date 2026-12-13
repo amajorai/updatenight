@@ -28,6 +28,7 @@ const KIND_LABELS: Record<string, string> = {
 	mcp: "MCP server",
 	"component-library": "Component library",
 	component: "Component",
+	project: "Project",
 };
 
 /** The site card: home, pricing, about and any page with no card of its own. */

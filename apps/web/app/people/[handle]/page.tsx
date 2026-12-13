@@ -25,6 +25,7 @@ import { TimeAgo } from "@/src/components/time-ago";
 import { UsageCard } from "@/src/components/usage/usage-card";
 import { followApiPath } from "@/src/lib/follows";
 import { serverFetch } from "@/src/lib/server-api";
+import { personShareSubject } from "@/src/lib/share/subjects";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { NO_INDEX } from "@/src/lib/site";
 import { getThreadViewer } from "@/src/lib/thread-viewer";
@@ -161,6 +162,7 @@ export default async function PersonPage({
 						className="ml-auto shrink-0"
 						kind="person"
 						path={`/people/${encodeURIComponent(profile.handle)}`}
+						studio={personShareSubject(profile)}
 						title={profile.displayName}
 					/>
 				</header>

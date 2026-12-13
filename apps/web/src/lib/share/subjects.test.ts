@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { buildCaption } from "./captions";
-import { newsShareSubject, postShareSubject } from "./subjects";
+import {
+	entryShareSubject,
+	newsShareSubject,
+	personShareSubject,
+	postShareSubject,
+	projectShareSubject,
+} from "./subjects";
 
 describe("postShareSubject", () => {
 	test("the post's plain words, its author and its card", () => {
@@ -42,5 +48,72 @@ describe("newsShareSubject", () => {
 			title: "A faster model",
 		});
 		expect(newsShareSubject(base).byline).toBe("theverge.com");
+	});
+});
+
+describe("entryShareSubject", () => {
+	test("each kind gets its own page and card", () => {
+		const entry = {
+			brand: { name: "Harbor Labs" },
+			name: "Harbor",
+			slug: "harbor",
+			tagline: "Run agents in a sandbox.",
+		};
+		expect(entryShareSubject("mcp", entry)).toEqual({
+			byline: "Harbor Labs",
+			card: "/og/mcp/harbor",
+			kind: "mcp",
+			path: "/mcp/harbor",
+			text: "Run agents in a sandbox.",
+			title: "Harbor",
+		});
+		expect(entryShareSubject("library", entry).path).toBe("/libraries/harbor");
+		expect(entryShareSubject("skill", entry).path).toBe("/skills/harbor");
+		expect(entryShareSubject("tool", { ...entry, brand: null }).byline).toBe(
+			undefined
+		);
+	});
+});
+
+describe("projectShareSubject", () => {
+	test("the project by its builder, with its own card", () => {
+		const subject = projectShareSubject({
+			id: "6750aa11bb22cc33dd44ee77",
+			owner: { name: "Mei Tan" },
+			tagline: "Changelogs that write themselves",
+			title: "Patchnote",
+		});
+		expect(subject).toEqual({
+			byline: "Mei Tan",
+			card: "/og/project/6750aa11bb22cc33dd44ee77",
+			kind: "project",
+			path: "/projects/6750aa11bb22cc33dd44ee77",
+			text: "Changelogs that write themselves",
+			title: "Patchnote",
+		});
+		expect(buildCaption("plain", subject, "https://u.test/j")).toBe(
+			"Patchnote by Mei Tan\n\nChangelogs that write themselves\n\nOn Update Night\nhttps://u.test/j"
+		);
+	});
+});
+
+describe("personShareSubject", () => {
+	test("the name and headline, and a handle kept to one path segment", () => {
+		expect(
+			personShareSubject({
+				displayName: "Mei Tan",
+				handle: "mei",
+				headline: "Designs developer tools",
+			})
+		).toEqual({
+			card: "/og/person/mei",
+			kind: "person",
+			path: "/people/mei",
+			text: "Designs developer tools",
+			title: "Mei Tan",
+		});
+		expect(personShareSubject({ displayName: "X", handle: "a/b" }).card).toBe(
+			"/og/person/a%2Fb"
+		);
 	});
 });
