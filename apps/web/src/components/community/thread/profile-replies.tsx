@@ -23,9 +23,9 @@ export function ProfileReplies({
 		return null;
 	}
 	return (
-		<ol className="divide-y divide-border">
+		<ol className="space-y-6 pt-1">
 			{shown.map(({ item, parent, reply }) => (
-				<li className="py-5 first:pt-1" key={reply.id}>
+				<li key={reply.id}>
 					{parent && (
 						<ThreadPost line post={parent} variant="ancestor" viewer={viewer} />
 					)}

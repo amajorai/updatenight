@@ -4,6 +4,7 @@ import type { CommunityPost, PostThreadResult } from "@updatenight/types";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BackButton } from "@/src/components/back-button";
+import { postReplyCounts } from "@/src/lib/live-state";
 import { ThreadItemHead } from "./thread-item-head";
 import { postPath } from "./thread-model";
 import { ThreadPost, type ThreadViewer } from "./thread-post";
@@ -31,7 +32,7 @@ export function PostThreadView({
 	viewer: ThreadViewer | null;
 }) {
 	const router = useRouter();
-	const [post, setPost] = useState(result.post);
+	const post = result.post;
 	const [ancestors, setAncestors] = useState(result.ancestors);
 	const above = pageAbove(result);
 	const path = postPath(post.id);
@@ -44,12 +45,15 @@ export function PostThreadView({
 		);
 	}
 
-	function counted(sent: CommunityPost) {
-		if (sent.replyToId === post.id) {
-			setPost((current) => ({
-				...current,
-				replyCount: current.replyCount + 1,
-			}));
+	// A reply sent here sits under every post above this one too.
+	function counted(_sent: CommunityPost) {
+		for (const above of ancestors) {
+			if (!above.gone) {
+				postReplyCounts.set(
+					above.id,
+					(postReplyCounts.get(above.id) ?? above.replyCount) + 1
+				);
+			}
 		}
 	}
 
@@ -78,8 +82,8 @@ export function PostThreadView({
 				variant="focused"
 				viewer={viewer}
 			/>
-			<div className="mt-3 border-border border-t pt-5 max-[768px]:pt-3" />
 			<ThreadReplies
+				count={post.replyCount}
 				initial={result.replies}
 				onSent={counted}
 				place={{

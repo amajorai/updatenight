@@ -58,7 +58,29 @@ function groupRows(rows: Doc[], stage: Doc): Doc[] {
 	return [...groups.values()];
 }
 
-/** $match, $group (with { $sum: 1 } counts), $sort, $skip and $limit. */
+/** The few expressions $addFields takes here: a path, $size and $ifNull. */
+function expressionValue(row: Doc, expression: unknown): unknown {
+	if (typeof expression === "string" && expression.startsWith("$")) {
+		return valueAtPath(row, expression.slice(1));
+	}
+	if (expression && typeof expression === "object") {
+		const spec = expression as Doc;
+		if ("$size" in spec) {
+			const list = expressionValue(row, spec.$size);
+			return Array.isArray(list) ? list.length : 0;
+		}
+		if ("$ifNull" in spec) {
+			const [value, fallback] = spec.$ifNull as unknown[];
+			return expressionValue(row, value) ?? expressionValue(row, fallback);
+		}
+	}
+	return expression;
+}
+
+/**
+ * $match, $group (with { $sum: 1 } counts), $addFields (paths, $size and
+ * $ifNull), $sort, $skip and $limit.
+ */
 function runPipeline(rows: Doc[], pipeline: Stage[]): Doc[] {
 	let out = rows.map(copy);
 	for (const stage of pipeline) {
@@ -66,6 +88,17 @@ function runPipeline(rows: Doc[], pipeline: Stage[]): Doc[] {
 			out = out.filter((row) => matchesFilter(row, stage.$match));
 		} else if (stage.$group) {
 			out = groupRows(out, stage.$group as Doc);
+		} else if (stage.$addFields) {
+			const fields = Object.entries(stage.$addFields as Doc);
+			out = out.map((row) => ({
+				...row,
+				...Object.fromEntries(
+					fields.map(([key, expression]) => [
+						key,
+						expressionValue(row, expression),
+					])
+				),
+			}));
 		} else if (stage.$sort) {
 			out = sortRows(out, stage.$sort as SortSpec);
 		} else if (typeof stage.$skip === "number") {

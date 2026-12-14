@@ -7,7 +7,9 @@ import {
 	deleteOwnPost,
 	PostWriteError,
 } from "../lib/community-posts.ts";
+import { answersPage, topRepliesOf } from "../lib/community-reply-groups.ts";
 import {
+	answersQuerySchema,
 	feedQuerySchema,
 	newPostInputSchema,
 	newPostsQuerySchema,
@@ -41,10 +43,11 @@ community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
 	const skip = pageSkip({ limit, page });
 	const viewer = c.get("user");
 	// A post the viewer reported does not come back to them.
+	const hiddenIds = await reportedPostIds(viewer?.id);
 	const filter = {
 		...LISTED,
 		...THREAD_STARTS,
-		...notReported(await reportedPostIds(viewer?.id)),
+		...notReported(hiddenIds),
 		...(since ? { createdAt: { $gt: since } } : {}),
 	};
 	const [posts, total] = await Promise.all([
@@ -69,8 +72,14 @@ community.get("/feed", zValidator("query", feedQuerySchema), async (c) => {
 					.lean<CommunityPostRecord[]>(),
 		CommunityPost.countDocuments(filter),
 	]);
+	// Each row comes with the one reply the feed shows under it, so nothing
+	// pops in after the row has drawn.
+	const tops = await topRepliesOf(posts, hiddenIds, viewer?.id);
 	return c.json({
-		items: posts.map((post) => publicPost(post, viewer?.id)),
+		items: posts.map((post) => ({
+			...publicPost(post, viewer?.id),
+			topReply: tops.get(post._id.toString()) ?? null,
+		})),
 		limit,
 		page,
 		total,
@@ -168,7 +177,7 @@ community.post("/feed/:postId/like", requireUserMiddleware(), async (c) => {
 });
 
 // A post's own page: the posts above it, the post, and the first page of its
-// direct replies, oldest first, each with its first answers.
+// direct replies, Top or newest first, each with its first answers.
 community.get(
 	"/posts/:postId",
 	zValidator("query", threadQuerySchema),
@@ -207,6 +216,26 @@ community.get(
 				c.req.valid("query"),
 				c.get("user")?.id
 			)
+		);
+	}
+);
+
+// More of the answers under one reply, at any depth, oldest first: what
+// "View more replies" opens in place under the reply.
+community.get(
+	"/posts/:postId/answers",
+	zValidator("query", answersQuerySchema),
+	async (c) => {
+		const postId = c.req.param("postId");
+		if (!isObjectId(postId)) {
+			return c.json({ error: "Invalid post ID." }, 400);
+		}
+		const { CommunityPost } = await import("@updatenight/db");
+		if (!(await CommunityPost.exists({ _id: postId, ...OPEN_POST }))) {
+			return c.json({ error: "Post not found." }, 404);
+		}
+		return c.json(
+			await answersPage(postId, c.req.valid("query"), c.get("user")?.id)
 		);
 	}
 );

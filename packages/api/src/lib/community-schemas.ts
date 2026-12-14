@@ -4,6 +4,7 @@ import {
 	BUILD_PROJECT_TYPES,
 	BUILDER_ACCOUNT_TYPES,
 	COMMUNITY_POST_TYPES,
+	REPLY_SORTS,
 	REPLY_TARGET_TYPES,
 } from "@updatenight/types";
 import { z } from "zod";
@@ -112,6 +113,14 @@ export const newPostInputSchema = postInputSchema
 export const threadQuerySchema = z.object({
 	limit: z.coerce.number().int().min(1).max(30).default(20),
 	page: z.coerce.number().int().min(1).max(500).default(1),
+	/** An unknown sort falls back to Top, as the page's switch does. */
+	sort: z.enum(REPLY_SORTS).catch("top"),
+});
+
+/** More of the answers under one reply, oldest first, after the first ones. */
+export const answersQuerySchema = z.object({
+	limit: z.coerce.number().int().min(1).max(30).default(10),
+	offset: z.coerce.number().int().min(0).max(5000).default(0),
 });
 
 const eventFieldsSchema = z.object({

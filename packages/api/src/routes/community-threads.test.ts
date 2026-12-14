@@ -143,7 +143,8 @@ describe("a reply to a post", () => {
 		session.viewer = ADA;
 		const answer = await post({ body: "Thanks", replyToId: first.body.id });
 
-		expect(stored(root)?.replyCount).toBe(1);
+		// A count holds every reply under its post, at any depth.
+		expect(stored(root)?.replyCount).toBe(2);
 		expect(stored(first.body.id)?.replyCount).toBe(1);
 		expect(stored(answer)).toMatchObject({
 			replyToId: first.body.id,
@@ -215,7 +216,7 @@ describe("a reply to a news story or a tool", () => {
 			`/items/reactions?ids=news:${NEWS_ID},entry:${ENTRY_ID}`
 		);
 		expect(counts.body.items).toEqual({
-			[`news:${NEWS_ID}`]: { likeCount: 0, liked: false, replyCount: 1 },
+			[`news:${NEWS_ID}`]: { likeCount: 0, liked: false, replyCount: 2 },
 		});
 
 		const thread = await send("GET", `/items/news/${NEWS_ID}/replies`);
@@ -227,6 +228,7 @@ describe("a reply to a news story or a tool", () => {
 			title: "A model shipped",
 		});
 		expect(thread.body.replies.total).toBe(1);
+		expect(thread.body.replyCount).toBe(2);
 		expect(thread.body.replies.items[0]).toMatchObject({
 			moreReplies: 0,
 			post: { id: first, replyCount: 1 },
@@ -271,7 +273,7 @@ describe("a post's page", () => {
 		expect(page.status).toBe(200);
 		expect(page.body.ancestors).toEqual([]);
 		expect(page.body.item).toBeNull();
-		expect(page.body.post).toMatchObject({ id: root, replyCount: 2 });
+		expect(page.body.post).toMatchObject({ id: root, replyCount: 5 });
 		expect(page.body.replies.total).toBe(2);
 		const [one, two] = page.body.replies.items;
 		expect(one.post.id).toBe(first);
@@ -332,7 +334,79 @@ describe("a post's page", () => {
 	});
 });
 
+describe("the order of a thread", () => {
+	it("lists direct replies Top first by default, or newest first", async () => {
+		const root = await post({ body: "Root" });
+		const old = await post({ body: "Old", replyToId: root });
+		const liked = await post({ body: "Liked", replyToId: root });
+		const fresh = await post({ body: "Fresh", replyToId: root });
+		session.viewer = BEN;
+		await send("POST", `/feed/${liked}/like`);
+
+		const ids = (body: { replies: { items: { post: { id: string } }[] } }) =>
+			body.replies.items.map((item) => item.post.id);
+		const top = await send("GET", `/posts/${root}`);
+		expect(top.body.replies.sort).toBe("top");
+		expect(ids(top.body)).toEqual([liked, old, fresh]);
+		const newest = await send("GET", `/posts/${root}?sort=newest`);
+		expect(newest.body.replies.sort).toBe("newest");
+		expect(ids(newest.body)).toEqual([fresh, liked, old]);
+		const odd = await send("GET", `/posts/${root}?sort=loud`);
+		expect(ids(odd.body)).toEqual([liked, old, fresh]);
+	});
+
+	it("groups answers at any depth under their reply, oldest first, and opens the rest in place", async () => {
+		const root = await post({ body: "Root" });
+		const first = await post({ body: "First", replyToId: root });
+		session.viewer = BEN;
+		const a1 = await post({ body: "A1", replyToId: first });
+		session.viewer = ADA;
+		const a2 = await post({ body: "A2", replyToId: a1 });
+		const a3 = await post({ body: "A3", replyToId: a2 });
+		const a4 = await post({ body: "A4", replyToId: first });
+
+		const page = await send("GET", `/posts/${root}`);
+		const [group] = page.body.replies.items;
+		expect(group.preview.map((p: { id: string }) => p.id)).toEqual([a1, a2]);
+		expect(group.preview[1].replyToId).toBe(a1);
+		expect(group.moreReplies).toBe(2);
+
+		const rest = await send("GET", `/posts/${first}/answers?offset=2&limit=10`);
+		expect(rest.status).toBe(200);
+		expect(rest.body.total).toBe(4);
+		expect(rest.body.items.map((p: { id: string }) => p.id)).toEqual([a3, a4]);
+		expect(
+			(await send("GET", "/posts/bb0000000000000000000009/answers")).status
+		).toBe(404);
+	});
+
+	it("gives each feed row its top reply, and none without replies", async () => {
+		const quiet = await post({ body: "Quiet" });
+		const busy = await post({ body: "Busy" });
+		await post({ body: "Plain", replyToId: busy });
+		const liked = await post({ body: "Loved", replyToId: busy });
+		session.viewer = BEN;
+		await send("POST", `/feed/${liked}/like`);
+
+		const feed = await send("GET", "/feed");
+		const row = (id: string) =>
+			feed.body.items.find((item: { id: string }) => item.id === id);
+		expect(row(quiet).topReply).toBeNull();
+		expect(row(busy).topReply).toMatchObject({ body: "Loved", id: liked });
+	});
+});
+
 describe("deleting a post", () => {
+	it("takes a deep reply off every count above it", async () => {
+		const root = await post({ body: "Root" });
+		const first = await post({ body: "First", replyToId: root });
+		const deep = await post({ body: "Deep", replyToId: first });
+		expect(stored(root)?.replyCount).toBe(2);
+		await send("DELETE", `/posts/${deep}`);
+		expect(stored(root)?.replyCount).toBe(1);
+		expect(stored(first)?.replyCount).toBe(0);
+	});
+
 	it("removes a reply without answers and takes it off its parent's count", async () => {
 		const root = await post({ body: "Root" });
 		const reply = await post({ body: "Oops", replyToId: root });

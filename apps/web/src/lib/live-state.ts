@@ -1,3 +1,4 @@
+import type { CommunityPost } from "@updatenight/types";
 import { useSyncExternalStore } from "react";
 import type { MyNewsletter } from "@/src/lib/newsletter";
 
@@ -70,6 +71,18 @@ export const postLikes = createLiveState<{
 	liked: boolean;
 	likeCount: number;
 }>();
+
+/**
+ * The reply count of a post or reply after the viewer answered under it
+ * here, by post id. It counts every reply under the post, at any depth.
+ */
+export const postReplyCounts = createLiveState<number>();
+
+/**
+ * The replies the viewer sent on a thread's page, in the order sent, by the
+ * thread ("post:<id>", or "<itemType>:<id>" for a story or an entry).
+ */
+export const sentReplies = createLiveState<CommunityPost[]>();
 
 /** Whether a catalog entry is in the viewer's library, by entry id. */
 export const entrySaves = createLiveState<{

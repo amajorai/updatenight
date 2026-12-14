@@ -1,5 +1,6 @@
 import type {
 	CommunityPost,
+	ReplySort,
 	ReplyTarget,
 	ThreadRepliesPage,
 	ThreadReply,
@@ -57,70 +58,57 @@ export const REPLIES_ID = "replies";
 export const THREAD_LINE =
 	"mt-1.5 -mb-2 w-0.5 flex-1 rounded-full bg-foreground/12";
 
+/** The line beside a reply's answers: it ends with the last of them. */
+export const GROUP_LINE = "mt-1.5 w-0.5 flex-1 rounded-full bg-foreground/12";
+
 /** The sign-in page, back to `path` after. */
 export function loginHref(path: string): string {
 	return `/login?redirect=${encodeURIComponent(path)}`;
 }
 
-/** "Show 1 more reply", "Show 4 more replies". */
+/** "View 1 more reply", "View 4 more replies". */
 export function moreRepliesLabel(count: number): string {
-	return `Show ${count} more ${count === 1 ? "reply" : "replies"}`;
+	return `View ${count} more ${count === 1 ? "reply" : "replies"}`;
+}
+
+/** The sort a page address asks for: Newest, else Top. */
+export function sortOfSearch(search: string): ReplySort {
+	return new URLSearchParams(search).get("sort") === "newest"
+		? "newest"
+		: "top";
+}
+
+/** The address of `path` (which may carry a #hash) sorted by `sort`. */
+export function sortedHref(path: string, sort: ReplySort): string {
+	const [base = "", hash] = path.split("#");
+	const query = sort === "newest" ? "?sort=newest" : "";
+	return `${base}${query}${hash ? `#${hash}` : ""}`;
 }
 
 /** What the API takes to answer a post or an item. */
 export type ReplyTo = { replyToId: string } | { target: ReplyTarget };
 
-/** The reply the viewer just sent, as the end of the list shows it. */
-export function withSentReply(
+/**
+ * The replies the viewer sent here that the page does not hold yet, newest
+ * first, ahead of the page: a reply just sent shows at the top.
+ */
+export function withSentReplies(
 	page: ThreadRepliesPage,
-	post: CommunityPost
+	sent: CommunityPost[]
 ): ThreadRepliesPage {
-	if (page.items.some((item) => item.post.id === post.id)) {
+	const shown = new Set(page.items.map((item) => item.post.id));
+	const fresh: ThreadReply[] = sent
+		.filter((post) => !shown.has(post.id))
+		.reverse()
+		.map((post) => ({ moreReplies: 0, post, preview: [] }));
+	if (fresh.length === 0) {
 		return page;
 	}
-	const sent: ThreadReply = { moreReplies: 0, post, preview: [] };
-	return { ...page, items: [...page.items, sent], total: page.total + 1 };
-}
-
-/**
- * A reply the viewer sent to one of the replies in the list: it shows among
- * that reply's first answers. An answer to an answer lives on the answer's
- * page, so the list only counts it there.
- */
-export function withSentAnswer(
-	page: ThreadRepliesPage,
-	post: CommunityPost
-): ThreadRepliesPage {
-	let changed = false;
-	const items = page.items.map((item) => {
-		if (item.post.id === post.replyToId) {
-			if (item.preview.some((answer) => answer.id === post.id)) {
-				return item;
-			}
-			changed = true;
-			return {
-				...item,
-				post: { ...item.post, replyCount: item.post.replyCount + 1 },
-				preview: [...item.preview, post],
-			};
-		}
-		const answered = item.preview.findIndex(
-			(answer) => answer.id === post.replyToId
-		);
-		if (answered === -1) {
-			return item;
-		}
-		changed = true;
-		return {
-			...item,
-			preview: item.preview.map((answer, index) =>
-				index === answered
-					? { ...answer, replyCount: answer.replyCount + 1 }
-					: answer
-			),
-		};
-	});
-	return changed ? { ...page, items } : page;
+	return {
+		...page,
+		items: [...fresh, ...page.items],
+		total: page.total + fresh.length,
+	};
 }
 
 /** The next page of replies after the ones shown, without repeats. */

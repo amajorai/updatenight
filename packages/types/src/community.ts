@@ -107,20 +107,44 @@ export interface ThreadItem {
 	title: string;
 }
 
-/** A direct reply in a thread, with the first answers to it. */
+/** A post as the feed lists it: with the one reply shown under it. */
+export interface FeedPost extends CommunityPost {
+	/** Its most liked direct reply, else the one with most answers, else the first. */
+	topReply?: CommunityPost | null;
+}
+
+/** How a thread orders its direct replies. */
+export const REPLY_SORTS = ["top", "newest"] as const;
+export type ReplySort = (typeof REPLY_SORTS)[number];
+
+/** A direct reply in a thread, with the first answers under it. */
 export interface ThreadReply {
-	/** Answers to the reply not in `preview`. */
+	/** Answers under the reply, at any depth, not in `preview`. */
 	moreReplies: number;
 	post: CommunityPost;
-	/** The oldest one or two answers to the reply. */
+	/**
+	 * The oldest answers under the reply, at any depth: one or two from the
+	 * server, more as the reader opens the group.
+	 */
 	preview: CommunityPost[];
 }
 
-/** One page of a post's (or an item's) direct replies, oldest first. */
+/** One page of a post's (or an item's) direct replies, in `sort` order. */
 export interface ThreadRepliesPage {
 	items: ThreadReply[];
 	limit: number;
 	page: number;
+	/** Top (the default) or newest first; older servers leave it out. */
+	sort?: ReplySort;
+	total: number;
+}
+
+/** More of the answers under one reply, oldest first. */
+export interface ReplyAnswersPage {
+	items: CommunityPost[];
+	limit: number;
+	offset: number;
+	/** All the answers under the reply, at any depth. */
 	total: number;
 }
 
@@ -138,6 +162,8 @@ export interface PostThreadResult {
 export interface ItemRepliesResult {
 	item: ThreadItem;
 	replies: ThreadRepliesPage;
+	/** Every reply under the item, at any depth; older servers leave it out. */
+	replyCount?: number;
 }
 
 /** A reply as a profile lists it: under the post it answers. */

@@ -9,6 +9,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { useMemo } from "react";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
+import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
 import { postMedia } from "@/src/lib/media";
 import { AttachmentCarousel } from "../attachment-carousel/attachment-carousel";
 import { DoubleTapLike } from "../double-tap-like";
@@ -21,7 +22,12 @@ import {
 	ViewCount,
 } from "./post-actions";
 import { PostMenu } from "./post-menu";
-import { postPath, requestReply, THREAD_LINE } from "./thread-model";
+import {
+	GROUP_LINE,
+	postPath,
+	requestReply,
+	THREAD_LINE,
+} from "./thread-model";
 
 /** Who reads the thread: null for a visitor. */
 export interface ThreadViewer {
@@ -134,7 +140,12 @@ function PostHead({
 			>
 				{post.author.name}
 			</HoverPreview>
-			<span className="min-w-8 shrink-[9999] truncate text-[14px] text-foreground/45">
+			<span
+				className={cn(
+					"min-w-8 shrink-[9999] truncate text-[14px] text-foreground/45",
+					small && "max-sm:hidden"
+				)}
+			>
 				@{post.author.handle}
 			</span>
 			<span aria-hidden="true" className="text-foreground/30">
@@ -164,6 +175,7 @@ export function ThreadPost({
 	onGone,
 	post,
 	replyInDock = false,
+	replyingTo,
 	variant,
 	viewer,
 }: {
@@ -180,6 +192,8 @@ export function ThreadPost({
 	 * post.
 	 */
 	replyInDock?: boolean;
+	/** The handle this answer answers, when it is not the reply above it. */
+	replyingTo?: string;
 	variant: ThreadPostVariant;
 	viewer: ThreadViewer | null;
 }) {
@@ -190,6 +204,9 @@ export function ThreadPost({
 	const like = usePostLike(post, viewer !== null, href);
 	const openOnTap = useOpenOnTap(href, !(focused || post.gone));
 	const media = useMemo(() => postMedia([], post.body), [post.body]);
+	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
+	// A reply's line runs beside its answers and ends with the last of them.
+	const group = variant === "reply";
 
 	if (post.gone) {
 		return (
@@ -231,9 +248,14 @@ export function ThreadPost({
 						name={post.author.name}
 					/>
 				</HoverPreview>
-				{line && <span aria-hidden="true" className={THREAD_LINE} />}
+				{line && (
+					<span
+						aria-hidden="true"
+						className={group ? GROUP_LINE : THREAD_LINE}
+					/>
+				)}
 			</div>
-			<div className={cn("min-w-0 flex-1", line ? "pb-5" : "pb-1")}>
+			<div className={cn("min-w-0 flex-1", line && !group ? "pb-5" : "pb-1")}>
 				<PostHead
 					menu={
 						<PostMenu
@@ -246,6 +268,17 @@ export function ThreadPost({
 					post={post}
 					small={small}
 				/>
+				{replyingTo && (
+					<p className="mt-0.5 text-[13px] text-foreground/45 leading-5">
+						Replying to{" "}
+						<Link
+							className="font-medium text-foreground/70 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+							href={`/people/${replyingTo}`}
+						>
+							@{replyingTo}
+						</Link>
+					</p>
+				)}
 				{media.length > 0 && (
 					<div className="mt-3 mb-3">
 						<AttachmentCarousel author={post.author.name} photos={media} />
@@ -273,7 +306,7 @@ export function ThreadPost({
 				<div className="mt-2 pointer-coarse:mt-1.5 -ml-1 pointer-coarse:-ml-1.5 flex items-center">
 					<LikeButton like={like} />
 					<ReplyLink
-						count={post.replyCount}
+						count={replyCount}
 						href={inDock ? "#reply" : href}
 						onOpen={inDock ? askForReply(post) : undefined}
 					/>
