@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "tsdown";
-import { buildGitSha } from "../../packages/config/src/build-version";
+import { buildGitSha } from "../../packages/config/src/build-version.ts";
 
 // The commit this bundle is built from, written into it (src/version.ts):
 // the server image has no .git at run time. The Dockerfile's build stage
