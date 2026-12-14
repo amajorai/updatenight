@@ -23,6 +23,9 @@ if (SHOTS) {
 	mkdirSync(SHOTS, { recursive: true });
 }
 
+const STATS_URL = /\/admin\/stats/;
+const TRAILING_SLASH = /\/$/;
+
 const PHONE = {
 	hasTouch: true,
 	isMobile: true,
@@ -60,7 +63,9 @@ describe("admin phone tab bar", () => {
 				const bar = page.getByRole("navigation", { name: "Admin sections" });
 				await bar.waitFor({ state: "visible" });
 				assert.equal(
-					await page.getByRole("navigation", { exact: true, name: "Admin" }).isVisible(),
+					await page
+						.getByRole("navigation", { exact: true, name: "Admin" })
+						.isVisible(),
 					false,
 					"the sidebar shows on a phone"
 				);
@@ -92,21 +97,30 @@ describe("admin phone tab bar", () => {
 				const more = drawer.getByRole("navigation", {
 					name: "More admin sections",
 				});
-				for (const name of ["Stats", "Scrape", "Claims", "Deals", "Reports", "Users"]) {
+				for (const name of [
+					"Stats",
+					"Scrape",
+					"Claims",
+					"Deals",
+					"Reports",
+					"Users",
+				]) {
 					assert.ok(
 						(await more.getByRole("link", { exact: true, name }).count()) === 1,
 						`More has no ${name}`
 					);
 				}
 				assert.equal(
-					await more.getByRole("link", { exact: true, name: "Entries" }).count(),
+					await more
+						.getByRole("link", { exact: true, name: "Entries" })
+						.count(),
 					0,
 					"More repeats a tab"
 				);
 				await shot(page, `phone-${theme}-more`);
 
 				await more.getByRole("link", { exact: true, name: "Stats" }).tap();
-				await page.waitForURL(/\/admin\/stats/);
+				await page.waitForURL(STATS_URL);
 				await drawer.waitFor({ state: "hidden" });
 				assert.equal(
 					await bar
@@ -118,7 +132,9 @@ describe("admin phone tab bar", () => {
 				await shot(page, `phone-${theme}-stats`);
 
 				await bar.getByRole("link", { exact: true, name: "Overview" }).tap();
-				await page.waitForURL((url) => url.pathname.replace(/\/$/, "") === "/admin");
+				await page.waitForURL(
+					(url) => url.pathname.replace(TRAILING_SLASH, "") === "/admin"
+				);
 				assert.equal(
 					await bar
 						.getByRole("link", { exact: true, name: "Overview" })
@@ -134,7 +150,10 @@ describe("admin phone tab bar", () => {
 		it(`desktop-${theme}`, { timeout: 120_000 }, async () => {
 			const page = await open(DESKTOP, theme, "/admin/entries");
 			try {
-				const sidebar = page.getByRole("navigation", { exact: true, name: "Admin" });
+				const sidebar = page.getByRole("navigation", {
+					exact: true,
+					name: "Admin",
+				});
 				await sidebar.waitFor({ state: "visible" });
 				assert.equal(
 					await page
