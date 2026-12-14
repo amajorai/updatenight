@@ -81,7 +81,7 @@ async function testEmail(): Promise<NewsletterMessage> {
 	return message;
 }
 
-function confirmEmail(): NewsletterMessage {
+function confirmEmail(): Promise<NewsletterMessage> {
 	return confirmationMessage({
 		keys: KEYS,
 		now: NOW,
@@ -97,7 +97,7 @@ async function everyEmail(): Promise<[string, NewsletterMessage][]> {
 		["weekly digest", await digestEmail("weekly")],
 		["daily digest", await digestEmail("daily")],
 		["test email", await testEmail()],
-		["confirmation email", confirmEmail()],
+		["confirmation email", await confirmEmail()],
 	];
 }
 

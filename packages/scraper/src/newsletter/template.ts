@@ -18,7 +18,7 @@ import { safeUrl } from "./select-urls.ts";
 import { type DigestProps, digestProps } from "./template-props.ts";
 import { digestText } from "./template-text.ts";
 
-export const TEMPLATE_VERSION = "newsletter-2026-12-05.1";
+export const TEMPLATE_VERSION = "newsletter-2026-12-14.1";
 
 /** Gmail cuts a message whose HTML is longer than about 102 kB. */
 export const HTML_BYTE_LIMIT = 100_000;

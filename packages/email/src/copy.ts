@@ -14,8 +14,7 @@ const VOWEL = /^[aeiou]/i;
 
 const en = {
 	layout: {
-		tagline: "the social network for builders.",
-		reply: "Questions or a bug? Reply to this mail.",
+		reply: "Questions? Reply to this email.",
 	},
 	common: {
 		pasteLink: "Button not working? Paste this into your browser:",
@@ -26,7 +25,7 @@ const en = {
 	},
 	welcome: {
 		subject: "Welcome to Update Night",
-		preview: "Your seat is saved. Here are three good first moves.",
+		preview: "Three good first moves for your first night.",
 		heading: (name?: string) => (name ? `You're in, ${name}.` : "You're in."),
 		intro:
 			"Update Night is where builders show what they're making, see what others ship, and keep up with AI without the noise.",
@@ -58,7 +57,7 @@ const en = {
 		body: (email: string) =>
 			`Tap the button to sign in as ${email}. No password needed.`,
 		button: "Sign me in",
-		ignore: "Didn't ask to sign in? Ignore this mail and nothing happens.",
+		ignore: "Didn't ask to sign in? Ignore this email and nothing happens.",
 		reason: "You got this because someone asked to sign in with this address.",
 	},
 	verify: {
@@ -71,7 +70,7 @@ const en = {
 			"Confirming signs you in, removes the password the account was made with, and signs out every other device, so only you keep access.",
 		button: "Yes, that was me",
 		ignore:
-			"Not you? Don't click. Ignore this mail and the account stays unconfirmed.",
+			"Not you? Don't click. Ignore this email and the account stays unconfirmed.",
 		reason: "You got this because an account was made with this address.",
 	},
 	password: {
@@ -82,7 +81,7 @@ const en = {
 			`Someone asked to set a password for ${email}. If that was you, choose one below. You can then sign in with this address and the password, and with GitHub if it's connected.`,
 		effect: "Setting it signs out every device, so only you keep access.",
 		button: "Choose a password",
-		ignore: "Not you? Ignore this mail. Nothing changes.",
+		ignore: "Not you? Ignore this email. Nothing changes.",
 		reason: "You got this because a password was asked for on this address.",
 	},
 	founding: {
@@ -97,7 +96,7 @@ const en = {
 			"Pro limits, for life. No renewals, no price changes.",
 			"The Founding badge on your account.",
 		],
-		outro: "Tell us what you'd like us to build next. Just reply to this mail.",
+		outro: "Tell us what we should build next. Reply to this email.",
 		button: "Open your account",
 		reason: "You got this because you bought Founding Lifetime.",
 	},
@@ -109,7 +108,7 @@ const en = {
 				: `${count} new picks worth a look.`,
 		heading: "Tonight's picks",
 		intro: (name?: string) =>
-			`${name ? `Hey ${name}, here's` : "Here's"} what landed since we last wrote. The good ones only.`,
+			`${name ? `Hey ${name}, here's` : "Here's"} what landed since we last wrote.`,
 		kind: {
 			tool: "Tool",
 			skill: "Skill",
@@ -133,6 +132,44 @@ const en = {
 		button: "Accept the invite",
 		ignore: "Not expecting this? Ignore it and nothing happens.",
 		reason: "You got this because someone invited this address.",
+	},
+	follow: {
+		subject: (name: string) => `${name} followed you on Update Night`,
+		preview: (name: string) => `${name} will now see what you post.`,
+		heading: (name: string) => `${name} followed you`,
+		body: (name: string) =>
+			`${name} will now see your posts and launches in their feed.`,
+		button: "See their profile",
+		reason: "You got this because someone followed you on Update Night.",
+		turnOff: "Turn these off",
+	},
+	reply: {
+		subject: (name: string) => `${name} replied to your post`,
+		heading: (name: string) => `${name} replied`,
+		onPost: (title: string) => `On your post "${title}":`,
+		onYourPost: "On your post:",
+		button: "Open the thread",
+		reason:
+			"You got this because someone replied to your post on Update Night.",
+		turnOff: "Turn these off",
+	},
+	newsletterConfirm: {
+		subject: "Confirm your Update Night subscription",
+		preview: "One tap and the digest starts with the next issue.",
+		heading: "Confirm your address",
+		body: "Confirm and the Update Night digest starts with the next issue: the new tools and news worth your time, in a few minutes of reading.",
+		button: "Confirm my address",
+		linkLife: (days: number) => `The link works for ${days} days.`,
+		ignore: "Didn't ask for this? Ignore this email and nothing more comes.",
+		never: "Never send to this address",
+		reason:
+			"You got this because this address was entered on Update Night to get the digest.",
+	},
+	// The deal invite words are approved as a set (DEALS_EMAIL_TEMPLATE_APPROVED
+	// in the scraper): these two are the same words as its plain text.
+	dealInvite: {
+		dontWant: "Don't want these?",
+		unsubscribe: "Unsubscribe",
 	},
 };
 

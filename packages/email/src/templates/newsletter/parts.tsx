@@ -1,18 +1,14 @@
 import { Img, Link, Text } from "@react-email/components";
-import type { CSSProperties } from "react";
+import type { FooterLink } from "../../components/layout.tsx";
 import { DIGEST_COPY, sponsoredBy, visitSponsor } from "./copy.ts";
-import { Band, Block, label, pill, SPACER } from "./parts-base.tsx";
-import { COLOR, FONT, LOGO } from "./theme.ts";
+import { Band, Block, label, pill } from "./parts-base.tsx";
+import { COLOR, FONT } from "./theme.ts";
 import type { DigestLinks, DigestSponsor, DigestUpgrade } from "./types.ts";
 
-const LOGO_WIDTH = 136;
-const LOGO_HEIGHT = 34;
-const MARK_SIZE = 28;
-
 /**
- * The cover: the name, the edition and the issue in one sentence. The weekly
- * cover is brand yellow, the daily one is night, so the two never look alike
- * in an inbox.
+ * The cover: the edition and the issue in one sentence, under the shared
+ * logo row. The weekly cover is brand yellow, the daily one is night, so
+ * the two never look alike in an inbox.
  */
 export function Cover({
 	edition,
@@ -27,59 +23,37 @@ export function Cover({
 }) {
 	const night = tone === "night";
 	const text = night ? COLOR.yellow : COLOR.ink;
-	const soft = night ? "rgba(255, 223, 112, 0.72)" : "rgba(24, 20, 9, 0.66)";
+	const soft = night ? "#BEA653" : "#66592C";
 	return (
-		<Band top={16}>
+		<Band top={28}>
 			<Block
 				className={night ? "un-cover un-night" : "un-cover"}
 				style={{
 					backgroundColor: night ? COLOR.ink : COLOR.yellow,
-					borderRadius: "32px",
-					padding: "28px 32px 34px",
+					borderRadius: "28px",
+					padding: "26px 30px 30px",
 				}}
 			>
-				<table
-					border={0}
-					cellPadding={0}
-					cellSpacing={0}
-					role="presentation"
-					width="100%"
+				<Text
+					style={{
+						...label,
+						color: text,
+						fontSize: "14px",
+						fontWeight: 600,
+					}}
 				>
-					<tbody>
-						<tr>
-							<td style={{ verticalAlign: "middle" }}>
-								<Img
-									alt="Update Night"
-									height={LOGO_HEIGHT}
-									src={night ? LOGO.yellow : LOGO.ink}
-									style={{ display: "block" }}
-									width={LOGO_WIDTH}
-								/>
-							</td>
-							<td align="right" style={{ verticalAlign: "middle" }}>
-								<Text
-									style={{
-										...label,
-										color: text,
-										fontSize: "14px",
-									}}
-								>
-									{edition}
-								</Text>
-							</td>
-						</tr>
-					</tbody>
-				</table>
+					{edition}
+				</Text>
 				<Text
 					className="un-cover-title"
 					style={{
 						color: text,
 						fontFamily: FONT.serif,
-						fontSize: "52px",
+						fontSize: "44px",
 						fontWeight: 400,
 						letterSpacing: "-0.01em",
-						lineHeight: 1.02,
-						margin: "72px 0 0",
+						lineHeight: 1.04,
+						margin: "40px 0 0",
 					}}
 				>
 					{headline}
@@ -109,7 +83,7 @@ export function PartTitle({
 	title: string;
 }) {
 	return (
-		<Band top={56}>
+		<Band top={48}>
 			<table
 				border={0}
 				cellPadding={0}
@@ -125,7 +99,7 @@ export function PartTitle({
 								style={{
 									color: COLOR.ink,
 									fontFamily: FONT.serif,
-									fontSize: "32px",
+									fontSize: "30px",
 									fontWeight: 400,
 									lineHeight: 1.1,
 									margin: 0,
@@ -155,7 +129,7 @@ export function PartTitle({
 /** The paid slot. It always says that it is paid for. */
 export function SponsorBlock({ sponsor }: { sponsor: DigestSponsor }) {
 	return (
-		<Band top={56}>
+		<Band top={48}>
 			<Block
 				className="un-frame un-block"
 				style={{
@@ -218,7 +192,7 @@ export function SponsorBlock({ sponsor }: { sponsor: DigestSponsor }) {
 /** The offer of the daily edition, at the end of the free weekly. */
 export function UpgradeBlock({ upgrade }: { upgrade: DigestUpgrade }) {
 	return (
-		<Band top={56}>
+		<Band top={48}>
 			<Block
 				className="un-block un-flip"
 				style={{
@@ -227,10 +201,7 @@ export function UpgradeBlock({ upgrade }: { upgrade: DigestUpgrade }) {
 					padding: "32px 32px 34px",
 				}}
 			>
-				<Text
-					className="un-flip-soft"
-					style={{ ...label, color: "rgba(255, 223, 112, 0.72)" }}
-				>
+				<Text className="un-flip-soft" style={{ ...label, color: "#BEA653" }}>
 					{DIGEST_COPY.upgrade.kicker}
 				</Text>
 				<Text
@@ -250,7 +221,7 @@ export function UpgradeBlock({ upgrade }: { upgrade: DigestUpgrade }) {
 				<Text
 					className="un-flip-soft"
 					style={{
-						color: "rgba(255, 223, 112, 0.72)",
+						color: "#BEA653",
 						fontFamily: FONT.sans,
 						fontSize: "15px",
 						lineHeight: "24px",
@@ -286,7 +257,7 @@ export function UpgradeBlock({ upgrade }: { upgrade: DigestUpgrade }) {
 								<td style={{ paddingLeft: "14px" }}>
 									<Text
 										className="un-flip-soft"
-										style={{ ...label, color: "rgba(255, 223, 112, 0.72)" }}
+										style={{ ...label, color: "#BEA653" }}
 									>
 										{upgrade.priceLabel}
 									</Text>
@@ -300,100 +271,13 @@ export function UpgradeBlock({ upgrade }: { upgrade: DigestUpgrade }) {
 	);
 }
 
-const footerLink: CSSProperties = {
-	color: COLOR.muted,
-	fontFamily: FONT.sans,
-	fontSize: "13px",
-	lineHeight: "20px",
-	textDecoration: "underline",
-};
-
-/** The end of every issue: why it came, and the way out. */
-export function Footer({
-	links,
-	pixelUrl,
-	postalAddress,
-	reason,
-}: {
-	links: DigestLinks;
-	pixelUrl?: string;
-	postalAddress?: string;
-	reason: string;
-}) {
-	return (
-		<Block className="un-pad" style={{ padding: "64px 24px 48px" }}>
-			<Img
-				alt="Update Night"
-				className="un-light-only"
-				height={MARK_SIZE}
-				src={LOGO.markInk}
-				style={{ display: "block" }}
-				width={MARK_SIZE}
-			/>
-			<Img
-				alt="Update Night"
-				className="un-dark-only"
-				height={MARK_SIZE}
-				src={LOGO.markWhite}
-				style={{ display: "none" }}
-				width={MARK_SIZE}
-			/>
-			<Text
-				className="un-muted"
-				style={{
-					color: COLOR.muted,
-					fontFamily: FONT.sans,
-					fontSize: "13px",
-					lineHeight: "20px",
-					margin: "16px 0 0",
-				}}
-			>
-				{reason}
-			</Text>
-			<Text style={{ margin: "10px 0 0" }}>
-				<Link className="un-muted" href={links.webUrl} style={footerLink}>
-					{DIGEST_COPY.footer.web}
-				</Link>
-				<span>{SPACER}</span>
-				<Link
-					className="un-muted"
-					href={links.preferencesUrl}
-					style={footerLink}
-				>
-					{DIGEST_COPY.footer.preferences}
-				</Link>
-				<span>{SPACER}</span>
-				<Link
-					className="un-muted"
-					href={links.unsubscribeUrl}
-					style={footerLink}
-				>
-					{DIGEST_COPY.footer.unsubscribe}
-				</Link>
-			</Text>
-			{postalAddress ? (
-				<Text
-					className="un-faint"
-					style={{
-						color: COLOR.faint,
-						fontFamily: FONT.sans,
-						fontSize: "12px",
-						lineHeight: "18px",
-						margin: "14px 0 0",
-					}}
-				>
-					{postalAddress}
-				</Text>
-			) : null}
-			{pixelUrl ? (
-				<Img
-					alt=""
-					height={1}
-					src={pixelUrl}
-					style={{ display: "block" }}
-					width={1}
-				/>
-			) : null}
-		</Block>
-	);
+/** The footer links of an issue: the web copy, settings and the way out. */
+export function footerLinks(links: DigestLinks): FooterLink[] {
+	return [
+		...(links.webUrl
+			? [{ href: links.webUrl, label: DIGEST_COPY.footer.web }]
+			: []),
+		{ href: links.preferencesUrl, label: DIGEST_COPY.footer.preferences },
+		{ href: links.unsubscribeUrl, label: DIGEST_COPY.footer.unsubscribe },
+	];
 }

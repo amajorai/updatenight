@@ -1,8 +1,8 @@
+import { Card } from "../components/cards.tsx";
 import {
 	ActionButton,
 	EmailLayout,
 	Eyebrow,
-	ListItem,
 	Paragraph,
 } from "../components/layout.tsx";
 import { copyFor, type Locale } from "../copy.ts";
@@ -32,8 +32,8 @@ export function FoundingThankYouEmail({
 		>
 			<Paragraph>{copy.intro}</Paragraph>
 			<Eyebrow>{copy.perksTitle}</Eyebrow>
-			{copy.perks.map((perk) => (
-				<ListItem key={perk} title={perk} />
+			{copy.perks.map((perk, index) => (
+				<Card first={index === 0} key={perk} title={perk} variant="item" />
 			))}
 			<ActionButton href={siteLink(siteUrl, "/account")}>
 				{copy.button}

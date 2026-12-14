@@ -37,13 +37,39 @@ const PLAIN_TEXT_OPTIONS: HtmlToTextOptions = {
 	wordwrap: 78,
 };
 
+/**
+ * React 19 adds a <link rel="preload"> to the head for every picture. In an
+ * email that only adds bytes, and it would load an open pixel before the
+ * message is read, so the links are taken out again.
+ */
+const IMAGE_PRELOAD_RE = /<link rel="preload" as="image"[^>]*\/?>/g;
+
+/**
+ * A component that throws does not stop React's server render: it writes
+ * a "switched to client rendering" stub instead. An email has no client,
+ * so that stub is an error here and nothing broken is sent.
+ */
+const CLIENT_FALLBACK_RE = /<template data-msg="([^"]*)"/;
+
+/** The HTML of one mail, without preload links, or an error when a part failed. */
+export async function renderHtml(element: ReactElement): Promise<string> {
+	const html = await render(element);
+	const failed = html.match(CLIENT_FALLBACK_RE);
+	if (failed) {
+		throw new Error(
+			`The email template failed to render: ${failed[1]?.slice(0, 300)}`
+		);
+	}
+	return html.replace(IMAGE_PRELOAD_RE, "");
+}
+
 /** The HTML and the plain text version of one mail, with its subject. */
 export async function renderEmail(
 	subject: string,
 	element: ReactElement
 ): Promise<RenderedEmail> {
 	const [html, text] = await Promise.all([
-		render(element),
+		renderHtml(element),
 		render(element, {
 			htmlToTextOptions: PLAIN_TEXT_OPTIONS,
 			plainText: true,
