@@ -11,6 +11,8 @@
 		"check": "ultracite check",
 		"check-types": "tsc --noEmit",
 		"dev": "bun run src/index.tsx",
+		"pack:npm": "bun run scripts/pack-npm.ts && bun run scripts/pack-npm-check.ts",
+		"publish:npm": "bun run pack:npm && npm publish ./dist/npm --access public",
 		"verify:install": "bun run build && bun run scripts/install-e2e.ts",
 		"test": "bun run ../../scripts/run-workspace-tests.ts --cli"
 	},
