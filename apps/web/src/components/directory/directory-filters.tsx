@@ -2,6 +2,7 @@ import { cn } from "@updatenight/ui/lib/utils";
 import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { ChipRow } from "@/src/components/directory/chip-row";
+import { DirectoryCategoryDrawer } from "@/src/components/directory/directory-category-drawer";
 import { pillClass } from "@/src/components/gallery/gallery-classes";
 import {
 	type ComponentsView,
@@ -119,10 +120,29 @@ export function DirectoryFilters({
 					)}
 				</form>
 			</div>
+			{/* On a phone the categories open in a bottom drawer; from 640px up
+			    they are a row of pills. */}
+			{(categories.length > 0 || category) && (
+				<DirectoryCategoryDrawer
+					className="max-w-full sm:hidden"
+					options={[
+						{
+							href: directoryHref({ type: type.id, q, sort }),
+							label: "Every category",
+							on: !category,
+						},
+						...categories.map((name) => ({
+							href: directoryHref({ type: type.id, category: name, q, sort }),
+							label: name,
+							on: name === category,
+						})),
+					]}
+				/>
+			)}
 			{(categories.length > 0 || category) && (
 				<ChipRow
 					active={category}
-					className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+					className="hidden gap-1.5 sm:flex sm:flex-wrap"
 					label="Filter by category"
 				>
 					<Link
