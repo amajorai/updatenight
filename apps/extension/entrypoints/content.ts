@@ -1,9 +1,8 @@
-import {
-	escapeCatalogText,
-	getCatalogEntryUrl,
-	normalizeCatalogUrl,
-} from "@/lib/catalog";
+import { escapeCatalogText, normalizeCatalogUrl } from "@/lib/catalog";
+import { isPublicPage, PAGE_CARD_LOOKUP, type PageLookupAnswer } from "@/lib/page-card";
+import { removePageCard, showPageCard } from "@/lib/page-card-view";
 import { readPageMeta } from "@/lib/page-meta";
+import { getSettings } from "@/lib/settings";
 import {
   type ContextTarget,
   READ_CONTEXT_TARGET,
@@ -63,20 +62,17 @@ export default defineContentScript({
   matches: ["<all_urls>"],
   main() {
     listenForSaves();
-
-    const currentUrl = normalizeCatalogUrl(window.location.href);
-
-    // 1. Check if this page is in the catalog
-    browser.runtime.sendMessage({ type: "LOOKUP_URL", url: currentUrl }).then(
-      (res: { entry?: CatalogEntry | null }) => {
-        if (res?.entry) {
-          injectCatalogBadge(res.entry);
+    // The card and the link marks belong to the page itself, not its frames.
+    if (window !== window.top) return;
+    void getSettings()
+      .then((settings) => {
+        if (settings.pageCard) {
+          void checkThisPage();
+          watchAddress();
         }
-      }
-    );
-
-    // 2. Batch-lookup links on the page for link enrichment
-    scheduleLinkScan();
+        if (settings.linkHints) scheduleLinkScan();
+      })
+      .catch(() => undefined);
   },
 });
 
@@ -89,68 +85,34 @@ interface CatalogEntry {
   homepageUrl: string;
 }
 
-function injectCatalogBadge(entry: CatalogEntry) {
-  if (document.getElementById("un-catalog-badge")) return;
-  const entryUrl = getCatalogEntryUrl(entry.kind, entry.slug);
-  if (!entryUrl) return;
+let lastCheckedUrl = "";
 
-  const badge = document.createElement("div");
-  badge.id = "un-catalog-badge";
-  badge.setAttribute("role", "link");
-  badge.tabIndex = 0;
-  badge.setAttribute("aria-label", `Open ${entry.name} in Update Night`);
-  badge.innerHTML = `
-    <span style="font-size:10px;font-weight:700;letter-spacing:0.05em;color:#a78bfa;text-transform:uppercase;margin-right:6px;">Update Night</span>
-    <span style="font-size:11px;font-weight:600;color:#fff;">${escapeCatalogText(entry.name)}</span>
-    <span style="font-size:11px;color:#a1a1aa;margin-left:6px;">${escapeCatalogText(entry.tagline)}</span>
-    <span style="display:inline-block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;background:rgba(124,58,237,0.2);color:#a78bfa;padding:2px 6px;border-radius:3px;margin-left:8px;">${escapeCatalogText(entry.kind)}</span>
-  `;
-  Object.assign(badge.style, {
-    position: "fixed",
-    bottom: "16px",
-    right: "16px",
-    zIndex: "2147483647",
-    background: "#111111",
-    border: "1px solid #7c3aed",
-    borderRadius: "8px",
-    padding: "8px 12px",
-    display: "flex",
-    alignItems: "center",
-    boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
-    cursor: "pointer",
-    maxWidth: "380px",
-  });
+/** Asks whether this page is listed, and draws the card if it is. */
+async function checkThisPage() {
+  const url = normalizeCatalogUrl(location.href);
+  if (url === lastCheckedUrl) return;
+  lastCheckedUrl = url;
+  removePageCard();
+  if (!isPublicPage(url)) return;
+  let meta: ReturnType<typeof readPageMeta> | null = null;
+  try {
+    meta = readPageMeta();
+  } catch {}
+  const canonical = meta?.canonicalUrl ? normalizeCatalogUrl(meta.canonicalUrl) : null;
+  const answer = (await browser.runtime
+    .sendMessage({ type: PAGE_CARD_LOOKUP, url, canonicalUrl: canonical })
+    .catch(() => null)) as PageLookupAnswer | null;
+  if (!answer?.entry || answer.dismissed) return;
+  showPageCard(answer.entry, { favicon: meta?.favicon ?? null });
+}
 
-  badge.addEventListener("click", () => {
-    window.open(entryUrl, "_blank", "noopener,noreferrer");
-  });
-  badge.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      window.open(entryUrl, "_blank", "noopener,noreferrer");
-    }
-  });
-
-  // Close button
-  const close = document.createElement("button");
-  close.textContent = "×";
-  Object.assign(close.style, {
-    background: "none",
-    border: "none",
-    color: "#52525b",
-    fontSize: "16px",
-    cursor: "pointer",
-    marginLeft: "8px",
-    padding: "0 2px",
-    lineHeight: "1",
-  });
-  close.addEventListener("click", (e) => {
-    e.stopPropagation();
-    badge.remove();
-  });
-  badge.appendChild(close);
-
-  document.body.appendChild(badge);
+// Single-page sites change the address without a new page load.
+let pathWatch: ReturnType<typeof setInterval> | null = null;
+function watchAddress() {
+  if (pathWatch) return;
+  pathWatch = setInterval(() => {
+    if (normalizeCatalogUrl(location.href) !== lastCheckedUrl) void checkThisPage();
+  }, 1500);
 }
 
 function scheduleLinkScan() {
@@ -215,22 +177,25 @@ function attachLinkTooltip(a: HTMLAnchorElement, entry: CatalogEntry) {
   let tooltip: HTMLDivElement | null = null;
 
   a.addEventListener("mouseenter", () => {
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const muted = dark ? "#a1a1a1" : "#737373";
     tooltip = document.createElement("div");
     tooltip.innerHTML = `
-      <div style="font-size:10px;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px;">
-        Update Night · ${escapeCatalogText(entry.kind)}
-      </div>
-      <div style="font-size:12px;font-weight:600;color:#fff;">${escapeCatalogText(entry.name)}</div>
-      <div style="font-size:11px;color:#a1a1aa;margin-top:2px;">${escapeCatalogText(entry.tagline)}</div>
+      <div style="font-size:11px;font-weight:500;color:${muted};margin-bottom:2px;">On Update Night</div>
+      <div style="font-size:13px;font-weight:600;">${escapeCatalogText(entry.name)}</div>
+      <div style="font-size:12px;color:${muted};margin-top:2px;">${escapeCatalogText(entry.tagline ?? "")}</div>
     `;
     Object.assign(tooltip.style, {
       position: "fixed",
       zIndex: "2147483647",
-      background: "#111111",
-      border: "1px solid #2a2a2a",
-      borderRadius: "8px",
+      background: dark ? "#262626" : "#ffffff",
+      color: dark ? "#fafafa" : "#171717",
+      border: `1px solid ${dark ? "rgba(255,255,255,0.1)" : "#e5e5e5"}`,
+      borderRadius: "12px",
       padding: "10px 12px",
-      boxShadow: "0 8px 32px rgba(0,0,0,0.6)",
+      boxShadow: "0 10px 30px -6px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.08)",
+      font: "13px/1.4 ui-sans-serif, system-ui, sans-serif",
+      textAlign: "left",
       maxWidth: "280px",
       pointerEvents: "none",
     });

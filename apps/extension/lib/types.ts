@@ -44,9 +44,4 @@ export interface ChatMessage {
   content: string;
 }
 
-export interface ChatResult {
-  answer: string;
-  entries?: Entry[];
-}
-
-export type ViewTab = "save" | "search" | "news" | "chat" | "library";
+export type ViewTab = "save" | "search" | "news" | "library";

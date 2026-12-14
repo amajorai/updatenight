@@ -1,7 +1,8 @@
+import { API_BASE } from "./config";
 import { getToken } from "./storage";
-import type { ChatResult, Entry, NewsItem, SavedEntry } from "./types";
+import type { Entry, NewsItem, SavedEntry } from "./types";
 
-export const API_BASE = "https://api.updatenight.com";
+export { API_BASE };
 
 async function request<T>(
   path: string,
@@ -52,16 +53,6 @@ export async function getNews(days = 7) {
   );
 }
 
-export async function chatWithCatalog(query: string) {
-  return request<ChatResult>("/api/chat", {
-    method: "POST",
-    body: JSON.stringify({ query }),
-  });
-}
-
-export async function getLibrary() {
-  return request<SavedEntry[]>("/api/library");
-}
 
 export async function saveEntry(entryId: string) {
   return request<SavedEntry>("/api/library/saves", {
@@ -83,16 +74,17 @@ export async function checkSaved(entryId: string) {
   );
 }
 
-export async function lookupUrls(urls: string[]) {
-  return request<{ items: Entry[] }>("/api/entries/lookup", {
+/**
+ * Is any of these addresses listed? Sent without the sign-in or cookies, so
+ * the check is not tied to the account. The API keeps nothing from it.
+ */
+export async function lookupUrls(urls: string[]): Promise<{ items: Entry[] }> {
+  const res = await fetch(`${API_BASE}/api/entries/lookup`, {
     method: "POST",
+    credentials: "omit",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ urls }),
   });
-}
-
-export async function ingestUrl(url: string) {
-  return request<{ ok: boolean }>("/api/ingest/url", {
-    method: "POST",
-    body: JSON.stringify({ url }),
-  });
+  if (!res.ok) throw new Error(`Lookup failed (${res.status})`);
+  return res.json() as Promise<{ items: Entry[] }>;
 }

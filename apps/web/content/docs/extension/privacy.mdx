@@ -1,0 +1,64 @@
+---
+title: Browser extension privacy
+description: What the Update Night browser extension sends, what it keeps on your computer, and how to turn each part off.
+---
+
+The Update Night extension for Chrome and Firefox does three things: it saves pages to your private Update Night library, it tells you when the site you are on is listed on Update Night, and it lets you suggest a site for the directory. This page lists every piece of data it sends for each of those, and where it goes.
+
+The extension only talks to Update Night: `updatenight.com` for sign-in and your library, and `api.updatenight.com` for everything else. It has no ads, no analytics and no tracking, and it never sells or shares your data.
+
+## When you save a page
+
+When you press **Save** in the popup, use the right-click menu, press the keyboard shortcut, or press **Save to library** on the card, the extension sends:
+
+- the page address and its canonical address, if the page names one
+- the page title, description, site name, preview image address and icon address
+- the type, tags, note and folder you chose
+- for a link, image or text selection save: that link, image address or selected text
+
+It goes to your library, which is private to your account. Only you, and agents you connect with your own key, can read it. You can delete any save from your library on the website.
+
+## When you open a web page
+
+To show the **On Update Night** card, the extension checks the address of each web page you open against the directory. It sends the address and path only. It drops the part after `?` or `#`, so search terms and session codes in an address stay on your computer.
+
+It never checks:
+
+- browser pages, extension pages and files on your computer
+- addresses on your own network, such as `localhost`, `192.168.x.x` or names ending in `.local`
+- pages on Update Night itself
+
+The check is sent without your sign-in, so it is not tied to your account, and Update Night does not store the addresses it checks. To stop it, open the extension's settings and turn off **Show "On Update Night"**.
+
+**Mark links to listed tools** is off by default. When you turn it on, the extension also checks up to 30 link addresses on each page, again without the part after `?` or `#`.
+
+## When you suggest a site
+
+When you press **Send suggestion**, the extension sends the page address, its title, description and preview image address, and the name, kind and note you entered. It is sent with your account so a person at Update Night can review it.
+
+## When you search
+
+Words you type in the popup's **Search** tab are sent to Update Night to search the directory. Searching from the address bar (`un` then a space) or from the right-click menu opens the search page on `updatenight.com`.
+
+## What stays on your computer
+
+The extension keeps these in your browser's extension storage and nowhere else:
+
+- your sign-in token and the name and email of your account
+- your settings, and the cards you closed (each stays hidden for 30 days)
+- the last folder you saved to
+
+## Permissions
+
+| Permission | Why the extension needs it |
+| --- | --- |
+| Storage | Keeps your sign-in and settings on this computer. |
+| Context menus | Adds the Save and Search items to the right-click menu. |
+| Active tab | Reads the page you are on when you open the popup or press the shortcut, so it can be saved. |
+| Scripting | Reads the title and preview of that page when the page itself does not answer. |
+| Access to `api.updatenight.com` | Sends your saves, searches and suggestions. |
+| Content script on web pages | Draws the card and the save confirmation, and reads the page details for a save. |
+
+## Sign out and remove
+
+To sign out, open the extension's settings and press **Sign out**. This deletes the token from your browser. To remove everything the extension keeps, uninstall it from your browser's extensions page.

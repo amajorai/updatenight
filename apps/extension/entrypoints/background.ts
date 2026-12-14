@@ -1,6 +1,8 @@
-import { getToken, setToken } from "@/lib/storage";
-import { API_BASE, pollForToken } from "@/lib/auth";
-import { runDeviceAuthorizationPoll } from "@/lib/device-poll";
+import { getToken } from "@/lib/storage";
+import { WEB_BASE } from "@/lib/config";
+import { activePolls, pollToken } from "@/lib/sign-in-poll";
+import { batchLookup, handlePageLookup, listedTabs } from "@/lib/page-lookup";
+import { notify, relativeTime } from "@/lib/save-notify";
 import { isSavableUrl } from "@/lib/page-meta";
 import {
   buildSaveInput,
@@ -26,97 +28,7 @@ import {
   type SaveSource,
   saveLibraryItem,
 } from "@/lib/self-library";
-import { WEB_BASE } from "@/lib/site";
-
-const activePolls = new Map<string, AbortController>();
-
-function waitWithAbort(milliseconds: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (signal.aborted) {
-      resolve();
-      return;
-    }
-
-    const finish = () => {
-      clearTimeout(timeout);
-      signal.removeEventListener("abort", finish);
-      resolve();
-    };
-    const timeout = setTimeout(finish, milliseconds);
-    signal.addEventListener("abort", finish, { once: true });
-  });
-}
-
-async function pollToken(deviceCode: string, interval: number, expiresIn: number) {
-  activePolls.get(deviceCode)?.abort();
-  const controller = new AbortController();
-  activePolls.set(deviceCode, controller);
-
-  try {
-    await runDeviceAuthorizationPoll({
-      expiresInSeconds: expiresIn,
-      intervalSeconds: interval,
-      signal: controller.signal,
-      wait: waitWithAbort,
-      poll: (signal) => pollForToken(deviceCode, signal),
-      onAuthorized: async (token) => {
-        await setToken(token);
-        await browser.runtime
-          .sendMessage({ type: "AUTH_COMPLETE", token })
-          .catch(() => undefined);
-      },
-      onFailure: async (reason) => {
-        const message =
-          reason === "denied"
-            ? "Sign-in was denied. Start again to retry."
-            : reason === "expired"
-              ? "The sign-in code expired. Start again to retry."
-              : "Sign-in could not finish. Check your connection and try again.";
-        await browser.runtime
-          .sendMessage({ type: "AUTH_FAILED", message })
-          .catch(() => undefined);
-      },
-    });
-  } finally {
-    if (activePolls.get(deviceCode) === controller) {
-      activePolls.delete(deviceCode);
-    }
-  }
-}
-
-async function lookupUrl(url: string) {
-  try {
-    const token = await getToken();
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const res = await fetch(`${API_BASE}/api/entries/lookup`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ urls: [url] }),
-    });
-    const data = await res.json();
-    return (data.items ?? [])[0] ?? null;
-  } catch {
-    return null;
-  }
-}
-
-async function batchLookup(urls: string[]) {
-  try {
-    const token = await getToken();
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const res = await fetch(`${API_BASE}/api/entries/lookup`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ urls }),
-    });
-    const data = await res.json();
-    return data.items ?? [];
-  } catch {
-    return [];
-  }
-}
+import { PAGE_CARD_LOOKUP, PAGE_CARD_SAVE } from "@/lib/page-card";
 
 // ---------------------------------------------------------------------------
 // Saving to the private library from the right-click menu and the shortcut.
@@ -153,7 +65,6 @@ interface PendingSave {
 
 /** Saves that can still be retried or undone, by request id. Kept small. */
 const pendingSaves = new Map<string, PendingSave>();
-let badgeTimer: ReturnType<typeof setTimeout> | null = null;
 
 function rememberPending(requestId: string, pending: PendingSave) {
   pendingSaves.set(requestId, pending);
@@ -166,67 +77,6 @@ function rememberPending(requestId: string, pending: PendingSave) {
 
 function newRequestId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function relativeTime(iso: string | undefined): string {
-  if (!iso) return "";
-  const then = Date.parse(iso);
-  if (!Number.isFinite(then)) return "";
-  const minutes = Math.round((Date.now() - then) / 60000);
-  if (minutes < 1) return "Saved just now";
-  if (minutes < 60) return `Saved ${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Saved ${hours} h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `Saved ${days} ${days === 1 ? "day" : "days"} ago`;
-  return `Saved ${new Date(then).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
-}
-
-const BADGE: Record<SaveToastMessage["phase"], { text: string; colour: string; title: string }> = {
-  saving: { text: "…", colour: "#171717", title: "Saving to your library" },
-  saved: { text: "OK", colour: "#171717", title: "Saved to your library" },
-  already: { text: "OK", colour: "#171717", title: "Already in your library" },
-  removed: { text: "", colour: "#171717", title: "Removed from your library" },
-  error: { text: "!", colour: "#dc2626", title: "Could not save" },
-  "undo-failed": { text: "!", colour: "#dc2626", title: "Undo did not go through" },
-  offline: { text: "Off", colour: "#525252", title: "You are offline. Nothing was saved." },
-  "signed-out": { text: "!", colour: "#525252", title: "Sign in to save" },
-};
-
-/** When a page will not take the toast (blocked pages, no content script), the action badge says it. */
-async function showBadge(tabId: number | null, toast: SaveToastMessage) {
-  const badge = BADGE[toast.phase];
-  const target = tabId === null ? {} : { tabId };
-  try {
-    await browser.action.setBadgeBackgroundColor({ ...target, color: badge.colour });
-    await browser.action.setBadgeText({ ...target, text: badge.text });
-    const detail = toast.detail ? ` ${toast.detail}` : toast.title ? `: ${toast.title}` : "";
-    await browser.action.setTitle({ ...target, title: `Update Night. ${badge.title}${detail}` });
-  } catch {}
-  if (badgeTimer) clearTimeout(badgeTimer);
-  badgeTimer = null;
-  if (toast.phase !== "saving") {
-    badgeTimer = setTimeout(() => {
-      void browser.action.setBadgeText({ ...target, text: "" }).catch(() => undefined);
-      void browser.action.setTitle({ ...target, title: "Update Night" }).catch(() => undefined);
-    }, 4500);
-  }
-}
-
-/** Draws the toast in the page, or falls back to the badge. Returns how it was shown. */
-async function notify(tabId: number | null, toast: SaveToastMessage): Promise<"toast" | "badge"> {
-  if (tabId !== null) {
-    try {
-      const res = (await browser.tabs.sendMessage(tabId, toast)) as { shown?: boolean } | undefined;
-      if (res?.shown) {
-        // A toast replaces any badge left by an earlier blocked save.
-        void browser.action.setBadgeText({ tabId, text: "" }).catch(() => undefined);
-        return "toast";
-      }
-    } catch {}
-  }
-  await showBadge(tabId, toast);
-  return "badge";
 }
 
 async function readContextTarget(tabId: number): Promise<ContextTarget | null> {
@@ -454,11 +304,6 @@ function createMenus() {
       title: 'Search Update Night for "%s"',
       contexts: ["selection"],
     });
-    browser.contextMenus.create({
-      id: "un-ingest",
-      title: "Submit this page to Update Night",
-      contexts: ["page"],
-    });
     browser.contextMenus.create({ id: "un-save-sep", type: "separator", contexts: ["all"] });
     for (const menu of SAVE_MENUS) {
       browser.contextMenus.create({
@@ -473,6 +318,7 @@ function createMenus() {
 export default defineBackground(() => {
   // Context menus
   browser.runtime.onInstalled.addListener(createMenus);
+  browser.tabs.onRemoved.addListener((tabId) => listedTabs.delete(tabId));
 
   browser.contextMenus.onClicked.addListener((info, tab) => {
     const saveMenu = SAVE_MENUS.find((menu) => menu.id === info.menuItemId);
@@ -483,29 +329,6 @@ export default defineBackground(() => {
     if (info.menuItemId === "un-search" && info.selectionText) {
       const q = encodeURIComponent(info.selectionText.trim());
       browser.tabs.create({ url: `${WEB_BASE}/search?q=${q}` });
-    }
-    if (info.menuItemId === "un-ingest" && tab?.url) {
-      getToken().then((token) => {
-        if (!token) {
-          browser.tabs.create({ url: `${WEB_BASE}/login` });
-          return;
-        }
-        fetch(`${API_BASE}/api/ingest/url`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ url: tab.url }),
-        })
-          .then(async (res) => {
-            const data = await res.json();
-            if (data.ok !== false) {
-              console.info("[Update Night] Page submitted:", tab.url, data);
-            }
-          })
-          .catch(() => {});
-      });
     }
   });
 
@@ -568,8 +391,24 @@ export default defineBackground(() => {
       return false;
     }
 
-    if (msg.type === "LOOKUP_URL") {
-      lookupUrl(msg.url).then((entry) => sendResponse({ entry }));
+    if (msg.type === PAGE_CARD_LOOKUP) {
+      handlePageLookup(msg, sender)
+        .then((res) => sendResponse(res))
+        .catch(() => sendResponse({ entry: null }));
+      return true; // async
+    }
+
+    // Save from the "On Update Night" card: the page that sent it, top frame only.
+    // It counts as a page save, a source the live API already takes.
+    if (msg.type === PAGE_CARD_SAVE) {
+      const tab = sender.tab;
+      if (!tab || typeof tab.id !== "number" || sender.frameId !== 0 || typeof sender.url !== "string") {
+        sendResponse({ ok: false });
+        return false;
+      }
+      startSave("page", { id: tab.id, url: sender.url, title: tab.title }, { pageUrl: sender.url }, "context-page")
+        .then(() => sendResponse({ ok: true }))
+        .catch(() => sendResponse({ ok: false }));
       return true; // async
     }
 

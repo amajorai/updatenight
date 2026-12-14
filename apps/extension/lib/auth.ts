@@ -1,7 +1,8 @@
+import { API_BASE } from "./config";
 import type { DevicePollResult } from "./device-poll";
 
 export const CLIENT_ID = "updatenight-extension";
-export const API_BASE = "https://api.updatenight.com";
+export { API_BASE };
 
 export interface DeviceFlowState {
   deviceCode: string;
