@@ -81,7 +81,7 @@ function Facts({ entry }: { entry: EntryDetail }) {
 	if (entry.priceEstimate) {
 		rows.push(["Cost", entry.priceEstimate]);
 	}
-	if (entry.origin) {
+	if (entry.origin === "curated") {
 		rows.push([
 			"Found by",
 			<OriginMark

@@ -344,7 +344,8 @@ function ToolCard({
 	const stars = entry.github?.stars;
 	const hasStars = stars !== undefined;
 	const changedAt = showChanged ? entry.changedAt : undefined;
-	const origin = entry.origin;
+	// Only the curated tag shows; items the automation found carry none.
+	const origin = entry.origin === "curated" ? entry.origin : undefined;
 	const underCard =
 		(maker !== null ||
 			hasStars ||
