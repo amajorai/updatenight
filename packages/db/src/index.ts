@@ -88,6 +88,8 @@ export {
 	ContentView,
 } from "./models/content-view.model.ts";
 export { Deal } from "./models/deal.model.ts";
+export type { DomainVerificationRecord } from "./models/domain-verification.model.ts";
+export { DomainVerification } from "./models/domain-verification.model.ts";
 export { ENTRY_TEXT_INDEX, Entry } from "./models/entry.model.ts";
 export type { EntryFileBundleRecord } from "./models/entry-file-bundle.model.ts";
 export { EntryFileBundle } from "./models/entry-file-bundle.model.ts";

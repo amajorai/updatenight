@@ -66,6 +66,8 @@ interface ApiBrand {
 	orgId?: string;
 	slug: string;
 	verified: boolean;
+	/** The domain the team proved, when the badge came from it. */
+	verifiedDomain?: string;
 	website?: string;
 }
 
@@ -90,6 +92,7 @@ const fetchPublisher = cache(async function fetchPublisher(slug: string) {
 				website: brand.website,
 				description: brand.description,
 				verified: brand.verified,
+				verifiedDomain: brand.verifiedDomain,
 				orgId: brand.orgId,
 			},
 			stories: brand.newsCount ?? 0,
@@ -250,9 +253,19 @@ export default async function PublisherPage({ params, searchParams }: Props) {
 								</Fragment>
 							))}
 							{publisher.verified && (
-								<span className={`${TAG} h-6`}>
+								<span
+									className={`${TAG} h-6`}
+									data-testid="publisher-verified"
+									title={
+										publisher.verifiedDomain
+											? `This team proved it runs ${publisher.verifiedDomain}`
+											: undefined
+									}
+								>
 									<Check aria-hidden="true" className="size-3" />
-									Verified
+									{publisher.verifiedDomain
+										? `Verified · ${publisher.verifiedDomain}`
+										: "Verified"}
 								</span>
 							)}
 						</p>

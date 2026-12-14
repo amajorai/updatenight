@@ -10,6 +10,12 @@ const brandSchema = new Schema(
 		logo: { type: String },
 		description: { type: String },
 		verified: { type: Boolean, default: false },
+		// "domain" when the badge came from a proved domain of the team that
+		// runs the page (DomainVerification); then it goes again when the proof
+		// goes. Unset when an admin set the badge.
+		verifiedBy: { type: String, enum: ["domain"] },
+		// The proved domain the page's website is on, shown next to the badge.
+		verifiedDomain: { type: String },
 		orgId: { type: String },
 		// Set on a brand that publishes news: the address its stories come
 		// from, as outletOf() in the scraper names it ("techcrunch.com",

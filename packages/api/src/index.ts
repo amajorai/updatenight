@@ -26,6 +26,7 @@ import { meLibrary } from "./routes/me-library.ts";
 import { news } from "./routes/news.ts";
 import { newsletter } from "./routes/newsletter.ts";
 import { newsletterTracking } from "./routes/newsletter-tracking.ts";
+import { orgDomains } from "./routes/org-domains.ts";
 import { organizations } from "./routes/organizations.ts";
 import { outreachWebhooks } from "./routes/outreach-webhooks.ts";
 import { profile } from "./routes/profile.ts";
@@ -79,6 +80,8 @@ app.route("/deals", deals);
 // are words, so they never meet the id paths of the public deals routes.
 app.route("/deals", dealsOwner);
 app.route("/library", library);
+// Domains a team proves (DNS, meta tag or file) for its Verified badge.
+app.route("/organizations", orgDomains);
 app.route("/organizations", organizations);
 // Signed delivery feedback and replies for outreach (useSend, SES via SNS).
 app.route("/outreach/webhooks", outreachWebhooks);
@@ -114,6 +117,7 @@ app.route("/", follows);
 app.route("/", seo);
 
 export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";
+export { startDomainRecheckInServer } from "./lib/domain-recheck.ts";
 export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";
 export { startOutreachInServer } from "./lib/outreach/scheduler.ts";
 export { app };

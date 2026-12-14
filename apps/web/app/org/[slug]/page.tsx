@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { OrgSettingsClient } from "@/src/components/org-settings-client";
 import { PUBLISHER_SETTINGS_NAME } from "@/src/lib/names";
 import { NO_INDEX } from "@/src/lib/site";
@@ -9,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function OrgSettingsPage() {
-	return <OrgSettingsClient />;
+	// The open tab is read from the address, which needs a Suspense boundary.
+	return (
+		<Suspense fallback={null}>
+			<OrgSettingsClient />
+		</Suspense>
+	);
 }

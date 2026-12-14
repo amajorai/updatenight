@@ -10,6 +10,8 @@ export interface OrgPublisherPage {
 	name: string;
 	slug: string;
 	verified?: boolean;
+	/** The proved domain the badge came from, if any. */
+	verifiedDomain?: string;
 	website?: string;
 }
 

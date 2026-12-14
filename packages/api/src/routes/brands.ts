@@ -92,7 +92,7 @@ brands.get("/by-org/:orgId", requireUserMiddleware(), async (c) => {
 	}
 	const { Brand } = await connectedDb();
 	const pages = await Brand.find({ orgId })
-		.select(`${BRAND_LIST_FIELDS} website`)
+		.select(`${BRAND_LIST_FIELDS} website verifiedDomain`)
 		.sort({ name: 1 })
 		.lean();
 	return c.json(pages);
