@@ -10,6 +10,10 @@
  * string (the confirm, settings and unsubscribe calls carry `?token=`).
  * This is the one place that decides what the log sees of an address.
  */
+import {
+	REQUEST_ID_HEADER,
+	requestIdOrNew,
+} from "@updatenight/config/request-id";
 import type { EvlogVariables } from "evlog/hono";
 import {
 	type BaseEvlogOptions,
@@ -74,7 +78,11 @@ export function requestLog(
 			...options,
 			method: c.req.method,
 			path: loggedPath(c.req.path),
-			requestId: c.req.header("x-request-id") || crypto.randomUUID(),
+			// The id the requestId middleware gave the request (log-context.ts),
+			// so the wide event, the console lines and the answer share it.
+			requestId:
+				(c.get("requestId" as never) as string | undefined) ||
+				requestIdOrNew(c.req.header(REQUEST_ID_HEADER)),
 			headers: loggedHeaders(c.req.raw.headers),
 		});
 		if (skipped) {

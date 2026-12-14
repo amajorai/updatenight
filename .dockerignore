@@ -19,6 +19,14 @@ node_modules
 coverage
 **/coverage
 
-# No image reads Git: the web image takes the docs page dates from
+# No image reads Git history: the web image takes the docs page dates from
 # apps/web/content-timestamps.json (see src/docs/lib/content-history.ts).
+# Only the files that name the checked-out commit go in, so the build can
+# write it into the bundle (packages/config/src/build-version.ts): the API's
+# /version and X-App-Version, the site's footer and /version.json, the logs.
+# They never reach a final image (only the build stage copies the tree).
 .git
+!.git/HEAD
+!.git/packed-refs
+!.git/refs/heads
+!.git/refs/heads/**

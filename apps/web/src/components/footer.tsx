@@ -4,6 +4,7 @@ import { PAGE_FRAME } from "@/src/components/page-shell";
 import { visibleColumns } from "@/src/lib/community-sections";
 import { FOOTER_LINK, HOME_HREF, siteFooterColumns } from "@/src/lib/nav";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
+import { SHORT_SHA } from "@/src/lib/trace/build-info";
 import { SubscribeField } from "./newsletter/subscribe-field";
 import { RequestToolDialog } from "./request-tool-dialog";
 
@@ -112,9 +113,15 @@ export default function Footer({
 						))}
 					</div>
 				</div>
-				<p className="mt-14 text-[12.5px] text-foreground/45 tabular-nums">
-					&copy; {new Date().getFullYear()} Update Night
-				</p>
+				<div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[12.5px] text-foreground/45 tabular-nums">
+					<p>&copy; {new Date().getFullYear()} Update Night</p>
+					{/* The build that is live, to quote in a bug report (/version.json). */}
+					{SHORT_SHA && (
+						<p>
+							Build <span className="font-mono">{SHORT_SHA}</span>
+						</p>
+					)}
+				</div>
 			</div>
 		</footer>
 	);

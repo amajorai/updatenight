@@ -5,6 +5,7 @@ import { EmptyState } from "@updatenight/ui/components/empty";
 import { CloudOff, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { ErrorId } from "@/src/components/trace/error-id";
 import { useOnline } from "@/src/lib/offline/use-online";
 
 /**
@@ -13,10 +14,13 @@ import { useOnline } from "@/src/lib/offline/use-online";
  */
 export function ErrorState({
 	description = "We could not load this page. Check your connection and try again.",
+	errorId,
 	onRetry,
 	title = "Something went wrong",
 }: {
 	description?: string;
+	/** The id an error screen reported its error with, shown to copy. */
+	errorId?: string | null;
 	/** Defaults to re-rendering the route on the server. */
 	onRetry?: () => void;
 	title?: string;
@@ -38,9 +42,12 @@ export function ErrorState({
 		<div role="alert">
 			<EmptyState
 				action={
-					<Button disabled={pending} onClick={retry} size="sm" type="button">
-						{pending ? "Retrying…" : "Retry"}
-					</Button>
+					<div className="flex flex-col items-center gap-3">
+						<Button disabled={pending} onClick={retry} size="sm" type="button">
+							{pending ? "Retrying…" : "Retry"}
+						</Button>
+						<ErrorId id={errorId} />
+					</div>
 				}
 				description={
 					online

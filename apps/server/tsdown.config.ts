@@ -1,4 +1,11 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "tsdown";
+import { buildGitSha } from "../../packages/config/src/build-version.ts";
+
+// The commit this bundle is built from, written into it (src/version.ts):
+// the server image has no .git at run time. The Dockerfile's build stage
+// has .git/HEAD and its refs (.dockerignore), or a builder passes UN_GIT_SHA.
+const gitSha = buildGitSha(fileURLToPath(new URL("../../", import.meta.url)));
 
 // The workspace packages are bundled, so their own dependencies would be
 // bundled with them. The database driver must not be: better-auth's MongoDB
@@ -18,4 +25,5 @@ export default defineConfig({
 	clean: true,
 	noExternal: [/@updatenight\/.*/],
 	external: sharedDriver,
+	define: { __UN_GIT_SHA__: JSON.stringify(gitSha ?? "") },
 });

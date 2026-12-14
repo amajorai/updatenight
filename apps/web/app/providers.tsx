@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { CatalogCartProvider } from "@/src/components/catalog-cart-provider";
 import { OfflineRuntime } from "@/src/components/offline/offline-runtime";
 import { ThemeCookieSync } from "@/src/components/theme-cookie-sync";
+import { ClientErrorListener } from "@/src/components/trace/client-error-listener";
 
 // Offline first: the service worker answers the first request from its stored
 // copy, retries wait until the connection is back.
@@ -31,6 +32,8 @@ export function Providers({
 					disableTransitionOnChange
 				>
 					<ThemeCookieSync />
+					{/* Errors no error screen caught go to the API's log too. */}
+					<ClientErrorListener />
 					<CatalogCartProvider>
 						<TooltipProvider>{children}</TooltipProvider>
 						<OfflineRuntime enabled={offlineEnabled} />
