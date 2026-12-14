@@ -8,6 +8,13 @@ export const ORIGIN_LABELS: Record<ItemOrigin, string> = {
 	curated: `Curated by ${CURATOR.name}`,
 };
 
+/** The origin when it is "curated", the only one that gets a tag. */
+export function curatedOrigin(
+	origin: ItemOrigin | null | undefined
+): "curated" | undefined {
+	return origin === "curated" ? origin : undefined;
+}
+
 /** The curator's picture, round, at the size `className` gives. */
 export function CuratorAvatar({ className }: { className?: string }) {
 	return (
@@ -61,7 +68,10 @@ export function OriginMark({
 	}
 	return (
 		<span
-			className={cn("inline-flex min-w-0 shrink-0 items-center gap-1.5", className)}
+			className={cn(
+				"inline-flex min-w-0 shrink-0 items-center gap-1.5",
+				className
+			)}
 			data-origin={origin}
 			title={label}
 		>

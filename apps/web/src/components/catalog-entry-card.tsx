@@ -40,7 +40,7 @@ import {
 	usableLibraryShots,
 } from "@/src/components/library-shots";
 import { MakerLink } from "@/src/components/maker-link";
-import { OriginMark } from "@/src/components/origin-mark";
+import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
 import { SavePopover } from "@/src/components/save-popover";
 import { TimeAgo } from "@/src/components/time-ago";
 import {
@@ -345,7 +345,7 @@ function ToolCard({
 	const hasStars = stars !== undefined;
 	const changedAt = showChanged ? entry.changedAt : undefined;
 	// Only the curated tag shows; items the automation found carry none.
-	const origin = entry.origin === "curated" ? entry.origin : undefined;
+	const origin = curatedOrigin(entry.origin);
 	const underCard =
 		(maker !== null ||
 			hasStars ||
