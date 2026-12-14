@@ -1,9 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import NewTabApp from "./App";
+
+import Options from "./Options.tsx";
+
+import "./style.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <NewTabApp />
-  </React.StrictMode>
+	<React.StrictMode>
+		<Options />
+	</React.StrictMode>
 );

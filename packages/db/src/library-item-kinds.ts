@@ -21,4 +21,5 @@ export const LIBRARY_ITEM_SOURCES = [
 	"context-image",
 	"context-selection",
 	"shortcut",
+	"page-card",
 ] as const;

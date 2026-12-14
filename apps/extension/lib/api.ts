@@ -1,7 +1,8 @@
+import { API_BASE } from "./config";
 import { getToken } from "./storage";
-import type { ChatResult, Entry, NewsItem, SavedEntry } from "./types";
+import type { Entry, NewsItem, SavedEntry } from "./types";
 
-export const API_BASE = "https://api.updatenight.com";
+export { API_BASE };
 
 async function request<T>(
   path: string,
@@ -52,16 +53,6 @@ export async function getNews(days = 7) {
   );
 }
 
-export async function chatWithCatalog(query: string) {
-  return request<ChatResult>("/api/chat", {
-    method: "POST",
-    body: JSON.stringify({ query }),
-  });
-}
-
-export async function getLibrary() {
-  return request<SavedEntry[]>("/api/library");
-}
 
 export async function saveEntry(entryId: string) {
   return request<SavedEntry>("/api/library/saves", {
@@ -87,12 +78,5 @@ export async function lookupUrls(urls: string[]) {
   return request<{ items: Entry[] }>("/api/entries/lookup", {
     method: "POST",
     body: JSON.stringify({ urls }),
-  });
-}
-
-export async function ingestUrl(url: string) {
-  return request<{ ok: boolean }>("/api/ingest/url", {
-    method: "POST",
-    body: JSON.stringify({ url }),
   });
 }

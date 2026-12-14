@@ -22,7 +22,6 @@ import {
   deleteLibraryItem,
   describeLibraryError,
   getLastFolder,
-  LIBRARY_URL,
   LibraryApiError,
   type LibraryFolder,
   type LibraryItem,
@@ -33,6 +32,9 @@ import {
 } from "@/lib/self-library";
 import { getCatalogEntryUrl } from "@/lib/catalog";
 import { Icon } from "../Icon";
+import { Cover, EntryLogo, resolveTargetTab } from "./save-parts";
+import { SaveDone } from "./SaveDone";
+import { TagEditor } from "./TagEditor";
 
 type Phase =
   | { name: "loading" }
@@ -46,40 +48,7 @@ type Phase =
 
 type FolderState = { status: "loading" } | { status: "ready"; folders: LibraryFolder[] } | { status: "failed" };
 
-const MAX_TAGS = 12;
-
-/** The tab the popup is about. Opened as a tab itself, the last page looked at. */
-async function resolveTargetTab(): Promise<TabLike | null> {
-  const own = browser.runtime.getURL("/");
-  const [active] = await browser.tabs.query({ active: true, currentWindow: true });
-  if (active && !active.url?.startsWith(own)) return active;
-  // Opened as a tab (not as the popup): the page the person was last on.
-  const tabs = await browser.tabs.query({});
-  return (
-    tabs
-      .filter((t) => !t.url?.startsWith(own))
-      .sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0] ?? null
-  );
-}
-
-function openTab(url: string) {
-  void browser.tabs.create({ url });
-}
-
-function savedWhen(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const seconds = Math.round((date.getTime() - Date.now()) / 1000);
-  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-  const abs = Math.abs(seconds);
-  if (abs < 60) return "just now";
-  if (abs < 3600) return rtf.format(Math.round(seconds / 60), "minute");
-  if (abs < 86400) return rtf.format(Math.round(seconds / 3600), "hour");
-  if (abs < 86400 * 30) return rtf.format(Math.round(seconds / 86400), "day");
-  return `on ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
-}
-
-export function SaveView() {
+export function SaveView({ onSuggest }: { onSuggest: (meta: PageMeta) => void }) {
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [meta, setMeta] = useState<PageMeta | null>(null);
   const [draft, setDraft] = useState<SaveDraft | null>(null);
@@ -103,11 +72,16 @@ export function SaveView() {
     try {
       tab = await resolveTargetTab();
     } catch {}
-    if (!tab || !isSavableUrl(tab.url)) {
+    // Without a grant the tab has no address yet; the page itself tells it.
+    if (!tab || (tab.url !== undefined && !isSavableUrl(tab.url))) {
       setPhase({ name: "unsupported" });
       return;
     }
     const pageMeta = await readTabMeta(tab);
+    if (!isSavableUrl(pageMeta.url)) {
+      setPhase({ name: "unsupported" });
+      return;
+    }
     setMeta(pageMeta);
 
     const [match, saved, lastFolder] = await Promise.all([
@@ -254,27 +228,6 @@ export function SaveView() {
     }
   }
 
-  function addTag(raw: string) {
-    if (!draft) return;
-    const tag = raw.trim().replace(/^#/, "").toLowerCase().slice(0, 32);
-    if (!tag || draft.tags.includes(tag) || draft.tags.length >= MAX_TAGS) return;
-    update({ tags: [...draft.tags, tag] });
-  }
-
-  function onTagKey(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-    if ((event.key === "Enter" || event.key === ",") && tagText.trim()) {
-      event.preventDefault();
-      addTag(tagText);
-      setTagText("");
-    } else if (event.key === "Backspace" && !tagText && draft?.tags.length) {
-      update({ tags: draft.tags.slice(0, -1) });
-    } else if (event.key === "Escape" && tagText) {
-      event.preventDefault();
-      setTagText("");
-    }
-  }
-
   if (phase.name === "loading" || (!meta && phase.name !== "unsupported")) {
     return (
       <div className="save-view" aria-busy="true">
@@ -311,100 +264,23 @@ export function SaveView() {
       item.folder?.name ??
       (folders.status === "ready" ? folders.folders.find((f) => f._id === item.folderId)?.name : undefined) ??
       null;
-    const already = phase.name === "already";
     return (
-      <div className="save-view" style={coverStyle}>
-        <div className="save-scroll">
-          <div className="sv-done" role="status" aria-live="polite">
-            <div className="sv-done-mark" aria-hidden="true">
-              <Icon name="check" size={18} />
-            </div>
-            <div className="sv-done-text">
-              <p className="sv-done-title">{already ? "Already in your library" : "Saved to your library"}</p>
-              <p className="sv-muted">
-                {already ? `Saved ${savedWhen(item.createdAt)}` : "Private. Only you and your agents can read it."}
-              </p>
-            </div>
-          </div>
-
-          <div className="sv-summary">
-            <Thumb cover={item.cover ?? draft.cover} favicon={item.favicon ?? meta.favicon} />
-            <div className="sv-summary-text">
-              <p className="sv-summary-title">{item.title || draft.title}</p>
-              <p className="sv-muted sv-one-line">{domain}</p>
-            </div>
-          </div>
-
-          <dl className="sv-facts">
-            <div>
-              <dt>Folder</dt>
-              <dd>
-                <Icon name="folder" size={14} />
-                {folderName ?? "No folder"}
-              </dd>
-            </div>
-            <div>
-              <dt>Type</dt>
-              <dd>{saveTypeLabel(item.type ?? draft.type)}</dd>
-            </div>
-            {item.tags?.length ? (
-              <div>
-                <dt>Tags</dt>
-                <dd className="sv-fact-tags">
-                  {item.tags.map((t) => (
-                    <span key={t} className="sv-tag sv-tag-static">
-                      {t}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ) : null}
-            {item.note ? (
-              <div>
-                <dt>Note</dt>
-                <dd className="sv-fact-note">{item.note}</dd>
-              </div>
-            ) : null}
-            {item.entry || (entry && item.entryId === entry._id) ? (
-              <div>
-                <dt>Linked</dt>
-                <dd>{item.entry?.name ?? entry?.name} in the directory</dd>
-              </div>
-            ) : null}
-          </dl>
-
-          {phase.name === "saved" && phase.undoError && (
-            <p className="sv-inline-error" role="alert">
-              <Icon name="alert" size={14} />
-              {phase.undoError}
-            </p>
-          )}
-        </div>
-        <div className="sv-footer">
-          {phase.name === "saved" && (
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => void undo()}
-              disabled={phase.undoing}
-              aria-busy={phase.undoing}
-            >
-              {phase.undoing ? <span className="btn-spinner" aria-hidden="true" /> : <Icon name="undo" size={15} />}
-              {phase.undoing ? "Undoing" : "Undo"}
-            </button>
-          )}
-          {already && (
-            <span className="sv-private">
-              <Icon name="lock" size={14} />
-              Private
-            </span>
-          )}
-          <button ref={primaryRef} type="button" className="btn-primary" onClick={() => openTab(LIBRARY_URL)}>
-            Open in library
-            <Icon name="arrowUpRight" size={15} />
-          </button>
-        </div>
-      </div>
+      <SaveDone
+        item={item}
+        already={phase.name === "already"}
+        draft={draft}
+        meta={meta}
+        entry={entry}
+        domain={domain}
+        folderName={folderName}
+        style={coverStyle}
+        primaryRef={primaryRef}
+        undo={
+          phase.name === "saved"
+            ? { busy: phase.undoing, error: phase.undoError, run: () => void undo() }
+            : undefined
+        }
+      />
     );
   }
 
@@ -456,6 +332,14 @@ export function SaveView() {
             <Icon name="link" size={15} />
           </div>
         )}
+        {!entry && (
+          <button type="button" className="sv-suggest-tool" onClick={() => onSuggest(meta)}>
+            <Icon name="plus" size={14} />
+            <span>
+              Is this an AI tool, skill or MCP? <strong>Suggest it for Update Night</strong>
+            </span>
+          </button>
+        )}
 
         <fieldset className="sv-fields" disabled={saving}>
           <label className="sv-field">
@@ -500,45 +384,13 @@ export function SaveView() {
             <span className="sv-domain sv-one-line">{domain}</span>
           </div>
 
-          <div className="sv-tags" role="group" aria-label="Tags">
-            {draft.tags.map((tag) => (
-              <span key={tag} className="sv-tag">
-                {tag}
-                <button
-                  type="button"
-                  aria-label={`Remove tag ${tag}`}
-                  onClick={() => update({ tags: draft.tags.filter((t) => t !== tag) })}
-                >
-                  <Icon name="x" size={12} />
-                </button>
-              </span>
-            ))}
-            <input
-              className="sv-tag-input"
-              value={tagText}
-              onChange={(e) => setTagText(e.target.value.replace(",", ""))}
-              onKeyDown={onTagKey}
-              onBlur={() => {
-                if (tagText.trim()) {
-                  addTag(tagText);
-                  setTagText("");
-                }
-              }}
-              placeholder={draft.tags.length ? "Add tag" : "Add tags"}
-              aria-label="Add a tag, then press Enter"
-              maxLength={32}
-            />
-          </div>
-          {suggestions.length > 0 && (
-            <div className="sv-suggest" role="group" aria-label="Suggested tags">
-              {suggestions.map((s) => (
-                <button key={s} type="button" className="sv-suggest-btn" onClick={() => addTag(s)}>
-                  <Icon name="plus" size={12} />
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
+          <TagEditor
+            tags={draft.tags}
+            text={tagText}
+            suggestions={suggestions}
+            onText={setTagText}
+            onTags={(tags) => update({ tags })}
+          />
 
           <label className="sv-field">
             <span className="sr-only">Note</span>
@@ -611,62 +463,5 @@ export function SaveView() {
         </button>
       </div>
     </form>
-  );
-}
-
-function Cover({
-  cover,
-  favicon,
-  domain,
-  onBroken,
-}: {
-  cover: string | null;
-  favicon: string | null;
-  domain: string;
-  onBroken: () => void;
-}) {
-  const [faviconOk, setFaviconOk] = useState(true);
-  if (cover) {
-    return (
-      <div className="sv-cover">
-        <img src={cover} alt="" onError={onBroken} />
-      </div>
-    );
-  }
-  return (
-    <div className="sv-cover sv-cover-plain">
-      {favicon && faviconOk ? (
-        <span className="sv-cover-logo">
-          <img src={favicon} alt="" onError={() => setFaviconOk(false)} />
-        </span>
-      ) : null}
-      <span className="sv-cover-domain">{domain}</span>
-    </div>
-  );
-}
-
-function Thumb({ cover, favicon }: { cover: string | null; favicon: string | null }) {
-  const [src, setSrc] = useState(cover ?? favicon);
-  if (!src) return <span className="sv-thumb" aria-hidden="true" />;
-  return (
-    <span className={`sv-thumb ${src === cover ? "" : "is-logo"}`} aria-hidden="true">
-      <img src={src} alt="" onError={() => setSrc(src === cover && favicon ? favicon : null)} />
-    </span>
-  );
-}
-
-function EntryLogo({ src, name }: { src: string | null | undefined; name: string }) {
-  const [ok, setOk] = useState(Boolean(src));
-  if (!ok || !src) {
-    return (
-      <span className="sv-entry-logo is-initial" aria-hidden="true">
-        {name.trim().charAt(0).toUpperCase()}
-      </span>
-    );
-  }
-  return (
-    <span className="sv-entry-logo" aria-hidden="true">
-      <img src={src} alt="" onError={() => setOk(false)} />
-    </span>
   );
 }

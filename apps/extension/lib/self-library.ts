@@ -4,8 +4,7 @@
 // background worker. Nothing here pretends to succeed: a 404, a server error
 // or no network all come back as a LibraryApiError.
 
-import { API_BASE } from "./api";
-import { WEB_BASE } from "./site";
+import { API_BASE, WEB_BASE } from "./config";
 import type { SaveType } from "./page-meta";
 import { getToken } from "./storage";
 
@@ -17,7 +16,8 @@ export type SaveSource =
   | "context-link"
   | "context-image"
   | "context-selection"
-  | "shortcut";
+  | "shortcut"
+  | "page-card";
 
 export interface LibraryFolder {
   _id: string;
@@ -162,6 +162,16 @@ export async function saveLibraryItem(
   const body = (await res.json().catch(() => null)) as { item?: unknown; created?: unknown } | null;
   if (!body || !isItem(body.item)) throw invalid();
   return { item: body.item, created: body.created !== false };
+}
+
+/** GET /api/me/library/items : the newest saves, or the ones matching q. */
+export async function listLibraryItems(q = "", limit = 20): Promise<LibraryItem[]> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (q.trim()) params.set("q", q.trim().slice(0, 200));
+  const res = await call(`/api/me/library/items?${params}`);
+  const body = (await res.json().catch(() => null)) as { items?: unknown } | null;
+  if (!body || !Array.isArray(body.items)) throw invalid();
+  return body.items.filter(isItem);
 }
 
 /** DELETE /api/me/library/items/:id : the Undo of a save. */
