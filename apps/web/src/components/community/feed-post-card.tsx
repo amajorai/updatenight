@@ -16,6 +16,7 @@ import { TAG } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
 import { recordSignal, useCardSignals } from "@/src/lib/for-you-signals";
+import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
 import { postMedia } from "@/src/lib/media";
 import { hashtagsOf } from "@/src/lib/post-markdown";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
@@ -23,6 +24,7 @@ import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
 import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { DoubleTapLike } from "./double-tap-like";
 import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
+import { FeedTopReply } from "./feed-top-reply";
 import { PostBody } from "./post-body";
 import {
 	LikeButton,
@@ -48,7 +50,11 @@ const LONG_LINES = 10;
  * A feed post as this card reads it. The photos are optional here: a feed
  * page the service worker stored before posts had photos has none.
  */
-type FeedPost = CommunityPost & { attachments?: CarouselPhoto[] };
+type FeedPost = CommunityPost & {
+	attachments?: CarouselPhoto[];
+	/** The reply the feed shows under the post; older pages have none. */
+	topReply?: CommunityPost | null;
+};
 
 /** The tags of a post that its words do not already show. */
 function PostTags({ tags }: { tags: string[] }) {
@@ -97,6 +103,9 @@ export function FeedPostCard({
 	const like = usePostLike(initialPost, authenticated, "/");
 	const [expanded, setExpanded] = useState(false);
 	const path = postPath(initialPost.id);
+	const replyCount =
+		useLiveState(postReplyCounts, initialPost.id) ?? initialPost.replyCount;
+	const topReply = initialPost.topReply ?? null;
 
 	const typeLabel = postTypeLabels[initialPost.type];
 	// A hashtag written in the post already shows there, so only the tags
@@ -115,115 +124,129 @@ export function FeedPostCard({
 
 	return (
 		<article
-			className={cn(FEED_ROW, feedbackMotion(feedback))}
+			className={cn(FEED_ROW, "flex-col gap-0", feedbackMotion(feedback))}
 			onClickCapture={signals.onClickCapture}
 			ref={signals.ref}
 		>
-			<HoverPreview
-				aria-label={`View ${initialPost.author.name}'s profile`}
-				className="size-10 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-				href={`/people/${initialPost.author.handle}`}
-				target={{ handle: initialPost.author.handle, type: "person" }}
-			>
-				<UserAvatar className="size-10" name={initialPost.author.name} />
-			</HoverPreview>
-			<div className="min-w-0 flex-1">
-				<div className={FEED_ROW_HEAD}>
+			<div className="flex gap-3">
+				<div className="flex shrink-0 flex-col items-center">
 					<HoverPreview
-						className="truncate font-semibold text-foreground hover:underline"
+						aria-label={`View ${initialPost.author.name}'s profile`}
+						className="size-10 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						href={`/people/${initialPost.author.handle}`}
 						target={{ handle: initialPost.author.handle, type: "person" }}
 					>
-						{initialPost.author.name}
+						<UserAvatar className="size-10" name={initialPost.author.name} />
 					</HoverPreview>
-					<span className="min-w-8 shrink-[9999] truncate text-[14px] text-foreground/45">
-						@{initialPost.author.handle}
-					</span>
-					<span aria-hidden="true" className="text-foreground/30">
-						·
-					</span>
-					<Link
-						className="shrink-0 rounded-sm text-[14px] text-foreground/45 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-						href={path}
-					>
-						<TimeAgo className="cursor-pointer" value={initialPost.createdAt} />
-					</Link>
-					<CardFeedbackMenu
-						className={FEED_ROW_MENU}
-						feedback={feedback}
-						label={`More for ${initialPost.author.name}'s post`}
-						reason={reason}
-						report={{
-							noun: "post",
-							targetId: initialPost.id,
-							targetType: "post",
-						}}
-					/>
-				</div>
-
-				{photos.length > 0 && (
-					<div className="mt-3 mb-3">
-						<AttachmentCarousel
-							author={initialPost.author.name}
-							photos={photos}
-						/>
-					</div>
-				)}
-
-				<DoubleTapLike
-					className={cn("mt-1", folded && "max-h-[13.5rem] overflow-hidden")}
-					disabled={!authenticated}
-					onLike={like.likeOnce}
-				>
-					<PostBody
-						body={initialPost.body}
-						className="text-foreground/85 [&_blockquote]:bg-frame"
-					/>
-					{folded && (
-						<div
+					{topReply && (
+						<span
 							aria-hidden="true"
-							className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent"
+							className="mt-1.5 w-0.5 flex-1 rounded-full bg-foreground/12"
 						/>
 					)}
-				</DoubleTapLike>
-				{long && (
-					<button
-						aria-expanded={!folded}
-						className="mt-1.5 rounded-full font-medium text-[14px] text-foreground/75 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-						onClick={() => setExpanded((current) => !current)}
-						type="button"
-					>
-						{folded ? "Show more" : "Show less"}
-					</button>
-				)}
-
-				{initialPost.projectId && (
-					<Link
-						className="un-more-out mt-2.5 inline-flex h-8 items-center gap-1 rounded-full bg-frame px-3.5 font-medium text-[13.5px] outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring"
-						href={`/projects/${initialPost.projectId}`}
-					>
-						View the project <ArrowUpRight className="size-3.5" />
-					</Link>
-				)}
-
-				<PostTags tags={extraTags} />
-
-				<div className={ROW_ACTIONS}>
-					<LikeButton like={like} />
-					<ReplyLink
-						count={initialPost.replyCount}
-						href={path}
-						onOpen={() =>
-							recordSignal("open", { id: initialPost.id, type: "post" })
-						}
-					/>
-					<ViewCount count={initialPost.viewCount} />
-					<span className="ml-auto text-[12.5px] text-foreground/40">
-						{typeLabel}
-					</span>
 				</div>
-				<MoreLikeThisNote className="mt-1" feedback={feedback} />
+				<div className="min-w-0 flex-1">
+					<div className={FEED_ROW_HEAD}>
+						<HoverPreview
+							className="truncate font-semibold text-foreground hover:underline"
+							href={`/people/${initialPost.author.handle}`}
+							target={{ handle: initialPost.author.handle, type: "person" }}
+						>
+							{initialPost.author.name}
+						</HoverPreview>
+						<span className="min-w-8 shrink-[9999] truncate text-[14px] text-foreground/45">
+							@{initialPost.author.handle}
+						</span>
+						<span aria-hidden="true" className="text-foreground/30">
+							·
+						</span>
+						<Link
+							className="shrink-0 rounded-sm text-[14px] text-foreground/45 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+							href={path}
+						>
+							<TimeAgo
+								className="cursor-pointer"
+								value={initialPost.createdAt}
+							/>
+						</Link>
+						<CardFeedbackMenu
+							className={FEED_ROW_MENU}
+							feedback={feedback}
+							label={`More for ${initialPost.author.name}'s post`}
+							reason={reason}
+							report={{
+								noun: "post",
+								targetId: initialPost.id,
+								targetType: "post",
+							}}
+						/>
+					</div>
+
+					{photos.length > 0 && (
+						<div className="mt-3 mb-3">
+							<AttachmentCarousel
+								author={initialPost.author.name}
+								photos={photos}
+							/>
+						</div>
+					)}
+
+					<DoubleTapLike
+						className={cn("mt-1", folded && "max-h-[13.5rem] overflow-hidden")}
+						disabled={!authenticated}
+						onLike={like.likeOnce}
+					>
+						<PostBody
+							body={initialPost.body}
+							className="text-foreground/85 [&_blockquote]:bg-frame"
+						/>
+						{folded && (
+							<div
+								aria-hidden="true"
+								className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent"
+							/>
+						)}
+					</DoubleTapLike>
+					{long && (
+						<button
+							aria-expanded={!folded}
+							className="mt-1.5 rounded-full font-medium text-[14px] text-foreground/75 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+							onClick={() => setExpanded((current) => !current)}
+							type="button"
+						>
+							{folded ? "Show more" : "Show less"}
+						</button>
+					)}
+
+					{initialPost.projectId && (
+						<Link
+							className="un-more-out mt-2.5 inline-flex h-8 items-center gap-1 rounded-full bg-frame px-3.5 font-medium text-[13.5px] outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring"
+							href={`/projects/${initialPost.projectId}`}
+						>
+							View the project <ArrowUpRight className="size-3.5" />
+						</Link>
+					)}
+
+					<PostTags tags={extraTags} />
+
+					<div className={ROW_ACTIONS}>
+						<LikeButton like={like} />
+						<ReplyLink
+							count={replyCount}
+							href={path}
+							onOpen={() =>
+								recordSignal("open", { id: initialPost.id, type: "post" })
+							}
+						/>
+						<ViewCount count={initialPost.viewCount} />
+						<span className="ml-auto text-[12.5px] text-foreground/40">
+							{typeLabel}
+						</span>
+					</div>
+					<MoreLikeThisNote className="mt-1" feedback={feedback} />
+				</div>
 			</div>
+			{topReply && <FeedTopReply href={path} reply={topReply} />}
 		</article>
 	);
 }

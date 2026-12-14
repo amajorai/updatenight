@@ -20,7 +20,7 @@ async function fetchReplies(
 
 /**
  * The replies under a news story or a catalog entry, on its page: the same
- * list and reply box as under a post. With none yet, only the reply box.
+ * heading, Top / Newest, list and reply box as under a post.
  * The feed's reply buttons open the page here. The floating composer
  * sticks to the foot of the screen while the replies are in view.
  */
@@ -50,18 +50,9 @@ export async function ItemReplies({
 			className={cn("max-w-[680px] scroll-mt-24", className)}
 			id={REPLIES_ID}
 		>
-			<h2
-				className="mb-4 flex items-baseline gap-2 font-medium text-[15px] text-foreground tracking-[-0.01em]"
-				id={`${REPLIES_ID}-title`}
-			>
-				Replies
-				{replies.total > 0 && (
-					<span className="text-foreground/40 tabular-nums">
-						{replies.total.toLocaleString("en-SG")}
-					</span>
-				)}
-			</h2>
 			<ThreadReplies
+				count={result.replyCount ?? replies.total}
+				headingClassName="mt-0 max-[768px]:mt-0 mb-4 max-[768px]:mb-4"
 				initial={replies}
 				place={{
 					id: item.target.itemId,
@@ -70,6 +61,7 @@ export async function ItemReplies({
 					label,
 				}}
 				returnTo={`${item.path}#${REPLIES_ID}`}
+				showEmptyHeading
 				source={{ id: item.target.itemId, itemType, kind: "item" }}
 				viewer={viewer}
 			/>

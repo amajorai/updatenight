@@ -10,9 +10,10 @@ import {
 	REPLY_EVENT,
 	repliesLeft,
 	replyRequestOf,
+	sortedHref,
+	sortOfSearch,
 	withNextPage,
-	withSentAnswer,
-	withSentReply,
+	withSentReplies,
 } from "./thread-model";
 
 function post(id: string): CommunityPost {
@@ -53,17 +54,18 @@ describe("paths", () => {
 
 describe("moreRepliesLabel", () => {
 	test("counts in words", () => {
-		expect(moreRepliesLabel(1)).toBe("Show 1 more reply");
-		expect(moreRepliesLabel(4)).toBe("Show 4 more replies");
+		expect(moreRepliesLabel(1)).toBe("View 1 more reply");
+		expect(moreRepliesLabel(4)).toBe("View 4 more replies");
 	});
 });
 
 describe("a page of replies", () => {
-	test("a sent reply goes last, once", () => {
-		const sent = withSentReply(page(["a"], 1), post("b"));
-		expect(sent.items.map((item) => item.post.id)).toEqual(["a", "b"]);
-		expect(sent.total).toBe(2);
-		expect(withSentReply(sent, post("b"))).toBe(sent);
+	test("a sent reply goes first, newest first, once", () => {
+		const sent = withSentReplies(page(["a"], 1), [post("b"), post("c")]);
+		expect(sent.items.map((item) => item.post.id)).toEqual(["c", "b", "a"]);
+		expect(sent.total).toBe(3);
+		const start = page(["a", "b"], 2);
+		expect(withSentReplies(start, [post("b")])).toBe(start);
 	});
 
 	test("the next page adds what is not shown yet", () => {
@@ -95,28 +97,18 @@ describe("isDoubleTap", () => {
 	});
 });
 
-describe("an answer to a reply", () => {
-	test("shows among the reply's first answers, once", () => {
-		const answer = { ...post("c"), replyToId: "a" };
-		const sent = withSentAnswer(page(["a", "b"], 2), answer);
-		expect(sent.items[0]?.preview.map((item) => item.id)).toEqual(["c"]);
-		expect(sent.items[0]?.post.replyCount).toBe(1);
-		expect(withSentAnswer(sent, answer)).toBe(sent);
+describe("the sort", () => {
+	test("reads Newest from the address, Top otherwise", () => {
+		expect(sortOfSearch("?sort=newest")).toBe("newest");
+		expect(sortOfSearch("?sort=loud")).toBe("top");
+		expect(sortOfSearch("")).toBe("top");
 	});
 
-	test("an answer to an answer counts on that answer", () => {
-		const first = withSentAnswer(page(["a"], 1), {
-			...post("c"),
-			replyToId: "a",
-		});
-		const deeper = withSentAnswer(first, { ...post("d"), replyToId: "c" });
-		expect(deeper.items[0]?.preview[0]?.replyCount).toBe(1);
-		expect(deeper.items[0]?.preview).toHaveLength(1);
-	});
-
-	test("an answer to a reply not in the list changes nothing", () => {
-		const start = page(["a"], 1);
-		expect(withSentAnswer(start, { ...post("z"), replyToId: "q" })).toBe(start);
+	test("keeps the hash of the page", () => {
+		expect(sortedHref("/news/1#replies", "newest")).toBe(
+			"/news/1?sort=newest#replies"
+		);
+		expect(sortedHref("/posts/1", "top")).toBe("/posts/1");
 	});
 });
 

@@ -1,4 +1,4 @@
-import type { PostThreadResult } from "@updatenight/types";
+import type { PostThreadResult, ReplySort } from "@updatenight/types";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -23,12 +23,17 @@ const OBJECT_ID = /^[a-f\d]{24}$/i;
  * the error page's.
  */
 const getThread = cache(
-	async (id: string): Promise<PostThreadResult | null> => {
+	async (
+		id: string,
+		sort: ReplySort = "top"
+	): Promise<PostThreadResult | null> => {
 		if (!OBJECT_ID.test(id)) {
 			return null;
 		}
 		try {
-			return await serverFetch<PostThreadResult>(`/api/community/posts/${id}`);
+			return await serverFetch<PostThreadResult>(
+				`/api/community/posts/${id}${sort === "newest" ? "?sort=newest" : ""}`
+			);
 		} catch (error) {
 			if (isNotFoundError(error)) {
 				return null;
@@ -67,12 +72,16 @@ export async function generateMetadata({
 
 export default async function PostPage({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ id: string }>;
+	searchParams: Promise<{ sort?: string | string[] }>;
 }) {
-	const { id } = await params;
+	const [{ id }, query] = await Promise.all([params, searchParams]);
+	// The replies' order lives in the address, so a reload keeps it.
+	const sort: ReplySort = query.sort === "newest" ? "newest" : "top";
 	const [result, viewer] = await Promise.all([
-		getThread(id),
+		getThread(id, sort),
 		getThreadViewer(),
 	]);
 	if (!result) {

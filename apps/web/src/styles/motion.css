@@ -362,3 +362,25 @@
 		animation: un-double-like-fade 600ms linear forwards;
 	}
 }
+
+/* ---------------------------------------------------------------------------
+ * A reply the reader just sent: it fades in and rises 4px in its place.
+ */
+.un-reply-in {
+	animation: un-reply-in 240ms var(--motion-ease) both;
+}
+@keyframes un-reply-in {
+	0% {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+	100% {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.un-reply-in {
+		animation: none;
+	}
+}
