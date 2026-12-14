@@ -13,6 +13,9 @@ description: Headless discovery commands, TUI tabs, and keyboard controls for un
 | `un news [options]` | List recent AI developer news |
 | `un item-files <kind> <slug>` | Inspect an entry's installable files |
 | `un add <kind> <slug> [options]` | Install catalog files into a project |
+| `un usage [options]` | Show token use from Claude Code, Codex and Gemini CLI logs on this computer |
+| `un progress [options]` | Draft a progress post from your recent commits; it posts only after you say yes |
+| `un progress review` | Post or discard drafts saved with `--save` |
 | `un catalog <action>` | Create, validate, inspect, remove, or publish catalog entries |
 | `un login` | Authorize this device |
 | `un logout` | Clear saved credentials |
@@ -65,6 +68,38 @@ un add component shadcn-ui-button --cwd . --dry-run
 ~~~
 
 `item-files` lists bundle paths and the integration plan; `--json` includes file content. `add` writes safe relative paths under the selected directory, skips identical files, and stops if a different file already exists. Use `--force` to replace existing regular files.
+
+## Token usage
+
+~~~sh
+un usage
+un usage --days 7 --by model
+un usage --sync
+~~~
+
+`un usage` reads the logs Claude Code, Codex and Gemini CLI already keep on your computer and totals tokens and cost per day, tool, model and project. Nothing leaves your computer. `--sync` is opt-in: turn on usage sharing in your account first, then it sends daily totals (no prompts, code or paths) to the token usage card on your profile.
+
+## Progress posts
+
+~~~sh
+un progress
+un progress --days 3 --project "Billing app"
+un progress --save
+un progress review
+~~~
+
+`un progress` reads your own commits in the current repository (today by default) and your token use in that project, writes a short post, and shows it to you. Answer `y` to post it to your Update Night profile as a build update, `e` to edit it in your editor (`$VISUAL` or `$EDITOR`), `s` to save it for later, or `n` to stop. Nothing is posted without your yes, and it never posts when it is not run in a terminal.
+
+| Option | Description |
+|--------|-------------|
+| `--days` | Commits from the last N days, from 1 to 30; defaults to 1 (today) |
+| `--project` | The project name the post uses; defaults to the repository folder |
+| `--cwd` | Read the repository in this folder |
+| `--no-usage` | Leave token use out of the draft |
+| `--save` | Save the draft for `un progress review` and post nothing |
+| `--json` | Print the draft as JSON and send nothing |
+
+Posts stay short and plain: at most 500 characters, no hype words, one emoji and two hashtags at most. Posting needs `un login` and a public profile.
 
 ## Author and publish catalog entries
 

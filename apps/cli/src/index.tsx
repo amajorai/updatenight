@@ -20,6 +20,11 @@ import {
 	formatSearchOutput,
 } from "./output.ts";
 import { terminalBlock, terminalJson } from "./security.ts";
+import {
+	defaultProgressDeps,
+	runProgress,
+	runProgressReview,
+} from "./progress/run.ts";
 import { CatalogApp } from "./tui.tsx";
 import { runUsage } from "./usage/run.ts";
 
@@ -104,6 +109,12 @@ const run = async (): Promise<void> => {
 		}
 		case "usage":
 			await runUsage(command, writeLine);
+			return;
+		case "progress":
+			await runProgress(command, await defaultProgressDeps(writeLine));
+			return;
+		case "progress-review":
+			await runProgressReview(await defaultProgressDeps(writeLine));
 			return;
 		case "item-files": {
 			const api = createApiClient();

@@ -40,6 +40,9 @@
     "./newsletter": {
       "default": "./src/newsletter.ts"
     },
+    "./progress": {
+      "default": "./src/progress.ts"
+    },
     "./referral": {
       "default": "./src/referral.ts"
     },

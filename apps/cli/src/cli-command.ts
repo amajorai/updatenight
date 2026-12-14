@@ -39,6 +39,16 @@ export type CliCommand =
 			readonly sync: boolean;
 	  }
 	| {
+			readonly command: "progress";
+			readonly days: number;
+			readonly directory: string;
+			readonly json: boolean;
+			readonly project: string | null;
+			readonly save: boolean;
+			readonly usage: boolean;
+	  }
+	| { readonly command: "progress-review" }
+	| {
 			readonly command: "item-files";
 			readonly kind: CatalogEntryKind;
 			readonly slug: string;

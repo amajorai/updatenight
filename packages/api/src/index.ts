@@ -30,6 +30,7 @@ import { orgDomains } from "./routes/org-domains.ts";
 import { organizations } from "./routes/organizations.ts";
 import { outreachWebhooks } from "./routes/outreach-webhooks.ts";
 import { profile } from "./routes/profile.ts";
+import { progressDrafts } from "./routes/progress-drafts.ts";
 import { adminReferrals, referrals } from "./routes/referrals.ts";
 import { reports } from "./routes/reports.ts";
 import { search } from "./routes/search.ts";
@@ -111,6 +112,8 @@ app.route("/referrals", referrals);
 app.route("/reports", reports);
 // Token usage from `un usage --sync`, the profile card and the leaderboard.
 app.route("/usage", usage);
+// Progress posts from `un progress`: saved drafts, posted only on approve.
+app.route("/progress-drafts", progressDrafts);
 app.route("/", share);
 // Follows of people and publishers, and their owners' stats.
 app.route("/", follows);

@@ -33,6 +33,9 @@ un entry <kind> <slug> [--json]     # Show one entry
 un item-files <kind> <slug>        # Inspect installable source files
 un add <kind> <slug> [options]     # Install catalog files
 un news [options]                  # List recent AI developer news
+un usage [options]                 # Token use from local Claude Code, Codex and Gemini CLI logs
+un progress [options]              # Draft a progress post from your commits; posts only on yes
+un progress review                 # Post or discard drafts saved with --save
 un login                           # Sign in through device authorization
 un logout                          # Clear saved credentials
 un catalog <action>                # Author and submit catalog entries
