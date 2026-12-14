@@ -1,5 +1,5 @@
 import type { CSSProperties, RefObject } from "react";
-import { type PageMeta, saveTypeLabel } from "@/lib/page-meta";
+import { domainOf, type PageMeta, saveTypeLabel } from "@/lib/page-meta";
 import type { DirectoryMatch, SaveDraft } from "@/lib/save-flow";
 import { LIBRARY_URL, type LibraryItem } from "@/lib/self-library";
 import { Icon } from "../Icon";
@@ -36,7 +36,7 @@ export function SaveDone({ item, already, draft, meta, entry, domain, folderName
         </div>
 
         <div className="sv-summary">
-          <Thumb cover={item.cover ?? draft.cover} favicon={item.favicon ?? meta.favicon} />
+          <Thumb cover={item.cover ?? draft.cover} favicon={item.favicon ?? meta.favicon} name={item.title || domainOf(item.url)} />
           <div className="sv-summary-text">
             <p className="sv-summary-title">{item.title || draft.title}</p>
             <p className="sv-muted sv-one-line">{domain}</p>

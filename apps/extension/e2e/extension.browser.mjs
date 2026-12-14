@@ -270,8 +270,18 @@ describe("Update Night extension, loaded unpacked", () => {
 		await shoot(tab, "page-card");
 		await card(tab).getByRole("button", { name: "Save to library" }).click();
 		await until(() => state.items.length === 1, "the card save reaches the library");
-		assert.equal(state.items[0].source, "page-card");
+		assert.equal(state.items[0].source, "context-page");
 		assert.equal(state.items[0].entryId, inkpad._id);
+		await tab.close();
+	});
+
+	it("fits the card on a phone-width window", async () => {
+		const tab = await openPage(LISTED, { width: 390, height: 844 });
+		const box = card(tab).locator(".card");
+		await box.waitFor();
+		const rect = await box.boundingBox();
+		assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= 390, `card inside the window: ${JSON.stringify(rect)}`);
+		await shoot(tab, "page-card-390");
 		await tab.close();
 	});
 

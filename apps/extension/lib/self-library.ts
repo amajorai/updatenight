@@ -16,8 +16,7 @@ export type SaveSource =
   | "context-link"
   | "context-image"
   | "context-selection"
-  | "shortcut"
-  | "page-card";
+  | "shortcut";
 
 export interface LibraryFolder {
   _id: string;

@@ -12,7 +12,7 @@ const hosts = resolveHosts({
 export default defineConfig({
   modules: ["@wxt-dev/module-react"],
   manifestVersion: 3,
-  runner: {
+  webExt: {
     chromiumArgs: ["--no-sandbox"],
   },
   manifest: {

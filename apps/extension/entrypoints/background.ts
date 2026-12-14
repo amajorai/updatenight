@@ -399,13 +399,14 @@ export default defineBackground(() => {
     }
 
     // Save from the "On Update Night" card: the page that sent it, top frame only.
+    // It counts as a page save, a source the live API already takes.
     if (msg.type === PAGE_CARD_SAVE) {
       const tab = sender.tab;
       if (!tab || typeof tab.id !== "number" || sender.frameId !== 0 || typeof sender.url !== "string") {
         sendResponse({ ok: false });
         return false;
       }
-      startSave("page", { id: tab.id, url: sender.url, title: tab.title }, { pageUrl: sender.url }, "page-card")
+      startSave("page", { id: tab.id, url: sender.url, title: tab.title }, { pageUrl: sender.url }, "context-page")
         .then(() => sendResponse({ ok: true }))
         .catch(() => sendResponse({ ok: false }));
       return true; // async

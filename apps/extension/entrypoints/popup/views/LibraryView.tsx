@@ -72,7 +72,7 @@ export function LibraryView() {
           {items.map((item) => (
             <li key={item._id}>
               <a className="lib-item" href={item.url} target="_blank" rel="noreferrer">
-                <Thumb cover={item.cover} favicon={item.favicon} />
+                <Thumb cover={item.cover} favicon={item.favicon} name={item.title || domainOf(item.url)} />
                 <span className="lib-text">
                   <span className="lib-title">{item.title || item.url}</span>
                   <span className="lib-meta">

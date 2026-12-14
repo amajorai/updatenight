@@ -69,9 +69,15 @@ export function Cover({
   );
 }
 
-export function Thumb({ cover, favicon }: { cover: string | null; favicon: string | null }) {
+export function Thumb({ cover, favicon, name }: { cover: string | null; favicon: string | null; name: string }) {
   const [src, setSrc] = useState(cover ?? favicon);
-  if (!src) return <span className="sv-thumb" aria-hidden="true" />;
+  if (!src) {
+    return (
+      <span className="sv-thumb is-initial" aria-hidden="true">
+        {name.trim().charAt(0).toUpperCase()}
+      </span>
+    );
+  }
   return (
     <span className={`sv-thumb ${src === cover ? "" : "is-logo"}`} aria-hidden="true">
       <img src={src} alt="" onError={() => setSrc(src === cover && favicon ? favicon : null)} />
