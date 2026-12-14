@@ -96,7 +96,7 @@ function StoryMeta({
 			/>
 			<span aria-hidden="true">·</span>
 			<TimeAgo value={story.postedAt} />
-			{story.origin && (
+			{story.origin === "curated" && (
 				<>
 					<span aria-hidden="true">·</span>
 					<OriginMark origin={story.origin} />
