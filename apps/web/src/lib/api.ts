@@ -1,6 +1,8 @@
+import { REQUEST_ID_HEADER } from "@updatenight/config/request-id";
 import { apiBase } from "./api-base";
 import { ApiError, OfflineError } from "./api-error";
 import { isBrowserOffline, isOfflineNow } from "./offline/online";
+import { noteRequestId, noteResponse } from "./trace/request-ids";
 
 /** HTTP status of an answer that has no body, such as a done DELETE. */
 const NO_CONTENT = 204;
@@ -26,8 +28,9 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 		}
 		throw error;
 	}
+	const requestId = noteResponse(res);
 	if (!res.ok) {
-		throw new ApiError(res.status, path);
+		throw new ApiError(res.status, path, undefined, requestId);
 	}
 	if (res.status === NO_CONTENT) {
 		return undefined as T;
@@ -75,10 +78,13 @@ export function apiUpload<T>(
 			}
 		});
 		request.addEventListener("load", () => {
+			const requestId = noteRequestId(
+				request.getResponseHeader(REQUEST_ID_HEADER)
+			);
 			if (request.status >= 200 && request.status < 300) {
 				resolve(request.response as T);
 			} else {
-				reject(new ApiError(request.status, path));
+				reject(new ApiError(request.status, path, undefined, requestId));
 			}
 		});
 		request.addEventListener("error", () => {

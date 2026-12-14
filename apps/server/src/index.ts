@@ -21,17 +21,33 @@ import {
 import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { HTTPException } from "hono/http-exception";
 import { aiChat } from "./ai.ts";
+import { clientErrorHandler } from "./client-errors.ts";
+import {
+	type RequestIdVariables,
+	requestId,
+	tagConsoleWithRequestId,
+	VERSION_HEADER,
+} from "./log-context.ts";
 import { createMcpApplication, MCP_REQUESTS_PER_MINUTE } from "./mcp.ts";
 import { createWindowLimiter, rateLimit } from "./rate-limit.ts";
 import { loggedPath, requestLog } from "./request-log.ts";
+import { handleServerError } from "./server-error.ts";
 import { startVectorStore } from "./vector-store.ts";
+import { SERVER_COMMIT, SERVER_VERSION, versionBody } from "./version.ts";
 import { webHandoffLocation } from "./web-handoff.ts";
 
+// Every wide event names the build; every console line printed inside a
+// request starts with its id (log-context.ts).
 initLogger({
-	env: { service: "updatenight-server" },
+	env: {
+		service: "updatenight-server",
+		version: SERVER_VERSION,
+		...(SERVER_COMMIT ? { commitHash: SERVER_COMMIT } : {}),
+	},
 });
+tagConsoleWithRequestId();
+console.info(`[server] build ${SERVER_VERSION}`);
 
 trackServer("server.start", { env: process.env.NODE_ENV });
 
@@ -61,30 +77,29 @@ startDomainRecheckInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],
+	// The log names a person by id only, never by email or name.
+	fields: ["id"],
 	maskEmail: true,
 });
 
-const server = new Hono<EvlogVariables>();
+const server = new Hono<EvlogVariables & RequestIdVariables>();
 
-// The log keeps the details; the client gets a plain answer, so error
-// names and messages from the database or a library never reach a browser.
-server.onError((err, c) => {
-	if (err instanceof HTTPException) {
-		return err.getResponse();
-	}
-	console.error(
-		"[server] unhandled error:",
-		err.constructor.name,
-		err.message,
-		err.stack
-	);
-	return c.json(
-		{ error: "internal_error", message: "Something went wrong. Try again." },
-		500
-	);
-});
+// The log keeps the details (one JSON line with the request id, route, user
+// id, build and stack, server-error.ts); the client gets a plain answer with
+// the request id, so error names and messages from the database or a
+// library never reach a browser.
+server.onError((err, c) => handleServerError(err, c));
+
+// First: every request, /ping included, gets its id and the build header.
+server.use(requestId());
 
 server.get("/ping", (c) => c.text("pong"));
+
+// The build that answers (also in the X-App-Version header of every answer).
+server.get("/version", (c) => {
+	c.header("Cache-Control", "no-store");
+	return c.json(versionBody());
+});
 
 // API answers are data, not pages: search engines keep them out of the
 // index. The public pages, sitemaps and feeds live on the web host. (No
@@ -118,7 +133,8 @@ server.use(
 			return env.CORS_ORIGIN;
 		},
 		allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-		allowHeaders: ["Content-Type", "Authorization"],
+		allowHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
+		exposeHeaders: ["X-Request-Id", VERSION_HEADER],
 		credentials: true,
 	})
 );
@@ -161,6 +177,10 @@ server.use("/api/auth/*", async (c, next) => {
 	}
 	await next();
 });
+
+// Errors that happened in a browser, with the error id the person saw
+// (client-errors.ts). Before the API package, which has no such route.
+server.post("/api/client-errors", clientErrorHandler());
 
 // Mount the API package routes
 server.route("/api", apiApp);

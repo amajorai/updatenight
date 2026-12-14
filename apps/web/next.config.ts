@@ -2,6 +2,7 @@ import path from "node:path";
 import { createMDX } from "fumadocs-mdx/next";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+import { buildGitSha } from "../../packages/config/src/build-version";
 import { legacyDocsRedirects } from "./src/docs/lib/legacy-redirects";
 import { appUrl } from "./src/docs/lib/shared";
 import { NAME_REDIRECTS } from "./src/lib/name-redirects";
@@ -41,13 +42,22 @@ process.env.UN_BUILD_ID ||= `${Date.now().toString(36)}${Math.random()
 	.slice(2, 8)}`;
 const BUILD_ID = process.env.UN_BUILD_ID;
 
+/**
+ * The Git commit of this build (a builder's UN_GIT_SHA, else the checkout's
+ * .git), for the footer, /version.json and error reports
+ * (src/lib/trace/build-info.ts). Empty when neither is there.
+ */
+process.env.UN_GIT_SHA =
+	buildGitSha(path.join(import.meta.dirname, "../../")) ?? "";
+const GIT_SHA = process.env.UN_GIT_SHA;
+
 // The docs (content/docs, app/docs) are MDX pages compiled by fumadocs-mdx
 // (source.config.ts), which writes the collections into .source.
 const withMDX = createMDX();
 
 const nextConfig: NextConfig = {
 	// Inlined into the code at build time (src/lib/fresh/build-id.ts).
-	env: { UN_BUILD_ID: BUILD_ID },
+	env: { UN_BUILD_ID: BUILD_ID, UN_GIT_SHA: GIT_SHA },
 	generateBuildId: () => BUILD_ID,
 	output: "standalone",
 	pageExtensions: PAGE_EXTENSIONS,

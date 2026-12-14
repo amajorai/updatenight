@@ -4,13 +4,21 @@ import { NEEDS_CONNECTION } from "./offline/online";
 export class ApiError extends Error {
 	/** The JSON the API answered with, when it sent any. */
 	readonly body: unknown;
+	/** The x-request-id the API answered with, to find its log lines. */
+	readonly requestId: string | null;
 	readonly status: number;
 
-	constructor(status: number, path: string, body?: unknown) {
+	constructor(
+		status: number,
+		path: string,
+		body?: unknown,
+		requestId?: string | null
+	) {
 		super(`API error ${status}: ${path}`);
 		this.name = "ApiError";
 		this.status = status;
 		this.body = body;
+		this.requestId = requestId ?? null;
 	}
 }
 

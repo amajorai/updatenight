@@ -2,11 +2,20 @@
 
 import { Button, buttonVariants } from "@updatenight/ui/components/button";
 import { GeistSans } from "geist/font/sans";
+import { ErrorId, useErrorReport } from "@/src/components/trace/error-id";
 import { HOME_HREF } from "@/src/lib/nav";
 import "./globals.css";
 
 /** Replaces the root layout when it fails, so it renders its own html. */
-export default function GlobalError({ reset }: { reset: () => void }) {
+export default function GlobalError({
+	error,
+	reset,
+}: {
+	error: Error & { digest?: string };
+	reset: () => void;
+}) {
+	// Sent to the API with this id, which the screen shows to copy.
+	const errorId = useErrorReport(error, "global-boundary");
 	return (
 		<html className={GeistSans.variable} lang="en">
 			<body className="bg-background text-foreground antialiased">
@@ -35,6 +44,7 @@ export default function GlobalError({ reset }: { reset: () => void }) {
 							Go to the home page
 						</a>
 					</div>
+					<ErrorId id={errorId} />
 				</div>
 			</body>
 		</html>
