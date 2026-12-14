@@ -18,6 +18,7 @@ const fields = signUpSchema.shape;
 /** Name, username, email and password sign up form; the app passes the auth call and its page parts. */
 export function SignUpFormView({
 	captcha,
+	consent,
 	online = true,
 	onSubmit,
 	validateOn = "submit",
@@ -25,6 +26,8 @@ export function SignUpFormView({
 }: AuthFormFrameProps & {
 	/** A bot check drawn above the submit button (the web app's Turnstile). */
 	captcha?: ReactNode;
+	/** The line above the submit button that links the app's terms and privacy policy. */
+	consent?: ReactNode;
 	onSubmit: (values: SignUpValues) => Promise<unknown> | undefined;
 	/**
 	 * "submit" checks the whole form when it is sent and keeps the button
@@ -97,6 +100,8 @@ export function SignUpFormView({
 			</form.Field>
 
 			{captcha}
+
+			{consent}
 
 			<form.Subscribe
 				selector={(state) => ({

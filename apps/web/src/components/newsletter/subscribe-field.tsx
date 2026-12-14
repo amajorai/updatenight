@@ -7,6 +7,7 @@ import {
 	type SubscribeSource,
 	subscribe,
 } from "@/src/lib/newsletter";
+import { ConsentLine } from "../legal/consent-line";
 import {
 	SUBSCRIBE_DONE,
 	SUBSCRIBE_RETRY,
@@ -133,6 +134,7 @@ export function SubscribeField({
 					{state.step === "sending" ? "Joining" : "Get the digest"}
 				</button>
 			</form>
+			<ConsentLine action="joining" className="mt-2.5" />
 			{state.step === "failed" && (
 				<p
 					className="mt-2 text-destructive text-sm"

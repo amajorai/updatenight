@@ -85,6 +85,8 @@ export function staticSitemapPaths(
 		),
 		...(ads ? [{ path: "/advertise", priority: "0.5" }] : []),
 		{ path: "/brand", priority: "0.4" },
+		{ path: "/terms", priority: "0.2" },
+		{ path: "/privacy", priority: "0.2" },
 	];
 }
 
