@@ -12,6 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { TabIcon } from "@/src/components/tab-icon";
+import { useAdminMailEnabled } from "@/src/lib/admin-mail/use-admin-mail-enabled";
 import {
 	ADMIN_HOME_TAB,
 	ADMIN_TABS,
@@ -20,7 +21,6 @@ import {
 	isAdminActive,
 	visibleAdminGroups,
 } from "@/src/lib/admin-nav";
-import { useAdminMailEnabled } from "@/src/lib/admin-mail/use-admin-mail-enabled";
 import { TAB_HOME, TAB_ITEM } from "@/src/lib/nav";
 
 export default function AdminSidebar() {
@@ -124,7 +124,9 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 				<CredenzaContent side="bottom">
 					<CredenzaHeader className="px-6 pt-6 pb-3">
 						<CredenzaTitle className="text-[19px]">Admin</CredenzaTitle>
-						<CredenzaDescription>Every other admin section.</CredenzaDescription>
+						<CredenzaDescription>
+							Every other admin section.
+						</CredenzaDescription>
 					</CredenzaHeader>
 					<nav
 						aria-label="More admin sections"
@@ -149,10 +151,7 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 								))}
 							</section>
 						))}
-						<Link
-							className={`${SHEET_ROW} mt-4 text-foreground/55`}
-							href="/"
-						>
+						<Link className={`${SHEET_ROW} mt-4 text-foreground/55`} href="/">
 							Back to Update Night
 						</Link>
 					</nav>

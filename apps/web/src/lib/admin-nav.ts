@@ -33,6 +33,8 @@ export interface AdminTab {
 
 export const ADMIN_HOME = "/admin";
 
+const QUERY_OR_HASH = /[?#]/;
+
 export const ADMIN_GROUPS: readonly AdminGroup[] = [
 	{
 		label: null,
@@ -101,9 +103,7 @@ export const ADMIN_TABS: readonly AdminTab[] = [
 export function visibleAdminGroups(mailEnabled: boolean): AdminGroup[] {
 	return ADMIN_GROUPS.map((group) => ({
 		...group,
-		links: group.links.filter(
-			(link) => link.feature !== "mail" || mailEnabled
-		),
+		links: group.links.filter((link) => link.feature !== "mail" || mailEnabled),
 	})).filter((group) => group.links.length > 0);
 }
 
@@ -129,7 +129,7 @@ export function isAdminActive(
 	href: string
 ): boolean {
 	if (href === ADMIN_HOME) {
-		const path = (pathname ?? "").split(/[?#]/)[0];
+		const path = (pathname ?? "").split(QUERY_OR_HASH)[0];
 		return path === ADMIN_HOME || path === `${ADMIN_HOME}/`;
 	}
 	return isActive(pathname, href);

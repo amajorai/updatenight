@@ -38,9 +38,9 @@ describe("admin phone bar", () => {
 			);
 		expect(hrefs(false)).not.toContain("/admin/mail");
 		expect(hrefs(true)).toContain("/admin/mail");
-		expect(
-			adminMoreGroups(false).some((group) => group.label === "Team")
-		).toBe(false);
+		expect(adminMoreGroups(false).some((group) => group.label === "Team")).toBe(
+			false
+		);
 	});
 
 	it("lights Overview only on itself", () => {
