@@ -74,9 +74,17 @@ export async function checkSaved(entryId: string) {
   );
 }
 
-export async function lookupUrls(urls: string[]) {
-  return request<{ items: Entry[] }>("/api/entries/lookup", {
+/**
+ * Is any of these addresses listed? Sent without the sign-in or cookies, so
+ * the check is not tied to the account. The API keeps nothing from it.
+ */
+export async function lookupUrls(urls: string[]): Promise<{ items: Entry[] }> {
+  const res = await fetch(`${API_BASE}/api/entries/lookup`, {
     method: "POST",
+    credentials: "omit",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ urls }),
   });
+  if (!res.ok) throw new Error(`Lookup failed (${res.status})`);
+  return res.json() as Promise<{ items: Entry[] }>;
 }

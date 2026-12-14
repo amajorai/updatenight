@@ -112,3 +112,11 @@ export async function sendToolRequest(input: ToolRequestInput): Promise<ToolRequ
 	const body = await res.json().catch(() => null);
 	return readToolRequestAnswer(res.status, body);
 }
+
+/** A first guess at the kind, from the address. The person can change it. */
+export function guessKind(url: string): RequestKind {
+	const lower = url.toLowerCase();
+	if (/(^|[^a-z])mcp([^a-z]|$)|model-context-protocol|mcp-server/.test(lower)) return "mcp";
+	if (/(^|[^a-z])skills?([^a-z]|$)/.test(lower)) return "skill";
+	return "tool";
+}

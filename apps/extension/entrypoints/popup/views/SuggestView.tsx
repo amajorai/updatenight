@@ -1,17 +1,9 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { getCatalogEntryUrl } from "@/lib/catalog";
 import { cleanTitle, domainOf, type PageMeta } from "@/lib/page-meta";
-import { REQUEST_KINDS, type RequestKind, sendToolRequest, type ToolRequestResult } from "@/lib/tool-request";
+import { guessKind, REQUEST_KINDS, type RequestKind, sendToolRequest, type ToolRequestResult } from "@/lib/tool-request";
 import { Icon } from "../Icon";
 import { openTab } from "./save-parts";
-
-/** A first guess at the kind, from the address. The person can change it. */
-export function guessKind(url: string): RequestKind {
-  const lower = url.toLowerCase();
-  if (/(^|[^a-z])mcp([^a-z]|$)|model-context-protocol|mcp-server/.test(lower)) return "mcp";
-  if (/(^|[^a-z])skills?([^a-z]|$)/.test(lower)) return "skill";
-  return "tool";
-}
 
 function firstName(meta: PageMeta): string {
   const base = meta.siteName || cleanTitle(meta) || domainOf(meta.url);

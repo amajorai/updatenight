@@ -25,6 +25,7 @@
   "content/docs/cli/index.mdx": "2026-11-26T22:13:28+08:00",
   "content/docs/cli/installation.mdx": "2026-11-26T22:13:28+08:00",
   "content/docs/cli/usage.mdx": "2026-11-26T22:13:28+08:00",
+  "content/docs/extension/privacy.mdx": "2026-12-14T01:55:09.859Z",
   "content/docs/getting-started/authentication.mdx": "2026-12-10T17:09:50+08:00",
   "content/docs/getting-started/index.mdx": "2026-12-10T17:09:50+08:00",
   "content/docs/getting-started/quickstart.mdx": "2026-12-08T11:07:42+08:00",
@@ -50,14 +51,14 @@
   "content/docs/self-hosting/development.mdx": "2026-11-26T22:13:28+08:00",
   "content/docs/self-hosting/environment.mdx": "2026-12-12T16:10:54+00:00",
   "content/docs/self-hosting/index.mdx": "2026-12-12T16:02:25+00:00",
-  "content/docs/self-hosting/offline.mdx": "2026-12-12T17:48:33.973Z",
+  "content/docs/self-hosting/offline.mdx": "2026-12-12T17:48:33+00:00",
   "content/docs/self-hosting/requirements.mdx": "2026-12-12T16:02:25+00:00",
   "content/docs/self-hosting/testing.mdx": "2026-12-11T13:05:15+00:00",
   "content/docs/skill/index.mdx": "2026-05-16T12:06:35+08:00",
   "content/docs/skill/installation.mdx": "2026-05-16T12:06:35+08:00",
   "content/docs/skill/usage.mdx": "2026-12-10T17:09:50+08:00",
   "content/docs/user-guide/ai-agent-activity.mdx": "2026-11-27T20:01:57+08:00",
-  "content/docs/user-guide/browse.mdx": "2026-12-12T17:48:34.052Z",
+  "content/docs/user-guide/browse.mdx": "2026-12-12T17:48:33+00:00",
   "content/docs/user-guide/challenges-and-events.mdx": "2026-11-26T22:13:28+08:00",
   "content/docs/user-guide/components.mdx": "2026-11-26T22:13:28+08:00",
   "content/docs/user-guide/discovery.mdx": "2026-12-12T01:21:01+08:00",
@@ -67,5 +68,5 @@
   "content/docs/user-guide/portfolios-and-talent.mdx": "2026-12-10T18:06:24+08:00",
   "content/docs/user-guide/pricing.mdx": "2026-12-12T15:00:14+00:00",
   "content/docs/user-guide/search.mdx": "2026-11-28T12:44:37+08:00",
-  "content/docs/user-guide/stacks.mdx": "2026-12-12T17:48:34.183Z"
+  "content/docs/user-guide/stacks.mdx": "2026-12-12T17:48:33+00:00"
 }

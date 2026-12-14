@@ -76,7 +76,8 @@ export function useAuth(): AuthState {
     try {
       const flow = await startDeviceFlow();
       setDeviceCode(flow.deviceCode);
-      await browser.tabs.create({ url: flow.verificationUriComplete });
+      // The background waits first: opening the tab closes the popup, and a
+      // closed popup can no longer ask for it.
       const response = await browser.runtime.sendMessage({
         type: "START_POLL",
         deviceCode: flow.deviceCode,
@@ -86,6 +87,7 @@ export function useAuth(): AuthState {
       if (!response?.ok) {
         throw new Error("Could not start the sign-in check.");
       }
+      await browser.tabs.create({ url: flow.verificationUriComplete });
     } catch (err) {
       setDeviceCode(null);
       setError(err instanceof Error ? err.message : "Sign-in could not start.");

@@ -4,6 +4,7 @@
 // the session.
 
 import { lookupUrls } from "./api";
+import { normalizeCatalogUrl } from "./catalog";
 import { isOwnSite } from "./config";
 import { isDismissed, isPublicPage, type PageCardEntry } from "./page-card";
 import { findDirectoryEntry } from "./save-flow";
@@ -64,7 +65,10 @@ export async function batchLookup(urls: unknown) {
   if (!Array.isArray(urls)) return [];
   const settings = await getSettings();
   if (!settings.linkHints) return [];
-  const clean = urls.filter((u): u is string => typeof u === "string" && isPublicPage(u) && !isOwnSite(u)).slice(0, 30);
+  // Address and path only, like the page check: no query, no #part.
+  const clean = [
+    ...new Set(urls.filter((u): u is string => typeof u === "string" && isPublicPage(u) && !isOwnSite(u)).map(normalizeCatalogUrl)),
+  ].slice(0, 30);
   if (clean.length === 0) return [];
   try {
     return (await lookupUrls(clean)).items ?? [];
