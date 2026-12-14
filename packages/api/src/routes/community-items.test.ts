@@ -81,16 +81,16 @@ describe("likes and replies on news and tools in the feed", () => {
 					{
 						"target.itemId": STORY,
 						"target.itemType": "news",
-						replyToId: null,
 					},
 					{
 						"target.itemId": TOOL,
 						"target.itemType": "entry",
-						replyToId: null,
 					},
 				],
 				deletedAt: null,
 				status: "published",
+				// Every reply on the row counts, answers to replies too.
+				type: "reply",
 			},
 		});
 		expect(calls["ItemReaction.find"]?.[0]?.[0]).toEqual({

@@ -135,6 +135,7 @@ beforeEach(() => {
 	findPost.mockClear();
 	likePost.mockClear();
 	countReply.mockClear();
+	likePost.mockClear();
 });
 
 describe("community write budgets", () => {
@@ -184,8 +185,13 @@ describe("community write budgets", () => {
 			429,
 		]);
 		expect(replyCreates()).toBe(30);
-		expect(countReply).toHaveBeenCalledTimes(30);
-		expect(countReply.mock.calls[0]).toEqual([
+		// Each reply counts on the post it answers (and up the thread from there).
+		const counted = likePost.mock.calls.filter(
+			([, update]) =>
+				(update.$inc as Record<string, unknown> | undefined)?.replyCount === 1
+		);
+		expect(counted).toHaveLength(30);
+		expect(counted[0]?.slice(0, 2)).toEqual([
 			{ _id: POST_ID },
 			{ $inc: { replyCount: 1 } },
 		]);
