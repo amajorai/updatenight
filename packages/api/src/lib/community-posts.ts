@@ -156,12 +156,7 @@ export async function createCommunityPost(
 				}
 			: { projectId: input.projectId, type: input.type ?? "discussion" }),
 	});
-	if (place?.parentId) {
-		await CommunityPost.updateOne(
-			{ _id: place.parentId },
-			{ $inc: { replyCount: 1 } }
-		);
-	}
+	await countUpTheThread(place?.parentId, 1);
 	const saved = post.toObject() as CommunityPostRecord;
 	return { id: saved._id.toString(), post: publicPost(saved, userId) };
 }
@@ -248,19 +243,47 @@ type ThreadLinks = Pick<
 	"_id" | "deletedAt" | "replyToId" | "status"
 >;
 
+/** The most posts a reply's count change walks up through. */
+const MAX_COUNT_WALK = 200;
+
 /**
- * Takes one reply off its parent's count, then removes the parent when it is
- * a deleted post whose last reply this was, and so on up the thread.
+ * Adds `change` to the reply count of the post a reply answers and of every
+ * post above it, so each count holds all the replies under its post, at any
+ * depth. Stops at a post that is not published: it is already off the
+ * counts above it.
+ */
+async function countUpTheThread(
+	parentId: string | null | undefined,
+	change: 1 | -1
+) {
+	const { CommunityPost } = await import("@updatenight/db");
+	let nextId = parentId ?? null;
+	for (
+		let step = 0;
+		nextId && isObjectId(nextId) && step < MAX_COUNT_WALK;
+		step += 1
+	) {
+		const parent = await CommunityPost.findOneAndUpdate(
+			{ _id: nextId },
+			{ $inc: { replyCount: change } },
+			{ new: true }
+		)
+			.select("_id replyToId status")
+			.lean<Pick<ThreadLinks, "_id" | "replyToId" | "status"> | null>();
+		nextId = parent?.status === "published" ? (parent.replyToId ?? null) : null;
+	}
+}
+
+/**
+ * Takes one reply off the counts up the thread, then removes the parent
+ * when it is a deleted post whose last reply this was, and so on up.
  */
 async function releaseParent(parentId: string | null | undefined) {
 	const { CommunityPost } = await import("@updatenight/db");
+	await countUpTheThread(parentId, -1);
 	let nextId = parentId ?? null;
 	while (nextId && isObjectId(nextId)) {
-		const parent = await CommunityPost.findOneAndUpdate(
-			{ _id: nextId },
-			{ $inc: { replyCount: -1 } },
-			{ new: true }
-		)
+		const parent = await CommunityPost.findById(nextId)
 			.select("_id deletedAt replyToId status")
 			.lean<ThreadLinks | null>();
 		if (!parent?.deletedAt) {

@@ -1,15 +1,18 @@
-import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
-import type { ReplyTargetType } from "@updatenight/types";
+import type { ReplySort, ReplyTargetType } from "@updatenight/types";
 import { entryPagePath } from "@updatenight/types/entry-path";
 import {
-	type PostShapeFields,
 	type PublicPost,
 	publicPost,
 	unavailablePost,
 } from "../routes/community-public-shapes.ts";
+import {
+	directReplies,
+	groupsOf,
+	OPEN_POST,
+	type StoredPost,
+} from "./community-reply-groups.ts";
 import type { PageQuery } from "./paged-find.ts";
-import { pageSkip } from "./paged-find.ts";
 import { notReported, reportedPostIds } from "./reported-posts.ts";
 
 /**
@@ -20,17 +23,13 @@ import { notReported, reportedPostIds } from "./reported-posts.ts";
 
 /** The most posts shown above a reply; a longer chain starts mid-way. */
 export const MAX_ANCESTORS = 30;
-/** The answers shown under each direct reply before "Show more". */
+/** The answers shown under each direct reply before "View more". */
 export const PREVIEW_REPLIES = 2;
 
-/** Posts whose content anyone may read in a thread. */
-export const OPEN_POST = { status: "published" } as const;
+export { OPEN_POST } from "./community-reply-groups.ts";
 
 /** The posts that start threads, as the feeds list them. */
 export const THREAD_STARTS = { type: { $ne: "reply" }, deletedAt: null };
-
-type StoredPost = PostShapeFields &
-	Pick<CommunityPostRecord, "authorId" | "ownerPublic" | "status">;
 
 export type { PublicPost } from "../routes/community-public-shapes.ts";
 
@@ -54,6 +53,7 @@ export interface RepliesPage {
 	items: ThreadReply[];
 	limit: number;
 	page: number;
+	sort: ReplySort;
 	total: number;
 }
 
@@ -125,64 +125,44 @@ export async function threadItemOf(
 	};
 }
 
-/** The oldest answers to each reply, keyed by the reply's id. */
-async function previewsOf(
-	replies: StoredPost[],
-	hiddenIds: string[]
-): Promise<Map<string, StoredPost[]>> {
-	const { CommunityPost } = await import("@updatenight/db");
-	const answered = replies.filter((reply) => (reply.replyCount ?? 0) > 0);
-	const lists = await Promise.all(
-		answered.map((reply) =>
-			CommunityPost.find({
-				replyToId: reply._id.toString(),
-				...OPEN_POST,
-				...notReported(hiddenIds),
-			})
-				.sort({ createdAt: 1, _id: 1 })
-				.limit(PREVIEW_REPLIES)
-				.lean<StoredPost[]>()
-		)
-	);
-	return new Map(
-		answered.map((reply, index) => [reply._id.toString(), lists[index] ?? []])
-	);
-}
-
 /**
- * One page of the direct replies matching `filter`, oldest first, each with
- * its first answers. A deleted reply stays in its place while it has answers.
+ * One page of the direct replies matching `filter`, Top (most liked) or
+ * newest first, each with the first answers of its group. A deleted reply
+ * stays in its place while it has answers.
  */
 export async function repliesPage(
 	filter: Record<string, unknown>,
-	query: PageQuery,
+	query: PageQuery & { sort?: ReplySort },
 	viewerId?: string
 ): Promise<RepliesPage> {
 	const { CommunityPost } = await import("@updatenight/db");
+	const sort = query.sort ?? "top";
 	// A reply the viewer reported does not come back to them.
 	const hiddenIds = await reportedPostIds(viewerId);
 	const where = { ...filter, ...OPEN_POST, ...notReported(hiddenIds) };
 	const [replies, total] = await Promise.all([
-		CommunityPost.find(where)
-			.sort({ createdAt: 1, _id: 1 })
-			.skip(pageSkip(query))
-			.limit(query.limit)
-			.lean<StoredPost[]>(),
+		directReplies(where, query, sort),
 		CommunityPost.countDocuments(where),
 	]);
-	const previews = await previewsOf(replies, hiddenIds);
+	const groups = await groupsOf(
+		replies
+			.filter((reply) => (reply.replyCount ?? 0) > 0)
+			.map((reply) => reply._id.toString()),
+		hiddenIds
+	);
 	return {
 		items: replies.map((reply) => {
-			const preview = previews.get(reply._id.toString()) ?? [];
-			const shown = preview.filter((answer) => !answer.deletedAt).length;
+			const group = groups.get(reply._id.toString()) ?? [];
+			const preview = group.slice(0, PREVIEW_REPLIES);
 			return {
-				moreReplies: Math.max(0, (reply.replyCount ?? 0) - shown),
+				moreReplies: group.length - preview.length,
 				post: publicPost(reply, viewerId),
 				preview: preview.map((answer) => publicPost(answer, viewerId)),
 			};
 		}),
 		limit: query.limit,
 		page: query.page,
+		sort,
 		total,
 	};
 }
@@ -252,7 +232,7 @@ export interface PostThread {
  */
 export async function loadPostThread(
 	postId: string,
-	query: PageQuery,
+	query: PageQuery & { sort?: ReplySort },
 	viewerId?: string
 ): Promise<PostThread | null> {
 	if (!isObjectId(postId)) {

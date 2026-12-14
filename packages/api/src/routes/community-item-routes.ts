@@ -83,7 +83,12 @@ export function parseItemKeys(
 	return out.slice(0, MAX_SUMMARY_ITEMS);
 }
 
-/** The direct replies of each row, counted in one query. */
+/** Every reply under a row, at any depth. */
+function itemThreadFilter(itemType: ItemType, itemId: string) {
+	return { "target.itemType": itemType, "target.itemId": itemId };
+}
+
+/** All the replies under each row, at any depth, counted in one query. */
 async function replyCounts(
 	keys: { id: string; type: ItemType }[]
 ): Promise<Map<string, number>> {
@@ -94,7 +99,8 @@ async function replyCounts(
 	}>([
 		{
 			$match: {
-				$or: keys.map(({ id, type }) => itemRepliesFilter(type, id)),
+				$or: keys.map(({ id, type }) => itemThreadFilter(type, id)),
+				type: "reply",
 				...OPEN_POST,
 				deletedAt: null,
 			},
@@ -187,8 +193,9 @@ items.post("/items/:type/:id/like", requireUserMiddleware(), async (c) => {
 	});
 });
 
-// The replies under a row, oldest first, each with its first answers, and
-// the row itself as the head of the thread.
+// The replies under a row, Top or newest first, each with its first answers,
+// the row itself as the head of the thread, and the count of every reply
+// under it.
 items.get(
 	"/items/:type/:id/replies",
 	zValidator("query", threadQuerySchema),
@@ -201,14 +208,22 @@ items.get(
 		if (!head) {
 			return c.json({ error: "Not found." }, 404);
 		}
-		return c.json({
-			item: head,
-			replies: await repliesPage(
+		const viewerId = c.get("user")?.id;
+		const { CommunityPost } = await import("@updatenight/db");
+		const [replies, replyCount] = await Promise.all([
+			repliesPage(
 				itemRepliesFilter(item.type, item.id),
 				c.req.valid("query"),
-				c.get("user")?.id
+				viewerId
 			),
-		});
+			CommunityPost.countDocuments({
+				...itemThreadFilter(item.type, item.id),
+				type: "reply",
+				...OPEN_POST,
+				deletedAt: null,
+			}),
+		]);
+		return c.json({ item: head, replies, replyCount });
 	}
 );
 
