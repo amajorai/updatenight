@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onboarding-button";
 import { useCatalogCart } from "@/src/components/catalog-cart-provider";
 import { StackCountChip } from "@/src/components/stacks/stacks-header";
+import { TabIcon } from "@/src/components/tab-icon";
 import { AccountMenu } from "@/src/components/user-menu";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
 import { visibleNav } from "@/src/lib/community-sections";
@@ -83,27 +84,6 @@ function NavLink({
 			<TabIcon active={active} icon={Icon} />
 			<span className="font-medium text-[10px]">{label}</span>
 		</Link>
-	);
-}
-
-/**
- * A tab's icon, as the titan.tf phone bar draws it: 24px, stroke 1.8, and 2.4
- * on the current page. The colour comes from the tab: the ink at 75%, full
- * on the current page.
- */
-function TabIcon({
-	active,
-	icon: Icon,
-}: {
-	active: boolean;
-	icon: ElementType;
-}) {
-	return (
-		<Icon
-			aria-hidden="true"
-			className="size-6"
-			strokeWidth={active ? 2.4 : 1.8}
-		/>
 	);
 }
 
