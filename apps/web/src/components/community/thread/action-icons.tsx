@@ -48,12 +48,11 @@ export function ReplyIcon(props: IconProps) {
 	);
 }
 
-/** Share: the paper plane. */
+/** Share: the paper plane, its outline only. No fold line through the middle. */
 export function ShareIcon(props: IconProps) {
 	return (
 		<ActionIcon {...props}>
 			<path d="M13.96 21.7A.48.48 0 0 0 14.87 21.67L21.17 3.24A.48.48 0 0 0 20.56 2.63L2.13 8.93A.48.48 0 0 0 2.1 9.84L9.8 12.92A1.94 1.94 0 0 1 10.88 14Z" />
-			<path d="M21.06 2.74L10.45 13.35" />
 		</ActionIcon>
 	);
 }
