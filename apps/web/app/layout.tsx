@@ -33,6 +33,7 @@ import { BUILD_ID } from "@/src/lib/fresh/build-id";
 import { staleCodeGuardScript } from "@/src/lib/fresh/stale-code-guard";
 import { isOfflineSwitchedOff, OFFLINE_SWITCH } from "@/src/lib/offline/config";
 import { PageUnderDialogTracker } from "@/src/lib/page-under-dialog";
+import { SITE_FEED_ALTERNATE } from "@/src/lib/seo/metadata";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { SITE_HOST, SITE_URL } from "@/src/lib/site";
 import { isLeaderboardOpen } from "@/src/lib/usage-server";
@@ -71,6 +72,8 @@ export const metadata: Metadata = {
 		apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
 	},
 	manifest: "/site.webmanifest",
+	// Pages built with buildMetadata link the same feed in their own alternates.
+	alternates: { types: SITE_FEED_ALTERNATE },
 	other: {
 		"apple-mobile-web-app-title": "Update Night",
 	},

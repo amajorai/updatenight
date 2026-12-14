@@ -4,14 +4,16 @@ import { itemsOf } from "./api-shape";
 import {
 	type ApiFeedEntry,
 	type ApiFeedNews,
+	buildRss,
 	FEED_ITEM_LIMIT,
 	type FeedChannel,
 	newsFeedItems,
 	toolFeedItems,
 } from "./feeds";
-import { SITE_NAME } from "./metadata";
+import { type SITE_FEED, SITE_NAME } from "./metadata";
 import { LIST_PAGES, type NEWS_FEEDS, TOOLS_FEED } from "./pages";
 import { SEO_REVALIDATE } from "./sitemap-data";
+import { feedHeaders } from "./xml";
 
 async function fetchItems<T>(path: string): Promise<T[]> {
 	try {
@@ -26,9 +28,15 @@ async function fetchItems<T>(path: string): Promise<T[]> {
 	}
 }
 
+/** A path that serves the news feed: /news/* or the site feed paths. */
+export type NewsFeedPath =
+	| (typeof NEWS_FEEDS)[keyof typeof NEWS_FEEDS]
+	| typeof SITE_FEED.rss
+	| typeof SITE_FEED.alias;
+
 /** The news channel; `feedPath` is the path of the format being served. */
 export async function newsChannel(
-	feedPath: (typeof NEWS_FEEDS)[keyof typeof NEWS_FEEDS]
+	feedPath: NewsFeedPath
 ): Promise<FeedChannel> {
 	const news = await fetchItems<ApiFeedNews>(
 		`/api/news?limit=${FEED_ITEM_LIMIT}&days=3650`
@@ -40,6 +48,19 @@ export async function newsChannel(
 		feedUrl: `${SITE_URL}${feedPath}`,
 		items: newsFeedItems(SITE_URL, news),
 	};
+}
+
+/**
+ * The RSS answer of the news feed at `feedPath`, which is also its self link.
+ * /news/feed.xml, /rss.xml and /feed.xml all serve it.
+ */
+export async function newsRssResponse(
+	feedPath: NewsFeedPath
+): Promise<Response> {
+	const channel = await newsChannel(feedPath);
+	return new Response(buildRss(channel, new Date()), {
+		headers: feedHeaders("application/rss+xml"),
+	});
 }
 
 /** The channel of the newest published tools. */
