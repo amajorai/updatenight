@@ -19,11 +19,12 @@ import { copyFor, type Locale } from "../copy.ts";
 import { siteLink } from "../site-link.ts";
 import {
 	BRAND_NAME,
+	COMPANY_LINE,
+	EMAIL_CSS,
 	FONT_CSS_URL,
 	light,
 	logoUrl,
 	MONO,
-	RESPONSIVE_CSS,
 	SANS,
 	SERIF,
 	size,
@@ -32,10 +33,178 @@ import {
 /** Class of the parts left out of the plain text version: the logo link and the link fallback. */
 export const SKIP_IN_TEXT_CLASS = "un-skip-text";
 
+/** A link in the footer, such as "Unsubscribe". */
+export interface FooterLink {
+	href: string;
+	label: string;
+}
+
+export interface FooterProps {
+	/** Links in one row: the web copy, settings, the way out. Left out, no row. */
+	links?: FooterLink[];
+	/** Words before the links, such as "Don't want these?". */
+	linksLead?: string;
+	/** A 1 by 1 picture that counts opens. Left out, nothing is counted. */
+	pixelUrl?: string;
+	/** Who sends this and where. Left out, the company line. */
+	postalAddress?: string;
+	/** One short line: why this address got this mail. */
+	reason: string;
+	/** Say that a reply reaches us. Off for mail whose replies nobody reads. */
+	replyLine?: boolean;
+}
+
+export interface BaseLayoutProps {
+	children: ReactNode;
+	footer: FooterProps;
+	/**
+	 * Link the mark to the home page. Off for the newsletter, where every
+	 * link is a counted one and is also in the plain text.
+	 */
+	homeLink?: boolean;
+	locale?: Locale;
+	/** The inbox preview line. */
+	preview: string;
+	/** The site address, without a trailing slash (serverSiteUrl). */
+	siteUrl: string;
+}
+
+/**
+ * The frame of every Update Night mail, transactional or newsletter: one
+ * fluid column up to 600px on a white page, the mark and the name at the
+ * top, the body, then a footer that says why this mail came, gives the way
+ * out where there is one, and who sends it.
+ */
+export function BaseLayout({
+	children,
+	footer,
+	homeLink = true,
+	locale = "en",
+	preview,
+	siteUrl,
+}: BaseLayoutProps) {
+	const mark = (
+		<Img
+			alt=""
+			height={size.logo}
+			src={logoUrl(siteUrl)}
+			style={styles.logo}
+			width={size.logo}
+		/>
+	);
+	return (
+		<Html dir="ltr" lang={locale}>
+			<Head>
+				<meta content="width=device-width, initial-scale=1" name="viewport" />
+				<meta content="light dark" name="color-scheme" />
+				<meta content="light dark" name="supported-color-schemes" />
+				<link href={FONT_CSS_URL} rel="stylesheet" />
+				<style>{EMAIL_CSS}</style>
+			</Head>
+			<Preview>{preview}</Preview>
+			<Body className="un-body" style={styles.body}>
+				<Container className="un-page" style={styles.page}>
+					<Section className="un-pad" style={styles.header}>
+						<Row>
+							<Column style={{ width: `${size.logo + 12}px` }}>
+								{homeLink ? (
+									<Link className={SKIP_IN_TEXT_CLASS} href={siteLink(siteUrl)}>
+										{mark}
+									</Link>
+								) : (
+									mark
+								)}
+							</Column>
+							<Column>
+								<Text className="un-name" style={styles.name}>
+									{BRAND_NAME}
+								</Text>
+							</Column>
+						</Row>
+					</Section>
+					{children}
+					<Footer {...footer} locale={locale} />
+				</Container>
+			</Body>
+		</Html>
+	);
+}
+
+/** The end of every mail: why it came, the links, a reply line and the sender. */
+export function Footer({
+	links,
+	linksLead,
+	locale,
+	pixelUrl,
+	postalAddress = COMPANY_LINE,
+	reason,
+	replyLine = true,
+}: FooterProps & { locale?: Locale }) {
+	const copy = copyFor(locale).layout;
+	return (
+		<Section className="un-pad" style={styles.footer}>
+			<Hr className="un-rule" style={styles.footRule} />
+			<Text className="un-foot" style={styles.footText}>
+				{reason}
+				{replyLine ? ` ${copy.reply}` : ""}
+			</Text>
+			{links && links.length > 0 ? (
+				<Text className="un-foot" style={styles.footText}>
+					{linksLead ? `${linksLead} ` : null}
+					{links.map((link, index) => (
+						<span key={link.href}>
+							{index > 0 ? <span>{SPACER}</span> : null}
+							<Link
+								className="un-foot"
+								href={link.href}
+								style={styles.footLink}
+							>
+								{link.label}
+							</Link>
+						</span>
+					))}
+				</Text>
+			) : null}
+			<Text className="un-faint" style={styles.footFaint}>
+				{postalAddress}
+			</Text>
+			{pixelUrl ? (
+				<Img
+					alt=""
+					height={1}
+					src={pixelUrl}
+					style={{ display: "block" }}
+					width={1}
+				/>
+			) : null}
+		</Section>
+	);
+}
+
+/** Spaces a mail app keeps between footer links: plain ones fold into one. */
+export const SPACER = String.fromCharCode(160).repeat(3);
+
+/** A part of the body with the side space of the mail. */
+export function Content({
+	children,
+	top = 0,
+}: {
+	children: ReactNode;
+	top?: number;
+}) {
+	return (
+		<Section className="un-pad" style={{ ...styles.content, paddingTop: top }}>
+			{children}
+		</Section>
+	);
+}
+
 export interface EmailLayoutProps {
 	children: ReactNode;
-	/** The big serif line at the top of the card. */
+	/** The big serif line at the top. */
 	heading: string;
+	/** Footer links, such as a way to turn a kind of mail off. */
+	links?: FooterLink[];
 	locale?: Locale;
 	/** The inbox preview line. */
 	preview: string;
@@ -45,71 +214,30 @@ export interface EmailLayoutProps {
 	siteUrl: string;
 }
 
-/**
- * The one shell of every Update Night mail: a white card on warm paper (ink
- * card on black in dark mode), the mark and the name in the serif, a serif
- * headline, the body, then a quiet footer that says who we are, why this
- * mail came, and that a reply reaches us.
- */
+/** A mail about one thing: the frame, a serif headline and the body. */
 export function EmailLayout({
 	children,
 	heading,
+	links,
 	locale = "en",
 	preview,
 	reason,
 	siteUrl,
 }: EmailLayoutProps) {
-	const copy = copyFor(locale).layout;
-	const home = siteLink(siteUrl);
 	return (
-		<Html dir="ltr" lang={locale}>
-			<Head>
-				<meta content="light dark" name="color-scheme" />
-				<meta content="light dark" name="supported-color-schemes" />
-				<link href={FONT_CSS_URL} rel="stylesheet" />
-				<style>{RESPONSIVE_CSS}</style>
-			</Head>
-			<Preview>{preview}</Preview>
-			<Body className="un-body" style={styles.body}>
-				<Container className="un-page" style={styles.page}>
-					<Section className="un-card" style={styles.card}>
-						<Row>
-							<Column style={{ width: `${size.logo + 12}px` }}>
-								<Link className={SKIP_IN_TEXT_CLASS} href={home}>
-									<Img
-										alt=""
-										height={size.logo}
-										src={logoUrl(siteUrl)}
-										style={styles.logo}
-										width={size.logo}
-									/>
-								</Link>
-							</Column>
-							<Column>
-								<Text className="un-name" style={styles.name}>
-									{BRAND_NAME}
-								</Text>
-							</Column>
-						</Row>
-						<Heading as="h1" className="un-h1" style={styles.h1}>
-							{heading}
-						</Heading>
-						{children}
-					</Section>
-					<Section style={styles.footer}>
-						<Text className="un-foot" style={styles.footText}>
-							<Link href={home} style={styles.footLink}>
-								{BRAND_NAME}
-							</Link>
-							, {copy.tagline}
-						</Text>
-						<Text className="un-foot" style={styles.footText}>
-							{reason} {copy.reply}
-						</Text>
-					</Section>
-				</Container>
-			</Body>
-		</Html>
+		<BaseLayout
+			footer={{ links, reason }}
+			locale={locale}
+			preview={preview}
+			siteUrl={siteUrl}
+		>
+			<Content>
+				<Heading as="h1" className="un-h1" style={styles.h1}>
+					{heading}
+				</Heading>
+				{children}
+			</Content>
+		</BaseLayout>
 	);
 }
 
@@ -176,6 +304,17 @@ export function LinkFallback({ href, label }: { href: string; label: string }) {
 	);
 }
 
+/** Words someone else wrote, such as a reply, in a soft box. */
+export function Quote({ children }: { children: ReactNode }) {
+	return (
+		<Section className="un-box" style={styles.quote}>
+			<Text className="un-text" style={{ ...styles.text, margin: 0 }}>
+				{children}
+			</Text>
+		</Section>
+	);
+}
+
 /** A small label over a list. */
 export function Eyebrow({ children }: { children: ReactNode }) {
 	return (
@@ -185,48 +324,7 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 	);
 }
 
-/** One row of a list: a bold name (linked when it has a page) and a line under it. */
-export function ListItem({
-	body,
-	href,
-	label,
-	title,
-}: {
-	body?: string;
-	href?: string;
-	/** A small word after the name, such as the kind of an entry. */
-	label?: string;
-	title: string;
-}) {
-	return (
-		<Section className="un-rule" style={styles.item}>
-			<Text style={styles.itemTitle}>
-				{href ? (
-					<Link className="un-strong" href={href} style={styles.itemLink}>
-						{title}
-					</Link>
-				) : (
-					<span className="un-strong" style={{ color: light.heading }}>
-						{title}
-					</span>
-				)}
-				{label ? (
-					<span className="un-muted" style={styles.itemLabel}>
-						{"  "}
-						{label}
-					</span>
-				) : null}
-			</Text>
-			{body ? (
-				<Text className="un-text" style={styles.itemBody}>
-					{body}
-				</Text>
-			) : null}
-		</Section>
-	);
-}
-
-/** A thin line between parts of the card. */
+/** A thin line between parts of the body. */
 export function Rule() {
 	return <Hr className="un-rule" style={styles.rule} />;
 }
@@ -243,58 +341,58 @@ const styles = {
 		width: "100%",
 		maxWidth: `${size.width}px`,
 		margin: "0 auto",
-		padding: "32px 12px",
+		padding: 0,
 	},
-	card: {
-		backgroundColor: light.card,
-		border: `1px solid ${light.border}`,
-		borderRadius: size.radius,
-		padding: "36px 40px 32px",
+	header: {
+		padding: `32px ${size.gutter}px 0`,
+	},
+	content: {
+		padding: `0 ${size.gutter}px`,
 	},
 	logo: {
 		display: "block",
-		borderRadius: "9px",
+		borderRadius: "8px",
 	},
 	name: {
 		margin: 0,
 		fontFamily: SERIF,
 		fontSize: "21px",
-		lineHeight: "36px",
+		lineHeight: `${size.logo}px`,
 		color: light.heading,
 	},
 	h1: {
-		margin: "28px 0 14px",
+		margin: "36px 0 16px",
 		fontFamily: SERIF,
 		fontWeight: 400,
 		fontSize: "36px",
-		lineHeight: "1.12",
+		lineHeight: "1.1",
 		letterSpacing: "-0.01em",
 		color: light.heading,
 	},
 	text: {
-		margin: "0 0 14px",
+		margin: "0 0 16px",
 		fontFamily: SANS,
-		fontSize: "15px",
-		lineHeight: "24px",
+		fontSize: "16px",
+		lineHeight: "26px",
 		color: light.text,
 	},
 	note: {
 		margin: "0 0 10px",
 		fontFamily: SANS,
-		fontSize: "13px",
-		lineHeight: "20px",
+		fontSize: "14px",
+		lineHeight: "21px",
 		color: light.muted,
 	},
 	buttonRow: {
-		margin: "22px 0 24px",
+		margin: "24px 0 28px",
 	},
 	button: {
 		backgroundColor: light.yellow,
 		color: light.ink,
 		borderRadius: "999px",
-		padding: "13px 26px",
+		padding: "14px 28px",
 		fontFamily: SANS,
-		fontSize: "15px",
+		fontSize: "16px",
 		fontWeight: 600,
 		lineHeight: "20px",
 		textDecoration: "none",
@@ -304,7 +402,7 @@ const styles = {
 		border: `1px solid ${light.border}`,
 		borderRadius: "12px",
 		padding: "12px 14px",
-		margin: "0 0 16px",
+		margin: "0 0 18px",
 	},
 	boxLink: {
 		fontFamily: MONO,
@@ -314,58 +412,45 @@ const styles = {
 		wordBreak: "break-all",
 		textDecoration: "none",
 	},
+	quote: {
+		backgroundColor: light.surface,
+		border: `1px solid ${light.border}`,
+		borderRadius: "16px",
+		padding: "16px 18px",
+		margin: "4px 0 8px",
+	},
 	eyebrow: {
-		margin: "22px 0 4px",
+		margin: "28px 0 0",
 		fontFamily: SANS,
-		fontSize: "12px",
+		fontSize: "13px",
 		fontWeight: 600,
-		letterSpacing: "0.08em",
-		textTransform: "uppercase",
+		lineHeight: "18px",
 		color: light.muted,
-	},
-	item: {
-		borderTop: `1px solid ${light.border}`,
-		padding: "12px 0 2px",
-	},
-	itemTitle: {
-		margin: "0 0 2px",
-		fontFamily: SANS,
-		fontSize: "15px",
-		fontWeight: 600,
-		lineHeight: "22px",
-	},
-	itemLink: {
-		color: light.heading,
-		textDecoration: "underline",
-		textDecorationColor: light.yellow,
-		textUnderlineOffset: "3px",
-	},
-	itemLabel: {
-		fontSize: "12px",
-		fontWeight: 400,
-		color: light.muted,
-	},
-	itemBody: {
-		margin: "0 0 10px",
-		fontFamily: SANS,
-		fontSize: "14px",
-		lineHeight: "21px",
-		color: light.text,
 	},
 	rule: {
 		borderColor: light.border,
 		margin: "24px 0 18px",
 	},
 	footer: {
-		padding: "18px 28px 8px",
+		padding: `40px ${size.gutter}px 40px`,
+	},
+	footRule: {
+		borderColor: light.border,
+		margin: "0 0 20px",
 	},
 	footText: {
-		margin: "0 0 6px",
+		margin: "0 0 8px",
+		fontFamily: SANS,
+		fontSize: "13px",
+		lineHeight: "20px",
+		color: light.muted,
+	},
+	footFaint: {
+		margin: "12px 0 0",
 		fontFamily: SANS,
 		fontSize: "12px",
 		lineHeight: "18px",
-		color: light.muted,
-		textAlign: "center",
+		color: light.faint,
 	},
 	footLink: {
 		color: light.muted,

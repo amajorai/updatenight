@@ -259,6 +259,7 @@ export function digestProps(
 		stories: listed,
 		tools: toolCards,
 		postalAddress: SENDER_LINE,
+		siteUrl: links.siteUrl,
 		links: {
 			webUrl,
 			preferencesUrl: safeUrl(links.preferencesUrl) ?? "",

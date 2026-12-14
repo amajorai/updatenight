@@ -57,6 +57,11 @@ interface DigestBase {
 	postalAddress?: string;
 	/** The line a mail app shows after the subject. Left out, the headline. */
 	preview?: string;
+	/**
+	 * The site address without a trailing slash, for the logo and its link.
+	 * Left out, the default site address.
+	 */
+	siteUrl?: string;
 	sponsor?: DigestSponsor;
 	tools: DigestTool[];
 }

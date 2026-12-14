@@ -1,12 +1,13 @@
+import { DEFAULT_SITE_URL } from "@updatenight/env/site";
+import { BaseLayout } from "../../components/layout.tsx";
 import { DIGEST_COPY } from "./copy.ts";
 import {
 	Cover,
-	Footer,
+	footerLinks,
 	PartTitle,
 	SponsorBlock,
 	UpgradeBlock,
 } from "./parts.tsx";
-import { Shell } from "./parts-base.tsx";
 import { LeadStory, StoryList } from "./parts-stories.tsx";
 import { ToolGrid, ToolLines } from "./parts-tools.tsx";
 import type { WeeklyDigestProps } from "./types.ts";
@@ -37,6 +38,7 @@ export function WeeklyDigestEmail({
 	postalAddress,
 	preview,
 	rangeLabel,
+	siteUrl = DEFAULT_SITE_URL,
 	sponsor,
 	stories,
 	storiesRead,
@@ -58,7 +60,17 @@ export function WeeklyDigestEmail({
 		: undefined;
 
 	return (
-		<Shell preview={preview || headline}>
+		<BaseLayout
+			footer={{
+				links: footerLinks(links),
+				reason: DIGEST_COPY.weekly.reason,
+				...(pixelUrl ? { pixelUrl } : {}),
+				...(postalAddress ? { postalAddress } : {}),
+			}}
+			homeLink={false}
+			preview={preview || headline}
+			siteUrl={siteUrl}
+		>
 			<Cover
 				edition={
 					issue
@@ -100,12 +112,6 @@ export function WeeklyDigestEmail({
 				</>
 			) : null}
 			{upgrade ? <UpgradeBlock upgrade={upgrade} /> : null}
-			<Footer
-				links={links}
-				pixelUrl={pixelUrl}
-				postalAddress={postalAddress}
-				reason={DIGEST_COPY.weekly.reason}
-			/>
-		</Shell>
+		</BaseLayout>
 	);
 }

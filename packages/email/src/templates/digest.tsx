@@ -1,11 +1,7 @@
 import type { Entry } from "@updatenight/types";
 import { entryPagePath } from "@updatenight/types/entry-path";
-import {
-	ActionButton,
-	EmailLayout,
-	ListItem,
-	Paragraph,
-} from "../components/layout.tsx";
+import { Card } from "../components/cards.tsx";
+import { ActionButton, EmailLayout, Paragraph } from "../components/layout.tsx";
 import { copyFor, type Locale } from "../copy.ts";
 import { renderEmail } from "../render.ts";
 import { siteLink } from "../site-link.ts";
@@ -46,15 +42,17 @@ export function DigestEmail({
 			siteUrl={siteUrl}
 		>
 			<Paragraph>{copy.intro(name)}</Paragraph>
-			{items.map((item) => {
+			{items.map((item, index) => {
 				const path = entryPagePath(item);
 				return (
-					<ListItem
+					<Card
 						body={item.tagline}
+						first={index === 0}
 						href={path ? siteLink(siteUrl, path) : undefined}
 						key={`${item.kind}:${item.componentLibrarySlug ?? ""}:${item.slug}`}
 						label={copy.kind[item.kind] ?? item.kind}
 						title={item.name}
+						variant="item"
 					/>
 				);
 			})}

@@ -2,7 +2,9 @@
  * The invite and reminder emails, from the deals plan's template text.
  * Bump TEMPLATE_VERSION on every change of the wording: each OutboundEmail
  * row records the version it was rendered with, and the owner approves a
- * version before anything sends.
+ * version before anything sends. The HTML look is the shared deal invite
+ * template of packages/email, which shows these same words and adds none,
+ * so a change of the look alone keeps the version.
  *
  * The form and unsubscribe links come from an injected InviteLinks
  * function. The signed tokens behind them belong to the send path
@@ -13,6 +15,8 @@
  * line that says why the merchant gets it: its opt-in for useSend mail, or
  * the public page of its business address for cold mail.
  */
+import { renderDealInviteHtml } from "@updatenight/email/templates/deal-invite";
+import { serverSiteUrl } from "@updatenight/env/site";
 import {
 	type MerchantConsentSource,
 	type OutboundEmailKind,
@@ -182,15 +186,6 @@ export function unsubscribeHeaders(
 	};
 }
 
-function escapeHtml(value: string): string {
-	return value
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;")
-		.replaceAll("'", "&#39;");
-}
-
 /** Subjects are one header line: no line breaks from a campaign name. */
 function oneLine(value: string): string {
 	return value.replace(WHITESPACE_RE, " ").trim();
@@ -265,19 +260,16 @@ export async function renderDealEmail(
 		`Don't want these? Unsubscribe: ${unsubscribeUrl}`,
 		"",
 	].join("\n");
-	const form = escapeHtml(formUrl);
-	const unsubscribe = escapeHtml(unsubscribeUrl);
-	const html = [
-		"<!doctype html>",
-		'<html><body style="font-family: sans-serif; line-height: 1.5;">',
-		`<p>${escapeHtml(parts.greeting)}</p>`,
-		`<p>${escapeHtml(parts.intro)} <a href="${form}">${form}</a></p>`,
-		`<p>${escapeHtml(parts.featured)}</p>`,
-		`<p>${escapeHtml(why)}</p>`,
-		`<p>${escapeHtml(SENDER_LINE)}<br>Don't want these? Unsubscribe: <a href="${unsubscribe}">${unsubscribe}</a></p>`,
-		"</body></html>",
-		"",
-	].join("\n");
+	const html = await renderDealInviteHtml({
+		featured: parts.featured,
+		formUrl,
+		greeting: parts.greeting,
+		intro: parts.intro,
+		senderLine: SENDER_LINE,
+		siteUrl: serverSiteUrl(),
+		unsubscribeUrl,
+		why,
+	});
 	return {
 		subject: renderSubject(kind, campaign),
 		headers: unsubscribeHeaders(oneClickUnsubscribeUrl ?? unsubscribeUrl),

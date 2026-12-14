@@ -135,7 +135,7 @@ describe("renderDealEmail", () => {
 		const why =
 			"You get this because you bought a featured spot on Update Night.";
 		expect(email.text).toContain(`\n${why}\n`);
-		expect(email.html).toContain(`<p>${why}</p>`);
+		expect(email.html).toContain(why);
 		expect(email.text).not.toContain("listed publicly");
 	});
 

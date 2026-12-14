@@ -148,8 +148,8 @@ describe("confirmation email", () => {
 		replyTo: "hello@updatenight.com",
 	};
 
-	it("has one confirm link, an unsubscribe header and the sender line", () => {
-		const message = confirmationMessage({
+	it("has one confirm link, an unsubscribe header and the sender line", async () => {
+		const message = await confirmationMessage({
 			keys: KEYS,
 			now: NOW,
 			settings,
@@ -167,14 +167,16 @@ describe("confirmation email", () => {
 			message.html.match(/newsletter\/confirm\?token=/g) ?? [];
 		expect(confirmLinks).toHaveLength(1);
 		expect(message.text).toContain("A Major Pte. Ltd.");
+		expect(message.html).toContain("A Major Pte. Ltd.");
+		expect(message.html).toContain("max-width:600px");
 		expect(message.text).not.toContain("jane@example.com");
 		expect(message.idempotencyKey).toBe(
 			`newsletter-confirm-${READER}-${NOW.getTime()}`
 		);
 	});
 
-	it("refuses to build without a signing secret", () => {
-		expect(() =>
+	it("refuses to build without a signing secret", async () => {
+		await expect(
 			confirmationMessage({
 				keys: null,
 				now: NOW,
@@ -182,6 +184,6 @@ describe("confirmation email", () => {
 				subscriberId: READER,
 				to: "jane@example.com",
 			})
-		).toThrow();
+		).rejects.toThrow();
 	});
 });

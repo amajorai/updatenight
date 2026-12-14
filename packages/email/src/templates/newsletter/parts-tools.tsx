@@ -1,44 +1,66 @@
 import { Img, Link, Text } from "@react-email/components";
-import { Band, Block, label, SPACER } from "./parts-base.tsx";
+import { Card } from "../../components/cards.tsx";
+import { size } from "../../theme.ts";
+import { Band, Block, label } from "./parts-base.tsx";
 import { COLOR, FONT } from "./theme.ts";
 import type { DigestTool } from "./types.ts";
 
-// Tools of an issue: picture cards two to a row, or short lines in a block.
+// Tools of an issue: picture cards two to a row that fall into one column
+// on a phone, or short rows in a soft block.
 
-const CARDS_PER_ROW = 2;
+const GAP = 12;
+/** Two cards and the gap fill the column of a 600px mail. */
+const CARD_MAX = (size.width - 2 * size.gutter - GAP) / 2;
 
-function ToolCard({ tool }: { tool: DigestTool }) {
+function toolLabel(tool: DigestTool): string {
+	return tool.note ? `${tool.kindLabel}  ·  ${tool.note}` : tool.kindLabel;
+}
+
+/**
+ * One picture card. It is an inline block with a max width, so two sit side
+ * by side in a 600px mail and one fills the row on a phone, also in mail
+ * apps that read no <style>.
+ */
+function ToolCard({ left, tool }: { left: boolean; tool: DigestTool }) {
 	return (
-		<td
-			className="un-frame un-card"
+		<div
+			className="un-col"
 			style={{
-				backgroundColor: COLOR.frame,
-				borderRadius: "24px",
-				padding: "8px",
+				display: "inline-block",
+				marginRight: left ? `${GAP}px` : 0,
+				marginTop: `${GAP}px`,
+				maxWidth: `${CARD_MAX}px`,
 				verticalAlign: "top",
+				width: "100%",
 			}}
 		>
-			{tool.image ? (
-				<Link href={tool.url}>
-					<Img
-						alt=""
-						src={tool.image}
-						style={{
-							borderRadius: "16px",
-							display: "block",
-							height: "150px",
-							objectFit: "cover",
-							width: "100%",
-						}}
-						width="100%"
-					/>
-				</Link>
-			) : null}
-			<div style={{ padding: "14px 10px 12px" }}>
-				<Text className="un-faint" style={{ ...label, color: COLOR.faint }}>
-					{tool.note ? `${tool.kindLabel}  ·  ${tool.note}` : tool.kindLabel}
-				</Text>
-				<Link href={tool.url}>
+			<Block
+				className="un-frame"
+				style={{
+					backgroundColor: COLOR.frame,
+					borderRadius: "20px",
+					padding: "6px",
+				}}
+			>
+				{tool.image ? (
+					<Link href={tool.url}>
+						<Img
+							alt=""
+							src={tool.image}
+							style={{
+								borderRadius: "14px",
+								display: "block",
+								height: "auto",
+								width: "100%",
+							}}
+							width="100%"
+						/>
+					</Link>
+				) : null}
+				<div style={{ padding: "12px 10px 10px" }}>
+					<Text className="un-faint" style={{ ...label, color: COLOR.faint }}>
+						{toolLabel(tool)}
+					</Text>
 					<Text
 						className="un-ink"
 						style={{
@@ -51,159 +73,68 @@ function ToolCard({ tool }: { tool: DigestTool }) {
 							margin: "4px 0 0",
 						}}
 					>
-						{tool.name}
+						<Link
+							className="un-ink"
+							href={tool.url}
+							style={{ color: COLOR.ink }}
+						>
+							{tool.name}
+						</Link>
 					</Text>
-				</Link>
-				<Text
-					className="un-muted"
-					style={{
-						color: COLOR.muted,
-						fontFamily: FONT.sans,
-						fontSize: "14px",
-						lineHeight: "21px",
-						margin: "4px 0 0",
-					}}
-				>
-					{tool.tagline}
-				</Text>
-			</div>
-		</td>
+					<Text
+						className="un-muted"
+						style={{
+							color: COLOR.muted,
+							fontFamily: FONT.sans,
+							fontSize: "14px",
+							lineHeight: "21px",
+							margin: "4px 0 0",
+						}}
+					>
+						{tool.tagline}
+					</Text>
+				</div>
+			</Block>
+		</div>
 	);
-}
-
-function pairs(tools: DigestTool[]): DigestTool[][] {
-	const rows: DigestTool[][] = [];
-	for (let start = 0; start < tools.length; start += CARDS_PER_ROW) {
-		rows.push(tools.slice(start, start + CARDS_PER_ROW));
-	}
-	return rows;
 }
 
 /** Tools as picture cards, two to a row, one to a row on a phone. */
 export function ToolGrid({ tools }: { tools: DigestTool[] }) {
 	return (
-		<Band top={8}>
-			{pairs(tools).map((row) => (
-				<table
-					border={0}
-					cellPadding={0}
-					cellSpacing={0}
-					className="un-cards"
-					key={row[0]?.url}
-					role="presentation"
-					style={{
-						borderCollapse: "separate",
-						marginTop: "12px",
-						tableLayout: "fixed",
-					}}
-					width="100%"
-				>
-					<tbody>
-						<tr>
-							{row[0] ? <ToolCard tool={row[0]} /> : null}
-							<td className="un-gap" style={{ width: "12px" }} />
-							{row[1] ? <ToolCard tool={row[1]} /> : <td className="un-gap" />}
-						</tr>
-					</tbody>
-				</table>
-			))}
+		<Band top={4}>
+			<div style={{ fontSize: 0, lineHeight: 0 }}>
+				{tools.map((tool, index) => (
+					<ToolCard key={tool.url} left={index % 2 === 0} tool={tool} />
+				))}
+			</div>
 		</Band>
 	);
 }
 
-function ToolLine({ tool }: { tool: DigestTool }) {
-	return (
-		<table
-			border={0}
-			cellPadding={0}
-			cellSpacing={0}
-			role="presentation"
-			style={{ marginTop: "8px" }}
-			width="100%"
-		>
-			<tbody>
-				<tr>
-					{tool.image ? (
-						<td style={{ verticalAlign: "top", width: "92px" }}>
-							<Link href={tool.url}>
-								<Img
-									alt=""
-									height={58}
-									src={tool.image}
-									style={{
-										borderRadius: "12px",
-										display: "block",
-										height: "58px",
-										objectFit: "cover",
-										width: "78px",
-									}}
-									width={78}
-								/>
-							</Link>
-						</td>
-					) : null}
-					<td style={{ verticalAlign: "top" }}>
-						<Link href={tool.url}>
-							<Text
-								className="un-ink"
-								style={{
-									color: COLOR.ink,
-									fontFamily: FONT.sans,
-									fontSize: "16px",
-									fontWeight: 600,
-									letterSpacing: "-0.01em",
-									lineHeight: "22px",
-									margin: 0,
-								}}
-							>
-								{tool.name}
-								<span
-									className="un-faint"
-									style={{
-										color: COLOR.faint,
-										fontSize: "13px",
-										fontWeight: 500,
-									}}
-								>
-									{`${SPACER}${tool.note ?? tool.kindLabel}`}
-								</span>
-							</Text>
-						</Link>
-						<Text
-							className="un-muted"
-							style={{
-								color: COLOR.muted,
-								fontFamily: FONT.sans,
-								fontSize: "14px",
-								lineHeight: "21px",
-								margin: "2px 0 0",
-							}}
-						>
-							{tool.tagline}
-						</Text>
-					</td>
-				</tr>
-			</tbody>
-		</table>
-	);
-}
-
-/** Tools as short lines in one soft block: the daily list and the trending one. */
+/** Tools as short rows in one soft block: the daily list and the trending one. */
 export function ToolLines({ tools }: { tools: DigestTool[] }) {
 	return (
-		<Band top={20}>
+		<Band top={16}>
 			<Block
 				className="un-frame un-block"
 				style={{
 					backgroundColor: COLOR.frame,
-					borderRadius: "24px",
-					padding: "14px 22px 24px",
+					borderRadius: "20px",
+					padding: "20px 22px 22px",
 				}}
 			>
-				{tools.map((tool) => (
-					<div key={tool.url} style={{ paddingTop: "10px" }}>
-						<ToolLine tool={tool} />
-					</div>
+				{tools.map((tool, index) => (
+					<Card
+						body={tool.tagline}
+						first={index === 0}
+						href={tool.url}
+						key={tool.url}
+						label={toolLabel(tool)}
+						title={tool.name}
+						variant="item"
+						{...(tool.image ? { image: tool.image } : {})}
+					/>
 				))}
 			</Block>
 		</Band>

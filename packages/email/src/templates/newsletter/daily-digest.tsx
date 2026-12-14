@@ -1,6 +1,7 @@
+import { DEFAULT_SITE_URL } from "@updatenight/env/site";
+import { BaseLayout } from "../../components/layout.tsx";
 import { DIGEST_COPY } from "./copy.ts";
-import { Cover, Footer, PartTitle, SponsorBlock } from "./parts.tsx";
-import { Shell } from "./parts-base.tsx";
+import { Cover, footerLinks, PartTitle, SponsorBlock } from "./parts.tsx";
 import { StoryList } from "./parts-stories.tsx";
 import { ToolLines } from "./parts-tools.tsx";
 import type { DailyDigestProps } from "./types.ts";
@@ -17,6 +18,7 @@ export function DailyDigestEmail({
 	pixelUrl,
 	postalAddress,
 	preview,
+	siteUrl = DEFAULT_SITE_URL,
 	sponsor,
 	stories,
 	tools,
@@ -31,7 +33,17 @@ export function DailyDigestEmail({
 		: undefined;
 
 	return (
-		<Shell preview={preview || headline}>
+		<BaseLayout
+			footer={{
+				links: footerLinks(links),
+				reason: DIGEST_COPY.daily.reason,
+				...(pixelUrl ? { pixelUrl } : {}),
+				...(postalAddress ? { postalAddress } : {}),
+			}}
+			homeLink={false}
+			preview={preview || headline}
+			siteUrl={siteUrl}
+		>
 			<Cover
 				edition={DIGEST_COPY.daily.edition}
 				headline={headline}
@@ -60,12 +72,6 @@ export function DailyDigestEmail({
 					<ToolLines tools={trending} />
 				</>
 			) : null}
-			<Footer
-				links={links}
-				pixelUrl={pixelUrl}
-				postalAddress={postalAddress}
-				reason={DIGEST_COPY.daily.reason}
-			/>
-		</Shell>
+		</BaseLayout>
 	);
 }

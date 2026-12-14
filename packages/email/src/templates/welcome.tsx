@@ -1,8 +1,8 @@
+import { Card } from "../components/cards.tsx";
 import {
 	ActionButton,
 	EmailLayout,
 	Eyebrow,
-	ListItem,
 	Paragraph,
 } from "../components/layout.tsx";
 import { copyFor, type Locale } from "../copy.ts";
@@ -28,12 +28,15 @@ export function WelcomeEmail({ locale, name, siteUrl }: WelcomeEmailProps) {
 		>
 			<Paragraph>{copy.intro}</Paragraph>
 			<Eyebrow>{copy.movesTitle}</Eyebrow>
-			{copy.moves.map((move) => (
-				<ListItem
+			{copy.moves.map((move, index) => (
+				<Card
 					body={move.body}
+					first={index === 0}
 					href={siteLink(siteUrl, move.path)}
+					index={index + 1}
 					key={move.path}
 					title={move.title}
+					variant="item"
 				/>
 			))}
 			<ActionButton href={siteLink(siteUrl)}>{copy.button}</ActionButton>

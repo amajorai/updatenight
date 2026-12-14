@@ -1,19 +1,10 @@
-import {
-	Body,
-	Container,
-	Head,
-	Html,
-	Img,
-	Link,
-	Preview,
-} from "@react-email/components";
+import { Img, Link } from "@react-email/components";
 import type { CSSProperties, ReactNode } from "react";
-import { COLOR, FONT, FONT_SHEET, NEWSLETTER_CSS, WIDTH } from "./theme.ts";
+import { size } from "../../theme.ts";
+import { COLOR, FONT } from "./theme.ts";
 
-// The frame of every issue and the small pieces each part shares.
-
-// Spaces that a mail app keeps: plain ones fold into one.
-export const SPACER = String.fromCharCode(160).repeat(3);
+// The small pieces every part of an issue shares. The frame of the issue
+// (logo, footer, dark mode, phone rules) is the shared BaseLayout.
 
 export const label: CSSProperties = {
 	color: COLOR.muted,
@@ -31,7 +22,7 @@ export const pill: CSSProperties = {
 	display: "inline-block",
 	fontFamily: FONT.sans,
 	fontSize: "15px",
-	fontWeight: 500,
+	fontWeight: 600,
 	lineHeight: "20px",
 	padding: "12px 22px",
 };
@@ -66,43 +57,7 @@ export function Block({
 	);
 }
 
-/** The page of every issue: fonts, the dark colours and the centred column. */
-export function Shell({
-	children,
-	preview,
-}: {
-	children: ReactNode;
-	preview: string;
-}) {
-	return (
-		<Html lang="en">
-			<Head>
-				<meta content="light dark" name="color-scheme" />
-				<meta content="light dark" name="supported-color-schemes" />
-				<link href={FONT_SHEET} rel="stylesheet" />
-				<style>{NEWSLETTER_CSS}</style>
-			</Head>
-			<Preview>{preview}</Preview>
-			<Body
-				className="un-page"
-				style={{
-					backgroundColor: COLOR.page,
-					fontFamily: FONT.sans,
-					margin: 0,
-					padding: 0,
-				}}
-			>
-				<Container
-					style={{ margin: "0 auto", maxWidth: `${WIDTH}px`, width: "100%" }}
-				>
-					{children}
-				</Container>
-			</Body>
-		</Html>
-	);
-}
-
-/** A band of the page with the side margins of the issue. */
+/** A band of the page with the side space of every mail. */
 export function Band({
 	children,
 	top = 0,
@@ -111,21 +66,22 @@ export function Band({
 	top?: number;
 }) {
 	return (
-		<Block className="un-pad" style={{ padding: `${top}px 24px 0` }}>
+		<Block
+			className="un-pad"
+			style={{ padding: `${top}px ${size.gutter}px 0` }}
+		>
 			{children}
 		</Block>
 	);
 }
 
-/** A picture in the soft frame of the site. */
+/** A big picture in the soft frame of the site. Its height follows its width. */
 export function Framed({
 	alt,
-	height,
 	href,
 	src,
 }: {
 	alt: string;
-	height?: number;
 	href: string;
 	src: string;
 }) {
@@ -134,8 +90,8 @@ export function Framed({
 			className="un-frame"
 			style={{
 				backgroundColor: COLOR.frame,
-				borderRadius: "26px",
-				padding: "8px",
+				borderRadius: "22px",
+				padding: "6px",
 			}}
 		>
 			<Link href={href}>
@@ -143,10 +99,9 @@ export function Framed({
 					alt={alt}
 					src={src}
 					style={{
-						borderRadius: "18px",
+						borderRadius: "16px",
 						display: "block",
-						height: height ? `${height}px` : "auto",
-						objectFit: "cover",
+						height: "auto",
 						width: "100%",
 					}}
 					width="100%"
