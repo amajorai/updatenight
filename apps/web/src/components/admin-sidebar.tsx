@@ -7,106 +7,21 @@ import {
 	CredenzaHeader,
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
-import {
-	Building2,
-	Ellipsis,
-	LayoutDashboard,
-	type LucideIcon,
-	Newspaper,
-	Rows3,
-} from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { TabIcon } from "@/src/components/tab-icon";
 import { useAdminMailEnabled } from "@/src/lib/admin-mail/use-admin-mail-enabled";
-import { isActive } from "@/src/lib/nav";
-
-interface AdminLink {
-	/** Shown only while the server can serve it (see visibleGroups). */
-	feature?: "mail";
-	href: string;
-	label: string;
-}
-
-interface AdminGroup {
-	label: string | null;
-	links: AdminLink[];
-}
-
-const adminGroups: AdminGroup[] = [
-	{
-		label: null,
-		links: [
-			{ label: "Overview", href: "/admin/" },
-			{ label: "Stats", href: "/admin/stats" },
-		],
-	},
-	{
-		label: "Content",
-		links: [
-			{ label: "Entries", href: "/admin/entries" },
-			{ label: "News", href: "/admin/news" },
-			{ label: "Scrape", href: "/admin/scrape" },
-			{ label: "Newsletter", href: "/admin/newsletter" },
-		],
-	},
-	{
-		label: "Publishers",
-		links: [
-			{ label: "Publishers", href: "/admin/brands" },
-			{ label: "Claims", href: "/admin/brand-claims" },
-			{
-				label: "Sponsorships",
-				href: "/admin/sponsorships",
-			},
-			{ label: "Outreach", href: "/admin/outreach" },
-		],
-	},
-	{
-		label: "Deals",
-		links: [
-			{ label: "Campaigns", href: "/admin/campaigns" },
-			{ label: "Deals", href: "/admin/deals" },
-			{
-				label: "Merchant contacts",
-				href: "/admin/merchant-contacts",
-			},
-		],
-	},
-	{
-		label: "Community",
-		links: [
-			{ label: "Challenges", href: "/admin/events" },
-			{ label: "Reports", href: "/admin/reports" },
-			{ label: "Requests", href: "/admin/requests" },
-			{ label: "Users", href: "/admin/users" },
-			{ label: "Referrals", href: "/admin/referrals" },
-		],
-	},
-	{
-		label: "Team",
-		links: [{ label: "Mail addresses", href: "/admin/mail", feature: "mail" }],
-	},
-];
-
-// The groups with the links this server can serve; a group left empty goes.
-function visibleGroups(mailEnabled: boolean): AdminGroup[] {
-	return adminGroups
-		.map((group) => ({
-			...group,
-			links: group.links.filter(
-				(link) => link.feature !== "mail" || mailEnabled
-			),
-		}))
-		.filter((group) => group.links.length > 0);
-}
-
-function isAdminActive(pathname: string, href: string): boolean {
-	// The dashboard only lights up on itself, not on every admin page.
-	return href === "/admin/"
-		? pathname === "/admin" || pathname === "/admin/"
-		: isActive(pathname, href);
-}
+import {
+	ADMIN_HOME_TAB,
+	ADMIN_TABS,
+	type AdminTab,
+	adminMoreGroups,
+	isAdminActive,
+	visibleAdminGroups,
+} from "@/src/lib/admin-nav";
+import { TAB_HOME, TAB_ITEM } from "@/src/lib/nav";
 
 export default function AdminSidebar() {
 	const pathname = usePathname();
@@ -121,7 +36,7 @@ export default function AdminSidebar() {
 	return (
 		<aside className="hidden w-64 shrink-0 flex-col overflow-y-auto px-3 pt-18 pb-5 md:flex">
 			<nav aria-label="Admin" className="flex flex-col gap-4">
-				{visibleGroups(mailEnabled).map((group) => (
+				{visibleAdminGroups(mailEnabled).map((group) => (
 					<div className="flex flex-col" key={group.label ?? "overview"}>
 						{group.label && (
 							<span className="px-3 pb-1 text-[13px] text-foreground/45">
@@ -153,36 +68,40 @@ export default function AdminSidebar() {
 	);
 }
 
-// Phones (under md, where the sidebar is hidden): a tab bar fixed to the foot
-// of the screen. Four tabs for the sections used most, and More for the rest.
-const ADMIN_TABS: { href: string; label: string; icon: LucideIcon }[] = [
-	{ label: "Overview", href: "/admin/", icon: LayoutDashboard },
-	{ label: "Entries", href: "/admin/entries", icon: Rows3 },
-	{ label: "News", href: "/admin/news", icon: Newspaper },
-	{ label: "Publishers", href: "/admin/brands", icon: Building2 },
-];
+const SHEET_ROW =
+	"flex min-h-12 items-center rounded-2xl px-3 py-2.5 text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-frame aria-[current=page]:bg-frame aria-[current=page]:font-semibold";
 
-const TAB_HREFS = new Set(ADMIN_TABS.map((tab) => tab.href));
-
-// Every section that is not a tab, in its sidebar group.
-function moreGroups(mailEnabled: boolean) {
-	return visibleGroups(mailEnabled)
-		.map((group) => ({
-			label: group.label ?? "Admin",
-			links: group.links.filter((link) => !TAB_HREFS.has(link.href)),
-		}))
-		.filter((group) => group.links.length > 0);
+function AdminTabLink({
+	pathname,
+	tab: { href, icon, label },
+}: {
+	pathname: string;
+	tab: AdminTab;
+}) {
+	const active = isAdminActive(pathname, href);
+	return (
+		<Link
+			aria-current={active ? "page" : undefined}
+			className={TAB_ITEM}
+			href={href}
+		>
+			<TabIcon active={active} icon={icon} />
+			<span className="font-medium text-[10px]">{label}</span>
+		</Link>
+	);
 }
 
-const tabClass =
-	"flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-foreground/45 outline-none transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:text-foreground data-[active=true]:text-foreground";
-
+/** The More tab: a drawer from the foot of the screen with every other section. */
 function AdminMoreSheet({ pathname }: { pathname: string }) {
 	const [open, setOpen] = useState(false);
-	const groups = moreGroups(useAdminMailEnabled(true));
-	const links = groups.flatMap((group) => group.links);
+	const groups = adminMoreGroups(useAdminMailEnabled(true));
+	const active =
+		open ||
+		groups.some((group) =>
+			group.links.some((link) => isAdminActive(pathname, link.href))
+		);
 
-	// A link of the sheet closes it once it has gone to its page.
+	// A link of the drawer closes it once it has gone to its page.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the page changes, whatever it is
 	useEffect(() => {
 		setOpen(false);
@@ -193,17 +112,13 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 			<button
 				aria-expanded={open}
 				aria-haspopup="dialog"
-				className={tabClass}
-				data-active={
-					open || links.some((link) => isAdminActive(pathname, link.href))
-				}
+				className={TAB_ITEM}
+				data-active={active}
 				onClick={() => setOpen(true)}
 				type="button"
 			>
-				<Ellipsis aria-hidden="true" className="size-5" />
-				<span className="max-w-full truncate font-medium text-[10px]">
-					More
-				</span>
+				<TabIcon active={active} icon={Ellipsis} />
+				<span className="font-medium text-[10px]">More</span>
 			</button>
 			<Credenza onOpenChange={setOpen} open={open}>
 				<CredenzaContent side="bottom">
@@ -227,7 +142,7 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 										aria-current={
 											isAdminActive(pathname, href) ? "page" : undefined
 										}
-										className="flex min-h-12 items-center rounded-2xl px-3 py-2.5 text-[17px] text-foreground tracking-[-0.01em] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/[0.06] aria-[current=page]:bg-foreground/[0.06] aria-[current=page]:font-semibold"
+										className={SHEET_ROW}
 										href={href}
 										key={href}
 									>
@@ -236,10 +151,7 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 								))}
 							</section>
 						))}
-						<Link
-							className="mt-4 flex min-h-12 items-center rounded-2xl px-3 py-2.5 text-[17px] text-foreground/55 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-							href="/"
-						>
+						<Link className={`${SHEET_ROW} mt-4 text-foreground/55`} href="/">
 							Back to Update Night
 						</Link>
 					</nav>
@@ -249,30 +161,56 @@ function AdminMoreSheet({ pathname }: { pathname: string }) {
 	);
 }
 
+/**
+ * The admin's tab bar on phones (under md, where the sidebar is hidden), in
+ * the look of the site's bar: it floats over the page, which fades out under
+ * it, with Overview as the round button raised over the middle, two tabs on
+ * each side, and More for every other section.
+ */
 export function AdminMobileNav() {
 	const pathname = usePathname() ?? "/admin";
+	const [left, right] = [ADMIN_TABS.slice(0, 2), ADMIN_TABS.slice(2)];
+	const home = isAdminActive(pathname, ADMIN_HOME_TAB.href);
+	const HomeIcon = ADMIN_HOME_TAB.icon;
 
 	return (
 		<nav
 			aria-label="Admin sections"
-			className="fixed inset-x-0 bottom-0 z-40 border-foreground/[0.08] border-t bg-background/95 backdrop-blur md:hidden"
-			style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+			className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:hidden"
 		>
-			<div className="mx-auto grid max-w-xl grid-cols-5 gap-1 px-2 pt-1.5 pb-1.5">
-				{ADMIN_TABS.map(({ label, href, icon: Icon }) => (
-					<Link
-						aria-current={isAdminActive(pathname, href) ? "page" : undefined}
-						className={tabClass}
-						href={href}
-						key={href}
-					>
-						<Icon aria-hidden="true" className="size-5" />
-						<span className="max-w-full truncate font-medium text-[10px]">
-							{label}
-						</span>
-					</Link>
+			<div
+				aria-hidden="true"
+				className="absolute inset-x-0 -top-8 bottom-0 bg-[linear-gradient(to_top,var(--background)_62%,transparent)]"
+			/>
+			<div
+				className="pointer-events-auto relative mx-auto grid max-w-xl grid-cols-5 items-center px-4 pt-3"
+				style={{ paddingBottom: "max(14px, env(safe-area-inset-bottom))" }}
+			>
+				{left.map((tab) => (
+					<AdminTabLink key={tab.href} pathname={pathname} tab={tab} />
+				))}
+
+				{/* Room for the raised Overview button. */}
+				<div aria-hidden="true" />
+
+				{right.map((tab) => (
+					<AdminTabLink key={tab.href} pathname={pathname} tab={tab} />
 				))}
 				<AdminMoreSheet pathname={pathname} />
+
+				<Link
+					aria-current={home ? "page" : undefined}
+					aria-label={ADMIN_HOME_TAB.label}
+					className={TAB_HOME}
+					href={ADMIN_HOME_TAB.href}
+				>
+					<HomeIcon
+						aria-hidden="true"
+						className="size-6"
+						data-stroke="kept"
+						strokeWidth={home ? 2.2 : 2}
+					/>
+				</Link>
 			</div>
 		</nav>
 	);
