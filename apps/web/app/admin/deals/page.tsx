@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { parseDealFilters } from "@/src/lib/deals-admin";
 import { fetchAdminCampaignsAction } from "../campaigns/actions";
+import { isAdminViewer } from "../viewer";
 import { fetchAdminDealsAction } from "./actions";
 import { AdminDealsClient } from "./deals-client";
 
@@ -13,6 +14,10 @@ export default async function AdminDealsPage({
 }: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+	// Nothing for a visitor: the layout redirects or shows its notice.
+	if (!(await isAdminViewer())) {
+		return null;
+	}
 	const filters = parseDealFilters(await searchParams);
 	const [campaigns, deals] = await Promise.all([
 		fetchAdminCampaignsAction(),
