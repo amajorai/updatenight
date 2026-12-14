@@ -13,7 +13,7 @@ import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { ArrowUpRight, Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
 	PRIMARY_ACTION,
@@ -26,9 +26,22 @@ import {
 	fetchOrgPublishersAction,
 	type OrgPublisherPage,
 } from "@/src/lib/org-publishers";
+import { DomainsTab } from "./org-domains/domains-tab";
 import { GeneralTab } from "./org-settings-general-tab";
 import { InvitationsTab, MembersTab } from "./org-settings-members-tab";
 import type { FullOrg } from "./org-settings-types";
+
+const SETTINGS_TABS = ["general", "members", "invitations", "domains"] as const;
+
+/** The Verified pill, with the proved domain when the badge came from one. */
+function VerifiedTag({ domain }: { domain?: string }) {
+	return (
+		<span className={`${TAG} h-6`}>
+			<Check aria-hidden="true" className="size-3" />
+			{domain ? `Verified · ${domain}` : "Verified"}
+		</span>
+	);
+}
 
 function OrgAvatar({
 	name,
@@ -60,6 +73,22 @@ export function OrgSettingsClient() {
 	const [pages, setPages] = useState<OrgPublisherPage[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [notFound, setNotFound] = useState(false);
+	// The open tab lives in the address (?tab=domains), so a reload, Back and
+	// Forward and a link from elsewhere open the same tab.
+	const searchParams = useSearchParams();
+	const asked = searchParams.get("tab") ?? "";
+	const tab = (SETTINGS_TABS as readonly string[]).includes(asked)
+		? asked
+		: "general";
+	const showTab = (value: string) => {
+		const url = new URL(window.location.href);
+		if (value === "general") {
+			url.searchParams.delete("tab");
+		} else {
+			url.searchParams.set("tab", value);
+		}
+		window.history.replaceState(window.history.state, "", url);
+	};
 
 	useEffect(() => {
 		if (!session) {
@@ -134,11 +163,12 @@ export function OrgSettingsClient() {
 		<PageShell className="space-y-4" width="narrow">
 			<PublisherHeader org={org} pages={pages} />
 
-			<Tabs defaultValue="general">
+			<Tabs onValueChange={(value) => showTab(String(value))} value={tab}>
 				<TabsList variant="line">
 					<TabsTrigger value="general">General</TabsTrigger>
 					<TabsTrigger value="members">Members</TabsTrigger>
 					<TabsTrigger value="invitations">Invitations</TabsTrigger>
+					<TabsTrigger value="domains">Domains</TabsTrigger>
 				</TabsList>
 
 				<TabsContent value="general">
@@ -164,6 +194,10 @@ export function OrgSettingsClient() {
 						onOrgUpdated={handleOrgUpdated}
 						org={org}
 					/>
+				</TabsContent>
+
+				<TabsContent value="domains">
+					<DomainsTab currentRole={currentRole} orgId={org.id} />
 				</TabsContent>
 			</Tabs>
 		</PageShell>
@@ -202,12 +236,7 @@ function PublisherHeader({
 								<span>@{page.slug}</span>
 								<span aria-hidden="true">·</span>
 								<span>Publisher settings</span>
-								{page.verified && (
-									<span className={`${TAG} h-6`}>
-										<Check aria-hidden="true" className="size-3" />
-										Verified
-									</span>
-								)}
+								{page.verified && <VerifiedTag domain={page.verifiedDomain} />}
 							</>
 						) : (
 							<span>Publisher settings · no public page linked yet</span>

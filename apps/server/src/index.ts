@@ -4,6 +4,7 @@ import { trackServer } from "@updatenight/analytics";
 import {
 	app as apiApp,
 	startAutoScrapeInServer,
+	startDomainRecheckInServer,
 	startNewsletterInServer,
 	startOutreachInServer,
 } from "@updatenight/api";
@@ -54,6 +55,9 @@ startAutoScrapeInServer().catch(console.error);
 startNewsletterInServer().catch(console.error);
 // Outreach send tick and daily finder, only when OUTREACH_SCHEDULER_ENABLED.
 startOutreachInServer().catch(console.error);
+// Verified domains read again, so a badge goes when its proof goes; on
+// unless DOMAIN_RECHECK_ENABLED is "false".
+startDomainRecheckInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],

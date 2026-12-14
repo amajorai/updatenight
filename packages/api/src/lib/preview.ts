@@ -56,7 +56,18 @@ async function lookupBeforeDeadline(hostname: string, deadline: number) {
 	}
 }
 
-export async function fetchPreview(value: string): Promise<string> {
+export interface PreviewOptions {
+	/** Content types the answer may have; HTML when not given. */
+	accept?: readonly string[];
+	/** Each host on the way, redirects too, must pass when given. */
+	allowHost?: (hostname: string) => boolean;
+}
+
+export async function fetchPreview(
+	value: string,
+	options: PreviewOptions = {}
+): Promise<string> {
+	const accept = options.accept ?? ["text/html"];
 	if (value.length > 2048) {
 		throw new Error("Preview URL too long");
 	}
@@ -71,6 +82,9 @@ export async function fetchPreview(value: string): Promise<string> {
 			throw new Error("Invalid preview URL");
 		}
 		const hostname = url.hostname.replace(/^\[|\]$/g, "");
+		if (options.allowHost && !options.allowHost(hostname.toLowerCase())) {
+			throw new Error("Preview destination is not allowed");
+		}
 		const addresses = isIP(hostname)
 			? [{ address: hostname, family: isIP(hostname) }]
 			: await lookupBeforeDeadline(hostname, deadline);
@@ -106,7 +120,10 @@ export async function fetchPreview(value: string): Promise<string> {
 				)(
 					url,
 					{
-						headers: { "User-Agent": "UpdateNight/1.0", Accept: "text/html" },
+						headers: {
+							"User-Agent": "UpdateNight/1.0",
+							Accept: accept.join(", "),
+						},
 						family: address.family,
 						lookup: (_host, _options, callback) =>
 							callback(null, address.address, address.family),
@@ -126,9 +143,11 @@ export async function fetchPreview(value: string): Promise<string> {
 						if (
 							status < 200 ||
 							status >= 300 ||
-							!(response.headers["content-type"] ?? "")
-								.toLowerCase()
-								.startsWith("text/html")
+							!accept.some((wanted) =>
+								(response.headers["content-type"] ?? "")
+									.toLowerCase()
+									.startsWith(wanted)
+							)
 						) {
 							response.destroy();
 							reject(new Error("Not an HTML preview"));

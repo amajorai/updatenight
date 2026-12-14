@@ -255,6 +255,23 @@ cron.post("/news-outlets", async (c) => {
 	}
 });
 
+// Reads the verified domains that are due again (the server does this by
+// itself every half hour); a domain whose proof is gone twice in a row loses
+// its Verified badge. `?limit=` caps the domains per call.
+cron.post("/domain-recheck", async (c) => {
+	const rawLimit = Number(c.req.query("limit") ?? "");
+	const limit =
+		Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 500) : 50;
+	await connectedDb();
+	const { liveDomainReaders, recheckDueDomains } = await import(
+		"../lib/domain-verify-store.ts"
+	);
+	return c.json({
+		ok: true,
+		...(await recheckDueDomains(liveDomainReaders(), limit)),
+	});
+});
+
 cron.post("/embed-backfill", async (c) => {
 	try {
 		const { connectMongo, Entry, embeddedEntryIds } = await import(
