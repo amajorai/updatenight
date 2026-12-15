@@ -93,6 +93,7 @@ export default async function ToolPage({
 					},
 					{
 						id: "request-update",
+						label: "Request update",
 						node: (
 							<ToolDetailClient
 								entryKind="tool"
@@ -103,6 +104,7 @@ export default async function ToolPage({
 					},
 					{
 						id: "share",
+						label: "Share",
 						node: (
 							<PageShare
 								count={{ kind: "tool", slug: entry.slug }}

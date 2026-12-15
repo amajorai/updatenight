@@ -71,6 +71,7 @@ export default async function McpPage({
 				actions={[
 					{
 						id: "share",
+						label: "Share",
 						node: (
 							<PageShare
 								count={{ kind: "mcp", slug: entry.slug }}

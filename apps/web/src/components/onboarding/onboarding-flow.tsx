@@ -8,8 +8,8 @@ import {
 	PRIMARY_ACTION,
 	SECONDARY_ACTION,
 } from "@/src/components/gallery/gallery-classes";
-import { PickLogo, PickTile } from "@/src/components/onboarding/pick-tile";
-import { PAGE_FRAME, PAGE_TOP } from "@/src/components/page-shell";
+import { PickTile } from "@/src/components/onboarding/pick-tile";
+import { PAGE_TOP } from "@/src/components/page-shell";
 import {
 	candidateKey,
 	FOR_YOU_PATH,
@@ -33,11 +33,8 @@ export interface OnboardingPool {
 	step: OnboardingStepId;
 }
 
-/** Tiles a step shows at once. Kept in step with STEP_TILES on the server. */
-const GRID_TILES = 18;
-
-/** How many picked logos the bar shows before "+N". */
-const STACK = 4;
+/** Calm 3x4 grid on desktop (2x6 on phones); server sends extra items for swaps. */
+const GRID_TILES = 12;
 
 /**
  * The tiles of a step: the first ones of the pool, each removed tile replaced
@@ -67,15 +64,15 @@ function gridSlots(
 
 function countLabel(count: number): string {
 	if (count === 0) {
-		return "No picks yet";
+		return "Tap a few to tune For you";
 	}
-	return count === 1 ? "1 pick" : `${count} picks`;
+	return count === 1 ? "1 selected" : `${count} selected`;
 }
 
 /**
- * The onboarding: up to three short grids of real tools, things to build
- * with and news sources. Tap to love, the cross to swap a tile, Continue or
- * Skip on every step, and the last one opens For you with the picks in it.
+ * Minimal onboarding: three calm grids of tools, building blocks and news
+ * sources. Tap to pick, Continue or Skip on every step, and the last one
+ * opens For you with the picks in it.
  */
 export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 	const router = useRouter();
@@ -102,8 +99,6 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 		() => new Set(library.picks.map(candidateKey)),
 		[library.picks]
 	);
-	// The server sends each step with enough candidates to refill the grid;
-	// when they run out, a removed tile leaves the grid one shorter.
 	const pool = current.items;
 	const slots = useMemo(() => gridSlots(pool, dropped), [pool, dropped]);
 
@@ -150,7 +145,6 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 			return;
 		}
 		setIndex(index + 1);
-		// The next step starts at the top with its question read out.
 		window.requestAnimationFrame(() => {
 			window.scrollTo({ top: 0 });
 			heading.current?.focus();
@@ -176,33 +170,31 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 	}
 
 	const count = library.picks.length;
-	const stack = library.picks.slice(-STACK).reverse();
 
 	return (
-		<div className={cn(PAGE_FRAME, PAGE_TOP, "pb-8")}>
-			<div className="flex items-center gap-4">
-				<ol aria-label="Steps" className="flex flex-1 items-center gap-1.5">
+		<div
+			className={cn("mx-auto w-full max-w-3xl px-4 sm:px-8", PAGE_TOP, "pb-10")}
+		>
+			<div className="flex items-center justify-between gap-4">
+				<ol aria-label="Steps" className="flex items-center gap-1.5">
 					{pools.map((each, at) => (
 						<li
 							aria-current={at === index ? "step" : undefined}
 							className={cn(
-								"h-1.5 max-w-24 flex-1 rounded-full transition-colors duration-300",
+								"h-1 w-10 rounded-full transition-colors duration-300 sm:w-14",
 								at <= index ? "bg-foreground" : "bg-frame-hover"
 							)}
 							key={each.step}
 						>
 							<span className="sr-only">
-								{STEP_COPY[each.step].title}
+								Step {at + 1} of {pools.length}: {STEP_COPY[each.step].title}
 								{at < index ? " (done)" : ""}
 							</span>
 						</li>
 					))}
 				</ol>
-				<p className="shrink-0 text-[13px] text-foreground/50 tabular-nums">
-					Step {index + 1} of {pools.length}
-				</p>
 				<button
-					className="h-9 shrink-0 cursor-pointer rounded-full px-3 text-[13.5px] text-foreground/60 outline-none transition-colors hover:bg-frame hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+					className="h-8 shrink-0 cursor-pointer rounded-full px-3 text-[13px] text-foreground/50 outline-none transition-colors hover:bg-frame hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 					disabled={leaving}
 					onClick={notNow}
 					type="button"
@@ -211,21 +203,21 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 				</button>
 			</div>
 
-			<div className="un-arrive mt-8 sm:mt-10" key={current.step}>
+			<div className="un-arrive mt-8 sm:mt-12" key={current.step}>
 				<h1
-					className="max-w-[20ch] font-medium text-[30px] text-foreground leading-[1.04] tracking-[-0.035em] outline-none sm:text-[40px]"
+					className="max-w-[18ch] font-display font-normal text-[36px] text-foreground leading-[0.98] tracking-[-0.02em] outline-none sm:text-[48px]"
 					ref={heading}
 					tabIndex={-1}
 				>
 					{copy.title}
 				</h1>
-				<p className="mt-3 max-w-[34rem] text-[15px] text-foreground/60 leading-relaxed sm:text-[16px]">
+				<p className="mt-2.5 max-w-md text-[15px] text-foreground/55 leading-relaxed">
 					{copy.lead}
 				</p>
 
 				<ul
 					aria-label={copy.title}
-					className="mt-7 grid grid-cols-2 gap-2 sm:mt-8 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6 min-[360px]:grid-cols-3"
+					className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4"
 					ref={grid}
 				>
 					{slots.map((candidate, slot) => {
@@ -250,32 +242,13 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 				</ul>
 			</div>
 
-			<div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 mt-6 lg:bottom-6">
-				<div
-					className={cn(
-						"flex items-center gap-2 rounded-full bg-frame p-1.5 pl-4 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.35)] sm:gap-3",
-						stack.length > 0 && "sm:pl-2"
-					)}
-				>
-					{stack.length > 0 && (
-						<span aria-hidden="true" className="hidden shrink-0 sm:flex">
-							{stack.map((pick, at) => (
-								<PickLogo
-									candidate={pick}
-									className={cn(
-										"size-8 rounded-full ring-2 ring-frame dark:ring-frame",
-										at > 0 && "-ml-2"
-									)}
-									key={candidateKey(pick)}
-								/>
-							))}
-						</span>
-					)}
+			<div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 mt-8 lg:bottom-6">
+				<div className="flex items-center gap-2 rounded-full bg-popover/95 p-1.5 pl-4 shadow-[0_14px_36px_-16px_rgb(0_0_0/0.3)] ring-1 ring-foreground/8 backdrop-blur-md sm:gap-3">
 					<p
 						aria-live="polite"
 						className={cn(
-							"min-w-0 flex-1 truncate text-[14px] tabular-nums",
-							count > 0 ? "font-medium text-foreground" : "text-foreground/55"
+							"min-w-0 flex-1 truncate text-[13.5px] tabular-nums",
+							count > 0 ? "font-medium text-foreground" : "text-foreground/50"
 						)}
 					>
 						{countLabel(count)}
@@ -283,7 +256,7 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 					<button
 						className={cn(
 							SECONDARY_ACTION,
-							"cursor-pointer bg-transparent px-3.5 sm:px-4"
+							"h-9 shrink-0 cursor-pointer bg-transparent px-3.5 text-[13.5px] text-foreground/60 hover:bg-frame hover:text-foreground"
 						)}
 						disabled={leaving}
 						onClick={onSkip}
@@ -292,7 +265,10 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 						Skip
 					</button>
 					<button
-						className={cn(PRIMARY_ACTION, "cursor-pointer px-4 sm:px-5")}
+						className={cn(
+							PRIMARY_ACTION,
+							"h-9 shrink-0 cursor-pointer px-4 text-[13.5px]"
+						)}
 						disabled={leaving}
 						onClick={onContinue}
 						type="button"
@@ -300,7 +276,7 @@ export function OnboardingFlow({ pools }: { pools: OnboardingPool[] }) {
 						{last ? "Show my feed" : "Continue"}
 						<ArrowRight
 							aria-hidden="true"
-							className="hidden size-4 min-[400px]:block"
+							className="hidden size-3.5 min-[400px]:block"
 						/>
 					</button>
 				</div>

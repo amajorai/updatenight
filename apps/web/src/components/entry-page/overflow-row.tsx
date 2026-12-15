@@ -18,6 +18,8 @@ import {
 
 export interface OverflowItem {
 	id: string;
+	/** The row's name in the phone drawer; else the control's own name. */
+	label?: string;
 	node: ReactNode;
 	/** Never folds into the menu (the main action, the save heart). */
 	pin?: boolean;
@@ -220,7 +222,11 @@ export function OverflowRow({
 						ref={panelRef}
 					>
 						{folds.map((item) => (
-							<div data-fold-id={item.id} key={item.id}>
+							<div
+								data-fold-id={item.id}
+								data-fold-label={item.label}
+								key={item.id}
+							>
 								{item.node}
 							</div>
 						))}

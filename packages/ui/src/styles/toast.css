@@ -93,11 +93,12 @@
 	background: color-mix(in oklch, var(--un-toast-success) 16%, transparent);
 }
 
+/* Error (a failed send, post or save): a solid red circle with a white "!". */
 [data-sonner-toaster]
 	[data-sonner-toast][data-styled="true"][data-type="error"]
 	[data-icon] {
-	color: var(--un-toast-error);
-	background: color-mix(in oklch, var(--un-toast-error) 14%, transparent);
+	color: #fff;
+	background: var(--un-toast-error);
 }
 
 [data-sonner-toaster] .sonner-loading-wrapper {

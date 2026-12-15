@@ -71,6 +71,7 @@ export default async function SkillPage({
 				actions={[
 					{
 						id: "share",
+						label: "Share",
 						node: (
 							<PageShare
 								count={{ kind: "skill", slug: entry.slug }}

@@ -27,7 +27,7 @@ describe("every mail renders", () => {
 			expect(email.html).toContain("Update Night");
 			// The shared layout: the mark, the serif and the footer.
 			expect(email.html).toContain(
-				"/brand-kit/icon/update-night-icon-yellow.png"
+				"/brand-kit/icon/update-night-icon-black.png"
 			);
 			expect(email.html).toContain("Instrument Serif");
 			expect(email.html).toContain("Reply to this email.");
@@ -84,7 +84,7 @@ describe("the mails other packages send", () => {
 		test(name, async () => {
 			const html = await render();
 			expect(html).toStartWith("<!DOCTYPE html");
-			expect(html).toContain("/brand-kit/icon/update-night-icon-yellow.png");
+			expect(html).toContain("/brand-kit/icon/update-night-icon-black.png");
 			expect(html).toContain(MAX_WIDTH);
 			// Every one of them goes to a list, so every one can be stopped.
 			expect(html).toMatch(WAY_OUT);

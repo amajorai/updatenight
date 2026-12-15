@@ -37,7 +37,9 @@ export function readFoldRows(stash: HTMLElement): FoldRow[] {
 		const control = box.querySelector<HTMLElement>("a[href], summary, button");
 		const id = box.dataset.foldId;
 		const label =
-			control?.getAttribute("aria-label") ?? control?.textContent?.trim();
+			box.dataset.foldLabel ||
+			control?.getAttribute("aria-label")?.trim() ||
+			control?.textContent?.trim();
 		if (!(control && id && label)) {
 			continue;
 		}

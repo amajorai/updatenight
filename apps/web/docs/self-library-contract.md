@@ -331,15 +331,15 @@ All props are exact. `?` marks an optional prop.
 { pools: { items: OnboardingCandidate[]; step: OnboardingStepId }[] }
 ```
 
-- Up to three steps, each a grid of 18 tiles.
+- Up to three steps, each a grid of 12 tiles.
 - A removed tile is replaced in its own place from the waiting pool, and focus
   stays in that place.
 - A tile whose logo fails to load is swapped the same way, without being
   recorded as dropped.
 - The header has step progress and "Not now". "Not now" skips the rest and
   opens For you.
-- A sticky bar has the picked logos, a live count ("No picks yet", "1 pick",
-  "N picks"), Skip and Continue. On the last step Continue reads "Show my
+- A sticky bar has a live count ("Tap a few to tune For you", "1 selected",
+  "N selected"), Skip and Continue. On the last step Continue reads "Show my
   feed".
 - The end goes to `/?sort=for-you` (For you). The old `/?sort=trending`
   now opens the Trending tab, or For you while Trending is hidden.
