@@ -1,4 +1,5 @@
 export { type LoadImageOptions, loadImage } from "./images";
+export { type PickOptions, pickSlides } from "./pick";
 export { hasPicture } from "./picture";
 export {
 	type CarouselOptions,

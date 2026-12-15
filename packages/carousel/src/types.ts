@@ -2,16 +2,19 @@
 // to these shapes and passes raw strings: every slide fits, clamps and
 // cleans its own text. Leave a field out when the data does not have it.
 //
-// Every tool and story slide shows a picture, the one its card on the site
-// shows. The pipeline leaves out an item without one (see `hasPicture`). A
-// slide without a picture still draws, as a safety net, with words only.
+// Every slide shows a picture. A tool shows the picture its card on the
+// site shows, else its maker's logo; a story its own picture, else its
+// outlet's logo; the end slide the Update Night mark. `pickSlides` leaves
+// out a tool or story with no picture at all (see `hasPicture`). A slide
+// without a picture still draws, as a safety net, with words only.
 // A picture is drawn whole, in its own shape: as wide as the text, or
 // smaller when it is too tall for the room the words leave. It is never
 // cropped, and nothing but the black ground is around it.
 //
-// The slides are black and white and show little: a picture, a title, one
-// line, a few points and a link. A field marked "not drawn" is accepted, so
-// a caller need not change, and is left off the slide.
+// The slides are black and white, pictures included (they are drawn in
+// greys), and show little: a picture, a title, one line, a few points and
+// a link. A field marked "not drawn" is accepted, so a caller need not
+// change, and is left off the slide. Everything stands on the bottom margin.
 //
 // There is no cover slide: a carousel opens on its first tool or story, so
 // every post has a face of its own. The first slide also shows the day (see
@@ -61,6 +64,8 @@ export interface NewsSlide {
 	category?: string;
 	/** The article's picture. */
 	image?: ImageData;
+	/** The outlet's logo (`outlet.logo`): the picture when there is no `image`. */
+	logo?: ImageData;
 	/** The first one is the line under the title when nothing else is given. */
 	points?: string[];
 	/** When the story was posted, as an ISO date or date and time. */
@@ -76,7 +81,7 @@ export interface NewsSlide {
 	whyItMatters?: string;
 }
 
-/** The last slide: where to read more and a follow line. */
+/** The last slide: the Update Night mark, where to read more and a follow line. */
 export interface EndSlide {
 	/** Replaces "Follow for a new update every day." */
 	followLine?: string;

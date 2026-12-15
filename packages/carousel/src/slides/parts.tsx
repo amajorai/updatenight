@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { FONT_FAMILY } from "../fonts";
 import { LOGO_DATA_URI } from "../logo";
+import { sizeOf } from "../picture";
 import { longDate } from "../text";
 import { GAP, INK, MARGIN, TYPE } from "../theme";
 import type { ImageData, SlidePlace } from "../types";
@@ -187,9 +188,15 @@ export function Foot({ left, place }: { left?: string; place: SlidePlace }) {
 const PICTURE_RADIUS = 14;
 
 /**
+ * Every picture is drawn in greys, so a whole carousel is black and white,
+ * as the site's mark is: no cover, logo or news picture brings its colour.
+ */
+export const MONO: CSSProperties = { filter: "grayscale(1)" };
+
+/**
  * A picture, whole and in its own shape: the caller gives the size it fits
  * in (see `fitPicture`), so nothing is cropped and nothing is put behind
- * it. The one place a slide has colour.
+ * it. It is drawn in greys (see `MONO`).
  */
 export function Picture({
 	height,
@@ -215,7 +222,7 @@ export function Picture({
 				alt=""
 				height={height}
 				src={src}
-				style={{ width, height, objectFit: "contain" }}
+				style={{ ...MONO, width, height, objectFit: "contain" }}
 				width={width}
 			/>
 		</div>
@@ -226,11 +233,18 @@ export function Picture({
 export const LOGO_TILE = { portrait: 280, square: 220 } as const;
 
 /**
- * A tool's picture when it has no cover: the maker's logo, whole, on a white
- * tile, so a dark mark with a clear background still shows.
+ * The picture when there is no cover or article picture: the maker's or the
+ * outlet's logo, whole, in greys, on a white tile, so a dark mark with a
+ * clear background still shows. A small logo, such as a 128 px icon, is
+ * blown up less, so it stays sharp.
  */
 export function LogoTile({ side, src }: { side: number; src: ImageData }) {
-	const inner = Math.round(side * 0.68);
+	const own = sizeOf(src);
+	const most = Math.round(side * 0.68);
+	const least = Math.round(side * 0.45);
+	const inner = own
+		? Math.max(least, Math.min(most, Math.max(own.width, own.height)))
+		: most;
 	return (
 		<div
 			style={{
@@ -249,7 +263,7 @@ export function LogoTile({ side, src }: { side: number; src: ImageData }) {
 				alt=""
 				height={inner}
 				src={src}
-				style={{ width: inner, height: inner, objectFit: "contain" }}
+				style={{ ...MONO, width: inner, height: inner, objectFit: "contain" }}
 				width={inner}
 			/>
 		</div>
