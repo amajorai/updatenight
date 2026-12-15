@@ -11,7 +11,7 @@ test("POLAR_SANDBOX picks the Polar server whatever NODE_ENV says", () => {
 });
 
 test("production keeps live Polar with the settings it has today", () => {
-	// DEPLOYMENT.md: NODE_ENV production and POLAR_SANDBOX false.
+	// Production runs with NODE_ENV production and POLAR_SANDBOX false.
 	expect(polarServer({ NODE_ENV: "production", POLAR_SANDBOX: "false" })).toBe(
 		"production"
 	);

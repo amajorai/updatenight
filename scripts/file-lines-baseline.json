@@ -1,7 +1,6 @@
 {
   "apps/web/public/sw.js": 1451,
   "apps/web/src/lib/offline/sw.test.ts": 1769,
-  "DEPLOYMENT.md": 730,
   "packages/api/src/routes/admin-deals.test.ts": 597,
   "packages/api/src/routes/admin-deals.ts": 634,
   "packages/api/src/routes/admin.ts": 1799,

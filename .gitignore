@@ -9,9 +9,25 @@ build
 *.tsbuildinfo
 .next
 
-# Environment variables
+# Environment variables: every env file at any depth; the templates stay
 .env
-.env*.local
+.env.*
+*.env
+!.env.example
+!**/.env.example
+!**/.env.local.example
+.dev.vars
+.dev.vars.*
+
+# Keys, credentials and database dumps
+*.pem
+*.key
+*.p12
+credentials*.json
+*.dump
+*.sql.gz
+*.archive.gz
+backups/
 
 # IDEs and editors
 .vscode/*

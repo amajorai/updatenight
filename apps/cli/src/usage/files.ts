@@ -14,7 +14,7 @@ export const UNKNOWN_PROJECT = "unknown";
 
 /**
  * The last part of a working folder's path, for example "updatenight" for
- * "/home/me/code/updatenight" or "D:\\Code\\updatenight". Logs written on
+ * "/home/me/code/updatenight" or "C:\\code\\updatenight". Logs written on
  * Windows and on Unix use different separators, so both are split on.
  */
 export const projectName = (cwd: unknown): string => {
