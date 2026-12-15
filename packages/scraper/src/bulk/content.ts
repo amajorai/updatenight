@@ -2,6 +2,11 @@ import { isPublicRepo } from "@updatenight/types/github-visibility";
 import { fetchPublicHtml } from "../component-libraries.ts";
 import { errorMessage } from "../error-text.ts";
 import {
+	type GithubApiDeps,
+	GithubApiRateLimitError,
+	githubJson,
+} from "./github-api.ts";
+import {
 	htmlToText,
 	isDeadLinkError,
 	looksParked,
@@ -24,7 +29,8 @@ const GITHUB_RESERVED = new Set([
 ]);
 const README_LIMIT = 6000;
 const PAGE_TEXT_LIMIT = 8000;
-const GITHUB_TIMEOUT_MS = 15_000;
+/** GitHub's message for a repo blocked or disabled for everyone. */
+const REPO_BLOCKED_RE = /access blocked|has been disabled|access disabled/i;
 /** The error of a GitHub link whose repo is not public. */
 export const PRIVATE_REPO_ERROR = "private repository";
 
@@ -50,16 +56,19 @@ export interface SourceContent {
 	image?: string;
 	meta: PageMeta;
 	readme?: string;
+	/**
+	 * Set when the page could not be read for a reason that lifts by
+	 * itself (the GitHub API rate limit): the row is put off, not failed.
+	 */
+	retryLater?: boolean;
 	state: ContentState;
 	text: string;
 	/** The URL the content came from, after redirects. */
 	url: string;
 }
 
-export interface ContentDeps {
-	fetch?: typeof fetch;
+export interface ContentDeps extends GithubApiDeps {
 	fetchHtml?: (url: string) => Promise<{ html: string; url: string }>;
-	githubToken?: string;
 }
 
 export function githubRepoOf(
@@ -74,28 +83,6 @@ export function githubRepoOf(
 
 export function githubSocialPreview(owner: string, repo: string): string {
 	return `https://opengraph.githubassets.com/1/${owner}/${repo}`;
-}
-
-async function githubJson(
-	path: string,
-	deps: ContentDeps
-): Promise<{ status: number; body: unknown }> {
-	const doFetch = deps.fetch ?? fetch;
-	const response = await doFetch(`https://api.github.com${path}`, {
-		headers: {
-			Accept: "application/vnd.github+json",
-			...(deps.githubToken
-				? { Authorization: `Bearer ${deps.githubToken}` }
-				: {}),
-			"User-Agent": "UpdateNightBot/1.0",
-		},
-		redirect: "follow",
-		signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
-	});
-	if (!response.ok) {
-		return { status: response.status, body: null };
-	}
-	return { status: response.status, body: await response.json() };
 }
 
 function githubRepoInfo(
@@ -153,13 +140,17 @@ async function fetchGithubContent(
 ): Promise<SourceContent> {
 	const url = `https://github.com/${owner}/${repo}`;
 	const repoAnswer = await githubJson(`/repos/${owner}/${repo}`, deps);
-	if (repoAnswer.status === 404 || repoAnswer.status === 451) {
+	const blocked =
+		repoAnswer.status === 403 && REPO_BLOCKED_RE.test(repoAnswer.message ?? "");
+	if ([404, 410, 451].includes(repoAnswer.status) || blocked) {
 		return {
 			state: "dead",
 			text: "",
 			meta: {},
 			url,
-			error: `GitHub API ${repoAnswer.status}`,
+			error: blocked
+				? `GitHub API 403: ${repoAnswer.message}`
+				: `GitHub API ${repoAnswer.status}`,
 		};
 	}
 	if (!repoAnswer.body) {
@@ -222,6 +213,9 @@ export async function fetchSourceContent(
 				meta: {},
 				url,
 				error: errorMessage(error),
+				...(error instanceof GithubApiRateLimitError
+					? { retryLater: true }
+					: {}),
 			};
 		}
 	}

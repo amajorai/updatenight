@@ -278,7 +278,12 @@ describe("news stage", () => {
 		});
 		expect(fake.RawSource.byId(leftOut)).toMatchObject({
 			attempts: 3,
-			failed: true,
+			failed: false,
+			processed: true,
+			triage: {
+				type: "skip",
+				skipReason: "the model gave no news answer (gave up after 3 tries)",
+			},
 			lastError: "news: no answer for this item",
 		});
 		expect(fake.RawSource.byId(broken)).toMatchObject({

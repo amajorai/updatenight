@@ -45,6 +45,16 @@ const SWEEPS: Record<
 	makers: runMakerBackfill,
 };
 
+/** `failures [--resolve]`: true with --resolve, false without. */
+export function parseFailuresArgs(argv: readonly string[]): boolean {
+	for (const flag of argv) {
+		if (flag !== "--resolve") {
+			throw new Error(`Unknown flag for failures: ${flag}`);
+		}
+	}
+	return argv.length > 0;
+}
+
 /** Runs `argv` when it is one of these commands; null for every other. */
 export async function runStandaloneCommand(
 	argv: readonly string[]
@@ -58,6 +68,15 @@ export async function runStandaloneCommand(
 		// The newsletter tick of the server, once (newsletter/command.ts).
 		const { runNewsletterCommand } = await import("../newsletter/command.ts");
 		return await runNewsletterCommand(rest);
+	}
+	if (command === "failures") {
+		// The failed rows of the bulk pipeline by cause (bulk/failures.ts).
+		const resolve = parseFailuresArgs(rest);
+		const { connectMongo, RawSource } = await import("@updatenight/db");
+		const { runFailures } = await import("./failures.ts");
+		await connectMongo();
+		await runFailures(RawSource, { resolve }, (line) => console.log(line));
+		return 0;
 	}
 	const sweep = Object.hasOwn(SWEEPS, command) ? SWEEPS[command] : undefined;
 	if (sweep) {

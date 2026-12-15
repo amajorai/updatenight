@@ -2,6 +2,7 @@ import type { PipelineCounts } from "@updatenight/types";
 import { errorMessage, errorText } from "../error-text.ts";
 import type { PipelineDeps } from "./deps.ts";
 import { MAX_ATTEMPTS } from "./deps.ts";
+import { classifyFailure, gaveUpFields } from "./failure-causes.ts";
 import { GITHUB_STARS_CHANNEL, type ShareKind } from "./shares.ts";
 
 export const BULK_KINDS = [
@@ -229,19 +230,31 @@ export interface AttemptedRow {
 	attempts?: number;
 }
 
-/** Records one failed attempt on a row; gives up after MAX_ATTEMPTS. */
+/**
+ * Records one failed attempt on a row; gives up after MAX_ATTEMPTS. A row
+ * that gives up on a cause of the item itself (unreadable page, no model
+ * answer, repo gone) is skipped with that reason; any other cause leaves
+ * it failed. The error is kept either way.
+ */
 export async function recordFailure(
 	deps: PipelineDeps,
 	row: AttemptedRow,
 	error: string
 ): Promise<boolean> {
 	const next = (row.attempts ?? 0) + 1;
-	const failed = next >= MAX_ATTEMPTS;
+	const gaveUp = next >= MAX_ATTEMPTS;
+	const skipReason = gaveUp ? classifyFailure(error).skipReason : null;
 	await deps.models.RawSource.updateOne(
 		{ _id: row._id },
-		{ $set: { attempts: next, lastError: error, failed } }
+		{
+			$set: {
+				attempts: next,
+				lastError: error,
+				...(skipReason ? gaveUpFields(skipReason) : { failed: gaveUp }),
+			},
+		}
 	);
-	return failed;
+	return gaveUp;
 }
 
 /**
