@@ -1,0 +1,114 @@
+import type { AlertType } from "@updatenight/types/alerts";
+
+/**
+ * What happened, as the alert code gets it. Every text in it comes from a
+ * member or an issue and is escaped or cut where it is sent, never here.
+ */
+export type AlertEvent =
+	| {
+			type: "reply";
+			actorName: string;
+			/** The reply's text. */
+			text: string;
+			/** The reply's own post id. */
+			postId: string;
+	  }
+	| {
+			type: "follow";
+			actorName: string;
+			/** The follower's public handle; null without a public profile. */
+			actorHandle: string | null;
+			/** The followed member's handle, for their followers list. */
+			ownHandle: string;
+	  }
+	| {
+			type: "following";
+			actorName: string;
+			text: string;
+			postId: string;
+	  }
+	| {
+			type: "digest";
+			subject: string;
+			slug: string;
+	  };
+
+/** One alert, ready for any channel. */
+export interface AlertMessage {
+	body: string;
+	/** A path on the web app, starting with "/". */
+	path: string;
+	/** Alerts with the same tag replace each other in the browser. */
+	tag: string;
+	title: string;
+	type: AlertType;
+}
+
+const SNIPPET_MAX = 140;
+const NAME_MAX = 60;
+const SPACES = /\s+/g;
+
+/** One line of at most `max` characters, with "..." when it was cut. */
+export function snippet(text: string, max: number = SNIPPET_MAX): string {
+	const line = text.replace(SPACES, " ").trim();
+	if (line.length <= max) {
+		return line;
+	}
+	return `${line.slice(0, max - 3).trimEnd()}...`;
+}
+
+function nameOf(name: string): string {
+	return snippet(name, NAME_MAX) || "Someone";
+}
+
+export function buildAlert(event: AlertEvent): AlertMessage {
+	switch (event.type) {
+		case "reply": {
+			const path = `/posts/${encodeURIComponent(event.postId)}`;
+			return {
+				body: snippet(event.text),
+				path,
+				tag: `reply-${event.postId}`,
+				title: `${nameOf(event.actorName)} replied to you`,
+				type: "reply",
+			};
+		}
+		case "follow": {
+			const path = event.actorHandle
+				? `/people/${encodeURIComponent(event.actorHandle)}`
+				: `/people/${encodeURIComponent(event.ownHandle)}/followers`;
+			return {
+				body: "See who follows you on Update Night.",
+				path,
+				tag: `follow-${event.actorHandle ?? "member"}`,
+				title: `${nameOf(event.actorName)} followed you`,
+				type: "follow",
+			};
+		}
+		case "following": {
+			const path = `/posts/${encodeURIComponent(event.postId)}`;
+			return {
+				body: snippet(event.text),
+				path,
+				tag: `post-${event.postId}`,
+				title: `${nameOf(event.actorName)} posted`,
+				type: "following",
+			};
+		}
+		default: {
+			const path = `/newsletter/${encodeURIComponent(event.slug)}`;
+			return {
+				body: snippet(event.subject),
+				path,
+				tag: `digest-${event.slug}`,
+				title: "A new Update Night digest is out",
+				type: "digest",
+			};
+		}
+	}
+}
+
+/** The full web address of an alert. */
+export function alertUrl(message: AlertMessage, siteUrl: string): string {
+	return `${siteUrl}${message.path}`;
+}

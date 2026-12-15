@@ -7,6 +7,7 @@ import { admin } from "./routes/admin.ts";
 import { adminMail } from "./routes/admin-mail.ts";
 import { adminOutreach } from "./routes/admin-outreach.ts";
 import { agent } from "./routes/agent.ts";
+import { alerts, telegramWebhook } from "./routes/alerts.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
 import { capabilities } from "./routes/capabilities.ts";
@@ -53,6 +54,8 @@ app.route("/sign-in-providers", signInProviders);
 // The newsletter pixel, tracked links, one-click unsubscribe and the
 // provider webhook: no session is read, and every opened email loads one.
 app.route("/newsletter", newsletterTracking);
+// Telegram's alert bot webhook: checked by its secret header, not a session.
+app.route("/alerts/telegram", telegramWebhook);
 
 app.use("*", async (c, next) => {
 	if (c.req.path.startsWith("/auth/")) {
@@ -114,11 +117,14 @@ app.route("/reports", reports);
 app.route("/usage", usage);
 // Progress posts from `un progress`: saved drafts, posted only on approve.
 app.route("/progress-drafts", progressDrafts);
+// Telegram and browser alerts; every route is a 404 while its switch is off.
+app.route("/alerts", alerts);
 app.route("/", share);
 // Follows of people and publishers, and their owners' stats.
 app.route("/", follows);
 app.route("/", seo);
 
+export { startAlertsInServer } from "./lib/alerts/server.ts";
 export { startAutoScrapeInServer } from "./lib/auto-scrape.ts";
 export { startDomainRecheckInServer } from "./lib/domain-recheck.ts";
 export { startNewsletterInServer } from "./lib/newsletter-scheduler.ts";

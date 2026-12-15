@@ -7,6 +7,9 @@
     ".": {
       "default": "./src/index.ts"
     },
+    "./alerts": {
+      "default": "./src/alerts.ts"
+    },
     "./agent": {
       "default": "./src/agent.ts"
     },

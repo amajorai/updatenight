@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { trackServer } from "@updatenight/analytics";
 import {
 	app as apiApp,
+	startAlertsInServer,
 	startAutoScrapeInServer,
 	startDomainRecheckInServer,
 	startNewsletterInServer,
@@ -74,6 +75,9 @@ startOutreachInServer().catch(console.error);
 // Verified domains read again, so a badge goes when its proof goes; on
 // unless DOMAIN_RECHECK_ENABLED is "false".
 startDomainRecheckInServer().catch(console.error);
+// Telegram and browser alerts, only when TELEGRAM_ALERTS_ENABLED or
+// WEB_PUSH_ENABLED is set with its keys: sets the bot webhook, checks digests.
+startAlertsInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	exclude: ["/api/auth/**"],

@@ -139,6 +139,19 @@ export const env = createEnv({
 		// Until then the outreach kill switch stays on and nothing is sent.
 		OUTREACH_SENDING_APPROVED: z.enum(["true", "false"]).optional(),
 
+		// Alerts (packages/api/src/lib/alerts/config.ts), all optional. Each
+		// channel is off unless its switch is exactly "true" and its keys are
+		// set; while both are off, /api/alerts answers 404 and the settings
+		// section is hidden.
+		TELEGRAM_ALERTS_ENABLED: z.enum(["true", "false"]).optional(),
+		TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
+		TELEGRAM_BOT_USERNAME: z.string().min(1).optional(),
+		TELEGRAM_WEBHOOK_SECRET: z.string().min(16).optional(),
+		WEB_PUSH_ENABLED: z.enum(["true", "false"]).optional(),
+		VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+		VAPID_PRIVATE_KEY: z.string().min(1).optional(),
+		VAPID_SUBJECT: z.string().min(1).optional(),
+
 		// Observability — optional
 		POSTHOG_KEY: z.string().optional(),
 		CRON_SECRET: z.string().min(1).optional(),
