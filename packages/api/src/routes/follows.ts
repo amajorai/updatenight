@@ -6,6 +6,7 @@ import {
 	type FollowTargetKind,
 } from "@updatenight/types";
 import { type Context, Hono } from "hono";
+import { alertNewFollower, fireAlert } from "../lib/alerts/events.ts";
 import {
 	countFollowers,
 	countFollowing,
@@ -25,6 +26,8 @@ import type { AppEnv } from "../types.ts";
 import { overWriteBudget, TOO_MANY_WRITES } from "./community-write-budget.ts";
 
 export interface FollowRouteDeps {
+	/** Tells a person about a new follower; off unless alerts are set up. */
+	alertFollower?: typeof alertNewFollower;
 	countFollowers: typeof countFollowers;
 	countFollowing: typeof countFollowing;
 	findTarget: typeof findFollowTarget;
@@ -41,6 +44,7 @@ export interface FollowRouteDeps {
 }
 
 const defaultDeps: FollowRouteDeps = {
+	alertFollower: alertNewFollower,
 	countFollowers,
 	countFollowing,
 	findTarget: findFollowTarget,
@@ -196,7 +200,19 @@ export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 		if (await deps.overBudget(user.id)) {
 			return c.json(TOO_MANY_WRITES, 429);
 		}
-		await (follow ? deps.follow : deps.unfollow)(target, user.id);
+		const changed = await (follow ? deps.follow : deps.unfollow)(
+			target,
+			user.id
+		);
+		if (follow && changed && target.ownerUserId && deps.alertFollower) {
+			fireAlert(
+				deps.alertFollower({
+					followerId: user.id,
+					ownHandle: target.key,
+					ownerUserId: target.ownerUserId,
+				})
+			);
+		}
 		return c.json(await state(target, user.id));
 	};
 	routes.put("/follows/:kind/:key", requireUserMiddleware(), change(true));

@@ -1359,7 +1359,6 @@ self.addEventListener("fetch", (event) => {
 	}
 	event.respondWith(respond(kind, event, url));
 });
-
 function handleMessage(data) {
 	if (data.type === "un:purge-user") {
 		return requestPurge("message");
@@ -1381,7 +1380,6 @@ function handleMessage(data) {
 	}
 	return null;
 }
-
 self.addEventListener("message", (event) => {
 	const data = event.data;
 	if (!data || typeof data.type !== "string") {
@@ -1408,7 +1406,6 @@ self.addEventListener("message", (event) => {
 			.then(() => offlineRefresh)
 	);
 });
-
 // Read by the unit tests only.
 self.__unServiceWorker = {
 	VERSION,
@@ -1447,3 +1444,8 @@ self.__unServiceWorker = {
 	warm,
 	getUserEpoch: () => userEpoch,
 };
+try {
+	self.importScripts?.("/sw-push.js"); // Alerts: public/sw-push.js
+} catch {
+	// A failed load must not stop the offline worker; it installs without alerts.
+}

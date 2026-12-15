@@ -7,6 +7,7 @@ import {
 } from "../routes/community-public-shapes.ts";
 import { LISTED, publicProfileOf } from "../routes/community-visibility.ts";
 import { overWriteBudget } from "../routes/community-write-budget.ts";
+import { alertNewPost, alertReply, fireAlert } from "./alerts/events.ts";
 import {
 	type NewPostInput,
 	type PostInput,
@@ -64,6 +65,8 @@ function ownPost(
 
 /** What a new post answers, read from the post or item it names. */
 interface ReplyPlace {
+	/** Who wrote the post answered; null under a news story or entry. */
+	parentAuthorId: string | null;
 	parentId: string | null;
 	rootId: string | null;
 	target: { itemId: string; itemType: ReplyTargetType } | null;
@@ -82,7 +85,12 @@ async function replyPlaceOf(
 		if (!(await threadItemOf(itemType, itemId))) {
 			throw new PostWriteError("not_found", "Not found.");
 		}
-		return { parentId: null, rootId: null, target: { itemId, itemType } };
+		return {
+			parentAuthorId: null,
+			parentId: null,
+			rootId: null,
+			target: { itemId, itemType },
+		};
 	}
 	if (!input.replyToId) {
 		return null;
@@ -93,8 +101,11 @@ async function replyPlaceOf(
 		status: "published",
 		deletedAt: null,
 	})
-		.select("_id rootId target")
-		.lean<Pick<CommunityPostRecord, "_id" | "rootId" | "target"> | null>();
+		.select("_id authorId rootId target")
+		.lean<Pick<
+			CommunityPostRecord,
+			"_id" | "authorId" | "rootId" | "target"
+		> | null>();
 	if (!parent) {
 		throw new PostWriteError("not_found", "Post not found.");
 	}
@@ -104,6 +115,7 @@ async function replyPlaceOf(
 		: null;
 	// A thread under an item has the item, not a post, at its root.
 	return {
+		parentAuthorId: parent.authorId,
 		parentId,
 		rootId: target ? null : (parent.rootId ?? parentId),
 		target,
@@ -158,7 +170,20 @@ export async function createCommunityPost(
 	});
 	await countUpTheThread(place?.parentId, 1);
 	const saved = post.toObject() as CommunityPostRecord;
-	return { id: saved._id.toString(), post: publicPost(saved, userId) };
+	const id = saved._id.toString();
+	const alert = {
+		actorId: userId,
+		actorName: profile.displayName,
+		postId: id,
+		text: input.body,
+	};
+	// The alerts go out after the answer; they never fail the post.
+	fireAlert(
+		place
+			? alertReply({ ...alert, parentAuthorId: place.parentAuthorId })
+			: alertNewPost(alert)
+	);
+	return { id, post: publicPost(saved, userId) };
 }
 
 /** One of the user's own posts, or null when it is not theirs or is gone. */

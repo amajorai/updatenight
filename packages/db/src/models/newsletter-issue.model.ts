@@ -115,6 +115,8 @@ const newsletterIssueSchema = new Schema(
 		lockUntil: { type: Date },
 		sendStartedAt: { type: Date },
 		sentAt: { type: Date },
+		// When the alerts about this issue went out (packages/api/src/lib/alerts).
+		alertsSentAt: { type: Date },
 		haltReason: { type: String },
 		// The admin that edited the words, when one did.
 		editedBy: { type: String },

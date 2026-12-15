@@ -182,6 +182,24 @@ Used for storing images and file assets. Create a bucket and API token at [dash.
 
 Enable public access on your R2 bucket and configure a custom domain or use the default `r2.dev` URL.
 
+### Alerts (Telegram and browser push)
+
+Members can get short alerts (replies, new followers, new posts from people they follow, a new digest) in a Telegram chat or as browser notifications. Each channel is off unless its switch is exactly `true` and its keys are set. While both are off, `/api/alerts` answers `404` and the account page shows no alerts section. The digest alert is offered only while `NEWSLETTER_PUBLIC_ENABLED` is `true`.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `TELEGRAM_ALERTS_ENABLED` | No | `true` turns Telegram alerts on |
+| `TELEGRAM_BOT_TOKEN` | No | The bot token from @BotFather (`/newbot`) |
+| `TELEGRAM_BOT_USERNAME` | No | The bot's username, without the `@` |
+| `TELEGRAM_WEBHOOK_SECRET` | No | 16 to 256 random characters of `A-Z`, `a-z`, `0-9`, `_` and `-`. Telegram (or the relay) sends it back in `X-Telegram-Bot-Api-Secret-Token` with every update |
+| `TELEGRAM_SET_WEBHOOK` | No | `1` makes the server point the bot's webhook at `BETTER_AUTH_URL` + `/api/alerts/telegram/webhook` on every start. Leave it unset when the bot's webhook belongs to the Telegram relay worker |
+| `WEB_PUSH_ENABLED` | No | `true` turns browser alerts on |
+| `VAPID_PUBLIC_KEY` | No | VAPID public key. Make the pair once with `bunx web-push generate-vapid-keys` |
+| `VAPID_PRIVATE_KEY` | No | VAPID private key of the same pair |
+| `VAPID_SUBJECT` | No | A `mailto:` or `https:` address the push services can reach |
+
+**Telegram alerts through the relay.** Sending alerts needs only the bot token, so the bot can stay with the Telegram relay worker (`TG_RELAY_URL`), which owns its webhook for the channel feed. Linking a chat (`/start <code>` and `/stop`) needs the bot's private messages: have the relay forward each `message` update unchanged to `BETTER_AUTH_URL` + `/api/alerts/telegram/webhook` with the header `X-Telegram-Bot-Api-Secret-Token` set to `TELEGRAM_WEBHOOK_SECRET`. The server sends its replies as calls of their own, so it does not matter what the relay answers Telegram. Set `TELEGRAM_SET_WEBHOOK=1` only for a bot used for alerts alone: moving the webhook cuts the relay's channel feed.
+
 ### Admin mail addresses (Cloudflare Email Routing)
 
 Lets each admin pick an address on the site's domain that Cloudflare forwards to their own inbox. Until the three Cloudflare values are set, the admin page and its link are hidden and `/api/admin/mail` answers 503.

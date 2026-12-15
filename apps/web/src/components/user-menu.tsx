@@ -35,6 +35,7 @@ import { ONBOARD_AGENT_LABEL } from "@/src/components/agent-onboarding/agent-onb
 import { accountIdentity, signOutLabel } from "@/src/lib/account-identity";
 import { ADS_ENABLED } from "@/src/lib/ads-flag";
 import { openAgentOnboarding } from "@/src/lib/agent-onboarding-events";
+import { dropPushOnSignOut } from "@/src/lib/alerts";
 import { authClient } from "@/src/lib/auth-client";
 import { resetItemReactions } from "@/src/lib/item-reactions";
 import { forgetLiveState } from "@/src/lib/live-state";
@@ -191,7 +192,9 @@ export function AccountMenu({
 
 	const handleSignOut = async () => {
 		// Pages and data kept for offline use belong to this visitor: they are
-		// deleted before the sign-out request and again after it.
+		// deleted before the sign-out request and again after it. This browser
+		// also stops getting the member's alerts.
+		await dropPushOnSignOut();
 		await purgeUserData();
 		const outcome = { signedOut: false };
 		try {

@@ -120,11 +120,14 @@ function getUsageBarClass(pct: number): string {
 }
 
 export function AccountClient({
+	alerts = null,
 	newsletter = null,
 	tokenUsage = null,
 	user,
 	usage,
 }: {
+	/** The Alerts panel; null while the server has alerts off. */
+	alerts?: ReactNode;
 	/** The Email panel; null while the newsletter is not public. */
 	newsletter?: ReactNode;
 	/** Token usage sharing; null when the API could not say. */
@@ -445,6 +448,8 @@ export function AccountClient({
 			</div>
 
 			{newsletter}
+
+			{alerts}
 
 			{tokenUsage && <TokenUsageSettings initial={tokenUsage} />}
 		</PageShell>
