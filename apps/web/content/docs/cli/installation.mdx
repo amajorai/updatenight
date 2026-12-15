@@ -1,23 +1,25 @@
 ---
 title: Installation
-description: Install the standalone Update Night CLI from GitHub Releases or build it with Bun.
+description: Install the Update Night CLI from npm, or run it from the repository with Bun.
 ---
 
-The `un` CLI is a Bun and OpenTUI terminal app. GitHub Releases provide standalone builds for Windows, macOS, and Linux.
+The `un` CLI is a Bun and OpenTUI terminal app. It runs on Windows, macOS and Linux.
 
-## Download a release
+## Install from npm
 
-Choose the asset for your system from the [latest CLI release](https://github.com/amajorai/updatenight/releases/latest):
+`un` needs [Bun](https://bun.sh) 1.2 or newer. Install Bun first, then the CLI with npm or Bun:
 
-| Platform | Asset |
-|----------|-------|
-| Linux x64 | `un-linux-x64.tar.gz` |
-| Linux ARM64 | `un-linux-arm64.tar.gz` |
-| macOS Apple silicon | `un-darwin-arm64.tar.gz` |
-| macOS Intel | `un-darwin-x64.tar.gz` |
-| Windows x64 | `un-windows-x64.zip` |
+~~~sh
+npm install -g updatenight-cli
+~~~
 
-On Linux or macOS, unpack the matching asset and move `un` into a directory on `PATH`. On Windows, extract `un.exe` into a directory on `PATH`.
+~~~sh
+bun add -g updatenight-cli
+~~~
+
+Both put the `un` command on your `PATH`. When you start `un` from npm without Bun installed, it tells you to install Bun.
+
+To update, run the same command again. To remove it, run `npm uninstall -g updatenight-cli` (or `bun remove -g updatenight-cli`).
 
 ## Build from source
 

@@ -12,7 +12,11 @@ import {
 	SECTION_TITLE,
 } from "@/src/components/gallery/gallery-classes";
 import { apiBase } from "@/src/lib/api-base";
-import type { MyUsage, UsageSettings } from "@/src/lib/usage";
+import {
+	CLI_INSTALL_COMMAND,
+	type MyUsage,
+	type UsageSettings,
+} from "@/src/lib/usage";
 
 const ROW = "flex items-start justify-between gap-6 py-3";
 const NOTE = "mt-0.5 text-[13.5px] text-muted-foreground";
@@ -50,10 +54,18 @@ function SettingRow({
 	);
 }
 
-function SyncCommand({ command }: { command: string }) {
+function SyncCommand({
+	className = "mt-3",
+	command,
+}: {
+	className?: string;
+	command: string;
+}) {
 	const [copied, setCopied] = useState(false);
 	return (
-		<div className="mt-3 flex items-center gap-2 rounded-xl bg-background py-1.5 pr-1.5 pl-4">
+		<div
+			className={`${className} flex items-center gap-2 rounded-xl bg-background py-1.5 pr-1.5 pl-4`}
+		>
 			<code className="min-w-0 flex-1 truncate font-mono text-[13.5px] text-foreground">
 				{command}
 			</code>
@@ -169,9 +181,18 @@ export function TokenUsageSettings({ initial }: { initial: MyUsage }) {
 			{hasProfile && settings.usageSharing && (
 				<div className="mt-2">
 					<p className="text-[14px] text-foreground">
-						Run this in a terminal to sync:
+						Sync from a terminal. The first time, install the{" "}
+						<Link
+							className="underline underline-offset-4"
+							href="/docs/cli/installation"
+						>
+							CLI
+						</Link>{" "}
+						and sign in:
 					</p>
-					<SyncCommand command={initial.command} />
+					<SyncCommand command={CLI_INSTALL_COMMAND} />
+					<SyncCommand className="mt-2" command="un login" />
+					<SyncCommand className="mt-2" command={initial.command} />
 					{initial.profile?.isPublic === false && (
 						<p className={NOTE}>
 							Your profile is private, so nobody else sees your usage.{" "}

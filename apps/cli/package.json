@@ -1,27 +1,54 @@
 {
 	"name": "updatenight-cli",
-	"version": "0.1.0",
-	"private": true,
+	"version": "0.2.0",
+	"description": "Update Night in your terminal: browse AI tools, track your coding token use, and post progress updates.",
+	"keywords": [
+		"updatenight",
+		"cli",
+		"ai",
+		"tokens",
+		"usage",
+		"claude-code",
+		"codex",
+		"gemini-cli"
+	],
+	"homepage": "https://updatenight.com/docs/cli",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/amajorai/updatenight.git",
+		"directory": "apps/cli"
+	},
+	"license": "SEE LICENSE IN LICENSE",
+	"author": "A Major Pte. Ltd.",
 	"type": "module",
 	"bin": {
-		"un": "./src/index.tsx"
+		"un": "bin/un.js"
+	},
+	"files": [
+		"bin/un.js",
+		"dist/un.js",
+		"README.md",
+		"LICENSE"
+	],
+	"engines": {
+		"bun": ">=1.2.0",
+		"node": ">=18"
 	},
 	"scripts": {
 		"build": "bun build --compile --minify --outfile dist/un src/index.tsx",
+		"bundle": "bun run scripts/bundle.ts",
 		"check": "ultracite check",
 		"check-types": "tsc --noEmit",
 		"dev": "bun run src/index.tsx",
-		"pack:npm": "bun run scripts/pack-npm.ts && bun run scripts/pack-npm-check.ts",
-		"publish:npm": "bun run pack:npm && npm publish ./dist/npm --access public",
+		"pack:check": "bun run scripts/pack-check.ts",
+		"prepack": "bun run scripts/bundle.ts && bun run scripts/pack-check.ts",
 		"verify:install": "bun run build && bun run scripts/install-e2e.ts",
 		"test": "bun run ../../scripts/run-workspace-tests.ts --cli"
 	},
 	"dependencies": {
 		"@opentui/core": "0.4.2",
 		"@opentui/react": "0.4.2",
-		"@updatenight/types": "workspace:*",
-		"react": "^19.2.0",
-		"zod": "catalog:"
+		"react": "^19.2.0"
 	},
 	"optionalDependencies": {
 		"@opentui/core-darwin-arm64": "0.4.2",
@@ -37,6 +64,11 @@
 		"@types/bun": "catalog:",
 		"@types/react": "^19.2.0",
 		"@updatenight/config": "workspace:*",
-		"typescript": "^6"
+		"@updatenight/types": "workspace:*",
+		"typescript": "^6",
+		"zod": "catalog:"
+	},
+	"publishConfig": {
+		"access": "public"
 	}
 }

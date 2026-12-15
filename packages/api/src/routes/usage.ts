@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { usageSyncEnabled } from "@updatenight/config/usage";
 import type { BuilderProfileRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
 import { serverSiteUrl } from "@updatenight/env/site";
@@ -109,6 +110,16 @@ async function overBudget(userId: string): Promise<boolean> {
 }
 
 const usage = new Hono<AppEnv>();
+
+// While the switch (USAGE_SYNC_ENABLED, packages/config/src/usage.ts) is off
+// every usage route answers 404, as a route that does not exist would, and
+// nothing behind it runs.
+usage.use("*", async (c, next) => {
+	if (!usageSyncEnabled(process.env)) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	await next();
+});
 
 // A sync replaces the stored rows of every day it sends. Sharing is checked
 // before the body, so a CLI with sharing off learns what to do first.

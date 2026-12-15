@@ -1,27 +1,50 @@
 # Update Night CLI
 
-The Bun based `un` CLI browses the Update Night catalog with an OpenTUI terminal interface and scriptable commands.
+`un` brings [Update Night](https://updatenight.com) to your terminal: browse AI tools, skills and MCP servers, total your AI coding token use, and post progress updates.
 
-## Run from the repository
+## Install
 
-Install the repository dependencies, then start the CLI:
+`un` runs on [Bun](https://bun.sh) 1.2 or newer. Install Bun first, then the CLI with npm or Bun:
 
 ~~~sh
-bun install
-cd apps/cli
-bun run dev
+npm install -g updatenight-cli
+# or
+bun add -g updatenight-cli
 ~~~
 
-To build a local executable:
+Check it works, then sign in:
 
 ~~~sh
-bun run build
+un --help
+un login
 ~~~
 
-To run the compiled CLI against a local fixture API and verify file installation end to end:
+## Token usage
+
+`un usage` reads the Claude Code, Codex and Gemini CLI logs on this computer and totals tokens and cost per day, tool, model and project, like ccusage. It sends nothing.
 
 ~~~sh
-bun run verify:install
+un usage                 # the last 30 days
+un usage --days 7 --by model
+un usage --json
+~~~
+
+To show your usage on your Update Night profile and the leaderboard, turn on usage sharing at https://updatenight.com/account#token-usage, then run:
+
+~~~sh
+un usage --sync
+~~~
+
+A sync sends only day totals: tokens, cost, tool, model and the project folder name. Prompts, code, file contents and paths never leave your computer. Turning sharing off deletes the synced days.
+
+## Progress posts
+
+`un progress` drafts a short progress post from your recent commits in this folder and your token use. You read the draft first; it posts only when you say yes.
+
+~~~sh
+un progress              # today
+un progress --days 3 --save
+un progress review       # post or discard saved drafts
 ~~~
 
 ## Commands
@@ -68,7 +91,7 @@ Kinds are `tool`, `skill`, `mcp`, `component-library`, and `component`. Use eith
 
 ## GitHub catalog workflow
 
-The canonical public catalog source is `catalog-store/manifest.json` in the Update Night repository. Create an entry with `un catalog init`, validate it with `un catalog validate`, and submit it for review with `un catalog publish --draft`. The publish command uses Git and GitHub CLI; add-ons such as installable files are authored in the manifest. See the [catalog authoring guide](../../apps/web/content/docs/cli/catalog.mdx).
+The canonical public catalog source is `catalog-store/manifest.json` in the Update Night repository. Create an entry with `un catalog init`, validate it with `un catalog validate`, and submit it for review with `un catalog publish --draft`. The publish command uses Git and GitHub CLI; add-ons such as installable files are authored in the manifest. See the [catalog authoring guide](https://updatenight.com/docs/cli/catalog).
 
 The Search tab uses text search when signed out and semantic search when signed in. Headless `un search` always uses text search so it can be used in scripts.
 
@@ -83,4 +106,17 @@ Run `un login` to authorize in a browser. The token is saved in:
 
 The CLI keeps the config file and its directory private to your user account: owner-only permissions on Unix, and access for your account alone on Windows. It replaces the file in one step when it saves, and it refuses to read or write through a symbolic link. Run `un logout` to clear the saved token.
 
-See the [CLI documentation](https://app.updatenight.com/docs/cli) for installation, command, and configuration details.
+See the [CLI documentation](https://updatenight.com/docs/cli) for installation, command, and configuration details.
+
+## Develop
+
+In the Update Night repository:
+
+~~~sh
+bun install
+cd apps/cli
+bun run dev              # run from source
+bun run build            # a standalone executable in dist/un
+bun run verify:install   # the compiled CLI against a local fixture API
+npm pack                 # the npm package (bundles dist/un.js and checks it first)
+~~~
