@@ -151,7 +151,7 @@ export function PostMenu({
 					<DropDrawerSeparator />
 					{mine ? (
 						<DropDrawerItem
-							onClick={() => setDeleting(true)}
+							afterClose={() => setDeleting(true)}
 							variant="destructive"
 						>
 							<Trash2 aria-hidden="true" />
@@ -159,11 +159,9 @@ export function PostMenu({
 						</DropDrawerItem>
 					) : (
 						<DropDrawerItem
+							afterClose={() => setReporting(true)}
 							data-report-item=""
-							onClick={() => {
-								setEverReported(true);
-								setReporting(true);
-							}}
+							onClick={() => setEverReported(true)}
 							variant="destructive"
 						>
 							<Flag aria-hidden="true" />

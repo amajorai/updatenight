@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { cn } from "@updatenight/ui/lib/utils";
 import { MoreHorizontal } from "lucide-react";
 import {
@@ -10,6 +11,10 @@ import {
 	useRef,
 	useState,
 } from "react";
+import {
+	MORE_BUTTON,
+	OverflowDrawer,
+} from "@/src/components/entry-page/overflow-drawer";
 
 export interface OverflowItem {
 	id: string;
@@ -73,7 +78,8 @@ function folded(
 /**
  * A row of actions that never wraps: what does not fit the width folds into
  * a "…" menu at the end, and comes back out when there is room again. Items
- * keep their order; the last unpinned ones fold first.
+ * keep their order; the last unpinned ones fold first. On phones the menu is
+ * a bottom drawer (see OverflowDrawer).
  */
 export function OverflowRow({
 	className,
@@ -88,7 +94,10 @@ export function OverflowRow({
 	const panelRef = useRef<HTMLDivElement>(null);
 	const widths = useRef(new Map<string, number>());
 	const [hidden, setHidden] = useState<Set<string>>(() => new Set());
-	const [open, setOpen] = useState(false);
+	const phone = useIsPhone();
+	const [menuOpen, setOpen] = useState(false);
+	// The dropdown is for 640px up; on phones the drawer keeps its own state.
+	const open = menuOpen && !phone;
 	const ids = items.map((i) => i.id).join("|");
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: ids stands for items
@@ -175,35 +184,45 @@ export function OverflowRow({
 			</div>
 			{folds.length > 0 && (
 				<div className="relative shrink-0" ref={menuRef}>
-					<button
-						aria-expanded={open}
-						aria-haspopup="true"
-						aria-label="More actions"
-						className={cn(
-							"inline-flex size-10 items-center justify-center rounded-full bg-frame text-foreground outline-none transition-colors hover:bg-frame-hover focus-visible:ring-2 focus-visible:ring-ring",
-							open && "bg-frame-hover"
-						)}
-						onClick={() => setOpen((o) => !o)}
-						type="button"
-					>
-						<MoreHorizontal aria-hidden="true" className="size-4" />
-					</button>
+					{phone ? (
+						<OverflowDrawer stash={panelRef} />
+					) : (
+						<button
+							aria-expanded={open}
+							aria-haspopup="true"
+							aria-label="More actions"
+							className={cn(MORE_BUTTON, open && "bg-frame-hover")}
+							onClick={() => setOpen((o) => !o)}
+							type="button"
+						>
+							<MoreHorizontal aria-hidden="true" className="size-4" />
+						</button>
+					)}
 					{/* Kept mounted while closed, so a dialog an item opened (Request
-					    update) stays open after the menu closes. */}
+					    update) stays open after the menu closes. On phones it is
+					    out of sight and the drawer's rows press its controls; the
+					    share sheet is fixed to the screen, so it is not clipped. */}
 					<div
 						className={cn(
 							// z-50, over the phone tab bar (z-40), so the share sheet
-							// that opens from inside the menu covers it too.
-							"absolute top-full right-0 z-50 mt-2 flex min-w-52 flex-col gap-0.5 rounded-2xl bg-popover p-1.5 text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)] ring-1 ring-foreground/5",
-							"[&>div>a:hover]:bg-frame [&>div>a]:w-full [&>div>a]:justify-start [&>div>a]:bg-transparent",
-							"[&>div>button:hover]:bg-frame [&>div>button]:w-full [&>div>button]:justify-start [&>div>button]:bg-transparent",
-							"[&>div>details>summary:hover]:bg-frame [&>div>details>summary]:w-full [&>div>details>summary]:justify-start [&>div>details>summary]:bg-transparent [&>div>details]:block",
-							!open && "hidden"
+							// that opens from it covers the bar too.
+							phone
+								? "relative z-50 size-0 overflow-hidden"
+								: [
+										"absolute top-full right-0 z-50 mt-2 flex min-w-52 flex-col gap-0.5 rounded-2xl bg-popover p-1.5 text-popover-foreground shadow-[0_12px_40px_-12px_rgb(0_0_0/0.35)] ring-1 ring-foreground/5",
+										"[&>div>a:hover]:bg-frame [&>div>a]:w-full [&>div>a]:justify-start [&>div>a]:bg-transparent",
+										"[&>div>button:hover]:bg-frame [&>div>button]:w-full [&>div>button]:justify-start [&>div>button]:bg-transparent",
+										"[&>div>details>summary:hover]:bg-frame [&>div>details>summary]:w-full [&>div>details>summary]:justify-start [&>div>details>summary]:bg-transparent [&>div>details]:block",
+										!open && "hidden",
+									]
 						)}
+						data-overflow-stash={phone ? "" : undefined}
 						ref={panelRef}
 					>
 						{folds.map((item) => (
-							<div key={item.id}>{item.node}</div>
+							<div data-fold-id={item.id} key={item.id}>
+								{item.node}
+							</div>
 						))}
 					</div>
 				</div>

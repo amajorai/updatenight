@@ -3,6 +3,7 @@
 import { FLOAT_BOTTOM } from "@updatenight/ui/lib/floating-sheet";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Ellipsis, Image as ImageIcon, Share2, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -118,8 +119,19 @@ export function ShareMenu({
 	triggerClassName?: string;
 	className?: string;
 }) {
+	const pathname = usePathname();
+	const shownAt = useRef(pathname);
 	const [open, setOpen] = useState(defaultOpen);
 	const root = useRef<HTMLDetailsElement>(null);
+
+	// A new page (a link, Back or Forward) closes the sheet, so it never stays
+	// up over a page it was not opened on.
+	useEffect(() => {
+		if (shownAt.current !== pathname) {
+			shownAt.current = pathname;
+			setOpen(false);
+		}
+	}, [pathname]);
 
 	useEffect(() => {
 		if (!open) {

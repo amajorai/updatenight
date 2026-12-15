@@ -40,18 +40,30 @@ const SURFACE =
 
 /**
  * Clicks an entry action. On a phone the narrow action row folds Request
- * update and Share into its "More actions" menu, so that opens first.
+ * update and Share into its "More actions" menu, so that opens first. On a
+ * phone that menu is a drawer with a row per action, which slides away
+ * before the action's own sheet or dialog opens.
  */
 async function clickEntryAction(page, selector, text) {
 	const target = page.locator(`${selector}:visible`, { hasText: text });
-	if ((await target.count()) === 0) {
-		await page
-			.getByRole("button", { name: "More actions" })
-			.locator("visible=true")
-			.first()
-			.click();
+	if ((await target.count()) > 0) {
+		await target.first().click();
+		return;
 	}
-	await target.first().click();
+	await page
+		.getByRole("button", { exact: true, name: "More actions" })
+		.locator("visible=true")
+		.first()
+		.click();
+	await page
+		.locator(`[data-slot=drop-drawer-item]:visible, ${selector}:visible`, {
+			hasText: text,
+		})
+		.first()
+		.click();
+	await page
+		.locator('[data-slot=drawer-content][aria-label="More actions"]')
+		.waitFor({ state: "detached" });
 }
 
 const CASES = [

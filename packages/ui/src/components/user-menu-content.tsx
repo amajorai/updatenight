@@ -34,6 +34,8 @@ export type UserMenuItem<THref extends string> = {
 
 /** How a menu row navigates: a router link to render as, or a click handler. */
 export interface UserMenuLinkProps {
+	/** Runs once the menu has closed: for a row that opens a dialog. */
+	afterClose?: () => void;
 	onClick?: () => void;
 	render?: ReactElement;
 }
@@ -46,7 +48,7 @@ function rowProps<THref extends string>(
 	linkProps: (href: THref) => UserMenuLinkProps
 ): UserMenuLinkProps {
 	if (item.onSelect) {
-		return { onClick: item.onSelect };
+		return { afterClose: item.onSelect };
 	}
 	if (item.external) {
 		return {

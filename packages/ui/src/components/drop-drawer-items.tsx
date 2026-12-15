@@ -9,6 +9,7 @@ import {
 	pickData,
 	plainClass,
 	SubContext,
+	useAfterMenuClose,
 	useDrawerMenu,
 	useOnPage,
 } from "@updatenight/ui/components/drop-drawer-shared";
@@ -42,6 +43,7 @@ import {
 /** The rows of a DropDrawer: menu items from 640px up, drawer rows on phones. */
 
 function DropDrawerItem({
+	afterClose,
 	closeOnClick = true,
 	label: _label,
 	nativeButton: _nativeButton,
@@ -49,13 +51,22 @@ function DropDrawerItem({
 	...props
 }: ItemProps) {
 	const menu = useDrawerMenu();
+	const afterMenuClose = useAfterMenuClose();
+	const activate = (event: MouseEvent<HTMLElement>) => {
+		(onClick as ((event: MouseEvent<HTMLElement>) => void) | undefined)?.(
+			event
+		);
+		if (afterClose) {
+			afterMenuClose(afterClose);
+		}
+	};
 	if (!menu) {
 		return (
 			<DropdownMenuItem
 				closeOnClick={closeOnClick}
 				label={_label}
 				nativeButton={_nativeButton}
-				onClick={onClick}
+				onClick={onClick || afterClose ? activate : undefined}
 				{...props}
 			/>
 		);
@@ -64,7 +75,7 @@ function DropDrawerItem({
 		<PhoneRow
 			closeOnClick={closeOnClick}
 			data-slot="drop-drawer-item"
-			onActivate={onClick as (event: MouseEvent<HTMLElement>) => void}
+			onActivate={activate}
 			{...props}
 		/>
 	);

@@ -104,8 +104,13 @@
 			opacity 150ms ease-out;
 	}
 	/* Hover is a lighter version of the same shape; the current page keeps it
-	   at full strength. */
-	.rail-row:hover::before,
+	   at full strength. Only where there is a real pointer: on a touch screen
+	   (an iPad) a hover style can make the first tap only hover. */
+	@media (hover: hover) {
+		.rail-row:hover::before {
+			opacity: 0.6;
+		}
+	}
 	.rail-row:focus-visible::before {
 		opacity: 0.6;
 	}

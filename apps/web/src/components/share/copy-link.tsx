@@ -72,7 +72,11 @@ export function CopyLink({
 	return (
 		<div
 			className={cn(
-				"relative flex items-center gap-2 overflow-hidden border border-dashed transition-colors duration-200",
+				// It clips the sweep line, so in a scrolling column (the phone share
+				// sheet) it could be squashed under the button's height: min-h-fit
+				// keeps its height, min-w-0 lets a long address truncate instead of
+				// pushing Copy out.
+				"relative flex min-h-fit min-w-0 items-center gap-2 overflow-hidden border border-dashed transition-colors duration-200",
 				lg ? "rounded-2xl py-2 pr-2 pl-4" : "rounded-xl py-1.5 pr-1.5 pl-3",
 				FIELD[tone][copied ? "copied" : "rest"],
 				className
