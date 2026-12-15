@@ -29,7 +29,7 @@ describe("a signed-out visitor comes back to the page they asked for", () => {
 	test("the private pages are found", () => {
 		const files = guards.map((guard) => guard.file.replaceAll("\\", "/"));
 		expect(files).toContain("account/layout.tsx");
-		expect(files).toContain("profile/page.tsx");
+		expect(files).toContain("people/[handle]/page.tsx");
 		expect(files).toContain("admin/layout.tsx");
 	});
 

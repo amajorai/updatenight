@@ -205,6 +205,12 @@ export interface BuilderPortfolioResult {
 }
 
 export interface PublicPersonResult {
+	/** How many projects, posts and replies each tab holds in all. */
+	counts: { posts: number; projects: number; replies: number };
+	/** The account picture, null when there is none. */
+	image: string | null;
+	/** The viewer's own page: then it shows even while hidden. */
+	own: boolean;
 	posts: CommunityPost[];
 	profile: PublicBuilderProfile;
 	projects: ShowcaseProject[];

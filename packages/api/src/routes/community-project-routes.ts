@@ -92,9 +92,14 @@ community.get("/projects/:projectId", async (c) => {
 	}
 
 	const { ShowcaseProject } = await import("@updatenight/db");
+	// The owner also opens their own work while their profile is hidden.
+	const viewerId = c.get("user")?.id;
+	const shown = viewerId
+		? { $or: [LISTED, { ownerId: viewerId, status: "published" }] }
+		: LISTED;
 	const project = await ShowcaseProject.findOne({
 		_id: projectId,
-		...LISTED,
+		...shown,
 	}).lean<ShowcaseProjectRecord | null>();
 	if (!project) {
 		return c.json({ error: "Project not found." }, 404);

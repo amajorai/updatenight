@@ -17,7 +17,6 @@ import {
 	BookMarked,
 	BookOpen,
 	Bot,
-	BriefcaseBusiness,
 	Building2,
 	Ellipsis,
 	Gift,
@@ -84,12 +83,9 @@ export function menuSections(
 	if (variant === "avatar") {
 		own.push({ href: "/ai", icon: MessageSquare, label: "AI chat" });
 	}
+	// Your page (Profile) holds your projects too, so there is no row of its
+	// own for them.
 	own.push(
-		{
-			href: "/portfolio",
-			icon: BriefcaseBusiness,
-			label: placeName("/portfolio"),
-		},
 		// Followers and the views of your posts over time.
 		{
 			href: "/portfolio/stats",

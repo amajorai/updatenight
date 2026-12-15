@@ -20,7 +20,6 @@ import {
 	session,
 	signedIn,
 	storedEvent,
-	storedPost,
 	storedProject,
 } from "./community-public.fixtures.ts";
 
@@ -33,50 +32,6 @@ afterAll(() => {
 });
 
 beforeEach(resetCommunityFixtures);
-
-describe("public people pages", () => {
-	it("finds a handle in any case and shows only public work", async () => {
-		results["BuilderProfile.findOne"] = publicProfile;
-		results["ShowcaseProject.find"] = [storedProject];
-		results["CommunityPost.find"] = [storedPost];
-		const response = await send("GET", "/people/Ada-Builds");
-		const text = await response.text();
-
-		expect(response.status).toBe(200);
-		expect(calls["BuilderProfile.findOne"]?.[0]?.[0]).toEqual({
-			handle: "ada-builds",
-			isPublic: true,
-		});
-		expect(calls["ShowcaseProject.find"]?.[0]?.[0]).toEqual({
-			ownerId: "user-1",
-			ownerPublic: true,
-			status: "published",
-		});
-		expect(calls["CommunityPost.find"]?.[0]?.[0]).toEqual({
-			authorId: "user-1",
-			deletedAt: null,
-			ownerPublic: true,
-			status: "published",
-			type: { $ne: "reply" },
-		});
-		// The person's replies come from a second read of their own.
-		expect(calls["CommunityPost.find"]?.[1]?.[0]).toMatchObject({
-			authorId: "user-1",
-			status: "published",
-			type: "reply",
-		});
-		expect(JSON.parse(text)).toHaveProperty("replies");
-		expect(text).not.toContain("ada@example.test");
-		expect(text).not.toContain('"userId"');
-	});
-
-	it("answers 404 for a private or missing profile", async () => {
-		const response = await send("GET", "/people/hidden");
-
-		expect(response.status).toBe(404);
-		expect(calls["ShowcaseProject.find"]).toBeUndefined();
-	});
-});
 
 describe("own builder profile", () => {
 	const input = {

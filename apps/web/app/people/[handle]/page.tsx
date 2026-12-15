@@ -1,29 +1,43 @@
 import type { FollowState, PublicPersonResult } from "@updatenight/types";
-import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
-import { ArrowUpRight, Globe2, Sparkles } from "lucide-react";
+import { UserAvatar } from "@updatenight/ui/components/user-avatar";
+import { ArrowUpRight, Globe2, Lock, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import type { ReactNode } from "react";
 import { cache } from "react";
 import { EmptyState } from "@/src/components/community/empty-state";
 import { CARD, CARD_TEXT } from "@/src/components/community/home-rail-parts";
-import { PostBody } from "@/src/components/community/post-body";
+import {
+	AddProjectTile,
+	EditProfileButton,
+	MakePublicButton,
+} from "@/src/components/community/person/person-actions";
+import { PersonPosts } from "@/src/components/community/person/person-posts";
+import { PersonSheets } from "@/src/components/community/person/person-sheets";
+import { PersonTabs } from "@/src/components/community/person/person-tabs";
 import { ProjectCard } from "@/src/components/community/project-card";
 import { ProfileReplies } from "@/src/components/community/thread/profile-replies";
-import { postPath } from "@/src/components/community/thread/thread-model";
+import type { ThreadViewer } from "@/src/components/community/thread/thread-post";
 import { FollowBar } from "@/src/components/follows/follow-bar";
 import {
-	QUIET_LINK,
-	RULED,
 	SECONDARY_ACTION,
 	SECTION_TITLE,
 	TAG,
 } from "@/src/components/gallery/gallery-classes";
 import { NetworkLayout } from "@/src/components/network-layout";
 import { PageShare } from "@/src/components/share/page-share";
-import { TimeAgo } from "@/src/components/time-ago";
 import { UsageCard } from "@/src/components/usage/usage-card";
+import { getServerSession } from "@/src/lib/auth-server";
 import { followApiPath } from "@/src/lib/follows";
+import { getOwnProfile } from "@/src/lib/own-profile";
+import {
+	OWN_DRAFT_HANDLE,
+	type PersonTab,
+	personPagePath,
+	personSheetOf,
+	personTabOf,
+	suggestHandle,
+} from "@/src/lib/person-page";
 import { serverFetch } from "@/src/lib/server-api";
 import { personShareSubject } from "@/src/lib/share/subjects";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
@@ -33,6 +47,7 @@ import { hasUsage, type PublicUsage } from "@/src/lib/usage";
 import { isUsageSyncOn } from "@/src/lib/usage-server";
 
 type PersonParams = Promise<{ handle: string }>;
+type PersonSearch = Promise<Record<string, string | string[] | undefined>>;
 
 /** One read per visit: the tab title and the page share it. */
 const getPerson = cache(
@@ -54,6 +69,9 @@ export async function generateMetadata({
 	params: PersonParams;
 }): Promise<Metadata> {
 	const { handle } = await params;
+	if (handle === OWN_DRAFT_HANDLE) {
+		return { robots: NO_INDEX, title: "Your page" };
+	}
 	const person = await getPerson(handle);
 	return {
 		robots: NO_INDEX,
@@ -87,12 +105,189 @@ async function getFollows(handle: string): Promise<FollowState | null> {
 	}
 }
 
+/** The quiet mark of a page only its owner can see. */
+function OnlyYouTag() {
+	return (
+		<span className={TAG}>
+			<Lock aria-hidden="true" className="size-3" />
+			Only you can see this
+		</span>
+	);
+}
+
+/** The picture, name and handle at the top of a person's page. */
+function PersonHeader({
+	action,
+	handle,
+	image,
+	name,
+}: {
+	action?: ReactNode;
+	handle: string | null;
+	image: string | null;
+	name: string;
+}) {
+	return (
+		<header className="flex min-w-0 items-start gap-5">
+			<UserAvatar
+				className="size-16 shrink-0 rounded-[18px] sm:size-[72px]"
+				image={image}
+				name={name}
+			/>
+			<div className="min-w-0">
+				<h1 className="break-words font-display font-normal text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[60px]">
+					{name}
+				</h1>
+				{handle && (
+					<p className="mt-2 text-[14px] text-foreground/45">@{handle}</p>
+				)}
+			</div>
+			{action}
+		</header>
+	);
+}
+
+/**
+ * Your own page before you have a profile: your picture and name, and the
+ * Edit sheet to make one, with a handle filled in.
+ */
+async function DraftPage({ search }: { search: Awaited<PersonSearch> }) {
+	const session = await getServerSession();
+	if (!session) {
+		redirect(`/login?redirect=${encodeURIComponent("/people/me")}`);
+	}
+	const own = await getOwnProfile();
+	if (own) {
+		redirect(
+			personPagePath(own.handle, {
+				sheet: personSheetOf(search.sheet),
+				tab: personTabOf(search.tab),
+			})
+		);
+	}
+	const name = session.user.name || "Builder";
+	return (
+		<NetworkLayout active="talent">
+			<PersonHeader
+				handle={null}
+				image={session.user.image ?? null}
+				name={name}
+			/>
+			<div className="mt-5 flex flex-wrap items-center gap-2">
+				<OnlyYouTag />
+			</div>
+			<p className="mt-6 max-w-2xl text-[17px] text-foreground/75 leading-relaxed">
+				Make your profile to show your projects, posts and replies here.
+			</p>
+			<div className="mt-5">
+				<EditProfileButton />
+			</div>
+			<PersonSheets
+				defaultHandle={suggestHandle(session.user.username || name)}
+				defaultName={name}
+				profile={null}
+			/>
+		</NetworkLayout>
+	);
+}
+
+/** Skills and the personal website, in the right rail. */
+function PersonRail({ profile }: { profile: PublicPersonResult["profile"] }) {
+	return (
+		<div className="space-y-4">
+			{profile.skills.length > 0 && (
+				<section className={CARD}>
+					<div className={`${CARD_TEXT} py-2.5`}>
+						<h2 className={SECTION_TITLE}>Skills</h2>
+						<div className="mt-2.5 flex flex-wrap gap-1.5">
+							{profile.skills.map((skill) => (
+								<span className={`${TAG} bg-background`} key={skill}>
+									{skill}
+								</span>
+							))}
+						</div>
+					</div>
+				</section>
+			)}
+			{profile.websiteUrl && (
+				<a
+					className={`${SECONDARY_ACTION} w-full justify-between`}
+					href={profile.websiteUrl}
+					rel="noopener noreferrer"
+					target="_blank"
+				>
+					<span className="inline-flex items-center gap-2">
+						<Globe2 aria-hidden="true" className="size-4 text-foreground/45" />
+						Personal website
+					</span>
+					<ArrowUpRight aria-hidden="true" className="size-4" />
+				</a>
+			)}
+		</div>
+	);
+}
+
+/** The short line of a tab with nothing in it yet. */
+function EmptyNote({ children }: { children: ReactNode }) {
+	return (
+		<p className="rounded-2xl bg-frame px-5 py-10 text-center text-[14px] text-foreground/50">
+			{children}
+		</p>
+	);
+}
+
+/** What each tab shows: projects (with Add project for the owner), posts, replies. */
+function personPanels(
+	{ own, posts, projects, replies }: PublicPersonResult,
+	viewer: ThreadViewer | null
+): Record<PersonTab, ReactNode> {
+	let projectsPanel: ReactNode = (
+		<EmptyState
+			actionHref="/projects"
+			actionLabel="See other projects"
+			description="Projects they add show up here."
+			icon={Sparkles}
+			title="No projects yet"
+		/>
+	);
+	if (own || projects.length > 0) {
+		projectsPanel = (
+			<div className="grid gap-x-5 gap-y-9 sm:grid-cols-2">
+				{own && <AddProjectTile />}
+				{projects.map((project) => (
+					<ProjectCard key={project.id} project={project} />
+				))}
+			</div>
+		);
+	}
+	return {
+		projects: projectsPanel,
+		posts:
+			posts.length > 0 ? (
+				<PersonPosts posts={posts} />
+			) : (
+				<EmptyNote>No posts yet.</EmptyNote>
+			),
+		replies:
+			replies.length > 0 ? (
+				<ProfileReplies replies={replies} viewer={viewer} />
+			) : (
+				<EmptyNote>No replies yet.</EmptyNote>
+			),
+	};
+}
+
 export default async function PersonPage({
 	params,
+	searchParams,
 }: {
-	params: Promise<{ handle: string }>;
+	params: PersonParams;
+	searchParams: PersonSearch;
 }) {
 	const { handle } = await params;
+	if (handle === OWN_DRAFT_HANDLE) {
+		return <DraftPage search={await searchParams} />;
+	}
 	const [result, viewer, usage, follows, signedInHint] = await Promise.all([
 		getPerson(handle),
 		getThreadViewer(),
@@ -104,189 +299,78 @@ export default async function PersonPage({
 		notFound();
 	}
 	const usageSummary = usage?.summary ?? null;
-	const { profile, projects, posts, replies } = result;
+	const { counts, image, own, profile } = result;
+	const hidden = !profile.isPublic;
 
 	const facts = [
 		profile.accountType === "employer" ? "Employer" : "Builder",
-		`${projects.length} ${projects.length === 1 ? "project" : "projects"}`,
 		...(profile.location ? [profile.location] : []),
 	];
 
 	return (
-		<NetworkLayout
-			active="talent"
-			rightRail={
-				<div className="space-y-4">
-					{profile.skills.length > 0 && (
-						<section className={CARD}>
-							<div className={`${CARD_TEXT} py-2.5`}>
-								<h2 className={SECTION_TITLE}>Skills</h2>
-								<div className="mt-2.5 flex flex-wrap gap-1.5">
-									{profile.skills.map((skill) => (
-										<span className={`${TAG} bg-background`} key={skill}>
-											{skill}
-										</span>
-									))}
-								</div>
-							</div>
-						</section>
-					)}
-					{profile.websiteUrl && (
-						<a
-							className={`${SECONDARY_ACTION} w-full justify-between`}
-							href={profile.websiteUrl}
-							rel="noopener noreferrer"
-							target="_blank"
-						>
-							<span className="inline-flex items-center gap-2">
-								<Globe2
-									aria-hidden="true"
-									className="size-4 text-foreground/45"
-								/>
-								Personal website
-							</span>
-							<ArrowUpRight aria-hidden="true" className="size-4" />
-						</a>
-					)}
-				</div>
-			}
-		>
-			<div>
-				<header className="flex min-w-0 items-start gap-5">
-					<EntryLogoTile
-						className="size-16 rounded-[18px] font-display text-3xl sm:size-[72px]"
-						name={profile.displayName}
-					/>
-					<div className="min-w-0">
-						<h1 className="break-words font-display font-normal text-[44px] text-foreground leading-[0.95] tracking-[-0.01em] sm:text-[60px]">
-							{profile.displayName}
-						</h1>
-						<p className="mt-2 text-[14px] text-foreground/45">
-							@{profile.handle}
-						</p>
-					</div>
-					<PageShare
-						className="ml-auto shrink-0"
-						kind="person"
-						path={`/people/${encodeURIComponent(profile.handle)}`}
-						studio={personShareSubject(profile)}
-						title={profile.displayName}
-					/>
-				</header>
-				<p className="mt-6 max-w-2xl text-[17px] text-foreground/75 leading-relaxed">
-					{profile.headline || "Software builder"}
+		<NetworkLayout active="talent" rightRail={<PersonRail profile={profile} />}>
+			<PersonHeader
+				handle={profile.handle}
+				image={image}
+				name={profile.displayName}
+			/>
+			<p className="mt-6 max-w-2xl text-[17px] text-foreground/75 leading-relaxed">
+				{profile.headline || "Software builder"}
+			</p>
+			{profile.bio && (
+				<p className="mt-2 max-w-2xl whitespace-pre-wrap text-[15px] text-foreground/55 leading-relaxed">
+					{profile.bio}
 				</p>
-				{profile.bio && (
-					<p className="mt-2 max-w-2xl whitespace-pre-wrap text-[15px] text-foreground/55 leading-relaxed">
-						{profile.bio}
-					</p>
+			)}
+			<div className="mt-5 flex flex-wrap items-center gap-1.5">
+				{own && hidden && <OnlyYouTag />}
+				{profile.openToWork && (
+					<span className={`${TAG} bg-foreground text-background`}>
+						<span className="size-1.5 rounded-full bg-emerald-400" />
+						Open to work
+					</span>
 				)}
-				<div className="mt-5 flex flex-wrap items-center gap-1.5">
-					{profile.openToWork && (
-						<span className={`${TAG} bg-foreground text-background`}>
-							<span className="size-1.5 rounded-full bg-emerald-400" />
-							Open to work
-						</span>
-					)}
-					{facts.map((fact) => (
-						<span className={TAG} key={fact}>
-							{fact}
-						</span>
-					))}
-				</div>
+				{facts.map((fact) => (
+					<span className={TAG} key={fact}>
+						{fact}
+					</span>
+				))}
+			</div>
+			{/* Edit profile where a visitor has Follow, then Stats and Share. */}
+			<div className="mt-5 flex flex-wrap items-center gap-2">
+				{own && <EditProfileButton />}
+				{own && hidden && <MakePublicButton profile={profile} />}
 				<FollowBar
-					className="mt-5"
 					initial={follows}
 					kind="person"
 					signedInHint={signedInHint}
 					targetKey={profile.handle}
 				/>
-
-				{hasUsage(usageSummary) && (
-					<div className="mt-10">
-						<UsageCard summary={usageSummary} />
-					</div>
-				)}
-
-				<div className="mt-12 flex items-baseline justify-between gap-3">
-					<h2 className={SECTION_TITLE}>Work by {profile.displayName}</h2>
-					<Link className={QUIET_LINK} href="/projects">
-						Explore all
-					</Link>
-				</div>
-				{projects.length > 0 ? (
-					<div className="mt-4 grid gap-x-5 gap-y-9 sm:grid-cols-2">
-						{projects.map((project) => (
-							<ProjectCard key={project.id} project={project} />
-						))}
-					</div>
-				) : (
-					<div className="mt-4">
-						<EmptyState
-							actionHref="/projects"
-							actionLabel="See other projects"
-							description="Projects they add show up here."
-							icon={Sparkles}
-							title="No projects yet"
-						/>
-					</div>
-				)}
-
-				{posts.length > 0 && (
-					<section className="mt-12">
-						<h2 className={SECTION_TITLE}>Build notes</h2>
-						<ol className={`${RULED} mt-4 divide-y divide-border`}>
-							{posts.map((post, i) => (
-								<li className="flex gap-4 px-5 py-4" key={post.id}>
-									<span className="w-6 shrink-0 pt-0.5 text-[13px] text-foreground/35 tabular-nums">
-										{String(i + 1).padStart(2, "0")}
-									</span>
-									<div className="min-w-0 flex-1">
-										<PostBody
-											body={post.body}
-											className="text-[14.5px] text-foreground/80 [&_blockquote]:bg-frame"
-										/>
-										<p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-foreground/45">
-											<Link
-												className="hover:underline"
-												href={postPath(post.id)}
-											>
-												<TimeAgo
-													className="cursor-pointer"
-													value={post.createdAt}
-												/>
-											</Link>
-											<span aria-hidden="true">·</span>
-											<span>{post.likeCount} appreciations</span>
-											{post.replyCount > 0 && (
-												<>
-													<span aria-hidden="true">·</span>
-													<Link
-														className="hover:underline"
-														href={postPath(post.id)}
-													>
-														{post.replyCount}{" "}
-														{post.replyCount === 1 ? "reply" : "replies"}
-													</Link>
-												</>
-											)}
-										</p>
-									</div>
-								</li>
-							))}
-						</ol>
-					</section>
-				)}
-
-				{replies.length > 0 && (
-					<section className="mt-12">
-						<h2 className={SECTION_TITLE}>Replies</h2>
-						<div className="mt-4">
-							<ProfileReplies replies={replies} viewer={viewer} />
-						</div>
-					</section>
+				{!hidden && (
+					<PageShare
+						kind="person"
+						path={`/people/${encodeURIComponent(profile.handle)}`}
+						studio={personShareSubject(profile)}
+						title={profile.displayName}
+					/>
 				)}
 			</div>
+
+			{hasUsage(usageSummary) && (
+				<div className="mt-10">
+					<UsageCard summary={usageSummary} />
+				</div>
+			)}
+
+			<PersonTabs counts={counts} panels={personPanels(result, viewer)} />
+
+			{own && (
+				<PersonSheets
+					defaultHandle={profile.handle}
+					defaultName={profile.displayName}
+					profile={profile}
+				/>
+			)}
 		</NetworkLayout>
 	);
 }
