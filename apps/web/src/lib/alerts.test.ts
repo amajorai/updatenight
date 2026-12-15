@@ -1,5 +1,5 @@
-import { describe, expect, it } from "bun:test";
-import { applicationServerKey, readMyAlerts } from "./alerts";
+import { afterEach, describe, expect, it } from "bun:test";
+import { applicationServerKey, loadMyAlerts, readMyAlerts } from "./alerts";
 
 const ALL_ON = { digest: true, follow: true, following: true, reply: true };
 const TELEGRAM = {
@@ -58,5 +58,35 @@ describe("applicationServerKey", () => {
 	it("decodes a base64url key", () => {
 		expect([...applicationServerKey("AQID-_8")]).toEqual([1, 2, 3, 251, 255]);
 		expect([...applicationServerKey("AQIDBA")]).toEqual([1, 2, 3, 4]);
+	});
+});
+
+describe("loadMyAlerts", () => {
+	const realFetch = globalThis.fetch;
+	afterEach(() => {
+		globalThis.fetch = realFetch;
+	});
+
+	function answer(status: number, body: unknown = {}) {
+		globalThis.fetch = (() =>
+			Promise.resolve(
+				new Response(JSON.stringify(body), { status })
+			)) as unknown as typeof fetch;
+	}
+
+	it("tells alerts switched off (404) apart from a failed read", async () => {
+		answer(404, { error: "Not found" });
+		expect(await loadMyAlerts()).toBe("off");
+		answer(500);
+		expect(await loadMyAlerts()).toBeNull();
+		globalThis.fetch = (() =>
+			Promise.reject(new Error("network"))) as unknown as typeof fetch;
+		expect(await loadMyAlerts()).toBeNull();
+	});
+
+	it("reads the settings when alerts are on", async () => {
+		const value = { push: PUSH, telegram: null, types: ["reply"] };
+		answer(200, value);
+		expect(await loadMyAlerts()).toEqual(value);
 	});
 });

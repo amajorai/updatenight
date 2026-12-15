@@ -122,6 +122,30 @@ export async function getMyAlerts(): Promise<MyAlerts | null> {
 	return readMyAlerts(await call("/me", "GET"));
 }
 
+/**
+ * GET /api/alerts/me, telling "off" apart from a failed read. The API answers
+ * 404 while the server has both channels off: then the account page leaves
+ * the Alerts section out instead of offering a retry that cannot work.
+ */
+export async function loadMyAlerts(): Promise<MyAlerts | "off" | null> {
+	try {
+		const response = await fetch(`${apiBase()}/api/alerts/me`, {
+			cache: "no-store",
+			credentials: "include",
+			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+		});
+		if (response.status === 404) {
+			return "off";
+		}
+		if (!response.ok) {
+			return null;
+		}
+		return readMyAlerts(await response.json());
+	} catch {
+		return null;
+	}
+}
+
 export async function startTelegramLink(): Promise<TelegramLinkStart | null> {
 	const answer = await call("/telegram/link", "POST", {});
 	if (

@@ -66,7 +66,8 @@ export default async function AccountPage() {
 	) : null;
 
 	// Alerts answer 404 while the server has both channels off: then the
-	// section is left out. Any other failure shows it with a retry.
+	// section is left out. After any other failure the section asks again
+	// from the browser, and stays out if that answer is a 404 too.
 	const alertsOff =
 		alertsResult.status === "rejected" && isNotFoundError(alertsResult.reason);
 	const alerts = alertsOff ? null : (
