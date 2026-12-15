@@ -1,5 +1,9 @@
 import { canonicalizeUrl } from "@updatenight/types/canonical-url";
-import { entryDedupeKeys, groupByKeys } from "@updatenight/types/entry-dedupe";
+import {
+	entryDedupeKeys,
+	entryOwnRepo,
+	groupByKeys,
+} from "@updatenight/types/entry-dedupe";
 import {
 	assessEntryText,
 	type EntrySafetyReason,
@@ -43,7 +47,10 @@ export interface FlaggedEntry {
 }
 
 export interface EntryPlan {
-	/** Repeats left alone for a person to merge (libraries with components). */
+	/**
+	 * Repeats left alone for a person to merge: libraries with components of
+	 * their own, and groups that name two different repos.
+	 */
 	held: EntryMerge[];
 	/** Public entries that are clearly junk: archived. */
 	junk: FlaggedEntry[];
@@ -111,9 +118,15 @@ function mergeGroups(
 			continue;
 		}
 		// A repeat library with components of its own needs a person: its
-		// component pages have nowhere to send people.
+		// component pages have nowhere to send people. So do two repos.
 		const hasComponents = rest.some((entry) => (entry.componentCount ?? 0) > 0);
-		(hasComponents ? held : merges).push({ keep, archive: rest });
+		const repos = new Set(
+			group.map((entry) => entryOwnRepo(entry)).filter(Boolean)
+		);
+		(hasComponents || repos.size > 1 ? held : merges).push({
+			keep,
+			archive: rest,
+		});
 	}
 	return { merges, held };
 }

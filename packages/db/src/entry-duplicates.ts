@@ -60,8 +60,15 @@ export async function findDuplicateEntry(
 		.flatMap((key) => urlSpellings(key.slice(key.indexOf(":", 4) + 1)));
 	const or: Record<string, unknown>[] = [{ dedupeKeys: { $in: keys } }];
 	if (urls.length > 0) {
+		// A stored entry with another repo is another product, even on the
+		// same homepage (one company site, many repos).
+		const sameRepo = [null, "", ...urlSpellings(input.repoUrl)];
 		or.push(
-			{ kind: input.kind, homepageUrl: { $in: urls } },
+			{
+				kind: input.kind,
+				homepageUrl: { $in: urls },
+				repoUrl: { $in: sameRepo },
+			},
 			{ kind: input.kind, repoUrl: { $in: urls } }
 		);
 	}

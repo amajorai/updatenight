@@ -71,6 +71,25 @@ describe("StoryMatcher", () => {
 		expect(match).toBeNull();
 	});
 
+	test("does not match a follow-up about the same product", () => {
+		const matcher = new StoryMatcher([
+			...CORPUS,
+			story(
+				"anthropic",
+				"Anthropic announces Claude 3.7 Sonnet and Claude Code preview",
+				"anthropic.com"
+			),
+		]);
+		const match = matcher.findSame(
+			story(
+				"windsurf",
+				"Windsurf adds Claude 3.7 Sonnet and Claude 3.7 Sonnet (Thinking)",
+				"x.com/windsurf_ai"
+			)
+		);
+		expect(match).toBeNull();
+	});
+
 	test("does not match different stories about one company", () => {
 		const matcher = new StoryMatcher(CORPUS);
 		const match = matcher.findSame(

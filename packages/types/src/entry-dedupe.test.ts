@@ -66,9 +66,34 @@ describe("entryDedupeKeys", () => {
 			})
 		).toEqual([
 			"name:tool:firecrawl@firecrawl.dev",
-			"url:tool:https://firecrawl.dev",
 			"url:tool:https://github.com/mendableai/firecrawl",
 		]);
+		expect(
+			entryDedupeKeys({
+				kind: "tool",
+				name: "Firecrawl",
+				homepageUrl: "https://www.firecrawl.dev/?ref=updatenight",
+			})
+		).toEqual([
+			"name:tool:firecrawl@firecrawl.dev",
+			"url:tool:https://firecrawl.dev",
+		]);
+	});
+
+	test("two repos behind one company site do not clash", () => {
+		const firecrawl = entryDedupeKeys({
+			kind: "tool",
+			name: "Firecrawl",
+			homepageUrl: "https://firecrawl.dev",
+			repoUrl: "https://github.com/mendableai/firecrawl",
+		});
+		const webAgent = entryDedupeKeys({
+			kind: "tool",
+			name: "Web Agent",
+			homepageUrl: "https://firecrawl.dev",
+			repoUrl: "https://github.com/firecrawl/web-agent",
+		});
+		expect(firecrawl?.some((key) => webAgent?.includes(key))).toBe(false);
 	});
 
 	test("same name on the same site gives the same name key", () => {
