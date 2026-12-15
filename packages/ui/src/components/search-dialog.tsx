@@ -4,6 +4,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { Input } from "@updatenight/ui/components/input";
 import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
+import { useBackStep } from "@updatenight/ui/hooks/use-back-step";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { SearchIcon } from "lucide-react";
 import {
@@ -39,6 +40,8 @@ export function SearchDialog({
 	const [value, setValue] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
 	const phone = useIsPhone();
+	// On phones, Back closes the drawer instead of leaving the page.
+	useBackStep(phone, open, onOpenChange);
 
 	useEffect(() => {
 		if (!open) {

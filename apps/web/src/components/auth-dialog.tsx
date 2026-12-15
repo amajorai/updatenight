@@ -59,6 +59,7 @@ export function AuthDialog({ children }: { children: ReactNode }) {
 		<AuthDialogContext.Provider value={true}>
 			<AuthFormFrameContext.Provider value={AUTH_DIALOG_FORM_FRAME}>
 				<Credenza
+					backStep={false}
 					defaultOpen
 					onOpenChange={closeAuthDialogOnOpenChange(() => router.back())}
 				>

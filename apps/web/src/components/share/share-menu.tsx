@@ -1,5 +1,7 @@
 "use client";
 
+import { useBackStep } from "@updatenight/ui/hooks/use-back-step";
+import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { FLOAT_BOTTOM } from "@updatenight/ui/lib/floating-sheet";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Ellipsis, Image as ImageIcon, Share2, X } from "lucide-react";
@@ -123,6 +125,9 @@ export function ShareMenu({
 	const shownAt = useRef(pathname);
 	const [open, setOpen] = useState(defaultOpen);
 	const root = useRef<HTMLDetailsElement>(null);
+	// Below 640px the menu is a sheet: Back closes it instead of leaving.
+	const phone = useIsPhone();
+	useBackStep(phone, open, setOpen);
 
 	// A new page (a link, Back or Forward) closes the sheet, so it never stays
 	// up over a page it was not opened on.

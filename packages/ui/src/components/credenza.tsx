@@ -19,6 +19,7 @@ import {
 	SheetHeader,
 	SheetTitle,
 } from "@updatenight/ui/components/sheet";
+import { useBackStep } from "@updatenight/ui/hooks/use-back-step";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { cn } from "@updatenight/ui/lib/utils";
 import {
@@ -54,6 +55,11 @@ type CredenzaSide = "top" | "right" | "bottom" | "left";
 const SheetSideContext = createContext<CredenzaSide | null>(null);
 
 interface CredenzaProps {
+	/**
+	 * Off for a modal with an address of its own (a dialog route): its page
+	 * change already gives Back a step, so the drawer adds none.
+	 */
+	backStep?: boolean;
 	children?: ReactNode;
 	defaultOpen?: boolean;
 	onOpenChange?: (open: boolean) => void;
@@ -61,6 +67,7 @@ interface CredenzaProps {
 }
 
 function Credenza({
+	backStep = true,
 	children,
 	defaultOpen = false,
 	onOpenChange,
@@ -75,6 +82,8 @@ function Credenza({
 		setOwnOpen(next);
 		onOpenChange?.(next);
 	};
+	// On phones, Back closes the drawer instead of leaving the page.
+	useBackStep(phone && backStep, open, change);
 	return (
 		<PhoneContext.Provider value={phone}>
 			{phone ? (

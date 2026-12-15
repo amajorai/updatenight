@@ -18,6 +18,7 @@ import {
 	DropdownMenuTrigger,
 } from "@updatenight/ui/components/dropdown-menu";
 import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
+import { useBackStep } from "@updatenight/ui/hooks/use-back-step";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ChevronLeftIcon } from "lucide-react";
@@ -82,6 +83,8 @@ function DropDrawer({
 		}),
 		[change, path]
 	);
+	// On phones, Back closes the drawer instead of leaving the page.
+	useBackStep(phone, open, change);
 	// What rows asked to run once the drawer has slid away (see afterClose).
 	const waiting = useRef<(() => void)[]>([]);
 	const runWaiting = useCallback(() => {
