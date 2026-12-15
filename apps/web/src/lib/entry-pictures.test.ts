@@ -32,14 +32,14 @@ describe("the pictures of a catalog entry on its feed row", () => {
 		expect(entryPictures({})).toEqual([]);
 	});
 
-	it("never shows a GitHub preview card or our copy of one", () => {
-		expect(entryPictures({ ogImage: GITHUB_CARD })).toEqual([]);
+	it("keeps GitHub preview cards out of the gallery, shown only when there is nothing else", () => {
+		expect(entryPictures({ ogImage: GITHUB_CARD })).toEqual([GITHUB_CARD]);
 		expect(
 			entryPictures({
 				ogImage: GITHUB_CARD,
 				screenshots: [GITHUB_CARD, `${R2}/repo-card.png`],
 			})
-		).toEqual([]);
+		).toEqual([GITHUB_CARD]);
 		expect(
 			entryPictures({
 				screenshots: [

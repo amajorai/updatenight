@@ -11,10 +11,11 @@ export const ENTRY_PICTURES_MAX = 4;
  * The pictures a catalog entry shows on its feed row. With 2 or more real
  * pictures in its gallery (our own stored copies: screenshot, og picture,
  * README pictures) it shows them in that order; otherwise its one feed
- * picture (entryFeedPicture), or none. GitHub's generated preview cards and
- * our copies of them are never shown, and repeats are left out, so an older
- * entry that holds both our copy and the original address of one picture
- * does not show it twice.
+ * picture (entryFeedPicture, which falls back to GitHub's card when the
+ * entry has nothing else), or none. GitHub's generated preview cards and our
+ * copies of them never count toward the gallery, and repeats are left out, so
+ * an older entry that holds both our copy and the original address of one
+ * picture does not show it twice.
  */
 export function entryPictures(
 	entry: Pick<DiscoveryEntry, "ogImage" | "screenshots">
