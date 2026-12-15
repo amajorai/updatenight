@@ -10,9 +10,28 @@ export async function publishedStoryCount(brandId: unknown): Promise<number> {
 }
 
 /**
+ * A publisher the news linker made that has nothing public: no published
+ * story, no published entry and no team that claimed it. It gets no profile
+ * page. Once one of its stories is published it has one again.
+ */
+export function isEmptyOutlet(
+	brand: { createdFrom?: unknown; orgId?: unknown },
+	entryCount: number,
+	newsCount: number
+): boolean {
+	return (
+		brand.createdFrom === "news" &&
+		!brand.orgId &&
+		entryCount === 0 &&
+		newsCount === 0
+	);
+}
+
+/**
  * The publishers that are news outlets, with the given fields and
  * `newsCount`, their published stories. Most stories first; outlets with
- * as many stories stay in name order.
+ * as many stories stay in name order. An outlet without a published story
+ * is left out, as the list is a list of where the news comes from.
  */
 export async function listNewsOutlets(
 	fields: string
@@ -42,6 +61,7 @@ export async function listNewsOutlets(
 				...outlet,
 				newsCount: countOf.get(String(outlet._id)) ?? 0,
 			}))
+			.filter((outlet) => outlet.newsCount > 0)
 			// Array sort is stable, so the name order of the query breaks ties.
 			.sort((a, b) => b.newsCount - a.newsCount)
 	);

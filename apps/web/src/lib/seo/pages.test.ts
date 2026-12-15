@@ -75,6 +75,22 @@ describe("page metadata", () => {
 		);
 	});
 
+	test("a publisher page shares its own card, on later pages too", () => {
+		const publisher = { name: "The Decoder", slug: "the-decoder" };
+		for (const page of [1, 2]) {
+			const data = publisherMetadata(publisher, {
+				entries: 0,
+				page,
+				pages: 4,
+				stories: 95,
+			});
+			const images = data.openGraph?.images as { alt: string; url: string }[];
+			expect(images[0]?.url).toBe("/og/publisher/the-decoder");
+			expect(images[0]?.alt).toBe("The Decoder on Update Night");
+			expect(data.twitter?.images).toEqual(["/og/publisher/the-decoder"]);
+		}
+	});
+
 	test("a publisher with entries and stories names both", () => {
 		const data = publisherMetadata(
 			{ name: "Acme", slug: "acme" },
