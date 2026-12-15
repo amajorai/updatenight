@@ -48,6 +48,12 @@ export const ENTRY_LIST_FIELDS =
 	"kind slug name tagline description homepageUrl repoUrl docsUrl installSnippet categories tags pricing ogImage logo sponsored featured status brandId publishedAt sharedAt parentLibraryId componentLibrarySlug componentSlug componentPreview componentChangedAt github.changedAt github.pushedAt github.stars source.kind";
 
 /**
+ * An entry row of the home feeds (For you, Trending) also carries its stored
+ * gallery, which the row shows as a carousel when it has 2 or more pictures.
+ */
+export const FEED_ENTRY_FIELDS = `${ENTRY_LIST_FIELDS} screenshots`;
+
+/**
  * Internal fields the public detail response leaves out. `source.kind` stays
  * only to answer the entry's `origin`, and is dropped before sending.
  */

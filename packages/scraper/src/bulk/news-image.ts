@@ -1,17 +1,28 @@
 /**
- * The picture of a news story: where to look for it, which candidates are
- * real pictures and not a logo or a site default, and a copy in our storage
- * under `news/<news id>.<ext>`.
- *
- * Normal pages give `og:image`, then `twitter:image`. x.com and twitter.com
- * posts give their attached photo or video thumbnail through the public
- * fxtwitter API, never the avatar or banner. YouTube gives the video
- * thumbnail. GitHub gives only a social preview the owner uploaded; the
- * generated repository card is left out.
+ * The pictures of a news story: which candidates are real pictures and not a
+ * logo or a site default, and copies in our storage. The first (lead) picture
+ * is stored under `news/<news id>.<ext>`, the next ones under
+ * `news/<news id>-<n>.<ext>`. Where the candidates come from is in
+ * news-image-sources.ts. A story keeps at most `NEWS_MEDIA_MAX` pictures and
+ * videos.
  */
-import type { NewsImageSkip, NewsImageSource } from "@updatenight/types/news";
+import { createHash } from "node:crypto";
+import type {
+	NewsImageSkip,
+	NewsImageSource,
+	NewsMedia,
+} from "@updatenight/types/news";
 import { imageSize as readHeaderSize } from "./covers-rules.ts";
-import { readPageMeta } from "./page-text.ts";
+import {
+	githubCandidates,
+	type ImageCandidate,
+	type ImagePlan,
+	NEWS_IMAGE_MIN_WIDTH,
+	NEWS_MEDIA_MAX,
+	pageImageCandidates,
+	planNewsImage,
+	xPostCandidates,
+} from "./news-image-sources.ts";
 
 export const NEWS_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 /**
@@ -22,7 +33,6 @@ export const NEWS_IMAGE_MAX_PIXELS = 40_000_000;
 const PIXEL_LIMIT_RE = /maxPixels/i;
 /** A picture used by this many stories or more is the site's default. */
 export const SITE_DEFAULT_STORIES = 5;
-const MIN_WIDTH = 400;
 const MIN_HEIGHT = 200;
 const MIN_SQUARE_SIDE = 300;
 /** A near square picture this small or smaller is an icon, not a story. */
@@ -31,9 +41,6 @@ const CONVERT_WIDTH = 1200;
 const CONVERT_ABOVE_BYTES = 1_500_000;
 const CONVERT_ABOVE_WIDTH = 2000;
 
-const META_TAG_RE = /<meta\b[^>]*>/gi;
-const OG_IMAGE_TAG_RE = /\bog:image(?::url|:secure_url)?["'\s>]/i;
-const TWITTER_IMAGE_TAG_RE = /\btwitter:image(?::src)?["'\s>]/i;
 const FILE_JUNK_RE =
 	/(?:^|[^a-z])(?:logo|logos|icon|icons|favicon|avatar|avatars|default|placeholder|sprite|sprites)(?:[^a-z]|$)/i;
 const DIRECTORY_JUNK_RE =
@@ -44,193 +51,8 @@ const ROOT_CARD_RE =
 	/^\/(?:og|og-image|og_image|ogimage|opengraph|opengraph-image|social|social-card|social-image|share|share-image|card|twitter|twitter-card|twitter-image|meta|meta-image|preview|banner|cover)(?:[-_.][\w-]*)?\.(?:png|jpe?g|webp|gif|avif)$/i;
 const LEADING_WWW_RE = /^www\./;
 const TRAILING_SLASHES_RE = /\/+$/;
-const X_HOST_RE = /^(?:www\.|mobile\.)?(?:x|twitter)\.com$/i;
-const X_STATUS_RE = /^\/(?:[^/]+|i\/web)\/status(?:es)?\/(\d{1,25})(?:\/|$)/;
-const YOUTUBE_HOST_RE = /^(?:www\.|m\.|music\.)?youtube\.com$/i;
-const YOUTUBE_PATH_RE = /^\/(?:shorts|live|embed)\/([\w-]{11})(?:[/?]|$)/;
-const YOUTUBE_ID_RE = /^[\w-]{11}$/;
-const GITHUB_REPO_RE = /^\/[\w.-]+\/[\w.-]+(?:\/|$)/;
-const GITHUB_CUSTOM_PREVIEW_HOST = "repository-images.githubusercontent.com";
 const IMAGE_TYPE_RE = /^image\/(?!svg)[a-z0-9.+-]+(?:;|$)/i;
 const JSON_TYPE_RE = /^application\/json(?:;|$)/i;
-
-export interface ImageCandidate {
-	source: NewsImageSource;
-	url: string;
-}
-
-/** Where to look for a story's picture, read from its URL alone. */
-export type ImagePlan =
-	| { kind: "candidates"; candidates: ImageCandidate[] }
-	| { kind: "x-post"; id: string }
-	| { kind: "page"; github: boolean }
-	| { kind: "none"; reason: NewsImageSkip };
-
-function hostOf(url: URL): string {
-	return url.hostname.toLowerCase();
-}
-
-export function youtubeVideoId(value: string): string | undefined {
-	let url: URL;
-	try {
-		url = new URL(value);
-	} catch {
-		return;
-	}
-	const host = hostOf(url);
-	if (host === "youtu.be") {
-		const id = url.pathname.slice(1).split("/")[0] ?? "";
-		return YOUTUBE_ID_RE.test(id) ? id : undefined;
-	}
-	if (!YOUTUBE_HOST_RE.test(host)) {
-		return;
-	}
-	if (url.pathname === "/watch") {
-		const id = url.searchParams.get("v") ?? "";
-		return YOUTUBE_ID_RE.test(id) ? id : undefined;
-	}
-	return YOUTUBE_PATH_RE.exec(url.pathname)?.[1];
-}
-
-export function xPostId(value: string): string | undefined {
-	try {
-		const url = new URL(value);
-		return X_HOST_RE.test(hostOf(url))
-			? X_STATUS_RE.exec(url.pathname)?.[1]
-			: undefined;
-	} catch {
-		return;
-	}
-}
-
-export function planNewsImage(sourceUrl: string): ImagePlan {
-	let url: URL;
-	try {
-		url = new URL(sourceUrl);
-	} catch {
-		return { kind: "none", reason: "no-image" };
-	}
-	if (url.protocol !== "https:" && url.protocol !== "http:") {
-		return { kind: "none", reason: "no-image" };
-	}
-	const video = youtubeVideoId(sourceUrl);
-	if (video) {
-		return {
-			kind: "candidates",
-			candidates: ["maxresdefault", "hqdefault"].map((name) => ({
-				source: "youtube",
-				url: `https://i.ytimg.com/vi/${video}/${name}.jpg`,
-			})),
-		};
-	}
-	const host = hostOf(url);
-	if (X_HOST_RE.test(host)) {
-		const id = xPostId(sourceUrl);
-		// A profile or search page needs a login and has no story picture.
-		return id
-			? { kind: "x-post", id }
-			: { kind: "none", reason: "x-post-without-media" };
-	}
-	if (host === "github.com" || host === "www.github.com") {
-		return GITHUB_REPO_RE.test(url.pathname)
-			? { kind: "page", github: true }
-			: { kind: "none", reason: "no-image" };
-	}
-	return { kind: "page", github: false };
-}
-
-function onlyTags(html: string, pattern: RegExp): string {
-	return (html.match(META_TAG_RE) ?? [])
-		.filter((tag) => pattern.test(tag))
-		.join("\n");
-}
-
-/**
- * The page's `og:image` and then its `twitter:image`, both read with
- * `readPageMeta`, so relative and non-https values are handled the same way
- * as everywhere else in the pipeline.
- */
-export function pageImageCandidates(
-	html: string,
-	pageUrl: string
-): ImageCandidate[] {
-	const og = readPageMeta(onlyTags(html, OG_IMAGE_TAG_RE), pageUrl).image;
-	const twitter = readPageMeta(
-		onlyTags(html, TWITTER_IMAGE_TAG_RE),
-		pageUrl
-	).image;
-	const candidates: ImageCandidate[] = [];
-	if (og) {
-		candidates.push({ source: "og", url: og });
-	}
-	if (twitter && twitter !== og) {
-		candidates.push({ source: "twitter", url: twitter });
-	}
-	return candidates;
-}
-
-/** Only a social preview the owner uploaded; never the generated card. */
-export function githubCandidates(html: string, pageUrl: string) {
-	return pageImageCandidates(html, pageUrl)
-		.filter((candidate) => {
-			try {
-				return new URL(candidate.url).hostname === GITHUB_CUSTOM_PREVIEW_HOST;
-			} catch {
-				return false;
-			}
-		})
-		.slice(0, 1)
-		.map((candidate) => ({ ...candidate, source: "github-card" as const }));
-}
-
-interface FxMedia {
-	thumbnail_url?: unknown;
-	type?: unknown;
-	url?: unknown;
-}
-
-function httpsString(value: unknown): string | undefined {
-	if (typeof value !== "string" || value.length > 2048) {
-		return;
-	}
-	try {
-		const url = new URL(value);
-		return url.protocol === "https:" ? url.href : undefined;
-	} catch {
-		return;
-	}
-}
-
-/**
- * The photo or video thumbnail attached to a post, from the fxtwitter
- * answer. The author's avatar and banner are never read.
- */
-export function xPostCandidates(answer: unknown): ImageCandidate[] {
-	const tweet = (answer as { tweet?: { media?: Record<string, unknown> } })
-		?.tweet;
-	const media = tweet?.media;
-	if (!media || typeof media !== "object") {
-		return [];
-	}
-	const urls: string[] = [];
-	const photos = Array.isArray(media.photos) ? (media.photos as FxMedia[]) : [];
-	const videos = Array.isArray(media.videos) ? (media.videos as FxMedia[]) : [];
-	for (const photo of photos) {
-		const url = httpsString(photo?.url);
-		if (url) {
-			urls.push(url);
-		}
-	}
-	for (const video of videos) {
-		const url = httpsString(video?.thumbnail_url);
-		if (url) {
-			urls.push(url);
-		}
-	}
-	return [...new Set(urls)]
-		.slice(0, 2)
-		.map((url) => ({ source: "x-post" as const, url }));
-}
 
 /** A name or type that marks a logo, icon, avatar or generic default. */
 export function looksLikeJunkImage(value: string): boolean {
@@ -291,7 +113,7 @@ export function sizeProblem({
 	if (width * height > NEWS_IMAGE_MAX_PIXELS) {
 		return "too-large";
 	}
-	if (width < MIN_WIDTH || height < MIN_HEIGHT) {
+	if (width < NEWS_IMAGE_MIN_WIDTH || height < MIN_HEIGHT) {
 		return "too-small";
 	}
 	const ratio = width / height;
@@ -427,7 +249,10 @@ export interface NewsImageInput {
 export type NewsImageResult =
 	| {
 			kind: "stored";
+			/** The lead picture, also the first piece of `media`. */
 			image: string;
+			/** Every stored picture and video, the lead first. */
+			media: NewsMedia[];
 			origin: string;
 			size: ImageSize;
 			source: NewsImageSource;
@@ -483,20 +308,39 @@ async function candidatesOf(
 	return candidates.length > 0 ? candidates : "no-image";
 }
 
+/**
+ * A near square picture in the article text is mostly a person's portrait
+ * (the author, a quoted person), not a picture of the story, so it is left
+ * out. A near square og picture is still kept: the site chose it.
+ */
+function looksLikePortrait(ready: ReadyImage | NewsImageSkip): boolean {
+	if (typeof ready === "string") {
+		return false;
+	}
+	const ratio = ready.size.width / ready.size.height;
+	return ratio > 0.85 && ratio < 1.18;
+}
+
 async function checkCandidate(
 	candidate: ImageCandidate,
 	item: NewsImageInput,
-	deps: NewsImageDeps
+	deps: NewsImageDeps,
+	{ lead }: { lead: boolean }
 ): Promise<ReadyImage | NewsImageSkip> {
 	const newsId = String(item._id);
 	if (looksLikeJunkImage(candidate.url)) {
 		return "logo";
 	}
 	// The YouTube and x.com pictures belong to one video or post each.
-	if (candidate.source !== "youtube" && candidate.source !== "x-post") {
-		if (looksLikeSiteCard(candidate.url, item.sourceUrl)) {
-			return "site-default";
-		}
+	if (
+		candidate.source !== "youtube" &&
+		candidate.source !== "x-post" &&
+		looksLikeSiteCard(candidate.url, item.sourceUrl)
+	) {
+		return "site-default";
+	}
+	// Only the lead picture is counted across stories (`imageOrigin`).
+	if (lead && candidate.source !== "youtube" && candidate.source !== "x-post") {
 		const others = await deps.countOrigin(candidate.url, newsId);
 		if (others + 1 >= SITE_DEFAULT_STORIES) {
 			await deps.markSiteDefault(candidate.url);
@@ -519,33 +363,98 @@ async function checkCandidate(
 		}
 		return "fetch-failed";
 	}
-	return prepareImage(downloaded.bytes);
+	const ready = await prepareImage(downloaded.bytes);
+	return candidate.source === "article" && looksLikePortrait(ready)
+		? "logo"
+		: ready;
 }
 
 /**
- * Finds the picture of one story and, unless `dryRun`, stores a copy.
- * Never throws for a missing or bad picture; an upload failure throws.
+ * How many pictures a story of this plan keeps. A YouTube video and a GitHub
+ * repository have one; the web plays the video from its address.
+ */
+function mediaLimit(plan: ImagePlan): number {
+	if (plan.kind === "x-post" || (plan.kind === "page" && !plan.github)) {
+		return NEWS_MEDIA_MAX;
+	}
+	return 1;
+}
+
+/**
+ * Stores one picture of a story, the lead under `news/<id>.<ext>` and the
+ * next ones under `news/<id>-<n>.<ext>`, and answers its media piece: the
+ * picture, or the video it is the thumbnail of with the copy as its poster.
+ */
+async function storePiece(
+	item: NewsImageInput,
+	deps: NewsImageDeps,
+	candidate: ImageCandidate,
+	ready: ReadyImage,
+	index: number
+): Promise<NewsMedia> {
+	const id = String(item._id);
+	const key =
+		index === 0
+			? `news/${id}.${ready.ext}`
+			: `news/${id}-${index + 1}.${ready.ext}`;
+	const stored = await deps.upload(ready.bytes, key, ready.contentType);
+	if (!stored?.startsWith("https://")) {
+		throw new Error(
+			"Image storage is not configured: set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET and an https R2_PUBLIC_URL"
+		);
+	}
+	const size = { width: ready.size.width, height: ready.size.height };
+	return candidate.video
+		? { kind: "video", url: candidate.video, poster: stored, ...size }
+		: { kind: "image", url: stored, ...size };
+}
+
+/**
+ * Finds the pictures of one story and, unless `dryRun`, stores copies: the
+ * lead and up to `NEWS_MEDIA_MAX - 1` more, each a different picture (by its
+ * bytes). A dry run stops at the lead. Never throws for a missing or bad
+ * picture; an upload failure throws.
  */
 export async function findNewsImage(
 	item: NewsImageInput,
 	deps: NewsImageDeps,
 	{ dryRun = false }: { dryRun?: boolean } = {}
 ): Promise<NewsImageResult> {
-	const found = await candidatesOf(
-		planNewsImage(item.sourceUrl),
-		deps,
-		item.sourceUrl
-	);
+	const plan = planNewsImage(item.sourceUrl);
+	const found = await candidatesOf(plan, deps, item.sourceUrl);
 	if (typeof found === "string") {
 		return { kind: "skip", reason: found };
 	}
+	const limit = mediaLimit(plan);
+	const media: NewsMedia[] = [];
+	const seenBytes = new Set<string>();
+	let lead:
+		| {
+				image: string;
+				origin: string;
+				size: ImageSize;
+				source: NewsImageSource;
+		  }
+		| undefined;
 	let firstSkip: { origin: string; reason: NewsImageSkip } | undefined;
 	for (const candidate of found) {
-		const ready = await checkCandidate(candidate, item, deps);
+		if (media.length >= limit) {
+			break;
+		}
+		const ready = await checkCandidate(candidate, item, deps, {
+			lead: !lead,
+		});
 		if (typeof ready === "string") {
-			firstSkip ??= { origin: candidate.url, reason: ready };
+			if (!lead) {
+				firstSkip ??= { origin: candidate.url, reason: ready };
+			}
 			continue;
 		}
+		const hash = createHash("sha256").update(ready.bytes).digest("hex");
+		if (seenBytes.has(hash)) {
+			continue;
+		}
+		seenBytes.add(hash);
 		if (dryRun) {
 			return {
 				kind: "found",
@@ -554,25 +463,28 @@ export async function findNewsImage(
 				source: candidate.source,
 			};
 		}
-		const image = await deps.upload(
-			ready.bytes,
-			`news/${String(item._id)}.${ready.ext}`,
-			ready.contentType
-		);
-		if (!image?.startsWith("https://")) {
-			throw new Error(
-				"Image storage is not configured: set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET and an https R2_PUBLIC_URL"
-			);
-		}
-		return {
-			kind: "stored",
-			image,
+		const piece = await storePiece(item, deps, candidate, ready, media.length);
+		media.push(piece);
+		const stored = piece.poster ?? piece.url;
+		lead ??= {
+			image: stored,
 			origin: candidate.url,
 			size: ready.size,
 			source: candidate.source,
 		};
 	}
+	if (lead) {
+		return { kind: "stored", ...lead, media };
+	}
 	return { kind: "skip", ...(firstSkip ?? { reason: "no-image" }) };
+}
+
+/**
+ * Whether the story needs its `media` list: more than one piece, or a video
+ * that only the list can carry. One plain picture stays in `image` alone.
+ */
+function needsMediaList(media: NewsMedia[]): boolean {
+	return media.length > 1 || media.some((piece) => piece.kind !== "image");
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: mongoose model loaded lazily
@@ -588,7 +500,7 @@ export function newsImageStore(News: NewsModel) {
 				{ imageOrigin: origin, image: { $exists: true } },
 				{
 					$set: { imageSkip: "site-default" },
-					$unset: { image: "", imageSource: "" },
+					$unset: { image: "", imageSource: "", media: "" },
 				}
 			);
 		},
@@ -598,14 +510,16 @@ export function newsImageStore(News: NewsModel) {
 /** The update that records a result on the news item. */
 export function newsImageUpdate(result: NewsImageResult, now: Date) {
 	if (result.kind === "stored") {
+		const list = needsMediaList(result.media);
 		return {
 			$set: {
 				image: result.image,
 				imageSource: result.source,
 				imageOrigin: result.origin,
 				imageCheckedAt: now,
+				...(list ? { media: result.media } : {}),
 			},
-			$unset: { imageSkip: "" },
+			$unset: { imageSkip: "", ...(list ? {} : { media: "" }) },
 		};
 	}
 	const reason = result.kind === "skip" ? result.reason : "no-image";
@@ -618,6 +532,7 @@ export function newsImageUpdate(result: NewsImageResult, now: Date) {
 		$unset: {
 			image: "",
 			imageSource: "",
+			media: "",
 			...(result.origin ? {} : { imageOrigin: "" }),
 		},
 	};

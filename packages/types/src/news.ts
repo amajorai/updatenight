@@ -33,6 +33,8 @@ export const NEWS_IMAGE_SOURCES = [
 	"x-post",
 	"youtube",
 	"github-card",
+	// A picture inside the story's own text, after its og and twitter cards.
+	"article",
 ] as const;
 
 export type NewsImageSource = (typeof NEWS_IMAGE_SOURCES)[number];

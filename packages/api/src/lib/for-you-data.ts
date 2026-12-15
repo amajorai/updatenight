@@ -4,7 +4,7 @@ import { publicPost } from "../routes/community-public-shapes.ts";
 import { LISTED } from "../routes/community-visibility.ts";
 import { THREAD_STARTS } from "./community-threads.ts";
 import { entryBrandsOf, withEntryBrandsFrom } from "./entry-brands.ts";
-import { ENTRY_LIST_FIELDS } from "./entry-list-query.ts";
+import { FEED_ENTRY_FIELDS } from "./entry-list-query.ts";
 import {
 	buildProfile,
 	type FeatureKey,
@@ -313,13 +313,13 @@ async function entryCandidates(signals: ForYouSignal[], now: Date) {
 			? (Entry.find({ ...base, $or: matches })
 					.sort({ "github.stars": -1 })
 					.limit(160)
-					.select(ENTRY_LIST_FIELDS)
+					.select(FEED_ENTRY_FIELDS)
 					.lean() as Promise<Row[]>)
 			: Promise.resolve([] as Row[]),
 		Entry.find({ ...base, ogImage: { $exists: true, $ne: "" } })
 			.sort({ featured: -1, "github.stars": -1 })
 			.limit(60)
-			.select(ENTRY_LIST_FIELDS)
+			.select(FEED_ENTRY_FIELDS)
 			.lean() as Promise<Row[]>,
 	]);
 	return [...fitting, ...popular].map((row): Candidate => {
