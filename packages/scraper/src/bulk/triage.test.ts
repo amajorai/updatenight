@@ -215,9 +215,15 @@ describe("triage stage", () => {
 			lastError: "triage: no answer for this item",
 		});
 		expect(RawSource.byId(noKind)?.triage).toBeUndefined();
+		// Giving up on an item the model never answers skips it with the reason.
 		expect(RawSource.byId(lastTry)).toMatchObject({
 			attempts: 3,
-			failed: true,
+			failed: false,
+			processed: true,
+			triage: {
+				type: "skip",
+				skipReason: "the model gave no triage answer (gave up after 3 tries)",
+			},
 		});
 		expect(fake.ScrapeJob.all()[0]?.status).toBe("done");
 	});

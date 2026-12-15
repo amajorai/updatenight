@@ -33,6 +33,9 @@ function githubApi(answers: Record<string, Response | Error>) {
 	return { calls, fetch: fetchStub };
 }
 
+/** No pause between GitHub API tries in tests. */
+const noWait = () => Promise.resolve();
+
 const repoBody = {
 	full_name: "Acme/Tool",
 	html_url: "https://github.com/Acme/Tool",
@@ -137,6 +140,7 @@ describe("GitHub content", () => {
 		});
 		const content = await fetchSourceContent("https://github.com/acme/bare", {
 			fetch: api.fetch,
+			sleep: noWait,
 		});
 		expect(content.state).toBe("ok");
 		expect(content.github).toEqual({
@@ -206,11 +210,79 @@ describe("GitHub content", () => {
 		const offline = await fetchSourceContent("https://github.com/acme/tool", {
 			fetch: githubApi({ "/repos/acme/tool": new Error("socket hang up") })
 				.fetch,
+			sleep: noWait,
 		});
 		expect(offline).toMatchObject({
 			state: "unreadable",
 			error: "socket hang up",
 		});
+		expect(offline.retryLater).toBeUndefined();
+	});
+
+	test("a deleted or access-blocked repo is dead", async () => {
+		const deleted = await fetchSourceContent("https://github.com/acme/old", {
+			fetch: githubApi({
+				"/repos/acme/old": new Response("", { status: 410 }),
+			}).fetch,
+		});
+		expect(deleted).toMatchObject({ state: "dead", error: "GitHub API 410" });
+
+		const blocked = await fetchSourceContent("https://github.com/acme/tos", {
+			fetch: githubApi({
+				"/repos/acme/tos": Response.json(
+					{ message: "Repository access blocked" },
+					{ status: 403 }
+				),
+			}).fetch,
+		});
+		expect(blocked).toMatchObject({
+			state: "dead",
+			error: "GitHub API 403: Repository access blocked",
+		});
+	});
+
+	test("the GitHub API rate limit makes the page one to read later", async () => {
+		const api = githubApi({
+			"/repos/acme/tool": new Response("", {
+				status: 403,
+				headers: {
+					"x-ratelimit-remaining": "0",
+					"x-ratelimit-reset": "1796000000",
+				},
+			}),
+		});
+		const content = await fetchSourceContent("https://github.com/acme/tool", {
+			fetch: api.fetch,
+			sleep: noWait,
+		});
+		expect(content).toMatchObject({
+			state: "unreadable",
+			retryLater: true,
+			error: "GitHub API rate limit reached until 2026-11-30T00:53:20.000Z",
+		});
+		expect(api.calls).toHaveLength(1);
+	});
+
+	test("a GitHub server error is tried again before the page counts as unreadable", async () => {
+		let calls = 0;
+		const flaky = ((input: string | URL | Request) => {
+			const path = String(input).replace("https://api.github.com", "");
+			if (path === "/repos/acme/tool") {
+				calls++;
+				return Promise.resolve(
+					calls < 3
+						? new Response("", { status: 502 })
+						: Response.json(repoBody)
+				);
+			}
+			return Promise.resolve(new Response("", { status: 404 }));
+		}) as typeof fetch;
+		const content = await fetchSourceContent("https://github.com/acme/tool", {
+			fetch: flaky,
+			sleep: noWait,
+		});
+		expect(calls).toBe(3);
+		expect(content.state).toBe("ok");
 	});
 });
 

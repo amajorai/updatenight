@@ -17,6 +17,7 @@
  *   bun run bulk deals --campaign <slug> [--limit N] [--concurrency N] [--dry-run] [--no-ai]
  *   bun run bulk deal-contacts [--limit N] [--concurrency N] [--dry-run]
  *   bun run bulk status
+ *   bun run bulk failures [--resolve]  (failed rows by cause; --resolve skips or retries them)
  *   bun run bulk deal-invites --campaign <slug> --kind invite|reminder [--dry-run] [--out <dir>]
  *   bun run bulk outlets  [--limit N] [--dry-run]  (a publisher profile for the outlet of every news story)
  *   bun run bulk newsletter  (the newsletter tick of the server once: due drafts and sends)

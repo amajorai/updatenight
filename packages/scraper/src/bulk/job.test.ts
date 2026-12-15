@@ -231,4 +231,39 @@ describe("row failures", () => {
 			$set: { attempts: MAX_ATTEMPTS, lastError: "again", failed: true },
 		});
 	});
+
+	test("a row that gives up on a cause of the item is skipped with the reason", async () => {
+		const updates: Doc[] = [];
+		const RawSource = {
+			updateOne: (_filter: Doc, update: Doc) => {
+				updates.push(update);
+				return Promise.resolve();
+			},
+		};
+		const deps = depsWith({ RawSource });
+		const error =
+			"extract: page unreadable and no shared context (Component page returned HTTP 403)";
+		// Not yet the last try: counted, not skipped.
+		expect(await recordFailure(deps, { _id: "row1" }, error)).toBe(false);
+		expect(updates[0]).toEqual({
+			$set: { attempts: 1, lastError: error, failed: false },
+		});
+		expect(
+			await recordFailure(
+				deps,
+				{ _id: "row1", attempts: MAX_ATTEMPTS - 1 },
+				error
+			)
+		).toBe(true);
+		expect(updates[1]).toEqual({
+			$set: {
+				attempts: MAX_ATTEMPTS,
+				lastError: error,
+				failed: false,
+				processed: true,
+				"triage.type": "skip",
+				"triage.skipReason": `page unreadable and nothing was shared about it (gave up after ${MAX_ATTEMPTS} tries)`,
+			},
+		});
+	});
 });

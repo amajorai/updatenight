@@ -241,6 +241,14 @@ export async function runExtract(
 			return;
 		}
 		const content = await deps.fetchContent(row.url);
+		if (content.retryLater) {
+			// A limit that lifts by itself: the next run reads it, no attempt.
+			stats.deferred++;
+			deps.log(
+				`extract: put off ${row.url}: ${content.error ?? "retry later"}`
+			);
+			return;
+		}
 		if (content.state === "dead") {
 			await markSkipped(deps, row, "dead link");
 			stats.dead++;
@@ -260,11 +268,9 @@ export async function runExtract(
 		}
 		if (content.state === "unreadable" && !hasSharedContext(row)) {
 			stats.errors++;
-			await recordFailure(
-				deps,
-				row,
-				`extract: page unreadable and no shared context (${content.error ?? "unknown"})`
-			);
+			const reason = `page unreadable and no shared context (${content.error ?? "unknown"})`;
+			deps.log(`extract: failed ${row.url}: ${reason}`);
+			await recordFailure(deps, row, `extract: ${reason}`);
 			return;
 		}
 		if (!index.reserve(knownUrls)) {
