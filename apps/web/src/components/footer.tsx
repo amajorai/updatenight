@@ -26,7 +26,7 @@ function FooterDigest() {
 			</p>
 			<SubscribeField
 				className="mx-0 mt-4"
-				fieldClassName="bg-background"
+				fieldClassName="bg-frame"
 				source="footer"
 			/>
 		</div>
@@ -34,7 +34,7 @@ function FooterDigest() {
 }
 
 /**
- * The site footer: one soft panel with the sign-off line and the link lists.
+ * The site footer: plain full-width section on the page background.
  * Community sections show only while open (src/lib/community-sections.ts).
  * The digest signup and the Newsletter link show only while the newsletter
  * is public.
@@ -51,8 +51,8 @@ export default function Footer({
 		communityOpen
 	);
 	return (
-		<footer className={`${PAGE_FRAME} mt-auto pt-16 pb-3 sm:pb-8`}>
-			<div className="w-full rounded-3xl bg-frame px-6 py-10 sm:px-12 sm:py-14">
+		<footer className={`${PAGE_FRAME} mt-auto pt-16 pb-8 sm:pb-12`}>
+			<div className="w-full border-foreground/[0.08] border-t pt-12 sm:pt-14">
 				<div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
 					<div>
 						<Link

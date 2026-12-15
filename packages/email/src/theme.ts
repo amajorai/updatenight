@@ -22,9 +22,9 @@ export const DEFAULT_FROM = "Update Night <no-reply@updatenight.com>";
 /** Who sends the mail and where, for the last line of every footer. */
 export const COMPANY_LINE = "Update Night, A Major Pte. Ltd., Singapore";
 
-/** The mark on its yellow tile, served by the web app from the brand kit. */
+/** The black and white mark, served by the web app from the brand kit. */
 export function logoUrl(siteUrl: string): string {
-	return `${siteUrl}/brand-kit/icon/update-night-icon-yellow.png`;
+	return `${siteUrl}/brand-kit/icon/update-night-icon-black.png`;
 }
 
 /** Headlines and the name: the site's serif, then serifs every client has. */

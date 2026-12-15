@@ -34,6 +34,7 @@ const CHAPTERS = [
 	{ id: "mark", label: "Mark" },
 	{ id: "icons", label: "Icons" },
 	{ id: "lockups", label: "Lockups" },
+	{ id: "tagline", label: "Tagline" },
 	{ id: "colours", label: "Colours" },
 	{ id: "type", label: "Type" },
 	{ id: "wallpapers", label: "Wallpapers" },
@@ -155,8 +156,22 @@ export default function BrandKitPage() {
 			</KitSection>
 
 			<KitSection
-				id="colours"
+				id="tagline"
 				index="4"
+				intro="Our one line. Put it under the name or the lockup, or on its own. Keep the full stop and do not reword it."
+				title="Tagline"
+			>
+				<div className="rounded-3xl bg-frame p-6 sm:p-10">
+					<p className="font-display text-[44px] text-foreground leading-[0.95] tracking-[-0.02em] sm:text-[76px]">
+						The social network{" "}
+						<span className="text-foreground/55">for builders.</span>
+					</p>
+				</div>
+			</KitSection>
+
+			<KitSection
+				id="colours"
+				index="5"
 				intro="Night and the first light after it. Tap a colour to copy its code."
 				title="Colours"
 			>
@@ -169,7 +184,7 @@ export default function BrandKitPage() {
 
 			<KitSection
 				id="type"
-				index="5"
+				index="6"
 				intro="A serif for headlines and the name, a plain sans for everything else. Both are free."
 				title="Type"
 			>
@@ -223,7 +238,7 @@ export default function BrandKitPage() {
 
 			<KitSection
 				id="wallpapers"
-				index="6"
+				index="7"
 				intro="For your desktop and your phone, or behind a video."
 				title="Wallpapers"
 			>
@@ -283,7 +298,7 @@ export default function BrandKitPage() {
 
 			<KitSection
 				id="use"
-				index="7"
+				index="8"
 				intro="A few rules keep the mark looking like us wherever it shows up."
 				title="Using it"
 			>

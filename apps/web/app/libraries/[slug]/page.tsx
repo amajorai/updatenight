@@ -122,6 +122,7 @@ export default async function ComponentLibraryPage({
 					},
 					{
 						id: "share",
+						label: "Share",
 						node: (
 							<PageShare
 								count={{ kind: "library", slug: library.slug }}

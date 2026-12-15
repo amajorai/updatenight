@@ -24,4 +24,9 @@ describe("footer", () => {
 		expect(legal).toContain('href="/privacy"');
 		expect(legal).toContain(">Privacy</a>");
 	});
+	test("renders as a plain full-width section without a card box", () => {
+		const html = renderToStaticMarkup(<Footer />);
+		expect(html).not.toContain("rounded-3xl bg-frame");
+		expect(html).toContain("border-t");
+	});
 });

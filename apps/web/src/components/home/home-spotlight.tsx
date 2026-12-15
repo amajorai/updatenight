@@ -166,7 +166,8 @@ export function HomeSpotlight({
 	const [index, setIndex] = useState(0);
 	return (
 		<SpotlightCarousel
-			className="mb-16 pt-6 sm:pt-8"
+			className="mb-12 pt-2 sm:mb-16 sm:pt-8"
+			frameClassName="-mx-4 rounded-none sm:mx-0 sm:rounded-3xl"
 			index={index}
 			label="Directory"
 			labelFor={(i) =>

@@ -69,6 +69,7 @@ export function EntryHeader({
 	if (homepageUrl) {
 		links.push({
 			id: "visit",
+			label: "Visit site",
 			pin: true,
 			node: (
 				<a
@@ -86,6 +87,7 @@ export function EntryHeader({
 	if (repoUrl) {
 		links.push({
 			id: "github",
+			label: "GitHub",
 			node: (
 				<a
 					className={ENTRY_ACTION}
@@ -102,6 +104,7 @@ export function EntryHeader({
 	if (docsUrl) {
 		links.push({
 			id: "docs",
+			label: "Docs",
 			node: (
 				<a
 					className={ENTRY_ACTION}

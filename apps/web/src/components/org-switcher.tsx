@@ -143,8 +143,8 @@ export default function OrgSwitcher() {
 							<DropDrawerSeparator />
 							<DropDrawerGroup>
 								<DropDrawerItem
+									afterClose={() => router.push(`/org/${activeOrg.slug}`)}
 									className="cursor-pointer gap-2 rounded-lg"
-									onClick={() => router.push(`/org/${activeOrg.slug}`)}
 								>
 									<Settings className="h-3.5 w-3.5 text-muted-foreground" />
 									Publisher settings
@@ -154,8 +154,8 @@ export default function OrgSwitcher() {
 					)}
 					<DropDrawerSeparator />
 					<DropDrawerItem
+						afterClose={() => setCreateOpen(true)}
 						className="cursor-pointer gap-2 rounded-lg text-muted-foreground"
-						onClick={() => setCreateOpen(true)}
 					>
 						<Plus className="h-3.5 w-3.5" />
 						Create publisher

@@ -155,14 +155,14 @@ function Showcase({ entry }: { entry: EntryDetail }) {
 		) : null;
 	}
 	return (
-		<div className="rounded-3xl bg-frame p-3 sm:p-8 lg:p-12">
-			{/* The ring and shadow hold the pictures only; the step player sits
-			    under them on the frame, in the page colour so it reads there. */}
+		<div className="-mx-4 sm:mx-0">
+			{/* Screenshots run edge to edge on phones and frameless on desktop,
+			    matching the directory gallery cards. */}
 			<ImageCarousel
-				frameClassName="overflow-hidden rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_48px_-20px_rgb(0_0_0/0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]"
+				frameClassName="overflow-hidden sm:rounded-2xl shadow-[0_1px_2px_rgb(0_0_0/0.05),0_20px_40px_-20px_rgb(0_0_0/0.28)] ring-1 ring-black/[0.05] dark:ring-white/[0.07]"
 				images={real}
 				name={entry.name}
-				playerSurface="var(--background)"
+				playerSurface="var(--frame)"
 			/>
 		</div>
 	);

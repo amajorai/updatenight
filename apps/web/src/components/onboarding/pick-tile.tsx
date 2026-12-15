@@ -3,10 +3,7 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, X } from "lucide-react";
 import { useEffect, useRef } from "react";
-import {
-	type OnboardingCandidate,
-	PICK_KIND_LABEL,
-} from "@/src/lib/self-library";
+import type { OnboardingCandidate } from "@/src/lib/self-library";
 
 /** A GitHub owner picture fills its chip; a maker logo keeps its margins. */
 function isAvatar(logo: string): boolean {
@@ -70,9 +67,9 @@ export function PickLogo({
 }
 
 /**
- * One tile of the onboarding grid: a real entry or news source with its own
- * logo. Tapping it loves it (the tile turns solid and takes a check); the
- * small cross in the corner takes it away and brings another in its place.
+ * One minimal tile of the onboarding grid: logo and name only. Tapping loves
+ * it (solid fill with a check); a quiet corner cross, shown on hover,
+ * keyboard focus or touch, swaps the tile for another.
  */
 export function PickTile({
 	candidate,
@@ -102,7 +99,7 @@ export function PickTile({
 			<button
 				aria-pressed={picked}
 				className={cn(
-					"flex h-full w-full cursor-pointer flex-col items-start gap-3 rounded-2xl p-3 text-left outline-none transition-[background-color,color,transform] duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97] sm:p-4",
+					"flex h-full w-full cursor-pointer flex-col items-start gap-3 rounded-2xl p-3.5 text-left outline-none transition-[background-color,color,transform] duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98] sm:p-4",
 					picked
 						? "bg-foreground text-background"
 						: "bg-frame text-foreground hover:bg-frame-hover"
@@ -113,39 +110,29 @@ export function PickTile({
 			>
 				<PickLogo
 					candidate={candidate}
-					className="size-11 sm:size-14"
+					className="size-11 sm:size-12"
 					onBroken={onBroken}
 				/>
-				<span className="flex w-full min-w-0 flex-col gap-0.5">
-					<span className="line-clamp-2 break-words font-medium text-[13.5px] leading-snug tracking-[-0.01em] sm:text-[14.5px]">
-						{candidate.name}
-					</span>
-					<span
-						className={cn(
-							"truncate text-[12px] sm:text-[12.5px]",
-							picked ? "text-background/60" : "text-foreground/50"
-						)}
-					>
-						{PICK_KIND_LABEL[candidate.kind]}
-					</span>
+				<span className="w-full truncate font-medium text-[14px] leading-snug tracking-[-0.01em]">
+					{candidate.name}
 				</span>
 			</button>
 			{picked ? (
 				<span
 					aria-hidden="true"
-					className="un-pick-check pointer-events-none absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-background text-foreground sm:top-3 sm:right-3"
+					className="un-pick-check pointer-events-none absolute top-2.5 right-2.5 flex size-5 items-center justify-center rounded-full bg-background text-foreground sm:top-3 sm:right-3"
 				>
-					<Check className="size-3.5" strokeWidth={3} />
+					<Check className="size-3" strokeWidth={3} />
 				</span>
 			) : (
 				<button
 					aria-label={`Hide ${candidate.name} and show another`}
-					className="absolute top-1.5 right-1.5 flex size-7 cursor-pointer items-center justify-center rounded-full bg-background/80 text-foreground/60 opacity-0 pointer-coarse:opacity-100 outline-none transition-[opacity,background-color,color] hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/tile:opacity-100 sm:top-2 sm:right-2"
+					className="absolute top-2 right-2 flex size-6 cursor-pointer items-center justify-center rounded-full bg-background/80 text-foreground/50 opacity-0 pointer-coarse:opacity-100 outline-none transition-[opacity,background-color,color] hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/tile:opacity-100"
 					data-pick-remove=""
 					onClick={onRemove}
 					type="button"
 				>
-					<X aria-hidden="true" className="size-3.5" />
+					<X aria-hidden="true" className="size-3" />
 				</button>
 			)}
 		</li>
