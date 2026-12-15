@@ -21,12 +21,14 @@ import {
 	isAdminActive,
 	visibleAdminGroups,
 } from "@/src/lib/admin-nav";
+import { useAdminSocialsEnabled } from "@/src/lib/admin-socials/use-admin-socials-enabled";
 import { TAB_HOME, TAB_ITEM } from "@/src/lib/nav";
 
 export default function AdminSidebar() {
 	const pathname = usePathname();
 	const inAdmin = pathname.startsWith("/admin");
 	const mailEnabled = useAdminMailEnabled(inAdmin);
+	const socialsEnabled = useAdminSocialsEnabled(inAdmin);
 
 	if (!inAdmin) {
 		return null;
@@ -36,7 +38,7 @@ export default function AdminSidebar() {
 	return (
 		<aside className="hidden w-64 shrink-0 flex-col overflow-y-auto px-3 pt-18 pb-5 md:flex">
 			<nav aria-label="Admin" className="flex flex-col gap-4">
-				{visibleAdminGroups(mailEnabled).map((group) => (
+				{visibleAdminGroups(mailEnabled, socialsEnabled).map((group) => (
 					<div className="flex flex-col" key={group.label ?? "overview"}>
 						{group.label && (
 							<span className="px-3 pb-1 text-[13px] text-foreground/45">
@@ -94,7 +96,10 @@ function AdminTabLink({
 /** The More tab: a drawer from the foot of the screen with every other section. */
 function AdminMoreSheet({ pathname }: { pathname: string }) {
 	const [open, setOpen] = useState(false);
-	const groups = adminMoreGroups(useAdminMailEnabled(true));
+	const groups = adminMoreGroups(
+		useAdminMailEnabled(true),
+		useAdminSocialsEnabled(true)
+	);
 	const active =
 		open ||
 		groups.some((group) =>

@@ -13,9 +13,12 @@ import { isActive } from "./nav";
  * rest.
  */
 
+/** Sections that exist only once the server has their settings. */
+export type AdminFeature = "mail" | "socials";
+
 export interface AdminLink {
 	/** Shown only while the server can serve it (see visibleAdminGroups). */
-	feature?: "mail";
+	feature?: AdminFeature;
 	href: string;
 	label: string;
 }
@@ -50,6 +53,7 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 			{ label: "News", href: "/admin/news" },
 			{ label: "Scrape", href: "/admin/scrape" },
 			{ label: "Newsletter", href: "/admin/newsletter" },
+			{ label: "Socials", href: "/admin/socials", feature: "socials" },
 		],
 	},
 	{
@@ -100,10 +104,17 @@ export const ADMIN_TABS: readonly AdminTab[] = [
 ];
 
 /** The groups with the links this server can serve; a group left empty goes. */
-export function visibleAdminGroups(mailEnabled: boolean): AdminGroup[] {
+export function visibleAdminGroups(
+	mailEnabled: boolean,
+	socialsEnabled = false
+): AdminGroup[] {
+	const on: Record<AdminFeature, boolean> = {
+		mail: mailEnabled,
+		socials: socialsEnabled,
+	};
 	return ADMIN_GROUPS.map((group) => ({
 		...group,
-		links: group.links.filter((link) => link.feature !== "mail" || mailEnabled),
+		links: group.links.filter((link) => !link.feature || on[link.feature]),
 	})).filter((group) => group.links.length > 0);
 }
 
@@ -113,9 +124,10 @@ const TAB_HREFS = new Set(
 
 /** The More drawer: every visible section that is not a tab, in its group. */
 export function adminMoreGroups(
-	mailEnabled: boolean
+	mailEnabled: boolean,
+	socialsEnabled = false
 ): { label: string; links: readonly AdminLink[] }[] {
-	return visibleAdminGroups(mailEnabled)
+	return visibleAdminGroups(mailEnabled, socialsEnabled)
 		.map((group) => ({
 			label: group.label ?? "Admin",
 			links: group.links.filter((link) => !TAB_HREFS.has(link.href)),
