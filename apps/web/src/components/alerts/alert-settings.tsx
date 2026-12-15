@@ -2,9 +2,9 @@
 
 import type { MyAlerts } from "@updatenight/types/alerts";
 import { Button } from "@updatenight/ui/components/button";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PANEL, SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
-import { getMyAlerts } from "@/src/lib/alerts";
+import { loadMyAlerts } from "@/src/lib/alerts";
 import { myAlerts, useLiveState } from "@/src/lib/live-state";
 import { BrowserAlerts } from "./browser-alerts";
 import { TelegramAlerts } from "./telegram-alerts";
@@ -14,24 +14,57 @@ import { TelegramAlerts } from "./telegram-alerts";
  * posts of people you follow and new digests, sent to Telegram or shown by
  * this browser. The page leaves it out while the server has both channels
  * off. The first answer comes from the server render; null means it could
- * not be read, and the section offers a retry.
+ * not be read there, so this browser asks once more before it shows
+ * anything. A 404 (alerts off) keeps the section out; any other failure
+ * offers a retry.
  */
 export function AlertSettings({ initial }: { initial: MyAlerts | null }) {
 	const [loaded, setLoaded] = useState(initial);
 	// A change made in this tab wins over the page Back replays from before it.
 	const data = useLiveState(myAlerts, "me") ?? loaded;
 	const onSaved = useCallback((next: MyAlerts) => myAlerts.set("me", next), []);
+	const [checking, setChecking] = useState(initial === null);
+	const [off, setOff] = useState(false);
 	const [retrying, setRetrying] = useState(false);
 	const [retryFailed, setRetryFailed] = useState(false);
 
+	useEffect(() => {
+		if (initial) {
+			return;
+		}
+		let current = true;
+		loadMyAlerts().then((next) => {
+			if (!current) {
+				return;
+			}
+			setChecking(false);
+			if (next === "off") {
+				setOff(true);
+			} else if (next) {
+				setLoaded(next);
+			}
+		});
+		return () => {
+			current = false;
+		};
+	}, [initial]);
+
 	async function retry() {
 		setRetrying(true);
-		const next = await getMyAlerts();
+		const next = await loadMyAlerts();
 		setRetrying(false);
+		if (next === "off") {
+			setOff(true);
+			return;
+		}
 		setRetryFailed(next === null);
 		if (next) {
 			setLoaded(next);
 		}
+	}
+
+	if (!data && (checking || off)) {
+		return null;
 	}
 
 	return (
