@@ -1,199 +1,220 @@
-import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { useThemeColor } from "heroui-native";
+import type { ComponentProps } from "react";
 import {
-	Button,
-	Chip,
-	Separator,
-	Skeleton,
-	SkeletonGroup,
-	useThemeColor,
-} from "heroui-native";
-import { Linking, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+	Pressable,
+	RefreshControl,
+	ScrollView,
+	Text,
+	View,
+} from "react-native";
 
+import { entryWebPath, ShareButton } from "@/components/cards";
+import { LikeButton, ReplyCount } from "@/components/like-button";
+import { Replies } from "@/components/replies";
+import { SaveButton } from "@/components/save-button";
+import { Avatar, Badge, ErrorState, LoadingState } from "@/components/ui";
 import { type EntryKind, getEntry } from "@/lib/api";
+import {
+	getItemReplies,
+	getReactions,
+	reactionKey,
+	toggleItemLike,
+} from "@/lib/community-api";
+import { compactNumber, hostOf, kindLabel, pricingLabel } from "@/lib/format";
 
-const KIND_LABELS: Record<EntryKind, string> = {
-	tool: "Tool",
-	skill: "Skill",
-	mcp: "MCP Server",
-};
+function kindFrom(value: string | undefined): EntryKind {
+	return value === "skill" || value === "mcp" ? value : "tool";
+}
 
-const KIND_COLORS: Record<EntryKind, "primary" | "secondary" | "tertiary"> = {
-	tool: "primary",
-	skill: "secondary",
-	mcp: "tertiary",
-};
-
-function DetailSkeleton() {
+function LinkRow({
+	icon,
+	label,
+	url,
+}: {
+	icon: ComponentProps<typeof Ionicons>["name"];
+	label: string;
+	url: string;
+}) {
+	const muted = useThemeColor("muted");
 	return (
-		<SkeletonGroup>
-			<View className="gap-4 p-4">
-				<Skeleton className="h-8 w-3/4 rounded-lg" />
-				<Skeleton className="h-4 w-full rounded-lg" />
-				<Skeleton className="h-4 w-2/3 rounded-lg" />
-				<Skeleton className="h-32 w-full rounded-xl" />
+		<Pressable
+			accessibilityRole="link"
+			android_ripple={{ color: "rgba(127,127,127,0.12)" }}
+			className="flex-row items-center gap-3 py-3"
+			onPress={() => WebBrowser.openBrowserAsync(url)}
+		>
+			<Ionicons color={muted} name={icon} size={18} />
+			<View className="min-w-0 flex-1">
+				<Text className="text-foreground text-sm">{label}</Text>
+				<Text className="text-muted text-xs" numberOfLines={1}>
+					{hostOf(url)}
+				</Text>
 			</View>
-		</SkeletonGroup>
+			<Ionicons color={muted} name="open-outline" size={16} />
+		</Pressable>
 	);
 }
 
-export default function EntryDetailScreen() {
-	const { kind, slug } = useLocalSearchParams<{
-		kind: EntryKind;
-		slug: string;
-	}>();
-	const insets = useSafeAreaInsets();
-	const foregroundColor = useThemeColor("foreground");
-	const backgroundColor = useThemeColor("background");
+export default function EntryScreen() {
+	const params = useLocalSearchParams<{ kind: string; slug: string }>();
+	const kind = kindFrom(params.kind);
+	const slug = params.slug ?? "";
+	const muted = useThemeColor("muted");
 
-	const { data: entry, isLoading, isError } = useQuery({
+	const entry = useQuery({
 		queryKey: ["entry", kind, slug],
 		queryFn: () => getEntry(kind, slug),
-		enabled: !!kind && !!slug,
+		enabled: Boolean(slug),
+	});
+	const entryId = entry.data?._id;
+	const key = entryId ? reactionKey("entry", entryId) : "";
+	const reaction = useQuery({
+		queryKey: ["reactions", key],
+		queryFn: () => getReactions([key]).then((all) => all[key] ?? null),
+		enabled: Boolean(entryId),
 	});
 
+	if (entry.isPending) {
+		return <LoadingState />;
+	}
+	if (entry.isError) {
+		return <ErrorState error={entry.error} onRetry={() => entry.refetch()} />;
+	}
+
+	const item = entry.data;
+	const stars = item.github?.stars;
+	const pricing = pricingLabel(item.pricing);
+	const counts = reaction.data;
+	const links = [
+		item.homepageUrl
+			? {
+					icon: "globe-outline" as const,
+					label: "Website",
+					url: item.homepageUrl,
+				}
+			: null,
+		item.repoUrl
+			? {
+					icon: "logo-github" as const,
+					label: "Source code",
+					url: item.repoUrl,
+				}
+			: null,
+		item.docsUrl
+			? { icon: "book-outline" as const, label: "Docs", url: item.docsUrl }
+			: null,
+	].filter((link) => link !== null);
+
 	return (
-		<View
-			className="flex-1 bg-background"
-			style={{ paddingTop: insets.top }}
-		>
-			{/* Header */}
-			<View
-				className="flex-row items-center gap-2 px-4 py-3"
-				style={{ backgroundColor }}
+		<>
+			<Stack.Screen options={{ title: item.name }} />
+			<ScrollView
+				className="flex-1 bg-background"
+				refreshControl={
+					<RefreshControl
+						onRefresh={() => {
+							entry.refetch();
+							reaction.refetch();
+						}}
+						refreshing={entry.isRefetching}
+					/>
+				}
 			>
-				<TouchableOpacity
-					className="mr-2 h-9 w-9 items-center justify-center rounded-full"
-					onPress={() => router.back()}
-				>
-					<Ionicons color={foregroundColor} name="close" size={22} />
-				</TouchableOpacity>
-				<Text className="flex-1 font-semibold text-foreground text-lg" numberOfLines={1}>
-					{entry?.name ?? (isLoading ? "" : kind ? KIND_LABELS[kind] : "Entry")}
-				</Text>
-			</View>
-
-			<Separator />
-
-			{isLoading ? (
-				<DetailSkeleton />
-			) : isError || !entry ? (
-				<View className="flex-1 items-center justify-center p-4">
-					<Text className="text-center text-danger">Failed to load entry</Text>
-					<Button
-						className="mt-4"
-						onPress={() => router.back()}
-						variant="secondary"
-					>
-						<Button.Label>Go Back</Button.Label>
-					</Button>
-				</View>
-			) : (
-				<ScrollView
-					contentContainerStyle={{
-						padding: 16,
-						paddingBottom: insets.bottom + 24,
-					}}
-					showsVerticalScrollIndicator={false}
-				>
-					{/* Meta badges */}
-					<View className="mb-4 flex-row flex-wrap gap-2">
-						<Chip variant={KIND_COLORS[entry.kind]}>{KIND_LABELS[entry.kind]}</Chip>
-						{entry.pricing && (
-							<Chip variant="soft">
-								{entry.pricing.charAt(0).toUpperCase() + entry.pricing.slice(1)}
-							</Chip>
-						)}
-						{entry.featured && (
-							<Chip variant="secondary">Featured</Chip>
-						)}
-					</View>
-
-					{/* Title + tagline */}
-					<Text className="mb-2 font-bold text-foreground text-2xl">
-						{entry.name}
-					</Text>
-					<Text className="mb-4 text-muted text-base leading-relaxed">
-						{entry.tagline}
-					</Text>
-
-					{/* Description */}
-					{entry.description && (
-						<>
-							<Separator className="mb-4" />
-							<View className="mb-4">
-								<Text className="mb-2 font-semibold text-foreground">
-									About
-								</Text>
-								<Text className="text-foreground text-sm leading-relaxed">
-									{entry.description}
-								</Text>
-							</View>
-						</>
-					)}
-
-					{/* Categories */}
-					{entry.categories.length > 0 && (
-						<View className="mb-4">
-							<Text className="mb-2 font-semibold text-foreground">
-								Categories
+				<View className="gap-4 px-4 pt-4 pb-4">
+					<View className="flex-row items-center gap-3">
+						<Avatar
+							name={item.brand?.name ?? item.name}
+							square
+							size={56}
+							uri={item.brand?.logo}
+						/>
+						<View className="min-w-0 flex-1 gap-0.5">
+							<Text
+								className="font-bold text-foreground text-xl"
+								numberOfLines={2}
+							>
+								{item.name}
 							</Text>
-							<View className="flex-row flex-wrap gap-2">
-								{entry.categories.map((cat) => (
-									<Chip key={cat} variant="tertiary">
-										{cat}
-									</Chip>
-								))}
-							</View>
+							{item.brand?.name ? (
+								<Text className="text-muted text-sm" numberOfLines={1}>
+									by {item.brand.name}
+								</Text>
+							) : null}
 						</View>
-					)}
-
-					{/* Tags */}
-					{entry.tags && entry.tags.length > 0 && (
-						<View className="mb-4">
-							<Text className="mb-2 font-semibold text-foreground">Tags</Text>
-							<View className="flex-row flex-wrap gap-2">
-								{entry.tags.map((tag) => (
-									<Chip key={tag} size="sm" variant="soft">
-										{tag}
-									</Chip>
-								))}
-							</View>
-						</View>
-					)}
-
-					<Separator className="mb-4" />
-
-					{/* Action buttons */}
-					<View className="gap-3">
-						{entry.homepageUrl && (
-							<Button
-								onPress={() => {
-									if (entry.homepageUrl) Linking.openURL(entry.homepageUrl);
-								}}
-								variant="primary"
-							>
-								<Button.Label>Visit Website</Button.Label>
-							</Button>
-						)}
-						{entry.sourceUrl && (
-							<Button
-								onPress={() => {
-									if (entry.sourceUrl) Linking.openURL(entry.sourceUrl);
-								}}
-								variant="secondary"
-							>
-								<Button.Label>View Source</Button.Label>
-							</Button>
-						)}
-						<Button onPress={() => router.back()} variant="ghost">
-							<Button.Label>Back</Button.Label>
-						</Button>
 					</View>
-				</ScrollView>
-			)}
-		</View>
+					<View className="flex-row flex-wrap items-center gap-2">
+						<Badge>{kindLabel(item.kind)}</Badge>
+						{pricing ? <Badge>{pricing}</Badge> : null}
+						{typeof stars === "number" && stars > 0 ? (
+							<View className="flex-row items-center gap-1">
+								<Ionicons color={muted} name="star-outline" size={13} />
+								<Text className="text-muted text-xs">
+									{compactNumber(stars)} stars
+								</Text>
+							</View>
+						) : null}
+					</View>
+					<Text className="text-[15px] text-foreground leading-6" selectable>
+						{item.tagline}
+					</Text>
+					<View className="flex-row gap-2">
+						<SaveButton entryId={item._id} />
+					</View>
+					<View className="flex-row items-center gap-4">
+						<LikeButton
+							count={counts?.likeCount ?? 0}
+							label={`Like ${item.name}`}
+							liked={counts?.liked ?? false}
+							onToggle={() => toggleItemLike("entry", item._id)}
+						/>
+						<ReplyCount count={counts?.replyCount ?? 0} />
+						<ShareButton path={entryWebPath(item)} title={item.name} />
+					</View>
+					{item.description && item.description !== item.tagline ? (
+						<View className="gap-1">
+							<Text className="font-semibold text-foreground text-sm">
+								About
+							</Text>
+							<Text className="text-foreground text-sm leading-5" selectable>
+								{item.description}
+							</Text>
+						</View>
+					) : null}
+					{links.length > 0 ? (
+						<View className="border-border border-t">
+							{links.map((link) => (
+								<LinkRow
+									icon={link.icon}
+									key={link.label}
+									label={link.label}
+									url={link.url}
+								/>
+							))}
+						</View>
+					) : null}
+					{item.categories.length > 0 ? (
+						<View className="flex-row flex-wrap gap-1.5">
+							{item.categories.map((category) => (
+								<Text className="text-muted text-xs" key={category}>
+									#{category}
+								</Text>
+							))}
+						</View>
+					) : null}
+				</View>
+				<Replies
+					fetchPage={(page) =>
+						getItemReplies("entry", item._id, page).then(
+							(result) => result.replies,
+						)
+					}
+					queryKey={["entry", item._id]}
+				/>
+			</ScrollView>
+		</>
 	);
 }

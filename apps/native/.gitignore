@@ -10,6 +10,10 @@ npm-debug.*
 *.orig.*
 web-build/
 
+# Native projects made by `expo prebuild` (android-build/build.sh)
+/android/
+/ios/
+
 # macOS
 .DS_Store
 
