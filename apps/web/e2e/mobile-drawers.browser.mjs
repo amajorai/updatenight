@@ -45,9 +45,15 @@ const SURFACE =
  * before the action's own sheet or dialog opens.
  */
 async function clickEntryAction(page, selector, text) {
-	const target = page.locator(`${selector}:visible`, { hasText: text });
-	if ((await target.count()) > 0) {
-		await target.first().click();
+	// Folded actions stay mounted in a 0-size box (see OverflowRow), which
+	// Playwright still counts as visible: only the ones on screen count.
+	const all = page.locator(`${selector}:visible`, { hasText: text });
+	const shown = await all.evaluateAll(
+		(els, stash) => els.findIndex((el) => !el.closest(stash)),
+		"[data-overflow-stash]"
+	);
+	if (shown >= 0) {
+		await all.nth(shown).click();
 		return;
 	}
 	await page
@@ -55,15 +61,14 @@ async function clickEntryAction(page, selector, text) {
 		.locator("visible=true")
 		.first()
 		.click();
-	await page
-		.locator(`[data-slot=drop-drawer-item]:visible, ${selector}:visible`, {
-			hasText: text,
-		})
+	const menu = page.locator(
+		'[data-slot=drawer-content][aria-label="More actions"]'
+	);
+	await menu
+		.locator("[data-slot=drop-drawer-item]", { hasText: text })
 		.first()
 		.click();
-	await page
-		.locator('[data-slot=drawer-content][aria-label="More actions"]')
-		.waitFor({ state: "detached" });
+	await menu.waitFor({ state: "detached" });
 }
 
 const CASES = [
