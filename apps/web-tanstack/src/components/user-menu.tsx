@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
+import { DEFAULT_DOCS_URL } from "@updatenight/env/site";
 import { env } from "@updatenight/env/web";
 import { Button } from "@updatenight/ui/components/button";
 import {
@@ -46,7 +47,7 @@ function menuSections(isAdmin: boolean): UserMenuItem<MenuHref>[][] {
 	return [
 		[{ href: "/pricing", icon: Sparkles, label: "Get Pro", strong: true }],
 		links,
-		updateNightToolLinks(env.VITE_DOCS_URL),
+		updateNightToolLinks(env.VITE_DOCS_URL ?? DEFAULT_DOCS_URL, { withDocs: true }),
 	];
 }
 

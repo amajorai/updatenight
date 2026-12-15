@@ -1,10 +1,13 @@
 import { cn } from "@updatenight/ui/lib/utils";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { ownSitePath } from "@/src/lib/own-site-path";
 import {
 	type BlockToken,
 	type InlineToken,
 	parsePost,
 } from "@/src/lib/post-markdown";
+import { SITE_HOST } from "@/src/lib/site";
 
 /**
  * The look of the words of a post, shared by the editor of the composer and
@@ -18,6 +21,8 @@ const PROTOCOL_RE = /^https?:\/\/(www\.)?/;
 const TRAILING_SLASH_RE = /\/$/;
 const SHOWN_LINK_LENGTH = 42;
 const MARK_TAGS = { bold: "strong", italic: "em", strike: "s" } as const;
+const LINK_CLASS =
+	"break-words text-foreground underline decoration-foreground/30 underline-offset-[3px] transition-colors hover:decoration-foreground";
 
 /** A web address as people read it: no protocol, and cut when it is long. */
 function shortAddress(href: string): string {
@@ -36,15 +41,29 @@ function Inline({ tokens }: { tokens: InlineToken[] }): ReactNode {
 		if (token.kind === "link") {
 			const only = token.children.length === 1 ? token.children[0] : undefined;
 			const bare = only?.kind === "text" && only.text === token.href;
+			const words = bare ? (
+				shortAddress(token.href)
+			) : (
+				<Inline tokens={token.children} />
+			);
+			// A link to our own site opens in place, like the app's own links.
+			const own = ownSitePath(token.href, SITE_HOST);
+			if (own !== null) {
+				return (
+					<Link className={LINK_CLASS} href={own} key={key}>
+						{words}
+					</Link>
+				);
+			}
 			return (
 				<a
-					className="break-words text-foreground underline decoration-foreground/30 underline-offset-[3px] transition-colors hover:decoration-foreground"
+					className={LINK_CLASS}
 					href={token.href}
 					key={key}
 					rel="noopener noreferrer nofollow ugc"
 					target="_blank"
 				>
-					{bare ? shortAddress(token.href) : <Inline tokens={token.children} />}
+					{words}
 				</a>
 			);
 		}

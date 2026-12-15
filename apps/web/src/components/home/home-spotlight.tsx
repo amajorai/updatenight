@@ -3,7 +3,7 @@
 import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
 import { StepPlayer } from "@updatenight/ui/components/step-player";
 import { cn } from "@updatenight/ui/lib/utils";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
@@ -339,7 +339,8 @@ function OpenPill() {
 	return (
 		<span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 font-medium text-[13.5px] text-background">
 			Open
-			<ArrowUpRight aria-hidden="true" className="size-4" />
+			{/* A page of this site, so a plain arrow: up-right means another site. */}
+			<ArrowRight aria-hidden="true" className="size-4" />
 		</span>
 	);
 }
