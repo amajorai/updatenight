@@ -74,7 +74,14 @@ const Job = {
 mock.module("../lib/connected-db.ts", () => ({
 	connectedDb: () => Promise.resolve({ Job }),
 }));
+let hasProfile = false;
+const openToWorkSets: [string, boolean][] = [];
 mock.module("../lib/jobs-store.ts", () => ({
+	candidateState: () => Promise.resolve({ candidate, hasProfile }),
+	setOpenToWork: (userId: string, open: boolean) => {
+		openToWorkSets.push([userId, open]);
+		return Promise.resolve(hasProfile);
+	},
 	listedFilter: (extra: Record<string, unknown>) =>
 		Promise.resolve({ ...extra, status: "open", orgId: { $in: verified } }),
 	verifiedOrgIds: () => Promise.resolve(verified),
@@ -110,6 +117,8 @@ beforeEach(() => {
 	candidate = null;
 	viewer = null;
 	role = null;
+	hasProfile = false;
+	openToWorkSets.length = 0;
 	filters.length = 0;
 });
 
@@ -158,9 +167,11 @@ test("a job page answers a closed job or a lapsed team as not open, and a missin
 		canEdit: boolean;
 		job: { open: boolean };
 		match: null;
+		teamId?: string;
 	};
 	expect(open.job.open).toBe(true);
 	expect(open.canEdit).toBe(false);
+	expect(open.teamId).toBeUndefined();
 	verified = [];
 	const lapsed = (await (
 		await app.request("/jobs/frontend-engineer-abc123")
@@ -180,8 +191,10 @@ test("a signed-in viewer gets why the job fits them, and owners may edit", async
 	).json()) as {
 		canEdit: boolean;
 		match: { reasons: { text: string }[]; score: number };
+		teamId?: string;
 	};
 	expect(body.canEdit).toBe(true);
+	expect(body.teamId).toBe("org-1");
 	expect(body.match.score).toBe(95);
 	expect(body.match.reasons.map((r) => r.text)).toEqual([
 		"Your skills include React",
@@ -191,10 +204,16 @@ test("a signed-in viewer gets why the job fits them, and owners may edit", async
 
 test("matches say whether the person is open to work", async () => {
 	const closed = (await (await app.request("/jobs/matches")).json()) as {
+		hasProfile: boolean;
 		matches: unknown[];
 		openToWork: boolean;
 	};
-	expect(closed).toEqual({ openToWork: false, matches: [] });
+	expect(closed).toEqual({ hasProfile: false, openToWork: false, matches: [] });
+	hasProfile = true;
+	const notOpen = (await (await app.request("/jobs/matches")).json()) as {
+		hasProfile: boolean;
+	};
+	expect(notOpen.hasProfile).toBe(true);
 	candidate = { location: "", projects: [], skills: ["react"], stack: [] };
 	const open = (await (await app.request("/jobs/matches")).json()) as {
 		matches: { score: number }[];
@@ -206,4 +225,39 @@ test("matches say whether the person is open to work", async () => {
 		teams: { canPost: boolean }[];
 	};
 	expect(teams.teams[0]?.canPost).toBe(true);
+});
+
+test("a member who is not an owner or admin gets no team id", async () => {
+	viewer = { id: "user-1" };
+	role = "member";
+	const body = (await (
+		await app.request("/jobs/frontend-engineer-abc123")
+	).json()) as { canEdit: boolean; teamId?: string };
+	expect(body.canEdit).toBe(false);
+	expect(body.teamId).toBeUndefined();
+});
+
+test("open to work turns on and off, and needs a profile", async () => {
+	const put = (body: unknown) =>
+		app.request("/jobs/open-to-work", {
+			body: JSON.stringify(body),
+			headers: { "Content-Type": "application/json" },
+			method: "PUT",
+		});
+	const none = await put({ openToWork: true });
+	expect(none.status).toBe(409);
+	expect(((await none.json()) as { hasProfile: boolean }).hasProfile).toBe(
+		false
+	);
+	hasProfile = true;
+	const on = await put({ openToWork: true });
+	expect(on.status).toBe(200);
+	expect(await on.json()).toEqual({ hasProfile: true, openToWork: true });
+	expect((await put({ openToWork: false })).status).toBe(200);
+	expect((await put({ openToWork: "yes" })).status).toBe(400);
+	expect(openToWorkSets).toEqual([
+		["user-1", true],
+		["user-1", true],
+		["user-1", false],
+	]);
 });

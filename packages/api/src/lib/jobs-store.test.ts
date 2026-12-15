@@ -50,6 +50,13 @@ const model = (name: string) => ({
 		]),
 	find: (filter: Doc) =>
 		query((tables[name] ?? []).filter((d) => fits(d, filter))),
+	updateOne: (filter: Doc, update: { $set: Doc }) => {
+		const doc = (tables[name] ?? []).find((d) => fits(d, filter));
+		if (doc) {
+			Object.assign(doc, update.$set);
+		}
+		return Promise.resolve({ matchedCount: doc ? 1 : 0 });
+	},
 	findOne: (filter: Doc) => {
 		const chain = {
 			sort: () => chain,
@@ -91,9 +98,11 @@ mock.module("./connected-db.ts", () => ({
 }));
 
 const {
+	candidateState,
 	matchCandidate,
 	matchesFor,
 	postingTeams,
+	setOpenToWork,
 	teamIdentity,
 	verifiedOrgIds,
 } = await import("./jobs-store.ts");
@@ -234,4 +243,26 @@ test("a match reads only people open to work, and ranks the jobs that fit", asyn
 		["react", 85],
 		["pg", 68],
 	]);
+});
+
+test("open to work needs a profile, and the state tells the two apart", async () => {
+	tables.builderprofiles = [];
+	expect(await candidateState(USER)).toEqual({
+		candidate: null,
+		hasProfile: false,
+	});
+	expect(await setOpenToWork(USER, true)).toBe(false);
+	tables.builderprofiles = [
+		{ userId: USER, skills: ["React"], location: "", openToWork: false },
+	];
+	expect(await candidateState(USER)).toEqual({
+		candidate: null,
+		hasProfile: true,
+	});
+	expect(await setOpenToWork(USER, true)).toBe(true);
+	const state = await candidateState(USER);
+	expect(state.hasProfile).toBe(true);
+	expect(state.candidate?.skills).toEqual(["React"]);
+	expect(await setOpenToWork(USER, false)).toBe(true);
+	expect(await matchCandidate(USER)).toBeNull();
 });

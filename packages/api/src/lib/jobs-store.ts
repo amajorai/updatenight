@@ -181,19 +181,24 @@ export async function postingTeams(userId: string): Promise<PostingTeam[]> {
 	});
 }
 
+export interface CandidateState {
+	/** What a match reads, or null when not open to work. */
+	candidate: MatchCandidate | null;
+	/** False when the person has no builder profile yet. */
+	hasProfile: boolean;
+}
+
 /**
- * What a person put on Update Night that a match reads, or null when they
- * have no profile or are not open to work.
+ * Whether the person has a profile, and when they are open to work, what
+ * they put on Update Night that a match reads.
  */
-export async function matchCandidate(
-	userId: string
-): Promise<MatchCandidate | null> {
+export async function candidateState(userId: string): Promise<CandidateState> {
 	const { BuilderProfile, SharedStack, ShowcaseProject } = await connectedDb();
 	const profile = await BuilderProfile.findOne({ userId })
 		.select("skills location openToWork")
 		.lean<{ location?: string; openToWork?: boolean; skills?: string[] }>();
 	if (!profile?.openToWork) {
-		return null;
+		return { candidate: null, hasProfile: Boolean(profile) };
 	}
 	const [stacks, projects] = await Promise.all([
 		SharedStack.find({ ownerId: userId })
@@ -206,14 +211,43 @@ export async function matchCandidate(
 			.lean<{ category?: string; tags?: string[]; title: string }[]>(),
 	]);
 	return {
-		skills: profile.skills ?? [],
-		location: profile.location ?? "",
-		stack: stacks.flatMap((s) => (s.items ?? []).map((item) => item.name)),
-		projects: projects.map((p) => ({
-			title: p.title,
-			tags: [...(p.tags ?? []), ...(p.category ? [p.category] : [])],
-		})),
+		hasProfile: true,
+		candidate: {
+			skills: profile.skills ?? [],
+			location: profile.location ?? "",
+			stack: stacks.flatMap((s) => (s.items ?? []).map((item) => item.name)),
+			projects: projects.map((p) => ({
+				title: p.title,
+				tags: [...(p.tags ?? []), ...(p.category ? [p.category] : [])],
+			})),
+		},
 	};
+}
+
+/**
+ * What a person put on Update Night that a match reads, or null when they
+ * have no profile or are not open to work.
+ */
+export async function matchCandidate(
+	userId: string
+): Promise<MatchCandidate | null> {
+	return (await candidateState(userId)).candidate;
+}
+
+/**
+ * Turns "open to work" on or off on the person's builder profile. False
+ * when they have no profile, which is made on the profile page instead.
+ */
+export async function setOpenToWork(
+	userId: string,
+	openToWork: boolean
+): Promise<boolean> {
+	const { BuilderProfile } = await connectedDb();
+	const result = await BuilderProfile.updateOne(
+		{ userId },
+		{ $set: { openToWork } }
+	);
+	return result.matchedCount > 0;
 }
 
 /** The listed jobs that fit a person, best first, each with its reasons. */
