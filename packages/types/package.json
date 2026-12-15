@@ -31,6 +31,9 @@
     "./entry-path": {
       "default": "./src/entry-path.ts"
     },
+    "./jobs": {
+      "default": "./src/jobs.ts"
+    },
     "./landings": {
       "default": "./src/landings.ts"
     },
