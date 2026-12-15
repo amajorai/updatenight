@@ -126,6 +126,19 @@ const CASES = [
 		},
 	},
 	{
+		// The action row of an entry page folds into "…" on a phone.
+		name: "entry-more-actions",
+		role: null,
+		path: "/tools/example-tool",
+		desktop: DRAWER,
+		viewports: ["phone"],
+		open: (page) =>
+			press(
+				page,
+				page.getByRole("button", { exact: true, name: "More actions" })
+			),
+	},
+	{
 		name: "admin-grid-filter",
 		role: "admin",
 		path: "/admin/entries",
@@ -248,6 +261,68 @@ async function openAndMeasure(item, viewportName, theme, label) {
 	}
 }
 
+/** The open share sheet, its link field and Copy button, and open drawers. */
+function measureShare(drawer) {
+	const shown = (el) => {
+		const r = el.getBoundingClientRect();
+		return r.width > 0 && r.height > 0;
+	};
+	const panel = [...document.querySelectorAll(".un-share-panel")].find(shown);
+	const drawers = [...document.querySelectorAll(drawer)].filter(shown).length;
+	const button = panel?.querySelector('button[aria-label="Copy link"]');
+	if (!(panel && button?.parentElement)) {
+		return { drawers, panel: null };
+	}
+	const box = (el) => el.getBoundingClientRect().toJSON();
+	return {
+		button: box(button),
+		drawers,
+		field: box(button.parentElement),
+		panel: box(panel),
+	};
+}
+
+/**
+ * On a phone: opens the entry's "…" drawer, taps Share in it, and measures
+ * once the share sheet is up. The drawer must be gone by then.
+ */
+async function shareFromMenu(theme, label) {
+	resetMockState();
+	const page = await pageForRole(undefined, VIEWPORTS.phone);
+	touchPages.add(page);
+	try {
+		await page
+			.context()
+			.addInitScript((value) => localStorage.setItem("theme", value), theme);
+		page.setDefaultTimeout(30_000);
+		await page.goto(`${webUrl}/tools/example-tool`, { waitUntil: "load" });
+		await page.waitForLoadState("networkidle").catch(() => undefined);
+		await press(
+			page,
+			page.getByRole("button", { exact: true, name: "More actions" })
+		);
+		const menu = page.locator(`${DRAWER}[aria-label="More actions"]`);
+		await menu.waitFor({ state: "visible" });
+		await page.waitForTimeout(600);
+		await press(
+			page,
+			menu.locator("[data-slot=drop-drawer-item]", { hasText: "Share" })
+		);
+		await page
+			.locator(".un-share-panel")
+			.locator("visible=true")
+			.first()
+			.waitFor({ state: "visible", timeout: 10_000 });
+		await page.waitForTimeout(600);
+		if (SHOTS) {
+			await page.screenshot({ path: join(SHOTS, `${label}.jpg`), quality: 60 });
+		}
+		return await page.evaluate(measureShare, DRAWER);
+	} finally {
+		await page.context().close();
+	}
+}
+
 function assertOverlay(label, viewportName, result) {
 	if (viewportName !== "phone") {
 		assert.equal(
@@ -293,6 +368,29 @@ function assertOverlay(label, viewportName, result) {
 describe("menus, popovers and dialogs on phones, iPads and desktops", () => {
 	before(startBrowserFixture, { timeout: 180_000 });
 	after(stopBrowserFixture);
+
+	for (const theme of THEMES) {
+		const label = `phone-${theme}-entry-share-after-menu`;
+		it(label, { timeout: 120_000 }, async () => {
+			const result = await shareFromMenu(theme, label);
+			console.log(`OVERLAY ${label} ${JSON.stringify(result)}`);
+			assert.equal(result.drawers, 0, `${label}: the menu stayed open`);
+			assert.ok(result.panel, `${label}: no share sheet opened`);
+			const { button, field, panel } = result;
+			assert.ok(
+				button.left >= field.left - 0.5 && button.right <= field.right + 0.5,
+				`${label}: Copy is pushed out of the link field`
+			);
+			assert.ok(
+				button.top >= field.top - 0.5 && button.bottom <= field.bottom + 0.5,
+				`${label}: the link field is squashed under Copy`
+			);
+			assert.ok(
+				field.right <= panel.right + 0.5,
+				`${label}: the link field is wider than the sheet`
+			);
+		});
+	}
 
 	for (const item of CASES) {
 		for (const viewportName of item.viewports ?? Object.keys(VIEWPORTS)) {

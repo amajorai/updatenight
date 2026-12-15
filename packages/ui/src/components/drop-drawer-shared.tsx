@@ -42,6 +42,23 @@ export function useDrawerMenu() {
 	return useContext(DrawerMenuContext);
 }
 
+/** Runs a function once the menu around it has fully closed. */
+export type AfterMenuClose = (fn: () => void) => void;
+
+const runNow: AfterMenuClose = (fn) => fn();
+
+/** Set by DropDrawer; outside one, the function runs at once. */
+export const AfterCloseContext = createContext<AfterMenuClose>(runNow);
+
+/**
+ * For a row that opens a dialog or a sheet: on phones the menu's drawer
+ * slides away first, so the two never stack and focus is not pulled back to
+ * the menu's trigger after the dialog took it. From 640px up it runs at once.
+ */
+export function useAfterMenuClose(): AfterMenuClose {
+	return useContext(AfterCloseContext);
+}
+
 /** Whether a phone part is on the page on show now. */
 export function useOnPage(): boolean {
 	const menu = useDrawerMenu();
@@ -75,7 +92,13 @@ export function pickAria(props: object): Record<string, unknown> {
 	);
 }
 
-export type ItemProps = ComponentProps<typeof DropdownMenuItem>;
+export type ItemProps = ComponentProps<typeof DropdownMenuItem> & {
+	/**
+	 * What the row opens once the menu has closed (a dialog or a sheet), so
+	 * on phones it never opens on top of the closing drawer.
+	 */
+	afterClose?: () => void;
+};
 
 /**
  * A row that does something on tap and then closes the drawer, unless it

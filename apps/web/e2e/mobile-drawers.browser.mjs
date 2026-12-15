@@ -40,18 +40,35 @@ const SURFACE =
 
 /**
  * Clicks an entry action. On a phone the narrow action row folds Request
- * update and Share into its "More actions" menu, so that opens first.
+ * update and Share into its "More actions" menu, so that opens first. On a
+ * phone that menu is a drawer with a row per action, which slides away
+ * before the action's own sheet or dialog opens.
  */
 async function clickEntryAction(page, selector, text) {
-	const target = page.locator(`${selector}:visible`, { hasText: text });
-	if ((await target.count()) === 0) {
-		await page
-			.getByRole("button", { name: "More actions" })
-			.locator("visible=true")
-			.first()
-			.click();
+	// Folded actions stay mounted in a 0-size box (see OverflowRow), which
+	// Playwright still counts as visible: only the ones on screen count.
+	const all = page.locator(`${selector}:visible`, { hasText: text });
+	const shown = await all.evaluateAll(
+		(els, stash) => els.findIndex((el) => !el.closest(stash)),
+		"[data-overflow-stash]"
+	);
+	if (shown >= 0) {
+		await all.nth(shown).click();
+		return;
 	}
-	await target.first().click();
+	await page
+		.getByRole("button", { exact: true, name: "More actions" })
+		.locator("visible=true")
+		.first()
+		.click();
+	const menu = page.locator(
+		'[data-slot=drawer-content][aria-label="More actions"]'
+	);
+	await menu
+		.locator("[data-slot=drop-drawer-item]", { hasText: text })
+		.first()
+		.click();
+	await menu.waitFor({ state: "detached" });
 }
 
 const CASES = [

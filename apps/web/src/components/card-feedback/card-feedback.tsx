@@ -310,11 +310,9 @@ export function CardFeedbackMenu({
 						<>
 							<DropDrawerSeparator />
 							<DropDrawerItem
+								afterClose={() => setReporting(true)}
 								data-report-item=""
-								onClick={() => {
-									setEverReported(true);
-									setReporting(true);
-								}}
+								onClick={() => setEverReported(true)}
 								variant="destructive"
 							>
 								<Flag aria-hidden="true" />

@@ -3,6 +3,8 @@
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import type { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import {
+	AfterCloseContext,
+	type AfterMenuClose,
 	type DrawerMenu,
 	DrawerMenuContext,
 	type Page,
@@ -19,7 +21,13 @@ import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ChevronLeftIcon } from "lucide-react";
-import { type ComponentProps, useCallback, useMemo, useState } from "react";
+import {
+	type ComponentProps,
+	useCallback,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 
 /**
  * DropDrawer: one menu that is a dropdown from 640px up and a bottom drawer
@@ -35,10 +43,17 @@ type DropDrawerProps = Omit<MenuPrimitive.Root.Props, "onOpenChange"> & {
 	onOpenChange?: (open: boolean) => void;
 };
 
+/**
+ * The phone drawer takes about 450ms to slide away. Should its end never be
+ * reported, what waits for it still runs after this long.
+ */
+const AFTER_CLOSE_FALLBACK_MS = 700;
+
 function DropDrawer({
 	children,
 	defaultOpen = false,
 	onOpenChange,
+	onOpenChangeComplete,
 	open: openProp,
 	...props
 }: DropDrawerProps) {
@@ -67,23 +82,58 @@ function DropDrawer({
 		}),
 		[change, path]
 	);
+	// What rows asked to run once the drawer has slid away (see afterClose).
+	const waiting = useRef<(() => void)[]>([]);
+	const runWaiting = useCallback(() => {
+		const fns = waiting.current;
+		waiting.current = [];
+		for (const fn of fns) {
+			fn();
+		}
+	}, []);
+	const afterClose = useCallback<AfterMenuClose>(
+		(fn) => {
+			if (!phone) {
+				fn();
+				return;
+			}
+			waiting.current.push(fn);
+			window.setTimeout(runWaiting, AFTER_CLOSE_FALLBACK_MS);
+		},
+		[phone, runWaiting]
+	);
+	const complete = (next: boolean) => {
+		if (!next) {
+			runWaiting();
+		}
+		onOpenChangeComplete?.(next);
+	};
 	if (!phone) {
 		return (
-			<DropdownMenu
-				{...props}
-				onOpenChange={(next) => change(next)}
-				open={open}
-			>
-				{children}
-			</DropdownMenu>
+			<AfterCloseContext.Provider value={afterClose}>
+				<DropdownMenu
+					{...props}
+					onOpenChange={(next) => change(next)}
+					onOpenChangeComplete={complete}
+					open={open}
+				>
+					{children}
+				</DropdownMenu>
+			</AfterCloseContext.Provider>
 		);
 	}
 	return (
-		<DrawerMenuContext.Provider value={menu}>
-			<DrawerPrimitive.Root onOpenChange={change} open={open}>
-				{children}
-			</DrawerPrimitive.Root>
-		</DrawerMenuContext.Provider>
+		<AfterCloseContext.Provider value={afterClose}>
+			<DrawerMenuContext.Provider value={menu}>
+				<DrawerPrimitive.Root
+					onOpenChange={change}
+					onOpenChangeComplete={complete}
+					open={open}
+				>
+					{children}
+				</DrawerPrimitive.Root>
+			</DrawerMenuContext.Provider>
+		</AfterCloseContext.Provider>
 	);
 }
 
