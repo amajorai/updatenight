@@ -190,6 +190,17 @@ describe("picture candidates of a page", () => {
 			{ source: "article", url: "https://e.com/3.jpg" },
 			{ source: "article", url: "https://cdn.e.com/4.jpg" },
 		]);
+		const byline = `<article>
+			<img alt="The author" sizes="125px" src="https://e.com/author.jpg">
+			<img src="https://cdn.e.com/shot.jpg?crop=0,0,100,50&w=2400">
+			<img src="https://cdn.e.com/shot.jpg?crop=0,10,100,80&w=1200">
+		</article>`;
+		expect(pageImageCandidates(byline, "https://e.com/a")).toEqual([
+			{
+				source: "article",
+				url: "https://cdn.e.com/shot.jpg?crop=0,0,100,50&w=2400",
+			},
+		]);
 		const many = `<main>${Array.from(
 			{ length: 20 },
 			(_, index) => `<img src="/p${index}.jpg">`
@@ -525,6 +536,28 @@ describe("finding and storing the picture of one story", () => {
 		]);
 		// The fourth picture fills the story, so the last one is never fetched.
 		expect(calls.bytes).not.toContain("https://cdn.e.com/a4.png");
+	});
+
+	it("leaves out a near square article picture, mostly a person's portrait", async () => {
+		const { deps, calls } = fakeDeps({
+			html: `${PAGE}<article><img src="https://cdn.e.com/face.png"><img src="https://cdn.e.com/chart.png"></article>`,
+			images: {
+				"https://cdn.e.com/og.png": await picture(1200, 630),
+				"https://cdn.e.com/face.png": await picture(900, 900),
+				"https://cdn.e.com/chart.png": await picture(1000, 560),
+			},
+		});
+		const result = await findNewsImage(
+			{ _id: "n1", sourceUrl: "https://e.com/post" },
+			deps
+		);
+		expect(calls.uploads.map((upload) => upload.key)).toEqual([
+			"news/n1.png",
+			"news/n1-2.png",
+		]);
+		expect(
+			result.kind === "stored" && result.media.map((piece) => piece.width)
+		).toEqual([1200, 1000]);
 	});
 
 	it("keeps one picture for a YouTube video, so the web still plays it", async () => {

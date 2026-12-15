@@ -67,6 +67,8 @@ const JSON_TYPE_RE = /^application\/json(?:;|$)/i;
 const ARTICLE_RE = /<article\b[^>]*>([\s\S]*?)<\/article>/i;
 const MAIN_RE = /<main\b[^>]*>([\s\S]*?)<\/main>/i;
 const IMG_TAG_RE = /<img\b[^>]*>/gi;
+const PIXEL_SIZES_RE = /^\s*(\d+)px\s*$/i;
+const IMAGE_FILE_RE = /\.(?:png|jpe?g|webp|gif|avif)$/i;
 
 export interface ImageCandidate {
 	source: NewsImageSource;
@@ -162,9 +164,19 @@ function metaImages(html: string, pageUrl: string, pattern: RegExp) {
 }
 
 /**
+ * Whether an `<img>` is drawn narrower than a story picture: its `width`, or
+ * a plain pixel `sizes` such as an author's 125px portrait in the byline.
+ */
+function drawnSmall(tag: string): boolean {
+	const width = Number(attribute(tag, "width"));
+	const sizes = PIXEL_SIZES_RE.exec(attribute(tag, "sizes") ?? "")?.[1];
+	return [width, Number(sizes)].some((value) => value > 0 && value < MIN_WIDTH);
+}
+
+/**
  * The pictures inside the story's own text: the `<img>` tags of its
  * `<article>`, else of its `<main>`. A lazy loaded picture gives its
- * `data-src`; one declared narrower than a story picture is left out.
+ * `data-src`; one drawn narrower than a story picture is left out.
  */
 function articleImages(html: string, pageUrl: string): string[] {
 	const body = ARTICLE_RE.exec(html)?.[1] ?? MAIN_RE.exec(html)?.[1];
@@ -172,8 +184,7 @@ function articleImages(html: string, pageUrl: string): string[] {
 		return [];
 	}
 	return (body.match(IMG_TAG_RE) ?? []).flatMap((tag) => {
-		const width = Number(attribute(tag, "width"));
-		if (width > 0 && width < MIN_WIDTH) {
+		if (drawnSmall(tag)) {
 			return [];
 		}
 		const raw = [attribute(tag, "data-src"), attribute(tag, "src")].find(
@@ -181,6 +192,21 @@ function articleImages(html: string, pageUrl: string): string[] {
 		);
 		return safeImageUrl(raw, pageUrl) ?? [];
 	});
+}
+
+/**
+ * The same picture file in another crop or size has the same address up to
+ * its query, so a file named like a picture is known by its path alone.
+ */
+function pictureKey(value: string): string {
+	try {
+		const url = new URL(value);
+		return IMAGE_FILE_RE.test(url.pathname)
+			? `${url.host}${url.pathname}`
+			: url.href;
+	} catch {
+		return value;
+	}
 }
 
 /**
@@ -210,10 +236,11 @@ export function pageImageCandidates(
 	const seen = new Set<string>();
 	return listed
 		.filter((candidate) => {
-			if (seen.has(candidate.url)) {
+			const key = pictureKey(candidate.url);
+			if (seen.has(key)) {
 				return false;
 			}
-			seen.add(candidate.url);
+			seen.add(key);
 			return true;
 		})
 		.slice(0, PAGE_CANDIDATES_MAX);
@@ -537,6 +564,19 @@ async function candidatesOf(
 	return candidates.length > 0 ? candidates : "no-image";
 }
 
+/**
+ * A near square picture in the article text is mostly a person's portrait
+ * (the author, a quoted person), not a picture of the story, so it is left
+ * out. A near square og picture is still kept: the site chose it.
+ */
+function looksLikePortrait(ready: ReadyImage | NewsImageSkip): boolean {
+	if (typeof ready === "string") {
+		return false;
+	}
+	const ratio = ready.size.width / ready.size.height;
+	return ratio > 0.85 && ratio < 1.18;
+}
+
 async function checkCandidate(
 	candidate: ImageCandidate,
 	item: NewsImageInput,
@@ -579,7 +619,10 @@ async function checkCandidate(
 		}
 		return "fetch-failed";
 	}
-	return prepareImage(downloaded.bytes);
+	const ready = await prepareImage(downloaded.bytes);
+	return candidate.source === "article" && looksLikePortrait(ready)
+		? "logo"
+		: ready;
 }
 
 /**
