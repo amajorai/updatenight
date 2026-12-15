@@ -25,7 +25,9 @@ const seedEntries = [
 		featured: true,
 		status: "published",
 		homepageUrl: "https://vector.example.test",
-		sourceUrl: "https://github.com/example/vector-search-kit",
+		repoUrl: "https://github.com/example/vector-search-kit",
+		brand: { name: "Example Labs", slug: "example-labs", logo: null, verified: true },
+		github: { stars: 14435 },
 	},
 	{
 		_id: "skill-review-assistant",
@@ -40,7 +42,7 @@ const seedEntries = [
 		featured: false,
 		status: "published",
 		homepageUrl: "https://review.example.test",
-		sourceUrl: "https://github.com/example/review-assistant",
+		repoUrl: "https://github.com/example/review-assistant",
 	},
 	{
 		_id: "mcp-bridge",
@@ -55,7 +57,7 @@ const seedEntries = [
 		featured: false,
 		status: "published",
 		homepageUrl: "https://bridge.example.test",
-		sourceUrl: "https://github.com/example/mcp-bridge",
+		repoUrl: "https://github.com/example/mcp-bridge",
 	},
 ];
 export const seedNewsItem = {
@@ -70,7 +72,35 @@ export const seedNewsItem = {
 	category: "AI Tools",
 	keyTakeaways: ["Indexing is faster."],
 	whyItMatters: "Teams can refresh large knowledge bases more often.",
-	aiProcessed: true,
+	outlet: { slug: "vector-news", name: "Vector News", logo: null },
+};
+
+export const seedPost = {
+	author: { handle: "ada", name: "Ada Builder" },
+	body: "Shipped a faster vector index today.",
+	createdAt: new Date().toISOString(),
+	id: "post-ada-1",
+	likeCount: 3,
+	liked: false,
+	replyCount: 1,
+	replyToId: null,
+	rootId: null,
+	tags: ["launch"],
+	target: null,
+	type: "update",
+};
+
+const seedReply = {
+	...seedPost,
+	author: { handle: "lin", name: "Lin Reviewer" },
+	body: "Nice, how big was the speedup?",
+	id: "post-lin-2",
+	likeCount: 0,
+	replyCount: 0,
+	replyToId: "post-ada-1",
+	rootId: "post-ada-1",
+	tags: [],
+	type: "reply",
 };
 
 let apiServer;
@@ -147,22 +177,22 @@ function makeSession(name = "Native Test Builder", email = "native@example.test"
 export async function openNativePage({
 	signedIn = false,
 	news = [seedNewsItem],
-	searchQuotaReached = false,
-	chatFailure = false,
+	posts = [seedPost],
+	colorScheme = "light",
 } = {}) {
 	const context = await browser.newContext({
 		viewport: { width: 390, height: 844 },
-		colorScheme: "light",
+		colorScheme,
 	});
 	const page = await context.newPage();
 	page.setDefaultTimeout(15_000);
 	page.setDefaultNavigationTimeout(45_000);
 	const fixture = {
-		aiRequests: [],
-		chatFailure,
+		likes: new Map(),
 		news,
+		posts,
 		requests: [],
-		searchQuotaReached,
+		saves: [],
 		session: signedIn ? makeSession() : null,
 	};
 	const expoOrigin = new URL(webUrl).origin;
@@ -187,12 +217,13 @@ export async function openNativePage({
 				headers: {
 					"access-control-allow-origin": expoOrigin,
 					"access-control-allow-credentials": "true",
-					"access-control-allow-headers": "content-type, authorization",
-					"access-control-allow-methods": "GET, POST, OPTIONS",
+					"access-control-allow-headers": "content-type, authorization, x-captcha-response",
+					"access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
 					...headers,
 				},
 				body: JSON.stringify(body),
 			});
+		const signedInNow = () => fixture.session !== null;
 
 		if (method === "OPTIONS") return send({}, 204);
 		if (url.pathname === "/api/auth/get-session") return send(fixture.session);
@@ -211,8 +242,121 @@ export async function openNativePage({
 			fixture.session = null;
 			return send({ success: true });
 		}
+		if (url.pathname === "/api/community/feed" && method === "GET") {
+			return send({ items: fixture.posts, total: fixture.posts.length, page: 1, limit: 20 });
+		}
 		if (url.pathname === "/api/news") {
 			return send({ items: fixture.news, total: fixture.news.length, page: 1, limit: 10 });
+		}
+		const newsMatch = url.pathname.match(/^\/api\/news\/([^/]+)$/);
+		if (newsMatch) {
+			const story = fixture.news.find((item) => item._id === newsMatch[1]);
+			return story ? send(story) : send({ error: "Story not found" }, 404);
+		}
+		if (url.pathname === "/api/community/items/reactions") {
+			const items = {};
+			for (const key of (url.searchParams.get("ids") ?? "").split(",")) {
+				const like = fixture.likes.get(key);
+				if (like) items[key] = { likeCount: 1, liked: true, replyCount: 0 };
+			}
+			return send({ items });
+		}
+		const itemLike = url.pathname.match(/^\/api\/community\/items\/(news|entry)\/([^/]+)\/like$/);
+		if (itemLike && method === "POST") {
+			if (!signedInNow()) return send({ error: "Sign in first" }, 401);
+			const key = `${itemLike[1]}:${itemLike[2]}`;
+			const liked = !fixture.likes.get(key);
+			fixture.likes.set(key, liked);
+			return send({ liked, likeCount: liked ? 1 : 0 });
+		}
+		const postLike = url.pathname.match(/^\/api\/community\/feed\/([^/]+)\/like$/);
+		if (postLike && method === "POST") {
+			if (!signedInNow()) return send({ error: "Sign in first" }, 401);
+			const key = `post:${postLike[1]}`;
+			const liked = !fixture.likes.get(key);
+			fixture.likes.set(key, liked);
+			return send({ liked, likeCount: liked ? 4 : 3 });
+		}
+		const itemReplies = url.pathname.match(/^\/api\/community\/items\/(news|entry)\/([^/]+)\/replies$/);
+		if (itemReplies) {
+			return send({
+				item: {
+					path: `/${itemReplies[1]}/${itemReplies[2]}`,
+					target: { itemId: itemReplies[2], itemType: itemReplies[1] },
+					title: "Item",
+				},
+				replies: { items: [], limit: 20, page: 1, total: 0 },
+			});
+		}
+		const postMatch = url.pathname.match(/^\/api\/community\/posts\/([^/]+)(\/replies)?$/);
+		if (postMatch) {
+			const post = fixture.posts.find((item) => item.id === postMatch[1]);
+			if (!post) return send({ error: "Post not found" }, 404);
+			const replies = {
+				items: [{ moreReplies: 0, post: seedReply, preview: [] }],
+				limit: 20,
+				page: 1,
+				total: 1,
+			};
+			return send(postMatch[2] ? replies : { ancestors: [], item: null, post, replies });
+		}
+		if (url.pathname === "/api/community/quick-search") {
+			const q = (url.searchParams.get("q") ?? "").toLowerCase();
+			const hits = fixture.posts.filter((post) => post.body.toLowerCase().includes(q));
+			return send({
+				people: [],
+				posts: hits.map((post) => ({
+					author: { handle: post.author.handle, name: post.author.name },
+					createdAt: post.createdAt,
+					excerpt: post.body,
+					id: post.id,
+				})),
+				projects: [],
+				q,
+				replies: [],
+			});
+		}
+		if (url.pathname === "/api/community/profile/self") {
+			if (!signedInNow()) return send({ error: "Sign in first" }, 401);
+			return send({
+				profile: {
+					accountType: "builder",
+					bio: "",
+					displayName: fixture.session.user.name,
+					handle: "native-builder",
+					headline: "Builds with vectors",
+					isPublic: true,
+					location: "",
+					openToWork: false,
+					skills: [],
+				},
+				projects: [],
+			});
+		}
+		if (url.pathname.startsWith("/api/library")) {
+			if (!signedInNow()) return send({ error: "Sign in first" }, 401);
+			if (url.pathname === "/api/library" && method === "GET") {
+				return send(
+					fixture.saves.map((entryId, index) => ({
+						_id: `save-${index}`,
+						createdAt: new Date().toISOString(),
+						entryId: seedEntries.find((entry) => entry._id === entryId) ?? null,
+					})),
+				);
+			}
+			if (url.pathname === "/api/library/saves/check") {
+				const entryId = url.searchParams.get("entryId");
+				return send(fixture.saves.includes(entryId) ? { saved: true, saveId: "save-0" } : { saved: false });
+			}
+			if (url.pathname === "/api/library/saves" && method === "POST") {
+				fixture.saves.unshift(String(payload?.entryId));
+				return send({ _id: "save-new" }, 201);
+			}
+			const unsave = url.pathname.match(/^\/api\/library\/saves\/by-entry\/([^/]+)$/);
+			if (unsave && method === "DELETE") {
+				fixture.saves = fixture.saves.filter((id) => id !== unsave[1]);
+				return send({ ok: true });
+			}
 		}
 		if (url.pathname === "/api/entries" && method === "GET") {
 			const params = url.searchParams;
@@ -231,19 +375,13 @@ export async function openNativePage({
 				items,
 				total: items.length,
 				page: 1,
-				limit: Number(params.get("limit") ?? 48),
+				limit: Number(params.get("limit") ?? 24),
 				pages: items.length ? 1 : 0,
 			});
 		}
 		if (url.pathname === "/api/search" && method === "POST") {
 			const query = String(payload?.q ?? "").toLowerCase();
-			const kind = payload?.kind;
-			if (fixture.searchQuotaReached) {
-				return send({ items: [], total: 8, query: payload?.q ?? "", blurred: true });
-			}
-			const items = query.includes("catalog")
-				? seedEntries.filter((entry) => !kind || entry.kind === kind)
-				: [];
+			const items = query.includes("catalog") ? seedEntries : [];
 			return send({
 				items: items.map((entry) => ({
 					entryId: entry._id,
@@ -260,50 +398,21 @@ export async function openNativePage({
 				blurred: false,
 			});
 		}
-		if (url.pathname === "/ai" && method === "POST") {
-			fixture.aiRequests.push(payload);
-			if (fixture.chatFailure) {
-				return send({ message: "AI service unavailable" }, 503);
-			}
-			const chunks = [
-				{ type: "start", messageId: "assistant-native-e2e" },
-				{ type: "text-start", id: "text-native-e2e" },
-				{
-					type: "text-delta",
-					id: "text-native-e2e",
-					delta: "The matching vector tools are ready.",
-				},
-				{ type: "text-end", id: "text-native-e2e" },
-				{ type: "finish", finishReason: "stop" },
-			];
-			const body = `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`;
-			return route.fulfill({
-				status: 200,
-				headers: {
-					"access-control-allow-origin": expoOrigin,
-					"access-control-allow-credentials": "true",
-					"cache-control": "no-cache",
-					"content-type": "text/event-stream",
-					"vary": "Origin",
-					"x-vercel-ai-ui-message-stream": "v1",
-				},
-				body,
-			});
-		}
 		const detailMatch = url.pathname.match(/^\/api\/entries\/(tool|skill|mcp)\/([^/]+)$/);
 		if (detailMatch && method === "GET") {
 			const entry = seedEntries.find(
 				(item) => item.kind === detailMatch[1] && item.slug === detailMatch[2],
 			);
-			return entry ? send(entry) : send({ message: "Not found" }, 404);
+			return entry ? send(entry) : send({ error: "Not found" }, 404);
 		}
-		return send({ message: `Unhandled native E2E API request: ${method} ${url.pathname}` }, 404);
+		return send({ error: `Unhandled native E2E API request: ${method} ${url.pathname}` }, 404);
 	});
 
 	const pageErrors = [];
 	page.on("pageerror", (error) => pageErrors.push(error.message));
-	await page.goto(webUrl, { waitUntil: "domcontentloaded" });
-	await page.getByText("Trending", { exact: true }).waitFor();
+	// The first visit waits for Metro to build the web bundle.
+	await page.goto(webUrl, { waitUntil: "domcontentloaded", timeout: 180_000 });
+	await page.getByText("Recent", { exact: true }).waitFor({ timeout: 120_000 });
 	return { context, page, fixture, pageErrors };
 }
 
