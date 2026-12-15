@@ -11,6 +11,11 @@ import {
 	useRef,
 	useState,
 } from "react";
+import {
+	pagesToRestore,
+	recallListMemory,
+	rememberList,
+} from "@/src/lib/list-memory";
 import { nearsEnd, scrollArea, viewTopOf } from "@/src/lib/scroll-area";
 
 /** Start loading the next page this far before the end of the list. */
@@ -83,6 +88,114 @@ export function InfiniteList({
 			busy.current = false;
 		}
 	}, [loadPage, next, pages]);
+
+	// Back, Forward and reload bring the reader to where they were: the pages
+	// they had loaded come again, then the scroll goes back to their card.
+	// Nothing is remembered until that is done, so the restore's own scroll
+	// to the top never counts as the reader's place.
+	const restoring = useRef(true);
+	const nextRef = useRef(next);
+	nextRef.current = next;
+	const [restoreTop, setRestoreTop] = useState<number | null>(null);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: once, for the pages the server sent
+	useEffect(() => {
+		const memory = recallListMemory();
+		if (!memory) {
+			restoring.current = false;
+			rememberList({ pages: page, top: 0 });
+			return;
+		}
+		const later = pagesToRestore(memory, page, pages);
+		if (later.length === 0) {
+			setRestoreTop(memory.top);
+			return;
+		}
+		let cancelled = false;
+		busy.current = true;
+		setStatus("loading");
+		(async () => {
+			try {
+				const parts: { key: number; node: ReactNode }[] = [];
+				for (const key of later) {
+					parts.push({ key, node: await loadPage(key) });
+				}
+				if (cancelled) {
+					return;
+				}
+				startTransition(() => {
+					setLoaded(parts);
+					setNext((later.at(-1) ?? page) + 1);
+					setStatus("idle");
+					setRestoreTop(memory.top);
+				});
+			} catch {
+				if (!cancelled) {
+					restoring.current = false;
+					setStatus("error");
+				}
+			} finally {
+				busy.current = false;
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
+	useEffect(() => {
+		const target = sentinel.current;
+		if (restoreTop === null || !target) {
+			return;
+		}
+		(scrollArea(target) ?? window).scrollTo({
+			behavior: "instant",
+			top: restoreTop,
+		});
+		restoring.current = false;
+		setRestoreTop(null);
+	}, [restoreTop]);
+
+	useEffect(() => {
+		const target = sentinel.current;
+		if (!target) {
+			return;
+		}
+		const area = scrollArea(target);
+		let frame = 0;
+		const save = () => {
+			frame = 0;
+			// A list being restored or already gone keeps what was remembered.
+			if (restoring.current || !target.isConnected) {
+				return;
+			}
+			rememberList({
+				pages: nextRef.current - 1,
+				top: area ? area.scrollTop : window.scrollY,
+			});
+		};
+		const onScroll = () => {
+			frame ||= requestAnimationFrame(save);
+		};
+		(area ?? window).addEventListener("scroll", onScroll, { passive: true });
+		return () => {
+			(area ?? window).removeEventListener("scroll", onScroll);
+			cancelAnimationFrame(frame);
+		};
+	}, []);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: on each page loaded after the first
+	useEffect(() => {
+		const target = sentinel.current;
+		if (restoring.current || !target || next === page + 1) {
+			return;
+		}
+		const area = scrollArea(target);
+		rememberList({
+			pages: next - 1,
+			top: area ? area.scrollTop : window.scrollY,
+		});
+	}, [next]);
 
 	useEffect(() => {
 		const target = sentinel.current;

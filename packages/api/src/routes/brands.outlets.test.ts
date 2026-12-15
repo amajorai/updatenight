@@ -86,13 +86,13 @@ describe("the publishers list by kind", () => {
 		const outlets = await getJson<Row[]>("?kind=outlets");
 
 		// Ars Technica and The Verge have one story each and stay in name
-		// order. The stories of Drafts Daily are drafts and count as none.
+		// order. The stories of Drafts Daily are drafts and count as none, so
+		// it is not listed: nothing of it is public.
 		expect(outlets.map((row) => [row.name, row.newsCount])).toEqual([
 			["TechCrunch", 3],
 			["Vercel", 2],
 			["Ars Technica", 1],
 			["The Verge", 1],
-			["Drafts Daily", 0],
 		]);
 		expect(outlets[0]).toEqual({
 			_id: "brand-tc",
@@ -181,8 +181,50 @@ describe("the story count of a publisher", () => {
 			entryCount: 0,
 			newsCount: 1,
 		});
-		expect(await getJson<Row>("/drafts-daily")).toMatchObject({ newsCount: 0 });
 		expect(await getJson<Row>("/techcrunch")).toMatchObject({ newsCount: 3 });
+	});
+
+	it("answers 404 for an outlet with nothing public, so it has no page", async () => {
+		// Drafts Daily has only drafts, no entries and no team.
+		const response = await send("GET", "/drafts-daily");
+
+		expect(response.status).toBe(404);
+		expect(await response.json()).toEqual({ error: "Not found" });
+	});
+
+	it("keeps the profile of an outlet a team claimed, and of a tool maker", async () => {
+		const drafts = db.brands.find((brand) => brand.slug === "drafts-daily");
+		if (drafts) {
+			drafts.orgId = "org-drafts";
+		}
+		db.brands.push({
+			_id: "brand-empty-maker",
+			name: "Empty Maker",
+			slug: "empty-maker",
+			verified: false,
+		});
+
+		expect(await getJson<Row>("/drafts-daily")).toMatchObject({
+			entryCount: 0,
+			newsCount: 0,
+			orgId: "org-drafts",
+		});
+		expect(await getJson<Row>("/empty-maker")).toMatchObject({
+			entryCount: 0,
+			newsCount: 0,
+		});
+	});
+
+	it("gives an outlet its page back once a story of it is published", async () => {
+		const draft = db.stories.find((story) => story._id === "draft-1");
+		if (draft) {
+			draft.status = "published";
+		}
+
+		expect(await getJson<Row>("/drafts-daily")).toMatchObject({
+			entryCount: 0,
+			newsCount: 1,
+		});
 	});
 
 	it("keeps what the linker stored out of the detail answers", async () => {

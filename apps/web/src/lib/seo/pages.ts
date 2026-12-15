@@ -127,22 +127,29 @@ export function publisherMetadata(
 	const description =
 		publisher.description?.trim() ||
 		publisherFallbackDescription(publisher.name, entries, stories);
-	const base = `/publishers/${encodeURIComponent(publisher.slug)}`;
+	const slug = encodeURIComponent(publisher.slug);
+	const base = `/publishers/${slug}`;
 	const empty = entries === 0 && stories === 0;
+	// Its own share card (app/og/publisher), on every page of its stories.
+	const card = {
+		image: `/og/publisher/${slug}`,
+		imageAlt: `${publisher.name} on ${SITE_NAME}`,
+		type: "profile",
+	} as const;
 	if (page > 1) {
 		return buildMetadata({
+			...card,
 			title: `${publisher.name} (page ${page})`,
 			description,
 			path: `${base}?page=${page}`,
-			type: "profile",
 			noindex: empty || page > pages,
 		});
 	}
 	return buildMetadata({
+		...card,
 		title: publisher.name,
 		description,
 		path: base,
-		type: "profile",
 		noindex: empty,
 	});
 }

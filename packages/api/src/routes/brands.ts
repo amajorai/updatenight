@@ -11,6 +11,7 @@ import { ENTRY_LIST_FIELDS } from "../lib/entry-list-query.ts";
 import { newsPage, newsPageParams, PUBLISHED_NEWS } from "../lib/news-list.ts";
 import { OUTLET_FIELDS, type OutletBrandRow } from "../lib/news-outlets.ts";
 import {
+	isEmptyOutlet,
 	listNewsOutlets,
 	publishedStoryCount,
 	unlinkStoriesOf,
@@ -99,19 +100,28 @@ brands.get("/by-org/:orgId", requireUserMiddleware(), async (c) => {
 });
 
 // GET /brands/:slug answers the brand with its published entry and news
-// story counts
+// story counts. An outlet the news linker made has a profile only while it
+// has something public on it: with no published story or entry, and no team
+// that claimed it, it answers 404, as the sitemap leaves it out.
 brands.get("/:slug", async (c) => {
 	const { Brand, Entry } = await connectedDb();
 	const { slug } = c.req.param();
-	const brand = await Brand.findOne({ slug }).select(PUBLIC_BRAND).lean();
-	if (!brand) {
+	const found = (await Brand.findOne({ slug }).select("-outletKey").lean()) as
+		| (Record<string, unknown> & { _id: unknown })
+		| null;
+	if (!found) {
 		return c.json({ error: "Not found" }, 404);
 	}
-	const brandId = (brand as { _id: unknown })._id;
+	const { createdFrom, ...brand } = found;
 	const [entryCount, newsCount] = await Promise.all([
-		Entry.countDocuments({ brandId, status: "published" }),
-		publishedStoryCount(brandId),
+		Entry.countDocuments({ brandId: brand._id, status: "published" }),
+		publishedStoryCount(brand._id),
 	]);
+	if (
+		isEmptyOutlet({ createdFrom, orgId: brand.orgId }, entryCount, newsCount)
+	) {
+		return c.json({ error: "Not found" }, 404);
+	}
 	return c.json({ ...brand, entryCount, newsCount });
 });
 
