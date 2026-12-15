@@ -55,6 +55,8 @@ export interface ApiEntry {
 	/** Component libraries: photos of their components' live demos. */
 	previewShots?: DiscoveryEntry["libraryShots"];
 	pricing: DiscoveryEntry["pricing"];
+	/** The stored gallery; only the For you feed and `fields=full` send it. */
+	screenshots?: string[];
 	sharedAt?: string;
 	slug: string;
 	sponsored?: boolean;

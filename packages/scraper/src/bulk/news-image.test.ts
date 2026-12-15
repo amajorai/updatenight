@@ -9,6 +9,7 @@ import {
 	NEWS_IMAGE_MAX_PIXELS,
 	type NewsImageDeps,
 	newsImageUpdate,
+	PAGE_CANDIDATES_MAX,
 	pageImageCandidates,
 	planNewsImage,
 	prepareImage,
@@ -172,6 +173,32 @@ describe("picture candidates of a page", () => {
 		expect(pageImageCandidates(insecure, "https://e.com/")).toEqual([]);
 	});
 
+	it("adds every og picture and the article pictures, lazy ones by data-src, narrow ones left out", () => {
+		const html = `<head>
+			<meta property="og:image" content="https://e.com/1.jpg">
+			<meta property="og:image:width" content="1200">
+			<meta property="og:image" content="https://e.com/2.jpg">
+		</head><body><nav><img src="/nav.png"></nav><article>
+			<img src="/3.jpg" alt="chart">
+			<img src="data:image/gif;base64,R0lGOD" data-src="https://cdn.e.com/4.jpg">
+			<img src="/thumb.jpg" width="120">
+			<img src="https://e.com/1.jpg">
+		</article></body>`;
+		expect(pageImageCandidates(html, "https://e.com/a")).toEqual([
+			{ source: "og", url: "https://e.com/1.jpg" },
+			{ source: "og", url: "https://e.com/2.jpg" },
+			{ source: "article", url: "https://e.com/3.jpg" },
+			{ source: "article", url: "https://cdn.e.com/4.jpg" },
+		]);
+		const many = `<main>${Array.from(
+			{ length: 20 },
+			(_, index) => `<img src="/p${index}.jpg">`
+		).join("")}</main>`;
+		expect(pageImageCandidates(many, "https://e.com/a")).toHaveLength(
+			PAGE_CANDIDATES_MAX
+		);
+	});
+
 	it("keeps an uploaded GitHub social preview and drops the generated card", () => {
 		const generated = `<meta property="og:image" content="https://opengraph.githubassets.com/abc/owner/repo">`;
 		expect(
@@ -212,6 +239,7 @@ describe("picture candidates of a page", () => {
 			{
 				source: "x-post",
 				url: "https://pbs.twimg.com/amplify_video_thumb/1/img/B.jpg",
+				video: "https://video.twimg.com/b.mp4",
 			},
 		]);
 		expect(xPostCandidates({ tweet: { author: answer.tweet.author } })).toEqual(
@@ -439,11 +467,85 @@ describe("finding and storing the picture of one story", () => {
 		expect(result).toEqual({
 			kind: "stored",
 			image: "https://images.example.com/news/n1.png",
+			media: [
+				{
+					kind: "image",
+					url: "https://images.example.com/news/n1.png",
+					width: 1200,
+					height: 630,
+				},
+			],
 			origin: "https://cdn.e.com/og.png",
 			size: { width: 1200, height: 630 },
 			source: "og",
 		});
 		expect(calls.uploads).toEqual([{ key: "news/n1.png", type: "image/png" }]);
+	});
+
+	it("stores the article pictures after the lead, each picture once, four at most", async () => {
+		const html = `${PAGE}<article><p>Intro</p>
+			<img src="https://cdn.e.com/a1.png" width="1000">
+			<img src="data:image/gif;base64,R0lGOD" data-src="/a2.png">
+			<img src="https://cdn.e.com/same-as-og.png">
+			<img src="https://cdn.e.com/a3.png">
+			<img src="https://cdn.e.com/a4.png">
+		</article>`;
+		const { deps, calls } = fakeDeps({
+			html,
+			images: {
+				"https://cdn.e.com/og.png": await picture(1200, 630),
+				"https://cdn.e.com/a1.png": await picture(1000, 600),
+				"https://e.com/a2.png": await picture(900, 500),
+				"https://cdn.e.com/same-as-og.png": await picture(1200, 630),
+				"https://cdn.e.com/a3.png": await picture(800, 450),
+				"https://cdn.e.com/a4.png": await picture(820, 460),
+			},
+		});
+		const result = await findNewsImage(
+			{ _id: "n1", sourceUrl: "https://e.com/post" },
+			deps
+		);
+		expect(calls.uploads.map((upload) => upload.key)).toEqual([
+			"news/n1.png",
+			"news/n1-2.png",
+			"news/n1-3.png",
+			"news/n1-4.png",
+		]);
+		expect(result.kind === "stored" && result.image).toBe(
+			"https://images.example.com/news/n1.png"
+		);
+		expect(
+			result.kind === "stored" &&
+				result.media.map((piece) => [piece.url, piece.width])
+		).toEqual([
+			["https://images.example.com/news/n1.png", 1200],
+			["https://images.example.com/news/n1-2.png", 1000],
+			["https://images.example.com/news/n1-3.png", 900],
+			["https://images.example.com/news/n1-4.png", 800],
+		]);
+		// The fourth picture fills the story, so the last one is never fetched.
+		expect(calls.bytes).not.toContain("https://cdn.e.com/a4.png");
+	});
+
+	it("keeps one picture for a YouTube video, so the web still plays it", async () => {
+		const { deps, calls } = fakeDeps({
+			images: {
+				"https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg": await picture(
+					1280,
+					720
+				),
+				"https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg": await picture(
+					480,
+					360
+				),
+			},
+		});
+		const result = await findNewsImage(
+			{ _id: "y1", sourceUrl: "https://youtu.be/dQw4w9WgXcQ" },
+			deps
+		);
+		expect(calls.uploads).toHaveLength(1);
+		expect(result.kind === "stored" && result.media).toHaveLength(1);
 	});
 
 	it("falls back to twitter:image when the og picture is too small", async () => {
@@ -531,6 +633,69 @@ describe("finding and storing the picture of one story", () => {
 		expect(calls.html).toEqual([]);
 		expect(calls.bytes[0]).toBe("https://api.fxtwitter.com/status/123");
 		expect(result.kind === "stored" && result.source).toBe("x-post");
+	});
+
+	it("keeps every photo of an x.com post and its video with the thumbnail as poster", async () => {
+		const { deps, calls } = fakeDeps({
+			json: {
+				tweet: {
+					media: {
+						photos: [
+							{ url: "https://pbs.twimg.com/media/A.jpg" },
+							{ url: "https://pbs.twimg.com/media/B.jpg" },
+							{ url: "https://pbs.twimg.com/media/C.jpg" },
+						],
+						videos: [
+							{
+								thumbnail_url: "https://pbs.twimg.com/ext_tw_video_thumb/V.jpg",
+								url: "https://video.twimg.com/v.mp4",
+							},
+						],
+					},
+				},
+			},
+			images: {
+				"https://pbs.twimg.com/media/A.jpg": await picture(1200, 675),
+				"https://pbs.twimg.com/media/B.jpg": await picture(1000, 1250),
+				"https://pbs.twimg.com/media/C.jpg": await picture(900, 600),
+				"https://pbs.twimg.com/ext_tw_video_thumb/V.jpg": await picture(
+					1280,
+					720
+				),
+			},
+		});
+		const result = await findNewsImage(
+			{ _id: "x2", sourceUrl: "https://x.com/a/status/456" },
+			deps
+		);
+		expect(calls.uploads).toHaveLength(4);
+		expect(result.kind === "stored" && result.media).toEqual([
+			{
+				kind: "image",
+				url: "https://images.example.com/news/x2.png",
+				width: 1200,
+				height: 675,
+			},
+			{
+				kind: "image",
+				url: "https://images.example.com/news/x2-2.png",
+				width: 1000,
+				height: 1250,
+			},
+			{
+				kind: "image",
+				url: "https://images.example.com/news/x2-3.png",
+				width: 900,
+				height: 600,
+			},
+			{
+				kind: "video",
+				url: "https://video.twimg.com/v.mp4",
+				poster: "https://images.example.com/news/x2-4.png",
+				width: 1280,
+				height: 720,
+			},
+		]);
 	});
 
 	it("leaves a post without media or with a failed lookup empty", async () => {
@@ -623,6 +788,14 @@ describe("recording the result and the storage settings", () => {
 				{
 					kind: "stored",
 					image: "https://i.example.com/news/1.jpg",
+					media: [
+						{
+							kind: "image",
+							url: "https://i.example.com/news/1.jpg",
+							width: 1200,
+							height: 630,
+						},
+					],
 					origin: "https://e.com/og.jpg",
 					size: { width: 1200, height: 630 },
 					source: "og",
@@ -636,11 +809,43 @@ describe("recording the result and the storage settings", () => {
 				imageOrigin: "https://e.com/og.jpg",
 				imageCheckedAt: now,
 			},
-			$unset: { imageSkip: "" },
+			$unset: { imageSkip: "", media: "" },
 		});
 		expect(newsImageUpdate({ kind: "skip", reason: "no-image" }, now)).toEqual({
 			$set: { imageSkip: "no-image", imageCheckedAt: now },
-			$unset: { image: "", imageSource: "", imageOrigin: "" },
+			$unset: { image: "", imageSource: "", media: "", imageOrigin: "" },
+		});
+	});
+
+	it("writes the media list for several pictures or a video", () => {
+		const now = new Date("2026-12-11T00:00:00Z");
+		const lead = {
+			kind: "image" as const,
+			url: "https://i.example.com/news/1.jpg",
+		};
+		const base = {
+			kind: "stored" as const,
+			image: lead.url,
+			origin: "https://e.com/og.jpg",
+			size: { width: 1200, height: 630 },
+			source: "og" as const,
+		};
+		const several = [
+			lead,
+			{ kind: "image" as const, url: "https://i.example.com/news/1-2.jpg" },
+		];
+		const update = newsImageUpdate({ ...base, media: several }, now);
+		expect(update.$set).toMatchObject({ media: several });
+		expect(update.$unset).toEqual({ imageSkip: "" });
+		const video = [
+			{
+				kind: "video" as const,
+				url: "https://video.twimg.com/v.mp4",
+				poster: lead.url,
+			},
+		];
+		expect(newsImageUpdate({ ...base, media: video }, now).$set).toMatchObject({
+			media: video,
 		});
 	});
 

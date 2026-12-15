@@ -65,7 +65,8 @@ export function htmlToText(html: string, max = 8000): string {
 	return text.length > max ? text.slice(0, max) : text;
 }
 
-function attribute(tag: string, name: string): string | undefined {
+/** One attribute of an HTML tag, entities decoded and trimmed. */
+export function attribute(tag: string, name: string): string | undefined {
 	const match = ATTRIBUTE_RE(name).exec(tag);
 	const value = match?.[2] ?? match?.[3] ?? match?.[4];
 	return value === undefined ? undefined : decodeEntities(value).trim();

@@ -45,6 +45,7 @@ export function toEntry(raw: ApiEntry): DiscoveryEntry {
 		ogImage: raw.ogImage,
 		logo: entryOwnLogo(raw),
 		pricing: raw.pricing,
+		...(raw.screenshots ? { screenshots: raw.screenshots } : {}),
 		slug: raw.slug,
 		sponsored: raw.sponsored ?? false,
 		tagline: raw.tagline,

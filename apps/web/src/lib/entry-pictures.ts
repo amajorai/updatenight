@@ -1,0 +1,40 @@
+import {
+	githubRepoFromImage,
+	isGithubCardCopy,
+} from "@updatenight/ui/components/entry-card-media";
+import { type DiscoveryEntry, entryFeedPicture } from "@/src/lib/catalog-entry";
+
+/** At most this many pictures of a catalog entry on its feed row. */
+export const ENTRY_PICTURES_MAX = 4;
+
+/**
+ * The pictures a catalog entry shows on its feed row. With 2 or more real
+ * pictures in its gallery (our own stored copies: screenshot, og picture,
+ * README pictures) it shows them in that order; otherwise its one feed
+ * picture (entryFeedPicture), or none. GitHub's generated preview cards and
+ * our copies of them are never shown, and repeats are left out, so an older
+ * entry that holds both our copy and the original address of one picture
+ * does not show it twice.
+ */
+export function entryPictures(
+	entry: Pick<DiscoveryEntry, "ogImage" | "screenshots">
+): string[] {
+	const seen = new Set<string>();
+	const gallery = (entry.screenshots ?? []).filter((src) => {
+		if (
+			!src ||
+			seen.has(src) ||
+			githubRepoFromImage(src) ||
+			isGithubCardCopy(src)
+		) {
+			return false;
+		}
+		seen.add(src);
+		return true;
+	});
+	if (gallery.length > 1) {
+		return gallery.slice(0, ENTRY_PICTURES_MAX);
+	}
+	const one = entryFeedPicture(entry);
+	return one ? [one] : [];
+}

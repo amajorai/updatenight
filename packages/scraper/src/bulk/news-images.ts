@@ -45,7 +45,11 @@ function describe(result: NewsImageResult): string {
 		return `skip ${result.reason}${result.origin ? ` ${result.origin}` : ""}`;
 	}
 	const where = result.kind === "stored" ? result.image : result.origin;
-	return `${result.source} ${result.size.width}x${result.size.height} ${where}`;
+	const more =
+		result.kind === "stored" && result.media.length > 1
+			? ` +${result.media.length - 1} more`
+			: "";
+	return `${result.source} ${result.size.width}x${result.size.height} ${where}${more}`;
 }
 
 /**

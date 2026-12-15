@@ -13,11 +13,8 @@ import {
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { PickLogo } from "@/src/components/onboarding/pick-tile";
 import { OriginMark } from "@/src/components/origin-mark";
-import {
-	type DiscoveryEntry,
-	entryFeedPicture,
-	entryHref,
-} from "@/src/lib/catalog-entry";
+import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
+import { entryPictures } from "@/src/lib/entry-pictures";
 import { useCardSignals } from "@/src/lib/for-you-signals";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import {
@@ -72,10 +69,11 @@ function feedPictureUrl(src: string): string {
 
 /**
  * A catalog entry in the For you feed, as a row like a story: the logo where
- * a person's picture would be, the name and what it is, then its own picture
+ * a person's picture would be, the name and what it is, then its pictures
  * the width of the column (the same stack a story's pictures stand in, so
- * the same tallest height and the same space round it), then its tagline.
- * The whole row opens its page; the picture opens whole in the viewer; the
+ * the same tallest height and the same space round it): its gallery when it
+ * has 2 or more real pictures, else its one picture. Then its tagline.
+ * The whole row opens its page; a picture opens whole in the viewer; the
  * "..." takes "Not interested" and "More like this".
  */
 export function FeedEntryCard({
@@ -106,21 +104,16 @@ export function FeedEntryCard({
 	);
 	const signals = useCardSignals({ id: entry._id, type: "entry" });
 	const [logoBroken, setLogoBroken] = useState(false);
-	const picture = entryFeedPicture(entry);
-	// No size comes with the picture: the stack reads its shape as it loads.
+	// No size comes with the pictures: the stack reads their shape as they load.
 	const photos = useMemo<CarouselPhoto[]>(
 		() =>
-			picture
-				? [
-						{
-							alt: `A picture of ${entry.name}`,
-							height: 0,
-							url: feedPictureUrl(picture),
-							width: 0,
-						},
-					]
-				: [],
-		[entry.name, picture]
+			entryPictures(entry).map((src) => ({
+				alt: `A picture of ${entry.name}`,
+				height: 0,
+				url: feedPictureUrl(src),
+				width: 0,
+			})),
+		[entry]
 	);
 	const share = useMemo(() => {
 		const kind = entry.href ? undefined : SHARE_KINDS[entry.kind];
@@ -190,7 +183,7 @@ export function FeedEntryCard({
 					/>
 				</div>
 				{photos.length > 0 && (
-					// Over the row's link, so a tap on the picture opens the picture.
+					// Over the row's link, so a tap on a picture opens the picture.
 					<div className="relative z-[1] mt-3 mb-3">
 						<AttachmentCarousel author={entry.name} photos={photos} />
 					</div>
