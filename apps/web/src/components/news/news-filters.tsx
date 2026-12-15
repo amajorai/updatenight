@@ -1,6 +1,5 @@
 import type { ItemOrigin } from "@updatenight/types/origin";
 import { cn } from "@updatenight/ui/lib/utils";
-import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PILL } from "@/src/components/gallery/gallery-classes";
@@ -96,8 +95,8 @@ export function NewsFilters({
 }
 
 /**
- * Who found the news: everything, only what the curator shared, or only what
- * the automation found. A small segmented control beside the page title; the
+ * Which news: everything, or only what the curator shared. A small segmented
+ * control beside the page title; the choice is in the address, and the
  * chosen category stays.
  */
 export function NewsOriginSwitch({
@@ -119,12 +118,6 @@ export function NewsOriginSwitch({
 			label: "Curated",
 			title: ORIGIN_LABELS.curated,
 			value: "curated",
-		},
-		{
-			icon: <Sparkles aria-hidden="true" className="size-3.5" />,
-			label: "Auto",
-			title: ORIGIN_LABELS.auto,
-			value: "auto",
 		},
 	];
 	return (
