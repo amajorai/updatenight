@@ -53,6 +53,13 @@ export interface PipelineDeps {
 	 */
 	covers?: CoverServices;
 	fetchContent: (url: string) => Promise<SourceContent>;
+	/**
+	 * The entry a new one would repeat (findDuplicateEntry of the database
+	 * package). Unset in tests: extract then relies on its own URL index.
+	 */
+	findDuplicateEntry?: (
+		fields: Record<string, unknown>
+	) => Promise<{ _id: unknown } | null>;
 	log: (line: string) => void;
 	/**
 	 * Finds or makes the publisher profile of a tool's maker, for a tool the
@@ -136,6 +143,7 @@ export async function loadPipelineDeps(
 		fetchContent,
 		covers,
 		assertPublicUrl: assertPublicHttpsUrl,
+		findDuplicateEntry: (fields) => db.findDuplicateEntry(fields),
 		resolveBrandId: ai.resolveBrandId,
 		log,
 		now: () => new Date(),

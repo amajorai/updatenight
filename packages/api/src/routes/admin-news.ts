@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { canonicalizeUrl } from "@updatenight/types/canonical-url";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -22,7 +23,11 @@ const adminNews = new Hono<AppEnv>();
 
 adminNews.get("/news", async (c) => {
 	const { News } = await import("@updatenight/db");
-	const news = await News.find({}).sort({ createdAt: -1 }).limit(100).lean();
+	// Repeats merged into another story are kept for their links only.
+	const news = await News.find({ status: { $ne: "archived" } })
+		.sort({ createdAt: -1 })
+		.limit(100)
+		.lean();
 	return c.json(news);
 });
 
@@ -33,9 +38,24 @@ adminNews.post(
 		const { News, AuditLog } = await import("@updatenight/db");
 		const user = c.get("user") as { id: string };
 		const body = c.req.valid("json");
+		// One story per source page, the same rule the scraper follows.
+		const sourceKey = canonicalizeUrl(body.sourceUrl) ?? body.sourceUrl;
+		const same = await News.findOne({ sourceKey })
+			.select("_id title status")
+			.lean<{ _id: unknown; status: string; title: string } | null>();
+		if (same) {
+			return c.json(
+				{
+					error: `This link is already a story: "${same.title}".`,
+					story: { id: String(same._id), status: same.status },
+				},
+				409
+			);
+		}
 		// A story from the admin form is curated: a person picked it.
 		const item = await News.create({
 			...body,
+			sourceKey,
 			source: { kind: "manual" },
 			ingestedAt: new Date(),
 		});

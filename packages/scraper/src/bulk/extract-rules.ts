@@ -1,3 +1,4 @@
+import { assessEntryText } from "@updatenight/types/entry-safety";
 import {
 	CATALOG_CATEGORY_NAMES,
 	type CatalogCategory,
@@ -129,8 +130,10 @@ export interface EntryQualityInput {
 }
 
 /**
- * Published when the model is confident and the essentials are present;
- * everything else waits as a draft for admin review.
+ * Published when the model is confident, the essentials are present and
+ * the text passes the safety checks (no placeholder name, other script,
+ * spam, gibberish or orders to an AI); everything else waits as a draft
+ * for admin review.
  */
 export function decideEntryStatus(
 	entry: EntryQualityInput
@@ -140,7 +143,9 @@ export function decideEntryStatus(
 		Boolean(entry.tagline?.trim()) &&
 		Boolean(entry.description?.trim()) &&
 		entry.categories.length > 0;
-	return complete && (entry.confidence ?? 0) >= PUBLISH_CONFIDENCE
+	return complete &&
+		(entry.confidence ?? 0) >= PUBLISH_CONFIDENCE &&
+		assessEntryText(entry).ok
 		? "published"
 		: "draft";
 }

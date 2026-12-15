@@ -28,10 +28,26 @@ const newsSchema = new Schema(
 			type: [{ type: Schema.Types.ObjectId, ref: "Entry" }],
 			default: [],
 		},
+		// "archived": a repeat of another story, kept for its links and views.
 		status: {
 			type: String,
-			enum: ["draft", "published"],
+			enum: ["draft", "published", "archived"],
 			default: "draft",
+		},
+		// On an archived repeat: the story it was merged into.
+		duplicateOf: { type: Schema.Types.ObjectId, ref: "News" },
+		// Other outlets that covered the same story, shown as "Also covered
+		// by" on the story page. One per outlet.
+		extraSources: {
+			type: [
+				{
+					_id: false,
+					url: { type: String, required: true },
+					name: { type: String, required: true },
+					postedAt: { type: Date },
+				},
+			],
+			default: undefined,
 		},
 		source: {
 			kind: {
@@ -112,6 +128,11 @@ newsSchema.index({ brandId: 1, status: 1, postedAt: -1 });
 newsSchema.index(
 	{ sourceKey: 1 },
 	{ unique: true, partialFilterExpression: { sourceKey: { $type: "string" } } }
+);
+
+newsSchema.index(
+	{ duplicateOf: 1 },
+	{ partialFilterExpression: { duplicateOf: { $exists: true } } }
 );
 
 const News = mongoose.models.News ?? mongoose.model("News", newsSchema);

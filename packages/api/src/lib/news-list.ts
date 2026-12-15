@@ -26,9 +26,10 @@ const NEWS_LIST_SELECT = `${NEWS_LIST_FIELDS} brandId`;
 
 /**
  * What the page of one story reads (`GET /api/news/:id`): the list fields,
- * the takeaways, the last change, the view count and the outlet reference.
+ * the takeaways, the last change, the view count, the other outlets that
+ * covered it and the outlet reference.
  */
-export const NEWS_ITEM_SELECT = `${NEWS_LIST_SELECT} keyTakeaways updatedAt viewCount`;
+export const NEWS_ITEM_SELECT = `${NEWS_LIST_SELECT} keyTakeaways updatedAt viewCount extraSources`;
 
 /** The page and limit of a news list, validated alike by every news list. */
 export function newsPageParams(defaultLimit: number) {

@@ -6,6 +6,7 @@ import {
 	GITHUB_WATCH_STATUSES,
 } from "@updatenight/types/entry";
 import mongoose from "mongoose";
+import { addEntryDedupeHooks } from "./entry-dedupe-hooks.ts";
 
 const { Schema } = mongoose;
 
@@ -147,11 +148,31 @@ const entrySchema = new Schema(
 		aiProcessedAt: { type: Date },
 		viewCount: { type: Number, default: 0 },
 		uniqueViewCount: { type: Number, default: 0 },
+		// The keys that say two entries are one product (see entryDedupeKeys),
+		// held unique below. Kept by the hooks of entry-dedupe-hooks.ts.
+		dedupeKeys: { type: [String], default: undefined },
+		// On an archived duplicate: the entry it was merged into. Its page
+		// sends people there.
+		duplicateOf: { type: Schema.Types.ObjectId, ref: "Entry" },
+		// Why the safety checks held a scraped entry back (assessEntryText).
+		safetyFlags: { type: [String], default: undefined },
 	},
 	{ timestamps: true }
 );
 
+addEntryDedupeHooks(entrySchema);
+
 entrySchema.index({ kind: 1, slug: 1 }, { unique: true });
+// One product, one entry. Partial, so entries without keys (components,
+// entries stored before the keys) never clash.
+entrySchema.index(
+	{ dedupeKeys: 1 },
+	{ unique: true, partialFilterExpression: { dedupeKeys: { $exists: true } } }
+);
+entrySchema.index(
+	{ duplicateOf: 1 },
+	{ partialFilterExpression: { duplicateOf: { $exists: true } } }
+);
 entrySchema.index(
 	{ kind: 1, parentLibraryId: 1, componentSlug: 1 },
 	{

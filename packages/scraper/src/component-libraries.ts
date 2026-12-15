@@ -1,5 +1,6 @@
 import type { EntryDocument } from "@updatenight/db/models/entry.model";
 import { buildComponentEntrySlug } from "@updatenight/types/component-library";
+import { entryDedupeKeys } from "@updatenight/types/entry-dedupe";
 import { z } from "zod";
 import { inheritedLogo } from "./component-libraries/sync-rows.ts";
 import {
@@ -108,9 +109,19 @@ async function upsertLibrary(
 	repoUrl: string | undefined,
 	metadata: ComponentPageMetadata
 ): Promise<EntryDocument> {
+	// The same library under its old address or another spelling of it.
+	const keys = entryDedupeKeys({
+		kind: "component-library",
+		name: config.name,
+		homepageUrl,
+		repoUrl,
+	});
 	const existing = (await Entry.findOne({
 		kind: "component-library",
-		homepageUrl: { $in: getHomepageCandidates(homepageUrl) },
+		$or: [
+			{ homepageUrl: { $in: getHomepageCandidates(homepageUrl) } },
+			...(keys ? [{ dedupeKeys: { $in: keys } }] : []),
+		],
 	})) as unknown as EntryDocument | null;
 	if (existing) {
 		existing.name = config.name;

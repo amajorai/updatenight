@@ -58,7 +58,7 @@ export const FEED_ENTRY_FIELDS = `${ENTRY_LIST_FIELDS} screenshots`;
  * only to answer the entry's `origin`, and is dropped before sending.
  */
 export const ENTRY_DETAIL_EXCLUDED_FIELDS =
-	"-source.ref -addedBy -aiModel -aiProcessed -aiProcessedAt -componentSyncNote -github.error";
+	"-source.ref -addedBy -aiModel -aiProcessed -aiProcessedAt -componentSyncNote -github.error -dedupeKeys -safetyFlags";
 
 /** GitHub's generated link previews: text cards, not real pictures. */
 export const GITHUB_PREVIEW_IMAGE = /^https:\/\/opengraph\.githubassets\.com\//;

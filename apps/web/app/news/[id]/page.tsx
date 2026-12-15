@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { BackButton } from "@/src/components/back-button";
 import { AttachmentCarousel } from "@/src/components/community/attachment-carousel/attachment-carousel";
@@ -26,6 +26,7 @@ import { newsShareSubject } from "@/src/lib/share/subjects";
 import { NO_INDEX } from "@/src/lib/site";
 
 type StoryPage = NewsStory & {
+	extraSources?: { name: string; url: string }[];
 	keyTakeaways?: string[];
 	updatedAt?: string;
 	viewCount?: number;
@@ -87,7 +88,14 @@ export default async function NewsStoryPage({
 	if (!story) {
 		notFound();
 	}
+	// A repeat merged into another story: its address moves there.
+	if (story._id !== id) {
+		permanentRedirect(newsItemPath(story._id));
+	}
 	const media = storyMedia(story);
+	const alsoCovered = (story.extraSources ?? []).filter(
+		(extra) => extra.url && extra.url !== story.sourceUrl
+	);
 	const host = sourceHost(story.sourceUrl);
 	const path = newsItemPath(story._id);
 	const takeaways = story.keyTakeaways?.filter(Boolean) ?? [];
@@ -186,6 +194,28 @@ export default async function NewsStoryPage({
 					<span className="truncate">Read on {host ?? outletName(story)}</span>
 					<ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
 				</a>
+				{alsoCovered.length > 0 && (
+					<p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-foreground/55 leading-5">
+						<span>Also covered by</span>
+						{alsoCovered.map((extra) => (
+							<a
+								className="inline-flex max-w-full items-center gap-0.5 font-medium text-foreground/75 underline-offset-2 hover:text-foreground hover:underline"
+								href={withRef(extra.url)}
+								key={extra.url}
+								rel="noopener noreferrer"
+								target="_blank"
+							>
+								<span className="truncate">
+									{extra.name || sourceHost(extra.url)}
+								</span>
+								<ArrowUpRight
+									aria-hidden="true"
+									className="size-3.5 shrink-0"
+								/>
+							</a>
+						))}
+					</p>
+				)}
 				<ItemActions
 					authenticated={session !== null}
 					href={path}

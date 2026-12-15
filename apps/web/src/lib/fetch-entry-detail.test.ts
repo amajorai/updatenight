@@ -121,7 +121,7 @@ describe("entry detail loader", () => {
 		api.respond = (path) =>
 			path.startsWith("/api/brands/")
 				? new ApiError(404, path)
-				: { ...RAW, brandId: "../users" };
+				: { ...RAW, slug: "../../admin/users?x=1", brandId: "../users" };
 
 		await fetchEntryDetail("tool", "../../admin/users?x=1");
 

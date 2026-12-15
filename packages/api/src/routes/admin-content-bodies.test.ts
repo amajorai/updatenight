@@ -19,6 +19,10 @@ const stored = (fields: Row): Row => ({
 });
 
 const News = {
+	// No story has the source page yet.
+	findOne: mock(() => ({
+		select: () => ({ lean: () => Promise.resolve(null) }),
+	})),
 	create: mock((fields: Row) => {
 		note("News", "create", [fields]);
 		return stored(fields);
@@ -105,6 +109,7 @@ describe("POST /admin/news", () => {
 			"ingestedAt",
 			"postedAt",
 			"source",
+			"sourceKey",
 			"sourceName",
 			"sourceUrl",
 			"status",

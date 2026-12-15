@@ -13,3 +13,20 @@ export function isDuplicateKeyError(error: unknown): boolean {
 		(error as { code?: unknown }).code === DUPLICATE_KEY_CODE
 	);
 }
+
+/**
+ * Whether a thrown value is a duplicate key error of the dedupe keys index
+ * of entries: the same product written twice, not a taken slug.
+ */
+export function isDedupeKeyConflict(error: unknown): boolean {
+	if (!isDuplicateKeyError(error)) {
+		return false;
+	}
+	const { keyPattern, message } = error as {
+		keyPattern?: Record<string, unknown>;
+		message?: string;
+	};
+	return keyPattern
+		? "dedupeKeys" in keyPattern
+		: (message ?? "").includes("dedupeKeys");
+}

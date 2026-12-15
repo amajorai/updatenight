@@ -191,10 +191,21 @@ news.get("/:id", async (c) => {
 		return c.json({ error: STORY_NOT_FOUND }, 404);
 	}
 	const { News } = await import("@updatenight/db");
-	const stories = (await News.find({ ...PUBLISHED, _id: id })
-		.select(NEWS_ITEM_SELECT)
-		.limit(1)
-		.lean()) as Record<string, unknown>[];
+	const published = (storyId: unknown) =>
+		News.find({ ...PUBLISHED, _id: storyId })
+			.select(NEWS_ITEM_SELECT)
+			.limit(1)
+			.lean() as Promise<Record<string, unknown>[]>;
+	let stories = await published(id);
+	if (stories.length === 0) {
+		// A story merged into another one answers with that one; its page
+		// then moves to the kept story's address.
+		const [merged] = (await News.find({ _id: id, status: "archived" })
+			.select("duplicateOf")
+			.limit(1)
+			.lean()) as { duplicateOf?: unknown }[];
+		stories = merged?.duplicateOf ? await published(merged.duplicateOf) : [];
+	}
 	const [story] = await withOutlets(stories);
 	if (!story) {
 		return c.json({ error: STORY_NOT_FOUND }, 404);

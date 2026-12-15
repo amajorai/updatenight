@@ -34,6 +34,9 @@ export const createAuditLog = asyncMock((entry: AuditEntry) => {
 
 export const connectMongo = asyncMock(() => undefined);
 
+// The route checks add products that are not in the directory yet.
+export const findDuplicateEntry = asyncMock(() => null);
+
 export const Entry = {
 	base: { isValidObjectId: isObjectId },
 	create: asyncMock((input: TestDocument) => {
@@ -87,6 +90,9 @@ export const News = {
 	}),
 	find: mock((filter: unknown) =>
 		fakeQuery(() => findRows(state.news, filter))
+	),
+	findOne: mock((filter: unknown) =>
+		fakeQuery(() => findRows(state.news, filter)[0] ?? null)
 	),
 	// A copy, as a read from the database is: a later write to the story
 	// does not change what was read before it.

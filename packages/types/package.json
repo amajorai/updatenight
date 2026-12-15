@@ -25,6 +25,18 @@
     "./github-visibility": {
       "default": "./src/github-visibility.ts"
     },
+    "./canonical-url": {
+      "default": "./src/canonical-url.ts"
+    },
+    "./entry-dedupe": {
+      "default": "./src/entry-dedupe.ts"
+    },
+    "./entry-safety": {
+      "default": "./src/entry-safety.ts"
+    },
+    "./story-match": {
+      "default": "./src/story-match.ts"
+    },
     "./entry": {
       "default": "./src/entry.ts"
     },

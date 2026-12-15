@@ -1,3 +1,4 @@
+import { permanentRedirect } from "next/navigation";
 import type {
 	ComponentCardData,
 	ComponentLibraryCardData,
@@ -51,8 +52,9 @@ export async function fetchComponentLibraries(): Promise<
 export async function fetchComponentLibrary(
 	slug: string
 ): Promise<ComponentLibraryRecord | null> {
+	let library: ComponentLibraryRecord;
 	try {
-		return await serverFetch<ComponentLibraryRecord>(
+		library = await serverFetch<ComponentLibraryRecord>(
 			`/api/entries/component-library/${libraryQuery(slug)}`
 		);
 	} catch (error) {
@@ -61,6 +63,11 @@ export async function fetchComponentLibrary(
 		}
 		throw error;
 	}
+	// A duplicate merged into another library: its page moves there.
+	if (library.slug && library.slug !== slug) {
+		permanentRedirect(`/libraries/${encodeURIComponent(library.slug)}`);
+	}
+	return library;
 }
 
 /**

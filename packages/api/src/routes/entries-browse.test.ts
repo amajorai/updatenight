@@ -391,7 +391,9 @@ describe("catalog detail payload", () => {
 			"-aiProcessed",
 			"-aiProcessedAt",
 			"-componentSyncNote",
+			"-dedupeKeys",
 			"-github.error",
+			"-safetyFlags",
 			"-source.ref",
 		]);
 		expect(findOneEntry).toHaveBeenCalledWith({
