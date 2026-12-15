@@ -192,7 +192,12 @@ export interface LoadedWorker {
 }
 
 export function loadServiceWorker(
-	options: { api?: string; fetch?: FakeFetch } = {}
+	options: {
+		api?: string;
+		fetch?: FakeFetch;
+		/** The worker's importScripts; left out, the worker has none. */
+		importScripts?: (url: string) => void;
+	} = {}
 ): LoadedWorker {
 	const source = readFileSync(
 		join(import.meta.dirname, "../../../public/sw.js"),
@@ -234,6 +239,7 @@ export function loadServiceWorker(
 		skipWaiting: () => {
 			skippedWaiting = true;
 		},
+		...(options.importScripts ? { importScripts: options.importScripts } : {}),
 	};
 
 	const indexedDB = {

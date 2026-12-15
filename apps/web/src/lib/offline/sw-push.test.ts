@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { loadServiceWorker } from "./sw-harness";
 
 const ORIGIN = "https://updatenight.test";
 const SOURCE = readFileSync(
@@ -161,5 +162,25 @@ describe("sw-push events", () => {
 		});
 		expect(focus).toHaveBeenCalled();
 		expect(open.self.clients.openWindow).not.toHaveBeenCalled();
+	});
+});
+
+describe("sw.js and the alerts part", () => {
+	it("loads public/sw-push.js", () => {
+		const urls: string[] = [];
+		loadServiceWorker({ importScripts: (url) => urls.push(url) });
+		expect(urls).toEqual(["/sw-push.js"]);
+	});
+
+	it("still installs and serves offline when the alerts part fails to load", async () => {
+		const worker = loadServiceWorker({
+			importScripts: () => {
+				throw new Error("NetworkError");
+			},
+		});
+		await worker.dispatchLifecycle("install");
+		await worker.dispatchLifecycle("activate");
+		expect(worker.claimed()).toBe(true);
+		expect(worker.api.VERSION).toBe("v1");
 	});
 });

@@ -10,7 +10,7 @@ import {
 } from "@updatenight/types/alerts";
 import { apiBase } from "./api-base";
 import { isRecord } from "./is-record";
-import { serviceWorkerUrl } from "./offline/config";
+import { isOfflineSwitchedOff, serviceWorkerUrl } from "./offline/config";
 
 /**
  * The browser client of /api/alerts: Telegram linking, browser push and the
@@ -146,9 +146,14 @@ export async function saveAlertTypes(
 	return readMyAlerts(await call(`/${channel}/types`, "PUT", { types }));
 }
 
-/** True when this browser can get push alerts at all. */
+/**
+ * True when this browser can get push alerts at all. Alerts live in the
+ * offline worker (public/sw.js), so with its kill switch NEXT_PUBLIC_OFFLINE
+ * at "0", which removes every worker on each page load, there are none.
+ */
 export function pushSupported(): boolean {
 	return (
+		!isOfflineSwitchedOff(process.env.NEXT_PUBLIC_OFFLINE) &&
 		typeof window !== "undefined" &&
 		"serviceWorker" in navigator &&
 		"PushManager" in window &&
