@@ -117,6 +117,18 @@ export const env = createEnv({
 		// Comma-separated emails of the admins who manage every admin's mail
 		// address. Other admins manage only their own.
 		MAIL_OWNER_EMAILS: z.string().optional(),
+		// Admin Socials page (#139): posts through Treg (https://treg.to). The
+		// API side is off, /api/admin/socials answering 404, until
+		// TREG_TOKEN_ENCRYPTION_KEY holds at least 32 characters; it seals the
+		// Treg sign-in stored in the database. The web page also needs
+		// TREG_SOCIALS_ENABLED=true on the web server.
+		TREG_TOKEN_ENCRYPTION_KEY: z.string().optional(),
+		// Another Treg site (https only); unset means https://treg.to.
+		TREG_BASE_URL: z.string().optional(),
+		// A Treg key used when no admin has signed in on the page.
+		TREG_TOKEN: z.string().optional(),
+		// The Treg team of TREG_TOKEN when it is a personal key.
+		TREG_ORG_SLUG: z.string().optional(),
 		// Outreach (row OR): all optional. Without both useSend values
 		// nothing is sent; everything else (finder, import, queue, inbox,
 		// webhooks) still runs. Read by packages/scraper/src/outreach/config.ts.

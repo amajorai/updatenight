@@ -155,9 +155,15 @@ export type { SharedStackRecord } from "./models/shared-stack.model.ts";
 export { SharedStack } from "./models/shared-stack.model.ts";
 export type { ShowcaseProjectRecord } from "./models/showcase-project.model.ts";
 export { ShowcaseProject } from "./models/showcase-project.model.ts";
+export { SocialDispatch } from "./models/social-dispatch.model.ts";
 export { Sponsorship } from "./models/sponsorship.model.ts";
 export { Subscription } from "./models/subscription.model.ts";
 export { ToolRequest } from "./models/tool-request.model.ts";
+export type { TregSocialPlatform } from "./models/treg-config.model.ts";
+export {
+	TREG_SOCIAL_PLATFORMS,
+	TregConfig,
+} from "./models/treg-config.model.ts";
 export { TrendingCandidate } from "./models/trending-candidate.model.ts";
 export {
 	UPDATE_REQUEST_REASONS,
