@@ -6,7 +6,7 @@ const getItemAsync = mock(async (_key: string) => "stored-session-data");
 const deleteItemAsync = mock(async (_key: string) => undefined);
 
 function mockFetch(
-	implementation: (...args: Parameters<typeof fetch>) => Promise<Response>
+	implementation: (...args: Parameters<typeof fetch>) => Promise<Response>,
 ) {
 	return Object.assign(mock(implementation), {
 		preconnect: originalFetch.preconnect,
@@ -40,8 +40,8 @@ describe("native API client", () => {
 			async (_input: RequestInfo | URL, _init?: RequestInit) =>
 				new Response(
 					JSON.stringify({ items: [], total: 0, page: 2, limit: 20, pages: 0 }),
-					{ status: 200 }
-				)
+					{ status: 200 },
+				),
 		);
 		globalThis.fetch = fetchMock;
 
@@ -56,7 +56,7 @@ describe("native API client", () => {
 					Cookie: "updatenight.session_token=session-1",
 					Origin: "https://api.example.test",
 				},
-			}
+			},
 		);
 	});
 
@@ -66,8 +66,8 @@ describe("native API client", () => {
 			async (_input: RequestInfo | URL, _init?: RequestInit) =>
 				new Response(
 					JSON.stringify({ items: [], total: 0, page: 1, limit: 24, pages: 0 }),
-					{ status: 200 }
-				)
+					{ status: 200 },
+				),
 		);
 		globalThis.fetch = fetchMock;
 
@@ -78,7 +78,7 @@ describe("native API client", () => {
 			{
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },
-			}
+			},
 		);
 		expect(getItemAsync).not.toHaveBeenCalled();
 		expect(deleteItemAsync).not.toHaveBeenCalled();
@@ -87,10 +87,10 @@ describe("native API client", () => {
 	it("clears stored session credentials after an API 401", async () => {
 		globalThis.fetch = mockFetch(
 			async (_input: RequestInfo | URL, _init?: RequestInit) =>
-				new Response("Unauthorized", { status: 401 })
+				new Response("Unauthorized", { status: 401 }),
 		);
 
-		await expect(getEntries()).rejects.toThrow("API error 401");
+		await expect(getEntries()).rejects.toThrow("Something went wrong (401).");
 
 		expect(deleteItemAsync).toHaveBeenCalledWith("updatenight_cookie");
 		expect(deleteItemAsync).toHaveBeenCalledWith("updatenight_session_data");
@@ -105,19 +105,19 @@ describe("native API client", () => {
 		};
 		const fetchMock = mockFetch(
 			async (_input: RequestInfo | URL, _init?: RequestInit) =>
-				new Response(JSON.stringify(searchResponse), { status: 200 })
+				new Response(JSON.stringify(searchResponse), { status: 200 }),
 		);
 		globalThis.fetch = fetchMock;
 
-		expect(await searchEntries({ q: "pixel art", kind: "tool", limit: 10 })).toEqual(
-			searchResponse
-		);
+		expect(
+			await searchEntries({ q: "pixel art", kind: "tool", limit: 10 }),
+		).toEqual(searchResponse);
 		expect(fetchMock).toHaveBeenCalledWith(
 			"https://api.example.test/api/search",
 			expect.objectContaining({
 				method: "POST",
 				body: JSON.stringify({ q: "pixel art", kind: "tool", limit: 10 }),
-			})
+			}),
 		);
 	});
 });

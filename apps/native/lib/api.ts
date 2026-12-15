@@ -3,7 +3,7 @@ import { env } from "@updatenight/env/native";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-const BASE = env.EXPO_PUBLIC_SERVER_URL;
+export const BASE = env.EXPO_PUBLIC_SERVER_URL;
 const COOKIE_KEY = "updatenight_cookie";
 
 export async function getHeaders(): Promise<Record<string, string>> {
@@ -26,7 +26,37 @@ export async function getHeaders(): Promise<Record<string, string>> {
 	return headers;
 }
 
-async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+/** An error answer of the API, with the message it sent when it sent one. */
+export class ApiError extends Error {
+	readonly status: number;
+
+	constructor(status: number, message: string) {
+		super(message);
+		this.status = status;
+	}
+}
+
+/** The JSON of an answer, or an ApiError with the API's own words. */
+export async function jsonOrThrow<T>(res: Response): Promise<T> {
+	if (res.ok) {
+		return (await res.json()) as T;
+	}
+	let message = `Something went wrong (${res.status}).`;
+	try {
+		const body = (await res.json()) as { error?: unknown };
+		if (typeof body.error === "string" && body.error) {
+			message = body.error;
+		}
+	} catch {
+		// Not JSON: keep the plain message.
+	}
+	throw new ApiError(res.status, message);
+}
+
+export async function apiFetch(
+	url: string,
+	init?: RequestInit,
+): Promise<Response> {
 	const headers = await getHeaders();
 	const credentials: RequestCredentials | undefined =
 		Platform.OS === "web" ? "include" : init?.credentials;
@@ -44,70 +74,104 @@ async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
 
 export type EntryKind = "tool" | "skill" | "mcp";
 
+/** The maker of an entry, as the entry lists answer it. */
+export interface EntryBrand {
+	logo?: string | null;
+	name: string;
+	slug: string;
+	verified?: boolean;
+}
+
 export interface Entry {
 	_id: string;
-	kind: EntryKind;
-	slug: string;
-	name: string;
-	tagline: string;
-	description?: string;
+	brand?: EntryBrand | null;
 	categories: string[];
-	tags?: string[];
-	pricing: string;
-	ogImage?: string;
+	description?: string;
+	docsUrl?: string;
+	featured?: boolean;
+	github?: { stars?: number } | null;
 	homepageUrl?: string;
+	kind: EntryKind;
+	name: string;
+	ogImage?: string;
+	pricing?: string;
+	repoUrl?: string;
+	slug: string;
 	sourceUrl?: string;
-	featured: boolean;
-	status: string;
+	status?: string;
+	tagline: string;
+	tags?: string[];
 }
 
 export interface EntriesResponse {
 	items: Entry[];
-	total: number;
-	page: number;
 	limit: number;
+	page: number;
 	pages: number;
+	total: number;
+}
+
+/** The news outlet a story comes from. */
+export interface NewsOutlet {
+	logo?: string | null;
+	name: string;
+	slug: string;
 }
 
 export interface NewsItem {
 	_id: string;
-	title: string;
-	summary: string;
-	sourceUrl: string;
-	sourceName?: string;
+	category?: string;
+	image?: string;
+	keyTakeaways?: string[];
+	outlet?: NewsOutlet | null;
 	postedAt: string;
-	topics: string[];
-	sentiment: "positive" | "neutral" | "negative" | "controversial";
-	category: string;
-	keyTakeaways: string[];
+	sentiment?: "positive" | "neutral" | "negative" | "controversial";
+	sourceName?: string;
+	sourceUrl: string;
+	summary: string;
+	title: string;
+	topics?: string[];
 	whyItMatters?: string;
-	aiProcessed: boolean;
 }
 
 export interface NewsResponse {
 	items: NewsItem[];
-	total: number;
-	page: number;
 	limit: number;
+	page: number;
+	total: number;
 }
 
 export interface SearchResult {
-	entryId: string;
-	score: number;
-	kind: EntryKind;
-	slug: string;
-	name: string;
-	tagline: string;
 	categories: string[];
-	pricing: string;
+	entryId: string;
+	github?: { stars?: number } | null;
+	kind: EntryKind;
+	name: string;
 	ogImage?: string;
+	pricing?: string;
+	score?: number;
+	slug: string;
+	tagline: string;
 }
 
 export interface SearchResponse {
-	items: SearchResult[];
-	total: number;
-	query: string;
 	blurred: boolean;
+	items: SearchResult[];
+	query: string;
+	total: number;
+}
+
+function withParams(
+	path: string,
+	params?: Record<string, string | number | undefined>,
+): string {
+	const url = new URL(`${BASE}${path}`);
+	for (const [key, value] of Object.entries(params ?? {})) {
+		if (value !== undefined && value !== "") {
+			url.searchParams.set(key, String(value));
+		}
+	}
+	return url.toString();
 }
 
 export async function getEntries(params?: {
@@ -117,41 +181,28 @@ export async function getEntries(params?: {
 	page?: number;
 	limit?: number;
 }): Promise<EntriesResponse> {
-	const url = new URL(`${BASE}/api/entries`);
-	if (params) {
-		for (const [k, v] of Object.entries(params)) {
-			if (v !== undefined) url.searchParams.set(k, String(v));
-		}
-	}
-	const res = await apiFetch(url.toString());
-	if (!res.ok) throw new Error(`API error ${res.status}`);
-	return res.json();
+	const res = await apiFetch(withParams("/api/entries", params));
+	return jsonOrThrow<EntriesResponse>(res);
 }
 
-export async function getEntry(
-	kind: EntryKind,
-	slug: string,
-): Promise<Entry> {
-	const url = `${BASE}/api/entries/${kind}/${slug}`;
-	const res = await apiFetch(url);
-	if (!res.ok) throw new Error(`API error ${res.status}`);
-	return res.json();
+export async function getEntry(kind: EntryKind, slug: string): Promise<Entry> {
+	const res = await apiFetch(
+		`${BASE}/api/entries/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}`,
+	);
+	return jsonOrThrow<Entry>(res);
 }
 
 export async function getNews(params?: {
-	days?: number;
 	page?: number;
 	limit?: number;
 }): Promise<NewsResponse> {
-	const url = new URL(`${BASE}/api/news`);
-	if (params) {
-		for (const [k, v] of Object.entries(params)) {
-			if (v !== undefined) url.searchParams.set(k, String(v));
-		}
-	}
-	const res = await apiFetch(url.toString());
-	if (!res.ok) throw new Error(`API error ${res.status}`);
-	return res.json();
+	const res = await apiFetch(withParams("/api/news", params));
+	return jsonOrThrow<NewsResponse>(res);
+}
+
+export async function getNewsStory(id: string): Promise<NewsItem> {
+	const res = await apiFetch(`${BASE}/api/news/${encodeURIComponent(id)}`);
+	return jsonOrThrow<NewsItem>(res);
 }
 
 export async function searchEntries(body: {
@@ -163,6 +214,5 @@ export async function searchEntries(body: {
 		method: "POST",
 		body: JSON.stringify(body),
 	});
-	if (!res.ok) throw new Error(`API error ${res.status}`);
-	return res.json();
+	return jsonOrThrow<SearchResponse>(res);
 }

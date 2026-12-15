@@ -1,14 +1,42 @@
 {
 	"expo": {
+		"name": "Update Night",
+		"slug": "updatenight",
 		"scheme": "updatenight",
+		"version": "1.0.0",
+		"icon": "./assets/icon.png",
 		"userInterfaceStyle": "automatic",
-		"orientation": "default",
+		"orientation": "portrait",
+		"backgroundColor": "#ffffff",
 		"web": {
 			"bundler": "metro"
 		},
-		"name": "updatenight",
-		"slug": "updatenight",
-		"plugins": ["expo-font"],
+		"ios": {
+			"bundleIdentifier": "com.updatenight.app",
+			"buildNumber": "1",
+			"supportsTablet": true,
+			"config": {
+				"usesNonExemptEncryption": false
+			}
+		},
+		"android": {
+			"package": "com.updatenight.app",
+			"versionCode": 1,
+			"adaptiveIcon": {
+				"foregroundImage": "./assets/icon.png",
+				"backgroundColor": "#ffffff"
+			},
+			"blockedPermissions": [
+				"android.permission.RECORD_AUDIO",
+				"android.permission.SYSTEM_ALERT_WINDOW"
+			]
+		},
+		"plugins": [
+			"expo-router",
+			"expo-font",
+			"expo-secure-store",
+			"expo-web-browser"
+		],
 		"experiments": {
 			"typedRoutes": true,
 			"reactCompiler": true

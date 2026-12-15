@@ -3,3 +3,72 @@
 @import "heroui-native/styles";
 
 @source "./node_modules/heroui-native/lib";
+
+/*
+ * Update Night's look: the neutral shadcn palette of the web app
+ * (packages/ui/src/styles/tokens.css), mapped onto HeroUI Native's colors.
+ * "accent" is the web's "primary": near black on light, near white on dark.
+ */
+@layer theme {
+	:root {
+		@variant light {
+			--background: oklch(1 0 0);
+			--foreground: oklch(0.145 0 0);
+			--surface: oklch(1 0 0);
+			--surface-foreground: oklch(0.145 0 0);
+			--surface-secondary: oklch(0.97 0 0);
+			--surface-secondary-foreground: oklch(0.205 0 0);
+			--surface-tertiary: oklch(0.94 0 0);
+			--surface-tertiary-foreground: oklch(0.205 0 0);
+			--overlay: oklch(1 0 0);
+			--overlay-foreground: oklch(0.145 0 0);
+			--muted: oklch(0.556 0 0);
+			--default: oklch(0.97 0 0);
+			--default-foreground: oklch(0.205 0 0);
+			--accent: oklch(0.205 0 0);
+			--accent-foreground: oklch(0.985 0 0);
+			--field-background: oklch(1 0 0);
+			--field-foreground: oklch(0.145 0 0);
+			--field-placeholder: oklch(0.556 0 0);
+			--field-border: oklch(0.922 0 0);
+			--danger: oklch(0.577 0.245 27.325);
+			--danger-foreground: oklch(0.985 0 0);
+			--segment: oklch(1 0 0);
+			--segment-foreground: oklch(0.145 0 0);
+			--border: oklch(0.922 0 0);
+			--separator: oklch(0.922 0 0);
+			--focus: oklch(0.708 0 0);
+			--link: oklch(0.145 0 0);
+		}
+
+		@variant dark {
+			--background: oklch(0.145 0 0);
+			--foreground: oklch(0.985 0 0);
+			--surface: oklch(0.205 0 0);
+			--surface-foreground: oklch(0.985 0 0);
+			--surface-secondary: oklch(0.269 0 0);
+			--surface-secondary-foreground: oklch(0.985 0 0);
+			--surface-tertiary: oklch(0.3 0 0);
+			--surface-tertiary-foreground: oklch(0.985 0 0);
+			--overlay: oklch(0.205 0 0);
+			--overlay-foreground: oklch(0.985 0 0);
+			--muted: oklch(0.708 0 0);
+			--default: oklch(0.269 0 0);
+			--default-foreground: oklch(0.985 0 0);
+			--accent: oklch(0.922 0 0);
+			--accent-foreground: oklch(0.205 0 0);
+			--field-background: oklch(0.18 0 0);
+			--field-foreground: oklch(0.985 0 0);
+			--field-placeholder: oklch(0.708 0 0);
+			--field-border: oklch(0.3 0 0);
+			--danger: oklch(0.704 0.191 22.216);
+			--danger-foreground: oklch(0.985 0 0);
+			--segment: oklch(0.269 0 0);
+			--segment-foreground: oklch(0.985 0 0);
+			--border: oklch(0.269 0 0);
+			--separator: oklch(0.269 0 0);
+			--focus: oklch(0.556 0 0);
+			--link: oklch(0.985 0 0);
+		}
+	}
+}
