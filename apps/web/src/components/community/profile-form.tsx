@@ -1,0 +1,232 @@
+"use client";
+
+import type { PublicBuilderProfile } from "@updatenight/types";
+import { Input } from "@updatenight/ui/components/input";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@updatenight/ui/components/native-select";
+import { Textarea } from "@updatenight/ui/components/textarea";
+import { Check, Globe2, Save } from "lucide-react";
+import type { FormEvent } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
+import { apiPut } from "@/src/lib/api";
+import { commaList, formText } from "@/src/lib/form-values";
+import { FieldLabel } from "./portfolio-project-fields";
+
+/**
+ * A text field with a mark in front (the @ of a handle, a globe): the same
+ * grey fill and no outline as every other field of the form.
+ */
+const MARKED_FIELD =
+	"flex h-9 items-center gap-1.5 rounded-3xl border border-transparent bg-input/50 px-3 transition-[color,box-shadow,background-color] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30";
+
+const MARKED_INPUT =
+	"min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm";
+
+/** The profile a person shows on their page, made or changed. */
+export function ProfileForm({
+	defaultHandle,
+	defaultName,
+	onSaved,
+	profile,
+}: {
+	defaultHandle: string;
+	defaultName: string;
+	onSaved: (saved: PublicBuilderProfile) => void;
+	profile: PublicBuilderProfile | null;
+}) {
+	const [saving, setSaving] = useState(false);
+	let buttonLabel = profile ? "Save profile" : "Create profile";
+	if (saving) {
+		buttonLabel = "Saving...";
+	}
+
+	async function save(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (saving) {
+			return;
+		}
+		const formData = new FormData(event.currentTarget);
+		const websiteUrl = formText(formData, "websiteUrl");
+		const accountType =
+			formData.get("accountType") === "employer" ? "employer" : "builder";
+		const payload = {
+			accountType,
+			bio: formText(formData, "bio"),
+			displayName: formText(formData, "displayName"),
+			handle: formText(formData, "handle"),
+			headline: formText(formData, "headline"),
+			isPublic: formData.get("isPublic") === "on",
+			location: formText(formData, "location"),
+			openToWork: formData.get("openToWork") === "on",
+			skills: commaList(formText(formData, "skills")),
+			websiteUrl: websiteUrl || undefined,
+		};
+
+		setSaving(true);
+		try {
+			const saved = await apiPut<PublicBuilderProfile>(
+				"/api/community/profile/self",
+				payload
+			);
+			toast.success("Your profile is saved");
+			onSaved(saved);
+		} catch (error) {
+			toast.error(
+				error instanceof Error ? error.message : "Could not save profile."
+			);
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	return (
+		<form className="space-y-5" onSubmit={save}>
+			<div className="grid gap-4 sm:grid-cols-2">
+				<div>
+					<FieldLabel htmlFor="profile-display-name">Display name</FieldLabel>
+					<Input
+						defaultValue={profile?.displayName ?? defaultName}
+						id="profile-display-name"
+						maxLength={80}
+						name="displayName"
+						required
+					/>
+				</div>
+				<div>
+					<FieldLabel htmlFor="profile-handle">Profile handle</FieldLabel>
+					<div className={MARKED_FIELD}>
+						<span className="text-foreground/40 text-sm">@</span>
+						<input
+							autoCapitalize="none"
+							autoCorrect="off"
+							className={MARKED_INPUT}
+							defaultValue={profile?.handle ?? defaultHandle}
+							id="profile-handle"
+							maxLength={24}
+							minLength={3}
+							name="handle"
+							pattern="[a-zA-Z0-9_\-]+"
+							required
+							spellCheck={false}
+							title="Letters, numbers, - and _"
+						/>
+					</div>
+				</div>
+				<div>
+					<FieldLabel htmlFor="profile-account-type">I am here as</FieldLabel>
+					<NativeSelect
+						className="w-full"
+						defaultValue={profile?.accountType ?? "builder"}
+						id="profile-account-type"
+						name="accountType"
+					>
+						<NativeSelectOption value="builder">Builder</NativeSelectOption>
+						<NativeSelectOption value="employer">
+							Employer or team
+						</NativeSelectOption>
+					</NativeSelect>
+				</div>
+				<div>
+					<FieldLabel htmlFor="profile-headline">Headline</FieldLabel>
+					<Input
+						defaultValue={profile?.headline ?? ""}
+						id="profile-headline"
+						maxLength={120}
+						name="headline"
+						placeholder="iOS engineer building thoughtful apps"
+					/>
+				</div>
+				<div>
+					<FieldLabel htmlFor="profile-location">Location</FieldLabel>
+					<Input
+						defaultValue={profile?.location ?? ""}
+						id="profile-location"
+						maxLength={80}
+						name="location"
+						placeholder="Singapore or Remote"
+					/>
+				</div>
+				<div>
+					<FieldLabel htmlFor="profile-website">Website</FieldLabel>
+					<div className={MARKED_FIELD}>
+						<Globe2 className="size-3.5 shrink-0 text-foreground/35" />
+						<input
+							className={MARKED_INPUT}
+							defaultValue={profile?.websiteUrl ?? ""}
+							id="profile-website"
+							name="websiteUrl"
+							placeholder="https://"
+							type="url"
+						/>
+					</div>
+				</div>
+			</div>
+			<div>
+				<FieldLabel htmlFor="profile-bio">About</FieldLabel>
+				<Textarea
+					className="min-h-24"
+					defaultValue={profile?.bio ?? ""}
+					id="profile-bio"
+					maxLength={600}
+					name="bio"
+					placeholder="A short note about the kind of software you make."
+				/>
+			</div>
+			<div>
+				<FieldLabel htmlFor="profile-skills">Skills</FieldLabel>
+				<Input
+					defaultValue={profile?.skills.join(", ") ?? ""}
+					id="profile-skills"
+					maxLength={360}
+					name="skills"
+					placeholder="TypeScript, product design, AI"
+				/>
+				<p className="mt-1.5 text-[12px] text-foreground/45">
+					Use commas between skills.
+				</p>
+			</div>
+			<div className="flex flex-col gap-3 rounded-2xl bg-input/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+				<label className="flex items-start gap-2.5 text-[13px]">
+					<input
+						className="mt-0.5 size-4 accent-foreground"
+						defaultChecked={profile?.isPublic ?? true}
+						name="isPublic"
+						type="checkbox"
+					/>
+					<span>
+						<span className="block font-medium">
+							Show my profile in public discovery
+						</span>
+						<span className="mt-1 block text-foreground/50">
+							Public profiles can show up in employer searches. Turning this off
+							also hides your published work and events.
+						</span>
+					</span>
+				</label>
+				<label className="flex shrink-0 items-center gap-2 font-medium text-[13px]">
+					<input
+						className="size-4 accent-foreground"
+						defaultChecked={profile?.openToWork ?? false}
+						name="openToWork"
+						type="checkbox"
+					/>
+					Open to opportunities
+				</label>
+			</div>
+			<div className="flex justify-end">
+				<button className={PRIMARY_ACTION} disabled={saving} type="submit">
+					{profile ? (
+						<Check aria-hidden="true" className="size-4" />
+					) : (
+						<Save aria-hidden="true" className="size-4" />
+					)}
+					{buttonLabel}
+				</button>
+			</div>
+		</form>
+	);
+}

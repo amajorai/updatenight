@@ -54,9 +54,9 @@ describe("HTML pattern attributes", () => {
 	const patterns = htmlPatterns();
 
 	test("the handle field is among them", () => {
-		expect(
-			patterns.some(({ file }) => file.endsWith("portfolio-studio.tsx"))
-		).toBe(true);
+		expect(patterns.some(({ file }) => file.endsWith("profile-form.tsx"))).toBe(
+			true
+		);
 	});
 
 	test("every one compiles with the v flag, as browsers compile it", () => {
@@ -73,7 +73,7 @@ describe("HTML pattern attributes", () => {
 
 	test("the handle pattern allows letters, digits, _ and - only", () => {
 		const handle = patterns.find(({ file }) =>
-			file.endsWith("portfolio-studio.tsx")
+			file.endsWith("profile-form.tsx")
 		);
 		const re = browserRegExp(handle?.pattern ?? "");
 		for (const ok of ["jia", "Build_er-1", "a-b_c"]) {

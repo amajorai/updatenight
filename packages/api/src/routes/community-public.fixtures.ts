@@ -92,6 +92,7 @@ mock.module("@updatenight/db", () => ({
 	ItemReaction: model("ItemReaction", [...READS, ...WRITES]),
 	News: model("News", READS),
 	ShowcaseProject: model("ShowcaseProject", [...READS, ...WRITES]),
+	User: model("User", ["findById"]),
 	View: budgets.View,
 }));
 

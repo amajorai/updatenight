@@ -1,0 +1,124 @@
+import { describe, expect, it } from "bun:test";
+import type { PublicBuilderProfile } from "@updatenight/types";
+import {
+	ownProfileTarget,
+	personPagePath,
+	personSheetOf,
+	personTabOf,
+	profileInput,
+	suggestHandle,
+} from "./person-page";
+
+describe("suggestHandle", () => {
+	it("makes a handle the server takes from a name", () => {
+		expect(suggestHandle("Ada Lovelace")).toBe("ada-lovelace");
+		expect(suggestHandle("  _Ada!! ")).toBe("ada");
+		expect(suggestHandle("Grace_Hopper-1")).toBe("grace_hopper-1");
+		expect(suggestHandle(`${"a".repeat(23)} b`)).toBe("a".repeat(23));
+	});
+
+	it("falls back when too little is left", () => {
+		expect(suggestHandle("Jo")).toBe("builder");
+		expect(suggestHandle("李")).toBe("builder");
+	});
+});
+
+describe("person page state", () => {
+	it("reads the tab, Projects by default", () => {
+		expect(personTabOf("posts")).toBe("posts");
+		expect(personTabOf(["replies", "posts"])).toBe("replies");
+		expect(personTabOf("other")).toBe("projects");
+		expect(personTabOf(undefined)).toBe("projects");
+	});
+
+	it("reads the sheet, none by default", () => {
+		expect(personSheetOf("edit")).toBe("edit");
+		expect(personSheetOf("project")).toBe("project");
+		expect(personSheetOf("settings")).toBeNull();
+		expect(personSheetOf(null)).toBeNull();
+	});
+
+	it("writes the page path without the defaults", () => {
+		expect(personPagePath("ada")).toBe("/people/ada");
+		expect(personPagePath("ada", { tab: "projects" })).toBe("/people/ada");
+		expect(personPagePath("ada", { sheet: "edit", tab: "posts" })).toBe(
+			"/people/ada?tab=posts&sheet=edit"
+		);
+	});
+});
+
+describe("ownProfileTarget", () => {
+	const none = new URLSearchParams();
+
+	it("sends a visitor to sign in, then back", () => {
+		expect(
+			ownProfileTarget({
+				from: "/portfolio",
+				handle: null,
+				search: none,
+				signedIn: false,
+			})
+		).toBe("/login?redirect=%2Fportfolio");
+	});
+
+	it("sends you to your own page with the tab and sheet asked for", () => {
+		expect(
+			ownProfileTarget({
+				from: "/profile",
+				handle: "ada",
+				search: none,
+				signedIn: true,
+			})
+		).toBe("/people/ada");
+		expect(
+			ownProfileTarget({
+				from: "/profile",
+				handle: "ada",
+				search: new URLSearchParams("sheet=project&tab=nope&x=1"),
+				signedIn: true,
+			})
+		).toBe("/people/ada?sheet=project");
+	});
+
+	it("opens the Edit sheet on your page to be when you have no profile", () => {
+		expect(
+			ownProfileTarget({
+				from: "/profile",
+				handle: null,
+				search: none,
+				signedIn: true,
+			})
+		).toBe("/people/me?sheet=edit");
+	});
+});
+
+describe("profileInput", () => {
+	const profile: PublicBuilderProfile = {
+		accountType: "builder",
+		bio: "",
+		displayName: "Ada",
+		handle: "ada",
+		headline: "",
+		isPublic: false,
+		location: "",
+		openToWork: false,
+		projectCount: 2,
+		skills: ["rust"],
+		websiteUrl: "",
+	};
+
+	it("keeps the saved fields and only changes what is asked", () => {
+		expect(profileInput(profile, { isPublic: true })).toEqual({
+			accountType: "builder",
+			bio: "",
+			displayName: "Ada",
+			handle: "ada",
+			headline: "",
+			isPublic: true,
+			location: "",
+			openToWork: false,
+			skills: ["rust"],
+			websiteUrl: undefined,
+		});
+	});
+});

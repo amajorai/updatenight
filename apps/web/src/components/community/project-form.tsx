@@ -1,0 +1,53 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import type { FormEvent } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { PRIMARY_ACTION } from "@/src/components/gallery/gallery-classes";
+import { apiPost } from "@/src/lib/api";
+import { ProjectFormFields, readProjectForm } from "./portfolio-project-fields";
+
+/** Adds a project to the owner's page. It needs a public profile. */
+export function ProjectForm({ onAdded }: { onAdded: () => void }) {
+	const [saving, setSaving] = useState(false);
+
+	async function add(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (saving) {
+			return;
+		}
+		const form = event.currentTarget;
+		const payload = readProjectForm(new FormData(form));
+
+		setSaving(true);
+		try {
+			await apiPost<{ id: string }>("/api/community/projects", payload);
+			form.reset();
+			toast.success("Project added to your page");
+			onAdded();
+		} catch (error) {
+			const message =
+				error instanceof Error ? error.message : "Could not add project.";
+			toast.error(
+				message.includes("409")
+					? "Make your profile public before adding work."
+					: message
+			);
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	return (
+		<form className="space-y-5" onSubmit={add}>
+			<ProjectFormFields />
+			<div className="flex justify-end">
+				<button className={PRIMARY_ACTION} disabled={saving} type="submit">
+					<Plus aria-hidden="true" className="size-4" />
+					{saving ? "Adding..." : "Add project"}
+				</button>
+			</div>
+		</form>
+	);
+}

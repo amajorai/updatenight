@@ -48,9 +48,18 @@ describe("the account menu and your stats", () => {
 		for (const variant of VARIANTS) {
 			const rows = hrefs(false, variant, false);
 			expect(rows).toContain("/portfolio/stats");
-			// Right after the portfolio, where the stats belong.
-			expect(rows.indexOf("/portfolio/stats")).toBe(
-				rows.indexOf("/portfolio") + 1
+		}
+	});
+});
+
+describe("the account menu and your page", () => {
+	test("has one way to your page: no separate portfolio row", () => {
+		for (const variant of VARIANTS) {
+			const rows = hrefs(false, variant, false);
+			expect(rows).not.toContain("/portfolio");
+			// The chip has a Profile row; the other two open on a profile row.
+			expect(rows.filter((href) => href === "/profile")).toHaveLength(
+				variant === "chip" ? 1 : 0
 			);
 		}
 	});

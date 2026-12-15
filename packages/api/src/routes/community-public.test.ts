@@ -203,6 +203,24 @@ describe("projects", () => {
 		expect(calls["ShowcaseProject.findOne"]).toBeUndefined();
 		expect((await send("GET", `/projects/${PROJECT_ID}`)).status).toBe(404);
 	});
+
+	it("lets the owner open their own project while their profile is hidden", async () => {
+		session.viewer = signedIn;
+		results["ShowcaseProject.findOne"] = {
+			...storedProject,
+			ownerPublic: false,
+		};
+		const response = await send("GET", `/projects/${PROJECT_ID}`);
+
+		expect(response.status).toBe(200);
+		expect(calls["ShowcaseProject.findOne"]?.[0]?.[0]).toEqual({
+			_id: PROJECT_ID,
+			$or: [
+				{ status: "published", ownerPublic: true },
+				{ ownerId: "user-1", status: "published" },
+			],
+		});
+	});
 });
 
 describe("talent directory", () => {
