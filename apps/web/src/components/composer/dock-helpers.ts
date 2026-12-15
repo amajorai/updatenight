@@ -4,6 +4,7 @@ import type { ShowcaseProject } from "@updatenight/types";
 import type { FocusEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { apiGet } from "@/src/lib/api";
+import { KEYBOARD_MIN_INSET, keyboardInset } from "../community/reply-float";
 import type { DockMode, DockPlace } from "./composer-model";
 import type { ComposerContextValue } from "./composer-store";
 
@@ -12,6 +13,50 @@ const FOCUS_TRIES = 40;
 export const FOCUS_WAIT_MS = 75;
 /** How long after a press inside the dock a lost focus counts as that press. */
 const PRESS_WAIT_MS = 400;
+/** The open dock never gets shorter than this for the keyboard: tabs, a line and Post. */
+const KEYBOARD_CAP_MIN = 220;
+/** Room kept free above the open dock while the keyboard is up. */
+const KEYBOARD_CAP_GAP = 16;
+
+/**
+ * The tallest the open dock may be while the on-screen keyboard is up: half
+ * the room left above the keyboard, so the box and Post stay in view (a phone
+ * that does not shrink the page for its keyboard keeps `dvh` at the full
+ * screen). Null with no keyboard up, for the stylesheet's half-screen cap.
+ */
+export function useKeyboardCap(): number | null {
+	const [cap, setCap] = useState<number | null>(null);
+	useEffect(() => {
+		const viewport = window.visualViewport;
+		if (!viewport) {
+			return;
+		}
+		const read = () => {
+			const covered = keyboardInset({
+				layoutHeight: window.innerHeight,
+				viewportHeight: viewport.height,
+				viewportOffsetTop: viewport.offsetTop,
+			});
+			const room = viewport.height;
+			setCap(
+				covered >= KEYBOARD_MIN_INSET
+					? Math.min(
+							room - KEYBOARD_CAP_GAP,
+							Math.max(KEYBOARD_CAP_MIN, Math.round(room / 2))
+						)
+					: null
+			);
+		};
+		read();
+		viewport.addEventListener("resize", read);
+		viewport.addEventListener("scroll", read);
+		return () => {
+			viewport.removeEventListener("resize", read);
+			viewport.removeEventListener("scroll", read);
+		};
+	}, []);
+	return cap;
+}
 
 /**
  * Puts the cursor in the dock's box, at the end of its words, once it is

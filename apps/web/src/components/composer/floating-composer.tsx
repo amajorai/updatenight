@@ -41,6 +41,7 @@ import {
 	composerContextOf,
 	focusField,
 	isIdle,
+	useKeyboardCap,
 	useLeaveDock,
 	useOwnProjects,
 } from "./dock-helpers";
@@ -112,6 +113,7 @@ export function FloatingComposer({
 	const form = useComposeForm();
 	const draft = useDockDraft({ form, replies, scope, signedIn });
 	const ownProjects = useOwnProjects(open && signedIn && !replies, projects);
+	const keyboardCap = useKeyboardCap();
 	const search = useQuickSearch(query, open && mode === "search");
 	const rows = search.result ? searchRows(search.result) : [];
 	const panelOpen =
@@ -388,6 +390,11 @@ export function FloatingComposer({
 						? "max-h-[50dvh] pb-3 md:max-h-[min(50vh,420px)]"
 						: "pb-1.5"
 				)}
+				style={
+					mode === "post" && keyboardCap !== null
+						? { maxHeight: keyboardCap }
+						: undefined
+				}
 			>
 				<ModeRow
 					active={mode}
