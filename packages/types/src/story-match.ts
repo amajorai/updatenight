@@ -23,8 +23,13 @@ export interface StoryMatch {
 
 /** How far apart two outlets may post the same story. */
 export const SAME_STORY_WINDOW_HOURS = 72;
-/** Cosine score from which two stories count as one. */
-export const SAME_STORY_THRESHOLD = 0.36;
+/**
+ * Cosine score from which two stories count as one. Set from the published
+ * feed: below it, a launch and a follow-up about the same product ("Claude
+ * 3.7 Sonnet is out" and "Windsurf adds Claude 3.7 Sonnet") score as high
+ * as two outlets on one launch, and only a person can tell them apart.
+ */
+export const SAME_STORY_THRESHOLD = 0.75;
 const SUMMARY_CHARS = 280;
 const TITLE_WEIGHT = 2;
 const HOUR_MS = 3_600_000;

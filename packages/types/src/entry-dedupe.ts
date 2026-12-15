@@ -5,7 +5,9 @@
  *
  * An entry has dedupe keys, stored on the entry and held unique by the
  * database:
- * - `url:<kind>:<canonical url>` for its homepage and its repo, and
+ * - `url:<kind>:<canonical url>` for its repo, and for its homepage when it
+ *   has no repo of its own (one company site often fronts many repos, like
+ *   "firecrawl.dev" for Firecrawl and its Web Agent),
  * - `name:<kind>:<name>@<site>` for its name on its site, so
  *   "papra.app" and "papra.app/en" or "docs.zen-browser.app" and
  *   "zen-browser.app" for the same name are one product.
@@ -178,14 +180,14 @@ export function entryDedupeKeys(entry: DedupeEntryInput): string[] | undefined {
 	}
 	const keys = new Set<string>();
 	const home = entry.homepageUrl ? canonicalizeUrl(entry.homepageUrl) : null;
-	const repo = entry.repoUrl ? canonicalizeUrl(entry.repoUrl) : null;
-	if (home) {
+	// A skill or a server in a folder of a shared repo is one of many there:
+	// the repo is not its key, its folder is.
+	const ownRepo = entryOwnRepo(entry);
+	if (home && (!ownRepo || home === ownRepo)) {
 		keys.add(`url:${kind}:${home}`);
 	}
-	// A skill or a server in a folder of a shared repo is one of many there:
-	// the repo is not its key.
-	if (repo && !home?.startsWith(`${repo}/`)) {
-		keys.add(`url:${kind}:${repo}`);
+	if (ownRepo) {
+		keys.add(`url:${kind}:${ownRepo}`);
 	}
 	const name = entryNameKey(entry.name);
 	const site = siteKey(entry.homepageUrl);
@@ -193,6 +195,17 @@ export function entryDedupeKeys(entry: DedupeEntryInput): string[] | undefined {
 		keys.add(`name:${kind}:${name}@${site}`);
 	}
 	return keys.size > 0 ? [...keys].sort(byCodeUnit) : undefined;
+}
+
+/**
+ * The repo that names an entry, canonical, or null: none for an entry in a
+ * folder of a shared repo. Two entries with different repos are never one
+ * product, whatever else they share.
+ */
+export function entryOwnRepo(entry: DedupeEntryInput): string | null {
+	const home = entry.homepageUrl ? canonicalizeUrl(entry.homepageUrl) : null;
+	const repo = entry.repoUrl ? canonicalizeUrl(entry.repoUrl) : null;
+	return repo && !home?.startsWith(`${repo}/`) ? repo : null;
 }
 
 function byCodeUnit(a: string, b: string): number {

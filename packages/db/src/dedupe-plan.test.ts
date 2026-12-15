@@ -72,6 +72,44 @@ describe("planEntryCleanup", () => {
 		expect(plan.merges).toHaveLength(0);
 	});
 
+	test("one homepage with two repos is two products", () => {
+		const plan = planEntryCleanup([
+			entry({
+				_id: "chat-ui",
+				name: "Chat UI",
+				homepageUrl: "https://huggingface.co/chat",
+				repoUrl: "https://github.com/huggingface/chat-ui",
+			}),
+			entry({
+				_id: "ml-intern",
+				name: "ML Intern",
+				homepageUrl: "https://huggingface.co/chat/",
+				repoUrl: "https://github.com/huggingface/ml-intern",
+			}),
+		]);
+		expect(plan.merges).toHaveLength(0);
+		expect(plan.held).toHaveLength(0);
+	});
+
+	test("holds one name on one site with two repos for a person", () => {
+		const plan = planEntryCleanup([
+			entry({
+				_id: "a",
+				name: "Agent",
+				homepageUrl: "https://acme.dev",
+				repoUrl: "https://github.com/acme/agent",
+			}),
+			entry({
+				_id: "b",
+				name: "Agent",
+				homepageUrl: "https://acme.dev/agent",
+				repoUrl: "https://github.com/someone/agent",
+			}),
+		]);
+		expect(plan.merges).toHaveLength(0);
+		expect(plan.held).toHaveLength(1);
+	});
+
 	test("holds a repeat library that has its own components", () => {
 		const plan = planEntryCleanup([
 			entry({
