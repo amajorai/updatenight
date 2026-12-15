@@ -1,8 +1,8 @@
 import type { CarouselFormat } from "./types";
 
 // The look of every slide: black, white and two greys, one margin, and three
-// sizes of type. A slide has no colour of its own; the only colour on it is
-// in the pictures it is given (a tool's cover or logo, a story's picture).
+// sizes of type. Nothing on a slide has colour: the pictures it is given (a
+// tool's cover or logo, a story's picture or outlet logo) are drawn in greys.
 
 export const WIDTH = 1080;
 

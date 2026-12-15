@@ -16,6 +16,8 @@ import {
 	DISPLAY_TYPE,
 	Foot,
 	Frame,
+	LOGO_TILE,
+	LogoTile,
 	Picture,
 	Space,
 	TEXT_LEADING,
@@ -99,6 +101,8 @@ function read(slide: NewsSlide) {
 			tidy(slide.summary) ||
 			(tidyList(slide.points, 1)[0] ?? ""),
 		link: shortLink(slide.sourceUrl),
+		// The outlet's logo: the picture when the story has none of its own.
+		logo: isImageData(slide.logo) ? slide.logo : undefined,
 		source: [tidy(slide.sourceName), shortDate(slide.postedAt)]
 			.filter(Boolean)
 			.join(" · "),
@@ -119,13 +123,16 @@ function plan(data: NewsData, format: CarouselFormat) {
 	const type = TYPE[format];
 	const row = Math.round(type.text * TEXT_LEADING);
 	const size = data.image ? sizeOf(data.image) : undefined;
-	const natural = data.image
-		? fitPicture(size, INNER, Number.POSITIVE_INFINITY).height
-		: 0;
+	let natural = 0;
+	if (data.image) {
+		natural = fitPicture(size, INNER, Number.POSITIVE_INFINITY).height;
+	} else if (data.logo) {
+		natural = LOGO_TILE[format];
+	}
 	const heading = fitHeading(
 		data.title,
 		INNER,
-		data.image ? TITLES[format] : TITLES_ALONE[format],
+		natural > 0 ? TITLES[format] : TITLES_ALONE[format],
 		DISPLAY_TYPE
 	);
 	// What is left for the picture and the line, in pixels of height.
@@ -134,7 +141,7 @@ function plan(data: NewsData, format: CarouselFormat) {
 		MARGIN * 2 -
 		BAR * 2 -
 		gap.block * 2 -
-		(data.image ? gap.part : 0) -
+		(natural > 0 ? gap.part : 0) -
 		(data.source ? Math.round(type.small * SOURCE_LEADING) + gap.tight : 0) -
 		heading.lines * Math.round(heading.size * TITLE_LEADING);
 	const rows = Math.min(
@@ -151,7 +158,10 @@ function plan(data: NewsData, format: CarouselFormat) {
 	return { heading, line, picture: fitPicture(size, INNER, room - taken) };
 }
 
-/** One story: its picture, its source, its title, one line, its link. */
+/**
+ * One story: its picture (else its outlet's logo), its source, its title,
+ * one line, its link.
+ */
 export function News({
 	place,
 	slide,
@@ -183,6 +193,18 @@ export function News({
 						src={data.image}
 						width={fit.picture.width}
 					/>
+				</div>
+			) : null}
+			{!data.image && data.logo ? (
+				<div
+					style={{
+						display: "flex",
+						flexShrink: 0,
+						marginTop: gap.part,
+						marginBottom: gap.block,
+					}}
+				>
+					<LogoTile side={LOGO_TILE[format]} src={data.logo} />
 				</div>
 			) : null}
 			{data.source ? (

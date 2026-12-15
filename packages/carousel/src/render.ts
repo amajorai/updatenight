@@ -49,7 +49,8 @@ export interface CarouselOptions {
 
 /**
  * Draw every slide of a carousel in one format, in order. The first slide
- * is the face of the post: a tool or a story, never a cover.
+ * is the face of the post: a tool or a story, never a cover. Pick the
+ * slides with `pickSlides`.
  */
 export function renderCarousel(
 	slides: Slide[],

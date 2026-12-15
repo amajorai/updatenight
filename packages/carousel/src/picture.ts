@@ -6,17 +6,18 @@ export function isImageData(src: string | undefined): src is ImageData {
 }
 
 /**
- * Whether a slide has a picture to draw. Every tool and story slide should
- * have one, as its card on the site has: a tool its cover, or its logo as
- * the last resort, a story its picture. The pipeline leaves out an item
- * this says no to. The end slide is words only and always passes.
+ * Whether a slide has a picture to draw. Every slide should have one, as
+ * its card on the site has: a tool its cover, or its maker's logo as the
+ * last resort, a story its picture, or its outlet's logo as the last
+ * resort. `pickSlides` leaves out an item this says no to. The end slide
+ * always has the Update Night mark.
  */
 export function hasPicture(slide: Slide): boolean {
 	if (slide.type === "tool") {
 		return isImageData(slide.cover) || isImageData(slide.logo);
 	}
 	if (slide.type === "news") {
-		return isImageData(slide.image);
+		return isImageData(slide.image) || isImageData(slide.logo);
 	}
 	return true;
 }

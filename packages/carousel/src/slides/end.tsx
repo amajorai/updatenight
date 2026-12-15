@@ -1,3 +1,4 @@
+import { LOGO_DATA_URI } from "../logo";
 import { fitHeading, shortLink, tidy } from "../text";
 import { GAP, INK, INNER, TYPE } from "../theme";
 import type { EndSlide, SlidePlace } from "../types";
@@ -8,6 +9,7 @@ import {
 	Foot,
 	Frame,
 	SITE_HOST,
+	SITE_NAME,
 	Space,
 	Text,
 } from "./parts";
@@ -23,7 +25,16 @@ const ADDRESS: [number, number][] = [
 
 const FOLLOW = "Follow for a new update every day.";
 
-/** The last slide: where to read more and a follow line. */
+/** The side of the Update Night mark, the end slide's picture. */
+const MARK = { portrait: 200, square: 152 } as const;
+
+/**
+ * The mark's file has room on its left; pulling it this share of its side
+ * to the left lines the mark up with the text under it.
+ */
+const MARK_INSET = 0.18;
+
+/** The last slide: the Update Night mark, where to read more and a follow line. */
 export function End({ place, slide }: { place: SlidePlace; slide: EndSlide }) {
 	const { format } = place;
 	const gap = GAP[format];
@@ -33,6 +44,19 @@ export function End({ place, slide }: { place: SlidePlace; slide: EndSlide }) {
 	return (
 		<Frame place={place}>
 			<Space />
+			<img
+				alt={SITE_NAME}
+				height={MARK[format]}
+				src={LOGO_DATA_URI}
+				style={{
+					flexShrink: 0,
+					width: MARK[format],
+					height: MARK[format],
+					marginLeft: -Math.round(MARK[format] * MARK_INSET),
+					marginBottom: gap.block,
+				}}
+				width={MARK[format]}
+			/>
 			<Text lines={2} size={type.text}>
 				That's the update. Every tool and story from today, with links:
 			</Text>

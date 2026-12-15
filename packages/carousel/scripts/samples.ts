@@ -1,8 +1,9 @@
 // Draws sample carousels from Update Night's public API, so the template
 // can be checked by eye with a real day:
 //   bun scripts/samples.ts [output folder] [YYYY-MM-DD]
-// It writes one PNG per slide and format. Every tool and story slide has a
-// picture, as in a real post: an item without one is left out. The "edge"
+// It writes one PNG per slide and format. The "day" set is picked as a real
+// post is (see `pickSlides`): every slide has a picture, and an item without
+// one is left out. The "edge"
 // set has the hard cases (a tool with only a logo, tall pictures, very long
 // names, other scripts) and the "bare" set the safety net, a slide without a
 // picture.
@@ -17,6 +18,7 @@ import {
 	hasPicture,
 	loadImage,
 	type NewsSlide,
+	pickSlides,
 	renderCarousel,
 	type Slide,
 	type ToolSlide,
@@ -47,6 +49,7 @@ interface Entry {
 interface Story {
 	category?: string;
 	image?: string;
+	outlet?: { logo?: string | null; name?: string } | null;
 	postedAt?: string;
 	sourceName?: string;
 	sourceUrl?: string;
@@ -111,12 +114,18 @@ async function toolSlide(entry: Entry): Promise<ToolSlide> {
 }
 
 async function newsSlide(story: Story): Promise<NewsSlide> {
+	// The story's own picture, else its outlet's logo.
+	const [image, logo] = await Promise.all([
+		loadImage(story.image),
+		loadImage(story.outlet?.logo),
+	]);
 	return {
 		type: "news",
 		title: story.title,
 		summary: story.summary,
 		whyItMatters: story.whyItMatters,
-		image: await loadImage(story.image),
+		image,
+		logo,
 		sourceName: story.sourceName,
 		sourceUrl: story.sourceUrl,
 		category: story.category,
@@ -210,18 +219,16 @@ async function pictured<T extends Slide>(
 // The newest tools and stories of the day that have a picture.
 const tools = await pictured(entries.slice(0, 8).map(toolSlide), 5);
 const pool = await pictured(stories.slice(0, 12).map(newsSlide), 12);
-const news = pool.slice(0, 2);
-// A full day: the first tool leads, then the other tools, the stories and
-// the end slide. There is no cover slide.
-const full: Slide[] = [...tools.slice(0, 3), ...news, { type: "end" }];
-await write(folder, "day", full);
+// A full day, as a post picks it: the first tool leads, then the other
+// tools, the stories and the end slide. There is no cover slide.
+await write(folder, "day", pickSlides(tools, pool, { tools: 3, stories: 2 }));
 
 // The hard cases, as one carousel: a lead tool with only a logo, pictures
 // of other shapes than a cover (the longest name's is tall, a phone
 // screenshot is very tall, the story's is the tallest of the day), very
-// long names, and a tool with a Chinese name, with Japanese and Korean in
-// its text. Two made-up tools borrow the cover of a real one, as no slide
-// goes without a picture.
+// long names, a story with only its outlet's logo, and a tool with a
+// Chinese name, with Japanese and Korean in its text. Two made-up tools
+// borrow the cover of a real one, as no slide goes without a picture.
 const tallStory = [...pool].sort(
 	(a, b) => tallness(b.image) - tallness(a.image)
 )[0];
@@ -254,6 +261,8 @@ const edge: Slide[] = [
 		link: "https://example.com/pocket-notes",
 	},
 	...(tallStory ? [tallStory] : []),
+	// Real data: a story without a picture of its own shows its outlet's logo.
+	...pool.filter((story) => !story.image).slice(0, 1),
 	{
 		type: "tool",
 		kind: "tool",
@@ -279,7 +288,7 @@ await write(folder, "edge", edge);
 // The pipeline leaves such an item out, so a post should never show these.
 const bare: Slide[] = [
 	...(tools[0] ? [{ ...tools[0], cover: undefined, logo: undefined }] : []),
-	...(news[0] ? [{ ...news[0], image: undefined }] : []),
+	...(pool[0] ? [{ ...pool[0], image: undefined, logo: undefined }] : []),
 ];
 await write(folder, "bare", bare);
 console.log(`Samples are in ${folder}`);
