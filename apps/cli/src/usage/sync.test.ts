@@ -174,4 +174,15 @@ describe("postUsageSync", () => {
 			postUsageSync({ ...options, fetcher: respond(500, {}) }),
 		).rejects.toThrow("Usage sync failed: 500");
 	});
+
+	test("says sync is not available when the server has it switched off", async () => {
+		await expect(
+			postUsageSync({
+				baseUrl: "https://api.example.com",
+				body,
+				fetcher: respond(404, { error: "Not found" }),
+				token: "t",
+			}),
+		).rejects.toThrow("Usage sync is not available");
+	});
 });

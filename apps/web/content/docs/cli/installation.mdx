@@ -1,28 +1,14 @@
 ---
 title: Installation
-description: Install the standalone Update Night CLI from GitHub Releases or build it with Bun.
+description: Run the Update Night CLI from the repository with Bun, or build a local executable.
 ---
 
-The `un` CLI is a Bun and OpenTUI terminal app. GitHub Releases provide standalone builds for Windows, macOS, and Linux.
+The `un` CLI is a Bun and OpenTUI terminal app. It runs on Windows, macOS and Linux. For now you run it from the repository.
 
-## Download a release
+## What you need
 
-Choose the asset for your system from the [latest CLI release](https://github.com/amajorai/updatenight/releases/latest):
-
-| Platform | Asset |
-|----------|-------|
-| Linux x64 | `un-linux-x64.tar.gz` |
-| Linux ARM64 | `un-linux-arm64.tar.gz` |
-| macOS Apple silicon | `un-darwin-arm64.tar.gz` |
-| macOS Intel | `un-darwin-x64.tar.gz` |
-| Windows x64 | `un-windows-x64.zip` |
-
-On Linux or macOS, unpack the matching asset and move `un` into a directory on `PATH`. On Windows, extract `un.exe` into a directory on `PATH`.
-
-## Build from source
-
-- Bun 1.3 or later
-- The Update Night repository
+- [Bun](https://bun.sh) 1.3 or newer
+- Git
 
 ## Run from source
 
@@ -50,7 +36,7 @@ From `apps/cli`, build a Bun executable:
 bun run build
 ~~~
 
-The build script writes the executable to `dist/un`. Keep the executable on your `PATH` to invoke `un` from any directory.
+The build script writes the executable to `dist/un`. Put it in a directory on your `PATH` to run `un` from anywhere. To update, pull the repository and build again.
 
 ## Verify the installation
 

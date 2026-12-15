@@ -128,6 +128,11 @@ export const postUsageSync = async (options: {
 	if (response.status === 401) {
 		throw new Error("Your sign-in has expired. Run un login, then try again.");
 	}
+	if (response.status === 404) {
+		throw new Error(
+			"Usage sync is not available on Update Night right now. Nothing was stored.",
+		);
+	}
 	throw new Error(
 		`Usage sync failed: ${response.status} ${response.statusText}${message ? ` (${terminalText(message)})` : ""}`,
 	);

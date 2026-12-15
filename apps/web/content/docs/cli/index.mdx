@@ -20,18 +20,22 @@ un
 - Safe component-file installation with overwrite checks
 - GitHub catalog authoring and pull-request publishing commands
 - Device authorization without entering a password in the terminal
+- Token use totals from local Claude Code, Codex and Gemini CLI logs, with an opt-in sync to your profile and the leaderboard
+- Progress post drafts from your recent commits that post only after you say yes
 
 ## Quick Start
 
-The CLI runs from the Update Night repository with Bun:
+Install Bun 1.3 or newer, then run the CLI from the repository:
 
 ~~~sh
+git clone https://github.com/amajorai/updatenight
+cd updatenight
 bun install
 cd apps/cli
 bun run dev
 ~~~
 
-To build a local executable, run `bun run build` from `apps/cli`.
+See [Installation](/docs/cli/installation) to build a local `un` executable.
 
 Run `un login` to enable semantic search in the TUI. Headless `un search` uses text search and works without authentication.
 

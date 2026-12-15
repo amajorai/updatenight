@@ -197,12 +197,6 @@ export function leaderboardHref(rank: UsageRank, period: UsagePeriod): string {
 	return search ? `/leaderboard?${search}` : "/leaderboard";
 }
 
-/**
- * Whether people can sync their usage yet. The sync runs in the `un` CLI
- * (`un usage --sync`), and no CLI release with that command can be
- * downloaded yet, so the account page leaves the sharing panel out rather
- * than show a command nobody can run. Turn this on with the first CLI
- * release that has the command. Until someone syncs, the leaderboard and the
- * profile card stay hidden by themselves.
- */
-export const USAGE_SYNC_AVAILABLE = false;
+/** The npm package of the `un` CLI, and the command that installs it. */
+export const CLI_PACKAGE = "updatenight-cli";
+export const CLI_INSTALL_COMMAND = `npm install -g ${CLI_PACKAGE}`;

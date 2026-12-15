@@ -25,10 +25,9 @@ import {
 	runProgress,
 	runProgressReview,
 } from "./progress/run.ts";
+import { version as VERSION } from "../package.json";
 import { CatalogApp } from "./tui.tsx";
 import { runUsage } from "./usage/run.ts";
-
-const VERSION = "0.1.0";
 
 // Every line printed by a command passes through here, so text that came from
 // the API or from files on disk cannot send control sequences to the terminal.

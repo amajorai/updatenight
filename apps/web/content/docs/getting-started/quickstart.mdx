@@ -42,34 +42,21 @@ The fastest way to start. No installation required.
 
 ## CLI (`un`)
 
-A Rust terminal UI. Browse the catalog, search, and read news without leaving your terminal.
+A terminal UI and scriptable commands. Browse the catalog, search, read news and total your AI coding token use without leaving your terminal.
 
 <Steps>
   <Step>
-    **Install the binary**
+    **Install the CLI**
 
-    The fastest method is `cargo-binstall` (no compilation required):
-
-    ```sh
-    cargo binstall un
-    ```
-
-    If you don't have `cargo-binstall`:
+    `un` runs on [Bun](https://bun.sh) 1.3 or newer. Install Bun, then build the CLI from the repository:
 
     ```sh
-    cargo install cargo-binstall
-    cargo binstall un
+    git clone https://github.com/amajorai/updatenight
+    cd updatenight && bun install
+    cd apps/cli && bun run build
     ```
 
-    Alternatively, download a pre-built binary from [GitHub Releases](https://github.com/amajorai/updatenight/releases?q=cli-v):
-
-    | Platform | File |
-    |----------|------|
-    | macOS Apple Silicon | `un-aarch64-apple-darwin.tar.gz` |
-    | macOS Intel | `un-x86_64-apple-darwin.tar.gz` |
-    | Linux x86_64 | `un-x86_64-unknown-linux-gnu.tar.gz` |
-    | Linux ARM64 | `un-aarch64-unknown-linux-gnu.tar.gz` |
-    | Windows x86_64 | `un-x86_64-pc-windows-msvc.zip` |
+    This writes `dist/un`. Put it on your `PATH`. See [Installation](/docs/cli/installation).
   </Step>
   <Step>
     **Authenticate**

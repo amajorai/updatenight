@@ -141,7 +141,20 @@ function post(path: string, body: unknown) {
 	return usage.request(path, jsonInit("POST", body));
 }
 
+// The routes are off unless USAGE_SYNC_ENABLED is "true"; the tests below
+// run them on, and the switch's own tests turn it off.
+const savedSwitch = process.env.USAGE_SYNC_ENABLED;
+
+afterEach(() => {
+	if (savedSwitch === undefined) {
+		delete process.env.USAGE_SYNC_ENABLED;
+	} else {
+		process.env.USAGE_SYNC_ENABLED = savedSwitch;
+	}
+});
+
 beforeEach(() => {
+	process.env.USAGE_SYNC_ENABLED = "true";
 	currentUser = ADA;
 	overBudget = false;
 	profiles = [
@@ -355,5 +368,40 @@ describe("GET /usage/leaderboard", () => {
 	it("refuses an unknown tab and a limit over 100", async () => {
 		expect((await usage.request("/leaderboard?rank=vibes")).status).toBe(400);
 		expect((await usage.request("/leaderboard?limit=500")).status).toBe(400);
+	});
+});
+
+describe("the USAGE_SYNC_ENABLED switch", () => {
+	it("serves every route while it is true", async () => {
+		usageRows = [stored(ADA.id)];
+
+		expect((await usage.request("/users/ada")).status).toBe(200);
+		expect((await usage.request("/leaderboard")).status).toBe(200);
+	});
+
+	it("answers 404 while it is unset", async () => {
+		delete process.env.USAGE_SYNC_ENABLED;
+
+		expect((await usage.request("/leaderboard")).status).toBe(404);
+	});
+
+	it("answers 404 everywhere and stores nothing while it is false", async () => {
+		process.env.USAGE_SYNC_ENABLED = "false";
+		usageRows = [stored(ADA.id)];
+
+		expect((await post("/sync", syncBody([row()]))).status).toBe(404);
+		expect(
+			(
+				await usage.request(
+					"/settings",
+					jsonInit("PATCH", { usageSharing: false })
+				)
+			).status
+		).toBe(404);
+		expect((await usage.request("/me")).status).toBe(404);
+		expect((await usage.request("/users/ada")).status).toBe(404);
+		expect((await usage.request("/leaderboard")).status).toBe(404);
+		expect(UsageDay.insertMany).not.toHaveBeenCalled();
+		expect(UsageDay.deleteMany).not.toHaveBeenCalled();
 	});
 });

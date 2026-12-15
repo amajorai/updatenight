@@ -62,6 +62,9 @@ mock.module("@/src/components/newsletter/sitemap-paths", () => ({
 	},
 }));
 
+// The account page reads the usage sync switch from a server-only module.
+mock.module("server-only", () => ({}));
+
 const archive = await import("./page");
 const issue = await import("./[slug]/page");
 const confirm = await import("./confirm/page");

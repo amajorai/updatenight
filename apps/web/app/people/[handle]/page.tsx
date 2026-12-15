@@ -30,6 +30,7 @@ import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { NO_INDEX } from "@/src/lib/site";
 import { getThreadViewer } from "@/src/lib/thread-viewer";
 import { hasUsage, type PublicUsage } from "@/src/lib/usage";
+import { isUsageSyncOn } from "@/src/lib/usage-server";
 
 type PersonParams = Promise<{ handle: string }>;
 
@@ -60,8 +61,14 @@ export async function generateMetadata({
 	};
 }
 
-/** Their token usage, or null when they do not share it (the API's 404). */
+/**
+ * Their token usage, or null when they do not share it (the API's 404) or
+ * usage sync is switched off.
+ */
 async function getUsage(handle: string): Promise<PublicUsage | null> {
+	if (!isUsageSyncOn()) {
+		return null;
+	}
 	try {
 		return await serverFetch<PublicUsage>(
 			`/api/usage/users/${encodeURIComponent(handle)}`

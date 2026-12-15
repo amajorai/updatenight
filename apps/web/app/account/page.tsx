@@ -9,7 +9,8 @@ import { getServerSession } from "@/src/lib/auth-server";
 import { readMyNewsletter } from "@/src/lib/newsletter";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
 import { serverFetch } from "@/src/lib/server-api";
-import { type MyUsage, USAGE_SYNC_AVAILABLE } from "@/src/lib/usage";
+import type { MyUsage } from "@/src/lib/usage";
+import { isUsageSyncOn } from "@/src/lib/usage-server";
 
 export const metadata: Metadata = {
 	title: "Account",
@@ -33,9 +34,10 @@ export default async function AccountPage() {
 	] = await Promise.allSettled([
 		serverFetch<{ tier: string }>("/api/billing/subscription"),
 		serverFetch<UsageData>("/api/billing/usage"),
-		USAGE_SYNC_AVAILABLE
+		// Token usage sharing: left out while USAGE_SYNC_ENABLED is not "true".
+		isUsageSyncOn()
 			? serverFetch<MyUsage>("/api/usage/me")
-			: Promise.reject(new Error("usage sync is not out yet")),
+			: Promise.reject(new Error("usage sync is switched off")),
 		newsletterPublic
 			? serverFetch<unknown>("/api/newsletter/me")
 			: Promise.resolve(null),

@@ -26,6 +26,7 @@ import {
 	leaderboardPeriod,
 	leaderboardRank,
 } from "@/src/lib/usage";
+import { isUsageSyncOn } from "@/src/lib/usage-server";
 
 export const metadata: Metadata = {
 	robots: NO_INDEX,
@@ -115,6 +116,9 @@ export default async function LeaderboardPage({
 }: {
 	searchParams: Promise<{ period?: string; rank?: string }>;
 }) {
+	if (!isUsageSyncOn()) {
+		notFound();
+	}
 	const params = await searchParams;
 	const rank = leaderboardRank(params.rank);
 	const period = leaderboardPeriod(params.period);
