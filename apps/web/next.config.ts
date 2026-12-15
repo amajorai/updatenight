@@ -66,7 +66,21 @@ const nextConfig: NextConfig = {
 	devIndicators: false,
 	// The /ai chat streams through the API proxy below and can pause longer
 	// than the default 30 seconds while a tool runs.
-	experimental: { proxyTimeout: 300_000 },
+	//
+	// The other two keep `next build` inside the deploy host's memory cap,
+	// which falls to about 3.5 GB when the host is busy (#226). The image build
+	// starts without a cache and throws the new one away, so writing it only
+	// costs memory. Two workers are enough for the few static pages.
+	experimental: {
+		proxyTimeout: 300_000,
+		turbopackFileSystemCacheForBuild: false,
+		cpus: 2,
+	},
+	// The web types are checked by `bun run check-types` (scripts/verify.ts runs
+	// it before `next build` in apps/web/Dockerfile, and the workspace check
+	// runs it too), in a process of its own. Checking them again inside
+	// `next build` kept the compiler and the type checker in one process (#226).
+	typescript: { ignoreBuildErrors: true },
 	outputFileTracingRoot: path.join(import.meta.dirname, "../../"),
 	// takumi's native rendering core must not be bundled, and its platform
 	// .node binary has to be traced into the standalone output for the og routes.

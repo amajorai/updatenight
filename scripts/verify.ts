@@ -48,9 +48,15 @@ const PROFILES: Record<string, Step[]> = {
 			command: ["bun", "test", "--isolate", "./packages", "./apps/server"],
 		},
 	],
-	// apps/web/Dockerfile. `next build` checks the web types itself.
+	// apps/web/Dockerfile. `next build` skips the type check
+	// (apps/web/next.config.ts), so the web types are checked here, in their
+	// own process (#226).
 	"image:web": [
 		VERSION_PINS,
+		{
+			name: "Web types",
+			command: ["bun", "run", "--filter", "web", "check-types"],
+		},
 		{
 			name: "Web tests",
 			command: ["bun", "test", "--isolate", "./apps/web"],
