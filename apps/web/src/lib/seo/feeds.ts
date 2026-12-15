@@ -87,13 +87,17 @@ export function buildRss(channel: FeedChannel, now: Date): string {
 				`<pubDate>${published}</pubDate>`,
 				tag("dc:creator", item.authorName),
 				...(item.categories ?? []).map((category) => tag("category", category)),
+				// Media RSS, because an enclosure needs a byte size we do not have.
+				item.image
+					? `<media:content url="${escapeXml(item.image)}" medium="image"/>`
+					: "",
 			].filter(Boolean);
 			return `    <item>\n      ${lines.join("\n      ")}\n    </item>`;
 		})
 		.join("\n");
 	return [
 		'<?xml version="1.0" encoding="UTF-8"?>',
-		'<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">',
+		'<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">',
 		"  <channel>",
 		`    ${tag("title", channel.title)}`,
 		`    ${tag("link", channel.homeUrl)}`,

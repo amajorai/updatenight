@@ -5,6 +5,7 @@ import {
 } from "@updatenight/ui/components/admin/dashboard/admin-dashboard-view";
 import type { Metadata } from "next";
 import { serverFetch } from "@/src/lib/server-api";
+import { isAdminViewer } from "./viewer";
 
 export const metadata: Metadata = {
 	title: "Admin Dashboard",
@@ -58,5 +59,9 @@ async function fetchDashboard(): Promise<AdminDashboardData> {
 }
 
 export default async function AdminDashboard() {
+	// Nothing for a visitor: the layout redirects or shows its notice.
+	if (!(await isAdminViewer())) {
+		return null;
+	}
 	return <AdminDashboardView data={await fetchDashboard()} />;
 }

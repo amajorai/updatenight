@@ -172,6 +172,18 @@ export const STATIC_PAGES = {
 			"Download the Update Night logo, app icons, colours, type and wallpapers for press, reviews and videos.",
 		path: "/brand",
 	},
+	terms: {
+		title: "Terms of Service",
+		description:
+			"The terms for using Update Night: accounts, your content, acceptable use, paid plans and refunds, and the law that applies.",
+		path: "/terms",
+	},
+	privacy: {
+		title: "Privacy Policy",
+		description:
+			"What personal data Update Night collects, why, who processes it, how long we keep it, cookies, and your rights under the PDPA.",
+		path: "/privacy",
+	},
 } satisfies Record<string, BuildMetadataInput>;
 
 export const directoryMetadata = buildMetadata(STATIC_PAGES.directory);
@@ -233,6 +245,8 @@ export const pricingMetadata = buildMetadata(STATIC_PAGES.pricing);
 export const advertiseMetadata = buildMetadata(STATIC_PAGES.advertise);
 
 export const brandKitMetadata = buildMetadata(STATIC_PAGES.brandKit);
+export const termsMetadata = buildMetadata(STATIC_PAGES.terms);
+export const privacyMetadata = buildMetadata(STATIC_PAGES.privacy);
 
 /**
  * Forms, sign in and the chat app: useful to visitors, empty for search

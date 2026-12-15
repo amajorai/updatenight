@@ -6,10 +6,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminMobileNav } from "@/src/components/admin-sidebar";
 import { PageShell } from "@/src/components/page-shell";
-import { getServerSession } from "@/src/lib/auth-server";
 import { NO_INDEX } from "@/src/lib/site";
 import { canAccessAdmin } from "./access";
 import { WebAdminKitProvider } from "./admin-kit-provider";
+import { adminSession } from "./viewer";
 
 export const metadata: Metadata = { title: "Admin", robots: NO_INDEX };
 
@@ -18,7 +18,8 @@ export default async function AdminLayout({
 }: {
 	children: React.ReactNode;
 }) {
-	const session = await getServerSession();
+	// The pages check the same session before they load data (./viewer.ts).
+	const session = await adminSession();
 
 	if (!session?.user) {
 		redirect("/login?redirect=%2Fadmin");

@@ -15,6 +15,7 @@ import { AuthLink } from "./auth-dialog";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { BarePageHeader } from "./bare-page-header";
 import { GitHubSignInButton } from "./github-sign-in-button";
+import { ConsentLine } from "./legal/consent-line";
 import { ConnectionNotice } from "./offline/offline-indicator";
 import { useTurnstile } from "./turnstile-widget";
 
@@ -48,6 +49,7 @@ export default function SignUpForm() {
 				) : undefined
 			}
 			captcha={captcha.widget}
+			consent={<ConsentLine action="creating an account" />}
 			header={<BarePageHeader title="Create account" />}
 			notice={
 				<>

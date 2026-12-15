@@ -1,0 +1,54 @@
+diff --git a/dist/esm/server/image-optimizer/extract-etag.js b/dist/esm/server/image-optimizer/extract-etag.js
+index 2bdae97e6b1a5f501a5693b3c21f16e2dbaa1d1d..67ff6532991119d4884dedb695bcab1b1a77cae1 100644
+--- a/dist/esm/server/image-optimizer/extract-etag.js
++++ b/dist/esm/server/image-optimizer/extract-etag.js
+@@ -1,4 +1,6 @@
+ import { createHash } from 'crypto';
++// The longest upstream etag a cache file name keeps as it is.
++const MAX_ETAG_LENGTH = 64;
+ export function getHash(items) {
+     const hash = createHash('sha256');
+     for (let item of items){
+@@ -14,7 +16,13 @@ export function extractEtag(etag, imageBuffer) {
+     if (etag) {
+         // upstream etag needs to be base64url encoded due to weak etag signature
+         // as we store this in the cache-entry file name.
+-        return Buffer.from(etag).toString('base64url');
++        const encoded = Buffer.from(etag).toString('base64url');
++        // Update Night patch (patches/next@16.4.5.patch): a long upstream etag
++        // made the cache file name pass the 255 byte limit (ENAMETOOLONG), so
++        // the image was never cached. A long one is kept as its short hash.
++        return encoded.length > MAX_ETAG_LENGTH ? getHash([
++            etag
++        ]) : encoded;
+     }
+     return getImageEtag(imageBuffer);
+ }
+diff --git a/dist/server/image-optimizer/extract-etag.js b/dist/server/image-optimizer/extract-etag.js
+index 948d74cd535823c66f2e9646641998b4bda687cc..16e7da954285aabb12eed615451c99ed2bd022e4 100644
+--- a/dist/server/image-optimizer/extract-etag.js
++++ b/dist/server/image-optimizer/extract-etag.js
+@@ -25,6 +25,8 @@ _export(exports, {
+     }
+ });
+ const _crypto = require("crypto");
++// The longest upstream etag a cache file name keeps as it is.
++const MAX_ETAG_LENGTH = 64;
+ function getHash(items) {
+     const hash = (0, _crypto.createHash)('sha256');
+     for (let item of items){
+@@ -40,7 +42,13 @@ function extractEtag(etag, imageBuffer) {
+     if (etag) {
+         // upstream etag needs to be base64url encoded due to weak etag signature
+         // as we store this in the cache-entry file name.
+-        return Buffer.from(etag).toString('base64url');
++        const encoded = Buffer.from(etag).toString('base64url');
++        // Update Night patch (patches/next@16.4.5.patch): a long upstream etag
++        // made the cache file name pass the 255 byte limit (ENAMETOOLONG), so
++        // the image was never cached. A long one is kept as its short hash.
++        return encoded.length > MAX_ETAG_LENGTH ? getHash([
++            etag
++        ]) : encoded;
+     }
+     return getImageEtag(imageBuffer);
+ }

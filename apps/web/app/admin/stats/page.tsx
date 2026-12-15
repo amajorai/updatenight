@@ -4,6 +4,7 @@ import {
 } from "@updatenight/ui/components/admin/stats/admin-stats-view";
 import type { Metadata } from "next";
 import { serverFetch } from "@/src/lib/server-api";
+import { isAdminViewer } from "../viewer";
 
 export const metadata: Metadata = {
 	title: "Admin - Stats",
@@ -23,6 +24,10 @@ export default async function AdminStatsPage({
 }: {
 	searchParams: Promise<{ days?: string | string[] }>;
 }) {
+	// Nothing for a visitor: the layout redirects or shows its notice.
+	if (!(await isAdminViewer())) {
+		return null;
+	}
 	const days = rangeOf((await searchParams).days);
 	const data = await serverFetch<AdminStatsData>(
 		`/api/admin/stats?days=${days}`

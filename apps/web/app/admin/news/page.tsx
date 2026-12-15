@@ -1,5 +1,6 @@
 import { NewsView } from "@updatenight/ui/components/admin/news/news-view";
 import type { Metadata } from "next";
+import { isAdminViewer } from "../viewer";
 import {
 	bulkDeleteNewsAction,
 	bulkProcessNewsAction,
@@ -18,6 +19,10 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminNewsPage() {
+	// Nothing for a visitor: the layout redirects or shows its notice.
+	if (!(await isAdminViewer())) {
+		return null;
+	}
 	const news = await fetchAdminNews();
 
 	return (

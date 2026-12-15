@@ -2,6 +2,7 @@ import type { ToolRequestRow } from "@updatenight/ui/components/admin/requests/r
 import { ToolRequestsView } from "@updatenight/ui/components/admin/requests/tool-requests-view";
 import type { Metadata } from "next";
 import { serverFetch } from "@/src/lib/server-api";
+import { isAdminViewer } from "../viewer";
 import {
 	approveToolRequestAction,
 	bulkDeleteRequestsAction,
@@ -17,6 +18,10 @@ import {
 export const metadata: Metadata = { title: "Admin - Requests" };
 
 export default async function AdminRequestsPage() {
+	// Nothing for a visitor: the layout redirects or shows its notice.
+	if (!(await isAdminViewer())) {
+		return null;
+	}
 	const items = await serverFetch<ToolRequestRow[]>("/api/tool-requests/admin");
 	return (
 		<ToolRequestsView
