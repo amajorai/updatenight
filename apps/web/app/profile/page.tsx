@@ -1,9 +1,11 @@
-import type { CatalogEntryKind } from "@updatenight/types";
+import type { CatalogEntryKind, FollowStats } from "@updatenight/types";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
+import { BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { DiscoveryEntry } from "@/src/components/discovery";
+import { ProfileStatsStrip } from "@/src/components/follows/profile-stats-strip";
 import {
 	SECONDARY_ACTION,
 	TAG,
@@ -95,7 +97,12 @@ export default async function ProfilePage() {
 		redirect("/login?redirect=%2Fprofile");
 	}
 
-	const { saveCount, recentSaves } = await fetchSaveData(session.user.id);
+	const [{ saveCount, recentSaves }, stats] = await Promise.all([
+		fetchSaveData(session.user.id),
+		serverFetch<FollowStats>("/api/follow-stats/person?days=30").catch(
+			() => null
+		),
+	]);
 
 	const profile: ProfileData = {
 		id: session.user.id,
@@ -136,18 +143,23 @@ export default async function ProfilePage() {
 							</p>
 						</div>
 					</div>
-					<div className="flex items-center gap-4">
+					<div className="flex flex-wrap items-center gap-3">
 						<p className="text-[14px] text-foreground/50">
 							<span className="font-medium text-foreground tabular-nums">
 								{profile.saveCount}
 							</span>{" "}
 							saved
 						</p>
+						<Link className={SECONDARY_ACTION} href="/portfolio/stats">
+							<BarChart3 aria-hidden="true" className="size-4" />
+							Stats
+						</Link>
 						<Link className={SECONDARY_ACTION} href="/account">
 							Edit profile
 						</Link>
 					</div>
 				</header>
+				<ProfileStatsStrip stats={stats} />
 			</PageShell>
 			<div className="mt-4">
 				<ProfileLibrary

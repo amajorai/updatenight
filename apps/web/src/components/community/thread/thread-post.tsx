@@ -69,6 +69,24 @@ function useOpenOnTap(href: string, enabled: boolean) {
 	};
 }
 
+function PostViews({
+	count,
+	focused,
+	mine,
+}: {
+	count?: number;
+	focused: boolean;
+	mine: boolean;
+}) {
+	return (
+		<ViewCount
+			count={count}
+			href={mine ? "/portfolio/stats" : undefined}
+			showZero={mine && focused}
+		/>
+	);
+}
+
 /** On a page with the composer dock, a reply button brings the dock up. */
 function askForReply(post: CommunityPost) {
 	return (event: MouseEvent<HTMLAnchorElement>) => {
@@ -310,7 +328,7 @@ export function ThreadPost({
 						href={inDock ? "#reply" : href}
 						onOpen={inDock ? askForReply(post) : undefined}
 					/>
-					<ViewCount count={post.viewCount} />
+					<PostViews count={post.viewCount} focused={focused} mine={mine} />
 					<PostShareButton post={post} />
 				</div>
 				{children}

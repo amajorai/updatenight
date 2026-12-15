@@ -134,13 +134,39 @@ export function ReplyLink({
 }
 
 /**
- * The eye with how often the post's page was opened. Not a button: it sits
- * in the row of the buttons with their size and colour, and only once there
- * is a view.
+ * The eye with how often the post's page was opened. For the post's author,
+ * passing `href` makes it a direct link to their views and follower stats.
  */
-export function ViewCount({ count }: { count?: number }) {
-	if (!count || count <= 0) {
+export function ViewCount({
+	count,
+	href,
+	showZero = false,
+}: {
+	count?: number;
+	href?: string;
+	showZero?: boolean;
+}) {
+	const value = count ?? 0;
+	if (value <= 0 && !showZero) {
 		return null;
+	}
+	const label = `${value} ${value === 1 ? "view" : "views"}`;
+	if (href) {
+		return (
+			<Link
+				className={cn(
+					buttonVariants({ size: "sm", variant: "ghost" }),
+					POST_ACTION,
+					QUIET
+				)}
+				href={href}
+				title={`View stats (${label})`}
+			>
+				<Eye aria-hidden="true" className="size-4" />
+				<span className="tabular-nums">{compactCount(value)}</span>
+				<span className="sr-only">{label}, open stats</span>
+			</Link>
+		);
 	}
 	return (
 		<span
@@ -148,11 +174,11 @@ export function ViewCount({ count }: { count?: number }) {
 				"inline-flex h-8 shrink-0 select-none items-center gap-1 whitespace-nowrap font-medium text-foreground/50 text-sm",
 				POST_ACTION
 			)}
-			title={`${count} ${count === 1 ? "view" : "views"}`}
+			title={label}
 		>
 			<Eye aria-hidden="true" className="size-4" />
-			<span className="tabular-nums">{compactCount(count)}</span>
-			<span className="sr-only">{count === 1 ? "view" : "views"}</span>
+			<span className="tabular-nums">{compactCount(value)}</span>
+			<span className="sr-only">{label}</span>
 		</span>
 	);
 }

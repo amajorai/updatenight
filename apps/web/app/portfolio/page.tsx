@@ -47,12 +47,10 @@ export default async function PortfolioPage() {
 		<PageShell>
 			<PageHeader
 				actions={
-					initialData.profile ? (
-						<Link className={SECONDARY_ACTION} href="/portfolio/stats">
-							<BarChart3 aria-hidden="true" className="size-4" />
-							Stats
-						</Link>
-					) : undefined
+					<Link className={SECONDARY_ACTION} href="/portfolio/stats">
+						<BarChart3 aria-hidden="true" className="size-4" />
+						{placeName("/portfolio/stats")}
+					</Link>
 				}
 				className="mb-6"
 				title={placeName("/portfolio")}

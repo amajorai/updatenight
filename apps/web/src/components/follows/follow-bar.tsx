@@ -120,7 +120,7 @@ export function FollowBar({
 					href={followStatsPath(kind, targetKey)}
 				>
 					<BarChart3 aria-hidden="true" className="size-4" />
-					Stats
+					Views &amp; stats
 				</Link>
 			) : (
 				<button
@@ -138,10 +138,10 @@ export function FollowBar({
 					{state.followed ? "Following" : "Follow"}
 				</button>
 			)}
-			{/* A count shows once it is above zero. */}
-			{(state.followers > 0 || (state.following ?? 0) > 0) && (
+			{/* Visitors see counts above zero; the owner always sees their follower count. */}
+			{(state.own || state.followers > 0 || (state.following ?? 0) > 0) && (
 				<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
-					{state.followers > 0 && (
+					{(state.own || state.followers > 0) && (
 						<Link className={COUNT_LINK} href={followersPath(kind, targetKey)}>
 							{followersLabel(state.followers)}
 						</Link>

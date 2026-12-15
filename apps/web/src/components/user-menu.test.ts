@@ -42,3 +42,11 @@ describe("the account menu and the rail", () => {
 		expect(hrefs(false, "tab", false)).not.toContain("/docs");
 	});
 });
+
+describe("the account menu and stats", () => {
+	test("exposes Stats in every menu variant", () => {
+		for (const variant of VARIANTS) {
+			expect(hrefs(false, variant, false)).toContain("/portfolio/stats");
+		}
+	});
+});

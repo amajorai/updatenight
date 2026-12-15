@@ -13,6 +13,7 @@ import {
 	updateNightToolLinks,
 } from "@updatenight/ui/components/user-menu-content";
 import {
+	BarChart3,
 	BookMarked,
 	BookOpen,
 	Bot,
@@ -87,6 +88,11 @@ export function menuSections(
 			href: "/portfolio",
 			icon: BriefcaseBusiness,
 			label: placeName("/portfolio"),
+		},
+		{
+			href: "/portfolio/stats",
+			icon: BarChart3,
+			label: placeName("/portfolio/stats"),
 		},
 		{
 			href: "/settings/organizations",

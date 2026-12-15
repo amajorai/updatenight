@@ -251,6 +251,25 @@ export default async function PersonPage({
 											</Link>
 											<span aria-hidden="true">·</span>
 											<span>{post.likeCount} appreciations</span>
+											{(post.viewCount ?? 0) > 0 && (
+												<>
+													<span aria-hidden="true">·</span>
+													{follows?.own ? (
+														<Link
+															className="tabular-nums hover:underline"
+															href="/portfolio/stats"
+														>
+															{post.viewCount}{" "}
+															{post.viewCount === 1 ? "view" : "views"}
+														</Link>
+													) : (
+														<span className="tabular-nums">
+															{post.viewCount}{" "}
+															{post.viewCount === 1 ? "view" : "views"}
+														</span>
+													)}
+												</>
+											)}
 											{post.replyCount > 0 && (
 												<>
 													<span aria-hidden="true">·</span>
