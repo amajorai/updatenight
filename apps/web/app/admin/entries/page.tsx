@@ -1,6 +1,7 @@
 import { CATALOG_ENTRY_KINDS } from "@updatenight/types";
 import { EntriesView } from "@updatenight/ui/components/admin/entries/entries-view";
 import type { Metadata } from "next";
+import { isAdminViewer } from "../viewer";
 import {
 	archiveEntryAction,
 	bulkArchiveEntriesAction,
@@ -22,6 +23,10 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminEntriesPage() {
+	// Nothing for a visitor: the layout redirects or shows its notice.
+	if (!(await isAdminViewer())) {
+		return null;
+	}
 	const entries = await fetchAdminEntries();
 
 	return (

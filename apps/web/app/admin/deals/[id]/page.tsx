@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fetchAdminCampaignsAction } from "../../campaigns/actions";
+import { isAdminViewer } from "../../viewer";
 import { fetchAdminDealAction } from "../actions";
 import { DealEditClient } from "./deal-edit-client";
 
@@ -15,6 +16,10 @@ export default async function AdminDealEditPage({
 }: {
 	params: Promise<{ id: string }>;
 }) {
+	// Nothing for a visitor: the layout redirects or shows its notice.
+	if (!(await isAdminViewer())) {
+		return null;
+	}
 	const { id } = await params;
 	if (!OBJECT_ID.test(id)) {
 		notFound();
