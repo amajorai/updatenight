@@ -11,12 +11,13 @@ RUN cd apps/server && bun run build
 
 # Production dependencies, resolved from bun.lock and nothing else. The install
 # needs every workspace manifest beside the lock (or --frozen-lockfile refuses),
-# so they are copied into /prod; --filter keeps it to the server and the
+# so they are copied into /prod, with patches/ for bun.lock's patchedDependencies;
+# --filter keeps it to the server and the
 # workspace packages it uses. A rebuild therefore gets the locked versions: a
 # fresh resolve once moved mongoose and mongodb past the lock and left two
 # driver copies whose ObjectIds mongoose would not cast (5 Dec 2026).
 RUN mkdir -p /prod \
-	&& cp package.json bun.lock /prod/ \
+	&& cp -r package.json bun.lock patches /prod/ \
 	&& for f in apps/*/package.json packages/*/package.json; do mkdir -p "/prod/$(dirname "$f")" && cp "$f" "/prod/$f"; done \
 	&& cd /prod \
 	&& bun install --production --frozen-lockfile --ignore-scripts --linker hoisted --filter ./apps/server
