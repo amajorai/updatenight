@@ -1,4 +1,6 @@
+import { isObjectId } from "@updatenight/db/object-id";
 import type { JobMatch } from "@updatenight/types/jobs";
+import mongoose from "mongoose";
 import { connectedDb } from "./connected-db.ts";
 import { type MatchCandidate, matchJob } from "./job-match.ts";
 import { type JobRow, publicJob } from "./jobs.ts";
@@ -9,12 +11,50 @@ import { type JobRow, publicJob } from "./jobs.ts";
  * it, and the matches of a person who is open to work.
  */
 
-/** The teams with a verified domain now. */
+/**
+ * Auth ids as both shapes they are stored in: the plain string (personal
+ * workspaces) and the ObjectId better-auth writes for teams and members.
+ */
+export function storedIds(ids: readonly string[]): unknown[] {
+	const out: unknown[] = [...ids];
+	for (const id of ids) {
+		if (isObjectId(id)) {
+			out.push(new mongoose.Types.ObjectId(id));
+		}
+	}
+	return out;
+}
+
+/** The filter of the teams with these ids, whichever shape they are in. */
+function teamsById(ids: readonly string[]) {
+	return { $or: [{ id: { $in: [...ids] } }, { _id: { $in: storedIds(ids) } }] };
+}
+
+/** A team's id as the app passes it around. */
+function teamIdOf(team: { _id?: unknown; id?: unknown }): string {
+	return String(team.id ?? team._id);
+}
+
+/**
+ * The teams with a verified domain now. A deleted team's domain record can
+ * outlive it, so only teams that still exist count.
+ */
 export async function verifiedOrgIds(): Promise<string[]> {
-	const { DomainVerification } = await connectedDb();
-	return (await DomainVerification.distinct("orgId", {
+	const { DomainVerification, client } = await connectedDb();
+	const ids = (await DomainVerification.distinct("orgId", {
 		status: "verified",
 	})) as string[];
+	if (ids.length === 0) {
+		return [];
+	}
+	const teams = await client
+		.db()
+		.collection("organization")
+		.find<{ _id?: unknown; id?: string }>(teamsById(ids), {
+			projection: { id: 1 },
+		})
+		.toArray();
+	return teams.map(teamIdOf);
 }
 
 /** The filter of the jobs that list now, with `extra` on top. */
@@ -77,7 +117,7 @@ export async function teamIdentity(
 		client
 			.db()
 			.collection("organization")
-			.findOne<{ logo?: string | null; name?: string }>({ id: orgId }),
+			.findOne<{ logo?: string | null; name?: string }>(teamsById([orgId])),
 	]);
 	if (!domain) {
 		return null;
@@ -109,7 +149,9 @@ export async function postingTeams(userId: string): Promise<PostingTeam[]> {
 	const db = client.db();
 	const members = await db
 		.collection("member")
-		.find<{ organizationId: string; role: string }>({ userId })
+		.find<{ organizationId: unknown; role: string }>({
+			userId: { $in: storedIds([userId]) },
+		})
 		.toArray();
 	if (members.length === 0) {
 		return [];
@@ -118,15 +160,18 @@ export async function postingTeams(userId: string): Promise<PostingTeam[]> {
 	const [orgs, verified] = await Promise.all([
 		db
 			.collection("organization")
-			.find<{ id: string; name: string; slug: string }>({ id: { $in: ids } })
+			.find<{ _id?: unknown; id?: string; name: string; slug: string }>(
+				teamsById(ids)
+			)
 			.toArray(),
 		verifiedOrgIds(),
 	]);
 	return orgs.map((org) => {
-		const role = members.find((m) => String(m.organizationId) === org.id)?.role;
-		const isVerified = verified.includes(org.id);
+		const id = teamIdOf(org);
+		const role = members.find((m) => String(m.organizationId) === id)?.role;
+		const isVerified = verified.includes(id);
 		return {
-			id: org.id,
+			id,
 			name: org.name,
 			slug: org.slug,
 			role: role ?? "member",

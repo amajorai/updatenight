@@ -215,3 +215,18 @@ test("only owners and admins delete, and another team's job is not found", async
 	role = null;
 	expect((await send("GET", "")).status).toBe(403);
 });
+
+test("reopening a closed job keeps to the open job cap", async () => {
+	await send("POST", "", POST);
+	const saved = rows[0] as Row;
+	saved.status = "closed";
+	for (let i = 0; i < 50; i += 1) {
+		rows.push({ _id: `other-${i}`, orgId: "org-1", status: "open" });
+	}
+	const full = await send("PATCH", `/${ID}`, { status: "open" });
+	expect(full.status).toBe(409);
+	expect(saved.status).toBe("closed");
+	expect((await send("POST", "", POST)).status).toBe(409);
+	rows = rows.filter((r) => !String(r._id).startsWith("other-"));
+	expect((await send("PATCH", `/${ID}`, { status: "open" })).status).toBe(200);
+});

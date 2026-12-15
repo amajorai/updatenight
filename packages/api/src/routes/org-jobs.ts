@@ -40,6 +40,15 @@ async function memberRole(userId: string, orgId: string) {
 
 const canManage = (role: string | null) => role === "owner" || role === "admin";
 
+const TOO_MANY_OPEN = `A team can have ${MAX_OPEN_JOBS} open jobs. Close one first.`;
+
+/** Whether the team already has as many open jobs as it may. */
+async function atOpenLimit(orgId: string): Promise<boolean> {
+	const { Job } = await connectedDb();
+	const open = await Job.countDocuments({ orgId, status: "open" });
+	return open >= MAX_OPEN_JOBS;
+}
+
 /** A job as its team's settings show it. */
 function teamJob(row: JobRow) {
 	return { ...publicJob(row), status: row.status };
@@ -77,14 +86,8 @@ orgJobs.post(
 			return c.json({ error: VERIFY_FIRST, code: "verify_domain" }, 403);
 		}
 		const { Job } = await connectedDb();
-		const open = await Job.countDocuments({ orgId, status: "open" });
-		if (open >= MAX_OPEN_JOBS) {
-			return c.json(
-				{
-					error: `A team can have ${MAX_OPEN_JOBS} open jobs. Close one first.`,
-				},
-				409
-			);
+		if (await atOpenLimit(orgId)) {
+			return c.json({ error: TOO_MANY_OPEN }, 409);
 		}
 		const input = c.req.valid("json");
 		const now = new Date();
@@ -139,6 +142,9 @@ orgJobs.patch(
 		const reopening = patch.status === "open";
 		if (reopening && !identity) {
 			return c.json({ error: VERIFY_FIRST, code: "verify_domain" }, 403);
+		}
+		if (reopening && row.status !== "open" && (await atOpenLimit(orgId))) {
+			return c.json({ error: TOO_MANY_OPEN }, 409);
 		}
 		const set: Record<string, unknown> = { ...patch, ...(identity ?? {}) };
 		const unset: Record<string, 1> = {};
