@@ -7,6 +7,7 @@ import type { AlertSettingsView } from "./store.ts";
 const TELEGRAM: TelegramAlertsConfig = {
 	bot: "UpdateNightBot",
 	publicApiUrl: "https://api.updatenight.com",
+	setWebhook: false,
 	siteUrl: "https://updatenight.com",
 	token: "T",
 	webhookSecret: "s".repeat(32),
