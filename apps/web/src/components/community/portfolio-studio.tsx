@@ -154,7 +154,7 @@ export function PortfolioStudio({
 									maxLength={24}
 									minLength={3}
 									name="handle"
-									pattern="[a-zA-Z0-9_-]+"
+									pattern="[a-zA-Z0-9_\-]+"
 									required
 								/>
 							</div>
