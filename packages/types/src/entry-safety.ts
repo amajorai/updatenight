@@ -22,7 +22,13 @@ export interface EntrySafetyInput {
 }
 
 export interface EntrySafetyOptions {
-	/** Components may publish on a preview alone, so they skip this check. */
+	/**
+	 * A component: it may publish on a preview alone, and "Not Found" or
+	 * "Twitter Post" is a real component name (a 404 page, a tweet card), so
+	 * it skips the description and the placeholder name checks.
+	 */
+	component?: boolean;
+	/** Whether an empty description fails. Default true, false for components. */
 	requireDescription?: boolean;
 }
 
@@ -72,7 +78,7 @@ const FIELD_INJECTION_RES: readonly RegExp[] = [
 ];
 
 const SPAM_RE =
-	/\b(casinos?|online slots?|betting tips|sportsbook|porn|xxx|escorts?|viagra|cialis|payday loans?|forex signals?|crypto giveaway|airdrop claim|buy (instagram |tiktok |twitter |youtube )?(followers|likes|views)|click here|make money fast|earn \$?\d+ (per|a) (day|hour)|whatsapp\s*:?\s*\+?\d{6,}|contact (us )?on telegram)\b/i;
+	/\b(online casinos?|casino bonus(es)?|online slots?|betting tips|sportsbook|porn|xxx|escorts?|viagra|cialis|payday loans?|forex signals?|crypto giveaway|airdrop claim|buy (instagram |tiktok |twitter |youtube )?(followers|likes|views)|click here|make money fast|earn \$?\d+ (per|a) (day|hour)|whatsapp\s*:?\s*\+?\d{6,}|contact (us )?on telegram)\b/i;
 
 function text(value: string | null | undefined): string {
 	return typeof value === "string" ? value.trim() : "";
@@ -164,10 +170,10 @@ export function assessEntryText(
 	const joined = fields.filter(Boolean).join("\n");
 	const reasons: EntrySafetyReason[] = [];
 
-	if (isPlaceholderName(name)) {
+	if (!options.component && isPlaceholderName(name)) {
 		reasons.push("placeholder-name");
 	}
-	if ((options.requireDescription ?? true) && !description) {
+	if ((options.requireDescription ?? !options.component) && !description) {
 		reasons.push("empty-description");
 	}
 	if (hasForeignScript(name, [tagline, description])) {

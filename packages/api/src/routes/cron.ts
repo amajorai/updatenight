@@ -255,6 +255,28 @@ cron.post("/news-outlets", async (c) => {
 	}
 });
 
+// Archives repeat entries and stories into the one they repeat, archives
+// clear junk and stores the dedupe keys (see packages/db dedupe-cleanup.ts).
+// A dry run unless `?apply=1`: it answers counts and public samples only.
+// Nothing is ever deleted.
+cron.post("/dedupe-cleanup", async (c) => {
+	const rawApply = c.req.query("apply") ?? "0";
+	if (rawApply !== "0" && rawApply !== "1") {
+		return c.json({ error: "apply must be 0 or 1" }, 400);
+	}
+	try {
+		await connectedDb();
+		const { runDedupeCleanup } = await import("@updatenight/db/dedupe-cleanup");
+		const report = await runDedupeCleanup({ apply: rawApply === "1" });
+		return c.json({ ok: true, ...report });
+	} catch (err) {
+		return c.json(
+			{ error: err instanceof Error ? err.message : String(err) },
+			500
+		);
+	}
+});
+
 // Reads the verified domains that are due again (the server does this by
 // itself every half hour); a domain whose proof is gone twice in a row loses
 // its Verified badge. `?limit=` caps the domains per call.

@@ -199,7 +199,13 @@ describe("news stage", () => {
 	});
 
 	test("a written story carries the profile of its outlet; no outlet still writes it", async () => {
-		const fake = setup();
+		const fake = setup({
+			"https://nobody.dev/post": story({
+				title: "Nobody opens a bakery",
+				summary: "A bakery opens in town with fresh bread every morning.",
+				sourceName: "Nobody",
+			}),
+		});
 		const asked: string[][] = [];
 		fake.deps.outlets = {
 			brandIdFor: (url, name) => {
@@ -217,6 +223,32 @@ describe("news stage", () => {
 		expect(byUrl("https://nobody.dev/post")).toBeDefined();
 		expect(byUrl("https://nobody.dev/post")?.brandId).toBeUndefined();
 		expect(asked).toContainEqual(["https://acme.dev/post", "Acme Blog"]);
+	});
+
+	test("the same story from a second outlet is listed on the first", async () => {
+		const fake = setup({
+			"https://other.dev/news/acme-2": story({ sourceName: "Other News" }),
+		});
+		const first = fake.RawSource.seed(newsRow("https://acme.dev/post"));
+		const second = fake.RawSource.seed(
+			newsRow("https://other.dev/news/acme-2")
+		);
+
+		const result = await runNews(fake.deps);
+
+		expect(result).toMatchObject({ written: 1, linked: 1, errors: 0 });
+		expect(fake.News.docs).toHaveLength(1);
+		const kept = fake.News.docs[0];
+		expect(kept?.extraSources).toEqual([
+			{
+				url: "https://other.dev/news/acme-2",
+				name: "Other News",
+				postedAt: SHARED_AT,
+			},
+		]);
+		expect(fake.RawSource.byId(second)?.newsId).toBe(
+			fake.RawSource.byId(first)?.newsId
+		);
 	});
 
 	test("a story another run wrote meanwhile is linked, not written twice", async () => {

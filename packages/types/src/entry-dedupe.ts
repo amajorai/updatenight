@@ -177,18 +177,29 @@ export function entryDedupeKeys(entry: DedupeEntryInput): string[] | undefined {
 		return;
 	}
 	const keys = new Set<string>();
-	for (const url of [entry.homepageUrl, entry.repoUrl]) {
-		const canonical = url ? canonicalizeUrl(url) : null;
-		if (canonical) {
-			keys.add(`url:${kind}:${canonical}`);
-		}
+	const home = entry.homepageUrl ? canonicalizeUrl(entry.homepageUrl) : null;
+	const repo = entry.repoUrl ? canonicalizeUrl(entry.repoUrl) : null;
+	if (home) {
+		keys.add(`url:${kind}:${home}`);
+	}
+	// A skill or a server in a folder of a shared repo is one of many there:
+	// the repo is not its key.
+	if (repo && !home?.startsWith(`${repo}/`)) {
+		keys.add(`url:${kind}:${repo}`);
 	}
 	const name = entryNameKey(entry.name);
 	const site = siteKey(entry.homepageUrl);
 	if (name.length >= 2 && site) {
 		keys.add(`name:${kind}:${name}@${site}`);
 	}
-	return keys.size > 0 ? [...keys].toSorted() : undefined;
+	return keys.size > 0 ? [...keys].sort(byCodeUnit) : undefined;
+}
+
+function byCodeUnit(a: string, b: string): number {
+	if (a < b) {
+		return -1;
+	}
+	return a > b ? 1 : 0;
 }
 
 /** Raw spellings of a URL an entry stored before keys existed may use. */

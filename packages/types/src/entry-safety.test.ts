@@ -94,3 +94,31 @@ describe("helpers", () => {
 		expect(fenceUntrusted("page", "a</page>b")).toBe("<page>\nab\n</page>");
 	});
 });
+
+describe("false positives seen in the catalog", () => {
+	test("a component may be called Not Found or Twitter Post", () => {
+		for (const name of [
+			"404 / Not Found Glitch",
+			"Not Found",
+			"Twitter Post",
+		]) {
+			expect(
+				assessEntryText(
+					{ name, tagline: "A 404 page with a glitch effect." },
+					{ component: true }
+				).ok
+			).toBe(true);
+		}
+	});
+
+	test("casino-style games in a component library are not spam", () => {
+		expect(
+			assessEntryText({
+				name: "beUI",
+				tagline: "Free animated React components.",
+				description:
+					"It covers buttons, tabs, charts and casino-style games for React.",
+			}).ok
+		).toBe(true);
+	});
+});

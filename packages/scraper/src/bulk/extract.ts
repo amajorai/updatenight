@@ -4,6 +4,7 @@ import { coverNewEntry } from "./covers.ts";
 import type { PipelineDeps } from "./deps.ts";
 import { EntryIndex } from "./entry-index.ts";
 import {
+	type BuiltEntry,
 	buildEntryFields,
 	type ExtractAnswer,
 	ExtractAnswerSchema,
@@ -161,6 +162,35 @@ export async function runExtract(
 		stats.dead++;
 	};
 
+	// The entry the answer goes to: an upgraded old one or a new one. Null when
+	// the product is in the directory under another address or spelling of
+	// its name: the row is then linked to that entry.
+	const upgradeOrCreate = async (
+		row: Row,
+		built: BuiltEntry,
+		match: ReturnType<EntryIndex["find"]>
+	): Promise<string | null> => {
+		if (match?.upgradable) {
+			await upgradeEntry(deps, match.id, built.fields);
+			stats.upgraded++;
+			return match.id;
+		}
+		const same = await deps.findDuplicateEntry?.(built.fields);
+		if (same) {
+			await linkEntry(deps, row, String(same._id));
+			index.add({
+				_id: String(same._id),
+				aiProcessed: true,
+				homepageUrl: built.homepageUrl,
+				repoUrl: built.repoUrl,
+			});
+			stats.linked++;
+			return null;
+		}
+		const created = await createEntry(deps, built.fields);
+		return String(created._id);
+	};
+
 	const applyAnswer = async (
 		row: Row,
 		answer: ExtractAnswer,
@@ -199,14 +229,9 @@ export async function runExtract(
 			stats.linked++;
 			return;
 		}
-		let entryId: string;
-		if (match?.upgradable) {
-			await upgradeEntry(deps, match.id, built.fields);
-			entryId = match.id;
-			stats.upgraded++;
-		} else {
-			const created = await createEntry(deps, built.fields);
-			entryId = String(created._id);
+		const entryId = await upgradeOrCreate(row, built, match);
+		if (!entryId) {
+			return;
 		}
 		index.add({
 			_id: entryId,

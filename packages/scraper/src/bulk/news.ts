@@ -20,6 +20,13 @@ import {
 	parseNewsAnswer,
 	skipsPageFetch,
 } from "./news-rules.ts";
+import {
+	addExtraSource,
+	findSameStory,
+	loadNewsIndex,
+	newsUrlKey,
+	rememberStory,
+} from "./news-same-story.ts";
 import { chunk } from "./run-pool.ts";
 import type { SharePayload } from "./shares.ts";
 import {
@@ -132,20 +139,6 @@ async function insertNews(
 	return String(created._id);
 }
 
-async function loadNewsIndex(deps: PipelineDeps): Promise<Map<string, string>> {
-	const existing = await deps.models.News.find({})
-		.select({ sourceUrl: 1 })
-		.lean();
-	const index = new Map<string, string>();
-	for (const item of existing) {
-		const key = canonicalizeUrl(String(item.sourceUrl ?? ""));
-		if (key && !index.has(key)) {
-			index.set(key, String(item._id));
-		}
-	}
-	return index;
-}
-
 /**
  * Stage 4: writes a published News document for every row triaged news,
  * 4 to 6 items per Claude call.
@@ -184,12 +177,13 @@ export async function runNews(
 	for (const row of rows) {
 		// The same URL shared on both Discord and Telegram: write it once,
 		// the second row links to it on the next run.
-		if (seen.has(row.url)) {
+		const key = newsUrlKey(row.url);
+		if (seen.has(key)) {
 			stats.deferred = (stats.deferred ?? 0) + 1;
 			continue;
 		}
-		seen.add(row.url);
-		const existing = index.get(row.url);
+		seen.add(key);
+		const existing = index.byUrl.get(key);
 		if (existing) {
 			await RawSource.updateOne(
 				{ _id: row._id },
@@ -244,6 +238,41 @@ export async function runNews(
 		await job.progress(stats);
 	};
 
+	// The story a row belongs to: the one at its address, the same story from
+	// another outlet (this row is then listed there), or a new one.
+	const placeStory = async (
+		row: Row,
+		news: NewsWrite,
+		now: Date
+	): Promise<{ newsId: string; created: boolean }> => {
+		const known = index.byUrl.get(newsUrlKey(row.url));
+		if (known) {
+			stats.linked++;
+			return { newsId: known, created: false };
+		}
+		const story = {
+			title: news.title,
+			summary: news.summary,
+			url: row.url,
+			postedAt: row.sourceDate ? new Date(row.sourceDate) : now,
+		};
+		const sameStory = findSameStory(index, story);
+		if (sameStory) {
+			await addExtraSource(deps, sameStory, {
+				url: row.url,
+				name: news.sourceName || hostName(row.url),
+				postedAt: story.postedAt,
+			});
+			index.byUrl.set(newsUrlKey(row.url), sameStory);
+			stats.linked++;
+			return { newsId: sameStory, created: false };
+		}
+		const written = await createNews(deps, row, news, now);
+		rememberStory(index, written.id, story);
+		stats[written.created ? "written" : "linked"]++;
+		return { newsId: written.id, created: written.created };
+	};
+
 	const applyDecisions = async (
 		readable: Array<{ row: Row; input: NewsInput }>,
 		decisions: Map<string, NewsDecision>
@@ -261,17 +290,7 @@ export async function runNews(
 				stats.skipped++;
 				continue;
 			}
-			let newsId = index.get(row.url);
-			let created = false;
-			if (newsId) {
-				stats.linked++;
-			} else {
-				const written = await createNews(deps, row, decision.news, now);
-				newsId = written.id;
-				created = written.created;
-				index.set(row.url, newsId);
-				stats[created ? "written" : "linked"]++;
-			}
+			const { newsId, created } = await placeStory(row, decision.news, now);
 			await RawSource.updateOne(
 				{ _id: row._id },
 				{

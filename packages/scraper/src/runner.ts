@@ -209,15 +209,12 @@ async function processSource(
 		return { extracted: 0 };
 	}
 
-	const { Entry } = await import("@updatenight/db");
+	const { Entry, findDuplicateEntry, isDedupeKeyConflict } = await import(
+		"@updatenight/db"
+	);
 	const fields = buildEntryFields(source);
 
-	const existing = await Entry.findOne({
-		$or: [
-			{ homepageUrl: fields.homepageUrl },
-			...(fields.repoUrl ? [{ repoUrl: fields.repoUrl }] : []),
-		],
-	}).lean();
+	const existing = await findDuplicateEntry(fields);
 
 	if (existing) {
 		source.processed = true;
@@ -249,6 +246,12 @@ async function processSource(
 		try {
 			await Entry.create({ ...entryData, slug: baseSlug });
 		} catch (err: unknown) {
+			if (isDedupeKeyConflict(err)) {
+				// Another writer stored the same product meanwhile.
+				source.processed = true;
+				await source.save();
+				return { extracted: 0 };
+			}
 			if ((err as { code?: number })?.code === 11_000) {
 				await Entry.create({
 					...entryData,

@@ -81,9 +81,21 @@ export interface NewsOutlet {
 	slug: string;
 }
 
+/** A second outlet's link to a story, listed as "Also covered by". */
+export interface NewsExtraSource {
+	name: string;
+	postedAt?: Date | string;
+	url: string;
+}
+
 export interface NewsItem {
 	_id: string;
 	category?: NewsCategory;
+	/**
+	 * Other outlets that covered the same story, merged into this one so it
+	 * shows once. Story page only.
+	 */
+	extraSources?: NewsExtraSource[];
 	/** Absolute https URL of the story's picture, a copy in our storage. */
 	image?: string;
 	ingestedAt: Date;

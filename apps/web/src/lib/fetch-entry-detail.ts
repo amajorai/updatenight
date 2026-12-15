@@ -1,4 +1,6 @@
+import { entryPagePath } from "@updatenight/types/entry-path";
 import type { ItemOrigin } from "@updatenight/types/origin";
+import { permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { isNotFoundError } from "@/src/lib/api-error";
 import {
@@ -109,6 +111,13 @@ async function loadEntryDetail(
 			return null;
 		}
 		throw error;
+	}
+	// A duplicate merged into another entry: its page moves there.
+	if (raw.slug !== slug) {
+		const kept = entryPagePath({ kind: raw.kind, slug: raw.slug });
+		if (kept) {
+			permanentRedirect(kept);
+		}
 	}
 
 	let brand: EntryDetail["brand"] = null;

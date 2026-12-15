@@ -1,3 +1,4 @@
+import { isDedupeKeyConflict } from "@updatenight/db/duplicate-key";
 import { errorText } from "../error-text.ts";
 import type { PipelineDeps } from "./deps.ts";
 import type { Row } from "./extract-entry.ts";
@@ -37,6 +38,13 @@ export async function createEntry(
 		} catch (error) {
 			if (!isDuplicateKey(error)) {
 				throw error;
+			}
+			// Another run wrote the same product meanwhile: use that entry.
+			const same = isDedupeKeyConflict(error)
+				? await deps.findDuplicateEntry?.(fields)
+				: null;
+			if (same) {
+				return same as Row;
 			}
 			lastError = error;
 		}

@@ -199,9 +199,25 @@ entries.get(
 entries.get("/:kind/:slug", async (c) => {
 	const { kind, slug } = c.req.param();
 	const { Brand, Entry } = await import("@updatenight/db");
-	const stored = await Entry.findOne({ kind, slug, status: "published" })
+	let stored = await Entry.findOne({ kind, slug, status: "published" })
 		.select(ENTRY_DETAIL_EXCLUDED_FIELDS)
 		.lean();
+	if (!stored) {
+		// A duplicate merged into another entry answers with that entry; the
+		// site then moves its page to the kept entry's address.
+		const merged = (await Entry.findOne({ kind, slug, status: "archived" })
+			.select("duplicateOf")
+			.lean()) as { duplicateOf?: unknown } | null;
+		stored = merged?.duplicateOf
+			? await Entry.findOne({
+					_id: merged.duplicateOf,
+					kind,
+					status: "published",
+				})
+					.select(ENTRY_DETAIL_EXCLUDED_FIELDS)
+					.lean()
+			: null;
+	}
 	if (!stored) {
 		return c.json({ error: "Not found" }, 404);
 	}

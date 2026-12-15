@@ -101,6 +101,19 @@ describe("entryDedupeKeys", () => {
 		expect(a?.some((key) => b?.includes(key))).toBe(false);
 	});
 
+	test("a folder of a shared repo does not take the repo as its key", () => {
+		const keys = entryDedupeKeys({
+			kind: "mcp",
+			name: "Fetch",
+			homepageUrl:
+				"https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
+			repoUrl: "https://github.com/modelcontextprotocol/servers",
+		});
+		expect(keys).not.toContain(
+			"url:mcp:https://github.com/modelcontextprotocol/servers"
+		);
+	});
+
 	test("components and entries without a URL have no keys", () => {
 		expect(
 			entryDedupeKeys({

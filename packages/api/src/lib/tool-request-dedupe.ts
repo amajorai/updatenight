@@ -1,3 +1,4 @@
+import { entryNameKey, siteKey } from "@updatenight/types/entry-dedupe";
 import type { ToolRequestMatch } from "@updatenight/types/tool-request";
 import { connectedDb } from "./connected-db.ts";
 
@@ -78,10 +79,21 @@ function asMatch(entry: DirectoryCandidate): ToolRequestMatch {
 	};
 }
 
+/** The name on its site ("papra@papra.app"), or null. */
+function nameAtSite(
+	name: string | null | undefined,
+	url: string | null | undefined
+): string | null {
+	const key = entryNameKey(name);
+	const site = siteKey(url);
+	return key.length >= NAME_MIN_CHARS && site ? `${key}@${site}` : null;
+}
+
 /**
  * The directory entry a request repeats: one whose homepage or repository
- * has the same key wins; else one whose slug is the slug of the requested
- * name. Null when nothing matches.
+ * has the same key wins; then one with the same name on the same site
+ * (the same rule as the dedupe keys of entries); else one whose slug is the
+ * slug of the requested name. Null when nothing matches.
  */
 export function findDuplicate(
 	candidates: readonly DirectoryCandidate[],
@@ -97,6 +109,15 @@ export function findDuplicate(
 		if (byLink) {
 			return asMatch(byLink);
 		}
+	}
+	const named = nameAtSite(request.name, request.url);
+	const bySite = named
+		? candidates.find(
+				(entry) => nameAtSite(entry.name, entry.homepageUrl) === named
+			)
+		: undefined;
+	if (bySite) {
+		return asMatch(bySite);
 	}
 	const slug = slugify(request.name ?? "");
 	if (slug.length < NAME_MIN_CHARS) {

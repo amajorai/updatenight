@@ -230,6 +230,24 @@ admin.get("/entries", async (c) => {
 	return c.json(entries);
 });
 
+/** The answer to a create that repeats a listed entry. */
+function duplicateAnswer(same: {
+	kind: string;
+	name: string;
+	slug: string;
+	status: string;
+}) {
+	return {
+		error: `This is already in the directory as "${same.name}" (${same.status}).`,
+		entry: {
+			kind: same.kind,
+			name: same.name,
+			slug: same.slug,
+			status: same.status,
+		},
+	};
+}
+
 admin.post("/entries", zValidator("json", entryCreateSchema), async (c) => {
 	const { Entry, AuditLog } = await import("@updatenight/db");
 	const user = c.get("user") as { id: string };
@@ -265,6 +283,15 @@ admin.post("/entries", zValidator("json", entryCreateSchema), async (c) => {
 			parentLibraryId: parentId,
 			componentLibrarySlug: parentLibrary.slug,
 		};
+	}
+	// The same product under another address or spelling of its name;
+	// `?force=1` adds it anyway (it then gets only the keys still free).
+	if (c.req.query("force") !== "1") {
+		const { findDuplicateEntry } = await import("@updatenight/db");
+		const same = await findDuplicateEntry(entryValues);
+		if (same) {
+			return c.json(duplicateAnswer(same), 409);
+		}
 	}
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose create type
 	let entry: any;
@@ -630,6 +657,16 @@ admin.post("/candidates/:id/approve", async (c) => {
 	const slug = candidate.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 	// biome-ignore lint/suspicious/noExplicitAny: rawData is untyped mixed
 	const raw = (candidate.rawData as any) ?? {};
+	const { findDuplicateEntry } = await import("@updatenight/db");
+	const same = await findDuplicateEntry({
+		kind: candidate.kind,
+		name: candidate.name,
+		homepageUrl: candidate.homepageUrl,
+		repoUrl: raw.repoUrl,
+	});
+	if (same) {
+		return c.json(duplicateAnswer(same), 409);
+	}
 	// biome-ignore lint/suspicious/noExplicitAny: mongoose create type
 	let entry: any = null;
 	try {

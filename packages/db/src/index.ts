@@ -56,6 +56,11 @@ export {
 	initialDealStatus,
 	normalizeDealCountries,
 } from "./deals.ts";
+export type { DuplicateEntry } from "./entry-duplicates.ts";
+export {
+	findDuplicateEntry,
+	isDedupeKeyConflict,
+} from "./entry-duplicates.ts";
 export {
 	LIBRARY_ITEM_SOURCES,
 	LIBRARY_ITEM_TYPES,
