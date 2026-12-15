@@ -6,6 +6,7 @@ import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { admin } from "./routes/admin.ts";
 import { adminMail } from "./routes/admin-mail.ts";
 import { adminOutreach } from "./routes/admin-outreach.ts";
+import { adminSocials } from "./routes/admin-socials.ts";
 import { agent } from "./routes/agent.ts";
 import { alerts, telegramWebhook } from "./routes/alerts.ts";
 import { billing } from "./routes/billing.ts";
@@ -107,6 +108,7 @@ app.route("/admin/referrals", adminReferrals);
 // Mounted in front of the admin routes; it carries the admin guard itself,
 // behind its own "not configured" answer.
 app.route("/admin/mail", adminMail);
+app.route("/admin/socials", adminSocials);
 app.route("/admin/outreach", adminOutreach);
 app.route("/admin", admin);
 app.route("/billing", billing);
