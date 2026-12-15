@@ -33,6 +33,23 @@ export const NOINDEX_FOLLOW: NonNullable<Metadata["robots"]> = {
 	follow: true,
 };
 
+/**
+ * The RSS feed of the whole site (the news), linked from the head of every
+ * page. /feed.xml serves the same feed for readers that guess that path.
+ */
+export const SITE_FEED = {
+	rss: "/rss.xml",
+	alias: "/feed.xml",
+	title: `${SITE_NAME} news`,
+} as const;
+
+type AlternateTypes = NonNullable<NonNullable<Metadata["alternates"]>["types"]>;
+
+/** The head link of the site feed, for metadata `alternates.types`. */
+export const SITE_FEED_ALTERNATE = {
+	"application/rss+xml": [{ url: SITE_FEED.rss, title: SITE_FEED.title }],
+} satisfies AlternateTypes;
+
 export interface FeedLinks {
 	atom?: string;
 	json?: string;
@@ -108,10 +125,16 @@ export function buildMetadata(input: BuildMetadataInput): Metadata {
 	const description = clampDescription(input.description);
 	const image = input.image ?? DEFAULT_OG_IMAGE;
 	const imageAlt = input.imageAlt ?? input.title;
-	const types: Record<string, string> = {};
-	if (input.feeds?.rss) {
-		types["application/rss+xml"] = input.feeds.rss;
-	}
+	// A page sets its own alternates, which replace those of the root layout,
+	// so the site feed is linked here too, after the feed of the page.
+	const types: AlternateTypes = {
+		"application/rss+xml": [
+			...(input.feeds?.rss && input.feeds.rss !== SITE_FEED.rss
+				? [{ url: input.feeds.rss, title: input.title }]
+				: []),
+			...SITE_FEED_ALTERNATE["application/rss+xml"],
+		],
+	};
 	if (input.feeds?.atom) {
 		types["application/atom+xml"] = input.feeds.atom;
 	}
@@ -136,10 +159,7 @@ export function buildMetadata(input: BuildMetadataInput): Metadata {
 	return {
 		title: input.absoluteTitle ? { absolute: input.title } : input.title,
 		description,
-		alternates: {
-			canonical: path,
-			...(Object.keys(types).length > 0 ? { types } : {}),
-		},
+		alternates: { canonical: path, types },
 		openGraph,
 		twitter: {
 			card: "summary_large_image",

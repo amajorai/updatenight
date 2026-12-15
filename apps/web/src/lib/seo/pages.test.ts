@@ -26,7 +26,10 @@ describe("page metadata", () => {
 		expect(data.alternates?.canonical).toBe("/tools");
 		expect(data.robots).toEqual(NOINDEX_FOLLOW);
 		expect(data.alternates?.types).toEqual({
-			"application/rss+xml": "/tools/feed.xml",
+			"application/rss+xml": [
+				{ url: "/tools/feed.xml", title: "AI tools for developers" },
+				{ url: "/rss.xml", title: "Update Night news" },
+			],
 		});
 	});
 

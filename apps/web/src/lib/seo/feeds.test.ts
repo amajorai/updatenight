@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { assertWellFormedXml } from "@/src/testing/well-formed-xml";
 import {
 	buildAtom,
 	buildJsonFeed,
@@ -12,6 +13,9 @@ import {
 
 const SITE = "https://example.test";
 const NOW = new Date("2026-03-10T12:00:00.000Z");
+const CHANNEL_TAG = /<channel>/g;
+const ITEM_TAG = /<item>/g;
+const MEDIA_TAG = /<media:content /g;
 
 const NEWS = [
 	{
@@ -139,6 +143,76 @@ describe("RSS 2.0", () => {
 		expect(empty).toContain("<lastBuildDate>Tue, 10 Mar 2026 12:00:00 GMT");
 		expect(empty).not.toContain("<item>");
 		expect(empty.trim().endsWith("</rss>")).toBe(true);
+		assertWellFormedXml(empty);
+	});
+
+	test("is well formed, with one channel, its self link and the namespaces it uses", () => {
+		assertWellFormedXml(xml);
+		expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
+		expect(xml.match(CHANNEL_TAG)).toHaveLength(1);
+		for (const ns of ["atom", "dc", "media"]) {
+			expect(xml).toContain(`xmlns:${ns}="`);
+		}
+	});
+
+	test("text that would end a CDATA section or open a tag stays plain text", () => {
+		const hostile = buildRss(
+			{
+				...newsChannel(),
+				title: "Feed ]]> <![CDATA[ & more",
+				items: newsFeedItems(SITE, [
+					{
+						_id: "c1",
+						postedAt: "2026-03-09T08:00:00.000Z",
+						sourceUrl: "https://news.example/c?a=1&b=<2>",
+						title: "Ends ]]> early <script>alert(1)</script>",
+						summary: "<![CDATA[ x ]]> & </description><item>",
+					},
+				]),
+			},
+			NOW
+		);
+		assertWellFormedXml(hostile);
+		expect(hostile).not.toContain("]]>");
+		expect(hostile).not.toContain("<![CDATA[");
+		expect(hostile).not.toContain("<script>");
+		expect(hostile).toContain(
+			"<title>Ends ]]&gt; early &lt;script&gt;alert(1)&lt;/script&gt;</title>"
+		);
+		expect(hostile).toContain(
+			"<link>https://news.example/c?a=1&amp;b=%3C2%3E&amp;ref=updatenight</link>"
+		);
+		expect(hostile.match(ITEM_TAG)).toHaveLength(1);
+	});
+
+	test("links the image of an item with Media RSS when there is one", () => {
+		const withImage = buildRss(
+			{
+				...newsChannel(),
+				items: newsFeedItems(SITE, [
+					{
+						_id: "i1",
+						postedAt: "2026-03-09T08:00:00.000Z",
+						sourceUrl: "https://news.example/i1",
+						title: "With an image",
+						image: "https://img.example/a.png?w=1&h=2",
+					},
+					{
+						_id: "i2",
+						postedAt: "2026-03-08T08:00:00.000Z",
+						sourceUrl: "https://news.example/i2",
+						title: "With a relative image",
+						image: "/relative.png",
+					},
+				]),
+			},
+			NOW
+		);
+		assertWellFormedXml(withImage);
+		expect(withImage).toContain(
+			'<media:content url="https://img.example/a.png?w=1&amp;h=2" medium="image"/>'
+		);
+		expect(withImage.match(MEDIA_TAG)).toHaveLength(1);
 	});
 });
 

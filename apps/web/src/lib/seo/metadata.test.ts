@@ -8,6 +8,7 @@ import {
 	isListVariant,
 	listPageNumber,
 	NOINDEX_FOLLOW,
+	SITE_FEED_ALTERNATE,
 } from "./metadata";
 
 describe("canonicalPath", () => {
@@ -99,9 +100,20 @@ describe("buildMetadata", () => {
 			},
 		});
 		expect(meta.alternates?.types).toEqual({
-			"application/rss+xml": "/news/feed.xml",
+			"application/rss+xml": [
+				{ url: "/news/feed.xml", title: "News" },
+				{ url: "/rss.xml", title: "Update Night news" },
+			],
 			"application/atom+xml": "/news/atom.xml",
 			"application/feed+json": "/news/feed.json",
+		});
+	});
+
+	test("every page links the site feed, since its alternates replace the root ones", () => {
+		const meta = buildMetadata({ title: "Cursor", path: "/tools/cursor" });
+		expect(meta.alternates?.types).toEqual(SITE_FEED_ALTERNATE);
+		expect(SITE_FEED_ALTERNATE).toEqual({
+			"application/rss+xml": [{ url: "/rss.xml", title: "Update Night news" }],
 		});
 	});
 
