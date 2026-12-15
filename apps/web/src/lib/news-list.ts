@@ -18,9 +18,12 @@ export function newsCategory(value: unknown): string | undefined {
 		: undefined;
 }
 
-/** "curated" or "auto" when the value is one, else undefined (all news). */
-export function newsOrigin(value: unknown): ItemOrigin | undefined {
-	return value === "curated" || value === "auto" ? value : undefined;
+/**
+ * "curated" when the value asks for it, else undefined (all news). The page
+ * no longer offers "auto", so an old `?origin=auto` link shows all news.
+ */
+export function newsOrigin(value: unknown): "curated" | undefined {
+	return value === "curated" ? value : undefined;
 }
 
 /** One page of the news list, newest first. Throws when the API fails. */
