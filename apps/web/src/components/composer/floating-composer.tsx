@@ -3,7 +3,7 @@
 import type { CommunityPost, ShowcaseProject } from "@updatenight/types";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useRouter } from "next/navigation";
-import type { FocusEvent, KeyboardEvent } from "react";
+import type { KeyboardEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { COMPOSE_EVENT, COMPOSE_ID } from "@/src/lib/compose-events";
 import { ReplyDock } from "../community/thread/reply-dock";
@@ -39,11 +39,13 @@ import {
 } from "./composer-store";
 import {
 	composerContextOf,
-	FOCUS_WAIT_MS,
 	focusField,
+	isIdle,
+	useLeaveDock,
 	useOwnProjects,
 } from "./dock-helpers";
 import { EASE, RestingPill, SearchBox, SURFACE } from "./dock-parts";
+import { DockShell } from "./dock-shell";
 import { ModeRow } from "./mode-row";
 import { PostPanel, SignInPanel } from "./post-panel";
 import { SearchPanel, searchOptionId } from "./search-panel";
@@ -53,8 +55,9 @@ import { useQuickSearch } from "./use-quick-search";
 
 /**
  * The one composer of the site, floating at the foot of the feed and of
- * every thread: a pill at rest that opens into the editor, at most half the
- * screen high with the words scrolling inside. On the feed it writes new
+ * every thread: a short pill at rest that grows into the editor while you
+ * write, at most half the screen high with the words scrolling inside, and
+ * folds back when you leave it with nothing written. On the feed it writes new
  * posts, on a post or under a news story or catalog entry it writes replies,
  * and its Search tab looks up posts, people and projects before you write.
  * It keeps a draft per place, answers a picked reply with the "Replying to"
@@ -288,25 +291,21 @@ export function FloatingComposer({
 		}
 	}
 
-	// Focus leaving the dock in Search folds the results, so they do not
-	// hang over the page. Checked a moment later: switching tabs swaps the
-	// box, and the focus is on its way to the new one.
-	function onDockBlur(event: FocusEvent<HTMLDivElement>) {
-		const to = event.relatedTarget;
-		if (to instanceof Node && event.currentTarget.contains(to)) {
-			return;
-		}
-		window.setTimeout(() => {
-			const box = dock.current;
-			if (
-				box &&
-				!box.contains(document.activeElement) &&
-				composerStore.getState().mode === "search"
-			) {
+	// Focus leaving the dock folds it back to the short pill when nothing is
+	// written, searched for or being sent, and in Search folds the results, so
+	// they do not hang over the page.
+	const leave = useLeaveDock({
+		box: dock,
+		choosing,
+		folds: signedIn,
+		idle: isIdle({ form, mode, query }),
+		onFold: () => setOpen(false),
+		onLeave: () => {
+			if (composerStore.getState().mode === "search") {
 				setPanelClosed(true);
 			}
-		}, FOCUS_WAIT_MS * 2);
-	}
+		},
+	});
 
 	function onSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
 		if (event.nativeEvent.isComposing || event.keyCode === 229) {
@@ -377,15 +376,76 @@ export function FloatingComposer({
 		);
 	}
 
+	function dockBody() {
+		return open ? (
+			<div
+				className={cn(
+					"flex flex-col gap-2 px-3.5 pt-2.5",
+					// A visitor's dock keeps its own surface; a signed-in
+					// person's sits in the shell that grows.
+					!signedIn && [SURFACE, EASE, "rounded-3xl"],
+					mode === "post"
+						? "max-h-[50dvh] pb-3 md:max-h-[min(50vh,420px)]"
+						: "pb-1.5"
+				)}
+			>
+				<ModeRow
+					active={mode}
+					dockId={listId}
+					onChoose={switchMode}
+					tabs={tabs}
+				/>
+				{mode === "post" ? (
+					postTab()
+				) : (
+					<SearchBox
+						activeOptionId={
+							activeRow ? searchOptionId(listId, activeRow) : undefined
+						}
+						expanded={panelOpen}
+						listId={listId}
+						onClear={() => {
+							setQuery("");
+							setActiveIndex(-1);
+							focusField(dock.current);
+						}}
+						onKeyDown={onSearchKeyDown}
+						onQuery={(value) => {
+							setQuery(value);
+							setPanelClosed(false);
+							setActiveIndex(-1);
+						}}
+						query={query}
+					/>
+				)}
+			</div>
+		) : (
+			<RestingPill
+				draftLine={viewer ? postExcerpt(form.draft.markdown, 120) : ""}
+				mode={mode}
+				onOpen={() => openIn(mode)}
+				pillRef={pill}
+				prompt={prompt}
+				signInHref={signInHref}
+				viewer={viewer}
+			/>
+		);
+	}
+
 	return (
 		<ReplyDock id="composer-dock">
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: Escape and focus leaving fold the dock; every control inside has its own keys */}
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: Escape and focus leaving fold the dock; every control inside has its own keys */}
 			<div
-				className="mx-auto w-full md:max-w-[640px]"
+				className={cn(
+					"mx-auto w-full md:max-w-[640px]",
+					// At rest only the short pill takes presses, not the room beside it.
+					signedIn && !open && "pointer-events-none"
+				)}
 				id={place.kind === "feed" ? COMPOSE_ID : "reply"}
-				onBlur={onDockBlur}
+				onBlur={leave.onBlur}
 				onKeyDown={onDockKeyDown}
+				onPointerDownCapture={leave.onPointerDownCapture}
 				ref={dock}
 			>
 				{panelOpen && (
@@ -399,57 +459,10 @@ export function FloatingComposer({
 						rows={rows}
 					/>
 				)}
-				{open ? (
-					<div
-						className={cn(
-							SURFACE,
-							EASE,
-							"flex flex-col gap-2 rounded-3xl px-3.5 pt-2.5",
-							mode === "post"
-								? "max-h-[50dvh] pb-3 md:max-h-[min(50vh,420px)]"
-								: "pb-1.5"
-						)}
-					>
-						<ModeRow
-							active={mode}
-							dockId={listId}
-							onChoose={switchMode}
-							tabs={tabs}
-						/>
-						{mode === "post" ? (
-							postTab()
-						) : (
-							<SearchBox
-								activeOptionId={
-									activeRow ? searchOptionId(listId, activeRow) : undefined
-								}
-								expanded={panelOpen}
-								listId={listId}
-								onClear={() => {
-									setQuery("");
-									setActiveIndex(-1);
-									focusField(dock.current);
-								}}
-								onKeyDown={onSearchKeyDown}
-								onQuery={(value) => {
-									setQuery(value);
-									setPanelClosed(false);
-									setActiveIndex(-1);
-								}}
-								query={query}
-							/>
-						)}
-					</div>
+				{signedIn ? (
+					<DockShell open={open}>{dockBody()}</DockShell>
 				) : (
-					<RestingPill
-						draftLine={viewer ? postExcerpt(form.draft.markdown, 120) : ""}
-						mode={mode}
-						onOpen={() => openIn(mode)}
-						pillRef={pill}
-						prompt={prompt}
-						signInHref={signInHref}
-						viewer={viewer}
-					/>
+					dockBody()
 				)}
 			</div>
 		</ReplyDock>
