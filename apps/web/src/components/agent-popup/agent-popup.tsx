@@ -11,6 +11,7 @@ import {
 	PopoverDrawerContent,
 	PopoverDrawerTrigger,
 } from "@updatenight/ui/components/popover-drawer";
+import { useBackStep } from "@updatenight/ui/hooks/use-back-step";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { DefaultChatTransport } from "ai";
 import { SlidersHorizontal, SquarePen, X } from "lucide-react";
@@ -242,34 +243,8 @@ export default function AgentPopup({
 		setTab("chat");
 	};
 
-	// The phone sheet closes with the back gesture: opening it adds a history
-	// entry, and closing it any other way takes that entry off again. The
-	// entry comes off only once the sheet is really closed, not when this
-	// effect merely runs again (React's dev double run, a new callback):
-	// going back then would land in the new listener and close the sheet.
-	const sheetOpen = useRef(false);
-	sheetOpen.current = phone && open;
-	useEffect(() => {
-		if (!(phone && open)) {
-			return;
-		}
-		if (!window.history.state?.unAgentSheet) {
-			window.history.pushState(
-				{ ...window.history.state, unAgentSheet: true },
-				""
-			);
-		}
-		const onPop = () => onOpenChange(false);
-		window.addEventListener("popstate", onPop);
-		return () => {
-			window.removeEventListener("popstate", onPop);
-			window.setTimeout(() => {
-				if (!sheetOpen.current && window.history.state?.unAgentSheet) {
-					window.history.back();
-				}
-			}, 0);
-		};
-	}, [onOpenChange, open, phone]);
+	// The phone sheet closes with the back gesture, like every phone sheet.
+	useBackStep(phone, open, onOpenChange);
 
 	const empty = shown.length === 0 && !shownError;
 	const chat = empty ? (

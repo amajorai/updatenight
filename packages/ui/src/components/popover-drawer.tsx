@@ -12,6 +12,7 @@ import {
 	PopoverTitle,
 	PopoverTrigger,
 } from "@updatenight/ui/components/popover";
+import { useBackStep } from "@updatenight/ui/hooks/use-back-step";
 import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { cn } from "@updatenight/ui/lib/utils";
 import {
@@ -53,6 +54,8 @@ function PopoverDrawer({
 		setOwnOpen(next);
 		onOpenChange?.(next);
 	};
+	// On phones, Back closes the drawer instead of leaving the page.
+	useBackStep(phone, open, change);
 	return (
 		<PhoneContext.Provider value={phone}>
 			{phone ? (
