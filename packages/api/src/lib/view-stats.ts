@@ -189,7 +189,8 @@ async function topRows(from: Date, kind: StatsKind, scope: ViewScope) {
 
 type Doc = Record<string, unknown> & { _id: unknown; viewCount?: number };
 
-const titleOfPost = (doc: Doc) => {
+/** A post's title: the start of its words, else whose post it is. */
+export const titleOfPost = (doc: { authorName?: unknown; body?: unknown }) => {
 	const text = String(doc.body ?? "")
 		.replace(/\s+/g, " ")
 		.trim();
@@ -228,7 +229,11 @@ async function pagesOf(kind: StatsKind, ids: unknown[]) {
 				found.set(id, { all, path, title: String(doc.name ?? doc.slug) });
 			}
 		} else if (kind === "post") {
-			found.set(id, { all, path: `/posts/${id}`, title: titleOfPost(doc) });
+			found.set(id, {
+				all,
+				path: `/posts/${id}`,
+				title: titleOfPost({ authorName: doc.authorName, body: doc.body }),
+			});
 		} else {
 			found.set(id, { all, path: `/news/${id}`, title: String(doc.title) });
 		}

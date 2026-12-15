@@ -15,9 +15,11 @@ import {
 import { TAG } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
+import { postStatsPath } from "@/src/lib/follows";
 import { recordSignal, useCardSignals } from "@/src/lib/for-you-signals";
 import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
 import { postMedia } from "@/src/lib/media";
+import { isOwnHandle, useOwnHandle } from "@/src/lib/own-handle";
 import { hashtagsOf } from "@/src/lib/post-markdown";
 import type { CardFeedbackSurface } from "@/src/lib/self-library";
 import { AttachmentCarousel } from "./attachment-carousel/attachment-carousel";
@@ -101,6 +103,8 @@ export function FeedPostCard({
 		[initialPost.attachments, initialPost.body]
 	);
 	const like = usePostLike(initialPost, authenticated, "/");
+	// The author's own post: its eye opens the post's stats.
+	const mine = isOwnHandle(useOwnHandle(), initialPost.author.handle);
 	const [expanded, setExpanded] = useState(false);
 	const path = postPath(initialPost.id);
 	const replyCount =
@@ -238,7 +242,10 @@ export function FeedPostCard({
 								recordSignal("open", { id: initialPost.id, type: "post" })
 							}
 						/>
-						<ViewCount count={initialPost.viewCount} />
+						<ViewCount
+							count={initialPost.viewCount}
+							statsHref={mine ? postStatsPath(initialPost.id) : undefined}
+						/>
 						<span className="ml-auto text-[12.5px] text-foreground/40">
 							{typeLabel}
 						</span>

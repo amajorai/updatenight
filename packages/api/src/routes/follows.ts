@@ -20,6 +20,7 @@ import {
 	loadFollowStats,
 	unfollowTarget,
 } from "../lib/follows.ts";
+import { findStatsPost, loadPostStats } from "../lib/post-stats.ts";
 import { shareSlugSchema } from "../lib/share-events.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
@@ -30,12 +31,14 @@ export interface FollowRouteDeps {
 	alertFollower?: typeof alertNewFollower;
 	countFollowers: typeof countFollowers;
 	countFollowing: typeof countFollowing;
+	findPost: typeof findStatsPost;
 	findTarget: typeof findFollowTarget;
 	follow: typeof followTarget;
 	isFollowing: typeof isFollowing;
 	isOrgMember: (userId: string, orgId: string) => Promise<boolean>;
 	listFollowers: typeof listFollowers;
 	listFollowing: typeof listFollowing;
+	loadPostStats: typeof loadPostStats;
 	loadStats: typeof loadFollowStats;
 	overBudget: (userId: string) => Promise<boolean>;
 	/** The user's own profile, public or not; null when they have none. */
@@ -47,6 +50,7 @@ const defaultDeps: FollowRouteDeps = {
 	alertFollower: alertNewFollower,
 	countFollowers,
 	countFollowing,
+	findPost: findStatsPost,
 	findTarget: findFollowTarget,
 	follow: followTarget,
 	isFollowing,
@@ -56,6 +60,7 @@ const defaultDeps: FollowRouteDeps = {
 	},
 	listFollowers,
 	listFollowing,
+	loadPostStats,
 	loadStats: loadFollowStats,
 	overBudget: (userId) => overWriteBudget("follow", userId),
 	selfPerson: findOwnPerson,
@@ -90,6 +95,8 @@ export function listPage(value: string | undefined): number {
  *   the lists, a page at a time. Public.
  * - GET /follow-stats/person and /follow-stats/publisher/:slug: followers
  *   and page views per day, for the profile's owner and the publisher's team.
+ * - GET /follow-stats/post/:id: the views per day of one post, for its
+ *   author only.
  */
 export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 	const routes = new Hono<AppEnv>();
@@ -151,6 +158,24 @@ export function createFollowRoutes(deps: FollowRouteDeps = defaultDeps) {
 		c.header("Cache-Control", "private, no-store");
 		return c.json(
 			await deps.loadStats(target, statsRange(c.req.query("days")))
+		);
+	});
+
+	routes.get("/follow-stats/post/:id", async (c) => {
+		const user = c.get("user");
+		if (!user) {
+			return c.json({ error: "Unauthorized" }, 401);
+		}
+		const post = await deps.findPost(c.req.param("id"));
+		if (!post) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		if (post.authorId !== user.id) {
+			return c.json({ error: "Forbidden" }, 403);
+		}
+		c.header("Cache-Control", "private, no-store");
+		return c.json(
+			await deps.loadPostStats(post, statsRange(c.req.query("days")))
 		);
 	});
 

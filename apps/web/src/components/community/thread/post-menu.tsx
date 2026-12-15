@@ -18,12 +18,14 @@ import {
 	DropDrawerTrigger,
 } from "@updatenight/ui/components/drop-drawer";
 import { cn } from "@updatenight/ui/lib/utils";
-import { Flag, Link2, MoreHorizontal, Trash2 } from "lucide-react";
+import { BarChart3, Flag, Link2, MoreHorizontal, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CARD_MENU_TRIGGER } from "@/src/components/card-feedback/card-feedback";
 import { ReportDialog } from "@/src/components/card-feedback/report-dialog";
 import { apiDelete } from "@/src/lib/api";
+import { postStatsPath } from "@/src/lib/follows";
 import { postPath } from "./thread-model";
 
 /** "post" or "reply", as the menu and the dialogs say it. */
@@ -77,8 +79,8 @@ function DeleteDialog({
 }
 
 /**
- * The "..." of a post or reply in a thread: copy its link, report it, or
- * delete it when it is the viewer's own.
+ * The "..." of a post or reply in a thread: copy its link, report it, or,
+ * when it is the viewer's own, see its stats or delete it.
  */
 export function PostMenu({
 	className,
@@ -140,6 +142,12 @@ export function PostMenu({
 						<Link2 aria-hidden="true" />
 						Copy link
 					</DropDrawerItem>
+					{mine && (
+						<DropDrawerItem render={<Link href={postStatsPath(post.id)} />}>
+							<BarChart3 aria-hidden="true" />
+							See stats
+						</DropDrawerItem>
+					)}
 					<DropDrawerSeparator />
 					{mine ? (
 						<DropDrawerItem

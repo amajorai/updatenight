@@ -20,12 +20,15 @@ import {
 	FOLLOW_STATS_DAYS,
 	followersPath,
 	followPagePath,
+	postStatsPath,
+	statsRangeHref,
 } from "@/src/lib/follows";
 
 const number = new Intl.NumberFormat("en-US");
 const n = (value: number) => number.format(value);
 
-function Figure({
+/** One number of a stats page, with its name and a note. */
+export function Figure({
 	label,
 	note,
 	value,
@@ -49,12 +52,46 @@ function Figure({
 	);
 }
 
-function Section({ children, title }: { children: ReactNode; title: string }) {
+/** A titled part of a stats page. */
+export function Section({
+	children,
+	title,
+}: {
+	children: ReactNode;
+	title: string;
+}) {
 	return (
 		<section className="mt-8">
 			<h2 className={cn(SECTION_TITLE, "mb-3")}>{title}</h2>
 			{children}
 		</section>
+	);
+}
+
+/**
+ * The 7, 30 and 90 day links of a stats page. The range lives in the
+ * address, so Back, Forward and a reload keep it.
+ */
+export function StatsRangeNav({
+	basePath,
+	days,
+}: {
+	basePath: string;
+	days: number;
+}) {
+	return (
+		<nav aria-label="Range" className="flex gap-1.5">
+			{FOLLOW_STATS_DAYS.map((option) => (
+				<Link
+					aria-current={option === days ? "page" : undefined}
+					className={pillClass(option === days, "tabular-nums")}
+					href={statsRangeHref(basePath, option)}
+					key={option}
+				>
+					{option} days
+				</Link>
+			))}
+		</nav>
 	);
 }
 
@@ -93,20 +130,7 @@ export function FollowStatsView({
 	return (
 		<PageShell width="narrow">
 			<PageHeader
-				actions={
-					<nav aria-label="Range" className="flex gap-1.5">
-						{FOLLOW_STATS_DAYS.map((days) => (
-							<Link
-								aria-current={days === stats.days ? "page" : undefined}
-								className={pillClass(days === stats.days, "tabular-nums")}
-								href={days === 30 ? basePath : `${basePath}?days=${days}`}
-								key={days}
-							>
-								{days} days
-							</Link>
-						))}
-					</nav>
-				}
+				actions={<StatsRangeNav basePath={basePath} days={stats.days} />}
 				breadcrumbs={
 					<Link
 						className={QUIET_LINK}
@@ -201,11 +225,23 @@ export function FollowStatsView({
 									>
 										{item.title}
 									</Link>
-									<span className="mt-0.5 block text-[13px] text-foreground/50 tabular-nums">
-										{n(item.uniqueViewers)}{" "}
-										{item.uniqueViewers === 1
-											? "unique viewer"
-											: "unique viewers"}
+									<span className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-foreground/50 tabular-nums">
+										<span>
+											{n(item.uniqueViewers)}{" "}
+											{item.uniqueViewers === 1
+												? "unique viewer"
+												: "unique viewers"}
+										</span>
+										{/* A person's top pages are their posts, each with its own stats. */}
+										{stats.kind === "person" &&
+											item.path.startsWith("/posts/") && (
+												<Link
+													className="underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:underline"
+													href={postStatsPath(item.id)}
+												>
+													Post stats
+												</Link>
+											)}
 									</span>
 								</span>
 								<span className="shrink-0 text-[14px] text-foreground tabular-nums">

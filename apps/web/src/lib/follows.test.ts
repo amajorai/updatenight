@@ -10,7 +10,9 @@ import {
 	listPageOf,
 	listPages,
 	optimisticFollow,
+	postStatsPath,
 	statsDaysOf,
+	statsRangeHref,
 } from "./follows";
 
 const STATE = { followed: false, followers: 4, following: 2, own: false };
@@ -30,6 +32,15 @@ describe("follow paths", () => {
 	it("sends a person to their own stats and a publisher to its stats", () => {
 		expect(followStatsPath("person", "ada")).toBe("/portfolio/stats");
 		expect(followStatsPath("publisher", "acme")).toBe("/publishers/acme/stats");
+	});
+
+	it("puts a post's stats under the post", () => {
+		expect(postStatsPath("abc123")).toBe("/posts/abc123/stats");
+	});
+
+	it("keeps the range in the address, 30 days as the plain one", () => {
+		expect(statsRangeHref("/portfolio/stats", 30)).toBe("/portfolio/stats");
+		expect(statsRangeHref("/posts/a/stats", 7)).toBe("/posts/a/stats?days=7");
 	});
 });
 
