@@ -111,6 +111,8 @@ export {
 	ITEM_REACTION_TYPES,
 	ItemReaction,
 } from "./models/item-reaction.model.ts";
+export type { JobRecord } from "./models/job.model.ts";
+export { Job } from "./models/job.model.ts";
 export type { LibraryItemRecord } from "./models/library-item.model.ts";
 export { LibraryItem } from "./models/library-item.model.ts";
 export { MerchantContact } from "./models/merchant-contact.model.ts";

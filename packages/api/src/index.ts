@@ -21,6 +21,7 @@ import { entries } from "./routes/entries.ts";
 import { follows } from "./routes/follows.ts";
 import { forYouFeed, me } from "./routes/for-you.ts";
 import { ingest } from "./routes/ingest.ts";
+import { jobs } from "./routes/jobs.ts";
 import { landings } from "./routes/landings.ts";
 import { library } from "./routes/library.ts";
 import { meLibrary } from "./routes/me-library.ts";
@@ -28,6 +29,7 @@ import { news } from "./routes/news.ts";
 import { newsletter } from "./routes/newsletter.ts";
 import { newsletterTracking } from "./routes/newsletter-tracking.ts";
 import { orgDomains } from "./routes/org-domains.ts";
+import { orgJobs } from "./routes/org-jobs.ts";
 import { organizations } from "./routes/organizations.ts";
 import { outreachWebhooks } from "./routes/outreach-webhooks.ts";
 import { profile } from "./routes/profile.ts";
@@ -84,8 +86,10 @@ app.route("/deals", deals);
 // are words, so they never meet the id paths of the public deals routes.
 app.route("/deals", dealsOwner);
 app.route("/library", library);
+app.route("/jobs", jobs);
 // Domains a team proves (DNS, meta tag or file) for its Verified badge.
 app.route("/organizations", orgDomains);
+app.route("/organizations", orgJobs);
 app.route("/organizations", organizations);
 // Signed delivery feedback and replies for outreach (useSend, SES via SNS).
 app.route("/outreach/webhooks", outreachWebhooks);
