@@ -18,8 +18,10 @@ import {
 import { Fragment, type ReactElement } from "react";
 
 /**
- * One menu row. Internal rows use the app's router, external rows open a new
- * tab, and a row with `onSelect` runs it (it opens a dialog, for example).
+ * One menu row. Internal rows use the app's router, `ownSite` rows are pages
+ * of our own sites (the docs) and open in the same tab, external rows are
+ * other sites and open a new tab, and a row with `onSelect` runs it (it
+ * opens a dialog, for example).
  */
 export type UserMenuItem<THref extends string> = {
 	icon: LucideIcon;
@@ -27,9 +29,15 @@ export type UserMenuItem<THref extends string> = {
 	/** Draws the icon in the text colour instead of muted (Get Pro). */
 	strong?: boolean;
 } & (
-	| { external?: false; href: THref; onSelect?: undefined }
-	| { external: true; href: string; onSelect?: undefined }
-	| { external?: undefined; href?: undefined; onSelect: () => void }
+	| { external?: false; href: THref; onSelect?: undefined; ownSite?: false }
+	| { external: true; href: string; onSelect?: undefined; ownSite?: false }
+	| { external?: false; href: string; onSelect?: undefined; ownSite: true }
+	| {
+			external?: undefined;
+			href?: undefined;
+			onSelect: () => void;
+			ownSite?: undefined;
+	  }
 );
 
 /** How a menu row navigates: a router link to render as, or a click handler. */
@@ -42,13 +50,31 @@ export interface UserMenuLinkProps {
 
 const itemClass = "cursor-pointer gap-2";
 
-/** How one row acts: its action, a new tab, or the app's router. */
+const PATH_RE = /^\/(?!\/)/;
+
+/**
+ * How one row acts: its action, the app's router, the same tab (another of
+ * our own sites) or a new tab (another site).
+ */
 function rowProps<THref extends string>(
 	item: UserMenuItem<THref>,
 	linkProps: (href: THref) => UserMenuLinkProps
 ): UserMenuLinkProps {
 	if (item.onSelect) {
 		return { afterClose: item.onSelect };
+	}
+	if (item.ownSite) {
+		// A path is a page of this app: its router opens it in place. A full
+		// address is another of our hosts: it loads in the same tab, so Back
+		// returns here.
+		return PATH_RE.test(item.href)
+			? linkProps(item.href as THref)
+			: {
+					render: (
+						// biome-ignore lint/a11y/useAnchorContent: content is passed as menu item children
+						<a href={item.href} />
+					),
+				};
 	}
 	if (item.external) {
 		return {
@@ -61,37 +87,35 @@ function rowProps<THref extends string>(
 	return linkProps(item.href);
 }
 
-/** The CLI, MCP server and agent skill repositories, plus the docs site when an app passes its address (it opens in a new tab). */
-export function updateNightToolLinks(docsUrl?: string): UserMenuItem<never>[] {
-	const links: UserMenuItem<never>[] = [
-		{
-			external: true,
-			href: "https://github.com/amajorai/updatenight-cli",
-			icon: TerminalSquare,
-			label: "CLI",
-		},
-		{
-			external: true,
-			href: "https://github.com/amajorai/updatenight-mcp",
-			icon: Cable,
-			label: "MCP server",
-		},
-		{
-			external: true,
-			href: "https://github.com/amajorai/updatenight-skill",
-			icon: BotMessageSquare,
-			label: "Agent skill",
-		},
+const TRAILING_SLASHES = /\/+$/;
+
+/**
+ * The CLI, MCP server and agent skill pages of the docs, plus the docs home
+ * when `withDocs` is set. The docs are our own pages, so these rows open in
+ * the same tab: `docsUrl` is a path on the app ("/docs") or the docs' full
+ * address when an app runs on another host.
+ */
+export function updateNightToolLinks(
+	docsUrl: string,
+	{ withDocs = false }: { withDocs?: boolean } = {}
+): UserMenuItem<never>[] {
+	const docs = docsUrl.replace(TRAILING_SLASHES, "");
+	const row = (
+		page: string,
+		icon: LucideIcon,
+		label: string
+	): UserMenuItem<never> => ({
+		href: page ? `${docs}/${page}` : docs,
+		icon,
+		label,
+		ownSite: true,
+	});
+	return [
+		row("cli", TerminalSquare, "CLI"),
+		row("mcp", Cable, "MCP server"),
+		row("skill", BotMessageSquare, "Agent skill"),
+		...(withDocs ? [row("", BookMarked, "Docs")] : []),
 	];
-	if (docsUrl) {
-		links.push({
-			external: true,
-			href: docsUrl,
-			icon: BookMarked,
-			label: "Docs",
-		});
-	}
-	return links;
 }
 
 /**

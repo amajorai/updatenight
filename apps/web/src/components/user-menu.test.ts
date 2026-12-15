@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { AccountMenuVariant } from "./user-menu";
 import { menuSections } from "./user-menu";
 
+const OWN_PAGE_RE = /^\/|updatenight\.com/;
 const VARIANTS: AccountMenuVariant[] = ["avatar", "chip", "tab"];
 
 function hrefs(isAdmin: boolean, variant: AccountMenuVariant, ads: boolean) {
@@ -61,6 +62,35 @@ describe("the account menu and your page", () => {
 			expect(rows.filter((href) => href === "/profile")).toHaveLength(
 				variant === "chip" ? 1 : 0
 			);
+		}
+	});
+});
+
+describe("the account menu and the docs (#223)", () => {
+	test("CLI, MCP and skill rows open our docs pages in the same tab", () => {
+		for (const variant of VARIANTS) {
+			const rows = menuSections(false, variant, false).flat();
+			for (const [label, href] of [
+				["CLI", "/docs/cli"],
+				["MCP server", "/docs/mcp"],
+				["Agent skill", "/docs/skill"],
+			]) {
+				const row = rows.find((item) => item.label === label);
+				expect(row && "href" in row ? row.href : undefined).toBe(href);
+				expect(row && "external" in row ? row.external : undefined).not.toBe(
+					true
+				);
+			}
+		}
+	});
+
+	test("no row sends one of our own pages to a new tab", () => {
+		for (const variant of VARIANTS) {
+			for (const item of menuSections(true, variant, true).flat()) {
+				if ("external" in item && item.external) {
+					expect(item.href).not.toMatch(OWN_PAGE_RE);
+				}
+			}
 		}
 	});
 });

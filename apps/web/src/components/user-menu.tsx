@@ -118,8 +118,9 @@ export function menuSections(
 		],
 		[
 			{ icon: Bot, label: ONBOARD_AGENT_LABEL, onSelect: openAgentOnboarding },
-			...updateNightToolLinks(),
-			// The docs are pages of this app, so they open in the same tab.
+			// The CLI, MCP and skill rows are docs pages, which are pages of this
+			// app, so like the Docs row they open in the same tab.
+			...updateNightToolLinks(DOCS_URL),
 			...(variant === "tab"
 				? []
 				: [{ href: DOCS_URL, icon: BookOpen, label: "Docs" }]),
