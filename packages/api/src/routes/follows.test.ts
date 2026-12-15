@@ -1,7 +1,12 @@
 import { describe, expect, it, mock } from "bun:test";
-import type { FollowListResult, FollowStats } from "@updatenight/types";
+import type {
+	FollowListResult,
+	FollowStats,
+	PostStats,
+} from "@updatenight/types";
 import { Hono } from "hono";
 import type { FollowTarget } from "../lib/follows.ts";
+import type { StatsPost } from "../lib/post-stats.ts";
 import type { AppEnv } from "../types.ts";
 import {
 	createFollowRoutes,
@@ -50,6 +55,26 @@ const STATS: FollowStats = {
 	totals: { followers: 1, gained: 1, lost: 0, uniqueViewers: 2, views: 4 },
 };
 
+const POST: StatsPost = {
+	_id: "post1",
+	authorHandle: "ada",
+	authorId: "ada-user",
+	authorName: "Ada",
+	body: "Shipped the parser",
+	viewCount: 9,
+};
+
+const POST_STATS: PostStats = {
+	daily: [{ date: "2026-12-13", uniqueViewers: 2, views: 3 }],
+	days: 30,
+	handle: "ada",
+	id: "post1",
+	path: "/posts/post1",
+	timeZone: "Asia/Singapore",
+	title: "Shipped the parser",
+	totals: { allTimeViews: 9, uniqueViewers: 2, views: 3 },
+};
+
 const LIST: FollowListResult = {
 	hidden: 1,
 	items: [
@@ -82,6 +107,9 @@ function setup(
 				kind === "publisher" && key === "acme" ? ACME : null
 			);
 		}),
+		findPost: mock((id: string) =>
+			Promise.resolve(id === "post1" ? POST : null)
+		),
 		follow: mock(async () => true),
 		isFollowing: mock(async () => false),
 		isOrgMember: mock(
@@ -90,6 +118,7 @@ function setup(
 		),
 		listFollowers: mock(async () => LIST),
 		listFollowing: mock(async () => ({ ...LIST, hidden: 0 })),
+		loadPostStats: mock(async () => POST_STATS),
 		loadStats: mock(async () => STATS),
 		overBudget: mock(async () => false),
 		selfPerson: mock(async (userId: string) =>
@@ -287,6 +316,35 @@ describe("GET /follow-stats", () => {
 		expect(reader.deps.loadStats).not.toHaveBeenCalled();
 		const visitor = await setup().app.request("/follow-stats/publisher/acme");
 		expect(visitor.status).toBe(401);
+	});
+});
+
+describe("GET /follow-stats/post/:id", () => {
+	it("shows the author the views of their post in the asked range", async () => {
+		const { app, deps } = setup({}, { id: "ada-user" });
+		const res = await app.request("/follow-stats/post/post1?days=7");
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toBe("private, no-store");
+		expect(await res.json()).toEqual(POST_STATS);
+		expect(deps.loadPostStats).toHaveBeenCalledWith(POST, 7);
+	});
+
+	it("shows them to no one else", async () => {
+		const reader = setup({}, { id: "reader" });
+		const no = await reader.app.request("/follow-stats/post/post1");
+		expect(no.status).toBe(403);
+		expect(reader.deps.loadPostStats).not.toHaveBeenCalled();
+		const visitor = setup();
+		expect((await visitor.app.request("/follow-stats/post/post1")).status).toBe(
+			401
+		);
+		expect(visitor.deps.findPost).not.toHaveBeenCalled();
+	});
+
+	it("answers 404 for a post that is not there", async () => {
+		const { app, deps } = setup({}, { id: "ada-user" });
+		expect((await app.request("/follow-stats/post/gone")).status).toBe(404);
+		expect(deps.loadPostStats).not.toHaveBeenCalled();
 	});
 });
 

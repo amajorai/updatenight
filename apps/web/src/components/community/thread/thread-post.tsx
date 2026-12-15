@@ -9,6 +9,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { useMemo } from "react";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
+import { postStatsPath } from "@/src/lib/follows";
 import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
 import { postMedia } from "@/src/lib/media";
 import { AttachmentCarousel } from "../attachment-carousel/attachment-carousel";
@@ -68,6 +69,10 @@ function useOpenOnTap(href: string, enabled: boolean) {
 		router.push(href);
 	};
 }
+
+/** Where the author's view count goes: the post's stats. Others get no link. */
+const ownStatsHref = (post: CommunityPost, mine: boolean) =>
+	mine ? postStatsPath(post.id) : undefined;
 
 /** On a page with the composer dock, a reply button brings the dock up. */
 function askForReply(post: CommunityPost) {
@@ -310,7 +315,10 @@ export function ThreadPost({
 						href={inDock ? "#reply" : href}
 						onOpen={inDock ? askForReply(post) : undefined}
 					/>
-					<ViewCount count={post.viewCount} />
+					<ViewCount
+						count={post.viewCount}
+						statsHref={ownStatsHref(post, mine)}
+					/>
 					<PostShareButton post={post} />
 				</div>
 				{children}

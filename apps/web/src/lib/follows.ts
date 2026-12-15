@@ -27,6 +27,16 @@ export function followStatsPath(kind: FollowTargetKind, key: string): string {
 		: `${followPagePath(kind, key)}/stats`;
 }
 
+/** The stats page of one post, for its author only. */
+export function postStatsPath(id: string): string {
+	return `/posts/${encodeURIComponent(id)}/stats`;
+}
+
+/** A stats page with its range; 30 days is the plain address. */
+export function statsRangeHref(basePath: string, days: number): string {
+	return days === 30 ? basePath : `${basePath}?days=${days}`;
+}
+
 /** The API path of a person's or publisher's follows. */
 export function followApiPath(kind: FollowTargetKind, key: string): string {
 	return `/api/follows/${kind}/${encodeURIComponent(key)}`;

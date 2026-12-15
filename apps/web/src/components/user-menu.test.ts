@@ -42,3 +42,16 @@ describe("the account menu and the rail", () => {
 		expect(hrefs(false, "tab", false)).not.toContain("/docs");
 	});
 });
+
+describe("the account menu and your stats", () => {
+	test("every menu leads to your followers and views", () => {
+		for (const variant of VARIANTS) {
+			const rows = hrefs(false, variant, false);
+			expect(rows).toContain("/portfolio/stats");
+			// Right after the portfolio, where the stats belong.
+			expect(rows.indexOf("/portfolio/stats")).toBe(
+				rows.indexOf("/portfolio") + 1
+			);
+		}
+	});
+});

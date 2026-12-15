@@ -1,5 +1,6 @@
 import type { CatalogEntryKind } from "@updatenight/types";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
+import { BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -136,13 +137,17 @@ export default async function ProfilePage() {
 							</p>
 						</div>
 					</div>
-					<div className="flex items-center gap-4">
+					<div className="flex flex-wrap items-center gap-3 sm:gap-4">
 						<p className="text-[14px] text-foreground/50">
 							<span className="font-medium text-foreground tabular-nums">
 								{profile.saveCount}
 							</span>{" "}
 							saved
 						</p>
+						<Link className={SECONDARY_ACTION} href="/portfolio/stats">
+							<BarChart3 aria-hidden="true" className="size-4" />
+							Your stats
+						</Link>
 						<Link className={SECONDARY_ACTION} href="/account">
 							Edit profile
 						</Link>

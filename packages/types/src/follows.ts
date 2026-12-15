@@ -100,3 +100,35 @@ export interface FollowStats {
 		views: number;
 	};
 }
+
+/** One day of a post's views. */
+export interface PostStatsDay {
+	/** YYYY-MM-DD */
+	date: string;
+	uniqueViewers: number;
+	views: number;
+}
+
+/** What the author of a post sees on its stats page. */
+export interface PostStats {
+	/**
+	 * The chart days, oldest first, from the first day with a view (never
+	 * before). Empty while the range has no view.
+	 */
+	daily: PostStatsDay[];
+	days: FollowStatsRange;
+	/** The author's handle, for the way back to all their stats. */
+	handle: string;
+	id: string;
+	/** The post's own page. */
+	path: string;
+	timeZone: string;
+	/** The start of the post's words, as a title. */
+	title: string;
+	totals: {
+		/** Opens of the post's page in all time. */
+		allTimeViews: number;
+		uniqueViewers: number;
+		views: number;
+	};
+}
