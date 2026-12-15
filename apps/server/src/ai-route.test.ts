@@ -15,6 +15,7 @@ const reservations = () => quota.checkAndConsumeQuota.mock.calls.length;
 mock.module("@updatenight/analytics", () => ({ trackServer: () => undefined }));
 mock.module("@updatenight/api", () => ({
 	app: new Hono(),
+	startAlertsInServer: () => Promise.resolve(),
 	startAutoScrapeInServer: () => Promise.resolve(),
 	startDomainRecheckInServer: () => Promise.resolve(),
 	startNewsletterInServer: () => Promise.resolve(),

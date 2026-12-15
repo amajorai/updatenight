@@ -76,7 +76,8 @@ startOutreachInServer().catch(console.error);
 // unless DOMAIN_RECHECK_ENABLED is "false".
 startDomainRecheckInServer().catch(console.error);
 // Telegram and browser alerts, only when TELEGRAM_ALERTS_ENABLED or
-// WEB_PUSH_ENABLED is set with its keys: sets the bot webhook, checks digests.
+// WEB_PUSH_ENABLED is set with its keys: checks digests, and sets the bot
+// webhook only with TELEGRAM_SET_WEBHOOK=1 (the relay worker may own it).
 startAlertsInServer().catch(console.error);
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {

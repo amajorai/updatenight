@@ -1,4 +1,8 @@
-import { alertsOn, telegramAlertsConfig } from "./config.ts";
+import {
+	alertsOn,
+	type TelegramAlertsConfig,
+	telegramAlertsConfig,
+} from "./config.ts";
 import { alertNewDigests } from "./events.ts";
 import { setTelegramWebhook } from "./telegram.ts";
 
@@ -10,9 +14,24 @@ export function telegramWebhookUrl(publicApiUrl: string): string {
 }
 
 /**
+ * Where the server should point the bot's webhook on start, or null to
+ * leave it as it is. Only with TELEGRAM_SET_WEBHOOK=1: by default the
+ * webhook stays with whoever set it (the Telegram relay worker), and
+ * sending alerts needs only the bot token.
+ */
+export function telegramWebhookTarget(
+	telegram: TelegramAlertsConfig | null
+): string | null {
+	if (!(telegram?.setWebhook && telegram.publicApiUrl)) {
+		return null;
+	}
+	return telegramWebhookUrl(telegram.publicApiUrl);
+}
+
+/**
  * Starts the alert work inside the API server: points the Telegram bot at
- * our webhook and checks for newly sent digests every few minutes. Does
- * nothing while both alert channels are off.
+ * our webhook when TELEGRAM_SET_WEBHOOK=1, and checks for newly sent digests
+ * every few minutes. Does nothing while both alert channels are off.
  */
 export async function startAlertsInServer(
 	source: Record<string, string | undefined> = process.env
@@ -21,13 +40,16 @@ export async function startAlertsInServer(
 		return;
 	}
 	const telegram = telegramAlertsConfig(source);
-	if (telegram?.publicApiUrl) {
+	const webhookUrl = telegramWebhookTarget(telegram);
+	if (telegram && webhookUrl) {
 		const ok = await setTelegramWebhook({
 			secret: telegram.webhookSecret,
 			token: telegram.token,
-			url: telegramWebhookUrl(telegram.publicApiUrl),
+			url: webhookUrl,
 		});
 		console.info(`[alerts] telegram webhook ${ok ? "set" : "not set"}`);
+	} else if (telegram) {
+		console.info("[alerts] telegram webhook left as it is");
 	}
 	const check = () => {
 		alertNewDigests().catch((error: unknown) => {

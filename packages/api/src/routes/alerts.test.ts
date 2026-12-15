@@ -18,6 +18,7 @@ const SECRET = "s".repeat(32);
 const TELEGRAM: TelegramAlertsConfig = {
 	bot: "UpdateNightBot",
 	publicApiUrl: "https://api.updatenight.com",
+	setWebhook: false,
 	siteUrl: "https://updatenight.com",
 	token: "T",
 	webhookSecret: SECRET,
@@ -53,6 +54,7 @@ function setup(
 		saveLinkCode: mock(async () => undefined),
 		savePushSubscription: mock(async () => undefined),
 		saveTypes: mock(async () => undefined),
+		sendTelegram: mock(async () => "ok"),
 		telegram: () => TELEGRAM,
 		types: () => ["reply", "follow", "following"],
 		unlinkChat: mock(async () => true),
@@ -256,6 +258,13 @@ function update(text: string, secret = SECRET): RequestInit {
 	};
 }
 
+/** The one reply the webhook sent, as its own Telegram call. */
+function sentReply(deps: AlertRouteDeps) {
+	const calls = (deps.sendTelegram as ReturnType<typeof mock>).mock.calls;
+	expect(calls).toHaveLength(1);
+	return calls[0]?.[0] as { chatId: string; html: string; token: string };
+}
+
 describe("POST /alerts/telegram/webhook", () => {
 	const code = "c".repeat(24);
 
@@ -287,36 +296,34 @@ describe("POST /alerts/telegram/webhook", () => {
 			name: "Ada",
 			now: NOW,
 		});
-		const body = (await res.json()) as {
-			chat_id: string;
-			method: string;
-			text: string;
-		};
-		expect(body.method).toBe("sendMessage");
-		expect(body.chat_id).toBe("42");
-		expect(body.text).toStartWith("Linked.");
+		expect(await res.text()).toBe("");
+		const sent = sentReply(deps);
+		expect(sent.chatId).toBe("42");
+		expect(sent.token).toBe("T");
+		expect(sent.html).toStartWith("Linked.");
 	});
 
 	it("tells an expired code to link again", async () => {
-		const { app } = setup();
+		const { app, deps } = setup();
 		const res = await app.request(
 			"/alerts/telegram/webhook",
 			update(`/start ${code}`)
 		);
-		const body = (await res.json()) as { text: string };
-		expect(body.text).toContain("expired");
-		expect(body.text).toContain('href="https://updatenight.com/account"');
+		expect(res.status).toBe(200);
+		const { html } = sentReply(deps);
+		expect(html).toContain("expired");
+		expect(html).toContain('href="https://updatenight.com/account"');
 	});
 
 	it("stops alerts on /stop and ignores other messages", async () => {
 		const { app, deps } = setup();
 		const res = await app.request("/alerts/telegram/webhook", update("/stop"));
+		expect(res.status).toBe(200);
 		expect(deps.unlinkChat).toHaveBeenCalledWith("42");
-		expect(((await res.json()) as { text: string }).text).toContain(
-			"Alerts are off"
-		);
+		expect(sentReply(deps).html).toContain("Alerts are off");
 		const other = await app.request("/alerts/telegram/webhook", update("hi"));
 		expect(other.status).toBe(200);
 		expect(await other.text()).toBe("");
+		expect(deps.sendTelegram).toHaveBeenCalledTimes(1);
 	});
 });

@@ -14,6 +14,7 @@ import {
 	wantsType,
 } from "./prefs.ts";
 import { pushPayload, readEndpoint, readPushSubscription } from "./push.ts";
+import { telegramWebhookTarget } from "./server.ts";
 
 const TELEGRAM_ENV = {
 	BETTER_AUTH_URL: "https://api.updatenight.com/",
@@ -41,6 +42,7 @@ describe("alert switches", () => {
 		expect(telegramAlertsConfig(TELEGRAM_ENV)).toEqual({
 			bot: "UpdateNightBot",
 			publicApiUrl: "https://api.updatenight.com",
+			setWebhook: false,
 			siteUrl: "https://updatenight.com",
 			token: "123:abc",
 			webhookSecret: "s".repeat(32),
@@ -64,6 +66,23 @@ describe("alert switches", () => {
 		expect(
 			telegramAlertsConfig({ ...TELEGRAM_ENV, TELEGRAM_BOT_USERNAME: "a b" })
 		).toBeNull();
+	});
+
+	it("leave the bot's webhook alone unless TELEGRAM_SET_WEBHOOK is 1", () => {
+		const relayed = telegramAlertsConfig(TELEGRAM_ENV);
+		expect(relayed?.setWebhook).toBe(false);
+		expect(telegramWebhookTarget(relayed)).toBeNull();
+		expect(
+			telegramWebhookTarget(
+				telegramAlertsConfig({ ...TELEGRAM_ENV, TELEGRAM_SET_WEBHOOK: "0" })
+			)
+		).toBeNull();
+		expect(
+			telegramWebhookTarget(
+				telegramAlertsConfig({ ...TELEGRAM_ENV, TELEGRAM_SET_WEBHOOK: "1" })
+			)
+		).toBe("https://api.updatenight.com/api/alerts/telegram/webhook");
+		expect(telegramWebhookTarget(null)).toBeNull();
 	});
 
 	it("turn browser push on only with every key", () => {

@@ -10,6 +10,8 @@ import { ALERT_TYPES, type AlertType } from "@updatenight/types/alerts";
  */
 export const TELEGRAM_ALERTS_ENV = "TELEGRAM_ALERTS_ENABLED";
 export const WEB_PUSH_ENV = "WEB_PUSH_ENABLED";
+export const TELEGRAM_SET_WEBHOOK_ENV = "TELEGRAM_SET_WEBHOOK";
+const SET_WEBHOOK_ON = new Set(["1", "true"]);
 
 type EnvSource = Record<string, string | undefined>;
 
@@ -18,6 +20,13 @@ export interface TelegramAlertsConfig {
 	bot: string;
 	/** The public address of the API, for the webhook. */
 	publicApiUrl: string | null;
+	/**
+	 * True only with TELEGRAM_SET_WEBHOOK=1: the server then points the bot's
+	 * webhook at itself on start. Off by default, because the bot's webhook
+	 * may belong to the Telegram relay worker (TG_RELAY_URL), and moving it
+	 * would cut the relay's channel feed.
+	 */
+	setWebhook: boolean;
 	/** Web addresses in the messages start here. */
 	siteUrl: string;
 	token: string;
@@ -71,6 +80,7 @@ export function telegramAlertsConfig(
 	return {
 		bot,
 		publicApiUrl: urlOrNull(value(source, "BETTER_AUTH_URL")),
+		setWebhook: SET_WEBHOOK_ON.has(value(source, TELEGRAM_SET_WEBHOOK_ENV)),
 		siteUrl: siteUrlOf(source),
 		token,
 		webhookSecret,

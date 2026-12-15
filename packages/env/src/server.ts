@@ -147,6 +147,9 @@ export const env = createEnv({
 		TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
 		TELEGRAM_BOT_USERNAME: z.string().min(1).optional(),
 		TELEGRAM_WEBHOOK_SECRET: z.string().min(16).optional(),
+		// "1" lets the server point the bot's webhook at itself on start. Off
+		// by default: the webhook may belong to the Telegram relay worker.
+		TELEGRAM_SET_WEBHOOK: z.enum(["1", "0", "true", "false"]).optional(),
 		WEB_PUSH_ENABLED: z.enum(["true", "false"]).optional(),
 		VAPID_PUBLIC_KEY: z.string().min(1).optional(),
 		VAPID_PRIVATE_KEY: z.string().min(1).optional(),

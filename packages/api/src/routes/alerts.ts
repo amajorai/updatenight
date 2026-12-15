@@ -29,6 +29,7 @@ import {
 	hashLinkCode,
 	newLinkCode,
 	readTelegramUpdate,
+	sendTelegramMessage,
 	telegramStartLink,
 	webhookSecretMatches,
 } from "../lib/alerts/telegram.ts";
@@ -45,6 +46,12 @@ export interface AlertRouteDeps {
 	saveLinkCode: typeof saveLinkCode;
 	savePushSubscription: typeof savePushSubscription;
 	saveTypes: typeof saveTypes;
+	/** Replies go out as their own call, so they work through a relay too. */
+	sendTelegram: (input: {
+		chatId: string;
+		html: string;
+		token: string;
+	}) => Promise<unknown>;
 	telegram: () => TelegramAlertsConfig | null;
 	types: typeof availableAlertTypes;
 	unlinkChat: typeof unlinkChat;
@@ -61,6 +68,7 @@ const defaultDeps: AlertRouteDeps = {
 	saveLinkCode,
 	savePushSubscription,
 	saveTypes,
+	sendTelegram: (input) => sendTelegramMessage(input),
 	telegram: () => telegramAlertsConfig(),
 	types: () => availableAlertTypes(),
 	unlinkChat,
@@ -194,17 +202,6 @@ export function createAlertRoutes(deps: AlertRouteDeps = defaultDeps) {
 	return routes;
 }
 
-/** A reply Telegram sends for us, given in the webhook's answer. */
-function reply(c: Context<AppEnv>, chatId: string, html: string) {
-	return c.json({
-		chat_id: chatId,
-		link_preview_options: { is_disabled: true },
-		method: "sendMessage",
-		parse_mode: "HTML",
-		text: html,
-	});
-}
-
 /**
  * Telegram's webhook, public and in front of the session lookup. Only calls
  * with our secret header count. Telegram retries any answer but 200, so
@@ -228,11 +225,19 @@ export function createTelegramWebhookRoutes(
 			return c.body(null, 200);
 		}
 		const settingsUrl = escapeHtml(`${telegram.siteUrl}/account`);
+		// Telegram retries any answer but 200, and a relay in front of us may
+		// not pass our answer on, so the reply is a call of its own.
+		const answer = async (html: string) => {
+			await deps.sendTelegram({
+				chatId: command.chatId,
+				html,
+				token: telegram.token,
+			});
+			return c.body(null, 200);
+		};
 		if (command.kind === "stop") {
 			const dropped = await deps.unlinkChat(command.chatId);
-			return reply(
-				c,
-				command.chatId,
+			return await answer(
 				dropped
 					? "Alerts are off for this chat. You can link it again from your Update Night settings."
 					: "This chat gets no Update Night alerts."
@@ -247,18 +252,14 @@ export function createTelegramWebhookRoutes(
 				})
 			: null;
 		if (userId) {
-			return reply(
-				c,
-				command.chatId,
+			return await answer(
 				"Linked. Your Update Night alerts will come here. Send /stop to turn them off."
 			);
 		}
 		const lead = command.code
 			? "This link has expired or was used already."
 			: "To get alerts here, link this chat from your Update Night settings.";
-		return reply(
-			c,
-			command.chatId,
+		return await answer(
 			`${lead} Open <a href="${settingsUrl}">your settings</a> and press Link Telegram.`
 		);
 	});
