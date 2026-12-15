@@ -6,6 +6,7 @@ import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
 import { admin } from "./routes/admin.ts";
 import { adminMail } from "./routes/admin-mail.ts";
 import { adminOutreach } from "./routes/admin-outreach.ts";
+import { adminSocials } from "./routes/admin-socials.ts";
 import { agent } from "./routes/agent.ts";
 import { billing } from "./routes/billing.ts";
 import { brands } from "./routes/brands.ts";
@@ -23,6 +24,8 @@ import { ingest } from "./routes/ingest.ts";
 import { landings } from "./routes/landings.ts";
 import { library } from "./routes/library.ts";
 import { meLibrary } from "./routes/me-library.ts";
+import { meSocials } from "./routes/me-socials.ts";
+import { proDiscord } from "./routes/pro-discord.ts";
 import { news } from "./routes/news.ts";
 import { newsletter } from "./routes/newsletter.ts";
 import { newsletterTracking } from "./routes/newsletter-tracking.ts";
@@ -95,12 +98,15 @@ app.route("/community", community);
 app.route("/feed", forYouFeed);
 app.route("/me", me);
 app.route("/me", meLibrary);
+app.route("/me/socials", meSocials);
+app.route("/me/discord", proDiscord);
 // Mounted in front of the admin routes; it carries the same admin guard.
 app.route("/admin/referrals", adminReferrals);
 // Mounted in front of the admin routes; it carries the admin guard itself,
 // behind its own "not configured" answer.
 app.route("/admin/mail", adminMail);
 app.route("/admin/outreach", adminOutreach);
+app.route("/admin/socials", adminSocials);
 app.route("/admin", admin);
 app.route("/billing", billing);
 app.route("/ingest", ingest);

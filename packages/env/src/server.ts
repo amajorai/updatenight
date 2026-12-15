@@ -95,6 +95,19 @@ export const env = createEnv({
 		// Integrations — all optional
 		DISCORD_BOT_TOKEN: z.string().optional(),
 		DISCORD_CHANNELS: z.string().optional(),
+		// Pro private Discord group automated invites — all optional.
+		// When DISCORD_BOT_TOKEN and DISCORD_PRO_CHANNEL_ID are set, Pro
+		// members can mint single-use invites from /account.
+		DISCORD_PRO_GUILD_ID: z.string().min(1).optional(),
+		DISCORD_PRO_CHANNEL_ID: z.string().min(1).optional(),
+		DISCORD_PRO_ROLE_ID: z.string().min(1).optional(),
+		DISCORD_PRO_GUILD_NAME: z.string().min(1).optional(),
+		// Treg social posting gateway — optional. Admin can also sign in
+		// from /admin/socials, which stores an encrypted token in MongoDB.
+		TREG_BASE_URL: z.string().url().optional(),
+		TREG_TOKEN: z.string().min(1).optional(),
+		TREG_ORG_SLUG: z.string().min(1).optional(),
+		TREG_TOKEN_ENCRYPTION_KEY: z.string().min(32).optional(),
 		TG_RELAY_URL: z.string().url().optional(),
 		TG_RELAY_TOKEN: z.string().optional(),
 

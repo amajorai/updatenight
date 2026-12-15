@@ -158,7 +158,21 @@ export async function createCommunityPost(
 	});
 	await countUpTheThread(place?.parentId, 1);
 	const saved = post.toObject() as CommunityPostRecord;
-	return { id: saved._id.toString(), post: publicPost(saved, userId) };
+	const savedId = saved._id.toString();
+	if (!place) {
+		// Pro members with linked socials auto cross-post top-level posts only.
+		// Best-effort: never fails or delays the community post write.
+		void import("./socials/cross-post.ts")
+			.then(({ crossPostCommunityPost, defaultProSocialsDeps }) =>
+				crossPostCommunityPost(defaultProSocialsDeps(), {
+					userId,
+					postId: savedId,
+					body: saved.body,
+				})
+			)
+			.catch(() => undefined);
+	}
+	return { id: savedId, post: publicPost(saved, userId) };
 }
 
 /** One of the user's own posts, or null when it is not theirs or is gone. */

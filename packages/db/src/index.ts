@@ -191,3 +191,20 @@ export {
 	releaseReferralReward,
 	requestAddress,
 } from "./referrals.ts";
+export { CrossPostLog } from "./models/cross-post-log.model.ts";
+export {
+	PRO_DISCORD_INVITE_STATUSES,
+	ProDiscordInvite,
+	type ProDiscordInviteStatus,
+} from "./models/pro-discord-invite.model.ts";
+export { SocialDispatch } from "./models/social-dispatch.model.ts";
+export {
+	TREG_SOCIAL_PLATFORMS,
+	TregConfig,
+	type TregSocialPlatform,
+} from "./models/treg-config.model.ts";
+export {
+	PRO_SOCIAL_PLATFORMS,
+	type ProSocialPlatform,
+	UserSocialAccount,
+} from "./models/user-social-account.model.ts";
