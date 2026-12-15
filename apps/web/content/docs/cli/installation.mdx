@@ -1,30 +1,14 @@
 ---
 title: Installation
-description: Install the Update Night CLI from npm, or run it from the repository with Bun.
+description: Run the Update Night CLI from the repository with Bun, or build a local executable.
 ---
 
-The `un` CLI is a Bun and OpenTUI terminal app. It runs on Windows, macOS and Linux.
+The `un` CLI is a Bun and OpenTUI terminal app. It runs on Windows, macOS and Linux. For now you run it from the repository.
 
-## Install from npm
+## What you need
 
-`un` needs [Bun](https://bun.sh) 1.2 or newer. Install Bun first, then the CLI with npm or Bun:
-
-~~~sh
-npm install -g updatenight-cli
-~~~
-
-~~~sh
-bun add -g updatenight-cli
-~~~
-
-Both put the `un` command on your `PATH`. When you start `un` from npm without Bun installed, it tells you to install Bun.
-
-To update, run the same command again. To remove it, run `npm uninstall -g updatenight-cli` (or `bun remove -g updatenight-cli`).
-
-## Build from source
-
-- Bun 1.3 or later
-- The Update Night repository
+- [Bun](https://bun.sh) 1.3 or newer
+- Git
 
 ## Run from source
 
@@ -52,7 +36,7 @@ From `apps/cli`, build a Bun executable:
 bun run build
 ~~~
 
-The build script writes the executable to `dist/un`. Keep the executable on your `PATH` to invoke `un` from any directory.
+The build script writes the executable to `dist/un`. Put it in a directory on your `PATH` to run `un` from anywhere. To update, pull the repository and build again.
 
 ## Verify the installation
 

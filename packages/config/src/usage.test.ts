@@ -6,16 +6,16 @@ describe("the usage sync switch", () => {
 		expect(USAGE_SYNC_ENV).toBe("USAGE_SYNC_ENABLED");
 	});
 
-	it("is on unless the value is false", () => {
-		for (const value of [undefined, "", "true", "1", "yes", "on"]) {
-			expect(usageSyncEnabled({ USAGE_SYNC_ENABLED: value })).toBe(true);
+	it("is off unless the value is true", () => {
+		for (const value of [undefined, "", "false", "1", "yes", "on"]) {
+			expect(usageSyncEnabled({ USAGE_SYNC_ENABLED: value })).toBe(false);
 		}
-		expect(usageSyncEnabled({})).toBe(true);
+		expect(usageSyncEnabled({})).toBe(false);
 	});
 
-	it("is off for false in any case", () => {
-		for (const value of ["false", "FALSE", " False "]) {
-			expect(usageSyncEnabled({ USAGE_SYNC_ENABLED: value })).toBe(false);
+	it("is on for true in any case", () => {
+		for (const value of ["true", "TRUE", " True "]) {
+			expect(usageSyncEnabled({ USAGE_SYNC_ENABLED: value })).toBe(true);
 		}
 	});
 });
