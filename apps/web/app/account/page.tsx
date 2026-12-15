@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 
 import { AccountClient, type UsageData } from "@/src/components/account-client";
+import { AlertSettings } from "@/src/components/alerts/alert-settings";
 import { EmailSettings } from "@/src/components/newsletter/email-settings";
+import { readMyAlerts } from "@/src/lib/alerts";
+import { isNotFoundError } from "@/src/lib/api-error";
 import { getServerSession } from "@/src/lib/auth-server";
 import { readMyNewsletter } from "@/src/lib/newsletter";
 import { isNewsletterPublic } from "@/src/lib/newsletter-public";
@@ -21,17 +24,23 @@ export default async function AccountPage() {
 	// the switch is off the section is left out and /api/newsletter/me is not
 	// asked.
 	const newsletterPublic = isNewsletterPublic();
-	const [subscriptionResult, usageResult, tokenUsageResult, newsletterResult] =
-		await Promise.allSettled([
-			serverFetch<{ tier: string }>("/api/billing/subscription"),
-			serverFetch<UsageData>("/api/billing/usage"),
-			USAGE_SYNC_AVAILABLE
-				? serverFetch<MyUsage>("/api/usage/me")
-				: Promise.reject(new Error("usage sync is not out yet")),
-			newsletterPublic
-				? serverFetch<unknown>("/api/newsletter/me")
-				: Promise.resolve(null),
-		]);
+	const [
+		subscriptionResult,
+		usageResult,
+		tokenUsageResult,
+		newsletterResult,
+		alertsResult,
+	] = await Promise.allSettled([
+		serverFetch<{ tier: string }>("/api/billing/subscription"),
+		serverFetch<UsageData>("/api/billing/usage"),
+		USAGE_SYNC_AVAILABLE
+			? serverFetch<MyUsage>("/api/usage/me")
+			: Promise.reject(new Error("usage sync is not out yet")),
+		newsletterPublic
+			? serverFetch<unknown>("/api/newsletter/me")
+			: Promise.resolve(null),
+		serverFetch<unknown>("/api/alerts/me"),
+	]);
 
 	const user = {
 		email: session.user.email,
@@ -54,11 +63,26 @@ export default async function AccountPage() {
 		/>
 	) : null;
 
+	// Alerts answer 404 while the server has both channels off: then the
+	// section is left out. Any other failure shows it with a retry.
+	const alertsOff =
+		alertsResult.status === "rejected" && isNotFoundError(alertsResult.reason);
+	const alerts = alertsOff ? null : (
+		<AlertSettings
+			initial={
+				alertsResult.status === "fulfilled"
+					? readMyAlerts(alertsResult.value)
+					: null
+			}
+		/>
+	);
+
 	const tokenUsage =
 		tokenUsageResult.status === "fulfilled" ? tokenUsageResult.value : null;
 
 	return (
 		<AccountClient
+			alerts={alerts}
 			newsletter={newsletter}
 			tokenUsage={tokenUsage}
 			usage={usage}

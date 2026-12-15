@@ -1,4 +1,5 @@
 import type { CommunityPost } from "@updatenight/types";
+import type { MyAlerts } from "@updatenight/types/alerts";
 import { useSyncExternalStore } from "react";
 import type { MyNewsletter } from "@/src/lib/newsletter";
 
@@ -93,6 +94,9 @@ export const entrySaves = createLiveState<{
 
 /** The viewer's own digest settings, under "me". */
 export const myNewsletter = createLiveState<MyNewsletter>();
+
+/** The viewer's own Telegram and browser alert settings, under "me". */
+export const myAlerts = createLiveState<MyAlerts>();
 
 /** Whether the viewer joined an event, and its count, by event id. */
 export const eventJoins = createLiveState<{

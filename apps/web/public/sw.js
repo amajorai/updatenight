@@ -1447,3 +1447,4 @@ self.__unServiceWorker = {
 	warm,
 	getUserEpoch: () => userEpoch,
 };
+self.importScripts?.("/sw-push.js"); // Alerts: public/sw-push.js

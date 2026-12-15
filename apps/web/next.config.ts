@@ -89,6 +89,8 @@ const nextConfig: NextConfig = {
 		return Promise.resolve([
 			// The offline worker.
 			{ source: "/sw.js", headers: WORKER_SCRIPT_HEADERS },
+			// Its alerts part, loaded by the worker (public/sw-push.js).
+			{ source: "/sw-push.js", headers: WORKER_SCRIPT_HEADERS },
 			// The worker that removes it, served at the old address after the
 			// move (public/sw-remove.js, SITE-ADDRESS.md at the repo root).
 			{ source: "/sw-remove.js", headers: WORKER_SCRIPT_HEADERS },

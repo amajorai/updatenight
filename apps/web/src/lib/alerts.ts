@@ -1,0 +1,263 @@
+import {
+	ALERT_TYPES,
+	type AlertType,
+	type AlertTypeChoice,
+	isAlertType,
+	type MyAlerts,
+	type MyPushAlerts,
+	type MyTelegramAlerts,
+	type TelegramLinkStart,
+} from "@updatenight/types/alerts";
+import { apiBase } from "./api-base";
+import { isRecord } from "./is-record";
+import { serviceWorkerUrl } from "./offline/config";
+
+/**
+ * The browser client of /api/alerts: Telegram linking, browser push and the
+ * kinds of alert each one gets. Calls answer null instead of throwing, and
+ * the section shows a short retry message then.
+ */
+
+const REQUEST_TIMEOUT_MS = 15_000;
+const SIGN_OUT_TIMEOUT_MS = 3000;
+
+function readChoice(value: unknown): AlertTypeChoice | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const choice = {} as AlertTypeChoice;
+	for (const type of ALERT_TYPES) {
+		const on = value[type];
+		if (typeof on !== "boolean") {
+			return null;
+		}
+		choice[type] = on;
+	}
+	return choice;
+}
+
+function readTelegram(value: unknown): MyTelegramAlerts | null | undefined {
+	if (value === null) {
+		return null;
+	}
+	if (!isRecord(value)) {
+		return;
+	}
+	const types = readChoice(value.types);
+	const { bot, linked, linkedName } = value;
+	if (
+		!types ||
+		typeof bot !== "string" ||
+		typeof linked !== "boolean" ||
+		!(linkedName === null || typeof linkedName === "string")
+	) {
+		return;
+	}
+	return { bot, linked, linkedName, types };
+}
+
+function readPush(value: unknown): MyPushAlerts | null | undefined {
+	if (value === null) {
+		return null;
+	}
+	if (!isRecord(value)) {
+		return;
+	}
+	const types = readChoice(value.types);
+	const { devices, publicKey } = value;
+	if (
+		!types ||
+		typeof publicKey !== "string" ||
+		typeof devices !== "number" ||
+		!Number.isInteger(devices) ||
+		devices < 0
+	) {
+		return;
+	}
+	return { devices, publicKey, types };
+}
+
+/** Reads GET /api/alerts/me; null when the answer is not in its shape. */
+export function readMyAlerts(value: unknown): MyAlerts | null {
+	if (!(isRecord(value) && Array.isArray(value.types))) {
+		return null;
+	}
+	const telegram = readTelegram(value.telegram);
+	const push = readPush(value.push);
+	if (telegram === undefined || push === undefined) {
+		return null;
+	}
+	if (!(telegram || push)) {
+		return null;
+	}
+	const types = value.types.filter(isAlertType);
+	return { push, telegram, types };
+}
+
+async function call(
+	path: string,
+	method: string,
+	body?: unknown
+): Promise<unknown> {
+	try {
+		const response = await fetch(`${apiBase()}/api/alerts${path}`, {
+			body: body === undefined ? undefined : JSON.stringify(body),
+			cache: "no-store",
+			credentials: "include",
+			headers:
+				body === undefined ? undefined : { "Content-Type": "application/json" },
+			method,
+			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+		});
+		if (!response.ok) {
+			return null;
+		}
+		return await response.json();
+	} catch {
+		return null;
+	}
+}
+
+export async function getMyAlerts(): Promise<MyAlerts | null> {
+	return readMyAlerts(await call("/me", "GET"));
+}
+
+export async function startTelegramLink(): Promise<TelegramLinkStart | null> {
+	const answer = await call("/telegram/link", "POST", {});
+	if (
+		isRecord(answer) &&
+		typeof answer.url === "string" &&
+		answer.url.startsWith("https://t.me/") &&
+		typeof answer.expiresAt === "string"
+	) {
+		return { expiresAt: answer.expiresAt, url: answer.url };
+	}
+	return null;
+}
+
+export async function unlinkTelegram(): Promise<MyAlerts | null> {
+	return readMyAlerts(await call("/telegram", "DELETE"));
+}
+
+export async function saveAlertTypes(
+	channel: "push" | "telegram",
+	types: Partial<Record<AlertType, boolean>>
+): Promise<MyAlerts | null> {
+	return readMyAlerts(await call(`/${channel}/types`, "PUT", { types }));
+}
+
+/** True when this browser can get push alerts at all. */
+export function pushSupported(): boolean {
+	return (
+		typeof window !== "undefined" &&
+		"serviceWorker" in navigator &&
+		"PushManager" in window &&
+		"Notification" in window
+	);
+}
+
+/** The VAPID key as PushManager.subscribe takes it. */
+export function applicationServerKey(
+	base64url: string
+): Uint8Array<ArrayBuffer> {
+	const base64 = base64url.replaceAll("-", "+").replaceAll("_", "/");
+	const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+	const raw = atob(padded);
+	const bytes = new Uint8Array(new ArrayBuffer(raw.length));
+	for (let index = 0; index < raw.length; index += 1) {
+		bytes[index] = raw.charCodeAt(index);
+	}
+	return bytes;
+}
+
+async function workerRegistration(): Promise<ServiceWorkerRegistration> {
+	const existing = await navigator.serviceWorker.getRegistration("/");
+	if (existing) {
+		return existing;
+	}
+	await navigator.serviceWorker.register(
+		serviceWorkerUrl(process.env.NEXT_PUBLIC_SERVER_URL),
+		{ scope: "/", updateViaCache: "none" }
+	);
+	return await navigator.serviceWorker.ready;
+}
+
+/** This browser's subscription, if it has one. */
+export async function currentPushSubscription(): Promise<PushSubscription | null> {
+	if (!pushSupported()) {
+		return null;
+	}
+	try {
+		const registration = await navigator.serviceWorker.getRegistration("/");
+		return (await registration?.pushManager.getSubscription()) ?? null;
+	} catch {
+		return null;
+	}
+}
+
+export type PushTurnOn =
+	| { alerts: MyAlerts; ok: true }
+	| { ok: false; reason: "denied" | "failed" };
+
+/**
+ * Asks for permission, then subscribes this browser and tells the server.
+ * Call it only from a click: browsers refuse a prompt that was not asked for.
+ */
+export async function turnOnPush(publicKey: string): Promise<PushTurnOn> {
+	try {
+		const permission = await Notification.requestPermission();
+		if (permission !== "granted") {
+			return { ok: false, reason: "denied" };
+		}
+		const registration = await workerRegistration();
+		const subscription =
+			(await registration.pushManager.getSubscription()) ??
+			(await registration.pushManager.subscribe({
+				applicationServerKey: applicationServerKey(publicKey),
+				userVisibleOnly: true,
+			}));
+		const alerts = readMyAlerts(
+			await call("/push/subscriptions", "POST", subscription.toJSON())
+		);
+		return alerts ? { alerts, ok: true } : { ok: false, reason: "failed" };
+	} catch {
+		return { ok: false, reason: "failed" };
+	}
+}
+
+/** Unsubscribes this browser and forgets it on the server. */
+export async function turnOffPush(): Promise<MyAlerts | null> {
+	const subscription = await currentPushSubscription();
+	if (!subscription) {
+		return await getMyAlerts();
+	}
+	const { endpoint } = subscription;
+	await subscription.unsubscribe().catch(() => false);
+	return readMyAlerts(
+		await call("/push/subscriptions", "DELETE", { endpoint })
+	);
+}
+
+/**
+ * On sign-out: this browser stops getting the member's alerts. Quick and
+ * quiet, so sign-out never waits on it for long.
+ */
+export async function dropPushOnSignOut(): Promise<void> {
+	const subscription = await currentPushSubscription();
+	if (!subscription) {
+		return;
+	}
+	const { endpoint } = subscription;
+	await subscription.unsubscribe().catch(() => false);
+	try {
+		await fetch(`${apiBase()}/api/alerts/push/subscriptions`, {
+			body: JSON.stringify({ endpoint }),
+			credentials: "include",
+			headers: { "Content-Type": "application/json" },
+			method: "DELETE",
+			signal: AbortSignal.timeout(SIGN_OUT_TIMEOUT_MS),
+		});
+	} catch {
+		// The push service drops the endpoint; the server forgets it on the next send.
+	}
+}
