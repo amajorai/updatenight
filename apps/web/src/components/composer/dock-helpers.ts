@@ -1,14 +1,62 @@
 "use client";
 
 import type { ShowcaseProject } from "@updatenight/types";
-import { useEffect, useState } from "react";
+import type { FocusEvent, RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiGet } from "@/src/lib/api";
-import type { DockPlace } from "./composer-model";
+import { KEYBOARD_MIN_INSET, keyboardInset } from "../community/reply-float";
+import type { DockMode, DockPlace } from "./composer-model";
 import type { ComposerContextValue } from "./composer-store";
 
 /** How long to wait for the editor, which loads after the page. */
 const FOCUS_TRIES = 40;
 export const FOCUS_WAIT_MS = 75;
+/** How long after a press inside the dock a lost focus counts as that press. */
+const PRESS_WAIT_MS = 400;
+/** The open dock never gets shorter than this for the keyboard: tabs, a line and Post. */
+const KEYBOARD_CAP_MIN = 220;
+/** Room kept free above the open dock while the keyboard is up. */
+const KEYBOARD_CAP_GAP = 16;
+
+/**
+ * The tallest the open dock may be while the on-screen keyboard is up: half
+ * the room left above the keyboard, so the box and Post stay in view (a phone
+ * that does not shrink the page for its keyboard keeps `dvh` at the full
+ * screen). Null with no keyboard up, for the stylesheet's half-screen cap.
+ */
+export function useKeyboardCap(): number | null {
+	const [cap, setCap] = useState<number | null>(null);
+	useEffect(() => {
+		const viewport = window.visualViewport;
+		if (!viewport) {
+			return;
+		}
+		const read = () => {
+			const covered = keyboardInset({
+				layoutHeight: window.innerHeight,
+				viewportHeight: viewport.height,
+				viewportOffsetTop: viewport.offsetTop,
+			});
+			const room = viewport.height;
+			setCap(
+				covered >= KEYBOARD_MIN_INSET
+					? Math.min(
+							room - KEYBOARD_CAP_GAP,
+							Math.max(KEYBOARD_CAP_MIN, Math.round(room / 2))
+						)
+					: null
+			);
+		};
+		read();
+		viewport.addEventListener("resize", read);
+		viewport.addEventListener("scroll", read);
+		return () => {
+			viewport.removeEventListener("resize", read);
+			viewport.removeEventListener("scroll", read);
+		};
+	}, []);
+	return cap;
+}
 
 /**
  * Puts the cursor in the dock's box, at the end of its words, once it is
@@ -75,5 +123,89 @@ export function composerContextOf(place: DockPlace): ComposerContextValue {
 		postId,
 		threadId: postId,
 		title: place.kind === "item" ? place.label : null,
+	};
+}
+
+/** Nothing written, searched for or being sent: the dock may fold. */
+export function isIdle({
+	form,
+	mode,
+	query,
+}: {
+	form: { saving: boolean; started: boolean };
+	mode: DockMode;
+	query: string;
+}): boolean {
+	return mode === "search"
+		? query.trim() === ""
+		: !(form.started || form.saving);
+}
+
+/**
+ * What the dock does when the focus leaves it: `onLeave` every time, and
+ * `onFold` when it is idle, so it goes back to the short pill. Checked a
+ * moment later: switching tabs swaps the box, and the focus is on its way to
+ * the new one.
+ */
+export function useLeaveDock({
+	box,
+	choosing,
+	folds,
+	idle,
+	onFold,
+	onLeave,
+}: {
+	box: RefObject<HTMLDivElement | null>;
+	/** The list of choices open outside the dock, if any. */
+	choosing: RefObject<string | null>;
+	/** Whether this dock grows and folds; a visitor's dock does not. */
+	folds: boolean;
+	idle: boolean;
+	onFold: () => void;
+	onLeave: () => void;
+}) {
+	const latest = useRef({ folds, idle, onFold, onLeave });
+	latest.current = { folds, idle, onFold, onLeave };
+	// The last press inside the dock, to tell a press on its own surface from
+	// the focus going elsewhere.
+	const pressedAt = useRef(Number.NEGATIVE_INFINITY);
+
+	function onBlur(event: FocusEvent<HTMLDivElement>) {
+		const to = event.relatedTarget;
+		if (to instanceof Node && event.currentTarget.contains(to)) {
+			return;
+		}
+		const from = event.target;
+		window.setTimeout(() => {
+			const dock = box.current;
+			// Still inside, or in a list of choices that sits outside the dock.
+			if (
+				!dock ||
+				dock.contains(document.activeElement) ||
+				choosing.current !== null
+			) {
+				return;
+			}
+			// A press on the dock's own surface, between its controls: the
+			// cursor goes back to the box.
+			const { folds } = latest.current;
+			if (folds && performance.now() - pressedAt.current < PRESS_WAIT_MS) {
+				focusField(dock);
+				return;
+			}
+			latest.current.onLeave();
+			// Not when the pill or an old editor was taken away with the focus
+			// in it: then nobody left.
+			if (folds && from.isConnected && latest.current.idle) {
+				latest.current.onFold();
+			}
+		}, FOCUS_WAIT_MS * 2);
+	}
+
+	return {
+		onBlur,
+		onPointerDownCapture: () => {
+			pressedAt.current = performance.now();
+		},
 	};
 }

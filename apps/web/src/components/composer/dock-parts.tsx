@@ -12,6 +12,7 @@ import { modePanelId } from "./mode-row";
 /** The dock's surface: a soft shadow, no ring and no border. */
 export const SURFACE =
 	"bg-popover text-popover-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] dark:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.7)]";
+/** A visitor's dock, which does not change size, only eases its corners. */
 export const EASE =
 	"transition-[border-radius,box-shadow] duration-180 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none";
 export const SOLID_BUTTON =
@@ -57,8 +58,9 @@ export function ReplyChip({
 
 /**
  * The dock at rest: one pill that opens it. A signed-in person sees their
- * picture and the prompt, or the first words of their draft; a visitor sees
- * the prompt and Sign in.
+ * picture and the prompt, or the first words of their draft, only as long as
+ * its words; the surface around it is the dock's shell, which grows into the
+ * editor. A visitor sees a full-width pill with the prompt and Sign in.
  */
 export function RestingPill({
 	draftLine,
@@ -108,11 +110,7 @@ export function RestingPill({
 	return (
 		<button
 			aria-label={mode === "search" ? SEARCH_PROMPT : prompt}
-			className={cn(
-				SURFACE,
-				EASE,
-				"flex h-12 w-full items-center gap-2.5 rounded-full pr-2.5 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-13"
-			)}
+			className="flex h-12 w-full items-center gap-2.5 rounded-full pr-2.5 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:h-13"
 			onClick={onOpen}
 			ref={pillRef}
 			type="button"
