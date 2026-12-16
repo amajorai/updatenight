@@ -1,11 +1,11 @@
 ---
 title: Installation
-description: Install the updatenight-mcp binary on macOS, Linux, or Windows using cargo-binstall, a pre-built binary, or building from source.
+description: Connect to the hosted Update Night MCP server with no install, or run the local updatenight-mcp binary on macOS, Linux, or Windows.
 ---
 
 Connect to the hosted MCP server without installing anything, or install the local stdio binary `updatenight-mcp`.
 
-## Hosted HTTP server
+## Hosted HTTP server (recommended)
 
 Add this Streamable HTTP endpoint in your MCP client's server settings:
 
@@ -20,42 +20,14 @@ The hosted read-only catalog tools do not require device login. Follow your host
 Choose one of the install methods below to run the local binary. Local stdio uses device authorization for semantic search.
 
 <Callout type="info">
-After installing, run `which updatenight-mcp` (Linux/macOS) or `where updatenight-mcp` (Windows) to get the full binary path. You will need this path when configuring your AI host.
+`updatenight-mcp` is not on crates.io or npm yet, so `cargo install updatenight-mcp`, `cargo binstall updatenight-mcp` and `npx` do not work. Use one of the two methods below.
 </Callout>
 
-## Method 1 — cargo-binstall (Recommended)
+## Method 1: Download a binary
 
-`cargo-binstall` downloads and installs a pre-built binary automatically. It is the fastest option if you already have Rust installed.
+Download a pre-built binary from the [updatenight-mcp releases](https://github.com/amajorai/updatenight-mcp/releases) on GitHub.
 
-<Steps>
-  <Step>
-    Install `cargo-binstall` if you don't have it:
-
-    ```sh
-    cargo install cargo-binstall
-    ```
-  </Step>
-  <Step>
-    Install `updatenight-mcp`:
-
-    ```sh
-    cargo binstall updatenight-mcp
-    ```
-  </Step>
-  <Step>
-    Verify the install:
-
-    ```sh
-    updatenight-mcp --version
-    ```
-  </Step>
-</Steps>
-
-## Method 2 — Download Binary from GitHub Releases
-
-Download a pre-built binary directly from [GitHub Releases](https://github.com/amajorai/updatenight/releases?q=mcp-v).
-
-### Available Binaries
+### Available binaries
 
 | Platform | File |
 |----------|------|
@@ -67,18 +39,13 @@ Download a pre-built binary directly from [GitHub Releases](https://github.com/a
 
 <Tabs items={["macOS / Linux", "Windows"]}>
   <Tab value="macOS / Linux">
-    Replace `<target>` with the appropriate identifier for your platform (e.g. `aarch64-apple-darwin`):
+    Replace `<target>` with the identifier for your platform (for example `aarch64-apple-darwin`):
 
     ```sh
-    curl -fsSL https://github.com/amajorai/updatenight/releases/latest/download/updatenight-mcp-<target>.tar.gz \
+    curl -fsSL https://github.com/amajorai/updatenight-mcp/releases/latest/download/updatenight-mcp-<target>.tar.gz \
       | tar xz -C /tmp
     sudo mv /tmp/updatenight-mcp /usr/local/bin/updatenight-mcp
-    ```
-
-    Make the binary executable if needed:
-
-    ```sh
-    chmod +x /usr/local/bin/updatenight-mcp
+    sudo chmod +x /usr/local/bin/updatenight-mcp
     ```
 
     On macOS, you may need to remove the quarantine attribute after downloading:
@@ -92,7 +59,7 @@ Download a pre-built binary directly from [GitHub Releases](https://github.com/a
 
     ```powershell
     $target = "x86_64-pc-windows-msvc"
-    $url = "https://github.com/amajorai/updatenight/releases/latest/download/updatenight-mcp-$target.zip"
+    $url = "https://github.com/amajorai/updatenight-mcp/releases/latest/download/updatenight-mcp-$target.zip"
     Invoke-WebRequest $url -OutFile "$env:TEMP\updatenight-mcp.zip"
     Expand-Archive "$env:TEMP\updatenight-mcp.zip" -DestinationPath "$env:TEMP\updatenight-mcp-bin"
     Move-Item "$env:TEMP\updatenight-mcp-bin\updatenight-mcp.exe" "C:\Windows\System32\updatenight-mcp.exe"
@@ -100,16 +67,35 @@ Download a pre-built binary directly from [GitHub Releases](https://github.com/a
   </Tab>
 </Tabs>
 
-## Method 3 — Build from Source
+<Callout type="warn">
+The current release (v0.1.0) still points at an old API address. Until the next release, set `UPDATENIGHT_API_URL` to `https://api.updatenight.com`, in your terminal and in your host's server config:
 
-Build the binary yourself using the Rust toolchain. Requires [Rust](https://rustup.rs) 1.75 or later.
+```json
+{
+  "mcpServers": {
+    "updatenight": {
+      "command": "/usr/local/bin/updatenight-mcp",
+      "env": {
+        "UPDATENIGHT_API_URL": "https://api.updatenight.com"
+      }
+    }
+  }
+}
+```
+
+A binary built from source (Method 2) already uses this address.
+</Callout>
+
+## Method 2: Build from source
+
+Build the binary yourself with the current stable [Rust](https://rustup.rs) toolchain.
 
 <Steps>
   <Step>
     Clone the repository:
 
     ```sh
-    git clone https://github.com/amajorai/updatenight
+    git clone --depth 1 https://github.com/amajorai/updatenight
     cd updatenight/apps/mcp
     ```
   </Step>
@@ -138,9 +124,19 @@ Build the binary yourself using the Rust toolchain. Requires [Rust](https://rust
   </Step>
 </Steps>
 
-## Find the Binary Path
+## Check the install
 
-After installing with any method, look up the full binary path — you will need it when configuring your AI host:
+Run the binary once in a terminal (with `UPDATENIGHT_API_URL` set if you use the v0.1.0 release):
+
+```sh
+updatenight-mcp
+```
+
+It prints a sign-in link and a code. Open the link and approve the code to sign in. The binary saves the token and then waits for an MCP host on stdio; press `Ctrl+C` to stop it. Your host starts it from then on.
+
+## Find the binary path
+
+Look up the full binary path. You need it when you configure your AI host:
 
 ```sh
 which updatenight-mcp        # Linux/macOS

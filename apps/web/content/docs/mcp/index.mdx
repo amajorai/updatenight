@@ -45,29 +45,18 @@ The server works with any MCP-compatible AI assistant:
 
 ## Quick Install
 
-For a remote connection, configure your MCP client with this URL:
+The fastest way needs no install and no key. Add this URL to your MCP client:
 
 ~~~text
 https://api.updatenight.com/mcp
 ~~~
 
-For a local stdio connection, install with `cargo-binstall`, which downloads a pre-built binary:
-
-```sh
-cargo binstall updatenight-mcp
-```
-
-Then find the binary path to use in your host configuration:
-
-```sh
-which updatenight-mcp        # Linux/macOS
-where updatenight-mcp        # Windows
-```
+For a local stdio connection, download the `updatenight-mcp` binary for your platform from the [updatenight-mcp releases](https://github.com/amajorai/updatenight-mcp/releases), or build it from source. The binary is not on crates.io or npm yet. See [Installation](/docs/mcp/installation) for the steps.
 
 ## Next Steps
 
 <Cards>
-  <Card title="Installation" href="/docs/mcp/installation" description="All install methods: cargo-binstall, binary download, or build from source" />
+  <Card title="Installation" href="/docs/mcp/installation" description="Hosted URL, binary download, or build from source" />
   <Card title="Tools Reference" href="/docs/mcp/tools" description="Hosted and local tool parameters, file bundles, and selection UI" />
   <Card title="Authentication" href="/docs/mcp/authentication" description="How the device authorization flow works" />
   <Card title="Configuration" href="/docs/mcp/configuration" description="Environment variables and advanced options" />

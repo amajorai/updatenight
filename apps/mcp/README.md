@@ -6,15 +6,11 @@ MCP server for the Update Night catalog. Gives AI assistants tools to search and
 
 ## Install
 
-### Option 1 — cargo-binstall (pre-built binary, fastest)
+The hosted server needs no install and no key: add `https://api.updatenight.com/mcp` to your MCP client as a Streamable HTTP server.
 
-```sh
-cargo binstall updatenight-mcp
-```
+For the local stdio server, use one of the options below. `updatenight-mcp` is not on crates.io or npm yet, so `cargo install` and `cargo binstall` do not work.
 
-Installs the pre-built binary for your platform. Get `cargo-binstall` from [cargo-bins/cargo-binstall](https://github.com/cargo-bins/cargo-binstall) if you don't have it.
-
-### Option 2 — Download binary
+### Option 1: Download a binary
 
 Go to [Releases](https://github.com/amajorai/updatenight-mcp/releases) and grab the archive for your platform:
 
@@ -46,11 +42,13 @@ Expand-Archive "$env:TEMP\updatenight-mcp.zip" -DestinationPath "$env:TEMP\updat
 Move-Item "$env:TEMP\updatenight-mcp-bin\updatenight-mcp.exe" "C:\Windows\System32\updatenight-mcp.exe"
 ```
 
-### Option 3 — Build from source
+The v0.1.0 release still points at an old API address. Until the next release, set `UPDATENIGHT_API_URL=https://api.updatenight.com` in your terminal and in your host's server config (`"env": { "UPDATENIGHT_API_URL": "https://api.updatenight.com" }`). A build from source already uses it.
+
+### Option 2: Build from source
 
 ```sh
-git clone https://github.com/amajorai/updatenight-mcp
-cd updatenight-mcp
+git clone --depth 1 https://github.com/amajorai/updatenight
+cd updatenight/apps/mcp
 cargo build --release
 # binary at target/release/updatenight-mcp (or .exe on Windows)
 sudo mv target/release/updatenight-mcp /usr/local/bin/updatenight-mcp
@@ -58,11 +56,7 @@ sudo mv target/release/updatenight-mcp /usr/local/bin/updatenight-mcp
 
 ## Updating
 
-Re-run whichever install method you used. For `cargo-binstall`:
-
-```sh
-cargo binstall updatenight-mcp
-```
+Download the latest release again, or pull and rebuild from source.
 
 ## Tools
 

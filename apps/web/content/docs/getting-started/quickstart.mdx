@@ -106,17 +106,21 @@ A terminal UI and scriptable commands. Browse the catalog, search, read news and
 
 ## MCP Server
 
-Gives your AI assistant (Claude, Cursor, Windsurf, etc.) four tools to search and explore the Update Night catalog.
+Gives your AI assistant (Claude, Cursor, Windsurf, etc.) tools to search and explore the Update Night catalog.
 
 <Steps>
   <Step>
     **Install the binary**
 
+    Download the binary for your platform from the [updatenight-mcp releases](https://github.com/amajorai/updatenight-mcp/releases), or build it from source. On Linux x86_64:
+
     ```sh
-    cargo binstall updatenight-mcp
+    curl -fsSL https://github.com/amajorai/updatenight-mcp/releases/latest/download/updatenight-mcp-x86_64-unknown-linux-gnu.tar.gz \
+      | tar xz -C /tmp
+    sudo mv /tmp/updatenight-mcp /usr/local/bin/updatenight-mcp
     ```
 
-    Or download from [GitHub Releases](https://github.com/amajorai/updatenight/releases?q=mcp-v). See the [MCP docs](/docs/mcp) for platform-specific binary download instructions.
+    The v0.1.0 release needs `"env": { "UPDATENIGHT_API_URL": "https://api.updatenight.com" }` in the host config below. See [MCP installation](/docs/mcp/installation) for other platforms, the build from source, and the hosted URL that needs no install.
   </Step>
   <Step>
     **Add to your AI host**
