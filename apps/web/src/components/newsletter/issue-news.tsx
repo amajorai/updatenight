@@ -1,6 +1,7 @@
 import type { IssueNewsPick } from "@updatenight/types/newsletter";
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import { cn } from "@updatenight/ui/lib/utils";
+import { MetaParts } from "@/src/components/meta-parts";
 import { OutletPicture, outletName } from "@/src/components/news/outlet-link";
 import { withRef } from "@/src/lib/news";
 import { storyDateLabel } from "./issue-format";
@@ -79,18 +80,17 @@ function NewsItem({
 					</p>
 				)}
 				<p className="mt-3 flex min-w-0 items-center gap-1.5 text-[12.5px] text-foreground/50">
-					<OutletPicture
-						className="size-3.5 shrink-0 rounded-sm"
-						size={14}
-						story={story}
-					/>
-					<span className="truncate">{outletName(story)}</span>
-					{day && (
-						<>
-							<span aria-hidden="true">·</span>
-							<span className="shrink-0">{day}</span>
-						</>
-					)}
+					<MetaParts>
+						<span className="flex min-w-0 items-center gap-1.5">
+							<OutletPicture
+								className="size-3.5 shrink-0 rounded-sm"
+								size={14}
+								story={story}
+							/>
+							<span className="truncate">{outletName(story)}</span>
+						</span>
+						{day && <span className="shrink-0">{day}</span>}
+					</MetaParts>
 				</p>
 			</div>
 		</li>

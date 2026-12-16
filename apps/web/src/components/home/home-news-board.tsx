@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MetaParts } from "@/src/components/meta-parts";
 import { OutletLink } from "@/src/components/news/outlet-link";
 import type { NewsItemData } from "@/src/components/news-item";
 import { TimeAgo } from "@/src/components/time-ago";
@@ -48,13 +49,14 @@ export function HomeNewsBoard({ news }: { news: NewsItemData[] }) {
 								<span className="sr-only"> (opens in a new tab)</span>
 							</a>
 							<span className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-foreground/45">
-								<OutletLink
-									className="gap-1.5"
-									icon={{ className: "size-3.5 rounded-sm", size: 14 }}
-									story={item}
-								/>
-								<span aria-hidden="true">·</span>
-								<TimeAgo value={item.postedAt} />
+								<MetaParts>
+									<OutletLink
+										className="gap-1.5"
+										icon={{ className: "size-3.5 rounded-sm", size: 14 }}
+										story={item}
+									/>
+									<TimeAgo value={item.postedAt} />
+								</MetaParts>
 							</span>
 						</span>
 					</li>

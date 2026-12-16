@@ -3,7 +3,8 @@ import type { ItemOrigin } from "@updatenight/types/origin";
 import { CARD_PICTURE } from "@updatenight/ui/components/entry-card";
 import { cn } from "@updatenight/ui/lib/utils";
 import Image from "next/image";
-import { OriginMark } from "@/src/components/origin-mark";
+import { MetaParts } from "@/src/components/meta-parts";
+import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
 import { TimeAgo } from "@/src/components/time-ago";
 import { storyMedia } from "@/src/lib/media";
 import { NEWS_CATEGORY_LABELS, withRef } from "@/src/lib/news";
@@ -89,19 +90,15 @@ function StoryMeta({
 				className
 			)}
 		>
-			<OutletLink
-				className="gap-1.5"
-				icon={{ className: "size-3.5 shrink-0 rounded-sm", size: 14 }}
-				story={story}
-			/>
-			<span aria-hidden="true">·</span>
-			<TimeAgo value={story.postedAt} />
-			{story.origin === "curated" && (
-				<>
-					<span aria-hidden="true">·</span>
-					<OriginMark origin={story.origin} />
-				</>
-			)}
+			<MetaParts>
+				<OutletLink
+					className="gap-1.5"
+					icon={{ className: "size-3.5 shrink-0 rounded-sm", size: 14 }}
+					story={story}
+				/>
+				<TimeAgo value={story.postedAt} />
+				{curatedOrigin(story.origin) && <OriginMark origin={story.origin} />}
+			</MetaParts>
 		</p>
 	);
 }

@@ -8,10 +8,11 @@ import { AttachmentCarousel } from "@/src/components/community/attachment-carous
 import { ItemActions } from "@/src/components/community/item-actions";
 import { ItemReplies } from "@/src/components/community/thread/item-replies";
 import { JsonLd } from "@/src/components/json-ld";
+import { MetaParts } from "@/src/components/meta-parts";
 import { NetworkLayout } from "@/src/components/network-layout";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { OutletLink, outletName } from "@/src/components/news/outlet-link";
-import { OriginMark } from "@/src/components/origin-mark";
+import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
 import { TimeAgo } from "@/src/components/time-ago";
 import { ContentViewTracker } from "@/src/components/view-tracker";
 import { isNotFoundError } from "@/src/lib/api-error";
@@ -129,33 +130,22 @@ export default async function NewsStoryPage({
 						<span aria-hidden="true" className="text-foreground/30">
 							/
 						</span>
-						<OutletLink
-							className="min-w-0 gap-1.5 font-medium text-foreground"
-							icon={{ className: "rounded-[5px]", size: 18 }}
-							story={story}
-						/>
-						<span aria-hidden="true" className="text-foreground/30">
-							·
-						</span>
-						<TimeAgo className="shrink-0" value={story.postedAt} />
-						{story.origin && (
-							<>
-								<span aria-hidden="true" className="text-foreground/30">
-									·
-								</span>
+						<MetaParts separatorClassName="text-foreground/30">
+							<OutletLink
+								className="min-w-0 gap-1.5 font-medium text-foreground"
+								icon={{ className: "rounded-[5px]", size: 18 }}
+								story={story}
+							/>
+							<TimeAgo className="shrink-0" value={story.postedAt} />
+							{curatedOrigin(story.origin) && (
 								<OriginMark origin={story.origin} />
-							</>
-						)}
-						{views > 0 && (
-							<>
-								<span aria-hidden="true" className="text-foreground/30">
-									·
-								</span>
+							)}
+							{views > 0 && (
 								<span className="shrink-0 tabular-nums">
 									{compactCount(views)} {views === 1 ? "view" : "views"}
 								</span>
-							</>
-						)}
+							)}
+						</MetaParts>
 					</p>
 				</div>
 				<h1 className="mt-2 text-pretty font-semibold text-[26px] text-foreground leading-[1.2] tracking-[-0.01em] sm:text-[30px]">

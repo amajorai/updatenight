@@ -1,4 +1,5 @@
 import { cn } from "@updatenight/ui/lib/utils";
+import { MetaParts } from "@/src/components/meta-parts";
 import {
 	OutletLink,
 	type StorySource,
@@ -66,9 +67,10 @@ export function NewsItem({
 				</p>
 			)}
 			<p className="mt-auto flex min-w-0 items-center gap-1.5 pt-0.5 text-muted-foreground text-xs">
-				<OutletLink story={item} />
-				<span aria-hidden="true">·</span>
-				<TimeAgo className="tabular-nums" value={item.postedAt} />
+				<MetaParts>
+					<OutletLink story={item} />
+					<TimeAgo className="tabular-nums" value={item.postedAt} />
+				</MetaParts>
 			</p>
 		</article>
 	);
