@@ -1,10 +1,9 @@
 use rmcp::{
     handler::server::{tool::ToolCallContext, wrapper::Parameters},
     model::{
-        Annotated, Annotations, CallToolRequestParams, CallToolResult, Implementation,
-        ListResourcesResult, ListToolsResult, Meta, PaginatedRequestParams, RawResource,
-        ReadResourceRequestParams, ReadResourceResult, ResourceContents, ServerCapabilities,
-        ServerInfo, Tool,
+        CallToolRequestParams, CallToolResult, Implementation, ListResourcesResult,
+        ListToolsResult, Meta, PaginatedRequestParams, ReadResourceRequestParams,
+        ReadResourceResult, Resource, ResourceContents, ServerCapabilities, ServerInfo, Tool,
     },
     service::RequestContext,
     tool, tool_router, RoleServer, ServerHandler,
@@ -202,24 +201,14 @@ impl UpdateNightMcp {
 
 impl ServerHandler for UpdateNightMcp {
     fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            protocol_version: Default::default(),
-            capabilities: ServerCapabilities::builder()
+        ServerInfo::new(
+            ServerCapabilities::builder()
                 .enable_tools()
                 .enable_resources()
                 .build(),
-            server_info: Implementation {
-                name: "updatenight".into(),
-                version: "1.0.0".into(),
-                title: None,
-                description: None,
-                icons: None,
-                website_url: None,
-            },
-            instructions: Some(
-                "Search, browse, and install files from the Update Night catalog.".into(),
-            ),
-        }
+        )
+        .with_server_info(Implementation::new("updatenight", "1.0.0"))
+        .with_instructions("Search, browse, and install files from the Update Night catalog.")
     }
 
     fn get_tool(&self, name: &str) -> Option<Tool> {
@@ -262,19 +251,10 @@ impl ServerHandler for UpdateNightMcp {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListResourcesResult, rmcp::ErrorData> {
-        let resource = Annotated {
-            raw: RawResource {
-                uri: SEARCH_UI_URI.to_string(),
-                name: "Search Results UI".to_string(),
-                title: Some("Update Night Search".to_string()),
-                description: Some("Interactive catalog cards with selection controls".to_string()),
-                mime_type: Some("text/html;profile=mcp-app".to_string()),
-                size: None,
-                icons: None,
-                meta: None,
-            },
-            annotations: None::<Annotations>,
-        };
+        let resource = Resource::new(SEARCH_UI_URI, "Search Results UI")
+            .with_title("Update Night Search")
+            .with_description("Interactive catalog cards with selection controls")
+            .with_mime_type("text/html;profile=mcp-app");
 
         Ok(ListResourcesResult::with_all_items(vec![resource]))
     }
@@ -291,13 +271,10 @@ impl ServerHandler for UpdateNightMcp {
             ));
         }
 
-        Ok(ReadResourceResult {
-            contents: vec![ResourceContents::TextResourceContents {
-                uri: SEARCH_UI_URI.to_string(),
-                mime_type: Some("text/html;profile=mcp-app".to_string()),
-                text: SEARCH_UI_HTML.to_string(),
-                meta: None,
-            }],
-        })
+        Ok(ReadResourceResult::new(vec![ResourceContents::text(
+            SEARCH_UI_HTML,
+            SEARCH_UI_URI,
+        )
+        .with_mime_type("text/html;profile=mcp-app")]))
     }
 }

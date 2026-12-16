@@ -19,21 +19,16 @@ async fn call_tool(
     name: &'static str,
     arguments: Value,
 ) -> CallToolResult {
-    peer.call_tool(CallToolRequestParams {
-        meta: None,
-        name: name.into(),
-        arguments: Some(tool_arguments(arguments)),
-        task: None,
-    })
-    .await
-    .expect("MCP tool call succeeds")
+    peer.call_tool(CallToolRequestParams::new(name).with_arguments(tool_arguments(arguments)))
+        .await
+        .expect("MCP tool call succeeds")
 }
 
 fn text_content(result: CallToolResult) -> String {
     result
         .content
         .first()
-        .and_then(|content| content.raw.as_text())
+        .and_then(|content| content.as_text())
         .map(|content| content.text.clone())
         .expect("tool returns text content")
 }

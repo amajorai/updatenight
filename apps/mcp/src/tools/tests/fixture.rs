@@ -156,7 +156,7 @@ fn fixture_response(request: &FixtureRequest) -> (u16, String) {
         let url = reqwest::Url::parse(&format!("http://fixture{}", request.target))
             .expect("entry request target is a URL");
         let query = url.query_pairs().collect::<BTreeMap<_, _>>();
-        if query.get("q").is_some() {
+        if query.contains_key("q") {
             return (
                 200,
                 json!({
