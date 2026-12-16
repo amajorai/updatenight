@@ -9,7 +9,7 @@ const PLATFORM_WORDS =
 	"x|twitter|linkedin|youtube|github|medium|reddit|bluesky|threads|substack|instagram|tiktok|hugging face";
 const NAME_SUFFIXES = [
 	new RegExp(` on (${PLATFORM_WORDS})$`, "i"),
-	/ via .+$/i,
+	/ via [\s\S]+$/i,
 	/ ?\([^()]*\)$/,
 ];
 /**
