@@ -34,10 +34,10 @@ function trackedLinks(slug: string, pixel = true) {
 
 function decode(value: string): string {
 	return value
-		.replaceAll("&amp;", "&")
 		.replaceAll("&quot;", '"')
 		.replaceAll("&#x27;", "'")
-		.replaceAll("&#39;", "'");
+		.replaceAll("&#39;", "'")
+		.replaceAll("&amp;", "&");
 }
 
 function hrefs(html: string): string[] {

@@ -438,7 +438,7 @@ export function normalizeCategories(inputs: readonly string[]): {
 }
 
 const TAG_INVALID_RE = /[^a-z0-9]+/g;
-const TAG_EDGES_RE = /^-+|-+$/g;
+const TAG_EDGES_RE = /^-|-$/g;
 
 /** Lower-case kebab-case tag, or an empty string when nothing is left. */
 export function toTag(value: string): string {

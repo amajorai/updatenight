@@ -1,23 +1,33 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { env } from "@updatenight/env/server";
 
-const OG_IMAGE_RE1 =
-	/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i;
-const OG_IMAGE_RE2 =
-	/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i;
+const META_TAG_RE = /<meta\b[^<>]*>/gi;
+const OG_IMAGE_PROPERTY_RE = /\bproperty=["']og:image["']/i;
+const CONTENT_ATTR_RE = /\bcontent=["']([^"']+)["']/i;
 const URL_PROTO_RE = /^https?:\/\//;
 const URL_UNSAFE_RE = /[^a-z0-9]/gi;
 
-const README_IMG_RE = /!\[[^\]]*\]\(([^)\s"']+)/g;
+const README_IMG_RE = /!\[[^[\]]*\]\(([^)\s"']+)/g;
 const BADGE_HOST_RE =
 	/shields\.io|badgen\.net|img\.shields\.io|github\.com\/[^/]+\/[^/]+\/(?:workflows|actions\/workflows|badge)/i;
 const JUNK_PATH_RE = /(?:^|\/)(?:logo|icon|avatar|badge|favicon)[^/]*$/i;
 const SVG_EXT_RE = /\.svg(?:[?#].*)?$/i;
 
-function parseOgImage(html: string, pageUrl: string): string | undefined {
-	const match = html.match(OG_IMAGE_RE1) ?? html.match(OG_IMAGE_RE2);
+/** The content of the first og:image meta tag, whatever the attribute order. */
+function ogImageContent(html: string): string | undefined {
+	for (const [tag] of html.matchAll(META_TAG_RE)) {
+		const content = OG_IMAGE_PROPERTY_RE.test(tag)
+			? CONTENT_ATTR_RE.exec(tag)?.[1]
+			: undefined;
+		if (content) {
+			return content;
+		}
+	}
+	return;
+}
 
-	const raw = match?.[1];
+function parseOgImage(html: string, pageUrl: string): string | undefined {
+	const raw = ogImageContent(html);
 	if (!raw) {
 		return;
 	}

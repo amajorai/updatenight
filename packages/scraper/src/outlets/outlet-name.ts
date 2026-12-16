@@ -8,9 +8,9 @@ import type { OutletPlatform, OutletRef } from "./outlet-key.ts";
 const PLATFORM_WORDS =
 	"x|twitter|linkedin|youtube|github|medium|reddit|bluesky|threads|substack|instagram|tiktok|hugging face";
 const NAME_SUFFIXES = [
-	new RegExp(`\\s+on\\s+(${PLATFORM_WORDS})$`, "i"),
-	/\s+via\s+.+$/i,
-	/\s*\([^()]*\)$/,
+	new RegExp(` on (${PLATFORM_WORDS})$`, "i"),
+	/ via .+$/i,
+	/ ?\([^()]*\)$/,
 ];
 /**
  * What a story calls its source when it only names the platform ("GitHub

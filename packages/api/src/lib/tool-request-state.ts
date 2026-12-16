@@ -20,7 +20,7 @@ export const REASON_MIN = 3;
 export const REASON_MAX = 300;
 const CATEGORY_MAX = 5;
 const TAG_MAX = 10;
-const DASHES = /\s*[–—]\s*/g;
+const DASHES = / ?[–—] ?/g;
 const SPACES = /\s+/g;
 
 /** One line of plain text: no em or en dashes, single spaces, clipped. */
@@ -28,7 +28,7 @@ export function cleanText(value: unknown, max: number): string {
 	if (typeof value !== "string") {
 		return "";
 	}
-	const text = value.replace(DASHES, ", ").replace(SPACES, " ").trim();
+	const text = value.replace(SPACES, " ").replace(DASHES, ", ").trim();
 	return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 

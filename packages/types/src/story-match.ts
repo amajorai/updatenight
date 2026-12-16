@@ -33,7 +33,7 @@ export const SAME_STORY_THRESHOLD = 0.75;
 const SUMMARY_CHARS = 280;
 const TITLE_WEIGHT = 2;
 const HOUR_MS = 3_600_000;
-const TRAILING_MARKS_RE = /[.'\u2019]+$/u;
+const TRAILING_MARKS = new Set([".", "'", "\u2019"]);
 const TOKEN_RE = /[\p{L}\p{N}][\p{L}\p{N}.+-]*[\p{L}\p{N}+]|[\p{L}\p{N}]/gu;
 
 const STOP_WORDS = new Set(
@@ -59,11 +59,19 @@ function stem(word: string): string {
 	return word;
 }
 
+function trimTrailingMarks(value: string): string {
+	let end = value.length;
+	while (end > 0 && TRAILING_MARKS.has(value.charAt(end - 1))) {
+		end--;
+	}
+	return value.slice(0, end);
+}
+
 /** Content words of a text, lower case, stemmed, stop words out. */
 export function storyWords(text: string): string[] {
 	const words: string[] = [];
 	for (const raw of text.toLowerCase().match(TOKEN_RE) ?? []) {
-		const bare = raw.replace(TRAILING_MARKS_RE, "");
+		const bare = trimTrailingMarks(raw);
 		const word = stem(bare);
 		if (word.length > 1 && !STOP_WORDS.has(word) && !STOP_WORDS.has(bare)) {
 			words.push(word);

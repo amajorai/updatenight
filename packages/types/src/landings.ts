@@ -43,7 +43,7 @@ export interface LandingCategory {
 	slug: string;
 }
 
-const SLUG_TRIM_RE = /^-+|-+$/g;
+const SLUG_TRIM_RE = /^-|-$/g;
 const SLUG_INVALID_RE = /[^a-z0-9]+/g;
 
 /**

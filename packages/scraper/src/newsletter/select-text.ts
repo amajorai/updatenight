@@ -5,7 +5,7 @@
  * too, so the writer and the tests read one list.
  */
 
-const TAG_RE = /<[^>]*>/g;
+const TAG_RE = /<[^<>]*>/g;
 const MD_IMAGE_RE = /!\[([^\]]*)\]\([^)]*\)/g;
 const MD_LINK_RE = /\[([^\]]+)\]\([^)]*\)/g;
 // Stars, tildes and backticks mark emphasis anywhere; underscores only

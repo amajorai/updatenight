@@ -33,11 +33,11 @@ export interface ParsedSitemap {
 function decodeXml(value: string): string {
 	const cdata = CDATA_RE.exec(value)?.[1];
 	return (cdata ?? value)
-		.replace(/&amp;/g, "&")
 		.replace(/&lt;/g, "<")
 		.replace(/&gt;/g, ">")
 		.replace(/&quot;/g, '"')
 		.replace(/&apos;/g, "'")
+		.replace(/&amp;/g, "&")
 		.trim();
 }
 

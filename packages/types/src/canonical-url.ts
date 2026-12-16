@@ -6,7 +6,7 @@
  */
 
 const URL_IN_TEXT_RE = /https?:\/\/[^\s<>"{}|\\^`[\]]+/gi;
-const TRAILING_PUNCTUATION_RE = /[.,;:!?'"*_~>]+$/;
+const TRAILING_PUNCTUATION = new Set(".,;:!?'\"*_~>");
 const WWW_RE = /^www\./;
 const TRAILING_DOT_RE = /\.$/;
 const TRAILING_SLASHES_RE = /\/+$/;
@@ -200,8 +200,16 @@ export function skipReasonForUrl(canonical: string): SkipReason | null {
 	return null;
 }
 
+function trimTrailingPunctuation(value: string): string {
+	let end = value.length;
+	while (end > 0 && TRAILING_PUNCTUATION.has(value.charAt(end - 1))) {
+		end--;
+	}
+	return value.slice(0, end);
+}
+
 function trimUrlToken(raw: string): string {
-	let value = raw.replace(TRAILING_PUNCTUATION_RE, "");
+	let value = trimTrailingPunctuation(raw);
 	// A closing paren with no opening one belongs to the text around it,
 	// as in "(see https://example.com)" or a Markdown link.
 	while (value.endsWith(")")) {
@@ -210,7 +218,7 @@ function trimUrlToken(raw: string): string {
 		if (closes <= opens) {
 			break;
 		}
-		value = value.slice(0, -1).replace(TRAILING_PUNCTUATION_RE, "");
+		value = trimTrailingPunctuation(value.slice(0, -1));
 	}
 	return value;
 }

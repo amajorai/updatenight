@@ -14,7 +14,7 @@ const EM_DASH_RE = /\s*—\s*/g;
 const EN_DASH_SPACED_RE = /\s+–\s+/g;
 const EN_DASH_RE = /–/g;
 const SLUG_INVALID_RE = /[^a-z0-9]+/g;
-const SLUG_EDGES_RE = /^-+|-+$/g;
+const SLUG_EDGES_RE = /^-|-$/g;
 const HYPE_RE =
 	/\b(revolutionary|game[- ]chang(ing|er)|cutting[- ]edge|groundbreaking|supercharge[ds]?|unleash(es|ed)?|seamless(ly)?|next[- ]gen(eration)?|state[- ]of[- ]the[- ]art)\b/gi;
 

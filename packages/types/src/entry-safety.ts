@@ -78,7 +78,7 @@ const FIELD_INJECTION_RES: readonly RegExp[] = [
 ];
 
 const SPAM_RE =
-	/\b(online casinos?|casino bonus(es)?|online slots?|betting tips|sportsbook|porn|xxx|escorts?|viagra|cialis|payday loans?|forex signals?|crypto giveaway|airdrop claim|buy (instagram |tiktok |twitter |youtube )?(followers|likes|views)|click here|make money fast|earn \$?\d+ (per|a) (day|hour)|whatsapp\s*:?\s*\+?\d{6,}|contact (us )?on telegram)\b/i;
+	/\b(online casinos?|casino bonus(es)?|online slots?|betting tips|sportsbook|porn|xxx|escorts?|viagra|cialis|payday loans?|forex signals?|crypto giveaway|airdrop claim|buy (instagram |tiktok |twitter |youtube )?(followers|likes|views)|click here|make money fast|earn \$?\d+ (per|a) (day|hour)|whatsapp\s*(?::\s*)?\+?\d{6,}|contact (us )?on telegram)\b/i;
 
 function text(value: string | null | undefined): string {
 	return typeof value === "string" ? value.trim() : "";

@@ -1,6 +1,5 @@
 const GITHUB_ORG_RE = /^https?:\/\/github\.com\/([^/]+)/;
 const PROTOCOL_RE = /^https?:\/\//;
-const URL_PATH_RE = /\/.*$/;
 
 /**
  * True when the URL answers with an image. A site can answer /favicon.ico
@@ -38,7 +37,7 @@ export async function resolveBrandLogo(
 	}
 
 	// Strip protocol to get domain
-	const domain = brandWebsite.replace(PROTOCOL_RE, "").replace(URL_PATH_RE, "");
+	const domain = brandWebsite.replace(PROTOCOL_RE, "").split("/")[0] ?? "";
 
 	for (const path of ["/favicon.ico", "/apple-touch-icon.png"]) {
 		const url = `https://${domain}${path}`;

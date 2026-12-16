@@ -15,7 +15,7 @@ const COMPONENT_ANCHOR_RE = /<a\b[^>]*>[\s\S]*?<\/a>/gi;
 const ANCHOR_START_RE = /^<a\b[^>]*>/i;
 const ANCHOR_END_RE = /<\/a>$/i;
 const META_TAG_RE = /<meta\b[^>]*>/gi;
-const HTML_TAG_RE = /<[^>]+>/g;
+const HTML_TAG_RE = /<[^<>]+>/g;
 const HTML_WHITESPACE_RE = /\s+/g;
 
 export interface ComponentLibraryPageLink {
@@ -41,11 +41,11 @@ export interface ComponentPageMetadata {
 
 function decodeHtml(value: string): string {
 	return value
-		.replace(/&amp;/gi, "&")
 		.replace(/&quot;/gi, '"')
 		.replace(/&#39;|&apos;/gi, "'")
 		.replace(/&lt;/gi, "<")
-		.replace(/&gt;/gi, ">");
+		.replace(/&gt;/gi, ">")
+		.replace(/&amp;/gi, "&");
 }
 
 function getAttribute(tag: string, name: string): string | undefined {
@@ -64,9 +64,9 @@ function extractTagText(html: string, tagName: string): string | undefined {
 		"i"
 	).exec(html);
 	const text = match?.[1]
-		?.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-		.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-		.replace(/<[^>]+>/g, " ")
+		?.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, " ")
+		.replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, " ")
+		.replace(/<[^<>]+>/g, " ")
 		.replace(/\s+/g, " ")
 		.trim();
 	return text ? decodeHtml(text) : undefined;
