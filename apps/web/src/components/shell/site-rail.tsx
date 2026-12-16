@@ -253,7 +253,6 @@ export function SiteRail({
 	return (
 		<aside className={RAIL_ASIDE} data-site-rail="" ref={rail}>
 			<div className={RAIL_PANEL}>
-				<div aria-hidden="true" className="rail-backdrop" />
 				<Link
 					aria-label="Update Night home"
 					// The titan.tf rail's proportions: a mark of about two thirds of

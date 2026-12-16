@@ -9,30 +9,27 @@
  * every part derives from it, so nothing moves up or down between the two
  * states: only the words appear.
  *
+ * The rail has no fill of its own, open or closed: it sits on the page
+ * background, and where the open rail lies over the page the page shows
+ * through (as titantf/titan#652 asks of titan.tf). Only a row's own pill
+ * (`rail-row`) and the main action paint a shape.
+ *
  * `--rail-pad` (the gap to the screen edge) comes from the shell in
  * app/layout.tsx; the page column keeps clear of the same closed width.
  */
 @layer components {
 	.rail {
 		--rail-open: 0;
-		/* The open rail is 13rem of words wider, plus `--rail-fade`: the strip on
-		   its right where the backdrop fades out. Width and padding grow
-		   together, so the rows end before the fade, not in it. */
-		--rail-fade: 2.5rem;
-		width: calc(
-			var(--rail-pad, 1rem) +
-			4rem +
-			var(--rail-open) *
-			(13rem + var(--rail-fade))
-		);
-		padding-right: calc(1rem + var(--rail-open) * var(--rail-fade));
+		/* The open rail is 13rem of words wider. */
+		width: calc(var(--rail-pad, 1rem) + 4rem + var(--rail-open) * 13rem);
+		padding-right: 1rem;
 		padding-left: var(--rail-pad, 1rem);
 		overflow: clip;
 		/* Closing waits a moment, so a pointer that slips off does not snap it shut. */
 		transition-delay: calc((1 - var(--rail-open)) * 110ms);
 		transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 		transition-duration: 340ms;
-		transition-property: width, padding-right;
+		transition-property: width;
 	}
 	.rail:has(:focus-visible),
 	.rail:has([data-popup-open]) {
@@ -42,21 +39,6 @@
 		.rail:hover {
 			--rail-open: 1;
 		}
-	}
-
-	/* Page colour behind the open rail, fading out at its right edge: where the
-	   rail lies over the page, the words stay readable with no line or shadow. */
-	.rail-backdrop {
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		pointer-events: none;
-		background: var(--background);
-		mask-image: linear-gradient(
-			to right,
-			black calc(100% - 1rem - var(--rail-fade)),
-			transparent
-		);
 	}
 
 	/* Words (or any block) that only show in the open rail. Rows set `--i`,
