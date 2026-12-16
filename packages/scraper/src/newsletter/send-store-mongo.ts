@@ -249,6 +249,8 @@ async function claimDelivery(
 			sort: { _id: 1 },
 			new: true,
 			projection: { subscriberId: 1, to: 1, triedAt: 1 },
+			// Mongoose 9 refuses an update pipeline unless the query asks for one.
+			updatePipeline: true,
 		}
 	).lean<DeliveryRow | null>();
 	if (!row) {
@@ -391,7 +393,8 @@ export const mongoSendStore: SendStore = {
 						{ $set: { triedAt: { $min: ["$triedAt", "$claimedAt"] } } },
 						{ $unset: "claimedAt" },
 					]
-				: { $unset: { claimedAt: 1 } }
+				: { $unset: { claimedAt: 1 } },
+			{ updatePipeline: true }
 		);
 	},
 

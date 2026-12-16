@@ -16,8 +16,8 @@
     "@updatenight/env": "workspace:*",
     "@updatenight/types": "workspace:*",
     "dotenv": "catalog:",
-    "mongodb": "~6.20.0",
-    "mongoose": "8.24.11",
+    "mongodb": "~7.9.1",
+    "mongoose": "9.13.6",
     "pg": "^8.16.0",
     "zod": "catalog:"
   },
