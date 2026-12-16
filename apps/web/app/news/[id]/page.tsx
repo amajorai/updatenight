@@ -10,6 +10,7 @@ import { ItemReplies } from "@/src/components/community/thread/item-replies";
 import { JsonLd } from "@/src/components/json-ld";
 import { MetaParts } from "@/src/components/meta-parts";
 import { NetworkLayout } from "@/src/components/network-layout";
+import { GoogleFavoritesPrompt } from "@/src/components/news/google-favorites-prompt";
 import type { NewsStory } from "@/src/components/news/news-card";
 import { OutletLink, outletName } from "@/src/components/news/outlet-link";
 import { curatedOrigin, OriginMark } from "@/src/components/origin-mark";
@@ -214,6 +215,7 @@ export default async function NewsStoryPage({
 					share={newsShareSubject(story)}
 					type="news"
 				/>
+				<GoogleFavoritesPrompt className="mt-5" />
 			</article>
 			<ItemReplies
 				className="mt-8 border-border border-t pt-6"
