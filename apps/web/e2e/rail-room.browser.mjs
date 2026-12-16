@@ -1,0 +1,203 @@
+// The open left menu never lies over the page: the page gives way to it, at
+// every desktop width, at the top and over a scrolled feed, however the menu
+// was opened (#234). The menu has no fill, so any overlap reads as text on
+// text.
+//
+// Run: node --test --test-force-exit apps/web/e2e/rail-room.browser.mjs
+
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import {
+	pageForRole,
+	startBrowserFixture,
+	stopBrowserFixture,
+	webUrl,
+} from "./admin-workflows.fixture.mjs";
+import { resetMockState } from "./admin-workflows.mock-events.mjs";
+import { state } from "./admin-workflows.state.mjs";
+
+const WIDTHS = [1024, 1100, 1200, 1280, 1366, 1440, 1700, 1920];
+const CLOSED_MAX = 110;
+const OPEN_MIN = 200;
+/** Longer than the 340ms the menu takes, and its 110ms wait to close. */
+const SETTLE_MS = 700;
+const LONG_NAME = "Maximiliana Featherstonehaugh-Cholmondeley the Third";
+
+function seedFeed() {
+	resetMockState();
+	state.profile.name = LONG_NAME;
+	for (let at = 0; at < 24; at += 1) {
+		state.communityPosts.push({
+			author: { handle: "e2e-user", name: "E2E User" },
+			body: `Post ${at}. ${"Words that wrap when the column narrows. ".repeat(6)}`,
+			createdAt: new Date(Date.now() - at * 60_000).toISOString(),
+			id: `c0ffee0000000000000000${String(at).padStart(2, "0")}`,
+			likeCount: 0,
+			liked: false,
+			replyCount: 0,
+			replyToId: null,
+			rootId: null,
+			tags: [],
+			target: null,
+		});
+	}
+}
+
+/**
+ * Where the menu and the page are, and every page element that lies under
+ * something the menu shows. Decoration that takes no pointer does not count,
+ * and neither does the account menu, which has a surface of its own.
+ */
+function measure() {
+	const rail = document.querySelector("[data-site-rail]");
+	const main = rail.closest("main");
+	const railBox = rail.getBoundingClientRect();
+	const column = rail.nextElementSibling;
+	const covered = new Set();
+	for (const item of rail.querySelectorAll("a, button, img, svg, span")) {
+		const box = item.getBoundingClientRect();
+		const right = Math.min(box.right, railBox.right);
+		for (let x = box.left + 1; x < right; x += 8) {
+			for (let y = box.top + 1; y < box.bottom; y += 8) {
+				for (const under of document.elementsFromPoint(x, y)) {
+					if (
+						main.contains(under) &&
+						!(rail.contains(under) || under.contains(rail))
+					) {
+						covered.add(`${under.tagName} ${under.className}`);
+					}
+				}
+			}
+		}
+	}
+	const { left, width } = column.getBoundingClientRect();
+	return {
+		covered: [...covered],
+		left,
+		rail: railBox.width,
+		sideways: main.scrollWidth - main.clientWidth,
+		width,
+	};
+}
+
+/** Scrolls past this many posts, so the next one is the one being read. */
+function readFrom(past) {
+	window.readPost = document.querySelectorAll("main article")[past];
+	if (past > 0) {
+		window.readPost.scrollIntoView({ behavior: "instant", block: "start" });
+	}
+}
+
+/** How far down the screen the post being read is. */
+function readingPlace() {
+	return window.readPost.getBoundingClientRect().top;
+}
+
+async function openHome(contextOptions) {
+	const page = await pageForRole("user", contextOptions);
+	await page.goto(`${webUrl}/`, { waitUntil: "domcontentloaded" });
+	await page.waitForLoadState("networkidle");
+	await page.getByText("Post 0.").first().waitFor();
+	return page;
+}
+
+function assertClear(found, where) {
+	assert.ok(found.rail >= OPEN_MIN, `${where}: the menu did not open`);
+	assert.deepEqual(found.covered, [], `${where}: the menu covers the page`);
+	assert.ok(
+		found.left >= found.rail - 0.5,
+		`${where}: the page starts at ${found.left}, inside the ${found.rail}px menu`
+	);
+	assert.equal(found.sideways, 0, `${where}: the page scrolls sideways`);
+}
+
+describe("the page gives way to the open left menu", () => {
+	before(startBrowserFixture, { timeout: 180_000 });
+	after(stopBrowserFixture);
+
+	it("under the pointer, at every width, and the feed keeps its place", {
+		timeout: 240_000,
+	}, async () => {
+		seedFeed();
+		for (const width of WIDTHS) {
+			const page = await openHome({ viewport: { width, height: 900 } });
+			for (const past of [0, 8]) {
+				const where = `${width}px, ${past} posts down`;
+				await page.mouse.move(width / 2, 450);
+				await page.evaluate(readFrom, past);
+				await page.waitForTimeout(SETTLE_MS);
+				const closed = await page.evaluate(measure);
+				assert.ok(closed.rail <= CLOSED_MAX, `${where}: the menu is open`);
+				const place = await page.evaluate(readingPlace);
+
+				await page.mouse.move(40, 450);
+				await page.waitForTimeout(SETTLE_MS);
+				const open = await page.evaluate(measure);
+				assertClear(open, where);
+				if (closed.left >= open.rail) {
+					assert.equal(open.left, closed.left, `${where}: moved for nothing`);
+				}
+				if (past > 0) {
+					const moved = (await page.evaluate(readingPlace)) - place;
+					assert.ok(
+						Math.abs(moved) <= 2,
+						`${where}: the post being read moved ${moved}px`
+					);
+				}
+
+				await page.mouse.move(width / 2, 450);
+				await page.waitForTimeout(SETTLE_MS);
+				const again = await page.evaluate(measure);
+				assert.equal(again.left, closed.left, `${where}: did not come back`);
+				assert.equal(again.width, closed.width, `${where}: stayed narrow`);
+			}
+			await page.context().close();
+		}
+	});
+
+	it("with the keyboard in it, and a long name ends in the menu", {
+		timeout: 120_000,
+	}, async () => {
+		seedFeed();
+		const page = await openHome({ viewport: { width: 1100, height: 900 } });
+		await page.keyboard.press("Tab");
+		await page.waitForTimeout(SETTLE_MS);
+		assertClear(await page.evaluate(measure), "keyboard");
+		const chip = page.getByRole("button", { name: "Account menu" });
+		const name = chip.getByText(LONG_NAME);
+		const [nameBox, dots, rail] = await Promise.all([
+			name.boundingBox(),
+			chip.locator("svg").last().boundingBox(),
+			page.locator("[data-site-rail]").boundingBox(),
+		]);
+		assert.ok(nameBox.x + nameBox.width <= dots.x, "the name runs on");
+		assert.ok(dots.x + dots.width <= rail.x + rail.width, "the dots are out");
+		await page.context().close();
+	});
+
+	it("on a tablet with no hover: one tap opens a page or the account menu", {
+		timeout: 120_000,
+	}, async () => {
+		seedFeed();
+		const page = await openHome({
+			hasTouch: true,
+			isMobile: true,
+			viewport: { width: 1180, height: 820 },
+		});
+		await page.getByRole("button", { name: "Account menu" }).tap();
+		await page.getByRole("menuitem", { name: "Profile" }).waitFor();
+		await page.waitForTimeout(SETTLE_MS);
+		assertClear(await page.evaluate(measure), "account menu");
+		await page.keyboard.press("Escape");
+
+		const rail = page.locator("[data-site-rail]");
+		await rail.getByRole("link", { name: "News" }).tap();
+		await page.waitForURL("**/news");
+		await page.goBack();
+		await page.waitForURL(`${webUrl}/`);
+		await page.waitForTimeout(SETTLE_MS);
+		const back = await page.evaluate(measure);
+		assert.ok(back.rail <= CLOSED_MAX, "the menu stayed open after Back");
+		await page.context().close();
+	});
+});

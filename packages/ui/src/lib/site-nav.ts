@@ -216,13 +216,13 @@ export const RAIL_ACTION =
 	"flex h-12 w-fit max-w-full items-center overflow-hidden rounded-full bg-foreground font-semibold text-[17px] text-background outline-none transition-opacity duration-150 hover:opacity-85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /**
- * The rail's place in the page: a column as wide as the closed rail (the
- * icons and the gap to the screen edge, `--rail-pad`), sticky at the left
- * edge of the window from 1024px. The rail itself (RAIL_PANEL) lies in it and
- * opens over the page, so the page never moves when it does.
+ * The rail's place in the page: a column as wide as the rail is right now,
+ * closed or open (`rail-room`, apps/web/src/styles/rail.css), sticky at the
+ * left edge of the window from 1024px. The rail itself (RAIL_PANEL) fills it.
+ * When it opens, the page beside it gives way, so it never covers the page.
  */
 export const RAIL_ASIDE =
-	"sticky top-0 z-40 hidden h-[var(--rail-height,100svh)] w-[calc(var(--rail-pad,1rem)+4rem)] shrink-0 self-start lg:block";
+	"rail-room sticky top-0 z-40 hidden h-[var(--rail-height,100svh)] self-start lg:block";
 
 /**
  * The rail: icons at rest, and its words while the pointer or the keyboard is
@@ -233,7 +233,7 @@ export const RAIL_ASIDE =
  * the list has the room.
  */
 export const RAIL_PANEL =
-	"rail absolute inset-y-0 left-0 flex flex-col items-stretch pt-6 pb-6 [@media(min-height:940px)]:pt-12";
+	"rail absolute inset-0 flex flex-col items-stretch pt-6 pb-6 [@media(min-height:940px)]:pt-12";
 
 /**
  * The foot of the rail, where the account sits at the bottom edge. It takes

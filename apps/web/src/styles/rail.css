@@ -4,41 +4,77 @@
  *
  * At rest it is a column of icons at the left edge. It opens (widens and
  * fades its words in) while the pointer is over it, while something in it has
- * keyboard focus, or while its account menu is open. It opens over the page
- * and does not push it. The state is one number, `--rail-open` (0 or 1), and
- * every part derives from it, so nothing moves up or down between the two
- * states: only the words appear.
+ * keyboard focus, or while its account menu is open. The state is one number,
+ * `--rail-open` (0 or 1), and every part derives from it, so nothing in the
+ * rail moves up or down between the two states: only the words appear.
  *
- * The rail has no fill of its own, open or closed: it sits on the page
- * background, and where the open rail lies over the page the page shows
- * through (as titantf/titan#652 asks of titan.tf). Only a row's own pill
- * (`rail-row`) and the main action paint a shape.
+ * The rail has no fill of its own, open or closed (as titantf/titan#652 asks
+ * of titan.tf), so it never lies over the page: the page gives way to it.
+ * Only a row's own pill (`rail-row`) and the main action paint a shape.
  *
- * `--rail-pad` (the gap to the screen edge) comes from the shell in
- * app/layout.tsx; the page column keeps clear of the same closed width.
+ * The row in app/layout.tsx holds three boxes: the rail's place (`rail-room`),
+ * the page column, and an empty box on the right (`rail-balance`) that keeps
+ * the page in the middle of a wide window. The first is as wide as the rail is
+ * right now, and the last as wide as the first while there is room for it. So
+ * when the rail opens the page moves over by what is missing: not at all in a
+ * window with room for both, then out of the room on its right, and only then
+ * does it get narrower.
+ *
+ * Only these two boxes change; no style of the page's own boxes does. A
+ * browser holds the reader's place in a scrolled feed while posts get taller
+ * or shorter (scroll anchoring), but not when a box around them is restyled.
+ *
+ * `--rail-pad` (the gap to the screen edge) and `--page-max` (the widest the
+ * page column gets) come from the shell in app/layout.tsx.
  */
 @layer components {
-	.rail {
+	.rail-room,
+	.rail-balance {
 		--rail-open: 0;
-		/* The open rail is 13rem of words wider. */
-		width: calc(var(--rail-pad, 1rem) + 4rem + var(--rail-open) * 13rem);
-		padding-right: 1rem;
-		padding-left: var(--rail-pad, 1rem);
-		overflow: clip;
+		/* The open rail is 10.5rem of words wider: the longest row fits, and a
+		   long account name ends in an ellipsis. */
+		--rail-width: calc(
+			var(--rail-pad, 1rem) +
+			4rem +
+			var(--rail-open) *
+			10.5rem
+		);
+		flex: none;
 		/* Closing waits a moment, so a pointer that slips off does not snap it shut. */
 		transition-delay: calc((1 - var(--rail-open)) * 110ms);
 		transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 		transition-duration: 340ms;
 		transition-property: width;
 	}
-	.rail:has(:focus-visible),
-	.rail:has([data-popup-open]) {
+	.rail-room {
+		width: var(--rail-width);
+	}
+	.rail-balance {
+		width: clamp(
+			0px,
+			100% - var(--page-max) - var(--rail-width),
+			var(--rail-width)
+		);
+	}
+	.rail-room:has(:focus-visible),
+	.rail-room:has([data-popup-open]),
+	.rail-room:has(:focus-visible) ~ .rail-balance,
+	.rail-room:has([data-popup-open]) ~ .rail-balance {
 		--rail-open: 1;
 	}
 	@media (hover: hover) {
-		.rail:hover {
+		.rail-room:hover,
+		.rail-room:hover ~ .rail-balance {
 			--rail-open: 1;
 		}
+	}
+
+	/* The rail itself fills its place. The words of the closed rail wait past
+	   its right edge, cut off. */
+	.rail {
+		padding-right: 1rem;
+		padding-left: var(--rail-pad, 1rem);
+		overflow: clip;
 	}
 
 	/* Words (or any block) that only show in the open rail. Rows set `--i`,
@@ -101,7 +137,8 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.rail,
+		.rail-room,
+		.rail-balance,
 		.rail-label,
 		.rail-row::before {
 			transition-delay: 0ms;

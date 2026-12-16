@@ -190,12 +190,12 @@ function StacksLink({
  * The left rail of the site, hiding itself as the titan.tf rail does. At
  * rest it is a column of icons: the logo, every section, the main action as
  * an ink circle, and the account's picture at the foot. With the pointer or
- * the keyboard in it, it opens over the page and each icon gets its word
- * (src/styles/rail.css); the page under it does not move. It shows from
- * 1024px; under that the tab bar takes over. It lives inside the
- * scrolling area and sticks to its top, so it never leaves with the page and
- * the wheel still scrolls the page while the pointer is over it. It takes
- * the height of that area, which is the window less the invite banner.
+ * the keyboard in it, it opens and each icon gets its word, and the page
+ * beside it gives way (src/styles/rail.css). It shows from 1024px; under
+ * that the tab bar takes over. It lives inside the scrolling area and sticks
+ * to its top, so it never leaves with the page and the wheel still scrolls
+ * the page while the pointer is over it. It takes the height of that area,
+ * which is the window less the invite banner.
  */
 export function SiteRail({
 	communityOpen = [],
