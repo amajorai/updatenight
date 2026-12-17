@@ -22,3 +22,20 @@ export function polarServer(settings: {
 	}
 	return settings.NODE_ENV === "production" ? "production" : "sandbox";
 }
+
+/**
+ * The Polar API version every request asks for. A request that names no
+ * version follows Polar's current one, so a release on their side can break
+ * payments. Change this only after reading what the next version removes.
+ * Webhook payloads do not follow it: each endpoint in Polar has its own
+ * `api_version`.
+ */
+export const POLAR_API_VERSION = "2026-10";
+
+/**
+ * The `beforeRequest` hook of the HTTP client of every Polar client. The 0.x
+ * SDK sends no version by itself.
+ */
+export function pinPolarVersion(request: Request): void {
+	request.headers.set("Polar-Version", POLAR_API_VERSION);
+}

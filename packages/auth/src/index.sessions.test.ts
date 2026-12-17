@@ -203,7 +203,7 @@ describe("plan checkout of the auth server", () => {
 	// the portal, the plugin checkout and the customer link never talk to
 	// another Polar than the billing routes and webhooks.
 	it("picks the Polar server by POLAR_SANDBOX, not by NODE_ENV", () => {
-		expect(polarClientOptions).toEqual([
+		expect(polarClientOptions).toMatchObject([
 			{ accessToken: "test-polar-token", server: "sandbox" },
 		]);
 	});

@@ -1,4 +1,4 @@
-import { Polar } from "@polar-sh/sdk";
+import type { Polar } from "@polar-sh/sdk";
 import { validateEvent } from "@polar-sh/sdk/webhooks";
 import {
 	DEAL_SLOT_TIERS,
@@ -13,10 +13,15 @@ import {
 	type SubscriptionAccess,
 	tierOfSubscription,
 } from "@updatenight/config";
-import { polarServer } from "@updatenight/config/polar";
 import { env } from "@updatenight/env/server";
 import type { Tier } from "@updatenight/types";
+import {
+	CheckoutNotAvailableError,
+	CheckoutNotConfiguredError,
+	FastTrackRefusedError,
+} from "./checkout-errors.ts";
 import { applyDealSlotPaid, DEAL_SLOT_EVENT_TYPE } from "./deal-slots.ts";
+import { getClient, setting } from "./polar-client.ts";
 import { noteReferralOrder, referralDiscountFor } from "./referral-rewards.ts";
 import { seasonalDiscountIdFor } from "./seasonal-discounts.ts";
 import {
@@ -25,6 +30,12 @@ import {
 	syncSponsoredEntry,
 } from "./sponsored-entries.ts";
 
+export {
+	CheckoutNotAvailableError,
+	CheckoutNotConfiguredError,
+	type FastTrackRefusal,
+	FastTrackRefusedError,
+} from "./checkout-errors.ts";
 export {
 	type GrantResult,
 	grantReferralReward,
@@ -43,41 +54,6 @@ export {
 	expireSponsorships,
 	syncSponsoredEntry,
 } from "./sponsored-entries.ts";
-
-/** A checkout that cannot be started because a setting is missing. */
-export class CheckoutNotConfiguredError extends Error {}
-/** A checkout for something that is not for sale. */
-export class CheckoutNotAvailableError extends Error {}
-
-export type FastTrackRefusal =
-	| "not_found"
-	| "already_fast_tracked"
-	| "already_reviewed";
-/** A fast-track checkout the caller may not start for that tool request. */
-export class FastTrackRefusedError extends CheckoutNotAvailableError {
-	readonly reason: FastTrackRefusal;
-	constructor(reason: FastTrackRefusal) {
-		super("Fast-track review cannot be bought for this request.");
-		this.reason = reason;
-	}
-}
-
-// A setting from the environment, or null when it is missing or blank.
-function setting(key: string): string | null {
-	const value = process.env[key]?.trim();
-	return value ? value : null;
-}
-
-// Without an access token no request is sent to Polar at all.
-function getClient(): Polar {
-	const accessToken = env.POLAR_ACCESS_TOKEN?.trim();
-	if (!accessToken) {
-		throw new CheckoutNotConfiguredError("Payments are not configured.");
-	}
-	// POLAR_SANDBOX picks the server, as for the Better Auth plugin in
-	// packages/auth, so both always talk to the same Polar.
-	return new Polar({ accessToken, server: polarServer(env) });
-}
 
 export type BillingPeriod = "monthly" | "yearly";
 
