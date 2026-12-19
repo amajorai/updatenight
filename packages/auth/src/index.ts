@@ -1,9 +1,6 @@
 import { expo } from "@better-auth/expo";
 import { isDeviceClient } from "@updatenight/config/device-clients";
-import {
-	type SubscriptionAccess,
-	tierOfSubscription,
-} from "@updatenight/config/subscription";
+import type { SubscriptionAccess } from "@updatenight/config/subscription";
 
 type Role = "user" | "editor" | "admin";
 
@@ -31,6 +28,13 @@ import { polarClient, withAccountMetadata } from "./lib/payments";
 import { passwordResetOptions } from "./password-reset";
 import { planCheckoutProducts } from "./plan-products";
 import { syncPolarCustomer } from "./polar-customer";
+import {
+	assertPublisherLimit,
+	countOwnedPublishers,
+	mayCreatePublisher,
+	type PublisherDatabase,
+	type PublisherOwner,
+} from "./publisher-limit";
 import { clientIpOptions, rateLimitOptions } from "./rate-limit";
 import { recordSignupReferral, requestHeadersOf } from "./referral-signup";
 import {
@@ -318,19 +322,28 @@ export function createAuth() {
 				teams: {
 					enabled: true,
 				},
-				// Only users on the team tier (or lifetime) can create orgs manually
-				allowUserToCreateOrganization: async (user) => {
-					const role = (user as { role?: string }).role;
-					if (role === "admin" || role === "editor") {
-						return true;
-					}
-					const sub = (await Subscription.findOne({
-						userId: user.id,
-					}).lean()) as SubscriptionAccess | null;
-					// The plan as it is right now: an ended, canceled or unknown
-					// plan is free and cannot create organizations.
-					const tier = tierOfSubscription(sub);
-					return tier === "team" || tier === "lifetime";
+				// Organizations are publishers. Every signed-in account may
+				// create them, up to the limit of its plan (publisher-limit.ts),
+				// which the hook below checks so the refusal can say the limit
+				// in plain words.
+				allowUserToCreateOrganization: async (user) =>
+					mayCreatePublisher(user as PublisherOwner),
+				organizationHooks: {
+					beforeCreateOrganization: async ({ user }) => {
+						await assertPublisherLimit(user as PublisherOwner, {
+							// The plan as it is right now: an ended, canceled or
+							// unknown plan is free.
+							findSubscription: async (userId) =>
+								(await Subscription.findOne({
+									userId,
+								}).lean()) as SubscriptionAccess | null,
+							countOwnedPublishers: (owner) =>
+								countOwnedPublishers(
+									client.db() as unknown as PublisherDatabase,
+									owner
+								),
+						});
+					},
 				},
 				// Up to 20 members per org on the team plan
 				membershipLimit: 20,

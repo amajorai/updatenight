@@ -20,63 +20,114 @@ describe("who may create an organization", () => {
 	const mayCreate = (user: Row) =>
 		configure().organization.allowUserToCreateOrganization(user);
 
-	it("lets admins and editors create one without looking at their plan", async () => {
-		expect(await mayCreate({ id: "user-1", role: "admin" })).toBe(true);
-		expect(await mayCreate({ id: "user-1", role: "editor" })).toBe(true);
-		expect(findSubscription).not.toHaveBeenCalled();
-	});
-
-	it("lets a user on a running Team or Lifetime plan create one", async () => {
-		for (const tier of ["team", "lifetime"]) {
-			stubs.storedSubscription = {
-				tier,
-				status: "active",
-				currentPeriodEnd:
-					tier === "team" ? new Date(NOW.getTime() + HOUR) : null,
-			};
-
+	// #277: the rule let only Team (no longer sold) and Lifetime plans
+	// create one, so a free account got "You are not allowed to create a new
+	// organization" from the Create publisher dialog.
+	it("lets every signed-in account create one, whatever its plan", async () => {
+		for (const role of ["user", "admin", "editor", undefined]) {
+			expect(await mayCreate({ id: "user-1", role })).toBe(true);
+		}
+		for (const tier of ["free", "pro", "studio", "enterprise", ""]) {
+			stubs.storedSubscription = { tier, status: "active" };
 			expect(await mayCreate({ id: "user-1", role: "user" })).toBe(true);
 		}
+	});
+
+	it("refuses a banned account", async () => {
+		expect(await mayCreate({ id: "user-1", role: "user", banned: true })).toBe(
+			false
+		);
+	});
+});
+
+describe("how many publishers an account may own", () => {
+	const beforeCreate = (user: Row) =>
+		configure().organization.organizationHooks.beforeCreateOrganization({
+			organization: { name: "A Major", slug: "a-major" },
+			user,
+		});
+	const refusal = async (user: Row) => {
+		const error = await beforeCreate(user).then(
+			() => null,
+			(thrown: unknown) => thrown as { body?: Row; statusCode?: number }
+		);
+		if (!error) {
+			throw new Error("the hook let the publisher through");
+		}
+		return error;
+	};
+	// The memberships the database answers: the personal organization, plus
+	// `extra` publishers the account owns.
+	const owns = (extra: number) => {
+		stubs.found.member = [
+			{ organizationId: "personal-org" },
+			...Array.from({ length: extra }, (_, i) => ({
+				organizationId: `publisher-${i}`,
+			})),
+		];
+		stubs.found.organization = [{ id: "personal-org", isPersonal: true }];
+	};
+	const user = { id: "user-1", role: "user", personalOrgId: "personal-org" };
+
+	it("lets a free account with only its personal organization create its first publisher", async () => {
+		owns(0);
+		await beforeCreate(user);
 		expect(findSubscription).toHaveBeenCalledWith({ userId: "user-1" });
 	});
 
-	it("refuses every other plan and an account without a subscription", async () => {
-		expect(await mayCreate({ id: "user-1", role: "user" })).toBe(false);
+	it("does not count the personal organization when the account has no personalOrgId", async () => {
+		owns(0);
+		await beforeCreate({ id: "user-1", role: "user" });
+	});
 
-		for (const tier of ["free", "pro", "studio", "enterprise", ""]) {
-			stubs.storedSubscription = { tier, status: "active" };
+	it("refuses a second publisher on the free plan with a plain message", async () => {
+		owns(1);
+		const error = await refusal(user);
+		expect(error.statusCode).toBe(403);
+		expect(error.body?.code).toBe("PUBLISHER_LIMIT_REACHED");
+		expect(error.body?.message).toBe(
+			"Your Free plan includes 1 publisher, and you already have it. Upgrade to Pro to run up to 5 publishers."
+		);
+	});
 
-			expect(await mayCreate({ id: "user-1", role: "user" })).toBe(false);
+	it("gives Pro and Lifetime five publishers", async () => {
+		for (const tier of ["pro", "lifetime"]) {
+			stubs.storedSubscription = {
+				tier,
+				status: "active",
+				currentPeriodEnd: new Date(NOW.getTime() + HOUR),
+			};
+			owns(4);
+			await beforeCreate(user);
+			owns(5);
+			const error = await refusal(user);
+			expect(error.body?.message).toContain("includes 5 publishers");
+			expect(error.body?.message).toContain("Delete one you no longer use");
 		}
 	});
 
-	it("refuses a Team plan that has ended, was canceled or is not paid", async () => {
-		for (const subscription of [
-			{
-				tier: "team",
-				status: "active",
-				currentPeriodEnd: new Date(NOW.getTime() - 1),
-			},
-			{ tier: "team", status: "active", currentPeriodEnd: NOW },
-			{
-				tier: "team",
-				status: "active",
-				expiresAt: new Date(NOW.getTime() - 1),
-			},
-			{ tier: "team", status: "canceled" },
-			{ tier: "team", status: "past_due" },
-			{ tier: "team", status: "expired" },
-			{ tier: "team" },
-		]) {
-			stubs.storedSubscription = subscription;
+	it("counts an ended plan as free", async () => {
+		stubs.storedSubscription = {
+			tier: "pro",
+			status: "active",
+			currentPeriodEnd: new Date(NOW.getTime() - 1),
+		};
+		owns(1);
+		expect((await refusal(user)).body?.message).toContain("Free plan");
+	});
 
-			expect(await mayCreate({ id: "user-1", role: "user" })).toBe(false);
+	it("sets no limit for admins and editors", async () => {
+		owns(50);
+		for (const role of ["admin", "editor"]) {
+			await beforeCreate({ ...user, role });
 		}
+		expect(findSubscription).not.toHaveBeenCalled();
 	});
 
 	it("does not take a role it does not know for a staff role", async () => {
+		owns(1);
 		for (const role of ["owner", "ADMIN", "", undefined]) {
-			expect(await mayCreate({ id: "user-1", role })).toBe(false);
+			expect((await refusal({ ...user, role })).statusCode).toBe(403);
 		}
 	});
 });

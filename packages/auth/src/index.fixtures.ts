@@ -38,8 +38,17 @@ const database = {
 			updated[name] = [...(updated[name] ?? []), { filter, update }];
 			return Promise.resolve({ modifiedCount: 1 });
 		},
+		// Answers what the test put in stubs.found for the collection.
+		find: (filter: Row) => ({
+			toArray: () => {
+				found[name] = [...(found[name] ?? []), filter];
+				return Promise.resolve(stubs.found[name] ?? []);
+			},
+		}),
 	}),
 };
+// The filters each find was given, per collection.
+export let found: Record<string, Row[]> = {};
 
 export const findSubscription = mock((_filter: Row) => ({
 	lean: async () => stubs.storedSubscription,
@@ -90,6 +99,12 @@ let authOptions: AuthOptions | undefined;
 
 export interface OrganizationOptions {
 	allowUserToCreateOrganization: (user: Row) => Promise<boolean>;
+	organizationHooks: {
+		beforeCreateOrganization: (input: {
+			organization: Row;
+			user: Row;
+		}) => Promise<unknown>;
+	};
 	sendInvitationEmail: (params: unknown) => Promise<void>;
 }
 export let organizationOptions: OrganizationOptions | undefined;
@@ -195,9 +210,15 @@ mock.module("better-auth/plugins", () => ({
 // (an imported binding cannot be assigned).
 export const stubs: {
 	currentSession: SessionLike | null;
+	found: Record<string, Row[]>;
 	polarCustomers: Row[];
 	storedSubscription: Row | null;
-} = { currentSession: null, polarCustomers: [], storedSubscription: null };
+} = {
+	currentSession: null,
+	found: {},
+	polarCustomers: [],
+	storedSubscription: null,
+};
 
 // The Polar client of the plugin is made once, when the module is imported.
 // NODE_ENV production with POLAR_SANDBOX true is the mix in which the former
@@ -261,6 +282,8 @@ beforeEach(() => {
 	setSystemTime(NOW);
 	inserted = {};
 	updated = {};
+	found = {};
+	stubs.found = {};
 	stubs.storedSubscription = null;
 	stubs.currentSession = null;
 	stubs.polarCustomers = [];

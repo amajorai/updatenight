@@ -10,6 +10,10 @@ import {
 } from "@updatenight/ui/components/credenza";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
+import {
+	type CreateOrganizationError,
+	createPublisherErrorMessage,
+} from "@updatenight/ui/lib/org-create-error";
 import { useState } from "react";
 
 export interface Organization {
@@ -22,7 +26,7 @@ export interface Organization {
 /** Result shape of better-auth's organization.create. */
 export interface CreateOrganizationResult {
 	data: unknown;
-	error: { message?: string } | null;
+	error: CreateOrganizationError | null;
 }
 
 export function toOrgSlug(name: string) {
@@ -70,7 +74,7 @@ export function CreateOrgDialog({
 		});
 		setLoading(false);
 		if (err) {
-			setError(err.message ?? "Failed to create publisher");
+			setError(createPublisherErrorMessage(err, slug));
 			return;
 		}
 		if (data) {
