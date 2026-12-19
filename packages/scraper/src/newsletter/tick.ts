@@ -28,6 +28,7 @@ import {
 	HOUR_MS,
 	type IssuePeriod,
 	nextPeriod,
+	SEND_GRACE_MS,
 } from "./schedule.ts";
 
 type Env = Record<string, string | undefined>;
@@ -36,6 +37,46 @@ type Env = Record<string, string | undefined>;
 export const NEWSLETTER_TICK_MS = 5 * 60 * 1000;
 /** Wait after server start before the first look, so a deploy settles. */
 export const NEWSLETTER_FIRST_TICK_MS = 60 * 1000;
+
+/**
+ * How late a due send may be before the team is told. A send that has not
+ * started by then is stuck (a switch is off, the build failed, the provider
+ * refuses); one that started but is still going after the longer time has
+ * stalled. The tick keeps retrying either way until the grace period ends
+ * (SEND_GRACE_MS), and alerts again on every look, which the caller limits.
+ */
+export const OVERDUE_MS = {
+	notStarted: 30 * 60 * 1000,
+	stillSending: 6 * HOUR_MS,
+} as const;
+
+/** The issue states that need nothing more from the schedule. */
+const SETTLED: ReadonlySet<IssueStatus> = new Set<IssueStatus>([
+	"sent",
+	"skipped",
+]);
+
+/** Why a due send is overdue at `now`, or null when it is on time. */
+export function overdueReason(
+	period: IssuePeriod,
+	status: IssueStatus | null,
+	now: Date
+): string | null {
+	if (status && SETTLED.has(status)) {
+		return null;
+	}
+	const late = now.getTime() - period.scheduledAt.getTime();
+	if (status === "sending") {
+		return late > OVERDUE_MS.stillSending
+			? `it is still going out ${Math.round(late / HOUR_MS)} hours after its time`
+			: null;
+	}
+	if (late <= OVERDUE_MS.notStarted) {
+		return null;
+	}
+	const minutes = Math.round(late / 60_000);
+	return `it has not gone out ${minutes} minutes after its time (state: ${status ?? "no issue made"})`;
+}
 
 /**
  * How long before its send a draft is made. The weekly a day ahead, so the
@@ -64,6 +105,11 @@ export interface TickIssue {
 }
 
 export interface TickDeps {
+	/**
+	 * Tells the team something went wrong (an overdue send). The caller
+	 * limits how often the same alert goes out; left out, it is only logged.
+	 */
+	alert?: (subject: string, text: string) => void;
 	build: (input: BuildIssueInput) => Promise<BuildIssueResult>;
 	/** Sends a batch of queued import confirmations; answers how many went. */
 	confirmImports: () => Promise<number>;
@@ -138,6 +184,46 @@ async function tickDue(kind: NewsletterKind, tick: KindTick): Promise<void> {
 	}
 }
 
+/** Alerts the team when the due send of a kind is overdue. */
+async function checkOverdue(
+	kind: NewsletterKind,
+	tick: KindTick,
+	blockers: string[]
+): Promise<void> {
+	const { deps, now, settings } = tick;
+	const due = duePeriod(kind, settings, now);
+	if (!due) {
+		return;
+	}
+	const issue = await deps.findIssue(due.kind, due.periodKey);
+	const reason = overdueReason(due, issue?.status ?? null, now);
+	if (!reason) {
+		return;
+	}
+	const why = blockers.length > 0 ? ` Blocked by: ${blockers.join("; ")}.` : "";
+	const text = `The ${kind} newsletter ${due.slug} was due at ${due.scheduledAt.toISOString()}: ${reason}.${why} The server retries every ${NEWSLETTER_TICK_MS / 60_000} minutes until ${new Date(due.scheduledAt.getTime() + SEND_GRACE_MS[kind]).toISOString()}.`;
+	deps.log(`newsletter ALERT: ${text}`);
+	deps.alert?.(`Newsletter ${due.slug} is overdue`, text);
+}
+
+/** One line of what a tick did, or null when it did nothing. */
+export function tickSummary(report: TickReport): string | null {
+	const parts: string[] = [];
+	const add = (label: string, values: string[]) => {
+		if (values.length > 0) {
+			parts.push(`${label} ${values.join(", ")}`);
+		}
+	};
+	add("drafts made", report.made);
+	add("skipped for too few picks", report.skippedEmpty);
+	add("sends started", report.started);
+	add("sends resumed", report.resumed);
+	if (report.importConfirmations > 0) {
+		parts.push(`import confirmations sent ${report.importConfirmations}`);
+	}
+	return parts.length > 0 ? `newsletter tick: ${parts.join("; ")}` : null;
+}
+
 /** The next send of a kind: its draft, once it is close enough. */
 async function tickNext(kind: NewsletterKind, tick: KindTick): Promise<void> {
 	const { deps, now, report, settings } = tick;
@@ -182,10 +268,22 @@ export async function runNewsletterTick(
 		report.resumed = await deps.resume();
 		report.importConfirmations = await deps.confirmImports();
 	}
+	if (read.settings.enabled) {
+		const blockers = sendBlockers(env);
+		for (const kind of deps.kinds ?? tickKinds()) {
+			await checkOverdue(kind, tick, blockers);
+		}
+	}
+	const summary = tickSummary(report);
+	if (summary) {
+		deps.log(summary);
+	}
 	return report;
 }
 
 export interface NewsletterSchedulerDeps {
+	/** Tells the team a tick failed; the caller limits repeats. */
+	alert?: (subject: string, text: string) => void;
 	clearTimer: (timer: unknown) => void;
 	log: (line: string) => void;
 	setTimer: (work: () => void, ms: number) => { unref?: () => void };
@@ -218,7 +316,12 @@ export function startTickTimer(
 		try {
 			await work();
 		} catch (error) {
-			deps.log(`newsletter: ${errorText(error, 300)}`);
+			const text = errorText(error, 300);
+			deps.log(`newsletter: tick failed, ${text}`);
+			deps.alert?.(
+				"Newsletter tick failed",
+				`A newsletter tick failed and is retried in ${NEWSLETTER_TICK_MS / 60_000} minutes: ${text}`
+			);
 		}
 	};
 	const schedule = (ms: number) => {
@@ -232,8 +335,9 @@ export function startTickTimer(
 		timer = handle;
 	};
 	schedule(NEWSLETTER_FIRST_TICK_MS);
+	const nextWeekly = nextPeriod("weekly", read.settings, new Date());
 	deps.log(
-		`newsletter: scheduler on (drafts ${read.settings.enabled ? "on" : "off"}, sending ${read.settings.sendEnabled ? "on" : "off"})`
+		`newsletter: scheduler on (drafts ${read.settings.enabled ? "on" : "off"}, sending ${read.settings.sendEnabled ? "on" : "off"}), next weekly ${nextWeekly.slug} at ${nextWeekly.scheduledAt.toISOString()}`
 	);
 	return {
 		tick,

@@ -84,7 +84,8 @@ async function confirmImports(
 /** The tick on the database, when this process holds (or takes) the lease. */
 export async function newsletterTick(
 	env: Env = process.env,
-	log: (line: string) => void = (line) => console.info(`[newsletter] ${line}`)
+	log: (line: string) => void = (line) => console.info(`[newsletter] ${line}`),
+	alert?: (subject: string, text: string) => void
 ): Promise<TickReport | null> {
 	const now = new Date();
 	const holds = await acquireLease(leaseCollection(), {
@@ -97,6 +98,7 @@ export async function newsletterTick(
 		return null;
 	}
 	return await runNewsletterTick(now, env, {
+		...(alert ? { alert } : {}),
 		build: buildIssue,
 		confirmImports: () => confirmImports(env, log),
 		findIssue,
@@ -122,6 +124,8 @@ export async function releaseNewsletterLease(): Promise<void> {
 export function startNewsletterScheduler(
 	source: Env,
 	deps: {
+		/** Tells the team a tick failed or a send is overdue. */
+		alert?: (subject: string, text: string) => void;
 		clearTimer: (timer: unknown) => void;
 		log: (line: string) => void;
 		setTimer: (work: () => void, ms: number) => { unref?: () => void };
@@ -129,6 +133,6 @@ export function startNewsletterScheduler(
 ): NewsletterScheduler | null {
 	return startTickTimer(source, {
 		...deps,
-		tick: () => newsletterTick(source, deps.log),
+		tick: () => newsletterTick(source, deps.log, deps.alert),
 	});
 }

@@ -11,11 +11,13 @@ import type { BuildIssueInput } from "./issue.ts";
 import {
 	NEWSLETTER_FIRST_TICK_MS,
 	NEWSLETTER_TICK_MS,
+	overdueReason,
 	runNewsletterTick,
 	startTickTimer,
 	type TickDeps,
 	type TickIssue,
 	tickKinds,
+	tickSummary,
 } from "./tick.ts";
 
 // These tests cover the daily digest as it works once a paid plan sells it
@@ -239,15 +241,108 @@ describe("startTickTimer", () => {
 		scheduler?.stop();
 	});
 
-	it("keeps ticking after a tick fails", async () => {
+	it("keeps ticking after a tick fails, and alerts the team", async () => {
+		const clock = timers();
+		const lines: string[] = [];
+		const alerts: string[] = [];
+		const scheduler = startTickTimer(DRAFTS_ONLY, {
+			...clock,
+			alert: (subject, text) => alerts.push(`${subject}: ${text}`),
+			log: (l) => lines.push(l),
+			tick: () => Promise.reject(new Error("database down")),
+		});
+		await scheduler?.tick();
+		expect(lines.at(-1)).toBe("newsletter: tick failed, database down");
+		expect(alerts).toHaveLength(1);
+		expect(alerts[0]).toContain("Newsletter tick failed");
+		expect(alerts[0]).toContain("database down");
+	});
+
+	it("logs the next weekly send when it starts", () => {
 		const clock = timers();
 		const lines: string[] = [];
 		const scheduler = startTickTimer(DRAFTS_ONLY, {
 			...clock,
 			log: (l) => lines.push(l),
-			tick: () => Promise.reject(new Error("database down")),
+			tick: () => Promise.resolve(),
 		});
-		await scheduler?.tick();
-		expect(lines.at(-1)).toBe("newsletter: database down");
+		expect(lines.at(-1)).toMatch(NEXT_WEEKLY_RE);
+		scheduler?.stop();
+	});
+});
+
+const NEXT_WEEKLY_RE =
+	/next weekly weekly-\d{4}-\d{2}-\d{2} at \d{4}-\d{2}-\d{2}T\d{2}:00:00\.000Z/;
+
+describe("overdueReason", () => {
+	const period = {
+		kind: "weekly" as const,
+		periodKey: "2026-12-05",
+		slug: "weekly-2026-12-05",
+		scheduledAt: sgt(10),
+		windowEnd: sgt(10),
+		windowStart: sgt(10),
+	};
+
+	it("says nothing for a send that is on time or settled", () => {
+		expect(overdueReason(period, "draft", sgt(10, 20))).toBeNull();
+		expect(overdueReason(period, "sent", sgt(23))).toBeNull();
+		expect(overdueReason(period, "skipped", sgt(23))).toBeNull();
+		expect(overdueReason(period, "sending", sgt(12))).toBeNull();
+	});
+
+	it("flags a send that has not started after half an hour", () => {
+		expect(overdueReason(period, "draft", sgt(10, 31))).toContain(
+			"has not gone out 31 minutes"
+		);
+		expect(overdueReason(period, null, sgt(11))).toContain("no issue made");
+		expect(overdueReason(period, "halted", sgt(11))).toContain("halted");
+	});
+
+	it("flags a send still going out after six hours", () => {
+		expect(overdueReason(period, "sending", sgt(17))).toContain(
+			"still going out 7 hours"
+		);
+	});
+});
+
+describe("overdue alerts in the tick", () => {
+	it("alerts once per tick while the due weekly cannot go out", async () => {
+		const { deps } = fakeDeps();
+		const alerts: string[] = [];
+		const lines: string[] = [];
+		deps.alert = (subject, text) => alerts.push(`${subject}: ${text}`);
+		deps.log = (l) => lines.push(l);
+		deps.kinds = ["weekly"];
+		// Drafts on, sending off: the draft is made but never starts.
+		await runNewsletterTick(sgt(11), DRAFTS_ONLY, deps);
+		expect(alerts).toHaveLength(1);
+		expect(alerts[0]).toContain("weekly-2026-12-05 is overdue");
+		expect(alerts[0]).toContain("NEWSLETTER_SEND_ENABLED is not true");
+		expect(lines).toContain("newsletter tick: drafts made weekly-2026-12-05");
+	});
+
+	it("does not alert when the due weekly starts on time", async () => {
+		const { deps, started } = fakeDeps();
+		const alerts: string[] = [];
+		deps.alert = (subject) => alerts.push(subject);
+		deps.kinds = ["weekly"];
+		await runNewsletterTick(sgt(10, 5), SENDING, deps);
+		expect(started).toEqual(["id-weekly-2026-12-05"]);
+		expect(alerts).toEqual([]);
+	});
+});
+
+describe("tickSummary", () => {
+	it("is null for a tick that did nothing", () => {
+		expect(
+			tickSummary({
+				importConfirmations: 0,
+				made: [],
+				resumed: [],
+				skippedEmpty: [],
+				started: [],
+			})
+		).toBeNull();
 	});
 });
