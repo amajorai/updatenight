@@ -38,6 +38,11 @@ describe("cleanOutletName", () => {
 		expect(cleanOutletName("")).toBe("");
 	});
 
+	test("cuts at the first via, even when a name repeats it", () => {
+		expect(cleanOutletName("Wired VIA Yahoo via MSN")).toBe("Wired");
+		expect(cleanOutletName(`Wire${" via x".repeat(50_000)}`)).toBe("Wire");
+	});
+
 	test("caps a long name at 100 characters", () => {
 		expect(cleanOutletName("a".repeat(150))).toHaveLength(100);
 	});

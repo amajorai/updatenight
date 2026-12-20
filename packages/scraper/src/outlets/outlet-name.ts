@@ -7,10 +7,23 @@ import type { OutletPlatform, OutletRef } from "./outlet-key.ts";
 
 const PLATFORM_WORDS =
 	"x|twitter|linkedin|youtube|github|medium|reddit|bluesky|threads|substack|instagram|tiktok|hugging face";
-const NAME_SUFFIXES = [
-	new RegExp(` on (${PLATFORM_WORDS})$`, "i"),
-	/ via [\s\S]+$/i,
-	/ ?\([^()]*\)$/,
+const ON_PLATFORM_RE = new RegExp(` on (${PLATFORM_WORDS})$`, "i");
+const VIA_RE = / via /i;
+const PARENS_RE = / ?\([^()]*\)$/;
+
+/**
+ * Drops " via ..." and all after it. A plain search for the first " via ",
+ * so a name with many of them costs one pass, not one per " via ".
+ */
+function withoutVia(name: string): string {
+	const at = name.search(VIA_RE);
+	return at === -1 ? name : name.slice(0, at);
+}
+
+const NAME_SUFFIXES: ((name: string) => string)[] = [
+	(name) => name.replace(ON_PLATFORM_RE, ""),
+	withoutVia,
+	(name) => name.replace(PARENS_RE, ""),
 ];
 /**
  * What a story calls its source when it only names the platform ("GitHub
@@ -31,8 +44,8 @@ export function cleanOutletName(sourceName: string): string {
 	let name = sourceName.replace(SPACES_RE, " ").trim();
 	for (let pass = 0; pass < 3; pass++) {
 		const before = name;
-		for (const suffix of NAME_SUFFIXES) {
-			name = name.replace(suffix, "").trim();
+		for (const dropSuffix of NAME_SUFFIXES) {
+			name = dropSuffix(name).trim();
 		}
 		if (name === before) {
 			break;
