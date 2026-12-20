@@ -39,6 +39,7 @@ import {
 	referencedActionIds,
 	referencedTaskIds,
 } from "./ai-history.ts";
+import { startKeepalive } from "./ai-keepalive.ts";
 import { reserveChatStream } from "./ai-security.ts";
 import { runSubagentTask } from "./ai-subagent.ts";
 
@@ -223,6 +224,11 @@ aiChat.post(
 				AbortSignal.timeout(CHAT_STREAM_TIMEOUT_MS),
 			]);
 			const ai = createAILogger(c.get("log"));
+			let stopKeepalive: (() => void) | null = null;
+			const endStream = () => {
+				stopKeepalive?.();
+				releaseStream();
+			};
 
 			const stream = createUIMessageStream({
 				// The saved parts passed the chat gate or came from this stream.
@@ -230,16 +236,20 @@ aiChat.post(
 					? (conversation as unknown as UIMessage[])
 					: undefined,
 				generateId,
-				onFinish: save
-					? async ({ messages: finished }) => {
-							try {
-								await save(finished as ChatMessages);
-							} catch (error) {
-								console.error("[/ai] could not save the chat:", error);
-							}
-						}
-					: undefined,
+				onFinish: async ({ messages: finished }) => {
+					stopKeepalive?.();
+					if (!save) {
+						return;
+					}
+					try {
+						await save(finished as ChatMessages);
+					} catch (error) {
+						console.error("[/ai] could not save the chat:", error);
+					}
+				},
 				execute: ({ writer }) => {
+					// A task the answer waits on sends nothing for a while.
+					stopKeepalive = startKeepalive(writer, abortSignal);
 					const result = streamText({
 						model: ai.wrap(model),
 						system: createSystemPrompt(
@@ -263,12 +273,12 @@ aiChat.post(
 						stopWhen: stepCountIs(MAX_AGENT_STEPS),
 						maxOutputTokens: MAX_OUTPUT_TOKENS,
 						abortSignal,
-						onFinish: releaseStream,
+						onFinish: endStream,
 						onError: ({ error }) => {
 							console.error("[/ai] stream error:", error);
-							releaseStream();
+							endStream();
 						},
-						onAbort: releaseStream,
+						onAbort: endStream,
 						experimental_telemetry: {
 							isEnabled: true,
 							integrations: [createEvlogIntegration(ai)],
@@ -283,7 +293,7 @@ aiChat.post(
 				},
 				onError: (error) => {
 					console.error("[/ai] stream error:", error);
-					releaseStream();
+					endStream();
 					return STREAM_FAILED;
 				},
 			});
