@@ -48,7 +48,7 @@ export function ToolRowBase({
 						{icon}
 					</span>
 				)}
-				<span className="shrink-0 whitespace-nowrap font-[450]">
+				<span className="min-w-0 truncate font-[450]">
 					{isAnimating && shimmerLabel ? (
 						<TextShimmer
 							as="span"
@@ -62,7 +62,7 @@ export function ToolRowBase({
 					)}
 				</span>
 				{detail && (
-					<span className="min-w-0 flex-1 truncate font-normal text-an-foreground-muted/60">
+					<span className="min-w-0 max-w-[50%] shrink-0 truncate font-normal text-an-foreground-muted/60">
 						{detail}
 					</span>
 				)}

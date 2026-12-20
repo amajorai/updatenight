@@ -40,6 +40,7 @@ import {
 	referencedTaskIds,
 } from "./ai-history.ts";
 import { startKeepalive } from "./ai-keepalive.ts";
+import { answerOnLastStep } from "./ai-last-step.ts";
 import { reserveChatStream } from "./ai-security.ts";
 import { runSubagentTask } from "./ai-subagent.ts";
 
@@ -271,6 +272,7 @@ aiChat.post(
 							userId: user.id,
 						}),
 						stopWhen: stepCountIs(MAX_AGENT_STEPS),
+						prepareStep: answerOnLastStep(MAX_AGENT_STEPS),
 						maxOutputTokens: MAX_OUTPUT_TOKENS,
 						abortSignal,
 						onFinish: endStream,

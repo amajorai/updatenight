@@ -1,6 +1,7 @@
 import { agentStepCount, agentStepLabel } from "@updatenight/types/agent";
 import { generateText, type LanguageModel, stepCountIs } from "ai";
 import { agentReadToolSet, type RunTaskInput } from "./ai-agent-tools.ts";
+import { answerOnLastStep } from "./ai-last-step.ts";
 
 /**
  * A subagent: one task the main thread handed off. It runs on the server on
@@ -66,6 +67,7 @@ export async function runSubagentTask(options: SubagentOptions) {
 			prompt: input.instructions,
 			tools: agentReadToolSet(agent, userId),
 			stopWhen: stepCountIs(MAX_TASK_STEPS),
+			prepareStep: answerOnLastStep(MAX_TASK_STEPS),
 			maxOutputTokens: TASK_OUTPUT_TOKENS,
 			abortSignal: AbortSignal.timeout(TASK_TIMEOUT_MS),
 			onStepFinish: async ({ toolResults }) => {
