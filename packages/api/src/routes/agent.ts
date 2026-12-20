@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { z } from "zod";
 import {
 	AgentConflictError,
 	AgentCursorError,
@@ -10,6 +11,10 @@ import {
 	objectIdSchema,
 	settingsPatchSchema,
 } from "../lib/agent/agent-contract.ts";
+import {
+	chatIdSchema,
+	conversationTitleSchema,
+} from "../lib/agent/agent-conversation-turns.ts";
 import { requireUserMiddleware } from "../middleware/guards.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -23,6 +28,10 @@ import type { AppEnv } from "../types.ts";
  * - POST /activity/:id/undo: undo a change once
  * - GET /activity?cursor=: the activity log, newest first
  * - GET and PATCH /settings: ask before changes, on by default
+ * - GET /conversations?cursor=: the saved chats, last changed first
+ * - GET /conversations/:id: one saved chat with its messages
+ * - PATCH /conversations/:id {title}: rename a saved chat
+ * - DELETE /conversations/:id: delete a saved chat
  */
 const agent = new Hono<AppEnv>();
 
@@ -111,6 +120,79 @@ agent.get("/settings", async (c) => {
 agent.patch("/settings", zValidator("json", settingsPatchSchema), async (c) => {
 	const agentApi = await service();
 	return c.json(await agentApi.setSettings(userId(c), c.req.valid("json")));
+});
+
+const conversationsQuerySchema = z.strictObject({
+	cursor: z.string().max(64).optional(),
+});
+const renameBodySchema = z.strictObject({ title: conversationTitleSchema });
+
+async function conversations() {
+	return await import("../lib/agent/agent-conversations.ts");
+}
+
+agent.get(
+	"/conversations",
+	zValidator("query", conversationsQuerySchema),
+	async (c) => {
+		const store = await conversations();
+		try {
+			return c.json(
+				await store.listConversations(userId(c), c.req.valid("query").cursor)
+			);
+		} catch (error) {
+			if (error instanceof store.ConversationCursorError) {
+				return c.json({ error: "Invalid cursor" }, 400);
+			}
+			throw error;
+		}
+	}
+);
+
+agent.get("/conversations/:id", async (c) => {
+	const chatId = chatIdSchema.safeParse(c.req.param("id"));
+	if (!chatId.success) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	const store = await conversations();
+	const conversation = await store.getConversation(userId(c), chatId.data);
+	if (!conversation) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json(conversation);
+});
+
+agent.patch(
+	"/conversations/:id",
+	zValidator("json", renameBodySchema),
+	async (c) => {
+		const chatId = chatIdSchema.safeParse(c.req.param("id"));
+		if (!chatId.success) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		const store = await conversations();
+		const renamed = await store.renameConversation(
+			userId(c),
+			chatId.data,
+			c.req.valid("json").title
+		);
+		if (!renamed) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		return c.json(renamed);
+	}
+);
+
+agent.delete("/conversations/:id", async (c) => {
+	const chatId = chatIdSchema.safeParse(c.req.param("id"));
+	if (!chatId.success) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	const store = await conversations();
+	if (!(await store.deleteConversation(userId(c), chatId.data))) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json({ deleted: true });
 });
 
 export { agent };

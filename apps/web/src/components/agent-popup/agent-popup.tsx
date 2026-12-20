@@ -45,14 +45,17 @@ import {
 	shouldTellModel,
 	withPendingActionParts,
 } from "./agent-actions";
-import { agentChatUrl } from "./agent-api";
+import { agentChatUrl, fetchConversation } from "./agent-api";
 import { AgentActionsContext, ApproveCard } from "./approve-card";
 import { Composer, ComposerSlot } from "./composer";
+import { CONVERSATIONS_QUERY_KEY, HistoryList } from "./history-list";
+import { ChatLoading, storeChatId, useOpenChat } from "./open-chat";
 
-export type AgentTab = "chat" | "activity";
+export type AgentTab = "chat" | "history" | "activity";
 
 const TABS = [
 	{ value: "chat", label: "Chat", href: "?agent=open" },
+	{ value: "history", label: "History", href: "?agent=history" },
 	{ value: "activity", label: "Activity", href: "?agent=activity" },
 ] as const;
 
@@ -142,11 +145,17 @@ export default function AgentPopup({
 	const [tab, setTab] = useState<AgentTab>("chat");
 	const [draft, setDraft] = useState("");
 	const { settled, settle } = useSettledStore();
+	const openChat = useOpenChat();
 	const transport = useMemo(
 		() =>
 			new DefaultChatTransport({
 				api: agentChatUrl(),
 				credentials: "include",
+				// The server keeps the conversation; each request sends the chat id
+				// and the new message only.
+				prepareSendMessagesRequest: ({ id, messageId, messages, trigger }) => ({
+					body: { id, messageId, messages: messages.slice(-1), trigger },
+				}),
 			}),
 		[]
 	);
@@ -154,11 +163,18 @@ export default function AgentPopup({
 		clearError,
 		error,
 		messages,
+		regenerate,
 		sendMessage,
 		setMessages,
 		status,
 		stop,
-	} = useChat({ transport });
+	} = useChat({
+		id: openChat.chat.id,
+		messages: openChat.chat.messages,
+		onFinish: () =>
+			queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY_KEY }),
+		transport,
+	});
 	const queued = useRef<ReturnType<typeof actionResultParts>[]>([]);
 	const panel = useRef<HTMLElement>(null);
 
@@ -177,6 +193,40 @@ export default function AgentPopup({
 	}, [tabRequest]);
 
 	const busy = status === "streaming" || status === "submitted";
+
+	// A chat with a message in it is the one a refresh reopens.
+	const chatId = openChat.chat.id;
+	const started = messages.length > 0;
+	useEffect(() => {
+		if (started) {
+			openChat.wanted.current = chatId;
+			storeChatId(chatId);
+		}
+	}, [chatId, openChat.wanted, started]);
+
+	// Opening the panel again shows what was said meanwhile in another tab or
+	// on another device.
+	const wasOpen = useRef(open);
+	useEffect(() => {
+		const reopened = open && !wasOpen.current;
+		wasOpen.current = open;
+		if (!reopened || busy || !started) {
+			return;
+		}
+		fetchConversation(chatId)
+			.then((saved) => {
+				if (saved && saved.messages.length > 0) {
+					setMessages((current) =>
+						current.at(-1)?.id === saved.messages.at(-1)?.id &&
+						current.length === saved.messages.length
+							? current
+							: saved.messages
+					);
+				}
+			})
+			.catch(() => undefined);
+	}, [busy, chatId, open, setMessages, started]);
+
 	const waiting = isWaitingForApproval(messages, settled, Date.now());
 	useEffect(() => {
 		onActivity({ waiting, working: busy });
@@ -234,20 +284,38 @@ export default function AgentPopup({
 		sendMessage({ text: message.content });
 	};
 
+	const retry = () => {
+		if (!requireConnection()) {
+			return;
+		}
+		clearError();
+		regenerate().catch(() => undefined);
+	};
+
 	const newChat = () => {
 		stop();
 		queued.current = [];
-		setMessages([]);
-		clearError();
+		openChat.fresh();
 		setDraft("");
 		setTab("chat");
+	};
+
+	const reopen = (id: string) => {
+		setTab("chat");
+		if (id === chatId && openChat.loading !== "error") {
+			return;
+		}
+		stop();
+		queued.current = [];
+		setDraft("");
+		openChat.open(id);
 	};
 
 	// The phone sheet closes with the back gesture, like every phone sheet.
 	useBackStep(phone, open, onOpenChange);
 
 	const empty = shown.length === 0 && !shownError;
-	const chat = empty ? (
+	const conversation = empty ? (
 		<>
 			<div className="flex min-h-0 flex-1 flex-col justify-end gap-3 px-4 pb-2">
 				<p className="font-medium text-[15px]">What can I do for you?</p>
@@ -283,6 +351,7 @@ export default function AgentPopup({
 				error={shownError}
 				imageComponent={NextAgentImage}
 				messages={shown}
+				onRetry={retry}
 				onSend={send}
 				onStop={stop}
 				slots={SLOTS}
@@ -290,19 +359,42 @@ export default function AgentPopup({
 			/>
 		</AgentActionsContext.Provider>
 	);
+	let view =
+		openChat.loading === "idle" ? (
+			conversation
+		) : (
+			<ChatLoading
+				failed={openChat.loading === "error"}
+				onNewChat={newChat}
+				onRetry={openChat.retry}
+			/>
+		);
+	if (tab === "activity") {
+		view = <ActivityList />;
+	} else if (tab === "history") {
+		view = (
+			<HistoryList
+				activeId={chatId}
+				onDeleted={(id) => {
+					if (id === chatId) {
+						newChat();
+						setTab("history");
+					}
+				}}
+				onOpen={reopen}
+			/>
+		);
+	}
 	const body = (
 		// The chat scrolls and takes swipes itself; the drawer moves by its header.
 		<div className="flex min-h-0 flex-1 flex-col" data-base-ui-swipe-ignore="">
-			{tab === "activity" ? <ActivityList /> : chat}
+			{view}
 		</div>
 	);
 
 	const header = (
 		<header className="flex h-14 shrink-0 items-center gap-2 px-4">
-			<h2
-				className="min-w-0 flex-1 truncate font-medium text-[15px]"
-				id={titleId}
-			>
+			<h2 className="sr-only" id={titleId}>
 				Ask Update Night
 			</h2>
 			<SlidingTabs
@@ -311,7 +403,7 @@ export default function AgentPopup({
 				onChoose={(value) => setTab(value as AgentTab)}
 				tabs={TABS}
 			/>
-			<div className="flex shrink-0 items-center">
+			<div className="ml-auto flex shrink-0 items-center">
 				<PopoverDrawer>
 					<PopoverDrawerTrigger
 						aria-label="Agent settings"

@@ -17,9 +17,11 @@ import { PENDING_ACTION_PART } from "@updatenight/types/agent";
 import {
 	createUIMessageStream,
 	createUIMessageStreamResponse,
+	generateId,
 	type LanguageModel,
 	stepCountIs,
 	streamText,
+	type UIMessage,
 	wrapLanguageModel,
 } from "ai";
 import { createAILogger, createEvlogIntegration } from "evlog/ai";
@@ -30,6 +32,7 @@ import { agentTools } from "./ai-agent-tools.ts";
 import { type CatalogContextEntry, findCatalogContext } from "./ai-catalog.ts";
 import {
 	actionRecordsJson,
+	type ChatRequest,
 	chatRequestSchema,
 	latestUserText,
 	modelHistory,
@@ -45,6 +48,8 @@ const MAX_CHAT_BODY_BYTES = 128 * 1024;
 const CHAT_STREAM_TIMEOUT_MS = 30_000;
 const GOOGLE_CHAT_MODEL = "gemini-3.1-flash-lite";
 const STREAM_FAILED = "The assistant could not finish this response.";
+
+type ChatMessages = ChatRequest["messages"];
 
 type ChatModel = Extract<LanguageModel, { specificationVersion: "v3" }>;
 
@@ -139,7 +144,7 @@ aiChat.post(
 			if (!parsedBody.success) {
 				return c.json({ error: "invalid_messages" }, 400);
 			}
-			const { messages } = parsedBody.data;
+			const incoming = parsedBody.data.messages;
 
 			release = reserveChatStream(user.id);
 			if (!release) {
@@ -160,6 +165,28 @@ aiChat.post(
 
 			const agent = await import("@updatenight/api/agent");
 			const service = agent.agentService();
+			// A chat with an id is saved for the member: the page sends its new
+			// turn, the saved conversation gives the rest, and the answer is
+			// saved when it ends, stopped or failed ones too. The question is
+			// saved first, so it is kept even when the answer never comes.
+			const chatId = agent.chatIdSchema.safeParse(
+				(rawBody as { id?: unknown }).id
+			);
+			let conversation: ChatMessages = incoming;
+			let save: ((messages: ChatMessages) => Promise<void>) | null = null;
+			if (chatId.success) {
+				const saved = (await agent.loadConversationMessages(
+					user.id,
+					chatId.data
+				)) as ChatMessages;
+				conversation = agent.mergeTurn(saved, incoming);
+				save = (next) =>
+					agent.saveConversation(user.id, chatId.data, next as never);
+				await save(conversation);
+			}
+			const messages = chatId.success
+				? agent.modelWindow(conversation)
+				: conversation;
 			const actionIds = referencedActionIds(messages);
 			const [catalogEntries, records] = await Promise.all([
 				findCatalogContext(latestUserText(messages)),
@@ -175,6 +202,20 @@ aiChat.post(
 			const ai = createAILogger(c.get("log"));
 
 			const stream = createUIMessageStream({
+				// The saved parts passed the chat gate or came from this stream.
+				originalMessages: save
+					? (conversation as unknown as UIMessage[])
+					: undefined,
+				generateId,
+				onFinish: save
+					? async ({ messages: finished }) => {
+							try {
+								await save(finished as ChatMessages);
+							} catch (error) {
+								console.error("[/ai] could not save the chat:", error);
+							}
+						}
+					: undefined,
 				execute: ({ writer }) => {
 					const result = streamText({
 						model: ai.wrap(model),
@@ -222,7 +263,14 @@ aiChat.post(
 				},
 			});
 			streaming = true;
-			return createUIMessageStreamResponse({ stream });
+			// The answer is read to its end even when the page goes away, so
+			// what was said is saved.
+			return createUIMessageStreamResponse({
+				stream,
+				consumeSseStream: ({ stream: copy }) => {
+					copy.pipeTo(new WritableStream()).catch(() => undefined);
+				},
+			});
 		} catch (error) {
 			console.error("[/ai] error:", error);
 			return c.json({ error: "AI chat is temporarily unavailable." }, 500);

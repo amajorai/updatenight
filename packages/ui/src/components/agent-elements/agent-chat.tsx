@@ -3,6 +3,7 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { useState } from "react";
 import { AgentImageProvider } from "./agent-image";
+import { ErrorRetryProvider } from "./error-message";
 import { type SuggestionItem, Suggestions } from "./input/suggestions";
 import { InputBar } from "./input-bar";
 import { MessageList } from "./message-list";
@@ -18,6 +19,7 @@ export function AgentChat({
 	onSend,
 	status,
 	onStop,
+	onRetry,
 	error,
 	classNames,
 	slots,
@@ -148,10 +150,13 @@ export function AgentChat({
 		</div>
 	);
 
+	const withRetry = (
+		<ErrorRetryProvider value={onRetry}>{chat}</ErrorRetryProvider>
+	);
 	return imageComponent ? (
-		<AgentImageProvider value={imageComponent}>{chat}</AgentImageProvider>
+		<AgentImageProvider value={imageComponent}>{withRetry}</AgentImageProvider>
 	) : (
-		chat
+		withRetry
 	);
 }
 

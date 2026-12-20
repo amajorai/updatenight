@@ -6,19 +6,41 @@ import {
 	type PendingActionData,
 } from "@updatenight/types/agent";
 import { z } from "zod";
+import {
+	chatIdSchema,
+	mergeTurn,
+	messagesToSave,
+	modelWindow,
+	type SavedMessage,
+} from "../src/lib/agent/agent-conversation-turns.ts";
 import type { ActionRecord } from "../src/lib/agent/index.ts";
 
 // A stand-in for @updatenight/api/agent as the chat route reads it: the
 // read and write tools with loose inputs, and a service whose answers each
 // test sets. Register `module` with mock.module and call reset() before each
 // test. A write tool call answers with `proposal` (an approve card by
-// default); describeActions answers with `records`.
+// default); describeActions answers with `records`. Saved chats live in
+// `conversations`, keyed by user id and chat id.
 
 export function fakeAgentChat() {
 	const state: {
 		proposal: { card: PendingActionData | null; output: AgentWriteToolOutput };
 		records: ActionRecord[];
 	} = { proposal: pendingProposal(), records: [] };
+	const conversations = new Map<string, SavedMessage[]>();
+	const loadConversationMessages = mock(
+		async (userId: string, chatId: string) =>
+			structuredClone(conversations.get(`${userId}/${chatId}`) ?? [])
+	);
+	const saveConversation = mock(
+		(userId: string, chatId: string, messages: SavedMessage[]) => {
+			conversations.set(
+				`${userId}/${chatId}`,
+				structuredClone(messagesToSave(messages))
+			);
+			return Promise.resolve();
+		}
+	);
 	const service = {
 		describeActions: mock(async (_userId: string, _ids: string[]) =>
 			state.records.slice()
@@ -52,12 +74,18 @@ export function fakeAgentChat() {
 	const module = {
 		agentService: () => service,
 		agentWriteTools,
+		chatIdSchema,
 		findSavedTools,
 		findSavedToolsInput: z.strictObject({ query: z.string().optional() }),
 		searchCatalog,
+		loadConversationMessages,
+		mergeTurn,
+		modelWindow,
+		saveConversation,
 		searchCatalogInput: z.strictObject({ query: z.string() }),
 	};
 	return {
+		conversations,
 		findSavedTools,
 		module,
 		searchCatalog,
@@ -70,6 +98,9 @@ export function fakeAgentChat() {
 			service.proposeWrite.mockClear();
 			searchCatalog.mockClear();
 			findSavedTools.mockClear();
+			conversations.clear();
+			loadConversationMessages.mockClear();
+			saveConversation.mockClear();
 		},
 	};
 }

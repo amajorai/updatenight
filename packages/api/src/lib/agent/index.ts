@@ -21,6 +21,26 @@ export {
 	pendingActionDataSchema,
 } from "./agent-contract.ts";
 export {
+	chatIdSchema,
+	conversationTitleSchema,
+	mergeTurn,
+	messagesToSave,
+	modelWindow,
+	type SavedMessage,
+} from "./agent-conversation-turns.ts";
+export {
+	type Conversation,
+	ConversationCursorError,
+	type ConversationPage,
+	type ConversationSummary,
+	deleteConversation,
+	getConversation,
+	listConversations,
+	loadConversationMessages,
+	renameConversation,
+	saveConversation,
+} from "./agent-conversations.ts";
+export {
 	findSavedTools,
 	findSavedToolsInput,
 	searchCatalog,

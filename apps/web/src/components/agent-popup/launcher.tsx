@@ -29,7 +29,8 @@ const AgentPopup = lazy(() => import("./agent-popup"));
 export const LAUNCHER_BODY_ATTRIBUTE = "data-agent-launcher";
 
 /**
- * Opens the popup for a link with ?agent=open (or ?agent=activity), then
+ * Opens the popup for a link with ?agent=open (or ?agent=history or
+ * ?agent=activity), then
  * takes the parameter off the address so a reload does not open it again.
  * Kept apart so reading the address needs no Suspense around the shell.
  */
@@ -38,7 +39,7 @@ function AgentQueryOpener({ onOpen }: { onOpen: (tab: AgentTab) => void }) {
 	const want = params?.get("agent");
 
 	useEffect(() => {
-		if (want !== "open" && want !== "activity") {
+		if (want !== "open" && want !== "history" && want !== "activity") {
 			return;
 		}
 		const url = new URL(window.location.href);
@@ -48,7 +49,7 @@ function AgentQueryOpener({ onOpen }: { onOpen: (tab: AgentTab) => void }) {
 			"",
 			`${url.pathname}${url.search}${url.hash}`
 		);
-		onOpen(want === "activity" ? "activity" : "chat");
+		onOpen(want === "open" ? "chat" : want);
 	}, [onOpen, want]);
 
 	return null;

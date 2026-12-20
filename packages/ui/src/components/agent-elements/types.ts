@@ -144,6 +144,8 @@ export interface AgentChatProps {
 	 */
 	initialScrollBehavior?: "bottom" | "top";
 	messages: UIMessage[];
+	/** Shown with `error` as a Retry button that asks again. */
+	onRetry?: () => void;
 	onSend: (message: { role: "user"; content: string }) => void;
 	onStop: () => void;
 

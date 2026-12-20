@@ -73,6 +73,13 @@ mock.module("ai", () => ({
 				new ReadableStream({
 					start(controller) {
 						controller.enqueue({ type: "start" });
+						controller.enqueue({ type: "text-start", id: "answer" });
+						controller.enqueue({
+							type: "text-delta",
+							id: "answer",
+							delta: "Hi there",
+						});
+						controller.enqueue({ type: "text-end", id: "answer" });
 						controller.enqueue({ type: "finish" });
 						controller.close();
 						options.onFinish();
@@ -203,4 +210,47 @@ test("AI chat answers 503 without a provider key, before the session, the quota 
 	});
 	expect(served.status).toBe(200);
 	expect(reservations()).toBe(reservedBefore + 1);
+});
+
+test("a chat with an id is saved for the member and read back on the next turn", async () => {
+	signedIn = true;
+	quota.state.allowed = true;
+	agent.reset();
+	const headers = {
+		Cookie: "session=value",
+		Origin: "https://frontend.example",
+	};
+	const first = await request({ id: "chat-0001", ...valid }, headers);
+	expect(first.status).toBe(200);
+	await first.text();
+	// The stream's end is saved after the last byte is sent.
+	await new Promise((resolve) => setTimeout(resolve, 10));
+	const saved = agent.conversations.get("user/chat-0001") ?? [];
+	expect(saved.map((message) => message.role)).toEqual(["user", "assistant"]);
+	expect(saved[1]?.parts).toContainEqual(
+		expect.objectContaining({ type: "text", text: "Hi there" })
+	);
+
+	// The next turn sends only its new message; the saved ones come first.
+	const next = {
+		id: "chat-0001",
+		messages: [
+			{ id: "second", role: "user", parts: [{ type: "text", text: "More" }] },
+		],
+	};
+	const second = await request(next, headers);
+	expect(second.status).toBe(200);
+	await second.text();
+	await new Promise((resolve) => setTimeout(resolve, 10));
+	expect(
+		(agent.conversations.get("user/chat-0001") ?? []).map(
+			(message) => message.id
+		)
+	).toEqual(["message", saved[1]?.id, "second", expect.any(String)]);
+	// Another member's chat by the same id is a different chat.
+	expect(agent.conversations.has("other/chat-0001")).toBe(false);
+	// A chat without an id is not saved.
+	agent.conversations.clear();
+	await (await request(valid, headers)).text();
+	expect(agent.conversations.size).toBe(0);
 });
