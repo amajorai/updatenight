@@ -22,9 +22,22 @@ export const SUBSCRIBE_RETRY = {
 	after: "in about ten minutes.",
 } as const;
 
+/**
+ * The lines of a signed-in member. Their own verified address joins at once,
+ * so these may say so; an address that still needs its confirmation email
+ * gets SUBSCRIBE_DONE like everybody else.
+ */
+export const MEMBER_JOINED = "You're in. The next digest comes to your inbox.";
+export const MEMBER_LEFT = "You're unsubscribed. Sign up again here any time.";
+/** Under the newsletter page's field while the member's own verified address is in it. */
+export const MEMBER_HINT =
+	"Your account email is filled in, so one click signs you up. Another address gets a link to confirm it first.";
+
 /** What the reader is told when the signup did not go through. */
 export function subscribeFailureText(reason: NewsletterFailure): string {
 	switch (reason) {
+		case "signed-out":
+			return "You were signed out. Reload the page and try again.";
 		case "invalid":
 			return "That address does not look right. Check it and try again.";
 		case "rate-limited":

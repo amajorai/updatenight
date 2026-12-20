@@ -88,11 +88,10 @@ export default async function NewsletterPage({
 						</>
 					}
 				/>
-				<SubscribeField source="newsletter-page" />
-				<p className="mt-3 text-[13px] text-foreground/45">
-					We send a link to confirm the address first. Every email has a
-					one-click unsubscribe.
-				</p>
+				<SubscribeField
+					hint="We send a link to confirm the address first. Every email has a one-click unsubscribe."
+					source="newsletter-page"
+				/>
 			</section>
 
 			<CadenceCards dailyAvailable={dailyAvailable} />

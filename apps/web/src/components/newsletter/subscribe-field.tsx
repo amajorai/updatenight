@@ -1,48 +1,90 @@
 "use client";
 
 import { cn } from "@updatenight/ui/lib/utils";
+import Link from "next/link";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { myNewsletter } from "@/src/lib/live-state";
 import {
+	type MyNewsletter,
 	type NewsletterFailure,
 	type SubscribeSource,
+	saveMyNewsletter,
 	subscribe,
 } from "@/src/lib/newsletter";
 import { ConsentLine } from "../legal/consent-line";
+import { saveFailureText } from "./cadence-messages";
 import {
+	accountChoice,
+	MANAGE_HREF,
+	type MemberDigestView,
+	memberDigestView,
+	signupRoute,
+	subscribedText,
+} from "./member-signup";
+import {
+	MEMBER_HINT,
+	MEMBER_JOINED,
+	MEMBER_LEFT,
 	SUBSCRIBE_DONE,
 	SUBSCRIBE_RETRY,
 	subscribeFailureText,
 } from "./subscribe-messages";
+import { subscriptionNote } from "./subscription-status";
+import { loadMyNewsletter, useMemberDigest } from "./use-member-digest";
 
 type FieldState =
 	| { step: "idle" }
 	| { step: "sending" }
+	/** The confirmation email was asked for: "check your inbox". */
 	| { step: "done" }
+	/** A member's own verified address joined in one click. */
+	| { step: "joined" }
+	/** A member unsubscribed from here. */
+	| { step: "left" }
 	| { reason: NewsletterFailure; step: "failed" };
 
+const SMALL_LINK =
+	"font-medium text-foreground/80 underline underline-offset-2 hover:no-underline disabled:opacity-60";
+const PILL =
+	"mx-auto mt-7 flex h-12 w-full max-w-md items-center rounded-full bg-frame pr-1.5 pl-5";
+const PILL_BUTTON =
+	"flex h-9 shrink-0 items-center rounded-full bg-foreground px-4 font-medium text-[14px] text-background transition-opacity hover:opacity-85 disabled:opacity-60";
+
 /**
- * The newsletter signup: an address field and a button in one pill. The
- * list is double opt-in, so a signup ends with "check your inbox", never
- * with "you're in", and with a way back to the field for a reader who got
- * no email. `source` names the form for the signup counts.
- * `className` places the field and its messages; `fieldClassName` changes
- * only the pill (its color on a tinted panel), so the "check your inbox"
- * line never gets the pill's background.
+ * The newsletter signup: an address field and a button in one pill. For a
+ * visitor the list is double opt-in, so a signup ends with "check your
+ * inbox", never with "you're in", and with a way back to the field for a
+ * reader who got no email.
+ *
+ * Signed in, the field starts with the account's address and stays
+ * editable. The account's own verified address joins in one click with no
+ * email to open; any other address gets the confirmation email
+ * (member-signup.ts). A member who already gets the digest sees that, with
+ * Manage and Unsubscribe, in the place of the field.
+ *
+ * `source` names the form for the signup counts. `className` places the
+ * field and its messages; `fieldClassName` changes only the pill (its color
+ * on a tinted panel), so the lines under it never get the pill's background.
+ * `hint` is a line under the field for visitors; while a member's own
+ * verified address is in the field, MEMBER_HINT takes its place.
  */
 export function SubscribeField({
 	className,
 	fieldClassName,
+	hint,
 	source,
 }: {
 	className?: string;
 	fieldClassName?: string;
+	hint?: string;
 	source: SubscribeSource;
 }) {
 	const inputId = useId();
+	const member = useMemberDigest();
 	const [state, setState] = useState<FieldState>({ step: "idle" });
-	// The address of the last signup, so "Try again" brings the field back
-	// filled in and with the cursor in it.
-	const [lastEmail, setLastEmail] = useState("");
+	// What the reader typed; until they type, the field shows the account's
+	// address (or nothing for a visitor).
+	const [typed, setTyped] = useState<string | null>(null);
 	const input = useRef<HTMLInputElement>(null);
 	const focusField = useRef(false);
 
@@ -53,15 +95,65 @@ export function SubscribeField({
 		}
 	}, [state.step]);
 
+	const account = member.status === "signed-out" ? null : member.account;
+	const value = typed ?? account?.email ?? "";
+	const view: MemberDigestView =
+		member.status === "ready" && account
+			? memberDigestView(member.me, account.verified)
+			: { kind: "form" };
+
+	/** The settings to decide with: the live copy, or one read now. */
+	async function currentSettings(): Promise<MyNewsletter | null> {
+		if (member.status === "signed-out") {
+			return null;
+		}
+		return myNewsletter.get("me") ?? (await loadMyNewsletter(member.userId));
+	}
+
+	/**
+	 * The one click of the account's own verified address. True when it
+	 * settled the signup; false when the public form should ask instead: the
+	 * settings could not be read, or the server changed nothing (the address
+	 * is on the list under another account).
+	 */
+	async function joinAsMember(): Promise<boolean> {
+		const before = await currentSettings();
+		if (!before) {
+			return false;
+		}
+		const result = await saveMyNewsletter(accountChoice(before));
+		if (!result.ok) {
+			setState({ step: "failed", reason: result.reason });
+			return true;
+		}
+		const { confirmationSent, preferences } = result.data;
+		if (preferences) {
+			const saved = { dailyAvailable: preferences.dailyAvailable, preferences };
+			myNewsletter.set("me", saved);
+			if (memberDigestView(saved, true).kind === "subscribed") {
+				setState({ step: "joined" });
+				return true;
+			}
+		}
+		if (confirmationSent) {
+			setState({ step: "done" });
+			return true;
+		}
+		return false;
+	}
+
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const email = new FormData(event.currentTarget).get("email");
-		if (typeof email !== "string" || !email.trim()) {
+		const email = value.trim();
+		if (!email) {
 			return;
 		}
-		setLastEmail(email.trim());
+		setTyped(email);
 		setState({ step: "sending" });
-		const result = await subscribe(email.trim(), source);
+		if (signupRoute(email, account) === "account" && (await joinAsMember())) {
+			return;
+		}
+		const result = await subscribe(email, source);
 		setState(
 			result.ok ? { step: "done" } : { step: "failed", reason: result.reason }
 		);
@@ -81,11 +173,7 @@ export function SubscribeField({
 				<p>{SUBSCRIBE_DONE}</p>
 				<p className="mt-1.5 text-[13.5px] text-foreground/55">
 					{SUBSCRIBE_RETRY.before}{" "}
-					<button
-						className="font-medium text-foreground/80 underline underline-offset-2 hover:no-underline"
-						onClick={onTryAgain}
-						type="button"
-					>
+					<button className={SMALL_LINK} onClick={onTryAgain} type="button">
 						{SUBSCRIBE_RETRY.action}
 					</button>{" "}
 					{SUBSCRIBE_RETRY.after}
@@ -94,16 +182,44 @@ export function SubscribeField({
 		);
 	}
 
+	if (view.kind === "subscribed") {
+		return (
+			<SubscribedPanel
+				className={className}
+				fieldClassName={fieldClassName}
+				joined={state.step === "joined"}
+				onLeft={() => setState({ step: "left" })}
+				view={view}
+			/>
+		);
+	}
+
+	if (view.kind === "pending" || view.kind === "stopped") {
+		const note =
+			view.kind === "pending"
+				? SUBSCRIBE_DONE
+				: subscriptionNote({ status: view.status });
+		return (
+			<div
+				className={cn("mt-7 text-[15px] text-foreground/70", className)}
+				role="status"
+			>
+				<p>{note}</p>
+				<p className="mt-1.5 text-[13.5px] text-foreground/55">
+					<Link className={SMALL_LINK} href={MANAGE_HREF}>
+						Email settings
+					</Link>
+				</p>
+			</div>
+		);
+	}
+
+	const below =
+		hint && signupRoute(value, account) === "account" ? MEMBER_HINT : hint;
+
 	return (
 		<>
-			<form
-				className={cn(
-					"mx-auto mt-7 flex h-12 w-full max-w-md items-center rounded-full bg-frame pr-1.5 pl-5",
-					className,
-					fieldClassName
-				)}
-				onSubmit={onSubmit}
-			>
+			<form className={cn(PILL, className, fieldClassName)} onSubmit={onSubmit}>
 				<label className="sr-only" htmlFor={inputId}>
 					Email
 				</label>
@@ -118,16 +234,22 @@ export function SubscribeField({
 					}
 					autoComplete="email"
 					className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-foreground/40"
-					defaultValue={lastEmail}
 					id={inputId}
 					name="email"
+					onChange={(event) => {
+						setTyped(event.target.value);
+						if (state.step === "failed" || state.step === "left") {
+							setState({ step: "idle" });
+						}
+					}}
 					placeholder="name@email.com"
 					ref={input}
 					required
 					type="email"
+					value={value}
 				/>
 				<button
-					className="h-9 shrink-0 rounded-full bg-foreground px-4 font-medium text-[14px] text-background transition-opacity hover:opacity-85 disabled:opacity-60"
+					className={PILL_BUTTON}
 					disabled={state.step === "sending"}
 					type="submit"
 				>
@@ -135,6 +257,11 @@ export function SubscribeField({
 				</button>
 			</form>
 			<ConsentLine action="joining" className="mt-2.5" />
+			{state.step === "left" && (
+				<p className="mt-2 text-[13.5px] text-foreground/70" role="status">
+					{MEMBER_LEFT}
+				</p>
+			)}
 			{state.step === "failed" && (
 				<p
 					className="mt-2 text-destructive text-sm"
@@ -142,6 +269,82 @@ export function SubscribeField({
 					role="alert"
 				>
 					{subscribeFailureText(state.reason)}
+				</p>
+			)}
+			{below && <p className="mt-3 text-[13px] text-foreground/45">{below}</p>}
+		</>
+	);
+}
+
+/**
+ * A member who gets the digest: what they get, in the place of the field,
+ * with Manage (the Email section of the account page) and Unsubscribe.
+ */
+function SubscribedPanel({
+	className,
+	fieldClassName,
+	joined,
+	onLeft,
+	view,
+}: {
+	className?: string;
+	fieldClassName?: string;
+	joined: boolean;
+	onLeft: () => void;
+	view: { daily: boolean; weekly: boolean };
+}) {
+	const [leaving, setLeaving] = useState(false);
+	const [failure, setFailure] = useState<string | null>(null);
+
+	async function onUnsubscribe() {
+		setLeaving(true);
+		setFailure(null);
+		const result = await saveMyNewsletter({ weekly: false, daily: false });
+		setLeaving(false);
+		if (!result.ok) {
+			setFailure(saveFailureText(result.reason));
+			return;
+		}
+		const { preferences } = result.data;
+		if (!preferences) {
+			setFailure(saveFailureText("error"));
+			return;
+		}
+		myNewsletter.set("me", {
+			dailyAvailable: preferences.dailyAvailable,
+			preferences,
+		});
+		onLeft();
+	}
+
+	return (
+		<>
+			<div className={cn(PILL, "gap-3", className, fieldClassName)}>
+				<p className="min-w-0 flex-1 truncate text-[14px] text-foreground/80">
+					{subscribedText(view)}
+				</p>
+				<Link className={PILL_BUTTON} href={MANAGE_HREF}>
+					Manage
+				</Link>
+			</div>
+			{joined && (
+				<p className="mt-2.5 text-[13.5px] text-foreground/70" role="status">
+					{MEMBER_JOINED}
+				</p>
+			)}
+			<p className="mt-2 text-[12.5px] text-foreground/50 leading-snug">
+				<button
+					className="underline underline-offset-2 hover:text-foreground hover:no-underline disabled:opacity-60"
+					disabled={leaving}
+					onClick={onUnsubscribe}
+					type="button"
+				>
+					{leaving ? "Unsubscribing" : "Unsubscribe"}
+				</button>
+			</p>
+			{failure && (
+				<p className="mt-2 text-destructive text-sm" role="alert">
+					{failure}
 				</p>
 			)}
 		</>
