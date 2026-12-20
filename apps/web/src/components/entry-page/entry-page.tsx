@@ -245,9 +245,12 @@ export function EntryPage({
 					)}
 					{entry.installSnippet && (
 						<Prose title="Install">
-							<pre className="overflow-x-auto rounded-xl bg-frame px-4 py-3.5 font-sans text-[14px] text-foreground/85">
-								<code className="font-sans">{entry.installSnippet}</code>
-							</pre>
+							{/* The card stays still; the line scrolls (and fades) inside it. */}
+							<div className="rounded-xl bg-frame">
+								<pre className="overflow-x-auto px-4 py-3.5 font-sans text-[14px] text-foreground/85">
+									<code className="font-sans">{entry.installSnippet}</code>
+								</pre>
+							</div>
 						</Prose>
 					)}
 					{(entry.discountCode || entry.pricingNotes) && (

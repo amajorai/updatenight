@@ -208,7 +208,7 @@ export function AdminReferralsList({
 			) : null}
 
 			{list.items.length > 0 && (
-				<div className="overflow-x-auto rounded-2xl bg-foreground/[0.035] px-2">
+				<div className="rounded-2xl bg-foreground/[0.035] px-2">
 					<Table>
 						<TableHeader>
 							<TableRow>

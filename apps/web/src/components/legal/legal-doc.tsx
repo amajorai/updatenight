@@ -78,39 +78,42 @@ export function Table({
 	rows: readonly (readonly ReactNode[])[];
 }) {
 	return (
-		<div className="mt-4 overflow-x-auto rounded-2xl bg-frame">
-			<table className="w-full min-w-[560px] border-collapse text-left text-[14px]">
-				<caption className="sr-only">{caption}</caption>
-				<thead>
-					<tr>
-						{head.map((cell) => (
-							<th
-								className="px-4 pt-3.5 pb-2.5 font-medium text-[12.5px] text-foreground/50 uppercase tracking-[0.08em]"
-								key={cell}
-								scope="col"
-							>
-								{cell}
-							</th>
-						))}
-					</tr>
-				</thead>
-				<tbody>
-					{rows.map((row, r) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: static rows
-						<tr className="border-foreground/8 border-t align-top" key={r}>
-							{row.map((cell, c) => (
-								<td
-									className="px-4 py-3 text-foreground/75 leading-relaxed first:font-medium first:text-foreground"
-									// biome-ignore lint/suspicious/noArrayIndexKey: static cells
-									key={c}
+		<div className="mt-4 rounded-2xl bg-frame">
+			{/* The card stays still; the table scrolls (and fades) inside it. */}
+			<div className="overflow-x-auto rounded-[inherit]">
+				<table className="w-full min-w-[560px] border-collapse text-left text-[14px]">
+					<caption className="sr-only">{caption}</caption>
+					<thead>
+						<tr>
+							{head.map((cell) => (
+								<th
+									className="px-4 pt-3.5 pb-2.5 font-medium text-[12.5px] text-foreground/50 uppercase tracking-[0.08em]"
+									key={cell}
+									scope="col"
 								>
 									{cell}
-								</td>
+								</th>
 							))}
 						</tr>
-					))}
-				</tbody>
-			</table>
+					</thead>
+					<tbody>
+						{rows.map((row, r) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: static rows
+							<tr className="border-foreground/8 border-t align-top" key={r}>
+								{row.map((cell, c) => (
+									<td
+										className="px-4 py-3 text-foreground/75 leading-relaxed first:font-medium first:text-foreground"
+										// biome-ignore lint/suspicious/noArrayIndexKey: static cells
+										key={c}
+									>
+										{cell}
+									</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
 		</div>
 	);
 }

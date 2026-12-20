@@ -6,6 +6,7 @@
 @import "./springs.css";
 @import "./fold-outs.css";
 @import "./tokens.css";
+@import "./scroll-fade.css";
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
 

@@ -286,73 +286,76 @@ const CELL = "px-3 py-2.5 first:rounded-l-xl last:rounded-r-xl";
 function ComparisonTable({ data }: { data: AlternativesData }) {
 	const rows = [data.entry, ...data.items];
 	return (
-		<div className="mt-3 overflow-x-auto rounded-[22px] bg-frame p-1.5">
-			<table className="w-full min-w-[520px] border-separate border-spacing-0 text-left text-[13.5px]">
-				<thead className="text-foreground/45">
-					<tr>
-						<th className={cn(CELL, "font-normal")} scope="col">
-							Name
-						</th>
-						<th className={cn(CELL, "font-normal")} scope="col">
-							Publisher
-						</th>
-						<th className={cn(CELL, "font-normal")} scope="col">
-							Pricing
-						</th>
-						<th className={cn(CELL, "font-normal")} scope="col">
-							Source code
-						</th>
-						<th
-							className={cn(CELL, "hidden font-normal lg:table-cell")}
-							scope="col"
-						>
-							Categories
-						</th>
-					</tr>
-				</thead>
-				<tbody className="text-foreground/65">
-					{rows.map((row) => {
-						// The entry the page is about stands out in the page colour.
-						const cell = cn(
-							CELL,
-							row.slug === data.entry.slug
-								? "bg-background"
-								: "group-hover:bg-frame-hover"
-						);
-						return (
-							<tr className="group" key={row.slug}>
-								<th className={cn(cell, "font-medium")} scope="row">
-									<Link
-										className="text-foreground hover:underline"
-										href={landingEntryPath(data.kind, row.slug)}
-									>
-										{row.name}
-									</Link>
-								</th>
-								<td className={cell}>
-									{row.publisher ? (
+		<div className="mt-3 rounded-[22px] bg-frame p-1.5">
+			{/* The card stays still; the table scrolls (and fades) inside it. */}
+			<div className="overflow-x-auto rounded-[16px]">
+				<table className="w-full min-w-[520px] border-separate border-spacing-0 text-left text-[13.5px]">
+					<thead className="text-foreground/45">
+						<tr>
+							<th className={cn(CELL, "font-normal")} scope="col">
+								Name
+							</th>
+							<th className={cn(CELL, "font-normal")} scope="col">
+								Publisher
+							</th>
+							<th className={cn(CELL, "font-normal")} scope="col">
+								Pricing
+							</th>
+							<th className={cn(CELL, "font-normal")} scope="col">
+								Source code
+							</th>
+							<th
+								className={cn(CELL, "hidden font-normal lg:table-cell")}
+								scope="col"
+							>
+								Categories
+							</th>
+						</tr>
+					</thead>
+					<tbody className="text-foreground/65">
+						{rows.map((row) => {
+							// The entry the page is about stands out in the page colour.
+							const cell = cn(
+								CELL,
+								row.slug === data.entry.slug
+									? "bg-background"
+									: "group-hover:bg-frame-hover"
+							);
+							return (
+								<tr className="group" key={row.slug}>
+									<th className={cn(cell, "font-medium")} scope="row">
 										<Link
-											className="transition-colors hover:text-foreground"
-											href={`/publishers/${encodeURIComponent(row.publisher.slug)}`}
+											className="text-foreground hover:underline"
+											href={landingEntryPath(data.kind, row.slug)}
 										>
-											{row.publisher.name}
+											{row.name}
 										</Link>
-									) : (
-										"Not listed"
-									)}
-								</td>
-								<td className={cell}>{pricingLabel(row.pricing)}</td>
-								<td className={cell}>{sourceLabel(row)}</td>
-								<td className={cn(cell, "hidden lg:table-cell")}>
-									{row.categories.length > 0
-										? row.categories.join(", ")
-										: "Not listed"}
-								</td>
-							</tr>
-						);
-					})}
-				</tbody>
-			</table>
+									</th>
+									<td className={cell}>
+										{row.publisher ? (
+											<Link
+												className="transition-colors hover:text-foreground"
+												href={`/publishers/${encodeURIComponent(row.publisher.slug)}`}
+											>
+												{row.publisher.name}
+											</Link>
+										) : (
+											"Not listed"
+										)}
+									</td>
+									<td className={cell}>{pricingLabel(row.pricing)}</td>
+									<td className={cell}>{sourceLabel(row)}</td>
+									<td className={cn(cell, "hidden lg:table-cell")}>
+										{row.categories.length > 0
+											? row.categories.join(", ")
+											: "Not listed"}
+									</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+			</div>
 		</div>
 	);
 }

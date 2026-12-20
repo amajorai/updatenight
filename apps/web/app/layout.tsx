@@ -1,3 +1,4 @@
+import { ScrollFades } from "@updatenight/ui/components/scroll-fade";
 import { Toaster } from "@updatenight/ui/components/sonner";
 import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
@@ -143,8 +144,13 @@ export default async function RootLayout({
 									    sideways between pages. The page never scrolls sideways: wide rows such
 									    as the carousels scroll inside themselves. A bare page has no tab bar,
 									    so it only keeps clear of the phone's own edges, and no scrollbar room,
-									    so its form is in the exact middle of the window. */}
-									<main className="flex w-full flex-1 flex-col overflow-y-auto overflow-x-hidden pb-24 [scrollbar-gutter:stable] group-data-[shell=admin]/shell:pt-16 group-data-[shell=bare]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=site]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=bare]/shell:pb-[env(safe-area-inset-bottom)] group-data-[shell=admin]/shell:md:pb-0 group-data-[shell=site]/shell:lg:pb-0 group-data-[shell=bare]/shell:[scrollbar-gutter:auto]">
+									    so its form is in the exact middle of the window. The page
+									    itself gets no scroll fade (the header blurs over it); every
+									    box that scrolls inside it does (ScrollFades). */}
+									<main
+										className="flex w-full flex-1 flex-col overflow-y-auto overflow-x-hidden pb-24 [scrollbar-gutter:stable] group-data-[shell=admin]/shell:pt-16 group-data-[shell=bare]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=site]/shell:pt-[env(safe-area-inset-top)] group-data-[shell=bare]/shell:pb-[env(safe-area-inset-bottom)] group-data-[shell=admin]/shell:md:pb-0 group-data-[shell=site]/shell:lg:pb-0 group-data-[shell=bare]/shell:[scrollbar-gutter:auto]"
+										data-scroll-fade-off
+									>
 										{/* The rail sits at the left edge of the window and hides
 										    itself as on titan.tf: at rest it is a column of
 										    icons, 64px and its gap to the edge (`--rail-pad`,
@@ -188,6 +194,7 @@ export default async function RootLayout({
 					</Suspense>
 					<Toaster />
 					<FreshBuild />
+					<ScrollFades />
 				</Providers>
 			</body>
 		</html>

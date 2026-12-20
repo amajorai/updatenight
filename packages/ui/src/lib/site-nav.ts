@@ -200,7 +200,7 @@ export const RAIL_SECONDARY =
  * The rail's list: one even column of lines, 2px apart, with no runs and no
  * wider gaps between them. When the window is too short for it, the list
  * scrolls by itself, with no bar, and its edges fade where rows go on past
- * them (`rail-list`, apps/web/src/styles/rail.css). It never scrolls
+ * them (the site's scroll fade, lib/scroll-fade.ts). It never scrolls
  * sideways: the words of the closed rail wait past its right edge.
  */
 export const RAIL_LIST =

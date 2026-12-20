@@ -1,0 +1,152 @@
+/*
+ * Scroll fade (amajorai/updatenight#279, the look shared with titan.tf and
+ * Renown): a scrolling box fades out at each edge where more content lies.
+ *
+ * src/lib/scroll-fade.ts finds the boxes and sets, on each one that has more
+ * content than room, `data-scroll-fade` and these lengths:
+ *   --fade-top / --fade-bottom   0 or 24px (at most 20% of the box)
+ *   --fade-left / --fade-right   0 or 32px (at most 20% of the box)
+ *   --fade-inset-top / -bottom   a sticky header or footer inside, kept sharp
+ *   --fade-scrollbar-x / -y      a classic scrollbar's room, kept unfaded
+ *
+ * The fade is a mask on the box itself, a ramp from clear to solid, so it works
+ * on any background in both themes. A box without the attribute has no mask.
+ * The four fade lengths are registered so they animate in and out (150ms,
+ * none with reduced motion). In @layer components, so a box's own Tailwind
+ * transition or mask utility wins.
+ */
+@property --fade-top {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@property --fade-bottom {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@property --fade-left {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@property --fade-right {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@property --fade-inset-top {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@property --fade-inset-bottom {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@property --fade-scrollbar-x {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@property --fade-scrollbar-y {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@layer components {
+	[data-scroll-fade] {
+		/* Layers, top first: the vertical scrollbar's strip, the horizontal
+		   scrollbar's strip (both solid), then the up/down ramp met with the
+		   sideways ramp. */
+		-webkit-mask-image:
+			linear-gradient(#000 0 0),
+			linear-gradient(#000 0 0),
+			linear-gradient(
+				to bottom,
+				#000 var(--fade-inset-top),
+				transparent var(--fade-inset-top),
+				#000 calc(var(--fade-inset-top) + var(--fade-top)),
+				#000 calc(100% - var(--fade-inset-bottom) - var(--fade-bottom)),
+				transparent calc(100% - var(--fade-inset-bottom)),
+				#000 calc(100% - var(--fade-inset-bottom))
+			),
+			linear-gradient(
+				to right,
+				transparent 0,
+				#000 var(--fade-left),
+				#000 calc(100% - var(--fade-right)),
+				transparent 100%
+			);
+		-webkit-mask-size:
+			var(--fade-scrollbar-y) 100%,
+			100% var(--fade-scrollbar-x),
+			100% 100%,
+			100% 100%;
+		-webkit-mask-position:
+			100% 0,
+			0 100%,
+			0 0,
+			0 0;
+		-webkit-mask-repeat: no-repeat;
+		-webkit-mask-composite: source-over, source-over, source-in;
+		mask-image:
+			linear-gradient(#000 0 0),
+			linear-gradient(#000 0 0),
+			linear-gradient(
+				to bottom,
+				#000 var(--fade-inset-top),
+				transparent var(--fade-inset-top),
+				#000 calc(var(--fade-inset-top) + var(--fade-top)),
+				#000 calc(100% - var(--fade-inset-bottom) - var(--fade-bottom)),
+				transparent calc(100% - var(--fade-inset-bottom)),
+				#000 calc(100% - var(--fade-inset-bottom))
+			),
+			linear-gradient(
+				to right,
+				transparent 0,
+				#000 var(--fade-left),
+				#000 calc(100% - var(--fade-right)),
+				transparent 100%
+			);
+		mask-size:
+			var(--fade-scrollbar-y) 100%,
+			100% var(--fade-scrollbar-x),
+			100% 100%,
+			100% 100%;
+		mask-position:
+			100% 0,
+			0 100%,
+			0 0,
+			0 0;
+		mask-repeat: no-repeat;
+		mask-composite: add, add, intersect;
+		transition:
+			--fade-top 150ms ease-out,
+			--fade-bottom 150ms ease-out,
+			--fade-left 150ms ease-out,
+			--fade-right 150ms ease-out;
+	}
+
+	/* A right to left box has its vertical scrollbar on the left. */
+	[data-scroll-fade]:dir(rtl) {
+		-webkit-mask-position:
+			0 0,
+			0 100%,
+			0 0,
+			0 0;
+		mask-position:
+			0 0,
+			0 100%,
+			0 0,
+			0 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		[data-scroll-fade] {
+			transition: none;
+		}
+	}
+}

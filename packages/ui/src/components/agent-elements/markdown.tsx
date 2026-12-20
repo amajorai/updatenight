@@ -148,13 +148,16 @@ export function Markdown({ content, className }: MarkdownProps) {
 			<hr className="an-md-hr my-4 border-an-border-color" {...props} />
 		),
 		table: ({ children, ...props }) => (
-			<div className="my-3 overflow-x-auto rounded-an-tool-border-radius border border-an-border-color">
-				<table
-					className="an-md-table w-full text-sm [&>thead>tr>th]:bg-an-tool-background [&>thead]:bg-an-tool-background"
-					{...props}
-				>
-					{children}
-				</table>
+			<div className="my-3 overflow-hidden rounded-an-tool-border-radius border border-an-border-color">
+				{/* The frame stays still; the table scrolls (and fades) inside it. */}
+				<div className="overflow-x-auto">
+					<table
+						className="an-md-table w-full text-sm [&>thead>tr>th]:bg-an-tool-background [&>thead]:bg-an-tool-background"
+						{...props}
+					>
+						{children}
+					</table>
+				</div>
 			</div>
 		),
 		th: ({ children, ...props }) => (

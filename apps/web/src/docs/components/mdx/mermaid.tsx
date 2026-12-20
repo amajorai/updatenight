@@ -160,9 +160,11 @@ export function Mermaid({ chart }: { chart: string }) {
 
 	if (state.status === "failed") {
 		return (
-			<pre className="my-6 overflow-x-auto rounded-xl bg-fd-card p-4 text-sm">
-				<code>{chart}</code>
-			</pre>
+			<div className="my-6 rounded-xl bg-fd-card">
+				<pre className="overflow-x-auto p-4 text-sm">
+					<code>{chart}</code>
+				</pre>
+			</div>
 		);
 	}
 
