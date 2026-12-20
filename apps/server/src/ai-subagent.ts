@@ -1,7 +1,7 @@
 import { agentStepCount, agentStepLabel } from "@updatenight/types/agent";
 import { generateText, type LanguageModel, stepCountIs } from "ai";
 import { agentReadToolSet, type RunTaskInput } from "./ai-agent-tools.ts";
-import { answerOnLastStep } from "./ai-last-step.ts";
+import { answerOnLastStep, withoutToolMarkup } from "./ai-last-step.ts";
 
 /**
  * A subagent: one task the main thread handed off. It runs on the server on
@@ -85,7 +85,7 @@ export async function runSubagentTask(options: SubagentOptions) {
 				}
 			},
 		});
-		const result = text.trim();
+		const result = withoutToolMarkup(text);
 		if (!result) {
 			await agent.finishTask(userId, taskId, { error: TASK_FAILED_MESSAGE });
 			return { state: "failed", error: TASK_FAILED_MESSAGE };
