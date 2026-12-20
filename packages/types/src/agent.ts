@@ -64,14 +64,139 @@ export const NO_ASK_WRITE_TOOLS: readonly AgentWriteToolName[] = ["saveTool"];
 export const AGENT_READ_TOOL_NAMES = [
 	"searchCatalog",
 	"findSavedTools",
+	"searchNews",
+	"searchPosts",
+	"openEntry",
+	"compareTools",
+	"readLink",
 ] as const;
 export type AgentReadToolName = (typeof AGENT_READ_TOOL_NAMES)[number];
+
+/**
+ * The tool of the main thread that hands a part of the work to a subagent.
+ * The subagent runs as a task with the read tools only.
+ */
+export const AGENT_TASK_TOOL_NAME = "runTask";
 
 export const AGENT_TOOL_NAMES = [
 	...AGENT_WRITE_TOOL_NAMES,
 	...AGENT_READ_TOOL_NAMES,
+	AGENT_TASK_TOOL_NAME,
 ] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
+
+/** The life of a subagent task. */
+export const AGENT_TASK_STATES = ["running", "done", "failed"] as const;
+export type AgentTaskState = (typeof AGENT_TASK_STATES)[number];
+
+/** One step a subagent took: a read tool it called. */
+export interface AgentTaskStep {
+	/** How many results the step found, when it is a search. */
+	count?: number;
+	failed: boolean;
+	label: string;
+	tool: string;
+}
+
+/** `GET /api/agent/tasks/:taskId`: a task as its card shows it. */
+export interface AgentTaskView {
+	/** Why it failed, in plain words, when it did. */
+	error: string | null;
+	finishedAt: string | null;
+	result: string;
+	startedAt: string;
+	state: AgentTaskState;
+	steps: AgentTaskStep[];
+	taskId: string;
+	title: string;
+}
+
+function inputText(input: unknown, key: string): string {
+	if (typeof input !== "object" || input === null) {
+		return "";
+	}
+	const value = (input as Record<string, unknown>)[key];
+	if (Array.isArray(value)) {
+		return value.filter((item) => typeof item === "string").join(", ");
+	}
+	return typeof value === "string" ? value.trim().slice(0, 80) : "";
+}
+
+const WWW_PREFIX = /^www\./;
+
+function hostOf(url: string): string {
+	try {
+		return new URL(url).hostname.replace(WWW_PREFIX, "");
+	} catch {
+		return "a page";
+	}
+}
+
+/** The verb of each read tool step, as it runs and once it is done. */
+const STEP_VERBS: Record<string, readonly [string, string]> = {
+	compareTools: ["Comparing", "Compared"],
+	findSavedTools: ["Looking through", "Looked through"],
+	openEntry: ["Opening", "Opened"],
+	readLink: ["Reading", "Read"],
+	searchCatalog: ["Searching", "Searched"],
+	searchNews: ["Searching", "Searched"],
+	searchPosts: ["Searching", "Searched"],
+};
+
+/** What a read tool step looked at. */
+function stepObject(tool: string, input: unknown, quoted: string): string {
+	switch (tool) {
+		case "searchCatalog":
+			return `the directory${quoted}`;
+		case "findSavedTools":
+			return `your saved tools${quoted}`;
+		case "searchNews":
+			return `the news${quoted}`;
+		case "searchPosts":
+			return `posts${quoted}`;
+		case "openEntry":
+			return inputText(input, "slug") || "an entry";
+		case "compareTools":
+			return inputText(input, "slugs") || "entries";
+		default:
+			return hostOf(inputText(input, "url"));
+	}
+}
+
+/**
+ * The line a read tool step shows in the chat and on a task card, as it runs
+ * (`running`) and once it is done.
+ */
+export function agentStepLabel(
+	tool: string,
+	input: unknown,
+	running = false
+): string {
+	const query = inputText(input, "query");
+	if (tool === "searchNews" && !query) {
+		return running ? "Reading the latest news" : "Read the latest news";
+	}
+	const verbs = STEP_VERBS[tool];
+	if (!verbs) {
+		return running ? "Working" : "Done";
+	}
+	const quoted = query ? ` for "${query}"` : "";
+	return `${running ? verbs[0] : verbs[1]} ${stepObject(tool, input, quoted)}`;
+}
+
+/** How many results a read tool's output holds, when it is a list. */
+export function agentStepCount(output: unknown): number | null {
+	if (typeof output !== "object" || output === null) {
+		return null;
+	}
+	for (const key of ["results", "saved", "news", "posts", "entries"]) {
+		const value = (output as Record<string, unknown>)[key];
+		if (Array.isArray(value)) {
+			return value.length;
+		}
+	}
+	return null;
+}
 
 /** The custom data part of the chat stream that carries an approve card. */
 export const PENDING_ACTION_PART = "data-pending-action";

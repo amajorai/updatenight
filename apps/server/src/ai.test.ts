@@ -17,18 +17,27 @@ import {
 	MISSING_KEY_VALUES,
 	providerKey,
 } from "@updatenight/api/test-fixtures/chat-gates";
+import {
+	type ModelCall,
+	type StreamPart,
+	streamedText,
+	streamParts,
+	systemPrompt,
+	textStep,
+	toolStep,
+	userMessage,
+} from "@updatenight/api/test-fixtures/model-stream";
+import {
+	AGENT_READ_TOOL_NAMES,
+	AGENT_TASK_TOOL_NAME,
+	AGENT_WRITE_TOOL_NAMES,
+} from "@updatenight/types/agent";
 import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 
 type Session = {
 	user: { email: string; id: string; name: string | null };
 } | null;
-type StreamPart = Record<string, unknown>;
-interface ModelCall {
-	maxOutputTokens?: number;
-	prompt: Array<{ content: unknown; role: string }>;
-	tools?: Array<{ name: string }>;
-}
 
 const catalogResults = [{ entryId: "entry-1", kind: "tool", score: 0.91 }];
 const catalogRows = [
@@ -43,37 +52,6 @@ const catalogRows = [
 const sessionValue: Session = {
 	user: { email: "person@example.test", id: "person-1", name: "Test Person" },
 };
-const usage = {
-	inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
-	outputTokens: { total: 1, text: 1, reasoning: 0 },
-};
-
-function textStep(text: string): StreamPart[] {
-	return [
-		{ type: "stream-start", warnings: [] },
-		{ type: "text-start", id: "t" },
-		{ type: "text-delta", id: "t", delta: text },
-		{ type: "text-end", id: "t" },
-		{ type: "finish", usage, finishReason: { unified: "stop", raw: "stop" } },
-	];
-}
-function toolStep(toolName: string, input: unknown): StreamPart[] {
-	return [
-		{ type: "stream-start", warnings: [] },
-		{
-			type: "tool-call",
-			toolCallId: `call-${toolName}`,
-			toolName,
-			input: JSON.stringify(input),
-		},
-		{
-			type: "finish",
-			usage,
-			finishReason: { unified: "tool-calls", raw: "tool_calls" },
-		},
-	];
-}
-
 let currentSession: Session = sessionValue;
 let steps: StreamPart[][] = [textStep("E2B runs cloud sandboxes.")];
 let modelError: Error | null = null;
@@ -177,34 +155,12 @@ afterEach(() => {
 	mock.clearAllMocks();
 });
 
-function userMessage(id: string, text: string) {
-	return { id, role: "user", parts: [{ type: "text", text }] };
-}
-
 function postChat(body: unknown): Response | Promise<Response> {
 	return mountedAi.request("/ai", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(body),
 	});
-}
-
-/** The parts of a UI message stream as the page reads them. */
-async function streamParts(response: Response): Promise<StreamPart[]> {
-	return (await response.text())
-		.split("\n")
-		.filter((line) => line.startsWith("data: ") && line !== "data: [DONE]")
-		.map((line) => JSON.parse(line.slice("data: ".length)));
-}
-function streamedText(parts: StreamPart[]): string {
-	return parts
-		.filter((part) => part.type === "text-delta")
-		.map((part) => part.delta)
-		.join("");
-}
-function systemPrompt(call: ModelCall | undefined): string {
-	const system = call?.prompt.find((message) => message.role === "system");
-	return typeof system?.content === "string" ? system.content : "";
 }
 
 describe("AI chat stream route", () => {
@@ -290,16 +246,12 @@ describe("AI chat stream route", () => {
 		expect(google).toHaveBeenCalledWith("gemini-3.1-flash-lite");
 		const call = modelCalls[0];
 		expect(call?.maxOutputTokens).toBe(1200);
+		// A saved chat (it has an id) can also hand a task to a subagent.
 		expect(call?.tools?.map((tool) => tool.name).sort()).toEqual(
 			[
-				"changeDisplayName",
-				"deletePost",
-				"editPost",
-				"findSavedTools",
-				"postUpdate",
-				"saveTool",
-				"searchCatalog",
-				"unsaveTool",
+				...AGENT_READ_TOOL_NAMES,
+				...AGENT_WRITE_TOOL_NAMES,
+				AGENT_TASK_TOOL_NAME,
 			].sort()
 		);
 		expect(call?.prompt.map((message) => message.role)).toEqual([
@@ -341,15 +293,15 @@ describe("AI chat stream route", () => {
 		expect(streamedText(parts)).toBe("Review the card to post it.");
 	});
 
-	it("bounds an answer to five model steps", async () => {
+	it("bounds an answer to six model steps", async () => {
 		steps = [toolStep("searchCatalog", { query: "vectors" })];
 		const response = await postChat({
 			messages: [userMessage("u1", "Search forever")],
 		});
 		await response.text();
 
-		expect(modelCalls).toHaveLength(5);
-		expect(agent.searchCatalog).toHaveBeenCalledTimes(5);
+		expect(modelCalls).toHaveLength(6);
+		expect(agent.searchCatalog).toHaveBeenCalledTimes(6);
 	});
 
 	it("hands the model a fixed refusal when a write tool fails inside", async () => {
@@ -462,7 +414,10 @@ describe("AI chat on the OpenCode plan", () => {
 		const settings = openCodeLanguageModel.mock.calls[0]?.[0];
 		expect(settings?.model).toBe("plan-default-model");
 		expect(settings?.connection.apiKey).toBe("plan-key");
-		expect(modelCalls[0]?.tools).toHaveLength(8);
+		// No chat id: an unsaved chat starts no task.
+		expect(modelCalls[0]?.tools).toHaveLength(
+			AGENT_READ_TOOL_NAMES.length + AGENT_WRITE_TOOL_NAMES.length
+		);
 	});
 
 	it("asks the plan even when the Google key is also set, with CHAT_MODEL", async () => {

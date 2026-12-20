@@ -1,4 +1,5 @@
 import type { ActionRecord } from "@updatenight/api/agent";
+import { AGENT_TASK_TOOL_NAME } from "@updatenight/types/agent";
 import type { ModelMessage } from "ai";
 import type { z } from "zod";
 import { type ChatInput, chatInput } from "./ai-security.ts";
@@ -24,6 +25,8 @@ export const MAX_CHAT_HISTORY_CHARACTERS = 24_000;
 export const MAX_USER_PARTS = 4;
 /** The most distinct actions one history may name. */
 export const MAX_ACTION_REFERENCES = 20;
+/** The most tasks of one history the model reads the records of. */
+export const MAX_TASK_REFERENCES = 10;
 
 type ChatMessage = ChatInput["messages"][number];
 type ChatPart = ChatMessage["parts"][number];
@@ -54,6 +57,21 @@ export function referencedActionIds(messages: ChatMessage[]): string[] {
 		}
 	}
 	return [...ids];
+}
+
+const TASK_PART = `tool-${AGENT_TASK_TOOL_NAME}`;
+
+/** Every subagent task the history started, newest last, without repeats. */
+export function referencedTaskIds(messages: ChatMessage[]): string[] {
+	const ids = new Set<string>();
+	for (const message of messages) {
+		for (const part of message.parts) {
+			if (part.type === TASK_PART && "toolCallId" in part) {
+				ids.add(part.toolCallId);
+			}
+		}
+	}
+	return [...ids].slice(-MAX_TASK_REFERENCES);
 }
 
 function checkUserMessage(
@@ -178,6 +196,10 @@ function messageContent(message: ChatMessage): string {
 		} else if (part.type === "data-pending-action") {
 			lines.push(
 				`(I showed an approve card for action ${part.data.actionId}. Its state is in the server records.)`
+			);
+		} else if (part.type === TASK_PART && "toolCallId" in part) {
+			lines.push(
+				`(I started task ${part.toolCallId}. Its state and result are in the task records.)`
 			);
 		}
 	}

@@ -32,6 +32,7 @@ import type { AppEnv } from "../types.ts";
  * - GET /conversations/:id: one saved chat with its messages
  * - PATCH /conversations/:id {title}: rename a saved chat
  * - DELETE /conversations/:id: delete a saved chat
+ * - GET /tasks/:taskId: one subagent task with its steps and result
  */
 const agent = new Hono<AppEnv>();
 
@@ -193,6 +194,19 @@ agent.delete("/conversations/:id", async (c) => {
 		return c.json({ error: "Not found" }, 404);
 	}
 	return c.json({ deleted: true });
+});
+
+agent.get("/tasks/:taskId", async (c) => {
+	const { getTask, taskIdSchema } = await import("../lib/agent/agent-tasks.ts");
+	const taskId = taskIdSchema.safeParse(c.req.param("taskId"));
+	if (!taskId.success) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	const task = await getTask(userId(c), taskId.data);
+	if (!task) {
+		return c.json({ error: "Not found" }, 404);
+	}
+	return c.json(task);
 });
 
 export { agent };

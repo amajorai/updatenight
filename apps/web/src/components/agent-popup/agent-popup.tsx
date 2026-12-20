@@ -4,7 +4,6 @@ import { useChat } from "@ai-sdk/react";
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { useQueryClient } from "@tanstack/react-query";
 import { AgentChat } from "@updatenight/ui/components/agent-elements/agent-chat";
-import { ToolRenderer } from "@updatenight/ui/components/agent-elements/tools/tool-renderer";
 import { PhoneDrawerContent } from "@updatenight/ui/components/phone-drawer";
 import {
 	PopoverDrawer,
@@ -16,7 +15,6 @@ import { useIsPhone } from "@updatenight/ui/hooks/use-media-query";
 import { DefaultChatTransport } from "ai";
 import { SlidersHorizontal, SquarePen, X } from "lucide-react";
 import {
-	type ComponentProps,
 	useCallback,
 	useEffect,
 	useId,
@@ -34,9 +32,7 @@ import {
 	actionResultParts,
 	isActionResultMessage,
 	isWaitingForApproval,
-	PENDING_ACTION_TOOL,
 	type PendingAction,
-	parsePendingAction,
 	parseSettledStore,
 	putSettled,
 	SETTLED_STORAGE_KEY,
@@ -46,10 +42,11 @@ import {
 	withPendingActionParts,
 } from "./agent-actions";
 import { agentChatUrl, fetchConversation } from "./agent-api";
-import { AgentActionsContext, ApproveCard } from "./approve-card";
-import { Composer, ComposerSlot } from "./composer";
+import { AgentActionsContext } from "./approve-card";
+import { Composer } from "./composer";
 import { CONVERSATIONS_QUERY_KEY, HistoryList } from "./history-list";
 import { ChatLoading, storeChatId, useOpenChat } from "./open-chat";
+import { SLOTS, STARTERS } from "./popup-slots";
 
 export type AgentTab = "chat" | "history" | "activity";
 
@@ -58,37 +55,6 @@ const TABS = [
 	{ value: "history", label: "History", href: "?agent=history" },
 	{ value: "activity", label: "Activity", href: "?agent=activity" },
 ] as const;
-
-/** Each starter sends a real prompt the agent can act on. */
-const STARTERS = [
-	{
-		label: "Post an update",
-		prompt:
-			"Help me post an update. Ask me what I want to share, then draft the post for me to approve.",
-	},
-	{ label: "Find tools I saved", prompt: "Find the tools I saved." },
-	{
-		label: "Change my profile name",
-		prompt: "I want to change my profile display name.",
-	},
-] as const;
-
-type Slots = NonNullable<ComponentProps<typeof AgentChat>["slots"]>;
-type SlotToolProps = ComponentProps<NonNullable<Slots["ToolRenderer"]>>;
-
-/** Pending actions draw as approve cards, every other tool as before. */
-function PopupToolRenderer(props: SlotToolProps) {
-	if (props.part.type === PENDING_ACTION_TOOL) {
-		const action = parsePendingAction(props.part.output);
-		return action ? <ApproveCard action={action} /> : null;
-	}
-	return <ToolRenderer {...(props as ComponentProps<typeof ToolRenderer>)} />;
-}
-
-const SLOTS: Partial<Slots> = {
-	InputBar: ComposerSlot,
-	ToolRenderer: PopupToolRenderer,
-};
 
 const iconButton =
 	"flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted aria-expanded:text-foreground [&_svg]:size-[18px]";
@@ -320,7 +286,8 @@ export default function AgentPopup({
 			<div className="flex min-h-0 flex-1 flex-col justify-end gap-3 px-4 pb-2">
 				<p className="font-medium text-[15px]">What can I do for you?</p>
 				<p className="text-[13px] text-muted-foreground">
-					I can post for you, find what you saved and edit your profile.
+					I can search the directory, news and posts, compare tools, read a
+					link, post for you and edit your profile.
 				</p>
 				<div className="flex flex-wrap gap-2">
 					{STARTERS.map((starter) => (

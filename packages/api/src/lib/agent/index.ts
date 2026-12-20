@@ -40,6 +40,7 @@ export {
 	renameConversation,
 	saveConversation,
 } from "./agent-conversations.ts";
+export { type AgentReadTool, agentReadTools } from "./agent-read-registry.ts";
 export {
 	findSavedTools,
 	findSavedToolsInput,
@@ -47,6 +48,15 @@ export {
 	searchCatalogInput,
 } from "./agent-read-tools.ts";
 export type { ActionRecord, AgentService, Proposal } from "./agent-service.ts";
+export {
+	addTaskStep,
+	describeTasks,
+	finishTask,
+	getTask,
+	runTaskInput,
+	startTask,
+	type TaskRecord,
+} from "./agent-tasks.ts";
 export { agentWriteTools } from "./agent-tool-registry.ts";
 
 async function admit(userId: string): Promise<boolean> {

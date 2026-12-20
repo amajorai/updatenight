@@ -1,6 +1,7 @@
 import type {
 	AgentDecision,
 	AgentSettings,
+	AgentTaskView,
 	AgentUndoResult,
 } from "@updatenight/types/agent";
 import type { UIMessage } from "ai";
@@ -12,6 +13,7 @@ import {
 	parseUndoResult,
 } from "./agent-actions";
 import { type ActivityPage, parseActivityPage } from "./agent-activity";
+import { parseTaskView } from "./agent-steps-data";
 
 /**
  * The agent routes live on the API server next to the chat route, with the
@@ -199,6 +201,24 @@ export async function renameConversation(
 		throw unreadable();
 	}
 	return summary;
+}
+
+/** A task the chat handed to a subagent; null when there is none by that id. */
+export async function fetchTask(taskId: string): Promise<AgentTaskView | null> {
+	let body: unknown;
+	try {
+		body = await call(`/api/agent/tasks/${encodeURIComponent(taskId)}`);
+	} catch (error) {
+		if (error instanceof AgentApiError && error.notFound) {
+			return null;
+		}
+		throw error;
+	}
+	const task = parseTaskView(body);
+	if (!task) {
+		throw unreadable();
+	}
+	return task;
 }
 
 export async function deleteConversation(id: string): Promise<void> {

@@ -71,9 +71,81 @@ export function fakeAgentChat() {
 			},
 		])
 	);
+	const loose = z.looseObject({});
+	const emptyList = (key: string) => () => Promise.resolve({ [key]: [] });
+	const agentReadTools = {
+		searchCatalog: {
+			description: "The searchCatalog tool.",
+			inputSchema: z.strictObject({ query: z.string() }),
+			run: async (_userId: string, input: { query: string }) => ({
+				results: await searchCatalog(input),
+			}),
+		},
+		findSavedTools: {
+			description: "The findSavedTools tool.",
+			inputSchema: z.strictObject({ query: z.string().optional() }),
+			run: async (userId: string, input: { query?: string }) => ({
+				saved: await findSavedTools(userId, input),
+			}),
+		},
+		searchNews: {
+			description: "The searchNews tool.",
+			inputSchema: loose,
+			run: emptyList("news"),
+		},
+		searchPosts: {
+			description: "The searchPosts tool.",
+			inputSchema: loose,
+			run: emptyList("posts"),
+		},
+		openEntry: {
+			description: "The openEntry tool.",
+			inputSchema: loose,
+			run: () => Promise.resolve({ error: "No entry." }),
+		},
+		compareTools: {
+			description: "The compareTools tool.",
+			inputSchema: loose,
+			run: () => Promise.resolve({ entries: [], missing: [] }),
+		},
+		readLink: {
+			description: "The readLink tool.",
+			inputSchema: loose,
+			run: () => Promise.resolve({ error: "Not read." }),
+		},
+	};
+	const tasks = new Map<string, { state: string; title: string }>();
+	const startTask = mock(
+		(userId: string, task: { taskId: string; title: string }) => {
+			const key = `${userId}/${task.taskId}`;
+			if (tasks.has(key)) {
+				return Promise.resolve(false);
+			}
+			tasks.set(key, { state: "running", title: task.title });
+			return Promise.resolve(true);
+		}
+	);
+	const finishTask = mock(
+		(userId: string, taskId: string, outcome: Record<string, unknown>) => {
+			const task = tasks.get(`${userId}/${taskId}`);
+			if (task) {
+				task.state = "error" in outcome ? "failed" : "done";
+			}
+			return Promise.resolve();
+		}
+	);
 	const module = {
+		addTaskStep: mock(() => Promise.resolve()),
+		agentReadTools,
 		agentService: () => service,
 		agentWriteTools,
+		describeTasks: mock(async (_userId: string, _ids: string[]) => []),
+		finishTask,
+		runTaskInput: z.strictObject({
+			title: z.string(),
+			instructions: z.string(),
+		}),
+		startTask,
 		chatIdSchema,
 		findSavedTools,
 		findSavedToolsInput: z.strictObject({ query: z.string().optional() }),
@@ -91,9 +163,13 @@ export function fakeAgentChat() {
 		searchCatalog,
 		service,
 		state,
+		tasks,
 		reset() {
 			state.proposal = pendingProposal();
 			state.records = [];
+			tasks.clear();
+			startTask.mockClear();
+			finishTask.mockClear();
 			service.describeActions.mockClear();
 			service.proposeWrite.mockClear();
 			searchCatalog.mockClear();
