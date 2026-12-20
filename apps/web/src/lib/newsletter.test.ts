@@ -195,6 +195,24 @@ describe("newsletter API client", () => {
 		}
 	});
 
+	test("in the browser, member calls go through the site's own /api so the session cookie is sent", async () => {
+		// The session cookie lives on the web host only; the API host never
+		// sees it, so a member call there would always read as signed out.
+		const site = "https://site.example.test";
+		Reflect.set(globalThis, "window", { location: { origin: site } });
+		try {
+			answer(() => Response.json({ preferences: null, dailyAvailable: true }));
+			await getMyNewsletter();
+			await getPreferences(TOKEN);
+			expect(calls[0]?.url).toBe(`${site}/api/newsletter/me`);
+			expect(calls[1]?.url).toBe(
+				`${SERVER}/api/newsletter/preferences?token=${encodeURIComponent(TOKEN)}`
+			);
+		} finally {
+			Reflect.deleteProperty(globalThis, "window");
+		}
+	});
+
 	test("a save that only sent a confirmation email has no preferences", async () => {
 		answer(() => Response.json({ preferences: null, confirmationSent: true }));
 		expect(await saveMyNewsletter({ weekly: true, daily: false })).toEqual({

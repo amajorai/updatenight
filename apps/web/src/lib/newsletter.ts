@@ -10,6 +10,7 @@ import {
 	type SubscriberPreferences,
 	type SubscriberStatus,
 } from "@updatenight/types/newsletter";
+import { apiBase } from "./api-base";
 import { isRecord } from "./is-record";
 
 /**
@@ -110,6 +111,18 @@ function requestInit(audience: Audience, init: RequestInit): RequestInit {
 	};
 }
 
+/**
+ * Where a call goes. A member call needs the session cookie, which lives on
+ * the web host only, so in the browser it goes through the web app's own /api
+ * (apiBase). A token call goes straight to the API host without cookies.
+ */
+function baseFor(audience: Audience): string {
+	if (audience === "member") {
+		return apiBase();
+	}
+	return process.env.NEXT_PUBLIC_SERVER_URL ?? "";
+}
+
 function jsonBody(method: "POST" | "PUT", body: unknown): RequestInit {
 	return {
 		method,
@@ -162,7 +175,7 @@ async function request<T>(
 	let response: Response;
 	try {
 		response = await fetch(
-			`${process.env.NEXT_PUBLIC_SERVER_URL ?? ""}${API_BASE}${path}`,
+			`${baseFor(audience)}${API_BASE}${path}`,
 			requestInit(audience, init)
 		);
 	} catch {
