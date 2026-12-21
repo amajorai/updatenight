@@ -1,0 +1,133 @@
+/*
+ * Streak fire: one continuous flame behind a round badge, in the tier's
+ * colour (streak-tiers.ts), taller and livelier as the streak grows inside its
+ * tier. flame-renderer.ts draws it on the canvas; this file places the canvas
+ * and names the colours. Ported from titan.tf's streak fire (titantf/titan,
+ * apps/web/src/components/streaks/streak-fire.css); the tiers and their
+ * ranges come from vephius (github.com/jiaweing/vephius).
+ *
+ * The box is the badge plus room for the fire: 45% to each side, 110% above
+ * and down to 80% of its height (FLAME_BOX in flame-renderer.ts). On a light
+ * page the white top tier turns silver. Reduced motion: one still flame.
+ * No WebGL: the same fire, drawn by flame-cpu.ts.
+ */
+[data-streak-tier] {
+	--streak-color: #ff5000;
+}
+/* No streak yet: a grey flame (the badge only; there is no fire at 0 days). */
+[data-streak-tier="zero"] {
+	--streak-color: oklch(0.6 0.01 260);
+}
+:root:not(.dark) [data-streak-tier="zero"] {
+	--streak-color: oklch(0.55 0.01 260);
+}
+[data-streak-tier="blue"] {
+	--streak-color: #448eef;
+}
+[data-streak-tier="green"] {
+	--streak-color: #22c55e;
+}
+[data-streak-tier="yellow"] {
+	--streak-color: #eab308;
+}
+[data-streak-tier="orange"] {
+	--streak-color: #f97316;
+}
+[data-streak-tier="red"] {
+	--streak-color: #ef4444;
+}
+[data-streak-tier="pink"] {
+	--streak-color: #ff00ff;
+}
+[data-streak-tier="purple"] {
+	--streak-color: #8b5cf6;
+}
+[data-streak-tier="white"] {
+	--streak-color: #ffffff;
+}
+:root:not(.dark) [data-streak-tier="white"] {
+	--streak-color: oklch(0.62 0.02 260);
+}
+
+.streak-fire {
+	position: absolute;
+	top: -110%;
+	left: -45%;
+	z-index: 0;
+	width: 190%;
+	height: 190%;
+	pointer-events: none;
+}
+.streak-fire__flame {
+	display: block;
+	width: 100%;
+	height: 100%;
+	/* The tier colour as plain sRGB numbers, for the renderer to read. */
+	color: color-mix(in srgb, var(--streak-color), var(--streak-color));
+}
+
+/*
+ * The badge the fire wraps: a flame icon in the tier colour on a fill of it,
+ * like titan.tf's streak chip. The fill is mixed into the panel colour and not
+ * see-through, so the fire stays behind it. The icon uses the tier colour on a
+ * dark page and a deeper cut of it on a light one, so it keeps its contrast.
+ */
+.streak-badge {
+	--streak-ink: var(--streak-color);
+	color: var(--streak-ink);
+	background: color-mix(
+		in oklab,
+		var(--streak-color) 16%,
+		var(--color-frame, var(--background))
+	);
+}
+:root:not(.dark) .streak-badge {
+	--streak-ink: color-mix(in oklab, var(--streak-color) 62%, black);
+}
+
+/*
+ * The renderer did not load: two tongues of the colour that lick and sway over
+ * the badge's top, still for reduced motion.
+ */
+.streak-fire[data-plain] .streak-fire__flame {
+	display: none;
+}
+.streak-fire[data-plain]::before,
+.streak-fire[data-plain]::after {
+	position: absolute;
+	inset: 14% 24% 20%;
+	content: "";
+	background: radial-gradient(
+		60% 62% at 50% 64%,
+		color-mix(in srgb, var(--streak-color) 45%, white) 20%,
+		var(--streak-color) 62%,
+		transparent
+	);
+	border-radius: 50% 50% 50% 50% / 78% 78% 22% 22%;
+	filter: blur(2px);
+	transform-origin: 50% 80%;
+	animation: streak-fire-lick 0.9s ease-in-out infinite alternate;
+}
+.streak-fire[data-plain]::after {
+	inset: 26% 30% 20%;
+	animation-duration: 0.65s;
+	animation-delay: -0.4s;
+	animation-direction: alternate-reverse;
+}
+@keyframes streak-fire-lick {
+	from {
+		transform: scale(1, 0.82) skewX(-5deg);
+	}
+	50% {
+		transform: scale(0.92, 1.04) skewX(3deg);
+	}
+	to {
+		transform: scale(1.04, 0.9) skewX(6deg);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.streak-fire[data-plain]::before,
+	.streak-fire[data-plain]::after {
+		animation: none;
+	}
+}

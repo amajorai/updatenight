@@ -1,5 +1,6 @@
 import { cn } from "@updatenight/ui/lib/utils";
 import { PANEL, SECTION_TITLE } from "@/src/components/gallery/gallery-classes";
+import { StreakBadge } from "@/src/components/streaks/streak-fire";
 import {
 	barShares,
 	formatDay,
@@ -22,6 +23,19 @@ function Stat({ label, value }: { label: string; value: string }) {
 		<div className="min-w-0">
 			<p className={STAT_VALUE}>{value}</p>
 			<p className={cn(STAT_LABEL, "mt-1.5")}>{label}</p>
+		</div>
+	);
+}
+
+/** The current streak, with titan.tf's streak fire round its badge. */
+function StreakStat({ days }: { days: number }) {
+	return (
+		<div className="min-w-0">
+			<div className="flex items-center gap-2.5">
+				<StreakBadge days={days} />
+				<p className={STAT_VALUE}>{formatDays(days)}</p>
+			</div>
+			<p className={cn(STAT_LABEL, "mt-1.5")}>streak</p>
 		</div>
 	);
 }
@@ -152,7 +166,7 @@ export function UsageCard({ summary }: { summary: UsageSummary }) {
 			<div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
 				<Stat label="tokens" value={formatTokens(totals.tokens)} />
 				<Stat label="spent" value={formatUsd(totals.costUsd)} />
-				<Stat label="streak" value={formatDays(streak.current)} />
+				<StreakStat days={streak.current} />
 				<Stat label="longest streak" value={formatDays(streak.longest)} />
 			</div>
 			<div className="mt-7">
