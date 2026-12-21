@@ -127,7 +127,6 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 interface PersonAnswer {
-	image?: string | null;
 	posts: unknown[];
 	profile: {
 		bio?: string;
@@ -150,14 +149,13 @@ function PersonBody({ path }: { path: string }) {
 	if (state.status === "failed") {
 		return <Failed />;
 	}
-	const { image, profile, projects } = state.data;
+	const { profile, projects } = state.data;
 	const site = hostOf(profile.websiteUrl);
 	return (
 		<Shell>
 			<div className="flex items-start justify-between gap-3">
 				<UserAvatar
 					className="size-14 text-[20px]"
-					image={image}
 					name={profile.displayName}
 				/>
 				<Link className={OPEN} href={`/people/${profile.handle}`}>

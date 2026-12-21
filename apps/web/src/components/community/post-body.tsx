@@ -8,7 +8,6 @@ import {
 	parsePost,
 } from "@/src/lib/post-markdown";
 import { SITE_HOST } from "@/src/lib/site";
-import { MentionLink } from "./mentions/mention-link";
 
 /**
  * The look of the words of a post, shared by the editor of the composer and
@@ -38,9 +37,6 @@ function Inline({ tokens }: { tokens: InlineToken[] }): ReactNode {
 		const key = `${index}-${token.kind}`;
 		if (token.kind === "text") {
 			return token.text;
-		}
-		if (token.kind === "mention") {
-			return <MentionLink handle={token.handle} key={key} name={token.name} />;
 		}
 		if (token.kind === "link") {
 			const only = token.children.length === 1 ? token.children[0] : undefined;

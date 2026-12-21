@@ -9,11 +9,6 @@ import {
 	toPlainText,
 	toPostMarkdown,
 } from "./post-markdown";
-import {
-	hasMentionMarkdown,
-	mentionMarkdown,
-	mentionNode,
-} from "./post-mention";
 
 const p = (...children: RichNode[]): RichNode => ({ children, type: "p" });
 
@@ -26,9 +21,6 @@ function shape(tokens: InlineToken[]): string {
 			}
 			if (token.kind === "link") {
 				return `<${token.href}|${shape(token.children)}>`;
-			}
-			if (token.kind === "mention") {
-				return `{@${token.handle}|${token.name}}`;
 			}
 			return `(${token.kind} ${shape(token.children)})`;
 		})
@@ -217,70 +209,5 @@ describe("fromPostMarkdown", () => {
 		expect(fromPostMarkdown("")).toEqual([
 			{ children: [{ text: "" }], type: "p" },
 		]);
-	});
-});
-
-describe("mentions", () => {
-	const withMention = p(
-		{ text: "thanks " },
-		mentionNode("ada", "Ada Lovelace"),
-		{ text: " for this" }
-	);
-
-	test("save as a user:// link, the way Ryu keeps them", () => {
-		expect(toPostMarkdown([withMention])).toBe(
-			"thanks [@Ada Lovelace](user://ada) for this"
-		);
-	});
-
-	test("read back as a mention token", () => {
-		const [block] = parsePost("thanks [@Ada Lovelace](user://ada) for this");
-		expect(block?.kind).toBe("paragraph");
-		if (block?.kind === "paragraph") {
-			expect(shape(block.children)).toBe("thanks {@ada|Ada Lovelace} for this");
-		}
-	});
-
-	test("survive an edit: markdown to editor and back is the same", () => {
-		const saved =
-			"- hi [@Ada Lovelace](user://ada)\n- **bold** [@Bo](user://bo_1)";
-		expect(toPostMarkdown(fromPostMarkdown(saved))).toBe(saved);
-		const quote = "> ask [@Ada Lovelace](user://ada) first";
-		expect(toPostMarkdown(fromPostMarkdown(quote))).toBe(quote);
-	});
-
-	test("keep names with brackets and backslashes whole", () => {
-		const saved = mentionMarkdown("odd", "A]B\\C");
-		expect(saved).toBe("[@A\\]B\\\\C](user://odd)");
-		const [block] = parsePost(saved);
-		if (block?.kind === "paragraph") {
-			expect(shape(block.children)).toBe("{@odd|A]B\\C}");
-		}
-	});
-
-	test("read as @Name in plain text, so tags and counts ignore the link", () => {
-		expect(toPlainText([withMention])).toBe("thanks @Ada Lovelace for this");
-	});
-
-	test("typed text that looks like a mention stays text", () => {
-		const typed = p({ text: "[@x](user://y)" });
-		const saved = toPostMarkdown([typed]);
-		expect(saved).not.toBe("[@x](user://y)");
-		const [block] = parsePost(saved);
-		if (block?.kind === "paragraph") {
-			expect(shape(block.children)).toBe("[@x](user://y)");
-		}
-	});
-
-	test("old posts with a bare @handle keep reading as text", () => {
-		const [block] = parsePost("hi @ada and [site](https://a.dev)");
-		if (block?.kind === "paragraph") {
-			expect(shape(block.children)).toBe("hi @ada and <https://a.dev|site>");
-		}
-	});
-
-	test("a pasted saved mention is found", () => {
-		expect(hasMentionMarkdown("see [@Ada](user://ada)!")).toBe(true);
-		expect(hasMentionMarkdown("see [Ada](https://ada.dev)")).toBe(false);
 	});
 });

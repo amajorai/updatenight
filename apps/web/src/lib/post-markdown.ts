@@ -4,18 +4,7 @@
  * paragraphs, quotes, bulleted and numbered lists, bold, italic, strikethrough
  * and links. Anything else stays plain text, which also keeps old posts
  * written before the editor looking the way they did.
- *
- * @mentions are Ryu-style links, `[@Name](user://handle)`: see post-mention.
  */
-
-import {
-	isMention,
-	mentionMarkdown,
-	mentionNode,
-	readMention,
-} from "./post-mention";
-
-export { toPlainText } from "./post-mention";
 
 /** A run of text in the editor, with its marks. */
 export interface RichText {
@@ -36,8 +25,7 @@ export type RichNode = RichElement | RichText;
 export type InlineToken =
 	| { kind: "text"; text: string }
 	| { kind: "bold" | "italic" | "strike"; children: InlineToken[] }
-	| { kind: "link"; href: string; children: InlineToken[] }
-	| { kind: "mention"; handle: string; name: string };
+	| { kind: "link"; href: string; children: InlineToken[] };
 
 export type BlockToken =
 	| { kind: "paragraph"; children: InlineToken[] }
@@ -91,7 +79,7 @@ function escapePlain(text: string): string {
 }
 
 /** Escapes a run of text, leaving web addresses exactly as typed. */
-export function escapeText(text: string): string {
+function escapeText(text: string): string {
 	let out = "";
 	let last = 0;
 	for (const match of text.matchAll(URL_RE)) {
@@ -138,18 +126,15 @@ function edgeChar(
 
 function inlineMarkdown(nodes: RichNode[]): string {
 	return nodes
-		.map((node, index) => {
-			if (isMention(node)) {
-				return mentionMarkdown(node.handle, node.value);
-			}
-			return isElement(node)
+		.map((node, index) =>
+			isElement(node)
 				? inlineMarkdown(node.children)
 				: markText(
 						node,
 						edgeChar(nodes[index - 1], true),
 						edgeChar(nodes[index + 1], false)
-					);
-		})
+					)
+		)
 		.join("");
 }
 
@@ -180,9 +165,7 @@ function listMarkdown(list: RichElement, ordered: boolean): string {
 					nested.push(listMarkdown(part, part.type === "ol"));
 					return "";
 				}
-				return inlineMarkdown(
-					isElement(part) && !isMention(part) ? part.children : [part]
-				);
+				return inlineMarkdown(isElement(part) ? part.children : [part]);
 			})
 			.join("")
 			.replace(NEWLINE_RE, " ");
@@ -203,9 +186,7 @@ function blockMarkdown(node: RichNode): string {
 		return listMarkdown(node, node.type === "ol");
 	}
 	if (node.type === "blockquote") {
-		const inner = node.children.some(
-			(child) => isElement(child) && !isMention(child)
-		)
+		const inner = node.children.some(isElement)
 			? node.children.map(blockMarkdown).join("\n")
 			: inlineMarkdown(node.children);
 		return inner
@@ -223,6 +204,13 @@ export function toPostMarkdown(nodes: RichNode[]): string {
 		.filter((block) => block.trim().length > 0)
 		.join("\n\n")
 		.trim();
+}
+
+/** The words in the editor without any styling, for counting and tags. */
+export function toPlainText(nodes: RichNode[]): string {
+	return nodes
+		.map((node) => (isElement(node) ? toPlainText(node.children) : node.text))
+		.join(nodes.some(isElement) ? "\n" : "");
 }
 
 /** The hashtags typed in a post, lower case, each once, in order. */
@@ -283,11 +271,6 @@ function readSpecial(
 ): { length: number; token: InlineToken } | null {
 	const rest = source.slice(at);
 	const previous = source[at - 1];
-
-	const mention = readMention(rest);
-	if (mention) {
-		return mention;
-	}
 
 	const link = LINK_RE.exec(rest);
 	if (link) {
@@ -438,17 +421,11 @@ interface Marks {
 	strikethrough?: boolean;
 }
 
-function inlineNodes(tokens: InlineToken[], marks: Marks = {}): RichNode[] {
-	const out: RichNode[] = [];
+function inlineNodes(tokens: InlineToken[], marks: Marks = {}): RichText[] {
+	const out: RichText[] = [];
 	for (const token of tokens) {
 		if (token.kind === "text") {
 			out.push({ ...marks, text: token.text });
-		} else if (token.kind === "mention") {
-			// The editor keeps a text on both sides of an inline node.
-			if (out.length === 0 || isElement(out.at(-1) as RichNode)) {
-				out.push({ ...marks, text: "" });
-			}
-			out.push(mentionNode(token.handle, token.name), { ...marks, text: "" });
 		} else if (token.kind === "link") {
 			// The editor has no links: an address stays the words it was typed as.
 			out.push(...inlineNodes(token.children, marks));

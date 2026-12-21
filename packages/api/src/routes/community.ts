@@ -3,7 +3,6 @@ import type { AppEnv } from "../types.ts";
 import { communityEventRoutes } from "./community-event-routes.ts";
 import { communityFeedRoutes } from "./community-feed-routes.ts";
 import { communityItemRoutes } from "./community-item-routes.ts";
-import { communityMentionRoutes } from "./community-mention-routes.ts";
 import { communityProfileRoutes } from "./community-profile-routes.ts";
 import { communityProjectRoutes } from "./community-project-routes.ts";
 import { communityQuickSearchRoutes } from "./community-quick-search.ts";
@@ -24,7 +23,5 @@ community.route("/", communityItemRoutes);
 community.route("/", communitySectionRoutes);
 // The search of the composer: posts, replies, people and projects.
 community.route("/", communityQuickSearchRoutes);
-// The @ list of the composer.
-community.route("/", communityMentionRoutes);
 
 export { community };
