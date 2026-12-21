@@ -115,7 +115,32 @@ async function memberRow(account: Account): Promise<MemberRow | null> {
 	return { linked: false, row: byAddress };
 }
 
-/** The member's subscription for GET /me. Reads only. */
+/**
+ * Links the unlinked row of a verified member's address to the account, the
+ * first time the member is shown it. A reader who joined signed out, or
+ * before accounts were linked, is then the member's row from here on, also
+ * after the address of the account changes. Only an empty account field is
+ * ever filled, so a row another request linked meanwhile stays as it is.
+ */
+async function linkOwnRow(account: Account, found: MemberRow): Promise<void> {
+	const own = account.verified && found.row.email === account.email;
+	if (found.linked || !own) {
+		return;
+	}
+	await NewsletterSubscriber.updateOne(
+		{
+			_id: found.row._id,
+			email: account.email,
+			userId: { $exists: false },
+		},
+		{ $set: { userId: account.id } }
+	);
+}
+
+/**
+ * The member's subscription for GET /me. Changes nothing but the link of
+ * the row of a verified member's address to the account (linkOwnRow).
+ */
 export async function memberNewsletter(
 	userId: string,
 	deps: ReaderDeps = {}
@@ -129,6 +154,9 @@ export async function memberNewsletter(
 	const found = await memberRow(account);
 	// An unlinked row is shown only to the verified owner of its address.
 	const visible = found && (found.linked || account.verified);
+	if (found && visible) {
+		await linkOwnRow(account, found);
+	}
 	return {
 		dailyAvailable,
 		preferences: visible ? preferencesOf(found.row, dailyAvailable) : null,

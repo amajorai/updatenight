@@ -212,6 +212,25 @@ describe("member settings", () => {
 	);
 
 	integration(
+		"a verified member who joined signed out is shown as a reader and linked on first sight",
+		async () => {
+			const email = address();
+			const id = await reader({ email, weekly: true });
+			const userId = await account({ email });
+			expect((await readerRow(id))?.userId).toBeUndefined();
+			expect(await memberNewsletter(userId, deps())).toMatchObject({
+				preferences: { status: "active", weekly: true },
+			});
+			expect(String((await readerRow(id))?.userId)).toBe(userId);
+			// Linked, the reader stays the member's with no second link.
+			expect(await memberNewsletter(userId, deps())).toMatchObject({
+				preferences: { status: "active", weekly: true },
+			});
+			expect(provider.messages).toHaveLength(0);
+		}
+	);
+
+	integration(
 		"a verified member takes back the no their address gave a confirmation email",
 		async () => {
 			const email = address();
