@@ -20,8 +20,10 @@ import { isRecord } from "./is-record";
  * expired, too many tries, a plan that does not include the daily digest.
  *
  * Calls that carry a token from an email go out without cookies and without
- * a referrer, so the token never reaches anything but the API. Nothing here
- * logs a token or an address.
+ * a referrer, so the token never reaches anything but the API. The one
+ * exception is the confirm of a signed-in member, which takes the session
+ * along (through the site's own /api) so the server can link the reader to
+ * the account. Nothing here logs a token or an address.
  */
 
 /** Why a call did not give an answer the page can use. */
@@ -96,12 +98,24 @@ const API_BASE = "/api/newsletter";
 
 type Reader<T> = (value: unknown) => T | null;
 
-/** Who may see the request: a token call sends no cookie, a member call does. */
-type Audience = "token" | "member";
+/**
+ * Who may see the request: a token call sends no cookie, a member call
+ * does. A member's token call carries a token from an email and the session
+ * cookie, and no referrer.
+ */
+type Audience = "token" | "member" | "member-token";
 
 function requestInit(audience: Audience, init: RequestInit): RequestInit {
 	if (audience === "member") {
 		return { credentials: "include", cache: "no-store", ...init };
+	}
+	if (audience === "member-token") {
+		return {
+			credentials: "include",
+			referrerPolicy: "no-referrer",
+			cache: "no-store",
+			...init,
+		};
 	}
 	return {
 		credentials: "omit",
@@ -117,7 +131,7 @@ function requestInit(audience: Audience, init: RequestInit): RequestInit {
  * (apiBase). A token call goes straight to the API host without cookies.
  */
 function baseFor(audience: Audience): string {
-	if (audience === "member") {
+	if (audience !== "token") {
 		return apiBase();
 	}
 	return process.env.NEXT_PUBLIC_SERVER_URL ?? "";
@@ -366,13 +380,19 @@ export function subscribe(
 	);
 }
 
-/** Confirms an address from the link of the opt-in email. */
+/**
+ * Confirms an address from the link of the opt-in email. A signed-in member
+ * sends the session along: the link was mailed to the address of their
+ * account, so the server links the reader to it and the site shows them as
+ * subscribed. A visitor's confirm goes out without cookies, as before.
+ */
 export function confirmSubscription(
-	token: string
+	token: string,
+	signedIn = false
 ): Promise<NewsletterResult<{ email: string }>> {
 	return request(
 		"/confirm",
-		"token",
+		signedIn ? "member-token" : "token",
 		jsonBody("POST", { token }),
 		readConfirmed
 	);

@@ -7,6 +7,11 @@
  * - none at all once the reader said no from such an email (the row has
  *   confirmRefusedAt and is no longer pending; reader-state.ts).
  *
+ * One reader who is not pending can get it too, inside the same limits: an
+ * active one with no account, when the account of that address asks while
+ * its address is not verified (`again`). Opening the link then links the
+ * reader to that account (linkConfirmedReader in members.ts).
+ *
  * Each limit is kept twice: on the reader row, for the address as typed,
  * and on the mailbox of the address (mailbox-limits.ts), because one inbox
  * has many spellings and each spelling is a row of its own.
@@ -42,12 +47,22 @@ export interface ConfirmationServices {
 	settings: NewsletterSettings;
 }
 
+/** Who may get the email: a pending reader, or an active one no account has. */
+const MAY_GET = {
+	pending: { status: "pending" },
+	again: { status: "active", userId: { $exists: false } },
+} as const;
+
 /**
  * Takes the place of one email in the row, or says no: the reader is not
- * pending (any more), said no before, got an email a moment ago, or the
- * window is full.
+ * one who may get it (any more), said no before, got an email a moment
+ * ago, or the window is full.
  */
-async function claimPlace(rowId: unknown, now: Date): Promise<boolean> {
+async function claimPlace(
+	rowId: unknown,
+	now: Date,
+	who: keyof typeof MAY_GET
+): Promise<boolean> {
 	const windowStart = new Date(now.getTime() - CONFIRM_WINDOW_MS);
 	// Emails older than the window stop counting. A request that loses the
 	// race for this write finds them gone, which is the same result.
@@ -58,7 +73,7 @@ async function claimPlace(rowId: unknown, now: Date): Promise<boolean> {
 	const claimed = await NewsletterSubscriber.updateOne(
 		{
 			_id: rowId,
-			status: "pending",
+			...MAY_GET[who],
 			confirmRefusedAt: null,
 			[LAST_PLACE]: { $exists: false },
 			$or: [
@@ -116,8 +131,9 @@ async function keepProviderId(
 
 /**
  * Sends the confirmation email of a pending reader, inside the limits per
- * address and per mailbox named at the top of this file. True when one was
- * sent. Throws when the provider could not take it now; both places are
+ * address and per mailbox named at the top of this file. With `again` it
+ * goes to an active reader no account is linked to instead. True when one
+ * was sent. Throws when the provider could not take it now; both places are
  * free again then. An email the provider may have taken without saying so
  * (ProviderAnswerLostError) keeps both places and answers false: it counts
  * as sent, and nothing confirms that it was.
@@ -125,10 +141,12 @@ async function keepProviderId(
 export async function requestConfirmation(
 	row: ReaderRow,
 	services: ConfirmationServices,
-	now: Date
+	now: Date,
+	options: { again?: boolean } = {}
 ): Promise<boolean> {
 	const previous = row.confirmSentAt ?? null;
-	if (!(await claimPlace(row._id, now))) {
+	const who = options.again ? "again" : "pending";
+	if (!(await claimPlace(row._id, now, who))) {
 		return false;
 	}
 	if (!(await claimMailboxPlace(row.email, now))) {

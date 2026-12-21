@@ -84,6 +84,7 @@ mock.module("@updatenight/scraper", () => ({
 	recordClick: note("recordClick"),
 	subscribeReader: note("subscribeReader"),
 	confirmReader: note("confirmReader"),
+	linkConfirmedReader: note("linkConfirmedReader"),
 	readerPreferences: note("readerPreferences"),
 	updateReaderPreferences: note("updateReaderPreferences"),
 	unsubscribeStatus: note("unsubscribeStatus"),

@@ -1,5 +1,6 @@
 /**
- * The public newsletter routes: subscribe, confirm, the cadence settings of
+ * The public newsletter routes: subscribe, confirm (which also links the
+ * reader to the signed-in member whose address it is), the cadence settings of
  * a reader (by signed link) and of a member (by session), unsubscribe, and
  * the archive of sent issues. The tracking links and the provider webhook
  * live in newsletter-tracking.ts, in front of the session lookup.
@@ -194,11 +195,24 @@ newsletter.post("/confirm", publicOnly, async (c) => {
 	if (limited) {
 		return limited;
 	}
-	const { confirmReader } = await scraper();
+	const { confirmReader, linkConfirmedReader } = await scraper();
 	const result = await confirmReader(input.data.token);
-	return result.ok
-		? c.json({ ok: true, email: result.value.email })
-		: refuse(c, result.reason);
+	if (!result.ok) {
+		return refuse(c, result.reason);
+	}
+	// A signed-in member who opens the link mailed to the address of their
+	// account showed that the mailbox is theirs: the reader is linked to
+	// that account, so the site shows them as subscribed. The answer is the
+	// same with and without a session, linked or not, and a link that could
+	// not be made does not undo the confirmation (opening the link again
+	// tries once more).
+	const memberId = c.get("user")?.id;
+	if (memberId) {
+		await linkConfirmedReader(input.data.token, memberId).catch(
+			() => undefined
+		);
+	}
+	return c.json({ ok: true, email: result.value.email });
 });
 
 // Only reads. The unsubscribe page asks it too, so it is served while the

@@ -68,6 +68,40 @@ describe("subscribe and confirm", () => {
 		expect((await post("/newsletter/confirm", {})).status).toBe(400);
 	});
 
+	it("links a confirmed reader only for a signed-in member, with the same answer", async () => {
+		answers.confirmReader = { ok: true, value: { email: "a***@example.com" } };
+		const visitor = await post("/newsletter/confirm", { token: CONFIRM });
+		const visitorBody = await visitor.text();
+		expect(visitor.status).toBe(200);
+		expect(called("linkConfirmedReader")).toHaveLength(0);
+
+		// The stand-in answers nothing, as the real one does whether or not
+		// it linked: the answer of the route cannot depend on it.
+		signIn({ id: USER, email: "m@example.com" });
+		const member = await post("/newsletter/confirm", { token: CONFIRM });
+		expect(member.status).toBe(200);
+		expect(await member.text()).toBe(visitorBody);
+		expect(JSON.parse(visitorBody)).toEqual({
+			ok: true,
+			email: "a***@example.com",
+		});
+		// The account is the one of the session, never one the body names.
+		expect(called("linkConfirmedReader").map((call) => call.args)).toEqual([
+			[CONFIRM, USER],
+		]);
+	});
+
+	it("links nothing for a link that did not confirm", async () => {
+		signIn({ id: USER, email: "m@example.com" });
+		answers.confirmReader = { ok: false, reason: "invalid" };
+		const refused = await post("/newsletter/confirm", {
+			token: CONFIRM,
+			userId: "c00000000000000000000001",
+		});
+		expect(refused.status).toBe(400);
+		expect(called("linkConfirmedReader")).toHaveLength(0);
+	});
+
 	it("takes a subscribe only as JSON, which a form on another site cannot send", async () => {
 		answers.subscribeReader = { ok: true, value: { ok: true } };
 		const body = JSON.stringify({ email: "a@example.com" });

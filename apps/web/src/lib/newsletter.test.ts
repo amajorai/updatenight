@@ -213,6 +213,30 @@ describe("newsletter API client", () => {
 		}
 	});
 
+	test("a signed-in member confirms through the site's own /api with the session, a visitor without it", async () => {
+		// The server links the reader to the account of the session, so the
+		// confirm of a member must carry the cookie; it still sends no referrer.
+		const site = "https://site.example.test";
+		Reflect.set(globalThis, "window", { location: { origin: site } });
+		try {
+			answer(() => Response.json({ ok: true, email: "j***@example.com" }));
+			const confirmed = { ok: true, data: { email: "j***@example.com" } };
+			expect(await confirmSubscription(TOKEN, true)).toEqual(confirmed);
+			expect(await confirmSubscription(TOKEN)).toEqual(confirmed);
+			expect(calls[0]?.url).toBe(`${site}/api/newsletter/confirm`);
+			expect(calls[0]?.init?.credentials).toBe("include");
+			expect(calls[1]?.url).toBe(`${SERVER}/api/newsletter/confirm`);
+			expect(calls[1]?.init?.credentials).toBe("omit");
+			for (const call of calls) {
+				expect(call.init?.method).toBe("POST");
+				expect(call.init?.body).toBe(JSON.stringify({ token: TOKEN }));
+				expect(call.init?.referrerPolicy).toBe("no-referrer");
+			}
+		} finally {
+			Reflect.deleteProperty(globalThis, "window");
+		}
+	});
+
 	test("a save that only sent a confirmation email has no preferences", async () => {
 		answer(() => Response.json({ preferences: null, confirmationSent: true }));
 		expect(await saveMyNewsletter({ weekly: true, daily: false })).toEqual({

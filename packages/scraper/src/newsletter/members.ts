@@ -13,6 +13,15 @@
  * verified address, so any other answer would tell whoever asks whether
  * an address they do not own is a reader. Such a member gets the weekly
  * digest after confirming, not the daily one.
+ *
+ * The confirmation link is the proof such an account can give: it is mailed
+ * to the address only, so the signed-in member who opens it reads that
+ * mailbox. The reader is then linked to the account, if the address of the
+ * account as it is stored is the reader's and the reader has no account yet
+ * (linkConfirmedReader). The account's address stays not verified: that is
+ * for the sign-in to decide, not for the newsletter. A reader of that
+ * address who is active already gets the confirmation email again when the
+ * member asks, so there is a link to open.
  */
 import { NewsletterSubscriber, User } from "@updatenight/db";
 import { isDuplicateKeyError } from "@updatenight/db/duplicate-key";
@@ -34,6 +43,7 @@ import {
 } from "./reader-state.ts";
 import { writeCadenceUpdate } from "./reader-writes.ts";
 import {
+	confirmedReader,
 	openConfirmation,
 	type ReaderDeps,
 	type ReaderResult,
@@ -125,6 +135,46 @@ export async function memberNewsletter(
 	};
 }
 
+/**
+ * Links the reader a confirmation link was mailed to with the account of
+ * the signed-in member who opened it (POST /confirm with a session). Only
+ * when all of this holds, else nothing changes:
+ * - the link is valid and its reader is active (confirmReader ran first),
+ * - the address of the account, as stored now, is the reader's address,
+ * - the reader is linked to no account, and the account to no reader.
+ *
+ * A link opened in the session of another account links nothing, and a
+ * reader that has an account keeps it. Nothing comes back: the answer of
+ * the confirm request must not say whether a reader was linked.
+ */
+export async function linkConfirmedReader(
+	token: unknown,
+	userId: string,
+	deps: ReaderDeps = {}
+): Promise<void> {
+	const row = await confirmedReader(token, deps);
+	if (!row || row.userId) {
+		return;
+	}
+	const account = await accountOf(userId);
+	if (!account || row.email !== account.email) {
+		return;
+	}
+	if (await NewsletterSubscriber.exists({ userId: account.id })) {
+		return;
+	}
+	await NewsletterSubscriber.updateOne(
+		{
+			_id: row._id,
+			email: account.email,
+			status: "active",
+			// Linking only ever fills an empty account field.
+			userId: { $exists: false },
+		},
+		{ $set: { userId: account.id } }
+	);
+}
+
 /** Whether a confirmation must go out for a row after a change. */
 async function confirmIfPending(
 	rowId: unknown,
@@ -187,7 +237,8 @@ async function changeOwnRow(
 /**
  * The request of an account whose address is not verified. Turning the
  * weekly digest on asks the owner of the address, as the form does
- * (openConfirmation); the email is not waited for. Everything else changes
+ * (openConfirmation); the email is not waited for, and opening its link
+ * signed in links the reader to this account. Everything else changes
  * nothing: there is no row this account may turn off, and the daily digest
  * needs the verified account of the address. Both answers are fixed, and
  * "unavailable" comes before the list is read, so none of them depends on

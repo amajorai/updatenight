@@ -49,6 +49,18 @@ export function loadMyNewsletter(userId: string): Promise<MyNewsletter | null> {
 	return current.promise;
 }
 
+/**
+ * Reads the member's settings again after something that is not one of the
+ * fields changed them: the confirm page links the reader to the account. A
+ * failed read keeps the copy there is.
+ */
+export async function reloadMyNewsletter(): Promise<void> {
+	const result = await getMyNewsletter();
+	if (result.ok) {
+		myNewsletter.set("me", result.data);
+	}
+}
+
 export type MemberDigest =
 	| { status: "signed-out" }
 	| {

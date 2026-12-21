@@ -202,6 +202,12 @@ async function pendingRowFor(
  * the limits. Every other address the list has is left alone and gets no
  * email: active, unsubscribed, bounced or complained.
  *
+ * One more reader gets it when an account asks (never the form): an active
+ * one that no account is linked to, inside the same limits. The account of
+ * that address has no other way to show the address is theirs, and opening
+ * the link is what links the reader to it (linkConfirmedReader in
+ * members.ts). The reader stays active whether or not the link is opened.
+ *
  * Nothing comes back, and the email is not waited for: the provider call
  * takes seconds, and a slow or failed one would tell the caller that the
  * address was not a reader yet.
@@ -212,14 +218,16 @@ export async function openConfirmation(
 	context: { deps: ReaderDeps; now: Date; services: ReaderServices }
 ): Promise<void> {
 	const row = await pendingRowFor(email, origin, context.now);
-	if (row?.status !== "pending") {
+	const again =
+		origin.source === "account" && row?.status === "active" && !row.userId;
+	if (!(row && (row.status === "pending" || again))) {
 		return;
 	}
 	// A provider failure (down, quota, key) frees the place again, so the
 	// reader can ask once more; nothing about the error is passed on.
-	const sending = requestConfirmation(row, context.services, context.now).catch(
-		() => false
-	);
+	const sending = requestConfirmation(row, context.services, context.now, {
+		again,
+	}).catch(() => false);
 	context.deps.later?.(sending);
 }
 
@@ -290,6 +298,22 @@ export async function confirmReader(
 	return row.status === "active"
 		? done({ email: maskAddress(row.email) })
 		: refuse("invalid");
+}
+
+/**
+ * The active reader a confirmation link was mailed to; null for a link that
+ * is not valid (any more) and for a reader who is not active. Reads only.
+ */
+export async function confirmedReader(
+	token: unknown,
+	deps: ReaderDeps = {}
+): Promise<ReaderRow | null> {
+	const claims = claimsOf(token, "confirm", deps);
+	if (!claims.ok) {
+		return null;
+	}
+	const row = await findReader(claims.value.id);
+	return row?.status === "active" ? row : null;
 }
 
 /** The cadences of the reader a manage link was sent to. */

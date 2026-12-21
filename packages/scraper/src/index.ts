@@ -63,6 +63,7 @@ export {
 } from "./newsletter/issue.ts";
 export { unsubscribePageUrl } from "./newsletter/links.ts";
 export {
+	linkConfirmedReader,
 	memberNewsletter,
 	updateMemberNewsletter,
 } from "./newsletter/members.ts";
