@@ -162,6 +162,7 @@ function appForRole(role: TestRole) {
 				? { id: "brand-route-admin", email: "admin@example.test", role }
 				: null
 		);
+		context.set("twoStepCheck", async () => null);
 		await next();
 	});
 	app.route("/brands", brandsRoute);

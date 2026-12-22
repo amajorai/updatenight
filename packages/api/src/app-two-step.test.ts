@@ -15,7 +15,8 @@ const saved = savedEnv(
 	"BETTER_AUTH_SECRET",
 	"BETTER_AUTH_URL",
 	"CORS_ORIGIN",
-	"DATABASE_URL"
+	"DATABASE_URL",
+	"TREG_TOKEN_ENCRYPTION_KEY"
 );
 const API = "https://api.updatenight.test";
 const WEB = "https://app.updatenight.test";
@@ -24,6 +25,8 @@ process.env.BETTER_AUTH_SECRET =
 process.env.BETTER_AUTH_URL = API;
 process.env.CORS_ORIGIN = WEB;
 process.env.DATABASE_URL = "mongodb://127.0.0.1:27018/updatenight-two-step";
+// Without it the Socials routes answer 404 to everybody, before any check.
+process.env.TREG_TOKEN_ENCRYPTION_KEY = "e".repeat(48);
 
 interface SessionLike {
 	session: { createdAt: Date; id: string };
@@ -92,7 +95,8 @@ const call = (method: string, path: string, body?: unknown) =>
 		})
 	);
 
-const PARAMETER = /:\w+(?:\{[^}]*\})?/g;
+// The rule of a parameter may hold braces itself: ":id{[a-f\d]{24}}".
+const PARAMETER = /:\w+(?:\{.*?\}(?=\/|$))?/g;
 const ADMIN_PATH = /^\/(?:admin|tool-requests\/admin)\//;
 const ROUTES = [
 	...new Map(

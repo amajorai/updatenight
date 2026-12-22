@@ -51,6 +51,7 @@ app.use("*", async (c, next) => {
 		"user",
 		role ? ({ id: "u1", email: "staff@example.com", role } as never) : null
 	);
+	c.set("twoStepCheck", async () => null);
 	await next();
 });
 app.route("/api/admin", admin);

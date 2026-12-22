@@ -226,6 +226,7 @@ export const stubs: {
 // NODE_ENV production with POLAR_SANDBOX true is the mix in which the former
 // rule (NODE_ENV) and the one switch (POLAR_SANDBOX) pick different servers.
 Object.assign(env, {
+	CORS_ORIGIN: "https://app.updatenight.test",
 	NODE_ENV: "production",
 	POLAR_ACCESS_TOKEN: "test-polar-token",
 	POLAR_SANDBOX: "true",
