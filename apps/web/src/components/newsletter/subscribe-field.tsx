@@ -12,12 +12,14 @@ import {
 	subscribe,
 } from "@/src/lib/newsletter";
 import { ConsentLine } from "../legal/consent-line";
+import { VerifyEmailLine } from "../verify-email";
 import { saveFailureText } from "./cadence-messages";
 import {
 	accountChoice,
 	MANAGE_HREF,
 	type MemberDigestView,
 	memberDigestView,
+	type SignedInAccount,
 	signupRoute,
 	subscribedText,
 } from "./member-signup";
@@ -97,6 +99,8 @@ export function SubscribeField({
 
 	const account = member.status === "signed-out" ? null : member.account;
 	const value = typed ?? account?.email ?? "";
+	// Every step of the signup offers the account's own verification email.
+	const verifyLine = <UnverifiedAccountLine account={account} />;
 	const view: MemberDigestView =
 		member.status === "ready" && account
 			? memberDigestView(member.me, account.verified)
@@ -179,6 +183,7 @@ export function SubscribeField({
 					</button>{" "}
 					{SUBSCRIBE_RETRY.after}
 				</p>
+				{verifyLine}
 			</div>
 		);
 	}
@@ -211,6 +216,7 @@ export function SubscribeField({
 						Email settings
 					</Link>
 				</p>
+				{verifyLine}
 			</div>
 		);
 	}
@@ -274,8 +280,20 @@ export function SubscribeField({
 				</p>
 			)}
 			{below && <p className="mt-3 text-[13px] text-foreground/45">{below}</p>}
+			{verifyLine}
 		</>
 	);
+}
+
+/** "Resend verification email" for a member whose address is not verified. */
+function UnverifiedAccountLine({
+	account,
+}: {
+	account: SignedInAccount | null;
+}) {
+	return account && !account.verified ? (
+		<VerifyEmailLine email={account.email} />
+	) : null;
 }
 
 /**

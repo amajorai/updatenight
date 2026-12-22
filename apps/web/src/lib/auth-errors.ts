@@ -70,6 +70,20 @@ const REDIRECT_ERRORS = new Map<string, (provider: string) => string>([
 		(provider) =>
 			`${provider} did not share an email address, so there is no account to sign in to. Allow access to your email address and try again.`,
 	],
+	// The emailed verification link (src/lib/verification-link.ts).
+	[
+		"TOKEN_EXPIRED",
+		() => "That link has expired. Send a new one from your account page.",
+	],
+	[
+		"INVALID_TOKEN",
+		() => "That link does not work any more. Ask for a new one.",
+	],
+	[
+		"INVALID_USER",
+		() =>
+			"That link is for another account. Sign out, then open the link again.",
+	],
 	["access_denied", () => "The sign-in was cancelled. Nothing was changed."],
 	["state_mismatch", () => TOOK_TOO_LONG],
 	["state_not_found", () => TOOK_TOO_LONG],

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AccountClient, type UsageData } from "@/src/components/account-client";
 import { AlertSettings } from "@/src/components/alerts/alert-settings";
 import { EmailSettings } from "@/src/components/newsletter/email-settings";
+import { VerifyEmailPanel } from "@/src/components/verify-email";
 import { readMyAlerts } from "@/src/lib/alerts";
 import { isNotFoundError } from "@/src/lib/api-error";
 import { getServerSession } from "@/src/lib/auth-server";
@@ -86,7 +87,16 @@ export default async function AccountPage() {
 	return (
 		<AccountClient
 			alerts={alerts}
-			newsletter={newsletter}
+			newsletter={
+				<>
+					{/* Shown with the newsletter switch off too: the address opens
+					    the whole account, not only the digest. */}
+					{!session.user.emailVerified && (
+						<VerifyEmailPanel email={session.user.email} />
+					)}
+					{newsletter}
+				</>
+			}
 			tokenUsage={tokenUsage}
 			usage={usage}
 			user={user}

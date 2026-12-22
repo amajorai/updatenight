@@ -1,0 +1,121 @@
+"use client";
+
+import { cn } from "@updatenight/ui/lib/utils";
+import { useState } from "react";
+import {
+	PANEL,
+	PANEL_ACTION,
+	SECTION_TITLE,
+} from "@/src/components/gallery/gallery-classes";
+import { useTurnstile } from "@/src/components/turnstile-widget";
+import { requestVerificationLink } from "@/src/lib/verification-link";
+
+type SendState =
+	| { step: "idle" }
+	| { step: "sending" }
+	| { step: "sent" }
+	| { step: "failed"; words: string };
+
+/** What opening the link does, as the email itself says it. */
+export const VERIFY_EFFECT =
+	"Opening the link removes the password set before and signs out your other devices. You can set a new password here after.";
+
+function useVerificationLink(email: string) {
+	const [state, setState] = useState<SendState>({ step: "idle" });
+	// Hidden unless Cloudflare needs a click; nothing without a site key.
+	const captcha = useTurnstile({ appearance: "interaction-only" });
+
+	async function send() {
+		const blocked = captcha.blocker();
+		if (blocked) {
+			setState({ step: "failed", words: blocked });
+			return;
+		}
+		setState({ step: "sending" });
+		const failure = await requestVerificationLink(email, captcha.token());
+		// A token works once: the next email needs a new check.
+		captcha.reset();
+		setState(failure ? { step: "failed", words: failure } : { step: "sent" });
+	}
+
+	return { send, state, widget: captcha.widget };
+}
+
+function buttonWords(step: SendState["step"]): string {
+	if (step === "sending") {
+		return "Sending";
+	}
+	return step === "sent" ? "Send again" : "Resend verification email";
+}
+
+function Outcome({ email, state }: { email: string; state: SendState }) {
+	if (state.step === "failed") {
+		return (
+			<p className="mt-2 text-destructive text-sm" role="alert">
+				{state.words}
+			</p>
+		);
+	}
+	if (state.step === "sent") {
+		return (
+			<p className="mt-2 text-[13.5px] text-foreground/70" role="status">
+				Sent to {email}. The link works for one hour.
+			</p>
+		);
+	}
+	return null;
+}
+
+/** The account page's panel for a member whose address is not verified yet. */
+export function VerifyEmailPanel({ email }: { email: string }) {
+	const { send, state, widget } = useVerificationLink(email);
+	return (
+		<section aria-labelledby="verify-email-title" className={PANEL}>
+			<h2 className={`${SECTION_TITLE} mb-1`} id="verify-email-title">
+				Verify your email
+			</h2>
+			<p className="mb-4 text-[14px] text-muted-foreground">
+				{email} isn't verified yet. {VERIFY_EFFECT}
+			</p>
+			<button
+				className={PANEL_ACTION}
+				disabled={state.step === "sending"}
+				onClick={send}
+				type="button"
+			>
+				{buttonWords(state.step)}
+			</button>
+			<Outcome email={email} state={state} />
+			{widget}
+		</section>
+	);
+}
+
+/** The same button as one small line, under a digest signup field. */
+export function VerifyEmailLine({
+	className,
+	email,
+}: {
+	className?: string;
+	email: string;
+}) {
+	const { send, state, widget } = useVerificationLink(email);
+	return (
+		<div className={cn("mt-2 text-[13.5px] text-foreground/55", className)}>
+			<p>
+				Your account email isn't verified.{" "}
+				<button
+					className="font-medium text-foreground/80 underline underline-offset-2 hover:no-underline disabled:opacity-60"
+					disabled={state.step === "sending"}
+					onClick={send}
+					title={VERIFY_EFFECT}
+					type="button"
+				>
+					{buttonWords(state.step)}
+				</button>
+			</p>
+			<Outcome email={email} state={state} />
+			{widget}
+		</div>
+	);
+}

@@ -20,7 +20,13 @@ export const clientIpOptions = {
  * browser and once from the web app's server, which calls with its own
  * address, so a limit there would sign out visitors who share the web
  * server's bucket. It only reads the caller's own cookie.
+ *
+ * A verification email goes to an address the caller names, so a visitor
+ * gets three in ten minutes; Better Auth's own rule allows three a minute.
  */
 export const rateLimitOptions = {
-	customRules: { "/get-session": false },
+	customRules: {
+		"/get-session": false,
+		"/send-verification-email": { max: 3, window: 600 },
+	},
 } satisfies BetterAuthOptions["rateLimit"];

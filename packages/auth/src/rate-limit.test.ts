@@ -36,4 +36,11 @@ describe("auth rate limit keys", () => {
 	test("the session read is not limited", () => {
 		expect(rateLimitOptions.customRules["/get-session"]).toBe(false);
 	});
+
+	test("a visitor gets three verification emails in ten minutes", () => {
+		expect(rateLimitOptions.customRules["/send-verification-email"]).toEqual({
+			max: 3,
+			window: 600,
+		});
+	});
 });
