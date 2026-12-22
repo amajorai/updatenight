@@ -27,6 +27,7 @@ import type { CarouselPhoto } from "./attachment-carousel/carousel-geometry";
 import { DoubleTapLike } from "./double-tap-like";
 import { FEED_ROW, FEED_ROW_HEAD, FEED_ROW_MENU } from "./feed-news-card";
 import { FeedTopReply } from "./feed-top-reply";
+import { HideDeleted } from "./hide-deleted";
 import { PostBody } from "./post-body";
 import {
 	LikeButton,
@@ -74,19 +75,30 @@ function PostTags({ tags }: { tags: string[] }) {
 	);
 }
 
-export function FeedPostCard({
-	authenticated,
-	initialPost,
-	reason,
-	surface = "feed",
-}: {
+interface FeedPostCardProps {
 	authenticated: boolean;
 	initialPost: FeedPost;
 	/** Why For you shows the post, said in the row's menu. */
 	reason?: string;
 	/** Where the row is, for the card actions. */
 	surface?: CardFeedbackSurface;
-}) {
+}
+
+/** One post of a feed; nothing once the viewer has deleted it. */
+export function FeedPostCard(props: FeedPostCardProps) {
+	return (
+		<HideDeleted postId={props.initialPost.id}>
+			<PostCard {...props} />
+		</HideDeleted>
+	);
+}
+
+function PostCard({
+	authenticated,
+	initialPost,
+	reason,
+	surface = "feed",
+}: FeedPostCardProps) {
 	const feedback = useCardFeedback(
 		{
 			categories: initialPost.tags,

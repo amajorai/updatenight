@@ -26,6 +26,7 @@ import { CARD_MENU_TRIGGER } from "@/src/components/card-feedback/card-feedback"
 import { ReportDialog } from "@/src/components/card-feedback/report-dialog";
 import { apiDelete } from "@/src/lib/api";
 import { postStatsPath } from "@/src/lib/follows";
+import { deletedPosts } from "@/src/lib/live-state";
 import { postPath } from "./thread-model";
 
 /** "post" or "reply", as the menu and the dialogs say it. */
@@ -118,6 +119,7 @@ export function PostMenu({
 			await apiDelete(`/api/community/posts/${post.id}`);
 			setDeleting(false);
 			toast.success(noun === "reply" ? "Reply deleted" : "Post deleted");
+			deletedPosts.set(post.id, "deleted");
 			onGone();
 		} catch (error) {
 			toast.error(

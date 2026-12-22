@@ -10,7 +10,11 @@ import { useMemo } from "react";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
 import { postStatsPath } from "@/src/lib/follows";
-import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
+import {
+	deletedPosts,
+	postReplyCounts,
+	useLiveState,
+} from "@/src/lib/live-state";
 import { postMedia } from "@/src/lib/media";
 import { AttachmentCarousel } from "../attachment-carousel/attachment-carousel";
 import { DoubleTapLike } from "../double-tap-like";
@@ -80,6 +84,11 @@ function askForReply(post: CommunityPost) {
 		event.preventDefault();
 		requestReply({ handle: post.author.handle, id: post.id });
 	};
+}
+
+/** Why a post is not there any more, also when the viewer just deleted it. */
+function useGone(post: CommunityPost): CommunityPost["gone"] {
+	return useLiveState(deletedPosts, post.id) ?? post.gone;
 }
 
 /** The place of a post that was deleted or is hidden, in its thread. */
@@ -207,15 +216,16 @@ export function ThreadPost({
 	const inDock = focused || replyInDock;
 	const small = variant === "nested";
 	const like = usePostLike(post, viewer !== null, href);
-	const openOnTap = useOpenOnTap(href, !(focused || post.gone));
+	const gone = useGone(post);
+	const openOnTap = useOpenOnTap(href, !(focused || gone));
 	const media = useMemo(() => postMedia([], post.body), [post.body]);
 	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
 	// A reply's line runs beside its answers and ends with the last of them.
 	const group = variant === "reply";
 
-	if (post.gone) {
+	if (gone) {
 		return (
-			<GonePost gone={post.gone} line={line} variant={variant}>
+			<GonePost gone={gone} line={line} variant={variant}>
 				{children}
 			</GonePost>
 		);

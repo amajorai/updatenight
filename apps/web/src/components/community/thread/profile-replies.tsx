@@ -2,6 +2,7 @@
 
 import type { ProfileReply } from "@updatenight/types";
 import { useState } from "react";
+import { HideDeleted } from "../hide-deleted";
 import { ThreadItemHead } from "./thread-item-head";
 import { ThreadPost, type ThreadViewer } from "./thread-post";
 
@@ -25,18 +26,25 @@ export function ProfileReplies({
 	return (
 		<ol className="space-y-6 pt-1">
 			{shown.map(({ item, parent, reply }) => (
-				<li key={reply.id}>
-					{parent && (
-						<ThreadPost line post={parent} variant="ancestor" viewer={viewer} />
-					)}
-					{!parent && item && <ThreadItemHead item={item} line />}
-					<ThreadPost
-						onGone={() => setGone((ids) => [...ids, reply.id])}
-						post={reply}
-						variant="reply"
-						viewer={viewer}
-					/>
-				</li>
+				<HideDeleted key={reply.id} postId={reply.id}>
+					<li>
+						{parent && (
+							<ThreadPost
+								line
+								post={parent}
+								variant="ancestor"
+								viewer={viewer}
+							/>
+						)}
+						{!parent && item && <ThreadItemHead item={item} line />}
+						<ThreadPost
+							onGone={() => setGone((ids) => [...ids, reply.id])}
+							post={reply}
+							variant="reply"
+							viewer={viewer}
+						/>
+					</li>
+				</HideDeleted>
 			))}
 		</ol>
 	);

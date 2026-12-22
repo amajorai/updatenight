@@ -4,13 +4,14 @@ import type { CommunityPost, PostThreadResult } from "@updatenight/types";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BackButton } from "@/src/components/back-button";
+import { leavePost } from "@/src/lib/leave-post";
 import { postReplyCounts } from "@/src/lib/live-state";
 import { ThreadItemHead } from "./thread-item-head";
 import { postPath } from "./thread-model";
 import { ThreadPost, type ThreadViewer } from "./thread-post";
 import { ThreadReplies } from "./thread-replies";
 
-/** Where a page goes once its post is deleted: up the thread, or home. */
+/** Where Back goes with no page before: up the thread, or home. */
 function pageAbove(result: PostThreadResult): string {
 	const { post } = result;
 	if (post.replyToId) {
@@ -77,7 +78,7 @@ export function PostThreadView({
 				/>
 			))}
 			<ThreadPost
-				onGone={() => router.replace(above)}
+				onGone={() => leavePost(router, { above, path })}
 				post={post}
 				variant="focused"
 				viewer={viewer}
