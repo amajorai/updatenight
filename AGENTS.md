@@ -13,14 +13,14 @@ Run the fix before committing.
 
 - Assertions go inside `it()` or `test()` blocks; no `.only` or `.skip` in committed code.
 
-## Checks and deploys: no hosted CI
+## Checks and deploys
 
-The repository has no GitHub Actions workflows. Do not add one, and do not propose a paid CI service or a new server for CI.
+The repository is public, so every push to `master` is checked on free GitHub-hosted runners (`.github/workflows/ci.yml`): types, tests, lint and the line limit, one job each. Do not propose a paid CI service, a larger runner or a new server for CI.
 
-- Checks run on the production host, inside the Docker builds of `apps/server` and `apps/web` (`scripts/verify.ts --image server` and `--image web`). A failed check fails the build and the running version stays up.
+- The checks that gate a deploy still run on the production host, inside the Docker builds of `apps/server` and `apps/web` (`scripts/verify.ts --image server` and `--image web`). A failed check fails the build and the running version stays up.
 - Before a merge to `master`, run `bun run verify` (lint, types, tests). Before a release, run `bun run verify:full`.
 - Maintainers request a deploy with `bun run deploy` (`scripts/deploy.sh` names the settings it needs). To run your own copy, see the self-hosting docs in `apps/web/content/docs/self-hosting`.
-- `scripts/bun-version-pins.test.ts` fails if a workflow on a GitHub-hosted runner is added.
+- `scripts/bun-version-pins.test.ts` fails if a workflow uses another runner, another Bun version, a secret or an action without a pinned commit.
 
 ---
 

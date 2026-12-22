@@ -1,14 +1,6 @@
 FROM oven/bun:1.4.4 AS builder
 WORKDIR /app
 COPY . .
-RUN bun install --frozen-lockfile
-# The checks that gate a deploy run here, on the host that builds the image, and
-# in GitHub Actions, which gates nothing yet. A failed check fails the build, and the
-# version that is running stays up. VERIFY=0 skips them for an emergency deploy.
-ARG VERIFY=1
-RUN if [ "$VERIFY" = "1" ]; then bun run scripts/verify.ts --image server; fi
-RUN cd apps/server && bun run build
-
 # Production dependencies, resolved from bun.lock and nothing else. The install
 # needs every workspace manifest beside the lock (or --frozen-lockfile refuses),
 # so they are copied into /prod, with patches/ for bun.lock's patchedDependencies;
@@ -16,11 +8,20 @@ RUN cd apps/server && bun run build
 # workspace packages it uses. A rebuild therefore gets the locked versions: a
 # fresh resolve once moved mongoose and mongodb past the lock and left two
 # driver copies whose ObjectIds mongoose would not cast (5 Dec 2026).
-RUN mkdir -p /prod \
+# Both installs share one RUN: Bun then links files from its cache instead of
+# copying them out of an older layer, which took 3 to 4 minutes.
+RUN bun install --frozen-lockfile \
+	&& mkdir -p /prod \
 	&& cp -r package.json bun.lock patches /prod/ \
 	&& for f in apps/*/package.json packages/*/package.json; do mkdir -p "/prod/$(dirname "$f")" && cp "$f" "/prod/$f"; done \
 	&& cd /prod \
 	&& bun install --production --frozen-lockfile --ignore-scripts --linker hoisted --filter ./apps/server
+# The checks that gate a deploy run here, on the host that builds the image, and
+# in GitHub Actions, which gates nothing yet. A failed check fails the build, and the
+# version that is running stays up. VERIFY=0 skips them for an emergency deploy.
+ARG VERIFY=1
+RUN if [ "$VERIFY" = "1" ]; then bun run scripts/verify.ts --image server; fi
+RUN cd apps/server && bun run build
 
 FROM oven/bun:1.4.4-slim AS runner
 WORKDIR /app
