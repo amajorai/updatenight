@@ -1,0 +1,36 @@
+name: MCP server
+
+# The Rust tests of apps/mcp, only when that folder changes.
+on:
+  push:
+    branches: [master]
+    paths:
+      - apps/mcp/**
+      - .github/workflows/mcp.yml
+  workflow_dispatch:
+
+concurrency:
+  group: mcp-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Rust tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            apps/mcp/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('apps/mcp/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+      - run: cargo test --manifest-path apps/mcp/Cargo.toml --locked

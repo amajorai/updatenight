@@ -17,11 +17,18 @@ const pinned = manifest.packageManager?.replace("bun@", "") ?? "";
 const EXACT_BUN = /^bun@\d+\.\d+\.\d+$/;
 const WORKFLOW_PIN = /bun-version:\s*["']?([^\s"']+)/g;
 const RUNS_ON = /^\s*runs-on:\s*(.+)$/gm;
-const SELF_HOSTED = /self-hosted/;
+// Larger runners carry other names and are billed for a public repository too.
+const FREE_HOSTED =
+	/^(ubuntu-(latest|\d\d\.\d\d)|windows-(latest|\d{4})|macos-(latest|\d\d))$/;
+const USES = /^\s*(?:-\s+)?uses:\s*(\S+)/gm;
+const PINNED_ACTION = /^(\.\/\S+|[\w.-]+\/[\w./-]+@[0-9a-f]{40})$/;
+const READ_ONLY_DEFAULT = /^permissions:\n {2}contents: read\n(?! )/m;
+const NEEDS_SECRET = /\$\{\{[^}]*\bsecrets\b|^\s*secrets:/m;
+const BUN_ACTION = ".github/actions/setup-bun/action.yml";
+const BUN_ACTION_PIN = /BUN_VERSION:\s*["']?([^\s"']+)/;
 const BUN_IMAGE = /^FROM\s+oven\/bun:(\S+)/gm;
 const UNTAGGED_BUN_IMAGE = /^FROM\s+oven\/bun(\s|$)/m;
 
-// The repository has no workflows today. The directory may be missing.
 const workflowNames = async (): Promise<string[]> => {
 	const names = await readdir(new URL(".github/workflows/", root)).catch(
 		() => [] as string[]
@@ -35,11 +42,10 @@ test("packageManager pins an exact Bun version", () => {
 	expect(manifest.packageManager).toMatch(EXACT_BUN);
 });
 
-// GitHub bills hosted runners (ubuntu-latest, macos-latest, windows-latest and
-// the like) for a private repository, and the owner does not pay for them.
-// Checks and builds run on the deploy host: see scripts/verify.ts and the
-// Dockerfiles. A workflow is allowed only on a runner the owner hosts.
-test("no workflow runs on a GitHub-hosted runner", async () => {
+// The repository is public, so GitHub's standard runners are free. A runner of
+// our own is not allowed: the checks once froze the live server, and a public
+// repository must not hand its workflows a machine we keep.
+test("every workflow runs on a free GitHub-hosted runner", async () => {
 	for (const name of await workflowNames()) {
 		const text = await read(`.github/workflows/${name}`);
 		const runners = [...text.matchAll(RUNS_ON)].map((match) =>
@@ -52,13 +58,47 @@ test("no workflow runs on a GitHub-hosted runner", async () => {
 			namesRunner: true,
 		});
 		for (const runner of runners) {
-			expect({ name, runner, selfHosted: SELF_HOSTED.test(runner) }).toEqual({
+			expect({ name, runner, free: FREE_HOSTED.test(runner) }).toEqual({
 				name,
 				runner,
-				selfHosted: true,
+				free: true,
 			});
 		}
 	}
+});
+
+test("workflows pin actions to a commit, start read-only and use no secrets", async () => {
+	const names = await workflowNames();
+	const files = [
+		...names.map((name) => `.github/workflows/${name}`),
+		BUN_ACTION,
+	];
+	for (const file of files) {
+		const text = await read(file);
+		const unpinned = [...text.matchAll(USES)]
+			.map((match) => match[1] ?? "")
+			.filter((action) => !PINNED_ACTION.test(action));
+		expect({ file, unpinned }).toEqual({ file, unpinned: [] });
+		expect({ file, secret: NEEDS_SECRET.test(text) }).toEqual({
+			file,
+			secret: false,
+		});
+	}
+	for (const name of names) {
+		const text = (await read(`.github/workflows/${name}`)).replaceAll(
+			"\r\n",
+			"\n"
+		);
+		expect({ name, readOnly: READ_ONLY_DEFAULT.test(text) }).toEqual({
+			name,
+			readOnly: true,
+		});
+	}
+});
+
+test("the setup action installs the pinned Bun version", async () => {
+	const version = (await read(BUN_ACTION)).match(BUN_ACTION_PIN)?.[1];
+	expect(version).toBe(pinned);
 });
 
 test("every workflow installs the pinned Bun version", async () => {

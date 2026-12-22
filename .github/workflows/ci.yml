@@ -1,0 +1,95 @@
+name: CI
+
+# The checks of scripts/verify.ts on free GitHub-hosted runners, one job each,
+# so a red master shows on the commit. They need no secrets. The image builds
+# still run the same checks as the gate of a deploy.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# A newer push makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  server-types:
+    name: Server types
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - run: bun run --filter server check-types
+
+  web-types:
+    name: Web types
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The same settings as the web image build (apps/web/Dockerfile).
+    env:
+      NEXT_PUBLIC_SERVER_URL: https://api.updatenight.com
+      SKIP_ENV_VALIDATION: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - run: bun run --filter web check-types
+
+  server-tests:
+    name: Server and package tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - run: bun test --isolate ./packages ./apps/server
+
+  web-tests:
+    name: Web tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The same settings as the web image build (apps/web/Dockerfile).
+    env:
+      NEXT_PUBLIC_SERVER_URL: https://api.updatenight.com
+      SKIP_ENV_VALIDATION: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - run: bun test --isolate ./apps/web
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - run: bun run check
+
+  lines:
+    name: Line limit and version pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+        with:
+          install: "false"
+      - run: bun run check:lines
+      - run: bun test scripts/bun-version-pins.test.ts

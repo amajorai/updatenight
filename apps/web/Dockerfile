@@ -17,8 +17,8 @@ ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
 ENV SKIP_ENV_VALIDATION=1
 COPY . .
 RUN bun install --frozen-lockfile
-# The checks that gate a deploy run here, on the host that builds the image: the
-# repository uses no hosted CI runners. A failed check fails the build, and the
+# The checks that gate a deploy run here, on the host that builds the image, and
+# in GitHub Actions, which gates nothing yet. A failed check fails the build, and the
 # version that is running stays up. VERIFY=0 skips them for an emergency deploy.
 # verify.ts checks the web types in a process of its own; `next build` below
 # skips them (apps/web/next.config.ts), so the two never share one memory cap.

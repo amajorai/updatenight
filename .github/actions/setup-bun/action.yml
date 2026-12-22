@@ -1,0 +1,41 @@
+name: Set up Bun
+description: Installs the pinned Bun release and, by default, the workspace packages.
+
+# The repository allows GitHub's own actions only, so Bun comes straight from
+# its release, checked against a fixed SHA-256. A new version needs both values
+# below: the hash is the bun-linux-x64.zip line of the release's SHASUMS256.txt.
+# scripts/bun-version-pins.test.ts keeps the version equal to `packageManager`.
+
+inputs:
+  install:
+    description: Set to "false" for a job that needs no packages.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Install Bun
+      shell: bash
+      env:
+        BUN_VERSION: "1.4.4"
+        BUN_SHA256: bf8ccbfb2b0b80159e0f9a6d15c55317add8077534dbc6130a3edb52fccb395c
+      run: |
+        archive="$RUNNER_TEMP/bun.zip"
+        curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+          "https://github.com/oven-sh/bun/releases/download/bun-v${BUN_VERSION}/bun-linux-x64.zip"
+        echo "${BUN_SHA256}  ${archive}" | sha256sum --check
+        unzip -q "$archive" -d "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/bun-linux-x64" >> "$GITHUB_PATH"
+
+    - name: Cache packages
+      if: inputs.install == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: bun-${{ runner.os }}-
+
+    - name: Install packages
+      if: inputs.install == 'true'
+      shell: bash
+      run: bun install --frozen-lockfile

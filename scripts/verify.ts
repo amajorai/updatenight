@@ -2,9 +2,9 @@ import { spawn } from "node:child_process";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The repository runs no hosted CI: GitHub bills hosted runners for a private
-// repository. These are the checks that gate a deploy instead. They run in two
-// places:
+// The checks that gate a deploy. The same web and server checks also run on
+// GitHub-hosted runners for every push to master (.github/workflows/ci.yml), but
+// nothing waits for those yet. These run in two places:
 //   * inside the Docker builds (`--image server`, `--image web`), on the host that builds the images, so a failed
 //     check fails the build and the running version stays up;
 //   * on a developer machine before a merge to master (`bun run verify`, or
@@ -18,7 +18,7 @@ interface Step {
 const repositoryRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const VERSION_PINS: Step = {
-	name: "Bun version pins and hosted runner guard",
+	name: "Bun version pins and workflow guard",
 	command: ["bun", "test", "scripts/bun-version-pins.test.ts"],
 };
 
