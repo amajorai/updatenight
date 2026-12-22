@@ -18,6 +18,9 @@ import {
 
 type Appearance = "always" | "interaction-only";
 
+/** How often finished() looks again. */
+const POLL_MS = 150;
+
 /** The Turnstile check of one form (src/lib/turnstile.ts). */
 export interface TurnstileCheck {
 	/**
@@ -25,6 +28,12 @@ export interface TurnstileCheck {
 	 * (always, in a build without a site key).
 	 */
 	blocker: () => string | undefined;
+	/**
+	 * Waits until the check is done or failed, or the time is up. A form with
+	 * a hidden check calls it on submit: there the check can still be running
+	 * and the person can not see that.
+	 */
+	finished: (timeoutMs: number) => Promise<void>;
 	/** Draws a fresh check; call it after every request that used the token. */
 	reset: () => void;
 	/** The token for the next request; undefined without one. */
@@ -86,6 +95,20 @@ export function useTurnstile({
 		return tokenRef.current ? undefined : CAPTCHA_WORDS.missing;
 	}, [siteKey]);
 
+	const finished = useCallback(
+		async (timeoutMs: number) => {
+			const end = Date.now() + timeoutMs;
+			while (
+				siteKey &&
+				!(tokenRef.current || failedRef.current) &&
+				Date.now() < end
+			) {
+				await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+			}
+		},
+		[siteKey]
+	);
+
 	const token = useCallback(
 		() => (siteKey ? tokenRef.current : undefined),
 		[siteKey]
@@ -93,6 +116,7 @@ export function useTurnstile({
 
 	return {
 		blocker,
+		finished,
 		reset,
 		token,
 		widget: siteKey ? (

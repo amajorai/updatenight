@@ -11,12 +11,19 @@ import {
 	currentPushSubscription,
 	pushSupported,
 	saveAlertTypes,
+	thisBrowserNeedsHomeScreen,
 	turnOffPush,
 	turnOnPush,
 } from "@/src/lib/alerts";
 import { AlertTypeSwitches } from "./alert-type-switches";
 
-type Status = "loading" | "unsupported" | "blocked" | "off" | "on";
+type Status =
+	| "loading"
+	| "unsupported"
+	| "home-screen"
+	| "blocked"
+	| "off"
+	| "on";
 
 function devicesLine(devices: number): string {
 	if (devices === 0) {
@@ -47,6 +54,10 @@ export function BrowserAlerts({
 
 	// Read after the first render: the server can not know the browser.
 	useEffect(() => {
+		if (thisBrowserNeedsHomeScreen()) {
+			setStatus("home-screen");
+			return;
+		}
 		if (!pushSupported()) {
 			setStatus("unsupported");
 			return;
@@ -101,6 +112,8 @@ export function BrowserAlerts({
 	const notes: Record<Exclude<Status, "on" | "off">, string> = {
 		blocked:
 			"Notifications are blocked for this site. Allow them in your browser settings, then reload this page.",
+		"home-screen":
+			"On iPhone and iPad, add this site to your home screen first: tap Share, then Add to Home Screen. Open Update Night from there and turn on alerts here.",
 		loading: "Checking this browser.",
 		unsupported: "This browser can not show alerts.",
 	};

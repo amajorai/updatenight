@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { applicationServerKey, loadMyAlerts, readMyAlerts } from "./alerts";
+import {
+	applicationServerKey,
+	loadMyAlerts,
+	needsHomeScreen,
+	readMyAlerts,
+} from "./alerts";
 
 const ALL_ON = { digest: true, follow: true, following: true, reply: true };
 const TELEGRAM = {
@@ -58,6 +63,40 @@ describe("applicationServerKey", () => {
 	it("decodes a base64url key", () => {
 		expect([...applicationServerKey("AQID-_8")]).toEqual([1, 2, 3, 251, 255]);
 		expect([...applicationServerKey("AQIDBA")]).toEqual([1, 2, 3, 4]);
+	});
+});
+
+describe("needsHomeScreen", () => {
+	const IPHONE =
+		"Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15";
+	const MAC =
+		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15";
+	const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36";
+
+	it("asks for the home screen in a tab on an iPhone or iPad", () => {
+		const tab = { maxTouchPoints: 5, standalone: false };
+		expect(needsHomeScreen({ ...tab, userAgent: IPHONE })).toBe(true);
+		expect(needsHomeScreen({ ...tab, userAgent: MAC })).toBe(true);
+	});
+
+	it("does not ask in the opened app, on a Mac or on Android", () => {
+		expect(
+			needsHomeScreen({
+				maxTouchPoints: 5,
+				standalone: true,
+				userAgent: IPHONE,
+			})
+		).toBe(false);
+		expect(
+			needsHomeScreen({ maxTouchPoints: 0, standalone: false, userAgent: MAC })
+		).toBe(false);
+		expect(
+			needsHomeScreen({
+				maxTouchPoints: 5,
+				standalone: false,
+				userAgent: ANDROID,
+			})
+		).toBe(false);
 	});
 });
 

@@ -185,6 +185,39 @@ export function pushSupported(): boolean {
 	);
 }
 
+const IPHONE = /iPhone|iPad|iPod/;
+
+/**
+ * True for a page open in a browser tab on an iPhone or iPad. Web Push works
+ * there only in the site opened from the home screen, so the settings show
+ * that step first. An iPad calls itself a Mac; its touch points tell them apart.
+ */
+export function needsHomeScreen(device: {
+	maxTouchPoints: number;
+	standalone: boolean;
+	userAgent: string;
+}): boolean {
+	const apple =
+		IPHONE.test(device.userAgent) ||
+		(device.userAgent.includes("Macintosh") && device.maxTouchPoints > 1);
+	return apple && !device.standalone;
+}
+
+/**
+ * needsHomeScreen for the browser this runs in. False with the offline worker
+ * switched off: then alerts work nowhere and the step would be for nothing.
+ */
+export function thisBrowserNeedsHomeScreen(): boolean {
+	return (
+		!isOfflineSwitchedOff(process.env.NEXT_PUBLIC_OFFLINE) &&
+		needsHomeScreen({
+			maxTouchPoints: navigator.maxTouchPoints,
+			standalone: window.matchMedia("(display-mode: standalone)").matches,
+			userAgent: navigator.userAgent,
+		})
+	);
+}
+
 /** The VAPID key as PushManager.subscribe takes it. */
 export function applicationServerKey(
 	base64url: string

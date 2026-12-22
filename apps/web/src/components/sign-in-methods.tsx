@@ -98,6 +98,9 @@ async function unlinkProvider(
 	return answers.find((answer) => answer.error)?.error ?? null;
 }
 
+/** The hidden check can still be running when the button is pressed. */
+const CHECK_TIMEOUT_MS = 15_000;
+
 /**
  * "Sign-in methods" on the Account page. One address is one account: the
  * password and every connected GitHub or Google sign-in open the same
@@ -141,12 +144,14 @@ export function SignInMethods({ email }: { email: string }) {
 	}, [load]);
 
 	async function sendPasswordLink() {
+		setBusy(PASSWORD_METHOD);
+		await captcha.finished(CHECK_TIMEOUT_MS);
 		const blocked = captcha.blocker();
 		if (blocked) {
+			setBusy(null);
 			toast.error("The email was not sent", { description: blocked });
 			return;
 		}
-		setBusy(PASSWORD_METHOD);
 		const failure = await requestPasswordLink(email, captcha.token());
 		// A token works once: the next link needs a new check.
 		captcha.reset();

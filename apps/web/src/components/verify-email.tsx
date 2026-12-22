@@ -20,18 +20,22 @@ type SendState =
 export const VERIFY_EFFECT =
 	"Opening the link removes the password set before and signs out your other devices. You can set a new password here after.";
 
+/** The hidden check took up to 7 seconds on the live site. */
+const CHECK_TIMEOUT_MS = 15_000;
+
 function useVerificationLink(email: string) {
 	const [state, setState] = useState<SendState>({ step: "idle" });
 	// Hidden unless Cloudflare needs a click; nothing without a site key.
 	const captcha = useTurnstile({ appearance: "interaction-only" });
 
 	async function send() {
+		setState({ step: "sending" });
+		await captcha.finished(CHECK_TIMEOUT_MS);
 		const blocked = captcha.blocker();
 		if (blocked) {
 			setState({ step: "failed", words: blocked });
 			return;
 		}
-		setState({ step: "sending" });
 		const failure = await requestVerificationLink(email, captcha.token());
 		// A token works once: the next email needs a new check.
 		captcha.reset();
