@@ -68,6 +68,17 @@ export default async function AccountPage() {
 			}
 		/>
 	) : null;
+	// Shown with the newsletter switch off too: the address opens the whole
+	// account, not only the digest.
+	const emailSection =
+		session.user.emailVerified === false ? (
+			<>
+				<VerifyEmailPanel email={session.user.email} />
+				{newsletter}
+			</>
+		) : (
+			newsletter
+		);
 
 	// Alerts answer 404 while the server has both channels off: then the
 	// section is left out. After any other failure the section asks again
@@ -90,16 +101,7 @@ export default async function AccountPage() {
 	return (
 		<AccountClient
 			alerts={alerts}
-			newsletter={
-				<>
-					{/* Shown with the newsletter switch off too: the address opens
-					    the whole account, not only the digest. */}
-					{session.user.emailVerified === false && (
-						<VerifyEmailPanel email={session.user.email} />
-					)}
-					{newsletter}
-				</>
-			}
+			newsletter={emailSection}
 			tokenUsage={tokenUsage}
 			twoStep={
 				<TwoStepSettings
