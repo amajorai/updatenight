@@ -5,6 +5,7 @@ type Session = {
 	user: {
 		id: string;
 		email: string;
+		emailVerified?: boolean;
 		name?: string;
 		username?: string;
 		image?: string | null;

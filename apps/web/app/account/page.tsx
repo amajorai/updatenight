@@ -94,7 +94,7 @@ export default async function AccountPage() {
 				<>
 					{/* Shown with the newsletter switch off too: the address opens
 					    the whole account, not only the digest. */}
-					{!session.user.emailVerified && (
+					{session.user.emailVerified === false && (
 						<VerifyEmailPanel email={session.user.email} />
 					)}
 					{newsletter}

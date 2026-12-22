@@ -1,9 +1,12 @@
 import { NEEDS_CONNECTION } from "./offline/online";
+import { digestOf, refusalText } from "./two-step/refusal";
 
 /** An HTTP error answer from the Update Night API. */
 export class ApiError extends Error {
 	/** The JSON the API answered with, when it sent any. */
 	readonly body: unknown;
+	/** Set when the API wants a second step first (two-step/refusal.ts). */
+	readonly digest?: string;
 	/** The x-request-id the API answered with, to find its log lines. */
 	readonly requestId: string | null;
 	readonly status: number;
@@ -14,10 +17,11 @@ export class ApiError extends Error {
 		body?: unknown,
 		requestId?: string | null
 	) {
-		super(`API error ${status}: ${path}`);
+		super(refusalText(body) ?? `API error ${status}: ${path}`);
 		this.name = "ApiError";
 		this.status = status;
 		this.body = body;
+		this.digest = digestOf(body);
 		this.requestId = requestId ?? null;
 	}
 }
@@ -26,6 +30,9 @@ export class ApiError extends Error {
 export function apiErrorText(error: unknown): string | null {
 	if (!(error instanceof ApiError)) {
 		return null;
+	}
+	if (error.digest) {
+		return error.message;
 	}
 	const text = (error.body as { error?: unknown } | null | undefined)?.error;
 	return typeof text === "string" && text ? text : null;
