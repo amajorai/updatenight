@@ -8,6 +8,11 @@ import {
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import {
+	useTimeZone,
+	ViewerZoneName,
+} from "@updatenight/ui/components/time-zone";
+import { moveZonedInput, zonedInputToIso } from "@updatenight/ui/lib/time-zone";
 import { type FormEvent, useState } from "react";
 import type { AdminEventType } from "./actions";
 import type { EventFormValues } from "./events-helpers";
@@ -15,7 +20,8 @@ import type { EventFormValues } from "./events-helpers";
 export interface EventEditorProps {
 	initial: EventFormValues;
 	onCancel: () => void;
-	onSubmit: (values: EventFormValues) => Promise<void>;
+	/** The values, and the zone the date inputs are in. */
+	onSubmit: (values: EventFormValues, zone: string) => Promise<void>;
 	saving: boolean;
 	submitLabel: string;
 }
@@ -28,6 +34,17 @@ export function EventEditor({
 	submitLabel,
 }: EventEditorProps) {
 	const [values, setValues] = useState(initial);
+	const { zone } = useTimeZone();
+	const [formZone, setFormZone] = useState(zone);
+	if (zone !== formZone) {
+		// The zone changed while the form was open: keep the same instants.
+		setFormZone(zone);
+		setValues({
+			...values,
+			endsAt: moveZonedInput(values.endsAt, formZone, zone),
+			startsAt: moveZonedInput(values.startsAt, formZone, zone),
+		});
+	}
 
 	function set<K extends keyof EventFormValues>(
 		key: K,
@@ -38,7 +55,7 @@ export function EventEditor({
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		await onSubmit(values);
+		await onSubmit(values, zone);
 	}
 
 	return (
@@ -124,6 +141,10 @@ export function EventEditor({
 						value={values.endsAt}
 					/>
 				</div>
+				<p className="text-muted-foreground text-xs sm:col-span-2">
+					Times are in{" "}
+					<ViewerZoneName at={zonedInputToIso(values.startsAt, zone)} />.
+				</p>
 			</div>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<div className="flex flex-col gap-1">

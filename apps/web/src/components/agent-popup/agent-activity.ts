@@ -4,6 +4,7 @@
  * (agent-actions.test.ts).
  */
 
+import { zonedDayKey } from "@updatenight/ui/lib/time-zone";
 import {
 	ACTION_KINDS,
 	type ActionKind,
@@ -68,31 +69,29 @@ export interface ActivityGroup {
 	label: "Today" | "Earlier";
 }
 
-function sameDay(a: Date, b: Date): boolean {
-	return (
-		a.getFullYear() === b.getFullYear() &&
-		a.getMonth() === b.getMonth() &&
-		a.getDate() === b.getDate()
-	);
-}
-
-/** Newest first, in Today and Earlier; empty groups are left out. */
+/**
+ * Newest first, in Today and Earlier by the days of the viewer's zone; empty
+ * groups are left out.
+ */
 export function groupActivity(
 	items: ActivityItem[],
-	now: number
+	now: number,
+	zone: string
 ): ActivityGroup[] {
-	const today = new Date(now);
+	const today = zonedDayKey(now, zone);
+	const isToday = (item: ActivityItem) =>
+		zonedDayKey(item.createdAt, zone) === today;
 	const sorted = [...items].sort(
 		(a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
 	);
 	const groups: ActivityGroup[] = [
 		{
 			label: "Today",
-			items: sorted.filter((item) => sameDay(new Date(item.createdAt), today)),
+			items: sorted.filter(isToday),
 		},
 		{
 			label: "Earlier",
-			items: sorted.filter((item) => !sameDay(new Date(item.createdAt), today)),
+			items: sorted.filter((item) => !isToday(item)),
 		},
 	];
 	return groups.filter((group) => group.items.length > 0);

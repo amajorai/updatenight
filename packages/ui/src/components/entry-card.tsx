@@ -3,6 +3,8 @@ import {
 	getComponentLibraryHref,
 	getComponentPageHref,
 } from "@updatenight/types/component-library";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
+import { toValidDate } from "@updatenight/ui/lib/time-zone";
 import { ArrowUpRight } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/utils";
@@ -80,24 +82,6 @@ export interface EntryCardProps {
 	sharedAt?: string | Date | null;
 	/** Hides the pricing badge for things without pricing (publishers). */
 	showPricing?: boolean;
-}
-
-const SHARED_FORMAT = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	year: "numeric",
-	timeZone: "UTC",
-});
-
-/** "Shared Nov 2026", or null when the date is missing or invalid. */
-export function formatSharedAt(value: string | Date | null | undefined) {
-	if (!value) {
-		return null;
-	}
-	const date = value instanceof Date ? value : new Date(value);
-	if (Number.isNaN(date.getTime())) {
-		return null;
-	}
-	return `Shared ${SHARED_FORMAT.format(date)}`;
 }
 
 export function resolveEntryHref(
@@ -333,7 +317,7 @@ export function EntryCard({
 	}
 
 	if (layout === "row") {
-		const shared = formatSharedAt(sharedAt);
+		const shared = toValidDate(sharedAt);
 		// Narrow screens: badges get the full card width under the image and
 		// title. From sm up they sit under the title, next to the image.
 		return (
@@ -381,7 +365,9 @@ export function EntryCard({
 						/>
 					)}
 					{shared && (
-						<span className="text-muted-foreground text-xs">{shared}</span>
+						<span className="text-muted-foreground text-xs">
+							Shared <LocalTime format="shortMonthYear" value={shared} />
+						</span>
 					)}
 				</div>
 			</article>

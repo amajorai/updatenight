@@ -8,6 +8,7 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@updatenight/ui/components/tabs";
+import { LocalTime, useTimeZone } from "@updatenight/ui/components/time-zone";
 import {
 	Activity,
 	CheckCircle2,
@@ -38,7 +39,8 @@ export function AgentActivityPanel({
 	onClose,
 	storageAvailable,
 }: AgentActivityPanelProps) {
-	const groups = groupAgentActivityByDay(activity);
+	const { zone } = useTimeZone();
+	const groups = groupAgentActivityByDay(activity, new Date(), zone);
 	const completedCount = activity.filter(
 		(item) => item.outcome.kind === "completed"
 	).length;
@@ -252,15 +254,11 @@ function ActivityRow({ item }: { item: AgentActivityItem }) {
 				<p className="mt-1 text-muted-foreground text-sm leading-5">
 					{getOutcomeDescription(outcome)}
 				</p>
-				<time
+				<LocalTime
 					className="mt-1 block text-muted-foreground text-xs"
-					dateTime={time}
-				>
-					{new Intl.DateTimeFormat(undefined, {
-						hour: "numeric",
-						minute: "2-digit",
-					}).format(new Date(time))}
-				</time>
+					format="time"
+					value={time}
+				/>
 			</div>
 		</li>
 	);

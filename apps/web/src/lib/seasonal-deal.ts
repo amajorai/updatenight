@@ -15,29 +15,10 @@ export type SeasonalDealAudience = "members" | "sponsors";
 
 export interface SeasonalDealCopy {
 	code: string;
-	/** When the code stops working, with its time zone, like `30 November at 12:00 UTC`. */
+	/** When the code stops working, as an ISO time; shown in the viewer's zone. */
 	endsAt: string;
 	offer: string;
 	title: string;
-}
-
-// The end is printed in UTC, the zone the API computes it in, so every
-// visitor reads the same moment whatever their own zone.
-const endDayFormat = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "long",
-	timeZone: "UTC",
-});
-const endTimeFormat = new Intl.DateTimeFormat("en-GB", {
-	hour: "2-digit",
-	hourCycle: "h23",
-	minute: "2-digit",
-	timeZone: "UTC",
-});
-
-/** `30 November at 12:00 UTC` for the given moment. */
-export function formatDealEnd(endsAt: Date): string {
-	return `${endDayFormat.format(endsAt)} at ${endTimeFormat.format(endsAt)} UTC`;
 }
 
 function memberOffer(deal: SeasonalOffer): string | null {
@@ -93,7 +74,7 @@ export function seasonalDealCopy(
 		title: `${deal.name}: ${deal.percentOff}% off`,
 		offer,
 		code: deal.code,
-		endsAt: formatDealEnd(endsAt),
+		endsAt: endsAt.toISOString(),
 	};
 }
 

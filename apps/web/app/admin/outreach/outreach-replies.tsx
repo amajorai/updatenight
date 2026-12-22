@@ -14,6 +14,7 @@ import {
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -23,7 +24,6 @@ import {
 	sendReplyAction,
 } from "./actions";
 import {
-	formatWhen,
 	REPLY_CATEGORY_LABELS,
 	REPLY_TEMPLATE_OPTIONS,
 } from "./outreach-format";
@@ -191,7 +191,11 @@ function ReplyRow({
 				<span className="text-foreground text-sm">{reply.fromMasked}</span>
 				{reply.handled && <Badge variant="secondary">Handled</Badge>}
 				<span className="ml-auto text-foreground/55 text-xs">
-					{formatWhen(reply.receivedAt)}
+					<LocalTime
+						fallback="Never"
+						format="shortDateTime"
+						value={reply.receivedAt}
+					/>
 				</span>
 			</div>
 			<p className="font-medium text-foreground text-sm">{reply.subject}</p>

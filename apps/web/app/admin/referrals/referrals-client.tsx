@@ -19,9 +19,9 @@ import {
 	TableHeader,
 	TableRow,
 } from "@updatenight/ui/components/table";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
-import { formatReferralDay } from "@/src/lib/referral/program";
 import {
 	type AdminReferralList,
 	type AdminReferralRow,
@@ -66,16 +66,25 @@ function Party({ email, id }: { email: string | null; id: string }) {
 }
 
 function Dates({ row }: { row: AdminReferralRow }) {
-	const joined = formatReferralDay(row.createdAt);
-	const paid = formatReferralDay(row.qualifiedAt);
-	const due = formatReferralDay(row.rewardDueAt);
-	const rewarded = formatReferralDay(row.rewardedAt);
+	const lines = [
+		{ label: "Joined", value: row.createdAt },
+		{ label: "Paid", value: row.qualifiedAt },
+		{
+			label: "Reward due",
+			value: row.status === "qualified" ? row.rewardDueAt : null,
+		},
+		{ label: "Rewarded", value: row.rewardedAt },
+	];
 	return (
 		<div className="text-muted-foreground text-xs leading-relaxed">
-			{joined && <p>Joined {joined}</p>}
-			{paid && <p>Paid {paid}</p>}
-			{row.status === "qualified" && due && <p>Reward due {due}</p>}
-			{rewarded && <p>Rewarded {rewarded}</p>}
+			{lines.map(
+				({ label, value }) =>
+					value && (
+						<p key={label}>
+							{label} <LocalTime format="shortDate" value={value} />
+						</p>
+					)
+			)}
 		</div>
 	);
 }

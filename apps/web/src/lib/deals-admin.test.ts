@@ -3,7 +3,6 @@ import {
 	adminErrorMessage,
 	dateInputToDate,
 	dateInputToEndOfDay,
-	dateTimeInputToDate,
 	defaultCampaignReminders,
 	filterContacts,
 	formatAdminDate,
@@ -58,13 +57,6 @@ describe("dates", () => {
 		expect(dateInputToEndOfDay("2026-12-12")?.toISOString()).toBe(
 			"2026-12-12T23:59:59.999Z"
 		);
-	});
-
-	it("reads datetime inputs as UTC and rejects bad times", () => {
-		expect(dateTimeInputToDate("2026-12-12T10:30")?.toISOString()).toBe(
-			"2026-12-12T10:30:00.000Z"
-		);
-		expect(dateTimeInputToDate("2026-12-12T25:00")).toBeNull();
 	});
 
 	it("prints dates as UTC days", () => {

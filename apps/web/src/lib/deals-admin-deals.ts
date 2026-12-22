@@ -4,15 +4,17 @@
  */
 import type { DealKind, DealSource, DealStatus } from "@updatenight/types";
 import {
+	isoToZonedInput,
+	zonedInputToIso,
+} from "@updatenight/ui/lib/time-zone";
+import {
 	type AdminDealRow,
 	COUNTRY_CODE,
-	dateTimeInputToDate,
 	type FieldErrors,
 	isDealKind,
 	isDealSource,
 	isDealStatus,
 	isHttpUrl,
-	isoToDateTimeInput,
 	normalizeCountries,
 	type ValidationResult,
 	WORLDWIDE_CODE,
@@ -194,7 +196,7 @@ export interface DealFormValues {
 	countries: string[];
 	dealUrl: string;
 	discountPercent: string;
-	/** `<input type="datetime-local">` values, read as UTC. */
+	/** `<input type="datetime-local">` values, in the viewer's time zone. */
 	endsAt: string;
 	headline: string;
 	kind: DealKind;
@@ -229,7 +231,8 @@ export interface DealEditPatch {
 	status: DealStatus;
 }
 
-export function dealToForm(deal: AdminDealRow): DealFormValues {
+/** The form of a deal, with its dates in the time zone `zone`. */
+export function dealToForm(deal: AdminDealRow, zone: string): DealFormValues {
 	return {
 		affiliateUrl: deal.affiliateUrl ?? "",
 		category: deal.category ?? "",
@@ -238,12 +241,12 @@ export function dealToForm(deal: AdminDealRow): DealFormValues {
 		dealUrl: deal.dealUrl,
 		discountPercent:
 			deal.discountPercent === undefined ? "" : String(deal.discountPercent),
-		endsAt: isoToDateTimeInput(deal.endsAt),
+		endsAt: isoToZonedInput(deal.endsAt, zone),
 		headline: deal.headline,
 		kind: deal.kind,
 		merchantName: deal.merchantName,
 		merchantUrl: deal.merchantUrl,
-		startsAt: isoToDateTimeInput(deal.startsAt),
+		startsAt: isoToZonedInput(deal.startsAt, zone),
 		status: deal.status,
 	};
 }
@@ -295,24 +298,29 @@ function parseDiscount(value: string): {
 
 function validateDealDates(
 	values: DealFormValues,
-	errors: FieldErrors<DealField>
-): { endsAt: Date; startsAt: Date } | null {
-	const startsAt = dateTimeInputToDate(values.startsAt);
-	const endsAt = dateTimeInputToDate(values.endsAt);
+	errors: FieldErrors<DealField>,
+	zone: string
+): { endsAt: string; startsAt: string } | null {
+	const startsAt = zonedInputToIso(values.startsAt, zone);
+	const endsAt = zonedInputToIso(values.endsAt, zone);
 	if (!startsAt) {
 		errors.startsAt = "Pick a start date and time.";
 	}
 	if (!endsAt) {
 		errors.endsAt = "Pick an end date and time.";
-	} else if (startsAt && endsAt.getTime() <= startsAt.getTime()) {
+	} else if (startsAt && endsAt <= startsAt) {
 		errors.endsAt = "The end must be after the start.";
 	}
 	return startsAt && endsAt ? { endsAt, startsAt } : null;
 }
 
-/** Checks the deal edit form and builds the PATCH body. */
+/**
+ * Checks the deal edit form and builds the PATCH body. `zone` is the time
+ * zone the dates were typed in; the body holds them in UTC.
+ */
 export function validateDealForm(
-	values: DealFormValues
+	values: DealFormValues,
+	zone: string
 ): ValidationResult<DealField, DealEditPatch> {
 	const errors: FieldErrors<DealField> = {};
 	validateDealText(values, errors);
@@ -330,7 +338,7 @@ export function validateDealForm(
 	if (countries.length === 0) {
 		errors.countries = "Pick at least one country or Worldwide.";
 	}
-	const dates = validateDealDates(values, errors);
+	const dates = validateDealDates(values, errors, zone);
 
 	if (Object.keys(errors).length > 0 || !dates) {
 		return { ok: false, errors };
@@ -345,12 +353,12 @@ export function validateDealForm(
 			countries,
 			dealUrl: values.dealUrl.trim(),
 			discountPercent: discount.value,
-			endsAt: dates.endsAt.toISOString(),
+			endsAt: dates.endsAt,
 			headline: values.headline.trim(),
 			kind: values.kind,
 			merchantName: values.merchantName.trim(),
 			merchantUrl: values.merchantUrl.trim(),
-			startsAt: dates.startsAt.toISOString(),
+			startsAt: dates.startsAt,
 			status: values.status,
 		},
 	};

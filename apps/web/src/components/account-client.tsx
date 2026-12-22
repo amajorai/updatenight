@@ -20,6 +20,7 @@ import { PageHeader } from "@/src/components/page-header";
 import { PageShell } from "@/src/components/page-shell";
 import { PlanAction } from "@/src/components/plan-action";
 import { SignInMethods } from "@/src/components/sign-in-methods";
+import { TimeZoneSettings } from "@/src/components/time-zone-settings";
 import { TokenUsageSettings } from "@/src/components/usage/token-usage-settings";
 import { apiBase } from "@/src/lib/api-base";
 import { updateProfileAction } from "@/src/lib/profile-actions";
@@ -446,6 +447,8 @@ export function AccountClient({
 					)}
 				</section>
 			</div>
+
+			<TimeZoneSettings />
 
 			{newsletter}
 

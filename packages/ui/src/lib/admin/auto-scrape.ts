@@ -46,17 +46,6 @@ export function signalLabel(candidate: AutoScrapeCandidate): string {
 		: `${candidate.signal.toLocaleString("en-US")} stars`;
 }
 
-const TIME_FORMAT = new Intl.DateTimeFormat("en-SG", {
-	day: "numeric",
-	month: "short",
-	hour: "numeric",
-	minute: "2-digit",
-});
-
-export function shortTime(iso: string | undefined): string {
-	return iso ? TIME_FORMAT.format(new Date(iso)) : "";
-}
-
 /** One line on what a run did, step by step, as far as it got. */
 export function runSummary(run: AutoScrapeRun): string {
 	const parts: string[] = [];

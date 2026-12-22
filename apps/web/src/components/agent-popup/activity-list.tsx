@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { Spinner } from "@updatenight/ui/components/spinner";
 import { Switch } from "@updatenight/ui/components/switch";
+import { useTimeZone } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { useId, useState } from "react";
 import { toast } from "sonner";
@@ -68,6 +69,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
  * Today and Earlier, with Undo where the server allows it.
  */
 export function ActivityList() {
+	const { zone } = useTimeZone();
 	const query = useInfiniteQuery({
 		queryKey: ACTIVITY_QUERY_KEY,
 		queryFn: ({ pageParam }) => fetchActivity(pageParam),
@@ -121,7 +123,7 @@ export function ActivityList() {
 
 	return (
 		<div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-			{groupActivity(items, Date.now()).map((group) => (
+			{groupActivity(items, Date.now(), zone).map((group) => (
 				<section className="pt-3" key={group.label}>
 					<h3 className="pb-1 font-medium text-[13px] text-muted-foreground">
 						{group.label}

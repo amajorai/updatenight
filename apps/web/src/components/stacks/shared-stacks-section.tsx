@@ -6,6 +6,7 @@ import {
 	sharedStackPath,
 } from "@updatenight/types/stack";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, Check, Link2, RefreshCw, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -18,11 +19,7 @@ import {
 import { useCopy } from "@/src/components/share/copy-link";
 import { apiDelete, apiPatch } from "@/src/lib/api";
 import { isNotFoundError } from "@/src/lib/api-error";
-import {
-	stackDate,
-	stackErrorMessage,
-	stackItemCount,
-} from "@/src/lib/shared-stacks";
+import { stackErrorMessage, stackItemCount } from "@/src/lib/shared-stacks";
 import { useStackLink } from "./stack-link";
 
 /**
@@ -162,7 +159,7 @@ function SharedStackRow({
 					<span aria-hidden="true" className="px-1.5 text-foreground/30">
 						/
 					</span>
-					Updated {stackDate(stack.updatedAt)}
+					Updated <LocalTime format="date" value={stack.updatedAt} />
 					<span aria-hidden="true" className="px-1.5 text-foreground/30">
 						/
 					</span>

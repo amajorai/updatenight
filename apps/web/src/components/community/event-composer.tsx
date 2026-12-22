@@ -8,6 +8,11 @@ import {
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import {
+	useTimeZone,
+	ViewerZoneName,
+} from "@updatenight/ui/components/time-zone";
+import { zonedInputToIso } from "@updatenight/ui/lib/time-zone";
 import { CalendarPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -45,22 +50,23 @@ function eventType(value: string): BuildEventType {
 
 function readEventForm(
 	formData: FormData,
-	mode: "online" | "in-person"
+	mode: "online" | "in-person",
+	zone: string
 ): EventPayload | null {
-	const startsAt = new Date(formText(formData, "startsAt"));
-	const endsAt = new Date(formText(formData, "endsAt"));
-	if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) {
+	const startsAt = zonedInputToIso(formText(formData, "startsAt"), zone);
+	const endsAt = zonedInputToIso(formText(formData, "endsAt"), zone);
+	if (!(startsAt && endsAt)) {
 		return null;
 	}
 
 	return {
 		description: formText(formData, "description"),
-		endsAt: endsAt.toISOString(),
+		endsAt,
 		location: formText(formData, "location"),
 		mode,
 		prize: formText(formData, "prize"),
 		registrationUrl: formText(formData, "registrationUrl") || undefined,
-		startsAt: startsAt.toISOString(),
+		startsAt,
 		tags: commaList(formText(formData, "tags")),
 		title: formText(formData, "title"),
 		type: eventType(formText(formData, "type")),
@@ -78,6 +84,8 @@ export function EventComposer({
 	const [open, setOpen] = useState(initiallyOpen);
 	const [mode, setMode] = useState<"online" | "in-person">("online");
 	const [saving, setSaving] = useState(false);
+	const [startsAt, setStartsAt] = useState("");
+	const { zone } = useTimeZone();
 	const authenticated = mounted && Boolean(session?.user);
 
 	useEffect(() => {
@@ -94,7 +102,11 @@ export function EventComposer({
 			return;
 		}
 
-		const payload = readEventForm(new FormData(event.currentTarget), mode);
+		const payload = readEventForm(
+			new FormData(event.currentTarget),
+			mode,
+			zone
+		);
 		if (!payload) {
 			toast.error("Add a start and end time.");
 			return;
@@ -204,8 +216,10 @@ export function EventComposer({
 									Starts
 								</label>
 								<Input
+									aria-describedby="event-zone"
 									id="event-starts-at"
 									name="startsAt"
+									onChange={(event) => setStartsAt(event.target.value)}
 									required
 									type="datetime-local"
 								/>
@@ -218,12 +232,21 @@ export function EventComposer({
 									Ends
 								</label>
 								<Input
+									aria-describedby="event-zone"
 									id="event-ends-at"
 									name="endsAt"
 									required
 									type="datetime-local"
 								/>
 							</div>
+							<p
+								className="text-[13px] text-foreground/55 sm:col-span-2"
+								id="event-zone"
+							>
+								Times are in{" "}
+								<ViewerZoneName at={zonedInputToIso(startsAt, zone)} />.
+								Everyone else sees them in their own time zone.
+							</p>
 							<div>
 								<label
 									className="mb-1.5 block font-medium text-[13px]"
@@ -263,9 +286,7 @@ export function EventComposer({
 									maxLength={120}
 									name="location"
 									placeholder={
-										mode === "online"
-											? "Timezone, platform, or room"
-											: "City or venue"
+										mode === "online" ? "Platform or room" : "City or venue"
 									}
 									required={mode === "in-person"}
 								/>

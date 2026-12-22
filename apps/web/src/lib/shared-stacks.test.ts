@@ -11,7 +11,6 @@ import {
 	groupStackItems,
 	planAddAll,
 	sharedStackItemsFromCart,
-	stackDate,
 	stackErrorMessage,
 	stackItemCount,
 	stackShareText,
@@ -172,11 +171,6 @@ describe("stack labels", () => {
 	it("counts items in words", () => {
 		expect(stackItemCount(1)).toBe("1 item");
 		expect(stackItemCount(12)).toBe("12 items");
-	});
-
-	it("writes a date the same on the server and in any browser", () => {
-		expect(stackDate("2026-12-11T23:30:00.000Z")).toBe("11 Dec 2026");
-		expect(stackDate("not a date")).toBe("");
 	});
 });
 

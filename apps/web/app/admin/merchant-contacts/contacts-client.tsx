@@ -16,6 +16,7 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
+import { LocalTime, useFormatTime } from "@updatenight/ui/components/time-zone";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -23,7 +24,6 @@ import {
 	type AdminMerchantContactRow,
 	type ContactFilter,
 	filterContacts,
-	formatAdminDate,
 } from "@/src/lib/deals-admin";
 import { optOutMerchantContactAction } from "./actions";
 
@@ -40,19 +40,20 @@ const FILTER_OPTIONS: readonly { label: string; value: ContactFilter }[] = [
 const LINK_CLASS = "underline-offset-4 hover:underline focus-visible:underline";
 
 function Flags({ contact }: { contact: AdminMerchantContactRow }) {
+	const formatTime = useFormatTime();
 	const flags: { cls: string; label: string; title: string }[] = [];
 	if (contact.optedOut) {
 		flags.push({
 			cls: "bg-foreground/10 text-foreground/70",
 			label: "Opted out",
-			title: `Opted out ${formatAdminDate(contact.optedOutAt)}`,
+			title: `Opted out ${formatTime(contact.optedOutAt, "date")}`.trim(),
 		});
 	}
 	if (contact.bounced) {
 		flags.push({
 			cls: "bg-destructive/10 text-destructive",
 			label: "Bounced",
-			title: `Bounced ${formatAdminDate(contact.bouncedAt)}`,
+			title: `Bounced ${formatTime(contact.bouncedAt, "date")}`.trim(),
 		});
 	}
 	if (contact.complained) {
@@ -194,10 +195,19 @@ export function MerchantContactsClient({
 		},
 		{
 			id: "lastInvitedAt",
-			accessorFn: (row) => formatAdminDate(row.lastInvitedAt),
-			header: "Last invited",
+			accessorFn: (row) => row.lastInvitedAt ?? "",
+			header: () => <span className="text-sm">Last invited</span>,
 			size: 120,
-			meta: { cell: { variant: "short-text" } },
+			meta: { label: "Last invited" },
+			cell: ({ row }) => (
+				<span className="text-sm">
+					<LocalTime
+						fallback="None"
+						format="date"
+						value={row.original.lastInvitedAt}
+					/>
+				</span>
+			),
 		},
 		{
 			id: "invitedCampaigns",

@@ -9,6 +9,7 @@ import {
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
 import { EmptyState } from "@updatenight/ui/components/empty";
+import { LocalTime, useTimeZone } from "@updatenight/ui/components/time-zone";
 import { CalendarPlus, Pencil, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -22,7 +23,6 @@ import { EventEditor } from "./event-editor";
 import {
 	EMPTY_FORM,
 	type EventFormValues,
-	eventDateRange,
 	eventInput,
 	eventToForm,
 } from "./events-helpers";
@@ -38,6 +38,7 @@ export function AdminEventsClient({
 	const [saving, setSaving] = useState(false);
 	const [busyEventId, setBusyEventId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const { zone } = useTimeZone();
 
 	function closeEditor() {
 		setCreateOpen(false);
@@ -49,11 +50,15 @@ export function AdminEventsClient({
 		setEvents(await fetchAdminEventsAction());
 	}
 
-	async function submitEvent(values: EventFormValues) {
-		setSaving(true);
+	async function submitEvent(values: EventFormValues, formZone: string) {
 		setError(null);
+		const data = eventInput(values, formZone);
+		if (!data) {
+			setError("Enter a valid start and end time.");
+			return;
+		}
+		setSaving(true);
 		try {
-			const data = eventInput(values);
 			const result = editingEvent
 				? await updateAdminEventAction(editingEvent.id, {
 						...data,
@@ -90,7 +95,9 @@ export function AdminEventsClient({
 		setBusyEventId(null);
 	}
 
-	const editorInitial = editingEvent ? eventToForm(editingEvent) : EMPTY_FORM;
+	const editorInitial = editingEvent
+		? eventToForm(editingEvent, zone)
+		: EMPTY_FORM;
 	const editorOpen = createOpen || editingEvent !== null;
 
 	return (
@@ -149,7 +156,12 @@ export function AdminEventsClient({
 										</span>
 									</div>
 									<p className="mt-1 text-[14px] text-muted-foreground">
-										{eventDateRange(event)}
+										<LocalTime format="dateTime" value={event.startsAt} /> –{" "}
+										<LocalTime
+											format="dateTime"
+											value={event.endsAt}
+											zoneName="long"
+										/>
 									</p>
 									<p className="mt-1 text-[14px] text-muted-foreground">
 										{event.participantCount} joined · Organized by{" "}

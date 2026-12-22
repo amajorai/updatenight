@@ -12,6 +12,7 @@ import {
 	REFERRAL_YEARLY_REWARD_CAP,
 	type ReferralStatus,
 } from "@updatenight/types/referral";
+import { formatTime } from "@updatenight/ui/lib/time-zone";
 
 export interface ReferralFriend {
 	id: string;
@@ -106,21 +107,6 @@ export function referralCopy(flags: ProgramFlags): ReferralCopy {
 	};
 }
 
-const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "short",
-	timeZone: "UTC",
-});
-
-/** "5 Dec". The same text on the server and in every browser. */
-export function formatReferralDay(iso: string | undefined): string | null {
-	if (!iso) {
-		return null;
-	}
-	const date = new Date(iso);
-	return Number.isNaN(date.getTime()) ? null : DAY_FORMAT.format(date);
-}
-
 /** Dot hue per status: one hue each, as in the design. */
 export const REFERRAL_STATUS_HUE: Record<ReferralStatus, number> = {
 	pending: 72,
@@ -129,23 +115,24 @@ export const REFERRAL_STATUS_HUE: Record<ReferralStatus, number> = {
 	rejected: 0,
 };
 
-/** One line under a friend's label. */
+/** One line under a friend's label, with days in the viewer's zone. */
 export function friendNote(
 	friend: ReferralFriend,
-	flags: ProgramFlags
+	flags: ProgramFlags,
+	zone: string
 ): string {
 	switch (friend.status) {
 		case "qualified": {
 			if (!flags.rewardsEnabled) {
 				return "Paid. Free months are not switched on yet.";
 			}
-			const due = formatReferralDay(friend.rewardDueAt);
+			const due = formatTime(friend.rewardDueAt, "shortDate", zone);
 			return due
 				? `Paid, your month is due from ${due}`
 				: `Paid, in the ${REFERRAL_REFUND_WINDOW_DAYS}-day wait`;
 		}
 		case "rewarded": {
-			const added = formatReferralDay(friend.rewardedAt);
+			const added = formatTime(friend.rewardedAt, "shortDate", zone);
 			return added ? `Free month added ${added}` : "Free month added";
 		}
 		case "rejected": {

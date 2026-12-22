@@ -8,6 +8,12 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
+import {
+	LocalTime,
+	useTimeZone,
+	ViewerZoneName,
+} from "@updatenight/ui/components/time-zone";
+import { moveZonedInput, zonedInputToIso } from "@updatenight/ui/lib/time-zone";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -24,7 +30,6 @@ import {
 	dealToForm,
 	FEATURED_LABELS,
 	type FieldErrors,
-	formatAdminDate,
 	publicDealPreviewHref,
 	validateDealForm,
 } from "@/src/lib/deals-admin";
@@ -107,9 +112,20 @@ export function DealEditClient({
 	initialDeal: AdminDealRow;
 }) {
 	const [deal, setDeal] = useState(initialDeal);
+	const { zone } = useTimeZone();
+	const [formZone, setFormZone] = useState(zone);
 	const [values, setValues] = useState<DealFormValues>(() =>
-		dealToForm(initialDeal)
+		dealToForm(initialDeal, zone)
 	);
+	if (zone !== formZone) {
+		// The zone changed while the form was open: keep the same instants.
+		setFormZone(zone);
+		setValues({
+			...values,
+			endsAt: moveZonedInput(values.endsAt, formZone, zone),
+			startsAt: moveZonedInput(values.startsAt, formZone, zone),
+		});
+	}
 	const [errors, setErrors] = useState<FieldErrors<DealField>>({});
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -123,7 +139,7 @@ export function DealEditClient({
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const result = validateDealForm(values);
+		const result = validateDealForm(values, zone);
 		if (!result.ok) {
 			setErrors(result.errors);
 			return;
@@ -139,7 +155,7 @@ export function DealEditClient({
 			}
 			if (response.deal) {
 				setDeal(response.deal);
-				setValues(dealToForm(response.deal));
+				setValues(dealToForm(response.deal, zone));
 			}
 			toast.success("Deal saved");
 		} finally {
@@ -282,7 +298,8 @@ export function DealEditClient({
 						/>
 					</div>
 					<p className="text-muted-foreground text-xs">
-						Dates and times are UTC.
+						Times are in{" "}
+						<ViewerZoneName at={zonedInputToIso(values.startsAt, zone)} />.
 					</p>
 					<div className="grid gap-4 sm:grid-cols-2">
 						<TextField
@@ -364,7 +381,7 @@ export function DealEditClient({
 						<Button
 							disabled={saving}
 							onClick={() => {
-								setValues(dealToForm(deal));
+								setValues(dealToForm(deal, zone));
 								setErrors({});
 								setError(null);
 							}}
@@ -427,14 +444,22 @@ export function DealEditClient({
 						</ReadOnlyRow>
 						<ReadOnlyRow label="Clicks">{deal.clicks ?? 0}</ReadOnlyRow>
 						<ReadOnlyRow label="Created">
-							{formatAdminDate(deal.createdAt)}
+							<LocalTime
+								fallback="None"
+								format="dateTime"
+								value={deal.createdAt}
+							/>
 						</ReadOnlyRow>
 						<ReadOnlyRow label="Published">
-							{formatAdminDate(deal.publishedAt)}
+							<LocalTime
+								fallback="None"
+								format="dateTime"
+								value={deal.publishedAt}
+							/>
 						</ReadOnlyRow>
 						{deal.rejectedAt ? (
 							<ReadOnlyRow label="Rejected">
-								{formatAdminDate(deal.rejectedAt)}
+								<LocalTime format="dateTime" value={deal.rejectedAt} />
 							</ReadOnlyRow>
 						) : null}
 					</dl>

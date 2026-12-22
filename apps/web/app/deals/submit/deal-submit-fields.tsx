@@ -7,6 +7,14 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
+import {
+	useTimeZone,
+	ViewerZoneName,
+} from "@updatenight/ui/components/time-zone";
+import {
+	isoToZonedInput,
+	zonedInputToIso,
+} from "@updatenight/ui/lib/time-zone";
 import type { ReactNode } from "react";
 import {
 	countryChoices,
@@ -14,7 +22,6 @@ import {
 	type DealFormContext,
 	type DealFormState,
 	type DealKind,
-	isoToLocalInput,
 } from "@/src/lib/deal-owner-form";
 
 const LABEL = "font-medium text-foreground text-sm";
@@ -127,8 +134,9 @@ export function DealFields({
 	state: DealFormState;
 }) {
 	const { campaign, limits, merchant } = context;
-	const min = isoToLocalInput(campaign.startsAt);
-	const max = isoToLocalInput(campaign.endsAt);
+	const { zone } = useTimeZone();
+	const min = isoToZonedInput(campaign.startsAt, zone);
+	const max = isoToZonedInput(campaign.endsAt, zone);
 	return (
 		<>
 			<div className="grid gap-4 sm:grid-cols-2">
@@ -241,8 +249,11 @@ export function DealFields({
 				</Field>
 			</div>
 			<p className={HINT}>
-				Leave both empty to run for the whole campaign. Times are in your own
-				time zone and must lie inside the campaign.
+				Leave both empty to run for the whole campaign. Times are in{" "}
+				<ViewerZoneName
+					at={zonedInputToIso(state.startsAt, zone) ?? campaign.startsAt}
+				/>{" "}
+				and must lie inside the campaign.
 			</p>
 
 			<Field

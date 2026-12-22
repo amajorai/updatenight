@@ -1,5 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { CatalogEntryKind } from "@updatenight/types";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import {
 	ENTRY_PRICINGS,
 	ENTRY_STATUSES,
@@ -132,7 +133,7 @@ export function entryColumns(
 				const value = getValue() as string | null | undefined;
 				return (
 					<span className="px-2 text-muted-foreground text-xs">
-						{value ? new Date(value).toLocaleDateString() : "–"}
+						<LocalTime fallback="–" format="date" value={value} />
 					</span>
 				);
 			},
@@ -200,7 +201,7 @@ export function entryColumns(
 				const value = getValue() as string | undefined;
 				return (
 					<span className="px-2 text-muted-foreground text-xs">
-						{value ? new Date(value).toLocaleDateString() : "–"}
+						<LocalTime fallback="–" format="date" value={value} />
 					</span>
 				);
 			},
@@ -213,7 +214,7 @@ export function entryColumns(
 				const value = getValue() as string | undefined;
 				return (
 					<span className="px-2 text-muted-foreground text-xs">
-						{value ? new Date(value).toLocaleDateString() : "–"}
+						<LocalTime fallback="–" format="date" value={value} />
 					</span>
 				);
 			},

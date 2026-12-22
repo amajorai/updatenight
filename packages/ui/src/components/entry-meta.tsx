@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { LocalTime } from "./time-zone";
 
 export interface EntryMetaEntry {
 	brand?: { _id: string; name: string; slug: string; logo?: string } | null;
@@ -21,11 +22,6 @@ interface BrandLogoProps {
 export type BrandLogoComponent = ComponentType<BrandLogoProps>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function formatMonthYear(iso: string): string {
-	const d = new Date(iso);
-	return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-}
 
 function formatViews(count: number): string {
 	if (count >= 1000) {
@@ -98,11 +94,17 @@ export function EntryMeta({
 					<span>{brand.name}</span>
 				</a>
 			)}
-			{publishedAt && <span>Added {formatMonthYear(publishedAt)}</span>}
+			{publishedAt && (
+				<span>
+					Added <LocalTime format="shortMonthYear" value={publishedAt} />
+				</span>
+			)}
 			{updatedAt &&
 				publishedAt &&
 				isSignificantlyDifferent(updatedAt, publishedAt) && (
-					<span>Updated {formatMonthYear(updatedAt)}</span>
+					<span>
+						Updated <LocalTime format="shortMonthYear" value={updatedAt} />
+					</span>
 				)}
 			{priceEstimate && <span>{priceEstimate}</span>}
 			{viewCount > 0 && <span>{formatViews(viewCount)} views</span>}

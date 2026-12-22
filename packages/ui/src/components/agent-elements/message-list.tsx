@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeZone } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import type { ChatStatus, UIMessage } from "ai";
 import type React from "react";
@@ -296,6 +297,7 @@ export const MessageList = memo(function MessageList({
 	}, [lastUserMessageId, showPlanning, scrollToBottomSettled]);
 
 	const now = new Date();
+	const { zone } = useTimeZone();
 
 	return (
 		<div
@@ -331,7 +333,7 @@ export const MessageList = memo(function MessageList({
 										const userCopyVisible = activeCopyId === userCopyKey;
 										const userTimestamp =
 											isMounted && userCreatedAt
-												? formatTimestamp(new Date(userCreatedAt), now)
+												? formatTimestamp(new Date(userCreatedAt), now, zone)
 												: undefined;
 										const showUserToolbar =
 											(showCopyToolbar && Boolean(text)) ||

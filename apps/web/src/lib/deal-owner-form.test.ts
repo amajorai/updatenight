@@ -7,19 +7,15 @@ import {
 	type DealFormState,
 	dealFormBody,
 	dealFormProblems,
-	formatCampaignInstant,
 	initialDealForm,
-	isoToLocalInput,
 	isWorldwideCampaign,
-	localInputToIso,
 	refusalMessage,
 	slotPriceLabel,
 } from "./deal-owner-form";
 
 const TOKEN =
 	"v1.f.aaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbb.1797091199.sig";
-const ISO_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-const LOCAL_INPUT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const ZONE = "Asia/Singapore";
 
 function context(
 	extra: Partial<DealFormContext["campaign"]> = {}
@@ -105,7 +101,8 @@ describe("dealFormBody", () => {
 	test("sends the deal's own fields and the token, and nothing about the merchant or campaign", () => {
 		const body = dealFormBody(
 			TOKEN,
-			filled({ headline: "  40% off every yearly plan  " })
+			filled({ headline: "  40% off every yearly plan  " }),
+			ZONE
 		);
 		expect(body).toEqual({
 			token: TOKEN,
@@ -132,7 +129,8 @@ describe("dealFormBody", () => {
 	test("sends WW alone for a worldwide deal, whatever was ticked before", () => {
 		const body = dealFormBody(
 			TOKEN,
-			filled({ worldwide: true, countries: ["SG", "MY"] })
+			filled({ worldwide: true, countries: ["SG", "MY"] }),
+			ZONE
 		);
 		expect(body.countries).toEqual(["WW"]);
 	});
@@ -140,7 +138,8 @@ describe("dealFormBody", () => {
 	test("leaves out an empty discount, code and dates", () => {
 		const body = dealFormBody(
 			TOKEN,
-			filled({ discountPercent: " ", code: "  ", startsAt: "", endsAt: "" })
+			filled({ discountPercent: " ", code: "  ", startsAt: "", endsAt: "" }),
+			ZONE
 		);
 		expect(body).not.toHaveProperty("discountPercent");
 		expect(body).not.toHaveProperty("code");
@@ -151,63 +150,43 @@ describe("dealFormBody", () => {
 	test("does not send a discount that is not a whole number", () => {
 		for (const discountPercent of ["12.5", "abc", "-5", "1e2", "1000"]) {
 			expect(
-				dealFormBody(TOKEN, filled({ discountPercent }))
+				dealFormBody(TOKEN, filled({ discountPercent }), ZONE)
 			).not.toHaveProperty("discountPercent");
 		}
 	});
 
 	test("sends the opt-in only when it was ticked", () => {
-		expect(dealFormBody(TOKEN, filled()).inviteMe).toBe(false);
-		expect(dealFormBody(TOKEN, filled({ inviteMe: true })).inviteMe).toBe(true);
-	});
-
-	test("sends dates as full instants with a zone", () => {
-		const body = dealFormBody(
-			TOKEN,
-			filled({ startsAt: "2026-12-12T09:00", endsAt: "2026-12-12T18:30" })
-		);
-		expect(body.startsAt).toMatch(ISO_INSTANT_RE);
-		expect(new Date(body.startsAt ?? "").getTime()).toBe(
-			new Date("2026-12-12T09:00").getTime()
-		);
-		expect(new Date(body.endsAt ?? "").getTime()).toBe(
-			new Date("2026-12-12T18:30").getTime()
+		expect(dealFormBody(TOKEN, filled(), ZONE).inviteMe).toBe(false);
+		expect(dealFormBody(TOKEN, filled({ inviteMe: true }), ZONE).inviteMe).toBe(
+			true
 		);
 	});
-});
 
-describe("date inputs", () => {
-	test("round trip an instant through the input value", () => {
-		for (const iso of [
-			"2026-12-11T16:00:00.000Z",
-			"2026-12-12T15:59:00.000Z",
-			"2027-01-01T00:00:00.000Z",
-		]) {
-			const local = isoToLocalInput(iso);
-			expect(local).toMatch(LOCAL_INPUT_RE);
-			expect(localInputToIso(local)).toBe(iso);
+	test("sends dates typed in the viewer's zone as UTC instants", () => {
+		const state = filled({
+			startsAt: "2026-12-12T09:00",
+			endsAt: "2026-12-12T18:30",
+		});
+		const inSingapore = dealFormBody(TOKEN, state, ZONE);
+		expect(inSingapore.startsAt).toBe("2026-12-12T01:00:00.000Z");
+		expect(inSingapore.endsAt).toBe("2026-12-12T10:30:00.000Z");
+		const inNewYork = dealFormBody(TOKEN, state, "America/New_York");
+		expect(inNewYork.startsAt).toBe("2026-12-12T14:00:00.000Z");
+		expect(inNewYork.endsAt).toBe("2026-12-12T23:30:00.000Z");
+	});
+
+	test("leaves out dates that are empty or wrong", () => {
+		for (const startsAt of ["", "tomorrow", "2026-12-12", "2026-13-45T99:99"]) {
+			expect(
+				dealFormBody(TOKEN, filled({ startsAt }), ZONE)
+			).not.toHaveProperty("startsAt");
 		}
-	});
-
-	test("give nothing for an empty or wrong value", () => {
-		expect(localInputToIso("")).toBeUndefined();
-		expect(localInputToIso("tomorrow")).toBeUndefined();
-		expect(localInputToIso("2026-12-12")).toBeUndefined();
-		expect(localInputToIso("2026-13-45T99:99")).toBeUndefined();
-		expect(isoToLocalInput("not a date")).toBe("");
-	});
-
-	test("show a campaign instant in Singapore time", () => {
-		expect(formatCampaignInstant("2026-12-11T16:00:00.000Z")).toBe(
-			"12 Dec 2026, 00:00"
-		);
-		expect(formatCampaignInstant("nope")).toBe("");
 	});
 });
 
 describe("dealFormProblems", () => {
 	test("finds nothing wrong with a filled form", () => {
-		expect(dealFormProblems(filled(), context())).toEqual({});
+		expect(dealFormProblems(filled(), context(), ZONE)).toEqual({});
 	});
 
 	test("names each field that is wrong", () => {
@@ -219,7 +198,8 @@ describe("dealFormProblems", () => {
 				dealUrl: "http://acme.com/pricing",
 				startsAt: "soon",
 			}),
-			context()
+			context(),
+			ZONE
 		);
 		expect(Object.keys(problems).sort()).toEqual([
 			"countries",
@@ -231,25 +211,31 @@ describe("dealFormProblems", () => {
 	});
 
 	test("asks for a kind only when the campaign takes more than one", () => {
-		expect(dealFormProblems(filled({ kind: "" }), context())).toEqual({});
+		expect(dealFormProblems(filled({ kind: "" }), context(), ZONE)).toEqual({});
 		expect(
 			dealFormProblems(
 				filled({ kind: "" }),
-				context({ kinds: ["software", "shop"] })
+				context({ kinds: ["software", "shop"] }),
+				ZONE
 			)
 		).toHaveProperty("kind");
 	});
 
 	test("takes a worldwide deal without a country", () => {
 		expect(
-			dealFormProblems(filled({ worldwide: true, countries: [] }), context())
+			dealFormProblems(
+				filled({ worldwide: true, countries: [] }),
+				context(),
+				ZONE
+			)
 		).toEqual({});
 	});
 
 	test("refuses a headline over the limit and a zero discount", () => {
 		const problems = dealFormProblems(
 			filled({ headline: "x".repeat(121), discountPercent: "0" }),
-			context()
+			context(),
+			ZONE
 		);
 		expect(problems.headline).toBe("The headline is too long");
 		expect(problems).toHaveProperty("discountPercent");

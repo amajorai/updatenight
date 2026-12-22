@@ -1,21 +1,4 @@
-// Shared wording for the outreach admin page. Times show in Singapore time
-// on the server and in the browser alike, so the page renders the same.
-
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	hour: "2-digit",
-	minute: "2-digit",
-	month: "short",
-	timeZone: "Asia/Singapore",
-});
-
-export function formatWhen(iso: string | null): string {
-	if (!iso) {
-		return "Never";
-	}
-	const date = new Date(iso);
-	return Number.isNaN(date.getTime()) ? "Unknown" : `${WHEN.format(date)} SGT`;
-}
+// Shared wording for the outreach admin page.
 
 export function plural(count: number, one: string, many = `${one}s`): string {
 	return `${count.toLocaleString("en-GB")} ${count === 1 ? one : many}`;

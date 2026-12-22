@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
 	encodeCachedShareRef,
-	formatReferralDay,
 	friendNote,
 	inviteBannerVisible,
 	inviteShareLinks,
@@ -89,37 +88,48 @@ describe("friendNote", () => {
 	});
 
 	it("describes each status", () => {
-		expect(friendNote(friend({}), ALL_ON)).toBe("Signed up");
+		expect(friendNote(friend({}), ALL_ON, "UTC")).toBe("Signed up");
 		expect(
 			friendNote(
 				friend({
 					status: "qualified",
 					rewardDueAt: "2026-12-05T08:00:00.000Z",
 				}),
-				ALL_ON
+				ALL_ON,
+				"UTC"
 			)
 		).toBe("Paid, your month is due from 5 Dec");
 		expect(
 			friendNote(
 				friend({ status: "rewarded", rewardedAt: "2026-11-20T23:30:00.000Z" }),
-				ALL_ON
+				ALL_ON,
+				"UTC"
 			)
 		).toBe("Free month added 20 Nov");
-		expect(friendNote(friend({ status: "rejected" }), ALL_ON)).toBe(
+		expect(friendNote(friend({ status: "rejected" }), ALL_ON, "UTC")).toBe(
 			"Not counted"
 		);
 		expect(
-			friendNote(friend({ status: "rejected", reason: "refunded" }), ALL_ON)
+			friendNote(
+				friend({ status: "rejected", reason: "refunded" }),
+				ALL_ON,
+				"UTC"
+			)
 		).toBe("Not counted, the payment was refunded");
 		expect(
-			friendNote(friend({ status: "rejected", reason: "yearly_cap" }), ALL_ON)
+			friendNote(
+				friend({ status: "rejected", reason: "yearly_cap" }),
+				ALL_ON,
+				"UTC"
+			)
 		).toBe("Not counted, you reached 12 for this year");
 	});
 
 	it("gives no date for a paid friend while rewards are off", () => {
 		const note = friendNote(
 			friend({ status: "qualified", rewardDueAt: "2026-12-05T08:00:00.000Z" }),
-			ALL_OFF
+			ALL_OFF,
+			"UTC"
 		);
 		expect(note).toBe("Paid. Free months are not switched on yet.");
 		expect(note).not.toContain("5 Dec");
@@ -129,25 +139,34 @@ describe("friendNote", () => {
 		expect(
 			friendNote(
 				friend({ status: "rejected", reason: "self_referral_device" }),
-				ALL_ON
+				ALL_ON,
+				"UTC"
 			)
 		).toBe("Not counted");
 	});
 
 	it("copes with a missing or broken date", () => {
-		expect(friendNote(friend({ status: "qualified" }), ALL_ON)).toBe(
+		expect(friendNote(friend({ status: "qualified" }), ALL_ON, "UTC")).toBe(
 			"Paid, in the 14-day wait"
 		);
 		expect(
-			friendNote(friend({ status: "rewarded", rewardedAt: "soon" }), ALL_ON)
+			friendNote(
+				friend({ status: "rewarded", rewardedAt: "soon" }),
+				ALL_ON,
+				"UTC"
+			)
 		).toBe("Free month added");
-		expect(formatReferralDay(undefined)).toBeNull();
-		expect(formatReferralDay("not a date")).toBeNull();
 	});
 
-	it("formats days in UTC, the same everywhere", () => {
-		expect(formatReferralDay("2026-12-31T23:59:59.000Z")).toBe("31 Dec");
-		expect(formatReferralDay("2027-01-01T00:00:00.000Z")).toBe("1 Jan");
+	it("gives days in the viewer's zone", () => {
+		const added = friend({
+			status: "rewarded",
+			rewardedAt: "2026-12-31T23:59:59.000Z",
+		});
+		expect(friendNote(added, ALL_ON, "UTC")).toBe("Free month added 31 Dec");
+		expect(friendNote(added, ALL_ON, "Asia/Singapore")).toBe(
+			"Free month added 1 Jan"
+		);
 	});
 });
 

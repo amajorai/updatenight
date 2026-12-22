@@ -9,6 +9,7 @@ import {
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
 import { EmptyState } from "@updatenight/ui/components/empty";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
 import { entryHref } from "@/src/lib/catalog-entry";
@@ -119,7 +120,7 @@ function ReportCard({
 					</Badge>
 				))}
 				<span className="ml-auto text-muted-foreground text-xs">
-					{new Date(row.lastReportedAt).toLocaleString()}
+					<LocalTime format="dateTime" value={row.lastReportedAt} />
 				</span>
 			</div>
 			<div className="flex flex-col gap-1">

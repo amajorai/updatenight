@@ -6,12 +6,9 @@ import {
 } from "@updatenight/ui/components/admin/admin-page";
 import { Badge } from "@updatenight/ui/components/badge";
 import { EmptyState } from "@updatenight/ui/components/empty";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import type { OutreachEvent, OutreachRejected, OutreachSend } from "./actions";
-import {
-	formatWhen,
-	SEGMENT_LABELS,
-	SEND_STATUS_TONE,
-} from "./outreach-format";
+import { SEGMENT_LABELS, SEND_STATUS_TONE } from "./outreach-format";
 
 const KIND_LABELS: Record<string, string> = {
 	first: "First email",
@@ -54,7 +51,11 @@ export function OutreachSends({ sends }: { sends: OutreachSend[] }) {
 										{send.status}
 									</Badge>
 									<span className="ml-auto text-foreground/55 text-xs">
-										{formatWhen(send.sentAt)}
+										<LocalTime
+											fallback="Never"
+											format="shortDateTime"
+											value={send.sentAt}
+										/>
 									</span>
 								</div>
 								<p className="text-foreground/80 text-sm">{send.subject}</p>
@@ -132,7 +133,11 @@ export function OutreachLog({ events }: { events: OutreachEvent[] }) {
 								<div className="flex flex-wrap items-center gap-2">
 									<Badge variant="outline">{event.type}</Badge>
 									<span className="ml-auto text-foreground/55 text-xs">
-										{formatWhen(event.at)}
+										<LocalTime
+											fallback="Never"
+											format="shortDateTime"
+											value={event.at}
+										/>
 									</span>
 								</div>
 								<p className="break-words text-foreground/80 text-sm">

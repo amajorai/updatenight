@@ -4,6 +4,7 @@
  * decides everything that matters (merchant, campaign, status, position);
  * the checks here only help the merchant before the request.
  */
+import { zonedInputToIso } from "@updatenight/ui/lib/time-zone";
 
 export const WORLDWIDE = "WW";
 
@@ -45,7 +46,7 @@ export interface DealFormState {
 	countries: string[];
 	dealUrl: string;
 	discountPercent: string;
-	/** A datetime-local value in the visitor's own time zone, or "". */
+	/** A datetime-local value in the viewer's time zone, or "". */
 	endsAt: string;
 	headline: string;
 	inviteMe: boolean;
@@ -125,31 +126,6 @@ export function initialDealForm(context: DealFormContext): DealFormState {
 	};
 }
 
-const LOCAL_INPUT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/;
-
-function pad(value: number): string {
-	return String(value).padStart(2, "0");
-}
-
-/** An instant as a datetime-local value in the visitor's time zone. */
-export function isoToLocalInput(iso: string): string {
-	const date = new Date(iso);
-	if (Number.isNaN(date.getTime())) {
-		return "";
-	}
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** A datetime-local value as an instant, or undefined when it is empty or wrong. */
-export function localInputToIso(value: string): string | undefined {
-	const text = value.trim();
-	if (!LOCAL_INPUT_RE.test(text)) {
-		return;
-	}
-	const date = new Date(text);
-	return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
-
 const WHOLE_NUMBER_RE = /^\d{1,3}$/;
 
 export interface DealFormBody {
@@ -167,16 +143,18 @@ export interface DealFormBody {
 
 /**
  * The body of a submit. Nothing about the merchant or the campaign is in
- * it: the server reads both from the signed link.
+ * it: the server reads both from the signed link. `zone` is the zone the
+ * dates were typed in.
  */
 export function dealFormBody(
 	token: string,
-	state: DealFormState
+	state: DealFormState,
+	zone: string
 ): DealFormBody {
 	const discount = state.discountPercent.trim();
 	const code = state.code.trim();
-	const startsAt = localInputToIso(state.startsAt);
-	const endsAt = localInputToIso(state.endsAt);
+	const startsAt = zonedInputToIso(state.startsAt, zone);
+	const endsAt = zonedInputToIso(state.endsAt, zone);
 	return {
 		token,
 		headline: state.headline.trim(),
@@ -199,7 +177,8 @@ export function dealFormBody(
  */
 export function dealFormProblems(
 	state: DealFormState,
-	context: DealFormContext
+	context: DealFormContext,
+	zone: string
 ): Record<string, string> {
 	const problems: Record<string, string> = {};
 	const headline = state.headline.trim();
@@ -224,28 +203,13 @@ export function dealFormProblems(
 	if (context.campaign.kinds.length !== 1 && !state.kind) {
 		problems.kind = "Choose software or shop";
 	}
-	if (state.startsAt && !localInputToIso(state.startsAt)) {
+	if (state.startsAt && !zonedInputToIso(state.startsAt, zone)) {
 		problems.startsAt = "Enter a valid date and time";
 	}
-	if (state.endsAt && !localInputToIso(state.endsAt)) {
+	if (state.endsAt && !zonedInputToIso(state.endsAt, zone)) {
 		problems.endsAt = "Enter a valid date and time";
 	}
 	return problems;
-}
-
-const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "short",
-	year: "numeric",
-	hour: "2-digit",
-	minute: "2-digit",
-	timeZone: "Asia/Singapore",
-});
-
-/** A campaign instant in Singapore time, "12 Dec 2026, 00:00". */
-export function formatCampaignInstant(iso: string): string {
-	const date = new Date(iso);
-	return Number.isNaN(date.getTime()) ? "" : DATE_FORMAT.format(date);
 }
 
 /** "$29 per campaign" for a slot offer. Prices come from the server. */

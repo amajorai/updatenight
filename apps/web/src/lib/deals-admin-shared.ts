@@ -80,7 +80,6 @@ export const COUNTRY_OPTIONS: readonly { label: string; value: string }[] = [
 
 export const COUNTRY_CODE = /^[A-Z]{2}$/;
 const DATE_INPUT = /^(\d{4})-(\d{2})-(\d{2})$/;
-const DATETIME_INPUT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
 /** A model as the admin API sends it over JSON: every Date becomes a string. */
 export type Serialized<T> = {
@@ -174,12 +173,6 @@ export function isoToDateInput(value: string | undefined | null): string {
 	return date ? date.toISOString().slice(0, 10) : "";
 }
 
-/** ISO string to the value of an `<input type="datetime-local">`, read as UTC. */
-export function isoToDateTimeInput(value: string | undefined | null): string {
-	const date = validDate(value);
-	return date ? date.toISOString().slice(0, 16) : "";
-}
-
 /** "2026-12-12" to the start of that UTC day; null when not a real date. */
 export function dateInputToDate(value: string): Date | null {
 	const match = DATE_INPUT.exec(value.trim());
@@ -196,25 +189,6 @@ export function dateInputToDate(value: string): Date | null {
 export function dateInputToEndOfDay(value: string): Date | null {
 	const start = dateInputToDate(value);
 	return start ? new Date(start.getTime() + DAY_MS - 1) : null;
-}
-
-/** "2026-12-12T10:30" (UTC) to a Date; null when not a real date and time. */
-export function dateTimeInputToDate(value: string): Date | null {
-	const match = DATETIME_INPUT.exec(value.trim());
-	if (!match) {
-		return null;
-	}
-	const [, year, month, day, hour, minute] = match;
-	const date = new Date(
-		Date.UTC(
-			Number(year),
-			Number(month) - 1,
-			Number(day),
-			Number(hour),
-			Number(minute)
-		)
-	);
-	return date.toISOString().slice(0, 16) === value.trim() ? date : null;
 }
 
 /** "12 Dec 2026", always UTC so server and browser print the same day. */

@@ -68,7 +68,7 @@ export function RailSection({
 }
 
 /** Name and one line under it, for a row of the rail. */
-export function RowText({ line, name }: { line: string; name: string }) {
+export function RowText({ line, name }: { line: ReactNode; name: string }) {
 	return (
 		<span className="min-w-0 flex-1">
 			<span className="block truncate font-medium text-[13.5px] leading-5">

@@ -38,6 +38,7 @@ import { SITE_FEED_ALTERNATE } from "@/src/lib/seo/metadata";
 import { hasSessionCookie } from "@/src/lib/shell-viewer";
 import { SITE_HOST, SITE_URL } from "@/src/lib/site";
 import { isLeaderboardOpen } from "@/src/lib/usage-server";
+import { savedTimeZoneSetting } from "@/src/lib/viewer-time-zone";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
@@ -106,11 +107,13 @@ export default async function RootLayout({
 	modal: React.ReactNode;
 }) {
 	// The community sections with too few real entries stay out of the nav.
-	const [signedInHint, leaderboardOpen, communityOpen] = await Promise.all([
-		hasSessionCookie(),
-		isLeaderboardOpen(),
-		loadOpenCommunityPaths(),
-	]);
+	const [signedInHint, leaderboardOpen, communityOpen, timeZoneSetting] =
+		await Promise.all([
+			hasSessionCookie(),
+			isLeaderboardOpen(),
+			loadOpenCommunityPaths(),
+			savedTimeZoneSetting(),
+		]);
 	return (
 		<html
 			className={`${GeistSans.variable} ${displaySerif.variable}`}
@@ -128,7 +131,10 @@ export default async function RootLayout({
 				<AnalyticsScript domain={SITE_HOST} />
 			</head>
 			<body className="bg-background text-foreground antialiased">
-				<Providers offlineEnabled={isOfflineEnabled()}>
+				<Providers
+					offlineEnabled={isOfflineEnabled()}
+					timeZoneSetting={timeZoneSetting}
+				>
 					<div className="flex h-svh flex-col">
 						<ReferralRoot />
 						<ShellFrame>

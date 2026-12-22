@@ -1,3 +1,4 @@
+import { formatTime, zonedDaysBetween } from "@updatenight/ui/lib/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Globe } from "lucide-react";
 import type { ReactNode } from "react";
@@ -214,15 +215,16 @@ export function hueFor(name: string): number {
 	return ACCENT_HUES[hash % ACCENT_HUES.length] ?? 276;
 }
 
-const DAY = 86_400_000;
-
-/** "Ends today", "Ends tomorrow", "Ends 14 Dec"; urgent inside two days. */
-export function endsLabel(endsAt: string, now: Date) {
+/**
+ * "Ends today", "Ends tomorrow", "Ends 14 Dec", by the days of the viewer's
+ * zone; urgent for the first two.
+ */
+export function endsLabel(endsAt: string, now: Date, zone: string) {
 	const end = new Date(endsAt);
-	const days = Math.floor((end.getTime() - now.getTime()) / DAY);
 	if (end.getTime() < now.getTime()) {
 		return { label: "Ended", urgent: false };
 	}
+	const days = zonedDaysBetween(now, end, zone);
 	if (days < 1) {
 		return { label: "Ends today", urgent: true };
 	}
@@ -230,17 +232,9 @@ export function endsLabel(endsAt: string, now: Date) {
 		return { label: "Ends tomorrow", urgent: true };
 	}
 	return {
-		label: `Ends ${end.toLocaleDateString("en-SG", { day: "numeric", month: "short", timeZone: "Asia/Singapore" })}`,
+		label: `Ends ${formatTime(end, "shortDate", zone)}`,
 		urgent: false,
 	};
-}
-
-export function shortDate(iso: string) {
-	return new Date(iso).toLocaleDateString("en-SG", {
-		day: "numeric",
-		month: "short",
-		timeZone: "Asia/Singapore",
-	});
 }
 
 function isKnownCategory(slug: string): slug is DealCategory {

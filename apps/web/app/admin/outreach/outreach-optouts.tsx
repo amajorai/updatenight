@@ -13,10 +13,11 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { type FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
 import { type OutreachSuppression, suppressOutreachAction } from "./actions";
-import { formatWhen, plural, SUPPRESS_REASON_OPTIONS } from "./outreach-format";
+import { plural, SUPPRESS_REASON_OPTIONS } from "./outreach-format";
 
 const REASON_LABELS: Record<string, string> = {
 	angry: "Angry reply",
@@ -141,7 +142,11 @@ export function OutreachOptOuts({
 									{REASON_LABELS[entry.reason] ?? entry.reason}
 								</span>
 								<span className="ml-auto text-foreground/55 text-xs">
-									{formatWhen(entry.at)}
+									<LocalTime
+										fallback="Never"
+										format="shortDateTime"
+										value={entry.at}
+									/>
 								</span>
 							</li>
 						))}

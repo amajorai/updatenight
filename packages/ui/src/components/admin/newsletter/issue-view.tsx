@@ -14,6 +14,7 @@ import {
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
 import { buttonVariants } from "@updatenight/ui/components/button";
+import { useFormatTime } from "@updatenight/ui/components/time-zone";
 import { IssueActions } from "./issue-actions";
 import { IssueNumbers, IssueTopLinks } from "./issue-numbers";
 import {
@@ -22,7 +23,6 @@ import {
 	type NewsletterApi,
 } from "./newsletter-api";
 import {
-	formatDateTime,
 	formatDay,
 	ISSUE_STATUS_LABEL,
 	KIND_LABEL,
@@ -59,13 +59,12 @@ function isNextDraft(
 
 function subtitle(
 	issue: AdminIssueDetail,
-	overview: AdminNewsletterOverview | undefined
+	formatTime: ReturnType<typeof useFormatTime>
 ): string {
 	const kind = `${KIND_LABEL[issue.kind]} issue for ${formatDay(issue.periodKey)}`;
-	const zone = overview?.automation.timezone;
 	// A stopped issue may carry a send time too; only a sent one says "Sent".
-	if (issue.status === "sent" && issue.sentAt && zone) {
-		return `${kind}. Sent ${formatDateTime(issue.sentAt, zone)}.`;
+	if (issue.status === "sent" && issue.sentAt) {
+		return `${kind}. Sent ${formatTime(issue.sentAt, "dateTime")}.`;
 	}
 	const words =
 		issue.writer === "ai" ? "Words by the model" : "Words from templates";
@@ -146,6 +145,7 @@ function IssueBody({
 /** One issue: the email, its numbers, and for a draft the edit and send. */
 export function IssueView({ api, id }: { api: NewsletterApi; id: string }) {
 	const { Link } = useAdminKit();
+	const formatTime = useFormatTime();
 	const issue = useQuery({
 		queryKey: NEWSLETTER_KEYS.issue(id),
 		queryFn: () => api.issue(id),
@@ -195,7 +195,7 @@ export function IssueView({ api, id }: { api: NewsletterApi; id: string }) {
 		<AdminPage className="gap-10">
 			<AdminPageHeader
 				actions={back}
-				subtitle={subtitle(data, overview.data)}
+				subtitle={subtitle(data, formatTime)}
 				title={data.content.subject || "Untitled issue"}
 			/>
 			<IssueBody api={api} issue={data} overview={overview.data} />

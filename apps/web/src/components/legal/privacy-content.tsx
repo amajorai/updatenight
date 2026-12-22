@@ -135,6 +135,12 @@ const COOKIES = [
 		"60 days.",
 		"Needed for referrals",
 	],
+	[
+		"un-tz",
+		"Remembers your time zone, so dates and times show in it.",
+		"1 year.",
+		"Needed",
+	],
 ] as const;
 
 export const PRIVACY_SECTIONS: readonly LegalSection[] = [

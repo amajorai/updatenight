@@ -3,6 +3,7 @@ import type {
 	PublicBuilderProfile,
 	ShowcaseProject,
 } from "@updatenight/types";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import Link from "next/link";
 import { AVATAR } from "@/src/components/gallery/gallery-classes";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
@@ -23,12 +24,6 @@ import {
 	SponsorCard,
 } from "./home-rail-widgets";
 import { RailLogo } from "./rail-logo";
-
-const DAY = new Intl.DateTimeFormat("en-SG", { day: "numeric" });
-const DAY_MONTH = new Intl.DateTimeFormat("en-SG", {
-	day: "numeric",
-	month: "short",
-});
 
 /** The weekly digest signup, first in the rail while the newsletter is public. */
 function DigestSection() {
@@ -104,10 +99,16 @@ export function HomeRail({
 					{events.slice(0, 2).map((event) => (
 						<Link className={ROW} href={`/events/${event.id}`} key={event.id}>
 							<span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-background font-display text-[18px] leading-none">
-								{DAY.format(new Date(event.startsAt))}
+								<LocalTime format="day" value={event.startsAt} />
 							</span>
 							<RowText
-								line={DAY_MONTH.format(new Date(event.startsAt))}
+								line={
+									<LocalTime
+										format="shortDateTime"
+										value={event.startsAt}
+										zoneName="short"
+									/>
+								}
 								name={event.title}
 							/>
 						</Link>

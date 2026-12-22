@@ -18,6 +18,7 @@ import {
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import {
 	aiCheckText,
 	type DraftForm,
@@ -105,7 +106,11 @@ export function AiCheck({
 					{review?.model && (
 						<span className="text-muted-foreground text-xs">
 							{review.model}
-							{when ? `, ${new Date(when).toLocaleString()}` : ""}
+							{when ? (
+								<>
+									, <LocalTime format="dateTime" value={when} />
+								</>
+							) : null}
 						</span>
 					)}
 					{onRerun && (

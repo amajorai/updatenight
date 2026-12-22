@@ -2,7 +2,6 @@ import { describe, expect, it } from "bun:test";
 import { fakeFetch } from "../testing/fake-fetch";
 import {
 	fetchSeasonalOffer,
-	formatDealEnd,
 	type SeasonalOffer,
 	seasonalDealCopy,
 } from "./seasonal-deal.ts";
@@ -42,7 +41,7 @@ describe("seasonal deal banner copy", () => {
 				offer:
 					"30% off Lifetime, and 30% off the first month of a monthly plan.",
 				code: "BF30",
-				endsAt: "30 November at 12:00 UTC",
+				endsAt: "2026-11-30T12:00:00.000Z",
 			}
 		);
 	});
@@ -55,7 +54,7 @@ describe("seasonal deal banner copy", () => {
 			offer:
 				"30% off the first month of a monthly sponsorship, and 30% off a 30 day Spotlight.",
 			code: "CM30",
-			endsAt: "1 December at 12:00 UTC",
+			endsAt: "2026-12-01T12:00:00.000Z",
 		});
 	});
 
@@ -159,14 +158,5 @@ describe("seasonal deal end", () => {
 	it("hides a deal before its start", () => {
 		const before = new Date(new Date(blackFriday.startsAt).getTime() - 1);
 		expect(seasonalDealCopy(blackFriday, "members", before)).toBeNull();
-	});
-
-	it("prints the end with its time zone", () => {
-		expect(formatDealEnd(new Date("2026-11-30T12:00:00.000Z"))).toBe(
-			"30 November at 12:00 UTC"
-		);
-		expect(formatDealEnd(new Date("2027-11-29T23:59:00.000Z"))).toBe(
-			"29 November at 23:59 UTC"
-		);
 	});
 });

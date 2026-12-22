@@ -1,5 +1,6 @@
 import type { NewsItem } from "@updatenight/types";
 import { cn } from "../lib/utils";
+import { LocalTime } from "./time-zone";
 
 function appendRef(url: string): string {
 	try {
@@ -26,11 +27,6 @@ interface NewsCardProps {
 }
 
 export function NewsCard({ item, className }: NewsCardProps) {
-	const date = new Date(item.postedAt).toLocaleDateString("en-SG", {
-		day: "numeric",
-		month: "short",
-		year: "numeric",
-	});
 	return (
 		<div className={cn("py-3", className)}>
 			<a
@@ -49,12 +45,12 @@ export function NewsCard({ item, className }: NewsCardProps) {
 			<div className="flex items-center gap-2 text-foreground/40 text-xs">
 				<span>{item.sourceName}</span>
 				<span>·</span>
-				<time
+				<LocalTime
 					className="tabular-nums"
-					dateTime={new Date(item.postedAt).toISOString()}
-				>
-					{date}
-				</time>
+					format="date"
+					plainDays
+					value={item.postedAt}
+				/>
 			</div>
 		</div>
 	);

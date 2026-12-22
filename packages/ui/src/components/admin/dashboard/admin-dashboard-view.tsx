@@ -8,6 +8,7 @@ import {
 	AdminPageHeader,
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 
 export interface AdminDashboardJob {
@@ -74,13 +75,6 @@ const SOURCE_LABEL: Record<string, string> = {
 	telegram: "Telegram",
 	url: "Single link",
 };
-
-const when = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	hour: "2-digit",
-	minute: "2-digit",
-	month: "short",
-});
 
 /** One number in the catalog panel: label, a muted line, then the figure. */
 function Stat({
@@ -218,13 +212,11 @@ function RecentJobs({ jobs }: { jobs: AdminDashboardJob[] }) {
 								</span>
 							)}
 						</span>
-						<time
+						<LocalTime
 							className="text-foreground/45 tabular-nums"
-							dateTime={job.createdAt}
-							suppressHydrationWarning
-						>
-							{when.format(new Date(job.createdAt))}
-						</time>
+							format="shortDateTime"
+							value={job.createdAt}
+						/>
 					</div>
 				);
 			})}

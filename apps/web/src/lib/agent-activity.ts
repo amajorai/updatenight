@@ -1,3 +1,9 @@
+import {
+	browserTimeZone,
+	formatTime,
+	zonedDayKey,
+	zonedDaysBetween,
+} from "@updatenight/ui/lib/time-zone";
 import { isRecord } from "./is-record";
 
 export const MAX_AGENT_ACTIVITY_ITEMS = 50;
@@ -127,32 +133,13 @@ export function parseAgentActivity(raw: string | null): AgentActivityItem[] {
 
 export function groupAgentActivityByDay(
 	items: AgentActivityItem[],
-	now = new Date()
+	now = new Date(),
+	zone = browserTimeZone()
 ): AgentActivityGroup[] {
 	const groups = new Map<string, AgentActivityItem[]>();
-	const todayKey = localDayKey(now);
-	const yesterday = new Date(now);
-	yesterday.setDate(yesterday.getDate() - 1);
-	const yesterdayKey = localDayKey(yesterday);
 
 	for (const item of items) {
-		const startedAt = new Date(item.startedAt);
-		const key = localDayKey(startedAt);
-		let label = "";
-		if (key === todayKey) {
-			label = "Today";
-		} else if (key === yesterdayKey) {
-			label = "Yesterday";
-		} else {
-			const dateOptions: Intl.DateTimeFormatOptions = {
-				month: "long",
-				day: "numeric",
-			};
-			if (startedAt.getFullYear() !== now.getFullYear()) {
-				dateOptions.year = "numeric";
-			}
-			label = new Intl.DateTimeFormat(undefined, dateOptions).format(startedAt);
-		}
+		const label = dayLabel(item.startedAt, now, zone);
 		const groupItems = groups.get(label) ?? [];
 		groupItems.push(item);
 		groups.set(label, groupItems);
@@ -221,6 +208,17 @@ function isTimestamp(value: unknown): value is string {
 	return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
 
-function localDayKey(date: Date): string {
-	return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+/** "Today", "Yesterday", "12 Dec" or "12 Dec 2025", by the days of a zone. */
+function dayLabel(startedAt: string, now: Date, zone: string): string {
+	const days = zonedDaysBetween(startedAt, now, zone);
+	if (days === 0) {
+		return "Today";
+	}
+	if (days === 1) {
+		return "Yesterday";
+	}
+	const sameYear =
+		zonedDayKey(startedAt, zone).slice(0, 4) ===
+		zonedDayKey(now, zone).slice(0, 4);
+	return formatTime(startedAt, sameYear ? "shortDate" : "date", zone);
 }

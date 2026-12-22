@@ -1,3 +1,4 @@
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,7 +12,6 @@ import {
 	dealMerchant,
 	dealPageText,
 	dealPath,
-	formatDealDate,
 	offerJsonLd,
 	parseCampaignSlug,
 	parseDealId,
@@ -129,9 +129,8 @@ export default async function DealPage({ params }: Props) {
 				{merchant.name} {campaign.name} deal
 			</h1>
 			<p className="mt-1 text-[14px] text-foreground/55">
-				Valid until{" "}
-				<time dateTime={deal.endsAt}>{formatDealDate(deal.endsAt)}</time>.
-				Worldwide deals work in every country.
+				Valid until <LocalTime format="date" value={deal.endsAt} />. Worldwide
+				deals work in every country.
 			</p>
 			<div className="mt-6 max-w-md">
 				<DealCard deal={deal} now={now} shareUrl={absoluteUrl(path)} />

@@ -52,7 +52,13 @@ export function StatCard({
 }
 
 /** A label on the left and its value on the right. */
-export function NumberRow({ label, value }: { label: string; value: string }) {
+export function NumberRow({
+	label,
+	value,
+}: {
+	label: string;
+	value: ReactNode;
+}) {
 	return (
 		<div className="flex items-baseline justify-between gap-4 py-2.5 text-[15px]">
 			<span className="text-foreground/60">{label}</span>

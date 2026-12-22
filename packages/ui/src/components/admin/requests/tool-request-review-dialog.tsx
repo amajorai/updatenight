@@ -29,6 +29,7 @@ import {
 } from "@updatenight/ui/components/credenza";
 import { Label } from "@updatenight/ui/components/label";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import type { AdminActionResult } from "@updatenight/ui/lib/admin/action-result";
 import {
 	type DraftForm,
@@ -386,7 +387,9 @@ export function ToolRequestReviewDialog({
 									: ""}
 							</dd>
 							<dt className="text-muted-foreground">Sent</dt>
-							<dd>{new Date(current.createdAt).toLocaleString()}</dd>
+							<dd>
+								<LocalTime format="dateTime" value={current.createdAt} />
+							</dd>
 							{current.note && (
 								<>
 									<dt className="text-muted-foreground">Note</dt>

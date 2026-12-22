@@ -1,3 +1,7 @@
+import {
+	isoToZonedInput,
+	zonedInputToIso,
+} from "@updatenight/ui/lib/time-zone";
 import type { AdminEventInput, AdminEventRow, AdminEventType } from "./actions";
 
 export interface EventFormValues {
@@ -26,43 +30,45 @@ export const EMPTY_FORM: EventFormValues = {
 	type: "challenge",
 };
 
-export function localDateTime(value: string): string {
-	const date = new Date(value);
-	if (Number.isNaN(date.getTime())) {
-		return "";
-	}
-	const localDate = new Date(
-		date.getTime() - date.getTimezoneOffset() * 60_000
-	);
-	return localDate.toISOString().slice(0, 16);
-}
-
-export function eventToForm(event: AdminEventRow): EventFormValues {
+/** The form of an event; its date inputs hold wall times of `zone`. */
+export function eventToForm(
+	event: AdminEventRow,
+	zone: string
+): EventFormValues {
 	return {
 		description: event.description,
-		endsAt: localDateTime(event.endsAt),
+		endsAt: isoToZonedInput(event.endsAt, zone),
 		location: event.location,
 		mode: event.mode,
 		prize: event.prize,
 		registrationUrl: event.registrationUrl ?? "",
-		startsAt: localDateTime(event.startsAt),
+		startsAt: isoToZonedInput(event.startsAt, zone),
 		tags: event.tags.join(", "),
 		title: event.title,
 		type: event.type,
 	};
 }
 
-export function eventInput(values: EventFormValues): AdminEventInput {
+/** What the form saves, or null when a date is missing or not a real one. */
+export function eventInput(
+	values: EventFormValues,
+	zone: string
+): AdminEventInput | null {
+	const startsAt = zonedInputToIso(values.startsAt, zone);
+	const endsAt = zonedInputToIso(values.endsAt, zone);
+	if (!(startsAt && endsAt)) {
+		return null;
+	}
 	return {
 		description: values.description,
-		endsAt: new Date(values.endsAt).toISOString(),
+		endsAt,
 		location: values.location,
 		mode: values.mode,
 		prize: values.prize,
 		...(values.registrationUrl.trim()
 			? { registrationUrl: values.registrationUrl.trim() }
 			: {}),
-		startsAt: new Date(values.startsAt).toISOString(),
+		startsAt,
 		tags: values.tags
 			.split(",")
 			.map((tag) => tag.trim())
@@ -70,16 +76,4 @@ export function eventInput(values: EventFormValues): AdminEventInput {
 		title: values.title,
 		type: values.type,
 	};
-}
-
-export function eventDateRange(event: AdminEventRow): string {
-	const start = new Date(event.startsAt)
-		.toISOString()
-		.replace("T", " ")
-		.slice(0, 16);
-	const end = new Date(event.endsAt)
-		.toISOString()
-		.replace("T", " ")
-		.slice(0, 16);
-	return `${start} – ${end} UTC`;
 }

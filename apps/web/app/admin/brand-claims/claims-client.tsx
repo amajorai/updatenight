@@ -13,6 +13,7 @@ import { DataGridSortMenu } from "@updatenight/ui/components/data-grid/data-grid
 import { DataGridViewMenu } from "@updatenight/ui/components/data-grid/data-grid-view-menu";
 import { DataGridFilterMenu } from "@updatenight/ui/components/data-grid/filter/data-grid-filter-menu";
 import { DropDrawerItem } from "@updatenight/ui/components/drop-drawer";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import { useCallback } from "react";
 import { toast } from "sonner";
@@ -102,7 +103,7 @@ const CLAIMS_COLUMNS: ColumnDef<BrandClaimRow>[] = [
 		size: 130,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-muted-foreground text-xs">
-				{new Date(getValue() as string).toLocaleString()}
+				<LocalTime format="dateTime" value={getValue() as string} />
 			</span>
 		),
 	},

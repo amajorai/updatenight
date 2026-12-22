@@ -10,7 +10,6 @@ import {
 	changedWords,
 	clickRate,
 	formatChange,
-	formatDateTime,
 	formatDay,
 	formatRate,
 	growthChange,
@@ -22,7 +21,6 @@ import {
 	openRate,
 	pageCount,
 	plural,
-	readerDay,
 	recentRates,
 	TEST_MAIL_PUBLIC_OFF,
 	topLinks,
@@ -181,10 +179,7 @@ describe("labels", () => {
 		expect(pageCount(101, 50)).toBe(3);
 	});
 
-	it("writes times in the newsletter's zone and days without one", () => {
-		expect(formatDateTime("2026-12-12T02:00:00.000Z", "Asia/Singapore")).toBe(
-			"Sat 12 Dec, 10:00"
-		);
+	it("finds days in the newsletter's zone and writes them without one", () => {
 		expect(formatDay("2026-12-05")).toBe("5 Dec 2026");
 		expect(formatDay("2026-12-05", false)).toBe("5 Dec");
 		expect(formatDay("soon")).toBe("soon");
@@ -239,15 +234,5 @@ describe("labels", () => {
 		);
 		expect(TEST_MAIL_PUBLIC_OFF).toContain("Its unsubscribe link works.");
 		expect(TEST_MAIL_PUBLIC_OFF).not.toMatch(EM_DASH);
-	});
-
-	it("shows the day a reader joined in the newsletter time zone", () => {
-		expect(readerDay("2026-12-04T17:30:00.000Z", "Asia/Singapore")).toBe(
-			formatDay("2026-12-05")
-		);
-		expect(readerDay("2026-12-04T17:30:00.000Z", undefined)).toBe(
-			formatDay("2026-12-04")
-		);
-		expect(readerDay(undefined, "Asia/Singapore")).toBe("–");
 	});
 });

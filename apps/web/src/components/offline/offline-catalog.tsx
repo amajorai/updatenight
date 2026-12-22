@@ -4,6 +4,8 @@ import { Button } from "@updatenight/ui/components/button";
 import { Input } from "@updatenight/ui/components/input";
 import { PricingBadge } from "@updatenight/ui/components/pricing-badge";
 import { Tag } from "@updatenight/ui/components/tag";
+import { useTimeZone } from "@updatenight/ui/components/time-zone";
+import { formatTime, isPlainDay } from "@updatenight/ui/lib/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { WifiOff } from "lucide-react";
@@ -75,15 +77,8 @@ function savedAgo(savedAt: number): string {
 		: "";
 }
 
-function newsDate(date: string): string {
-	const time = Date.parse(date);
-	return Number.isNaN(time)
-		? ""
-		: new Date(time).toLocaleDateString(undefined, {
-				day: "numeric",
-				month: "short",
-				year: "numeric",
-			});
+function newsDate(date: string, zone: string): string {
+	return formatTime(date, "date", isPlainDay(date) ? "UTC" : zone);
 }
 
 /** Says where the results come from and how old the copy is. */
@@ -155,6 +150,7 @@ function EntryRows({
 }
 
 function NewsRows({ news }: { news: CatalogNews[] }) {
+	const { zone } = useTimeZone();
 	return (
 		<ul className={rowListClass} data-testid="offline-news-rows">
 			{news.map((item) => (
@@ -170,7 +166,9 @@ function NewsRows({ news }: { news: CatalogNews[] }) {
 								{item.title}
 							</span>
 							<span className="block truncate text-foreground/50 text-xs">
-								{[item.source, newsDate(item.date)].filter(Boolean).join(" · ")}
+								{[item.source, newsDate(item.date, zone)]
+									.filter(Boolean)
+									.join(" · ")}
 							</span>
 						</span>
 						<span className="hidden shrink-0 text-foreground/40 text-xs sm:inline">

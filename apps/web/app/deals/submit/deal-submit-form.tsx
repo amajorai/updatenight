@@ -10,6 +10,12 @@ import {
 } from "@updatenight/ui/components/card";
 import { Checkbox } from "@updatenight/ui/components/checkbox";
 import { Label } from "@updatenight/ui/components/label";
+import {
+	LocalTime,
+	useTimeZone,
+	ViewerZoneName,
+} from "@updatenight/ui/components/time-zone";
+import { moveZonedInput } from "@updatenight/ui/lib/time-zone";
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { PageHeader } from "@/src/components/page-header";
@@ -20,7 +26,6 @@ import {
 	type DealSlotOffer,
 	dealFormBody,
 	dealFormProblems,
-	formatCampaignInstant,
 	initialDealForm,
 	refusalMessage,
 	slotPriceLabel,
@@ -175,6 +180,19 @@ export function DealSubmitForm() {
 	const [formError, setFormError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 	const [saved, setSaved] = useState<SavedDeal | null>(null);
+	const { zone } = useTimeZone();
+	const [formZone, setFormZone] = useState(zone);
+	if (zone !== formZone) {
+		// The zone changed while the form was open: keep the same instants.
+		setFormZone(zone);
+		if (form) {
+			setForm({
+				...form,
+				endsAt: moveZonedInput(form.endsAt, formZone, zone),
+				startsAt: moveZonedInput(form.startsAt, formZone, zone),
+			});
+		}
+	}
 
 	useEffect(() => {
 		if (!token) {
@@ -234,7 +252,7 @@ export function DealSubmitForm() {
 	async function submit(event: FormEvent) {
 		event.preventDefault();
 		setFormError(null);
-		const problems = dealFormProblems(state, context);
+		const problems = dealFormProblems(state, context, zone);
 		setErrors(problems);
 		if (Object.keys(problems).length > 0) {
 			setFormError("Check the marked fields.");
@@ -244,7 +262,7 @@ export function DealSubmitForm() {
 		try {
 			const result = await postJson(
 				"/api/deals/submit",
-				dealFormBody(token, state)
+				dealFormBody(token, state, zone)
 			);
 			if (result.ok) {
 				const deal = result.data.deal as { id?: unknown } | undefined;
@@ -322,7 +340,14 @@ export function DealSubmitForm() {
 				<PageHeader
 					eyebrow={context.campaign.name}
 					face="sans"
-					subtitle={`Free to list. Runs ${formatCampaignInstant(context.campaign.startsAt)} to ${formatCampaignInstant(context.campaign.endsAt)}, Singapore time.`}
+					subtitle={
+						<>
+							Free to list. Runs{" "}
+							<LocalTime format="dateTime" value={context.campaign.startsAt} />{" "}
+							to <LocalTime format="dateTime" value={context.campaign.endsAt} />
+							, <ViewerZoneName at={context.campaign.startsAt} />.
+						</>
+					}
 					title={`List your ${context.campaign.name} deal`}
 				/>
 			</div>

@@ -11,6 +11,7 @@ import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import { Textarea } from "@updatenight/ui/components/textarea";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { type FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { postToSocialsAction } from "./actions";
@@ -246,18 +247,6 @@ export function SocialPostForm({
 	);
 }
 
-function postedOn(iso: string): string {
-	const date = new Date(iso);
-	return Number.isNaN(date.getTime())
-		? ""
-		: date.toLocaleString("en-GB", {
-				day: "numeric",
-				month: "short",
-				hour: "2-digit",
-				minute: "2-digit",
-			});
-}
-
 export function SocialPosts({ posts }: { posts: readonly SocialPost[] }) {
 	if (posts.length === 0) {
 		return null;
@@ -272,7 +261,7 @@ export function SocialPosts({ posts }: { posts: readonly SocialPost[] }) {
 								{post.text}
 							</p>
 							<span className="shrink-0 text-foreground/50 text-xs tabular-nums">
-								{postedOn(post.createdAt)}
+								<LocalTime format="shortDateTime" value={post.createdAt} />
 							</span>
 						</div>
 						<ul className="flex flex-col gap-1.5">

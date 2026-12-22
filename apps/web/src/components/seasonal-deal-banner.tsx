@@ -1,3 +1,4 @@
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { connection } from "next/server";
 import {
 	fetchSeasonalOffer,
@@ -36,7 +37,8 @@ export async function SeasonalDealBanner({
 				<span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs">
 					{copy.code}
 				</span>{" "}
-				is applied at checkout. Ends {copy.endsAt}.
+				is applied at checkout. Ends{" "}
+				<LocalTime format="event" value={copy.endsAt} zoneName="long" />.
 			</p>
 		</aside>
 	);

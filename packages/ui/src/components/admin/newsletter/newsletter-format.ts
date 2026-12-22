@@ -1,7 +1,7 @@
 /**
  * Words and numbers of the admin newsletter page: rates, changes over a
- * number of days, labels and dates in the newsletter's time zone. Pure, so
- * the math is tested without rendering.
+ * number of days, labels, and calendar days in the newsletter's time zone.
+ * Pure, so the math is tested without rendering.
  */
 import type {
 	IssueContent,
@@ -181,29 +181,6 @@ export function zoneName(zone: string): string {
 	return (zone.split("/").at(-1) ?? zone).replaceAll("_", " ");
 }
 
-const dateTimeFormats = new Map<string, Intl.DateTimeFormat>();
-
-/** "Sat 12 Dec, 10:00" in a time zone. */
-export function formatDateTime(iso: string, zone: string): string {
-	let format = dateTimeFormats.get(zone);
-	if (!format) {
-		format = new Intl.DateTimeFormat("en-GB", {
-			timeZone: zone,
-			weekday: "short",
-			day: "numeric",
-			month: "short",
-			hour: "2-digit",
-			minute: "2-digit",
-			hourCycle: "h23",
-		});
-		dateTimeFormats.set(zone, format);
-	}
-	const parts = format.formatToParts(new Date(iso));
-	const part = (type: string) =>
-		parts.find((item) => item.type === type)?.value ?? "";
-	return `${part("weekday")} ${part("day")} ${part("month")}, ${part("hour")}:${part("minute")}`;
-}
-
 const dayKeyFormats = new Map<string, Intl.DateTimeFormat>();
 
 /** The local day of an instant in a time zone, "2026-12-05". */
@@ -244,14 +221,6 @@ export function formatDay(dayKey: string, withYear = true): string {
 }
 
 /** Pages of a list, at least one. */
-/** The day a reader joined, in the newsletter time zone once it is known. */
-export function readerDay(iso: string | undefined, zone: string | undefined) {
-	if (!iso) {
-		return "–";
-	}
-	return formatDay(zone ? localDayKey(iso, zone) : iso.slice(0, 10));
-}
-
 export function pageCount(total: number, pageSize: number): number {
 	return Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
 }

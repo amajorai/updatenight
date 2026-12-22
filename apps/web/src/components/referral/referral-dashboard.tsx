@@ -1,6 +1,7 @@
 "use client";
 
 import { REFERRAL_YEARLY_REWARD_CAP } from "@updatenight/types/referral";
+import { useTimeZone } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Check, Copy, Gift, Hourglass, Share2, UserPlus } from "lucide-react";
 import {
@@ -267,6 +268,7 @@ export function ReferralDashboard({
 		rewardsEnabled: summary.rewardsEnabled,
 	};
 	const copy = referralCopy(flags);
+	const { known, zone } = useTimeZone();
 	const { counts, friends } = summary;
 	const waiting = counts.qualified;
 	const earned = Math.min(summary.earnedThisYear, REFERRAL_YEARLY_REWARD_CAP);
@@ -383,8 +385,14 @@ export function ReferralDashboard({
 									<p className="truncate font-medium text-[14px] text-foreground">
 										{friend.label}
 									</p>
-									<p className="truncate text-[12.5px] text-foreground/55">
-										{friendNote(friend, flags)}
+									<p
+										className={cn(
+											"truncate text-[12.5px] text-foreground/55",
+											!known && "invisible"
+										)}
+										suppressHydrationWarning
+									>
+										{friendNote(friend, flags, zone)}
 									</p>
 								</div>
 							</li>

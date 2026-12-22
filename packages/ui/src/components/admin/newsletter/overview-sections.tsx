@@ -11,12 +11,12 @@ import {
 	AdminPanel,
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { GrowthChart } from "./growth-chart";
 import {
 	asSentence,
 	formatChange,
 	formatCount,
-	formatDateTime,
 	formatRate,
 	growthChange,
 	hourLabel,
@@ -189,8 +189,8 @@ export function AutomationSection({
 	automation: NewsletterAutomation;
 	next: AdminNewsletterOverview["next"];
 }) {
-	const zone = automation.timezone;
-	const place = `${zoneName(zone)} time`;
+	// The schedule is in the newsletter's zone, the next sends in the viewer's.
+	const place = `${zoneName(automation.timezone)} time`;
 	return (
 		<AdminSection title="Automation">
 			<div className="flex flex-col gap-3">
@@ -204,8 +204,22 @@ export function AutomationSection({
 						label="Daily digest, paid plans"
 						value={`Every day at ${hourLabel(automation.dailyHour)}, ${place}`}
 					/>
-					<Row label="Next weekly" value={formatDateTime(next.weekly, zone)} />
-					<Row label="Next daily" value={formatDateTime(next.daily, zone)} />
+					<Row
+						label="Next weekly"
+						value={
+							<LocalTime
+								format="dateTime"
+								value={next.weekly}
+								zoneName="long"
+							/>
+						}
+					/>
+					<Row
+						label="Next daily"
+						value={
+							<LocalTime format="dateTime" value={next.daily} zoneName="long" />
+						}
+					/>
 					<Row label="Sender" value={automation.from} />
 				</RowsPanel>
 			</div>

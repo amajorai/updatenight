@@ -129,7 +129,7 @@ describe("deal actions", () => {
 
 describe("deal edit form", () => {
 	it("builds the patch without featured or source fields", () => {
-		const result = validateDealForm(dealForm);
+		const result = validateDealForm(dealForm, "UTC");
 		expect(result).toEqual({
 			ok: true,
 			value: {
@@ -156,19 +156,25 @@ describe("deal edit form", () => {
 	});
 
 	it("sends an empty discount as null so it can be cleared", () => {
-		const result = validateDealForm({ ...dealForm, discountPercent: " " });
+		const result = validateDealForm(
+			{ ...dealForm, discountPercent: " " },
+			"UTC"
+		);
 		expect(result.ok && result.value.discountPercent).toBeNull();
 	});
 
 	it("rejects bad discounts, links and dates", () => {
-		const result = validateDealForm({
-			...dealForm,
-			affiliateUrl: "javascript:alert(1)",
-			dealUrl: "example.test",
-			discountPercent: "12.5",
-			endsAt: "2026-12-11T00:00",
-			merchantUrl: "ftp://example.test",
-		});
+		const result = validateDealForm(
+			{
+				...dealForm,
+				affiliateUrl: "javascript:alert(1)",
+				dealUrl: "example.test",
+				discountPercent: "12.5",
+				endsAt: "2026-12-11T00:00",
+				merchantUrl: "ftp://example.test",
+			},
+			"UTC"
+		);
 		expect(result.ok).toBe(false);
 		if (!result.ok) {
 			expect(Object.keys(result.errors).sort()).toEqual([
@@ -183,22 +189,24 @@ describe("deal edit form", () => {
 
 	it("keeps discounts between 1 and 100", () => {
 		for (const value of ["0", "101", "-5", "abc"]) {
-			const result = validateDealForm({ ...dealForm, discountPercent: value });
+			const result = validateDealForm(
+				{ ...dealForm, discountPercent: value },
+				"UTC"
+			);
 			expect(!result.ok && result.errors.discountPercent).toBe(
 				"Use a whole number from 1 to 100."
 			);
 		}
-		expect(validateDealForm({ ...dealForm, discountPercent: "100" }).ok).toBe(
-			true
-		);
+		expect(
+			validateDealForm({ ...dealForm, discountPercent: "100" }, "UTC").ok
+		).toBe(true);
 	});
 
 	it("needs a headline and a country", () => {
-		const result = validateDealForm({
-			...dealForm,
-			countries: [],
-			headline: " ",
-		});
+		const result = validateDealForm(
+			{ ...dealForm, countries: [], headline: " " },
+			"UTC"
+		);
 		expect(result.ok).toBe(false);
 		if (!result.ok) {
 			expect(Object.keys(result.errors).sort()).toEqual([
@@ -213,11 +221,17 @@ describe("deal edit form", () => {
 			discountPercent: 25,
 			sourcePageUrl: "https://x.test",
 		});
-		const form = dealToForm(stored);
-		expect(form.discountPercent).toBe("25");
-		expect(form.startsAt).toBe("2026-12-12T00:00");
-		const result = validateDealForm(form);
-		expect(result.ok && result.value.startsAt).toBe(stored.startsAt);
-		expect(result.ok && result.value.endsAt).toBe(stored.endsAt);
+		for (const [zone, startsAt] of [
+			["UTC", "2026-12-12T00:00"],
+			["Asia/Singapore", "2026-12-12T08:00"],
+			["America/New_York", "2026-12-11T19:00"],
+		] as const) {
+			const form = dealToForm(stored, zone);
+			expect(form.discountPercent).toBe("25");
+			expect(form.startsAt).toBe(startsAt);
+			const result = validateDealForm(form, zone);
+			expect(result.ok && result.value.startsAt).toBe(stored.startsAt);
+			expect(result.ok && result.value.endsAt).toBe(stored.endsAt);
+		}
 	});
 });

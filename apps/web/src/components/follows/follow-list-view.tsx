@@ -1,5 +1,6 @@
 import type { FollowListResult, FollowTargetKind } from "@updatenight/types";
 import { EntryLogoTile } from "@updatenight/ui/components/entry-card-media";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { ArrowLeft, Users } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/src/components/community/empty-state";
@@ -19,12 +20,6 @@ import {
 } from "@/src/lib/follows";
 
 export type FollowListTab = "followers" | "following";
-
-const since = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "short",
-	year: "numeric",
-});
 
 function emptyText(tab: FollowListTab, name: string) {
 	return tab === "followers"
@@ -124,7 +119,7 @@ export function FollowListView({
 									</span>
 								</span>
 								<span className="hidden shrink-0 text-[12.5px] text-foreground/45 sm:block">
-									Since {since.format(new Date(item.since))}
+									Since <LocalTime format="date" value={item.since} />
 								</span>
 							</Link>
 						</li>

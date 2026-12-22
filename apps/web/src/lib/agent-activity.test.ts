@@ -94,6 +94,20 @@ describe("agent activity", () => {
 		).toEqual(["Today", "Yesterday"]);
 	});
 
+	it("counts days in the viewer's zone", () => {
+		const now = new Date("2026-09-25T02:00:00.000Z");
+		const items = [
+			"2026-09-24T20:00:00.000Z",
+			"2026-06-10T20:00:00.000Z",
+			"2025-12-31T20:00:00.000Z",
+		].map((time) => createAgentActivityItem(time, "Request", time));
+		const labels = (zone: string) =>
+			groupAgentActivityByDay(items, now, zone).map((group) => group.label);
+
+		expect(labels("Asia/Singapore")).toEqual(["Today", "11 Jun", "1 Jan"]);
+		expect(labels("UTC")).toEqual(["Yesterday", "10 Jun", "31 Dec 2025"]);
+	});
+
 	it("validates and caps values loaded from browser storage", () => {
 		const entries = Array.from(
 			{ length: MAX_AGENT_ACTIVITY_ITEMS + 1 },

@@ -1,4 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 
 export interface SponsorshipRow {
 	_id: string;
@@ -34,7 +35,11 @@ export const SPONSORSHIP_SLOTS = [
 function DateCell({ value }: { value: unknown }) {
 	return (
 		<span className="px-2 text-muted-foreground text-xs">
-			{value ? new Date(value as string).toLocaleDateString() : "None"}
+			<LocalTime
+				fallback="None"
+				format="date"
+				value={value as string | null | undefined}
+			/>
 		</span>
 	);
 }

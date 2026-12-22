@@ -25,6 +25,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@updatenight/ui/components/table";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { Search } from "lucide-react";
 import { useState } from "react";
@@ -38,7 +39,6 @@ import {
 	formatCount,
 	pageCount,
 	plural,
-	readerDay,
 	SOURCE_LABEL,
 	SUBSCRIBER_STATUS_LABEL,
 } from "./newsletter-format";
@@ -126,12 +126,10 @@ function SubscriberRow({
 	busy,
 	onRemove,
 	reader,
-	zone,
 }: {
 	busy: boolean;
 	onRemove: (reader: AdminSubscriber) => void;
 	reader: AdminSubscriber;
-	zone: string | undefined;
 }) {
 	// A fixed height, so rows without a Remove button line up with the rest.
 	return (
@@ -145,7 +143,7 @@ function SubscriberRow({
 			<TableCell>{cadences(reader)}</TableCell>
 			<TableCell>{SOURCE_LABEL[reader.source]}</TableCell>
 			<TableCell className="tabular-nums">
-				{readerDay(reader.createdAt, zone)}
+				<LocalTime fallback="–" format="date" value={reader.createdAt} />
 			</TableCell>
 			<TableCell className="text-right tabular-nums">
 				{formatCount(reader.received)}
@@ -251,12 +249,6 @@ export function SubscribersSection({ api }: { api: NewsletterApi }) {
 		queryFn: () => api.subscribers(query),
 		placeholderData: keepPreviousData,
 	});
-	// The overview is cached by the blocks above; it holds the newsletter time
-	// zone the join days are counted in.
-	const zone = useQuery({
-		queryKey: NEWSLETTER_KEYS.overview,
-		queryFn: () => api.overview(),
-	}).data?.automation.timezone;
 	const { confirm, dialog } = useConfirm();
 	const { busy, run } = useNewsletterWrite();
 
@@ -352,7 +344,6 @@ export function SubscribersSection({ api }: { api: NewsletterApi }) {
 										key={reader.id}
 										onRemove={remove}
 										reader={reader}
-										zone={zone}
 									/>
 								))}
 							</TableBody>

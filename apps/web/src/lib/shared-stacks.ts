@@ -138,19 +138,6 @@ export function stackShareText({
 	);
 }
 
-const STACK_DATE = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "short",
-	timeZone: "UTC",
-	year: "numeric",
-});
-
-/** A stack's date, such as "11 Dec 2026". Empty for a bad date. */
-export function stackDate(value: string): string {
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? "" : STACK_DATE.format(date);
-}
-
 /** What went wrong with a shared stack, in words for the person who tried. */
 export function stackErrorMessage(error: unknown, fallback: string): string {
 	if (error instanceof OfflineError) {

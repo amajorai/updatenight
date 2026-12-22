@@ -1,4 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import type { NewsRow } from "@updatenight/ui/lib/admin/news";
 import { Loader2Icon } from "lucide-react";
 
@@ -49,7 +50,7 @@ export const NEWS_COLUMNS: ColumnDef<NewsRow>[] = [
 		size: 110,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-muted-foreground text-xs">
-				{new Date(getValue() as string).toLocaleDateString()}
+				<LocalTime format="date" plainDays value={getValue() as string} />
 			</span>
 		),
 	},
@@ -121,7 +122,7 @@ export const NEWS_COLUMNS: ColumnDef<NewsRow>[] = [
 			const value = getValue() as string | null | undefined;
 			return (
 				<span className="px-2 text-muted-foreground text-xs">
-					{value ? new Date(value).toLocaleDateString() : "–"}
+					<LocalTime fallback="–" format="date" value={value} />
 				</span>
 			);
 		},

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { formatSharedAt } from "@updatenight/ui/components/entry-card";
 import {
 	cartItemForEntry,
 	type DiscoveryEntry,
@@ -138,20 +137,5 @@ describe("entryFeedPicture", () => {
 		expect(entryFeedPicture({ screenshots: ["", githubCard] })).toBe(
 			githubCard
 		);
-	});
-});
-
-describe("formatSharedAt", () => {
-	test("formats month and year in UTC", () => {
-		expect(formatSharedAt("2026-11-27T10:00:00.000Z")).toBe("Shared Nov 2026");
-		expect(formatSharedAt(new Date("2025-01-01T00:00:00.000Z"))).toBe(
-			"Shared Jan 2025"
-		);
-	});
-
-	test("returns null when the date is missing or invalid", () => {
-		expect(formatSharedAt(undefined)).toBeNull();
-		expect(formatSharedAt(null)).toBeNull();
-		expect(formatSharedAt("not a date")).toBeNull();
 	});
 });

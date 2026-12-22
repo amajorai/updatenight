@@ -1,4 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import type { BrandRow } from "@updatenight/ui/lib/admin/brands";
 import { CheckIcon } from "lucide-react";
 
@@ -95,7 +96,7 @@ export const BRAND_COLUMNS: ColumnDef<BrandRow>[] = [
 			const value = getValue() as string | undefined;
 			return (
 				<span className="px-2 text-muted-foreground text-xs">
-					{value ? new Date(value).toLocaleDateString() : "–"}
+					<LocalTime fallback="–" format="date" value={value} />
 				</span>
 			);
 		},

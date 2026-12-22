@@ -409,11 +409,11 @@ describe("activity", () => {
 			item,
 			{ ...item, id: "later", createdAt: "2026-12-10T04:30:00.000Z" },
 		]);
-		const groups = groupActivity(items, NOW);
+		const groups = groupActivity(items, NOW, "Asia/Singapore");
 		expect(groups.map((group) => group.label)).toEqual(["Today", "Earlier"]);
 		expect(groups[0]?.items.map((row) => row.id)).toEqual(["later", "a1"]);
 		expect(groups[1]?.items.map((row) => row.id)).toEqual(["old"]);
-		expect(groupActivity([], NOW)).toEqual([]);
+		expect(groupActivity([], NOW, "Asia/Singapore")).toEqual([]);
 	});
 });
 

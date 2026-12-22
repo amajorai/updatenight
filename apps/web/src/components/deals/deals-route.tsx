@@ -1,5 +1,6 @@
 import { WORLDWIDE } from "@updatenight/types/deals";
 import { EmptyState } from "@updatenight/ui/components/empty";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { ArrowRight, CalendarClock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,7 +30,6 @@ import {
 	dealsPageText,
 	effectiveCountry,
 	type DealFilters as Filters,
-	formatDealDate,
 	HERO_SLOTS_PER_COUNTRY,
 	isRepeatView,
 	moreCountries,
@@ -170,10 +170,8 @@ function UpcomingNote({ campaign }: { campaign: CampaignView }) {
 				className="mr-2 inline size-4 align-[-3px]"
 			/>
 			{campaign.name} opens on{" "}
-			<time dateTime={campaign.startsAt}>
-				{formatDealDate(campaign.startsAt)}
-			</time>
-			. Run a product or a shop?{" "}
+			<LocalTime format="date" value={campaign.startsAt} />. Run a product or a
+			shop?{" "}
 			<Link
 				className="font-medium text-foreground underline underline-offset-2"
 				href={SUBMIT_HREF}

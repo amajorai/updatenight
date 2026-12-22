@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeZone } from "@updatenight/ui/components/time-zone";
 import {
 	Tooltip,
 	TooltipContent,
@@ -58,6 +59,7 @@ export function TimeAgo({
 	// The server and the first browser pass have no shared clock; the browser's
 	// own takes over right after.
 	const now = useSyncExternalStore(subscribe, readClock, noClock);
+	const { zone } = useTimeZone();
 	const [open, setOpen] = useState(false);
 	const tapTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	useEffect(() => () => clearTimeout(tapTimer.current), []);
@@ -96,7 +98,9 @@ export function TimeAgo({
 					{label}
 				</span>
 			</TooltipTrigger>
-			{now !== null && <TooltipContent>{exactTime(value)}</TooltipContent>}
+			{now !== null && (
+				<TooltipContent>{exactTime(value, zone)}</TooltipContent>
+			)}
 		</Tooltip>
 	);
 }

@@ -15,6 +15,7 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import {
 	type CreateUserInput,
 	type SessionRow,
@@ -172,10 +173,10 @@ export function SessionsDialog({
 								</p>
 								<p className="text-foreground/40 text-xs">
 									{s.ipAddress ?? "Unknown IP"} ·{" "}
-									{new Date(s.createdAt).toLocaleString()}
+									<LocalTime format="dateTime" value={s.createdAt} />
 								</p>
 								<p className="text-foreground/40 text-xs">
-									Expires {new Date(s.expiresAt).toLocaleString()}
+									Expires <LocalTime format="dateTime" value={s.expiresAt} />
 								</p>
 							</div>
 							<Button

@@ -1,4 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { USER_ROLES, type UserRow } from "@updatenight/ui/lib/admin/users";
 import { getDiceBearUrl } from "@updatenight/ui/lib/avatar";
 import { CheckIcon } from "lucide-react";
@@ -104,7 +105,7 @@ export const USER_COLUMNS: ColumnDef<UserRow>[] = [
 		size: 110,
 		cell: ({ getValue }) => (
 			<span className="px-2 text-muted-foreground text-xs">
-				{new Date(getValue() as string).toLocaleDateString()}
+				<LocalTime format="date" value={getValue() as string} />
 			</span>
 		),
 	},

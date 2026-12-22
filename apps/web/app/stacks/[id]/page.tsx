@@ -4,6 +4,7 @@ import {
 	type SharedStackItem,
 	sharedStackPath,
 } from "@updatenight/types/stack";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
@@ -37,7 +38,6 @@ import { buildMetadata } from "@/src/lib/seo/metadata";
 import { serverFetch } from "@/src/lib/server-api";
 import {
 	groupStackItems,
-	stackDate,
 	stackItemCount,
 	stackShareText,
 } from "@/src/lib/shared-stacks";
@@ -203,7 +203,8 @@ export default async function SharedStackPage({
 							<span aria-hidden="true" className="px-1.5 text-foreground/30">
 								/
 							</span>
-							{stack.known ? "Checked" : "Updated"} {stackDate(stack.updatedAt)}
+							{stack.known ? "Checked" : "Updated"}{" "}
+							<LocalTime format="date" value={stack.updatedAt} />
 						</span>
 					</>
 				}

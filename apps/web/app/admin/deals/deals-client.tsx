@@ -19,6 +19,7 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,7 +37,6 @@ import {
 	dealsForBulkAction,
 	FEATURED_LABELS,
 	filterDeals,
-	formatAdminDate,
 	formatCountries,
 	publicDealPreviewHref,
 } from "@/src/lib/deals-admin";
@@ -147,11 +147,25 @@ function buildColumns(
 		},
 		{
 			id: "dates",
-			accessorFn: (row) =>
-				`${formatAdminDate(row.startsAt)} to ${formatAdminDate(row.endsAt)}`,
-			header: "Runs",
+			accessorFn: (row) => row.startsAt,
+			header: () => <span className="text-sm">Runs</span>,
 			size: 200,
-			meta: { cell: { variant: "short-text" } },
+			meta: { label: "Runs" },
+			cell: ({ row }) => (
+				<span className="text-sm">
+					<LocalTime
+						fallback="None"
+						format="date"
+						value={row.original.startsAt}
+					/>{" "}
+					to{" "}
+					<LocalTime
+						fallback="None"
+						format="date"
+						value={row.original.endsAt}
+					/>
+				</span>
+			),
 		},
 		{
 			id: "check",

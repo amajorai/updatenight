@@ -8,6 +8,7 @@ import {
 	CredenzaHeader,
 	CredenzaTitle,
 } from "@updatenight/ui/components/credenza";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import {
 	REASON_LABELS,
 	type UpdateRequestResolution,
@@ -95,7 +96,7 @@ export function UpdateRequestsDialog({
 										{req.status}
 									</span>
 									<span className="text-muted-foreground text-xs">
-										{new Date(req.createdAt).toLocaleDateString()}
+										<LocalTime format="date" value={req.createdAt} />
 									</span>
 								</div>
 								{req.reasons.length > 0 && (

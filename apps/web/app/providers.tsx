@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
+import { TimeZoneProvider } from "@updatenight/ui/components/time-zone";
 import { TooltipProvider } from "@updatenight/ui/components/tooltip";
 import { createQueryClient } from "@updatenight/ui/lib/query-client";
 import { ThemeProvider } from "next-themes";
@@ -18,10 +19,13 @@ const queryClient = createQueryClient({ offlineFirst: true });
 export function Providers({
 	children,
 	offlineEnabled,
+	timeZoneSetting,
 }: {
 	children: ReactNode;
 	/** False when the kill switch NEXT_PUBLIC_OFFLINE is "0". */
 	offlineEnabled: boolean;
+	/** The time zone cookie of this request, "" on a first visit. */
+	timeZoneSetting: string;
 }) {
 	return (
 		<NuqsAdapter>
@@ -34,10 +38,12 @@ export function Providers({
 					<ThemeCookieSync />
 					{/* Errors no error screen caught go to the API's log too. */}
 					<ClientErrorListener />
-					<CatalogCartProvider>
-						<TooltipProvider>{children}</TooltipProvider>
-						<OfflineRuntime enabled={offlineEnabled} />
-					</CatalogCartProvider>
+					<TimeZoneProvider initial={timeZoneSetting}>
+						<CatalogCartProvider>
+							<TooltipProvider>{children}</TooltipProvider>
+							<OfflineRuntime enabled={offlineEnabled} />
+						</CatalogCartProvider>
+					</TimeZoneProvider>
 				</ThemeProvider>
 			</QueryClientProvider>
 		</NuqsAdapter>

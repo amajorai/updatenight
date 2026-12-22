@@ -9,6 +9,7 @@ import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -16,7 +17,7 @@ import {
 	resumeOutreachAction,
 	setKillSwitchAction,
 } from "./actions";
-import { formatWhen, plural } from "./outreach-format";
+import { plural } from "./outreach-format";
 
 const RAMP_STEPS = 4;
 
@@ -205,9 +206,14 @@ export function OutreachSending({
 				{state.paused && (
 					<div className="flex flex-col gap-3 border-border border-t pt-5">
 						<p className="text-foreground text-sm">
-							Paused {formatWhen(state.pausedAt)}:{" "}
-							{state.pauseReason ?? "no reason given"}. It stays paused until an
-							admin resumes it.
+							Paused{" "}
+							<LocalTime
+								fallback="at an unknown time"
+								format="shortDateTime"
+								value={state.pausedAt}
+							/>
+							: {state.pauseReason ?? "no reason given"}. It stays paused until
+							an admin resumes it.
 						</p>
 						<ResumeForm onChanged={onChanged} />
 					</div>

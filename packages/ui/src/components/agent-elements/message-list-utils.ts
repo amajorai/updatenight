@@ -1,17 +1,8 @@
+import { formatTime, zonedDayKey } from "@updatenight/ui/lib/time-zone";
 import type { UIMessage } from "ai";
 import type React from "react";
 import type { CustomToolRendererProps } from "./types";
 import { isRecord } from "./utils/is-record";
-
-const timeFormatter = new Intl.DateTimeFormat("en-US", {
-	hour: "numeric",
-	minute: "2-digit",
-	hour12: true,
-});
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	day: "numeric",
-});
 
 export interface ToolPartBase {
 	input?: unknown;
@@ -110,19 +101,10 @@ export function getTextFromParts(parts: unknown[], joiner: string): string {
 		.join(joiner);
 }
 
-function isSameCalendarDay(a: Date, b: Date): boolean {
-	return (
-		a.getFullYear() === b.getFullYear() &&
-		a.getMonth() === b.getMonth() &&
-		a.getDate() === b.getDate()
-	);
-}
-
-export function formatTimestamp(date: Date, now: Date): string {
-	if (isSameCalendarDay(date, now)) {
-		return timeFormatter.format(date);
-	}
-	return dateFormatter.format(date);
+/** The time of a message from today, else its day, in the viewer's zone. */
+export function formatTimestamp(date: Date, now: Date, zone: string): string {
+	const today = zonedDayKey(date, zone) === zonedDayKey(now, zone);
+	return formatTime(date, today ? "time" : "shortDate", zone);
 }
 
 export function groupMessagesIntoTurns(messages: UIMessage[]) {

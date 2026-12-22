@@ -4,6 +4,7 @@ import {
 	RepoTile,
 	StarIcon,
 } from "@updatenight/ui/components/entry-card-media";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EntryHeader } from "@/src/components/entry-page/entry-header";
@@ -27,11 +28,6 @@ const PRICING_LABEL: Record<string, string> = {
 	paid: "Paid",
 	"open-source": "Open source",
 };
-
-const MONTH = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	year: "numeric",
-});
 
 function formatCount(count: number): string {
 	if (count >= 1000) {
@@ -93,10 +89,24 @@ function Facts({ entry }: { entry: EntryDetail }) {
 		]);
 	}
 	if (entry.publishedAt) {
-		rows.push(["Added", MONTH.format(new Date(entry.publishedAt))]);
+		rows.push([
+			"Added",
+			<LocalTime
+				format="shortMonthYear"
+				key="added"
+				value={entry.publishedAt}
+			/>,
+		]);
 	}
 	if (entry.updatedAt) {
-		rows.push(["Updated", MONTH.format(new Date(entry.updatedAt))]);
+		rows.push([
+			"Updated",
+			<LocalTime
+				format="shortMonthYear"
+				key="updated"
+				value={entry.updatedAt}
+			/>,
+		]);
 	}
 	if (entry.viewCount) {
 		rows.push(["Views", formatCount(entry.viewCount)]);

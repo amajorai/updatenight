@@ -1,8 +1,9 @@
 import type { BuildEvent } from "@updatenight/types";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, type ReactNode } from "react";
 import { EventActions } from "@/src/components/community/event-actions";
 import {
 	CARD,
@@ -54,16 +55,6 @@ export async function generateMetadata({
 		: { robots: NO_INDEX, title: found?.title ?? "Community event" };
 }
 
-function dateLabel(value: string): string {
-	return new Date(value).toLocaleString("en-SG", {
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		month: "long",
-		weekday: "long",
-	});
-}
-
 export default async function EventPage({
 	params,
 }: {
@@ -80,15 +71,30 @@ export default async function EventPage({
 			? null
 			: `/people/${event.organizer.handle}`;
 
-	const facts: [string, string][] = [
-		["Starts", dateLabel(event.startsAt)],
-		["Ends", dateLabel(event.endsAt)],
+	const facts: [string, ReactNode][] = [
+		[
+			"Starts",
+			<LocalTime
+				format="event"
+				key="starts"
+				value={event.startsAt}
+				zoneName="long"
+			/>,
+		],
+		[
+			"Ends",
+			<LocalTime
+				format="event"
+				key="ends"
+				value={event.endsAt}
+				zoneName="long"
+			/>,
+		],
 		["Format", event.mode === "online" ? "Online" : event.location],
 	];
 	if (event.prize) {
 		facts.push(["Prize", event.prize]);
 	}
-	const startsAt = new Date(event.startsAt);
 
 	return (
 		<NetworkLayout
@@ -148,13 +154,10 @@ export default async function EventPage({
 
 				<div className="mt-8 flex aspect-[16/7] flex-col items-center justify-center rounded-3xl bg-frame">
 					<span className="font-display text-[88px] text-frame-ink leading-none sm:text-[128px]">
-						{startsAt.toLocaleDateString("en-SG", { day: "numeric" })}
+						<LocalTime format="day" value={event.startsAt} />
 					</span>
 					<span className="mt-2 text-[14px] text-frame-ink/60">
-						{startsAt.toLocaleDateString("en-SG", {
-							month: "long",
-							year: "numeric",
-						})}
+						<LocalTime format="monthYear" value={event.startsAt} />
 					</span>
 				</div>
 

@@ -5,6 +5,7 @@ import type {
 	ToolRequestKind,
 	ToolRequestMatch,
 } from "@updatenight/types/tool-request";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import {
 	KIND_LABELS,
 	VERDICT_CLASSES,
@@ -156,7 +157,7 @@ export const TOOL_REQUEST_COLUMNS: ColumnDef<ToolRequestRow>[] = [
 		size: 130,
 		cell: ({ getValue }) => (
 			<span className="block truncate px-2 text-muted-foreground text-xs">
-				{new Date(getValue() as string).toLocaleString()}
+				<LocalTime format="dateTime" value={getValue() as string} />
 			</span>
 		),
 	},

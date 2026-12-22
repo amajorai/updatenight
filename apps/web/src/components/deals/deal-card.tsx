@@ -1,6 +1,7 @@
 "use client";
 
 import { WORLDWIDE } from "@updatenight/types/deals";
+import { useTimeZone } from "@updatenight/ui/components/time-zone";
 import { cn } from "@updatenight/ui/lib/utils";
 import { ArrowUpRight, BadgeCheck, Check, Copy } from "lucide-react";
 import { type CSSProperties, useState } from "react";
@@ -130,7 +131,8 @@ export function DealCard({
 	const [copied, setCopied] = useState(false);
 	const merchant = dealMerchant(deal);
 	const hue = hueFor(merchant.name);
-	const ends = endsLabel(deal.endsAt, new Date(now));
+	const { known, zone } = useTimeZone();
+	const ends = endsLabel(deal.endsAt, new Date(now), zone);
 	const featured = deal.featured !== "none";
 	const code = deal.code;
 
@@ -197,10 +199,12 @@ export function DealCard({
 					</span>
 					<time
 						className={cn(
+							!known && "invisible",
 							ends.urgent &&
 								"font-medium text-[oklch(0.58_0.2_27)] dark:text-[oklch(0.75_0.16_27)]"
 						)}
 						dateTime={deal.endsAt}
+						suppressHydrationWarning
 					>
 						{ends.label}
 					</time>

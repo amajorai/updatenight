@@ -11,25 +11,12 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
 import { disconnectTregAction, selectTregTeamAction } from "./actions";
 import type { SocialsStatus } from "./socials-types";
 import { TregSignIn } from "./treg-sign-in";
-
-function when(iso: string | null): string | null {
-	if (!iso) {
-		return null;
-	}
-	const date = new Date(iso);
-	return Number.isNaN(date.getTime())
-		? null
-		: date.toLocaleDateString("en-GB", {
-				day: "numeric",
-				month: "short",
-				year: "numeric",
-			});
-}
 
 function TregSummary({
 	onChanged,
@@ -40,7 +27,6 @@ function TregSummary({
 }) {
 	const [busy, setBusy] = useState(false);
 	const { confirm, dialog } = useConfirm();
-	const since = when(status.connectedAt);
 
 	const chooseTeam = async (slug: string) => {
 		const team = status.teams.find((item) => item.slug === slug);
@@ -99,9 +85,9 @@ function TregSummary({
 					<dt className="text-foreground/55">Key</dt>
 					<dd className="truncate text-[16px] text-foreground tabular-nums">
 						{status.tokenHint ?? "Saved"}
-						{since && (
+						{status.connectedAt && (
 							<span className="ml-2 text-foreground/50 text-sm">
-								since {since}
+								since <LocalTime format="date" value={status.connectedAt} />
 							</span>
 						)}
 					</dd>

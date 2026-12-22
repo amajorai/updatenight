@@ -4,9 +4,10 @@ import {
 	sharedStackPath,
 } from "@updatenight/types/stack";
 import { EntryLogoImage } from "@updatenight/ui/components/entry-logo-image";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import Link from "next/link";
-import { stackDate, stackItemCount } from "@/src/lib/shared-stacks";
+import { stackItemCount } from "@/src/lib/shared-stacks";
 
 export const LOGO_TILE =
 	"grid size-9 shrink-0 place-items-center overflow-hidden rounded-[22%] bg-background ring-1 ring-black/5 dark:ring-white/10";
@@ -75,9 +76,8 @@ export function StackCard({ stack }: { stack: StackCardData }) {
 				<span aria-hidden="true" className="px-1.5 text-foreground/30">
 					/
 				</span>
-				{stack.known
-					? `Checked ${stackDate(stack.updatedAt)}`
-					: `Updated ${stackDate(stack.updatedAt)}`}
+				{stack.known ? "Checked" : "Updated"}{" "}
+				<LocalTime format="date" value={stack.updatedAt} />
 			</p>
 		</article>
 	);

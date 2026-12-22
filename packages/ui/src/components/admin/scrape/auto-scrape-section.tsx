@@ -9,6 +9,7 @@ import {
 } from "@updatenight/ui/components/admin/admin-page";
 import { Badge } from "@updatenight/ui/components/badge";
 import { Button } from "@updatenight/ui/components/button";
+import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { errorMessage } from "@updatenight/ui/lib/admin/action-result";
 import {
 	type AutoScrapeApi,
@@ -19,7 +20,6 @@ import {
 	candidateStateVariant,
 	runSummary,
 	SOURCE_LABELS,
-	shortTime,
 	signalLabel,
 	TRIGGER_LABELS,
 } from "@updatenight/ui/lib/admin/auto-scrape";
@@ -43,7 +43,13 @@ function StatusNotices({ status }: { status: AutoScrapeStatus }) {
 			{settings?.enabled ? (
 				<AdminNotice tone="success">
 					On: a run every {settings.intervalHours} hours.
-					{status.nextRunAt && ` Next run ${shortTime(status.nextRunAt)}.`}
+					{status.nextRunAt && (
+						<>
+							{" "}
+							Next run{" "}
+							<LocalTime format="shortDateTime" value={status.nextRunAt} />.
+						</>
+					)}
 				</AdminNotice>
 			) : (
 				!configError && (
@@ -71,7 +77,7 @@ function RunRow({ run }: { run: AutoScrapeRun }) {
 			<div className="flex flex-wrap items-center gap-2">
 				<Badge variant={jobStatusVariant(run.status)}>{run.status}</Badge>
 				<span className="text-foreground/50 tabular-nums">
-					{shortTime(run.createdAt)}
+					<LocalTime format="shortDateTime" value={run.createdAt} />
 				</span>
 				<span className="text-foreground/50">
 					{TRIGGER_LABELS[run.trigger ?? ""] ?? run.trigger}
