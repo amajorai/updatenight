@@ -17,6 +17,7 @@ import { Textarea } from "@updatenight/ui/components/textarea";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useId, useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import {
 	markReplyHandledAction,
 	type OutreachReply,
@@ -27,6 +28,13 @@ import {
 	REPLY_CATEGORY_LABELS,
 	REPLY_TEMPLATE_OPTIONS,
 } from "./outreach-format";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({
+	markReplyHandledAction,
+	previewReplyAction,
+	sendReplyAction,
+});
 
 const MAX_REPLY_CHARS = 5000;
 const URGENT = new Set(["angry", "legal", "opt-out", "where-from"]);
@@ -51,7 +59,7 @@ function ReplyComposer({
 		setBusy(true);
 		setError(null);
 		try {
-			const result = await previewReplyAction(reply.id, next);
+			const result = await guarded.previewReplyAction(reply.id, next);
 			if (result.ok) {
 				setSubject(result.subject ?? "");
 				setBody(result.body ?? "");
@@ -78,7 +86,7 @@ function ReplyComposer({
 		setBusy(true);
 		setError(null);
 		try {
-			const result = await sendReplyAction(reply.id, templateId, body);
+			const result = await guarded.sendReplyAction(reply.id, templateId, body);
 			if (result.ok) {
 				toast.success("Reply sent.");
 				await onChanged();
@@ -168,7 +176,7 @@ function ReplyRow({
 	const markHandled = async () => {
 		setBusy(true);
 		try {
-			const result = await markReplyHandledAction(reply.id);
+			const result = await guarded.markReplyHandledAction(reply.id);
 			if (result.ok) {
 				toast.success("Marked as handled.");
 				await onChanged();

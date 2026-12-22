@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-
+import { TwoStepHost } from "@/src/components/two-step/two-step-host";
 import { getServerSession } from "@/src/lib/auth-server";
 import { NO_INDEX } from "@/src/lib/site";
 
@@ -15,5 +15,10 @@ export default async function AccountLayout({
 	if (!session) {
 		redirect("/login?redirect=%2Faccount");
 	}
-	return <>{children}</>;
+	return (
+		<>
+			{children}
+			<TwoStepHost />
+		</>
+	);
 }

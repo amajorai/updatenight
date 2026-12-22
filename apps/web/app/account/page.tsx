@@ -1,8 +1,9 @@
+import type { TwoStepStatus } from "@updatenight/config/two-step";
 import type { Metadata } from "next";
-
 import { AccountClient, type UsageData } from "@/src/components/account-client";
 import { AlertSettings } from "@/src/components/alerts/alert-settings";
 import { EmailSettings } from "@/src/components/newsletter/email-settings";
+import { TwoStepSettings } from "@/src/components/two-step/two-step-settings";
 import { VerifyEmailPanel } from "@/src/components/verify-email";
 import { readMyAlerts } from "@/src/lib/alerts";
 import { isNotFoundError } from "@/src/lib/api-error";
@@ -32,6 +33,7 @@ export default async function AccountPage() {
 		tokenUsageResult,
 		newsletterResult,
 		alertsResult,
+		twoStepResult,
 	] = await Promise.allSettled([
 		serverFetch<{ tier: string }>("/api/billing/subscription"),
 		serverFetch<UsageData>("/api/billing/usage"),
@@ -43,6 +45,7 @@ export default async function AccountPage() {
 			? serverFetch<unknown>("/api/newsletter/me")
 			: Promise.resolve(null),
 		serverFetch<unknown>("/api/alerts/me"),
+		serverFetch<TwoStepStatus>("/api/two-step"),
 	]);
 
 	const user = {
@@ -98,6 +101,13 @@ export default async function AccountPage() {
 				</>
 			}
 			tokenUsage={tokenUsage}
+			twoStep={
+				<TwoStepSettings
+					initial={
+						twoStepResult.status === "fulfilled" ? twoStepResult.value : null
+					}
+				/>
+			}
 			usage={usage}
 			user={user}
 		/>

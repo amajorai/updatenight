@@ -14,9 +14,13 @@ import {
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import { disconnectTregAction, selectTregTeamAction } from "./actions";
 import type { SocialsStatus } from "./socials-types";
 import { TregSignIn } from "./treg-sign-in";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ disconnectTregAction, selectTregTeamAction });
 
 function TregSummary({
 	onChanged,
@@ -35,7 +39,7 @@ function TregSummary({
 		}
 		setBusy(true);
 		try {
-			const result = await selectTregTeamAction(team.slug, team.name);
+			const result = await guarded.selectTregTeamAction(team.slug, team.name);
 			if (result.ok) {
 				toast.success(`Posting as ${team.name}.`);
 				await onChanged();
@@ -60,7 +64,7 @@ function TregSummary({
 		}
 		setBusy(true);
 		try {
-			const result = await disconnectTregAction();
+			const result = await guarded.disconnectTregAction();
 			if (result.ok) {
 				toast.success("Signed out of Treg.");
 				await onChanged();

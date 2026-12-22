@@ -13,6 +13,7 @@ import {
 	unwrapItem,
 	unwrapList,
 } from "./deals-admin.ts";
+import { refusalInText } from "./two-step/refusal.ts";
 
 describe("admin API responses", () => {
 	it("names the failure by HTTP status", () => {
@@ -23,6 +24,18 @@ describe("admin API responses", () => {
 		);
 		expect(adminErrorMessage(new Error("boom"), "fallback")).toBe("fallback");
 		expect(adminErrorMessage(null, "fallback")).toBe("fallback");
+	});
+
+	it("passes on that the API wants a second step first", () => {
+		const text = adminErrorMessage(
+			{ digest: "TWO_STEP_CONFIRM;;app,recovery", status: 403 },
+			"x"
+		);
+		expect(text).not.toContain("admin account");
+		expect(refusalInText(text)).toMatchObject({
+			code: "TWO_STEP_CONFIRM",
+			methods: ["app", "recovery"],
+		});
 	});
 
 	it("accepts a bare array or the list under its key", () => {

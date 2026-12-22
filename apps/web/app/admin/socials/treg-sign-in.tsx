@@ -6,6 +6,7 @@ import { Input } from "@updatenight/ui/components/input";
 import { Label } from "@updatenight/ui/components/label";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import {
 	pollTregPairingAction,
 	saveTregTokenAction,
@@ -13,6 +14,14 @@ import {
 	startTregPairingAction,
 	verifyTregEmailAction,
 } from "./actions";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({
+	saveTregTokenAction,
+	startTregEmailAction,
+	startTregPairingAction,
+	verifyTregEmailAction,
+});
 
 const WAYS = [
 	{ id: "approve", label: "Approve on Treg" },
@@ -87,7 +96,7 @@ function ApproveOnTreg({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 		setBusy(true);
 		setError(null);
 		try {
-			const result = await startTregPairingAction();
+			const result = await guarded.startTregPairingAction();
 			if (result.ok) {
 				setPairing(result);
 				window.open(result.url, "_blank", "noopener,noreferrer");
@@ -154,7 +163,7 @@ function EmailCode({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 		setError(null);
 		try {
 			if (sent) {
-				const result = await verifyTregEmailAction(email, code);
+				const result = await guarded.verifyTregEmailAction(email, code);
 				if (result.ok) {
 					toast.success("Signed in to Treg.");
 					await onSignedIn();
@@ -162,7 +171,7 @@ function EmailCode({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 					setError(result.error ?? "That code did not work.");
 				}
 			} else {
-				const result = await startTregEmailAction(email);
+				const result = await guarded.startTregEmailAction(email);
 				if (result.ok) {
 					setSent(true);
 				} else {
@@ -242,7 +251,7 @@ function PasteKey({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
 		setBusy(true);
 		setError(null);
 		try {
-			const result = await saveTregTokenAction(token, team);
+			const result = await guarded.saveTregTokenAction(token, team);
 			if (result.ok) {
 				setToken("");
 				toast.success("Treg key saved.");

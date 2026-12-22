@@ -8,6 +8,7 @@ import {
 import { Button } from "@updatenight/ui/components/button";
 import { useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import { fetchOutreachAction, type OutreachLoad } from "./actions";
 import {
 	OutreachLog,
@@ -19,6 +20,9 @@ import { OutreachQueue } from "./outreach-queue";
 import { OutreachReplies } from "./outreach-replies";
 import { OutreachCaps, OutreachSending } from "./outreach-sending";
 
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ fetchOutreachAction });
+
 const TITLE = "Outreach";
 
 export function OutreachPage({ initial }: { initial: OutreachLoad }) {
@@ -26,7 +30,7 @@ export function OutreachPage({ initial }: { initial: OutreachLoad }) {
 	const [checking, setChecking] = useState(false);
 
 	const reload = async () => {
-		const fresh = await fetchOutreachAction();
+		const fresh = await guarded.fetchOutreachAction();
 		if (fresh.state === "ready") {
 			setLoad(fresh);
 		} else {

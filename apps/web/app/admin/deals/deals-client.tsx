@@ -40,7 +40,11 @@ import {
 	formatCountries,
 	publicDealPreviewHref,
 } from "@/src/lib/deals-admin";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import { bulkDealStatusAction, fetchAdminDealsAction } from "./actions";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ bulkDealStatusAction, fetchAdminDealsAction });
 
 type BulkAction = "publish" | DealRejectStatus;
 
@@ -302,7 +306,7 @@ export function AdminDealsClient({
 		}
 		setBulkBusy(true);
 		try {
-			const result = await bulkDealStatusAction(targets, action);
+			const result = await guarded.bulkDealStatusAction(targets, action);
 			const done = targets.filter((id) => !result.failed.includes(id));
 			const status = BULK_TARGET[action];
 			setDeals((current) =>
@@ -318,7 +322,7 @@ export function AdminDealsClient({
 					`${plural(result.failed.length, "deal")} could not be changed. Reloading the list.`
 				);
 				setDeals(
-					await fetchAdminDealsAction({
+					await guarded.fetchAdminDealsAction({
 						campaign: filters.campaign,
 						status: filters.status,
 					})

@@ -9,6 +9,7 @@ import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import {
 	type AdminMailLoad,
 	type AdminMailRow,
@@ -17,6 +18,13 @@ import {
 	saveAdminMailAction,
 } from "./actions";
 import { MailRowPanel } from "./mail-row";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({
+	fetchAdminMailAction,
+	removeAdminMailAction,
+	saveAdminMailAction,
+});
 
 export function AdminMailPage({ initial }: { initial: AdminMailLoad }) {
 	const [load, setLoad] = useState(initial);
@@ -27,7 +35,7 @@ export function AdminMailPage({ initial }: { initial: AdminMailLoad }) {
 	const { confirm, dialog: confirmDialog } = useConfirm();
 
 	const reload = async () => {
-		const fresh = await fetchAdminMailAction();
+		const fresh = await guarded.fetchAdminMailAction();
 		if (fresh.state === "ready") {
 			setLoad(fresh);
 		} else {
@@ -58,7 +66,11 @@ export function AdminMailPage({ initial }: { initial: AdminMailLoad }) {
 		setBusy(row.userId);
 		setError(row.userId, null);
 		try {
-			const result = await saveAdminMailAction(row.userId, handle, destination);
+			const result = await guarded.saveAdminMailAction(
+				row.userId,
+				handle,
+				destination
+			);
 			if (result.ok) {
 				setEditing(null);
 				toast.success("Address saved.");
@@ -87,7 +99,7 @@ export function AdminMailPage({ initial }: { initial: AdminMailLoad }) {
 		setBusy(row.userId);
 		setError(row.userId, null);
 		try {
-			const result = await removeAdminMailAction(row.userId);
+			const result = await guarded.removeAdminMailAction(row.userId);
 			if (result.ok) {
 				toast.success("Address removed.");
 				await reload();

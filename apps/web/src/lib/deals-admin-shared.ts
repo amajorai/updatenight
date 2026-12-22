@@ -12,6 +12,7 @@ import type {
 	DealStatus,
 	MerchantContact,
 } from "@updatenight/types";
+import { refusalOfError, refusalText } from "./two-step/refusal";
 
 // ---------------------------------------------------------------------------
 // Shared values
@@ -137,8 +138,14 @@ export function unwrapItem<T>(response: unknown, key: string): T | null {
 /**
  * A readable message for a failed admin call. serverFetch throws an
  * ApiError that carries only the HTTP status, so the status picks the text.
+ * When the API wants a second step first, the text says so, and the page asks
+ * for it (two-step/confirm.ts).
  */
 export function adminErrorMessage(error: unknown, fallback: string): string {
+	const refusal = refusalText(refusalOfError(error));
+	if (refusal) {
+		return refusal;
+	}
 	const status = (error as { status?: unknown } | null)?.status;
 	switch (status) {
 		case 400:

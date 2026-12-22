@@ -6,12 +6,28 @@ type Session = { user: { id: string; email: string; role?: string } } | null;
 
 let session: Session = null;
 let reads = 0;
+let twoStepReads = 0;
+let twoStep: () => Promise<{ state: string }> = () =>
+	Promise.resolve({ state: "ok" });
 
 mock.module("server-only", () => ({}));
 mock.module("@/src/lib/auth-server", () => ({
 	getServerSession: () => {
 		reads += 1;
 		return Promise.resolve(session);
+	},
+}));
+
+mock.module("@/src/lib/server-api", () => ({
+	serverFetch: (path: string) => {
+		expect(path).toBe("/api/two-step");
+		twoStepReads += 1;
+		return twoStep();
+	},
+}));
+mock.module("next/navigation", () => ({
+	redirect: (path: string) => {
+		throw new Error(`redirect ${path}`);
 	},
 }));
 
@@ -39,6 +55,32 @@ describe("isAdminViewer", () => {
 		reads = 0;
 		expect(await isAdminViewer()).toBe(true);
 		expect(reads).toBe(1);
+	});
+
+	it("sends an admin to the second step when one is needed", async () => {
+		session = signedIn("admin");
+		for (const state of ["setup", "confirm"]) {
+			twoStep = () => Promise.resolve({ state });
+			await expect(isAdminViewer()).rejects.toThrow(
+				"redirect /account/two-step?next=%2Fadmin"
+			);
+		}
+	});
+
+	it("lets an admin in during the notice and when the check fails", async () => {
+		session = signedIn("admin");
+		twoStep = () => Promise.resolve({ state: "notice" });
+		expect(await isAdminViewer()).toBe(true);
+		twoStep = () => Promise.reject(new Error("no answer"));
+		expect(await isAdminViewer()).toBe(true);
+	});
+
+	it("does not ask about the second step of an account without the role", async () => {
+		session = signedIn("editor");
+		twoStepReads = 0;
+		twoStep = () => Promise.resolve({ state: "setup" });
+		expect(await isAdminViewer()).toBe(false);
+		expect(twoStepReads).toBe(0);
 	});
 });
 

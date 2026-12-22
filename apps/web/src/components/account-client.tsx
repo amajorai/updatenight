@@ -124,6 +124,7 @@ export function AccountClient({
 	alerts = null,
 	newsletter = null,
 	tokenUsage = null,
+	twoStep = null,
 	user,
 	usage,
 }: {
@@ -133,6 +134,8 @@ export function AccountClient({
 	newsletter?: ReactNode;
 	/** Token usage sharing; null when the API could not say. */
 	tokenUsage?: MyUsage | null;
+	/** The Two-step sign-in panel. */
+	twoStep?: ReactNode;
 	user: UserData;
 	usage: UsageData | null;
 }) {
@@ -447,6 +450,8 @@ export function AccountClient({
 					)}
 				</section>
 			</div>
+
+			{twoStep}
 
 			<TimeZoneSettings />
 

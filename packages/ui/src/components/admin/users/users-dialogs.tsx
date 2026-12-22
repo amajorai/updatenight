@@ -15,6 +15,7 @@ import {
 	NativeSelect,
 	NativeSelectOption,
 } from "@updatenight/ui/components/native-select";
+import { Textarea } from "@updatenight/ui/components/textarea";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import {
 	type CreateUserInput,
@@ -22,7 +23,12 @@ import {
 	USER_ROLES,
 	type UserRow,
 } from "@updatenight/ui/lib/admin/users";
-import type { Dispatch, SetStateAction } from "react";
+import {
+	type Dispatch,
+	type FormEvent,
+	type SetStateAction,
+	useState,
+} from "react";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
@@ -121,6 +127,93 @@ export function DeleteUserDialog({
 					</Button>
 					<Button onClick={handleDelete} variant="destructive">
 						Delete
+					</Button>
+				</CredenzaFooter>
+			</CredenzaContent>
+		</Credenza>
+	);
+}
+
+/** The shortest and longest reason the API takes for a reset. */
+const RESET_REASON_MIN = 3;
+const RESET_REASON_MAX = 500;
+
+interface ResetTwoStepDialogProps {
+	/** Resolves to whether the reset worked; the dialog closes only then. */
+	handleReset: (user: UserRow, reason: string) => Promise<boolean>;
+	resetTarget: UserRow | null;
+	setResetTarget: Setter<UserRow | null>;
+}
+
+/** Takes the two-step sign-in off an account whose person lost their device. */
+export function ResetTwoStepDialog({
+	handleReset,
+	resetTarget,
+	setResetTarget,
+}: ResetTwoStepDialogProps) {
+	const [reason, setReason] = useState("");
+	const [busy, setBusy] = useState(false);
+	const given = reason.trim();
+
+	function close() {
+		setResetTarget(null);
+		setReason("");
+	}
+
+	async function submit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (!resetTarget || busy || given.length < RESET_REASON_MIN) {
+			return;
+		}
+		setBusy(true);
+		try {
+			if (await handleReset(resetTarget, given)) {
+				close();
+			}
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	return (
+		<Credenza
+			onOpenChange={(o) => !(o || busy) && close()}
+			open={!!resetTarget}
+		>
+			<CredenzaContent>
+				<CredenzaHeader>
+					<CredenzaTitle>Reset two-step sign-in</CredenzaTitle>
+					<CredenzaDescription>
+						{resetTarget?.email} loses their authenticator app, passkeys and
+						recovery codes, and is signed out everywhere. Check first that it is
+						really them who asks.
+					</CredenzaDescription>
+				</CredenzaHeader>
+				<form className="space-y-1" id="reset-two-step" onSubmit={submit}>
+					<Label htmlFor="reset-two-step-reason">Reason</Label>
+					<Textarea
+						id="reset-two-step-reason"
+						maxLength={RESET_REASON_MAX}
+						onChange={(e) => setReason(e.target.value)}
+						placeholder="Lost their phone, checked on a call"
+						required
+						value={reason}
+					/>
+					<p className="text-foreground/50 text-xs">
+						It is kept in the log with your name.
+					</p>
+				</form>
+				<CredenzaFooter>
+					<Button disabled={busy} onClick={close} variant="secondary">
+						Cancel
+					</Button>
+					<Button
+						disabled={busy || given.length < RESET_REASON_MIN}
+						form="reset-two-step"
+						type="submit"
+						variant="destructive"
+					>
+						Reset
 					</Button>
 				</CredenzaFooter>
 			</CredenzaContent>

@@ -6,10 +6,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminMobileNav } from "@/src/components/admin-sidebar";
 import { PageShell } from "@/src/components/page-shell";
+import { TwoStepHost } from "@/src/components/two-step/two-step-host";
+import { TwoStepNotice } from "@/src/components/two-step/two-step-notice";
 import { NO_INDEX } from "@/src/lib/site";
 import { canAccessAdmin } from "./access";
 import { WebAdminKitProvider } from "./admin-kit-provider";
-import { adminSession } from "./viewer";
+import { adminSession, passTwoStep } from "./viewer";
 
 export const metadata: Metadata = { title: "Admin", robots: NO_INDEX };
 
@@ -43,13 +45,19 @@ export default async function AdminLayout({
 		);
 	}
 
+	const twoStep = await passTwoStep();
+
 	return (
 		<div
 			className={`mx-auto flex min-h-full w-full max-w-[1240px] flex-1 flex-col px-4 pt-5 pb-16 sm:px-8 sm:pt-10 lg:px-12 ${ADMIN_ROOT_CLASS}`}
 			data-admin-root=""
 		>
 			<AdminMobileNav />
+			{twoStep?.state === "notice" && (
+				<TwoStepNotice enforceAt={twoStep.enforceAt} />
+			)}
 			<WebAdminKitProvider>{children}</WebAdminKitProvider>
+			<TwoStepHost />
 		</div>
 	);
 }

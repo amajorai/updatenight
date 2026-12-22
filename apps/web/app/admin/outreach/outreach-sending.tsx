@@ -12,12 +12,16 @@ import { Label } from "@updatenight/ui/components/label";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import {
 	type OutreachView,
 	resumeOutreachAction,
 	setKillSwitchAction,
 } from "./actions";
 import { plural } from "./outreach-format";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ resumeOutreachAction, setKillSwitchAction });
 
 const RAMP_STEPS = 4;
 
@@ -71,7 +75,7 @@ function ResumeForm({ onChanged }: { onChanged: () => Promise<void> }) {
 		setBusy(true);
 		setError(null);
 		try {
-			const result = await resumeOutreachAction(note);
+			const result = await guarded.resumeOutreachAction(note);
 			if (result.ok) {
 				setNote("");
 				toast.success("Sending resumed.");
@@ -139,7 +143,7 @@ export function OutreachSending({
 		}
 		setBusy(true);
 		try {
-			const result = await setKillSwitchAction(engaged);
+			const result = await guarded.setKillSwitchAction(engaged);
 			if (result.ok) {
 				toast.success(
 					engaged ? "Kill switch on. Nothing is sent." : "Kill switch off."

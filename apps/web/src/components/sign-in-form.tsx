@@ -3,6 +3,7 @@
 import { SignInFormView } from "@updatenight/ui/components/sign-in-form-view";
 import { emailAuthCallbacks } from "@updatenight/ui/lib/email-auth-callbacks";
 import { sonnerNotifier } from "@updatenight/ui/lib/sonner-notifier";
+import { useState } from "react";
 import { authPageHref, useAuthPage } from "@/src/hooks/use-auth-page";
 import { useSignInProvider } from "@/src/hooks/use-sign-in-provider";
 import { authClient } from "@/src/lib/auth-client";
@@ -16,6 +17,7 @@ import { BarePageHeader } from "./bare-page-header";
 import { GitHubSignInButton } from "./github-sign-in-button";
 import { ConnectionNotice } from "./offline/offline-indicator";
 import { useTurnstile } from "./turnstile-widget";
+import { SignInSecondStep } from "./two-step/sign-in-second-step";
 
 /** Web login form: shared view, Better Auth calls, offline guard, GitHub sign in. */
 export default function SignInForm() {
@@ -25,6 +27,27 @@ export default function SignInForm() {
 	const github = useSignInProvider("github");
 	// Cloudflare Turnstile; nothing in a build without a site key.
 	const captcha = useTurnstile();
+	// The password was right and the account has an authenticator app.
+	const [secondStep, setSecondStep] = useState(false);
+	const callbacks = emailAuthCallbacks({
+		// What was kept for offline use belongs to the visitor before.
+		beforeRedirect: purgeUserData,
+		describeError: (error) => authRequestError(error, "Unable to sign in"),
+		notify: sonnerNotifier,
+		// From the dialog, Back after signing in does not reopen it.
+		replace: inDialog,
+		returnPath,
+		successMessage: "Sign in successful",
+	});
+
+	if (secondStep) {
+		return (
+			<SignInSecondStep
+				onRestart={() => setSecondStep(false)}
+				onSignedIn={callbacks.onSuccess}
+			/>
+		);
+	}
 
 	return (
 		<SignInFormView
@@ -64,17 +87,6 @@ export default function SignInForm() {
 					sonnerNotifier.error(blocked);
 					return;
 				}
-				const callbacks = emailAuthCallbacks({
-					// What was kept for offline use belongs to the visitor before.
-					beforeRedirect: purgeUserData,
-					describeError: (error) =>
-						authRequestError(error, "Unable to sign in"),
-					notify: sonnerNotifier,
-					// From the dialog, Back after signing in does not reopen it.
-					replace: inDialog,
-					returnPath,
-					successMessage: "Sign in successful",
-				});
 				return authClient.signIn.email(value, {
 					...captchaFetchOptions(captcha.token()),
 					...callbacks,
@@ -82,6 +94,13 @@ export default function SignInForm() {
 						// A token works once: the next try needs a new check.
 						captcha.reset();
 						callbacks.onError(context);
+					},
+					onSuccess: async ({ data }) => {
+						if (data?.twoFactorRedirect) {
+							setSecondStep(true);
+							return;
+						}
+						await callbacks.onSuccess();
 					},
 				});
 			}}

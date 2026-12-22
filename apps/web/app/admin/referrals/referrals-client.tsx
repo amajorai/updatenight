@@ -22,6 +22,7 @@ import {
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import {
 	type AdminReferralList,
 	type AdminReferralRow,
@@ -29,6 +30,13 @@ import {
 	fetchAdminReferralsAction,
 	rejectReferralAction,
 } from "./actions";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({
+	approveReferralAction,
+	fetchAdminReferralsAction,
+	rejectReferralAction,
+});
 
 const STATUS_COLORS: Record<ReferralStatus, string> = {
 	pending: "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400",
@@ -100,7 +108,7 @@ export function AdminReferralsList({
 	const { confirm, dialog: confirmDialog } = useConfirm();
 
 	const load = async (next: Filter) => {
-		const fresh = await fetchAdminReferralsAction(
+		const fresh = await guarded.fetchAdminReferralsAction(
 			next === "all" ? undefined : next
 		);
 		if (fresh.loaded) {
@@ -149,7 +157,7 @@ export function AdminReferralsList({
 		}
 		await run(
 			row,
-			() => approveReferralAction(row.id, byHand),
+			() => guarded.approveReferralAction(row.id, byHand),
 			byHand ? "Marked as granted." : "Free month granted."
 		);
 	};
@@ -165,7 +173,11 @@ export function AdminReferralsList({
 		if (!confirmed) {
 			return;
 		}
-		await run(row, () => rejectReferralAction(row.id), "Referral rejected.");
+		await run(
+			row,
+			() => guarded.rejectReferralAction(row.id),
+			"Referral rejected."
+		);
 	};
 
 	const now = Date.now();

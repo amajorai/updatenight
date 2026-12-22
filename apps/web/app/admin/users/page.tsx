@@ -7,6 +7,8 @@ import {
 import type { ImpersonationSource } from "@updatenight/ui/hooks/admin/use-impersonation";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/src/lib/auth-client";
+import { TwoStepError } from "@/src/lib/two-step/api";
+import { confirmed, guardActions } from "@/src/lib/two-step/confirm";
 import {
 	banUserAction,
 	bulkDeleteUsersAction,
@@ -15,13 +17,14 @@ import {
 	fetchUsersAction,
 	listSessionsAction,
 	removeUserAction,
+	resetTwoStepAction,
 	revokeAllSessionsAction,
 	revokeSessionAction,
 	setRoleAction,
 	unbanUserAction,
 } from "./actions";
 
-const usersApi: UsersApi = {
+const usersApi = guardActions<UsersApi>({
 	ban: banUserAction,
 	bulkDelete: bulkDeleteUsersAction,
 	bulkUnban: bulkUnbanUsersAction,
@@ -30,11 +33,21 @@ const usersApi: UsersApi = {
 	fetchAll: fetchUsersAction,
 	listSessions: listSessionsAction,
 	remove: removeUserAction,
+	resetTwoStep: resetTwoStepAction,
 	revokeAllSessions: revokeAllSessionsAction,
 	revokeSession: revokeSessionAction,
 	setRole: setRoleAction,
 	unban: unbanUserAction,
-};
+});
+
+/** The auth client hands its errors back, and `confirmed` wants them thrown. */
+async function impersonate(userId: string) {
+	const { data, error } = await authClient.admin.impersonateUser({ userId });
+	if (error) {
+		throw new TwoStepError(error);
+	}
+	return data;
+}
 
 function useImpersonationSource(): ImpersonationSource {
 	const router = useRouter();
@@ -42,7 +55,7 @@ function useImpersonationSource(): ImpersonationSource {
 	return {
 		// biome-ignore lint/suspicious/noExplicitAny: better-auth session extended type
 		active: Boolean((data?.session as any)?.impersonatedBy),
-		impersonate: (userId) => authClient.admin.impersonateUser({ userId }),
+		impersonate: (userId) => confirmed(() => impersonate(userId)),
 		refreshSession: async () => {
 			await refetch();
 			router.refresh();

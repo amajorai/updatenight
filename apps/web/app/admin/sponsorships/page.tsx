@@ -1,11 +1,7 @@
-import { SponsorshipsView } from "@updatenight/ui/components/admin/sponsorships/sponsorships-view";
 import type { Metadata } from "next";
 import { isAdminViewer } from "../viewer";
-import {
-	bulkApproveSponsorshipsAction,
-	bulkCancelSponsorshipsAction,
-	fetchAdminSponsorshipsAction,
-} from "./actions";
+import { fetchAdminSponsorshipsAction } from "./actions";
+import { SponsorshipsClient } from "./sponsorships-client";
 
 export const metadata: Metadata = { title: "Admin - Sponsorships" };
 
@@ -15,14 +11,5 @@ export default async function AdminSponsorshipsPage() {
 		return null;
 	}
 	const items = await fetchAdminSponsorshipsAction();
-	return (
-		<SponsorshipsView
-			api={{
-				bulkApprove: bulkApproveSponsorshipsAction,
-				bulkCancel: bulkCancelSponsorshipsAction,
-				fetchAll: fetchAdminSponsorshipsAction,
-			}}
-			items={items}
-		/>
-	);
+	return <SponsorshipsClient items={items} />;
 }

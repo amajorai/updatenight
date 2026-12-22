@@ -362,6 +362,7 @@ describe("admin server actions", () => {
 		await users.revokeSessionAction("session-token-1");
 		await users.bulkDeleteUsersAction(["user-3", "user-4"]);
 		await users.bulkUnbanUsersAction(["user-5", "user-6"]);
+		await users.resetTwoStepAction("user/1", "Lost their phone");
 
 		expect(api.methods()).toEqual([
 			["/api/admin/users?q=a%2Bb%40example.test", "GET"],
@@ -375,11 +376,13 @@ describe("admin server actions", () => {
 			["/api/admin/users/_/sessions/session-token-1", "DELETE"],
 			["/api/admin/users/bulk-delete", "POST"],
 			["/api/admin/users/bulk-unban", "POST"],
+			["/api/admin/two-step/user%2F1/reset", "POST"],
 		]);
 		expect(api.body(1)).toEqual(user);
 		expect(api.body(2)).toEqual({ role: "editor" });
 		expect(api.body(3)).toEqual({ reason: "spam", expiresInDays: 7 });
 		expect(api.body(9)).toEqual({ ids: ["user-3", "user-4"] });
+		expect(api.body(11)).toEqual({ reason: "Lost their phone" });
 	});
 
 	it("routes scrape imports, triggers, status, cleanup, text paste, and job polling", async () => {

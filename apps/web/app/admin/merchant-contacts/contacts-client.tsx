@@ -25,7 +25,11 @@ import {
 	type ContactFilter,
 	filterContacts,
 } from "@/src/lib/deals-admin";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import { optOutMerchantContactAction } from "./actions";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ optOutMerchantContactAction });
 
 const FILTER_OPTIONS: readonly { label: string; value: ContactFilter }[] = [
 	{ value: "all", label: "All contacts" },
@@ -111,7 +115,7 @@ export function MerchantContactsClient({
 		}
 		setBusyId(contact._id);
 		try {
-			const result = await optOutMerchantContactAction(contact._id);
+			const result = await guarded.optOutMerchantContactAction(contact._id);
 			if (!result.ok) {
 				toast.error(result.error ?? "Could not opt out the contact.");
 				return;

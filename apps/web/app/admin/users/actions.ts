@@ -1,5 +1,12 @@
 "use server";
 
+import { apiErrorText } from "@/src/lib/api-error";
+import {
+	type ActionResult,
+	errorMessage,
+	runAction,
+	sendJson,
+} from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
 
 interface UserRow {
@@ -88,6 +95,23 @@ export async function revokeAllSessionsAction(
 		method: "POST",
 	});
 	return { ok: true };
+}
+
+/** Takes every two-step method off an account; the API keeps the reason. */
+export async function resetTwoStepAction(
+	userId: string,
+	reason: string
+): Promise<ActionResult> {
+	return await runAction(
+		"Failed to reset two-step sign-in",
+		() =>
+			sendJson(
+				`/api/admin/two-step/${encodeURIComponent(userId)}/reset`,
+				"POST",
+				{ reason }
+			),
+		(error, fallback) => apiErrorText(error) ?? errorMessage(error, fallback)
+	);
 }
 
 export async function removeUserAction(

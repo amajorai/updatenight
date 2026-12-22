@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 import { ApiError } from "../../src/lib/api-error";
+import { refusalInText } from "../../src/lib/two-step/refusal";
 import { fakeServerFetch } from "../../src/testing/fake-server-fetch";
 
 /** One queued answer of the mocked serverFetch: a value or an HTTP error. */
-type Answer = { error: { status: number } } | { value: unknown };
+type Answer =
+	| { error: { digest?: string; status: number } }
+	| { value: unknown };
 
 const api = fakeServerFetch();
 let answers: Answer[] = [];
@@ -11,9 +14,11 @@ let answers: Answer[] = [];
 /** Answers each request with the next queued answer, {} once they run out. */
 function nextQueuedAnswer(path: string): unknown {
 	const answer = answers.shift() ?? { value: {} };
-	return "error" in answer
-		? new ApiError(answer.error.status, path)
-		: answer.value;
+	if (!("error" in answer)) {
+		return answer.value;
+	}
+	const { digest, status } = answer.error;
+	return Object.assign(new ApiError(status, path), digest && { digest });
 }
 
 mock.module("@/src/lib/server-api", () => ({ serverFetch: api.serverFetch }));
@@ -121,6 +126,20 @@ describe("deal changes", () => {
 		const result = await deals.bulkDealStatusAction(["d1"], "publish");
 		expect(result).toEqual({ failed: [], ok: true });
 		expect(api.body(0)).toEqual({ status: "published" });
+	});
+
+	it("says when a bulk change needs a second step first", async () => {
+		const digest = "TWO_STEP_CONFIRM;;passkey";
+		answers = [
+			{ error: { digest, status: 403 } },
+			{ error: { digest, status: 403 } },
+		];
+		const result = await deals.bulkDealStatusAction(["d1", "d2"], "publish");
+		expect(result).toMatchObject({ failed: ["d1", "d2"], ok: false });
+		expect(refusalInText(result.error)).toMatchObject({
+			code: "TWO_STEP_CONFIRM",
+			methods: ["passkey"],
+		});
 	});
 
 	it("names a conflict when an edit is refused", async () => {

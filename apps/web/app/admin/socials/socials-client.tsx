@@ -8,11 +8,15 @@ import {
 import { Button } from "@updatenight/ui/components/button";
 import { useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import { fetchAdminSocialsAction } from "./actions";
 import { SocialAccounts } from "./socials-accounts";
 import { SocialPostForm, SocialPosts } from "./socials-post";
 import type { SocialPost, SocialsLoad } from "./socials-types";
 import { TregConnect } from "./treg-connect";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ fetchAdminSocialsAction });
 
 const TITLE = "Socials";
 
@@ -21,7 +25,7 @@ export function AdminSocialsPage({ initial }: { initial: SocialsLoad }) {
 	const [checking, setChecking] = useState(false);
 
 	const reload = async (): Promise<void> => {
-		const fresh = await fetchAdminSocialsAction();
+		const fresh = await guarded.fetchAdminSocialsAction();
 		if (fresh.state === "ready") {
 			setLoad(fresh);
 		} else {

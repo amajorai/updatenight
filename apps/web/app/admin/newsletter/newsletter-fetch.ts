@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { refusalText } from "@/src/lib/two-step/refusal";
 import { statusMessage } from "./refusal-words";
 
 /**
@@ -32,6 +33,10 @@ export async function refusalMessage(response: Response): Promise<string> {
 	if (response.status < SERVER_FAILURE || response.status === UNAVAILABLE) {
 		try {
 			const body = (await response.json()) as { error?: unknown };
+			const refusal = refusalText(body);
+			if (refusal) {
+				return refusal;
+			}
 			if (typeof body.error === "string" && body.error.trim() !== "") {
 				return body.error;
 			}

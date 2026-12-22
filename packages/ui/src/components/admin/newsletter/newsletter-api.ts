@@ -56,8 +56,8 @@ export interface ImportWriteResult extends NewsletterWriteResult {
 }
 
 export interface NewsletterApi {
-	/** Where the browser downloads the CSV of every reader. */
-	csvHref: string;
+	/** Saves the CSV of every reader as a file. */
+	downloadCsv: () => Promise<NewsletterWriteResult>;
 	editIssue: (
 		id: string,
 		patch: IssueTextPatch

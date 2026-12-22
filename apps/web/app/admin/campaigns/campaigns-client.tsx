@@ -39,12 +39,20 @@ import {
 	slugify,
 	validateCampaignForm,
 } from "@/src/lib/deals-admin";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import {
 	createCampaignAction,
 	fetchAdminCampaignsAction,
 	updateCampaignAction,
 } from "./actions";
 import { CountryPicker, FieldError, KindPicker } from "./deal-pickers";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({
+	createCampaignAction,
+	fetchAdminCampaignsAction,
+	updateCampaignAction,
+});
 
 const STATUS_CLASS: Record<CampaignStatus, string> = {
 	upcoming: "bg-foreground/5 text-foreground/60",
@@ -330,13 +338,13 @@ export function AdminCampaignsClient({
 		setError(null);
 		try {
 			const response = editing
-				? await updateCampaignAction(editing._id, result.value)
-				: await createCampaignAction(result.value);
+				? await guarded.updateCampaignAction(editing._id, result.value)
+				: await guarded.createCampaignAction(result.value);
 			if (!response.ok) {
 				setError(response.error ?? "Could not save the campaign.");
 				return;
 			}
-			setCampaigns(await fetchAdminCampaignsAction());
+			setCampaigns(await guarded.fetchAdminCampaignsAction());
 			toast.success(editing ? "Campaign updated" : "Campaign created");
 			closeEditor();
 		} finally {

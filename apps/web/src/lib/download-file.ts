@@ -30,7 +30,8 @@ export function startNativeDownload(url: string, filename: string) {
 	clickLink(url, filename);
 }
 
-function saveBlob(blob: Blob, filename: string) {
+/** Saves what the page already holds as a file. */
+export function saveBlob(blob: Blob, filename: string) {
 	const href = URL.createObjectURL(blob);
 	clickLink(href, filename);
 	setTimeout(() => URL.revokeObjectURL(href), REVOKE_AFTER_MS);

@@ -14,6 +14,7 @@ import { Textarea } from "@updatenight/ui/components/textarea";
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { type FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import { postToSocialsAction } from "./actions";
 import {
 	PLATFORM_INFO,
@@ -21,6 +22,9 @@ import {
 	type SocialPost,
 	shortestLimit,
 } from "./socials-types";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ postToSocialsAction });
 
 // The words being written stay through Back, Forward and a reload of the tab.
 const DRAFT_KEY = "un:admin-socials-draft";
@@ -108,7 +112,7 @@ export function SocialPostForm({
 		setBusy(true);
 		setError(null);
 		try {
-			const answer = await postToSocialsAction({
+			const answer = await guarded.postToSocialsAction({
 				text,
 				accountIds: targets.map((account) => account.id),
 				linkUrl,

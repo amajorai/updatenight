@@ -19,6 +19,7 @@ import {
 	sendJson,
 } from "@/src/lib/server-action";
 import { serverFetch } from "@/src/lib/server-api";
+import { refusalOfError, refusalText } from "@/src/lib/two-step/refusal";
 
 type DealPatchBody =
 	| DealEditPatch
@@ -101,12 +102,13 @@ export async function updateDealAction(
 
 /**
  * Publishes or rejects each deal with its own PATCH (the contract has no
- * bulk route). Returns the ids that failed, so the list can show them.
+ * bulk route). Returns the ids that failed, so the list can show them, and
+ * the refusal when the API wants a second step first.
  */
 export async function bulkDealStatusAction(
 	ids: string[],
 	action: "publish" | DealRejectStatus
-): Promise<{ failed: string[]; ok: boolean }> {
+): Promise<{ error?: string; failed: string[]; ok: boolean }> {
 	const body =
 		action === "publish" ? publishDealPatch() : rejectDealPatch(action);
 	const results = await Promise.allSettled(
@@ -115,5 +117,16 @@ export async function bulkDealStatusAction(
 	const failed = ids.filter(
 		(_, index) => results[index]?.status === "rejected"
 	);
-	return { failed, ok: failed.length === 0 };
+	const refusal = results
+		.map((result) =>
+			result.status === "rejected"
+				? refusalText(refusalOfError(result.reason))
+				: null
+		)
+		.find((text) => text !== null);
+	return {
+		...(refusal && { error: refusal }),
+		failed,
+		ok: failed.length === 0,
+	};
 }

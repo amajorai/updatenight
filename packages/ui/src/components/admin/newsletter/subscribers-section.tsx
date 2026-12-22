@@ -10,7 +10,7 @@ import {
 	AdminNotice,
 	AdminSection,
 } from "@updatenight/ui/components/admin/admin-page";
-import { Button, buttonVariants } from "@updatenight/ui/components/button";
+import { Button } from "@updatenight/ui/components/button";
 import { useConfirm } from "@updatenight/ui/components/confirm-dialog";
 import { Input } from "@updatenight/ui/components/input";
 import {
@@ -50,6 +50,8 @@ import {
 } from "./newsletter-parts";
 
 const REMOVABLE: readonly SubscriberStatus[] = ["pending", "active"];
+/** The name of the running download in `busy`; readers have their ids. */
+const CSV = "csv";
 /** Short pages keep the import below in reach, on a phone too. */
 const PAGE_SIZE = 25;
 
@@ -271,13 +273,19 @@ export function SubscribersSection({ api }: { api: NewsletterApi }) {
 	return (
 		<AdminSection
 			action={
-				<a
-					className={buttonVariants({ size: "sm", variant: "secondary" })}
-					download
-					href={api.csvHref}
+				<Button
+					disabled={busy === CSV}
+					onClick={() =>
+						run(CSV, api.downloadCsv, {
+							failure: "The list could not be downloaded",
+							success: "List downloaded",
+						})
+					}
+					size="sm"
+					variant="secondary"
 				>
 					Download CSV
-				</a>
+				</Button>
 			}
 			description="Readers newest first. Removing one unsubscribes the address; nobody can be added or brought back by hand."
 			title="Subscribers"

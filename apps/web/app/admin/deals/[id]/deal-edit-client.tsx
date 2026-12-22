@@ -33,8 +33,12 @@ import {
 	publicDealPreviewHref,
 	validateDealForm,
 } from "@/src/lib/deals-admin";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import { CountryPicker, FieldError } from "../../campaigns/deal-pickers";
 import { bulkDealStatusAction, updateDealAction } from "../actions";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ bulkDealStatusAction, updateDealAction });
 
 const LINK_CLASS =
 	"inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:underline";
@@ -148,7 +152,7 @@ export function DealEditClient({
 		setError(null);
 		setSaving(true);
 		try {
-			const response = await updateDealAction(deal._id, result.value);
+			const response = await guarded.updateDealAction(deal._id, result.value);
 			if (!response.ok) {
 				setError(response.error ?? "Could not save the deal.");
 				return;
@@ -167,7 +171,7 @@ export function DealEditClient({
 		setSaving(true);
 		setError(null);
 		try {
-			const result = await bulkDealStatusAction([deal._id], status);
+			const result = await guarded.bulkDealStatusAction([deal._id], status);
 			if (!result.ok) {
 				setError("Could not reject the deal. Try again.");
 				return;

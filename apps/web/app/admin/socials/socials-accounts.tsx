@@ -14,6 +14,7 @@ import {
 } from "@updatenight/ui/components/native-select";
 import { useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import { type AccountDraft, AccountForm } from "./account-form";
 import {
 	type AccountInput,
@@ -30,6 +31,13 @@ import {
 	type SocialsStatus,
 } from "./socials-types";
 
+// The API may ask for a second step before it does these.
+const guarded = guardActions({
+	removeSocialAccountAction,
+	saveSocialAccountAction,
+	startSocialLinkAction,
+});
+
 /** Lets Treg post to one more account: Treg's own sign-in opens in a tab. */
 function LinkOnTreg({ onLinked }: { onLinked: () => Promise<void> }) {
 	const [platform, setPlatform] = useState<SocialPlatform>("x");
@@ -39,7 +47,7 @@ function LinkOnTreg({ onLinked }: { onLinked: () => Promise<void> }) {
 	const start = async () => {
 		setBusy(true);
 		try {
-			const result = await startSocialLinkAction(platform);
+			const result = await guarded.startSocialLinkAction(platform);
 			if (result.ok) {
 				window.open(result.url, "_blank", "noopener,noreferrer");
 				setOpened(true);
@@ -162,7 +170,7 @@ export function SocialAccounts({
 		setBusy(accountId ?? "new");
 		setError(null);
 		try {
-			const result = await saveSocialAccountAction(input, accountId);
+			const result = await guarded.saveSocialAccountAction(input, accountId);
 			if (result.ok) {
 				setDraft(null);
 				toast.success("Account saved.");
@@ -179,7 +187,7 @@ export function SocialAccounts({
 		const { id, ...rest } = account;
 		setBusy(id);
 		try {
-			const result = await saveSocialAccountAction(
+			const result = await guarded.saveSocialAccountAction(
 				{ ...rest, enabled: !account.enabled },
 				id
 			);
@@ -206,7 +214,7 @@ export function SocialAccounts({
 		}
 		setBusy(account.id);
 		try {
-			const result = await removeSocialAccountAction(account.id);
+			const result = await guarded.removeSocialAccountAction(account.id);
 			if (result.ok) {
 				toast.success("Account removed.");
 				await onChanged();

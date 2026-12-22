@@ -13,6 +13,7 @@ import { LocalTime, useTimeZone } from "@updatenight/ui/components/time-zone";
 import { CalendarPlus, Pencil, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import {
 	type AdminEventRow,
 	createAdminEventAction,
@@ -26,6 +27,13 @@ import {
 	eventInput,
 	eventToForm,
 } from "./events-helpers";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({
+	createAdminEventAction,
+	fetchAdminEventsAction,
+	updateAdminEventAction,
+});
 
 export function AdminEventsClient({
 	initialEvents,
@@ -47,7 +55,7 @@ export function AdminEventsClient({
 	}
 
 	async function refreshEvents() {
-		setEvents(await fetchAdminEventsAction());
+		setEvents(await guarded.fetchAdminEventsAction());
 	}
 
 	async function submitEvent(values: EventFormValues, formZone: string) {
@@ -60,11 +68,11 @@ export function AdminEventsClient({
 		setSaving(true);
 		try {
 			const result = editingEvent
-				? await updateAdminEventAction(editingEvent.id, {
+				? await guarded.updateAdminEventAction(editingEvent.id, {
 						...data,
 						registrationUrl: values.registrationUrl.trim() || "",
 					})
-				: await createAdminEventAction(data);
+				: await guarded.createAdminEventAction(data);
 			if (!result.ok) {
 				setError(result.error ?? "Could not save the event.");
 				return;
@@ -80,7 +88,7 @@ export function AdminEventsClient({
 	async function toggleStatus(event: AdminEventRow) {
 		setBusyEventId(event.id);
 		const status = event.status === "published" ? "cancelled" : "published";
-		const result = await updateAdminEventAction(event.id, { status });
+		const result = await guarded.updateAdminEventAction(event.id, { status });
 		if (!result.ok) {
 			toast.error(result.error ?? "Could not update event");
 			setBusyEventId(null);

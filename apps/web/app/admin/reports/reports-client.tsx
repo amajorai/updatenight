@@ -13,6 +13,7 @@ import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useState } from "react";
 import { toast } from "sonner";
 import { entryHref } from "@/src/lib/catalog-entry";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import type {
 	ReportAction,
 	ReportGroupRow,
@@ -20,6 +21,9 @@ import type {
 	ReportTargetType,
 } from "./actions";
 import { fetchReportsAction, resolveReportAction } from "./actions";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ fetchReportsAction, resolveReportAction });
 
 const REPORTS_QUERY_KEY = ["admin", "reports"] as const;
 
@@ -193,7 +197,7 @@ export function ReportsList({ items }: { items: ReportGroupRow[] }) {
 
 	const { data = [], isPending } = useQuery({
 		queryKey,
-		queryFn: () => fetchReportsAction(status),
+		queryFn: () => guarded.fetchReportsAction(status),
 		initialData: status === "open" ? items : undefined,
 	});
 
@@ -203,7 +207,7 @@ export function ReportsList({ items }: { items: ReportGroupRow[] }) {
 		queryClient.setQueryData<ReportGroupRow[]>(queryKey, (prev) =>
 			(prev ?? []).filter((other) => !sameTarget(other))
 		);
-		const result = await resolveReportAction(
+		const result = await guarded.resolveReportAction(
 			row.targetType,
 			row.targetId,
 			action

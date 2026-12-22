@@ -11,6 +11,7 @@ import { Label } from "@updatenight/ui/components/label";
 import { Textarea } from "@updatenight/ui/components/textarea";
 import { type ChangeEvent, type FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import {
 	importOutreachAction,
 	type OutreachImportResult,
@@ -19,6 +20,9 @@ import {
 	startFinderAction,
 } from "./actions";
 import { plural, SEGMENT_LABELS } from "./outreach-format";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ importOutreachAction, startFinderAction });
 
 const MAX_CSV_CHARS = 400_000;
 const SHOWN_IMPORT_ROWS = 20;
@@ -88,7 +92,7 @@ function ImportForm({ onChanged }: { onChanged: () => Promise<void> }) {
 		setError(null);
 		setReport(null);
 		try {
-			const result = await importOutreachAction(csv);
+			const result = await guarded.importOutreachAction(csv);
 			if (result.ok) {
 				setReport(result);
 				setCsv("");
@@ -173,7 +177,7 @@ export function OutreachQueue({
 	const startFinder = async () => {
 		setStarting(true);
 		try {
-			const result = await startFinderAction();
+			const result = await guarded.startFinderAction();
 			if (result.ok) {
 				toast.success("The finder started. Its result shows in the log.");
 				await onChanged();

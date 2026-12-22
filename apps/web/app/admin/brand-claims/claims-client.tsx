@@ -17,12 +17,20 @@ import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { useDataGrid } from "@updatenight/ui/hooks/data-grid/use-data-grid";
 import { useCallback } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import type { BrandClaimRow } from "./actions";
 import {
 	approveClaimAction,
 	fetchBrandClaimsAction,
 	rejectClaimAction,
 } from "./actions";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({
+	approveClaimAction,
+	fetchBrandClaimsAction,
+	rejectClaimAction,
+});
 
 const CLAIMS_QUERY_KEY = ["admin", "brand-claims"] as const;
 
@@ -114,7 +122,7 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 
 	const { data = [] } = useQuery({
 		queryKey: CLAIMS_QUERY_KEY,
-		queryFn: fetchBrandClaimsAction,
+		queryFn: guarded.fetchBrandClaimsAction,
 		initialData: items,
 	});
 
@@ -156,7 +164,7 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 											c._id === row._id ? { ...c, status: "approved" } : c
 										)
 									);
-									const result = await approveClaimAction(row._id);
+									const result = await guarded.approveClaimAction(row._id);
 									if (!result.ok) {
 										invalidate();
 										toast.error(result.error ?? "Approve failed.");
@@ -174,7 +182,7 @@ export function BrandClaimsList({ items }: { items: BrandClaimRow[] }) {
 											c._id === row._id ? { ...c, status: "rejected" } : c
 										)
 									);
-									const result = await rejectClaimAction(row._id);
+									const result = await guarded.rejectClaimAction(row._id);
 									if (!result.ok) {
 										invalidate();
 										toast.error(result.error ?? "Reject failed.");

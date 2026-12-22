@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { refusalText } from "../two-step/refusal";
 
 export interface ApiAnswer {
 	/** The parsed JSON body, or null when there was none. */
@@ -39,6 +40,11 @@ export async function referralApi(
 
 /** The `error` text of an API answer, when it has one. */
 export function apiErrorText(body: unknown): string | null {
+	// Never cut: the page reads from it which second step to ask for.
+	const refusal = refusalText(body);
+	if (refusal) {
+		return refusal;
+	}
 	if (body && typeof body === "object" && "error" in body) {
 		const { error } = body as { error: unknown };
 		return typeof error === "string" && error ? error.slice(0, 300) : null;

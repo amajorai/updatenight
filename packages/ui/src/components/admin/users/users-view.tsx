@@ -11,6 +11,7 @@ import {
 	BanUserDialog,
 	CreateUserDialog,
 	DeleteUserDialog,
+	ResetTwoStepDialog,
 	SessionsDialog,
 } from "@updatenight/ui/components/admin/users/users-dialogs";
 import {
@@ -63,6 +64,8 @@ export interface UsersApi {
 	fetchAll: (search?: string) => Promise<UserRow[]>;
 	listSessions: (userId: string) => Promise<SessionRow[]>;
 	remove: (userId: string) => Promise<unknown>;
+	/** Left out by an app that has no two-step sign-in. */
+	resetTwoStep?: (userId: string, reason: string) => Promise<unknown>;
 	revokeAllSessions: (userId: string) => Promise<unknown>;
 	revokeSession: (token: string) => Promise<unknown>;
 	setRole: (userId: string, role: string) => Promise<unknown>;
@@ -101,6 +104,7 @@ export function UsersView({
 	const [banReason, setBanReason] = useState("");
 	const [banDays, setBanDays] = useState("");
 	const [deleteTarget, setDeleteTarget] = useState<UserRow | null>(null);
+	const [resetTarget, setResetTarget] = useState<UserRow | null>(null);
 	const [createOpen, setCreateOpen] = useState(false);
 	const [createForm, setCreateForm] =
 		useState<CreateUserInput>(EMPTY_CREATE_USER);
@@ -122,10 +126,18 @@ export function UsersView({
 			});
 			users.replace(newData);
 			if (roleChanges.length > 0) {
-				await Promise.all(
-					roleChanges.map((row) => api.setRole(row.id, row.role))
+				const failure = "Failed to set role";
+				const results = await Promise.all(
+					roleChanges.map((row) =>
+						settle(() => api.setRole(row.id, row.role), failure)
+					)
 				);
-				notify.success("Saved");
+				const failed = results.find((result) => !result.ok);
+				if (failed) {
+					notify.error(failed.error ?? failure);
+				} else {
+					notify.success("Saved");
+				}
 				users.invalidate();
 			}
 		},
@@ -202,11 +214,19 @@ export function UsersView({
 		}
 	}
 
+	const { resetTwoStep } = api;
+	const handleReset = (user: UserRow, reason: string) =>
+		runTask(async () => await resetTwoStep?.(user.id, reason), {
+			failure: "Failed to reset two-step sign-in",
+			success: "Two-step sign-in reset",
+		});
+
 	const rowActions: UserRowActions = {
 		ban: setBanTarget,
 		impersonate: impersonation.start,
 		openSessions: sessions.open,
 		remove: setDeleteTarget,
+		resetTwoStep: resetTwoStep && setResetTarget,
 		revokeAllSessions: (userId) =>
 			runTask(() => api.revokeAllSessions(userId), {
 				failure: "Failed to revoke sessions",
@@ -318,6 +338,11 @@ export function UsersView({
 				deleteTarget={deleteTarget}
 				handleDelete={handleDelete}
 				setDeleteTarget={setDeleteTarget}
+			/>
+			<ResetTwoStepDialog
+				handleReset={handleReset}
+				resetTarget={resetTarget}
+				setResetTarget={setResetTarget}
 			/>
 			<SessionsDialog
 				handleRevokeSession={sessions.revokeOne}

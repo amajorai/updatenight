@@ -9,6 +9,7 @@ import {
 	KeyRoundIcon,
 	MonitorIcon,
 	ShieldIcon,
+	ShieldOffIcon,
 	TrashIcon,
 	UserIcon,
 	UserXIcon,
@@ -19,6 +20,8 @@ export interface UserRowActions {
 	impersonate: (userId: string) => void;
 	openSessions: (user: UserRow) => void;
 	remove: (user: UserRow) => void;
+	/** Left out by an app that has no two-step sign-in. */
+	resetTwoStep?: (user: UserRow) => void;
 	revokeAllSessions: (userId: string) => void;
 	setRole: (user: UserRow, role: string) => void;
 	unban: (userId: string) => void;
@@ -64,6 +67,12 @@ export function UserRowMenuItems({
 				<MonitorIcon className="mr-2 size-3.5" />
 				View sessions
 			</DropDrawerItem>
+			{actions.resetTwoStep && (
+				<DropDrawerItem onClick={() => actions.resetTwoStep?.(row)}>
+					<ShieldOffIcon className="mr-2 size-3.5" />
+					Reset two-step sign-in
+				</DropDrawerItem>
+			)}
 			<DropDrawerItem onClick={() => actions.impersonate(row.id)}>
 				<UserIcon className="mr-2 size-3.5" />
 				Impersonate

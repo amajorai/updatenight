@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { ApiError } from "./api-error";
+import { digestOf, refusalText } from "./two-step/refusal";
 
 /**
  * How long a server render waits for an API read. The reads take well under a
@@ -16,6 +17,23 @@ async function errorBody(res: Response): Promise<unknown> {
 	} catch {
 		return;
 	}
+}
+
+/**
+ * The error for an answer that is not a success. When the API wants a second
+ * step first, the error carries that as its text and as its digest, so it
+ * reaches the page from an action that throws and from one that returns the
+ * text (two-step/refusal.ts).
+ */
+function answerError(status: number, path: string, body: unknown): ApiError {
+	const text = refusalText(body);
+	if (!text) {
+		return new ApiError(status, path, body);
+	}
+	return Object.assign(
+		new ApiError(status, path, { ...(body as object), error: text }),
+		{ digest: digestOf(body), message: text }
+	);
 }
 
 export async function serverFetch<T>(
@@ -41,7 +59,7 @@ export async function serverFetch<T>(
 			(isRead ? AbortSignal.timeout(SERVER_READ_TIMEOUT_MS) : undefined),
 	});
 	if (!res.ok) {
-		throw new ApiError(res.status, path, await errorBody(res));
+		throw answerError(res.status, path, await errorBody(res));
 	}
 	return res.json() as T;
 }

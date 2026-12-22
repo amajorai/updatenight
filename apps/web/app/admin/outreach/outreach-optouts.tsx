@@ -16,8 +16,12 @@ import {
 import { LocalTime } from "@updatenight/ui/components/time-zone";
 import { type FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
+import { guardActions } from "@/src/lib/two-step/confirm";
 import { type OutreachSuppression, suppressOutreachAction } from "./actions";
 import { plural, SUPPRESS_REASON_OPTIONS } from "./outreach-format";
+
+// The API may ask for a second step before it does these.
+const guarded = guardActions({ suppressOutreachAction });
 
 const REASON_LABELS: Record<string, string> = {
 	angry: "Angry reply",
@@ -41,7 +45,7 @@ function SuppressForm({ onChanged }: { onChanged: () => Promise<void> }) {
 		setBusy(true);
 		setError(null);
 		try {
-			const result = await suppressOutreachAction(value, reason);
+			const result = await guarded.suppressOutreachAction(value, reason);
 			if (result.ok) {
 				setValue("");
 				toast.success("Added to the opt-outs.");
