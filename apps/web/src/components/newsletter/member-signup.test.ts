@@ -90,8 +90,14 @@ describe("signupRoute", () => {
 		expect(signupRoute("ada@work.example", VERIFIED)).toBe("form");
 	});
 
-	test("an address that is not verified, or a visitor, goes through the form", () => {
-		expect(signupRoute("ada@example.com", UNVERIFIED)).toBe("form");
+	test("an own address that is not verified asks through the member settings", () => {
+		// The server mails the confirmation email even to a reader who joined
+		// signed out; the public form mails no active reader.
+		expect(signupRoute("ada@example.com", UNVERIFIED)).toBe("account");
+		expect(signupRoute("ada@work.example", UNVERIFIED)).toBe("form");
+	});
+
+	test("a visitor goes through the form", () => {
 		expect(signupRoute("ada@example.com", null)).toBe("form");
 	});
 });

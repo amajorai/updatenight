@@ -10,9 +10,15 @@ import { effectiveCadences, sendingStopped } from "./subscription-status";
  * - The account's own verified address signs up in one click through the
  *   member settings (PUT /me): the server makes it active at once, because
  *   the owner of the address already proved it. No confirmation email.
- * - Any other address, or an account whose address is not verified, goes
- *   through the public form and gets the confirmation email, as it would
- *   signed out: being signed in proves nothing about another address.
+ * - The account's own address that is not verified goes through the member
+ *   settings too: the server mails the confirmation email to it, also when
+ *   it already gets the digest from a signup made signed out, and opening
+ *   that link signed in links the reader to the account. The public form
+ *   mails no reader who is active already, so it would leave such a member
+ *   asked for their email with nothing to open.
+ * - Any other address goes through the public form and gets the
+ *   confirmation email, as it would signed out: being signed in proves
+ *   nothing about another address.
  * - A member who already gets the digest sees that, with a way to manage it
  *   and to unsubscribe, instead of the field.
  */
@@ -68,14 +74,15 @@ function sameAddress(a: string, b: string): boolean {
 }
 
 /**
- * "account": the one-click signup of the account's own verified address.
+ * "account": the signup of the account's own address through the member
+ * settings (one click when verified, else the confirmation email).
  * "form": the public signup with its confirmation email.
  */
 export function signupRoute(
 	typed: string,
 	account: SignedInAccount | null
 ): "account" | "form" {
-	if (!account?.verified) {
+	if (!account) {
 		return "form";
 	}
 	return sameAddress(typed, account.email) ? "account" : "form";

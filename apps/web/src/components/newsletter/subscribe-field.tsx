@@ -111,7 +111,8 @@ export function SubscribeField({
 	}
 
 	/**
-	 * The one click of the account's own verified address. True when it
+	 * The signup of the account's own address (one click when it is
+	 * verified, else the server mails the confirmation email). True when it
 	 * settled the signup; false when the public form should ask instead: the
 	 * settings could not be read, or the server changed nothing (the address
 	 * is on the list under another account).
@@ -214,8 +215,9 @@ export function SubscribeField({
 		);
 	}
 
-	const below =
-		hint && signupRoute(value, account) === "account" ? MEMBER_HINT : hint;
+	const oneClick =
+		account?.verified === true && signupRoute(value, account) === "account";
+	const below = hint && oneClick ? MEMBER_HINT : hint;
 
 	return (
 		<>
