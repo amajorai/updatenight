@@ -54,6 +54,7 @@ function StoryPicture({
 			<Image
 				alt=""
 				className="object-cover"
+				fetchPriority={priority ? "high" : undefined}
 				fill
 				priority={priority}
 				sizes={sizes}

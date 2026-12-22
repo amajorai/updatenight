@@ -2,6 +2,7 @@
 
 import type { CommunityPost, ShowcaseProject } from "@updatenight/types";
 import { cn } from "@updatenight/ui/lib/utils";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { KeyboardEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -46,13 +47,18 @@ import {
 	useOwnProjects,
 } from "./dock-helpers";
 import { EASE, RestingPill, SearchBox, SURFACE } from "./dock-parts";
-import { DockShell } from "./dock-shell";
 import { ModeRow } from "./mode-row";
 import { PostPanel, SignInPanel } from "./post-panel";
 import { SearchPanel, searchOptionId } from "./search-panel";
 import { useComposeForm } from "./use-compose-form";
 import { useDockDraft } from "./use-dock-draft";
 import { useQuickSearch } from "./use-quick-search";
+
+// Only signed-in people get the moving shell, so visitors do not download the
+// animation library it needs.
+const DockShell = dynamic(() =>
+	import("./dock-shell").then((module) => module.DockShell)
+);
 
 /**
  * The one composer of the site, floating at the foot of the feed and of

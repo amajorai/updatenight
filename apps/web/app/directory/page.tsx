@@ -3,6 +3,7 @@ import { CatalogEntryCard } from "@/src/components/catalog-entry-card";
 import { ComponentListCard } from "@/src/components/directory/component-list-card";
 import { ComponentsViewSwitch } from "@/src/components/directory/components-view-switch";
 import { DirectoryFilters } from "@/src/components/directory/directory-filters";
+import { LANDING_SUBTITLE } from "@/src/components/directory/directory-intro";
 import { DirectorySortMenu } from "@/src/components/directory/directory-sort-menu";
 import { HomeSpotlight } from "@/src/components/home/home-spotlight";
 import { InfiniteList } from "@/src/components/infinite-list";
@@ -54,10 +55,6 @@ const LIST_JSON_LD: Partial<Record<DirectoryTypeId, ListJsonLdKind>> = {
 	mcp: "mcp",
 	components: "library",
 };
-
-/** The landing spotlight's line under the heading. */
-const LANDING_SUBTITLE =
-	"Tools, agent skills, MCP servers and component libraries shared by the Update Night community.";
 
 function first(value: string | string[] | undefined): string | undefined {
 	const raw = Array.isArray(value) ? value[0] : value;

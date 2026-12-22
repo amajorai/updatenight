@@ -10,7 +10,7 @@ function HeaderSkeleton() {
 	);
 }
 
-function CardSkeleton() {
+export function CardSkeleton() {
 	return (
 		<div className="flex flex-col gap-3">
 			<Skeleton className="aspect-video w-full rounded-xl" />

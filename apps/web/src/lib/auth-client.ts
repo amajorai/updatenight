@@ -1,4 +1,6 @@
-import { polarClient } from "@polar-sh/better-auth";
+// From "/client": the package's main entry also brings its server half, the
+// whole Polar SDK, into every page.
+import { polarClient } from "@polar-sh/better-auth/client";
 import {
 	adminClient,
 	deviceAuthorizationClient,

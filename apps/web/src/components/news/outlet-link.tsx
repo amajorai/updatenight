@@ -1,4 +1,5 @@
 import type { NewsOutlet } from "@updatenight/types";
+import { smallLogo } from "@updatenight/ui/lib/entry-logo";
 import { cn } from "@updatenight/ui/lib/utils";
 import type { ReactNode } from "react";
 import { CARD_INLINE_LINK } from "@/src/components/card-inline-link";
@@ -31,7 +32,8 @@ export function outletPictureUrl(
 	story: StorySource,
 	iconSize = 64
 ): string | undefined {
-	return story.outlet?.logo || sourceIconUrl(story.sourceUrl, iconSize);
+	const logo = story.outlet?.logo;
+	return logo ? smallLogo(logo) : sourceIconUrl(story.sourceUrl, iconSize);
 }
 
 /** The small square picture of a story's source; nothing when there is none. */

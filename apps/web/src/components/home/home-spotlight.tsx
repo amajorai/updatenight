@@ -7,6 +7,12 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
+import {
+	INTRO_GRID,
+	IntroText,
+	SPOTLIGHT_FRAME,
+	SPOTLIGHT_PLACE,
+} from "@/src/components/directory/directory-intro";
 import { SubscribeField } from "@/src/components/newsletter/subscribe-field";
 import { useSwipeTurn } from "@/src/hooks/use-swipe-turn";
 import { type DiscoveryEntry, entryHref } from "@/src/lib/catalog-entry";
@@ -166,8 +172,8 @@ export function HomeSpotlight({
 	const [index, setIndex] = useState(0);
 	return (
 		<SpotlightCarousel
-			className="mb-12 pt-2 sm:mb-16 sm:pt-8"
-			frameClassName="-mx-4 rounded-none sm:mx-0 sm:rounded-3xl"
+			className={SPOTLIGHT_PLACE}
+			frameClassName={SPOTLIGHT_FRAME}
 			index={index}
 			label="Directory"
 			labelFor={(i) =>
@@ -212,33 +218,8 @@ function IntroSlide({
 }) {
 	const pictures = items.slice(0, INTRO_PICTURES);
 	return (
-		<div className="grid h-full grid-cols-1 gap-6 p-6 sm:p-9 md:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] md:gap-9">
-			<div className="flex flex-col justify-center">
-				<p className="inline-flex h-8 w-fit items-center gap-2 rounded-full bg-background/70 px-3.5 text-[13px] text-foreground/65">
-					<span
-						aria-hidden="true"
-						className="size-2 rounded-full accent-drift"
-					/>
-					Directory
-					{total ? (
-						<>
-							<span aria-hidden="true" className="text-foreground/25">
-								/
-							</span>
-							{total.toLocaleString("en-US")} picks
-						</>
-					) : null}
-				</p>
-				<h1 className="mt-6 font-display font-normal text-[44px] text-foreground leading-[0.98] tracking-[-0.02em] sm:text-[60px] lg:text-[68px]">
-					Find your next <br className="hidden sm:block" />
-					<span className="whitespace-nowrap text-foreground/55">
-						favourite tool.
-					</span>
-				</h1>
-				<p className="mt-5 max-w-md text-[15px] text-foreground/60 leading-relaxed sm:text-base">
-					{subtitle}
-					{digest && " One short email a week with the best of them."}
-				</p>
+		<div className={INTRO_GRID}>
+			<IntroText digest={digest} subtitle={subtitle} total={total}>
 				{digest && (
 					<SubscribeField
 						className="mx-0"
@@ -246,7 +227,7 @@ function IntroSlide({
 						source="home-spotlight"
 					/>
 				)}
-			</div>
+			</IntroText>
 			{pictures.length > 0 && (
 				<ul className="grid grid-cols-2 gap-3 self-center">
 					{pictures.map((entry, i) => {
@@ -373,6 +354,7 @@ export function ColumnEntrySlide({
 					<Image
 						alt=""
 						className="object-cover object-top transition-transform duration-700 ease-out group-hover/spot:scale-[1.02]"
+						fetchPriority={priority ? "high" : undefined}
 						fill
 						priority={priority}
 						sizes="(min-width: 640px) 360px, 100vw"

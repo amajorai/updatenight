@@ -27,6 +27,14 @@ describe("the logo of an entry", () => {
 		);
 	});
 
+	test("a stored GitHub avatar without a size is asked for small", () => {
+		expect(entryLogoSrc({ brandLogo: "https://github.com/acme.png" })).toBe(
+			"https://github.com/acme.png?size=160"
+		);
+		const sized = "https://github.com/acme.png?size=96";
+		expect(entryLogoSrc({ brandLogo: sized })).toBe(sized);
+	});
+
 	test("else nothing, for the letter tile", () => {
 		expect(entryLogoSrc({})).toBeUndefined();
 		expect(
