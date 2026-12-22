@@ -10,6 +10,7 @@ function appWithUser(user: Record<string, unknown> | null, needed: Role) {
 	const app = new Hono<AppEnv>();
 	app.use("*", async (c, next) => {
 		c.set("user", user as AppEnv["Variables"]["user"]);
+		c.set("twoStepCheck", async () => null);
 		await next();
 	});
 	app.get("/guarded", requireRoleMiddleware(needed), (c) =>

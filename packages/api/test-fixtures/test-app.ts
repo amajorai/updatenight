@@ -22,6 +22,8 @@ export function appWithViewer<
 	const app = new Hono<AppEnv>();
 	app.use("*", async (c, next) => {
 		c.set("user", viewer());
+		// Two-step sign-in has its own tests (middleware/guards.two-step.test.ts).
+		c.set("twoStepCheck", async () => null);
 		await next();
 	});
 	app.route(path, route);

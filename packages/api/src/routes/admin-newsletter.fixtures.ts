@@ -294,6 +294,7 @@ const app = new Hono<AppEnv>();
 app.use("*", async (c, next) => {
 	const role = c.req.header("x-test-role");
 	c.set("user", role ? { id: "u1", email: ADMIN_EMAIL, role } : null);
+	c.set("twoStepCheck", async () => null);
 	await next();
 });
 app.route("/", route.adminNewsletter);

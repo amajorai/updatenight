@@ -15,11 +15,16 @@ const gitSha = buildGitSha(fileURLToPath(new URL("../../", import.meta.url)));
 // mongodb and bson external leaves one copy of each in the process.
 const sharedDriver = [/^mongoose(\/|$)/, /^mongodb(\/|$)/, /^bson(\/|$)/];
 
-// Two entries share one bundle and these rules: the server, and the internal
-// newsletter test send that Infra runs in the server container
-// (src/newsletter-test-send.ts, dist/newsletter-test-send.mjs).
+// Three entries share one bundle and these rules: the server, and two commands
+// run in the server container: the internal newsletter test send
+// (dist/newsletter-test-send.mjs) and two-step sign-in for admins
+// (dist/two-step.mjs).
 export default defineConfig({
-	entry: ["./src/index.ts", "./src/newsletter-test-send.ts"],
+	entry: [
+		"./src/index.ts",
+		"./src/newsletter-test-send.ts",
+		"./src/two-step.ts",
+	],
 	format: "esm",
 	outDir: "./dist",
 	clean: true,

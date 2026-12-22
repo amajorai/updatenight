@@ -42,16 +42,10 @@ import {
 	socialProviderEnvironment,
 } from "./social-providers";
 import { createTrustedOrigins } from "./trusted-origins";
+import { twoStepAfterHook } from "./two-step/hook";
+import { twoStepPlugins } from "./two-step/plugins";
+import { mongoTwoStepStore, type TwoStepAuthDatabase } from "./two-step/store";
 import { verifiedAddressHooks } from "./verified-address";
-
-/** The one database write of the auth adapter the options below need. */
-interface UserWriter {
-	update: (input: {
-		model: "user";
-		update: Record<string, unknown>;
-		where: { field: string; value: string }[];
-	}) => Promise<unknown>;
-}
 
 export function createAuth() {
 	const socialProviders = getConfiguredSocialProviders(
@@ -60,13 +54,19 @@ export function createAuth() {
 	const cookieDomain = sessionCookieDomain(env);
 
 	// The database of the server made below, for the callbacks in its options.
-	let serverContext: (() => Promise<{ adapter: UserWriter }>) | undefined;
+	let serverContext:
+		| (() => Promise<{ adapter: TwoStepAuthDatabase }>)
+		| undefined;
 	const contextOfServer = () => {
 		if (!serverContext) {
 			throw new Error("The auth server is not made yet");
 		}
 		return serverContext();
 	};
+
+	const twoStepStore = mongoTwoStepStore(
+		async () => (await contextOfServer()).adapter
+	);
 
 	const instance = betterAuth({
 		database: mongodbAdapter(client.db()),
@@ -246,6 +246,9 @@ export function createAuth() {
 				crossSubDomainCookies: { enabled: true, domain: cookieDomain },
 			}),
 		},
+		// A sign-in with a code or a passkey counts as confirmed for the admin
+		// pages (two-step/hook.ts).
+		hooks: { after: twoStepAfterHook(() => twoStepStore) },
 		plugins: [
 			admin({
 				adminRoles: ["admin"],
@@ -407,6 +410,7 @@ export function createAuth() {
 			// link and the verification mail; left out while
 			// TURNSTILE_SECRET_KEY is not set (captcha.ts).
 			...captchaPlugins(env.TURNSTILE_SECRET_KEY),
+			...twoStepPlugins(env.CORS_ORIGIN),
 		],
 	});
 	serverContext = () => instance.$context;

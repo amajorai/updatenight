@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { sessionMiddleware } from "./middleware/auth.ts";
 import { planCheckoutGuard } from "./middleware/plan-checkout.ts";
+import { twoStepAuthGuard } from "./middleware/two-step-auth.ts";
 import { admin } from "./routes/admin.ts";
 import { adminMail } from "./routes/admin-mail.ts";
 import { adminOutreach } from "./routes/admin-outreach.ts";
@@ -44,6 +45,7 @@ import { signInProviders } from "./routes/sign-in-providers.ts";
 import { sponsorships } from "./routes/sponsorships.ts";
 import { stacks } from "./routes/stacks.ts";
 import { toolRequests } from "./routes/tool-requests.ts";
+import { adminTwoStep, twoStep } from "./routes/two-step.ts";
 import { usage } from "./routes/usage.ts";
 import type { AppEnv } from "./types.ts";
 
@@ -71,6 +73,9 @@ app.use("*", async (c, next) => {
 // The plugin checkout under /auth takes client-chosen products, discounts and
 // metadata. Only a plan slug that is for sale gets through to it.
 app.use("/auth/*", planCheckoutGuard());
+// Admin routes of the auth server, and changes to the own sign-in, ask for a
+// second step (middleware/two-step-auth.ts).
+app.use("/auth/*", twoStepAuthGuard());
 app.on(["POST", "GET"], "/auth/*", (c) => auth.handler(c.req.raw));
 
 app.get("/health", (c) => c.json({ ok: true }));
@@ -110,7 +115,11 @@ app.route("/admin/referrals", adminReferrals);
 app.route("/admin/mail", adminMail);
 app.route("/admin/socials", adminSocials);
 app.route("/admin/outreach", adminOutreach);
+app.route("/admin/two-step", adminTwoStep);
 app.route("/admin", admin);
+// The second step of the signed-in account: where it stands, the answer to
+// a confirm dialog, and new recovery codes.
+app.route("/two-step", twoStep);
 app.route("/billing", billing);
 app.route("/ingest", ingest);
 app.route("/cron", cron);

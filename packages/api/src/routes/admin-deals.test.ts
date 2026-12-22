@@ -121,15 +121,15 @@ mock.module("@updatenight/db", () => ({
 	},
 }));
 
-const { adminDeals, campaignDatesError, planDealPatch } = await import(
-	"./admin-deals.ts"
-);
+const routes = await import("./admin-deals.ts");
+const { adminDeals, campaignDatesError, planDealPatch } = routes;
 
 // The real API sets the user from the session; here a header picks the role.
 const app = new Hono<AppEnv>();
 app.use("*", async (c, next) => {
 	const role = c.req.header("x-test-role");
 	c.set("user", role ? { id: "u1", email: "admin@example.com", role } : null);
+	c.set("twoStepCheck", async () => null);
 	await next();
 });
 app.route("/", adminDeals);

@@ -19,7 +19,8 @@
       "@polar-sh/better-auth": "^1.8.3",
       "@ai-sdk/react": "^3.0.3",
       "@types/react-dom": "^19.2.3",
-      "@better-auth/expo": "1.7.16"
+      "@better-auth/expo": "1.7.16",
+      "@better-auth/passkey": "1.7.16"
     }
   },
   "type": "module",

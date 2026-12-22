@@ -203,8 +203,10 @@ mock.module("better-auth/plugins", () => ({
 		organizationOptions = options;
 		return {};
 	},
+	twoFactor: () => ({}),
 	username: () => ({}),
 }));
+mock.module("@better-auth/passkey", () => ({ passkey: () => ({}) }));
 
 // What the stubs answer. The tests set these, so they live in one object
 // (an imported binding cannot be assigned).

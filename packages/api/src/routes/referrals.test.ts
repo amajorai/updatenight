@@ -60,12 +60,10 @@ type Grant = { ok: false; reason: string } | { ok: true };
 let rewardsOn = false;
 let discountSet = false;
 const grantReferralReward = mock(
-	(_id: string, _options: { byHand?: boolean }): Promise<Grant> => {
-		const result: Grant = rewardsOn
-			? { ok: true }
-			: { ok: false, reason: "disabled" };
-		return Promise.resolve(result);
-	}
+	(_id: string, _options: { byHand?: boolean }): Promise<Grant> =>
+		Promise.resolve(
+			rewardsOn ? { ok: true } : { ok: false, reason: "disabled" }
+		)
 );
 mock.module("@updatenight/payments", () => ({
 	grantReferralReward,
@@ -80,6 +78,7 @@ const app = new Hono<AppEnv>();
 app.use("*", async (c, next) => {
 	c.set("session", null);
 	c.set("user", currentUser);
+	c.set("twoStepCheck", async () => null);
 	await next();
 });
 app.route("/referrals", referrals);

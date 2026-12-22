@@ -23,6 +23,7 @@ function guardedApp() {
 			email: "builder@example.com",
 			role: "admin",
 		});
+		c.set("twoStepCheck", async () => null);
 		await next();
 	});
 	app.post("/write", requireUserMiddleware(), (c) => c.json({ ok: true }));

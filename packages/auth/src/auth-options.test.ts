@@ -59,8 +59,10 @@ mock.module("better-auth/plugins", () => ({
 		organizationOptions = options;
 		return {};
 	},
+	twoFactor: () => ({}),
 	username: () => ({}),
 }));
+mock.module("@better-auth/passkey", () => ({ passkey: () => ({}) }));
 
 const { createAuth } = await import("./index.ts");
 const { parseUserInput } = await import("better-auth/db");

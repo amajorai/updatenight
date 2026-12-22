@@ -56,6 +56,15 @@ export function requireRoleMiddleware(role: Role) {
 		if (held === undefined || needed === undefined || held < needed) {
 			return c.json({ error: "Forbidden" }, 403);
 		}
+		if (needed > 0) {
+			// Staff routes also need the second step of the account. Without the
+			// check on the request nobody gets in.
+			const check = c.get("twoStepCheck");
+			const refusal = check ? await check() : { error: "Forbidden" };
+			if (refusal) {
+				return c.json(refusal, 403);
+			}
+		}
 		await next();
 	});
 }

@@ -10,6 +10,7 @@
     "start": "bun run --env-file=.env dist/index.mjs"
   },
   "dependencies": {
+    "@better-auth/passkey": "catalog:",
     "@ai-sdk/devtools": "^0.0.2",
     "@ai-sdk/google": "^3.0.1",
     "@modelcontextprotocol/hono": "2.0.2",
