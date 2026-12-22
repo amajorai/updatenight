@@ -180,6 +180,18 @@ entrySchema.index(
 		partialFilterExpression: { kind: "component" },
 	}
 );
+// The count and the photos on a library card (withComponentCounts). It holds
+// every field that read uses, so no component is opened for it (#258).
+entrySchema.index({
+	kind: 1,
+	parentLibraryId: 1,
+	status: 1,
+	featured: -1,
+	name: 1,
+	"componentPreview.type": 1,
+	"componentPreview.background": 1,
+	"componentPreview.url": 1,
+});
 entrySchema.index({ kind: 1, status: 1, publishedAt: -1 });
 // The lists in the "recently updated" order: single components by when the
 // sync last saw them change, every other kind by its repository's last push.

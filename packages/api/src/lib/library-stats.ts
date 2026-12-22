@@ -31,7 +31,9 @@ export async function withComponentCounts<T extends { _id: unknown }>(
 				parentLibraryId: { $in: libraries.map((item) => item._id) },
 			},
 		},
-		{ $sort: { featured: -1, name: 1 } },
+		// The order of the index made for this read (entry.model.ts): MongoDB
+		// answers from the index alone and never sorts or opens an entry.
+		{ $sort: { parentLibraryId: 1, featured: -1, name: 1 } },
 		{
 			$group: {
 				_id: "$parentLibraryId",

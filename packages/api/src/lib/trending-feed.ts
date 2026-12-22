@@ -115,16 +115,11 @@ export function arrangeTrending<Payload>(
 	return out;
 }
 
-const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g;
 const SCHEME = /^https?:\/\//;
 const WWW = /^www\./;
 const QUERY = /[?#].*$/;
 const GIT_ENDING = /\.git$/;
 const TRAILING_SLASHES = /\/+$/;
-
-function escapeRegex(text: string) {
-	return text.replace(REGEX_SPECIALS, "\\$&");
-}
 
 /** `github.com/owner/repo` from a link, without scheme, www and trailing bits. */
 export function linkKey(url: unknown): string | null {
@@ -171,12 +166,9 @@ async function trendingTools(now: Date): Promise<Map<string, ToolFacts>> {
 	if (byLink.size === 0) {
 		return facts;
 	}
-	const patterns = [...byLink.keys()].map(
-		(key) =>
-			new RegExp(`^https?://(www\\.)?${escapeRegex(key)}(\\.git)?/?$`, "i")
-	);
+	// Only the links of the catalog are read and matched here: asking MongoDB
+	// to try a pattern per candidate on every entry took it far longer (#273).
 	const entries = (await Entry.find({
-		$or: [{ repoUrl: { $in: patterns } }, { homepageUrl: { $in: patterns } }],
 		kind: { $ne: "component" },
 		status: "published",
 	})
