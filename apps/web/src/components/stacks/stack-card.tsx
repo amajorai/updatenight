@@ -77,7 +77,11 @@ export function StackCard({ stack }: { stack: StackCardData }) {
 					/
 				</span>
 				{stack.known ? "Checked" : "Updated"}{" "}
-				<LocalTime format="date" value={stack.updatedAt} />
+				<LocalTime
+					format="date"
+					plainDays={Boolean(stack.known)}
+					value={stack.updatedAt}
+				/>
 			</p>
 		</article>
 	);
