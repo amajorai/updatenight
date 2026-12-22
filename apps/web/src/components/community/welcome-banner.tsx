@@ -77,9 +77,9 @@ export function WelcomeBanner({
 				labelFor={(i) => `Show ${picks[i]?.name}`}
 				onIndexChange={setIndex}
 				pace={entryPace}
-				slides={picks.map((entry) => ({
+				slides={picks.map((entry, i) => ({
 					id: entry._id,
-					node: <ColumnEntrySlide entry={entry} />,
+					node: <ColumnEntrySlide entry={entry} priority={i === 0} />,
 				}))}
 				slidesClassName={
 					picks.length > 0 ? "mx-2 mb-2 rounded-[20px] bg-background/55" : ""

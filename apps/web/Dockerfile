@@ -29,15 +29,24 @@ RUN if [ "$VERIFY" = "1" ]; then bun run scripts/verify.ts --image web; fi
 # host's memory cap (#226).
 RUN cd apps/web && MIMALLOC_PURGE_DELAY=0 bun run build
 
-FROM node:22-alpine AS runner
+# Debian, as the builder is. The install only holds the image library (sharp) for
+# the builder's kind of Linux, so on Alpine it cannot load, and Next.js then
+# serves every picture in its full original size without an error (#273).
+FROM node:22-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3001
 ENV HOSTNAME=0.0.0.0
+# Fewer memory pools on Debian, so the picture resizer does not hold on to more
+# memory than it needs.
+ENV MALLOC_ARENA_MAX=2
 COPY --from=builder /app/apps/web/.next/standalone ./
 COPY --from=builder /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder /app/apps/web/public ./apps/web/public
 RUN chown -R node:node /app
+# Fails the build when Next.js could not resize a picture in this image, so a
+# deploy never goes back to full size pictures unseen.
+RUN node -e 'const from = require("node:fs").realpathSync("apps/web/node_modules/next/package.json"); const sharp = require("node:module").createRequire(from)("sharp"); sharp({ create: { width: 64, height: 64, channels: 3, background: "#fff" } }).resize(32).webp().toBuffer().then((out) => console.log("sharp resizes pictures:", out.length, "bytes"));'
 EXPOSE 3001
 USER node
 CMD ["node", "apps/web/server.js"]

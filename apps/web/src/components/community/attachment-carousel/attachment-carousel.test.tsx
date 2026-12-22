@@ -50,6 +50,18 @@ describe("AttachmentCarousel", () => {
 		expect(html).toContain('src="https://media.example.com/posts/u1/2.webp"');
 	});
 
+	test("offers smaller copies of a photo, and keeps a GIF or a draft as it is", () => {
+		const draw = (url: string) =>
+			renderToStaticMarkup(
+				<AttachmentCarousel author="Ada" photos={[{ ...photo(1), url }]} />
+			);
+		const html = draw("https://media.example.com/posts/u1/1.webp");
+		expect(html).toContain("w=640&amp;q=75 640w");
+		expect(html).toContain('sizes="(min-width: 700px) 360px, 100vw"');
+		expect(draw("https://media.example.com/a.gif")).not.toContain("640w");
+		expect(draw("blob:https://updatenight.com/1")).not.toContain("640w");
+	});
+
 	test("is a focusable carousel group with dots and a spoken position", () => {
 		const html = renderToStaticMarkup(
 			<AttachmentCarousel

@@ -276,6 +276,7 @@ export function CarouselRing({
 						>
 							<CarouselCard
 								eager={eager && index === 0}
+								inRing
 								onBroken={() => onBroken?.(photo.url)}
 								onMeasure={(ratio) => onMeasure?.(photo.url, ratio)}
 								photo={photo}

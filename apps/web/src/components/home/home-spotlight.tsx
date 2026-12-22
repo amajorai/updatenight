@@ -352,7 +352,14 @@ function OpenPill() {
  * it): in a wide frame the words sit beside the picture; in a narrow one a
  * short row of words leads and the picture follows, so the frame stays low.
  */
-export function ColumnEntrySlide({ entry }: { entry: DiscoveryEntry }) {
+export function ColumnEntrySlide({
+	entry,
+	priority = false,
+}: {
+	entry: DiscoveryEntry;
+	/** Load the picture first: the slide that shows when the page opens. */
+	priority?: boolean;
+}) {
 	const src = spotlightPicture(entry);
 	const meta = [KIND_LABEL[entry.kind], entry.categories[0]].filter(Boolean);
 	const logo = entry.brand?.logo;
@@ -367,6 +374,7 @@ export function ColumnEntrySlide({ entry }: { entry: DiscoveryEntry }) {
 						alt=""
 						className="object-cover object-top transition-transform duration-700 ease-out group-hover/spot:scale-[1.02]"
 						fill
+						priority={priority}
 						sizes="(min-width: 640px) 360px, 100vw"
 						src={src}
 					/>

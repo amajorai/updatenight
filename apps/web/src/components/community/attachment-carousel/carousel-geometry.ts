@@ -168,6 +168,31 @@ export function photoRatio(width: number, height: number): number | null {
 	return width > 0 && height > 0 ? width / height : null;
 }
 
+/** The widest the post column gets, in pixels. */
+const COLUMN_WIDTH = 700;
+/** The tallest a picture stands in the feed, in pixels: --un-car-max-h. */
+const TALLEST_PICTURE = 480;
+
+/**
+ * How wide a picture is drawn, for the browser to pick the copy to load: the
+ * column, or a card of the ring, and never wider than its height allows.
+ */
+export function photoSizes(ratio: number, inRing: boolean): string {
+	const share = inRing ? CARD_WIDTH : 1;
+	const wide = Math.min(COLUMN_WIDTH * share, TALLEST_PICTURE * ratio);
+	return `(min-width: 700px) ${Math.ceil(wide)}px, ${share * 100}vw`;
+}
+
+/** A drawing or a GIF, by the ending of its address. */
+const DRAWING_OR_GIF = /\.(?:svg|gif)(?:$|[?#])/i;
+
+/**
+ * Whether the site can make smaller copies of a picture: one on the web, and
+ * no drawing (SVG) or GIF, which stay as they are.
+ */
+export const canResize = (url: string) =>
+	url.startsWith("https://") && !DRAWING_OR_GIF.test(url);
+
 /**
  * The box every picture of a post is drawn in, kept between 4:5 and 2:1.
  * Each picture keeps its own shape inside it and is never cut: a wider one
