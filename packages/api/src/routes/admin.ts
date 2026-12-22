@@ -28,6 +28,10 @@ import { adminReports } from "./admin-reports.ts";
 import { adminStats } from "./admin-stats.ts";
 import { assertOrgMember } from "./organizations.ts";
 
+// The roles this code knows. The auth server stores whatever it is given, and
+// an account with any other role is shut out of everything a role opens.
+const assignableRole = z.enum(["user", "editor", "admin"]);
+
 const admin = new Hono<AppEnv>();
 
 admin.use("*", requireRoleMiddleware("admin"));
@@ -1092,7 +1096,7 @@ admin.post(
 			email: z.string().email(),
 			password: z.string().min(8),
 			name: z.string().min(1),
-			role: z.string().default("user"),
+			role: assignableRole.default("user"),
 		})
 	),
 	async (c) => {
@@ -1106,12 +1110,16 @@ admin.post(
 
 admin.patch(
 	"/users/:id/role",
-	zValidator("json", z.object({ role: z.string() })),
+	zValidator("json", z.object({ role: assignableRole })),
 	async (c) => {
 		const { AuditLog } = await import("@updatenight/db");
 		const actor = c.get("user") as { id: string };
 		const userId = c.req.param("id");
 		const { role } = c.req.valid("json");
+		// The only admin could shut the site's admin area for good this way.
+		if (userId === actor.id) {
+			return c.json({ error: "You cannot change your own role" }, 400);
+		}
 		const headers = c.req.raw.headers;
 		// biome-ignore lint/suspicious/noExplicitAny: better-auth admin plugin type
 		const result = await (auth.api as any).setRole({

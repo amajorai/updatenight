@@ -253,6 +253,17 @@ describe("admin API mutation workflows", () => {
 		expect(invalidBan.status).toBe(400);
 		expect(authOperations).toHaveLength(0);
 
+		for (const [id, role] of [
+			["user-1", "nope"],
+			["route-test-admin", "user"],
+		] as const) {
+			const refused = await callAdmin("admin", `/users/${id}/role`, "PATCH", {
+				role,
+			});
+			expect(refused.status).toBe(400);
+		}
+		expect(authOperations).toHaveLength(0);
+
 		const roleChanged = await callAdmin(
 			"admin",
 			"/users/user-1/role",
