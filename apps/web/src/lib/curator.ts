@@ -5,5 +5,5 @@
  */
 export const CURATOR = {
 	name: "Jia Wei",
-	image: "/images/curator-jia-wei.png",
+	image: "/images/curator-jia-wei.webp",
 } as const;

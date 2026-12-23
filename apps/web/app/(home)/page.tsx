@@ -8,7 +8,7 @@ import type {
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { AgentOnboardingCard } from "@/src/components/agent-onboarding/agent-onboarding-button";
-import { FeedClient } from "@/src/components/community/feed-client";
+import { HomeFeed } from "@/src/components/community/home-feed";
 import { HomeRail } from "@/src/components/community/home-rail";
 import { NetworkLayout } from "@/src/components/network-layout";
 import type { NewsStory } from "@/src/components/news/news-card";
@@ -178,7 +178,7 @@ export default async function HomePage({
 			{onboardCard && (
 				<AgentOnboardingCard className="mb-4 lg:hidden" layout="row" />
 			)}
-			<FeedClient
+			<HomeFeed
 				forYouFirst={forYouFirst}
 				initialPosts={feed.items}
 				initialSort={sort}
