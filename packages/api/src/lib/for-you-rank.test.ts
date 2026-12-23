@@ -7,7 +7,6 @@ import {
 	type ForYouSignal,
 	feature,
 	featuresOf,
-	freshness,
 	HALF_LIFE_DAYS,
 	rankForYou,
 	reasonFor,
@@ -15,6 +14,7 @@ import {
 	signalWeight,
 	topFeatures,
 } from "./for-you-rank.ts";
+import { freshness } from "./for-you-scores.ts";
 
 const NOW = new Date("2026-12-11T12:00:00.000Z");
 const DAY = 86_400_000;

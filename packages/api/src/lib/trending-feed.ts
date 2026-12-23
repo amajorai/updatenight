@@ -4,7 +4,7 @@ import { LISTED } from "../routes/community-visibility.ts";
 import { THREAD_STARTS } from "./community-threads.ts";
 import { entryBrandsOf, withEntryBrandsFrom } from "./entry-brands.ts";
 import { FEED_ENTRY_FIELDS } from "./entry-list-query.ts";
-import { freshness, postPopularity } from "./for-you-rank.ts";
+import { freshness, postPopularity } from "./for-you-scores.ts";
 import { NEWS_LIST_FIELDS } from "./news-list.ts";
 import { withOutlets } from "./news-outlets.ts";
 

@@ -361,6 +361,11 @@ export function loadServiceWorker(
 }
 
 /** A page answer as the app server sends it: private, with the marker. */
+/** A small page with this title. */
+export function html(title: string, extra = ""): string {
+	return `<!doctype html><html><head><title>${title}</title>${extra}</head><body>${title}</body></html>`;
+}
+
 export function pageResponse(
 	html: string,
 	init: { marked?: boolean; status?: number } = {}

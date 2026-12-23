@@ -29,6 +29,8 @@ const EXEMPT: RegExp[] = [
 	/\.gen\.[cm]?[jt]sx?$/,
 	/\.min\.(js|css)$/,
 	/\.snap$/,
+	// Written whole by `un catalog`, one block per entry, and read as one file.
+	/^catalog-store\/manifest\.json$/,
 ];
 
 function gitRaw(args: string[]): Uint8Array {

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { Hono } from "hono";
 import type { AppEnv } from "../types.ts";
+import { accountUsage, seasonalOffer } from "./billing.fixtures.ts";
 
 // A test database on the test port, never the dev database on 27017.
 process.env.DATABASE_URL =
@@ -47,31 +48,9 @@ const getOrCreatePersonalOrg = mock(
 		"personal-org-1"
 );
 const getUserTier = mock(async (_userId: string) => "free");
-const accountUsage = {
-	chatCostWeight: 2,
-	chatWindowHours: 24,
-	chatWindowLimit: 5,
-	chatWindowResetAt: null,
-	chatWindowUsed: 2,
-	searchCostWeight: 1,
-	searchWindowHours: 24,
-	searchWindowLimit: 3,
-	searchWindowResetAt: null,
-	searchWindowUsed: 1,
-};
 const getQuotaUsage = mock(
 	async (_orgId: string, _tier: string) => accountUsage
 );
-const seasonalOffer = {
-	code: "BF30",
-	name: "Black Friday",
-	percentOff: 30,
-	startsAt: "2026-11-26T10:00:00.000Z",
-	endsAt: "2026-11-30T12:00:00.000Z",
-	lastDay: "2026-11-29",
-	lifetime: true,
-	firstMonth: true,
-};
 const MAX_AGE = /max-age=(\d+)/;
 const getSeasonalOffer = mock((): typeof seasonalOffer | null => null);
 mock.module("@updatenight/payments", () => ({

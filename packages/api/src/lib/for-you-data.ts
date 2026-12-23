@@ -13,12 +13,14 @@ import {
 	type ForYouSignal,
 	type ForYouTargetType,
 	featuresOf,
-	freshness,
-	postPopularity,
 	rankForYou,
-	starsPopularity,
 	topFeatures,
 } from "./for-you-rank.ts";
+import {
+	freshness,
+	postPopularity,
+	starsPopularity,
+} from "./for-you-scores.ts";
 import { NEWS_LIST_FIELDS } from "./news-list.ts";
 import { withOutlets } from "./news-outlets.ts";
 
