@@ -81,7 +81,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
-      - run: bunx playwright install --with-deps chromium
+      - run: bun x playwright install --with-deps chromium
       - run: node --test --test-force-exit apps/web/e2e/composer-drafts.browser.mjs
 
   lint:
@@ -93,7 +93,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
-      - run: bun run check
+      # Notes are left out: there are enough of them to push the errors out of
+      # the output.
+      - run: bun run check --diagnostic-level=warn
 
   lines:
     name: Line limit and version pins
