@@ -21,6 +21,7 @@ const UNTOUCHED: ItemReactionSummary = {
 const BATCH = 60;
 
 const known = new Map<string, ItemReactionSummary>();
+const touched = new Map<string, number>();
 const waiting = new Set<string>();
 const asked = new Set<string>();
 const listeners = new Set<() => void>();
@@ -84,10 +85,22 @@ export function requestItemReaction(key: string) {
 	timer ??= setTimeout(flush, 30);
 }
 
-/** Puts what the server or the viewer just did in place for every copy of the row. */
+/** Puts what the viewer just did in place for every copy of the row. */
 export function setItemReaction(key: string, summary: ItemReactionSummary) {
+	touched.set(key, Date.now());
 	known.set(key, summary);
 	notify();
+}
+
+/** Puts a live count in place; it does not count as the viewer's change. */
+export function syncItemReaction(key: string, summary: ItemReactionSummary) {
+	known.set(key, summary);
+	notify();
+}
+
+/** When the viewer last changed the row here, if they did. */
+export function itemTouchedAt(key: string): number | undefined {
+	return touched.get(key);
 }
 
 export function itemReactionOf(key: string): ItemReactionSummary | undefined {
@@ -120,6 +133,7 @@ export function useItemReaction(
 /** Forgets every count; for tests. */
 export function resetItemReactions() {
 	known.clear();
+	touched.clear();
 	waiting.clear();
 	asked.clear();
 	if (timer) {

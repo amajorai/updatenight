@@ -98,7 +98,7 @@ export function LikeButton({ like }: { like: ReturnType<typeof usePostLike> }) {
 			type="button"
 		>
 			<LikeHeart className="size-4" liked={like.liked} />
-			{like.likeCount > 0 && <RollingCount value={like.likeCount} />}
+			<RollingCount value={like.likeCount} />
 			<span className="sr-only">{like.likeCount === 1 ? "like" : "likes"}</span>
 		</button>
 	);
@@ -110,7 +110,8 @@ export function ReplyLink({
 	href,
 	onOpen,
 }: {
-	count: number;
+	/** Left out while it is not known yet, so it does not roll up from zero. */
+	count?: number;
 	href: string;
 	onOpen?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
@@ -125,7 +126,7 @@ export function ReplyLink({
 			onClick={onOpen}
 		>
 			<ReplyIcon className="size-4" />
-			{count > 0 && <RollingCount value={count} />}
+			{count !== undefined && <RollingCount value={count} />}
 			<span className="sr-only">
 				{count === 1 ? "reply" : "replies"}, open the thread
 			</span>

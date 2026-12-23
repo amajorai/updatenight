@@ -10,6 +10,7 @@ import { useMemo } from "react";
 import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
 import { postStatsPath } from "@/src/lib/follows";
+import { useCountsOnScreen } from "@/src/lib/live-counts";
 import {
 	deletedPosts,
 	postReplyCounts,
@@ -220,6 +221,7 @@ export function ThreadPost({
 	const openOnTap = useOpenOnTap(href, !(focused || gone));
 	const media = useMemo(() => postMedia([], post.body), [post.body]);
 	const replyCount = useLiveState(postReplyCounts, post.id) ?? post.replyCount;
+	const onScreen = useCountsOnScreen(`post:${post.id}`);
 	// A reply's line runs beside its answers and ends with the last of them.
 	const group = variant === "reply";
 
@@ -318,7 +320,10 @@ export function ThreadPost({
 						View the project
 					</Link>
 				)}
-				<div className="mt-2 pointer-coarse:mt-1.5 -ml-1 pointer-coarse:-ml-1.5 flex items-center">
+				<div
+					className="mt-2 pointer-coarse:mt-1.5 -ml-1 pointer-coarse:-ml-1.5 flex items-center"
+					ref={onScreen}
+				>
 					<LikeButton like={like} />
 					<ReplyLink
 						count={replyCount}

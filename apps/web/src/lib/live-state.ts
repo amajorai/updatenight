@@ -13,8 +13,13 @@ import type { MyNewsletter } from "@/src/lib/newsletter";
 export interface LiveState<T> {
 	get: (id: string) => T | undefined;
 	reset: () => void;
+	/** What the viewer just did. */
 	set: (id: string, value: T) => void;
 	subscribe: (listener: () => void) => () => void;
+	/** What the server says now; it does not count as the viewer's change. */
+	sync: (id: string, value: T) => void;
+	/** When the viewer last changed `id` here, if they did. */
+	touchedAt: (id: string) => number | undefined;
 }
 
 const all: LiveState<unknown>[] = [];
@@ -28,6 +33,7 @@ export function forgetLiveState() {
 
 export function createLiveState<T>(): LiveState<T> {
 	const values = new Map<string, T>();
+	const touched = new Map<string, number>();
 	const listeners = new Set<() => void>();
 	const notify = () => {
 		for (const listener of listeners) {
@@ -38,9 +44,11 @@ export function createLiveState<T>(): LiveState<T> {
 		get: (id) => values.get(id),
 		reset: () => {
 			values.clear();
+			touched.clear();
 			notify();
 		},
 		set: (id, value) => {
+			touched.set(id, Date.now());
 			values.set(id, value);
 			notify();
 		},
@@ -50,6 +58,11 @@ export function createLiveState<T>(): LiveState<T> {
 				listeners.delete(listener);
 			};
 		},
+		sync: (id, value) => {
+			values.set(id, value);
+			notify();
+		},
+		touchedAt: (id) => touched.get(id),
 	};
 	all.push(state as LiveState<unknown>);
 	return state;
@@ -67,15 +80,20 @@ export function useLiveState<T>(
 	);
 }
 
-/** Likes on community posts and replies, by post id. */
+/**
+ * Likes on community posts and replies, by post id. `liked` is there once
+ * the viewer tapped the heart here; a live count alone does not know it.
+ */
 export const postLikes = createLiveState<{
-	liked: boolean;
+	liked?: boolean;
 	likeCount: number;
 }>();
 
 /**
  * The reply count of a post or reply after the viewer answered under it
- * here, by post id. It counts every reply under the post, at any depth.
+ * here, or as the live counts last gave it, by post id; for a news story or
+ * a catalog entry by "news:<id>" or "entry:<id>". It counts every reply
+ * under the row, at any depth.
  */
 export const postReplyCounts = createLiveState<number>();
 

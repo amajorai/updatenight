@@ -17,6 +17,7 @@ import { HoverPreview } from "@/src/components/hover-cards/hover-preview";
 import { TimeAgo } from "@/src/components/time-ago";
 import { postStatsPath } from "@/src/lib/follows";
 import { recordSignal, useCardSignals } from "@/src/lib/for-you-signals";
+import { useCountsOnScreen } from "@/src/lib/live-counts";
 import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
 import { postMedia } from "@/src/lib/media";
 import { isOwnHandle, useOwnHandle } from "@/src/lib/own-handle";
@@ -121,6 +122,7 @@ function PostCard({
 	const path = postPath(initialPost.id);
 	const replyCount =
 		useLiveState(postReplyCounts, initialPost.id) ?? initialPost.replyCount;
+	const onScreen = useCountsOnScreen(`post:${initialPost.id}`);
 	const topReply = initialPost.topReply ?? null;
 
 	const typeLabel = postTypeLabels[initialPost.type];
@@ -245,7 +247,7 @@ function PostCard({
 
 					<PostTags tags={extraTags} />
 
-					<div className={ROW_ACTIONS}>
+					<div className={ROW_ACTIONS} ref={onScreen}>
 						<LikeButton like={like} />
 						<ReplyLink
 							count={replyCount}

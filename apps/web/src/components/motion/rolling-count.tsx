@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 /**
  * A number whose digits rise in when it changes (transitions.dev number
  * pop-in): up when it grows, down when it shrinks, the last two digits a
- * beat behind. The first value shows still.
+ * beat behind. The first value shows still. Zero shows nothing, and the
+ * first one after it rises in like any other change.
  */
 export function RollingCount({
 	className,
@@ -19,7 +20,8 @@ export function RollingCount({
 		null
 	);
 
-	useEffect(() => {
+	// Before the paint, so the new number never shows still for a frame first.
+	useLayoutEffect(() => {
 		if (value === previous.current) {
 			return;
 		}
@@ -28,6 +30,9 @@ export function RollingCount({
 		setRun((current) => ({ dir, key: (current?.key ?? 0) + 1 }));
 	}, [value]);
 
+	if (value === 0) {
+		return null;
+	}
 	const digits = String(value).split("");
 	return (
 		<span

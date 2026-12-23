@@ -16,6 +16,8 @@ import {
 	setItemReaction,
 	useItemReaction,
 } from "@/src/lib/item-reactions";
+import { useCountsOnScreen } from "@/src/lib/live-counts";
+import { postReplyCounts, useLiveState } from "@/src/lib/live-state";
 import type { ShareSubject } from "@/src/lib/share/captions";
 import {
 	ItemShareButton,
@@ -54,7 +56,9 @@ export function ItemActions({
 	const summary = useItemReaction(type, id);
 	const liked = summary?.liked ?? false;
 	const likeCount = summary?.likeCount ?? 0;
-	const replyCount = summary?.replyCount ?? 0;
+	const sentCount = useLiveState(postReplyCounts, key);
+	const replyCount = sentCount ?? summary?.replyCount;
+	const onScreen = useCountsOnScreen(key);
 
 	async function toggleLike() {
 		if (!authenticated) {
@@ -63,7 +67,7 @@ export function ItemActions({
 		}
 		// The heart answers the tap at once; the server's count settles it.
 		const before = itemReactionOf(key);
-		const base = before ?? { liked, likeCount, replyCount };
+		const base = before ?? { liked, likeCount, replyCount: 0 };
 		setItemReaction(key, {
 			...base,
 			liked: !base.liked,
@@ -91,7 +95,10 @@ export function ItemActions({
 	return (
 		// Over the row's link, so the buttons take their own taps; with the
 		// share menu open, over the reply bar and the tab bar too.
-		<div className={cn("relative z-[1] has-[details[open]]:z-50", ROW_ACTIONS)}>
+		<div
+			className={cn("relative z-[1] has-[details[open]]:z-50", ROW_ACTIONS)}
+			ref={onScreen}
+		>
 			<button
 				aria-pressed={liked}
 				className={cn(
@@ -105,7 +112,7 @@ export function ItemActions({
 				type="button"
 			>
 				<LikeHeart className="size-4" liked={liked} />
-				{likeCount > 0 && <RollingCount value={likeCount} />}
+				{summary && <RollingCount value={likeCount} />}
 				<span className="sr-only">{likeCount === 1 ? "like" : "likes"}</span>
 			</button>
 			<ReplyLink
