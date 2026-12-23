@@ -121,6 +121,25 @@ describe("an admin with a method", () => {
 		expect(await ask(ROLE)).not.toBeNull();
 	});
 
+	it("opens the second request of a change, for 15 minutes and once", async () => {
+		const start: TwoStepAction = {
+			key: "GET /start",
+			level: "always",
+			unlocks: "POST /finish",
+		};
+		const finish: TwoStepAction = { key: "POST /finish", level: "always" };
+		await confirm(start.key);
+		expect(await ask(finish)).not.toBeNull();
+		expect(await ask(start)).toBeNull();
+		expect(await ask(start)).not.toBeNull();
+		expect(await ask(finish, withApp, at(14 * MINUTE))).toBeNull();
+		expect(await ask(finish, withApp, at(14 * MINUTE))).not.toBeNull();
+
+		await confirm(start.key);
+		expect(await ask(start)).toBeNull();
+		expect(await ask(finish, withApp, at(15 * MINUTE))).not.toBeNull();
+	});
+
 	it("has 5 minutes to use the answer for a role change", async () => {
 		await confirm(ROLE.key);
 		expect(await ask(ROLE, withApp, at(5 * MINUTE))).not.toBeNull();
@@ -135,7 +154,22 @@ describe("changes to the own sign-in", () => {
 	it("need a sign-in of the last 30 minutes for the first method", async () => {
 		expect(await own()).toMatchObject({ code: TWO_STEP_SIGN_IN_AGAIN });
 		const session = { createdAt: at(-29 * MINUTE), id: "session-1" };
-		expect(await own(viewer({ role: "user", session }))).toBeNull();
+		const user = viewer({ role: "user", session });
+		expect(await own(user)).toBeNull();
+		expect(await own(user, ROLE)).toBeNull();
+	});
+
+	it("ask for the sign-in too when the change asks every time", async () => {
+		expect(await own(viewer({ role: "user" }), ROLE)).toMatchObject({
+			code: TWO_STEP_SIGN_IN_AGAIN,
+		});
+	});
+
+	it("do not take a new session that no sign-in made", async () => {
+		const session = { createdAt: NOW, id: "session-1", indirect: true };
+		expect(await own(viewer({ role: "user", session }))).toMatchObject({
+			code: TWO_STEP_SIGN_IN_AGAIN,
+		});
 	});
 
 	it("need the second step of an account that has one, whatever its role", async () => {

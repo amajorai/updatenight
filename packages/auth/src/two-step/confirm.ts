@@ -92,7 +92,9 @@ export async function confirmTwoStep(
 	{ action, code, method, verify }: ConfirmInput,
 	now = new Date()
 ): Promise<ConfirmResult> {
-	const pausedUntil = await store.takeTry(viewer.id, now);
+	// Nobody can guess a passkey, so wrong codes never keep one out.
+	const pausedUntil =
+		method === "passkey" ? null : await store.takeTry(viewer.id, now);
 	if (pausedUntil) {
 		return {
 			error: "Too many wrong codes. Wait 15 minutes, then try again",
@@ -110,7 +112,7 @@ export async function confirmTwoStep(
 		viewer.id,
 		code ? hashCode(viewer.id, code) : null
 	);
-	if (!fresh) {
+	if (!fresh && code) {
 		return {
 			error: "That code was just used. Wait for the next one",
 			ok: false,

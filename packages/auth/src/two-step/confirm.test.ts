@@ -60,6 +60,14 @@ describe("confirming a second step", () => {
 		expect(await answer(true, {}, pausedUntil)).toEqual({ ok: true });
 	});
 
+	it("does not pause a passkey, which nobody can guess", async () => {
+		for (let tries = 0; tries < 6; tries += 1) {
+			await answer(false);
+		}
+		expect(await answer(true)).toHaveProperty("pausedUntil");
+		expect(await answer(true, { method: "passkey" })).toEqual({ ok: true });
+	});
+
 	it("starts the count over after a right answer", async () => {
 		for (let round = 0; round < 3; round += 1) {
 			for (let tries = 0; tries < 4; tries += 1) {

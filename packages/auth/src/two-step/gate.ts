@@ -1,5 +1,6 @@
 import {
 	CONFIRM_QUIET_MS,
+	FOLLOW_UP_MS,
 	FRESH_SIGN_IN_MS,
 	isStaffRole,
 	TWO_STEP_CONFIRM,
@@ -16,7 +17,12 @@ import type { PolicyRecord, ProofRecord, TwoStepStore } from "./store.ts";
 export interface TwoStepViewer {
 	id: string;
 	role?: unknown;
-	session: { createdAt?: Date | string | null; id: string };
+	session: {
+		createdAt?: Date | string | null;
+		id: string;
+		/** Made for a device code or by an admin, not by a sign-in. */
+		indirect?: boolean;
+	};
 	/** The authenticator app is set up (a field of the account). */
 	twoFactorEnabled?: unknown;
 }
@@ -32,7 +38,12 @@ export interface TwoStepAction {
 	/** "METHOD /path" */
 	key: string;
 	level: ActionLevel;
+	/** The key of the request that ends the same change, for "always". */
+	unlocks?: string;
 }
+
+/** New recovery codes, which open the account like a method does. */
+export const RECOVERY_CODES_ACTION = "POST /two-step/recovery-codes";
 
 const SETUP_NEEDED: TwoStepRefusal = {
 	code: TWO_STEP_SETUP,
@@ -123,15 +134,37 @@ async function refusalWithMethod(
 	now: Date
 ): Promise<TwoStepRefusal | null> {
 	if (action.level === "always") {
-		return (await store.spendPass(viewer.session.id, action.key, now))
-			? null
-			: askToConfirm(standing, action.key);
+		const { id } = viewer.session;
+		if (!(await store.spendPass(id, action.key, now))) {
+			return askToConfirm(standing, action.key);
+		}
+		if (action.unlocks) {
+			await store.grantPass(id, {
+				action: action.unlocks,
+				expiresAt: new Date(now.getTime() + FOLLOW_UP_MS),
+			});
+		}
+		return null;
 	}
 	const open =
 		action.level === "critical"
 			? confirmedWithin(standing.proof, CONFIRM_QUIET_MS, now)
 			: standing.state !== "confirm";
 	return open ? null : askToConfirm(standing);
+}
+
+const WARN_EVERY_MS = 15 * 60 * 1000;
+let warnedAt = 0;
+
+/** The rule is on in production, so a missing row there is a fault. */
+function warnRuleOff(now: Date) {
+	if (
+		process.env.NODE_ENV === "production" &&
+		now.getTime() - warnedAt >= WARN_EVERY_MS
+	) {
+		warnedAt = now.getTime();
+		console.error("[two-step] the rule for admins is off: no policy row");
+	}
 }
 
 /**
@@ -147,6 +180,7 @@ export async function staffRefusal(
 ): Promise<TwoStepRefusal | null> {
 	const standing = await readStanding(store, viewer, now);
 	if (!standing.policy) {
+		warnRuleOff(now);
 		return null;
 	}
 	if (standing.app || standing.passkeys > 0) {
@@ -156,18 +190,19 @@ export async function staffRefusal(
 }
 
 function signedInLately(viewer: TwoStepViewer, now: Date): boolean {
-	const { createdAt } = viewer.session;
+	const { createdAt, indirect } = viewer.session;
 	return Boolean(
 		createdAt &&
+			!indirect &&
 			now.getTime() - new Date(createdAt).getTime() < FRESH_SIGN_IN_MS
 	);
 }
 
 /**
  * The rule for changes to the sign-in of the own account, for everybody: a
- * stolen session alone must not add or remove a method. An account without
- * a method has nothing to confirm with, so adding the first one needs a
- * sign-in of the last 30 minutes instead.
+ * session alone must not add or remove a method. An account without a method
+ * has nothing to confirm with, so it needs a sign-in of the last 30 minutes
+ * instead.
  */
 export async function ownAccountRefusal(
 	store: TwoStepStore,
@@ -179,7 +214,7 @@ export async function ownAccountRefusal(
 	if (standing.app || standing.passkeys > 0) {
 		return refusalWithMethod(store, viewer, standing, action, now);
 	}
-	if (action.level === "always" || signedInLately(viewer, now)) {
+	if (signedInLately(viewer, now)) {
 		return null;
 	}
 	return {
