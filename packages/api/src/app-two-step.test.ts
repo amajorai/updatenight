@@ -1,11 +1,16 @@
 import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
+import { saveSessionProof } from "@updatenight/auth/two-step/confirm";
 import {
 	type MemoryTwoStep,
 	memoryTwoStep,
 } from "@updatenight/auth/two-step/memory-store.fixtures";
 import type { TwoStepStore } from "@updatenight/auth/two-step/store";
 import { savedEnv } from "@updatenight/config/testing/saved-env";
-import { TWO_STEP_CONFIRM, TWO_STEP_SETUP } from "@updatenight/config/two-step";
+import {
+	TWO_STEP_CONFIRM,
+	TWO_STEP_SETUP,
+	TWO_STEP_SIGN_IN_AGAIN,
+} from "@updatenight/config/two-step";
 
 // The two-step rule over the whole API app as the server mounts it, with the
 // auth server and the stored two-step rows replaced: every admin route asks,
@@ -29,7 +34,12 @@ process.env.DATABASE_URL = "mongodb://127.0.0.1:27018/updatenight-two-step";
 process.env.TREG_TOKEN_ENCRYPTION_KEY = "e".repeat(48);
 
 interface SessionLike {
-	session: { createdAt: Date; id: string };
+	session: {
+		createdAt: Date;
+		id: string;
+		impersonatedBy?: string;
+		viaDevice?: boolean;
+	};
 	user: { email: string; id: string; role: string; twoFactorEnabled: boolean };
 }
 
@@ -70,12 +80,18 @@ const { ALWAYS, CRITICAL_READS, ROUTINE, adminAction } = await import(
 	"./lib/admin-actions.ts"
 );
 
-function signIn(role: string, twoFactorEnabled = false) {
+const USER_ID = "0000000000000000000000a1";
+
+function signIn(
+	role: string,
+	twoFactorEnabled = false,
+	made: Partial<SessionLike["session"]> = {}
+) {
 	session = {
-		session: { createdAt: new Date(), id: "session-1" },
+		session: { createdAt: new Date(), id: "session-1", ...made },
 		user: {
 			email: "ada@example.com",
-			id: "0000000000000000000000a1",
+			id: USER_ID,
 			role,
 			twoFactorEnabled,
 		},
@@ -191,6 +207,23 @@ describe("the routes of the auth server", () => {
 		expect((await setRole()).status).toBe(403);
 	});
 
+	it("take the answer for a role change for that account and role only", async () => {
+		signIn("admin", true);
+		const setRole = (userId: string, role: string) =>
+			call("POST", "/auth/admin/set-role", { role, userId });
+		const { action } = (await (await setRole("u2", "editor")).json()) as {
+			action: string;
+		};
+		await call("POST", "/two-step/confirm", {
+			action,
+			code: RIGHT,
+			method: "app",
+		});
+		expect((await setRole("u3", "editor")).status).toBe(403);
+		expect((await setRole("u2", "admin")).status).toBe(403);
+		expect((await setRole("u2", "editor")).status).toBe(200);
+	});
+
 	it("cannot be reached past the guard with another spelling", async () => {
 		signIn("admin", true);
 		for (const path of [
@@ -231,6 +264,91 @@ describe("the routes of the auth server", () => {
 		]) {
 			expect((await call("POST", path, {})).status).toBe(200);
 		}
+	});
+});
+
+describe("adding a sign-in method", () => {
+	const OPTIONS = "/auth/passkey/generate-register-options";
+	const ADD_PASSKEY = "/auth/passkey/verify-registration";
+	const ADD_APP = "/auth/two-factor/enable";
+	const APP_CODE = "/auth/two-factor/verify-totp";
+	const confirmed = (action?: string) =>
+		saveSessionProof(
+			memory.store,
+			{ id: "session-1", userId: USER_ID },
+			action
+		);
+
+	it("asks every time, for each of the two requests of one passkey", async () => {
+		signIn("user", true);
+		await confirmed();
+		const refusal = await call("GET", OPTIONS);
+		expect(refusal.status).toBe(403);
+		expect((await call("POST", ADD_PASSKEY, {})).status).toBe(403);
+		const { action } = (await refusal.json()) as { action: string };
+
+		await confirmed(action);
+		expect((await call("GET", OPTIONS)).status).toBe(200);
+		expect((await call("POST", ADD_PASSKEY, {})).status).toBe(200);
+		expect((await call("POST", ADD_PASSKEY, {})).status).toBe(403);
+		expect((await call("GET", OPTIONS)).status).toBe(403);
+	});
+
+	it("asks before new recovery codes, right after another answer too", async () => {
+		signIn("user", true);
+		await confirmed();
+		const refusal = await call("POST", "/two-step/recovery-codes", {});
+		expect(refusal.status).toBe(403);
+		expect(await refusal.json()).toMatchObject({
+			action: "POST /two-step/recovery-codes",
+			code: TWO_STEP_CONFIRM,
+		});
+	});
+
+	it("lets an account with a passkey add an app after one answer", async () => {
+		signIn("user");
+		memory.passkeys.set(USER_ID, 1);
+		await confirmed();
+		expect((await call("POST", ADD_APP, {})).status).toBe(403);
+		expect((await call("POST", APP_CODE, {})).status).toBe(403);
+		await confirmed(`POST ${ADD_APP}`);
+		expect((await call("POST", ADD_APP, {})).status).toBe(200);
+		// The second one is the code typed again.
+		expect((await call("POST", APP_CODE, {})).status).toBe(200);
+		expect((await call("POST", APP_CODE, {})).status).toBe(200);
+	});
+
+	it("needs a real sign-in of the last 30 minutes for the first one", async () => {
+		const old = new Date(Date.now() - 31 * 60_000);
+		for (const made of [
+			{ createdAt: old },
+			{ viaDevice: true },
+			{ impersonatedBy: "0000000000000000000000a2" },
+		]) {
+			signIn("user", false, made);
+			for (const [method, path] of [
+				["GET", OPTIONS],
+				["POST", ADD_PASSKEY],
+				["POST", ADD_APP],
+				["POST", APP_CODE],
+			] as const) {
+				const body = method === "POST" ? {} : undefined;
+				const response = await call(method, path, body);
+				expect(response.status).toBe(403);
+				expect(await response.json()).toMatchObject({
+					code: TWO_STEP_SIGN_IN_AGAIN,
+				});
+			}
+		}
+		expect(authHandler).not.toHaveBeenCalled();
+	});
+
+	it("stops after five codes for a new app", async () => {
+		signIn("user");
+		for (let tries = 0; tries < 5; tries += 1) {
+			expect((await call("POST", APP_CODE, {})).status).toBe(200);
+		}
+		expect((await call("POST", APP_CODE, {})).status).toBe(403);
 	});
 });
 

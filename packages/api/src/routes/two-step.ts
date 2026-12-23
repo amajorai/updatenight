@@ -5,6 +5,7 @@ import {
 } from "@updatenight/auth/two-step/confirm";
 import {
 	ownAccountRefusal,
+	RECOVERY_CODES_ACTION,
 	readStanding,
 	type TwoStepViewer,
 	twoStepStatus,
@@ -133,8 +134,8 @@ twoStep.post(
 			);
 		}
 		const refusal = await ownAccountRefusal(twoStepStore, viewer, {
-			key: "POST /two-step/recovery-codes",
-			level: "critical",
+			key: RECOVERY_CODES_ACTION,
+			level: "always",
 		});
 		if (refusal) {
 			return c.json(refusal, 403);

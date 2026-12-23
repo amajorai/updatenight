@@ -10,7 +10,7 @@ import {
 	TWO_STEP_SETUP,
 	type TwoStepRefusal,
 } from "@updatenight/config/two-step";
-import { adminAction } from "./admin-actions.ts";
+import { adminActionOf } from "./admin-actions.ts";
 
 export const twoStepStore = mongoTwoStepStore(
 	async () => (await auth.$context).adapter
@@ -19,7 +19,12 @@ export const twoStepStore = mongoTwoStepStore(
 /** The account and session of a request, from what getSession answered. */
 export function viewerOf(session: unknown): TwoStepViewer | null {
 	const found = session as {
-		session?: { createdAt?: Date | string; id?: string };
+		session?: {
+			createdAt?: Date | string;
+			id?: string;
+			impersonatedBy?: unknown;
+			viaDevice?: unknown;
+		};
 		user?: { id?: string; role?: unknown; twoFactorEnabled?: unknown };
 	} | null;
 	if (!(found?.session?.id && found.user?.id)) {
@@ -31,6 +36,9 @@ export function viewerOf(session: unknown): TwoStepViewer | null {
 		session: {
 			createdAt: found.session.createdAt ?? null,
 			id: found.session.id,
+			indirect: Boolean(
+				found.session.viaDevice || found.session.impersonatedBy
+			),
 		},
 		twoFactorEnabled: found.user.twoFactorEnabled,
 	};
@@ -56,17 +64,17 @@ export async function checkStaff(
 }
 
 /** The rule for a request that a staff guard has already let through. */
-export function checkStaffRequest(
+export async function checkStaffRequest(
 	session: unknown,
-	method: string,
+	request: Request,
 	path: string
 ): Promise<TwoStepRefusal | null> {
 	const viewer = viewerOf(session);
 	if (!viewer) {
-		return Promise.resolve({
+		return {
 			code: TWO_STEP_SETUP,
 			error: "Sign in again to open the admin pages",
-		});
+		};
 	}
-	return checkStaff(viewer, adminAction(method, path));
+	return checkStaff(viewer, await adminActionOf(request, path));
 }

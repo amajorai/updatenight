@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
 	ActionLevel,
 	TwoStepAction,
@@ -122,4 +123,25 @@ export function adminAction(method: string, path: string): TwoStepAction {
 		key,
 		level: levelOf(verb, verb === "HEAD" ? key.replace("HEAD", "GET") : key),
 	};
+}
+
+const BODY_HASH_LENGTH = 32;
+
+/**
+ * The action of a request about to run. One that asks every time carries a
+ * hash of its body, so the answer is good for that account and role only.
+ */
+export async function adminActionOf(
+	request: Request,
+	path: string
+): Promise<TwoStepAction> {
+	const action = adminAction(request.method, path);
+	if (action.level !== "always") {
+		return action;
+	}
+	const hash = createHash("sha256")
+		.update(await request.clone().text())
+		.digest("hex")
+		.slice(0, BODY_HASH_LENGTH);
+	return { ...action, key: `${action.key}#${hash}` };
 }

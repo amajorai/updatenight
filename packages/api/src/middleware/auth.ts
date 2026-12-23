@@ -14,7 +14,7 @@ export const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 	let answer: Promise<TwoStepRefusal | null> | undefined;
 	c.set("twoStepCheck", () => {
 		answer ??= import("../lib/two-step.ts").then(({ checkStaffRequest }) =>
-			checkStaffRequest(session, c.req.method, c.req.path)
+			checkStaffRequest(session, c.req.raw, c.req.path)
 		);
 		return answer;
 	});

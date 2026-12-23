@@ -1,12 +1,11 @@
 import { auth } from "@updatenight/auth";
 import {
 	ownAccountRefusal,
-	type TwoStepAction,
 	type TwoStepViewer,
 } from "@updatenight/auth/two-step/gate";
 import { isStaffRole, type TwoStepRefusal } from "@updatenight/config/two-step";
 import { createMiddleware } from "hono/factory";
-import { adminAction } from "../lib/admin-actions.ts";
+import { adminActionOf } from "../lib/admin-actions.ts";
 import { checkStaff, twoStepStore, viewerOf } from "../lib/two-step.ts";
 import type { AppEnv } from "../types.ts";
 
@@ -24,24 +23,33 @@ const CLOSED: ReadonlySet<string> = new Set([
 	"/two-factor/generate-backup-codes",
 ]);
 
-// Changes to the own sign-in. "always" asks every time, "critical" is quiet
-// for 30 minutes after a confirmation.
-const OWN_ACCOUNT: ReadonlyMap<string, TwoStepAction["level"]> = new Map<
-	string,
-	TwoStepAction["level"]
->([
-	["/two-factor/disable", "always"],
-	["/passkey/delete-passkey", "always"],
-	["/change-email", "always"],
-	["/two-factor/enable", "critical"],
-	["/passkey/generate-register-options", "critical"],
-	["/passkey/verify-registration", "critical"],
+const APP_CODE = "/two-factor/verify-totp";
+const APP_CODE_ACTION = `POST /auth${APP_CODE}`;
+
+// Changes to the own sign-in. Each asks every time.
+const OWN_ACCOUNT: ReadonlySet<string> = new Set([
+	"/two-factor/disable",
+	"/two-factor/enable",
+	"/passkey/delete-passkey",
+	"/passkey/generate-register-options",
+	"/passkey/verify-registration",
+	"/change-email",
+]);
+
+// Adding a method takes two requests: the first one opens the second, which
+// then does not ask again.
+const SECOND_REQUEST: ReadonlyMap<string, string> = new Map([
+	["/two-factor/enable", APP_CODE_ACTION],
+	[
+		"/passkey/generate-register-options",
+		"POST /auth/passkey/verify-registration",
+	],
 ]);
 
 // Steps of a sign-in. With a session they would check codes without a limit
 // on wrong ones; POST /two-step/confirm is the way for a signed-in account.
 const SIGN_IN_STEPS: ReadonlySet<string> = new Set([
-	"/two-factor/verify-totp",
+	APP_CODE,
 	"/two-factor/verify-backup-code",
 ]);
 
@@ -75,29 +83,52 @@ function isGuarded(path: string): boolean {
 	);
 }
 
-/** What stops a signed-in request to a guarded route, or null. */
-function refusalFor(
-	viewer: TwoStepViewer,
-	method: string,
-	path: string
-): Promise<TwoStepRefusal | { error: string } | null> {
-	if (SIGN_IN_STEPS.has(path)) {
-		// The first code of a new authenticator app comes this way too.
-		const settingUp =
-			path === "/two-factor/verify-totp" && viewer.twoFactorEnabled !== true;
-		return Promise.resolve(
-			settingUp ? null : { error: "Use /api/two-step/confirm" }
-		);
+type Refusal = TwoStepRefusal | { error: string };
+
+/**
+ * The first code of a new authenticator app: the same rule as starting the
+ * set-up, and a limit on wrong codes. A right one starts the count over
+ * (hook.ts of the auth package).
+ */
+async function setUpCodeRefusal(
+	viewer: TwoStepViewer
+): Promise<Refusal | null> {
+	const refusal = await ownAccountRefusal(twoStepStore, viewer, {
+		key: APP_CODE_ACTION,
+		level: "always",
+		// A mistyped code may be typed again.
+		unlocks: APP_CODE_ACTION,
+	});
+	if (refusal) {
+		return refusal;
 	}
-	const level = OWN_ACCOUNT.get(path);
-	if (level) {
-		const key = `${method} /auth${path}`;
-		return ownAccountRefusal(twoStepStore, viewer, { key, level });
+	return (await twoStepStore.takeTry(viewer.id, new Date()))
+		? { error: "Too many wrong codes. Wait 15 minutes, then try again" }
+		: null;
+}
+
+/** What stops a signed-in request to a guarded route, or null. */
+async function refusalFor(
+	viewer: TwoStepViewer,
+	request: Request,
+	path: string
+): Promise<Refusal | null> {
+	if (SIGN_IN_STEPS.has(path)) {
+		return path === APP_CODE && viewer.twoFactorEnabled !== true
+			? await setUpCodeRefusal(viewer)
+			: { error: "Use /api/two-step/confirm" };
+	}
+	if (OWN_ACCOUNT.has(path)) {
+		return ownAccountRefusal(twoStepStore, viewer, {
+			key: `${request.method} /auth${path}`,
+			level: "always",
+			unlocks: SECOND_REQUEST.get(path),
+		});
 	}
 	// The auth server refuses everybody else on its admin routes.
 	return isStaffRole(viewer.role)
-		? checkStaff(viewer, adminAction(method, `/auth${path}`))
-		: Promise.resolve(null);
+		? checkStaff(viewer, await adminActionOf(request, `/auth${path}`))
+		: null;
 }
 
 export function twoStepAuthGuard() {
@@ -112,7 +143,7 @@ export function twoStepAuthGuard() {
 			const viewer = viewerOf(
 				await auth.api.getSession({ headers: c.req.raw.headers })
 			);
-			const refusal = viewer && (await refusalFor(viewer, c.req.method, path));
+			const refusal = viewer && (await refusalFor(viewer, c.req.raw, path));
 			if (refusal) {
 				return c.json(refusal, 403);
 			}
