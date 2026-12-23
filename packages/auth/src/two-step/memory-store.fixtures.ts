@@ -39,6 +39,13 @@ export function memoryTwoStep(): MemoryTwoStep {
 			Promise.resolve(memory.passkeys.get(userId) ?? 0),
 		countRecoveryCodes: (userId) =>
 			Promise.resolve(memory.recoveryCodes.get(userId)?.length ?? 0),
+		grantPass: (sessionId, pass) => {
+			const proof = memory.proofs.get(sessionId);
+			if (proof) {
+				proof.pass = pass;
+			}
+			return Promise.resolve();
+		},
 		passTry: (userId, codeHash) => {
 			if (codeHash && memory.usedCodes.has(codeHash)) {
 				return Promise.resolve(false);
@@ -101,6 +108,11 @@ export function memoryTwoStep(): MemoryTwoStep {
 				codes.filter((code) => code !== hash)
 			);
 			return Promise.resolve(codes.includes(hash));
+		},
+		useCode: (userId, codeHash) => {
+			memory.usedCodes.add(codeHash);
+			memory.tries.delete(userId);
+			return Promise.resolve();
 		},
 	};
 	return Object.assign(memory, { store });

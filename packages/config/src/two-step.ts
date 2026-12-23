@@ -17,6 +17,8 @@ export const CONFIRM_QUIET_MS = 30 * MINUTE;
 export const SESSION_PROOF_MS = 7 * DAY;
 /** How long the pass for one role change or reset is good for. */
 export const ONE_TIME_PASS_MS = 5 * MINUTE;
+/** How long the second half of a change with two requests stays open. */
+export const FOLLOW_UP_MS = 15 * MINUTE;
 /** How soon after a sign-in the first method may be added. */
 export const FRESH_SIGN_IN_MS = 30 * MINUTE;
 /** Wrong codes in a row before checks pause, and for how long. */

@@ -35,6 +35,11 @@ export interface TwoStepStore {
 	}) => Promise<void>;
 	countPasskeys: (userId: string) => Promise<number>;
 	countRecoveryCodes: (userId: string) => Promise<number>;
+	/** Gives a confirmed session the pass for one more action. */
+	grantPass: (
+		sessionId: string,
+		pass: { action: string; expiresAt: Date }
+	) => Promise<void>;
 	/**
 	 * Settles a right answer: the count of wrong codes starts over. False
 	 * when `codeHash` was used before.
@@ -58,6 +63,11 @@ export interface TwoStepStore {
 	 * pass the limit. Answers until when checks are paused, or null.
 	 */
 	takeTry: (userId: string, now: Date) => Promise<Date | null>;
+	/**
+	 * Remembers a code that was right at a sign-in or a set-up, so it does not
+	 * work again, and starts the count of wrong codes over.
+	 */
+	useCode: (userId: string, codeHash: string) => Promise<void>;
 }
 
 type Where = { field: string; value: string }[];
@@ -135,6 +145,9 @@ export function mongoTwoStepStore(
 				recoveryCodes?: string[];
 			} | null;
 			return row?.recoveryCodes?.length ?? 0;
+		},
+		grantPass: async (sessionId, pass) => {
+			await TwoStepProof.updateOne({ _id: sessionId }, { $set: { pass } });
 		},
 		passTry: async (userId, codeHash) => {
 			const cleared = { failures: 0, lockedUntil: null };
@@ -238,6 +251,28 @@ export function mongoTwoStepStore(
 				{ $pull: { recoveryCodes: hash } }
 			);
 			return result.modifiedCount === 1;
+		},
+		useCode: async (userId, codeHash) => {
+			const save = () =>
+				TwoStepAccount.updateOne(
+					{ _id: userId },
+					{
+						$push: {
+							usedCodes: { $each: [codeHash], $slice: -USED_CODES_KEPT },
+						},
+						$set: { failures: 0, lockedUntil: null },
+					},
+					{ upsert: true }
+				);
+			try {
+				await save();
+			} catch (error) {
+				if (!isDuplicateKey(error)) {
+					throw error;
+				}
+				// Another request made the row at the same moment.
+				await save();
+			}
 		},
 	};
 }
