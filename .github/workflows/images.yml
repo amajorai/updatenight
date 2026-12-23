@@ -1,0 +1,106 @@
+name: Images
+
+# Builds the web and API images of a deploy on free GitHub-hosted runners
+# (#291), so the live host builds nothing: it only pulls and switches. Each
+# Dockerfile runs scripts/verify.ts first, so a red commit gives no image. Both
+# images are kept under their commit, and :live moves only when both are built.
+# The build arguments are public values that every visitor's browser gets.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# One release at a time, in order. Of the waiting pushes, only the newest builds.
+concurrency:
+  group: images
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ghcr.io/amajorai/updatenight
+
+jobs:
+  image:
+    name: Image ${{ matrix.app }}
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: server
+            built: /app/dist
+            args: ""
+          - app: web
+            built: /app/apps/web/.next
+            args: >-
+              --build-arg NEXT_PUBLIC_SERVER_URL=https://api.updatenight.com
+              --build-arg NEXT_PUBLIC_SITE_URL=https://updatenight.com
+              --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAAGiaVWJq8YmjsWBD
+    env:
+      APP: ${{ matrix.app }}
+      BUILT: ${{ matrix.built }}
+      ARGS: ${{ matrix.args }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          set -euo pipefail
+          read -ra build_args <<< "$ARGS"
+          docker build -f "apps/$APP/Dockerfile" "${build_args[@]}" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE-$APP:$GITHUB_SHA" .
+      - name: Check the commit in the image, and that no settings file is
+        run: |
+          set -euo pipefail
+          image="$IMAGE-$APP:$GITHUB_SHA"
+          docker run --rm --network none --entrypoint grep "$image" -rqF "$GITHUB_SHA" "$BUILT" \
+            || { echo "::error::the $APP image does not name commit $GITHUB_SHA"; exit 1; }
+          found=$(docker run --rm --network none --entrypoint find "$image" \
+            /app -type f -name '.env*' ! -name '*.example')
+          [ -z "$found" ] || { echo "::error::settings files in the $APP image"; exit 1; }
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$TOKEN" | docker login "$REGISTRY" -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE-$APP:$GITHUB_SHA"
+          docker logout "$REGISTRY"
+
+  live:
+    name: Point live at this commit
+    needs: image
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Move the live tags
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A re-run of an old run must not take the live site back.
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            head=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/master | cut -f1)
+            [ "$head" = "$GITHUB_SHA" ] || { echo "::notice::master has moved on, live stays as it is"; exit 0; }
+          fi
+          printf '%s' "$TOKEN" | docker login "$REGISTRY" -u "$GITHUB_ACTOR" --password-stdin
+          for app in server web; do
+            docker buildx imagetools create --prefer-index=false \
+              -t "$IMAGE-$app:live" "$IMAGE-$app:$GITHUB_SHA"
+          done
+          docker logout "$REGISTRY"
+          echo "Live images: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
