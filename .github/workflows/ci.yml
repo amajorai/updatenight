@@ -71,7 +71,8 @@ jobs:
 
   composer-tests:
     name: Composer in a browser
-    runs-on: ubuntu-latest
+    # Not latest: Playwright 1.60 has no Chromium for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     # Runs the web app against a mock API, so it needs no settings either.
     env:

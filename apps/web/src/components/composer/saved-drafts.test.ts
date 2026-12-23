@@ -89,9 +89,9 @@ describe("the list of drafts", () => {
 	test("says what a draft is and when it was saved", () => {
 		const draft = saved("a", 5);
 		expect(savedLine(draft, "Build update", NOW)).toBe("Build update · 5m ago");
-		expect(
-			savedLine({ ...draft, photos: [PHOTO] }, "Just launched", NOW)
-		).toBe("Just launched · 5m ago · 1 photo");
+		expect(savedLine({ ...draft, photos: [PHOTO] }, "Just launched", NOW)).toBe(
+			"Just launched · 5m ago · 1 photo"
+		);
 	});
 });
 

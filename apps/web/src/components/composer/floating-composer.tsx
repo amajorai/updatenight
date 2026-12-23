@@ -381,6 +381,22 @@ export function FloatingComposer({
 		);
 	}
 
+	function draftBar() {
+		return viewer && mode === "post" && !replies ? (
+			<DraftBar
+				draft={draft}
+				form={form}
+				onFocusBox={() => focusField(dock.current)}
+				onFold={() => {
+					refocusPill.current = true;
+					setOpen(false);
+				}}
+				onHeldChange={hold("drafts")}
+				signInHref={signInHref}
+			/>
+		) : null;
+	}
+
 	function dockBody() {
 		return open ? (
 			<div
@@ -400,21 +416,7 @@ export function FloatingComposer({
 				}
 			>
 				<ModeRow
-					actions={
-						viewer && mode === "post" && !replies ? (
-							<DraftBar
-								draft={draft}
-								form={form}
-								onFocusBox={() => focusField(dock.current)}
-								onFold={() => {
-									refocusPill.current = true;
-									setOpen(false);
-								}}
-								onHeldChange={hold("drafts")}
-								signInHref={signInHref}
-							/>
-						) : null
-					}
+					actions={draftBar()}
 					active={mode}
 					dockId={listId}
 					onChoose={switchMode}
