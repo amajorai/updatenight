@@ -89,7 +89,7 @@ function itemThreadFilter(itemType: ItemType, itemId: string) {
 }
 
 /** All the replies under each row, at any depth, counted in one query. */
-async function replyCounts(
+export async function replyCounts(
 	keys: { id: string; type: ItemType }[]
 ): Promise<Map<string, number>> {
 	const { CommunityPost } = await import("@updatenight/db");

@@ -3,6 +3,7 @@ import type { AppEnv } from "../types.ts";
 import { communityEventRoutes } from "./community-event-routes.ts";
 import { communityFeedRoutes } from "./community-feed-routes.ts";
 import { communityItemRoutes } from "./community-item-routes.ts";
+import { communityLiveCountRoutes } from "./community-live-counts.ts";
 import { communityProfileRoutes } from "./community-profile-routes.ts";
 import { communityProjectRoutes } from "./community-project-routes.ts";
 import { communityQuickSearchRoutes } from "./community-quick-search.ts";
@@ -19,6 +20,8 @@ community.route("/", communityProfileRoutes);
 community.route("/", communityEventRoutes);
 // Likes and replies on the news and catalog rows of the feed.
 community.route("/", communityItemRoutes);
+// The live like and reply counts of the rows on screen.
+community.route("/", communityLiveCountRoutes);
 // How many real entries each section has, for search and the nav.
 community.route("/", communitySectionRoutes);
 // The search of the composer: posts, replies, people and projects.
