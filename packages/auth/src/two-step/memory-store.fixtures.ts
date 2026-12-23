@@ -109,7 +109,7 @@ export function memoryTwoStep(): MemoryTwoStep {
 			);
 			return Promise.resolve(codes.includes(hash));
 		},
-		useCode: (userId, codeHash) => {
+		spendCode: (userId, codeHash) => {
 			memory.usedCodes.add(codeHash);
 			memory.tries.delete(userId);
 			return Promise.resolve();

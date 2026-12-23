@@ -42,7 +42,11 @@ import {
 	socialProviderEnvironment,
 } from "./social-providers";
 import { createTrustedOrigins } from "./trusted-origins";
-import { twoStepAfterHook } from "./two-step/hook";
+import {
+	markDeviceSession,
+	twoStepAfterHook,
+	twoStepBeforeHook,
+} from "./two-step/hook";
 import { twoStepPlugins } from "./two-step/plugins";
 import { mongoTwoStepStore, type TwoStepAuthDatabase } from "./two-step/store";
 import { verifiedAddressHooks } from "./verified-address";
@@ -109,7 +113,15 @@ export function createAuth() {
 		account: {
 			accountLinking: accountLinkingOptions,
 		},
+		session: {
+			additionalFields: {
+				// Set by the server for the CLI and the other device clients. No
+				// default: a session made from another one must keep its value.
+				viaDevice: { type: "boolean", required: false, input: false },
+			},
+		},
 		databaseHooks: {
+			session: { create: { before: markDeviceSession } },
 			user: {
 				create: {
 					after: async (user, context) => {
@@ -248,7 +260,10 @@ export function createAuth() {
 		},
 		// A sign-in with a code or a passkey counts as confirmed for the admin
 		// pages (two-step/hook.ts).
-		hooks: { after: twoStepAfterHook(() => twoStepStore) },
+		hooks: {
+			after: twoStepAfterHook(() => twoStepStore),
+			before: twoStepBeforeHook,
+		},
 		plugins: [
 			admin({
 				adminRoles: ["admin"],

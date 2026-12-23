@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { twoStepAfterHook } from "./hook.ts";
+import { deviceAuthorization } from "better-auth/plugins";
+import { hashCode } from "./confirm.ts";
+import {
+	markDeviceSession,
+	twoStepAfterHook,
+	twoStepBeforeHook,
+} from "./hook.ts";
 import { type MemoryTwoStep, memoryTwoStep } from "./memory-store.fixtures.ts";
 import { twoStepPlugins } from "./plugins.ts";
 
@@ -19,6 +25,7 @@ type Row = Record<string, unknown>;
 function makeServer(memory: MemoryTwoStep) {
 	const db: Record<string, Row[]> = {
 		account: [],
+		deviceCode: [],
 		passkey: [],
 		session: [],
 		twoFactor: [],
@@ -28,11 +35,23 @@ function makeServer(memory: MemoryTwoStep) {
 	const server = betterAuth({
 		baseURL: API,
 		database: memoryAdapter(db),
+		databaseHooks: { session: { create: { before: markDeviceSession } } },
 		emailAndPassword: { enabled: true },
-		hooks: { after: twoStepAfterHook(() => memory.store) },
+		hooks: {
+			after: twoStepAfterHook(() => memory.store),
+			before: twoStepBeforeHook,
+		},
 		logger: { disabled: true },
-		plugins: [...twoStepPlugins(WEB)],
+		plugins: [
+			deviceAuthorization({ verificationUri: `${WEB}/device` }),
+			...twoStepPlugins(WEB),
+		],
 		secret: "two-step-test-secret-with-more-than-32-characters",
+		session: {
+			additionalFields: {
+				viaDevice: { type: "boolean", required: false, input: false },
+			},
+		},
 		trustedOrigins: [WEB],
 	});
 	return { db, server };
@@ -93,10 +112,11 @@ async function withApp() {
 		cookie: cookieOf(response),
 	}));
 	const signedIn = await send("/sign-in/email", "", LOGIN);
+	const code = codeOf(started.answer.totpURI);
 	const verified = await send("/two-factor/verify-totp", cookieOf(signedIn), {
-		code: codeOf(started.answer.totpURI),
+		code,
 	});
-	return { ...started.answer, cookie: cookieOf(verified), verified };
+	return { ...started.answer, code, cookie: cookieOf(verified), verified };
 }
 
 const sessionOf = async (cookie: string) =>
@@ -114,6 +134,12 @@ describe("an authenticator app", () => {
 		expect(memory.audits.map((line) => line.action)).toEqual([
 			"two_step.app_verified",
 		]);
+	});
+
+	test("leaves no code of the set-up to use again", async () => {
+		const { code } = await withApp();
+		const userId = auth.db.user?.[0]?.id as string;
+		expect([...memory.usedCodes]).toEqual([hashCode(userId, code)]);
 	});
 
 	test("is asked for at the next sign-in with a password", async () => {
@@ -191,5 +217,45 @@ describe("a passkey", () => {
 			authenticatorSelection: { userVerification: "required" },
 			rp: { id: "app.updatenight.test", name: "Update Night" },
 		});
+	});
+
+	test("cannot be added with a new session as the answer", async () => {
+		const cookie = await signUp();
+		const sessions = auth.db.session?.length;
+		const response = await send("/passkey/verify-registration", cookie, {
+			createSession: true,
+			response: {},
+		});
+		expect(response.status).toBe(400);
+		expect(await response.json()).toMatchObject({
+			message: "Adding a passkey does not sign in",
+		});
+		expect(auth.db.session?.length).toBe(sessions as number);
+	});
+});
+
+describe("a session made for a device code", () => {
+	test("says so, and one of a sign-in does not", async () => {
+		const cookie = await signUp();
+		expect(auth.db.session?.[0]?.viaDevice).not.toBe(true);
+
+		const started = await send("/device/code", "", { client_id: "cli" });
+		const codes = (await started.json()) as {
+			device_code: string;
+			user_code: string;
+		};
+		await send(`/device?user_code=${codes.user_code}`, cookie);
+		const approved = await send("/device/approve", cookie, {
+			userCode: codes.user_code,
+		});
+		expect(approved.status).toBe(200);
+		const token = await send("/device/token", "", {
+			client_id: "cli",
+			device_code: codes.device_code,
+			grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+		});
+		expect(token.status).toBe(200);
+		expect(auth.db.session).toHaveLength(2);
+		expect(auth.db.session?.[1]?.viaDevice).toBe(true);
 	});
 });

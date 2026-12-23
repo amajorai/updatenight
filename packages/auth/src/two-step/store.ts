@@ -54,6 +54,11 @@ export interface TwoStepStore {
 	savePolicy: (policy: PolicyRecord, now: Date) => Promise<void>;
 	saveProof: (proof: NewProof) => Promise<void>;
 	saveRecoveryCodes: (userId: string, hashes: string[]) => Promise<void>;
+	/**
+	 * Remembers a code that was right at a sign-in or a set-up, so it does not
+	 * work again, and starts the count of wrong codes over.
+	 */
+	spendCode: (userId: string, codeHash: string) => Promise<void>;
 	/** Spends the pass for one action. False when there is none. */
 	spendPass: (sessionId: string, action: string, now: Date) => Promise<boolean>;
 	/** Spends one recovery code. False when it is not one of them. */
@@ -63,11 +68,6 @@ export interface TwoStepStore {
 	 * pass the limit. Answers until when checks are paused, or null.
 	 */
 	takeTry: (userId: string, now: Date) => Promise<Date | null>;
-	/**
-	 * Remembers a code that was right at a sign-in or a set-up, so it does not
-	 * work again, and starts the count of wrong codes over.
-	 */
-	useCode: (userId: string, codeHash: string) => Promise<void>;
 }
 
 type Where = { field: string; value: string }[];
@@ -252,7 +252,7 @@ export function mongoTwoStepStore(
 			);
 			return result.modifiedCount === 1;
 		},
-		useCode: async (userId, codeHash) => {
+		spendCode: async (userId, codeHash) => {
 			const save = () =>
 				TwoStepAccount.updateOne(
 					{ _id: userId },
