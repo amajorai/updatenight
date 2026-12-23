@@ -30,7 +30,13 @@ const HTTP_NO_PROFILE = 409;
 /** What the dock sends: a reply to `to`, or a new post of a kind. */
 export type ComposeTarget =
 	| { kind: "reply"; to: ReplyTo }
-	| { kind: "post"; projectId: string; type: CommunityPost["type"] };
+	| {
+			/** The saved draft the post was written from, which goes with it. */
+			draftKey: string | null;
+			kind: "post";
+			projectId: string;
+			type: CommunityPost["type"];
+	  };
 
 /** A draft's words as the editor would report them. */
 export function draftOf(markdown: string): PostDraft {
@@ -46,12 +52,15 @@ function payloadOf(
 	photos: readonly PendingPhoto[]
 ) {
 	if (target.kind === "post") {
-		return buildPostPayload({
-			draft,
-			photos,
-			projectId: target.projectId,
-			type: target.type,
-		});
+		return {
+			...buildPostPayload({
+				draft,
+				photos,
+				projectId: target.projectId,
+				type: target.type,
+			}),
+			...(target.draftKey && { draftKey: target.draftKey }),
+		};
 	}
 	const attachments = attachmentsOf(photos);
 	return {
@@ -133,12 +142,19 @@ export function useComposeForm() {
 		setSaving(true);
 		try {
 			const payload = payloadOf(target, draft, photos.photos);
-			const result = await apiPost<{ id: string; post?: CommunityPost }>(
-				"/api/community/feed",
-				payload
-			);
+			const result = await apiPost<{
+				draftKept?: boolean;
+				id: string;
+				post?: CommunityPost;
+			}>("/api/community/feed", payload);
 			clear(false);
-			toast.success(reply ? "Reply posted" : "Posted");
+			if (result.draftKept) {
+				toast.warning(
+					"Posted, but its draft is still in Drafts. Delete it there."
+				);
+			} else {
+				toast.success(reply ? "Reply posted" : "Posted");
+			}
 			return { post: result.post ?? null };
 		} catch (error) {
 			showSendError(error, reply, router);
@@ -159,6 +175,7 @@ export function useComposeForm() {
 		saving,
 		send,
 		setDraft,
+		setSaving,
 		started,
 		tooLong,
 	};

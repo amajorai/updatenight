@@ -17,6 +17,7 @@ export const state = {
 	communityEvents: [],
 	communityPosts: [],
 	communityReplies: [],
+	postDrafts: [],
 	publicNews: [],
 	brands: [],
 	claims: [],

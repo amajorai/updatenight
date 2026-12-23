@@ -18,6 +18,8 @@ export interface DockFocusedPost {
 
 /** The signed-in person the dock is shown to. */
 export interface ComposerViewer {
+	/** Their account, so a draft on this device is only given back to them. */
+	id: string;
 	image?: string | null;
 	name: string;
 }

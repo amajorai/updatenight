@@ -190,6 +190,17 @@ export function createAuth() {
 						}
 					},
 				},
+				// Drafts of posts are only for their writer, so they go with the
+				// account. Before the user row: a failure stops the removal, and
+				// trying again finishes both.
+				delete: {
+					before: async (user) => {
+						await client
+							.db()
+							.collection("post_drafts")
+							.deleteMany({ userId: user.id });
+					},
+				},
 				// Removes an unproven password and the sessions when an address
 				// becomes verified (verified-address.ts).
 				update: verifiedAddressHooks({

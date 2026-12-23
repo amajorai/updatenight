@@ -4,6 +4,8 @@ import {
 	BUILD_PROJECT_TYPES,
 	BUILDER_ACCOUNT_TYPES,
 	COMMUNITY_POST_TYPES,
+	POST_DRAFT_MAX_LENGTH,
+	POST_DRAFT_MAX_PHOTOS,
 	REPLY_SORTS,
 	REPLY_TARGET_TYPES,
 } from "@updatenight/types";
@@ -95,6 +97,8 @@ const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
  */
 export const newPostInputSchema = postInputSchema
 	.extend({
+		/** The saved draft this post was written from; it goes once this posts. */
+		draftKey: z.uuid().optional(),
 		replyToId: objectIdSchema.optional(),
 		target: z
 			.object({
@@ -108,6 +112,32 @@ export const newPostInputSchema = postInputSchema
 		message: "A reply answers a post or an item, not both.",
 		path: ["target"],
 	});
+
+/** The key of a saved draft, which the browser makes. */
+export const postDraftKeySchema = z.object({ key: z.uuid() });
+
+/** A post saved to finish later: any text or photo will do. */
+export const postDraftInputSchema = z
+	.object({
+		markdown: z.string().max(POST_DRAFT_MAX_LENGTH),
+		photos: z
+			.array(
+				z.object({
+					alt: z.string().trim().max(200).default(""),
+					id: z.string().regex(/^[\w-]{1,100}$/),
+					name: z.string().max(255).default(""),
+					url: webUrlSchema,
+				})
+			)
+			.max(POST_DRAFT_MAX_PHOTOS)
+			.default([]),
+		projectId: objectIdSchema.nullable().default(null),
+		type: z.enum(COMMUNITY_POST_TYPES),
+	})
+	.refine(
+		(draft) => draft.markdown.trim().length > 0 || draft.photos.length > 0,
+		{ message: "Write something first.", path: ["markdown"] }
+	);
 
 /** One page of a thread's direct replies. */
 export const threadQuerySchema = z.object({
@@ -214,5 +244,6 @@ export type PublicProfileInput = z.infer<typeof publicProfileInputSchema>;
 export type ProjectInput = z.infer<typeof projectInputSchema>;
 export type PostInput = z.infer<typeof postInputSchema>;
 export type NewPostInput = z.infer<typeof newPostInputSchema>;
+export type PostDraftInput = z.infer<typeof postDraftInputSchema>;
 export type EventInput = z.infer<typeof eventInputSchema>;
 export type AdminEventPatch = z.infer<typeof adminEventPatchSchema>;

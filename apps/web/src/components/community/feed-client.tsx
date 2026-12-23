@@ -169,6 +169,7 @@ export function FeedClient({
 		serverViewer ??
 		(browser.viewer
 			? {
+					id: browser.viewer.id ?? "",
 					image: browser.viewer.image,
 					name:
 						browser.viewer.name ||

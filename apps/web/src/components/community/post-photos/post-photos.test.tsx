@@ -4,6 +4,7 @@ import { ApiError } from "@/src/lib/api-error";
 import { buildPostPayload } from "../post-payload";
 import { photosFlagOn } from "./photo-flag";
 import {
+	keptPhotosOf,
 	MAX_PHOTO_BYTES,
 	MAX_PHOTOS_PER_POST,
 	type PendingPhoto,
@@ -105,6 +106,35 @@ describe("the photo row in the composer", () => {
 		expect(html).toContain("f.png: Photo uploads are not available right now.");
 		expect(html).toContain("huge.png is over 10 MB.");
 		expect(html).toContain("height:100%");
+	});
+});
+
+describe("the photos a draft keeps", () => {
+	const URL_ONE = "https://files.example.test/one.png";
+
+	test("keeps finished uploads, with their description", () => {
+		const one: PendingPhoto = {
+			...ready("one", "My desk"),
+			id: "one",
+			status: "ready",
+			url: URL_ONE,
+		};
+		expect(keptPhotosOf([one])).toEqual({
+			kept: [{ alt: "My desk", id: "one", name: "one.png", url: URL_ONE }],
+			lost: false,
+		});
+		expect(keptPhotosOf([{ ...one, saved: true }]).kept[0]?.saved).toBe(true);
+	});
+
+	test("says so when an upload had not finished", () => {
+		expect(keptPhotosOf([uploading("two", 0.5)])).toEqual({
+			kept: [],
+			lost: true,
+		});
+	});
+
+	test("keeps nothing of an empty strip, and nothing is lost", () => {
+		expect(keptPhotosOf([])).toEqual({ kept: [], lost: false });
 	});
 });
 

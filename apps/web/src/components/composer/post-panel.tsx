@@ -1,6 +1,6 @@
 "use client";
 
-import type { CommunityPost, ShowcaseProject } from "@updatenight/types";
+import type { CommunityPostType, ShowcaseProject } from "@updatenight/types";
 import { UserAvatar } from "@updatenight/ui/components/user-avatar";
 import { cn } from "@updatenight/ui/lib/utils";
 import { X } from "lucide-react";
@@ -27,7 +27,7 @@ const PostEditor = dynamic(() => import("../community/post-editor"), {
 	ssr: false,
 });
 
-export type PostType = CommunityPost["type"];
+export type PostType = CommunityPostType;
 
 const POST_TYPES: { label: string; value: PostType }[] = [
 	{ label: "Build update", value: "build-update" },
@@ -39,6 +39,11 @@ const NO_PROJECT = "none";
 
 export function isPostType(value: string): value is PostType {
 	return POST_TYPES.some((type) => type.value === value);
+}
+
+/** What a kind of post is called. */
+export function postTypeLabel(value: PostType): string {
+	return POST_TYPES.find((type) => type.value === value)?.label ?? "Post";
 }
 
 /** A new post's choices: its kind and the project it is about. */
@@ -85,7 +90,6 @@ export function PostPanel({
 	chip,
 	choices,
 	form,
-	hadPhotos,
 	listId,
 	onCancel,
 	onClearChip,
@@ -100,8 +104,6 @@ export function PostPanel({
 	/** Null for a reply, which has no kind or project. */
 	choices: PostChoices | null;
 	form: ComposeForm;
-	/** The saved draft had photos, which drafts do not keep. */
-	hadPhotos: boolean;
 	held: boolean;
 	listId: string;
 	onCancel: () => void;
@@ -196,11 +198,6 @@ export function PostPanel({
 					onClear={onClearChip}
 					removable={chip.removable}
 				/>
-			)}
-			{hadPhotos && photos.photos.length === 0 && (
-				<p className="text-[13px] text-foreground/45">
-					Photos aren't kept in drafts
-				</p>
 			)}
 			<div className="flex min-h-0 flex-1 gap-3">
 				<UserAvatar

@@ -16,7 +16,7 @@ export function sendJson(
 	response.writeHead(status, {
 		"Access-Control-Allow-Credentials": "true",
 		"Access-Control-Allow-Headers": "content-type",
-		"Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
+		"Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
 		"Access-Control-Allow-Origin": origin ?? "*",
 		"Content-Type": "application/json",
 		Vary: "Origin",
@@ -62,7 +62,7 @@ export function sendOptions(request, response) {
 	response.writeHead(204, {
 		"Access-Control-Allow-Credentials": "true",
 		"Access-Control-Allow-Headers": "content-type",
-		"Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
+		"Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
 		"Access-Control-Allow-Origin": request.headers.origin ?? "*",
 		Vary: "Origin",
 	});

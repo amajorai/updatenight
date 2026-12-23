@@ -27,6 +27,7 @@ import {
 	sendJson,
 	sendOptions,
 } from "./admin-workflows.mock-core.mjs";
+import { handleComposerApi } from "./admin-workflows.mock-drafts.mjs";
 import { state } from "./admin-workflows.state.mjs";
 
 async function handleLibrarySaveMutation(request, response, url) {
@@ -412,6 +413,7 @@ export async function handlePublicMockApi(request, response, url) {
 		handleAuthApi,
 		handleCommunityEventApi,
 		handleCommunityFeedApi,
+		handleComposerApi,
 		handlePortfolioApi,
 		handleTalentApi,
 		handleOrganizationToolsApi,

@@ -2,6 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import type { CommunityPostRecord } from "@updatenight/db";
 import { isObjectId } from "@updatenight/db/object-id";
 import { Hono } from "hono";
+import { removePostedDraft } from "../lib/community-drafts.ts";
 import {
 	createCommunityPost,
 	deleteOwnPost,
@@ -119,10 +120,12 @@ community.post(
 		}
 
 		try {
-			return c.json(
-				await createCommunityPost(user.id, c.req.valid("json")),
-				201
-			);
+			const { draftKey, ...input } = c.req.valid("json");
+			const created = await createCommunityPost(user.id, input);
+			// Only a post that went through takes its draft with it.
+			const removed =
+				draftKey === undefined || (await removePostedDraft(user.id, draftKey));
+			return c.json(removed ? created : { ...created, draftKept: true }, 201);
 		} catch (error) {
 			if (!(error instanceof PostWriteError)) {
 				throw error;

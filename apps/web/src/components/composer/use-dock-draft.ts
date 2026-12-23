@@ -1,6 +1,12 @@
 "use client";
 
+import type { SavedPostDraft } from "@updatenight/types";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	type KeptPhoto,
+	keptPhotosOf,
+} from "../community/post-photos/photo-rules";
+import type { ComposerViewer } from "./composer-model";
 import {
 	browserDraftStorage,
 	clearDraft,
@@ -8,112 +14,221 @@ import {
 	type DraftReplyTo,
 	pruneDrafts,
 	readDraft,
+	type StoredDraft,
 	writeDraft,
 } from "./drafts";
 import { isPostType, type PostType } from "./post-panel";
-import type { ComposeForm } from "./use-compose-form";
+import type { ComposeForm, ComposeTarget } from "./use-compose-form";
+
+/** What is in the box of a new post, as a saved draft keeps it. */
+export interface DraftBox {
+	markdown: string;
+	photos: KeptPhoto[];
+	projectId: string;
+	/** The saved draft that is open in the box, if any. */
+	savedKey: string | null;
+	type: PostType;
+}
+
+type DraftContent = Omit<StoredDraft, "savedAt">;
+
+/** Writes the draft of a place to this browser, or clears it when empty. */
+function keep(scope: string, content: DraftContent) {
+	const storage = browserDraftStorage();
+	if (storage) {
+		writeDraft(storage, scope, { ...content, savedAt: Date.now() });
+	}
+}
+
+/** The draft this browser kept for the place, if it is this person's. */
+function readKept(scope: string, owner: string | null): StoredDraft | null {
+	const storage = browserDraftStorage();
+	if (!storage) {
+		return null;
+	}
+	const now = Date.now();
+	pruneDrafts(storage, now, owner);
+	return readDraft(storage, scope, now, owner);
+}
 
 /**
- * The dock's draft of one place, kept in localStorage: its words, the reply
- * it answers, and for a new post its kind and project. It comes back when
- * the page loads, is saved 400ms after the last change and as the page goes
- * away, and is cleared by Cancel or a sent post.
+ * The dock's draft of one place, kept in localStorage: its words, its
+ * uploaded photos, the reply it answers, and for a new post its kind, its
+ * project and the saved draft it came from. It comes back when the page
+ * loads, is saved 400ms after the last change and as the page goes away, and
+ * is cleared by Cancel, by Save draft and by a sent post.
  */
 export function useDockDraft({
 	form,
 	replies,
 	scope,
-	signedIn,
+	viewer,
 }: {
 	form: ComposeForm;
 	/** The place writes replies, which have no kind or project. */
 	replies: boolean;
 	scope: string;
-	signedIn: boolean;
+	viewer: ComposerViewer | null;
 }) {
 	const [replyTo, setReplyTo] = useState<DraftReplyTo | null>(null);
 	const [type, setType] = useState<PostType>("build-update");
 	const [projectId, setProjectId] = useState("");
-	const [hadPhotos, setHadPhotos] = useState(false);
+	const [savedKey, setSavedKey] = useState<string | null>(null);
 
-	const restored = useRef(false);
+	const owner = viewer?.id ?? null;
 	const { replaceText } = form;
-	useEffect(() => {
-		restored.current = false;
-		const storage = browserDraftStorage();
-		if (storage && signedIn) {
-			const now = Date.now();
-			pruneDrafts(storage, now);
-			const saved = readDraft(storage, scope, now);
-			if (saved) {
-				replaceText(saved.markdown);
-				setReplyTo(saved.replyTo);
-				if (saved.kind && isPostType(saved.kind)) {
-					setType(saved.kind);
-				}
-				setProjectId(saved.projectId ?? "");
-				setHadPhotos(saved.hadPhotos === true);
-			}
-		}
-		restored.current = true;
-	}, [scope, signedIn, replaceText]);
+	const restorePhotos = form.photos.restore;
+	const fill = useCallback(
+		(draft: DraftContent | null) => {
+			replaceText(draft?.markdown ?? "");
+			restorePhotos(draft?.photos ?? [], draft?.hadPhotos === true);
+			setReplyTo(draft?.replyTo ?? null);
+			setType(
+				draft?.kind && isPostType(draft.kind) ? draft.kind : "build-update"
+			);
+			setProjectId(draft?.projectId ?? "");
+			setSavedKey(draft?.savedKey ?? null);
+		},
+		[replaceText, restorePhotos]
+	);
 
-	const photoCount = form.photos.photos.length;
-	const markdown = form.draft.markdown;
+	// Whose box of which place holds its draft again. Nothing is saved before
+	// that: an empty box would take the place of the draft.
+	const here = owner === null ? null : `${owner}:${scope}`;
+	const [restored, setRestored] = useState<string | null>(null);
+	const ready = here !== null && restored === here;
+	const held = useRef<string | null>(null);
+	/** Saves what is not saved yet; null when all of it is. */
+	const flush = useRef<(() => void) | null>(null);
 	useEffect(() => {
-		if (!signedIn) {
+		if (here === null) {
+			return;
+		}
+		const draft = readKept(scope, owner);
+		// A box that moves to another place leaves the words of the last one.
+		if (draft || (held.current !== null && held.current !== here)) {
+			fill(draft);
+		}
+		held.current = here;
+		setRestored(here);
+		return () => flush.current?.();
+	}, [here, owner, scope, fill]);
+
+	const photos = form.photos.photos;
+	const markdown = form.draft.markdown;
+	const content = (): DraftContent => {
+		const { kept: uploaded, lost } = keptPhotosOf(photos);
+		return {
+			hadPhotos: lost,
+			kind: replies ? null : type,
+			markdown,
+			owner,
+			photos: uploaded,
+			projectId: replies ? null : projectId || null,
+			replyTo,
+			savedKey: replies ? null : savedKey,
+		};
+	};
+	const latest = useRef(content);
+	latest.current = content;
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `content` is made of the values listed here
+	useEffect(() => {
+		if (!ready) {
 			return;
 		}
 		const save = () => {
-			const storage = browserDraftStorage();
-			if (storage && restored.current) {
-				writeDraft(storage, scope, {
-					hadPhotos: hadPhotos || photoCount > 0,
-					kind: replies ? null : type,
-					markdown,
-					projectId: replies ? null : projectId || null,
-					replyTo,
-					savedAt: Date.now(),
-				});
-			}
+			flush.current = null;
+			keep(scope, content());
 		};
+		flush.current = save;
 		const timer = window.setTimeout(save, DRAFT_SAVE_DELAY_MS);
-		window.addEventListener("pagehide", save);
-		return () => {
-			window.clearTimeout(timer);
-			window.removeEventListener("pagehide", save);
-		};
+		return () => window.clearTimeout(timer);
 	}, [
+		ready,
 		scope,
-		signedIn,
-		hadPhotos,
-		photoCount,
+		owner,
+		photos,
 		replies,
 		type,
 		markdown,
 		projectId,
 		replyTo,
+		savedKey,
 	]);
 
-	/** Forget the draft: after Cancel or once it was sent. */
+	useEffect(() => {
+		const leave = () => flush.current?.();
+		window.addEventListener("pagehide", leave);
+		return () => window.removeEventListener("pagehide", leave);
+	}, []);
+
+	/** Forget the draft: after Cancel, or once it was saved or sent. */
 	const reset = useCallback(() => {
+		flush.current = null;
 		setReplyTo(null);
 		setProjectId("");
-		setHadPhotos(false);
+		setSavedKey(null);
 		const storage = browserDraftStorage();
 		if (storage) {
 			clearDraft(storage, scope);
 		}
 	}, [scope]);
 
-	return {
-		hadPhotos,
+	/**
+	 * Ties the box to a saved draft of the account, or to none. Kept at once,
+	 * so saving again after a reload never makes a second draft.
+	 */
+	function attach(key: string | null) {
+		setSavedKey(key);
+		keep(scope, { ...latest.current(), savedKey: key });
+	}
+
+	/** Puts a saved draft in the box, in place of what is there. */
+	function open(saved: SavedPostDraft) {
+		fill({
+			kind: saved.type,
+			markdown: saved.markdown,
+			photos: saved.photos.map((photo) => ({ ...photo, saved: true })),
+			projectId: saved.projectId,
+			replyTo: null,
+			savedKey: saved.key,
+		});
+	}
+
+	/** What is in the box right now, also after a wait. */
+	function current(): DraftBox {
+		const now = latest.current();
+		return {
+			markdown: now.markdown,
+			photos: now.photos ?? [],
+			projectId: now.projectId ?? "",
+			savedKey: now.savedKey ?? null,
+			type: now.kind && isPostType(now.kind) ? now.kind : "build-update",
+		};
+	}
+
+	const target: ComposeTarget = {
+		draftKey: savedKey,
+		kind: "post",
 		projectId,
+		type,
+	};
+	return {
+		attach,
+		current,
+		open,
+		projectId,
+		ready,
 		replyTo,
 		reset,
+		savedKey,
 		setProjectId,
 		setReplyTo,
 		setType,
+		target,
 		type,
 	};
 }
+
+export type DockDraft = ReturnType<typeof useDockDraft>;

@@ -101,6 +101,8 @@ const WRITE_BUDGETS = {
 	"community-event": { perIdentityPerHour: 10, globalPerDay: 500 },
 	// Following a person or publisher, or stopping. Cheap, like a like.
 	"community-follow": { perIdentityPerHour: 120, globalPerDay: 10_000 },
+	// Saving a post as a draft. Drafts are capped per account as well.
+	"community-draft": { perIdentityPerHour: 120, globalPerDay: 20_000 },
 	// Each one creates a checkout session at the payment provider.
 	"fast-track-checkout": { perIdentityPerHour: 10, globalPerDay: 500 },
 	// Open to visitors, and each one stores a waiting sponsorship as well.

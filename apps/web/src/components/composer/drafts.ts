@@ -1,9 +1,13 @@
+import { isWebUrl, type KeptPhoto } from "../community/post-photos/photo-rules";
+
 /**
  * Drafts of the docked composer, kept in localStorage so a reload, a closed
  * tab or a trip to another page loses nothing. One draft per place:
  * `feed`, `post:<id>` (a reply to the post), `reply:<id>` (a reply
  * to one reply in a thread) and `item:<type>:<id>` (a reply under a news
- * story or a catalog entry). Photos are never kept: their uploads expire.
+ * story or a catalog entry). A draft keeps the uploaded photos and is only
+ * given back to the account that wrote it. The posts saved with "Save draft"
+ * live in the account instead (saved-drafts.ts); `savedKey` links the two.
  */
 
 export const DRAFT_PREFIX = "un:draft:v1:";
@@ -20,17 +24,22 @@ export interface DraftReplyTo {
 }
 
 export interface StoredDraft {
-	/** The draft had photos, which were not kept. */
+	/** The draft had photos that were not uploaded yet, which were not kept. */
 	hadPhotos?: boolean;
 	/** The kind of post (feed only). */
 	kind: string | null;
 	markdown: string;
+	/** The account that wrote it; null on a draft from before this was kept. */
+	owner?: string | null;
+	photos?: KeptPhoto[];
 	/** The project attached to a post (feed only). */
 	projectId: string | null;
 	/** The reply the draft answers, when it answers one reply in a thread. */
 	replyTo: DraftReplyTo | null;
 	/** When it was saved, in ms since 1970. */
 	savedAt: number;
+	/** The saved draft of the account that is open here, if any. */
+	savedKey?: string | null;
 }
 
 /** The part of localStorage the drafts use, so tests can pass a map. */
@@ -54,6 +63,23 @@ function isDraftReplyTo(value: unknown): value is DraftReplyTo {
 		typeof reply.id === "string" &&
 		typeof reply.handle === "string"
 	);
+}
+
+function isKeptPhoto(value: unknown): value is KeptPhoto {
+	const photo = value as KeptPhoto | null;
+	return (
+		typeof photo === "object" &&
+		photo !== null &&
+		typeof photo.alt === "string" &&
+		typeof photo.id === "string" &&
+		typeof photo.name === "string" &&
+		isWebUrl(photo.url)
+	);
+}
+
+/** Whether another account on this browser wrote the draft. */
+function isOfAnother(draft: StoredDraft, owner: string | null): boolean {
+	return Boolean(owner && draft.owner && draft.owner !== owner);
 }
 
 /** A stored value as a draft, or null when it is not one. */
@@ -80,9 +106,12 @@ export function parseDraft(raw: string | null): StoredDraft | null {
 		hadPhotos: draft.hadPhotos === true,
 		kind: typeof draft.kind === "string" ? draft.kind : null,
 		markdown: draft.markdown,
+		owner: typeof draft.owner === "string" ? draft.owner : null,
+		photos: Array.isArray(draft.photos) ? draft.photos.filter(isKeptPhoto) : [],
 		projectId: typeof draft.projectId === "string" ? draft.projectId : null,
 		replyTo: isDraftReplyTo(draft.replyTo) ? draft.replyTo : null,
 		savedAt: draft.savedAt,
+		savedKey: typeof draft.savedKey === "string" ? draft.savedKey : null,
 	};
 }
 
@@ -98,14 +127,22 @@ function draftKeys(storage: DraftStorage): string[] {
 }
 
 /**
- * Drops drafts older than 14 days, ones that cannot be read, and the oldest
- * past the 30 kept.
+ * Drops drafts older than 14 days, ones that cannot be read, ones another
+ * account than `owner` wrote on this browser, and the oldest past the 30 kept.
  */
-export function pruneDrafts(storage: DraftStorage, now: number): void {
+export function pruneDrafts(
+	storage: DraftStorage,
+	now: number,
+	owner: string | null = null
+): void {
 	const kept: { key: string; savedAt: number }[] = [];
 	for (const key of draftKeys(storage)) {
 		const draft = parseDraft(storage.getItem(key));
-		if (!draft || now - draft.savedAt > DRAFT_MAX_AGE_MS) {
+		if (
+			!draft ||
+			now - draft.savedAt > DRAFT_MAX_AGE_MS ||
+			isOfAnother(draft, owner)
+		) {
 			storage.removeItem(key);
 		} else {
 			kept.push({ key, savedAt: draft.savedAt });
@@ -117,17 +154,34 @@ export function pruneDrafts(storage: DraftStorage, now: number): void {
 	}
 }
 
-/** The draft of a place, or null when there is none or it is too old. */
+/**
+ * The draft of a place, or null when there is none, it is too old, or another
+ * account than `owner` wrote it.
+ */
 export function readDraft(
 	storage: DraftStorage,
 	scope: string,
-	now: number
+	now: number,
+	owner: string | null = null
 ): StoredDraft | null {
 	const draft = parseDraft(storage.getItem(draftKey(scope)));
-	if (!draft || now - draft.savedAt > DRAFT_MAX_AGE_MS) {
+	if (
+		!draft ||
+		now - draft.savedAt > DRAFT_MAX_AGE_MS ||
+		isOfAnother(draft, owner)
+	) {
 		return null;
 	}
 	return draft;
+}
+
+/** Nothing worth keeping: no words, no photo and none that was lost. */
+function isEmptyDraft(draft: StoredDraft): boolean {
+	return (
+		draft.markdown.trim().length === 0 &&
+		!draft.photos?.length &&
+		!draft.hadPhotos
+	);
 }
 
 /** Saves a draft; an empty one clears the place instead. */
@@ -136,7 +190,7 @@ export function writeDraft(
 	scope: string,
 	draft: StoredDraft
 ): void {
-	if (draft.markdown.trim().length === 0) {
+	if (isEmptyDraft(draft)) {
 		storage.removeItem(draftKey(scope));
 		return;
 	}
@@ -146,7 +200,7 @@ export function writeDraft(
 		// Storage full or blocked: the draft lives on in the page only.
 		return;
 	}
-	pruneDrafts(storage, draft.savedAt);
+	pruneDrafts(storage, draft.savedAt, draft.owner);
 }
 
 export function clearDraft(storage: DraftStorage, scope: string): void {

@@ -9,6 +9,7 @@ const sessionRetry = createSessionRetry();
 /** What the shell shows of the signed-in person. */
 export interface Viewer {
 	email?: string | null;
+	id?: string;
 	image?: string | null;
 	name?: string | null;
 	role?: string;

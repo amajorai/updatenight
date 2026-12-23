@@ -2,7 +2,7 @@
 
 import { Kbd } from "@updatenight/ui/components/kbd";
 import { cn } from "@updatenight/ui/lib/utils";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useRef } from "react";
 import type { DockMode, DockTab } from "./composer-model";
 
@@ -15,13 +15,16 @@ export function modePanelId(dockId: string, mode: DockMode): string {
  * The quiet row of text tabs at the top of the open dock: the active one on
  * a muted fill, the rest muted text, and a small Tab hint at the far right,
  * as Tab in an empty box flips the mode. Left and Right move between tabs.
+ * `actions`, the drafts of a new post, sit in front of the hint.
  */
 export function ModeRow({
+	actions,
 	active,
 	dockId,
 	onChoose,
 	tabs,
 }: {
+	actions?: ReactNode;
 	active: DockMode;
 	dockId: string;
 	onChoose: (mode: DockMode) => void;
@@ -82,7 +85,10 @@ export function ModeRow({
 					);
 				})}
 			</div>
-			<Kbd className="ml-auto max-md:hidden">Tab</Kbd>
+			<div className="ml-auto flex items-center gap-1">
+				{actions}
+				<Kbd className="max-md:hidden">Tab</Kbd>
+			</div>
 		</div>
 	);
 }

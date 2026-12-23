@@ -41,6 +41,12 @@ function draft(markdown: string, savedAt: number): StoredDraft {
 }
 
 const NOW = 1_800_000_000_000;
+const PHOTO = {
+	alt: "The new page",
+	id: "photo-1",
+	name: "page.png",
+	url: "https://files.example.test/photo-1.png",
+};
 
 describe("drafts", () => {
 	test("saves and reads a draft per place", () => {
@@ -101,10 +107,77 @@ describe("drafts", () => {
 			hadPhotos: false,
 			kind: null,
 			markdown: "hi",
+			owner: null,
+			photos: [],
 			projectId: null,
 			replyTo: null,
 			savedAt: 1,
+			savedKey: null,
 		});
+	});
+
+	test("every kind of box gets its own words back", () => {
+		const storage = memoryStorage();
+		const places = ["feed", "post:p1", "reply:r1", "item:news:n1"];
+		for (const place of places) {
+			writeDraft(storage, place, draft(`Words for ${place}`, NOW));
+		}
+		expect(
+			places.map((place) => readDraft(storage, place, NOW)?.markdown)
+		).toEqual(places.map((place) => `Words for ${place}`));
+	});
+
+	test("keeps the options, the uploaded photos and the saved draft it is", () => {
+		const storage = memoryStorage();
+		writeDraft(storage, "feed", {
+			...draft("Out now", NOW),
+			kind: "launch",
+			photos: [PHOTO, { ...PHOTO, id: "photo-2", saved: true }],
+			projectId: "project-1",
+			savedKey: "key-1",
+		});
+		const read = readDraft(storage, "feed", NOW);
+		expect(read?.kind).toBe("launch");
+		expect(read?.projectId).toBe("project-1");
+		expect(read?.photos).toEqual([
+			PHOTO,
+			{ ...PHOTO, id: "photo-2", saved: true },
+		]);
+		expect(read?.savedKey).toBe("key-1");
+	});
+
+	test("keeps a draft that is only a photo", () => {
+		const storage = memoryStorage();
+		writeDraft(storage, "feed", { ...draft("", NOW), photos: [PHOTO] });
+		expect(readDraft(storage, "feed", NOW)?.photos).toEqual([PHOTO]);
+	});
+
+	test("remembers that a photo was still uploading", () => {
+		const storage = memoryStorage();
+		writeDraft(storage, "feed", { ...draft("", NOW), hadPhotos: true });
+		expect(readDraft(storage, "feed", NOW)?.hadPhotos).toBe(true);
+	});
+
+	test("leaves out photos that do not outlive the page", () => {
+		const photos = [{ ...PHOTO, url: "blob:https://example.test/1" }, PHOTO, 3];
+		const raw = JSON.stringify({ ...draft("hi", NOW), photos });
+		expect(parseDraft(raw)?.photos).toEqual([PHOTO]);
+	});
+
+	test("never shows a draft to another account on the same browser", () => {
+		const storage = memoryStorage();
+		writeDraft(storage, "feed", { ...draft("Ada's words", NOW), owner: "ada" });
+		writeDraft(storage, "post:p1", draft("From before owners", NOW));
+
+		expect(readDraft(storage, "feed", NOW, "ben")).toBeNull();
+		expect(readDraft(storage, "feed", NOW, "ada")?.markdown).toBe(
+			"Ada's words"
+		);
+		pruneDrafts(storage, NOW, "ben");
+		expect(storage.map.has(draftKey("feed"))).toBe(false);
+		expect(readDraft(storage, "post:p1", NOW, "ben")?.markdown).toBe(
+			"From before owners"
+		);
 	});
 
 	test("clearDraft removes the place", () => {

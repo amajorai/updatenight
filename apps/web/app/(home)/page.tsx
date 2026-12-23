@@ -188,6 +188,7 @@ export default async function HomePage({
 				viewer={
 					session
 						? {
+								id: session.user.id,
 								image: session.user.image,
 								name: session.user.name || session.user.email,
 							}

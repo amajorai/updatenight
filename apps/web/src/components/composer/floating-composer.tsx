@@ -47,6 +47,7 @@ import {
 	useOwnProjects,
 } from "./dock-helpers";
 import { EASE, RestingPill, SearchBox, SURFACE } from "./dock-parts";
+import { DraftBar } from "./draft-bar";
 import { ModeRow } from "./mode-row";
 import { PostPanel, SignInPanel } from "./post-panel";
 import { SearchPanel, searchOptionId } from "./search-panel";
@@ -117,7 +118,7 @@ export function FloatingComposer({
 	};
 
 	const form = useComposeForm();
-	const draft = useDockDraft({ form, replies, scope, signedIn });
+	const draft = useDockDraft({ form, replies, scope, viewer });
 	const ownProjects = useOwnProjects(open && signedIn && !replies, projects);
 	const keyboardCap = useKeyboardCap();
 	const search = useQuickSearch(query, open && mode === "search");
@@ -148,7 +149,8 @@ export function FloatingComposer({
 	draftMarkdown.current = form.draft.markdown;
 	const { replaceText } = form;
 	useEffect(() => {
-		if (!(pendingInsert && signedIn)) {
+		// Not before the draft is back, which would take the place of the text.
+		if (!(pendingInsert && draft.ready)) {
 			return;
 		}
 		const current = draftMarkdown.current.trim();
@@ -158,7 +160,7 @@ export function FloatingComposer({
 		composerActions.takePendingInsert(pendingInsert.id);
 		setOpen(true);
 		focusField(dock.current);
-	}, [pendingInsert, signedIn, replaceText]);
+	}, [pendingInsert, draft.ready, replaceText]);
 
 	// The rail's Post button and the welcome banner, a reply button in the
 	// thread, and "/" anywhere outside a field all bring the dock up.
@@ -255,11 +257,7 @@ export function FloatingComposer({
 
 	async function send() {
 		const to = replyPayload(place, draft.replyTo);
-		const sent = await form.send(
-			to
-				? { kind: "reply", to }
-				: { kind: "post", projectId: draft.projectId, type: draft.type }
-		);
+		const sent = await form.send(to ? { kind: "reply", to } : draft.target);
 		if (!sent) {
 			return;
 		}
@@ -365,7 +363,6 @@ export function FloatingComposer({
 							}
 				}
 				form={form}
-				hadPhotos={draft.hadPhotos}
 				held={held}
 				listId={listId}
 				onCancel={cancel}
@@ -403,6 +400,21 @@ export function FloatingComposer({
 				}
 			>
 				<ModeRow
+					actions={
+						viewer && mode === "post" && !replies ? (
+							<DraftBar
+								draft={draft}
+								form={form}
+								onFocusBox={() => focusField(dock.current)}
+								onFold={() => {
+									refocusPill.current = true;
+									setOpen(false);
+								}}
+								onHeldChange={hold("drafts")}
+								signInHref={signInHref}
+							/>
+						) : null
+					}
 					active={mode}
 					dockId={listId}
 					onChoose={switchMode}

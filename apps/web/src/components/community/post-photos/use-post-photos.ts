@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiDelete, apiUpload } from "@/src/lib/api";
 import {
+	type KeptPhoto,
+	LOST_PHOTO,
 	type PendingPhoto,
 	PHOTO_UPLOAD_PATH,
 	type PhotoStatus,
@@ -16,7 +18,7 @@ import {
  * never attached to a post shows nowhere, so a failed removal costs the
  * person nothing and is not worth an error in their way.
  */
-async function discardUpload(id: string) {
+export async function discardUpload(id: string) {
 	try {
 		await apiDelete<undefined>(
 			`${PHOTO_UPLOAD_PATH}/${encodeURIComponent(id)}`
@@ -35,7 +37,7 @@ function withStatus(photo: PendingPhoto, next: PhotoStatus): PendingPhoto {
  * The photos of the post being written. Each picked file uploads at once.
  * A photo removed, or a draft cancelled, while its upload is still running is
  * deleted on the server as soon as the upload answers, so nothing is left
- * behind.
+ * behind. A finished upload outlives the page, because the draft keeps it.
  */
 export function usePostPhotos() {
 	const [photos, setPhotos] = useState<PendingPhoto[]>([]);
@@ -68,7 +70,7 @@ export function usePostPhotos() {
 					}
 				);
 				if (wanted.current.has(key)) {
-					update(key, { id: stored.id, status: "ready" });
+					update(key, { id: stored.id, status: "ready", url: stored.url });
 				} else {
 					await discardUpload(stored.id);
 				}
@@ -120,7 +122,8 @@ export function usePostPhotos() {
 			for (const photo of list) {
 				wanted.current.delete(photo.key);
 				URL.revokeObjectURL(photo.preview);
-				if (remove && photo.status === "ready") {
+				// A draft of the account still needs the photos it was saved with.
+				if (remove && photo.status === "ready" && !photo.saved) {
 					discardUpload(photo.id);
 				}
 			}
@@ -156,17 +159,52 @@ export function usePostPhotos() {
 		[forget]
 	);
 
-	// Leaving the page with a draft open drops its uploads like Cancel does.
-	useEffect(() => () => forget(latest.current, true), [forget]);
+	/**
+	 * Puts the photos of a draft in the strip, in place of what is there.
+	 * `lost` says the draft had a photo that did not finish uploading.
+	 */
+	const restore = useCallback(
+		(list: readonly KeptPhoto[], lost: boolean) => {
+			forget(latest.current, false);
+			wanted.current.clear();
+			setPhotos(
+				list.map((photo): PendingPhoto => {
+					nextKey.current += 1;
+					const key = `photo-${nextKey.current}`;
+					wanted.current.add(key);
+					return { ...photo, key, preview: photo.url, status: "ready" };
+				})
+			);
+			setProblem(lost ? LOST_PHOTO : null);
+		},
+		[forget]
+	);
+
+	/** Marks the photos a saved draft now holds. */
+	const markSaved = useCallback((ids: ReadonlySet<string>) => {
+		setPhotos((list) =>
+			list.map((photo) =>
+				photo.status === "ready" && ids.has(photo.id)
+					? { ...photo, saved: true }
+					: photo
+			)
+		);
+	}, []);
+
+	// Leaving the page keeps the finished uploads, which the draft holds. One
+	// still running is deleted once it answers.
+	useEffect(() => () => forget(latest.current, false), [forget]);
 
 	return {
 		add,
 		busy: photos.some((photo) => photo.status === "uploading"),
 		failed: photos.some((photo) => photo.status === "failed"),
+		markSaved,
 		photos,
 		problem,
 		remove,
 		reset,
+		restore,
 		setAlt,
 	};
 }

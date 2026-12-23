@@ -134,6 +134,7 @@ export function resetMockState() {
 	];
 	state.communityPosts = [];
 	state.communityReplies = [];
+	state.postDrafts = [];
 	state.publicNews = [
 		{
 			...seedNews,

@@ -39,6 +39,8 @@ import {
 export interface ThreadViewer {
 	/** Their public handle; null until they set up a builder profile. */
 	handle: string | null;
+	/** Their account, which their drafts belong to. */
+	id: string;
 	image?: string | null;
 	name: string;
 }

@@ -38,6 +38,10 @@ const database = {
 			updated[name] = [...(updated[name] ?? []), { filter, update }];
 			return Promise.resolve({ modifiedCount: 1 });
 		},
+		deleteMany: (filter: Row) => {
+			deleted[name] = [...(deleted[name] ?? []), filter];
+			return Promise.resolve({ deletedCount: 1 });
+		},
 		// Answers what the test put in stubs.found for the collection.
 		find: (filter: Row) => ({
 			toArray: () => {
@@ -49,6 +53,8 @@ const database = {
 };
 // The filters each find was given, per collection.
 export let found: Record<string, Row[]> = {};
+// The filters each deleteMany was given, per collection.
+export let deleted: Record<string, Row[]> = {};
 
 export const findSubscription = mock((_filter: Row) => ({
 	lean: async () => stubs.storedSubscription,
@@ -71,6 +77,7 @@ export interface AuthOptions {
 	databaseHooks: {
 		user: {
 			create: { after: (user: Row) => Promise<void> };
+			delete: { before: (user: Row) => Promise<void> };
 			update: {
 				after: (user: Row | null, context?: unknown) => Promise<void>;
 				before: (data: Row, context: unknown) => Promise<void>;
@@ -286,6 +293,7 @@ beforeEach(() => {
 	inserted = {};
 	updated = {};
 	found = {};
+	deleted = {};
 	stubs.found = {};
 	stubs.storedSubscription = null;
 	stubs.currentSession = null;

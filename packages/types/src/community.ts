@@ -56,6 +56,33 @@ export interface ShowcaseProject {
 /** What a post is: one of the composer's kinds, or a reply in a thread. */
 export type CommunityPostKind = CommunityPostType | "reply";
 
+/** The longest draft kept: over the post limit, so nothing is cut off. */
+export const POST_DRAFT_MAX_LENGTH = 10_000;
+/** At most this many drafts are kept per account. */
+export const POST_DRAFT_MAX_COUNT = 50;
+/** As many photos as a post holds. */
+export const POST_DRAFT_MAX_PHOTOS = 4;
+
+/** A finished upload that belongs to a draft. */
+export interface PostDraftPhoto {
+	alt: string;
+	id: string;
+	/** The name of the picked file. */
+	name: string;
+	url: string;
+}
+
+/** A post saved with "Save draft", which only its writer can read. */
+export interface SavedPostDraft {
+	/** Made in the browser, so saving again never makes a second draft. */
+	key: string;
+	markdown: string;
+	photos: PostDraftPhoto[];
+	projectId: string | null;
+	savedAt: string;
+	type: CommunityPostType;
+}
+
 /** The automatic feed rows a thread can hang from. */
 export const REPLY_TARGET_TYPES = ["news", "entry"] as const;
 export type ReplyTargetType = (typeof REPLY_TARGET_TYPES)[number];

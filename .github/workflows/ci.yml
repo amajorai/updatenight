@@ -69,6 +69,21 @@ jobs:
       - uses: ./.github/actions/setup-bun
       - run: bun test --isolate ./apps/web
 
+  composer-tests:
+    name: Composer in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Runs the web app against a mock API, so it needs no settings either.
+    env:
+      SKIP_ENV_VALIDATION: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - run: bunx playwright install --with-deps chromium
+      - run: node --test --test-force-exit apps/web/e2e/composer-drafts.browser.mjs
+
   lint:
     name: Lint
     runs-on: ubuntu-latest

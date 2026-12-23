@@ -248,6 +248,10 @@ async function handleCommunityFeedCollectionApi(request, response, url) {
 			type: payload?.type ?? "build-update",
 		};
 		state.communityPosts.unshift(post);
+		// The draft a post was written from goes with it.
+		state.postDrafts = state.postDrafts.filter(
+			(draft) => draft.key !== payload?.draftKey
+		);
 		sendJson(request, response, { id: post.id, post }, 201);
 		return true;
 	}

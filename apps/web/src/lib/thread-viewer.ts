@@ -27,6 +27,7 @@ export async function getThreadViewer(): Promise<ThreadViewer | null> {
 	}
 	return {
 		handle: await ownHandle(),
+		id: session.user.id,
 		image: session.user.image,
 		name: session.user.name || session.user.email,
 	};

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../types.ts";
+import { communityDraftRoutes } from "./community-draft-routes.ts";
 import { communityEventRoutes } from "./community-event-routes.ts";
 import { communityFeedRoutes } from "./community-feed-routes.ts";
 import { communityItemRoutes } from "./community-item-routes.ts";
@@ -26,5 +27,7 @@ community.route("/", communityLiveCountRoutes);
 community.route("/", communitySectionRoutes);
 // The search of the composer: posts, replies, people and projects.
 community.route("/", communityQuickSearchRoutes);
+// The posts a member saved to finish later, which only they can read.
+community.route("/", communityDraftRoutes);
 
 export { community };

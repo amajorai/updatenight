@@ -3,6 +3,7 @@
  * tested on their own. The server checks every one of them again.
  */
 
+import type { PostDraftPhoto } from "@updatenight/types";
 import { ApiError, isOfflineError } from "@/src/lib/api-error";
 
 export const MAX_PHOTOS_PER_POST = 4;
@@ -17,8 +18,12 @@ export const ACCEPTED_PHOTO_TYPES = [
 /** The `accept` list of the file picker. */
 export const PHOTO_ACCEPT = ACCEPTED_PHOTO_TYPES.join(",");
 export const PHOTO_UPLOAD_PATH = "/api/community/feed/attachments";
+/** Said when a draft comes back without a photo it had. */
+export const LOST_PHOTO =
+	"A photo that had not finished uploading was not kept. Add it again.";
 
 const MAX_PHOTO_MEGABYTES = MAX_PHOTO_BYTES / (1024 * 1024);
+const WEB_URL = /^https?:\/\//i;
 const TYPE_NAMES = "JPEG, PNG, WebP or GIF";
 
 /** What the server answers for a stored upload. */
@@ -33,7 +38,8 @@ export interface UploadedPhoto {
 export type PhotoStatus =
 	/** `progress` runs from 0 to 1 as the file goes up. */
 	| { progress: number; status: "uploading" }
-	| { id: string; status: "ready" }
+	/** `saved` when a draft of the account holds it, `url` where it is shown. */
+	| { id: string; saved?: boolean; status: "ready"; url?: string }
 	| { error: string; status: "failed" };
 
 /** A photo in the composer, from the moment it is picked. */
@@ -45,6 +51,12 @@ export type PendingPhoto = {
 	/** A local address of the picked file, for the thumbnail. */
 	preview: string;
 } & PhotoStatus;
+
+/** An uploaded photo as a draft keeps it. */
+export interface KeptPhoto extends PostDraftPhoto {
+	/** A draft of the account holds it too, so removing it here keeps the file. */
+	saved?: boolean;
+}
 
 /** One photo as `POST /community/feed` takes it. */
 export interface PostAttachmentInput {
@@ -124,6 +136,29 @@ export function uploadProblem(error: unknown): string {
 		default:
 			return "The photo did not upload. Remove it and try again.";
 	}
+}
+
+/** Whether an address still works after a reload; a `blob:` one does not. */
+export function isWebUrl(value: unknown): value is string {
+	return typeof value === "string" && WEB_URL.test(value);
+}
+
+/**
+ * The photos a draft can keep, in order, and whether it had one it cannot:
+ * the file of an unfinished or failed upload is gone after a reload.
+ */
+export function keptPhotosOf(photos: readonly PendingPhoto[]): {
+	kept: KeptPhoto[];
+	lost: boolean;
+} {
+	const kept: KeptPhoto[] = [];
+	for (const photo of photos) {
+		if (photo.status === "ready" && isWebUrl(photo.url)) {
+			const { alt, id, name, saved } = photo;
+			kept.push({ alt, id, name, url: photo.url, ...(saved && { saved }) });
+		}
+	}
+	return { kept, lost: kept.length < photos.length };
 }
 
 /** The uploaded photos as the post sends them, in the order they were added. */

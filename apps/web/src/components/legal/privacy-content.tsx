@@ -103,6 +103,10 @@ const PROCESSORS = [
 
 const RETENTION = [
 	["Account, profile and content", "Until you delete them or your account."],
+	[
+		"Saved drafts of posts",
+		"Until you post or delete them, or your account is deleted. Only you can read them.",
+	],
 	["Sign-in sessions", "Until you sign out or the session expires."],
 	["Page and item views", "90 days."],
 	["Feed reactions", "180 days."],
@@ -251,9 +255,11 @@ export const PRIVACY_SECTIONS: readonly LegalSection[] = [
 				/>
 				<P>
 					The site also keeps some things in your browser's storage, such as
-					your theme, drafts you have not posted and copies of pages for offline
-					use. They stay on your device, and you can clear them in your browser
-					settings. Cloudflare's bot check may set its own cookie when it runs.
+					your theme, what you have typed but not posted, and copies of pages
+					for offline use. They stay on your device, and you can clear them in
+					your browser settings. A post you keep with Save draft is stored in
+					your account instead. Cloudflare's bot check may set its own cookie
+					when it runs.
 				</P>
 			</>
 		),
